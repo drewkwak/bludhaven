@@ -16,6 +16,8 @@ const SHORT: [RegExp, string][] = [
   [/\bCTR\b/g, "CENTER"],
   [/\bSTA\b/g, "STATION"],
   [/\bHSES\b/g, "HOUSES"],
+  // "St" before a name is Saint ("St. Patrick's Cathedral" is filed as Saint Patrick's Cathedral).
+  [/\bST\b(?= [A-Z])/g, "SAINT"],
 ];
 /** The one word after a name that says it is a building. */
 const BUILDING_WORD =
@@ -41,6 +43,9 @@ const asBuilding = (p: PlaceName | undefined): NamedBuilding | undefined => {
 const housingFirst = (q: string, index: NameIndex) =>
   index.get(normName(q))?.find((p) => p.k === "residential" && lotOfName(p)) ?? findName(q, index);
 
+/** Words after a name that only say which street it's on: "Wall Street", "on 125th St", "at Broadway". */
+const STREET_AFTER = /^(?:(?:ON|AT|IN) )?(?:[A-Z0-9]+ ){0,2}(?:STREET|ST|AVENUE|AVE|AV|PLACE|PL|BOULEVARD|BLVD|ROAD|RD)$|^(?:(?:ON|AT) )?BROADWAY$/;
+
 /** A single word needs this many letters to stand for the one name that has it. */
 const RARE_MIN = 6;
 
@@ -56,8 +61,9 @@ function leadingName(q: string, index: NameIndex): NamedBuilding | undefined {
   for (const [k, ps] of index) {
     if (!k.startsWith(`${q} `)) continue;
     for (const p of ps) {
-      if (found && found !== p) return undefined;
-      found = p;
+      // Two entries for one lot are one place ("Trinity Church and Graveyard", "Trinity Church Complex").
+      if (found && found !== p && !(lotOfName(p) && lotOfName(p) === lotOfName(found))) return undefined;
+      found ??= p;
     }
   }
   return found?.k === "business" ? undefined : asBuilding(found);
@@ -126,6 +132,14 @@ export function buildingNamed(
   const leading = !neighborhoods.some((n) => normName(n).startsWith(key));
   for (const q of new Set([key, spelled])) {
     const hit = lookUp(q, index, leading);
+    if (hit) return hit;
+  }
+  // A name and the street it's on ("Trinity Church Wall Street", "Apollo Theater on 125th St"): the
+  // name, when the words after it are a street.
+  const ws = key.split(" ");
+  for (let n = ws.length - 1; n >= 2; n--) {
+    if (!STREET_AFTER.test(ws.slice(n).join(" "))) continue;
+    const hit = lookUp(ws.slice(0, n).join(" "), index, leading);
     if (hit) return hit;
   }
   // One word that is the whole name but a kind of building after it ("Barclays" is Barclays Center,

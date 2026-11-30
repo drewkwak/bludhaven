@@ -10,6 +10,10 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - When Ask can't answer ("I'm meeting a friend at Grand Central tonight, is there a public bathroom nearby?"), the map still flies to the place named anywhere in the question, and offers questions about its neighborhood (QA-275).
 - A landmark whose name contains a borough's ("Brooklyn Bridge") is read as the landmark, not the borough.
 - Building names write numbered streets with their ordinal: "240 1st Avenue", not "240 1 Avenue".
+## 2026-11-30 14:15 — "Bedbugs in Bed-Stuy" maps the bedbugs again
+
+- Asking about bedbugs in a place showed the rent map with bedbug rings, because the map threw away the
+  units-with-bedbugs layer while it loaded. It now maps the units with bedbugs.
 
 ## 2026-11-30 14:40 — Follow-ups compare, map and never dead-end
 

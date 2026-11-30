@@ -25,6 +25,8 @@ export type NameIndex = Map<string, PlaceName[]>;
 export const normName = (s: string) =>
   s
     .toUpperCase()
+    // "Patrick's" and "Patricks" read the same.
+    .replace(/['’]/g, "")
     .replace(/[^A-Z0-9 ]+/g, " ")
     .replace(/\s+/g, " ")
     .trim()
@@ -74,7 +76,7 @@ export function findLeading(phrase: string, index: NameIndex, near?: readonly [n
   for (let n = words.length; n >= 1; n--) {
     const name = words.slice(0, n).join(" ");
     if (normName(name).replace(/[^A-Z]/g, "").length < 3) break;
-    const place = findName(name, index, near) ?? looseName(name, index, near);
+    const place = findName(name, index, near) ?? looseName(name, index, near) ?? leadingPlace(name, index);
     if (place) return { place, name, extra: words.slice(n).join(" ") };
   }
   return undefined;
@@ -108,6 +110,23 @@ function shapeOf(index: NameIndex): NameShape {
 
 /** The last words that end many of the index's names ("Houses", "Plaza", "Towers"). */
 export const nameTails = (index: NameIndex): ReadonlySet<string> => shapeOf(index).tails;
+
+/** Degrees (about 600 m): the places a name starts are one spot when all are this close. */
+const CLUSTER = 0.006;
+
+/**
+ * The place the start of a name stands for, when every name that starts so is in one spot:
+ * "Washington Square" is Washington Square Park, with its playgrounds and the hotel beside it. The
+ * park when there is one, else one with a lot. Two words or more.
+ */
+export function leadingPlace(name: string, index: NameIndex): PlaceName | undefined {
+  const q = normName(name);
+  if (!q.includes(" ")) return undefined;
+  const ps = [...new Set([...index].filter(([k]) => k.startsWith(`${q} `)).flatMap(([, v]) => v))];
+  const f = ps[0];
+  if (!f || ps.some((p) => Math.abs(p.x - f.x) > CLUSTER || Math.abs(p.y - f.y) > CLUSTER)) return undefined;
+  return ps.find((p) => p.k === "park") ?? ps.find((p) => lotOfName(p)) ?? f;
+}
 
 /**
  * A name typed the everyday way: "Breukelen Houses" for the index's "Breukelen", "Queensbridge

@@ -451,15 +451,20 @@ export class RentMap {
       // A set shape (NYCHA development) under the cursor wins the readout; the tract under it stays outlined.
       const dev = m.getLayer("set-fill") ? m.queryRenderedFeatures(e.point, { layers: ["set-fill"] })[0] : undefined;
       const cam = this.camAt(e.point) ?? this.camAt(e.point, false, "tcam") ?? this.camAt(e.point, false, "pins") ?? this.curbAt(e.point) ?? this.camAt(e.point, false, "sub-st");
-      m.getCanvas().style.cursor = dev || cam ? "pointer" : "";
       const f = m.queryRenderedFeatures(e.point, { layers: [this.areaLayer()] })[0] as MapGeoJSONFeature | undefined;
       const id = f ? String(f.id ?? f.properties.geo_id) : null;
-      if (id !== this.hovered) {
-        if (this.hovered) m.setFeatureState({ source: this.active, sourceLayer: "geo", id: this.hovered }, { hov: false });
-        if (id) m.setFeatureState({ source: this.active, sourceLayer: "geo", id }, { hov: true });
-        this.hovered = id;
-      }
       const cell = this.overAreas ? m.queryRenderedFeatures(e.point, { layers: [this.hexOn ? "hx" : "dt"] })[0] : undefined;
+      // Anything a click opens shows the hand: a pin or camera, or an area (its dossier).
+      m.getCanvas().style.cursor = dev || cam || (id && !this.camOnly && !this.tcamOnly && !this.pinsOnly && !this.curbsOn) ? "pointer" : "";
+      // Over a hexagon, the hexagon is outlined instead of the tract it falls in.
+      const hexCell = this.hexOn && cell ? cell.id : undefined;
+      if (m.getLayer("hx-hov")) m.setFilter("hx-hov", ["==", ["id"], hexCell ?? -1]);
+      const outline = hexCell === undefined ? id : null;
+      if (outline !== this.hovered) {
+        if (this.hovered) m.setFeatureState({ source: this.active, sourceLayer: "geo", id: this.hovered }, { hov: false });
+        if (outline) m.setFeatureState({ source: this.active, sourceLayer: "geo", id: outline }, { hov: true });
+        this.hovered = outline;
+      }
       if (dev) this.o.onHover?.({ id: `nycha:${String(dev.properties.geo_id)}`, name: String(dev.properties.name ?? ""), x: e.point.x, y: e.point.y });
       else this.o.onHover?.(id ? { id, name: String(f!.properties.name ?? ""), x: e.point.x, y: e.point.y, ...(this.overAreas ? { cell: cell ? Number(cell.properties.v) : 0 } : {}) } : null);
       const c = e.lngLat;
@@ -472,6 +477,7 @@ export class RentMap {
     });
     m.getCanvas().addEventListener("mouseleave", () => {
       last = null;
+      if (m.getLayer("hx-hov")) m.setFilter("hx-hov", ["==", ["id"], -1]);
       if (this.hovered) m.setFeatureState({ source: this.active, sourceLayer: "geo", id: this.hovered }, { hov: false });
       this.hovered = null;
       this.o.onHover?.(null);
@@ -486,24 +492,29 @@ export class RentMap {
     m.on("click", (e) => {
       // A camera pin opens its card and keeps the selection; any other click closes the card.
       const touch = (e.originalEvent as PointerEvent).pointerType === "touch";
-      // A live traffic camera first: its pins are drawn over the plate readers.
-      // A curb first: at street level the cleaning lines are what the map is about.
-      const curbHit = this.curbAt(e.point, touch);
-      this.o.onCurb?.(curbHit !== undefined ? { i: curbHit, x: e.point.x, y: e.point.y } : null);
-      if (curbHit !== undefined || this.curbsOn) return;
+      // Points before lines: a live traffic camera first (its pins are drawn over the plate readers),
+      // then a subway station, then a curb. A tap's slack around a curb line otherwise caught every
+      // camera or station standing on a street with street cleaning on.
       const live = this.camAt(e.point, touch, "tcam");
       this.o.onTrafficCam?.(live ? { i: Number(live.id), x: e.point.x, y: e.point.y } : null);
       const pin = live ? undefined : this.camAt(e.point, touch, "pins");
       this.o.onPin?.(pin ? { i: Number(pin.id), x: e.point.x, y: e.point.y } : null);
       const sta = live || pin ? undefined : this.camAt(e.point, touch, "sub-st");
       this.o.onStation?.(sta ? { i: Number(sta.id), x: e.point.x, y: e.point.y } : null);
-      if (sta) return;
+      const curbHit = live || pin || sta ? undefined : this.curbAt(e.point, touch);
+      this.o.onCurb?.(curbHit !== undefined ? { i: curbHit, x: e.point.x, y: e.point.y } : null);
+      if (sta || curbHit !== undefined) return;
       const cam = live || pin ? undefined : this.camAt(e.point, touch);
       this.o.onCamera?.(cam ? { i: Number(cam.id), x: e.point.x, y: e.point.y, streets: this.streetsAt((cam.geometry as { coordinates: [number, number] }).coordinates) } : null);
-      if (live || pin || cam || this.camOnly || this.tcamOnly || this.pinsOnly) return;
+      // With street cleaning on, a click off a curb, camera or station selects nothing: at street level
+      // an area's dossier opening would cover what was tapped near.
+      if (live || pin || cam || this.camOnly || this.tcamOnly || this.pinsOnly || this.curbsOn) return;
       const dev = m.getLayer("set-fill") ? m.queryRenderedFeatures(e.point, { layers: ["set-fill"] })[0] : undefined;
       if (dev) return this.o.onSelect?.(`nycha:${String(dev.properties.geo_id)}`);
       const f = m.queryRenderedFeatures(e.point, { layers: [this.areaLayer()] })[0];
+      // The hexagon clicked keeps an outline while its tract is open, so the eye can find it again.
+      const hx = this.hexOn && f ? m.queryRenderedFeatures(e.point, { layers: ["hx"] })[0] : undefined;
+      this.pickHex(typeof hx?.id === "number" ? hx.id : -1);
       this.o.onSelect?.(f ? String(f.id ?? f.properties.geo_id) : null, e.originalEvent.shiftKey);
     });
   }
@@ -848,7 +859,7 @@ export class RentMap {
       const color = ["step", ["get", "v"], ramp[0], ...h.breaks.flatMap((b, i) => [b, ramp[Math.min(ramp.length - 1, i + 1)]])];
       const src = m.getSource("hex") as maplibregl.GeoJSONSource | undefined;
       if (src) void src.setData(h.fc as unknown as GeoJSONData);
-      else m.addSource("hex", { type: "geojson", data: h.fc as unknown as GeoJSONData, tolerance: 0 });
+      else m.addSource("hex", { type: "geojson", data: h.fc as unknown as GeoJSONData, tolerance: 0, generateId: true });
       if (!m.getLayer("hx"))
         m.addLayer({ id: "hx", type: "fill-extrusion", source: "hex",
           paint: {
@@ -859,9 +870,28 @@ export class RentMap {
             "fill-extrusion-height-transition": { duration: 0, delay: 0 },
           } }, m.getLayer("hov") ? "hov" : undefined);
       else m.setPaintProperty("hx", "fill-extrusion-color", color as maplibregl.ExpressionSpecification);
+      // The hexagon under the pointer gets its own outline, so the highlight lines up with what the
+      // eye is on (the tract's outline cut across the grid and read as a mismatch).
+      if (!m.getLayer("hx-sel"))
+        m.addLayer({ id: "hx-sel", type: "line", source: "hex", filter: ["==", ["id"], -1],
+          paint: { "line-color": P.selection, "line-width": 3 } }, m.getLayer("hov") ? "hov" : undefined);
+      if (!m.getLayer("hx-hov"))
+        m.addLayer({ id: "hx-hov", type: "line", source: "hex", filter: ["==", ["id"], -1],
+          paint: { "line-color": P.hover, "line-width": 2 } }, m.getLayer("hov") ? "hov" : undefined);
       m.setLayoutProperty("hx", "visibility", "visible");
-    } else if (m.getLayer("hx")) m.setLayoutProperty("hx", "visibility", "none");
+      m.setLayoutProperty("hx-hov", "visibility", "visible");
+      m.setLayoutProperty("hx-sel", "visibility", "visible");
+      // New cells, new ids: the old pick would point at another hexagon.
+      this.pickHex(-1);
+    } else if (m.getLayer("hx")) {
+      for (const l of ["hx", "hx-hov", "hx-sel"]) if (m.getLayer(l)) m.setLayoutProperty(l, "visibility", "none");
+    }
     if (was !== on) this.areasUnder();
+  }
+
+  /** Outline one hexagon as picked; -1 clears it. */
+  private pickHex(id: number) {
+    if (this.map.getLayer("hx-sel")) this.map.setFilter("hx-sel", ["==", ["id"], id]);
   }
 
   /** Repaint the areas after a mark over them came or went. */
@@ -1138,6 +1168,11 @@ export class RentMap {
     if (this.selected) m.setFeatureState({ source: this.active, sourceLayer: "geo", id: this.selected }, { sel: false, h: this.heightOf(this.selected, false) });
     this.selected = id;
     if (id) m.setFeatureState({ source: this.active, sourceLayer: "geo", id }, { sel: true, h: this.heightOf(id, true) });
+    else this.pickHex(-1);
+    // Over hexagons the tract's line is dashed: the grid is the same everywhere and does not follow
+    // tract lines, so a solid line across it read as hexagons that failed to line up.
+    if (m.getLayer("sel")) m.setPaintProperty("sel", "line-dasharray", this.hexOn ? [2, 1.5] : undefined);
+    if (m.getLayer("selg")) m.setPaintProperty("selg", "line-width", this.hexOn ? 0 : 5);
   }
 
   private heightOf(id: string, sel: boolean) {
