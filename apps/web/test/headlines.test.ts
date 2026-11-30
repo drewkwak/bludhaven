@@ -276,7 +276,7 @@ describe("accuracy audit fixes (Nov 30)", () => {
   test("NYCHA is named, gets no quiet record or stabilized advice, and NYCHA owns the repairs", () => {
     const nycha = lot({ o: "NYC HOUSING AUTHORITY", c: "D3", u: 345 });
     const quiet = candidates(base({ lot: nycha, stab: { first: { year: 2011, units: 105 }, last: { year: 2024, units: 105 }, peak: { year: 2011, units: 105 } } }));
-    expect(quiet.find((x) => x.key === "kind")!.title).toBe("This is public housing, run by NYCHA.");
+    expect(quiet.find((x) => x.key === "kind")!.title).toBe("This is public housing, run by the city's Housing Authority (NYCHA).");
     expect(quiet.map((x) => x.key)).not.toContain("quiet");
     expect(quiet.map((x) => x.key)).not.toContain("stab");
     const haz = candidates(base({ lot: nycha, open: { all: 4, c: 1 }, worst: [c("C", "2025-10-01")] })).find((x) => x.key === "hazard")!;
