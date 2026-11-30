@@ -80,5 +80,4 @@ export function mixLine(
 }
 
 /** "Who lives here", "ethnic makeup": a question the People here block answers, with no map of its own. */
-export const PEOPLE_RE =
-  /\b(who lives|who live|ethnic\w*|ethnicity|race|races|racial|demographic\w*|diversity|hispanic|latino|latinx|people here|who are the people)\b/i;
+export const PEOPLE_RE = /\b(who lives|who live|ethnic\w*|ethnicity|race|races|racial|demographic\w*|diversity|hispanic|latino|latinx|people here|who are the people)\b/i;
