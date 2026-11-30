@@ -938,7 +938,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
 
       <PresentBar nav={nav} />
       {around ? <Suspense fallback={null}><AroundMenu at={around} boot={boot} places={places} nav={nav} search={search} onClose={() => setAround(null)} /></Suspense> : null}
-      {legendOff ? null : <section {...stylex.props(s.lanes, noLanes && s.lanesOne, !keyOpen && s.lanesFold)} aria-label="Legend and timeline">
+      {legendOff ? null : <section {...stylex.props(s.lanes, !keyOpen && s.lanesFold, noLanes && s.lanesOne)} aria-label="Legend and timeline">
         <Legend fold={!keyOpen} r={r} fr={fr} search={search} nav={nav} rent={rent} keys={several && stack ? [] : keys} eventFrame={several && stack ? undefined : evFrame}
           neutral={neutralView || camOnly || liveOnly || aspOnly || !!(several && stack)} neutralText={several && stack ? { title: `${stack.measures.length} measures on one map`, sub: `Per tract, ${stack.span}` } : camOnly ? CAM_TEXT : aspOnly ? ASP_TEXT : liveOnly ? LIVE_TEXT : netView ? NET_TEXT : undefined} paint={several && stack ? undefined : paint} encoding={encoding} simple={simple}
           stack={several && stack ? stack.measures : undefined} />
@@ -1147,7 +1147,8 @@ const s = stylex.create({
   },
   lanesOne: { gridTemplateRows: { default: "auto", [media.phone]: "max-content" } },
   // On a phone the key starts short, with "Key details" in its top corner; the timeline joins it when opened.
-  lanesFold: { gridTemplateRows: { default: null, [media.phone]: "max-content" }, overflowY: { default: null, [media.phone]: "hidden" } },
+  // Defaults repeat the lanes' own, since a null default would clear them off a phone.
+  lanesFold: { gridTemplateRows: { default: "auto minmax(0,1fr)", [media.phone]: "max-content" }, overflowY: { default: "visible", [media.phone]: "hidden" } },
   lanesWrap: { display: { default: "contents", [media.phone]: "block" }, minWidth: 0, minHeight: 0 },
   lanesWrapFold: { display: { default: "contents", [media.phone]: "none" } },
   keyBtn: {
