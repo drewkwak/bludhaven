@@ -30,6 +30,7 @@ test("a neighborhood judgment is read; ranks, buildings and trends are not (QA-4
   // "Rats in X" is the rats verdict, not every inspection (place audit, cause G).
   expect(placeTopicOf("rats in mott haven")?.key).toBe("rats");
   expect(placeTopicOf("rat inspections in mott haven")).toBeUndefined();
+  expect(placeTopicOf("mice in bay ridge")?.key).toBe("rats");
   expect(placeTopicOf("is bushwick expensive")?.key).toBe("rent");
   expect(placeTopicOf("how affordable is astoria?")?.key).toBe("rent");
   expect(placeTopicOf("most affordable neighborhoods")).toBeUndefined();
