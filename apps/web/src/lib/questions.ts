@@ -18,14 +18,16 @@ export const nightNoiseQuestion = (q: string) => /\b(nois\w*|loud\w*|quiet\w*)\b
 /** "Is crime going up in Crown Heights?": a direction over time, which Ask answers for one place (PlaceTrend). */
 export const trendQuestion = (q: string) => /\b(going up|go(?:ing)? down|rising|on the rise|increas\w*|decreas\w*|falling|dropp\w*|getting (?:worse|better|safer)|trend\w*|over (?:time|the years)|up or down)\b/i.test(q);
 
-export type RestaurantAsk = "closed" | "failing" | "best";
+export type RestaurantAsk = "closed" | "failing" | "best" | "pests";
 /** The kind of restaurant question, or undefined when it isn't one. */
 export function restaurantAsk(q: string): RestaurantAsk | undefined {
   const s = q.toLowerCase();
   if (!/\b(restaurants?|eater(y|ies)|food (safety|grades?|inspections?)|places to eat|delis?|bodegas?|cafes?|pizzerias?)\b/.test(s)) return undefined;
   if (/\b(closed|shut( down)?|closures?|padlocked)\b/.test(s)) return "closed";
   if (/\b(best|cleanest|safest|top|good|highest)( [a-z]+){0,3} (grades?|scores?|inspections?|rated)\b|\bgrade a\b|\bcleanest\b/.test(s)) return "best";
-  if (/\b(fail\w*|worst|dirtiest|violations?|grade c|bad (grades?|inspections?)|roach\w*|mice|rats?)\b/.test(s)) return "failing";
+  // "Restaurants with rats": those cited for the pest asked about, failing or not (Ask audit, Nov 30).
+  if (/\b(rats?|mice|mouse|rodents?|vermin|roach\w*|cockroach\w*|pests?|flies)\b/.test(s)) return "pests";
+  if (/\b(fail\w*|worst|dirtiest|violations?|grade c|bad (grades?|inspections?))\b/.test(s)) return "failing";
   return undefined;
 }
 

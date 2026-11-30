@@ -43,7 +43,10 @@ export function RentSeason({
       ? [
           {
             label: "Years winter came in cheaper",
-            sub: "of the years on record",
+            // Every full year, the pandemic years included, and January and February against July and
+            // August, not the two months above: "14 of 15" under "2010 to 2025 without 2020 and 2021"
+            // read as a count that couldn't fit (Ask audit Q6).
+            sub: read.from === "city" ? "January and February against July and August, every full year 2011 to 2025" : "January and February against July and August, each year on record",
             value: `${read.won} of ${read.years}`,
           },
         ]

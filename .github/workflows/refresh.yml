@@ -213,6 +213,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           if [ "$(date -u +%u)" = "1" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then bun pipeline sets:subway; else echo "subway: Mondays only"; fi
+      - name: Murders and shootings as points
+        # sets/violence.ts: NYPD's own generalized points, month only, no victim or suspect fields.
+        if: ${{ !cancelled() }}
+        run: bun pipeline sets:violence
       - name: Place names
         # Names of places for search (sets/placenames.ts): CommonPlace and LPC landmarks, small pulls.
         if: ${{ !cancelled() }}

@@ -100,6 +100,15 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
   // change) read as two answers, and St. George's even had opposite signs (place audit, cause L).
   if (areaGrowth != null && cityGrowth != null)
     takeaways.push(`From ${per(r.from)} to ${per(r.year)} the typical tract's rent ${areaGrowth >= 0 ? "rose" : "fell"} ${pct(areaGrowth).replace(/^[+−]/, "")}${capped || (areaNow != null && capV != null && areaNow >= capV - 0.5) ? " or more" : ""} ${dollars}${Math.abs(areaGrowth - cityGrowth) > 2 ? `, ${areaGrowth > cityGrowth ? "faster" : "slower"} than the city's typical tract (${pct(cityGrowth)})` : ", about as fast as the city's typical tract"}.`);
+  // The neighborhood page quotes the latest five years (2016–20 on, its own lines' first estimate);
+  // say that span here too, so "fell 7.9% since 2006–10" and "+5.2% since 2016–20" read as two
+  // spans of one story, not two answers (QA-223).
+  const y5 = series ? series.years.indexOf(r.year - 4) : -1;
+  const area5 = y5 >= 0 && r.from !== r.year - 4 ? series!.area[y5] : null;
+  if (areaNow && area5 && focus.kind === "nta") {
+    const g5 = (areaNow / area5 - 1) * 100;
+    takeaways.push(`Over the latest span, ${per(r.year - 4)} to ${per(r.year)}, it ${g5 >= 0 ? "rose" : "fell"} ${pct(g5).replace(/^[+−]/, "")} ${dollars}.`);
+  }
   if (withChange) takeaways.push(`${clear} of ${withChange} tracts changed by more than their margin of error; ${withChange - clear} are within it, so their change can't be told apart from none.`);
   if (rank?.rank) {
     const mine0 = rank.rows[rank.rank - 1]!.v;

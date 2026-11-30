@@ -10,7 +10,8 @@ const rows: KindRow[] = [
 
 test("a category's businesses as pins, bright when licensed, with what the list misses", () => {
   const v = pinView("Tobacco Retail Dealer", rows);
-  expect(v.active).toBe(1);
+  expect(v.legend.map((l) => l.n)).toEqual([1, 1]);
+  expect(v.card(0)).toMatchObject({ title: "A DELI", lines: ["10 MAIN ST, Brooklyn"], dot: { on: true } });
   expect(v.points.features.map((f) => [f.id, f.properties.on, f.geometry.coordinates])).toEqual([
     [0, 1, [-73.94, 40.68]],
     [1, 0, [-73.95, 40.69]],

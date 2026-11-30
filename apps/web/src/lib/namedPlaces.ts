@@ -54,6 +54,22 @@ export function findName(name: string, index: NameIndex, near?: readonly [number
   return near ? [...list].sort((a, b) => far(a, near) - far(b, near))[0] : list[0];
 }
 
+/**
+ * The text with every place name in it blanked, longest first, two words or more: a word inside a
+ * place's name is part of that name, not a word of the question ("Breukelen Houses" is a NYCHA
+ * development, never auction houses; QA-228).
+ */
+export function withoutNames(text: string, index: NameIndex, longest = 6): string {
+  const words = text.split(/\s+/).filter(Boolean);
+  const keep = words.map(() => true);
+  for (let n = Math.min(longest, words.length); n >= 2; n--)
+    for (let i = 0; i + n <= words.length; i++) {
+      if (!keep.slice(i, i + n).every(Boolean)) continue;
+      if (index.has(normName(words.slice(i, i + n).join(" ")))) for (let j = i; j < i + n; j++) keep[j] = false;
+    }
+  return words.filter((_, i) => keep[i]).join(" ");
+}
+
 /** The lot a named place opens: its own, else the first of its complex. */
 export const lotOfName = (p: PlaceName): string | undefined => {
   const b = p.b ?? p.lots?.[0];

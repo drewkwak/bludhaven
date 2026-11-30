@@ -62,6 +62,11 @@ export const TIER1_DATASETS: Record<string, DatasetInfo> = {
     sourceUrl: NYC("qgea-i56i"), geography: "Census tracts, NTAs, ZIPs", cadence: "Quarterly (historic), quarterly (year to date)", licence: OPEN, domain: "safety",
     notes: "Felony, misdemeanor and violation complaints by the month they began. Complaints NYPD publishes without a location are not on the map. No victim or suspect fields are kept.",
   },
+  crimetypes: {
+    id: "crimetypes", name: "NYPD crimes by type", source: "New York City Police Department (Complaint Data Historic and Year to Date)",
+    sourceUrl: NYC("qgea-i56i"), geography: "Census tracts, NTAs, ZIPs", cadence: "Quarterly (historic), quarterly (year to date)", licence: OPEN, domain: "safety",
+    notes: "Complaints by year and NYPD offense type (murder, felony assault, robbery, burglary, grand larceny, car theft and the other largest types), since 2014. Rape and other sex crimes are left out because NYPD publishes them without a location; precinct totals include them. Located on a 0.0005 degree grid (about 50 m). No victim or suspect fields are kept.",
+  },
   "311x": {
     id: "311x", name: "311 service requests by type", source: "NYC 311 (Service Requests from 2020 to Present)",
     sourceUrl: NYC("erm2-nwe9"), geography: "Census tracts, NTAs, ZIPs", cadence: "Daily", licence: OPEN, domain: "311",

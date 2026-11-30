@@ -16,7 +16,7 @@ describe("place audit fixes", () => {
   } as unknown as AcsSet;
 
   test("a place with no rate per resident says why (cause J)", () => {
-    expect(noRate("Central Park", ["MN6491"], acs)).toMatch(/^Central Park is a park, cemetery, airport or similar/);
+    expect(noRate("Central Park", ["MN6491"], acs)).toMatch(/^Few or no people live in Central Park/);
     expect(noRate("Tiny", ["BK0101"], acs)).toMatch(/^Only about 300 people live in Tiny/);
     expect(noRate("Midtown", ["MN0502"], acs)).toMatch(/^Midtown has about 10 jobs for every resident/);
     expect(noRate("Elsewhere", ["BK0102"], acs)).toMatch(/^There aren't records/);

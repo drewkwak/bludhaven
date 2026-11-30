@@ -22,7 +22,7 @@ const fmt = (v: number, unit: string) => (unit === "%" ? `${v.toFixed(v < 1 ? 1 
 export function MythPage({ st }: { st: MythStudy }) {
   return (
     <div {...stylex.props(s.page)}>
-      <Top crumb="Myth check" />
+      <Top crumb={st.crumb ?? "Myth check"} />
       <main {...stylex.props(s.wide)}>
         {st.approved ? null : (
           <p role="note" {...stylex.props(s.draft)}>
@@ -75,9 +75,11 @@ export function MythPage({ st }: { st: MythStudy }) {
           <ol {...stylex.props(s.main8, s.list)}>
             <li aria-hidden="true" {...stylex.props(x.measure, x.head)}>
               <span>Measure</span>
-              <span {...stylex.props(s.num)}>Here</span>
-              <span {...stylex.props(s.num)}>Typical</span>
-              <span {...stylex.props(s.num)}>Rank</span>
+              {(st.measures.cols ?? ["Here", "Typical", "Rank"]).map((c) => (
+                <span key={c} {...stylex.props(s.num)}>
+                  {c}
+                </span>
+              ))}
             </li>
             {st.measures.rows.map((r) => (
               <li key={r.label} {...stylex.props(x.measure)}>
@@ -87,7 +89,7 @@ export function MythPage({ st }: { st: MythStudy }) {
                 </span>
                 <span {...stylex.props(s.num, s.strong)}>{fmt(r.place, r.unit)}</span>
                 <span {...stylex.props(s.num, s.dim)}>{fmt(r.typical, r.unit)}</span>
-                <span {...stylex.props(s.num, s.dim)}>{r.rank && r.of ? `${r.rank} of ${r.of}` : "—"}</span>
+                <span {...stylex.props(s.num, s.dim)}>{r.extra ?? (r.rank && r.of ? `${r.rank} of ${r.of}` : "—")}</span>
               </li>
             ))}
           </ol>
@@ -115,19 +117,21 @@ export function MythPage({ st }: { st: MythStudy }) {
           </ol>
         </section>
 
-        <section {...stylex.props(s.split)}>
-          <div {...stylex.props(s.side)}>
-            <h2 {...stylex.props(s.label)}>{st.history.title}</h2>
-          </div>
-          <ol {...stylex.props(s.main8, s.list)}>
-            {st.history.rows.map((h) => (
-              <li key={h.when} {...stylex.props(x.when)}>
-                <span {...stylex.props(s.dim)}>{h.when}</span>
-                <span>{h.what}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
+        {st.history ? (
+          <section {...stylex.props(s.split)}>
+            <div {...stylex.props(s.side)}>
+              <h2 {...stylex.props(s.label)}>{st.history.title}</h2>
+            </div>
+            <ol {...stylex.props(s.main8, s.list)}>
+              {st.history.rows.map((h) => (
+                <li key={h.when} {...stylex.props(x.when)}>
+                  <span {...stylex.props(s.dim)}>{h.when}</span>
+                  <span>{h.what}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ) : null}
 
         <section {...stylex.props(s.cols)}>
           <div {...stylex.props(s.col)}>
