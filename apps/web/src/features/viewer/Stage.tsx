@@ -7,7 +7,7 @@
 // nothing sits on the map except the hover readout.
 import * as stylex from "@stylexjs/stylex";
 import { withinAt } from "../../lib/join";
-import { forwardRef, lazy, Suspense, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, lazy, Suspense, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
@@ -17,6 +17,7 @@ import palettes from "@bludhaven/ui/palettes.json";
 import { count, encodingOf, fadeOf, moeUsd, pct, span, usd, type ViewSearch } from "@bludhaven/schema";
 import type { EncodingView } from "../../lib/encoding";
 import type { CameraView } from "../../lib/cameras";
+import { camPoints, type TrafficCamsFile } from "../../lib/traffic";
 import type { AreaState } from "@bludhaven/map";
 import type { Boot } from "../../lib/boot";
 import { headlineCube, loadCube, loadIds, loadLabels, loadManifest, loadPlaces } from "../../lib/data";
@@ -34,11 +35,14 @@ import type { AnswerPaint } from "../../lib/answerMap";
 import { title as titleCase } from "../place/SetDossier";
 import type { Nav } from "../shell/Workspace";
 import { lowerName } from "../../lib/lowerName";
+// The page already preloads this file for its own text; the map sets street names in it too.
+import interUrl from "../../fonts/inter-sub.woff2?url";
 
 // The table (and its virtualizer) is a separate chunk: most visits never open it. Pointing at the
 // Table button starts the download, so the switch is instant.
 const loadTable = () => import("../table/Table");
 const Cameras = lazy(() => import("./Cameras").then((m) => ({ default: m.Cameras })));
+const TrafficCams = lazy(() => import("../traffic/TrafficCams").then((m) => ({ default: m.TrafficCams })));
 const Table = lazy(() => loadTable().then((m) => ({ default: m.Table })));
 
 export interface StageApi {
@@ -97,13 +101,15 @@ export const Stage = forwardRef<StageApi, {
   encoding?: EncodingView;
   /** License-plate readers (the alpr layer), drawn over everything with their credit. */
   cameras?: CameraView;
+  /** NYC DOT's live traffic cameras (the trafficcams layer): the list, or failed when DOT didn't answer. */
+  live?: { file?: TrafficCamsFile; failed: boolean };
   /** Draw the areas uncolored: cameras asked about alone, or an answer that paints nothing of its own over the rent map (QA-106). */
   neutral?: boolean;
   /** Beside the first-timer guide (ADR 0027): the city drawn plain, with no data colors and no controls. */
   quiet?: boolean;
   /** The answer on its own (ADR 0029): the strip keeps the scale and the credit, not the instruments. */
   simple?: boolean;
-}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, paint, onAround, encoding, cameras, neutral: plain, quiet = false, simple = false }, ref) {
+}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, paint, onAround, encoding, cameras, live, neutral: plain, quiet = false, simple = false }, ref) {
   const box = useRef<HTMLDivElement>(null);
   const stageEl = useRef<HTMLElement>(null);
   const mapRef = useRef<MapInst | null>(null);
@@ -118,7 +124,8 @@ export const Stage = forwardRef<StageApi, {
   const pendingFly = useRef<{ center: [number, number]; zoom: number } | null>(null);
   const [hover, setHover] = useState<{ id: string; name: string; x: number; y: number; cell?: number } | null>(null);
   // The camera card: a clicked pin's index in the set, where it was clicked.
-  const [cam, setCam] = useState<{ i: number; x: number; y: number } | null>(null);
+  const [tcam, setTcam] = useState<{ i: number; x: number; y: number } | null>(null);
+  const [cam, setCam] = useState<{ i: number; x: number; y: number; streets?: string[] } | null>(null);
   const [inst, setInst] = useState({ zoom: LANDING.zoom, lat: LANDING.center[1], lon: LANDING.center[0], bearing: 0, pitch: 0, cursor: undefined as [number, number] | undefined });
   const geo = boot.datasets.geo!;
   const frRef = useRef(fr);
@@ -183,12 +190,14 @@ export const Stage = forwardRef<StageApi, {
         layers: Object.fromEntries(Object.values(TILE_KEY).map((k) => [k, tl(k)])),
         active: TILE_KEY[r.info.level] ?? "tract-2020",
         labels,
+        font: new URL(interUrl, location.href).href,
         camera: pendingFly.current ? pendingFly.current
           : z ? { center: [z.lon, z.lat], zoom: z.zoom, pitch: search.pitch ?? 0, bearing: search.bearing ?? 0 }
           : { center: LANDING.center, zoom: phone ? LANDING.phoneZoom : LANDING.zoom },
         reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
         onHover: setHover,
         onCamera: setCam,
+        onTrafficCam: setTcam,
         onSelect: (id, add) => selectRef.current(id, add),
         onContext: (id, x, y) => {
           const b = box.current?.getBoundingClientRect();
@@ -274,6 +283,33 @@ export const Stage = forwardRef<StageApi, {
     m.setCameras(cameras ? { points: cameras.points, wedges: cameras.wedges, colors: cameras.colors } : null, !!plain);
     setCam(null);
   }, [cameras, ready, plain]);
+  // Live traffic cameras: rings over everything; a new list closes the open picture.
+  const liveFile = live?.file;
+  const livePoints = useMemo(() => (liveFile ? camPoints(liveFile.cams) : null), [liveFile]);
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    m.setTrafficCams(livePoints, !!plain);
+    setTcam(null);
+  }, [livePoints, ready, plain]);
+  useEffect(() => {
+    if (!tcam) return;
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      setTcam(null);
+    };
+    addEventListener("keydown", esc, true);
+    return () => removeEventListener("keydown", esc, true);
+  }, [tcam]);
+  // A question that names a maker ("flock cameras") keeps that maker's cameras bright (QA-121).
+  const camFocus = useMemo(
+    () => (cameras && /\b(de)?flock\b/i.test(search.q ?? "") ? cameras.set.makers.flatMap((mk, i) => (/flock/i.test(mk) ? [i] : [])) : []),
+    [cameras, search.q],
+  );
+  useEffect(() => {
+    if (ready && cameras) mapRef.current?.setCameraFocus(camFocus);
+  }, [camFocus, cameras, ready, plain]);
   useEffect(() => {
     if (!cam) return;
     // Escape closes the card only; caught first and marked handled, so the command line doesn't
@@ -378,14 +414,16 @@ export const Stage = forwardRef<StageApi, {
     const m = mapRef.current;
     if (!m || !ready || !fr) return;
     if (!inside) return m.setFocus(null, null);
-    const lvl = r.info.level;
+    // The level actually drawn: an answer's own areas (neighborhoods) or a dataset's level, else the view's.
+    // Lighting tract ids on a neighborhood map grayed it all (QA-89, "affordable in Brooklyn").
+    const lvl = eventFrame?.level ?? pLevel ?? r.info.level;
     // A joined view's lit set is already in the drawn level's ids (tracts, NTAs or ZIP codes).
     if (search.steps.some((st) => st.kind === "where"))
       return m.setFocus(inside, focus ? { source: focus.kind === "nta" ? "nta-2020" : "borough", ids: focus.kind === "nta" ? focus.ids : [focus.boroughId] } : null);
     if (!focus) return m.setFocus(lvl === "tract" ? inside : null, null);
-    const ins = lvl === "tract" ? inside : lvl === "nta" ? new Set(focus.kind === "nta" ? focus.ids : fr.ids.filter((id) => BORO_NTA[focus.boroughId] === id.slice(0, 2))) : null;
+    const ins = lvl === "tract" ? inside : lvl === "nta" ? new Set(focus.kind === "nta" ? focus.ids : (F ?? fr).ids.filter((id) => BORO_NTA[focus.boroughId] === id.slice(0, 2))) : null;
     m.setFocus(ins, { source: focus.kind === "nta" ? "nta-2020" : "borough", ids: focus.kind === "nta" ? focus.ids : [focus.boroughId] });
-  }, [focus?.id, inside, ready, fr, r.info.level, search.steps.length]);
+  }, [focus?.id, inside, ready, F, r.info.level, pLevel, eventFrame?.level, search.steps.length]);
 
   // A named set on the map (NYCHA developments): ice fill and outline, above the data.
   const setLayer = search.steps.some((st) => st.kind === "set" && st.set === "nycha") ? boot.datasets.nycha?.tiles?.nycha : undefined;
@@ -445,7 +483,7 @@ export const Stage = forwardRef<StageApi, {
       ) : null}
       {quiet && poster ? (
         <Skyline boot={boot} places={places} center={search.z ? [search.z.lon, search.z.lat] : LANDING.center} zoom={search.z ? search.z.zoom : LANDING.zoom}>
-          <Poster p={poster} under={false} />
+          <Poster p={poster} under={false} free />
         </Skyline>
       ) : posterOn && poster ? (
         <Poster p={poster} under={!!cap} />
@@ -494,7 +532,11 @@ export const Stage = forwardRef<StageApi, {
           })() : null}
         </div>
       ) : null}
-      {cameras ? <Suspense fallback={null}><Cameras v={cameras} cam={cam} under={!!cap} onClose={() => setCam(null)} /></Suspense> : null}
+      {cameras ? <Suspense fallback={null}><Cameras v={cameras} cam={cam} under={!!cap} focus={camFocus} onClose={() => setCam(null)} onStreet={(i) => {
+        const c = cameras.set.cameras[i];
+        if (c) mapRef.current?.showCamera(i, [c[0], c[1]]);
+      }} /></Suspense> : null}
+      {live ? <Suspense fallback={null}><TrafficCams file={live.file} failed={live.failed} cam={tcam} under={!!cap} stacked={!!cameras} onClose={() => setTcam(null)} /></Suspense> : null}
       <div {...stylex.props(s.strip, quiet && s.gone)}>
         {simple ? null : <div {...stylex.props(s.mode)} role="group" aria-label="View as">
           {(["map", "table"] as const).map((v) => (
@@ -570,6 +612,7 @@ const s = stylex.create({
   // The stage clips everything the map draws, DOM labels included, so nothing ever sits on a panel.
   stage: { gridArea: "stage", position: "relative", minWidth: 0, minHeight: 0, backgroundColor: color.void, overflow: "hidden", contain: "paint", isolation: "isolate" },
   map: { overflow: "hidden", position: "absolute", top: 0, left: 0, right: 0, bottom: { default: layout.strip, [media.phone]: layout.stripTouch } },
+  mapFree: { overflow: "visible" },
   caption: {
     position: "absolute", top: 0, left: 0, right: 0, zIndex: 4, margin: 0, height: "30px", lineHeight: "30px",
     paddingInline: "14px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontSize: t.sm, color: color.fg2, backgroundColor: color.panel, borderBottom: `1px solid ${color.rule}`,
@@ -694,9 +737,10 @@ function usePoster(boot: Boot, r: Resolved, search: ViewSearch, eventFrame: Even
 const BOROUGH_LABEL = labelStyle(true);
 
 /** The picture, under the live map's box, with the borough names the map would set on it. */
-function Poster({ p, under }: { p: PosterView; under: boolean }) {
+/** `free`: the Skyline tilts the picture, so it isn't cut to the stage; its edges would show as a box. */
+function Poster({ p, under, free = false }: { p: PosterView; under: boolean; free?: boolean }) {
   return (
-    <div {...stylex.props(s.map, under ? s.mapUnderCaption : null)} aria-hidden="true">
+    <div {...stylex.props(s.map, under ? s.mapUnderCaption : null, free && s.mapFree)} aria-hidden="true">
       <picture>
         <source media="(max-width: 899.98px)" srcSet={p.phoneSrc} />
         <img src={p.src} alt="" fetchPriority="high" decoding="async" {...stylex.props(s.posterImg)} style={p.vars as React.CSSProperties} />

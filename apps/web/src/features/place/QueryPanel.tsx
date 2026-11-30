@@ -38,9 +38,11 @@ const NearestSubway = lazy(() => import("./NearestSubway").then((m) => ({ defaul
 const BlockWork = lazy(() => import("./BlockWork").then((m) => ({ default: m.BlockWork })));
 const CompareMost = lazy(() => import("./CompareMost").then((m) => ({ default: m.CompareMost })));
 const LotLane = lazy(() => import("./LotLane").then((m) => ({ default: m.LotLane })));
+const RentSeason = lazy(() => import("./RentSeason").then((m) => ({ default: m.RentSeason })));
 const RentVerdict = lazy(() => import("./RentVerdict").then((m) => ({ default: m.RentVerdict })));
 const PlaceVerdict = lazy(() => import("./PlaceVerdict").then((m) => ({ default: m.PlaceVerdict })));
 const BuildingVerdict = lazy(() => import("./BuildingVerdict").then((m) => ({ default: m.BuildingVerdict })));
+const LotFact = lazy(() => import("./LotFact").then((m) => ({ default: m.LotFact })));
 const BlockRats = lazy(() => import("./BlockRats").then((m) => ({ default: m.BlockRats })));
 const CategoryRank = lazy(() => import("./CategoryRank").then((m) => ({ default: m.CategoryRank })));
 const RelateRent = lazy(() => import("./RelateRent").then((m) => ({ default: m.RelateRent })));
@@ -71,6 +73,7 @@ export function QueryPanel({ query, q, boot, places, nav, ask, focus }: { query:
   const several = measuresOf(query);
   if (several) el = <MeasurePanel key={`${focus}:${several.length}`} boot={boot} places={places} focusId={focus} refs={several} nav={nav} />;
   else if (query.op === "records" && ds?.dataset === "ask" && ds.cat) el = <NeedPanel key={`${ds.cat}:${q}`} need={ds.cat as Need} q={q} places={places} ask={ask} />;
+  else if (query.op === "records" && ds?.dataset === "rent" && ds.cat === "season") el = <RentSeason key={query.entities.map((e) => e.id).join()} at={query.entities} q={q} places={places} ask={ask} />;
   else if (monthAll) el = <MonthChanged boot={boot} nav={nav} ask={ask} />;
   else if (ytdM && one) el = <YearToDate key={`${ytdM.dataset}.${ytdM.cat}.${one.id}`} dataset={ytdM.dataset} cat={ytdM.cat} boro={one.kind === "borough" ? BORO_OF_FIPS[one.id] : undefined} where={one.kind === "borough" ? places?.borough[one.id]?.[0] ?? "The borough" : "New York City"} boot={boot} nav={nav} ask={ask} />;
   else if (since) el = <ChangeSince key={since} id={since} from={query.time.kind === "span" ? query.time.from : undefined} boot={boot} places={places} nav={nav} ask={ask} />;
@@ -87,7 +90,8 @@ export function QueryPanel({ query, q, boot, places, nav, ask, focus }: { query:
   else if (multi) el = <MultiRank key={`${multi.dir}:${multi.level}`} {...multi} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "buildings" && ds.cat === "heat" && one?.kind === "lot") el = <HeatSeason key={one.id} bbl={one.id} boot={boot} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "buildings" && ds.cat?.startsWith("lane-") && one?.kind === "lot") el = <LotLane key={`${one.id}:${ds.cat}`} bbl={one.id} lane={ds.cat.slice(5)} boot={boot} ask={ask} />;
-  else if (query.op === "records" && ds?.dataset === "buildings" && ds.cat === "verdict" && one?.kind === "lot") el = <BuildingVerdict key={one.id} bbl={one.id} boot={boot} ask={ask} />;
+  else if (query.op === "records" && ds?.dataset === "buildings" && ds.cat === "verdict" && one?.kind === "lot") el = <BuildingVerdict key={one.id} bbl={one.id} q={q} boot={boot} ask={ask} />;
+  else if (query.op === "records" && ds?.dataset === "buildings" && (ds.cat === "owner" || ds.cat === "sale") && one?.kind === "lot") el = <LotFact key={`${one.id}.${ds.cat}`} bbl={one.id} kind={ds.cat} q={q} boot={boot} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "buildings" && ds.cat === "rats" && one?.kind === "lot") el = <BlockRats key={one.id} bbl={one.id} boot={boot} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "transit" && ds.cat === "near" && one?.kind === "lot") el = <NearestSubway key={one.id} bbl={one.id} boot={boot} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "buildings" && ds.cat === "work" && one?.kind === "lot") el = <BlockWork key={one.id} bbl={one.id} boot={boot} ask={ask} />;

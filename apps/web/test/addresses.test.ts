@@ -4,14 +4,14 @@ import { lotPlan } from "../src/lib/askLocal";
 
 describe("address questions in the command line", () => {
   test("two addresses are two homes to compare, with or without a compare word", () => {
-    const q = "compare 475 Tompkins Avenue with 1200 Bedford Ave";
-    expect(addressesIn(q)).toEqual(["475 Tompkins Avenue", "1200 Bedford Ave"]);
+    const q = "compare 350 5th Avenue with 1 Stuyvesant Oval";
+    expect(addressesIn(q)).toEqual(["350 5th Avenue", "1 Stuyvesant Oval"]);
     expect(asksAboutAddress(q)).toBe(true);
-    expect(lotPlan(q, undefined)).toEqual({ addresses: ["475 Tompkins Avenue", "1200 Bedford Ave"] });
+    expect(lotPlan(q, undefined)).toEqual({ addresses: ["350 5th Avenue", "1 Stuyvesant Oval"] });
     for (const t of [
-      "475 Tompkins Ave vs 1200 Bedford Ave",
-      "475 Tompkins Ave or 1200 Bedford Ave?",
-      "475 Tompkins Ave and 1200 Bedford Ave",
+      "350 5th Ave vs 1 Stuyvesant Oval",
+      "350 5th Ave or 1 Stuyvesant Oval?",
+      "350 5th Ave and 1 Stuyvesant Oval",
       "Which is better, 30-12 31st St or 650 W 42nd St",
     ]) {
       expect(asksAboutAddress(t)).toBe(true);
@@ -22,17 +22,20 @@ describe("address questions in the command line", () => {
     for (const t of [
       "who owns 1 Broadway",
       "650 W 42nd St heat complaints",
-      "is 475 Tompkins Ave noisy?",
+      "is 350 5th Ave noisy?",
       "evictions at 30-12 31st Street in Astoria",
-      "475 Tompkins Ave schools",
+      "350 5th Ave schools",
     ])
       expect(asksAboutAddress(t)).toBe(true);
   });
+  test("an oval is a street: Stuy Town's addresses read as addresses", () => {
+    expect(addressesIn("is 1 Stuyvesant Oval a good building to rent in?")).toEqual(["1 Stuyvesant Oval"]);
+  });
   test("a bare address stays with the address search", () => {
     for (const t of [
-      "475 Tompkins Ave",
+      "350 5th Ave",
       "450 Grand St Brooklyn",
-      "475 Tompkins Avenue, Brooklyn, NY 11216",
+      "350 5th Avenue, Brooklyn, NY 11216",
       "30-12 31st St Apt 3B",
       "120 Broadway, New York",
       "1 Broadway.",
@@ -51,9 +54,9 @@ describe("address questions in the command line", () => {
 });
 
 describe("Ask opens two addresses side by side", () => {
-  const bins: Record<string, string> = { "475 Tompkins Avenue": "3053346", "1200 Bedford Ave": "3429199" };
-  const tracts: Record<string, string> = { "475 Tompkins Avenue": "36047026900", "1200 Bedford Ave": "36047022700" };
-  const shards: Record<string, Record<string, string>> = { "3053": { "346": "3018520001" }, "3429": { "199": "3019960035" } };
+  const bins: Record<string, string> = { "350 5th Avenue": "3053346", "1 Stuyvesant Oval": "3429199" };
+  const tracts: Record<string, string> = { "350 5th Avenue": "36047026900", "1 Stuyvesant Oval": "36047022700" };
+  const shards: Record<string, Record<string, string>> = { "3053": { "346": "1009720001" }, "3429": { "199": "3019960035" } };
   const route = async (datasets: Record<string, unknown>) => {
     const { localRoute } = await import("../src/lib/askLocal");
     const real = globalThis.fetch;
@@ -66,19 +69,19 @@ describe("Ask opens two addresses side by side", () => {
     }) as typeof fetch;
     try {
       const boot = { root: { datasets }, datasets: { binbbl: { profiles: "binbbl/" } } } as never;
-      const r = await localRoute("compare 475 Tompkins Avenue with 1200 Bedford Ave", {
+      const r = await localRoute("compare 350 5th Avenue with 1 Stuyvesant Oval", {
         search: { sel: [], focus: undefined }, boot, routes: { "/compare": {} }, signal: new AbortController().signal, onStep: () => {},
       });
       const href = r?.kind === "href" ? r.href : "";
       expect(href.startsWith("/compare?")).toBe(true);
-      expect(new URLSearchParams(href.split("?")[1]).get("n")).toBe("475 Tompkins Avenue|1200 Bedford Ave");
+      expect(new URLSearchParams(href.split("?")[1]).get("n")).toBe("350 5th Avenue|1 Stuyvesant Oval");
       return new URLSearchParams(href.split("?")[1]).get("e");
     } finally {
       globalThis.fetch = real;
     }
   };
   test("with the building files: the two lots", async () => {
-    expect(await route({ binbbl: { manifest: "binbbl/manifest.json" }, buildings: { manifest: "buildings/manifest.json" } })).toBe("lot:3018520001,lot:3019960035");
+    expect(await route({ binbbl: { manifest: "binbbl/manifest.json" }, buildings: { manifest: "buildings/manifest.json" } })).toBe("lot:1009720001,lot:3019960035");
   });
   test("without them: each address's tract, so the comparison still has its area figures", async () => {
     expect(await route({ binbbl: { manifest: "binbbl/manifest.json" } })).toBe("tract:36047026900,tract:36047022700");

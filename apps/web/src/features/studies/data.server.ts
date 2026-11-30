@@ -2,6 +2,7 @@
 // numbers. Static data, no fetch. A study stays noindex and unlinked until it is approved
 // (`approved: true`), so a draft can be reviewed on staging by its link alone.
 
+import { MYTH_STUDIES, type MythStudy } from "./myth.server";
 import { SEASON_STUDIES, type SeasonStudy } from "./season.server";
 
 export type Cut = { label: string; sold: number; control?: number };
@@ -43,8 +44,8 @@ export type EventStudy = {
   date: string;
 };
 
-export type Study = EventStudy | SeasonStudy;
-export type { SeasonStudy };
+export type Study = EventStudy | SeasonStudy | MythStudy;
+export type { MythStudy, SeasonStudy };
 
 const EVENT_STUDIES: EventStudy[] = [
   {
@@ -94,18 +95,18 @@ const EVENT_STUDIES: EventStudy[] = [
     ],
     leads: {
       title: "Where it leads",
-      body: "The more construction complaints a building gets in the year after it is bought, the more likely it is to lose rent-stabilized apartments within two years. The same buildings also need about 1.5 times more emergency repairs by the city's own crews.",
+      body: "About 3 in 10 buildings with construction complaints in the year after they are bought lose rent-stabilized apartments within two years, against 1 in 6 bought buildings without complaints and 1 in 11 that did not sell. The same buildings also need about 1.5 times more emergency repairs by the city's own crews.",
       rows: [
-        { label: "Not yet sold", share: 0.092, n: 2920 },
-        { label: "Bought, no complaints", share: 0.158, n: 1272 },
-        { label: "Bought, 1 complaint", share: 0.281, n: 89 },
-        { label: "Bought, 2 or 3", share: 0.306, n: 72 },
-        { label: "Bought, 4 or more", share: 0.4, n: 45 },
+        { label: "Not yet sold", share: 0.094, n: 2459 },
+        { label: "Bought, no complaints", share: 0.156, n: 1181 },
+        { label: "Bought, 1 complaint", share: 0.259, n: 81 },
+        { label: "Bought, 2 or 3", share: 0.344, n: 64 },
+        { label: "Bought, 4 or more", share: 0.297, n: 37 },
       ],
       before:
-        "Share of buildings that lost any rent-stabilized apartments from the year before the sale to two years after. In the year before the sale there is no such pattern: 4 to 12% in every group, with no rise.",
+        "Share of buildings that lost any rent-stabilized apartments from the year before the sale to two years after. In the year before the sale there is no such pattern: 4 to 11% in every group, with no rise.",
       caveat:
-        "Counts come from the city's tax bills for buildings listed as stabilized in every year from 2018 to 2024, sales from 2019 to 2022. The buildings stay registered; individual apartments leave the rolls. Buildings that left the rolls entirely are not counted here, and do not show the pattern. The groups with complaints are small (45 to 89 buildings).",
+        "Counts come from the city's tax bills for buildings listed as stabilized in every year from 2018 to 2024, sales from 2019 to 2022, leaving out buildings whose stabilized count is ever above their apartment count (a known error in the bill scrapes). The buildings stay registered; individual apartments leave the rolls. Buildings that left the rolls entirely are not counted here, and do not show the pattern. The groups with complaints are small (37 to 81 buildings), too small to tell apart: the number of complaints does not clearly matter, whether there were any does.",
       routes: {
         title: "Isn't rent stabilization permanent?",
         items: [
@@ -164,7 +165,7 @@ const EVENT_STUDIES: EventStudy[] = [
   },
 ];
 
-export const STUDIES: Study[] = [...EVENT_STUDIES, ...SEASON_STUDIES];
+export const STUDIES: Study[] = [...EVENT_STUDIES, ...SEASON_STUDIES, ...MYTH_STUDIES];
 
 export const studyOf = (slug: string) => STUDIES.find((s) => s.slug === slug) ?? null;
 export const studyPath = (slug: string) => `/s/${slug}`;

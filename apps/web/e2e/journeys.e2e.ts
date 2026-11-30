@@ -131,9 +131,9 @@ test("a Brief card's view, then a search: the ranking does not carry over", asyn
 test("an address opens its building, and Back returns to the question before it", async ({ page }) => {
   await open(page, "/?explore=1");
   await search(page, "rent in bushwick");
-  await commandLine(page).fill("475 Tompkins Ave");
+  await commandLine(page).fill("1 Stuyvesant Oval");
   await commandLine(page).press("Enter");
-  await expect(page).toHaveURL(/\/b\/3018520001/);
+  await expect(page).toHaveURL(/\/b\/1009720001/);
   await page.goBack();
   await agree(page, { q: "rent in bushwick", panel: /Bushwick/, chip: /Bushwick/ });
 });
@@ -259,23 +259,24 @@ test("a year before a dataset begins draws nothing and says so; play starts at i
 
 test("a misspelled address offers the real one, and picking it opens that building", async ({ page }) => {
   await open(page, "/?explore=1");
-  await commandLine(page).fill("is 475 tompkns ave bklyn a good building to rent in");
+  await commandLine(page).fill("is 1 stuyvesnt oval manhattan a good building to rent in");
   await commandLine(page).press("Enter");
   const mean = page.getByRole("group", { name: "Did you mean" });
   await expect(mean).toBeVisible();
-  await expect(mean.getByRole("button", { name: /475 Tompkins Ave/i }).first()).toBeVisible();
+  await expect(mean.getByRole("button", { name: /1 Stuyvesant Oval/i }).first()).toBeVisible();
   // She typed the borough, so she isn't asked to add it.
   await expect(page.getByText(/add the borough/)).toHaveCount(0);
   await mean
-    .getByRole("button", { name: /475 Tompkins Ave/i })
+    .getByRole("button", { name: /1 Stuyvesant Oval/i })
     .first()
     .click();
   // The question is asked again about the real building (a judgment question answers with its verdict).
-  await expect.poll(() => params(page).get("e")).toBe("lot:3018520001");
-  await expect(commandLine(page)).toHaveValue("is 475 Tompkins Ave, Brooklyn 11216 a good building to rent in");
+  await expect.poll(() => params(page).get("e")).toBe("lot:1009720001");
+  await expect(commandLine(page)).toHaveValue("is 1 Stuyvesant Oval, Manhattan 10009 a good building to rent in");
   const verdict = page.getByRole("region", { name: "Is it a good building to rent in" });
-  await expect(verdict).toContainText(/475 Tompkins/i);
-  await expect(verdict.getByRole("link", { name: /Every record for/ })).toHaveAttribute("href", "/b/3018520001");
+  await expect(verdict).toContainText(/1 Stuyvesant/i);
+  // The address as asked goes along, so the building page is titled as the link names it (QA-88).
+  await expect(verdict.getByRole("link", { name: /Every record for/ })).toHaveAttribute("href", /^\/b\/1009720001\?a=1\+Stuyvesant\+Oval/);
 });
 
 test("rent asked with another dataset: the panel answers both", async ({ page }) => {
@@ -304,19 +305,19 @@ for (const text of ["11211 rent", "rent in 11211"]) {
 test("on a building's page, 'is this a good building to rent in?' answers about that building (QA-94)", async ({
   page,
 }) => {
-  await page.goto("/b/3018520001");
+  await page.goto("/b/1009720001");
   const bar = page.getByRole("searchbox", { name: /^Ask about .* or search the city$/ });
   await bar.fill("is this a good building to rent in?");
   await bar.press("Enter");
   const verdict = page.getByRole("region", { name: "Is it a good building to rent in" });
-  await expect(verdict).toContainText(/475 Tompkins/i, { timeout: 30_000 });
+  await expect(verdict).toContainText(/1 Stuyvesant/i, { timeout: 30_000 });
 });
 
 test("a building verdict shows one count per row, its comparison in words, and fits a phone (QA-105)", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/b/3018520001");
+  await page.goto("/b/1009720001");
   const bar = page.getByRole("searchbox", { name: /^Ask about .* or search the city$/ });
   await bar.fill("is this a good building to rent in?");
   await bar.press("Enter");

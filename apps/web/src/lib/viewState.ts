@@ -52,3 +52,14 @@ export function nextSearch(prev: ViewSearch, patch: Partial<ViewSearch>, fresh =
   if (!fresh && !("q" in patch) && prev.q && changesQuestion(prev, next)) delete next.q;
   return next;
 }
+
+/**
+ * A guide question's answer page, kept simple (ADR 0029): the workspace, and a building's sunlight
+ * (QA-116). Other pages have no simple form yet, so they open as they are.
+ */
+export function withSimple(href: string): string {
+  const [path, hash] = href.split("#") as [string, string | undefined];
+  const ok = path.startsWith("/?") || (path.startsWith("/b/") && hash === "sunlight");
+  if (!ok) return href;
+  return `${path}${path.includes("?") ? "&" : "?"}simple=1${hash ? `#${hash}` : ""}`;
+}

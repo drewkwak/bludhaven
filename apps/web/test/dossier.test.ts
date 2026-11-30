@@ -5,9 +5,14 @@ describe("dossier formatting", () => {
   test("DOF addresses read as addresses", () => {
     expect(prettyAddress("350 5 AVENUE")).toBe("350 5th Avenue");
     expect(prettyAddress("1 W 33 ST")).toBe("1 West 33rd Street");
-    expect(prettyAddress("475 TOMPKINS AVE")).toBe("475 Tompkins Avenue");
+    expect(prettyAddress("350 5TH AVE")).toBe("350 5th Avenue");
     expect(prettyAddress("12-14 E 112 ST")).toBe("12-14 East 112th Street");
     expect(prettyAddress(null)).toBeNull();
+    // "ST" before a name is Saint.
+    expect(prettyAddress("306 ST JAMES PLACE")).toBe("306 Saint James Place");
+    expect(prettyAddress("4 ST MARKS PL")).toBe("4 Saint Marks Place");
+    expect(prettyAddress("800 ST NICHOLAS AVENUE")).toBe("800 Saint Nicholas Avenue");
+    expect(prettyAddress("100 ST JOHNS PL")).toBe("100 Saint Johns Place");
   });
 
   test("owner names keep corporate suffixes upper case", () => {

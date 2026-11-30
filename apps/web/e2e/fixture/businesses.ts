@@ -13,20 +13,21 @@ import {
   foodBusinesses,
   linkSame,
 } from "../../../../packages/pipeline/src/sets/businesses";
+import { LOT as AT, OWNED } from "./lot";
 
 const LOT = {
-  bbl: "3018520001",
-  building: "475",
-  street: "TOMPKINS AVENUE",
-  zip: "11216",
-  boro: "Brooklyn",
-  lat: "40.681207",
-  lon: "-73.943348",
+  bbl: AT.bbl,
+  building: AT.house,
+  street: AT.street,
+  zip: AT.zip,
+  boro: AT.borough,
+  lat: String(AT.lat),
+  lon: String(AT.lon),
 };
 const CITED = "Violations were cited in the following area(s).";
 const food = (o: Record<string, unknown>) => ({ ...LOT, crit: "Critical", ...o });
 
-export const FIXTURE_BUSINESS = { food: "90000001", closed: "90000002", dcwp: "BA-9000001-2024" };
+export const FIXTURE_BUSINESS = { food: "90000001", closed: "90000002", placeNamed: "90000003", dcwp: "BA-9000001-2024" };
 
 /** Puts the files and returns the dataset's manifest. */
 export async function inventBusinesses(
@@ -36,7 +37,7 @@ export async function inventBusinesses(
   const f = foodBusinesses([
     food({
       camis: FIXTURE_BUSINESS.food,
-      dba: "TOMPKIN'S FIXTURE BAGELS",
+      dba: "OVAL'S FIXTURE BAGELS",
       cuisine: "Bagels/Pretzels",
       date: "2025-09-02T00:00:00.000",
       type: "Cycle Inspection / Initial Inspection",
@@ -48,7 +49,7 @@ export async function inventBusinesses(
     }),
     food({
       camis: FIXTURE_BUSINESS.food,
-      dba: "TOMPKIN'S FIXTURE BAGELS",
+      dba: "OVAL'S FIXTURE BAGELS",
       cuisine: "Bagels/Pretzels",
       date: "2025-09-02T00:00:00.000",
       type: "Cycle Inspection / Initial Inspection",
@@ -61,7 +62,7 @@ export async function inventBusinesses(
     }),
     food({
       camis: FIXTURE_BUSINESS.food,
-      dba: "TOMPKIN'S FIXTURE BAGELS",
+      dba: "OVAL'S FIXTURE BAGELS",
       cuisine: "Bagels/Pretzels",
       date: "2025-10-06T00:00:00.000",
       type: "Cycle Inspection / Re-inspection",
@@ -76,7 +77,7 @@ export async function inventBusinesses(
       camis: FIXTURE_BUSINESS.closed,
       dba: "FIXTURE DUMPLING HOUSE",
       cuisine: "Chinese",
-      building: "483",
+      building: OWNED.house,
       date: "2025-11-03T00:00:00.000",
       type: "Cycle Inspection / Initial Inspection",
       action:
@@ -86,12 +87,18 @@ export async function inventBusinesses(
       score: "48",
       grade: "",
     }),
+    // Named after a neighborhood: typing "Bushwick" must open the neighborhood, not this (QA-131).
+    food({
+      camis: FIXTURE_BUSINESS.placeNamed,
+      dba: "BUSHWICK FIXTURE HOTEL",
+      grade: "A",
+    }),
   ]);
   const d = dcwpBusinesses(
     [
       {
         uid: FIXTURE_BUSINESS.dcwp,
-        name: "TOMPKINS FIXTURE BAGELS CORP",
+        name: "OVALS FIXTURE BAGELS CORP",
         cat: "Tobacco Retail Dealer",
         nbr: "9000001-DCWP",
         status: "Active",
@@ -100,7 +107,7 @@ export async function inventBusinesses(
         building: LOT.building,
         street: LOT.street,
         zip: LOT.zip,
-        boro: "BROOKLYN",
+        boro: AT.borough.toUpperCase(),
         bbl: LOT.bbl,
         lat: LOT.lat,
         lon: LOT.lon,
@@ -109,7 +116,7 @@ export async function inventBusinesses(
     [
       {
         uid: FIXTURE_BUSINESS.dcwp,
-        name: "TOMPKINS FIXTURE BAGELS CORP",
+        name: "OVALS FIXTURE BAGELS CORP",
         date: "2025-06-10T00:00:00.000",
         type: "Tobacco Retail Dealer",
         result: "No Violation Issued",
@@ -118,7 +125,7 @@ export async function inventBusinesses(
     [
       {
         uid: FIXTURE_BUSINESS.dcwp,
-        name: "TOMPKINS FIXTURE BAGELS CORP",
+        name: "OVALS FIXTURE BAGELS CORP",
         cat: "Tobacco Retail Dealer",
         date: "2025-07-15T00:00:00.000",
         complaint: "Invented for tests: overcharge",

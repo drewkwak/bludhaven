@@ -9,20 +9,20 @@ test("a business name typed in part lists it; picking it opens its page", async 
   const box = commandLine(page);
   await box.click();
   await box.fill("fixture bag");
-  const option = page.getByRole("option", { name: /Tompkin's Fixture Bagels/ });
+  const option = page.getByRole("option", { name: /Oval's Fixture Bagels/ });
   await expect(option).toBeVisible();
   await expect(option).toContainText("Grade A");
   // The best match is chosen; the arrow keys move through the rest (the same shop's DCWP record).
   await expect(option).toHaveAttribute("aria-selected", "true");
   await box.press("ArrowDown");
-  await expect(page.getByRole("option", { name: /Tompkins Fixture Bagels Corp/ })).toHaveAttribute(
+  await expect(page.getByRole("option", { name: /Ovals Fixture Bagels Corp/ })).toHaveAttribute(
     "aria-selected",
     "true",
   );
   await box.press("ArrowUp");
   await box.press("Enter");
   await expect(page).toHaveURL(/\/biz\/90000001$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tompkin's Fixture Bagels");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Oval's Fixture Bagels");
   expect(errors).toEqual([]);
 });
 
@@ -30,7 +30,7 @@ test("Enter on a whole name, without an apostrophe, opens the business", async (
   await open(page, "/?explore=1");
   const box = commandLine(page);
   await box.click();
-  await box.fill("tompkins fixture bagels health grade");
+  await box.fill("ovals fixture bagels health grade");
   await box.press("Enter");
   await expect(page).toHaveURL(/\/biz\/90000001$/);
 });
@@ -43,8 +43,8 @@ test("the restaurant page shows its grade, inspections, violations, the building
   await expect(main.getByText(/Its posted grade is A/)).toBeVisible();
   await expect(main.getByText("Invented for tests: evidence of mice.")).toBeVisible();
   await expect(main.getByText("31 pts")).toBeVisible();
-  await expect(main.getByRole("link", { name: "Open the building" })).toHaveAttribute("href", "/b/3018520001");
-  await main.getByRole("link", { name: /Tompkins Fixture Bagels Corp/ }).click();
+  await expect(main.getByRole("link", { name: "Open the building" })).toHaveAttribute("href", "/b/1009720001");
+  await main.getByRole("link", { name: /Ovals Fixture Bagels Corp/ }).click();
   await expect(page).toHaveURL(/\/biz\/BA-9000001-2024$/);
   await expect(page.getByRole("main").getByText("Invented for tests: overcharge")).toBeVisible();
   await expect(page.getByRole("main").getByText("Tobacco Retail Dealer").first()).toBeVisible();
@@ -65,7 +65,7 @@ test("a question around a business name in the main bar opens the business (QA-4
   await open(page, "/?explore=1");
   const box = commandLine(page);
   await box.click();
-  await box.fill("is tompkins fixture bagels clean");
+  await box.fill("is ovals fixture bagels clean");
   await box.press("Enter");
   await expect(page).toHaveURL(/\/biz\/90000001$/);
 });
@@ -74,7 +74,22 @@ test("the home page's restaurant goal opens the business, not a citywide map (QA
   await open(page, "/");
   const guide = page.getByRole("region", { name: "Start here" });
   await guide.getByRole("radio", { name: /A restaurant/ }).check();
-  await guide.getByLabel("Restaurant name and street").fill("Tompkins Fixture Bagels");
+  await guide.getByLabel("Restaurant name and street").fill("Ovals Fixture Bagels");
   await guide.getByRole("button", { name: /Get the answer/ }).click();
   await expect(page).toHaveURL(/\/biz\/90000001$/);
+});
+
+test("a neighborhood typed alone opens the neighborhood, not a business named after it (QA-131)", async ({ page }) => {
+  await open(page, "/?explore=1");
+  const box = commandLine(page);
+  await box.click();
+  await box.fill("Bushwick");
+  const option = page.getByRole("option", { name: /Bushwick Fixture Hotel/ });
+  await expect(option).toBeVisible();
+  // Listed, but not chosen ahead: the list says what Enter opens.
+  await expect(option).toHaveAttribute("aria-selected", "false");
+  await expect(page.getByText(/opens Bushwick/)).toBeVisible();
+  await box.press("Enter");
+  await expect(page).not.toHaveURL(/\/biz\//);
+  await expect(page).toHaveURL(/BK|bushwick|Bushwick/i);
 });

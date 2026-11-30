@@ -85,7 +85,7 @@ export function Standing({ stand, period, of, name }: { stand: NonNullable<RentS
   );
 }
 
-const ordinal = (p: number) => `${ord(Math.min(99, Math.max(1, p)))} pct.`;
+const ordinal = (p: number) => `${ord(Math.min(99, Math.max(1, p)))} percentile`;
 
 const s = stylex.create({
   row: { display: "grid", gridTemplateColumns: { default: "minmax(180px, 220px) minmax(0, 1fr)", [media.phone]: "1fr" }, columnGap: "28px", rowGap: "8px",

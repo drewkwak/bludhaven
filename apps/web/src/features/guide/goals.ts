@@ -1,7 +1,7 @@
 // The guide's goals: each is a sentence with one blank, and the question it sends. The sentences
-// are the ones Ask already answers (a building's verdict, crime against the city, typical rent, a
+// are the ones Ask already answers (a building's verdict, its sunlight, crime against the city, typical rent, a
 // business by name, two places side by side), so a goal never leads to a dead end.
-export type GoalId = "building" | "safe" | "rent" | "food" | "compare" | "any";
+export type GoalId = "building" | "sun" | "safe" | "rent" | "food" | "compare" | "any";
 
 export interface Goal {
   id: GoalId;
@@ -24,14 +24,24 @@ export const GOALS: Goal[] = [
     short: "complaints, repairs, pests",
     before: "Is",
     after: "a good building to rent in?",
-    example: "475 Tompkins Ave, Brooklyn",
+    example: "1 Stuyvesant Oval, Manhattan",
     label: "Type an address",
     hint: "Complaints, repairs, pests and who owns it, compared with buildings like it.",
   },
   {
+    id: "sun",
+    tab: "Sunlight",
+    short: "how much sun it gets",
+    before: "How much sun does",
+    after: "get?",
+    example: "1 Stuyvesant Oval, Manhattan",
+    label: "Type an address",
+    hint: "Hours of direct sun on its top and ground floors, and new buildings going up next to it.",
+  },
+  {
     id: "safe",
     tab: "Safety",
-    short: "crime against the city",
+    short: "crime compared with the city",
     before: "Is",
     after: "safe?",
     example: "Bushwick",
@@ -74,7 +84,7 @@ export const GOALS: Goal[] = [
     short: "any question about a place",
     before: "",
     after: "",
-    example: "rats near 475 Tompkins Ave",
+    example: "rats near 350 5th Ave",
     label: "Type your question",
     hint: "Type an address, a neighborhood, a ZIP code or any question about a place.",
   },
@@ -94,10 +104,13 @@ export function questionFor(id: GoalId, blank: string): string {
   switch (id) {
     case "building":
       return `is ${b} a good building to rent in?`;
+    case "sun":
+      return `how much sun does ${b} get?`;
     case "safe":
       return `is ${b} safe`;
     case "rent":
-      return `rent in ${b}`;
+      // "cheap 2 bedroom near the L train" is already the question; only a bare place gets "rent in" (QA-129).
+      return /\b(cheap\w*|affordable|near|under|below|bedrooms?|studios?|apartments?|\d ?br|budget|where)\b|\$/i.test(b) ? b : `rent in ${b}`;
     case "food":
       return `is ${b} clean`;
     case "compare":

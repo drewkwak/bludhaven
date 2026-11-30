@@ -5,6 +5,65 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 20:24 — "Who owns it" and "what did it sell for" answer in a sentence
+
+"Who owns 1 Stuyvesant Oval?" now answers with the owner of record and its landlord network, and "what did this building last sell for?" answers with the month and price and lists the recent sales. Both used to jump to a section of the building page and leave the reader to find it. An address in two boroughs where one is a landmark ("350 5th Ave", the Empire State Building, against a small Brooklyn building) answers for the landmark instead of asking which borough.
+
+## 2026-11-29 20:18 — Ask answers the closest question instead of "couldn't match"
+
+When Ask can't plan a view for a question, it now answers the closest question the app answers from its own data, and the bar shows that question. "Can I sleep with my windows open in Astoria" becomes "how noisy is Astoria at night". The model is told these questions, so it can rephrase messy wording onto them, and the same words-based match works when the model is off or at its daily limit.
+
+## 2026-11-29 20:09 — "My street at night" right after a neighborhood answer
+
+After an answer about Bushwick, "is my street noisy at night" answers for Bushwick instead of asking which neighborhood. A building's tract reads "240 1st Avenue's census tract", not "240 1 Avenue's".
+
+## 2026-11-29 19:58 — "Cheap 2 bedroom near the L train", and a clearer daily limit
+
+- A place to rent near a subway line ("cheap 2 bedroom near the L train", "affordable studio near the G") now answers from the data: the cheapest neighborhoods within a 10-minute walk of one of that line's stations, with the walk on each row. It no longer needs Ask, so it still answers after the daily limit. A size asked for is noted: neighborhood rents aren't split by apartment size.
+- The guide's rent box keeps a whole question as typed, instead of turning it into "rent in cheap 2 bedroom…".
+- At a daily limit, Ask now says which limit it is (each visitor's, each network's, or today's part of the pool), so it doesn't contradict the pool meter. It also says that rent, safety, building and neighborhood questions still answer.
+
+## 2026-11-29 19:21 — Building verdict reads as a sentence
+
+A building with too few neighbors to compare now reads "… has too few neighbors with homes on record to compare it with", not "has the rest of its block has…". A building that matches its block reads "… has records per home about the same as…".
+
+## 2026-11-29 18:51 — Big complexes get a real verdict; "my street" at night
+
+- A building alone on its tax block, like a big complex, is now compared per home with buildings its
+  size in its borough ("Manhattan buildings with 100 or more homes"), instead of "Hard to say".
+- "Is my street noisy at night" answers for the neighborhood on screen, or asks which neighborhood,
+  instead of asking for a building.
+
+## 2026-11-29 17:40 — Examples name the Empire State Building and Stuyvesant Town
+
+- The examples on the home guide, under the search box and in the building box now use public
+  landmarks instead of a family home: 350 5th Ave (the Empire State Building) for a building's
+  records, and 1 Stuyvesant Oval (Stuyvesant Town) for renting and sunlight questions.
+- Addresses on an oval ("1 Stuyvesant Oval") are read as addresses, and kept out of the question log.
+## 2026-11-29 17:56 — When to rent, and whether a place is loud at night
+
+- "When's the cheapest time to rent in Astoria?" answers with the month and the gap ("February … about
+  5% under July and August"), with advice to start looking in October or November, for the 44 busiest
+  rental neighborhoods. Elsewhere it gives the borough's season and says so. Source: StreetEasy.
+- "Is Bushwick loud at night" now opens with a plain call ("Noisier at night than most of the city").
+
+## 2026-11-29 17:19 — The rats verdict says what it counts
+
+- "Does Bed-Stuy have rats" now says first that it counts inspections that found rats, which go where
+  people complain, so "6.9 times the city" doesn't read as 6.9 times the rats.
+
+## 2026-11-29 15:45 — Side-by-side measures say what they mean
+
+- "Bedbugs" lines up as units reported with bedbugs. The owners' yearly filings mostly say "none" and
+  count buildings, not infestations, so the same question gave opposite answers depending on which
+  one you started from. The add list no longer offers a second bedbugs.
+- Pair cards say "often in the same tracts" instead of "link", drop the bare coefficients, and say in
+  every sentence that turning up together is not one causing the other.
+- Each small map leads with how the place compares with the city ("6.6× the city"), because the
+  measures count per home or per resident and their raw rates don't compare with each other.
+- A line that more than doubles in one year is circled and flagged as more likely a change in how
+  records are kept.
+- The Measures chip gives a count, so it never names a measure differently from the panel.
 ## 2026-11-29 15:50 — "Williamsburg vs Bushwick" compares what a renter weighs
 
 - Comparing places now leads with median rent, then serious crime, shootings, housing-code violations

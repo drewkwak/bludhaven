@@ -13,6 +13,7 @@ import { ReportCard, type CardRow } from "./stage/ReportCard";
 import { Worth } from "./stage/Worth";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { EventStrip, type StripLane } from "./EventStrip";
 import { RentBand } from "./RentBand";
 import { Standing } from "./Standing";
@@ -37,10 +38,11 @@ const Hologram = lazy(() => import("./stage/hologram/Hologram"));
 const SunPanel = lazy(() => import("./stage/hologram/SunPanel"));
 // Only a link from a clicked count (#lane-…) shows it, so it loads then (G15).
 const LaneFocus = lazy(() => import("./LaneFocus"));
+const NearestCam = lazy(() => import("../traffic/NearestCam"));
 
 
 
-export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) {
+export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; asked?: string; simple?: boolean }) {
   const { lot, place, meta } = v;
   const sun = useSun();
   const end = Math.max(...meta.lanes.map((l) => l.last ?? 0), START + 12);
@@ -84,6 +86,11 @@ export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) 
   const listedAs = buildingTitle(v);
   const ask = cleanAsked(asked);
   const title = ask && !(v.lot.a && sameAddress(ask, v.lot.a)) ? askedTitle(ask) : listedAs;
+  // The lot's other addresses, never the one the header already names (title or tax-lot listing).
+  const shown = [title, listedAs, prettyAddress(lot.a) ?? ""].map((x) => x.toLowerCase());
+  const also = [...new Set((lot.aka ?? []).map((a) => prettyAddress(a) ?? a))]
+    .filter((a) => !shown.some((x) => x.startsWith(a.toLowerCase())))
+    .slice(0, 3);
   const ticks: [number, string][] = [];
   for (let y = 2010; monthIndex(y, 1) <= end; y += 2) ticks.push([monthIndex(y, 1), String(y)]);
   const recent = lanes.filter((l) => l.recent).sort((a, b) => b.recent! - a.recent!);
@@ -139,6 +146,40 @@ export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) 
     { label: title },
   ];
 
+  const sunStage = (
+    <MapColumn stage={<StreetStage v={v} title={title} sun={sun} />}>
+      {sun.mode === "sun" ? (
+        <Suspense fallback={null}>
+          <SunPanel days={sun.days} chosen={sun.key} onDay={sun.setKey} minute={sun.minute} onMinute={sun.setMinute} d={sun.d}
+            planned={v.planned ?? []} plans={sun.plans} onPlans={sun.setPlans} />
+        </Suspense>
+      ) : null}
+    </MapColumn>
+  );
+
+  // Asked from the guide (ADR 0029, QA-116): the sunlight answer on its own, with the building
+  // beside it; everything else on this page is one link away.
+  if (simple)
+    return (
+      <Workspace
+        trail={trail} rightLabel="Connected records" layout="simple" right={null}
+        left={
+          <>
+            <nav aria-label="This answer" {...stylex.props(s.simpleBar)}>
+              <a href="/" {...stylex.props(s.simpleLink)}>New question</a>
+              <a href={`/b/${v.bbl}${asked ? `?${new URLSearchParams({ a: asked })}` : ""}`} {...stylex.props(s.simpleLink)}>Everything about this building</a>
+            </nav>
+            <header {...stylex.props(s.hd)}>
+              <h1 {...stylex.props(s.h1)}>{title}</h1>
+              <div {...stylex.props(s.where)}>{place.ntaName ? `${place.ntaName}, ` : ""}{place.borough}{lot.z ? ` ${lot.z}` : ""}</div>
+            </header>
+            <Sunlight v={v} sun={sun} />
+          </>
+        }
+        mid={sunStage}
+      />
+    );
+
   return (
     <Workspace
       trail={trail} rightLabel="Connected records"
@@ -150,7 +191,7 @@ export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) 
             {title !== listedAs ? <div {...stylex.props(s.where)}>Tax lot listed as {listedAs}</div> : null}
             <div {...stylex.props(s.where)}>
               {place.ntaName ? `${place.ntaName}, ` : ""}{place.borough}{lot.z ? ` ${lot.z}` : ""}
-              {lot.aka && lot.aka.length > 1 ? <div {...stylex.props(s.aka)}>Also {lot.aka.filter((a) => a !== lot.a).slice(0, 3).map((a) => prettyAddress(a)).join(", ")}</div> : null}
+              {also.length ? <div {...stylex.props(s.aka)}>Also {also.join(", ")}</div> : null}
             </div>
             {lot.o ? <div {...stylex.props(s.owner)}>Owner of record <b {...stylex.props(ps.b)}>{prettyOwner(lot.o)}</b>
               {v.network && !sameOwner(lot.o, v.network.name) ? <>, part of the <a href={`/o/${v.network.id}`} {...stylex.props(s.ownerA)}>{networkTitle(v.network.name, v.network.office)}</a> network</> : null}</div>
@@ -268,6 +309,7 @@ export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) 
               <LinkList rows={v.block.map(([b, a, u]) => ({ href: `/b/${b}`, label: prettyAddress(a) ?? formatBbl(b), value: u ? `${count(u)} ${u === 1 ? "home" : "homes"}` : null }))} />
             </Panel>
           ) : null}
+          {lot.lon != null && lot.lat != null ? <Suspense fallback={null}><NearestCam lon={lot.lon} lat={lot.lat} /></Suspense> : null}
           <Panel title="Inside" id="inside">
             <LinkList rows={[
               ...(place.tract ? [{ href: `/t/${place.tract}`, label: place.tractName?.replace("Census tract", "Tract") ?? place.tract, sub: "census tract" }] : []),
@@ -608,6 +650,8 @@ function stabLede(st: NonNullable<ReturnType<typeof stabilized>>, homes: number 
 }
 
 const s = stylex.create({
+  simpleBar: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.s3, paddingInline: space.s5, borderBottom: `1px solid ${color.rule}`, fontSize: t.sm },
+  simpleLink: { color: { default: color.fg2, ":hover": color.fg }, textDecoration: "none", minHeight: layout.touch, display: "inline-flex", alignItems: "center" },
   hd: { paddingTop: "20px", paddingBottom: "16px", paddingInline: "24px", borderBottom: `1px solid ${color.rule}` },
   ty: { display: "flex", justifyContent: "space-between", gap: "12px", fontSize: t.sm, color: color.fg3 },
   id: { fontVariantNumeric: "tabular-nums", letterSpacing: "0.02em", flexShrink: 0 },

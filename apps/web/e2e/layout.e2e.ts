@@ -135,7 +135,7 @@ for (const size of SIZES) {
 
 test.describe("phone, 390 px", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  for (const [name, path] of [["the home page", "/"], ["the landing workspace", "/?explore=1"], ["a building page", "/b/3018520001"]] as const)
+  for (const [name, path] of [["the home page", "/"], ["the landing workspace", "/?explore=1"], ["a building page", "/b/1009720001"]] as const)
   test(`${name} doesn't scroll sideways`, async ({ page }) => {
     await open(page, path);
     await page.waitForTimeout(800);
@@ -173,7 +173,7 @@ test.describe("phone, 390 px", () => {
   test("a building page's column fits the phone", async ({ page }) => {
     // QA-39: the page grid's implicit column grew to its widest child, so the lede, the actions and
     // the report card's answers ran off the right edge inside a panel that hid them.
-    await open(page, "/b/3018520001");
+    await open(page, "/b/1009720001");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     const W = await page.evaluate(() => document.documentElement.clientWidth);
     for (const el of [page.getByRole("heading", { level: 1 }), page.getByRole("link", { name: "Compare with another home" })]) {

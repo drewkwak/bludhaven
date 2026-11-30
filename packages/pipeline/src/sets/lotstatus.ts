@@ -1,0 +1,739 @@
+// What a building is right now, in facts a renter rarely knows: its energy grade, whether it is a
+// landmark or in a historic district (and what LPC says about when it was built and for what), open
+// vacate orders, a sidewalk shed that is up, its facade inspection, boilers and elevators, cooling
+// towers, the city's problem-building programs (AEP, Underlying Conditions, Heat Sensors, the
+// Speculation Watch List, Certification of No Harassment), its latest certificate of occupancy
+// with the legal number of homes, and what the city knows about its water service line (lead).
+//
+// One small file per tax block, like lotfacts: { v, lots: { bbl: { fact: {...} } } }, sparse (a lot
+// has only the facts some source holds for it). index.json names each fact's source id, name and
+// as-of date, and the fields each fact carries. Person-name columns are never selected.
+import { blockOf } from "@bludhaven/schema/building";
+import { log } from "../log";
+import { hash8, openStore, publishDataset, PUB, readControl } from "../publish/publish";
+import { refPath } from "../sources/points/refs";
+import { Duck, q } from "../duck";
+import { bblOf, isoDay, pull, str, type Want } from "./projects";
+
+/** Rebuild at most this often unless asked (`--full`): every build rewrites every block file. */
+export const STATUS_EVERY_DAYS = 7;
+
+type Row = Record<string, unknown>;
+type Fact = Record<string, string | number | boolean | null | unknown[]>;
+
+interface StatusSource {
+  key: string;
+  id: string;
+  name: string;
+  /** Output field -> source columns. The lot comes from `bbl`, else `boro` + `block` + `lotno`, else `bin`. */
+  want: Want;
+  where?: (c: Record<string, string>) => string;
+  /** Every row of one lot in, one fact out (or null: nothing worth saying). */
+  reduce: (rows: Row[]) => Fact | null;
+  /** The fields reduce writes, for index.json. */
+  fields: Record<string, string>;
+}
+
+const num = (v: unknown) => {
+  const s = str(v).replace(/[$,]/g, "").trim();
+  const n = Number(s);
+  return s !== "" && Number.isFinite(n) ? n : null;
+};
+const text = (v: unknown, max = 120) => {
+  const s = str(v).replace(/\s+/g, " ").trim();
+  return s && s !== "0" ? s.slice(0, max) : null;
+};
+const day = (v: unknown) => isoDay(v);
+const yes = (v: unknown) => /^(y|yes|true|1)$/i.test(str(v).trim());
+/** The row with the greatest value of `by` (ISO days compare as text); ties keep the first. */
+const latest = (rows: Row[], by: (r: Row) => string | null) => {
+  let best: Row | undefined,
+    bestK = "";
+  for (const r of rows) {
+    const k = by(r) ?? "";
+    if (!best || k > bestK) {
+      best = r;
+      bestK = k;
+    }
+  }
+  return best;
+};
+
+/** Local Law 33's letter from an ENERGY STAR score: A 85+, B 70–84, C 55–69, D below 55. */
+export function energyGrade(score: number | null) {
+  if (score === null) return null;
+  return score >= 85 ? "A" : score >= 70 ? "B" : score >= 55 ? "C" : "D";
+}
+
+/** DEP's service-line materials, worst first; anything unrecognised sorts after these. */
+export const LEAD_RANK = ["lead", "galvanized", "unknown", "non-lead"] as const;
+export function leadClass(material: unknown): (typeof LEAD_RANK)[number] | null {
+  const m = str(material).toLowerCase();
+  if (!m) return null;
+  if (/non[- ]?lead|not lead|copper|plastic|ductile|cast iron/.test(m)) return "non-lead";
+  if (/galvanized/.test(m)) return "galvanized";
+  if (/unknown/.test(m)) return "unknown";
+  if (/lead/.test(m)) return "lead";
+  return null;
+}
+
+/** Today as an ISO day, for "permit not yet expired". */
+export const todayIso = () => new Date().toISOString().slice(0, 10);
+
+/** A shed permit in force: issued (not signed off or revoked) and not yet expired. */
+export function shedPermitLive(r: Row, today = todayIso()) {
+  const exp = day(r.expires);
+  return /permit issued/i.test(str(r.status)) && !!exp && exp > today;
+}
+
+/** Sheds up on a lot: jobs with a live permit; each dates from its job's first permit (renewals keep the shed up). */
+export function shedsOf(rows: Row[], today = todayIso()) {
+  const jobs = new Map<string, Row[]>();
+  for (const r of rows) {
+    const k = str(r.job) || "?";
+    const a = jobs.get(k);
+    if (a) a.push(r);
+    else jobs.set(k, [r]);
+  }
+  const up = [...jobs]
+    .filter(([, rs]) => rs.some((r) => shedPermitLive(r, today)))
+    .map(([job, rs]) => ({
+      job,
+      since:
+        rs
+          .map((r) => day(r.issued))
+          .filter((d): d is string => !!d)
+          .sort()[0] ?? null,
+      expires:
+        rs
+          .map((r) => day(r.expires))
+          .filter((d): d is string => !!d)
+          .sort()
+          .at(-1) ?? null,
+    }))
+    .sort((x, y) => str(x.since).localeCompare(str(y.since)));
+  if (!up.length) return null;
+  return { since: up[0]!.since, jobs: up.length, job: up[0]!.job.slice(0, 30), expires: up[0]!.expires };
+}
+
+/** A vacate order still in force: not rescinded, or rescinded before it took effect (a reissued order). */
+export function vacateOpen(r: Row) {
+  const eff = day(r.effective),
+    res = day(r.rescinded);
+  return !res || (!!eff && res < eff);
+}
+
+/** The lots a cell names: LL84 lists several BBLs in one cell ("1-00001-0001; 1000010002"). */
+export function bblsIn(v: unknown) {
+  return [
+    ...new Set(
+      str(v)
+        .split(/[;,/&]|\s+and\s+/i)
+        .map((s) => s.replace(/\.0+$/, "").replace(/\D/g, ""))
+        .filter((s) => /^[1-5]\d{9}$/.test(s)),
+    ),
+  ];
+}
+
+export const STATUS_SOURCES: StatusSource[] = [
+  {
+    key: "energy",
+    id: "5zyy-y8am",
+    name: "Building Energy and Water Data Disclosure (Local Law 84)",
+    want: {
+      bbl: ["nyc_borough_block_and_lot", "nyc_borough_block_and_lot_bbl", "bbl_10_digits", "bbl"],
+      year: ["year_ending", "calendar_year"],
+      score: ["energy_star_score"],
+      eui: ["site_eui_kbtu_ft", "site_eui_kbtu_ft2"],
+      type: ["primary_property_type", "largest_property_use_type"],
+    },
+    reduce: (rows) => {
+      // The latest year with a score (the grade is what people look for), else the latest with energy use.
+      const r =
+        latest(
+          rows.filter((x) => num(x.score) !== null),
+          (x) => day(x.year),
+        ) ??
+        latest(
+          rows.filter((x) => num(x.eui) !== null),
+          (x) => day(x.year),
+        );
+      if (!r) return null;
+      const score = num(r.score);
+      return {
+        year: day(r.year)?.slice(0, 4) ?? null,
+        score,
+        grade: energyGrade(score),
+        eui: num(r.eui),
+        type: text(r.type, 60),
+      };
+    },
+    fields: {
+      year: "reporting year",
+      score: "ENERGY STAR score, 1–100",
+      grade: "Local Law 33 letter from the score (A–D)",
+      eui: "site energy use, kBtu per sq ft",
+      type: "primary property type",
+    },
+  },
+  {
+    key: "landmark",
+    id: "gpmc-yuvp",
+    name: "Individual Landmark and Historic District Building Database (LPC)",
+    want: {
+      bbl: ["bbl"],
+      district: ["hist_dist"],
+      lm: ["lm_new", "lm_orig"],
+      built: ["date_combo"],
+      style: ["style_prim"],
+      use: ["use_orig"],
+      material: ["mat_prim"],
+      kind: ["build_type"],
+    },
+    reduce: (rows) => {
+      // Lots with several buildings (a garage behind a house): describe the main one, not an outbuilding.
+      const r = rows.find((x) => !/garage|outbuilding|shed|stable|carriage/i.test(str(x.kind))) ?? rows[0];
+      if (!r) return null;
+      const lm = rows.map((x) => text(x.lm)).find(Boolean) ?? null;
+      const district = rows.map((x) => text(x.district)).find(Boolean) ?? null;
+      if (!lm && !district) return null;
+      return {
+        landmark: lm,
+        district,
+        built: text(r.built, 30),
+        style: text(r.style, 60),
+        use: text(r.use, 60),
+        material: text(r.material, 60),
+      };
+    },
+    fields: {
+      landmark: "individual landmark name, if one",
+      district: "historic district, if in one",
+      built: "LPC's construction date",
+      style: "architectural style",
+      use: "original use",
+      material: "primary facade material",
+    },
+  },
+  {
+    key: "vacate",
+    id: "tb8q-a3ar",
+    name: "HPD Order to Repair/Vacate Orders",
+    want: {
+      bbl: ["bbl"],
+      effective: ["vacate_effective_date"],
+      rescinded: ["actual_rescind_date"],
+      type: ["vacate_type"],
+      reason: ["primary_vacate_reason"],
+      units: ["number_of_vacated_units"],
+    },
+    reduce: (rows) => {
+      const sorted = [...rows].sort((a, b) => str(day(b.effective)).localeCompare(str(day(a.effective))));
+      const open = sorted.filter(vacateOpen);
+      return {
+        open: open.length,
+        open_units: open.reduce((s, r) => s + (num(r.units) ?? 0), 0),
+        orders: sorted
+          .slice(0, 5)
+          .map((r) => [
+            day(r.effective),
+            text(r.type, 20),
+            text(r.reason, 60),
+            num(r.units),
+            vacateOpen(r) ? null : day(r.rescinded),
+          ]),
+        total: rows.length,
+      };
+    },
+    fields: {
+      open: "orders in force",
+      open_units: "homes vacated by orders in force",
+      orders: "[effective, type, reason, units, rescinded or null] newest first, up to 5",
+      total: "orders ever",
+    },
+  },
+  {
+    key: "shed",
+    id: "rbx6-tga4",
+    name: "DOB NOW: Build – Approved Permits (sidewalk sheds)",
+    want: {
+      bbl: ["bbl"],
+      boro: ["borough"],
+      block: ["block"],
+      lotno: ["lot"],
+      bin: ["bin"],
+      kind: ["work_type"],
+      job: ["job_filing_number"],
+      status: ["permit_status"],
+      issued: ["issued_date"],
+      expires: ["expired_date"],
+    },
+    where: (c) => `${c.kind} = 'Sidewalk Shed'`,
+    reduce: (rows) => shedsOf(rows),
+    fields: {
+      since: "first permit of the oldest shed still up (when it went up; sheds are renewed yearly)",
+      jobs: "sheds up now (jobs with a shed permit issued and not expired)",
+      job: "the oldest one's DOB NOW job number",
+      expires: "when its current permit expires",
+    },
+  },
+  {
+    key: "facade",
+    id: "xubg-57si",
+    name: "DOB NOW: Safety – Facades Compliance Filings (FISP)",
+    want: {
+      boro: ["borough"],
+      block: ["block"],
+      lotno: ["lot"],
+      bin: ["bin"],
+      cycle: ["cycle"],
+      filed: ["filing_date", "submitted_on"],
+      status: ["filing_status", "current_status"],
+      prior: ["prior_status"],
+    },
+    reduce: (rows) => {
+      const r = latest(rows, (x) => `${String(num(x.cycle) ?? 0).padStart(3, "0")}|${day(x.filed) ?? ""}`);
+      if (!r) return null;
+      return { cycle: num(r.cycle), filed: day(r.filed), status: text(r.status, 40), prior: text(r.prior, 40) };
+    },
+    fields: {
+      cycle: "FISP cycle of the latest filing",
+      filed: "its filing date",
+      status: "SAFE, SWARMP (safe with a repair and maintenance program) or UNSAFE, as filed",
+      prior: "the cycle before's status",
+    },
+  },
+  {
+    key: "boiler",
+    id: "52dp-yji6",
+    name: "DOB NOW: Safety Boiler",
+    want: {
+      bin: ["bin_number", "bin"],
+      boiler: ["boiler_id"],
+      inspected: ["inspection_date"],
+      defects: ["defects_exist"],
+      report: ["report_status"],
+    },
+    reduce: (rows) => {
+      const per = new Map<string, Row>();
+      for (const r of rows) {
+        const k = str(r.boiler) || "?";
+        const was = per.get(k);
+        if (!was || str(day(r.inspected)) > str(day(was.inspected))) per.set(k, r);
+      }
+      const last = [...per.values()];
+      const dates = last
+        .map((r) => day(r.inspected))
+        .filter((d): d is string => !!d)
+        .sort();
+      if (!dates.length) return null;
+      return {
+        boilers: last.length,
+        latest: dates.at(-1)!,
+        oldest: dates[0]!,
+        defects: last.filter((r) => yes(r.defects)).length,
+      };
+    },
+    fields: {
+      boilers: "boilers with an inspection report",
+      latest: "newest inspection",
+      oldest: "the stalest boiler's latest inspection (boilers are inspected yearly)",
+      defects: "boilers whose latest report found defects",
+    },
+  },
+  {
+    key: "elevator",
+    id: "e5aq-a4j2",
+    name: "DOB NOW Elevator Safety Compliance",
+    want: {
+      bbl: ["bbl"],
+      type: ["device_type"],
+      status: ["device_status"],
+      periodic: ["periodic_latest_inspection"],
+      cat1: ["cat1_latest_report_filed"],
+    },
+    reduce: (rows) => {
+      const act = rows.filter((r) => /active/i.test(str(r.status)));
+      if (!act.length) return null;
+      const dates = act
+        .map((r) => day(r.periodic))
+        .filter((d): d is string => !!d)
+        .sort();
+      const cat1 = act
+        .map((r) => day(r.cat1))
+        .filter((d): d is string => !!d)
+        .sort();
+      return {
+        devices: act.length,
+        elevators: act.filter((r) => /elevator/i.test(str(r.type))).length,
+        latest: dates.at(-1) ?? null,
+        oldest: dates[0] ?? null,
+        cat1_oldest: cat1[0] ?? null,
+      };
+    },
+    fields: {
+      devices: "active devices (elevators, escalators, lifts)",
+      elevators: "of which elevators",
+      latest: "newest periodic inspection",
+      oldest: "the stalest device's latest periodic inspection",
+      cat1_oldest: "the stalest device's latest yearly (CAT1) test",
+    },
+  },
+  {
+    key: "tower",
+    id: "y4fw-iqfr",
+    name: "NYC Cooling Tower Registrations (DOHMH)",
+    want: { bbl: ["bbl"], registered: ["date_registered"], active: ["activeequipment"], samples: ["sampledates"] },
+    reduce: (rows) => {
+      const n = rows.reduce((s, r) => s + (num(r.active) ?? 0), 0);
+      if (!n) return null;
+      const sampled =
+        rows
+          .flatMap((r) =>
+            str(r.samples)
+              .split(",")
+              .map((s) => day(s.trim()))
+              .filter((d): d is string => !!d),
+          )
+          .sort()
+          .at(-1) ?? null;
+      return {
+        towers: n,
+        registered:
+          rows
+            .map((r) => day(r.registered))
+            .filter((d): d is string => !!d)
+            .sort()[0] ?? null,
+        sampled,
+      };
+    },
+    fields: {
+      towers: "active cooling towers (where Legionnaires' bacteria can grow; owners must test them)",
+      registered: "first registered",
+      sampled: "latest water sample",
+    },
+  },
+  {
+    key: "aep",
+    id: "hcir-3275",
+    name: "HPD Alternative Enforcement Program (AEP) buildings",
+    want: {
+      bbl: ["bbl"],
+      start: ["aep_start_date"],
+      status: ["current_status"],
+      end: ["discharge_date"],
+      viol: ["of_b_c_violations_at_start"],
+      round: ["aep_round"],
+    },
+    reduce: (rows) => {
+      const r = latest(rows, (x) => day(x.start));
+      return r
+        ? {
+            start: day(r.start),
+            status: text(r.status, 40),
+            end: day(r.end),
+            violations: num(r.viol),
+            rounds: rows.length,
+          }
+        : null;
+    },
+    fields: {
+      start: "when HPD put the building in AEP (its worst-buildings program)",
+      status: "current status",
+      end: "discharge date",
+      violations: "B and C violations when it entered",
+      rounds: "times selected",
+    },
+  },
+  {
+    key: "ucp",
+    id: "xpbf-ithr",
+    name: "HPD Underlying Conditions Program buildings",
+    want: { bbl: ["bbl"], issued: ["order_issue_date"], status: ["current_status"] },
+    reduce: (rows) => {
+      const r = latest(rows, (x) => day(x.issued));
+      return r ? { issued: day(r.issued), status: text(r.status, 40) } : null;
+    },
+    fields: {
+      issued: "when HPD ordered the owner to fix the underlying cause of leaks or mold",
+      status: "current status",
+    },
+  },
+  {
+    key: "heat",
+    id: "h4mf-f24e",
+    name: "HPD Heat Sensor Program buildings",
+    want: { bbl: ["bbl"], start: ["program_start_date"], status: ["current_status"], end: ["discharge_date"] },
+    reduce: (rows) => {
+      const r = latest(rows, (x) => day(x.start));
+      return r ? { start: day(r.start), status: text(r.status, 40), end: day(r.end) } : null;
+    },
+    fields: {
+      start: "when the owner had to install heat sensors after repeated no-heat complaints",
+      status: "current status",
+      end: "discharge date",
+    },
+  },
+  {
+    key: "watch",
+    id: "adax-9mit",
+    name: "HPD Speculation Watch List",
+    want: { bbl: ["bbl"], deed: ["deed_date"], price: ["price"], cap: ["cap_rate"], boro_cap: ["borough_cap_rate"] },
+    reduce: (rows) => {
+      const r = latest(rows, (x) => day(x.deed));
+      return r
+        ? { deed: day(r.deed), price: num(r.price), cap_rate: num(r.cap), boro_cap_rate: num(r.boro_cap) }
+        : null;
+    },
+    fields: {
+      deed: "the sale that put it on the list",
+      price: "its price",
+      cap_rate: "the sale's capitalization rate (low means the buyer expects rents to rise)",
+      boro_cap_rate: "the borough's median rate",
+    },
+  },
+  {
+    key: "conh",
+    id: "bzxi-2tsw",
+    name: "HPD Certification of No Harassment (CONH) buildings",
+    want: { bbl: ["bbl"], added: ["date_added"] },
+    reduce: (rows) => {
+      const r = latest(rows, (x) => day(x.added));
+      return r ? { added: day(r.added) } : null;
+    },
+    fields: { added: "when it was listed: the owner must prove no tenant harassment before major work is permitted" },
+  },
+  {
+    key: "cofo",
+    id: "bs8b-p36w",
+    name: "DOB Certificates of Occupancy",
+    want: {
+      bbl: ["bbl"],
+      bin: ["bin", "bin_number"],
+      boro: ["borough", "boro"],
+      block: ["block"],
+      lotno: ["lot"],
+      issued: ["c_o_issue_date"],
+      units: ["pr_dwelling_unit", "proposed_dwelling_units", "dwelling_units", "pr_dwelling_units"],
+      type: ["job_type"],
+      kind: ["issue_type", "c_of_o_status", "status"],
+    },
+    where: (c) => `${c.issued} IS NOT NULL`,
+    reduce: (rows) => {
+      const r = latest(rows, (x) => day(x.issued));
+      if (!r) return null;
+      // A lot with several buildings (Stuyvesant Town) has a certificate per building: the legal
+      // homes are each building's latest certificate, summed, not the latest certificate alone.
+      const per = new Map<string, Row>();
+      for (const x of rows) {
+        const k = str(x.bin) || "?";
+        const was = per.get(k);
+        if (!was || str(day(x.issued)) > str(day(was.issued))) per.set(k, x);
+      }
+      const counted = [...per.values()].filter((x) => num(x.units) !== null);
+      return {
+        issued: day(r.issued),
+        units: counted.length ? counted.reduce((n, x) => n + num(x.units)!, 0) : null,
+        buildings: per.size,
+        type: text(r.type, 30),
+        kind: text(r.kind, 30),
+        count: rows.length,
+      };
+    },
+    fields: {
+      issued: "latest certificate of occupancy",
+      units: "legal dwelling units: each building's latest certificate, summed over the lot's buildings",
+      buildings: "buildings (BINs) with a certificate on record",
+      type: "job type (NB new building, A1 major alteration)",
+      kind: "final or temporary",
+      count: "certificates on record",
+    },
+  },
+  {
+    key: "lead",
+    id: "jqfp-uff7",
+    name: "DEP Lead Service Line Location Coordinates",
+    want: { bbl: ["tbbl", "bbl"], material: ["material"], record: ["record_ty"] },
+    reduce: (rows) => {
+      const rank = (r: Row) => {
+        const c = leadClass(r.material);
+        return c ? LEAD_RANK.indexOf(c) : LEAD_RANK.length;
+      };
+      const r = [...rows].sort((a, b) => rank(a) - rank(b))[0];
+      if (!r) return null;
+      return {
+        class: leadClass(r.material),
+        material: text(r.material, 80),
+        record: text(r.record, 40),
+        lines: rows.length,
+      };
+    },
+    fields: {
+      class: "worst service line on the lot: lead, galvanized, unknown or non-lead",
+      material: "DEP's wording",
+      record: "how DEP knows (verified or not)",
+      lines: "service lines DEP lists for the lot",
+    },
+  },
+];
+
+/** The lots a row names: its bbl cell, else borough + block + lot, else its BIN through the footprints. */
+export function lotsOf(r: Row, bins: Map<string, string>): string[] {
+  const got = bblsIn(r.bbl);
+  if (got.length) return got;
+  const b = bblOf(r.boro, r.block, r.lotno);
+  if (b) return [b];
+  const viaBin = bins.get(str(r.bin).replace(/\.0+$/, "").trim());
+  return viaBin ? [viaBin] : [];
+}
+
+/** The column a source places its rows by, or null when the table has none of them. */
+export function lotColumn(c: Record<string, string>) {
+  return c.bbl ?? (c.boro && c.block && c.lotno ? c.block : null) ?? c.bin ?? null;
+}
+
+/** Group a source's rows by lot and reduce each. */
+export function factsOf(s: StatusSource, rows: Row[], bins: Map<string, string>) {
+  const by = new Map<string, Row[]>();
+  for (const r of rows)
+    for (const b of lotsOf(r, bins)) {
+      const a = by.get(b);
+      if (a) a.push(r);
+      else by.set(b, [r]);
+    }
+  const out = new Map<string, Fact>();
+  for (const [b, rs] of by) {
+    const f = s.reduce(rs);
+    if (f) out.set(b, f);
+  }
+  return out;
+}
+
+async function binMap() {
+  if (!(await Bun.file(refPath("bin_bbl")).exists())) {
+    log("lotstatus: no BIN lookup (bun pipeline points:refs); BIN-only rows are skipped");
+    return new Map<string, string>();
+  }
+  const d = await Duck.open();
+  const rows = await d.all<{ bin: string; bbl: string }>(
+    `SELECT bin::VARCHAR bin, bbl FROM read_parquet(${q(refPath("bin_bbl"))}) WHERE bbl IS NOT NULL`,
+  );
+  d.close();
+  const m = new Map<string, string>();
+  for (const r of rows) if (/^[1-5]\d{9}$/.test(r.bbl)) m.set(r.bin.replace(/\.0+$/, ""), r.bbl);
+  return m;
+}
+
+export async function buildLotStatus(opts: { full?: boolean } = {}) {
+  const store = openStore();
+  const ctl = await readControl(store, "lotstatus");
+  if (ctl && !opts.full) {
+    const m = await store.get(`${PUB}manifests/lotstatus/${ctl.current}.json`);
+    const at = m ? (JSON.parse(new TextDecoder().decode(m)) as { refreshed_at?: string }).refreshed_at : undefined;
+    if (at && Date.now() - Date.parse(at) < STATUS_EVERY_DAYS * 864e5) {
+      log(`lotstatus: built ${at.slice(0, 10)}, under ${STATUS_EVERY_DAYS} days ago; skipping (--full to force)`);
+      return;
+    }
+  }
+  const bins = await binMap();
+  const lots = new Map<string, Record<string, Fact>>();
+  const sources: Record<
+    string,
+    { id: string; name: string; as_of: string; lots: number; fields: Record<string, string> }
+  > = {};
+  const failed: string[] = [];
+  for (const s of STATUS_SOURCES) {
+    let got;
+    try {
+      got = await pull(s.id, s.want, (c) => {
+        const col = lotColumn(c);
+        if (!col) throw new Error(`${s.id}: no bbl, borough/block/lot or BIN column`);
+        return s.where?.(c) ?? `${col} IS NOT NULL`;
+      });
+    } catch (e) {
+      log(`lotstatus: ${s.key} (${s.id}) skipped: ${(e as Error).message.slice(0, 200)}`);
+      failed.push(s.key);
+      continue;
+    }
+    const facts = factsOf(s, got.rows, bins);
+    for (const [b, f] of facts) {
+      const l = lots.get(b) ?? {};
+      l[s.key] = f;
+      lots.set(b, l);
+    }
+    sources[s.key] = { id: s.id, name: s.name, as_of: got.stamp, lots: facts.size, fields: s.fields };
+    log(
+      `lotstatus: ${s.key} ${got.rows.length.toLocaleString()} rows -> ${facts.size.toLocaleString()} lots (columns ${Object.entries(
+        got.cols,
+      )
+        .map(([k, v]) => `${k}=${v}`)
+        .join(", ")})`,
+    );
+  }
+  if (!Object.keys(sources).length) throw new Error("lotstatus: every source failed");
+
+  const blocks = new Map<string, Record<string, Record<string, Fact>>>();
+  for (const [b, f] of [...lots].sort(([a], [c]) => a.localeCompare(c))) {
+    const k = blockOf(b);
+    const o = blocks.get(k) ?? {};
+    o[b] = f;
+    blocks.set(k, o);
+  }
+  const set = hash8(
+    Object.values(sources)
+      .map((s) => `${s.id}@${s.as_of}:${s.lots}`)
+      .join("|") + `|${lots.size}`,
+  );
+  const base = `lotstatus/${set}/`;
+  const list = [...blocks];
+  await Promise.all(
+    Array.from({ length: 16 }, async (_, w) => {
+      for (let i = w; i < list.length; i += 16)
+        await store.put(
+          `${PUB}${base}lots/${list[i]![0]}.json`,
+          JSON.stringify({ v: 1, lots: list[i]![1] }),
+          "application/json",
+        );
+    }),
+  );
+  const index = { v: 1, sources, failed, every_days: STATUS_EVERY_DAYS };
+  await store.put(`${PUB}${base}index.json`, JSON.stringify(index), "application/json");
+  const count = (k: string, f: (x: Fact) => boolean = () => true) =>
+    [...lots.values()].filter((l) => l[k] && f(l[k]!)).length;
+  const headline = {
+    lots: lots.size,
+    blocks: blocks.size,
+    vacate_open: count("vacate", (f) => Number(f.open) > 0),
+    sheds_up: count("shed"),
+    facade_unsafe: count("facade", (f) => /unsafe/i.test(str(f.status))),
+    landmarks: count("landmark", (f) => !!f.landmark),
+    historic_district: count("landmark", (f) => !!f.district),
+    aep_active: count("aep", (f) => /active/i.test(str(f.status)) && !f.end),
+    lead_or_galvanized: count("lead", (f) => f.class === "lead" || f.class === "galvanized"),
+    energy_d: count("energy", (f) => f.grade === "D"),
+  };
+  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json"))!)) as {
+    datasets: Record<string, unknown>;
+  };
+  const v = await publishDataset(store, {
+    dataset: "lotstatus",
+    refreshed_at: new Date().toISOString(),
+    source_updated_at: Object.fromEntries(Object.values(sources).map((s) => [s.id, s.as_of])),
+    watermark: null,
+    inputs: Object.fromEntries(Object.values(sources).map((s) => [s.id, `raw/projects/${s.id}`])),
+    years: {},
+    breaks: {},
+    cubes: {},
+    files: { index: `${base}index.json`, lots: `${base}lots/` },
+    headline,
+    changes: {
+      kind: "publish",
+      summary: root.datasets.lotstatus
+        ? "Building status refreshed"
+        : `Energy grades, landmarks, vacate orders, sheds, facades, boilers, elevators and lead lines for ${lots.size.toLocaleString("en-US")} tax lots`,
+    },
+  });
+  log(
+    `lotstatus: ${lots.size.toLocaleString()} lots in ${blocks.size.toLocaleString()} blocks; ${JSON.stringify(headline)}; failed ${failed.join(", ") || "none"}; ${v}`,
+  );
+}

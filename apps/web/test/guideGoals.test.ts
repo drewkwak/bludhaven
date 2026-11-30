@@ -1,13 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { GOALS, goalsFor, questionFor } from "../src/features/guide/goals";
+import { sunQuestion } from "../src/lib/askLocal";
 
 describe("guide goals", () => {
   test("each goal fills its blank into a question Ask already answers", () => {
-    expect(questionFor("building", "475 Tompkins Ave")).toBe("is 475 Tompkins Ave a good building to rent in?");
+    expect(questionFor("building", "350 5th Ave")).toBe("is 350 5th Ave a good building to rent in?");
     expect(questionFor("safe", " Bushwick? ")).toBe("is Bushwick safe");
     expect(questionFor("rent", "Astoria")).toBe("rent in Astoria");
     expect(questionFor("compare", "Williamsburg vs Bushwick")).toBe("Williamsburg vs Bushwick");
-    expect(questionFor("any", "rats near 475 Tompkins Ave")).toBe("rats near 475 Tompkins Ave");
+    expect(questionFor("any", "rats near 350 5th Ave")).toBe("rats near 350 5th Ave");
   });
   test("every goal has an example, a label and plain words", () => {
     for (const g of GOALS) {
@@ -21,5 +22,13 @@ describe("guide goals", () => {
     expect(goalsFor({ rent: {}, businesses: {} }).map((g) => g.id)).toContain("food");
     expect(goalsFor({ rent: {} }).map((g) => g.id)).not.toContain("food");
     expect(goalsFor({ rent: {} })).toHaveLength(GOALS.length - 1);
+  });
+});
+
+describe("the sunlight goal (QA-118)", () => {
+  test("asks a question Ask sends to the building's sunlight", () => {
+    const q = questionFor("sun", "1 Stuyvesant Oval, Manhattan");
+    expect(q).toBe("how much sun does 1 Stuyvesant Oval, Manhattan get?");
+    expect(sunQuestion(q)).toBe(true);
   });
 });

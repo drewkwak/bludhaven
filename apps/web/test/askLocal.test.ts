@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { addressesIn, lotHref, lotPlan, environmentQuery, intersectionQuery, lotQuery, precinctQuery, responseQuery, safetyQuery, thisLandlordMeasure } from "../src/lib/askLocal";
+import { addressesIn, lotFactAsked, lotHref, lotPlan, environmentQuery, intersectionQuery, lotQuery, precinctQuery, responseQuery, safetyQuery, thisLandlordMeasure } from "../src/lib/askLocal";
 import { multiRanked } from "../src/lib/profileRef";
 
 describe("building questions without a model", () => {
   test("addresses", () => {
     expect(addressesIn("Is 123 Main St a good building to rent in?")).toEqual(["123 Main St"]);
-    expect(addressesIn("Compare 475 Tompkins Ave and 300 Jefferson Ave")).toEqual(["475 Tompkins Ave", "300 Jefferson Ave"]);
+    expect(addressesIn("Compare 350 5th Ave and 300 Jefferson Ave")).toEqual(["350 5th Ave", "300 Jefferson Ave"]);
     expect(addressesIn("evictions at 30-12 31st Street in Astoria")).toEqual(["30-12 31st Street"]);
     expect(addressesIn("who owns 1 Broadway")).toEqual(["1 Broadway"]);
     expect(addressesIn("650 W 42nd St heat complaints")).toEqual(["650 W 42nd St"]);
@@ -14,7 +14,7 @@ describe("building questions without a model", () => {
     expect(addressesIn("311 complaints on Main St")).toEqual([]);
   });
   test("plans", () => {
-    expect(lotPlan("Compare 475 Tompkins Ave and 300 Jefferson Ave", undefined)).toEqual({ addresses: ["475 Tompkins Ave", "300 Jefferson Ave"] });
+    expect(lotPlan("Compare 350 5th Ave and 300 Jefferson Ave", undefined)).toEqual({ addresses: ["350 5th Ave", "300 Jefferson Ave"] });
     expect(lotPlan("How many evictions has this building had?", "3018350041")).toEqual({ bbls: ["3018350041"] });
     expect(lotPlan("How many evictions has this building had?", undefined)).toBeUndefined();
     expect(lotPlan("Where is rent rising fastest?", "3018350041")).toBeUndefined();
@@ -44,7 +44,7 @@ describe("lotHref", () => {
     expect(lotHref("Is 123 Main St a good building to rent in?", "3018350041", home)).toBe("/b/3018350041");
   });
   test("opens the home view for what is around the building", () => {
-    expect(lotHref("Is this block in a flood zone?", "3018350041", home)).toBe(home);
+    expect(lotHref("Is this block in a flood zone?", "3018350041", home)).toBe(`${home}&at=flood`);
     expect(lotHref("What school zone is this address in?", "3018350041", home)).toBe(`${home}&at=schools`);
     expect(lotHref("Which schools is 12 Elm St zoned for?", "3018350041", "/compare")).toBe("/compare?at=schools");
     expect(lotHref("How noisy is this block at night?", "3018350041", home)).toBe(home);
@@ -149,5 +149,17 @@ describe("nearest subway", () => {
     expect(subwayQuestion("closest train station to this building")).toBe(true);
     expect(subwayQuestion("subway ridership by station")).toBe(false);
     expect(subwayQuery("1000010001").measures[0]).toEqual({ dataset: "transit", cat: "near" });
+  });
+});
+
+describe("a fact about a lot, answered in a sentence", () => {
+  test("who owns it, and its last sale", () => {
+    expect(lotFactAsked("who owns 1 Stuyvesant Oval")).toBe("owner");
+    expect(lotFactAsked("Who is the landlord of this building?")).toBe("owner");
+    expect(lotFactAsked("What did this building last sell for?")).toBe("sale");
+    expect(lotFactAsked("when was it last sold")).toBe("sale");
+    // The network or the owner's record is a different question.
+    expect(lotFactAsked("Who owns this building, and what else do they own?")).toBeUndefined();
+    expect(lotFactAsked("does this landlord have a lot of violations")).toBeUndefined();
   });
 });

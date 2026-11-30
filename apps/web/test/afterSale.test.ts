@@ -32,7 +32,7 @@ test("a stabilized building sold within two years gets the warning, with constru
   expect(w?.complaints).toBe(3);
   expect(w?.ago).toBe(5);
   expect(w?.before).toEqual({ year: 2024, units: 6 });
-  expect(w?.odds).toBe(SALE_ODDS.few);
+  expect(w?.odds).toBe(SALE_ODDS.some);
 });
 
 test("no warning without a recent sale or without stabilized apartments", () => {

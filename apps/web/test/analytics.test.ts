@@ -15,7 +15,7 @@ const answer = (x: Partial<AskAnswer>): AskAnswer => ({ search: {}, headline: ""
 
 describe("question log", () => {
   test("a row redacts, keeps the place coarse and follows the C12 column order", () => {
-    const p = log.questionPoint({ q: "Violations at 475 Tompkins Ave apt 4B, call 212-555-0100", outcome: "answered", route: "decision", place: "bbl:3018250031", models: ["@cf/cloudflare/clef-flash", "meta/muse-ember-1.0"], ms: 900, cost: 0.0003, units: 1 });
+    const p = log.questionPoint({ q: "Violations at 350 5th Ave apt 4B, call 212-555-0100", outcome: "answered", route: "decision", place: "bbl:3018250031", models: ["@cf/cloudflare/clef-flash", "meta/muse-ember-1.0"], ms: 900, cost: 0.0003, units: 1 });
     const b = Object.fromEntries(QUESTION_BLOBS.map((k, i) => [k, p.blobs![i]]));
     expect(b.display).toBe("Violations at [address] [unit], call [phone]");
     expect(b.text).toBe("violations at [address] [unit] call [phone]");
@@ -53,7 +53,7 @@ describe("question log", () => {
     written.e.length = 0;
     const body = { p: "/", d: "desktop", e: [
       { k: "view", x: "/t/:id" }, { k: "followup", x: "ask", qid: "0123456789abcdef" },
-      { k: "question", path: "parse", q: "rent in Astoria", place: "nta:QN0101" }, { k: "question", path: "address", q: "475 Tompkins Ave" },
+      { k: "question", path: "parse", q: "rent in Astoria", place: "nta:QN0101" }, { k: "question", path: "address", q: "350 5th Ave" },
     ] };
     const r = await log.eventsResponse(new Request("https://x/api/v1/events", { method: "POST", body: JSON.stringify(body) }));
     expect(r.status).toBe(204);

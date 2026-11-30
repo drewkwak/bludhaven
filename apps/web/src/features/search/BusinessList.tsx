@@ -6,7 +6,7 @@
 // open, ↑ ↓ choose a row, Enter opens it and Escape closes the list. The best row is chosen at once
 // when every word typed is in its name ("greenberg's bagels"); otherwise Enter still asks the question.
 import * as stylex from "@stylexjs/stylex";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { DatasetManifest } from "@bludhaven/schema";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -60,15 +60,22 @@ export function BusinessSuggest({
   input,
   files,
   onPick,
+  place,
 }: {
   q: string;
   input: HTMLInputElement;
   files: BusinessFiles;
   onPick: (id: string) => void;
+  /** The neighborhood, borough or ZIP the text names: Enter opens it, so no business is chosen ahead (QA-131). */
+  place?: string;
 }) {
   const [hits, setHits] = useState<BusinessHit[]>([]);
   const [active, setActive] = useState(-1);
   const [closed, setClosed] = useState(false);
+  const placeRef = useRef(place);
+  placeRef.current = place;
+  // A place named after the list came: let go of the business chosen ahead.
+  useEffect(() => { if (place) setActive((i) => (i === 0 ? -1 : i)); }, [place]);
   useEffect(() => {
     let live = true;
     setClosed(false);
@@ -81,7 +88,7 @@ export function BusinessSuggest({
         (h) => {
           if (!live) return;
           setHits(h);
-          setActive(h[0]?.whole ? 0 : -1);
+          setActive(h[0]?.whole && !placeRef.current ? 0 : -1);
         },
         () => {},
       );
@@ -139,7 +146,9 @@ export function BusinessSuggest({
       onMouseDown={(e) => e.preventDefault()}
     >
       <p {...stylex.props(s.head)}>
-        {hits[0] && hits[0].branches > 1 && !hits[0].whole
+        {place && active < 0
+          ? `↵ opens ${place}. Businesses with that name:`
+          : hits[0] && hits[0].branches > 1 && !hits[0].whole
           ? `${businessTitle(hits[0].name)}: ${hits[0].branches} locations. Add a street or borough to narrow it.`
           : "Businesses"}
       </p>

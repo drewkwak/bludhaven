@@ -4,7 +4,7 @@
 // (add one, remove one) and says for every pair, in plain words, whether they show up in the same
 // tracts, or that there is too little to tell. Nothing here says one thing causes another.
 import * as stylex from "@stylexjs/stylex";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import palettes from "@bludhaven/ui/palettes.json";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
@@ -14,8 +14,11 @@ import type { LayerId, MeasureRef } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { useAsync, type Places } from "../../lib/data";
 import {
+  canonical,
   defOf,
   indexed,
+  jumpAt,
+  vsCity,
   lower,
   MAX_MEASURES,
   moved,
@@ -41,7 +44,11 @@ const rateText = (x: number) =>
   x >= 100 ? Math.round(x).toLocaleString("en-US") : x >= 10 ? x.toFixed(0) : x.toFixed(1);
 
 /** The place, its tracts and every measure's numbers, loaded once and shared by stage and panel. */
-function useMeasures(boot: Boot, places: Places | undefined, focusId: string | undefined, refs: readonly MeasureRef[]) {
+function useMeasures(boot: Boot, places: Places | undefined, focusId: string | undefined, given: readonly MeasureRef[]) {
+  const pick = useAsync(loadPickable, []).data;
+  // Each dataset as the one measure it stands for here ("bedbugs" → units with bedbugs), so the maps,
+  // the cards and the list always name the same thing; nothing loads until that is known.
+  const refs = useMemo(() => (pick ? given.map((r) => canonical(r, pick)) : []), [pick, given.map(refKey).join(",")]);
   const focus = parseFocus(focusId, places);
   const tracts = useMemo(() => (focus && places ? [...tractsIn(focus, places)].sort() : []), [focus?.id, places]);
   const keys = refs.map(refKey).join(",");
@@ -53,7 +60,7 @@ function useMeasures(boot: Boot, places: Places | undefined, focusId: string | u
         : undefined,
     [focus?.id, places],
   );
-  const data = useAsync(tracts.length ? () => loadMeasures(boot, refs, tracts, wide) : null, [
+  const data = useAsync(tracts.length && refs.length ? () => loadMeasures(boot, refs, tracts, wide) : null, [
     keys,
     tracts.length,
     tracts[0],
@@ -66,7 +73,7 @@ function useMeasures(boot: Boot, places: Places | undefined, focusId: string | u
   ]).data;
   const series = data?.map((m, i) => (m ? { m, i } : null)).filter((x): x is { m: MeasureSeries; i: number } => !!x);
   const name = focus?.name.replace(/\s*\(.*\)$/, "") ?? "this place";
-  return { focus, name, tracts, series, missing: data ? refs.filter((_, i) => !data[i]) : [], shapes, loading: !data };
+  return { refs, focus, name, tracts, series, missing: data ? refs.filter((_, i) => !data[i]) : [], shapes, loading: !data };
 }
 
 /** Classes within the place: zero is the floor; the rest split into even shares of the tracts with some. */
@@ -106,6 +113,8 @@ function SmallMap({
   const fill = useMemo(() => classer(m), [m]);
   const by = useMemo(() => new Map(m.tracts.map((x) => [x.id, x])), [m]);
   const h = hot ? by.get(hot) : undefined;
+  const hereRate = avg(m.here.slice(-3)),
+    cityRate = avg(m.city.slice(-3));
   const uid = `mm${no}`;
   return (
     <figure {...stylex.props(s.map)}>
@@ -160,16 +169,21 @@ function SmallMap({
           : null}
       </svg>
       <div {...stylex.props(s.mapFoot)}>
+        {/* Against the city first: the measures count per homes or per residents, so their raw rates
+            don't compare with each other, but "2× the city" does (QA-98). */}
         {h ? (
           <span>
-            <b {...stylex.props(s.big)}>{h.rate != null ? rateText(h.rate) : "–"}</b> in {tractName(h.id)}
+            <b {...stylex.props(s.big)}>{h.rate != null ? vsCity(h.rate, cityRate) || rateText(h.rate) : "–"}</b> in{" "}
+            {tractName(h.id)}
           </span>
         ) : (
           <span>
-            <b {...stylex.props(s.big)}>{rateText(avg(m.here.slice(-3)))}</b> per 1,000 {m.def.per} a year
+            <b {...stylex.props(s.big)}>{vsCity(hereRate, cityRate) || rateText(hereRate)}</b>
           </span>
         )}
-        <span {...stylex.props(s.dim)}>city {rateText(avg(m.city.slice(-3)))}</span>
+        <span {...stylex.props(s.dim)}>
+          {rateText(h?.rate ?? hereRate)} per 1,000 {m.def.per} a year; city {rateText(cityRate)}
+        </span>
       </div>
     </figure>
   );
@@ -200,6 +214,11 @@ function Lines({ series, name }: { series: { m: MeasureSeries; i: number }[]; na
   const noOf = (label: string) => series.find((x) => x.m.def.label === label)!.i + 1;
   const thin = series.filter((x) => !ix.lines.some((l) => l.def === x.m.def));
   const said = ix.lines.map((l) => `${lower(l.def.label)} ${moved(l.values)}`);
+  // A doubling in one year is more often a change in what gets filed than in what it counts (QA-97).
+  const jumps = ix.lines.flatMap((l) => {
+    const j = jumpAt(l.values, ix.years);
+    return j ? [{ l, j, i: ix.years.indexOf(j.to) }] : [];
+  });
   return (
     <section aria-label={`How each measure moved in ${name}`} {...stylex.props(s.lines)}>
       <div {...stylex.props(s.linesHead)}>
@@ -248,6 +267,19 @@ function Lines({ series, name }: { series: { m: MeasureSeries; i: number }[]; na
             <g key={l.def.label}>
               <path d={d} fill="none" stroke={c} strokeWidth={2.2} />
               <circle cx={X(lastI)} cy={Y(l.values[lastI]!)} r={3} fill={c} />
+              {jumps
+                .filter((x) => x.l === l)
+                .map((x) => (
+                  <circle
+                    key="jump"
+                    cx={X(x.i)}
+                    cy={Y(l.values[x.i]!)}
+                    r={6}
+                    fill="none"
+                    stroke={c}
+                    strokeDasharray="2 2"
+                  />
+                ))}
               <text
                 x={X(lastI) + 8}
                 y={Y(l.values[lastI]!) + 4}
@@ -262,9 +294,15 @@ function Lines({ series, name }: { series: { m: MeasureSeries; i: number }[]; na
         {said.map((x, i) => `${x[0]!.toUpperCase()}${x.slice(1)} since ${ix.lines[i]!.base}.`).join(" ")}
         {thin.length ? ` ${thin.map((x) => x.m.def.label).join(" and ")}: too few to draw a line.` : ""}
       </p>
+      {jumps.map(({ l, j }) => (
+        <p key={l.def.label} {...stylex.props(s.say)}>
+          {l.def.label} more than doubled from {j.from} to {j.to} (circled). A jump that big in one year is more often
+          a change in how the records are filed or counted than in what they measure.
+        </p>
+      ))}
       <p {...stylex.props(s.dim)}>
-        Lines that rise together over the years often share a cause, like more inspectors or a citywide change, so this
-        shows timing, not a link.
+        Lines that rise together over the years often share something else, like more inspectors or a citywide
+        change, so this shows timing, not that one causes the other.
       </p>
     </section>
   );
@@ -353,7 +391,7 @@ export function MeasurePanel({
   boot,
   places,
   focusId,
-  refs,
+  refs: given,
   nav,
 }: {
   boot: Boot;
@@ -362,8 +400,14 @@ export function MeasurePanel({
   refs: MeasureRef[];
   nav: Nav;
 }) {
-  const v = useMeasures(boot, places, focusId, refs);
+  const v = useMeasures(boot, places, focusId, given);
   const pick = useAsync(loadPickable, []).data ?? [];
+  const refs = v.refs.length ? v.refs : given;
+  // A link that named bare "bedbugs" settles on the measure it stands for, so the chips agree.
+  const settled = v.refs.map(refKey).join(",");
+  useEffect(() => {
+    if (settled && settled !== given.map(refKey).join(",")) nav({ query: relateQuery(v.refs) });
+  }, [settled]);
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
   const pairs = useMemo(
@@ -397,7 +441,7 @@ export function MeasurePanel({
           : pairs.length === 1
             ? `${v.name}: ${pairs[0]!.tag.toLowerCase()}`
             : pairs.length
-              ? `${v.name}: ${linkN ? `${linkN} of ${pairs.length} ${pairs.length === 1 ? "pair goes" : "pairs go"} together clearly` : `no pair clearly goes together`}`
+              ? `${v.name}: ${linkN ? `${linkN} of ${pairs.length} pairs often turn up in the same tracts` : `no pair clearly turns up in the same tracts`}`
               : v.name
       }
       lede="Compared tract by tract, per 1,000 homes or residents over the last three full years. Showing up in the same tracts is not the same as one causing the other."
@@ -454,7 +498,7 @@ export function MeasurePanel({
           ) : null}
         </div>
       ) : null}
-      {pairs.length ? <h3 {...stylex.props(s.h3)}>Do they go together?</h3> : null}
+      {pairs.length ? <h3 {...stylex.props(s.h3)}>Do they turn up in the same tracts?</h3> : null}
       {pairs.map((p, k) => (
         <div key={k} {...stylex.props(s.card)}>
           <span {...stylex.props(s.pairName)}>
@@ -498,7 +542,7 @@ const s = stylex.create({
   },
   maps: {
     display: "grid",
-    gridTemplateColumns: { default: "repeat(auto-fit, minmax(180px, 1fr))", [media.phone]: "repeat(2, minmax(0,1fr))" },
+    gridTemplateColumns: { default: "repeat(auto-fit, minmax(180px, 1fr))", [media.phone]: "repeat(3, minmax(0,1fr))" },
     gap: space.s4,
   },
   maps4: {

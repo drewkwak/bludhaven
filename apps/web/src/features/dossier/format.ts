@@ -24,6 +24,10 @@ export const monthLong = (m: number) => { const x = monthOf(m); return `${MONTH[
 
 const STREET = /^(st|street|ave|av|avenue|rd|road|pl|place|dr|drive|ln|lane|ct|court|ter|terrace|blvd|boulevard|pkwy|parkway)$/;
 
+/** "St" before a name (not last, not after a street number): Saint James, Saint Marks, Saint Nicholas. */
+export const saint = (words: string[], i: number) =>
+  /^st\.?$/i.test(words[i] ?? "") && i > 0 && i < words.length - 1 && !(i > 1 && /^\d+(st|nd|rd|th)?$/i.test(words[i - 1]!)) && /^\p{L}/u.test(words[i + 1]!) && !STREET.test(words[i + 1]!.toLowerCase());
+
 /** DOF writes "350 5 AVENUE"; the page reads better as "350 5th Avenue". */
 export function prettyAddress(a: string | null | undefined) {
   if (!a) return null;
@@ -36,6 +40,8 @@ export function prettyAddress(a: string | null | undefined) {
     }
     if (/^\d+[a-z]?$/.test(w) || /^\d+-\d+$/.test(w)) return w.toUpperCase();
     const ab: Record<string, string> = { st: "Street", ave: "Avenue", av: "Avenue", rd: "Road", pl: "Place", blvd: "Boulevard", pkwy: "Parkway", dr: "Drive", ln: "Lane", ct: "Court", ter: "Terrace", hwy: "Highway", sq: "Square", e: "East", w: "West", n: "North", s: "South", bch: "Beach", plz: "Plaza", expy: "Expressway", tpke: "Turnpike" };
+    // "ST" before a name is Saint, not Street: "306 ST JAMES PL", "4 ST MARKS PL".
+    if (saint(words, i)) return "Saint";
     const x = ab[w] && i > 0 ? ab[w]! : w;
     return x.charAt(0).toUpperCase() + x.slice(1);
   }).join(" ");

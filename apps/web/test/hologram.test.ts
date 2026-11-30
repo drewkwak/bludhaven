@@ -34,12 +34,12 @@ function cellWith(rows: { bbl: string | null; h: number; g?: number; ring: [numb
 
 test("the lot's building is found by BBL, centred, and its neighbors kept around it", () => {
   const cell = cellWith([
-    { bbl: "3018520001", h: 13.1, ring: box(-3, -6, 6, 12) },
-    { bbl: "3018520003", h: 12, g: 1, ring: box(3, -6, 6, 12) },
+    { bbl: "1009720001", h: 13.1, ring: box(-3, -6, 6, 12) },
+    { bbl: "1009720003", h: 12, g: 1, ring: box(3, -6, 6, 12) },
     { bbl: "3099999999", h: 30, ring: box(5000, 5000, 10, 10) },
   ]);
   const s = buildScene([cell], {
-    bbl: "3018520001",
+    bbl: "1009720001",
     lon: LON,
     lat: LAT,
     floors: 3,
@@ -58,9 +58,9 @@ test("the lot's building is found by BBL, centred, and its neighbors kept around
 
 test("without a BBL match, the outline holding the lot's point is the building; with neither, there is no scene", () => {
   const near = cellWith([{ bbl: null, h: 10, ring: box(-4, -4, 8, 8) }]);
-  expect(buildScene([near], { bbl: "3018520001", lon: LON, lat: LAT, floors: null, open: [] })!.floors).toBe(3);
+  expect(buildScene([near], { bbl: "1009720001", lon: LON, lat: LAT, floors: null, open: [] })!.floors).toBe(3);
   const far = cellWith([{ bbl: null, h: 10, ring: box(40, 40, 8, 8) }]);
-  expect(buildScene([far], { bbl: "3018520001", lon: LON, lat: LAT, floors: null, open: [] })).toBeNull();
+  expect(buildScene([far], { bbl: "1009720001", lon: LON, lat: LAT, floors: null, open: [] })).toBeNull();
 });
 
 test("only floors HPD recorded, inside the building, are lit; the worst class wins", () => {
@@ -100,10 +100,10 @@ test("the camera fits a tower in the stage's height and a rowhouse's block in it
 
 test("draw paints every prism and hangs the callouts on the building", () => {
   const cell = cellWith([
-    { bbl: "3018520001", h: 13.1, ring: box(-3, -6, 6, 12) },
+    { bbl: "1009720001", h: 13.1, ring: box(-3, -6, 6, 12) },
     { bbl: null, h: 12, ring: box(3, -6, 6, 12) },
   ]);
-  const s = buildScene([cell], { bbl: "3018520001", lon: LON, lat: LAT, floors: 3, open: [{ cls: "C", story: 1 }] })!;
+  const s = buildScene([cell], { bbl: "1009720001", lon: LON, lat: LAT, floors: 3, open: [{ cls: "C", story: 1 }] })!;
   const calls: string[] = [];
   const ctx = new Proxy(
     {},

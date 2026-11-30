@@ -22,7 +22,7 @@ const PAGES: [string, string][] = [
   ["the table view", "/?view=table"],
   ["a ranked answer", "/?rank=top"],
   ["rent in dollars, 2015", "/?lens=amount&year=2015"],
-  ["a building", "/b/3018520001"],
+  ["a building", "/b/1009720001"],
   ["the catalog", "/catalog"],
   ["the changelog", "/changelog"],
   ["the places list", "/places"],

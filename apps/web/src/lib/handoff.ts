@@ -19,7 +19,7 @@ const PAGE_RE: [RegExp, string][] = [
 ];
 const REF_RE = /^(bbl|zip|tract|nta):[A-Za-z0-9]{1,12}$/;
 
-/** The place a page is about, from its path: "bbl:3018520001" for /b/3018520001. */
+/** The place a page is about, from its path: "bbl:1008350041" for /b/1008350041. */
 export function hereOf(path: string): string | undefined {
   for (const [re, kind] of PAGE_RE) {
     const m = re.exec(path);
@@ -46,8 +46,8 @@ export function readHandoff(hash: string): Handoff | undefined {
   return on && REF_RE.test(on) ? { q, here: { ref: on, label: (p.get("label") ?? "").slice(0, 80) } } : { q };
 }
 
-/** A question about the place it was asked from: "this building", "my block", "here", "who owns it". */
+/** A question about the place it was asked from: "this building", "my block", "here", "who owns it", "is this a good building" (QA-94). */
 export const asksHere = (q: string) =>
-  /\b(this|that|my|our|the) (building|address|apartment|apt|block|street|landlord|owner|place|zip(?: code)?|neighbou?rhood|area|tract)\b|\b(is|was) (this|it) (an? |the )?(\w+ ){0,2}(building|apartment|apt|place|landlord)\b|\bnext door\b|\bhere\b|\bnearby\b|\bwho owns (it|this)\b|\bnearest (subway|train|station|school)\b/i.test(
+  /\b(this|that|my|our|the) (building|address|apartment|apt|block|street|landlord|owner|place|zip(?: code)?|neighbou?rhood|area|tract)\b|\b(is|was) (this|it) (an? |the )?(\w+ ){0,2}(building|apartment|apt|place|landlord)\b|\bnext door\b|\bhere\b|\bnearby\b|\bwho owns (it|this)\b|\b(is|was|are) (this|it|here) (a|an|safe|good|bad|ok|okay|worth)\b|\bshould i (rent|live|move|sign|take) (here|this|it)\b|\bnearest (subway|train|station|school)\b/i.test(
     q,
   );

@@ -84,4 +84,5 @@ export const LAYER_INFO: Record<LayerId, LayerInfo> = Object.fromEntries(
 );
 
 export { friendlyName, TITLES } from "./names";
+export { TRAFFIC_CAMS } from "./live";
 export { PRESETS, type Preset, type PresetGroup, type PresetMeasure } from "./presets";

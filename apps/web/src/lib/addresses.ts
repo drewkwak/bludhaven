@@ -1,10 +1,10 @@
 // Addresses inside a question, kept small so the command line can tell an address question from a
-// map question before it loads Ask (lib/askLocal): "compare 475 Tompkins Ave with 1200 Bedford Ave",
+// map question before it loads Ask (lib/askLocal): "compare 350 5th Ave with 1 Stuyvesant Oval",
 // "who owns 1 Broadway", "650 W 42nd St heat complaints".
 
 const SUFFIX =
-  "st|street|ave|avenue|av|blvd|boulevard|rd|road|pl|place|dr|drive|ln|lane|ct|court|ter|terrace|pkwy|parkway|way|sq|square|plaza|tpke|turnpike|hwy|highway|loop|row|walk|crescent";
-/** A house number and a street: "475 Tompkins Ave", "30-12 31st St", "1 Broadway". */
+  "st|street|ave|avenue|av|blvd|boulevard|rd|road|pl|place|dr|drive|ln|lane|ct|court|ter|terrace|pkwy|parkway|way|sq|square|plaza|tpke|turnpike|hwy|highway|loop|row|walk|crescent|oval";
+/** A house number and a street: "350 5th Ave", "30-12 31st St", "1 Broadway". */
 const ADDRESS_RE = new RegExp(
   String.raw`\b(\d+[A-Za-z]?(?:-\d+)?\s+(?:(?:[NSEW]\.?|north|south|east|west)\s+)?(?:broadway|bowery|(?:[A-Za-z0-9.'-]+\s+){1,4}?(?:${SUFFIX})))\b\.?`,
   "gi",
@@ -44,3 +44,10 @@ export function asksAboutAddress(text: string): boolean {
     after = text.slice(i + a[0]!.length);
   return /\S/.test(before.replace(/[\s,.:]+/g, "")) || !PLAIN_TAIL.test(after);
 }
+
+/**
+ * "Is 1 City Point a good building to rent in?": a number and a name that the street-suffix pattern
+ * misses (QA-84), read from a judgment about a building. The address points decide if it is one.
+ */
+const NAMED_RE = /\b(?:is|are)\s+(\d+[a-z]?(?:-\d+)?\s+[a-z][a-z' .-]{1,40}?)\s*,?\s+(?:a|an)\s+(?:good|bad|decent|ok|okay|safe|nice|well[- ]run|reasonable)\s+(?:building|apartment|apt|place|landlord)\b/i;
+export const namedBuilding = (text: string): string | undefined => NAMED_RE.exec(text)?.[1]?.trim();

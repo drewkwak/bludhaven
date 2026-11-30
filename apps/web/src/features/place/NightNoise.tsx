@@ -7,14 +7,14 @@ import { acsValue, count, NO_VALUE, type Cube, type LayerId } from "@bludhaven/s
 import { blockOf, type BlockFile } from "@bludhaven/schema/building";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, useAsync, type Places } from "../../lib/data";
-import { lastFullYear, nightShare, percentBelow } from "../../lib/nightNoise";
+import { lastFullYear, nightCall, nightShare, percentBelow } from "../../lib/nightNoise";
 import { pubJson } from "../../lib/pub";
 import { railScale } from "../../lib/rail";
 import { loadAcs, ratesPer } from "../../lib/rates";
 import { rateText } from "../../lib/per";
 import type { Nav } from "../shell/Workspace";
 import { Answer, Rail, s } from "./Answer";
-import { titleCase } from "./failing";
+import { addressWords } from "../../lib/addressWords";
 import { Spark } from "./Spark";
 
 /** A building, a tract, or a neighborhood (one or more NTAs, as "Bushwick" is two). */
@@ -68,7 +68,7 @@ export function NightNoise({ at, boot, places, nav, ask }: { at: NoisePlace; boo
   // "Bushwick (East)" and "Bushwick (West)" read "Bushwick".
   const ntaName = (ids: string[]) => { const ns = ids.map((k) => places?.nta[k]?.[0] ?? k); const base = ns[0]!.replace(/\s*\(.*\)$/, ""); return ns.every((n) => n.startsWith(base)) ? base : ns.join(" and "); };
   const placeName = d ? (d.level === "nta" ? ntaName(d.ids) : places?.tract[d.ids[0]!]?.[0] ?? `Tract ${d.ids[0]}`) : "";
-  const where = d?.address ? `${titleCase(d.address)}'s census tract` : placeName;
+  const where = d?.address ? `${addressWords(d.address)}'s census tract` : placeName;
   const share = d ? nightShare(d.night, d.day) : null, cityShare = d ? nightShare(d.cityNight, d.cityDay) : null;
   const grain = d?.level === "nta" ? "neighborhoods" : "census tracts";
   const go = () => d && nav({ layers: ["noise311" as LayerId, "boro"], sel: d.ids.map((k) => `${d.level}:${k}`), level: d.level, cat: "night", rank: undefined, steps: [], query: undefined }, { push: true });
@@ -78,7 +78,7 @@ export function NightNoise({ at, boot, places, nav, ask }: { at: NoisePlace; boo
       label="Noise at night"
       kick={`Trend · 311 noise, 10 pm to 7 am · ${d ? (d.level === "nta" ? "neighborhood" : "census tract") : "place"}`}
       headline={d ? (
-        <>{where}: {count(d.night)} noise complaints at night in {d.year}{d.rate != null ? `, ${rateText(d.rate)} per 1,000 residents, more than in ${Math.round(d.below ?? 0)}% of ${grain}` : ""}.</>
+        <>{d.rate != null ? `${nightCall(d.rate, d.typical, d.below ?? 0)}: ` : ""}{where}{d.rate != null ? " had" : ":"} {count(d.night)} noise complaints at night in {d.year}{d.rate != null ? `, ${rateText(d.rate)} per 1,000 residents, more than in ${Math.round(d.below ?? 0)}% of ${grain}` : ""}.</>
       ) : "Noise at night"}
       lede={d === undefined ? "Reading 311 noise complaints by hour…" : d === null ? "Noise complaints by hour aren't published for this place yet."
         : [`311 noise complaints of every kind (loud music, parties, construction, cars, neighbors) made between 10 pm and 7 am in ${d.year}, in ${d.address ? `${placeName}, the census tract around the building` : placeName}${d.places && d.rate != null ? `, per 1,000 residents against all ${count(d.places)} ${grain}` : ""}.`,

@@ -105,3 +105,20 @@ describe("citywide open violations", () => {
     expect(f.most[1]).toEqual(["1000010001", "1000010001 ST", 200, 90, 3, 1]);
   });
 });
+
+test("the peers file counts each verdict lane by borough, size band and year (QA-126)", async () => {
+  const { peerFile } = await import("../src/buildings/build");
+  const f = peerFile(
+    [{ boro: "1", band: 100, lots: 2, homes: 9000 }],
+    [
+      { boro: "1", band: 100, lane: "hpdviol", y: 2025, n: 40 },
+      { boro: "1", band: 100, lane: "hpdviol", y: 2026, n: 10 },
+      { boro: "1", band: 100, lane: "evict", y: 2019, n: 5 },
+      { boro: "2", band: 6, lane: "hpdviol", y: 2025, n: 3 },
+    ],
+    [2024, 2025, 2026],
+  );
+  expect(f.rows["1:100"]).toEqual({ lots: 2, homes: 9000, n: { hpdviol: [0, 40, 10] } });
+  expect(f.rows["2:6"]).toBeUndefined();
+  expect(f.bands[0]).toBe(3);
+});
