@@ -144,9 +144,15 @@ export default function SubwayPanel({ f }: { f: SubwayFacts }) {
   rows.push({
     k: "late",
     label: "1 to 5 am",
-    v: c.late
-      ? `${count(c.late)} trains stop on a weeknight${c.lr ? ` (${theLines(c.lr.split(" "))})` : ""}`
-      : `No trains stop${f.lateAlt ? `. Nearest with trains: ${f.lateAlt.c.n}, a ${walkMinutes(f.lateAlt.m)}-minute walk` : ""}`,
+    v:
+      (c.late
+        ? c.nw != null
+          ? `A train about every ${count(c.nw)} minutes each way on a weeknight${c.lr ? ` (${theLines(c.lr.split(" "))})` : ""}`
+          : `${count(c.late)} trains stop on a weeknight${c.lr ? ` (${theLines(c.lr.split(" "))})` : ""}`
+        : "No trains stop") +
+      (f.nightAlt?.c.nw != null
+        ? `. ${f.nightAlt.c.n}, a ${walkMinutes(f.nightAlt.m)}-minute walk, has one about every ${count(f.nightAlt.c.nw)}`
+        : ""),
   });
   if (f.crowd)
     rows.push({
