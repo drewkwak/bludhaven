@@ -103,7 +103,8 @@ export default function ParkPanel({
           e.preventDefault();
           void find(text);
         }}
-        {...stylex.props(p.form)}
+        // On a phone the search box at the top takes the corner or address.
+        {...stylex.props(p.form, p.deskOnly)}
       >
         <label htmlFor="park-q" {...stylex.props(p.label)}>
           Corner or address
@@ -203,6 +204,7 @@ function Now({ rules, now }: { rules: AspSide[6]; now: NyTime }) {
 }
 
 const p = stylex.create({
+  deskOnly: { display: { default: null, [media.phone]: "none" } },
   phoneOnly: { display: { default: "none", [media.phone]: "block" }, paddingBottom: space.s4, borderBottom: `1px solid ${color.rule}` },
   panel: {
     display: "flex",

@@ -107,6 +107,8 @@ type Place = NonNullable<Parsed["place"]>;
 
 /** An owner network's lots (/?net=): the rings are the answer, so rent stays out of the legend (QA-58). */
 const NET_TEXT = { title: "One landlord's lots", sub: "Each ring is a tax lot, sized by its homes. Tracts are left uncolored: the rings are the question" };
+/** Sheet.tsx PEEK_LOW: how far the sheet peeks in the parking view (stylex needs it local). */
+const PEEK_LOW = `calc(2.5 * ${layout.touch})`;
 const ASP_TEXT = { title: "Street cleaning", sub: "Green: no cleaning for 18+ hours. Yellow: within 18 hours. Red: cleaning now" };
 const LIVE_TEXT = { title: "Live traffic cameras", sub: "Click a ring to watch it" };
 const CAM_TEXT = { title: "License-plate readers", sub: "Tracts are left uncolored: the dots are the question. Ask \"how many license plate readers in Bushwick\" for a count" };
@@ -456,8 +458,9 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       ? `${pins!.label}: one dot per business, bright while its license is active. Click one for its card.`
     : several && stack
       ? `${stack.measures.length} measures on one map, tract by tract. The numbers match the list.${focus ? ` Gray: outside ${focus.name}.` : ""}`
+    // Street cleaning: the key and the answer are on the map itself, so no caption over it.
     : aspOnly
-      ? "Street cleaning: each line is one side of a street, colored for right now. Tap the side your car is on."
+      ? undefined
     : liveOnly && !camOnly
       ? "NYC DOT's live traffic cameras. Click a ring to watch: a new picture every 2 seconds."
     : camOnly
@@ -885,7 +888,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   if (!r) return <main {...stylex.props(s.empty)}><h1 {...stylex.props(s.emptyH)}>No rent data is published yet.{import.meta.env.DEV ? <> Run <code>bun pipeline all</code>.</> : " Check back shortly."}</h1></main>;
 
   return (
-    <div {...stylex.props(s.app, shut ? s.appShut : null, level0 || !hasRail ? s.norail : null, level0 ? s.onelane : null, simple ? s.simple : null, guide ? s.guided : null)}>
+    <div {...stylex.props(s.app, shut ? s.appShut : null, level0 || !hasRail ? s.norail : null, level0 ? s.onelane : null, simple ? s.simple : null, guide ? s.guided : null, aspOnly && s.appPark)}>
       {waiting ? <div role="status" {...stylex.props(s.waiting)}>{handed ? `Searching for “${handed}”…` : "Searching…"}</div> : null}
       {guide ? <Guide onExplore={() => nav({ explore: true }, { push: true })} datasets={Object.keys(boot.root.datasets).length} goals={goalsFor(boot.root.datasets)}
         updated={boot.datasets.rent?.refreshed_at ? new Date(boot.datasets.rent.refreshed_at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" }) : undefined} /> : null}
@@ -915,7 +918,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
 
       <PresentBar nav={nav} />
       {around ? <Suspense fallback={null}><AroundMenu at={around} boot={boot} places={places} nav={nav} search={search} onClose={() => setAround(null)} /></Suspense> : null}
-      {legendOff ? null : <section {...stylex.props(s.lanes, noLanes && s.lanesOne)} aria-label="Legend and timeline">
+      {/* Parking: the curbs' key is on the map, and nothing else is colored, so no legend row. */}
+      {legendOff || aspOnly ? null : <section {...stylex.props(s.lanes, noLanes && s.lanesOne)} aria-label="Legend and timeline">
         <Legend r={r} fr={fr} search={search} nav={nav} rent={rent} keys={several && stack ? [] : keys} eventFrame={several && stack ? undefined : evFrame}
           neutral={neutralView || camOnly || liveOnly || aspOnly || !!(several && stack)} neutralText={several && stack ? { title: `${stack.measures.length} measures on one map`, sub: `Per tract, ${stack.span}` } : camOnly ? CAM_TEXT : aspOnly ? ASP_TEXT : liveOnly ? LIVE_TEXT : netView ? NET_TEXT : undefined} paint={several && stack ? undefined : paint} encoding={encoding} simple={simple}
           stack={several && stack ? stack.measures : undefined} />
@@ -923,7 +927,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
           focus={focus && focusTrend && !sel ? { name: focus.name, trend: focusTrend, inside: inside! } : undefined}
           area={sel && (sel.kind === "nta" || sel.kind === "zip") && r.info.level === sel.kind ? { id: sel.id, kind: sel.kind, inside: selInside } : undefined} />}
       </section>}
-      <Sheet full={sheetFull} setFull={setSheetFull}>
+      <Sheet full={sheetFull} setFull={setSheetFull} low={aspOnly}>
         {simple ? (
           <nav aria-label="This answer" {...stylex.props(s.simpleBar)}>
             <BackButton />
@@ -1112,6 +1116,11 @@ const s = stylex.create({
       default: '"cmd cmd cmd" "stage stage dos" "lanes lanes dos"',
       [media.phone]: '"cmd" "stage" "lanes"',
     },
+  },
+  // Parking: the map takes the screen; on a phone the sheet peeks lower (Sheet low).
+  appPark: {
+    gridTemplateRows: { default: `${layout.cmd} minmax(0,1fr) 0`, [media.phone]: "auto minmax(0,1fr) 0" },
+    paddingBottom: { default: 0, [media.phone]: PEEK_LOW },
   },
   onelane: {
     gridTemplateRows: {

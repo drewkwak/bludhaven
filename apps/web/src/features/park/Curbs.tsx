@@ -306,9 +306,6 @@ function CurbKey({
             </li>
           ))}
         </ul>
-        <button type="button" onClick={locate} {...stylex.props(k.primary, k.phoneLocate)}>
-          Near me
-        </button>
       </div>
       {picked ? null : (
         <>
@@ -495,7 +492,7 @@ const k = stylex.create({
     zIndex: 5,
     right: { default: "12px", [media.phone]: "8px" },
     left: { default: "auto", [media.phone]: "8px" },
-    bottom: { default: `calc(${layout.strip} + 12px)`, [media.phone]: `calc(${layout.stripTouch} + 8px)` },
+    bottom: { default: `calc(${layout.strip} + 12px)`, [media.phone]: "8px" },
     width: { default: "360px", [media.phone]: "auto" },
     maxHeight: { default: "70%", [media.phone]: "60%" },
     overflowY: "auto",
@@ -509,13 +506,13 @@ const k = stylex.create({
     flexDirection: "column",
     gap: space.s2,
   },
-  boxUnder: { bottom: { default: `calc(${layout.strip} + 56px)`, [media.phone]: `calc(${layout.stripTouch} + 56px)` } },
+  boxUnder: { bottom: { default: `calc(${layout.strip} + 56px)`, [media.phone]: "56px" } },
   head: { display: "flex", alignItems: "baseline", gap: space.s2, justifyContent: "space-between" },
   chip: {
     position: "absolute",
     zIndex: 5,
     top: { default: "56px", [media.phone]: "auto" },
-    bottom: { default: "auto", [media.phone]: `calc(${layout.stripTouch} + 8px)` },
+    bottom: { default: "auto", [media.phone]: "8px" },
     left: { default: "50%", [media.phone]: "8px" },
     right: { default: "auto", [media.phone]: "8px" },
     transform: { default: "translateX(-50%)", [media.phone]: "none" },
@@ -530,7 +527,7 @@ const k = stylex.create({
     flexDirection: "column",
     gap: space.s1,
   },
-  chipUnder: { bottom: { default: "auto", [media.phone]: `calc(${layout.stripTouch} + 56px)` } },
+  chipUnder: { bottom: { default: "auto", [media.phone]: "56px" } },
   chipHead: { display: "flex", alignItems: "center", gap: space.s2, justifyContent: "space-between" },
   kicker: {
     fontSize: t.xs,
@@ -584,7 +581,8 @@ const k = stylex.create({
     padding: 0,
     display: "flex",
     flexDirection: { default: "column", [media.phone]: "row" },
-    flexWrap: "wrap",
+    flexWrap: { default: "wrap", [media.phone]: "nowrap" },
+    whiteSpace: "nowrap",
     columnGap: space.s3,
     rowGap: space.s1,
   },
@@ -593,7 +591,6 @@ const k = stylex.create({
   phoneOnly: { display: { default: "none", [media.phone]: null } },
   deskText: { display: { default: "inline", [media.phone]: "none" } },
   phoneText: { display: { default: "none", [media.phone]: "inline" } },
-  phoneLocate: { display: { default: "none", [media.phone]: "inline-flex" }, flexShrink: 0, paddingInline: space.s3 },
   more: { display: "flex", flexDirection: "column", gap: space.s2 },
   swatch: { display: "inline-block", width: space.s5, height: space.s1, flexShrink: 0 },
   note: { margin: 0, fontSize: t.sm, color: color.fg2, lineHeight: t.lh },

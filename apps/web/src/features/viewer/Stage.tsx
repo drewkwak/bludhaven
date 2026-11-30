@@ -540,7 +540,7 @@ export const Stage = forwardRef<StageApi, {
       ) : posterOn && poster ? (
         <Poster p={poster} under={!!cap} />
       ) : null}
-      <div ref={box} {...stylex.props(s.map, cap ? s.mapUnderCaption : null, pictureFirst && (shown ? s.mapIn : s.mapWait))} role="application"
+      <div ref={box} {...stylex.props(s.map, cap ? s.mapUnderCaption : null, aspOn && s.mapAsp, pictureFirst && (shown ? s.mapIn : s.mapWait))} role="application"
         aria-label="Map of New York City. Arrow keys pan, plus and minus zoom, [ and ] rotate. The dossier and the table give the same values."
         inert={search.view === "table" || quiet ? true : undefined} />
       {!ready && !posterOn && search.view !== "table" ? <div {...stylex.props(s.drawing)} aria-hidden="true">Drawing map…</div> : null}
@@ -619,7 +619,8 @@ export const Stage = forwardRef<StageApi, {
           ) : null}
         </div>
       )}
-      <div {...stylex.props(s.strip, quiet && s.gone)}>
+      {/* Parking on a phone is the map and the curbs: the strip's map/table and flat/3D aren't for it. */}
+      <div {...stylex.props(s.strip, quiet && s.gone, aspOn && s.stripAsp)}>
         {simple ? null : <div {...stylex.props(s.mode)} role="group" aria-label="View as">
           {(["map", "table"] as const).map((v) => (
             <button key={v} type="button" title={v === "map" ? "Show the map" : "Show every area as a sortable table"} aria-pressed={search.view === v || (v === "map" && search.view === "chart")}
@@ -693,6 +694,8 @@ const s = stylex.create({
   gone: { display: "none" },
   // The stage clips everything the map draws, DOM labels included, so nothing ever sits on a panel.
   stage: { gridArea: "stage", position: "relative", minWidth: 0, minHeight: 0, backgroundColor: color.void, overflow: "hidden", contain: "paint", isolation: "isolate" },
+  mapAsp: { bottom: { default: layout.strip, [media.phone]: 0 } },
+  stripAsp: { display: { default: null, [media.phone]: "none" } },
   map: { overflow: "hidden", position: "absolute", top: 0, left: 0, right: 0, bottom: { default: layout.strip, [media.phone]: layout.stripTouch } },
   mapFree: { overflow: "visible" },
   caption: {

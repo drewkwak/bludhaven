@@ -14,7 +14,10 @@ import { TextButton } from "@bludhaven/ui";
  * (Andrew, Nov 30: pulled up, it covered the screen and read as the page itself). */
 const FULL = `calc(${layout.sheetFull} - 2 * ${layout.touch})`;
 
-export function Sheet({ full, setFull, children }: { full: boolean; setFull: (v: boolean) => void; children: ReactNode }) {
+/** A sheet that peeks lower, for a view that is about the map (parking): its handle and title. */
+export const PEEK_LOW = `calc(2.5 * ${layout.touch})`;
+
+export function Sheet({ full, setFull, low = false, children }: { full: boolean; setFull: (v: boolean) => void; low?: boolean; children: ReactNode }) {
   const el = useRef<HTMLElement>(null);
   const drag = useRef<{ id: number; y0: number; t0: number; base: number; moved: boolean } | null>(null);
   const isPhone = () => matchMedia("(max-width: 899.98px)").matches;
@@ -63,7 +66,7 @@ export function Sheet({ full, setFull, children }: { full: boolean; setFull: (v:
     <>
     {/* Fully up, the map above it dims, and a tap there lowers the sheet: the usual sign of a layer. */}
     {full && <button type="button" aria-label="Collapse details" tabIndex={-1} {...stylex.props(s.scrim)} onClick={() => setFull(false)} />}
-    <aside ref={el} id="dossier" tabIndex={-1} aria-label="Dossier" {...stylex.props(s.dos, full && s.full)} {...peek}>
+    <aside ref={el} id="dossier" tabIndex={-1} aria-label="Dossier" {...stylex.props(s.dos, low && s.low, full && s.full)} {...peek}>
       <div {...stylex.props(s.head)}>
         <button type="button" aria-label={full ? "Collapse details" : "Expand details"} {...stylex.props(s.grab)}
           onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
@@ -101,6 +104,10 @@ const s = stylex.create({
     transitionTimingFunction: motion.easeOut,
     touchAction: { default: null, [media.phone]: "none" },
     paddingBottom: { default: null, [media.phone]: "env(safe-area-inset-bottom, 0px)" },
+  },
+  low: {
+    "--peek": PEEK_LOW,
+    transform: { default: null, [media.phone]: `translateY(calc(${FULL} - ${PEEK_LOW}))` },
   },
   full: {
     transform: { default: null, [media.phone]: "none" },

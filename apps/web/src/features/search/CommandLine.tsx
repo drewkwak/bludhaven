@@ -39,7 +39,7 @@ const BusinessSuggest = lazy(() => import("./BusinessList").then((m) => ({ defau
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { pageLoad } from "../../lib/pageLoad";
-import { parkHref, parkingQuestion, CURB_MAP_HREF } from "../../lib/parkAsk";
+import { curbMapHref, parkHref, parkingQuestion, CURB_MAP_HREF } from "../../lib/parkAsk";
 import { studyHref } from "../studies/cards";
 import { studyAsked } from "../studies/asked";
 import { addRecent, useRecent } from "../../lib/recent";
@@ -154,6 +154,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     { href: "/catalog", label: `All ${Object.keys(boot.root.datasets).length} datasets` },
   ];
   const runExample = (text: string) => { setQ(text); setExClosed(true); void submit(text); };
+  // The street cleaning map alone: the box takes where the car is, and the rent chips stay off.
+  const parkView = !!boot.root.datasets.asp && search.layers.includes("asp") && !search.layers.includes("rent");
   const pick = (h: AddressHit) => {
     picked.current = h.label;
     // The question log keeps an address search only as its tract (ADR 0017).
@@ -161,6 +163,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     setHits([]);
     setQ(h.label);
     setNote(null);
+    if (parkView) return pageLoad(curbMapHref(h.lon, h.lat));
     return onPlace(h.place ?? { kind: "address", id: h.tract ?? "", name: h.label, center: [h.lon, h.lat], ...(h.bin ? { bin: h.bin } : {}) }, { q: h.label });
   };
 
@@ -172,7 +175,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     // "Is my car OK on 1st Ave & E 17th St?", "alternate side parking", "can I leave my car near
     // Stuyvesant Town tomorrow": the street cleaning map at that spot (ADR 0033), before any business
     // or address reading of the words (QA-240, QA-243). From a building page, at that building (QA-244).
-    if (boot.root.datasets.asp && parkingQuestion(text)) {
+    // On the parking map, a corner or an address typed is where the car is.
+    if (boot.root.datasets.asp && (parkingQuestion(text) || (parkView && (CORNER_RE.test(text) || looksLikeAddress(text))))) {
       trackQuestion("parse", text);
       setNote("Finding the spot…");
       return pageLoad(await parkHref(boot, text, here?.ref.startsWith("bbl:") ? here.label : undefined, search.z));
@@ -495,7 +499,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
               if (e.key === "Escape") setHits([]);
             }}
             onBlur={() => { setFocused(false); setTimeout(() => setHits([]), 120); }}
-            aria-label="Ask about any place or dataset" placeholder={here ? `Ask about ${here.label}, or type a place or a question` : "Type an address, a neighborhood or a ZIP, or ask: how much sunlight does my building get?"} {...stylex.props(s.input)} />
+            aria-label="Ask about any place or dataset" placeholder={parkView ? "Where you parked: a corner like 1st Ave & E 17th St, or an address" : here ? `Ask about ${here.label}, or type a place or a question` : "Type an address, a neighborhood or a ZIP, or ask: how much sunlight does my building get?"} {...stylex.props(s.input)} />
           {q.trim() && !hits.length ? (
             <>
               <button type="button" onClick={() => void submit(q, true)} disabled={asking} {...stylex.props(s.askBtn)} title="Ask (⌘↵)">{asking ? "Asking…" : "Ask ⌘↵"}</button>
@@ -523,11 +527,13 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
         {note && !hits.length && away.current?.isConnected ? createPortal(
           <p role="status" {...stylex.props(s.list, s.listNote)} style={listAt(away.current, true)}>{note}</p>, document.body) : null}
         {note ? <div {...stylex.props(s.parse)} aria-live="polite"><span {...stylex.props(s.note)}>{note}</span></div>
+          // Parking: the map's own buttons set it; the rent query's chips would be about another map.
+          : parkView ? null
           : simple ? (stackOn ? <div role="group" aria-label="On the map" {...stylex.props(s.stack)}><StackChips refs={stackOn} nav={nav} /></div> : null) : <LensBar search={search} r={r} nav={nav} places={places} live={Object.keys(boot.root.datasets)} ev={ev} inputRef={input} here={here} drawn={drawn} />}
       </div>
       <div {...stylex.props(s.phoneBtns)}>
         {simple ? null : <TextButton sx={s.loc} onClick={() => nav({ rail: true }, { push: true })}>Layers</TextButton>}
-        <TextButton sx={s.loc} aria-label="Use my location" onClick={() => locate(places, onPlace, setNote, input)}>Near me</TextButton>
+        <TextButton sx={s.loc} aria-label="Use my location" onClick={() => (parkView ? locateCurbs(setNote) : locate(places, onPlace, setNote, input))}>Near me</TextButton>
       </div>
       <div {...stylex.props(s.meta)}>
         <span {...stylex.props(s.fresh)}>
@@ -544,6 +550,20 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
 }
 
 /** "Use my location": the nearest tract centroid, computed in the browser. Coordinates never leave it. */
+/** "Near me" on the parking map: the curbs where the phone is. */
+function locateCurbs(setNote: (s: string | null) => void) {
+  if (!navigator.geolocation) return setNote("This browser can't share its location. Type the corner or address.");
+  setNote("Finding you…");
+  navigator.geolocation.getCurrentPosition(
+    (pos) => pageLoad(curbMapHref(pos.coords.longitude, pos.coords.latitude)),
+    () => setNote("Your location wasn't shared. Type the corner or address where you parked."),
+    { enableHighAccuracy: true, timeout: 15_000, maximumAge: 30_000 },
+  );
+}
+
+/** "1st Ave & E 17th St", "Bedford and Fulton": two streets. */
+const CORNER_RE = /\S\s*(?:&|\/|\band\b|\bat\b)\s*\S/i;
+
 function locate(places: Places | undefined, onPlace: (p: NonNullable<Parsed["place"]>, question?: Partial<ViewSearch>) => void, setNote: (s: string | null) => void, input: React.RefObject<HTMLInputElement | null>) {
   const off = () => {
     setNote("Location is off. Type an address or neighborhood.");
