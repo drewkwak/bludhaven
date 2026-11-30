@@ -590,12 +590,24 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         // from its own data (lib/askShapes), named by the model or by the question's words, with
         // the place asked about or on screen. Never about a person.
         if ((a.refusal || a.how.route === "fallback") && a.refusal !== "private_person" && !deep) {
-          void Promise.all([import("../../lib/askShapes"), import("../../lib/parse")]).then(([{ closestShape, isShape }, { parseQuestion }]) => {
+          void Promise.all([import("../../lib/askShapes"), import("../../lib/parse"), import("../../lib/namedPlaces")]).then(async ([{ closestShape, isShape }, { parseQuestion, trailingPlace }, names]) => {
             if (ctl.signal.aborted) return;
             const asked = parseQuestion(q, places).place;
             const shown = from.sel.length === 1 ? parseFocus(from.sel[0], places) : parseFocus(from.focus, places);
             const area = (p?: { kind: string; name: string }) => (p && (p.kind === "nta" || p.kind === "borough") ? p.name : undefined);
-            const place = area(asked) ?? (/\b(my|this|here|our|around here|nearby)\b/i.test(q) ? area(shown) : undefined);
+            // A place known by its name ("dog parks near Stuyvesant Town"): its neighborhood, framed on the
+            // map, so an answer Ask can't write (the daily limit, a subject the data lacks) still lands
+            // somewhere, with the closest question about that neighborhood to click (QA-249).
+            const tail = !area(asked) && places ? trailingPlace(q) : undefined;
+            const index = tail ? await names.loadNames(boot).catch(() => undefined) : undefined;
+            const lead = index && tail ? names.findLeading(tail.name, index) : undefined;
+            const tract = lead && places ? await names.tractOfName(lead.place, boot, places).catch(() => undefined) : undefined;
+            const hoodId = tract ? places?.tract[tract]?.[1] : undefined;
+            const hood = hoodId ? places?.nta[hoodId] : undefined;
+            if (ctl.signal.aborted) return;
+            if (lead) stage.current?.fly([lead.place.x, lead.place.y], 14, "place");
+            else if (asked && "center" in asked && asked.center && (asked.kind === "nta" || asked.kind === "tract")) stage.current?.fly(asked.center as [number, number], 13.3, "place");
+            const place = area(asked) ?? hood?.[0].replace(/\s*\(.*\)$/, "") ?? (/\b(my|this|here|our|around here|nearby)\b/i.test(q) ? area(shown) : undefined);
             const closest = a.followups.find((f) => isShape(f) && (!place || f.toLowerCase().includes(place.toLowerCase()))) ?? closestShape(q, place);
             // Offered, never swapped in: the question stays as typed, the answer says plainly what
             // Ask can't do, and the closest question it can answer is the first thing to click (QA-173, QA-174).

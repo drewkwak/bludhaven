@@ -36,11 +36,21 @@ export function HeatSeason({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: 
     const h = heatSeasons(lot.e[HEAT_CAT], first, last);
     // The last full season, per 100 homes, for the other apartment buildings on the block.
     const full = h.seasons[h.seasons.length - (open ? 2 : 1)];
-    const others = full ? Object.entries(block.lots).filter(([k, l]) => k !== bbl && (l.u ?? 0) >= 3).map(([, l]) => {
+    const rates = (b: BlockFile) => (full ? Object.entries(b.lots).filter(([k, l]) => k !== bbl && (l.u ?? 0) >= 3).map(([, l]) => {
       const x = heatSeasons(l.e[HEAT_CAT], full.start, monthIndex(full.start + 1, 5)).seasons[0]!;
       return per100(x.n, l.u!);
-    }) : [];
-    return { ...h, open, categorized, address: lot.a, units: lot.u, full, others: others.length >= 3 ? medianOf(others) : undefined, nOthers: others.length };
+    }) : []);
+    let others = rates(block);
+    // A complex that is its own block (Stuyvesant Town is one lot on a superblock) has nobody on the block
+    // to set it against: the blocks numbered next to it, which the city numbers along the street (QA-232).
+    const nearby = others.length < 3 && full;
+    if (nearby) {
+      const b0 = blockOf(bbl), n = Number(b0.slice(1));
+      const ids = [-3, -2, -1, 1, 2, 3].map((k) => n + k).filter((x) => x > 0).map((x) => `${b0[0]}${String(x).padStart(5, "0")}`);
+      const near = await Promise.all(ids.map((id) => pubJson<BlockFile>(`${m!.files!.lots}${id}.json`).catch(() => null)));
+      others = [...others, ...near.flatMap((x) => (x ? rates(x) : []))];
+    }
+    return { ...h, open, categorized, address: lot.a, units: lot.u, full, others: others.length >= 3 ? medianOf(others) : undefined, nOthers: others.length, nearby: !!nearby };
   }, [bbl]).data;
   const here = d?.address ? titleCase(d.address) : `lot ${formatBbl(bbl)}`;
   useLotRing(boot, bbl, d !== undefined ? `Heat and hot water: ${here}` : undefined);
@@ -58,7 +68,7 @@ export function HeatSeason({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: 
         : `Heat complaints at ${here}`}
       lede={d === undefined ? "Reading the building's complaints…" : d === null ? "The building records for this lot aren't published yet."
         : !d.categorized ? "HPD complaints are counted for this building, but the published records don't yet say which were about heat, so this can't separate them. The building page shows all its HPD complaints by month."
-        : <>Complaints to HPD about heat or hot water in each heat season, October 1 to May 31, when landlords must keep apartments at 68°F by day and 62°F at night{d.full && d.units ? `. Per 100 homes in ${seasonName(d.full.start)}, this building had ${per100(d.full.n, d.units).toFixed(1)}${d.others != null ? `; the typical apartment building on its block, ${d.others.toFixed(1)} (${d.nOthers} buildings)` : ""}` : ""}.</>}
+        : <>Complaints to HPD about heat or hot water in each heat season, October 1 to May 31, when landlords must keep apartments at 68°F by day and 62°F at night{d.full && d.units ? `. Per 100 homes in ${seasonName(d.full.start)}, this building had ${per100(d.full.n, d.units).toFixed(1)}${d.others != null ? `; the typical apartment building ${d.nearby ? "on the blocks around it" : "on its block"}, ${d.others.toFixed(1)} (${d.nOthers} buildings)` : ""}` : ""}.</>}
       note={d?.categorized ? `A complaint is one call about one apartment: a building-wide outage can bring dozens, and a tenant who calls every cold night counts each time. ${d.summer ? `${count(d.summer)} more came outside the season, mostly about hot water.` : ""} No heat or hot water now: report it to 311 (call or online). HPD can inspect and issue violations, and when the owner doesn't fix it, make emergency repairs and bill the owner.` : undefined}
       next={[
         // "Is this common?" for a building with no others on its block to set it against (Stuy Town is one
