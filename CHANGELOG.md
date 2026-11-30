@@ -11,6 +11,10 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   restaurants around that address, not the whole city. Any list that would default to the city
   (restaurants, plate readers) now keeps the one address the question names, as its census tract,
   the same place a picked address selects (QA-192).
+- "Is it noisy" no longer opens a café whose name starts with "Noi": a question opens a business
+  only by its whole name, and a longer word matches a name word only as its plural. On a building
+  page, "is it noisy" or "does it flood" is about that building (QA-193).
+- The business dots' key says its count is citywide (QA-195).
 
 ## 2026-11-30 02:52 — Smoke shops, laundromats and other business types answer from the bar as dots
 

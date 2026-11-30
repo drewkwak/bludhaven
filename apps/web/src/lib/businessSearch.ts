@@ -85,6 +85,8 @@ export interface BusinessHit {
   branches: number;
   /** Every word typed is in the name, whether or not it is one location (a chain needs a street). */
   named: boolean;
+  /** Words of the name the query left out ("due cafe" when "noi" was typed). */
+  rest: number;
 }
 
 /** Within one edit (insert, delete, change or swap two letters). */
@@ -106,7 +108,8 @@ function wordScore(q: string, w: string, last: boolean): number {
   // A possessive or plural written the other way: "greenberg" for GREENBERG'S, "bagel" for BAGELS.
   if (q.length >= 3 && q.replace(/s$/, "") === w.replace(/s$/, "")) return 2.8;
   if (w.startsWith(q) && (last || q.length >= 3)) return 2;
-  if (q.startsWith(w) && w.length >= 3 && q.length - w.length <= 2) return 1.5;
+  // Only a plural ending past the name word: "noisy" is not NOI (QA-193), "bagels" is BAGEL.
+  if (q.startsWith(w) && w.length >= 3 && /^(s|es)$/.test(q.slice(w.length))) return 1.5;
   if (q.length >= 5 && w.length >= 4 && oneOff(q, w)) return 0.5;
   return 0;
 }
@@ -157,8 +160,9 @@ export function rankBusinesses(q: string, rows: readonly NameEntry[], n = 8): Bu
     });
     if (!ok || named === 0) continue;
     // Fewer words left over is a closer name: "Greenberg's Bagels" before "Greenberg's Bagels & Deli Corp".
-    score -= 0.15 * (ws.filter((w) => !NAME_STOP.has(w)).length - used.size);
-    out.push({ id, name, sub, tag, score, whole, named: whole, branches: placed ? 1 : 0 });
+    const rest = Math.max(0, ws.filter((w) => !NAME_STOP.has(w)).length - used.size);
+    score -= 0.15 * rest;
+    out.push({ id, name, sub, tag, score, whole, named: whole, branches: placed ? 1 : 0, rest });
   }
   // A chain (Starbucks, Dunkin'): count the locations under the same name, and open none on Enter
   // until a street or borough says which.
