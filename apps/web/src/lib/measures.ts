@@ -341,5 +341,7 @@ export function vsCity(here: number, city: number): string {
   const r = here / city;
   if (r === 0) return "none, against the city's";
   if (r < 0.1) return "under 0.1× the city";
+  // What rounds to 1.0× reads as words: "the same as the city" is plainer than a multiplier.
+  if (Math.round(r * 10) === 10) return "the same as the city";
   return `${r >= 10 ? Math.round(r) : (Math.round(r * 10) / 10).toFixed(1)}× the city`;
 }

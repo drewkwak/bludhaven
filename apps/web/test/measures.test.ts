@@ -146,7 +146,7 @@ describe("several measures in one place (ADR 0028)", () => {
     expect(vsCity(66, 32)).toBe("2.1× the city");
     expect(vsCity(30, 32)).toBe("0.9× the city");
     expect(vsCity(16, 32)).toBe("0.5× the city");
-    expect(vsCity(32, 32)).toBe("1.0× the city");
+    expect(vsCity(32, 32)).toBe("the same as the city");
     expect(vsCity(400, 32)).toBe("13× the city");
   });
 });

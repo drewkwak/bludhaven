@@ -14,6 +14,16 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - A side by side asked about safety leads with serious crime, then shootings, before pedestrian injuries.
 - "Where exactly" after a side by side maps the measure across both places.
 - "Last year" on a neighborhood verdict says which year is the latest, and a year, an hour or "is that normal" keeps the built-in answer.
+## 2026-11-30 15:10 — Side-by-side measures: what a first-timer tripped on
+
+- Escape from measures side by side goes back to the first measure in the same place (Bed-Stuy's
+  bedbugs), not to the whole city. A second Escape leaves the place.
+- A measure that matches the city reads "the same as the city", not "1.0× the city".
+- The summary no longer says no pair turns up together when a pair is tagged "Maybe": it says how
+  many maybe do.
+- Units with bedbugs in a place no longer add "of 5,020 across all categories", which counted
+  filings, not units.
+
 ## 2026-11-30 14:15 — "Bedbugs in Bed-Stuy" maps the bedbugs again
 
 - Asking about bedbugs in a place showed the rent map with bedbug rings, because the map threw away the
