@@ -10,6 +10,7 @@ import * as stylex from "@stylexjs/stylex";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { Boot } from "../../lib/boot";
@@ -521,7 +522,8 @@ const s = stylex.create({
   },
   lens: {
     paddingBlock: space.s1,
-    paddingInline: space.s2,
+    // Tighter on a small laptop, so all seven stay on one row (at 1024 wide "Rent" wrapped alone).
+    paddingInline: { default: space.s2, [media.narrow]: space.s1 },
     font: "inherit",
     fontSize: t.sm,
     color: { default: color.fg3, ":hover": color.fg },

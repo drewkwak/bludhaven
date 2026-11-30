@@ -93,6 +93,8 @@ test.describe("390×844", () => {
   test("the legend's Count / Change switch wraps instead of running off", async ({ page }) => {
     await open(page, "/?level=nta&sel=nta%3ABK0401%2Cnta%3ABK0402&layers=dob%2Cboro");
     await page.waitForLoadState("networkidle");
+    // On a phone the switch waits behind Key details, so the map keeps the screen.
+    await page.getByRole("button", { name: "Key details" }).click();
     const seg = page.getByRole("group", { name: "Show" });
     await expect(seg).toBeVisible();
     const right = await seg.evaluate((el) => {

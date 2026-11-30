@@ -10,6 +10,7 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { awayText, camTitle, nearestCams, type TrafficCamsFile } from "../../lib/traffic";
 import { LiveStill } from "./LiveStill";
 import { PhoneSheet, usePhone } from "../shell/PhoneSheet";
+import { Docked } from "../shell/KeyDock";
 
 export function TrafficCams({
   file,
@@ -66,7 +67,8 @@ function TrafficKey({ file, failed, stacked, hidden }: { file?: TrafficCamsFile;
   const [open, setOpen] = useState(true);
   const on = file ? file.cams.filter((c) => c[5]).length : 0;
   return (
-    <aside aria-label="Live traffic cameras" hidden={hidden} {...stylex.props(k.key, stacked && k.keyStacked)}>
+    <Docked>
+    <aside aria-label="Live traffic cameras" hidden={hidden} {...stylex.props(k.key, stacked && k.keyStacked, k.docked)}>
       <div {...stylex.props(k.head)}>
         <span {...stylex.props(k.title)}>
           <i aria-hidden="true" {...stylex.props(k.ring)} />
@@ -80,13 +82,14 @@ function TrafficKey({ file, failed, stacked, hidden }: { file?: TrafficCamsFile;
       {failed ? (
         <p {...stylex.props(k.note)}>NYC DOT not responding. Retry in a minute.</p>
       ) : !file ? (
-        <p {...stylex.props(k.note)}>Asking NYC DOT for its cameras…</p>
+        <p {...stylex.props(k.note, k.wideNote)}>Asking NYC DOT for its cameras…</p>
       ) : open ? (
-        <p {...stylex.props(k.note)}>
+        <p {...stylex.props(k.note, k.wideNote)}>
           Click a ring to watch. Faint ring: camera off.
         </p>
       ) : null}
     </aside>
+    </Docked>
   );
 }
 
@@ -119,6 +122,8 @@ const k = stylex.create({
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
   note: { margin: "6px 0 0", fontSize: t.xs, color: color.fg3, lineHeight: t.lh },
+  // On a phone the key is one line, so several overlays' keys fit the short map; a failure still shows.
+  wideNote: { display: { default: "block", [media.phone]: "none" } },
   card: {
     // Beside the ring on a laptop. On a phone the map is too short for it, so it is a sheet over the
     // bottom half of the screen (QA-269: it ran off the right edge, cutting off Close).
@@ -137,6 +142,8 @@ const k = stylex.create({
     transform: { default: "translate(12px,-50%)", [media.phone]: "none" },
     fontSize: t.sm,
   },
+  // In the map's key dock (features/shell/KeyDock), which places it.
+  docked: { position: "static", left: "auto", right: "auto", bottom: "auto", maxWidth: "100%", flexShrink: 0, pointerEvents: "auto" },
   key: {
     position: "absolute",
     zIndex: 4,
