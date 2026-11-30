@@ -22,3 +22,7 @@ test("the source date is the newest parseable one", () => {
   });
   expect(sourceAt({})).toEqual({});
 });
+
+test("an unparseable source date falls back to our refresh date", () => {
+  expect(freshText("2026-11-30T12:00:00Z", "not a date", NOW).text).toBe("refreshed Nov 30");
+});
