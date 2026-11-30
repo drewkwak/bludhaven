@@ -342,7 +342,8 @@ const s = stylex.create({
   },
   t: { minWidth: 0, display: "flex", flexDirection: "column", lineHeight: 1.35 },
   b: { fontWeight: t.w500, color: color.fg, fontSize: t.lg },
-  sub: { color: color.fg2, fontSize: t.md, display: { default: "block", [media.phone]: "none" } },
+  // On a phone too: this is the line that says in words what the colors mean.
+  sub: { color: color.fg2, fontSize: { default: t.md, [media.phone]: t.sm }, display: "block" },
   stack: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: "2px", fontSize: t.sm, color: color.fg2 },
   stackRow: { display: "flex", alignItems: "center", gap: "6px" },
   stackNo: { display: "inline-grid", placeItems: "center", width: "20px", height: "20px", borderWidth: "2px", borderStyle: "solid", borderRadius: "50%", fontSize: t.xs, color: color.fg, lineHeight: 1, flexShrink: 0 },
@@ -388,7 +389,8 @@ const s = stylex.create({
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
   },
   segOn: { color: { default: color.fg, ":hover": color.fg }, backgroundColor: { default: color.rule2, ":hover": color.rule2 } },
-  titleRow: { display: "flex", alignItems: "center", gap: "10px", minWidth: 0 },
+  // Wraps rather than pushing "Change since…" past a phone's edge, where it can't be reached.
+  titleRow: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: "10px", rowGap: "6px", minWidth: 0 },
   fadeKey: { display: "inline-flex", gap: "1px" },
   biRow: { display: "flex", alignItems: "center", gap: "12px", minHeight: "38px" },
   biGrid: { display: "grid", gridTemplateColumns: "repeat(3, 14px)", gridAutoRows: "10px", gap: "1px", flexShrink: 0 },

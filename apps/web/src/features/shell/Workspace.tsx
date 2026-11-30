@@ -908,7 +908,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   return (
     <div {...stylex.props(s.app, shut ? s.appShut : null, level0 || !hasRail ? s.norail : null, level0 ? s.onelane : null, simple ? s.simple : null, guide ? s.guided : null)}>
       {waiting ? <div role="status" {...stylex.props(s.waiting)}>{handed ? `Searching for “${handed}”…` : "Searching…"}</div> : null}
-      {guide ? <Guide onExplore={() => nav({ explore: true }, { push: true })} datasets={Object.keys(boot.root.datasets).length} goals={goalsFor(boot.root.datasets)}
+      {guide ? <Guide onExplore={() => nav({ explore: true, lens: "amount" }, { push: true })} datasets={Object.keys(boot.root.datasets).length} goals={goalsFor(boot.root.datasets)}
         updated={boot.datasets.rent?.refreshed_at ? new Date(boot.datasets.rent.refreshed_at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" }) : undefined} /> : null}
       <div {...stylex.props(guide ? s.gone : s.contents)}>
       {/* The first stop for a keyboard: past the command line and the map, straight to the numbers. */}

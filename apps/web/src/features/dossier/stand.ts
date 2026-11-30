@@ -44,7 +44,8 @@ export function shareText(pct: number, of: number, plural: string, up = "Higher"
   const n = of.toLocaleString("en-US");
   if (pct >= 99) return `Among the ${up === "Higher" ? "highest" : "fastest"} 1% of ${n} ${plural}`;
   if (pct < 1) return `Among the ${down === "Lower" ? "lowest" : "slowest"} 1% of ${n} ${plural}`;
-  return pct >= 50 ? `${up} than ${Math.floor(pct)}% of ${n} ${plural}` : `${down} than ${Math.floor(100 - pct)}% of ${n} ${plural}`;
+  // Rounded like standSentence, so "At a glance" and "Where it stands" give the same number (spot-check, Nov 30).
+  return pct >= 50 ? `${up} than ${Math.round(pct)}% of ${n} ${plural}` : `${down} than ${Math.round(100 - pct)}% of ${n} ${plural}`;
 }
 
 /** Quantiles 0..100 by linear interpolation. */

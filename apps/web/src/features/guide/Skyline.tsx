@@ -1,6 +1,6 @@
 // The Skyline (ADR 0027): beside the guide, the city tilts back and shows one measure by ZIP
 // code, drawn the way it reads best (skylineData LENSES): 311, noise and heat complaints rise as
-// columns of light; crime glows; shootings are one dot each; rats scatter as dots; rent is a flat
+// columns of light; crime, shootings and rats are dots; rent is a flat
 // surface of tiles. A compact switch picks the measure. The map picture is the same one the
 // first view already draws (neutral), so the only extra cost is one small cube. The columns rise
 // once, busiest first; with reduced motion they are simply there. The busiest ZIPs are listed,
@@ -199,23 +199,13 @@ export function Skyline({
         </>
       );
     }
-    if (form === "glow") {
-      const k = Math.sqrt(c.count / max);
-      const d = Math.round(12 + 80 * k);
-      return (
-        <>
-          <i data-mark="" {...stylex.props(s.glow, m)} style={{ width: `${d}px`, height: `${d}px`, opacity: 0.2 + 0.7 * k }} />
-          <i {...stylex.props(s.hit)} {...hit(c.zip)} />
-        </>
-      );
-    }
     if (form === "dots") {
       const n = Math.round(c.count / per);
       return (
         <>
           <span data-mark="" {...stylex.props(s.dots)}>
             {scatter(c.zip, n).map(([x, y], i) => (
-              <i key={i} {...stylex.props(s.dot, data!.lens.id === "rats" ? s.dotRat : s.dotShot, m)} style={{ left: `${x}px`, top: `${y}px` }} />
+              <i key={i} {...stylex.props(s.dot, data!.lens.id === "rats" ? s.dotRat : data!.lens.id === "crime" ? s.dotCrime : s.dotShot, m)} style={{ left: `${x}px`, top: `${y}px` }} />
             ))}
           </span>
           {n > 0 ? <i {...stylex.props(s.hit)} {...hit(c.zip)} /> : null}
@@ -230,12 +220,10 @@ export function Skyline({
     ? ""
     : data.lens.form === "columns"
       ? `Taller column, more ${data.lens.noun}. The tallest is ${fmt(max)}.`
-      : data.lens.form === "glow"
-        ? `Wider, brighter glow, more ${data.lens.noun}. The most is ${fmt(max)}.`
-        : data.lens.form === "dots"
+      : data.lens.form === "dots"
           ? per === 1
-            ? `One dot for each of the ${fmt(data.total)} ${data.lens.noun}.`
-            : `One dot for every ${fmt(per)} ${data.lens.noun}.`
+            ? `One dot for each of the ${fmt(data.total)} ${data.lens.noun}, grouped by ZIP code.`
+            : `One dot for every ${fmt(per)} ${data.lens.noun}, grouped by ZIP code.`
           : `Brighter tile, higher median rent: ${money(min)} to ${money(max)} a month.`;
 
   return (
@@ -402,15 +390,6 @@ const s = stylex.create({
   floor: { transformStyle: "flat", pointerEvents: "none" },
   col: { position: "absolute", width: 0, height: 0, transformStyle: "preserve-3d" },
   hot: { filter: "brightness(1.8)" },
-  // Crime: a soft glow, wider and brighter where more was reported.
-  glow: {
-    position: "absolute",
-    transform: "translate(-50%, -50%)",
-    borderRadius: "50%",
-    pointerEvents: "none",
-    backgroundImage: `radial-gradient(circle, ${color.worse} 0%, transparent 70%)`,
-    mixBlendMode: "screen",
-  },
   // A small round target at each ZIP's center for the flat forms.
   hit: {
     position: "absolute",
@@ -425,6 +404,7 @@ const s = stylex.create({
   dots: { position: "absolute", left: 0, top: 0, pointerEvents: "none" },
   dot: { position: "absolute", width: "2px", height: "2px", marginLeft: "-1px", marginTop: "-1px", borderRadius: "50%" },
   dotShot: { width: "4px", height: "4px", marginLeft: "-2px", marginTop: "-2px", backgroundColor: color.worse, boxShadow: `0 0 6px ${color.worse}` },
+  dotCrime: { width: "3px", height: "3px", marginLeft: "-1.5px", marginTop: "-1.5px", backgroundColor: color.worse },
   dotRat: { width: "3px", height: "3px", marginLeft: "-1.5px", marginTop: "-1.5px", backgroundColor: color.typical },
   // Rent: a flat tile per ZIP, brighter where rent is higher.
   tile: {

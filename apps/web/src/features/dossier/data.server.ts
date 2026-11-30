@@ -195,7 +195,7 @@ function standing(c: Cube, i: number, scale: number, points: RentSeries["points"
 
 /** Yearly counts for a place from the event datasets that have its level, with the city total. */
 const PLACE_EVENTS: { ds: string; label?: string }[] = [
-  { ds: "hpd", label: "HPD violations" }, { ds: "hpdcomplaints", label: "HPD complaints" }, { ds: "litigations", label: "Housing court cases" },
+  { ds: "hpd", label: "HPD violations" }, { ds: "hpdcomplaints", label: "Problems reported to HPD" }, { ds: "litigations", label: "Housing court cases" },
   { ds: "evictions", label: "Evictions" }, { ds: "dobviol", label: "DOB violations" }, { ds: "ecb", label: "ECB violations" },
   { ds: "dob", label: "Permits issued (DOB NOW)" }, { ds: "sales", label: "Sales" }, { ds: "311x", label: "311 requests" },
   { ds: "nypd", label: "Crime complaints" }, { ds: "collisions", label: "Crashes" },

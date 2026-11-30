@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { subwayFeatures, subwayHash } from "../src/lib/subwayMap";
+import { subwayFeatures, subwayHash, nearestStation } from "../src/lib/subwayMap";
 
 describe("subway map layer", () => {
   test("lines take their group's color; express folds in; stations keep their index", () => {
@@ -52,4 +52,14 @@ test("a building's link carries its walk in minutes", () => {
   expect(subwayHash("#st=602&from=-73.99,40.75&walk=4").walk).toBe(4);
   expect(subwayHash("#st=602&from=-73.99,40.75").walk).toBeUndefined();
   expect(subwayHash("#st=602&walk=nope").walk).toBeUndefined();
+});
+
+test("nearestStation gives the closest complex and the walk", () => {
+  const n = nearestStation([-73.977, 40.732], [
+    ["L06", "1 Av", "L", -73.9819, 40.7307, [], [], "L"],
+    ["635", "14 St-Union Sq", "4 5 6 L N Q R W", -73.9903, 40.7347, [], [], "4 5 6"],
+  ]);
+  expect(n?.id).toBe("L06");
+  expect(n!.walk).toBeGreaterThan(0);
+  expect(nearestStation([0, 0], [])).toBeNull();
 });
