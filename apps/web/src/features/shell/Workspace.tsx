@@ -867,7 +867,9 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   // Panning it keeps the workspace; "New question" (a bare "/") goes back to the guide.
   if (!serial.z) sharedAt.current = undefined;
   const guide = !waiting && !ask && !sharedAt.current && Object.keys(serial).every((k) => k === "z" || k === "pitch" || k === "bearing");
-  guideRef.current = guide;
+  // A search handed over from a report opens the way a question from the guide does (ADR 0029),
+  // as it did when the guide showed behind it; "Searching…" now covers the page instead.
+  guideRef.current = guide || waiting;
   // Remember the guide's own URL (its map moves write z), so Back to it opens the guide again (QA-150).
   useEffect(() => {
     if (!guide) return;
