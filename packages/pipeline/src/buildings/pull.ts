@@ -14,9 +14,13 @@ export const lotRaw = (...p: string[]) => paths.raw("buildings", ...p);
 export async function get(url: URL): Promise<Uint8Array> {
   const headers: Record<string, string> = config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {};
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(url, { headers, signal: AbortSignal.timeout(900_000) }).catch((e) => e as Error);
-    if (!(res instanceof Error) && res.ok) return new Uint8Array(await res.arrayBuffer());
-    const why = res instanceof Error ? res.message : `HTTP ${res.status} ${(await res.text()).slice(0, 300)}`;
+    // The body is read inside the retry, and under this request's own 15 minutes rather than Bun's
+    // default 5 (HPD registrations timed out mid-download on Nov 30 and the refresh lost the owners).
+    const res = await fetch(url, { headers, signal: AbortSignal.timeout(900_000), timeout: false })
+      .then(async (r) => (r.ok ? new Uint8Array(await r.arrayBuffer()) : r))
+      .catch((e) => e as Error);
+    if (res instanceof Uint8Array) return res;
+    const why = res instanceof Error ? res.message : `HTTP ${res.status} ${(await res.text().catch(() => "")).slice(0, 300)}`;
     if (attempt >= 4) throw new Error(`${url.pathname}: ${why}`);
     log(`  retry ${attempt + 1} (${why.slice(0, 120)})`);
     await Bun.sleep(3000 * 2 ** attempt);
