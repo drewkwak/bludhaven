@@ -1,6 +1,8 @@
-// The Skyline's numbers (ADR 0027): 311 requests this year, by ZIP code, from the published cube,
-// placed at each ZIP's center and named after the nearest neighborhood. One small cube (a few
-// hundred bytes) and the places file the home page already loads.
+// The Skyline's numbers (ADR 0027): one measure by ZIP code, from its published cube, placed at
+// each ZIP's center and named after the nearest neighborhood. One small cube (a few hundred bytes)
+// and the places file the home page already loads. Each measure (a lens) is drawn the way its
+// numbers read best: counts of requests rise as columns, crime glows, shootings are one dot each,
+// rat sightings scatter as dots, and rent lies flat as a surface of tiles.
 import type { DatasetManifest, RootManifest } from "@bludhaven/schema";
 import { NO_VALUE } from "@bludhaven/schema";
 import { loadCube, loadIds, loadManifest, type Places } from "../../lib/data";
@@ -14,8 +16,50 @@ export interface Column {
   near: string;
 }
 
+/** How a lens draws: rising columns, a glow, dots, or flat tiles. */
+export type Form = "columns" | "glow" | "dots" | "tiles";
+
+export interface Lens {
+  id: string;
+  /** The switcher's word. */
+  label: string;
+  dataset: string;
+  cube: string;
+  form: Form;
+  /** Plural, as counted: "311 requests". */
+  noun: string;
+  /** One of them, for the dot key: "shooting". */
+  one: string;
+  money?: boolean;
+  /** The question a ZIP asks when clicked. */
+  ask: (zip: string) => string;
+}
+
+export const LENSES: readonly Lens[] = [
+  { id: "311", label: "311", dataset: "311", cube: "311.zip.2020", form: "columns", noun: "311 requests", one: "request", ask: (z) => `311 complaints in ${z}` },
+  { id: "noise", label: "Noise", dataset: "311x", cube: "311x.zip.2020.noise", form: "columns", noun: "noise complaints", one: "complaint", ask: (z) => `noise complaints in ${z}` },
+  { id: "heat", label: "No heat", dataset: "hpdcomplaints", cube: "hpdcomplaints.zip.2020.heat-hot-water", form: "columns", noun: "heat and hot-water complaints", one: "complaint", ask: (z) => `heat complaints in ${z}` },
+  { id: "crime", label: "Crime", dataset: "nypd", cube: "nypd.zip.2020", form: "glow", noun: "crimes reported", one: "crime", ask: (z) => `crime in ${z}` },
+  { id: "shootings", label: "Shootings", dataset: "shootings", cube: "shootings.zip.2020", form: "dots", noun: "shootings", one: "shooting", ask: (z) => `shootings in ${z}` },
+  { id: "rats", label: "Rats", dataset: "rodents", cube: "rodents.zip.2020.failed-for-rat-activity", form: "dots", noun: "inspections that found rats", one: "inspection that found rats", ask: (z) => `rat inspections in ${z}` },
+  { id: "rent", label: "Rent", dataset: "rent", cube: "acs5.zip.2020", form: "tiles", noun: "median rent", one: "ZIP", money: true, ask: (z) => `median rent in ${z}` },
+];
+
+/** Dots drawn at most, city-wide: past it one dot stands for several. */
+export const MAX_DOTS = 2400;
+/** How many records one dot stands for: 1, or a round number that keeps the city under MAX_DOTS. */
+export function perDot(total: number): number {
+  if (total <= MAX_DOTS) return 1;
+  const raw = total / MAX_DOTS;
+  const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000].find((x) => x >= raw);
+  return step ?? Math.ceil(raw / 1000) * 1000;
+}
+
 export interface SkylineData {
+  lens: Lens;
   year: number;
+  /** The years a survey covers, e.g. "2020–24", when the year is a survey's last. */
+  period?: string;
   /** The last day the data covers, e.g. "Nov 28". */
   through?: string;
   total: number;
@@ -54,21 +98,30 @@ export async function loadSkyline(
   root: RootManifest,
   inline: Record<string, DatasetManifest>,
   places: Places,
+  lens: Lens = LENSES[0]!,
 ): Promise<SkylineData | undefined> {
-  const m = await loadManifest(root, inline, "311");
-  const c = m?.cubes["311.zip.2020"];
-  if (!m || !c?.slices) return undefined;
-  const year = Math.max(...Object.keys(c.slices).map(Number));
-  const path = c.slices[year]?.nominal;
+  const m = await loadManifest(root, inline, lens.dataset);
+  const c = m?.cubes[lens.cube];
+  if (!m || !c) return undefined;
+  // A whole cube has one file per year; a category's cube (noise, heat) keeps every year in one series.
+  const sliced = Object.keys(c.slices ?? {});
+  const years = (sliced.length ? sliced : Object.keys(c.periods ?? {})).map(Number);
+  if (!years.length) return undefined;
+  let year = Math.max(...years);
+  const path = c.slices?.[year]?.nominal ?? c.series?.nominal;
   if (!path || !c.ids) return undefined;
   const [ids, cube] = await Promise.all([loadIds(c.ids), loadCube(path)]);
-  const values = cube.years.find((y) => y.year === year)?.value;
-  if (!values) return undefined;
+  // A series can end a year before its periods do (no records yet this year): take its last year.
+  const at = cube.years.find((y) => y.year === year) ?? cube.years[cube.years.length - 1];
+  const values = at?.value;
+  if (!at || !values) return undefined;
+  year = at.year;
   const columns = columnsOf(ids, values, c.scale ?? 1, places);
   const w = m.watermark ? new Date(m.watermark) : undefined;
   const through =
-    w && w.getUTCFullYear() === year
+    !lens.money && w && w.getUTCFullYear() === year
       ? w.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
       : undefined;
-  return { year, through, total: columns.reduce((a, x) => a + x.count, 0), columns };
+  const period = lens.money ? c.periods?.[year] : undefined;
+  return { lens, year, through, ...(period ? { period } : {}), total: columns.reduce((a, x) => a + x.count, 0), columns };
 }
