@@ -1,7 +1,7 @@
 // The license-plate reader layer's words on the map (alpr set): who runs the readers and where the
 // map comes from, always on screen with the pins, and the card a clicked pin opens. Loaded only
 // with the layer, so none of it is in the map's first view.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
@@ -9,6 +9,9 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { compass, osmUrl, type CameraView } from "../../lib/cameras";
 import { streetLine } from "@bludhaven/map/streets";
+import { awayText, camTitle, nearestCams } from "../../lib/traffic";
+import { loadTrafficCams } from "../traffic/load";
+import { BigView, type Shot } from "../traffic/LiveStill";
 
 export function Cameras({
   v,
@@ -150,8 +153,33 @@ function CameraCard({
       <a href={osmUrl(row[5])} target="_blank" rel="noreferrer" {...stylex.props(c.line, c.a, c.camLink)}>
         Check or fix on OpenStreetMap
       </a>
+      <LiveNear at={[row[0], row[1]]} />
       <div {...stylex.props(c.camNote)}>{v.set.attribution} · community-mapped, not complete</div>
     </div>
+  );
+}
+
+/** NYC DOT's live cameras within a block or two of a plate reader: watch the corner it reads. */
+function LiveNear({ at }: { at: [number, number] }) {
+  const [shots, setShots] = useState<Shot[] | null>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void loadTrafficCams().then((f) => {
+      if (live && f) setShots(nearestCams(f.cams, at, 4, 400).map(({ cam, m }) => ({ id: cam[4], label: camTitle(cam[2]), away: awayText(m).replace(/, about .*$/, "") })));
+    });
+    return () => {
+      live = false;
+    };
+  }, [at[0], at[1]]);
+  if (!shots?.length) return null;
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} {...stylex.props(c.line, c.a, c.streetBtn)}>
+        Watch NYC DOT's live camera at {shots[0]!.label} ({shots[0]!.away})
+      </button>
+      {open ? <BigView shots={shots} start={0} onClose={() => setOpen(false)} /> : null}
+    </>
   );
 }
 

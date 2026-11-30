@@ -283,6 +283,7 @@ export const Stage = forwardRef<StageApi, {
     m.setCameras(cameras ? { points: cameras.points, wedges: cameras.wedges, colors: cameras.colors } : null, !!plain);
     setCam(null);
   }, [cameras, ready, plain]);
+  const liveLayer = search.layers.includes("trafficcams");
   // Live traffic cameras: rings over everything; a new list closes the open picture.
   const liveFile = live?.file;
   const livePoints = useMemo(() => (liveFile ? camPoints(liveFile.cams) : null), [liveFile]);
@@ -547,6 +548,14 @@ export const Stage = forwardRef<StageApi, {
             </button>
           ))}
         </div>}
+        {quiet ? null : (
+          // NYC DOT's live cameras, one press from any map (Andrew: "I want people to be able to see this").
+          <button type="button" aria-pressed={liveLayer}
+            onClick={() => nav({ layers: liveLayer ? search.layers.filter((l) => l !== "trafficcams") : [...search.layers.slice(0, 5), "trafficcams"] }, { push: true })}
+            {...stylex.props(s.modeBtn, liveLayer && s.modeOn)}>
+            ◎ Live cameras
+          </button>
+        )}
         <div {...stylex.props(s.scale)}>
           <div {...stylex.props(s.bar)} style={{ width: Math.round(sc / mpp) }} />
           {sc >= 1000 ? `${sc / 1000} km` : `${sc} m`}

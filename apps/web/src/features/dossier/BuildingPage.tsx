@@ -309,7 +309,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               <LinkList rows={v.block.map(([b, a, u]) => ({ href: `/b/${b}`, label: prettyAddress(a) ?? formatBbl(b), value: u ? `${count(u)} ${u === 1 ? "home" : "homes"}` : null }))} />
             </Panel>
           ) : null}
-          {lot.lon != null && lot.lat != null ? <Suspense fallback={null}><NearestCam lon={lot.lon} lat={lot.lat} /></Suspense> : null}
+          {lot.lon != null && lot.lat != null ? <Suspense fallback={null}><NearestCam lon={lot.lon} lat={lot.lat} Box={Panel} /></Suspense> : null}
           <Panel title="Inside" id="inside">
             <LinkList rows={[
               ...(place.tract ? [{ href: `/t/${place.tract}`, label: place.tractName?.replace("Census tract", "Tract") ?? place.tract, sub: "census tract" }] : []),

@@ -1,15 +1,28 @@
 // One NYC DOT camera's picture now, refreshed every 2 seconds while it's on screen. Each new still
-// loads off screen first and swaps in when ready, so the picture never blinks to empty. Shared by
-// the map card and the building page.
-import { useEffect, useState } from "react";
+// loads off screen first and swaps in when ready, so the picture never blinks to empty. It pauses
+// on its own after a few minutes, and starts paused for people who ask for reduced motion; a press
+// on the picture opens it big, with the cameras nearby one key away. Shared by the map card, the
+// building, place and business pages, and the plate-reader card.
+import { useEffect, useRef, useState } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { stillUrl } from "../../lib/traffic";
 
 const EVERY_MS = 2000;
+/** A picture left running pauses itself after this long, so a forgotten tab stops asking DOT. */
+const AUTO_PAUSE_MS = 5 * 60_000;
 
-export function LiveStill({ id, label }: { id: string; label: string }) {
+export interface Shot {
+  id: string;
+  /** The camera's corner, as people read it ("5 Ave at 34 St"). */
+  label: string;
+  /** "120 m away", when it's one of several nearby. */
+  away?: string;
+}
+
+/** The latest still of one camera while `playing`: its URL, whether it loads, and when it came. */
+function useLive(id: string, playing: boolean) {
   const [src, setSrc] = useState(() => stillUrl(id, Math.floor(Date.now() / EVERY_MS)));
   const [state, setState] = useState<"loading" | "ok" | "off">("loading");
   const [at, setAt] = useState<Date | undefined>();
@@ -28,19 +41,53 @@ export function LiveStill({ id, label }: { id: string; label: string }) {
         setAt(new Date());
       };
       img.onerror = () => {
-        if (!live) return;
-        if (++fails >= 3) setState("off");
+        if (live && ++fails >= 3) setState("off");
       };
       img.src = next;
     };
-    setState("loading");
     load();
+    if (!playing) return () => void (live = false);
     const timer = setInterval(load, EVERY_MS);
     return () => {
       live = false;
       clearInterval(timer);
     };
-  }, [id]);
+  }, [id, playing]);
+  return { src, state, at };
+}
+
+const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Plays from the start (paused under reduced motion) and pauses itself after a few minutes. */
+function usePlaying() {
+  const [playing, setPlaying] = useState(() => !reduced());
+  useEffect(() => {
+    if (!playing) return;
+    const t = setTimeout(() => setPlaying(false), AUTO_PAUSE_MS);
+    return () => clearTimeout(t);
+  }, [playing]);
+  return [playing, setPlaying] as const;
+}
+
+const timeOf = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" });
+
+function Caption({ at, playing, onToggle }: { at?: Date; playing: boolean; onToggle: () => void }) {
+  return (
+    <figcaption {...stylex.props(s.cap)}>
+      <i aria-hidden="true" {...stylex.props(s.dot, !playing && s.dotOff)} />
+      <span>{playing ? "Live" : "Paused"}{at ? ` · ${timeOf(at)}` : ""}</span>
+      <button type="button" aria-pressed={!playing} onClick={onToggle} {...stylex.props(s.btn)}>
+        {playing ? "Pause" : "Play"}
+      </button>
+    </figcaption>
+  );
+}
+
+export function LiveStill({ id, label, nearby }: { id: string; label: string; nearby?: readonly Shot[] }) {
+  const [playing, setPlaying] = usePlaying();
+  const { src, state, at } = useLive(id, playing);
+  const [big, setBig] = useState(false);
+  const alt = `NYC DOT traffic camera at ${label}, ${playing ? "now" : "paused"}`;
   return (
     <figure {...stylex.props(s.fig)}>
       {state === "off" ? (
@@ -48,45 +95,87 @@ export function LiveStill({ id, label }: { id: string; label: string }) {
       ) : state === "loading" ? (
         <div {...stylex.props(s.empty)}>Loading the picture…</div>
       ) : (
-        <img src={src} alt={`NYC DOT traffic camera at ${label}, now`} {...stylex.props(s.img)} />
+        <button type="button" onClick={() => setBig(true)} title="Open the picture big" {...stylex.props(s.open)}>
+          <img src={src} alt={alt} {...stylex.props(s.img)} />
+          <span {...stylex.props(s.grow)}>Open big</span>
+        </button>
       )}
-      {at && state === "ok" ? (
-        <figcaption {...stylex.props(s.cap)}>
-          <i aria-hidden="true" {...stylex.props(s.dot)} />
-          Live · {at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" })}
-        </figcaption>
-      ) : null}
+      <Caption at={state === "ok" ? at : undefined} playing={playing} onToggle={() => setPlaying(!playing)} />
+      {big ? <BigView shots={nearby?.length ? nearby : [{ id, label }]} start={Math.max(0, nearby?.findIndex((x) => x.id === id) ?? 0)} onClose={() => setBig(false)} /> : null}
     </figure>
+  );
+}
+
+/** The picture big, in a modal: Escape or a press outside closes it; ← and → step through the cameras nearby. */
+export function BigView({ shots, start, onClose }: { shots: readonly Shot[]; start: number; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [i, setI] = useState(start);
+  const [playing, setPlaying] = usePlaying();
+  const shot = shots[i] ?? shots[0]!;
+  const { src, state, at } = useLive(shot.id, playing);
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (!d.open) d.showModal();
+    // Escape is the dialog's own close; marked handled so the page behind keeps its question.
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") e.stopPropagation();
+      else if (e.key === "ArrowRight" && shots.length > 1) setI((x) => (x + 1) % shots.length);
+      else if (e.key === "ArrowLeft" && shots.length > 1) setI((x) => (x - 1 + shots.length) % shots.length);
+    };
+    d.addEventListener("keydown", esc);
+    return () => d.removeEventListener("keydown", esc);
+  }, [shots.length]);
+  const many = shots.length > 1;
+  return (
+    <dialog ref={ref} aria-label={`Traffic camera at ${shot.label}`} onClose={onClose}
+      onClick={(e) => { if (e.target === e.currentTarget) ref.current?.close(); }} {...stylex.props(s.dialog)}>
+      <div {...stylex.props(s.bigHead)}>
+        <span {...stylex.props(s.bigTitle)}>{shot.label}{shot.away ? <span {...stylex.props(s.away)}> · {shot.away}</span> : null}</span>
+        {many ? <span {...stylex.props(s.away)}>{i + 1} of {shots.length}</span> : null}
+        <button type="button" autoFocus onClick={() => ref.current?.close()} {...stylex.props(s.btn)}>Close</button>
+      </div>
+      {state === "off" ? (
+        <div {...stylex.props(s.empty, s.bigEmpty)}>No picture from this camera right now.</div>
+      ) : state === "loading" ? (
+        <div {...stylex.props(s.empty, s.bigEmpty)}>Loading the picture…</div>
+      ) : (
+        <img src={src} alt={`NYC DOT traffic camera at ${shot.label}, ${playing ? "now" : "paused"}`} {...stylex.props(s.bigImg)} />
+      )}
+      <div {...stylex.props(s.bigFoot)}>
+        <Caption at={state === "ok" ? at : undefined} playing={playing} onToggle={() => setPlaying(!playing)} />
+        {many ? (
+          <span {...stylex.props(s.steps)}>
+            <button type="button" onClick={() => setI((x) => (x - 1 + shots.length) % shots.length)} {...stylex.props(s.btn)}>← Previous camera</button>
+            <button type="button" onClick={() => setI((x) => (x + 1) % shots.length)} {...stylex.props(s.btn)}>Next camera →</button>
+          </span>
+        ) : null}
+      </div>
+      <p {...stylex.props(s.note)}>Live from NYC DOT, a new picture every 2 seconds. DOT publishes stills, not video, and doesn't record them.</p>
+    </dialog>
   );
 }
 
 const s = stylex.create({
   fig: { margin: "8px 0 0" },
-  img: {
-    display: "block",
-    width: "100%",
-    height: "auto",
-    aspectRatio: "352 / 240",
-    objectFit: "cover",
-    backgroundColor: color.void,
-  },
-  empty: {
-    display: "grid",
-    placeItems: "center",
-    width: "100%",
-    aspectRatio: "352 / 240",
-    backgroundColor: color.void,
-    color: color.fg3,
-    fontSize: t.xs,
-  },
-  cap: {
-    display: "flex",
-    alignItems: "center",
-    gap: "6px",
-    marginTop: "4px",
-    fontSize: t.xs,
-    color: color.fg3,
-    fontVariantNumeric: "tabular-nums",
-  },
+  open: { display: "block", position: "relative", width: "100%", padding: 0, borderWidth: 0, borderStyle: "none", backgroundColor: "transparent", cursor: "zoom-in",
+    outline: { default: null, ":focus-visible": `2px solid ${color.ice}` } },
+  img: { display: "block", width: "100%", height: "auto", aspectRatio: "352 / 240", objectFit: "cover", backgroundColor: color.void },
+  grow: { position: "absolute", right: "6px", bottom: "6px", paddingInline: "6px", paddingBlock: "2px", fontSize: t.xs, color: color.fg, backgroundColor: color.panel },
+  empty: { display: "grid", placeItems: "center", width: "100%", aspectRatio: "352 / 240", backgroundColor: color.void, color: color.fg3, fontSize: t.xs },
+  cap: { display: "flex", alignItems: "center", gap: "6px", marginTop: "4px", fontSize: t.xs, color: color.fg3, fontVariantNumeric: "tabular-nums" },
   dot: { display: "inline-block", width: "6px", height: "6px", borderRadius: "50%", backgroundColor: color.fg },
+  dotOff: { backgroundColor: color.fg3 },
+  btn: { marginInlineStart: "auto", padding: 0, borderWidth: 0, borderStyle: "none", backgroundColor: "transparent", color: color.ice, fontSize: t.xs, cursor: "pointer",
+    textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  dialog: { width: "min(960px, 94vw)", maxHeight: "94vh", padding: "12px", backgroundColor: color.panel, color: color.fg, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
+    "::backdrop": { backgroundColor: color.void, opacity: 0.86 } },
+  bigHead: { display: "flex", alignItems: "baseline", gap: "12px", marginBottom: "8px" },
+  bigTitle: { fontWeight: t.w500, fontSize: t.md },
+  away: { color: color.fg3, fontSize: t.sm, fontWeight: t.w400 },
+  bigImg: { display: "block", width: "100%", height: "auto", maxHeight: "78vh", objectFit: "contain", backgroundColor: color.void },
+  bigEmpty: { aspectRatio: "352 / 240" },
+  bigFoot: { display: "flex", alignItems: "center", gap: "16px", flexWrap: "wrap" },
+  steps: { display: "flex", gap: "16px", marginInlineStart: "auto" },
+  note: { margin: "6px 0 0", fontSize: t.xs, color: color.fg3 },
 });
