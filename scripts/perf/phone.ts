@@ -30,6 +30,8 @@ const UA =
 
 interface Probe {
   ttfb: number;
+  /** The page's Server-Timing (lib/timing.server.ts). */
+  server: string;
   fcp: number;
   lcp: number;
   lcpEl: string;
@@ -69,13 +71,19 @@ const OBSERVE = () => {
     for (const e of l.getEntries() as (PerformanceEntry & {
       value: number;
       hadRecentInput: boolean;
-      sources?: { node?: Node }[];
+      sources?: { node?: Node; previousRect: DOMRectReadOnly; currentRect: DOMRectReadOnly }[];
     })[])
       if (!e.hadRecentInput)
         v.shifts.push({
           v: e.value,
           at: Math.round(e.startTime),
-          els: (e.sources ?? []).map((s) => name(s.node)).slice(0, 3),
+          // What moved, and from where to where (y and height, CSS px): the cause sits above it.
+          els: (e.sources ?? [])
+            .map(
+              (s) =>
+                `${name(s.node)} y ${Math.round(s.previousRect.y)}→${Math.round(s.currentRect.y)} h ${Math.round(s.previousRect.height)}→${Math.round(s.currentRect.height)}`,
+            )
+            .slice(0, 3),
         });
   }).observe({ type: "layout-shift", buffered: true });
   new PerformanceObserver((l) => {
@@ -131,6 +139,11 @@ const READ = () => {
   const tbt = v.long.filter(([t]) => t! >= fcp).reduce((a, [, d]) => a + Math.max(0, d! - 50), 0);
   return {
     ttfb: Math.round(nav?.responseStart ?? 0),
+    server: (nav?.serverTiming ?? [])
+      .map(
+        (x) => `${x.name}${x.duration ? ` ${Math.round(x.duration)}` : ""}${x.description ? ` ${x.description}` : ""}`,
+      )
+      .join(", "),
     fcp: Math.round(fcp),
     lcp: Math.round(v.lcp),
     lcpEl: v.lcpEl,
@@ -271,7 +284,7 @@ for (const pg of PAGES.filter((x) => !ONLY || x.name === ONLY)) {
       ]);
       runs.push(r);
       console.log(
-        `${pg.name} run ${i + 1}: LCP ${r.lcp} (${r.lcpEl}) INP ${r.inp} (${r.inpEl}) CLS ${r.cls} TBT ${r.tbt}, ${Math.round((performance.now() - t0) / 1000)} s`,
+        `${pg.name} run ${i + 1}: TTFB ${r.ttfb} (${r.server}) LCP ${r.lcp} (${r.lcpEl}) INP ${r.inp} (${r.inpEl}) CLS ${r.cls} TBT ${r.tbt}, ${Math.round((performance.now() - t0) / 1000)} s`,
       );
     } catch (e) {
       console.log(`${pg.name} run ${i + 1} failed: ${String(e).slice(0, 300)}`);
