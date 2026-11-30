@@ -21,3 +21,11 @@ high / normal / low marker on each number.
 ## Consequences
 
 Additive tokens, no schema_version bump.
+
+## Addendum (2026-11-30): typical and better told apart
+
+The first `typical` (cream, #e6d39a) and `better` (pale green, #9fd6a8) were close in lightness and
+hue, and nearly the same to red-green color-blind viewers (QA, the street cleaning key). They are now
+amber (#f4cc62) and mint (#74d9d0). Simulated deuteranopia and protanopia keep every pair of the
+three tones apart (ΔE 17 or more, was 6), and each stays above 8:1 on the panel. The curb colors on
+the map (`curb.ts`) follow. Same token names, no schema_version bump.

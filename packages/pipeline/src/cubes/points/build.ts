@@ -13,7 +13,7 @@
 //   - A C4 manifest with breaks, city lanes by category, a monthly city lane and the categories.
 import { mkdir, readdir } from "node:fs/promises";
 import { binHex, CubeFlag, encodeCube, packDots } from "@bludhaven/schema";
-import { cellOf } from "../cell";
+import { cellUnder, scaleFor } from "../cell";
 import { paths } from "../../config";
 import { Duck, q } from "../../duck";
 import { log } from "../../log";
@@ -271,9 +271,9 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
       for (const k of [null, ...catList.map((c) => c.key)]) {
         const sel = rows.filter((r) => r.k === k);
         const name = [s.dataset, L.level, "2020", ...(m === primary ? [] : [m]), ...(k ? [k] : [])].join(".");
-        const max = Math.max(0, ...sel.map((r) => r.v[m] ?? 0));
         let negative = 0;
-        const scale = Math.max(1, Math.ceil(max / 65000));
+        const sf = scaleFor(sel.map((r) => r.v[m] ?? 0));
+        const scale = sf.scale;
         const isMedian = s.measures[m]!.startsWith("median:");
         const cyear = years.map((year) => {
           // Counts are 0 where nothing happened; a median with no sales has no value.
@@ -284,10 +284,10 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
             const i = idx.get(r.geo_id);
             const v = r.v[m];
             if (i !== undefined && v != null) {
-              const c = cellOf(v, scale);
+              const c = cellUnder(v, sf);
               value[i] = c.value;
               flags[i] = c.flags;
-              if (c.flags) negative++;
+              if (c.flags & CubeFlag.noEstimate) negative++;
             }
           }
           return { year, value, moe, flags };

@@ -5,6 +5,7 @@ import {
   indexNames,
   looseName,
   namedLotOf,
+  namedPlaceOf,
   withoutNames,
   lotOfName,
   nearestTract,
@@ -179,5 +180,16 @@ describe("a building named inside a question (QA-266)", () => {
   test("a place with no lot, or no name, is none", () => {
     expect(namedLotOf("is my apartment in prospect park stabilized", index)).toBeUndefined();
     expect(namedLotOf("is my apartment rent stabilized", index)).toBeUndefined();
+  });
+});
+
+describe("a place named inside a question (QA-275)", () => {
+  const index = indexNames(PLACES);
+  test("after at, near or by, with words after it", () => {
+    expect(
+      namedPlaceOf("I'm meeting a friend at Grand Central tonight, is there a public bathroom nearby?", index)?.place.n,
+    ).toBe("Grand Central Terminal");
+    expect(namedPlaceOf("public restroom near Grand Central", index)?.place.n).toBe("Grand Central Terminal");
+    expect(namedPlaceOf("is there a bathroom nearby", index)).toBeUndefined();
   });
 });

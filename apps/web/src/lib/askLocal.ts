@@ -13,7 +13,7 @@ import { laneAsked, laneOf } from "./lotLane";
 import { loadManifest, loadPlaces } from "./data";
 import type { Category } from "./eventFrame";
 import { DATASET_WORDS, geocodeAll, parseQuestion, trailingPlace, type Parsed } from "./parse";
-import { findLeading, findName, loadNames, lotOfName, namedLotOf, tractOfName } from "./namedPlaces";
+import { findLeading, findName, loadNames, lotOfName, namedLotOf, namedPlaceOf, tractOfName } from "./namedPlaces";
 import { canopyQuestion, hotspotAsked, nightNoiseQuestion, responseAsked, restaurantAsk, trendQuestion } from "./questions";
 import { pubJson } from "./pub";
 import { blockOf, type BlockFile } from "@bludhaven/schema/building";
@@ -217,7 +217,7 @@ export async function namedProfileQuery(q: string, boot: Boot): Promise<Query | 
   if (!geo?.files?.places) return undefined;
   const p = parseQuestion(q, await loadPlaces(geo));
   const k = p.place?.kind;
-  // A neighborhood in parts ("Bed-Stuy" is BK0301+BK0302) has a profile per part: the first (QA-158).
+  // A neighborhood in parts ("Astoria" is several NTAs) has a profile per part: the first (QA-158).
   return p.place && !p.compare && (k === "nta" || k === "tract") ? profileQuery({ kind: k, id: p.place.id.split("+")[0]! }) : undefined;
 }
 
@@ -834,7 +834,13 @@ async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focu
   if (addressesIn(q).length >= 2) return lotRoute(q, c);
   const prof = profileQuestion(q, c.search);
   if (prof) return { kind: "query", query: prof };
-  const ctx = contextNeed(q, c);
+  let ctx = contextNeed(q, c);
+  // "Meeting a friend at Grand Central, is there a bathroom nearby": a place named by its own name is
+  // the place asked about (QA-275), read below and by the models, not "which neighborhood?".
+  if (ctx === "place") {
+    const index = await loadNames(c.boot).catch(() => undefined);
+    if (index && namedPlaceOf(q, index)) ctx = undefined;
+  }
   // "Is my apartment in Stuy Town rent stabilized": a building known by its name is the building
   // asked about, the way the name alone opens it (QA-266), not "which building?".
   if (ctx === "building" && c.boot.root.datasets.buildings) {

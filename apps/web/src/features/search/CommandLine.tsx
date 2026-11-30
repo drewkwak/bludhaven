@@ -50,6 +50,7 @@ interface AddressHit { id: number; label: string; lon: number; lat: number; trac
   /** A suggestion from the city's geocoder while typing, not a "which one" pick. */
   city?: true }
 
+const BORO_LABEL: Record<number, string> = { 1: "Manhattan", 2: "Bronx", 3: "Brooklyn", 4: "Queens", 5: "Staten Island" };
 const titled = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
 /** The geocoder's candidates that are the typed address, one per borough, as suggestions: "341 8 Avenue, Manhattan". */
 const cityHits = (typed: string, geo: Awaited<ReturnType<typeof geocodeAll>>): AddressHit[] => {
@@ -202,17 +203,29 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     const two = !looksLikeAddress(text) && places && !/[?]|^\s*(is|are|can|how|what|where|which|who|why|when|show|compare)\b/i.test(text)
       ? (await import("../../lib/corner")).cornerOf(text)?.filter((x) => x.trim().split(/\s+/).length <= 4) : undefined;
     if (two?.length === 2 && places && !two.every((x) => parseQuestion(x, places).place) && !parseQuestion(text, places).patch.layers) {
-      const c = await import("../../lib/corner").then((m) => m.cornerTyped(boot, text), () => undefined);
-      if (c && "which" in c) return setNote(`${c.label} is in ${boroughList(c.which)}. Add the borough, like "${c.label}, ${c.which[0]}".`);
-      if (c) {
-        const id = (await import("../../lib/namedPlaces")).nearestTract([c.spot.lon, c.spot.lat], places);
-        const t = id ? places.tract[id] : undefined;
-        if (id && t) {
-          trackQuestion("parse", text, `tract:${id}`);
-          setNote(null);
-          return onPlace({ kind: "tract", id, name: `${t[0]}, ${t[2]} (around ${c.spot.label})`, center: [c.spot.lon, c.spot.lat] }, { q: text });
-        }
+      const m = await import("../../lib/corner").catch(() => undefined);
+      const c = m ? await m.cornerTyped(boot, text).catch(() => undefined) : undefined;
+      const { nearestTract } = await import("../../lib/namedPlaces");
+      // The corner as a pin on the map, in the tract around it (QA-260's partial: centered on the corner).
+      const at = (label: string, lon: number, lat: number) => {
+        const id = nearestTract([lon, lat], places);
+        return { kind: "address" as const, id: id ?? "", name: label, center: [lon, lat] as [number, number] };
+      };
+      if (c && "which" in c) {
+        // The same corner in two boroughs: pick one, as for an address in two boroughs (89 E 42nd St).
+        setHits(c.which.map((w, i) => ({ id: -1 - i, label: `${c.label}, ${w.boro}`, lon: w.lon, lat: w.lat, tract: null, nta: null, place: at(`${c.label}, ${w.boro}`, w.lon, w.lat) })));
+        setActive(-1);
+        return setNote(`${c.label} is in ${boroughList(c.which.map((w) => w.boro))}. Which one?`);
       }
+      if (c) {
+        const p = at(`${c.spot.label}, ${BORO_LABEL[c.spot.boro] ?? ""}`.replace(/, $/, ""), c.spot.lon, c.spot.lat);
+        trackQuestion("parse", text, p.id ? `tract:${p.id}` : undefined);
+        setNote(null);
+        return onPlace(p, { q: text });
+      }
+      // Shaped like two streets but not a corner the city lists: say so, never send it to Ask,
+      // whose daily limit would greet a first search (QA round 68c).
+      if (m?.streetShaped(two)) return setNote(`We couldn't find the corner of ${two[0]!.trim()} and ${two[1]!.trim()}. Check both street names, or add the borough.`);
     }
     // A measure around an address ("rat complaints near 350 5th Ave"): the measure, for the census
     // tract the address is in, selected the same as a picked address (QA-198). The text stays as typed.

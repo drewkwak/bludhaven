@@ -15,6 +15,17 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   filings (most of which say "none").
 - With measures side by side, the rent-only map keys are hidden.
 
+## 2026-11-30 13:20 — A place named mid-question is the place asked about
+
+- "Meeting a friend at Grand Central tonight, is there a public bathroom nearby?" reads Grand Central as the place instead of asking "which neighborhood?" (QA-275).
+- A limit card no longer ends on "Matching datasets:" with nothing listed, and doesn't show the shared pool's count beside a personal limit.
+
+## 2026-11-30 13:20 — Bedbug counts by tract are exact again
+
+- One building that reports hundreds of thousands of units with bedbugs made every tract's count
+  round to steps of 13, so small counts became 0. Bushwick showed a third fewer units with bedbugs than
+  it has. A place that far above the rest is now capped and held out of totals, and every other place
+  keeps its exact count.
 ## 2026-11-30 12:20 — Follow-ups keep what you asked about
 
 - A follow-up keeps the topic as well as the place. "Why?" after "is Bushwick safe" asks "why is Bushwick safe". "At night", "last year", "where exactly", "is that normal" and "more" ask the last question again with those words. "What about Bed-Stuy" asks the same question there, and "compare to Greenpoint" asks it of both places. "Last year" or "at night" stays on for the next follow-ups until another time is asked.
