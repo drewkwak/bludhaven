@@ -4,8 +4,8 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 
 /**
- * A panel's note on its sources and method: one line until asked (Andrew, Nov 30: a laptop screen of
- * long paragraphs read as clutter). "More" shows only when the note runs past its line.
+ * A panel's note on its sources and method: one line until asked: a laptop screen of
+ * long paragraphs reads as clutter. "More" shows only when the note runs past its line.
  */
 export function Caption({ children }: { children: ReactNode }) {
   const p = useRef<HTMLParagraphElement>(null);

@@ -34,7 +34,7 @@ test("a building page shows its nearest traffic camera: one still, live only on 
   await expect(panel).toContainText("Nearest traffic camera");
   await expect(panel).toContainText("Test Ave at Fixture St");
   await expect(panel).toContainText(/\d+ m away, about \d+ min on foot/);
-  // Folded to one row on a building page (Andrew, Nov 30): nothing is fetched until Show.
+  // Folded to one row on a building page: nothing is fetched until Show.
   await page.waitForTimeout(500);
   expect(stills.length).toBe(0);
   await panel.getByRole("button", { name: /^Show/ }).click();

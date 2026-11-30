@@ -8,7 +8,7 @@ type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 export type In =
   /** `top`: pixels kept clear at the top for the notes on a phone, so the model is drawn under them (QA-161). */
   /** `right`: pixels kept clear on the right for the callouts on a wide stage, so the model is drawn
-   *  beside them, never under them (Andrew, Nov 30: labels sat on a tower's lines on a MacBook). */
+   *  beside them, never under them. */
   | { t: "size"; w: number; h: number; dpr: number; top?: number; right?: number }
   | { t: "turn"; by: number }
   /** Back to the first view, for the Reset view button. */

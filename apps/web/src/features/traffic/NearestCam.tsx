@@ -21,7 +21,7 @@ export default function NearestCam({ lon, lat, n = 1, within = 1200, Box, folded
   within?: number;
   /** The page's own section frame (the dossier Panel or the page Section). */
   Box: Box;
-  /** One row until asked (a building page, Andrew, Nov 30: the picture crowded the top of the rail).
+  /** One row until asked (a building page: the picture crowded the top of the rail).
    *  The jump line near the top of the page (#trafficcam) opens it. Nothing is fetched while folded. */
   folded?: boolean;
 }) {

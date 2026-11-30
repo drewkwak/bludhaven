@@ -341,7 +341,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
                 Units the owner reported as rent-stabilized on the lot's property tax bill each year. The dashed line is the homes on the lot today;
                 a year with no bar had no bill on file. Sources: {meta.rentstab?.sources.join("; ") ?? "DOF tax bills"}.
               </>}>
-              {/* The report's Rent line and the chart's own label already say it (Andrew, Nov 30: said three times). */}
+              {/* The report's Rent line and the chart's own label already say it. */}
               <Stabilized years={stab.years} homes={lot.u} />
             </Panel>
           ) : null}
@@ -384,7 +384,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
             </Panel>
           ) : null}
           {v.asp?.blocks.length && lot.lon != null && lot.lat != null ? <Suspense fallback={null}><StreetCleaning near={v.asp} at={[lot.lon, lot.lat]} /></Suspense> : null}
-          {/* Low in the rail and one row until asked (Andrew, Nov 30: the picture crowded the top on a laptop). */}
+          {/* Low in the rail and one row until asked (on a laptop the picture crowded the top). */}
           {lot.lon != null && lot.lat != null ? <Suspense fallback={null}><NearestCam lon={lot.lon} lat={lot.lat} Box={Panel} folded /></Suspense> : null}
           <Panel title="Inside" id="inside">
             <LinkList rows={[
