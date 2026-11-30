@@ -149,6 +149,7 @@ export function winterSunLine(b: { hours: number[]; pm?: number[]; up: number })
   const when = sunWhen(top, b.pm?.[n - 1], b.up);
   const tail = when ? `, ${when}` : "";
   if (n <= 1) return `${sunHoursShort(top)}${tail}`;
-  if (Math.abs(top - ground) < 0.5) return `${sunHoursShort(top)} every floor${tail}`;
+  // "Every floor" only when the two round the same, so it never contradicts the floor bars.
+  if (sunHoursShort(top) === sunHoursShort(ground)) return `${sunHoursShort(top)} every floor${tail}`;
   return `${sunHoursShort(top)} top floor${tail} · ${sunHoursShort(ground)} ground`;
 }
