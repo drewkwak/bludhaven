@@ -222,8 +222,6 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               <div {...stylex.props(s.where)}>{place.ntaName ? `${place.ntaName}, ` : ""}{place.borough}{lot.z ? ` ${lot.z}` : ""}</div>
             </header>
             <Sunlight v={v} sun={sun} />
-          {/* High on the page: on a phone it sat about eight screens down, past "On this block" (Karen r30, QA-234). */}
-          {v.subway ? <Suspense fallback={null}><SubwayPanel f={v.subway} /></Suspense> : null}
           </>
         }
         mid={sunStage}
@@ -265,6 +263,8 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           {money.insurance ? <Suspense fallback={null}><InsuranceLine items={report.items} /></Suspense> : null}
           <p {...stylex.props(s.lede)}>{lede}</p>
           <Sunlight v={v} sun={sun} />
+          {/* High on the page: on a phone it sat about eight screens down, past "On this block" (Karen r30, QA-234). */}
+          {v.subway ? <Suspense fallback={null}><SubwayPanel f={v.subway} /></Suspense> : null}
           <ReportCard title="Report card" aside="public records, this lot" rows={card} id="card" />
           {v.utilities ? <Suspense fallback={null}><Utilities {...v.utilities} /></Suspense> : null}
           {/* On a phone the camera panel is far down the page (QA-138): a line on the first screen jumps to it. */}
