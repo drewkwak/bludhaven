@@ -34,12 +34,12 @@ function cellWith(rows: { bbl: string | null; h: number; g?: number; ring: [numb
 
 test("the lot's building is found by BBL, centred, and its neighbors kept around it", () => {
   const cell = cellWith([
-    { bbl: "3018520001", h: 13.1, ring: box(-3, -6, 6, 12) },
-    { bbl: "3018520003", h: 12, g: 1, ring: box(3, -6, 6, 12) },
+    { bbl: "1009720001", h: 13.1, ring: box(-3, -6, 6, 12) },
+    { bbl: "1009720003", h: 12, g: 1, ring: box(3, -6, 6, 12) },
     { bbl: "3099999999", h: 30, ring: box(5000, 5000, 10, 10) },
   ]);
   const s = buildScene([cell], {
-    bbl: "3018520001",
+    bbl: "1009720001",
     lon: LON,
     lat: LAT,
     floors: 3,
@@ -58,9 +58,9 @@ test("the lot's building is found by BBL, centred, and its neighbors kept around
 
 test("without a BBL match, the outline holding the lot's point is the building; with neither, there is no scene", () => {
   const near = cellWith([{ bbl: null, h: 10, ring: box(-4, -4, 8, 8) }]);
-  expect(buildScene([near], { bbl: "3018520001", lon: LON, lat: LAT, floors: null, open: [] })!.floors).toBe(3);
+  expect(buildScene([near], { bbl: "1009720001", lon: LON, lat: LAT, floors: null, open: [] })!.floors).toBe(3);
   const far = cellWith([{ bbl: null, h: 10, ring: box(40, 40, 8, 8) }]);
-  expect(buildScene([far], { bbl: "3018520001", lon: LON, lat: LAT, floors: null, open: [] })).toBeNull();
+  expect(buildScene([far], { bbl: "1009720001", lon: LON, lat: LAT, floors: null, open: [] })).toBeNull();
 });
 
 test("only floors HPD recorded, inside the building, are lit; the worst class wins", () => {
@@ -100,10 +100,10 @@ test("the camera fits a tower in the stage's height and a rowhouse's block in it
 
 test("draw paints every prism and hangs the callouts on the building", () => {
   const cell = cellWith([
-    { bbl: "3018520001", h: 13.1, ring: box(-3, -6, 6, 12) },
+    { bbl: "1009720001", h: 13.1, ring: box(-3, -6, 6, 12) },
     { bbl: null, h: 12, ring: box(3, -6, 6, 12) },
   ]);
-  const s = buildScene([cell], { bbl: "3018520001", lon: LON, lat: LAT, floors: 3, open: [{ cls: "C", story: 1 }] })!;
+  const s = buildScene([cell], { bbl: "1009720001", lon: LON, lat: LAT, floors: 3, open: [{ cls: "C", story: 1 }] })!;
   const calls: string[] = [];
   const ctx = new Proxy(
     {},
@@ -127,4 +127,35 @@ test("the floor callouts and the rest add up to the open total (QA-52)", () => {
   expect(restOpen(293, lit.slice(0, 2), lit)).toEqual({ unplaced: 285, sub: "2 on other floors, 283 with no floor recorded" });
   expect(restOpen(10, lit.slice(0, 2), lit.slice(0, 2))).toEqual({ unplaced: 2, sub: "no floor recorded on these" });
   expect(restOpen(10, lit.slice(0, 2), lit)).toEqual({ unplaced: 2, sub: "on other floors" });
+});
+
+test("a lot pointed at in the page's lists is drawn solid, like the building", () => {
+  const cell = cellWith([
+    { bbl: "1009720001", h: 13.1, ring: box(-3, -6, 6, 12) },
+    { bbl: "1009720005", h: 12, ring: box(3, -6, 6, 12) },
+  ]);
+  const s = buildScene([cell], { bbl: "1009720001", lon: LON, lat: LAT, floors: 3, open: [] })!;
+  const fills = (mark?: string) => {
+    const seen: string[] = [];
+    let style = "";
+    const ctx = new Proxy(
+      {},
+      {
+        get: (_, k) => (k === "fill" ? () => seen.push(style) : String(k).endsWith("Style") || k === "globalAlpha" || k === "lineWidth" ? undefined : () => {}),
+        set: (_, k, v) => ((k === "fillStyle" ? (style = String(v)) : 0), true),
+      },
+    ) as unknown as CanvasRenderingContext2D;
+    const pal = { face: "face", roof: "roof", ghostFace: "ghost", ghostRoof: "ghostRoof", edge: "e", ghostEdge: "ge", floor: "f" } as Palette;
+    const a = draw(ctx, s, { yaw: -0.5, pitch: 0.6, w: 760, h: 450 }, pal, 1, null, null, mark);
+    return Object.assign(seen, { a });
+  };
+  const solid = (f: string[]) => f.filter((x) => x === "face" || x === "roof").length;
+  expect(solid(fills())).toBeLessThan(solid(fills("1009720005")));
+  expect(fills("1009720005")).not.toContain("ghostRoof");
+  // Its name tag hangs from its roof (QA r60); nothing to hang it from without a mark, or for an unknown lot.
+  expect(fills().a.mark).toBeNull();
+  expect(fills("1000000000").a.mark).toBeNull();
+  const m = fills("1009720005").a.mark!;
+  expect(m[0]).toBeGreaterThan(0);
+  expect(m[1]).toBeGreaterThan(0);
 });

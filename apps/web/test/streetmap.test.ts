@@ -24,8 +24,8 @@ describe("street map", () => {
     const t = tile();
     expect(t.roads[0]!.props?.name).toBe("Avenue 0");
     const [lon, lat] = at(40 + 58 * 4 + 20, 30 + 40);
-    const svg = drawStreetMap({ tiles: [t], center: [lon, lat], w: 800, h: 500, points: [{ id: "x", lon, lat, role: "this", label: "475 Tompkins Av" }] });
-    expect(svg).toContain("475 Tompkins Av");
+    const svg = drawStreetMap({ tiles: [t], center: [lon, lat], w: 800, h: 500, points: [{ id: "x", lon, lat, role: "this", label: "1 Stuyvesant Oval" }] });
+    expect(svg).toContain("1 Stuyvesant Oval");
     expect(svg.match(/fill="#ffffff"/g)?.length).toBe(1);
     expect(svg).toContain("Avenue");
     expect(svg.length).toBeLessThan(120_000);
@@ -33,9 +33,9 @@ describe("street map", () => {
 
   test("a lot with no footprint gets a ring; a view near a corner asks for its neighbors", () => {
     const [lon, lat] = at(590, 2000);
-    const svg = drawStreetMap({ tiles: [tile()], center: [lon, lat], w: 800, h: 500, points: [{ id: "p", lon, lat, role: "link", href: "/b/3018520001" }] });
+    const svg = drawStreetMap({ tiles: [tile()], center: [lon, lat], w: 800, h: 500, points: [{ id: "p", lon, lat, role: "link", href: "/b/1009720001" }] });
     expect(svg).toContain("<circle");
-    expect(svg).toContain('href="/b/3018520001"');
+    expect(svg).toContain('href="/b/1009720001"');
     expect(tilesFor(at(10, 10), 1200, 800).length).toBe(4);
     expect(tilesFor(at(2048, 2048), 1200, 800).length).toBe(1);
   });
@@ -55,7 +55,7 @@ describe("map requests", () => {
   test("refuse paths outside the published tiles", async () => {
     const { streetMapResponse, placeMapResponse } = await import("../src/features/dossier/stage/streetmap.server");
     const none = async () => undefined;
-    expect((await streetMapResponse(new Request("http://x/streetmap.svg?b=3018520001&t=../secret&l=buildings/a/lots/"), none)).status).toBe(400);
+    expect((await streetMapResponse(new Request("http://x/streetmap.svg?b=1009720001&t=../secret&l=buildings/a/lots/"), none)).status).toBe(400);
     expect((await placeMapResponse(new Request("http://x/placemap.svg?k=constructor&id=1&c=1,1&t=tiles/basemap.ab&a=tiles/tract-2020.ab&az=14"))).status).toBe(400);
   });
 });

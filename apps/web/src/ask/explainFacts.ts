@@ -16,7 +16,9 @@ export function whyPlace(
 ): { kind: PlaceKind; id: string } | undefined {
   if (!WHY_Q.test(q)) return undefined;
   const p = resolvePlace(cat, q);
-  if (p && (p.kind === "nta" || p.kind === "tract") && !p.id.includes("+")) return { kind: p.kind, id: p.id };
+  // A neighborhood in parts ("Harlem" is MN1001+MN1002) is explained from its first part, the one
+  // its name is drawn on, rather than not at all.
+  if (p && (p.kind === "nta" || p.kind === "tract")) return { kind: p.kind, id: p.id.split("+")[0]! };
   const on = [context?.sel, context?.focus]
     .map((v) => (typeof v === "string" ? v.split(",")[0] : undefined))
     .find(Boolean);

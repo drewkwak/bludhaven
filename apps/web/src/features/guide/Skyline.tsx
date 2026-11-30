@@ -1,5 +1,7 @@
-// The Skyline (ADR 0027): beside the guide, the city tilts back and each ZIP code rises as a
-// column of light as tall as its 311 requests this year. The map picture is the same one the
+// The Skyline (ADR 0027): beside the guide, the city tilts back and shows one measure by ZIP
+// code, drawn the way it reads best (skylineData LENSES): 311, noise and heat complaints rise as
+// columns of light; crime, shootings and rats are dots; rent is a flat
+// surface of tiles. A compact switch picks the measure. The map picture is the same one the
 // first view already draws (neutral), so the only extra cost is one small cube. The columns rise
 // once, busiest first; with reduced motion they are simply there. The busiest ZIPs are listed,
 // and each one asks its question. The city can be turned and tilted (drag), zoomed (wheel or
@@ -12,14 +14,30 @@ import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { Boot } from "../../lib/boot";
 import { useAsync, type Places } from "../../lib/data";
+import { sideways } from "../../lib/swipe";
 import { RUN_EVENT } from "../brief/Brief";
 import { offsetOf } from "../poster/geometry";
-import { loadSkyline } from "./skylineData";
+import { LENSES, loadSkyline, perDot, type Column, type Lens, type SkylineData } from "./skylineData";
 
 /** The tallest column, in CSS pixels before the tilt. */
 const TALL = 300;
 const ROWS = 6;
 const fmt = (n: number) => n.toLocaleString("en-US");
+// The census tops rent out at $3,501 ("$3,500 or more").
+const money = (n: number) => (n >= 3501 ? "$3,500+" : `$${fmt(Math.round(n))}`);
+const valueOf = (d: SkylineData, n: number) => (d.lens.money ? money(n) : fmt(n));
+
+/** A small, fixed scatter for a ZIP's dots: the same every render, denser where there are more. */
+function scatter(zip: string, n: number): [number, number][] {
+  let h = 2166136261;
+  for (const ch of zip) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  const rnd = () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)) >>> 0) / 4294967296;
+  const r = 4 + 3 * Math.sqrt(n);
+  return Array.from({ length: n }, () => {
+    const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * r;
+    return [Math.cos(a) * d, Math.sin(a) * d];
+  });
+}
 
 export function Skyline({
   boot,
@@ -34,11 +52,17 @@ export function Skyline({
   zoom: number;
   children: ReactNode;
 }) {
-  const data = useAsync(places ? () => loadSkyline(boot.root, boot.datasets, places) : null, [!!places]).data;
+  const lenses = LENSES.filter((l) => boot.root.datasets[l.dataset]);
+  const [lensId, setLens] = useState(lenses[0]?.id ?? "311");
+  const lens: Lens = lenses.find((l) => l.id === lensId) ?? LENSES[0]!;
+  const data = useAsync(places ? () => loadSkyline(boot.root, boot.datasets, places, lens) : null, [!!places, lens.id]).data;
   const plane = useRef<HTMLDivElement>(null);
   const floor = useRef<HTMLDivElement>(null);
   const scene = useRef<HTMLDivElement>(null);
+  const entered = useRef(false);
   const max = data?.columns[0]?.count ?? 1;
+  const min = data?.columns[data.columns.length - 1]?.count ?? 0;
+  const per = data?.lens.form === "dots" ? perDot(data.total) : 1;
   const view = useRef({ ...HOME });
   // A narrow stage gets a smaller city, so the whole city fits beside the guide.
   // There the readout covers the top of the stage, so the city also sits lower.
@@ -46,6 +70,7 @@ export function Skyline({
     const w = scene.current?.clientWidth ?? 960, h = scene.current?.clientHeight ?? 800;
     return { ...HOME, zoom: HOME.zoom * clamp(w / 960, 0.5, 1), dy: w < 760 ? Math.round(h * 0.12) : 0 };
   }, []);
+  const [topOpen, setTopOpen] = useState(false);
   const [hot, setHot] = useState<{ zip: string; x: number; y: number; flip: boolean } | null>(null);
   const draw = useCallback(() => {
     for (const el of [plane.current, floor.current]) if (el) el.style.transform = tiltOf(view.current);
@@ -80,6 +105,8 @@ export function Skyline({
     };
     const wheel = (e: WheelEvent) => {
       if ((e.target as HTMLElement).closest("[data-ui]")) return;
+      // A sideways two-finger swipe is the browser's Back: leave it alone.
+      if (sideways(e)) return;
       e.preventDefault();
       view.current = { ...view.current, zoom: clamp(view.current.zoom * Math.exp(-e.deltaY * 0.0015), 0.6, 2.4) };
       draw();
@@ -105,30 +132,40 @@ export function Skyline({
     };
   }, [draw, home]);
 
-  // One entrance: the city tilts back, then the columns rise, busiest first.
+  // The first time, the city tilts back; each measure then comes in: columns rise, busiest first,
+  // and flat marks grow in from their centers.
   useEffect(() => {
     const el = plane.current;
     if (!el || !data || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    for (const p of [el, floor.current])
-      p?.animate([{ transform: tiltOf({ ...view.current, tilt: 0, spin: 0 }) }, { transform: tiltOf(view.current) }], {
-        duration: MOTION_MS.city,
-        easing: "cubic-bezier(0.23, 1, 0.32, 1)",
-        fill: "backwards",
-      });
-    const beams = el.querySelectorAll<HTMLElement>("[data-beam]");
-    beams.forEach((b, i) =>
-      b.animate([{ transform: "rotateX(-90deg) scaleY(0)" }, { transform: "rotateX(-90deg) scaleY(1)" }], {
-        duration: MOTION_MS.rise,
-        delay: MOTION_MS.city * 0.6 + (i / beams.length) * MOTION_MS.rise,
-        easing: "cubic-bezier(0.23, 1, 0.32, 1)",
-        fill: "backwards",
-      }),
+    const first = !entered.current;
+    entered.current = true;
+    if (first)
+      for (const p of [el, floor.current])
+        p?.animate([{ transform: tiltOf({ ...view.current, tilt: 0, spin: 0 }) }, { transform: tiltOf(view.current) }], {
+          duration: MOTION_MS.city,
+          easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+          fill: "backwards",
+        });
+    const start = first ? MOTION_MS.city * 0.6 : 0;
+    const marks = el.querySelectorAll<HTMLElement>("[data-beam], [data-mark]");
+    marks.forEach((b, i) =>
+      b.animate(
+        b.dataset.beam !== undefined
+          ? [{ transform: "rotateX(-90deg) scaleY(0)" }, { transform: "rotateX(-90deg) scaleY(1)" }]
+          : [{ scale: 0, opacity: 0 }, { scale: 1 }],
+        {
+          duration: MOTION_MS.rise,
+          delay: start + (i / marks.length) * MOTION_MS.rise,
+          easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+          fill: "backwards",
+        },
+      ),
     );
   }, [data]);
 
   const ask = (zip: string) => {
     if (scene.current?.dataset.drag !== undefined) return;
-    dispatchEvent(new CustomEvent(RUN_EVENT, { detail: `311 complaints in ${zip}` }));
+    dispatchEvent(new CustomEvent(RUN_EVENT, { detail: lens.ask(zip) }));
   };
   const point = (zip: string) => (e: React.PointerEvent) => {
     const r = scene.current?.getBoundingClientRect();
@@ -136,41 +173,72 @@ export function Skyline({
     if (r && scene.current?.dataset.drag === undefined)
       setHot({ zip, x: e.clientX - r.left, y: e.clientY - r.top, flip: e.clientX - r.left > r.width / 2 });
   };
+  const hit = (zip: string) => ({
+    onPointerEnter: point(zip),
+    onPointerMove: point(zip),
+    onPointerLeave: () => setHot(null),
+    onClick: () => ask(zip),
+  });
   const hotCol = hot ? data?.columns.find((c) => c.zip === hot.zip) : undefined;
   const rank = hotCol && data ? data.columns.indexOf(hotCol) + 1 : 0;
-  const when = data ? (data.through ? `Jan 1 to ${data.through}, ${data.year}` : String(data.year)) : "";
+  const when = !data ? "" : data.period ? `census survey ${data.period}` : data.through ? `Jan 1 to ${data.through}, ${data.year}` : String(data.year);
+  const median = data?.columns[Math.floor(data.columns.length / 2)]?.count ?? 0;
+
+  const mark = (c: Column) => {
+    const m = hot ? (hot.zip === c.zip ? s.hot : s.dim) : null;
+    const form = data!.lens.form;
+    if (form === "columns") {
+      const k = c.count / max;
+      // Opacity or a filter on the column itself would flatten its 3D, so only the leaves dim.
+      return (
+        <>
+          <i {...stylex.props(s.foot, m)} style={{ opacity: 0.25 + 0.5 * k }} />
+          <i data-beam="" {...stylex.props(s.beam)} style={{ height: `${Math.max(8, Math.round(k * TALL))}px` }} {...hit(c.zip)}>
+            <i {...stylex.props(s.line, m)} style={{ opacity: 0.35 + 0.65 * k }} />
+          </i>
+        </>
+      );
+    }
+    if (form === "dots") {
+      const n = Math.round(c.count / per);
+      return (
+        <>
+          <span data-mark="" {...stylex.props(s.dots)}>
+            {scatter(c.zip, n).map(([x, y], i) => (
+              <i key={i} {...stylex.props(s.dot, data!.lens.id === "rats" ? s.dotRat : data!.lens.id === "crime" ? s.dotCrime : s.dotShot, m)} style={{ left: `${x}px`, top: `${y}px` }} />
+            ))}
+          </span>
+          {n > 0 ? <i {...stylex.props(s.hit)} {...hit(c.zip)} /> : null}
+        </>
+      );
+    }
+    const k = max > min ? (c.count - min) / (max - min) : 1;
+    return <i data-mark="" {...stylex.props(s.tile, m)} style={{ opacity: 0.12 + 0.88 * k }} {...hit(c.zip)} />;
+  };
+
+  const keyWords = !data
+    ? ""
+    : data.lens.form === "columns"
+      ? `Taller column, more ${data.lens.noun}. The tallest is ${fmt(max)}.`
+      : data.lens.form === "dots"
+          ? per === 1
+            ? `One dot for each of the ${fmt(data.total)} ${data.lens.noun}, grouped by ZIP code.`
+            : `One dot for every ${fmt(per)} ${data.lens.noun}, grouped by ZIP code.`
+          : `Brighter tile, higher median rent: ${money(min)} to ${money(max)} a month.`;
 
   return (
-    <div ref={scene} {...stylex.props(s.scene)} aria-hidden={data ? undefined : true}>
-      {/* The ground and the columns are two planes turned the same way: the ground's filter would
+    <div ref={scene} {...stylex.props(s.scene)}>
+      {/* The ground and the marks are two planes turned the same way: the ground's filter would
           flatten a shared 3D plane and lay the columns down. */}
       <div ref={floor} {...stylex.props(s.plane, s.floor)}>
         <div {...stylex.props(s.ground)}>{children}</div>
       </div>
-      <div ref={plane} {...stylex.props(s.plane)}>
+      <div ref={plane} {...stylex.props(s.plane)} aria-hidden="true">
         {data?.columns.map((c) => {
           const [dx, dy] = offsetOf(c.lon, c.lat, center, zoom);
-          const k = c.count / max;
-          // Opacity or a filter on the column itself would flatten its 3D, so only the leaves dim.
-          const mark = hot ? (hot.zip === c.zip ? s.hot : s.dim) : null;
           return (
-            <span
-              key={c.zip}
-              {...stylex.props(s.col)}
-              style={{ left: `calc(50% + ${dx}px)`, top: `calc(50% + ${dy}px)` }}
-            >
-              <i {...stylex.props(s.foot, mark)} style={{ opacity: 0.25 + 0.5 * k }} />
-              <i
-                data-beam=""
-                {...stylex.props(s.beam)}
-                style={{ height: `${Math.max(8, Math.round(k * TALL))}px` }}
-                onPointerEnter={point(c.zip)}
-                onPointerMove={point(c.zip)}
-                onPointerLeave={() => setHot(null)}
-                onClick={() => ask(c.zip)}
-              >
-                <i {...stylex.props(s.line, mark)} style={{ opacity: 0.35 + 0.65 * k }} />
-              </i>
+            <span key={c.zip} {...stylex.props(s.col)} style={{ left: `calc(50% + ${dx}px)`, top: `calc(50% + ${dy}px)` }}>
+              {mark(c)}
             </span>
           );
         })}
@@ -181,58 +249,101 @@ export function Skyline({
       <i aria-hidden="true" {...stylex.props(s.br, s.bl)} />
       <i aria-hidden="true" {...stylex.props(s.br, s.brr)} />
 
-      {hot && hotCol ? (
+      {hot && hotCol && data ? (
         <p role="status" {...stylex.props(s.tip, hot.flip && s.tipFlip)} style={{ left: `${hot.x}px`, top: `${hot.y}px` }}>
           <b {...stylex.props(s.tipH)}>
             {hotCol.zip} · {hotCol.near}
           </b>
-          <span {...stylex.props(s.tipV)}>{fmt(hotCol.count)} requests</span>
+          <span {...stylex.props(s.tipV)}>
+            {data.lens.money ? `${money(hotCol.count)} a month, median rent` : `${fmt(hotCol.count)} ${data.lens.noun}`}
+          </span>
           <span {...stylex.props(s.tipS)}>
-            {rank === 1 ? "The busiest ZIP" : `${ordinal(rank)} busiest of ${data!.columns.length}`} · click to see them
+            {data.lens.money
+              ? rank === 1 ? "The highest ZIP" : `${ordinal(rank)} highest of ${data.columns.length}`
+              : rank === 1 ? "The most of any ZIP" : `${ordinal(rank)} most of ${data.columns.length}`}{" "}
+            · click to ask
           </span>
         </p>
       ) : null}
 
+      <div data-ui="" {...stylex.props(s.top)}>
+        {lenses.length > 1 ? (
+          <div role="radiogroup" aria-label="What the city shows" {...stylex.props(s.lenses)}>
+            {lenses.map((l) => (
+              <button
+                key={l.id}
+                type="button"
+                role="radio"
+                aria-checked={l.id === lens.id}
+                onClick={() => {
+                  setHot(null);
+                  setLens(l.id);
+                }}
+                {...stylex.props(s.lens, l.id === lens.id && s.lensOn)}
+              >
+                {l.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {data ? (
+          <p {...stylex.props(s.cap)}>
+            {data.lens.money ? "Median rent" : data.lens.noun} by ZIP code · {when}
+          </p>
+        ) : null}
+        {/* The city's figure sits under the switcher as one line, and the top ZIP codes open under it on
+            a click: a card in the corner covered the Bronx's columns at laptop widths. */}
+        {data ? (
+          <section aria-label={`${data.lens.money ? "Median rent" : data.lens.noun} by ZIP code`} {...stylex.props(s.read)}>
+            <p {...stylex.props(s.readLine)}>
+              <span {...stylex.props(s.readV)}>{data.lens.money ? money(median) : fmt(data.total)}</span>{" "}
+              {data.lens.money ? `typical median rent a month, across ${data.columns.length} ZIP codes` : `city-wide this year, in ${data.columns.length} ZIP codes`}
+            </p>
+            <button type="button" aria-expanded={topOpen} onClick={() => setTopOpen((o) => !o)} {...stylex.props(s.more)}>
+              {data.lens.money ? "Highest" : "Most"} ZIP codes <span aria-hidden="true">{topOpen ? "▴" : "▾"}</span>
+            </button>
+            {topOpen ? (
+              <ol {...stylex.props(s.list)}>
+                {data.columns.slice(0, ROWS).map((c) => (
+                  <li key={c.zip}>
+                    <button
+                      type="button"
+                      onClick={() => ask(c.zip)}
+                      onPointerEnter={() => setHot(null)}
+                      onFocus={() => setHot(null)}
+                      {...stylex.props(s.row)}
+                      title={data.lens.ask(c.zip)}
+                    >
+                      <span {...stylex.props(s.zip)}>{c.zip}</span>
+                      <span {...stylex.props(s.near)}>{c.near}</span>
+                      <span {...stylex.props(s.bar)}>
+                        <i {...stylex.props(s.fill)} style={{ width: `${(c.count / max) * 100}%` }} />
+                      </span>
+                      <span {...stylex.props(s.n)}>{valueOf(data, c.count)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            ) : null}
+          </section>
+        ) : null}
+      </div>
+
       {data ? (
         <>
-          <p {...stylex.props(s.cap)}>311 requests by ZIP code · {when}</p>
           <div data-ui="" {...stylex.props(s.key)}>
             <span {...stylex.props(s.keyRow)}>
-              <i {...stylex.props(s.keyTall)} />
-              <i {...stylex.props(s.keyMid)} />
-              <i {...stylex.props(s.keyLow)} />
-              <span>Taller column, more 311 requests. The tallest is {fmt(max)}.</span>
+              {data.lens.form === "columns" ? (
+                <>
+                  <i {...stylex.props(s.keyTall)} />
+                  <i {...stylex.props(s.keyMid)} />
+                  <i {...stylex.props(s.keyLow)} />
+                </>
+              ) : null}
+              <span>{keyWords}</span>
             </span>
             <span {...stylex.props(s.hint)}>Drag to turn the city · scroll to zoom · double-click to reset</span>
           </div>
-          <section data-ui="" aria-label="311 requests this year" {...stylex.props(s.read)}>
-            <h2 {...stylex.props(s.readK)}>City-wide this year</h2>
-            <p {...stylex.props(s.readV)}>{fmt(data.total)}</p>
-            <p {...stylex.props(s.readS)}>
-              311 requests in {data.columns.length} ZIP codes. Column height is the count.
-            </p>
-            <ol {...stylex.props(s.list)}>
-              {data.columns.slice(0, ROWS).map((c) => (
-                <li key={c.zip}>
-                  <button
-                    type="button"
-                    onClick={() => ask(c.zip)}
-                    onPointerEnter={() => setHot(null)}
-                    onFocus={() => setHot(null)}
-                    {...stylex.props(s.row)}
-                    title={`311 complaints in ${c.zip}`}
-                  >
-                    <span {...stylex.props(s.zip)}>{c.zip}</span>
-                    <span {...stylex.props(s.near)}>{c.near}</span>
-                    <span {...stylex.props(s.bar)}>
-                      <i {...stylex.props(s.fill)} style={{ width: `${(c.count / max) * 100}%` }} />
-                    </span>
-                    <span {...stylex.props(s.n)}>{fmt(c.count)}</span>
-                  </button>
-                </li>
-              ))}
-            </ol>
-          </section>
         </>
       ) : null}
     </div>
@@ -273,12 +384,42 @@ const s = stylex.create({
     inset: 0,
     // The neutral picture (drawn with clear water), recolored toward ice.
     // Lighten keeps only what is brighter than the water around it: the picture's own water,
-    // darkened by the recolor, used to show as a dark halo under the city (Andrew, Nov 29).
+    // darkened by the recolor, used to show as a dark halo under the city.
     filter: "sepia(1) hue-rotate(165deg) saturate(1.4) brightness(0.85)",
   },
   floor: { transformStyle: "flat", pointerEvents: "none" },
   col: { position: "absolute", width: 0, height: 0, transformStyle: "preserve-3d" },
   hot: { filter: "brightness(1.8)" },
+  // A small round target at each ZIP's center for the flat forms.
+  hit: {
+    position: "absolute",
+    left: "-9px",
+    top: "-9px",
+    width: "18px",
+    height: "18px",
+    borderRadius: "50%",
+    cursor: "pointer",
+    pointerEvents: "auto",
+  },
+  dots: { position: "absolute", left: 0, top: 0, pointerEvents: "none" },
+  dot: { position: "absolute", width: "2px", height: "2px", marginLeft: "-1px", marginTop: "-1px", borderRadius: "50%" },
+  dotShot: { width: "4px", height: "4px", marginLeft: "-2px", marginTop: "-2px", backgroundColor: color.worse, boxShadow: `0 0 6px ${color.worse}` },
+  dotCrime: { width: "3px", height: "3px", marginLeft: "-1.5px", marginTop: "-1.5px", backgroundColor: color.worse },
+  dotRat: { width: "3px", height: "3px", marginLeft: "-1.5px", marginTop: "-1.5px", backgroundColor: color.typical },
+  // Rent: a flat tile per ZIP, brighter where rent is higher.
+  tile: {
+    position: "absolute",
+    left: "-9px",
+    top: "-9px",
+    width: "18px",
+    height: "18px",
+    backgroundColor: color.ice,
+    outlineWidth: "1px",
+    outlineStyle: "solid",
+    outlineColor: color.void,
+    cursor: "pointer",
+    pointerEvents: "auto",
+  },
   dim: { filter: "brightness(0.35)" },
   foot: {
     position: "absolute",
@@ -361,57 +502,68 @@ const s = stylex.create({
   tr: { right: space.s5, top: space.s5, borderRightWidth: "1px", borderTopWidth: "1px" },
   bl: { left: space.s5, bottom: space.s5, borderLeftWidth: "1px", borderBottomWidth: "1px" },
   brr: { right: space.s5, bottom: space.s5, borderRightWidth: "1px", borderBottomWidth: "1px" },
-  cap: {
+  top: {
     position: "absolute",
     left: `calc(${space.s5} + ${space.s6})`,
     top: space.s5,
-    margin: 0,
     zIndex: 2,
+    display: "grid",
+    rowGap: space.s2,
+    // The whole width between the corner marks, so the switcher's tabs stay on one row on a laptop.
+    right: `calc(${space.s5} + ${space.s6})`,
+    cursor: "default",
+  },
+  lenses: {
+    display: "flex",
+    flexWrap: "wrap",
+    columnGap: space.s1,
+    rowGap: space.s1,
+  },
+  lens: {
+    paddingBlock: space.s1,
+    paddingInline: space.s2,
+    font: "inherit",
+    fontSize: t.sm,
+    color: { default: color.fg3, ":hover": color.fg },
+    backgroundColor: "transparent",
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: color.rule,
+    cursor: "pointer",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+  },
+  lensOn: { color: color.fg, borderColor: color.ice, backgroundColor: color.raise },
+  cap: {
+    margin: 0,
     fontSize: t.xs,
     fontWeight: t.w500,
     letterSpacing: "0.08em",
     textTransform: "uppercase",
     color: color.fg3,
   },
-  read: {
-    position: "absolute",
-    right: space.s8,
-    top: space.s8,
-    width: "18.5rem",
-    zIndex: 2,
-    paddingBlock: space.s3,
-    paddingInline: space.s4,
+  read: { display: "grid", justifyItems: "start", rowGap: space.s1 },
+  readLine: { margin: 0, fontSize: t.sm, color: color.fg3 },
+  readV: { fontSize: t.md, fontWeight: t.w500, color: color.fg, fontVariantNumeric: "tabular-nums" },
+  more: {
+    padding: 0,
+    font: "inherit",
+    fontSize: t.sm,
+    color: { default: color.ice, ":hover": color.fg },
+    backgroundColor: "transparent",
+    borderWidth: 0,
+    cursor: "pointer",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+  },
+  // Open on request only, under the line, on the panel colour so the map behind doesn't show through.
+  list: {
+    listStyle: "none",
+    margin: 0,
+    padding: space.s2,
+    width: "min(20rem, 100%)",
     backgroundColor: color.panel,
     borderWidth: "1px",
     borderStyle: "solid",
     borderColor: color.rule2,
-  },
-  readK: {
-    margin: 0,
-    fontSize: t.xs,
-    fontWeight: t.w500,
-    letterSpacing: "0.08em",
-    textTransform: "uppercase",
-    color: color.fg3,
-  },
-  readV: {
-    margin: 0,
-    marginTop: space.s1,
-    fontSize: t.xl,
-    fontWeight: t.w500,
-    color: color.fg,
-    fontVariantNumeric: "tabular-nums",
-  },
-  readS: { margin: 0, fontSize: t.sm, color: color.fg3 },
-  list: {
-    listStyle: "none",
-    margin: 0,
-    marginTop: space.s3,
-    padding: 0,
-    paddingTop: space.s2,
-    borderTopWidth: "1px",
-    borderTopStyle: "solid",
-    borderTopColor: color.rule,
   },
   row: {
     display: "grid",

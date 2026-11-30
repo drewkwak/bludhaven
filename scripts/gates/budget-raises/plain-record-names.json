@@ -1,0 +1,4 @@
+{
+  "reason": "The building page names record types in everyday words (plainLanes.ts, usability pass): a small lookup of plain names and their singulars, shared by the timeline, opening line and record box.",
+  "routes": { "/b/$bbl": { "js": 0.5, "total": 0.5 } }
+}

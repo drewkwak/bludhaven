@@ -3,7 +3,7 @@
 // words; a DCWP business shows its licenses, inspections and consumer complaints. Both link to the
 // building page, where the lot's 311 complaints, violations and owner are.
 import * as stylex from "@stylexjs/stylex";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { count } from "@bludhaven/schema/format";
 import { formatBbl } from "@bludhaven/schema/building";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -14,6 +14,8 @@ import { NY_DATE, prettyAddress } from "../dossier/format";
 import { businessTitle } from "../../lib/businessSearch";
 import type { BusinessView } from "./types";
 import { gradeNow, inspectionWords, isClosure, scoreBand, type GradeNow } from "./words";
+
+const NearestCam = lazy(() => import("../traffic/NearestCam"));
 
 const SHOWN = 12;
 const day = (d: string) => NY_DATE(`${d}T12:00:00Z`);
@@ -112,6 +114,7 @@ export function BusinessPage({ v }: { v: BusinessView }) {
               />
             </Section>
           ) : null}
+          {b.lon != null && b.lat != null ? <Suspense fallback={null}><NearestCam lon={b.lon} lat={b.lat} within={800} Box={Section} /></Suspense> : null}
           <Section
             title="Sources"
             id="sources"
@@ -217,7 +220,7 @@ function FoodMain({ v, g }: { v: BusinessView; g: GradeNow }) {
         title="Inspections"
         id="inspections"
         aside={`${count(ins.length)} since ${ins.length ? day(ins[ins.length - 1]![0]) : "–"}`}
-        caption="Fewer points is better: 0 to 13 is an A, 14 to 27 a B, 28 or more a C. A first inspection that scores 14 or more gets no grade until it is inspected again. Critical violations are the ones most likely to make people sick."
+        caption="Fewer points is better: A 0–13, B 14–27, C 28+. Critical: most likely to make people sick."
       >
         {ins.length ? (
           <ol {...stylex.props(s.list)}>
@@ -378,7 +381,7 @@ function DcwpMain({ v }: { v: BusinessView }) {
         title="Consumer complaints"
         id="complaints"
         aside={b.complaints?.length ? count(b.complaints.length) : undefined}
-        caption="Complaints people filed with DCWP, and how DCWP closed them. A complaint is a claim, not a finding."
+        caption="DCWP complaints and outcomes. A complaint is a claim, not a finding."
       >
         {b.complaints?.length ? (
           <Table

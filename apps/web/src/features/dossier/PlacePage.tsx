@@ -4,7 +4,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { count, moeUsd, pct, usd } from "@bludhaven/schema/format";
 import { formatBbl } from "@bludhaven/schema/building";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Empty, LinkList, pageStyles as ps } from "./Page";
 import { MapColumn, Panel, Workspace } from "./stage/Workspace";
 import { ReportCard, type CardRow } from "./stage/ReportCard";
@@ -14,14 +14,21 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { EventStrip, type StripLane } from "./EventStrip";
 import { RentBand } from "./RentBand";
 import { Standing } from "./Standing";
+import { shareText } from "./stand";
 import { NY_DATE, prettyAddress, rentChange } from "./format";
 import type { PlaceView } from "./types";
 import { placeTitle } from "./meta";
 import { busiestHref } from "./links";
+import { trackArea } from "../analytics/lazy";
+import { StudyLinks } from "../studies/StudyLinks";
+
+const NearestCam = lazy(() => import("../traffic/NearestCam"));
 
 const KIND = { tract: "Census tract", nta: "Neighborhood", zip: "ZIP code" } as const;
 const OF = { tract: "tract", nta: "neighborhood", zip: "ZIP code" } as const;
 const OFS = { tract: "tracts", nta: "neighborhoods", zip: "ZIP codes" } as const;
+/** Activity, not trouble: many sales or permits aren't a warning, so they aren't drawn as one. */
+const NEUTRAL = new Set(["sales", "dob"]);
 const GROUP: Record<string, string> = {
   hpd: "Housing code", hpdcomplaints: "Housing code", litigations: "Housing code", evictions: "Housing code",
   dobviol: "Buildings", ecb: "Buildings", dob: "Buildings", sales: "Ownership", "311x": "Street", nypd: "Street", collisions: "Street",
@@ -29,6 +36,9 @@ const GROUP: Record<string, string> = {
 
 
 export function PlacePage({ v }: { v: PlaceView }) {
+  // Visits counted by neighborhood (ADR 0030): a neighborhood page, or the neighborhood a tract sits in.
+  const nta = v.kind === "nta" ? v.id : v.kind === "tract" ? v.parents.find((p) => p.kind === "nta")?.id : undefined;
+  useEffect(() => { if (nta) trackArea(nta); }, [nta]);
   const years = v.events.flatMap((e) => e.years);
   const start = Math.max(2010, Math.min(...years, 2010));
   const end = Math.max(...years, start + 1);
@@ -55,13 +65,18 @@ export function PlacePage({ v }: { v: PlaceView }) {
   // quote rent change over the same span (QA-51); a neighborhood's estimates start later.
   const base = pts.find((p) => p.year === 2010) ?? pts.find((p) => p.year === 2014) ?? pts.find((p) => p.year >= 2010);
   const ch = latest && base && base !== latest ? rentChange(base, latest) : null;
-  const above = lanes.filter((l) => l.recent != null && l.total != null && l.total > 0 && l.recent >= 2 * l.total);
+  // Largest first, in the lede and the glance alike (the lede took the first three in group order and
+  // left out Midtown's 7.5× crime complaints, place audit cause C).
+  const above = lanes
+    .filter((l) => l.recent != null && l.total != null && l.total > 0 && l.recent >= 2 * l.total)
+    .sort((a, b) => b.recent! / b.total! - a.recent! / a.total!);
 
   const lede = (
     <>
       {latest ? (
         <>Median gross rent is <b {...stylex.props(ps.b)}>{usd(latest.v!, latest.m)}{latest.top ? " or more" : ""}</b> a month
-          {latest.m != null ? ` (${moeUsd(latest.m, latest.v!)}, ${latest.period})` : ` (${latest.period})`}
+          {/* The figure is inflation-adjusted, so say which dollars (spot-check, Nov 30). */}
+          {` (${[latest.m != null ? moeUsd(latest.m, latest.v!) : null, latest.period, v.rent?.baseYear ? `in ${v.rent.baseYear} dollars` : null].filter(Boolean).join(", ")})`}
           {ch ? (ch.clear ? <>, <b {...stylex.props(ps.b)}>{pct(ch.pct)}</b> since {base!.period} after inflation{v.kind === "nta" && base!.year > 2010 ? ` (estimates on the 2020 neighborhood lines start with ${base!.period}, so this span is shorter than a tract's)` : ""}. </> : <>, {pct(ch.pct)} since {base!.period}, within the margin of error. </>) : ". "}</>
       ) : <>The Census Bureau publishes no median rent for this {OF[v.kind]}. </>}
       {v.lots ? <>{count(v.lots.lots)} tax lots hold {count(v.lots.units)} homes. </> : null}
@@ -79,16 +94,16 @@ export function PlacePage({ v }: { v: PlaceView }) {
   const glance: CardRow[] = [];
   const am = v.rent?.stand?.amount, cm = v.rent?.stand?.change;
   if (latest) glance.push({ q: "Median rent", a: <>{usd(latest.v!, latest.m)}{latest.top ? " or more" : ""}</>,
-    sub: am ? `Higher than ${Math.round(am.pct)}% of ${count(am.of)} ${OFS[v.kind]}` : latest.m != null ? moeUsd(latest.m, latest.v!) : undefined });
+    sub: am ? (latest.top ? `At the census cap, tied with the other top ${OFS[v.kind]}` : shareText(am.pct, am.of, OFS[v.kind])) : latest.m != null ? moeUsd(latest.m, latest.v!) : undefined });
   if (ch && base) glance.push({ q: `Since ${base.period}`, a: pct(ch.pct), dim: !ch.clear,
-    sub: !ch.clear ? "Within the margin of error" : cm ? `Faster than ${Math.round(cm.pct)}% of ${OFS[v.kind]}, after inflation` : "After inflation" });
+    sub: !ch.clear ? "Within the margin of error" : cm ? `${shareText(cm.pct, cm.of, OFS[v.kind], "Faster", "Slower")}, after inflation` : "After inflation" });
   if (v.lots) glance.push({ q: "Homes", a: count(v.lots.units), sub: `On ${count(v.lots.lots)} tax lots` });
   // The drill-down rule: a count opens the records behind it. A place's records are on the map, that
   // dataset drawn and this place selected, where the panel names the buildings behind the count.
   const placeParam = v.kind === "tract" ? `sel=tract:${v.id}` : `focus=${v.kind}:${v.id}`;
   const laneHref = (ds: string) => `/?layers=${encodeURIComponent(ds)},boro&${placeParam}`;
-  for (const l of above.slice().sort((a, b) => b.recent! / b.total! - a.recent! / a.total!).slice(0, 3))
-    glance.push({ q: l.label, a: <a href={laneHref(l.key)} {...stylex.props(s.glanceA)}>{`${(l.recent! / l.total!).toFixed(1)}× typical`}</a>, bad: true, sub: `${count(l.recent!)} in ${lastFull}; the typical ${OF[v.kind]} had ${count(l.total!)}` });
+  for (const l of above.slice(0, 3))
+    glance.push({ q: l.label, a: <a href={laneHref(l.key)} {...stylex.props(s.glanceA)}>{`${(l.recent! / l.total!).toFixed(1)}× typical`}</a>, bad: !NEUTRAL.has(l.key), sub: `${count(l.recent!)} in ${lastFull}; the typical ${OF[v.kind]} had ${count(l.total!)}` });
   const mapHref = `/?${placeParam}`;
   return (
     <Workspace
@@ -102,6 +117,7 @@ export function PlacePage({ v }: { v: PlaceView }) {
           </header>
           <p {...stylex.props(s.lede)}>{lede}</p>
           <ReportCard title="At a glance" aside={latest ? latest.period : undefined} rows={glance} id="glance" />
+          <StudyLinks nta={v.kind === "nta" ? v.id : v.parents.find((p) => p.kind === "nta")?.id} zip={v.kind === "zip" ? v.id : undefined} />
           <Worth w={v.worth} name={title} />
           <div {...stylex.props(s.actions)}><a href={mapHref} {...stylex.props(ps.action)}>Open on the map</a></div>
         </>
@@ -116,7 +132,7 @@ export function PlacePage({ v }: { v: PlaceView }) {
                 ticks={ticks} fmt={(y) => String(y)}
                 caption={<>
                   One mark per year; taller means more, on a square-root scale. The thin line is the typical {OF[v.kind]} on the same scale, and the readout gives it after the slash. The right-hand columns compare {lastFull}, the last full year,
-                  with the median {OF[v.kind]} in the city; the bar is the ratio on a doubling scale, bright at twice or half typical and beyond. Hatching is before a source starts; {end} is the year to date.
+                  with the median {OF[v.kind]} in the city{v.kind === "nta" ? " (parks, cemeteries and airports left out)" : ""}; the bar is the ratio on a doubling scale, bright at twice or half typical and beyond. Hatching is before a source starts; {end} is the year to date.
                   {v.events.some((e) => e.crosswalked) ? " Evictions and some permits are moved onto 2020 tracts from older boundaries by housing units." : ""}
                   {" "}Source: NYC Open Data, refreshed {NY_DATE(v.events.map((e) => e.refreshed).sort().pop()!)}.
                 </>}
@@ -133,8 +149,7 @@ export function PlacePage({ v }: { v: PlaceView }) {
           ) : null}
           {v.rent && latest ? (
             <Panel title="Rent" aside={`${v.rent.baseYear ?? ""} dollars`} id="rent"
-              caption={<>Median gross rent, all renter households. The band is the 90% margin of error.{v.kind === "tract" ? " The dashed line is the neighborhood; the dotted line is" : " The dotted line is"} the typical {OF[v.kind]} in the city. Each point is a five-year ACS estimate, so neighboring points share years.
-                {v.kind === "tract" ? " Tracts have no estimates from 2001 to 2008." : ""} Hollow points are top-coded. Source: {v.rent.source}.</>}>
+              caption={<>Median gross rent, ±90% margin.{v.kind === "tract" ? " Dashed: neighborhood. Dotted:" : " Dotted:"} typical {OF[v.kind]}. 5-year ACS; hollow is top-coded. {v.rent.source}.</>}>
               <RentBand rent={v.rent} label={`This ${OF[v.kind]}`} />
             </Panel>
           ) : null}
@@ -144,7 +159,7 @@ export function PlacePage({ v }: { v: PlaceView }) {
         <>
           {v.children.length ? (
             <Panel title="Tracts here" aside={`${v.children.length} · rent ${pts.length ? latest!.period : ""}`} id="tracts"
-              caption="Median gross rent in each tract's latest five-year estimate, with its margin of error. Top-coded tracts are at the survey's ceiling, so their true median is higher.">
+              caption="Latest 5-year median, ±90%. Top-coded: true median is higher.">
               <LinkList rows={v.children.slice().sort((a, b) => (b.rent?.v ?? -1) - (a.rent?.v ?? -1)).map((c) => ({
                 href: `/t/${c.id}`, label: c.name.replace("Census tract", "Tract"),
                 value: c.rent?.v != null ? <>{usd(c.rent.v, c.rent.m)}{c.rent.top ? " or more" : ""}<span {...stylex.props(ps.dim)}>{c.rent.m != null && !c.rent.top ? ` ${moeUsd(c.rent.m, c.rent.v)}` : c.rent.top ? " top-coded" : ""}</span></> : <span {...stylex.props(ps.dim)}>no estimate</span>,
@@ -153,12 +168,13 @@ export function PlacePage({ v }: { v: PlaceView }) {
           ) : null}
           {v.lots ? (
             <Panel title="Most active buildings" aside="36 months" id="buildings"
-              caption={`Lots in this ${OF[v.kind]} with the most HPD violations, then the most records of any kind, in the last 36 months.`}>
+              caption="Most HPD violations, then most records, last 36 months.">
               {v.lots.top.length ? (
                 <LinkList rows={v.lots.top.map(([b, a, u, h, all]) => ({ href: busiestHref(b, h), label: prettyAddress(a) ?? formatBbl(b), sub: u ? `${count(u)} homes` : undefined, value: h ? `${count(h)} HPD` : count(all) }))} />
               ) : <Empty>No records in the last 36 months.</Empty>}
             </Panel>
           ) : null}
+          {v.at ? <Suspense fallback={null}><NearestCam lon={v.at[0]} lat={v.at[1]} n={v.kind === "tract" ? 2 : 4} within={v.kind === "tract" ? 1200 : 1800} Box={Panel} /></Suspense> : null}
           {v.parents.length ? <Panel title="Inside" id="inside">
             <LinkList rows={v.parents.filter((p) => p.kind === "nta").map((p) => ({ href: `/n/${p.id}`, label: p.name, sub: "neighborhood" }))} />
             {v.parents.some((p) => p.kind === "borough") ? <p {...stylex.props(s.boro)}>{v.parents.find((p) => p.kind === "borough")!.name}</p> : null}

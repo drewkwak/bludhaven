@@ -49,7 +49,7 @@ export default function LaneFocus({
     if (n) months.push([m, n]);
   }
   const n = months.reduce((a, [, x]) => a + x, 0);
-  const label = c ? "Immediately hazardous HPD violations (class C)" : lane.label;
+  const label = c ? "Immediately hazardous housing code violations (class C)" : lane.label;
   const [back, setBack] = useState(false);
   useEffect(() => {
     try {

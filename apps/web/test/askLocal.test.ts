@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { addressesIn, lotHref, lotPlan, environmentQuery, intersectionQuery, lotQuery, precinctQuery, responseQuery, safetyQuery, thisLandlordMeasure } from "../src/lib/askLocal";
+import { addressesIn, homeNameIn, ownHomeProblem, lotFactAsked, lotHref, lotPlan, environmentQuery, intersectionQuery, lotQuery, precinctQuery, responseQuery, safetyQuery, thisLandlordMeasure } from "../src/lib/askLocal";
 import { multiRanked } from "../src/lib/profileRef";
 
 describe("building questions without a model", () => {
   test("addresses", () => {
     expect(addressesIn("Is 123 Main St a good building to rent in?")).toEqual(["123 Main St"]);
-    expect(addressesIn("Compare 475 Tompkins Ave and 300 Jefferson Ave")).toEqual(["475 Tompkins Ave", "300 Jefferson Ave"]);
+    expect(addressesIn("Compare 350 5th Ave and 300 Jefferson Ave")).toEqual(["350 5th Ave", "300 Jefferson Ave"]);
     expect(addressesIn("evictions at 30-12 31st Street in Astoria")).toEqual(["30-12 31st Street"]);
     expect(addressesIn("who owns 1 Broadway")).toEqual(["1 Broadway"]);
     expect(addressesIn("650 W 42nd St heat complaints")).toEqual(["650 W 42nd St"]);
@@ -14,7 +14,7 @@ describe("building questions without a model", () => {
     expect(addressesIn("311 complaints on Main St")).toEqual([]);
   });
   test("plans", () => {
-    expect(lotPlan("Compare 475 Tompkins Ave and 300 Jefferson Ave", undefined)).toEqual({ addresses: ["475 Tompkins Ave", "300 Jefferson Ave"] });
+    expect(lotPlan("Compare 350 5th Ave and 300 Jefferson Ave", undefined)).toEqual({ addresses: ["350 5th Ave", "300 Jefferson Ave"] });
     expect(lotPlan("How many evictions has this building had?", "3018350041")).toEqual({ bbls: ["3018350041"] });
     expect(lotPlan("How many evictions has this building had?", undefined)).toBeUndefined();
     expect(lotPlan("Where is rent rising fastest?", "3018350041")).toBeUndefined();
@@ -41,13 +41,17 @@ describe("lotHref", () => {
     expect(lotHref("Who owns this building, and what else do they own?", "3018350041", home)).toBe("/b/3018350041#network");
     expect(lotHref("What did this building last sell for?", "3018350041", home)).toBe("/b/3018350041#sales");
     expect(lotHref("Are there bedbug reports at this address?", "3018350041", home)).toBe("/b/3018350041#strip");
-    expect(lotHref("Is 123 Main St a good building to rent in?", "3018350041", home)).toBe("/b/3018350041");
+    expect(lotHref("Is 123 Main St a good building to rent in?", "3018350041", home)).toBe("/b/3018350041#home-report");
   });
   test("opens the home view for what is around the building", () => {
     expect(lotHref("Is this block in a flood zone?", "3018350041", home)).toBe(`${home}&at=flood`);
     expect(lotHref("What school zone is this address in?", "3018350041", home)).toBe(`${home}&at=schools`);
     expect(lotHref("Which schools is 12 Elm St zoned for?", "3018350041", "/compare")).toBe("/compare?at=schools");
-    expect(lotHref("How noisy is this block at night?", "3018350041", home)).toBe(home);
+    // Noise and safety lead with their section (QA-201).
+    expect(lotHref("How noisy is this block at night?", "3018350041", home)).toBe(`${home}&at=noise`);
+    expect(lotHref("is it noisy", "3018350041", home)).toBe(`${home}&at=noise`);
+    expect(lotHref("is it safe around here?", "3018350041", home)).toBe(`${home}&at=safety`);
+    expect(lotHref("How far is the subway?", "3018350041", home)).toBe(home);
   });
 });
 
@@ -149,5 +153,43 @@ describe("nearest subway", () => {
     expect(subwayQuestion("closest train station to this building")).toBe(true);
     expect(subwayQuestion("subway ridership by station")).toBe(false);
     expect(subwayQuery("1000010001").measures[0]).toEqual({ dataset: "transit", cat: "near" });
+  });
+  test("elevators, delays, crowds and next trains go to the building's Subway panel (QA-177)", async () => {
+    const { subwayDetailQuestion, subwayQuestion, subwayHref } = await import("../src/lib/askLocal");
+    expect(subwayDetailQuestion("how bad is the subway near 1 Stuyvesant Oval, are the elevators ever broken?")).toBe(true);
+    expect(subwayDetailQuestion("is the train near here reliable")).toBe(true);
+    expect(subwayDetailQuestion("when is the next train")).toBe(true);
+    expect(subwayDetailQuestion("is the station wheelchair accessible")).toBe(true);
+    expect(subwayDetailQuestion("How far is the nearest subway?")).toBe(false);
+    expect(subwayDetailQuestion("does the building have a broken elevator")).toBe(false);
+    expect(subwayDetailQuestion("subway ridership by station")).toBe(false);
+    expect(subwayQuestion("How far is the nearest subway?")).toBe(true);
+    expect(subwayHref("1009720001", "1 Stuyvesant Oval")).toBe("/b/1009720001?a=1+Stuyvesant+Oval#subway");
+  });
+});
+
+describe("a fact about a lot, answered in a sentence", () => {
+  test("who owns it, and its last sale", () => {
+    expect(lotFactAsked("who owns 1 Stuyvesant Oval")).toBe("owner");
+    expect(lotFactAsked("Who is the landlord of this building?")).toBe("owner");
+    expect(lotFactAsked("What did this building last sell for?")).toBe("sale");
+    expect(lotFactAsked("when was it last sold")).toBe("sale");
+    // The network or the owner's record is a different question.
+    expect(lotFactAsked("Who owns this building, and what else do they own?")).toBeUndefined();
+    expect(lotFactAsked("does this landlord have a lot of violations")).toBeUndefined();
+  });
+});
+
+describe("a problem in the asker's own home (QA-232)", () => {
+  test("is a building question, with the home's name when one is given", () => {
+    const q = "my heat doesn't work at Stuyvesant Town and the landlord ignores me, is this common there";
+    expect(ownHomeProblem(q)).toBe(true);
+    expect(homeNameIn(q)).toBe("Stuyvesant Town");
+    expect(homeNameIn("we have no heat in Parkchester")).toBe("Parkchester");
+    expect(homeNameIn("no heat in my apartment")).toBeUndefined();
+  });
+  test("a neighborhood's question is not", () => {
+    expect(ownHomeProblem("is it safe in Bushwick")).toBe(false);
+    expect(ownHomeProblem("heat complaints in Bushwick")).toBe(false);
   });
 });

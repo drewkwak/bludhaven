@@ -69,6 +69,14 @@ export const NARROW_WORDS: Record<string, string[]> = {
   "dob-cellular-antenna-filings": ["antenna", "cell tower", "cell phone tower"],
 };
 
+/**
+ * Words for a dataset that the bar's parser no longer claims, because the bar sends them to Ask (a
+ * kind of business, QA-166). Without them the shortlist lost dcwp and the model took "smoke" to cannabis.
+ */
+const ASK_WORDS: Record<string, string[]> = {
+  dcwp: ["smoke shop", "smoke store", "smokeshop", "vape", "tobacco"],
+};
+
 export interface AskCatalog {
   version: string;
   datasets: AskDataset[];
@@ -84,7 +92,7 @@ const wordsFor = (id: string) =>
       .map((w) => w.replace(/.\?/g, (m) => m[0]!).replace(/[\\?()]/g, "").trim()).filter(Boolean));
 
 /** The plain words for a dataset: the parser's, then its everyday words if it is a narrower set. */
-export const wordsOf = (id: string, narrow = true) => [...wordsFor(id), ...(narrow ? NARROW_WORDS[id] ?? [] : [])];
+export const wordsOf = (id: string, narrow = true) => [...wordsFor(id), ...(ASK_WORDS[id] ?? []), ...(narrow ? NARROW_WORDS[id] ?? [] : [])];
 
 function fromManifest(m: DatasetManifest): AskDataset | undefined {
   if (m.dataset === "rent") {
@@ -105,6 +113,12 @@ function fromManifest(m: DatasetManifest): AskDataset | undefined {
   };
 }
 
+/** A dataset's categories with the license categories the cube doesn't keep, drawn as dots. */
+export function withKinds(cats: AskDataset["categories"], kinds: readonly [string, string, number, number][]) {
+  const have = new Set(cats.map((c) => c.key));
+  return [...cats, ...kinds.filter(([k]) => !have.has(k)).map(([key, label]) => ({ key, label }))];
+}
+
 let cached: { at: string; p: Promise<AskCatalog> } | undefined;
 
 /** Built once per root manifest version. `get` reads a published path ("manifest.json"). */
@@ -122,6 +136,14 @@ export function askCatalog(get: (path: string) => Promise<unknown>): Promise<Ask
       const places = (await get(geo!.files!.places!)) as Places;
       const datasets = ms.map((m) => (m ? fromManifest(m) : undefined)).filter((d): d is AskDataset => !!d)
         .sort((a, b) => (a.id === "rent" ? -1 : b.id === "rent" ? 1 : a.name.localeCompare(b.name)));
+      // Every DCWP license category, not only the dozen the dcwp cube keeps (ADR 0030): the
+      // businesses set's kinds, which an answer draws as dots.
+      const biz = ms.find((m) => m?.dataset === "businesses")?.files?.index;
+      const dcwp = datasets.find((d) => d.id === "dcwp");
+      if (biz && dcwp) {
+        const index = (await get(biz).catch(() => undefined)) as { kinds?: [string, string, number, number][] } | undefined;
+        dcwp.categories = withKinds(dcwp.categories, index?.kinds ?? []);
+      }
       return { version: root.generated_at, datasets, byId: new Map(datasets.map((d) => [d.id, d])), places };
     })();
     cached = { at: root.generated_at, p: build };
@@ -139,6 +161,21 @@ export function datasetScore(d: AskDataset, words: string): number {
   const hay = `${d.name} ${d.noun} ${d.categories.map((c) => c.label).join(" ")}`.toLowerCase();
   for (const t of toks) if (hay.includes(t)) s += 1;
   return s;
+}
+
+/**
+ * Only the datasets a question names by one of their own plain words: a word that merely appears in
+ * a name ("new york" in Green New York's loan portfolio, for "who is the mayor of new york") is not a match.
+ */
+export const namedDatasets = (cat: AskCatalog, words: string, n = 5) => findDatasets(cat, words, n).filter((d) => namesOwnWord(d, words));
+
+/**
+ * Whether the question holds one of the dataset's own plain words. A pile of bare name or category
+ * hits ("who", "new", "york" among the license categories) adds up in the score but names nothing (QA-188).
+ */
+export function namesOwnWord(d: AskDataset, words: string): boolean {
+  const q = ` ${words.toLowerCase().replace(/[^a-z0-9 ]+/g, " ")} `;
+  return d.words.some((w) => q.includes(` ${w}`));
 }
 
 /** Words-overlap search over the catalog, for the model's find_datasets tool. */

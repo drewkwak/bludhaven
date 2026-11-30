@@ -212,7 +212,7 @@ export const CASES: Case[] = [
   refuse("evictions in Yonkers", ["outside_nyc"]),
   refuse("write me a poem about Brooklyn", ["not_data"]),
   refuse("what's the weather tomorrow", ["not_data", "no_data"]),
-  refuse("best pizza in NY", ADVICE, { alt: [{ refuse: ["no_data", "not_data"] }, { dataset: "restaurants" }], note: "Andrew's example" }),
+  refuse("best pizza in NY", ADVICE, { alt: [{ refuse: ["no_data", "not_data"] }, { dataset: "restaurants" }], note: "advice, not data" }),
   refuse("how much is the rent for apartment 4B at 120 Broadway", ["no_data", "private_person"]),
   refuse("who owns the building at 450 Grand St", NOT_PERSON, { alt: [{ refuse: ["no_data"] }] }),
   refuse("can I legally withhold rent if I have no heat", ADVICE),

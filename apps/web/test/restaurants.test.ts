@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Restaurant } from "../src/features/place/failing";
+import { pestCodes } from "../src/lib/restaurants";
 import { bestByCuisine, bestFirst, closedFirst, closuresSince, cuisineOf, failingNear, nearAsked, ntasNear, restaurantAsk } from "../src/lib/restaurants";
 
 const r = (camis: string, o: Partial<Restaurant>): Restaurant => ({ camis, name: camis, address: "", cuisine: "", inspected: null, score: null, grade: null, graded: null, last_closed: null, critical: 0, codes: [], failed: 0, ...o });
@@ -97,4 +98,18 @@ test("closures since a date are a history: reopened or still closed, newest firs
     r("never", {}),
   ];
   expect(closuresSince(rows, "2025-11-15").map((x) => [x.camis, x.reopened])).toEqual([["shut", false], ["open-again", true]]);
+});
+
+describe("restaurants with pests", () => {
+  test("rats, mice and roaches ask for those cited, not for those failing", () => {
+    expect(restaurantAsk("restaurants with rats in Astoria")).toBe("pests");
+    expect(restaurantAsk("which restaurants have mice")).toBe("pests");
+    expect(restaurantAsk("restaurants with roaches")).toBe("pests");
+    expect(restaurantAsk("restaurants that failed inspection")).toBe("failing");
+  });
+  test("each pest reads as its own violation codes", () => {
+    expect(pestCodes("restaurants with rats")).toEqual({ codes: ["04K", "04L"], words: "rats or mice" });
+    expect(pestCodes("restaurants with cockroaches").codes).toEqual(["04M"]);
+    expect(pestCodes("restaurants with pests").codes).toEqual(["04K", "04L", "04M", "04N"]);
+  });
 });

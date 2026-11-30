@@ -1,5 +1,5 @@
 // An invented planned set (ADR 0025) for the end-to-end fixture: one 16-story building planned on
-// the block south of 475 Tompkins Avenue, so the Sun view has something to put on the street. The
+// the block south of the fixture's building (lot.ts), so the Sun view has something to put on the street. The
 // job, lot, address and height are made up and say so.
 //
 //   bun apps/web/e2e/fixture/planned.ts --patch    add it to pub.tar.gz in place (build.ts calls inventPlanned too)
@@ -10,7 +10,7 @@ import { encodeRing, footCellOf, footXY } from "@bludhaven/schema/footprints";
 import { planTileKey, planTileOf, type PlanTile } from "@bludhaven/schema/planned";
 import type { DatasetManifest } from "@bludhaven/schema";
 
-const LOT = { lon: -73.943348, lat: 40.681207 };
+import { LOT } from "./lot";
 const BASE = "planned/fixture/tiles/";
 
 /** Puts the tile and returns the dataset's manifest. */
@@ -34,7 +34,7 @@ export async function inventPlanned(
     b: [
       [
         "B09999999",
-        "3018529999",
+        `${LOT.block}9999`,
         520,
         16,
         "permitted",

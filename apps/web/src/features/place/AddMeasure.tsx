@@ -8,16 +8,22 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { MeasureRef } from "@bludhaven/schema";
 import { canonical, defOf, loadPickable, refKey, relateQuery } from "../../lib/measures";
 import { useAsync } from "../../lib/data";
+import type { LayerId } from "@bludhaven/schema";
 import type { Nav } from "../shell/Workspace";
 import { s as as } from "./Answer";
 
-export function AddMeasure({ current: shown, place, nav }: { current: MeasureRef; place: string; nav: Nav }) {
+/**
+ * `at`: where the pair is shown, when it isn't the focus already (a selected tract's neighborhood).
+ * With no `current` (rent on the map, which is not a count), a pick maps that measure in the place,
+ * over the rent, and "+ Add a measure" there lines up a second.
+ */
+export function AddMeasure({ current: shown, place, nav, at }: { current?: MeasureRef; place: string; nav: Nav; at?: Parameters<Nav>[0] }) {
   const pick = useAsync(loadPickable, []).data ?? [];
   // The map's "bedbugs" lines up as the units with bedbugs, so the picker offers no second bedbugs.
-  const current = canonical(shown, pick);
+  const current = shown ? canonical(shown, pick) : undefined;
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
-  const have = refKey(current);
+  const have = current ? refKey(current) : "";
   return (
     <section aria-label="Add a measure" {...stylex.props(s.wrap)}>
       <button ref={toggle} type="button" aria-expanded={open} onClick={() => setOpen(!open)} {...stylex.props(s.add)}>
@@ -27,11 +33,17 @@ export function AddMeasure({ current: shown, place, nav }: { current: MeasureRef
         Add a measure to {place}
       </button>
       <p {...stylex.props(s.hint)}>
-        See{" "}
-        {defOf(current, pick).label.toLowerCase().startsWith("hpd")
-          ? defOf(current, pick).label
-          : defOf(current, pick).label.toLowerCase()}{" "}
-        next to something else here, and whether they show up in the same blocks.
+        {current ? (
+          <>
+            See{" "}
+            {defOf(current, pick).label.toLowerCase().startsWith("hpd")
+              ? defOf(current, pick).label
+              : defOf(current, pick).label.toLowerCase()}{" "}
+            vs another record here.
+          </>
+        ) : (
+          "Map complaints, crime, rats and more over rent."
+        )}
       </p>
       {open ? (
         <div
@@ -47,12 +59,19 @@ export function AddMeasure({ current: shown, place, nav }: { current: MeasureRef
           {...stylex.props(as.next)}
         >
           {pick
-            .filter((m) => refKey(m.ref) !== have && m.ref.dataset !== current.dataset)
+            .filter((m) => !current || (refKey(m.ref) !== have && m.ref.dataset !== current.dataset))
             .map((m) => (
               <button
                 key={refKey(m.ref)}
                 type="button"
-                onClick={() => nav({ query: relateQuery([current, m.ref]) }, { push: true })}
+                onClick={() =>
+                  nav(
+                    current
+                      ? { ...at, query: relateQuery([current, m.ref]) }
+                      : { ...at, layers: [m.ref.dataset as LayerId, "boro"], cat: m.ref.cat, query: undefined },
+                    { push: true },
+                  )
+                }
                 {...stylex.props(as.chip)}
               >
                 {m.label}

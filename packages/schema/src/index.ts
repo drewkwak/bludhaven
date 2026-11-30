@@ -14,3 +14,4 @@ export * from "./standout";
 export * from "./quality";
 export * from "./encoding";
 export * from "./hex";
+export * from "./dots";

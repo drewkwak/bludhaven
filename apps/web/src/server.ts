@@ -19,6 +19,11 @@ import { eventsResponse } from "./features/analytics/log.server";
 import { opsGate } from "./features/analytics/access.server";
 import { reportHtml, type Report } from "./features/analytics/report";
 import { applySecurityHeaders, makeNonce } from "./security";
+import { trafficResponse } from "./features/traffic/live.server";
+import { LIVE_PATH } from "./lib/traffic";
+import { subwayResponse } from "./features/subway/live.server";
+import { SUBWAY_LIVE_PATH } from "./lib/gtfsrt";
+import { sponsorResponse } from "./features/money/money.server";
 
 export { AskLedger } from "./ask/ledger";
 
@@ -101,8 +106,11 @@ async function route(req: Request, url: URL, nonce: string): Promise<Response> {
     if (url.pathname === "/api/v1/ask/status") return askStatus();
     if (url.pathname === "/api/v1/vitals" && req.method === "POST") return vitalsResponse(req);
     if (url.pathname === "/api/v1/events" && req.method === "POST") return eventsResponse(req);
+    if (url.pathname === "/api/v1/sponsor" && req.method === "GET") return sponsorResponse();
     if (url.pathname === "/ops/questions" || url.pathname === "/ops/questions.md") return opsResponse(req, url.pathname.endsWith(".md"));
     if (url.pathname === "/api/v1/ask/pool/stripe" && req.method === "POST") return handleStripe(req);
+    if ((url.pathname === LIVE_PATH || url.pathname.startsWith(`${LIVE_PATH}/`)) && req.method === "GET") return trafficResponse(url.pathname.slice(LIVE_PATH.length));
+    if (url.pathname.startsWith(`${SUBWAY_LIVE_PATH}/`) && req.method === "GET") return subwayResponse(url.pathname.slice(SUBWAY_LIVE_PATH.length), url.searchParams);
     if (url.pathname.startsWith("/api/v1/") && bindings.DB) return (api ??= makeApp(d1)).fetch(req);
     // A hashed file from an earlier build, asked for by a tab opened before the last deploy. Static
     // assets answer the current build's files before the Worker runs; every build's files are also

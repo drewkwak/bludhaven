@@ -5,6 +5,7 @@
 // place, so nothing jumps. Views the picture can't show (3D, a selection, a turned camera) start
 // the live map once the main thread is quiet. Instruments sit in a strip docked under the map;
 // nothing sits on the map except the hover readout.
+import { letSwipeBack } from "../../lib/swipe";
 import * as stylex from "@stylexjs/stylex";
 import { withinAt } from "../../lib/join";
 import { forwardRef, lazy, Suspense, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
@@ -17,11 +18,15 @@ import palettes from "@bludhaven/ui/palettes.json";
 import { count, encodingOf, fadeOf, moeUsd, pct, span, usd, type ViewSearch } from "@bludhaven/schema";
 import type { EncodingView } from "../../lib/encoding";
 import type { CameraView } from "../../lib/cameras";
+import type { PinView } from "../../lib/kinds";
+import { camPoints, type TrafficCamsFile } from "../../lib/traffic";
+import { LINE_HEX } from "@bludhaven/ui/tokens/lines.stylex";
+import { station as stationOf, subwayFeatures, subwayHash, type MapStation, type SubwayMapFile } from "../../lib/subwayMap";
 import type { AreaState } from "@bludhaven/map";
 import type { Boot } from "../../lib/boot";
 import { headlineCube, loadCube, loadIds, loadLabels, loadManifest, loadPlaces } from "../../lib/data";
 import { LAYER_INFO } from "@bludhaven/catalog";
-import { breaksOf, heightOf, type Frame, type Resolved } from "../../lib/view";
+import { breaksOf, heightOf, placeUse, type Frame, type Resolved } from "../../lib/view";
 import { LABEL_ZOOM, labelStyle } from "@bludhaven/map/labels";
 import { MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
 import { Skyline } from "../guide/Skyline";
@@ -31,14 +36,21 @@ import type { Places } from "../../lib/data";
 import type { SetFile } from "../../lib/sets";
 import type { EventFrame } from "../../lib/eventFrame";
 import type { AnswerPaint } from "../../lib/answerMap";
-import { title as titleCase } from "../place/SetDossier";
+import { title as titleCase } from "../../lib/titleCase";
 import type { Nav } from "../shell/Workspace";
 import { lowerName } from "../../lib/lowerName";
+import { pickCurbAt } from "../park/store";
+// The page already preloads this file for its own text; the map sets street names in it too.
+import interUrl from "../../fonts/inter-sub.woff2?url";
 
 // The table (and its virtualizer) is a separate chunk: most visits never open it. Pointing at the
 // Table button starts the download, so the switch is instant.
 const loadTable = () => import("../table/Table");
 const Cameras = lazy(() => import("./Cameras").then((m) => ({ default: m.Cameras })));
+const Pins = lazy(() => import("./Pins").then((m) => ({ default: m.Pins })));
+const Curbs = lazy(() => import("../park/Curbs").then((m) => ({ default: m.Curbs })));
+const TrafficCams = lazy(() => import("../traffic/TrafficCams").then((m) => ({ default: m.TrafficCams })));
+const SubwayMap = lazy(() => import("../subway/SubwayMap").then((m) => ({ default: m.SubwayMap })));
 const Table = lazy(() => loadTable().then((m) => ({ default: m.Table })));
 
 export interface StageApi {
@@ -50,9 +62,10 @@ export interface StageApi {
 
 type MapInst = InstanceType<Awaited<ReturnType<typeof import("@bludhaven/map").loadRentMap>>>;
 
-const MARK_WORD: Record<string, string> = { hex: "Cells", fade: "Faded", bivariate: "Both" };
+const MARK_WORD: Record<string, string> = { hex: "Cells", fade: "Faded", bivariate: "Both", dots: "Dots" };
 const MARK_TITLE: Record<string, string> = {
   hex: "Equal 250 m hexagons: where the events are, whatever an area's size",
+  dots: "One dot where each one is",
   fade: "Fade each area by how sure its estimate is (its margin of error)",
   bivariate: "Both measures in one two-variable color",
   areas: "Color each area by its class, at full strength",
@@ -97,13 +110,21 @@ export const Stage = forwardRef<StageApi, {
   encoding?: EncodingView;
   /** License-plate readers (the alpr layer), drawn over everything with their credit. */
   cameras?: CameraView;
+  /** Places an answer is about, as dots (ADR 0030), with the area shading as an option. */
+  pins?: { v: PinView; shade: boolean; onShade?: (on: boolean) => void };
+  /** Stacked searches drawn on this map (features/place/stackLayer): color, dots, outline. */
+  stack?: import("@bludhaven/map").StackLayer | null;
+  /** NYC DOT's live traffic cameras (the trafficcams layer): the list, or failed when DOT didn't answer. */
+  live?: { file?: TrafficCamsFile; failed: boolean };
+  /** The Subway layer (the subway set's map file): lines in their colors and stations to tap. */
+  subway?: { file?: SubwayMapFile; failed: boolean };
   /** Draw the areas uncolored: cameras asked about alone, or an answer that paints nothing of its own over the rent map (QA-106). */
   neutral?: boolean;
   /** Beside the first-timer guide (ADR 0027): the city drawn plain, with no data colors and no controls. */
   quiet?: boolean;
   /** The answer on its own (ADR 0029): the strip keeps the scale and the credit, not the instruments. */
   simple?: boolean;
-}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, paint, onAround, encoding, cameras, neutral: plain, quiet = false, simple = false }, ref) {
+}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, paint, onAround, encoding, cameras, pins, stack, live, subway, neutral: plain, quiet = false, simple = false }, ref) {
   const box = useRef<HTMLDivElement>(null);
   const stageEl = useRef<HTMLElement>(null);
   const mapRef = useRef<MapInst | null>(null);
@@ -118,7 +139,11 @@ export const Stage = forwardRef<StageApi, {
   const pendingFly = useRef<{ center: [number, number]; zoom: number } | null>(null);
   const [hover, setHover] = useState<{ id: string; name: string; x: number; y: number; cell?: number } | null>(null);
   // The camera card: a clicked pin's index in the set, where it was clicked.
-  const [cam, setCam] = useState<{ i: number; x: number; y: number } | null>(null);
+  const [tcam, setTcam] = useState<{ i: number; x: number; y: number } | null>(null);
+  const [sta, setSta] = useState<MapStation | null>(null);
+  const staRef = useRef<SubwayMapFile | undefined>(undefined);
+  const [cam, setCam] = useState<{ i: number; x: number; y: number; streets?: string[] } | null>(null);
+  const [pin, setPin] = useState<{ i: number; x: number; y: number } | null>(null);
   const [inst, setInst] = useState({ zoom: LANDING.zoom, lat: LANDING.center[1], lon: LANDING.center[0], bearing: 0, pitch: 0, cursor: undefined as [number, number] | undefined });
   const geo = boot.datasets.geo!;
   const frRef = useRef(fr);
@@ -147,6 +172,9 @@ export const Stage = forwardRef<StageApi, {
     areaAt: async (lon, lat) => (mapRef.current ? mapRef.current.areaAt(lon, lat) : null),
   }), []);
   const pendingBox = useRef<[number, number, number, number] | null>(null);
+
+  // A sideways trackpad swipe is the browser's Back, not a map move (lib/swipe).
+  useEffect(() => (stageEl.current ? letSwipeBack(stageEl.current) : undefined), []);
 
   // Intent: anything that reaches for the map starts it. So does leaving the pictured view.
   useEffect(() => {
@@ -179,16 +207,25 @@ export const Stage = forwardRef<StageApi, {
       const m = new RentMap({
         container: box.current,
         borough: tl("borough"),
-        ...(geo.tiles!.basemap ? { basemap: tl("basemap") } : {}),
+        // The live map asks for its cut of the basemap: only the layers it draws (tiles handler, MAP_LAYERS).
+        ...(geo.tiles!.basemap ? { basemap: (({ url, ...b }) => ({ ...b, url: url.replace(/\.mvt$/, ".map.mvt") }))(tl("basemap")) } : {}),
         layers: Object.fromEntries(Object.values(TILE_KEY).map((k) => [k, tl(k)])),
         active: TILE_KEY[r.info.level] ?? "tract-2020",
         labels,
+        font: new URL(interUrl, location.href).href,
         camera: pendingFly.current ? pendingFly.current
           : z ? { center: [z.lon, z.lat], zoom: z.zoom, pitch: search.pitch ?? 0, bearing: search.bearing ?? 0 }
           : { center: LANDING.center, zoom: phone ? LANDING.phoneZoom : LANDING.zoom },
         reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
         onHover: setHover,
         onCamera: setCam,
+        onTrafficCam: setTcam,
+        onCurb: (c) => pickCurbAt(c ? c.i : null),
+        onPin: setPin,
+        onStation: (c) => {
+          const f = staRef.current;
+          setSta(c && f?.stations[c.i] ? stationOf(f.stations[c.i]!) : null);
+        },
         onSelect: (id, add) => selectRef.current(id, add),
         onContext: (id, x, y) => {
           const b = box.current?.getBoundingClientRect();
@@ -274,6 +311,78 @@ export const Stage = forwardRef<StageApi, {
     m.setCameras(cameras ? { points: cameras.points, wedges: cameras.wedges, colors: cameras.colors } : null, !!plain);
     setCam(null);
   }, [cameras, ready, plain]);
+  // Places as dots: a new list closes any open card.
+  const pinV = pins?.v;
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    m.setPins(pinV ? pinV.points : null, !!plain);
+    setPin(null);
+  }, [pinV, ready, plain]);
+  useEffect(() => {
+    if (!pin) return;
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      setPin(null);
+    };
+    addEventListener("keydown", esc, true);
+    return () => removeEventListener("keydown", esc, true);
+  }, [pin]);
+  // The Subway layer: the lines and stations; a link from a building page (#st=…&from=…) opens its
+  // station and draws the walk to it.
+  const subFile = subway?.file;
+  staRef.current = subFile;
+  const subFeatures = useMemo(() => (subFile ? subwayFeatures(subFile, LINE_HEX) : null), [subFile]);
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    m.setSubway(subFeatures);
+    if (!subFeatures) return setSta(null);
+    const h = subwayHash(location.hash);
+    const row = h.st ? subFile!.stations.find((x) => x[0] === h.st) : undefined;
+    if (row) setSta(stationOf(row));
+  }, [subFeatures, ready]);
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    const h = subwayHash(location.hash);
+m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) : null);
+    if (!sta) m.setSubwayLine(null);
+  }, [sta, ready, subFeatures]);
+  useEffect(() => {
+    if (!sta) return;
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      setSta(null);
+    };
+    addEventListener("keydown", esc, true);
+    return () => removeEventListener("keydown", esc, true);
+  }, [sta]);
+  const subwayLayer = search.layers.includes("subwaymap");
+  const liveLayer = search.layers.includes("trafficcams");
+  // Street cleaning curbs: drawn and explained by features/park/Curbs, loaded with the layer.
+  const aspOn = search.layers.includes("asp") && !!boot.root.datasets.asp;
+  // Live traffic cameras: rings over everything; a new list closes the open picture.
+  const liveFile = live?.file;
+  const livePoints = useMemo(() => (liveFile ? camPoints(liveFile.cams) : null), [liveFile]);
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    m.setTrafficCams(livePoints, !!plain);
+    setTcam(null);
+  }, [livePoints, ready, plain]);
+  useEffect(() => {
+    if (!tcam) return;
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      setTcam(null);
+    };
+    addEventListener("keydown", esc, true);
+    return () => removeEventListener("keydown", esc, true);
+  }, [tcam]);
   // A question that names a maker ("flock cameras") keeps that maker's cameras bright (QA-121).
   const camFocus = useMemo(
     () => (cameras && /\b(de)?flock\b/i.test(search.q ?? "") ? cameras.set.makers.flatMap((mk, i) => (/flock/i.test(mk) ? [i] : [])) : []),
@@ -302,6 +411,19 @@ export const Stage = forwardRef<StageApi, {
     if (!m || !ready) return;
     m.setHex(hex ? { fc: hex.fc, breaks: hex.breaks, width: hex.width } : null);
   }, [hex, ready]);
+  // Stacked searches (ADR 0028): the measures in one place on this map, over neutral areas.
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    m.setStack(stack ?? null);
+  }, [stack, ready]);
+  // Dots (ADR 0031): one where each thing happened, for a small located set.
+  const dots = encoding?.enc === "dots" && !paint ? encoding.dots : undefined;
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    m.setDots(dots ? { fc: dots.fc } : null);
+  }, [dots, ready]);
 
   // An owner network (ADR 0013): its lots as rings sized by homes, framed. It takes the overlay's place.
   const [net, setNet] = useState<{ id: string; n: number; caption: string } | null>(null);
@@ -354,7 +476,8 @@ export const Stage = forwardRef<StageApi, {
       if (paint.box) m.fitBox(paint.box);
       return;
     }
-    if (!ovLayer || eventFrame) return m.setOverlay(null);
+    // An answer's own areas take the stage: no rings of the dataset over them.
+    if (!ovLayer || eventFrame || paint?.kind === "areas") return m.setOverlay(null);
     let live = true;
     void (async () => {
       const ds = await loadManifest(boot.root, boot.datasets, LAYER_INFO[ovLayer]!.dataset!);
@@ -379,21 +502,23 @@ export const Stage = forwardRef<StageApi, {
     return () => {
       live = false;
     };
-  }, [ovLayer, r.year, ready, !!eventFrame, search.net, paint?.kind === "points" ? paint : null]);
+  }, [ovLayer, r.year, ready, !!eventFrame, search.net, paint?.kind === "points" ? paint : paint?.kind]);
 
   // Focus: dim everything outside the place and outline it.
   useEffect(() => {
     const m = mapRef.current;
     if (!m || !ready || !fr) return;
     if (!inside) return m.setFocus(null, null);
-    const lvl = r.info.level;
+    // The level actually drawn: an answer's own areas (neighborhoods) or a dataset's level, else the view's.
+    // Lighting tract ids on a neighborhood map grayed it all (QA-89, "affordable in Brooklyn").
+    const lvl = eventFrame?.level ?? pLevel ?? r.info.level;
     // A joined view's lit set is already in the drawn level's ids (tracts, NTAs or ZIP codes).
     if (search.steps.some((st) => st.kind === "where"))
       return m.setFocus(inside, focus ? { source: focus.kind === "nta" ? "nta-2020" : "borough", ids: focus.kind === "nta" ? focus.ids : [focus.boroughId] } : null);
     if (!focus) return m.setFocus(lvl === "tract" ? inside : null, null);
-    const ins = lvl === "tract" ? inside : lvl === "nta" ? new Set(focus.kind === "nta" ? focus.ids : fr.ids.filter((id) => BORO_NTA[focus.boroughId] === id.slice(0, 2))) : null;
+    const ins = lvl === "tract" ? inside : lvl === "nta" ? new Set(focus.kind === "nta" ? focus.ids : (F ?? fr).ids.filter((id) => BORO_NTA[focus.boroughId] === id.slice(0, 2))) : null;
     m.setFocus(ins, { source: focus.kind === "nta" ? "nta-2020" : "borough", ids: focus.kind === "nta" ? focus.ids : [focus.boroughId] });
-  }, [focus?.id, inside, ready, fr, r.info.level, search.steps.length]);
+  }, [focus?.id, inside, ready, F, r.info.level, pLevel, eventFrame?.level, search.steps.length]);
 
   // A named set on the map (NYCHA developments): ice fill and outline, above the data.
   const setLayer = search.steps.some((st) => st.kind === "set" && st.set === "nycha") ? boot.datasets.nycha?.tiles?.nycha : undefined;
@@ -440,7 +565,7 @@ export const Stage = forwardRef<StageApi, {
 
   // The measure's own mark beside plain areas (ADR 0019); choosing areas writes enc=areas to the URL.
   const best = encoding?.options[0];
-  const markBest = best && best !== "areas" && !plain && !(best === "fade" && eventFrame) ? best : undefined;
+  const markBest = best && best !== "areas" && !plain && !paint && !(best === "fade" && eventFrame) ? best : undefined;
   const netCaption = net && search.net === net.id ? net.caption : undefined;
   const cap = netCaption ?? caption;
   return (
@@ -484,6 +609,8 @@ export const Stage = forwardRef<StageApi, {
           <div {...stylex.props(s.tipB)}>
             {pf && paint?.kind === "areas" ? (
               <>{paint.title}: {ha.value == null ? "no value" : ha.value.toFixed(paint.digits ?? 0)}</>
+            ) : eventFrame && dots && hover.cell ? (
+              <>{hover.cell === 1 ? "One here" : `${count(hover.cell)} at this place`}{ha.value != null ? `, ${count(ha.value)} in the ${eventFrame.level === "tract" ? "tract" : "area"}` : ""}, {eventFrame.period}</>
             ) : eventFrame && hex && hover.cell ? (
               <>{count(hover.cell)} in this {hex.width} m cell{ha.value != null ? `, ${count(ha.value)} in the ${eventFrame.level === "tract" ? "tract" : "area"}` : ""}, {eventFrame.period}</>
             ) : eventFrame ? (
@@ -496,13 +623,56 @@ export const Stage = forwardRef<StageApi, {
               <>{pct(ha.change)} since {per(r.from)}, after inflation{ha.clear ? "" : ", within margin of error"}</>
             )}
           </div>
+          {(() => {
+            // A park, an airport: say why rent is blank, or whose a count is.
+            const use = placeUse(eventFrame?.level ?? r.info.level, hover.id, places);
+            return use ? <div {...stylex.props(s.tipB)}>Few or no residents: {use}</div> : null;
+          })()}
           {bi && bi.classes.has(hover.id) ? (() => {
             const k = bi.classes.get(hover.id)!;
             return <div {...stylex.props(s.tipB)}>{THIRD[Math.floor(k / 3)]} for {bi.a}, {THIRD[k % 3]!.toLowerCase()} for {bi.b}</div>;
           })() : null}
         </div>
       ) : null}
-      {cameras ? <Suspense fallback={null}><Cameras v={cameras} cam={cam} under={!!cap} focus={camFocus} onClose={() => setCam(null)} /></Suspense> : null}
+      {cameras ? <Suspense fallback={null}><Cameras v={cameras} cam={cam} under={!!cap} focus={camFocus} onClose={() => setCam(null)} onStreet={(i) => {
+        const c = cameras.set.cameras[i];
+        if (c) mapRef.current?.showCamera(i, [c[0], c[1]]);
+      }} /></Suspense> : null}
+      {pins && !cameras ? <Suspense fallback={null}><Pins v={pins.v} pin={pin} under={!!cap} shade={pins.shade} onShade={pins.onShade} onClose={() => setPin(null)} /></Suspense> : null}
+      {/* Not over the table (QA-258). */}
+      {subway && search.view !== "table" ? <Suspense fallback={null}><SubwayMap stations={subFile?.stations.length} open={sta} failed={subway.failed}
+        walk={sta && subwayHash(location.hash).st === sta.id ? subwayHash(location.hash).walk : undefined}
+        onLine={(g) => mapRef.current?.setSubwayLine(g)} onClose={() => setSta(null)} /></Suspense> : null}
+      {aspOn && ready && mapRef.current ? <Suspense fallback={null}><Curbs boot={boot} m={mapRef.current} view={search.z ? `${search.z.zoom}/${search.z.lat}/${search.z.lon}` : ""} under={!!cap} /></Suspense> : null}
+      {live ? <Suspense fallback={null}><TrafficCams file={live.file} failed={live.failed} cam={tcam} under={!!cap} stacked={!!cameras} onClose={() => setTcam(null)} /></Suspense> : null}
+      {quiet || search.view === "table" ? null : (
+        // Map buttons, so not over the table (they covered its column headers).
+        // NYC DOT's live cameras, one press from any map, so anyone can find them.
+        // On the map's corner, not in the strip, which is full at laptop widths. Cameras alone, so the
+        // panel and chips are about them, not the rent under them; off goes back to rent.
+        <div {...stylex.props(s.corner, !!cap && s.liveBtnUnder)}>
+          <button type="button" aria-pressed={liveLayer}
+          onClick={() => nav(liveLayer ? { layers: ["rent", "boro"] } : { layers: ["trafficcams", "boro"], cat: undefined, steps: [], year: undefined, from: undefined, rank: undefined }, { push: true })}
+          aria-label="Live cameras" {...stylex.props(s.modeBtn, s.liveBtn, liveLayer && s.modeOn)}>
+          {/* On a phone the map is short: the button says "Live" and covers less of it. */}
+          ◎ Live<span {...stylex.props(s.liveMore)}> cameras</span>
+        </button>
+          {/* Street cleaning (ADR 0033): every curb colored for "can I park here now", one press from any map. */}
+          {boot.root.datasets.asp ? (
+            <button type="button" aria-pressed={aspOn}
+              onClick={() => nav(aspOn ? { layers: ["rent", "boro"] } : { layers: ["asp", "boro"], cat: undefined, steps: [], year: undefined, from: undefined, rank: undefined}, { push: true })}
+              aria-label="Street cleaning: can I park here?" {...stylex.props(s.modeBtn, s.liveBtn, aspOn && s.modeOn)}>
+              Ⓟ Parking<span {...stylex.props(s.liveMore)}> rules</span>
+            </button>
+          ) : null}
+          {/* The subway over whatever the map shows. */}
+          <button type="button" aria-pressed={subwayLayer}
+            onClick={() => nav({ layers: subwayLayer ? search.layers.filter((l) => l !== "subwaymap") : [...search.layers, "subwaymap"] }, { push: true })}
+            aria-label="Subway map" {...stylex.props(s.modeBtn, s.liveBtn, subwayLayer && s.modeOn)}>
+            Subway
+          </button>
+        </div>
+      )}
       <div {...stylex.props(s.strip, quiet && s.gone)}>
         {simple ? null : <div {...stylex.props(s.mode)} role="group" aria-label="View as">
           {(["map", "table"] as const).map((v) => (
@@ -616,7 +786,7 @@ const s = stylex.create({
   tipB: { fontSize: t.sm, color: color.fg2, marginTop: "2px", fontVariantNumeric: "tabular-nums" },
   strip: {
     position: "absolute", left: 0, right: 0, bottom: 0, height: { default: layout.strip, [media.phone]: layout.stripTouch },
-    display: "flex", alignItems: "center", gap: { default: "20px", [media.narrow]: "12px", [media.phone]: "12px" }, paddingInline: { default: "14px", [media.phone]: "16px 4px" },
+    display: "flex", alignItems: "center", gap: { default: "20px", [media.narrow]: "12px", [media.phone]: "8px" }, paddingInline: { default: "14px", [media.phone]: "12px 4px" },
     borderTop: `1px solid ${color.rule}`, backgroundColor: color.panel, fontSize: t.sm, fontVariantNumeric: "tabular-nums",
     color: color.fg2, zIndex: 3, whiteSpace: "nowrap", containerType: "inline-size", containerName: "strip",
   },
@@ -644,12 +814,18 @@ const s = stylex.create({
   modeLab: { fontSize: t.sm, color: color.fg3, flexShrink: 0, display: { default: "inline", [media.phone]: "none" } },
   modeBtn: {
     borderWidth: 0, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
-    paddingInline: { default: "10px", [media.phone]: "12px" }, paddingBlock: 0, minHeight: { default: "22px", [media.phone]: layout.touch },
+    paddingInline: { default: "10px", [media.phone]: "9px" }, paddingBlock: 0, minHeight: { default: "22px", [media.phone]: layout.touch },
     fontSize: t.sm, color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
     transitionProperty: "transform", transitionDuration: motion.press, transitionTimingFunction: motion.easeOut,
     transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
+  corner: { position: "absolute", zIndex: 3, top: "12px", left: "12px", display: "flex", gap: "6px" },
+  liveBtn: { minHeight: { default: "28px", [media.phone]: layout.touch },
+    backgroundColor: { default: color.panel, [media.hover]: { default: color.panel, ":hover": color.raise } }, border: `1px solid ${color.rule2}`, cursor: "pointer" },
+  // Below the caption bar (30px) when there is one.
+  liveBtnUnder: { top: "42px" },
+  liveMore: { display: { default: "inline", [media.phone]: "none" } },
   modeOn: { color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.fg } }, backgroundColor: { default: color.rule2, [media.hover]: { default: color.rule2, ":hover": color.rule2 } } },
 });
 

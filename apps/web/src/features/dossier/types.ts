@@ -57,6 +57,38 @@ export interface BuildingView {
   footprints?: string | null;
   /** Approved or permitted new buildings that could shade this one (the planned set, ADR 0025), nearest first. */
   planned?: PlanNear[] | null;
+  /** Where the lot sits (lotfacts): zoned schools, nearest subway, parks and flood maps, for the home report. */
+  near?: import("../compare/data.server").LotNear | null;
+  /** The building's standing with the city (lotstatus set), for the home report. */
+  status?: import("./headlines").LotStatus | null;
+  /** The lot's sunlight brief worked out ahead (lotsun set), shown before the 3D view could work it out. */
+  sun?: { lot: import("./stage/hologram/lotsun").LotSun; days: import("./stage/hologram/lotsun").LotSunDays } | null;
+  /** The subway from this address (subway set): station, trains above ground, elevators, delays, late nights. */
+  subway?: import("../../lib/subway").SubwayFacts | null;
+  /** Street cleaning on the curbs out front (asp set): the nearest blocks' sides and their signs. */
+  asp?: import("../park/data.server").AspNear | null;
+  /** Internet on the lot's census block (broadband set) and the energy grade, in words (utilityWords.ts); only while shown. */
+  utilities?: {
+    internet: import("./utilityWords").InternetView | null;
+    energy: import("./utilityWords").EnergyView | null;
+    /** NYCHA homes: the city's free internet program is worth asking about. */
+    nycha: boolean;
+    /** Does anyone live here (housingKind is not "none")? */
+    homes: boolean;
+  } | null;
+  /** The home report's candidates (headlines.ts), worked out on the server, and the basics row; the page adds sunlight and picks. */
+  home?: {
+    pool: import("./headlines").Headline[];
+    basics: import("./HomeReport").Basics;
+    /** Similar rental buildings within a ten-minute walk that clearly do better (betterNearby.ts). */
+    better?: { here: number; list: import("./betterNearby").Better[]; vs?: import("./betterNearby").BetterVs } | null;
+  } | null;
+  /** Rental, co-op, condo, public or none (headlines.ts housingKind), worked out on the server. */
+  housing?: import("./headlines").HousingKind;
+  /** The newest ACRIS deed with a real price (lotdeeds), so the report card and the timeline agree (QA-189). */
+  lastDeed?: { d: string; usd: number; lots: number; part: boolean } | null;
+  /** The life of the building (life.ts): dated lines, oldest first, from deeds, loans, tax bills and city records. */
+  life?: import("./life").Life | null;
   /** The street map's URL (/streetmap.svg), when the basemap is published and the lot has a point. */
   map?: string | null;
   meta: {
@@ -141,11 +173,15 @@ export interface NetworkView {
   city: string | null;
   /** Land, water and borough lines in the same frame, drawn from the map's borough tiles: always there when the map is. */
   ground: string | null;
+  /** Its housing-code record from the landlords index (ADR 0015), when the index has it. */
+  record?: NetworkRecord | null;
 }
 
 /** A planned building near a lot (ADR 0025): its filing, how far and which way from the lot, and its outline. */
 export interface PlanNear {
   job: string;
+  /** The planned building's tax lot, for its page. Absent in builds before Nov 30. */
+  bbl?: string;
   address: string | null;
   stories: number;
   /** Permitted height, metres. */

@@ -15,7 +15,7 @@ export interface FieldBeacon {
 /** Lighthouse and other headless browsers: CI's lab runs, which are not visitors. */
 export const isRobot = (ua: string) => /Chrome-Lighthouse|HeadlessChrome|PTST|Googlebot|bot\b/i.test(ua);
 
-const KNOWN = new Set(["/", "/places", "/catalog", "/changelog", "/compare", "/findings", "/privacy"]);
+const KNOWN = new Set(["/", "/places", "/catalog", "/changelog", "/compare", "/findings", "/privacy", "/park"]);
 
 export function routeShape(path: string): string {
   const m = /^\/(t|b|n|z|d|f|o)\/[^/]+\/?$/.exec(path);

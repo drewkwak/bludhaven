@@ -58,10 +58,28 @@ export function telling(d: { minutes: readonly number[]; floors: readonly (reado
  * A plain call on the winter sun (QA-117, "is 8 hours good?"): the share of the hours the sun is up that
  * the top and ground floors get, on average.
  */
-export function sunVerdict(top: number, ground: number, up: number): string {
-  const share = up > 0 ? (top + ground) / 2 / up : 0;
-  return share >= 0.7 ? "Sunny, even in winter." : share >= 0.4 ? "Fair winter sun." : share >= 0.1 ? "Little direct sun in winter." : "Almost no direct sun in winter.";
+/**
+ * How sunny a home is on the shortest day, the one grading that the Sunlight box and the home report's
+ * headline both use, so they never disagree (QA-183).
+ */
+export type SunLevel = "sunny" | "upper" | "fair" | "little" | "none";
+export function sunLevel(top: number, ground: number, up: number): SunLevel {
+  if (top < 0.5) return "none";
+  if (top < 2) return "little";
+  if (top >= up * 0.75) return ground >= up * 0.5 ? "sunny" : "upper";
+  return "fair";
 }
+const VERDICT: Record<SunLevel, string> = {
+  sunny: "Sunny, even in winter.",
+  upper: "Sunny upstairs in winter, darker lower down.",
+  fair: "Fair winter sun.",
+  little: "Little direct sun in winter.",
+  none: "Almost no direct sun in winter.",
+};
+export const sunVerdict = (top: number, ground: number, up: number): string => VERDICT[sunLevel(top, ground, up)];
+
+/** On a lot with several buildings, the hours are its sunniest wall on each floor: say so (QA-184). */
+export const acrossWords = (buildings: number) => (buildings > 1 ? `the sunniest wall of the lot's ${buildings} buildings` : "");
 
 /**
  * What the planned buildings take, the one answer the page's Sunlight box and the 3D view's label both
@@ -84,4 +102,54 @@ export function lossWords(h: number): string {
   if (h < 0.75) return `about ${Math.max(10, Math.round((h * 60) / 10) * 10)} minutes`;
   const r = Math.round(h * 2) / 2;
   return `about ${r % 1 ? `${Math.floor(r)}½` : r} ${r === 1 ? "hour" : "hours"}`;
+}
+
+/** DOB's own page for a job: BIS jobs (nine digits) have one; DOB NOW jobs are looked up on its public portal. */
+export const dobJobUrl = (job: string) =>
+  /^\d{9}$/.test(job) ? `https://a810-bisweb.nyc.gov/bisweb/JobsQueryByNumberServlet?passjobnumber=${job}` : /^[A-Z]\d{8}$/.test(job) ? "https://a810-dobnow.nyc.gov/publish/Index.html#!/" : null;
+
+/**
+ * Hours of daylight to the quarter hour ("9¼"): sunrise to sunset is a clock span the sun view shows
+ * to the minute, so a half-hour rounding read wrong beside it (QA r67b: 7:17 AM to 4:32 PM said "9½").
+ */
+export function daylightHours(up: number): string {
+  const q = Math.round(up * 4) / 4;
+  const whole = Math.floor(q);
+  const part = ["", "¼", "½", "¾"][Math.round((q - whole) * 4)]!;
+  return `${whole || (part ? "" : "0")}${part}`;
+}
+
+/** "~7½ h", "<½ h", "none": hours of sun rounded to the half hour, short. */
+export function sunHoursShort(h: number): string {
+  const r = Math.round(h * 2) / 2;
+  if (r <= 0) return h > 0 ? "<½ h" : "none";
+  const whole = Math.floor(r);
+  return `~${r % 1 ? `${whole || ""}½` : whole} h`;
+}
+
+/** When in the day a floor's sun comes: "mostly afternoon", or null with too little sun to say. */
+export function sunWhen(hours: number, pm: number | undefined, up: number): string | null {
+  if (pm == null || hours < 0.5) return null;
+  const share = pm / hours;
+  if (share >= 0.65) return "mostly afternoon";
+  if (share <= 0.35) return "mostly morning";
+  return hours >= 0.6 * up ? "all day" : "midday";
+}
+
+/**
+ * The home report's short line on winter sun: "~9 h top floor, mostly afternoon · ~7½ h ground", or
+ * "~2 h, mostly afternoon" for one floor. When the sun comes is the top floor's, where most of it is.
+ */
+export function winterSunLine(b: { hours: number[]; pm?: number[]; up: number }): string {
+  const n = b.hours.length;
+  const top = b.hours[n - 1] ?? 0,
+    ground = b.hours[0] ?? 0;
+  if (top < 0.25) return "almost none";
+  // When the sun comes sits next to the floor it describes, not at the end where it reads as the whole building's.
+  const when = sunWhen(top, b.pm?.[n - 1], b.up);
+  const tail = when ? `, ${when}` : "";
+  if (n <= 1) return `${sunHoursShort(top)}${tail}`;
+  // "Every floor" only when the two round the same, so it never contradicts the floor bars.
+  if (sunHoursShort(top) === sunHoursShort(ground)) return `${sunHoursShort(top)} every floor${tail}`;
+  return `${sunHoursShort(top)} top floor${tail} · ${sunHoursShort(ground)} ground`;
 }

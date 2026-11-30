@@ -43,6 +43,8 @@ const num = (s: string) => s.replace(/[\s-]/g, "").toLowerCase();
 export const boroughNamed = (text: string) =>
   BOROUGHS.find(([re]) => re.test(text.replace(/^\s*[\d-]+\s+\S+/, "")))?.[1];
 
+/** Kinds of street (the words after the name), as the geocoder spells them. */
+const KINDS = new Set(["street", "avenue", "boulevard", "road", "place", "parkway", "drive", "lane", "court", "terrace", "highway", "square"]);
 /** True when a candidate's house number and street are the typed ones (abbreviations and ordinals aside). */
 export function sameAddress(typed: string, house: string | undefined, street: string | undefined): boolean {
   const m = /^\s*(\d+[a-z]?(?:-\d+)?)\s+(.+)$/i.exec(typed.split(",")[0]!);
@@ -50,7 +52,9 @@ export function sameAddress(typed: string, house: string | undefined, street: st
   if (num(m[1]!) !== num(house)) return false;
   const want = tokens(m[2]!),
     got = tokens(street);
-  return got.length > 0 && got.every((t, i) => want[i] === t);
+  // "1 Centre" names CENTRE STREET: a street typed without its kind still matches (QA-200).
+  const core = got.length > 1 && want.length === got.length - 1 && KINDS.has(got.at(-1)!) ? got.slice(0, -1) : got;
+  return core.length > 0 && core.every((t, i) => want[i] === t);
 }
 
 /** One candidate per borough, in the geocoder's order. */

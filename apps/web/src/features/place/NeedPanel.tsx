@@ -9,7 +9,7 @@ import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { Need } from "../../lib/askLocal";
 import { addressesIn, withAddress, withPlace } from "../../lib/askLocal";
-import { namedBuilding } from "../../lib/addresses";
+import { addressAt, namedBuilding } from "../../lib/addresses";
 import { boroughsOfAddress } from "../../lib/building";
 import type { Places } from "../../lib/data";
 import { isResidentialNta } from "../../lib/rates";
@@ -58,13 +58,7 @@ export function NeedPanel({
         kick="Ask · data not published"
         headline={
           <>
-            Ask can answer this once {SET_NAME[ds] ?? ds} {SET_NAME[ds]?.endsWith("s") ? "are" : "is"} published here.
-          </>
-        }
-        lede={
-          <>
-            The answer reads <code>{ds}</code>, which this copy of the site doesn't have yet. Rather than a map of
-            something close to it, Ask says so.
+            Needs {SET_NAME[ds] ?? ds}, not published yet.
           </>
         }
       />
@@ -78,8 +72,8 @@ export function NeedPanel({
         kick="Ask · address not found"
         headline={<>We couldn't find {typed} in the city's address points.</>}
         lede={BORO_WORD.test(question)
-          ? "Check the number and the street spelling. Ask then answers the same question for that building."
-          : "Check the number and the street, or add the borough (the same street name runs through several boroughs). Ask then answers the same question for that building."}
+          ? "Check the number and street spelling."
+          : "Check the number and street, or add the borough."}
       >
         <DidYouMean typed={typed} question={question} ask={ask} />
         <Ask kind="building" question={question} ask={ask} />
@@ -87,13 +81,14 @@ export function NeedPanel({
     );
   }
   if (need === "which") {
-    const typed = addressesIn(question, 1)[0] ?? "That address";
+    // "near 100 Broadway" with no suffix is the address too (QA-200).
+    const typed = addressesIn(question, 1)[0] ?? addressAt(question) ?? "That address";
     return (
       <Answer
         label="Which borough?"
         kick="Ask · which borough"
         headline={<>Which {typed}?</>}
-        lede={<>There is a {typed} in more than one borough. Pick one and Ask answers the same question for it.</>}
+        lede={<>In more than one borough.</>}
       >
         <DidYouMean typed={typed} question={question} ask={ask} exact />
       </Answer>
@@ -105,7 +100,7 @@ export function NeedPanel({
         label="Which building?"
         kick="Ask · needs a building"
         headline="Which building?"
-        lede="This question is about one building. Type its street address (building names aren't in the city's address points) and Ask answers for that building, or open a building from the map and ask again."
+        lede="Type its street address."
       >
         <Ask kind="building" question={question} ask={ask} />
       </Answer>
@@ -118,8 +113,8 @@ export function NeedPanel({
       kick="Ask · needs a place"
       headline="Which neighborhood?"
       lede={near
-        ? "Use your location (it stays in your browser) and Ask answers for the neighborhood you're in, or pick a neighborhood."
-        : "This question is about a place, and none is selected. Pick a neighborhood and Ask answers for it."}
+        ? "Use your location (stays in your browser) or pick one."
+        : "Pick a neighborhood."}
     >
       {near ? <NearMe question={question} places={places} ask={ask} /> : null}
       <Ask kind="place" question={question} ask={ask} places={places} />
@@ -184,7 +179,7 @@ function DidYouMean({ typed, question, ask, exact }: { typed: string; question: 
     // exact: the same number and street in each borough that has it (one per borough), not a guess.
     type H = { label: string; house: string; street: string; boro: number };
     const pick = (d: H[]) => (exact ? d.filter((h, i) => h.house === d[0]!.house && h.street === d[0]!.street && d.findIndex((x) => x.boro === h.boro) === i) : d);
-    fetch(`/api/v1/search?${exact ? "" : "fuzzy=1&"}q=${encodeURIComponent(`${typed} ${boro}`.trim())}`, { signal: ctl.signal })
+    fetch(`/api/v1/search?v=2&${exact ? "" : "fuzzy=1&"}q=${encodeURIComponent(`${typed} ${boro}`.trim())}`, { signal: ctl.signal })
       .then((r) => (r.ok ? (r.json() as Promise<{ data?: H[] }>) : { data: [] }))
       .then((j: { data?: H[] }) => setHits([...new Set(pick(j.data ?? []).map((h) => h.label))].slice(0, exact ? 5 : 4)))
       .catch(() => {});
@@ -242,7 +237,7 @@ function Ask({
           list={names.length ? list : undefined}
           autoComplete="off"
           spellCheck={false}
-          placeholder={kind === "building" ? "475 Tompkins Ave, Brooklyn" : "Bushwick"}
+          placeholder={kind === "building" ? "350 5th Ave, Manhattan" : "Bushwick"}
           {...stylex.props(s.input)}
         />
       </label>

@@ -127,7 +127,7 @@ export function drawPoster(inp: PosterInput): string {
   };
 
   // The neutral picture (the Skyline beside the guide) leaves the water clear, so the city sits on
-  // the page itself with no square of water around it (Andrew, Nov 29).
+  // the page itself with no square of water around it.
   if (!inp.neutral) body.push(`<rect width="${W}" height="${H}" fill="${P.water}"/>`);
 
   // Land and coast, from the borough tiles.

@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { STUDIES, studyOf, studyPath, type EventStudy, type SeasonStudy } from "../src/features/studies/data.server";
+import { STUDY_CARDS, studiesFor } from "../src/features/studies/cards";
+import { studyAsked } from "../src/features/studies/asked";
+import { STUDIES, studyOf, studyPath, type EventStudy, type MythStudy, type SeasonStudy } from "../src/features/studies/data.server";
 
 const ev = (slug: string) => studyOf(slug) as EventStudy;
 const season = () => studyOf("cheapest-month-to-rent") as SeasonStudy;
@@ -18,7 +20,7 @@ describe("studies", () => {
     expect(studyOf("nope")).toBeNull();
     expect(studyPath("a")).toBe("/s/a");
   });
-  test("the sale study stays a draft until Andrew approves it", () => {
+  test("the sale study stays a draft until it is approved", () => {
     expect(studyOf("building-sales-and-construction")?.approved).toBe(false);
   });
   test("the headline ratio matches the chart: bought buildings, year after over year before", () => {
@@ -31,15 +33,16 @@ describe("studies", () => {
 });
 
 describe("where the sale study leads", () => {
-  test("stabilized loss rises with construction complaints, from the not-yet-sold baseline", () => {
-    const rows = ev("building-sales-and-construction").leads!.rows;
-    for (let i = 1; i < rows.length; i++) expect(rows[i]!.share).toBeGreaterThan(rows[i - 1]!.share);
+  test("bought buildings lose more stabilized apartments than unsold ones, and more again with any complaint", () => {
+    const [unsold, none, ...some] = ev("building-sales-and-construction").leads!.rows;
+    expect(none!.share).toBeGreaterThan(unsold!.share);
+    for (const r of some) expect(r.share).toBeGreaterThan(none!.share);
   });
 });
 
 describe("the cheapest month to rent", () => {
   const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
-  test("stays a draft until Andrew approves it", () => {
+  test("stays a draft until it is approved", () => {
     expect(season().approved).toBe(false);
   });
   test("every monthly series has twelve months, and the rent series average to the trend", () => {
@@ -68,4 +71,72 @@ test("the stabilized lead explains the routes and what the data cannot say", () 
   const r = ev("building-sales-and-construction").leads?.routes;
   expect(r?.items.length).toBeGreaterThanOrEqual(4);
   expect(r?.limits).toContain("not which");
+});
+
+describe("is Greenpoint toxic", () => {
+  const st = () => studyOf("is-greenpoint-toxic") as MythStudy;
+  test("is listed: approved", () => {
+    expect(st().kind).toBe("myth");
+    expect(st().approved).toBe(true);
+  });
+  test("checks the claims people make, with myths and truths both", () => {
+    const v = st().claims.map((c) => c.verdict);
+    expect(v.length).toBeGreaterThanOrEqual(5);
+    expect(v).toContain("myth");
+    expect(v).toContain("true");
+    for (const c of st().claims) expect(c.evidence.length).toBeGreaterThan(0);
+  });
+  test("every block tells a renter what to do", () => {
+    for (const b of st().blocks.rows) expect(b.todo.length).toBeGreaterThan(20);
+  });
+  test("ranks fit the neighborhoods counted, and the headline matches the first measure", () => {
+    for (const r of st().measures.rows) if (r.rank) expect(r.rank).toBeLessThanOrEqual(r.of!);
+    expect(st().figure).toBe(`${Math.round(st().measures.rows[0]!.place)}%`);
+  });
+});
+
+describe("study cards", () => {
+  test("every card is an approved study, and every approved study has a card", () => {
+    for (const c of STUDY_CARDS) expect(studyOf(c.slug)?.approved).toBe(true);
+    for (const st of STUDIES) if (st.approved) expect(STUDY_CARDS.some((c) => c.slug === st.slug)).toBe(true);
+  });
+  test("Greenpoint's pages, its ZIP and its tracts link the study; other places don't", () => {
+    expect(studiesFor({ nta: "BK0101" }).map((c) => c.slug)).toContain("is-greenpoint-toxic");
+    expect(studiesFor({ zip: "11222" }).map((c) => c.slug)).toContain("is-greenpoint-toxic");
+    expect(studiesFor({ nta: "BK0102", zip: "11211" }).map((c) => c.slug)).not.toContain("is-greenpoint-toxic");
+    expect(studiesFor({ nta: "BK0601" }).map((c) => c.slug)).not.toContain("you-might-be-rent-stabilized");
+    expect(studiesFor({})).toHaveLength(0);
+  });
+  test("questions about pollution in Greenpoint ask for it; other Greenpoint questions don't", () => {
+    for (const q of ["is greenpoint toxic?", "Greenpoint pollution", "was greenpoint built on a landfill", "is the tap water in greenpoint safe", "newtown creek", "oil spill 11222"])
+      expect(studyAsked(q)?.slug).toBe("is-greenpoint-toxic");
+    for (const q of ["greenpoint rent", "rats in greenpoint", "is bushwick toxic", "greenpoint"]) expect(studyAsked(q)).toBeUndefined();
+  });
+});
+
+describe("the renter studies", () => {
+  const myth = (slug: string) => studyOf(slug) as MythStudy;
+  test("both are listed, with a card, and every claim has its evidence", () => {
+    for (const slug of ["you-might-be-rent-stabilized", "the-building-not-the-block"]) {
+      const st = myth(slug);
+      expect(st.kind).toBe("myth");
+      expect(st.approved).toBe(true);
+      expect(STUDY_CARDS.some((c) => c.slug === slug)).toBe(true);
+      for (const c of st.claims) expect(c.evidence.length).toBeGreaterThan(0);
+      for (const b of st.blocks.rows) expect(b.todo.length).toBeGreaterThan(20);
+      expect(st.notShown.length).toBeGreaterThan(40);
+    }
+  });
+  test("the stabilized table is sorted by share, ranks fit, and the typical share is the same on every row", () => {
+    const rows = myth("you-might-be-rent-stabilized").measures.rows;
+    for (let i = 1; i < rows.length; i++) expect(rows[i]!.place).toBeLessThanOrEqual(rows[i - 1]!.place);
+    for (const r of rows) expect(r.rank!).toBeLessThanOrEqual(r.of!);
+    expect(new Set(rows.map((r) => r.typical)).size).toBe(1);
+  });
+  test("the building study's top 2% always draws far more than its share of homes", () => {
+    for (const r of myth("the-building-not-the-block").measures.rows) {
+      expect(r.place).toBeGreaterThan(r.typical * 4);
+      expect(r.extra).toMatch(/^\d+%$/);
+    }
+  });
 });

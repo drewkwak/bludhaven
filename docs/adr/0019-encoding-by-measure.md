@@ -16,7 +16,7 @@ class. That is right for some measures and quietly wrong for others.
 - **A join of two measures** (ADR 0012) lights one measure where the other is high. "Where are
   both high" needs the reader to compare two pictures in their head.
 
-Andrew asked whether there are better ways to show the data than a tract map. We prototyped hex
+The question was whether there are better ways to show the data than a tract map. We prototyped hex
 bins, 3D hex columns, a kernel density surface, value-by-alpha, a two-variable color and small
 multiples on real data (311 noise, ACS rent, evictions). The ones that earned their place are the
 ones a rule can pick from what the measure is. ADR 0015 already says a renderer is picked by the

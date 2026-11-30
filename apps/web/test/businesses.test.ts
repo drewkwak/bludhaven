@@ -21,6 +21,13 @@ describe("business search", () => {
     expect(rankBusinesses("pizza in brooklyn", rows).every((h) => !h.whole)).toBe(true);
     expect(rankBusinesses("best grand street pizza", rows)).toEqual([]);
   });
+  test("a measure's words leave the rest of a name over, so the map keeps them (QA-212)", () => {
+    const more: NameEntry[] = [["9", "311 PARKING CORP", "1 Z ST, Queens", ""], ...rows];
+    const h = rankBusinesses("311 complaints", more)[0]!;
+    expect(h.id).toBe("9");
+    expect(h.rest).toBeGreaterThan(0);
+    expect(rankBusinesses("greenberg's bagel health grade", rows)[0]!.rest).toBe(0);
+  });
   test("one letter off still finds a long word", () => {
     expect(rankBusinesses("grenbergs bagels", rows)[0]?.id).toBe("1");
     expect(rankBusinesses("grenbergs bagels", rows)[0]?.whole).toBe(false);
@@ -104,5 +111,17 @@ describe("a question around a business name (QA-41)", () => {
   });
   test("a question about something else names no business", () => {
     expect(rankBusinesses("is pizza clean in brooklyn", shops).some((h) => h.named)).toBe(false);
+  });
+});
+
+describe("a question is not a business name (QA-193)", () => {
+  const cafes: NameEntry[] = [["n1", "NOI DUE CAFE", "143 W 69TH ST, Manhattan", "A"]];
+  test("a longer word that only starts a name word is not that word", () => {
+    expect(rankBusinesses("is it noisy", cafes)).toEqual([]);
+    expect(rankBusinesses("noi due", cafes)[0]?.id).toBe("n1");
+  });
+  test("the hit says how much of the name was left out", () => {
+    expect(rankBusinesses("noi", cafes)[0]?.rest).toBe(2);
+    expect(rankBusinesses("noi due cafe", cafes)[0]?.rest).toBe(0);
   });
 });

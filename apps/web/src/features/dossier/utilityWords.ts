@@ -1,0 +1,169 @@
+// Internet and energy on the building page, in plain words. Internet comes from the broadband set
+// (FCC National Broadband Map, by 2020 census block: "on this block", never "this building is
+// wired"); the energy grade from the lotstatus set (Local Law 84 benchmarking, the Local Law 33
+// letter worked out from the ENERGY STAR score). Pure, so the server and the tests share it.
+//
+// Both are held back from the live page until first-time-visitor usability testing passes a round:
+// UTILITIES_LIVE turns them on for everyone; ?preview=utilities shows them for checking.
+
+/** Show internet and the energy grade on building pages. Off until first-time-visitor testing passes a round. */
+export const UTILITIES_LIVE = false;
+
+/** [brand, FCC technology code, max down Mbps, max up Mbps, percent of the block's residential locations] */
+export type Offer = [brand: string, tech: number, down: number, up: number, pct: number];
+
+/** The lot's block in the broadband set. */
+export interface BlockInternet {
+  as_of: string | null;
+  offers: Offer[];
+}
+
+export type TechWord = "fiber" | "cable" | "fixed wireless" | "DSL" | "other";
+export function techWord(code: number): TechWord {
+  if (code === 50) return "fiber";
+  if (code === 40) return "cable";
+  if (code >= 70 && code <= 72) return "fixed wireless";
+  if (code === 10) return "DSL";
+  return "other";
+}
+/** Better technology first: fiber, then cable, fixed wireless, DSL. */
+const TECH_RANK: Record<TechWord, number> = { fiber: 0, cable: 1, "fixed wireless": 2, DSL: 3, other: 4 };
+
+/** A provider reported on at least this share of the block's addresses is listed by name; the rest are counted. */
+export const WIDE_PCT = 25;
+/** A technology counts as "on this block" from this share of addresses (the best-internet cell). */
+export const MOST_PCT = 50;
+
+export function speed(mbps: number) {
+  if (mbps >= 1000) {
+    const g = mbps / 1000;
+    return `${Number.isInteger(g) ? g : g.toFixed(1).replace(/\.0$/, "")} Gbps`;
+  }
+  return `${mbps} Mbps`;
+}
+
+export interface InternetRow {
+  brand: string;
+  tech: TechWord;
+  down: number;
+  up: number;
+  pct: number;
+}
+
+export interface InternetView {
+  as_of: string | null;
+  /** The best technology most of the block can get, and its fastest advertised download. */
+  best: { tech: TechWord; down: number } | null;
+  /** Providers on a good share of the block, best technology then fastest first. */
+  rows: InternetRow[];
+  /** Providers reported on only a small part of the block. */
+  fewer: number;
+  /** Is there fiber anywhere on the block? */
+  fiber: "most" | "some" | "none";
+}
+
+export function internetView(b: BlockInternet): InternetView {
+  // One row per brand and technology word (the FCC splits fixed wireless into three codes).
+  const merged = new Map<string, InternetRow>();
+  for (const [brand, code, down, up, pct] of b.offers) {
+    const tech = techWord(code);
+    const k = `${brand}\t${tech}`;
+    const was = merged.get(k);
+    merged.set(
+      k,
+      was
+        ? { brand, tech, down: Math.max(was.down, down), up: Math.max(was.up, up), pct: Math.max(was.pct, pct) }
+        : { brand, tech, down, up, pct },
+    );
+  }
+  const all = [...merged.values()].sort(
+    (a, c) =>
+      TECH_RANK[a.tech] - TECH_RANK[c.tech] || c.down - a.down || c.pct - a.pct || a.brand.localeCompare(c.brand),
+  );
+  const rows = all.filter((r) => r.pct >= WIDE_PCT);
+  const most = all.filter((r) => r.pct >= MOST_PCT && r.tech !== "other");
+  const top = most[0];
+  const best = top
+    ? { tech: top.tech, down: Math.max(...most.filter((r) => r.tech === top.tech).map((r) => r.down)) }
+    : null;
+  const fiber = all.some((r) => r.tech === "fiber" && r.pct >= MOST_PCT)
+    ? "most"
+    : all.some((r) => r.tech === "fiber")
+      ? "some"
+      : "none";
+  return { as_of: b.as_of, best, rows, fewer: all.length - rows.length, fiber };
+}
+
+const MONTH = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+/** "2025-06-30" -> "June 2025". */
+export function asOfWords(d: string | null) {
+  const m = d ? /^(\d{4})-(\d{2})/.exec(d) : null;
+  return m ? `${MONTH[Number(m[2]) - 1]} ${m[1]}` : null;
+}
+
+/** The share of the block's addresses as words a renter reads quickly. */
+export function shareWords(pct: number) {
+  if (pct >= 95) return "nearly every address on the block";
+  if (pct >= 75) return "most of the block";
+  if (pct >= 50) return "over half the block";
+  return "part of the block";
+}
+
+/** The basics cell: the best internet most of the block can get. */
+export function internetCell(v: InternetView) {
+  if (!v.best) return null;
+  return {
+    v: `${v.best.tech === "DSL" ? "DSL" : cap(v.best.tech)} · up to ${speed(v.best.down)}`,
+    sub: "best home internet on this block",
+  };
+}
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** The energy fact from lotstatus. */
+export interface EnergyFact {
+  year?: string | null;
+  score?: number | null;
+  grade?: string | null;
+}
+
+export interface EnergyView {
+  grade: "A" | "B" | "C" | "D";
+  score: number;
+  year: string | null;
+  line: string;
+}
+
+const GRADE_WORDS: Record<EnergyView["grade"], string> = {
+  A: "among the most efficient buildings of its kind",
+  B: "better than most buildings of its kind",
+  C: "about average for its kind",
+  D: "among the least efficient buildings of its kind",
+};
+
+/** The energy grade in words, or null without a scored report (most small buildings never file). */
+export function energyView(e: EnergyFact | null | undefined): EnergyView | null {
+  const g = e?.grade;
+  if (!e || (g !== "A" && g !== "B" && g !== "C" && g !== "D") || e.score == null) return null;
+  return { grade: g, score: e.score, year: e.year ?? null, line: GRADE_WORDS[g] };
+}
+
+export function energyCell(v: EnergyView) {
+  return { v: `Grade ${v.grade}`, sub: v.year ? `city energy grade, ${v.year} report` : "city energy grade" };
+}
+
+/** The search value that shows internet and energy on a building page before they go live. */
+export const PREVIEW = "utilities";
+export const utilitiesOn = (preview?: string) => UTILITIES_LIVE || preview === PREVIEW;

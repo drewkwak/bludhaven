@@ -9,15 +9,16 @@ describe("building files", () => {
     expect(parseBbl("6008350041")).toBeNull();
     expect(parseBbl("1000000041")).toBeNull();
     expect(parseBbl("abc")).toBeNull();
-    expect(isBbl("3018520001")).toBe(true);
-    expect(formatBbl("3018520001")).toBe("3-01852-0001");
-    expect(blockOf("3018520001")).toBe("301852");
+    expect(isBbl("1009720001")).toBe(true);
+    expect(formatBbl("1009720001")).toBe("1-00972-0001");
+    expect(blockOf("1009720001")).toBe("100972");
   });
 
   test("months count from January 2000 and round-trip", () => {
     expect(monthIndex(2000, 1)).toBe(0);
     expect(monthIndex(2026, 11)).toBe(322);
     expect(monthOf(322)).toEqual({ year: 2026, month: 11 });
+    expect(monthOf(monthIndex(1988, 4))).toEqual({ year: 1988, month: 4 });
   });
 
   test("lane sums respect the window", () => {

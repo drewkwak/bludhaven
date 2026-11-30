@@ -17,6 +17,7 @@ import { loadAcs } from "../../lib/rates";
 import { perFor, perThousand, rateText, type Per } from "../../lib/per";
 import { countChange, type EventFrame } from "../../lib/eventFrame";
 import { trend, tractsIn } from "../../lib/stats";
+import { placeUse } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { BootContext, type EventHeadline } from "../timeline/events";
 import { ratioText } from "../dossier/format";
@@ -94,6 +95,7 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
   const rt = v != null ? ratioText(v, typical) : null;
   const ch = v != null && prev != null ? countChange(prev, v) : null;
   const partial = ev.partial === ev.year;
+  const use = placeUse(lvl, id, places);
   const what = ev.catLabel ? `${lower} (${lowerName(ev.catLabel)})` : lower;
 
   return (
@@ -108,6 +110,7 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
               <>. {prev === v ? `The same as in ${ev.year - 1}.` : <>{Number.isFinite(ch.pct) ? `${ch.pct >= 0 ? "Up" : "Down"} ${pct(Math.abs(ch.pct), 0).replace(/^[+−-]/, "")} on ${ev.year - 1}` : `Up from none in ${ev.year - 1}`}{ch.clear ? ", more than chance alone would give." : ", within what chance alone would give."}</>}</>
             ) : "."}
             {st?.rate ? <> That is <b {...stylex.props(s.b)}>{rateText(st.rate.here)}</b> per 1,000 {st.rate.per}{st.rate.city != null ? <>, against {rateText(st.rate.city)} citywide</> : null}.</> : null}
+            {use ? <> Few or no people live here (it's {use}), so these are visitors and workers.</> : null}
           </>
         )}
       </p>
@@ -157,6 +160,14 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
       {GRADED[ev.dataset] ? <Grades dataset={GRADED[ev.dataset]!} id={id} level={lvl} year={ev.year} /> : null}
       {ev.dataset === "restaurants" ? <Restaurants id={id} level={lvl} places={places} /> : null}
       {BUILDING_RECORDS.has(ev.dataset) && lvl !== "nta" ? <Buildings id={id} level={lvl} dataset={ev.dataset} /> : null}
+      {/* Counts click through to their records: where no building page holds them, the
+          publisher's own table is one click away, rather than a number with nothing behind it. */}
+      {!BUILDING_RECORDS.has(ev.dataset) && ev.dataset !== "restaurants" && details?.[ev.dataset]?.sourceUrl ? (
+        <p {...stylex.props(s.mth)}>
+          <a href={details[ev.dataset]!.sourceUrl} target="_blank" rel="noreferrer" {...stylex.props(s.bldg)}>See every record in the city's own table →</a>{" "}
+          {details[ev.dataset]!.source.split(" (")[0]} publishes each one; this count adds up the ones that fall in this {lvl === "zip" ? "ZIP code" : lvl === "nta" ? "neighborhood" : "census tract"}.
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -168,7 +179,7 @@ function perOf(den: string | undefined, dataset: string): Per {
 }
 
 /** Datasets filed against a building: their panel names the buildings behind the count. */
-const BUILDING_RECORDS = new Set(["hpd", "hpdcomplaints", "litigations", "evictions", "dobviol", "dobcomplaints", "ecb", "dob", "dobfilings", "dobbispermits", "dobbisjobs", "cofo", "sales"]);
+const BUILDING_RECORDS = new Set(["311", "hpd", "hpdcomplaints", "litigations", "evictions", "dobviol", "dobcomplaints", "ecb", "dob", "dobfilings", "dobbispermits", "dobbisjobs", "cofo", "sales"]);
 const BUILDINGS_SHOWN = 8;
 
 /**

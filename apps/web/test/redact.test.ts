@@ -5,8 +5,9 @@ describe("redact", () => {
   test.each([
     ["email me at jane.doe+x@gmail.com about rent", "email me at [email] about rent"],
     ["call 212-555-0100 or (718) 555 0199", "call [phone] or [phone]"],
-    ["violations at 475 Tompkins Ave apt 4B", "violations at [address] [unit]"],
+    ["violations at 350 5th Ave apt 4B", "violations at [address] [unit]"],
     ["heat complaints at 10 W 74th St #5C", "heat complaints at [address] [unit]"],
+    ["is 1 Stuyvesant Oval a good building", "is [address] a good building"],
     ["is my landlord John Smith a bad landlord", "is my landlord [name] a bad landlord"],
     ["what does Maria Lopez own", "what does [name] own"],
     ["evictions near Grand Street in Williamsburg", "evictions near Grand Street in Williamsburg"],

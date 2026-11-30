@@ -7,7 +7,7 @@ Status: accepted (2026-11-29)
 The first-timer guide (ADR 0027) asks one question and runs it through the command line. The
 answer then opens in the full workspace: the casefile rail, the question chips, the timeline, the
 legend and the compare panel all appear at once around the verdict. On a phone the verdict starts
-570 to 670 px down an 844 px screen, under a map and a legend (QA-86, QA-92). Karen's design review
+570 to 670 px down an 844 px screen, under a map and a legend (QA-86, QA-92). The usability review
 asks for the answer first and the analyst's controls behind "Explore the data".
 
 Making every view simple would change every shared link and every open branch's tests at once, so

@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { asksHere, handoffHref, hereOf, readHandoff } from "../src/lib/handoff";
 
 test("a page's place comes from its path", () => {
-  expect(hereOf("/b/3018520001")).toBe("bbl:3018520001");
+  expect(hereOf("/b/1009720001")).toBe("bbl:1009720001");
   expect(hereOf("/z/11216")).toBe("zip:11216");
   expect(hereOf("/t/36047028100")).toBe("tract:36047028100");
   expect(hereOf("/n/BK0302")).toBe("nta:BK0302");
@@ -11,15 +11,18 @@ test("a page's place comes from its path", () => {
 
 test("a question round-trips through the hash with its place", () => {
   const href = handoffHref("Are there bedbug reports at this address?", {
-    ref: "bbl:3018520001",
-    label: "475 Tompkins Avenue",
+    ref: "bbl:1009720001",
+    label: "350 5th Avenue",
   });
-  expect(href.startsWith("/#ask=")).toBe(true);
-  expect(readHandoff(href.slice(1))).toEqual({
+  // `via=page` tells the server-drawn page to say "Searching…", not show home; the question stays in the hash.
+  expect(href.startsWith("/?via=page#ask=")).toBe(true);
+  expect(href.split("#")[0]).not.toContain("bedbug");
+  expect(readHandoff(href.slice(href.indexOf("#")))).toEqual({
     q: "Are there bedbug reports at this address?",
-    here: { ref: "bbl:3018520001", label: "475 Tompkins Avenue" },
+    here: { ref: "bbl:1009720001", label: "350 5th Avenue" },
   });
-  expect(readHandoff(handoffHref("rent in bushwick").slice(1))).toEqual({ q: "rent in bushwick" });
+  const h2 = handoffHref("rent in bushwick");
+  expect(readHandoff(h2.slice(h2.indexOf("#")))).toEqual({ q: "rent in bushwick" });
 });
 
 test("a malformed hash hands over nothing, and a bad place is dropped", () => {
@@ -39,8 +42,11 @@ test("questions about the page's own place", () => {
     "what's the rent in this zip code",
     "is this a good building to rent in?",
     "should I rent here",
+    // On a page, "it" is the place on screen (QA-193).
+    "is it noisy",
+    "does it flood",
   ])
     expect(asksHere(q)).toBe(true);
-  for (const q of ["rent in bushwick", "where are the most rat complaints", "475 Tompkins Ave"])
+  for (const q of ["rent in bushwick", "where are the most rat complaints", "350 5th Ave"])
     expect(asksHere(q)).toBe(false);
 });

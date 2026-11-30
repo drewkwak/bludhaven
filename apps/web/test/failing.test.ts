@@ -7,6 +7,12 @@ const row = (camis: string, score: number | null, grade: string | null, failed: 
   toRestaurant([camis, "JOE'S PIZZA", "12 MAIN ST", "11201", "Pizza", -73.9, 40.7, "36047000100", "BK0101", inspected, score, grade, null, null, 2, ["04L", "06C"], failed], FIELDS);
 
 describe("failing restaurants", () => {
+  test("drops a letter grade from before the latest inspection, and the C it set", () => {
+    const at = (graded: string) =>
+      toRestaurant(["9", "X", "1 MAIN ST", "11201", "Pizza", -73.9, 40.7, null, "BK0101", "2025-06-01", 49, "C", graded, null, 2, [], FAIL.grade_c | FAIL.score], FIELDS);
+    expect(at("2023-02-01")).toMatchObject({ grade: null, failed: FAIL.score });
+    expect(at("2025-06-01")).toMatchObject({ grade: "C", failed: FAIL.grade_c | FAIL.score });
+  });
   test("reads a published row by its field names", () => {
     const r = row("1", 31, "C", FAIL.grade_c | FAIL.score);
     expect(r).toMatchObject({ camis: "1", score: 31, grade: "C", critical: 2, codes: ["04L", "06C"], failed: 6 });

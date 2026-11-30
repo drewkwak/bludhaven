@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { binHex } from "@bludhaven/schema";
-import { hexKey } from "../src/lib/encoding";
+import { dotsKey, hexKey } from "../src/lib/encoding";
 import { classOf, hexBreaks, hexView } from "../src/lib/hexView";
 
 test("hex breaks rise strictly and leave the top class to the top 2%", () => {
@@ -23,6 +23,13 @@ test("hexKey finds the category's file, or the dataset's, or nothing", () => {
   expect(hexKey(m, "noise")).toBe("hex.250.noise");
   expect(hexKey(m, "heat")).toBeUndefined();
   expect(hexKey(undefined)).toBeUndefined();
+});
+
+test("dotsKey finds a category's dots only when the pipeline wrote them (few enough places)", () => {
+  const m = { files: { "hex.250.tobacco": "a.json", "dots.tobacco": "b.json" } } as never;
+  expect(dotsKey(m, "tobacco")).toBe("dots.tobacco");
+  expect(dotsKey(m)).toBeUndefined();
+  expect(dotsKey(m, "noise")).toBeUndefined();
 });
 
 test("hexView reads one year and drops empty cells", () => {

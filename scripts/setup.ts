@@ -56,6 +56,8 @@ export interface Deployment {
    * "Chip in" opens, and the month cap that mirrors the AI Gateway spend limit. All public. */
   turnstileSiteKey?: string;
   supportUrl?: string;
+  /** What pays for the site (ADR 0030), each off until set: a direct sponsor line, the ad network, the insurance referral. */
+  money?: { sponsorText?: string; sponsorUrl?: string; ethicalAds?: string; ethicalAdsType?: string; insuranceName?: string; insuranceUrl?: string };
   monthCap?: string;
   /** Cloudflare Access in front of /ops (ADR 0017): the team domain and the application's AUD tag. */
   accessTeam?: string;
@@ -88,6 +90,14 @@ export function deploymentFromEnv(): Deployment | undefined {
     customDomain: hostname(env("CUSTOM_DOMAIN")),
     turnstileSiteKey: env("TURNSTILE_SITE_KEY"),
     supportUrl: httpsUrl(env("ASK_SUPPORT_URL")),
+    money: {
+      sponsorText: env("SPONSOR_TEXT"),
+      sponsorUrl: httpsUrl(env("SPONSOR_URL"), "SPONSOR_URL"),
+      ethicalAds: env("ETHICALADS_PUBLISHER"),
+      ethicalAdsType: env("ETHICALADS_AD_TYPE"),
+      insuranceName: env("INSURANCE_NAME"),
+      insuranceUrl: httpsUrl(env("INSURANCE_URL"), "INSURANCE_URL"),
+    },
     monthCap: env("ASK_MONTH_CAP"),
     accessTeam: env("ACCESS_TEAM_DOMAIN"),
     accessAud: env("ACCESS_AUD"),
@@ -96,9 +106,9 @@ export function deploymentFromEnv(): Deployment | undefined {
 }
 
 /** A public https URL, or a clear error (it is shown to visitors as a link). */
-export function httpsUrl(v: string | undefined): string | undefined {
+export function httpsUrl(v: string | undefined, name = "ASK_SUPPORT_URL"): string | undefined {
   if (!v) return undefined;
-  if (!/^https:\/\/[^\s"<>]+$/.test(v)) throw new Error(`setup: ASK_SUPPORT_URL "${v}" is not an https URL`);
+  if (!/^https:\/\/[^\s"<>]+$/.test(v)) throw new Error(`setup: ${name} "${v}" is not an https URL`);
   return v;
 }
 
@@ -129,6 +139,12 @@ export function webConfig(base: Record<string, unknown>, tilesBase: Record<strin
       INDEXING: d.indexing ?? "",
       TURNSTILE_SITE_KEY: d.turnstileSiteKey ?? "",
       ASK_SUPPORT_URL: d.supportUrl ?? "",
+      SPONSOR_TEXT: d.money?.sponsorText ?? "",
+      SPONSOR_URL: d.money?.sponsorUrl ?? "",
+      ETHICALADS_PUBLISHER: d.money?.ethicalAds ?? "",
+      ETHICALADS_AD_TYPE: d.money?.ethicalAdsType ?? "",
+      INSURANCE_NAME: d.money?.insuranceName ?? "",
+      INSURANCE_URL: d.money?.insuranceUrl ?? "",
       ASK_MONTH_CAP: d.monthCap ?? "",
       ACCESS_TEAM_DOMAIN: d.accessTeam ?? "",
       ACCESS_AUD: d.accessAud ?? "",

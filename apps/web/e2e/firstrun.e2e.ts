@@ -1,7 +1,9 @@
 // The first things a new visitor types: the examples under the command line, an address inside a
 // sentence, Enter before the suggestions arrive, and a ZIP code alone.
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { commandLine, open } from "./helpers";
+
+const guideBox = (guide: Locator) => guide.getByLabel("Type an address, a place or a question");
 
 test("the empty command line shows working examples, each saying what it opens", async ({ page }) => {
   await open(page, "/?explore=1");
@@ -21,23 +23,23 @@ test("the empty command line shows working examples, each saying what it opens",
 test("an example runs on Enter", async ({ page }) => {
   await open(page, "/?explore=1");
   await commandLine(page).focus();
-  // "11216" is the sixth example.
+  // "10001" is the sixth example.
   for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/z\/11216$/);
+  await expect(page).toHaveURL(/\/z\/10001$/);
 });
 
 test("a ZIP code alone opens its page", async ({ page }) => {
   await open(page, "/?explore=1");
-  await commandLine(page).fill("11216");
+  await commandLine(page).fill("10001");
   await commandLine(page).press("Enter");
-  await expect(page).toHaveURL(/\/z\/11216$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("ZIP 11216");
+  await expect(page).toHaveURL(/\/z\/10001$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("ZIP 10001");
 });
 
 test("an address inside a question opens its building", async ({ page }) => {
   await open(page, "/?explore=1");
-  await commandLine(page).fill("is 475 Tompkins Ave a good building to rent in?");
+  await commandLine(page).fill("is 1 Stuyvesant Oval a good building to rent in?");
   await commandLine(page).press("Enter");
   // A judgment question answers with a verdict first (QA-74), then the evidence and the building's page.
   const verdict = page.getByRole("region", { name: "Is it a good building to rent in" });
@@ -46,32 +48,40 @@ test("an address inside a question opens its building", async ({ page }) => {
   // The chips and the legend are about the building, not citywide rent (QA-86).
   const chips = page.getByRole("group", { name: "The question, as chips" });
   await expect(chips).toContainText("building records");
-  await expect(chips).toContainText("475 Tompkins Avenue, Brooklyn");
+  await expect(chips).toContainText("1 Stuyvesant Oval, Manhattan");
   await expect(chips).not.toContainText(/rent change|all five boroughs/);
   await expect(page.getByRole("region", { name: "Legend and timeline" })).toContainText("Verdict:");
   await verdict.getByRole("link", { name: /Every record for/ }).click();
-  await expect(page).toHaveURL(/\/b\/3018520001/);
+  await expect(page).toHaveURL(/\/b\/1009720001\?a=1\+Stuyvesant\+Oval/);
 });
 
 test("a sunlight question opens the building's sun view on the shortest day", async ({ page }) => {
   await open(page, "/?explore=1");
   // The search box says it can answer this before anyone asks.
   await expect(commandLine(page)).toHaveAttribute("placeholder", /sunlight/);
-  await commandLine(page).fill("how much sun does 475 Tompkins Ave get?");
+  await commandLine(page).fill("how much sun does 1 Stuyvesant Oval get?");
   await commandLine(page).press("Enter");
-  await expect(page).toHaveURL(/\/b\/3018520001.*#sunlight$/);
+  await expect(page).toHaveURL(/\/b\/1009720001.*#sunlight$/);
   await expect(page.getByRole("button", { name: "Sunlight", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("button", { name: "Dec 21" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("Enter on an address before the suggestions arrive still opens it", async ({ page }) => {
   await open(page, "/?explore=1");
-  await commandLine(page).fill("475 Tompkins Ave");
+  await commandLine(page).fill("1 Stuyvesant Oval");
   await commandLine(page).press("Enter");
-  await expect(page).toHaveURL(/\/b\/3018520001/);
+  await expect(page).toHaveURL(/\/b\/1009720001/);
 });
 
-test("a first visit opens on the guide: pick a goal, fill the blank, get the answer (ADR 0027)", async ({ page }) => {
+test("Enter on an address after the suggestions arrive opens the highlighted one (QA-125)", async ({ page }) => {
+  await open(page, "/?explore=1");
+  await commandLine(page).fill("1 Stuyvesant Oval");
+  await expect(page.getByRole("option", { name: /1 Stuyvesant Oval/i }).first()).toBeVisible({ timeout: 15_000 });
+  await commandLine(page).press("Enter");
+  await expect(page).toHaveURL(/\/b\/1009720001/, { timeout: 15_000 });
+});
+
+test("a first visit opens on the guide: one open box, asked exactly as typed (ADR 0027)", async ({ page }) => {
   await open(page, "/");
   const guide = page.getByRole("region", { name: "Start here" });
   await expect(guide).toBeVisible();
@@ -79,25 +89,33 @@ test("a first visit opens on the guide: pick a goal, fill the blank, get the ans
   await expect(commandLine(page)).toBeHidden();
   await expect(page.getByRole("button", { name: "Table" })).toBeHidden();
   await page.screenshot({ path: "test-results/home-guide.png" });
-  await guide.getByRole("radio", { name: /Safety/ }).check();
-  await guide.getByLabel("Neighborhood, ZIP code or address").fill("Bushwick");
-  await expect(guide).toContainText("Is Bushwick safe?");
+  // An example fills the box with its whole question; nothing is picked ahead.
+  await guide.getByRole("button", { name: /^Is Bushwick safe\?/ }).click();
+  await expect(guideBox(guide)).toHaveValue("Is Bushwick safe?");
   await guide.getByRole("button", { name: /Get the answer/ }).click();
-  await expect(page).toHaveURL(/q=is\+Bushwick\+safe/);
+  await expect(page).toHaveURL(/q=Is\+Bushwick\+safe/);
   await expect(guide).toBeHidden();
+});
+
+test("whatever is typed in the guide is asked as typed, never wrapped in a template", async ({ page }) => {
+  await open(page, "/");
+  const guide = page.getByRole("region", { name: "Start here" });
+  await guideBox(guide).fill("noise complaints");
+  await guideBox(guide).press("Enter");
+  await expect(page).toHaveURL(/q=noise\+complaints(&|$)/);
+  await expect(page).not.toHaveURL(/good\+building/);
 });
 
 test("a question from the guide opens as the answer on its own; Explore the data opens the workspace (ADR 0029)", async ({ page }) => {
   await open(page, "/");
   const guide = page.getByRole("region", { name: "Start here" });
-  await guide.getByRole("radio", { name: /Safety/ }).check();
-  await guide.getByLabel("Neighborhood, ZIP code or address").fill("Bushwick");
+  await guideBox(guide).fill("is Bushwick safe");
   await guide.getByRole("button", { name: /Get the answer/ }).click();
   await expect(page).toHaveURL(/simple=1/);
   const bar = page.getByRole("navigation", { name: "This answer" });
   await expect(bar).toBeVisible();
-  // No casefile, no chips, no timeline: the command line, the map and the answer.
-  await expect(page.getByRole("navigation", { name: "Casefile" })).toHaveCount(0);
+  // No sidebar, no chips, no timeline: the command line, the map and the answer.
+  await expect(page.getByRole("navigation", { name: "Layers" })).toHaveCount(0);
   await expect(page.getByRole("group", { name: "The question, as chips" })).toHaveCount(0);
   await expect(commandLine(page)).toBeVisible();
   // A second question keeps the simple view.
@@ -111,22 +129,21 @@ test("a question from the guide opens as the answer on its own; Explore the data
   await expect(page.getByRole("group", { name: "The question, as chips" })).toBeVisible();
 });
 
-test("Enter on the empty blank asks for an address instead of answering the example (QA-107)", async ({ page }) => {
+test("Enter on the empty box asks for something to type instead of answering an example (QA-107)", async ({ page }) => {
   await open(page, "/");
   const guide = page.getByRole("region", { name: "Start here" });
-  await guide.getByLabel("Address").press("Enter");
+  await guideBox(guide).press("Enter");
   await expect(guide).toContainText("Type one first");
   await expect(page).not.toHaveURL(/q=/);
-  await expect(guide.getByLabel("Address")).toBeFocused();
+  await expect(guideBox(guide)).toBeFocused();
 });
 
-test("the Sunlight goal opens the building's sunlight on its own, with everything else one link away (QA-116, QA-118)", async ({ page }) => {
+test("the sunlight example opens the building's sunlight on its own, with everything else one link away (QA-116, QA-118)", async ({ page }) => {
   await open(page, "/");
   const guide = page.getByRole("region", { name: "Start here" });
-  await guide.getByRole("radio", { name: /Sunlight/ }).check();
-  await guide.getByLabel("Address").fill("475 Tompkins Ave");
-  await guide.getByLabel("Address").press("Enter");
-  await expect(page).toHaveURL(/\/b\/3018520001\?.*simple=1.*#sunlight$/);
+  await guide.getByRole("button", { name: /^How much sun does/ }).click();
+  await guideBox(guide).press("Enter");
+  await expect(page).toHaveURL(/\/b\/1009720001\?.*simple=1.*#sunlight$/);
   await expect(page.getByRole("button", { name: "Sunlight", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#sunlight")).toBeVisible();
   await expect(page.getByRole("complementary", { name: "Connected records" })).toHaveCount(0);
@@ -136,38 +153,126 @@ test("the Sunlight goal opens the building's sunlight on its own, with everythin
   await expect(page.locator("#card")).toBeVisible();
 });
 
-test("an address in the building blank asks for that building's verdict", async ({ page }) => {
+test("an address typed in the guide opens that home's report", async ({ page }) => {
   await open(page, "/");
   const guide = page.getByRole("region", { name: "Start here" });
-  await guide.getByLabel("Address").fill("475 Tompkins Ave");
-  await guide.getByLabel("Address").press("Enter");
-  await expect(page).toHaveURL(/e=lot%3A3018520001/);
+  await guideBox(guide).fill("1 Stuyvesant Oval");
+  await guideBox(guide).press("Enter");
+  await expect(page).toHaveURL(/\/b\/1009720001\?.*#home-report$/);
 });
 
 test("Explore the data opens the full workspace", async ({ page }) => {
   await open(page, "/");
   await page.getByRole("button", { name: "Explore the data" }).click();
   await expect(page).toHaveURL(/explore=1/);
+  // A first-timer starts on rent in dollars, not its change after inflation with margins of error.
+  await expect(page).toHaveURL(/lens=amount/);
   await expect(commandLine(page)).toBeVisible();
   await expect(page.getByRole("region", { name: "New here" })).toContainText("Every public record about a New York City place");
 });
 
-test("a returning visitor reaches their saved cases from the home page (QA-56)", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("bh-saved", JSON.stringify([{ id: "c1", name: "Rats in Bushwick", at: Date.now(), steps: [] }])));
+test("a returning visitor finds their recent searches on the home page and in the search box", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("bh-recent", JSON.stringify(["rats in Bushwick"])));
+  await open(page, "/");
+  const guide = page.getByRole("region", { name: "Start here" });
+  await expect(guide.getByRole("group", { name: "Your recent searches, on this device" })).toContainText("rats in Bushwick");
   await open(page, "/?explore=1");
-  await page.getByRole("button", { name: "Saved · 1" }).or(page.getByRole("link", { name: "Saved · 1" })).click();
-  await expect(page.getByRole("tab", { name: "Saved" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("navigation", { name: "Casefile" })).toContainText("Rats in Bushwick");
+  // The workspace has no sidebar until Layers is asked for.
+  await expect(page.getByRole("navigation", { name: "Layers" })).toHaveCount(0);
+  await commandLine(page).focus();
+  await expect(page.getByRole("listbox", { name: "Examples" }).getByRole("option").first()).toContainText("rats in Bushwick");
 });
 
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   test("a building verdict opens the sheet on it, above the fold (QA-86)", async ({ page }) => {
     await open(page, "/?explore=1");
-    await commandLine(page).fill("is 475 Tompkins Ave a good building to rent in?");
+    await commandLine(page).fill("is 1 Stuyvesant Oval a good building to rent in?");
     await commandLine(page).press("Enter");
     const h = page.getByRole("region", { name: "Is it a good building to rent in" }).getByRole("heading", { level: 2 });
     await expect(h).toHaveText(/^(Mostly yes|Mixed|Think twice|Hard to say): /, { timeout: 30_000 });
     await expect.poll(async () => (await h.boundingBox())?.y ?? 9999).toBeLessThan(400);
   });
+  test("a building page's search box is thumb-sized, doesn't zoom the page, and shows no ⌘K", async ({ page }) => {
+    await open(page, "/b/1009720001");
+    const box = page.getByRole("searchbox", { name: /^Ask about / });
+    const [size, height] = await box.evaluate((e) => [getComputedStyle(e).fontSize, e.closest("form")!.getBoundingClientRect().height]);
+    expect(size).toBe("16px");
+    expect(height).toBeGreaterThanOrEqual(44);
+    await expect(page.getByRole("search").getByText("⌘K")).toBeHidden();
+  });
+  test("the map key folds under 'What is this number?', so the answer comes up sooner", async ({ page }) => {
+    await open(page, "/?layers=rent,boro&lens=amount&simple=1&q=rent");
+    const legend = page.getByRole("region", { name: "Legend and timeline" });
+    const about = legend.getByRole("button", { name: "What is this number?" });
+    await expect(about).toBeVisible({ timeout: 30_000 });
+    await expect(legend.getByLabel("Also on the map")).toBeHidden();
+    await about.click();
+    await expect(legend.getByLabel("Also on the map")).toBeVisible();
+  });
+  test("a long recent search stays on the screen, cut short instead of running off it", async ({ page }) => {
+    const long = "which neighborhoods have the most rat complaints per resident across all five boroughs";
+    await page.addInitScript((q) => localStorage.setItem("bh-recent", JSON.stringify([q])), long);
+    await open(page, "/");
+    const chip = page.getByRole("group", { name: "Your recent searches, on this device" }).getByRole("button", { name: long });
+    await expect(chip).toBeVisible();
+    const box = await chip.boundingBox();
+    expect((box?.x ?? 0) + (box?.width ?? 9999)).toBeLessThanOrEqual(390);
+  });
+  test("a place question from the guide opens with its answer above Add a measure", async ({ page }) => {
+    await open(page, "/");
+    const guide = page.getByRole("region", { name: "Start here" });
+    await guideBox(guide).fill("noise complaints in Bushwick");
+    await guideBox(guide).press("Enter");
+    const add = page.getByRole("region", { name: "Add a measure" });
+    await expect(add).toHaveCount(1, { timeout: 30_000 });
+    // The answer follows the answer's own links at once; Add a measure comes after it.
+    const next = await page.getByRole("navigation", { name: "This answer" }).evaluate((n) => n.nextElementSibling?.getAttribute("aria-label") ?? "");
+    expect(next).not.toBe("Add a measure");
+  });
+});
+
+test("Back from a question typed on a building page returns to that building", async ({ page }) => {
+  await open(page, "/b/1009720001");
+  const box = page.getByRole("searchbox", { name: /^Ask about / });
+  await box.fill("noise complaints in Bushwick");
+  await box.press("Enter");
+  await expect(page).toHaveURL(/q=noise/, { timeout: 30_000 });
+  await page.getByRole("button", { name: "Back one step" }).first().click();
+  await expect(page).toHaveURL(/\/b\/1009720001/, { timeout: 30_000 });
+});
+
+test("a shared link with a map position opens the map there, not the guide", async ({ page }) => {
+  await open(page, "/?z=15.00/40.7318/-73.9772");
+  await expect(page.getByRole("application", { name: /Map of New York City/ })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("region", { name: "Start here" })).toHaveCount(0);
+  await expect(page).toHaveURL(/z=15/);
+});
+
+test("← Back takes one step back: from an answer to the guide it was asked from", async ({ page }) => {
+  await open(page, "/");
+  const guide = page.getByRole("region", { name: "Start here" });
+  await guideBox(guide).fill("is Bushwick safe");
+  await guideBox(guide).press("Enter");
+  await expect(page).toHaveURL(/q=is\+Bushwick\+safe/);
+  // Back sits with the answer, not in the top bar by the name and Layers.
+  await expect(page.getByRole("banner").getByRole("button", { name: "Back one step" })).toHaveCount(0);
+  await page.getByRole("navigation", { name: "This answer" }).getByRole("button", { name: "Back one step" }).click();
+  await expect(page.getByRole("region", { name: "Start here" })).toBeVisible();
+  await expect(page).not.toHaveURL(/q=/);
+});
+
+test("a measure typed in the guide opens it as typed (noise complaints)", async ({ page }) => {
+  await open(page, "/");
+  const guide = page.getByRole("region", { name: "Start here" });
+  await guideBox(guide).fill("noise complaints");
+  await guideBox(guide).press("Enter");
+  await expect(page).toHaveURL(/layers=311/);
+});
+
+test("the browser's Back to the home page opens the guide, even with the map moved (QA-150)", async ({ page }) => {
+  // This tab showed the guide at this URL before (its map moves wrote z): Back or a reload is not a shared link.
+  await page.addInitScript(() => sessionStorage.setItem("bh-guide-at", "?z=10.20%2F40.7000%2F-73.9400"));
+  await open(page, "/?z=10.20%2F40.7000%2F-73.9400");
+  await expect(page.getByRole("region", { name: "Start here" })).toBeVisible();
 });

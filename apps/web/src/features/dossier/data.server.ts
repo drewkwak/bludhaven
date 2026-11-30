@@ -11,16 +11,25 @@ import { keptHit } from "../../lib/timing.server";
 import type { Places } from "../../lib/data";
 import type { BuildingView, NetworkRecord, NetworkSummary, NetworkView, PlaceEvents, PlaceKind, PlaceView, RentSeries } from "./types";
 import { blockNeighbors, placeLinks } from "./links";
+import { lotListedAt } from "./listedLot";
 import { basemapBase, placeMapSrc, streetMapSrc } from "./stage/streetmap.server";
 import { groundSrc } from "../owners/ground.server";
 import { isStandoutArea, isStandoutBlock, STANDOUT_MIN_HOMES, type StandoutLevel } from "@bludhaven/schema";
 import { lotShown, lotStandoutFacts, lotStandoutSentence, shownOf, standoutFacts, standoutSentence } from "../../lib/standouts";
 import type { Worth } from "./types";
 import { median, stand } from "./stand";
+import { mergeLots } from "./placeLots";
+import { isResidentialNta } from "../../lib/view";
 import { decodeRing, footXY } from "@bludhaven/schema/footprints";
 import { planTileKey, planTilesNear, type PlanTile } from "@bludhaven/schema/planned";
 import type { PlanNear } from "./types";
 import { standingOf } from "../../lib/landlords";
+import type { LotSunFile } from "./stage/hologram/lotsun";
+import { homeOf, housingKind, type LotStatus } from "./headlines";
+import { energyCell, energyView, internetCell, internetView, utilitiesOn, type BlockInternet, type Offer } from "./utilityWords";
+import { subwayFacts, type SubwayFacts, type SubwayIndex } from "../../lib/subway";
+import { cellsAround, type NearbyRow } from "./betterNearby";
+import { lifeOf, moreLoans, type LotDeeds } from "./life";
 
 const LIVE_MS = 60_000;
 // A place page reads about 25 files (a dataset manifest, ids and a cube for each of a dozen
@@ -87,12 +96,15 @@ const COUNTY_BORO: Record<string, string> = { "36061": "1", "36005": "2", "36047
  * (upper of the two). Worked out once per cube, not on every page: it sorts every area.
  */
 const typicals = new WeakMap<Cube, (number | null)[]>();
-function typicalOf(c: Cube, scale: number, how: "median" | "middle" = "median") {
+function typicalOf(c: Cube, scale: number, how: "median" | "middle" = "median", ids?: readonly string[]) {
   let m = typicals.get(c);
   if (!m) {
+    // Only neighborhoods people live in: parks, cemeteries and airports pulled the typical
+    // neighborhood's crime complaints down to 1,643 from 2,372 (place audit, cause B).
+    const keep = ids ? ids.map((id) => isResidentialNta(id)) : undefined;
     m = c.years.map((y) => {
       const xs: number[] = [];
-      for (let j = 0; j < y.value.length; j++) if (y.value[j] !== NO_VALUE) xs.push(y.value[j]! * scale);
+      for (let j = 0; j < y.value.length; j++) if (y.value[j] !== NO_VALUE && (!keep || keep[j])) xs.push(y.value[j]! * scale);
       if (how === "median") return median(xs);
       xs.sort((a, b) => a - b);
       return xs.length ? xs[Math.floor(xs.length / 2)]! : null;
@@ -183,7 +195,7 @@ function standing(c: Cube, i: number, scale: number, points: RentSeries["points"
 
 /** Yearly counts for a place from the event datasets that have its level, with the city total. */
 const PLACE_EVENTS: { ds: string; label?: string }[] = [
-  { ds: "hpd", label: "HPD violations" }, { ds: "hpdcomplaints", label: "HPD complaints" }, { ds: "litigations", label: "Housing court cases" },
+  { ds: "hpd", label: "HPD violations" }, { ds: "hpdcomplaints", label: "Problems reported to HPD" }, { ds: "litigations", label: "Housing court cases" },
   { ds: "evictions", label: "Evictions" }, { ds: "dobviol", label: "DOB violations" }, { ds: "ecb", label: "ECB violations" },
   { ds: "dob", label: "Permits issued (DOB NOW)" }, { ds: "sales", label: "Sales" }, { ds: "311x", label: "311 requests" },
   { ds: "nypd", label: "Crime complaints" }, { ds: "collisions", label: "Crashes" },
@@ -201,7 +213,7 @@ async function eventsFor(level: "tract" | "nta" | "zip", id: string): Promise<Pl
     const scale = c.scale ?? 1;
     const here = seriesAt(cb, i, scale);
     // The median area, so a count reads against a typical place of the same kind.
-    const typical = typicalOf(cb, scale, "middle");
+    const typical = typicalOf(cb, scale, "middle", level === "nta" ? list : undefined);
     const h = m.headline as { partialYear?: number | null; throughDate?: string | null } | undefined;
     return {
       ds, label: label ?? indexEntry(ds)?.name ?? ds, unit: c.measure,
@@ -245,7 +257,14 @@ async function worthOfLot(bbl: string): Promise<Worth | null> {
 /** One block file (hashed, so kept). */
 export const blockFile = (path: string) => immutable(path, () => json<BlockFile>(path));
 
-export async function loadBuilding(bbl: string): Promise<BuildingView | { missing: "data" | "lot" }> {
+/** The lot on the same block that the city lists under the asked address, when this lot isn't listed under it. */
+export async function listedElsewhere(bbl: string, asked: string): Promise<string | undefined> {
+  const b = await buildingsFiles();
+  const block = b && (await blockFile(`${b.lots}${blockOf(bbl)}.json`).catch(() => undefined));
+  return block ? lotListedAt(block, bbl, asked) : undefined;
+}
+
+export async function loadBuilding(bbl: string, opts: { preview?: string } = {}): Promise<BuildingView | { missing: "data" | "lot" }> {
   const b = await buildingsFiles();
   if (!b) return { missing: "data" };
   const block = await blockFile(`${b.lots}${blockOf(bbl)}.json`);
@@ -264,10 +283,25 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
     openViolationsAt(bbl).catch(() => null),
     manifest("footprints").catch(() => undefined),
   ]);
-  const planned = lot.lon != null && lot.lat != null && foot ? await plannedNear(bbl, lot.lon, lot.lat).catch(() => null) : null;
+  const at: [number, number] | null = lot.lon != null && lot.lat != null ? [lot.lon, lot.lat] : null;
+  // lotfacts for the home report; imported here, not at the top, since compare's loader imports this file.
+  const showUtil = utilitiesOn(opts.preview);
+  const [planned, near, status, nearby, deeds, internet, sun] = await Promise.all([
+    at && foot ? plannedNear(bbl, at[0], at[1]).catch(() => null) : Promise.resolve(null),
+    import("../compare/data.server").then((m) => m.lotNear(bbl, at)).catch(() => null),
+    lotStatus(bbl).catch(() => null),
+    at && (lot.u ?? 0) >= 6 ? nearbyRows(b.m.files?.nearby, at).catch(() => null) : Promise.resolve(null),
+    lotDeeds(bbl).catch(() => null),
+    showUtil ? lotInternet(bbl).catch(() => null) : Promise.resolve(null),
+    at && foot ? lotSun(bbl).catch(() => null) : Promise.resolve(null),
+  ]);
+  const [subway, asp] = await Promise.all([
+    at ? subwayAt(at, near?.station?.id, near?.station?.m).catch(() => null) : null,
+    at ? import("../park/data.server").then((m) => m.aspNear(at[0], at[1], 2)).catch(() => null) : null,
+  ]);
   const tr = lot.t ? pl?.tract[lot.t] : undefined;
   const h = b.m.headline as BuildingView["meta"];
-  return {
+  const view: BuildingView = {
     bbl, lot,
     place: {
       tract: lot.t, tractName: tr?.[0] ?? null, nta: tr?.[1] ?? null, ntaName: tr ? (pl?.nta[tr[1]]?.[0] ?? null) : null,
@@ -283,9 +317,96 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
     openViol,
     footprints: lot.lon != null && lot.lat != null ? (foot?.files?.cells ?? null) : null,
     planned,
+    near,
+    status,
+    subway,
+    asp,
+    utilities: showUtil
+      ? { internet: internet ? internetView(internet) : null, energy: energyView(status?.energy), nycha: housingKind(lot) === "public", homes: housingKind(lot) !== "none" }
+      : null,
+    housing: housingKind(lot),
+    sun,
     map: tiles && lot.lon != null && lot.lat != null ? streetMapSrc(bbl, tiles, b.lots) : null,
     meta: { ...h, refreshed: b.m.refreshed_at },
   };
+  // "Now" is the year the building files were built.
+  const year = new Date(b.m.refreshed_at).getUTCFullYear();
+  const events = lifeOf(lot, status, deeds?.lot, near?.flood?.sandy, year);
+  const life = events.length >= 3 ? { events, through: deeds?.through ?? null, loans: moreLoans(deeds?.lot) } : null;
+  const sale = deeds?.lot?.sales?.find((x) => x[1] > 1000);
+  const lastDeed = sale ? { d: sale[0], usd: sale[1], lots: sale[2], part: sale[3] != null && sale[3] < 100 } : null;
+  const home = homeOf(view, nearby, deeds?.lot ?? null);
+  const u = view.utilities;
+  if (u) {
+    // The basics row names the best internet on the block and the energy grade; #utilities has the rest.
+    const net = u.internet && u.homes ? internetCell(u.internet) : null;
+    home.basics = { ...home.basics, ...(net ? { internet: net } : {}), ...(u.energy ? { energy: energyCell(u.energy) } : {}) };
+  }
+  return { ...view, home, life, lastDeed };
+}
+
+/** The lot's sun worked out ahead (the lotsun set), with the days it is for; null when the set or lot isn't there. */
+async function lotSun(bbl: string): Promise<BuildingView["sun"]> {
+  const m = await manifest("lotsun").catch(() => undefined);
+  const dir = m?.files?.lots;
+  const h = m?.headline as { winter?: string; summer?: string } | undefined;
+  if (!dir || !h?.winter || !h.summer) return null;
+  const path = `${dir}${bbl.slice(0, 6)}.json`;
+  const f = await immutable(path, () => json<LotSunFile>(path));
+  const lot = f?.lots?.[bbl];
+  return lot ? { lot, days: { winter: h.winter, summer: h.summer } } : null;
+}
+
+/** The lot's deeds and loans from the lotdeeds set (one file per tax block), and the day ACRIS records run through. */
+async function lotDeeds(bbl: string): Promise<{ lot: LotDeeds | null; through: string | null } | null> {
+  const files = (await manifest("lotdeeds").catch(() => undefined))?.files;
+  if (!files?.lots) return null;
+  const path = `${files.lots}${bbl.slice(0, 6)}.json`;
+  const [f, idx] = await Promise.all([
+    immutable(path, () => json<{ lots?: Record<string, LotDeeds> }>(path)),
+    files.index ? immutable(files.index, () => json<{ through?: string }>(files.index!)).catch(() => undefined) : undefined,
+  ]);
+  return { lot: f?.lots?.[bbl] ?? null, through: idx?.through ?? null };
+}
+
+/** The rental buildings in the nine nearby-grid cells around a point (betterNearby.ts), or null without the grid. */
+async function nearbyRows(dir: string | undefined, at: [number, number]): Promise<NearbyRow[] | null> {
+  if (!dir) return null;
+  const cells = await Promise.all(
+    cellsAround(at[0], at[1]).map((k) => {
+      const path = `${dir}${k}.json`;
+      return immutable(path, () => json<{ b?: NearbyRow[] }>(path)).catch(() => undefined);
+    }),
+  );
+  return cells.flatMap((c) => c?.b ?? []);
+}
+
+/** The subway from this address (the subway set: one index file, kept), or null when the set isn't there. */
+async function subwayAt(at: [number, number], homeId?: string, homeM?: number): Promise<SubwayFacts | null> {
+  const path = (await manifest("subwayfacts").catch(() => undefined))?.files?.index;
+  if (!path) return null;
+  const ix = await immutable(path, () => json<SubwayIndex>(path));
+  return ix ? subwayFacts(ix, at, homeId, homeM) : null;
+}
+
+/** Internet on the lot's 2020 census block (broadband set, one file per tax block), or null when the set or lot isn't there. */
+async function lotInternet(bbl: string): Promise<BlockInternet | null> {
+  const dir = (await manifest("broadband").catch(() => undefined))?.files?.lots;
+  if (!dir) return null;
+  const path = `${dir}${blockOf(bbl)}.json`;
+  const f = await immutable(path, () => json<{ as_of?: string | null; cb?: Record<string, Offer[]>; lots?: Record<string, string> }>(path));
+  const cb = f?.lots?.[bbl];
+  const offers = cb ? f?.cb?.[cb] : undefined;
+  return offers ? { as_of: f?.as_of ?? null, offers } : null;
+}
+
+/** The lot's facts from the lotstatus set (one file per tax block), or null when the set or lot isn't there. */
+async function lotStatus(bbl: string): Promise<LotStatus | null> {
+  const dir = (await manifest("lotstatus").catch(() => undefined))?.files?.lots;
+  if (!dir) return null;
+  const path = `${dir}${bbl.slice(0, 6)}.json`;
+  const f = await immutable(path, () => json<{ lots?: Record<string, LotStatus> }>(path));
+  return f?.lots?.[bbl] ?? null;
 }
 
 /** How far the planned set looks around a lot, metres, and how many it sends. */
@@ -325,7 +446,7 @@ async function plannedNear(bbl: string, lon: number, lat: number): Promise<PlanN
       if (d > Math.min(PLAN_REACH_M, 6 * h)) continue;
       const cx = r.reduce((a, p) => a + p[0], 0) / r.length - x, cy = r.reduce((a, p) => a + p[1], 0) / r.length - y;
       const side = COMPASS[Math.round(((Math.atan2(cx, cy) * 180) / Math.PI + 360) % 360 / 45) % 8]!;
-      out.push({ job, address, stories, heightM: h, status, since, distM: Math.round(d), side, cell, rings });
+      out.push({ job, bbl: b, address, stories, heightM: h, status, since, distM: Math.round(d), side, cell, rings });
     }
   return out.sort((a, b) => a.distM - b.distM).slice(0, PLAN_MAX);
 }
@@ -408,8 +529,8 @@ export async function loadNetwork(id: string): Promise<NetworkView | { missing: 
   const f = await networkFile(o.networks, id);
   if (!f) return { missing: "network" };
   const h = o.m.headline as { networks?: number } | undefined;
-  const geo = await manifest("geo");
-  return { file: f, refreshed: o.m.refreshed_at, networks: h?.networks ?? null, city: o.m.files?.city ? `/pub/${o.m.files.city}?type=svg` : null, ground: groundSrc(geo?.tiles?.borough) };
+  const [geo, record] = await Promise.all([manifest("geo"), recordOf(f.id).catch(() => null)]);
+  return { file: f, refreshed: o.m.refreshed_at, networks: h?.networks ?? null, city: o.m.files?.city ? `/pub/${o.m.files.city}?type=svg` : null, ground: groundSrc(geo?.tiles?.borough), record };
 }
 
 // Finished place views, by data version: a second visit to a place, or a client navigation back to
@@ -471,7 +592,7 @@ async function buildPlace(kind: PlaceKind, id: string): Promise<PlaceView | { mi
   const [rent, events, lots, childRent, worth] = await Promise.all([
     early?.rent ?? rentFor(kind, id),
     evP,
-    early?.lots,
+    early?.lots ?? (kind === "nta" ? bP.then((b) => (b?.places ? ntaLots(b.places, children.map((c) => c.id)) : undefined)).catch(() => undefined) : undefined),
     kind === "nta" ? childRents(children.map((c) => c.id)) : Promise.resolve({} as Record<string, { v: number | null; m: number | null; top: boolean }>),
     evP.then((ev) => worthOf(kind, id, new Set(ev.map((e) => e.ds)))).catch(() => null),
   ]);
@@ -488,6 +609,19 @@ async function buildPlace(kind: PlaceKind, id: string): Promise<PlaceView | { mi
     ...links,
   };
 }
+
+/**
+ * A neighborhood's homes and busiest buildings, from its tracts' files: the buildings set publishes
+ * tracts and ZIP codes only, so no neighborhood page showed Homes or Most active buildings (place
+ * audit, cause P). Ranked the way a tract's are: HPD violations, then records of any kind.
+ */
+export async function ntaLots(base: string, tracts: readonly string[]): Promise<PlaceLots | undefined> {
+  const files = await Promise.all(tracts.map((t) => json<PlaceLots>(`${base}tract/${t}.json`).catch(() => undefined)));
+  const got = files.filter((f): f is PlaceLots => !!f);
+  if (!got.length) return undefined;
+  return mergeLots(got);
+}
+
 
 /** The latest rent for each tract of a neighborhood, from the same series cube. */
 async function childRents(tracts: string[]) {

@@ -30,7 +30,8 @@ export function StandRow({ s: st, title, of, name, stack = false, hideValue = fa
   // The axis runs from the 1st to the 99th percentile, widened to keep the place's bracket in view.
   const a = Math.min(st.q[1]!, st.lo), b = Math.max(st.q[99]!, st.hi);
   const pad = (b - a) * 0.02;
-  const d0 = a - pad, d1 = b + pad;
+  // A count never reads below zero at the axis's end (QA-196: "-1,031" under a ZIP's 311 strip).
+  const d0 = st.kind === "count" && a >= 0 ? Math.max(0, a - pad) : a - pad, d1 = b + pad;
   const X = (v: number) => ((Math.min(d1, Math.max(d0, v)) - d0) / (d1 - d0 || 1)) * W;
   const ramp = st.kind === "amount" ? palettes.dark.amount : st.kind === "count" ? palettes.dark.count : palettes.dark.change;
   const edges = [d0, ...st.breaks.filter((x) => x > d0 && x < d1), d1];
@@ -63,12 +64,14 @@ export function StandRow({ s: st, title, of, name, stack = false, hideValue = fa
           <line x1={X(typical)} x2={X(typical)} y1={RAMP_Y - 4} y2={RAMP_Y + RAMP_H + 4} vectorEffect="non-scaling-stroke" {...stylex.props(s.typ)} />
           <line x1={X(st.value)} x2={X(st.value)} y1={RUG_T - 6} y2={RAMP_Y + RAMP_H + 2} vectorEffect="non-scaling-stroke" {...stylex.props(s.me, within && s.meWithin)} />
         </svg>
-        <span {...stylex.props(s.meL)} style={{ left: `${pctX}%`, transform: `translateX(${pctX > 82 ? "-100%" : pctX < 18 ? "0" : "-50%"})` }}>
+        {/* Each label slides along its own width as its point moves (all left of it at 0%, all right at 100%),
+            so it never runs past either end of the plot and widens the panel into a sideways scroll. */}
+        <span {...stylex.props(s.meL)} style={{ left: `${pctX}%`, transform: `translateX(-${pctX}%)` }}>
           {name} <b {...stylex.props(s.meV)}>{ordinal(st.pct)}</b>
         </span>
         {/* An axis end gives way to the typical label when they would touch. */}
         {typX >= 16 ? <span {...stylex.props(s.axL)}>{short(st, d0)}</span> : null}
-        <span {...stylex.props(s.typL)} style={{ left: `${typX}%`, transform: `translateX(${typX < 8 ? "0" : typX > 92 ? "-100%" : "-50%"})` }}>typical {short(st, typical)}</span>
+        <span {...stylex.props(s.typL)} style={{ left: `${typX}%`, transform: `translateX(-${typX}%)` }}>typical {short(st, typical)}</span>
         {typX <= 84 ? <span {...stylex.props(s.axR)}>{short(st, d1)}</span> : null}
       </div>
     </div>

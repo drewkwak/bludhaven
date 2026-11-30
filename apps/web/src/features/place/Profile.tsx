@@ -18,6 +18,7 @@ import { modeYear, yearCandidates, yearMoves } from "../../lib/yearMoves";
 import { getFindings } from "../findings/fns";
 import type { Nav } from "../shell/Workspace";
 import { WorthKnowing } from "./WorthKnowing";
+import { StudyLinks } from "../studies/StudyLinks";
 
 const WORD: Record<ProfileLevel, string> = { tract: "tract", nta: "neighborhood", zip: "ZIP" };
 const MINUS = "−";
@@ -104,6 +105,7 @@ export function ProfilePanel({ level, id, boot, places, nav }: { level: ProfileL
       ) : null}
 
       {p ? <WorthKnowing level={level} id={id} name={name} boot={boot} nav={nav} skip={new Set(p.standouts.map((x) => x.ds))} /> : null}
+      <StudyLinks nta={nta} zip={level === "zip" ? id : undefined} inset={false} />
 
       {found.length ? (
         <>
@@ -136,7 +138,7 @@ export function ProfilePanel({ level, id, boot, places, nav }: { level: ProfileL
         </details>
       ))}
       {p?.groups.some((g) => g.items.some((x) => x.approx)) ? <p {...stylex.props(s.note)}>* Summed from the tracts whose center is in this ZIP.</p> : null}
-      {p ? <p {...stylex.props(s.note)}>Counts are each dataset's latest full year. A standout is in the top or bottom 5% and further from the typical {WORD[level]} than chance allows (90%). Where a place has homes, it is compared per home. A move is a change on the year before larger than chance and at least a quarter more (or less) than the city's.</p> : null}
+      {p ? <p {...stylex.props(s.note)}>Latest full year, per home where there are homes. Standout: top or bottom 5%, beyond chance. Move: a year-on-year change beyond chance and 25%+ off the city's.</p> : null}
     </section>
   );
 }
