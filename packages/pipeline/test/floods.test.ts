@@ -77,7 +77,7 @@ test("a source's own line caps station-house spots the percentile rule would mis
   d.close();
 });
 
-test("arrests carry their own flood line", async () => {
+test("arrests carry their own flood line (station houses, spot-check Nov 30)", async () => {
   const { POINT_SOURCES } = await import("../src/sources/points/sources");
   expect(POINT_SOURCES.find((s) => s.dataset === "arrests")?.floodLine).toBe(300);
 });
