@@ -172,6 +172,14 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     return onPlace(h.place ?? { kind: "address", id: h.tract ?? "", name: h.label, center: [h.lon, h.lat], ...(h.bin ? { bin: h.bin } : {}) }, { q: h.label });
   };
 
+  // "Compare" on an address: the comparison opens on that home, its box waiting for the second.
+  const compareHit = async (h: AddressHit) => {
+    picked.current = h.label;
+    setHits([]);
+    const bbl = h.bin ? await import("../../routes/compare").then((m) => m.lotOfBin({ data: h.bin! })).catch(() => null) : null;
+    pageLoad(bbl ? `/compare?e=${encodeURIComponent(`lot:${bbl}`)}` : "/compare");
+  };
+
   const submit = async (text: string, forceAsk = false) => {
     if (!text.trim()) return;
     // A question sent closes the business suggestions under it until the next keystroke (QA-153).
@@ -560,7 +568,9 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
               <li key={h.id} id={`bh-addr-${i}`} role="option" aria-selected={i === active} {...stylex.props(s.opt, i === active && s.optOn)}
                 onMouseDown={(e) => { e.preventDefault(); pick(h); }} onMouseEnter={() => setActive(i)}>
                 <span {...stylex.props(s.optMain)}>{h.label}</span>
-                <span {...stylex.props(s.optSub)}>{h.nta && places?.nta[h.nta] ? places.nta[h.nta]![0] : ""}</span>
+                <span {...stylex.props(s.optSub, !!h.bin && s.optSubCmp)}>{h.nta && places?.nta[h.nta] ? places.nta[h.nta]![0] : ""}</span>
+                {h.bin ? <button type="button" tabIndex={-1} aria-label={`Compare ${h.label} with another home`}
+                  onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); void compareHit(h); }} {...stylex.props(s.optCmp)}>Compare</button> : null}
               </li>
             ))}
           </ul>, document.body) : null}
@@ -660,6 +670,10 @@ const s = stylex.create({
   optOn: { backgroundColor: color.raise, color: color.fg },
   // One line each: a long address shortens instead of wrapping its ZIP onto a line of its own (QA-165a).
   optMain: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+  optCmp: { appearance: "none", flexShrink: 0, font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, cursor: "pointer", minHeight: "28px", paddingInline: "10px",
+    border: `1px solid ${color.rule2}`, backgroundColor: { default: color.raise, ":hover": color.instrument } },
+  // On a phone the address needs the room more than its neighborhood does, next to Compare.
+  optSubCmp: { display: { default: null, [media.phone]: "none" } },
   optSub: { fontSize: t.sm, color: color.fg3, whiteSpace: "nowrap", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", flexShrink: 3 },
   which: { display: "block", paddingInline: "12px", paddingBlock: "6px" },
   steps: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexWrap: "wrap", alignItems: "center", fontSize: t.sm, color: color.fg3,
