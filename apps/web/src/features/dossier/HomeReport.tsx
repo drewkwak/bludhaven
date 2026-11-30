@@ -4,7 +4,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
+import { space } from "@bludhaven/ui/tokens/space.stylex";
 import type { Headline, Tone } from "./headlines";
 import type { Better, BetterVs } from "./betterNearby";
 import type { Life } from "./life";
@@ -53,7 +53,7 @@ export function HomeReport({
   ].filter((x): x is { k: string; v: string; sub: string; href?: string } => !!x);
   if (!items.length && !cells.length) return null;
   return (
-    <section aria-labelledby="home-report-h" id="home-report" {...stylex.props(s.wrap)}>
+    <section aria-labelledby="home-report-h" {...stylex.props(s.wrap)}>
       {items.length ? (
         <>
           <div {...stylex.props(s.hd)}>
@@ -162,8 +162,7 @@ export function HomeReport({
 const MON3 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 const s = stylex.create({
-  // The sticky header covers the top of a #home-report jump otherwise (QA-144).
-  wrap: { paddingTop: space.s3, paddingBottom: space.s2, paddingInline: space.s6, scrollMarginTop: layout.cmd },
+  wrap: { paddingTop: space.s3, paddingBottom: space.s2, paddingInline: space.s6 },
   hd: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: space.s3 },
   h: {
     margin: 0,

@@ -204,6 +204,8 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
       trail={trail} rightLabel="Connected records"
       left={
         <>
+          {/* #home-report lands here, on the name, so the first screen says whose report it is (QA-165). */}
+          <div id="home-report" {...stylex.props(s.top)}>
           <header {...stylex.props(s.hd)}>
             <div {...stylex.props(s.ty)}><span>{kindLine}</span><span {...stylex.props(s.id)}>BBL {formatBbl(v.bbl)}</span></div>
             <h1 {...stylex.props(s.h1)}>{title}</h1>
@@ -217,6 +219,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               : lot.oh === "small" ? <div {...stylex.props(s.owner)}>Owner not shown for one- and two-family homes</div> : null}
           </header>
           <HomeReport items={report.items} basics={report.basics} better={v.home?.better ?? null} life={v.life ?? null} />
+          </div>
           {money.insurance ? <Suspense fallback={null}><InsuranceLine items={report.items} /></Suspense> : null}
           <p {...stylex.props(s.lede)}>{lede}</p>
           <Sunlight v={v} sun={sun} />
@@ -705,6 +708,7 @@ function stabLede(st: NonNullable<ReturnType<typeof stabilized>>, homes: number 
 }
 
 const s = stylex.create({
+  top: { scrollMarginTop: layout.cmd },
   simpleBar: { display: "flex", alignItems: "center", justifyContent: "flex-start", columnGap: space.s5, paddingInline: space.s5, borderBottom: `1px solid ${color.rule}`, fontSize: t.sm },
   simpleLink: { color: { default: color.fg2, ":hover": color.fg }, textDecoration: "none", minHeight: layout.touch, display: "inline-flex", alignItems: "center" },
   hd: { paddingTop: "20px", paddingBottom: "16px", paddingInline: "24px", borderBottom: `1px solid ${color.rule}` },
