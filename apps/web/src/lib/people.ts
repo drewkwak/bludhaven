@@ -1,7 +1,7 @@
 // Who lives in a place, by Hispanic or Latino origin and race (ACS B03002), for "People here"
 // (features/place/People). Hispanic is of any race; the race groups are people who are not
 // Hispanic, so the groups sum to everyone.
-import { acsValue, type AcsFieldName, type AcsSet } from "@bludhaven/schema";
+import { acsValue, type AcsFieldName, type AcsSet, type AskAnswer } from "@bludhaven/schema";
 
 export const GROUPS: { label: string; fields: AcsFieldName[] }[] = [
   { label: "Hispanic or Latino", fields: ["hispanic"] },
@@ -90,3 +90,31 @@ export const CENSUS_RE = new RegExp(
   `${PEOPLE_RE.source}|\\b(population|populated|how many (?:people|residents|households|families)|(?:people|residents|families) live|(?:median|household|average|typical) (?:household )?incomes?|incomes? (?:in|of|for|here)|how much do (?:people|residents|households|families) (?:earn|make)|households|(?:share|percent|%|how many) (?:of )?(?:renters|owners|homeowners)|renters (?:vs|or|and) owners)\\b`,
   "i",
 );
+
+// A ranking of places by who lives there ("which neighborhood has the fewest Black people",
+// "whitest part of Brooklyn", "most diverse neighborhood"). The app never ranks, sorts or labels
+// places by race: it says so, and offers a named place's census mix instead. A measure asked "by
+// race" ("noise complaints by race") ranks the measure, not people, so it is not one of these.
+const GROUP = "(?:black|white|asian|hispanic|latin[oax]s?|latine|african[- ]americans?|caucasian|(?:racial |ethnic )?minorit\\w*|people of colou?r|poc)";
+/** What may follow the group word: people, places or the end. "White noise" and "black mold" never match. */
+const AFTER = "(?=\\s*(?:$|[?.!,;:]|(?:people|persons?|residents?|population|folks|families|households?|kids|children|new yorkers|americans|neighbou?rhoods?|areas?|parts?|communit\\w*|zip ?codes?|tracts?|blocks?|boroughs?|in|of|on|live|living|lives)\\b))";
+const RANK_RACE = [
+  new RegExp(`\\b(?:most|least|fewest|highest|lowest|biggest|largest|smallest|greatest|more|fewer|less|top|bottom)\\b(?:\\s+(?:amount|number|share|percent\\w*|proportion|concentration|density|population|count)\\s+of)?(?:\\s+(?:the|a))?\\s+${GROUP}${AFTER}`, "i"),
+  /\b(?:whitest|blackest|(?:most|least) (?:racially |ethnically )?(?:diverse|segregated|integrated))\b/i,
+  new RegExp(`\\bwhere (?:do|does|are|is) (?:most |the most |all )?(?:the )?${GROUP}${AFTER}`, "i"),
+  new RegExp(`\\b(?:which|what|list|top|rank)\\b.{0,40}?\\b${GROUP} (?:neighbou?rhoods?|areas?|parts|zip ?codes?|blocks?)\\b`, "i"),
+  /\b(?:rank|sort|order)(?:ed|ing|s)?\s+(?:(?!by\b)\w+\s+){0,3}by\s+(?:race|ethnicity|racial|demographic\w*)\b/i,
+];
+
+export const ranksByRace = (q: string): boolean => RANK_RACE.some((re) => re.test(q));
+
+/** The built-in answer to a ranking by race: no list, a plain reason, and a named place's mix to open. */
+export function raceRankAnswer(place?: string): AskAnswer {
+  const example = place ?? "Astoria";
+  return {
+    search: {}, headline: "", assumptions: [],
+    message: `We don't rank or label neighborhoods by race. Each place's census mix (race and Hispanic origin, with margins) is on its page: try "who lives in ${example}".`,
+    followups: [`who lives in ${example}`, ...(place ? [] : ["who lives in Harlem"])],
+    how: { route: "local", models: [], cost: 0, ms: 0 },
+  };
+}

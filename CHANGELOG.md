@@ -5,6 +5,11 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 18:10 — No ranking by race; a pass past Ask's daily limit
+
+- A question that ranks neighborhoods by race ("which neighborhood has the fewest Black residents") gets a plain answer: we don't rank or label places by race, with a link to a named place's census mix.
+- The site's owner and its testers can open a private link once to skip Ask's daily per-visitor limit in that browser. The monthly budget still applies.
+
 ## 2026-11-30 17:35 — Safety along a walk
 
 - "Is it safe to walk from Grand Central to the Empire State Building at night" answers safety for the neighborhoods at either end, side by side when they differ, instead of opening a subway trip.

@@ -1,6 +1,6 @@
-import { expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { ACS_FIELD_NAMES } from "@bludhaven/schema";
-import { mixLine, sharesOf } from "../src/lib/people";
+import { mixLine, raceRankAnswer, ranksByRace, sharesOf } from "../src/lib/people";
 
 const fields = [...ACS_FIELD_NAMES];
 // population … median income (8 fields), then hispanic, white, black, asian, aian, nhpi, other, two or more.
@@ -40,4 +40,23 @@ test("census questions open the census block; rent and records questions don't",
   for (const q of ["median income in Washington Heights", "how many people live in Long Island City", "population of Astoria", "who lives in Bushwick", "share of renters in Harlem"])
     expect(CENSUS_RE.test(q)).toBe(true);
   for (const q of ["rent in Astoria", "rats in Bushwick", "low income housing lottery", "is Harlem safe"]) expect(CENSUS_RE.test(q)).toBe(false);
+});
+
+describe("ranking places by race", () => {
+  test("a ranking of places by who lives there is caught", () => {
+    for (const q of ["which neighborhood has the least amount of black people?", "whitest neighborhood in brooklyn", "neighborhoods with the most hispanic residents",
+      "most diverse neighborhood", "where do most asian people live", "which are the black neighborhoods in queens", "rank neighborhoods by race", "highest hispanic population in the bronx"])
+      expect(ranksByRace(q)).toBe(true);
+  });
+  test("a measure by race, a place's mix, and look-alike words are not", () => {
+    for (const q of ["noise complaints by race", "rank neighborhoods by noise complaints by race", "most white noise complaints", "black mold in my building",
+      "who lives in Astoria", "Astoria by race", "which neighborhoods have the most black-owned businesses", "most asian restaurants", "white plains road rent"])
+      expect(ranksByRace(q)).toBe(false);
+  });
+  test("the answer ranks nothing and offers a named place's mix", () => {
+    const a = raceRankAnswer("Astoria");
+    expect(a.search).toEqual({});
+    expect(a.message).toContain("don't rank");
+    expect(a.followups).toEqual(["who lives in Astoria"]);
+  });
 });

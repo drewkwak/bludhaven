@@ -70,8 +70,13 @@ export class AskLedger extends DurableObject {
     return (this.sql.exec(q, ...b).toArray()[0] ?? {}) as Row;
   }
 
-  /** Reserve the worst case for one question. Unsettled reservations older than a minute are dropped. */
-  reserve(session: string, ip: string): Verdict & { id?: string } {
+  /**
+   * Reserve the worst case for one question. Unsettled reservations older than a minute are dropped.
+   * A pass holder's questions are booked under the pass, not the network, so they never use up
+   * the limit of others on the same network.
+   */
+  reserve(session: string, ipIn: string, pass?: string): Verdict & { id?: string } {
+    const ip = pass ? `pass:${pass}` : ipIn;
     const now = Date.now();
     this.sql.exec(`DELETE FROM spend WHERE settled = 0 AND at < ?`, now - 60_000);
     const { month, day, daysLeft } = nyDay(now);
@@ -79,7 +84,7 @@ export class AskLedger extends DurableObject {
     const d = Number(this.one(`SELECT COALESCE(SUM(cost),0) s FROM spend WHERE day = ?`, day).s);
     const s = this.one(`SELECT COALESCE(SUM(cost),0) s, COUNT(*) n FROM spend WHERE day = ? AND session = ?`, day, session);
     const i = this.one(`SELECT COALESCE(SUM(cost),0) s, COUNT(*) n FROM spend WHERE day = ? AND ip = ?`, day, ip);
-    const v = admit(this.limits, { month: m, monthBeforeToday: m - d, day: d, session: { spent: Number(s.s), questions: Number(s.n) }, ip: { spent: Number(i.s), questions: Number(i.n) }, pool: this.left() }, daysLeft);
+    const v = admit(this.limits, { month: m, monthBeforeToday: m - d, day: d, session: { spent: Number(s.s), questions: Number(s.n) }, ip: { spent: Number(i.s), questions: Number(i.n) }, pool: this.left() }, daysLeft, this.limits.ceiling, !!pass);
     if (!v.ok) return v;
     const id = crypto.randomUUID();
     // One question is held from the pool while the models run; settling sets what it really drew.

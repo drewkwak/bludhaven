@@ -51,7 +51,7 @@ import { PresentBar } from "../casefile/Present";
 import { askQuestion, slotValues } from "../../lib/ask";
 import { track, trackQuestion } from "../analytics/lazy";
 import { ChallengeError, loadPool, type PoolStatus } from "../../lib/pool";
-import { CENSUS_RE, mixLine, PEOPLE_RE } from "../../lib/people";
+import { CENSUS_RE, mixLine, PEOPLE_RE, raceRankAnswer, ranksByRace } from "../../lib/people";
 import { keepTyped, typedAs } from "../../lib/typed";
 import { areaName, bodyData, boroughOf, layoutOf, localAnswer, modelFollowups, nextViews, suggestedLayer, yearlyTotals } from "../../lib/answer";
 import { recordStep } from "../../lib/casefile";
@@ -670,6 +670,22 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     runAskRef.current = runAsk;
     askCtl.current?.abort();
     if (turnstile) return askModel(q, deep, turnstile, via);
+    // A ranking of places by race: the built-in answer, with no model and no ranked view (lib/people).
+    // A place named in it ("… in Astoria") is the one offered.
+    if (ranksByRace(q)) {
+      const ctl = (askCtl.current = new AbortController());
+      askFor.current = q;
+      if (search.q !== q) navUrl({ q }, { push: true, fresh: true });
+      trackQuestion("parse", q);
+      void import("../../lib/parse").then(({ parseQuestion }) => {
+        if (ctl.signal.aborted) return;
+        const named = places ? parseQuestion(q, places).place : undefined;
+        const a = { ...raceRankAnswer(named && (named.kind === "nta" || named.kind === "tract") ? named.name : undefined), q };
+        answers.current.set(q, { status: "done", answer: a });
+        setAsk({ status: "done", answer: a });
+      });
+      return;
+    }
     // A new question replaces the view at once: the old place, layers and panel go now, not when
     // the answer arrives, and Back returns to the view it was asked from.
     const from = search;
