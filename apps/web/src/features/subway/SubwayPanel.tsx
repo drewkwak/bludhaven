@@ -282,7 +282,10 @@ export default function SubwayPanel({ f }: { f: SubwayFacts }) {
         {rows.map((r) => (
           <div key={r.k} {...stylex.props(s.fact)}>
             <dt {...stylex.props(s.dt)}>{r.label}</dt>
-            <dd {...stylex.props(s.dd)}>{r.v}.</dd>
+            <dd {...stylex.props(s.dd)}>
+              {r.v}
+              {r.k === "delays" ? "" : "."}
+            </dd>
           </div>
         ))}
       </dl>

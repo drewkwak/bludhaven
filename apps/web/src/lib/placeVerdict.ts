@@ -342,6 +342,7 @@ export function readCount(key: string, words: string, by: ReadonlyMap<string, nu
   return { key, words, n, typical: sorted[Math.floor(sorted.length / 2)]!, pct: Math.round(((lo + ties / 2) / others.length) * 100) };
 }
 
-/** "more than 82% of neighborhoods", "fewer than most neighborhoods". */
+/** "more than 82% of neighborhoods", "fewer than 60% of neighborhoods"; never "more than 100%". */
 export const countStanding = (c: CountRead) =>
-  c.pct >= 50 ? `more than ${c.pct}% of neighborhoods` : `fewer than ${100 - c.pct}% of neighborhoods`;
+  c.pct >= 100 ? "more than any other neighborhood" : c.pct <= 0 ? "fewer than any other neighborhood"
+    : c.pct >= 50 ? `more than ${c.pct}% of neighborhoods` : `fewer than ${100 - c.pct}% of neighborhoods`;

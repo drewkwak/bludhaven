@@ -61,6 +61,8 @@ export interface BuildingView {
   near?: import("../compare/data.server").LotNear | null;
   /** The building's standing with the city (lotstatus set), for the home report. */
   status?: import("./headlines").LotStatus | null;
+  /** The lot's sunlight brief worked out ahead (lotsun set), shown before the 3D view could work it out. */
+  sun?: { lot: import("./stage/hologram/lotsun").LotSun; days: import("./stage/hologram/lotsun").LotSunDays } | null;
   /** The subway from this address (subway set): station, trains above ground, elevators, delays, late nights. */
   subway?: import("../../lib/subway").SubwayFacts | null;
   /** Street cleaning on the curbs out front (asp set): the nearest blocks' sides and their signs. */
