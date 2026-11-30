@@ -14,7 +14,7 @@ import { openStore, publishDataset, PUB } from "../publish/publish";
 import { assertExpected, type Expectations } from "../quality/expect";
 import { refPath } from "../sources/points/refs";
 import { FOOTPRINTS } from "./footprints";
-import { FEMA_RANK, femaCode, pullFema, pullStormwater, STORM_SCENARIOS, STORMWATER_ID } from "./flood";
+import { FEMA_RANK, femaCode, ok, patiently, pullFema, pullStormwater, STORM_SCENARIOS, STORMWATER_ID } from "./flood";
 
 export const LOTFACT_SOURCES = {
   es: { domain: "nyc", id: "cmjf-yawu", name: "School Zones 2024-2025 (Elementary School)" },
@@ -71,7 +71,7 @@ export function footCentre(geom: { type?: string; coordinates?: unknown } | null
 async function manyBuildingPoints(d: Duck): Promise<string> {
   const lots = (await d.all<{ bbl: string }>(`SELECT bbl FROM read_parquet(${q(refPath("bin_bbl"))}) WHERE bbl IS NOT NULL GROUP BY bbl HAVING count(*) >= ${MANY_BUILDINGS} ORDER BY bbl`)).map((r) => r.bbl);
   const headers: Record<string, string> = config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {};
-  const meta = (await (await fetch(`${config.socrata.domain}/api/views/${FOOTPRINTS}.json`, { headers })).json()) as { rowsUpdatedAt: number };
+  const meta = await patiently(`${FOOTPRINTS} metadata`, 60_000, async (signal) => (await ok(await fetch(`${config.socrata.domain}/api/views/${FOOTPRINTS}.json`, { headers, signal })).json()) as { rowsUpdatedAt: number });
   const stamp = new Date(meta.rowsUpdatedAt * 1000).toISOString().slice(0, 10);
   const dir = paths.raw("lotfacts", "buildings");
   await mkdir(dir, { recursive: true });
@@ -84,14 +84,7 @@ async function manyBuildingPoints(d: Duck): Promise<string> {
     u.searchParams.set("$where", `mappluto_bbl in (${lots.slice(i, i + FOOT_BATCH).map((b) => `'${b}'`).join(",")})`);
     u.searchParams.set("$limit", "50000");
     type Row = { mappluto_bbl?: string; the_geom?: { type?: string; coordinates?: unknown } };
-    const data = await (async (): Promise<Row[]> => {
-      for (let attempt = 0; ; attempt++) {
-        const res = await fetch(u, { headers, signal: AbortSignal.timeout(120_000) }).catch((e) => e as Error);
-        if (!(res instanceof Error) && res.ok) return (await res.json()) as Row[];
-        if (attempt >= 4) throw new Error(`${FOOTPRINTS} batch ${i}: ${res instanceof Error ? res.message : res.status}`);
-        await Bun.sleep(3000 * 2 ** attempt);
-      }
-    })();
+    const data = await patiently(`${FOOTPRINTS} batch ${i}`, 120_000, async (signal) => (await ok(await fetch(u, { headers, signal })).json()) as Row[]);
     for (const r of data) {
       const c = footCentre(r.the_geom);
       if (c && r.mappluto_bbl && /^[1-5]\d{9}$/.test(r.mappluto_bbl)) rows.push(`${r.mappluto_bbl},${c[0].toFixed(6)},${c[1].toFixed(6)}`);
@@ -147,15 +140,13 @@ async function pull(key: keyof typeof LOTFACT_SOURCES) {
   const s = LOTFACT_SOURCES[key];
   const domain = s.domain === "nys" ? config.socrata.nysDomain : config.socrata.domain;
   const headers: Record<string, string> = config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {};
-  const meta = (await (await fetch(`${domain}/api/views/${s.id}.json`, { headers })).json()) as { rowsUpdatedAt: number };
+  const meta = await patiently(`${s.id} metadata`, 60_000, async (signal) => (await ok(await fetch(`${domain}/api/views/${s.id}.json`, { headers, signal })).json()) as { rowsUpdatedAt: number });
   const stamp = new Date(meta.rowsUpdatedAt * 1000).toISOString().slice(0, 10);
   const dir = paths.raw("socrata", s.id);
   await mkdir(dir, { recursive: true });
   const file = `${dir}/${stamp}.geojson`;
   if (!(await Bun.file(file).exists())) {
-    const res = await fetch(`${domain}/resource/${s.id}.geojson?$limit=100000`, { headers, signal: AbortSignal.timeout(600_000) });
-    if (!res.ok) throw new Error(`${s.id}: HTTP ${res.status}`);
-    const body = new Uint8Array(await res.arrayBuffer());
+    const body = await patiently(`${s.id} download`, 600_000, async (signal) => new Uint8Array(await ok(await fetch(`${domain}/resource/${s.id}.geojson?$limit=100000`, { headers, signal })).arrayBuffer()), { attempts: 3 });
     await Bun.write(file, body);
     await Bun.write(`${file}.sha256`, createHash("sha256").update(body).digest("hex") + "\n");
   }
