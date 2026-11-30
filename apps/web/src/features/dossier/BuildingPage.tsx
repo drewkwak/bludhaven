@@ -698,7 +698,7 @@ function reportCard({ v, open, openLoaded, bed, rat, sold, stab, salesLoaded }: 
   // Who owns it, first: the network behind the LLC (never a person's name), how big, its worst building.
   const net = v.network;
   if (net)
-    out.push({ q: "Who's the landlord?", a: <a href={`/o/${net.id}`} {...stylex.props(ps.a)}>{landlordName(lot.o, net)}</a>,
+    out.push({ q: "Who's the landlord?", a: <a href={`/o/${net.id}${net.record?.worst ? "#worst" : ""}`} {...stylex.props(ps.a)}>{landlordName(lot.o, net)}</a>,
       sub: landlordSub(net, v.bbl, (a) => prettyAddress(a) ?? "a building"), bad: (net.record?.pct ?? 0) >= 75 });
   else if (lot.o && v.owner && v.owner.n > 1)
     out.push({ q: "Who's the landlord?", a: prettyOwner(lot.o), sub: `Owns ${count(v.owner.n)} lots and ${count(v.owner.units)} homes under this name` });

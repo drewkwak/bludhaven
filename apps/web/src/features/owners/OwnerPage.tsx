@@ -70,7 +70,7 @@ export function OwnerPage({ v }: { v: NetworkView }) {
               <h2 {...stylex.props(s.vHead, verdict.bad === true && s.vBad, verdict.bad === false && s.vGood)}>{verdict.head}</h2>
               <p {...stylex.props(s.vBody)}>{verdict.body}</p>
               {worst ? (
-                <p {...stylex.props(s.vBody)}>
+                <p id="worst" {...stylex.props(s.vBody)}>
                   Its worst building is <a href={`/b/${worst.bbl}`} {...stylex.props(s.vA)}>{prettyAddress(worst.address) ?? formatBbl(worst.bbl)}</a>:{" "}
                   {count(worst.violations)} {worst.violations === 1 ? "violation" : "violations"} in 3 years for {count(worst.homes)} {worst.homes === 1 ? "home" : "homes"}.
                 </p>
@@ -89,10 +89,10 @@ export function OwnerPage({ v }: { v: NetworkView }) {
             <Section title="Its buildings" id="buildings" aside={f.lots.length < f.n ? `largest ${count(f.lots.length)} of ${count(f.n)}` : count(f.n)}>
               <ol {...stylex.props(s.list)}>
                 {f.lots.slice(0, shown).map(([b, a, u, , org]) => (
-                  <li key={b} {...stylex.props(s.item)}>
+                  <li key={b} {...stylex.props(s.item, b === worst?.bbl && s.worstRow)}>
                     <a href={`/b/${b}`} {...stylex.props(s.itemA)}>
                       <span {...stylex.props(s.itemMain)}>
-                        <span {...stylex.props(s.addr)}>{prettyAddress(a) ?? formatBbl(b)}</span>
+                        <span {...stylex.props(s.addr)}>{b === worst?.bbl ? <span {...stylex.props(s.worstTag)}>Worst record · </span> : null}{prettyAddress(a) ?? formatBbl(b)}</span>
                         <span {...stylex.props(s.sub)}>{BORO_NAME[b[0]!]?.replace(/^the /, "")}{org >= 0 ? ` · ${prettyOwner(f.orgs[org]![0])}` : ""}</span>
                       </span>
                       <span {...stylex.props(s.itemN)}>{u ? `${count(u)} ${u === 1 ? "home" : "homes"}` : "no homes"}</span>
@@ -125,10 +125,10 @@ export function OwnerPage({ v }: { v: NetworkView }) {
                 </thead>
                 <tbody>
                   {f.lots.slice(0, shown).map(([b, a, u, via, org], r) => (
-                    <tr key={b} onMouseEnter={() => setLot(r)} onMouseLeave={() => setLot(null)} {...stylex.props(s.tr)}>
+                    <tr key={b} onMouseEnter={() => setLot(r)} onMouseLeave={() => setLot(null)} {...stylex.props(s.tr, b === worst?.bbl && s.worstRow)}>
                       <th scope="row" {...stylex.props(s.td, s.tdLot)}>
                         <a href={`/b/${b}`} {...stylex.props(s.lotA)}>
-                          <span {...stylex.props(s.addr)}>{prettyAddress(a) ?? formatBbl(b)}</span>
+                          <span {...stylex.props(s.addr)}>{b === worst?.bbl ? <span {...stylex.props(s.worstTag)}>Worst record · </span> : null}{prettyAddress(a) ?? formatBbl(b)}</span>
                           <span {...stylex.props(s.sub)}>{BORO_NAME[b[0]!]?.replace(/^the /, "")}{org >= 0 ? ` · ${prettyOwner(f.orgs[org]![0])}` : ""}</span>
                         </a>
                       </th>
@@ -226,6 +226,8 @@ const s = stylex.create({
   vGood: { color: color.better },
   vBody: { margin: 0, fontSize: t.md, color: color.fg2, lineHeight: t.lh, maxWidth: "64ch" },
   vA: { color: color.fg, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
+  worstRow: { backgroundColor: color.worseTint },
+  worstTag: { color: color.worse },
   phoneOnly: { display: { default: "none", [media.phone]: "block" } },
   wideOnly: { display: { default: "block", [media.phone]: "none" } },
   list: { listStyle: "none", margin: 0, padding: 0 },
