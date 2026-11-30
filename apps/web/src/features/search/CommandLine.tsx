@@ -281,7 +281,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     // A business named in full ("greenberg's bagels", "joe's pizza health grade") opens its page,
     // before restaurant questions go to Ask. A place name wins: "harlem" is the neighborhood.
     if (!p.place && !p.compare) {
-      const biz = await import("./BusinessList").then((m) => m.nameMatch(text, bizFiles), () => null);
+      const biz = await import("./BusinessList").then((m) => m.nameMatch(text, bizFiles, p.understood), () => null);
       if (biz && "id" in biz) return openBiz(biz.id);
       // "Which of its locations?" only when the words aren't a question the map answers: "noise complaints"
       // is the 311 measure, not a pick among Noise NYC Inc.'s two shops.
