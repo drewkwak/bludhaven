@@ -68,6 +68,16 @@ test("a detail with spaces or other characters is cleaned in the browser, so the
   expect(parseEvents(body)?.dropped).toEqual([]);
 });
 
+test("a question about a neighborhood made of several keeps the first, so the server keeps it", () => {
+  sent.length = 0;
+  track.trackQuestion("parse", "rent in Park Slope", "nta:BK0602+BK0603");
+  track.trackQuestion("parse", "rent near here", "nta:not a code");
+  hide();
+  const body = JSON.parse(sent[0]!);
+  expect(body.e.map((x: { place?: string }) => x.place)).toEqual(["nta:BK0602", undefined]);
+  expect(parseEvents(body)?.dropped).toEqual([]);
+});
+
 test("the server drops one bad event and keeps the rest of the beacon", () => {
   const b = parseEvents({
     p: "/b/:id",

@@ -43,5 +43,8 @@ const NTA = /^[A-Z]{2}\d{2,4}$/;
 /** A typed question the command line answered without Ask. The server redacts it before storing. */
 export function trackQuestion(path: LocalPath, q: string, place?: string) {
   const text = q.trim().slice(0, 300);
-  if (text) push({ k: "question", path, q: path === "address" ? "[address]" : text, ...(place && /^(tract|nta|zip|borough):/.test(place) ? { place } : {}) });
+  // A neighborhood made of several ("nta:BK0301+BK0302") is kept as its first; anything else the
+  // server's check refuses is left off, so the question still counts (QA-154).
+  const one = place?.split("+")[0];
+  if (text) push({ k: "question", path, q: path === "address" ? "[address]" : text, ...(one && /^(tract|nta|zip|borough):[A-Za-z0-9]{1,12}$/.test(one) ? { place: one } : {}) });
 }
