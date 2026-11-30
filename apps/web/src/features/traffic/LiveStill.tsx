@@ -120,6 +120,8 @@ export function LiveStill({ id, label, nearby }: { id: string; label: string; ne
   const alt = `NYC DOT traffic camera at ${label}, ${playing ? "now" : "paused"}`;
   return (
     <figure ref={fig} {...stylex.props(s.fig)}>
+      {/* The picture and its Play button share a box, so Play sits on the picture, not on the caption under it (QA-279). */}
+      <div {...stylex.props(s.frame)}>
       {state === "off" ? (
         <div {...stylex.props(s.empty)}>No picture from this camera right now.</div>
       ) : state === "loading" ? (
@@ -135,6 +137,7 @@ export function LiveStill({ id, label, nearby }: { id: string; label: string; ne
           <span aria-hidden="true">▶</span> Play live
         </button>
       ) : null}
+      </div>
       <Caption at={state === "ok" ? at : undefined} playing={playing} onToggle={() => setPlaying(!playing)} overlay={state === "ok"} />
       {big ? <BigView shots={nearby?.length ? nearby : [{ id, label }]} start={Math.max(0, nearby?.findIndex((x) => x.id === id) ?? 0)} onClose={() => setBig(false)} /> : null}
     </figure>
@@ -197,6 +200,7 @@ export function BigView({ shots, start, onClose }: { shots: readonly Shot[]; sta
 
 const s = stylex.create({
   fig: { margin: "8px 0 0", position: "relative" },
+  frame: { position: "relative" },
   // Bottom left: DOT burns the time into the top left of every picture, and the button hid it.
   play: { position: "absolute", left: "6px", bottom: "6px", display: "flex", alignItems: "center", gap: "6px", paddingInline: "10px", paddingBlock: "6px",
     borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: color.panel, color: color.fg, fontSize: t.sm, cursor: "pointer",

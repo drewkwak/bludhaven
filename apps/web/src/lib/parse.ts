@@ -101,7 +101,8 @@ function ntas(p: Places) {
       // so a name covers every NTA it is split into (place audit H).
       const split = name.split(/-(?=[A-Z])/);
       const bare = split.map((x) => x.replace(/\s*\([^)]*\)/g, "").replace(/\s+(North|South|East|West|Central)$/, "").trim());
-      const parts = new Set([name, name.replace(/\s*\(.*\)/, ""), ...split, ...bare]);
+      // "Old Astoria" is the oldest part of Astoria, so "Astoria" covers it too (QA-262).
+      const parts = new Set([name, name.replace(/\s*\(.*\)/, ""), ...split, ...bare, ...bare.filter((x) => /^Old\s/.test(x)).map((x) => x.replace(/^Old\s+/, ""))]);
       for (const part of parts) if (part.length > 2) ntaIndex.push({ key: norm(part), id, name, part, center: [x, y] });
     }
     ntaIndex.sort((a, b) => b.key.length - a.key.length);

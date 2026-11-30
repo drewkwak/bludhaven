@@ -9,6 +9,11 @@ export const listNames = (ns: readonly string[]) =>
 /** The words several neighborhood names begin with, or undefined when they share no whole name. */
 export function sharedName(ns: readonly string[]): string | undefined {
   if (!ns.length) return undefined;
+  // "Old Astoria-Hallets Point" is part of Astoria: read without its "Old" when the others share the rest.
+  if (ns.length > 1 && ns.some((x) => /^Old\s/.test(x)) && ns.some((x) => !/^Old\s/.test(x))) {
+    const shared = sharedName(ns.map((x) => x.replace(/^Old\s+/, "")));
+    if (shared) return shared;
+  }
   if (ns.length === 1) return ns[0]!.replace(/\s*\([^)]*\)$/, "");
   let n = 0;
   while (ns.every((x) => x[n] !== undefined && x[n] === ns[0]![n])) n++;

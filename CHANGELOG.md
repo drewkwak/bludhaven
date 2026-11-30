@@ -9,6 +9,12 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 
 - The "Sun by floor →" link under the winter sun line was a 19 px tall line of text. Its tap target is now about 43 px tall on phones, with no change to how it looks.
 
+## 2026-11-30 13:50 — Astoria is Astoria; heat gets its comparison
+
+- A neighborhood of several parts is headed by its own name ("Astoria", "3 parts"), not the first part's name and raw codes (QA-262).
+- "Astoria" now covers Old Astoria-Hallets Point too, everywhere the name is read, so the rent view and the side-by-side view draw the same area.
+- The heat answer for a building with no apartment buildings on the blocks next to it looks further along the street until it finds some to compare with, and always says its own rate per 100 homes (QA-232).
+- A follow-up after a corner ("Broadway & Wall St") is about that corner, not a Queens neighborhood with Broadway in its name (QA-277).
 ## 2026-11-30 13:45 — Side-by-side measures: one format, fewer words
 
 - The headline compares each measure with the city over the same three years as the maps, not every

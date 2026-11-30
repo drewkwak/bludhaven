@@ -2,6 +2,7 @@
 // (median of tract medians) for a place, its borough and the city, the spread of its tracts, and
 // its rank among neighborhoods. "Typical tract" is said everywhere it is shown, because a median of
 // medians is not the area's own median.
+import { groupName } from "./ntaName";
 import { NO_VALUE, type Cube } from "@bludhaven/schema";
 import type { Places } from "./data";
 import type { Frame, Resolved } from "./view";
@@ -43,7 +44,8 @@ export function parseFocus(f: string | undefined, places: Places | undefined): F
   const bbox = bs.length ? ([Math.min(...bs.map((b) => b[0])), Math.min(...bs.map((b) => b[1])), Math.max(...bs.map((b) => b[2])), Math.max(...bs.map((b) => b[3]))] as [number, number, number, number]) : undefined;
   if (kind === "nta" && ids.every((i) => places.nta[i])) {
     const names = ids.map((i) => places.nta[i]![0]);
-    const name = names.length > 1 ? names[0]!.replace(/\s*\(.*\)$/, "") : names[0]!;
+    // Parts of one place go by its name ("Astoria"), others by their names joined (QA-262).
+    const name = names.length > 1 ? groupName(names) : names[0]!;
     const borough = places.nta[ids[0]!]![1];
     return { kind, id, ids, name, borough, boroughId: BORO_FIPS[borough] ?? "", bbox };
   }

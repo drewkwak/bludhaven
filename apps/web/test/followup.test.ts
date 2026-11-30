@@ -91,3 +91,11 @@ describe("a follow-up keeps what the last question asked about, not only where",
     );
   });
 });
+
+describe("a corner is the place a follow-up is about (QA-277)", () => {
+  test("the two streets, not a neighborhood sharing a street's name", () => {
+    expect(placeOf("Broadway & Wall St", places)).toBe("Broadway & Wall St");
+    expect(placeOf("34th and 5th", places)).toBe("34th & 5th");
+  });
+});
+

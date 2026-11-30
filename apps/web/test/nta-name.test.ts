@@ -11,3 +11,14 @@ test("several neighborhoods are named as people say them (QA-262)", () => {
   expect(sharedName(["East Harlem (South)", "East Village"])).toBeUndefined();
   expect(groupName(["Astoria (Central)"])).toBe("Astoria");
 });
+
+test("an Old part goes by the place's name (QA-262)", () => {
+  expect(
+    sharedName([
+      "Astoria (North)-Ditmars-Steinway",
+      "Old Astoria-Hallets Point",
+      "Astoria (Central)",
+      "Astoria (East)-Woodside (North)",
+    ]),
+  ).toBe("Astoria");
+});
