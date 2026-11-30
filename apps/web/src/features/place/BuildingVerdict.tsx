@@ -6,7 +6,7 @@ import { count } from "@bludhaven/schema";
 import { blockOf, formatBbl, type BlockFile } from "@bludhaven/schema/building";
 import type { Boot } from "../../lib/boot";
 import { networkOfLot } from "../../lib/building";
-import { LANE_WORDS, reasons, VERDICT_WORDS, verdictOf, versusWords, type LaneRead } from "../../lib/buildingVerdict";
+import { LANE_WORDS, reasons, VERDICT_WORDS, verdictOf, versusWords, type LaneRead, type PeerFile } from "../../lib/buildingVerdict";
 import { useAnswerMap } from "../../lib/answerPaint";
 import { loadManifest, useAsync } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
@@ -47,7 +47,9 @@ export function BuildingVerdict({ bbl, q = "", boot, ask }: { bbl: string; q?: s
       : null;
     if (!block) return null;
     const to = new Date().getFullYear();
-    const v = verdictOf(block.lots, bbl, to - (YEARS - 1), to);
+    // A big complex alone on its block reads against buildings its size in its borough (QA-126).
+    const peers = m?.files?.peers ? await pubJson<PeerFile>(m.files.peers).catch(() => null) : null;
+    const v = verdictOf(block.lots, bbl, to - (YEARS - 1), to, peers);
     if (!v) return null;
     const owner = boot.root.datasets.owners ? await networkOfLot(boot, bbl).catch(() => undefined) : undefined;
     const lot = block.lots[bbl];
@@ -84,9 +86,12 @@ export function BuildingVerdict({ bbl, q = "", boot, ask }: { bbl: string; q?: s
         ) : (
           <>
             Each number below is this building's count over {YEARS} years; the words beside it compare that per home
-            {v!.units ? ` (it has ${count(v!.units)})` : ""} with the other {count(v!.blockLots)} buildings with homes
-            on its tax block ({count(v!.blockHomes)} homes). A record counts against it only when it is at least half
-            again the block's rate and more than a stray one or two.{" "}
+            {v!.units ? ` (it has ${count(v!.units)})` : ""}{" "}
+            {v!.peers
+              ? `with ${v!.peers}, since its tax block has too few other homes to compare with.`
+              : `with the other ${count(v!.blockLots)} buildings with homes on its tax block (${count(v!.blockHomes)} homes).`}{" "}
+            A record counts against it only when it is at least half again {v!.peers ? "their" : "the block's"} rate and
+            more than a stray one or two.{" "}
             {d.owner ? <>Its owner's network, {titleCase(d.owner.name)}, is one question away.</> : null}
           </>
         )
@@ -120,15 +125,15 @@ export function BuildingVerdict({ bbl, q = "", boot, ask }: { bbl: string; q?: s
         <>
           <ol {...stylex.props(s.rows)} aria-label={`This building's records over ${YEARS} years, against its block`}>
             {v.lanes.map((l) => (
-              <LaneRow key={l.lane} l={l} bbl={bbl} units={v.units} blockHomes={v.blockHomes} />
+              <LaneRow key={l.lane} l={l} bbl={bbl} units={v.units} />
             ))}
           </ol>
           <details>
-            <summary {...stylex.props(s.sub, st.more)}>Per 100 homes, here and on the block</summary>
+            <summary {...stylex.props(s.sub, st.more)}>{v.peers ? "Per 100 homes, here and in buildings its size" : "Per 100 homes, here and on the block"}</summary>
             <div {...stylex.props(s.head)} aria-hidden="true" style={{ gridTemplateColumns: COLS }}>
               <span />
               <span {...stylex.props(s.hcol, st.end)}>Here</span>
-              <span {...stylex.props(s.hcol, st.end)}>Block</span>
+              <span {...stylex.props(s.hcol, st.end)}>{v.peers ? "Its size" : "Block"}</span>
             </div>
             <ol {...stylex.props(s.rows)} aria-label="Per 100 homes, here and on the rest of the block">
               {v.lanes.map((l) => (
@@ -156,12 +161,10 @@ function LaneRow({
   l,
   bbl,
   units,
-  blockHomes,
 }: {
   l: LaneRead;
   bbl: string;
   units: number | null;
-  blockHomes: number;
 }) {
   return (
     <li>
@@ -176,8 +179,8 @@ function LaneRow({
         </span>
         <span {...stylex.props(s.cell)}>
           <span {...stylex.props(s.val, l.side === "worse" && s.strong)}>{count(l.n)}</span>
-          {units && blockHomes ? (
-            <Spark values={l.byYear} typical={l.blockByYear.map((n) => (n * units) / blockHomes)} w={56} />
+          {units && l.cmpHomes ? (
+            <Spark values={l.byYear} typical={l.blockByYear.map((n) => (n * units) / l.cmpHomes)} w={56} />
           ) : null}
         </span>
       </a>
