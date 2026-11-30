@@ -288,12 +288,18 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     }
     // A business named in full ("greenberg's bagels", "joe's pizza health grade") opens its page,
     // before restaurant questions go to Ask. A place name wins: "harlem" is the neighborhood.
-    // A name the place-name index knows in full ("Empire State Building") is that place, never a business
-    // whose name starts with it ("Empire State Building And Home Repairs", a Bronx contractor; QA-233).
-    const placeNamed = !p.place && !p.compare && places
-      ? await import("../../lib/namedPlaces").then(async (names) => { const idx = await names.loadNames(boot); return !!idx && !names.withoutNames(text, idx).replace(/[^a-z0-9]+/gi, ""); }).catch(() => false)
-      : false;
-    if (!p.place && !p.compare && !placeNamed) {
+    // A name the place-name index knows in full opens that place, with no written answer: "Empire State
+    // Building" its building page, "Breukelen Houses" the map around it (QA-233, QA-237). Never a business
+    // whose name starts with it ("Empire State Building And Home Repairs", a Bronx contractor).
+    const whole = !p.place && !p.compare && places ? await import("../../lib/namedPlaces").then((m) => m.wholeName(text, boot)).catch(() => undefined) : undefined;
+    if (whole) {
+      trackQuestion("parse", text);
+      setNote(null);
+      if (whole.b != null) return pageLoad(`/b/${whole.b}`);
+      const found = await namedSpot(text, boot, places!).catch(() => undefined);
+      if (found) return onPlace(found.spot, { q: text });
+    }
+    if (!p.place && !p.compare) {
       const biz = await import("./BusinessList").then((m) => m.nameMatch(text, bizFiles, p.understood), () => null);
       if (biz && "id" in biz) return openBiz(biz.id);
       // "Which of its locations?" only when the words aren't a question the map answers: "noise complaints"

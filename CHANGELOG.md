@@ -10,7 +10,7 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - "My heat doesn't work at Stuyvesant Town and the landlord ignores me, is this common there" opens the complex's heat complaints by winter, set against the other apartment buildings on its block, with how to report it to 311 and what HPD can do. It used to show the neighborhood's 311 count with nothing to compare it to. A problem in your own home ("my heat", "our landlord", "we have no hot water") with no address asks for it, and with a building on screen uses that one (QA-232).
 - A neighborhood answered by counts, because jobs outnumber residents there (Midtown, East Midtown), says "by count", not "per person", and the map colors every neighborhood by that count (QA-219).
 - A neighborhood's answer frames that neighborhood on the map. It stayed on the whole city (QA-219).
-- "Empire State Building" typed and entered opens the Empire State Building, not "Empire State Building And Home Repairs", a Bronx contractor. A name the place-name list knows in full beats a business whose name starts with it (QA-233).
+- A place's name typed alone opens it right away, with no written answer: "Empire State Building" opens its building page, not "Empire State Building And Home Repairs", a Bronx contractor, and "Breukelen Houses" opens the map around the development (QA-233, QA-237).
 
 ## 2026-11-30 07:40 — "Near" a landmark goes to its neighborhood's answer
 
