@@ -245,7 +245,8 @@ describe("lotstatus", () => {
       expect(Object.keys(s.fields).length).toBeGreaterThan(0);
       for (const cols of Object.values(s.want))
         for (const c of cols)
-          expect(c).not.toMatch(/owner|applicant|filer|respondent|grantee|qewi|_name$|contact|agent/);
+          // CommonPlace's feature_name is a place's name (a residential complex), not a person's.
+          if (c !== "feature_name") expect(c).not.toMatch(/owner|applicant|filer|respondent|grantee|qewi|_name$|contact|agent/);
     }
   });
 });
@@ -288,4 +289,23 @@ test("tax breaks: the latest roll, one entry per code, units counted once", asyn
     { bbl: "1003781002", year: "2026", code: "1920", start: "+2010", years: "14" },
   ]);
   expect(f).toEqual({ year: 2027, programs: [["421-a", "5114", "421A 25 YR NO CAP", 2012, 2036, 2]], ends: 2036 });
+});
+
+test("a complex is named as people know it, not by its buildings' addresses (Karen round 28)", async () => {
+  const { complexName } = await import("../src/sets/lotstatus");
+  expect(
+    complexName([
+      "STUYVESANT TOWN 321 AVE C 319 AVE C 315 AVE C",
+      "STUYVESANT TOWN - 278 FA/ 276 FA/ 274 FA",
+      "STUYVESANT TOWN 3 STUYVESANT OVAL 1 STUYVESANT OVAL",
+    ]),
+  ).toBe("Stuyvesant Town");
+  expect(complexName(["PARKCHESTER APARTMENTS"])).toBe("Parkchester Apartments");
+  expect(complexName(["STUYVESANT GARDENS I BUILDING 5"])).toBe("Stuyvesant Gardens I");
+  expect(complexName(["TRUMP BUILDING"])).toBe("Trump Building");
+  expect(complexName(["UNION AVE - E 166TH STREET HOUSES BUILDING 6"])).toBe("Union Ave - E 166th Street Houses");
+  expect(complexName(["830 AMSTERDAM AVENUE HOUSES"])).toBe("830 Amsterdam Avenue Houses");
+  expect(complexName(["BELMONT-SUTTER AREA BUILDING 1"])).toBe("Belmont-Sutter Area");
+  expect(complexName(["NYS FOOD AUCTION CTR"])).toBeNull();
+  expect(complexName(["123 MAIN ST", "#4"])).toBeNull();
 });

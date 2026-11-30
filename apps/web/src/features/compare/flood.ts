@@ -89,6 +89,14 @@ export function stormText(st: (number | null)[] | null, sandy?: Sandy): { head: 
   };
 }
 
+/**
+ * The answer's first line: Sandy first when the surge reached the lot, since neither map shows it and
+ * it is what a renter most needs to know (Karen round 28, Stuy Town), then each map's verdict.
+ */
+export function floodLede(f: Flood): string {
+  return [f.sandy ? sandyLine(f.sandy) : null, femaText(f.fema, f.sandy).head, stormText(f.storm, f.sandy).head].filter(Boolean).join(". ") + ".";
+}
+
 /** Which of two lots is safer on a ranking (higher rank is safer); null when equal or unknown. */
 export function safer(
   a: Flood | null,

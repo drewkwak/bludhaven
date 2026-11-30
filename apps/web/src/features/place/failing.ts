@@ -39,12 +39,18 @@ export const joinPath = (dir: string, file: string) => (dir.endsWith("/") ? dir 
 export function toRestaurant(r: readonly unknown[], fields: readonly string[]): Restaurant {
   const o: Record<string, unknown> = {};
   fields.forEach((f, i) => (o[f] = r[i]));
+  // A letter grade from before the latest inspection is not that inspection's: shown beside its
+  // score it read as "A · 49 pts", and a C from years back counted as failing (Ask audit, Nov 30).
+  const graded = (o.graded as string | null) ?? null;
+  const inspected = (o.inspected as string | null) ?? null;
+  const stale = !!graded && !!inspected && graded < inspected;
+  const failed = Number(o.failed ?? 0);
   return {
     camis: String(o.camis as string | number), name: o.name == null ? "" : String(o.name as string), address: (o.address as string) ?? "", cuisine: (o.cuisine as string) ?? "",
-    inspected: o.inspected as string | null, score: (o.score as number | null) ?? null, grade: (o.grade as string | null) || null,
-    graded: (o.graded as string | null) ?? null, last_closed: (o.last_closed as string | null) ?? null, critical: Number(o.critical ?? 0),
+    inspected, score: (o.score as number | null) ?? null, grade: stale ? null : (o.grade as string | null) || null,
+    graded, last_closed: (o.last_closed as string | null) ?? null, critical: Number(o.critical ?? 0),
     codes: Array.isArray(o.codes) ? (o.codes as string[]) : typeof o.codes === "string" && o.codes ? (o.codes as string).split(/[ ,;]+/) : [],
-    failed: Number(o.failed ?? 0),
+    failed: stale ? failed & ~FAIL.grade_c : failed,
   };
 }
 

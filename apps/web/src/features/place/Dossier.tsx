@@ -17,6 +17,7 @@ import { lazy, Suspense, useMemo, useState, type ReactNode } from "react";
 import { inRank, LEVEL_CUBES, placeUse, rankablePlace, type Frame, type Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { useEventLanes } from "../timeline/events";
+import { lastFullYear } from "../../lib/lastFullYear";
 import { ratioText } from "../dossier/format";
 import { Spark } from "./Spark";
 import { People } from "./People";
@@ -145,6 +146,11 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked, no
   const yi = lane ? lane.years.indexOf(ev.year) : -1;
   const now = yi >= 0 ? lane!.values[yi] : null;
   const prev = yi > 0 ? lane!.values[yi - 1] : null;
+  // The category asked about leads ("heat complaints in Flatbush" led with all 311, 53,257, not its
+  // 8,934 heat complaints; Ask audit Q15): the map's own frame is that category, summed over the place.
+  const catNow = ev.catLabel && ev.level === "tract" && !ev.change
+    ? ev.frame.ids.reduce((a, id, i) => a + (!inside || inside.has(id) ? (ev.frame.areas[i]!.value ?? 0) : 0), 0)
+    : null;
   const rows = ev.frame.ids.map((id, i) => ({ id, v: ev.frame.areas[i]!.value })).filter((x) => x.v != null && (!inside || ev.level !== "tract" || inside.has(x.id)) && rankablePlace(ev.level, x.id, (t) => places.tract[t]?.[1]))
     .sort((a, b) => b.v! - a.v!).slice(0, 8);
   const label = (id: string) => (ev.level === "tract" ? (places.tract[id]?.[0].replace("Census tract", "Tract") ?? id) + (places.tract[id] ? ` · ${places.nta[places.tract[id]![1]]?.[0] ?? ""}` : "")
@@ -159,7 +165,8 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked, no
     <div {...stylex.props(s.blk, s.answer)}>
       <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.answerH)}>{name}{focusName ? ` in ${focusName}` : ", citywide"}</span><span>{ev.period}</span></h3>
       {noCount ? null : <p {...stylex.props(s.leadNum)}>
-        {now != null ? <><b {...stylex.props(s.b)}>{count(now)}</b> in {ev.year}{ev.catLabel ? " across all categories" : ""}{prev ? `, ${pct((now / prev - 1) * 100, 0)} on ${ev.year - 1}` : ""}.</> : "–"}
+        {catNow != null && now != null ? <><b {...stylex.props(s.b)}>{count(catNow)}</b> {ev.catLabel!.toLowerCase()} in {ev.year}, of {count(now)} across all categories{prev ? ` (all categories ${pct((now / prev - 1) * 100, 0)} on ${ev.year - 1})` : ""}.</>
+          : now != null ? <><b {...stylex.props(s.b)}>{count(now)}</b> in {ev.year}{ev.catLabel ? " across all categories" : ""}{prev ? `, ${pct((now / prev - 1) * 100, 0)} on ${ev.year - 1}` : ""}.</> : "–"}
       </p>}
       {lane && !noCount ? <Spark values={yi >= 0 ? lane.values.slice(0, yi + 1) : lane.values} w={300} h={36} /> : null}
       {ranked ? null : <table {...stylex.props(s.table)}>
@@ -321,6 +328,7 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
   const nta = t0 ? places?.nta[t0[1]] : undefined;
   const a = fr && selIndex >= 0 ? fr.areas[selIndex] : undefined;
   const events = useEventLanes({ ...({} as ViewSearch), layers: [], sel: [] } as unknown as ViewSearch, id).filter((e) => e.scope === "this tract");
+  const countYear = lastFullYear(events) ?? r.year;
   const p = prof?.id === id ? prof : undefined;
   const vals = p ? p.value[r.basis] ?? [] : [];
   const i = p ? p.years.indexOf(r.year) : -1;
@@ -368,7 +376,7 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
       <StudyLinks nta={t0?.[1]} />
       {ev ? <Suspense fallback={<div {...stylex.props(s.blk)}><div {...stylex.props(s.skChart)} /></div>}><EventPlace ev={ev} id={id} level="tract" places={places} nav={nav} /></Suspense> : rentBlock}
       <div {...stylex.props(s.blk)}>
-        <h3 {...stylex.props(s.h3)}><span>Across datasets</span><span>rent {per(r, r.year)}{events.length ? `; counts ${r.year}` : ""}</span></h3>
+        <h3 {...stylex.props(s.h3)}><span>Across datasets</span><span>rent {per(r, r.year)}{events.length ? `; counts ${countYear}` : ""}</span></h3>
         <table {...stylex.props(s.table)}>
           <tbody>
             <tr {...stylex.props(s.go)}>
@@ -378,7 +386,7 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
               <td {...stylex.props(s.td, s.sp)}><Spark values={vals} /></td>
             </tr>
             {events.filter((e) => e.id !== ev?.dataset).map((e) => {
-              const j = e.years.indexOf(r.year);
+              const j = e.years.indexOf(countYear);
               const x = j >= 0 ? e.values[j] : null;
               const ty = j >= 0 ? e.typical?.[j] ?? null : null;
               const rt = ratioText(x ?? null, ty);

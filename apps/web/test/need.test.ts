@@ -16,7 +16,7 @@ describe("what Ask needs before it can answer", () => {
     expect(contextNeed("is 1 City Point a good building to rent in?", none)).toBeUndefined();
     expect(lotPlan("is 1 City Point a good building to rent in?", undefined)).toEqual({ addresses: ["1 City Point"] });
     expect(contextNeed("is the Dakota a good building to rent in?", none)).toBe("building");
-    expect(contextNeed("is 444 Lexington Ave a good building to rent in?", none)).toBeUndefined();
+    expect(contextNeed("is 100 Broadway a good building to rent in?", none)).toBeUndefined();
     expect(contextNeed("is bushwick a good place to rent", none)).toBeUndefined();
   });
 
@@ -78,3 +78,4 @@ test("a new address takes the place of the one that wasn't found", async () => {
   expect(withAddress("Is 123 Main St a good building to rent in?", "123 Main St, Queens")).toBe("Is 123 Main St, Queens a good building to rent in?");
   expect(withAddress("Has this building had heat complaints?", "350 5th Ave")).toBe("Has this building had heat complaints at 350 5th Ave");
 });
+

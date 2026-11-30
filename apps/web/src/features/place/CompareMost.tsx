@@ -150,7 +150,7 @@ export function CompareMost({
       lede={
         d === undefined
           ? "Reading rents, crime, violations and rats for each place…"
-          : `Rent first, then what a renter weighs: serious crime and shootings per 1,000 residents, housing-code violations per 1,000 homes and inspections that found rats, each beside the whole city's rate over the latest full year.${d.diffs.length ? " After those, the other records where the places differ most, by percentile among all neighborhoods." : ""}`
+          : `Rent first, then what a renter weighs: serious crime and shootings per 1,000 residents, housing-code violations per 1,000 homes and inspections that found rats, each beside the typical neighborhood's rate over the latest full year.${d.diffs.length ? " After those, the other records where the places differ most, by percentile among all neighborhoods." : ""}`
       }
       note={
         d
@@ -250,7 +250,7 @@ function Fact({
         <span {...stylex.props(s.who, st.span)}>
           <span {...stylex.props(s.name)}>{cap(m0.words)}</span>
           <span {...stylex.props(s.sub)}>
-            per 1,000 {per} · city {rate(m0.city)}
+            per 1,000 {per} · typical {rate(m0.city)}
           </span>
         </span>
         {reads.map((m, i) => (
@@ -259,10 +259,10 @@ function Fact({
             <span {...stylex.props(s.sub)}>
               {m
                 ? m.side === "worse"
-                  ? "above the city"
+                  ? "above typical"
                   : m.side === "better"
-                    ? "below the city"
-                    : "near the city"
+                    ? "below typical"
+                    : "near typical"
                 : ""}
             </span>
           </span>

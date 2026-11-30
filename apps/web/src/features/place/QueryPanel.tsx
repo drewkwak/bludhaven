@@ -3,7 +3,7 @@
 import { lazy, Suspense } from "react";
 import type { MeasureRef, Query } from "@bludhaven/schema";
 import type { Need } from "../../lib/askLocal";
-import { placeVerdictOf } from "../../lib/placeVerdict";
+import { boroughNtas, placeVerdictOf } from "../../lib/placeVerdict";
 import type { Boot } from "../../lib/boot";
 import type { Places } from "../../lib/data";
 import { BORO_OF_FIPS } from "../../lib/monthly";
@@ -50,6 +50,8 @@ const NeedPanel = lazy(() => import("./NeedPanel").then((m) => ({ default: m.Nee
 const CameraCount = lazy(() => import("./CameraCount").then((m) => ({ default: m.CameraCount })));
 const MeasurePanel = lazy(() => import("./Measures").then((m) => ({ default: m.MeasurePanel })));
 const PrecinctRank = lazy(() => import("./Precincts").then((m) => ({ default: m.PrecinctRank })));
+const CrimeKinds = lazy(() => import("./CrimeKinds").then((m) => ({ default: m.CrimeKinds })));
+const Violence = lazy(() => import("./Violence").then((m) => ({ default: m.Violence })));
 
 /** `ask` runs a follow-up question the way the command line does. */
 export function QueryPanel({ query, q, boot, places, nav, ask, focus }: { query: Query; q?: string; boot: Boot; places: Places | undefined; nav: Nav; ask: (q: string) => void; focus?: string }) {
@@ -78,7 +80,11 @@ export function QueryPanel({ query, q, boot, places, nav, ask, focus }: { query:
   else if (ytdM && one) el = <YearToDate key={`${ytdM.dataset}.${ytdM.cat}.${one.id}`} dataset={ytdM.dataset} cat={ytdM.cat} boro={one.kind === "borough" ? BORO_OF_FIPS[one.id] : undefined} where={one.kind === "borough" ? places?.borough[one.id]?.[0] ?? "The borough" : "New York City"} boot={boot} nav={nav} ask={ask} />;
   else if (since) el = <ChangeSince key={since} id={since} from={query.time.kind === "span" ? query.time.from : undefined} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (pv?.topic === "rent") el = <RentVerdict key={pv.ids.join()} ids={pv.ids} boot={boot} places={places} nav={nav} ask={ask} />;
-  else if (pv) el = <PlaceVerdict key={`${pv.topic}:${pv.ids.join()}`} topic={pv.topic} ids={pv.ids} boot={boot} places={places} nav={nav} ask={ask} />;
+  else if (pv?.borough) {
+    const ids = places ? boroughNtas(pv.borough, places.nta) : [];
+    const name = ids.length ? places!.nta[ids[0]!]?.[1] : undefined;
+    el = ids.length ? <PlaceVerdict key={`${pv.topic}:${pv.borough}`} topic={pv.topic} ids={ids} name={name === "Bronx" ? "The Bronx" : name} boot={boot} places={places} nav={nav} ask={ask} /> : null;
+  } else if (pv) el = <PlaceVerdict key={`${pv.topic}:${pv.ids.join()}`} topic={pv.topic} ids={pv.ids} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (cmp) el = <CompareMost key={cmp.join()} ids={cmp} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "trend" && ds?.dataset === "noise311" && ds.cat === "night" && one && (one.kind === "lot" || one.kind === "tract" || one.kind === "nta")) el = <NightNoise key={query.entities.map((e) => e.id).join()} at={{ kind: one.kind, ids: query.entities.filter((e) => e.kind === one.kind).map((e) => e.id) }} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "trend" && query.time.kind === "series" && ds && one && (one.kind === "tract" || one.kind === "nta" || one.kind === "zip") && query.entities.every((e) => e.kind === one.kind)) el = <PlaceTrend key={`${ds.dataset}.${ds.cat}:${query.entities.map((e) => e.id).join()}`} level={one.kind} ids={query.entities.map((e) => e.id)} dataset={ds.dataset} cat={ds.cat} boot={boot} places={places} nav={nav} ask={ask} />;
@@ -95,8 +101,10 @@ export function QueryPanel({ query, q, boot, places, nav, ask, focus }: { query:
   else if (query.op === "records" && ds?.dataset === "buildings" && ds.cat === "rats" && one?.kind === "lot") el = <BlockRats key={one.id} bbl={one.id} boot={boot} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "transit" && ds.cat === "near" && one?.kind === "lot") el = <NearestSubway key={one.id} bbl={one.id} boot={boot} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "buildings" && ds.cat === "work" && one?.kind === "lot") el = <BlockWork key={one.id} bbl={one.id} boot={boot} ask={ask} />;
+  else if (query.op === "records" && ds?.dataset === "crimetypes") el = <CrimeKinds key={query.entities.map((e) => `${e.kind}:${e.id}`).join()} at={query.entities} boot={boot} places={places} nav={nav} ask={ask} />;
+  else if (query.op === "records" && ds?.dataset === "violence" && (ds.cat === "murder" || ds.cat === "shooting")) el = <Violence key={`${ds.cat}:${query.entities.map((e) => `${e.kind}:${e.id}`).join()}`} t={ds.cat} at={query.entities} boot={boot} places={places} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "alpr") el = <CameraCount key={`${one?.kind}:${one?.id}:${q}`} at={one} q={q} boot={boot} places={places} nav={nav} ask={ask} />;
-  else if (query.op === "records" && ds?.dataset === "restaurants" && (ds.cat === "closed" || ds.cat === "failing" || ds.cat === "best")) {
+  else if (query.op === "records" && ds?.dataset === "restaurants" && (ds.cat === "closed" || ds.cat === "failing" || ds.cat === "best" || ds.cat === "pests")) {
     const e = query.entities[0];
     el = <RestaurantList key={`${ds.cat}:${e?.id ?? ""}`} kind={ds.cat} at={e && (e.kind === "nta" || e.kind === "tract" || e.kind === "zip") ? { level: e.kind, id: e.id } : undefined} q={q} boot={boot} places={places} nav={nav} ask={ask} />;
   }

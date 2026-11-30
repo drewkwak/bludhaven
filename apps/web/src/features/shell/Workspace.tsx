@@ -12,7 +12,7 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { TextButton } from "@bludhaven/ui";
-import { NO_VALUE, parseSearch, parseSel, restoreSearch, serializeSearch, whereStep, type AskVia, type ViewSearch } from "@bludhaven/schema";
+import { fillHeadline, NO_VALUE, parseSearch, parseSel, restoreSearch, serializeSearch, whereStep, type AskVia, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, loadPlaces, prefetchNeighbors, useAsync, type Places } from "../../lib/data";
 import { eventFrame } from "../../lib/eventFrame";
@@ -40,7 +40,7 @@ import type { Parsed } from "../../lib/parse";
 
 type AskDone = Extract<AskState, { status: "done" }>;
 import type { AroundAt } from "../around/Around";
-import { Brief } from "../brief/Brief";
+import { Brief, RUN_EVENT } from "../brief/Brief";
 import { findingPath } from "@bludhaven/schema/finding";
 import type { BusinessIndex, KindRow } from "@bludhaven/schema/businesses";
 import type { FindingCard } from "@bludhaven/schema";
@@ -68,6 +68,8 @@ const QueryPanel = lazy(() => import("../place/QueryPanel").then((m) => ({ defau
 // Shown only after a question or a right-click, so they stay out of the first view: the chunk loads
 // beside the question's own request.
 const AnswerCard = lazy(() => import("../ask/AnswerCard").then((m) => ({ default: m.AnswerCard })));
+const Thread = lazy(() => import("../ask/FollowUp").then((m) => ({ default: m.Thread })));
+const FollowUpBox = lazy(() => import("../ask/FollowUp").then((m) => ({ default: m.FollowUpBox })));
 const ReportView = lazy(() => import("../ask/Report").then((m) => ({ default: m.ReportView })));
 const AroundMenu = lazy(() => import("../around/Around").then((m) => ({ default: m.AroundMenu })));
 import { bblForBin, type Building } from "../../lib/building";
@@ -106,6 +108,18 @@ type Place = NonNullable<Parsed["place"]>;
 const NET_TEXT = { title: "One landlord's lots", sub: "Each ring is a tax lot, sized by its homes. Tracts are left uncolored: the rings are the question" };
 const LIVE_TEXT = { title: "Live traffic cameras", sub: "Click a ring to watch it" };
 const CAM_TEXT = { title: "License-plate readers", sub: "Tracts are left uncolored: the dots are the question. Ask \"how many license plate readers in Bushwick\" for a count" };
+
+type Asked = { q: string; said?: string; search: ViewSearch };
+const TRAIL_KEY = "bh-thread";
+/** The thread kept for this tab, when the question on screen is the one it was kept for. */
+function readTrail(q: string | undefined): Asked[] {
+  try {
+    const j = JSON.parse(sessionStorage.getItem(TRAIL_KEY) ?? "null") as { at?: string; trail?: Asked[] } | null;
+    return q && j?.at === q && Array.isArray(j.trail) ? j.trail : [];
+  } catch {
+    return [];
+  }
+}
 
 export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: ViewSearch; nav: Nav }) {
   // A question asked from the guide opens as the answer on its own (simple, ADR 0029). Moving the
@@ -302,7 +316,18 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   // businesses draw as dots and the areas stay plain unless shading is asked for (ADR 0030).
   const pinCat = search.layers[0] === "dcwp" && search.cat && boot.root.datasets.businesses ? search.cat : undefined;
   const [pinShade, setPinShade] = useState(false);
-  const pins = useAsync(pinCat ? async () => {
+  // Murders or shootings asked about ("where did the murders happen in Bed-Stuy") draw as dots the same way.
+  const m0 = search.query?.op === "records" ? search.query.measures[0] : undefined;
+  const violenceT = m0 && "dataset" in m0 && m0.dataset === "violence" && (m0.cat === "murder" || m0.cat === "shooting") ? m0.cat : undefined;
+  const violenceAt = violenceT ? search.query!.entities : undefined;
+  const violenceKey = violenceAt && `${violenceT}:${violenceAt.map((e) => `${e.kind}:${e.id}`).join()}`;
+  const violencePinsV = useAsync(violenceT && violenceAt ? async () => {
+    const [{ violenceIn }, { ntasOf, placeName }, { violencePins }] = await Promise.all([import("../place/Violence"), import("../place/CrimeKinds"), import("../../lib/crime")]);
+    const d = await violenceIn(boot, violenceT, ntasOf(violenceAt, places));
+    const name = placeName(violenceAt, places);
+    return d ? violencePins(d.rows, violenceT, name === "the city" ? "citywide" : `in ${name}`, d.from) : undefined;
+  } : null, [violenceKey, !!places]).data;
+  const pins0 = useAsync(pinCat ? async () => {
     const m = await loadManifest(boot.root, boot.datasets, "businesses");
     const f = m?.files;
     if (!f?.index || !f.kinds) return undefined;
@@ -310,7 +335,8 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     const k = kindOf(index.kinds, pinCat);
     return k ? pinView(k[1], await pubJson<KindRow[]>(`${f.kinds}${k[0]}.json`)) : undefined;
   } : null, [pinCat]).data;
-  const pinsOn = !!pinCat && !!pins;
+  const pins = pinCat ? pins0 : violenceAt ? violencePinsV : undefined;
+  const pinsOn = (!!pinCat || !!violenceAt) && !!pins;
   // NYC DOT's live traffic cameras: read from DOT through this site when the layer is on.
   const liveOn = search.layers.includes("trafficcams");
   const live = useAsync(liveOn ? async () => {
@@ -762,6 +788,57 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   const answerEs = simple && !search.focus && search.query ? search.query.entities : undefined;
   const answerAtKey = answerEs?.length && answerEs.length <= 4 && answerEs.every((e) => e.kind === "nta") ? `nta:${answerEs.map((e) => e.id).join("+")}` : undefined;
   const answerAt = useMemo(() => (answerAtKey ? parseFocus(answerAtKey, places) : undefined), [answerAtKey, places]);
+  // Follow-ups (Andrew, Nov 30): the questions asked before stay above the answer as a short thread,
+  // and the box under it asks the next one about the same place (lib/followup, features/ask/FollowUp).
+  // A question typed in the search box starts a new thread; Back to an earlier question trims it.
+  // Kept for the tab's session, so a reload on a follow-up keeps the questions before it (QA re-test 58).
+  const [trail, setTrail] = useState<Asked[]>([]);
+  const following = useRef<string | null>(null);
+  // Read after the first paint, so the server's page and the first client render agree.
+  useEffect(() => {
+    const kept = readTrail(search.q);
+    if (kept.length) { following.current = search.q ?? null; setTrail(kept); }
+  }, []);
+  useEffect(() => {
+    try {
+      if (trail.length && search.q) sessionStorage.setItem(TRAIL_KEY, JSON.stringify({ at: search.q, trail }));
+      else sessionStorage.removeItem(TRAIL_KEY);
+    } catch { /* storage off: the thread lasts until a reload */ }
+  }, [trail, search.q]);
+  useEffect(() => {
+    if (!search.q) return;
+    const back = trail.findIndex((x) => x.search.q === search.q);
+    if (back >= 0) setTrail(trail.slice(0, back));
+    else if (following.current !== search.q) setTrail([]);
+    if (following.current !== search.q) following.current = null;
+  }, [search.q]);
+  const [about, setAbout] = useState<string | undefined>(undefined);
+  const aboutAt = focus?.name ?? answerAt?.name;
+  useEffect(() => {
+    let live = true;
+    if (!search.q) { setAbout(undefined); return; }
+    void import("../../lib/followup").then(({ placeOf }) => { if (live) setAbout(placeOf(search.q!, places) ?? aboutAt); });
+    return () => { live = false; };
+  }, [search.q, places, aboutAt]);
+  const followUp = useCallback(async (text: string) => {
+    if (!search.q) return;
+    const { followUp: read } = await import("../../lib/followup");
+    const f = read(text, { q: search.q, place: about }, places);
+    const said = ask?.status === "done" && ask.answer.headline ? fillHeadline(ask.answer.headline, askValues) : undefined;
+    setTrail((t) => [...t, { q: search.q!, ...(said ? { said } : {}), search }]);
+    following.current = f.q;
+    track("followup", "typed", answer?.how.qid);
+    dispatchEvent(new CustomEvent(RUN_EVENT, { detail: f.q }));
+  }, [search, about, places, ask, askValues]);
+  const openAsked = useCallback((i: number) => {
+    const it = trail[i];
+    if (!it) return;
+    following.current = it.search.q ?? null;
+    setTrail(trail.slice(0, i));
+    nav(it.search, { push: true, fresh: true });
+  }, [trail, nav]);
+  const followBox = search.q && (!ask || ask.status === "done" || ask.status === "error")
+    ? <Suspense fallback={null}><FollowUpBox about={about} onAsk={(x) => { void followUp(x); }} /></Suspense> : null;
   const shut = false;
 
   // A bare "/" opens on the guide (ADR 0027): any question, place, setting or explore=1 is the workspace.
@@ -828,6 +905,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
             <TextButton onClick={() => nav({ explore: true, simple: false }, { push: true })}>Explore the data</TextButton>
           </nav>
         ) : null}
+        {trail.length ? <Suspense fallback={null}><Thread trail={trail} onOpen={openAsked} /></Suspense> : null}
         {ask ? <Suspense fallback={null}><AnswerCard state={ask} values={askValues} layout={askLayout} body={askBody} next={askNext} pool={pool}
           onAsk={(q) => { track("followup", "ask", answer?.how.qid); runAsk(q, false, undefined, "followup"); }}
           onHow={() => track("how", answer?.how.route, answer?.how.qid)}
@@ -904,6 +982,8 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
         {/* Asked from the guide, the answer comes first and stacking another measure follows it: on a
             phone the sheet opens half up, and its first lines must be the answer. */}
         {simple ? addHere : null}
+        {/* Last, and held at the sheet's foot as it scrolls: the answer stays the first thing read. */}
+        {followBox}
       </Sheet>
       </div>
     </div>

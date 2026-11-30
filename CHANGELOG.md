@@ -5,17 +5,68 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 07:16 — What kinds of crime, and where the murders were
+
+- "What sort of crimes in Bed-Stuy" lists the crimes reported there by type for the last full year, most first, with the change from the year before. Each type opens on the map.
+- "Where did the murders happen in Bed-Stuy" (and "shootings in …") draws each one as a dot, at the generalized location NYPD publishes, with its month and the kind of place on its card and the latest year bright. These answers start working once the crime-by-type and violence sets are published.
+- A place's name beats a word inside it: "Queensbridge Houses" and "Breukelen Houses" are housing developments, never auction-house licenses (QA-228).
+- "Is it safe near the Empire State Building" answers for the neighborhood around it, as "near" an address does (QA-220, QA-222).
+- The questions before a follow-up say "Asked before" on screen, and they stay after a reload.
+
+## 2026-11-30 06:56 — Ask answers what was asked
+
+- "Most affordable neighborhoods" ranks neighborhoods by rent, cheapest first, instead of opening affordable housing starts. "Affordable housing" still opens the housing.
+- "Noisiest", "loudest", "dirtiest" and "most dangerous" rank places from the top; "quietest", "safest" and "cleanest" from the bottom.
+- "Is rent going up" shows the change over recent years rather than fifteen.
+- A question Ask has its own answer for ("worst landlords in the Bronx") is no longer taken for a business name.
+- "Restaurants with rats" lists the restaurants cited for rats or mice on their latest inspection, failing or not (likewise roaches and flies), instead of every failing restaurant.
+- A letter grade from before a restaurant's latest inspection is no longer shown beside that inspection's score, and an old C no longer counts as failing.
+
+## 2026-11-30 06:41 — Landmarks land where they are
+
+- "Rats near Grand Central" no longer opens Sunset Park, and "is it safe near the Empire State Building" no longer opens Shirley Chisholm State Park. A word shared by a few neighborhood names now counts only from the names of places where people live, and never from a side in brackets ("Sunset Park (Central)"). A landmark's whole name in the place-name list wins over such a word (QA-219, QA-220, QA-222).
+- A question near an address is always about the area around it, and a borough typed after an address is always the one meant ("is it safe near 350 5th Ave, Manhattan", QA-221).
+
+## 2026-11-30 06:31 — Follow-up questions under an answer
+
+- Under every answer, a box asks the next question. A follow-up that names no place is about the last question's place, and the box says which ("About Bedford-Stuyvesant"); "what about Bushwick" asks the last question for Bushwick.
+- The questions asked before stay above the answer as a short thread, each one a click back to its answer. A question typed in the search box starts a new thread, and Back trims it.
+
+## 2026-11-30 06:09 — Places by the names people call them
+
+- "Rats near Grand Central", "is it safe near the Empire State Building", "noise in Stuy Town": a landmark, park or named building (the placenames set) is read as the census tract it is in, named by the place asked around, in the search box and in Ask. A name no list knows still says so (QA-132).
+- "Who is the landlord of Stuy Town" finds the lot through the same names, before the city's geocoder (QA-210).
+
+## 2026-11-30 05:36 — A neighborhood name covers all of it, and an unknown place is said
+
+- "Astoria" now covers Astoria North, Central and East, and "Midtown" covers Midtown South and
+  Times Square: a name covers every NTA the city splits it into, whether the side is in brackets or
+  after the name. The answer is named by the words typed, not by the first NTA's full name.
+- "The Rockaways" covers the three Rockaway neighborhoods (a word a few NTA names share; one that
+  many share, like "Heights", names no place), and "JFK" is the airport, so neither opens a business.
+- "Rats in Narnia" shows the whole city with a note that says so, instead of falling back silently
+  (place audit H and I).
+- A street typed without "St" or "Ave" ("1 Centre") now matches that street in each borough,
+  so a two-borough address is caught and asked about (or read as the tower) instead of the address
+  index's one copy (QA-200).
+- "Who is the landlord of Stuyvesant Town" and "who owns the Empire State Building" answer with the
+  owner, through the city geocoder's exact place name; a name that isn't one building asks for the
+  address. A "who" question is never a kind of business ("Landlord or Real Estate Agent" licenses)
+  (QA-210, with the address thread's fix).
+- Restaurant lists (failing near a place, closures, best grades) publish under their own id,
+  restaurantlists. The points pipeline's "restaurants" counts kept replacing their manifest, so every
+  list said "aren't published as a list yet" (QA-192). The list names the address's borough (QA-205).
 ## 2026-11-30 05:20 — On a phone, the 3D building comes right after the top two findings
 
 On a phone, the building page's 3D view (with Sunlight) now sits right after the first two items in "What you might not know", instead of three screens down under the whole report. Wide screens are unchanged.
 
 ## 2026-11-30 04:36 — Failing restaurants near an address are listed, and an address in two boroughs asks which
 
-- "Any restaurants near 444 Lexington that failed their health inspection?" lists the failing
+- "Any restaurants near 100 Broadway that failed their health inspection?" lists the failing
   restaurants around that address again, instead of a map of all inspections (QA-192).
-- An address in more than one borough ("444 Lexington" is in Manhattan and Brooklyn), with no borough
+- An address in more than one borough ("100 Broadway" is in Manhattan and Brooklyn), with no borough
   named, now asks which one rather than picking one silently, unless one copy towers over the rest
-  (444 Lexington's office tower), which is read as the one meant; the area it then reads is named
+  (100 Broadway's office tower), which is read as the one meant; the area it then reads is named
   after the address (QA-200, QA-205).
 - Business licenses no longer show the city's placeholder date (Dec 31, 1900), and a category is
   listed once, not again with its numeric code ("Newsstand - 024") (QA-202).
@@ -28,14 +79,14 @@ The building page now starts downloading the 3D view's code and the building out
 The 3D view's key now names what you see: this building, its neighbors and any planned building. After you drag it around, a Reset view button next to Plan / 3D / Sunlight brings back the first view. The Sunlight view says you can drag it too. On a phone, the owner tab no longer covers the building's name and height at the top of the 3D view. On touch screens, the key adds that tapping a neighbor opens it.
 ## 2026-11-30 04:07 — "Near" an address keeps any measure there
 
-- "Rat complaints near 350 5th Ave", "crime near 444 Lexington" and any other measure asked near an
+- "Rat complaints near 350 5th Ave", "crime near 100 Broadway" and any other measure asked near an
   address now open that measure with the address's census tract selected, the same as picking the
   address, instead of the whole city. A question Ask answers ("is it safe near 350 5th Ave") is
   answered for the address's neighborhood. The text stays as typed (QA-198).
 
 ## 2026-11-30 03:18 — A restaurant question asked at an address stays at that address
 
-- "Any restaurants near 444 Lexington that failed their health inspection?" lists the failing
+- "Any restaurants near 100 Broadway that failed their health inspection?" lists the failing
   restaurants around that address, not the whole city. Any list that would default to the city
   (restaurants, plate readers) now keeps the one address the question names, as its census tract,
   the same place a picked address selects (QA-192).

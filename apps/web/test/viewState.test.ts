@@ -224,7 +224,7 @@ describe("the map shows what a query answers", () => {
       viewOfQuery(
         {
           op: "records",
-          entities: [{ kind: "lot", id: "3017890001" }],
+          entities: [{ kind: "lot", id: "3999990001" }],
           measures: [{ dataset: "hpd" }],
           time: { kind: "latest" },
           norm: { kind: "raw" },
