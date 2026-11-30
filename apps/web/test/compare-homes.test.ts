@@ -330,9 +330,12 @@ describe("compare: flood risk", () => {
   test("a stormwater scenario that couldn't be read is unknown, not dry", () => {
     expect(stormRank([null, null, null, null])).toBeNull();
     expect(stormText([null, null, null, null]).head).toBe("Not known");
-    // A flood in a milder scenario is still known; an unread milder one hides the first flood.
+    // Scenarios nest: an unread one is skipped, so a later flood still counts and dry in the worst is dry.
     expect(stormRank([1, null, 2, 2])).toBe(0);
-    expect(stormRank([0, null, 2, 2])).toBeNull();
+    expect(stormRank([0, null, 2, 2])).toBe(2);
+    expect(stormRank([null, 1, 1, 2])).toBe(1);
+    expect(stormRank([null, 0, 0, 0])).toBe(4);
+    expect(stormText([null, 1, 1, 2]).sub).toContain("may flood in milder rain too");
     expect(stormText([0, 0, 0, null]).head).toBe("Not known");
     expect(safer({ fema: null, storm: [null, null, null, null] }, { fema: null, storm: [0, 1, 1, 2] }, stormOf)).toBeNull();
   });
