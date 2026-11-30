@@ -102,23 +102,35 @@ export function densify(g: { coordinates: unknown }, step: number): [number, num
   return out;
 }
 
-/** The first layer of a file geodatabase that has a geometry column, with its columns; null if none can be read. */
-async function stormLayer(d: Duck, gdb: string) {
-  let names: string[] = [];
+/** The first layer of a file geodatabase that has a geometry column and rows, with its columns; null if none can be read. */
+export async function stormLayer(d: Duck, gdb: string) {
+  let names: (string | null)[] = [];
   try {
     const meta = await d.all<{ layers: { name: string }[] }>(`SELECT layers FROM st_read_meta(${q(gdb)})`);
     names = meta.flatMap((m) => (m.layers ?? []).map((l) => l.name));
   } catch (e) {
     log(`lotfacts: st_read_meta failed on ${gdb}: ${(e as Error).message.slice(0, 200)}`);
   }
-  for (const name of names) {
+  // st_read_meta lists no layers for DEP's geodatabases (DuckDB 2.0), so also try the layer named
+  // after the folder, then the default layer.
+  const base = gdb.split("/").pop()!.replace(/\.gdb$/i, "");
+  for (const name of new Set([...names, base, null])) {
+    const src = stormSource(gdb, name);
     try {
-      const cols = await d.all<{ column_name: string; column_type: string }>(`DESCRIBE SELECT * FROM ST_Read(${q(gdb)}, layer := ${q(name)}) LIMIT 0`);
-      if (cols.some((c) => c.column_name === "geom")) return { name, cols };
+      const cols = await d.all<{ column_name: string; column_type: string }>(`DESCRIBE SELECT * FROM ${src} LIMIT 0`);
+      // The geometry column is "geom" or ESRI's "Shape", whichever is a GEOMETRY.
+      const geom = cols.find((c) => /^GEOMETRY/i.test(c.column_type))?.column_name;
+      if (!geom) continue;
+      const n = (await d.one<{ n: number }>(`SELECT count(*)::INT n FROM ${src}`))?.n ?? 0;
+      if (n > 0) return { name, cols, geom };
+      log(`lotfacts: ${gdb} layer ${name ?? "(default)"} has no rows (an ESRI-compressed table GDAL can't read?)`);
     } catch { /* try the next layer */ }
   }
   return null;
 }
+
+/** ST_Read of one layer, or the default layer when name is null. */
+export const stormSource = (gdb: string, name: string | null) => (name ? `ST_Read(${q(gdb)}, layer := ${q(name)})` : `ST_Read(${q(gdb)})`);
 
 export async function buildLotFacts() {
   const src = Object.fromEntries(await Promise.all((Object.keys(LOTFACT_SOURCES) as (keyof typeof LOTFACT_SOURCES)[]).map(async (k) => [k, await pull(k)] as const))) as Record<keyof typeof LOTFACT_SOURCES, { file: string; stamp: string }>;
@@ -193,13 +205,13 @@ export async function buildLotFacts() {
     // read is skipped (its storm value stays 0) so the rest of the lot facts still ship.
     const layer = await stormLayer(d, gdb);
     if (!layer) { log(`lotfacts: stormwater ${STORM_SCENARIOS[i]!.key} skipped: no readable polygon layer in ${gdb}`); stormMissing.push(STORM_SCENARIOS[i]!.key); continue; }
-    const src = `ST_Read(${q(gdb)}, layer := ${q(layer.name)})`;
+    const src = stormSource(gdb, layer.name);
     const cols = layer.cols;
     const cat = cols.find((c) => /categ/i.test(c.column_name)) ?? cols.find((c) => /INT/i.test(c.column_type) && !/objectid|shape/i.test(c.column_name));
     if (!cat) { log(`lotfacts: stormwater ${STORM_SCENARIOS[i]!.key} skipped: no category column in ${cols.map((c) => c.column_name).join(", ")}`); stormMissing.push(STORM_SCENARIOS[i]!.key); continue; }
-    log(`lotfacts: stormwater ${STORM_SCENARIOS[i]!.key} from layer ${layer.name} by ${cat.column_name}`);
+    log(`lotfacts: stormwater ${STORM_SCENARIOS[i]!.key} from layer ${layer.name ?? "(default)"} by ${cat.column_name}`);
     // The maps ship in State Plane feet (EPSG:2263); anything already in degrees is left as is.
-    await d.run(`CREATE OR REPLACE TEMP TABLE sw0 AS SELECT TRY_CAST("${cat.column_name}" AS INT) c, geom FROM ${src} WHERE geom IS NOT NULL`);
+    await d.run(`CREATE OR REPLACE TEMP TABLE sw0 AS SELECT TRY_CAST("${cat.column_name}" AS INT) c, "${layer.geom}"::GEOMETRY geom FROM ${src} WHERE "${layer.geom}" IS NOT NULL`);
     const feet = ((await d.one<{ x: number }>(`SELECT max(ST_XMax(geom)) x FROM sw0`))?.x ?? 0) > 1000;
     await d.run(`CREATE OR REPLACE TEMP TABLE sw AS SELECT c, ST_MakeValid(${feet ? "ST_Transform(geom, 'EPSG:2263', 'EPSG:4326', always_xy := true)" : "geom"}) geom FROM sw0`);
     stormCats[STORM_SCENARIOS[i]!.key] = (await d.all<{ c: number }>(`SELECT DISTINCT c FROM sw ORDER BY c`)).map((r) => String(r.c));

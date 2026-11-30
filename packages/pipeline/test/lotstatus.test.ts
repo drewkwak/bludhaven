@@ -6,7 +6,8 @@ import {
   leadClass,
   lotColumn,
   lotsOf,
-  shedUp,
+  shedPermitLive,
+  shedsOf,
   STATUS_SOURCES,
   vacateOpen,
 } from "../src/sets/lotstatus";
@@ -63,28 +64,49 @@ describe("lotstatus", () => {
     });
   });
 
-  test("a shed is up while permitted and not signed off; the oldest open one dates it", () => {
-    expect(shedUp({ permit: "2024-01-02T00:00:00.000", status: "Permit Entire" })).toBe(true);
-    expect(
-      shedUp({ permit: "2024-01-02T00:00:00.000", signoff: "2024-06-01T00:00:00.000", status: "Signed-off" }),
-    ).toBe(false);
-    expect(shedUp({ permit: "2024-01-02T00:00:00.000", status: "Withdrawn" })).toBe(false);
-    const f = factsOf(
-      src("shed"),
+  test("a shed is up while a permit is issued and unexpired; it dates from its job's first permit", () => {
+    const today = "2026-11-30";
+    expect(shedPermitLive({ status: "Permit Issued", expires: "2027-01-01T00:00:00.000" }, today)).toBe(true);
+    expect(shedPermitLive({ status: "Signed-off", expires: "2027-01-01T00:00:00.000" }, today)).toBe(false);
+    expect(shedPermitLive({ status: "Permit Issued", expires: "2026-06-01T00:00:00.000" }, today)).toBe(false);
+    const f = shedsOf(
       [
-        { bbl: "1000010001", permit: "2023-05-01T00:00:00.000", status: "Permit Entire", job: "M1-I1" },
-        { bbl: "1000010001", permit: "2021-03-01T00:00:00.000", status: "Permit Entire", job: "M0-I1" },
         {
-          bbl: "1000010001",
-          permit: "2019-03-01T00:00:00.000",
-          signoff: "2020-01-01T00:00:00.000",
-          status: "LOC Issued",
-          job: "OLD",
+          job: "M0-I1",
+          status: "Permit Issued",
+          issued: "2021-03-01T00:00:00.000",
+          expires: "2022-03-01T00:00:00.000",
         },
+        {
+          job: "M0-I1",
+          status: "Permit Issued",
+          issued: "2026-03-01T00:00:00.000",
+          expires: "2027-03-01T00:00:00.000",
+        },
+        {
+          job: "M1-I1",
+          status: "Permit Issued",
+          issued: "2025-05-01T00:00:00.000",
+          expires: "2027-05-01T00:00:00.000",
+        },
+        { job: "OLD", status: "Permit Issued", issued: "2018-03-01T00:00:00.000", expires: "2019-03-01T00:00:00.000" },
       ],
-      bins,
+      today,
     );
-    expect(f.get("1000010001")).toEqual({ since: "2021-03-01", jobs: 2, job: "M0-I1", status: "Permit Entire" });
+    expect(f).toEqual({ since: "2021-03-01", jobs: 2, job: "M0-I1", expires: "2027-03-01" });
+    expect(
+      shedsOf(
+        [
+          {
+            job: "OLD",
+            status: "Permit Issued",
+            issued: "2018-03-01T00:00:00.000",
+            expires: "2019-03-01T00:00:00.000",
+          },
+        ],
+        today,
+      ),
+    ).toBeNull();
   });
 
   test("vacate orders: open unless rescinded after taking effect", () => {

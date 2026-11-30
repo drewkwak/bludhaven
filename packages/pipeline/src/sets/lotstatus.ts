@@ -77,10 +77,43 @@ export function leadClass(material: unknown): (typeof LEAD_RANK)[number] | null 
   return null;
 }
 
-/** A shed job still standing: permitted, not signed off, not withdrawn or disapproved. */
-export function shedUp(r: Row) {
-  if (!day(r.permit) || day(r.signoff)) return false;
-  return !/withdraw|disapprov|signed off|sign-off|loc issued|complete|cancel|expired|terminat/i.test(str(r.status));
+/** Today as an ISO day, for "permit not yet expired". */
+export const todayIso = () => new Date().toISOString().slice(0, 10);
+
+/** A shed permit in force: issued (not signed off or revoked) and not yet expired. */
+export function shedPermitLive(r: Row, today = todayIso()) {
+  const exp = day(r.expires);
+  return /permit issued/i.test(str(r.status)) && !!exp && exp > today;
+}
+
+/** Sheds up on a lot: jobs with a live permit; each dates from its job's first permit (renewals keep the shed up). */
+export function shedsOf(rows: Row[], today = todayIso()) {
+  const jobs = new Map<string, Row[]>();
+  for (const r of rows) {
+    const k = str(r.job) || "?";
+    const a = jobs.get(k);
+    if (a) a.push(r);
+    else jobs.set(k, [r]);
+  }
+  const up = [...jobs]
+    .filter(([, rs]) => rs.some((r) => shedPermitLive(r, today)))
+    .map(([job, rs]) => ({
+      job,
+      since:
+        rs
+          .map((r) => day(r.issued))
+          .filter((d): d is string => !!d)
+          .sort()[0] ?? null,
+      expires:
+        rs
+          .map((r) => day(r.expires))
+          .filter((d): d is string => !!d)
+          .sort()
+          .at(-1) ?? null,
+    }))
+    .sort((x, y) => str(x.since).localeCompare(str(y.since)));
+  if (!up.length) return null;
+  return { since: up[0]!.since, jobs: up.length, job: up[0]!.job.slice(0, 30), expires: up[0]!.expires };
 }
 
 /** A vacate order still in force: not rescinded, or rescinded before it took effect (a reissued order). */
@@ -221,30 +254,27 @@ export const STATUS_SOURCES: StatusSource[] = [
   },
   {
     key: "shed",
-    id: "w9ak-ipjd",
-    name: "DOB NOW: Build – Job Application Filings (sidewalk shed work)",
+    id: "rbx6-tga4",
+    name: "DOB NOW: Build – Approved Permits (sidewalk sheds)",
     want: {
       bbl: ["bbl"],
       boro: ["borough"],
       block: ["block"],
       lotno: ["lot"],
-      shed: ["sidewalk_shed_work_type_"],
+      bin: ["bin"],
+      kind: ["work_type"],
       job: ["job_filing_number"],
-      status: ["filing_status"],
-      permit: ["first_permit_date"],
-      signoff: ["signoff_date"],
+      status: ["permit_status"],
+      issued: ["issued_date"],
+      expires: ["expired_date"],
     },
-    where: (c) => `upper(${c.shed}) = 'YES' AND ${c.permit} IS NOT NULL`,
-    reduce: (rows) => {
-      const up = rows.filter(shedUp).sort((a, b) => str(day(a.permit)).localeCompare(str(day(b.permit))));
-      if (!up.length) return null;
-      return { since: day(up[0]!.permit), jobs: up.length, job: text(up[0]!.job, 30), status: text(up[0]!.status, 40) };
-    },
+    where: (c) => `${c.kind} = 'Sidewalk Shed'`,
+    reduce: (rows) => shedsOf(rows),
     fields: {
-      since: "first permit date of the oldest shed job still open (when it went up)",
-      jobs: "shed jobs still open",
-      job: "that job's DOB NOW number",
-      status: "its filing status",
+      since: "first permit of the oldest shed still up (when it went up; sheds are renewed yearly)",
+      jobs: "sheds up now (jobs with a shed permit issued and not expired)",
+      job: "the oldest one's DOB NOW job number",
+      expires: "when its current permit expires",
     },
   },
   {
