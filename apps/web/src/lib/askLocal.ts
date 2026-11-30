@@ -748,8 +748,18 @@ export async function atTheAddress(q: string, query: Query, tractOf: (address: s
   return tract ? { ...query, entities: [{ kind: "tract", id: tract }] } : query;
 }
 
+/** A question about alternate side parking or where a car may stay. */
+export const parkingQuestion = (q: string) =>
+  /\b(alternate[- ]side|street (cleaning|sweep(ing|er)?)|asp\b|move (my|the) car|(my|the) car (be )?(ok|okay|fine|safe)|park(ed)? (my|the) car|parking rules?|sweeper)/i.test(q);
+
 async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focus" | "query">; boot: Boot; building?: string; /** The on-screen building's name as its page shows it ("350 5th Avenue"). */ buildingName?: string; /** Asked about that building in so many words ("will it flood here"), from its own page. */ about?: boolean; routes: Record<string, unknown>; signal: AbortSignal; onStep: (s: string) => void }):
   Promise<{ kind: "query"; query: Query } | { kind: "href"; href: string } | undefined> {
+  // "Is my car OK on 1st Ave?", "alternate side parking tomorrow": the parking page, with the address
+  // asked about when there is one (it looks the address up itself).
+  if (c.boot.root.datasets.asp && "/park" in c.routes && parkingQuestion(q)) {
+    const a = addressAt(q);
+    return { kind: "href", href: a ? `/park?${new URLSearchParams({ q: a })}` : "/park" };
+  }
   // Two addresses are two homes to compare, before any reading of the words around them as a map
   // ("compare 350 5th Ave with 1 Stuyvesant Oval" names no measure, and isn't a rent map).
   if (addressesIn(q).length >= 2) return lotRoute(q, c);
@@ -859,7 +869,7 @@ async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focu
 
 /** The census tract (2020 GEOID) at an address, through the address index (/api/v1/search). */
 async function tractOfAddress(address: string, signal?: AbortSignal): Promise<string | undefined> {
-  const r = await fetch(`/api/v1/search?q=${encodeURIComponent(address)}`, { signal });
+  const r = await fetch(`/api/v1/search?v=2&q=${encodeURIComponent(address)}`, { signal });
   if (!r.ok) return undefined;
   return ((await r.json()) as { data?: { tract?: string | null }[] }).data?.[0]?.tract ?? undefined;
 }

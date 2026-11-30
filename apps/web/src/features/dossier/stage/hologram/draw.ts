@@ -51,6 +51,8 @@ export interface Anchors {
   floors: XY[];
   base: XY;
   plan: XY | null;
+  /** The roof of the lot pointed at in the page's lists, where its name tag hangs. */
+  mark: XY | null;
 }
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
@@ -404,10 +406,24 @@ export function draw(ctx: Ctx, scene: Scene, cam: Camera, pal: Palette, rise: nu
     }
   }
   const xy = (v: number[]): XY => [v[0]!, v[1]!];
+  const marked = mark ? scene.prisms.filter((p) => !p.target && p.bbl === mark) : [];
+  let markRoof: XY | null = null;
+  if (marked.length) {
+    const m = marked.reduce((a, b) => (b.z1 > a.z1 ? b : a));
+    const mr = m.rings[0]!;
+    let ax = 0,
+      ay = 0;
+    for (const q of mr) {
+      ax += q[0];
+      ay += q[1];
+    }
+    markRoof = xy(P(ax / mr.length, ay / mr.length, m.z1 * rise));
+  }
   return {
     roof: xy(P(mx, my, tall.z1 * rise)),
     floors: scene.lit.map((f) => xy(P(front[0], front[1], (f.floor - 0.5) * scene.floorM * rise))),
     base: xy(P(front[0], front[1], 0)),
     plan: planRoof,
+    mark: markRoof,
   };
 }

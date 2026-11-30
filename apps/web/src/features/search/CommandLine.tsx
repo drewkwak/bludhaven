@@ -1,6 +1,7 @@
 // The command line: ask in plain words, see how the question was understood as one editable line.
 // The parse line is drawn from URL state, never from the question text, so changing the year,
 // lens or layers rewrites it at once. ⌘K focuses the query from anywhere.
+import { addressInPlace, inSeveralBoroughs } from "../../lib/addressTail";
 import { measuresAsked, placeOf, shownPlace, stackOnto } from "../../lib/stack";
 import { measuresOf } from "../../lib/profileRef";
 import { PEOPLE_RE } from "../../lib/people";
@@ -112,12 +113,14 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     if (q === picked.current || !looksLikeAddress(q) || q.trim().length < 4 || addressesIn(q, 2).length > 1 || zipTopic(q, places?.zip, (t) => addressesIn(t).length > 0)) return setHits([]);
     const ctl = new AbortController();
     const t = setTimeout(() => {
-      fetch(`/api/v1/search?q=${encodeURIComponent(q)}`, { signal: ctl.signal })
+      fetch(`/api/v1/search?v=2&q=${encodeURIComponent(q)}`, { signal: ctl.signal })
         .then((r) => (r.ok ? (r.json() as Promise<{ data: AddressHit[] }>) : { data: [] as AddressHit[] }))
         // Not in our address points (a number inside a building's range, like "341 8th Ave", or "1000
         // Richmond Terrace" whose points are 1000A to 1000V): the city's geocoder, this very address only (QA-198).
         .then(async (j: { data: AddressHit[] }) => j.data?.length ? j.data : cityHits(q, await geocodeAll(q).catch(() => [])))
-        .then((h) => { if (!ctl.signal.aborted) { setHits(h); setActive(0); } })
+        // The same address in two boroughs: nothing highlighted, so Enter asks which instead of
+        // opening the first (89 E 42nd St is Grand Central in Manhattan and a house in Brooklyn).
+        .then((h) => { if (!ctl.signal.aborted) { setHits(h); setActive(inSeveralBoroughs(h.map((x) => x.label)) ? -1 : 0); } })
         .catch(() => {});
     }, 150);
     return () => { clearTimeout(t); ctl.abort(); };
@@ -140,6 +143,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
   const pages = [
     { href: "/compare", label: "Compare two homes" },
     ...(boot.root.datasets.findings ? [{ href: "/findings", label: "Findings" }] : []),
+    ...(boot.root.datasets.asp ? [{ href: "/park", label: "Is my car OK here? (street cleaning)" }] : []),
     { href: "/places", label: "Every neighborhood and ZIP" },
     { href: "/catalog", label: `All ${Object.keys(boot.root.datasets).length} datasets` },
   ];
@@ -164,6 +168,12 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     // "Is Greenpoint toxic?": a question a listed study answers opens the study (features/studies/cards).
     const study = looksLikeAddress(text) ? undefined : studyAsked(text);
     if (study) { trackQuestion("parse", text); setNote(null); return pageLoad(studyHref(study.slug)); }
+    // A building typed by its name alone ("Empire State Building", "Stuy Town", "Barclays"): its home
+    // report, before a business with the same words in its name (QA-233) or the neighborhood around it.
+    if (!looksLikeAddress(text) && places && boot.root.datasets.placenames) {
+      const named = await import("../../lib/buildingByName").then((m) => m.buildingTyped(text, boot, places), () => undefined);
+      if (named) { trackQuestion("parse", text); setNote(null); return pageLoad(`/b/${named.bbl}#home-report`); }
+    }
     // A measure around an address ("rat complaints near 350 5th Ave"): the measure, for the census
     // tract the address is in, selected the same as a picked address (QA-198). The text stays as typed.
     // A list or a shape the map can't show ("failing restaurants near …") goes on to Ask, which keeps
@@ -183,6 +193,9 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     // A question about addresses ("compare 350 5th Ave with 1 Stuyvesant Oval", "who owns 1 Broadway")
     // goes to Ask, which finds the buildings (lib/askLocal): not the address search, not the map parse.
     // So does the owner of a building asked by its name ("who is the landlord of Stuyvesant Town", QA-210).
+    // An address with its neighborhood after it ("8911 Merrick Blvd Jamaica") is just the address, in that borough.
+    const inPlace = places ? addressInPlace(text, places) : undefined;
+    if (inPlace) text = inPlace;
     if ((forceAsk && !looksLikeAddress(text)) || asksAboutAddress(text) || namedBuilding(text) || ownerOfName(text)) { setNote(null); return onAsk(text.trim()); }
     // A ZIP code alone ("11216", "zip 11216") opens its page.
     const zip = zipOnly(text);
@@ -212,7 +225,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       if (shown) return pick(shown);
       setNote("Finding the address…");
       // Our own address index first (the suggestion on screen, or one fetched when Enter came first).
-      const own = shown ?? await fetch(`/api/v1/search?q=${encodeURIComponent(text)}`)
+      const own = shown ?? await fetch(`/api/v1/search?v=2&q=${encodeURIComponent(text)}`)
         .then((r) => (r.ok ? (r.json() as Promise<{ data?: AddressHit[] }>) : { data: [] }))
         .then((j) => j.data?.[0], () => undefined);
       const boro = boroughNamed(text);
@@ -228,16 +241,25 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       // "311 complaints" reads as house 311 on a street called Complaints. With no such address and a
       // measure the parse knows, it goes on as a question below instead of a dead end.
       const asked = !own && !found.length && parseQuestion(text, places, shownPlace(search, places)).understood;
-      if (!own && !found.length && !asked) return setNote(`We couldn't find ${typed} in the city's address points. Check the number and the street, or add the borough.`);
+      if (!own && !found.length && !asked) {
+        // A slip in the street ("350 Fith Ave"): the closest addresses to pick from, never opened as if found.
+        const near = await fetch(`/api/v1/search?v=2&fuzzy=1&q=${encodeURIComponent(text)}`)
+          .then((r) => (r.ok ? (r.json() as Promise<{ data?: AddressHit[] }>) : { data: [] }))
+          .then((j) => j.data ?? [], () => [] as AddressHit[]);
+        if (near.length) { setHits(near); setActive(-1); return setNote(`We couldn't find ${typed} exactly. Did you mean one of these?`); }
+        return setNote(`We couldn't find ${typed} in the city's address points. Check the number and the street, or add the borough.`);
+      }
       if (asked) setNote(null);
       else if (own || found.length > 1) {
         // The same address in several boroughs: ask which, with each one to pick.
+        // Manhattan's first: of two "89 E 42nd St", the one people mean is usually Grand Central (QA re-test 61).
+        const first = (l: string) => (/\b(Manhattan|New York)\b/.test(l) ? 0 : 1);
         setHits([...(own ? [own] : []), ...(own ? elsewhere : found).map((c, i) => ({ id: -1 - i, label: `${c.place.name.replace(/, NY, USA$/, "").replace(/\b[A-Z]{2,}\b/g, (w) => w[0] + w.slice(1).toLowerCase())}${c.borough && !c.place.name.includes(c.borough) ? ` (${c.borough})` : ""}`,
-          lon: c.place.center[0], lat: c.place.center[1], tract: null, nta: null, place: c.place }))]);
+          lon: c.place.center[0], lat: c.place.center[1], tract: null, nta: null, place: c.place }))].sort((a, b) => first(a.label) - first(b.label)));
         setActive(0);
         const ownBoro = own?.label.match(/, (Manhattan|Brooklyn|Queens|Bronx|Staten Island)\b/)?.[1];
         const boros = own ? [ownBoro ?? "one borough", ...elsewhere.map((c) => c.borough ?? "")] : found.map((c) => c.borough ?? "");
-        return setNote(`There's a ${typed} in ${boroughList(boros)}. Which one?`);
+        return setNote(`There's a ${typed} in ${boroughList([...boros].sort((a, b) => first(a) - first(b)))}. Which one?`);
       } else {
         const a = found[0]!.place;
         setNote(null);
@@ -634,7 +656,7 @@ async function namedSpot(name: string, boot: Boot, places: Places): Promise<{ sp
 async function tractAt(address: string, text: string, places: Places): Promise<NonNullable<Parsed["place"]> | "which" | undefined> {
   const boro = boroughNamed(text.slice(text.toLowerCase().indexOf(address.toLowerCase())));
   if (!boro && (await (await import("../../lib/building")).boroughsOfAddress(address).catch(() => [])).length > 1) return "which";
-  const r = await fetch(`/api/v1/search?q=${encodeURIComponent(boro ? `${address}, ${boro}` : address)}`);
+  const r = await fetch(`/api/v1/search?v=2&q=${encodeURIComponent(boro ? `${address}, ${boro}` : address)}`);
   if (!r.ok) return undefined;
   const hit = ((await r.json()) as { data?: { tract?: string | null; label?: string }[] }).data?.[0];
   const t = hit?.tract ? places.tract[hit.tract] : undefined;

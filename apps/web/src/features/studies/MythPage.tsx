@@ -38,6 +38,11 @@ export function MythPage({ st }: { st: MythStudy }) {
           <div {...stylex.props(s.heroR)}>
             <h1 {...stylex.props(s.claim)}>{st.title}</h1>
             <p {...stylex.props(s.lede)}>{st.lede}</p>
+            {st.lookup ? (
+              <a href={st.lookup.href} {...stylex.props(x.see)}>
+                {st.lookup.label}
+              </a>
+            ) : null}
           </div>
         </section>
 
@@ -74,7 +79,7 @@ export function MythPage({ st }: { st: MythStudy }) {
           </div>
           <ol {...stylex.props(s.main8, s.list)}>
             <li aria-hidden="true" {...stylex.props(x.measure, x.head)}>
-              <span>Measure</span>
+              <span>{st.measures.rowHead ?? "Measure"}</span>
               {(st.measures.cols ?? ["Here", "Typical", "Rank"]).map((c) => (
                 <span key={c} {...stylex.props(s.num)}>
                   {c}
@@ -83,7 +88,7 @@ export function MythPage({ st }: { st: MythStudy }) {
             </li>
             {st.measures.rows.map((r) => (
               <li key={r.label} {...stylex.props(x.measure)}>
-                <span>
+                <span {...stylex.props(x.name)}>
                   {r.label}
                   {r.note ? <span {...stylex.props(x.note)}>{r.note}</span> : null}
                 </span>
@@ -112,6 +117,11 @@ export function MythPage({ st }: { st: MythStudy }) {
                   <span {...stylex.props(s.strong)}>What to do. </span>
                   {b.todo}
                 </p>
+                {b.see ? (
+                  <a href={b.see.href} {...stylex.props(x.see)}>
+                    {b.see.label}
+                  </a>
+                ) : null}
               </li>
             ))}
           </ol>
@@ -144,6 +154,11 @@ export function MythPage({ st }: { st: MythStudy }) {
           </div>
           <div {...stylex.props(s.col)}>
             <h2 {...stylex.props(s.label)}>Next</h2>
+            {st.lookup ? (
+              <a href={st.lookup.href} {...stylex.props(s.primary)}>
+                {st.lookup.label}
+              </a>
+            ) : null}
             <a href="#method" {...stylex.props(s.primary)}>
               Read the method
             </a>
@@ -210,8 +225,11 @@ const x = stylex.create({
   bad: { color: color.worse, backgroundColor: color.worseTint },
   measure: {
     display: "grid",
-    gridTemplateColumns: { default: "minmax(0,1fr) 72px 72px 88px", [media.phone]: "minmax(0,1fr) 56px 56px 72px" },
-    gap: "16px",
+    gridTemplateColumns: {
+      default: "minmax(0,1fr) repeat(3, minmax(72px, max-content))",
+      [media.phone]: "minmax(0,1fr) repeat(3, fit-content(22%))",
+    },
+    gap: { default: "16px", [media.phone]: "8px" },
     alignItems: "center",
     minHeight: "44px",
     paddingBlock: "6px",
@@ -219,6 +237,7 @@ const x = stylex.create({
     fontSize: t.sm,
   },
   head: { color: color.fg3, fontSize: t.xs, minHeight: "28px" },
+  name: { overflowWrap: "anywhere" },
   note: { display: "block", color: color.fg3, fontSize: t.xs },
   when: {
     display: "grid",

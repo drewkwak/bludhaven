@@ -62,7 +62,7 @@ describe("Ask opens two addresses side by side", () => {
     const real = globalThis.fetch;
     globalThis.fetch = (async (input: string | URL | Request) => {
       const u = input instanceof Request ? input.url : input.toString();
-      const q = /\/api\/v1\/search\?q=(.*)$/.exec(u);
+      const q = /\/api\/v1\/search\?(?:v=\d+&)?q=(.*)$/.exec(u);
       if (q) { const a = decodeURIComponent(q[1]!); return Response.json({ data: [{ bin: bins[a], tract: tracts[a] }] }); }
       const s = /\/pub\/binbbl\/(\d{4})\.json$/.exec(u);
       return s && shards[s[1]!] ? Response.json(shards[s[1]!]) : new Response("", { status: 404 });

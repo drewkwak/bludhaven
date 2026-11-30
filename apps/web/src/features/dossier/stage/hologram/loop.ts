@@ -70,7 +70,8 @@ export function start(o: {
     if (t0 < 0) t0 = now;
     rise = o.still ? 1 : Math.max(0.002, easeOut((now - t0) / o.riseMs));
     const rising = rise < 1;
-    const turning = !o.still && !held && !layer;
+    // The slow turn holds while a lot is pointed at in the lists, so it can't swing behind the tower (QA r60).
+    const turning = !o.still && !held && !layer && !mark;
     if (turning && !rising && last >= 0) yaw += ((now - last) / o.turnMs) * Math.PI * 2;
     last = now;
     const moving = rising || turning;
@@ -78,7 +79,7 @@ export function start(o: {
       dirty = false;
       const a = draw(ctx, o.scene, { yaw, pitch, w, h: h - top }, o.pal, rise, layer, hl, mark);
       const dn = (p: [number, number]): [number, number] => [p[0], p[1] + top];
-      o.onAnchors(top ? { roof: dn(a.roof), floors: a.floors.map(dn), base: dn(a.base), plan: a.plan && dn(a.plan) } : a);
+      o.onAnchors(top ? { roof: dn(a.roof), floors: a.floors.map(dn), base: dn(a.base), plan: a.plan && dn(a.plan), mark: a.mark && dn(a.mark) } : a);
     }
     if (moving) kick();
   };
