@@ -69,7 +69,7 @@ test("the page answers sunlight and the planned building in words, and opens the
   const errors = await open(page, "/b/1009720001");
   // No clicks: the top and ground floors' winter sun, worked out once the page is idle.
   const box = page.getByRole("region", { name: "Sunlight" });
-  await expect(box).toContainText(/^Sunlight.*(Sunny, even in winter|Sunny upstairs in winter, darker lower down|Fair winter sun|Little direct sun in winter|Almost no direct sun in winter)\. Top floor: about \d+½? hours of direct sun, ground floor about \d+½?, of the \d+½? hours the sun is up\./);
+  await expect(box).toContainText(/^Sunlight.*(Sunny, even in winter|Sunny upstairs in winter, darker lower down|Fair winter sun|Little direct sun in winter|Almost no direct sun in winter)\. Top floor: about \d+½? hours of direct sun, ground floor about \d+½?, of the \d+[¼½¾]? hours the sun is up\./);
   // And June, for someone moving in summer (QA-117).
   await expect(box).toContainText(/On Jun 21, the longest day: about \d+½? hours at the top and \d+½? on the ground floor, of \d+½?\./);
   await expect(box).toContainText("A 16-story building has its permit, 40 m to the south.");

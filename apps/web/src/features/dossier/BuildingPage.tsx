@@ -34,7 +34,7 @@ import { saleWatch } from "./afterSale";
 import { classWords } from "./openviol";
 import { keyText, landlordName, looksLikeAddress, networkTitle } from "../owners/words";
 import { landlordSub, networkRecordText } from "./networkRecord";
-import { acrossWords, floorWords, lossWords, nyMinuteNow, planLoss, sunDays, sunVerdict, telling, type SunKey } from "./stage/hologram/days";
+import { acrossWords, daylightHours, floorWords, lossWords, nyMinuteNow, planLoss, sunDays, sunVerdict, telling, type SunKey } from "./stage/hologram/days";
 import type { DaySummary, SunBrief } from "./stage/hologram/sunwork";
 import { briefOf } from "./stage/hologram/lotsun";
 import { busiestHref } from "./links";
@@ -441,10 +441,10 @@ function Sunlight({ v, sun }: { v: BuildingView; sun: SunState }) {
                   <b {...stylex.props(ps.b)}>{sunVerdict(b.hours[n - 1] ?? 0, b.hours[0] ?? 0, b.up)}</b>{" "}
                   {n <= 1 ? <>It gets <b {...stylex.props(ps.b)}>{aboutHours(b.hours[0] ?? 0)}</b> of direct sun</>
                     : <>Top floor: <b {...stylex.props(ps.b)}>{aboutHours(b.hours[n - 1]!)}</b> of direct sun, ground floor <b {...stylex.props(ps.b)}>{bare(b.hours[0]!)}</b></>}
-                  {`, of the ${bare(b.up).replace(/^about /, "")} hours the sun is up.`}
+                  {`, of the ${daylightHours(b.up)} hours the sun is up.`}
                   {(b.buildings ?? 1) > 1 ? ` Measured at ${acrossWords(b.buildings)}.` : ""}
-                  {b.summer ? (n <= 1 ? ` On Jun 21, the longest day: ${aboutHours(b.summer.hours[0] ?? 0)} of ${bare(b.summer.up).replace(/^about /, "")}.`
-                    : ` On Jun 21, the longest day: ${aboutHours(b.summer.hours[b.summer.hours.length - 1] ?? 0)} at the top and ${bare(b.summer.hours[0] ?? 0).replace(/^about /, "")} on the ground floor, of ${bare(b.summer.up).replace(/^about /, "")}.`) : ""}
+                  {b.summer ? (n <= 1 ? ` On Jun 21, the longest day: ${aboutHours(b.summer.hours[0] ?? 0)} of ${daylightHours(b.summer.up)}.`
+                    : ` On Jun 21, the longest day: ${aboutHours(b.summer.hours[b.summer.hours.length - 1] ?? 0)} at the top and ${bare(b.summer.hours[0] ?? 0).replace(/^about /, "")} on the ground floor, of ${daylightHours(b.summer.up)}.`) : ""}
                 </>}
             {" "}<button type="button" onClick={() => sun.open(false)} {...stylex.props(s.planBtn)}>See the sun hour by hour, floor by floor</button>
           </p>
