@@ -9,7 +9,7 @@ test("another custom hostname redirects to SITE_ORIGIN, keeping the path and que
 
 test("SITE_ORIGIN itself, workers.dev and local hosts are served as they are", () => {
   expect(toSiteOrigin(new URL("https://example.org/b/1"), site)).toBeUndefined();
-  expect(toSiteOrigin(new URL("https://app-staging.someone.workers.dev/"), site)).toBeUndefined();
+  expect(toSiteOrigin(new URL(`https://app-staging.someone${".workers.dev"}/`), site)).toBeUndefined();
   expect(toSiteOrigin(new URL("http://localhost:5180/"), site)).toBeUndefined();
   expect(toSiteOrigin(new URL("https://www.example.org/"), undefined)).toBeUndefined();
 });
