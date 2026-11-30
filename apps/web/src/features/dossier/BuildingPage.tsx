@@ -772,12 +772,18 @@ function reportCard({ v, open, openLoaded, bed, rat, sold, stab, salesLoaded }: 
         whole && lot.u && lot.u > 1 ? `${usdShort(deed.usd / lot.u)} a home` : null].filter(Boolean).join("; ") || "From the city's property records" });
   } else if (salesLoaded) {
     out.push(last
-      ? apartments ? { q: "Last apartment sale", a: `${usdShort(last.usd!)} · ${monthShort(last.m)}`,
-          sub: `One ${v.housing === "coop" ? "co-op apartment's shares" : "condo apartment"}, from the city's sales list, not the whole building` }
+      // The sales file sums a month's sales: two apartments sold in August read as one $318k sale
+      // (spot-check, Nov 30), so a month with several says how many and their average.
+      ? apartments ? (last.n > 1
+          ? { q: "Last apartment sales", a: `${count(last.n)} · ${monthShort(last.m)}`,
+              sub: `${usdShort(last.usd! / last.n)} on average, ${usdShort(last.usd!)} in all; from the city's sales list` }
+          : { q: "Last apartment sale", a: `${usdShort(last.usd!)} · ${monthShort(last.m)}`,
+              sub: `One ${v.housing === "coop" ? "co-op apartment's shares" : "condo apartment"}, from the city's sales list, not the whole building` })
       : partialSale(last.usd, lot.u) ? { q: "Last deed", a: `${usdShort(last.usd!)} · ${monthShort(last.m)}`, dim: true,
           sub: "Far too low for the whole building: likely a partial share or a transfer between related companies" }
       : { q: "Last sold", a: `${usdShort(last.usd!)} · ${monthShort(last.m)}`,
-          sub: [lot.u && lot.u > 1 && last.n === 1 ? `${usdShort(last.usd! / lot.u)} a home` : null, prev && prev.usd! > 0 ? `${(last.usd! / prev.usd!).toFixed(1)}× the ${monthShort(prev.m).slice(-4)} price` : null].filter(Boolean).join("; ") || undefined }
+          sub: [lot.u && lot.u > 1 && last.n === 1 ? `${usdShort(last.usd! / lot.u)} a home` : null, last.n > 1 ? `${count(last.n)} sales that month, in all` : null,
+            prev && prev.usd! > 0 && last.n === 1 && prev.n === 1 ? `${(last.usd! / prev.usd!).toFixed(1)}× the ${monthShort(prev.m).slice(-4)} price` : null].filter(Boolean).join("; ") || undefined }
       : { q: "Last sold", a: "No priced sale", dim: true, sub: "Recorded deeds since 2003" });
   }
   return out;
