@@ -388,10 +388,11 @@ function PairDots({ p, i, j }: { p: Pair; i: number; j: number }) {
 const lowerFirst = (x: string) => (/^[A-Z][a-z]/.test(x) ? x[0]!.toLowerCase() + x.slice(1) : x);
 
 /** The place's rate against the city's over the span, in words (lib/measures vsCity). */
-function againstCity(m: Pick<MeasureSeries, "here" | "city" | "few">): string {
+function againstCity(m: Pick<MeasureSeries, "here" | "city" | "few" | "years" | "from">): string {
   if (m.few) return "too few to compare";
+  // The same three years as the maps and the lede, not every year since the data starts.
   let h = 0, c = 0;
-  m.here.forEach((x, i) => { const y = m.city[i]; if (x != null && y != null) { h += x; c += y; } });
+  m.here.forEach((x, i) => { const y = m.city[i]; if (x != null && y != null && m.years[i]! >= m.from) { h += x; c += y; } });
   return vsCity(h, c) || "with no city rate to compare";
 }
 
