@@ -62,9 +62,15 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
     ].filter((x) => m(x.label));
     if (rent.length) out.push({ title: "Rent", items: rent });
     // NYC DOT's live cameras: not a dataset with years, so its own heading.
+    const liveItems: Item[] = [];
     if (m("live traffic cameras"))
-      out.push({ title: "Live", items: [{ key: "trafficcams", label: "Live traffic cameras", sub: "NYC DOT", on: liveCams,
-        run: () => go({ layers: ["trafficcams", "boro"], cat: undefined, steps: [], year: undefined, from: undefined, rank: undefined }) }] });
+      liveItems.push({ key: "trafficcams", label: "Live traffic cameras", sub: "NYC DOT", on: liveCams,
+        run: () => go({ layers: ["trafficcams", "boro"], cat: undefined, steps: [], year: undefined, from: undefined, rank: undefined }) });
+    // Street cleaning (ADR 0033): every curb colored for right now.
+    if (live.includes("asp") && (m("street cleaning") || m("parking") || m("alternate side")))
+      liveItems.push({ key: "asp", label: "Street cleaning: can I park here?", sub: "DOT signs", on: search.layers.includes("asp"),
+        run: () => go({ layers: ["asp", "boro"], cat: undefined, steps: [], year: undefined, from: undefined, rank: undefined }) });
+    if (liveItems.length) out.push({ title: "Live", items: liveItems });
     // The subway map: an overlay on whatever is shown, so it toggles rather than replacing the measure.
     if (m("subway map"))
       out.push({ title: "Transit", items: [{ key: "subwaymap", label: "Subway map", sub: "Lines, stations and next trains", on: search.layers.includes("subwaymap"), overlay: true,

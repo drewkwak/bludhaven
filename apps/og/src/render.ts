@@ -1,64 +1,148 @@
 // Draws a Card as a 1200x630 PNG: satori lays it out as SVG, resvg rasterizes it. Colors come from
-// palettes.json (C6), the same file the map and posters read; the type is Inter, as in the app.
+// palettes.json (C6), the same file the map and posters read. Inter sets the words, as in the app;
+// IBM Plex Mono sets the labels and identifiers, like the readouts of an operations console.
+//
+// The right third is a map: every 2020 neighborhood of the city (nta.gen.json, drawn once from the
+// city's boundaries by scripts/nta-map.py), the page's own neighborhood lit, and a crosshair on the
+// address. Phones show a card about a quarter of its size, so nothing on it is set under 22px.
 import satori, { init as initSatori } from "satori/standalone";
 import { initWasm, Resvg } from "@resvg/resvg-wasm";
 import palettes from "@bludhaven/ui/palettes.json";
-import type { Card } from "./card";
+import { SITE_NAME } from "../../web/src/features/seo/head";
+import type { Card, Tone } from "./card";
+import { FACT_MAX } from "./card";
+import NTA from "./nta.gen.json";
 
 export const WIDTH = 1200;
 export const HEIGHT = 630;
-const INNER = WIDTH - 144;
+/** The map panel's width; the words get the rest. */
+const MAP_W = 440;
+const PAD = 60;
+const TEXT_W = WIDTH - MAP_W - PAD * 2;
 
 const P = palettes.dark;
-const C = { bg: P.water, land: P.land, fg: P.chart.fg, fg2: P.chart.fg2, fg3: P.chart.fg3, rule: P.chart.rule, rule2: P.chart.rule2 };
+const C = {
+  page: P.region,
+  bg: P.water, panel: P.water, land: P.land, coast: P.coast,
+  fg: P.chart.fg, fg2: P.chart.fg2, fg3: P.chart.fg3, rule: P.chart.rule, rule2: P.chart.rule2,
+  lit: P.overlay, mark: P.selection,
+};
+const TONE: Record<Tone, string> = { worse: P.change[6]!, better: P.amount[4]!, typical: P.lane };
+const MONO = "Plex Mono";
 
-type Node = { type: string; props: { style?: Record<string, unknown>; children?: unknown } };
+type Node = { type: string; props: Record<string, unknown> };
 const el = (type: string, style: Record<string, unknown>, children?: unknown): Node => ({ type, props: { style, children } });
+const svg = (type: string, props: Record<string, unknown>, children?: unknown): Node => ({ type, props: { ...props, children } });
 
-function chart(c: NonNullable<Card["chart"]>) {
-  const ramp = c.ramp === "count" ? P.count : P.amount;
-  const vals = c.values;
-  const max = Math.max(1, ...vals.map((v) => v ?? 0));
-  const min = c.ramp === "amount" ? Math.min(...vals.filter((v): v is number => v != null)) * 0.8 : 0;
-  const H = 96;
-  const bars = vals.map((v) => {
-    const h = v == null ? 2 : Math.max(3, Math.round(((v - min) / (max - min || 1)) * H));
-    const shade = v == null ? P.noData : ramp[Math.min(ramp.length - 1, 2 + Math.round(((v - min) / (max - min || 1)) * (ramp.length - 3)))];
-    return el("div", { flex: 1, height: h, backgroundColor: shade });
-  });
-  return el("div", { display: "flex", flexDirection: "column", width: 400, gap: 12 }, [
-    el("div", { display: "flex", alignItems: "flex-end", gap: 4, height: H, borderBottom: `1px solid ${C.rule2}` }, bars),
-    el("div", { fontSize: 19, color: C.fg3 }, c.caption),
+// --- the map -------------------------------------------------------------------------------------
+
+/** [lon, lat] to the neighborhood file's 1000-unit frame (equirectangular at lat0, y down). */
+export function project([lon, lat]: [number, number]): [number, number] {
+  const [minx, , , maxy] = NTA.bbox;
+  const k = Math.cos((NTA.lat0 * Math.PI) / 180);
+  const s = 1000 / Math.max((NTA.bbox[2]! - minx!) * k, maxy! - NTA.bbox[1]!);
+  return [(lon - minx!) * k * s, (maxy! - lat) * s];
+}
+
+/** The window of the frame the panel shows: the whole city, or a few miles around the place. */
+function view(card: Card): { x: number; y: number; w: number; h: number } {
+  const aspect = MAP_W / HEIGHT;
+  const lit = NTA.nta.filter((n) => card.map.nta.includes(n.id));
+  let cx: number, cy: number, h: number;
+  if (card.map.at) {
+    [cx, cy] = project(card.map.at);
+    h = 300;
+  } else if (lit.length) {
+    // Fit the lit neighborhoods, with room around them.
+    const xs: number[] = [], ys: number[] = [];
+    for (const n of lit) for (const m of n.d.matchAll(/(-?\d+) (-?\d+)/g)) { xs.push(+m[1]!); ys.push(+m[2]!); }
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    cx = (x0 + x1) / 2; cy = (y0 + y1) / 2;
+    h = Math.min(1000, Math.max(300, (y1 - y0) * 2.2, ((x1 - x0) * 2.2) / aspect));
+  } else {
+    // The whole city: the five boroughs fill the panel's height.
+    cx = 600; cy = 470; h = 860;
+  }
+  const w = h * aspect;
+  return { x: cx - w / 2, y: cy - h / 2, w, h };
+}
+
+function map(card: Card): Node {
+  const v = view(card);
+  const k = HEIGHT / v.h; // frame units to pixels
+  const lit = new Set(card.map.nta);
+  const stroke = (px: number) => px / k;
+  const paths = NTA.nta.map((n) =>
+    svg("path", { d: n.d, fill: lit.has(n.id) ? C.lit : C.land, "fill-opacity": lit.has(n.id) ? 0.24 : 1, stroke: lit.has(n.id) ? C.lit : C.bg, "stroke-width": stroke(lit.has(n.id) ? 2 : 1), "stroke-linejoin": "round" }));
+  // Lit outlines go on top, so a neighbor's edge never cuts through them.
+  const outlines = NTA.nta.filter((n) => lit.has(n.id)).map((n) => svg("path", { d: n.d, fill: "none", stroke: C.lit, "stroke-width": stroke(2.5), "stroke-linejoin": "round" }));
+  const marks: Node[] = [];
+  if (card.map.at) {
+    const [x, y] = project(card.map.at);
+    const r = stroke(1);
+    marks.push(
+      // Crosshair across the whole panel, broken around the point.
+      svg("path", { d: `M${v.x} ${y}H${x - 26 * r}M${x + 26 * r} ${y}H${v.x + v.w}M${x} ${v.y}V${y - 26 * r}M${x} ${y + 26 * r}V${v.y + v.h}`, stroke: C.fg3, "stroke-opacity": 0.55, "stroke-width": r, "stroke-dasharray": `${4 * r} ${4 * r}` }),
+      svg("circle", { cx: x, cy: y, r: 16 * r, fill: "none", stroke: C.mark, "stroke-width": 2 * r }),
+      svg("circle", { cx: x, cy: y, r: 5 * r, fill: C.mark }),
+    );
+  }
+  return svg("svg", { width: MAP_W, height: HEIGHT, viewBox: `${v.x} ${v.y} ${v.w} ${v.h}` }, [...paths, ...outlines, ...marks]);
+}
+
+/** "40.7485° N  73.9857° W". */
+const coords = ([lon, lat]: [number, number]) => `${lat.toFixed(4)}° N  ${Math.abs(lon).toFixed(4)}° W`;
+
+function mapPanel(card: Card): Node {
+  const tick = (pos: Record<string, number>, edges: Record<string, string>) =>
+    el("div", { position: "absolute", width: 18, height: 18, ...pos, ...edges });
+  const line = `2px solid ${C.fg3}`;
+  return el("div", { position: "absolute", left: WIDTH - MAP_W, top: 0, width: MAP_W, height: HEIGHT, display: "flex", backgroundColor: C.panel, borderLeft: `1px solid ${C.rule2}` }, [
+    map(card),
+    // Registration marks in the corners, as on a plotted sheet.
+    tick({ left: 20, top: 20 }, { borderLeft: line, borderTop: line }),
+    tick({ right: 20, top: 20 }, { borderRight: line, borderTop: line }),
+    tick({ left: 20, bottom: 20 }, { borderLeft: line, borderBottom: line }),
+    tick({ right: 20, bottom: 20 }, { borderRight: line, borderBottom: line }),
+    el("div", { position: "absolute", left: 32, top: 30, fontFamily: MONO, fontSize: 22, fontWeight: 500, color: C.fg2, letterSpacing: 1, backgroundColor: C.panel, padding: "2px 8px" }, card.ref),
+    card.map.at
+      ? el("div", { position: "absolute", left: 32, bottom: 30, fontFamily: MONO, fontSize: 22, color: C.fg2, backgroundColor: C.panel, padding: "2px 8px" }, coords(card.map.at))
+      : el("div", {}),
+  ]);
+}
+
+// --- the words -----------------------------------------------------------------------------------
+
+function fact(f: Card["facts"][number], size: number, lines: number): Node {
+  return el("div", { display: "flex", gap: 20 }, [
+    el("div", { width: 5, backgroundColor: TONE[f.tone], flexShrink: 0 }),
+    el("div", { display: "flex", flexDirection: "column", gap: 6, width: TEXT_W - 25 }, [
+      el("div", { fontFamily: MONO, fontSize: 22, fontWeight: 500, color: C.fg3, letterSpacing: 1.5, textTransform: "uppercase" }, f.tag),
+      el("div", { fontSize: size, lineHeight: 1.22, color: C.fg, lineClamp: lines, display: "block" }, f.text),
+    ]),
   ]);
 }
 
 export function cardTree(card: Card): Node {
-  const long = card.title.length > 34;
-  // The frame holds no padding: satori adds padding to a fixed height, so the margins sit on an inner box.
-  return el("div", { width: WIDTH, height: HEIGHT, display: "flex", backgroundColor: C.bg, color: C.fg, fontFamily: "Inter" }, [
-  el("div", { width: INNER, height: HEIGHT - 112, margin: "56px 72px", display: "flex", flexDirection: "column", justifyContent: "space-between" }, [
-    el("div", { display: "flex", flexDirection: "column" }, [
-    el("div", { display: "flex", alignItems: "center", justifyContent: "space-between", width: INNER }, [
-      el("div", { display: "flex", alignItems: "center", gap: 14, fontSize: 26, fontWeight: 600 }, [
-        el("div", { width: 14, height: 14, backgroundColor: C.fg, boxShadow: `5px 5px 0 ${C.fg3}` }),
-        "bludhaven",
+  const long = card.title.length > 26;
+  // Two short facts at 30px, or one longer one at 32px over three lines.
+  const two = card.facts.length > 1 && card.facts.every((f) => f.text.length <= FACT_MAX);
+  const facts = two ? card.facts.slice(0, 2) : card.facts.slice(0, 1);
+  return el("div", { width: WIDTH, height: HEIGHT, display: "flex", position: "relative", backgroundColor: C.page, color: C.fg, fontFamily: "Inter" }, [
+    // The frame holds no padding: satori adds padding to a fixed height, so the margins sit on an inner box.
+    el("div", { position: "absolute", left: PAD, top: 48, width: TEXT_W, height: HEIGHT - 48 - 52, display: "flex", flexDirection: "column", justifyContent: "space-between" }, [
+      el("div", { display: "flex", flexDirection: "column" }, [
+        el("div", { display: "flex", alignItems: "center", gap: 12, fontSize: 26, fontWeight: 600, letterSpacing: -0.3 }, [
+          el("div", { width: 14, height: 14, backgroundColor: C.fg, boxShadow: `5px 5px 0 ${C.fg3}` }),
+          SITE_NAME,
+        ]),
+        el("div", { marginTop: 34, fontFamily: MONO, fontSize: 22, fontWeight: 500, color: C.lit, letterSpacing: 1.5, textTransform: "uppercase", lineClamp: 1, display: "block" }, card.kicker),
+        el("div", { marginTop: 10, fontSize: long ? 54 : 66, fontWeight: 600, letterSpacing: long ? -1.4 : -2, lineHeight: 1.04, lineClamp: 2, display: "block" }, card.title),
+        el("div", { marginTop: 14, fontSize: 26, color: C.fg2, lineHeight: 1.3, lineClamp: 1, display: "block" }, card.sub),
       ]),
-      el("div", { fontSize: 22, color: C.fg3, letterSpacing: 1.5, textTransform: "uppercase" }, card.kicker),
+      el("div", { display: "flex", flexDirection: "column", gap: 22, paddingTop: 24, borderTop: `1px solid ${C.rule2}` }, facts.map((f) => fact(f, two ? 30 : 32, two ? 2 : 3))),
     ]),
-    el("div", { display: "flex", flexDirection: "column", marginTop: 64, gap: 16, maxWidth: 1000 }, [
-      el("div", { fontSize: long ? 60 : 76, fontWeight: 600, letterSpacing: -2, lineHeight: 1.04, lineClamp: 2, display: "block" }, card.title),
-      el("div", { fontSize: 30, color: C.fg2, lineHeight: 1.3, lineClamp: 2, display: "block" }, card.where),
-    ]),
-    ]),
-    el("div", { display: "flex", alignItems: "flex-end", justifyContent: "space-between", width: INNER, flexShrink: 0, borderTop: card.stats.length ? `1px solid ${C.rule}` : "none", paddingTop: 28 }, [
-      el("div", { display: "flex", gap: 48 }, card.stats.map((s) =>
-        el("div", { display: "flex", flexDirection: "column", gap: 6, width: 170 }, [
-          el("div", { fontSize: 48, fontWeight: 600, letterSpacing: -1 }, s.value),
-          el("div", { fontSize: 19, color: C.fg3, lineHeight: 1.3 }, s.label),
-        ]))),
-      card.chart ? chart(card.chart) : el("div", {}),
-    ]),
-  ]),
+    mapPanel(card),
   ]);
 }
 
@@ -70,14 +154,21 @@ export interface Assets {
   resvg: WebAssembly.Module | BufferSource;
   regular: ArrayBuffer;
   semibold: ArrayBuffer;
+  mono: ArrayBuffer;
+  monoMedium: ArrayBuffer;
 }
 
 export async function renderPng(card: Card, a: Assets): Promise<Uint8Array> {
   ready ??= Promise.all([initSatori(a.layout as never), initWasm(a.resvg as never)]).then(() => undefined);
   await ready;
-  const svg = await satori(cardTree(card) as never, {
+  const out = await satori(cardTree(card) as never, {
     width: WIDTH, height: HEIGHT,
-    fonts: [{ name: "Inter", data: a.regular, weight: 400, style: "normal" }, { name: "Inter", data: a.semibold, weight: 600, style: "normal" }],
+    fonts: [
+      { name: "Inter", data: a.regular, weight: 400, style: "normal" },
+      { name: "Inter", data: a.semibold, weight: 600, style: "normal" },
+      { name: MONO, data: a.mono, weight: 400, style: "normal" },
+      { name: MONO, data: a.monoMedium, weight: 500, style: "normal" },
+    ],
   });
-  return new Resvg(svg, { fitTo: { mode: "width", value: WIDTH } }).render().asPng();
+  return new Resvg(out, { fitTo: { mode: "width", value: WIDTH } }).render().asPng();
 }

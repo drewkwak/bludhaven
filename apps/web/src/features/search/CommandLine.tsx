@@ -1,12 +1,12 @@
 // The command line: ask in plain words, see how the question was understood as one editable line.
 // The parse line is drawn from URL state, never from the question text, so changing the year,
 // lens or layers rewrites it at once. ⌘K focuses the query from anywhere.
+import { placesTyped } from "../../lib/placeTyped";
 import { addressInPlace, inSeveralBoroughs } from "../../lib/addressTail";
 import { measuresAsked, placeOf, shownPlace, stackOnto } from "../../lib/stack";
 import { measuresOf } from "../../lib/profileRef";
 import { PEOPLE_RE } from "../../lib/people";
 import { relateQuery } from "../../lib/measures";
-import { BackButton } from "../shell/BackButton";
 import * as stylex from "@stylexjs/stylex";
 import type { Here } from "../../lib/handoff";
 import { aboutPage } from "../../lib/aboutPage";
@@ -38,6 +38,7 @@ const BusinessSuggest = lazy(() => import("./BusinessList").then((m) => ({ defau
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { pageLoad } from "../../lib/pageLoad";
+import { parkHref, parkingQuestion, CURB_MAP_HREF } from "../../lib/parkAsk";
 import { studyHref } from "../studies/cards";
 import { studyAsked } from "../studies/asked";
 import { addRecent, useRecent } from "../../lib/recent";
@@ -61,7 +62,7 @@ const cityHits = (typed: string, geo: Awaited<ReturnType<typeof geocodeAll>>): A
 const pop = stylex.keyframes({ from: { opacity: 0, transform: "scale(0.95)" }, to: { opacity: 1, transform: "none" } });
 
 
-export function CommandLine({ boot, search, r, nav, places, level0, simple, onPlace, onCompare, onAsk, asking, ev, here, run, drawn }: {
+export function CommandLine({ boot, search, r, nav, places, level0, simple, onPlace, onCompare, onAsk, asking, ev, here, run, onRan, drawn }: {
   boot: Boot; search: ViewSearch; r: Resolved; nav: Nav; places: Places | undefined; level0: boolean;
   /** The answer on its own (ADR 0029): no question chips and no Layers. */
   simple?: boolean;
@@ -75,6 +76,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
   here?: Here;
   /** A question typed on another page, run once when the places are read. */
   run?: string;
+  /** Told when that question has done what it does here (opened a page, an answer, a note). */
+  onRan?: () => void;
   /** What a panel answer drew on the map (lib/answerMap), which the Measure chip names. */
   drawn?: string;
 }) {
@@ -138,12 +141,14 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     const p = parseQuestion(q, places);
     return p.place && p.place.kind !== "address" && !p.compare ? p.place.name : undefined;
   }, [q, places]);
+  // Places the text names or is on its way to naming ("bedford-stuy", "uws"): rows above businesses.
+  const placeRows = useMemo(() => (q.trim().length < 2 || looksLikeAddress(q) ? [] : placesTyped(q, places)), [q, places]);
   const bizFiles = { manifest: () => loadManifest(boot.root, boot.datasets, "businesses"), read: pubJson };
   const openBiz = (id: string) => { picked.current = q; trackQuestion("parse", q); pageLoad(`/biz/${encodeURIComponent(id)}`); };
   const pages = [
     { href: "/compare", label: "Compare two homes" },
     ...(boot.root.datasets.findings ? [{ href: "/findings", label: "Findings" }] : []),
-    ...(boot.root.datasets.asp ? [{ href: "/park", label: "Is my car OK here? (street cleaning)" }] : []),
+    ...(boot.root.datasets.asp ? [{ href: CURB_MAP_HREF, label: "Is my car OK here? (street cleaning)" }] : []),
     { href: "/places", label: "Every neighborhood and ZIP" },
     { href: "/catalog", label: `All ${Object.keys(boot.root.datasets).length} datasets` },
   ];
@@ -155,7 +160,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     setHits([]);
     setQ(h.label);
     setNote(null);
-    onPlace(h.place ?? { kind: "address", id: h.tract ?? "", name: h.label, center: [h.lon, h.lat], ...(h.bin ? { bin: h.bin } : {}) }, { q: h.label });
+    return onPlace(h.place ?? { kind: "address", id: h.tract ?? "", name: h.label, center: [h.lon, h.lat], ...(h.bin ? { bin: h.bin } : {}) }, { q: h.label });
   };
 
   const submit = async (text: string, forceAsk = false) => {
@@ -163,6 +168,14 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     // A question sent closes the business suggestions under it until the next keystroke (QA-153).
     picked.current = text;
     addRecent(text);
+    // "Is my car OK on 1st Ave & E 17th St?", "alternate side parking", "can I leave my car near
+    // Stuyvesant Town tomorrow": the street cleaning map at that spot (ADR 0033), before any business
+    // or address reading of the words (QA-240, QA-243). From a building page, at that building (QA-244).
+    if (boot.root.datasets.asp && parkingQuestion(text)) {
+      trackQuestion("parse", text);
+      setNote("Finding the spot…");
+      return pageLoad(await parkHref(boot, text, here?.ref.startsWith("bbl:") ? here.label : undefined, search.z));
+    }
     // "Are there bedbugs at this address?" asked from a building page: about that building.
     if (aboutPage(text, here, places)) { setNote(null); return onAsk(text.trim()); }
     // "Is Greenpoint toxic?": a question a listed study answers opens the study (features/studies/cards).
@@ -173,6 +186,12 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     if (!looksLikeAddress(text) && places && boot.root.datasets.placenames) {
       const named = await import("../../lib/buildingByName").then((m) => m.buildingTyped(text, boot, places), () => undefined);
       if (named) { trackQuestion("parse", text); setNote(null); return pageLoad(`/b/${named.bbl}#home-report`); }
+    }
+    // A place typed part way or in a spelling the parser doesn't know ("bedford-stuy"), sent before its
+    // row was chosen: that place, the row the list puts first (Andrew, Nov 30).
+    if (places && !looksLikeAddress(text) && !parseQuestion(text, places).place) {
+      const row = placesTyped(text, places)[0];
+      if (row) text = row.go;
     }
     // A measure around an address ("rat complaints near 350 5th Ave"): the measure, for the census
     // tract the address is in, selected the same as a picked address (QA-198). The text stays as typed.
@@ -442,7 +461,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     if (!run || !places || ran.current) return;
     ran.current = true;
     setQ(run);
-    void submit(run);
+    void submit(run).finally(() => onRan?.());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run, places]);
   const refreshed = boot.datasets.rent?.refreshed_at;
@@ -451,7 +470,6 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       <div {...stylex.props(s.brand)}>
         <i aria-hidden="true" {...stylex.props(s.mark)} />
         <h1 {...stylex.props(s.h1)}><a href="/" {...stylex.props(s.name)}>bludhaven<span {...stylex.props(s.srOnly)}>: New York City public data</span></a></h1>
-        <span {...stylex.props(s.back)}><BackButton /></span>
         {level0 ? <Link sx={s.lyr} onClick={() => nav({ rail: true }, { push: true })}>Layers</Link> : null}
       </div>
       <div {...stylex.props(s.q)}>
@@ -497,7 +515,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
             ))}
           </ul>, document.body) : null}
         {focused && !hits.length && !showEx && q !== picked.current && !looksLikeAddress(q) && input.current
-          ? <Suspense fallback={null}><BusinessSuggest q={q} input={input.current} files={bizFiles} onPick={openBiz} place={placeTyped} /></Suspense> : null}
+          ? <Suspense fallback={null}><BusinessSuggest q={q} input={input.current} files={bizFiles} onPick={openBiz} place={placeTyped}
+            places={placeRows} onPlace={(go) => { setQ(go); void submit(go); }} /></Suspense> : null}
         {showEx ? <Suspense fallback={null}><Examples rows={rows} anchor={input.current!.getBoundingClientRect()} active={ex} onPick={runExample} onHover={setEx} pages={pages} /></Suspense> : null}
         {note && !hits.length && away.current?.isConnected ? createPortal(
           <p role="status" {...stylex.props(s.list, s.listNote)} style={listAt(away.current, true)}>{note}</p>, document.body) : null}
@@ -556,7 +575,6 @@ const s = stylex.create({
   h1: { margin: 0, fontSize: "inherit", fontWeight: "inherit", lineHeight: "inherit" },
   srOnly: { position: "absolute", width: "1px", height: "1px", margin: "-1px", padding: 0, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", borderWidth: 0 },
   name: { fontWeight: t.w600, fontSize: "15px", letterSpacing: "-0.01em", color: color.fg, textDecoration: "none" },
-  back: { marginLeft: "16px", display: { default: "inline-flex", [media.phone]: "none" } },
   lyr: { marginLeft: "auto", display: { default: "inline-block", [media.phone]: "none" } },
   q: { display: "flex", flexDirection: "column", justifyContent: "center", paddingInline: { default: "18px", [media.phone]: "16px" }, paddingBottom: { default: 0, [media.phone]: "4px" },
     minWidth: 0, gridColumn: { default: "auto", [media.phone]: "1 / -1" } },

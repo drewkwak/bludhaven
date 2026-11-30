@@ -10,7 +10,7 @@ import * as stylex from "@stylexjs/stylex";
 import { withinAt } from "../../lib/join";
 import { forwardRef, lazy, Suspense, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
-import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
+import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -39,6 +39,7 @@ import type { AnswerPaint } from "../../lib/answerMap";
 import { title as titleCase } from "../../lib/titleCase";
 import type { Nav } from "../shell/Workspace";
 import { lowerName } from "../../lib/lowerName";
+import { pickCurbAt } from "../park/store";
 // The page already preloads this file for its own text; the map sets street names in it too.
 import interUrl from "../../fonts/inter-sub.woff2?url";
 
@@ -47,6 +48,7 @@ import interUrl from "../../fonts/inter-sub.woff2?url";
 const loadTable = () => import("../table/Table");
 const Cameras = lazy(() => import("./Cameras").then((m) => ({ default: m.Cameras })));
 const Pins = lazy(() => import("./Pins").then((m) => ({ default: m.Pins })));
+const Curbs = lazy(() => import("../park/Curbs").then((m) => ({ default: m.Curbs })));
 const TrafficCams = lazy(() => import("../traffic/TrafficCams").then((m) => ({ default: m.TrafficCams })));
 const SubwayMap = lazy(() => import("../subway/SubwayMap").then((m) => ({ default: m.SubwayMap })));
 const Table = lazy(() => loadTable().then((m) => ({ default: m.Table })));
@@ -218,6 +220,7 @@ export const Stage = forwardRef<StageApi, {
         onHover: setHover,
         onCamera: setCam,
         onTrafficCam: setTcam,
+        onCurb: (c) => pickCurbAt(c ? c.i : null),
         onPin: setPin,
         onStation: (c) => {
           const f = staRef.current;
@@ -359,6 +362,8 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
   }, [sta]);
   const subwayLayer = search.layers.includes("subwaymap");
   const liveLayer = search.layers.includes("trafficcams");
+  // Street cleaning curbs: drawn and explained by features/park/Curbs, loaded with the layer.
+  const aspOn = search.layers.includes("asp") && !!boot.root.datasets.asp;
   // Live traffic cameras: rings over everything; a new list closes the open picture.
   const liveFile = live?.file;
   const livePoints = useMemo(() => (liveFile ? camPoints(liveFile.cams) : null), [liveFile]);
@@ -636,19 +641,28 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
       {pins && !cameras ? <Suspense fallback={null}><Pins v={pins.v} pin={pin} under={!!cap} shade={pins.shade} onShade={pins.onShade} onClose={() => setPin(null)} /></Suspense> : null}
       {subway ? <Suspense fallback={null}><SubwayMap stations={subFile?.stations.length} open={sta} failed={subway.failed}
         onLine={(g) => mapRef.current?.setSubwayLine(g)} onClose={() => setSta(null)} /></Suspense> : null}
+      {aspOn && ready && mapRef.current ? <Suspense fallback={null}><Curbs boot={boot} m={mapRef.current} view={search.z ? `${search.z.zoom}/${search.z.lat}/${search.z.lon}` : ""} under={!!cap} /></Suspense> : null}
       {live ? <Suspense fallback={null}><TrafficCams file={live.file} failed={live.failed} cam={tcam} under={!!cap} stacked={!!cameras} onClose={() => setTcam(null)} /></Suspense> : null}
       {quiet || search.view === "table" ? null : (
         // Map buttons, so not over the table (they covered its column headers).
         // NYC DOT's live cameras, one press from any map (Andrew: "I want people to be able to see this").
         // On the map's corner, not in the strip, which is full at laptop widths. Cameras alone, so the
         // panel and chips are about them, not the rent under them; off goes back to rent.
-<div {...stylex.props(s.mapBtns, !!cap && s.liveBtnUnder)}>
-                  <button type="button" aria-pressed={liveLayer}
+        <div {...stylex.props(s.corner, !!cap && s.liveBtnUnder)}>
+          <button type="button" aria-pressed={liveLayer}
           onClick={() => nav(liveLayer ? { layers: ["rent", "boro"] } : { layers: ["trafficcams", "boro"], cat: undefined, steps: [], year: undefined, from: undefined, rank: undefined }, { push: true })}
           aria-label="Live cameras" {...stylex.props(s.modeBtn, s.liveBtn, liveLayer && s.modeOn)}>
           {/* On a phone the map is short: the button says "Live" and covers less of it. */}
           ◎ Live<span {...stylex.props(s.liveMore)}> cameras</span>
         </button>
+          {/* Street cleaning (ADR 0033): every curb colored for "can I park here now", one press from any map. */}
+          {boot.root.datasets.asp ? (
+            <button type="button" aria-pressed={aspOn}
+              onClick={() => nav(aspOn ? { layers: ["rent", "boro"] } : { layers: ["asp", "boro"], cat: undefined, steps: [], year: undefined, from: undefined, rank: undefined}, { push: true })}
+              aria-label="Street cleaning: can I park here?" {...stylex.props(s.modeBtn, s.liveBtn, aspOn && s.modeOn)}>
+              Ⓟ Parking<span {...stylex.props(s.liveMore)}> rules</span>
+            </button>
+          ) : null}
           {/* The subway over whatever the map shows (Andrew: "does the subway fix also come with a subway map?"). */}
           <button type="button" aria-pressed={subwayLayer}
             onClick={() => nav({ layers: subwayLayer ? search.layers.filter((l) => l !== "subwaymap") : [...search.layers, "subwaymap"] }, { push: true })}
@@ -804,7 +818,7 @@ const s = stylex.create({
     transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
-  mapBtns: { position: "absolute", zIndex: 3, top: "12px", left: "12px", display: "flex", gap: space.s1 },
+  corner: { position: "absolute", zIndex: 3, top: "12px", left: "12px", display: "flex", gap: "6px" },
   liveBtn: { minHeight: { default: "28px", [media.phone]: layout.touch },
     backgroundColor: { default: color.panel, [media.hover]: { default: color.panel, ":hover": color.raise } }, border: `1px solid ${color.rule2}`, cursor: "pointer" },
   // Below the caption bar (30px) when there is one.

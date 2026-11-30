@@ -30,7 +30,19 @@ test("the building rises out of the street map as a 3D model, and Plan brings th
   await page.keyboard.press("ArrowRight");
   await page.getByRole("button", { name: "Plan", exact: true }).click();
   await expect(model).toBeHidden();
-  await expect(page.getByRole("img", { name: /^Street map: 1 Stuyvesant Oval/ })).toBeVisible();
+  const map = page.getByRole("img", { name: /^Street map: 1 Stuyvesant Oval/ });
+  await expect(map).toBeVisible();
+  // The plan moves (Andrew, Nov 30): a drag brings in the wider picture and moves it; Recenter puts it back.
+  const before = await map.boundingBox();
+  const mid = { x: before!.x + before!.width / 2, y: before!.y + before!.height / 2 };
+  await page.mouse.move(mid.x, mid.y);
+  await page.mouse.down();
+  await page.mouse.move(mid.x + 120, mid.y + 60, { steps: 6 });
+  await page.mouse.up();
+  await expect(map).toHaveAttribute("src", /[?&]s=2\b/);
+  await expect(page.getByRole("button", { name: "Recenter" })).toBeVisible();
+  await page.getByRole("button", { name: "Recenter" }).click();
+  await expect(page.getByRole("button", { name: "Recenter" })).toBeHidden();
   await page.getByRole("button", { name: "3D" }).click();
   await expect(page.getByRole("img", { name: /^3D model of/ })).toBeVisible();
   expect(errors).toEqual([]);
@@ -113,9 +125,9 @@ test("an address picked in the command line opens its building page", async ({ p
 
 test("a count clicked elsewhere opens the building page on that lane, named and lit", async ({ page }) => {
   await open(page, "/b/1009720001#lane-hpdcomp");
-  const box = page.getByRole("region", { name: "What you clicked: HPD complaints" });
+  const box = page.getByRole("region", { name: "What you clicked: Housing complaints" });
   await expect(box).toBeVisible();
-  await expect(box).toContainText(/HPD complaints: \d+ at this building in the twelve months/);
+  await expect(box).toContainText(/Housing complaints: \d+ at this building in the twelve months/);
   await expect(page.locator("#strip")).toBeInViewport();
   await page.screenshot({ path: test.info().outputPath("lane-focus.png") });
   await box.getByRole("link", { name: "Show every record type" }).click();
@@ -124,10 +136,10 @@ test("a count clicked elsewhere opens the building page on that lane, named and 
 
 test("a record type on the building page opens its records", async ({ page }) => {
   await open(page, "/b/1009720001");
-  await page.getByRole("link", { name: "HPD violations: show the records" }).click();
+  await page.getByRole("link", { name: "Housing code violations: show the records" }).click();
   await expect(page).toHaveURL(/#lane-hpdviol$/);
-  await expect(page.getByRole("region", { name: /^What you clicked: HPD violations/ })).toBeVisible();
-  await page.getByRole("link", { name: "HPD violations: show every record type" }).click();
+  await expect(page.getByRole("region", { name: /^What you clicked: Housing code violations/ })).toBeVisible();
+  await page.getByRole("link", { name: "Housing code violations: show every record type" }).click();
   await expect(page.getByRole("region", { name: /^What you clicked/ })).toBeHidden();
 });
 
@@ -149,7 +161,7 @@ test("an opened record type names its records when they're published", async ({ 
     total: { hpdcomp: 2 },
   } } }));
   await open(page, "/b/1009720001#lane-hpdcomp");
-  const box = page.getByRole("region", { name: /^What you clicked: HPD complaints/ });
+  const box = page.getByRole("region", { name: /^What you clicked: Housing complaints/ });
   await expect(box.getByRole("list", { name: /newest first$/ }).getByRole("listitem").filter({ hasText: "Apr 14, 2026" })).toContainText("Entire building");
   await expect(box).toContainText("All 2 since January 2024");
   await box.screenshot({ path: "test-results/lane-records.png" });
@@ -185,6 +197,9 @@ test("a question typed on a building page is about that building", async ({ page
   await box.press("Enter");
   await expect(page).toHaveURL(/e=lot(?::|%3A)1009720001/);
   expect(page.url()).not.toContain("#ask=");
+  // The "Searching…" cover is gone with its flag once the answer is up (Andrew, Nov 30: no flash of home).
+  expect(page.url()).not.toContain("via=");
+  await expect(page.getByRole("status").filter({ hasText: /^Searching/ })).toHaveCount(0);
   await expect(page.getByRole("combobox", { name: "Ask about any place or dataset" })).toHaveValue("Are there rats on this block?");
 });
 

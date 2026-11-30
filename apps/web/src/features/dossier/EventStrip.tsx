@@ -16,6 +16,8 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 export interface StripLane {
   key: string;
   label: string;
+  /** A fuller name for the tooltip, e.g. the agency's own name for the record type. */
+  title?: string;
   group?: string;
   /** Period index -> count (months since 2000-01, or years). */
   cells: Map<number, number>;
@@ -117,7 +119,7 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
           <>
             <b {...stylex.props(s.when)}>{fmt(cur)}</b>
             {readout!.length ? readout!.map((x) => (
-              <span key={x.label} {...stylex.props(s.ro)}>{x.label} <b {...stylex.props(s.rov)}>{count(x.v)}</b>{x.s ? <span {...stylex.props(s.dim)}> ({count(x.s)} class C)</span> : null}{x.r != null ? <span {...stylex.props(s.dim)}> / {count(Math.round(x.r))}</span> : null}</span>
+              <span key={x.label} {...stylex.props(s.ro)}>{x.label} <b {...stylex.props(s.rov)}>{count(x.v)}</b>{x.s ? <span {...stylex.props(s.dim)}> ({count(x.s)} immediately hazardous)</span> : null}{x.r != null ? <span {...stylex.props(s.dim)}> / {count(Math.round(x.r))}</span> : null}</span>
             )) : <span {...stylex.props(s.dim)}>No records this {unitWord}.</span>}
           </>
         )}
@@ -130,7 +132,7 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
         {ratio ? <div {...stylex.props(s.num, s.colHead, s.ratioCol)}>Against typical</div> : null}
         {rows.map(({ l, head }, i) => (
           <Row key={l.key} head={head} first={i === 0}>
-            <div {...stylex.props(s.name, focus === l.key && s.nameOn, !!focus && focus !== l.key && s.faded)} title={l.label}>{focus === l.key ? <i aria-hidden="true" {...stylex.props(s.flag)} /> : null}{laneHref && !l.note ? <a href={laneHref(l.key)} {...stylex.props(s.laneA, s.laneName)} aria-label={focus === l.key ? `${l.label}: show every record type` : `${l.label}: show the records`}>{l.label}</a> : l.label}</div>
+            <div {...stylex.props(s.name, focus === l.key && s.nameOn, !!focus && focus !== l.key && s.faded)} title={l.title ?? l.label}>{focus === l.key ? <i aria-hidden="true" {...stylex.props(s.flag)} /> : null}{laneHref && !l.note ? <a href={laneHref(l.key)} {...stylex.props(s.laneLink, s.laneName)} aria-label={focus === l.key ? `${l.label}: show every record type` : `${l.label}: show the records`}>{l.label}</a> : l.label}</div>
             <div {...stylex.props(s.track, !!focus && focus !== l.key && s.faded)}>
               <svg viewBox={`0 0 ${n} ${ROW}`} preserveAspectRatio="none" width="100%" height={ROW} aria-hidden="true" {...stylex.props(s.svg)}>
                 <defs>
@@ -259,6 +261,9 @@ const s = stylex.create({
   numOn: { fontWeight: t.w600 },
   faded: { opacity: 0.38 },
   // A touch target at least 24 px tall (WCAG 2.5.8), however short the name.
+  // The record type's name: a dotted underline at rest, so a first-timer sees it opens its records.
+  laneLink: { color: "inherit", textDecorationLine: "underline", textDecorationStyle: { default: "dotted", ":hover": "solid" }, textDecorationColor: color.rule2, textUnderlineOffset: "3px",
+    outline: { default: "none", ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "2px" },
   laneName: { display: "inline-flex", alignItems: "center", minHeight: "24px" },
   laneA: { color: "inherit", textDecoration: { default: "none", ":hover": "underline" }, textDecorationColor: color.rule2, textUnderlineOffset: "3px",
     outline: { default: "none", ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "2px" },
