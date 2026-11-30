@@ -10,7 +10,7 @@ import { blockOf } from "@bludhaven/schema/building";
 import { config, paths } from "../config";
 import { Duck, q } from "../duck";
 import { log } from "../log";
-import { hash8, openStore, publishDataset, PUB } from "../publish/publish";
+import { openStore, publishDataset, PUB } from "../publish/publish";
 import { assertExpected, type Expectations } from "../quality/expect";
 import { refPath } from "../sources/points/refs";
 import { FEMA_RANK, femaCode, pullFema, pullStormwater, STORM_SCENARIOS, STORMWATER_ID } from "./flood";
@@ -93,6 +93,14 @@ async function pull(key: keyof typeof LOTFACT_SOURCES) {
     await Bun.write(`${file}.sha256`, createHash("sha256").update(body).digest("hex") + "\n");
   }
   return { file, stamp };
+}
+
+/** Eight hex of the sha256 over some header strings and every block's key and body, in order. */
+export function contentHash(head: string[], blocks: [string, unknown][]) {
+  const h = createHash("sha256");
+  for (const x of head) h.update(x).update("\n");
+  for (const [k, v] of blocks) h.update(k).update("\t").update(JSON.stringify(v)).update("\n");
+  return h.digest("hex").slice(0, 8);
 }
 
 /** Points along every line in a GeoJSON (Multi)LineString's coordinates, no further apart than `step` degrees. */
@@ -269,9 +277,11 @@ export async function buildLotFacts(opts: { accept?: boolean } = {}) {
     storm_missing: stormMissing.length,
   }, LOTFACT_EXPECT, opts.accept);
 
-  const set = hash8([...Object.values(src).map((s) => s.stamp), fema.stamp, storm.stamp].join("|") + `|${lots.length}`);
-  const base = `lotfacts/${set}/`;
   const list = [...blocks];
+  // The path follows the content, not just the inputs: a code fix with the same sources must land
+  // on a new path, or a "missing keys only" upload keeps the old files behind the new manifest.
+  const set = contentHash([[...Object.values(src).map((s) => s.stamp), fema.stamp, storm.stamp].join("|"), JSON.stringify([stormCats, stormMissing, stations, parkIndex, zones])], list);
+  const base = `lotfacts/${set}/`;
   await Promise.all(Array.from({ length: 16 }, async (_, w) => {
     for (let i = w; i < list.length; i += 16) await store.put(`${PUB}${base}lots/${list[i]![0]}.json`, JSON.stringify({ v: 1, lots: list[i]![1] }), "application/json");
   }));

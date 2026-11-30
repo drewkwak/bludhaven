@@ -43,3 +43,10 @@ test("a lotfacts build with every stormwater scenario missing is stopped", () =>
   );
   expect(bad.map((s) => s.split(":")[0])).toEqual(["storm_any", "storm_missing"]);
 });
+
+test("a set's path follows its content", async () => {
+  const { contentHash } = await import("../src/sets/lotfacts");
+  const a = contentHash(["2024-07-03"], [["100972", { "1009720001": [null] }]]);
+  expect(contentHash(["2024-07-03"], [["100972", { "1009720001": [null] }]])).toBe(a);
+  expect(contentHash(["2024-07-03"], [["100972", { "1009720001": [[0, 1, 0, 0]] }]])).not.toBe(a);
+});

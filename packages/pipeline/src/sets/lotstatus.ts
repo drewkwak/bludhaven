@@ -10,10 +10,11 @@
 // as-of date, and the fields each fact carries. Person-name columns are never selected.
 import { blockOf } from "@bludhaven/schema/building";
 import { log } from "../log";
-import { hash8, openStore, publishDataset, PUB, readControl } from "../publish/publish";
+import { openStore, publishDataset, PUB, readControl } from "../publish/publish";
 import { assertExpected, type Expectations } from "../quality/expect";
 import { refPath } from "../sources/points/refs";
 import { Duck, q } from "../duck";
+import { contentHash } from "./lotfacts";
 import { bblOf, isoDay, pull, str, type Want } from "./projects";
 
 /** Rebuild at most this often unless asked (`--full`): every build rewrites every block file. */
@@ -715,11 +716,8 @@ export async function buildLotStatus(opts: { full?: boolean; accept?: boolean } 
     o[b] = f;
     blocks.set(k, o);
   }
-  const set = hash8(
-    Object.values(sources)
-      .map((s) => `${s.id}@${s.as_of}:${s.lots}`)
-      .join("|") + `|${lots.size}`,
-  );
+  // The path follows the content, so a rule fix with the same sources gets a new path.
+  const set = contentHash([JSON.stringify(sources)], [...blocks]);
   const base = `lotstatus/${set}/`;
   const list = [...blocks];
   await Promise.all(
