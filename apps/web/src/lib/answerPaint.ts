@@ -4,7 +4,7 @@
 // a safety score), or points (intersections). Without it the map kept showing rent under an
 // answer about something else.
 import { useContext, useEffect } from "react";
-import { AnswerMap, type AnswerPaint, type PaintInput } from "./answerMap";
+import { AnswerHover, AnswerMap, type AnswerPaint, type PaintInput } from "./answerMap";
 import type { Frame } from "./view";
 
 export type { AnswerPaint, PaintInput };
@@ -69,4 +69,19 @@ export function useAnswerMap(p: PaintInput | null | undefined, deps: readonly un
     return () => set(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
+}
+
+/**
+ * Props for a panel's row about one place: pointing at it or tabbing to it outlines that place on
+ * the map, so the list and the map read as one. Cleared when the panel goes.
+ */
+export function useRowHover() {
+  const set = useContext(AnswerHover);
+  useEffect(() => () => set(null), [set]);
+  return (id: string) => ({
+    onPointerEnter: () => set(id),
+    onPointerLeave: () => set(null),
+    onFocus: () => set(id),
+    onBlur: () => set(null),
+  });
 }
