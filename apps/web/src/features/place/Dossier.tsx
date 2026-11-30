@@ -35,6 +35,7 @@ const SetOnly = lazy(() => import("./SetDossier").then((m) => ({ default: m.SetO
 import { activeMeasure, type SetFile } from "../../lib/sets";
 import type { Focus } from "../../lib/stats";
 import { onActivate } from "../../lib/activate";
+import { rateText } from "../../lib/per";
 import { lowerName } from "../../lib/lowerName";
 import { StudyLinks } from "../studies/StudyLinks";
 
@@ -78,7 +79,7 @@ function DossierBody({ boot, r, fr, places, sel, selIndex, search, nav, onSelect
   boot: Boot; r: Resolved; fr: Frame | undefined; places: Places | undefined; sel: { kind: string; id: string } | undefined;
   selIndex: number; search: ViewSearch; nav: Nav; onSelect: (id: string) => void;
   focus?: Focus; inside?: Set<string>; onFocus: (f: string | undefined) => void; linked: Linked;
-  ranked?: { id: string; v: number | null }[];
+  ranked?: { id: string; v: number | null; n?: number; per?: string }[];
   setFile?: SetFile; stepTracts?: Set<string>; eventFrame?: EventFrame;
   /** A second dataset asked with rent ("rent and crime in Bushwick"): its own answer beside rent's. */
   withFrame?: EventFrame;
@@ -188,12 +189,14 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked, no
 
 /** The answer to a superlative question, first: the ten tracts, lit on the map. */
 function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev, skip = 0 }: {
-  r: Resolved; ranked: { id: string; v: number | null; capped?: boolean }[]; places: Places | undefined; rank?: "top" | "bottom";
+  r: Resolved; ranked: { id: string; v: number | null; n?: number; per?: string; capped?: boolean }[]; places: Places | undefined; rank?: "top" | "bottom";
   onSelect: (id: string) => void; linked: Linked; where?: string; ev?: EventFrame; skip?: number;
 }) {
   const from = Math.max(0, Math.min(skip, ranked.length));
   const amount = r.lens === "amount" || !!ev;
-  const fmt = (v: number) => (ev ? count(v) : amount ? usd(v) : pct(v));
+  // One measure per list: a rate per 1,000 when the rows carry one, else the count (Ask audit).
+  const perW = ev ? ranked.find((x) => x.per)?.per : undefined;
+  const fmt = (v: number) => (perW ? rateText(v) : ev ? count(v) : amount ? usd(v) : pct(v));
   // Top-coded medians tie at the cap (lib/rank keeps the tie whole): show the "+", list ten, say how many share it.
   const capped = ranked.filter((x) => x.capped);
   const unit = (ev ? ev.level : r.info.level) === "nta" ? "neighborhoods" : (ev ? ev.level : r.info.level) === "zip" ? "ZIPs" : "tracts";
@@ -201,7 +204,7 @@ function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev, skip = 0
   const what = ev ? `${rank === "top" ? "Most" : "Fewest"} ${evName}` : amount ? (rank === "top" ? "Highest rent" : "Lowest rent") : rank === "top" ? "Largest clear rises after inflation" : "Largest clear falls after inflation";
   return (
     <div {...stylex.props(s.blk, s.answer)}>
-      <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.answerH)}>{what}{where ? ` in ${where}` : ""}</span><span>{ev ? ev.period : per(r, r.year)}</span></h3>
+      <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.answerH)}>{what}{perW ? ` per 1,000 ${perW}` : ""}{where ? ` in ${where}` : ""}</span><span>{ev ? ev.period : per(r, r.year)}</span></h3>
       <table {...stylex.props(s.table)}>
         <tbody>
           {ranked.slice(from, Math.max(from, 10)).map((x, j) => {
@@ -213,7 +216,7 @@ function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev, skip = 0
                 onMouseEnter={() => linked.setListHover(x.id)} onMouseLeave={() => linked.setListHover(null)}>
                 <td {...stylex.props(s.td, s.rk)} title={x.capped && capped.length > 1 ? "Tied at the Census cap" : undefined}>{x.capped && capped.length > 1 ? "=1" : i + 1}</td>
                 <td {...stylex.props(s.td)}>{t0 ? `${t0[0].replace("Census tract", "Tract")}` : n0 ? n0[0] : unit === "ZIPs" ? `ZIP ${x.id}` : x.id}<span {...stylex.props(s.dimText)}>{t0 ? ` · ${places?.nta[t0[1]]?.[0] ?? ""}` : n0?.[1] ? ` · ${n0[1]}` : ""}</span></td>
-                <td {...stylex.props(s.td, s.v)}>{x.v != null ? `${fmt(x.v)}${x.capped ? "+" : ""}` : "–"}</td>
+                <td {...stylex.props(s.td, s.v)}>{x.v != null ? `${fmt(x.v)}${x.capped ? "+" : ""}` : "–"}{perW && x.n != null ? <span {...stylex.props(s.dimText)}> · {count(x.n)}</span> : null}</td>
               </tr>
             );
           })}
@@ -221,7 +224,7 @@ function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev, skip = 0
       </table>
       <p {...stylex.props(s.mth)}>
         {capped.length > 1 ? `${count(capped.length)} ${unit} are tied at the Census cap of ${fmt(capped[0]!.v!)}+: the survey says only that their median is at least that, so none ranks above another. ` : ""}
-        {from ? `1 to ${from} are in the answer above. ` : ""}{ranked.length} {unit}, outlined on the map.{amount ? "" : " Changes within their margin of error, or too uncertain to rank, are left out."}
+        {from ? `1 to ${from} are in the answer above. ` : ""}{ranked.length} {unit}, outlined on the map.{perW ? ` Ordered by the rate per 1,000 ${perW}; the count follows it. Places with too few ${perW} to carry a rate are left out.` : ""}{amount ? "" : " Changes within their margin of error, or too uncertain to rank, are left out."}
       </p>
     </div>
   );

@@ -50,9 +50,11 @@ const SunPanel = lazy(() => import("./stage/hologram/SunPanel"));
 // Only a link from a clicked count (#lane-…) shows it, so it loads then (G15).
 const LaneFocus = lazy(() => import("./LaneFocus"));
 // The renters-insurance referral (ADR 0030): its own chunk, loaded only when a referral link is set.
+const Utilities = lazy(() => import("./Utilities").then((m) => ({ default: m.Utilities })));
 const InsuranceLine = lazy(() => import("../money/Insurance").then((m) => ({ default: m.InsuranceLine })));
 const NearestCam = lazy(() => import("../traffic/NearestCam"));
 const SubwayPanel = lazy(() => import("../subway/SubwayPanel"));
+const StreetCleaning = lazy(() => import("../park/StreetCleaning"));
 const CamLink = lazy(() => import("../traffic/NearestCam").then((m) => ({ default: m.CamLink })));
 
 
@@ -141,14 +143,17 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
   const stab = stabilized(lot);
   const watch = saleWatch(lot, end);
 
+  // An owner spelled "… L.L.C." already ends the sentence (QA r60: "L.L.C..").
+  const ownerDot = !!lot.o && !v.network && !(v.owner && v.owner.n > 1) && prettyOwner(lot.o).endsWith(".");
   const lede = (
     <>
       {kind || lot.y || lot.u != null ? (
         <>
           {lot.y ? `Built in ${lot.y}, ${article(kind ?? "building")}` : titleFirst(article(kind ?? "building"))}{" "}{kind ?? "building"}
-          {lot.u != null ? <> with <b {...stylex.props(ps.b)}>{count(lot.u)}</b> {lot.u === 1 ? "home" : "homes"}</> : null}
+          {/* "An office building with 0 homes" says nothing (QA r60). */}
+          {lot.u ? <> with <b {...stylex.props(ps.b)}>{count(lot.u)}</b> {lot.u === 1 ? "home" : "homes"}</> : null}
           {lot.f ? ` on ${lot.f} ${lot.f === 1 ? "floor" : "floors"}` : ""}
-          {lot.o ? <>, owned by <b {...stylex.props(ps.b)}>{prettyOwner(lot.o)}</b>{v.network ? `, part of a landlord network of ${lotsText(v.network.n)}` : v.owner && v.owner.n > 1 ? `, who owns ${count(v.owner.n - 1)} other ${v.owner.n - 1 === 1 ? "lot" : "lots"} in the city` : ""}</> : null}.{" "}
+          {lot.o ? <>, owned by <b {...stylex.props(ps.b)}>{prettyOwner(lot.o)}</b>{v.network ? `, part of a landlord network of ${lotsText(v.network.n)}` : v.owner && v.owner.n > 1 ? `, who owns ${count(v.owner.n - 1)} other ${v.owner.n - 1 === 1 ? "lot" : "lots"} in the city` : ""}</> : null}{ownerDot ? "" : "."}{" "}
         </>
       ) : null}
       {recent.length ? (
@@ -217,6 +222,8 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               <div {...stylex.props(s.where)}>{place.ntaName ? `${place.ntaName}, ` : ""}{place.borough}{lot.z ? ` ${lot.z}` : ""}</div>
             </header>
             <Sunlight v={v} sun={sun} />
+          {/* High on the page: on a phone it sat about eight screens down, past "On this block" (Karen r30, QA-234). */}
+          {v.subway ? <Suspense fallback={null}><SubwayPanel f={v.subway} /></Suspense> : null}
           </>
         }
         mid={sunStage}
@@ -259,8 +266,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           <p {...stylex.props(s.lede)}>{lede}</p>
           <Sunlight v={v} sun={sun} />
           <ReportCard title="Report card" aside="public records, this lot" rows={card} id="card" />
-          {/* High on the page: on a phone it sat about eight screens down, past "On this block" (Karen r30, QA-234). */}
-          {v.subway ? <Suspense fallback={null}><SubwayPanel f={v.subway} /></Suspense> : null}
+          {v.utilities ? <Suspense fallback={null}><Utilities {...v.utilities} /></Suspense> : null}
           {/* On a phone the camera panel is far down the page (QA-138): a line on the first screen jumps to it. */}
           {lot.lon != null && lot.lat != null ? <Suspense fallback={null}><CamLink lon={lot.lon} lat={lot.lat} /></Suspense> : null}
           {v.openViol?.worst.length ? <StillOpen o={v.openViol} total={open.all} /> : null}
@@ -376,6 +382,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               <LinkList onMark={setMark} rows={v.block.map(([b, a, u]) => ({ href: `/b/${b}`, mark: b, label: prettyAddress(a) ?? formatBbl(b), value: u ? `${count(u)} ${u === 1 ? "home" : "homes"}` : null }))} />
             </Panel>
           ) : null}
+          {v.asp?.blocks.length && lot.lon != null && lot.lat != null ? <Suspense fallback={null}><StreetCleaning near={v.asp} at={[lot.lon, lot.lat]} /></Suspense> : null}
           <Panel title="Inside" id="inside">
             <LinkList rows={[
               ...(place.tract ? [{ href: `/t/${place.tract}`, label: place.tractName?.replace("Census tract", "Tract") ?? place.tract, sub: "census tract" }] : []),
@@ -535,6 +542,9 @@ function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; 
   // An error before hydration has no listener yet; read it off the element.
   useEffect(() => { const el = img.current; if (el?.complete && !el.naturalWidth) setFailed(true); }, []);
   const map = failed ? null : v.map;
+  // The pointed-at row's address, tagged over that building in the 3D view (QA r60).
+  const markRow = mark ? (v.around?.top.find((r) => r[0] === mark) ?? v.block?.find((r) => r[0] === mark)) : undefined;
+  const markName = markRow ? (prettyAddress(markRow[1]) ?? formatBbl(markRow[0])) : null;
   // The 3D view: wanted once the page is idle, or at once on intent (pointer or focus on the stage).
   const { lot } = v;
   const can3d = !!v.footprints && lot.lon != null && lot.lat != null;
@@ -637,7 +647,7 @@ function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; 
             onFloors={v.openViol?.onFloors ?? []} open={Object.values(v.openViol?.open ?? {}).reduce((a, b) => a + (b ?? 0), 0)}
             onState={(ok) => { setOk3d(ok); if (!ok) sun.setBrief(null); }} brief={sun.briefDay} briefSummer={sun.summerDay} onBrief={sun.setBrief}
             sun={mode === "sun" ? { day: sun.day, minute: sun.minute, plans: sun.plans && !!v.planned?.length } : null} onSunDay={sun.onDay}
-            onTurned={setTurned} reset={reset} mark={mark}
+            onTurned={setTurned} reset={reset} mark={mark} markName={markName}
             {...(v.planned?.length ? { planned: v.planned } : {})} />
         </Suspense>
       ) : null}

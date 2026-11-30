@@ -29,8 +29,8 @@ export const STUDY_CARDS: StudyCard[] = [
   },
   {
     slug: "the-building-not-the-block",
-    title: "It's the building, not the block",
-    line: "2% of the city's rental buildings drew about 6 in 10 of its heat complaints in 2025, and the same buildings come back every winter. Why a building's record beats a neighborhood's name.",
+    title: "It's mostly the building, not the block",
+    line: "2% of the city's apartment buildings drew about 6 in 10 of its heat complaints in 2025, and the same buildings come back year after year. Why a building's record tells you more than a neighborhood's name.",
     nta: [],
     zip: [],
   },

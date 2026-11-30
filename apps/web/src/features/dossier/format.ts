@@ -51,9 +51,12 @@ export function prettyAddress(a: string | null | undefined) {
 }
 
 /** Owner names arrive upper case; keep corporate suffixes upper case, the rest in title case. */
+/** Initials kept in capitals: two to four letters with no vowel ("BPP", "PCV", "JMB"), but not the usual abbreviations ("St", "Mt", "Dr"). */
+const acronym = (w: string) => /^[b-df-hj-np-tv-xz]{2,4}$/.test(w) && !/^(st|mt|ft|dr|jr|sr|mr|mrs|ms|mgmt|bldg|blvd|pl|rd|ln|ct|pkwy)$/.test(w);
+
 export function prettyOwner(o: string) {
   // A trailing comma in the city's spelling ("RED HOOK STORES,") doubled up in sentences.
-  return o.trim().replace(/[,\s]+$/, "").toLowerCase().split(" ").map((w) => (/^(llc|lp|llp|inc|nyc|ny|hdfc|ii|iii|iv|usa|nycha|l\.?p\.?|l\.l\.c\.?|l\.l\.p\.?|co-op)[,.]?$/.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1))).join(" ");
+  return o.trim().replace(/[,\s]+$/, "").toLowerCase().split(" ").map((w) => (/^(llc|lp|llp|inc|nyc|ny|hdfc|ii|iii|iv|usa|nycha|l\.?p\.?|l\.l\.c\.?|l\.l\.p\.?|co-op)[,.]?$/.test(w) || acronym(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1))).join(" ");
 }
 
 export const NY_DATE = (iso: string) => new Date(iso).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" });

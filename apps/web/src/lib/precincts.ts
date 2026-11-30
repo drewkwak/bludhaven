@@ -1,7 +1,6 @@
 // Ranks of NYPD precincts (usefulness Q29): the precincts set counts complaints, arrests and
 // shootings by the precinct NYPD records, and maps each 2020 tract to a precinct, so residents (ACS)
 // sum to a precinct. Pure, so the panel and tests share it.
-import { shrunkRates } from "./per";
 
 export interface PrecinctSet {
   precincts: Record<string, [lon: number, lat: number, bbox: number[]]>;
@@ -30,9 +29,8 @@ export function rankPrecincts(set: PrecinctSet, residentsOfTract: (geoid: string
     if (r < minResidents) continue;
     out.push({ id, n, residents: r, per1000: Math.round((n * 10000) / r) / 10 });
   }
-  // Ordered by the rate weighed toward the citywide one (lib/per shrunkRates), shown as its own.
-  const score = new Map(shrunkRates(out.map((x) => ({ n: x.n, den: x.residents }))).map((v, i) => [out[i]!.id, v]));
-  return out.sort((a, b) => score.get(b.id)! - score.get(a.id)! || b.n - a.n);
+  // Ordered by the rate the list shows, so the order reads as sorted (Ask audit); tiny precincts are out above.
+  return out.sort((a, b) => b.per1000 - a.per1000 || b.n - a.n);
 }
 
 /** "75th Precinct". */
