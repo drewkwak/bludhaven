@@ -87,7 +87,7 @@ export function NeedPanel({
     );
   }
   if (need === "which") {
-    // "near 444 Lexington" with no suffix is the address too (QA-200).
+    // "near 100 Broadway" with no suffix is the address too (QA-200).
     const typed = addressesIn(question, 1)[0] ?? addressAt(question) ?? "That address";
     return (
       <Answer

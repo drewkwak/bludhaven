@@ -12,8 +12,8 @@ test("the last word is a prefix so typing works", () => {
 });
 
 test("a forgiving query for did-you-mean: exact number, nicknames spelled out, street words by their first letters", () => {
-  expect(fuzzyQuery("444 lexin st bklyn")).toBe('"444" "LEX"* "BROOKLYN"');
+  expect(fuzzyQuery("100 brodway bklyn")).toBe('"100" "BRODW"* "BROOKLYN"');
   expect(fuzzyQuery("1 stuyvsnt oval")).toBe('"1" "STUYV"* "OVA"*');
-  expect(fuzzyQuery("lexington avenue")).toBeNull();
-  expect(fuzzyQuery("444")).toBeNull();
+  expect(fuzzyQuery("broadway")).toBeNull();
+  expect(fuzzyQuery("100")).toBeNull();
 });
