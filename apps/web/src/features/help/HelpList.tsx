@@ -2,7 +2,7 @@
 // kinds switched on are open now, the kind chips, the nearest places to the middle of the map with
 // their state, and where the lists come from. A row picks its dot on the map and flies there.
 import * as stylex from "@stylexjs/stylex";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -10,7 +10,7 @@ import { help as HELP_COLOR } from "@bludhaven/ui/tokens/help";
 import type { Boot } from "../../lib/boot";
 import { nearestHelp } from "../../lib/help";
 import { walkMinutes } from "../../lib/subway";
-import { CITY_LIST, day, KindChips, useHelpPoints } from "./Help";
+import { CITY_LIST, day, KindChips, useHelpPoints, usePickedPlace } from "./Help";
 import { useHelpKinds } from "./kinds";
 import { pickRestroomAt, usePickedRestroom } from "./store";
 
@@ -33,8 +33,26 @@ export default function HelpList({
   const open = shown.filter((p) => p.tone === 0).length;
   const kiosks = useMemo(() => (points ?? []).filter((p) => p.small && kinds.has(p.kind)).length, [points, kinds]);
   const near = points ? nearestHelp(points, kinds, at ?? MIDTOWN, 8, 5000) : [];
+  // A tapped place opens here, above the list, rather than in a card over the map.
+  const card = usePickedPlace(boot);
+  const cardRef = useRef<HTMLElement>(null);
+  // A dot tapped on the map brings its details into view in the panel (or the sheet on a phone).
+  useEffect(() => {
+    if (card) cardRef.current?.scrollIntoView({ block: "nearest" });
+  }, [card?.label]);
   return (
     <>
+      {card ? (
+        <section ref={cardRef} aria-label={card.label} {...stylex.props(s.picked)}>
+          <div {...stylex.props(s.row)}>
+            <h3 {...stylex.props(s.pName)}>{card.name}</h3>
+            <button type="button" onClick={() => pickRestroomAt(null)} {...stylex.props(s.close)}>
+              Close
+            </button>
+          </div>
+          {card.body}
+        </section>
+      ) : null}
       <div {...stylex.props(s.box)}>
         <span {...stylex.props(s.kick)}>Free help</span>
         <span {...stylex.props(s.name)}>
@@ -119,6 +137,27 @@ const s = stylex.create({
     borderBottomColor: color.rule2,
   },
   kick: { fontSize: t.xs, color: color.fg3 },
+  picked: {
+    display: "grid",
+    gap: space.s1,
+    paddingBlock: space.s4,
+    paddingInline: space.s6,
+    color: color.fg,
+    backgroundColor: color.raise,
+    borderBottomWidth: 1,
+    borderBottomStyle: "solid",
+    borderBottomColor: color.rule2,
+  },
+  pName: { margin: 0, fontSize: t.md, fontWeight: t.w500 },
+  close: {
+    borderWidth: 0,
+    backgroundColor: "transparent",
+    color: color.fg3,
+    fontSize: t.xs,
+    cursor: "pointer",
+    textDecoration: { default: "none", ":hover": "underline" },
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+  },
   name: { fontSize: t.md, fontWeight: t.w500, fontVariantNumeric: "tabular-nums" },
   dot: { display: "inline-block", width: space.s2, height: space.s2, borderRadius: "50%", flexShrink: 0 },
   wrap: { paddingBlock: space.s3, paddingInline: space.s6 },

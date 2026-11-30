@@ -3,7 +3,7 @@
 // map's key dock with the kind chips; and, for a tapped dot, a card with the place's state, today's
 // hours and how to reach it. Loaded only with the layer; reads the help and restrooms sets once.
 import * as stylex from "@stylexjs/stylex";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
@@ -143,6 +143,141 @@ export const day = (iso: string) =>
     timeZone: "UTC",
   });
 
+/**
+ * The tapped place, ready to show: a name for the heading and the card's body (state, today's hours,
+ * how to reach it). The map shows it as a card when the side panel is about another measure; with the
+ * layer on alone, the side panel shows it (features/help/HelpList), so nothing covers the map.
+ */
+export function usePickedPlace(boot: Boot): { label: string; name: string; body: ReactNode } | null {
+  const { points, help, rr } = useHelpPoints(boot);
+  const picked = usePickedRestroom();
+  const now = useNyNow();
+  const at = now ? helpTimeOf(now) : null;
+  const room = rr && picked != null && picked < HELP_ID ? rr.rows[picked] : undefined;
+  const place = help && picked != null && picked >= HELP_ID ? help.rows[picked - HELP_ID] : undefined;
+  const point = picked != null ? points?.find((p) => p.id === picked) : undefined;
+  const walk = (lat: number, lon: number) => (
+    <a
+      href={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}&travelmode=walking`}
+      target="_blank"
+      rel="noopener"
+      {...stylex.props(k.a)}
+    >
+      Walking directions
+    </a>
+  );
+  if (room && now) {
+    const w = wallOf(now);
+    const st = openState(room, w);
+    return {
+      label: `Restroom at ${room[2]}`,
+      name: room[2],
+      body: (
+        <div {...stylex.props(k.card)}>
+          <p {...stylex.props(k.sub)}>{[RESTROOM_KINDS[room[3]], room[4]].filter(Boolean).join(" · ")}</p>
+          <p {...stylex.props(k.state, STATE[toneOf(st)])}>{stateText(st, w)}</p>
+          <dl {...stylex.props(k.facts)}>
+            <dt {...stylex.props(k.dt)}>Today</dt>
+            <dd {...stylex.props(k.dd)}>{todayText(room, w) ?? "Not listed"}</dd>
+            {!room[7] && room[8] ? (
+              <>
+                <dt {...stylex.props(k.dt)}>Posted</dt>
+                <dd {...stylex.props(k.dd)}>{room[8]}</dd>
+              </>
+            ) : null}
+            <dt {...stylex.props(k.dt)}>
+              <span aria-hidden="true" {...stylex.props(k.icon)}>
+                {"\u267F\uFE0E"}
+              </span>
+              Wheelchair
+            </dt>
+            <dd {...stylex.props(k.dd)}>{accessText(room)}</dd>
+            <dt {...stylex.props(k.dt)}>Changing table</dt>
+            <dd {...stylex.props(k.dd)}>{changingText(room)}</dd>
+            {room[12] ? (
+              <>
+                <dt {...stylex.props(k.dt)}>Note</dt>
+                <dd {...stylex.props(k.dd)}>{room[12]}</dd>
+              </>
+            ) : null}
+          </dl>
+          {walk(room[1], room[0])}
+        </div>
+      ),
+    };
+  }
+  if (place && help && point && at)
+    return {
+      label: `${point.sub}: ${place[4]}`,
+      name: place[4],
+      body: (
+        <div {...stylex.props(k.card)}>
+          <p {...stylex.props(k.sub)}>
+            {HELP_LABEL[HELP_KINDS[place[2]] ?? "food"]} · {point.sub}
+          </p>
+          <p {...stylex.props(k.state, STATE[point.tone])}>{point.state}</p>
+          <dl {...stylex.props(k.facts)}>
+            {(place[8] ?? [])
+              .filter((sc) => sc.week)
+              .map((sc, i) => {
+                const today = dayIntervals(sc, at);
+                return (
+                  <Fragment key={i}>
+                    <dt {...stylex.props(k.dt)}>{sc.what ? `${sc.what} today` : "Today"}</dt>
+                    <dd {...stylex.props(k.dd)}>
+                      {today.length ? today.map(([o, c]) => span(o, c)).join(", ") : "Closed today"}
+                    </dd>
+                  </Fragment>
+                );
+              })}
+            {place[9] ? (
+              <>
+                <dt {...stylex.props(k.dt)}>Posted</dt>
+                <dd {...stylex.props(k.dd)}>{place[9]}</dd>
+              </>
+            ) : null}
+            {place[5] ? (
+              <>
+                <dt {...stylex.props(k.dt)}>Address</dt>
+                <dd {...stylex.props(k.dd)}>{place[5]}</dd>
+              </>
+            ) : null}
+            {place[6] ? (
+              <>
+                <dt {...stylex.props(k.dt)}>Phone</dt>
+                <dd {...stylex.props(k.dd)}>
+                  <a href={`tel:${place[6].replace(/[^\d]/g, "")}`} {...stylex.props(k.a)}>
+                    {place[6]}
+                  </a>
+                </dd>
+              </>
+            ) : null}
+            {place[10] ? (
+              <>
+                <dt {...stylex.props(k.dt)}>Offers</dt>
+                <dd {...stylex.props(k.dd)}>{place[10]}</dd>
+              </>
+            ) : null}
+            <dt {...stylex.props(k.dt)}>Source</dt>
+            <dd {...stylex.props(k.dd)}>
+              <a href={help.srcs[place[12]]?.url} target="_blank" rel="noopener" {...stylex.props(k.a)}>
+                {help.srcs[place[12]]?.name}
+              </a>
+              {help.srcs[place[12]] ? `, ${day(help.srcs[place[12]]!.as_of)}` : ""}
+            </dd>
+          </dl>
+          {place[7] ? (
+            <a href={place[7]} target="_blank" rel="noopener" {...stylex.props(k.a)}>
+              Website
+            </a>
+          ) : null}
+          {walk(place[1], place[0])}
+        </div>
+      ),
+    };
+  return null;
+}
+
 export function Help({
   boot,
   m,
@@ -158,10 +293,9 @@ export function Help({
   useEffect(() => {
     if (restroomsOnly && !/(?:^#|&)hk=/.test(location.hash)) setHelpKinds([RESTROOMS]);
   }, [restroomsOnly]);
-  const { points, help, rr, failed } = useHelpPoints(boot);
+  const { points, rr, failed } = useHelpPoints(boot);
   const picked = usePickedRestroom();
   const kinds = useHelpKinds();
-  const now = useNyNow();
   useEffect(() => {
     if (!rr) return;
     // A building page's link names the restroom by its place: #rr=lon,lat.
@@ -183,26 +317,13 @@ export function Help({
     () => (points ? points.filter((p) => kinds.has(p.kind) && !p.small && p.tone === 0).length : 0),
     [points, kinds],
   );
-  const at = now ? helpTimeOf(now) : null;
-  const room = rr && picked != null && picked < HELP_ID ? rr.rows[picked] : undefined;
-  const place = help && picked != null && picked >= HELP_ID ? help.rows[picked - HELP_ID] : undefined;
-  const point = picked != null ? points?.find((p) => p.id === picked) : undefined;
-  const walk = (lat: number, lon: number) => (
-    <a
-      href={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}&travelmode=walking`}
-      target="_blank"
-      rel="noopener"
-      {...stylex.props(k.a)}
-    >
-      Walking directions
-    </a>
-  );
+  const shown = usePickedPlace(boot);
   return (
     <>
       {/* With the layer on alone the side panel (HelpList) is the key, so the map stays clear. */}
       {keyless ? null : (
         <Docked>
-          <aside aria-label="Free help" {...stylex.props(k.key, !!(room || place) && k.keyBehind)}>
+          <aside aria-label="Free help" {...stylex.props(k.key, !!shown && k.keyBehind)}>
             <div {...stylex.props(k.head)}>
               <span {...stylex.props(k.title)}>Free help</span>
               {points ? <span {...stylex.props(k.n)}>{open.toLocaleString("en-US")} open now</span> : null}
@@ -222,116 +343,13 @@ export function Help({
           </aside>
         </Docked>
       )}
-      {room && now ? (
+      {shown && !keyless ? (
         <MapCard
-          label={`Restroom at ${room[2]}`}
+          label={shown.label}
           onClose={() => pickRestroomAt(null)}
-          head={<span {...stylex.props(k.name)}>{room[2]}</span>}
+          head={<span {...stylex.props(k.name)}>{shown.name}</span>}
         >
-          <div {...stylex.props(k.card)}>
-            <p {...stylex.props(k.sub)}>{[RESTROOM_KINDS[room[3]], room[4]].filter(Boolean).join(" · ")}</p>
-            {(() => {
-              const w = wallOf(now);
-              const st = openState(room, w);
-              return <p {...stylex.props(k.state, STATE[toneOf(st)])}>{stateText(st, w)}</p>;
-            })()}
-            <dl {...stylex.props(k.facts)}>
-              <dt {...stylex.props(k.dt)}>Today</dt>
-              <dd {...stylex.props(k.dd)}>{todayText(room, wallOf(now)) ?? "Not listed"}</dd>
-              {!room[7] && room[8] ? (
-                <>
-                  <dt {...stylex.props(k.dt)}>Posted</dt>
-                  <dd {...stylex.props(k.dd)}>{room[8]}</dd>
-                </>
-              ) : null}
-              <dt {...stylex.props(k.dt)}>
-                <span aria-hidden="true" {...stylex.props(k.icon)}>
-                  {"\u267F\uFE0E"}
-                </span>
-                Wheelchair
-              </dt>
-              <dd {...stylex.props(k.dd)}>{accessText(room)}</dd>
-              <dt {...stylex.props(k.dt)}>Changing table</dt>
-              <dd {...stylex.props(k.dd)}>{changingText(room)}</dd>
-              {room[12] ? (
-                <>
-                  <dt {...stylex.props(k.dt)}>Note</dt>
-                  <dd {...stylex.props(k.dd)}>{room[12]}</dd>
-                </>
-              ) : null}
-            </dl>
-            {walk(room[1], room[0])}
-          </div>
-        </MapCard>
-      ) : null}
-      {place && help && point && at ? (
-        <MapCard
-          label={`${point.sub}: ${place[4]}`}
-          onClose={() => pickRestroomAt(null)}
-          head={<span {...stylex.props(k.name)}>{place[4]}</span>}
-        >
-          <div {...stylex.props(k.card)}>
-            <p {...stylex.props(k.sub)}>
-              {HELP_LABEL[HELP_KINDS[place[2]] ?? "food"]} · {point.sub}
-            </p>
-            <p {...stylex.props(k.state, STATE[point.tone])}>{point.state}</p>
-            <dl {...stylex.props(k.facts)}>
-              {(place[8] ?? [])
-                .filter((sc) => sc.week)
-                .map((sc, i) => {
-                  const today = dayIntervals(sc, at);
-                  return (
-                    <Fragment key={i}>
-                      <dt {...stylex.props(k.dt)}>{sc.what ? `${sc.what} today` : "Today"}</dt>
-                      <dd {...stylex.props(k.dd)}>
-                        {today.length ? today.map(([o, c]) => span(o, c)).join(", ") : "Closed today"}
-                      </dd>
-                    </Fragment>
-                  );
-                })}
-              {place[9] ? (
-                <>
-                  <dt {...stylex.props(k.dt)}>Posted</dt>
-                  <dd {...stylex.props(k.dd)}>{place[9]}</dd>
-                </>
-              ) : null}
-              {place[5] ? (
-                <>
-                  <dt {...stylex.props(k.dt)}>Address</dt>
-                  <dd {...stylex.props(k.dd)}>{place[5]}</dd>
-                </>
-              ) : null}
-              {place[6] ? (
-                <>
-                  <dt {...stylex.props(k.dt)}>Phone</dt>
-                  <dd {...stylex.props(k.dd)}>
-                    <a href={`tel:${place[6].replace(/[^\d]/g, "")}`} {...stylex.props(k.a)}>
-                      {place[6]}
-                    </a>
-                  </dd>
-                </>
-              ) : null}
-              {place[10] ? (
-                <>
-                  <dt {...stylex.props(k.dt)}>Offers</dt>
-                  <dd {...stylex.props(k.dd)}>{place[10]}</dd>
-                </>
-              ) : null}
-              <dt {...stylex.props(k.dt)}>Source</dt>
-              <dd {...stylex.props(k.dd)}>
-                <a href={help.srcs[place[12]]?.url} target="_blank" rel="noopener" {...stylex.props(k.a)}>
-                  {help.srcs[place[12]]?.name}
-                </a>
-                {help.srcs[place[12]] ? `, ${day(help.srcs[place[12]]!.as_of)}` : ""}
-              </dd>
-            </dl>
-            {place[7] ? (
-              <a href={place[7]} target="_blank" rel="noopener" {...stylex.props(k.a)}>
-                Website
-              </a>
-            ) : null}
-            {walk(place[1], place[0])}
-          </div>
+          {shown.body}
         </MapCard>
       ) : null}
     </>
