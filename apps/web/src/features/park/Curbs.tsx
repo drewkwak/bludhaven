@@ -1,7 +1,8 @@
-// Street cleaning on the map (ADR 0033): the key in the map's corner, and in its place the answer for
-// a curb once one is tapped: "OK until Thu 11:30 AM", today and tomorrow, the week ahead with any
-// holiday, the sign's rule and a calendar reminder. Phone first: the box sits over the map's foot.
-// Loaded only with the layer.
+// Street cleaning on the map (ADR 0033). A box in the map's corner: buttons for how long the car
+// would stay (now, tonight, tomorrow morning, tomorrow noon), which recolor every curb, and the key.
+// A tapped curb gets its answer in big type at the top of the map ("Park until tomorrow 8 AM"), and the
+// box adds its week ahead with any holiday, the sign's rule and a calendar reminder. Phone first: on
+// a phone the week and reminder are in the panel under the map. Loaded only with the layer.
 import { useEffect, useMemo, useState } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -27,17 +28,22 @@ import {
 import {
   curbFeatures,
   curbState,
+  curbStateUntil,
+  horizons,
+  mergeSides,
   minsTo,
   remindIcs,
   tilesInBox,
+  AFTER_H,
   CURB_ZOOM,
   SOON_H,
   type CurbState,
+  type HorizonAt,
 } from "../../lib/curbs";
 import type { Boot } from "../../lib/boot";
 import { curbsAsOf, curbTiles } from "./load";
 import { useNyNow } from "./now";
-import { pickCurb, setCurbView, useCurbView } from "./store";
+import { pickCurb, setCurbView, setHorizon, useCurbView } from "./store";
 
 /** The map calls this module needs (features/viewer/Stage passes its RentMap). */
 export interface CurbMap {
@@ -78,20 +84,25 @@ export function Curbs({
     let live = true;
     setCurbView({ far: false, loading: true });
     void curbTiles(boot, keys).then((ts) => {
-      if (live) setCurbView({ sides: ts.flatMap((x) => x.sides), loading: false });
+      if (live) setCurbView({ sides: mergeSides(ts.flatMap((x) => x.sides)), loading: false });
     });
     return () => {
       live = false;
     };
   }, [boot, m, view]);
-  // Drawn for the time now, again every half minute; off with the layer.
-  const fc = useMemo(() => (now && !v.far ? curbFeatures(v.sides, now) : null), [now, v.sides, v.far]);
+  // Drawn for a car left until the time picked (now unless another is), again every half minute; off with the layer.
+  const hs = useMemo(() => (now ? horizons(now) : []), [now]);
+  const hz = hs.find((h) => h.id === v.horizon) ?? hs[0] ?? null;
+  const fc = useMemo(
+    () => (now && hz && !v.far ? curbFeatures(v.sides, now, hz.at) : null),
+    [now, hz, v.sides, v.far],
+  );
   const picked = v.picked ? v.sides.indexOf(v.picked) : -1;
   useEffect(() => m.setCurbs(fc ?? EMPTY, picked >= 0 ? picked : null), [m, fc, picked]);
   useEffect(
     () => () => {
       m.setCurbs(null);
-      setCurbView({ sides: [], picked: null, far: true, loading: false });
+      setCurbView({ sides: [], picked: null, far: true, loading: false, horizon: "now" });
     },
     [m],
   );
@@ -109,17 +120,134 @@ export function Curbs({
     addEventListener("keydown", esc, true);
     return () => removeEventListener("keydown", esc, true);
   }, [v.picked]);
+  const later = !!hz && hz.id !== "now";
   return (
-    <aside aria-label="Street cleaning" aria-live="polite" {...stylex.props(k.box, under && k.boxUnder)}>
+    <>
       {v.picked ? (
-        <CurbAnswer side={v.picked} now={now} onClose={() => pickCurb(null)} />
-      ) : (
-        <CurbKey far={v.far} loading={v.loading} none={!v.far && !v.loading && !v.sides.length} onLocate={onLocate} />
-      )}
-      <div {...stylex.props(k.deskOnly)}>
-        <Fine asOf={asOf} />
+        <CurbVerdict side={v.picked} now={now} hz={hz} under={under} onClose={() => pickCurb(null)} />
+      ) : null}
+      {/* A phone's map is short: with a curb tapped, its answer takes the box's place at the foot. */}
+      <aside
+        aria-label="Street cleaning"
+        aria-live="polite"
+        {...stylex.props(k.box, under && k.boxUnder, !!v.picked && k.deskOnly)}
+      >
+        {hs.length ? <When hs={hs} on={hz?.id ?? "now"} /> : null}
+        <CurbKey
+          later={later}
+          picked={!!v.picked}
+          far={v.far}
+          loading={v.loading}
+          none={!v.far && !v.loading && !v.sides.length}
+          onLocate={onLocate}
+        />
+        {v.picked && now ? (
+          <div {...stylex.props(k.deskOnly)}>
+            <CurbMore side={v.picked} now={now} />
+          </div>
+        ) : null}
+        <div {...stylex.props(k.deskOnly)}>
+          <Fine asOf={asOf} />
+        </div>
+      </aside>
+    </>
+  );
+}
+
+/** How long the car would stay: each press recolors every curb for a car left until then. */
+function When({ hs, on }: { hs: HorizonAt[]; on: string }) {
+  return (
+    <div role="group" aria-label="If I park now, until" {...stylex.props(k.when)}>
+      <span {...stylex.props(k.whenLabel)}>If I park now, until</span>
+      <div {...stylex.props(k.whenRow)}>
+        {hs.map((h) => (
+          <button
+            key={h.id}
+            type="button"
+            aria-pressed={h.id === on}
+            onClick={() => setHorizon(h.id)}
+            aria-label={h.label}
+            title={h.label}
+            {...stylex.props(k.whenBtn, h.id === on && k.whenOn)}
+          >
+            {h.short}
+          </button>
+        ))}
       </div>
-    </aside>
+    </div>
+  );
+}
+
+/** The tapped curb's answer, big, at the top of the map. */
+function CurbVerdict({
+  side,
+  now,
+  hz,
+  under,
+  onClose,
+}: {
+  side: AspSide;
+  now: NyTime | null;
+  hz: HorizonAt | null;
+  under: boolean;
+  onClose: () => void;
+}) {
+  const [, , on, from, to, sd, rules] = side;
+  const v = now ? aspVerdict(rules, now) : null;
+  const tone = v && now ? curbState(v, now) : null;
+  const where = `${cap(sideWord(sd))} of ${streetName(on)}`;
+  // Left until a later time: whether that works, in words.
+  const til = v && now && hz && hz.id !== "now" ? curbStateUntil(v, now, hz.at) : null;
+  const when = hz ? hz.label[0]!.toLowerCase() + hz.label.slice(1) : "";
+  const tilText =
+    til === null || !v || !now
+      ? null
+      : til === 0
+        ? `Not until ${when}: cleaning ${v.kind === "move" ? "now" : `${dayWord(v.next!.day, now.day)} ${clock(v.next!.start)}`}.`
+        : til === 1
+          ? `OK until ${when}, but cleaning starts soon after.`
+          : `OK past ${when}.`;
+  return (
+    <section aria-label={where} aria-live="polite" {...stylex.props(k.chip, under && k.chipUnder, tone !== null && CHIP_EDGE[tone])}>
+      <div {...stylex.props(k.chipHead)}>
+        <span {...stylex.props(k.kicker)}>
+          {where} · {streetName(from)} to {streetName(to)}
+        </span>
+        <button type="button" onClick={onClose} {...stylex.props(k.close)}>
+          Close
+        </button>
+      </div>
+      {!v || !now ? (
+        <p {...stylex.props(k.note)}>Reading the time…</p>
+      ) : (
+        <p {...stylex.props(k.chipBig, TONE_FG[tone!])}>
+          {v.kind === "move"
+            ? `Move your car. Cleaning until ${clock(v.until.end)}.`
+            : v.next
+              ? `Park until ${dayWord(v.next.day, now.day)} ${clock(v.next.start)}`
+              : "Park here. No cleaning for two weeks."}
+        </p>
+      )}
+      {tilText ? <p {...stylex.props(k.chipSub, TONE_FG[til!])}>{tilText}</p> : null}
+      {/* A phone's map is short: the sign is in the panel under it. */}
+      <p {...stylex.props(k.chipSub, k.deskOnly)}>The sign: {rulesText(rules)}</p>
+    </section>
+  );
+}
+
+/** Under the big answer: the week ahead and a reminder. */
+function CurbMore({ side, now }: { side: AspSide; now: NyTime }) {
+  const [, , on, , , sd, rules] = side;
+  const v = aspVerdict(rules, now);
+  return (
+    <div {...stylex.props(k.more)}>
+      {v.kind === "ok" && v.next ? <p {...stylex.props(k.note)}>{until(v.next, now)}</p> : null}
+      <Week rules={rules} now={now} />
+      <div {...stylex.props(k.actions)}>
+        {v.kind === "ok" && v.next ? <Remind w={v.next} where={`${streetName(on)}, ${sideWord(sd)}`} /> : null}
+        <span {...stylex.props(k.hint)}>Other side? Tap its line on the map.</span>
+      </div>
+    </div>
   );
 }
 
@@ -129,13 +257,23 @@ const TONES: [CurbState, string, string][] = [
   [1, `Cleaning within ${SOON_H} hours`, `Within ${SOON_H} h`],
   [2, `No cleaning for ${SOON_H}+ hours`, "OK"],
 ];
+/** The same for a car left until a later time. */
+const TONES_LATER: [CurbState, string, string][] = [
+  [0, "Cleaning before then: move it first", "Before then"],
+  [1, `Cleaning within ${AFTER_H} hours after`, `${AFTER_H} h after`],
+  [2, "OK past then", "OK"],
+];
 
 function CurbKey({
+  later,
+  picked,
   far,
   loading,
   none,
   onLocate,
 }: {
+  later: boolean;
+  picked: boolean;
   far: boolean;
   loading: boolean;
   none: boolean;
@@ -157,12 +295,10 @@ function CurbKey({
   };
   return (
     <>
-      <div {...stylex.props(k.head, k.deskOnly)}>
-        <span {...stylex.props(k.title)}>Street cleaning · can I park here?</span>
-      </div>
-      <div {...stylex.props(k.keyRow)}>
+      {/* With a curb tapped, a phone keeps the map: its answer is at the top and the key can go. */}
+      <div {...stylex.props(k.keyRow, picked && k.deskOnly)}>
         <ul {...stylex.props(k.tones)}>
-          {TONES.map(([tn, label, short]) => (
+          {(later ? TONES_LATER : TONES).map(([tn, label, short]) => (
             <li key={tn} {...stylex.props(k.tone)}>
               <i aria-hidden="true" {...stylex.props(k.swatch, TONE_BG[tn])} />
               <span {...stylex.props(k.deskText)}>{label}</span>
@@ -174,6 +310,8 @@ function CurbKey({
           Near me
         </button>
       </div>
+      {picked ? null : (
+        <>
       <p {...stylex.props(k.note, k.deskOnly)}>
         {far
           ? "Zoom in to a street to see each curb, or go to where you are."
@@ -181,11 +319,13 @@ function CurbKey({
             ? "Reading the signs on these streets…"
             : none
               ? "No street cleaning signs on record in this view."
-              : "Each line is one side of the street, colored for right now. Tap the side your car is on."}
+              : "Each line is one side of the street. Tap the side your car is on."}
       </p>
       <button type="button" onClick={locate} {...stylex.props(k.primary, k.deskOnly)}>
         Use my location
       </button>
+        </>
+      )}
       {note ? (
         <p role="status" {...stylex.props(k.note)}>
           {note}
@@ -236,7 +376,7 @@ export function CurbAnswer({
             {v.kind === "move"
               ? `Move your car. Street cleaning until ${clock(v.until.end)}.`
               : v.next
-                ? `OK until ${dayWord(v.next.day, now.day)} ${clock(v.next.start)}`
+                ? `Park until ${dayWord(v.next.day, now.day)} ${clock(v.next.start)}`
                 : "OK. No street cleaning here in the next two weeks."}
           </p>
           {v.kind === "ok" && v.next ? <p {...stylex.props(k.sub)}>{until(v.next, now)}</p> : null}
@@ -356,7 +496,7 @@ const k = stylex.create({
     right: { default: "12px", [media.phone]: "8px" },
     left: { default: "auto", [media.phone]: "8px" },
     bottom: { default: `calc(${layout.strip} + 12px)`, [media.phone]: `calc(${layout.stripTouch} + 8px)` },
-    width: { default: "340px", [media.phone]: "auto" },
+    width: { default: "360px", [media.phone]: "auto" },
     maxHeight: { default: "70%", [media.phone]: "60%" },
     overflowY: "auto",
     backgroundColor: color.panel,
@@ -371,6 +511,58 @@ const k = stylex.create({
   },
   boxUnder: { bottom: { default: `calc(${layout.strip} + 56px)`, [media.phone]: `calc(${layout.stripTouch} + 56px)` } },
   head: { display: "flex", alignItems: "baseline", gap: space.s2, justifyContent: "space-between" },
+  chip: {
+    position: "absolute",
+    zIndex: 5,
+    top: { default: "56px", [media.phone]: "auto" },
+    bottom: { default: "auto", [media.phone]: `calc(${layout.stripTouch} + 8px)` },
+    left: { default: "50%", [media.phone]: "8px" },
+    right: { default: "auto", [media.phone]: "8px" },
+    transform: { default: "translateX(-50%)", [media.phone]: "none" },
+    width: { default: "min(520px, calc(100% - 24px))", [media.phone]: "auto" },
+    backgroundColor: color.panel,
+    border: `1px solid ${color.rule2}`,
+    borderLeftWidth: space.s1,
+    paddingBlock: space.s2,
+    paddingInline: space.s3,
+    color: color.fg,
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s1,
+  },
+  chipUnder: { bottom: { default: "auto", [media.phone]: `calc(${layout.stripTouch} + 56px)` } },
+  chipHead: { display: "flex", alignItems: "center", gap: space.s2, justifyContent: "space-between" },
+  kicker: {
+    fontSize: t.xs,
+    letterSpacing: "0.06em",
+    textTransform: "uppercase",
+    color: color.fg3,
+    minWidth: 0,
+    whiteSpace: { default: "normal", [media.phone]: "nowrap" },
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+  },
+  chipBig: { margin: 0, fontSize: t.xl, fontWeight: t.w600, lineHeight: t.lhTight },
+  chipSub: { margin: 0, fontSize: t.sm, color: color.fg2, lineHeight: t.lh },
+  edgeBad: { borderLeftColor: color.worse },
+  edgeSoon: { borderLeftColor: color.typical },
+  edgeGood: { borderLeftColor: color.better },
+  when: { display: "flex", flexDirection: "column", gap: space.s1 },
+  whenLabel: { fontSize: t.xs, letterSpacing: "0.06em", textTransform: "uppercase", color: color.fg3 },
+  whenRow: { display: "grid", gridAutoFlow: "column", gridAutoColumns: "1fr", gap: space.s1 },
+  whenBtn: {
+    minHeight: layout.touch,
+    paddingInline: space.s1,
+    fontSize: t.sm,
+    fontWeight: t.w500,
+    fontFamily: t.family,
+    color: color.fg2,
+    backgroundColor: color.raise,
+    border: `1px solid ${color.rule2}`,
+    cursor: "pointer",
+    whiteSpace: "nowrap",
+  },
+  whenOn: { backgroundColor: color.fg, color: color.void, borderColor: color.fg, fontWeight: t.w600 },
   title: { fontWeight: t.w600, color: color.fg, fontSize: t.md },
   between: { fontWeight: t.w400, color: color.fg2 },
   close: {
@@ -447,4 +639,5 @@ const k = stylex.create({
   a: { color: color.fg2 },
 });
 const TONE_FG = [k.bad, k.soon, k.good];
+const CHIP_EDGE = [k.edgeBad, k.edgeSoon, k.edgeGood];
 const TONE_BG = [k.bgBad, k.bgSoon, k.bgGood];

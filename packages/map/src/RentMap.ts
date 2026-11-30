@@ -509,15 +509,20 @@ export class RentMap {
   /**
    * Street cleaning curbs: a line through each stretch's signs (a dot for a stretch with one sign),
    * colored by `t` (0 cleaning now, 1 soon, 2 free), cased dark so they read over the streets. The
-   * `picked` id draws white. null removes them. While they're on, a click selects no area.
+   * `picked` id is ringed white. null removes them. While they're on, a click selects no area.
    */
   setCurbs(fc: object | null, picked: number | null = null) {
     if (!this.booted) return;
     const m = this.map;
     this.curbsOn = !!fc;
     const src = m.getSource("curb") as maplibregl.GeoJSONSource | undefined;
-    const color: maplibregl.ExpressionSpecification = ["case", ["==", ["id"], picked ?? -1], CURB.picked,
-      ["match", ["get", "t"], 0, CURB.tone[0]!, 1, CURB.tone[1]!, CURB.tone[2]!]];
+    const isPicked: maplibregl.ExpressionSpecification = ["==", ["id"], picked ?? -1];
+    const color: maplibregl.ExpressionSpecification = ["match", ["get", "t"], 0, CURB.tone[0]!, 1, CURB.tone[1]!, CURB.tone[2]!];
+    // The picked curb keeps its color, ringed white and drawn over the rest.
+    const casing: maplibregl.ExpressionSpecification = ["case", isPicked, CURB.picked, CURB.casing];
+    const caseW: maplibregl.DataDrivenPropertyValueSpecification<number> = ["interpolate", ["linear"], ["zoom"],
+      15, ["case", isPicked, 8, 5], 17, ["case", isPicked, 13, 9], 19, ["case", isPicked, 19, 15]];
+    const sort: maplibregl.DataDrivenPropertyValueSpecification<number> = ["case", isPicked, 1, 0];
     if (src && fc) void src.setData(fc as GeoJSONData);
     else if (fc) {
       m.addSource("curb", { type: "geojson", data: fc as GeoJSONData });
@@ -526,17 +531,21 @@ export class RentMap {
       // Each side is drawn off the street's middle toward its own side (`o`, lib/curbs), wider apart closer in.
       const offset: maplibregl.DataDrivenPropertyValueSpecification<number> = ["interpolate", ["linear"], ["zoom"],
         15, ["*", 3, ["get", "o"]], 17, ["*", 8, ["get", "o"]], 19, ["*", 20, ["get", "o"]]];
-      m.addLayer({ id: "curb-case", type: "line", source: "curb", filter: lines, layout: { "line-cap": "round" },
-        paint: { "line-color": CURB.casing, "line-offset": offset, "line-width": ["interpolate", ["linear"], ["zoom"], 15, 4, 17, 7, 19, 12] } });
-      m.addLayer({ id: "curb-l", type: "line", source: "curb", filter: lines, layout: { "line-cap": "round" },
-        paint: { "line-color": color, "line-offset": offset, "line-width": ["interpolate", ["linear"], ["zoom"], 15, 2, 17, 4, 19, 8] } });
+      // Thick, round-capped and cased dark: the curbs are what the map is about at street level.
+      m.addLayer({ id: "curb-case", type: "line", source: "curb", filter: lines, layout: { "line-cap": "round", "line-sort-key": sort },
+        paint: { "line-color": casing, "line-offset": offset, "line-width": caseW } });
+      m.addLayer({ id: "curb-l", type: "line", source: "curb", filter: lines, layout: { "line-cap": "round", "line-sort-key": sort },
+        paint: { "line-color": color, "line-offset": offset, "line-width": ["interpolate", ["linear"], ["zoom"], 15, 3, 17, 6, 19, 11] } });
       m.addLayer({ id: "curb-p", type: "circle", source: "curb", filter: dots,
-        paint: { "circle-color": color, "circle-radius": ["interpolate", ["linear"], ["zoom"], 15, 2, 17, 4, 19, 6],
-          "circle-stroke-color": CURB.casing, "circle-stroke-width": 1.5 } });
+        paint: { "circle-color": color, "circle-radius": ["interpolate", ["linear"], ["zoom"], 15, 3, 17, 5, 19, 7],
+          "circle-stroke-color": casing, "circle-stroke-width": 2 } });
     }
     if (fc) {
-      m.setPaintProperty("curb-l", "line-color", color);
-      m.setPaintProperty("curb-p", "circle-color", color);
+      m.setPaintProperty("curb-case", "line-color", casing);
+      m.setPaintProperty("curb-case", "line-width", caseW);
+      m.setLayoutProperty("curb-case", "line-sort-key", sort);
+      m.setLayoutProperty("curb-l", "line-sort-key", sort);
+      m.setPaintProperty("curb-p", "circle-stroke-color", casing);
     }
     for (const id of ["curb-case", "curb-l", "curb-p"]) if (m.getLayer(id)) m.setLayoutProperty(id, "visibility", fc ? "visible" : "none");
   }
