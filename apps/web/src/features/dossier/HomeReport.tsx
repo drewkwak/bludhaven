@@ -15,18 +15,37 @@ export interface Basics {
   station?: { name: string; routes: string; m: number } | null;
   school?: { name: string; above: boolean | null } | null;
   landlord?: { name: string; href: string; sub: string } | null;
+  /** Direct sun on the shortest day, worked out in the browser: always shown, so sunlight is found without hunting. */
+  sun?: { top: number; ground: number; floors: number } | null;
 }
+
+const half = (h: number) => {
+  const r = Math.round(h * 2) / 2;
+  return r % 1 ? `${Math.floor(r) || ""}½` : String(r);
+};
 
 export function HomeReport({
   items,
   basics,
   better,
+  onSun,
 }: {
   items: Headline[];
   basics: Basics;
   better?: { here: number; list: Better[] } | null;
+  /** Opens the 3D view on the sun, for the basics row's winter sun. */
+  onSun?: () => void;
 }) {
+  const sun = basics.sun;
   const cells = [
+    sun
+      ? {
+          k: "sun",
+          v: sun.floors > 1 ? `${half(sun.top)} h top floor · ${half(sun.ground)} h ground` : `${half(sun.top)} h`,
+          sub: "direct sun in winter (Dec 21)",
+          ...(onSun ? { on: onSun } : {}),
+        }
+      : null,
     basics.station
       ? {
           k: "subway",
@@ -47,7 +66,7 @@ export function HomeReport({
     basics.landlord
       ? { k: "landlord", v: basics.landlord.name, sub: basics.landlord.sub, href: basics.landlord.href }
       : null,
-  ].filter((x): x is { k: string; v: string; sub: string; href?: string } => !!x);
+  ].filter((x): x is { k: string; v: string; sub: string; href?: string; on?: () => void } => !!x);
   if (!items.length && !cells.length) return null;
   return (
     <section aria-labelledby="home-report-h" id="home-report" {...stylex.props(s.wrap)}>
@@ -92,7 +111,11 @@ export function HomeReport({
             <div key={c.k} {...stylex.props(s.cell)}>
               <dt {...stylex.props(s.cellSub)}>{c.sub}</dt>
               <dd {...stylex.props(s.cellV)}>
-                {c.href ? (
+                {c.on ? (
+                  <button type="button" onClick={c.on} {...stylex.props(s.cellBtn)}>
+                    {c.v}
+                  </button>
+                ) : c.href ? (
                   <a href={c.href} {...stylex.props(s.cellA)}>
                     {c.v}
                   </a>
@@ -187,6 +210,18 @@ const s = stylex.create({
   },
   cellV: { margin: 0, fontSize: t.sm, fontWeight: t.w600, color: color.fg, overflowWrap: "anywhere" },
   cellA: { color: color.fg, textDecoration: { default: "none", ":hover": "underline" } },
+  cellBtn: {
+    padding: 0,
+    borderWidth: 0,
+    backgroundColor: "transparent",
+    font: "inherit",
+    color: color.sun,
+    textAlign: "left",
+    cursor: "pointer",
+    textDecoration: { default: "underline dotted", ":hover": "underline" },
+    textUnderlineOffset: space.s0,
+    outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` },
+  },
   cellSub: { fontSize: t.xs, color: color.fg3, lineHeight: t.lh },
   better: { marginTop: space.s3 },
   betterList: { listStyle: "none", margin: 0, marginTop: space.s1, padding: 0, borderTop: `1px solid ${color.rule}` },

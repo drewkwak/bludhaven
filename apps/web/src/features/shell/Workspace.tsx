@@ -50,6 +50,7 @@ import { PresentBar } from "../casefile/Present";
 import { askQuestion, slotValues } from "../../lib/ask";
 import { track, trackQuestion } from "../analytics/lazy";
 import { ChallengeError, loadPool, type PoolStatus } from "../../lib/pool";
+import { PEOPLE_RE } from "../../lib/people";
 import { areaName, bodyData, boroughOf, layoutOf, localAnswer, modelFollowups, nextViews, suggestedLayer, yearlyTotals } from "../../lib/answer";
 import { recordStep } from "../../lib/casefile";
 import { measuresOf, profileQuery } from "../../lib/profileRef";
@@ -507,7 +508,17 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
           // The map frames what the answer is about: the focused place, or the asked tract.
           const f = parseFocus(next.focus, places);
           const tr = next.sel[0]?.startsWith("tract:") ? places?.tract[next.sel[0].slice(6)] : undefined;
+          // Places side by side ("Stuy Town vs the East Village"): frame them all (QA-168).
+          const both = next.sel.length > 1 && places ? next.sel.map((x) => {
+            const [kind, id] = x.split(":") as [string, string];
+            const n = kind === "nta" ? places.nta[id] : undefined, t = kind === "tract" ? places.tract[id] : undefined;
+            return n ? [n[2], n[3]] as const : t ? [t[3], t[4]] as const : kind === "zip" ? places.zip?.[id] : undefined;
+          }).filter((x): x is readonly [number, number] => !!x) : [];
           if (f?.bbox && !next.rank) stage.current?.fitBox(f.bbox);
+          else if (both.length > 1) {
+            const xs = both.map((x) => x[0]), ys = both.map((x) => x[1]);
+            stage.current?.fitBox([Math.min(...xs) - 0.03, Math.min(...ys) - 0.025, Math.max(...xs) + 0.03, Math.max(...ys) + 0.025]);
+          }
           else if (tr) stage.current?.fly([tr[3], tr[4]], 13.3, "place");
         }
         // No dead ends: when Ask couldn't plan a view, offer the closest question the app answers
@@ -710,7 +721,10 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   // An Ask answer that draws nothing (a refusal, the daily limit, a subject the data doesn't hold)
   // leaves the city plain, not the default rent map, which read as the answer (Andrew, Nov 30).
   const askBlank = !!ask && (ask.status !== "done" || !Object.keys(ask.answer.search).length) && !paint && !search.query && !search.focus && !search.sel.length && search.layers.join() === "rent,boro";
-  const legendOff = askBlank || pinsAlone || simple && onePlace || simple && !paint && !!search.query && !search.focus && !search.sel.length && search.layers.join() === "rent,boro";
+  // "Who lives in Astoria" is answered by the People here block; there is no map of it, so the map
+  // stays plain rather than showing rent nobody asked about (QA-172).
+  const peopleAsked = !!search.q && PEOPLE_RE.test(search.q) && !search.query && search.layers.join() === "rent,boro";
+  const legendOff = askBlank || peopleAsked || pinsAlone || simple && onePlace || simple && !paint && !!search.query && !search.focus && !search.sel.length && search.layers.join() === "rent,boro";
   // The casefile sidebar is gone from the workspace (Andrew, Nov 30: "it just adds clutter"): Back
   // undoes one step and the map's chips show what is on it. It opens only when asked for (the
   // "Layers" link, a phone's sheet), for the data catalog and saved cases.

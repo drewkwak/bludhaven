@@ -317,7 +317,7 @@ async function nearbyRows(dir: string | undefined, at: [number, number]): Promis
 
 /** The subway from this address (the subway set: one index file, kept), or null when the set isn't there. */
 async function subwayAt(at: [number, number], homeId?: string, homeM?: number): Promise<SubwayFacts | null> {
-  const path = (await manifest("subway").catch(() => undefined))?.files?.index;
+  const path = (await manifest("subwayfacts").catch(() => undefined))?.files?.index;
   if (!path) return null;
   const ix = await immutable(path, () => json<SubwayIndex>(path));
   return ix ? subwayFacts(ix, at, homeId, homeM) : null;

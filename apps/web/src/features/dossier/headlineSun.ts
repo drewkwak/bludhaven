@@ -38,7 +38,17 @@ export function sunHeadline(bbl: string, sun: { top: number; ground: number; up:
       go: "See the sun hour by hour",
       score: 66,
     };
-  return null;
+  // Neither: still worth one plain line, low in the ranking, so most homes say something about sun.
+  return {
+    key: "sun",
+    tone: "typical",
+    tag: "sun",
+    title: `About ${half(top)} hours of direct sun in winter on the top floor${ground < top - 0.5 ? `, ${half(ground)} on the ground floor` : ""}.`,
+    body: `On December 21, the shortest day, of ${half(up)} hours of daylight. Lower floors facing a street or a tall neighbor get less.`,
+    href,
+    go: "See the sun hour by hour",
+    score: 30,
+  };
 }
 
 /**

@@ -1,6 +1,6 @@
 // "Subway" on a building page: the station a person would use from here, its next trains live from
 // the MTA, and what the published numbers say about it (elevators, delays on its lines, late nights,
-// weekend work, rush-hour crowds, trains running past above ground). The facts come with the page
+// rush-hour crowds, trains running past above ground). The facts come with the page
 // (the subway set, worked out on the server); only the live arrivals are fetched, after the page is up.
 import { useEffect, useState } from "react";
 import * as stylex from "@stylexjs/stylex";
@@ -84,6 +84,10 @@ function NextTrains({ f }: { f: SubwayFacts }) {
 
 export default function SubwayPanel({ f }: { f: SubwayFacts }) {
   const c = f.home.c;
+  // The panel loads after the page, so a link that lands on #subway (Ask, the home report) is scrolled here once it's in.
+  useEffect(() => {
+    if (location.hash === "#subway") document.getElementById("subway")?.scrollIntoView({ block: "start" });
+  }, []);
   const rows: { k: string; label: string; v: string }[] = [];
   rows.push({
     k: "station",
@@ -121,12 +125,6 @@ export default function SubwayPanel({ f }: { f: SubwayFacts }) {
       ? `${count(c.late)} trains stop on a weeknight${c.lr ? ` (${theLines(c.lr.split(" "))})` : ""}`
       : `No trains stop${f.lateAlt ? `. Nearest with trains: ${f.lateAlt.c.n}, a ${walkMinutes(f.lateAlt.m)}-minute walk` : ""}`,
   });
-  if (f.weekends.length)
-    rows.push({
-      k: "weekends",
-      label: "Weekend work",
-      v: f.weekends.map((w) => `${routeLabel(w.route)} on ${count(w.n)} of ${count(w.of)} weekends`).join(", "),
-    });
   if (f.crowd)
     rows.push({
       k: "crowd",
@@ -139,7 +137,7 @@ export default function SubwayPanel({ f }: { f: SubwayFacts }) {
       title="Subway"
       aside={`${walkMinutes(f.home.m)} min walk`}
       id="subway"
-      caption={`Live arrivals from the MTA's feeds. Elevators through ${month(`${a.elevators}-01`)}, rush-hour delays (extra platform and train time, 500 trips a year) through ${month(`${a.delays}-01`)}, ridership ${a.ridership[0]} to ${a.ridership[1]}, weekend work from service alerts to ${month(a.alerts[1])}, trains from the weekday schedule.`}
+      caption={`Live arrivals from the MTA's feeds. Elevators through ${month(`${a.elevators}-01`)}, rush-hour delays (extra platform and train time, 500 trips a year) through ${month(`${a.delays}-01`)}, ridership ${a.ridership[0]} to ${a.ridership[1]}, trains from the weekday schedule.`}
     >
       <NextTrains f={f} />
       <dl {...stylex.props(s.facts)}>
