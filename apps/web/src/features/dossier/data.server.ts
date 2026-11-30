@@ -18,6 +18,8 @@ import { isStandoutArea, isStandoutBlock, STANDOUT_MIN_HOMES, type StandoutLevel
 import { lotShown, lotStandoutFacts, lotStandoutSentence, shownOf, standoutFacts, standoutSentence } from "../../lib/standouts";
 import type { Worth } from "./types";
 import { median, stand } from "./stand";
+import { mergeLots } from "./placeLots";
+import { isResidentialNta } from "../../lib/view";
 import { decodeRing, footXY } from "@bludhaven/schema/footprints";
 import { planTileKey, planTilesNear, type PlanTile } from "@bludhaven/schema/planned";
 import type { PlanNear } from "./types";
@@ -92,12 +94,15 @@ const COUNTY_BORO: Record<string, string> = { "36061": "1", "36005": "2", "36047
  * (upper of the two). Worked out once per cube, not on every page: it sorts every area.
  */
 const typicals = new WeakMap<Cube, (number | null)[]>();
-function typicalOf(c: Cube, scale: number, how: "median" | "middle" = "median") {
+function typicalOf(c: Cube, scale: number, how: "median" | "middle" = "median", ids?: readonly string[]) {
   let m = typicals.get(c);
   if (!m) {
+    // Only neighborhoods people live in: parks, cemeteries and airports pulled the typical
+    // neighborhood's crime complaints down to 1,643 from 2,372 (place audit, cause B).
+    const keep = ids ? ids.map((id) => isResidentialNta(id)) : undefined;
     m = c.years.map((y) => {
       const xs: number[] = [];
-      for (let j = 0; j < y.value.length; j++) if (y.value[j] !== NO_VALUE) xs.push(y.value[j]! * scale);
+      for (let j = 0; j < y.value.length; j++) if (y.value[j] !== NO_VALUE && (!keep || keep[j])) xs.push(y.value[j]! * scale);
       if (how === "median") return median(xs);
       xs.sort((a, b) => a - b);
       return xs.length ? xs[Math.floor(xs.length / 2)]! : null;
@@ -206,7 +211,7 @@ async function eventsFor(level: "tract" | "nta" | "zip", id: string): Promise<Pl
     const scale = c.scale ?? 1;
     const here = seriesAt(cb, i, scale);
     // The median area, so a count reads against a typical place of the same kind.
-    const typical = typicalOf(cb, scale, "middle");
+    const typical = typicalOf(cb, scale, "middle", level === "nta" ? list : undefined);
     const h = m.headline as { partialYear?: number | null; throughDate?: string | null } | undefined;
     return {
       ds, label: label ?? indexEntry(ds)?.name ?? ds, unit: c.measure,
@@ -543,7 +548,7 @@ async function buildPlace(kind: PlaceKind, id: string): Promise<PlaceView | { mi
   const [rent, events, lots, childRent, worth] = await Promise.all([
     early?.rent ?? rentFor(kind, id),
     evP,
-    early?.lots,
+    early?.lots ?? (kind === "nta" ? bP.then((b) => (b?.places ? ntaLots(b.places, children.map((c) => c.id)) : undefined)).catch(() => undefined) : undefined),
     kind === "nta" ? childRents(children.map((c) => c.id)) : Promise.resolve({} as Record<string, { v: number | null; m: number | null; top: boolean }>),
     evP.then((ev) => worthOf(kind, id, new Set(ev.map((e) => e.ds)))).catch(() => null),
   ]);
@@ -560,6 +565,19 @@ async function buildPlace(kind: PlaceKind, id: string): Promise<PlaceView | { mi
     ...links,
   };
 }
+
+/**
+ * A neighborhood's homes and busiest buildings, from its tracts' files: the buildings set publishes
+ * tracts and ZIP codes only, so no neighborhood page showed Homes or Most active buildings (place
+ * audit, cause P). Ranked the way a tract's are: HPD violations, then records of any kind.
+ */
+export async function ntaLots(base: string, tracts: readonly string[]): Promise<PlaceLots | undefined> {
+  const files = await Promise.all(tracts.map((t) => json<PlaceLots>(`${base}tract/${t}.json`).catch(() => undefined)));
+  const got = files.filter((f): f is PlaceLots => !!f);
+  if (!got.length) return undefined;
+  return mergeLots(got);
+}
+
 
 /** The latest rent for each tract of a neighborhood, from the same series cube. */
 async function childRents(tracts: string[]) {

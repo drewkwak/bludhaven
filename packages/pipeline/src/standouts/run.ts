@@ -15,9 +15,20 @@ import { scanLevel, type MeasureIn, type Place } from "./scan";
 const LEVELS: StandoutLevel[] = ["tract", "nta", "zip"];
 const TOP = 15;
 /** Fewer homes than this and a place is not compared (ADR 0018, 1). */
-export const MIN_HOMES: Record<StandoutLevel, number> = { tract: 50, nta: 500, zip: 500 };
+// A tract needs as many homes as the app's own floor for a rate per home (lib/per MIN_DENOMINATOR):
+// a 56-home office tract read "2,036 felonies per 1,000 homes" (place audit, cause O).
+export const MIN_HOMES: Record<StandoutLevel, number> = { tract: 200, nta: 500, zip: 500 };
 /** Stock tables and our own derived sets: counts of what exists, not of what happens. */
-const SKIP = new Set(["rent", "geo", "around", "standouts", "findings", "pluto", "acs", "landlords", "binbbl"]);
+// Energy benchmarking counts buildings by property type, which says nothing about living there
+// ("the second highest rate of non-refrigerated warehouse", place audit cause O).
+const SKIP = new Set(["rent", "geo", "around", "standouts", "findings", "pluto", "acs", "landlords", "binbbl", "energy"]);
+/**
+ * Measures that size the records rather than count events: bedbug filings' `units` is the homes in
+ * the filing buildings, not infested homes, and read as "the third highest rate of units".
+ */
+const SKIP_MEASURES = new Set(["bedbugs.units"]);
+/** Jobs for every resident at which a place is a business district (ADR 0032): rates per home there count commuters. */
+const BUSY_RATIO = 2;
 const BORO: Record<string, string> = { "36005": "Bronx", "36047": "Brooklyn", "36061": "Manhattan", "36081": "Queens", "36085": "Staten Island" };
 
 /** A ZIP's borough by its USPS prefix; Queens takes the 110s and 111–116 it owns. */
@@ -44,7 +55,14 @@ export async function buildStandouts() {
   const acsFile = root.datasets.acs ? decodeDataset(await json(root.datasets.acs.manifest)).files?.set : undefined;
   if (acsFile) {
     const acs = (await json(acsFile)) as AcsSet;
-    for (const l of LEVELS) for (const [id, r] of Object.entries(acs[l])) { const e = acsValue(acs, r, "housing_units").e; if (e != null) homes[l].set(id, e); }
+    for (const l of LEVELS) for (const [id, r] of Object.entries(acs[l])) {
+      const e = acsValue(acs, r, "housing_units").e;
+      if (e == null) continue;
+      // A business district leads every per-home rate on its commuters (Midtown, place audit cause A).
+      const jobs = acs.jobs?.[l]?.[id], pop = acsValue(acs, r, "population").e;
+      if (jobs != null && pop && jobs / pop >= BUSY_RATIO) continue;
+      homes[l].set(id, e);
+    }
   } else if (root.datasets.pluto) {
     const pm = decodeDataset(await json(root.datasets.pluto.manifest));
     for (const l of LEVELS) {
@@ -89,6 +107,7 @@ export async function buildStandouts() {
       const catLabel = cat ? (cats.get(cat) ?? cat.replace(/[-_]/g, " ")).toLowerCase() : undefined;
       const label = catLabel ? `${name}: ${catLabel}` : name;
       const mk = cat ? `${id}.${cat}` : id;
+      if (SKIP_MEASURES.has(mk)) continue;
       measures[level as StandoutLevel].push({ m: mk, dataset: id, label, polarity: polarityOf(mk, label, catLabel), relevance: relevanceOf(id, cur.year, nowYear, full.length), year: cur.year, cur: read(cur), ...(prev ? { prev: read(prev) } : {}) });
       inputs[id] = e.version;
     }

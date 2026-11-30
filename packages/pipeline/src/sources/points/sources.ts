@@ -215,6 +215,9 @@ export const TIER1_SOURCES: PointSource[] = [
     date: { col: "inspection_date", kind: "date" },
     loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
     cat: "result", measures: { inspections: "count" }, from: 2010,
+    // "Failed for Rat Activity and Other Reason" is a quarter of the inspections that found rats; a
+    // rats count without it read 571 for the Upper East Side, not 962 (place audit, cause F).
+    catGroups: [{ match: "Failed for Rat Activity", label: "Failed for Rat Activity" }],
   },
   {
     dataset: "bedbugs", name: "Bedbug reports (building filings)",
