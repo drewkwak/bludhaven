@@ -62,7 +62,7 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
     if (rent.length) out.push({ title: "Rent", items: rent });
     // NYC DOT's live cameras: not a dataset with years, so its own heading.
     if (m("live traffic cameras"))
-      out.push({ title: "Live", items: [{ key: "trafficcams", label: "Live traffic cameras", sub: "NYC DOT, a new picture every 2 seconds", on: liveCams,
+      out.push({ title: "Live", items: [{ key: "trafficcams", label: "Live traffic cameras", sub: "NYC DOT", on: liveCams,
         run: () => go({ layers: ["trafficcams", "boro"], cat: undefined, steps: [], year: undefined, from: undefined, rank: undefined }) }] });
     // Datasets nobody updates any more (2018 poll sites) sit last, under their own heading, so a
     // stale snapshot is only ever opened on purpose.

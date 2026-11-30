@@ -4,6 +4,7 @@
 
 import { MYTH_STUDIES, type MythStudy } from "./myth.server";
 import { SEASON_STUDIES, type SeasonStudy } from "./season.server";
+import { FLOOD_STUDIES, type FloodStudy } from "./flood.server";
 
 export type Cut = { label: string; sold: number; control?: number };
 /** A study around one event (a sale): the rate by month either side of it, against a comparison group. */
@@ -44,8 +45,8 @@ export type EventStudy = {
   date: string;
 };
 
-export type Study = EventStudy | SeasonStudy | MythStudy;
-export type { MythStudy, SeasonStudy };
+export type Study = EventStudy | SeasonStudy | MythStudy | FloodStudy;
+export type { MythStudy, SeasonStudy, FloodStudy };
 
 const EVENT_STUDIES: EventStudy[] = [
   {
@@ -165,7 +166,7 @@ const EVENT_STUDIES: EventStudy[] = [
   },
 ];
 
-export const STUDIES: Study[] = [...EVENT_STUDIES, ...SEASON_STUDIES, ...MYTH_STUDIES];
+export const STUDIES: Study[] = [...EVENT_STUDIES, ...SEASON_STUDIES, ...MYTH_STUDIES, ...FLOOD_STUDIES];
 
 export const studyOf = (slug: string) => STUDIES.find((s) => s.slug === slug) ?? null;
 export const studyPath = (slug: string) => `/s/${slug}`;

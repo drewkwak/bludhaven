@@ -35,3 +35,39 @@ export function assertExpected(
   if (!accept) throw new Error(msg);
   console.warn(msg.replace("nothing uploaded", "accepted by --accept"));
 }
+
+/** A count may halve or double between two builds; a share (0–1) may move this much. */
+export const DRIFT_RATIO = 2;
+export const DRIFT_SHARE = 0.15;
+/** Counts under this in the last build are too small to judge. */
+export const DRIFT_MIN = 50;
+/** Counts that start over each year (this year's records) drop on January 1 by design. */
+const RESETS = /this_year|ytd|partial/i;
+
+/**
+ * The headline numbers that moved too far since the dataset's last published build, as sentences.
+ * Any set gets this check for free: a broken source, a renamed column read as empty or a rule that
+ * started double counting moves a headline count by half or more overnight, and real change doesn't.
+ */
+export function headlineDrift(prev: Record<string, unknown> | undefined, next: Record<string, unknown> | undefined) {
+  const out: string[] = [];
+  if (!prev || !next) return out;
+  for (const [k, p] of Object.entries(prev)) {
+    const n = next[k];
+    if (typeof p !== "number" || !Number.isFinite(p) || RESETS.test(k)) continue;
+    if (typeof n !== "number" || !Number.isFinite(n)) {
+      out.push(`${k}: was ${p.toLocaleString("en-US")}, now missing`);
+      continue;
+    }
+    const share = /share$/i.test(k) && p >= 0 && p <= 1 && n >= 0 && n <= 1;
+    if (share) {
+      if (Math.abs(n - p) > DRIFT_SHARE) out.push(`${k}: ${p} -> ${n}`);
+    } else if (Math.abs(p) >= DRIFT_MIN && (n / p > DRIFT_RATIO || n / p < 1 / DRIFT_RATIO))
+      out.push(`${k}: ${p.toLocaleString("en-US")} -> ${n.toLocaleString("en-US")}`);
+  }
+  return out;
+}
+
+/** Datasets whose drift is accepted for this run: PUBLISH_ACCEPT_DRIFT="311x,lotstatus" or "*". */
+export const driftAccepted = (dataset: string, env = process.env.PUBLISH_ACCEPT_DRIFT ?? "") =>
+  env.split(",").some((s) => s.trim() === "*" || s.trim() === dataset);

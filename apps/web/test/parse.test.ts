@@ -138,3 +138,15 @@ test("a word that names a category of its dataset picks it: noise is 311's Noise
   expect(parseQuestion("quietest neighborhoods", places).patch.cat).toBe("noise");
   expect(parseQuestion("311 complaints in astoria", places).patch.cat).toBeUndefined();
 });
+
+test("'here' is the place on screen; a rank on one tract ranks its neighborhood, with no Ask call (QA-146)", () => {
+  const withTract = { ...places, tract: { "36047001100": ["Census tract 11", "BK0401", "Brooklyn", -73.98, 40.69] } } as unknown as Places;
+  const here = { kind: "tract" as const, id: "36047001100", name: "Census tract 11, Brooklyn", center: [-73.98, 40.69] as [number, number] };
+  const p = parseQuestion("highest noise complaints here", withTract, here);
+  expect(p.understood).toBe(true);
+  expect(p.place).toMatchObject({ kind: "nta", id: "BK0401" });
+  expect(p.patch).toMatchObject({ layers: ["311x", "boro"], cat: "noise", rank: "top" });
+  expect(parseQuestion("noise complaints here", withTract, here).place).toMatchObject({ kind: "tract", id: "36047001100" });
+  // Nothing named to measure: still Ask's.
+  expect(parseQuestion("is it nice here", withTract, here).understood).toBe(false);
+});

@@ -102,7 +102,8 @@ export function LotFact({
   // A deed far below what the homes on the lot could sell for is part of the lot (a unit, an air
   // right) or a transfer, not the building changing hands (QA-132: $600,000 for Stuyvesant Town).
   const homes = lot?.u ?? 0;
-  const partial = (x: { usd: number | null }) => x.usd != null && homes >= PARTIAL_HOMES && x.usd / homes < PARTIAL_PER_HOME;
+  const partial = (x: { usd: number | null }) =>
+    x.usd != null && homes >= PARTIAL_HOMES && x.usd / homes < PARTIAL_PER_HOME;
   const sold = lot ? sales(lot) : [];
   const whole = sold.filter((x) => !partial(x));
   const last = whole[0];

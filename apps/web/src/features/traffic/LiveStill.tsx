@@ -10,6 +10,8 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { stillUrl } from "../../lib/traffic";
 
 const EVERY_MS = 2000;
+/** A phone held upright, where a wide picture is small unless it turns. */
+const UPRIGHT = "@media (max-width: 899.98px) and (orientation: portrait)";
 /** A picture left running pauses itself after this long, so a forgotten tab stops asking DOT. */
 const AUTO_PAUSE_MS = 5 * 60_000;
 
@@ -163,7 +165,11 @@ export function BigView({ shots, start, onClose }: { shots: readonly Shot[]; sta
       ) : state === "loading" ? (
         <div {...stylex.props(s.empty, s.bigEmpty)}>Loading the picture…</div>
       ) : (
-        <img src={src} alt={`NYC DOT traffic camera at ${shot.label}, ${playing ? "now" : "paused"}`} {...stylex.props(s.bigImg)} />
+        // On a phone held upright the picture turns sideways to fill the screen (QA-151); turning
+        // the phone turns it back.
+        <div {...stylex.props(s.bigWrap)}>
+          <img src={src} alt={`NYC DOT traffic camera at ${shot.label}, ${playing ? "now" : "paused"}`} {...stylex.props(s.bigImg)} />
+        </div>
       )}
       <div {...stylex.props(s.bigFoot)}>
         <Caption at={state === "ok" ? at : undefined} playing={playing} onToggle={() => setPlaying(!playing)} />
@@ -191,12 +197,19 @@ const s = stylex.create({
   dotOff: { backgroundColor: color.fg3 },
   btn: { marginInlineStart: "auto", padding: 0, borderWidth: 0, borderStyle: "none", backgroundColor: "transparent", color: color.ice, fontSize: t.xs, cursor: "pointer",
     textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  dialog: { width: "min(960px, 94vw)", maxHeight: "94vh", padding: "12px", backgroundColor: color.panel, color: color.fg, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
+  dialog: { width: { default: "min(960px, 94vw)", [UPRIGHT]: "100vw" }, maxWidth: { default: null, [UPRIGHT]: "100vw" },
+    height: { default: null, [UPRIGHT]: "100dvh" }, maxHeight: { default: "94vh", [UPRIGHT]: "100dvh" }, margin: { default: null, [UPRIGHT]: 0 }, padding: "12px", backgroundColor: color.panel, color: color.fg, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
     "::backdrop": { backgroundColor: color.void, opacity: 0.86 } },
   bigHead: { display: "flex", alignItems: "baseline", gap: "12px", marginBottom: "8px" },
   bigTitle: { fontWeight: t.w500, fontSize: t.md },
   away: { color: color.fg3, fontSize: t.sm, fontWeight: t.w400 },
-  bigImg: { display: "block", width: "100%", height: "auto", maxHeight: "78vh", objectFit: "contain", backgroundColor: color.void },
+  bigWrap: { position: "relative", overflow: "hidden",
+    // The whole height left under the title, so the turned picture sits in the middle of it.
+    height: { default: null, [UPRIGHT]: "calc(100dvh - 150px)" } },
+  bigImg: { display: "block", width: { default: "100%", [UPRIGHT]: `min(calc(100dvh - 150px), calc((100vw - 24px) * ${352 / 240}))` }, maxWidth: "none", height: "auto",
+    maxHeight: { default: "78vh", [UPRIGHT]: "none" }, objectFit: "contain", backgroundColor: color.void,
+    position: { default: null, [UPRIGHT]: "absolute" }, top: { default: null, [UPRIGHT]: "50%" }, left: { default: null, [UPRIGHT]: "50%" },
+    transform: { default: null, [UPRIGHT]: "translate(-50%, -50%) rotate(90deg)" } },
   bigEmpty: { aspectRatio: "352 / 240" },
   bigFoot: { display: "flex", alignItems: "center", gap: "16px", flexWrap: "wrap" },
   steps: { display: "flex", gap: "16px", marginInlineStart: "auto" },

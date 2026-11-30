@@ -101,8 +101,8 @@ describe("study cards", () => {
     for (const st of STUDIES) if (st.approved) expect(STUDY_CARDS.some((c) => c.slug === st.slug)).toBe(true);
   });
   test("Greenpoint's pages, its ZIP and its tracts link the study; other places don't", () => {
-    expect(studiesFor({ nta: "BK0101" }).map((c) => c.slug)).toEqual(["is-greenpoint-toxic"]);
-    expect(studiesFor({ zip: "11222" })).toHaveLength(1);
+    expect(studiesFor({ nta: "BK0101" }).map((c) => c.slug)).toContain("is-greenpoint-toxic");
+    expect(studiesFor({ zip: "11222" }).map((c) => c.slug)).toContain("is-greenpoint-toxic");
     expect(studiesFor({ nta: "BK0102", zip: "11211" })).toHaveLength(0);
     expect(studiesFor({})).toHaveLength(0);
   });

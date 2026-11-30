@@ -2,3 +2,6 @@
 *.gen.ts
 *.gen.json
 packages/ui/src/tokens/data.stylex.ts
+
+# Flood simulation payloads, built offline (studies/greenpoint-flood in the project files) and kept compact.
+apps/web/public/flood/

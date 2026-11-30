@@ -12,6 +12,7 @@
 // selected.
 import {
   businessShard,
+  kindSlug,
   nameKeys,
   nameWords,
   NAME_STOP,
@@ -21,6 +22,8 @@ import {
   type DcwpInspection,
   type DcwpLicense,
   type FoodInspection,
+  type KindEntry,
+  type KindRow,
   type NameEntry,
 } from "@bludhaven/schema/businesses";
 import { log } from "../log";
@@ -403,6 +406,28 @@ export function nameFiles(entries: NameEntry[]) {
   return files;
 }
 
+/**
+ * DCWP businesses by license category, for the dots an answer draws (ADR 0030): each business with
+ * a place on the map, once in each category it holds, active when a license of that category is.
+ * Categories, most businesses first.
+ */
+export function kindFiles(d: readonly Business[]) {
+  const by = new Map<string, { label: string; rows: KindRow[] }>();
+  for (const b of d) {
+    if (b.lon == null || b.lat == null || !b.what) continue;
+    const address = b.address ? `${b.address}${b.boro ? `, ${b.boro}` : ""}` : "";
+    for (const label of new Set(b.what.split(", "))) {
+      const key = kindSlug(label);
+      const active = (b.licenses ?? []).some((l) => l[1] === label && /^active$/i.test(l[2])) ? 1 : 0;
+      (by.get(key) ?? by.set(key, { label, rows: [] }).get(key)!).rows.push([b.id, b.name, address, b.lon, b.lat, active]);
+    }
+  }
+  const kinds: KindEntry[] = [...by].map(([key, k]) => [key, k.label, k.rows.length, k.rows.filter((r) => r[5]).length]);
+  kinds.sort((a, b) => b[2] - a[2] || a[0].localeCompare(b[0]));
+  for (const k of by.values()) k.rows.sort((a, b) => a[1].localeCompare(b[1]));
+  return { kinds, files: new Map([...by].map(([key, k]) => [key, k.rows])) };
+}
+
 /** Every published file (path under pub/ -> JSON) and the index, from the built businesses. */
 export function businessFiles(
   f: ReturnType<typeof foodBusinesses>,
@@ -431,6 +456,9 @@ export function businessFiles(
     actions: f.actions,
     totals: { food: f.list.length, dcwp: d.length, linked },
   };
+  const kinds = kindFiles(d);
+  for (const [k, rows] of kinds.files) files.set(`${base}kinds/${k}.json`, JSON.stringify(rows));
+  index.kinds = kinds.kinds;
   files.set(`${base}index.json`, JSON.stringify(index));
   return { files, index, base, names, shards, biggest, all };
 }
@@ -462,7 +490,7 @@ export async function buildBusinesses() {
     years: {},
     breaks: {},
     cubes: {},
-    files: { index: `${base}index.json`, names: `${base}names/`, detail: `${base}detail/` },
+    files: { index: `${base}index.json`, names: `${base}names/`, detail: `${base}detail/`, kinds: `${base}kinds/` },
     headline: index.totals,
     changes: {
       kind: "publish",
@@ -470,6 +498,6 @@ export async function buildBusinesses() {
     },
   });
   log(
-    `businesses: ${f.list.length} restaurants, ${d.length} DCWP businesses, ${linked} linked; ${names.size} names files (largest ${(biggest / 1024).toFixed(0)} KB), ${shards.size} detail files; ${v}`,
+    `businesses: ${f.list.length} restaurants, ${d.length} DCWP businesses, ${linked} linked; ${names.size} names files (largest ${(biggest / 1024).toFixed(0)} KB), ${shards.size} detail files, ${index.kinds?.length ?? 0} kinds files; ${v}`,
   );
 }
