@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 13:20 — Bedbug counts by tract are exact again
+
+- One building that reports hundreds of thousands of units with bedbugs made every tract's count
+  round to steps of 13, so small counts became 0. Bushwick showed a third fewer units with bedbugs than
+  it has. A place that far above the rest is now capped and held out of totals, and every other place
+  keeps its exact count.
+
 ## 2026-11-30 12:15 — Winter sun line matches the floor bars
 
 - The winter sun line puts "all day" or "mostly afternoon" next to the top floor it describes ("~9 h top floor, all day · ~1 h ground"), so it no longer reads as the whole building's (QA-264).
