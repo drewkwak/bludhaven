@@ -17,6 +17,8 @@ import type { BuildingView, PlanNear, NetworkRecord } from "./types";
 import type { SaleWatch } from "./afterSale";
 import { monthOf } from "@bludhaven/schema/building";
 import { pickHeadlines, sunHeadline } from "./headlineSun";
+import { betterNearby, type Better, type NearbyRow } from "./betterNearby";
+import { prettyAddress } from "./format";
 export { pickHeadlines, sunHeadline };
 
 // Kept here rather than imported from compare/flood and lib/heatSeason, so the building page's first
@@ -704,7 +706,10 @@ export function homeHeadlines(f: HomeFacts, n = 6, maxWorse = 4): Headline[] {
  * The home report for a building view, worked out on the server so headlines.ts stays out of the
  * page's first-view JS (G15): every candidate but sunlight, best first, and the basics row.
  */
-export function homeOf(v: Omit<BuildingView, "home">): { pool: Headline[]; basics: Basics } {
+export function homeOf(
+  v: Omit<BuildingView, "home">,
+  nearby: NearbyRow[] | null = null,
+): { pool: Headline[]; basics: Basics; better?: { here: number; list: Better[] } | null } {
   const { lot } = v;
   const end = Math.max(...v.meta.lanes.map((l) => l.last ?? 0), monthIndex(2011, 1));
   const near = v.near;
@@ -734,8 +739,27 @@ export function homeOf(v: Omit<BuildingView, "home">): { pool: Headline[]; basic
     es?.m.ela && es.m.math && es.m.ela[1] != null && es.m.math[1] != null
       ? es.m.ela[0] - es.m.ela[1] + (es.m.math[0] - es.m.math[1])
       : null;
+  const st = stabilized(lot);
+  const better =
+    nearby && lot.lon != null && lot.lat != null
+      ? betterNearby(
+          {
+            bbl: v.bbl,
+            at: [lot.lon, lot.lat],
+            homes: lot.u ?? 0,
+            hpd: laneSum(lot.e.hpdviol, end - 35, end),
+            openC: openCounts(lot, v.openViol?.open).c,
+            rats: rodents(lot, end - 35, end).rats,
+            stabilized: (st?.last.units ?? 0) > 0,
+          },
+          nearby,
+        )
+      : null;
   return {
     pool,
+    better: better?.list.length
+      ? { here: better.here, list: better.list.map((b) => ({ ...b, address: prettyAddress(b.address) ?? b.address })) }
+      : null,
     basics: {
       station: near?.station ?? null,
       school: es ? { name: es.name, above: diff == null || Math.abs(diff) < 0.2 ? null : diff > 0 } : null,

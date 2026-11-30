@@ -6,6 +6,7 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import type { Headline, Tone } from "./headlines";
+import type { Better } from "./betterNearby";
 
 /** Walking minutes at 80 m a minute, straight-line distance stretched by a quarter for streets. */
 const walkMin = (m: number) => Math.max(1, Math.round((m * 1.25) / 80));
@@ -16,7 +17,15 @@ export interface Basics {
   landlord?: { name: string; href: string; sub: string } | null;
 }
 
-export function HomeReport({ items, basics }: { items: Headline[]; basics: Basics }) {
+export function HomeReport({
+  items,
+  basics,
+  better,
+}: {
+  items: Headline[];
+  basics: Basics;
+  better?: { here: number; list: Better[] } | null;
+}) {
   const cells = [
     basics.station
       ? {
@@ -95,6 +104,27 @@ export function HomeReport({ items, basics }: { items: Headline[]; basics: Basic
           ))}
         </dl>
       ) : null}
+      {better?.list.length ? (
+        <div {...stylex.props(s.better)}>
+          <h3 {...stylex.props(s.h)}>Better nearby</h3>
+          <p {...stylex.props(s.p)}>
+            Similar rental buildings within a 10-minute walk with no open hazardous violations, no rats in three years and
+            at most half the violations per home. Here: {better.here} per 100 homes in three years.
+          </p>
+          <ul {...stylex.props(s.betterList)}>
+            {better.list.map((b) => (
+              <li key={b.bbl} {...stylex.props(s.betterRow)}>
+                <a href={`/b/${b.bbl}#home-report`} {...stylex.props(s.cellA)}>
+                  {b.address}
+                </a>
+                <span {...stylex.props(s.cellSub)}>
+                  {b.walkMin} min · {b.per100} per 100 homes{b.stabilized ? " · stabilized" : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -158,6 +188,18 @@ const s = stylex.create({
   cellV: { margin: 0, fontSize: t.sm, fontWeight: t.w600, color: color.fg, overflowWrap: "anywhere" },
   cellA: { color: color.fg, textDecoration: { default: "none", ":hover": "underline" } },
   cellSub: { fontSize: t.xs, color: color.fg3, lineHeight: t.lh },
+  better: { marginTop: space.s3 },
+  betterList: { listStyle: "none", margin: 0, marginTop: space.s1, padding: 0, borderTop: `1px solid ${color.rule}` },
+  betterRow: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "baseline",
+    gap: space.s2,
+    flexWrap: "wrap",
+    paddingBlock: space.s1,
+    borderBottom: `1px solid ${color.rule}`,
+    fontSize: t.sm,
+  },
 });
 
 const TAG: Record<Tone, ReturnType<typeof stylex.create>[string]> = stylex.create({
