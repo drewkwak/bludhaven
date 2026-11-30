@@ -3,6 +3,7 @@
 // so a wrong reading is fixed with two clicks and no retyping. Typing and Ask produce the same chips.
 import { placeList } from "../../lib/placeNames";
 import * as stylex from "@stylexjs/stylex";
+import { withOverlay } from "../../lib/overlays";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -75,6 +76,10 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
     if (m("subway map"))
       out.push({ title: "Transit", items: [{ key: "subwaymap", label: "Subway map", sub: "Lines, stations and next trains", on: search.layers.includes("subwaymap"), overlay: true,
         run: () => go({ layers: search.layers.includes("subwaymap") ? search.layers.filter((l) => l !== "subwaymap") : [...search.layers, "subwaymap"] }) }] });
+    // Public restrooms: an overlay too.
+    if (live.includes("restrooms") && (m("restroom") || m("bathroom") || m("toilet")))
+      out.push({ title: "Places", items: [{ key: "restrooms", label: "Public restrooms", sub: "Open now, hours, access", on: search.layers.includes("restrooms"), overlay: true,
+        run: () => go(withOverlay(search, "restrooms")) }] });
     // Datasets nobody updates any more (2018 poll sites) sit last, under their own heading, so a
     // stale snapshot is only ever opened on purpose.
     // Another measure is another question: its own latest year, no carried-over ranking.
@@ -174,25 +179,27 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
   const several = measuresOf(search.query);
   // NYC DOT's live cameras asked about alone: the chips say so, not the rent map under them (QA-137).
   const liveCams = search.layers.includes("trafficcams") && !primary && !search.layers.includes("rent") && !search.query && !search.steps.length;
-  const measureLabel = liveCams ? "live traffic cameras" : several
+  // Public restrooms on alone: the chips name the restrooms, not the rent left uncolored under them.
+  const rrAlone = search.layers.includes("restrooms") && !primary && !search.layers.some((l) => l === "rent" || l === "alpr" || l === "trafficcams" || l === "asp" || l === "subwaymap") && !search.query && !search.steps.length;
+  const measureLabel = liveCams ? "live traffic cameras" : rrAlone ? "public restrooms" : several
     ? // A count, not names: the measures' own names live in the panel (the presets aren't in the first
       // view), and a dataset's generic name ("bedbug reports") would disagree with them (QA-99).
       `${several.length} side by side`
     : search.net ? "a landlord's lots" : askedLabel ? askedLabel : primary
     ? `${lowerName(LAYER_INFO[primary]?.name ?? primary)}${ev?.catLabel ? ` · ${lowerName(ev.catLabel)}` : ""}`
     : r.lens === "change" ? `rent change ${r.basis === "nominal" ? "in nominal dollars" : "after inflation"}` : "median gross rent";
-  const whenLabel = liveCams ? "right now" : search.net && !search.query ? "latest registrations" : several ? "last three full years" : verdict ? "last 3 years" : primary || askedLabel ? (ev?.period ?? "latest full year") : r.lens === "change" ? `${per(r.from)} to ${per(r.year)}` : per(r.year);
+  const whenLabel = liveCams || rrAlone ? "right now" : search.net && !search.query ? "latest registrations" : several ? "last three full years" : verdict ? "last 3 years" : primary || askedLabel ? (ev?.period ?? "latest full year") : r.lens === "change" ? `${per(r.from)} to ${per(r.year)}` : per(r.year);
   const rankLabel = search.rank ? (search.rank === "top" ? "highest first" : "lowest first") : undefined;
 
   return (
     <div {...stylex.props(s.bar, several && s.barWrap)} role="group" aria-label="The question, as chips">
       {several ? <StackChips refs={several} nav={nav} />
         : <Chip k="Measure" label={measureLabel} sections={measureSections} filter="Find a dataset"
-        clear={primary || r.lens !== "change" || search.cat ? () => go({ layers: ["rent", "boro"], lens: "change", cat: undefined }) : undefined} />}
+        clear={primary || rrAlone || r.lens !== "change" || search.cat ? () => go({ layers: ["rent", "boro"], lens: "change", cat: undefined }) : undefined} />}
       {overlay && !primary ? <Chip k="With" label={lowerName(LAYER_INFO[overlay]!.name)} sections={() => []} clear={() => go({ layers: ["rent", "boro"] })} /> : null}
       {search.steps.map((st, i) => <StepChip key={i} i={i} step={st} steps={search.steps} go={go} />)}
       {/* Side by side, the place is in the map caption and the panel's title; one row of chips is all the header holds (QA-272). */}
-      {several ? null : <Chip k="Where" give label={focusName ?? lotName ?? (search.net && !search.query ? "where its lots are" : undefined) ?? `all five boroughs, by ${LEVEL_WORD[ev?.level ?? r.info.level] ?? ev?.level ?? r.info.level}`} sections={whereSections} filter="Type a neighborhood"
+      {several ? null : <Chip k="Where" give label={focusName ?? lotName ?? (search.net && !search.query ? "where its lots are" : undefined) ?? (rrAlone ? "all five boroughs" : undefined) ?? `all five boroughs, by ${LEVEL_WORD[ev?.level ?? r.info.level] ?? ev?.level ?? r.info.level}`} sections={whereSections} filter="Type a neighborhood"
         clear={focusName ? () => go({ focus: undefined, sel: [] }) : lotName ? () => go({ query: undefined, q: undefined }) : undefined} />}
       {/* Side by side the years are fixed, and the panel's lede names them. */}
       {several ? null : <Chip k="When" keep label={whenLabel} sections={whenSections} clear={search.year || search.from ? () => go({ year: undefined, from: undefined }) : undefined} />}

@@ -5,6 +5,11 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 15:55 — Adding measures on a phone
+
+- On a phone, adding a second measure to an answer no longer lowers the sheet, so the next
+  "+ Add a measure" is right there instead of behind Expand.
+
 ## 2026-11-30 15:30 — Place pages open faster on a first visit
 
 - Every tract, neighborhood and ZIP page's data is now prepared during the nightly refresh, so the
