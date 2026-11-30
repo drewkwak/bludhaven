@@ -4,7 +4,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { space } from "@bludhaven/ui/tokens/space.stylex";
+import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import type { Headline, Tone } from "./headlines";
 
 /** Walking minutes at 80 m a minute, straight-line distance stretched by a quarter for streets. */
@@ -100,7 +100,8 @@ export function HomeReport({ items, basics }: { items: Headline[]; basics: Basic
 }
 
 const s = stylex.create({
-  wrap: { paddingTop: space.s3, paddingBottom: space.s2, paddingInline: space.s6 },
+  // The sticky header covers the top of a #home-report jump otherwise (QA-144).
+  wrap: { paddingTop: space.s3, paddingBottom: space.s2, paddingInline: space.s6, scrollMarginTop: layout.cmd },
   hd: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: space.s3 },
   h: {
     margin: 0,

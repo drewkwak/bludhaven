@@ -47,6 +47,14 @@ describe("home headlines", () => {
     expect(h.map((x) => x.key)).toContain("stab");
   });
 
+  test("a few hazards in a big complex say how few, and rank below rats this month (QA-139)", () => {
+    const h = candidates(base({ lot: lot({ u: 8764, ut: 8812 }), open: { all: 19, c: 9 } })).find((x) => x.key === "hazard")!;
+    expect(h.title).toBe("9 immediately hazardous violations are still open here, across 8,764 homes.");
+    expect(h.body).toContain("about 1 for every 974 homes");
+    expect(h.score).toBeLessThan(84);
+    expect(h.href).toBe("#card");
+  });
+
   test("lost stabilized apartments is bad news; a bill above the homes count is capped", () => {
     expect(
       keys(

@@ -139,7 +139,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
     ["Homes", lot.u != null ? count(lot.u) : "–"], ["All units", lot.ut != null ? count(lot.ut) : "–"],
     ["ZIP", lot.z ? <a href={`/z/${lot.z}`} {...stylex.props(ps.a)}>{lot.z}</a> : "–"],
   ];
-  const marks = has("sales.usd") ? sold.filter((x) => x.m >= START).map((x) => ({ at: x.m, label: x.usd != null ? usdShort(x.usd) : "sale" })) : undefined;
+  const marks = has("sales.usd") ? sold.filter((x) => x.m >= START).map((x) => ({ at: x.m, label: x.usd != null && !partialSale(x.usd, lot.u) ? usdShort(x.usd) : "deed" })) : undefined;
   const report = (() => {
     const b = sun.brief;
     const lit = b && b.hours.length ? sunHeadline(v.bbl, { top: b.hours[b.hours.length - 1]!, ground: b.hours[0]!, up: b.up }) : null;
@@ -287,7 +287,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           {has("sales.usd") && sold.length ? (
             <Panel title="Sales" aside={`${count(laneSum(lot.e.sales))} recorded`} id="sales"
               caption="Deeds the Department of Finance recorded with a price over $10,000. A sale of several lots shows its whole price on each one; two sales in one month show their total.">
-              <Facts single rows={sold.slice(0, 8).map((x) => [monthShort(x.m), x.usd != null ? <>{usd(x.usd)}{x.n > 1 ? <span {...stylex.props(ps.dim)}> · {x.n} sales</span> : null}</> : <span {...stylex.props(ps.dim)}>no price</span>])} />
+              <Facts single rows={sold.slice(0, 8).map((x) => [monthShort(x.m), x.usd != null ? <>{usd(x.usd)}{partialSale(x.usd, lot.u) ? <span {...stylex.props(ps.dim)}> · a deed for part of it, not the building's price</span> : x.n > 1 ? <span {...stylex.props(ps.dim)}> · {x.n} sales</span> : null}</> : <span {...stylex.props(ps.dim)}>no price</span>])} />
             </Panel>
           ) : null}
           {v.network ? (

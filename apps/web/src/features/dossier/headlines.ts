@@ -259,7 +259,7 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0): Headlin
           : `${count(v.open)} orders to vacate are in force here, the latest${why} in ${monthYear(day!)}.`,
       body: `The city ordered ${units ? plural(units, "home") : `${(type ?? "part").toLowerCase()} of the building`} emptied and shows no date the ${v.open === 1 ? "order was" : "orders were"} lifted. ${count(v.total ?? v.open)} on record in all.`,
       href: src("vacate"),
-      go: "See HPD's vacate orders",
+      go: "See the city's vacate orders",
       score: few ? 66 : 90 + Math.min(v.open, 5),
     });
   }
@@ -418,7 +418,8 @@ export function candidates(f: HomeFacts): Headline[] {
   const out: Headline[] = [];
   const { lot, bbl, end } = f;
   const homes = lot.u ?? 0;
-  const b = (h: string) => `/b/${bbl}${h}`;
+  // The report sits on the building page, so its own sections are plain anchors: a full /b/ link drops ?a= (QA-143).
+  const b = (h: string) => h;
 
   // Hazards open right now.
   const c = f.open?.c ?? 0;
@@ -427,19 +428,22 @@ export function candidates(f: HomeFacts): Headline[] {
     const recent = (f.worst ?? []).filter(
       (w) => w.cls === "C" && w.issued && Date.now() - Date.parse(w.issued) < 62 * 864e5,
     ).length;
+    // In a big complex a handful is a small share; say so, so the first line doesn't read as a crisis (QA-139).
+    const few = homes >= 200 && c * 200 < homes;
+    const what = topic
+      ? c === 1
+        ? `An immediately hazardous violation is open here: ${TOPIC[topic]}`
+        : `${count(c)} immediately hazardous violations are open here, including ${TOPIC[topic]}`
+      : `${plural(c, "immediately hazardous violation")} ${c === 1 ? "is" : "are"} still open here`;
     out.push({
       key: "hazard",
       tone: "worse",
       tag: "right now",
-      title: topic
-        ? c === 1
-          ? `An immediately hazardous violation is open here: ${TOPIC[topic]}.`
-          : `${count(c)} immediately hazardous violations are open here, including ${TOPIC[topic]}.`
-        : `${plural(c, "immediately hazardous violation")} ${c === 1 ? "is" : "are"} still open here.`,
-      body: `The city's housing inspectors found ${c === 1 ? "it" : "them"} and the landlord hasn't fixed ${c === 1 ? "it" : "them"} yet${recent ? `; ${count(recent)} issued in the last two months` : ""}. ${count(f.open!.all)} violations are open in all.`,
+      title: few ? `${what}, across ${count(homes)} homes.` : `${what}.`,
+      body: `The city's housing inspectors found ${c === 1 ? "it" : "them"} and the landlord hasn't fixed ${c === 1 ? "it" : "them"} yet${recent ? `; ${count(recent)} issued in the last two months` : ""}. ${few ? `That's few for a complex this size, about 1 for every ${count(Math.round(homes / c))} homes, but check whether yours is one. ` : ""}${count(f.open!.all)} violations are open in all.`,
       href: b("#card"),
       go: `See the ${count(f.open!.all)} open violations`,
-      score: 92 + Math.min(c, 10) + (topic ? 4 : 0),
+      score: few ? 70 + Math.min(c, 10) : 92 + Math.min(c, 10) + (topic ? 4 : 0),
     });
   }
 
