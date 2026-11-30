@@ -313,3 +313,35 @@ export function noRate(name: string, ids: readonly string[], acs: AcsSet): strin
     return `${name} has about ${Math.round(Math.max(...jobs))} jobs for every resident, so a rate per resident would count the workers and visitors, not the risk to people who live there.`;
   return `There aren't records for ${name} to compare with other neighborhoods.`;
 }
+
+/** A place's count for a measure where a rate per resident would mislead, against every neighborhood's count. */
+export interface CountRead {
+  key: string;
+  words: string;
+  n: number;
+  /** The typical (middle) neighborhood's count. */
+  typical: number;
+  /** Share of other neighborhoods with fewer, as a whole percent (ties count half). */
+  pct: number;
+}
+
+/**
+ * The count in the place against the counts of the neighborhoods where people live (QA-219, Grand
+ * Central): with about three jobs per resident a rate per resident would mislead, but "how many,
+ * and is that a lot for a neighborhood" still answers "does it have rats".
+ */
+export function readCount(key: string, words: string, by: ReadonlyMap<string, number>, ids: readonly string[]): CountRead | undefined {
+  const mine = ids.filter((id) => by.has(id));
+  if (!mine.length) return undefined;
+  const n = mine.reduce((a, id) => a + by.get(id)!, 0);
+  const others = [...by].filter(([id]) => !ids.includes(id) && isResidentialNta(id)).map(([, v]) => v);
+  if (others.length < 10) return undefined;
+  const lo = others.filter((v) => v < n).length;
+  const ties = others.filter((v) => v === n).length;
+  const sorted = [...others].sort((a, b) => a - b);
+  return { key, words, n, typical: sorted[Math.floor(sorted.length / 2)]!, pct: Math.round(((lo + ties / 2) / others.length) * 100) };
+}
+
+/** "more than 82% of neighborhoods", "fewer than most neighborhoods". */
+export const countStanding = (c: CountRead) =>
+  c.pct >= 50 ? `more than ${c.pct}% of neighborhoods` : `fewer than ${100 - c.pct}% of neighborhoods`;
