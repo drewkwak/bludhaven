@@ -17,7 +17,7 @@ import { cellOf } from "../cell";
 import { paths } from "../../config";
 import { Duck, q } from "../../duck";
 import { log } from "../../log";
-import { openStore, publishDataset, putHashed, PUB } from "../../publish/publish";
+import { hash8, openStore, publishDataset, putHashed, PUB } from "../../publish/publish";
 import { rawDir, type PartMeta } from "../../sources/points/pull";
 import { refPath } from "../../sources/points/refs";
 import { judgeCategories, sentenceCase } from "../../sources/points/quality";
@@ -373,13 +373,37 @@ export async function buildPoints(only: string[] = []) {
     await d.run(`CREATE TEMP TABLE poly_${L.level} AS SELECT geo_id, geom FROM ST_Read(${q(paths.work("tiles", `${L.tiles}.geojsons`))})`);
   const root = J(await store.get(PUB + "manifest.json"));
   const geo = J(await store.get(PUB + root.datasets.geo.manifest));
+  // A daily refresh rebuilt all ~400 sources (66 minutes on Nov 30) though most pulled nothing new.
+  // Each build leaves a fingerprint of its inputs; an unchanged, already-published source is skipped.
+  // Naming sources on the command line always rebuilds them.
+  const code = hash8(await Bun.file(import.meta.path).text());
+  let skipped = 0;
   for (const s of POINT_SOURCES) {
     if (only.length && !only.includes(s.dataset)) continue;
+    const print = await inputPrint(s, code, root.datasets.geo.manifest);
+    const done = paths.warehouse("points-built", `${s.dataset}.txt`);
+    if (!only.length && root.datasets[s.dataset] && print && (await Bun.file(done).exists()) && (await Bun.file(done).text()) === print) {
+      skipped++;
+      continue;
+    }
     try {
       await buildOne(d, s, store, geo);
+      if (print) await Bun.write(done, print);
     } catch (e) {
       log(`${s.dataset}: build failed (${String(e).slice(0, 600)})`);
     }
   }
+  if (skipped) log(`points: ${skipped} sources unchanged since their last build, skipped`);
   d.close();
+}
+
+/** What a source's cubes are made from: its pulled parts, its configuration, this file and the geography. Null when nothing is pulled. */
+export async function inputPrint(s: PointSource, code: string, geoManifest: string): Promise<string | null> {
+  const metas: unknown[] = [];
+  for (const p of s.parts) {
+    const f = Bun.file(`${rawDir(p)}/meta.json`);
+    if (await f.exists()) metas.push([p.id, await f.json()]);
+  }
+  if (!metas.length) return null;
+  return hash8(JSON.stringify([metas, s, code, geoManifest, new Date().getFullYear()]));
 }
