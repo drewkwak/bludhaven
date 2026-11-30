@@ -14,6 +14,8 @@ interface Trace {
   since: number;
   /** Published files answered from the isolate's memory. */
   kept: number;
+  /** Published files answered from this data center's cache (lib/pub.server). */
+  edge: number;
   /** Each read's file, size and time, to name the heaviest. */
   each: [string, number, number][];
 }
@@ -44,18 +46,24 @@ export function keptHit() {
   if (t) t.kept++;
 }
 
+/** A published file found in this data center's cache. */
+export function edgeHit() {
+  const t = store.getStore();
+  if (t) t.edge++;
+}
+
 /** Run a request with a trace, and put Server-Timing on its response. */
 export async function withTiming(f: () => Promise<Response> | Response): Promise<Response> {
   const cold = !started;
   started = true;
-  const t: Trace = { reads: 0, bytes: 0, busy: 0, inflight: 0, since: 0, kept: 0, each: [] };
+  const t: Trace = { reads: 0, bytes: 0, busy: 0, inflight: 0, since: 0, kept: 0, edge: 0, each: [] };
   const t0 = performance.now();
   const res = await store.run(t, async () => f());
   const app = performance.now() - t0;
   const kb = Math.round(t.bytes / 1024);
   const timing = [
     `app;dur=${app.toFixed(1)}`,
-    `pub;dur=${t.busy.toFixed(1)};desc="${t.reads} reads, ${kb} KB, ${t.kept} kept"`,
+    `pub;dur=${t.busy.toFixed(1)};desc="${t.reads} reads, ${kb} KB, ${t.kept} kept, ${t.edge} edge"`,
     `isolate;desc=${cold ? "cold" : "warm"}`,
     ...heaviest(t.each),
   ].join(", ");
