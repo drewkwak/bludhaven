@@ -6,6 +6,7 @@
 // around them); the output is one file per tax block, like the buildings set. About 25 ms a lot, so
 // the city takes about half an hour across a laptop's cores: run it on the Mac after sets:footprints.
 import { cpus } from "node:os";
+import { fileURLToPath } from "node:url";
 import { log } from "../log";
 import { hash8, openStore, publishDataset, PUB } from "../publish/publish";
 import {
@@ -68,20 +69,28 @@ export async function buildLotSun(opts: { force?: boolean; limit?: number } = {}
   const writes: Promise<void>[] = [];
   await Promise.all(
     Array.from({ length: n }, () => {
-      const w = new Worker(new URL("./lotsun.work.ts", import.meta.url));
-      w.postMessage({ t: "init", lotsDir, cellsDir, days } satisfies WorkIn);
+      // Child processes, not Workers: on macOS, Bun crashed the whole process when a Worker thread
+      // ended (pthread_exit freeing an unallocated pointer), after the work and before the publish.
+      // A child exits as a process does, on its own once told there is no more work.
+      let finished = false;
+      let onMessage: (m: WorkOut) => void = () => {};
+      const w = Bun.spawn(["bun", "--env-file=/dev/null", fileURLToPath(new URL("./lotsun.work.ts", import.meta.url))], {
+        stdio: ["ignore", "inherit", "inherit"],
+        env: process.env,
+        ipc: (m: WorkOut) => onMessage(m),
+      });
+      w.send({ t: "init", lotsDir, cellsDir, days } satisfies WorkIn);
       return new Promise<void>((done, fail) => {
         const next = () => {
           const c = chunks.shift();
-          if (c) w.postMessage({ t: "blocks", names: c } satisfies WorkIn);
+          if (c) w.send({ t: "blocks", names: c } satisfies WorkIn);
           else {
-            w.terminate();
-            done();
+            finished = true;
+            w.send({ t: "stop" } satisfies WorkIn);
           }
         };
-        w.onerror = (e) => fail(new Error(`lotsun worker: ${e.message}`));
-        w.onmessage = (e: MessageEvent<WorkOut>) => {
-          const m = e.data;
+        void w.exited.then((code) => (finished && code === 0 ? done() : fail(new Error(`lotsun worker exited with ${code}`))));
+        onMessage = (m: WorkOut) => {
           if (m.t === "done") return next();
           const got = Object.keys(m.lots).length;
           lots += got;
