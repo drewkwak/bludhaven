@@ -73,6 +73,7 @@ describe("a follow-up keeps what the last question asked about, not only where",
     expect(followUp("compare to Bushwick", crime, places).q).toBe(`is crime going up in ${crime.place} vs Bushwick`);
     expect(followUp("how does it compare with Bed-Stuy?", safe, places).q).toBe(`is ${safe.place} vs Bed-Stuy safe`);
     expect(followUp("how does it compare to the city", safe, places).q).toBe("is Bushwick safe");
+    expect(followUp("vs Bed-Stuy", safe, places).q).toBe(`is ${safe.place} vs Bed-Stuy safe`);
   });
   test("a new topic is asked in the last place, with what lasts from before", () => {
     expect(followUp("what about rent", safe, places).q).toBe(`rent in ${safe.place}`);
