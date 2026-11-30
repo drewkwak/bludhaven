@@ -233,7 +233,7 @@ test("the home report opens with a short winter-sun line, and its link opens the
   const errors = await open(page, "/b/1009720001");
   const report = page.locator("p", { hasText: "Winter sun:" });
   await expect(report).toBeVisible();
-  await expect(report).toContainText(/Winter sun: (~\d*½? h top floor · ~\d*½? h ground|~\d*½? h every floor|~\d*½? h|almost none)/);
+  await expect(report).toContainText(/Winter sun:\s(~\d*½?\sh\stop\sfloor · ~\d*½?\sh\sground|~\d*½?\sh\severy\sfloor|~\d*½?\sh|almost\snone)/);
   await report.getByRole("button", { name: "Sun by floor →" }).click();
   await expect(page.getByRole("button", { name: "Sunlight", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("button", { name: "Dec 21" })).toHaveAttribute("aria-pressed", "true");

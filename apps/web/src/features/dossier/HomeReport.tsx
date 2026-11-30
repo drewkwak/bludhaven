@@ -127,7 +127,7 @@ export function HomeReport({
         ☀
       </span>
       <span>
-        <b {...stylex.props(s.sunB)}>Winter sun:</b> {sunLine}{" "}
+        <b {...stylex.props(s.sunB)}>Winter sun:</b> {keepParts(sunLine)}{" "}
         {onSun ? (
           <button type="button" onClick={onSun} {...stylex.props(s.sunGo)}>
             Sun by floor →
@@ -231,6 +231,13 @@ export function HomeReport({
     </section>
   );
 }
+
+/** Lines break only between the "·" parts, so "all day" never splits. */
+const keepParts = (line: string) =>
+  line
+    .split(" · ")
+    .map((p) => p.replace(/ /g, "\u00a0"))
+    .join(" · ");
 
 const MON3 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
