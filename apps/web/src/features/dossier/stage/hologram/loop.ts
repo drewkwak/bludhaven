@@ -6,7 +6,8 @@ import type { Scene } from "./scene";
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 export type In =
-  | { t: "size"; w: number; h: number; dpr: number }
+  /** `top`: pixels kept clear at the top for the notes on a phone, so the model is drawn under them (QA-161). */
+  | { t: "size"; w: number; h: number; dpr: number; top?: number }
   | { t: "turn"; by: number }
   | { t: "hold"; on: boolean }
   | { t: "pause"; on: boolean }
@@ -38,7 +39,8 @@ export function start(o: {
   if (!ctx) return null;
   let w = o.w,
     h = o.h,
-    dpr = o.dpr;
+    dpr = o.dpr,
+    top = 0;
   let yaw = YAW0,
     t0 = -1,
     last = -1,
@@ -53,7 +55,7 @@ export function start(o: {
   const size = () => {
     o.canvas.width = Math.round(w * dpr);
     o.canvas.height = Math.round(h * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, top * dpr);
     dirty = true;
   };
   size();
@@ -69,7 +71,9 @@ export function start(o: {
     const moving = rising || turning;
     if (moving || dirty) {
       dirty = false;
-      o.onAnchors(draw(ctx, o.scene, { yaw, pitch, w, h }, o.pal, rise, layer, hl));
+      const a = draw(ctx, o.scene, { yaw, pitch, w, h: h - top }, o.pal, rise, layer, hl);
+      const dn = (p: [number, number]): [number, number] => [p[0], p[1] + top];
+      o.onAnchors(top ? { roof: dn(a.roof), floors: a.floors.map(dn), base: dn(a.base), plan: a.plan && dn(a.plan) } : a);
     }
     if (moving) kick();
   };
@@ -85,13 +89,14 @@ export function start(o: {
       w = m.w;
       h = m.h;
       dpr = m.dpr;
+      top = Math.max(0, Math.min(m.top ?? 0, m.h / 2));
       size();
     } else if (m.t === "turn") {
       yaw += m.by;
       dirty = true;
     } else if (m.t === "pick") {
       // Nothing is clickable while the building is still rising: the drawing isn't where it will be (QA-147).
-      const hit = m.x < 0 || rise < 1 ? null : pick(o.scene, { yaw, pitch, w, h }, rise, layer, m.x, m.y);
+      const hit = m.x < 0 || rise < 1 ? null : pick(o.scene, { yaw, pitch, w, h: h - top }, rise, layer, m.x, m.y - top);
       if (m.hover && JSON.stringify(hit) !== JSON.stringify(hl)) {
         hl = hit;
         dirty = true;

@@ -374,8 +374,9 @@ export function floorsText(fl: readonly number[]): string {
 }
 
 /** The floors a lane or a table row is given: every floor of a low building, a spread of a tall one. */
-export function floorsShown(floors: number): number[] {
+export function floorsShown(floors: number, also?: number | null): number[] {
   if (floors <= 8) return Array.from({ length: floors }, (_, i) => floors - i);
-  const want = [floors, Math.round(floors * 0.75), Math.round(floors / 2), Math.round(floors / 4), 5, 1];
+  // `also`: a floor the page names elsewhere (the one a planned building costs the most), so a reader can check it (QA-161).
+  const want = [floors, Math.round(floors * 0.75), Math.round(floors / 2), Math.round(floors / 4), 5, 1, ...(also ? [also] : [])];
   return [...new Set(want)].filter((f) => f >= 1 && f <= floors).sort((a, b) => b - a);
 }

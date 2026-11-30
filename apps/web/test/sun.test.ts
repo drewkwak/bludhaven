@@ -135,6 +135,9 @@ test("words for the view", () => {
   expect(floorsText([4])).toBe("floor 4");
   expect(floorsShown(3)).toEqual([3, 2, 1]);
   expect(floorsShown(57)).toEqual([57, 43, 29, 14, 5, 1]);
+  // The floor a planned building costs the most gets its own lane, so the card's figure can be checked (QA-161).
+  expect(floorsShown(102, 9)).toEqual([102, 77, 51, 26, 9, 5, 1]);
+  expect(floorsShown(102, 5)).toEqual([102, 77, 51, 26, 5, 1]);
   expect(sideOf(0, -1)).toBe("south");
   expect(sideOf(1, 1)).toBe("north-east");
 });
