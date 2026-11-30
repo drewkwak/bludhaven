@@ -1,0 +1,4 @@
+{
+  "reason": "Who lives in a neighborhood of several NTAs ('ethnic makeup in Astoria', QA-159) opens it as a focus, and the stacked chip row wraps (QA-155). The search box is in the shared shell chunk, so /changelog carries it too.",
+  "routes": { "/changelog": { "js": 1 } }
+}

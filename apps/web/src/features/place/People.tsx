@@ -20,7 +20,12 @@ export function People({ boot, level, id }: { boot: Boot; level: "tract" | "nta"
     () => (boot.root.datasets.acs ? loadAcs(boot) : Promise.resolve(null)),
     [boot.root.datasets.acs?.manifest],
   ).data;
-  const got = acs ? sharesOf(acs, acs[level][id]) : undefined;
+  // A neighborhood of several NTAs ("Astoria", "Bed-Stuy") adds up its parts' counts.
+  const rows = acs ? id.split("+").map((x) => acs[level][x]) : [];
+  const row = rows.length > 1 && rows.every(Boolean)
+    ? rows[0]!.map((_, i) => (rows.some((r) => r![i] == null) ? null : rows.reduce((a, r) => a + r![i]!, 0)))
+    : rows[0];
+  const got = acs ? sharesOf(acs, row) : undefined;
   if (!acs || !got) return null;
   const small = got.total < 1500;
   return (
