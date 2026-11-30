@@ -115,3 +115,13 @@ export async function eventFrame(m: DatasetManifest, wantYear: number, cat?: str
     categories: cats, cat: catOk, catLabel: cats.find((x) => x.key === catOk)?.label ?? (catOk ? MEASURE_LABELS[`${m.dataset}.${catOk}`] : undefined), years: ys, partial: ys.find((y) => c.periods[y]?.includes("to date")),
     fullYears: pool, rankable: rankableAt(m.quality, c.measure, c.level), caveats: caveats(m.quality, c.measure), src: { ids: c.ids, series: c.series.nominal ?? Object.values(c.series)[0]!, scale }, ...(yb && base != null ? { change: { from: base, fromPeriod: c.periods[base] ?? String(base), breaks } } : {}) };
 }
+
+/**
+ * Whether a loaded frame is the one the view asks for (not a stale one from before the cat changed).
+ * The cat may be a category or a measure published as its own cube (bedbugs' infested_units); a cat
+ * the dataset has neither of is dropped by the loader, so the frame without it fits (QA-285).
+ */
+export function frameFits(f: Pick<EventFrame, "cat" | "categories">, cat: string | undefined): boolean {
+  if ((f.cat ?? undefined) === (cat ?? undefined)) return true;
+  return !f.cat && !!cat && !f.categories.some((c) => c.key === cat);
+}
