@@ -56,6 +56,7 @@ import { pageLoad } from "../../lib/pageLoad";
 import { withSimple } from "../../lib/viewState";
 
 // The profile loads only when asked for (ADR 0015, "Profile").
+const LiveList = lazy(() => import("../traffic/LiveList"));
 const MeasureStage = lazy(() => import("../place/Measures").then((m) => ({ default: m.MeasureStage })));
 const AddMeasure = lazy(() => import("../place/AddMeasure").then((m) => ({ default: m.AddMeasure })));
 const QueryPanel = lazy(() => import("../place/QueryPanel").then((m) => ({ default: m.QueryPanel })));
@@ -97,7 +98,7 @@ type Place = NonNullable<Parsed["place"]>;
 
 /** An owner network's lots (/?net=): the rings are the answer, so rent stays out of the legend (QA-58). */
 const NET_TEXT = { title: "One landlord's lots", sub: "Each ring is a tax lot, sized by its homes. Tracts are left uncolored: the rings are the question" };
-const LIVE_TEXT = { title: "Live traffic cameras", sub: "Tracts are left uncolored: the rings are the question. Click one to watch it" };
+const LIVE_TEXT = { title: "Live traffic cameras", sub: "Click a ring to watch it" };
 const CAM_TEXT = { title: "License-plate readers", sub: "Tracts are left uncolored: the dots are the question. Ask \"how many license plate readers in Bushwick\" for a count" };
 
 export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: ViewSearch; nav: Nav }) {
@@ -366,7 +367,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     : undefined;
   const caption = !r ? undefined
     : liveOnly && !camOnly
-      ? "NYC DOT's live traffic cameras, one ring each. Click one for its picture now, updated every 2 seconds. DOT doesn't record them."
+      ? "NYC DOT's live traffic cameras. Click a ring to watch: a new picture every 2 seconds."
     : camOnly
       ? "License-plate readers as volunteers have mapped them on OpenStreetMap, one dot each, colored by who runs it. Zoom in for the way each faces; click one to check or fix it."
     : paint
@@ -812,9 +813,15 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
           </a>
         ) : null}
         {search.net && !sel ? <Suspense fallback={null}><NetLots boot={boot} id={search.net} /></Suspense> : null}
+        {liveOnly && !search.query && !sel ? (
+          // NYC DOT's live cameras asked about alone: the panel is about them, not the rent under them (QA-137).
+          <Suspense fallback={null}>
+            <LiveList file={live.data} failed={!!live.error} at={search.z ? [search.z.lon, search.z.lat] : undefined} />
+          </Suspense>
+        ) : null}
         {/* In simple mode the answer is the whole panel: a dossier under it (rent, a comparison to
             shift-click) answered something nobody asked (QA-128). */}
-        {((search.query || search.net) && !sel && !search.focus) || several || (simple && search.query) ? null : <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
+        {((search.query || search.net || liveOnly) && !sel && !search.focus) || several || (simple && search.query) ? null : <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
           <Dossier podium={askBody?.kind === "podium" ? askBody.rows.length : undefined} boot={boot} r={r} fr={fr} places={places} sel={sel} selIndex={selIndex} search={search} nav={nav}
             onSelect={(id) => select(id, "list")} focus={focus} inside={inside} onFocus={(f) => setFocus(f, "list")}
             linked={{ setHighlight, setListHover }} ranked={ranked} setFile={setFile} stepTracts={stepTracts} eventFrame={evFrame} withFrame={withFrame?.dataset === withDs ? withFrame : undefined} finding={!!found && !ask} />

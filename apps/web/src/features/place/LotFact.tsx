@@ -116,7 +116,7 @@ export function LotFact({
     ) : !last ? (
       <>
         No sale of the whole of {where} with a price is on record
-        {parts ? `; the ${parts === 1 ? "deed" : `${parts} deeds`} on file look like a part of it or a transfer` : ""}.
+        {parts ? `; the ${parts === 1 ? "deed on file looks" : `${parts} deeds on file look`} like a part of it or a transfer` : ""}.
       </>
     ) : last.usd != null ? (
       <>

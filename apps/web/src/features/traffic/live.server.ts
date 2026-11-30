@@ -16,6 +16,30 @@ const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 let kept: { at: number; file: TrafficCamsFile } | undefined;
 
+// Each camera's latest still, kept two seconds in this Worker's memory, and one DOT request at a time
+// per camera: however many people watch one camera, DOT is asked at most once a beat from here. The
+// fetch below also asks Cloudflare's edge cache for the same, which covers the Worker's other copies.
+type Still = { body: ArrayBuffer; type: string } | undefined;
+const stills = new Map<string, { at: number; still: Promise<Still> }>();
+const MAX_STILLS = 300;
+
+function still(fetcher: Fetch, id: string, now: number): Promise<Still> {
+  const hit = stills.get(id);
+  if (hit && now - hit.at < STILL_S * 1000) return hit.still;
+  const p = fetcher(`${TRAFFIC_CAMS.image(id)}?t=${Math.floor(now / (STILL_S * 1000))}`, {
+    cf: { cacheTtl: STILL_S, cacheEverything: true },
+  })
+    .then(async (r) => {
+      const type = r.headers.get("content-type") ?? "";
+      return r.ok && type.startsWith("image/") ? { body: await r.arrayBuffer(), type } : undefined;
+    })
+    .catch(() => undefined);
+  stills.delete(id);
+  stills.set(id, { at: now, still: p });
+  if (stills.size > MAX_STILLS) stills.delete(stills.keys().next().value!);
+  return p;
+}
+
 async function list(fetcher: Fetch, now: number): Promise<TrafficCamsFile | undefined> {
   if (kept && now - kept.at < LIST_S * 1000) return kept.file;
   const r = await fetcher(TRAFFIC_CAMS.list, {
@@ -47,10 +71,7 @@ export async function trafficResponse(path: string, fetcher: Fetch = fetch, now 
     });
   const id = /^\/([^/]+)\.jpg$/.exec(path)?.[1];
   if (!id || !ID.test(id) || !file.cams.some((c) => c[4] === id)) return fail(404, "No such NYC DOT camera.");
-  const r = await fetcher(`${TRAFFIC_CAMS.image(id)}?t=${Math.floor(now / (STILL_S * 1000))}`, {
-    cf: { cacheTtl: STILL_S, cacheEverything: true },
-  }).catch(() => undefined);
-  const type = r?.headers.get("content-type") ?? "";
-  if (!r?.ok || !type.startsWith("image/")) return fail(502, "This camera has no picture right now.");
-  return new Response(r.body, { headers: { "content-type": type, "cache-control": `public, max-age=${STILL_S}` } });
+  const got = await still(fetcher, id, now);
+  if (!got) return fail(502, "This camera has no picture right now.");
+  return new Response(got.body, { headers: { "content-type": got.type, "cache-control": `public, max-age=${STILL_S}` } });
 }

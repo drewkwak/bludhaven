@@ -9,7 +9,11 @@ import { CATALOG, LAYER_INFO, domainOfId } from "@bludhaven/catalog";
 import { useDetails } from "../../lib/data";
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "./Workspace";
+import { lazy, Suspense } from "react";
+import { useMoney } from "../money/useMoney";
 
+// The sponsor line and "Chip in" (ADR 0030): loaded only when one is switched on.
+const SponsorFoot = lazy(() => import("../money/Sponsor").then((m) => ({ default: m.SponsorFoot })));
 
 const LEVEL_LABEL: Partial<Record<Level, string>> = { tract: "Tracts", nta: "Neighborhoods", zip: "ZIPs" };
 
@@ -32,6 +36,7 @@ function LayerRow({ id, on, toggle, notes }: { id: string; on: boolean; toggle: 
  * clutter"): Back undoes one step, and the search box lists recent searches.
  */
 export function Rail({ search, r, nav, live }: { search: ViewSearch; r: Resolved; nav: Nav; live: string[] }) {
+  const money = useMoney();
   return (
     <nav aria-label="Layers" {...stylex.props(s.rail, search.rail && s.railOpen)}>
       <div {...stylex.props(s.head)}>
@@ -39,6 +44,7 @@ export function Rail({ search, r, nav, live }: { search: ViewSearch; r: Resolved
         <button type="button" onClick={() => nav({ rail: false }, { push: true })} {...stylex.props(s.done)}>Done</button>
       </div>
       <DataTab search={search} r={r} nav={nav} live={live} />
+      {money.sponsor || money.chipIn ? <Suspense fallback={null}><SponsorFoot money={money} /></Suspense> : null}
     </nav>
   );
 }

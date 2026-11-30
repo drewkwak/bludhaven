@@ -35,6 +35,8 @@ import { busiestHref } from "./links";
 import { HomeReport } from "./HomeReport";
 import { StudyLinks } from "../studies/StudyLinks";
 import { pickHeadlines, sunHeadline } from "./headlineSun";
+import { useMoney } from "../money/useMoney";
+import { trackArea } from "../analytics/lazy";
 
 const START = monthIndex(2010, 1);
 // The 3D view (ADR 0022) is its own chunk, fetched after the page is idle or when the stage is pointed at.
@@ -43,13 +45,19 @@ const Hologram = lazy(() => import("./stage/hologram/Hologram"));
 const SunPanel = lazy(() => import("./stage/hologram/SunPanel"));
 // Only a link from a clicked count (#lane-…) shows it, so it loads then (G15).
 const LaneFocus = lazy(() => import("./LaneFocus"));
+// The renters-insurance referral (ADR 0030): its own chunk, loaded only when a referral link is set.
+const InsuranceLine = lazy(() => import("../money/Insurance").then((m) => ({ default: m.InsuranceLine })));
 const NearestCam = lazy(() => import("../traffic/NearestCam"));
+const CamLink = lazy(() => import("../traffic/NearestCam").then((m) => ({ default: m.CamLink })));
 
 
 
 export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; asked?: string; simple?: boolean }) {
   const { lot, place, meta } = v;
   const sun = useSun();
+  const money = useMoney();
+  // Visits counted by neighborhood only (ADR 0030), never the building.
+  useEffect(() => { if (place.nta) trackArea(place.nta); }, [place.nta]);
   const end = Math.max(...meta.lanes.map((l) => l.last ?? 0), START + 12);
   const lanes = useMemo<StripLane[]>(() => BUILDING_LANES.map((l) => {
     const m = meta.lanes.find((x) => x.key === l.key);
@@ -209,9 +217,12 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               : lot.oh === "small" ? <div {...stylex.props(s.owner)}>Owner not shown for one- and two-family homes</div> : null}
           </header>
           <HomeReport items={report.items} basics={report.basics} better={v.home?.better ?? null} />
+          {money.insurance ? <Suspense fallback={null}><InsuranceLine items={report.items} /></Suspense> : null}
           <p {...stylex.props(s.lede)}>{lede}</p>
           <Sunlight v={v} sun={sun} />
           <ReportCard title="Report card" aside="public records, this lot" rows={card} id="card" />
+          {/* On a phone the camera panel is far down the page (QA-138): a line on the first screen jumps to it. */}
+          {lot.lon != null && lot.lat != null ? <Suspense fallback={null}><CamLink lon={lot.lon} lat={lot.lat} /></Suspense> : null}
           {v.openViol?.worst.length ? <StillOpen o={v.openViol} total={open.all} /> : null}
           <StudyLinks nta={place.nta} />
           <Worth w={v.worthLot} id="worth-lot" name="This building" lead="Against buildings like it, beyond what this page answers:" />
@@ -279,6 +290,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
       right={
         <>
           {watch ? <SaleWatch w={watch} /> : null}
+          {lot.lon != null && lot.lat != null ? <Suspense fallback={null}><NearestCam lon={lot.lon} lat={lot.lat} Box={Panel} /></Suspense> : null}
           {stab ? (
             <Panel title="Rent-stabilized homes" aside={`${stab.first.year} to ${stab.last.year} bills`} id="stabilized"
               caption={<>
@@ -322,7 +334,6 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               <LinkList rows={v.block.map(([b, a, u]) => ({ href: `/b/${b}`, label: prettyAddress(a) ?? formatBbl(b), value: u ? `${count(u)} ${u === 1 ? "home" : "homes"}` : null }))} />
             </Panel>
           ) : null}
-          {lot.lon != null && lot.lat != null ? <Suspense fallback={null}><NearestCam lon={lot.lon} lat={lot.lat} /></Suspense> : null}
           <Panel title="Inside" id="inside">
             <LinkList rows={[
               ...(place.tract ? [{ href: `/t/${place.tract}`, label: place.tractName?.replace("Census tract", "Tract") ?? place.tract, sub: "census tract" }] : []),

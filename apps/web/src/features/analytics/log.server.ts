@@ -118,7 +118,8 @@ export async function eventsResponse(req: Request): Promise<Response> {
       logQuestion({ q, outcome: "answered", route: ev.path, place: ev.place, session, via: "typed" });
       continue;
     }
-    const vals: Record<EventBlob, string> = { kind: ev.k, route: beacon.p, device: beacon.d, detail: ev.x ?? "", qid: ev.qid ?? "", session };
+    // An area visit is a bare count by neighborhood: no session hash, so it joins nothing (ADR 0030).
+    const vals: Record<EventBlob, string> = { kind: ev.k, route: beacon.p, device: beacon.d, detail: ev.x ?? "", qid: ev.qid ?? "", session: ev.k === "area" ? "" : session };
     try { ds?.writeDataPoint({ indexes: [ev.k], blobs: EVENT_BLOBS.map((k) => vals[k]), doubles: [1] }); } catch { /* dropped */ }
   }
   return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
