@@ -1,0 +1,83 @@
+// What the browser's events beacon actually carries (QA-154): the page view and the neighborhood,
+// nothing finer, and a beacon the server accepts whole.
+import { beforeAll, expect, test } from "bun:test";
+import { parseEvents } from "../src/features/analytics/shape";
+
+const sent: string[] = [];
+const listeners: Record<string, (() => void)[]> = {};
+let track: typeof import("../src/features/analytics/track");
+
+beforeAll(async () => {
+  const g = globalThis as Record<string, unknown>;
+  g.window = g;
+  g.location = { pathname: "/b/1009720001" };
+  g.matchMedia = () => ({ matches: false });
+  g.addEventListener = (k: string, f: () => void) => {
+    (listeners[k] ??= []).push(f);
+  };
+  Object.defineProperty(globalThis, "navigator", {
+    value: {
+      sendBeacon: (_u: string, body: string) => {
+        sent.push(body);
+        return true;
+      },
+    },
+    configurable: true,
+  });
+  track = await import("../src/features/analytics/track");
+});
+
+const hide = () => {
+  for (const f of listeners.pagehide ?? []) f();
+};
+
+test("a building page's beacon names the neighborhood and nothing finer, and passes the server's check", () => {
+  sent.length = 0;
+  track.trackView("/b/1009720001");
+  track.trackArea("MN0601");
+  hide();
+  expect(sent).toHaveLength(1);
+  const body = JSON.parse(sent[0]!);
+  expect(body).toEqual({
+    p: "/b/:id",
+    d: "desktop",
+    e: [
+      { k: "view", x: "/b/:id" },
+      { k: "area", x: "nta:MN0601" },
+    ],
+  });
+  expect(sent[0]).not.toContain("1009720001");
+  const ok = parseEvents(body);
+  expect(ok?.e).toHaveLength(2);
+  expect(ok?.dropped).toBe(0);
+});
+
+test("anything that isn't a neighborhood code is never sent", () => {
+  sent.length = 0;
+  for (const bad of ["36061004400", "1009720001", "mn0601", "MN0601; drop", ""]) track.trackArea(bad);
+  hide();
+  expect(sent).toHaveLength(0);
+});
+
+test("a detail with spaces or other characters is cleaned in the browser, so the server keeps it", () => {
+  sent.length = 0;
+  track.track("worth", "shown:311.Noise - Residential");
+  hide();
+  const body = JSON.parse(sent[0]!);
+  expect(body.e[0].x).toBe("shown:311.Noise_-_Residential");
+  expect(parseEvents(body)?.dropped).toBe(0);
+});
+
+test("the server drops one bad event and keeps the rest of the beacon", () => {
+  const b = parseEvents({
+    p: "/b/:id",
+    d: "desktop",
+    e: [
+      { k: "view", x: "/b/:id" },
+      { k: "worth", x: "shown:has space" },
+      { k: "area", x: "nta:BK0302" },
+    ],
+  });
+  expect(b?.e.map((x) => x.k)).toEqual(["view", "area"]);
+  expect(b?.dropped).toBe(1);
+});

@@ -4,6 +4,7 @@
 // daily hash of Ask's own session, when there is one.
 import { EVENTS_PER_BEACON, type BeaconEvent, type EventKind, type LocalPath } from "@bludhaven/schema";
 import { routeShape } from "../perf/shape";
+import { detailOf } from "./shape";
 
 const queue: BeaconEvent[] = [];
 let listening = false;
@@ -29,7 +30,7 @@ function push(ev: BeaconEvent) {
 
 /** A key click: kind, an optional short detail, and the answer's qid when it is about an answer. */
 export function track(k: EventKind, x?: string, qid?: string) {
-  push({ k, ...(x ? { x: x.slice(0, 48) } : {}), ...(qid ? { qid } : {}) });
+  push({ k, ...(x ? { x: detailOf(x) } : {}), ...(qid ? { qid } : {}) });
 }
 
 /** A page view, by the route's shape (/t/:id), never the place. */
