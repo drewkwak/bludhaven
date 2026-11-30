@@ -69,8 +69,9 @@ export function HomeReport({
           k: "subway",
           v: `${walkMin(basics.station.m)} min · ${basics.station.name}`,
           // The way to "how long to work from here" starts at the station a person would walk to.
-          sub: `${basics.station.routes ? `nearest subway (${basics.station.routes})` : "nearest subway"}${basics.station.trip ? " · how long to work? →" : ""}`,
-          ...(basics.station.panel ? { href: basics.station.trip ? "#trip" : "#subway" } : {}),
+          sub: basics.station.routes ? `nearest subway (${basics.station.routes})` : "nearest subway",
+          ...(basics.station.panel ? { href: "#subway" } : {}),
+          ...(basics.station.panel && basics.station.trip ? { go: { t: "how long to work? →", href: "#trip" } } : {}),
         }
       : null,
     basics.school
@@ -88,7 +89,7 @@ export function HomeReport({
       : null,
     basics.internet ? { k: "internet", ...basics.internet, href: "#utilities" } : null,
     basics.energy ? { k: "energy", ...basics.energy, href: "#utilities" } : null,
-  ].filter((x): x is { k: string; v: string; sub: string; href?: string; on?: () => void } => !!x);
+  ].filter((x): x is { k: string; v: string; sub: string; href?: string; go?: { t: string; href: string }; on?: () => void } => !!x);
   const list = (part: Headline[], from: number) =>
     part.length ? (
       <ol start={from + 1} {...stylex.props(s.list)}>
@@ -162,7 +163,17 @@ export function HomeReport({
         <dl {...stylex.props(s.basics)} aria-label="The basics">
           {cells.map((c) => (
             <div key={c.k} {...stylex.props(s.cell, c.on && s.cellOn)}>
-              <dt {...stylex.props(s.cellSub)}>{c.sub}</dt>
+              <dt {...stylex.props(s.cellSub)}>
+                {c.sub}
+                {c.go ? (
+                  <>
+                    {" · "}
+                    <a href={c.go.href} {...stylex.props(s.cellGo)}>
+                      {c.go.t}
+                    </a>
+                  </>
+                ) : null}
+              </dt>
               <dd {...stylex.props(s.cellV)}>
                 {c.on ? (
                   <button type="button" onClick={c.on} {...stylex.props(s.cellBtn)}>
@@ -352,6 +363,7 @@ const s = stylex.create({
   },
   cellOn: { position: "relative" },
   cellSub: { fontSize: t.xs, color: color.fg3, lineHeight: t.lh },
+  cellGo: { color: color.fg2, textDecoration: "underline", textUnderlineOffset: space.s0 },
   better: { marginTop: space.s3 },
   betterList: { listStyle: "none", margin: 0, marginTop: space.s1, padding: 0, borderTop: `1px solid ${color.rule}` },
   lifeRow: {

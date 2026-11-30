@@ -183,8 +183,16 @@ export function Trip({ from, files, home }: { from: P; files: TripFiles; home?: 
       el?.querySelector("input")?.focus({ preventScroll: true });
     };
     jump();
+    // A second tap on the link leaves the hash as it was, so no hashchange: answer the tap itself.
+    const tap = (e: MouseEvent) => {
+      if ((e.target as Element | null)?.closest?.('a[href="#trip"]')) setTimeout(jump);
+    };
     addEventListener("hashchange", jump);
-    return () => removeEventListener("hashchange", jump);
+    document.addEventListener("click", tap);
+    return () => {
+      removeEventListener("hashchange", jump);
+      document.removeEventListener("click", tap);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -275,8 +283,12 @@ function TripView({
   isWork: boolean;
   onSaveWork: () => void;
 }) {
-  const first = ridesOf(plan)[0];
-  const walkToFirst = plan.steps[0]?.kind === "walk" ? plan.steps[0].min : 0;
+  // Live trains only for a first ride reached on foot: after a ferry, "leave now" for a train on the
+  // far side would be wrong.
+  const firstAt = plan.steps.findIndex((x) => x.kind === "ride");
+  const before = firstAt < 0 ? [] : plan.steps.slice(0, firstAt);
+  const first = firstAt >= 0 && before.every((x) => x.kind === "walk") ? ridesOf(plan)[0] : undefined;
+  const walkToFirst = before.reduce((a, x) => a + x.min, 0);
   return (
     <div {...stylex.props(s.trip)}>
       <p {...stylex.props(s.total)}>
