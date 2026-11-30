@@ -146,7 +146,7 @@ async function pull(key: keyof typeof LOTFACT_SOURCES) {
   await mkdir(dir, { recursive: true });
   const file = `${dir}/${stamp}.geojson`;
   if (!(await Bun.file(file).exists())) {
-    const body = await patiently(`${s.id} download`, 600_000, async (signal) => new Uint8Array(await ok(await fetch(`${domain}/resource/${s.id}.geojson?$limit=100000`, { headers, signal })).arrayBuffer()), { attempts: 3 });
+    const body = await patiently(`${s.id} download`, 600_000, async (signal) => new Uint8Array(await ok(await fetch(`${domain}/resource/${s.id}.geojson?$limit=100000`, { headers, signal, timeout: false })).arrayBuffer()), { attempts: 3 });
     await Bun.write(file, body);
     await Bun.write(`${file}.sha256`, createHash("sha256").update(body).digest("hex") + "\n");
   }
