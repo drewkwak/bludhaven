@@ -48,7 +48,7 @@ export function OwnerPage({ v }: { v: NetworkView }) {
       <b {...stylex.props(ps.b)}>{count(f.n)}</b> tax lots with <b {...stylex.props(ps.b)}>{count(f.units)}</b> homes
       {where.length ? ` in ${where.length === 1 ? where[0] : `${where.slice(0, -1).join(", ")} and ${where[where.length - 1]}`}` : ""}
       {f.orgs.length > 1 ? <>, under <b {...stylex.props(ps.b)}>{count(f.orgs.length)}</b> owner names</> : null}.
-      {linked ? ` They are joined by ${linked}, on HPD registrations${deeds ? " and ACRIS deeds" : ""}.` : ""}
+      {linked ? ` City records tie them together: ${linked}${deeds ? ", on HPD registrations and ACRIS deeds" : ", on HPD registrations"}.` : ""}
       {biggest?.[2] ? ` The largest is ${prettyAddress(biggest[1]) ?? formatBbl(biggest[0])}, with ${count(biggest[2])} homes.` : ""}
     </>
   );
@@ -56,10 +56,10 @@ export function OwnerPage({ v }: { v: NetworkView }) {
   return (
     <DossierPage
       trail={[{ href: "/", label: "New York City" }, { label: "Owner networks" }, { label: title }]}
-      kind="Owner network" id={`network ${f.id}`} title={title}
+      kind="Landlord" id="" title={title}
       lede={lede}
       actions={<>
-        <a href={`/?net=${f.id}&q=${encodeURIComponent(`Every lot of ${title}`)}`} {...stylex.props(ps.action)}>Show its lots on the map</a>
+        <a href={`/?net=${f.id}&q=${encodeURIComponent(`Every lot of ${title.replace(/^An /, "an ")}`)}`} {...stylex.props(ps.action)}>Show its lots on the map</a>
         <a href={CORRECTIONS} {...stylex.props(ps.action)} rel="noopener">Report a wrong link</a>
       </>}
       main={
@@ -79,7 +79,7 @@ export function OwnerPage({ v }: { v: NetworkView }) {
           ) : null}
           <dl {...stylex.props(s.stats)}>
             {[[count(f.n), "tax lots"], [count(f.units), "homes"], [String(boros.length), boros.length === 1 ? "borough" : "boroughs"],
-              [count(f.orgs.length), f.orgs.length === 1 ? "owner name" : "owner names"], [count(f.keys.filter((k) => k.n >= 2 || k.k === "deed").length), "linking keys"]].map(([n, k]) => (
+              [count(f.orgs.length), f.orgs.length === 1 ? "owner name" : "owner names"], [count(f.keys.filter((k) => k.n >= 2 || k.k === "deed").length), "links in city records"]].map(([n, k]) => (
               <div key={k} {...stylex.props(s.stat)}><dt {...stylex.props(s.statK)}>{k}</dt><dd {...stylex.props(s.statN)}>{n}</dd></div>
             ))}
           </dl>
