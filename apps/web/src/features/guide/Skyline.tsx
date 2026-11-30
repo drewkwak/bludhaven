@@ -15,6 +15,7 @@ import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { Boot } from "../../lib/boot";
 import { useAsync, type Places } from "../../lib/data";
+import { sideways } from "../../lib/swipe";
 import { RUN_EVENT } from "../brief/Brief";
 import { offsetOf } from "../poster/geometry";
 import { LENSES, loadSkyline, perDot, type Column, type Lens, type SkylineData } from "./skylineData";
@@ -104,6 +105,8 @@ export function Skyline({
     };
     const wheel = (e: WheelEvent) => {
       if ((e.target as HTMLElement).closest("[data-ui]")) return;
+      // A sideways two-finger swipe is the browser's Back: leave it alone.
+      if (sideways(e)) return;
       e.preventDefault();
       view.current = { ...view.current, zoom: clamp(view.current.zoom * Math.exp(-e.deltaY * 0.0015), 0.6, 2.4) };
       draw();

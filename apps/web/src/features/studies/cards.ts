@@ -1,0 +1,29 @@
+// Listed studies as the rest of the app sees them: a title, one line and the places they are about.
+// Kept apart from the study data (*.server.ts) so place pages and the map's panel can link to a study
+// without shipping it; the words that ask for one are in asked.ts. Only approved studies go here, and
+// the test holds the two lists together.
+
+export type StudyCard = {
+  slug: string;
+  title: string;
+  line: string;
+  /** 2020 neighborhoods (NTA codes) and ZIP codes the study is about. */
+  nta: string[];
+  zip: string[];
+};
+
+export const STUDY_CARDS: StudyCard[] = [
+  {
+    slug: "is-greenpoint-toxic",
+    title: "Is Greenpoint toxic?",
+    line: "The landfill story is mostly a myth and the tap water is fine. The oil spill, the solvent plume and the creek are real, and flooding is the water risk to plan for. What it means on your block.",
+    nta: ["BK0101"],
+    zip: ["11222"],
+  },
+];
+
+export const studyHref = (slug: string) => `/s/${slug}`;
+
+/** Studies about a place: its own neighborhood or ZIP, or the neighborhood a tract or building sits in. */
+export const studiesFor = (p: { nta?: string | null; zip?: string | null }): StudyCard[] =>
+  STUDY_CARDS.filter((c) => (p.nta != null && c.nta.includes(p.nta)) || (p.zip != null && c.zip.includes(p.zip)));

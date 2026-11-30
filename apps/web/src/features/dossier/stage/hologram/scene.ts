@@ -12,6 +12,8 @@ export interface Prism {
   target: boolean;
   /** Distance from the building's centre to the prism's first vertex, metres. */
   d: number;
+  /** The tax lot the building stands on, when the footprints know it: a click opens its page. */
+  bbl?: string | null;
 }
 export interface LitFloor {
   floor: number;
@@ -30,7 +32,7 @@ export interface Scene {
   /** Where the scene's metres start: the building's centre on the flat frame, and its ground. */
   origin: { x: number; y: number; ground: number };
   /** Planned buildings nearby (ADR 0025): each a box filling its lot at its permitted height, and its stories. */
-  plans?: (Prism & { stories: number })[];
+  plans?: (Prism & { stories: number; i: number })[];
   /** The tallest thing the camera frames: the building, or a planned building in view. */
   frameTop?: number;
 }
@@ -135,11 +137,11 @@ export function buildScene(
   let reach = 0;
   for (const b of mine) for (const p of b.rings[0]!) reach = Math.max(reach, Math.hypot(p[0] - cx, p[1] - cy));
   const top = tall.h;
-  const plans = (o.planned ?? []).flatMap((q) => {
+  const plans = (o.planned ?? []).flatMap((q, i) => {
     const r = q.rings[0] ? decodeRing(q.rings[0], q.cell).map(([x, y]) => [x - cx, y - cy] as XY) : [];
     if (r.length < 3) return [];
     const d = Math.min(...r.map((p) => Math.hypot(p[0], p[1])));
-    return [{ rings: [r], z0: 0, z1: q.heightM, target: false, d, stories: q.stories }];
+    return [{ rings: [r], z0: 0, z1: q.heightM, target: false, d, stories: q.stories, i }];
   });
   const framed = plans.filter((q) => q.d <= PLAN_FRAME_M);
   let view = Math.max(60, top * 1.1, reach * 3);
@@ -154,7 +156,7 @@ export function buildScene(
     if (!target && d > keep) continue;
     // A neighbor on a slope sits on its own ground; a few metres either way at most.
     const z0 = target ? 0 : Math.max(-6, Math.min(6, b.g - ground));
-    prisms.push({ rings, z0, z1: z0 + b.h, target, d });
+    prisms.push({ rings, z0, z1: z0 + b.h, target, d, bbl: b.bbl });
   }
   const floors = Math.max(1, Math.round(o.floors ?? Math.max(1, top / 3.2)));
   const frameTop = Math.max(top, ...framed.map((q) => q.z1));

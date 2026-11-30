@@ -34,7 +34,7 @@ export function Stabilized({ years, homes }: { years: { year: number; units: num
     <figure {...stylex.props(s.fig)}>
       <div {...stylex.props(s.key)} aria-live="polite">
         <span {...stylex.props(s.when)}>{at} tax bill</span>
-        <span>{v != null ? <><b {...stylex.props(s.val)}>{count(v)}</b> rent-stabilized{homes ? <span {...stylex.props(s.dim)}> of {count(homes)} homes today</span> : null}</> : <span {...stylex.props(s.dim)}>no bill on file</span>}</span>
+        <span>{v != null ? homes && v >= homes ? <><b {...stylex.props(s.val)}>All {count(homes)}</b> homes rent-stabilized{v > homes ? <span {...stylex.props(s.dim)}> (the bill lists {count(v)})</span> : null}</> : <><b {...stylex.props(s.val)}>{count(v)}</b> rent-stabilized{homes ? <span {...stylex.props(s.dim)}> of {count(homes)} homes today</span> : null}</> : <span {...stylex.props(s.dim)}>no bill on file</span>}</span>
       </div>
       <div {...stylex.props(s.plot)}>
         {homes ? <i {...stylex.props(s.homes)} style={{ bottom: `${(homes / max) * 100}%` }} aria-hidden="true" /> : null}

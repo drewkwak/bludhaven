@@ -17,7 +17,8 @@ export function sunHeadline(bbl: string, sun: { top: number; ground: number; up:
       key: "sun",
       tone: "better",
       tag: "sun",
-      title: "Sunny even on the shortest day of the year.",
+      // When the street level is much darker, say it's the upper floors, so the Sunlight box below agrees (QA-140).
+      title: ground >= up * 0.5 ? "Sunny even on the shortest day of the year." : "The upper floors get sun even on the shortest day of the year.",
       body: `About ${half(top)} hours of direct sun on the top floor on December 21${ground < top - 0.5 ? `, ${half(ground)} on the ground floor` : ""}, of ${half(up)} hours of daylight.`,
       href,
       go: "See the sun hour by hour",

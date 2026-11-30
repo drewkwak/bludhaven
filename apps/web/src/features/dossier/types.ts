@@ -62,7 +62,12 @@ export interface BuildingView {
   /** The building's standing with the city (lotstatus set), for the home report. */
   status?: import("./headlines").LotStatus | null;
   /** The home report's candidates (headlines.ts), worked out on the server, and the basics row; the page adds sunlight and picks. */
-  home?: { pool: import("./headlines").Headline[]; basics: import("./HomeReport").Basics } | null;
+  home?: {
+    pool: import("./headlines").Headline[];
+    basics: import("./HomeReport").Basics;
+    /** Similar rental buildings within a ten-minute walk that clearly do better (betterNearby.ts). */
+    better?: { here: number; list: import("./betterNearby").Better[] } | null;
+  } | null;
   /** The street map's URL (/streetmap.svg), when the basemap is published and the lot has a point. */
   map?: string | null;
   meta: {
@@ -152,6 +157,8 @@ export interface NetworkView {
 /** A planned building near a lot (ADR 0025): its filing, how far and which way from the lot, and its outline. */
 export interface PlanNear {
   job: string;
+  /** The planned building's tax lot, for its page. Absent in builds before Nov 30. */
+  bbl?: string;
   address: string | null;
   stories: number;
   /** Permitted height, metres. */

@@ -22,6 +22,7 @@ import { planTileKey, planTilesNear, type PlanTile } from "@bludhaven/schema/pla
 import type { PlanNear } from "./types";
 import { standingOf } from "../../lib/landlords";
 import { homeOf, type LotStatus } from "./headlines";
+import { cellsAround, type NearbyRow } from "./betterNearby";
 
 const LIVE_MS = 60_000;
 // A place page reads about 25 files (a dataset manifest, ids and a cube for each of a dozen
@@ -267,10 +268,11 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
   ]);
   const at: [number, number] | null = lot.lon != null && lot.lat != null ? [lot.lon, lot.lat] : null;
   // lotfacts for the home report; imported here, not at the top, since compare's loader imports this file.
-  const [planned, near, status] = await Promise.all([
+  const [planned, near, status, nearby] = await Promise.all([
     at && foot ? plannedNear(bbl, at[0], at[1]).catch(() => null) : Promise.resolve(null),
     import("../compare/data.server").then((m) => m.lotNear(bbl, at)).catch(() => null),
     lotStatus(bbl).catch(() => null),
+    at && (lot.u ?? 0) >= 6 ? nearbyRows(b.m.files?.nearby, at).catch(() => null) : Promise.resolve(null),
   ]);
   const tr = lot.t ? pl?.tract[lot.t] : undefined;
   const h = b.m.headline as BuildingView["meta"];
@@ -295,7 +297,19 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
     map: tiles && lot.lon != null && lot.lat != null ? streetMapSrc(bbl, tiles, b.lots) : null,
     meta: { ...h, refreshed: b.m.refreshed_at },
   };
-  return { ...view, home: homeOf(view) };
+  return { ...view, home: homeOf(view, nearby) };
+}
+
+/** The rental buildings in the nine nearby-grid cells around a point (betterNearby.ts), or null without the grid. */
+async function nearbyRows(dir: string | undefined, at: [number, number]): Promise<NearbyRow[] | null> {
+  if (!dir) return null;
+  const cells = await Promise.all(
+    cellsAround(at[0], at[1]).map((k) => {
+      const path = `${dir}${k}.json`;
+      return immutable(path, () => json<{ b?: NearbyRow[] }>(path)).catch(() => undefined);
+    }),
+  );
+  return cells.flatMap((c) => c?.b ?? []);
 }
 
 /** The lot's facts from the lotstatus set (one file per tax block), or null when the set or lot isn't there. */
@@ -344,7 +358,7 @@ async function plannedNear(bbl: string, lon: number, lat: number): Promise<PlanN
       if (d > Math.min(PLAN_REACH_M, 6 * h)) continue;
       const cx = r.reduce((a, p) => a + p[0], 0) / r.length - x, cy = r.reduce((a, p) => a + p[1], 0) / r.length - y;
       const side = COMPASS[Math.round(((Math.atan2(cx, cy) * 180) / Math.PI + 360) % 360 / 45) % 8]!;
-      out.push({ job, address, stories, heightM: h, status, since, distM: Math.round(d), side, cell, rings });
+      out.push({ job, bbl: b, address, stories, heightM: h, status, since, distM: Math.round(d), side, cell, rings });
     }
   return out.sort((a, b) => a.distM - b.distM).slice(0, PLAN_MAX);
 }
