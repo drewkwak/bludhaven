@@ -359,7 +359,11 @@ const s = stylex.create({
   keep: { flexShrink: 0 },
   give: { flexShrink: 6 },
   k: { color: color.fg3, flexShrink: 0 },
-  v: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg, fontSize: t.sm, maxWidth: "22ch", minWidth: "6ch", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+  // Its ellipsis needs overflow: hidden, which also clips the touch hit area app.css adds; on a touch
+  // screen the button is itself a thumb tall instead, the padding taken back by negative margins so
+  // the row keeps its height.
+  v: { borderWidth: 0, backgroundColor: "transparent", padding: 0,
+    paddingBlock: { default: 0, [media.noHover]: `calc((${layout.touch} - 1lh) / 2)` }, marginBlock: { default: 0, [media.noHover]: `calc((1lh - ${layout.touch}) / 2)` }, color: color.fg, fontSize: t.sm, maxWidth: "22ch", minWidth: "6ch", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   vMenu: { cursor: "pointer", "::after": { content: '" ▾"', color: color.fg3 } },
   vOpen: { color: color.ice },
