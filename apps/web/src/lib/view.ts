@@ -81,6 +81,27 @@ export const isResidentialNta = (id: string) => {
   const n = Number(id.slice(-2));
   return !Number.isFinite(n) || n < 50;
 };
+/**
+ * What a non-residential neighborhood is, from its 2020 NTA code (see isResidentialNta), as a phrase
+ * that follows "it's": "a park", "an airport". Undefined where people live.
+ */
+export const ntaUse = (id: string): string | undefined => {
+  const n = Number(id.slice(-2));
+  if (!Number.isFinite(n) || n < 50) return undefined;
+  return n < 60 ? "Rikers Island, a jail" : n < 70 ? "mostly rail yards, campuses or other places that aren't homes"
+    : n < 80 ? "a cemetery" : n < 90 ? "an airport" : "a park";
+};
+
+/**
+ * What a tract or neighborhood is when few or no people live there (a park, an airport), so the map
+ * and cards can say why rent is blank and why a count is from visitors rather than neighbors. A
+ * tract takes its neighborhood's use. ZIP codes have none.
+ */
+export const placeUse = (level: string, id: string, places?: { tract: Record<string, readonly unknown[] | undefined> }): string | undefined => {
+  const nta = level === "nta" ? id : level === "tract" ? places?.tract[id]?.[1] : undefined;
+  return typeof nta === "string" ? ntaUse(nta) : undefined;
+};
+
 /** Whether an area at this level may be ranked as a place people live. */
 /** Whether a place may rank: a neighborhood that is mostly homes, or a tract inside one (when `ntaOf` knows it). */
 export const rankablePlace = (level: string, id: string, ntaOf?: (tract: string) => string | undefined) => {

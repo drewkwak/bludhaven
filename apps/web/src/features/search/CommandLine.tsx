@@ -224,8 +224,12 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       // number on the typed street, in the typed borough if one is named.
       trackQuestion("address", "[address]");
       const typed = text.split(",")[0]!.trim();
-      if (!own && !found.length) return setNote(`We couldn't find ${typed} in the city's address points. Check the number and the street, or add the borough.`);
-      if (own || found.length > 1) {
+      // "311 complaints" reads as house 311 on a street called Complaints. With no such address and a
+      // measure the parse knows, it goes on as a question below instead of a dead end.
+      const asked = !own && !found.length && parseQuestion(text, places, shownPlace(search, places)).understood;
+      if (!own && !found.length && !asked) return setNote(`We couldn't find ${typed} in the city's address points. Check the number and the street, or add the borough.`);
+      if (asked) setNote(null);
+      else if (own || found.length > 1) {
         // The same address in several boroughs: ask which, with each one to pick.
         setHits([...(own ? [own] : []), ...(own ? elsewhere : found).map((c, i) => ({ id: -1 - i, label: `${c.place.name.replace(/, NY, USA$/, "").replace(/\b[A-Z]{2,}\b/g, (w) => w[0] + w.slice(1).toLowerCase())}${c.borough && !c.place.name.includes(c.borough) ? ` (${c.borough})` : ""}`,
           lon: c.place.center[0], lat: c.place.center[1], tract: null, nta: null, place: c.place }))]);
@@ -233,10 +237,11 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
         const ownBoro = own?.label.match(/, (Manhattan|Brooklyn|Queens|Bronx|Staten Island)\b/)?.[1];
         const boros = own ? [ownBoro ?? "one borough", ...elsewhere.map((c) => c.borough ?? "")] : found.map((c) => c.borough ?? "");
         return setNote(`There's a ${typed} in ${boroughList(boros)}. Which one?`);
+      } else {
+        const a = found[0]!.place;
+        setNote(null);
+        return onPlace(a, { q: a.name });
       }
-      const a = found[0]!.place;
-      setNote(null);
-      return onPlace(a, { q: a.name });
     }
     // The place on screen, for "here" and "my block" (QA-146) and a measure typed alone (QA-156).
     const shown = shownPlace(search, places);
