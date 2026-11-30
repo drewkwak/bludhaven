@@ -31,3 +31,14 @@ HRA SNAP centers (tc6u-8rnp), Benefits Access Centers (9d9t-bmk7), Medicaid offi
 DHS drop-in centers (bmxf-3rd4); public libraries from the Facilities Database (ji82-xba5); live
 LinkNYC kiosks (s4kf-3yrf). Food (Food Help NYC), health, pets, legal and cooling centers follow as
 adapters on the same set.
+
+## Added after launch
+
+- Health: NYC Health + Hospitals public hospitals and community health centers from the Facilities
+  Database (ji82-xba5, operator NYCHHC). FacDB carries each site twice, from two feeds, so places of
+  one source within 150 m merge, keeping the feed with full street addresses. Only a site with an
+  acute-care listing is shown as open around the clock, for its emergency room.
+- Cooling centers (Shelter): NYC Emergency Management's Cool Options layer. The layer lists every
+  site as open all year, but the centers open only when the city declares a heat emergency, so they
+  are published only June through September and flagged `activated`, which the map labels "heat
+  emergencies only".

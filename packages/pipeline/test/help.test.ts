@@ -1,6 +1,17 @@
 import { expect, test } from "bun:test";
 import { HELP_FLAG } from "@bludhaven/schema/help";
-import { dropIn, phoneOf, scheduleOf, SOURCES, tidyName, toSet } from "../src/sets/help";
+import {
+  coolingPlace,
+  coolingSeason,
+  dropIn,
+  hhPlace,
+  mergeNear,
+  phoneOf,
+  scheduleOf,
+  SOURCES,
+  tidyName,
+  toSet,
+} from "../src/sets/help";
 
 const src = (id: string) => SOURCES.find((s) => s.id === id)!;
 
@@ -104,4 +115,54 @@ test("a Food Help NYC program: tags lead the note, unsure hours say call ahead",
   expect(p.note).toBe("Halal. Basement");
   expect(p.flags & HELP_FLAG.check).toBeTruthy();
   expect(p.schedules?.[0]?.nth?.[6]).toBe(0b101);
+});
+
+test("NYC Health + Hospitals: one place per site, the emergency room from the acute-care listing", () => {
+  const clean = hhPlace({ name: "BELLEVUE HOSPITAL CENTER", type: "HOSPITAL", address: "462 FIRST AVENUE", lat: "40.7392", lon: "-73.9755" })!;
+  const acute = hhPlace({ name: "BELLEVUE HOSPITAL CENTER", type: "ACUTE CARE HOSPITAL", address: "462 FIRST AVENUE NEW YORK, NY", lat: "40.7393", lon: "-73.9754" })!;
+  const center = hhPlace({ name: "GOUVERNEUR HEALTHCARE SERVICES", type: "DIAGNOSTIC & TREATMENT CENTER", lat: "40.7131", lon: "-73.9879" })!;
+  expect(clean.sub).toBe("Public hospital");
+  expect(center.sub).toBe("Community health center");
+  expect(center.flags & HELP_FLAG.always).toBe(0);
+  const [one, ...rest] = mergeNear([clean, acute, center], 150);
+  expect(rest).toHaveLength(1);
+  expect(one!.name).toBe("Bellevue Hospital Center");
+  expect(one!.address).toBe("462 FIRST AVENUE");
+  expect(one!.flags & HELP_FLAG.always).toBeTruthy();
+  expect(one!.note).toStartWith("Emergency room open 24 hours");
+});
+
+test("a specialty hospital with no acute-care listing doesn't claim an emergency room", () => {
+  const p = hhPlace({ name: "HENRY J. CARTER SPECIALTY HOSPITAL", type: "HOSPITAL", lat: "40.8", lon: "-73.94" })!;
+  expect(p.flags & HELP_FLAG.always).toBe(0);
+  expect(p.note).not.toContain("Emergency room");
+});
+
+test("cooling centers: weekly hours from the layer, open only in a heat emergency, summer only", () => {
+  const p = coolingPlace(
+    {
+      Facility_name: "Midtown Library Cooling Center",
+      Address: "1 SAMPLE AVENUE",
+      Borough_name: "Manhattan",
+      Phone: "(212) 555-0100",
+      Pet_friendly: "Yes",
+      Accessible: "Yes",
+      cc_mon_open1: "09:00 AM",
+      cc_mon_close1: "09:00 PM",
+      cc_sun_open1: "10:00 AM",
+      cc_sun_close1: "07:00 PM",
+    },
+    { x: -73.9677, y: 40.7565 },
+  )!;
+  expect(p.kind).toBe("shelter");
+  expect(p.sub).toBe("Cooling center");
+  expect(p.flags & HELP_FLAG.activated).toBeTruthy();
+  expect(p.schedules?.[0]?.week?.[1]).toEqual([[540, 1260]]);
+  expect(p.schedules?.[0]?.week?.[0]).toEqual([[600, 1140]]);
+  expect(p.schedules?.[0]?.week?.[2]).toEqual([]);
+  expect(p.address).toBe("1 SAMPLE AVENUE, Manhattan");
+  expect(p.phone).toBe("212-555-0100");
+  expect(p.note).toContain("Pets welcome");
+  expect(coolingSeason(new Date("2026-07-15T12:00:00Z"))).toBe(true);
+  expect(coolingSeason(new Date("2026-11-30T12:00:00Z"))).toBe(false);
 });
