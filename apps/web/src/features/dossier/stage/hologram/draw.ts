@@ -175,7 +175,8 @@ export function draw(ctx: Ctx, scene: Scene, cam: Camera, pal: Palette, rise: nu
     ctx.closePath();
   };
 
-  ctx.clearRect(0, 0, cam.w, cam.h);
+  // Generous: the loop may shift the frame down to keep a strip clear at the top.
+  ctx.clearRect(-cam.w, -cam.h, cam.w * 3, cam.h * 3);
   ctx.lineJoin = "round";
   // Sunlit ground: a faint plate, cut back to the water where a building's shadow falls.
   const byWall = new Map<string, number[]>();

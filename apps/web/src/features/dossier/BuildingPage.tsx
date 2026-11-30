@@ -766,7 +766,8 @@ const s = stylex.create({
     ":hover": { borderColor: color.fg2 }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   swBlock: { borderWidth: "1.5px", borderStyle: "solid", borderColor: color.fg3 },
   attr: { color: color.fg3 },
-  intent: { position: "absolute", inset: 0, scrollMarginTop: layout.cmd },
+  // Its own stacking layer: the card and its tab stay under the sticky page header while scrolling (Karen r20).
+  intent: { position: "absolute", inset: 0, scrollMarginTop: layout.cmd, isolation: "isolate" },
   views: { position: "absolute", right: "14px", top: "12px", display: "flex", zIndex: 1, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: color.instrument },
   view: { appearance: "none", borderWidth: 0, backgroundColor: { default: "transparent", ":hover": color.raise }, color: color.fg3, font: "inherit", fontSize: t.sm,
     paddingBlock: "4px", paddingInline: "10px", cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },

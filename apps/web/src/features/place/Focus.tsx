@@ -13,16 +13,20 @@ import { median, metricOf, rankNtas, trend, type Focus } from "../../lib/stats";
 import type { Frame, Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { Spark } from "./Spark";
+import { People } from "./People";
+import type { Boot } from "../../lib/boot";
 import { useEventLanes } from "../timeline/events";
 import { onActivate } from "../../lib/activate";
+import { StudyLinks } from "../studies/StudyLinks";
+import { studiesFor } from "../studies/cards";
 
 export interface Linked {
   setHighlight: (ids: Set<string> | null) => void;
   setListHover: (id: string | null) => void;
 }
 
-export function FocusDossier({ rent, r, fr, places, focus, inside, nav, onSelect, onFocus, linked }: {
-  rent: DatasetManifest; r: Resolved; fr: Frame; places: Places; focus: Focus; inside: Set<string>;
+export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, onSelect, onFocus, linked }: {
+  boot: Boot; rent: DatasetManifest; r: Resolved; fr: Frame; places: Places; focus: Focus; inside: Set<string>;
   search: ViewSearch; nav: Nav; onSelect: (id: string) => void; onFocus: (f: string) => void; linked: Linked;
 }) {
   const per = (y: number) => r.info.entry.periods[y] ?? span(y);
@@ -105,6 +109,7 @@ export function FocusDossier({ rent, r, fr, places, focus, inside, nav, onSelect
       <ul {...stylex.props(d.takeaways)}>
         {takeaways.map((x) => <li key={x} {...stylex.props(d.tk)}>{x}</li>)}
       </ul>
+      {focus.kind === "nta" ? <StudyLinks nta={focus.ids.find((id) => studiesFor({ nta: id }).length > 0)} /> : null}
 
       <div {...stylex.props(d.blk)}>
         <h3 {...stylex.props(d.h3)}><span>Typical tract's rent</span>
@@ -185,6 +190,8 @@ export function FocusDossier({ rent, r, fr, places, focus, inside, nav, onSelect
           </table>
         </div>
       ) : null}
+
+      {focus.kind === "nta" ? <People boot={boot} level="nta" id={focus.ids.join("+")} /> : null}
 
       <div {...stylex.props(d.blk)}>
         <h3 {...stylex.props(d.h3)}><span>Tracts</span><span>{amount ? "rent" : "change"}, {per(r.year)}</span></h3>

@@ -19,6 +19,9 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - "Smoke shops in Bed-Stuy" draws the smoke shops as dots: a kind of business is matched against
   every license category, not read as all licenses (QA-166). With dots alone, the caption and key
   describe the dots, not a tract shading that isn't drawn (QA-167).
+## 2026-11-30 00:20 — The sun view's notes no longer cover a tall building on a phone
+
+On a phone the 3D drawing now starts below the notes block, so a tall building like the Empire State Building is never drawn behind them. When a planned building would cost a floor the most sun, that floor gets its own lane under the drawing, so the "Would cost floor 9 about 1½ hours" on its card can be checked against the lanes (QA-161).
 ## 2026-11-29 22:58 — "Here" answers without Ask; a blank answer leaves the city plain
 
 - "Highest noise complaints here" with a tract selected ranks noise in that tract's neighborhood

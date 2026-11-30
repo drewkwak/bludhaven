@@ -174,7 +174,7 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
   const rankLabel = search.rank ? (search.rank === "top" ? "highest first" : "lowest first") : undefined;
 
   return (
-    <div {...stylex.props(s.bar)} role="group" aria-label="The question, as chips">
+    <div {...stylex.props(s.bar, several && s.barWrap)} role="group" aria-label="The question, as chips">
       {several ? <StackChips refs={several} nav={nav} />
         : <Chip k="Measure" label={measureLabel} sections={measureSections} filter="Find a dataset"
         clear={primary || r.lens !== "change" || search.cat ? () => go({ layers: ["rent", "boro"], lens: "change", cat: undefined }) : undefined} />}
@@ -332,6 +332,8 @@ const s = stylex.create({
   bar: { display: "flex", alignItems: "center", flexWrap: { default: "nowrap", [media.phone]: "wrap" }, gap: "6px", overflow: { default: "hidden", [media.phone]: "visible" },
     minHeight: layout.hit, marginTop: "2px", paddingLeft: { default: "32px", [media.noHover]: 0 }, fontSize: t.sm, containerType: { default: "inline-size", [media.phone]: "normal" },
     containerName: "lens" },
+  // Stacked searches take more room than one row: the chips wrap instead of cutting Where to "W" (QA-155).
+  barWrap: { flexWrap: "wrap", overflow: "visible", rowGap: "4px", paddingBlock: "2px" },
   chip: { display: "inline-flex", alignItems: "center", flex: "0 1 auto", minWidth: 0, height: "22px", border: `1px solid ${color.rule2}`, paddingLeft: "7px", paddingRight: "2px", gap: "5px",
     backgroundColor: color.panel },
   keep: { flexShrink: 0 },
