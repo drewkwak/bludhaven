@@ -32,6 +32,8 @@ import type { DaySummary, SunBrief } from "./stage/hologram/sunwork";
 import { busiestHref } from "./links";
 import { HomeReport } from "./HomeReport";
 import { pickHeadlines, sunHeadline } from "./headlineSun";
+import { useMoney } from "../money/useMoney";
+import { trackArea } from "../analytics/lazy";
 
 const START = monthIndex(2010, 1);
 // The 3D view (ADR 0022) is its own chunk, fetched after the page is idle or when the stage is pointed at.
@@ -40,6 +42,8 @@ const Hologram = lazy(() => import("./stage/hologram/Hologram"));
 const SunPanel = lazy(() => import("./stage/hologram/SunPanel"));
 // Only a link from a clicked count (#lane-…) shows it, so it loads then (G15).
 const LaneFocus = lazy(() => import("./LaneFocus"));
+// The renters-insurance referral (ADR 0030): its own chunk, loaded only when a referral link is set.
+const InsuranceLine = lazy(() => import("../money/Insurance").then((m) => ({ default: m.InsuranceLine })));
 const NearestCam = lazy(() => import("../traffic/NearestCam"));
 
 
@@ -47,6 +51,9 @@ const NearestCam = lazy(() => import("../traffic/NearestCam"));
 export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; asked?: string; simple?: boolean }) {
   const { lot, place, meta } = v;
   const sun = useSun();
+  const money = useMoney();
+  // Visits counted by neighborhood only (ADR 0030), never the building.
+  useEffect(() => { if (place.nta) trackArea(place.nta); }, [place.nta]);
   const end = Math.max(...meta.lanes.map((l) => l.last ?? 0), START + 12);
   const lanes = useMemo<StripLane[]>(() => BUILDING_LANES.map((l) => {
     const m = meta.lanes.find((x) => x.key === l.key);
@@ -205,6 +212,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               : lot.oh === "small" ? <div {...stylex.props(s.owner)}>Owner not shown for one- and two-family homes</div> : null}
           </header>
           <HomeReport items={report.items} basics={report.basics} />
+          {money.insurance ? <Suspense fallback={null}><InsuranceLine items={report.items} /></Suspense> : null}
           <p {...stylex.props(s.lede)}>{lede}</p>
           <Sunlight v={v} sun={sun} />
           <ReportCard title="Report card" aside="public records, this lot" rows={card} id="card" />

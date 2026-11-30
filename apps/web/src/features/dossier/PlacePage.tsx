@@ -18,6 +18,7 @@ import { NY_DATE, prettyAddress, rentChange } from "./format";
 import type { PlaceView } from "./types";
 import { placeTitle } from "./meta";
 import { busiestHref } from "./links";
+import { trackArea } from "../analytics/lazy";
 
 const KIND = { tract: "Census tract", nta: "Neighborhood", zip: "ZIP code" } as const;
 const OF = { tract: "tract", nta: "neighborhood", zip: "ZIP code" } as const;
@@ -29,6 +30,9 @@ const GROUP: Record<string, string> = {
 
 
 export function PlacePage({ v }: { v: PlaceView }) {
+  // Visits counted by neighborhood (ADR 0030): a neighborhood page, or the neighborhood a tract sits in.
+  const nta = v.kind === "nta" ? v.id : v.kind === "tract" ? v.parents.find((p) => p.kind === "nta")?.id : undefined;
+  useEffect(() => { if (nta) trackArea(nta); }, [nta]);
   const years = v.events.flatMap((e) => e.years);
   const start = Math.max(2010, Math.min(...years, 2010));
   const end = Math.max(...years, start + 1);
