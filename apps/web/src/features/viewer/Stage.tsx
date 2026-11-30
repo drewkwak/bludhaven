@@ -17,6 +17,7 @@ import palettes from "@bludhaven/ui/palettes.json";
 import { count, encodingOf, fadeOf, moeUsd, pct, span, usd, type ViewSearch } from "@bludhaven/schema";
 import type { EncodingView } from "../../lib/encoding";
 import type { CameraView } from "../../lib/cameras";
+import { camPoints, type TrafficCamsFile } from "../../lib/traffic";
 import type { AreaState } from "@bludhaven/map";
 import type { Boot } from "../../lib/boot";
 import { headlineCube, loadCube, loadIds, loadLabels, loadManifest, loadPlaces } from "../../lib/data";
@@ -41,6 +42,7 @@ import interUrl from "../../fonts/inter-sub.woff2?url";
 // Table button starts the download, so the switch is instant.
 const loadTable = () => import("../table/Table");
 const Cameras = lazy(() => import("./Cameras").then((m) => ({ default: m.Cameras })));
+const TrafficCams = lazy(() => import("../traffic/TrafficCams").then((m) => ({ default: m.TrafficCams })));
 const Table = lazy(() => loadTable().then((m) => ({ default: m.Table })));
 
 export interface StageApi {
@@ -99,13 +101,15 @@ export const Stage = forwardRef<StageApi, {
   encoding?: EncodingView;
   /** License-plate readers (the alpr layer), drawn over everything with their credit. */
   cameras?: CameraView;
+  /** NYC DOT's live traffic cameras (the trafficcams layer): the list, or failed when DOT didn't answer. */
+  live?: { file?: TrafficCamsFile; failed: boolean };
   /** Draw the areas uncolored: cameras asked about alone, or an answer that paints nothing of its own over the rent map (QA-106). */
   neutral?: boolean;
   /** Beside the first-timer guide (ADR 0027): the city drawn plain, with no data colors and no controls. */
   quiet?: boolean;
   /** The answer on its own (ADR 0029): the strip keeps the scale and the credit, not the instruments. */
   simple?: boolean;
-}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, paint, onAround, encoding, cameras, neutral: plain, quiet = false, simple = false }, ref) {
+}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, paint, onAround, encoding, cameras, live, neutral: plain, quiet = false, simple = false }, ref) {
   const box = useRef<HTMLDivElement>(null);
   const stageEl = useRef<HTMLElement>(null);
   const mapRef = useRef<MapInst | null>(null);
@@ -120,6 +124,7 @@ export const Stage = forwardRef<StageApi, {
   const pendingFly = useRef<{ center: [number, number]; zoom: number } | null>(null);
   const [hover, setHover] = useState<{ id: string; name: string; x: number; y: number; cell?: number } | null>(null);
   // The camera card: a clicked pin's index in the set, where it was clicked.
+  const [tcam, setTcam] = useState<{ i: number; x: number; y: number } | null>(null);
   const [cam, setCam] = useState<{ i: number; x: number; y: number; streets?: string[] } | null>(null);
   const [inst, setInst] = useState({ zoom: LANDING.zoom, lat: LANDING.center[1], lon: LANDING.center[0], bearing: 0, pitch: 0, cursor: undefined as [number, number] | undefined });
   const geo = boot.datasets.geo!;
@@ -192,6 +197,7 @@ export const Stage = forwardRef<StageApi, {
         reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
         onHover: setHover,
         onCamera: setCam,
+        onTrafficCam: setTcam,
         onSelect: (id, add) => selectRef.current(id, add),
         onContext: (id, x, y) => {
           const b = box.current?.getBoundingClientRect();
@@ -277,6 +283,25 @@ export const Stage = forwardRef<StageApi, {
     m.setCameras(cameras ? { points: cameras.points, wedges: cameras.wedges, colors: cameras.colors } : null, !!plain);
     setCam(null);
   }, [cameras, ready, plain]);
+  // Live traffic cameras: rings over everything; a new list closes the open picture.
+  const liveFile = live?.file;
+  const livePoints = useMemo(() => (liveFile ? camPoints(liveFile.cams) : null), [liveFile]);
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    m.setTrafficCams(livePoints, !!plain);
+    setTcam(null);
+  }, [livePoints, ready, plain]);
+  useEffect(() => {
+    if (!tcam) return;
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      setTcam(null);
+    };
+    addEventListener("keydown", esc, true);
+    return () => removeEventListener("keydown", esc, true);
+  }, [tcam]);
   // A question that names a maker ("flock cameras") keeps that maker's cameras bright (QA-121).
   const camFocus = useMemo(
     () => (cameras && /\b(de)?flock\b/i.test(search.q ?? "") ? cameras.set.makers.flatMap((mk, i) => (/flock/i.test(mk) ? [i] : [])) : []),
@@ -511,6 +536,7 @@ export const Stage = forwardRef<StageApi, {
         const c = cameras.set.cameras[i];
         if (c) mapRef.current?.showCamera(i, [c[0], c[1]]);
       }} /></Suspense> : null}
+      {live ? <Suspense fallback={null}><TrafficCams file={live.file} failed={live.failed} cam={tcam} under={!!cap} stacked={!!cameras} onClose={() => setTcam(null)} /></Suspense> : null}
       <div {...stylex.props(s.strip, quiet && s.gone)}>
         {simple ? null : <div {...stylex.props(s.mode)} role="group" aria-label="View as">
           {(["map", "table"] as const).map((v) => (
