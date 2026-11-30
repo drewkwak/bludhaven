@@ -175,3 +175,14 @@ describe("a fact about a lot, answered in a sentence", () => {
     expect(lotFactAsked("does this landlord have a lot of violations")).toBeUndefined();
   });
 });
+
+describe("noise at one building (QA-201)", () => {
+  test("any noise question leads with the noise answer; a loud train stays the subway's", async () => {
+    const { lotNoiseQuestion } = await import("../src/lib/askLocal");
+    expect(lotNoiseQuestion("is it noisy")).toBe(true);
+    expect(lotNoiseQuestion("Is this building quiet?")).toBe(true);
+    expect(lotNoiseQuestion("how loud is it here")).toBe(true);
+    expect(lotNoiseQuestion("is the elevated train loud")).toBe(false);
+    expect(lotNoiseQuestion("is it a good building")).toBe(false);
+  });
+});
