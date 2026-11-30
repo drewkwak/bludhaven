@@ -32,3 +32,19 @@ describe("the sunlight goal (QA-118)", () => {
     expect(sunQuestion(q)).toBe(true);
   });
 });
+
+describe("a whole question typed into a goal (QA-132)", () => {
+  test("is asked as typed, not wrapped in the goal's sentence", () => {
+    expect(questionFor("safe", "is it safe to walk home at night near the Empire State Building?")).toBe("is it safe to walk home at night near the Empire State Building");
+    expect(questionFor("rent", "What does a studio cost in Astoria")).toBe("What does a studio cost in Astoria");
+    expect(questionFor("building", "is 350 5th Ave a good building")).toBe("is 350 5th Ave a good building");
+  });
+  test("a search near something keeps the goal's subject without the blank's sentence", () => {
+    expect(questionFor("rent", "cheap 2 bedroom near the L train")).toBe("rent for cheap 2 bedroom near the L train");
+    expect(questionFor("safe", "walking near Penn Station")).toBe("is it safe walking near Penn Station");
+  });
+  test("a place is still put in the sentence", () => {
+    expect(questionFor("safe", "Midtown")).toBe("is Midtown safe");
+    expect(questionFor("building", "1 Stuyvesant Oval, Manhattan")).toBe("is 1 Stuyvesant Oval, Manhattan a good building to rent in?");
+  });
+});
