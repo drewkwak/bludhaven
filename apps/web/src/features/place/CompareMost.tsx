@@ -37,6 +37,15 @@ const st = stylex.create({
 });
 /** Where rats are inspected is the city's choice as much as the rats': a gap can be a program's. */
 const RAT_NOTE = "Rat inspections follow complaints and the city's rat zones.";
+/**
+ * The other gaps worth a row: what changes living there (evictions, bedbugs, noise, trees, trains,
+ * child care), not paperwork a busy place piles up (energy filings, sales, permits, storefront
+ * registrations), which reads as a difference but tells a person choosing a home nothing.
+ */
+const LIVING = new Set([
+  "evictions", "hpdcomplaints", "litigations", "bedbugs", "noise311", "311x", "collisions", "dobviol",
+  "trees", "childcare", "grades", "subway", "citibike", "affordable", "liquor",
+]);
 /** The datasets the renter rows already show, so the "also differs" list doesn't repeat them. */
 const SHOWN = new Set(["rent", ...RENTER_FACTS.map((f) => f.dataset)]);
 const perOf = (key: string) => (RENTER_FACTS.find((f) => factKey(f) === key)?.per === "homes" ? "home" : "resident");
@@ -133,6 +142,7 @@ export function CompareMost({
           return out;
         });
         const keep = (ds: string) =>
+          LIVING.has(ds) &&
           !SHOWN.has(ds) &&
           !factList.some((f) => f.dataset === ds) &&
           !!LAYER_INFO[ds as LayerId] &&

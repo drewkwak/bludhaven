@@ -10,7 +10,7 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - A neighborhood's page and its map panel have "Compare with another neighborhood": type the second place and the side-by-side answer opens.
 - Typing "Williamsburg vs bu" in the search box completes the second place.
 - Follow-ups under a comparison ask about both places ("what about noise" means both), and a place named alone joins the comparison.
-- The other gaps under a comparison show a rate per 1,000 homes, the figure their percentile ranks, instead of a raw count a bigger place wins.
+- The other gaps under a comparison are only what changes living there (child care, crashes, evictions, housing cases, trees and the like), each as a rate per 1,000 homes, the figure its percentile ranks. Energy filings, sales and permits are gone.
 - A comparison with rats notes that inspections follow complaints and the city's rat zones.
 
 ## 2026-11-30 16:45 — Compare reads straight for a first-timer
