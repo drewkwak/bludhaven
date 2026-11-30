@@ -49,7 +49,9 @@ jobs:
   e2e:
     runs-on: ubuntu-24.04
     container: mcr.microsoft.com/playwright:v1.63.0-noble
-    timeout-minutes: 20
+    # 270 tests take about 19 minutes on two workers now (run 46350684935 was cut off at 20 with
+    # none failed); 30 leaves room while the suite grows.
+    timeout-minutes: 30
     env: { CI: "true", WRANGLER_SEND_METRICS: "false" }
     steps:
       - uses: actions/checkout@v4
