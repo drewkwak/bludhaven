@@ -919,7 +919,7 @@ const s = stylex.create({
     borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: color.instrument },
   zoomBtn: { appearance: "none", borderWidth: 0, backgroundColor: { default: "transparent", ":hover": color.raise }, color: color.fg, font: "inherit", fontSize: t.xl, lineHeight: 1,
     width: "36px", height: "36px", cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` },
-    borderBottom: { default: `1px solid ${color.rule2}`, ":last-child": "none" } },
+    borderBottomWidth: { default: "1px", ":last-child": 0 }, borderBottomStyle: "solid", borderBottomColor: color.rule2 },
   // The view switch, with Reset view beside it (under it on a phone, where the 3D notes take the left).
   viewsRow: { position: "absolute", right: "14px", top: "12px", zIndex: 1, display: "flex", gap: "8px", alignItems: { default: "center", [media.phone]: "flex-end" },
     flexDirection: { default: "row", [media.phone]: "column-reverse" } },
