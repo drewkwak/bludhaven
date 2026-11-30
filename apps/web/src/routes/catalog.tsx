@@ -1,5 +1,6 @@
 // /catalog: every live dataset with its coverage, source, cadence and licence.
 import * as stylex from "@stylexjs/stylex";
+import { Logo } from "../features/brand/Logo";
 import { createFileRoute } from "@tanstack/react-router";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -20,7 +21,7 @@ export const Route = createFileRoute("/catalog")({
       title: "Catalog of New York City datasets",
       description: `${n ? `${n} live datasets` : "Every live dataset"}: rent, housing code violations, building permits, sales, evictions, 311 and crime, with coverage, source, cadence and licence.`,
       path: "/catalog",
-      ld: graph([{ "@type": "DataCatalog", "@id": `${o}/catalog`, name: "bludhaven catalog", url: `${o}/catalog`, description: "New York City public datasets with their coverage by year, source, refresh cadence and licence." }]),
+      ld: graph([{ "@type": "DataCatalog", "@id": `${o}/catalog`, name: "Pier catalog", url: `${o}/catalog`, description: "New York City public datasets with their coverage by year, source, refresh cadence and licence." }]),
     });
   },
   component: Catalog,
@@ -38,7 +39,7 @@ function Catalog() {
   return (
     <div {...stylex.props(s.page)}>
       <header {...stylex.props(s.top)}>
-        <a href="/" {...stylex.props(s.brand)}><i aria-hidden="true" {...stylex.props(s.mark)} />bludhaven</a>
+        <a href="/" {...stylex.props(s.brand)}><Logo /></a>
         <span {...stylex.props(s.crumb)}>Catalog</span>
       </header>
       <main {...stylex.props(s.main)}>
@@ -82,7 +83,6 @@ const s = stylex.create({
   page: { height: "100%", overflow: "auto", backgroundColor: color.panel },
   top: { height: "62px", display: "flex", alignItems: "center", gap: "24px", paddingInline: "16px", borderBottom: `1px solid ${color.rule}`, position: "sticky", top: 0, backgroundColor: color.panel, zIndex: 1 },
   brand: { display: "flex", alignItems: "center", gap: "10px", fontWeight: t.w600, fontSize: "15px", color: color.fg, textDecoration: "none" },
-  mark: { width: "10px", height: "10px", backgroundColor: color.fg, display: "block", boxShadow: `4px 4px 0 ${color.fg3}` },
   crumb: { color: color.fg3, fontSize: t.sm },
   main: { maxWidth: "1040px", marginInline: "auto", paddingInline: "20px", paddingBlock: "32px 64px" },
   h1: { fontSize: t.xl, fontWeight: t.w600, letterSpacing: t.trackTitle, marginBlock: "0 6px" },

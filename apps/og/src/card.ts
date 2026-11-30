@@ -195,12 +195,12 @@ export function findingCard(f: Finding): Card {
 }
 
 export const DEFAULT_CARD: Card = {
-  kicker: "New York City · the city's own records",
-  title: "Check any building in New York City",
-  sub: "Every address, block and neighborhood",
+  kicker: "New York City · 400+ city datasets",
+  title: "The city, on one map",
+  sub: "Any address, block, neighborhood or business",
   facts: [
-    { tag: "your building", text: "Violations, the landlord, rats, heat and flood risk, from city records.", tone: "typical" },
-    { tag: "your block", text: "Crime, noise, the subway, parking rules, sunlight, internet and rent.", tone: "typical" },
+    { tag: "ask", text: "Plain questions, answered from the data: rats in Bushwick, rent in Astoria", tone: "typical" },
+    { tag: "map", text: "Live trains, street cleaning, crime, 311, flood risk and sun in 3D", tone: "typical" },
   ],
   ref: "NYC · 5 BOROUGHS",
   map: { at: null, nta: [] },
