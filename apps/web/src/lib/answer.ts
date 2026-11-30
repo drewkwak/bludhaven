@@ -63,6 +63,8 @@ export interface PodiumData {
   capped?: number;
   /** For a rate: per 1,000 of what, and what the count beside it counts. */
   per?: { of: "residents" | "homes"; unit: string };
+  /** Places left out of the ranking because their rate dwarfs every other's: likely repeat reports from one spot. */
+  apart?: { id: string; name: string; value: number; n: number }[];
   more: number;
   dir: "top" | "bottom";
 }
@@ -305,6 +307,8 @@ export interface AnswerInput {
   placeName?: string;
   places?: Places;
   ranked?: { id: string; v: number | null; n?: number; capped?: boolean }[];
+  /** Places set apart from a per-resident ranking: a rate more than five times any other's (lib/rates setApart). */
+  rankApart?: { id: string; v: number; n: number }[];
   /** Ranked counts are rates per 1,000 of these (lib/rates). */
   rankPer?: "residents" | "homes";
   /** For split: the groups' tracts, from the set the question builds on. */
@@ -343,6 +347,7 @@ export function bodyData(layout: Layout, a: AnswerInput): BodyData | undefined {
     return {
       kind: "podium", unit: rate ? "rate" : ev ? "count" : r.lens === "change" ? "pct" : "usd", rows, more: Math.max(0, a.ranked.length - rows.length), dir: search.rank ?? "top", ...(capped > 1 ? { capped } : {}),
       ...(rate ? { per: { of: a.rankPer!, unit: ev!.unit.replace(/[._-]+/g, " ") } } : {}),
+      ...(rate && a.rankApart?.length ? { apart: a.rankApart.map((x) => ({ id: x.id, name: areaName(places, x.id).name, value: x.v, n: x.n })) } : {}),
     };
   }
   if (layout === "compare") {
