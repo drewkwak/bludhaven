@@ -139,3 +139,24 @@ test("the Sunlight box and the 3D label share one answer for what a planned buil
   expect(floorWords(1)).toBe("the ground floor");
   expect(floorWords(4)).toBe("floor 4");
 });
+
+test("a click on the stage lands on the planned building, a neighbor (with its lot) or the building itself", async () => {
+  const { pick } = await import("../src/features/dossier/stage/hologram/draw");
+  const { dobJobUrl } = await import("../src/features/dossier/stage/hologram/days");
+  const withNext: FootCell[] = [{ ...cells[0]!, b: [...cells[0]!.b, ["3051050020", 90, 0, [encodeRing(box(20, -8, 12, 16), c)]]] }];
+  const s = buildScene(withNext, { ...lot, planned })!;
+  const cam = { yaw: -0.5, pitch: 0.5, w: 800, h: 500 };
+  const seen = new Set<string>();
+  for (let x = 0; x < cam.w; x += 4)
+    for (let y = 0; y < cam.h; y += 4) {
+      const h = pick(s, cam, 1, null, x, y);
+      seen.add(!h ? "none" : h.k === "plan" ? `plan ${h.i}` : h.target ? "self" : `lot ${h.bbl}`);
+    }
+  expect([...seen].sort()).toEqual(["lot 3051050020", "none", "plan 0", "self"]);
+  // The sun view with planned buildings switched off: they cannot be clicked.
+  const layer = { sun: { alt: 0.3, az: 3 }, cells: [], lit: new Uint8Array(), casters: [], plans: null };
+  for (let x = 0; x < cam.w; x += 8) for (let y = 0; y < cam.h; y += 8) expect(pick(s, cam, 1, layer as never, x, y)?.k).not.toBe("plan");
+  expect(dobJobUrl("321234567")).toContain("passjobnumber=321234567");
+  expect(dobJobUrl("B01249710")).toContain("dobnow");
+  expect(dobJobUrl("x")).toBeNull();
+});

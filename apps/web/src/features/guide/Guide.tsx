@@ -1,7 +1,10 @@
-// The first-timer guide (ADR 0027): the city view opens on one question to fill in, not on the
-// analyst's workspace. A goal picks the sentence ("Is ___ safe?"); what she types fills the blank,
-// and the whole sentence runs through the command line as if typed (RUN_EVENT), so the guide adds
-// no routing of its own. "Explore the data" opens the full workspace (explore=1).
+// The first-timer guide (ADR 0027): the city view opens on one open box, not on the analyst's
+// workspace. Whatever is typed (an address, a place, a question) runs through the command line
+// exactly as typed (RUN_EVENT), so an address opens its building and a question gets its answer;
+// the guide adds no routing and never rewrites the words. Under it, whole example questions fill
+// the box when picked (nothing is chosen ahead: a picked "kind of question" once wrapped "noise
+// complaints" into "is noise complaints a good building to rent in?"). "Explore the data" opens the
+// full workspace (explore=1).
 import * as stylex from "@stylexjs/stylex";
 import { useId, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -10,23 +13,22 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { RUN_EVENT } from "../brief/Brief";
-import { questionFor, type Goal, type GoalId } from "./goals";
+import { exampleOf, type Goal } from "./goals";
 
 export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () => void; datasets: number; updated?: string; goals: Goal[] }) {
-  const [goal, setGoal] = useState<GoalId>("building");
   const [text, setText] = useState("");
-  // Enter on an empty blank asks for something to type, not the example's answer (QA-107).
+  // Enter on an empty box asks for something to type (QA-107).
   const [nudge, setNudge] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const id = useId();
-  const g = goals.find((x) => x.id === goal) ?? goals[0]!;
-  const q = questionFor(g.id, text || g.example);
-  const pick = (next: GoalId) => {
-    setGoal(next);
+  const fill = (q: string) => {
+    setText(q);
+    setNudge(false);
     input.current?.focus();
   };
   const run = () => {
-    if (!text.trim()) {
+    const q = text.trim();
+    if (!q) {
       setNudge(true);
       input.current?.focus();
       return;
@@ -50,27 +52,6 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
           Check any building or neighborhood in New York City against the city&apos;s own records.
         </p>
 
-        <fieldset {...stylex.props(s.set)}>
-          <legend {...stylex.props(s.label)}>What do you want to know?</legend>
-          <div {...stylex.props(s.goals)}>
-            {goals.map((x) => (
-              <label key={x.id} {...stylex.props(s.goal, x.id === goal && s.goalOn)}>
-                <input
-                  type="radio"
-                  name="goal"
-                  value={x.id}
-                  checked={x.id === goal}
-                  onChange={() => pick(x.id)}
-                  {...stylex.props(s.radio)}
-                />
-                <span aria-hidden="true" {...stylex.props(s.tick, x.id === goal && s.tickOn)} />
-                <span {...stylex.props(s.goalName)}>{x.tab}</span>
-                <span {...stylex.props(s.goalHint)}>{x.short}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -79,7 +60,7 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
           {...stylex.props(s.form)}
         >
           <label htmlFor={id} {...stylex.props(s.label)}>
-            {g.label}
+            Type an address, a place or a question
           </label>
           <input
             id={id}
@@ -90,17 +71,17 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
               setNudge(false);
             }}
             aria-invalid={nudge || undefined}
-            placeholder={`e.g. ${g.example}`}
+            aria-describedby={nudge ? `${id}-nudge` : undefined}
+            placeholder="350 5th Ave, Astoria, or noise complaints in Bushwick"
             autoComplete="off"
             spellCheck={false}
             {...stylex.props(s.field)}
           />
-          <p {...stylex.props(s.preview)} aria-live="polite">
-            {/* Until something is typed, the question is only an example of what will be asked. */}
-            <span {...stylex.props(s.previewK)}>{text.trim() ? "Asking" : nudge ? "Type one first, like" : "For example"}</span>
-            {q.charAt(0).toUpperCase() + q.slice(1)}
-            {/[?]$/.test(q) ? "" : "?"}
-          </p>
+          {nudge ? (
+            <p id={`${id}-nudge`} role="status" {...stylex.props(s.preview)}>
+              Type one first, or pick an example below.
+            </p>
+          ) : null}
           <button type="submit" {...stylex.props(s.go)}>
             Get the answer{" "}
             <span aria-hidden="true" {...stylex.props(s.key)}>
@@ -108,6 +89,23 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
             </span>
           </button>
         </form>
+
+        <div role="group" aria-labelledby={`${id}-ex`} {...stylex.props(s.set)}>
+          <p id={`${id}-ex`} {...stylex.props(s.label)}>
+            Or start from an example
+          </p>
+          <div {...stylex.props(s.goals)}>
+            {goals.map((x) => {
+              const q = exampleOf(x);
+              return (
+                <button key={x.id} type="button" onClick={() => fill(q)} aria-label={`${q} (puts it in the box)`} {...stylex.props(s.goal, text === q && s.goalOn)}>
+                  <span {...stylex.props(s.goalName)}>{x.tab}</span>
+                  <span {...stylex.props(s.goalHint)}>{q}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
 
       <dl {...stylex.props(s.meta)}>
@@ -227,7 +225,14 @@ const s = stylex.create({
   goal: {
     position: "relative",
     display: "grid",
-    gridTemplateColumns: "14px auto 1fr",
+    gridTemplateColumns: "auto 1fr",
+    width: "100%",
+    font: "inherit",
+    textAlign: "start",
+    color: "inherit",
+    borderTopWidth: 0,
+    borderRightWidth: 0,
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
     alignItems: "center",
     columnGap: space.s3,
     cursor: "pointer",
@@ -244,28 +249,11 @@ const s = stylex.create({
     transitionDuration: motion.press,
   },
   goalOn: { backgroundColor: color.raise, borderLeftColor: color.fg },
-  radio: {
-    position: "absolute",
-    opacity: 0,
-    inset: 0,
-    margin: 0,
-    cursor: "pointer",
-    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
-  },
-  tick: {
-    width: "10px",
-    height: "10px",
-    borderWidth: "1px",
-    borderStyle: "solid",
-    borderColor: color.fg3,
-    display: "block",
-  },
-  tickOn: { backgroundColor: color.fg, borderColor: color.fg },
   goalName: { fontSize: t.md, fontWeight: t.w500, color: color.fg, whiteSpace: "nowrap" },
   goalHint: {
     fontSize: t.sm,
     color: color.fg3,
-    textAlign: "end",
+    textAlign: "start",
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
@@ -292,9 +280,7 @@ const s = stylex.create({
     lineHeight: t.lh,
     display: "flex",
     gap: space.s2,
-    minHeight: "2.9em",
   },
-  previewK: { color: color.fg3, flexShrink: 0 },
   go: {
     font: "inherit",
     fontSize: t.md,
