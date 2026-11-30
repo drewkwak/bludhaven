@@ -11,7 +11,8 @@ import { useAsync } from "../../lib/data";
 import type { Nav } from "../shell/Workspace";
 import { s as as } from "./Answer";
 
-export function AddMeasure({ current: shown, place, nav }: { current: MeasureRef; place: string; nav: Nav }) {
+/** `at`: where the pair is shown, when it isn't the focus already (a selected tract's neighborhood). */
+export function AddMeasure({ current: shown, place, nav, at }: { current: MeasureRef; place: string; nav: Nav; at?: Parameters<Nav>[0] }) {
   const pick = useAsync(loadPickable, []).data ?? [];
   // The map's "bedbugs" lines up as the units with bedbugs, so the picker offers no second bedbugs.
   const current = canonical(shown, pick);
@@ -40,7 +41,7 @@ export function AddMeasure({ current: shown, place, nav }: { current: MeasureRef
               <button
                 key={refKey(m.ref)}
                 type="button"
-                onClick={() => nav({ query: relateQuery([current, m.ref]) }, { push: true })}
+                onClick={() => nav({ ...at, query: relateQuery([current, m.ref]) }, { push: true })}
                 {...stylex.props(as.chip)}
               >
                 {m.label}

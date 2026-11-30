@@ -783,6 +783,15 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
         ) : null}
         {search.query ? <AnswerMap.Provider value={setPaint}><Suspense fallback={null}><QueryPanel query={search.query} q={search.q} boot={boot} places={places} nav={nav} ask={runAsk} focus={severalAt} /></Suspense></AnswerMap.Provider> : null}
         {!ask && !search.query && focus && primaryDs && !sel ? <Suspense fallback={null}><AddMeasure current={search.cat ? { dataset: primaryDs, cat: search.cat } : { dataset: primaryDs }} place={focus.name.replace(/\s*\(.*\)$/, "")} nav={nav} /></Suspense> : null}
+        {/* A tract or neighborhood picked under one measure ("highest noise", then a tract): adding a
+            second lines both up in its neighborhood, block by block (ADR 0028). */}
+        {primaryDs && !several && !search.net && sel && (sel.kind === "tract" || sel.kind === "nta") && (sel.kind === "nta" || ntaOf(sel.id)) ? (
+          <Suspense fallback={null}>
+            <AddMeasure current={search.cat ? { dataset: primaryDs, cat: search.cat } : { dataset: primaryDs }}
+              place={(places?.nta[sel.kind === "nta" ? sel.id : ntaOf(sel.id)!]?.[0] ?? "this neighborhood").replace(/\s*\(.*\)$/, "")}
+              nav={nav} at={{ focus: `nta:${sel.kind === "nta" ? sel.id : ntaOf(sel.id)}`, sel: [], rank: undefined }} />
+          </Suspense>
+        ) : null}
         {/* Keyed by what the dossier is about, so a new subject fades in (150 ms, kept under reduced motion).
             Under a panel answer with no place picked, the city's rent dossier would describe something
             the question didn't ask about, so it stays out until a place is chosen. */}

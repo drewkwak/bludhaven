@@ -36,7 +36,7 @@ export interface Lens {
 }
 
 export const LENSES: readonly Lens[] = [
-  { id: "311", label: "311", dataset: "311", cube: "311.zip.2020", form: "columns", noun: "311 requests", one: "request", ask: (z) => `311 complaints in ${z}` },
+  { id: "311", label: "All complaints", dataset: "311", cube: "311.zip.2020", form: "columns", noun: "311 requests", one: "request", ask: (z) => `311 complaints in ${z}` },
   { id: "noise", label: "Noise", dataset: "311x", cube: "311x.zip.2020.noise", form: "columns", noun: "noise complaints", one: "complaint", ask: (z) => `noise complaints in ${z}` },
   { id: "heat", label: "No heat", dataset: "hpdcomplaints", cube: "hpdcomplaints.zip.2020.heat-hot-water", form: "columns", noun: "heat and hot-water complaints", one: "complaint", ask: (z) => `heat complaints in ${z}` },
   { id: "crime", label: "Crime", dataset: "nypd", cube: "nypd.zip.2020", form: "glow", noun: "crimes reported", one: "crime", ask: (z) => `crime in ${z}` },

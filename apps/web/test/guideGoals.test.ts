@@ -40,7 +40,7 @@ describe("a whole question typed into a goal (QA-132)", () => {
     expect(questionFor("building", "is 350 5th Ave a good building")).toBe("is 350 5th Ave a good building");
   });
   test("a search near something keeps the goal's subject without the blank's sentence", () => {
-    expect(questionFor("rent", "cheap 2 bedroom near the L train")).toBe("rent for cheap 2 bedroom near the L train");
+    expect(questionFor("rent", "cheap 2 bedroom near the L train")).toBe("cheap 2 bedroom near the L train");
     expect(questionFor("safe", "walking near Penn Station")).toBe("is it safe walking near Penn Station");
   });
   test("a place is still put in the sentence", () => {

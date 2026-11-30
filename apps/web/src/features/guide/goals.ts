@@ -110,8 +110,8 @@ export const isWholeQuestion = (blank: string) => WHOLE_RE.test(blank.trim());
 export function questionFor(id: GoalId, blank: string): string {
   const b = blank.trim().replace(/[?.!]+$/, "");
   if (id !== "compare" && id !== "any" && isWholeQuestion(b)) return b;
-  // "cheap 2 bedroom near the L train" is a search, not a place to put in the blank.
-  if ((id === "safe" || id === "rent") && /\bnear\b/i.test(b)) return id === "rent" ? (/\brent/i.test(b) ? b : `rent for ${b}`) : /\bsafe/i.test(b) ? b : `is it safe ${b}`;
+  // "walking near Penn Station" is a search, not a place to put in the blank.
+  if (id === "safe" && /\bnear\b/i.test(b)) return /\bsafe/i.test(b) ? b : `is it safe ${b}`;
   switch (id) {
     case "building":
       return `is ${b} a good building to rent in?`;
