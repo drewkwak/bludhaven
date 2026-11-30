@@ -9,6 +9,7 @@ import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import type { Headline, Tone } from "./headlines";
 import type { Better, BetterVs } from "./betterNearby";
 import type { Life } from "./life";
+import { RouteBullets } from "../subway/RouteBullet";
 
 /** Walking minutes at 80 m a minute, straight-line distance stretched by a quarter for streets. */
 const walkMin = (m: number) => Math.max(1, Math.round((m * 1.25) / 80));
@@ -89,6 +90,12 @@ export function HomeReport({
               </span>
               <div {...stylex.props(s.body)}>
                 <span {...stylex.props(s.tag, TAG[h.tone])}>{h.tag}</span>
+                {h.routes?.length ? (
+                  <>
+                    {" "}
+                    <RouteBullets routes={h.routes} />
+                  </>
+                ) : null}
                 <h3 {...stylex.props(s.title)}>{h.title}</h3>
                 <p {...stylex.props(s.p)}>{h.body}</p>
                 <a

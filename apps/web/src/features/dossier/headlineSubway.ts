@@ -44,6 +44,7 @@ export function subwayCandidates(bbl: string, f: SubwayFacts): Headline[] {
     const m = Math.max(10, Math.round(t.m / 10) * 10);
     out.push({
       key: "subway-track",
+      routes: t.routes,
       tone: "worse",
       tag: "trains",
       title: raised
@@ -65,6 +66,7 @@ export function subwayCandidates(bbl: string, f: SubwayFacts): Headline[] {
   ) {
     out.push({
       key: "subway-stairs",
+      routes: home.r.split(" ").filter(Boolean),
       tone: "worse",
       tag: "subway",
       title: `${home.n}, the nearest station, has no elevator; the nearest that does is a ${mins(f.stepFree.m)}.`,
@@ -78,6 +80,7 @@ export function subwayCandidates(bbl: string, f: SubwayFacts): Headline[] {
     const one = home.el.n === 1 ? "The elevator" : `One of the ${count(home.el.n)} elevators`;
     out.push({
       key: "subway-elevator",
+      routes: home.r.split(" ").filter(Boolean),
       tone: "worse",
       tag: "subway",
       title:
@@ -101,6 +104,7 @@ export function subwayCandidates(bbl: string, f: SubwayFacts): Headline[] {
     if (rank <= Math.ceil(of / 3))
       out.push({
         key: "subway-delays",
+        routes: [route],
         tone: "worse",
         tag: "commute",
         title: `Delays on the ${name} cost a weekday commuter about ${count(Math.round(d.hours))} hours a year.`,
@@ -112,6 +116,7 @@ export function subwayCandidates(bbl: string, f: SubwayFacts): Headline[] {
     else if (rank > of - Math.ceil(of / 4))
       out.push({
         key: "subway-delays",
+        routes: [route],
         tone: "better",
         tag: "commute",
         title: `The ${name} is one of the most reliable lines: delays cost a commuter about ${count(Math.max(1, Math.round(d.hours)))} hours a year.`,
@@ -130,6 +135,7 @@ export function subwayCandidates(bbl: string, f: SubwayFacts): Headline[] {
   if (nw != null && nw >= NIGHT_WAIT_LONG)
     out.push({
       key: "subway-late",
+      routes: (home.lr || home.r).split(" ").filter(Boolean),
       tone: "worse",
       tag: "late nights",
       title: `After 1 am, trains at ${home.n} come only about every ${count(nw)} minutes.`,
@@ -141,6 +147,7 @@ export function subwayCandidates(bbl: string, f: SubwayFacts): Headline[] {
   else if (nw != null && alt)
     out.push({
       key: "subway-late",
+      routes: (home.lr || home.r).split(" ").filter(Boolean),
       tone: "worse",
       tag: "late nights",
       title: `After 1 am, ${alt.c.n} has a train about every ${count(alt.nw)} minutes; ${home.n} only every ${count(nw)}.`,
@@ -155,6 +162,7 @@ export function subwayCandidates(bbl: string, f: SubwayFacts): Headline[] {
   if (c && c.rank <= 20)
     out.push({
       key: "subway-crowd",
+      routes: home.r.split(" ").filter(Boolean),
       tone: "typical",
       tag: "subway",
       title: `${home.n} is one of the 20 busiest stations in the city.`,
@@ -166,6 +174,7 @@ export function subwayCandidates(bbl: string, f: SubwayFacts): Headline[] {
   else if (c && c.rank > c.of - 40)
     out.push({
       key: "subway-crowd",
+      routes: home.r.split(" ").filter(Boolean),
       tone: "better",
       tag: "subway",
       title: `${home.n} is one of the quietest stations in the city.`,
