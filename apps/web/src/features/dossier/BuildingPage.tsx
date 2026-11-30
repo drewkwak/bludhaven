@@ -242,9 +242,8 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               {also.length ? <div {...stylex.props(s.aka)}>Also {also.join(", ")}</div> : null}
             </div>
             {lot.o ? <div {...stylex.props(s.owner)}>Owner of record <b {...stylex.props(ps.b)}>{prettyOwner(lot.o)}</b>
-              {v.network && !sameOwner(lot.o, v.network.name) ? looksLikeAddress(v.network.name)
-                ? <>, part of an <a href={`/o/${v.network.id}`} {...stylex.props(s.ownerA)}>unnamed landlord group</a></>
-                : <>, part of the <a href={`/o/${v.network.id}`} {...stylex.props(s.ownerA)}>{networkTitle(v.network.name, v.network.office)}</a> network</> : null}</div>
+              {/* One name a renter can read: a second LLC name here read as a second owner (review, Nov 30). */}
+              {v.network && !sameOwner(lot.o, v.network.name) ? <>, part of a <a href={`/o/${v.network.id}`} {...stylex.props(s.ownerA)}>landlord group of {count(v.network.n)} buildings</a></> : null}</div>
               : lot.oh === "small" ? <div {...stylex.props(s.owner)}>Owner not shown for one- and two-family homes</div> : null}
           </header>
           <HomeReport items={report.items} basics={report.basics} better={v.home?.better ?? null} life={v.life ?? null} onSun={() => sun.open(false)}
@@ -332,8 +331,12 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
             </Panel>
           ) : null}
           {has("sales.usd") && sold.length ? (
-            <Panel title="Sales" aside={`${count(laneSum(lot.e.sales))} recorded`} id="sales"
-              caption="Deeds the Department of Finance recorded with a price over $10,000. A sale of several lots shows its whole price on each one; two sales in one month show their total.">
+            <Panel title="Sales" aside={`${count(laneSum(lot.e.sales))} in the sales file`} id="sales"
+              caption={<>
+                Sales the Department of Finance recorded with a price over $10,000. A sale of several lots shows its whole price on each one; two sales in one month show their total.
+                {/* Stuy Town's "1 recorded" beside the timeline's $4 billion deeds read as a contradiction (review, Nov 30). */}
+                {v.life ? " The timeline lists deeds from the property records, which this file can miss." : null}
+              </>}>
               <Facts single rows={sold.slice(0, 8).map((x) => [monthShort(x.m), x.usd != null ? <>{usd(x.usd)}{partialSale(x.usd, lot.u) ? <span {...stylex.props(ps.dim)}> · a deed for part of it, not the building's price</span> : x.n > 1 ? <span {...stylex.props(ps.dim)}> · {x.n} sales</span> : null}</> : <span {...stylex.props(ps.dim)}>no price</span>])} />
             </Panel>
           ) : null}
@@ -345,14 +348,15 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               <p {...stylex.props(s.more)}><a href={`/o/${v.network.id}`} {...stylex.props(ps.a)}>Every lot and its evidence</a></p>
             </Panel>
           ) : null}
-          <Panel title="Same owner" aside={v.owner ? lotsText(v.owner.n) : undefined} id="owner"
+          {/* "Same owner: 1 lot" under "Landlord network: 5 lots" read as a contradiction: the network says it all. */}
+          {v.network && !v.owner?.lots.length ? null : <Panel title="Same owner" aside={v.owner ? lotsText(v.owner.n) : undefined} id="owner"
             caption={v.owner ? <>Lots whose owner of record is spelled the same way, {count(v.owner.units)} homes in all. {v.network ? "The landlord network also joins different LLC names." : "Different LLC names are joined only in landlord networks."}</>
               : lot.oh === "small" ? <>One- and two-family homes are usually owned by a person, so their owner is not shown and they are not linked.</> : undefined}>
             {v.owner && v.owner.lots.length ? (
               <LinkList rows={v.owner.lots.slice(0, 10).map(([b, a, u]) => ({ href: `/b/${b}`, label: prettyAddress(a) ?? formatBbl(b), value: u ? `${count(u)} ${u === 1 ? "home" : "homes"}` : null }))} />
             ) : <Empty>{lot.o ? "No other lots under this name." : lot.oh === "small" ? "Not shown." : meta.owners ? "No owner on file." : "Owners are not loaded in this build."}</Empty>}
             {v.owner && v.owner.lots.length > 10 ? <p {...stylex.props(s.more)}>and {count(v.owner.n - 1 - 10)} more</p> : null}
-          </Panel>
+          </Panel>}
           {v.around && v.around.top.length ? (
             <Panel title="Most active nearby" aside="this tract, 36 months" id="around"
               caption="Lots in the same tract with the most HPD violations, then the most records of any kind, in the last 36 months.">

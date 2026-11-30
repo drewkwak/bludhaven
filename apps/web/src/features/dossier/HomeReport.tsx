@@ -172,7 +172,7 @@ export function HomeReport({
         </div>
       ) : null}
       {life?.events.length ? (
-        <div {...stylex.props(s.better)}>
+        <div id="life" {...stylex.props(s.better)}>
           <h3 {...stylex.props(s.h)}>Life of the building</h3>
           <ol {...stylex.props(s.betterList)}>
             {life.events.map((e, i) => (

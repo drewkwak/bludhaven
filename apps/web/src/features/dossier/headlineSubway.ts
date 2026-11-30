@@ -96,14 +96,15 @@ export function subwayCandidates(bbl: string, f: SubwayFacts): Headline[] {
   if (best) {
     const { d, rank, of, route } = best;
     const name = routeLabel(route);
-    const per = `${fmt1(d.apt)} minutes of waiting and ${fmt1(d.att)} on the train`;
+    // One number a commuter feels, not waiting and riding split apart (review, Nov 30).
+    const per = `about ${fmt1(d.apt + d.att)} minutes to each rush-hour trip`;
     if (rank <= Math.ceil(of / 3))
       out.push({
         key: "subway-delays",
         tone: "worse",
         tag: "commute",
         title: `Delays on the ${name} cost a weekday commuter about ${count(Math.round(d.hours))} hours a year.`,
-        body: `At rush hour ${name} trains add ${per} to each trip, against the schedule: the ${rank === 1 ? "most" : `${ordinal(rank)} most`} of ${count(of)} lines, over the year to ${monthYear(`${f.asOf.delays}-01`)}.`,
+        body: `Late trains add ${per}, the ${rank === 1 ? "most" : `${ordinal(rank)} most`} of ${count(of)} lines, over the year to ${monthYear(`${f.asOf.delays}-01`)}.`,
         href,
         go: "See each line's delays",
         score: 46 + Math.max(0, Math.ceil(of / 3) - rank),
@@ -114,7 +115,7 @@ export function subwayCandidates(bbl: string, f: SubwayFacts): Headline[] {
         tone: "better",
         tag: "commute",
         title: `The ${name} is one of the most reliable lines: delays cost a commuter about ${count(Math.max(1, Math.round(d.hours)))} hours a year.`,
-        body: `At rush hour ${name} trains add ${per} to each trip, against the schedule. ${rank === of ? `No other line of the ${count(of)} does better` : `Only ${count(of - rank)} of ${count(of)} lines do better`}, over the year to ${monthYear(`${f.asOf.delays}-01`)}.`,
+        body: `Late trains add only ${per}. ${rank === of ? `No other line of the ${count(of)} does better` : `Only ${count(of - rank)} of ${count(of)} lines do better`}, over the year to ${monthYear(`${f.asOf.delays}-01`)}.`,
         href,
         go: "See each line's delays",
         score: 40,

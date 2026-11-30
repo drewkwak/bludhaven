@@ -8,8 +8,11 @@ const CLASS: Record<string, string> = {
   P: "place of public assembly", Q: "park or outdoor recreation", R: "condominium", S: "mixed residential and store building",
   T: "transportation facility", U: "utility", V: "vacant lot", W: "school or education building", Y: "government building", Z: "building",
 };
-/** "C1" -> "walk-up apartment building". */
-export const buildingClass = (c: string | null | undefined) => (c ? CLASS[c[0]!.toUpperCase()] ?? null : null);
+/** A co-op's building classes: residents own shares in the building (Fordham Hill, 2 Fifth Ave). */
+export const coopClass = (c: string | null | undefined) => /^(C6|C8|D0|D4)$/i.test(c ?? "");
+/** "C1" -> "walk-up apartment building", "D4" -> "co-op apartment building". */
+export const buildingClass = (c: string | null | undefined) =>
+  coopClass(c) ? "co-op apartment building" : c ? CLASS[c[0]!.toUpperCase()] ?? null : null;
 
 export const LAND_USE: Record<string, string> = {
   "1": "One and two family", "2": "Multi-family walk-up", "3": "Multi-family elevator", "4": "Mixed residential and commercial",

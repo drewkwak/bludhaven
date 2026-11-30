@@ -410,12 +410,16 @@ async function entityOf(
       };
     }
     const { lot, place } = b;
+    // An official landmark goes by its name, the same as its building page (QA-206): "Empire State
+    // Building", with the tax lot's "338 5th Avenue" beside it.
+    const named = b.status?.landmark?.landmark?.trim() || undefined;
     return {
       b,
       e: {
         ref,
         key,
-        title: buildingTitle(b),
+        title: named ?? buildingTitle(b),
+        ...(named ? { listed: buildingTitle(b) } : {}),
         where: [place.ntaName, `${place.borough}${lot.z ? ` ${lot.z}` : ""}`]
           .filter(Boolean)
           .join(", "),
