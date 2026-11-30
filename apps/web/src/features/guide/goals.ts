@@ -21,12 +21,12 @@ export const GOALS: Goal[] = [
   {
     id: "building",
     tab: "A building",
-    short: "complaints, repairs, pests",
-    before: "Is",
-    after: "a good building to rent in?",
+    short: "what you might not know",
+    before: "What should I know about",
+    after: "?",
     example: "1 Stuyvesant Oval, Manhattan",
     label: "Type an address",
-    hint: "Complaints, repairs, pests and who owns it, compared with buildings like it.",
+    hint: "Open problems, pests, rent stabilization, flooding, sunlight and who owns it, most important first.",
   },
   {
     id: "sun",
@@ -109,7 +109,7 @@ export const isWholeQuestion = (blank: string) => WHOLE_RE.test(blank.trim());
 /** A goal's example as the whole question it puts in the guide's box: "Is Bushwick safe?". */
 export function exampleOf(g: Goal): string {
   const q = questionFor(g.id, g.example);
-  return `${q.charAt(0).toUpperCase()}${q.slice(1)}${/[?]$/.test(q) || g.id === "compare" ? "" : "?"}`;
+  return `${q.charAt(0).toUpperCase()}${q.slice(1)}${/[?]$/.test(q) || g.id === "compare" || g.id === "building" ? "" : "?"}`;
 }
 
 /** The question a goal sends: the sentence with the blank filled, in the words Ask expects. */
@@ -120,7 +120,7 @@ export function questionFor(id: GoalId, blank: string): string {
   if (id === "safe" && /\bnear\b/i.test(b)) return /\bsafe/i.test(b) ? b : `is it safe ${b}`;
   switch (id) {
     case "building":
-      return `is ${b} a good building to rent in?`;
+      return b;
     case "sun":
       return `how much sun does ${b} get?`;
     case "safe":

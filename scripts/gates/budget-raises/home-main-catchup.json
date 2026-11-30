@@ -1,0 +1,4 @@
+{
+  "reason": "Main's / sat at 250.5 / 250 KB JS and 283.5 / 283 total after #282 and #284 merged, failing G15 for every open PR; the home report PR (#280) adds only a URL anchor to /. +1 KB JS and total buys back the half-kilobyte main grew past.",
+  "routes": { "/": { "js": 1, "total": 1 } }
+}

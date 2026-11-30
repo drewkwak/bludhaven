@@ -153,12 +153,12 @@ test("the sunlight example opens the building's sunlight on its own, with everyt
   await expect(page.locator("#card")).toBeVisible();
 });
 
-test("an address typed in the guide opens that building", async ({ page }) => {
+test("an address typed in the guide opens that home's report", async ({ page }) => {
   await open(page, "/");
   const guide = page.getByRole("region", { name: "Start here" });
   await guideBox(guide).fill("1 Stuyvesant Oval");
   await guideBox(guide).press("Enter");
-  await expect(page).toHaveURL(/\/b\/1009720001/, { timeout: 15_000 });
+  await expect(page).toHaveURL(/\/b\/1009720001\?.*#home-report$/);
 });
 
 test("Explore the data opens the full workspace", async ({ page }) => {
