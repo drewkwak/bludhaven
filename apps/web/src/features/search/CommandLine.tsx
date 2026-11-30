@@ -1,7 +1,7 @@
 // The command line: ask in plain words, see how the question was understood as one editable line.
 // The parse line is drawn from URL state, never from the question text, so changing the year,
 // lens or layers rewrites it at once. ⌘K focuses the query from anywhere.
-import { measuresAsked, placeOf, stackOnto } from "../../lib/stack";
+import { measuresAsked, placeOf, shownPlace, stackOnto } from "../../lib/stack";
 import { measuresOf } from "../../lib/profileRef";
 import { relateQuery } from "../../lib/measures";
 import { BackButton } from "../shell/BackButton";
@@ -204,15 +204,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       setNote(null);
       return onPlace(a, { q: a.name });
     }
-    // The place on screen, for "here" and "my block" (QA-146): the one selected area, else the focus.
-    const shown = ((): Parsed["place"] => {
-      const ref = search.sel.length === 1 ? search.sel[0] : search.focus && !search.focus.includes("+") && !search.focus.includes(",") ? search.focus : undefined;
-      const [kind, id] = (ref ?? "").split(":") as [string, string | undefined];
-      const t = kind === "tract" && id ? places?.tract[id] : undefined;
-      if (t) return { kind: "tract", id: id!, name: `${t[0]}, ${t[2]}`, center: [t[3], t[4]] };
-      const n = kind === "nta" && id ? places?.nta[id] : undefined;
-      return n ? { kind: "nta", id: id!, name: n[0], center: [n[2], n[3]] } : undefined;
-    })();
+    // The place on screen, for "here" and "my block" (QA-146) and a measure typed alone (QA-156).
+    const shown = shownPlace(search, places);
     const p = parseQuestion(text, places, shown);
     // "Who lives here", "ethnic makeup": the place's People here block (census race and origin).
     if (PEOPLE_RE.test(text) && !Object.keys(p.patch).length) {

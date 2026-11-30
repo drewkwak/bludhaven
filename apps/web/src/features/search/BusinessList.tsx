@@ -179,9 +179,11 @@ export function BusinessSuggest({
   );
 }
 
+// Slides in without fading: the list remounts as results arrive while typing, and a fade caught
+// part way left it see-through over the map caption (QA-164).
 const enter = stylex.keyframes({
-  from: { opacity: 0, transform: "translateY(-4px)" },
-  to: { opacity: 1, transform: "none" },
+  from: { transform: "translateY(-4px)" },
+  to: { transform: "none" },
 });
 
 const s = stylex.create({

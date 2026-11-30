@@ -44,7 +44,9 @@ export const DATASET_WORDS: [RegExp, string, string?][] = [
   [/ (child ?care|daycare) /, "childcare"],
   [/ (storefront|storefronts|vacant stores?|vacancies) /, "storefronts"],
   [/ (energy|emissions|ll84) /, "energy"],
-  [/ (licen[cs]es?|businesses|smoke shops?|vape|tobacco) /, "dcwp"],
+  // Only the whole licenses set: a kind of business ("smoke shops", "laundromats") is one of DCWP's
+  // categories, which Ask matches against the catalog's full list and draws as dots (ADR 0030, QA-166).
+  [/ (licen[cs]es?|businesses) /, "dcwp"],
   [/ (eviction|evictions|marshal) /, "evictions"],
   [/ (affordable|housing new york|subsidized) /, "affordable"],
   [/ (dob violations?|building violations?) /, "dobviol"],

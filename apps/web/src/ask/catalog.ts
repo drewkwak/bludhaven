@@ -155,6 +155,12 @@ export function datasetScore(d: AskDataset, words: string): number {
   return s;
 }
 
+/**
+ * Only the datasets a question names by one of their own plain words: a word that merely appears in
+ * a name ("new york" in Green New York's loan portfolio, for "who is the mayor of new york") is not a match.
+ */
+export const namedDatasets = (cat: AskCatalog, words: string, n = 5) => findDatasets(cat, words, n).filter((d) => datasetScore(d, words) >= 3);
+
 /** Words-overlap search over the catalog, for the model's find_datasets tool. */
 export function findDatasets(cat: AskCatalog, words: string, n = 5): AskDataset[] {
   const scored = cat.datasets.map((d) => [d, datasetScore(d, words)] as const).filter(([, s]) => s > 0);
