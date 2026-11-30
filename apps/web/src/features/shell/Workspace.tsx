@@ -571,7 +571,9 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   // The view goes with a follow-up, and with "my neighborhood" or "here" when a place is selected,
   // so the model reads which place is meant.
   const runAskRef = useRef<((q: string, deep?: boolean, turnstile?: string, via?: AskVia) => void) | null>(null);
-  const askModel = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed", from: ViewSearch = search) => {
+  // `kept`: a built-in answer already on screen for a follow-up; when the models can't add to it (the
+  // daily limit, no plan, an error), that answer stays, with no card over it, so a follow-up never dead-ends.
+  const askModel = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed", from: ViewSearch = search, kept = false) => {
     askCtl.current?.abort();
     if (deep && !turnstile) track("deep");
     const ctl = (askCtl.current = new AbortController());
@@ -583,6 +585,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       .then((a) => {
         if (ctl.signal.aborted) return;
         void loadPool(ctl.signal).then((p) => { if (p) setPool(p); });
+        if (kept && (a.refusal || a.how.route === "fallback")) { askFor.current = undefined; setAsk(null); return; }
         askedRef.current = { q, how: a.how };
         if (Object.keys(a.search).length) {
           const next = parseSearch(a.search);
@@ -643,7 +646,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       })
       .catch((e: unknown) => {
         if (ctl.signal.aborted) return;
-        if (e instanceof ChallengeError) setAsk({ status: "checking", q, deep, sitekey: e.sitekey });
+        if (kept) { askFor.current = undefined; setAsk(null); }
+        else if (e instanceof ChallengeError) setAsk({ status: "checking", q, deep, sitekey: e.sitekey });
         else setAsk({ status: "error", q, error: e instanceof Error ? e.message : "Ask failed" });
       });
   }, [navUrl, search, places]);
@@ -678,8 +682,14 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         if (ctl.signal.aborted) return;
         // A follow-up whose added words the built-in answer doesn't read ("…, at night", "why …")
         // would come back as the answer already on screen: the models answer it with those words.
+        // The built-in answer stays on screen meanwhile, and stays if they can't (the daily limit).
         const same = r?.kind === "query" && !!from.query && from.q !== q && following.current === q && JSON.stringify(serializeQuery(r.query)) === JSON.stringify(serializeQuery(from.query));
-        if (same) return askModel(q, deep, turnstile, via, ctx);
+        if (same) {
+          const { viewOfQuery } = await qv;
+          if (ctl.signal.aborted) return;
+          navUrl({ ...viewOfQuery(r.query, boot.root.datasets), query: r.query, q }, { push: false, fresh: true });
+          return askModel(q, deep, turnstile, via, ctx, true);
+        }
         if (!r) {
           if (await addressFallback(q, ctl.signal).catch(() => false)) return;
           if (ctl.signal.aborted) return;

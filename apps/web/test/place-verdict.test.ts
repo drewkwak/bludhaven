@@ -79,6 +79,12 @@ test("the call: one measure decides alone; with several, two leaning one way do"
   expect(placeCall([same, same])).toBe("typical");
   expect(placeReasons([w, same])).toMatch(/^about 2 times the typical neighborhood's rate of a per resident$/);
   expect(placeReasons([same])).toBe("about the typical neighborhood's rate of c per resident");
+  // Far from the middle but not in the top third: said by where it stands, not as "2.6 times" beside "not clearly worse" (QA-284).
+  const spread = [...Array.from({ length: 12 }, (_, i) => ({ id: `L${i}`, n: 10, den: 10000 })), ...Array.from({ length: 9 }, (_, i) => ({ id: `H${i}`, n: 100 + i * 10, den: 10000 }))];
+  const far = readMeasure("r", "inspections that found rats", spread, ["H0"])!;
+  expect(far.side).toBe("same");
+  expect(far.ratio).toBeGreaterThan(1.25);
+  expect(placeReasons([far])).toMatch(/^more inspections that found rats per resident than \d+% of 20 other neighborhoods, though not among the highest$/);
   // "Mixed" needs something on each side: one worse and two the same is a "no" (St. George, cause R).
   expect(placeCall([w, same, same])).toBe("no");
   // Praise needs two better measures; one quiet measure is "typical".

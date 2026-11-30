@@ -1,0 +1,87 @@
+import { afterEach, expect, test } from "bun:test";
+import { localRoute, type LocalCtx } from "../src/lib/askLocal";
+
+// A judgment asked of two places ("is Bushwick vs Greenpoint safe", or the follow-up "compare to
+// Greenpoint") opens the side by side on that judgment's measures, and a "where" turn after a
+// judgment maps its measure by tract inside the place (QA-282, QA-283). Served from a stub bucket.
+const real = globalThis.fetch;
+afterEach(() => {
+  globalThis.fetch = real;
+});
+const places = {
+  tract: { "36047000100": ["Census tract 1", "BK0401", "Brooklyn", -73.92, 40.7] },
+  nta: {
+    BK0101: ["Greenpoint", "Brooklyn", -73.95, 40.73],
+    BK0401: ["Bushwick (West)", "Brooklyn", -73.93, 40.7],
+    BK0402: ["Bushwick (East)", "Brooklyn", -73.91, 40.69],
+    MN1001: ["Harlem (South)", "Manhattan", -73.95, 40.81],
+  },
+  borough: { "36047": ["Brooklyn", -73.95, 40.65], "36061": ["Manhattan", -73.97, 40.78] },
+  zip: {},
+};
+const files: Record<string, unknown> = { "geo/places.json": places };
+const serve = () => {
+  globalThis.fetch = (async (u: string | URL) => {
+    const m = /\/pub\/(.*)$/.exec(String(u));
+    const body = m ? files[m[1]!] : undefined;
+    return body ? Response.json(body) : new Response("", { status: 404 });
+  }) as typeof fetch;
+};
+const ds = (name: string) => ({ version: "v", manifest: `manifests/${name}.json` });
+const ctx = {
+  boot: {
+    root: {
+      datasets: {
+        geo: ds("geo"),
+        around: ds("around"),
+        acs: ds("acs"),
+        nypd: ds("nypd"),
+        shootings: ds("shootings"),
+        collisions: ds("collisions"),
+        rodents: ds("rodents"),
+      },
+    },
+    datasets: { geo: { files: { places: "geo/places.json" } } },
+  },
+  search: { sel: [], focus: undefined, query: undefined },
+  routes: {},
+  signal: new AbortController().signal,
+  onStep: () => {},
+} as unknown as LocalCtx;
+const measures = (r: Awaited<ReturnType<typeof localRoute>>) =>
+  r?.kind === "query"
+    ? r.query.measures.map((m) => ("dataset" in m ? `${m.dataset}${m.cat ? `.${m.cat}` : ""}` : m.preset))
+    : undefined;
+const entities = (r: Awaited<ReturnType<typeof localRoute>>) =>
+  r?.kind === "query" ? r.query.entities.map((e) => e.id) : undefined;
+
+test("a judgment asked of two places is the side by side on its measures", async () => {
+  serve();
+  for (const q of [
+    "is Bushwick vs Greenpoint safe",
+    "is Bushwick safer than Greenpoint",
+    "crime in Bushwick vs Greenpoint",
+  ]) {
+    const r = await localRoute(q, ctx);
+    expect(r?.kind).toBe("query");
+    expect(measures(r)).toEqual(["nypd.felony", "shootings", "collisions.pedestrians_injured"]);
+    expect(entities(r)).toEqual(["BK0401", "BK0402", "BK0101"]);
+  }
+  expect(measures(await localRoute("rats in Bushwick vs Greenpoint", ctx))).toEqual([
+    "rodents.failed-for-rat-activity",
+  ]);
+  // With no judgment, every renter measure, as before.
+  expect(measures(await localRoute("Bushwick vs Greenpoint", ctx))).toEqual(["all"]);
+});
+
+test('a "where" turn after a judgment maps its measure by tract inside the place', async () => {
+  serve();
+  const r = await localRoute("is Bushwick safe, where exactly", ctx);
+  expect(r?.kind).toBe("href");
+  const u = new URL(r?.kind === "href" ? r.href : "", "http://x");
+  expect(u.searchParams.get("focus")).toBe("nta:BK0401+BK0402");
+  expect(u.searchParams.get("level")).toBe("tract");
+  expect(u.searchParams.get("layers")).toBe("nypd,boro");
+  expect(u.searchParams.get("cat")).toBe("felony");
+  expect(u.searchParams.get("q")).toBe("is Bushwick safe, where exactly");
+});
