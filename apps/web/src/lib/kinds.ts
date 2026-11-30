@@ -97,10 +97,14 @@ const KIND_WORDS: [RegExp, string[]][] = [
   [/home improvement/, ["contractor", "home improvement"]],
   [/employment agency/, ["employment agency", "job agency", "staffing"]],
   [/sightseeing|tour/, ["tour bus", "sightseeing"]],
+  [/street fair/, ["street fair"]],
 ];
 
-/** Label words too generic to name a category on their own. */
-const GENERIC = new Set(["dealer", "dealers", "retail", "business", "businesses", "license", "licenses", "service", "services", "general", "vendor", "vendors", "store", "stores", "shop", "shops", "other", "industry", "contractor"]);
+/**
+ * Label words too generic to name a category on their own. Street and place words are in every
+ * address and street name ("Flushing Main Street" is not a "Temporary Street Fair Vendor Permit").
+ */
+const GENERIC = new Set(["street", "avenue", "boulevard", "place", "square", "plaza", "parkway", "terrace", "dealer", "dealers", "retail", "business", "businesses", "license", "licenses", "service", "services", "general", "vendor", "vendors", "store", "stores", "shop", "shops", "other", "industry", "contractor"]);
 const stem = (w: string) => w.replace(/ies$/, "y").replace(/(?<=[a-z]{3})s$/, "");
 const plain = (s: string) => ` ${s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
 
