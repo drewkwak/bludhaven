@@ -71,3 +71,23 @@ export function subwayHash(hash: string): { st?: string; from?: P; walk?: number
     ...(Number.isFinite(w) && w > 0 ? { walk: Math.round(w) } : {}),
   };
 }
+
+const WALK_M_PER_MIN = 80;
+/** Street detour over a straight line, as the transit answers use. */
+const DETOUR = 1.3;
+
+/** The station complex nearest a point (lon, lat), with its walk in minutes; null when there are none. */
+export function nearestStation(
+  at: P,
+  stations: readonly StationRow[],
+): { id: string; name: string; lines: string; at: P; m: number; walk: number } | null {
+  let best: StationRow | null = null;
+  let bm = Infinity;
+  const k = Math.cos((at[1] * Math.PI) / 180);
+  for (const s of stations) {
+    const m = Math.hypot((s[3] - at[0]) * 111_320 * k, (s[4] - at[1]) * 110_540);
+    if (m < bm) [best, bm] = [s, m];
+  }
+  if (!best) return null;
+  return { id: best[0], name: best[1], lines: best[2], at: [best[3], best[4]], m: bm, walk: Math.max(1, Math.round((bm * DETOUR) / WALK_M_PER_MIN)) };
+}
