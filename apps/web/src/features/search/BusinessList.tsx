@@ -84,7 +84,7 @@ export function BusinessSuggest({
   place?: string;
   /**
    * The places the text names or starts to name ("bedford-stuy"): rows above every business, the first
-   * chosen, so Enter opens the neighborhood, not a business with its name (Andrew, Nov 30).
+   * chosen, so Enter opens the neighborhood, not a business with its name.
    */
   places?: PlaceTyped[];
   onPlace?: (go: string) => void;

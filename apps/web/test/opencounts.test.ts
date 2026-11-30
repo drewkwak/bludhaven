@@ -15,4 +15,8 @@ describe("openCounts", () => {
     expect(openCounts(lot, null).all).toBe(12);
     expect(openCounts(lot, {}).all).toBe(12);
   });
+  test("class I orders are not counted as open violations (spot-check)", () => {
+    expect(openCounts(lot, { C: 1, I: 4 })).toEqual({ all: 1, c: 1, b: 0, a: 0 });
+    expect(openCounts(lot, { I: 4 }).all).toBe(0);
+  });
 });

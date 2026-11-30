@@ -74,11 +74,14 @@ export async function buildLotSun(opts: { force?: boolean; limit?: number } = {}
       // A child exits as a process does, on its own once told there is no more work.
       let finished = false;
       let onMessage: (m: WorkOut) => void = () => {};
-      const w = Bun.spawn(["bun", "--env-file=/dev/null", fileURLToPath(new URL("./lotsun.work.ts", import.meta.url))], {
-        stdio: ["ignore", "inherit", "inherit"],
-        env: process.env,
-        ipc: (m: WorkOut) => onMessage(m),
-      });
+      const w = Bun.spawn(
+        ["bun", "--env-file=/dev/null", fileURLToPath(new URL("./lotsun.work.ts", import.meta.url))],
+        {
+          stdio: ["ignore", "inherit", "inherit"],
+          env: process.env,
+          ipc: (m: WorkOut) => onMessage(m),
+        },
+      );
       w.send({ t: "init", lotsDir, cellsDir, days } satisfies WorkIn);
       return new Promise<void>((done, fail) => {
         const next = () => {
@@ -89,7 +92,9 @@ export async function buildLotSun(opts: { force?: boolean; limit?: number } = {}
             w.send({ t: "stop" } satisfies WorkIn);
           }
         };
-        void w.exited.then((code) => (finished && code === 0 ? done() : fail(new Error(`lotsun worker exited with ${code}`))));
+        void w.exited.then((code) =>
+          finished && code === 0 ? done() : fail(new Error(`lotsun worker exited with ${code}`)),
+        );
         onMessage = (m: WorkOut) => {
           if (m.t === "done") return next();
           const got = Object.keys(m.lots).length;

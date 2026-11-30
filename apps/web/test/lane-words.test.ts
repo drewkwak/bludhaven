@@ -1,4 +1,4 @@
-// The building page names records in words, not agency initials (Karen round 29): the timeline, the
+// The building page names records in words, not agency initials: the timeline, the
 // opening line and the record box all read PLAIN_LANES.
 import { expect, test } from "bun:test";
 import { BUILDING_LANES } from "@bludhaven/schema/building";

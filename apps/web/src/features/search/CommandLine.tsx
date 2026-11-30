@@ -1,13 +1,13 @@
 // The command line: ask in plain words, see how the question was understood as one editable line.
 // The parse line is drawn from URL state, never from the question text, so changing the year,
 // lens or layers rewrites it at once. ⌘K focuses the query from anywhere.
+import { boroughOfZip, listingAddress } from "../../lib/listing";
 import { placesTyped } from "../../lib/placeTyped";
 import { addressInPlace, inSeveralBoroughs } from "../../lib/addressTail";
 import { measuresAsked, placeOf, shownPlace, stackOnto } from "../../lib/stack";
 import { measuresOf } from "../../lib/profileRef";
 import { PEOPLE_RE } from "../../lib/people";
 import { relateQuery } from "../../lib/measures";
-import { BackButton } from "../shell/BackButton";
 import * as stylex from "@stylexjs/stylex";
 import type { Here } from "../../lib/handoff";
 import { aboutPage } from "../../lib/aboutPage";
@@ -117,7 +117,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     if (q === picked.current || !looksLikeAddress(q) || q.trim().length < 4 || addressesIn(q, 2).length > 1 || zipTopic(q, places?.zip, (t) => addressesIn(t).length > 0)) return setHits([]);
     const ctl = new AbortController();
     const t = setTimeout(() => {
-      fetch(`/api/v1/search?v=2&q=${encodeURIComponent(q)}`, { signal: ctl.signal })
+      fetch(`/api/v1/search?v=2&q=${encodeURIComponent(listingAddress(q) ?? q)}`, { signal: ctl.signal })
         .then((r) => (r.ok ? (r.json() as Promise<{ data: AddressHit[] }>) : { data: [] as AddressHit[] }))
         // Not in our address points (a number inside a building's range, like "341 8th Ave", or "1000
         // Richmond Terrace" whose points are 1000A to 1000V): the city's geocoder, this very address only (QA-198).
@@ -189,10 +189,28 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       if (named) { trackQuestion("parse", text); setNote(null); return pageLoad(`/b/${named.bbl}#home-report`); }
     }
     // A place typed part way or in a spelling the parser doesn't know ("bedford-stuy"), sent before its
-    // row was chosen: that place, the row the list puts first (Andrew, Nov 30).
+    // row was chosen: that place, the row the list puts first.
     if (places && !looksLikeAddress(text) && !parseQuestion(text, places).place) {
       const row = placesTyped(text, places)[0];
       if (row) text = row.go;
+    }
+    // A corner ("1st and 17th", "Atlantic and Flatbush"): the map around it, from the corner table.
+    // Never two places ("Williamsburg and Bushwick") or a question with a measure in it.
+    // Short on both sides and not a question, so "is it safe at night" never reads as a corner.
+    const two = !looksLikeAddress(text) && places && !/[?]|^\s*(is|are|can|how|what|where|which|who|why|when|show|compare)\b/i.test(text)
+      ? (await import("../../lib/corner")).cornerOf(text)?.filter((x) => x.trim().split(/\s+/).length <= 4) : undefined;
+    if (two?.length === 2 && places && !two.every((x) => parseQuestion(x, places).place) && !parseQuestion(text, places).patch.layers) {
+      const c = await import("../../lib/corner").then((m) => m.cornerTyped(boot, text), () => undefined);
+      if (c && "which" in c) return setNote(`${c.label} is in ${boroughList(c.which)}. Add the borough, like "${c.label}, ${c.which[0]}".`);
+      if (c) {
+        const id = (await import("../../lib/namedPlaces")).nearestTract([c.spot.lon, c.spot.lat], places);
+        const t = id ? places.tract[id] : undefined;
+        if (id && t) {
+          trackQuestion("parse", text, `tract:${id}`);
+          setNote(null);
+          return onPlace({ kind: "tract", id, name: `${t[0]}, ${t[2]} (around ${c.spot.label})`, center: [c.spot.lon, c.spot.lat] }, { q: text });
+        }
+      }
     }
     // A measure around an address ("rat complaints near 350 5th Ave"): the measure, for the census
     // tract the address is in, selected the same as a picked address (QA-198). The text stays as typed.
@@ -214,12 +232,18 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     // goes to Ask, which finds the buildings (lib/askLocal): not the address search, not the map parse.
     // So does the owner of a building asked by its name ("who is the landlord of Stuyvesant Town", QA-210).
     // An address with its neighborhood after it ("8911 Merrick Blvd Jamaica") is just the address, in that borough.
+    // A listing's address ("30 Rockefeller Plaza, Unit 5, New York NY 10020"): the street and its borough.
+    const listing = listingAddress(text);
+    if (listing) text = listing;
     const inPlace = places ? addressInPlace(text, places) : undefined;
     if (inPlace) text = inPlace;
     if ((forceAsk && !looksLikeAddress(text)) || asksAboutAddress(text) || namedBuilding(text) || ownerOfName(text)) { setNote(null); return onAsk(text.trim()); }
     // A ZIP code alone ("11216", "zip 11216") opens its page.
     const zip = zipOnly(text);
     if (zip) {
+      // A ZIP for one building or for post office boxes (10118 is the Empire State Building's) has no area of its own.
+      if (places?.zip && !places.zip[zip] && boroughOfZip(zip))
+        return setNote(`${zip} is a New York City ZIP for a single building or for post office boxes, so it has no area to show. Type the street address instead.`);
       if (places?.zip && !places.zip[zip]) return setNote(`${zip} isn't a New York City ZIP code.`);
       trackQuestion("parse", text, `zip:${zip}`);
       setNote(null);
@@ -471,7 +495,6 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       <div {...stylex.props(s.brand)}>
         <i aria-hidden="true" {...stylex.props(s.mark)} />
         <h1 {...stylex.props(s.h1)}><a href="/" {...stylex.props(s.name)}>bludhaven<span {...stylex.props(s.srOnly)}>: New York City public data</span></a></h1>
-        <span {...stylex.props(s.back)}><BackButton /></span>
         {level0 ? <Link sx={s.lyr} onClick={() => nav({ rail: true }, { push: true })}>Layers</Link> : null}
       </div>
       <div {...stylex.props(s.q)}>
@@ -577,7 +600,6 @@ const s = stylex.create({
   h1: { margin: 0, fontSize: "inherit", fontWeight: "inherit", lineHeight: "inherit" },
   srOnly: { position: "absolute", width: "1px", height: "1px", margin: "-1px", padding: 0, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", borderWidth: 0 },
   name: { fontWeight: t.w600, fontSize: "15px", letterSpacing: "-0.01em", color: color.fg, textDecoration: "none" },
-  back: { marginLeft: "16px", display: { default: "inline-flex", [media.phone]: "none" } },
   lyr: { marginLeft: "auto", display: { default: "inline-block", [media.phone]: "none" } },
   q: { display: "flex", flexDirection: "column", justifyContent: "center", paddingInline: { default: "18px", [media.phone]: "16px" }, paddingBottom: { default: 0, [media.phone]: "4px" },
     minWidth: 0, gridColumn: { default: "auto", [media.phone]: "1 / -1" } },

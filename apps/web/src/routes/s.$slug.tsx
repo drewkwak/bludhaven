@@ -14,7 +14,7 @@ export const Route = createFileRoute("/s/$slug")({
     return seoHead(
       siteOf(matches),
       st
-        ? { title: st.title, description: st.lede, path: path(st.slug), type: "article", noindex: !st.approved }
+        ? { title: st.title, description: st.lede, path: path(st.slug), image: `/og/s/${encodeURIComponent(st.slug)}.png`, imageAlt: st.title, type: "article", noindex: !st.approved }
         : { title: "No such study", description: "This study does not exist.", path: path(params.slug), noindex: true },
     );
   },

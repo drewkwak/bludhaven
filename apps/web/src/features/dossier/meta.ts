@@ -5,7 +5,7 @@ import type { BuildingView, PlaceView } from "./types";
 
 /**
  * The name a building goes by, when it has one: an official landmark's (Empire State Building, QA-206),
- * else a residential complex's (Stuyvesant Town, Karen round 28).
+ * else a residential complex's (Stuyvesant Town).
  */
 export const lotName = (st: BuildingView["status"]) =>
   st?.landmark?.landmark?.trim() || st?.named?.name?.trim() || undefined;

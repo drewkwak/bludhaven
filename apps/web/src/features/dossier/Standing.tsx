@@ -64,12 +64,14 @@ export function StandRow({ s: st, title, of, name, stack = false, hideValue = fa
           <line x1={X(typical)} x2={X(typical)} y1={RAMP_Y - 4} y2={RAMP_Y + RAMP_H + 4} vectorEffect="non-scaling-stroke" {...stylex.props(s.typ)} />
           <line x1={X(st.value)} x2={X(st.value)} y1={RUG_T - 6} y2={RAMP_Y + RAMP_H + 2} vectorEffect="non-scaling-stroke" {...stylex.props(s.me, within && s.meWithin)} />
         </svg>
-        <span {...stylex.props(s.meL)} style={{ left: `${pctX}%`, transform: `translateX(${pctX > 82 ? "-100%" : pctX < 18 ? "0" : "-50%"})` }}>
+        {/* Each label slides along its own width as its point moves (all left of it at 0%, all right at 100%),
+            so it never runs past either end of the plot and widens the panel into a sideways scroll. */}
+        <span {...stylex.props(s.meL)} style={{ left: `${pctX}%`, transform: `translateX(-${pctX}%)` }}>
           {name} <b {...stylex.props(s.meV)}>{ordinal(st.pct)}</b>
         </span>
         {/* An axis end gives way to the typical label when they would touch. */}
         {typX >= 16 ? <span {...stylex.props(s.axL)}>{short(st, d0)}</span> : null}
-        <span {...stylex.props(s.typL)} style={{ left: `${typX}%`, transform: `translateX(${typX < 8 ? "0" : typX > 92 ? "-100%" : "-50%"})` }}>typical {short(st, typical)}</span>
+        <span {...stylex.props(s.typL)} style={{ left: `${typX}%`, transform: `translateX(-${typX}%)` }}>typical {short(st, typical)}</span>
         {typX <= 84 ? <span {...stylex.props(s.axR)}>{short(st, d1)}</span> : null}
       </div>
     </div>

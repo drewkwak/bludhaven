@@ -95,6 +95,7 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
   const areaThen = areaAt(r.from, y0);
   const whose = own ? "the neighborhood's median rent" : "the typical tract's rent";
   const cityNow = yi >= 0 ? series!.city[yi] : null;
+  const tractNow = yi >= 0 ? series!.area[yi] : null;
   const cityThen = y0 >= 0 ? series!.city[y0] : null;
   const areaGrowth = areaNow && areaThen ? (areaNow / areaThen - 1) * 100 : null;
   const cityGrowth = cityNow && cityThen ? (cityNow / cityThen - 1) * 100 : null;
@@ -163,7 +164,9 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
             format={(v) => usd(v)}
             gaps={[[2000, 2009]]}
             onPick={(y) => nav({ year: y })}
-            summary={`Typical tract's median gross rent ${dollars}. ${areaNow ? `Here ${usd(areaNow)} in ${per(r.year)}` : ""}${cityNow ? `, city ${usd(cityNow)}` : ""}.`}
+            // The line drawn is the typical tract (series.area), so the note quotes that, not the
+            // neighborhood-wide median the takeaways use for change (QA-248: "$1,418" above, "Here $1,572" here).
+            summary={`Typical tract's median gross rent ${dollars}. ${tractNow ? `Here ${usd(tractNow)} in ${per(r.year)}` : ""}${cityNow ? `, city ${usd(cityNow)}` : ""}.`}
           />
         ) : <div {...stylex.props(d.sk)} />}
         <p {...stylex.props(d.note)}>Click the chart to move the map's year. {r.basis === "nominal" ? "" : `${rent.base_year} dollars, CPI-U New York area. `}No tract data from 2001 to 2008.</p>

@@ -107,3 +107,14 @@ export function lossWords(h: number): string {
 /** DOB's own page for a job: BIS jobs (nine digits) have one; DOB NOW jobs are looked up on its public portal. */
 export const dobJobUrl = (job: string) =>
   /^\d{9}$/.test(job) ? `https://a810-bisweb.nyc.gov/bisweb/JobsQueryByNumberServlet?passjobnumber=${job}` : /^[A-Z]\d{8}$/.test(job) ? "https://a810-dobnow.nyc.gov/publish/Index.html#!/" : null;
+
+/**
+ * Hours of daylight to the quarter hour ("9¼"): sunrise to sunset is a clock span the sun view shows
+ * to the minute, so a half-hour rounding read wrong beside it (QA r67b: 7:17 AM to 4:32 PM said "9½").
+ */
+export function daylightHours(up: number): string {
+  const q = Math.round(up * 4) / 4;
+  const whole = Math.floor(q);
+  const part = ["", "¼", "½", "¾"][Math.round((q - whole) * 4)]!;
+  return `${whole || (part ? "" : "0")}${part}`;
+}

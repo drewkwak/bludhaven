@@ -20,6 +20,7 @@ import { useEncoding } from "../../lib/encoding";
 import { bivariate } from "../../lib/bivariate";
 import type { CameraSet } from "../../lib/cameras";
 import { LIVE_PATH, type TrafficCamsFile } from "../../lib/traffic";
+import type { SubwayMapFile } from "../../lib/subwayMap";
 import { pubJson } from "../../lib/pub";
 import { frame, inRank, rankablePlace, resolve, type Frame } from "../../lib/view";
 import { metricOf, parseFocus, tractsIn, trend } from "../../lib/stats";
@@ -156,7 +157,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   const [here, setHere] = useState<Here | null>(null);
   const [handed, setHanded] = useState<string | undefined>(undefined);
   // A search typed on a report arrives here first: "Searching…" covers the page, never the home guide,
-  // until the question has opened its page or its answer here (Andrew, Nov 30).
+  // until the question has opened its page or its answer here.
   const [waiting, setWaiting] = useState(!!handoff);
   const doneWaiting = useCallback(() => {
     if (isLeaving()) return;
@@ -322,6 +323,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   // Cameras asked about alone: the tracts stay uncolored under them, as for NYCHA developments.
   const camOnly = search.layers.includes("alpr") && !search.layers.includes("rent") && !evFrame && !paint && !search.steps.length;
   const liveOnly = search.layers.includes("trafficcams") && !search.layers.includes("rent") && !evFrame && !paint && !search.steps.length;
+  const subwayOnly = search.layers.includes("subwaymap") && !search.layers.includes("rent") && !evFrame && !paint && !search.steps.length;
   // Street cleaning curbs (ADR 0033): the curbs are the question, so the areas under them stay plain.
   const aspOnly = search.layers.includes("asp") && !search.layers.includes("rent") && !evFrame && !paint && !search.steps.length && !!boot.root.datasets.asp;
   // License-plate readers: a layer of pins, not areas, so it draws over whatever the map shows.
@@ -363,6 +365,13 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     if (!r.ok) throw new Error("NYC DOT's cameras didn't answer");
     return (await r.json()) as TrafficCamsFile;
   } : null, [liveOn]);
+  // The Subway layer: the subway set's map file (lines and stations), drawn over whatever the map shows.
+  const subwayOn = search.layers.includes("subwaymap");
+  const subwayMap = useAsync(subwayOn ? async () => {
+    const m = await loadManifest(boot.root, boot.datasets, "subwayfacts");
+    if (!m?.files?.map) throw new Error("no subway map in this build");
+    return pubJson<SubwayMapFile>(m.files.map);
+  } : null, [subwayOn]);
   const working = joinLit ?? inside ?? stepTracts;
   // Several measures lined up in one place (ADR 0028): small maps take the stage, the panel says how they pair.
   const several = measuresOf(search.query);
@@ -808,13 +817,13 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   // repeating the caption.
   const onePlace = paint?.kind === "points" && paint.points.length === 1;
   // An Ask answer that draws nothing (a refusal, the daily limit, a subject the data doesn't hold)
-  // leaves the city plain, not the default rent map, which read as the answer (Andrew, Nov 30).
+  // leaves the city plain, not the default rent map, which read as the answer.
   const askBlank = !!ask && (ask.status !== "done" || !Object.keys(ask.answer.search).length) && !paint && !search.query && !search.focus && !search.sel.length && search.layers.join() === "rent,boro";
   // "Who lives in Astoria" is answered by the People here block; there is no map of it, so the map
   // stays plain rather than showing rent nobody asked about (QA-172).
   const peopleAsked = !!search.q && PEOPLE_RE.test(search.q) && !search.query && search.layers.join() === "rent,boro";
   const legendOff = askBlank || peopleAsked || pinsAlone || simple && onePlace || simple && !paint && !!search.query && !search.focus && !search.sel.length && search.layers.join() === "rent,boro";
-  // The casefile sidebar is gone from the workspace (Andrew, Nov 30: "it just adds clutter"): Back
+  // The casefile sidebar is gone from the workspace, as clutter: Back
   // undoes one step and the map's chips show what is on it. It opens only when asked for (the
   // "Layers" link, a phone's sheet), for the data catalog and saved cases.
   const hasRail = !!search.rail && !simple;
@@ -824,7 +833,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   const answerEs = simple && !search.focus && search.query ? search.query.entities.filter((e) => e.kind !== "city") : undefined;
   const answerAtKey = answerEs?.length && answerEs.length <= 4 && answerEs.every((e) => e.kind === "nta") ? `nta:${answerEs.map((e) => e.id).join("+")}` : undefined;
   const answerAt = useMemo(() => (answerAtKey ? parseFocus(answerAtKey, places) : undefined), [answerAtKey, places]);
-  // Follow-ups (Andrew, Nov 30): the questions asked before stay above the answer as a short thread,
+  // Follow-ups: the questions asked before stay above the answer as a short thread,
   // and the box under it asks the next one about the same place (lib/followup, features/ask/FollowUp).
   // A question typed in the search box starts a new thread; Back to an earlier question trims it.
   // Kept for the tab's session, so a reload on a follow-up keeps the questions before it (QA re-test 58).
@@ -920,7 +929,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       {hasRail ? <Rail search={search} r={r} nav={nav} live={Object.keys(boot.root.datasets)} /> : null}
       </div>
       <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel && sel.kind !== "nycha" ? sel.id : null} onSelect={(id, add) => select(id, "map", add)} nav={nav}
-        focus={focus ?? answerAt} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame} paint={paint} encoding={encoding} cameras={camOn ? cameras : undefined} pins={pinsOn ? { v: pins!, shade: pinShade && !!evRaw, onShade: evRaw ? setPinShade : undefined } : undefined} live={liveOn ? { file: live.data, failed: !!live.error } : undefined} neutral={camOnly || liveOnly || aspOnly || legendOff} stack={several ? stack?.layer : null}
+        focus={focus ?? answerAt} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame} paint={paint} encoding={encoding} cameras={camOn ? cameras : undefined} pins={pinsOn ? { v: pins!, shade: pinShade && !!evRaw, onShade: evRaw ? setPinShade : undefined } : undefined} live={liveOn ? { file: live.data, failed: !!live.error } : undefined} subway={subwayOn ? { file: subwayMap.data, failed: !!subwayMap.error } : undefined} neutral={camOnly || liveOnly || subwayOnly || aspOnly || legendOff} stack={several ? stack?.layer : null}
         onAround={(a) => setAround({ ...a, level: (evFrame?.level ?? r.info.level) as AroundAt["level"] })} quiet={guide} simple={simple} />
       {several && !guide ? <Suspense fallback={null}><StackFeed boot={boot} places={places} focusId={severalAt} refs={several} onStack={setStack} /></Suspense> : null}
       {several && !guide && STACK_SIDE ? <Suspense fallback={null}><MeasureStage boot={boot} places={places} focusId={severalAt} refs={several} /></Suspense> : null}

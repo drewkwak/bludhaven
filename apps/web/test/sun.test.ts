@@ -141,3 +141,12 @@ test("words for the view", () => {
   expect(sideOf(0, -1)).toBe("south");
   expect(sideOf(1, 1)).toBe("north-east");
 });
+
+test("daylight is said to the quarter hour, as the sun view's clock shows it (QA r67b)", async () => {
+  const { daylightHours } = await import("../src/features/dossier/stage/hologram/days");
+  expect(daylightHours(9 + 15 / 60)).toBe("9¼");
+  expect(daylightHours(9.27)).toBe("9¼");
+  expect(daylightHours(15.1)).toBe("15");
+  expect(daylightHours(15.5)).toBe("15½");
+  expect(daylightHours(0.2)).toBe("¼");
+});

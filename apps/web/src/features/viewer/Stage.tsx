@@ -20,6 +20,8 @@ import type { EncodingView } from "../../lib/encoding";
 import type { CameraView } from "../../lib/cameras";
 import type { PinView } from "../../lib/kinds";
 import { camPoints, type TrafficCamsFile } from "../../lib/traffic";
+import { LINE_HEX } from "@bludhaven/ui/tokens/lines.stylex";
+import { station as stationOf, subwayFeatures, subwayHash, type MapStation, type SubwayMapFile } from "../../lib/subwayMap";
 import type { AreaState } from "@bludhaven/map";
 import type { Boot } from "../../lib/boot";
 import { headlineCube, loadCube, loadIds, loadLabels, loadManifest, loadPlaces } from "../../lib/data";
@@ -48,6 +50,7 @@ const Cameras = lazy(() => import("./Cameras").then((m) => ({ default: m.Cameras
 const Pins = lazy(() => import("./Pins").then((m) => ({ default: m.Pins })));
 const Curbs = lazy(() => import("../park/Curbs").then((m) => ({ default: m.Curbs })));
 const TrafficCams = lazy(() => import("../traffic/TrafficCams").then((m) => ({ default: m.TrafficCams })));
+const SubwayMap = lazy(() => import("../subway/SubwayMap").then((m) => ({ default: m.SubwayMap })));
 const Table = lazy(() => loadTable().then((m) => ({ default: m.Table })));
 
 export interface StageApi {
@@ -113,13 +116,15 @@ export const Stage = forwardRef<StageApi, {
   stack?: import("@bludhaven/map").StackLayer | null;
   /** NYC DOT's live traffic cameras (the trafficcams layer): the list, or failed when DOT didn't answer. */
   live?: { file?: TrafficCamsFile; failed: boolean };
+  /** The Subway layer (the subway set's map file): lines in their colors and stations to tap. */
+  subway?: { file?: SubwayMapFile; failed: boolean };
   /** Draw the areas uncolored: cameras asked about alone, or an answer that paints nothing of its own over the rent map (QA-106). */
   neutral?: boolean;
   /** Beside the first-timer guide (ADR 0027): the city drawn plain, with no data colors and no controls. */
   quiet?: boolean;
   /** The answer on its own (ADR 0029): the strip keeps the scale and the credit, not the instruments. */
   simple?: boolean;
-}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, paint, onAround, encoding, cameras, pins, stack, live, neutral: plain, quiet = false, simple = false }, ref) {
+}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, paint, onAround, encoding, cameras, pins, stack, live, subway, neutral: plain, quiet = false, simple = false }, ref) {
   const box = useRef<HTMLDivElement>(null);
   const stageEl = useRef<HTMLElement>(null);
   const mapRef = useRef<MapInst | null>(null);
@@ -135,6 +140,8 @@ export const Stage = forwardRef<StageApi, {
   const [hover, setHover] = useState<{ id: string; name: string; x: number; y: number; cell?: number } | null>(null);
   // The camera card: a clicked pin's index in the set, where it was clicked.
   const [tcam, setTcam] = useState<{ i: number; x: number; y: number } | null>(null);
+  const [sta, setSta] = useState<MapStation | null>(null);
+  const staRef = useRef<SubwayMapFile | undefined>(undefined);
   const [cam, setCam] = useState<{ i: number; x: number; y: number; streets?: string[] } | null>(null);
   const [pin, setPin] = useState<{ i: number; x: number; y: number } | null>(null);
   const [inst, setInst] = useState({ zoom: LANDING.zoom, lat: LANDING.center[1], lon: LANDING.center[0], bearing: 0, pitch: 0, cursor: undefined as [number, number] | undefined });
@@ -215,6 +222,10 @@ export const Stage = forwardRef<StageApi, {
         onTrafficCam: setTcam,
         onCurb: (c) => pickCurbAt(c ? c.i : null),
         onPin: setPin,
+        onStation: (c) => {
+          const f = staRef.current;
+          setSta(c && f?.stations[c.i] ? stationOf(f.stations[c.i]!) : null);
+        },
         onSelect: (id, add) => selectRef.current(id, add),
         onContext: (id, x, y) => {
           const b = box.current?.getBoundingClientRect();
@@ -318,6 +329,38 @@ export const Stage = forwardRef<StageApi, {
     addEventListener("keydown", esc, true);
     return () => removeEventListener("keydown", esc, true);
   }, [pin]);
+  // The Subway layer: the lines and stations; a link from a building page (#st=…&from=…) opens its
+  // station and draws the walk to it.
+  const subFile = subway?.file;
+  staRef.current = subFile;
+  const subFeatures = useMemo(() => (subFile ? subwayFeatures(subFile, LINE_HEX) : null), [subFile]);
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    m.setSubway(subFeatures);
+    if (!subFeatures) return setSta(null);
+    const h = subwayHash(location.hash);
+    const row = h.st ? subFile!.stations.find((x) => x[0] === h.st) : undefined;
+    if (row) setSta(stationOf(row));
+  }, [subFeatures, ready]);
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    const h = subwayHash(location.hash);
+m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) : null);
+    if (!sta) m.setSubwayLine(null);
+  }, [sta, ready, subFeatures]);
+  useEffect(() => {
+    if (!sta) return;
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      setSta(null);
+    };
+    addEventListener("keydown", esc, true);
+    return () => removeEventListener("keydown", esc, true);
+  }, [sta]);
+  const subwayLayer = search.layers.includes("subwaymap");
   const liveLayer = search.layers.includes("trafficcams");
   // Street cleaning curbs: drawn and explained by features/park/Curbs, loaded with the layer.
   const aspOn = search.layers.includes("asp") && !!boot.root.datasets.asp;
@@ -596,10 +639,13 @@ export const Stage = forwardRef<StageApi, {
         if (c) mapRef.current?.showCamera(i, [c[0], c[1]]);
       }} /></Suspense> : null}
       {pins && !cameras ? <Suspense fallback={null}><Pins v={pins.v} pin={pin} under={!!cap} shade={pins.shade} onShade={pins.onShade} onClose={() => setPin(null)} /></Suspense> : null}
+      {subway ? <Suspense fallback={null}><SubwayMap stations={subFile?.stations.length} open={sta} failed={subway.failed}
+        onLine={(g) => mapRef.current?.setSubwayLine(g)} onClose={() => setSta(null)} /></Suspense> : null}
       {aspOn && ready && mapRef.current ? <Suspense fallback={null}><Curbs boot={boot} m={mapRef.current} view={search.z ? `${search.z.zoom}/${search.z.lat}/${search.z.lon}` : ""} under={!!cap} /></Suspense> : null}
       {live ? <Suspense fallback={null}><TrafficCams file={live.file} failed={live.failed} cam={tcam} under={!!cap} stacked={!!cameras} onClose={() => setTcam(null)} /></Suspense> : null}
-      {quiet ? null : (
-        // NYC DOT's live cameras, one press from any map (Andrew: "I want people to be able to see this").
+      {quiet || search.view === "table" ? null : (
+        // Map buttons, so not over the table (they covered its column headers).
+        // NYC DOT's live cameras, one press from any map, so anyone can find them.
         // On the map's corner, not in the strip, which is full at laptop widths. Cameras alone, so the
         // panel and chips are about them, not the rent under them; off goes back to rent.
         <div {...stylex.props(s.corner, !!cap && s.liveBtnUnder)}>
@@ -617,6 +663,12 @@ export const Stage = forwardRef<StageApi, {
               Ⓟ Parking<span {...stylex.props(s.liveMore)}> rules</span>
             </button>
           ) : null}
+          {/* The subway over whatever the map shows. */}
+          <button type="button" aria-pressed={subwayLayer}
+            onClick={() => nav({ layers: subwayLayer ? search.layers.filter((l) => l !== "subwaymap") : [...search.layers, "subwaymap"] }, { push: true })}
+            aria-label="Subway map" {...stylex.props(s.modeBtn, s.liveBtn, subwayLayer && s.modeOn)}>
+            Subway
+          </button>
         </div>
       )}
       <div {...stylex.props(s.strip, quiet && s.gone)}>

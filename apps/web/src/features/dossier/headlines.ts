@@ -93,6 +93,8 @@ export const OLD_RECORD_YEARS = 10;
 export const STAB_STALE_YEARS = 5;
 /** A condo with fewer than this share of its homes ever sold on their own is rented out by an owner. */
 const CONDO_SOLD_SHARE = 0.25;
+/** A deed at or under this is a nominal transfer, not a sale (lotdeeds NOMINAL): "sold for $0" (spot-check, Nov 30). */
+const NOMINAL_DEED = 1000;
 /** A whole-building sale this recent is a headline. */
 const WHOLE_SALE_YEARS = 10;
 /** "$870 million", "$4.1 million", "$650,000". */
@@ -748,7 +750,7 @@ export function candidates(f: HomeFacts): Headline[] {
   const whole =
     f.sale || kind === "public" || kind === "coop" || kind === "condo"
       ? undefined
-      : f.deeds?.sales?.find(([d, usd, , pct]) => (pct == null || pct >= 100) && !partialSale(usd, homes) && yearsTo(d, end) <= WHOLE_SALE_YEARS);
+      : f.deeds?.sales?.find(([d, usd, , pct]) => (pct == null || pct >= 100) && usd > NOMINAL_DEED && !partialSale(usd, homes) && yearsTo(d, end) <= WHOLE_SALE_YEARS);
   if (whole) {
     const [d, usd, lots] = whole;
     const recent = yearsTo(d, end) <= WHOLE_SALE_YEARS / 2;
@@ -768,6 +770,8 @@ export function candidates(f: HomeFacts): Headline[] {
   if (f.planned && f.planned.distM <= 250) {
     const p = f.planned;
     const lower = lot.f != null && p.stories <= lot.f;
+    // "lower than this building's 6" for a 6-story plan read wrong (spot-check, Nov 30).
+    const than = lot.f != null && p.stories === lot.f ? `the same height as this building` : `lower than this building's ${count(lot.f ?? 0)}`;
     out.push({
       key: "planned",
       tone: "typical",
@@ -777,7 +781,7 @@ export function candidates(f: HomeFacts): Headline[] {
         kind === "none"
           ? "Expect construction nearby."
           : lower
-            ? `Expect construction nearby. At ${count(p.stories)} stories it's lower than this building's ${count(lot.f!)}, so it's the noise more than the light.`
+            ? `Expect construction nearby. At ${count(p.stories)} stories it's ${than}, so it's the noise more than the light.`
             : "Expect construction nearby, and check what it would do to your light.",
       href: b("#sunlight"),
       go: "See what it would take",
@@ -901,7 +905,9 @@ export function candidates(f: HomeFacts): Headline[] {
   }
 
   // A quiet record is news too.
-  const recent = laneSum(lot.e.hpdviol, end - 11, end) + laneSum(lot.e.hpdcomp, end - 11, end);
+  // Every agency's lane, not just HPD's: a building with buildings-department complaints and ECB
+  // violations read as "no complaints or violations" (spot-check, Nov 30).
+  const recent = (["hpdviol", "hpdcomp", "ecb", "dobcomp"] as const).reduce((a, k) => a + laneSum(lot.e[k], end - 11, end), 0);
   // NYCHA repairs go through NYCHA, so HPD's quiet there means nothing (Red Hook).
   if (homes >= 3 && kind !== "public" && kind !== "none" && recent === 0 && !f.open?.all) {
     out.push({
@@ -909,7 +915,7 @@ export function candidates(f: HomeFacts): Headline[] {
       tone: "better",
       tag: "record",
       title: "No housing complaints or violations here in the last year.",
-      body: "Tenants filed nothing with the city's housing agency and inspectors found nothing open. A quiet record isn't a guarantee; ask current tenants.",
+      body: "Nothing filed with the city's housing or buildings departments, and inspectors found nothing open. A quiet record isn't a guarantee; ask current tenants.",
       href: b("#strip"),
       go: "See every record",
       score: 44,

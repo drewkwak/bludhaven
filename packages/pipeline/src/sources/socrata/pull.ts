@@ -6,6 +6,7 @@ import { mkdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { config, paths } from "../../config";
 import { log } from "../../log";
+import { viewMeta } from "./meta";
 
 export interface EventSource {
   dataset: string;
@@ -44,7 +45,7 @@ async function soql(id: string, params: Record<string, string>) {
 }
 
 export async function pullSource(s: EventSource) {
-  const meta = (await (await fetch(`${config.socrata.domain}/api/views/${s.id}.json`)).json()) as { rowsUpdatedAt: number };
+  const meta = await viewMeta(s.id);
   const updated = new Date(meta.rowsUpdatedAt * 1000).toISOString();
   const dir = paths.raw("socrata", s.id, updated.slice(0, 10));
   await mkdir(dir, { recursive: true });
