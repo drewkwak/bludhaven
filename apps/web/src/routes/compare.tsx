@@ -52,7 +52,7 @@ export const Route = createFileRoute("/compare")({
     return seoHead(siteOf(matches), {
       title: names.length > 1 ? `${names.join(" vs ")}` : "Compare homes",
       description: names.length > 1
-        ? `${names.join(" and ")}, side by side: building records, the landlord, evictions, crime, noise, rats, flooding and rent, from the city's open data.`
+        ? `${names.join(" and ")}, side by side in the city's own records: the building, landlord, crime, rats and rent.`
         : "Two New York City homes side by side: building records, the landlord, evictions, crime, crashes, noise, rats and rent, from the city's open data.",
       path: e ? `/compare?e=${encodeURIComponent(e)}` : "/compare",
       ...(lots.length >= 2 && lots.length === es.length ? { image: `/og/c/${lots.join("-")}.png`, imageAlt: `${names.join(" and ")} compared` } : {}),
