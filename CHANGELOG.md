@@ -5,6 +5,10 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 21:33 — Click buildings in the 3D and Sunlight views
+
+The building page's 3D drawing can now be clicked. Click the dashed planned building, or its callout, to see a card with its stories and height, address, distance, when DOB approved the plans or issued the permit, the sun it would take on the day shown, the DOB job number, and links to its lot's page and DOB's own record. Click a neighboring building to open its page. The building under the pointer is traced brighter, the pointer turns into a hand, and a hint says what a click will do. Dragging still turns the model.
+
 ## 2026-11-29 20:24 — "Who owns it" and "what did it sell for" answer in a sentence
 
 "Who owns 1 Stuyvesant Oval?" now answers with the owner of record and its landlord network, and "what did this building last sell for?" answers with the month and price and lists the recent sales. Both used to jump to a section of the building page and leave the reader to find it. An address in two boroughs where one is a landmark ("350 5th Ave", the Empire State Building, against a small Brooklyn building) answers for the landmark instead of asking which borough.

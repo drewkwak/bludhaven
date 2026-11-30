@@ -9,14 +9,17 @@ import { hologram } from "@bludhaven/ui/tokens/hologram";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { motion, MOTION_MS, TURN_MS } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import { space } from "@bludhaven/ui/tokens/space.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { count } from "@bludhaven/schema/format";
 import { footCellKey, type FootCell } from "@bludhaven/schema/footprints";
 import { pubJson } from "../../../../lib/pub";
 import { buildScene, cellsAround, restOpen, ring, type LitFloor } from "./scene";
 import { clock, floorsText, nyInstant, sideOf, stepAt, SUN_STEP, sunAt } from "./sun";
-import { floorWords, lossWords, planLoss } from "./days";
+import { dobJobUrl, floorWords, lossWords, planLoss } from "./days";
 import type { DaySummary, SunBrief } from "./sunwork";
-import type { Anchors, Palette } from "./draw";
+import type { Anchors, Hit, Palette } from "./draw";
+import { NY_DATE } from "../../format";
 import type { In } from "./loop";
 import type { BriefMsg, Init, SunMsg } from "./worker";
 import type { PlanNear } from "../../types";
@@ -73,6 +76,14 @@ export default function Hologram(p: HologramProps) {
   const lastA = useRef<Anchors | null>(null);
   const [info, setInfo] = useState<Info | null>(null);
   const [day, setDay] = useState<DaySummary | null>(null);
+  // Click to open (Andrew, Nov 30): what the pointer is over, and the planned building whose card is open.
+  const [hover, setHover] = useState<Hit | null>(null);
+  const at = useRef<[number, number]>([0, 0]);
+  const [tipAt, setTipAt] = useState<[number, number]>([0, 0]);
+  const [card, setCard] = useState<number | null>(null);
+  const picks = useRef(new Map<number, "hover" | "click">());
+  const pickId = useRef(0);
+  const picked = useRef<(id: number, hit: Hit | null) => void>(() => {});
   const { onState } = p;
   const daySink = useRef(p.onSunDay);
   const briefSink = useRef(p.onBrief);
@@ -151,7 +162,12 @@ export default function Hologram(p: HologramProps) {
         const off = canvas.transferControlToOffscreen();
         wk.onmessage = (
           e: MessageEvent<
-            { t: "anchors"; a: Anchors } | ({ t: "ready" } & Info) | { t: "none" } | { t: "sunday"; d: DaySummary } | { t: "brief"; b: SunBrief }
+            | { t: "anchors"; a: Anchors }
+            | ({ t: "ready" } & Info)
+            | { t: "none" }
+            | { t: "sunday"; d: DaySummary }
+            | { t: "brief"; b: SunBrief }
+            | { t: "pick"; id: number; hit: Hit | null }
           >,
         ) => {
           const m = e.data;
@@ -159,6 +175,7 @@ export default function Hologram(p: HologramProps) {
           else if (m.t === "ready") ready({ top: m.top, floors: m.floors, lit: m.lit });
           else if (m.t === "sunday") gotDay(m.d);
           else if (m.t === "brief") gotBrief(m.b);
+          else if (m.t === "pick") picked.current(m.id, m.hit);
           else ready(null);
         };
         wk.onerror = () => ready(null);
@@ -197,6 +214,7 @@ export default function Hologram(p: HologramProps) {
           turnMs: TURN_MS,
           raf: (f) => alive && requestAnimationFrame(f),
           onAnchors: anchorsTo,
+          onPick: (id, hit) => picked.current(id, hit),
         });
         send.current = loop;
         const work = sunWork(scene, cells, lot);
@@ -300,20 +318,54 @@ export default function Hologram(p: HologramProps) {
     };
   }, [info, briefDay]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Drag to turn: a full stage width is half a turn.
-  const drag = useRef<{ x: number } | null>(null);
+  // What the pointer lands on comes back from the drawing: a hover traces it, a click opens it.
+  picked.current = (id, hit) => {
+    const why = picks.current.get(id);
+    picks.current.delete(id);
+    if (why === "hover") {
+      setHover(hit);
+      setTipAt(at.current);
+    }
+    else if (why === "click") {
+      if (hit?.k === "plan") setCard(hit.i);
+      else if (hit?.k === "bldg" && !hit.target && hit.bbl) location.assign(`/b/${hit.bbl}`);
+      else setCard(null);
+    }
+  };
+  const ask = (e: React.PointerEvent, why: "hover" | "click") => {
+    const r = box.current?.getBoundingClientRect();
+    if (!r) return;
+    // One hover in flight at a time; the next move asks again.
+    if (why === "hover" && [...picks.current.values()].includes("hover")) return;
+    const id = ++pickId.current;
+    picks.current.set(id, why);
+    if (why === "hover") at.current = [e.clientX - r.left, e.clientY - r.top];
+    send.current?.({ t: "pick", x: e.clientX - r.left, y: e.clientY - r.top, id, hover: why === "hover" });
+  };
+  const onLeave = () => {
+    setHover(null);
+    send.current?.({ t: "pick", x: -1, y: -1, id: ++pickId.current, hover: true });
+  };
+
+  // Drag to turn: a full stage width is half a turn. A press that barely moves is a click.
+  const drag = useRef<{ x: number; moved: number } | null>(null);
   const onDown = (e: React.PointerEvent) => {
-    drag.current = { x: e.clientX };
+    drag.current = { x: e.clientX, moved: 0 };
     e.currentTarget.setPointerCapture(e.pointerId);
     send.current?.({ t: "hold", on: true });
   };
   const onMove = (e: React.PointerEvent) => {
-    if (!drag.current) return;
+    if (!drag.current) {
+      if (e.pointerType === "mouse") ask(e, "hover");
+      return;
+    }
     const dx = e.clientX - drag.current.x;
     drag.current.x = e.clientX;
+    drag.current.moved += Math.abs(dx);
     send.current?.({ t: "turn", by: (dx / (box.current?.clientWidth || 1)) * Math.PI });
   };
-  const onUp = () => {
+  const onUp = (e: React.PointerEvent) => {
+    if (drag.current && drag.current.moved < CLICK_SLOP && e.type === "pointerup") ask(e, "click");
     drag.current = null;
     send.current?.({ t: "hold", on: false });
   };
@@ -326,6 +378,8 @@ export default function Hologram(p: HologramProps) {
 
   const sunOn = !!p.sun && !!day && day.day === p.sun.day;
   const plan = p.planned?.[0];
+  const open = card != null ? p.planned?.[card] : undefined;
+  const clickable = hover?.k === "plan" || (hover?.k === "bldg" && !hover.target && !!hover.bbl);
   const labels: Label[] = !info
     ? []
     : sunOn
@@ -340,7 +394,7 @@ export default function Hologram(p: HologramProps) {
   const summary = info
     ? sunOn
       ? `Sun on ${p.name}: ${labels.map((l) => `${l.head}, ${l.sub}`).join(". ")}.`
-      : `3D model of ${p.name}: ${Math.round(info.top)} metres, ${info.floors} floors${lit.length ? `; open violations recorded on floor ${lit.map((f) => f.floor).join(" and ")}` : ""}. Drag or use the arrow keys to turn it.`
+      : `3D model of ${p.name}: ${Math.round(info.top)} metres, ${info.floors} floors${lit.length ? `; open violations recorded on floor ${lit.map((f) => f.floor).join(" and ")}` : ""}. Drag or use the arrow keys to turn it; click a neighboring building to open its page.`
     : "";
 
   return (
@@ -355,7 +409,8 @@ export default function Hologram(p: HologramProps) {
         onPointerMove={onMove}
         onPointerUp={onUp}
         onPointerCancel={onUp}
-        {...stylex.props(s.cv)}
+        onPointerLeave={onLeave}
+        {...stylex.props(s.cv, clickable && s.cvHot)}
       />
       <svg {...stylex.props(s.svg)} aria-hidden="true">
         {labels.map((l, i) => (
@@ -376,15 +431,62 @@ export default function Hologram(p: HologramProps) {
           </g>
         ))}
       </svg>
-      <ol {...stylex.props(s.labels)} aria-hidden="true">
-        {labels.map((l) => (
-          <li key={l.key} {...stylex.props(s.label)}>
-            <b {...stylex.props(s.head, l.hot === "danger" && s.hot, l.hot === "sun" && s.sun)}>{l.head}</b>
-            <span>{l.sub}</span>
-          </li>
-        ))}
+      <ol {...stylex.props(s.labels)}>
+        {labels.map((l) =>
+          l.key === "plan" && plan ? (
+            <li key={l.key} {...stylex.props(s.label)}>
+              <button type="button" aria-expanded={card === 0} onClick={() => setCard(card === 0 ? null : 0)} {...stylex.props(s.labelBtn)}>
+                <b {...stylex.props(s.head, s.headLink)}>{l.head}</b>
+                <span>{l.sub}</span>
+              </button>
+            </li>
+          ) : (
+            <li key={l.key} aria-hidden="true" {...stylex.props(s.label)}>
+              <b {...stylex.props(s.head, l.hot === "danger" && s.hot, l.hot === "sun" && s.sun)}>{l.head}</b>
+              <span>{l.sub}</span>
+            </li>
+          ),
+        )}
       </ol>
+      {clickable && !drag.current ? (
+        <span aria-hidden="true" {...stylex.props(s.tip)} style={{ transform: `translate(${tipAt[0]}px, ${tipAt[1]}px)` }}>
+          {hover?.k === "plan" ? "Planned building: click for details" : "Click to open this building"}
+        </span>
+      ) : null}
+      {open ? <PlanCard q={open} day={sunOn && day.kept ? day : null} onClose={() => setCard(null)} /> : null}
     </div>
+  );
+}
+
+/**
+ * A planned building's card, opened by clicking it or its callout: what DOB has on file, what it
+ * would take in sun, and where to read more. Owner and filer names are left to the lot's own page and
+ * DOB's record (ADR 0025 publishes none).
+ */
+function PlanCard({ q, day, onClose }: { q: PlanNear; day: DaySummary | null; onClose: () => void }) {
+  const rows = (fl: readonly (readonly number[])[]) => fl.map((f) => (f.reduce((a, v) => a + v, 0) * SUN_STEP) / 60);
+  const loss = day?.kept ? planLoss(rows(day.floors), rows(day.kept)) : null;
+  const dob = dobJobUrl(q.job);
+  return (
+    <section aria-label="Planned building" {...stylex.props(s.card)}>
+      <div {...stylex.props(s.cardHd)}>
+        <b {...stylex.props(s.head)}>Planned: {count(q.stories)} stories, {count(Math.round(q.heightM / FT))} ft</b>
+        <button type="button" aria-label="Close" onClick={onClose} {...stylex.props(s.close)}>×</button>
+      </div>
+      {q.address ? <span>{titleCase(q.address)}</span> : null}
+      <span>
+        {count(q.distM)} m to the {q.side}
+      </span>
+      <span>
+        {q.status === "permitted" ? `Permit issued ${NY_DATE(`${q.since}T12:00:00`)}` : `Plans approved ${NY_DATE(`${q.since}T12:00:00`)}, no permit yet`}
+      </span>
+      {day ? <span {...stylex.props(loss && s.sun)}>{loss ? `Would cost ${floorWords(loss.floor)} ${lossWords(loss.lost)} of direct sun on this day` : "Takes no direct sun from this building on this day"}</span> : null}
+      <span {...stylex.props(s.cardNote)}>DOB job {q.job}. DOB does not publish a finish date; its record shows the latest filing and the owner on file.</span>
+      <span {...stylex.props(s.cardLinks)}>
+        {q.bbl ? <a href={`/b/${q.bbl}`} {...stylex.props(s.a)}>This lot&apos;s page</a> : null}
+        {dob ? <a href={dob} target="_blank" rel="noreferrer" {...stylex.props(s.a)}>DOB record</a> : null}
+      </span>
+    </section>
   );
 }
 
@@ -484,6 +586,9 @@ function sunLabels(name: string, d: DaySummary, minute: number, lat: number, lon
   ];
 }
 
+/** Pixels a press may move and still count as a click, not a turn. */
+const CLICK_SLOP = 5;
+
 // The callout column: its place on the stage, in px, where the leader lines meet it.
 const LABEL_RIGHT = 16;
 const LABEL_W = 240;
@@ -512,6 +617,7 @@ const s = stylex.create({
     outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` },
     outlineOffset: "-2px",
   },
+  cvHot: { cursor: { default: "pointer", ":active": "grabbing" } },
   svg: { position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", overflow: "visible" },
   lead: { fill: "none", stroke: color.fg3, strokeWidth: 1, opacity: 0.8 },
   leadHot: { stroke: color.danger },
@@ -533,6 +639,55 @@ const s = stylex.create({
     color: color.fg2,
   },
   label: { height: `${LABEL_STEP}px`, display: "flex", flexDirection: "column" },
+  labelBtn: {
+    pointerEvents: "auto",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "flex-start",
+    textAlign: "left",
+    padding: 0,
+    borderWidth: 0,
+    backgroundColor: "transparent",
+    font: "inherit",
+    color: "inherit",
+    cursor: "pointer",
+    outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` },
+  },
+  headLink: { textDecoration: { default: "underline dotted", ":hover": "underline" }, textUnderlineOffset: space.s0 },
+  card: {
+    position: "absolute",
+    left: space.s4,
+    top: space.s4,
+    width: `${LABEL_W}px`,
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s1,
+    padding: space.s3,
+    backgroundColor: color.panel,
+    borderWidth: shape.border,
+    borderStyle: "dashed",
+    borderColor: color.rule2,
+    fontSize: t.sm,
+    lineHeight: t.lh,
+    color: color.fg2,
+  },
+  cardHd: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: space.s2 },
+  tip: {
+    position: "absolute",
+    left: space.s3,
+    top: space.s3,
+    pointerEvents: "none",
+    whiteSpace: "nowrap",
+    paddingBlock: space.s0,
+    paddingInline: space.s2,
+    backgroundColor: color.instrument,
+    color: color.fg,
+    fontSize: t.sm,
+  },
+  cardNote: { color: color.fg3 },
+  cardLinks: { display: "flex", gap: space.s3, flexWrap: "wrap" },
+  close: { borderWidth: 0, backgroundColor: "transparent", color: color.fg2, cursor: "pointer", font: "inherit", padding: 0, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
+  a: { color: color.ice, textDecoration: { default: "underline", ":hover": "underline" } },
   head: { color: color.fg, fontWeight: t.w600 },
   hot: { color: color.danger },
   sun: { color: color.sun },

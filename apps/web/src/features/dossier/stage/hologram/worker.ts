@@ -86,6 +86,7 @@ self.onmessage = (e: MessageEvent<Init | In | SunMsg | BriefMsg>) => {
     turnMs: m.turnMs,
     raf,
     onAnchors: (a) => self.postMessage({ t: "anchors", a }),
+    onPick: (id, hit) => self.postMessage({ t: "pick", id, hit }),
   });
   self.postMessage({ t: "ready", top: scene.top, floors: scene.floors, lit: scene.lit });
 };
