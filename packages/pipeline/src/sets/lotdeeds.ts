@@ -27,12 +27,15 @@ export const DEEDS = {
   since: "2003-01-01T00:00:00",
 } as const;
 export const DEEDS_EVERY_DAYS = 7;
-/** ACRIS doc types kept: a sale, and the two ways debt on a lot is recorded. */
+/** ACRIS doc types kept: a sale, and the ways debt on a lot is recorded. Timeshare, life-estate and correction deeds are left out. */
 export const DOC_KINDS: Record<string, "sale" | "mortgage" | "agreement"> = {
   DEED: "sale",
   DEEDO: "sale",
   MTGE: "mortgage",
   AGMT: "agreement",
+  // Mortgage and consolidation: a new loan folded into the old ones, recorded with the total.
+  "M&CON": "agreement",
+  MCON: "agreement",
 };
 /** Newest entries kept per lot and list. */
 export const PER_LOT = 8;
