@@ -91,7 +91,8 @@ export function fit(scene: Scene, cam: Camera) {
 /** A pitch that shows a low building's roof and a tower's height. */
 export const pitchFor = (top: number) => (top > 60 ? 0.42 : top > 25 ? 0.52 : 0.6);
 
-export function draw(ctx: Ctx, scene: Scene, cam: Camera, pal: Palette, rise: number, sun?: SunLayer | null): Anchors {
+/** The camera's projection: scene metres to screen pixels and a depth (larger is farther), and which walls face the viewer. */
+function projector(scene: Scene, cam: Camera) {
   const { scale, oy } = fit(scene, cam);
   const c = Math.cos(cam.yaw),
     s = Math.sin(cam.yaw),
@@ -104,6 +105,70 @@ export function draw(ctx: Ctx, scene: Scene, cam: Camera, pal: Palette, rise: nu
   };
   // A wall faces the viewer when its outward normal points toward -y' (rings run counter-clockwise outside).
   const faces = (a: XY, b: XY) => (b[1] - a[1]) * s - (b[0] - a[0]) * c < 0;
+  return { P, faces };
+}
+
+/** What a point on the stage lands on: a planned building (its index in the page's list) or a building standing today. */
+export type Hit = { k: "plan"; i: number } | { k: "bldg"; pi: number; bbl: string | null; target: boolean };
+
+/** The planned buildings a frame draws: in the sun view only while they are switched on. */
+const shownPlans = (scene: Scene, sun: SunLayer | null | undefined) =>
+  (sun ? (sun.plans ?? []) : (scene.plans ?? [])).filter((p) => p.d <= scene.view * 1.4);
+
+/** The screen outlines of a prism as drawn: its walls that face the viewer and its roof. */
+function outlines(p: Prism, P: ReturnType<typeof projector>["P"], faces: ReturnType<typeof projector>["faces"], rise: number) {
+  const z0 = p.z0 * rise,
+    z1 = p.z1 * rise;
+  const out: XY[][] = [];
+  for (const r of p.rings) {
+    for (let i = 0; i < r.length; i++) {
+      const a = r[i]!,
+        b = r[(i + 1) % r.length]!;
+      if (faces(a, b)) out.push([P(a[0], a[1], z0), P(b[0], b[1], z0), P(b[0], b[1], z1), P(a[0], a[1], z1)].map((v) => [v[0], v[1]] as XY));
+    }
+  }
+  out.push(p.rings[0]!.map((q) => P(q[0], q[1], z1)).map((v) => [v[0], v[1]] as XY));
+  return out;
+}
+
+const within = (x: number, y: number, r: readonly XY[]) => {
+  let c = false;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    const a = r[i]!,
+      b = r[j]!;
+    if (a[1] > y !== b[1] > y && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) c = !c;
+  }
+  return c;
+};
+
+/**
+ * What is under a screen point, as the frame was drawn: planned buildings first (they are drawn over
+ * the street), then the building standing nearest the viewer.
+ */
+export function pick(scene: Scene, cam: Camera, rise: number, sun: SunLayer | null | undefined, x: number, y: number): Hit | null {
+  const { P, faces } = projector(scene, cam);
+  for (const p of shownPlans(scene, sun)) if (outlines(p, P, faces, rise).some((o) => within(x, y, o))) return { k: "plan", i: (p as { i?: number }).i ?? 0 };
+  let best: Hit | null = null,
+    bd = Infinity;
+  scene.prisms.forEach((p, pi) => {
+    const r = p.rings[0]!;
+    let mx = 0,
+      my = 0;
+    for (const q of r) {
+      mx += q[0];
+      my += q[1];
+    }
+    const d = P(mx / r.length, my / r.length, ((p.z0 + p.z1) / 2) * rise)[2];
+    if (d < bd && outlines(p, P, faces, rise).some((o) => within(x, y, o))) {
+      bd = d;
+      best = { k: "bldg", pi, bbl: p.bbl ?? null, target: p.target };
+    }
+  });
+  return best;
+}
+
+export function draw(ctx: Ctx, scene: Scene, cam: Camera, pal: Palette, rise: number, sun?: SunLayer | null, hl?: Hit | null): Anchors {
+  const { P, faces } = projector(scene, cam);
   const poly = (pts: readonly (readonly number[])[]) => {
     ctx.beginPath();
     pts.forEach((p, i) => (i ? ctx.lineTo(p[0]!, p[1]!) : ctx.moveTo(p[0]!, p[1]!)));
@@ -250,10 +315,9 @@ export function draw(ctx: Ctx, scene: Scene, cam: Camera, pal: Palette, rise: nu
 
   // Planned buildings (ADR 0025): see-through boxes with dashed edges, drawn over the street so they
   // never hide what stands today. In the sun view only while they are switched on.
-  const plans = sun ? (sun.plans ?? []) : (scene.plans ?? []);
+  const plans = shownPlans(scene, sun);
   let planRoof: XY | null = null;
   for (const p of plans) {
-    if (p.d > scene.view * 1.4) continue;
     const r = p.rings[0]!,
       z1 = p.z1 * rise,
       n = (p as { stories?: number }).stories ?? 0;
@@ -300,6 +364,20 @@ export function draw(ctx: Ctx, scene: Scene, cam: Camera, pal: Palette, rise: nu
       const v = P(mx / r.length, my / r.length, z1);
       planRoof = [v[0], v[1]];
     }
+  }
+
+  // The building under the pointer: its walls and roof traced bright, so it reads as clickable.
+  const lit = hl?.k === "plan" ? plans.find((p) => (p as { i?: number }).i === hl.i) : hl?.k === "bldg" && !hl.target ? scene.prisms[hl.pi] : undefined;
+  if (lit) {
+    ctx.save();
+    if (hl?.k === "plan") ctx.setLineDash(pal.marks.dash as number[]);
+    ctx.strokeStyle = hl?.k === "plan" ? pal.planEdge : pal.edge;
+    ctx.lineWidth = 1.6;
+    for (const o of outlines(lit, P, faces, rise)) {
+      poly(o);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   // Anchors on the tallest of the lot's buildings.
