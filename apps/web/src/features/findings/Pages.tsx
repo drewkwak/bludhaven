@@ -1,6 +1,7 @@
 // /findings and /f/{id}: what the nightly scan found, with how sure we are and what it does not
 // show. Server-rendered lists with no map; each finding has a page of its own, to link and share.
 import * as stylex from "@stylexjs/stylex";
+import { Logo } from "../brand/Logo";
 import { findingPath, type Finding } from "@bludhaven/schema/finding";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -16,7 +17,7 @@ import { STUDY_CARDS, studyHref } from "../studies/cards";
 function Top({ crumb }: { crumb: string }) {
   return (
     <header {...stylex.props(s.top)}>
-      <a href="/" {...stylex.props(s.brand)}><i aria-hidden="true" {...stylex.props(s.mark)} />bludhaven</a>
+      <a href="/" {...stylex.props(s.brand)}><Logo /></a>
       <a href="/findings" {...stylex.props(s.crumb)}>Findings</a>
       {crumb ? <span {...stylex.props(s.crumb)}>{crumb}</span> : null}
     </header>
@@ -168,7 +169,6 @@ const s = stylex.create({
   page: { height: "100%", overflow: "auto", backgroundColor: color.void, fontVariantNumeric: "tabular-nums" },
   top: { height: "62px", display: "flex", alignItems: "center", gap: "24px", paddingInline: "16px", borderBottom: `1px solid ${color.rule}`, position: "sticky", top: 0, zIndex: 1, backgroundColor: color.instrument, backdropFilter: "blur(12px)" },
   brand: { display: "flex", alignItems: "center", gap: "10px", fontWeight: t.w600, fontSize: "15px", color: color.fg, textDecoration: "none" },
-  mark: { width: "10px", height: "10px", backgroundColor: color.fg, display: "block", boxShadow: `4px 4px 0 ${color.fg3}` },
   crumb: { color: color.fg3, fontSize: t.sm, textDecoration: "none" },
   main: { maxWidth: "760px", marginInline: "auto", paddingInline: "20px", paddingBlock: "32px 64px" },
   h1: { fontSize: t.xl, fontWeight: t.w600, letterSpacing: t.trackTitle, marginBlock: "0 12px", textWrap: "pretty" },
