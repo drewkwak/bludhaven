@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Duck, q } from "../src/duck";
-import { assemble, deedRowsSql, PER_LOT, type DeedSqlRow } from "../src/sets/lotdeeds";
+import { assemble, deedRowsSql, PER_LOT, unitBilling, type DeedSqlRow } from "../src/sets/lotdeeds";
 
 async function fixture(docs: string, lots: string, pluto: string[]) {
   const dir = await mkdtemp(join(tmpdir(), "deeds-"));
@@ -102,4 +102,24 @@ test("with DOF's condo table, units fold into their own building even when the b
   expect(f.get("1000037502")?.units?.sold).toBe(1);
   // A unit the table doesn't list, on a block with two billing lots, stays on its own lot.
   expect(f.get("1000031003")?.sales?.[0]).toEqual(["2025-08-01", 500000, 1, null]);
+});
+
+test("a unit reaches its billing lot through the condo number PLUTO puts on the billing lot", () => {
+  const units = [
+    { unit: "1000041001", key: "100835", number: "835" },
+    { unit: "1000041002", key: null, number: "835" },
+    { unit: "3000051001", key: "300012", number: "12" },
+    { unit: "1000061001", key: "100999", number: "999" },
+  ];
+  const pluto = [
+    { bbl: "1000047501", condo: "835" },
+    { bbl: "1000040001", condo: null },
+    // Condo 12 in Brooklyn has two billing lots: too unsure to place.
+    { bbl: "3000057501", condo: "12" },
+    { bbl: "3000057502", condo: "12.0" },
+  ];
+  expect(unitBilling(units, pluto)).toEqual([
+    ["1000041001", "1000047501"],
+    ["1000041002", "1000047501"],
+  ]);
 });

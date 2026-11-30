@@ -260,23 +260,49 @@ export async function pullDeeds(opts: { force?: boolean } = {}) {
   );
 }
 
-/** DOF's Digital Tax Map condo units: each unit lot and its building's billing lot. */
+/**
+ * DOF's Digital Tax Map condo units name each unit lot's condo by borough and condo number; PLUTO
+ * carries the same number (condono) on the condo's billing lot (75xx). Together: unit -> billing lot.
+ */
 export const CONDO_UNITS = {
   id: "eguu-7ie3",
-  want: { unit: ["unit_bbl"], billing: ["condo_billing_bbl", "billing_bbl"] } satisfies Want,
+  want: { unit: ["unit_bbl"], key: ["condo_key"], number: ["condo_number"] } satisfies Want,
 };
+export const PLUTO_CONDO = { id: "64uk-42ks", want: { bbl: ["bbl"], condo: ["condono"] } satisfies Want };
+
+const lotText = (v: unknown) => str(v).replace(/\.0+$/, "").trim();
+/** A condo's key: borough digit and the five-digit condo number ("100835"). */
+export const condoKey = (boro: string, number: unknown) => {
+  const n = Number.parseInt(str(number), 10);
+  return /^[1-5]$/.test(boro) && n > 0 ? `${boro}${String(n).padStart(5, "0")}` : null;
+};
+
+/** Unit lot -> billing lot pairs, from the two tables' rows. A condo whose key has more than one billing lot is left out. */
+export function unitBilling(units: Record<string, unknown>[], pluto: Record<string, unknown>[]) {
+  const billing = new Map<string, string | null>();
+  for (const r of pluto) {
+    const b = lotText(r.bbl);
+    if (!/^[1-5]\d{5}75\d\d$/.test(b)) continue;
+    const k = condoKey(b[0]!, r.condo);
+    if (k) billing.set(k, billing.has(k) && billing.get(k) !== b ? null : b);
+  }
+  const out: [string, string][] = [];
+  for (const r of units) {
+    const u = lotText(r.unit);
+    if (!/^[1-5]\d{9}$/.test(u)) continue;
+    const k = /^[1-5]\d{5}$/.test(lotText(r.key)) ? lotText(r.key) : condoKey(u[0]!, r.number);
+    const b = k ? billing.get(k) : undefined;
+    if (b) out.push([u, b]);
+  }
+  return out;
+}
 
 /** The unit -> billing lot table as parquet, or undefined (the one-billing-lot-per-block rule then stands alone). */
 async function condoTable() {
   try {
-    const got = await pull(
-      CONDO_UNITS.id,
-      CONDO_UNITS.want,
-      (c) => `${c.unit} IS NOT NULL AND ${c.billing} IS NOT NULL`,
-    );
-    const rows = got.rows
-      .map((r) => [str(r.unit).replace(/\.0+$/, ""), str(r.billing).replace(/\.0+$/, "")] as const)
-      .filter(([u, b]) => /^[1-5]\d{9}$/.test(u) && /^[1-5]\d{5}75\d\d$/.test(b));
+    const units = await pull(CONDO_UNITS.id, CONDO_UNITS.want, (c) => `${c.unit} IS NOT NULL`);
+    const pluto = await pull(PLUTO_CONDO.id, PLUTO_CONDO.want, (c) => `${c.condo} IS NOT NULL`);
+    const rows = unitBilling(units.rows, pluto.rows);
     if (!rows.length) throw new Error("no unit and billing lot pairs");
     const file = deedsDir("condo.ndjson");
     await Bun.write(file, rows.map(([unit, billing]) => JSON.stringify({ unit, billing })).join("\n") + "\n");
@@ -288,7 +314,7 @@ async function condoTable() {
     d.close();
     await rm(file);
     log(
-      `lotdeeds: ${rows.length.toLocaleString()} condo units with their billing lot (${CONDO_UNITS.id}, ${got.stamp})`,
+      `lotdeeds: ${rows.length.toLocaleString()} of ${units.rows.length.toLocaleString()} condo units placed on their billing lot (${CONDO_UNITS.id} ${units.stamp}, PLUTO ${pluto.stamp})`,
     );
     return out;
   } catch (e) {
