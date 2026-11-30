@@ -1,0 +1,160 @@
+// The home report (direction A, Nov 30): what someone typing their own address sees first. A few
+// ranked, plain headlines about this home (headlines.ts), each with its tag, one sentence and a link to
+// the records behind it, then the basics people check next (subway, school, landlord) in a quiet row.
+import * as stylex from "@stylexjs/stylex";
+import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import { space } from "@bludhaven/ui/tokens/space.stylex";
+import type { Headline, Tone } from "./headlines";
+import { walkMin } from "./headlines";
+
+export interface Basics {
+  station?: { name: string; routes: string; m: number } | null;
+  school?: { name: string; above: boolean | null } | null;
+  landlord?: { name: string; href: string; sub: string } | null;
+}
+
+export function HomeReport({ items, basics }: { items: Headline[]; basics: Basics }) {
+  const cells = [
+    basics.station
+      ? {
+          k: "subway",
+          v: `${walkMin(basics.station.m)} min · ${basics.station.name}`,
+          sub: basics.station.routes ? `nearest subway (${basics.station.routes})` : "nearest subway",
+        }
+      : null,
+    basics.school
+      ? {
+          k: "school",
+          v: basics.school.name,
+          sub:
+            basics.school.above == null
+              ? "zoned elementary school"
+              : `zoned school, ${basics.school.above ? "above" : "below"} similar schools`,
+        }
+      : null,
+    basics.landlord
+      ? { k: "landlord", v: basics.landlord.name, sub: basics.landlord.sub, href: basics.landlord.href }
+      : null,
+  ].filter((x): x is { k: string; v: string; sub: string; href?: string } => !!x);
+  if (!items.length && !cells.length) return null;
+  return (
+    <section aria-labelledby="home-report-h" id="home-report" {...stylex.props(s.wrap)}>
+      {items.length ? (
+        <>
+          <div {...stylex.props(s.hd)}>
+            <h2 id="home-report-h" {...stylex.props(s.h)}>
+              What you might not know
+            </h2>
+            <span {...stylex.props(s.aside)}>most important first</span>
+          </div>
+          <ol {...stylex.props(s.list)}>
+            {items.map((h, i) => (
+              <li key={h.key} {...stylex.props(s.item)}>
+                <span aria-hidden="true" {...stylex.props(s.n)}>
+                  {i + 1}
+                </span>
+                <div {...stylex.props(s.body)}>
+                  <span {...stylex.props(s.tag, TAG[h.tone])}>{h.tag}</span>
+                  <h3 {...stylex.props(s.title)}>{h.title}</h3>
+                  <p {...stylex.props(s.p)}>{h.body}</p>
+                  <a href={h.href} {...stylex.props(s.go)}>
+                    {h.go} →
+                  </a>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </>
+      ) : (
+        <h2 id="home-report-h" {...stylex.props(s.h)}>
+          The basics
+        </h2>
+      )}
+      {cells.length ? (
+        <dl {...stylex.props(s.basics)} aria-label="The basics">
+          {cells.map((c) => (
+            <div key={c.k} {...stylex.props(s.cell)}>
+              <dt {...stylex.props(s.cellSub)}>{c.sub}</dt>
+              <dd {...stylex.props(s.cellV)}>
+                {c.href ? (
+                  <a href={c.href} {...stylex.props(s.cellA)}>
+                    {c.v}
+                  </a>
+                ) : (
+                  c.v
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+    </section>
+  );
+}
+
+const s = stylex.create({
+  wrap: { paddingTop: space.s3, paddingBottom: space.s2, paddingInline: space.s6 },
+  hd: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: space.s3 },
+  h: {
+    margin: 0,
+    fontSize: t.xs,
+    fontWeight: t.w500,
+    letterSpacing: "0.08em",
+    textTransform: "uppercase",
+    color: color.fg3,
+  },
+  aside: { fontSize: t.xs, color: color.fg3 },
+  list: { listStyle: "none", margin: 0, marginTop: space.s1, padding: 0 },
+  item: {
+    display: "grid",
+    gridTemplateColumns: `${space.s5} minmax(0,1fr)`,
+    columnGap: space.s2,
+    paddingBlock: space.s3,
+    borderTop: `1px solid ${color.rule}`,
+  },
+  n: { fontSize: t.xs, color: color.fg3, fontVariantNumeric: "tabular-nums", paddingTop: space.s0 },
+  body: { minWidth: 0 },
+  tag: {
+    display: "inline-block",
+    fontSize: t.xs,
+    fontWeight: t.w600,
+    letterSpacing: "0.06em",
+    textTransform: "uppercase",
+    paddingInline: space.s1,
+    paddingBlock: space.s0,
+  },
+  title: { margin: 0, marginTop: space.s1, fontSize: t.md, fontWeight: t.w600, lineHeight: t.lh, color: color.fg },
+  p: { margin: 0, marginTop: space.s0, fontSize: t.sm, lineHeight: t.lh, color: color.fg3 },
+  go: {
+    display: "inline-block",
+    marginTop: space.s1,
+    fontSize: t.sm,
+    color: color.ice,
+    textDecoration: { default: "none", ":hover": "underline" },
+  },
+  basics: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fit, minmax(9rem, 1fr))",
+    margin: 0,
+    marginTop: space.s2,
+    borderTop: `1px solid ${color.rule}`,
+  },
+  cell: {
+    display: "flex",
+    flexDirection: "column-reverse",
+    paddingBlock: space.s2,
+    paddingInlineEnd: space.s3,
+    borderBottom: `1px solid ${color.rule}`,
+    minWidth: 0,
+  },
+  cellV: { margin: 0, fontSize: t.sm, fontWeight: t.w600, color: color.fg, overflowWrap: "anywhere" },
+  cellA: { color: color.fg, textDecoration: { default: "none", ":hover": "underline" } },
+  cellSub: { fontSize: t.xs, color: color.fg3, lineHeight: t.lh },
+});
+
+const TAG: Record<Tone, ReturnType<typeof stylex.create>[string]> = stylex.create({
+  worse: { color: color.worse, backgroundColor: color.worseTint },
+  typical: { color: color.typical, backgroundColor: color.typicalTint },
+  better: { color: color.better, backgroundColor: color.betterTint },
+});

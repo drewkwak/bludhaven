@@ -264,7 +264,12 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
     openViolationsAt(bbl).catch(() => null),
     manifest("footprints").catch(() => undefined),
   ]);
-  const planned = lot.lon != null && lot.lat != null && foot ? await plannedNear(bbl, lot.lon, lot.lat).catch(() => null) : null;
+  const at: [number, number] | null = lot.lon != null && lot.lat != null ? [lot.lon, lot.lat] : null;
+  // lotfacts for the home report; imported here, not at the top, since compare's loader imports this file.
+  const [planned, near] = await Promise.all([
+    at && foot ? plannedNear(bbl, at[0], at[1]).catch(() => null) : Promise.resolve(null),
+    import("../compare/data.server").then((m) => m.lotNear(bbl, at)).catch(() => null),
+  ]);
   const tr = lot.t ? pl?.tract[lot.t] : undefined;
   const h = b.m.headline as BuildingView["meta"];
   return {
@@ -283,6 +288,7 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
     openViol,
     footprints: lot.lon != null && lot.lat != null ? (foot?.files?.cells ?? null) : null,
     planned,
+    near,
     map: tiles && lot.lon != null && lot.lat != null ? streetMapSrc(bbl, tiles, b.lots) : null,
     meta: { ...h, refreshed: b.m.refreshed_at },
   };

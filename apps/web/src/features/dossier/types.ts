@@ -57,6 +57,8 @@ export interface BuildingView {
   footprints?: string | null;
   /** Approved or permitted new buildings that could shade this one (the planned set, ADR 0025), nearest first. */
   planned?: PlanNear[] | null;
+  /** Where the lot sits (lotfacts): zoned schools, nearest subway, parks and flood maps, for the home report. */
+  near?: import("../compare/data.server").LotNear | null;
   /** The street map's URL (/streetmap.svg), when the basemap is published and the lot has a point. */
   map?: string | null;
   meta: {
