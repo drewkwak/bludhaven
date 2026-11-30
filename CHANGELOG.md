@@ -5,7 +5,7 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
-## 2026-11-30 14:50 — Start a comparison from anywhere, and share it
+## 2026-11-30 15:50 — Start a comparison from anywhere, and share it
 
 - Building pages have "Compare with another home" and "Share" buttons on the first screen, under the address. The compare link used to sit near the bottom of the page.
 - Address suggestions in search have a "Compare" button: it opens a comparison on that home with the box for the second one ready.
