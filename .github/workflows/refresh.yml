@@ -92,7 +92,12 @@ jobs:
             scripts/r2sync.sh --exclude "owners/*" --exclude "buildings/pluto/*" "$DATA_DIR/$d" "s3://$R2_BUCKET/state/$d"
           done
       - name: Rebuild and publish the cubes
+        # Only sources whose inputs changed since their last build (warehouse/points-built).
         run: bun pipeline points:cubes $DATASETS
+      - name: Save what was built
+        # Before the quality check, so a timeout there doesn't make the next run rebuild everything.
+        if: ${{ !cancelled() }}
+        run: mkdir -p "$DATA_DIR/warehouse/points-built" && scripts/r2sync.sh "$DATA_DIR/warehouse/points-built" "s3://$R2_BUCKET/state/warehouse/points-built"
       - name: Check data quality
         # ADR 0019: caps, pileups, unreliable estimates and reporting breaks, written back as cube
         # flags and manifest metadata so ranks and Ask skip them. Republishes only what changed.
