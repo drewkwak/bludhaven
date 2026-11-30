@@ -38,7 +38,7 @@ import type { EventFrame } from "../../lib/eventFrame";
 import type { AnswerPaint } from "../../lib/answerMap";
 import { title as titleCase } from "../../lib/titleCase";
 import type { Nav } from "../shell/Workspace";
-import { lowerName } from "../../lib/lowerName";
+import { countNoun } from "../../lib/countNoun";
 import { pickCurbAt } from "../park/store";
 import { pickRestroomAt } from "../restrooms/store";
 // The page already preloads this file for its own text; the map sets street names in it too.
@@ -768,13 +768,9 @@ const STRIP_M_NO_BEARING = "@container strip (max-width: 799.98px)";
 const STRIP_M_SHORT_CREDIT = "@container strip (max-width: 699.98px)";
 
 const AREA_ONE: Record<string, string> = { tract: "tract", nta: "neighborhood", zip: "ZIP code" };
-/** A count's noun where the dataset's name would run into the number ("1,593 311 service requests"). */
-const COUNT_NOUN: Record<string, string> = { "311x": "requests to 311", noise311: "noise complaints to 311" };
-/** "1,593 requests to 311 about noise", or "1,593 · building permits" for the rest. */
+/** "1,593 service requests to 311 about noise", "12 building permits". */
 function counted(ev: EventFrame, n: number): string {
-  const noun = COUNT_NOUN[ev.dataset];
-  if (noun) return `${count(n)} ${noun}${ev.catLabel && ev.dataset === "311x" ? ` about ${lowerName(ev.catLabel)}` : ""}`;
-  return `${count(n)} · ${lowerName(LAYER_INFO[ev.dataset]?.name ?? "")}`;
+  return `${count(n)} ${countNoun(LAYER_INFO[ev.dataset]?.name ?? ev.dataset, ev.catLabel)}`;
 }
 
 const s = stylex.create({
