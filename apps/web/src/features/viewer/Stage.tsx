@@ -9,7 +9,7 @@ import { letSwipeBack } from "../../lib/swipe";
 import { afterPress } from "../../lib/afterPress";
 import * as stylex from "@stylexjs/stylex";
 import { withinAt } from "../../lib/join";
-import { forwardRef, lazy, Suspense, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { forwardRef, lazy, startTransition, Suspense, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
@@ -199,7 +199,8 @@ export const Stage = forwardRef<StageApi, {
         addEventListener("pointerup", up, { once: true, capture: true });
         addEventListener("pointercancel", up, { once: true, capture: true });
       }
-      setWant(true);
+      // A transition: the render it starts yields to the press's own paint.
+      startTransition(() => setWant(true));
     };
     const evs = ["pointermove", "pointerdown", "wheel", "touchstart", "focusin"] as const;
     evs.forEach((e) => el.addEventListener(e, go, { passive: true }));

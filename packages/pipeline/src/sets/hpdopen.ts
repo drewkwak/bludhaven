@@ -43,6 +43,11 @@ export function violationRow(r: Record<string, unknown>) {
 export const worstFirst = (a: readonly unknown[], b: readonly unknown[]) =>
   (RANK[String(a[1])] ?? 9) - (RANK[String(b[1])] ?? 9) || str(b[5]).localeCompare(str(a[5]));
 
+/** A shard holds the lots whose BBL starts with the same SHARD digits (borough and the block's first
+ * four digits): about ten blocks. Four digits made Manhattan shards near 800 KB, read whole for one
+ * building page. */
+const SHARD = 5;
+
 export async function buildHpdOpen() {
   const set = await pull(HPD_VIOLATIONS, WANT, () => "violationstatus = 'Open'");
   const byLot = new Map<string, NonNullable<ReturnType<typeof violationRow>>["row"][]>();
@@ -57,17 +62,18 @@ export async function buildHpdOpen() {
     for (const r of rows) open[r[1]] = (open[r[1]] ?? 0) + 1;
     const worst = [...rows].sort(worstFirst).slice(0, OPEN_PER_LOT).map((r) => [...r]);
     kept += worst.length;
-    const s = shards.get(bbl.slice(0, 4)) ?? shards.set(bbl.slice(0, 4), {}).get(bbl.slice(0, 4))!;
+    const k = bbl.slice(0, SHARD);
+    const s = shards.get(k) ?? shards.set(k, {}).get(k)!;
     s[bbl] = { open, worst };
   }
   const store = openStore();
   const base = `hpdopen/${hash8(createHash("sha256").update(JSON.stringify([set.stamp, set.rows.length, byLot.size])).digest("hex"))}/`;
-  for (const [k, s] of shards) await store.put(`${PUB}${base}lots/${k}.json`, JSON.stringify(s), "application/json");
+  for (const [k, s] of shards) await store.put(`${PUB}${base}lots${SHARD}/${k}.json`, JSON.stringify(s), "application/json");
   const index = {
     v: 1,
     as_of: set.stamp,
     per_lot: OPEN_PER_LOT,
-    /** lots/<first 4 digits of the BBL>.json: BBL -> { open: { class: count }, worst: rows, class C then B then A, newest first }. */
+    /** lots5/<first 5 digits of the BBL>.json: BBL -> { open: { class: count }, worst: rows, class C then B then A, newest first }. */
     fields: ["violation_id", "class", "description", "apartment", "story", "issued", "current_status", "rent_impairing"],
     shards: [...shards.keys()].sort(),
   };
@@ -81,7 +87,7 @@ export async function buildHpdOpen() {
     years: {},
     breaks: {},
     cubes: {},
-    files: { index: `${base}index.json`, lots: `${base}lots/` },
+    files: { index: `${base}index.json`, [`lots${SHARD}`]: `${base}lots${SHARD}/` },
     headline: { open: set.rows.length, lots: byLot.size, kept },
     changes: { kind: "publish", summary: `${set.rows.length.toLocaleString("en-US")} open HPD violations on ${byLot.size.toLocaleString("en-US")} buildings, the worst named` },
   });
