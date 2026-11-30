@@ -290,7 +290,10 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
     at && (lot.u ?? 0) >= 6 ? nearbyRows(b.m.files?.nearby, at).catch(() => null) : Promise.resolve(null),
     lotDeeds(bbl).catch(() => null),
   ]);
-  const subway = at ? await subwayAt(at, near?.station?.id, near?.station?.m).catch(() => null) : null;
+  const [subway, asp] = await Promise.all([
+    at ? subwayAt(at, near?.station?.id, near?.station?.m).catch(() => null) : null,
+    at ? import("../park/data.server").then((m) => m.aspNear(at[0], at[1], 2)).catch(() => null) : null,
+  ]);
   const tr = lot.t ? pl?.tract[lot.t] : undefined;
   const h = b.m.headline as BuildingView["meta"];
   const view: BuildingView = {
@@ -312,6 +315,7 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
     near,
     status,
     subway,
+    asp,
     map: tiles && lot.lon != null && lot.lat != null ? streetMapSrc(bbl, tiles, b.lots) : null,
     meta: { ...h, refreshed: b.m.refreshed_at },
   };
