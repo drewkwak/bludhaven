@@ -159,7 +159,7 @@ describe("subway facts and headlines", () => {
     expect(by["subway-delays"]!.title).toBe("Delays on the 7 cost a weekday commuter about 30 hours a year.");
     expect(by["subway-late"]!.body).toContain("Step Free St (the 7)");
     expect(by["subway-crowd"]!.tone).toBe("better");
-    expect(h.every((x) => x.href === "/b/4000010001#subway")).toBe(true);
+    expect(h.every((x) => x.href === "#subway")).toBe(true);
   });
   test("a well-served station near no track says little, and good lines read as good news", () => {
     const g = subwayFacts(IX, [-73.98, 40.75], "3", 100)!;

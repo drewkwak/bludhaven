@@ -84,9 +84,18 @@ function NextTrains({ f }: { f: SubwayFacts }) {
 
 export default function SubwayPanel({ f }: { f: SubwayFacts }) {
   const c = f.home.c;
-  // The panel loads after the page, so a link that lands on #subway (Ask, the home report) is scrolled here once it's in.
+  // The panel loads after the page, so a link that lands on #subway (Ask, the home report) is
+  // scrolled here once it's in, and again whenever the hash is set to it. The right column scrolls
+  // on its own, so the browser's own jump can miss it (QA-180).
   useEffect(() => {
-    if (location.hash === "#subway") document.getElementById("subway")?.scrollIntoView({ block: "start" });
+    const go = () => {
+      if (location.hash !== "#subway") return;
+      const el = [...document.querySelectorAll<HTMLElement>('[id="subway"]')].find((x) => x.getClientRects().length);
+      el?.scrollIntoView({ block: "start" });
+    };
+    go();
+    addEventListener("hashchange", go);
+    return () => removeEventListener("hashchange", go);
   }, []);
   const rows: { k: string; label: string; v: string }[] = [];
   rows.push({
