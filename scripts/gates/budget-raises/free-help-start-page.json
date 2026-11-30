@@ -1,0 +1,31 @@
+{
+  "reason": "#528: StyleX writes one stylesheet for every route, and the Help side panel's place details (heading, close button) and the start page's Free help example tipped it to 19.0x against 19 KB gzip; / js +1 for the Free help example and its 'free help near ...' question (280.1 against 280). The Help layer, its list and the hours code stay lazy.",
+  "routes": {
+    "/": {
+      "css": 1,
+      "js": 1,
+      "total": 2
+    },
+    "/b/$bbl": {
+      "css": 1
+    },
+    "/catalog": {
+      "css": 1
+    },
+    "/changelog": {
+      "css": 1
+    },
+    "/compare": {
+      "css": 1
+    },
+    "/o/$id": {
+      "css": 1
+    },
+    "/places": {
+      "css": 1
+    },
+    "/t/$geoid": {
+      "css": 1
+    }
+  }
+}
