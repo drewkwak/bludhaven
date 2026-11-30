@@ -333,7 +333,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     // the map, and the note says so and how to see them all, so none is dropped silently.
     // "Rats near Grand Central", "noise in Stuy Town": a place known by its name (lib/namedPlaces), as
     // the census tract it is in, named by the place asked around (QA-132). The text stays as typed.
-    const named = places && !p.place && !p.compare ? trailingPlace(text) : undefined;
+    const named = places && (!p.place || p.place.loose) && !p.compare ? trailingPlace(text) : undefined;
     const spot = named && places ? await namedSpot(named.name, boot, places).catch(() => undefined) : undefined;
     const there = spot ? parseQuestion(named!.rest, places, spot) : undefined;
     if (spot && there?.understood && !there.compare && !measuresAsked(there)) {

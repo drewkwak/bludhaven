@@ -5,6 +5,11 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 06:41 — Landmarks land where they are
+
+- "Rats near Grand Central" no longer opens Sunset Park, and "is it safe near the Empire State Building" no longer opens Shirley Chisholm State Park. A word shared by a few neighborhood names now counts only from the names of places where people live, and never from a side in brackets ("Sunset Park (Central)"). A landmark's whole name in the place-name list wins over such a word (QA-219, QA-220, QA-222).
+- A question near an address is always about the area around it, and a borough typed after an address is always the one meant ("is it safe near 350 5th Ave, Manhattan", QA-221).
+
 ## 2026-11-30 06:31 — Follow-up questions under an answer
 
 - Under every answer, a box asks the next question. A follow-up that names no place is about the last question's place, and the box says which ("About Bedford-Stuyvesant"); "what about Bushwick" asks the last question for Bushwick.

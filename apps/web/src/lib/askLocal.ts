@@ -608,10 +608,11 @@ export async function localRoute(q: string, c: LocalCtx): Promise<{ kind: "query
   const r = await routeLocal(q, c);
   const tractOf = (a: string) => addressTract(a, q, c);
   if (r?.kind === "query" && r.query.op === "records") return { kind: "query", query: await atTheAddress(q, r.query, tractOf) };
-  // "Is it safe near 350 5th Ave": a question around an address that found no place of its own is
-  // the same question in the address's neighborhood (QA-198). The words shown stay as typed.
+  // "Is it safe near 350 5th Ave": a question around an address is the same question in the
+  // address's neighborhood (QA-198), even where a question at the address would read the building
+  // (QA-221), in the borough the question names. The words shown stay as typed.
   const unplaced = !r || (r.kind === "query" && r.query.entities.every((e) => e.kind === "city"));
-  const around = unplaced ? nearAddress(q) : undefined;
+  const around = nearAddress(q);
   if (around) {
     const tract = await tractOf(around.address).catch(() => undefined);
     if (typeof tract === "object") return { kind: "query", query: needQuery("which") };
@@ -640,6 +641,14 @@ async function neighborhoodOfName(name: string, c: LocalCtx): Promise<string | u
   const tract = await tractOfName(p, c.boot, places);
   const nta = tract ? places.tract[tract]?.[1] : undefined;
   return nta ? places.nta[nta]?.[0] : undefined;
+}
+
+/** An address with the borough the question names right after it ("350 5th Ave, Manhattan"), when the address doesn't carry one. */
+export function inBoroughNamed(address: string, q: string): string {
+  if (BORO_IN.test(address) || /\b1\d{4}\b/.test(address)) return address;
+  const i = q.toLowerCase().indexOf(address.toLowerCase());
+  const boro = i >= 0 ? /^[\s,]*(?:in\s+)?(manhattan|brooklyn|queens|the bronx|bronx|staten island)\b/i.exec(q.slice(i + address.length))?.[1] : undefined;
+  return boro ? `${address}, ${boro}` : address;
 }
 
 /** An address in more than one borough, with none named: the question asks which. */
@@ -832,7 +841,8 @@ async function lotRoute(q: string, c: LocalCtx): Promise<{ kind: "query"; query:
       picked = one;
     }
   }
-  const bbls = picked ? [picked] : "bbls" in plan ? plan.bbls : await Promise.all(plan.addresses.map((a) => bblOfAddress(c.boot, a, c.signal).catch(() => undefined)));
+  // A borough typed after the address ("350 5th Ave, Manhattan") is the one meant, always (QA-221).
+  const bbls = picked ? [picked] : "bbls" in plan ? plan.bbls : await Promise.all(plan.addresses.map((a) => bblOfAddress(c.boot, inBoroughNamed(a, q), c.signal).catch(() => undefined)));
   // An address the city's address points don't have: say so and ask again, never a model's guess.
   if (bbls.some((b) => !b)) return "addresses" in plan && plan.addresses.length === 1 ? { kind: "query", query: needQuery("unfound") } : undefined;
   if (bbls.length === 1 && c.boot.root.datasets.noise311 && nightNoiseQuestion(q)) return { kind: "query", query: nightNoiseQuery([{ kind: "lot", id: bbls[0]! }]) };
