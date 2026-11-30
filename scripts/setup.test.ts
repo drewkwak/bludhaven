@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { cronConfig, hostname, httpsUrl, nameOf, parseJsonc, tilesConfig, webConfig, type Deployment } from "./setup";
+import { cronConfig, domains, hostname, httpsUrl, nameOf, parseJsonc, tilesConfig, webConfig, type Deployment } from "./setup";
 
 const web = parseJsonc(await Bun.file(new URL("../apps/web/wrangler.jsonc", import.meta.url)).text());
 const tiles = parseJsonc(await Bun.file(new URL("../apps/tiles/wrangler.jsonc", import.meta.url)).text());
@@ -42,13 +42,25 @@ test("the app binds the share-image Worker and passes the search-engine switches
   expect((webConfig(web, tiles, d) as Record<string, any>).vars.INDEXING).toBe("");
 });
 
-test("a custom domain attaches the app and turns its workers.dev address off", () => {
-  const c = webConfig(web, tiles, { ...d, customDomain: "example.org" }) as Record<string, any>;
+test("a custom domain attaches the app and turns production's workers.dev address off", () => {
+  const c = webConfig(web, tiles, { ...d, suffix: "", customDomain: "example.org" }) as Record<string, any>;
   expect(c.routes).toEqual([{ pattern: "example.org", custom_domain: true }]);
   expect(c.workers_dev).toBe(false);
   const plain = webConfig(web, tiles, d) as Record<string, any>;
   expect(plain.routes).toBeUndefined();
   expect(plain.workers_dev).toBe(true);
+});
+
+test("staging keeps workers.dev, and extra hostnames are attached as Custom Domains", () => {
+  const c = webConfig(web, tiles, { ...d, suffix: "-staging", customDomain: "example.org", aliasDomains: ["www.example.org"] }) as Record<string, any>;
+  expect(c.workers_dev).toBe(true);
+  expect(c.routes).toEqual([
+    { pattern: "example.org", custom_domain: true },
+    { pattern: "www.example.org", custom_domain: true },
+  ]);
+  expect(domains("example.org, www.example.org")).toEqual({ customDomain: "example.org", aliasDomains: ["www.example.org"] });
+  expect(domains("example.org")).toEqual({ customDomain: "example.org" });
+  expect(domains(undefined)).toEqual({});
 });
 
 test("CUSTOM_DOMAIN takes a hostname or an origin and refuses anything else", () => {
@@ -81,5 +93,5 @@ test("the refresh scheduler names its deployment and the repository it starts th
   expect(c.name).toBe("bludhaven-cron-staging");
   expect(c.workers_dev).toBe(false);
   expect(c.vars).toEqual({ REFRESH_REPO: "someone/repo", REFRESH_WORKFLOW: "refresh.yml", REFRESH_REF: "main" });
-  expect(c.triggers.crons).toHaveLength(2);
+  expect(c.triggers.crons).toHaveLength(3);
 });

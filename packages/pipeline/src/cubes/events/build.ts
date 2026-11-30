@@ -5,6 +5,7 @@
 // "2201" is tract 22.01). HPD uses 2020 tracts (100% of counts match); marshals' evictions use 2010
 // tracts (93% match), which are moved onto 2020 tracts by each piece's share of housing units.
 import { CubeFlag, encodeCube } from "@bludhaven/schema";
+import { cellUnder, scaleFor } from "../cell";
 import { paths } from "../../config";
 import { Duck, q } from "../../duck";
 import { log } from "../../log";
@@ -89,15 +90,15 @@ async function buildOne(d: Duck, s: EventSource, store: ReturnType<typeof openSt
   const ids = JSON.parse(new TextDecoder().decode(await store.get(PUB + geo.ids[plan.tiles]!))) as string[];
   const idx = new Map(ids.map((id, i) => [id, i]));
   const years = [...new Set(rows.map((r) => r.y))].sort((a, b) => a - b);
-  const max = Math.max(...rows.map((r) => r.n));
-  const scale = Math.max(1, Math.ceil(max / 65000));
+  const sf = scaleFor(rows.map((r) => r.n));
+  const scale = sf.scale;
   const cyear = years.map((year) => {
     const value = new Uint16Array(ids.length).fill(0);
     const moe = new Uint16Array(ids.length).fill(65535);
     const flags = new Uint8Array(ids.length).fill(vintage === 2010 ? CubeFlag.crosswalked : 0);
     for (const r of rows) if (r.y === year) {
       const i = idx.get(r.geo_id);
-      if (i !== undefined) value[i] = Math.round(r.n / scale);
+      if (i !== undefined) { const c = cellUnder(r.n, sf); value[i] = c.value; flags[i] = (flags[i] ?? 0) | c.flags; }
     }
     return { year, value, moe, flags };
   });

@@ -6,7 +6,7 @@ import * as stylex from "@stylexjs/stylex";
 import { count, NO_VALUE, type Cube, type LayerId } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, useAsync, type Places } from "../../lib/data";
-import { projectName, projectStage, type HousingFile, type HousingRow } from "../../lib/projects";
+import { projectName, projectStage, signed16, type HousingFile, type HousingRow } from "../../lib/projects";
 import { pubJson } from "../../lib/pub";
 import { railScale } from "../../lib/rail";
 import type { Nav } from "../shell/Workspace";
@@ -22,17 +22,20 @@ const PROJECTS_SHOWN = 8;
 const PCOLS = "minmax(0,1fr) 72px";
 const st = stylex.create({ h: { margin: "14px 0 4px" }, wrap: { whiteSpace: "normal" } });
 const homes = (n: number) => `${count(n)} ${n === 1 ? "home" : "homes"}`;
-const val = (c: Cube, year: number, i: number, scale: number) => { const v = c.years.find((y) => y.year === year)?.value[i]; return v == null || v === NO_VALUE ? 0 : v * scale; };
+const val = (c: Cube, year: number, i: number, scale: number, signed = false) => { const v = c.years.find((y) => y.year === year)?.value[i]; return v == null || v === NO_VALUE ? 0 : (signed ? signed16(v) : v) * scale; };
 
 export function NewHomes({ boot, places, nav, ask }: { boot: Boot; places: Places | undefined; nav: Nav; ask?: (q: string) => void }) {
   const d = useAsync(async () => {
     const [m, pm] = await Promise.all([loadManifest(boot.root, boot.datasets, DS), loadManifest(boot.root, boot.datasets, "pluto")]);
-    // Net units when the build has them; else new-building jobs, counted.
-    const units = m?.cubes[`${DS}.nta.2020.net_units`];
+    // Units added minus units removed when the build has them (each ≥ 0, so demolitions count against);
+    // else the older net_units sum, read as signed; else new-building jobs, counted.
+    const add = m?.cubes[`${DS}.nta.2020.units_added`], rem = m?.cubes[`${DS}.nta.2020.units_removed`];
+    const units = add ?? m?.cubes[`${DS}.nta.2020.net_units`];
     const e = units ?? m?.cubes[`${DS}.nta.2020.new-building`];
     const path = e && (e.series.nominal ?? Object.values(e.series)[0]);
     if (!e || !path) return null;
-    const [ids, c] = await Promise.all([loadIds(e.ids), loadCube(path)]);
+    const rp = add && rem ? rem.series.nominal ?? Object.values(rem.series)[0] : undefined;
+    const [ids, c, rc] = await Promise.all([loadIds(e.ids), loadCube(path), rp ? loadCube(rp) : null]);
     const now = new Date().getFullYear();
     const full = c.years.map((y) => y.year).filter((y) => y < now);
     const win = full.slice(-YEARS);
@@ -41,7 +44,7 @@ export function NewHomes({ boot, places, nav, ask }: { boot: Boot; places: Place
     const hy = homes?.c.years[homes.c.years.length - 1]?.year;
     const rows = ids.flatMap((id, i) => {
       if (!places?.nta[id]) return [];
-      const n = win.reduce((a, y) => a + val(c, y, i, e.scale ?? 1), 0);
+      const n = win.reduce((a, y) => a + val(c, y, i, e.scale ?? 1, !add && !!units) - (rc && rem ? val(rc, y, i, rem.scale ?? 1) : 0), 0);
       const h = homes && hy != null ? val(homes.c, hy, homes.ids.indexOf(id), homes.scale) : 0;
       return n > 0 ? [{ id, n, per: h >= 500 ? (n * 1000) / h : null }] : [];
     }).sort((a, b) => b.n - a.n || a.id.localeCompare(b.id));
@@ -66,9 +69,9 @@ export function NewHomes({ boot, places, nav, ask }: { boot: Boot; places: Place
       kick={`Rank · ${what} · neighborhoods${d ? ` · ${d.from}–${d.to}` : ""}`}
       headline={top && d ? <>{name(top.id)} added the most {what} from {d.from} to {d.to}: {count(Math.round(top.n))}{d.city ? `, ${Math.round((top.n / d.city) * 100)}% of the city's ${count(Math.round(d.city))}` : ""}{top.per != null ? `, or ${num(top.per)} for every 1,000 homes already there` : ""}.</> : "Where new apartments are being built"}
       lede={d === undefined ? "Reading City Planning's Housing Database…" : d === null ? "The Housing Database isn't published yet."
-        : d.units ? `Class A apartments each job proposes minus those that were there, summed by neighborhood over ${d.from}–${d.to}, so a demolition counts against. Market-rate and affordable alike. Each rail is every neighborhood with new homes: the notch is the median.`
-        : `New-building jobs in City Planning's Housing Database, ${d.from}–${d.to}, by neighborhood: a count of buildings, not apartments, until the next data build adds unit counts.`}
-      note={d ? `A job counts in the year City Planning dates it; some are permitted but not yet finished, and a few never are.${hf ? " Projects are named where HPD's affordable housing production list has the lot; the rest go by address. Affordable homes are HPD's count for that lot." : " Affordable housing starts are their own dataset."}` : undefined}
+        : d.units ? `Net new apartments by neighborhood, ${d.from}–${d.to}, demolitions subtracted. Notch: median.`
+        : `New buildings (not apartments) by neighborhood, ${d.from}–${d.to}. City Planning Housing Database.`}
+      note={d ? `Some permitted jobs never finish.${hf ? " Affordable counts from HPD." : ""}` : undefined}
       next={top && ask ? [
         { label: `Map ${name(top.id)}`, go: () => go(top.id) },
         { label: "Gentrifying neighborhoods", go: () => ask("which neighborhoods are gentrifying") },

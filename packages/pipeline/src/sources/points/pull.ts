@@ -28,7 +28,25 @@ export interface PartMeta {
   yearCounts?: Record<string, number>;
   /** The source's query revision at the last pull (PointSource.revision); a new one re-pulls every year. */
   revision?: number;
+  /** The columns the pull wrote (queryColumns). A source that gains a category or a measure re-pulls. */
+  columns?: string[];
+  /** Records per day of the month (index 0 is the 1st) in the last full year, for the heaping check (ADR 0022). */
+  days?: { column: string; year: number; counts: number[] };
+  /** Records by year, and how many have no usable location in the columns placed by (ADR 0026). */
+  placement?: { columns: string[]; years: Record<string, [number, number]> };
   pulledAt: string;
+}
+
+/** The last full year's records by day of the month; undefined for text dates or on failure. */
+async function dayCounts(s: PointSource, p: Part): Promise<PartMeta["days"]> {
+  if (s.date?.kind !== "date" || s.whole) return undefined;
+  const year = new Date().getFullYear() - 1;
+  const where = [yearWhere(s.date, year), s.where, p.where].filter(Boolean).map((w) => `(${w})`).join(" and ");
+  const r = (await get(resource(p, "json", { $select: `date_extract_d(${s.date.col}) as d, count(*) as n`, $where: where, $group: "d" }), "json").catch(() => null)) as { d?: string; n?: string }[] | null;
+  if (!r) return undefined;
+  const counts = Array.from({ length: 31 }, () => 0);
+  for (const x of r) { const d = Number(x.d); if (d >= 1 && d <= 31) counts[d - 1] = Number(x.n) || 0; }
+  return { column: s.date.col, year, counts };
 }
 
 async function get(url: URL, accept: "json" | "csv") {
@@ -66,12 +84,53 @@ const locCols = (l: Loc): [string, string][] => {
   }
 };
 
+/** Records by year and how many have none of a usable location; undefined for text dates or on failure. */
+async function placementCounts(s: PointSource, p: Part): Promise<PartMeta["placement"]> {
+  if (s.date?.kind !== "date" || s.whole) return undefined;
+  const columns = locCols(p.loc ?? s.loc).map(([c]) => c);
+  const missing = columns.map((c) => `${c} IS NULL`).join(" OR ");
+  const where = [s.where, p.where].filter(Boolean).map((w) => `(${w})`).join(" and ");
+  const r = (await get(resource(p, "json", {
+    $select: `date_extract_y(${s.date.col}) as y, count(*) as n, sum(case(${missing}, 1, true, 0)) as u`,
+    $group: "y", ...(where ? { $where: where } : {}),
+  }), "json").catch(() => null)) as { y?: string; n?: string; u?: string }[] | null;
+  if (!r) return undefined;
+  const years: Record<string, [number, number]> = {};
+  for (const x of r) if (x.y) years[String(Number(x.y))] = [Number(x.n) || 0, Number(x.u) || 0];
+  return { columns, years };
+}
+
 /** The SoQL for one year (or the whole snapshot). Raw rows when a measure is a median. */
 const monthWhere = (d: DateCol, y: number, m: number) => {
   const a = `${y}-${String(m).padStart(2, "0")}-01T00:00:00`;
   const b = m === 12 ? `${y + 1}-01-01T00:00:00` : `${y}-${String(m + 1).padStart(2, "0")}-01T00:00:00`;
   return `${d.col} >= '${a}' and ${d.col} < '${b}'`;
 };
+
+/** The columns a pull of this part writes: lat, lon, c, m, n_records... */
+export function queryColumns(s: PointSource, p: Part): string[] {
+  return [...queryFor(s, p, null).$select.matchAll(/\bas (\w+)\b/g)].map((m) => m[1]!).sort();
+}
+
+/**
+ * Whether raw files pulled before a source's query changed are missing a column it now needs (a
+ * category added to a generated source left 11 sets failing with 'Table "r" does not have a column
+ * named "c"', Nov 30). Meta from before `columns` was kept is checked against a raw file's header.
+ */
+export function columnsChanged(want: readonly string[], had: readonly string[] | undefined, header?: string): boolean {
+  if (had) return want.join(",") !== [...had].sort().join(",");
+  if (header == null) return false;
+  const cols = new Set(header.split(",").map((c) => c.trim().replace(/^"|"$/g, "")));
+  return want.some((c) => !cols.has(c));
+}
+
+async function firstHeader(dir: string): Promise<string | undefined> {
+  const { readdir } = await import("node:fs/promises");
+  const f = (await readdir(dir).catch(() => [] as string[])).find((x) => x.endsWith(".csv"));
+  if (!f) return undefined;
+  const head = await Bun.file(`${dir}/${f}`).slice(0, 4096).text();
+  return head.split("\n")[0];
+}
 
 export function queryFor(s: PointSource, p: Part, year: number | null, month?: number) {
   const loc = locCols(p.loc ?? s.loc);
@@ -143,9 +202,27 @@ export async function pullPart(s: PointSource, p: Part, opts: { force?: boolean;
   const prev = (await Bun.file(metaFile).exists()) ? ((await Bun.file(metaFile).json()) as PartMeta) : undefined;
   // A changed query (a new filter for impossible records) re-pulls everything once.
   if ((s.revision ?? 0) !== (prev?.revision ?? 0)) opts = { ...opts, force: true };
+  const columns = queryColumns(s, p);
+  if (prev && columnsChanged(columns, prev.columns, prev.columns ? undefined : await firstHeader(dir))) {
+    log(`${s.dataset}/${p.id}: the query's columns changed (${columns.join(", ")}), re-pulling every year`);
+    opts = { ...opts, force: true };
+  }
   if (prev && prev.rowsUpdatedAt === view.rowsUpdatedAt && !opts.force) {
     log(`${s.dataset}/${p.id}: unchanged since ${new Date(view.rowsUpdatedAt * 1000).toISOString().slice(0, 10)}, skipped`);
-    return prev;
+    // Meta from before the heaping check: add the day counts once (one small query).
+    let next = prev;
+    if (!prev.days || prev.days.year !== new Date().getFullYear() - 1) {
+      const days = await dayCounts(s, p);
+      if (days) next = { ...next, days };
+    }
+    // Meta from before the placement check (ADR 0026): add the counts by year once.
+    if (!prev.placement) {
+      const placement = await placementCounts(s, p);
+      if (placement) next = { ...next, placement };
+    }
+    if (!next.columns) next = { ...next, columns };
+    if (next !== prev) await Bun.write(metaFile, JSON.stringify(next, null, 1));
+    return next;
   }
   const wm = (await get(resource(p, "json", { $select: "max(:updated_at) as w" }), "json")) as { w?: string }[];
   const watermark = wm[0]?.w ?? null;
@@ -189,11 +266,16 @@ export async function pullPart(s: PointSource, p: Part, opts: { force?: boolean;
     through = r[0]?.d?.slice(0, 10) ?? null;
   }
   const counts = s.date?.kind === "date" && !s.whole ? await yearCounts(s, p).catch(() => undefined) : undefined;
+  const days = await dayCounts(s, p);
+  const placement = await placementCounts(s, p);
   const meta: PartMeta = {
     rowsUpdatedAt: view.rowsUpdatedAt, watermark, through, ...(counts ? { yearCounts: counts } : {}),
     years: [...new Set([...(prev?.years ?? []), ...years.filter((y): y is number => y != null)])].sort((a, b) => a - b),
     ...(s.date ? {} : { snapshotYear: new Date(view.rowsUpdatedAt * 1000).getFullYear() }),
     ...(s.revision ? { revision: s.revision } : {}),
+    columns,
+    ...(days ? { days } : {}),
+    ...(placement ? { placement } : {}),
     pulledAt: new Date().toISOString(),
   };
   await Bun.write(metaFile, JSON.stringify(meta, null, 1));

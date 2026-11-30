@@ -7,22 +7,27 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { Histogram, RankStrip, Segmented, TrendChart } from "@bludhaven/charts";
-import { count, pct, span, usd, type DatasetManifest, type ViewSearch } from "@bludhaven/schema";
+import { count, NO_VALUE, pct, span, usd, type DatasetManifest, type ViewSearch } from "@bludhaven/schema";
 import { loadCube, loadIds, useAsync, type Places } from "../../lib/data";
 import { median, metricOf, rankNtas, trend, type Focus } from "../../lib/stats";
-import type { Frame, Resolved } from "../../lib/view";
+import { versusCity } from "../../lib/rentChange";
+import { isResidentialNta, type Frame, type Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { Spark } from "./Spark";
+import { People } from "./People";
+import type { Boot } from "../../lib/boot";
 import { useEventLanes } from "../timeline/events";
 import { onActivate } from "../../lib/activate";
+import { StudyLinks } from "../studies/StudyLinks";
+import { studiesFor } from "../studies/cards";
 
 export interface Linked {
   setHighlight: (ids: Set<string> | null) => void;
   setListHover: (id: string | null) => void;
 }
 
-export function FocusDossier({ rent, r, fr, places, focus, inside, nav, onSelect, onFocus, linked }: {
-  rent: DatasetManifest; r: Resolved; fr: Frame; places: Places; focus: Focus; inside: Set<string>;
+export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, onSelect, onFocus, linked }: {
+  boot: Boot; rent: DatasetManifest; r: Resolved; fr: Frame; places: Places; focus: Focus; inside: Set<string>;
   search: ViewSearch; nav: Nav; onSelect: (id: string) => void; onFocus: (f: string) => void; linked: Linked;
 }) {
   const per = (y: number) => r.info.entry.periods[y] ?? span(y);
@@ -32,6 +37,27 @@ export function FocusDossier({ rent, r, fr, places, focus, inside, nav, onSelect
     const [ids, cube] = await Promise.all([loadIds(r.info.entry.ids), loadCube(r.info.entry.series[r.basis]!)]);
     return trend(cube, ids, inside, focus.boroughId);
   }, [r.info.entry.ids, r.basis, focus.kind, focus.id]).data;
+  // A single neighborhood's rent change comes from the census's own estimate for it, the number its
+  // page quotes, so the two never disagree on a span (QA-223: St. George "fell 15.8%" here, "+5.2%"
+  // on /n/, for the same years). Several NTAs together fall back to the typical tract.
+  const own = useAsync(async () => {
+    const e = focus.kind === "nta" && focus.ids.length === 1 ? Object.values(rent.cubes).find((x) => x.level === "nta") : undefined;
+    const path = e?.series[r.basis];
+    if (!e || !path) return null;
+    const [ids, cube] = await Promise.all([loadIds(e.ids), loadCube(path)]);
+    const j = ids.indexOf(focus.id);
+    if (j < 0) return null;
+    const at = new Map(cube.years.map((y) => [y.year, y.value[j] === NO_VALUE ? null : y.value[j]!] as const));
+    // Every neighborhood's own median by year, to compare and rank like with like (QA-265 follow-up:
+    // "the city's typical tract" and "its typical tract ranks" beside the neighborhood's median).
+    const peers = (year: number) => {
+      const row = cube.years.find((y) => y.year === year);
+      const m = new Map<string, number>();
+      if (row) ids.forEach((id, k) => { const v = row.value[k]; if (v != null && v !== NO_VALUE && isResidentialNta(id)) m.set(id, v); });
+      return m;
+    };
+    return { get: (y: number) => at.get(y), peers };
+  }, [rent, r.basis, focus.kind, focus.id]).data;
 
   // This place's tracts on the current lens, and the city's, for the distribution.
   const { mine, city, rows } = useMemo(() => {
@@ -73,41 +99,92 @@ export function FocusDossier({ rent, r, fr, places, focus, inside, nav, onSelect
   const withChange = rows.filter((x) => x.a.change != null).length;
   const yi = series ? series.years.indexOf(r.year) : -1;
   const y0 = series ? series.years.indexOf(r.from) : -1;
-  const areaNow = yi >= 0 ? series!.area[yi] : null;
-  const areaThen = y0 >= 0 ? series!.area[y0] : null;
+  const areaAt = (y: number, i: number) => (own ? (own.get(y) ?? null) : i >= 0 ? series!.area[i]! : null);
+  const areaNow = areaAt(r.year, yi);
+  const areaThen = areaAt(r.from, y0);
+  const whose = own ? "the neighborhood's median rent" : "the typical tract's rent";
   const cityNow = yi >= 0 ? series!.city[yi] : null;
+  const tractNow = yi >= 0 ? series!.area[yi] : null;
   const cityThen = y0 >= 0 ? series!.city[y0] : null;
   const areaGrowth = areaNow && areaThen ? (areaNow / areaThen - 1) * 100 : null;
   const cityGrowth = cityNow && cityThen ? (cityNow / cityThen - 1) * 100 : null;
   const dollars = r.basis === "nominal" ? "in each year's dollars" : `in ${rent.base_year} dollars`;
 
+  // The census caps rent ($3,500 a month, in its year's dollars): a typical tract at the cap pays
+  // "that or more", and places tied at it share a rank (place audit, cause K).
+  const capVals = rows.filter((x) => x.a.top && x.v != null).map((x) => x.v!);
+  const capV = capVals.length ? Math.min(...capVals) : null;
+  const capped = amount && med != null && capV != null && med >= capV - 0.5;
   const takeaways: string[] = [];
-  if (med != null && cMed != null) {
-    if (amount) {
-      const vsCity = (med / cMed - 1) * 100;
-      takeaways.push(`The typical tract here pays ${usd(med)} a month (${per(r.year)}), ${Math.abs(vsCity) < 3 ? "about the same as" : `${pct(vsCity, 0).replace(/^[+−]/, "")} ${vsCity > 0 ? "more than" : "less than"}`} the city's typical tract${bMed != null && focus.kind === "nta" ? ` and ${Math.abs((med / bMed - 1) * 100) < 3 ? "in line with" : (med > bMed ? "above" : "below")} ${focus.borough}'s` : ""}.`);
-    } else {
-      takeaways.push(`From ${per(r.from)} to ${per(r.year)}, rent in the typical tract here changed ${pct(med)} after inflation, against ${pct(cMed)} for the city's typical tract.`);
-    }
+  // A single neighborhood against the others, each by its own median: the level (amount) or its
+  // change over the lens's span.
+  const peerVals = (() => {
+    if (!own) return null;
+    const now = own.peers(r.year);
+    if (amount) return now;
+    const then = own.peers(r.from);
+    const m = new Map<string, number>();
+    for (const [id, v] of now) { const t0 = then.get(id); if (t0) m.set(id, (v / t0 - 1) * 100); }
+    return m;
+  })();
+  const peerOf = (borough?: string) => (peerVals ? median([...peerVals].filter(([id]) => !borough || places.nta[id]?.[1] === borough).map(([, v]) => v)) : null);
+  const cNta = peerOf();
+  const bNta = focus.kind === "nta" ? peerOf(focus.borough) : null;
+  // One statistic through the takeaways (place audit #364, QA-265): a single neighborhood speaks of
+  // its own census median, which the change sentences below quote, not its typical tract.
+  const lead = own && areaNow != null ? areaNow : med;
+  const leadCapped = own ? false : capped;
+  if (own && lead != null && cNta != null && amount) {
+    const vsCity = (lead / cNta - 1) * 100;
+    const vs = Math.abs(vsCity) < 3 ? "about the same as" : `${pct(vsCity, 0).replace(/^[+−]/, "")} ${vsCity > 0 ? "more than" : "less than"}`;
+    const boro = bNta == null ? "" : ` and ${Math.abs((lead / bNta - 1) * 100) < 3 ? "in line with" : lead > bNta ? "above" : "below"} ${focus.borough}'s`;
+    takeaways.push(`The neighborhood's median rent is ${usd(lead)} a month (${per(r.year)}), ${vs} the typical neighborhood's${boro}.`);
+  } else if (!own && lead != null && cMed != null && amount) {
+    const vsCity = (lead / cMed - 1) * 100;
+    takeaways.push(`The typical tract here pays ${usd(lead)}${leadCapped ? " or more" : ""} a month (${per(r.year)}), ${leadCapped ? "at the census cap, above" : Math.abs(vsCity) < 3 ? "about the same as" : `${pct(vsCity, 0).replace(/^[+−]/, "")} ${vsCity > 0 ? "more than" : "less than"}`} the city's typical tract${bMed != null && focus.kind === "nta" && !leadCapped ? ` and ${Math.abs((lead / bMed - 1) * 100) < 3 ? "in line with" : (lead > bMed ? "above" : "below")} ${focus.borough}'s` : ""}.`);
   }
-  if (areaGrowth != null && cityGrowth != null && amount)
-    takeaways.push(`Since ${per(r.from)} the typical tract's rent ${areaGrowth >= 0 ? "rose" : "fell"} ${pct(areaGrowth).replace(/^[+−]/, "")} ${dollars}${Math.abs(areaGrowth - cityGrowth) > 2 ? `, ${areaGrowth > cityGrowth ? "faster" : "slower"} than the city (${pct(cityGrowth)})` : ", about as fast as the city"}.`);
+  // One rent change, said the same way in either lens and on the rent panel: the change of the
+  // typical tract's rent. "Rose 26.7%" beside "changed +16.4%" (the median of each tract's own
+  // change) read as two answers, and St. George's even had opposite signs (place audit, cause L).
+  if (areaGrowth != null && cityGrowth != null)
+    takeaways.push(`From ${per(r.from)} to ${per(r.year)} ${whose} ${areaGrowth >= 0 ? "rose" : "fell"} ${pct(areaGrowth).replace(/^[+−]/, "")}${!own && (capped || (areaNow != null && capV != null && areaNow >= capV - 0.5)) ? " or more" : ""} ${dollars}, ${versusCity(areaGrowth, cityGrowth)}.`);
+  // The neighborhood page quotes the latest five years (2016–20 on, its own lines' first estimate);
+  // say that span here too, so "fell 7.9% since 2006–10" and "+5.2% since 2016–20" read as two
+  // spans of one story, not two answers (QA-223).
+  const y5 = series ? series.years.indexOf(r.year - 4) : -1;
+  const area5 = r.from !== r.year - 4 ? areaAt(r.year - 4, y5) : null;
+  if (areaNow && area5 && focus.kind === "nta") {
+    const g5 = (areaNow / area5 - 1) * 100;
+    takeaways.push(`Over the latest span, ${per(r.year - 4)} to ${per(r.year)}, ${whose} ${g5 >= 0 ? "rose" : "fell"} ${pct(g5).replace(/^[+−]/, "")} ${dollars}.`);
+  }
   if (withChange) takeaways.push(`${clear} of ${withChange} tracts changed by more than their margin of error; ${withChange - clear} are within it, so their change can't be told apart from none.`);
-  if (rank?.rank) takeaways.push(`Its typical tract ranks ${ordinal(rank.rank)} of ${rank.of} neighborhoods on ${amount ? "rent" : "rent change"}.`);
+  const ownRank = peerVals && peerVals.has(focus.id) ? (() => {
+    const mine0 = peerVals.get(focus.id)!;
+    const vs = [...peerVals.values()];
+    return { at: vs.filter((v) => v > mine0 + (amount ? 0.5 : 0.05)).length + 1, of: vs.length };
+  })() : null;
+  if (ownRank) takeaways.push(`By each neighborhood's own median, it ranks ${ordinal(ownRank.at)} of ${ownRank.of} on ${amount ? "rent" : "rent change"}.`);
+  else if (rank?.rank) {
+    const mine0 = rank.rows[rank.rank - 1]!.v;
+    const tied = rank.rows.filter((x) => Math.abs(x.v - mine0) < 0.5).length - 1;
+    const at = rank.rows.filter((x) => x.v > mine0 + 0.5).length + 1;
+    takeaways.push(`Its typical tract ranks ${ordinal(at)} of ${rank.of} neighborhoods on ${amount ? "rent" : "rent change"}${tied > 0 ? `, tied with ${tied} other${tied > 1 ? "s" : ""}${capped ? " at the census cap" : ""}` : ""}.`);
+  }
 
   return (
     <div>
       <div {...stylex.props(d.dh)}>
-        <div {...stylex.props(d.ty)}><span>{focus.kind === "nta" ? (focus.ids.length > 1 ? `Neighborhood, ${focus.ids.length} NTAs` : "Neighborhood (NTA 2020)") : "Borough"}</span><span {...stylex.props(d.id)}>{focus.ids.join(" + ")}</span></div>
+        <div {...stylex.props(d.ty)}><span>{focus.kind === "nta" ? (focus.ids.length > 1 ? `Neighborhood, ${focus.ids.length} parts` : "Neighborhood (NTA 2020)") : "Borough"}</span>{focus.ids.length > 1 ? null : <span {...stylex.props(d.id)}>{focus.ids[0]}</span>}</div>
         <h2 {...stylex.props(d.h2)}>{focus.name}</h2>
         <div {...stylex.props(d.where)}>{focus.kind === "nta" ? `${focus.borough} · ` : ""}{inside.size} tracts · {per(r.year)}</div>
       </div>
       <ul {...stylex.props(d.takeaways)}>
         {takeaways.map((x) => <li key={x} {...stylex.props(d.tk)}>{x}</li>)}
       </ul>
+      {focus.kind === "nta" ? <StudyLinks nta={focus.ids.find((id) => studiesFor({ nta: id }).length > 0)} /> : null}
 
       <div {...stylex.props(d.blk)}>
-        <h3 {...stylex.props(d.h3)}><span>Typical tract's rent</span>
+        <h3 {...stylex.props(d.h3)}><span>{own ? "Rent here" : "Typical tract's rent"}</span>
           <Segmented label="Dollars" value={r.basis === "nominal" ? "nominal" : "real"} onChange={(v) => nav({ dollars: v }, { push: true })}
             options={[["real", "After inflation"], ["nominal", "Nominal"]]} />
         </h3>
@@ -115,7 +192,12 @@ export function FocusDossier({ rent, r, fr, places, focus, inside, nav, onSelect
           <TrendChart
             years={series.years}
             series={[
-              { key: "a", label: focus.kind === "nta" ? "Here" : focus.name, values: series.area, style: "solid", strong: true },
+              // A single neighborhood has two honest lines: its own census median (what the takeaways'
+              // change sentences quote) and its typical tract (what the first takeaway quotes). Both
+              // are drawn and named, so "rose 5.2%" and a falling line aren't one line telling two
+              // stories (QA-259).
+              ...(own ? [{ key: "n", label: "Neighborhood median", values: series.years.map((y) => own.get(y) ?? null), style: "solid" as const, strong: true }] : []),
+              { key: "a", label: own ? "Typical tract here" : focus.kind === "nta" ? "Here" : focus.name, values: series.area, style: "solid", strong: !own },
               ...(focus.kind === "nta" ? [{ key: "b", label: focus.borough, values: series.borough, style: "dashed" as const }] : []),
               { key: "c", label: "City", values: series.city, style: "dotted" },
             ]}
@@ -125,10 +207,12 @@ export function FocusDossier({ rent, r, fr, places, focus, inside, nav, onSelect
             format={(v) => usd(v)}
             gaps={[[2000, 2009]]}
             onPick={(y) => nav({ year: y })}
-            summary={`Typical tract's median gross rent ${dollars}. ${areaNow ? `Here ${usd(areaNow)} in ${per(r.year)}` : ""}${cityNow ? `, city ${usd(cityNow)}` : ""}.`}
+            // The line drawn is the typical tract (series.area), so the note quotes that, not the
+            // neighborhood-wide median the takeaways use for change (QA-248: "$1,418" above, "Here $1,572" here).
+            summary={`Median gross rent ${dollars}. ${own && areaNow ? `Neighborhood median ${usd(areaNow)}, ` : ""}${tractNow ? `${own ? "typical tract here" : "Here"} ${usd(tractNow)} in ${per(r.year)}` : ""}${cityNow ? `, city ${usd(cityNow)}` : ""}.`}
           />
         ) : <div {...stylex.props(d.sk)} />}
-        <p {...stylex.props(d.note)}>Click the chart to move the map's year. {r.basis === "nominal" ? "" : `${rent.base_year} dollars, CPI-U New York area. `}No tract data from 2001 to 2008.</p>
+        <p {...stylex.props(d.note)}>{r.basis === "nominal" ? "" : `${rent.base_year} dollars (CPI-U NY). `}No tract data 2001–08.</p>
       </div>
 
       <div {...stylex.props(d.blk)}>
@@ -136,10 +220,12 @@ export function FocusDossier({ rent, r, fr, places, focus, inside, nav, onSelect
         <Histogram values={mine} cityValues={city} breaks={fr.breaks} format={fmt} brush={brush}
           onBrush={(b) => { setBrush(b); linked.setHighlight(brushIds(b)); }}
           onHoverBin={(b) => { if (!brush) linked.setHighlight(brushIds(b)); }}
-          summary={`${mine.length} tracts here; the typical one is ${med != null ? fmt(med) : "unknown"}, against ${cMed != null ? fmt(cMed) : "unknown"} citywide.`} />
+          summary={!mine.length && rows.some((x) => x.a.top)
+            ? "Every tract here is at the census rent cap, so its change can't be measured."
+            : `${mine.length} tracts here; the typical one is ${med != null ? `${fmt(med)}${capped ? " or more" : ""}` : "unknown"}, against ${cMed != null ? fmt(cMed) : "unknown"} citywide.`} />
         <p {...stylex.props(d.note)}>
           {brush && lit ? <>{lit.size} of {rows.length} tracts between {fmt(brush[0])} and {fmt(brush[1])}, outlined on the map. <button type="button" onClick={() => { setBrush(null); linked.setHighlight(null); }} {...stylex.props(d.inline)}>Clear</button></>
-            : <>Solid bars are this {focus.kind === "nta" ? "neighborhood" : "borough"}, outlines the whole city, both as shares. Drag across to outline those tracts on the map.</>}
+            : <>Solid: this {focus.kind === "nta" ? "neighborhood" : "borough"}. Outline: city. Drag to select tracts.</>}
         </p>
       </div>
 
@@ -163,7 +249,7 @@ export function FocusDossier({ rent, r, fr, places, focus, inside, nav, onSelect
               })}
             </tbody>
           </table>
-          <p {...stylex.props(d.note)}>Summed over this place's tracts: violations by inspection year, evictions executed, affordable units by project start, permits issued. 311 is published by ZIP, so it is not split by neighborhood.</p>
+          <p {...stylex.props(d.note)}>Summed over its tracts. 311 is by ZIP, so not split here.</p>
         </div>
       ) : null}
 
@@ -185,6 +271,8 @@ export function FocusDossier({ rent, r, fr, places, focus, inside, nav, onSelect
           </table>
         </div>
       ) : null}
+
+      {focus.kind === "nta" ? <People boot={boot} level="nta" id={focus.ids.join("+")} /> : null}
 
       <div {...stylex.props(d.blk)}>
         <h3 {...stylex.props(d.h3)}><span>Tracts</span><span>{amount ? "rent" : "change"}, {per(r.year)}</span></h3>
@@ -249,3 +337,4 @@ export const d = stylex.create({
   pad: { paddingInline: "20px", paddingBlock: "12px", borderBottom: `1px solid ${color.rule}` },
   inline: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg2, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", cursor: "pointer" },
 });
+

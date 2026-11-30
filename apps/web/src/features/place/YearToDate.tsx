@@ -6,11 +6,12 @@ import * as stylex from "@stylexjs/stylex";
 import { count, type LayerId } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadManifest, useAsync } from "../../lib/data";
-import { measureKey, yearToDate, type Boro, type MonthlyFile } from "../../lib/monthly";
+import { fullMonth, measureKey, yearToDate, type Boro, type MonthlyFile } from "../../lib/monthly";
 import { pubJson } from "../../lib/pub";
 import { railScale } from "../../lib/rail";
 import type { Nav } from "../shell/Workspace";
 import { Answer, Rail, s } from "./Answer";
+import { lowerName } from "../../lib/lowerName";
 
 const SHOWN = 8;
 const COLS = "minmax(0,1fr) 112px";
@@ -26,10 +27,10 @@ export function YearToDate({ dataset, cat, boro, where, boot, nav, ask }: { data
     const meas = key ? f.measures[key] : undefined;
     const series = meas && (boro ? meas.borough?.[boro] : meas.city);
     if (!f || !meas || !series) return null;
-    const y = yearToDate(f.months, series, f.last_full);
+    const y = yearToDate(f.months, series, fullMonth(f.last_full, f.watermark));
     return y ? { ...y, name: f.name, label: key === f.primary ? "" : meas.label, scale: railScale(y.years.map((x) => x.n)) } : null;
   }, [dataset, cat, boro]).data;
-  const what = d ? `${d.label ? `${d.label} ` : ""}${d.name}`.toLowerCase() : "";
+  const what = d ? lowerName(`${d.label ? `${d.label} ` : ""}${d.name}`) : "";
   const span = d ? (d.through === 1 ? "January" : `January through ${MONTH[d.through - 1]}`) : "";
   const go = (year: number) => nav({ layers: [dataset as LayerId, "boro"], cat, year, rank: undefined, steps: [], query: undefined }, { push: true });
   const rows = d ? [...d.years].reverse().slice(0, SHOWN) : [];
@@ -39,8 +40,8 @@ export function YearToDate({ dataset, cat, boro, where, boot, nav, ask }: { data
       kick={`Trend · ${what || dataset} · ${where} · year to date`}
       headline={d ? <>{where === "Bronx" ? "The Bronx" : where} recorded {count(d.now)} {what} from {span} {d.year}, against {count(d.last)} in the same months of {d.year - 1}: {pc(d.pct)}, {d.clear ? `a ${d.now > d.last ? "rise" : "drop"} beyond normal year-to-year swings` : "within normal year-to-year swings"}.</> : "This year against last"}
       lede={d === undefined ? "Reading the monthly counts…" : d === null ? "Monthly counts for this dataset aren't published yet."
-        : <>Each year counts the same months, {span}, so the partial year compares fairly. A change is called clear when the gap is more than twice the spread two Poisson counts that size would show by chance.</>}
-      note={d ? "Counts are records as the city publishes them: late reports can still add to recent months, and a change in how records are kept moves the count without the thing changing." : undefined}
+        : <>Same months each year ({span}). Clear: beyond 2× Poisson spread.</>}
+      note={d ? "Late reports can still add to recent months." : undefined}
       next={ask && d ? [{ label: `${MONTH[d.through - 1]} against past years, every dataset`, go: () => ask("what changed in NYC this month") }] : undefined}
     >
       {rows.length && d ? (

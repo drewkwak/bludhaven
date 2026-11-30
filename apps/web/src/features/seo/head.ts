@@ -1,6 +1,8 @@
 // Head tags for every page: one title, one description, a canonical URL, Open Graph and Twitter
 // cards, robots, and schema.org JSON-LD. Pure functions, so routes, tests and the sitemap agree.
 
+import { BRAND_NAME } from "@bludhaven/ui/brand";
+
 export interface Site {
   /** The public origin, no trailing slash ("https://example.org"). */
   origin: string;
@@ -8,10 +10,11 @@ export interface Site {
   index: boolean;
 }
 
-export const SITE_NAME = "bludhaven";
-export const HOME_TITLE = "New York City rent, block by block";
+export const SITE_NAME = BRAND_NAME;
+/** The home page's own line: what the app is for, in the words the guide uses. */
+export const HOME_TITLE = "New York City's public records, on one map";
 export const HOME_DESCRIPTION =
-  "Median rent by census tract since 2000, after inflation, with every margin of error shown, beside housing code, building, 311 and crime records for every block in New York City.";
+  "Look up any address, neighborhood or business, or ask in plain words. Violations, landlords, rent, crime, 311, rats, flooding, sunlight, live trains and parking rules from 400+ city datasets.";
 
 
 export function siteFrom(e: { SITE_ORIGIN?: string; INDEXING?: string }, requestUrl: string): Site {
@@ -53,6 +56,11 @@ export interface PageSeo {
 }
 
 export const DEFAULT_IMAGE = "/og/default.png";
+/**
+ * Bumped when the share card's design changes. Apps keep a link preview's image by its URL for days
+ * (iMessage, Slack, X), so a new design reaches links already shared only under a new URL.
+ */
+export const OG_VERSION = "4";
 export const OG_SIZE = { width: 1200, height: 630 } as const;
 
 const abs = (site: Site | undefined, p: string) => (/^https?:\/\//.test(p) ? p : `${site?.origin ?? ""}${p}`);
@@ -67,7 +75,8 @@ export function seoHead(site: Site | undefined, p: PageSeo) {
   const title = `${p.title} · ${SITE_NAME}`;
   const description = clip(p.description);
   const url = abs(site, p.path);
-  const image = abs(site, p.image ?? DEFAULT_IMAGE);
+  const image = `${abs(site, p.image ?? DEFAULT_IMAGE)}?v=${OG_VERSION}`;
+  const alt = p.imageAlt ?? p.title;
   const index = !!site?.index && !p.noindex;
   const meta: Meta[] = [
     { title },
@@ -82,11 +91,13 @@ export function seoHead(site: Site | undefined, p: PageSeo) {
     { property: "og:image", content: image },
     { property: "og:image:width", content: String(OG_SIZE.width) },
     { property: "og:image:height", content: String(OG_SIZE.height) },
-    { property: "og:image:alt", content: p.imageAlt ?? p.title },
+    { property: "og:image:type", content: "image/png" },
+    { property: "og:image:alt", content: alt },
     { name: "twitter:card", content: "summary_large_image" },
     { name: "twitter:title", content: p.title },
     { name: "twitter:description", content: description },
     { name: "twitter:image", content: image },
+    { name: "twitter:image:alt", content: alt },
   ];
   return {
     meta,

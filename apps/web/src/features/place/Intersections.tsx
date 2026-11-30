@@ -11,6 +11,10 @@ import { bikeAt, bikeTally, boroughIn, rankIntersections, X, xName, type XBy, ty
 import type { Nav } from "../shell/Workspace";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { Answer, s } from "./Answer";
+import { useAnswerMap } from "../../lib/answerPaint";
+
+/** Intersections drawn as rings: the worst ones, more than the list shows. */
+const MAPPED = 100;
 
 const SHOWN = 15;
 /** The pipeline's distance for a bike route to count at a corner, when the index predates naming it. */
@@ -31,6 +35,14 @@ export function IntersectionRank({ by, q, boot, places, nav, ask }: { by: XBy; q
   const boro = boroughIn(q ?? "");
   const rows = ix ? rankIntersections(ix.top, ix.ranked_from, by, boro).slice(0, SHOWN) : [];
   const head = by === "cyc" ? X.cyc : by === "ped" ? X.ped : undefined;
+  const all = ix ? rankIntersections(ix.top, ix.ranked_from, by, boro).slice(0, MAPPED) : [];
+  const size = head ?? X.injured;
+  useAnswerMap(ix ? {
+    kind: "points",
+    points: all.flatMap(({ row, t: v }) => (row[3] != null && row[4] != null ? [[row[3], row[4], v[size]!] as [number, number, number]] : [])),
+    title: `${TITLE[by]}${boro ? ` in ${title(boro)}` : ""}`,
+    unit: `${head === X.cyc ? "cyclists injured" : head === X.ped ? "pedestrians injured" : "people injured"} since ${ix.ranked_from}, one ring per intersection, the worst ${count(all.length)}`,
+  } : null, [ix, by, boro]);
   const go = (nta: string | null) => nta && nav({ layers: ["collisions", "boro"], sel: [`nta:${nta}`], level: "nta", rank: undefined, steps: [], cat: by === "cyc" ? "cyclists_injured" : by === "ped" ? "pedestrians_injured" : undefined, query: undefined }, { push: true });
   // Cyclist rankings read against the street: which of the worst corners have a bike lane at all.
   const near = ix?.bike_near_m ?? BIKE_NEAR_M;
@@ -45,8 +57,8 @@ export function IntersectionRank({ by, q, boot, places, nav, ask }: { by: XBy; q
       kick={`Rank · intersections${where ? ` · ${title(boro!)}` : " · New York City"}${ix ? ` · ${ix.ranked_from} to today` : ""}`}
       headline={top ? <>{xName(top.row)} is {WHO[by]}{where}: {worst} since {ix!.ranked_from}.</> : `${TITLE[by]}${where}`}
       lede={ix === undefined ? "Reading the crash records…" : ix === null ? "The intersections data isn't published yet."
-        : `Crashes reported by NYPD that name both streets, ranked by ${head === X.cyc ? "cyclists injured" : head === X.ped ? "pedestrians injured" : "people killed, then injured"}. Choose one to map crashes in its neighborhood.${bikeLine}`}
-      note={ix ? `Only crashes whose report names both streets are counted at an intersection, so busy corridors are undercounted. A crash count reflects traffic volume as well as danger.${bikes ? " A bike lane counts when DOT's current bike routes pass within that distance of the corner; protected means a lane separated from traffic or an off-street path." : ""}` : undefined}
+        : `Crashes reported by NYPD that name both streets, ranked by ${head === X.cyc ? "cyclists injured" : head === X.ped ? "pedestrians injured" : "people killed, then injured"}. ${bikeLine}`}
+      note={ix ? `Only crashes naming both streets count; counts track traffic volume too.${bikes ? " Protected: separated or off-street." : ""}` : undefined}
       next={ix && ask ? [
         ...(by !== "ped" ? [{ label: "Pedestrians", go: () => ask(`where are pedestrians hit most${where}`) }] : []),
         ...(by !== "cyc" ? [{ label: "Cyclists", go: () => ask(`where do cyclists get hit most${where}`) }] : []),

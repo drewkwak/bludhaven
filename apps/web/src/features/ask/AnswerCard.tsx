@@ -18,14 +18,12 @@ const PoolMeter = lazy(() => import("./Pool").then((m) => ({ default: m.PoolMete
 const HumanCheck = lazy(() => import("./Pool").then((m) => ({ default: m.HumanCheck })));
 
 const ROUTE: Record<AskAnswer["how"]["route"], string> = {
-  decision: "Read by a decision model that picks from our own lists of datasets and places",
-  model: "Read by a small language model that looked up our catalog, then filled in a checked form",
+  decision: "Ask picked from our own lists of datasets and places",
+  model: "Ask looked up our catalog, then filled in a form that our checks read",
   cache: "Answered from the cache: the same question was asked earlier today",
-  fallback: "No model answered",
-  local: "Opened in the browser from the last answer's follow-ups, so no model ran",
+  fallback: "Ask couldn't answer, so these are the closest datasets",
+  local: "Opened in the browser from the last answer's follow-ups",
 };
-
-const MODEL_NAME: Record<string, string> = { "@cf/cloudflare/clef-flash": "Clef-flash", "meta/muse-ember-1.0": "Muse Ember" };
 
 const KICKER: Record<Layout, string> = { figure: "Answer", podium: "Ranking", delta: "Change", trend: "Over time", compare: "Side by side", split: "Comparison", scatter: "Two measures", closest: "Nearest data" };
 
@@ -77,7 +75,8 @@ export function AnswerCard({ state, values, layout, body, next, onAsk, onView, o
             onHover={onHover} onPick={onPick} how={how} setHow={(v) => { if (v) onHow?.(); setHow(v); }} report={report} />
         )}
       </div>
-      {pool && (state.status === "done" || state.status === "error") ? <Suspense fallback={null}><PoolMeter pool={pool} /></Suspense> : null}
+      {/* A personal or network limit answers without the pool, so its count would read as a contradiction (QA-275). */}
+      {pool && (state.status === "error" || (state.status === "done" && (state.answer.how.route !== "fallback" || pool.pool < 1))) ? <Suspense fallback={null}><PoolMeter pool={pool} /></Suspense> : null}
     </section>
   );
 }
@@ -142,10 +141,8 @@ function Done({ a, values, layout, body, next, onAsk, onView, onHover, onPick, h
                 {a.how.steps.map((x, j) => <li key={j} {...stylex.props(s.howP)}>{x}</li>)}
               </ol>
             ) : null}
-            <p {...stylex.props(s.howP)}>{ROUTE[a.how.route]}. The numbers come from the map's own data, never from the model.</p>
-            <p {...stylex.props(s.howP)}>
-              {a.how.models.length ? a.how.models.map((m) => MODEL_NAME[m] ?? m).join(", ") : "No model"} · {a.how.ms.toLocaleString("en-US")} ms
-            </p>
+            <p {...stylex.props(s.howP)}>{ROUTE[a.how.route]}. The numbers come from the map's own data, never from the AI.</p>
+            <p {...stylex.props(s.howP)}>{a.how.ms.toLocaleString("en-US")} ms</p>
             {Object.keys(a.search).length ? <p {...stylex.props(s.howP)}>View: <code {...stylex.props(s.code)}>{new URLSearchParams(Object.entries(a.search).filter(([k]) => k !== "q").map(([k, v]) => [k, String(v)])).toString()}</code></p> : null}
           </div>
         ) : null}

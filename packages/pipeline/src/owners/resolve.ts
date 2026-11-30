@@ -4,6 +4,7 @@
 // People's names arrive here only to be hashed by the `hash` the caller passes (salted, kept in
 // memory). Nothing in the result holds a name of a person or a hash of one.
 import { addressKey, orgKey, type KeyKind } from "@bludhaven/schema/owners";
+import { NO_OWNER } from "./placeholder";
 
 export interface LotFact {
   bbl: string;
@@ -53,7 +54,6 @@ export const PUBLIC = /\b(TRANSPORTATION AUTH|NYC HEALTH|HEALTH AND HOSPITALS|NY
 export const TRUSTEE = /\b(BANK|BANCORP|NATIONAL ASSOC|NATIONAL ASSN|SAVINGS|MORTGAGE|AS TRUSTEE|TRUST CO|TRUST COMPANY|FANNIE MAE|FREDDIE MAC|FEDERAL HOME LOAN|SECRETARY OF HOUSING)/
 /** Court-appointed receivers: a person named for a court, who runs many unrelated buildings. */
 export const RECEIVER = /\b(RECEIVER|RECVR)\b/;
-const NO_OWNER = /^(UNAVAILABLE OWNER|NOT ON FILE|UNKNOWN|OWNER UNKNOWN|UNKNOWN OWNER)$/;
 /** Legal-form and filler words: what is left after dropping them must still name something. */
 const FORM = /\b(LLC|INC|CORP|CO|LP|LLP|LTD|ASSOC|PLLC|PC|THE|OF|AND|OWNER|OWNERS|NA|N A|NONE|SAME|AS|ABOVE|SEE|UNKNOWN|TBD)\b/g;
 /** An organization key that names a legal entity, not a filler like "LLC" or "SAME AS ABOVE". */
@@ -386,21 +386,28 @@ export function resolve(facts: Map<string, LotFact>, contacts: Contact[], hash: 
     }).sort((a, b) => b.lots.length - a.lots.length || (a.key < b.key ? -1 : 1));
     const lotOrg = new Map<string, string>();
     const orgN = new Map<string, number>();
+    const orgHomes = new Map<string, number>();
     for (const b of lots) {
       const ok = orgOf.get(b);
       const label = ok ? top(keys.get(ok)!.spell) : null;
       if (!label) continue;
       lotOrg.set(b, label);
       orgN.set(label, (orgN.get(label) ?? 0) + 1);
+      orgHomes.set(label, (orgHomes.get(label) ?? 0) + (facts.get(b)?.u ?? 0));
     }
     const orgs = [...orgN].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
-    // Named after the organization on most lots, unless a shown business address links many more:
-    // a landlord with a hundred one-building LLCs is better known by its office.
+    // Named after the organization holding the most homes, not the most lots: Stuy Town's 11,000
+    // homes on a few lots outweigh a three-lot complex in Forest Hills (Ask audit, Nov 30).
+    const biggest = [...orgHomes].sort((a, b) => b[1] - a[1] || (orgN.get(b[0])! - orgN.get(a[0])!) || (a[0] < b[0] ? -1 : 1))[0]?.[0];
+    // Anchored (for a stable id) on the organization on most lots, unless a shown business address
+    // links many more: then the office anchors it and `office` is set.
     const named = ks.find((k) => k.kind === "org" && k.label);
     const office = ks.find((k) => k.kind === "addr" && k.label);
     const byOffice = !!office && (!named || office.lots.length >= 3 * named.lots.length);
     const anchor = byOffice ? office!.key : named ? named.key : `addr:${plutoAddressKey(facts.get(lots[0]!)?.a ?? null, facts.get(lots[0]!)?.z ?? null) ?? lots[0]}`;
-    const name = byOffice ? office!.label! : named?.label ?? office?.label ?? facts.get(lots[0]!)?.a ?? lots[0]!;
+    // The name is always an organization when one owns any lot: the one holding the most homes, then the
+    // one on the most registrations. An address is a name only when no organization is on file (audit M).
+    const name = biggest ?? named?.label ?? office?.label ?? facts.get(lots[0]!)?.a ?? lots[0]!;
     let nid = id(anchor);
     for (let i = 1; used.has(nid); i++) nid = id(`${anchor}#${i}`);
     used.add(nid);

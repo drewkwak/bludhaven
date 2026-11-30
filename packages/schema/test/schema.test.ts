@@ -42,7 +42,7 @@ describe("url state", () => {
     const s = parseSearch({
       level: "nta", year: "2022", from: "2012", dollars: "nominal", cpi: "rent", lens: "amount",
       classes: "5", view: "table", sel: "tract:36047042500,nta:BK0101", layers: "rent,hpd",
-      relief: "1", rail: "1", z: "12.50/40.7000/-73.9500", pitch: "42", bearing: "-20", focus: "nta:BK0302", rank: "top", cat: "felony", steps: "s.nycha~m.rent.around.0", q: "rent in bushwick",
+      relief: "1", rail: "1", explore: "1", simple: "1", z: "12.50/40.7000/-73.9500", pitch: "42", bearing: "-20", focus: "nta:BK0302", rank: "top", cat: "felony", steps: "s.nycha~m.rent.around.0", q: "rent in bushwick",
     });
     expect(parseSearch(serializeSearch(s))).toEqual(s);
   });

@@ -3,9 +3,11 @@
 // with its caption and source. A wide main column carries the strip and the rent chart; a narrow
 // column carries the connected things (owner, other buildings, the places it sits inside).
 import * as stylex from "@stylexjs/stylex";
-import type { ReactNode } from "react";
+import { Logo } from "../brand/Logo";
+import { useEffect, useRef, type ReactNode } from "react";
+import { handoffHref, hereOf } from "../../lib/handoff";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
-import { layout } from "@bludhaven/ui/tokens/space.stylex";
+import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 
@@ -34,21 +36,46 @@ export function DossierPage({ trail, kind, id, title, where, lede, actions, main
   );
 }
 
-/** The bar every dossier page has: the mark home, the trail back up to the city, search. */
-export function TopBar({ trail }: { trail: Crumb[] }) {
+/**
+ * The bar every dossier page has: the mark home, the trail back up to the city, and the command
+ * line. A question typed here is answered in the workspace about this page's place (lib/handoff):
+ * "are there bedbugs at this address?" on a building page means this building. ⌘K focuses it.
+ */
+/** `about`: the name of the place this page is about (a building, a ZIP), for questions about it. */
+export function TopBar({ trail, about: here }: { trail: Crumb[]; about?: string }) {
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); input.current?.focus(); input.current?.select(); }
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, []);
   return (
       <header {...stylex.props(s.top)}>
-        <a href="/" {...stylex.props(s.brand)}><i aria-hidden="true" {...stylex.props(s.mark)} />bludhaven</a>
+        <a href="/" {...stylex.props(s.brand)}><Logo /></a>
         <nav aria-label="Where this is" {...stylex.props(s.trail)}>
           {trail.map((c, i) => (
-            <span key={`${c.label}-${i}`} {...stylex.props(s.crumb)}>
+            // The page's own name is its heading and the search box's placeholder: in the trail too it only
+            // squeezed the crumbs that lead somewhere, so it stays for screen readers only.
+            <span key={`${c.label}-${i}`} {...stylex.props(s.crumb, i < trail.length - 3 && s.crumbFar, i === trail.length - 1 && trail.length > 1 && s.crumbSr)}>
               {i > 0 ? <span aria-hidden="true" {...stylex.props(s.sep)}>/</span> : null}
               {c.href ? <a href={c.href} {...stylex.props(s.crumbA)}>{c.label}</a> : <span aria-current="page" {...stylex.props(s.crumbHere)}>{c.label}</span>}
             </span>
           ))}
         </nav>
+        <form role="search" action="/" {...stylex.props(s.form)} onSubmit={(e) => {
+          e.preventDefault();
+          const q = input.current?.value.trim();
+          if (!q) return;
+          const ref = hereOf(location.pathname);
+          location.assign(handoffHref(q, ref && here ? { ref, label: here } : undefined));
+        }}>
+          <span aria-hidden="true" {...stylex.props(s.kbd)}>⌘K</span>
+          <input ref={input} type="search" name="q" autoComplete="off" spellCheck={false} aria-label={here ? `Ask about ${here} or search the city` : "Search the city"}
+            placeholder={here ? `Ask about ${here}, or search the city` : "Search the city"} {...stylex.props(s.input)} />
+        </form>
         <a href="/places" {...stylex.props(s.search)}>All places</a>
-        <a href="/" {...stylex.props(s.search)}>Search the city</a>
       </header>
   );
 }
@@ -79,12 +106,14 @@ export function Facts({ rows, single }: { rows: [ReactNode, ReactNode][]; single
 }
 
 /** A list of linked rows: label, a dimmed detail, a right-aligned number. */
-export function LinkList({ rows }: { rows: { href: string; label: ReactNode; sub?: ReactNode; value?: ReactNode }[] }) {
+/** `onMark`: told the row's `mark` while it is pointed at or focused, and null after, so a map can light that lot. */
+export function LinkList({ rows, onMark }: { rows: { href: string; label: ReactNode; sub?: ReactNode; value?: ReactNode; mark?: string }[]; onMark?: (k: string | null) => void }) {
   return (
     <ol {...stylex.props(s.list)}>
       {rows.map((r, i) => (
         <li key={r.href + i} {...stylex.props(i > 0 && s.ruled)}>
-          <a href={r.href} {...stylex.props(s.row)}>
+          <a href={r.href} {...stylex.props(s.row)}
+            {...(onMark && r.mark ? { onPointerEnter: () => onMark(r.mark!), onPointerLeave: () => onMark(null), onFocus: () => onMark(r.mark!), onBlur: () => onMark(null) } : {})}>
             <span {...stylex.props(s.rowL)}>{r.label}{r.sub ? <span {...stylex.props(s.sub)}> · {r.sub}</span> : null}</span>
             {r.value != null ? <span {...stylex.props(s.rowV)}>{r.value}</span> : null}
           </a>
@@ -121,15 +150,27 @@ export const pageStyles = stylex.create({
 
 const s = stylex.create({
   page: { height: "100%", overflow: "auto", backgroundColor: color.panel, color: color.fg },
-  top: { height: layout.cmd, display: "flex", alignItems: "center", gap: "24px", paddingInline: "16px", borderBottom: `1px solid ${color.rule}`,
+  top: { height: layout.cmd, display: "flex", alignItems: "center", gap: { default: "24px", [media.phone]: "12px" }, paddingInline: "16px", borderBottom: `1px solid ${color.rule}`,
     position: "sticky", top: 0, zIndex: 2, backgroundColor: color.panel },
   brand: { display: "flex", alignItems: "center", gap: "10px", fontWeight: t.w600, fontSize: "15px", color: color.fg, textDecoration: "none", flexShrink: 0 },
-  mark: { width: "10px", height: "10px", backgroundColor: color.fg, display: "block", boxShadow: `4px 4px 0 ${color.fg3}` },
   trail: { display: "flex", alignItems: "center", minWidth: 0, overflow: "hidden", whiteSpace: "nowrap", fontSize: t.sm, flex: 1 },
   crumb: { display: "inline-flex", alignItems: "center", minWidth: 0 },
   sep: { color: color.rule2, paddingInline: "8px" },
-  crumbA: { color: color.fg3, textDecoration: "none", ":hover": { color: color.fg } },
+  // On a phone only the last two steps show, and each shortens with an ellipsis instead of
+  // running over the next (QA-70: "Bedford-Stuyvesant (West)", "Tract 269" and the address overlapped).
+  // The borough shows only with room to spare; the neighborhood and tract come first.
+  crumbFar: { display: { default: "none", [media.wide]: "inline-flex" } },
+  crumbSr: { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
+  crumbA: { color: color.fg3, textDecoration: "none", ":hover": { color: color.fg }, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
   crumbHere: { color: color.fg2, overflow: "hidden", textOverflow: "ellipsis" },
+  // On a phone: a thumb-sized box with 16 px text, so tapping it doesn't zoom the page (iOS), and no ⌘K.
+  // On the narrowest phones (320) the box gives way rather than push the bar wider than the screen.
+  form: { display: "flex", alignItems: "center", gap: "10px", flex: { default: "0 1 420px", [media.phone]: "1 1 0" }, minWidth: { default: "180px", [media.phone]: 0 }, paddingInline: "12px", height: { default: "34px", [media.phone]: layout.touch },
+    border: `1px solid ${color.rule2}`, backgroundColor: color.void,
+    borderColor: { default: color.rule2, ":focus-within": color.ice } },
+  kbd: { fontSize: t.xs, fontWeight: t.w500, color: color.fg3, flexShrink: 0, display: { default: "inline", [media.noHover]: "none" } },
+  input: { flex: 1, minWidth: 0, borderWidth: 0, backgroundColor: "transparent", outline: "none", color: color.fg, padding: 0, fontSize: { default: t.md, [media.phone]: t.touchInput },
+    "::placeholder": { color: color.fg3 } },
   search: { color: color.fg2, textDecoration: "none", fontSize: t.sm, flexShrink: 0, borderBottom: `1px solid ${color.rule2}`, ":hover": { color: color.fg },
     display: { default: "inline", [media.phone]: "none" } },
   main: { maxWidth: "1180px", marginInline: "auto", paddingInline: { default: "32px", [media.phone]: "16px" }, paddingBottom: "80px" },
@@ -147,7 +188,9 @@ const s = stylex.create({
   side: { minWidth: 0 },
   blk: { paddingTop: "22px", paddingBottom: "20px", borderBottom: `1px solid ${color.rule}` },
   h2: { marginTop: 0, marginBottom: "12px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3, display: "flex", justifyContent: "space-between", gap: "12px",
-    fontVariantNumeric: "tabular-nums" },
+    fontVariantNumeric: "tabular-nums",
+    // A link to a section (#stabilized) lands with its heading clear of the sticky top bar (QA-281).
+    scrollMarginTop: `calc(${layout.cmd} + ${space.s5})` },
   h2L: { color: color.fg, fontWeight: t.w500 },
   cap: { marginTop: "12px", marginBottom: 0, fontSize: t.sm, color: color.fg3, lineHeight: t.lh, maxWidth: "78ch" },
   dl: { margin: 0, display: "grid", gridTemplateColumns: { default: "1fr 1fr", [media.phone]: "1fr" }, columnGap: "32px" },
@@ -159,7 +202,7 @@ const s = stylex.create({
   ruled: { borderTop: `1px solid ${color.rule}` },
   row: { display: "flex", justifyContent: "space-between", gap: "12px", paddingBlock: "7px", minHeight: layout.hit, color: color.fg2, textDecoration: "none",
     ":hover": { color: color.fg }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  rowL: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+  rowL: { minWidth: 0, overflowWrap: "anywhere" },
   sub: { color: color.fg3, fontSize: t.sm },
   rowV: { fontVariantNumeric: "tabular-nums", color: color.fg, flexShrink: 0 },
   empty: { margin: 0, color: color.fg3 },

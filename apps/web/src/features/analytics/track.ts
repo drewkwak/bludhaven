@@ -4,6 +4,7 @@
 // daily hash of Ask's own session, when there is one.
 import { EVENTS_PER_BEACON, type BeaconEvent, type EventKind, type LocalPath } from "@bludhaven/schema";
 import { routeShape } from "../perf/shape";
+import { detailOf } from "./shape";
 
 const queue: BeaconEvent[] = [];
 let listening = false;
@@ -29,14 +30,21 @@ function push(ev: BeaconEvent) {
 
 /** A key click: kind, an optional short detail, and the answer's qid when it is about an answer. */
 export function track(k: EventKind, x?: string, qid?: string) {
-  push({ k, ...(x ? { x: x.slice(0, 48) } : {}), ...(qid ? { qid } : {}) });
+  push({ k, ...(x ? { x: detailOf(x) } : {}), ...(qid ? { qid } : {}) });
 }
 
 /** A page view, by the route's shape (/t/:id), never the place. */
 export const trackView = (path: string) => track("view", routeShape(path));
 
+/** A visit to a place, by its neighborhood (NTA) only, for counts by neighborhood (ADR 0030). */
+export const trackArea = (nta: string) => { if (NTA.test(nta)) track("area", `nta:${nta}`); };
+const NTA = /^[A-Z]{2}\d{2,4}$/;
+
 /** A typed question the command line answered without Ask. The server redacts it before storing. */
 export function trackQuestion(path: LocalPath, q: string, place?: string) {
   const text = q.trim().slice(0, 300);
-  if (text) push({ k: "question", path, q: path === "address" ? "[address]" : text, ...(place && /^(tract|nta|zip|borough):/.test(place) ? { place } : {}) });
+  // A neighborhood made of several ("nta:QN0101+QN0102") is kept as its first; anything else the
+  // server's check refuses is left off, so the question still counts (QA-154).
+  const one = place?.split("+")[0];
+  if (text) push({ k: "question", path, q: path === "address" ? "[address]" : text, ...(one && /^(tract|nta|zip|borough):[A-Za-z0-9]{1,12}$/.test(one) ? { place: one } : {}) });
 }

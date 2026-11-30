@@ -11,6 +11,8 @@ import {
   type RootManifest,
 } from "@bludhaven/schema";
 import { config, paths } from "../config";
+import { driftAccepted, headlineDrift } from "../quality/expect";
+import { pool } from "./pool";
 import { LocalStore, R2Store, type Store } from "./store";
 
 export const PUB = "pub/";
@@ -54,12 +56,22 @@ export async function publishDataset(store: Store, m: Omit<DatasetManifest, "sch
   const draft = { schema_version: MANIFEST_SCHEMA_VERSION, ...m };
   const version = newVersion(enc(draft));
   const manifest = decodeDataset({ ...draft, version }); // fails loudly on a bad manifest
-  for (const [, c] of Object.entries(manifest.cubes)) {
-    for (const p of [...Object.values(c.series), ...Object.values(c.slices).flatMap((s) => Object.values(s)), c.ids])
-      if (!(await store.exists(PUB + p))) throw new Error(`manifest names a missing file: ${p}`);
+  const named = [...new Set(Object.values(manifest.cubes).flatMap((c) => [...Object.values(c.series), ...Object.values(c.slices).flatMap((s) => Object.values(s)), c.ids]))];
+  const have = await pool(named, (p) => store.exists(PUB + p));
+  const missing = named.filter((_, i) => !have[i]);
+  if (missing.length) throw new Error(`manifest names a missing file: ${missing[0]}`);
+  const prev = await readControl(store, m.dataset);
+  // Headline counts that halved or doubled since the last build stop the publish (quality/expect.ts).
+  if (prev?.current && m.changes?.kind !== "correction") {
+    const last = await manifestAt(store, manifestRel(m.dataset, prev.current));
+    const moved = headlineDrift(last?.headline, manifest.headline);
+    if (moved.length) {
+      const msg = `${m.dataset}: headline moved too far since ${prev.current}:\n  ${moved.join("\n  ")}\n  (check by hand, then rerun with PUBLISH_ACCEPT_DRIFT=${m.dataset})`;
+      if (!driftAccepted(m.dataset)) throw new Error(`${msg.replace(":\n", ", nothing published:\n")}`);
+      console.warn(msg);
+    }
   }
   await store.put(PUB + manifestRel(m.dataset, version), JSON.stringify(manifest, null, 1), "application/json");
-  const prev = await readControl(store, m.dataset);
   if (prev?.paused) {
     console.warn(`${m.dataset} is paused (rolled back); the new manifest is stored but not made current.`);
     return version;
@@ -94,16 +106,29 @@ export async function unpause(store: Store, dataset: string) {
 const UNLISTED = new Set(["placeviews"]);
 
 /** The root and the changelog are rebuilt from every dataset manifest, so a cancelled rebuild is fixed by the next. */
+const seen = new WeakMap<Store, Map<string, DatasetManifest>>();
+async function manifestAt(store: Store, rel: string) {
+  let memo = seen.get(store);
+  if (!memo) seen.set(store, (memo = new Map()));
+  const hit = memo.get(rel);
+  if (hit) return hit;
+  const m = dec<DatasetManifest>(await store.get(PUB + rel));
+  if (m) memo.set(rel, m);
+  return m;
+}
+
 export async function rebuildRoot(store: Store) {
   const controls = (await store.list("control/")).filter((k) => k.endsWith(".json"));
   const datasets: Record<string, RootManifest["datasets"][string]> = {};
   const log: ChangelogEntry[] = [];
-  for (const key of controls) {
-    const dataset = key.replace(/^control\//, "").replace(/\.json$/, "");
-    const c = dec<Control>(await store.get(key));
+  // Every version's manifest, fetched in parallel. Versions are immutable, so a process that
+  // publishes many datasets (points:cubes) reads each one once, not once per publish.
+  const cs = await pool(controls, async (key) => [key.replace(/^control\//, "").replace(/\.json$/, ""), dec<Control>(await store.get(key))] as const);
+  const ms = new Map(await pool(cs.flatMap(([d, c]) => (c ? c.history.map((v) => manifestRel(d, v)) : [])), async (rel) => [rel, await manifestAt(store, rel)] as const));
+  for (const [dataset, c] of cs) {
     if (!c) continue;
     for (const v of c.history) {
-      const m = dec<DatasetManifest>(await store.get(PUB + manifestRel(dataset, v)));
+      const m = ms.get(manifestRel(dataset, v));
       if (!m) continue;
       if (v === c.current)
         datasets[dataset] = { version: v, manifest: manifestRel(dataset, v), refreshed_at: m.refreshed_at, ...(c.paused ? { paused: true } : {}) };

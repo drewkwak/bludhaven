@@ -3,7 +3,8 @@
 //   tiles/<layer>.<hash8>/{z}/{x}/{y}.mvt  ->  reads pub/tiles/<layer>.<hash8>.pmtiles
 import { Compression, SharedPromiseCache, findTile, zxyToTileId, type RangeResponse, type Source } from "pmtiles";
 
-export const TILE_PATH = /^tiles\/([a-z0-9-]+\.[0-9a-f]{8})\/(\d{1,2})\/(\d+)\/(\d+)\.mvt$/;
+// `.map.mvt` asks for the live map's cut of a tile: only the layers it draws (MAP_LAYERS).
+export const TILE_PATH = /^tiles\/([a-z0-9-]+\.[0-9a-f]{8})\/(\d{1,2})\/(\d+)\/(\d+)(\.map)?\.mvt$/;
 
 export type ReadRange = (key: string, offset: number, length: number) => Promise<ArrayBuffer | undefined>;
 
@@ -58,6 +59,84 @@ export async function readTile(read: ReadRange, prefix: string, path: string) {
   return { data: undefined, gzip: false };
 }
 
+/**
+ * The basemap layers the live map draws (packages/map RentMap: earth as the land beyond the city,
+ * roads from zoom 11, station and park names from zoom 14), by the first tile zoom that carries
+ * them, one zoom early so a parent tile shown while its children load already has them. A full
+ * basemap tile is mostly land use, buildings and place names the live map never draws: at the
+ * city-wide zoom it was 294 KB of which the map used 5, and a phone parsed all of it.
+ */
+export const MAP_LAYERS: Readonly<Record<string, number>> = { earth: 0, roads: 10, pois: 13 };
+
+function varint(b: Uint8Array, i: number): [number, number] {
+  let r = 0, mul = 1;
+  for (;;) {
+    const x = b[i++]!;
+    r += (x & 127) * mul;
+    if (x < 128) return [r, i];
+    mul *= 128;
+  }
+}
+
+/** The end of the field whose value starts at `i`, or -1 for a wire type MVT doesn't use. */
+function skip(b: Uint8Array, wire: number, i: number): number {
+  if (wire === 0) return varint(b, i)[1];
+  if (wire === 2) { const [n, j] = varint(b, i); return j + n; }
+  if (wire === 5) return i + 4;
+  if (wire === 1) return i + 8;
+  return -1;
+}
+
+/** A layer message's name (field 1). */
+function layerName(b: Uint8Array): string | undefined {
+  let i = 0;
+  while (i < b.length) {
+    const [key, j] = varint(b, i);
+    if (key === 10) { const [n, k] = varint(b, j); return new TextDecoder().decode(b.subarray(k, k + n)); }
+    i = skip(b, key & 7, j);
+    if (i < 0) return undefined;
+  }
+  return undefined;
+}
+
+/**
+ * An uncompressed MVT with only the layers `keep` says yes to, copied byte for byte (the tile
+ * message is a list of layers, field 3, so dropping one is cutting its bytes out).
+ */
+export function cutLayers(raw: Uint8Array, keep: (name: string) => boolean): Uint8Array {
+  const parts: Uint8Array[] = [];
+  let i = 0, size = 0;
+  while (i < raw.length) {
+    const start = i;
+    const [key, j] = varint(raw, i);
+    const end = skip(raw, key & 7, j);
+    if (end < 0 || end > raw.length) return raw;
+    if (key === 26) {
+      const [n, k] = varint(raw, j);
+      const name = layerName(raw.subarray(k, k + n));
+      if (name !== undefined && !keep(name)) { i = end; continue; }
+    }
+    parts.push(raw.subarray(start, end));
+    size += end - start;
+    i = end;
+  }
+  if (size === raw.length) return raw;
+  const out = new Uint8Array(size);
+  let o = 0;
+  for (const p of parts) { out.set(p, o); o += p.length; }
+  return out;
+}
+
+const pipe = async (data: ArrayBuffer | Uint8Array, t: CompressionStream | DecompressionStream) =>
+  new Uint8Array(await new Response(new Blob([data as BlobPart]).stream().pipeThrough(t as unknown as TransformStream<Uint8Array, Uint8Array>)).arrayBuffer());
+
+/** The live map's cut of a basemap tile at zoom `z`, gzipped again when it came gzipped. */
+export async function mapCut(data: ArrayBuffer, gzip: boolean, z: number): Promise<Uint8Array> {
+  const raw = gzip ? await pipe(data, new DecompressionStream("gzip")) : new Uint8Array(data);
+  const cut = cutLayers(raw, (name) => MAP_LAYERS[name] !== undefined && z >= MAP_LAYERS[name]!);
+  return gzip ? pipe(cut, new CompressionStream("gzip")) : cut;
+}
+
 /** A Response for a tile path, or undefined when the path is not a tile. Empty tiles are 204. */
 export async function tileResponse(read: ReadRange, prefix: string, path: string): Promise<Response | undefined> {
   const t = await readTile(read, prefix, path);
@@ -69,5 +148,7 @@ export async function tileResponse(read: ReadRange, prefix: string, path: string
   });
   if (!t.data) return new Response(null, { status: 204, headers });
   if (t.gzip) headers.set("content-encoding", "gzip");
-  return new Response(t.data, { status: 200, headers, encodeBody: "manual" } as ResponseInit);
+  const m = TILE_PATH.exec(path)!;
+  const body = m[5] && m[1]!.startsWith("basemap.") ? await mapCut(t.data, t.gzip, Number(m[2])) : t.data;
+  return new Response(body as BodyInit, { status: 200, headers, encodeBody: "manual" } as ResponseInit);
 }

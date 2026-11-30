@@ -11,6 +11,8 @@ import { loadManifest, useAsync } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
 import { Answer, s } from "./Answer";
 import { titleCase } from "./failing";
+import { laneHref } from "../dossier/links";
+import { useLotRing } from "./lotRing";
 
 const MONTHS = 36;
 const COLS = "minmax(0,1fr) 52px 44px";
@@ -30,6 +32,7 @@ export function BlockRats({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: (
     return blockRats(block.lots, bbl, to - (MONTHS - 1), to);
   }, [bbl]).data;
   const here = d?.here?.a ? titleCase(d.here.a) : `lot ${formatBbl(bbl)}`;
+  useLotRing(boot, bbl, d !== undefined ? `Rats on the block: ${here}` : undefined);
   const block = Number(bbl.slice(1, 6));
   const others = d?.rows.filter((r) => r.rats > 0) ?? [];
   const mine = d?.here && d.here.rats > 0 ? d.here : undefined;
@@ -44,14 +47,14 @@ export function BlockRats({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: (
       kick={`Records · Health Department rodent inspections · block ${block}`}
       headline={headline}
       lede={d === undefined ? "Reading the block's inspections…" : d === null ? "The building records for this block aren't published yet."
-        : <>Every Health Department rodent inspection (initial and compliance) on the tax block in the last {MONTHS} months, from {monthName(d.from)}: how many were made and how many found active rat signs. {plural(d.lots, "lot", "lots")} on the block, {count(d.inspected)} inspected, {count(d.withRats)} with rats. Lots with rats come first, nearest first.</>}
-      note={d ? "Inspections follow complaints and the city's rat mitigation zones, so a block nobody called about can go uninspected: no inspection is not the same as no rats. A tax block is the lots between four streets; the far side of the street is another block. Baiting and cleanups are not counted." : undefined}
+        : <>Health Department rat inspections on this block, last {MONTHS} months. {plural(d.lots, "lot", "lots")}, {count(d.inspected)} inspected, {count(d.withRats)} with rats.</>}
+      note={d ? "Inspections follow complaints, so no inspection ≠ no rats. Across the street is another block." : undefined}
       next={ask ? [{ label: "Is this a good building to rent in?", go: () => ask("is this a good building to rent in") }, { label: "Construction on this block", go: () => ask("is there construction planned next door") }] : undefined}
     >
       {d ? (
         <>
           {d.here ? (
-            <a href={`/b/${bbl}#strip`} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
+            <a href={laneHref(bbl, "rodent")} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
               <span {...stylex.props(s.who)}><span {...stylex.props(s.name, s.strong)}>{here}</span><span {...stylex.props(s.sub)}>{d.here.lastRats >= 0 ? `this building · rats ${monthName(d.here.lastRats)}` : d.here.last >= 0 ? `checked ${monthName(d.here.last)}` : "this building · never checked"}</span></span>
               <span {...stylex.props(s.cell)}><span {...stylex.props(s.val)}>{count(d.here.inspections)}</span><span {...stylex.props(s.sub, st.end)}>checks</span></span>
               <span {...stylex.props(s.cell)}><span {...stylex.props(s.val, d.here.rats > 0 && s.strong)}>{count(d.here.rats)}</span><span {...stylex.props(s.sub, st.end)}>rats</span></span>
@@ -63,7 +66,7 @@ export function BlockRats({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: (
               <ol {...stylex.props(s.rows)}>
                 {d.rows.slice(0, 12).map((r) => (
                   <li key={r.bbl}>
-                    <a href={`/b/${r.bbl}#strip`} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
+                    <a href={laneHref(r.bbl, "rodent")} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
                       <span {...stylex.props(s.who)}>
                         <span {...stylex.props(s.name, r.rats > 0 && s.strong)}>{addr(r)}</span>
                         <span {...stylex.props(s.sub)}>{away(r.m)} · {r.rats > 0 ? `rats ${monthName(r.lastRats)}` : `checked ${monthName(r.last)}`}</span>

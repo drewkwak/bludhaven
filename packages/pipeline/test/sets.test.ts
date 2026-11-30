@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { parseAcsTable, rollUp, sumEst } from "../src/sets/acs";
+import { blockZcta, parseAcsTable, rollUp, sumEst, sumJobs } from "../src/sets/acs";
 import { FAIL, failFlags, recentClosures, worstFirst } from "../src/sets/restaurants";
 
 const B25002 = [
@@ -268,6 +268,19 @@ test("sets:transit: wait, ride and transfer on a two-line toy schedule", async (
   // A to C: then change at B (2) and wait for line 2 (15, one trip), ride 10.
   expect(m.minutes[ix("A") * n + ix("C")]).toBe(47);
   expect(m.minutes[ix("C") * n + ix("A")]).toBe(255);
+  // The graph the browser plans step-by-step trips on gives the table's time and the lines' signs.
+  const { nodeGraph, tripGraph } = await import("../src/sets/transit");
+  const g = graphOf({ ...feed, trips: feed.trips.map((t) => ({ ...t, trip_headsign: t.route_id === "1" ? "B" : "C, the end" })) });
+  const tg = tripGraph(g, nodeGraph(g));
+  expect(tg.lines).toEqual([["1", "N", "B"], ["2", "N", "C, the end"]]);
+  expect(tg.nodes.length % 3).toBe(0);
+  expect(tg.edges.length % 3).toBe(0);
+  const { planTrip } = await import("../../../apps/web/src/lib/tripPlan");
+  // Stations spread far apart, so walking the whole way never wins.
+  const stations = m.ids.map((id) => [id, id, -74, id === "A" ? 40.7 : id === "B" ? 40.8 : 40.9, ""] as [string, string, number, number, string]);
+  const p = planTrip({ ...tg, stations, walk_m_per_min: 80 } as never, [-74, 40.7], [-74, 40.9]);
+  expect(Math.round(p.minutes)).toBe(47);
+  expect(p.steps.filter((x) => x.kind === "ride").map((x) => (x as { route: string }).route)).toEqual(["1", "2"]);
 });
 
 test("sets:hpdopen: rows from the open violations table, class C first then newest", async () => {
@@ -325,3 +338,178 @@ test("Data API bracket rows key tracts and counties by their full GEOIDs", async
   const c = parseApiBrackets([["NAME", ...cols, "state", "county"], ["x", ...cols.map(() => "-666666666"), "36", "005"]], "county");
   expect(c.get("36005")!.every((v) => v === 0)).toBe(true);
 });
+
+test("building records: lots from a bbl or borough-block-lot, DOB's text dates, newest first", async () => {
+  const { recordRow, recordDay, yearWhere, newestFirst, RECORD_SOURCES } = await import("../src/sets/lotrecords");
+  expect(recordDay("20240307", "yyyymmdd")).toBe("2024-03-07");
+  expect(recordDay("2024-03-07T00:00:00.000", "ts")).toBe("2024-03-07");
+  expect(yearWhere({ col: "issue_date", kind: "yyyymmdd" }, 2024)).toBe("issue_date >= '20240101' AND issue_date < '20250101'");
+  const viol = recordRow({ lot: { bbl: "bbl" }, date: { col: "d", kind: "ts" } }, { bbl: "1009720001", date: "2025-01-02T00:00:00.000", id: 17, type: "C", detail: "  NO   HEAT ", status: "Open", apt: "4B" });
+  expect(viol).toEqual({ bbl: "1009720001", row: ["2025-01-02", "17", "C", "NO HEAT", "Open", "4B", null] });
+  const dob = recordRow({ lot: { boro: "b", block: "k", lot: "l" }, date: { col: "d", kind: "yyyymmdd" } }, { boro: "1", block: "00972", lot: "1", date: "20250102", amount: "$1,250" });
+  expect(dob?.bbl).toBe("1009720001");
+  expect(dob?.row[6]).toBe(1250);
+  expect(recordRow({ lot: { bbl: "bbl" }, date: { col: "d", kind: "ts" } }, { bbl: "", date: "2025-01-02" })).toBeNull();
+  expect([["2024-01-01", "b"], ["2025-01-01", "a"], ["2024-01-01", "a"]].sort(newestFirst)).toEqual([["2025-01-01", "a"], ["2024-01-01", "a"], ["2024-01-01", "b"]]);
+  // No source selects a person's name.
+  const cols = RECORD_SOURCES.flatMap((s) => Object.values(s.want).flat());
+  expect(cols.filter((c) => /name|respondent|marshal|owner|filer|applicant/i.test(c))).toEqual([]);
+});
+
+test("building records: a day re-uploads only the blocks that changed, and earlier years stay a week", async () => {
+  const { nextMaps, blockBodies, blockPath, pastIsStale, mergeLots, PER_LANE } = await import("../src/sets/lotrecords");
+  const lot = (d: string, n = 1) => ({ records: { hpdviol: [[d, "1", "C", null, null, null, null]] }, total: { hpdviol: n } });
+  const past = blockBodies(new Map([["1009720001", lot("2024-05-01")], ["1009720005", lot("2023-02-01")], ["1000010001", lot("2023-01-01")]]));
+  expect([...past.keys()]).toEqual(["100001", "100972"]);
+  const day1 = blockBodies(new Map([["1009720001", lot("2026-01-05")]]));
+  const first = nextMaps(new Map(), past, day1);
+  expect(first.upload.size).toBe(3);
+  expect(first.maps.get("1009")!["100972"]).toEqual({ past: blockPath("100972", past.get("100972")!), now: blockPath("100972", day1.get("100972")!) });
+  expect(first.maps.get("1000")!["100001"]).toEqual({ past: blockPath("100001", past.get("100001")!) });
+  // The next day: earlier years kept, one block's year changed, a new block appears.
+  const day2 = blockBodies(new Map([["1009720001", lot("2026-01-06")], ["1000010001", lot("2026-01-06")]]));
+  const second = nextMaps(first.maps, undefined, day2);
+  expect([...second.upload.keys()].sort()).toEqual([blockPath("100001", day2.get("100001")!), blockPath("100972", day2.get("100972")!)].sort());
+  expect(second.maps.get("1009")!["100972"]!.past).toBe(first.maps.get("1009")!["100972"]!.past);
+  expect(second.retired).toEqual([blockPath("100972", day1.get("100972")!)]);
+  // The same records again upload nothing.
+  expect(nextMaps(second.maps, undefined, day2).upload.size).toBe(0);
+  // Earlier years: rebuilt after a week, on a new year, when missing, or when forced.
+  const layer = { years: [2023, 2024, 2025], built: "2026-01-01T11:00:00Z", stamps: {}, counts: {}, lots: 1 };
+  expect(pastIsStale(layer, [2023, 2024, 2025], new Date("2026-01-05T11:00:00Z"))).toBe(false);
+  expect(pastIsStale(layer, [2023, 2024, 2025], new Date("2026-01-08T11:00:00Z"))).toBe(true);
+  expect(pastIsStale(layer, [2024, 2025, 2026], new Date("2026-01-02T11:00:00Z"))).toBe(true);
+  expect(pastIsStale(undefined, [2023, 2024, 2025], new Date())).toBe(true);
+  expect(pastIsStale(layer, [2023, 2024, 2025], new Date("2026-01-02T11:00:00Z"), true)).toBe(true);
+  // A reader merges a lot's layers: newest first, totals added.
+  const m = mergeLots([lot("2024-05-01", 3), lot("2026-01-06", 2), undefined])!;
+  expect(m.records.hpdviol!.map((r) => r[0])).toEqual(["2026-01-06", "2024-05-01"]);
+  expect(m.total.hpdviol).toBe(5);
+  expect(mergeLots([undefined])).toBeUndefined();
+  const many = { records: { sales: Array.from({ length: PER_LANE }, (_, i) => [`2024-01-${String((i % 28) + 1).padStart(2, "0")}`, String(i)]) }, total: { sales: PER_LANE } };
+  expect(mergeLots([many, many])!.records.sales!.length).toBe(PER_LANE);
+});
+
+test("building records: three days of builds share block files and delete the ones nothing names", async () => {
+  const { buildLotRecords, RECORD_SOURCES } = await import("../src/sets/lotrecords");
+  const { LocalStore } = await import("../src/publish/store");
+  const { readControl, PUB } = await import("../src/publish/publish");
+  const { mkdtemp, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const dir = await mkdtemp(`${tmpdir()}/lotrecords-`);
+  const store = new LocalStore(dir);
+  let day = "2026-01-05";
+  let fail = "";
+  const pulled: string[] = [];
+  // Every source has one record a year at one lot; this year's record is dated today.
+  const pull = (async (id: string, want: Record<string, string[]>, where: (c: Record<string, string>) => string) => {
+    if (id === fail) throw new Error("timed out");
+    const y = Number(where({}).match(/(\d{4})/)![1]);
+    pulled.push(`${id}:${y}`);
+    const cols = Object.fromEntries(Object.entries(want).map(([k, v]) => [k, v[0]!]));
+    const d = y === 2026 ? day : `${y}-06-01`;
+    const row = { id: "1", date: RECORD_SOURCES.find((s) => s.id === id)!.date.kind === "yyyymmdd" ? d.replace(/-/g, "") : d, bbl: "1009720001", boro: "1", block: "00972", lot: "1" };
+    return { rows: [row, { ...row, bbl: "1000010001", block: "00001", lot: "1", date: row.date.replace(/^2026/, "2025") }], stamp: day, cols };
+  }) as never;
+  const current = async () => {
+    const c = await readControl(store, "lotrecords");
+    const m = JSON.parse(new TextDecoder().decode(await store.get(`${PUB}manifests/lotrecords/${c!.current}.json`)));
+    const map = JSON.parse(new TextDecoder().decode(await store.get(`${PUB}${m.files.maps}1009.json`)));
+    return { version: c!.current, entry: map["100972"] as { past: string; now: string }, files: m.files };
+  };
+  try {
+    await buildLotRecords({ store, pull, today: new Date(`${day}T12:00:00Z`) });
+    const a = await current();
+    const index = JSON.parse(new TextDecoder().decode(await store.get(PUB + a.files.index)));
+    expect(index.v).toBe(2);
+    expect(index.from).toBe("2023-01-01");
+    expect(index.layers.past.years).toEqual([2023, 2024, 2025]);
+    const block = JSON.parse(new TextDecoder().decode(await store.get(PUB + a.entry.now)));
+    expect(block["1009720001"].records.hpdviol[0][0]).toBe("2026-01-05");
+    expect(pulled.filter((p) => p.endsWith(":2024")).length).toBe(RECORD_SOURCES.length);
+
+    // The next day pulls only this year and keeps the earlier years' file.
+    pulled.length = 0;
+    day = "2026-01-06";
+    await buildLotRecords({ store, pull, today: new Date(`${day}T12:00:00Z`) });
+    const b = await current();
+    expect(pulled.every((p) => p.endsWith(":2026"))).toBe(true);
+    expect(b.entry.past).toBe(a.entry.past);
+    expect(b.entry.now).not.toBe(a.entry.now);
+    // Day one's file is still there for a reader holding day one's index.
+    expect(await store.exists(PUB + a.entry.now)).toBe(true);
+
+    // A source failing keeps the last version.
+    fail = RECORD_SOURCES[0]!.id;
+    day = "2026-01-07";
+    const err = await buildLotRecords({ store, pull, today: new Date(`${day}T12:00:00Z`) }).catch((e: Error) => e);
+    expect(String(err)).toContain("the last version stays");
+    expect((await current()).version).toBe(b.version);
+
+    // The day after, day one's file goes; day two's stays one more day.
+    fail = "";
+    await buildLotRecords({ store, pull, today: new Date(`${day}T12:00:00Z`) });
+    const c = await current();
+    expect(await store.exists(PUB + a.entry.now)).toBe(false);
+    expect(await store.exists(PUB + b.entry.now)).toBe(true);
+    expect(await store.exists(PUB + c.entry.now)).toBe(true);
+    expect(await store.exists(PUB + c.entry.past)).toBe(true);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("license-plate readers: operators merged from their spellings, directions as degrees, makers indexed", async () => {
+  const { operatorOf, makerOf, directionOf, cameraRow, OPERATORS } = await import("../src/sets/alpr");
+  expect(operatorOf({ operator: "New York City Department of Transportation" })).toBe("NYC DOT");
+  expect(operatorOf({ operator: "NYC DOT" })).toBe("NYC DOT");
+  expect(operatorOf({ operator: "New York Police Department" })).toBe("NYPD");
+  expect(operatorOf({ operator: "New York City Police Department" })).toBe("NYPD");
+  expect(operatorOf({ operator: "Westchester County Police" })).toBe("Other public");
+  expect(operatorOf({ operator: "NYC M.T.A" })).toBe("MTA");
+  expect(operatorOf({ operator: "Metropolitan Transit Authority" })).toBe("MTA");
+  expect(operatorOf({ operator: "MTA Bridges and Tunnels" })).toBe("MTA Bridges and Tunnels");
+  expect(operatorOf({ operator: "PANYNJ" })).toBe("Port Authority");
+  expect(operatorOf({ operator: "Port Authority of New York and New Jersey" })).toBe("Port Authority");
+  expect(operatorOf({ operator: "The Home Depot", "operator:type": "private" })).toBe("Private");
+  expect(operatorOf({})).toBe("Not recorded");
+  expect(makerOf({ manufacturer: "Ekin x spotter" })).toBe("Ekin");
+  expect(makerOf({ brand: "Flock Safety" })).toBe("Flock Safety");
+  expect(makerOf({})).toBe("Not recorded");
+  expect(directionOf({ direction: "120" })).toBe(120);
+  expect(directionOf({ direction: "NE" })).toBe(45);
+  expect(directionOf({ "camera:direction": "90;270" })).toBe(90);
+  expect(directionOf({ direction: "-10" })).toBe(350);
+  expect(directionOf({ direction: "forward" })).toBeNull();
+  const makers: string[] = [];
+  const row = cameraRow({ type: "node", id: 42, lat: 40.7128001, lon: -74.0060004, timestamp: "2026-03-01T10:00:00Z", tags: { manufacturer: "Flock Safety", operator: "NYPD", direction: "200" } }, makers);
+  expect(row).toEqual([-74.006, 40.7128, 200, OPERATORS.indexOf("NYPD"), 0, "n42", "2026-03-01"]);
+  expect(cameraRow({ type: "node", id: 1, tags: {} }, makers)).toBeNull();
+});
+
+test("intersections: crashes with the borough left blank join the same pair in its borough", async () => {
+  const { addYear, foldBlankBoroughs } = await import("../src/sets/intersections");
+  const all = new Map();
+  const row = (b: string | undefined, s1: string, s2: string, n: number, lat?: number, lon?: number) => ({ b, s1, s2, n: String(n), slat: String((lat ?? 0) * n), slon: String((lon ?? 0) * n), ngeo: String(lat ? n : 0) });
+  // 2024: mostly blank; 2025: NYPD names the borough.
+  addYear(all, 2024, [row(undefined, "ATLANTIC AVE", "FLATBUSH AVE", 9, 40.684, -73.977), row(undefined, "BROADWAY", "W 72 ST", 4), row(undefined, "MAIN ST", "OAK ST", 2, 40.6, -74.1)]);
+  addYear(all, 2025, [row("BROOKLYN", "ATLANTIC AVE", "FLATBUSH AVE", 10, 40.684, -73.977), row("MANHATTAN", "BROADWAY", "W 72 ST", 5), row("QUEENS", "MAIN ST", "OAK ST", 3, 40.75, -73.83), row("STATEN ISLAND", "MAIN ST", "OAK ST", 1, 40.6001, -74.1)]);
+  expect(foldBlankBoroughs(all)).toBe(3);
+  expect(all.get("BROOKLYN|ATLANTIC AVE|FLATBUSH AVE").years.get(2024)[0]).toBe(9);
+  expect(all.get("MANHATTAN|BROADWAY|W 72 ST").years.get(2024)[0]).toBe(4);
+  // Two boroughs have that pair: the blank one joins the nearer.
+  expect(all.get("STATEN ISLAND|MAIN ST|OAK ST").years.get(2024)[0]).toBe(2);
+  expect(all.get("QUEENS|MAIN ST|OAK ST").years.get(2024)).toBeUndefined();
+  expect([...all.keys()].some((k) => k.startsWith("?"))).toBe(false);
+});
+
+test("LODES jobs (ADR 0032): C000 summed by tract, and by ZCTA through the crosswalk", () => {
+    const wac = "w_geocode,C000,CA01\n360610076001000,1200,5\n360610076001001,300,1\n360470001001000,40,2\n";
+    const t = sumJobs(wac, (b) => b.slice(0, 11));
+    expect(t.get("36061007600")).toBe(1500);
+    expect(t.get("36047000100")).toBe(40);
+    const z = blockZcta("tabblk2020,st,trct,zcta\n360610076001000,36,36061007600,10018\n360610076001001,36,36061007600,10036\n360470001001000,36,36047000100,99999\n");
+    expect(z.size).toBe(2);
+    const byZip = sumJobs(wac, (b) => z.get(b));
+    expect(Object.fromEntries(byZip)).toEqual({ "10018": 1200, "10036": 300 });
+  });

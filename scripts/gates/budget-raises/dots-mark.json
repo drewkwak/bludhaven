@@ -1,0 +1,4 @@
+{
+  "reason": "The dots mark (ADR 0031): small located sets such as smoke shops are drawn one dot where each one is, not as colored tracts. Choosing the mark, the caption and the hover add about 0.4 KB to /; the dots themselves load only with their measure.",
+  "routes": { "/": { "js": 1, "total": 1 } }
+}

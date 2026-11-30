@@ -10,8 +10,14 @@ maplibregl.setWorkerUrl(new URL(workerUrl, location.href).href);
 import palettes from "@bludhaven/ui/palettes.json";
 import { EASE_IN_OUT, MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
 import { LABEL_ZOOM, labelStyle } from "./labels";
+import { bivariateRamp, fadeRamp, hexRamp } from "./fade";
+import { crossStreets, type NamedRoad } from "./streets";
+import { curb as CURB } from "@bludhaven/ui/tokens/curb";
+
+const ROAD_KINDS = new Set(["highway", "major_road", "medium_road", "minor_road"]);
 
 const P = palettes.dark;
+type GeoJSONData = Parameters<maplibregl.GeoJSONSource["setData"]>[0];
 
 export interface TileLayer {
   url: string; // absolute URL template ending in /{z}/{x}/{y}.mvt
@@ -28,7 +34,49 @@ export interface AreaState {
   tc?: boolean;
   /** Relief height in metres. */
   h?: number;
+  /** Margin fade step 0 (sure) to 3 (rough), drawn when the fade mark is on (ADR 0019). */
+  f?: number;
+  /** Two-variable class 0..8 (a third × 3 + b third), drawn when the bivariate mark is on; -1 for none. */
+  b?: number;
 }
+
+/** Cameras to draw: pins and, where the way it faces is known, a wedge; `op` indexes `colors`. */
+export interface CameraLayer {
+  points: { type: "FeatureCollection"; features: { type: "Feature"; id: number; properties: { op: number; mk?: number }; geometry: { type: "Point"; coordinates: [number, number] } }[] };
+  wedges: { type: "FeatureCollection"; features: { type: "Feature"; properties: { op: number; mk?: number }; geometry: { type: "Polygon"; coordinates: [number, number][][] } }[] };
+  colors: readonly string[];
+}
+
+/** Hex bins to draw (ADR 0019): cells with a count `v`, the class breaks, and the cell width in metres. */
+export interface HexLayer {
+  fc: { type: "FeatureCollection"; features: { type: "Feature"; id: number; properties: { v: number }; geometry: { type: "Polygon"; coordinates: [number, number][][] } }[] };
+  breaks: readonly number[];
+  width: number;
+}
+
+/** One dot per place where the measure happened (ADR 0031), `v` the count there. */
+export interface DotsLayer {
+  fc: { type: "FeatureCollection"; features: { type: "Feature"; id: number; properties: { v: number }; geometry: { type: "Point"; coordinates: [number, number] } }[] };
+}
+
+/**
+ * Several measures on one map (stacked searches): the first colors its tracts, the second is a dot
+ * at each tract's center sized by its rate, the third outlines the tracts in its top third. Each
+ * carries its own color so the legend's numbered swatches match.
+ */
+export interface StackLayer {
+  /** The tile source the tracts come from ("tract-2020"). */
+  source: string;
+  fill?: { colors: Record<string, string> };
+  dots?: { color: string; points: [lon: number, lat: number, rate: number, id: string][] };
+  outline?: { color: string; ids: string[] };
+}
+
+/** A touch screen (a phone or tablet): stations are drawn larger and reached from farther. */
+const COARSE = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+
+/** A map this narrow is a phone's, whatever points at it. */
+const NARROW_PX = 600;
 
 export interface MapOptions {
   container: HTMLElement;
@@ -39,12 +87,25 @@ export interface MapOptions {
   active: string;
   labels: [number, string, number, number][];
   camera: { center: [number, number]; zoom: number; pitch?: number; bearing?: number };
-  onHover?: (h: { id: string; name: string; x: number; y: number } | null) => void;
+  /** The app's own text font file (woff2). With a basemap it sets street and place names on the map. */
+  font?: string;
+  /** cell: the count in the hex cell under the cursor, when hex bins are drawn. */
+  onHover?: (h: { id: string; name: string; x: number; y: number; cell?: number } | null) => void;
   /** add: shift-click, which adds the area to a comparison instead of replacing the selection. */
   onSelect?: (id: string | null, add?: boolean) => void;
   /** Right-click (or long-press) on an area: the Around menu. x, y are relative to the map box. */
   onContext?: (id: string, x: number, y: number) => void;
   onMove?: (m: { zoom: number; lat: number; lon: number; bearing: number; pitch: number; cursor?: [number, number] }) => void;
+  /** A click on a camera pin (setCameras): its index in the set, and the point in the map box; null when a click misses. */
+  onCamera?: (c: { i: number; x: number; y: number; streets?: string[] } | null) => void;
+  /** A click on a live traffic camera (setTrafficCams): its index in the list; null when a click misses. */
+  onTrafficCam?: (c: { i: number; x: number; y: number } | null) => void;
+  /** A click on a street cleaning curb (setCurbs): its feature id; null when a click misses. */
+  onCurb?: (c: { i: number; x: number; y: number } | null) => void;
+  /** A click on a place pin (setPins): its feature id; null when a click misses. */
+  onPin?: (c: { i: number; x: number; y: number } | null) => void;
+  /** A click on a subway station (setSubway): its index in the map file; null when a click misses. */
+  onStation?: (c: { i: number; x: number; y: number } | null) => void;
   onMoveEnd?: (m: { zoom: number; lat: number; lon: number; bearing: number; pitch: number }) => void;
   reducedMotion?: boolean;
 }
@@ -79,15 +140,33 @@ function pattern(kind: "dots" | "lines" | "hatch", fg: string, bg?: string) {
   return g.getImageData(0, 0, s, s);
 }
 
+/** The basemap's place names: stations from z14, parks, schools and the like from z15.5. With the
+ * Subway layer on, its own one-per-complex station names replace the basemap's, which name each
+ * entrance and line and so showed "Times Square–42nd Street" three times (QA-278). */
+function poiFilter(stations: boolean): maplibregl.FilterSpecification {
+  const places: maplibregl.ExpressionSpecification = ["all", [">=", ["zoom"], 15.5], ["in", ["get", "kind"], ["literal", ["park", "school", "library", "hospital", "university", "college", "attraction", "museum"]]]];
+  return ["all", ["has", "name"], stations ? ["any", ["==", ["get", "kind"], "station"], places] : places];
+}
+
 export class RentMap {
   readonly map: MLMap;
   private active: string;
   private states = new Map<string, AreaState>();
   private hovered: string | null = null;
+  private listHovered: string | null = null;
   private selected: string | null = null;
   private relief = false;
   private ramp: string[] = P.change;
   private dimmed = false;
+  private fade = false;
+  private bi = false;
+  private hexOn = false;
+  private dotsOn = false;
+  /** A mark (hex cells or dots) carries the measure; the areas under it are land. */
+  private get overAreas() {
+    return this.hexOn || this.dotsOn;
+  }
+  private hexTop = 1;
   private keyboard = false;
   private booted = false;
   private labelEls: { el: HTMLElement; borough: boolean }[] = [];
@@ -108,7 +187,12 @@ export class RentMap {
       fadeDuration: 0,
       dragRotate: true,
       pitchWithRotate: true,
-      style: { version: 8, sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": P.water } }] },
+      style: {
+        version: 8,
+        ...(o.font ? { "font-faces": { Inter: o.font } } : {}),
+        sources: {},
+        layers: [{ id: "bg", type: "background", paint: { "background-color": P.water } }],
+      },
     });
     addEventListener("keydown", this.onKey, true);
     addEventListener("pointerdown", this.onPointer, true);
@@ -143,22 +227,26 @@ export class RentMap {
     for (const [k, t] of Object.entries(this.o.layers)) m.addSource(k, src(t));
     if (this.o.basemap) m.addSource("base", { type: "vector", tiles: [this.o.basemap.url], minzoom: 0, maxzoom: this.o.basemap.maxzoom });
 
+    // Land beyond the five boroughs (New Jersey, Long Island): its own quiet tone between water and
+    // the city's land, so the shoreline reads and the boroughs stay the subject.
+    if (this.o.basemap) m.addLayer({ id: "region", type: "fill", source: "base", "source-layer": "earth", paint: { "fill-color": P.region } });
     m.addLayer({ id: "land", type: "fill", source: "borough", "source-layer": "geo", paint: { "fill-color": P.land } });
     m.addLayer({ id: "coast", type: "line", source: "borough", "source-layer": "geo",
       paint: { "line-color": P.coast, "line-width": ["interpolate", ["linear"], ["zoom"], 9, 0.8, 14, 1.6] } });
     this.addAreaLayers();
     if (this.o.basemap) {
-      // Roads as hairlines: 8% white from z13 for minor roads, a little earlier and firmer for major ones.
+      // Roads as hairlines: 10% white from z13 for minor roads, a little earlier and firmer for major ones.
       m.addLayer({ id: "roads", type: "line", source: "base", "source-layer": "roads", minzoom: 11,
         filter: ["in", ["get", "kind"], ["literal", ["highway", "major_road", "medium_road", "minor_road"]]],
         paint: {
           "line-color": P.hover,
-          "line-opacity": ["interpolate", ["linear"], ["zoom"], 11, ["match", ["get", "kind"], ["highway", "major_road"], 0.1, 0], 13, ["match", ["get", "kind"], ["highway", "major_road"], 0.16, 0.08], 16, ["match", ["get", "kind"], ["highway", "major_road"], 0.22, 0.12]],
+          "line-opacity": ["interpolate", ["linear"], ["zoom"], 11, ["match", ["get", "kind"], ["highway", "major_road"], 0.14, 0], 13, ["match", ["get", "kind"], ["highway", "major_road"], 0.2, 0.1], 16, ["match", ["get", "kind"], ["highway", "major_road"], 0.26, 0.15]],
           "line-width": ["interpolate", ["linear"], ["zoom"], 11, 0.4, 16, ["match", ["get", "kind"], ["highway", "major_road"], 1.6, 0.8]],
         } });
     }
     m.addLayer({ id: "bl", type: "line", source: "borough", "source-layer": "geo",
       paint: { "line-color": P.boroughLine, "line-width": 0.8, "line-opacity": 0.28, "line-dasharray": [3, 2] } });
+    if (this.o.basemap && this.o.font) this.addNames();
 
     for (const [isB, name, x, y] of this.o.labels) {
       const wrap = document.createElement("div");
@@ -178,13 +266,73 @@ export class RentMap {
     this.syncLabels();
     this.bindPointer();
     this.booted = true;
+    // A map opened at a URL's view hasn't moved yet: report where it is, so the scale and center
+    // readouts don't keep the landing view's (QA-110: "5 km" at street zoom).
+    this.emitMove();
+  }
+
+  /**
+   * Street and landmark names, so a street-level view says where it is: avenues and major roads
+   * from z13, every named street from z15, stations from z14 and parks, schools and libraries from
+   * z15.5. Quiet grey type with the map-label halo, under the data marks drawn later.
+   */
+  private addNames() {
+    const m = this.map;
+    const major: maplibregl.ExpressionSpecification = ["in", ["get", "kind"], ["literal", ["highway", "major_road"]]];
+    const station: maplibregl.ExpressionSpecification = ["==", ["get", "kind"], "station"];
+    m.addLayer({ id: "road-names", type: "symbol", source: "base", "source-layer": "roads", minzoom: 13,
+      filter: ["all", ["has", "name"], ["any", major, ["all", ["==", ["get", "kind"], "minor_road"], [">=", ["zoom"], 15]]]],
+      layout: {
+        "symbol-placement": "line",
+        "symbol-spacing": 280,
+        "text-field": ["get", "name"],
+        "text-font": ["Inter"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 13, ["case", major, 10, 9], 16, ["case", major, 12.5, 11.5]],
+        "text-max-angle": 30,
+        "text-padding": 6,
+        "text-letter-spacing": 0.02,
+      },
+      paint: {
+        "text-color": ["interpolate", ["linear"], ["zoom"], 13, P.labelBoroughSolid, 15, P.labelSolid],
+        "text-opacity": ["interpolate", ["linear"], ["zoom"], 13, ["case", major, 0.75, 0], 15, ["case", major, 0.85, 0.7]],
+        "text-halo-color": P.labelHalo,
+        "text-halo-width": 1.6,
+      } });
+    m.addLayer({ id: "poi-names", type: "symbol", source: "base", "source-layer": "pois", minzoom: 14,
+      filter: poiFilter(true),
+      layout: {
+        "text-field": ["get", "name"],
+        "text-font": ["Inter"],
+        // Station names are what people look for on this map: larger and brighter than the parks and
+        // schools, and set beside their point so a station's dot or ring doesn't cover them (QA-271).
+        "text-size": ["interpolate", ["linear"], ["zoom"], 14, ["case", station, 10.5, 9.5], 16, ["case", station, 12.5, 11]],
+        "text-variable-anchor": ["left", "right", "top", "bottom"],
+        "text-radial-offset": ["case", station, 0.9, 0],
+        "text-justify": "auto",
+        "text-max-width": 9,
+        "text-padding": 8,
+        "symbol-sort-key": ["match", ["get", "kind"], "station", 0, "park", 1, 2],
+      },
+      paint: {
+        "text-color": ["case", station, P.labelSolid, P.labelBoroughSolid],
+        "text-opacity": ["case", station, 0.95, 0.8],
+        "text-halo-color": P.labelHalo,
+        "text-halo-width": 1.6,
+      } });
   }
 
   private addAreaLayers() {
     const m = this.map;
     const id = this.active;
     const before = m.getLayer("bl") ? "bl" : undefined;
+    // Flat, the areas are a plain fill: an extrusion at zero height still draws walls and a depth
+    // pass, which on a mid-range phone was the whole difference between a smooth and a juddering pan.
+    // The extrusion shows only while the relief is up (or easing down).
+    m.addLayer({ id: "tf", type: "fill", source: id, "source-layer": "geo",
+      layout: { visibility: this.relief ? "none" : "visible" },
+      paint: { "fill-color": this.colorExpr() as maplibregl.ExpressionSpecification, "fill-opacity": 0.97, "fill-color-transition": { duration: 0, delay: 0 } } }, before);
     m.addLayer({ id: "tx", type: "fill-extrusion", source: id, "source-layer": "geo",
+      layout: { visibility: this.relief ? "visible" : "none" },
       paint: {
         "fill-extrusion-color": this.colorExpr() as maplibregl.ExpressionSpecification,
         "fill-extrusion-height": ["coalesce", ["feature-state", "h"], 0],
@@ -202,7 +350,11 @@ export class RentMap {
     m.addLayer({ id: "edges", type: "line", source: id, "source-layer": "geo",
       paint: { "line-color": P.water, "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.2, 14, 0.8] } }, before);
     m.addLayer({ id: "hov", type: "line", source: id, "source-layer": "geo",
-      paint: { "line-color": P.hover, "line-width": 1, "line-opacity": ["case", ["boolean", ["feature-state", "hov"], false], 0.7, 0] } });
+      // A place pointed at in a list is drawn bolder than one under the pointer: the eye is on the list.
+      paint: {
+        "line-color": P.hover, "line-width": ["case", ["boolean", ["feature-state", "lh"], false], 3, 1],
+        "line-opacity": ["case", ["boolean", ["feature-state", "lh"], false], 1, ["boolean", ["feature-state", "hov"], false], 0.7, 0],
+      } });
     m.addLayer({ id: "selg", type: "line", source: id, "source-layer": "geo",
       paint: { "line-color": P.water, "line-width": 5, "line-opacity": ["case", ["boolean", ["feature-state", "sel"], false], 0.9, 0] } });
     m.addLayer({ id: "hl", type: "line", source: id, "source-layer": "geo",
@@ -213,6 +365,31 @@ export class RentMap {
   }
 
   private neutral = false;
+  private stackOn = false;
+  private flatTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** The area layer that is drawn now, for hit tests: hidden layers aren't queryable. */
+  private areaLayer() {
+    return this.map.getLayoutProperty("tx", "visibility") === "visible" ? "tx" : "tf";
+  }
+
+  /** Repaint both area layers with the current color expression. */
+  private recolor() {
+    const c = this.colorExpr() as maplibregl.ExpressionSpecification;
+    this.map.setPaintProperty("tf", "fill-color", c);
+    this.map.setPaintProperty("tx", "fill-extrusion-color", c);
+  }
+
+  /** Raised areas draw as an extrusion; flat ones as a fill, swapped once the heights have settled. */
+  private extrude(on: boolean, ms: number) {
+    clearTimeout(this.flatTimer);
+    const set = (x: boolean) => {
+      this.map.setLayoutProperty("tx", "visibility", x ? "visible" : "none");
+      this.map.setLayoutProperty("tf", "visibility", x ? "none" : "visible");
+    };
+    if (on || !ms) set(on);
+    else this.flatTimer = setTimeout(() => this.booted && !this.relief && set(false), ms);
+  }
 
   /** No measure asked: every area one quiet color, no textures, so the set on top is the subject. */
   setNeutral(on: boolean) {
@@ -221,17 +398,30 @@ export class RentMap {
       return;
     }
     this.neutral = on;
-    this.map.setPaintProperty("tx", "fill-extrusion-color", this.colorExpr() as maplibregl.ExpressionSpecification);
+    this.recolor();
     for (const l of ["p-wm", "p-tc", "p-nd"]) if (this.map.getLayer(l)) this.map.setLayoutProperty(l, "visibility", on || this.relief ? "none" : "visible");
   }
 
   private colorExpr() {
-    if (this.neutral) return P.neutral;
+    if (this.neutral || this.stackOn) return P.neutral;
+    // Hex bins carry the measure; the areas under them become land, still there to hover and click.
+    if (this.overAreas) return P.land;
     const ramp = this.dimmed ? this.ramp.map(grey) : this.ramp;
     const neutral = this.dimmed ? grey(P.neutral) : P.neutral;
-    const expr: unknown[] = ["match", ["coalesce", ["feature-state", "k"], -1]];
+    let expr: unknown[] = ["match", ["coalesce", ["feature-state", "k"], -1]];
     ramp.forEach((c, i) => expr.push(i, c));
     expr.push(-2, neutral, P.noData);
+    if (this.bi) {
+      // The two-variable color: the class pairs both measures' thirds; areas without both are no data.
+      expr = ["match", ["coalesce", ["feature-state", "b"], -1]];
+      bivariateRamp().forEach((c, i) => expr.push(i, c));
+      expr.push(P.noData);
+    } else if (this.fade && !this.dimmed) {
+      // k × 4 + f: each class at four strengths, mixed toward neutral as the margin widens.
+      expr = ["match", ["+", ["*", ["coalesce", ["feature-state", "k"], -1], 4], ["coalesce", ["feature-state", "f"], 0]]];
+      fadeRamp(ramp, P.neutral).forEach((c, i) => expr.push(i, c));
+      expr.push(-8, neutral, -7, neutral, -6, neutral, -5, neutral, P.noData);
+    }
     // Outside a focused place: the same class at matched lightness, pushed down toward the land.
     const outExpr: unknown[] = ["match", ["coalesce", ["feature-state", "k"], -1]];
     ramp.forEach((c, i) => outExpr.push(i, dark(grey(c))));
@@ -263,16 +453,23 @@ export class RentMap {
       const e = last;
       // A set shape (NYCHA development) under the cursor wins the readout; the tract under it stays outlined.
       const dev = m.getLayer("set-fill") ? m.queryRenderedFeatures(e.point, { layers: ["set-fill"] })[0] : undefined;
-      m.getCanvas().style.cursor = dev ? "pointer" : "";
-      const f = m.queryRenderedFeatures(e.point, { layers: ["tx"] })[0] as MapGeoJSONFeature | undefined;
+      const cam = this.camAt(e.point) ?? this.camAt(e.point, false, "tcam") ?? this.camAt(e.point, false, "pins") ?? this.curbAt(e.point) ?? this.camAt(e.point, false, "sub-st");
+      const f = m.queryRenderedFeatures(e.point, { layers: [this.areaLayer()] })[0] as MapGeoJSONFeature | undefined;
       const id = f ? String(f.id ?? f.properties.geo_id) : null;
-      if (id !== this.hovered) {
+      const cell = this.overAreas ? m.queryRenderedFeatures(e.point, { layers: [this.hexOn ? "hx" : "dt"] })[0] : undefined;
+      // Anything a click opens shows the hand: a pin or camera, or an area (its dossier).
+      m.getCanvas().style.cursor = dev || cam || (id && !this.camOnly && !this.tcamOnly && !this.pinsOnly && !this.curbsOn) ? "pointer" : "";
+      // Over a hexagon, the hexagon is outlined instead of the tract it falls in.
+      const hexCell = this.hexOn && cell ? cell.id : undefined;
+      if (m.getLayer("hx-hov")) m.setFilter("hx-hov", ["==", ["id"], hexCell ?? -1]);
+      const outline = hexCell === undefined ? id : null;
+      if (outline !== this.hovered) {
         if (this.hovered) m.setFeatureState({ source: this.active, sourceLayer: "geo", id: this.hovered }, { hov: false });
-        if (id) m.setFeatureState({ source: this.active, sourceLayer: "geo", id }, { hov: true });
-        this.hovered = id;
+        if (outline) m.setFeatureState({ source: this.active, sourceLayer: "geo", id: outline }, { hov: true });
+        this.hovered = outline;
       }
       if (dev) this.o.onHover?.({ id: `nycha:${String(dev.properties.geo_id)}`, name: String(dev.properties.name ?? ""), x: e.point.x, y: e.point.y });
-      else this.o.onHover?.(id ? { id, name: String(f!.properties.name ?? ""), x: e.point.x, y: e.point.y } : null);
+      else this.o.onHover?.(id ? { id, name: String(f!.properties.name ?? ""), x: e.point.x, y: e.point.y, ...(this.overAreas ? { cell: cell ? Number(cell.properties.v) : 0 } : {}) } : null);
       const c = e.lngLat;
       const mm = m.getCenter();
       this.o.onMove?.({ zoom: m.getZoom(), lat: mm.lat, lon: mm.lng, bearing: m.getBearing(), pitch: m.getPitch(), cursor: [c.lng, c.lat] });
@@ -283,23 +480,517 @@ export class RentMap {
     });
     m.getCanvas().addEventListener("mouseleave", () => {
       last = null;
+      if (m.getLayer("hx-hov")) m.setFilter("hx-hov", ["==", ["id"], -1]);
       if (this.hovered) m.setFeatureState({ source: this.active, sourceLayer: "geo", id: this.hovered }, { hov: false });
       this.hovered = null;
       this.o.onHover?.(null);
       this.emitMove();
     });
     m.on("contextmenu", (e) => {
-      const f = m.queryRenderedFeatures(e.point, { layers: ["tx"] })[0];
+      const f = m.queryRenderedFeatures(e.point, { layers: [this.areaLayer()] })[0];
       if (!f) return;
       e.preventDefault();
       this.o.onContext?.(String(f.id ?? f.properties.geo_id), e.point.x, e.point.y);
     });
     m.on("click", (e) => {
+      // A camera pin opens its card and keeps the selection; any other click closes the card.
+      // A finger, or a phone-sized map (a click there is as rough as a tap; QA-291): reach farther.
+      const touch = (e.originalEvent as PointerEvent).pointerType === "touch" || COARSE || m.getContainer().clientWidth < NARROW_PX;
+      // Points before lines: a live traffic camera first (its pins are drawn over the plate readers),
+      // then a subway station, then a curb. A tap's slack around a curb line otherwise caught every
+      // camera or station standing on a street with street cleaning on.
+      const live = this.camAt(e.point, touch, "tcam");
+      this.o.onTrafficCam?.(live ? { i: Number(live.id), x: e.point.x, y: e.point.y } : null);
+      const pin = live ? undefined : this.camAt(e.point, touch, "pins");
+      this.o.onPin?.(pin ? { i: Number(pin.id), x: e.point.x, y: e.point.y } : null);
+      const sta = live || pin ? undefined : this.camAt(e.point, touch, "sub-st");
+      this.o.onStation?.(sta ? { i: Number(sta.id), x: e.point.x, y: e.point.y } : null);
+      const curbHit = live || pin || sta ? undefined : this.curbAt(e.point, touch);
+      this.o.onCurb?.(curbHit !== undefined ? { i: curbHit, x: e.point.x, y: e.point.y } : null);
+      if (sta || curbHit !== undefined) return;
+      const cam = live || pin ? undefined : this.camAt(e.point, touch);
+      this.o.onCamera?.(cam ? { i: Number(cam.id), x: e.point.x, y: e.point.y, streets: this.streetsAt((cam.geometry as { coordinates: [number, number] }).coordinates) } : null);
+      // With street cleaning on, a click off a curb, camera or station selects nothing: at street level
+      // an area's dossier opening would cover what was tapped near.
+      if (live || pin || cam || this.camOnly || this.tcamOnly || this.pinsOnly || this.curbsOn) return;
       const dev = m.getLayer("set-fill") ? m.queryRenderedFeatures(e.point, { layers: ["set-fill"] })[0] : undefined;
       if (dev) return this.o.onSelect?.(`nycha:${String(dev.properties.geo_id)}`);
-      const f = m.queryRenderedFeatures(e.point, { layers: ["tx"] })[0];
+      const f = m.queryRenderedFeatures(e.point, { layers: [this.areaLayer()] })[0];
+      // The hexagon clicked keeps an outline while its tract is open, so the eye can find it again.
+      const hx = this.hexOn && f ? m.queryRenderedFeatures(e.point, { layers: ["hx"] })[0] : undefined;
+      this.pickHex(typeof hx?.id === "number" ? hx.id : -1);
       this.o.onSelect?.(f ? String(f.id ?? f.properties.geo_id) : null, e.originalEvent.shiftKey);
     });
+  }
+
+  /** The named streets at a point, from the basemap tiles already loaded (empty without a basemap). */
+  private streetsAt(p: [number, number]): string[] {
+    if (!this.o.basemap) return [];
+    const box = 0.005; // about 400 m around the point
+    const roads: NamedRoad[] = [];
+    for (const f of this.map.querySourceFeatures("base", { sourceLayer: "roads" })) {
+      const name = f.properties.name;
+      if (typeof name !== "string" || !ROAD_KINDS.has(String(f.properties.kind))) continue;
+      const g = f.geometry;
+      const lines = g.type === "LineString" ? [g.coordinates as [number, number][]] : g.type === "MultiLineString" ? (g.coordinates as [number, number][][]) : [];
+      const near = lines.filter((l) => l.some((v) => Math.abs(v[0] - p[0]) < box && Math.abs(v[1] - p[1]) < box));
+      if (near.length) roads.push({ name, lines: near });
+    }
+    return crossStreets(p, roads);
+  }
+
+  private curbsOn = false;
+
+  /**
+   * Street cleaning curbs: a line through each stretch's signs (a dot for a stretch with one sign),
+   * colored by `t` (0 cleaning now, 1 soon, 2 free), cased dark so they read over the streets. The
+   * `picked` id draws white. null removes them. While they're on, a click selects no area.
+   */
+  setCurbs(fc: object | null, picked: number | null = null) {
+    if (!this.booted) return;
+    const m = this.map;
+    this.curbsOn = !!fc;
+    const src = m.getSource("curb") as maplibregl.GeoJSONSource | undefined;
+    const color: maplibregl.ExpressionSpecification = ["case", ["==", ["id"], picked ?? -1], CURB.picked,
+      ["match", ["get", "t"], 0, CURB.tone[0]!, 1, CURB.tone[1]!, CURB.tone[2]!]];
+    if (src && fc) void src.setData(fc as GeoJSONData);
+    else if (fc) {
+      m.addSource("curb", { type: "geojson", data: fc as GeoJSONData });
+      const lines: maplibregl.FilterSpecification = ["==", ["geometry-type"], "LineString"];
+      const dots: maplibregl.FilterSpecification = ["==", ["geometry-type"], "Point"];
+      m.addLayer({ id: "curb-case", type: "line", source: "curb", filter: lines, layout: { "line-cap": "round" },
+        paint: { "line-color": CURB.casing, "line-width": ["interpolate", ["linear"], ["zoom"], 15, 4, 17, 7, 19, 12] } });
+      m.addLayer({ id: "curb-l", type: "line", source: "curb", filter: lines, layout: { "line-cap": "round" },
+        paint: { "line-color": color, "line-width": ["interpolate", ["linear"], ["zoom"], 15, 2, 17, 4, 19, 8] } });
+      m.addLayer({ id: "curb-p", type: "circle", source: "curb", filter: dots,
+        paint: { "circle-color": color, "circle-radius": ["interpolate", ["linear"], ["zoom"], 15, 2, 17, 4, 19, 6],
+          "circle-stroke-color": CURB.casing, "circle-stroke-width": 1.5 } });
+    }
+    if (fc) {
+      m.setPaintProperty("curb-l", "line-color", color);
+      m.setPaintProperty("curb-p", "circle-color", color);
+    }
+    for (const id of ["curb-case", "curb-l", "curb-p"]) if (m.getLayer(id)) m.setLayoutProperty(id, "visibility", fc ? "visible" : "none");
+  }
+
+  /** The curb nearest a point, within a finger's reach. */
+  private curbAt(pt: maplibregl.Point, touch = false): number | undefined {
+    if (!this.curbsOn) return undefined;
+    const r = touch ? 16 : 8;
+    const hits = this.map.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], { layers: ["curb-l", "curb-p"] });
+    let best: number | undefined;
+    let bestD = Infinity;
+    for (const h of hits) {
+      const g = h.geometry;
+      const cs = (g.type === "LineString" ? g.coordinates : g.type === "Point" ? [g.coordinates] : []) as [number, number][];
+      for (let i = 0; i < cs.length; i++) {
+        const a = this.map.project(cs[i]!);
+        const b = this.map.project(cs[i + 1] ?? cs[i]!);
+        const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy;
+        const t = l ? Math.max(0, Math.min(1, ((pt.x - a.x) * dx + (pt.y - a.y) * dy) / l)) : 0;
+        const d = Math.hypot(pt.x - (a.x + t * dx), pt.y - (a.y + t * dy));
+        if (d < bestD) { bestD = d; best = Number(h.id); }
+      }
+    }
+    return best;
+  }
+
+  private camOn = false;
+  private tcamOn = false;
+  private tcamOnly = false;
+
+  /**
+   * NYC DOT's live traffic cameras: small ice rings over everything (a camera that is off is
+   * hollow and faint). null removes them. `only`: they are the question, so a missed click keeps it.
+   */
+  setTrafficCams(points: object | null, only = false) {
+    const fc = points ? (points as GeoJSONData) : null;
+    if (!this.booted) return;
+    const m = this.map;
+    this.tcamOn = !!points;
+    this.tcamOnly = !!points && only;
+    const src = m.getSource("tcam") as maplibregl.GeoJSONSource | undefined;
+    if (src && fc) void src.setData(fc);
+    else if (fc) {
+      m.addSource("tcam", { type: "geojson", data: fc });
+      m.addLayer({ id: "tcam", type: "circle", source: "tcam",
+        paint: {
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 2.5, 12, 4.5, 16, 7],
+          "circle-color": P.labelHalo,
+          "circle-stroke-color": P.hover,
+          "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 9, 1, 14, 2],
+          "circle-opacity": ["case", ["==", ["get", "on"], 1], 1, 0.4],
+          "circle-stroke-opacity": ["case", ["==", ["get", "on"], 1], 0.95, 0.35],
+        } });
+    }
+    if (m.getLayer("tcam")) m.setLayoutProperty("tcam", "visibility", fc ? "visible" : "none");
+  }
+  /** Cameras are the question on screen (asked about alone): a click that misses a pin selects nothing. */
+  private camOnly = false;
+  private pinsOn = false;
+  private pinsOnly = false;
+
+  /**
+   * Places an answer is about, one pin each (ADR 0030: a list of places draws as dots): features with
+   * an id and `on` (1 bright, 0 dim, for a lapsed license). Drawn under the camera layers. null removes them.
+   */
+  setPins(points: object | null, only = false) {
+    const fc = points ? (points as GeoJSONData) : null;
+    if (!this.booted) return;
+    const m = this.map;
+    this.pinsOn = !!points;
+    this.pinsOnly = !!points && only;
+    const src = m.getSource("pins") as maplibregl.GeoJSONSource | undefined;
+    if (src && fc) void src.setData(fc);
+    else if (fc) {
+      m.addSource("pins", { type: "geojson", data: fc });
+      m.addLayer({ id: "pins", type: "circle", source: "pins",
+        paint: {
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 2.5, 12, 4.5, 16, 7],
+          "circle-color": ["case", ["==", ["get", "on"], 1], P.overlay, P.mapDot],
+          "circle-stroke-color": P.labelHalo,
+          "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 9, 0.5, 13, 1],
+          "circle-opacity": ["case", ["==", ["get", "on"], 1], 1, 0.55],
+        } }, m.getLayer("camw") ? "camw" : m.getLayer("tcam") ? "tcam" : undefined);
+    }
+    if (m.getLayer("pins")) m.setLayoutProperty("pins", "visibility", fc ? "visible" : "none");
+  }
+
+  private subOn = false;
+
+  /**
+   * The subway (ADR 0033 addendum): each route's track in its line color (`c` on each feature), and
+   * the stations as small rings over it, bigger as you zoom in. Drawn over the areas and under the
+   * pins and cameras. null removes them.
+   */
+  setSubway(d: { lines: object; stations: object } | null) {
+    if (!this.booted) return;
+    const m = this.map;
+    this.subOn = !!d;
+    const before = ["pins", "camw", "tcam"].find((l) => m.getLayer(l));
+    if (d) {
+      const ls = m.getSource("sub-l") as maplibregl.GeoJSONSource | undefined;
+      if (ls) {
+        void ls.setData(d.lines as GeoJSONData);
+        void (m.getSource("sub-s") as maplibregl.GeoJSONSource).setData(d.stations as GeoJSONData);
+      } else {
+        m.addSource("sub-l", { type: "geojson", data: d.lines as GeoJSONData });
+        m.addSource("sub-s", { type: "geojson", data: d.stations as GeoJSONData });
+        m.addSource("sub-f", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+        // Dark line colors (A C E, J Z, 1 2 3, 7, the railway) are under 3:1 on the dark land, so they get
+        // a pale casing; the rest keep a dark one that parts them from the streets.
+        m.addLayer({ id: "sub-casing", type: "line", source: "sub-l", layout: { "line-cap": "round", "line-join": "round" },
+          paint: { "line-color": ["case", ["==", ["get", "dk"], 1], P.labelBoroughSolid, P.water],
+            "line-width": ["interpolate", ["linear"], ["zoom"], 9, 3.2, 13, 5.5, 16, 9.5],
+            "line-opacity": ["case", ["boolean", ["feature-state", "dim"], false], 0.2, ["==", ["get", "dk"], 1], 0.75, 1] } }, before);
+        m.addLayer({ id: "sub-l", type: "line", source: "sub-l", layout: { "line-cap": "round", "line-join": "round" },
+          paint: { "line-color": ["get", "c"], "line-width": ["interpolate", ["linear"], ["zoom"], 9, 1.6, 13, 3, 16, 6],
+            "line-opacity": ["case", ["boolean", ["feature-state", "dim"], false], 0.2, 1] } }, before);
+        m.addLayer({ id: "sub-walk", type: "line", source: "sub-f", filter: ["==", ["geometry-type"], "LineString"],
+          layout: { "line-cap": "round" },
+          paint: { "line-color": P.selection, "line-width": 2.5, "line-dasharray": [1, 2] } }, before);
+        m.addLayer({ id: "sub-st", type: "circle", source: "sub-s",
+          paint: {
+            // Bigger on a touch screen, so a station reads as something to tap.
+            "circle-radius": COARSE
+              ? ["interpolate", ["linear"], ["zoom"], 9, 2.5, 12, 4.5, 14, 7, 16, 9]
+              : ["interpolate", ["linear"], ["zoom"], 9, 1.5, 12, 3, 14, 5, 16, 7],
+            "circle-color": P.selection,
+            "circle-stroke-color": P.labelHalo,
+            "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 9, 0.5, 13, 1.5],
+          } }, before);
+        m.addLayer({ id: "sub-home", type: "circle", source: "sub-f", filter: ["==", ["get", "home"], 1],
+          paint: { "circle-radius": 5, "circle-color": P.overlay, "circle-stroke-color": P.labelHalo, "circle-stroke-width": 1.5 } }, before);
+        m.addLayer({ id: "sub-here", type: "circle", source: "sub-f", filter: ["all", ["==", ["geometry-type"], "Point"], ["!=", ["get", "home"], 1]],
+          paint: {
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 6, 14, 11, 16, 15],
+            "circle-opacity": 0,
+            "circle-stroke-color": P.overlay,
+            "circle-stroke-width": 2.5,
+          } }, before);
+        // One name per station complex, over the lines and dots, beside its dot (QA-271, QA-278).
+        m.addLayer({ id: "sub-names", type: "symbol", source: "sub-s", minzoom: 13.5,
+          layout: {
+            "text-field": ["get", "name"],
+            "text-font": ["Inter"],
+            "text-size": ["interpolate", ["linear"], ["zoom"], 13.5, 10.5, 16, 12.5],
+            "text-variable-anchor": ["left", "right", "top", "bottom"],
+            "text-radial-offset": 0.9,
+            "text-justify": "auto",
+            "text-max-width": 9,
+            "text-padding": 6,
+          },
+          paint: { "text-color": P.labelSolid, "text-opacity": 0.95, "text-halo-color": P.labelHalo, "text-halo-width": 1.6 } }, before);
+        if (m.getLayer("poi-names")) m.moveLayer("poi-names", before);
+      }
+    }
+    for (const l of ["sub-casing", "sub-l", "sub-walk", "sub-st", "sub-home", "sub-here", "sub-names"])
+      if (m.getLayer(l)) m.setLayoutProperty(l, "visibility", d ? "visible" : "none");
+    if (m.getLayer("poi-names")) m.setFilter("poi-names", poiFilter(!d));
+  }
+
+  /** A station ringed and, from a building, the walk to it as a dotted line; null clears them. */
+  setSubwayFocus(at: [number, number] | null, from: [number, number] | null = null) {
+    const src = this.booted ? (this.map.getSource("sub-f") as maplibregl.GeoJSONSource | undefined) : undefined;
+    if (!src) return;
+    const features: object[] = [];
+    if (at) features.push({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: at } });
+    if (at && from) {
+      features.push({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [from, at] } });
+      features.push({ type: "Feature", properties: { home: 1 }, geometry: { type: "Point", coordinates: from } });
+    }
+    void src.setData({ type: "FeatureCollection", features } as GeoJSONData);
+  }
+
+  /** One line group bright and the rest faded (hovering a line in a station card); null shows them all. */
+  setSubwayLine(group: string | null) {
+    if (!this.booted || !this.map.getLayer("sub-l")) return;
+    this.map.setPaintProperty("sub-l", "line-opacity", group ? ["case", ["==", ["get", "group"], group], 1, 0.15] : 1);
+    // The casing fades with its line, or a pale casing would outline the faded ones.
+    const casing: maplibregl.ExpressionSpecification = ["case", ["==", ["get", "dk"], 1], 0.75, 1];
+    this.map.setPaintProperty("sub-casing", "line-opacity", group ? ["case", ["==", ["get", "group"], group], casing, 0.15] : casing);
+  }
+
+  /** The camera pin nearest a point, within a finger's reach (QA-111: small dots were hard to hit at the neighborhood zoom). */
+  private camAt(pt: maplibregl.Point, touch = false, layer: "camp" | "tcam" | "pins" | "sub-st" = "camp") {
+    if (!(layer === "camp" ? this.camOn : layer === "tcam" ? this.tcamOn : layer === "sub-st" ? this.subOn : this.pinsOn)) return undefined;
+    // A station on a phone gets a fingertip's reach (about 9 mm): the dots are small and the lines
+    // run close, and a miss used to select the tract under it instead.
+    const r = touch ? (layer === "sub-st" ? 32 : 22) : 14;
+    const hits = this.map.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], { layers: [layer] });
+    let best: (typeof hits)[number] | undefined;
+    let bd = Infinity;
+    for (const h of hits) {
+      const g = h.geometry as { type: string; coordinates: [number, number] };
+      if (g.type !== "Point") continue;
+      const p = this.map.project(g.coordinates);
+      const d = Math.hypot(p.x - pt.x, p.y - pt.y);
+      if (d <= r && d < bd) {
+        best = h;
+        bd = d;
+      }
+    }
+    return best;
+  }
+
+  /**
+   * Cameras over everything: wedges (from street zoom, faint) under 1 px-ringed pins, colored by
+   * who runs each. null removes them.
+   */
+  setCameras(c: CameraLayer | null, only = false) {
+    if (!this.booted) return;
+    const m = this.map;
+    this.camOn = !!c;
+    this.camOnly = !!c && only;
+    const empty = { type: "FeatureCollection" as const, features: [] };
+    const color: unknown[] = ["match", ["get", "op"]];
+    (c?.colors ?? []).forEach((x, i) => color.push(i, x));
+    color.push(P.mapDot);
+    const colorExpr = color as maplibregl.ExpressionSpecification;
+    const ws = m.getSource("camw") as maplibregl.GeoJSONSource | undefined;
+    const ps = m.getSource("camp") as maplibregl.GeoJSONSource | undefined;
+    if (ws && ps) {
+      void ws.setData((c?.wedges ?? empty) as GeoJSONData);
+      void ps.setData((c?.points ?? empty) as GeoJSONData);
+      if (c) {
+        m.setPaintProperty("camw", "fill-color", colorExpr);
+        m.setPaintProperty("camp", "circle-color", colorExpr);
+      }
+    } else if (c) {
+      m.addSource("camw", { type: "geojson", data: c.wedges as GeoJSONData });
+      m.addSource("camp", { type: "geojson", data: c.points as GeoJSONData });
+      m.addLayer({ id: "camw", type: "fill", source: "camw", minzoom: 12.5, paint: { "fill-color": colorExpr, "fill-opacity": ["interpolate", ["linear"], ["zoom"], 12.5, 0, 14, 0.32] } });
+      m.addLayer({
+        id: "camp", type: "circle", source: "camp",
+        paint: {
+          "circle-color": colorExpr,
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 2.5, 12, 4.5, 16, 7],
+          "circle-stroke-color": P.labelHalo, "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 9, 0.5, 13, 1],
+        },
+      });
+    }
+    for (const l of ["camw", "camp"]) if (m.getLayer(l)) m.setLayoutProperty(l, "visibility", c ? "visible" : "none");
+  }
+
+  /**
+   * Cameras by the makers a question names stay bright and the rest dim, so "flock cameras" shows
+   * which dots are Flock (QA-121). An empty list shows every camera at full strength.
+   */
+  setCameraFocus(makers: readonly number[]) {
+    const m = this.map;
+    if (!m.getLayer("camp")) return;
+    const on = makers.length ? (["in", ["get", "mk"], ["literal", [...makers]]] as maplibregl.ExpressionSpecification) : true;
+    const pick = (a: number, b: number) => (makers.length ? (["case", on, a, b] as maplibregl.ExpressionSpecification) : a);
+    m.setPaintProperty("camp", "circle-opacity", pick(1, 0.22));
+    m.setPaintProperty("camp", "circle-stroke-opacity", pick(1, 0.22));
+    m.setPaintProperty("camw", "fill-opacity", makers.length
+      ? (["interpolate", ["linear"], ["zoom"], 12.5, 0, 14, ["case", on, 0.32, 0.06]] as maplibregl.ExpressionSpecification)
+      : (["interpolate", ["linear"], ["zoom"], 12.5, 0, 14, 0.32] as maplibregl.ExpressionSpecification));
+  }
+
+  /** The two-variable color on the areas (ADR 0019), by each area's `b`. */
+  setBivariate(on: boolean) {
+    if (on === this.bi) return;
+    this.bi = on;
+    if (this.booted) this.recolor();
+  }
+
+  /** The margin fade on the areas (ADR 0019): class colors at four strengths by each area's `f`. */
+  setFade(on: boolean) {
+    if (on === this.fade) return;
+    this.fade = on;
+    if (this.booted) this.recolor();
+  }
+
+  /**
+   * Hex bins over the areas (ADR 0019): equal cells in the count ramp, flat, or raised by count in
+   * 3D (capped at the 98th percentile, like area relief). The areas below turn to land and keep
+   * their hover and click, so the dossier still opens on a tract. null puts the areas back.
+   */
+  setHex(h: HexLayer | null) {
+    const on = !!h;
+    if (!this.booted) {
+      this.hexOn = on;
+      return;
+    }
+    const m = this.map;
+    const was = this.hexOn;
+    this.hexOn = on;
+    if (h) {
+      const vs = h.fc.features.map((f) => f.properties.v).sort((a, b) => a - b);
+      this.hexTop = Math.max(1, vs[Math.floor(0.98 * (vs.length - 1))] ?? 1);
+      const ramp = hexRamp();
+      const color = ["step", ["get", "v"], ramp[0], ...h.breaks.flatMap((b, i) => [b, ramp[Math.min(ramp.length - 1, i + 1)]])];
+      const src = m.getSource("hex") as maplibregl.GeoJSONSource | undefined;
+      if (src) void src.setData(h.fc as unknown as GeoJSONData);
+      else m.addSource("hex", { type: "geojson", data: h.fc as unknown as GeoJSONData, tolerance: 0, generateId: true });
+      if (!m.getLayer("hx"))
+        m.addLayer({ id: "hx", type: "fill-extrusion", source: "hex",
+          paint: {
+            "fill-extrusion-color": color as maplibregl.ExpressionSpecification,
+            "fill-extrusion-height": this.hexHeight(),
+            "fill-extrusion-opacity": 0.97,
+            "fill-extrusion-vertical-gradient": true,
+            "fill-extrusion-height-transition": { duration: 0, delay: 0 },
+          } }, m.getLayer("hov") ? "hov" : undefined);
+      else m.setPaintProperty("hx", "fill-extrusion-color", color as maplibregl.ExpressionSpecification);
+      // The hexagon under the pointer gets its own outline, so the highlight lines up with what the
+      // eye is on (the tract's outline cut across the grid and read as a mismatch).
+      if (!m.getLayer("hx-sel"))
+        m.addLayer({ id: "hx-sel", type: "line", source: "hex", filter: ["==", ["id"], -1],
+          paint: { "line-color": P.selection, "line-width": 3 } }, m.getLayer("hov") ? "hov" : undefined);
+      if (!m.getLayer("hx-hov"))
+        m.addLayer({ id: "hx-hov", type: "line", source: "hex", filter: ["==", ["id"], -1],
+          paint: { "line-color": P.hover, "line-width": 2 } }, m.getLayer("hov") ? "hov" : undefined);
+      m.setLayoutProperty("hx", "visibility", "visible");
+      m.setLayoutProperty("hx-hov", "visibility", "visible");
+      m.setLayoutProperty("hx-sel", "visibility", "visible");
+      // New cells, new ids: the old pick would point at another hexagon.
+      this.pickHex(-1);
+    } else if (m.getLayer("hx")) {
+      for (const l of ["hx", "hx-hov", "hx-sel"]) if (m.getLayer(l)) m.setLayoutProperty(l, "visibility", "none");
+    }
+    if (was !== on) this.areasUnder();
+  }
+
+  /** Outline one hexagon as picked; -1 clears it. */
+  private pickHex(id: number) {
+    if (this.map.getLayer("hx-sel")) this.map.setFilter("hx-sel", ["==", ["id"], id]);
+  }
+
+  /** Repaint the areas after a mark over them came or went. */
+  private areasUnder() {
+    const m = this.map;
+    this.recolor();
+    for (const l of ["p-wm", "p-tc", "p-nd"]) if (m.getLayer(l)) m.setLayoutProperty(l, "visibility", this.overAreas || this.relief || this.neutral ? "none" : "visible");
+    const prev = this.states;
+    this.states = new Map();
+    this.setStates(prev);
+    if (this.selected) this.setSelected(this.selected);
+  }
+
+  /**
+   * Dots where things happened (ADR 0031): one solid dot per place in the count ramp's brightest
+   * color with a dark rim, so neighbors stay apart; a place with more grows by the square root,
+   * capped, and every dot grows as the map zooms in. The areas below turn to land and keep their
+   * hover and click. null puts the areas back.
+   */
+  setDots(d: DotsLayer | null) {
+    const on = !!d;
+    if (!this.booted) {
+      this.dotsOn = on;
+      return;
+    }
+    const m = this.map;
+    const was = this.dotsOn;
+    this.dotsOn = on;
+    if (d) {
+      const src = m.getSource("dots") as maplibregl.GeoJSONSource | undefined;
+      if (src) void src.setData(d.fc as unknown as GeoJSONData);
+      else m.addSource("dots", { type: "geojson", data: d.fc as unknown as GeoJSONData });
+      const grow = ["min", ["sqrt", ["get", "v"]], 4];
+      if (!m.getLayer("dt"))
+        m.addLayer({ id: "dt", type: "circle", source: "dots",
+          paint: {
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, ["*", grow, 1.6], 12, ["*", grow, 3], 16, ["*", grow, 6]] as unknown as maplibregl.ExpressionSpecification,
+            "circle-color": hexRamp().at(-1)!,
+            "circle-opacity": 0.92,
+            "circle-stroke-color": P.land,
+            "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 10, 0.5, 14, 1.5] as maplibregl.ExpressionSpecification,
+            "circle-radius-transition": { duration: 0 },
+          } }, m.getLayer("hov") ? "hov" : undefined);
+      m.setLayoutProperty("dt", "visibility", "visible");
+    } else if (m.getLayer("dt")) m.setLayoutProperty("dt", "visibility", "none");
+    if (was !== on) this.areasUnder();
+  }
+
+  private hexHeight(): maplibregl.ExpressionSpecification | number {
+    return this.relief ? ["*", ["min", ["/", ["get", "v"], this.hexTop], 1.1], 1500] : 0;
+  }
+
+  /**
+   * Stacked measures (StackLayer). The areas underneath go neutral while it's up; null takes the
+   * stack away and gives the areas back their own colors.
+   */
+  setStack(st: StackLayer | null) {
+    if (!this.booted) return;
+    const m = this.map;
+    if (!st && !this.stackOn) return;
+    for (const l of ["sk-fill", "sk-line-under", "sk-line", "sk-dot"]) if (m.getLayer(l)) m.removeLayer(l);
+    if (m.getSource("sk-dots")) m.removeSource("sk-dots");
+    this.stackOn = !!st;
+    this.recolor();
+    for (const l of ["p-wm", "p-tc", "p-nd"]) if (m.getLayer(l)) m.setLayoutProperty(l, "visibility", st || this.neutral || this.relief ? "none" : "visible");
+    if (!st) return;
+    const below = m.getLayer("hov") ? "hov" : undefined;
+    const fillIds = Object.keys(st.fill?.colors ?? {});
+    if (st.fill && fillIds.length) {
+      const color = ["match", ["get", "geo_id"], ...Object.entries(st.fill.colors).flat(), P.neutral];
+      m.addLayer({ id: "sk-fill", type: "fill", source: st.source, "source-layer": "geo",
+        filter: ["in", ["get", "geo_id"], ["literal", fillIds]] as maplibregl.FilterSpecification,
+        paint: { "fill-color": color as unknown as maplibregl.ExpressionSpecification, "fill-opacity": 0.92 } }, below);
+    }
+    if (st.outline?.ids.length) {
+      const filter = ["in", ["get", "geo_id"], ["literal", st.outline.ids]] as maplibregl.FilterSpecification;
+      m.addLayer({ id: "sk-line-under", type: "line", source: st.source, "source-layer": "geo", filter,
+        paint: { "line-color": P.water, "line-width": 5, "line-opacity": 0.85 } });
+      m.addLayer({ id: "sk-line", type: "line", source: st.source, "source-layer": "geo", filter,
+        paint: { "line-color": st.outline.color, "line-width": 2.5 } });
+    }
+    if (st.dots?.points.length) {
+      const max = Math.max(...st.dots.points.map((p) => p[2]), 0) || 1;
+      m.addSource("sk-dots", { type: "geojson", data: {
+        type: "FeatureCollection",
+        features: st.dots.points.filter((p) => p[2] > 0).map(([x, y, v, id]) => ({ type: "Feature", properties: { v: v / max, id }, geometry: { type: "Point", coordinates: [x, y] } })),
+      } });
+      // Area by rate: the place's highest is about 14 px across at z13.
+      m.addLayer({ id: "sk-dot", type: "circle", source: "sk-dots",
+        paint: {
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, ["*", ["sqrt", ["get", "v"]], 4], 13, ["*", ["sqrt", ["get", "v"]], 7], 16, ["*", ["sqrt", ["get", "v"]], 14]] as unknown as maplibregl.ExpressionSpecification,
+          "circle-color": st.dots.color, "circle-opacity": 0.95,
+          "circle-stroke-color": P.water, "circle-stroke-width": 1.5,
+        } });
+    }
   }
 
   /**
@@ -382,9 +1073,9 @@ export class RentMap {
   /** Hover driven from a list row, so map and dossier stay linked. */
   hoverFromList(id: string | null) {
     if (!this.booted) return;
-    if (this.hovered) this.map.setFeatureState({ source: this.active, sourceLayer: "geo", id: this.hovered }, { hov: false });
-    this.hovered = id;
-    if (id) this.map.setFeatureState({ source: this.active, sourceLayer: "geo", id }, { hov: true });
+    if (this.listHovered) this.map.setFeatureState({ source: this.active, sourceLayer: "geo", id: this.listHovered }, { lh: false });
+    this.listHovered = id;
+    if (id) this.map.setFeatureState({ source: this.active, sourceLayer: "geo", id }, { lh: true });
   }
 
   /** A named set (NYCHA developments) drawn as ice shapes over the data. null removes it. */
@@ -412,7 +1103,7 @@ export class RentMap {
     this.pin = new maplibregl.Marker({ element: el }).setLngLat([lon, lat]).addTo(m);
     this.fly({ center: [lon, lat], zoom }, "place");
     await new Promise<void>((res) => m.once("idle", () => res()));
-    const f = m.queryRenderedFeatures(m.project([lon, lat]), { layers: ["tx"] })[0];
+    const f = m.queryRenderedFeatures(m.project([lon, lat]), { layers: [this.areaLayer()] })[0];
     return f ? String(f.id ?? f.properties.geo_id) : null;
   }
 
@@ -423,7 +1114,11 @@ export class RentMap {
 
   /** Frame a box. Pointer-triggered moves fly; keyboard and reduced motion jump. */
   fitBox(b: [number, number, number, number]) {
-    const o = { padding: 48, pitch: this.relief ? 42 : 0, bearing: this.relief ? -20 : 0, maxZoom: 14.5 };
+    // A short map (a phone with the legend under it) gets a smaller margin: 48 px on each side of a
+    // 140 px map leaves no room, and the map would not move at all.
+    const c = this.map.getContainer();
+    const padding = Math.max(8, Math.min(48, Math.floor(Math.min(c.clientWidth, c.clientHeight) * 0.12)));
+    const o = { padding, pitch: this.relief ? 42 : 0, bearing: this.relief ? -20 : 0, maxZoom: 14.5 };
     if (this.o.reducedMotion || this.keyboard || !this.booted) this.map.fitBounds(b, { ...o, duration: 0 });
     else this.map.fitBounds(b, { ...o, duration: MOTION_MS.place, easing: EASE_IN_OUT });
   }
@@ -434,9 +1129,10 @@ export class RentMap {
       this.active = layer;
       return;
     }
-    for (const l of ["tx", "p-wm", "p-tc", "p-nd", "edges", "hov", "hl", "selg", "sel"]) this.map.removeLayer(l);
+    for (const l of ["tf", "tx", "p-wm", "p-tc", "p-nd", "edges", "hov", "hl", "selg", "sel"]) this.map.removeLayer(l);
     this.active = layer;
     this.hovered = null;
+    this.listHovered = null;
     this.addAreaLayers();
     const prev = this.states;
     this.states = new Map();
@@ -447,7 +1143,7 @@ export class RentMap {
   setRamp(colors: string[], dimmed = false) {
     this.ramp = colors;
     this.dimmed = dimmed;
-    if (this.booted) this.map.setPaintProperty("tx", "fill-extrusion-color", this.colorExpr() as maplibregl.ExpressionSpecification);
+    if (this.booted) this.recolor();
   }
 
   /** Recolor through feature-state only. Areas missing from `next` become no data. */
@@ -460,10 +1156,10 @@ export class RentMap {
     const source = this.active;
     for (const [id, st] of next) {
       const prev = this.states.get(id);
-      if (prev && prev.k === st.k && prev.wm === st.wm && prev.tc === st.tc && prev.h === st.h) continue;
-      m.setFeatureState({ source, sourceLayer: "geo", id }, { k: st.k, wm: !!st.wm, tc: !!st.tc, nd: st.k === -1, h: this.relief ? (st.h ?? 0) + (id === this.selected ? 320 : 0) : 0 });
+      if (prev && prev.k === st.k && prev.wm === st.wm && prev.tc === st.tc && prev.h === st.h && prev.f === st.f && prev.b === st.b) continue;
+      m.setFeatureState({ source, sourceLayer: "geo", id }, { k: st.k, wm: !!st.wm, tc: !!st.tc, nd: st.k === -1, f: st.f ?? 0, b: st.b ?? -1, h: this.relief && !this.overAreas ? (st.h ?? 0) + (id === this.selected ? 320 : 0) : 0 });
     }
-    for (const id of this.states.keys()) if (!next.has(id)) m.setFeatureState({ source, sourceLayer: "geo", id }, { k: -1, wm: false, tc: false, nd: true, h: 0 });
+    for (const id of this.states.keys()) if (!next.has(id)) m.setFeatureState({ source, sourceLayer: "geo", id }, { k: -1, wm: false, tc: false, nd: true, b: -1, h: 0 });
     this.states = next;
   }
 
@@ -476,10 +1172,15 @@ export class RentMap {
     if (this.selected) m.setFeatureState({ source: this.active, sourceLayer: "geo", id: this.selected }, { sel: false, h: this.heightOf(this.selected, false) });
     this.selected = id;
     if (id) m.setFeatureState({ source: this.active, sourceLayer: "geo", id }, { sel: true, h: this.heightOf(id, true) });
+    else this.pickHex(-1);
+    // Over hexagons the tract's line is dashed: the grid is the same everywhere and does not follow
+    // tract lines, so a solid line across it read as hexagons that failed to line up.
+    if (m.getLayer("sel")) m.setPaintProperty("sel", "line-dasharray", this.hexOn ? [2, 1.5] : undefined);
+    if (m.getLayer("selg")) m.setPaintProperty("selg", "line-width", this.hexOn ? 0 : 5);
   }
 
   private heightOf(id: string, sel: boolean) {
-    return this.relief ? (this.states.get(id)?.h ?? 0) + (sel ? 320 : 0) : 0;
+    return this.relief && !this.overAreas ? (this.states.get(id)?.h ?? 0) + (sel ? 320 : 0) : 0;
   }
 
   private applyReliefVisibility() {
@@ -495,12 +1196,17 @@ export class RentMap {
     this.relief = on;
     const ms = animate && !this.o.reducedMotion && !this.keyboard ? MOTION_MS.relief : 0;
     this.map.setPaintProperty("tx", "fill-extrusion-height-transition", { duration: ms, delay: 0 });
-    this.map.setPaintProperty("tx", "fill-extrusion-color", this.colorExpr() as maplibregl.ExpressionSpecification);
+    if (this.map.getLayer("hx")) {
+      this.map.setPaintProperty("hx", "fill-extrusion-height-transition", { duration: ms, delay: 0 });
+      this.map.setPaintProperty("hx", "fill-extrusion-height", this.hexHeight());
+    }
+    this.recolor();
     const prev = this.states;
     this.states = new Map();
     this.setStates(prev);
     if (this.selected) this.setSelected(this.selected);
     this.applyReliefVisibility();
+    this.extrude(on, ms);
     const cam = { pitch: on ? 42 : 0, bearing: on ? -20 : 0 };
     if (ms) this.map.easeTo({ ...cam, duration: ms, easing: EASE_IN_OUT });
     else this.map.jumpTo(cam);
@@ -512,6 +1218,18 @@ export class RentMap {
     const bearing = this.relief ? -20 : 0;
     if (this.o.reducedMotion || this.keyboard || !this.booted) return this.map.jumpTo({ ...o, pitch, bearing });
     this.map.flyTo({ ...o, pitch, bearing, duration: MOTION_MS[kind], easing: EASE_IN_OUT, curve: 1.2, essential: true });
+  }
+
+  /**
+   * Brings a camera pin to street level, where the street names are drawn and the basemap has every
+   * street, then reopens its card there with the cross streets.
+   */
+  showCamera(i: number, at: [number, number]) {
+    this.map.once("idle", () => {
+      const pt = this.map.project(at);
+      this.o.onCamera?.({ i, x: pt.x, y: pt.y, streets: this.streetsAt(at) });
+    });
+    this.fly({ center: at, zoom: Math.max(this.map.getZoom(), 16) }, "place");
   }
 
   rotateBy(deg: number) {

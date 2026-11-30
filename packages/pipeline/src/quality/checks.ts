@@ -1,7 +1,7 @@
 // The checks behind `bun pipeline quality` (C13, ADR 0019), as pure functions over numbers, so
 // each threshold has a test. run.ts feeds them every published cube and writes what they return.
 // Every threshold has its reason beside it; a false positive costs one area its rank, never its value.
-import { cvOf, QUALITY_CV_MAX, type QualityBreak } from "@bludhaven/schema";
+import { cvOf, PLACEMENT_SHIFT, QUALITY_CV_MAX, type Placement, type QualityBreak } from "@bludhaven/schema";
 
 export interface AreaValue { i: number; v: number }
 
@@ -143,3 +143,73 @@ export const isStale = (latestYear: number, cadence: string | undefined, nowYear
   const a = cadence ? staleAfter(cadence) : undefined;
   return a != null && nowYear - latestYear > a;
 };
+
+/**
+ * Day-of-month heaping (ADR 0022): days holding far more of a year's records than the calendar gives
+ * them (undated reports defaulted to the 1st). counts[d-1] is the year's records on day d.
+ */
+export function dayHeaping(counts: readonly number[], year: number, ratio = 1.5, sigmas = 6): { days: number[]; excess: number; extra: number; total: number } {
+  const total = counts.reduce((a, b) => a + b, 0);
+  if (total < 1000) return { days: [], excess: 0, extra: 0, total };
+  const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  const months = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  const yearDays = months.reduce((a, b) => a + b, 0);
+  const days: number[] = [];
+  let excess = 0;
+  for (let d = 1; d <= 31; d++) {
+    const expected = (total * months.filter((m) => m >= d).length) / yearDays;
+    const n = counts[d - 1] ?? 0;
+    if (expected > 0 && n >= expected * ratio && n - expected > sigmas * Math.sqrt(expected)) {
+      days.push(d);
+      excess += n - expected;
+    }
+  }
+  return { days, excess: Math.round((excess / total) * 1000) / 1000, extra: excess, total };
+}
+
+/**
+ * A dataset's heaping over its pulls, each judged on its own: a late-filed part (this year's file
+ * holding last year's dates) heaps where the big historic part, summed with it, would hide it.
+ */
+export function datasetHeaping(parts: readonly { column: string; year: number; counts: readonly number[] }[]) {
+  const year = Math.max(...parts.map((p) => p.year));
+  const same = parts.filter((p) => p.year === year);
+  const days = new Set<number>();
+  let extra = 0, total = 0;
+  for (const p of same) {
+    const h = dayHeaping(p.counts, year);
+    total += h.total;
+    for (const d of h.days) days.add(d);
+    extra += h.extra;
+  }
+  if (!days.size || !total) return undefined;
+  return { column: same[0]!.column, year, heaped_days: [...days].sort((a, b) => a - b), excess_share: Math.round((extra / total) * 1000) / 1000 };
+}
+
+/** Years with fewer records than this are too small to judge a placement shift on. */
+export const PLACEMENT_MIN_ROWS = 1000;
+
+/**
+ * The share of records without a location, by full year, summed over a dataset's parts, and the
+ * years it moved more than PLACEMENT_SHIFT from the year before (ADR 0026). Undefined when no part
+ * has counts.
+ */
+export function datasetPlacement(parts: readonly { columns: readonly string[]; years: Readonly<Record<string, readonly [number, number]>> }[], nowYear: number): Placement | undefined {
+  if (!parts.length) return undefined;
+  const by = new Map<number, [number, number]>();
+  for (const p of parts)
+    for (const [y, [n, u]] of Object.entries(p.years)) {
+      const year = Number(y);
+      if (!(year < nowYear)) continue;
+      const a = by.get(year) ?? [0, 0];
+      by.set(year, [a[0] + n, a[1] + u]);
+    }
+  const years = [...by.keys()].filter((y) => by.get(y)![0] >= PLACEMENT_MIN_ROWS).sort((a, b) => a - b);
+  if (!years.length) return undefined;
+  const share = (y: number) => Math.round((by.get(y)![1] / by.get(y)![0]) * 1000) / 1000;
+  const shifts = years
+    .slice(1)
+    .filter((y, i) => y === years[i]! + 1 && Math.abs(share(y) - share(years[i]!)) > PLACEMENT_SHIFT)
+    .map((y) => ({ year: y, from: share(y - 1), to: share(y) }));
+  return { columns: [...new Set(parts.flatMap((p) => p.columns))], unplaced: Object.fromEntries(years.map((y) => [String(y), share(y)])), shifts };
+}

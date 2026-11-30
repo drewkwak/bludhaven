@@ -19,6 +19,8 @@ export interface EventFrame {
   partial?: number;
   /** Set when the map shows change since a baseline year instead of counts. */
   change?: { from: number; fromPeriod: string; breaks: readonly number[] };
+  /** Set when the asked year is before the dataset's first: nothing is drawn, and this is its first year. */
+  before?: number;
   /** Full years a baseline can be. */
   fullYears: number[];
   /** False when the source is too coarse to rank at this level (C13 rank_levels). */
@@ -50,12 +52,19 @@ const classOf = (v: number, breaks: readonly number[]) => {
 export interface Category { key: string; label: string; total: number }
 
 /** `from` is the Change baseline; `level` asks for a coarser cube (a joined view at ZIP codes). */
+/** Names for measures a dataset publishes as their own cubes, so a map never shows one under the dataset's generic name. */
+const MEASURE_LABELS: Record<string, string> = {
+  "bedbugs.infested_units": "Units with bedbugs",
+  "bedbugs.units": "Homes in the filings",
+};
+
 export async function eventFrame(m: DatasetManifest, wantYear: number, cat?: string, from?: number, level?: string): Promise<EventFrame | undefined> {
   const head = (level && m.cubes[`${m.dataset}.${level}.2020`]) || headlineCube(m);
   if (!head) return undefined;
   const headName = Object.entries(m.cubes).find(([, v]) => v === head)![0];
   const cats = ((m.headline as { categories?: Category[] } | undefined)?.categories ?? []);
-  const catOk = cat && cats.some((x) => x.key === cat) ? cat : undefined;
+  // A category, or a measure the dataset publishes as its own cube (collisions' pedestrians_injured).
+  const catOk = cat && (cats.some((x) => x.key === cat) || m.cubes[`${headName}.${cat}`]) ? cat : undefined;
   const catName = catOk ? `${headName}.${catOk}` : undefined;
   const c = (catName && m.cubes[catName]) || head;
   const ys = Object.keys(c.periods).map(Number).sort((a, b) => a - b);
@@ -63,9 +72,11 @@ export async function eventFrame(m: DatasetManifest, wantYear: number, cat?: str
   // The latest full year at or before the map's year (the current year is partial).
   const full = ys.filter((y) => !c.periods[y]?.includes("to date"));
   const pool = full.length ? full : ys;
-  const year = pool.filter((y) => y <= wantYear).pop() ?? pool[pool.length - 1]!;
+  // A year before the dataset's first: nothing is drawn for it, never a later year carried back.
+  const early = pool.filter((y) => y <= wantYear).pop() === undefined;
+  const year = pool.filter((y) => y <= wantYear).pop() ?? pool[0]!;
   // Headline cubes have per-year slices; category cubes are series only.
-  const slice = c.slices[year];
+  const slice = early ? undefined : c.slices[year];
   const path = slice ? (slice.nominal ?? Object.values(slice)[0]!) : (c.series.nominal ?? Object.values(c.series)[0]!);
   // Change: from a full year before the shown one; a baseline the dataset lacks gives counts.
   const base = from != null && from < year && pool.includes(from) ? from : undefined;
@@ -99,7 +110,18 @@ export async function eventFrame(m: DatasetManifest, wantYear: number, cat?: str
     }
     return { value, moe: null, top: false, xw: (y.flags[i]! & CubeFlag.crosswalked) !== 0, change, changeMoe, clear, k, rank: rankable(y.flags[i]!) && (!yb || rankable(yb.flags[i]!)) };
   });
-  return { dataset: m.dataset, level: c.level as EventFrame["level"], year, period: c.periods[year] ?? String(year), frame: { ids, areas, breaks }, unit: c.measure,
-    categories: cats, cat: catOk, catLabel: cats.find((x) => x.key === catOk)?.label, years: ys, partial: ys.find((y) => c.periods[y]?.includes("to date")),
+  if (early) for (const a of areas) Object.assign(a, { value: null, change: null, changeMoe: null, clear: false, k: -1 });
+  return { dataset: m.dataset, level: c.level as EventFrame["level"], year: early ? wantYear : year, period: early ? String(wantYear) : (c.periods[year] ?? String(year)), ...(early ? { before: pool[0]! } : {}), frame: { ids, areas, breaks }, unit: c.measure,
+    categories: cats, cat: catOk, catLabel: cats.find((x) => x.key === catOk)?.label ?? (catOk ? MEASURE_LABELS[`${m.dataset}.${catOk}`] : undefined), years: ys, partial: ys.find((y) => c.periods[y]?.includes("to date")),
     fullYears: pool, rankable: rankableAt(m.quality, c.measure, c.level), caveats: caveats(m.quality, c.measure), src: { ids: c.ids, series: c.series.nominal ?? Object.values(c.series)[0]!, scale }, ...(yb && base != null ? { change: { from: base, fromPeriod: c.periods[base] ?? String(base), breaks } } : {}) };
+}
+
+/**
+ * Whether a loaded frame is the one the view asks for (not a stale one from before the cat changed).
+ * The cat may be a category or a measure published as its own cube (bedbugs' infested_units); a cat
+ * the dataset has neither of is dropped by the loader, so the frame without it fits (QA-285).
+ */
+export function frameFits(f: Pick<EventFrame, "cat" | "categories">, cat: string | undefined): boolean {
+  if ((f.cat ?? undefined) === (cat ?? undefined)) return true;
+  return !f.cat && !!cat && !f.categories.some((c) => c.key === cat);
 }

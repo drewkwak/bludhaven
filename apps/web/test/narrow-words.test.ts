@@ -3,7 +3,7 @@
 import { describe, expect, test } from "bun:test";
 import { DATASET_INDEX } from "@bludhaven/catalog";
 import { CASES } from "../evals/ask/cases";
-import { NARROW_WORDS, wordsOf, type AskCatalog, type AskDataset } from "../src/ask/catalog";
+import { findDatasets, namedDatasets, NARROW_WORDS, wordsOf, type AskCatalog, type AskDataset } from "../src/ask/catalog";
 import { looksJoined, shortlist } from "../src/ask/decide";
 
 const catalog = (narrow: boolean): AskCatalog => {
@@ -59,4 +59,30 @@ describe("everyday words for narrower record sets", () => {
     for (const q of ["rent in Kew Gardens", "evictions in Snapple Plaza", "crime near Union Square"])
       expect(shortlist(withWords, q).narrow.size).toBe(shortlist(without, q).narrow.size);
   });
+});
+
+test("a word a dataset owns beats a word that only appears in another's name", () => {
+  const found = findDatasets(withWords, "is joe's pizza clean", 3).map((d) => d.id);
+  expect(found[0]).toBe("restaurants");
+  expect(found.some((id) => /clean|truck|heat/i.test(id))).toBe(false);
+});
+
+test("a question about no dataset suggests none (QA-163)", () => {
+  // "new york" is in some dataset names, but no dataset's own words are asked about.
+  expect(namedDatasets(withWords, "who is the mayor of new york", 3)).toEqual([]);
+  expect(namedDatasets(withWords, "rats in astoria", 3).length).toBeGreaterThan(0);
+});
+
+test("bare hits among a long category list name nothing (QA-188)", () => {
+  // Business licenses carry dozens of category labels, so "who", "new" and "york" can each hit one.
+  const dcwp = withWords.byId.get("dcwp")!;
+  const piled = { ...dcwp, categories: [{ label: "Newsstand" }, { label: "New York tours" }, { label: "Who's who" }] } as typeof dcwp;
+  const cat = { ...withWords, datasets: [piled], byId: new Map([["dcwp", piled]]) } as AskCatalog;
+  expect(namedDatasets(cat, "who is the mayor of new york", 3)).toEqual([]);
+  expect(namedDatasets(cat, "smoke shops in bed stuy", 3).map((d) => d.id)).toEqual(["dcwp"]);
+});
+
+test("smoke shops reach business licenses, not cannabis (QA-166)", () => {
+  expect(findDatasets(withWords, "smoke shops in Bed-Stuy", 1).map((d) => d.id)).toEqual(["dcwp"]);
+  expect(listed(withWords, "vape shops in astoria")).toContain("dcwp");
 });

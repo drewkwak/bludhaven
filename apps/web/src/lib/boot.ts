@@ -4,6 +4,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { indexEntry, loadDatasetDetails } from "@bludhaven/catalog";
 import { decodeDataset, decodeRoot, type DatasetManifest, type FindingCard, type RootManifest } from "@bludhaven/schema";
 import { NotPublished, serverPubJson } from "./pub.server";
+import { plainFinding } from "../features/findings/words";
+import { sourceAt } from "./freshness";
 
 /** An event dataset's citywide yearly counts, as its manifest's headline has them. */
 export interface CityLane {
@@ -62,7 +64,7 @@ async function load(): Promise<Boot> {
     loadDatasetDetails(),
   ]);
   const found = root.datasets.findings
-    ? await serverPubJson(root.datasets.findings.manifest).then((m) => ((decodeDataset(m).headline?.top ?? []) as FindingCard[]).slice(0, 3)).catch(() => [])
+    ? await serverPubJson(root.datasets.findings.manifest).then((m) => ((decodeDataset(m).headline?.top ?? []) as FindingCard[]).slice(0, 3).map(plainFinding)).catch(() => [])
     : [];
   const sources = Object.fromEntries(
     entries.flatMap(([k]) => (details[k] ? [[k, { source: details[k].source, sourceUrl: details[k].sourceUrl }]] : [])),
@@ -93,6 +95,8 @@ export interface CatalogRow {
   name: string;
   years: number[];
   refreshed_at: string;
+  /** The newest date the city's portal gives for this dataset's sources, when the manifest has one. */
+  source_at?: string;
   geography?: string;
   cadence?: string;
   source?: string;
@@ -116,6 +120,7 @@ async function catalogRows(): Promise<CatalogRow[]> {
           const d = details[k];
           return {
             dataset: k, name: indexEntry(k)?.name ?? d?.name ?? k, years: [...new Set(Object.values(m.years).flat())].sort((a, b) => a - b), refreshed_at: m.refreshed_at,
+            ...sourceAt(m.source_updated_at),
             geography: d?.geography, cadence: d?.cadence, source: d?.source, sourceUrl: d?.sourceUrl, licence: d?.licence,
           };
         } catch {

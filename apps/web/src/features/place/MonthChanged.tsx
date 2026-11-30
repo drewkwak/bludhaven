@@ -6,7 +6,7 @@ import * as stylex from "@stylexjs/stylex";
 import { count, type LayerId } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadManifest, useAsync } from "../../lib/data";
-import { monthShift, type MonthlyFile, type MonthlyIndex, type MonthShift } from "../../lib/monthly";
+import { fullMonth, monthShift, type MonthlyFile, type MonthlyIndex, type MonthShift } from "../../lib/monthly";
 import { pubJson } from "../../lib/pub";
 import type { Nav } from "../shell/Workspace";
 import { Answer, s } from "./Answer";
@@ -29,7 +29,7 @@ export function MonthChanged({ boot, nav, ask }: { boot: Boot; nav: Nav; ask?: (
     const rows = (await Promise.all(idx.datasets.map(async (x) => {
       const f = await pubJson<MonthlyFile>(`${m.files!.ds}${x.dataset}.json`).catch(() => null);
       const lane = f?.measures[f.primary]?.city;
-      const r = f && lane ? monthShift(f.primary, f.months, lane, f.last_full) : undefined;
+      const r = f && lane ? monthShift(f.primary, f.months, lane, fullMonth(f.last_full, f.watermark)) : undefined;
       return r ? { ...r, ds: x.dataset, name: x.name } : undefined;
     }))).filter((r): r is MonthShift & { ds: string; name: string } => !!r);
     const shifted = rows.filter((r) => Math.abs(r.z) >= Z).sort((a, b) => Math.abs(b.z) - Math.abs(a.z));
@@ -46,8 +46,8 @@ export function MonthChanged({ boot, nav, ask }: { boot: Boot; nav: Nav; ask?: (
       headline={top && d ? <>{top.name} moved most: {count(Math.round(top.n))} in {monthName(top.month)}, against a typical {count(Math.round(top.typical))} in the same month of earlier years ({pc((top.ratio - 1) * 100)}). {d.rows.length} of {d.considered} datasets moved beyond chance.</>
         : d ? `None of ${d.considered} monthly datasets moved beyond chance in their latest full month.` : "What changed in NYC this month"}
       lede={d === undefined ? "Reading every monthly dataset…" : d === null ? "Monthly counts aren't published yet."
-        : <>Each dataset's latest full month against the mean of the same month in up to three earlier years, so seasons don't read as change. Listed when the gap is at least {Z} times the Poisson spread, largest first. The line is the last two years.</>}
-      note={d ? "Datasets close their months at different times, so a latest month can differ between rows. A jump can be a change in how the city records something, not in the thing itself." : undefined}
+        : <>Latest full month vs the same month in up to 3 prior years. Shown when the gap exceeds {Z}× Poisson spread.</>}
+      note={d ? "Latest months differ by dataset. A jump can be a recording change." : undefined}
       next={ask ? [{ label: "The findings the nightly scan holds", go: () => ask("what's the weirdest pattern in the data") }] : undefined}
     >
       {shown.length ? (

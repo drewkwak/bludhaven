@@ -1,6 +1,7 @@
 // /findings and /f/{id}: what the nightly scan found, with how sure we are and what it does not
 // show. Server-rendered lists with no map; each finding has a page of its own, to link and share.
 import * as stylex from "@stylexjs/stylex";
+import { Logo } from "../brand/Logo";
 import { findingPath, type Finding } from "@bludhaven/schema/finding";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -9,13 +10,14 @@ import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { Evidence, Mini } from "./Evidence";
 import { Share } from "./Share";
 import type { PublicFindings } from "./data.server";
-import { certainty, headline, KIND_WORDS, mapHref, shortMonth, times } from "./words";
+import { byStrength, certainty, headline, KIND_WORDS, mapHref, shortMonth, times } from "./words";
 import { lede, longDate } from "./page-words";
+import { STUDY_CARDS, studyHref } from "../studies/cards";
 
 function Top({ crumb }: { crumb: string }) {
   return (
     <header {...stylex.props(s.top)}>
-      <a href="/" {...stylex.props(s.brand)}><i aria-hidden="true" {...stylex.props(s.mark)} />bludhaven</a>
+      <a href="/" {...stylex.props(s.brand)}><Logo /></a>
       <a href="/findings" {...stylex.props(s.crumb)}>Findings</a>
       {crumb ? <span {...stylex.props(s.crumb)}>{crumb}</span> : null}
     </header>
@@ -24,13 +26,13 @@ function Top({ crumb }: { crumb: string }) {
 
 const Method = ({ fdr }: { fdr: number }) => (
   <p {...stylex.props(s.note)}>
-    Comparing each place with its own earlier share of the city makes citywide swings, seasons and record-keeping changes cancel out. Each kind of finding is held to a{" "}
+    Each place vs its own past share, so citywide swings cancel. Held to a{" "}
     {Math.round(fdr * 100)}% false-discovery rate. A finding that stops holding is retired here, with the reason, not deleted.
   </p>
 );
 
 export function FindingsPage({ v, error }: { v: PublicFindings | null; error?: string }) {
-  const live = v?.findings.filter((f) => f.status === "published" && f.kind !== "data_change") ?? [];
+  const live = v?.findings.filter((f) => f.status === "published" && f.kind !== "data_change").sort(byStrength) ?? [];
   const changes = v?.findings.filter((f) => f.status === "published" && f.kind === "data_change") ?? [];
   const retired = v?.findings.filter((f) => f.status === "retired") ?? [];
   return (
@@ -44,12 +46,30 @@ export function FindingsPage({ v, error }: { v: PublicFindings | null; error?: s
           </div>
           <div {...stylex.props(s.heroR)}>
             <h1 {...stylex.props(s.claim)}>What the city's records show that nobody asked about.</h1>
-            <p {...stylex.props(s.lede)}>Each night every neighborhood's monthly records are compared with its own earlier share of the city. A pattern is kept only if it holds on months it was not found in.</p>
+            <p {...stylex.props(s.lede)}>Nightly: each neighborhood vs its own past share of the city. Kept only if it holds on held-out months.</p>
           </div>
         </section>
         {error ? <p {...stylex.props(s.lede)}>The findings could not be read: {error}</p> : null}
         {!error && !live.length ? <p {...stylex.props(s.lede)}>Nothing is published yet.</p> : null}
         <List items={live} />
+        {STUDY_CARDS.length ? (
+          <section id="studies" {...stylex.props(s.related)}>
+            <h2 {...stylex.props(s.label)}>Studies</h2>
+            <ol {...stylex.props(s.list)}>
+              {STUDY_CARDS.map((c) => (
+                <li key={c.slug}>
+                  <a href={studyHref(c.slug)} {...stylex.props(s.item)}>
+                    <span {...stylex.props(s.ratio)}>Study</span>
+                    <span {...stylex.props(s.what)}>
+                      <span {...stylex.props(s.text)}>{c.title}</span>
+                      <span {...stylex.props(s.p)}>{c.line}</span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ) : null}
         {changes.length ? <section {...stylex.props(s.related)}><h2 {...stylex.props(s.label)}>Changes in the records</h2><List items={changes} /></section> : null}
         {retired.length ? <section {...stylex.props(s.related)}><h2 {...stylex.props(s.label)}>Retired</h2><List items={retired} /></section> : null}
         {v ? <Method fdr={v.fdr} /> : null}
@@ -149,7 +169,6 @@ const s = stylex.create({
   page: { height: "100%", overflow: "auto", backgroundColor: color.void, fontVariantNumeric: "tabular-nums" },
   top: { height: "62px", display: "flex", alignItems: "center", gap: "24px", paddingInline: "16px", borderBottom: `1px solid ${color.rule}`, position: "sticky", top: 0, zIndex: 1, backgroundColor: color.instrument, backdropFilter: "blur(12px)" },
   brand: { display: "flex", alignItems: "center", gap: "10px", fontWeight: t.w600, fontSize: "15px", color: color.fg, textDecoration: "none" },
-  mark: { width: "10px", height: "10px", backgroundColor: color.fg, display: "block", boxShadow: `4px 4px 0 ${color.fg3}` },
   crumb: { color: color.fg3, fontSize: t.sm, textDecoration: "none" },
   main: { maxWidth: "760px", marginInline: "auto", paddingInline: "20px", paddingBlock: "32px 64px" },
   h1: { fontSize: t.xl, fontWeight: t.w600, letterSpacing: t.trackTitle, marginBlock: "0 12px", textWrap: "pretty" },

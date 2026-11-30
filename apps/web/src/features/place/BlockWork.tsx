@@ -13,6 +13,9 @@ import { pubJson } from "../../lib/pub";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { Answer, s } from "./Answer";
 import { titleCase } from "./failing";
+import { laneHref } from "../dossier/links";
+import { useLotRing } from "./lotRing";
+import { pageLoad } from "../../lib/pageLoad";
 
 const MONTHS = 24;
 const NEXT_DOOR = 40;
@@ -48,6 +51,7 @@ export function BlockWork({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: (
   const near = d?.rows.filter((r) => r.m != null && r.m < NEXT_DOOR) ?? [];
   const first = d?.rows[0];
   const here = d?.here ? addr(d.here) : `lot ${formatBbl(bbl)}`;
+  useLotRing(boot, bbl, d !== undefined ? `Construction on the block: ${here}` : undefined);
   const what = (r: WorkRow) => [r.filings ? plural(r.filings, "job filed", "jobs filed") : "", r.permits ? plural(r.permits, "permit issued", "permits issued") : ""].filter(Boolean).join(" and ");
   return (
     <Answer
@@ -59,14 +63,19 @@ export function BlockWork({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: (
         : <>No job filed and no permit issued on block {Number(bbl.slice(1, 6))} in the last two years, around {here}.</>
       ) : `Construction around ${here}`}
       lede={d === undefined ? "Reading the block's building records…" : d === null ? "The building records for this block aren't published yet."
-        : <>Each lot on the tax block with a DOB job filing (work someone has applied to do) or a permit issued (work cleared to start) in the last {MONTHS} months, nearest first, from {monthName(d.from)}, with the latest month beside. {plural(d.lots, "lot", "lots")} on the block; next door means a lot within {NEXT_DOOR} m of this one.</>}
-      note={d ? `Counts are records, not projects: one job can carry several filings and permits, and a permit for a boiler or a sign counts the same as one for a new floor. ${jobs ? "Each lot is described by its largest job in that time, in the filing's own words; lots across the street are on other blocks and not shown." : "Lots across the street are on other blocks and not shown."} Open a lot for its records.` : undefined}
-      next={ask ? [{ label: "Rats on this block", go: () => ask("are there rats on this street") }, { label: "Is this a good building to rent in?", go: () => ask("is this a good building to rent in") }] : undefined}
+        : <>DOB filings and permits on this block, last {MONTHS} months, nearest first. {plural(d.lots, "lot", "lots")}; next door is within {NEXT_DOOR} m.</>}
+      note={d ? `Counts are records, not projects: a boiler permit counts like a new floor.${jobs ? " Each lot shows its largest job." : ""}` : undefined}
+      next={ask ? [
+        // New buildings approved nearby, drawn in the building's sun view with the sun they would take (ADR 0025).
+        ...(boot.root.datasets.planned ? [{ label: "New buildings going up nearby, and the sun they'd take", go: () => pageLoad(`/b/${bbl}#sunlight`) }] : []),
+        { label: "Rats on this block", go: () => ask("are there rats on this street") },
+        { label: "Is this a good building to rent in?", go: () => ask("is this a good building to rent in") },
+      ] : undefined}
     >
       {d ? (
         <>
           {d.here ? (
-            <a href={`/b/${bbl}#strip`} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
+            <a href={laneHref(bbl, "filings")} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
               <span {...stylex.props(s.who)}><span {...stylex.props(s.name, s.strong)}>{here}</span><span {...stylex.props(s.sub)}>this building{d.here.last >= 0 ? ` · ${monthName(d.here.last)}` : ""}</span><JobLine j={job(bbl)} /></span>
               <span {...stylex.props(s.cell)}><span {...stylex.props(s.val)}>{count(d.here.filings)}</span><span {...stylex.props(s.sub, st.end)}>filed</span></span>
               <span {...stylex.props(s.cell)}><span {...stylex.props(s.val)}>{count(d.here.permits)}</span><span {...stylex.props(s.sub, st.end)}>permits</span></span>
@@ -78,7 +87,7 @@ export function BlockWork({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: (
               <ol {...stylex.props(s.rows)}>
                 {d.rows.slice(0, 12).map((r) => (
                   <li key={r.bbl}>
-                    <a href={`/b/${r.bbl}#strip`} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
+                    <a href={laneHref(r.bbl, "filings")} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
                       <span {...stylex.props(s.who)}>
                         <span {...stylex.props(s.name, r.m != null && r.m < NEXT_DOOR && s.strong)}>{addr(r)}</span>
                         <span {...stylex.props(s.sub)}>{r.m == null ? "on the block" : `${Math.round(r.m)} m`} · {monthName(r.last)}</span>

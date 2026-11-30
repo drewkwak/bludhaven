@@ -50,12 +50,17 @@ export interface Deployment {
   /** Bind the share-image Worker (apps/og). On unless OG_WORKER=off. */
   og?: boolean;
   /** A hostname on a zone in this Cloudflare account (example.org or www.example.org). The app
-   * Worker is attached to it as a Custom Domain, and its workers.dev address is turned off. */
+   * Worker is attached to it as a Custom Domain, and production's workers.dev address is turned off
+   * (staging keeps it for QA). More hostnames after the first (CUSTOM_DOMAIN="example.org
+   * www.example.org") are attached too, and the app redirects them to SITE_ORIGIN. */
   customDomain?: string;
+  aliasDomains?: string[];
   /** The shared question pool (ADR 0016): Turnstile's public site key, the Stripe Payment Link
    * "Chip in" opens, and the month cap that mirrors the AI Gateway spend limit. All public. */
   turnstileSiteKey?: string;
   supportUrl?: string;
+  /** What pays for the site (ADR 0030), each off until set: a direct sponsor line, the ad network, the insurance referral. */
+  money?: { sponsorText?: string; sponsorUrl?: string; ethicalAds?: string; ethicalAdsType?: string; insuranceName?: string; insuranceUrl?: string };
   monthCap?: string;
   /** Cloudflare Access in front of /ops (ADR 0017): the team domain and the application's AUD tag. */
   accessTeam?: string;
@@ -85,9 +90,17 @@ export function deploymentFromEnv(): Deployment | undefined {
     siteOrigin: env("SITE_ORIGIN"),
     indexing: env("INDEXING"),
     og: env("OG_WORKER") !== "off",
-    customDomain: hostname(env("CUSTOM_DOMAIN")),
+    ...domains(env("CUSTOM_DOMAIN")),
     turnstileSiteKey: env("TURNSTILE_SITE_KEY"),
     supportUrl: httpsUrl(env("ASK_SUPPORT_URL")),
+    money: {
+      sponsorText: env("SPONSOR_TEXT"),
+      sponsorUrl: httpsUrl(env("SPONSOR_URL"), "SPONSOR_URL"),
+      ethicalAds: env("ETHICALADS_PUBLISHER"),
+      ethicalAdsType: env("ETHICALADS_AD_TYPE"),
+      insuranceName: env("INSURANCE_NAME"),
+      insuranceUrl: httpsUrl(env("INSURANCE_URL"), "INSURANCE_URL"),
+    },
     monthCap: env("ASK_MONTH_CAP"),
     accessTeam: env("ACCESS_TEAM_DOMAIN"),
     accessAud: env("ACCESS_AUD"),
@@ -96,10 +109,16 @@ export function deploymentFromEnv(): Deployment | undefined {
 }
 
 /** A public https URL, or a clear error (it is shown to visitors as a link). */
-export function httpsUrl(v: string | undefined): string | undefined {
+export function httpsUrl(v: string | undefined, name = "ASK_SUPPORT_URL"): string | undefined {
   if (!v) return undefined;
-  if (!/^https:\/\/[^\s"<>]+$/.test(v)) throw new Error(`setup: ASK_SUPPORT_URL "${v}" is not an https URL`);
+  if (!/^https:\/\/[^\s"<>]+$/.test(v)) throw new Error(`setup: ${name} "${v}" is not an https URL`);
   return v;
+}
+
+/** CUSTOM_DOMAIN: one hostname, or several separated by spaces or commas (the first is the main one). */
+export function domains(v: string | undefined): { customDomain?: string; aliasDomains?: string[] } {
+  const all = (v ?? "").split(/[\s,]+/).filter(Boolean).map((h) => hostname(h)!);
+  return all.length ? { customDomain: all[0], ...(all.length > 1 ? { aliasDomains: all.slice(1) } : {}) } : {};
 }
 
 /** Accepts example.org or https://example.org/ and returns the bare hostname. */
@@ -118,10 +137,11 @@ export function webConfig(base: Record<string, unknown>, tilesBase: Record<strin
     ...base,
     name: `${nameOf(base)}${d.suffix}`,
     ...(d.accountId ? { account_id: d.accountId } : {}),
-    // One public address: with a custom domain the workers.dev copy would be a second origin.
-    workers_dev: !d.customDomain,
+    // One public address in production: with a custom domain the workers.dev copy would be a second
+    // origin. Staging (a suffixed deployment) keeps workers.dev for QA and e2e; it stays noindex.
+    workers_dev: !d.customDomain || !!d.suffix,
     ...observability(d),
-    ...(d.customDomain ? { routes: [{ pattern: d.customDomain, custom_domain: true }] } : {}),
+    ...(d.customDomain ? { routes: [d.customDomain, ...(d.aliasDomains ?? [])].map((pattern) => ({ pattern, custom_domain: true })) } : {}),
     vars: {
       ...(base.vars as object),
       AI_GATEWAY: d.aiGateway ?? "",
@@ -129,6 +149,12 @@ export function webConfig(base: Record<string, unknown>, tilesBase: Record<strin
       INDEXING: d.indexing ?? "",
       TURNSTILE_SITE_KEY: d.turnstileSiteKey ?? "",
       ASK_SUPPORT_URL: d.supportUrl ?? "",
+      SPONSOR_TEXT: d.money?.sponsorText ?? "",
+      SPONSOR_URL: d.money?.sponsorUrl ?? "",
+      ETHICALADS_PUBLISHER: d.money?.ethicalAds ?? "",
+      ETHICALADS_AD_TYPE: d.money?.ethicalAdsType ?? "",
+      INSURANCE_NAME: d.money?.insuranceName ?? "",
+      INSURANCE_URL: d.money?.insuranceUrl ?? "",
       ASK_MONTH_CAP: d.monthCap ?? "",
       ACCESS_TEAM_DOMAIN: d.accessTeam ?? "",
       ACCESS_AUD: d.accessAud ?? "",

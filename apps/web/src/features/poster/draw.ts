@@ -2,6 +2,8 @@
 // the first view shows the map at once and the live map can take over with nothing moving.
 // Pure: tiles and classes in, markup out. The server reads the inputs (poster.server.ts).
 import palettes from "@bludhaven/ui/palettes.json";
+import { fadeOf } from "@bludhaven/schema/encoding";
+import { fadeRamp } from "@bludhaven/map/fade";
 import type { Frame } from "../../lib/view";
 import { TILE_PX, UNITS, type Box } from "./geometry";
 import type { MvtLayer } from "./mvt";
@@ -22,6 +24,10 @@ export interface PosterInput {
   frame: Frame;
   lens: "amount" | "change";
   boro: boolean;
+  /** The margin fade (ADR 0019): each class mixed toward neutral by its estimate's CV, as RentMap does. */
+  fade?: boolean;
+  /** Every area in the neutral color with no textures (posterSrc's neutral). */
+  neutral?: boolean;
 }
 
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as [number, number, number];
@@ -86,6 +92,7 @@ export function drawPoster(inp: PosterInput): string {
   const { z, box, frame, lens } = inp;
   const ramp = lens === "change" ? P.change : P.amount;
   const lit = ramp.map(litColor);
+  const litFade = fadeRamp(ramp, P.neutral).map(litColor);
   const litNeutral = litColor(P.neutral);
   const litNoData = litColor(P.noData);
   const index = new Map(frame.ids.map((id, i) => [id, i]));
@@ -119,7 +126,9 @@ export function drawPoster(inp: PosterInput): string {
     return [(box.x0 - t.x * size) * U, (box.y0 - t.y * size) * U] as const;
   };
 
-  body.push(`<rect width="${W}" height="${H}" fill="${P.water}"/>`);
+  // The neutral picture (the Skyline beside the guide) leaves the water clear, so the city sits on
+  // the page itself with no square of water around it.
+  if (!inp.neutral) body.push(`<rect width="${W}" height="${H}" fill="${P.water}"/>`);
 
   // Land and coast, from the borough tiles.
   const landUses: string[] = [];
@@ -145,11 +154,13 @@ export function drawPoster(inp: PosterInput): string {
       let g: Omit<Group, "rings">;
       // As RentMap's feature-state: within margin (dots), top-coded (lines), no data (hatch). An
       // area missing from the cube gets the no-data color and no texture, as it does there.
-      if (!a) g = { fill: litNoData, patterns: [] };
+      if (inp.neutral) g = { fill: litNeutral, patterns: [] };
+      else if (!a) g = { fill: litNoData, patterns: [] };
       else {
         const wm = lens === "change" && a.change != null && !a.clear;
-        const patterns = [wm && "d", a.top && "l", a.k < 0 && "h"].filter((x): x is "d" | "l" | "h" => !!x);
-        g = { fill: wm ? litNeutral : a.k < 0 ? litNoData : (lit[a.k] ?? litNoData), patterns };
+        const patterns = [wm && "d", a.top && "l", a.k === -1 && "h"].filter((x): x is "d" | "l" | "h" => !!x);
+        const cls = inp.fade && a.k >= 0 ? litFade[a.k * 4 + fadeOf(a.value, a.moe)] : lit[a.k];
+        g = { fill: wm ? litNeutral : a.k < 0 ? litNoData : (cls ?? litNoData), patterns };
       }
       const key = g.fill + g.patterns.join("");
       let gr = groups.get(key);

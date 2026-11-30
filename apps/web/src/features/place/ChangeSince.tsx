@@ -9,12 +9,14 @@ import { indexEntry, LAYER_INFO } from "@bludhaven/catalog";
 import type { Boot } from "../../lib/boot";
 import { moved, mostMoved, type Moved } from "../../lib/changeSince";
 import { loadCube, loadIds, loadManifest, useAsync, type Places } from "../../lib/data";
+import { placementWords } from "../../lib/placement";
 import { medianOf } from "../../lib/gentrify";
 import type { RankFile } from "../../lib/profile";
 import { pubJson } from "../../lib/pub";
 import type { Nav } from "../shell/Workspace";
 import { Answer, num, s } from "./Answer";
 import { Spark } from "./Spark";
+import { lowerName } from "../../lib/lowerName";
 
 const COLS = "minmax(0,1fr) 64px 72px";
 // The dataset's name takes the row's width; its numbers, line and change sit beneath.
@@ -23,7 +25,7 @@ const pc = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(Math.round(v))}%`;
 const usd = (v: number) => `$${Math.round(v).toLocaleString("en-US")}`;
 const at = (c: Cube, year: number, i: number) => { const v = c.years.find((y) => y.year === year)?.value[i]; return v == null || v === NO_VALUE ? null : v; };
 
-interface Row extends Moved { place: (number | null)[]; city: (number | null)[]; rent?: boolean; capped?: boolean }
+interface Row extends Moved { place: (number | null)[]; city: (number | null)[]; rent?: boolean; capped?: boolean; placed?: string }
 
 export function ChangeSince({ id, from, boot, places, nav, ask }: { id: string; from?: number; boot: Boot; places: Places | undefined; nav: Nav; ask?: (q: string) => void }) {
   const ids = id.split("+");
@@ -51,7 +53,7 @@ export function ChangeSince({ id, from, boot, places, nav, ask }: { id: string; 
       const r = full.length ? moved(ds, { years, place, city }, start, full[full.length - 1]!) : undefined;
       if (!r) return undefined;
       const span = years.map((y, i) => [y, i] as const).filter(([y]) => y >= r.from && y <= r.to);
-      return { ...r, place: span.map(([, i]) => place[i]!), city: span.map(([, i]) => city[i]!) };
+      return { ...r, place: span.map(([, i]) => place[i]!), city: span.map(([, i]) => city[i]!), placed: placementWords(m?.quality, r.from, r.to, LAYER_INFO[ds as LayerId]?.name ?? ds) };
     }));
     const top = mostMoved(rows) as Row[];
     // Rent: the neighborhood's typical tract against the city's, each year the ACS 5-year has.
@@ -92,12 +94,12 @@ export function ChangeSince({ id, from, boot, places, nav, ask }: { id: string; 
       headline={d && (d.rent || lead) ? (
         <>
           {d.rent ? <>In {name}, the typical rent went from {usd(d.rent.p0)} to {usd(d.rent.p1)} in today's dollars ({pc(d.rent.pc)}, against {pc(d.rent.cc)} for the city)</> : <>{name} changed</>}
-          {lead ? <>{d.rent ? "; " : " most on "}{d.rent ? `${dsName(lead.ds).toLowerCase()} moved most: ` : `${dsName(lead.ds).toLowerCase()}: `}{num(lead.p0)} a year to {num(lead.p1)} ({pc(lead.pc)}) while the city went {pc(lead.cc)}</> : null}.
+          {lead ? <>{d.rent ? "; " : " most on "}{d.rent ? `${lowerName(dsName(lead.ds))} moved most: ` : `${lowerName(dsName(lead.ds))}: `}{num(lead.p0)} a year to {num(lead.p1)} ({pc(lead.pc)}) while the city went {pc(lead.cc)}</> : null}.
         </>
       ) : `How ${name} has changed`}
       lede={d === undefined ? "Reading every yearly dataset for the neighborhood…" : !all.length ? "No yearly dataset has enough records here to say how it changed."
-        : <>Each line is the neighborhood; the dotted line is the city, scaled to start at the same height, so a gap that opens is the neighborhood's own. Each end is the mean of two full years of records. Of {d.considered} yearly counts with enough records, these strayed furthest from the city's change, either way.{d.rent ? ` Rent is the median of the neighborhood's census tracts, ${d.rentFrom} to ${d.rentTo}, after inflation.` : ""}</>}
-      note={d ? "Counts are records, not rates: a rise can be more reporting, more people or a new rule, not more of the thing. Datasets that start after the span begins are left out. Population and race over time are not in this view yet." : undefined}
+        : <>{all.filter((x) => x.placed).map((x) => <strong key={x.ds}>{x.placed} </strong>)}Each line is the neighborhood; the dotted line is the city, scaled to start at the same height, so a gap that opens is the neighborhood's own. Each end is the mean of two full years of records. Of {d.considered} yearly counts with enough records, these strayed furthest from the city's change, either way.{d.rent ? ` Rent is the median of the neighborhood's census tracts, ${d.rentFrom} to ${d.rentTo}, after inflation.` : ""}</>}
+      note={d ? "Counts are records: a rise can be more reporting, not more of the thing. Datasets starting mid-span are left out." : undefined}
       next={ask ? [
         { label: `Everything about ${name}`, go: () => nav({ sel: ids.map((x) => `nta:${x}`), query: { op: "profile", entities: [{ kind: "nta", id: ids[0]! }], measures: [{ preset: "all" }], time: { kind: "latest" }, norm: { kind: "per", denominator: "homes" } } }, { push: true }) },
         { label: "Gentrifying neighborhoods", go: () => ask("which neighborhoods are gentrifying") },

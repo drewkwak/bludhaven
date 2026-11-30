@@ -4,12 +4,14 @@
 //   "dossier" (a building or a place): the dossier left, connected records right; the middle column
 //     scrolls, map first and the strip and charts under it. Narrower, the right column moves under the
 //     stage and the page scrolls as one; on a phone everything stacks, dossier first.
+//   "simple" (an answer on its own, ADR 0029): the answer left and the stage beside it, nothing right.
 //   "pair" (compare): a dossier on each side, equal widths, and the middle fills the height (the map
 //     takes what the strip leaves). On a phone everything stacks.
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
+import { Caption } from "./Caption";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
-import { layout } from "@bludhaven/ui/tokens/space.stylex";
+import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { TopBar, type Crumb } from "../Page";
@@ -24,31 +26,42 @@ export function Workspace({ header, trail, left, leftLabel, mid, midLabel, right
   midLabel?: string;
   right: ReactNode;
   rightLabel: string;
-  layout?: "dossier" | "pair";
+  layout?: "dossier" | "pair" | "simple";
 }) {
   const pair = kind === "pair";
+  const simple = kind === "simple";
+  // A pair page with nothing on the right (one home's answer, QA-208): two columns, no empty third.
+  const one = pair && right == null;
   return (
     <div {...stylex.props(s.page, pair && s.pagePair)}>
-      {header ?? <TopBar trail={trail ?? []} />}
-      <main {...stylex.props(s.grid, pair && s.gridPair)}>
+      {header ?? <TopBar trail={trail ?? []} {...(trail?.length ? { about: trail.at(-1)!.label } : {})} />}
+      <main {...stylex.props(s.grid, pair && s.gridPair, one && s.gridPairOne, simple && s.gridSimple)}>
         {leftLabel
           ? <aside aria-label={leftLabel} {...stylex.props(s.col, s.left, pair && s.colPair)}>{left}</aside>
           : <div {...stylex.props(s.col, s.left, pair && s.colPair)}>{left}</div>}
         <section aria-label={midLabel ?? "Map"} {...stylex.props(s.col, s.mid, pair && s.midPair)}>{mid}</section>
-        <aside aria-label={rightLabel} {...stylex.props(s.col, s.right, pair && s.colPair, pair && s.rightPair)}>{right}</aside>
+        {simple || one ? null : <aside aria-label={rightLabel} {...stylex.props(s.col, s.right, pair && s.colPair, pair && s.rightPair)}>{right}</aside>}
       </main>
     </div>
   );
 }
 
 /** The middle column of a dossier: the map stage, then everything under it. */
-export function MapColumn({ stage, children }: { stage: ReactNode; children: ReactNode }) {
+export function MapColumn({ stage, children, phoneElsewhere }: { stage: ReactNode; children: ReactNode; phoneElsewhere?: boolean }) {
   return (
     <>
-      <div {...stylex.props(s.stage)}>{stage}</div>
+      {stage ? <div {...stylex.props(s.stage, phoneElsewhere && s.deskOnly)}>{stage}</div> : null}
       <div {...stylex.props(s.below)}>{children}</div>
     </>
   );
+}
+
+/**
+ * The stage where a page puts it on a phone (higher up, inside the left column) instead of the middle
+ * column; the page passes `phoneElsewhere` to MapColumn so only one shows at each width.
+ */
+export function PhoneStage({ children }: { children: ReactNode }) {
+  return <div {...stylex.props(s.stage, s.phoneOnly)}>{children}</div>;
 }
 
 /** A block inside a workspace column: the same header line as a page section, tighter padding. */
@@ -57,35 +70,58 @@ export function Panel({ title, aside, caption, children, id }: { title: string; 
     <section {...stylex.props(s.blk)} aria-labelledby={id}>
       <h2 id={id} {...stylex.props(s.h2)}><span {...stylex.props(s.h2L)}>{title}</span>{aside ? <span>{aside}</span> : null}</h2>
       {children}
-      {caption ? <p {...stylex.props(s.cap)}>{caption}</p> : null}
+      {caption ? <Caption>{caption}</Caption> : null}
     </section>
   );
 }
 
 const s = stylex.create({
-  page: { height: "100%", display: "grid", gridTemplateRows: { default: `${layout.cmd} minmax(0,1fr)`, [media.narrow]: "auto" },
-    overflow: { default: "hidden", [media.narrow]: "auto" }, backgroundColor: color.panel, color: color.fg, fontSize: t.md, lineHeight: t.lh },
-  pagePair: { gridTemplateRows: { default: `${layout.cmd} minmax(0,1fr)`, [media.phone]: "auto" }, overflow: { default: "hidden", [media.phone]: "auto" } },
-  grid: { display: "grid", minHeight: 0,
+  // One column that can shrink: an implicit auto column grows to its widest child and pushes the page off a phone.
+  page: { height: "100%", display: "grid", gridTemplateColumns: "minmax(0,1fr)", gridTemplateRows: { default: `${layout.cmd} minmax(0,1fr)`, [media.narrow]: "auto" },
+    // Never sideways: a wide child is clipped, not a reason for the page to scroll left and right.
+    overflowY: { default: "hidden", [media.narrow]: "auto" }, overflowX: "hidden", backgroundColor: color.panel, color: color.fg, fontSize: t.md, lineHeight: t.lh },
+  pagePair: { gridTemplateRows: { default: `${layout.cmd} minmax(0,1fr)`, [media.narrow]: "auto", [media.phone]: "auto" }, overflowY: { default: "hidden", [media.narrow]: "auto", [media.phone]: "auto" }, overflowX: "hidden" },
+  // Below the wide layout the page scrolls as one column, so the grid and its columns take their
+  // content's height: a 0 minimum let the rows shrink to the window and the columns drew over each other.
+  grid: { display: "grid", minHeight: { default: 0, [media.narrow]: "auto" },
     gridTemplateColumns: { default: `${layout.dossier} minmax(0,1fr) ${layout.dossierNarrow}`, [media.narrow]: `${layout.dossierNarrow} minmax(0,1fr)`, [media.phone]: "minmax(0,1fr)" },
     gridTemplateRows: { default: "minmax(0,1fr)", [media.narrow]: "auto 1fr", [media.phone]: "auto" },
     gridTemplateAreas: { default: '"left mid right"', [media.narrow]: '"left mid" "left right"', [media.phone]: '"left" "mid" "right"' } },
-  gridPair: { gridTemplateColumns: { default: `${layout.dossier} minmax(0,1fr) ${layout.dossier}`, [media.phone]: "minmax(0,1fr)" },
-    gridTemplateRows: { default: "minmax(0,1fr)", [media.phone]: "auto" },
-    gridTemplateAreas: { default: '"left mid right"', [media.phone]: '"left" "mid" "right"' } },
-  col: { minWidth: 0, minHeight: 0, overflowY: { default: "auto", [media.narrow]: "visible" }, overscrollBehavior: "contain", scrollbarWidth: "thin" },
-  colPair: { overflowY: { default: "auto", [media.phone]: "visible" } },
+  // Below the wide layout (a 1024 px laptop, a tablet) the map and verdict span the top and the two dossiers
+  // sit side by side under them: three columns left the map 280 px wide and the month strip unreadable (Nov 30).
+  gridPair: { minHeight: { default: 0, [media.narrow]: "auto", [media.phone]: "auto" },
+    gridTemplateColumns: { default: `${layout.dossier} minmax(0,1fr) ${layout.dossier}`, [media.narrow]: "minmax(0,1fr) minmax(0,1fr)", [media.phone]: "minmax(0,1fr)" },
+    gridTemplateRows: { default: "minmax(0,1fr)", [media.narrow]: "auto", [media.phone]: "auto" },
+    // On a phone the verdict and the map come first, then each home's dossier (Nov 30: the verdict sat
+    // under all of A's dossier, 2,400 px down).
+    gridTemplateAreas: { default: '"left mid right"', [media.narrow]: '"mid mid" "left right"', [media.phone]: '"mid" "left" "right"' } },
+  gridPairOne: { gridTemplateColumns: { default: `${layout.dossier} minmax(0,1fr)`, [media.phone]: "minmax(0,1fr)" },
+    gridTemplateAreas: { default: '"left mid"', [media.phone]: '"left" "mid"' } },
+  gridSimple: { gridTemplateColumns: { default: `minmax(${layout.dossier}, 32rem) minmax(0,1fr)`, [media.narrow]: `${layout.dossierNarrow} minmax(0,1fr)`, [media.phone]: "minmax(0,1fr)" },
+    gridTemplateRows: { default: "minmax(0,1fr)", [media.narrow]: "auto", [media.phone]: "auto" },
+    gridTemplateAreas: { default: '"left mid"', [media.phone]: '"left" "mid"' } },
+  col: { minWidth: 0, minHeight: { default: 0, [media.narrow]: "auto" }, overflowY: { default: "auto", [media.narrow]: "visible" },
+    // A column scrolls up and down only: overflow-y auto alone made overflow-x auto too, so one wide line
+    // let the whole panel slide sideways and cut off its left edge.
+    overflowX: { default: "hidden", [media.narrow]: "clip" }, overscrollBehaviorY: "contain", scrollbarWidth: "thin" },
+  colPair: { minHeight: { default: 0, [media.narrow]: "auto", [media.phone]: "auto" }, overflowY: { default: "auto", [media.narrow]: "visible", [media.phone]: "visible" },
+    overflowX: { default: "hidden", [media.narrow]: "clip", [media.phone]: "clip" } },
   left: { gridArea: "left", borderRight: { default: `1px solid ${color.rule}`, [media.phone]: "none" }, display: "flex", flexDirection: "column", backgroundColor: color.panel },
   mid: { gridArea: "mid", backgroundColor: color.void },
-  midPair: { position: "relative", display: "grid", gridTemplateRows: "minmax(0, 1fr) auto", overflowY: { default: "hidden", [media.phone]: "visible" },
-    minHeight: { default: 0, [media.phone]: "70vh" } },
+  // 1fr, not minmax(0, 1fr): the map and the verdict above it keep their height and the column scrolls,
+  // rather than the map sliding over the month strip.
+  midPair: { position: "relative", display: "grid", gridTemplateRows: "1fr auto", overflowY: { default: "auto", [media.narrow]: "visible", [media.phone]: "visible" },
+    minHeight: { default: 0, [media.narrow]: "auto", [media.phone]: "auto" }, borderBottom: { default: null, [media.narrow]: `1px solid ${color.rule}` } },
   right: { gridArea: "right", borderLeft: { default: `1px solid ${color.rule}`, [media.narrow]: "none" }, backgroundColor: color.panel },
   rightPair: { borderLeft: { default: `1px solid ${color.rule}`, [media.phone]: "none" } },
-  stage: { position: "relative", overflow: "hidden", height: { default: "clamp(320px, 52vh, 640px)", [media.phone]: "300px" }, borderBottom: `1px solid ${color.rule}` },
+  deskOnly: { display: { default: null, [media.phone]: "none" } },
+  phoneOnly: { display: { default: "none", [media.phone]: "block" } },
+  stage: { position: "relative", overflow: "hidden", height: { default: "clamp(320px, 52vh, 640px)", [media.phone]: "clamp(300px, 52vh, 440px)" }, borderBottom: `1px solid ${color.rule}` },
   below: { backgroundColor: color.panel },
   blk: { paddingBlock: "16px", paddingInline: "20px", borderBottom: `1px solid ${color.rule}` },
   h2: { marginTop: 0, marginBottom: "10px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3, display: "flex", justifyContent: "space-between", gap: "12px",
-    fontVariantNumeric: "tabular-nums" },
+    fontVariantNumeric: "tabular-nums",
+    // A link to a section (#stabilized) lands with its heading clear of the sticky top bar (QA-281).
+    scrollMarginTop: { default: space.s5, [media.narrow]: `calc(${layout.cmd} + ${space.s5})` } },
   h2L: { color: color.fg, fontWeight: t.w500 },
-  cap: { marginTop: "10px", marginBottom: 0, fontSize: t.sm, color: color.fg3, lineHeight: t.lh },
 });

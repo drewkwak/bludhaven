@@ -13,9 +13,11 @@ import { railScale } from "../../lib/rail";
 import { loadAcs, ratesPer } from "../../lib/rates";
 import { pubJson } from "../../lib/pub";
 import { commuteMinutes, decodeTransit, nearestStations, tripMinutes, type TransitFile } from "../../lib/transit";
+import { LINE_WALK_MIN, lineAsked, lineStations, walkToLine } from "../../lib/subwayLine";
 import type { Nav } from "../shell/Workspace";
 import { Answer, num, Rail, s } from "./Answer";
 import { WorthKnowing } from "./WorthKnowing";
+import { useAnswerMap, useRowHover } from "../../lib/answerPaint";
 
 const SHOWN = 12;
 const COLS = "20px minmax(0,1fr) 72px 88px";
@@ -30,7 +32,11 @@ const usd = (v: number) => `$${Math.round(v).toLocaleString("en-US")}`;
 export function AffordableRank({ q = "", boot, places, nav, ask }: { q?: string; boot: Boot; places: Places | undefined; nav: Nav; ask?: (q: string) => void }) {
   const parsed = places ? parseQuestion(q, places).place : undefined;
   const borough = parsed?.kind === "borough" ? BOROUGHS.find((b) => parsed.name.toLowerCase().includes(b.toLowerCase())) : undefined;
-  const near = parsed && parsed.kind !== "borough" && /\b(near|close to|around|by|within|commute|walk)\b/i.test(q) ? parsed : undefined;
+  // "Near the L train" (QA-129): neighborhoods a short walk from one of the line's stations.
+  const line = lineAsked(q);
+  // Median rent covers every apartment; a question about one size gets told so.
+  const size = /\b(\d) ?(?:-? ?bed(?:room)?s?|br)\b|\bstudios?\b/i.exec(q);
+  const near = !line && parsed && parsed.kind !== "borough" && /\b(near|close to|around|by|within|commute|walk)\b/i.test(q) ? parsed : undefined;
   const asked = radiusKm(q);
   const radius = asked ?? NEAR_KM;
   const within = commuteMinutes(q) ?? NEAR_MIN;
@@ -64,7 +70,24 @@ export function AffordableRank({ q = "", boot, places, nav, ask }: { q?: string;
     // Near by subway, when the transit set is published and the question gives no distance: the
     // scheduled weekday-morning trip from each neighborhood's center to the place, door to door.
     let minutes: Map<string, number> | undefined;
-    if (near && asked == null) {
+    let lineFound = false;
+    if (line) {
+      const tm = await loadManifest(boot.root, boot.datasets, "transit");
+      const tf = tm?.files?.matrix ? await pubJson<TransitFile>(tm.files.matrix).catch(() => null) : null;
+      const stops = tf ? lineStations(tf.stations, line) : [];
+      if (tf && stops.length) {
+        lineFound = true;
+        // A neighborhood is near the line when any part of it is (QA-133: Bushwick's center is far from
+        // the L, its tracts along Wyckoff aren't): the shortest walk from any of its tracts' centers.
+        const near = new Map<string, number>();
+        for (const [, tr] of Object.entries(places.tract)) {
+          const w = walkToLine(stops, [tr[3], tr[4]], tf.walk_m_per_min);
+          if (w && w.minutes < (near.get(tr[1]) ?? Infinity)) near.set(tr[1], w.minutes);
+        }
+        for (const r of rows) if (!near.has(r.id)) { const w = walkToLine(stops, [r.x, r.y], tf.walk_m_per_min); if (w) near.set(r.id, w.minutes); }
+        minutes = near;
+      }
+    } else if (near && asked == null) {
       const tm = await loadManifest(boot.root, boot.datasets, "transit");
       const tf = tm?.files?.matrix ? await pubJson<TransitFile>(tm.files.matrix).catch(() => null) : null;
       if (tf) {
@@ -73,16 +96,22 @@ export function AffordableRank({ q = "", boot, places, nav, ask }: { q?: string;
         minutes = new Map(rows.map((r) => [r.id, tripMinutes(t, [r.x, r.y], near.center, ends).minutes]));
       }
     }
-    const out = affordable(rows, crime.size ? crime : new Map(rows.map((r) => [r.id, 0])), { near: near?.center, radius, minutes, within, borough, safe: safe && crime.size > 0 });
-    return { ...out, byTransit: !!minutes, change, typicalChange: ch.length ? ch[ch.length >> 1] : undefined, period0: y0 ? e.periods?.[String(y0.year)] ?? String(y0.year) : undefined, shared: y0 ? Math.max(0, 5 - (y.year - y0.year)) : 0, hasCrime: crime.size > 0, period: rent!.cubes["acs5_nta.nta.2020"]!.periods?.[String(y.year)] ?? String(y.year), crimePeriod: ef?.period, scale: railScale([...crime.values()]) };
+    const out = affordable(rows, crime.size ? crime : new Map(rows.map((r) => [r.id, 0])), { near: near?.center, radius, minutes, within: line ? LINE_WALK_MIN : within, borough, safe: safe && crime.size > 0 });
+    return { ...out, byTransit: !!minutes && !line, byLine: line && lineFound ? line : undefined, change, typicalChange: ch.length ? ch[ch.length >> 1] : undefined, period0: y0 ? e.periods?.[String(y0.year)] ?? String(y0.year) : undefined, shared: y0 ? Math.max(0, 5 - (y.year - y0.year)) : 0, hasCrime: crime.size > 0, period: rent!.cubes["acs5_nta.nta.2020"]!.periods?.[String(y.year)] ?? String(y.year), crimePeriod: ef?.period, scale: railScale([...crime.values()]) };
   }, [q, !!places]).data;
   const name = (id: string) => places?.nta[id]?.[0] ?? id;
   const go = (id: string) => nav({ layers: ["rent" as LayerId, "boro"], sel: [`nta:${id}`], level: "nta", rank: undefined, steps: [], query: undefined }, { push: true });
   const shown = d?.rows.slice(0, SHOWN) ?? [];
+  // The map shows the neighborhoods the answer kept, by their rent (QA-89), not citywide rent change.
+  const hover = useRowHover();
+  useAnswerMap(d?.rows.length ? {
+    kind: "areas", level: "nta", values: Object.fromEntries(d.rows.map((r) => [r.id, Math.round(r.rent)])),
+    title: `Median gross rent${borough ? `, ${borough}` : ""}`, unit: `a month in today's dollars, ${d.period}, the neighborhoods this answer kept`, high: "dearer", low: "cheaper",
+  } : null, [d, borough]);
   const top = shown[0];
-  const scope = near && d?.byTransit ? `within ${within} minutes of ${near.name} by subway` : near ? `within ${radius % 1 ? radius.toFixed(1) : radius} km of ${near.name}` : borough ? `in ${borough === "Bronx" ? "the Bronx" : borough}` : "in the city";
+  const scope = d?.byLine ? `within a ${LINE_WALK_MIN}-minute walk of ${/^[AEFLMNRS]/.test(d.byLine) ? "an" : "a"} ${d.byLine} train station` : line && d ? `in the city (the subway stations aren't published yet, so this isn't kept to the ${line} train)` : near && d?.byTransit ? `within ${within} minutes of ${near.name} by subway` : near ? `within ${radius % 1 ? radius.toFixed(1) : radius} km of ${near.name}` : borough ? `in ${borough === "Bronx" ? "the Bronx" : borough}` : "in the city";
   const headline = top && d ? (
-    <>{name(top.id)} is the cheapest neighborhood {scope}{safe && d.hasCrime ? " with crime at or below the city's typical rate" : ""}: {usd(top.rent)} a month{top.min != null ? `, ${Math.round(top.min)} minutes away` : ""}{d.hasCrime ? `, ${num(top.crime)} felonies per 1,000 residents` : ""}{still && d.change.has(top.id) && d.period0 ? `; up ${pcs(d.change.get(top.id)!)} after inflation since ${d.period0}, against ${pcs(d.typicalChange ?? 0)} for the typical neighborhood` : ""}.</>
+    <>{name(top.id)} is the cheapest neighborhood {scope}{safe && d.hasCrime ? " with crime at or below the city's typical rate" : ""}: {usd(top.rent)} a month{top.min != null ? `, ${Math.round(top.min)} minutes ${d.byLine ? "on foot from the train" : "away"}` : ""}{d.hasCrime ? `, ${num(top.crime)} felonies per 1,000 residents` : ""}{still && d.change.has(top.id) && d.period0 ? `; up ${pcs(d.change.get(top.id)!)} after inflation since ${d.period0}, against ${pcs(d.typicalChange ?? 0)} for the typical neighborhood` : ""}.</>
   ) : undefined;
   return (
     <Answer
@@ -90,9 +119,9 @@ export function AffordableRank({ q = "", boot, places, nav, ask }: { q?: string;
       kick={`Rank · median rent${d?.hasCrime ? " · felonies per 1,000 residents" : ""} · neighborhoods${d ? ` · ${d.period}` : ""}`}
       headline={headline ?? `Cheapest neighborhoods ${scope}`}
       lede={d === undefined ? "Reading rents, crime and the census…" : d === null ? "Neighborhood rents aren't published yet."
-        : !d.rows.length ? `No neighborhood ${scope} meets every condition. ${d.byTransit ? `Try a longer trip ("within ${within + 15} minutes").` : 'Try a wider radius ("within 10 km").'}`
-        : `Median gross rent (rent plus utilities) in today's dollars, cheapest first, among ${d.rows.length} of ${d.considered} neighborhoods ${scope}${safe && d.hasCrime ? `, keeping those at or below the typical ${num(d.cityCrime)} felonies per 1,000 residents` : ""}.${d.byTransit ? " Time is the scheduled weekday-morning subway trip from each neighborhood's center, the wait and transfers included, with the walk at each end; or the walk alone when that is quicker." : near ? " Distance is straight-line from each neighborhood's center, not travel time." : ""}`}
-      note={d ? `${d.period0 ? `Each row's change is its median rent after inflation since ${d.period0}${d.shared ? `, the earliest neighborhood survey on file (the two share ${d.shared === 1 ? "a year" : `${d.shared} years`}, so the change is understated)` : ", the last 5-year survey that shares no year with this one"}. ` : ""}${d.hasCrime ? `Felonies are NYPD complaints, ${d.crimePeriod ?? "latest year"}, per resident, so places with many visitors read high. ` : "Crime per resident needs the census set, which isn't published yet, so this ranks rent only. "}${d.byTransit ? "Walks are 1.3 times the straight line at 80 m a minute; buses and the late-night schedule are not counted. " : ""}A median is the middle apartment: half rent for less. Rents at the survey's cap ($3,500+) sort last.` : undefined}
+        : !d.rows.length ? `No neighborhood ${scope} meets every condition. ${d.byLine ? "Try another line, or a neighborhood near it." : d.byTransit ? `Try a longer trip ("within ${within + 15} minutes").` : 'Try a wider radius ("within 10 km").'}`
+        : `Median gross rent, today's dollars, cheapest first: ${d.rows.length} of ${d.considered} neighborhoods ${scope}${safe && d.hasCrime ? `, at or below ${num(d.cityCrime)} felonies per 1,000` : ""}.${d.byTransit ? " Time: weekday-morning subway trip from the center, door to door." : d.byLine ? ` Walk to the nearest ${d.byLine} station.` : near ? " Straight-line distance from the center." : ""}${size ? ` All apartment sizes, not only ${size[1] ? `${size[1]}-bedrooms` : "studios"}.` : ""}`}
+      note={d ? `${d.period0 ? `Each row's change is its median rent after inflation since ${d.period0}${d.shared ? `, the earliest neighborhood survey on file (the two share ${d.shared === 1 ? "a year" : `${d.shared} years`}, so the change is understated)` : ", the last 5-year survey that shares no year with this one"}. ` : ""}${d.hasCrime ? `Felonies are NYPD complaints, ${d.crimePeriod ?? "latest year"}, per resident, so places with many visitors read high. ` : "Crime per resident needs the census set, which isn't published yet, so this ranks rent only. "}${d.byTransit || d.byLine ? "Walk: 1.3× straight line at 80 m/min. No buses or late-night service. " : ""}A median is the middle apartment: half rent for less. Rents at the survey's cap ($3,500+) sort last.` : undefined}
       next={top && ask ? [
         { label: `Map ${name(top.id)}`, go: () => go(top.id) },
         { label: "Safest neighborhoods", go: () => ask("safest neighborhoods for families") },
@@ -105,11 +134,11 @@ export function AffordableRank({ q = "", boot, places, nav, ask }: { q?: string;
           <ol {...stylex.props(s.rows)}>
             {shown.map((r, i) => (
               <li key={r.id}>
-                <button type="button" onClick={() => go(r.id)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: d.hasCrime ? COLS : COLS_RENT }}>
+                <button type="button" onClick={() => go(r.id)} {...hover(r.id)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: d.hasCrime ? COLS : COLS_RENT }}>
                   <span {...stylex.props(s.n)}>{i + 1}</span>
                   <span {...stylex.props(s.who)}>
                     <span {...stylex.props(s.name, i === 0 && s.strong)}>{name(r.id)}</span>
-                    <span {...stylex.props(s.sub)}>{[r.borough, r.min != null ? `${Math.round(r.min)} min by subway` : r.km != null ? `${num(r.km)} km` : null, d.change.has(r.id) && d.period0 ? `${pcs(d.change.get(r.id)!)} since ${d.period0}` : null].filter(Boolean).join(" · ")}</span>
+                    <span {...stylex.props(s.sub)}>{[r.borough, r.min != null ? `${Math.round(r.min)} min ${d.byLine ? `walk to the ${d.byLine}` : "by subway"}` : r.km != null ? `${num(r.km)} km` : null, d.change.has(r.id) && d.period0 ? `${pcs(d.change.get(r.id)!)} since ${d.period0}` : null].filter(Boolean).join(" · ")}</span>
                   </span>
                   <span {...stylex.props(s.val, i === 0 && s.strong)}>{usd(r.rent)}{r.capped ? "+" : ""}</span>
                   {d.hasCrime ? (

@@ -6,11 +6,38 @@
 // a place's sum can dip in a year when its bills are missing. The sources change in 2018 (taxbills.nyc
 // to JustFix's DOF scrape), which the caption says.
 import { encodeCube } from "@bludhaven/schema";
+import { cellOf } from "../cubes/cell";
 import type { Duck } from "../duck";
 import { log } from "../log";
 import { publishDataset, putHashed, PUB } from "../publish/publish";
 import type { Store } from "../publish/store";
 const LEVELS = [["tract", "tract-2020"], ["nta", "nta-2020"], ["zip", "zip-2020"]] as const;
+
+/**
+ * Bill years whose count is exactly twice the same count in the years on both sides (QA-109): the
+ * statement scrapes sometimes read a lot's units twice (599 Baltic St: 70, 140, then 70 again), in
+ * about 500 lot-years, most in 2012 and 2022. Each comes back with the count it doubled. A real
+ * doubling that lasts more than one year is kept. Rows must be sorted by lot, then year.
+ */
+export function doubledYears(rows: readonly { bbl: string; y: number; u: number }[]): { bbl: string; y: number; u: number }[] {
+  const out: { bbl: string; y: number; u: number }[] = [];
+  for (let i = 1; i + 1 < rows.length; i++) {
+    const [p, r, n] = [rows[i - 1]!, rows[i]!, rows[i + 1]!];
+    if (p.bbl !== r.bbl || n.bbl !== r.bbl || p.y !== r.y - 1 || n.y !== r.y + 1) continue;
+    if (p.u > 0 && p.u === n.u && r.u === 2 * p.u) out.push({ bbl: r.bbl, y: r.y, u: p.u });
+  }
+  return out;
+}
+
+/** Puts back the counts doubledYears finds in the rs table (bbl, y, u). Returns how many it fixed. */
+export async function undouble(d: Duck): Promise<number> {
+  const fix = doubledYears(await d.all<{ bbl: string; y: number; u: number }>(`SELECT bbl, y, u FROM rs ORDER BY bbl, y`));
+  for (let i = 0; i < fix.length; i += 1000) {
+    const values = fix.slice(i, i + 1000).map((f) => `('${f.bbl}', ${f.y}, ${f.u})`).join(", ");
+    await d.run(`UPDATE rs SET u = f.u FROM (VALUES ${values}) f(bbl, y, u) WHERE rs.bbl = f.bbl AND rs.y = f.y`);
+  }
+  return fix.length;
+}
 
 /** One lot's units in the first and last bill years of the build, and the drop. */
 export interface StabLot { bbl: string; a: string | null; first: number; last: number }
@@ -33,7 +60,7 @@ export function cubeYears(rows: { g: string; y: number; u: number }[], ids: stri
     const flags = new Uint8Array(ids.length).fill(0);
     for (const r of rows) if (r.y === year) {
       const i = idx.get(r.g);
-      if (i !== undefined) value[i] = Math.round(r.u / scale);
+      if (i !== undefined) { const c = cellOf(r.u, scale); value[i] = c.value; flags[i] = c.flags; }
     }
     return { year, value, moe, flags };
   });

@@ -75,11 +75,20 @@ export function jobsByLot(rows: readonly JobRow[], from: string): Map<string, Lo
   return new Map([...out].map(([b, { w: _w, ...v }]) => [b, v]));
 }
 
-/** A housing project's display name: HPD's project name, else its address, else its lot. */
-export const projectName = (p: HousingRow) => p[0] ?? p[1] ?? (p[2] ? `Lot ${p[2]}` : "A project");
+const BORO = ["", "Manhattan", "Bronx", "Brooklyn", "Queens", "Staten Island"];
+/** "Manhattan block 35, lot 10": a tax lot in words, for a project with no name or address (QA-83). */
+export const lotWords = (bbl: string) => `${BORO[+bbl[0]!] ?? "NYC"} block ${+bbl.slice(1, 6)}, lot ${+bbl.slice(6)}`;
+/** A housing project's display name: HPD's project name, else its address, else its lot in words. */
+export const projectName = (p: HousingRow) => p[0] ?? p[1] ?? (p[2] ? lotWords(p[2]) : "A project");
 /** "Completed 2024", "Permitted", "Filed 2023": the project's stage in City Planning's words. */
 export function projectStage(p: HousingRow): string {
   if (p[8]) return `completed ${p[8].slice(0, 4)}`;
   const st = (p[4] ?? "").replace(/^\d+\.\s*/, "").toLowerCase();
   return st ? `${st}${p[7] ? `, filed ${p[7].slice(0, 4)}` : ""}` : p[7] ? `filed ${p[7].slice(0, 4)}` : "";
 }
+
+/**
+ * Net units can be negative (a demolition removes homes), and the pipeline's sum lands in the cube's
+ * unsigned 16-bit cells as two's complement: 65,534 is −2. A place never nets 32,768 homes in a year.
+ */
+export const signed16 = (v: number) => (v >= 0x8000 ? v - 0x10000 : v);

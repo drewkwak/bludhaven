@@ -14,6 +14,7 @@ import { trend, tractsIn } from "../../lib/stats";
 import type { Frame, Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { useEventLanes } from "../timeline/events";
+import { lastFullYear } from "../../lib/lastFullYear";
 import { ratioText } from "../dossier/format";
 import { stand } from "../dossier/stand";
 import { StandRow } from "../dossier/Standing";
@@ -104,11 +105,11 @@ function AreaTrend({ r, id, nav, places, tractEntry, baseYear }: {
         current={r.year} baseline={r.lens === "change" ? r.from : undefined} format={(v) => usd(v)}
         onPick={(y) => nav({ year: y })}
         summary={st.long
-          ? `Median gross rent in this neighborhood by year with its margin of error, the median of its tracts, and the city's typical tract.`
-          : `Median gross rent in this ZIP code by year with its margin of error, against the typical ZIP code in the city.`} />
+          ? `Median gross rent by year, ±90% margin, vs its tracts and the city.`
+          : `Median gross rent by year, ±90% margin, vs the typical ZIP.`} />
       <p {...stylex.props(s.mth)}>
         {st.long
-          ? `The solid line is the neighborhood's own median, published from ${period(st.years[st.v.findIndex((v) => v != null)] ?? r.year)}. Dashed is its typical tract and dotted the city's, back to ${period(st.years[0] ?? r.year)}.`
+          ? `Solid: neighborhood median, from ${period(st.years[st.v.findIndex((v) => v != null)] ?? r.year)}. Dashed: its typical tract. Dotted: city.`
           : `The dotted line is the typical ${kind}, the median of all of them.`} Click to move the map's year.
       </p>
     </div>
@@ -116,11 +117,12 @@ function AreaTrend({ r, id, nav, places, tractEntry, baseYear }: {
 }
 
 /** Counts summed over the neighborhood's tracts, each against the median neighborhood that year. */
-function AreaCounts({ id, places, year }: { id: string; places: Places; year: number }) {
+function AreaCounts({ id, places, year: rentYear }: { id: string; places: Places; year: number }) {
   const inside = useMemo(() => tractsIn({ kind: "nta", id }, places), [id, places]);
   const peers = useMemo(() => Object.fromEntries(Object.entries(places.tract).map(([tid, x]) => [tid, x[1]])), [places]);
   const events = useEventLanes(PINNED_ONLY, undefined, inside, undefined, peers);
   if (!events.length) return null;
+  const year = lastFullYear(events) ?? rentYear;
   return (
     <div {...stylex.props(s.blk)}>
       <h3 {...stylex.props(s.h3)}><span>Across datasets</span><span>counts {year}</span></h3>

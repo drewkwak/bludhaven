@@ -1,0 +1,127 @@
+import { describe, expect, test } from "bun:test";
+import type { FoodInspection, NameEntry } from "@bludhaven/schema/businesses";
+import { businessTitle, queryKeys, rankBusinesses } from "../src/lib/businessSearch";
+import { gradeNow, inspectionWords, scoreBand } from "../src/features/business/words";
+
+const rows: NameEntry[] = [
+  ["1", "GREENBERG'S BAGELS", "123 MAIN ST, Brooklyn", "A"],
+  ["2", "GREENBERG BAGELS & DELI CORP", "9 OTHER ST, Queens", "B"],
+  ["3", "GREEN BAGEL CAFE", "1 X ST, Manhattan", "A"],
+  ["4", "GRAND STREET PIZZA", "2 Y ST, Brooklyn", "C"],
+];
+
+describe("business search", () => {
+  test("apostrophes, plurals and part words all find the shop", () => {
+    for (const q of ["greenberg's bagel", "greenbergs bagels", "Greenberg’s", "greenb bag"])
+      expect(rankBusinesses(q, rows)[0]?.id, q).toBe("1");
+  });
+  test("a whole name can open on Enter; a question can't", () => {
+    expect(rankBusinesses("greenberg's bagels", rows)[0]!.whole).toBe(true);
+    expect(rankBusinesses("greenberg's bagel health grade", rows)[0]!.whole).toBe(true);
+    expect(rankBusinesses("pizza in brooklyn", rows).every((h) => !h.whole)).toBe(true);
+    expect(rankBusinesses("best grand street pizza", rows)).toEqual([]);
+  });
+  test("a measure's words leave the rest of a name over, so the map keeps them (QA-212)", () => {
+    const more: NameEntry[] = [["9", "311 PARKING CORP", "1 Z ST, Queens", ""], ...rows];
+    const h = rankBusinesses("311 complaints", more)[0]!;
+    expect(h.id).toBe("9");
+    expect(h.rest).toBeGreaterThan(0);
+    expect(rankBusinesses("greenberg's bagel health grade", rows)[0]!.rest).toBe(0);
+  });
+  test("one letter off still finds a long word", () => {
+    expect(rankBusinesses("grenbergs bagels", rows)[0]?.id).toBe("1");
+    expect(rankBusinesses("grenbergs bagels", rows)[0]?.whole).toBe(false);
+  });
+  test("the files read are the longest words'", () => {
+    expect(queryKeys("the greenberg's bagel")).toEqual(["gr", "ba"]);
+    expect(queryKeys("joe's pizza health grade")).toEqual(["pi", "jo"]);
+    expect(queryKeys("a")).toEqual([]);
+  });
+  test("a chain lists its locations and a street picks one", () => {
+    const chain: NameEntry[] = [
+      ["s1", "STARBUCKS", "1065 BEDFORD AVENUE, Brooklyn", ""],
+      ["s2", "STARBUCKS", "1 BROADWAY, Manhattan", ""],
+      ["s3", "STARBUCKS", "40-12 QUEENS BLVD, Queens", ""],
+      ["j1", "JOE'S PIZZA", "7 CARMINE ST, Manhattan", "A"],
+    ];
+    const all = rankBusinesses("starbucks", chain);
+    expect(all.map((h) => h.id).sort()).toEqual(["s1", "s2", "s3"]);
+    expect(all[0]!.branches).toBe(3);
+    expect(all[0]!.whole).toBe(false);
+    const one = rankBusinesses("starbucks bedford", chain);
+    expect(one[0]!.id).toBe("s1");
+    expect(one[0]!.whole).toBe(true);
+    expect(rankBusinesses("joes pizza", chain)[0]).toMatchObject({ id: "j1", whole: true });
+    expect(rankBusinesses("joes pizza carmine", chain)[0]?.id).toBe("j1");
+  });
+  test("names in capitals read as on a sign", () => {
+    expect(businessTitle("GREENBERG'S BAGELS & DELI")).toBe("Greenberg's Bagels & Deli");
+    expect(businessTitle("Joe's Pizza")).toBe("Joe's Pizza");
+    expect(businessTitle("ACME HOLDINGS LLC")).toBe("Acme Holdings LLC");
+  });
+});
+
+describe("restaurant words", () => {
+  const actions = {
+    0: "Violations were cited in the following area(s).",
+    1: "Establishment Closed by DOHMH. Violations were cited.",
+    2: "Establishment re-opened by DOHMH.",
+  };
+  const ins: FoodInspection[] = [
+    ["2025-05-03", "Cycle Inspection / Reopening Inspection", 10, "A", 2, []],
+    ["2025-05-01", "Cycle Inspection / Initial Inspection", 45, null, 1, ["04L"]],
+    ["2024-01-01", "Cycle Inspection / Initial Inspection", 20, "B", 0, ["10F"]],
+  ];
+  test("the grade, the closure and the reopening", () => {
+    expect(gradeNow(ins, actions)).toEqual({
+      letter: "A",
+      graded: "2025-05-03",
+      pending: false,
+      closed: "2025-05-01",
+      reopened: "2025-05-03",
+    });
+    expect(gradeNow(ins.slice(1), actions)).toMatchObject({ letter: "B", closed: "2025-05-01", reopened: null });
+  });
+  test("bands and types", () => {
+    expect([scoreBand(13), scoreBand(14), scoreBand(28)]).toEqual(["an A score", "a B score", "a C score"]);
+    expect(inspectionWords("Cycle Inspection / Re-inspection")).toBe("Cycle inspection, re-inspection");
+  });
+});
+
+describe("a question around a business name (QA-41)", () => {
+  const shops: NameEntry[] = [
+    ["j1", "JOE'S PIZZA", "7 CARMINE ST, Manhattan", "A"],
+    ["j2", "JOE'S PIZZA", "216 BEDFORD AVE, Brooklyn", "A"],
+    ["g1", "GREENBERG'S BAGELS", "123 MAIN ST, Brooklyn", "A"],
+  ];
+  test("question words and judgments around the name are not part of it", () => {
+    const one = rankBusinesses("does greenberg's bagels have rats", shops);
+    expect(one[0]!.id).toBe("g1");
+    expect(one[0]!.whole).toBe(true);
+    expect(rankBusinesses("is greenbergs bagels clean", shops)[0]!.whole).toBe(true);
+  });
+  test("a chain named in full is named, but needs a street to open", () => {
+    const chain = rankBusinesses("is joe's pizza clean", shops);
+    expect(chain[0]!.named).toBe(true);
+    expect(chain[0]!.whole).toBe(false);
+    expect(chain[0]!.branches).toBe(2);
+    expect(rankBusinesses("is joe's pizza carmine st clean", shops)[0]).toMatchObject({ id: "j1", whole: true });
+    // The home page's restaurant goal sends its example as written, with a comma (QA-102).
+    expect(rankBusinesses("is Joe's Pizza, Carmine St clean", shops)[0]).toMatchObject({ id: "j1", whole: true });
+  });
+  test("a question about something else names no business", () => {
+    expect(rankBusinesses("is pizza clean in brooklyn", shops).some((h) => h.named)).toBe(false);
+  });
+});
+
+describe("a question is not a business name (QA-193)", () => {
+  const cafes: NameEntry[] = [["n1", "NOI DUE CAFE", "143 W 69TH ST, Manhattan", "A"]];
+  test("a longer word that only starts a name word is not that word", () => {
+    expect(rankBusinesses("is it noisy", cafes)).toEqual([]);
+    expect(rankBusinesses("noi due", cafes)[0]?.id).toBe("n1");
+  });
+  test("the hit says how much of the name was left out", () => {
+    expect(rankBusinesses("noi", cafes)[0]?.rest).toBe(2);
+    expect(rankBusinesses("noi due cafe", cafes)[0]?.rest).toBe(0);
+  });
+});

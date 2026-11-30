@@ -108,3 +108,98 @@ test("quality is compared without key order or the check time", () => {
   const b = { measures: { m: { breaks: [], held: { tract: 1 } } }, issues: [], checked_at: "b", version: 1 };
   expect(sameQuality(a, b)).toBe(true);
 });
+
+test("a cube cell never wraps: below zero has no value, above the cell's limit is cut", async () => {
+  const { cellOf } = await import("../src/cubes/cell");
+  const { CubeFlag, NO_VALUE } = await import("@bludhaven/schema");
+  expect(cellOf(-2)).toEqual({ value: NO_VALUE, flags: CubeFlag.noEstimate });
+  expect(cellOf(7)).toEqual({ value: 7, flags: 0 });
+  expect(cellOf(130_000, 2)).toEqual({ value: 65000, flags: 0 });
+  expect(cellOf(1e9).value).toBe(NO_VALUE - 1);
+  expect(cellOf(Number.NaN).value).toBe(NO_VALUE);
+});
+
+test("the quality step catches a count cube that doesn't add up to its source", async () => {
+  const { cubeMismatch } = await import("../src/quality/run");
+  const { NO_VALUE } = await import("@bludhaven/schema");
+  const cube = (vals: number[]) => ({ kind: "series" as const, basis: "nominal" as const, dollarYear: 0, nAreas: vals.length,
+    years: [{ year: 2024, value: Uint16Array.from(vals), moe: new Uint16Array(vals.length).fill(NO_VALUE), flags: new Uint8Array(vals.length) }] });
+  // A net loss of 2 written straight into a u16 cell reads as 65,534.
+  expect(cubeMismatch({ unit: "units", scale: 1 }, cube([10, 65534]), { pos: 10 })).toEqual({ cube: 65544, source: 10 });
+  // Written through cellOf, the loss has no value and the totals agree.
+  expect(cubeMismatch({ unit: "units", scale: 1 }, cube([10, NO_VALUE]), { pos: 10 })).toBeNull();
+  // Scaled cells round; that is not a mismatch.
+  expect(cubeMismatch({ unit: "count", scale: 3 }, cube([33, 34]), { pos: 200 })).toBeNull();
+  // Medians don't add up, and a source with no totals isn't judged.
+  expect(cubeMismatch({ unit: "usd", scale: 1 }, cube([1, 2]), { pos: 99 })).toBeNull();
+  expect(cubeMismatch({ unit: "count", scale: 1 }, cube([1, 2]), undefined)).toBeNull();
+});
+
+test("the cube check compares the same year on both sides", async () => {
+  const { cubeMismatch } = await import("../src/quality/run");
+  const { NO_VALUE } = await import("@bludhaven/schema");
+  const yr = (year: number, v: number) => ({ year, value: Uint16Array.from([v]), moe: new Uint16Array(1).fill(NO_VALUE), flags: new Uint8Array(1) });
+  const c = { kind: "series" as const, basis: "nominal" as const, dollarYear: 0, nAreas: 1, years: [yr(2025, 5152), yr(2026, 2801)] };
+  // The last full year's source total against the last full year's cells, not the partial year's.
+  expect(cubeMismatch({ unit: "count", scale: 1 }, c, { pos: 5152 }, 2025)).toBeNull();
+  expect(cubeMismatch({ unit: "count", scale: 1 }, c, { pos: 5152 }, 2026)).not.toBeNull();
+});
+
+test("the cube check leaves medians and rates alone whatever their unit", async () => {
+  const { cubeMismatch } = await import("../src/quality/run");
+  const { NO_VALUE } = await import("@bludhaven/schema");
+  const c = { kind: "series" as const, basis: "nominal" as const, dollarYear: 0, nAreas: 1, years: [{ year: 2025, value: Uint16Array.from([60]), moe: new Uint16Array(1).fill(NO_VALUE), flags: new Uint8Array(1) }] };
+  expect(cubeMismatch({ unit: "kbtu_sqft", scale: 1, measure: "median_site_eui.warehouse" }, c, { pos: 70 }, 2025)).toBeNull();
+  expect(cubeMismatch({ unit: "count", scale: 1, measure: "records" }, c, { pos: 70 }, 2025)).not.toBeNull();
+});
+
+test("day-of-month heaping: undated reports on the 1st are caught, the calendar's short days are not", async () => {
+  const { dayHeaping } = await import("../src/quality/checks");
+  const months = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  // 100 records a calendar day: days 29 to 31 come in fewer months, which is not a heap.
+  const even = Array.from({ length: 31 }, (_, i) => 100 * months.filter((m) => m > i).length);
+  expect(dayHeaping(even, 2025).days).toEqual([]);
+  const heaped = [...even];
+  heaped[0] = even[0]! * 3;
+  const r = dayHeaping(heaped, 2025);
+  expect(r.days).toEqual([1]);
+  expect(r.excess).toBeGreaterThan(0.05);
+  // Too few records to judge.
+  expect(dayHeaping(Array.from({ length: 31 }, (_, i) => (i === 0 ? 50 : 1)), 2025).days).toEqual([]);
+});
+
+test("heaping is judged per pull, so a small late-filed part isn't hidden by the big one", async () => {
+  const { datasetHeaping } = await import("../src/quality/checks");
+  const months = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  const flat = (perDay: number) => Array.from({ length: 31 }, (_, i) => perDay * months.filter((m) => m > i).length);
+  const big = flat(1600);
+  big[0] = Math.round(big[0]! * 1.07); // NYPD's historic file: day 1 only 7% high
+  const late = flat(25);
+  late[0] = late[0]! * 3; // the current file's 2025 dates: day 1 three times its share
+  const r = datasetHeaping([{ column: "cmplnt_fr_dt", year: 2025, counts: big }, { column: "cmplnt_fr_dt", year: 2025, counts: late }]);
+  expect(r?.heaped_days).toEqual([1]);
+  expect(r!.excess_share).toBeLessThan(0.01);
+  expect(datasetHeaping([{ column: "d", year: 2025, counts: flat(100) }])).toBeUndefined();
+});
+
+test("placement: a year whose share of records without a location moves 5 points is a shift (ADR 0025)", async () => {
+  const { datasetPlacement } = await import("../src/quality/checks");
+  const { placementShift } = await import("@bludhaven/schema");
+  // NYPD crashes: 7.8% without coordinates in 2024, 0.8% in 2025; this year is never judged.
+  const p = datasetPlacement(
+    [
+      { columns: ["latitude", "longitude"], years: { "2023": [96_000, 7_200], "2024": [91_317, 7_091], "2025": [85_559, 726], "2026": [70_000, 30_000] } },
+      { columns: ["latitude", "longitude"], years: { "2022": [500, 400] } },
+    ],
+    2026,
+  )!;
+  expect(p.unplaced).toEqual({ "2023": 0.075, "2024": 0.078, "2025": 0.008 });
+  expect(p.shifts).toEqual([{ year: 2025, from: 0.078, to: 0.008 }]);
+  expect(p.columns).toEqual(["latitude", "longitude"]);
+  const q = { version: 1, checked_at: "", measures: {}, issues: [], placement: p };
+  expect(placementShift(q, 2025, 2024)?.year).toBe(2025);
+  expect(placementShift(q, 2023, 2024)).toBeUndefined();
+  // A gap year is not compared across.
+  expect(datasetPlacement([{ columns: ["zip"], years: { "2020": [5000, 0], "2022": [5000, 2500] } }], 2026)!.shifts).toEqual([]);
+  expect(datasetPlacement([], 2026)).toBeUndefined();
+});

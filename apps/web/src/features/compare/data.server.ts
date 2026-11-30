@@ -2,6 +2,7 @@
 // cached readers. A lot brings its building file (monthly lanes, owner, network) and its tract; an
 // area brings its own counts. Each measure resolves at the finest grain it is published at, and the
 // cubes are read once per request however many entities share them.
+import { dropGone, nameEntities } from "./names";
 import { NO_VALUE, type Cube } from "@bludhaven/schema";
 import { acsValue, type AcsSet } from "@bludhaven/schema/sets";
 import {
@@ -22,7 +23,7 @@ import {
   places,
   rentFor,
 } from "../dossier/data.server";
-import { buildingTitle } from "../dossier/meta";
+import { buildingTitle, lotName } from "../dossier/meta";
 import { buildingClass, monthShort, prettyOwner } from "../dossier/format";
 import { median, percentileOf } from "../dossier/stand";
 import type { BuildingView, RentSeries } from "../dossier/types";
@@ -39,15 +40,21 @@ import { districtRent, type PumsRentSet } from "../place/pumsRent";
 import { districtOf, isNegative, metersApart, nearestSchools, pickWorth, worthSkip, type District, type SchoolRow, type WorthPick, type WorthScope } from "./extras";
 import { isStandoutArea, isStandoutBlock, STANDOUT_MIN_HOMES, type StandoutLevel } from "@bludhaven/schema";
 import { lotStandoutFacts, lotStandoutSentence, standoutFacts, standoutSentence } from "../../lib/standouts";
+import { laneHref } from "../dossier/links";
+import { BUSY_RATIO, jobsPerResident, MIN_DENOMINATOR } from "../../lib/per";
 
 export interface CompareEntity {
   ref: EntityRef;
   key: string;
   title: string;
+  /** The lot's own address, or the tract shown, when `title` is the address the person asked for (names.ts). */
+  listed?: string;
   /** Neighborhood, borough and ZIP. */
   where: string;
   href: string;
   missing?: string;
+  /** Not in the city's files at all (a lot not in PLUTO, a tract or neighborhood code that doesn't exist): left out of the comparison and named in its place. */
+  gone?: boolean;
   lot?: {
     homes: number | null;
     year: number | null;
@@ -113,11 +120,12 @@ export interface LotNear {
     /** The nearest schools of this level the lot isn't zoned for, within 2 km, nearest first. */
     nearby?: SchoolInfo[];
   }[];
-  station: { name: string; routes: string; m: number } | null;
+  station: { name: string; routes: string; m: number; id?: string } | null;
   park: { name: string; acres: number | null; m: number } | null;
   largePark: { name: string; acres: number | null; m: number } | null;
   /** FEMA zone at the lot's point (VE, AE, …, "0.2%"; null outside), and DEP's stormwater category per scenario (0 = dry), null when none floods it. */
-  flood: { fema: string | null; storm: (number | null)[] | null } | null;
+  /** sandy: true when the lot's point was inside Sandy's surge, "part" when only some of its buildings were (lotfacts 2). */
+  flood: { fema: string | null; storm: (number | null)[] | null; sandy?: boolean | "part" | null } | null;
   asOf: string | null;
 }
 
@@ -128,6 +136,8 @@ export interface CompareRow {
 export interface CompareView {
   preset: { id: string; title: string; notYet: string[] };
   entities: CompareEntity[];
+  /** Asked-for places the city's files don't have, in the order asked. */
+  notFound: { ref: EntityRef; title: string; why: string }[];
   groups: { title: string; rows: CompareRow[] }[];
   /** "12 months to Oct 2026": the window every lot lane uses. */
   lotWindow: string | null;
@@ -225,18 +235,18 @@ async function acs(): Promise<AcsSet | undefined> {
 async function areaDenoms(
   grain: "tract" | "nta" | "zip",
   id: string,
-): Promise<Record<Denom, number | null>> {
+): Promise<Record<Denom, number | null> & { busy: number | null }> {
   const set = await acs();
   const row = set?.[grain][id];
   const homes = set ? acsValue(set, row, "housing_units").e : null;
   const residents = set ? acsValue(set, row, "population").e : null;
-  if (homes != null) return { homes, residents };
+  if (homes != null) return { homes, residents, busy: set ? jobsPerResident(set, grain, id) : null };
   const bf = grain === "nta" ? undefined : await buildingsFiles();
   const p = bf?.places ? `${bf.places}${grain}/${id}.json` : undefined;
   const lots = p
     ? await immutable(p, () => json<PlaceLots>(p)).catch(() => undefined)
     : undefined;
-  return { homes: lots?.units ?? null, residents };
+  return { homes: lots?.units ?? null, residents, busy: set ? jobsPerResident(set, grain, id) : null };
 }
 
 type SchoolsSet = { schools: Record<string, SchoolRow> };
@@ -268,7 +278,7 @@ function stormOfLot(v: unknown, idx: LotFactsIndex): (number | null)[] | null {
   return keys.map((k, i) => (missing.has(k) ? null : (known?.[i] ?? 0)));
 }
 
-async function lotNear(bbl: string, at: [number, number] | null = null): Promise<LotNear | null> {
+export async function lotNear(bbl: string, at: [number, number] | null = null): Promise<LotNear | null> {
   const m = await manifest("lotfacts").catch(() => undefined);
   const idxP = m?.files?.index,
     lotsP = m?.files?.lots;
@@ -332,7 +342,7 @@ async function lotNear(bbl: string, at: [number, number] | null = null): Promise
     schools,
     station:
       s && typeof stm === "number"
-        ? { name: s[0], routes: s[1], m: stm }
+        ? { name: s[0], routes: s[1], m: stm, id: String(st) }
         : null,
     park: park(f("park"), f("park_m")),
     largePark: park(f("large_park"), f("large_park_m")),
@@ -340,6 +350,8 @@ async function lotNear(bbl: string, at: [number, number] | null = null): Promise
       ? {
           fema: typeof f("fema") === "string" ? (f("fema") as string) : null,
           storm: stormOfLot(f("storm"), idx),
+          // Inside the 2012 surge (NYC's Sandy inundation zone); null on builds without the column.
+          sandy: idx.fields.includes("sandy") ? (f("sandy") === 2 ? "part" : f("sandy") === 1) : null,
         }
       : null,
     asOf: dates[dates.length - 1] ?? null,
@@ -389,6 +401,7 @@ async function entityOf(
           title: `Lot ${ref.id}`,
           where: BOROUGH[ref.id[0]!] ?? "",
           href: `/b/${ref.id}`,
+          gone: b.missing !== "data",
           missing:
             b.missing === "data"
               ? "Building files are not built on this server, so only area figures can be shown."
@@ -397,12 +410,16 @@ async function entityOf(
       };
     }
     const { lot, place } = b;
+    // An official landmark goes by its name, the same as its building page (QA-206): "Empire State
+    // Building", with the tax lot's "338 5th Avenue" beside it.
+    const named = lotName(b.status);
     return {
       b,
       e: {
         ref,
         key,
-        title: buildingTitle(b),
+        title: named ?? buildingTitle(b),
+        ...(named ? { listed: buildingTitle(b) } : {}),
         where: [place.ntaName, `${place.borough}${lot.z ? ` ${lot.z}` : ""}`]
           .filter(Boolean)
           .join(", "),
@@ -447,6 +464,7 @@ async function entityOf(
           where: "",
           href: `/t/${ref.id}`,
           missing: "No census tract with this code.",
+          gone: !!pl,
         },
       };
     const nta = { id: t[1], name: pl?.nta[t[1]]?.[0] ?? t[1] };
@@ -473,6 +491,7 @@ async function entityOf(
           where: "",
           href: `/n/${ref.id}`,
           missing: "No neighborhood with this code.",
+          gone: !!pl,
         },
       };
     return {
@@ -523,9 +542,13 @@ function areaFor(
 export async function loadCompare(
   refs: EntityRef[],
   preset: Preset,
+  /** The addresses asked for, one per ref (?n=): each home is named by its own (names.ts). */
+  names?: string[],
 ): Promise<CompareView> {
-  const loaded = await Promise.all(refs.map(entityOf));
-  const entities = loaded.map((x) => x.e);
+  const all = await Promise.all(refs.map(entityOf));
+  // Homes the city's files don't have are named once and left out, so nothing is compared against an empty dossier.
+  const { kept: loaded, notFound, refs: keptRefs, names: keptNames } = dropGone(all, refs, names);
+  const entities = keptNames ? nameEntities(loaded.map((x) => x.e), keptRefs, keptNames) : loaded.map((x) => x.e);
   const bf = await buildingsFiles();
   const buildings = !!bf;
   const lanesMeta =
@@ -562,7 +585,12 @@ export async function loadCompare(
     const self = e.ref.kind as Grain;
     const usable = published.filter(
       (g) =>
-        g !== "lot" || (b && def.lane && known.has(def.lane.split(":")[0]!)),
+        g !== "lot" ||
+        (b &&
+          def.lane &&
+          known.has(def.lane.split(":")[0]!) &&
+          // A lane by type ("hpdcomp:HEAT/HOT WATER") only where the files split by type; else the tract's.
+          (!def.lane.includes(":") || Object.keys(b.lot.e).some((k) => k.startsWith(`${def.lane!.split(":")[0]}:`)))),
     );
     const r0 = resolveGrain(self, usable);
     if (!r0) return null;
@@ -573,6 +601,9 @@ export async function loadCompare(
       def.denominator === "homes" || def.denominator === "residents"
         ? def.denominator
         : null;
+    // A lot with no homes has no home to measure: the tract's heat complaints or bedbugs would read as
+    // the building's (QA-201, the Empire State Building's "Heat and hot water problems 22").
+    if (self === "lot" && r.grain !== "lot" && denom === "homes" && b && !(b.lot.u ?? 0)) return null;
     if (r.grain === "lot") {
       const v = laneSum(b!.lot.e[def.lane!], end - 11, end);
       // A building's residents aren't published; its homes are, so a lot rate is always per home.
@@ -588,7 +619,7 @@ export async function loadCompare(
         window: lotWindow ?? "",
         typical: null,
         pctile: null,
-        href: `/b/${e.ref.id}#strip`,
+        href: laneHref(e.ref.id, def.lane),
         months: Array.from({ length: 12 }, (_, k) => laneSum(b!.lot.e[def.lane!], end - 11 + k, end - 11 + k)),
       };
     }
@@ -605,12 +636,16 @@ export async function loadCompare(
         : dn.homes != null
           ? "homes"
           : null;
-    const base = use ? dn![use] : null;
+    // Too few residents or homes for a rate to mean anything (a tract of offices: "159 felonies per
+    // 1,000 residents", QA-201): the bare count instead, as the area pages do.
+    // In a business district a rate per resident counts the commuters (ADR 0032): the bare count, said why.
+    const busy = use === "residents" && (dn!.busy ?? 0) >= BUSY_RATIO ? dn!.busy : null;
+    const base = use && !busy && (dn![use] ?? 0) >= MIN_DENOMINATOR[use] ? dn![use] : null;
     return {
       v,
       per: perThousand(v, base),
       base,
-      denom: use,
+      denom: base != null ? use : null,
       grain: r.grain,
       via: r.via,
       area,
@@ -618,6 +653,7 @@ export async function loadCompare(
       typical: c.median,
       pctile: i == null ? null : percentileOf(c.sorted, v),
       href: mapHref(def.dataset!, def.cat, r.grain, area.id),
+      ...(busy ? { busy } : {}),
     };
   };
 
@@ -643,6 +679,7 @@ export async function loadCompare(
   return {
     preset: { id: preset.id, title: preset.title, notYet: preset.notYet ?? [] },
     entities,
+    notFound,
     groups: groups.filter((g) => g.rows.length),
     lotWindow,
     lotMonths: end ? Array.from({ length: 12 }, (_, k) => monthShort(end - 11 + k).split(" ")[0]!) : [],
@@ -688,7 +725,7 @@ async function worthOf(entities: CompareEntity[], preset: Preset) {
       const items = pickWorth(cands, skip).map(({ s, scope }) => {
         const [ds, cat] = s.m.split(".");
         return scope === "building"
-          ? { m: s.m, text: lotStandoutSentence(s), facts: lotStandoutFacts(s), href: `/b/${lot}#strip`, bad: isNegative(s), scope }
+          ? { m: s.m, text: lotStandoutSentence(s), facts: lotStandoutFacts(s), href: laneHref(lot!, s.m), bad: isNegative(s), scope }
           : { m: s.m, text: standoutSentence(s, at!.level), facts: standoutFacts(s), href: mapHref(ds!, cat, at!.level, at!.id), bad: isNegative(s), scope };
       });
       const also = isStandoutArea(area) ? (area.breaks[0]?.text ?? null) : null;

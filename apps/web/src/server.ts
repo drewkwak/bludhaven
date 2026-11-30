@@ -11,6 +11,7 @@ import { crawlResponse } from "./features/seo/crawl.server";
 import { siteFor } from "./features/seo/site.server";
 import { posterResponse } from "./features/poster/poster.server";
 import { placeMapResponse, streetMapResponse } from "./features/dossier/stage/streetmap.server";
+import { groundResponse } from "./features/owners/ground.server";
 import { blockFile } from "./features/dossier/data.server";
 import { vitalsResponse } from "./features/perf/field.server";
 import { withTiming } from "./lib/timing.server";
@@ -18,6 +19,12 @@ import { eventsResponse } from "./features/analytics/log.server";
 import { opsGate } from "./features/analytics/access.server";
 import { reportHtml, type Report } from "./features/analytics/report";
 import { applySecurityHeaders, makeNonce } from "./security";
+import { trafficResponse } from "./features/traffic/live.server";
+import { LIVE_PATH } from "./lib/traffic";
+import { subwayResponse } from "./features/subway/live.server";
+import { SUBWAY_LIVE_PATH } from "./lib/gtfsrt";
+import { sponsorResponse } from "./features/money/money.server";
+import { toSiteOrigin } from "./lib/siteOrigin";
 
 export { AskLedger } from "./ask/ledger";
 
@@ -28,6 +35,16 @@ const d1 = (): Db => ({
   all: async <T,>(sql: string, params: unknown[]) => ((await bindings.DB!.prepare(sql).bind(...params).all<T>()).results ?? []) as T[],
 });
 let api: ReturnType<typeof makeApp> | undefined;
+
+/**
+ * A published file's content type. The extension wins for the types a page uses directly: an SVG
+ * uploaded as application/octet-stream (some uploaders' default) would otherwise not draw at all.
+ */
+function pubType(path: string, stored: string | undefined) {
+  if (path.endsWith(".svg")) return "image/svg+xml";
+  if (path.endsWith(".json")) return "application/json";
+  return stored ?? "application/octet-stream";
+}
 
 async function servePub(req: Request, path: string): Promise<Response | undefined> {
   const b = bucket();
@@ -40,11 +57,18 @@ async function servePub(req: Request, path: string): Promise<Response | undefine
   const hashed = /\.[0-9a-f]{8}\.[a-z]+$/.test(path) || path.startsWith("manifests/") || path.startsWith("profiles/") || path.startsWith("buildings/") || path.startsWith("owners/");
   return new Response(obj.body, {
     headers: {
-      "content-type": obj.httpMetadata?.contentType ?? (path.endsWith(".json") ? "application/json" : path.endsWith(".svg") ? "image/svg+xml" : "application/octet-stream"),
+      "content-type": pubType(path, obj.httpMetadata?.contentType),
       "cache-control": hashed ? "public, max-age=31536000, immutable" : "public, max-age=60",
       etag: obj.httpEtag,
     },
   });
+}
+
+const ASSET_TYPES: Record<string, string> = { js: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8", woff2: "font/woff2", svg: "image/svg+xml", wasm: "application/wasm" };
+async function oldAsset(name: string): Promise<Response> {
+  const obj = /^[\w.-]+$/.test(name) ? await bucket()?.get(`app/assets/${name}`) : null;
+  if (!obj) return new Response("not found", { status: 404, headers: { "cache-control": "no-store" } });
+  return new Response(obj.body, { headers: { "content-type": ASSET_TYPES[name.split(".").pop()!] ?? "application/octet-stream", "cache-control": "public, max-age=31536000, immutable", etag: obj.httpEtag } });
 }
 
 /**
@@ -66,6 +90,8 @@ async function opsResponse(req: Request, md: boolean): Promise<Response> {
 export default createServerEntry({
   async fetch(req) {
     const url = new URL(req.url);
+    const moved = toSiteOrigin(url, (env as { SITE_ORIGIN?: string }).SITE_ORIGIN);
+    if (moved) return Response.redirect(moved, 301);
     const nonce = makeNonce();
     const res = await route(req, url, nonce);
     // Development runs Vite's own inline scripts, so the policy applies to built Workers only.
@@ -83,9 +109,16 @@ async function route(req: Request, url: URL, nonce: string): Promise<Response> {
     if (url.pathname === "/api/v1/ask/status") return askStatus();
     if (url.pathname === "/api/v1/vitals" && req.method === "POST") return vitalsResponse(req);
     if (url.pathname === "/api/v1/events" && req.method === "POST") return eventsResponse(req);
+    if (url.pathname === "/api/v1/sponsor" && req.method === "GET") return sponsorResponse();
     if (url.pathname === "/ops/questions" || url.pathname === "/ops/questions.md") return opsResponse(req, url.pathname.endsWith(".md"));
     if (url.pathname === "/api/v1/ask/pool/stripe" && req.method === "POST") return handleStripe(req);
+    if ((url.pathname === LIVE_PATH || url.pathname.startsWith(`${LIVE_PATH}/`)) && req.method === "GET") return trafficResponse(url.pathname.slice(LIVE_PATH.length));
+    if (url.pathname.startsWith(`${SUBWAY_LIVE_PATH}/`) && req.method === "GET") return subwayResponse(url.pathname.slice(SUBWAY_LIVE_PATH.length), url.searchParams);
     if (url.pathname.startsWith("/api/v1/") && bindings.DB) return (api ??= makeApp(d1)).fetch(req);
+    // A hashed file from an earlier build, asked for by a tab opened before the last deploy. Static
+    // assets answer the current build's files before the Worker runs; every build's files are also
+    // copied to the bucket (deploy-workers.yml), so an old tab's code-split chunk still loads.
+    if (url.pathname.startsWith("/assets/")) return oldAsset(url.pathname.slice(8));
     if (url.pathname.startsWith("/pub/")) {
       const r = await servePub(req, url.pathname.slice(5));
       if (r) return r;
@@ -93,6 +126,7 @@ async function route(req: Request, url: URL, nonce: string): Promise<Response> {
     if (url.pathname === "/poster.svg") return posterResponse(req);
     if (url.pathname === "/streetmap.svg") return streetMapResponse(req, blockFile);
     if (url.pathname === "/placemap.svg") return placeMapResponse(req);
+    if (url.pathname === "/ground.svg") return groundResponse(req);
     const site = siteFor(req.url);
     const crawl = await crawlResponse(url.pathname, site);
     if (crawl) return crawl;

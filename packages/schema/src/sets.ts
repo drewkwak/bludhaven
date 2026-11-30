@@ -64,7 +64,12 @@ export interface RestaurantsIndex {
 // ── acs: denominators from the American Community Survey 5-year estimates ─────────────────────────
 // files.set -> AcsSet.
 
-export const ACS_FIELD_NAMES = ["population", "housing_units", "occupied", "vacant", "owner_occupied", "renter_occupied", "households", "median_household_income"] as const;
+export const ACS_FIELD_NAMES = [
+  "population", "housing_units", "occupied", "vacant", "owner_occupied", "renter_occupied", "households", "median_household_income",
+  // Hispanic or Latino origin by race (B03002): Hispanic of any race, then each race alone, not Hispanic.
+  // They sum to population. Sets published before these were added lack them (acsValue reads null).
+  "hispanic", "nh_white", "nh_black", "nh_asian", "nh_aian", "nh_nhpi", "nh_other", "nh_two_or_more",
+] as const;
 export type AcsFieldName = (typeof ACS_FIELD_NAMES)[number];
 
 /** [estimate, margin, estimate, margin, ...] in AcsSet.fields order; a margin is the 90% half-width; null where unpublished. */
@@ -85,6 +90,22 @@ export interface AcsSet {
   city: { nyc: AcsRow };
   /** How median household income was made and where it is capped (ADR 0021). Absent in sets before it. */
   income?: AcsIncome;
+  /**
+   * Jobs located in each place (LEHD LODES workplace counts, all jobs), so a rate per resident can be
+   * read against who is actually there by day (ADR 0032). Absent in sets before it, or when LODES
+   * could not be read; a place missing from a map has no jobs on file.
+   */
+  jobs?: AcsJobs;
+}
+
+export interface AcsJobs {
+  /** e.g. "LODES 8 WAC 2022". */
+  source: string;
+  year: number;
+  tract: Record<string, number>;
+  nta: Record<string, number>;
+  zip: Record<string, number>;
+  city: { nyc: number };
 }
 
 /**

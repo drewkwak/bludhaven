@@ -12,6 +12,8 @@ import { pubJson } from "../../lib/pub";
 import { railScale } from "../../lib/rail";
 import type { Nav } from "../shell/Workspace";
 import { Answer, num, Rail, s } from "./Answer";
+import { lowerName } from "../../lib/lowerName";
+import { useAnswerMap } from "../../lib/answerPaint";
 
 const SHOWN = 12;
 const COLS = "20px minmax(0,1fr) 112px";
@@ -49,9 +51,20 @@ export function HealthRank({ ind, measure, low = false, boot, nav, ask }: { ind:
       : Object.entries(d.idx.zip_uhf).filter(([, u]) => u === id).map(([zip]) => `zip:${zip}`);
     if (sel.length) nav({ layers: ["boro" as LayerId], sel, level: d.geo === "CD" ? "nta" : "zip", rank: undefined, steps: [], query: undefined }, { push: true });
   };
+  // The map shows the indicator (QA-89): each neighborhood (or ZIP code) colored by its district's value.
+  useAnswerMap(d ? (() => {
+    const by = new Map(d.rows.map((r) => [r.id, r.v]));
+    const pairs = d.geo === "CD" ? Object.entries(d.idx.nta_cd) : Object.entries(d.idx.zip_uhf);
+    const values = Object.fromEntries(pairs.flatMap(([place, g]) => (by.has(g) ? [[place, by.get(g)!]] : [])));
+    return Object.keys(values).length ? {
+      kind: "areas" as const, level: d.geo === "CD" ? "nta" as const : "zip" as const, values, digits: 1, title: d.indicator.name.split(" (")[0]!,
+      unit: `${d.meas.display || d.meas.type}, ${d.period}, each ${d.geo === "CD" ? "neighborhood" : "ZIP code"} shows its ${d.geo === "CD" ? "community district" : "health neighborhood"}'s value`,
+      high: low ? "worse" : "higher", low: "lower",
+    } : null;
+  })() : null, [d, low]);
   const shown = d?.rows.slice(0, SHOWN) ?? [];
   const top = shown[0];
-  const what = d ? d.indicator.name.replace(/\s*\(([^)]+)\)/, " among $1").toLowerCase() : "";
+  const what = d ? lowerName(d.indicator.name.replace(/\s*\(([^)]+)\)/, " among $1")) : "";
   const times = top && d?.city ? top.v / d.city : undefined;
   const tied = top && d ? d.rows.filter((r) => r.v === top.v).length : 0;
   const hi = low ? "lowest" : "highest";
@@ -60,13 +73,13 @@ export function HealthRank({ ind, measure, low = false, boot, nav, ask }: { ind:
       label={d?.indicator.name ?? "Health by neighborhood"}
       kick={`Rank · ${d ? `${d.meas.type.toLowerCase()}${unit === "%" ? "" : unit}` : "health"} · ${d ? GEO_WORD[d.geo] : "districts"}${d ? ` · ${d.period}` : ""}`}
       headline={top && d ? (
-        tied > 1 ? <>{tied} {GEO_WORD[d.geo]} tie for the {hi} {d.indicator.name.toLowerCase()} at {fmt(top.v)}{unit === "%" ? "" : unit}, {name(top.id)} among them{d.city != null ? `; across the city it is ${fmt(d.city)}` : ""}.</>
-        : level ? <>{name(top.id)} ranks {hi} on {d.indicator.name.toLowerCase()}: {fmt(top.v)}{d.city != null ? `, against ${fmt(d.city)} across the city` : ""}.</>
+        tied > 1 ? <>{tied} {GEO_WORD[d.geo]} tie for the {hi} {lowerName(d.indicator.name)} at {fmt(top.v)}{unit === "%" ? "" : unit}, {name(top.id)} among them{d.city != null ? `; across the city it is ${fmt(d.city)}` : ""}.</>
+        : level ? <>{name(top.id)} ranks {hi} on {lowerName(d.indicator.name)}: {fmt(top.v)}{d.city != null ? `, against ${fmt(d.city)} across the city` : ""}.</>
         : <>{name(top.id)} has the city's {hi} rate of {what}: {fmt(top.v)}{unit}{d.city != null ? `, against ${fmt(d.city)} across the city${times && times >= 1.5 ? ` (${times.toFixed(1)}×)` : ""}` : ""}.</>
       ) : "Health by neighborhood"}
       lede={d === undefined ? "Reading the Health Department's data…" : d === null ? "This indicator isn't published by place yet."
         : <>{d.indicator.about ? `${d.indicator.about} ` : ""}{d.meas.type}{unit && unit !== "%" ? unit : ""}, {d.period}, for {d.rows.length} {GEO_WORD[d.geo]}, {hi} first.{/age-adjusted/i.test(d.meas.type) ? " Age-adjusted, so places with older or younger residents compare fairly." : ""} Each rail is every district: the notch is the median.</>}
-      note={d ? <>From the Health Department's Environment and Health Data Portal{d.meas.geos.includes("CD") ? "" : "; UHF neighborhoods are groups of ZIP codes the Health Department reports by"}. A district's rate covers all of its neighborhoods, so a row selects them together.</> : undefined}
+      note={d ? <>From the Health Department's Environment and Health Data Portal{d.meas.geos.includes("CD") ? "" : "; UHF neighborhoods are groups of ZIP codes the Health Department reports by"}.</> : undefined}
       next={top && d && ask ? [
         { label: `Map ${name(top.id)}`, go: () => go(top.id) },
         ...d.siblings.map((x) => ({ label: x.name, go: () => ask(`${x.name} by neighborhood`) })),

@@ -49,7 +49,7 @@ export function WorthKnowing({ level, id, name, boot, nav, skip, lead }: { level
         ))}
       </ul>
       {a?.breaks.length ? <p {...stylex.props(s.facts)}>Also found here: {a.breaks[0]!.text}</p> : null}
-      <p {...stylex.props(s.note)}>Compared with every {level === "nta" ? "neighborhood" : level === "zip" ? "ZIP code" : "tract"} in its borough, per home. Counts are records, not conditions: more inspections can mean more attention.</p>
+      <p {...stylex.props(s.note)}>Per home, vs every {level === "nta" ? "neighborhood" : level === "zip" ? "ZIP code" : "tract"} in its borough. Records, not conditions.</p>
     </aside>
   );
 }
@@ -75,8 +75,8 @@ export function StandoutsTop({ boot, places, nav, ask }: { boot: Boot; places: P
       kick="Worth knowing · every neighborhood × every measure"
       headline={first ? <>The strangest pattern right now: {name(first.id)} has {first.s.borough === "Bronx" ? "the Bronx" : first.s.borough}'s highest rate of {measureWords(first.s.label)}, {first.s.ratio.toFixed(1)} times the borough's.</> : "The strangest patterns in the data"}
       lede={top === undefined ? "Reading tonight's scan…" : top === null ? "Tonight's scan isn't published yet."
-        : "Each night every neighborhood is measured on every count the site publishes, against the rest of its borough. These stood furthest apart, were as far apart the year before, and pass a test for chance across tens of thousands of comparisons. One per dataset."}
-      note={top?.length ? "Counts are records, not conditions: a place can stand out because an agency books its records there, or inspects it more. Each one opens the map with the place selected, where the records are." : undefined}
+        : "Biggest gaps vs the rest of the borough, two years running, beyond chance. One per dataset."}
+      note={top?.length ? "Records, not conditions: more inspections can mean more records." : undefined}
       next={ask && top ? [{ label: "What changed this month", go: () => ask("what changed this month") }, { label: "Biggest findings", go: () => ask("what's new in the data") }] : undefined}
     >
       {top?.length ? (

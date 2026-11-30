@@ -8,7 +8,8 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { Boot } from "../../lib/boot";
 import { loadManifest, useAsync, type Places } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
-import { airRank, heatGroups, type EnvSet } from "../../lib/environment";
+import { airRank, envPaint, heatGroups, type EnvSet } from "../../lib/environment";
+import { useAnswerMap } from "../../lib/answerPaint";
 import { railScale } from "../../lib/rail";
 import type { Nav } from "../shell/Workspace";
 import { Answer, Rail, s } from "./Answer";
@@ -22,6 +23,7 @@ export function EnvironmentRank({ cat, boot, places, nav, ask }: { cat: string; 
     const m = await loadManifest(boot.root, boot.datasets, "environment");
     return m?.files?.set ? pubJson<EnvSet>(m.files.set) : null;
   }, []).data;
+  useAnswerMap(set ? envPaint(set, cat) : null, [set, cat]);
   const pick = (sel: string[], level: "nta" | "zip") => nav({ sel, level, rank: undefined, steps: [], query: undefined }, { push: true });
   const next = (skip: string) => (ask ? [["pm25", "Fine particles", "where is pm2.5 worst"], ["no2", "Nitrogen dioxide", "where is no2 worst"], ["hvi", "Heat risk", "hottest neighborhoods in summer"]]
     .filter(([k]) => k !== skip).map(([, label, q]) => ({ label: label!, go: () => ask(q!) })) : undefined);
@@ -36,8 +38,8 @@ export function EnvironmentRank({ cat, boot, places, nav, ask }: { cat: string; 
         label="Heat vulnerability"
         kick="Heat · ZIP codes · Heat Vulnerability Index"
         headline={five ? <>Summer heat is most dangerous in {n5} ZIP codes, most of them in {five.boroughs[0]![0]}.</> : "Where summer heat is most dangerous"}
-        lede="DOHMH's Heat Vulnerability Index scores each ZIP code from 1 to 5 on surface temperature, green space, air conditioning, and residents' age, income and health. Level 5 is where heat waves send the most people to hospital. Choose a ZIP to select it on the map."
-        note="The index measures who is hurt by heat, not the temperature alone; it is published by ZIP, so it can't be read block by block."
+        lede="DOHMH Heat Vulnerability Index, 1–5 by ZIP. 5: most heat hospitalizations."
+        note="Measures who is hurt by heat, not temperature. ZIP level only."
         next={next("hvi")}
       >
         {g.filter((x) => x.level >= 4).map((x) => (
@@ -68,7 +70,7 @@ export function EnvironmentRank({ cat, boot, places, nav, ask }: { cat: string; 
       kick={`Rank · community districts · ${short} · ${r.year}`}
       headline={top ? <>{short} is worst in {top.name}: {fmt(top.v)} {unit}{r.city != null ? `, against ${fmt(r.city)} for the city` : ""}.</> : `${name}, worst community districts`}
       lede={`${kind} in ${r.year} from the NYC Community Air Survey, in ${unit}.${r2 ? ` ${set.measures[key === "no2" ? "pm25" : "no2"]?.[0]} beside it.` : ""} Each rail is every district: the notch is the median. Choose a district to select its neighborhoods.`}
-      note="Survey values are modeled annual means for whole districts; streets beside highways and truck routes run higher than their district."
+      note="Modeled annual district means; streets by highways run higher."
       next={next(key)}
     >
       <ol {...stylex.props(s.rows)}>

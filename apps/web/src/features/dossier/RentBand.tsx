@@ -22,7 +22,9 @@ export function RentBand({ rent, label = "This place" }: { rent: RentSeries; lab
   const idx = new Map(rent.points.map((p, i) => [p.year, i]));
   const refs = (rent.compare ?? []).map((c) => ({ ...c, at: (y: number) => c.values[idx.get(y) ?? -1] ?? null }));
   const refVals = refs.flatMap((r) => pts.map((p) => r.at(p.year))).filter((v): v is number => v != null);
-  const lo = Math.min(...have.map((p) => p.v! - (p.m ?? 0)), ...refVals);
+  // Rent is never below $0, whatever the margin says (a 70-resident tract's band ran to −$5,000).
+  const low = (p: { v: number | null; m?: number | null }) => Math.max(0, p.v! - (p.m ?? 0));
+  const lo = Math.min(...have.map(low), ...refVals);
   const hi = Math.max(...have.map((p) => p.v! + (p.m ?? 0)), ...refVals);
   const step = niceStep((hi - lo) / 3);
   const y0 = Math.floor(lo / step) * step, y1 = Math.ceil(hi / step) * step;
@@ -46,7 +48,7 @@ export function RentBand({ rent, label = "This place" }: { rent: RentSeries; lab
   const runs = runsOf(own);
   const band = runs.map((r) => {
     const up = r.map((y) => { const p = byYear.get(y)!; return `${X(y).toFixed(1)},${Y(p.v! + (p.m ?? 0)).toFixed(1)}`; });
-    const dn = [...r].reverse().map((y) => { const p = byYear.get(y)!; return `${X(y).toFixed(1)},${Y(p.v! - (p.m ?? 0)).toFixed(1)}`; });
+    const dn = [...r].reverse().map((y) => { const p = byYear.get(y)!; return `${X(y).toFixed(1)},${Y(low(p)).toFixed(1)}`; });
     return `M${[...up, ...dn].join("L")}Z`;
   }).join("");
   const lineOf = (get: (y: number) => number | null) =>
@@ -116,7 +118,7 @@ export function RentBand({ rent, label = "This place" }: { rent: RentSeries; lab
         {have.map((p) => (
           <i key={p.year} {...stylex.props(s.dot, p === at && s.dotOn, p.top && s.dotTop)} style={{ left: `${(X(p.year) / W) * 100}%`, top: `${Y(p.v!)}px` }} />
         ))}
-        {yearTicks.map((p) => <span key={p.year} {...stylex.props(s.xl, p.year === at.year && s.xlOn)} style={{ left: `${(X(p.year) / W) * 100}%` }}>{p.period}</span>)}
+        {yearTicks.map((p) => <span key={p.year} {...stylex.props(s.xl, p.year === yr0 && s.xlFirst, p.year === yr1 && s.xlLast, p.year === at.year && s.xlOn)} style={{ left: `${(X(p.year) / W) * 100}%` }}>{p.period}</span>)}
         <div {...stylex.props(s.hit)} tabIndex={0} role="slider" aria-label="Rent by five-year estimate"
           aria-valuemin={years[0]} aria-valuemax={years[years.length - 1]} aria-valuenow={at.year}
           aria-valuetext={`${at.period}: ${usd(at.v!)}${at.m != null ? ` plus or minus ${usd(at.m)}` : ""}`}
@@ -139,10 +141,12 @@ const s = stylex.create({
   key: { display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: "20px", rowGap: "4px", minHeight: "22px", marginBottom: "10px",
     fontSize: t.sm, color: color.fg2, fontVariantNumeric: "tabular-nums" },
   when: { color: color.fg, fontWeight: t.w500, minWidth: "56px" },
-  item: { display: "inline-flex", alignItems: "baseline", gap: "6px", whiteSpace: "nowrap" },
-  val: { color: color.fg, fontWeight: t.w500 },
+  // An item wraps between its parts on a narrow panel ("this tract is 12% higher" drops to its own
+  // line) instead of running past the edge; each part stays whole.
+  item: { display: "inline-flex", flexWrap: "wrap", alignItems: "baseline", columnGap: "6px", rowGap: "2px", minWidth: 0 },
+  val: { color: color.fg, fontWeight: t.w500, whiteSpace: "nowrap" },
   valRef: { color: color.fg2 },
-  dim: { color: color.fg3 },
+  dim: { color: color.fg3, whiteSpace: "nowrap" },
   sw: { alignSelf: "center", overflow: "visible" },
   swOwn: { stroke: color.fg, strokeWidth: 1.75 },
   swRef: { stroke: color.fg2, strokeWidth: 1.25 },
@@ -156,6 +160,9 @@ const s = stylex.create({
   cursor: { stroke: color.fg3, strokeWidth: 1 },
   yl: { position: "absolute", left: "-52px", width: "44px", textAlign: "right", fontSize: t.xs, color: color.fg3, fontVariantNumeric: "tabular-nums" },
   xl: { position: "absolute", bottom: 0, transform: "translateX(-50%)", fontSize: t.xs, color: color.fg3, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+  // The end labels sit inside the chart, so the last period ("2020–24") never spills past the panel.
+  xlFirst: { transform: "none" },
+  xlLast: { transform: "translateX(-100%)" },
   xlOn: { color: color.fg },
   dot: { position: "absolute", width: "5px", height: "5px", marginLeft: "-2.5px", marginTop: "-2.5px", borderRadius: "50%", backgroundColor: color.fg2, pointerEvents: "none" },
   dotOn: { width: "7px", height: "7px", marginLeft: "-3.5px", marginTop: "-3.5px", backgroundColor: color.fg },

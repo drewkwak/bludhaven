@@ -12,6 +12,9 @@ import { pct, SHARE_WORDS, shareKey, shareRows } from "../../lib/share";
 import type { Nav } from "../shell/Workspace";
 import { Answer, Rail, s } from "./Answer";
 import { WorthKnowing } from "./WorthKnowing";
+import { lowerName } from "../../lib/lowerName";
+import { useAnswerMap, useRowHover } from "../../lib/answerPaint";
+import { rankablePlace } from "../../lib/view";
 
 const SHOWN = 12;
 const COLS = "20px minmax(0,1fr) 112px";
@@ -27,20 +30,27 @@ export function ShareRank({ dataset, cats, q = "", boot, places, nav, ask }: { d
     const [all, ...parts] = await Promise.all([undefined, ...cats].map((c) => eventFrame(m, 9999, c, undefined, level)));
     if (!all || all.level !== level || parts.some((p) => !p || p.level !== level)) return null;
     const val = (f: NonNullable<typeof all>) => f.frame.areas.map((a) => a.value);
-    const rows = shareRows(all.frame.ids, val(all), parts.map((p) => val(p!)), MIN[level]);
+    // Places people live only (QA-91): Jamaica Bay's parkland led "where are trees dying".
+    const rows = shareRows(all.frame.ids, val(all), parts.map((p) => val(p!)), MIN[level]).filter((r) => rankablePlace(level, r.id, (t) => places?.tract[t]?.[1]));
     const h = m.headline as { city?: { values?: number[] }; cityByCategory?: Record<string, number[]> } | undefined;
     const cityAll = h?.city?.values?.at(-1);
     const cityPart = cats.reduce((a, c) => a + (h?.cityByCategory?.[c]?.at(-1) ?? 0), 0);
     const labels = cats.map((c) => all.categories.find((x) => x.key === c)?.label ?? c);
     return { rows, period: all.period, city: cityAll ? cityPart / cityAll : undefined, labels, scale: railScale(rows.map((r) => r.share)) };
-  }, [dataset, cats.join(","), level]).data;
-  const words = SHARE_WORDS[shareKey(dataset, cats)] ?? { what: `${dataset} records`, part: d ? `marked ${d.labels.join(" or ").toLowerCase()}` : "" };
+  }, [dataset, cats.join(","), level, !!places]).data;
+  const words = SHARE_WORDS[shareKey(dataset, cats)] ?? { what: `${dataset} records`, part: d ? `marked ${lowerName(d.labels.join(" or "))}` : "" };
   const name = (id: string) => (level === "nta" ? places?.nta[id]?.[0] : level === "zip" ? `ZIP ${id}` : places?.tract[id]?.[0].replace("Census tract", "Tract")) ?? id;
   const go = (id: string) => nav({ layers: [dataset as LayerId, "boro"], sel: [`${level}:${id}`], level, rank: undefined, steps: [], cat: cats[0], query: undefined }, { push: true });
   const shown = d?.rows.slice(0, SHOWN) ?? [];
   const top = shown[0];
   const times = top && d?.city ? top.share / d.city : undefined;
   const dying = cats.includes("poor");
+  // The map shows the same shares (QA-89), not rent under the answer.
+  const hover = useRowHover();
+  useAnswerMap(d?.rows.length ? {
+    kind: "areas", level, values: Object.fromEntries(d.rows.map((r) => [r.id, Math.round(r.share * 1000) / 10])), digits: 1,
+    title: `Share of ${words.what} ${words.part}`, unit: `% of each ${level === "nta" ? "neighborhood" : level === "zip" ? "ZIP code" : "tract"}'s ${words.what}, ${d.period}`, high: "higher share", low: "lower",
+  } : null, [d, words.what, words.part]);
   return (
     <Answer
       label={`Share of ${words.what}`}
@@ -49,8 +59,8 @@ export function ShareRank({ dataset, cats, q = "", boot, places, nav, ask }: { d
         <>{name(top.id)} has the highest share of {words.what} {words.part}: {pct(top.share)}, {count(top.n)} of {count(top.total)}{d.city != null ? `, against ${pct(d.city)} across the city${times && times >= 1.5 ? ` (${times.toFixed(1)}×)` : ""}` : ""}.</>
       ) : `Where the most ${words.what} are ${words.part}`}
       lede={d === undefined ? `Reading ${words.what}…` : d === null ? `${words.what[0]!.toUpperCase()}${words.what.slice(1)} by category aren't published at this level.`
-        : `The share of each ${level === "nta" ? "neighborhood" : level === "zip" ? "ZIP code" : "tract"}'s ${words.what} ${words.part}, among ${d.rows.length} ${WORD[level]} with at least ${MIN[level]}. Each rail is every one of them: the notch is the median.`}
-      note={words.note ?? (d ? "A share depends on what was counted: places with few records swing more, so small ones are left out." : undefined)}
+        : `The share of each ${level === "nta" ? "neighborhood" : level === "zip" ? "ZIP code" : "tract"}'s ${words.what} ${words.part}, ${d.rows.length} ${WORD[level]} with ${MIN[level]}+. Notch: median.`}
+      note={words.note ?? (d ? "Places with few records are left out." : undefined)}
       next={top && ask ? [
         { label: `Map ${name(top.id)}`, go: () => go(top.id) },
         dying ? { label: "Healthiest trees instead", go: () => ask(`where are street trees healthiest`) } : { label: "Where trees are dying", go: () => ask(`where are street trees dying`) },
@@ -62,7 +72,7 @@ export function ShareRank({ dataset, cats, q = "", boot, places, nav, ask }: { d
           <ol {...stylex.props(s.rows)}>
             {shown.map((r, i) => (
               <li key={r.id}>
-                <button type="button" onClick={() => go(r.id)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: COLS }}>
+                <button type="button" onClick={() => go(r.id)} {...hover(r.id)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: COLS }}>
                   <span {...stylex.props(s.n)}>{i + 1}</span>
                   <span {...stylex.props(s.who)}>
                     <span {...stylex.props(s.name, i === 0 && s.strong)}>{name(r.id)}</span>

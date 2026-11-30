@@ -11,6 +11,9 @@ export interface DatasetInfo {
   domain?: string;
   /** What one row means, how it was aggregated, and any caveat a reader needs. */
   notes?: string;
+  /** The kind a resident means when they pick this measure (rats, not every inspection). The
+   * Measure menu opens on it; "All kinds" stays one click away. */
+  cat?: string;
 }
 
 const NYC = (id: string) => `https://data.cityofnewyork.us/d/${id}`;
@@ -58,6 +61,11 @@ export const TIER1_DATASETS: Record<string, DatasetInfo> = {
     id: "nypd", name: "NYPD complaints", source: "New York City Police Department (Complaint Data Historic and Year to Date)",
     sourceUrl: NYC("qgea-i56i"), geography: "Census tracts, NTAs, ZIPs", cadence: "Quarterly (historic), quarterly (year to date)", licence: OPEN, domain: "safety",
     notes: "Felony, misdemeanor and violation complaints by the month they began. Complaints NYPD publishes without a location are not on the map. No victim or suspect fields are kept.",
+  },
+  crimetypes: {
+    id: "crimetypes", name: "NYPD crimes by type", source: "New York City Police Department (Complaint Data Historic and Year to Date)",
+    sourceUrl: NYC("qgea-i56i"), geography: "Census tracts, NTAs, ZIPs", cadence: "Quarterly (historic), quarterly (year to date)", licence: OPEN, domain: "safety",
+    notes: "Complaints by year and NYPD offense type (murder, felony assault, robbery, burglary, grand larceny, car theft and the other largest types), since 2014. Rape and other sex crimes are left out because NYPD publishes them without a location; precinct totals include them. Located on a 0.0005 degree grid (about 50 m). No victim or suspect fields are kept.",
   },
   "311x": {
     id: "311x", name: "311 service requests by type", source: "NYC 311 (Service Requests from 2020 to Present)",
@@ -113,6 +121,8 @@ export const TIER1_DATASETS: Record<string, DatasetInfo> = {
     id: "rodents", name: "Rodent inspections", source: "NYC Department of Health and Mental Hygiene",
     sourceUrl: NYC("p937-wjvj"), geography: "Census tracts, NTAs, ZIPs", cadence: "Daily", licence: OPEN, domain: "health",
     notes: "Inspections by month and result (rat activity, passed, and so on).",
+    // Most inspections pass or are routine: counting all of them maps the inspectors, not the rats.
+    cat: "failed-for-rat-activity",
   },
   bedbugs: {
     id: "bedbugs", name: "Bedbug reports", source: "NYC Department of Housing Preservation and Development (Bedbug Reporting)",

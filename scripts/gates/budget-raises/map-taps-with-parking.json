@@ -1,0 +1,9 @@
+{
+  "reason": "Map taps with street cleaning on (#477): the map's click order (points before curbs) and the one-line phone parking key put the places route's map chunk 0.04 KB over 126 KB.",
+  "routes": {
+    "/places": {
+      "js": 1,
+      "total": 1
+    }
+  }
+}

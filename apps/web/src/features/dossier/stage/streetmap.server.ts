@@ -39,9 +39,14 @@ export function streetMap(base: string, center: readonly [number, number], point
 
 const svgHeaders = { "content-type": "image/svg+xml", "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff" };
 
-/** The query a building page puts on its map's URL. Both paths are hashed, so the picture never changes. */
+/**
+ * The query a building page puts on its map's URL. Both paths are hashed, so the data never changes;
+ * `v` is the drawing's own version, raised when the picture's code changes (2: "St James" reads Saint,
+ * not Street), so a year-long cache doesn't keep the old picture.
+ */
+const DRAWING = "2";
 export const streetMapSrc = (bbl: string, tiles: string, lots: string) =>
-  `/streetmap.svg?${new URLSearchParams({ b: bbl, t: tiles, l: lots })}`;
+  `/streetmap.svg?${new URLSearchParams({ b: bbl, t: tiles, l: lots, v: DRAWING })}`;
 
 /** The basemap's tile path from the geo manifest's URL template (tiles/basemap.<hash>/{z}/{x}/{y}.mvt). */
 export const basemapBase = (url: string | undefined) => url?.replace(/\/\{z\}.*$/, "") ?? null;
@@ -53,6 +58,8 @@ export const basemapBase = (url: string | undefined) => url?.replace(/\/\{z\}.*$
 export async function streetMapResponse(req: Request, readBlock: (path: string) => Promise<BlockFile | undefined>): Promise<Response> {
   const q = new URL(req.url).searchParams;
   const bbl = q.get("b") ?? "", base = q.get("t") ?? "", lots = q.get("l") ?? "";
+  // s=2: twice the width and height around the lot, for the map once someone moves it (PanMap).
+  const wide = q.get("s") === "2" ? 2 : 1;
   if (!/^[1-5]\d{9}$/.test(bbl) || !/^tiles\/basemap\.[0-9a-z]+$/.test(base) || !/^buildings\/[\w.-]+\/lots\/$/.test(lots))
     return new Response("bad street map request", { status: 400 });
   try {
@@ -62,7 +69,7 @@ export async function streetMapResponse(req: Request, readBlock: (path: string) 
     const points: MapPoint[] = [{ id: bbl, lon: lot.lon, lat: lot.lat, role: "this", ...(lot.a ? { label: prettyAddress(lot.a) ?? lot.a } : {}) }];
     for (const [k, l] of Object.entries(block!.lots))
       if (k !== bbl && l.lon != null && l.lat != null) points.push({ id: k, lon: l.lon, lat: l.lat, role: "near" });
-    const svg = await streetMap(base, [lot.lon, lot.lat], points);
+    const svg = await streetMap(base, [lot.lon, lot.lat], points, 960 * wide, 640 * wide);
     if (!svg) throw new Error("no basemap tiles for this view");
     return new Response(svg, { headers: svgHeaders });
   } catch (e) {

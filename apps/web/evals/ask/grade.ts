@@ -52,7 +52,10 @@ function gradeExpect(cat: AskCatalog, e: Expect, o: Outcome): Omit<Grade, "unbou
   if (e.cat) {
     const d = ds ? cat.byId.get(ds) : undefined;
     const matching = d?.categories.filter((c) => c.label.toLowerCase().includes(e.cat!) || c.key.toLowerCase().includes(e.cat!)) ?? [];
-    if (!matching.length) dropped.push(`cat ~${e.cat} (no such category in ${ds})`);
+    // A dataset without the category (noise311 for "noise") is right only for all of it: a part of
+    // it ("night") is a narrower answer.
+    if (!matching.length && s.cat) why.push(`cat ${s.cat} ≠ ~${e.cat} (no such category in ${ds})`);
+    else if (!matching.length) dropped.push(`cat ~${e.cat} (no such category in ${ds})`);
     else if (!matching.some((c) => c.key === s.cat)) why.push(`cat ${s.cat ?? "all"} ≠ ~${e.cat}`);
   }
   if (e.place !== undefined) {

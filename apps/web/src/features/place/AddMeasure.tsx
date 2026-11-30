@@ -1,0 +1,112 @@
+// "+ Add a measure" under a single measure mapped in a place: picking one keeps the place and lines
+// the two up side by side (ADR 0028). Loaded only when a place and a dataset are on the map.
+import * as stylex from "@stylexjs/stylex";
+import { useRef, useState } from "react";
+import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
+import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import type { MeasureRef } from "@bludhaven/schema";
+import { canonical, defOf, loadPickable, refKey, relateQuery } from "../../lib/measures";
+import { useAsync } from "../../lib/data";
+import type { LayerId } from "@bludhaven/schema";
+import type { Nav } from "../shell/Workspace";
+import { s as as } from "./Answer";
+
+/**
+ * `at`: where the pair is shown, when it isn't the focus already (a selected tract's neighborhood).
+ * With no `current` (rent on the map, which is not a count), a pick maps that measure in the place,
+ * over the rent, and "+ Add a measure" there lines up a second.
+ */
+export function AddMeasure({ current: shown, place, nav, at }: { current?: MeasureRef; place: string; nav: Nav; at?: Parameters<Nav>[0] }) {
+  const pick = useAsync(loadPickable, []).data ?? [];
+  // The map's "bedbugs" lines up as the units with bedbugs, so the picker offers no second bedbugs.
+  const current = shown ? canonical(shown, pick) : undefined;
+  const [open, setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const have = current ? refKey(current) : "";
+  return (
+    <section aria-label="Add a measure" {...stylex.props(s.wrap)}>
+      <button ref={toggle} type="button" aria-expanded={open} onClick={() => setOpen(!open)} {...stylex.props(s.add)}>
+        <span aria-hidden="true" {...stylex.props(s.plus)}>
+          +
+        </span>{" "}
+        Add a measure to {place}
+      </button>
+      <p {...stylex.props(s.hint)}>
+        {current ? (
+          <>
+            See{" "}
+            {defOf(current, pick).label.toLowerCase().startsWith("hpd")
+              ? defOf(current, pick).label
+              : defOf(current, pick).label.toLowerCase()}{" "}
+            vs another record here.
+          </>
+        ) : (
+          "Map complaints, crime, rats and more over rent."
+        )}
+      </p>
+      {open ? (
+        <div
+          role="group"
+          aria-label="Measures to add"
+          // Escape closes the list only; marked handled so the command line keeps the place (QA-120).
+          onKeyDown={(e) => {
+            if (e.key !== "Escape") return;
+            e.preventDefault();
+            setOpen(false);
+            toggle.current?.focus();
+          }}
+          {...stylex.props(as.next)}
+        >
+          {pick
+            .filter((m) => !current || (refKey(m.ref) !== have && m.ref.dataset !== current.dataset))
+            .map((m) => (
+              <button
+                key={refKey(m.ref)}
+                type="button"
+                onClick={() =>
+                  nav(
+                    current
+                      ? { ...at, query: relateQuery([current, m.ref]) }
+                      : { ...at, layers: [m.ref.dataset as LayerId, "boro"], cat: m.ref.cat, query: undefined },
+                    { push: true },
+                  )
+                }
+                {...stylex.props(as.chip)}
+              >
+                {m.label}
+              </button>
+            ))}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+const s = stylex.create({
+  wrap: {
+    paddingBlock: space.s3,
+    paddingInline: space.s5,
+    borderBottom: `1px solid ${color.rule}`,
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s2,
+  },
+  add: {
+    font: "inherit",
+    fontSize: t.md,
+    color: color.fg,
+    cursor: "pointer",
+    textAlign: "start",
+    backgroundColor: { default: "transparent", ":hover": color.raise },
+    borderWidth: "1px",
+    borderStyle: "dashed",
+    borderColor: color.rule2,
+    paddingBlock: space.s3,
+    paddingInline: space.s3,
+    minHeight: layout.touch,
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+  },
+  plus: { color: color.ice, fontSize: t.lg, marginInlineEnd: space.s1 },
+  hint: { margin: 0, fontSize: t.sm, color: color.fg3, lineHeight: t.lh },
+});

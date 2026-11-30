@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { latestYear, precinctName, rankPrecincts, type PrecinctSet } from "../src/lib/precincts";
+import { latestYear, precinctName, rankPrecincts, setApartBusy, tractValues, type PrecinctSet } from "../src/lib/precincts";
 
 const set: PrecinctSet = {
   precincts: {},
@@ -24,5 +24,19 @@ describe("precinct ranks", () => {
     expect(precinctName("1")).toBe("1st Precinct");
     expect(precinctName("112")).toBe("112th Precinct");
     expect(precinctName("13")).toBe("13th Precinct");
+  });
+});
+
+describe("busy precincts and the map", () => {
+  const rows = rankPrecincts(set, (t) => pop[t] ?? null, "complaints", 2025);
+  test("a precinct with jobs for twice its residents is set apart, with its ratio", () => {
+    const jobs: Record<string, number> = { c: 15000, a: 100 };
+    const { kept, busy } = setApartBusy(rows, set, (t) => jobs[t], 2);
+    expect(kept.map((r) => r.id)).toEqual(["75"]);
+    expect(busy).toEqual([{ id: "1", n: 10, residents: 5000, per1000: 2, jobs: 3 }]);
+    expect(setApartBusy(rows, set, () => undefined, 2).busy).toEqual([]);
+  });
+  test("each tract takes its listed precinct's rate; unlisted precincts' tracts have none", () => {
+    expect(tractValues(set, rows.slice(0, 1))).toEqual({ a: 5, b: 5 });
   });
 });

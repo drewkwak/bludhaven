@@ -32,6 +32,14 @@ export function grainFor(q: string, has: readonly Grain[]): Grain | undefined {
   return asked && has.includes(asked) ? asked : (["nta", "tract", "zip"] as const).find((g) => has.includes(g));
 }
 
+/**
+ * "Illegal parking hotspots", "where are the noise hotspots": where the reports are, ranked by count
+ * (QA-82). A question about residents ("worst for residents", "per person") stays per resident.
+ */
+export function byCountAsked(q: string): boolean {
+  return /\bhot ?spots?\b/i.test(q) && !/\b(residents?|per (person|capita|resident|head)|people who live|to live)\b/i.test(q);
+}
+
 /** Each place's largest named category ("Other" names nothing) and its share of the place's total, from per-category counts by place. */
 export function topCategory(id: string, byCat: readonly { key: string; label: string; v: Map<string, number> }[], total: number): { label: string; share: number } | undefined {
   let best: { label: string; n: number } | undefined;

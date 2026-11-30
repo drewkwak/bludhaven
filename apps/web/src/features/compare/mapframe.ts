@@ -10,18 +10,20 @@ export function meters(a: [number, number], b: [number, number]) {
 }
 
 /**
- * The zoom and world-pixel center that fit every point inside the middle of a W×H view, leaving
- * room at the top for the verdict card. Pure, so it is tested.
+ * The zoom and world-pixel center that fit every point in the band of a W×H view below the verdict
+ * card. `top` is the share of the height the card covers: taller with three or more homes, where it
+ * also ranks every pair. Pure, so it is tested.
  */
-export function frameOf(pts: [number, number][], w: number, h: number) {
+export function frameOf(pts: [number, number][], w: number, h: number, top = 0.45) {
   const xs = pts.map((p) => worldX(p[0], 0)), ys = pts.map((p) => worldY(p[1], 0));
   const dx = Math.max(...xs) - Math.min(...xs), dy = Math.max(...ys) - Math.min(...ys);
-  const fit = Math.min(dx ? (w * 0.55) / dx : Infinity, dy ? (h * 0.36) / dy : Infinity);
-  const zoom = Math.min(15, Math.max(11, Number.isFinite(fit) ? Math.log2(fit) : 15));
+  // Room for a pin's label under the lowest pin, and a little air under the card.
+  const band = h * Math.max(0.15, 1 - top - 0.16);
+  const fit = Math.min(dx ? (w * 0.55) / dx : Infinity, dy ? band / dy : Infinity);
+  const zoom = Math.min(15, Math.max(9, Number.isFinite(fit) ? Math.log2(fit) : 15));
   const k = 2 ** zoom;
   const cx = ((Math.min(...xs) + Math.max(...xs)) / 2) * k;
-  // The pins sit a little below the middle: the verdict card covers the top of the map.
-  const cy = ((Math.min(...ys) + Math.max(...ys)) / 2) * k - h * 0.14;
+  const mid = h * (top + 0.04) + band / 2;
+  const cy = ((Math.min(...ys) + Math.max(...ys)) / 2) * k + h / 2 - mid;
   return { zoom, x0: cx - w / 2, y0: cy - h / 2 };
 }
-

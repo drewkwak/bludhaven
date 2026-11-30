@@ -12,7 +12,8 @@ export const BUILDINGS_FORMAT = 1;
 
 /** Months since January 2000. */
 export const monthIndex = (year: number, month: number) => (year - 2000) * 12 + (month - 1);
-export const monthOf = (m: number) => ({ year: 2000 + Math.floor(m / 12), month: (m % 12) + 1 });
+/** Months before 2000 are negative, so the month wraps rather than going negative (QA-203: "issued undefined 1988"). */
+export const monthOf = (m: number) => ({ year: 2000 + Math.floor(m / 12), month: (((m % 12) + 12) % 12) + 1 });
 
 /** One tax lot. Short keys: a block file can hold several hundred lots. */
 export interface Lot {

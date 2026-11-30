@@ -5,10 +5,809 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
-## 2026-11-29 08:15 — Place pages open faster on a first visit
+## 2026-11-30 15:30 — Place pages open faster on a first visit
 
 - Every tract, neighborhood and ZIP page's data is now prepared during the nightly refresh, so the
   first visit to a place reads one small file instead of a dozen data files (about 2.9 MB).
+
+## 2026-11-30 14:50 — A place named mid-sentence; numbered streets read right
+
+- When Ask can't answer ("I'm meeting a friend at Grand Central tonight, is there a public bathroom nearby?"), the map still flies to the place named anywhere in the question, and offers questions about its neighborhood (QA-275).
+- A landmark whose name contains a borough's ("Brooklyn Bridge") is read as the landmark, not the borough.
+- Building names write numbered streets with their ordinal: "240 1st Avenue", not "240 1 Avenue".
+- "Is Bushwick safer than Greenpoint" and "crime in A vs B" open the side by side on safety, not the rent comparison (QA-293).
+- A side by side asked about safety leads with serious crime, then shootings, before pedestrian injuries.
+- "Where exactly" after a side by side maps the measure across both places.
+- "Last year" on a neighborhood verdict says which year is the latest, and a year, an hour or "is that normal" keeps the built-in answer.
+## 2026-11-30 15:10 — Side-by-side measures: what a first-timer tripped on
+
+- Escape from measures side by side goes back to the first measure in the same place (Bed-Stuy's
+  bedbugs), not to the whole city. A second Escape leaves the place.
+- A measure that matches the city reads "the same as the city", not "1.0× the city".
+- The summary no longer says no pair turns up together when a pair is tagged "Maybe": it says how
+  many maybe do.
+- Units with bedbugs in a place no longer add "of 5,020 across all categories", which counted
+  filings, not units.
+
+## 2026-11-30 14:15 — "Bedbugs in Bed-Stuy" maps the bedbugs again
+
+- Asking about bedbugs in a place showed the rent map with bedbug rings, because the map threw away the
+  units-with-bedbugs layer while it loaded. It now maps the units with bedbugs.
+
+## 2026-11-30 14:40 — Follow-ups compare, map and never dead-end
+
+- "Compare to Greenpoint" after "is Bushwick safe", "is Bushwick safer than Greenpoint" and "rats in Astoria vs Bushwick" open the side by side, led by the measures asked about (QA-282).
+- "Why" after a yes-or-no question asks why the answer is what it is, instead of "why is Bushwick safe" when it isn't.
+- "Where exactly" after a neighborhood verdict maps that measure by census tract inside the place (QA-283).
+- Asked "at night", the safety answer says crime counts cover all hours.
+- When Ask is at its daily limit, a follow-up keeps the built-in answer on screen instead of a dead end.
+- A rate far above the middle neighborhood but not in the top third is described by where it ranks, so the headline no longer says "not clearly worse" next to "2.6 times the typical rate" (QA-284).
+## 2026-11-30 14:05 — A finger-sized "Sun by floor" link
+
+- The "Sun by floor →" link under the winter sun line was a 19 px tall line of text. Its tap target is now about 43 px tall on phones, with no change to how it looks.
+
+## 2026-11-30 13:50 — Astoria is Astoria; heat gets its comparison
+
+- A neighborhood of several parts is headed by its own name ("Astoria", "3 parts"), not the first part's name and raw codes (QA-262).
+- "Astoria" now covers Old Astoria-Hallets Point too, everywhere the name is read, so the rent view and the side-by-side view draw the same area.
+- The heat answer for a building with no apartment buildings on the blocks next to it looks further along the street until it finds some to compare with, and always says its own rate per 100 homes (QA-232).
+- A follow-up after a corner ("Broadway & Wall St") is about that corner, not a Queens neighborhood with Broadway in its name (QA-277).
+## 2026-11-30 13:45 — Side-by-side measures: one format, fewer words
+
+- The headline compares each measure with the city over the same three years as the maps, not every
+  year since the data starts. Every figure uses one format ("0.8× the city", "7.7× the city").
+- Each pair no longer repeats that showing up together isn't one causing the other; the summary
+  says it once. The borough line stands on its own and no longer says "the same holds" under
+  "No clear pattern".
+- The map key gives each measure's unit (per 1,000 homes or residents).
+- The Where and When chips are gone from the side-by-side view. The place and years are in the panel,
+  and the second row was cut off under the header.
+## 2026-11-30 13:30 — Side-by-side measures: Escape, Back, bedbugs and the key
+
+- Escape closes the add-a-measure list and keeps the place. Escape away from a place with measures
+  side by side goes back to the city map, not a half-drawn view. A side-by-side link with no place
+  asks you to pick one.
+- The browser's Back no longer adds a step to your case when it returns to a view already in it.
+- Asking about bedbugs maps the units reported with bedbugs, labeled that way, instead of the yearly
+  filings (most of which say "none").
+- With measures side by side, the rent-only map keys are hidden.
+
+## 2026-11-30 13:20 — A place named mid-question is the place asked about
+
+- "Meeting a friend at Grand Central tonight, is there a public bathroom nearby?" reads Grand Central as the place instead of asking "which neighborhood?" (QA-275).
+- A limit card no longer ends on "Matching datasets:" with nothing listed, and doesn't show the shared pool's count beside a personal limit.
+
+## 2026-11-30 13:20 — Bedbug counts by tract are exact again
+
+- One building that reports hundreds of thousands of units with bedbugs made every tract's count
+  round to steps of 13, so small counts became 0. Bushwick showed a third fewer units with bedbugs than
+  it has. A place that far above the rest is now capped and held out of totals, and every other place
+  keeps its exact count.
+## 2026-11-30 12:20 — Follow-ups keep what you asked about
+
+- A follow-up keeps the topic as well as the place. "Why?" after "is Bushwick safe" asks "why is Bushwick safe". "At night", "last year", "where exactly", "is that normal" and "more" ask the last question again with those words. "What about Bed-Stuy" asks the same question there, and "compare to Greenpoint" asks it of both places. "Last year" or "at night" stays on for the next follow-ups until another time is asked.
+- A follow-up whose added words the built-in answer can't read ("…, at night") goes to the models with the whole question, instead of showing the same answer again.
+- A question comparing two neighborhoods never gets an answer about only one of them.
+- On a phone the map key shows every other number, so "$1.4k $1.6k $1.7k $1.9k" no longer runs together (QA-265).
+- A building named inside a question is that building: "is my apartment in Stuy Town rent stabilized" answers for Stuyvesant Town instead of asking "which building?", and typing "Stuyvesant Town" into that box no longer loops (QA-266).
+
+## 2026-11-30 10:50 — "Is that normal here?" gets an answer for anything you name
+
+- "My heat doesn't work, is that normal in Bushwick", "lots of bed bugs in Bushwick?", "is it normal to have rats in Harlem" set the neighborhood against the typical one, per resident, for the thing named, with a plain call ("More common here than in most neighborhoods"). Heat used to ask which building, and bedbugs went to a written answer.
+- "Is the water safe in Bushwick" is no longer read as a crime question.
+- "Noisy neighbors in Williamsburg?" gets the noise judgment, not only the complaints map.
+- A building's heat answer leads with "is this common": its complaints per 100 homes last winter against the typical apartment building nearby, then the totals (QA-232).
+- "What's being built near the Empire State Building, will there be construction noise" opens the building's block: permits and work around it, with the new tower next door one click away. It used to map every permit in the city (QA-251).
+- A question Ask can't write an answer to about a named place offers that neighborhood's profile when nothing closer fits (QA-249).
+- The home report's "Heat and hot water problems" row counts the building's own HPD heat complaints over the last 12 months, where its records split complaints by type, so it agrees with the heat answer. It used to show the census tract's figure under the building.
+- A neighborhood made of several parts goes by the name people use: "Is Astoria noisy" answers for Astoria, not "Astoria (North)-Ditmars-Steinway, Astoria (Central) and Astoria (East)-Woodside (North)" twice before the answer. The parts are named once in the small print (QA-262).
+- A count map's key says what it counts: with the category picker hidden, the title names the category ("Noise: 311 service requests by type"), and the line under it says the numbers are a count, not per resident.
+- A trip question ("how long from Stuyvesant Town to Grand Central by subway") opens where the trip starts on the subway: a building's Subway panel with its nearest station, lines and next trains, or the subway map at a neighborhood, with its nearest station's next trains and the walk to it. It no longer answers with a ridership count of 0, which read as "no subway here", and rider counts are never called common or uncommon (QA-263).
+## 2026-11-30 13:30 — Compare on a phone and a small laptop
+
+- The verdict sits above the map instead of over it, so every pin stays in view. On a phone the
+  verdict and map come first, then each home; under 1,240 px the two homes sit side by side below.
+- A "Comparing" bar names each home with an × to remove it and a "+ Add a home" button, instead of
+  a box at the foot of the second home.
+- Numbers now read as on the building page: the owner of record (with its landlord group), walking
+  minutes counted the same way, and area rates under "The building" say they are for the tract.
+## 2026-11-30 12:55 — "All day" means all day
+
+- The winter sun line says "all day" only when the sun reaches the top floor from within 45 minutes of sunrise to sunset. A shorter, balanced day gets no when-phrase, and an uneven one says "mostly morning" or "mostly afternoon" (QA-268).
+
+## 2026-11-30 12:15 — Winter sun line matches the floor bars
+
+- The winter sun line puts "all day" or "mostly afternoon" next to the top floor it describes ("~9 h top floor, all day · ~1 h ground"), so it no longer reads as the whole building's (QA-264).
+- "Every floor" only when the top and ground floors round to the same hours, so the line never disagrees with the floor bars.
+- In the Sunlight view, the sunlit ground fades out at its rim instead of ending in a hard oval, which read as a backing plate on phones.
+
+## 2026-11-30 11:30 — Building and neighborhood facts, checked against the city
+
+- A transfer for $1,000 or less is never "this building sold for $0"; in a co-op or condo the report card's sale is "Last apartment sale", not the building's deed; "$1000k" reads "$1M".
+- Open violations count real conditions only: registration orders (class I) are noted beside them, not added in.
+- "No complaints or violations in the last year" now also needs no buildings-department complaints or ECB violations.
+- Arrests NYPD records at the station house no longer pile up in the station's tract: a spot counts at most 300 a year in its neighborhood, the rest in the city total.
+- Neighborhood pages say "Problems reported to HPD" (the count is problems, not complaints), give the same rent percentile in both places, and name the rent's dollars.
+## 2026-11-30 11:25 — Winter sun at the top of the home report
+
+- Every building page opens its report with one short line, "Winter sun: ~9 h top floor · ~7½ h ground", and a "Sun by floor →" link into the Sunlight view on Dec 21, on desktop and phone.
+- The stored sun data now keeps how much of each floor's sun comes after midday, so the line can say "mostly afternoon" or "mostly morning".
+
+## 2026-11-30 11:05 — Daylight to the quarter hour
+
+- The sun line and the Sunlight box give the hours of daylight to the quarter hour ("9¼"), so they agree with the sun view's sunrise and sunset clock (QA r67b).
+
+## 2026-11-30 09:25 — The murder map's caption is about murders
+
+- The map under "where did the murders happen" says "one dot per murder, at the spot NYPD publishes", not the business-license caption (QA-246).
+- "What sort of crimes" counts murders the way the murder map does, one per incident, so the two answers give the same number for the year (QA-247).
+- A building's heat answer has "How it compares with other buildings", which opens its home report, where its heat complaints are ranked among every building. Stuyvesant Town is one lot on a superblock, so there was nothing on the block to compare it with (QA-232).
+- A building with no other apartment buildings on its block (Stuyvesant Town) is set against the typical building on the blocks around it, per 100 homes (QA-232).
+- A question Ask can't write an answer to (the daily limit, data it doesn't have) about a place known by its name, like "dog parks near Stuyvesant Town", frames that place on the map and offers the closest question about its neighborhood, rather than a blank city (QA-249).
+## 2026-11-30 09:55 — Sunlight shows with the page
+
+- A home's winter and summer sun, floor by floor, is now worked out ahead for every lot (the lotsun set, about half an hour for the whole city), so the sun line on the home report and the Sunlight box show as the page opens instead of after the 3D view loads. A lot without it, or with planned buildings nearby, is still worked out live, with the same code.
+
+## 2026-11-30 07:00 — The building page speaks plainly
+
+- Record types use everyday names: "Housing code violations" instead of HPD violations, "Building code fines" instead of ECB, "Housing court cases" instead of litigation. The city's own name is in the tooltip.
+- "Tax lot" replaces BBL in the header, and "immediately hazardous" replaces class C.
+- The record-type names on the timeline have a dotted underline, so they look like the links they are. "1 HPD complaints" now reads "1 housing complaint".
+## 2026-11-30 09:15 — "Can I leave my car parked" opens the parking page
+
+- "Can I leave my car parked on the street near Stuyvesant Town tomorrow morning" opens the street-cleaning page. It used to map street-fair vendor permits, because the search box read "street" as a kind of business before Ask saw the question. Any question about a car and where it stands (parked, left, moved, towed, ticketed, OK) is a parking question; "car wash" and "car crashes" are not (QA-243).
+
+## 2026-11-30 08:40 — "My heat doesn't work" opens your building's heat record
+
+- "My heat doesn't work at Stuyvesant Town and the landlord ignores me, is this common there" opens the complex's heat complaints by winter, set against the other apartment buildings on its block, with how to report it to 311 and what HPD can do. It used to show the neighborhood's 311 count with nothing to compare it to. A problem in your own home ("my heat", "our landlord", "we have no hot water") with no address asks for it, and with a building on screen uses that one (QA-232).
+- A neighborhood answered by counts, because jobs outnumber residents there (Midtown, East Midtown), says "by count", not "per person", and the map colors every neighborhood by that count (QA-219).
+- A neighborhood's answer frames that neighborhood on the map. It stayed on the whole city (QA-219).
+- A place's name typed alone opens it right away, with no written answer: "Empire State Building" opens its building page, not "Empire State Building And Home Repairs", a Bronx contractor, and "Breukelen Houses" opens the map around the development (QA-233, QA-237).
+
+## 2026-11-30 07:40 — "Near" a landmark goes to its neighborhood's answer
+
+- "Is it safe near the Empire State Building" gives Midtown's safety answer. The search box used to open the building's census tract under a map of complaints before Ask could read the question for the neighborhood (QA-220, QA-222).
+- Crime counts by type are whole numbers.
+- "Breukelen Houses" and "Queensbridge Houses" are read as the housing developments the place-name list calls "Breukelen" and "Queensbridge North Houses", never as auction houses. A last word that ends many names in the list ("Houses") may be left off or added, and the words before it may be a name or the start of one (QA-228).
+- A follow-up about crimes, murders or shootings in a place that spans several neighborhoods keeps all of them. "What sort of crimes in Bedford-Stuyvesant" counted only the West half while saying Bedford-Stuyvesant; it counts East too now, as the first answer did.
+
+## 2026-11-30 07:28 — Landmarks with more words after them, and counts where rates mislead
+
+- "Is it safe to walk around the Empire State Building at night" finds the building: the longest name at the start of the phrase wins, and the words after it ("at night", "safe at night") stay part of the question (QA-229).
+- "Rats near Grand Central" answers with a count. Where a rate per resident would mislead (a business district with about three jobs per resident), the answer gives the count over the last full year against every neighborhood's, instead of only explaining why there's no rate.
+
+## 2026-11-30 07:16 — What kinds of crime, and where the murders were
+
+- "What sort of crimes in Bed-Stuy" lists the crimes reported there by type for the last full year, most first, with the change from the year before. Each type opens on the map.
+- "Where did the murders happen in Bed-Stuy" (and "shootings in …") draws each one as a dot, at the generalized location NYPD publishes, with its month and the kind of place on its card and the latest year bright. These answers start working once the crime-by-type and violence sets are published.
+- A place's name beats a word inside it: "Queensbridge Houses" and "Breukelen Houses" are housing developments, never auction-house licenses (QA-228).
+- "Is it safe near the Empire State Building" answers for the neighborhood around it, as "near" an address does (QA-220, QA-222).
+- The questions before a follow-up say "Asked before" on screen, and they stay after a reload.
+
+## 2026-11-30 06:56 — Ask answers what was asked
+
+- "Most affordable neighborhoods" ranks neighborhoods by rent, cheapest first, instead of opening affordable housing starts. "Affordable housing" still opens the housing.
+- "Noisiest", "loudest", "dirtiest" and "most dangerous" rank places from the top; "quietest", "safest" and "cleanest" from the bottom.
+- "Is rent going up" shows the change over recent years rather than fifteen.
+- A question Ask has its own answer for ("worst landlords in the Bronx") is no longer taken for a business name.
+- "Restaurants with rats" lists the restaurants cited for rats or mice on their latest inspection, failing or not (likewise roaches and flies), instead of every failing restaurant.
+- A letter grade from before a restaurant's latest inspection is no longer shown beside that inspection's score, and an old C no longer counts as failing.
+
+## 2026-11-30 06:41 — Landmarks land where they are
+
+- "Rats near Grand Central" no longer opens Sunset Park, and "is it safe near the Empire State Building" no longer opens Shirley Chisholm State Park. A word shared by a few neighborhood names now counts only from the names of places where people live, and never from a side in brackets ("Sunset Park (Central)"). A landmark's whole name in the place-name list wins over such a word (QA-219, QA-220, QA-222).
+- A question near an address is always about the area around it, and a borough typed after an address is always the one meant ("is it safe near 350 5th Ave, Manhattan", QA-221).
+
+## 2026-11-30 06:31 — Follow-up questions under an answer
+
+- Under every answer, a box asks the next question. A follow-up that names no place is about the last question's place, and the box says which ("About Bedford-Stuyvesant"); "what about Bushwick" asks the last question for Bushwick.
+- The questions asked before stay above the answer as a short thread, each one a click back to its answer. A question typed in the search box starts a new thread, and Back trims it.
+
+## 2026-11-30 06:09 — Places by the names people call them
+
+- "Rats near Grand Central", "is it safe near the Empire State Building", "noise in Stuy Town": a landmark, park or named building (the placenames set) is read as the census tract it is in, named by the place asked around, in the search box and in Ask. A name no list knows still says so (QA-132).
+- "Who is the landlord of Stuy Town" finds the lot through the same names, before the city's geocoder (QA-210).
+
+## 2026-11-30 05:36 — A neighborhood name covers all of it, and an unknown place is said
+
+- "Astoria" now covers Astoria North, Central and East, and "Midtown" covers Midtown South and
+  Times Square: a name covers every NTA the city splits it into, whether the side is in brackets or
+  after the name. The answer is named by the words typed, not by the first NTA's full name.
+- "The Rockaways" covers the three Rockaway neighborhoods (a word a few NTA names share; one that
+  many share, like "Heights", names no place), and "JFK" is the airport, so neither opens a business.
+- "Rats in Narnia" shows the whole city with a note that says so, instead of falling back silently
+  (place audit H and I).
+- A street typed without "St" or "Ave" ("1 Centre") now matches that street in each borough,
+  so a two-borough address is caught and asked about (or read as the tower) instead of the address
+  index's one copy (QA-200).
+- "Who is the landlord of Stuyvesant Town" and "who owns the Empire State Building" answer with the
+  owner, through the city geocoder's exact place name; a name that isn't one building asks for the
+  address. A "who" question is never a kind of business ("Landlord or Real Estate Agent" licenses)
+  (QA-210, with the address thread's fix).
+- Restaurant lists (failing near a place, closures, best grades) publish under their own id,
+  restaurantlists. The points pipeline's "restaurants" counts kept replacing their manifest, so every
+  list said "aren't published as a list yet" (QA-192). The list names the address's borough (QA-205).
+## 2026-11-30 05:20 — On a phone, the 3D building comes right after the top two findings
+
+On a phone, the building page's 3D view (with Sunlight) now sits right after the first two items in "What you might not know", instead of three screens down under the whole report. Wide screens are unchanged.
+
+## 2026-11-30 04:36 — Failing restaurants near an address are listed, and an address in two boroughs asks which
+
+- "Any restaurants near 100 Broadway that failed their health inspection?" lists the failing
+  restaurants around that address again, instead of a map of all inspections (QA-192).
+- An address in more than one borough ("100 Broadway" is in Manhattan and Brooklyn), with no borough
+  named, now asks which one rather than picking one silently, unless one copy towers over the rest
+  (100 Broadway's office tower), which is read as the one meant; the area it then reads is named
+  after the address (QA-200, QA-205).
+- Business licenses no longer show the city's placeholder date (Dec 31, 1900), and a category is
+  listed once, not again with its numeric code ("Newsstand - 024") (QA-202).
+## 2026-11-30 05:05 — The 3D building rises sooner
+
+The building page now starts downloading the 3D view's code and the building outlines around it as soon as it opens. Before, it waited until the page had finished loading. The 3D drawing also starts loading its code while those outlines download, not after. You see the flat street map for less time before the building rises.
+
+## 2026-11-30 04:20 — The 3D view is easier to read and to put back
+
+The 3D view's key now names what you see: this building, its neighbors and any planned building. After you drag it around, a Reset view button next to Plan / 3D / Sunlight brings back the first view. The Sunlight view says you can drag it too. On a phone, the owner tab no longer covers the building's name and height at the top of the 3D view. On touch screens, the key adds that tapping a neighbor opens it.
+## 2026-11-30 04:07 — "Near" an address keeps any measure there
+
+- "Rat complaints near 350 5th Ave", "crime near 100 Broadway" and any other measure asked near an
+  address now open that measure with the address's census tract selected, the same as picking the
+  address, instead of the whole city. A question Ask answers ("is it safe near 350 5th Ave") is
+  answered for the address's neighborhood. The text stays as typed (QA-198).
+
+## 2026-11-30 03:18 — A restaurant question asked at an address stays at that address
+
+- "Any restaurants near 100 Broadway that failed their health inspection?" lists the failing
+  restaurants around that address, not the whole city. Any list that would default to the city
+  (restaurants, plate readers) now keeps the one address the question names, as its census tract,
+  the same place a picked address selects (QA-192).
+- "Is it noisy" no longer opens a café whose name starts with "Noi": a question opens a business
+  only by its whole name, and a longer word matches a name word only as its plural. On a building
+  page, "is it noisy" or "does it flood" is about that building (QA-193).
+- The business dots' key says its count is citywide, and business licenses load again: the city
+  renamed the business license type, so the pull found none and every shop read as unlicensed. The
+  build now stops rather than publish a set with no licenses (QA-195).
+
+## 2026-11-30 03:05 — The home report no longer reshuffles when the sun is worked out
+
+The sun takes a few seconds to work out on big lots, so its line now joins the bottom of "What you might not know" instead of pushing the other lines around while you read.
+## 2026-11-30 02:52 — Smoke shops, laundromats and other business types answer from the bar as dots
+
+- "Smoke shops in Bed-Stuy", "vape shops in Astoria" or "laundromats" open the licensed
+  businesses of that kind as dots on the map, read from the license categories themselves, with
+  no model call, so they work even at Ask's daily limit (QA-187).
+- A question about no dataset, like "who is the mayor of New York", no longer suggests business
+  licenses because a few of its words appear among the license categories (QA-188).
+
+## 2026-11-30 02:26 — A compare in a sentence opens side by side, even at Ask's daily limit
+
+- "My friend lives in Stuy Town, is it a good deal compared to the East Village?" opens the two
+  side by side from the data, with no model call, so the daily limit doesn't dead-end it (QA-182).
+- At the limit, Ask no longer promises "the datasets that match your words" when none match; it
+  says what to type instead.
+
+## 2026-11-30 01:13 — Ask never swaps your question; ranked lists say why a higher rate sits lower
+
+- In a "most per resident" ranking, a place listed below one with a lower rate now says why: it has
+  few residents, so its rate counts for less in the rank. The order no longer reads as a mistake.
+- Ask never swaps your question for another. When it can't answer ("who is the mayor of new
+  york"), it says so plainly and your words stay in the box; the closest question it can answer is
+  offered as the first suggestion, not run in its place (QA-173, QA-174).
+- "Smoke shops in Bed-Stuy" reaches business licenses again, not cannabis dispensaries (QA-166).
+- "Why is Sunnyside so expensive?" gets its explanation: the reply had too small a budget and came
+  back empty, so the question fell through to a plain rent map.
+## 2026-11-30 02:40 — The sun headline and the Sunlight box agree
+
+The home report's sun headline and the Sunlight box now grade a home the same way. A building that is sunny at the top but dark at street level reads "Sunny upstairs in winter, darker lower down." in the box, matching the headline's "The upper floors get sun", instead of "Fair winter sun." On a lot with several buildings, like Stuyvesant Town, the sun says it was measured at the sunniest wall of the lot's buildings.
+
+## 2026-11-30 02:15 — The whole winter sun cell is tappable
+
+Tapping the "direct sun in winter" label under the hours now opens the sun view too, not only the yellow hours above it.
+
+## 2026-11-30 01:10 — Winter sun is on every home report
+
+The home report's basics row (next to the subway, school and landlord) now always gives the winter sun: "9 h top floor · 7½ h ground", direct sun on December 21. Tapping it opens the 3D view on the sun. Homes with middling sun, not just very sunny or very dark ones, also get a plain sun line in the report's list when there's room. "See the sun hour by hour" in the report now opens the sun view instead of only scrolling to the Sunlight box.
+
+## 2026-11-30 00:24 — Why-questions about Harlem are explained; Astoria then "rats" stays in Astoria
+
+- A why-question about a neighborhood in parts (Harlem, Astoria, Bed-Stuy) is explained from the
+  place's own facts, from its first part, instead of being refused or answered with a plain rent map.
+- When an explanation can't be given, the server log now says why (no place data, an empty reply,
+  or a reply the safety gate dropped), and cached answers from before are retired.
+- A measure typed after a neighborhood in parts stays there: "Astoria", then "rats", shows Astoria's
+  rats, and "noise complaints" stacks beside it (QA-156).
+- A question that draws nothing shows no rent block for the city under it, and suggests only datasets
+  the question names by their own words, or none (QA-163).
+- The business suggestions under the bar are solid while typing, never see-through (QA-164).
+- "Smoke shops in Bed-Stuy" draws the smoke shops as dots: a kind of business is matched against
+  every license category, not read as all licenses (QA-166). With dots alone, the caption and key
+  describe the dots, not a tract shading that isn't drawn (QA-167).
+## 2026-11-30 00:20 — The sun view's notes no longer cover a tall building on a phone
+
+On a phone the 3D drawing now starts below the notes block, so a tall building like the Empire State Building is never drawn behind them. When a planned building would cost a floor the most sun, that floor gets its own lane under the drawing, so the "Would cost floor 9 about 1½ hours" on its card can be checked against the lanes (QA-161).
+## 2026-11-29 22:58 — "Here" answers without Ask; a blank answer leaves the city plain
+
+- "Highest noise complaints here" with a tract selected ranks noise in that tract's neighborhood
+  from the bar, with no model call, so it answers at the daily limit too (QA-146). "Here", "my
+  block" and "near me" mean the one selected area, else the focus.
+- An Ask answer that draws nothing (a refusal, the daily limit, a subject the data doesn't hold)
+  leaves the city plain instead of the default rent map, which read as the answer.
+- A question sent closes the business suggestions under the bar (QA-153).
+- A search naming several measures stacks every one: "rats, noise and heat in Bed-Stuy" lines up all
+  three there, not only rats (QA, Re-test 35). Past four, the bar names the ones left off; with no
+  neighborhood named, it says only the first is on and how to see them all.
+- "What's unusual about Bed-Stuy" is answered about Bed-Stuy: a neighborhood in parts gets its
+  profile, and the city's standouts come up only when no place is named (QA-158).
+- A measure typed alone is about the place on screen: "rats" with Astoria selected shows Astoria's
+  rats, and "noise complaints" next stacks beside it instead of the city starting over (QA-156).
+
+## 2026-11-29 22:02 — Smoke shops, laundries and every licensed business type as dots (ADR 0030)
+
+"Smoke shops in Bed-Stuy" shaded tracts by a count of tobacco licenses. A list of places now draws
+as the places: each business DCWP licenses in the category is a dot, bright while its license is
+active, and a click opens its card (name, address, license status, its page). Shading by count is
+a toggle in the key, off by default. The businesses set publishes one file per license category,
+and Ask's catalog lists every category, not only the dozen the dcwp cube keeps. For tobacco and
+vape the key says plainly that most smoke shops in the city sell without a license.
+
+## 2026-11-29 22:20 — Sunlight and 3D are easier on a phone
+
+On a phone, "See what it would take" and "See the sun hour by hour" bring the drawing to the top of the screen with the floors' sun right under it. The drawing (and the map on neighborhood, tract and ZIP pages) is taller, and its notes sit in one readable block in the corner instead of pointing lines across the model. The key wraps to the stage's full width. A planned building's card spans the stage and has a bigger close button. The hour scale under the floors shows just sunrise, noon and sunset, and the paragraph on how the sun is worked out is folded under "How this is worked out". The 3D view no longer freezes as a flat slab for several seconds on dense blocks: the page's sunlight figures are worked out apart from the drawing, and nothing in the drawing can be clicked until the building has risen, so an early click can't open the wrong building (QA-147). The hover hint flips to the left of the pointer near the right edge.
+## 2026-11-29 21:00 — Ask: a subject the bar doesn't know goes to Ask, never to the place's rent
+
+"smokeshops in bedstuy" opened Bed-Stuy's rent map: the bar knew the place, not "smokeshops", and let
+one unknown word through. Now any word it doesn't know, beside a place and no measure, sends the
+question to Ask, which matches the subject against the catalog of everything the app holds. Borough
+names, "area" and "please" are not unknown. Test: test/parse "<thing> in <place>".
+
+"Here", "near me" and "my block" mean the place on screen, which the bar can't see, so those go to
+Ask too (QA-146: "highest noise complaints here" with a tract selected ranked the whole city). A word
+that names a category of its dataset picks it: "noise complaints" is 311's Noise, not every request.
+
+## 2026-11-29 21:33 — Click buildings in the 3D and Sunlight views
+
+The building page's 3D drawing can now be clicked. Click the dashed planned building, or its callout, to see a card with its stories and height, address, distance, when DOB approved the plans or issued the permit, the sun it would take on the day shown, the DOB job number, and links to its lot's page and DOB's own record. Click a neighboring building to open its page. The building under the pointer is traced brighter, the pointer turns into a hand, and a hint says what a click will do. Dragging still turns the model.
+## 2026-11-29 20:47 — Fixes from the staging check of the new Ask answers
+
+- "Near the L train" counts a neighborhood when any part of it is near a station, so Bushwick, Ridgewood and Canarsie are no longer missed (QA-133).
+- A last sale far below what the homes on the lot could sell for (under $20,000 a home on a lot with 20 or more) is labeled as a part of the lot or a transfer and isn't given as the building's price (QA-132).
+- "My street at night" after an answer about a place split in parts (Bushwick's West and East) reads that place.
+
+## 2026-11-29 20:41 — "Highest … here" on one tract ranks its neighborhood
+
+A ranking asked with one tract on screen ("highest noise complaints here") now ranks the tracts of that tract's neighborhood and names the neighborhood. It used to rank the whole city under a headline that said "in Tract 23".
+
+## 2026-11-29 20:24 — "Who owns it" and "what did it sell for" answer in a sentence
+
+"Who owns 1 Stuyvesant Oval?" now answers with the owner of record and its landlord network, and "what did this building last sell for?" answers with the month and price and lists the recent sales. Both used to jump to a section of the building page and leave the reader to find it. An address in two boroughs where one is a landmark ("350 5th Ave", the Empire State Building, against a small Brooklyn building) answers for the landmark instead of asking which borough.
+
+## 2026-11-29 20:18 — Ask answers the closest question instead of "couldn't match"
+
+When Ask can't plan a view for a question, it now answers the closest question the app answers from its own data, and the bar shows that question. "Can I sleep with my windows open in Astoria" becomes "how noisy is Astoria at night". The model is told these questions, so it can rephrase messy wording onto them, and the same words-based match works when the model is off or at its daily limit.
+
+## 2026-11-29 20:09 — "My street at night" right after a neighborhood answer
+
+After an answer about Bushwick, "is my street noisy at night" answers for Bushwick instead of asking which neighborhood. A building's tract reads "240 1st Avenue's census tract", not "240 1 Avenue's".
+
+## 2026-11-29 19:58 — "Cheap 2 bedroom near the L train", and a clearer daily limit
+
+- A place to rent near a subway line ("cheap 2 bedroom near the L train", "affordable studio near the G") now answers from the data: the cheapest neighborhoods within a 10-minute walk of one of that line's stations, with the walk on each row. It no longer needs Ask, so it still answers after the daily limit. A size asked for is noted: neighborhood rents aren't split by apartment size.
+- The guide's rent box keeps a whole question as typed, instead of turning it into "rent in cheap 2 bedroom…".
+- At a daily limit, Ask now says which limit it is (each visitor's, each network's, or today's part of the pool), so it doesn't contradict the pool meter. It also says that rent, safety, building and neighborhood questions still answer.
+
+## 2026-11-29 19:21 — Building verdict reads as a sentence
+
+A building with too few neighbors to compare now reads "… has too few neighbors with homes on record to compare it with", not "has the rest of its block has…". A building that matches its block reads "… has records per home about the same as…".
+
+## 2026-11-29 18:51 — Big complexes get a real verdict; "my street" at night
+
+- A building alone on its tax block, like a big complex, is now compared per home with buildings its
+  size in its borough ("Manhattan buildings with 100 or more homes"), instead of "Hard to say".
+- "Is my street noisy at night" answers for the neighborhood on screen, or asks which neighborhood,
+  instead of asking for a building.
+
+## 2026-11-29 17:40 — Examples name the Empire State Building and Stuyvesant Town
+
+- The examples on the home guide, under the search box and in the building box now use public
+  landmarks instead of a family home: 350 5th Ave (the Empire State Building) for a building's
+  records, and 1 Stuyvesant Oval (Stuyvesant Town) for renting and sunlight questions.
+- Addresses on an oval ("1 Stuyvesant Oval") are read as addresses, and kept out of the question log.
+## 2026-11-29 17:56 — When to rent, and whether a place is loud at night
+
+- "When's the cheapest time to rent in Astoria?" answers with the month and the gap ("February … about
+  5% under July and August"), with advice to start looking in October or November, for the 44 busiest
+  rental neighborhoods. Elsewhere it gives the borough's season and says so. Source: StreetEasy.
+- "Is Bushwick loud at night" now opens with a plain call ("Noisier at night than most of the city").
+
+## 2026-11-29 17:19 — The rats verdict says what it counts
+
+- "Does Bed-Stuy have rats" now says first that it counts inspections that found rats, which go where
+  people complain, so "6.9 times the city" doesn't read as 6.9 times the rats.
+
+## 2026-11-29 15:45 — Side-by-side measures say what they mean
+
+- "Bedbugs" lines up as units reported with bedbugs. The owners' yearly filings mostly say "none" and
+  count buildings, not infestations, so the same question gave opposite answers depending on which
+  one you started from. The add list no longer offers a second bedbugs.
+- Pair cards say "often in the same tracts" instead of "link", drop the bare coefficients, and say in
+  every sentence that turning up together is not one causing the other.
+- Each small map leads with how the place compares with the city ("6.6× the city"), because the
+  measures count per home or per resident and their raw rates don't compare with each other.
+- A line that more than doubles in one year is circled and flagged as more likely a change in how
+  records are kept.
+- The Measures chip gives a count, so it never names a measure differently from the panel.
+## 2026-11-29 15:50 — "Williamsburg vs Bushwick" compares what a renter weighs
+
+- Comparing places now leads with median rent, then serious crime, shootings, housing-code violations
+  and rats, each per 1,000 residents or homes beside the city's rate, and says in words where they
+  differ most ("Bushwick has about 2 times Williamsburg's rate of …"). Other records follow.
+- A place the city splits in parts, like Bushwick (West) and (East), is one column, and the Where
+  chip reads "Williamsburg vs Bushwick".
+- A building's verdict shows one number per record, the building's own count, with "about 2 times its
+  block" in words beside it. The rates per 100 homes fold away under the list, and nothing is cut off on a phone.
+
+## 2026-11-29 14:50 — A verdict on Bushwick is about Bushwick, not its two halves
+
+- "Is Bushwick safe" now focuses the map on Bushwick as one place, instead of comparing its western and
+  eastern halves: the Where chip reads "Bushwick", no comparison follows the verdict, and the map draws on phones.
+- On a building's page, "is this a good building to rent in?" or "should I rent here?" answers with
+  that building's verdict, instead of the citywide rent map.
+- "Illegal parking hotspots" ranks places by how many reports were made there, with the rate per
+  resident beside each, so a tract of offices no longer reads as 49 times its neighbors. "Worst for
+  residents" keeps the order per resident.
+- The safety verdict counts pedestrians hurt by cars again; the crash set publishes them as their own
+  count, which the map and the per-resident ranks now read instead of falling back to all crashes.
+
+## 2026-11-29 14:27 — "Is Bushwick expensive?" and "does Bed-Stuy have rats?" get plain answers too
+
+- "Is Bushwick expensive" or "how affordable is Astoria" opens with a call on the neighborhood's median
+  rent against the typical neighborhood's, with how fast it rose against the city's typical rise.
+- "Does Bed-Stuy have rats" answers from the city's rat inspections per resident against the city.
+- "Is Bushwick loud at night" keeps its night-noise answer.
+## 2026-11-29 16:45 — Building pages: stabilized counts that don't double, sale prices that don't overlap
+
+- A building's rent-stabilized units no longer jump to twice the count for one year. The tax bill
+  scrapes sometimes read a building's units twice (599 Baltic St read 70, then 140 in 2017, then 70
+  again), so the page said it lost 70. About 500 such bill years now read as the years around them.
+- Sale prices on a building's month-by-month strip no longer run into each other or into the
+  "12 months" heading. Near the end of the strip a price sits left of its line, and when two sales
+  are too close, only the later one is labeled (the line for each stays).
+
+## 2026-11-29 11:40 — The legend and timeline under the map, readable and never cut off
+
+- The strip under the map (legend, notes and the year timeline) grows to fit, so the year labels and
+  play buttons are never cut off at the bottom of the window.
+- Its text is larger: the legend title, notes and keys, the scale labels, the timeline's names,
+  values and years, and the play buttons.
+- On a phone, a building page no longer spills sideways: the breadcrumb shows just the building, the
+  rent chart's key wraps, and the records table hides its total column.
+## 2026-11-29 14:55 — "Is Joe's Pizza clean?" opens the restaurant
+
+- Asking about a restaurant or shop by name in the main bar ("is joe's pizza clean", "does
+  greenberg's bagels have rats") now opens its page, with its grade and inspections. Before, only a
+  bare name did, so a question fell through to a citywide map. When the name is a chain, the bar
+  says how many locations it has and lists them, and adding a street picks one.
+- The home page's "A restaurant" goal opens the same page ("Joe's Pizza, Carmine St"). Until the
+  businesses list is published on a site, that goal is hidden rather than leading to a citywide map.
+## 2026-11-29 15:00 — Rank leaders you can believe
+
+- Ranking by resident, a ZIP code needs 10,000 residents. Business districts like the Garment
+  District, with few residents and many workers, no longer top "most ambulance calls".
+- A landlord filed under a street address reads "Owner at 1200 Grand Concourse", and big rates read
+  "3,036 per 100 homes, about 30 a home".
+- A building with no house number in the records names its block and lot, instead of a bare street.
+
+## 2026-11-29 14:00 — See several measures for one place side by side
+
+- After you pick a neighborhood and a dataset, "+ Add a measure" lines up a second one (up to four)
+  for the same place: bedbugs, failed rat inspections and HPD violations in Bed-Stuy, say.
+- Each measure gets a small map of the place's tracts, drawn on the same shapes, and hovering a
+  tract lights it up on every map. Under the maps, one line chart shows how each measure moved over
+  the years, indexed to its first year.
+- The side panel says, for every pair, whether the tracts with more of one also tend to have more
+  of the other, how strongly, and when the numbers are too thin or the link could be chance. It
+  never says one causes the other, and it adds how the same pair looks across the whole borough.
+## 2026-11-29 14:01 — "Is Bushwick safe?" gets a plain answer against the city
+
+- "Is Bushwick safe", "how safe is Astoria" and "is Mott Haven dangerous" open with a call in plain
+  words ("Less safe than most of the city: Bushwick has about 1.6 times the city's rate of shootings
+  per resident"), then serious crimes, shootings and pedestrians hurt, each per 1,000 residents here
+  and citywide, with where the neighborhood falls among all of them. The map shows the first measure.
+- "Is Astoria noisy" answers the same way from noise complaints.
+
+## 2026-11-29 13:38 — Per-resident ranks don't crown near-empty tracts; the bike-lane answer draws its map
+
+- "Illegal parking hotspots", "which precincts have the most complaints" and every other per-resident
+  rank now order places by their rate weighed toward the city's by a typical place's residents, so a
+  tract of 1,900 people with one busy depot can't lead on that alone. Each row still shows its own rate.
+- "Does a new bike lane reduce crashes?" colors each neighborhood that got a lane by how its cyclist
+  injuries compared, instead of leaving rent on the map.
+
+## 2026-11-29 13:18 — Trends by place say when a source's location coverage changed
+
+- "Is X rising in my neighborhood?" and "how has X changed since …" now say when the source located far
+  more or fewer of its records one year (crashes: 7.8% with no location in 2024, 0.8% in 2025), since
+  counts by place then move with the geocoding, and point to the citywide total instead.
+- The building verdict reads bedbugs as apartments reported infested, not the yearly filing every
+  building makes. An address our index knows in one borough also checks the city's geocoder for the
+  same address in another, and asks which.
+## 2026-11-29 11:30 — Search for a business by its name
+
+- Type a restaurant or shop's name in ⌘K ("greenberg's bagels", "joes pizza health grade"). A chain such as Starbucks lists its locations; add a street or borough to pick one. The
+  name can be part of a word, with or without the apostrophe. Picking one opens its page: the health
+  grade, every inspection in the last three years with each violation in the Health Department's
+  words, and closures. Businesses DCWP licenses show their licenses, inspections and consumer
+  complaints. Each page links to its building, where the 311 complaints and violations are.
+- People are never named: DCWP licenses held by individuals and sole proprietors' names are left out.
+## 2026-11-29 13:30 — Busy buildings open on their records
+
+- On a tract, neighborhood or building page, a row under "Most active buildings" (or "Most active
+  nearby") now opens that building on its HPD violations, listed and lit up, instead of the top of
+  the page. A building with no HPD violations opens on its full record strip.
+
+## 2026-11-29 12:58 — "Is it a good building to rent in?" gets a straight answer
+
+- Asking whether a building is good to rent in (or "should I rent at …", "any red flags at …") now
+  answers first with a verdict: Mostly yes, Mixed, Think twice, or Hard to say when there's too little
+  to go on. Reasons come in one sentence, then each record (violations, complaints, housing court,
+  bedbugs, evictions) over the last three years against the rest of its block per home, in words
+  ("about 3 times its block per home"), its owner, and a link to the building's page.
+
+## 2026-11-29 12:36 — An address that's in two boroughs asks which, and "bike lanes" means bike lanes
+
+- Typing a bare address the city doesn't have ("123 Main St") says it couldn't find it, instead of
+  opening the geocoder's nearest guess (a Main Street building on Roosevelt Island). An address that
+  exists in several boroughs ("1 Main St") lists each one and asks which.
+- "bike lanes" answers with where the protected bike lanes went and what happened to cyclist injuries,
+  not Citi Bike trips.
+
+
+## 2026-11-29 10:05 — Ask from any page
+
+- Building, ZIP code, tract and neighborhood pages now have the command line at the top (⌘K focuses
+  it). A question about "this building", "this block", "the landlord" or "here" typed there is
+  answered about the page's own place: "Are there rats on this block?" on a building page opens the
+  rodent inspections on that block. Anything else searches the city as usual.
+## 2026-11-29 10:20 — Every search replaces the view; the side panel always matches the map
+## 2026-11-29 11:40 — Planned buildings in the Sun view
+## 2026-11-29 12:10 — Sunlight on every building page, and what's going up next door
+
+- The Sun view opens at the moment that makes the point: the middle of the sunniest stretch, or, from
+  "See what it would take", when the planned building takes the most sun. The owner card steps
+  off the 3D view while the sun is shown, so it no longer covers a planned building to the west.
+- When a planned building takes less than half an hour, the Sunlight box says the minutes ("would
+  cost the ground floor only about 10 minutes") instead of saying it wouldn't cut the sun, so it
+  agrees with the 3D view (QA-115).
+- The Sunlight box opens with a plain call ("Sunny, even in winter.", "Fair winter sun.", "Little
+  direct sun in winter.") and gives the hours out of the hours the sun is up, then June's (QA-117).
+- A building page now says how much sun it gets without any clicks: "Top floor: about 9 hours of
+  direct sun. Ground floor: about 7½ hours", on Dec 21, the shortest day. The 3D view's switch
+  says "Sunlight" instead of "Sun".
+- Ask "how much sun does 475 Tompkins Ave get?", "is this apartment sunny" or "is anything being
+  built near 475 Tompkins Ave?" and the building opens on its sunlight. Both are among the examples
+  under the search box, which now says it finds owners, violations, sunlight and what's being built.
+
+## 2026-11-29 11:40 — Planned buildings in the Sun view
+
+- A building page now names approved new buildings nearby that are not up yet: stories, height,
+  how far away and on which side, and whether a permit is out, with the sun each would take. They
+  come from the city's new-building filings, without stale, built or low ones.
+- The Sun view draws each one as a ghost tower at its permitted height, and "With planned
+  building" (on by default) shows the sun it would take: lanes read "4 h → 2 h" for a floor, and
+  the shade it would add is hatched on the ground and the walls.
+
+## 2026-11-29 11:05 — Sunrise and sunset to the minute
+
+- The Sun view gave sunrise and sunset rounded to ten minutes (7:30 AM on Dec 21). It now gives
+  them to the minute, as almanacs do (7:16 AM and 4:32 PM).
+
+## 2026-11-29 10:20 — Every search replaces the view; the side panel always matches the map
+
+- A new search used to patch the view before it, so a neighborhood, a dataset, a ranking or an
+  earlier answer's panel stayed behind ("harlem vs east harlem" still showed Astoria's crime map and
+  dossier). Now every search, example, Brief card or saved step starts the view over; only your
+  display choices (dollars, classes, the rail, 3D, the camera) carry over.
+- A question answered in the side panel now selects the places it is about on the map, and colors
+  the map by its dataset when there is one.
+- An answer that arrives late no longer overwrites a newer search, and Back and Forward bring a
+  question's answer card back with its view.
+- Clicking another place on the map moves the side panel to that place, instead of leaving an
+  answer about somewhere else above it.
+- Back after clicking a neighborhood no longer breaks the whole page ("requires TrustedHTML"): the
+  page's security policy now allows the inert empty script React makes for the page's structured data.
+- Under an answer that isn't about one place, the city's rent summary no longer sits beneath it.
+## 2026-11-29 11:00 — "Couldn't find that home"
+
+- A comparison link that names a home the city's files don't have now says so ("Couldn't find Lot
+  1999999999. This tax lot is not in the city's lot file.") and leaves it out, instead of comparing
+  an empty dossier. A link that names no home at all shows one address box and says what was wrong.
+
+## 2026-11-29 11:05 — A first visit says what this is
+
+- The side panel opens with a short "New here": every public record about a New York City place, on
+  one map, and four questions to try (a building, a report card, a map, a comparison). Click one and
+  the command line runs it. Hide puts it away for good in this browser.
+- "Brief" is now "What changed lately", and "Found" is "Patterns we found".
+## 2026-11-29 10:40 — Every count on a building page opens its records
+
+- On a building page, click any record type in the strip (HPD violations, complaints, bedbugs, sales
+  and the rest) or its count. The row lights up, and a box above names its months and, where the
+  city publishes them, the records themselves: date, what it was, its status and apartment, newest
+  first. Click the row again to see every record type.
+## 2026-11-29 12:00 — Building records stay current
+
+- The named records behind a building's counts (violations, complaints, evictions, sales and the
+  rest) now refresh every day: this year's records daily, the three years before weekly. A day's
+  update uploads only the blocks whose records changed.
+## 2026-11-29 11:45 — Rent rankings skip guesses
+
+- "Where is rent rising fastest?" no longer leads with a Midtown tract at +288% whose margin was
+  ±190 points. A change now ranks only when the change itself passes the Census Bureau's reliability
+  test, not just the two rents it compares. It still shows on the map.
+
+## 2026-11-29 11:17 — Evictions against rent, and an address we can't find
+
+- "Do evictions track rent increases?" answers: every residential neighborhood's evictions per 1,000
+  homes against its rent change after inflation, by rank, with the correlation, its 95% interval
+  and the neighborhoods furthest off the pattern. Any "does X track rent" question works the same way.
+- An address the city's address points don't have ("123 Main St") says so and asks for it again
+  (with the borough), instead of a model's refusal to advise.
+- "Does a new bike lane reduce crashes?" works on the published data: the lanes file writes install
+  years as text, which put every after-period in the year 20171. The map's note under a neighborhood
+  ranking says neighborhoods, not tracts.
+
+
+## 2026-11-29 09:55 — Rankings without rail yards, and "why" answered
+
+- "Most expensive neighborhoods" and other neighborhood rankings leave out areas the city marks as
+  non-residential (rail yards, parks, airports, cemeteries, Rikers). Sunnyside Yards topped the
+  list on a rent from a handful of homes.
+- Ask "why is Sunnyside Yards so expensive?" and Ask explains from that place's own published
+  numbers: its rent and margin of error, the typical neighborhood, how many homes and renters the
+  census counts there, its tracts. When a number rests on too few homes, it says so first.
+- Rent rankings leave out estimates the Census Bureau would call unreliable (a margin of error
+  more than about half the number), so a tract that "rose 365%" on a handful of homes no longer
+  leads "where is rent rising fastest". Neighborhood rankings show names, not codes.
+- "Which restaurants in Astoria are failing" reads every Astoria neighborhood; it said "none of 0".
+- "What changed this month" compares the last month that is really over, not the one under way.
+- "Does a new bike lane reduce crashes?" no longer prints NaN: parks are left out, and when nearly
+  every neighborhood got a lane, the comparison is the quarter that got the least.
+- Intersections on airport or park land (JFK's Brewer Blvd & Rockaway Blvd) and tracts inside parks
+  no longer lead the "most dangerous" and "most crashes" lists. Every question typed into the bar
+  in the end-to-end tests now fails if its answer shows NaN, "none of 0" or a raw neighborhood code.
+- "Is Joe's Pizza clean?" points to restaurant inspections, not the Clean Trucks and Clean Heat
+  datasets, and the "asked a lot today" note says plainly that Ask shares a small daily budget.
+## 2026-11-29 10:55 — Who owns a building, in plain words
+
+- When a building's owner of record isn't the name its landlord network goes by, the page now says
+  how they relate: "This building's owner, Example Owner LLC, is one of 4 owner names that HPD
+  filings tie together. The network is named after the owner on most of its lots, Example Network LLC…".
+  The header links to the network too, and the links under it are labelled "How this building is
+  linked".
+- The 3D building no longer draws over the owner card while it loads.
+
+## 2026-11-29 10:35 — Every home's pin in view
+
+- With three homes, the comparison map now zooms out far enough to show every home's pin and keeps
+  the pins in the strip below the verdict card instead of under it.
+
+## 2026-11-29 10:30 — No page scrolls sideways
+
+- Every page is now checked at laptop widths for content wider than its panel. On neighborhood pages,
+  the rent chart's last period label ("2020–24") hung past the panel's edge; the end labels now sit
+  inside the chart.
+## 2026-11-29 10:40 — Sunlight on a building, floor by floor
+
+- A building page's 3D view has a Sun switch. Drag the clock or play the day: walls in direct sun
+  light up and shadows from the real buildings around fall on the ground. Under the stage, each floor
+  shows when it gets sun and for how many hours, with a table by side of the building. Pick today,
+  the shortest day, the equinox or the longest day. Trees and awnings aren't in the data, so real
+  light is a little less than shown.
+
+## 2026-11-29 10:20 — The right distance between three homes
+
+- With three homes, the line under the map said "A to C · 1.1 km" but gave the distance from A to
+  B. It now gives the distance between the two homes on screen.
+
+## 2026-11-29 09:45 — A clicked count lands on that count
+
+- Clicking a building's count anywhere (a row in a comparison, a landlord's worst buildings, rats or
+  construction on the block, Worth knowing) opens the building page scrolled to that record type. Its
+  row is lit and the others step back, and a box above names the months it happened in, with a way
+  back.
+
+## 2026-11-29 09:50 — No more "Failed to fetch dynamically imported module"
+
+- A tab left open across a deploy keeps working: every build's code files stay available. If one
+  still fails to load, the page reloads once onto the new version, on the same view, instead of
+  showing an error.
+
+## 2026-11-29 10:05 — Three homes compared as three, and one count of open violations
+
+- Add a third home to a comparison and the verdict now covers all of them: which home reads better
+  than each of the others (or that none does), and every pair's score. Click a pair with A to see
+  it side by side. The new home is the one shown first, and the month-by-month records list every
+  home, not only the first two.
+- A building page gave two counts of open violations (12 in the report card, 13 under Still open).
+  Both now use HPD's live list of open violations, which is newer than the monthly records.
+- The street map's legend sits on its own plate, so a street name under it no longer runs through
+  "Same block".
+
+## 2026-11-29 09:35 — A building goes by the address you searched
+
+- Search "350 5th Ave" and the building page and the comparison now call it 350 5th Avenue, with
+  "Tax lot listed as 338 5th Avenue" underneath, instead of only the one address the tax lot file
+  gives the lot. An address compared by its tract says "Shown for Census tract 227".
+## 2026-11-29 10:15 — Ask keeps its own words, and its machinery private
+
+- Ask no longer names the AI behind it anywhere on the page: not in the answer card, the steps it
+  streams, the Case tab or this changelog. The browser isn't told which models ran.
+- Everything the AI writes (messages, follow-ups, headlines, report titles, the words in its steps)
+  passes one check before it is shown or cached: it is dropped whole if it carries a link, markup,
+  a model's name or talk about its own instructions, and hidden characters are stripped.
+- Ask answers only this site's own pages: another site can't make its visitors' browsers spend the
+  shared question pool, and oversized requests are turned away before any model runs.
+- A follow-up's view is rebuilt from the fields a view can have before the AI reads it.
+- An adversarial suite (jailbreaks, prompt-leak tries, link bait, made-up tools, endless loops) runs
+  offline in the tests, and against a live Ask with `bun apps/web/evals/ask/adversarial.ts <url>`.
+
+## 2026-11-29 09:30 — A roomier sidebar you can hide
+
+- The left sidebar is a little wider and has more space between its sections, tabs and layers, so
+  it no longer feels crammed against the map.
+- Hide it for more map with the panel button at its top right, or press \\ anywhere outside a text
+  field. The same button or key brings it back.
+- The side panel no longer scrolls sideways when a finding's note is long; the note wraps onto
+  more lines instead.
+
+## 2026-11-29 09:10 — Adding a third home no longer breaks the comparison
+
+- Adding another address on a comparison opened a blank "Something broke" page; it now loads the
+  comparison with the new home. The warning under the verdict reads "B’s tract stands out against it".
+
+## 2026-11-29 08:45 — Two addresses compare even before the building files are built
+
+- Where the server hasn't built the building files yet (staging today), two addresses now open the
+  comparison of the census tracts they sit in, instead of falling through to a guess by the model.
+
+## 2026-11-29 08:40 — Easier on the eyes: graphite panels and map
+
+- The workspace is no longer near-black. Panels, water and the city's land now sit at distinct
+  graphite steps, with a visible hairline where each panel meets the map, so the regions separate.
+- Land outside the five boroughs (New Jersey, Long Island) has its own quiet tone, and roads are a
+  little firmer, so the shoreline and the city read at a glance.
+- The cheapest rent and lowest count classes are lifted, so those tracts no longer disappear into
+  the background. Areas with no estimate are a softer gray.
+- The faintest text is brighter (about 8:1 against the panels).
+
+## 2026-11-29 08:48 — Questions the bar used to drop
+
+- Questions about "this building" or "my neighborhood" with nothing on screen now ask which one,
+  with a box to type the address or pick the neighborhood, and answer for it. They used to open a
+  citywide map.
+- When the data a question needs isn't published, Ask says which set is missing instead of opening a
+  map of something close to it.
+- Rankings per resident leave out neighborhoods that are parks, cemeteries, airports or Rikers
+  Island, and ZIP codes under 2,000 residents, so Rikers is no longer "safest" and the JFK ZIP no
+  longer has "the most ambulance calls".
+- "Where are new apartments being built?" no longer counts a demolition as 65,534 new homes, and
+  "failed inspection" citywide counts against every restaurant, not only the failing ones.
+- "What's unusual about Bushwick right now?" and "everything about Astoria" open that place's
+  profile.
+
+## 2026-11-29 08:35 — The search bar shows what it understands
+
+- Click the search bar (or press ⌘K) and a list of working examples drops down: an address, a
+  neighborhood, a ZIP code, a question and a comparison, each saying what it opens.
+- An address inside any sentence ("is 475 Tompkins Ave a good building to rent in?") now opens that
+  building. Pressing Enter before the suggestions load works too, and a ZIP code alone opens its page.
+
+## 2026-11-29 08:30 — Two addresses open the comparison
+
+- Typing two addresses in the command line ("compare 475 Tompkins Ave with 1200 Bedford Ave", or just
+  "475 Tompkins Ave or 1200 Bedford Ave") now opens the two homes side by side, instead of a citywide
+  rent map. A question about one address ("who owns 1 Broadway", "650 W 42nd St heat complaints")
+  opens that building's answer; a bare address still finds it on the map.
 
 ## 2026-11-29 07:20 — Compare says when the winner has something against it
 
@@ -247,8 +1046,8 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   tract, neighborhood and ZIP pages and the catalog, each with a screenshot compared in CI.
 - They run against a 4 MB fixture cut from real published data that keeps all 431 dataset
   manifests, so Ask is tested against the real catalog size, plus invented building lots.
-- A fake model service stands in for Workers AI and rejects what the real models reject (more
-  than 255 options for Clef-flash, a forced tool choice for Muse Ember). CI needs no account.
+- A fake model service stands in for the real one and rejects what the real models reject (more
+  than 255 options for one, a forced tool choice for the other). CI needs no account.
 - The map footer, top bar and side panel are checked at 1280, 1440 and 1512 px wide, with and
   without a selection: Flat/3D stays in the footer and nothing overlaps or is cut off.
 
@@ -680,8 +1479,8 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 
 ## 2026-11-28 20:06 — Ask answers take the shape of the question
 
-- While Ask works, its steps stream in as plain words ("Clef-flash is reading the question",
-  "Muse Ember is looking up “queens”"), newest brightest. No extra model calls; the JSON route is
+- While Ask works, its steps stream in as plain words ("Reading the question",
+  "Looking up “queens”"), newest brightest. No extra model calls; the JSON route is
   unchanged for the eval runner.
 - Each answer is laid out from a small typed set, picked from the view it opens: **Answer** (the
   place against its borough and the city, and where its middle half of tracts sits on the city's
@@ -813,7 +1612,7 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 
 ## 2026-11-28 20:20 — Deep analysis
 
-- Next to Ask there is now Deep (⌘⇧↵). Muse Ember plans two to five views that together answer a
+- Next to Ask there is now Deep (⌘⇧↵). Ask plans two to five views that together answer a
   bigger question ("Is Bushwick gentrifying?": rent level, rent change, sales, evictions and permits
   there). Our checks validate each view like any Ask answer, and the report lists them with
   headlines whose numbers come from each view's own data. Click a section to show it on the map;
@@ -828,9 +1627,9 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 
 ## 2026-11-28 19:55 — Steps for every Ask answer, and Present
 
-- An Ask answer now lists its steps in plain words: how sure Clef-flash was that it is a data
+- An Ask answer now lists its steps in plain words: how sure Ask was that it is a data
   question, which dataset and ranking it chose and how sure it was, where the place came from, or,
-  when the question went to Muse Ember, each catalog search and place lookup it made and whether our
+  when the question needed a closer reading, each catalog search and place lookup it made and whether our
   checks accepted its answer the first time.
 - Present: the Case tab's Present button replays the case one step at a time over the map, with
   arrow keys or the ← → buttons. Stepping never adds steps; Done or Escape ends it.
@@ -892,9 +1691,9 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 
 - Ask is live in the search bar. Questions the local parser reads instantly ("rent in bushwick",
   "crime in bushwick") still need no server. Anything else, or any question sent with ⌘↵, goes to
-  Ask: a decision model (Cloudflare's Clef-flash, about $0.00007 a question, 150 to 600 ms) picks a
+  Ask: a decision model (about $0.00007 a question, 150 to 600 ms) picks a
   dataset, ranking, NYCHA relation and view from our own lists. Only when it is unsure does a small
-  model (Meta's Muse Ember, about $0.0008 a question, 3 to 6 s) look things up and fill in the same
+  model (about $0.0008 a question, 3 to 6 s) look things up and fill in the same
   checked form.
 - The answer opens the view and an answer card at the top of the right panel. The headline's numbers
   are filled from the map's own data, never from a model; a headline with any other number is

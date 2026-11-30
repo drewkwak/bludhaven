@@ -21,6 +21,8 @@ export interface CompareMap {
   pins: ([number, number] | null)[];
   /** Straight-line distance between the first two places, in meters. */
   meters: number | null;
+  /** Straight-line distance from the first place to each place, in meters (index 0 is 0). */
+  apart: (number | null)[];
   /** Meters per 100 CSS pixels at the picture's zoom, for the scale bar. */
   per100: number;
   /** Center and zoom, for the link to the live map. */
@@ -69,13 +71,15 @@ function paths(t: Tile, size: number, x0: number, y0: number, w: number, h: numb
   return d;
 }
 
-export async function compareMap(places: MapPlace[], w = 760, h = 640): Promise<CompareMap | null> {
+// Wider than tall: the map sits under the verdict now, in a band about twice as wide as it is high.
+export async function compareMap(places: MapPlace[], w = 760, h = 440): Promise<CompareMap | null> {
   const pts = places.map((p) => p.at).filter((p): p is [number, number] => !!p);
   if (!pts.length) return null;
   const geo = await manifest("geo").catch(() => undefined);
   const tract = geo?.tiles?.["tract-2020"], land = geo?.tiles?.borough;
   if (!tract || !land) return null;
-  const { zoom, x0, y0 } = frameOf(pts, w, h);
+  // The verdict sits above the map, not over it (Nov 30), so only a margin is kept at the top.
+  const { zoom, x0, y0 } = frameOf(pts, w, h, 0.12);
   const [ta, tl] = await Promise.all([tiles(tract, zoom, x0, y0, w, h), tiles(land, zoom, x0, y0, w, h)]);
   if (!ta.list.length) return null;
   const mine = new Set(places.map((p) => p.tract).filter((x): x is string => !!x));
@@ -112,6 +116,7 @@ export async function compareMap(places: MapPlace[], w = 760, h = 640): Promise<
   return {
     svg, w, h, pins, per100, zoom,
     meters: a && b ? meters(a, b) : null,
+    apart: places.map((p) => (a && p.at ? meters(a, p.at) : null)),
     center: [pts.reduce((s, p) => s + p[0], 0) / pts.length, lat],
   };
 }

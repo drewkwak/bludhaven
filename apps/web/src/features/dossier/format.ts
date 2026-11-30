@@ -8,8 +8,11 @@ const CLASS: Record<string, string> = {
   P: "place of public assembly", Q: "park or outdoor recreation", R: "condominium", S: "mixed residential and store building",
   T: "transportation facility", U: "utility", V: "vacant lot", W: "school or education building", Y: "government building", Z: "building",
 };
-/** "C1" -> "walk-up apartment building". */
-export const buildingClass = (c: string | null | undefined) => (c ? CLASS[c[0]!.toUpperCase()] ?? null : null);
+/** A co-op's building classes: residents own shares in the building (Fordham Hill, 2 Fifth Ave). */
+export const coopClass = (c: string | null | undefined) => /^(C6|C8|D0|D4)$/i.test(c ?? "");
+/** "C1" -> "walk-up apartment building", "D4" -> "co-op apartment building". */
+export const buildingClass = (c: string | null | undefined) =>
+  coopClass(c) ? "co-op apartment building" : c ? CLASS[c[0]!.toUpperCase()] ?? null : null;
 
 export const LAND_USE: Record<string, string> = {
   "1": "One and two family", "2": "Multi-family walk-up", "3": "Multi-family elevator", "4": "Mixed residential and commercial",
@@ -24,6 +27,10 @@ export const monthLong = (m: number) => { const x = monthOf(m); return `${MONTH[
 
 const STREET = /^(st|street|ave|av|avenue|rd|road|pl|place|dr|drive|ln|lane|ct|court|ter|terrace|blvd|boulevard|pkwy|parkway)$/;
 
+/** "St" before a name (not last, not after a street number): Saint James, Saint Marks, Saint Nicholas. */
+export const saint = (words: string[], i: number) =>
+  /^st\.?$/i.test(words[i] ?? "") && i > 0 && i < words.length - 1 && !(i > 1 && /^\d+(st|nd|rd|th)?$/i.test(words[i - 1]!)) && /^\p{L}/u.test(words[i + 1]!) && !STREET.test(words[i + 1]!.toLowerCase());
+
 /** DOF writes "350 5 AVENUE"; the page reads better as "350 5th Avenue". */
 export function prettyAddress(a: string | null | undefined) {
   if (!a) return null;
@@ -36,14 +43,20 @@ export function prettyAddress(a: string | null | undefined) {
     }
     if (/^\d+[a-z]?$/.test(w) || /^\d+-\d+$/.test(w)) return w.toUpperCase();
     const ab: Record<string, string> = { st: "Street", ave: "Avenue", av: "Avenue", rd: "Road", pl: "Place", blvd: "Boulevard", pkwy: "Parkway", dr: "Drive", ln: "Lane", ct: "Court", ter: "Terrace", hwy: "Highway", sq: "Square", e: "East", w: "West", n: "North", s: "South", bch: "Beach", plz: "Plaza", expy: "Expressway", tpke: "Turnpike" };
+    // "ST" before a name is Saint, not Street: "306 ST JAMES PL", "4 ST MARKS PL".
+    if (saint(words, i)) return "Saint";
     const x = ab[w] && i > 0 ? ab[w]! : w;
     return x.charAt(0).toUpperCase() + x.slice(1);
   }).join(" ");
 }
 
 /** Owner names arrive upper case; keep corporate suffixes upper case, the rest in title case. */
+/** Initials kept in capitals: two to four letters with no vowel ("BPP", "PCV", "JMB"), but not the usual abbreviations ("St", "Mt", "Dr"). */
+const acronym = (w: string) => /^[b-df-hj-np-tv-xz]{2,4}$/.test(w) && !/^(st|mt|ft|dr|jr|sr|mr|mrs|ms|mgmt|bldg|blvd|pl|rd|ln|ct|pkwy)$/.test(w);
+
 export function prettyOwner(o: string) {
-  return o.toLowerCase().split(" ").map((w) => (/^(llc|lp|llp|inc|nyc|ny|hdfc|ii|iii|iv|usa|nycha|l\.?p\.?|co-op)$/.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1))).join(" ");
+  // A trailing comma in the city's spelling ("RED HOOK STORES,") doubled up in sentences.
+  return o.trim().replace(/[,\s]+$/, "").toLowerCase().split(" ").map((w) => (/^(llc|lp|llp|inc|nyc|ny|hdfc|ii|iii|iv|usa|nycha|l\.?p\.?|l\.l\.c\.?|l\.l\.p\.?|co-op)[,.]?$/.test(w) || acronym(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1))).join(" ");
 }
 
 export const NY_DATE = (iso: string) => new Date(iso).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" });

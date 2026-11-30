@@ -10,8 +10,8 @@ const SIZES = [
   { width: 1512, height: 982 },
 ];
 const STATES = [
-  { name: "nothing selected", path: "/" },
-  { name: "a tract selected", path: "/?sel=tract:36047026500" },
+  { name: "nothing selected", path: "/?explore=1" },
+  { name: "a tract selected", path: "/?sel=tract:36047026900" },
 ];
 
 /** Children of a row that overlap the one before them, and children that spill out of the row. */
@@ -82,7 +82,7 @@ for (const size of SIZES) {
         expect(vb!.x).toBeGreaterThanOrEqual(rb!.x - 0.5);
         expect(await rowProblems(row)).toEqual([]);
         await expect(row).toHaveScreenshot(
-          `strip-${size.width}-${state.path === "/" ? "home" : "sel"}.png`,
+          `strip-${size.width}-${state.path === "/?explore=1" ? "home" : "sel"}.png`,
         );
       });
 
@@ -103,7 +103,7 @@ for (const size of SIZES) {
         const side = page.getByRole("complementary", { name: "Dossier" });
         await expect(side).toBeVisible();
         // Wait for the dossier itself, not its loading skeleton.
-        await expect(side).toContainText(state.path === "/" ? "New York City" : "Census tract 265");
+        await expect(side).toContainText(state.path === "/?explore=1" ? "New York City" : "Census tract 269");
         const sb = await side.boundingBox();
         expect(sb!.x + sb!.width).toBeLessThanOrEqual(size.width + 0.5);
         expect(sb!.y + sb!.height).toBeLessThanOrEqual(size.height + 0.5);
@@ -111,6 +111,155 @@ for (const size of SIZES) {
         // No screenshot here: the dossier's words change with the data, and the place pages already
         // compare them. The checks above are what keep the panel inside the window.
       });
+
+      test("no side panel scrolls sideways", async ({ page }) => {
+        await open(page, state.path);
+        const side = page.getByRole("complementary", { name: "Dossier" });
+        await expect(side).toContainText(state.path === "/?explore=1" ? "New York City" : "Census tract 269");
+        // A long finding caveat once made the Brief, and so the whole dossier, wider than the window.
+        // The fixture has no findings, so the test makes the Brief's notes long instead.
+        await page.evaluate(() => {
+          for (const n of document.querySelectorAll<HTMLElement>('[aria-label="Brief"] li div > span'))
+            n.textContent = "Inspections follow complaints and city programs such as rat mitigation zones, not a survey of rats. ".repeat(3);
+        });
+        for (const panel of [side, page.getByRole("navigation", { name: "Layers" })]) {
+          if (!(await panel.isVisible())) continue;
+          // scrollWidth counts content past the edge even where the panel hides it.
+          const [sw, cw] = await panel.evaluate((el) => [el.scrollWidth, el.clientWidth]);
+          expect(sw, "content wider than the panel").toBeLessThanOrEqual(cw + 1);
+        }
+      });
     });
   }
 }
+
+// At laptop widths the "City-wide this year" box once covered the home map, and the measure
+// tabs wrapped under it. The tabs stay on one row at every laptop width, and nothing is drawn over
+// the middle of the map.
+for (const size of [...SIZES, { width: 1920, height: 1080 }]) {
+  test(`the home map's measure tabs stay on one row at ${size.width}×${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await open(page, "/");
+    const tabs = page.getByRole("radiogroup", { name: "What the city shows" }).getByRole("radio");
+    await expect(tabs.first()).toBeVisible();
+    const tops = await tabs.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+    expect(new Set(tops).size, `tab tops ${tops.join(",")}`).toBe(1);
+    const covered = await page.evaluate(() => {
+      let stage = document.querySelector('[role="radiogroup"][aria-label="What the city shows"]');
+      while (stage && !stage.querySelector("canvas")) stage = stage.parentElement;
+      const canvas = stage?.querySelector("canvas");
+      if (!canvas) return "no canvas";
+      const r = canvas.getBoundingClientRect();
+      const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
+      // The map's own overlays (tabs, readout, key) are marked data-ui; none may sit on its middle.
+      for (const n of stage!.querySelectorAll<HTMLElement>("[data-ui] *")) {
+        const b = n.getBoundingClientRect();
+        if (b.width && b.left <= x && x <= b.right && b.top <= y && y <= b.bottom)
+          return n.getAttribute("aria-label") ?? n.textContent?.slice(0, 40) ?? n.tagName;
+      }
+      return "";
+    });
+    expect(covered).toBe("");
+  });
+}
+
+test.describe("phone, 390 px", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  for (const [name, path] of [["the home page", "/"], ["the landing workspace", "/?explore=1"], ["a building page", "/b/1009720001"]] as const)
+  test(`${name} doesn't scroll sideways`, async ({ page }) => {
+    await open(page, path);
+    await page.waitForTimeout(800);
+    const wide = await page.evaluate(() => {
+      const W = document.documentElement.clientWidth;
+      const out: string[] = [];
+      for (const n of document.querySelectorAll<HTMLElement>("body *")) {
+        const r = n.getBoundingClientRect();
+        if (r.width && r.right > W + 1) {
+          let hidden = false;
+          for (let p: HTMLElement | null = n; p; p = p.parentElement) if (getComputedStyle(p).position === "fixed") hidden = true;
+          for (let p = n.parentElement; p && p !== document.body; p = p.parentElement) { const o = getComputedStyle(p).overflowX; if (o === "hidden" || o === "clip" || o === "auto" || o === "scroll") { const pr = p.getBoundingClientRect(); if (pr.right <= W + 1) { hidden = true; break; } } }
+          if (!hidden) out.push(`${n.tagName}.${(n.getAttribute("aria-label") ?? n.className.toString()).slice(0, 40)} → ${Math.round(r.right)} [${(n.textContent ?? "").slice(0, 30)}] in ${n.parentElement?.tagName}.${n.parentElement?.getAttribute("aria-label") ?? ""}`);
+        }
+      }
+      return { sw: document.documentElement.scrollWidth, W, out: out.slice(0, 12) };
+    });
+    expect(wide.out, JSON.stringify(wide)).toEqual([]);
+    expect(wide.sw).toBeLessThanOrEqual(wide.W);
+  });
+
+  test("swiping up on the peeking sheet opens it, so the Brief is reachable without Expand", async ({ page }) => {
+    // QA re-test 5: the home page doesn't scroll, and the peeking sheet ignored swipes.
+    await open(page, "/?explore=1");
+    const sheet = page.getByRole("complementary", { name: "Dossier" });
+    const expand = sheet.getByRole("button", { name: "Expand", exact: true });
+    await expect(expand).toHaveAttribute("aria-expanded", "false");
+    const box = (await sheet.boundingBox())!;
+    const x = box.x + box.width / 2, y = 844 - 60;
+    await sheet.dispatchEvent("touchstart", { touches: [{ identifier: 1, clientX: x, clientY: y }] });
+    await sheet.dispatchEvent("touchmove", { touches: [{ identifier: 1, clientX: x, clientY: y - 80 }] });
+    await expect(sheet.getByRole("button", { name: "Collapse", exact: true })).toHaveAttribute("aria-expanded", "true");
+  });
+
+  test("pulled all the way up, the sheet reads as a layer over the map, and a tap above it lowers it", async ({ page }) => {
+    // Fully up it once covered the screen in the page's own color, and only the grab line said it was a drawer.
+    await open(page, "/?explore=1");
+    const sheet = page.getByRole("complementary", { name: "Dossier" });
+    await sheet.getByRole("button", { name: "Expand", exact: true }).click();
+    await expect(sheet.getByRole("button", { name: "Collapse", exact: true })).toHaveAttribute("aria-expanded", "true");
+    await page.waitForTimeout(500);
+    const box = (await sheet.boundingBox())!;
+    expect(box.y).toBeGreaterThan(844 * 0.2);
+    const [bg, under] = await page.evaluate(() => [
+      getComputedStyle(document.getElementById("dossier")!).backgroundColor,
+      getComputedStyle(document.body).backgroundColor,
+    ]);
+    expect(bg).not.toBe(under);
+    await page.mouse.click(195, box.y / 2);
+    await expect(sheet.getByRole("button", { name: "Expand", exact: true })).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("the map gets most of the screen; the key starts short and opens with Key details", async ({ page }) => {
+    await open(page, "/?explore=1");
+    const map = (await page.getByRole("application").boundingBox())!;
+    expect(map.height).toBeGreaterThan(844 * 0.4);
+    await expect(page.getByRole("button", { name: "Play years" })).toBeHidden();
+    await page.getByRole("button", { name: "Key details" }).click();
+    await expect(page.getByRole("button", { name: "Play years" })).toBeVisible();
+    await page.getByRole("button", { name: "Less" }).click();
+    await expect(page.getByRole("button", { name: "Play years" })).toBeHidden();
+  });
+
+  test("the key's play controls sit above the peeking sheet, not under it (QA-216)", async ({ page }) => {
+    await open(page, "/?explore=1");
+    await page.getByRole("button", { name: "Key details" }).click();
+    const play = (await page.getByRole("button", { name: "Play years" }).boundingBox())!;
+    const sheet = (await page.getByRole("complementary", { name: "Dossier" }).boundingBox())!;
+    expect(play.y + play.height).toBeLessThanOrEqual(sheet.y);
+  });
+
+  test("the compare page has ← Back, and its header stays on the screen (QA-217)", async ({ page }) => {
+    await open(page, "/b/1009720001");
+    await page.evaluate(() => location.assign("/compare?e=lot:1009720001&at=flood&m=home"));
+    const back = page.getByRole("button", { name: "Back one step" });
+    await expect(back).toBeVisible();
+    const W = await page.evaluate(() => document.documentElement.clientWidth);
+    for (const el of [back, page.getByRole("link", { name: "Search the city" }), page.getByRole("heading", { level: 1 })]) {
+      const r = (await el.boundingBox())!;
+      expect(r.x + r.width).toBeLessThanOrEqual(W);
+    }
+    await back.click();
+    await expect(page).toHaveURL(/\/b\/1009720001/);
+  });
+
+  test("a building page's column fits the phone", async ({ page }) => {
+    // QA-39: the page grid's implicit column grew to its widest child, so the lede, the actions and
+    // the report card's answers ran off the right edge inside a panel that hid them.
+    await open(page, "/b/1009720001");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const W = await page.evaluate(() => document.documentElement.clientWidth);
+    for (const el of [page.getByRole("heading", { level: 1 }), page.getByRole("link", { name: "Compare with another home" })]) {
+      const r = await el.boundingBox();
+      expect(r!.x + r!.width).toBeLessThanOrEqual(W);
+    }
+  });
+});

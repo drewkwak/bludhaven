@@ -12,6 +12,9 @@ import { pubJson } from "../../lib/pub";
 import { Answer, s } from "./Answer";
 import { titleCase } from "./failing";
 import { Spark } from "./Spark";
+import { laneHref } from "../dossier/links";
+import { lowerName } from "../../lib/lowerName";
+import { useLotRing } from "./lotRing";
 
 const YEARS = 10;
 const COLS = "minmax(0,1fr) 64px 64px";
@@ -28,8 +31,9 @@ export function LotLane({ bbl, lane, boot, ask }: { bbl: string; lane: string; b
     const to = new Date().getFullYear();
     return laneYears(block.lots, bbl, lane, to - (YEARS - 1), to) ?? null;
   }, [bbl, lane]).data;
-  const what = meta.label.toLowerCase();
+  const what = lowerName(meta.label);
   const here = d?.a ? titleCase(d.a) : `lot ${formatBbl(bbl)}`;
+  useLotRing(boot, bbl, d !== undefined ? `${meta.label}: ${here}` : undefined);
   const homes = d?.units && d.units > 0 ? d.units : undefined;
   const mine = d && homes ? per100(d.total, homes) : undefined;
   const theirs = d && d.blockUnits > 0 ? per100(d.block.reduce((a, b) => a + b, 0), d.blockUnits) : undefined;
@@ -44,14 +48,14 @@ export function LotLane({ bbl, lane, boot, ask }: { bbl: string; lane: string; b
         : <>No {what} at {here} since {first}{theirs ? `; the rest of the block had ${rate(theirs)} per 100 homes` : ""}.</>
       ) : `${meta.label} at ${here}`}
       lede={d === undefined ? "Reading the building's records…" : d === null ? "The building records for this block aren't published yet."
-        : <>Each year's {what} on the lot from {first}, from {meta.group === "Housing code" ? "HPD" : "the city's"} records (source {meta.source}), against the other {count(d.blockLots)} buildings with homes on the tax block ({count(d.blockUnits)} homes){homes ? `; this one has ${count(homes)}` : ""}. Each year reads per 100 homes, here and on the rest of the block, so a large building isn't judged by its size.</>}
-      note={d ? `Counts are records filed against the lot, not people or verified events: one case can carry several records. ${lane === "evict" ? "Evictions are those a city marshal carried out, from 2017; cases settled or dropped in housing court are not evictions. " : ""}Years before the source's records begin read as none.` : undefined}
+        : <>Each year's {what} on the lot from {first}, from {meta.group === "Housing code" ? "HPD" : "the city's"} records (source {meta.source}), against the other {count(d.blockLots)} buildings with homes on the tax block ({count(d.blockUnits)} homes){homes ? `; this one has ${count(homes)}` : ""}. Per 100 homes.</>}
+      note={d ? `Records, not verified events.${lane === "evict" ? " Evictions: marshal-executed, from 2017." : ""}` : undefined}
       next={ask ? [{ label: "Is this a good building to rent in?", go: () => ask("is this a good building to rent in") }, { label: "Does this landlord have a lot of violations?", go: () => ask("does this landlord have a lot of violations") }] : undefined}
     >
       {d ? (
         <>
           {homes && d.total ? <p {...stylex.props(s.big)}><span {...stylex.props(s.bigV)}>{rate(mine!)}</span> per 100 homes · rest of the block {theirs != null ? rate(theirs) : "–"}</p> : null}
-          <a href={`/b/${bbl}#strip`} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
+          <a href={laneHref(bbl, lane)} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
             <span {...stylex.props(s.who)}><span {...stylex.props(s.name, s.strong)}>By year</span><span {...stylex.props(s.sub)}>open its records</span></span>
             <Spark values={d.here} typical={homes && d.blockUnits ? d.block.map((v) => (v * homes) / d.blockUnits) : undefined} w={56} />
             <span {...stylex.props(s.cell)}><span {...stylex.props(s.val, s.strong)}>{count(d.total)}</span><span {...stylex.props(s.sub, st.end)}>in all</span></span>

@@ -39,12 +39,29 @@ export const joinPath = (dir: string, file: string) => (dir.endsWith("/") ? dir 
 export function toRestaurant(r: readonly unknown[], fields: readonly string[]): Restaurant {
   const o: Record<string, unknown> = {};
   fields.forEach((f, i) => (o[f] = r[i]));
+  // A letter grade from before the latest inspection is not that inspection's: shown beside its
+  // score it read as "A · 49 pts", and a C from years back counted as failing (Ask audit, Nov 30).
+  const graded = (o.graded as string | null) ?? null;
+  const inspected = (o.inspected as string | null) ?? null;
+  const stale = !!graded && !!inspected && graded < inspected;
+  const failed = Number(o.failed ?? 0);
   return {
-    camis: String(o.camis as string | number), name: o.name == null ? "" : String(o.name as string), address: (o.address as string) ?? "", cuisine: (o.cuisine as string) ?? "",
-    inspected: o.inspected as string | null, score: (o.score as number | null) ?? null, grade: (o.grade as string | null) || null,
-    graded: (o.graded as string | null) ?? null, last_closed: (o.last_closed as string | null) ?? null, critical: Number(o.critical ?? 0),
-    codes: Array.isArray(o.codes) ? (o.codes as string[]) : typeof o.codes === "string" && o.codes ? (o.codes as string).split(/[ ,;]+/) : [],
-    failed: Number(o.failed ?? 0),
+    camis: String(o.camis as string | number),
+    name: o.name == null ? "" : String(o.name as string),
+    address: (o.address as string) ?? "",
+    cuisine: (o.cuisine as string) ?? "",
+    inspected,
+    score: (o.score as number | null) ?? null,
+    grade: stale ? null : (o.grade as string | null) || null,
+    graded,
+    last_closed: (o.last_closed as string | null) ?? null,
+    critical: Number(o.critical ?? 0),
+    codes: Array.isArray(o.codes)
+      ? (o.codes as string[])
+      : typeof o.codes === "string" && o.codes
+        ? (o.codes as string).split(/[ ,;]+/)
+        : [],
+    failed: stale ? failed & ~FAIL.grade_c : failed,
   };
 }
 
@@ -52,7 +69,28 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 /** "2025-03-14" → "Mar 14, 2025"; anything else as given. */
 export const day = (d: string | null | undefined) => {
   const m = d ? /^(\d{4})-(\d{2})-(\d{2})/.exec(d) : null;
-  return m ? `${MONTHS[Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}` : d ?? "";
+  return m ? `${MONTHS[Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}` : (d ?? "");
 };
 /** City records shout ("JOE'S PIZZA"): an all-caps name reads as title case ("Joe's Pizza"). */
-export const titleCase = (x: string) => (x === x.toUpperCase() ? x.toLowerCase().replace(/(^|[\s\-/(&])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase()) : x);
+/**
+ * A building's name in a ranking (QA-91): its address when it has a house number; a street alone
+ * ("LINCOLN AVENUE") says which lot on it, since a street can't lead a ranking of buildings.
+ */
+export const lotName = (address: string | null | undefined, bbl: string) => {
+  const lot = `block ${Number(bbl.slice(1, 6))}, lot ${Number(bbl.slice(6))}`;
+  if (!address) return `Tax lot ${bbl.slice(0, 1)}-${bbl.slice(1, 6)}-${bbl.slice(6)}`;
+  return /^\d/.test(address.trim()) ? titleCase(address) : `A building on ${titleCase(address)} (${lot})`;
+};
+
+/** "240 1 AVENUE" → "240 1st Avenue": the city's records write numbered streets without the ordinal. */
+export const titleCase = (x: string) =>
+  x === x.toUpperCase()
+    ? x
+        .toLowerCase()
+        .replace(/(^|[\s\-/(&])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase())
+        .replace(/(?<=\S )(\d+)(?= (?:Street|Avenue|Road|Place|Drive|Lane|Court|Terrace|St|Ave|Rd|Pl)\b)/g, (n) =>
+          ordinal(Number(n)),
+        )
+    : x;
+const ordinal = (n: number) =>
+  `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;

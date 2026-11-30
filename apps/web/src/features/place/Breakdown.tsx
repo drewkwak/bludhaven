@@ -62,7 +62,7 @@ export function Breakdown({ boot, ev, inside, place, search, nav }: {
           ))}
         </tbody>
       </table>
-      <p {...stylex.props(s.note)}>The {Math.min(MAX, ev.categories.length)} largest kinds citywide, counted {inside ? `inside ${place}` : "across the city"}, with the change on {ev.year - 1}. Click a kind to color the map by it.</p>
+      <p {...stylex.props(s.note)}>The {Math.min(MAX, ev.categories.length)} largest kinds citywide, counted {inside ? `inside ${place}` : "across the city"}, change vs {ev.year - 1}.</p>
     </div>
   );
 }

@@ -105,6 +105,17 @@ export interface ViewSearch {
   /** Rail open (analyst level). */
   rail: boolean;
   /**
+   * The full workspace on the city view (ADR 0027). Without it, a view with no question, place or
+   * step opens on the first-timer guide (a question to fill in), not the map's controls.
+   */
+  explore: boolean;
+  /**
+   * The answer on its own (ADR 0029): set when a question comes from the first-timer guide. The
+   * workspace drops the casefile rail, the question chips and the timeline, and puts the answer
+   * first on a phone. "Explore the data" clears it. Older links read as false.
+   */
+  simple: boolean;
+  /**
    * A mark picked by hand (ADR 0019): "areas" puts a hex or faded view back on plain classes.
    * Absent means the mark follows from the measure (encodingOf).
    */
@@ -128,6 +139,8 @@ export const DEFAULT_SEARCH: ViewSearch = {
   relief: false,
   steps: [],
   rail: false,
+  explore: false,
+  simple: false,
 };
 
 const pick = <T extends string>(all: readonly T[], v: unknown, d: T): T =>
@@ -181,6 +194,8 @@ export function parseSearch(raw: Record<string, unknown>): ViewSearch {
     relief: raw.relief === 1 || raw.relief === "1" || raw.relief === true,
     steps: parseSteps(raw.steps),
     rail: raw.rail === 1 || raw.rail === "1" || raw.rail === true,
+    explore: raw.explore === 1 || raw.explore === "1" || raw.explore === true,
+    simple: raw.simple === 1 || raw.simple === "1" || raw.simple === true,
   };
   const year = int(raw.year, 1990, 2100);
   if (year !== undefined) s.year = year;
@@ -225,6 +240,8 @@ export function serializeSearch(s: ViewSearch): Record<string, string | number> 
   if (s.layers.join(",") !== d.layers.join(",")) out.layers = s.layers.join(",");
   if (s.relief) out.relief = 1;
   if (s.rail) out.rail = 1;
+  if (s.explore) out.explore = 1;
+  if (s.simple) out.simple = 1;
   if (s.z) out.z = `${s.z.zoom.toFixed(2)}/${s.z.lat.toFixed(4)}/${s.z.lon.toFixed(4)}`;
   if (s.pitch !== undefined) out.pitch = Math.round(s.pitch);
   if (s.bearing !== undefined) out.bearing = Math.round(s.bearing);

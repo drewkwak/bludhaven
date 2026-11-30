@@ -8,7 +8,8 @@ import { config, paths } from "../config";
 import { Duck, q } from "../duck";
 import { log } from "../log";
 import { hash8, openStore, publishDataset, PUB } from "../publish/publish";
-import { BIKE_CLASSES, BIKE_ID } from "./bikelanes";
+import { BIKE_CLASSES, BIKE_ID, pullBikeRoutes } from "./bikelanes";
+import { ASP_CORNER_SHARDS, cornerKey, cornerShard, type AspCorners } from "@bludhaven/schema/asp";
 
 export const COLLISIONS_ID = "h9gi-nx95";
 /** A bike route this close to an intersection's point counts as at the intersection. */
@@ -61,6 +62,26 @@ export const collisionQuery = (year: number, offset: number) => ({
 });
 
 type Raw = { b?: string; s1?: string; s2?: string; n: string; inj?: string; k?: string; ped?: string; cyc?: string; slat?: string; slon?: string; ngeo?: string };
+const BORO_DIGIT: Record<string, number> = { MANHATTAN: 1, BRONX: 2, BROOKLYN: 3, QUEENS: 4, "STATEN ISLAND": 5 };
+/**
+ * Every geocoded street pair as a corner the search box can find ("34th and 5th", "Atlantic and
+ * Flatbush"), keyed and sharded like the street-cleaning set's corners (schema/asp): those cover only
+ * streets with cleaning signs, so Midtown's corners were missing (messy round 2, Nov 30).
+ */
+export function cornersOfPairs(list: readonly Intersection[]): AspCorners[] {
+  const shards: AspCorners[] = Array.from({ length: ASP_CORNER_SHARDS }, () => ({}));
+  const r5 = (v: number) => Math.round(v * 1e5) / 1e5;
+  for (const x of list) {
+    const b = BORO_DIGIT[x.boro];
+    if (!b || !x.ngeo || !x.a || !x.b) continue;
+    const k = cornerKey(x.a, x.b);
+    const shard = shards[cornerShard(k)]!;
+    const at = shard[k] ?? (shard[k] = []);
+    if (!at.some((h) => h[0] === b)) at.push([b, r5(x.slon / x.ngeo), r5(x.slat / x.ngeo)]);
+  }
+  return shards;
+}
+
 export interface Intersection { boro: string; a: string; b: string; years: Map<number, number[]>; slat: number; slon: number; ngeo: number }
 
 /** Merges raw grouped rows for one year into intersections keyed by pairKey. */
@@ -79,6 +100,40 @@ export function addYear(into: Map<string, Intersection>, year: number, rows: Raw
     into.set(key, x);
   }
   return into;
+}
+
+/** Borough names as the crash file spells them, by the NTA code's prefix. */
+export const NTA_BORO: Record<string, string> = { MN: "MANHATTAN", BX: "BRONX", BK: "BROOKLYN", QN: "QUEENS", SI: "STATEN ISLAND" };
+
+/**
+ * Folds crashes that left the borough blank into the same street pair in a named borough. NYPD
+ * fills the borough in far more often from 2025 (19,600 blank in 2024, 6,800 in 2025), so keyed by
+ * that field an intersection's earlier crashes sat under "?" and its count looked like a jump.
+ * A blank pair joins the only borough with that pair, or, when several have it, the one whose
+ * crashes are nearest its own. Pairs with no named twin keep "?" until their point places them.
+ */
+export function foldBlankBoroughs(all: Map<string, Intersection>) {
+  const named = new Map<string, Intersection[]>();
+  for (const x of all.values()) if (x.boro !== "?") named.set(`${x.a}|${x.b}`, [...(named.get(`${x.a}|${x.b}`) ?? []), x]);
+  let folded = 0;
+  for (const [key, x] of all) {
+    if (x.boro !== "?") continue;
+    const twins = named.get(`${x.a}|${x.b}`) ?? [];
+    const near = (t: Intersection) =>
+      x.ngeo && t.ngeo ? Math.hypot(t.slat / t.ngeo - x.slat / x.ngeo, t.slon / t.ngeo - x.slon / x.ngeo) : Infinity;
+    const into = twins.length === 1 ? twins[0] : twins.filter((t) => near(t) < 0.01).sort((a, b) => near(a) - near(b))[0];
+    if (!into) continue;
+    for (const [y, v] of x.years) {
+      const w = into.years.get(y) ?? CRASH_MEASURES.map(() => 0);
+      into.years.set(y, w.map((n, i) => n + v[i]!));
+    }
+    into.slat += x.slat;
+    into.slon += x.slon;
+    into.ngeo += x.ngeo;
+    all.delete(key);
+    folded++;
+  }
+  return folded;
 }
 
 /** Sum of the measures over the given years. */
@@ -126,6 +181,7 @@ export async function buildIntersections() {
   const thisYear = new Date().getFullYear();
   const all = new Map<string, Intersection>();
   for (let y = FIRST_YEAR; y <= thisYear; y++) addYear(all, y, await pullYear(y));
+  log(`intersections: ${foldBlankBoroughs(all).toLocaleString("en-US")} blank-borough street pairs folded into their borough`);
 
   // Place each geocoded intersection in an NTA.
   const list = [...all.values()];
@@ -141,6 +197,8 @@ export async function buildIntersections() {
   // The best bike facility within BIKE_NEAR_M of each intersection, from the latest DOT bike routes pull (sets:bikelanes).
   const bikeOf = new Map<number, [string, number | null]>();
   const bikeDir = paths.raw("socrata", BIKE_ID);
+  // Pulled here too, so a runner that never ran sets:bikelanes doesn't publish an empty bike field (Nov 30, 1623Z).
+  await pullBikeRoutes().catch((e: unknown) => log(`intersections: bike routes pull failed (${e instanceof Error ? e.message : String(e)}); using the latest on disk`));
   const bikeFile = (await readdir(bikeDir).catch(() => [] as string[])).filter((f) => f.endsWith(".geojson")).sort().pop();
   if (bikeFile) {
     const sp = (g: string) => `ST_Transform(${g}, 'EPSG:4326', 'EPSG:2263', always_xy := true)`;
@@ -155,6 +213,8 @@ export async function buildIntersections() {
   } else log("intersections: no bike routes pulled (run sets:bikelanes first); bike facility left empty");
   d.close();
   const ntaOf = new Map(placed.map((p) => [Number(p.i), p.nta]));
+  // The rest of the blank boroughs come from where the crashes are.
+  for (const [i, nta] of ntaOf) if (list[i]!.boro === "?" && NTA_BORO[nta.slice(0, 2)]) list[i]!.boro = NTA_BORO[nta.slice(0, 2)]!;
 
   const r5 = (v: number) => Math.round(v * 1e5) / 1e5;
   const recentFrom = thisYear - RECENT;
@@ -176,8 +236,10 @@ export async function buildIntersections() {
   }
 
   const store = openStore();
-  const base = `intersections/${hash8(new TextEncoder().encode(JSON.stringify([stamp, list.length, ranked.slice(0, 50).map((r) => r.t), bikeFile ?? null, bikeOf.size])))}/`;
+  const base = `intersections/${hash8(new TextEncoder().encode(JSON.stringify([stamp, list.length, ranked.slice(0, 50).map((r) => r.t), bikeFile ?? null, bikeOf.size, "corners-v1"])))}/`;
   for (const [n, rs] of byNta) await store.put(`${PUB}${base}nta/${n}.json`, JSON.stringify(rs.map((r) => enc(r.x, r.i))), "application/json");
+  const corners = cornersOfPairs(list);
+  await Promise.all(corners.map((c, i) => store.put(`${PUB}${base}corners/${i}.json`, JSON.stringify(c), "application/json")));
   const city = new Map<number, number[]>();
   for (const x of list) for (const [y, v] of x.years) city.set(y, (city.get(y) ?? CRASH_MEASURES.map(() => 0)).map((n, i) => n + v[i]!));
   const totals = { intersections: list.length, placed: ntaOf.size, unplaced: list.length - ntaOf.size };
@@ -209,7 +271,7 @@ export async function buildIntersections() {
     years: {},
     breaks: {},
     cubes: {},
-    files: { index: `${base}index.json`, nta: `${base}nta/` },
+    files: { index: `${base}index.json`, nta: `${base}nta/`, corners: `${base}corners/` },
     headline: totals,
     changes: { kind: "publish", summary: root.datasets.intersections ? `Collisions by intersection refreshed (${stamp})` : `${totals.intersections.toLocaleString("en-US")} intersections with their crashes since ${FIRST_YEAR}` },
   });

@@ -11,6 +11,7 @@ import { pubJson } from "../../lib/pub";
 import { decodeTransit, DETOUR, nearestStations, NO_PATH, routesOf, type TransitFile } from "../../lib/transit";
 import { Answer, s } from "./Answer";
 import { titleCase } from "./failing";
+import { useAnswerMap } from "../../lib/answerPaint";
 
 /** A walk this many minutes or shorter is "within reach on foot". */
 const WALK_MIN = 10;
@@ -39,6 +40,7 @@ export function NearestSubway({ bbl, boot, ask }: { bbl: string; boot: Boot; ask
     const lot = block?.lots[bbl];
     return { entrance, address: lot?.a ? titleCase(lot.a) : `lot ${formatBbl(bbl)}`, at: lot?.lon != null && lot.lat != null ? ([lot.lon, lot.lat] as [number, number]) : null };
   }, [bbl]).data;
+  useAnswerMap(d?.at ? { kind: "points", points: [[d.at[0], d.at[1], 1]], title: `Nearest subway: ${d.address}`, unit: "ringed on the map" } : null, [d]);
   // Stations on foot and the half-hour reach, from the transit set, after the nearest entrance is on screen.
   const t = useAsync(async () => {
     if (!d?.at) return null;
@@ -64,9 +66,9 @@ export function NearestSubway({ bbl, boot, ask }: { bbl: string; boot: Boot; ask
       kick="Records · MTA subway entrances and schedule · this building"
       headline={d ? (e ? <>The nearest subway entrance is {count(Math.round(e.m))} m from {d.address}, about {walkMin(e.m)} {walkMin(e.m) === 1 ? "minute" : "minutes"} on foot: {titleCase(e.name)}{e.routes.length ? `, the ${e.routes.join(" ")}` : ""}.</> : <>No subway entrance is within reach of {d.address} in the data.</>) : "The nearest subway"}
       lede={d === undefined ? "Reading the subway entrances near this lot…" : d === null ? "Subway entrances aren't published yet."
-        : t ? <>{count(t.near.length)} {t.near.length === 1 ? "station is" : "stations are"} within a {WALK_MIN}-minute walk{t.lines.length ? `, serving the ${t.lines.join(" ")}` : ""}. A scheduled weekday-morning trip from here reaches {count(t.reach)} of the {count(t.total)} stations in {REACH_MIN} minutes, the walk and wait included.</>
-        : "Distance runs from the lot's point to the nearest entrance that lets people in; lines are the daytime services at that station."}
-      note={d ? `Entrance distance is a straight line, and a walk is figured at ${DETOUR} times it at ${WALK_M_PER_MIN} m a minute. ${t ? "Stations on foot are measured to the station's own point, so an entrance can be nearer. The half-hour reach is the MTA's weekday 7–10 am schedule, the first wait counted at half the time between trains; late nights and weekends run less often." : ""}` : undefined}
+        : t ? <>{count(t.near.length)} {t.near.length === 1 ? "station is" : "stations are"} within a {WALK_MIN}-minute walk{t.lines.length ? `, serving the ${t.lines.join(" ")}` : ""}. Weekday mornings, {count(t.reach)} of {count(t.total)} stations within {REACH_MIN} min.</>
+        : "To the nearest open entrance. Daytime lines."}
+      note={d ? `Walk: ${DETOUR}× straight line at ${WALK_M_PER_MIN} m/min.${t ? " Reach: MTA weekday 7–10 am schedule, walk and wait included." : ""}` : undefined}
       next={ask ? [{ label: "Cheapest neighborhoods near Midtown", go: () => ask("cheapest neighborhoods near Midtown with low crime") }, { label: "How noisy is this block at night?", go: () => ask("how noisy is this block at night") }] : undefined}
     >
       {t?.near.length ? (

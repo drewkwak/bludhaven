@@ -13,15 +13,7 @@ import {
   outcome,
   sectionMark,
 } from "../src/features/compare/digest";
-import {
-  femaOf,
-  femaRank,
-  femaText,
-  safer,
-  stormOf,
-  stormRank,
-  stormText,
-} from "../src/features/compare/flood";
+import { femaOf, femaRank, femaText, safer, stormOf, stormRank, stormText, floodLede } from "../src/features/compare/flood";
 import {
   better,
   compareCounts,
@@ -157,19 +149,19 @@ describe("compare: gap sentences", () => {
     cells: [cell(a, 100, "A", "lot"), cell(b, 100, "B", "lot")],
   });
   const es = [
-    { title: "475 Tompkins Avenue" },
+    { title: "350 5th Avenue" },
     { title: "120 Bedford Avenue" },
   ];
   test("names the one with more, keeps acronyms, and says none plainly", () => {
     const v = compareCounts(0, 100, 14, 100);
     if (v.kind !== "apart") throw new Error("expected a gap");
     expect(gapSentence(es, row("HPD violations", 0, 14), v)).toBe(
-      "120 Bedford Avenue has 14 HPD violations and 475 Tompkins Avenue has none",
+      "120 Bedford Avenue has 14 HPD violations and 350 5th Avenue has none",
     );
     const w = compareCounts(40, 100, 10, 100);
     if (w.kind !== "apart") throw new Error("expected a gap");
     expect(gapSentence(es, row("Evictions", 40, 10), w)).toBe(
-      "475 Tompkins Avenue has 4 times as many evictions per home",
+      "350 5th Avenue has 4 times as many evictions per home",
     );
   });
 });
@@ -196,7 +188,7 @@ describe("compare: the home preset is data the page can read", () => {
 });
 
 describe("compare: what stands out", () => {
-  const titles = ["475 Tompkins Avenue", "120 Bedford Avenue"];
+  const titles = ["350 5th Avenue", "120 Bedford Avenue"];
   const def = (
     label: string,
     polarity: "worse" | "better" | "neutral" = "worse",
@@ -237,7 +229,7 @@ describe("compare: what stands out", () => {
     });
     expect(highlights([lot(19, 0)], titles, 1)[0]).toMatchObject({
       tone: "better",
-      text: "No HPD violations in the last 12 months; 475 Tompkins Avenue has 19",
+      text: "No HPD violations in the last 12 months; 350 5th Avenue has 19",
     });
   });
 
@@ -257,7 +249,7 @@ describe("compare: what stands out", () => {
     expect(
       highlights([area("Felony complaints", 80, 20)], titles, 1)[0]!.text,
     ).toBe(
-      "Fewer felony complaints nearby than at 475 Tompkins Avenue (20 against 80 per 1,000 residents)",
+      "Fewer felony complaints nearby than at 350 5th Avenue (20 against 80 per 1,000 residents)",
     );
     expect(highlights([area("Crashes", 140, 100)], titles, 0)[0]!.text).toBe(
       "40% more crashes nearby than at 120 Bedford Avenue (140 against 100 per 1,000 residents)",
@@ -314,12 +306,16 @@ describe("compare: flood risk", () => {
     expect(femaRank("AE")).toBe(femaRank("AO"));
     expect(femaRank("0.2%")).toBeLessThan(femaRank(null));
     expect(femaText("AE").head).toBe("100-year floodplain (AE)");
+    // A campus the surge reached at some buildings only (QA-207).
+    expect(femaText(null, "part").sub).toContain("reached some of its buildings");
     expect(stormRank(null)).toBe(4);
     expect(stormRank([0, 1, 2, 2])).toBe(1);
     expect(stormText([0, 0, 1, 2]).head).toBe(
       "Floods in a moderate downpour with 2050 sea levels",
     );
-    expect(stormText(null).head).toBe("Stays dry");
+    expect(stormText(null).head).toBe("No rain flooding on the city's maps");
+    expect(stormText(null, true).sub).toContain("Hurricane Sandy's storm surge reached this lot in 2012");
+    expect(femaText(null, true).sub).toContain("Hurricane Sandy");
     expect(
       safer({ fema: "AE", storm: null }, { fema: null, storm: null }, femaOf),
     ).toBe(1);
@@ -330,9 +326,12 @@ describe("compare: flood risk", () => {
   test("a stormwater scenario that couldn't be read is unknown, not dry", () => {
     expect(stormRank([null, null, null, null])).toBeNull();
     expect(stormText([null, null, null, null]).head).toBe("Not known");
-    // A flood in a milder scenario is still known; an unread milder one hides the first flood.
+    // Scenarios nest: an unread one is skipped, so a later flood still counts and dry in the worst is dry.
     expect(stormRank([1, null, 2, 2])).toBe(0);
-    expect(stormRank([0, null, 2, 2])).toBeNull();
+    expect(stormRank([0, null, 2, 2])).toBe(2);
+    expect(stormRank([null, 1, 1, 2])).toBe(1);
+    expect(stormRank([null, 0, 0, 0])).toBe(4);
+    expect(stormText([null, 1, 1, 2]).sub).toContain("may flood in milder rain too");
     expect(stormText([0, 0, 0, null]).head).toBe("Not known");
     expect(safer({ fema: null, storm: [null, null, null, null] }, { fema: null, storm: [0, 1, 1, 2] }, stormOf)).toBeNull();
   });
@@ -353,6 +352,16 @@ describe("compare: the map's frame", () => {
       expect(x).toBeGreaterThan(w * 0.15);
       expect(x).toBeLessThan(w * 0.85);
       expect(y).toBeGreaterThan(h * 0.4);
+      expect(y).toBeLessThan(h * 0.9);
+    }
+    // Three homes far apart (C in Midtown): every pin under the taller card.
+    const c: [number, number] = [-73.9857, 40.7484];
+    const g = frameOf([a, b, c], w, h, 0.68), kg = 2 ** g.zoom;
+    for (const p of [a, b, c]) {
+      const x = worldX(p[0], 0) * kg - g.x0, y = worldY(p[1], 0) * kg - g.y0;
+      expect(x).toBeGreaterThan(w * 0.15);
+      expect(x).toBeLessThan(w * 0.85);
+      expect(y).toBeGreaterThan(h * 0.7);
       expect(y).toBeLessThan(h * 0.9);
     }
     // One place: the closest zoom the map allows.
@@ -433,4 +442,27 @@ describe("compare: worth knowing, with what counts against a home", () => {
     const skip = worthSkip(PRESETS.home!);
     for (const g of PRESETS.home!.groups) for (const d of g.measures) if (d.lane) expect(skip.has(d.lane.split(":")[0]!)).toBe(true);
   });
+});
+
+import { tournament } from "../src/features/compare/digest";
+describe("tournament (three or more homes)", () => {
+  test("names the home that reads better than each of the others", () => {
+    // C (2) beats A and B; A beats B.
+    const t = tournament(3, (i, j) => (j === 2 ? { a: 1, b: 5 } : { a: 4, b: 2 }));
+    expect(t.best).toBe(2);
+    expect(t.beats).toEqual([[1], [], [0, 1]]);
+    expect(t.pairs.find((p) => p.i === 0 && p.j === 2)).toEqual({ i: 0, j: 2, win: 2, of: 6, by: 5 });
+  });
+  test("no best when the pairs go around in a circle or tie", () => {
+    const circle = tournament(3, (i, j) => (i === 0 && j === 1 ? { a: 3, b: 1 } : i === 1 ? { a: 3, b: 1 } : { a: 1, b: 3 }));
+    expect(circle.best).toBeNull();
+    expect(tournament(3, () => ({ a: 2, b: 2 })).pairs.every((p) => p.win === null)).toBe(true);
+  });
+});
+
+test("the flood answer's first line leads with Sandy when the surge reached the lot", () => {
+  expect(floodLede({ fema: null, storm: [0, 0, 0, 0], sandy: "part" })).toBe(
+    "Hurricane Sandy's storm surge reached some of its buildings in 2012. Outside FEMA's flood zones. No rain flooding on the city's maps.",
+  );
+  expect(floodLede({ fema: null, storm: [0, 0, 0, 0], sandy: false })).toBe("Outside FEMA's flood zones. No rain flooding on the city's maps.");
 });

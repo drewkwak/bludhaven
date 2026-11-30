@@ -30,15 +30,15 @@ export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
     sourceUrl: "https://www.census.gov/programs-surveys/acs/data/summary-file.html", geography: "Census tracts, NTAs, ZIPs, boroughs", cadence: "Yearly, each December", licence: "Public domain", domain: "social",
     notes: "Residents, housing units, occupied and vacant units, and owner and renter households from the 2020–2024 survey, each with its 90% margin of error. The denominators for rates: complaints per 1,000 residents, permits per 1,000 homes. NTAs sum their tracts; a sum's margin is the root of the summed squares. Small tracts carry wide margins.",
   },
-  restaurants: {
-    id: "restaurants", name: "Restaurant inspections by restaurant", source: "NYC Department of Health and Mental Hygiene",
+  restaurantlists: {
+    id: "restaurantlists", name: "Restaurant inspections by restaurant", source: "NYC Department of Health and Mental Hygiene",
     sourceUrl: NYC("43nn-pn8j"), geography: "Restaurants, by tract, NTA and ZIP", cadence: "Daily", licence: OPEN, domain: "health",
     notes: "Every restaurant's latest inspection: score, letter grade, critical violations and closures. A restaurant fails when the health department closed it, its latest grade is C, or its latest score is 28 or more (the C range). Initial inspections scoring 28+ have no grade until re-inspection, so they count as failing.",
   },
   lotfacts: {
     id: "lotfacts", name: "School zones, transit, parks and flood risk by lot", source: "NYC Department of Education, MTA, NYC Parks, FEMA, NYC DEP",
     sourceUrl: NYC("cmjf-yawu"), geography: "Tax lots", cadence: "Yearly", licence: OPEN, domain: "education",
-    notes: "For every tax lot: its zoned elementary, middle and high school for 2024–25 (DOE school zones; some zones are shared or have no zoned school), the nearest subway entrance that admits riders, with its station's daytime routes, and the nearest park and nearest park of 10 acres or more; FEMA's flood zone (1% and 0.2% annual chance) and the city's Stormwater Flood Maps category in four rainfall scenarios. Straight-line distances and flood zones at the lot's PLUTO point.",
+    notes: "For every tax lot: its zoned elementary, middle and high school for 2024–25 (DOE school zones; some zones are shared or have no zoned school), the nearest subway entrance that admits riders, with its station's daytime routes, and the nearest park and nearest park of 10 acres or more; FEMA's flood zone (1% and 0.2% annual chance) and the city's Stormwater Flood Maps category in four rainfall scenarios; and whether Hurricane Sandy's 2012 surge reached it. Straight-line distances and flood zones at the lot's PLUTO point.",
   },
   schools: {
     id: "schools", name: "Public schools and their quality reports", source: "NYC Department of Education, School Quality Reports",
@@ -89,10 +89,58 @@ export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
     domain: "housing",
     notes: "Each building's worst open violations, class C first, in HPD's words.",
   },
+  alpr: {
+    id: "alpr", name: "License-plate readers (community-mapped)", source: "OpenStreetMap contributors (much of it by DeFlock)",
+    sourceUrl: "https://wiki.openstreetmap.org/wiki/Tag:surveillance:type%3DALPR", geography: "Points; boroughs, tracts, NTAs, ZIPs", cadence: "Daily", licence: "ODbL 1.0, © OpenStreetMap contributors",
+    domain: "safety",
+    notes: "Automated license-plate readers (Flock Safety, Ekin, Genetec, Motorola and others) as volunteers have mapped them on OpenStreetMap, with who runs each (NYC DOT, NYPD, MTA, Port Authority, private) and the way it faces. The city publishes no list of its readers, so this is incomplete: a place with none may have readers nobody has mapped yet.",
+  },
+  lotrecords: {
+    id: "lotrecords", name: "Building records, named", source: "NYC HPD, DOB, ECB/OATH, DOF, DOHMH and the Department of Investigation (marshals)",
+    sourceUrl: "https://data.cityofnewyork.us/d/wvxf-dwi5", geography: "Buildings (BBL)", cadence: "Daily", licence: "NYC Open Data, attribution requested",
+    domain: "housing",
+    notes: "The records behind each building's counts over the last three years: HPD violations and complaints, housing court cases, evictions, bedbugs, rodent inspections, DOB and ECB violations, and sales. Names of people are never included.",
+  },
+  lotstatus: {
+    id: "lotstatus", name: "Building status: energy grade, landmark, vacate orders, sheds, facade, boilers, elevators, lead lines", source: "NYC DOB, HPD, LPC, DOHMH, DEP and the Mayor's Office of Climate and Environmental Justice",
+    sourceUrl: "https://data.cityofnewyork.us/d/xubg-57si", geography: "Buildings (BBL)", cadence: "Weekly", licence: "NYC Open Data, attribution requested",
+    domain: "housing",
+    notes: "For each tax lot, what the city's records say about the building now: its Local Law 84 ENERGY STAR score and the Local Law 33 letter it implies, LPC landmark or historic district status with its construction date, style and original use, HPD vacate orders, sidewalk sheds still permitted, the latest facade (FISP) filing, boiler and elevator inspections, registered cooling towers, HPD's Alternative Enforcement, Underlying Conditions and Heat Sensor programs, the Speculation Watch List and Certification of No Harassment list, the latest certificate of occupancy with its legal homes, DEP's water service line material, J-51 and 421-a tax breaks on DOF's latest roll (both require rent stabilization for rentals while they run; condo units fold into their building's billing lot), and the 2015 street tree census's trees for the lot. A shed is up while DOB shows a shed permit issued and not yet expired. Names of people are never included.",
+  },
+  placenames: {
+    id: "placenames", name: "Place names for search", source: "NYC Office of Technology and Innovation (CommonPlace) and the Landmarks Preservation Commission",
+    sourceUrl: "https://data.cityofnewyork.us/d/t95h-5fsr", geography: "Places (point and BBL)", cadence: "Daily", licence: "NYC Open Data, attribution requested",
+    domain: "housing",
+    notes: "The names people call places by: CommonPlace's points of interest (airports, parks, schools, housing developments, landmarks), LPC's individual landmarks by their designated name, and a short list of everyday short names (JFK, Stuy Town, Grand Central) tied to the official names. A complex carries its member buildings' tax lots. Places only, no people.",
+  },
+  violence: {
+    id: "violence", name: "Murders and shootings, as points", source: "New York City Police Department (Complaint Data and Shooting Incident Data)",
+    sourceUrl: "https://data.cityofnewyork.us/d/5ucz-vwe8", geography: "Points (NYPD's generalized location)", cadence: "Quarterly", licence: "NYC Open Data, attribution requested",
+    domain: "safety",
+    notes: "Each murder complaint and each shooting incident since 2016 at the point NYPD publishes, which NYPD already moves to the nearest intersection or mid-block. Kept to four decimals and to the month. Each carries its precinct, 2020 tract and NTA, inside or outside, and a plain kind of place (street, home, public housing, business). A shooting carries whether someone died and how many people were shot. A fatal shooting is usually also a murder complaint. No victim or suspect details are kept.",
+  },
+  lotdeeds: {
+    id: "lotdeeds", name: "Sales and mortgages since 2003", source: "NYC Department of Finance, ACRIS",
+    sourceUrl: "https://data.cityofnewyork.us/d/bnx9-e6tj", geography: "Buildings (BBL)", cadence: "Weekly", licence: "NYC Open Data, attribution requested",
+    domain: "housing",
+    notes: "For each tax lot, the deeds (with price) and the mortgages and mortgage agreements (with amount) recorded in ACRIS since 2003, newest first. A deed that covers several lots has one price for all of them, and each lot says how many shared it. A deed of $1,000 or less is a transfer without a real price. Condo unit deeds fold into their building's billing lot as a count and a two-year median price. Only ACRIS's master and lot tables are read: no party is named.",
+  },
+  businesses: {
+    id: "businesses", name: "Businesses by name", source: "NYC DOHMH and DCWP",
+    sourceUrl: "https://data.cityofnewyork.us/d/43nn-pn8j", geography: "Businesses (address and BBL)", cadence: "Daily", licence: "NYC Open Data, attribution requested",
+    domain: "business",
+    notes: "Restaurant grades and violations, and DCWP licenses, inspections and complaints, by business name. No individuals.",
+  },
   transit: {
     id: "transit", name: "Subway travel times", source: "MTA subway schedule (GTFS)",
     sourceUrl: "https://new.mta.info/developers", geography: "Subway stations", cadence: "As the schedule changes", licence: "MTA data feed terms",
     domain: "transit",
     notes: "Scheduled weekday morning minutes between every pair of stations, waits and transfers included.",
+  },
+  subwayfacts: {
+    id: "subwayfacts", name: "Subway stations: elevators, delays, crowds, late nights, trains above ground", source: "MTA (stations, elevator availability, Customer Journey metrics, hourly ridership, GTFS schedule)",
+    sourceUrl: "https://data.ny.gov/browse?q=MTA%20subway", geography: "Subway station complexes", cadence: "Weekly", licence: "NY Open Data and MTA data feed terms",
+    domain: "transit",
+    notes: "For each station complex: whether it is step-free and how often each elevator worked over the last year, rush-hour delays on its lines (the MTA's extra platform and train time, peak, weighted by riders), weekday entries by hour from the latest eight weeks, and trains that stop 1 to 5 am. Above-ground track is kept as 30 m cells with weekday trains and those between 11 pm and 6 am.",
   },
 };

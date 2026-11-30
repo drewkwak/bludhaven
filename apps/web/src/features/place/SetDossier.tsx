@@ -10,6 +10,7 @@ import { median, trend } from "../../lib/stats";
 import type { Frame, Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { d } from "./Focus";
+import { title } from "../../lib/titleCase";
 import type { Linked } from "./Focus";
 import { onActivate } from "../../lib/activate";
 
@@ -48,9 +49,9 @@ export function SetOnly({ set, rent, r, fr, nav, onSelect }: { set: SetFile; ren
         <div {...stylex.props(d.where)}>{items.length} mapped developments · {count(apts)} apartments · {count(pop)} people</div>
       </div>
       <ul {...stylex.props(d.takeaways)}>
-        <li {...stylex.props(d.tk)}>NYCHA tenants pay {usd(nychaRent)} a month on average (rent tied to income, apartment-weighted), against {cityTypical ? usd(cityTypical) : "–"} for the city's typical tract ({per}{r.basis === "nominal" ? "" : `, ${rent.base_year} dollars`}).</li>
+        <li {...stylex.props(d.tk)}>NYCHA tenants pay {usd(nychaRent)}/mo on average (income-based), vs {cityTypical ? usd(cityTypical) : "–"} for the city's typical tract ({per}{r.basis === "nominal" ? "" : `, ${rent.base_year} dollars`}).</li>
         {set.book ? <li {...stylex.props(d.tk)}>The Data Book lists {set.book.n} developments with {count(set.book.apts)} apartments; {count(set.book.apts - apts)} of those apartments are in developments NYCHA's map has no shape for, so they are not on the map.</li> : null}
-        {aroundTypical ? <li {...stylex.props(d.tk)}>The typical tract within {AROUND_M} m of a development pays {usd(aroundTypical)}. Ask "rent around it" to map those tracts and compare them.</li> : null}
+        {aroundTypical ? <li {...stylex.props(d.tk)}>Typical tract within {AROUND_M} m: {usd(aroundTypical)}.</li> : null}
       </ul>
       <div {...stylex.props(d.blk)}>
         <h3 {...stylex.props(d.h3)}><span>By borough</span><span>apartments · NYCHA avg rent</span></h3>
@@ -155,7 +156,7 @@ export function SetMeasure({ set, step, steps, r, fr, nav, linked }: {
         {step.rel !== "outside" && med.around != null && med.outside != null ? (
           <li {...stylex.props(d.tk)}>Tracts near NYCHA {amount ? "pay" : "changed"} {diff(med.around, med.outside)} tracts more than {OUTSIDE_M} m away ({fmt(med.outside)}).</li>
         ) : null}
-        <li {...stylex.props(d.tk)}>Tracts that are mostly NYCHA land measure NYCHA's own income-based rents, so they are kept apart from "around".</li>
+        <li {...stylex.props(d.tk)}>Mostly-NYCHA tracts are excluded from "around".</li>
       </ul>
       <div {...stylex.props(d.blk)}>
         <h3 {...stylex.props(d.h3)}><span>Typical tract, by distance from NYCHA</span><span>{per(r.year)}</span></h3>
@@ -271,8 +272,3 @@ export function DevDossier({ id, set, fr, places, r, onSelect }: { id: string; s
   );
 }
 
-const SMALL = new Set(["of", "and", "the", "at", "on", "in"]);
-/** "GOMPERS" -> "Gompers", "1010 EAST 178TH STREET" -> "1010 East 178th Street". */
-export function title(s: string) {
-  return s.toLowerCase().split(/(\s+|-)/).map((w, i) => (i > 0 && SMALL.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join("").replace(/\b(\d+)(St|Nd|Rd|Th)\b/g, (_, n, x) => n + x.toLowerCase());
-}

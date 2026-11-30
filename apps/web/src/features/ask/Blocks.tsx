@@ -63,8 +63,8 @@ function Range({ d }: { d: FigureData }) {
   const x = scaleLinear().domain([r.lo, r.hi]).range([0, w]).clamp(true);
   const H = 22;
   const label = r.mine
-    ? `Its middle half of tracts runs ${fmt(d.unit, r.mine[0])} to ${fmt(d.unit, r.mine[1])}; the city's typical tract is ${fmt(d.unit, r.mid)}.`
-    : `Nine in ten of the city's tracts fall between ${fmt(d.unit, r.lo)} and ${fmt(d.unit, r.hi)}; the typical tract is ${fmt(d.unit, r.mid)}.`;
+    ? `Middle half of its tracts: ${fmt(d.unit, r.mine[0])}–${fmt(d.unit, r.mine[1])}. City typical: ${fmt(d.unit, r.mid)}.`
+    : `90% of city tracts: ${fmt(d.unit, r.lo)}–${fmt(d.unit, r.hi)}. Typical: ${fmt(d.unit, r.mid)}.`;
   return (
     <figure {...stylex.props(s.fig)}>
       <svg width="100%" height={H} role="img" aria-label={label} {...stylex.props(s.svg)}
@@ -99,8 +99,13 @@ function Podium({ d, onHover, onPick }: { d: PodiumData; onHover: (id: string | 
           </li>
         ))}
       </ol>
-      {d.capped ? <p {...stylex.props(s.note)}>{count(d.capped)} are tied at the Census cap of {fmt(d.unit, d.rows[0]!.value)}+: the survey says only that their median is at least that, so these three are not ahead of the rest.</p> : null}
-      <p {...stylex.props(s.note)}>{d.per ? `Per 1,000 ${d.per.of} (ACS), so big places don't lead by size alone; places with too few ${d.per.of} to carry a rate are left out. ` : ""}{d.more ? `And ${count(d.more)} more, all outlined on the map.` : "Outlined on the map."} Hover a row to find it there.</p>
+      {d.apart?.length && d.per ? (
+        <p {...stylex.props(s.note)}>
+          Set apart: {d.apart.map((x) => `${x.name} (${fmt("rate", x.value)} per 1,000 ${d.per!.of}, ${count(x.n)} in all)`).join("; ")}. Over 5× any other rate: likely repeat reports from one spot.
+        </p>
+      ) : null}
+      {d.capped ? <p {...stylex.props(s.note)}>{count(d.capped)} are tied at the Census cap of {fmt(d.unit, d.rows[0]!.value)}+ and can't be ranked against each other.</p> : null}
+      <p {...stylex.props(s.note)}>{d.per ? `Per 1,000 ${d.per.of} (ACS); small places left out. ` : ""}{d.more ? `${count(d.more)} more outlined on the map.` : "Outlined on the map."}</p>
     </div>
   );
 }
@@ -274,9 +279,17 @@ function Compare({ d, onHover, onPick }: { d: CompareData; onHover: (id: string 
           </li>
         ))}
       </ul>
+      {d.missing?.length ? <p {...stylex.props(s.note)}>{missingWords(d)}</p> : null}
       {gapWords(d) ? <p {...stylex.props(s.note)}>{gapWords(d)}</p> : null}
     </div>
   );
+}
+
+/** A place with no estimate is said by name, with where to look instead (QA-168). */
+function missingWords(d: CompareData): string {
+  const who = d.missing!.join(" and ");
+  if (d.unit === "count") return `No records counted for ${who}.`;
+  return `No census median rent for ${who} (too few samples, or above the cap). Recent-mover rent by district is below.`;
 }
 
 function Split({ d }: { d: SplitData }) {

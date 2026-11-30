@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { catOf, grainFor, hotspotAsked, topCategory } from "../src/lib/categoryRank";
+import { byCountAsked, catOf, grainFor, hotspotAsked, topCategory } from "../src/lib/categoryRank";
 
 const cats = [
   { key: "noise", label: "Noise", total: 5 },
@@ -34,7 +34,10 @@ describe("grainFor", () => {
 });
 
 test("topCategory: the largest category and its share", () => {
-  const byCat = [{ key: "a", label: "A", v: new Map([["x", 2]]) }, { key: "b", label: "B", v: new Map([["x", 6]]) }];
+  const byCat = [
+    { key: "a", label: "A", v: new Map([["x", 2]]) },
+    { key: "b", label: "B", v: new Map([["x", 6]]) },
+  ];
   expect(topCategory("x", byCat, 10)).toEqual({ label: "B", share: 0.6 });
   expect(topCategory("y", byCat, 10)).toBeUndefined();
 });
@@ -46,6 +49,16 @@ test("hotspotAsked: a rank, not a place on screen", () => {
 });
 
 test("topCategory: Other names nothing", () => {
-  const byCat = [{ key: "other", label: "Other", v: new Map([["x", 9]]) }, { key: "b", label: "B", v: new Map([["x", 1]]) }];
+  const byCat = [
+    { key: "other", label: "Other", v: new Map([["x", 9]]) },
+    { key: "b", label: "B", v: new Map([["x", 1]]) },
+  ];
   expect(topCategory("x", byCat, 10)).toEqual({ label: "B", share: 0.1 });
+});
+
+test("hotspots rank by count; a question about residents stays per resident (QA-82)", () => {
+  expect(byCountAsked("Illegal parking hotspots")).toBe(true);
+  expect(byCountAsked("noise hotspots for residents")).toBe(false);
+  expect(byCountAsked("which areas have the most ambulance calls per person")).toBe(false);
+  expect(byCountAsked("which areas have the most ambulance calls")).toBe(false);
 });

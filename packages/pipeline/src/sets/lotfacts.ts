@@ -10,9 +10,11 @@ import { blockOf } from "@bludhaven/schema/building";
 import { config, paths } from "../config";
 import { Duck, q } from "../duck";
 import { log } from "../log";
-import { hash8, openStore, publishDataset, PUB } from "../publish/publish";
+import { openStore, publishDataset, PUB } from "../publish/publish";
+import { assertExpected, type Expectations } from "../quality/expect";
 import { refPath } from "../sources/points/refs";
-import { FEMA_RANK, femaCode, pullFema, pullStormwater, STORM_SCENARIOS, STORMWATER_ID } from "./flood";
+import { FOOTPRINTS } from "./footprints";
+import { FEMA_RANK, femaCode, ok, patiently, pullFema, pullStormwater, STORM_SCENARIOS, STORMWATER_ID } from "./flood";
 
 export const LOTFACT_SOURCES = {
   es: { domain: "nyc", id: "cmjf-yawu", name: "School Zones 2024-2025 (Elementary School)" },
@@ -20,17 +22,86 @@ export const LOTFACT_SOURCES = {
   hs: { domain: "nyc", id: "ruu9-egea", name: "School Zones 2024-2025 (High School)" },
   parks: { domain: "nyc", id: "enfh-gkve", name: "Parks Properties" },
   subway: { domain: "nys", id: "i9wp-a4ja", name: "MTA Subway Entrances and Exits" },
+  sandy: { domain: "nyc", id: "5xsi-dfpx", name: "Sandy Inundation Zone" },
 } as const;
 
 /** Park kinds a resident would call a park. Plazas, strips, malls, parkways, cemeteries and lots are left out. */
 export const PARK_KINDS = ["Flagship Park", "Community Park", "Neighborhood Park", "Playground", "Jointly Operated Playground", "Nature Area", "Recreational Field/Courts", "Garden", "Waterfront Facility", "Historic House Park"];
 /** A "large park" is at least this many acres. */
 export const LARGE_PARK_ACRES = 10;
+/** What the sources' own totals make believable (checked before upload). */
+export const LOTFACT_EXPECT: Expectations = {
+  lots: { range: [700_000, 900_000], why: "PLUTO has about 857,000 tax lots" },
+  stations: { range: [380, 520], why: "the subway has about 420 station complexes" },
+  fema_1pct: { range: [15_000, 150_000], why: "FEMA's 1% zones hold tens of thousands of NYC lots" },
+  storm_any: { range: [10_000, 400_000], why: "DEP's stormwater maps flood tens of thousands of lots in the extreme scenario" },
+  sandy: { range: [30_000, 150_000], why: "Sandy's surge reached tens of thousands of NYC lots (about 88,700 buildings, per the city)" },
+  sandy_part: { range: [0, 20_000], why: "campuses whose point stayed dry but a building did not: a small share of the lots Sandy reached" },
+  storm_missing: { range: [0, 1], why: "DEP publishes four scenarios; one (Limited, current sea levels) is in a format GDAL can't read" },
+};
+/**
+ * The pieces of a table's polygons on the STORM_TILE grid: each multipolygon split into polygons,
+ * each cut by the grid squares it touches, keeping the `keep` columns. A point join against big
+ * citywide shapes walks every vertex; against the pieces the join's R-tree finds a few small ones.
+ */
+export const tiledSql = (from: string, keep: string) => `
+  WITH parts AS (SELECT ${keep}, unnest(ST_Dump(geom)).geom geom FROM ${from}),
+  tiles AS (SELECT ST_MakeEnvelope(-74.3 + i * ${STORM_TILE}, 40.45 + j * ${STORM_TILE}, -74.3 + (i + 1) * ${STORM_TILE}, 40.45 + (j + 1) * ${STORM_TILE}) t
+    FROM range(0, ${Math.ceil(0.7 / STORM_TILE)}) a(i), range(0, ${Math.ceil(0.5 / STORM_TILE)}) b(j))
+  SELECT ${keep.split(",").map((k) => `p.${k.trim()}`).join(", ")}, ST_Intersection(p.geom, t.t) geom FROM parts p JOIN tiles t ON ST_Intersects(p.geom, t.t)`;
+
+/**
+ * A lot with this many buildings is also tested building by building for Sandy: one point stands for a
+ * campus badly (Stuy Town's point is dry; its building by Avenue C took the surge, QA-207).
+ */
+export const MANY_BUILDINGS = 5;
+/** Footprints asked for per request (the lot list goes in the URL). */
+const FOOT_BATCH = 120;
+
+/** A footprint's centre: the mean of its first outer ring's vertices (the closing vertex once). */
+export function footCentre(geom: { type?: string; coordinates?: unknown } | null | undefined): [number, number] | null {
+  const c = geom?.coordinates as number[][][][] | number[][][] | undefined;
+  const ring = (geom?.type === "MultiPolygon" ? (c as number[][][][])?.[0]?.[0] : geom?.type === "Polygon" ? (c as number[][][])?.[0] : undefined) ?? [];
+  const pts = ring.length > 1 && ring[0]![0] === ring.at(-1)![0] && ring[0]![1] === ring.at(-1)![1] ? ring.slice(0, -1) : ring;
+  if (!pts.length) return null;
+  return [pts.reduce((a, p) => a + p[0]!, 0) / pts.length, pts.reduce((a, p) => a + p[1]!, 0) / pts.length];
+}
+
+/** Each building's centre on lots with MANY_BUILDINGS or more (Building Footprints), kept under raw/. */
+async function manyBuildingPoints(d: Duck): Promise<string> {
+  const lots = (await d.all<{ bbl: string }>(`SELECT bbl FROM read_parquet(${q(refPath("bin_bbl"))}) WHERE bbl IS NOT NULL GROUP BY bbl HAVING count(*) >= ${MANY_BUILDINGS} ORDER BY bbl`)).map((r) => r.bbl);
+  const headers: Record<string, string> = config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {};
+  const meta = await patiently(`${FOOTPRINTS} metadata`, 60_000, async (signal) => (await ok(await fetch(`${config.socrata.domain}/api/views/${FOOTPRINTS}.json`, { headers, signal })).json()) as { rowsUpdatedAt: number });
+  const stamp = new Date(meta.rowsUpdatedAt * 1000).toISOString().slice(0, 10);
+  const dir = paths.raw("lotfacts", "buildings");
+  await mkdir(dir, { recursive: true });
+  const file = `${dir}/${stamp}-${MANY_BUILDINGS}.csv`;
+  if (await Bun.file(file).exists()) return file;
+  const rows: string[] = ["bbl,lon,lat"];
+  for (let i = 0; i < lots.length; i += FOOT_BATCH) {
+    const u = new URL(`${config.socrata.domain}/resource/${FOOTPRINTS}.json`);
+    u.searchParams.set("$select", "mappluto_bbl, the_geom");
+    u.searchParams.set("$where", `mappluto_bbl in (${lots.slice(i, i + FOOT_BATCH).map((b) => `'${b}'`).join(",")})`);
+    u.searchParams.set("$limit", "50000");
+    type Row = { mappluto_bbl?: string; the_geom?: { type?: string; coordinates?: unknown } };
+    const data = await patiently(`${FOOTPRINTS} batch ${i}`, 120_000, async (signal) => (await ok(await fetch(u, { headers, signal })).json()) as Row[]);
+    for (const r of data) {
+      const c = footCentre(r.the_geom);
+      if (c && r.mappluto_bbl && /^[1-5]\d{9}$/.test(r.mappluto_bbl)) rows.push(`${r.mappluto_bbl},${c[0].toFixed(6)},${c[1].toFixed(6)}`);
+    }
+  }
+  await Bun.write(file, rows.join("\n") + "\n");
+  log(`lotfacts: ${rows.length - 1} building centres on ${lots.length} lots with ${MANY_BUILDINGS}+ buildings`);
+  return file;
+}
+
+/** Stormwater polygons are cut on a grid this many degrees wide (~1 km) before the point join. */
+export const STORM_TILE = 0.01;
 /** Nothing farther than this counts as nearest (metres). */
 export const MAX_DISTANCE = 5000;
 
 /** The columns of each lot row, in order. Zone values are ids in index.zones; station and park ids are keys in index.stations / index.parks. */
-export const LOTFACT_FIELDS = ["es", "ms", "hs", "station", "station_m", "park", "park_m", "large_park", "large_park_m", "fema", "storm"] as const;
+export const LOTFACT_FIELDS = ["es", "ms", "hs", "station", "station_m", "park", "park_m", "large_park", "large_park_m", "fema", "storm", "sandy"] as const;
 
 // ── nearest-point search on a grid (metres on a local plane; fine at city scale) ───────────────────
 const KX = 111_320 * Math.cos((40.7 * Math.PI) / 180), KY = 110_950;
@@ -69,19 +140,25 @@ async function pull(key: keyof typeof LOTFACT_SOURCES) {
   const s = LOTFACT_SOURCES[key];
   const domain = s.domain === "nys" ? config.socrata.nysDomain : config.socrata.domain;
   const headers: Record<string, string> = config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {};
-  const meta = (await (await fetch(`${domain}/api/views/${s.id}.json`, { headers })).json()) as { rowsUpdatedAt: number };
+  const meta = await patiently(`${s.id} metadata`, 60_000, async (signal) => (await ok(await fetch(`${domain}/api/views/${s.id}.json`, { headers, signal })).json()) as { rowsUpdatedAt: number });
   const stamp = new Date(meta.rowsUpdatedAt * 1000).toISOString().slice(0, 10);
   const dir = paths.raw("socrata", s.id);
   await mkdir(dir, { recursive: true });
   const file = `${dir}/${stamp}.geojson`;
   if (!(await Bun.file(file).exists())) {
-    const res = await fetch(`${domain}/resource/${s.id}.geojson?$limit=100000`, { headers, signal: AbortSignal.timeout(600_000) });
-    if (!res.ok) throw new Error(`${s.id}: HTTP ${res.status}`);
-    const body = new Uint8Array(await res.arrayBuffer());
+    const body = await patiently(`${s.id} download`, 600_000, async (signal) => new Uint8Array(await ok(await fetch(`${domain}/resource/${s.id}.geojson?$limit=100000`, { headers, signal, timeout: false })).arrayBuffer()), { attempts: 3 });
     await Bun.write(file, body);
     await Bun.write(`${file}.sha256`, createHash("sha256").update(body).digest("hex") + "\n");
   }
   return { file, stamp };
+}
+
+/** Eight hex of the sha256 over some header strings and every block's key and body, in order. */
+export function contentHash(head: string[], blocks: [string, unknown][]) {
+  const h = createHash("sha256");
+  for (const x of head) h.update(x).update("\n");
+  for (const [k, v] of blocks) h.update(k).update("\t").update(JSON.stringify(v)).update("\n");
+  return h.digest("hex").slice(0, 8);
 }
 
 /** Points along every line in a GeoJSON (Multi)LineString's coordinates, no further apart than `step` degrees. */
@@ -102,25 +179,37 @@ export function densify(g: { coordinates: unknown }, step: number): [number, num
   return out;
 }
 
-/** The first layer of a file geodatabase that has a geometry column, with its columns; null if none can be read. */
-async function stormLayer(d: Duck, gdb: string) {
-  let names: string[] = [];
+/** The first layer of a file geodatabase that has a geometry column and rows, with its columns; null if none can be read. */
+export async function stormLayer(d: Duck, gdb: string) {
+  let names: (string | null)[] = [];
   try {
     const meta = await d.all<{ layers: { name: string }[] }>(`SELECT layers FROM st_read_meta(${q(gdb)})`);
     names = meta.flatMap((m) => (m.layers ?? []).map((l) => l.name));
   } catch (e) {
     log(`lotfacts: st_read_meta failed on ${gdb}: ${(e as Error).message.slice(0, 200)}`);
   }
-  for (const name of names) {
+  // st_read_meta lists no layers for DEP's geodatabases (DuckDB 2.0), so also try the layer named
+  // after the folder, then the default layer.
+  const base = gdb.split("/").pop()!.replace(/\.gdb$/i, "");
+  for (const name of new Set([...names, base, null])) {
+    const src = stormSource(gdb, name);
     try {
-      const cols = await d.all<{ column_name: string; column_type: string }>(`DESCRIBE SELECT * FROM ST_Read(${q(gdb)}, layer := ${q(name)}) LIMIT 0`);
-      if (cols.some((c) => c.column_name === "geom")) return { name, cols };
+      const cols = await d.all<{ column_name: string; column_type: string }>(`DESCRIBE SELECT * FROM ${src} LIMIT 0`);
+      // The geometry column is "geom" or ESRI's "Shape", whichever is a GEOMETRY.
+      const geom = cols.find((c) => /^GEOMETRY/i.test(c.column_type))?.column_name;
+      if (!geom) continue;
+      const n = (await d.one<{ n: number }>(`SELECT count(*)::INT n FROM ${src}`))?.n ?? 0;
+      if (n > 0) return { name, cols, geom };
+      log(`lotfacts: ${gdb} layer ${name ?? "(default)"} has no rows (an ESRI-compressed table GDAL can't read?)`);
     } catch { /* try the next layer */ }
   }
   return null;
 }
 
-export async function buildLotFacts() {
+/** ST_Read of one layer, or the default layer when name is null. */
+export const stormSource = (gdb: string, name: string | null) => (name ? `ST_Read(${q(gdb)}, layer := ${q(name)})` : `ST_Read(${q(gdb)})`);
+
+export async function buildLotFacts(opts: { accept?: boolean } = {}) {
   const src = Object.fromEntries(await Promise.all((Object.keys(LOTFACT_SOURCES) as (keyof typeof LOTFACT_SOURCES)[]).map(async (k) => [k, await pull(k)] as const))) as Record<keyof typeof LOTFACT_SOURCES, { file: string; stamp: string }>;
   const store = openStore();
   const d = await Duck.open();
@@ -193,15 +282,20 @@ export async function buildLotFacts() {
     // read is skipped (its storm value stays 0) so the rest of the lot facts still ship.
     const layer = await stormLayer(d, gdb);
     if (!layer) { log(`lotfacts: stormwater ${STORM_SCENARIOS[i]!.key} skipped: no readable polygon layer in ${gdb}`); stormMissing.push(STORM_SCENARIOS[i]!.key); continue; }
-    const src = `ST_Read(${q(gdb)}, layer := ${q(layer.name)})`;
+    const src = stormSource(gdb, layer.name);
     const cols = layer.cols;
     const cat = cols.find((c) => /categ/i.test(c.column_name)) ?? cols.find((c) => /INT/i.test(c.column_type) && !/objectid|shape/i.test(c.column_name));
     if (!cat) { log(`lotfacts: stormwater ${STORM_SCENARIOS[i]!.key} skipped: no category column in ${cols.map((c) => c.column_name).join(", ")}`); stormMissing.push(STORM_SCENARIOS[i]!.key); continue; }
-    log(`lotfacts: stormwater ${STORM_SCENARIOS[i]!.key} from layer ${layer.name} by ${cat.column_name}`);
+    log(`lotfacts: stormwater ${STORM_SCENARIOS[i]!.key} from layer ${layer.name ?? "(default)"} by ${cat.column_name}`);
     // The maps ship in State Plane feet (EPSG:2263); anything already in degrees is left as is.
-    await d.run(`CREATE OR REPLACE TEMP TABLE sw0 AS SELECT TRY_CAST("${cat.column_name}" AS INT) c, geom FROM ${src} WHERE geom IS NOT NULL`);
+    await d.run(`CREATE OR REPLACE TEMP TABLE sw0 AS SELECT TRY_CAST("${cat.column_name}" AS INT) c, "${layer.geom}"::GEOMETRY geom FROM ${src} WHERE "${layer.geom}" IS NOT NULL`);
     const feet = ((await d.one<{ x: number }>(`SELECT max(ST_XMax(geom)) x FROM sw0`))?.x ?? 0) > 1000;
-    await d.run(`CREATE OR REPLACE TEMP TABLE sw AS SELECT c, ST_MakeValid(${feet ? "ST_Transform(geom, 'EPSG:2263', 'EPSG:4326', always_xy := true)" : "geom"}) geom FROM sw0`);
+    await d.run(`CREATE OR REPLACE TEMP TABLE sw1 AS SELECT c, ST_MakeValid(${feet ? "ST_Transform(geom, 'EPSG:2263', 'EPSG:4326', always_xy := true)" : "geom"}) geom FROM sw0`);
+    // Each category is one citywide multipolygon, so a point test walks millions of vertices: split
+    // it into its polygons, then cut those on a ~1 km grid, so the join's R-tree finds small pieces.
+    await d.run(`CREATE OR REPLACE TEMP TABLE sw AS ${tiledSql("sw1", "c")}`);
+    await d.run(`DELETE FROM sw WHERE geom IS NULL OR ST_IsEmpty(geom)`);
+    log(`lotfacts: stormwater ${STORM_SCENARIOS[i]!.key}: ${(await d.one<{ n: number }>(`SELECT count(*)::INT n FROM sw`))?.n ?? 0} pieces`);
     stormCats[STORM_SCENARIOS[i]!.key] = (await d.all<{ c: number }>(`SELECT DISTINCT c FROM sw ORDER BY c`)).map((r) => String(r.c));
     for (const r of await d.all<{ bbl: string; c: number }>(`SELECT l.bbl, max(s.c) c FROM lots l JOIN sw s ON ST_Contains(s.geom, l.g) GROUP BY l.bbl`)) {
       const a = stormOf.get(r.bbl) ?? STORM_SCENARIOS.map(() => 0);
@@ -209,6 +303,17 @@ export async function buildLotFacts() {
       stormOf.set(r.bbl, a);
     }
   }
+
+  // Sandy: lots inside the 2012 surge's mapped extent (NYC OEM / USGS, field-verified).
+  await d.run(`CREATE TEMP TABLE sz1 AS SELECT 1 k, ST_MakeValid(geom) geom FROM ST_Read(${q(src.sandy.file)}) WHERE geom IS NOT NULL`);
+  await d.run(`CREATE TEMP TABLE sz AS ${tiledSql("sz1", "k")}`);
+  await d.run(`DELETE FROM sz WHERE geom IS NULL OR ST_IsEmpty(geom)`);
+  const sandyLots = new Set((await d.all<{ bbl: string }>(`SELECT DISTINCT l.bbl FROM lots l JOIN sz s ON ST_Contains(s.geom, l.g)`)).map((r) => r.bbl));
+  log(`lotfacts: Sandy inundation zone holds ${sandyLots.size.toLocaleString()} lots`);
+  // A campus whose point stayed dry can still have buildings the surge reached: those lots are 2.
+  const bpts = await manyBuildingPoints(d);
+  const sandyPart = new Set((await d.all<{ bbl: string }>(`SELECT DISTINCT b.bbl FROM (SELECT bbl::VARCHAR bbl, ST_Point(lon, lat) g FROM read_csv(${q(bpts)}, types = {'bbl': 'VARCHAR'})) b JOIN sz s ON ST_Contains(s.geom, b.g)`)).map((r) => r.bbl).filter((b) => !sandyLots.has(b)));
+  log(`lotfacts: Sandy reached some buildings of ${sandyPart.size.toLocaleString()} more lots`);
 
   const lots = await d.all<{ bbl: string; lon: number; lat: number; es: string | null; ms: string | null; hs: string | null }>(`
     SELECT l.bbl, l.lon, l.lat, e.id es, m.id ms, h.id hs FROM lots l LEFT JOIN l_es e USING (bbl) LEFT JOIN l_ms m USING (bbl) LEFT JOIN l_hs h USING (bbl) ORDER BY l.bbl`);
@@ -222,15 +327,28 @@ export async function buildLotFacts() {
     const pk = ip ? { v: ip.id, d: 0 } : near.nearest(x, y, MAX_DISTANCE);
     const lg = ip?.large ? { v: ip.large, d: 0 } : nearLarge.nearest(x, y, MAX_DISTANCE);
     const row = [l.es, l.ms, l.hs, st?.v ?? null, st ? Math.round(st.d) : null, pk?.v ?? null, pk ? Math.round(pk.d) : null, lg?.v ?? null, lg ? Math.round(lg.d) : null,
-      femaOf.get(l.bbl) ?? null, stormOf.get(l.bbl) ?? null];
+      femaOf.get(l.bbl) ?? null, stormOf.get(l.bbl) ?? null, sandyLots.has(l.bbl) ? 1 : sandyPart.has(l.bbl) ? 2 : 0];
     const b = blocks.get(blockOf(l.bbl)) ?? {};
     b[l.bbl] = row;
     blocks.set(blockOf(l.bbl), b);
   }
 
-  const set = hash8([...Object.values(src).map((s) => s.stamp), fema.stamp, storm.stamp].join("|") + `|${lots.length}`);
-  const base = `lotfacts/${set}/`;
+  const femaVals = [...femaOf.values()];
+  assertExpected("lotfacts", {
+    lots: lots.length,
+    stations: Object.keys(stations).length,
+    fema_1pct: femaVals.filter((c) => c !== "0.2%").length,
+    storm_any: stormOf.size,
+    storm_missing: stormMissing.length,
+    sandy: sandyLots.size,
+    sandy_part: sandyPart.size,
+  }, LOTFACT_EXPECT, opts.accept);
+
   const list = [...blocks];
+  // The path follows the content, not just the inputs: a code fix with the same sources must land
+  // on a new path, or a "missing keys only" upload keeps the old files behind the new manifest.
+  const set = contentHash([[...Object.values(src).map((s) => s.stamp), fema.stamp, storm.stamp].join("|"), JSON.stringify([stormCats, stormMissing, stations, parkIndex, zones])], list);
+  const base = `lotfacts/${set}/`;
   await Promise.all(Array.from({ length: 16 }, async (_, w) => {
     for (let i = w; i < list.length; i += 16) await store.put(`${PUB}${base}lots/${list[i]![0]}.json`, JSON.stringify({ v: 1, lots: list[i]![1] }), "application/json");
   }));
@@ -247,6 +365,9 @@ export async function buildLotFacts() {
     large_park_acres: LARGE_PARK_ACRES,
     /** fema: FEMA zone at the lot's point, worst first: VE/V (coastal 1%, waves), AE/AO/AH/A (1%), "0.2%" (500-year); null outside. */
     fema_zones: FEMA_RANK,
+    /** sandy: 1 when the lot's point is inside Hurricane Sandy's 2012 surge extent; 2 when it isn't but the centre of
+     * one of its buildings is (lots with MANY_BUILDINGS or more); else 0. */
+    sandy_source: LOTFACT_SOURCES.sandy.id,
     /** storm: one number per scenario, in this order; 0 = no flooding, else DEP's flooding category in that scenario (see storm_categories). */
     storm_scenarios: STORM_SCENARIOS.map((s) => [s.key, s.label]),
     storm_categories: stormCats,
@@ -266,7 +387,7 @@ export async function buildLotFacts() {
     breaks: {},
     cubes: {},
     files: { index: `${base}index.json`, lots: `${base}lots/` },
-    headline: { lots: lots.length, blocks: blocks.size, zoned_elementary: zoned, fema_1pct: [...femaOf.values()].filter((c) => c !== "0.2%").length, fema_02pct: [...femaOf.values()].filter((c) => c === "0.2%").length, storm_any: stormOf.size, stations: Object.keys(stations).length, parks: Object.keys(parkIndex).length },
+    headline: { lots: lots.length, blocks: blocks.size, zoned_elementary: zoned, fema_1pct: [...femaOf.values()].filter((c) => c !== "0.2%").length, fema_02pct: [...femaOf.values()].filter((c) => c === "0.2%").length, storm_any: stormOf.size, sandy: sandyLots.size, sandy_part: sandyPart.size, stations: Object.keys(stations).length, parks: Object.keys(parkIndex).length },
     changes: { kind: "publish", summary: root.datasets.lotfacts ? "Lot facts refreshed" : `School zones, nearest subway and nearest park for ${lots.length.toLocaleString("en-US")} tax lots` },
   });
   log(`lotfacts: ${lots.length.toLocaleString()} lots in ${blocks.size.toLocaleString()} blocks, ${zoned.toLocaleString()} in an elementary zone, ${Object.keys(stations).length} stations, ${Object.keys(parkIndex).length} parks; ${v}`);

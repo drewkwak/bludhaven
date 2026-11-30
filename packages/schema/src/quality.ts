@@ -35,6 +35,10 @@ export const QUALITY_CHECKS = [
   "duplicate",
   /** Values of one measure span orders of magnitude no real distribution does (cents vs dollars, bulk sales). */
   "scale",
+  /** Records pile on a few days of the month (undated reports filed on the 1st): day-level counts aren't real there. */
+  "heaping",
+  /** The share of records with no usable location shifts between years: counts by place move with the source's geocoding, not the events. */
+  "placement",
 ] as const;
 export type QualityCheck = (typeof QUALITY_CHECKS)[number];
 
@@ -93,7 +97,52 @@ export interface DatasetQuality {
   /** Keyed by measure as cube entries name it. */
   measures: Readonly<Record<string, MeasureQuality>>;
   issues: readonly QualityIssue[];
+  /**
+   * Day-of-month heaping in the record date (ADR 0022): in `year`, these days hold far more records
+   * than the calendar gives them, mostly reports with no real date defaulted to that day. Monthly and
+   * yearly counts are fine; anything by day, or "on the 1st", is not.
+   */
+  dates?: DateHeaping;
+  /**
+   * How many records the source left without a usable location, by year (ADR 0026). Those records
+   * are on no map and in no area's count, so when the share moves, every area's count moves with
+   * it. A comparison across a shift year compares two different coverages.
+   */
+  placement?: Placement;
 }
+
+export interface Placement {
+  /** The location columns checked, as the source names them. */
+  columns: readonly string[];
+  /** Full year -> share of that year's records with no usable location (0 to 1). */
+  unplaced: Readonly<Record<string, number>>;
+  /** Years whose share differs from the year before by more than PLACEMENT_SHIFT. */
+  shifts: readonly { year: number; from: number; to: number }[];
+}
+
+/** A change in the unplaced share this large (5 points) makes area counts across the year incomparable. */
+export const PLACEMENT_SHIFT = 0.05;
+
+/** The placement shift a comparison between two years crosses, the largest one; undefined when none. */
+export function placementShift(q: DatasetQuality | undefined, from: number, to: number) {
+  const [a, b] = from < to ? [from, to] : [to, from];
+  return q?.placement?.shifts
+    .filter((s) => s.year > a && s.year <= b)
+    .sort((x, y) => Math.abs(y.to - y.from) - Math.abs(x.to - x.from))[0];
+}
+
+export interface DateHeaping {
+  /** The date column checked, as the source names it. */
+  column: string;
+  year: number;
+  /** Days of the month (1 to 31) with the heap. */
+  heaped_days: readonly number[];
+  /** Records on those days beyond what the calendar gives them, as a share of the year's records. */
+  excess_share: number;
+}
+
+/** Days of the month whose records are a default, not a real date (empty when none). */
+export const heapedDays = (q: DatasetQuality | undefined): readonly number[] => q?.dates?.heaped_days ?? [];
 
 /** pub/quality.json: every dataset's issues in one file, for the report and the ops page. */
 export interface QualityReport {

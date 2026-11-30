@@ -8,10 +8,13 @@ import type { Boot } from "../../lib/boot";
 import { loadManifest, useAsync } from "../../lib/data";
 import { HEAT_CAT, heatSeasons, seasonName, seasonOf } from "../../lib/heatSeason";
 import { medianOf } from "../../lib/gentrify";
+import { pageLoad } from "../../lib/pageLoad";
 import { pubJson } from "../../lib/pub";
 import { Answer, s } from "./Answer";
 import { titleCase } from "./failing";
 import { Spark } from "./Spark";
+import { laneHref } from "../dossier/links";
+import { useLotRing } from "./lotRing";
 
 const SEASONS = 7;
 const COLS = "minmax(0,1fr) 72px";
@@ -33,13 +36,32 @@ export function HeatSeason({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: 
     const h = heatSeasons(lot.e[HEAT_CAT], first, last);
     // The last full season, per 100 homes, for the other apartment buildings on the block.
     const full = h.seasons[h.seasons.length - (open ? 2 : 1)];
-    const others = full ? Object.entries(block.lots).filter(([k, l]) => k !== bbl && (l.u ?? 0) >= 3).map(([, l]) => {
+    const rates = (b: BlockFile) => (full ? Object.entries(b.lots).filter(([k, l]) => k !== bbl && (l.u ?? 0) >= 3).map(([, l]) => {
       const x = heatSeasons(l.e[HEAT_CAT], full.start, monthIndex(full.start + 1, 5)).seasons[0]!;
       return per100(x.n, l.u!);
-    }) : [];
-    return { ...h, open, categorized, address: lot.a, units: lot.u, full, others: others.length >= 3 ? medianOf(others) : undefined, nOthers: others.length };
+    }) : []);
+    let others = rates(block);
+    // A complex that is its own block (Stuyvesant Town is one lot on a superblock) has nobody on the block
+    // to set it against: the blocks numbered next to it, which the city numbers along the street (QA-232).
+    const nearby = others.length < 3 && full;
+    // Widened in steps until there are enough to compare with: a superblock's neighbors can be a
+    // highway, a park or offices.
+    if (nearby) {
+      const b0 = blockOf(bbl), n = Number(b0.slice(1));
+      let done = 0;
+      for (const reach of [3, 10, 25]) {
+        const ks = Array.from({ length: reach - done }, (_, i) => done + i + 1).flatMap((k) => [-k, k]);
+        const ids = ks.map((k) => n + k).filter((x) => x > 0).map((x) => `${b0[0]}${String(x).padStart(5, "0")}`);
+        const near = await Promise.all(ids.map((id) => pubJson<BlockFile>(`${m!.files!.lots}${id}.json`).catch(() => null)));
+        others = [...others, ...near.flatMap((x) => (x ? rates(x) : []))];
+        done = reach;
+        if (others.length >= 3) break;
+      }
+    }
+    return { ...h, open, categorized, address: lot.a, units: lot.u, full, others: others.length >= 3 ? medianOf(others) : undefined, nOthers: others.length, nearby: !!nearby };
   }, [bbl]).data;
   const here = d?.address ? titleCase(d.address) : `lot ${formatBbl(bbl)}`;
+  useLotRing(boot, bbl, d !== undefined ? `Heat and hot water: ${here}` : undefined);
   const cur = d?.open ? d.seasons[d.seasons.length - 1] : undefined;
   const total = d?.seasons.reduce((a, x) => a + x.n, 0) ?? 0;
   const worst = d?.seasons.reduce((a, x) => (x.n > a.n ? x : a), d.seasons[0]!);
@@ -50,13 +72,24 @@ export function HeatSeason({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: 
       kick={`Records · HPD heat and hot water complaints · ${d ? `${d.seasons.length} heat seasons` : "the building"}`}
       headline={d ? (!d.categorized ? `Heat complaints at ${here}`
         : total === 0 ? <>No heat or hot water complaints to HPD at {here} in the last {d.seasons.length} heat seasons.</>
+        // "Is this common?" first, as a rate against the typical building, so the counts below read against it (QA-232).
+        : d.full && d.units && d.others != null ? (() => {
+          const mine = per100(d.full.n, d.units), r = d.others > 0 ? mine / d.others : mine > 0 ? Infinity : 1;
+          const cmp = r >= 1.25 ? "more than" : r <= 0.8 ? "fewer than" : "about the same as";
+          return <>In {seasonName(d.full.start)}, {here} had {mine.toFixed(1)} heat complaints per 100 homes, {cmp} the typical building {d.nearby ? "nearby" : "on its block"} ({d.others.toFixed(1)}).</>;
+        })()
         : <>{here} had {count(total)} heat or hot water {total === 1 ? "complaint" : "complaints"} to HPD over the last {d.seasons.length} heat seasons{worst && worst.n ? `, most in ${seasonName(worst.start)} (${count(worst.n)})` : ""}{cur ? `; ${count(cur.n)} so far this season` : ""}.</>)
         : `Heat complaints at ${here}`}
       lede={d === undefined ? "Reading the building's complaints…" : d === null ? "The building records for this lot aren't published yet."
-        : !d.categorized ? "HPD complaints are counted for this building, but the published records don't yet say which were about heat, so this can't separate them. The building page shows all its HPD complaints by month."
-        : <>Complaints to HPD about heat or hot water in each heat season, October 1 to May 31, when landlords must keep apartments at 68°F by day and 62°F at night{d.full && d.units ? `. Per 100 homes in ${seasonName(d.full.start)}, this building had ${per100(d.full.n, d.units).toFixed(1)}${d.others != null ? `; the typical apartment building on its block, ${d.others.toFixed(1)} (${d.nOthers} buildings)` : ""}` : ""}.</>}
-      note={d?.categorized ? `A complaint is one call about one apartment: a building-wide outage can bring dozens, and a tenant who calls every cold night counts each time. ${d.summer ? `${count(d.summer)} more came outside the season, mostly about hot water.` : ""}` : undefined}
-      next={ask ? [{ label: "Is this a good building to rent in?", go: () => ask("is this a good building to rent in") }, { label: "Who owns this building?", go: () => ask("who owns this building") }] : undefined}
+        : !d.categorized ? "Published HPD complaints here don't say which were about heat."
+        : <>HPD heat and hot-water complaints per season (Oct–May; 68°F day, 62°F night required).{d.full && d.units && d.others == null ? ` Per 100 homes in ${seasonName(d.full.start)}: ${per100(d.full.n, d.units).toFixed(1)}.` : ""} In all, {count(total)} {total === 1 ? "complaint" : "complaints"} over the last {d.seasons.length} heat seasons{cur ? `, ${count(cur.n)} so far this season` : ""}.</>}
+      note={d?.categorized ? `One complaint = one call; an outage can bring dozens.${d.summer ? ` ${count(d.summer)} more off-season.` : ""} No heat now? Call 311.` : undefined}
+      next={[
+        // "Is this common?" for a building with no others on its block to set it against (Stuy Town is one
+        // lot on a superblock): the home report ranks its heat complaints among every building (QA-232).
+        { label: "How it compares with other buildings", go: () => pageLoad(`/compare?${new URLSearchParams({ e: `lot:${bbl}` })}`) },
+        ...(ask ? [{ label: "Is this a good building to rent in?", go: () => ask("is this a good building to rent in") }, { label: "Who owns this building?", go: () => ask("who owns this building") }] : []),
+      ]}
     >
       {d?.categorized ? (
         <>
@@ -64,7 +97,7 @@ export function HeatSeason({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: 
           <ol {...stylex.props(s.rows)}>
             {d.seasons.slice().reverse().map((x, i) => (
               <li key={x.start}>
-                <a href={`/b/${bbl}#strip`} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
+                <a href={laneHref(bbl, "hpdcomp")} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
                   <span {...stylex.props(s.who)}>
                     <span {...stylex.props(s.name, x === worst && x.n > 0 && s.strong)}>{seasonName(x.start)}{i === 0 && d.open ? " (so far)" : ""}</span>
                     <span {...stylex.props(s.sub)}>{x.n ? months(x.months) : "none"}</span>

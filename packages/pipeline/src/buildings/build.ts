@@ -9,12 +9,14 @@ import { BUILDINGS_FORMAT, BUILDING_LANES, LANE_MEASURES, monthIndex, ownerKey, 
 import { config, paths } from "../config";
 import { Duck, q } from "../duck";
 import { log } from "../log";
+import { sqlNoOwner } from "../owners/placeholder";
 import { openStore, publishDataset, PUB } from "../publish/publish";
 import { refPath } from "../sources/points/refs";
-import { LOT_SCAN_LANES } from "../lots/peers";
+import { BANDS, LOT_SCAN_LANES } from "../lots/peers";
 import { lotRaw } from "./pull";
-import { publishRentstab, stabLost, type StabLot } from "./rentstab";
-import { LOT_PULLS, LOT_REUSE, PLUTO_FACTS, RENTSTAB } from "./sources";
+import { nearbyCells, NEARBY_MIN_HOMES, type NearbyLot } from "./nearby";
+import { publishRentstab, stabLost, undouble, type StabLot } from "./rentstab";
+import { DOB_CONSTRUCTION, LOT_PULLS, LOT_REUSE, PLUTO_FACTS, RENTSTAB } from "./sources";
 
 const COUNTY: Record<string, string> = { "1": "36061", "2": "36005", "3": "36047", "4": "36081", "5": "36085" };
 /** Lots shown per owner, and per tract or ZIP. */
@@ -27,8 +29,6 @@ const SITEMAP_SHARD = 45_000;
 
 /** Owners that read as an organization. Words like TRUST and ESTATE are left out: on a small home they are usually a person. */
 export const ORG_RE = String.raw`\b(LLC|L L C|INC|CORP|CORPORATION|COMPANY|CO|LP|L P|LLP|LTD|ASSOC|ASSOCIATES|ASSOCIATION|AUTHORITY|CITY OF|NYC|DEPT|DEPARTMENT|HOUSING|REALTY|PROPERTIES|PROPERTY|HOLDINGS|PARTNERS|PARTNERSHIP|FUND|BANK|CHURCH|SCHOOL|UNIVERSITY|COLLEGE|HOSPITAL|COOP|CO-OP|CONDO|CONDOMINIUM|OWNERS|MANAGEMENT|MGMT|DEVELOPMENT|STATE OF|UNITED STATES|AMERICA|FEDERAL|COUNTY|CONGREGATION|TEMPLE|SOCIETY|FOUNDATION|INSTITUTE|CENTER|COUNCIL|DISTRICT|TRANSIT|RAILROAD|UTILITY|EDISON|VENTURES|GROUP|ENTERPRISES|INVESTORS|EQUITIES|CAPITAL)\b`;
-/** Placeholder names DOF uses when there is no owner on file. */
-const NO_OWNER = `('UNAVAILABLE OWNER','NOT ON FILE','UNKNOWN','OWNER UNKNOWN','UNKNOWN OWNER','')`;
 
 /** PLUTO's bct2020 ("3026400": borough code then the 6-digit tract) as a 2020 tract GEOID. */
 const sqlTract = `CASE WHEN length(trim(bct2020)) = 7 THEN CASE substr(trim(bct2020), 1, 1) ${Object.entries(COUNTY).map(([b, c]) => `WHEN '${b}' THEN '${c}'`).join(" ")} END || substr(trim(bct2020), 2) END t,`;
@@ -58,6 +58,28 @@ export function cityTop(lots: CityLot[], k = CITY_TOP) {
   return { v: 1, cols: ["bbl", "address", "units", "open", "openC", "hpd36"], minUnits: CITY_MIN_UNITS, most, perHome };
 }
 
+/** The tenant-facing lanes the building verdict reads (apps/web lib/buildingVerdict VERDICT_LANES). */
+export const PEER_LANES = ["hpdviol", "hpdcomp", "litig", "bedbug.units", "evict"] as const;
+export interface PeerGroupRow { boro: string; band: number; lots: number; homes: number }
+export interface PeerCountRow { boro: string; band: number; lane: string; y: number; n: number }
+/**
+ * The peers file (files.peers): for each borough and size band (lots/peers BANDS, by homes), how many
+ * lots and homes it has and each verdict lane's count by year. A building whose block has too few
+ * homes to compare with (one big complex on its own block) is read against buildings its size in its
+ * borough instead (QA-126). Keys are "<boro digit>:<band floor>".
+ */
+export function peerFile(groups: PeerGroupRow[], counts: PeerCountRow[], years: number[]) {
+  const rows: Record<string, { lots: number; homes: number; n: Record<string, number[]> }> = {};
+  for (const g of groups) rows[`${g.boro}:${g.band}`] = { lots: g.lots, homes: g.homes, n: {} };
+  for (const c of counts) {
+    const r = rows[`${c.boro}:${c.band}`];
+    const i = years.indexOf(c.y);
+    if (!r || i < 0) continue;
+    (r.n[c.lane] ??= years.map(() => 0))[i]! += c.n;
+  }
+  return { v: 1, years, bands: [...BANDS], rows };
+}
+
 /** json_object writes every key, null or not; dropping the nulls keeps block files about a third smaller. Keys are short lower-case names. */
 export const dropNulls = (json: string) => json.replace(/"[a-z]+":null,/g, "").replace(/,"[a-z]+":null\}/g, "}").replace(/\{"[a-z]+":null\}/g, "{}");
 
@@ -70,7 +92,8 @@ async function csvs(dir: string) {
 }
 
 async function digest(files: string[]) {
-  const h = createHash("sha256").update(`format ${BUILDINGS_FORMAT}\n`);
+  // The kept DOB categories change the output without changing any input file.
+  const h = createHash("sha256").update(`format ${BUILDINGS_FORMAT}\n`).update(`dobcomp ${DOB_CONSTRUCTION.join(",")}\n`);
   for (const f of files) {
     const side = Bun.file(`${f}.sha256`);
     h.update(f.replace(config.dataDir, "")).update((await side.exists()) ? await side.text() : String(Bun.file(f).size));
@@ -79,14 +102,17 @@ async function digest(files: string[]) {
 }
 
 /** One raw folder's rows as (lane, bbl, m, c, n); each of `sums` (measure -> column) as (lane.measure, ...). */
-async function loadLane(d: Duck, lane: string, files: string[], keepCat: boolean, sums: Record<string, string> = {}) {
+async function loadLane(d: Duck, lane: string, files: string[], keepCat: boolean | readonly string[], sums: Record<string, string> = {}) {
   if (!files.length) return 0;
   const src = `read_csv([${files.map(q).join(",")}], header=true, all_varchar=true, union_by_name=true)`;
   const cols = (await d.all<{ column_name: string }>(`DESCRIBE SELECT * FROM ${src}`)).map((r) => r.column_name);
   const sumCols = new Set(Object.values(sums));
   const nCol = cols.includes("n_events") ? "n_events" : cols.find((c) => c.startsWith("n_") && !sumCols.has(c));
   const n = nCol ? `TRY_CAST(${nCol} AS BIGINT)` : "1";
-  const c = keepCat && cols.includes("c") ? "upper(trim(c))" : "NULL";
+  // A list keeps only those categories; the rest still count toward the lane.
+  const c = !keepCat || !cols.includes("c") ? "NULL"
+    : keepCat === true ? "upper(trim(c))"
+    : `CASE WHEN upper(trim(c)) IN (${keepCat.map(q).join(",")}) THEN upper(trim(c)) END`;
   let bbl: string;
   let from = src;
   if (cols.includes("bbl")) bbl = sqlBbl10("bbl");
@@ -137,7 +163,7 @@ async function loadFacts(d: Duck) {
   const pulled = (await readdir(dir).catch(() => [] as string[])).filter((f) => /^\d{4}-\d{2}-\d{2}\.csv$/.test(f)).sort().pop();
   if (pulled) {
     await d.run(`CREATE TABLE facts AS SELECT ${sqlBbl10("bbl")} bbl, nullif(upper(trim(address)), '') a, nullif(trim(zipcode), '') z,
-        nullif(upper(trim(ownername)), '') o, TRY_CAST(unitsres AS INT) u, TRY_CAST(unitstotal AS INT) ut, nullif(TRY_CAST(yearbuilt AS INT), 0) y,
+        CASE WHEN NOT ${sqlNoOwner("ownername")} THEN upper(trim(ownername)) END o, TRY_CAST(unitsres AS INT) u, TRY_CAST(unitstotal AS INT) ut, nullif(TRY_CAST(yearbuilt AS INT), 0) y,
         TRY_CAST(numfloors AS DOUBLE) f, nullif(trim(bldgclass), '') c, CAST(TRY_CAST(landuse AS INT) AS VARCHAR) lu,
         ${sqlTract}
         TRY_CAST(longitude AS DOUBLE) lon, TRY_CAST(latitude AS DOUBLE) lat
@@ -190,13 +216,19 @@ export async function buildBuildings() {
   const d = await Duck.open();
   await d.run(`CREATE TABLE ev (lane VARCHAR, bbl VARCHAR, m INT, c VARCHAR, n BIGINT)`);
   const inputs: Record<string, string> = {};
+  // Each input's date on the portal (its pull's meta.json), so the manifest says how old the city's
+  // data is, not only when we rebuilt (the freshness check of Nov 30 found 15 inputs with no date).
+  const sourceDates: Record<string, string> = {};
   const used: string[] = [];
   const coverage: Record<string, { rows: number; ids: string[] }> = {};
-  const add = async (lane: string, id: string, dir: string, keepCat: boolean, sums?: Record<string, string>) => {
+  const add = async (lane: string, id: string, dir: string, keepCat: boolean | readonly string[], sums?: Record<string, string>) => {
     const files = await csvs(dir);
     const rows = await loadLane(d, lane, files, keepCat, sums);
     if (files.length) {
       inputs[id] = dir.replace(paths.raw(), "raw");
+      const meta = Bun.file(`${dir}/meta.json`);
+      const at = (await meta.exists()) ? ((await meta.json().catch(() => ({}))) as { rowsUpdatedAt?: number }).rowsUpdatedAt : undefined;
+      if (at) sourceDates[id.replace(/-open$/, "")] = new Date(at * 1000).toISOString();
       used.push(...files);
       (coverage[lane] ??= { rows: 0, ids: [] }).ids.push(id);
       coverage[lane]!.rows += rows;
@@ -204,9 +236,11 @@ export async function buildBuildings() {
     log(`buildings: ${lane} from ${id}: ${files.length ? `${rows.toLocaleString()} lot-months` : "not pulled, skipped"}`);
   };
   for (const s of LOT_PULLS) await add(s.key ?? s.lane, s.dir ?? s.id, lotRaw(s.dir ?? s.id), !!s.cat, Object.fromEntries(Object.keys(s.sums ?? {}).map((k) => [k, `n_${k}`])));
-  for (const s of LOT_REUSE) await add(s.lane, s.id, paths.raw("points", s.id), false, s.sums);
+  for (const s of LOT_REUSE) await add(s.lane, s.id, paths.raw("points", s.id), s.cats ?? false, s.sums);
   const rsFiles = await loadRentstab(d);
   used.push(...rsFiles);
+  const undoubled = await undouble(d);
+  if (undoubled) log(`buildings: ${undoubled.toLocaleString()} bill years read twice, put back to the count around them`);
   const rsSpan = await d.one<{ first: number | null; last: number | null; lots: number }>(`SELECT min(y) first, max(y) last, count(DISTINCT bbl)::INT lots FROM rs WHERE u > 0`);
   log(`buildings: rent-stabilized units on ${(rsSpan?.lots ?? 0).toLocaleString()} lots, ${rsSpan?.first ?? "-"} to ${rsSpan?.last ?? "-"}`);
 
@@ -222,7 +256,7 @@ export async function buildBuildings() {
     WITH ids AS (SELECT bbl FROM facts UNION SELECT DISTINCT bbl FROM ev UNION SELECT DISTINCT bbl FROM rs),
     aka AS (SELECT bbl, list(a ORDER BY a)[1:6] aka, first(z) z FROM addr GROUP BY bbl)
     SELECT ids.bbl, coalesce(f.a, aka.aka[1]) a, aka.aka, coalesce(f.z, aka.z) z, f.t, f.o, f.u, f.ut, f.y, f.f, f.c, f.lu, f.lon, f.lat,
-      f.o IS NOT NULL AND f.o NOT IN ${NO_OWNER} AND (coalesce(f.u, 0) >= 3 OR (coalesce(f.u, 0) = 0 AND coalesce(f.lu, '') NOT IN ('1', ''))
+      f.o IS NOT NULL AND NOT ${sqlNoOwner("f.o")} AND (coalesce(f.u, 0) >= 3 OR (coalesce(f.u, 0) = 0 AND coalesce(f.lu, '') NOT IN ('1', ''))
         OR regexp_matches(f.o, '${ORG_RE}')) show_owner
     FROM ids LEFT JOIN facts f USING (bbl) LEFT JOIN aka USING (bbl)`);
   // A lot with no tract (condo units, new lots) takes its block's most common tract.
@@ -239,7 +273,7 @@ export async function buildBuildings() {
     r AS (SELECT bbl, flatten(list([y, u] ORDER BY y)) rs FROM rs GROUP BY bbl HAVING max(u) > 0)
     SELECT l.bbl, substr(l.bbl, 1, 6) blk, l.o, l.show_owner, json_object(
       'a', l.a, 'aka', CASE WHEN len(l.aka) > 1 THEN l.aka END, 'z', l.z, 't', l.t,
-      'o', CASE WHEN l.show_owner THEN l.o END, 'oh', CASE WHEN NOT l.show_owner AND l.o IS NOT NULL AND l.o NOT IN ${NO_OWNER} THEN 'small' END,
+      'o', CASE WHEN l.show_owner THEN l.o END, 'oh', CASE WHEN NOT l.show_owner AND l.o IS NOT NULL AND NOT ${sqlNoOwner("l.o")} THEN 'small' END,
       'u', l.u, 'ut', l.ut, 'y', l.y, 'f', l.f, 'c', l.c, 'lu', l.lu, 'lon', round(l.lon, 6), 'lat', round(l.lat, 6),
       'e', coalesce(e.e, '{}'::JSON), 'rs', r.rs) j
     FROM lots l LEFT JOIN e USING (bbl) LEFT JOIN r USING (bbl)`);
@@ -323,6 +357,41 @@ export async function buildBuildings() {
     await store.put(PUB + done, JSON.stringify({ set, at: new Date().toISOString() }));
   }
 
+  // Buildings like each one, citywide (QA-126): written beside the set whether or not the block files
+  // were, since it is small and a new calendar year changes it.
+  const thisYear = new Date().getFullYear();
+  const peers = `${base}peers/${thisYear}.json`;
+  if (!(await store.exists(PUB + peers))) {
+    const years = [thisYear - 2, thisYear - 1, thisYear];
+    const band = `CASE ${[...BANDS].reverse().map((b) => `WHEN l.u >= ${b} THEN ${b}`).join(" ")} END`;
+    const groups = await d.all<PeerGroupRow>(`SELECT substr(l.bbl, 1, 1) boro, ${band}::INT band, count(*)::INT lots, sum(l.u)::INT homes
+      FROM lots l WHERE coalesce(l.u, 0) >= ${BANDS[0]} GROUP BY ALL`);
+    const counts = await d.all<PeerCountRow>(`SELECT substr(l.bbl, 1, 1) boro, ${band}::INT band, e.lane, (2000 + e.m // 12)::INT y, sum(e.n)::INT n
+      FROM ev e JOIN lots l USING (bbl) WHERE coalesce(l.u, 0) >= ${BANDS[0]} AND e.lane IN (${PEER_LANES.map(q).join(",")})
+        AND e.m >= ${monthIndex(years[0]!, 1)} GROUP BY ALL`);
+    await store.put(PUB + peers, JSON.stringify(peerFile(groups, counts, years)), "application/json");
+    log(`buildings: peers file from ${groups.reduce((a, g) => a + g.lots, 0).toLocaleString()} lots in ${groups.length} borough size bands`);
+  }
+
+  // The nearby grid (buildings/nearby.ts): rental buildings by cell, for the home report's "Better
+  // nearby". Small, and written beside the set like the peers file, so a later build adds it.
+  const nearby = `${base}nearby/${thisYear}/`;
+  if (!(await store.exists(`${PUB}${nearby}done.json`))) {
+    const since36 = monthIndex(new Date().getFullYear(), new Date().getMonth() + 1) - 35;
+    const rows = await d.all<NearbyLot>(`
+      WITH h AS (SELECT bbl, sum(n)::INT hpd FROM ev WHERE lane = 'hpdviol' AND m >= ${since36} GROUP BY bbl),
+      o AS (SELECT bbl, (sum(n) FILTER (WHERE c = 'C'))::INT c FROM ev WHERE lane = 'hpdviol.open' GROUP BY bbl),
+      r AS (SELECT bbl, sum(n)::INT rats FROM ev WHERE lane = 'rodent' AND c LIKE 'FAILED FOR RAT ACTIVITY%' AND m >= ${since36} GROUP BY bbl),
+      s AS (SELECT bbl, arg_max(u, y)::INT rs FROM rs GROUP BY bbl)
+      SELECT l.bbl, l.a, l.lon, l.lat, l.u::INT u, s.rs, h.hpd, o.c, r.rats, l.y::INT y FROM lots l
+        LEFT JOIN h USING (bbl) LEFT JOIN o USING (bbl) LEFT JOIN r USING (bbl) LEFT JOIN s USING (bbl)
+      WHERE coalesce(l.u, 0) >= ${NEARBY_MIN_HOMES} AND l.lon IS NOT NULL AND l.lat IS NOT NULL`);
+    const cells = nearbyCells(rows.map((r) => ({ ...r, lon: Number(r.lon), lat: Number(r.lat) })));
+    for (const [k, list] of cells) await store.put(`${PUB}${nearby}${k}.json`, JSON.stringify({ v: 1, b: list }), "application/json");
+    await store.put(`${PUB}${nearby}done.json`, JSON.stringify({ at: new Date().toISOString(), cells: cells.size }));
+    log(`buildings: nearby grid, ${rows.length.toLocaleString()} rental buildings in ${cells.size.toLocaleString()} cells`);
+  }
+
   // Sitemap shards for the building pages: every lot with an address, 45,000 to a file (a sitemap
   // holds at most 50,000 URLs). The web Worker turns each list into /sitemaps/buildings-N.xml.
   const sitemap = `${base}sitemap/`;
@@ -359,14 +428,14 @@ export async function buildBuildings() {
   const v = await publishDataset(store, {
     dataset: "buildings",
     refreshed_at: new Date().toISOString(),
-    source_updated_at: facts.asOf ? { [PLUTO_FACTS.id]: facts.asOf } : {},
+    source_updated_at: { ...sourceDates, ...(facts.asOf ? { [PLUTO_FACTS.id]: facts.asOf } : {}) },
     watermark: null,
     inputs,
     years: {},
     breaks: {},
     cubes: {},
     headline: { set, plutoAsOf: facts.asOf, owners: facts.owners, ...counts, lanes, measures, rentstab },
-    files: { lots: `${base}lots/`, owners: `${base}owners/`, places: `${base}places/`, sitemap, ...(measures.some((x) => x.key === "hpdviol.open") || rentstab ? { top: `${base}places/city.json` } : {}) },
+    files: { lots: `${base}lots/`, owners: `${base}owners/`, places: `${base}places/`, sitemap, peers, nearby, ...(measures.some((x) => x.key === "hpdviol.open") || rentstab ? { top: `${base}places/city.json` } : {}) },
     changes: {
       kind: "publish",
       summary: prev ? `Building files rebuilt (${(counts?.lots ?? 0).toLocaleString("en-US")} lots)` : `Building pages: ${(counts?.lots ?? 0).toLocaleString("en-US")} tax lots with monthly records`,

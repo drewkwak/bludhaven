@@ -15,35 +15,45 @@
 #   contact files name people, so they never go into state/; ACRIS deeds name only companies and
 #   are kept, so later runs read only new deeds.
 # - derived, after both (even if one failed): indexes, findings, worth knowing.
+# - archive, in parallel (ADR 0034): the day's changed rows of the housing records, kept.
+# - records, after derived: the named records behind each building's counts, this year daily and
+#   the years before weekly, uploading only the blocks that changed.
 #
 # Not here on purpose: points:refs (quarterly), citibike:pull (monthly, about 1 GB) and
 # points:tier2 (only when the inventory changes). Run those by hand.
 name: refresh
 # Started at 11:17 UTC (6:17 AM New York, after the portal's nightly restamp) by the refresh
 # scheduler, a Cloudflare Cron Trigger (apps/cron), not by GitHub's schedule: GitHub delays and drops
-# scheduled runs at busy times, and never once started this one. It retries at 13:17 when no run
-# today went green, and never starts a second while one is queued or running.
+# scheduled runs at busy times, and never once started this one. It retries at 13:17 and 15:17 when
+# no run today went green, and never starts a second while one is queued or running.
 on:
   workflow_dispatch:
     inputs:
       datasets:
         description: Only these datasets (space separated); empty for all
         required: false
+      records_only:
+        description: Only the building records job
+        type: boolean
+        default: false
 concurrency: { group: refresh, cancel-in-progress: false }
 permissions: { contents: read }
 env:
   CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
   CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
   SOCRATA_APP_TOKEN: ${{ secrets.SOCRATA_APP_TOKEN }}
+  CENSUS_API_KEY: ${{ secrets.CENSUS_API_KEY }}
   R2_BUCKET: ${{ vars.R2_BUCKET }}
   DATA_DIR: .data
   AWS_DEFAULT_REGION: auto
   DATASETS: ${{ inputs.datasets }}
 jobs:
   points:
-    if: vars.REFRESH_ENABLED == 'true' && vars.R2_BUCKET != ''
+    if: vars.REFRESH_ENABLED == 'true' && vars.R2_BUCKET != '' && !inputs.records_only
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    # Pull (60 min) and rebuilding every cube (66 min) left the quality check 22 minutes before 150
+    # cut it off on Nov 30 (run 46403428140), and the warehouse wasn't saved.
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -65,7 +75,7 @@ jobs:
         # The owners job keeps raw/owners and raw/buildings/pluto; this job leaves them alone.
         run: |
           for d in raw warehouse work/tiles; do
-            aws s3 sync --only-show-errors --endpoint-url "$R2_ENDPOINT" --exclude "owners/*" --exclude "buildings/pluto/*" "s3://$R2_BUCKET/state/$d" "$DATA_DIR/$d"
+            scripts/r2sync.sh --exclude "owners/*" --exclude "buildings/pluto/*" "s3://$R2_BUCKET/state/$d" "$DATA_DIR/$d"
           done
           # The owners job's lot-to-network list, for the network findings. The lot warehouse
           # (warehouse/lots) rides in the sync above once buildings:build has saved it.
@@ -80,10 +90,15 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           for d in raw warehouse; do
-            aws s3 sync --only-show-errors --endpoint-url "$R2_ENDPOINT" --exclude "owners/*" --exclude "buildings/pluto/*" "$DATA_DIR/$d" "s3://$R2_BUCKET/state/$d"
+            scripts/r2sync.sh --exclude "owners/*" --exclude "buildings/pluto/*" "$DATA_DIR/$d" "s3://$R2_BUCKET/state/$d"
           done
       - name: Rebuild and publish the cubes
+        # Only sources whose inputs changed since their last build (warehouse/points-built).
         run: bun pipeline points:cubes $DATASETS
+      - name: Save what was built
+        # Before the quality check, so a timeout there doesn't make the next run rebuild everything.
+        if: ${{ !cancelled() }}
+        run: mkdir -p "$DATA_DIR/warehouse/points-built" && scripts/r2sync.sh "$DATA_DIR/warehouse/points-built" "s3://$R2_BUCKET/state/warehouse/points-built"
       - name: Check data quality
         # ADR 0019: caps, pileups, unreliable estimates and reporting breaks, written back as cube
         # flags and manifest metadata so ranks and Ask skip them. Republishes only what changed.
@@ -92,13 +107,14 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           for d in raw warehouse; do
-            aws s3 sync --only-show-errors --endpoint-url "$R2_ENDPOINT" --exclude "owners/*" --exclude "buildings/pluto/*" "$DATA_DIR/$d" "s3://$R2_BUCKET/state/$d"
+            scripts/r2sync.sh --exclude "owners/*" --exclude "buildings/pluto/*" "$DATA_DIR/$d" "s3://$R2_BUCKET/state/$d"
           done
 
   owners:
-    if: vars.REFRESH_ENABLED == 'true' && vars.R2_BUCKET != '' && inputs.datasets == ''
+    if: vars.REFRESH_ENABLED == 'true' && vars.R2_BUCKET != '' && inputs.datasets == '' && !inputs.records_only
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    # The pull alone took 53 minutes on Nov 29; the build writes ~12k files after it.
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -117,8 +133,8 @@ jobs:
           } >> "$GITHUB_ENV"
       - name: Restore PLUTO and the ACRIS deeds
         run: |
-          aws s3 sync --only-show-errors --endpoint-url "$R2_ENDPOINT" "s3://$R2_BUCKET/state/raw/owners" "$DATA_DIR/raw/owners"
-          aws s3 sync --only-show-errors --endpoint-url "$R2_ENDPOINT" "s3://$R2_BUCKET/state/raw/buildings/pluto" "$DATA_DIR/raw/buildings/pluto"
+          scripts/r2sync.sh "s3://$R2_BUCKET/state/raw/owners" "$DATA_DIR/raw/owners"
+          scripts/r2sync.sh "s3://$R2_BUCKET/state/raw/buildings/pluto" "$DATA_DIR/raw/buildings/pluto"
       - name: Pull
         # PLUTO once per release. HPD registrations and contacts whole (their CSVs are not in state,
         # so every run pulls them). ACRIS: only deeds recorded since the newest one kept.
@@ -129,19 +145,48 @@ jobs:
       - name: Save PLUTO and the ACRIS deeds
         if: ${{ !cancelled() }}
         run: |
-          aws s3 sync --only-show-errors --endpoint-url "$R2_ENDPOINT" --exclude "contacts.csv*" --exclude "registrations.csv*" "$DATA_DIR/raw/owners" "s3://$R2_BUCKET/state/raw/owners"
-          aws s3 sync --only-show-errors --endpoint-url "$R2_ENDPOINT" "$DATA_DIR/raw/buildings/pluto" "s3://$R2_BUCKET/state/raw/buildings/pluto"
+          scripts/r2sync.sh --exclude "contacts.csv*" --exclude "registrations.csv*" "$DATA_DIR/raw/owners" "s3://$R2_BUCKET/state/raw/owners"
+          scripts/r2sync.sh "$DATA_DIR/raw/buildings/pluto" "s3://$R2_BUCKET/state/raw/buildings/pluto"
       - name: Build and publish the networks
         run: bun pipeline owners:build
       - name: Save the lot-to-network list
         # The findings job tests each network's lots against buildings like them (ADR 0020).
-        run: aws s3 cp --only-show-errors --endpoint-url "$R2_ENDPOINT" "$DATA_DIR/warehouse/owners/networks.json" "s3://$R2_BUCKET/state/warehouse/owners/networks.json"
+        # owners:build writes it only when the set changed; an unchanged set keeps the saved copy.
+        run: |
+          f="$DATA_DIR/warehouse/owners/networks.json"
+          if [ -f "$f" ]; then aws s3 cp --only-show-errors --endpoint-url "$R2_ENDPOINT" "$f" "s3://$R2_BUCKET/state/warehouse/owners/networks.json"; else echo "owners unchanged; the saved network list stays"; fi
 
+  archive:
+    # ADR 0034: the rows HPD, DOB, ECB, 311 (housing), ACRIS and HPD registrations changed since
+    # yesterday, as they stood today, into archive/ (never served). Independent of the other jobs.
+    # The first run pulls each source's open records (about 3 million HPD violations).
+    if: vars.REFRESH_ENABLED == 'true' && vars.R2_BUCKET != '' && inputs.datasets == '' && !inputs.records_only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: 1.3.8 }
+      - run: bun install --frozen-lockfile
+      - name: R2 credentials from the API token
+        run: |
+          id=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify | jq -r .result.id)
+          secret=$(printf %s "$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)
+          echo "::add-mask::$id"
+          echo "::add-mask::$secret"
+          {
+            echo "R2_ACCESS_KEY_ID=$id"; echo "R2_SECRET_ACCESS_KEY=$secret"
+            echo "AWS_ACCESS_KEY_ID=$id"; echo "AWS_SECRET_ACCESS_KEY=$secret"
+            echo "R2_ENDPOINT=https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com"
+          } >> "$GITHUB_ENV"
+      - name: Archive what changed
+        run: bun pipeline archive
   derived:
     needs: [points, owners]
-    if: ${{ !cancelled() && vars.REFRESH_ENABLED == 'true' && vars.R2_BUCKET != '' && inputs.datasets == '' }}
+    if: ${{ !cancelled() && vars.REFRESH_ENABLED == 'true' && vars.R2_BUCKET != '' && inputs.datasets == '' && !inputs.records_only }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    # index:around alone ran past 39 minutes on Nov 30 and the job was cut off at 60.
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -161,17 +206,23 @@ jobs:
       - name: Restore the warehouse
         run: |
           for d in raw warehouse work/tiles; do
-            aws s3 sync --only-show-errors --endpoint-url "$R2_ENDPOINT" --exclude "owners/*" --exclude "buildings/pluto/*" "s3://$R2_BUCKET/state/$d" "$DATA_DIR/$d"
+            scripts/r2sync.sh --exclude "owners/*" --exclude "buildings/pluto/*" "s3://$R2_BUCKET/state/$d" "$DATA_DIR/$d"
           done
           # The owners job's lot-to-network list, for the network findings. The lot warehouse
           # (warehouse/lots) rides in the sync above once buildings:build has saved it.
           aws s3 cp --only-show-errors --endpoint-url "$R2_ENDPOINT" "s3://$R2_BUCKET/state/warehouse/owners/networks.json" "$DATA_DIR/warehouse/owners/networks.json" || echo "no owner networks saved yet"
+      - name: Businesses by name
+        # ADR 0024: restaurants and DCWP businesses, for ⌘K and /biz pages. Whole pulls, small.
+        if: ${{ !cancelled() }}
+        run: bun pipeline sets:businesses
+      - name: Landlord records
+        # How each landlord network's record ranks, and its worst building (ADR 0015). First and on
+        # its own: on Nov 30 it never ran, because index:around used the job's whole hour.
+        if: ${{ !cancelled() }}
+        run: bun pipeline index:landlords
       - name: Indexes
-        # Rebuilt from what is published: what each area holds and how it ranks (profiles), and
-        # how each landlord network's record ranks.
-        run: |
-          bun pipeline index:around
-          bun pipeline index:landlords
+        # Rebuilt from what is published: what each area holds and how it ranks (profiles).
+        run: bun pipeline index:around
       - name: Findings
         # ADR 0014: the nightly scan over the monthly panel. Findings someone approved in
         # packages/pipeline/src/discover/approved.json publish; the rest wait in review.
@@ -186,7 +237,73 @@ jobs:
         # published now, so a first visit reads one small file. Last: it reads the standouts.
         if: ${{ !cancelled() }}
         run: bun pipeline placeviews
+      - name: App releases
+        # CHANGELOG.md as pub/releases.json for /changelog, so a reworded entry reaches the site
+        # the next morning (the root rebuild merges it with the data log).
+        if: ${{ !cancelled() }}
+        run: bun pipeline releases
+      - name: License-plate readers
+        # One Overpass query for OpenStreetMap's ALPR cameras; publishes only when they changed.
+        if: ${{ !cancelled() }}
+        run: bun pipeline sets:alpr
+      - name: Building status
+        # Energy grades, landmarks, vacate orders, sheds, facades, boilers, elevators, lead lines
+        # (sets/lotstatus.ts). Weekly: the step skips itself when the last build is under 7 days old.
+        if: ${{ !cancelled() }}
+        run: bun pipeline sets:lotstatus
+      - name: Subway
+        # Stations, elevators, delays, crowding, late nights, weekend work and trains above ground
+        # (sets/subway.ts). The MTA's tables update monthly, so Mondays only.
+        if: ${{ !cancelled() }}
+        run: |
+          if [ "$(date -u +%u)" = "1" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then bun pipeline sets:subway; else echo "subway: Mondays only"; fi
+      - name: Street cleaning signs
+        # Alternate side parking rules per block side from DOT's sign table (sets/asp.ts). DOT
+        # updates it every few weeks, so Mondays only.
+        if: ${{ !cancelled() }}
+        run: |
+          if [ "$(date -u +%u)" = "1" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then bun pipeline sets:asp; else echo "asp: Mondays only"; fi
+      - name: Murders and shootings as points
+        # sets/violence.ts: NYPD's own generalized points, month only, no victim or suspect fields.
+        if: ${{ !cancelled() }}
+        run: bun pipeline sets:violence
+      - name: Place names
+        # Names of places for search (sets/placenames.ts): CommonPlace and LPC landmarks, small pulls.
+        if: ${{ !cancelled() }}
+        run: bun pipeline sets:placenames
+      - name: Sales and mortgages
+        # ACRIS deeds and mortgages since 2003 per lot (sets/lotdeeds.ts). Pulls what was recorded since
+        # the warehouse's newest document every run; publishes weekly.
+        if: ${{ !cancelled() }}
+        run: bun pipeline sets:lotdeeds
       - name: Save the warehouse
         if: ${{ !cancelled() }}
         run: |
-          aws s3 sync --only-show-errors --endpoint-url "$R2_ENDPOINT" "$DATA_DIR/warehouse" "s3://$R2_BUCKET/state/warehouse"
+          scripts/r2sync.sh "$DATA_DIR/warehouse" "s3://$R2_BUCKET/state/warehouse"
+  records:
+    # The named records behind each building's counts (sets/lotrecords.ts): this year every day,
+    # the three years before it weekly. Nothing to restore: each run reads the last published
+    # version from the bucket and uploads only the block files that changed. After derived, so two
+    # jobs never rebuild the root at once.
+    needs: [derived]
+    if: ${{ !cancelled() && vars.REFRESH_ENABLED == 'true' && vars.R2_BUCKET != '' && inputs.datasets == '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: 1.3.8 }
+      - run: bun install --frozen-lockfile
+      - name: R2 credentials from the API token
+        run: |
+          id=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify | jq -r .result.id)
+          secret=$(printf %s "$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)
+          echo "::add-mask::$id"
+          echo "::add-mask::$secret"
+          {
+            echo "R2_ACCESS_KEY_ID=$id"; echo "R2_SECRET_ACCESS_KEY=$secret"
+            echo "AWS_ACCESS_KEY_ID=$id"; echo "AWS_SECRET_ACCESS_KEY=$secret"
+            echo "R2_ENDPOINT=https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com"
+          } >> "$GITHUB_ENV"
+      - name: Building records
+        run: bun pipeline sets:lotrecords

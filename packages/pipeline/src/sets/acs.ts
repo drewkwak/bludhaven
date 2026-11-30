@@ -5,6 +5,7 @@
 //   B01003 total population · B25002 occupancy (housing units, occupied, vacant) · B25003 tenure (owner, renter)
 //   B19001 households by income bracket · B19013 median household income (ADR 0021: a median does not
 //   sum, so NTAs and the city interpolate one from summed brackets; both are capped)
+//   B03002 Hispanic or Latino origin by race (who lives there, for a place's "People here")
 // Tracts and ZCTAs come straight from the files; NTAs are sums of their tracts (2020 tracts nest in
 // 2020 NTAs), boroughs are the five counties, and the city is their sum. A sum's margin of error is the
 // root of the summed squares, the Census Bureau's approximation for aggregated estimates.
@@ -14,7 +15,7 @@ import { config, paths } from "../config";
 import { Duck, q } from "../duck";
 import { log } from "../log";
 import { openStore, publishDataset, putHashed, PUB } from "../publish/publish";
-import { QUALITY_VERSION, type AcsIncome } from "@bludhaven/schema";
+import { QUALITY_VERSION, type AcsIncome, type AcsJobs } from "@bludhaven/schema";
 
 export const ACS_YEAR = 2024;
 const BASE = `${config.census.summaryFiles}/${ACS_YEAR}/table-based-SF/data/5YRData`;
@@ -29,6 +30,16 @@ export const ACS_FIELDS = [
   ["renter_occupied", "B25003", 3],
   ["households", "B19001", 1],
   ["median_household_income", "B19013", 1],
+  // B03002 Hispanic or Latino origin by race: Hispanic of any race (line 12), then each race alone and
+  // not Hispanic (lines 3 to 9). The eight sum to the population.
+  ["hispanic", "B03002", 12],
+  ["nh_white", "B03002", 3],
+  ["nh_black", "B03002", 4],
+  ["nh_asian", "B03002", 6],
+  ["nh_aian", "B03002", 5],
+  ["nh_nhpi", "B03002", 7],
+  ["nh_other", "B03002", 8],
+  ["nh_two_or_more", "B03002", 9],
 ] as const;
 export type AcsField = (typeof ACS_FIELDS)[number][0];
 const TABLES = [...new Set(ACS_FIELDS.map((f) => f[1]))];
@@ -219,19 +230,89 @@ async function cached(dir: string, name: string, url: string) {
   const file = `${dir}/${name}`;
   if (!(await Bun.file(file).exists())) {
     const res = await fetch(url, { signal: AbortSignal.timeout(300_000) });
-    if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
+    if (!res.ok || res.redirected) throw new Error(`${name}: HTTP ${res.status}${res.redirected ? " (redirected)" : ""}`);
     const body = new Uint8Array(await res.arrayBuffer());
+    if (name.endsWith(".json")) JSON.parse(new TextDecoder().decode(body)); // never cache an error page
     await Bun.write(file, body);
     await Bun.write(`${file}.sha256`, createHash("sha256").update(body).digest("hex") + "\n");
   }
   return file;
 }
 
+/** The LODES year read for jobs (ADR 0032); LODES runs about two years behind. */
+export const LODES_YEAR = 2022;
+
+/** Splits a CSV line with no quoted commas (LODES files have none). */
+const cells = (line: string) => line.split(",").map((c) => c.replace(/^"|"$/g, ""));
+
+/**
+ * All jobs (C000) per block from a LODES WAC file, summed by `group` of the 15-digit block GEOID.
+ * Blocks `group` maps to undefined are dropped.
+ */
+export function sumJobs(wac: string, group: (block: string) => string | undefined): Map<string, number> {
+  const lines = wac.split(/\r?\n/);
+  const head = cells(lines[0] ?? "");
+  const gi = head.indexOf("w_geocode"), ci = head.indexOf("C000");
+  if (gi < 0 || ci < 0) throw new Error("LODES WAC: no w_geocode or C000 column");
+  const out = new Map<string, number>();
+  for (let i = 1; i < lines.length; i++) {
+    if (!lines[i]) continue;
+    const r = cells(lines[i]!);
+    const k = group(r[gi]!.padStart(15, "0"));
+    const n = Number(r[ci]);
+    if (k && Number.isFinite(n)) out.set(k, (out.get(k) ?? 0) + n);
+  }
+  return out;
+}
+
+/** Block GEOID -> ZCTA from LODES' own geography crosswalk. */
+export function blockZcta(xwalk: string): Map<string, string> {
+  const lines = xwalk.split(/\r?\n/);
+  const head = cells(lines[0] ?? "");
+  const bi = head.indexOf("tabblk2020"), zi = head.indexOf("zcta");
+  if (bi < 0 || zi < 0) throw new Error("LODES crosswalk: no tabblk2020 or zcta column");
+  const out = new Map<string, string>();
+  for (let i = 1; i < lines.length; i++) {
+    if (!lines[i]) continue;
+    const r = cells(lines[i]!);
+    if (r[zi] && r[zi] !== "99999") out.set(r[bi]!.padStart(15, "0"), r[zi]!);
+  }
+  return out;
+}
+
+/** Jobs per tract, NTA and ZCTA for the city (ADR 0032). */
+async function jobsFor(tractIds: Set<string>, zipIds: Set<string>, ntaOf: Map<string, string>): Promise<{ jobs: AcsJobs; inputs: Record<string, string> }> {
+  const dir = paths.raw("lodes", String(LODES_YEAR));
+  const gz = async (name: string, url: string) => new TextDecoder().decode(Bun.gunzipSync(await Bun.file(await cached(dir, name, url)).bytes()));
+  const wacName = `ny_wac_S000_JT00_${LODES_YEAR}.csv.gz`;
+  const wac = await gz(wacName, `${config.census.lodes}/ny/wac/${wacName}`);
+  const xw = await gz("ny_xwalk.csv.gz", `${config.census.lodes}/ny/ny_xwalk.csv.gz`);
+  const tract = sumJobs(wac, (b) => (tractIds.has(b.slice(0, 11)) ? b.slice(0, 11) : undefined));
+  if (tract.size < tractIds.size / 2) throw new Error(`LODES: jobs in only ${tract.size} of ${tractIds.size} tracts; wrong file?`);
+  const zOf = blockZcta(xw);
+  const zip = sumJobs(wac, (b) => {
+    const z = tractIds.has(b.slice(0, 11)) ? zOf.get(b) : undefined;
+    return z && zipIds.has(z) ? z : undefined;
+  });
+  const nta = new Map<string, number>();
+  for (const [t, n] of tract) {
+    const k = ntaOf.get(t);
+    if (k) nta.set(k, (nta.get(k) ?? 0) + n);
+  }
+  const obj = (m: Map<string, number>) => Object.fromEntries([...m].sort(([a], [b]) => a.localeCompare(b)));
+  const nyc = [...tract.values()].reduce((a, b) => a + b, 0);
+  return {
+    jobs: { source: `LODES 8 WAC ${LODES_YEAR}`, year: LODES_YEAR, tract: obj(tract), nta: obj(nta), zip: obj(zip), city: { nyc } },
+    inputs: { lodes_wac: `raw/lodes/${LODES_YEAR}/${wacName}`, lodes_xwalk: `raw/lodes/${LODES_YEAR}/ny_xwalk.csv.gz` },
+  };
+}
+
 /** The older vintage's B19001 for NYC tracts (2010 geography) and counties, from the Data API. */
 async function incomeThen() {
   const dir = paths.raw("acs", String(INCOME_THEN));
   const cols = ["NAME", ...INCOME_BRACKETS.map((_, i) => `B19001_${String(i + 2).padStart(3, "0")}E`)].join(",");
-  const api = `${config.census.api}/${INCOME_THEN}/acs/acs5?get=${cols}`;
+  if (!config.census.apiKey) throw new Error("set CENSUS_API_KEY (the Data API refuses keyless calls)");
+  const api = `${config.census.api}/${INCOME_THEN}/acs/acs5?key=${encodeURIComponent(config.census.apiKey)}&get=${cols}`;
   const tracts = new Map<string, number[]>();
   for (const c of NYC_COUNTIES) {
     const f = await cached(dir, `b19001-tract-${c}.json`, `${api}&for=tract:*&in=state:36%20county:${c.slice(2)}`);
@@ -315,6 +396,18 @@ export async function buildAcs() {
   }
   const income: AcsIncome = { brackets: INCOME_BRACKETS, derived: ["nta", "city"], topcoded_at: INCOME_TOPCODE, derived_top: INCOME_BRACKETS.at(-1)!, ...(earlier ? { earlier } : {}) };
 
+  // Jobs beside residents (ADR 0032): best-effort, like the earlier income; the set publishes without it.
+  let jobs: AcsJobs | undefined;
+  const jobInputs: Record<string, string> = {};
+  try {
+    const j = await jobsFor(tractIds, zipIds, ntaOf);
+    jobs = j.jobs;
+    Object.assign(jobInputs, j.inputs);
+    log(`acs: ${jobs.city.nyc.toLocaleString("en-US")} jobs in the city (${jobs.source}), ${Object.keys(jobs.tract).length} tracts`);
+  } catch (e) {
+    log(`acs: no LODES jobs (${(e as Error).message}); publishing without them`);
+  }
+
   const missing = [...tractIds].filter((t) => !tracts.has(t));
   if (missing.length > 20) throw new Error(`ACS: ${missing.length} of ${tractIds.size} tracts missing; wrong file?`);
   const obj = (m: Map<string, Est[]>) => Object.fromEntries([...m].sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, flat(v)]));
@@ -330,6 +423,7 @@ export async function buildAcs() {
     borough: obj(counties),
     city: obj(city),
     income,
+    ...(jobs ? { jobs } : {}),
   };
   const setRel = await putHashed(store, "sets", "acs", "json", JSON.stringify(set));
   const c = city.get("nyc")!;
@@ -338,7 +432,7 @@ export async function buildAcs() {
     refreshed_at: new Date().toISOString(),
     source_updated_at: { acs: `${ACS_YEAR} 5-year` },
     watermark: null,
-    inputs: { ...inputs, ...thenInputs },
+    inputs: { ...inputs, ...thenInputs, ...jobInputs },
     years: {},
     breaks: {},
     cubes: {},

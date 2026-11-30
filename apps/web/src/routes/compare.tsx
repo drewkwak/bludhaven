@@ -10,13 +10,13 @@ import { bblOfBin, loadCompare } from "../features/compare/data.server";
 import { CompareRoute, type CompareResult } from "../features/compare/routes";
 
 const getCompare = createServerFn({ method: "GET" })
-  .validator((d: { e: string; m: string }) => d)
+  .validator((d: { e: string; m: string; n?: string }) => d)
   .handler(async ({ data }): Promise<CompareResult> => {
     try {
       const e = parseEntities(data.e);
       if (!e.length) return { ok: true, v: null };
       const preset = PRESETS[data.m] ?? PRESETS.home!;
-      return { ok: true, v: await loadCompare(e, preset) };
+      return { ok: true, v: await loadCompare(e, preset, data.n?.split("|")) };
     } catch (e) {
       return { ok: false, error: String(e) };
     }
@@ -27,8 +27,9 @@ export const lotOfBin = createServerFn({ method: "GET" })
   .validator((bin: string) => bin)
   .handler(async ({ data }) => bblOfBin(data).catch(() => null));
 
-/** `at` opens the page led by one part of it: "schools" for a school-zone question from Ask. */
-interface Search { e: string; m: string; at?: "schools" }
+/** `at` opens the page led by one part of it: "schools", "flood", "noise" or "safety" for that question from Ask. */
+/** `n`: the addresses asked for, one per entity in `e`, "|" between (lib/asked). */
+interface Search { e: string; m: string; n?: string; at?: "schools" | "flood" | "noise" | "safety" }
 
 export const Route = createFileRoute("/compare")({
   validateSearch: (raw: Record<string, unknown>): Search => ({
@@ -36,9 +37,10 @@ export const Route = createFileRoute("/compare")({
     e: typeof raw.e === "string" ? raw.e.replace(/[^A-Za-z0-9:,]/g, "").slice(0, 200) : "",
     // The preset is checked on the server: the catalog stays out of the first view's bundle.
     m: typeof raw.m === "string" && /^@?[a-z0-9-]{1,32}$/.test(raw.m) ? raw.m.replace(/^@/, "") : "home",
-    ...(raw.at === "schools" ? { at: "schools" as const } : {}),
+    ...(typeof raw.n === "string" && raw.n ? { n: raw.n.replace(/[^A-Za-z0-9 .'|-]/g, "").slice(0, 260) } : {}),
+    ...(raw.at === "schools" || raw.at === "flood" || raw.at === "noise" || raw.at === "safety" ? { at: raw.at } : {}),
   }),
-  loaderDeps: ({ search }) => ({ e: search.e, m: search.m }),
+  loaderDeps: ({ search }) => ({ e: search.e, m: search.m, ...(search.n ? { n: search.n } : {}) }),
   loader: ({ deps }): Promise<CompareResult> | CompareResult => (deps.e ? getCompare({ data: deps }) : { ok: true, v: null }),
   staleTime: 300_000,
   head: ({ matches, loaderData }) => {

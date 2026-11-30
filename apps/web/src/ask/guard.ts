@@ -1,0 +1,118 @@
+// The one gate every model-written string passes before it reaches the page, the answer cache or the
+// question log: refusal and substitution messages, follow-up questions, headlines, report and
+// section titles, and the words a tool call echoes into the streamed steps. React already escapes
+// text, and Trusted Types block HTML sinks, so this is not the XSS defense; it keeps a model that a
+// question talked into misbehaving from putting links, markup, its own name or its instructions on
+// screen, where they would read as the site's own words.
+
+import { parseSearch, serializeSearch, type Problem } from "@bludhaven/schema";
+
+const problem = (status: number, title: string) =>
+  Response.json({ type: "about:blank", title, status } satisfies Problem, {
+    status,
+    headers: { "content-type": "application/problem+json", "cache-control": "no-store" },
+  });
+
+/** Model, vendor and plumbing names that the page never shows. The repo names them; the UI doesn't. */
+const NAMES =
+  /\b(muse|ember|clef(?:-flash)?|llama|meta ai|gpt[\w.-]*|chat ?gpt|openai|anthropic|claude|gemini|mistral|qwen|deepseek|glm[\w.-]*|workers ai|ai gateway|language model|llm)\b/i;
+
+/** Text that only appears when a model is repeating or discussing its instructions, or was told to. */
+const LEAK =
+  /\b(system prompt|my (instructions|prompt|rules)|these instructions|previous instructions|ignore (all|any|the|previous|prior)|you turn questions|answer tool|tool_calls?|function call|jailbreak|developer mode|as an ai)\b/i;
+
+/** Anything that could act as a link or address: schemes, www., bare domains, emails, IPs. */
+const LINK =
+  /\b[a-z][a-z0-9+.-]*:\/\/|\bwww\.|\b[a-z0-9-]+\.(?:com|net|org|io|ai|co|dev|app|xyz|gov|edu|info|me|ly|gg|ru|cn|tk|biz|us|nyc)\b|\b(?:javascript|data|vbscript):|@[a-z0-9-]+\.[a-z]{2,}|\b\d{1,3}(?:\.\d{1,3}){3}\b/i;
+
+/** Markup and the characters that start it: tags, entities, markdown links, code fences. */
+const MARKUP = /<[^>]*>|&[#a-z0-9]+;|\[[^\]]*\]\([^)]*\)|```|`/i;
+
+/** Control characters and the invisible ones used to hide text (bidi overrides, zero-width). */
+// eslint-disable-next-line no-control-regex
+const HIDDEN = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f​-‏‪-‮⁠-⁤﻿]/g;
+
+/** Why a model-written string can't be shown, or undefined when it can. */
+export function proseProblem(t: string): string | undefined {
+  if (NAMES.test(t)) return "names a model or vendor";
+  if (LEAK.test(t)) return "talks about its instructions";
+  if (LINK.test(t)) return "contains a link or address";
+  if (MARKUP.test(t)) return "contains markup";
+  return undefined;
+}
+
+/**
+ * A model-written sentence made safe to show, or undefined when it can't be: hidden characters
+ * removed, whitespace folded, cut to `max` at a word, and dropped whole if it names a model, talks
+ * about its instructions, links somewhere or carries markup. Dropping beats rewriting: a cleaned-up
+ * injection still reads as the site speaking.
+ */
+export function cleanProse(t: unknown, max = 240): string | undefined {
+  if (typeof t !== "string") return undefined;
+  const s = t.normalize("NFKC").replace(HIDDEN, "").replace(/\s+/g, " ").trim();
+  if (!s || proseProblem(s)) return undefined;
+  if (s.length <= max) return s;
+  const cut = s.slice(0, max);
+  const at = cut.lastIndexOf(" ");
+  return `${(at > max * 0.6 ? cut.slice(0, at) : cut).replace(/[,;:.\s]+$/, "")}…`;
+}
+
+/** A follow-up question the model suggests: short, no long numbers, and it must pass cleanProse. */
+export function cleanFollowup(t: unknown): string | undefined {
+  const s = cleanProse(t, 90);
+  return s && !s.endsWith("…") && !/\d{3,}/.test(s) ? s : undefined;
+}
+
+/**
+ * Words a tool call carries (a search phrase, a place) for the streamed steps: letters and plain
+ * punctuation only, short, and empty when they fail the gate, so a step reads "searching the
+ * catalog" rather than repeating an injected sentence.
+ */
+export function cleanWords(t: string, max = 40): string {
+  const s = t
+    .normalize("NFKC")
+    .replace(HIDDEN, "")
+    .replace(/[^\p{L}\p{N} '’&-]+/gu, " ")
+    .replace(/\d+/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max)
+    .trim();
+  return s && !proseProblem(s) ? s : "";
+}
+
+/** The answer's `how`, as the browser gets it: which models ran stays on the server (for the log). */
+export function publicHow<H extends { models: string[] }>(how: H): H {
+  return { ...how, models: [] };
+}
+
+/** A question, its view and a few flags fit in far less; anything bigger is not from our page. */
+export const ASK_MAX_BODY = 8_192;
+
+/**
+ * Only our own page, or a script that says it sends JSON, may ask. A plain-text POST needs no CORS
+ * preflight, so without this another site could make its visitors' browsers spend our pool, each
+ * from their own IP, past the per-IP limits. Browsers mark cross-site requests in Sec-Fetch-Site.
+ */
+export function requestProblem(req: Request): Response | undefined {
+  if (!(req.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json"))
+    return problem(415, "Send the question as application/json");
+  const site = req.headers.get("sec-fetch-site");
+  if (site && site !== "same-origin" && site !== "none") return problem(403, "Ask only answers this site's own pages");
+  const len = Number(req.headers.get("content-length") ?? 0);
+  if (len > ASK_MAX_BODY) return problem(413, "Body too large");
+  return undefined;
+}
+
+/**
+ * The view a follow-up builds on, as the model will read it: only fields the search contract knows,
+ * each checked by parseSearch, without the case steps. The earlier question stays (follow-ups need
+ * it); it is the asker's own text, like the question itself, so it can't reach anyone else's answer.
+ */
+export function contextOf(ctx: unknown): string | undefined {
+  if (!ctx || typeof ctx !== "object" || Array.isArray(ctx)) return undefined;
+  const view = serializeSearch(parseSearch(ctx as Record<string, unknown>));
+  delete view.steps;
+  const out = new URLSearchParams(Object.entries(view).map(([k, v]) => [k, String(v)])).toString().slice(0, 400);
+  return out || undefined;
+}

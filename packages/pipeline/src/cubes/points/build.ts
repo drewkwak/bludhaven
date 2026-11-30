@@ -12,11 +12,12 @@
 //     all-category cube also gets per-year slices, like the event datasets.
 //   - A C4 manifest with breaks, city lanes by category, a monthly city lane and the categories.
 import { mkdir, readdir } from "node:fs/promises";
-import { CubeFlag, encodeCube } from "@bludhaven/schema";
+import { binHex, CubeFlag, encodeCube, packDots } from "@bludhaven/schema";
+import { cellUnder, scaleFor } from "../cell";
 import { paths } from "../../config";
 import { Duck, q } from "../../duck";
 import { log } from "../../log";
-import { openStore, publishDataset, putHashed, PUB } from "../../publish/publish";
+import { hash8, openStore, publishDataset, putHashed, PUB } from "../../publish/publish";
 import { rawDir, type PartMeta } from "../../sources/points/pull";
 import { refPath } from "../../sources/points/refs";
 import { judgeCategories, sentenceCase } from "../../sources/points/quality";
@@ -25,6 +26,9 @@ import { POINT_SOURCES, type Loc, type PointSource } from "../../sources/points/
 
 /** ISO dates and watermarks sort as text; the last one is the latest. */
 const latest = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+/** Hex cell width in ground metres (ADR 0019). */
+const HEX_WIDTH = 250;
 
 const LEVELS = [
   { level: "tract", tiles: "tract-2020", col: "tract" },
@@ -111,6 +115,45 @@ function partSql(s: PointSource, files: string[], loc: Loc, meta: PartMeta, boun
     WHERE y BETWEEN ${bounds.from} AND ${bounds.to}`;
 }
 
+/**
+ * One spot can flood a place's count: in 2025 a single Bronx address filed 115,691 residential
+ * noise calls to 311 (3% of the city's), and its tract out-ranked the next by 5x. A located
+ * spot whose yearly count is over FLOOD_TIMES times the dataset's 99.9th-percentile spot (and
+ * over FLOOD_MIN) is counted in its places only up to that line; the rest stays in the city
+ * total, off the map, and is listed in the manifest so pages can say so.
+ */
+export const FLOOD_MIN = 1000;
+export const FLOOD_TIMES = 5;
+export const FLOOD_RULE = `A spot (about 50 m) with more than ${FLOOD_TIMES}x the busiest 0.1% of spots' yearly count, and over ${FLOOD_MIN}, counts in its places only up to that line; the rest stays in the city total.`;
+
+export const floodRuleAt = (line: number) =>
+  `A spot (about 50 m) with more than ${line.toLocaleString("en-US")} records in a year (where the source records many at one office, such as a station house) counts in its places only up to that line; the rest stays in the city total.`;
+
+/** The line a spot's yearly count is capped at, from the 99.9th percentile of spot-years. */
+export const floodLine = (p999: number) => Math.max(FLOOD_MIN, Math.ceil(FLOOD_TIMES * p999));
+
+export async function capFloods(d: Duck, s: PointSource, measures: string[], primary: string, hasMedians: boolean) {
+  // Only caller-located sources: a lot-located count (a big complex's HPD record) is the building's own.
+  const kind = s.loc.kind;
+  if (hasMedians || !s.date || (kind !== "latlon" && kind !== "point")) return [];
+  await d.run(`CREATE OR REPLACE TEMP TABLE spotyr AS SELECT round(lat, 6)::DOUBLE lat, round(lon, 6)::DOUBLE lon, y, sum(n_${primary})::DOUBLE t
+    FROM ev WHERE lat IS NOT NULL AND lon IS NOT NULL GROUP BY ALL HAVING sum(n_${primary}) > 0`);
+  const p = await d.one<{ p: number | null }>(`SELECT quantile_cont(t, 0.999)::DOUBLE p FROM spotyr`);
+  if (!p?.p) return [];
+  const line = s.floodLine ?? floodLine(p.p);
+  await d.run(`CREATE OR REPLACE TEMP TABLE flood AS SELECT lat, lon, y, t, ${line}::DOUBLE / t w FROM spotyr WHERE t > ${line}`);
+  const cells = await d.all<{ lat: number; lon: number; y: number; t: number }>(`SELECT lat, lon, y, t FROM flood ORDER BY t DESC`);
+  if (!cells.length) return [];
+  // Qualified, so each reads the record's own column, never an alias of the same name.
+  const keep = (w: string) => measures.map((m) => `e.n_${m} * ${w} AS n_${m}`).join(", ");
+  await d.run(`CREATE OR REPLACE TEMP TABLE ev AS
+    SELECT e.* REPLACE (${keep("coalesce(f.w, 1)")}) FROM ev e LEFT JOIN flood f ON f.lat = round(e.lat, 6) AND f.lon = round(e.lon, 6) AND f.y = e.y
+    UNION ALL BY NAME
+    SELECT e.* REPLACE (${keep("(1 - f.w)")}, NULL::DOUBLE AS lat, NULL::DOUBLE AS lon, NULL AS tract, NULL AS nta, NULL AS zip) FROM ev e JOIN flood f ON f.lat = round(e.lat, 6) AND f.lon = round(e.lon, 6) AND f.y = e.y`);
+  log(`${s.dataset}: ${cells.length} flooded spot-years capped at ${line.toLocaleString()} (99.9th percentile ${Math.round(p.p).toLocaleString()}); largest ${Math.round(cells[0]!.t).toLocaleString()} at ${cells[0]!.lat}, ${cells[0]!.lon} in ${cells[0]!.y}`);
+  return cells.map((c) => ({ lat: c.lat, lon: c.lon, year: c.y, count: Math.round(c.t), counted: line }));
+}
+
 async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openStore>, geo: { ids: Record<string, string> }) {
   const thisYear = new Date().getFullYear();
   const metas: Record<string, PartMeta> = {};
@@ -143,12 +186,17 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
   await d.run(`CREATE OR REPLACE TEMP TABLE zipok AS SELECT unnest([${zipIds.map(q).join(",")}]) z`);
   await d.run(`CREATE OR REPLACE TEMP TABLE ev AS SELECT e.*, g.tract, g.nta, coalesce(g.zip, (SELECT z FROM zipok WHERE z = e.zip0)) zip
     FROM ev0 e LEFT JOIN pg g ON g.lat = round(e.lat, 6) AND g.lon = round(e.lon, 6)`);
-  const placed = (await d.one<{ t: number; ok: number }>(`SELECT sum(n_${primary})::DOUBLE t, sum(n_${primary}) FILTER (WHERE ${s.loc.kind === "zip" ? "zip" : "tract"} IS NOT NULL)::DOUBLE ok FROM ev`))!;
+  const floods = await capFloods(d, s, measures, primary, meds.length > 0);
+  // What a record weighs in placement and category ranks: its count, or one row for a set of medians
+  // (CDC PLACES has no count column: 'Referenced column "n_obesity" not found', Nov 30).
+  const W = meds.includes(primary) ? "1.0" : `n_${primary}`;
+
+  const placed = (await d.one<{ t: number; ok: number }>(`SELECT sum(${W})::DOUBLE t, sum(${W}) FILTER (WHERE ${s.loc.kind === "zip" ? "zip" : "tract"} IS NOT NULL)::DOUBLE ok FROM ev`))!;
 
   // Categories: the largest topK, plus any the source always keeps; the rest are "Other".
   // Ranked by what lands on the map: licenses held by people (tour guides, tow drivers) have no place.
   const placedCol = s.loc.kind === "zip" ? "zip" : "tract";
-  const cats = await d.all<{ c: string; n: number }>(`SELECT c, coalesce(sum(n_${primary}) FILTER (WHERE ${placedCol} IS NOT NULL), 0)::DOUBLE n FROM ev GROUP BY c ORDER BY n DESC, c`);
+  const cats = await d.all<{ c: string; n: number }>(`SELECT c, coalesce(sum(${W}) FILTER (WHERE ${placedCol} IS NOT NULL), 0)::DOUBLE n FROM ev GROUP BY c ORDER BY n DESC, c`);
   if (!cats.length) return log(`${s.dataset}: no rows in range, skipped`);
   const topK = s.topK ?? 8;
   // A generated (tier 2) category column whose values are dates, numbers or one-off identifiers is
@@ -223,8 +271,9 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
       for (const k of [null, ...catList.map((c) => c.key)]) {
         const sel = rows.filter((r) => r.k === k);
         const name = [s.dataset, L.level, "2020", ...(m === primary ? [] : [m]), ...(k ? [k] : [])].join(".");
-        const max = Math.max(0, ...sel.map((r) => r.v[m] ?? 0));
-        const scale = Math.max(1, Math.ceil(max / 65000));
+        let negative = 0;
+        const sf = scaleFor(sel.map((r) => r.v[m] ?? 0));
+        const scale = sf.scale;
         const isMedian = s.measures[m]!.startsWith("median:");
         const cyear = years.map((year) => {
           // Counts are 0 where nothing happened; a median with no sales has no value.
@@ -235,8 +284,10 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
             const i = idx.get(r.geo_id);
             const v = r.v[m];
             if (i !== undefined && v != null) {
-              value[i] = Math.min(65534, Math.round(v / scale));
-              flags[i] = 0;
+              const c = cellUnder(v, sf);
+              value[i] = c.value;
+              flags[i] = c.flags;
+              if (c.flags & CubeFlag.noEstimate) negative++;
             }
           }
           return { year, value, moe, flags };
@@ -251,12 +302,36 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
         const lastFull = full[full.length - 1] ?? years[years.length - 1]!;
         const pool = sel.filter((r) => r.y === lastFull && (r.v[m] ?? 0) > 0).map((r) => r.v[m]!).sort((a, b) => a - b);
         const br = pool.length ? [1, 2, 3, 4, 5, 6].map((i) => nice(quantile(pool, i / 7))) : [];
+        if (negative) log(`${name}: ${negative} cells below zero have no value (cubes are unsigned; see the measure's gains and losses)`);
         cubeBreaks[name] = br;
         if (m === primary && k === null) breaks[L.level] = { amount: { [unitOf(m)]: br } };
         cubes[name] = {
           source: s.parts.map((p) => p.id).join("+"), level: L.level, vintage: 2020, ids: geo.ids[L.tiles]!, tiles: L.tiles,
           measure: k ? `${m}.${k}` : m, unit: unitOf(m), scale, slices, series, periods,
         };
+      }
+    }
+  }
+
+  // Hex bins (ADR 0019): every located event into equal 250 m cells, one count per year, for the
+  // headline measure and each kept category. ZIP-only sources have no point to bin.
+  const files: Record<string, string> = {};
+  if (s.loc.kind !== "zip" && sums.includes(primary)) {
+    const pts = await d.all<{ lat: number; lon: number; k: string; y: number; n: number }>(`SELECT round(lat, 5) lat, round(lon, 5) lon, k, y, sum(n_${primary})::DOUBLE n
+      FROM ev JOIN catmap USING (c) WHERE lat BETWEEN 40.4 AND 41.0 AND lon BETWEEN -74.3 AND -73.6 AND n_${primary} > 0 GROUP BY ALL`);
+    const yi = new Map(years.map((y, i) => [y, i]));
+    const periods = years.map(String);
+    const rows = (k: string | null) => pts.filter((p) => k === null || p.k === k).map((p) => [p.lon, p.lat, p.n, yi.get(Number(p.y)) ?? -1] as [number, number, number, number]);
+    for (const k of [null, ...catList.map((c) => c.key)]) {
+      const hex = binHex(rows(k), HEX_WIDTH, periods);
+      if (!hex.cells.length) continue;
+      const key = k ? `hex.${HEX_WIDTH}.${k}` : `hex.${HEX_WIDTH}`;
+      files[key] = await putHashed(store, `cubes/${s.dataset}`, `${s.dataset}.${key}`, "json", JSON.stringify(hex));
+      // Few enough places to draw one by one (ADR 0031): the dots too, so the map can show where.
+      const dots = packDots(rows(k), periods);
+      if (dots) {
+        const dk = k ? `dots.${k}` : "dots";
+        files[dk] = await putHashed(store, `cubes/${s.dataset}`, `${s.dataset}.${dk}`, "json", JSON.stringify(dots));
       }
     }
   }
@@ -274,6 +349,7 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
     years: Object.fromEntries(levels.map((L) => [L.level, years])),
     breaks,
     cubes,
+    ...(Object.keys(files).length ? { files } : {}),
     headline: {
       city: { years, values: lane(primary, null) },
       measures: Object.fromEntries(measures.map((m) => [m, { unit: unitOf(m), values: lane(m, null) }])),
@@ -285,6 +361,7 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
       throughDate: through,
       snapshot,
       matchedShare: placed.t ? Math.round((placed.ok / placed.t) * 1000) / 1000 : null,
+      ...(floods.length ? { floods: { rule: s.floodLine ? floodRuleAt(s.floodLine) : FLOOD_RULE, cells: floods } } : {}),
     },
     changes: {
       kind: "publish",
@@ -303,13 +380,37 @@ export async function buildPoints(only: string[] = []) {
     await d.run(`CREATE TEMP TABLE poly_${L.level} AS SELECT geo_id, geom FROM ST_Read(${q(paths.work("tiles", `${L.tiles}.geojsons`))})`);
   const root = J(await store.get(PUB + "manifest.json"));
   const geo = J(await store.get(PUB + root.datasets.geo.manifest));
+  // A daily refresh rebuilt all ~400 sources (66 minutes on Nov 30) though most pulled nothing new.
+  // Each build leaves a fingerprint of its inputs; an unchanged, already-published source is skipped.
+  // Naming sources on the command line always rebuilds them.
+  const code = hash8(await Bun.file(import.meta.path).text());
+  let skipped = 0;
   for (const s of POINT_SOURCES) {
     if (only.length && !only.includes(s.dataset)) continue;
+    const print = await inputPrint(s, code, root.datasets.geo.manifest);
+    const done = paths.warehouse("points-built", `${s.dataset}.txt`);
+    if (!only.length && root.datasets[s.dataset] && print && (await Bun.file(done).exists()) && (await Bun.file(done).text()) === print) {
+      skipped++;
+      continue;
+    }
     try {
       await buildOne(d, s, store, geo);
+      if (print) await Bun.write(done, print);
     } catch (e) {
       log(`${s.dataset}: build failed (${String(e).slice(0, 600)})`);
     }
   }
+  if (skipped) log(`points: ${skipped} sources unchanged since their last build, skipped`);
   d.close();
+}
+
+/** What a source's cubes are made from: its pulled parts, its configuration, this file and the geography. Null when nothing is pulled. */
+export async function inputPrint(s: PointSource, code: string, geoManifest: string): Promise<string | null> {
+  const metas: unknown[] = [];
+  for (const p of s.parts) {
+    const f = Bun.file(`${rawDir(p)}/meta.json`);
+    if (await f.exists()) metas.push([p.id, await f.json()]);
+  }
+  if (!metas.length) return null;
+  return hash8(JSON.stringify([metas, s, code, geoManifest, new Date().getFullYear()]));
 }

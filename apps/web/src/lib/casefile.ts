@@ -61,11 +61,20 @@ const same = (a: Record<string, unknown>, b: Record<string, unknown>) => {
   return strip(a) === strip(b);
 };
 
+// The browser's Back and Forward return to views already seen: they are not new steps (QA-101).
+let traversedAt = 0;
+export const noteTraversal = () => void (traversedAt = Date.now());
+if (typeof window !== "undefined") window.addEventListener("popstate", noteTraversal);
+
 /** Add a step, unless it repeats the last view; a step within two seconds of the last replaces it. */
 export function recordStep(s: Omit<CaseStep, "at">) {
   load();
   // While presenting, moving between steps must not rewrite the case.
   if (state.present != null) return;
+  if (Date.now() - traversedAt < 1500) {
+    traversedAt = 0;
+    if (state.steps.some((x) => same(x.search, s.search))) return;
+  }
   const last = state.steps[state.steps.length - 1];
   if (last && same(last.search, s.search)) {
     // Same view: keep the step, but take a better label (place names load late) or Ask's details.
@@ -73,7 +82,10 @@ export function recordStep(s: Omit<CaseStep, "at">) {
     return;
   }
   const now = Date.now();
-  const keep = last && now - last.at < 2000 && last.via === "menu" && s.via === "menu" ? state.steps.slice(0, -1) : state.steps;
+  // The answer to the question just typed arriving (its view gains op): the same step, not a second
+  // one under the view that showed while it was worked out (QA-81).
+  const answered = !!last && !!s.q && last.q === s.q && last.search.op === undefined && s.search.op !== undefined && now - last.at < 60_000;
+  const keep = answered || (last && now - last.at < 2000 && last.via === "menu" && s.via === "menu") ? state.steps.slice(0, -1) : state.steps;
   set({ steps: [...keep, { ...s, at: now }].slice(-MAX_STEPS) });
 }
 
@@ -90,3 +102,5 @@ export const openSaved = (c: SavedCase) => set({ steps: c.steps });
 
 /** Present (interaction model v4): replay the case one step at a time. */
 export const setPresent = (i: number | null) => set({ present: i == null ? null : Math.max(0, Math.min(state.steps.length - 1, i)) });
+/** The steps now, outside React (tests). */
+export const caseSteps = () => state.steps;

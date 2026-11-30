@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { findingId, findingPath, isFindingId, type Finding } from "@bludhaven/schema/finding";
-import { certainty, headline, mapHref, times } from "../src/features/findings/words";
+import { byStrength, certainty, headline, mapHref, plainCodes, plainFinding, times } from "../src/features/findings/words";
 import { lede, marks } from "../src/features/findings/page-words";
 import { findingCard } from "../../og/src/card";
 
@@ -35,9 +35,9 @@ describe("findings in the app", () => {
   test("the share card states the ratio, the records and that it held, and says it is not a cause", () => {
     const c = findingCard(f);
     expect(c.kicker).toBe("Finding · Greenpoint");
-    expect(c.stats.map((s) => s.value)).toEqual(["2.5×", "1,234", "Held"]);
-    expect(c.where).toContain("not why");
-    expect(c.chart!.values).toEqual([30, 40]);
+    expect(c.facts[0]!.text).toMatch(/^2\.5× .*1,234 records/);
+    expect(c.facts[1]!.text).toContain("held");
+    expect(c.sub).toContain("not why");
   });
 });
 
@@ -59,5 +59,19 @@ describe("the finding page's words", () => {
     expect(m.at).toBe(2);
     expect(m.usual).toBe(11);
     expect(m.peak).toEqual({ ym: "2025-04", value: 44, index: 3 });
+  });
+});
+
+describe("plainCodes (QA-13)", () => {
+  test("rewrites the city's category codes as words", () => {
+    expect(plainCodes("Sidewalk Shed/Supported Scaffold/Inadequate/Defect/None/NO (DOB complaints)")).toBe("Sidewalk shed or scaffold defects (DOB complaints)");
+    expect(plainCodes("Since July 2025, Building Shaking/Vibrating/Struct Stability Affected (DOB complaints) in Glendale")).toBe("Since July 2025, Building shaking or structural damage (DOB complaints) in Glendale");
+    expect(plainCodes("Permit: None (Building/PA/Demo etc.) (DOB complaints)")).toBe("Work without a permit (DOB complaints)");
+    expect(plainCodes("Heat/Hot Water/None (HPD complaints)")).toBe("Heat or hot water (HPD complaints)");
+    expect(plainCodes("Felony (NYPD complaints)")).toBe("Felony (NYPD complaints)");
+  });
+  test("a label starts with a capital; strongest findings come first", () => {
+    expect(plainFinding({ label: "failed for other reason (Rodent inspections)" }).label).toBe("Failed for another reason (Rodent inspections)");
+    expect([{ ratio: 5.9 }, { ratio: 7.5 }, { ratio: 0.1 }, { ratio: 3.8 }].sort(byStrength).map((x) => x.ratio)).toEqual([0.1, 7.5, 5.9, 3.8]);
   });
 });

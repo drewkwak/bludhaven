@@ -1,0 +1,235 @@
+import { describe, expect, test } from "bun:test";
+import {
+  category,
+  realDay,
+  companyName,
+  dcwpBusinesses,
+  foodBusinesses,
+  kindFiles,
+  linkSame,
+  nameEntry,
+  nameFiles,
+  sameName,
+} from "../src/sets/businesses";
+
+const v = (o: Record<string, unknown>) => ({
+  camis: "50012345",
+  dba: "GREENBERG'S BAGELS",
+  boro: "Brooklyn",
+  building: "123",
+  street: "MAIN STREET",
+  zip: "11201",
+  cuisine: "Bagels/Pretzels",
+  bbl: "3001230045",
+  lat: "40.69",
+  lon: "-73.99",
+  crit: "Critical",
+  ...o,
+});
+
+describe("businesses", () => {
+  test("DOHMH violation rows become inspections, newest first", () => {
+    const f = foodBusinesses([
+      v({
+        date: "2025-03-01T00:00:00.000",
+        type: "Cycle Inspection / Initial Inspection",
+        action: "Violations were cited in the following area(s).",
+        code: "04L",
+        desc: "Evidence of mice",
+        score: "30",
+        grade: "",
+      }),
+      v({
+        date: "2025-03-01T00:00:00.000",
+        type: "Cycle Inspection / Initial Inspection",
+        action: "Violations were cited in the following area(s).",
+        code: "06D",
+        desc: "Food contact surface not sanitized",
+        score: "30",
+        grade: "",
+      }),
+      v({
+        date: "2025-04-02T00:00:00.000",
+        type: "Cycle Inspection / Re-inspection",
+        action: "Violations were cited in the following area(s).",
+        code: "10F",
+        desc: "Non-food surface",
+        crit: "Not Critical",
+        score: "12",
+        grade: "A",
+      }),
+      v({ date: "1900-01-01T00:00:00.000", type: "", action: "", code: "", score: "", grade: "" }),
+    ]);
+    expect(f.list).toHaveLength(1);
+    const b = f.list[0]!;
+    expect(b.inspections!.map((i) => [i[0], i[2], i[3], i[5]])).toEqual([
+      ["2025-04-02", 12, "A", ["10F"]],
+      ["2025-03-01", 30, null, ["04L", "06D"]],
+    ]);
+    expect(b.bbl).toBe("3001230045");
+    expect(f.violations["04L"]).toEqual(["Evidence of mice", true]);
+    expect(f.violations["10F"]![1]).toBe(false);
+    expect(nameEntry(b, f.actions)).toEqual(["50012345", "GREENBERG'S BAGELS", "123 MAIN STREET, Brooklyn", "A"]);
+  });
+
+  test("a closed restaurant is tagged X", () => {
+    const f = foodBusinesses([
+      v({
+        date: "2025-05-01",
+        type: "Cycle Inspection / Initial Inspection",
+        action: "Establishment Closed by DOHMH. Violations were cited.",
+        code: "04L",
+        desc: "Mice",
+        score: "45",
+        grade: "",
+      }),
+      v({
+        date: "2024-05-01",
+        type: "Cycle Inspection / Initial Inspection",
+        action: "Violations were cited",
+        code: "04L",
+        desc: "Mice",
+        score: "10",
+        grade: "A",
+      }),
+    ]);
+    expect(nameEntry(f.list[0]!, f.actions)[3]).toBe("X");
+  });
+
+  test("people are never kept", () => {
+    expect(companyName("JOHN SMITH")).toBe(false);
+    expect(companyName("ACME HOME IMPROVEMENT LLC")).toBe(true);
+    const lic = (o: Record<string, unknown>) => ({
+      cat: "Home Improvement Contractor",
+      nbr: "1",
+      status: "Active",
+      created: "2024-01-01",
+      expires: "2026-02-28",
+      building: "1",
+      street: "X ST",
+      boro: "QUEENS",
+      ...o,
+    });
+    const d = dcwpBusinesses(
+      [
+        lic({ uid: "BA-1-2022", name: "JOHN SMITH" }),
+        lic({ uid: "BA-2-2022", name: "JANE DOE", dba: "DOE'S HARDWARE" }),
+        lic({ uid: "BA-3-2022", name: "ACME HOME IMPROVEMENT LLC" }),
+        lic({ uid: "BA-4-2022", name: "SOMEONE INC" }),
+      ],
+      [
+        {
+          uid: "BA-3-2022",
+          name: "ACME HOME IMPROVEMENT LLC",
+          date: "2025-01-02",
+          type: "Patrol",
+          result: "No Violation Issued",
+        },
+      ],
+      [
+        {
+          uid: "BA-3-2022",
+          name: "ACME",
+          date: "2025-02-03",
+          cat: "Home Improvement",
+          complaint: "Workmanship",
+          result: "Refund",
+          refund: "$1,200",
+        },
+      ],
+      new Set(["BA-4-2022"]),
+      "2020-01-01",
+    );
+    expect(d.map((b) => [b.id, b.name, b.legal ?? null])).toEqual([
+      ["BA-2-2022", "DOE'S HARDWARE", null],
+      ["BA-3-2022", "ACME HOME IMPROVEMENT LLC", null],
+    ]);
+    const acme = d[1]!;
+    expect(acme.dcwp_inspections).toEqual([["2025-01-02", "Patrol", "No Violation Issued"]]);
+    expect(acme.complaints).toEqual([["2025-02-03", "Home Improvement", "Workmanship", "Refund", 1200]]);
+    expect(acme.boro).toBe("Queens");
+  });
+
+  test("the same business in both agencies is linked on one lot", () => {
+    expect(sameName("GREENBERG'S BAGELS", "Greenbergs Bagels Inc")).toBe(true);
+    expect(sameName("JOE'S PIZZA", "DUANE READE")).toBe(false);
+    const f = foodBusinesses([
+      v({ date: "2025-01-01", type: "Cycle", action: "x", code: "", score: "5", grade: "A" }),
+    ]).list;
+    const d = dcwpBusinesses(
+      [
+        {
+          uid: "BA-9-2022",
+          name: "GREENBERGS BAGELS CORP",
+          cat: "Tobacco Retail Dealer",
+          bbl: "3001230045",
+          created: "2024-01-01",
+        },
+      ],
+      [],
+      [],
+      new Set(),
+      "2020-01-01",
+    );
+    expect(linkSame(f, d)).toBe(1);
+    expect(f[0]!.same).toEqual(["BA-9-2022"]);
+    expect(d[0]!.same).toEqual(["50012345"]);
+  });
+
+  test("names files list a business under each word's first two letters", () => {
+    const files = nameFiles([
+      ["1", "The Greenberg's Bagels", "", ""],
+      ["2", "Bagel Boss", "", ""],
+    ]);
+    expect([...files.keys()].sort()).toEqual(["ba", "bo", "gr"]);
+    expect(files.get("ba")!.map((e) => e[0])).toEqual(["2", "1"]);
+  });
+});
+
+test("kinds: DCWP businesses by license category, on the map only, active by that category's license", () => {
+  const lic = (o: Record<string, unknown>) => ({
+    nbr: "1",
+    status: "Active",
+    created: "2024-01-01",
+    expires: "2026-02-28",
+    building: "10",
+    street: "MAIN ST",
+    boro: "BROOKLYN",
+    lat: "40.68",
+    lon: "-73.94",
+    ...o,
+  });
+  const d = dcwpBusinesses(
+    [
+      lic({ uid: "BA-1-2022", name: "A DELI INC", cat: "Tobacco Retail Dealer" }),
+      lic({ uid: "BA-1-2022", name: "A DELI INC", cat: "Electronic Cigarette Dealer", status: "Expired", nbr: "2" }),
+      lic({ uid: "BA-2-2022", name: "B SMOKE LLC", cat: "Tobacco Retail Dealer", status: "Expired" }),
+      lic({ uid: "BA-3-2022", name: "C NOWHERE LLC", cat: "Tobacco Retail Dealer", lat: null, lon: null }),
+    ],
+    [],
+    [],
+    new Set(),
+    "2020-01-01",
+  );
+  const k = kindFiles(d);
+  expect(k.kinds).toEqual([
+    ["tobacco-retail-dealer", "Tobacco Retail Dealer", 2, 1],
+    ["electronic-cigarette-dealer", "Electronic Cigarette Dealer", 1, 0],
+  ]);
+  expect(k.files.get("tobacco-retail-dealer")!.map((r) => [r[0], r[5]])).toEqual([
+    ["BA-1-2022", 1],
+    ["BA-2-2022", 0],
+  ]);
+});
+
+describe("license fields the city fills with codes and placeholders (QA-202)", () => {
+  test("a category without its numeric code", () => {
+    expect(category("Newsstand - 024")).toBe("Newsstand");
+    expect(category("Tobacco Retail Dealer")).toBe("Tobacco Retail Dealer");
+    expect(category("")).toBeNull();
+  });
+  test("a placeholder date is no date", () => {
+    expect(realDay("1900-12-31T00:00:00.000")).toBeNull();
+    expect(realDay("2023-04-05T00:00:00.000")).toBe("2023-04-05");
+  });
+});

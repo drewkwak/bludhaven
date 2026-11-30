@@ -79,7 +79,7 @@ export async function posterResponse(req: Request): Promise<Response> {
     // Never keep a picture of nothing: a missing tile set is an error, not an empty map.
     if (!area.length || !land.length) throw new Error("no tiles for this view");
     const frame = classify(p.lens, p.breaks, ids, cur, base);
-    const svg = drawPoster({ z: p.z, box: posterBox(p.bounds, p.z), area: { tz: p.area.tz, tiles: area }, land: { tz: p.land.tz, tiles: land }, frame, lens: p.lens, boro: p.boro });
+    const svg = drawPoster({ z: p.z, box: posterBox(p.bounds, p.z), area: { tz: p.area.tz, tiles: area }, land: { tz: p.land.tz, tiles: land }, frame, lens: p.lens, boro: p.boro, ...(p.fade ? { fade: true } : {}), ...(p.neutral ? { neutral: true } : {}) });
     remember(url.search, svg);
     const res = svgResponse(svg);
     if (cache) await cache.put(req, res.clone()).catch(() => undefined);

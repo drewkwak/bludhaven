@@ -15,7 +15,7 @@ const answer = (x: Partial<AskAnswer>): AskAnswer => ({ search: {}, headline: ""
 
 describe("question log", () => {
   test("a row redacts, keeps the place coarse and follows the C12 column order", () => {
-    const p = log.questionPoint({ q: "Violations at 475 Tompkins Ave apt 4B, call 212-555-0100", outcome: "answered", route: "decision", place: "bbl:3018250031", models: ["@cf/cloudflare/clef-flash", "meta/muse-ember-1.0"], ms: 900, cost: 0.0003, units: 1 });
+    const p = log.questionPoint({ q: "Violations at 350 5th Ave apt 4B, call 212-555-0100", outcome: "answered", route: "decision", place: "bbl:3018250031", models: ["@cf/cloudflare/clef-flash", "meta/muse-ember-1.0"], ms: 900, cost: 0.0003, units: 1 });
     const b = Object.fromEntries(QUESTION_BLOBS.map((k, i) => [k, p.blobs![i]]));
     expect(b.display).toBe("Violations at [address] [unit], call [phone]");
     expect(b.text).toBe("violations at [address] [unit] call [phone]");
@@ -53,13 +53,43 @@ describe("question log", () => {
     written.e.length = 0;
     const body = { p: "/", d: "desktop", e: [
       { k: "view", x: "/t/:id" }, { k: "followup", x: "ask", qid: "0123456789abcdef" },
-      { k: "question", path: "parse", q: "rent in Astoria", place: "nta:QN0101" }, { k: "question", path: "address", q: "475 Tompkins Ave" },
+      { k: "question", path: "parse", q: "rent in Astoria", place: "nta:QN0101" }, { k: "question", path: "address", q: "350 5th Ave" },
     ] };
     const r = await log.eventsResponse(new Request("https://x/api/v1/events", { method: "POST", body: JSON.stringify(body) }));
     expect(r.status).toBe(204);
     expect(written.e.map((p) => p.blobs![0])).toEqual(["view", "followup"]);
     expect(written.q.map((p) => p.blobs![QUESTION_BLOBS.indexOf("display")])).toEqual(["rent in Astoria", "[address]"]);
     expect(written.q[0]!.blobs![QUESTION_BLOBS.indexOf("route")]).toBe("parse");
+  });
+});
+
+describe("visits by neighborhood (ADR 0030)", () => {
+  test("an area visit is stored as a bare neighborhood count, with no session", async () => {
+    written.e.length = 0;
+    const body = { p: "/b/:id", d: "phone", e: [{ k: "area", x: "nta:MN0502" }] };
+    const r = await log.eventsResponse(new Request("https://x/api/v1/events", { method: "POST", body: JSON.stringify(body), headers: { cookie: `bh_s=${crypto.randomUUID()}` } }));
+    expect(r.status).toBe(204);
+    const [p] = written.e;
+    expect(p!.blobs![0]).toBe("area");
+    expect(p!.blobs![3]).toBe("nta:MN0502");
+    expect(p!.blobs![5]).toBe("");
+  });
+
+  test("the beacon refuses anything finer than a neighborhood", () => {
+    expect(parseEvents({ p: "/", d: "desktop", e: [{ k: "area", x: "nta:BK0302" }] })).toBeTruthy();
+    expect(parseEvents({ p: "/", d: "desktop", e: [{ k: "area", x: "tract:36047042500" }] })).toBeUndefined();
+    expect(parseEvents({ p: "/", d: "desktop", e: [{ k: "area", x: "bbl:1008350041" }] })).toBeUndefined();
+    expect(parseEvents({ p: "/", d: "desktop", e: [{ k: "area" }] })).toBeUndefined();
+    expect(parseEvents({ p: "/", d: "desktop", e: [{ k: "area", x: "nta:BK0302", qid: "0123456789abcdef" }] })).toBeUndefined();
+  });
+
+  test("the report ranks neighborhoods and keeps them out of the click list", () => {
+    const ev = (detail: string, w: number) => ({ kind: "area", route: "/t/:id", detail, qid: "", w });
+    const r = buildReport({ questions: [], events: [ev("nta:BK0302", 2), ev("nta:MN0502", 5), ev("nta:BK0302", 1)], vitals: [], now: Date.now() });
+    expect(r.product.areas).toEqual([{ nta: "MN0502", n: 5 }, { nta: "BK0302", n: 3 }]);
+    expect(r.product.events.some((x) => x.kind === "area")).toBe(false);
+    expect(reportHtml(r)).toContain('<a href="/n/MN0502">MN0502</a>');
+    expect(reportMarkdown(r)).toContain("- MN0502: 5");
   });
 });
 

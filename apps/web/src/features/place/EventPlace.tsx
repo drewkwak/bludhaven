@@ -17,12 +17,16 @@ import { loadAcs } from "../../lib/rates";
 import { perFor, perThousand, rateText, type Per } from "../../lib/per";
 import { countChange, type EventFrame } from "../../lib/eventFrame";
 import { trend, tractsIn } from "../../lib/stats";
+import { placeUse } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { BootContext, type EventHeadline } from "../timeline/events";
 import { ratioText } from "../dossier/format";
 import { stand } from "../dossier/stand";
 import { StandRow } from "../dossier/Standing";
 import { Restaurants } from "./Restaurants";
+import { lowerName } from "../../lib/lowerName";
+import { LAYER_LANE, layerLaneHref } from "../dossier/links";
+import { titleCase } from "./failing";
 
 const NONE = "\u0000";
 const OF = { tract: "tracts", nta: "neighborhoods", zip: "ZIP codes" } as const;
@@ -35,7 +39,7 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
   const boot = useContext(BootContext);
   const details = useDetails();
   const name = LAYER_INFO[ev.dataset]?.name ?? ev.dataset;
-  const lower = /^[A-Z]{2,}/.test(name) ? name : name.charAt(0).toLowerCase() + name.slice(1);
+  const lower = lowerName(name);
   const lvl = level;
   const nta = lvl === "tract" ? places?.tract[id]?.[1] : undefined;
   const ntaName = nta ? places?.nta[nta]?.[0] : undefined;
@@ -91,7 +95,8 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
   const rt = v != null ? ratioText(v, typical) : null;
   const ch = v != null && prev != null ? countChange(prev, v) : null;
   const partial = ev.partial === ev.year;
-  const what = ev.catLabel ? `${lower} (${ev.catLabel.toLowerCase()})` : lower;
+  const use = placeUse(lvl, id, places);
+  const what = ev.catLabel ? `${lower} (${lowerName(ev.catLabel)})` : lower;
 
   return (
     <div {...stylex.props(s.blk, s.lead)}>
@@ -105,6 +110,7 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
               <>. {prev === v ? `The same as in ${ev.year - 1}.` : <>{Number.isFinite(ch.pct) ? `${ch.pct >= 0 ? "Up" : "Down"} ${pct(Math.abs(ch.pct), 0).replace(/^[+−-]/, "")} on ${ev.year - 1}` : `Up from none in ${ev.year - 1}`}{ch.clear ? ", more than chance alone would give." : ", within what chance alone would give."}</>}</>
             ) : "."}
             {st?.rate ? <> That is <b {...stylex.props(s.b)}>{rateText(st.rate.here)}</b> per 1,000 {st.rate.per}{st.rate.city != null ? <>, against {rateText(st.rate.city)} citywide</> : null}.</> : null}
+            {use ? <> Few or no people live here (it's {use}), so these are visitors and workers.</> : null}
           </>
         )}
       </p>
@@ -153,7 +159,15 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
       {details?.[ev.dataset]?.notes ? <p {...stylex.props(s.mth)}>{details[ev.dataset]!.notes}</p> : null}
       {GRADED[ev.dataset] ? <Grades dataset={GRADED[ev.dataset]!} id={id} level={lvl} year={ev.year} /> : null}
       {ev.dataset === "restaurants" ? <Restaurants id={id} level={lvl} places={places} /> : null}
-      {BUILDING_RECORDS.has(ev.dataset) && lvl !== "nta" ? <Buildings id={id} level={lvl} hpd={ev.dataset === "hpd"} /> : null}
+      {BUILDING_RECORDS.has(ev.dataset) && lvl !== "nta" ? <Buildings id={id} level={lvl} dataset={ev.dataset} /> : null}
+      {/* Counts click through to their records: where no building page holds them, the
+          publisher's own table is one click away, rather than a number with nothing behind it. */}
+      {!BUILDING_RECORDS.has(ev.dataset) && ev.dataset !== "restaurants" && details?.[ev.dataset]?.sourceUrl ? (
+        <p {...stylex.props(s.mth)}>
+          <a href={details[ev.dataset]!.sourceUrl} target="_blank" rel="noreferrer" {...stylex.props(s.bldg)}>See every record in the city's own table →</a>{" "}
+          {details[ev.dataset]!.source.split(" (")[0]} publishes each one; this count adds up the ones that fall in this {lvl === "zip" ? "ZIP code" : lvl === "nta" ? "neighborhood" : "census tract"}.
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -165,7 +179,7 @@ function perOf(den: string | undefined, dataset: string): Per {
 }
 
 /** Datasets filed against a building: their panel names the buildings behind the count. */
-const BUILDING_RECORDS = new Set(["hpd", "hpdcomplaints", "litigations", "evictions", "dobviol", "dobcomplaints", "ecb", "dob", "dobfilings", "dobbispermits", "dobbisjobs", "cofo", "sales"]);
+const BUILDING_RECORDS = new Set(["311", "hpd", "hpdcomplaints", "litigations", "evictions", "dobviol", "dobcomplaints", "ecb", "dob", "dobfilings", "dobbispermits", "dobbisjobs", "cofo", "sales"]);
 const BUILDINGS_SHOWN = 8;
 
 /**
@@ -173,7 +187,8 @@ const BUILDINGS_SHOWN = 8;
  * violations the ones with the most in the last 36 months, otherwise the busiest by every record
  * the building pages draw. Addresses are public records; owners are never named here.
  */
-function Buildings({ id, level, hpd }: { id: string; level: "tract" | "zip"; hpd: boolean }) {
+function Buildings({ id, level, dataset }: { id: string; level: "tract" | "zip"; dataset: string }) {
+  const hpd = dataset === "hpd";
   const boot = useContext(BootContext);
   const st = useAsync(boot && boot.root.datasets.buildings ? async () => {
     const m = await loadManifest(boot.root, boot.datasets, "buildings");
@@ -194,7 +209,7 @@ function Buildings({ id, level, hpd }: { id: string; level: "tract" | "zip"; hpd
           {rows.map((r, n) => (
             <tr key={r[0]} {...stylex.props(n > 0 && s.ruled)}>
               <td {...stylex.props(s.td)}>
-                <a href={`/b/${r[0]}`} {...stylex.props(s.bldg)}>{r[1] ?? `Lot ${r[0]}`}</a>
+                <a href={layerLaneHref(r[0], dataset)} {...stylex.props(s.bldg)}>{r[1] ? titleCase(r[1]) : `Lot ${r[0]}`}</a>
                 <span {...stylex.props(s.units)}>{r[2] ? `${count(r[2])} homes` : ""}</span>
                 <i aria-hidden="true" {...stylex.props(s.bar)}><i {...stylex.props(s.barIn)} style={{ width: `${(r[k] / top) * 100}%` }} /></i>
               </td>
@@ -203,7 +218,7 @@ function Buildings({ id, level, hpd }: { id: string; level: "tract" | "zip"; hpd
           ))}
         </tbody>
       </table>
-      <p {...stylex.props(s.mth)}>{hpd ? "HPD violations" : "Every record on a building's page (violations, complaints, filings, sales, evictions, cases, 311)"} filed against each building here in the last 36 months. Open one for its full history.</p>
+      <p {...stylex.props(s.mth)}>{hpd ? "HPD violations" : "Every record on a building's page (violations, complaints, filings, sales, evictions, cases, 311)"} filed against each building here in the last 36 months. Open one for {LAYER_LANE[dataset] ? "its records of this kind, each by name" : "its full history"}.</p>
     </div>
   );
 }

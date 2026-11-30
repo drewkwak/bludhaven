@@ -1,6 +1,7 @@
 // The Lens bar (interaction model v4): the question as chips that read like a sentence,
 // Measure · Where · When, plus the stacked steps. Every chip is a menu that edits URL state directly,
 // so a wrong reading is fixed with two clicks and no retyping. Typing and Ask produce the same chips.
+import { placeList } from "../../lib/placeNames";
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -9,24 +10,38 @@ import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { LAYER_RE, span, RELATIONS, WHERE_CMPS, type Relation, type Step, type ViewSearch } from "@bludhaven/schema";
-import { CATALOG, domainOfId, LAYER_INFO } from "@bludhaven/catalog";
+import { LAYER_RE, span, RELATIONS, WHERE_CMPS, type LayerId, type Relation, type Step, type ViewSearch } from "@bludhaven/schema";
+import { CATALOG, DATASETS, domainOfId, indexEntry, LAYER_INFO } from "@bludhaven/catalog";
 import type { Places } from "../../lib/data";
 import { whereLabel } from "../../lib/sets";
 import type { EventFrame } from "../../lib/eventFrame";
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
+import { lowerName } from "../../lib/lowerName";
+import { addressesIn } from "../../lib/addresses";
+import { addressWords } from "../../lib/addressWords";
+import { measuresOf } from "../../lib/profileRef";
+import { defOf, loadPickable, refKey, relateQuery } from "../../lib/measures";
+import type { MeasureRef } from "@bludhaven/schema";
 
+/** Measures that aren't map layers, as the Measure chip names them. */
+const NOT_LAYER: Record<string, string> = { buildings: "building records" };
+const BORO_NAME = ["", "Manhattan", "Bronx", "Brooklyn", "Queens", "Staten Island"];
 const LEVEL_WORD: Record<string, string> = { tract: "census tracts", nta: "neighborhoods", zip: "ZIP codes" };
 const REL_WORD: Record<Relation, string> = { around: "within 400 m of", inside: "inside", outside: "over 800 m from", compare: "near vs away from" };
 const BOROUGHS: [string, string][] = [["36061", "Manhattan"], ["36047", "Brooklyn"], ["36081", "Queens"], ["36005", "Bronx"], ["36085", "Staten Island"]];
 
-export interface Item { key: string; label: string; sub?: string; on?: boolean; run: () => void }
+/** `overlay`: drawn over the measure rather than replacing it (the subway map), so it is a checkbox, not one of the radio choices. */
+export interface Item { key: string; label: string; sub?: string; on?: boolean; overlay?: boolean; run: () => void }
 export interface Section { title?: string; items: Item[] }
 
-export function LensBar({ search, r, nav, places, live, ev, inputRef }: {
+export function LensBar({ search, r, nav, places, live, ev, inputRef, here, drawn }: {
   search: ViewSearch; r: Resolved; nav: Nav; places: Places | undefined; live: string[]; ev?: EventFrame;
   inputRef: React.RefObject<HTMLInputElement | null>;
+  /** The page a question was handed from (lib/handoff): its building's name, when the query is about it. */
+  here?: { ref: string; label: string };
+  /** The title of what a panel answer drew on the map: the Measure chip says it, not the dataset's name (QA-89). */
+  drawn?: string;
 }) {
   const go = (p: Partial<ViewSearch>) => nav(p, { push: true });
   const primary = !search.layers.includes("rent") ? search.layers.find((l) => LAYER_INFO[l]?.overlay) : undefined;
@@ -46,11 +61,41 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef }: {
       { key: "change", label: "Rent: how it changed", sub: "After inflation", on: !primary && r.lens === "change", run: () => go({ layers: ["rent", "boro"], lens: "change", cat: undefined }) },
     ].filter((x) => m(x.label));
     if (rent.length) out.push({ title: "Rent", items: rent });
+    // NYC DOT's live cameras: not a dataset with years, so its own heading.
+    const liveItems: Item[] = [];
+    if (m("live traffic cameras"))
+      liveItems.push({ key: "trafficcams", label: "Live traffic cameras", sub: "NYC DOT", on: liveCams,
+        run: () => go({ layers: ["trafficcams", "boro"], cat: undefined, steps: [], year: undefined, from: undefined, rank: undefined }) });
+    // Street cleaning (ADR 0033): every curb colored for right now.
+    if (live.includes("asp") && (m("street cleaning") || m("parking") || m("alternate side")))
+      liveItems.push({ key: "asp", label: "Street cleaning: can I park here?", sub: "DOT signs", on: search.layers.includes("asp"),
+        run: () => go({ layers: ["asp", "boro"], cat: undefined, steps: [], year: undefined, from: undefined, rank: undefined }) });
+    if (liveItems.length) out.push({ title: "Live", items: liveItems });
+    // The subway map: an overlay on whatever is shown, so it toggles rather than replacing the measure.
+    if (m("subway map"))
+      out.push({ title: "Transit", items: [{ key: "subwaymap", label: "Subway map", sub: "Lines, stations and next trains", on: search.layers.includes("subwaymap"), overlay: true,
+        run: () => go({ layers: search.layers.includes("subwaymap") ? search.layers.filter((l) => l !== "subwaymap") : [...search.layers, "subwaymap"] }) }] });
+    // Datasets nobody updates any more (2018 poll sites) sit last, under their own heading, so a
+    // stale snapshot is only ever opened on purpose.
+    // Another measure is another question: its own latest year, no carried-over ranking.
+    const item = (id: string): Item => ({ key: id, label: LAYER_INFO[id]!.name, on: primary === id,
+      run: () => go({ layers: [id, "boro"], cat: DATASETS[id]?.cat, steps: [], year: undefined, from: undefined, rank: undefined }) });
+    const old = (id: string) => !!indexEntry(id)?.archived;
+    // Typing matches the title or the publisher's name, so "DOB" still finds building violations.
+    const named = (id: string) => m(LAYER_INFO[id]!.name) || (!!LAYER_INFO[id]!.official && m(LAYER_INFO[id]!.official!));
+    // Unfiltered, the menu lists the curated datasets (tier 1: the ones a resident asks about);
+    // typing searches every published one, so nothing is hidden, only not pushed at people.
+    const curated = (id: string) => (indexEntry(id)?.tier ?? 1) === 1 || primary === id;
     for (const d of CATALOG) {
-      const items = datasets.filter((id) => domainOfId(id) === d.domain && m(LAYER_INFO[id]!.name))
-        .map((id) => ({ key: id, label: LAYER_INFO[id]!.name, on: primary === id, run: () => go({ layers: [id, "boro"], cat: undefined, steps: [] }) }));
+      const items = datasets.filter((id) => domainOfId(id) === d.domain && !old(id) && (f ? named(id) : curated(id))).map(item);
       if (items.length) out.push({ title: d.name, items });
     }
+    if (!f) {
+      const more = datasets.filter((id) => !curated(id)).length;
+      if (more) out.push({ title: `Type above to search ${more.toLocaleString("en-US")} more datasets`, items: [] });
+    }
+    const stale = f ? datasets.filter((id) => old(id) && named(id)).map((id) => ({ ...item(id), sub: "not updated" })) : [];
+    if (stale.length) out.push({ title: "No longer updated", items: stale });
     return out;
   };
 
@@ -63,7 +108,7 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef }: {
     return places?.nta[id]?.[0] ?? (kind === "zip" ? `ZIP ${id}` : id);
   };
   const focusName = (() => {
-    if (search.sel.length > 1) return search.sel.map(nameOf).join(" vs ");
+    if (search.sel.length > 1) return placeList(search.sel.map(nameOf));
     if (sel) {
       const [kind, id] = sel.split(":") as [string, string];
       const tr = places?.tract[id];
@@ -114,21 +159,43 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef }: {
     return [{ title: "Year", items: [...r.info.years].reverse().map((y) => ({ key: String(y), label: per(y), on: r.year === y, run: () => go({ year: y }) })) }];
   };
 
-  const measureLabel = primary
-    ? `${(LAYER_INFO[primary]?.name ?? primary).toLowerCase()}${ev?.catLabel ? ` · ${ev.catLabel.toLowerCase()}` : ""}`
+  // A panel answer whose measures aren't the map's layer ("safest neighborhood": felonies, shootings,
+  // pedestrians hurt) names its own measures, so the chips never claim rent under it.
+  const asked = search.query && !primary ? [...new Set(search.query.measures.flatMap((m) => ("dataset" in m ? [m.dataset.split(".")[0]!] : [])))] : [];
+  const askedLabel = drawn && asked.length ? lowerName(drawn) : asked.some((d) => d !== "rent") ? asked.slice(0, 3).map((d) => lowerName(LAYER_INFO[d as keyof typeof LAYER_INFO]?.name ?? NOT_LAYER[d] ?? d)).join(" + ") : undefined;
+  // A building answer (the verdict, its heat or rat record) is about one lot: the chips name it (QA-86).
+  const lotE = search.query?.entities.length === 1 && search.query.entities[0]!.kind === "lot" ? search.query.entities[0]!.id : undefined;
+  const typed = lotE ? addressesIn(search.q ?? "", 1)[0] : undefined;
+  // Named as typed, else as the building page it was asked from, else plainly.
+  const handed = lotE && here?.ref === `bbl:${lotE}` && here.label ? here.label : undefined;
+  const lotName = lotE ? `${typed ? addressWords(typed) : handed ?? "one building"}, ${BORO_NAME[+lotE[0]!] ?? "NYC"}` : undefined;
+  const verdict = search.query?.measures.some((m) => "dataset" in m && m.dataset === "buildings" && m.cat === "verdict");
+  // Several measures side by side (ADR 0028): the chip names them all; reset goes back to the first.
+  const several = measuresOf(search.query);
+  // NYC DOT's live cameras asked about alone: the chips say so, not the rent map under them (QA-137).
+  const liveCams = search.layers.includes("trafficcams") && !primary && !search.layers.includes("rent") && !search.query && !search.steps.length;
+  const measureLabel = liveCams ? "live traffic cameras" : several
+    ? // A count, not names: the measures' own names live in the panel (the presets aren't in the first
+      // view), and a dataset's generic name ("bedbug reports") would disagree with them (QA-99).
+      `${several.length} side by side`
+    : search.net ? "a landlord's lots" : askedLabel ? askedLabel : primary
+    ? `${lowerName(LAYER_INFO[primary]?.name ?? primary)}${ev?.catLabel ? ` · ${lowerName(ev.catLabel)}` : ""}`
     : r.lens === "change" ? `rent change ${r.basis === "nominal" ? "in nominal dollars" : "after inflation"}` : "median gross rent";
-  const whenLabel = primary ? (ev?.period ?? "latest full year") : r.lens === "change" ? `${per(r.from)} to ${per(r.year)}` : per(r.year);
+  const whenLabel = liveCams ? "right now" : search.net && !search.query ? "latest registrations" : several ? "last three full years" : verdict ? "last 3 years" : primary || askedLabel ? (ev?.period ?? "latest full year") : r.lens === "change" ? `${per(r.from)} to ${per(r.year)}` : per(r.year);
   const rankLabel = search.rank ? (search.rank === "top" ? "highest first" : "lowest first") : undefined;
 
   return (
-    <div {...stylex.props(s.bar)} role="group" aria-label="The question, as chips">
-      <Chip k="Measure" label={measureLabel} sections={measureSections} filter="Find a dataset"
-        clear={primary || r.lens !== "change" || search.cat ? () => go({ layers: ["rent", "boro"], lens: "change", cat: undefined }) : undefined} />
-      {overlay && !primary ? <Chip k="With" label={LAYER_INFO[overlay]!.name.toLowerCase()} sections={() => []} clear={() => go({ layers: ["rent", "boro"] })} /> : null}
+    <div {...stylex.props(s.bar, several && s.barWrap)} role="group" aria-label="The question, as chips">
+      {several ? <StackChips refs={several} nav={nav} />
+        : <Chip k="Measure" label={measureLabel} sections={measureSections} filter="Find a dataset"
+        clear={primary || r.lens !== "change" || search.cat ? () => go({ layers: ["rent", "boro"], lens: "change", cat: undefined }) : undefined} />}
+      {overlay && !primary ? <Chip k="With" label={lowerName(LAYER_INFO[overlay]!.name)} sections={() => []} clear={() => go({ layers: ["rent", "boro"] })} /> : null}
       {search.steps.map((st, i) => <StepChip key={i} i={i} step={st} steps={search.steps} go={go} />)}
-      <Chip k="Where" give label={focusName ?? `all five boroughs, by ${LEVEL_WORD[r.info.level] ?? r.info.level}`} sections={whereSections} filter="Type a neighborhood"
-        clear={focusName ? () => go({ focus: undefined, sel: [] }) : undefined} />
-      <Chip k="When" keep label={whenLabel} sections={whenSections} clear={search.year || search.from ? () => go({ year: undefined, from: undefined }) : undefined} />
+      {/* Side by side, the place is in the map caption and the panel's title; one row of chips is all the header holds (QA-272). */}
+      {several ? null : <Chip k="Where" give label={focusName ?? lotName ?? (search.net && !search.query ? "where its lots are" : undefined) ?? `all five boroughs, by ${LEVEL_WORD[ev?.level ?? r.info.level] ?? ev?.level ?? r.info.level}`} sections={whereSections} filter="Type a neighborhood"
+        clear={focusName ? () => go({ focus: undefined, sel: [] }) : lotName ? () => go({ query: undefined, q: undefined }) : undefined} />}
+      {/* Side by side the years are fixed, and the panel's lede names them. */}
+      {several ? null : <Chip k="When" keep label={whenLabel} sections={whenSections} clear={search.year || search.from ? () => go({ year: undefined, from: undefined }) : undefined} />}
       {rankLabel ? <Chip k="Rank" label={rankLabel} sections={() => [{ items: [
         { key: "top", label: "Highest first", on: search.rank === "top", run: () => go({ rank: "top" }) },
         { key: "bottom", label: "Lowest first", on: search.rank === "bottom", run: () => go({ rank: "bottom" }) }] }]} clear={() => go({ rank: undefined })} /> : null}
@@ -162,9 +229,32 @@ function StepChip({ i, step, steps, go }: { i: number; step: Step; steps: Step[]
   );
 }
 
+/**
+ * Stacked searches as numbered chips (lib/stack): each one's × takes that search off, and Start over
+ * clears them all. The place stays in its own Where chip.
+ */
+export function StackChips({ refs, nav }: { refs: MeasureRef[]; nav: Nav }) {
+  // The measures' own names come with the presets, read on demand; the dataset's name until then.
+  const [pick, setPick] = useState<Awaited<ReturnType<typeof loadPickable>>>([]);
+  useEffect(() => { void loadPickable().then(setPick, () => {}); }, []);
+  const off = (i: number) => {
+    const next = refs.filter((_, j) => j !== i);
+    if (next.length >= 2) return nav({ query: relateQuery(next) }, { push: true });
+    nav({ query: undefined, layers: [next[0]!.dataset as LayerId, "boro"], cat: next[0]!.cat }, { push: true });
+  };
+  return (
+    <>
+      {refs.map((r, i) => (
+        <Chip key={refKey(r)} k={String(i + 1)} label={defOf(r, pick).label} sections={() => []} clearLabel={`Remove ${defOf(r, pick).label}`} clear={() => off(i)} />
+      ))}
+      <button type="button" onClick={() => nav({}, { push: true, fresh: true })} {...stylex.props(s.over)}>Start over</button>
+    </>
+  );
+}
+
 /** One chip: a key word, the value as a button that opens its menu, and a remove ×. */
-function Chip({ k, label, sections, filter, clear, keep, give }: {
-  k: string; label: ReactNode; sections: (filter: string) => Section[]; filter?: string; clear?: () => void; keep?: boolean; give?: boolean;
+function Chip({ k, label, sections, filter, clear, clearLabel, keep, give }: {
+  k: string; label: ReactNode; sections: (filter: string) => Section[]; filter?: string; clear?: () => void; clearLabel?: string; keep?: boolean; give?: boolean;
 }) {
   const btn = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -174,7 +264,7 @@ function Chip({ k, label, sections, filter, clear, keep, give }: {
       <span {...stylex.props(s.k)}>{k}</span>
       <button ref={btn} type="button" aria-haspopup={has ? "menu" : undefined} aria-expanded={open}
         onClick={() => has && setOpen((o) => !o)} {...stylex.props(s.v, has && s.vMenu, open && s.vOpen)}>{label}</button>
-      {clear ? <button type="button" aria-label={`Reset ${k.toLowerCase()}`} onClick={clear} {...stylex.props(s.x)}>×</button> : null}
+      {clear ? <button type="button" aria-label={clearLabel ?? `Reset ${k.toLowerCase()}`} onClick={clear} {...stylex.props(s.x)}>×</button> : null}
       {open && btn.current ? <Menu anchor={btn.current} sections={sections} filter={filter} onClose={() => { setOpen(false); btn.current?.focus(); }} /> : null}
     </span>
   );
@@ -199,7 +289,7 @@ export function Menu({ anchor, sections, filter, onClose, title }: { anchor: HTM
     setPos({ left: Math.max(8, Math.min(b.left - 12, innerWidth - 340)), top: b.bottom + 6 });
   }, [anchor]);
   useEffect(() => {
-    (input.current ?? box.current?.querySelector<HTMLElement>("[aria-checked='true'],[role='menuitemradio']"))?.focus();
+    (input.current ?? box.current?.querySelector<HTMLElement>("[role='menuitemradio'][aria-checked='true'],[role='menuitemradio']"))?.focus();
     const down = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node) && !("contains" in anchor && anchor.contains(e.target as Node))) onClose(); };
     addEventListener("mousedown", down);
     return () => removeEventListener("mousedown", down);
@@ -227,7 +317,7 @@ export function Menu({ anchor, sections, filter, onClose, title }: { anchor: HTM
               n++;
               const idx = n;
               return (
-                <button key={it.key} type="button" role="menuitemradio" aria-checked={!!it.on} tabIndex={-1}
+                <button key={it.key} type="button" role={it.overlay ? "menuitemcheckbox" : "menuitemradio"} aria-checked={!!it.on} tabIndex={-1}
                   onMouseEnter={() => setActive(idx)} onClick={() => pick(it)} {...stylex.props(s.item, idx === active && s.itemOn)}>
                   <span {...stylex.props(s.dot, it.on && s.dotOn)} aria-hidden="true" />
                   <span {...stylex.props(s.il)}>{it.label}</span>
@@ -255,6 +345,8 @@ const s = stylex.create({
   bar: { display: "flex", alignItems: "center", flexWrap: { default: "nowrap", [media.phone]: "wrap" }, gap: "6px", overflow: { default: "hidden", [media.phone]: "visible" },
     minHeight: layout.hit, marginTop: "2px", paddingLeft: { default: "32px", [media.noHover]: 0 }, fontSize: t.sm, containerType: { default: "inline-size", [media.phone]: "normal" },
     containerName: "lens" },
+  // Stacked searches take more room than one row: the chips wrap instead of cutting Where to "W" (QA-155).
+  barWrap: { flexWrap: { default: "nowrap", [media.phone]: "wrap" }, overflow: { default: "hidden", [media.phone]: "visible" }, rowGap: "4px", paddingBlock: "2px" },
   chip: { display: "inline-flex", alignItems: "center", flex: "0 1 auto", minWidth: 0, height: "22px", border: `1px solid ${color.rule2}`, paddingLeft: "7px", paddingRight: "2px", gap: "5px",
     backgroundColor: color.panel },
   keep: { flexShrink: 0 },
@@ -266,7 +358,10 @@ const s = stylex.create({
   vOpen: { color: color.ice },
   x: { flexShrink: 0, borderWidth: 0, backgroundColor: "transparent", padding: 0, width: "18px", height: "20px", color: { default: color.fg3, ":hover": color.fg }, cursor: "pointer",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  hint: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg3, fontSize: t.sm, cursor: "text", flex: "none", display: { default: "block", [LENS_NO_HINT]: "none" } },
+  over: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: { default: color.fg3, ":hover": color.fg }, fontSize: t.sm, cursor: "pointer", flex: "none",
+    textDecoration: "underline", textUnderlineOffset: "3px", minHeight: "22px", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  hint: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg3, fontSize: t.sm, cursor: "text", flex: "none", // On a phone the search box itself says "or ask"; the hint would take a row from the map.
+    display: { default: "block", [LENS_NO_HINT]: "none", [media.phone]: "none" } },
   menu: { position: "fixed", zIndex: 60, width: "320px", backgroundColor: color.panel, border: `1px solid ${color.rule2}`, display: "grid",
     transformOrigin: "top left", animationName: pop, animationDuration: motion.tooltip, animationTimingFunction: motion.easeOut },
   filter: { borderWidth: 0, borderBottom: `1px solid ${color.rule}`, backgroundColor: "transparent", color: color.fg, fontSize: t.md, padding: "10px 12px", outline: "none",

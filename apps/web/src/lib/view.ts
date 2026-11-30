@@ -71,6 +71,45 @@ export interface Area {
 /** Whether an area may be ranked: drawn and in the dossier either way (ADR 0019). */
 export const inRank = (a: Area) => a.rank !== false;
 
+/**
+ * True for a 2020 NTA code whose area is mostly homes ("BK0101"). City Planning numbers the
+ * non-residential areas of each district from 50 up: 51 Rikers Island, 61 special areas (the Navy
+ * Yard, the UN, Sunnyside Yards), 71 cemeteries, 81 airports, 91 to 93 parks. A median rent or a rate
+ * per resident there rests on a handful of homes, so rankings of neighborhoods leave them out.
+ */
+export const isResidentialNta = (id: string) => {
+  const n = Number(id.slice(-2));
+  return !Number.isFinite(n) || n < 50;
+};
+/**
+ * What a non-residential neighborhood is, from its 2020 NTA code (see isResidentialNta), as a phrase
+ * that follows "it's": "a park", "an airport". Undefined where people live.
+ */
+export const ntaUse = (id: string): string | undefined => {
+  const n = Number(id.slice(-2));
+  if (!Number.isFinite(n) || n < 50) return undefined;
+  return n < 60 ? "Rikers Island, a jail" : n < 70 ? "mostly rail yards, campuses or other places that aren't homes"
+    : n < 80 ? "a cemetery" : n < 90 ? "an airport" : "a park";
+};
+
+/**
+ * What a tract or neighborhood is when few or no people live there (a park, an airport), so the map
+ * and cards can say why rent is blank and why a count is from visitors rather than neighbors. A
+ * tract takes its neighborhood's use. ZIP codes have none.
+ */
+export const placeUse = (level: string, id: string, places?: { tract: Record<string, readonly unknown[] | undefined> }): string | undefined => {
+  const nta = level === "nta" ? id : level === "tract" ? places?.tract[id]?.[1] : undefined;
+  return typeof nta === "string" ? ntaUse(nta) : undefined;
+};
+
+/** Whether an area at this level may be ranked as a place people live. */
+/** Whether a place may rank: a neighborhood that is mostly homes, or a tract inside one (when `ntaOf` knows it). */
+export const rankablePlace = (level: string, id: string, ntaOf?: (tract: string) => string | undefined) => {
+  if (level === "nta") return isResidentialNta(id);
+  const n = level === "tract" ? ntaOf?.(id) : undefined;
+  return !n || isResidentialNta(n);
+};
+
 export interface Frame {
   ids: string[];
   areas: Area[];
@@ -93,6 +132,10 @@ export function frame(r: Resolved, rent: DatasetManifest, ids: string[], cur: Cu
   return classify(r.lens, breaksOf(rent, r.info.level, r.lens, r.basis), ids, cur, base);
 }
 
+/** Census reliability: a 90% margin under about half the estimate (CV = MOE / 1.645 / value <= 30%). */
+export const RELIABLE_CV = 0.3;
+export const reliable = (v: number | null, moe: number | null) => v == null || moe == null || v <= 0 || moe / 1.645 / v <= RELIABLE_CV;
+
 /** The per-area values, changes and classes. Also run on the server, for the map picture. */
 export function classify(lens: "amount" | "change", breaks: readonly number[], ids: string[], cur: Cube, base: Cube | undefined): Frame {
   const y = cur.years[0]!;
@@ -108,6 +151,9 @@ export function classify(lens: "amount" | "change", breaks: readonly number[], i
     let change: number | null = null;
     let changeMoe: number | null = null;
     let clear = false;
+    // A survey estimate with a coefficient of variation over 30% is one the Census Bureau calls
+    // unreliable: drawn and in the dossier, but never at the top or bottom of a ranking.
+    let sure = reliable(value, moe);
     if (b && value != null) {
       const v0 = b.value[i]!;
       const f0 = b.flags[i]!;
@@ -116,12 +162,16 @@ export function classify(lens: "amount" | "change", breaks: readonly number[], i
         const m0 = b.moe[i]! === NO_VALUE ? 0 : b.moe[i]!;
         changeMoe = (Math.sqrt(m0 * m0 + (moe ?? 0) ** 2) / v0) * 100;
         clear = Math.abs(change) > changeMoe;
+        sure &&= reliable(v0, b.moe[i]! === NO_VALUE ? null : b.moe[i]!);
+        // A ranking of changes ranks the change, so the change must pass the same test: a +288% whose
+        // margin is +/-190 points is a guess, even when both rents squeak under the line on their own.
+        if (lens === "change") sure &&= reliable(Math.abs(change), changeMoe);
       }
     }
     let k = -1;
     if (lens === "amount" && value != null) k = classOf(value, breaks);
     if (lens === "change" && change != null) k = classOf(change, breaks);
-    areas[i] = { value, moe, top, xw: (f & CubeFlag.crosswalked) !== 0, change, changeMoe, clear, k, rank: rankable(f) };
+    areas[i] = { value, moe, top, xw: (f & CubeFlag.crosswalked) !== 0, change, changeMoe, clear, k, rank: rankable(f) && sure };
   }
   return { ids, areas, breaks };
 }
