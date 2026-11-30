@@ -41,6 +41,7 @@ import { StudyLinks } from "../studies/StudyLinks";
 // Panels that only show after a selection load on demand, keeping them out of the first view.
 const AreaDetail = lazy(() => import("./AreaDetail").then((m) => ({ default: m.AreaDetail })));
 const DistrictRent = lazy(() => import("./DistrictRent").then((m) => ({ default: m.DistrictRent })));
+const EventTypical = lazy(() => import("./EventTypical").then((m) => ({ default: m.EventTypical })));
 const EventPlace = lazy(() => import("./EventPlace").then((m) => ({ default: m.EventPlace })));
 
 interface Headline {
@@ -108,7 +109,7 @@ function DossierBody({ boot, r, fr, places, sel, selIndex, search, nav, onSelect
   // "Who lives in Astoria": People here leads, and rent folds away under it (QA-175).
   const asksPeople = focus?.kind === "nta" && !!search.q && PEOPLE_RE.test(search.q) && !search.query;
   if (focus && inside && fr && places && r.info.level === "tract")
-    return <>{top}{eventFrame ? <EventLead ev={eventFrame} inside={inside} places={places} focusName={focus.name} onSelect={onSelect} linked={linked} ranked={!!top} noCount={finding} pinned={pinned} /> : null}{withFrame && !eventFrame ? <EventLead ev={withFrame} inside={inside} places={places} focusName={focus.name} onSelect={onSelect} linked={linked} /> : null}{asksPeople ? <People boot={boot} level="nta" id={focus.ids.join("+")} /> : null}<RentBelow on={!search.layers.includes("rent") || asksPeople} where={focus.name}><Suspense fallback={null}><FocusDossier boot={boot} rent={boot.datasets.rent!} {...{ r, fr, places, focus, inside, search, nav, onSelect, onFocus: (f: string) => onFocus(f), linked }} /></Suspense></RentBelow></>;
+    return <>{top}{eventFrame ? <EventLead ev={eventFrame} inside={inside} places={places} focusName={focus.name} onSelect={onSelect} linked={linked} ranked={!!top} noCount={finding} pinned={pinned} typical={focus.kind === "nta" ? { ids: focus.ids, boot } : undefined} /> : null}{withFrame && !eventFrame ? <EventLead ev={withFrame} inside={inside} places={places} focusName={focus.name} onSelect={onSelect} linked={linked} typical={focus.kind === "nta" ? { ids: focus.ids, boot } : undefined} /> : null}{asksPeople ? <People boot={boot} level="nta" id={focus.ids.join("+")} /> : null}<RentBelow on={!search.layers.includes("rent") || asksPeople} where={focus.name}><Suspense fallback={null}><FocusDossier boot={boot} rent={boot.datasets.rent!} {...{ r, fr, places, focus, inside, search, nav, onSelect, onFocus: (f: string) => onFocus(f), linked }} /></Suspense></RentBelow></>;
   if (search.focus && (!fr || !places)) return <Skeleton kind="Neighborhood" id={search.focus.split(":")[1] ?? ""} />;
   return <>{top}{eventFrame && places ? <EventLead ev={eventFrame} places={places} onSelect={onSelect} linked={linked} ranked={!!top} noCount={finding} pinned={pinned} /> : null}{withFrame && !eventFrame && places ? <EventLead ev={withFrame} places={places} onSelect={onSelect} linked={linked} /> : null}<RentBelow on={!search.layers.includes("rent")} where="New York City"><CityDossier {...{ boot, r, fr, places, search, onSelect, onFocus, linked }} /></RentBelow></>;
 }
@@ -128,7 +129,7 @@ function RentBelow({ on, where, children }: { on: boolean; where: string; childr
 }
 
 /** A dataset question answered first: its count here, the year before, and the areas with the most. */
-function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked, noCount, pinned }: {
+function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked, noCount, pinned, typical }: {
   ev: EventFrame; inside?: Set<string>; places: Places; focusName?: string; onSelect: (id: string) => void; linked: Linked;
   /** The ranked list is already shown above: don't repeat it. */
   ranked?: boolean;
@@ -137,6 +138,8 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked, no
   /** The map draws the category's businesses as dots (ADR 0030): their key counts them, so the
    *  license records by tract, all categories, would read as a second, smaller count (QA-215). */
   pinned?: boolean;
+  /** The neighborhoods asked about: the count gets "is that a lot?" against the typical one (QA-232). */
+  typical?: { ids: readonly string[]; boot: Boot };
 }) {
   const name = LAYER_INFO[ev.dataset]?.name ?? ev.dataset;
   const details = useDetails();
@@ -166,6 +169,7 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked, no
       {noCount ? null : <p {...stylex.props(s.leadNum)}>
         {catNow != null && now != null ? <><b {...stylex.props(s.b)}>{count(catNow)}</b> {ev.catLabel!.toLowerCase()} in {ev.year}, of {count(now)} across all categories{prev ? ` (all categories ${pct((now / prev - 1) * 100, 0)} on ${ev.year - 1})` : ""}.</>
           : now != null ? <><b {...stylex.props(s.b)}>{count(now)}</b> in {ev.year}{ev.catLabel ? " across all categories" : ""}{prev ? `, ${pct((now / prev - 1) * 100, 0)} on ${ev.year - 1}` : ""}.</> : "–"}
+        {typical && now != null ? <Suspense fallback={null}><EventTypical ev={ev} ids={typical.ids} boot={typical.boot} places={places} /></Suspense> : null}
       </p>}
       {lane && !noCount ? <Spark values={yi >= 0 ? lane.values.slice(0, yi + 1) : lane.values} w={300} h={36} /> : null}
       {ranked ? null : <table {...stylex.props(s.table)}>
