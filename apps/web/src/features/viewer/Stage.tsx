@@ -571,7 +571,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
   return (
     <main ref={stageEl} {...stylex.props(s.stage)}>
       {cap ? (
-        <p {...stylex.props(s.caption)} aria-live="polite" title={cap}>
+        <p {...stylex.props(s.caption, !netCaption && s.capWide)} aria-live="polite" title={cap}>
           {cap}
           {netCaption ? <> <a href={`/o/${net!.id}`} {...stylex.props(s.capA)}>Every lot</a> · <button type="button" onClick={() => nav({ net: undefined }, { push: true })} {...stylex.props(s.capB)}>Clear</button></> : null}
         </p>
@@ -581,9 +581,9 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
           <Poster p={poster} under={false} free />
         </Skyline>
       ) : posterOn && poster ? (
-        <Poster p={poster} under={!!cap} />
+        <Poster p={poster} under={!!cap} wide={!netCaption} />
       ) : null}
-      <div ref={box} {...stylex.props(s.map, cap ? s.mapUnderCaption : null, pictureFirst && (shown ? s.mapIn : s.mapWait))} role="application"
+      <div ref={box} {...stylex.props(s.map, cap ? (netCaption ? s.mapUnderCaption : s.mapUnderCapWide) : null, pictureFirst && (shown ? s.mapIn : s.mapWait))} role="application"
         aria-label="Map of New York City. Arrow keys pan, plus and minus zoom, [ and ] rotate. The dossier and the table give the same values."
         inert={search.view === "table" || quiet ? true : undefined} />
       {!ready && !posterOn && search.view !== "table" ? <div {...stylex.props(s.drawing)} aria-hidden="true">Drawing map…</div> : null}
@@ -650,7 +650,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
         // NYC DOT's live cameras, one press from any map, so anyone can find them.
         // On the map's corner, not in the strip, which is full at laptop widths. Cameras alone, so the
         // panel and chips are about them, not the rent under them; off goes back to rent.
-        <div {...stylex.props(s.corner, !!cap && s.liveBtnUnder)}>
+        <div {...stylex.props(s.corner, !!cap && (netCaption ? s.liveBtnUnder : s.liveBtnUnderWide))}>
           <button type="button" aria-pressed={liveLayer}
           onClick={() => nav(liveLayer ? { layers: ["rent", "boro"] } : { layers: ["trafficcams", "boro"], cat: undefined, steps: [], year: undefined, from: undefined, rank: undefined }, { push: true })}
           aria-label="Live cameras" {...stylex.props(s.modeBtn, s.liveBtn, liveLayer && s.modeOn)}>
@@ -754,6 +754,10 @@ const s = stylex.create({
     paddingInline: "14px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontSize: t.sm, color: color.fg2, backgroundColor: color.panel, borderBottom: `1px solid ${color.rule}`,
   },
   mapUnderCaption: { top: "30px" },
+  // On a phone the caption repeats the key's title right under the map, so it gives its row to
+  // the map (a lots caption stays: it carries "Every lot" and "Clear").
+  capWide: { display: { default: "block", [media.phone]: "none" } },
+  mapUnderCapWide: { top: { default: "30px", [media.phone]: 0 } },
   capA: { color: color.fg, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
   capB: { backgroundColor: "transparent", borderWidth: 0, borderStyle: "none", padding: 0, color: color.fg, fontSize: "inherit", cursor: "pointer", textDecoration: "underline",
     textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
@@ -825,6 +829,7 @@ const s = stylex.create({
     backgroundColor: { default: color.panel, [media.hover]: { default: color.panel, ":hover": color.raise } }, border: `1px solid ${color.rule2}`, cursor: "pointer" },
   // Below the caption bar (30px) when there is one.
   liveBtnUnder: { top: "42px" },
+  liveBtnUnderWide: { top: { default: "42px", [media.phone]: "12px" } },
   liveMore: { display: { default: "inline", [media.phone]: "none" } },
   modeOn: { color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.fg } }, backgroundColor: { default: color.rule2, [media.hover]: { default: color.rule2, ":hover": color.rule2 } } },
 });
@@ -880,9 +885,9 @@ const BOROUGH_LABEL = labelStyle(true);
 
 /** The picture, under the live map's box, with the borough names the map would set on it. */
 /** `free`: the Skyline tilts the picture, so it isn't cut to the stage; its edges would show as a box. */
-function Poster({ p, under, free = false }: { p: PosterView; under: boolean; free?: boolean }) {
+function Poster({ p, under, wide = false, free = false }: { p: PosterView; under: boolean; wide?: boolean; free?: boolean }) {
   return (
-    <div {...stylex.props(s.map, under ? s.mapUnderCaption : null, free && s.mapFree)} aria-hidden="true">
+    <div {...stylex.props(s.map, under ? (wide ? s.mapUnderCapWide : s.mapUnderCaption) : null, free && s.mapFree)} aria-hidden="true">
       <picture>
         <source media="(max-width: 899.98px)" srcSet={p.phoneSrc} />
         <img src={p.src} alt="" fetchPriority="high" decoding="async" {...stylex.props(s.posterImg)} style={p.vars as React.CSSProperties} />

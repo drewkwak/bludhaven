@@ -796,6 +796,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   const [around, setAround] = useState<AroundAt | null>(null);
   useEffect(() => { if (building && search.q !== (building.q ?? building.label)) setBuilding(null); }, [search.q]);
   const [sheetFull, setSheetFull] = useState(false);
+  // On a phone the key under the map starts short (title, words, ramp) so the map gets the screen.
+  const [keyOpen, setKeyOpen] = useState(false);
   // An answer about one building is read, not looked at: on a phone the sheet opens on it, so the
   // verdict comes before the map (QA-86). The map still has the building ringed under it.
   const lotAnswer = search.query?.entities.length === 1 && search.query.entities[0]!.kind === "lot" ? search.query.entities[0]!.id : undefined;
@@ -936,13 +938,14 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
 
       <PresentBar nav={nav} />
       {around ? <Suspense fallback={null}><AroundMenu at={around} boot={boot} places={places} nav={nav} search={search} onClose={() => setAround(null)} /></Suspense> : null}
-      {legendOff ? null : <section {...stylex.props(s.lanes, noLanes && s.lanesOne)} aria-label="Legend and timeline">
-        <Legend r={r} fr={fr} search={search} nav={nav} rent={rent} keys={several && stack ? [] : keys} eventFrame={several && stack ? undefined : evFrame}
+      {legendOff ? null : <section {...stylex.props(s.lanes, noLanes && s.lanesOne, !keyOpen && s.lanesFold)} aria-label="Legend and timeline">
+        <Legend fold={!keyOpen} r={r} fr={fr} search={search} nav={nav} rent={rent} keys={several && stack ? [] : keys} eventFrame={several && stack ? undefined : evFrame}
           neutral={neutralView || camOnly || liveOnly || aspOnly || !!(several && stack)} neutralText={several && stack ? { title: `${stack.measures.length} measures on one map`, sub: `Per tract, ${stack.span}` } : camOnly ? CAM_TEXT : aspOnly ? ASP_TEXT : liveOnly ? LIVE_TEXT : netView ? NET_TEXT : undefined} paint={several && stack ? undefined : paint} encoding={encoding} simple={simple}
           stack={several && stack ? stack.measures : undefined} />
-        {noLanes ? null : <Lanes r={r} rent={rent} search={search} nav={nav} clock={evFrame && primaryDs ? { years: evFrame.fullYears.length ? evFrame.fullYears : evFrame.years, year: evFrame.year, label: (y) => (y === evFrame.year ? evFrame.period : String(y)) } : undefined} maxEvents={keys.length ? 1 : 3} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
+        <button type="button" aria-expanded={keyOpen} onClick={() => setKeyOpen(!keyOpen)} {...stylex.props(s.keyBtn)}>{keyOpen ? "Less" : "Key details"}</button>
+        {noLanes ? null : <div {...stylex.props(s.lanesWrap, !keyOpen && s.lanesWrapFold)}><Lanes r={r} rent={rent} search={search} nav={nav} clock={evFrame && primaryDs ? { years: evFrame.fullYears.length ? evFrame.fullYears : evFrame.years, year: evFrame.year, label: (y) => (y === evFrame.year ? evFrame.period : String(y)) } : undefined} maxEvents={keys.length ? 1 : 3} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
           focus={focus && focusTrend && !sel ? { name: focus.name, trend: focusTrend, inside: inside! } : undefined}
-          area={sel && (sel.kind === "nta" || sel.kind === "zip") && r.info.level === sel.kind ? { id: sel.id, kind: sel.kind, inside: selInside } : undefined} />}
+          area={sel && (sel.kind === "nta" || sel.kind === "zip") && r.info.level === sel.kind ? { id: sel.id, kind: sel.kind, inside: selInside } : undefined} /></div>}
       </section>}
       <Sheet full={sheetFull} setFull={setSheetFull}>
         {simple ? (
@@ -1043,6 +1046,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   );
 }
 
+/** The phone sheet's lowered height, as in Sheet.tsx (StyleX needs it in this file too). */
+const PEEK = `min(${layout.sheetPeek}, calc(4 * ${layout.touch}))`;
 const fadeIn = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
 
 const s = stylex.create({
@@ -1117,7 +1122,7 @@ const s = stylex.create({
     },
     paddingLeft: "env(safe-area-inset-left, 0px)",
     paddingRight: "env(safe-area-inset-right, 0px)",
-    paddingBottom: { default: 0, [media.phone]: layout.sheetPeek },
+    paddingBottom: { default: 0, [media.phone]: PEEK },
   },
   // A hidden rail: its column shrinks to the strip that holds the show button. The command line
   // keeps its own columns, so the name and the search box stay where they were.
@@ -1141,12 +1146,23 @@ const s = stylex.create({
     },
   },
   lanesOne: { gridTemplateRows: { default: "auto", [media.phone]: "max-content" } },
+  // On a phone the key starts short, with "Key details" in its top corner; the timeline joins it when opened.
+  lanesFold: { gridTemplateRows: { default: null, [media.phone]: "max-content" }, overflowY: { default: null, [media.phone]: "hidden" } },
+  lanesWrap: { display: { default: "contents", [media.phone]: "block" }, minWidth: 0, minHeight: 0 },
+  lanesWrapFold: { display: { default: "contents", [media.phone]: "none" } },
+  keyBtn: {
+    display: { default: "none", [media.phone]: "inline-flex" }, alignItems: "center", position: "absolute", top: 0, right: 0, zIndex: 1,
+    minHeight: layout.touch, paddingInline: "12px", borderWidth: 0, backgroundColor: "transparent", color: color.fg2, fontSize: t.sm, cursor: "pointer", whiteSpace: "nowrap",
+    textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "-4px",
+  },
   lanes: {
     gridArea: "lanes",
     backgroundColor: color.panel,
     borderTop: `1px solid ${color.rule}`,
     display: "grid",
     gridTemplateRows: { default: "auto minmax(0,1fr)", [media.phone]: "max-content 64px" },
+    position: "relative",
     minWidth: 0,
     minHeight: 0,
     overflowY: { default: null, [media.phone]: "auto" },
