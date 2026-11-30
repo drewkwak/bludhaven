@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { planTrip, ridesOf, withHomeWalk, type TripGraph } from "../src/lib/tripPlan";
-import { isWork, stationNamed } from "../src/lib/tripWhere";
+import { isWork, sameName, stationNamed } from "../src/lib/tripWhere";
 import { tripOf, tripToOf } from "../src/lib/tripAsk";
 import type { Station } from "../src/lib/transit";
 
@@ -120,4 +120,10 @@ describe("walk to the station the panel names", () => {
   test("leaves a trip from another station alone", () => {
     expect(withHomeWalk(plan, { name: "3 Av", min: 4 })).toBe(plan);
   });
+});
+
+test("a neighborhood typed by its whole name is that neighborhood, not a landmark in its name", () => {
+  expect(sameName("Park Slope", "park slope")).toBe(true);
+  expect(sameName("Jamaica", " Jamaica ")).toBe(true);
+  expect(sameName("Midtown South-Flatiron-Union Square", "Union Square")).toBe(false);
 });

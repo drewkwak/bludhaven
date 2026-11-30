@@ -26,6 +26,7 @@ const BORO_FIPS: Record<string, string> = { manhattan: "36061", brooklyn: "36047
 import { addressAt, addressesIn, namedBuilding, nearAddress, ownerOfName } from "./addresses";
 import { parkHref, parkingQuestion } from "./parkAsk";
 import { restroomHref, restroomQuestion } from "./restroomAsk";
+import { sameName } from "./tripWhere";
 import { fromHere, judgesTrip, SUBWAY_MAP_HREF, subwayMapHref, tripEnds, tripOf, tripToOf, type Trip } from "./tripAsk";
 import { namesParam } from "./asked";
 import { pickIndicator, pickMeasure, type EhdpIndex } from "./health";
@@ -811,12 +812,17 @@ async function tripHref(trip: Trip, c: { boot: Boot; building?: string; building
 /** Where a trip asked about starts: a place known by its name, a neighborhood ("Park Slope", whose
  * name the address search would match to some street elsewhere), or an address. */
 async function tripStart(from: string, boot: Boot): Promise<[number, number] | undefined> {
+  const geo = await loadManifest(boot.root, boot.datasets, "geo").catch(() => undefined);
+  const p = geo?.files?.places && !addressAt(from) ? parseQuestion(from, await loadPlaces(geo)).place : undefined;
+  const hood = p && p.kind !== "address" && !p.loose && p.center ? p : undefined;
+  // A neighborhood by its own whole name first: the name index also holds businesses named after one
+  // ("Park Slope" something, in Maspeth). A landmark in a neighborhood's name ("Union Square") is
+  // where the name index puts it, not the neighborhood's middle.
+  if (hood && sameName(hood.name, from)) return [hood.center[0], hood.center[1]];
   const index = await loadNames(boot).catch(() => undefined);
   const lead = index && !addressAt(from) ? findLeading(from, index) : undefined;
   if (lead && !lead.extra.replace(/[^a-z0-9]+/gi, "")) return [lead.place.x, lead.place.y];
-  const geo = await loadManifest(boot.root, boot.datasets, "geo").catch(() => undefined);
-  const p = geo?.files?.places && !addressAt(from) ? parseQuestion(from, await loadPlaces(geo)).place : undefined;
-  if (p && p.kind !== "address" && !p.loose && p.center) return [p.center[0], p.center[1]];
+  if (hood) return [hood.center[0], hood.center[1]];
   const { findSpot } = await import("../features/park/load");
   const f = await findSpot(boot, from).catch(() => undefined);
   return f && "spot" in f ? [f.spot.lon, f.spot.lat] : undefined;
