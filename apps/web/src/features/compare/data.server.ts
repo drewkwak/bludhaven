@@ -124,7 +124,8 @@ export interface LotNear {
   park: { name: string; acres: number | null; m: number } | null;
   largePark: { name: string; acres: number | null; m: number } | null;
   /** FEMA zone at the lot's point (VE, AE, …, "0.2%"; null outside), and DEP's stormwater category per scenario (0 = dry), null when none floods it. */
-  flood: { fema: string | null; storm: (number | null)[] | null; sandy?: boolean | null } | null;
+  /** sandy: true when the lot's point was inside Sandy's surge, "part" when only some of its buildings were (lotfacts 2). */
+  flood: { fema: string | null; storm: (number | null)[] | null; sandy?: boolean | "part" | null } | null;
   asOf: string | null;
 }
 
@@ -350,7 +351,7 @@ export async function lotNear(bbl: string, at: [number, number] | null = null): 
           fema: typeof f("fema") === "string" ? (f("fema") as string) : null,
           storm: stormOfLot(f("storm"), idx),
           // Inside the 2012 surge (NYC's Sandy inundation zone); null on builds without the column.
-          sandy: idx.fields.includes("sandy") ? f("sandy") === 1 : null,
+          sandy: idx.fields.includes("sandy") ? (f("sandy") === 2 ? "part" : f("sandy") === 1) : null,
         }
       : null,
     asOf: dates[dates.length - 1] ?? null,

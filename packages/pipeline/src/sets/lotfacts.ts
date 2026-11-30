@@ -13,6 +13,7 @@ import { log } from "../log";
 import { openStore, publishDataset, PUB } from "../publish/publish";
 import { assertExpected, type Expectations } from "../quality/expect";
 import { refPath } from "../sources/points/refs";
+import { FOOTPRINTS } from "./footprints";
 import { FEMA_RANK, femaCode, pullFema, pullStormwater, STORM_SCENARIOS, STORMWATER_ID } from "./flood";
 
 export const LOTFACT_SOURCES = {
@@ -35,6 +36,7 @@ export const LOTFACT_EXPECT: Expectations = {
   fema_1pct: { range: [15_000, 150_000], why: "FEMA's 1% zones hold tens of thousands of NYC lots" },
   storm_any: { range: [10_000, 400_000], why: "DEP's stormwater maps flood tens of thousands of lots in the extreme scenario" },
   sandy: { range: [30_000, 150_000], why: "Sandy's surge reached tens of thousands of NYC lots (about 88,700 buildings, per the city)" },
+  sandy_part: { range: [0, 20_000], why: "campuses whose point stayed dry but a building did not: a small share of the lots Sandy reached" },
   storm_missing: { range: [0, 1], why: "DEP publishes four scenarios; one (Limited, current sea levels) is in a format GDAL can't read" },
 };
 /**
@@ -47,6 +49,58 @@ export const tiledSql = (from: string, keep: string) => `
   tiles AS (SELECT ST_MakeEnvelope(-74.3 + i * ${STORM_TILE}, 40.45 + j * ${STORM_TILE}, -74.3 + (i + 1) * ${STORM_TILE}, 40.45 + (j + 1) * ${STORM_TILE}) t
     FROM range(0, ${Math.ceil(0.7 / STORM_TILE)}) a(i), range(0, ${Math.ceil(0.5 / STORM_TILE)}) b(j))
   SELECT ${keep.split(",").map((k) => `p.${k.trim()}`).join(", ")}, ST_Intersection(p.geom, t.t) geom FROM parts p JOIN tiles t ON ST_Intersects(p.geom, t.t)`;
+
+/**
+ * A lot with this many buildings is also tested building by building for Sandy: one point stands for a
+ * campus badly (Stuy Town's point is dry; its building by Avenue C took the surge, QA-207).
+ */
+export const MANY_BUILDINGS = 5;
+/** Footprints asked for per request (the lot list goes in the URL). */
+const FOOT_BATCH = 120;
+
+/** A footprint's centre: the mean of its first outer ring's vertices (the closing vertex once). */
+export function footCentre(geom: { type?: string; coordinates?: unknown } | null | undefined): [number, number] | null {
+  const c = geom?.coordinates as number[][][][] | number[][][] | undefined;
+  const ring = (geom?.type === "MultiPolygon" ? (c as number[][][][])?.[0]?.[0] : geom?.type === "Polygon" ? (c as number[][][])?.[0] : undefined) ?? [];
+  const pts = ring.length > 1 && ring[0]![0] === ring.at(-1)![0] && ring[0]![1] === ring.at(-1)![1] ? ring.slice(0, -1) : ring;
+  if (!pts.length) return null;
+  return [pts.reduce((a, p) => a + p[0]!, 0) / pts.length, pts.reduce((a, p) => a + p[1]!, 0) / pts.length];
+}
+
+/** Each building's centre on lots with MANY_BUILDINGS or more (Building Footprints), kept under raw/. */
+async function manyBuildingPoints(d: Duck): Promise<string> {
+  const lots = (await d.all<{ bbl: string }>(`SELECT bbl FROM read_parquet(${q(refPath("bin_bbl"))}) WHERE bbl IS NOT NULL GROUP BY bbl HAVING count(*) >= ${MANY_BUILDINGS} ORDER BY bbl`)).map((r) => r.bbl);
+  const headers: Record<string, string> = config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {};
+  const meta = (await (await fetch(`${config.socrata.domain}/api/views/${FOOTPRINTS}.json`, { headers })).json()) as { rowsUpdatedAt: number };
+  const stamp = new Date(meta.rowsUpdatedAt * 1000).toISOString().slice(0, 10);
+  const dir = paths.raw("lotfacts", "buildings");
+  await mkdir(dir, { recursive: true });
+  const file = `${dir}/${stamp}-${MANY_BUILDINGS}.csv`;
+  if (await Bun.file(file).exists()) return file;
+  const rows: string[] = ["bbl,lon,lat"];
+  for (let i = 0; i < lots.length; i += FOOT_BATCH) {
+    const u = new URL(`${config.socrata.domain}/resource/${FOOTPRINTS}.json`);
+    u.searchParams.set("$select", "mappluto_bbl, the_geom");
+    u.searchParams.set("$where", `mappluto_bbl in (${lots.slice(i, i + FOOT_BATCH).map((b) => `'${b}'`).join(",")})`);
+    u.searchParams.set("$limit", "50000");
+    type Row = { mappluto_bbl?: string; the_geom?: { type?: string; coordinates?: unknown } };
+    const data = await (async (): Promise<Row[]> => {
+      for (let attempt = 0; ; attempt++) {
+        const res = await fetch(u, { headers, signal: AbortSignal.timeout(120_000) }).catch((e) => e as Error);
+        if (!(res instanceof Error) && res.ok) return (await res.json()) as Row[];
+        if (attempt >= 4) throw new Error(`${FOOTPRINTS} batch ${i}: ${res instanceof Error ? res.message : res.status}`);
+        await Bun.sleep(3000 * 2 ** attempt);
+      }
+    })();
+    for (const r of data) {
+      const c = footCentre(r.the_geom);
+      if (c && r.mappluto_bbl && /^[1-5]\d{9}$/.test(r.mappluto_bbl)) rows.push(`${r.mappluto_bbl},${c[0].toFixed(6)},${c[1].toFixed(6)}`);
+    }
+  }
+  await Bun.write(file, rows.join("\n") + "\n");
+  log(`lotfacts: ${rows.length - 1} building centres on ${lots.length} lots with ${MANY_BUILDINGS}+ buildings`);
+  return file;
+}
 
 /** Stormwater polygons are cut on a grid this many degrees wide (~1 km) before the point join. */
 export const STORM_TILE = 0.01;
@@ -265,6 +319,10 @@ export async function buildLotFacts(opts: { accept?: boolean } = {}) {
   await d.run(`DELETE FROM sz WHERE geom IS NULL OR ST_IsEmpty(geom)`);
   const sandyLots = new Set((await d.all<{ bbl: string }>(`SELECT DISTINCT l.bbl FROM lots l JOIN sz s ON ST_Contains(s.geom, l.g)`)).map((r) => r.bbl));
   log(`lotfacts: Sandy inundation zone holds ${sandyLots.size.toLocaleString()} lots`);
+  // A campus whose point stayed dry can still have buildings the surge reached: those lots are 2.
+  const bpts = await manyBuildingPoints(d);
+  const sandyPart = new Set((await d.all<{ bbl: string }>(`SELECT DISTINCT b.bbl FROM (SELECT bbl::VARCHAR bbl, ST_Point(lon, lat) g FROM read_csv(${q(bpts)}, types = {'bbl': 'VARCHAR'})) b JOIN sz s ON ST_Contains(s.geom, b.g)`)).map((r) => r.bbl).filter((b) => !sandyLots.has(b)));
+  log(`lotfacts: Sandy reached some buildings of ${sandyPart.size.toLocaleString()} more lots`);
 
   const lots = await d.all<{ bbl: string; lon: number; lat: number; es: string | null; ms: string | null; hs: string | null }>(`
     SELECT l.bbl, l.lon, l.lat, e.id es, m.id ms, h.id hs FROM lots l LEFT JOIN l_es e USING (bbl) LEFT JOIN l_ms m USING (bbl) LEFT JOIN l_hs h USING (bbl) ORDER BY l.bbl`);
@@ -278,7 +336,7 @@ export async function buildLotFacts(opts: { accept?: boolean } = {}) {
     const pk = ip ? { v: ip.id, d: 0 } : near.nearest(x, y, MAX_DISTANCE);
     const lg = ip?.large ? { v: ip.large, d: 0 } : nearLarge.nearest(x, y, MAX_DISTANCE);
     const row = [l.es, l.ms, l.hs, st?.v ?? null, st ? Math.round(st.d) : null, pk?.v ?? null, pk ? Math.round(pk.d) : null, lg?.v ?? null, lg ? Math.round(lg.d) : null,
-      femaOf.get(l.bbl) ?? null, stormOf.get(l.bbl) ?? null, sandyLots.has(l.bbl) ? 1 : 0];
+      femaOf.get(l.bbl) ?? null, stormOf.get(l.bbl) ?? null, sandyLots.has(l.bbl) ? 1 : sandyPart.has(l.bbl) ? 2 : 0];
     const b = blocks.get(blockOf(l.bbl)) ?? {};
     b[l.bbl] = row;
     blocks.set(blockOf(l.bbl), b);
@@ -292,6 +350,7 @@ export async function buildLotFacts(opts: { accept?: boolean } = {}) {
     storm_any: stormOf.size,
     storm_missing: stormMissing.length,
     sandy: sandyLots.size,
+    sandy_part: sandyPart.size,
   }, LOTFACT_EXPECT, opts.accept);
 
   const list = [...blocks];
@@ -315,7 +374,8 @@ export async function buildLotFacts(opts: { accept?: boolean } = {}) {
     large_park_acres: LARGE_PARK_ACRES,
     /** fema: FEMA zone at the lot's point, worst first: VE/V (coastal 1%, waves), AE/AO/AH/A (1%), "0.2%" (500-year); null outside. */
     fema_zones: FEMA_RANK,
-    /** sandy: 1 when the lot's point is inside Hurricane Sandy's 2012 surge extent, else 0. */
+    /** sandy: 1 when the lot's point is inside Hurricane Sandy's 2012 surge extent; 2 when it isn't but the centre of
+     * one of its buildings is (lots with MANY_BUILDINGS or more); else 0. */
     sandy_source: LOTFACT_SOURCES.sandy.id,
     /** storm: one number per scenario, in this order; 0 = no flooding, else DEP's flooding category in that scenario (see storm_categories). */
     storm_scenarios: STORM_SCENARIOS.map((s) => [s.key, s.label]),
@@ -336,7 +396,7 @@ export async function buildLotFacts(opts: { accept?: boolean } = {}) {
     breaks: {},
     cubes: {},
     files: { index: `${base}index.json`, lots: `${base}lots/` },
-    headline: { lots: lots.length, blocks: blocks.size, zoned_elementary: zoned, fema_1pct: [...femaOf.values()].filter((c) => c !== "0.2%").length, fema_02pct: [...femaOf.values()].filter((c) => c === "0.2%").length, storm_any: stormOf.size, sandy: sandyLots.size, stations: Object.keys(stations).length, parks: Object.keys(parkIndex).length },
+    headline: { lots: lots.length, blocks: blocks.size, zoned_elementary: zoned, fema_1pct: [...femaOf.values()].filter((c) => c !== "0.2%").length, fema_02pct: [...femaOf.values()].filter((c) => c === "0.2%").length, storm_any: stormOf.size, sandy: sandyLots.size, sandy_part: sandyPart.size, stations: Object.keys(stations).length, parks: Object.keys(parkIndex).length },
     changes: { kind: "publish", summary: root.datasets.lotfacts ? "Lot facts refreshed" : `School zones, nearest subway and nearest park for ${lots.length.toLocaleString("en-US")} tax lots` },
   });
   log(`lotfacts: ${lots.length.toLocaleString()} lots in ${blocks.size.toLocaleString()} blocks, ${zoned.toLocaleString()} in an elementary zone, ${Object.keys(stations).length} stations, ${Object.keys(parkIndex).length} parks; ${v}`);
