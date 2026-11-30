@@ -17,6 +17,7 @@ import { loadAcs } from "../../lib/rates";
 import { perFor, perThousand, rateText, type Per } from "../../lib/per";
 import { countChange, type EventFrame } from "../../lib/eventFrame";
 import { trend, tractsIn } from "../../lib/stats";
+import { placeUse } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { BootContext, type EventHeadline } from "../timeline/events";
 import { ratioText } from "../dossier/format";
@@ -94,6 +95,7 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
   const rt = v != null ? ratioText(v, typical) : null;
   const ch = v != null && prev != null ? countChange(prev, v) : null;
   const partial = ev.partial === ev.year;
+  const use = placeUse(lvl, id, places);
   const what = ev.catLabel ? `${lower} (${lowerName(ev.catLabel)})` : lower;
 
   return (
@@ -108,6 +110,7 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
               <>. {prev === v ? `The same as in ${ev.year - 1}.` : <>{Number.isFinite(ch.pct) ? `${ch.pct >= 0 ? "Up" : "Down"} ${pct(Math.abs(ch.pct), 0).replace(/^[+−-]/, "")} on ${ev.year - 1}` : `Up from none in ${ev.year - 1}`}{ch.clear ? ", more than chance alone would give." : ", within what chance alone would give."}</>}</>
             ) : "."}
             {st?.rate ? <> That is <b {...stylex.props(s.b)}>{rateText(st.rate.here)}</b> per 1,000 {st.rate.per}{st.rate.city != null ? <>, against {rateText(st.rate.city)} citywide</> : null}.</> : null}
+            {use ? <> Few or no people live here (it's {use}), so these come from visitors and workers, not neighbors.</> : null}
           </>
         )}
       </p>
