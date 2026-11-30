@@ -6,7 +6,7 @@ import {
   type AskAnswer, type AskVia, type EventBlob, type QuestionBlob, type QuestionDouble, type QuestionOutcome, type QuestionRoute,
 } from "@bludhaven/schema";
 import { coarsePlace, normalizeQuestion, redact } from "./redact";
-import { parseEvents } from "./shape";
+import { kindOf, parseEvents } from "./shape";
 
 interface LogEnv {
   QUESTIONS?: AnalyticsEngineDataset;
@@ -112,12 +112,12 @@ export async function eventsResponse(req: Request): Promise<Response> {
   if (!beacon) {
     // The shape of what was refused, never its values: which kinds, and whether the envelope was ours.
     const r = raw as { p?: unknown; d?: unknown; e?: { k?: unknown }[] } | undefined;
-    const kinds = Array.isArray(r?.e) ? r.e.slice(0, EVENTS_PER_BEACON).map((x) => (typeof x?.k === "string" && /^[a-z]{1,12}$/.test(x.k) ? x.k : "?")).join(",") : "none";
+    const kinds = Array.isArray(r?.e) ? r.e.slice(0, EVENTS_PER_BEACON).map(kindOf).join(",") : "none";
     console.warn("events: refused", { route: typeof r?.p === "string" && /^(\/|\/[a-z]{1,12}|\/[a-z]\/:id|other)$/.test(r.p) ? r.p : "?", device: r?.d === "phone" || r?.d === "desktop" ? r.d : "?", kinds });
     return new Response(null, { status: 400 });
   }
   // Counts only, never the values: a sign in the logs that the browser sent something the check refuses.
-  if (beacon.dropped) console.warn("events: dropped", beacon.dropped, "of", beacon.dropped + beacon.e.length);
+  if (beacon.dropped.length) console.warn("events: dropped", beacon.dropped.join(","), "kept", beacon.e.length);
   const session = await sessionHash(sidOf(req));
   const ds = e().EVENTS;
   for (const ev of beacon.e) {

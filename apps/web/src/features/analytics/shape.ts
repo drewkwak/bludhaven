@@ -26,12 +26,19 @@ function eventOk(x: unknown): x is BeaconEvent {
  * or none of its events is. One odd event (a detail with a character the check refuses) drops that
  * event, not the page view and the rest of the page's beacon with it (QA-154).
  */
-export function parseEvents(x: unknown): (EventBeacon & { dropped: number }) | undefined {
+export function parseEvents(x: unknown): (EventBeacon & { dropped: string[] }) | undefined {
   const b = x as Partial<EventBeacon> | null;
   if (!b || typeof b.p !== "string" || !ROUTE.test(b.p) || (b.d !== "desktop" && b.d !== "phone") || !Array.isArray(b.e) || !b.e.length || b.e.length > EVENTS_PER_BEACON) return undefined;
   const e = b.e.filter(eventOk);
-  return e.length ? { p: b.p, d: b.d, e, dropped: b.e.length - e.length } : undefined;
+  const dropped = b.e.filter((x) => !eventOk(x)).map(kindOf);
+  return e.length ? { p: b.p, d: b.d, e, dropped } : undefined;
 }
+
+/** An event's kind for a log line: a known kind, or "?" (never what the browser sent). */
+export const kindOf = (x: unknown) => {
+  const k = (x as { k?: unknown } | null)?.k;
+  return typeof k === "string" && ((EVENT_KINDS as readonly string[]).includes(k) || k === "question") ? k : "?";
+};
 
 /** A click's detail in the characters the server keeps: anything else becomes "_", at most 48. */
 export const detailOf = (x: string) => x.replace(/[^a-z0-9:_./-]/gi, "_").slice(0, 48);

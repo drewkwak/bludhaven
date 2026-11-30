@@ -49,7 +49,7 @@ test("a building page's beacon names the neighborhood and nothing finer, and pas
   expect(sent[0]).not.toContain("1009720001");
   const ok = parseEvents(body);
   expect(ok?.e).toHaveLength(2);
-  expect(ok?.dropped).toBe(0);
+  expect(ok?.dropped).toEqual([]);
 });
 
 test("anything that isn't a neighborhood code is never sent", () => {
@@ -65,7 +65,7 @@ test("a detail with spaces or other characters is cleaned in the browser, so the
   hide();
   const body = JSON.parse(sent[0]!);
   expect(body.e[0].x).toBe("shown:311.Noise_-_Residential");
-  expect(parseEvents(body)?.dropped).toBe(0);
+  expect(parseEvents(body)?.dropped).toEqual([]);
 });
 
 test("the server drops one bad event and keeps the rest of the beacon", () => {
@@ -79,5 +79,5 @@ test("the server drops one bad event and keeps the rest of the beacon", () => {
     ],
   });
   expect(b?.e.map((x) => x.k)).toEqual(["view", "area"]);
-  expect(b?.dropped).toBe(1);
+  expect(b?.dropped).toEqual(["worth"]);
 });

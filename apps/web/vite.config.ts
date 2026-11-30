@@ -47,9 +47,9 @@ function localPub(): Plugin {
       res.end(Buffer.from(await r.arrayBuffer()));
     });
     middlewares.use(async (req, res, next) => {
-      // Ask, the sponsor line and the analytics beacons run in the web Worker itself (bindings, vars, the ledger).
+      // Ask and the sponsor line run in the web Worker itself (bindings, vars, the ledger).
       const u = req.url ?? "";
-      if (!u.startsWith("/api/v1/") || /^\/api\/v1\/(ask|sponsor|events|vitals)\b/.test(u)) return next();
+      if (!u.startsWith("/api/v1/") || /^\/api\/v1\/(ask|sponsor)\b/.test(u)) return next();
       try {
         api ??= makeApp(() => nodeDb(resolve(DATA, "../work/addresses.sqlite")));
         const r = await api.fetch(new Request(`http://localhost${req.url}`));
