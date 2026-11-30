@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { catMapping } from "../src/cubes/points/build";
 import { TIER1_SOURCES } from "../src/sources/points/sources";
-import { lonLat, murderIncidents, premise, shootingIncidents } from "../src/sets/violence";
+import { fatalShootings, lonLat, murderIncidents, premise, shootingIncidents } from "../src/sets/violence";
 
 test("points are NYPD's, kept to four decimals, either way round, and only inside the city", () => {
   expect(lonLat("40.68123", "-73.94456")).toEqual([-73.9446, 40.6812]);
@@ -81,4 +81,18 @@ test("crime types: murder always gets its own category and NYPD's clipped names 
   expect(m.get("MURDER & NON-NEGL. MANSLAUGHTER")).toEqual({ key: "murder", label: "Murder" });
   expect(m.get("CRIMINAL MISCHIEF & RELATED OF")).toEqual({ key: "vandalism", label: "Vandalism" });
   expect(m.get("ABORTION")?.key).toBe("other");
+});
+
+test("a shooting is fatal when a murder complaint is recorded beside it that day or the next", () => {
+  const shots = [
+    { key: "A", date: "2024-03-01T00:00:00.000", lat: "-73.9", lon: "40.8" },
+    { key: "B", date: "2024-03-01T00:00:00.000", lat: "40.7", lon: "-73.95" },
+    { key: "C", date: "2024-03-01T00:00:00.000", lat: "40.6", lon: "-73.95" },
+  ];
+  const murders = [
+    { date: "2024-03-02T00:00:00.000", lat: "40.801", lon: "-73.901" },
+    { date: "2024-03-05T00:00:00.000", lat: "40.7", lon: "-73.95" },
+    { date: "2024-03-01T00:00:00.000", lat: "40.62", lon: "-73.95" },
+  ];
+  expect([...fatalShootings(shots, murders)]).toEqual(["A"]);
 });
