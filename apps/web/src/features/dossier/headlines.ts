@@ -47,6 +47,48 @@ function seasonCount(packed: readonly number[], season: number, last: number) {
   return n;
 }
 
+/**
+ * What kind of place the lot is, from PLUTO's owner and building class: the report's wording and
+ * which facts apply depend on it (accuracy audit, Nov 30). NYCHA's repairs go through NYCHA, not
+ * HPD; a co-op or condo has owners, not one landlord; a lot with no homes has no home to report on.
+ */
+export type HousingKind = "none" | "public" | "coop" | "condo" | "rental";
+const USE: Record<string, string> = {
+  E: "a warehouse",
+  F: "a factory",
+  G: "a garage",
+  H: "a hotel",
+  I: "a hospital or health building",
+  J: "a theater",
+  K: "a store building",
+  L: "a loft building",
+  M: "a religious building",
+  N: "an institution",
+  O: "an office building",
+  P: "a place of assembly or culture",
+  Q: "a park or sports site",
+  T: "a transport site",
+  U: "a utility site",
+  V: "a vacant lot",
+  W: "a school or college",
+  Y: "a government building",
+  Z: "a special-use lot",
+};
+export function housingKind(lot: Pick<Lot, "o" | "c" | "u">): HousingKind {
+  if (/HOUSING AUTHORITY|^NYCHA\b/i.test(lot.o ?? "")) return "public";
+  const c = (lot.c ?? "").toUpperCase();
+  if (!(lot.u ?? 0) || USE[c[0] ?? ""] || /^R[5-8BGHKPSTW]/.test(c)) return "none";
+  if (/^(C6|C8|D0|D4)$/.test(c)) return "coop";
+  if (/^R[0-49DM]/.test(c)) return "condo";
+  return "rental";
+}
+/** Who answers for repairs, as the report's sentences say it. */
+const ownerWord = (k: HousingKind) => (k === "public" ? "NYCHA" : k === "coop" || k === "condo" ? "the owner" : "the landlord");
+/** An open record this many years old is a record nobody closed, not news. */
+export const OLD_RECORD_YEARS = 10;
+/** A stabilized count from a tax bill older than this isn't the building today. */
+export const STAB_STALE_YEARS = 5;
+
 export type Tone = "worse" | "typical" | "better";
 
 export interface Headline {
@@ -191,12 +233,13 @@ const running = (p: { status?: string | null; end?: string | null } | undefined)
   !!p && !p.end && !/discharg|closed|rescind|complete|inactive|removed/i.test(p.status ?? "");
 
 /** Headlines from the building's standing with the city, only where a renter would care: orders, programs, an unsafe facade, lead pipes, a years-old shed, a landmark. Routine inspections and energy grades stay out. */
-export function statusCandidates(st: LotStatus, end: number, homes = 0): Headline[] {
+export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: HousingKind = "rental"): Headline[] {
   const out: Headline[] = [];
   const now = monthOf(end).year;
+  const owned = kind === "coop" || kind === "condo";
   // A tax break that keeps the rentals stabilized: news when it is ending, good news while it runs.
   const tb = st.taxbreak;
-  if (tb?.ends && homes >= 6 && tb.ends >= now - 1) {
+  if (tb?.ends && homes >= 6 && tb.ends >= now - 1 && kind !== "public") {
     const prog = tb.programs?.find((p) => p[4] === tb.ends)?.[0] ?? tb.programs?.[0]?.[0] ?? "tax";
     const name = prog === "tax" ? "tax break" : `${prog} tax break`;
     if (tb.ends <= now + 2)
@@ -205,7 +248,7 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0): Headlin
         tone: "worse",
         tag: "rent",
         title: tb.ends < now ? `The building's ${name} ran out in ${tb.ends}.` : `The building's ${name} runs out in ${tb.ends}.`,
-        body: "While it runs, the rentals here have to be rent-stabilized. Apartments stabilized only because of it can leave stabilization when it ends, if the lease said so. Check your lease for a rider about it, and ask the state for your apartment's rent history.",
+        body: `While it runs, ${owned ? "the rentals it covers" : "the rentals here"} have to be rent-stabilized. Apartments stabilized only because of it can leave stabilization when it ends, if the lease said so. Check your lease for a rider about it, and ask the state for your apartment's rent history.`,
         href: src("taxbreak"),
         go: "See the tax break records",
         score: 79,
@@ -215,7 +258,9 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0): Headlin
         key: "taxbreak",
         tone: "better",
         tag: "rent",
-        title: `A ${name} runs here until ${tb.ends}, and the rentals must stay rent-stabilized while it does.`,
+        title: owned
+          ? `A ${name} runs here until ${tb.ends}; rentals it covers must stay rent-stabilized while it does.`
+          : `A ${name} runs here until ${tb.ends}, and the rentals must stay rent-stabilized while it does.`,
         body: "The owner pays less property tax in exchange. Your lease should have a rider that says so.",
         href: src("taxbreak"),
         go: "See the tax break records",
@@ -247,11 +292,15 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0): Headlin
     });
   }
   const v = st.vacate;
-  const open = (v?.orders ?? []).filter((o) => !o[4] && o[0]);
+  // An order with no rescind date from over ten years ago is one HPD never closed (Stuy Town's 2015
+  // order), not one in force.
+  const listed = (v?.orders ?? []).filter((o) => !o[4] && o[0]);
+  const open = listed.filter((o) => yearsTo(o[0]!, end) <= OLD_RECORD_YEARS);
   if (v?.open && open.length) {
     const [day, type, reason] = open[0]!;
     const why = reason ? ` after ${reason.toLowerCase()}` : "";
-    const units = v.open_units ?? 0;
+    const nOpen = open.length === listed.length ? v.open : open.length;
+    const units = open.length === listed.length ? (v.open_units ?? 0) : open.reduce((a, o) => a + (o[3] ?? 0), 0);
     // In a big complex a few vacated apartments are someone else's problem; in a small building it's the building.
     const few = homes >= 20 && units > 0 && units <= homes * 0.05;
     out.push({
@@ -260,13 +309,13 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0): Headlin
       tag: few ? "vacate orders" : "right now",
       title: few
         ? `${units === 1 ? "An apartment here is" : `${count(units)} apartments here are`} under an order to vacate, the latest${why} in ${monthYear(day!)}.`
-        : v.open === 1
+        : nOpen === 1
           ? `An order to vacate${why} is still in force here, from ${monthYear(day!)}.`
-          : `${count(v.open)} orders to vacate are in force here, the latest${why} in ${monthYear(day!)}.`,
-      body: `The city ordered ${units ? plural(units, "home") : `${(type ?? "part").toLowerCase()} of the building`} emptied and shows no date the ${v.open === 1 ? "order was" : "orders were"} lifted. ${count(v.total ?? v.open)} on record in all.`,
+          : `${count(nOpen)} orders to vacate are in force here, the latest${why} in ${monthYear(day!)}.`,
+      body: `The city ordered ${units ? plural(units, "home") : `${(type ?? "part").toLowerCase()} of the building`} emptied and shows no date the ${nOpen === 1 ? "order was" : "orders were"} lifted. ${count(v.total ?? v.open)} on record in all.`,
       href: src("vacate"),
       go: "See the city's vacate orders",
-      score: few ? 66 : 90 + Math.min(v.open, 5),
+      score: few ? 66 : 90 + Math.min(nOpen, 5),
     });
   }
   if (running(st.aep) && st.aep!.start) {
@@ -287,8 +336,10 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0): Headlin
       key: "facade",
       tone: "worse",
       tag: "facade",
-      title: `The facade was filed as unsafe${st.facade!.filed ? ` in ${monthYear(st.facade!.filed)}` : ""}.`,
-      body: "An engineer's inspection found a condition that could hurt someone on the street. The owner must put up a shed and fix it.",
+      // The set keeps the lot's latest filing, which in a complex may be another of its buildings, and
+      // an unsafe facade is often unsafe the cycle before too (Patterson since 2019).
+      title: `A facade here was filed as unsafe${st.facade!.filed ? ` in ${monthYear(st.facade!.filed)}` : ""}.`,
+      body: `An engineer's inspection found a condition that could hurt someone on the street. ${/unsafe/i.test(st.facade!.prior ?? "") ? "It was unsafe at the inspection before too, so the problem is years old. " : ""}The owner must put up a shed and fix it.`,
       href: src("facade"),
       go: "See the facade filings",
       score: 86,
@@ -430,16 +481,73 @@ export function candidates(f: HomeFacts): Headline[] {
   const out: Headline[] = [];
   const { lot, bbl, end } = f;
   const homes = lot.u ?? 0;
+  const kind = housingKind(lot);
+  const who = ownerWord(kind);
   // The report sits on the building page, so its own sections are plain anchors: a full /b/ link drops ?a= (QA-143).
   const b = (h: string) => h;
+
+  // What kind of place this is, when it changes how to read everything below.
+  if (kind === "none") {
+    const use = USE[(lot.c ?? "").toUpperCase()[0] ?? ""] ?? "not an apartment building";
+    out.push({
+      key: "kind",
+      tone: "typical",
+      tag: "this lot",
+      title: homes
+        ? `This lot is mainly ${use.replace(/^not /, "")}, with ${plural(homes, "home")}.`
+        : `No one lives here: the city lists this lot as ${use}.`,
+      body: "So the facts below are about this lot and the streets around it. To check an apartment, search its own address.",
+      href: b("#facts"),
+      go: "See the tax lot facts",
+      score: 99,
+    });
+  } else if (kind === "public") {
+    out.push({
+      key: "kind",
+      tone: "typical",
+      tag: "public housing",
+      title: "This is public housing, run by NYCHA.",
+      body: "Rent is set at about 30% of household income, and you apply through NYCHA, not a landlord. Repairs are reported to NYCHA (the MyNYCHA app or 718-707-7771), not 311, so the city's housing-agency records here show only part of what goes wrong.",
+      href: "https://www.nyc.gov/site/nycha/residents/mynycha.page",
+      go: "See NYCHA's repair line",
+      score: 95,
+    });
+  } else if (kind === "coop" && homes >= 6) {
+    out.push({
+      key: "kind",
+      tone: "typical",
+      tag: "ownership",
+      title: "This is a co-op: residents own shares, not apartments.",
+      body: "Renting here means subletting from a shareholder, and the co-op board has to approve it, often for only a year or two at a time.",
+      href: b("#facts"),
+      go: "See the tax lot facts",
+      score: 52,
+    });
+  } else if (kind === "condo" && homes >= 6) {
+    out.push({
+      key: "kind",
+      tone: "typical",
+      tag: "ownership",
+      title: "The apartments here are condos, each owned on its own.",
+      body: "Renting one means a lease with that apartment's owner. The condo board sets house rules, but not your rent.",
+      href: b("#facts"),
+      go: "See the tax lot facts",
+      score: 50,
+    });
+  }
 
   // Hazards open right now.
   const c = f.open?.c ?? 0;
   if (c > 0) {
     const topic = hazardTopic(f.worst);
-    const recent = (f.worst ?? []).filter(
-      (w) => w.cls === "C" && w.issued && Date.now() - Date.parse(w.issued) < 62 * 864e5,
-    ).length;
+    // The named list is capped, so it speaks for every open class C only when it holds them all
+    // (Parkchester's "5 issued in the last two months" was 243).
+    const named = (f.worst ?? []).filter((w) => w.cls === "C");
+    const all = named.length >= c;
+    const recent = all ? named.filter((w) => w.issued && Date.now() - Date.parse(w.issued) < 62 * 864e5).length : 0;
+    const years = named.map((w) => Number(w.issued?.slice(0, 4))).filter((y) => y > 1900);
+    // Every one of them over ten years old: records HPD never closed (Queensbridge's from 1982 and 1988), not live hazards.
+    const stale = all && years.length === named.length && years.length > 0 && Math.max(...years) <= monthOf(end).year - OLD_RECORD_YEARS;
     // In a big complex a handful is a small share; say so, so the first line doesn't read as a crisis (QA-139).
     const few = homes >= 200 && c * 200 < homes;
     const what = topic
@@ -447,16 +555,29 @@ export function candidates(f: HomeFacts): Headline[] {
         ? `An immediately hazardous violation is open here: ${TOPIC[topic]}`
         : `${count(c)} immediately hazardous violations are open here, including ${TOPIC[topic]}`
       : `${plural(c, "immediately hazardous violation")} ${c === 1 ? "is" : "are"} still open here`;
-    out.push({
-      key: "hazard",
-      tone: "worse",
-      tag: "right now",
-      title: few ? `${what}, across ${count(homes)} homes.` : `${what}.`,
-      body: `The city's housing inspectors found ${c === 1 ? "it" : "them"} and the landlord hasn't fixed ${c === 1 ? "it" : "them"} yet${recent ? `; ${count(recent)} issued in the last two months` : ""}. ${few ? `That's few for a complex this size, about 1 for every ${count(Math.round(homes / c))} homes, but check whether yours is one. ` : ""}${count(f.open!.all)} violations are open in all.`,
-      href: b("#card"),
-      go: `See the ${count(f.open!.all)} open violations`,
-      score: few ? 70 + Math.min(c, 10) : 92 + Math.min(c, 10) + (topic ? 4 : 0),
-    });
+    const lo = Math.min(...years), hi = Math.max(...years);
+    if (stale)
+      out.push({
+        key: "hazard",
+        tone: "typical",
+        tag: "old records",
+        title: `${c === 1 ? "An immediately hazardous violation" : `${count(c)} immediately hazardous violations`} from ${lo === hi ? lo : `${lo} to ${hi}`} ${c === 1 ? "is" : "are"} still open on paper.`,
+        body: `HPD never closed ${c === 1 ? "it" : "them"}. Old violations often stay open after a repair because nobody asked for a reinspection, so ask ${who} whether ${c === 1 ? "it was" : "they were"} fixed. ${count(f.open!.all)} violations are open in all.`,
+        href: b("#card"),
+        go: `See the ${count(f.open!.all)} open violations`,
+        score: 48,
+      });
+    else
+      out.push({
+        key: "hazard",
+        tone: "worse",
+        tag: "right now",
+        title: few ? `${what}, across ${count(homes)} homes.` : `${what}.`,
+        body: `The city's housing inspectors found ${c === 1 ? "it" : "them"} and ${who} hasn't fixed ${c === 1 ? "it" : "them"} yet${recent ? `; ${count(recent)} issued in the last two months` : ""}. ${few ? `That's few for a complex this size, about 1 for every ${count(Math.round(homes / c))} homes, but check whether yours is one. ` : ""}${count(f.open!.all)} violations are open in all.`,
+        href: b("#card"),
+        go: `See the ${count(f.open!.all)} open violations`,
+        score: few ? 70 + Math.min(c, 10) : 92 + Math.min(c, 10) + (topic ? 4 : 0),
+      });
   }
 
   // Heat complaints: the last full heat season, per home.
@@ -511,7 +632,8 @@ export function candidates(f: HomeFacts): Headline[] {
   }
 
   // Rent stabilization: what was lost, or that it's there.
-  if (f.stab) {
+  // Not for public housing (NYCHA rent isn't stabilized), and not from a tax bill years out of date.
+  if (f.stab && kind !== "public" && kind !== "none" && f.stab.last.year >= monthOf(end).year - STAB_STALE_YEARS) {
     const { peak, last } = f.stab;
     const lost = peak.units - last.units;
     const shown = homes ? Math.min(last.units, homes) : last.units;
@@ -552,7 +674,7 @@ export function candidates(f: HomeFacts): Headline[] {
   }
 
   // A sale in the last two years, when stabilized apartments were on the bill.
-  if (f.sale) {
+  if (f.sale && kind !== "public") {
     out.push({
       key: "sale",
       tone: "typical",
@@ -573,7 +695,7 @@ export function candidates(f: HomeFacts): Headline[] {
       tone: "typical",
       tag: "next door",
       title: `A ${count(p.stories)}-story building is ${p.status === "permitted" ? "permitted" : "approved"} ${count(p.distM)} m to the ${p.side}.`,
-      body: "Expect construction nearby, and check what it would do to your light.",
+      body: kind === "none" ? "Expect construction nearby." : "Expect construction nearby, and check what it would do to your light.",
       href: b("#sunlight"),
       go: "See what it would take",
       score: 86 - p.distM / 10,
@@ -656,7 +778,7 @@ export function candidates(f: HomeFacts): Headline[] {
 
   // The zoned elementary school, when DOE's scores clear similar schools on both.
   const s = f.school;
-  if (s?.ela && s.math && s.ela[1] != null && s.math[1] != null) {
+  if (kind !== "none" && s?.ela && s.math && s.ela[1] != null && s.math[1] != null) {
     const up = s.ela[0] - s.ela[1] >= 0.1 && s.math[0] - s.math[1] >= 0.1;
     const down = s.ela[1] - s.ela[0] >= 0.1 && s.math[1] - s.math[0] >= 0.1;
     if (up || down)
@@ -673,7 +795,10 @@ export function candidates(f: HomeFacts): Headline[] {
   }
 
   // How old it is, when it's older than the subway (1904) or the five-borough city (1898).
-  if (lot.y && lot.y >= 1700 && lot.y < 1904) {
+  // PLUTO's year is sometimes a placeholder (1900 at Snug Harbor, built 1831–1880): a landmark record
+  // that says older wins, and the line stays off.
+  const lmYear = Number(/\d{4}/.exec(f.status?.landmark?.built ?? "")?.[0]);
+  if (kind !== "none" && lot.y && lot.y >= 1700 && lot.y < 1904 && !(lmYear && lmYear < lot.y)) {
     out.push({
       key: "age",
       tone: "typical",
@@ -691,7 +816,8 @@ export function candidates(f: HomeFacts): Headline[] {
 
   // A quiet record is news too.
   const recent = laneSum(lot.e.hpdviol, end - 11, end) + laneSum(lot.e.hpdcomp, end - 11, end);
-  if (homes >= 3 && recent === 0 && !f.open?.all) {
+  // NYCHA repairs go through NYCHA, so HPD's quiet there means nothing (Red Hook).
+  if (homes >= 3 && kind !== "public" && kind !== "none" && recent === 0 && !f.open?.all) {
     out.push({
       key: "quiet",
       tone: "better",
@@ -703,7 +829,7 @@ export function candidates(f: HomeFacts): Headline[] {
       score: 44,
     });
   }
-  if (f.status) out.push(...statusCandidates(f.status, end, homes));
+  if (f.status) out.push(...statusCandidates(f.status, end, homes, kind));
   if (f.subway) out.push(...subwayCandidates(f.bbl, f.subway));
   return inPage(f.bbl, out);
 }
@@ -778,7 +904,8 @@ export function homeOf(
       : null,
     basics: {
       station: near?.station ?? null,
-      school: es ? { name: es.name, above: diff == null || Math.abs(diff) < 0.2 ? null : diff > 0 } : null,
+      // No school zone on a lot with no homes (the Empire State Building, Yankee Stadium).
+      school: es && housingKind(lot) !== "none" ? { name: es.name, above: diff == null || Math.abs(diff) < 0.2 ? null : diff > 0 } : null,
       landlord: v.network
         ? {
             // This lot's own owner of record first (audit M), the network only for the group's size.

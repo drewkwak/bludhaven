@@ -21,12 +21,18 @@ export function openCounts(lot: Lot, live?: Partial<Record<"C" | "B" | "A" | "I"
   return all ? { all, c: live.C ?? 0, b: live.B ?? 0, a: live.A ?? 0 } : lane;
 }
 
-/** The latest bedbug filing: its month and the units it reported infested. */
+/**
+ * The latest yearly bedbug filing: its month and the units it reported infested. A big owner files
+ * its buildings over a few months (Co-op City: December and January), so the filing season is the
+ * latest month and the two before it.
+ */
 export function lastBedbug(lot: Lot) {
   const f = lot.e.bedbug;
   if (!f?.length) return null;
   const m = f[f.length - 2]!;
-  return { m, units: unpack(lot.e["bedbug.units"]).get(m) ?? 0, filings: laneSum(f) };
+  let units = 0;
+  for (const [k, v] of unpack(lot.e["bedbug.units"])) if (k <= m && k >= m - 2) units += v;
+  return { m, units, filings: laneSum(f) };
 }
 
 /** Rodent inspections in a span, and how many found rats. */
@@ -48,7 +54,12 @@ export function stabilized(lot: Lot) {
   const years = [...unpack(lot.rs)].map(([year, units]) => ({ year, units }));
   if (!years.length) return null;
   const first = years[0]!, last = years[years.length - 1]!;
-  const peak = years.reduce((a, b) => (b.units > a.units ? b : a));
+  // A year far above both neighbours is a doubled scrape (Parkchester's 2022 bill: 120, 229, 113), not a peak.
+  const spike = (i: number) => {
+    const p = years[i - 1]?.units, n = years[i + 1]?.units;
+    return p != null && n != null && years[i]!.units > 1.5 * Math.max(p, n);
+  };
+  const peak = years.filter((_, i) => !spike(i)).reduce((a, b) => (b.units > a.units ? b : a), first);
   return { years, first, last, peak };
 }
 

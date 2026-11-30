@@ -24,8 +24,10 @@ const monthYear = (iso: string) => `${MON[Number(iso.slice(5, 7)) - 1]} ${iso.sl
 const tens = (v: number) => (v >= 100 ? Math.round(v / 10) * 10 : v);
 const mins = (m: number) => `${walkMinutes(m)}-minute walk`;
 const lines = (r: string) => theLines(r.split(" ").filter(Boolean));
-/** A stairs-only station is news only when the nearest step-free one is this far a walk. */
+/** A stairs-only station is news only when the nearest step-free one is this far a walk... */
 export const STEP_FREE_FAR_MIN = 8;
+/** ...and this much farther than the stairs-only one. */
+export const STEP_FREE_EXTRA_MIN = 5;
 /** An elevator working less than this share of the year (out over five weeks) is news. */
 export const ELEVATOR_OUT = 0.9;
 const fmt1 = (v: number) => (Math.round(v * 10) / 10).toFixed(1);
@@ -56,13 +58,18 @@ export function subwayCandidates(bbl: string, f: SubwayFacts): Headline[] {
   }
 
   // The station a person would use: stairs only with no step-free station close by, or an elevator out for weeks.
-  if (home.ada === 0 && f.stepFree && walkMinutes(f.stepFree.m) >= STEP_FREE_FAR_MIN) {
+  if (
+    home.ada === 0 &&
+    f.stepFree &&
+    walkMinutes(f.stepFree.m) >= STEP_FREE_FAR_MIN &&
+    walkMinutes(f.stepFree.m) - walkMinutes(f.home.m) >= STEP_FREE_EXTRA_MIN
+  ) {
     out.push({
       key: "subway-stairs",
       tone: "worse",
       tag: "subway",
       title: `${home.n}, the nearest station, has no elevator; the nearest that does is a ${mins(f.stepFree.m)}.`,
-      body: `It's stairs only, which matters with a stroller, a suitcase or a bad knee. The nearest step-free station is ${f.stepFree.c.n} (${lines(f.stepFree.c.r)}).`,
+      body: `It's stairs only, which matters with a stroller, a suitcase or a bad knee. The nearest step-free station is ${f.stepFree.c.n} (${lines(f.stepFree.c.r)})${f.stepFree.c.ada === 2 ? ", though only some of its platforms are" : ""}.`,
       href,
       go: "See the stations near here",
       score: 50,
@@ -108,7 +115,7 @@ export function subwayCandidates(bbl: string, f: SubwayFacts): Headline[] {
         tone: "better",
         tag: "commute",
         title: `The ${name} is one of the most reliable lines: delays cost a commuter about ${count(Math.max(1, Math.round(d.hours)))} hours a year.`,
-        body: `At rush hour ${name} trains add ${per} to each trip, against the schedule. Only ${count(of - rank)} of ${count(of)} lines do better, over the year to ${monthYear(`${f.asOf.delays}-01`)}.`,
+        body: `At rush hour ${name} trains add ${per} to each trip, against the schedule. ${rank === of ? `No other line of the ${count(of)} does better` : `Only ${count(of - rank)} of ${count(of)} lines do better`}, over the year to ${monthYear(`${f.asOf.delays}-01`)}.`,
         href,
         go: "See each line's delays",
         score: 40,
