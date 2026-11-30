@@ -139,7 +139,9 @@ function sharedWord(s: string, p: Places): Parsed["place"] {
 
 /** "120 Broadway", "450 Grand St Brooklyn": a house number followed by a street. */
 /** A ZIP code alone ("11216", "zip 11216", "ZIP code 11216"), which opens its page. */
-export const zipOnly = (text: string): string | undefined => /^\s*(?:zip(?:\s*code)?\s*)?(\d{5})\s*$/i.exec(text)?.[1];
+/** A ZIP alone, as people type or paste it: "11216", "zip 11216", "11201-1234", "New York, NY 10017", "Brooklyn 11217". */
+export const zipOnly = (text: string): string | undefined =>
+  /^\s*(?:zip(?:\s*code)?:?\s*)?(?:(?:new york city|new york|nyc|manhattan|brooklyn|the bronx|bronx|queens|staten island)\s*,?\s*)?(?:ny\s*,?\s*)?(\d{5})(?:-\d{4})?\s*$/i.exec(text)?.[1];
 
 /**
  * A New York City ZIP code with a topic ("11211 rent", "rent in 11211", "crime zip 10027"): the ZIP
