@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { planTrip, ridesOf, withHomeWalk, type TripGraph } from "../src/lib/tripPlan";
-import { isWork, sameName, stationNamed } from "../src/lib/tripWhere";
+import { isWork, middleOf, sameName, stationNamed } from "../src/lib/tripWhere";
 import { tripOf, tripToOf } from "../src/lib/tripAsk";
 import type { Station } from "../src/lib/transit";
 
@@ -126,4 +126,12 @@ test("a neighborhood typed by its whole name is that neighborhood, not a landmar
   expect(sameName("Park Slope", "park slope")).toBe(true);
   expect(sameName("Jamaica", " Jamaica ")).toBe(true);
   expect(sameName("Midtown South-Flatiron-Union Square", "Union Square")).toBe(false);
+});
+
+test("a neighborhood in parts is planned to from the middle of its parts", () => {
+  const nta = { A: ["South", "1", -74, 40.74] as const, B: ["North", "1", -73.98, 40.76] as const };
+  const [x, y] = middleOf({ kind: "nta", id: "A+B", center: [-74, 40.74] }, nta);
+  expect(x).toBeCloseTo(-73.99);
+  expect(y).toBeCloseTo(40.75);
+  expect(middleOf({ kind: "nta", id: "A", center: [-74, 40.74] }, nta)).toEqual([-74, 40.74]);
 });
