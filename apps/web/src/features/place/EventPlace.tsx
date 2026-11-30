@@ -160,7 +160,7 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
       {GRADED[ev.dataset] ? <Grades dataset={GRADED[ev.dataset]!} id={id} level={lvl} year={ev.year} /> : null}
       {ev.dataset === "restaurants" ? <Restaurants id={id} level={lvl} places={places} /> : null}
       {BUILDING_RECORDS.has(ev.dataset) && lvl !== "nta" ? <Buildings id={id} level={lvl} dataset={ev.dataset} /> : null}
-      {/* Counts click through to their records (Andrew): where no building page holds them, the
+      {/* Counts click through to their records: where no building page holds them, the
           publisher's own table is one click away, rather than a number with nothing behind it. */}
       {!BUILDING_RECORDS.has(ev.dataset) && ev.dataset !== "restaurants" && details?.[ev.dataset]?.sourceUrl ? (
         <p {...stylex.props(s.mth)}>

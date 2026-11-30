@@ -255,7 +255,7 @@ test("← Back takes one step back: from an answer to the guide it was asked fro
   await guideBox(guide).fill("is Bushwick safe");
   await guideBox(guide).press("Enter");
   await expect(page).toHaveURL(/q=is\+Bushwick\+safe/);
-  // Back sits with the answer, not in the top bar by the name and Layers (Andrew, Nov 30: "does not belong here").
+  // Back sits with the answer, not in the top bar by the name and Layers.
   await expect(page.getByRole("banner").getByRole("button", { name: "Back one step" })).toHaveCount(0);
   await page.getByRole("navigation", { name: "This answer" }).getByRole("button", { name: "Back one step" }).click();
   await expect(page.getByRole("region", { name: "Start here" })).toBeVisible();

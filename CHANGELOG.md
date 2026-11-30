@@ -5,6 +5,10 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 11:05 — Daylight to the quarter hour
+
+- The sun line and the Sunlight box give the hours of daylight to the quarter hour ("9¼"), so they agree with the sun view's sunrise and sunset clock (QA r67b).
+
 ## 2026-11-30 09:25 — The murder map's caption is about murders
 
 - The map under "where did the murders happen" says "one dot per murder, at the spot NYPD publishes", not the business-license caption (QA-246).

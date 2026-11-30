@@ -157,7 +157,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   const [here, setHere] = useState<Here | null>(null);
   const [handed, setHanded] = useState<string | undefined>(undefined);
   // A search typed on a report arrives here first: "Searching…" covers the page, never the home guide,
-  // until the question has opened its page or its answer here (Andrew, Nov 30).
+  // until the question has opened its page or its answer here.
   const [waiting, setWaiting] = useState(!!handoff);
   const doneWaiting = useCallback(() => {
     if (isLeaving()) return;
@@ -816,13 +816,13 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   // repeating the caption.
   const onePlace = paint?.kind === "points" && paint.points.length === 1;
   // An Ask answer that draws nothing (a refusal, the daily limit, a subject the data doesn't hold)
-  // leaves the city plain, not the default rent map, which read as the answer (Andrew, Nov 30).
+  // leaves the city plain, not the default rent map, which read as the answer.
   const askBlank = !!ask && (ask.status !== "done" || !Object.keys(ask.answer.search).length) && !paint && !search.query && !search.focus && !search.sel.length && search.layers.join() === "rent,boro";
   // "Who lives in Astoria" is answered by the People here block; there is no map of it, so the map
   // stays plain rather than showing rent nobody asked about (QA-172).
   const peopleAsked = !!search.q && PEOPLE_RE.test(search.q) && !search.query && search.layers.join() === "rent,boro";
   const legendOff = askBlank || peopleAsked || pinsAlone || simple && onePlace || simple && !paint && !!search.query && !search.focus && !search.sel.length && search.layers.join() === "rent,boro";
-  // The casefile sidebar is gone from the workspace (Andrew, Nov 30: "it just adds clutter"): Back
+  // The casefile sidebar is gone from the workspace, as clutter: Back
   // undoes one step and the map's chips show what is on it. It opens only when asked for (the
   // "Layers" link, a phone's sheet), for the data catalog and saved cases.
   const hasRail = !!search.rail && !simple;
@@ -832,7 +832,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   const answerEs = simple && !search.focus && search.query ? search.query.entities.filter((e) => e.kind !== "city") : undefined;
   const answerAtKey = answerEs?.length && answerEs.length <= 4 && answerEs.every((e) => e.kind === "nta") ? `nta:${answerEs.map((e) => e.id).join("+")}` : undefined;
   const answerAt = useMemo(() => (answerAtKey ? parseFocus(answerAtKey, places) : undefined), [answerAtKey, places]);
-  // Follow-ups (Andrew, Nov 30): the questions asked before stay above the answer as a short thread,
+  // Follow-ups: the questions asked before stay above the answer as a short thread,
   // and the box under it asks the next one about the same place (lib/followup, features/ask/FollowUp).
   // A question typed in the search box starts a new thread; Back to an earlier question trims it.
   // Kept for the tab's session, so a reload on a follow-up keeps the questions before it (QA re-test 58).

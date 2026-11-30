@@ -3,10 +3,10 @@
 // wired"); the energy grade from the lotstatus set (Local Law 84 benchmarking, the Local Law 33
 // letter worked out from the ENERGY STAR score). Pure, so the server and the tests share it.
 //
-// Both are held back from the live page until the first-time-visitor test passes a round (Andrew,
-// Nov 30): UTILITIES_LIVE turns them on for everyone; ?preview=utilities shows them for checking.
+// Both are held back from the live page until first-time-visitor usability testing passes a round:
+// UTILITIES_LIVE turns them on for everyone; ?preview=utilities shows them for checking.
 
-/** Show internet and the energy grade on building pages. Off until Karen gets through a round. */
+/** Show internet and the energy grade on building pages. Off until first-time-visitor testing passes a round. */
 export const UTILITIES_LIVE = false;
 
 /** [brand, FCC technology code, max down Mbps, max up Mbps, percent of the block's residential locations] */

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { commandLine, mapReady, open } from "./helpers";
 
-// Andrew's follow-ups (Nov 30): "is crime going up in bed stuy", then "what sort of crimes", then
+// A chain of follow-ups: "is crime going up in bed stuy", then "what sort of crimes", then
 // "where did the murders happen", each asked under the answer without losing the one before.
 test("a follow-up keeps the question before it and its place", async ({ page }) => {
   await open(page, "/?explore=1");

@@ -189,7 +189,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       if (named) { trackQuestion("parse", text); setNote(null); return pageLoad(`/b/${named.bbl}#home-report`); }
     }
     // A place typed part way or in a spelling the parser doesn't know ("bedford-stuy"), sent before its
-    // row was chosen: that place, the row the list puts first (Andrew, Nov 30).
+    // row was chosen: that place, the row the list puts first.
     if (places && !looksLikeAddress(text) && !parseQuestion(text, places).place) {
       const row = placesTyped(text, places)[0];
       if (row) text = row.go;

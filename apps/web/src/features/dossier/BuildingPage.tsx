@@ -34,7 +34,7 @@ import { saleWatch } from "./afterSale";
 import { classWords } from "./openviol";
 import { keyText, landlordName, looksLikeAddress, networkTitle } from "../owners/words";
 import { landlordSub, networkRecordText } from "./networkRecord";
-import { acrossWords, floorWords, lossWords, nyMinuteNow, planLoss, sunDays, sunVerdict, telling, type SunKey } from "./stage/hologram/days";
+import { acrossWords, daylightHours, floorWords, lossWords, nyMinuteNow, planLoss, sunDays, sunVerdict, telling, type SunKey } from "./stage/hologram/days";
 import type { DaySummary, SunBrief } from "./stage/hologram/sunwork";
 import { briefOf } from "./stage/hologram/lotsun";
 import { busiestHref } from "./links";
@@ -65,7 +65,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
   const { lot, place, meta } = v;
   const sun = useSun(v.sun);
   const money = useMoney();
-  // On a phone the stage sits after the first two headlines, not three screens down (Karen r26). Null
+  // On a phone the stage sits after the first two headlines, not three screens down. Null
   // until hydrated: the stage renders in the middle column (hidden on a phone) with an empty box of its
   // size in the phone's place, then moves there on a phone.
   const [phone, setPhone] = useState<boolean | null>(null);
@@ -265,7 +265,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           {money.insurance ? <Suspense fallback={null}><InsuranceLine items={report.items} /></Suspense> : null}
           <p {...stylex.props(s.lede)}>{lede}</p>
           <Sunlight v={v} sun={sun} />
-          {/* High on the page: on a phone it sat about eight screens down, past "On this block" (Karen r30, QA-234). */}
+          {/* High on the page: on a phone it sat about eight screens down, past "On this block" (QA-234). */}
           {v.subway ? <Suspense fallback={null}><SubwayPanel f={v.subway} at={lot.lon != null && lot.lat != null ? [lot.lon, lot.lat] : undefined} /></Suspense> : null}
           <ReportCard title="Report card" aside="public records, this lot" rows={card} id="card" />
           {v.utilities ? <Suspense fallback={null}><Utilities {...v.utilities} /></Suspense> : null}
@@ -441,10 +441,10 @@ function Sunlight({ v, sun }: { v: BuildingView; sun: SunState }) {
                   <b {...stylex.props(ps.b)}>{sunVerdict(b.hours[n - 1] ?? 0, b.hours[0] ?? 0, b.up)}</b>{" "}
                   {n <= 1 ? <>It gets <b {...stylex.props(ps.b)}>{aboutHours(b.hours[0] ?? 0)}</b> of direct sun</>
                     : <>Top floor: <b {...stylex.props(ps.b)}>{aboutHours(b.hours[n - 1]!)}</b> of direct sun, ground floor <b {...stylex.props(ps.b)}>{bare(b.hours[0]!)}</b></>}
-                  {`, of the ${bare(b.up).replace(/^about /, "")} hours the sun is up.`}
+                  {`, of the ${daylightHours(b.up)} hours the sun is up.`}
                   {(b.buildings ?? 1) > 1 ? ` Measured at ${acrossWords(b.buildings)}.` : ""}
-                  {b.summer ? (n <= 1 ? ` On Jun 21, the longest day: ${aboutHours(b.summer.hours[0] ?? 0)} of ${bare(b.summer.up).replace(/^about /, "")}.`
-                    : ` On Jun 21, the longest day: ${aboutHours(b.summer.hours[b.summer.hours.length - 1] ?? 0)} at the top and ${bare(b.summer.hours[0] ?? 0).replace(/^about /, "")} on the ground floor, of ${bare(b.summer.up).replace(/^about /, "")}.`) : ""}
+                  {b.summer ? (n <= 1 ? ` On Jun 21, the longest day: ${aboutHours(b.summer.hours[0] ?? 0)} of ${daylightHours(b.summer.up)}.`
+                    : ` On Jun 21, the longest day: ${aboutHours(b.summer.hours[b.summer.hours.length - 1] ?? 0)} at the top and ${bare(b.summer.hours[0] ?? 0).replace(/^about /, "")} on the ground floor, of ${daylightHours(b.summer.up)}.`) : ""}
                 </>}
             {" "}<button type="button" onClick={() => sun.open(false)} {...stylex.props(s.planBtn)}>See the sun hour by hour, floor by floor</button>
           </p>
@@ -555,7 +555,7 @@ function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; 
   const [ok3d, setOk3d] = useState<boolean | null>(null);
   const { mode, setMode } = sun;
   // Fetch the 3D view's code and the footprints around the lot at once, which costs the page nothing;
-  // drawing waits for idle, so the building rises soon after instead of seconds later (Karen r26).
+  // drawing waits for idle, so the building rises soon after instead of seconds later.
   useEffect(() => {
     if (!can3d) return;
     void import("./stage/hologram/Hologram").catch(() => {});
@@ -851,7 +851,7 @@ const s = stylex.create({
   sw: { display: "inline-block", width: "10px", height: "10px", marginRight: "6px", verticalAlign: "-1px" },
   swThis: { backgroundColor: color.fg },
   swNear: { borderWidth: "1px", borderStyle: "solid", borderColor: color.fg3, boxSizing: "border-box" },
-  // On a phone the 3D view's notes take the stage's top left, where the owner tab sits (Karen r24).
+  // On a phone the 3D view's notes take the stage's top left, where the owner tab sits.
   phoneGone: { display: { default: null, [media.phone]: "none" } },
   swSun: { backgroundColor: color.sun },
   swLost: { backgroundImage: `repeating-linear-gradient(135deg, ${color.sun} 0 1.5px, transparent 1.5px 4px)` },
@@ -869,7 +869,7 @@ const s = stylex.create({
     ":hover": { borderColor: color.fg2 }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   swBlock: { borderWidth: "1.5px", borderStyle: "solid", borderColor: color.fg3 },
   attr: { color: color.fg3 },
-  // Its own stacking layer: the card and its tab stay under the sticky page header while scrolling (Karen r20).
+  // Its own stacking layer: the card and its tab stay under the sticky page header while scrolling.
   intent: { position: "absolute", inset: 0, scrollMarginTop: layout.cmd, isolation: "isolate" },
   // The view switch, with Reset view beside it (under it on a phone, where the 3D notes take the left).
   viewsRow: { position: "absolute", right: "14px", top: "12px", zIndex: 1, display: "flex", gap: "8px", alignItems: { default: "center", [media.phone]: "flex-end" },

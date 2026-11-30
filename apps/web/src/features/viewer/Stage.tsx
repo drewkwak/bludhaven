@@ -645,7 +645,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
       {live ? <Suspense fallback={null}><TrafficCams file={live.file} failed={live.failed} cam={tcam} under={!!cap} stacked={!!cameras} onClose={() => setTcam(null)} /></Suspense> : null}
       {quiet || search.view === "table" ? null : (
         // Map buttons, so not over the table (they covered its column headers).
-        // NYC DOT's live cameras, one press from any map (Andrew: "I want people to be able to see this").
+        // NYC DOT's live cameras, one press from any map, so anyone can find them.
         // On the map's corner, not in the strip, which is full at laptop widths. Cameras alone, so the
         // panel and chips are about them, not the rent under them; off goes back to rent.
         <div {...stylex.props(s.corner, !!cap && s.liveBtnUnder)}>
@@ -663,7 +663,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
               Ⓟ Parking<span {...stylex.props(s.liveMore)}> rules</span>
             </button>
           ) : null}
-          {/* The subway over whatever the map shows (Andrew: "does the subway fix also come with a subway map?"). */}
+          {/* The subway over whatever the map shows. */}
           <button type="button" aria-pressed={subwayLayer}
             onClick={() => nav({ layers: subwayLayer ? search.layers.filter((l) => l !== "subwaymap") : [...search.layers, "subwaymap"] }, { push: true })}
             aria-label="Subway map" {...stylex.props(s.modeBtn, s.liveBtn, subwayLayer && s.modeOn)}>

@@ -8,7 +8,7 @@ Date: 2026-11-29
 Each new kind of question has so far needed its own code. Examples are rent near NYCHA, joins, a
 trend, places side by side, building pages and owner networks. Each one got a URL parameter, a
 compile branch, an answer layout and often a panel. The catalog has over 400 datasets and keeps
-growing. Andrew wants the system to answer questions nobody wrote code for, and wants every answer
+growing. The goal is for the system to answer questions nobody wrote code for, and wants every answer
 to be a link that anyone can open.
 
 The parts already exist, but separately:

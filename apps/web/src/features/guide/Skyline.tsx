@@ -292,7 +292,7 @@ export function Skyline({
           </p>
         ) : null}
         {/* The city's figure sits under the switcher as one line, and the top ZIP codes open under it on
-            a click: a card in the corner covered the Bronx's columns on a MacBook (Andrew, Nov 30). */}
+            a click: a card in the corner covered the Bronx's columns at laptop widths. */}
         {data ? (
           <section aria-label={`${data.lens.money ? "Median rent" : data.lens.noun} by ZIP code`} {...stylex.props(s.read)}>
             <p {...stylex.props(s.readLine)}>
@@ -384,7 +384,7 @@ const s = stylex.create({
     inset: 0,
     // The neutral picture (drawn with clear water), recolored toward ice.
     // Lighten keeps only what is brighter than the water around it: the picture's own water,
-    // darkened by the recolor, used to show as a dark halo under the city (Andrew, Nov 29).
+    // darkened by the recolor, used to show as a dark halo under the city.
     filter: "sepia(1) hue-rotate(165deg) saturate(1.4) brightness(0.85)",
   },
   floor: { transformStyle: "flat", pointerEvents: "none" },
