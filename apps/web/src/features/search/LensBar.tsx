@@ -21,6 +21,8 @@ import { lowerName } from "../../lib/lowerName";
 import { addressesIn } from "../../lib/addresses";
 import { addressWords } from "../../lib/addressWords";
 import { measuresOf } from "../../lib/profileRef";
+import { defOf, loadPickable, refKey, relateQuery } from "../../lib/measures";
+import type { MeasureRef } from "@bludhaven/schema";
 
 /** Measures that aren't map layers, as the Measure chip names them. */
 const NOT_LAYER: Record<string, string> = { buildings: "building records" };
@@ -173,8 +175,7 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
 
   return (
     <div {...stylex.props(s.bar)} role="group" aria-label="The question, as chips">
-      {several ? <Chip k="Measures" label={measureLabel} sections={() => []}
-        clear={() => go({ query: undefined, layers: [several[0]!.dataset as LayerId, "boro"], cat: several[0]!.cat })} />
+      {several ? <StackChips refs={several} nav={nav} />
         : <Chip k="Measure" label={measureLabel} sections={measureSections} filter="Find a dataset"
         clear={primary || r.lens !== "change" || search.cat ? () => go({ layers: ["rent", "boro"], lens: "change", cat: undefined }) : undefined} />}
       {overlay && !primary ? <Chip k="With" label={lowerName(LAYER_INFO[overlay]!.name)} sections={() => []} clear={() => go({ layers: ["rent", "boro"] })} /> : null}
@@ -215,9 +216,32 @@ function StepChip({ i, step, steps, go }: { i: number; step: Step; steps: Step[]
   );
 }
 
+/**
+ * Stacked searches as numbered chips (lib/stack): each one's × takes that search off, and Start over
+ * clears them all. The place stays in its own Where chip.
+ */
+export function StackChips({ refs, nav }: { refs: MeasureRef[]; nav: Nav }) {
+  // The measures' own names come with the presets, read on demand; the dataset's name until then.
+  const [pick, setPick] = useState<Awaited<ReturnType<typeof loadPickable>>>([]);
+  useEffect(() => { void loadPickable().then(setPick, () => {}); }, []);
+  const off = (i: number) => {
+    const next = refs.filter((_, j) => j !== i);
+    if (next.length >= 2) return nav({ query: relateQuery(next) }, { push: true });
+    nav({ query: undefined, layers: [next[0]!.dataset as LayerId, "boro"], cat: next[0]!.cat }, { push: true });
+  };
+  return (
+    <>
+      {refs.map((r, i) => (
+        <Chip key={refKey(r)} k={String(i + 1)} label={defOf(r, pick).label} sections={() => []} clearLabel={`Remove ${defOf(r, pick).label}`} clear={() => off(i)} />
+      ))}
+      <button type="button" onClick={() => nav({}, { push: true, fresh: true })} {...stylex.props(s.over)}>Start over</button>
+    </>
+  );
+}
+
 /** One chip: a key word, the value as a button that opens its menu, and a remove ×. */
-function Chip({ k, label, sections, filter, clear, keep, give }: {
-  k: string; label: ReactNode; sections: (filter: string) => Section[]; filter?: string; clear?: () => void; keep?: boolean; give?: boolean;
+function Chip({ k, label, sections, filter, clear, clearLabel, keep, give }: {
+  k: string; label: ReactNode; sections: (filter: string) => Section[]; filter?: string; clear?: () => void; clearLabel?: string; keep?: boolean; give?: boolean;
 }) {
   const btn = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -227,7 +251,7 @@ function Chip({ k, label, sections, filter, clear, keep, give }: {
       <span {...stylex.props(s.k)}>{k}</span>
       <button ref={btn} type="button" aria-haspopup={has ? "menu" : undefined} aria-expanded={open}
         onClick={() => has && setOpen((o) => !o)} {...stylex.props(s.v, has && s.vMenu, open && s.vOpen)}>{label}</button>
-      {clear ? <button type="button" aria-label={`Reset ${k.toLowerCase()}`} onClick={clear} {...stylex.props(s.x)}>×</button> : null}
+      {clear ? <button type="button" aria-label={clearLabel ?? `Reset ${k.toLowerCase()}`} onClick={clear} {...stylex.props(s.x)}>×</button> : null}
       {open && btn.current ? <Menu anchor={btn.current} sections={sections} filter={filter} onClose={() => { setOpen(false); btn.current?.focus(); }} /> : null}
     </span>
   );
@@ -319,6 +343,8 @@ const s = stylex.create({
   vOpen: { color: color.ice },
   x: { flexShrink: 0, borderWidth: 0, backgroundColor: "transparent", padding: 0, width: "18px", height: "20px", color: { default: color.fg3, ":hover": color.fg }, cursor: "pointer",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  over: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: { default: color.fg3, ":hover": color.fg }, fontSize: t.sm, cursor: "pointer", flex: "none",
+    textDecoration: "underline", textUnderlineOffset: "3px", minHeight: "22px", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   hint: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg3, fontSize: t.sm, cursor: "text", flex: "none", display: { default: "block", [LENS_NO_HINT]: "none" } },
   menu: { position: "fixed", zIndex: 60, width: "320px", backgroundColor: color.panel, border: `1px solid ${color.rule2}`, display: "grid",
     transformOrigin: "top left", animationName: pop, animationDuration: motion.tooltip, animationTimingFunction: motion.easeOut },
