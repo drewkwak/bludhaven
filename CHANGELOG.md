@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 02:26 — A compare in a sentence opens side by side, even at Ask's daily limit
+
+- "My friend lives in Stuy Town, is it a good deal compared to the East Village?" opens the two
+  side by side from the data, with no model call, so the daily limit doesn't dead-end it (QA-182).
+- At the limit, Ask no longer promises "the datasets that match your words" when none match; it
+  says what to type instead.
+
 ## 2026-11-30 01:13 — Ask never swaps your question; ranked lists say why a higher rate sits lower
 
 - In a "most per resident" ranking, a place listed below one with a lower rate now says why: it has
