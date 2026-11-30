@@ -24,7 +24,8 @@ import { decodeRing, footXY } from "@bludhaven/schema/footprints";
 import { planTileKey, planTilesNear, type PlanTile } from "@bludhaven/schema/planned";
 import type { PlanNear } from "./types";
 import { standingOf } from "../../lib/landlords";
-import { homeOf, type LotStatus } from "./headlines";
+import { homeOf, housingKind, type LotStatus } from "./headlines";
+import { energyCell, energyView, internetCell, internetView, utilitiesOn, type BlockInternet, type Offer } from "./utilityWords";
 import { subwayFacts, type SubwayFacts, type SubwayIndex } from "../../lib/subway";
 import { cellsAround, type NearbyRow } from "./betterNearby";
 import { lifeOf, moreLoans, type LotDeeds } from "./life";
@@ -262,7 +263,7 @@ export async function listedElsewhere(bbl: string, asked: string): Promise<strin
   return block ? lotListedAt(block, bbl, asked) : undefined;
 }
 
-export async function loadBuilding(bbl: string): Promise<BuildingView | { missing: "data" | "lot" }> {
+export async function loadBuilding(bbl: string, opts: { preview?: string } = {}): Promise<BuildingView | { missing: "data" | "lot" }> {
   const b = await buildingsFiles();
   if (!b) return { missing: "data" };
   const block = await blockFile(`${b.lots}${blockOf(bbl)}.json`);
@@ -283,12 +284,14 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
   ]);
   const at: [number, number] | null = lot.lon != null && lot.lat != null ? [lot.lon, lot.lat] : null;
   // lotfacts for the home report; imported here, not at the top, since compare's loader imports this file.
-  const [planned, near, status, nearby, deeds] = await Promise.all([
+  const showUtil = utilitiesOn(opts.preview);
+  const [planned, near, status, nearby, deeds, internet] = await Promise.all([
     at && foot ? plannedNear(bbl, at[0], at[1]).catch(() => null) : Promise.resolve(null),
     import("../compare/data.server").then((m) => m.lotNear(bbl, at)).catch(() => null),
     lotStatus(bbl).catch(() => null),
     at && (lot.u ?? 0) >= 6 ? nearbyRows(b.m.files?.nearby, at).catch(() => null) : Promise.resolve(null),
     lotDeeds(bbl).catch(() => null),
+    showUtil ? lotInternet(bbl).catch(() => null) : Promise.resolve(null),
   ]);
   const subway = at ? await subwayAt(at, near?.station?.id, near?.station?.m).catch(() => null) : null;
   const tr = lot.t ? pl?.tract[lot.t] : undefined;
@@ -312,6 +315,9 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
     near,
     status,
     subway,
+    utilities: showUtil
+      ? { internet: internet ? internetView(internet) : null, energy: energyView(status?.energy), nycha: housingKind(lot) === "public", homes: housingKind(lot) !== "none" }
+      : null,
     map: tiles && lot.lon != null && lot.lat != null ? streetMapSrc(bbl, tiles, b.lots) : null,
     meta: { ...h, refreshed: b.m.refreshed_at },
   };
@@ -321,7 +327,14 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
   const life = events.length >= 3 ? { events, through: deeds?.through ?? null, loans: moreLoans(deeds?.lot) } : null;
   const sale = deeds?.lot?.sales?.find((x) => x[1] > 1000);
   const lastDeed = sale ? { d: sale[0], usd: sale[1], lots: sale[2], part: sale[3] != null && sale[3] < 100 } : null;
-  return { ...view, home: homeOf(view, nearby, deeds?.lot ?? null), life, lastDeed };
+  const home = homeOf(view, nearby, deeds?.lot ?? null);
+  const u = view.utilities;
+  if (u) {
+    // The basics row names the best internet on the block and the energy grade; #utilities has the rest.
+    const net = u.internet ? internetCell(u.internet) : null;
+    home.basics = { ...home.basics, ...(net ? { internet: net } : {}), ...(u.energy ? { energy: energyCell(u.energy) } : {}) };
+  }
+  return { ...view, home, life, lastDeed };
 }
 
 /** The lot's deeds and loans from the lotdeeds set (one file per tax block), and the day ACRIS records run through. */
@@ -354,6 +367,17 @@ async function subwayAt(at: [number, number], homeId?: string, homeM?: number): 
   if (!path) return null;
   const ix = await immutable(path, () => json<SubwayIndex>(path));
   return ix ? subwayFacts(ix, at, homeId, homeM) : null;
+}
+
+/** Internet on the lot's 2020 census block (broadband set, one file per tax block), or null when the set or lot isn't there. */
+async function lotInternet(bbl: string): Promise<BlockInternet | null> {
+  const dir = (await manifest("broadband").catch(() => undefined))?.files?.lots;
+  if (!dir) return null;
+  const path = `${dir}${blockOf(bbl)}.json`;
+  const f = await immutable(path, () => json<{ as_of?: string | null; cb?: Record<string, Offer[]>; lots?: Record<string, string> }>(path));
+  const cb = f?.lots?.[bbl];
+  const offers = cb ? f?.cb?.[cb] : undefined;
+  return offers ? { as_of: f?.as_of ?? null, offers } : null;
 }
 
 /** The lot's facts from the lotstatus set (one file per tax block), or null when the set or lot isn't there. */

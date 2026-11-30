@@ -1,6 +1,7 @@
 // The command line: ask in plain words, see how the question was understood as one editable line.
 // The parse line is drawn from URL state, never from the question text, so changing the year,
 // lens or layers rewrites it at once. ⌘K focuses the query from anywhere.
+import { addressInPlace, inSeveralBoroughs } from "../../lib/addressTail";
 import { measuresAsked, placeOf, shownPlace, stackOnto } from "../../lib/stack";
 import { measuresOf } from "../../lib/profileRef";
 import { PEOPLE_RE } from "../../lib/people";
@@ -117,7 +118,9 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
         // Not in our address points (a number inside a building's range, like "341 8th Ave", or "1000
         // Richmond Terrace" whose points are 1000A to 1000V): the city's geocoder, this very address only (QA-198).
         .then(async (j: { data: AddressHit[] }) => j.data?.length ? j.data : cityHits(q, await geocodeAll(q).catch(() => [])))
-        .then((h) => { if (!ctl.signal.aborted) { setHits(h); setActive(0); } })
+        // The same address in two boroughs: nothing highlighted, so Enter asks which instead of
+        // opening the first (89 E 42nd St is Grand Central in Manhattan and a house in Brooklyn).
+        .then((h) => { if (!ctl.signal.aborted) { setHits(h); setActive(inSeveralBoroughs(h.map((x) => x.label)) ? -1 : 0); } })
         .catch(() => {});
     }, 150);
     return () => { clearTimeout(t); ctl.abort(); };
@@ -183,6 +186,9 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     // A question about addresses ("compare 350 5th Ave with 1 Stuyvesant Oval", "who owns 1 Broadway")
     // goes to Ask, which finds the buildings (lib/askLocal): not the address search, not the map parse.
     // So does the owner of a building asked by its name ("who is the landlord of Stuyvesant Town", QA-210).
+    // An address with its neighborhood after it ("8911 Merrick Blvd Jamaica") is just the address, in that borough.
+    const inPlace = places ? addressInPlace(text, places) : undefined;
+    if (inPlace) text = inPlace;
     if ((forceAsk && !looksLikeAddress(text)) || asksAboutAddress(text) || namedBuilding(text) || ownerOfName(text)) { setNote(null); return onAsk(text.trim()); }
     // A ZIP code alone ("11216", "zip 11216") opens its page.
     const zip = zipOnly(text);
@@ -228,7 +234,14 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       // "311 complaints" reads as house 311 on a street called Complaints. With no such address and a
       // measure the parse knows, it goes on as a question below instead of a dead end.
       const asked = !own && !found.length && parseQuestion(text, places, shownPlace(search, places)).understood;
-      if (!own && !found.length && !asked) return setNote(`We couldn't find ${typed} in the city's address points. Check the number and the street, or add the borough.`);
+      if (!own && !found.length && !asked) {
+        // A slip in the street ("350 Fith Ave"): the closest addresses to pick from, never opened as if found.
+        const near = await fetch(`/api/v1/search?fuzzy=1&q=${encodeURIComponent(text)}`)
+          .then((r) => (r.ok ? (r.json() as Promise<{ data?: AddressHit[] }>) : { data: [] }))
+          .then((j) => j.data ?? [], () => [] as AddressHit[]);
+        if (near.length) { setHits(near); setActive(-1); return setNote(`We couldn't find ${typed} exactly. Did you mean one of these?`); }
+        return setNote(`We couldn't find ${typed} in the city's address points. Check the number and the street, or add the borough.`);
+      }
       if (asked) setNote(null);
       else if (own || found.length > 1) {
         // The same address in several boroughs: ask which, with each one to pick.

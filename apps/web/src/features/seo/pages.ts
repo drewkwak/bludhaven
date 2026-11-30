@@ -87,11 +87,11 @@ export function buildingSeo(site: Site | undefined, v: BuildingView): PageSeo {
   const records = [
     hpd ? `${count(hpd)} HPD ${hpd === 1 ? "violation" : "violations"}` : "",
     dob ? `${count(dob)} DOB and ECB violations` : "",
-    r311 ? `${count(r311)} 311 ${r311 === 1 ? "request" : "requests"}` : "",
+    r311 ? `${count(r311)} ${r311 === 1 ? "request" : "requests"} to 311` : "",
   ].filter(Boolean);
   const description = [
     `${name}${where ? ` in ${where}` : ""}: ${/^[aeiou]/i.test(what) ? "an" : "a"} ${what}.`,
-    lot.o ? `Owner: ${prettyOwner(lot.o)}${v.owner && v.owner.n > 1 ? `, with ${count(v.owner.n - 1)} other lots` : ""}.` : "",
+    lot.o ? `Owner: ${prettyOwner(lot.o)}${v.owner && v.owner.n > 1 ? `, with ${count(v.owner.n - 1)} other lots.` : prettyOwner(lot.o).endsWith(".") ? "" : "."}` : "",
     records.length ? `${records.join(", ")} since 2010.` : "Violations, complaints, permits and sales since 2010.",
     rent ? `Tract median rent ${usd(rent.v!, rent.m)} (${rent.period}).` : "",
   ].filter(Boolean).join(" ");

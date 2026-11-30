@@ -20,6 +20,9 @@ export interface Basics {
   landlord?: { name: string; href: string; sub: string } | null;
   /** Direct sun on the shortest day, worked out in the browser: always shown, so sunlight is found without hunting. */
   sun?: { top: number; ground: number; floors: number; buildings?: number } | null;
+  /** The best internet on the block and the energy grade (utilityWords.ts), each linking to the page's #utilities. */
+  internet?: { v: string; sub: string } | null;
+  energy?: { v: string; sub: string } | null;
 }
 
 /** Headlines before the phone's stage slot. */
@@ -77,6 +80,8 @@ export function HomeReport({
     basics.landlord
       ? { k: "landlord", v: basics.landlord.name, sub: basics.landlord.sub, href: basics.landlord.href }
       : null,
+    basics.internet ? { k: "internet", ...basics.internet, href: "#utilities" } : null,
+    basics.energy ? { k: "energy", ...basics.energy, href: "#utilities" } : null,
   ].filter((x): x is { k: string; v: string; sub: string; href?: string; on?: () => void } => !!x);
   const list = (part: Headline[], from: number) =>
     part.length ? (
