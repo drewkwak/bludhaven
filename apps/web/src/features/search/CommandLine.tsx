@@ -343,6 +343,16 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     const spot = found?.spot;
     // Words after the name ("at night") are still the question's (QA-229).
     const there = found ? parseQuestion(`${named!.rest} ${found.extra}`.trim(), places, found.spot) : undefined;
+    // Asked about the area around the name ("is it safe near the Empire State Building"), the question
+    // Ask answers for a neighborhood goes to Ask, which reads it for the name's neighborhood (QA-220/222),
+    // rather than a tract's profile under a map of complaints.
+    const hood = spot && named!.by !== "in" ? places!.nta[places!.tract[spot.id]?.[1] ?? ""]?.[0] : undefined;
+    if (hood) {
+      const asked = `${named!.rest} ${found!.extra}`.replace(/[?.!\s]+$/, "").trim();
+      const qs = await import("../../lib/questions");
+      const inHood = `${asked} in ${hood}`;
+      if (asked && qs.asksFirst(inHood, parseQuestion(inHood, places), boot.root.datasets)) { setNote(null); return onAsk(text.trim()); }
+    }
     if (spot && there?.understood && !there.compare && !measuresAsked(there)) {
       trackQuestion("parse", text, `tract:${spot.id}`);
       setNote(null);

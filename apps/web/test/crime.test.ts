@@ -4,10 +4,12 @@ import {
   incidentsIn,
   monthOf,
   perYear,
+  placeAsked,
   violenceAsked,
   violencePins,
   type Incident,
 } from "../src/lib/crime";
+import type { Places } from "../src/lib/data";
 
 describe("crime questions", () => {
   test("a breakdown by type is asked in the words people use", () => {
@@ -62,5 +64,27 @@ describe("murders in a place", () => {
       ["Kind of place not recorded", "Fatal · 2 people shot"],
     );
     expect(monthOf("2025-07")).toBe("July 2025");
+  });
+});
+
+describe("the place asked about, whole", () => {
+  const places = {
+    tract: {},
+    borough: { "3": ["Brooklyn", -73.95, 40.65] },
+    nta: {
+      BK0301: ["Bedford-Stuyvesant (West)", "Brooklyn", -73.95, 40.68],
+      BK0302: ["Bedford-Stuyvesant (East)", "Brooklyn", -73.93, 40.68],
+      BK0401: ["Bushwick (West)", "Brooklyn", -73.92, 40.70],
+    },
+    zip: {},
+  } as unknown as Places;
+  const west = [{ kind: "nta" as const, id: "BK0301" }];
+  test("a name over two neighborhoods keeps both, though the query carried one", () => {
+    expect(placeAsked(west, "what sort of crimes in Bedford-Stuyvesant", places).map((e) => e.id)).toEqual(["BK0301", "BK0302"]);
+  });
+  test("a question about another place, or none, leaves the entity alone", () => {
+    expect(placeAsked(west, "what sort of crimes in Bushwick", places)).toBe(west);
+    expect(placeAsked(west, "what sort of crimes", places)).toBe(west);
+    expect(placeAsked(west, undefined, places)).toBe(west);
   });
 });

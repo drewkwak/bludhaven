@@ -322,11 +322,12 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   const violenceAt = violenceT ? search.query!.entities : undefined;
   const violenceKey = violenceAt && `${violenceT}:${violenceAt.map((e) => `${e.kind}:${e.id}`).join()}`;
   const violencePinsV = useAsync(violenceT && violenceAt ? async () => {
-    const [{ violenceIn }, { ntasOf, placeName }, { violencePins }] = await Promise.all([import("../place/Violence"), import("../place/CrimeKinds"), import("../../lib/crime")]);
-    const d = await violenceIn(boot, violenceT, ntasOf(violenceAt, places));
-    const name = placeName(violenceAt, places);
+    const [{ violenceIn }, { ntasOf, placeName }, { violencePins, placeAsked }] = await Promise.all([import("../place/Violence"), import("../place/CrimeKinds"), import("../../lib/crime")]);
+    const at = placeAsked(violenceAt, search.q, places);
+    const d = await violenceIn(boot, violenceT, ntasOf(at, places));
+    const name = placeName(at, places);
     return d ? violencePins(d.rows, violenceT, name === "the city" ? "citywide" : `in ${name}`, d.from) : undefined;
-  } : null, [violenceKey, !!places]).data;
+  } : null, [violenceKey, search.q, !!places]).data;
   const pins0 = useAsync(pinCat ? async () => {
     const m = await loadManifest(boot.root, boot.datasets, "businesses");
     const f = m?.files;
