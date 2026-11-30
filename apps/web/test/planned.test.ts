@@ -186,3 +186,14 @@ test("the sun headline and the Sunlight box grade a home the same way, and a man
   );
   expect(sunHeadline("1008350041", { top: 9, ground: 8, up: 9.25, buildings: 1 })!.body).not.toContain("Measured");
 });
+
+test("the sun line, worked out late, goes last and never reorders the report (QA-190)", async () => {
+  const { pickHeadlines, sunHeadline, withSun } = await import("../src/features/dossier/headlineSun");
+  const row = (key: string, score: number) => ({ key, tone: "worse" as const, tag: key, title: key, body: "", score });
+  const before = pickHeadlines([row("rats", 90), row("hazards", 80), row("vacate", 70)]);
+  const sunny = sunHeadline("1009720001", { top: 9, ground: 8, up: 9.25 })!;
+  expect(withSun(before, sunny).map((h) => h.key)).toEqual(["rats", "hazards", "vacate", "sun"]);
+  const full = pickHeadlines(["a", "b", "c", "d", "e", "f"].map((k, i) => ({ ...row(k, 90 - i), tone: "typical" as const })));
+  expect(withSun(full, sunHeadline("1009720001", { top: 6, ground: 1.5, up: 9.5 }))).toEqual(full);
+  expect(withSun(full, null)).toEqual(full);
+});

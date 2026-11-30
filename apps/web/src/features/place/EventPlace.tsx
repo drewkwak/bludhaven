@@ -157,6 +157,14 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
       {GRADED[ev.dataset] ? <Grades dataset={GRADED[ev.dataset]!} id={id} level={lvl} year={ev.year} /> : null}
       {ev.dataset === "restaurants" ? <Restaurants id={id} level={lvl} places={places} /> : null}
       {BUILDING_RECORDS.has(ev.dataset) && lvl !== "nta" ? <Buildings id={id} level={lvl} dataset={ev.dataset} /> : null}
+      {/* Counts click through to their records (Andrew): where no building page holds them, the
+          publisher's own table is one click away, rather than a number with nothing behind it. */}
+      {!BUILDING_RECORDS.has(ev.dataset) && ev.dataset !== "restaurants" && details?.[ev.dataset]?.sourceUrl ? (
+        <p {...stylex.props(s.mth)}>
+          <a href={details[ev.dataset]!.sourceUrl} target="_blank" rel="noreferrer" {...stylex.props(s.bldg)}>See every record in the city's own table →</a>{" "}
+          {details[ev.dataset]!.source.split(" (")[0]} publishes each one; this count adds up the ones that fall in this {lvl === "zip" ? "ZIP code" : lvl === "nta" ? "neighborhood" : "census tract"}.
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -168,7 +176,7 @@ function perOf(den: string | undefined, dataset: string): Per {
 }
 
 /** Datasets filed against a building: their panel names the buildings behind the count. */
-const BUILDING_RECORDS = new Set(["hpd", "hpdcomplaints", "litigations", "evictions", "dobviol", "dobcomplaints", "ecb", "dob", "dobfilings", "dobbispermits", "dobbisjobs", "cofo", "sales"]);
+const BUILDING_RECORDS = new Set(["311", "hpd", "hpdcomplaints", "litigations", "evictions", "dobviol", "dobcomplaints", "ecb", "dob", "dobfilings", "dobbispermits", "dobbisjobs", "cofo", "sales"]);
 const BUILDINGS_SHOWN = 8;
 
 /**

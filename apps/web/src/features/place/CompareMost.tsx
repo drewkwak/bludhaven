@@ -32,6 +32,8 @@ const st = stylex.create({
   v: { display: "grid", rowGap: "1px", textAlign: "end", minWidth: 0 },
   // The measure's name gets the row's full width; the places' values sit beneath it in equal columns.
   span: { gridColumn: "1 / -1" },
+  // A sentence under a row wraps, so the panel never grows to fit it (QA-191).
+  note: { whiteSpace: "normal", margin: 0, paddingBlockEnd: "7px", paddingInline: "2px" },
 });
 /** The datasets the renter rows already show, so the "also differs" list doesn't repeat them. */
 const SHOWN = new Set(["rent", ...RENTER_FACTS.map((f) => f.dataset)]);
@@ -193,7 +195,7 @@ export function CompareMost({
                   ))}
                 </button>
                 {d.rent.some((v) => v == null) ? (
-                  <p {...stylex.props(s.sub)}>
+                  <p {...stylex.props(s.sub, st.note)}>
                     No census median for {shown.filter((_, i) => d.rent![i] == null).join(" and ")}: too few sampled homes, or rents above its top bracket.
                   </p>
                 ) : null}

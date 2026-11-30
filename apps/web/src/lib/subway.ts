@@ -177,8 +177,9 @@ export function subwayFacts(
 
 /** "8 am", "5 pm", "midnight". */
 export const hourName = (h: number) => (h === 0 ? "midnight" : h === 12 ? "noon" : h < 12 ? `${h} am` : `${h - 12} pm`);
-/** GTFS route ids as riders say them: "GS" is the 42 St Shuttle, "FS" the Franklin Av Shuttle, "H" the Rockaway Park Shuttle. */
-export const routeLabel = (r: string) => (r === "GS" || r === "FS" || r === "H" ? "S" : r.replace(/X$/, ""));
+/** GTFS route ids as riders say them: "GS" is the 42 St Shuttle, "FS" the Franklin Av Shuttle, "H" the Rockaway Park Shuttle, "SI" the Staten Island Railway. */
+export const routeLabel = (r: string) =>
+  r === "GS" || r === "FS" || r === "H" ? "S" : r === "SI" || r === "SIR" ? "Staten Island Railway" : r.replace(/X$/, "");
 /** "the A", "the A and C", "the A, C and E". */
 export function theLines(rs: string[]) {
   const u = [...new Set(rs.map(routeLabel))];

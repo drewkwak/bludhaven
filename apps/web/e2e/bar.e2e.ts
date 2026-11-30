@@ -162,6 +162,15 @@ test("a flood question from a building page opens its flood risk first (QA-88)",
   await expect(page.getByRole("heading", { level: 1 })).not.toContainText("another home");
 });
 
+for (const [q, at] of [["will it flood here", "flood"], ["good schools nearby", "schools"], ["flood risk", "flood"], ["schools", "schools"]] as const)
+  test(`"${q}" on a building page is about that building (QA-194)`, async ({ page }) => {
+    await open(page, "/b/1009720001");
+    const box = page.getByRole("searchbox", { name: /^Ask about / });
+    await box.fill(q);
+    await box.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`/compare\\?.*lot%3A1009720001.*at=${at}`), { timeout: 30_000 });
+  });
+
 test("a school-zone question from a building page opens its school zones first (QA-88)", async ({ page }) => {
   await open(page, "/b/1009720001");
   const box = page.getByRole("searchbox", { name: /^Ask about / });
@@ -263,6 +272,19 @@ test("'Williamsburg vs Bushwick' leads with what a renter weighs, Bushwick as on
   await expect(v).not.toContainText(/Bushwick \((West|East)\)/);
   await expect(v.getByRole("listitem").first()).toContainText(/Median rent|Serious crimes reported/);
   await readsClean(page, "Williamsburg vs Bushwick");
+  // A long one-line note under a row (like "No census median for …") never widens the list past the
+  // panel, which cut off the last place's column (QA-191).
+  const list = v.getByRole("list", { name: "Side by side" });
+  const fits = await list.evaluate((ol) => {
+    const sub = ol.querySelector("li span span:nth-child(2)");
+    const p = document.createElement("p");
+    p.className = sub?.className ?? "";
+    p.textContent = "No census median for somewhere: ".repeat(12);
+    ol.querySelector("li")!.appendChild(p);
+    const panel = ol.closest("aside")!;
+    return ol.querySelector("li")!.getBoundingClientRect().right <= panel.getBoundingClientRect().right + 1;
+  });
+  expect(fits).toBe(true);
 });
 
 test("'when's the cheapest time to rent in Astoria?' names the month, the gap and when to start looking", async ({

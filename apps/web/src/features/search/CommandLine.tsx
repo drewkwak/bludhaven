@@ -7,7 +7,8 @@ import { PEOPLE_RE } from "../../lib/people";
 import { relateQuery } from "../../lib/measures";
 import { BackButton } from "../shell/BackButton";
 import * as stylex from "@stylexjs/stylex";
-import { asksHere, type Here } from "../../lib/handoff";
+import type { Here } from "../../lib/handoff";
+import { aboutPage } from "../../lib/aboutPage";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -144,7 +145,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     picked.current = text;
     addRecent(text);
     // "Are there bedbugs at this address?" asked from a building page: about that building.
-    if (here && asksHere(text)) { setNote(null); return onAsk(text.trim()); }
+    if (aboutPage(text, here, places)) { setNote(null); return onAsk(text.trim()); }
     // "Is Greenpoint toxic?": a question a listed study answers opens the study (features/studies/cards).
     const study = looksLikeAddress(text) ? undefined : studyAsked(text);
     if (study) { trackQuestion("parse", text); setNote(null); return pageLoad(studyHref(study.slug)); }

@@ -145,6 +145,7 @@ describe("subway facts and headlines", () => {
     expect(f.delays).toEqual([{ route: "7", d: IX.lines["7"]!, rank: 1, of: 24 }]);
     expect(f.crowd).toMatchObject({ peakHour: 8, rank: 63, of: 63 });
     expect(theLines(["A", "C", "E"])).toBe("the A, C and E");
+    expect(theLines(["SI"])).toBe("the Staten Island Railway");
   });
   test("each fact turns into a headline only past its threshold", () => {
     const h = subwayCandidates("4000010001", f);

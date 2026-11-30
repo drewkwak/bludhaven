@@ -79,3 +79,13 @@ export function pickHeadlines(all: Headline[], n = 6, maxWorse = 4): Headline[] 
   }
   return out;
 }
+
+/**
+ * The sun line arrives seconds after the page (QA-190), so it never reorders the list someone is
+ * reading: it goes last. A plain one only fills a free row; good or bad news is added even then.
+ */
+export function withSun(items: Headline[], sun: Headline | null, n = 6): Headline[] {
+  if (!sun) return items;
+  if (sun.tone === "typical" && items.length >= n) return items;
+  return [...items, sun];
+}
