@@ -3,7 +3,7 @@
 // better): move the car now, cleaning within hours, free for longer.
 export const curb = {
   /** By CurbState: 0 cleaning now, 1 soon, 2 free. */
-  tone: ["#f2a29a", "#e6d39a", "#9fd6a8"],
+  tone: ["#f2a29a", "#f4cc62", "#74d9d0"],
   /** The curb picked: drawn over the rest. */
   picked: "#ffffff",
   casing: "#13181e",

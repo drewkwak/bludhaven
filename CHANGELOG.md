@@ -5,6 +5,12 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 13:20 — Bedbug counts by tract are exact again
+
+- One building that reports hundreds of thousands of units with bedbugs made every tract's count
+  round to steps of 13, so small counts became 0. Bushwick showed a third fewer units with bedbugs than
+  it has. A place that far above the rest is now capped and held out of totals, and every other place
+  keeps its exact count.
 ## 2026-11-30 12:20 — Follow-ups keep what you asked about
 
 - A follow-up keeps the topic as well as the place. "Why?" after "is Bushwick safe" asks "why is Bushwick safe". "At night", "last year", "where exactly", "is that normal" and "more" ask the last question again with those words. "What about Bed-Stuy" asks the same question there, and "compare to Greenpoint" asks it of both places. "Last year" or "at night" stays on for the next follow-ups until another time is asked.
