@@ -32,7 +32,8 @@ export function cornerReadings(a: string, b: string): string[] {
       return [x, `${x} Avenue`, `${x} Street`, `East ${x} Street`, `West ${x} Street`];
     // East or West and a bare number ("W 42nd") is a street.
     if (/^(?:e|w|east|west)\.?\s+\d+(st|nd|rd|th)?$/i.test(x)) return [x, `${x} Street`];
-    if (/^[a-z][a-z' .-]+$/i.test(x)) return [x, `${x} Avenue`, `${x} Street`];
+    // A bare name: an avenue or a street, and a street split East and West ("Houston" is East or West Houston Street).
+    if (/^[a-z][a-z' .-]+$/i.test(x)) return [x, `${x} Avenue`, `${x} Street`, `East ${x} Street`, `West ${x} Street`];
     return [x];
   };
   const keys: string[] = [];
@@ -44,7 +45,10 @@ export function cornerReadings(a: string, b: string): string[] {
       keys.push(cornerKey(`${ave.trim()} Avenue`, y));
   }
   keys.push(...cornerKeys(a, b));
-  for (const x of more(a)) for (const y of more(b)) keys.push(cornerKey(x, y));
+  // Every pair of readings, the readings closest to what was typed first, so the cap never cuts those.
+  const [xs, ys] = [more(a), more(b)];
+  const pairs = xs.flatMap((x, i) => ys.map((y, j) => ({ k: cornerKey(x, y), r: i + j })));
+  keys.push(...pairs.sort((p, q) => p.r - q.r).map((p) => p.k));
   return [...new Set(keys)];
 }
 
