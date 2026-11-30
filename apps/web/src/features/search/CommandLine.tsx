@@ -1,7 +1,7 @@
 // The command line: ask in plain words, see how the question was understood as one editable line.
 // The parse line is drawn from URL state, never from the question text, so changing the year,
 // lens or layers rewrites it at once. ⌘K focuses the query from anywhere.
-import { stackOnto } from "../../lib/stack";
+import { measuresAsked, placeOf, stackOnto } from "../../lib/stack";
 import { measuresOf } from "../../lib/profileRef";
 import { relateQuery } from "../../lib/measures";
 import { BackButton } from "../shell/BackButton";
@@ -15,7 +15,8 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { Link, TextButton } from "@bludhaven/ui";
-import type { ViewSearch } from "@bludhaven/schema";
+import type { LayerId, ViewSearch } from "@bludhaven/schema";
+import { LAYER_INFO } from "@bludhaven/catalog";
 import type { Boot } from "../../lib/boot";
 import { loadManifest, type Places } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
@@ -137,6 +138,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
 
   const submit = async (text: string, forceAsk = false) => {
     if (!text.trim()) return;
+    // A question sent closes the business suggestions under it until the next keystroke (QA-153).
+    picked.current = text;
     addRecent(text);
     // "Are there bedbugs at this address?" asked from a building page: about that building.
     if (here && asksHere(text)) { setNote(null); return onAsk(text.trim()); }
@@ -201,7 +204,16 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       setNote(null);
       return onPlace(a, { q: a.name });
     }
-    const p = parseQuestion(text, places);
+    // The place on screen, for "here" and "my block" (QA-146): the one selected area, else the focus.
+    const shown = ((): Parsed["place"] => {
+      const ref = search.sel.length === 1 ? search.sel[0] : search.focus && !search.focus.includes("+") && !search.focus.includes(",") ? search.focus : undefined;
+      const [kind, id] = (ref ?? "").split(":") as [string, string | undefined];
+      const t = kind === "tract" && id ? places?.tract[id] : undefined;
+      if (t) return { kind: "tract", id: id!, name: `${t[0]}, ${t[2]}`, center: [t[3], t[4]] };
+      const n = kind === "nta" && id ? places?.nta[id] : undefined;
+      return n ? { kind: "nta", id: id!, name: n[0], center: [n[2], n[3]] } : undefined;
+    })();
+    const p = parseQuestion(text, places, shown);
     // "Who lives here", "ethnic makeup": the place's People here block (census race and origin).
     if (PEOPLE_RE.test(text) && !Object.keys(p.patch).length) {
       const named = p.place && p.place.kind !== "address" && p.place.kind !== "borough" ? `${p.place.kind}:${p.place.id}` : undefined;
@@ -242,7 +254,10 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       // The box empties for the next search; the chips under it now name each one.
       setQ("");
       input.current?.blur();
-      return nav({ query: relateQuery(stacked.refs), focus: stacked.focus, sel: [], q: text, rank: undefined }, { push: true });
+      nav({ query: relateQuery(stacked.refs), focus: stacked.focus, sel: [], q: text, rank: undefined }, { push: true });
+      // Never dropped without a word: past the cap, say which ones aren't on.
+      if (stacked.dropped) setNote(`Four at once is the most, so ${listOf(stacked.dropped.map(refName))} ${stacked.dropped.length === 1 ? "isn't" : "aren't"} on. Take one off with its ×, then search again.`);
+      return;
     }
     const steps = nextSteps(p, search.steps, /\b(rent|rents|price|prices|cost|change|rose)\b/i.test(text));
     if (steps) {
@@ -260,8 +275,15 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     trackQuestion("parse", text, p.place && ["tract", "nta", "zip", "borough"].includes(p.place.kind) ? `${p.place.kind}:${p.place.id}` : undefined);
     // A new question replaces the view: nothing from an earlier question lingers (lib/viewState).
     // With a place, the question and the place are one step in history.
-    if (p.place) return onPlace(p.place, { ...p.patch, q: text });
-    nav({ ...p.patch, q: text }, { push: true, fresh: true });
+    // Several measures with no neighborhood to line them up in (a borough, the city): the first is on
+    // the map, and the note says so and how to see them all, so none is dropped silently.
+    const several = measuresAsked(p);
+    // A measure asked with no place named is about the place on screen (QA-156): "rats" with Astoria
+    // selected is Astoria's rats, so the next measure stacks there instead of the city starting over.
+    const at = placeOf(p, shown);
+    if (at) onPlace(at, { ...p.patch, q: text });
+    else nav({ ...p.patch, q: text }, { push: true, fresh: true });
+    if (several) setNote(`Showing ${refName(several[0]!)} only. To see ${listOf(several.map(refName))} side by side, ask about one neighborhood, like "${several.map(refName).join(", ")} in Astoria".`);
   };
 
   // A "try one" example elsewhere on the page (features/brief) runs here, as if typed.
@@ -465,6 +487,13 @@ function listAt(el: HTMLElement, own: boolean): { left: number; top: number; wid
 const PEOPLE_RE = /\b(who lives|who live|ethnic\w*|ethnicity|race|races|racial|demographic\w*|diversity|hispanic|latino|latinx|people here|who are the people)\b/i;
 
 /** Scrolls to the People here block once it is drawn (it reads the census file first). */
+/** "rat inspections", "311 service requests (noise)": a measure in a few words, for notes. */
+function refName(r: { dataset: string; cat?: string }) {
+  const name = (LAYER_INFO[r.dataset as LayerId]?.name ?? r.dataset).toLowerCase();
+  return r.cat ? `${name} (${r.cat.replace(/-/g, " ")})` : name;
+}
+const listOf = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+
 function showPeople() {
   let n = 0;
   const look = () => {

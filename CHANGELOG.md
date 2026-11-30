@@ -8,6 +8,30 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 ## 2026-11-30 00:20 — The sun view's notes no longer cover a tall building on a phone
 
 On a phone the 3D drawing now starts below the notes block, so a tall building like the Empire State Building is never drawn behind them. When a planned building would cost a floor the most sun, that floor gets its own lane under the drawing, so the "Would cost floor 9 about 1½ hours" on its card can be checked against the lanes (QA-161).
+## 2026-11-29 22:58 — "Here" answers without Ask; a blank answer leaves the city plain
+
+- "Highest noise complaints here" with a tract selected ranks noise in that tract's neighborhood
+  from the bar, with no model call, so it answers at the daily limit too (QA-146). "Here", "my
+  block" and "near me" mean the one selected area, else the focus.
+- An Ask answer that draws nothing (a refusal, the daily limit, a subject the data doesn't hold)
+  leaves the city plain instead of the default rent map, which read as the answer.
+- A question sent closes the business suggestions under the bar (QA-153).
+- A search naming several measures stacks every one: "rats, noise and heat in Bed-Stuy" lines up all
+  three there, not only rats (QA, Re-test 35). Past four, the bar names the ones left off; with no
+  neighborhood named, it says only the first is on and how to see them all.
+- "What's unusual about Bed-Stuy" is answered about Bed-Stuy: a neighborhood in parts gets its
+  profile, and the city's standouts come up only when no place is named (QA-158).
+- A measure typed alone is about the place on screen: "rats" with Astoria selected shows Astoria's
+  rats, and "noise complaints" next stacks beside it instead of the city starting over (QA-156).
+
+## 2026-11-29 22:02 — Smoke shops, laundries and every licensed business type as dots (ADR 0030)
+
+"Smoke shops in Bed-Stuy" shaded tracts by a count of tobacco licenses. A list of places now draws
+as the places: each business DCWP licenses in the category is a dot, bright while its license is
+active, and a click opens its card (name, address, license status, its page). Shading by count is
+a toggle in the key, off by default. The businesses set publishes one file per license category,
+and Ask's catalog lists every category, not only the dozen the dcwp cube keeps. For tobacco and
+vape the key says plainly that most smoke shops in the city sell without a license.
 
 ## 2026-11-29 22:20 — Sunlight and 3D are easier on a phone
 

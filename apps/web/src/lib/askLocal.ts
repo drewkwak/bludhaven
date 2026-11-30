@@ -186,7 +186,14 @@ export async function namedProfileQuery(q: string, boot: Boot): Promise<Query | 
   if (!geo?.files?.places) return undefined;
   const p = parseQuestion(q, await loadPlaces(geo));
   const k = p.place?.kind;
-  return p.place && !p.compare && (k === "nta" || k === "tract") && !p.place.id.includes("+") ? profileQuery({ kind: k, id: p.place.id }) : undefined;
+  // A neighborhood in parts ("Bed-Stuy" is BK0301+BK0302) has a profile per part: the first (QA-158).
+  return p.place && !p.compare && (k === "nta" || k === "tract") ? profileQuery({ kind: k, id: p.place.id.split("+")[0]! }) : undefined;
+}
+
+/** Whether a question names a place the parser knows. */
+async function placeNamed(q: string, boot: Boot): Promise<boolean> {
+  const geo = await loadManifest(boot.root, boot.datasets, "geo");
+  return !!(geo?.files?.places && parseQuestion(q, await loadPlaces(geo)).place);
 }
 
 /** "Is crime going up in my neighborhood?": one place's yearly count, the latest year against before (features/place/PlaceTrend). */
@@ -584,7 +591,8 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
   if (season) return { kind: "query", query: season };
   const named = asksProfile(q) ? await namedProfileQuery(q, c.boot).catch(() => undefined) : undefined;
   if (named) return { kind: "query", query: named };
-  const odd = c.boot.root.datasets.standouts ? strangeQuery(q) : undefined;
+  // The city's standouts only for a question about no place: "unusual about Bed-Stuy" is Bed-Stuy's (QA-158).
+  const odd = c.boot.root.datasets.standouts && !(await placeNamed(q, c.boot)) ? strangeQuery(q) : undefined;
   if (odd) return { kind: "query", query: odd };
   // "What changed this month": every dataset's latest month against the same month before (monthly
   // set); without it, the nightly scan's findings page.
