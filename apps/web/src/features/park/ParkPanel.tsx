@@ -8,6 +8,7 @@ import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import type { AspSide } from "@bludhaven/schema/asp";
 import {
   aspVerdict,
@@ -25,6 +26,7 @@ import { parkPlace } from "../../lib/parkPlace";
 import type { Boot } from "../../lib/boot";
 import { findSpot, type Spot } from "./load";
 import { useNyNow } from "./now";
+import { CurbAnswer } from "./Curbs";
 import { pickCurb, useCurbView } from "./store";
 
 const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1);
@@ -85,6 +87,12 @@ export default function ParkPanel({
   const sideOf = (order: string, rules: AspSide[6]) => v.sides.find((sd) => sd[0] === order && sd[6] === rules) ?? null;
   return (
     <section aria-label="Is my car OK here?" {...stylex.props(p.panel)}>
+      {v.picked ? (
+        // On a phone the card over the short map stops at the verdict; the whole answer is here.
+        <div {...stylex.props(p.phoneOnly)}>
+          <CurbAnswer side={v.picked} now={now} full />
+        </div>
+      ) : null}
       <h2 {...stylex.props(p.h2)}>Is my car OK here?</h2>
       <p {...stylex.props(p.lede)}>
         Street cleaning on every curb with a sign, for right now. Find where you parked, then tap your side of the
@@ -195,6 +203,7 @@ function Now({ rules, now }: { rules: AspSide[6]; now: NyTime }) {
 }
 
 const p = stylex.create({
+  phoneOnly: { display: { default: "none", [media.phone]: "block" }, paddingBottom: space.s4, borderBottom: `1px solid ${color.rule}` },
   panel: {
     display: "flex",
     flexDirection: "column",

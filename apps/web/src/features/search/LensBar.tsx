@@ -169,30 +169,32 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
   const several = measuresOf(search.query);
   // NYC DOT's live cameras asked about alone: the chips say so, not the rent map under them (QA-137).
   const liveCams = search.layers.includes("trafficcams") && !primary && !search.layers.includes("rent") && !search.query && !search.steps.length;
-  const measureLabel = liveCams ? "live traffic cameras" : several
+  // Street cleaning (ADR 0033): the chips say so; where is wherever the map is, so no Where chip.
+  const parking = search.layers.includes("asp") && !primary && !search.layers.includes("rent") && !search.query && !search.steps.length;
+  const measureLabel = parking ? "street cleaning" : liveCams ? "live traffic cameras" : several
     ? // A count, not names: the measures' own names live in the panel (the presets aren't in the first
       // view), and a dataset's generic name ("bedbug reports") would disagree with them (QA-99).
       `${several.length} side by side`
     : search.net ? "a landlord's lots" : askedLabel ? askedLabel : primary
     ? `${lowerName(LAYER_INFO[primary]?.name ?? primary)}${ev?.catLabel ? ` · ${lowerName(ev.catLabel)}` : ""}`
     : r.lens === "change" ? `rent change ${r.basis === "nominal" ? "in nominal dollars" : "after inflation"}` : "median gross rent";
-  const whenLabel = liveCams ? "right now" : search.net && !search.query ? "latest registrations" : several ? "last three full years" : verdict ? "last 3 years" : primary || askedLabel ? (ev?.period ?? "latest full year") : r.lens === "change" ? `${per(r.from)} to ${per(r.year)}` : per(r.year);
+  const whenLabel = liveCams || parking ? "right now" : search.net && !search.query ? "latest registrations" : several ? "last three full years" : verdict ? "last 3 years" : primary || askedLabel ? (ev?.period ?? "latest full year") : r.lens === "change" ? `${per(r.from)} to ${per(r.year)}` : per(r.year);
   const rankLabel = search.rank ? (search.rank === "top" ? "highest first" : "lowest first") : undefined;
 
   return (
     <div {...stylex.props(s.bar, several && s.barWrap)} role="group" aria-label="The question, as chips">
       {several ? <StackChips refs={several} nav={nav} />
         : <Chip k="Measure" label={measureLabel} sections={measureSections} filter="Find a dataset"
-        clear={primary || r.lens !== "change" || search.cat ? () => go({ layers: ["rent", "boro"], lens: "change", cat: undefined }) : undefined} />}
+        clear={parking || primary || r.lens !== "change" || search.cat ? () => go({ layers: ["rent", "boro"], lens: "change", cat: undefined }) : undefined} />}
       {overlay && !primary ? <Chip k="With" label={lowerName(LAYER_INFO[overlay]!.name)} sections={() => []} clear={() => go({ layers: ["rent", "boro"] })} /> : null}
       {search.steps.map((st, i) => <StepChip key={i} i={i} step={st} steps={search.steps} go={go} />)}
-      <Chip k="Where" give label={focusName ?? lotName ?? (search.net && !search.query ? "where its lots are" : undefined) ?? `all five boroughs, by ${LEVEL_WORD[ev?.level ?? r.info.level] ?? ev?.level ?? r.info.level}`} sections={whereSections} filter="Type a neighborhood"
-        clear={focusName ? () => go({ focus: undefined, sel: [] }) : lotName ? () => go({ query: undefined, q: undefined }) : undefined} />
-      <Chip k="When" keep label={whenLabel} sections={several ? () => [] : whenSections} clear={search.year || search.from ? () => go({ year: undefined, from: undefined }) : undefined} />
+      {parking ? null : <Chip k="Where" give label={focusName ?? lotName ?? (search.net && !search.query ? "where its lots are" : undefined) ?? `all five boroughs, by ${LEVEL_WORD[ev?.level ?? r.info.level] ?? ev?.level ?? r.info.level}`} sections={whereSections} filter="Type a neighborhood"
+        clear={focusName ? () => go({ focus: undefined, sel: [] }) : lotName ? () => go({ query: undefined, q: undefined }) : undefined} />}
+      <Chip k="When" keep label={whenLabel} sections={several || parking ? () => [] : whenSections} clear={search.year || search.from ? () => go({ year: undefined, from: undefined }) : undefined} />
       {rankLabel ? <Chip k="Rank" label={rankLabel} sections={() => [{ items: [
         { key: "top", label: "Highest first", on: search.rank === "top", run: () => go({ rank: "top" }) },
         { key: "bottom", label: "Lowest first", on: search.rank === "bottom", run: () => go({ rank: "bottom" }) }] }]} clear={() => go({ rank: undefined })} /> : null}
-      {!search.q && !primary && !search.focus && !sel ? (
+      {!search.q && !primary && !search.focus && !sel && !parking ? (
         <button type="button" onClick={() => inputRef.current?.focus()} {...stylex.props(s.hint)}>or ask in your own words</button>
       ) : null}
     </div>
