@@ -1,0 +1,4 @@
+{
+  "reason": "The building page's street map moves and zooms (Andrew, Nov 30: \"why isn't this draggable?\"); /o shares the dossier chunk and sat on its limit.",
+  "routes": { "/o/$id": { "js": 1 } }
+}

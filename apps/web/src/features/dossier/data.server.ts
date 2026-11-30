@@ -335,7 +335,7 @@ export async function loadBuilding(bbl: string, opts: { preview?: string } = {})
   const u = view.utilities;
   if (u) {
     // The basics row names the best internet on the block and the energy grade; #utilities has the rest.
-    const net = u.internet ? internetCell(u.internet) : null;
+    const net = u.internet && u.homes ? internetCell(u.internet) : null;
     home.basics = { ...home.basics, ...(net ? { internet: net } : {}), ...(u.energy ? { energy: energyCell(u.energy) } : {}) };
   }
   return { ...view, home, life, lastDeed };

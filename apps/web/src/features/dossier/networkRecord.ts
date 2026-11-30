@@ -27,7 +27,12 @@ export function networkRecordText(r: NetworkRecord): string {
 
 /** The network's size and worst building, for the report card's "Who's the landlord?" row. People's names are never shown. */
 export function landlordSub(net: { n: number; units: number; orgs: number; record?: NetworkRecord | null }, bbl: string, address: (a: string | null) => string): string {
-  const size = `${count(net.n)} ${net.n === 1 ? "building" : "buildings"} and ${count(net.units)} homes${net.orgs > 1 ? ` under ${count(net.orgs)} owner names` : ""}.`;
+  const r = net.record;
+  // Answer "is this landlord bad?" first, in one line, when the landlord is big enough to rank.
+  const verdict = r && r.ranked && r.pct != null && r.homes > 0 && r.violations > 0
+    ? `${portfolioVerdict(r, net.n).head}: ${per(r.per100)} housing-code violations for every 100 homes in 3 years. `
+    : r && r.violations === 0 ? "No housing-code violations in 3 years. " : "";
+  const size = `${verdict}${count(net.n)} ${net.n === 1 ? "building" : "buildings"} and ${count(net.units)} homes${net.orgs > 1 ? ` under ${count(net.orgs)} owner names` : ""}.`;
   const w = net.record?.worst;
   if (!w) return size;
   const what = `${count(w.violations)} HPD ${w.violations === 1 ? "violation" : "violations"} in 3 years for ${count(w.homes)} ${w.homes === 1 ? "home" : "homes"}`;

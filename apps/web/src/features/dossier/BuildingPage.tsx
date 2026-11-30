@@ -1,7 +1,7 @@
 // /b/{BBL}: one tax lot. Who owns it, what it is, every record filed against it month by month,
 // what rent looks like in its tract, and the owner's other buildings. Modeled on JustFix's Who Owns
 // What: the strip of monthly records is the thing people check first.
-import { LANE_WORDS } from "./plain";
+import type { SubwayFacts } from "../../lib/subway";
 import { BackButton } from "../shell/BackButton";
 import { cleanAsked } from "../../lib/asked";
 import { askedTitle, sameAddress } from "../../lib/askedName";
@@ -10,10 +10,12 @@ import { count, moeUsd, pct, usd } from "@bludhaven/schema/format";
 import { BUILDING_LANES, formatBbl, laneSum, monthIndex, RODENT_ACTIVE, unpack } from "@bludhaven/schema/building";
 import { footCellKey, footCellOf, footXY } from "@bludhaven/schema/footprints";
 import { pubJson } from "../../lib/pub";
+import { plainCount, plainLane } from "./plainLanes";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Empty, Facts, LinkList, pageStyles as ps } from "./Page";
 import { MapColumn, Panel, PhoneStage, Workspace } from "./stage/Workspace";
 import { ReportCard, type CardRow } from "./stage/ReportCard";
+import { PanMap } from "./stage/PanMap";
 import { Worth } from "./stage/Worth";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -91,7 +93,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
       if (!strong.size) strong = undefined;
     }
     return {
-      key: l.key, label: l.label, group: l.group, cells, ...(strong ? { strong } : {}),
+      key: l.key, label: plainLane(l.key, l.label), title: `${plainLane(l.key, l.label)} (${l.label} in the city's data)`, group: l.group, cells, ...(strong ? { strong } : {}),
       from: m ? Math.max(START, m.first ?? START) : null,
       recent: m ? laneSum(packed, end - 11, end) : null,
       total: m ? laneSum(packed, START, end) : null,
@@ -158,7 +160,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
       {recent.length ? (
         <>
           In the twelve months to {monthLong(end)}, {recent.slice(0, 3).map((l, i, a) => (
-            <span key={l.key}>{i > 0 ? (i === a.length - 1 ? " and " : ", ") : ""}<b {...stylex.props(ps.b)}>{count(l.recent!)}</b> {LANE_WORDS[l.key] ?? l.label.toLowerCase()}{l.key === "hpdviol" && hazardous ? ` (${count(hazardous)} immediately hazardous)` : ""}</span>
+            <span key={l.key}>{i > 0 ? (i === a.length - 1 ? " and " : ", ") : ""}<b {...stylex.props(ps.b)}>{count(l.recent!)}</b> {plainCount(l.key, l.label, l.recent!)}{l.key === "hpdviol" && hazardous ? ` (${count(hazardous)} immediately hazardous)` : ""}</span>
           ))}{recent.length > 3 ? `, among ${recent.length} kinds of record` : ""}.
         </>
       ) : <>No housing or building records were filed here in the twelve months to {monthLong(end)}.</>}
@@ -242,7 +244,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           {/* #home-report lands here, on the name, so the first screen says whose report it is (QA-165). */}
           <div id="home-report" {...stylex.props(s.top)}>
           <header {...stylex.props(s.hd)}>
-            <div {...stylex.props(s.ty)}><span>{kindLine}</span><span {...stylex.props(s.id)}>Tax lot {formatBbl(v.bbl)}</span></div>
+            <div {...stylex.props(s.ty)}><span>{kindLine}</span><span {...stylex.props(s.id)} title="The city's borough, block and lot number for this property (BBL)">Tax lot {formatBbl(v.bbl)}</span></div>
             <h1 {...stylex.props(s.h1)}>{title}</h1>
             {under ? <div {...stylex.props(s.where)}>{under}</div> : null}
             <div {...stylex.props(s.where)}>
@@ -254,7 +256,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               {v.network && !sameOwner(lot.o, v.network.name) ? <>, part of a <a href={`/o/${v.network.id}`} {...stylex.props(s.ownerA)}>landlord group of {count(v.network.n)} buildings</a></> : null}</div>
               : lot.oh === "small" ? <div {...stylex.props(s.owner)}>Owner not shown for one- and two-family homes</div> : null}
           </header>
-          <HomeReport items={report.items} basics={report.basics} better={v.home?.better ?? null} life={v.life ?? null} onSun={() => sun.open(false)}
+          <HomeReport items={report.items} basics={withStation(report.basics, v.subway)} better={v.home?.better ?? null} life={v.life ?? null} onSun={() => sun.open(false)}
             // Before hydration the phone's slot is an empty box of the stage's size (CSS hides it on a wide
             // screen), so the street map is requested once, by the one stage that is mounted.
             slot={phone === true ? <><PhoneStage>{stage}</PhoneStage>{sunPanel}</> : phone === null ? <PhoneStage>{null}</PhoneStage> : null} />
@@ -262,6 +264,8 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           {money.insurance ? <Suspense fallback={null}><InsuranceLine items={report.items} /></Suspense> : null}
           <p {...stylex.props(s.lede)}>{lede}</p>
           <Sunlight v={v} sun={sun} />
+          {/* High on the page: on a phone it sat about eight screens down, past "On this block" (Karen r30, QA-234). */}
+          {v.subway ? <Suspense fallback={null}><SubwayPanel f={v.subway} /></Suspense> : null}
           <ReportCard title="Report card" aside="public records, this lot" rows={card} id="card" />
           {v.utilities ? <Suspense fallback={null}><Utilities {...v.utilities} /></Suspense> : null}
           {/* On a phone the camera panel is far down the page (QA-138): a line on the first screen jumps to it. */}
@@ -298,7 +302,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               ticks={ticks} fmt={monthLong} {...(marks?.length ? { marks } : {})}
               caption={<>
                 Every record filed against this lot, one mark per month; taller means more, on a square-root scale so a single record still shows.
-                Brighter HPD marks are class C violations, the most serious kind (immediately hazardous); brighter rodent marks are visits that found rats. Hatching is before a source starts.
+                Brighter housing code marks are the most serious violations, the ones the city calls immediately hazardous (class C); brighter rat marks are inspections that found rats. Hatching is before a source starts.
                 {marks?.length ? " Dashed lines are recorded sales." : ""}
                 {notLoaded.length ? ` Not loaded in this build yet: ${notLoaded.join(", ")}.` : ""}
                 {" "}HPD is the city's housing agency and DOB its Department of Buildings; ECB violations are Buildings tickets judged at the city's hearings office.
@@ -370,8 +374,8 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           </Panel>}
           {v.around && v.around.top.length ? (
             <Panel title="Most active nearby" aside="this tract, 36 months" id="around"
-              caption="Lots in the same tract with the most HPD violations, then the most records of any kind, in the last 36 months.">
-              <LinkList onMark={setMark} rows={v.around.top.map(([b, a, u, h, all]) => ({ href: busiestHref(b, h), mark: b, label: prettyAddress(a) ?? formatBbl(b), sub: u ? `${count(u)} homes` : undefined, value: h ? `${count(h)} HPD` : `${count(all)}` }))} />
+              caption="Lots in the same census tract with the most housing code violations, then the most records of any kind, in the last 36 months.">
+              <LinkList onMark={setMark} rows={v.around.top.map(([b, a, u, h, all]) => ({ href: busiestHref(b, h), mark: b, label: prettyAddress(a) ?? formatBbl(b), sub: u ? `${count(u)} homes` : undefined, value: h ? `${count(h)} ${h === 1 ? "violation" : "violations"}` : `${count(all)} ${all === 1 ? "record" : "records"}` }))} />
             </Panel>
           ) : null}
           {v.block?.length ? (
@@ -379,7 +383,6 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               <LinkList onMark={setMark} rows={v.block.map(([b, a, u]) => ({ href: `/b/${b}`, mark: b, label: prettyAddress(a) ?? formatBbl(b), value: u ? `${count(u)} ${u === 1 ? "home" : "homes"}` : null }))} />
             </Panel>
           ) : null}
-          {v.subway ? <Suspense fallback={null}><SubwayPanel f={v.subway} /></Suspense> : null}
           {v.asp?.blocks.length && lot.lon != null && lot.lat != null ? <Suspense fallback={null}><StreetCleaning near={v.asp} at={[lot.lon, lot.lat]} /></Suspense> : null}
           <Panel title="Inside" id="inside">
             <LinkList rows={[
@@ -588,7 +591,7 @@ function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; 
   return (
     <div id="stage" {...stylex.props(s.intent)} onPointerEnter={intent} onFocus={intent}>
       {map ? (
-        <img ref={img} src={map} onError={() => setFailed(true)} alt={`Street map: ${title} and the other lots on its block`} {...stylex.props(s.map)} decoding="async" fetchPriority="high" />
+        <PanMap img={img} src={map} wide={`${map}&s=2`} onError={() => setFailed(true)} alt={`Street map: ${title} and the other lots on its block`} active={!on3d} />
       ) : <div {...stylex.props(s.noMap)}>{v.map ? "The street map could not be drawn." : "The street map appears once the basemap is published."}</div>}
       {/* In the sun view the card would hide what the sun falls on (and a planned building to the west). */}
       {(net || own) && mode !== "sun" ? (
@@ -696,7 +699,7 @@ function reportCard({ v, open, openLoaded, bed, rat, sold, stab, salesLoaded }: 
   // Who owns it, first: the network behind the LLC (never a person's name), how big, its worst building.
   const net = v.network;
   if (net)
-    out.push({ q: "Who's the landlord?", a: <a href={`/o/${net.id}`} {...stylex.props(ps.a)}>{landlordName(lot.o, net)}</a>,
+    out.push({ q: "Who's the landlord?", a: <a href={`/o/${net.id}${net.record?.worst ? "#worst" : ""}`} {...stylex.props(ps.a)}>{landlordName(lot.o, net)}</a>,
       sub: landlordSub(net, v.bbl, (a) => prettyAddress(a) ?? "a building"), bad: (net.record?.pct ?? 0) >= 75 });
   else if (lot.o && v.owner && v.owner.n > 1)
     out.push({ q: "Who's the landlord?", a: prettyOwner(lot.o), sub: `Owns ${count(v.owner.n)} lots and ${count(v.owner.units)} homes under this name` });
@@ -811,7 +814,6 @@ const s = stylex.create({
   fk: { fontSize: t.sm, color: color.fg3 },
   fv: { margin: 0, color: color.fg, fontWeight: t.w500, fontVariantNumeric: "tabular-nums" },
   factsCap: { marginTop: "10px", marginBottom: 0, paddingBottom: "16px", paddingInline: "24px", fontSize: t.sm, color: color.fg3, lineHeight: t.lh },
-  map: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block", color: "transparent" },
   noMap: { position: "absolute", inset: 0, display: "grid", placeContent: "center", color: color.fg3, fontSize: t.sm },
   // On a phone, opened, it is a solid sheet across the top of the map (the 3D lines must not show through the words).
   over: { position: "absolute", left: { default: "16px", [media.phone]: "8px" }, right: { default: null, [media.phone]: "8px" }, top: { default: "16px", [media.phone]: "8px" },
@@ -889,3 +891,10 @@ const s = stylex.create({
 const article = (w: string) => (/^[aeiou]/i.test(w) ? "an" : "a");
 const titleFirst = (w: string) => w[0]!.toUpperCase() + w.slice(1);
 const lotsText = (n: number) => `${count(n)} ${n === 1 ? "lot" : "lots"}`;
+
+/** The summary's nearest subway from the Subway panel's own station when there is one: the entrance
+ * data joins every line in a complex's neighborhood (Herald Sq listed the 4, 5, 6 and L; QA-234). */
+function withStation<B extends { station?: { name: string; routes: string; m: number; panel?: boolean } | null }>(b: B, f: SubwayFacts | null | undefined): B {
+  if (!f || !b) return b;
+  return { ...b, station: { name: f.home.c.n, routes: f.home.c.r, m: f.home.m, panel: true } };
+}

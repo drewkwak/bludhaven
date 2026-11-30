@@ -11,6 +11,11 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - "What sort of crimes" counts murders the way the murder map does, one per incident, so the two answers give the same number for the year (QA-247).
 - A building's heat answer has "How it compares with other buildings", which opens its home report, where its heat complaints are ranked among every building. Stuyvesant Town is one lot on a superblock, so there was nothing on the block to compare it with (QA-232).
 
+## 2026-11-30 07:00 — The building page speaks plainly
+
+- Record types use everyday names: "Housing code violations" instead of HPD violations, "Building code fines" instead of ECB, "Housing court cases" instead of litigation. The city's own name is in the tooltip.
+- "Tax lot" replaces BBL in the header, and "immediately hazardous" replaces class C.
+- The record-type names on the timeline have a dotted underline, so they look like the links they are. "1 HPD complaints" now reads "1 housing complaint".
 ## 2026-11-30 09:15 — "Can I leave my car parked" opens the parking page
 
 - "Can I leave my car parked on the street near Stuyvesant Town tomorrow morning" opens the street-cleaning page. It used to map street-fair vendor permits, because the search box read "street" as a kind of business before Ask saw the question. Any question about a car and where it stands (parked, left, moved, towed, ticketed, OK) is a parking question; "car wash" and "car crashes" are not (QA-243).
