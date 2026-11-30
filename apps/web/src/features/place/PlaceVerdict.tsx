@@ -1,6 +1,8 @@
 // "Is Bushwick safe?" (QA-48): the call in plain words first ("Less safe than most of the city"),
-// with its reasons against the city per resident; then each measure, here and citywide, with where
-// the place falls among every residential neighborhood (lib/placeVerdict), and the map of the first.
+// with its reasons against the typical neighborhood per resident; then each measure, here and in the
+// typical neighborhood, with where the place falls among the others (lib/placeVerdict), and the map
+// of the first. A place with no fair rate per resident (a park, an airport, a business district) says
+// why, not that it has no records.
 import * as stylex from "@stylexjs/stylex";
 import { count, type LayerId } from "@bludhaven/schema";
 import { useAnswerMap } from "../../lib/answerPaint";
@@ -8,6 +10,7 @@ import type { Boot } from "../../lib/boot";
 import { useAsync, type Places } from "../../lib/data";
 import { ntaRates } from "../../lib/placeFacts";
 import {
+  noRate,
   placeCall,
   placeReasons,
   PLACE_TOPICS,
@@ -55,7 +58,7 @@ export function PlaceVerdict({
       }),
     );
     const ok = reads.filter((x): x is NonNullable<typeof x> => !!x);
-    return { ms: ok.map((x) => x.read), period: ok[0]?.period, first: ok[0] };
+    return { ms: ok.map((x) => x.read), period: ok[0]?.period, first: ok[0], acs };
   }, [topic, ids.join("+")]).data;
   const ns = ids.map((k) => places?.nta[k]?.[0] ?? k);
   const base = ns[0]!.replace(/\s*\(.*\)$/, "");
@@ -93,7 +96,7 @@ export function PlaceVerdict({
   return (
     <Answer
       label={t.label}
-      kick={`${name} compared with all of NYC, per person${d?.period ? ` · ${d.period}` : ""}`}
+      kick={`${name} compared with the typical NYC neighborhood, per person${d?.period ? ` · ${d.period}` : ""}`}
       headline={
         call && d ? (
           <>
@@ -109,8 +112,8 @@ export function PlaceVerdict({
           : d === null
             ? "Residents per neighborhood (the census set) aren't published yet, so there's no fair comparison with the city."
             : !d.ms.length
-              ? `There aren't records for ${name} to compare with the city.`
-              : `${t.caveat ? `${t.caveat} ` : ""}Each measure is ${name}'s count per 1,000 residents against the whole city's, over the same year. A measure counts against it only when it is at least a quarter above the city's rate and in the city's upper third.`
+              ? noRate(name, ids, d.acs)
+              : `${t.caveat ? `${t.caveat} ` : ""}Each measure is ${name}'s count per 1,000 residents against the typical (middle) neighborhood's, over the same year. A measure counts against it only when it is at least a quarter above the typical rate and in the upper third of neighborhoods.`
       }
       note={
         d?.ms.length
@@ -131,9 +134,9 @@ export function PlaceVerdict({
           <div {...stylex.props(s.head)} aria-hidden="true" style={{ gridTemplateColumns: COLS }}>
             <span />
             <span {...stylex.props(s.hcol, st.end)}>Here</span>
-            <span {...stylex.props(s.hcol, st.end)}>City</span>
+            <span {...stylex.props(s.hcol, st.end)}>Typical</span>
           </div>
-          <ol {...stylex.props(s.rows)} aria-label="Per 1,000 residents, here and citywide">
+          <ol {...stylex.props(s.rows)} aria-label="Per 1,000 residents, here and in the typical neighborhood">
             {d.ms.map((m) => (
               <Row key={m.key} m={m} go={go} />
             ))}

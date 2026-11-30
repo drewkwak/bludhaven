@@ -13,15 +13,7 @@ import {
   outcome,
   sectionMark,
 } from "../src/features/compare/digest";
-import {
-  femaOf,
-  femaRank,
-  femaText,
-  safer,
-  stormOf,
-  stormRank,
-  stormText,
-} from "../src/features/compare/flood";
+import { femaOf, femaRank, femaText, safer, stormOf, stormRank, stormText, floodLede } from "../src/features/compare/flood";
 import {
   better,
   compareCounts,
@@ -466,4 +458,11 @@ describe("tournament (three or more homes)", () => {
     expect(circle.best).toBeNull();
     expect(tournament(3, () => ({ a: 2, b: 2 })).pairs.every((p) => p.win === null)).toBe(true);
   });
+});
+
+test("the flood answer's first line leads with Sandy when the surge reached the lot (Karen round 28)", () => {
+  expect(floodLede({ fema: null, storm: [0, 0, 0, 0], sandy: "part" })).toBe(
+    "Hurricane Sandy's storm surge reached some of its buildings in 2012. Outside FEMA's flood zones. No rain flooding on the city's maps.",
+  );
+  expect(floodLede({ fema: null, storm: [0, 0, 0, 0], sandy: false })).toBe("Outside FEMA's flood zones. No rain flooding on the city's maps.");
 });

@@ -4,6 +4,7 @@
 // for", never "sold for" (big deeds are sometimes lender or restructuring transfers), a price at or
 // under the nominal amount is a transfer with no real price, and a price on several lots covers them all.
 
+import { TAX_BREAK_FOR } from "./plain";
 import { count } from "@bludhaven/schema/format";
 import { stabilized } from "./card";
 import type { Lot } from "@bludhaven/schema/building";
@@ -145,14 +146,15 @@ export function lifeOf(
   }
 
   // Tax breaks: when each began, and when it ends (ahead when still running).
-  for (const [, , label, first, last, units] of status?.taxbreak?.programs ?? []) {
-    const name = label || "A tax break";
+  for (const [prog, , label, first, last, units] of status?.taxbreak?.programs ?? []) {
+    // "421-a tax break (for building new apartments)", not the roll's code label "421A 10 YR NO CAP".
+    const name = TAX_BREAK_FOR[prog] ? `${prog} tax break (${TAX_BREAK_FOR[prog]!.replace(/^a city property tax cut /, "")})` : `${label || "A"} tax break`;
     if (first)
-      out.push({ y: first, text: `${name} tax break began${units ? `, tied to ${count(units)} ${units === 1 ? "home" : "homes"}` : ""}.` });
+      out.push({ y: first, text: `${name} began${units ? `, tied to ${count(units)} ${units === 1 ? "home" : "homes"}` : ""}.` });
     if (last)
       out.push({
         y: last,
-        text: `${name} tax break ${last > now ? "ends" : "ended"}.`,
+        text: `${name} ${last > now ? "ends" : "ended"}.`,
         ahead: last > now,
         tone: last >= now - 1 ? "worse" : undefined,
       });

@@ -23,7 +23,7 @@ import {
   places,
   rentFor,
 } from "../dossier/data.server";
-import { buildingTitle } from "../dossier/meta";
+import { buildingTitle, lotName } from "../dossier/meta";
 import { buildingClass, monthShort, prettyOwner } from "../dossier/format";
 import { median, percentileOf } from "../dossier/stand";
 import type { BuildingView, RentSeries } from "../dossier/types";
@@ -412,7 +412,7 @@ async function entityOf(
     const { lot, place } = b;
     // An official landmark goes by its name, the same as its building page (QA-206): "Empire State
     // Building", with the tax lot's "338 5th Avenue" beside it.
-    const named = b.status?.landmark?.landmark?.trim() || undefined;
+    const named = lotName(b.status);
     return {
       b,
       e: {

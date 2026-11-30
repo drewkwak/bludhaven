@@ -195,6 +195,20 @@ test.describe("phone, 390 px", () => {
     expect(play.y + play.height).toBeLessThanOrEqual(sheet.y);
   });
 
+  test("the compare page has ← Back, and its header stays on the screen (QA-217)", async ({ page }) => {
+    await open(page, "/b/1009720001");
+    await page.evaluate(() => location.assign("/compare?e=lot:1009720001&at=flood&m=home"));
+    const back = page.getByRole("button", { name: "Back one step" });
+    await expect(back).toBeVisible();
+    const W = await page.evaluate(() => document.documentElement.clientWidth);
+    for (const el of [back, page.getByRole("link", { name: "Search the city" }), page.getByRole("heading", { level: 1 })]) {
+      const r = (await el.boundingBox())!;
+      expect(r.x + r.width).toBeLessThanOrEqual(W);
+    }
+    await back.click();
+    await expect(page).toHaveURL(/\/b\/1009720001/);
+  });
+
   test("a building page's column fits the phone", async ({ page }) => {
     // QA-39: the page grid's implicit column grew to its widest child, so the lede, the actions and
     // the report card's answers ran off the right edge inside a panel that hid them.

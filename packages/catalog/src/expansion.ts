@@ -107,6 +107,12 @@ export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
     domain: "housing",
     notes: "For each tax lot, what the city's records say about the building now: its Local Law 84 ENERGY STAR score and the Local Law 33 letter it implies, LPC landmark or historic district status with its construction date, style and original use, HPD vacate orders, sidewalk sheds still permitted, the latest facade (FISP) filing, boiler and elevator inspections, registered cooling towers, HPD's Alternative Enforcement, Underlying Conditions and Heat Sensor programs, the Speculation Watch List and Certification of No Harassment list, the latest certificate of occupancy with its legal homes, DEP's water service line material, J-51 and 421-a tax breaks on DOF's latest roll (both require rent stabilization for rentals while they run; condo units fold into their building's billing lot), and the 2015 street tree census's trees for the lot. A shed is up while DOB shows a shed permit issued and not yet expired. Names of people are never included.",
   },
+  placenames: {
+    id: "placenames", name: "Place names for search", source: "NYC Office of Technology and Innovation (CommonPlace) and the Landmarks Preservation Commission",
+    sourceUrl: "https://data.cityofnewyork.us/d/t95h-5fsr", geography: "Places (point and BBL)", cadence: "Daily", licence: "NYC Open Data, attribution requested",
+    domain: "housing",
+    notes: "The names people call places by: CommonPlace's points of interest (airports, parks, schools, housing developments, landmarks), LPC's individual landmarks by their designated name, and a short list of everyday short names (JFK, Stuy Town, Grand Central) tied to the official names. A complex carries its member buildings' tax lots. Places only, no people.",
+  },
   lotdeeds: {
     id: "lotdeeds", name: "Sales and mortgages since 2003", source: "NYC Department of Finance, ACRIS",
     sourceUrl: "https://data.cityofnewyork.us/d/bnx9-e6tj", geography: "Buildings (BBL)", cadence: "Weekly", licence: "NYC Open Data, attribution requested",

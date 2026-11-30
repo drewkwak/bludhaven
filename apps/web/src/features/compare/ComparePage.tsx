@@ -11,17 +11,19 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { count, usd } from "@bludhaven/schema/format";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { lotOfBin } from "../../routes/compare";
 import { ordinal } from "../dossier/stand";
 import { highlights, outcome, sectionMark, tournament, type Highlight, type Mark } from "./digest";
-import { femaOf, femaText, safer, stormOf, stormText, type Flood } from "./flood";
+import { femaOf, femaText, floodLede, safer, stormOf, stormText, type Flood } from "./flood";
 import { acsRentCap } from "../place/pumsRent";
 import { periodYear } from "./extras";
 import { entityStr, MAX_ENTITIES, type EntityRef } from "./grammar";
 import type { CompareEntity, CompareRow, CompareView, SchoolInfo } from "./data.server";
 import { lowerName } from "../../lib/lowerName";
+import { BackButton } from "../shell/BackButton";
 
 const LETTERS = ["A", "B", "C", "D"];
 const REGISTRY = "https://criminaljustice.ny.gov/sex-offender-registry-search";
@@ -154,7 +156,11 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
               <i aria-hidden="true" {...stylex.props(s.slash)}>/</i><span>Areas <b {...stylex.props(s.chipB)}>their tracts, latest full year</b></span>
             </div>
           </div>
-          <a href="/" {...stylex.props(s.topLink)}>Search the city</a>
+          {/* "← Back" as on every other page (QA-217): on a phone this page has no drawer to close. */}
+          <nav aria-label="This page" {...stylex.props(s.topNav)}>
+            <BackButton />
+            <a href="/" {...stylex.props(s.topLink)}>Search the city</a>
+          </nav>
         </header>
       }
       leftLabel={p?.es[0]?.title ?? "First home"}
@@ -429,7 +435,7 @@ function FloodFirst({ x }: { x: CompareEntity }) {
   return (
     <section {...stylex.props(s.sec)} aria-label="Flood risk">
       <div {...stylex.props(s.secHead)}><h2 {...stylex.props(s.h2)}>Flood risk</h2><span {...stylex.props(s.secUnit)}>FEMA and city flood maps</span></div>
-      <p {...stylex.props(s.lede, s.ledeTight)}>{rows.map((r) => r.tx.head).join(". ")}.</p>
+      <p {...stylex.props(s.lede, s.ledeTight)}>{floodLede(x.near!.flood!)}</p>
       {rows.map((r) => (
         <div key={r.label} {...stylex.props(s.row, s.rowText)}>
           <span {...stylex.props(s.rowLabel)}>{r.label}</span>
@@ -749,15 +755,17 @@ function AddHome({
 
 // Legibility: readable text is fg or fg2 at t.md or larger; fg3 is kept for quiet marks.
 const s = stylex.create({
-  top: { display: "grid", gridTemplateColumns: `${layout.dossier} minmax(0, 1fr) auto`, alignItems: "stretch", borderBottom: `1px solid ${color.rule}`, backgroundColor: color.panel },
-  brand: { display: "flex", alignItems: "center", gap: "10px", paddingInline: "16px", fontWeight: t.w600, fontSize: t.lg, color: color.fg, textDecoration: "none", borderRight: `1px solid ${color.rule}` },
+  // On a phone: the name and the way out on one row, the question under them, nothing off the right edge.
+  top: { display: "grid", gridTemplateColumns: { default: `${layout.dossier} minmax(0, 1fr) auto`, [media.phone]: "minmax(0, 1fr) auto" }, alignItems: "stretch", borderBottom: `1px solid ${color.rule}`, backgroundColor: color.panel },
+  brand: { display: "flex", alignItems: "center", gap: "10px", paddingInline: "16px", minHeight: layout.touch, fontWeight: t.w600, fontSize: t.lg, color: color.fg, textDecoration: "none", borderRight: { default: `1px solid ${color.rule}`, [media.phone]: 0 } },
   mark: { width: "10px", height: "10px", backgroundColor: color.fg, display: "block", boxShadow: `4px 4px 0 ${color.fg3}` },
-  cmd: { display: "grid", alignContent: "center", gap: "4px", paddingInline: "24px", minWidth: 0 },
+  cmd: { display: "grid", alignContent: "center", gap: "4px", paddingInline: { default: "24px", [media.phone]: "16px" }, paddingBlockEnd: { default: 0, [media.phone]: "10px" }, minWidth: 0, gridColumn: { default: null, [media.phone]: "1 / -1" }, gridRow: { default: null, [media.phone]: 2 } },
   q: { margin: 0, fontSize: t.lg, fontWeight: t.w500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
   chips: { display: "flex", gap: "10px", fontSize: t.sm, color: color.fg3, whiteSpace: "nowrap", overflow: "hidden" },
   chipB: { fontWeight: t.w400, color: color.fg2 },
   slash: { fontStyle: "normal", color: color.rule2 },
-  topLink: { alignSelf: "center", marginInline: "20px", color: color.fg2, textDecoration: "none", fontSize: t.md, borderBottom: `1px solid ${color.rule2}`, ":hover": { color: color.fg } },
+  topNav: { display: "flex", alignItems: "center", gap: "16px", marginInline: { default: "20px", [media.phone]: "16px" } },
+  topLink: { alignSelf: "center", color: color.fg2, textDecoration: "none", fontSize: t.md, borderBottom: `1px solid ${color.rule2}`, ":hover": { color: color.fg } },
 
   addPanel: { padding: "22px", display: "grid", gap: "14px" },
   addMore: { padding: "16px 22px 28px", borderTop: `1px solid ${color.rule}` },

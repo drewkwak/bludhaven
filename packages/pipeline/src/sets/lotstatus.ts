@@ -103,6 +103,7 @@ export const STATUS_EXPECT: Expectations = {
     range: [15_000, 80_000],
     why: "DOF's roll lists about 17,000 J-51 and 47,000 421-a lots or condo units",
   },
+  named_lots: { range: [500, 4_000], why: "the city's CommonPlace file names about 3,000 residential complexes and buildings" },
   tree_lots: { range: [150_000, 600_000], why: "the 2015 census counted 683,788 street trees, 98.6% tied to a lot" },
   lead_or_galvanized: {
     range: [50_000, 250_000],
@@ -652,6 +653,21 @@ export const STATUS_SOURCES: StatusSource[] = [
     },
   },
   {
+    // What people call a big complex (Stuyvesant Town, Parkchester), so its page isn't titled by a tax-lot
+    // address nobody knows ("240 1st Avenue", Karen round 28). Residential places only (facility type 1):
+    // complexes and public housing, never a private home.
+    key: "named",
+    id: "t95h-5fsr",
+    name: "CommonPlace (residential complexes)",
+    want: { bin: ["bin"], place: ["feature_name"], type: ["facility_type"] },
+    where: (c) => `${c.type} = '1'`,
+    reduce: (rows) => {
+      const name = complexName(rows.map((r) => str(r.place)));
+      return name ? { name } : null;
+    },
+    fields: { name: "the name people know the complex by, from the city's CommonPlace file" },
+  },
+  {
     key: "trees",
     id: "uvpi-gqnh",
     name: "2015 Street Tree Census (NYC Parks)",
@@ -713,6 +729,45 @@ export const STATUS_SOURCES: StatusSource[] = [
     },
   },
 ];
+
+const ROMAN = /^(I|II|III|IV|V|VI|VII|VIII|IX|X)$/;
+const SMALL = /^(OF|AND|AT|THE|ON|IN)$/;
+/** Not a home's name: a center, office or garage filed under residential. */
+const NOT_HOMES = /\b(CTR|CENTER|CENTRE|COMM|CHILD|DAY CARE|SCHOOL|CLINIC|OFFICE|MAINTENANCE|GARAGE|AUCTION|PLZ|PARKING)\b/;
+/** A name that ends in a kind of home is a name even with a street number in it. */
+const HOME_KIND = /\b(HOUSES|APARTMENTS|TOWERS|GARDENS|HOMES|VILLAGE|PLAZA|COURTS?|TERRACE|HALL|HOUSE)$/;
+const word = (w: string, i: number) =>
+  ROMAN.test(w) ? w : i > 0 && SMALL.test(w) ? w.toLowerCase() : w.toLowerCase().replace(/(^|-)([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase());
+/**
+ * A complex's name from the city's CommonPlace labels, which run a building's addresses or number on
+ * after the name ("STUYVESANT TOWN 321 AVE C 319 AVE C", "STUYVESANT TOWN - 17 SO/ 15 SO", "BREUKELEN
+ * HOUSES BUILDING 24"): cut at the first number, drop the "building" before it, say it in title case,
+ * and keep the name most of the lot's buildings share. A label that starts with an address names none.
+ */
+export function complexName(labels: string[]): string | null {
+  const votes = new Map<string, number>();
+  for (const raw of labels) {
+    const head = raw.toUpperCase().replace(/\s+/g, " ").split(/\/|,|\(/)[0]!.trim();
+    if (NOT_HOMES.test(head)) continue;
+    // "BREUKELEN HOUSES BUILDING 24": the building's number goes. A number inside a name that ends in
+    // a kind of home stays ("E 165TH STREET - BRYANT AVE HOUSES", "830 AMSTERDAM AVENUE HOUSES").
+    const named = head.replace(/\s+(BUILDING|BUILDIND|BLDG|BLD)\s+\S+$/, "");
+    const words = named.split(" ");
+    const whole = HOME_KIND.test(named) && !/^[\d#]/.test(words[words.length - 1]!);
+    const cut = whole ? -1 : words.findIndex((w) => /^[\d#]/.test(w));
+    const kept = (cut === -1 ? words : words.slice(0, cut)).filter(Boolean);
+    while (kept.length && /^[-&]$/.test(kept[kept.length - 1]!)) kept.pop();
+    if (cut !== -1)
+      while (kept.length && /^(BUILDING|BUILDIND|BLDG|BLD|BLDGS|BUILDINGS|NO|NUMBER|GROUP)$/.test(kept[kept.length - 1]!)) kept.pop();
+    if (!kept.length || kept.join("").replace(/[^A-Z]/g, "").length < 4) continue;
+    const name = kept.map(word).join(" ");
+    votes.set(name, (votes.get(name) ?? 0) + 1);
+  }
+  let best: string | null = null;
+  let n = 0;
+  for (const [k, v] of votes) if (v > n || (v === n && best && k.length < best.length)) [best, n] = [k, v];
+  return best;
+}
 
 /** The lots a row names: its bbl cell, else borough + block + lot, else its BIN through the footprints. */
 export function lotsOf(r: Row, bins: Map<string, string>): string[] {
@@ -861,6 +916,7 @@ export async function buildLotStatus(opts: { full?: boolean; accept?: boolean } 
     taxbreak_lots: count("taxbreak"),
     j51_lots: count("taxbreak", (f) => JSON.stringify(f.programs).includes("J-51")),
     tree_lots: count("trees"),
+    named_lots: count("named"),
   };
   if (failed.length && !opts.accept)
     throw new Error(`lotstatus: ${failed.join(", ")} failed; nothing uploaded (--accept to publish without them)`);

@@ -72,7 +72,7 @@ export function RestaurantList({ kind, at: given, q = "", boot, places, nav, ask
 
   const oneName = (lv: At["level"], id: string) => (lv === "nta" ? places?.nta[id]?.[0] : lv === "zip" ? `ZIP ${id}` : places?.tract[id]?.[0].replace("Census tract", "Tract")) ?? id;
   const placeName = (lv: At["level"], id: string) => id.split("+").map((x) => oneName(lv, x)).join(" and ");
-  // "Near 444 Lexington": named by the address the question gave, measured from its tract (QA-192).
+  // "Near 100 Broadway": named by the address the question gave, measured from its tract (QA-192).
   const address = at?.level === "tract" ? addressAt(q) : undefined;
   // With its borough, so the answer says which copy of the address it read (QA-205).
   const boro = address && at?.level === "tract" ? places?.tract[at.id]?.[2] : undefined;

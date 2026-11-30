@@ -29,7 +29,7 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   many share, like "Heights", names no place), and "JFK" is the airport, so neither opens a business.
 - "Rats in Narnia" shows the whole city with a note that says so, instead of falling back silently
   (place audit H and I).
-- "444 Lexington" typed without "Ave" now matches the city's 444 Lexington Avenue in each borough,
+- A street typed without "St" or "Ave" ("1 Centre") now matches that street in each borough,
   so a two-borough address is caught and asked about (or read as the tower) instead of the address
   index's one copy (QA-200).
 - "Who is the landlord of Stuyvesant Town" and "who owns the Empire State Building" answer with the
@@ -45,11 +45,11 @@ On a phone, the building page's 3D view (with Sunlight) now sits right after the
 
 ## 2026-11-30 04:36 — Failing restaurants near an address are listed, and an address in two boroughs asks which
 
-- "Any restaurants near 444 Lexington that failed their health inspection?" lists the failing
+- "Any restaurants near 100 Broadway that failed their health inspection?" lists the failing
   restaurants around that address again, instead of a map of all inspections (QA-192).
-- An address in more than one borough ("444 Lexington" is in Manhattan and Brooklyn), with no borough
+- An address in more than one borough ("100 Broadway" is in Manhattan and Brooklyn), with no borough
   named, now asks which one rather than picking one silently, unless one copy towers over the rest
-  (444 Lexington's office tower), which is read as the one meant; the area it then reads is named
+  (100 Broadway's office tower), which is read as the one meant; the area it then reads is named
   after the address (QA-200, QA-205).
 - Business licenses no longer show the city's placeholder date (Dec 31, 1900), and a category is
   listed once, not again with its numeric code ("Newsstand - 024") (QA-202).
@@ -62,14 +62,14 @@ The building page now starts downloading the 3D view's code and the building out
 The 3D view's key now names what you see: this building, its neighbors and any planned building. After you drag it around, a Reset view button next to Plan / 3D / Sunlight brings back the first view. The Sunlight view says you can drag it too. On a phone, the owner tab no longer covers the building's name and height at the top of the 3D view. On touch screens, the key adds that tapping a neighbor opens it.
 ## 2026-11-30 04:07 — "Near" an address keeps any measure there
 
-- "Rat complaints near 350 5th Ave", "crime near 444 Lexington" and any other measure asked near an
+- "Rat complaints near 350 5th Ave", "crime near 100 Broadway" and any other measure asked near an
   address now open that measure with the address's census tract selected, the same as picking the
   address, instead of the whole city. A question Ask answers ("is it safe near 350 5th Ave") is
   answered for the address's neighborhood. The text stays as typed (QA-198).
 
 ## 2026-11-30 03:18 — A restaurant question asked at an address stays at that address
 
-- "Any restaurants near 444 Lexington that failed their health inspection?" lists the failing
+- "Any restaurants near 100 Broadway that failed their health inspection?" lists the failing
   restaurants around that address, not the whole city. Any list that would default to the city
   (restaurants, plate readers) now keeps the one address the question names, as its census tract,
   the same place a picked address selects (QA-192).

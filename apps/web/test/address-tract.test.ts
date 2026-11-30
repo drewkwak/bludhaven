@@ -7,16 +7,16 @@ afterEach(() => {
   globalThis.fetch = real;
 });
 const brooklyn = {
-  label: "444 Lexington Avenue, Brooklyn 11221",
-  house: "444",
-  street: "LEXINGTON AVENUE",
+  label: "100 Broadway, Brooklyn 11249",
+  house: "100",
+  street: "BROADWAY",
   boro: 3,
   tract: "36047026500",
 };
 const manhattan = {
-  label: "444 Lexington Avenue, Manhattan 10017",
-  house: "444",
-  street: "LEXINGTON AVENUE",
+  label: "100 Broadway, Manhattan 10006",
+  house: "100",
+  street: "BROADWAY",
   boro: 1,
   tract: "36061009200",
 };
@@ -38,19 +38,19 @@ const ctx = {
 test("a borough in the question picks that borough's copy of the address (QA-200)", async () => {
   serve();
   expect(
-    await addressTract("444 Lexington", "restaurants near 444 Lexington in Manhattan that failed inspection", ctx),
+    await addressTract("100 Broadway", "restaurants near 100 Broadway in Manhattan that failed inspection", ctx),
   ).toBe(manhattan.tract);
-  expect(asked[0]).toContain("444 Lexington, Manhattan");
+  expect(asked[0]).toContain("100 Broadway, Manhattan");
 });
 
 test("no borough and no building that stands out: ask which, not the index's first hit (QA-200)", async () => {
   serve();
   expect(
-    await addressTract("444 Lexington", "any restaurants near 444 Lexington that failed their health inspection?", ctx),
+    await addressTract("100 Broadway", "any restaurants near 100 Broadway that failed their health inspection?", ctx),
   ).toEqual({ which: true });
 });
 
 test("an address in one borough is its tract", async () => {
   globalThis.fetch = (async () => Response.json({ data: [manhattan] })) as unknown as typeof fetch;
-  expect(await addressTract("444 Lexington Ave", "restaurants near 444 Lexington Ave", ctx)).toBe(manhattan.tract);
+  expect(await addressTract("100 Broadway", "restaurants near 100 Broadway", ctx)).toBe(manhattan.tract);
 });

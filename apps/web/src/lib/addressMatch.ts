@@ -52,7 +52,7 @@ export function sameAddress(typed: string, house: string | undefined, street: st
   if (num(m[1]!) !== num(house)) return false;
   const want = tokens(m[2]!),
     got = tokens(street);
-  // "444 Lexington" names LEXINGTON AVENUE: a street typed without its kind still matches (QA-200).
+  // "1 Centre" names CENTRE STREET: a street typed without its kind still matches (QA-200).
   const core = got.length > 1 && want.length === got.length - 1 && KINDS.has(got.at(-1)!) ? got.slice(0, -1) : got;
   return core.length > 0 && core.every((t, i) => want[i] === t);
 }

@@ -17,6 +17,7 @@ import { lazy, Suspense, useMemo, useState, type ReactNode } from "react";
 import { inRank, LEVEL_CUBES, placeUse, rankablePlace, type Frame, type Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { useEventLanes } from "../timeline/events";
+import { lastFullYear } from "../../lib/lastFullYear";
 import { ratioText } from "../dossier/format";
 import { Spark } from "./Spark";
 import { People } from "./People";
@@ -318,6 +319,7 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
   const nta = t0 ? places?.nta[t0[1]] : undefined;
   const a = fr && selIndex >= 0 ? fr.areas[selIndex] : undefined;
   const events = useEventLanes({ ...({} as ViewSearch), layers: [], sel: [] } as unknown as ViewSearch, id).filter((e) => e.scope === "this tract");
+  const countYear = lastFullYear(events) ?? r.year;
   const p = prof?.id === id ? prof : undefined;
   const vals = p ? p.value[r.basis] ?? [] : [];
   const i = p ? p.years.indexOf(r.year) : -1;
@@ -365,7 +367,7 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
       <StudyLinks nta={t0?.[1]} />
       {ev ? <Suspense fallback={<div {...stylex.props(s.blk)}><div {...stylex.props(s.skChart)} /></div>}><EventPlace ev={ev} id={id} level="tract" places={places} nav={nav} /></Suspense> : rentBlock}
       <div {...stylex.props(s.blk)}>
-        <h3 {...stylex.props(s.h3)}><span>Across datasets</span><span>rent {per(r, r.year)}{events.length ? `; counts ${r.year}` : ""}</span></h3>
+        <h3 {...stylex.props(s.h3)}><span>Across datasets</span><span>rent {per(r, r.year)}{events.length ? `; counts ${countYear}` : ""}</span></h3>
         <table {...stylex.props(s.table)}>
           <tbody>
             <tr {...stylex.props(s.go)}>
@@ -375,7 +377,7 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
               <td {...stylex.props(s.td, s.sp)}><Spark values={vals} /></td>
             </tr>
             {events.filter((e) => e.id !== ev?.dataset).map((e) => {
-              const j = e.years.indexOf(r.year);
+              const j = e.years.indexOf(countYear);
               const x = j >= 0 ? e.values[j] : null;
               const ty = j >= 0 ? e.typical?.[j] ?? null : null;
               const rt = ratioText(x ?? null, ty);
