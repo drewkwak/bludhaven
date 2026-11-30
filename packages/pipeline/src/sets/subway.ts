@@ -35,6 +35,8 @@ export const NIGHT: [number, number] = [23 * 3600, 6 * 3600];
 export const LATE: [number, number] = [1 * 3600, 5 * 3600];
 /** A weekday commute both ways, about 250 working days a year. */
 export const COMMUTE_TRIPS_PER_YEAR = 500;
+/** Ridership modes kept: the subway and the Staten Island Railway (its stations are in the MTA's station list); not the tram. */
+export const RIDERSHIP_MODES = ["subway", "staten_island_railway"] as const;
 /** Weeks of hourly ridership averaged (the latest full weeks). */
 export const RIDERSHIP_WEEKS = 8;
 
@@ -622,7 +624,7 @@ export async function buildSubway() {
       days.slice(i, i + 4).map(async (day) => {
         const r = await soql(src.ridership.id, {
           $select: "station_complex_id, date_extract_hh(transit_timestamp) AS hh, sum(ridership) AS n",
-          $where: `transit_mode = 'subway' AND transit_timestamp >= '${day}T00:00:00' AND transit_timestamp < '${daysBack(day, -1)}T00:00:00'`,
+          $where: `transit_mode in(${RIDERSHIP_MODES.map((m) => `'${m}'`).join(",")}) AND transit_timestamp >= '${day}T00:00:00' AND transit_timestamp < '${daysBack(day, -1)}T00:00:00'`,
           $group: "station_complex_id, hh",
         });
         const dow = new Date(`${day}T12:00:00Z`).getUTCDay();
