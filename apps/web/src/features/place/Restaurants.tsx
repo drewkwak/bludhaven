@@ -19,8 +19,8 @@ export function Restaurants({ id, level, places }: { id: string; level: "tract" 
   const [all, setAll] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const nta = level === "tract" ? places?.tract[id]?.[1] : level === "nta" ? id : undefined;
-  const st = useAsync(boot && boot.root.datasets.restaurants ? async () => {
-    const m = await loadManifest(boot.root, boot.datasets, "restaurants");
+  const st = useAsync(boot && boot.root.datasets.restaurantlists ? async () => {
+    const m = await loadManifest(boot.root, boot.datasets, "restaurantlists");
     const f = m?.files;
     if (!f?.index || !f.nta) return null;
     const index = await pubJson<RestaurantsIndex>(f.index);
