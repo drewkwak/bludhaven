@@ -9,6 +9,7 @@ import { makeApp, type Db } from "../../api/src/app";
 import { askStatus, handleAsk, handleStripe } from "./ask/handler";
 import { crawlResponse } from "./features/seo/crawl.server";
 import { siteFor } from "./features/seo/site.server";
+import { verifyMetaHtml, verifyTags } from "./features/seo/head";
 import { posterResponse } from "./features/poster/poster.server";
 import { placeMapResponse, streetMapResponse } from "./features/dossier/stage/streetmap.server";
 import { groundResponse } from "./features/owners/ground.server";
@@ -99,7 +100,9 @@ export default createServerEntry({
     const page = (res.headers.get("content-type") ?? "").startsWith("text/html");
     const out = new Response(res.body, res);
     applySecurityHeaders(out.headers, { https: url.protocol === "https:", ...(page ? { nonce } : {}) });
-    return out;
+    const verify = page ? verifyMetaHtml(verifyTags((env as { SITE_VERIFY?: string }).SITE_VERIFY)) : "";
+    if (!verify) return out;
+    return new HTMLRewriter().on("head", { element: (head) => void head.prepend(verify, { html: true }) }).transform(out);
   },
 });
 

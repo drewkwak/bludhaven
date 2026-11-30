@@ -146,10 +146,8 @@ export async function stationAsked(text: string, boot: Boot, places: Places) {
   const boro = (lon: number, lat: number) => COUNTY_BORO[nearestTract([lon, lat], places)?.slice(2, 5) ?? ""] ?? "";
   return list.map(({ row }) => ({
     href: `${subwayMapHref(row[3], row[4], 16)}#st=${encodeURIComponent(row[0])}`,
-    label: `${row[1]} (${row[2].split(" ").join(" ")})${list.length > 1 ? `, ${boro(row[3], row[4])}` : ""}`.replace(
-      /, $/,
-      "",
-    ),
+    // The borough before the lines, so a long list of lines ("2 3 4 5 B D N Q R") is what a phone cuts off.
+    label: `${row[1]}${list.length > 1 && boro(row[3], row[4]) ? `, ${boro(row[3], row[4])}` : ""} (${row[2]})`,
     at: [row[3], row[4]] as [number, number],
   }));
 }
