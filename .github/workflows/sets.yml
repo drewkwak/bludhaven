@@ -9,6 +9,10 @@ on:
         description: Set names, space separated (for example "businesses")
         required: true
         default: businesses
+      full:
+        description: Rebuild even when a set was built recently (passes --full; lotstatus, lotdeeds and lotrecords skip otherwise)
+        type: boolean
+        default: false
 concurrency: { group: sets, cancel-in-progress: false }
 permissions: { contents: read }
 env:
@@ -24,6 +28,7 @@ env:
   DATA_DIR: .data
   AWS_DEFAULT_REGION: auto
   SETS: ${{ inputs.sets }}
+  FULL: ${{ inputs.full && '--full' || '' }}
 jobs:
   build:
     if: vars.R2_BUCKET != ''
@@ -64,5 +69,5 @@ jobs:
         run: |
           for s in $SETS; do
             case "$s" in *[!a-z0-9]*) echo "bad set name: $s"; exit 1;; esac
-            bun pipeline "sets:$s"
+            bun pipeline "sets:$s" $FULL
           done

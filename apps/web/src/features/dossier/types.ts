@@ -167,6 +167,8 @@ export interface NetworkView {
   city: string | null;
   /** Land, water and borough lines in the same frame, drawn from the map's borough tiles: always there when the map is. */
   ground: string | null;
+  /** Its housing-code record from the landlords index (ADR 0015), when the index has it. */
+  record?: NetworkRecord | null;
 }
 
 /** A planned building near a lot (ADR 0025): its filing, how far and which way from the lot, and its outline. */

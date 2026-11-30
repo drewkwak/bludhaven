@@ -201,3 +201,46 @@ export function theLines(rs: string[]) {
   if (!u.length) return "";
   return `the ${u.length === 1 ? u[0] : `${u.slice(0, -1).join(", ")} and ${u.at(-1)}`}`;
 }
+
+export type LineGroup = "ace" | "bdfm" | "g" | "jz" | "l" | "nqrw" | "one" | "four" | "seven" | "s" | "sir";
+const GROUP: Record<string, LineGroup> = {
+  A: "ace",
+  C: "ace",
+  E: "ace",
+  B: "bdfm",
+  D: "bdfm",
+  F: "bdfm",
+  M: "bdfm",
+  G: "g",
+  J: "jz",
+  Z: "jz",
+  L: "l",
+  N: "nqrw",
+  Q: "nqrw",
+  R: "nqrw",
+  W: "nqrw",
+  "1": "one",
+  "2": "one",
+  "3": "one",
+  "4": "four",
+  "5": "four",
+  "6": "four",
+  "7": "seven",
+  S: "s",
+  GS: "s",
+  FS: "s",
+  H: "s",
+  SI: "sir",
+  SIR: "sir",
+};
+/** How a route id is drawn as a bullet: its color group, the letter inside, and whether it's an express run (a diamond). */
+export function bulletOf(route: string): { group: LineGroup; text: string; express: boolean; name: string } {
+  const express = /^[0-9A-Z]X$/.test(route);
+  const base = express ? route.slice(0, -1) : route;
+  const group = GROUP[base] ?? "s";
+  const text = group === "sir" ? "SIR" : group === "s" ? "S" : base;
+  const name = group === "sir" ? "Staten Island Railway" : `${text} train${express ? ", express" : ""}`;
+  return { group, text, express, name };
+}
+/** One bullet per line, in the order given, express runs folded into their line (6X → 6). */
+export const distinctLines = (rs: string[]) => [...new Set(rs.filter(Boolean).map(routeLabel))].map((x) => (x === "Staten Island Railway" ? "SIR" : x));

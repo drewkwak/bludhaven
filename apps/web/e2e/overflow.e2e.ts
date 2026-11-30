@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { open } from "./helpers";
+import { open, quiet } from "./helpers";
 
 // No page and no panel scrolls sideways. A grid list with an auto column once grew to the width of a
 // one-line note, and the home dossier could be scrolled 750 px to the right. Every page is checked at
@@ -53,7 +53,7 @@ for (const size of SIZES)
     for (const [name, path] of PAGES)
       test(`${name} does not scroll sideways`, async ({ page }) => {
         await open(page, path);
-        await page.waitForLoadState("networkidle");
+        await quiet(page);
         expect(await sideways(page)).toEqual([]);
       });
   });
@@ -68,7 +68,7 @@ for (const size of SIZES.filter((x) => x.width >= 1280))
     for (const [name, path] of WORKSPACE)
       test(`${name}: the timeline fits above the window's bottom`, async ({ page }) => {
         await open(page, path);
-        await page.waitForLoadState("networkidle");
+        await quiet(page);
         const cut = await page.getByRole("region", { name: "Legend and timeline" }).evaluate((el) => {
           const box = el.getBoundingClientRect();
           const out: string[] = [];

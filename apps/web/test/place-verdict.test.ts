@@ -1,5 +1,7 @@
-import { expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import {
+  countStanding,
+  readCount,
   PLACE_TOPICS,
   placeCall,
   placeReasons,
@@ -158,4 +160,16 @@ test("a borough gets a verdict over its neighborhoods (Ask audit Q12)", () => {
   ).toEqual({ topic: "safety", ids: [], borough: "36005" });
   // Residential neighborhoods only: the Bronx's parks are left out.
   expect(boroughNtas("36005", { BX0101: 1, BX0102: 1, BX0391: 1, BK0101: 1 })).toEqual(["BX0101", "BX0102"]);
+});
+
+describe("counts where a rate per resident would mislead (QA-219)", () => {
+  test("the place's count against every neighborhood where people live", () => {
+    const by = new Map<string, number>([["MN0604", 40], ...Array.from({ length: 20 }, (_, i) => [`BK${String(101 + i).padStart(4, "0")}`, i * 5] as [string, number])]);
+    const c = readCount("rodents", "inspections that found rats", by, ["MN0604"])!;
+    expect(c.n).toBe(40);
+    expect(c.typical).toBe(50);
+    expect(c.pct).toBe(43);
+    expect(countStanding(c)).toBe("fewer than 57% of neighborhoods");
+    expect(readCount("rodents", "rats", by, ["QN9999"])).toBeUndefined();
+  });
 });

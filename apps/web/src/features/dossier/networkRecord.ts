@@ -33,3 +33,22 @@ export function landlordSub(net: { n: number; units: number; orgs: number; recor
   const what = `${count(w.violations)} HPD ${w.violations === 1 ? "violation" : "violations"} in 3 years for ${count(w.homes)} ${w.homes === 1 ? "home" : "homes"}`;
   return w.bbl === bbl ? `${size} This is its worst building: ${what}.` : `${size} Its worst: ${address(w.address)}, ${what}.`;
 }
+
+/**
+ * A landlord's record, answer first, for its own page (/o/{id}): a verdict a first-timer can read
+ * on a phone, then the numbers behind it. Ranked only against landlords of a comparable size.
+ */
+export function portfolioVerdict(r: NetworkRecord, buildings: number): { head: string; body: string; bad: boolean | null } {
+  const when = `from ${monthShort(r.from)} to ${monthShort(r.to)}`;
+  const across = buildings > 1 ? ` across its ${count(buildings)} buildings` : "";
+  if (r.violations === 0)
+    return { head: "No housing-code violations", body: `HPD issued no housing-code violations${across} ${when}.`, bad: false };
+  const rate = r.homes > 0 ? `: ${per(r.per100)} for every 100 homes` : "";
+  const body = `HPD issued ${count(r.violations)} housing-code ${r.violations === 1 ? "violation" : "violations"}${across} ${when}${rate}.`;
+  if (!r.ranked || r.pct == null || !rate) return { head: "Its housing-code record", body, bad: null };
+  const size = `landlords with ${count(r.minHomes)} or more homes`;
+  if (r.pct >= 75) return { head: "Worse than most landlords", body: `${body} That rate is higher than ${r.pct}% of ${size}.`, bad: true };
+  if (r.pct >= 50) return { head: "A little worse than average", body: `${body} That rate is higher than ${r.pct}% of ${size}.`, bad: null };
+  if (r.pct > 25) return { head: "A little better than average", body: `${body} That rate is lower than ${100 - r.pct}% of ${size}.`, bad: null };
+  return { head: "Better than most landlords", body: `${body} That rate is lower than ${100 - r.pct}% of ${size}.`, bad: false };
+}
