@@ -179,3 +179,10 @@ test.describe("on a phone", () => {
     await expect.poll(async () => (await h.boundingBox())?.y ?? 9999).toBeLessThan(400);
   });
 });
+
+test("a shared link with a map position opens the map there, not the guide", async ({ page }) => {
+  await open(page, "/?z=15.00/40.7318/-73.9772");
+  await expect(page.getByRole("application", { name: /Map of New York City/ })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("region", { name: "Start here" })).toHaveCount(0);
+  await expect(page).toHaveURL(/z=15/);
+});
