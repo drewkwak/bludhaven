@@ -72,7 +72,7 @@ export function FollowUpBox({ about, onAsk, busy }: { about?: string; onAsk: (te
           {...stylex.props(s.input)}
         />
       </label>
-      <button type="submit" disabled={busy || !text.trim()} {...stylex.props(s.go)}>
+      <button type="submit" aria-label="Send the follow-up" disabled={busy || !text.trim()} {...stylex.props(s.go)}>
         Ask
       </button>
       {about ? <p {...stylex.props(s.about)}>About {about}. Name another place to ask about it instead.</p> : null}
