@@ -437,7 +437,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   const pinsAlone = pinsOn && (!pinShade || !evRaw);
   const caption = !r ? undefined
     : pinsAlone
-      ? `${pins!.label}: one dot per business, bright while its license is active. Click one for its card.`
+      ? pins!.caption ?? `${pins!.label}: one dot per business, bright while its license is active. Click one for its card.`
     : several && stack
       ? `${stack.measures.length} measures on one map, tract by tract. The numbers match the list.${focus ? ` Gray: outside ${focus.name}.` : ""}`
     : liveOnly && !camOnly

@@ -96,6 +96,11 @@ export function CrimeKinds({
         };
       }),
     );
+    // Murders counted the way the murder map counts them (one per incident in the violence set), so
+    // "9 were murders" here and "10 in 2025" on the map never disagree (QA-247).
+    const v = boot.root.datasets.violence ? await import("./Violence").then((x) => x.violenceIn(boot, "murder", ntas)).catch(() => null) : null;
+    const inYear = (y: number) => v!.rows.filter((r) => r.m.startsWith(`${y}-`)).length;
+    for (const r of rows) if (r && r.key === "murder" && v) Object.assign(r, { now: inYear(r.last), prev: inYear(r.last - 1) });
     const ok = rows.filter((r): r is NonNullable<typeof r> => !!r && r.now + r.prev > 0).sort((a, b) => b.now - a.now);
     return ok.length ? { rows: ok, last: ok[0]!.last, total: ok.reduce((n, r) => n + r.now, 0) } : null;
   }, [ntas?.join(), "crimetypes"]).data;
