@@ -9,6 +9,7 @@ import { BUILDINGS_FORMAT, BUILDING_LANES, LANE_MEASURES, monthIndex, ownerKey, 
 import { config, paths } from "../config";
 import { Duck, q } from "../duck";
 import { log } from "../log";
+import { sqlNoOwner } from "../owners/placeholder";
 import { openStore, publishDataset, PUB } from "../publish/publish";
 import { refPath } from "../sources/points/refs";
 import { BANDS, LOT_SCAN_LANES } from "../lots/peers";
@@ -28,8 +29,6 @@ const SITEMAP_SHARD = 45_000;
 
 /** Owners that read as an organization. Words like TRUST and ESTATE are left out: on a small home they are usually a person. */
 export const ORG_RE = String.raw`\b(LLC|L L C|INC|CORP|CORPORATION|COMPANY|CO|LP|L P|LLP|LTD|ASSOC|ASSOCIATES|ASSOCIATION|AUTHORITY|CITY OF|NYC|DEPT|DEPARTMENT|HOUSING|REALTY|PROPERTIES|PROPERTY|HOLDINGS|PARTNERS|PARTNERSHIP|FUND|BANK|CHURCH|SCHOOL|UNIVERSITY|COLLEGE|HOSPITAL|COOP|CO-OP|CONDO|CONDOMINIUM|OWNERS|MANAGEMENT|MGMT|DEVELOPMENT|STATE OF|UNITED STATES|AMERICA|FEDERAL|COUNTY|CONGREGATION|TEMPLE|SOCIETY|FOUNDATION|INSTITUTE|CENTER|COUNCIL|DISTRICT|TRANSIT|RAILROAD|UTILITY|EDISON|VENTURES|GROUP|ENTERPRISES|INVESTORS|EQUITIES|CAPITAL)\b`;
-/** Placeholder names DOF uses when there is no owner on file. */
-const NO_OWNER = `('UNAVAILABLE OWNER','NOT ON FILE','UNKNOWN','OWNER UNKNOWN','UNKNOWN OWNER','')`;
 
 /** PLUTO's bct2020 ("3026400": borough code then the 6-digit tract) as a 2020 tract GEOID. */
 const sqlTract = `CASE WHEN length(trim(bct2020)) = 7 THEN CASE substr(trim(bct2020), 1, 1) ${Object.entries(COUNTY).map(([b, c]) => `WHEN '${b}' THEN '${c}'`).join(" ")} END || substr(trim(bct2020), 2) END t,`;
@@ -164,7 +163,7 @@ async function loadFacts(d: Duck) {
   const pulled = (await readdir(dir).catch(() => [] as string[])).filter((f) => /^\d{4}-\d{2}-\d{2}\.csv$/.test(f)).sort().pop();
   if (pulled) {
     await d.run(`CREATE TABLE facts AS SELECT ${sqlBbl10("bbl")} bbl, nullif(upper(trim(address)), '') a, nullif(trim(zipcode), '') z,
-        nullif(upper(trim(ownername)), '') o, TRY_CAST(unitsres AS INT) u, TRY_CAST(unitstotal AS INT) ut, nullif(TRY_CAST(yearbuilt AS INT), 0) y,
+        CASE WHEN NOT ${sqlNoOwner("ownername")} THEN upper(trim(ownername)) END o, TRY_CAST(unitsres AS INT) u, TRY_CAST(unitstotal AS INT) ut, nullif(TRY_CAST(yearbuilt AS INT), 0) y,
         TRY_CAST(numfloors AS DOUBLE) f, nullif(trim(bldgclass), '') c, CAST(TRY_CAST(landuse AS INT) AS VARCHAR) lu,
         ${sqlTract}
         TRY_CAST(longitude AS DOUBLE) lon, TRY_CAST(latitude AS DOUBLE) lat
@@ -217,6 +216,9 @@ export async function buildBuildings() {
   const d = await Duck.open();
   await d.run(`CREATE TABLE ev (lane VARCHAR, bbl VARCHAR, m INT, c VARCHAR, n BIGINT)`);
   const inputs: Record<string, string> = {};
+  // Each input's date on the portal (its pull's meta.json), so the manifest says how old the city's
+  // data is, not only when we rebuilt (the freshness check of Nov 30 found 15 inputs with no date).
+  const sourceDates: Record<string, string> = {};
   const used: string[] = [];
   const coverage: Record<string, { rows: number; ids: string[] }> = {};
   const add = async (lane: string, id: string, dir: string, keepCat: boolean | readonly string[], sums?: Record<string, string>) => {
@@ -224,6 +226,9 @@ export async function buildBuildings() {
     const rows = await loadLane(d, lane, files, keepCat, sums);
     if (files.length) {
       inputs[id] = dir.replace(paths.raw(), "raw");
+      const meta = Bun.file(`${dir}/meta.json`);
+      const at = (await meta.exists()) ? ((await meta.json().catch(() => ({}))) as { rowsUpdatedAt?: number }).rowsUpdatedAt : undefined;
+      if (at) sourceDates[id.replace(/-open$/, "")] = new Date(at * 1000).toISOString();
       used.push(...files);
       (coverage[lane] ??= { rows: 0, ids: [] }).ids.push(id);
       coverage[lane]!.rows += rows;
@@ -251,7 +256,7 @@ export async function buildBuildings() {
     WITH ids AS (SELECT bbl FROM facts UNION SELECT DISTINCT bbl FROM ev UNION SELECT DISTINCT bbl FROM rs),
     aka AS (SELECT bbl, list(a ORDER BY a)[1:6] aka, first(z) z FROM addr GROUP BY bbl)
     SELECT ids.bbl, coalesce(f.a, aka.aka[1]) a, aka.aka, coalesce(f.z, aka.z) z, f.t, f.o, f.u, f.ut, f.y, f.f, f.c, f.lu, f.lon, f.lat,
-      f.o IS NOT NULL AND f.o NOT IN ${NO_OWNER} AND (coalesce(f.u, 0) >= 3 OR (coalesce(f.u, 0) = 0 AND coalesce(f.lu, '') NOT IN ('1', ''))
+      f.o IS NOT NULL AND NOT ${sqlNoOwner("f.o")} AND (coalesce(f.u, 0) >= 3 OR (coalesce(f.u, 0) = 0 AND coalesce(f.lu, '') NOT IN ('1', ''))
         OR regexp_matches(f.o, '${ORG_RE}')) show_owner
     FROM ids LEFT JOIN facts f USING (bbl) LEFT JOIN aka USING (bbl)`);
   // A lot with no tract (condo units, new lots) takes its block's most common tract.
@@ -268,7 +273,7 @@ export async function buildBuildings() {
     r AS (SELECT bbl, flatten(list([y, u] ORDER BY y)) rs FROM rs GROUP BY bbl HAVING max(u) > 0)
     SELECT l.bbl, substr(l.bbl, 1, 6) blk, l.o, l.show_owner, json_object(
       'a', l.a, 'aka', CASE WHEN len(l.aka) > 1 THEN l.aka END, 'z', l.z, 't', l.t,
-      'o', CASE WHEN l.show_owner THEN l.o END, 'oh', CASE WHEN NOT l.show_owner AND l.o IS NOT NULL AND l.o NOT IN ${NO_OWNER} THEN 'small' END,
+      'o', CASE WHEN l.show_owner THEN l.o END, 'oh', CASE WHEN NOT l.show_owner AND l.o IS NOT NULL AND NOT ${sqlNoOwner("l.o")} THEN 'small' END,
       'u', l.u, 'ut', l.ut, 'y', l.y, 'f', l.f, 'c', l.c, 'lu', l.lu, 'lon', round(l.lon, 6), 'lat', round(l.lat, 6),
       'e', coalesce(e.e, '{}'::JSON), 'rs', r.rs) j
     FROM lots l LEFT JOIN e USING (bbl) LEFT JOIN r USING (bbl)`);
@@ -423,7 +428,7 @@ export async function buildBuildings() {
   const v = await publishDataset(store, {
     dataset: "buildings",
     refreshed_at: new Date().toISOString(),
-    source_updated_at: facts.asOf ? { [PLUTO_FACTS.id]: facts.asOf } : {},
+    source_updated_at: { ...sourceDates, ...(facts.asOf ? { [PLUTO_FACTS.id]: facts.asOf } : {}) },
     watermark: null,
     inputs,
     years: {},

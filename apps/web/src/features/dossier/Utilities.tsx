@@ -95,8 +95,9 @@ export function Utilities({
           <p {...stylex.props(s.p)}>
             From the building's {energy.year ? `${energy.year} ` : ""}energy report to the city (ENERGY STAR score{" "}
             {energy.score} of 100){energy.shared ? `, filed for ${energy.shared} tax lots together` : ""}.
-            {homes
-              ? " It rates the whole building, not one apartment. A low grade can mean drafty windows or an old boiler, which matters most if you pay for your own heat or air conditioning."
+            {homes ? " Whole building, not one apartment." : null}
+            {homes && (energy.grade === "C" || energy.grade === "D")
+              ? " A low grade can mean drafty windows or an old boiler: it matters most if you pay for heat."
               : null}
           </p>
         </>

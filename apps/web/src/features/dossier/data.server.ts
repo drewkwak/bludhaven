@@ -397,8 +397,8 @@ async function lotInternet(bbl: string): Promise<BlockInternet | null> {
   const f = await immutable(path, () => json<{ as_of?: string | null; cb?: Record<string, Offer[]>; lots?: Record<string, string> }>(path));
   const cb = f?.lots?.[bbl];
   const offers = cb ? f?.cb?.[cb] : undefined;
-  // A 12-digit key is the block group: the FCC lists no homes on the lot's own block.
-  return offers ? { as_of: f?.as_of ?? null, offers, ...(cb!.length === 12 ? { near: true } : {}) } : null;
+  // A key shorter than a block (block group or tract): the FCC lists no homes on the lot's own block.
+  return offers ? { as_of: f?.as_of ?? null, offers, ...(cb!.length < 15 ? { near: true } : {}) } : null;
 }
 
 /** The lot's facts from the lotstatus set (one file per tax block), or null when the set or lot isn't there. */

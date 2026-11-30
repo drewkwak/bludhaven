@@ -36,7 +36,7 @@ describe("broadband", () => {
       const other = [row("Biz", 5, 50, 10000, 10000, "B"), row("Up", 9, 50, 500, 500, "X", "360010001001000")];
       await writeFile(join(dir, "a.csv"), [head, ...sat, ...fiber].join("\n"));
       await writeFile(join(dir, "b.csv"), [head, ...cable, ...other].join("\n"));
-      const { byBlock, byGroup, brands } = await offersFrom([join(dir, "a.csv"), join(dir, "b.csv")]);
+      const { byBlock, byGroup, byTract, brands } = await offersFrom([join(dir, "a.csv"), join(dir, "b.csv")]);
       expect([...byBlock.keys()]).toEqual([cb]);
       expect(byBlock.get(cb)).toEqual([
         ["Fios", 50, 2300, 2300, 50],
@@ -45,6 +45,8 @@ describe("broadband", () => {
       expect(brands).toBe(2);
       // The block group (first 12 digits) gets the same offers, for lots whose block has none.
       expect(byGroup.get(cb.slice(0, 12))).toEqual(byBlock.get(cb));
+      // And the tract (first 11), for a lot whose whole block group has none.
+      expect(byTract.get(cb.slice(0, 11))).toEqual(byBlock.get(cb));
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

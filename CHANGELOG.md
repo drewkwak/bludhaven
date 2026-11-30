@@ -13,6 +13,9 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - Asked "at night", the safety answer says crime counts cover all hours.
 - When Ask is at its daily limit, a follow-up keeps the built-in answer on screen instead of a dead end.
 - A rate far above the middle neighborhood but not in the top third is described by where it ranks, so the headline no longer says "not clearly worse" next to "2.6 times the typical rate" (QA-284).
+## 2026-11-30 14:05 — A finger-sized "Sun by floor" link
+
+- The "Sun by floor →" link under the winter sun line was a 19 px tall line of text. Its tap target is now about 43 px tall on phones, with no change to how it looks.
 
 ## 2026-11-30 13:50 — Astoria is Astoria; heat gets its comparison
 

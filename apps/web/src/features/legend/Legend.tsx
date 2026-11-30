@@ -33,7 +33,10 @@ export type LegendKey = { kind: "set" | "gray" | "rings" | "outline" | "lines" |
 
 const PLAIN: Record<string, string> = { tract: "census tract", ZIP: "ZIP code" };
 
-export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, neutralText, eventFrame, paint, encoding, simple = false, stack }: {
+export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, neutralText, eventFrame, paint, encoding, simple = false, stack, fold = false }: {
+  /** On a phone, the short key: title, the plain-words line and the ramp, so the map keeps the screen.
+   * The category, count or change, source and other keys come back with "Key details". */
+  fold?: boolean;
   /** Stacked measures on one map, in chip order: what each look (color, dots, outline) means. */
   stack?: { no: number; text: string; color: string }[];
   r: Resolved; fr: Frame | undefined; search: ViewSearch; nav: Nav; rent: DatasetManifest; keys?: LegendKey[]; neutral?: boolean; eventFrame?: EventFrame;
@@ -75,7 +78,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
       <div {...stylex.props(s.legend)}>
         <div {...stylex.props(s.t)}>
           <b {...stylex.props(s.b)}>{bi.a[0]!.toUpperCase()}{bi.a.slice(1)} and {bi.b}</b>
-          <span {...stylex.props(s.sub)}>Each cut into thirds over the {n.toLocaleString("en-US")} {word} with both. Near white is high on both</span>
+          <span {...stylex.props(s.sub, fold && s.subFold)}>Each cut into thirds over the {n.toLocaleString("en-US")} {word} with both. Near white is high on both</span>
         </div>
         <div {...stylex.props(s.biRow)} role="img" aria-label={`Three by three key: across, ${bi.a} from low to high; up, ${bi.b} from low to high`}>
           <div {...stylex.props(s.biGrid)}>
@@ -88,9 +91,9 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
             <span>→ more {bi.a}</span>
           </span>
         </div>
-        <div {...stylex.props(s.src)} />
+        <div {...stylex.props(s.src, fold && s.foldFlex)} />
         {keys.length ? (
-          <div {...stylex.props(s.keys)}>
+          <div {...stylex.props(s.keys, fold && s.foldFlex)}>
             {keys.map((k) => (
               <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.pending && s.pending)}>
                 <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline)} />
@@ -110,7 +113,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
     <div {...stylex.props(s.legend)}>
       <div {...stylex.props(s.t)}>
         <b {...stylex.props(s.b)}>{paint.title}</b>
-        {paint.kind === "points" && paint.points.length === 1 ? null : <span {...stylex.props(s.sub)}>{paint.unit}</span>}
+        {paint.kind === "points" && paint.points.length === 1 ? null : <span {...stylex.props(s.sub, fold && s.subFold)}>{paint.unit}</span>}
       </div>
       {pf ? (
         <div {...stylex.props(s.ramp)}>
@@ -130,7 +133,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
           ))}
         </div>
       ) : (
-        <div {...stylex.props(s.keys)}>
+        <div {...stylex.props(s.keys, fold && s.foldFlex)}>
           <span {...stylex.props(s.nc)}>
             <i aria-hidden="true" {...stylex.props(s.key, s.kRing)} />
             {paint.kind === "points" && paint.points.length === 1 ? paint.unit : `Sized by ${paint.unit.split(",")[0]}`}
@@ -160,19 +163,19 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
             {/* With the category picker hidden, the title names the category drawn (QA-262). */}
             <b {...stylex.props(s.b)}>{(simple || eventFrame.categories.length < 2) && eventFrame.catLabel ? `${eventFrame.catLabel}: ` : ""}{LAYER_INFO[eventFrame.dataset]?.name ?? eventFrame.dataset}</b>
             {eventFrame.categories.length > 1 && !simple ? (
-              <select aria-label="Category" value={eventFrame.cat ?? ""} onChange={(e) => nav({ cat: e.target.value || undefined }, { push: true })} {...stylex.props(s.select)}>
+              <select aria-label="Category" value={eventFrame.cat ?? ""} onChange={(e) => nav({ cat: e.target.value || undefined }, { push: true })} {...stylex.props(s.select, fold && s.foldInline)}>
                 <option value="">All</option>
                 {eventFrame.categories.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
               </select>
             ) : null}
             {base != null && !simple ? (
-              <span role="group" aria-label="Show" {...stylex.props(s.seg)}>
+              <span role="group" aria-label="Show" {...stylex.props(s.seg, fold && s.foldInlineFlex)}>
                 <button type="button" aria-pressed={!ch} onClick={() => nav({ from: undefined }, { push: true })} {...stylex.props(s.segBtn, !ch && s.segOn)}>Count</button>
                 <button type="button" aria-pressed={!!ch} onClick={() => nav({ lens: "change", from: base, year: eventFrame.year }, { push: true })} {...stylex.props(s.segBtn, !!ch && s.segOn)}>Change since {base}</button>
               </span>
             ) : null}
           </span>
-          <span {...stylex.props(s.sub)}>
+          <span {...stylex.props(s.sub, fold && s.subFold)}>
             {ch ? `${ch.fromPeriod} to ${eventFrame.period}, per ${per}. Violet fell, amber rose, dotted is within chance`
               : dots ? `${eventFrame.period}${search.focus ? "" : `, ${count(dots.total)} citywide`}. Bigger dot: several at one address`
               : hex ? `Count per ${hex.width} m hexagon, ${eventFrame.period}. Lighter is more`
@@ -191,11 +194,11 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
             <span key={i} {...stylex.props(s.tk, i % 2 === 1 && s.tkThin)} style={{ left: `${((i + 1) / (cols.length + 1.5)) * 100}%` }}>{ch ? `${b > 0 ? "+" : b < 0 ? MINUS : ""}${Math.abs(b)}${i === 0 || i === breaks.length - 1 ? "%" : ""}` : count(b, true)}</span>
           ))}
         </div>}
-        <div {...stylex.props(s.src)}>
+        <div {...stylex.props(s.src, fold && s.foldFlex)}>
           {info ? <a href={info.sourceUrl} target="_blank" rel="noreferrer" title={info.notes} {...stylex.props(s.about)}>Source: {info.source.split(" (")[0]}</a> : null}
         </div>
         {keys.length ? (
-          <div {...stylex.props(s.keys)}>
+          <div {...stylex.props(s.keys, fold && s.foldFlex)}>
             {keys.map((k) => (
               <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.label.length > 28 && s.ncLong, k.pending && s.pending)}>
                 <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline)} />
@@ -212,7 +215,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
       <div {...stylex.props(s.legend)}>
         <div {...stylex.props(s.t)}>
           <b {...stylex.props(s.b)}>{neutralText?.title ?? "NYCHA developments"}</b>
-          <span {...stylex.props(s.sub)}>{neutralText?.sub ?? "Tracts are left uncolored until you ask about a measure, such as \"rent around it\""}</span>
+          <span {...stylex.props(s.sub, fold && s.subFold)}>{neutralText?.sub ?? "Tracts are left uncolored until you ask about a measure, such as \"rent around it\""}</span>
         </div>
         {stack ? (
           <ol {...stylex.props(s.stack)}>
@@ -225,7 +228,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
           </ol>
         ) : <div />}
         <div />
-        <div {...stylex.props(s.keys)}>
+        <div {...stylex.props(s.keys, fold && s.foldFlex)}>
           {keys.map((k) => (
             <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.label.length > 28 && s.ncLong, k.pending && s.pending)}>
               <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline)} />
@@ -240,7 +243,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
     <div {...stylex.props(s.legend)}>
       <div {...stylex.props(s.t)}>
         <b {...stylex.props(s.b)}>{amount ? "Median gross rent" : "Rent change after inflation"}</b>
-        <span {...stylex.props(s.sub)}>{sub}</span>
+        <span {...stylex.props(s.sub, fold && s.subFold)}>{sub}</span>
       </div>
       <div {...stylex.props(s.ramp)} aria-label={`Classes: ${br.map((b) => (amount ? usd(b) : `${b}%`)).join(", ")}`}>
         {fr ? <Bars areas={fr.areas} n={cols.length} word={WORD[r.info.level as keyof typeof WORD] ?? "areas"} /> : null}
@@ -258,14 +261,14 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
           </span>
         ))}
       </div>
-      <div {...stylex.props(s.src)}>
+      <div {...stylex.props(s.src, fold && s.foldFlex)}>
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} {...stylex.props(s.about, open && s.aboutOn)}>
           <span aria-hidden="true" {...stylex.props(s.q)}>?</span>What is this number?
         </button>
       </div>
       {keys.length || fade ? (
         // On a phone the key folds under "What is this number?", so the answer under the map comes up a screen sooner.
-        <div {...stylex.props(s.keys, !open && s.keysFold)} aria-label="Also on the map">
+        <div {...stylex.props(s.keys, !open && s.keysFold, fold && s.foldFlex)} aria-label="Also on the map">
           {fade ? (
             <span {...stylex.props(s.nc)} title="Coefficient of variation (90% MOE ÷ 1.645 ÷ value). Under 12% is reliable.">
               <span aria-hidden="true" {...stylex.props(s.fadeKey)}>
@@ -342,7 +345,8 @@ const s = stylex.create({
     minWidth: 0,
   },
   t: { minWidth: 0, display: "flex", flexDirection: "column", lineHeight: 1.35 },
-  b: { fontWeight: t.w500, color: color.fg, fontSize: t.lg },
+  // On a phone the title leaves room for the "Key details" button in the corner.
+  b: { fontWeight: t.w500, color: color.fg, fontSize: t.lg, paddingRight: { default: 0, [media.phone]: "96px" } },
   // On a phone too: this is the line that says in words what the colors mean.
   sub: { color: color.fg2, fontSize: { default: t.md, [media.phone]: t.sm }, display: "block" },
   stack: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: "2px", fontSize: t.sm, color: color.fg2 },
@@ -371,6 +375,12 @@ const s = stylex.create({
   lines: { width: "10px", height: "10px", display: "block", backgroundColor: color.raise, backgroundImage: `repeating-linear-gradient(0deg, ${color.fg3} 0 1px, transparent 1px 4px)` },
   nd: { width: "10px", height: "10px", display: "block", backgroundColor: color.raise, backgroundImage: `repeating-linear-gradient(-45deg, ${color.rule2} 0 1px, transparent 1px 4px)` },
   pending: { visibility: "hidden" },
+  // The short key on a phone (fold): these wait behind "Key details".
+  // Each keeps its own display off a phone (a null default would clear it there).
+  foldFlex: { display: { default: "flex", [media.phone]: "none" } },
+  foldInlineFlex: { display: { default: "inline-flex", [media.phone]: "none" } },
+  foldInline: { display: { default: "inline-block", [media.phone]: "none" } },
+  subFold: { display: { default: "block", [media.phone]: "-webkit-box" }, WebkitLineClamp: { default: null, [media.phone]: 2 }, WebkitBoxOrient: { default: null, [media.phone]: "vertical" }, overflow: { default: null, [media.phone]: "hidden" } },
   keysFold: { display: { default: "flex", [media.phone]: "none" } },
   keys: { gridColumn: "1 / -1", display: "flex", flexWrap: "wrap", columnGap: "18px", rowGap: "4px", fontSize: t.md, color: color.fg2, paddingBottom: "2px" },
   key: { width: "12px", height: "12px", display: "block", flexShrink: 0 },

@@ -4,10 +4,17 @@
 import { cornerKey, cornerShard, type AspCorners } from "@bludhaven/schema/asp";
 import type { Boot } from "./boot";
 import { loadManifest } from "./data";
-import { boroDigit, BORO_NAME, cornerKeys, cornerOf } from "./parkPlace";
+import { boroDigit, BORO_NAME, cornerKeys, cornerOf as streetsOf } from "./parkPlace";
 import { pubJson } from "./pub";
 
-export { cornerOf };
+/** Words before a corner ("corner of", "the intersection of") and a borough after it with no comma ("… Flatbush Ave Brooklyn"). */
+const LEAD_IN = /^\s*(?:at\s+)?(?:the\s+)?(?:corner|intersection)\s+of\s+/i;
+const BORO_AFTER = /\s+(?:in\s+)?(?:manhattan|brooklyn|queens|(?:the\s+)?bronx|staten island)\s*$/i;
+
+/** The two streets of a typed corner, without the words around them. */
+export function cornerOf(text: string): [string, string] | undefined {
+  return streetsOf(text.replace(LEAD_IN, "").replace(BORO_AFTER, ""));
+}
 
 const TYPED =
   /\b(st|street|ave|avenue|av|rd|road|pl|place|blvd|boulevard|pkwy|parkway|dr|drive|ln|lane|ct|court|ter|terrace|sq|square|hwy|highway|way|plaza|plz|broadway|bowery)\.?\s*$/i;
@@ -23,6 +30,8 @@ export function cornerReadings(a: string, b: string): string[] {
     if (TYPED.test(x)) return [x];
     if (/^\d+(st|nd|rd|th)?$/i.test(x))
       return [x, `${x} Avenue`, `${x} Street`, `East ${x} Street`, `West ${x} Street`];
+    // East or West and a bare number ("W 42nd") is a street.
+    if (/^(?:e|w|east|west)\.?\s+\d+(st|nd|rd|th)?$/i.test(x)) return [x, `${x} Street`];
     if (/^[a-z][a-z' .-]+$/i.test(x)) return [x, `${x} Avenue`, `${x} Street`];
     return [x];
   };

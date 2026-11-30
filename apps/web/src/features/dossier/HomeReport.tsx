@@ -260,7 +260,10 @@ const s = stylex.create({
   },
   sunMark: { color: color.sun },
   sunB: { color: color.fg, fontWeight: t.w600 },
+  // The link is one line of small text; an invisible margin around it makes a finger-sized target on phones.
   sunGo: {
+    position: "relative",
+    "::after": { content: '""', position: "absolute", inset: `calc(-1 * ${space.s3}) calc(-1 * ${space.s2})` },
     display: "block",
     padding: 0,
     borderWidth: 0,
