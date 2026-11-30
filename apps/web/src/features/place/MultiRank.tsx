@@ -4,7 +4,7 @@
 // place that is quiet on crime but dangerous on its streets shows both. Clicking a row maps it.
 // Measures from the area set (park land) and the schools set ride beside the order, not in it: what
 // a family weighs next to safety ("safest neighborhoods for families").
-import { useAnswerMap } from "../../lib/answerPaint";
+import { useAnswerMap, useRowHover } from "../../lib/answerPaint";
 import * as stylex from "@stylexjs/stylex";
 import type { LayerId, MeasureRef } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
@@ -60,6 +60,7 @@ export function MultiRank({ measures, dir, level, boot, places, nav, ask: run }:
     return { series: ok, rows, scales: ok.map((x) => railScale(x.rows.filter((r) => kept.has(r.id)).map((r) => r.v))), park, bySchool };
   }, [measures.map(keyOf).join(","), dir, level]).data;
   // The map: each place's combined percentile, lighter where it ranks worse on the measures together.
+  const hover = useRowHover();
   useAnswerMap(d?.rows.length ? {
     kind: "areas", level, values: Object.fromEntries(d.rows.map((r) => [r.id, r.score])),
     title: `Combined rank: ${list(d.series.map((x) => lowerName(x.label)))}`,
@@ -104,7 +105,7 @@ export function MultiRank({ measures, dir, level, boot, places, nav, ask: run }:
           <ol {...stylex.props(s.rows)}>
             {d.rows.slice(0, SHOWN).map((r, i) => (
               <li key={r.id}>
-                <button type="button" onClick={() => go(r.id)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: cols }}>
+                <button type="button" onClick={() => go(r.id)} {...hover(r.id)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: cols }}>
                   {stacked ? null : <span {...stylex.props(s.n)}>{i + 1}</span>}
                   <span {...stylex.props(s.who, stacked && m2.span)}>
                     <span {...stylex.props(s.name, i === 0 && s.strong)}>{stacked ? `${i + 1}. ` : ""}{name(r.id)}</span>

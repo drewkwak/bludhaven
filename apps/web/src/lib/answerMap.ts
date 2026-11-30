@@ -19,6 +19,11 @@ export type PaintInput =
       high: string;
       low: string;
       digits?: number;
+      /**
+       * Draw this over the dataset's own map. A panel that ranks per resident sets it, since the
+       * dataset's map counts records and would color the places in a different order than the list.
+       */
+      over?: boolean;
     }
   | {
       kind: "points";
@@ -35,3 +40,9 @@ export type AnswerPaint =
 
 /** The workspace's setter; panels outside it (a building page) paint nothing. */
 export const AnswerMap = createContext<(p: AnswerPaint | null) => void>(() => {});
+
+/** The workspace's list-hover setter: a panel row outlines its place on the map while pointed at. */
+export const AnswerHover = createContext<(id: string | null) => void>(() => {});
+
+/** Whether a panel's paint replaces the dataset's own map: only areas the panel marks `over`. */
+export const paintOverDataset = (asked: boolean, p: AnswerPaint | null): boolean => asked && p?.kind === "areas" && !!p.over;
