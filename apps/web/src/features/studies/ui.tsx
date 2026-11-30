@@ -12,7 +12,9 @@ export function Top({ crumb }: { crumb: string }) {
         <i aria-hidden="true" {...stylex.props(s.mark)} />
         bludhaven
       </a>
-      <span {...stylex.props(s.crumb)}>Studies</span>
+      <a href="/findings#studies" {...stylex.props(s.crumb, s.crumbLink)}>
+        Studies
+      </a>
       <span {...stylex.props(s.crumb)}>{crumb}</span>
     </header>
   );
@@ -61,6 +63,7 @@ export const s = stylex.create({
     boxShadow: `4px 4px 0 ${color.fg3}`,
   },
   crumb: { color: color.fg3, fontSize: t.sm },
+  crumbLink: { textDecoration: { default: "none", ":hover": "underline" }, color: { default: color.fg3, ":hover": color.fg } },
   wide: {
     maxWidth: "1120px",
     marginInline: "auto",

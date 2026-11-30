@@ -14,3 +14,11 @@ test("a neighborhood without a study shows no study link", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible({ timeout: 20_000 });
   await expect(page.locator(LINK)).toHaveCount(0);
 });
+
+test("/s and a study's Studies crumb both lead to the list of studies", async ({ page }) => {
+  await page.goto("/s");
+  await expect(page).toHaveURL(/\/findings#studies$/);
+  await page.goto("/s/is-greenpoint-toxic");
+  await page.getByRole("link", { name: "Studies", exact: true }).click();
+  await expect(page).toHaveURL(/\/findings#studies$/);
+});
