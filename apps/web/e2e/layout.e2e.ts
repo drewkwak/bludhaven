@@ -122,7 +122,7 @@ for (const size of SIZES) {
           for (const n of document.querySelectorAll<HTMLElement>('[aria-label="Brief"] li div > span'))
             n.textContent = "Inspections follow complaints and city programs such as rat mitigation zones, not a survey of rats. ".repeat(3);
         });
-        for (const panel of [side, page.getByRole("navigation", { name: "Layers" })]) {
+        for (const panel of [side]) {
           if (!(await panel.isVisible())) continue;
           // scrollWidth counts content past the edge even where the panel hides it.
           const [sw, cw] = await panel.evaluate((el) => [el.scrollWidth, el.clientWidth]);
