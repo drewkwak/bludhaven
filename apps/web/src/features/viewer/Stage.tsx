@@ -169,6 +169,8 @@ export const Stage = forwardRef<StageApi, {
   frRef.current = fr;
   const selectRef = useRef(onSelect);
   selectRef.current = onSelect;
+  // A tapped free-help place becomes the panel's subject; see onRestroom.
+  const helpTapRef = useRef({ alone: false, selected: false });
   const marksRef = useRef(marks);
   marksRef.current = marks;
   const aroundRef = useRef(onAround);
@@ -260,7 +262,12 @@ export const Stage = forwardRef<StageApi, {
         onPin: setPin,
         onMark: (i) => { if (i !== null) marksRef.current?.pick(i, "map"); },
         onMarkHover: (i) => marksRef.current?.light(i),
-        onRestroom: (c) => pickRestroomAt(c ? c.i : null),
+        onRestroom: (c) => {
+          pickRestroomAt(c ? c.i : null);
+          // With free help alone, the side panel shows the tapped place. An area picked earlier would
+          // keep the panel (and the Where chip) on that area, so the tap lets it go.
+          if (c && helpTapRef.current.alone && helpTapRef.current.selected) selectRef.current(null);
+        },
         onStation: (c) => {
           const f = staRef.current;
           setSta(c && f?.stations[c.i] ? stationOf(f.stations[c.i]!) : null);
@@ -427,6 +434,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
   const rrOn = helpOn(search.layers) && !!(boot.root.datasets.restrooms || boot.root.datasets.help);
   // On alone, the side panel carries the key (shell/Workspace restroomsOnly).
   const rrAlone = rrOn && !!plain && !search.layers.some((l) => l === "rent" || l === "alpr" || l === "trafficcams" || l === "asp" || l === "subwaymap");
+  helpTapRef.current = { alone: rrAlone, selected: selected != null };
   // Live traffic cameras: rings over everything; a new list closes the open picture.
   const liveFile = live?.file;
   const livePoints = useMemo(() => (liveFile ? camPoints(liveFile.cams) : null), [liveFile]);

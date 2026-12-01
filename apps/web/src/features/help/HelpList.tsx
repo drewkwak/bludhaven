@@ -79,6 +79,8 @@ export default function HelpList({
     // From the map's middle, fit only once; a fix of the reader's own always brings them into view.
     if (!mine && fitted.current) return;
     fitted.current = spot;
+    // Opened by a tap on a dot: the reader chose where to look, so the map stays put.
+    if (!mine && picked != null) return;
     if (near[0]!.m <= FIT_WITHIN) return mine ? onGo(mine[0], mine[1]) : undefined;
     onFit(boxAround(pivot, near.slice(0, 3).map(({ p }) => [p.lon, p.lat])));
   }, [spot, near.length, kindKey]);
