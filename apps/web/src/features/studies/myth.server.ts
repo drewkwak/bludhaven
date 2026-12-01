@@ -8,6 +8,8 @@ export type MythStudy = {
   kind: "myth";
   slug: string;
   approved: boolean;
+  /** A scrolling, interactive map story placed under the headline (HeatStory for "heat"). */
+  explore?: "heat";
   /** The page's crumb; "Myth check" when left out. */
   crumb?: string;
   kicker: string;

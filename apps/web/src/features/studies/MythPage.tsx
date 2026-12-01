@@ -8,6 +8,7 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { Share } from "../findings/Share";
 import type { MythStudy, Verdict } from "./myth.server";
+import { HeatStory } from "./HeatStory";
 import { s, Top } from "./ui";
 
 const VERDICT: Record<Verdict, string> = {
@@ -17,7 +18,9 @@ const VERDICT: Record<Verdict, string> = {
   true: "True",
 };
 
-const fmt = (v: number, unit: string) => (unit === "%" ? `${v.toFixed(v < 1 ? 1 : 0)}%` : v.toFixed(2));
+// "%" is a share; "count" a whole number (a rate per 1,000 homes); anything else a small ratio.
+const fmt = (v: number, unit: string) =>
+  unit === "%" ? `${v.toFixed(v < 1 ? 1 : 0)}%` : unit === "count" ? Math.round(v).toLocaleString("en-US") : v.toFixed(2);
 
 export function MythPage({ st }: { st: MythStudy }) {
   return (
@@ -45,6 +48,8 @@ export function MythPage({ st }: { st: MythStudy }) {
             ) : null}
           </div>
         </section>
+
+        {st.explore === "heat" ? <HeatStory /> : null}
 
         <section {...stylex.props(s.split)} aria-labelledby="claims">
           <div {...stylex.props(s.side)}>

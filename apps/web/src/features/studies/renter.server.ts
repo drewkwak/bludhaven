@@ -337,4 +337,115 @@ export const RENTER_STUDIES: MythStudy[] = [
     ],
     date: "2026-11-30",
   },
+  {
+    kind: "myth",
+    slug: "no-heat-complaints-are-rising",
+    explore: "heat",
+    approved: false,
+    crumb: "Study",
+    kicker: "Study · Citywide · 311 heat complaints 2021 to 2025",
+    figure: "+58%",
+    figureNote: "more no-heat complaints to 311 in 2025 than in 2021: 315,948 against 199,618",
+    title: "No-heat complaints rose 58% in four years, and most of the rise came from a small set of places.",
+    lede: "New Yorkers called 311 about missing heat or hot water 315,948 times in 2025, the most of any year since 2020. The rise reached most neighborhoods, but it was not spread evenly: about 1,000 spots on the map, each a building or two, account for most of it. Six in ten of those are in the Bronx and Upper Manhattan, and about a quarter in Brooklyn. If you rent, the building you pick still matters more than the neighborhood.",
+    claims: [
+      {
+        claim: "It's just a cold winter.",
+        verdict: "partly true",
+        answer:
+          "Weather moves the count from year to year: 199,618 in 2021, 264,390 in 2022, 229,509 in 2023, 264,750 in 2024 and 315,948 in 2025. But every year since 2021 has been higher than 2021, and 2026 already had 280,311 by November 27, with December still to come.",
+        evidence: "311 HEAT/HOT WATER requests, every year from 2021 to 2026 to date.",
+      },
+      {
+        claim: "Heat is getting worse everywhere.",
+        verdict: "partly true",
+        answer:
+          "Complaints rose in 169 of the 197 neighborhoods with at least 2,000 homes. But the net rise is concentrated: of about 35,000 spots with a complaint in 2021 or 2025, the 1,000 that rose most account for 83% of it, and the top 100 for 29%.",
+        evidence: "311 HEAT/HOT WATER requests in 2021 and 2025, located on a grid about 50 m across.",
+      },
+      {
+        claim: "It's a Bronx problem.",
+        verdict: "partly true",
+        answer:
+          "The Bronx has the most per home: 201 complaints per 1,000 homes in 2025, against 86 citywide. But Manhattan rose fastest, up 72%, led by Harlem (North) at 115% and Washington Heights (North) at 84%.",
+        evidence: "311 HEAT/HOT WATER requests by 2020 neighborhood; homes from the 2020 to 2024 American Community Survey.",
+      },
+      {
+        claim: "More and more buildings are going cold.",
+        verdict: "mostly myth",
+        answer:
+          "Places come and go, and they mostly cancel out. 11,356 spots with no heat complaint in 2021 had 48,441 in 2025, while 8,805 spots with 29,059 in 2021 had none in 2025. Five sixths of the net rise came from places that had complaints in both years.",
+        evidence: "311 HEAT/HOT WATER requests in 2021 and 2025, by spot.",
+      },
+    ],
+    measures: {
+      title: "Where heat complaints rose",
+      body: "Complaints per 1,000 homes in 2025 and in 2021, and the change in the count. The neighborhoods are the five with the biggest rise per home among the 197 with at least 2,000 homes.",
+      rowHead: "Place",
+      cols: ["2025", "2021", "Change"],
+      rows: [
+        { label: "New York City", place: 86, typical: 54, unit: "count", extra: "+58%", note: "315,948 complaints in 2025" },
+        { label: "Bronx", place: 201, typical: 124, unit: "count", extra: "+61%", note: "The most per home of any borough" },
+        { label: "Manhattan", place: 83, typical: 48, unit: "count", extra: "+72%", note: "The fastest rise of any borough" },
+        { label: "Brooklyn", place: 75, typical: 51, unit: "count", extra: "+46%", note: "" },
+        { label: "Queens", place: 45, typical: 29, unit: "count", extra: "+54%", note: "" },
+        { label: "Staten Island", place: 17, typical: 12, unit: "count", extra: "+40%", note: "" },
+        {
+          label: "Williamsbridge-Olinville",
+          place: 295,
+          typical: 104,
+          unit: "count",
+          extra: "+182%",
+          note: "About 3,000 of the 2025 complaints came from one spot",
+        },
+        { label: "Norwood", place: 337, typical: 174, unit: "count", extra: "+93%", note: "" },
+        { label: "Belmont", place: 318, typical: 161, unit: "count", extra: "+97%", note: "" },
+        { label: "Highbridge", place: 369, typical: 231, unit: "count", extra: "+60%", note: "" },
+        { label: "Harlem (North)", place: 240, typical: 111, unit: "count", extra: "+115%", note: "" },
+      ],
+    },
+    lookup: { href: "/", label: "Look up your building" },
+    blocks: {
+      title: "What it means for you",
+      body: "A rising count in a neighborhood doesn't mean every building got colder. Most of the rise is in a small set of places, so check the building.",
+      rows: [
+        {
+          where: "Before you sign",
+          share: "Every building",
+          means: "Most buildings, even in the neighborhoods that rose most, had no heat complaints at all.",
+          todo: "Look up the address and open its heat complaints by year. A building that shows up every winter is the one to avoid or ask about.",
+          see: { href: "/", label: "Look up a building" },
+        },
+        {
+          where: "Your heat is off now",
+          share: "October 1 to May 31",
+          means:
+            "It must be at least 68°F inside from 6 a.m. to 10 p.m. when it is below 55°F outside, and at least 62°F overnight. Hot water must be at least 120°F all year.",
+          todo: "Call 311 each time, so HPD can inspect. HPD can make emergency repairs and bill the owner, and tenants can bring a repair case (an HP action) in Housing Court.",
+        },
+        {
+          where: "See it on the map",
+          share: "Every 250 m block",
+          means: "The start page's What changed view shows each block that rose or fell from 2021 to 2025.",
+          todo: "Open the start page and pick What changed, then No heat.",
+          see: { href: "/", label: "Open the city view" },
+        },
+      ],
+    },
+    sure: "Every located 311 heat request is counted, so nothing here is a sample. City and borough totals include all of them; neighborhood and spot figures use the located ones (98% of the total). Rates use homes from the 2020 to 2024 American Community Survey.",
+    notShown:
+      "A complaint is a tenant's report, not proof the heat was off, and one tenant who calls many times can put a spot near the top: the counts are complaints, not callers. Calendar years split the heat season, which runs October to May, and this study does not adjust for how cold each winter was. More people may simply be calling 311 than in 2021. A spot is a point about 50 m across, a building or two, not a tax lot; a very large spot is counted in neighborhoods only up to a cap, so one address can't stand for a whole neighborhood.",
+    method: [
+      "Heat requests are 311 service requests of type HEAT/HOT WATER, counted by calendar year. Each is placed on a grid about 50 m across from its latitude and longitude, and in its 2020 neighborhood and borough.",
+      "The change compares 2021 with 2025, the last full year. 2020 is left out as a baseline because the pandemic changed who was home and calling.",
+      "The concentration figures rank spots by how much their count rose from 2021 to 2025 and compare the sum of the largest rises with the city's net rise. Because other spots fell, the top 1,000 rises add up to 83% of the net change, not of all complaints.",
+      "Neighborhood rates are complaints per 1,000 homes, among the 197 neighborhoods with at least 2,000 homes.",
+    ],
+    sources: [
+      { name: "NYC Open Data", note: "311 Service Requests from 2010 to Present (erm2-nwe9); 2020 census tracts and neighborhoods (63ge-mke6)." },
+      { name: "US Census Bureau", note: "American Community Survey 2020 to 2024 5-year estimates: housing units." },
+      { name: "NYC Housing Maintenance Code", note: "Heat season temperatures and hot water rules (HPD)." },
+    ],
+    date: "2026-12-01",
+  },
 ];
