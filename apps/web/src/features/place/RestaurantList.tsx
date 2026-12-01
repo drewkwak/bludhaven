@@ -3,7 +3,8 @@
 // published, those closed today), those failing in a place, and the cleanest
 // A grades in a place. A place comes from the selection ("near me") or the question ("in the East
 // Village"); closures without a place are citywide. Each listed restaurant is a numbered mark on the
-// map; a row and its mark light each other, and picking a row takes the map to it.
+// map; a row and its mark light each other, and picking a row takes the map to it and opens its latest
+// inspection under it.
 import * as stylex from "@stylexjs/stylex";
 import { count } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
@@ -19,6 +20,7 @@ import { addressAt } from "../../lib/addresses";
 import { useAnswerMap, useMarkRow } from "../../lib/answerPaint";
 import { AnswerMarks } from "../../lib/answerMap";
 import { useContext, useEffect, useState } from "react";
+import { RestaurantReport } from "./RestaurantReport";
 
 const SHOWN = 12;
 /** The most rows drawn as marks: past this a citywide list is a map of the city, not of these. */
@@ -160,6 +162,7 @@ export function RestaurantList({ kind, at: given, q = "", boot, places, ask }: {
                   <span {...stylex.props(s.sub, r2.end)}>{history && kind === "closed" ? ((r as Row & { reopened?: boolean }).reopened ? "reopened" : "still closed") : r.m != null ? metres(r.m) : kind === "best" ? (r.graded ? `graded ${day(r.graded).replace(/, \d{4}$/, "")}` : "") : r.critical ? `${r.critical} critical` : ""}</span>
                 </span>
               </button>
+              {mk.open === i && d ? <RestaurantReport r={r} violations={d.index.violations} full={!!boot.root.datasets.businesses} where /> : null}
             </li>
           ))}
         </ol>

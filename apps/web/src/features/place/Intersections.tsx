@@ -1,7 +1,8 @@
 // "Most dangerous intersections in Queens", "where do cyclists get hit most?" (usefulness Q26, Q27):
 // the intersections set's citywide worst list, filtered to a borough or neighborhood when one is named, ranked by
 // people killed then injured (or by pedestrians or cyclists injured). Each is a numbered mark on the
-// map; a row and its mark light each other, and picking a row takes the map to it.
+// map; a row and its mark light each other, and picking a row takes the map to it and opens its
+// crashes by year under it.
 import * as stylex from "@stylexjs/stylex";
 import { count, type EntityRef } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
@@ -99,6 +100,22 @@ export function IntersectionRank({ by, q, at = [], boot, places, ask }: { by: XB
                   {head != null ? count(v[head]!) : v[X.killed]! > 0 ? `${count(v[X.killed]!)} killed` : `${count(v[X.injured]!)} hurt`}
                 </span>
               </button>
+              {mk.open === i && ix ? (
+                <div {...stylex.props(s.record)}>
+                  <p {...stylex.props(s.recordLine)}>
+                    Since {ix.ranked_from}: {plural(v[X.crashes]!, "crash", "crashes")}, {count(v[X.injured]!)} hurt
+                    {v[X.killed]! ? `, ${count(v[X.killed]!)} killed` : ""}; {count(v[X.ped]!)} pedestrians and {count(v[X.cyc]!)} cyclists hurt.
+                  </p>
+                  {bikeAt(row, near) ? <p {...stylex.props(s.recordLine)}>{cap(bikeAt(row, near)!)}.</p> : null}
+                  <ol aria-label="By year" {...stylex.props(s.rows)}>
+                    {row[6].filter((y) => y[0]! >= ix.ranked_from).toReversed().map((y) => (
+                      <li key={y[0]} {...stylex.props(s.recordLine)}>
+                        {y[0]}: {plural(y[1 + X.crashes]!, "crash", "crashes")}, {count(y[1 + X.injured]!)} hurt{y[1 + X.killed]! ? `, ${count(y[1 + X.killed]!)} killed` : ""}
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              ) : null}
             </li>
           ))}
         </ol>

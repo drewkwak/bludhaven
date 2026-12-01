@@ -75,6 +75,9 @@ export const s = stylex.create({
   /** A row whose mark is lit on the map (useMarkRow), or that was pointed at. */
   lit: { backgroundColor: color.raise },
   nLit: { color: color.ice, fontWeight: t.w500 },
+  /** A listed record opened under its row. */
+  record: { paddingLeft: "30px", paddingTop: "2px", paddingBottom: "10px" },
+  recordLine: { margin: "0 0 4px", fontSize: t.sm, lineHeight: t.lh, color: color.fg2, fontVariantNumeric: "tabular-nums" },
   more: { marginTop: "6px", padding: 0, borderWidth: 0, backgroundColor: "transparent", fontFamily: "inherit", fontSize: t.sm, color: { default: color.fg2, ":hover": color.ice }, cursor: "pointer", minHeight: layout.hit },
   anchor: { textDecoration: "none" },
   link: { color: "inherit", textDecorationColor: color.rule2, textUnderlineOffset: "3px", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },

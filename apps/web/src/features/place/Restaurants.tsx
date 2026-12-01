@@ -10,7 +10,8 @@ import { count } from "@bludhaven/schema";
 import { loadManifest, useAsync, type Places } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
 import { BootContext } from "../timeline/events";
-import { day, FAIL, failing, joinPath, titleCase, toRestaurant, worstFirst, type RestaurantsIndex } from "./failing";
+import { FAIL, failing, joinPath, titleCase, toRestaurant, worstFirst, type RestaurantsIndex } from "./failing";
+import { RestaurantReport } from "./RestaurantReport";
 
 const SHOWN = 6;
 
@@ -58,20 +59,7 @@ export function Restaurants({ id, level, places }: { id: string; level: "tract" 
                   </span>
                   <span {...stylex.props(s.score)}>{r.failed & FAIL.closed ? <span {...stylex.props(s.closed)}>Closed</span> : r.score != null ? <>{r.score}<span {...stylex.props(s.pts)}> pts</span></> : null}</span>
                 </button>
-                {isOpen ? (
-                  <div {...stylex.props(s.detail)}>
-                    <p {...stylex.props(s.dl)}>
-                      Inspected {day(r.inspected)}{r.score != null ? <>, scored {r.score}</> : null}{r.critical ? <>, {count(r.critical)} critical</> : null}.
-                      {r.last_closed ? <> Last closed by the Health Department {day(r.last_closed)}.</> : null}
-                      {r.grade && r.graded ? <> Grade {r.grade} posted {day(r.graded)}.</> : null}
-                    </p>
-                    {r.codes.length ? (
-                      <ul {...stylex.props(s.codes)}>
-                        {r.codes.map((c) => <li key={c} {...stylex.props(s.code)}><span {...stylex.props(s.cc)}>{c}</span>{st.violations[c] ?? ""}</li>)}
-                      </ul>
-                    ) : null}
-                  </div>
-                ) : null}
+                {isOpen ? <RestaurantReport r={r} violations={st.violations} full={!!boot?.root.datasets.businesses} /> : null}
               </li>
             );
           })}
@@ -107,11 +95,6 @@ const s = stylex.create({
   score: { fontSize: t.md, color: color.fg, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
   pts: { fontSize: t.sm, color: color.fg3 },
   closed: { fontSize: t.sm, color: color.danger },
-  detail: { paddingLeft: "32px", paddingBottom: "8px" },
-  dl: { marginTop: 0, marginBottom: "6px", fontSize: t.sm, lineHeight: t.lh, color: color.fg2 },
-  codes: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", rowGap: "4px" },
-  code: { display: "grid", gridTemplateColumns: "34px minmax(0, 1fr)", fontSize: t.sm, lineHeight: t.lh, color: color.fg3 },
-  cc: { color: color.fg2, fontVariantNumeric: "tabular-nums" },
   more: { marginTop: "6px", padding: 0, borderWidth: 0, backgroundColor: "transparent", fontFamily: "inherit", fontSize: t.sm, color: { default: color.fg2, ":hover": color.ice }, cursor: "pointer" },
   mth: { marginTop: "8px", marginBottom: 0, fontSize: t.sm, color: color.fg3 },
 });
