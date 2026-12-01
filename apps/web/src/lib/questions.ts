@@ -2,6 +2,7 @@
 // first view carries none of it), and the word tests Ask's local routes share (lib/askLocal).
 import type { Parsed } from "./parse";
 import { claimsLocal } from "./askLocal";
+import { topicsNamed } from "./placeVerdict";
 
 /**
  * "Where are the fewest trees?" asks about cover, which the Health Department measures as tree canopy
@@ -72,6 +73,8 @@ export function asksFirst(text: string, p: Parsed, datasets: Record<string, unkn
     || !!restaurantAsk(text) || responseAsked(text)
     // "Where are the fewest trees?": tree canopy by neighborhood, not the street tree map.
     || (!!datasets.ehdp && !p.place && canopyQuestion(text))
+    // "Astoria vs Harlem for rent and safety": places side by side on each judgment named, not a map of one.
+    || (!!p.compare && topicsNamed(text).length >= 2)
     || (noMeasure && (!!p.compare || (p.place?.kind === "nta" && /\b(chang\w*|evolv\w*|transform\w*)\b/i.test(text))))
   );
 }

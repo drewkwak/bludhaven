@@ -3,7 +3,7 @@
 // compare. Each becomes a query on lot entities (`op=profile&e=lot:…&m=@home`, or `op=compare`).
 // One building opens its own page at the section that answers, or the home view for its surroundings.
 import { lineAsked } from "./subwayLine";
-import { serializeQuery, type EntityRef, type Query, type ViewSearch } from "@bludhaven/schema";
+import { serializeQuery, type EntityRef, type MeasureRef, type Query, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "./boot";
 import { bblOfAddress, boroughsOfAddress, networkOfLot } from "./building";
 import { asksProfile, profileEntity, profileQuery, profileQuestion } from "./profile";
@@ -17,7 +17,7 @@ import { findLeading, findName, loadNames, lotOfName, namedLotOf, namedPlaceOf, 
 import { canopyQuestion, hotspotAsked, nightNoiseQuestion, responseAsked, restaurantAsk, trendQuestion } from "./questions";
 import { pubJson } from "./pub";
 import { blockOf, type BlockFile } from "@bludhaven/schema/building";
-import { commonAsked, MEASURE_TOPIC, measureTopic, PLACE_TOPICS, placeTopicOf, placeVerdictOf } from "./placeVerdict";
+import { commonAsked, MEASURE_TOPIC, measureTopic, PLACE_TOPICS, placeTopicOf, placeVerdictOf, topicsNamed } from "./placeVerdict";
 import { turnOf } from "./followup";
 import { seasonQuestion } from "./rentSeasons";
 import { crimeKindsAsked, violenceAsked } from "./crime";
@@ -511,7 +511,10 @@ export const newHomesQuery = (q: string): Query | undefined => (/\b(new|newly bu
  * A vs B") stays with the models' compare layout, which is about that one measure.
  */
 export async function compareQuery(q: string, boot: Boot): Promise<Query | undefined> {
-  if (!/\b(vs\.?|versus|compare|compared)\b|\b(?:[a-z]+er|more [a-z]+|less [a-z]+) than\b/i.test(q) || /\b(rent|rents)\b/i.test(q)) return undefined;
+  // Two or more judgments named ("for rent and safety") are each a row; rent alone is the models' compare.
+  const named = topicsNamed(q);
+  const several = named.length >= 2;
+  if (!/\b(vs\.?|versus|compare|compared)\b|\b(?:[a-z]+er|more [a-z]+|less [a-z]+) than\b/i.test(q) || (!several && /\b(rent|rents)\b/i.test(q))) return undefined;
   const geo = await loadManifest(boot.root, boot.datasets, "geo");
   if (!geo?.files?.places) return undefined;
   const p = parseQuestion(q, await loadPlaces(geo));
@@ -521,6 +524,12 @@ export async function compareQuery(q: string, boot: Boot): Promise<Query | undef
     .filter((b) => b.at >= 0).sort((a, b) => a.at - b.at).map((b) => b.id);
   if ((!p.compare || p.compare.length < 2) && boros.length < 2) return undefined;
   const entities: EntityRef[] = p.compare ? p.compare.slice(0, 4).map((x) => ({ kind: "nta", id: x.id })) : boros.slice(0, 4).map((id) => ({ kind: "borough", id }));
+  if (several) {
+    const measures = named
+      .flatMap((k): MeasureRef[] => (k === "rent" ? [{ dataset: "rent" }] : PLACE_TOPICS[k]!.measures.map(({ dataset, cat }) => (cat ? { dataset, cat } : { dataset }))))
+      .filter((m) => boot.root.datasets[m.dataset]);
+    if (measures.some((m) => m.dataset !== "rent")) return { op: "compare", entities, time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures };
+  }
   const comparative = /\bthan\b/i.test(q) && !/\b(vs\.?|versus|compared?)\b/i.test(q);
   // "Is Greenpoint cheaper than Williamsburg": a comparative on price is the side by side, which leads with rent.
   const price = comparative && /\b(cheaper|pricier|costlier|more (?:expensive|affordable)|less (?:expensive|affordable))\b/i.test(q);

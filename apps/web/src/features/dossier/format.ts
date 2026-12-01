@@ -52,7 +52,14 @@ export function prettyAddress(a: string | null | undefined) {
 
 /** Owner names arrive upper case; keep corporate suffixes upper case, the rest in title case. */
 /** Initials kept in capitals: two to four letters with no vowel ("BPP", "PCV", "JMB"), but not the usual abbreviations ("St", "Mt", "Dr"). */
-const acronym = (w: string) => /^[b-df-hj-np-tv-xz]{2,4}$/.test(w) && !/^(st|mt|ft|dr|jr|sr|mr|mrs|ms|mgmt|bldg|blvd|pl|rd|ln|ct|pkwy)$/.test(w);
+/**
+ * Or a vowel then consonants no English word ends in ("ESRT", "IBM", "AHRC"), where a word would
+ * end in a sound one can say ("Arts", "Elks", "Inch", "Own").
+ */
+const CODA = /^(?:[bcdfgklmnprstvwxz]|ck|ct|ft|ld|lf|lk|lm|lp|lt|lv|mb|mp|nd|ng|nk|nt|nch|nth|pt|rb|rc|rd|rf|rg|rk|rl|rm|rn|rp|rt|rch|rth|rst|sk|sp|st|xt|ch|sh|th|tch|ght|wn|wl|wd|ff|ll|ss|zz|dd|gg|tt|nn|mm|pp|rr)s?$/;
+const acronym = (w: string) =>
+  (/^[b-df-hj-np-tv-xz]{2,4}$/.test(w) && !/^(st|mt|ft|dr|jr|sr|mr|mrs|ms|mgmt|bldg|blvd|pl|rd|ln|ct|pkwy)$/.test(w)) ||
+  (/^[aeiou][b-df-hj-np-tv-xz]{2,4}$/.test(w) && !CODA.test(w.slice(1)));
 
 export function prettyOwner(o: string) {
   // A trailing comma in the city's spelling ("RED HOOK STORES,") doubled up in sentences.
