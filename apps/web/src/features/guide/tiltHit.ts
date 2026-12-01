@@ -64,3 +64,26 @@ export function screenAt(
   const k = t.d / (t.d - qz);
   return [cx + (qx - cx) * k, cy + (qy - cy) * k];
 }
+
+/**
+ * The forward mapping for many points at once, with the scale at each one: how many screen pixels
+ * one plane pixel covers there (perspective makes the near side bigger). Drawing the marks flat on
+ * the screen this way keeps them sharp at any zoom, where a canvas on the tilted plane would be
+ * resampled by the browser.
+ */
+export function projector(t: Tilt, M: DOMMatrixReadOnly = new DOMMatrix(t.transform)) {
+  const cx = t.w / 2,
+    cy = t.h / 2,
+    ox = t.ox * t.w,
+    oy = t.oy * t.h;
+  const s = Math.hypot(M.m11, M.m12, M.m13);
+  return (dx: number, dy: number): [number, number, number] => {
+    const u = dx + cx - ox,
+      v = dy + cy - oy;
+    const qx = M.m11 * u + M.m21 * v + M.m41 + ox;
+    const qy = M.m12 * u + M.m22 * v + M.m42 + oy;
+    const qz = M.m13 * u + M.m23 * v + M.m43;
+    const k = t.d / (t.d - qz);
+    return [cx + (qx - cx) * k, cy + (qy - cy) * k, s * k];
+  };
+}

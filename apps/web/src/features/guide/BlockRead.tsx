@@ -102,7 +102,10 @@ export function BlockRead({
         <p {...stylex.props(s.head)}>Every block has a signature</p>
         <p {...stylex.props(s.sub)}>{leaders(blocks.wins ?? [])}</p>
         <div role="group" aria-label="Show one kind" {...stylex.props(s.kinds)}>
-          {KINDS.map((k, i) => (
+          {/* Most blocks first, the same order as the sentence above. */}
+          {KINDS.map((k, i) => ({ k, i }))
+            .sort((a, b) => (blocks.wins?.[b.i] ?? 0) - (blocks.wins?.[a.i] ?? 0))
+            .map(({ k, i }) => (
             <button
               key={k.id}
               type="button"
