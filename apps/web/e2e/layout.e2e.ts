@@ -117,7 +117,7 @@ for (const size of SIZES) {
         const side = page.getByRole("complementary", { name: "Dossier" });
         await expect(side).toContainText(state.path === "/?explore=1" ? "New York City" : "Census tract 269");
         // A long finding caveat once made the Brief, and so the whole dossier, wider than the window.
-        // The fixture has no findings, so the test makes the Brief's notes long instead.
+        // Whatever findings are published, their notes are made long here.
         await page.evaluate(() => {
           for (const n of document.querySelectorAll<HTMLElement>('[aria-label="Brief"] li div > span'))
             n.textContent = "Inspections follow complaints and city programs such as rat mitigation zones, not a survey of rats. ".repeat(3);

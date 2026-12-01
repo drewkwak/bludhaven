@@ -236,8 +236,10 @@ const s = stylex.create({
   body: {
     display: { default: "flex", [media.phone]: "grid" },
     flexDirection: "column",
-    flex: { default: "1 1 auto", [media.phone]: null },
-    minHeight: 0,
+    // On a phone the body keeps its full height so the panel scrolls; shrinking it let the footer
+    // draw over the examples.
+    flex: { default: "1 1 auto", [media.phone]: "none" },
+    minHeight: { default: 0, [media.phone]: "auto" },
     gap: space.s6,
     paddingInline: { default: space.s6, [media.phone]: space.s4 },
     paddingBlock: { default: space.s8, [media.phone]: space.s5 },

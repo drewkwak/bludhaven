@@ -114,18 +114,14 @@ test("Back to a question Ask answered brings its card back with its view", async
   await expect(commandLine(page)).toHaveValue("film permits in brooklyn");
 });
 
-test("a Brief card's view, then a search: the ranking does not carry over", async ({ page }) => {
-  await open(page, "/?explore=1");
-  await dossier(page)
-    .getByRole("button", { name: /Where did it rise fastest/ })
-    .click();
+test("a ranked view, then a search: the ranking does not carry over", async ({ page }) => {
+  await open(page, "/?layers=rent,boro&lens=change&rank=top");
   await expect.poll(() => params(page).get("rank")).toBe("top");
   await search(page, "rent in astoria");
   await agree(page, { q: "rent in astoria", panel: /Astoria/, chip: /Astoria/ });
   expect(params(page).get("rank")).toBeNull();
   await page.goBack();
   await expect.poll(() => params(page).get("rank")).toBe("top");
-  await expect(commandLine(page)).toHaveValue(/rise fastest/);
 });
 
 test("an address opens its building, and Back returns to the question before it", async ({ page }) => {
@@ -190,15 +186,12 @@ for (const [away, back] of [
   });
 }
 
-test("a Brief question, then another measure from the chips: the question line stops claiming the old one", async ({
+test("a question, then another measure from the chips: the question line stops claiming the old one", async ({
   page,
 }) => {
   await open(page, "/?explore=1");
-  const card = dossier(page)
-    .getByRole("button", { name: /Where (are there|did it)/ })
-    .first();
-  const asked = (await card.innerText()).trim();
-  await card.click();
+  const asked = "rent in bushwick";
+  await search(page, asked);
   await expect(commandLine(page)).toHaveValue(asked);
   // Pick any other dataset from the Measure chip, the way a first-time visitor pokes around.
   await chips(page)
@@ -212,7 +205,7 @@ test("a Brief question, then another measure from the chips: the question line s
   await expect.poll(() => params(page).get("q")).toBeNull();
   await expect(commandLine(page)).toHaveValue("");
   await expect(chips(page)).toContainText(picked.toLowerCase().slice(0, 10), { ignoreCase: true });
-  // Back returns the Brief question with its own view, line and chips together.
+  // Back returns the question with its own view, line and chips together.
   await page.goBack();
   await expect(commandLine(page)).toHaveValue(asked);
 });
