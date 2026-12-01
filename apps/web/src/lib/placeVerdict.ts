@@ -361,7 +361,7 @@ export function noRate(name: string, ids: readonly string[], acs: AcsSet): strin
     return `Only about ${count(pop)} people live in ${name}; too few for a rate.`;
   const jobs = ids.map((id) => jobsPerResident(acs, "nta", id) ?? 0);
   if (jobs.some((j) => j >= BUSY_RATIO))
-    return `${name} has about ${Math.round(Math.max(...jobs))} jobs per resident; a per-resident rate would count workers and visitors.`;
+    return `${name} ${/ and /.test(name) ? "have" : "has"} about ${Math.round(Math.max(...jobs))} jobs per resident; a per-resident rate would count workers and visitors.`;
   return `No records for ${name} to compare.`;
 }
 
