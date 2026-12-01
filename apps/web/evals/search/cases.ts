@@ -264,6 +264,7 @@ export const CASES: Case[] = [
   special("traffic cameras", "page|dots|area", "trafficcam"),
   special("license plate readers in brooklyn", "dots|area|page", "alpr"),
   special("atlantic av station", "page"),
+  special("is it safe to walk from grand central to the empire state building at night?", "compare|verdict|area", "nypd|crime|safe|violence"),
   special("flushing main st", "page|place"),
   special("shootings in brownsville", "dots|area|verdict|compare", "shoot|violence", "brownsville"),
   special("murders in east new york", "dots|area|verdict|compare", "murder|violence", "east new york"),
@@ -292,6 +293,7 @@ export const CASES: Case[] = [
 
   // Not words, or not a question: say it couldn't read it, with examples.
   unread("asdfgh", "unread", undefined, undefined, "QA-327"),
+  unread("asdfgh qwerty", "unread"),
   unread("qwerty", "unread"),
   unread("jjjj", "unread"),
   unread("????", "unread"),
