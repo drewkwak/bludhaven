@@ -83,19 +83,20 @@ describe("places of a list that are also inspected restaurants", () => {
     lon,
     lat,
   });
-  test("the same address, or the same storefront with a name word in common", () => {
+  test("a name word that tells it apart, at the same address or storefront; not deli or grocery alone", () => {
     const list = [
-      place("2 Kings Deli", "2721 24th Ave", -73.917, 40.775),
+      place("Noor Deli Grocery Corp", "2721 24th Ave", -73.917, 40.775),
       place("Corner Smoke Shop", "3118 Broadway", -73.92, 40.761),
       place("Lucky Vape", "2008 21st Ave", -73.91, 40.78),
     ];
     const rows = [
-      food("TWO KINGS DELI", "2721 24 AVENUE", -73.9171, 40.7751, "C", 2),
+      food("NOOR DELI & GRILL", "2721 24 AVENUE", -73.9171, 40.7751, "C", 2),
+      food("Kings Deli", "2723 24 AVENUE", -73.91702, 40.77502, "A"),
       food("Broadway Pizza", "3120 BROADWAY", -73.92002, 40.76102, "A"),
       food("Lucky Garden", "4000 Steinway St", -73.95, 40.79, "A"),
     ];
     const m = matchInspected(list, rows);
-    expect(m.map((x) => x.place.name)).toEqual(["2 Kings Deli"]);
+    expect(m.map((x) => x.place.name)).toEqual(["Noor Deli Grocery Corp"]);
     expect(asked(m[0]!.restaurant, "failing")).toBe(true);
     expect(asked(m[0]!.restaurant, "best")).toBe(false);
   });

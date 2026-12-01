@@ -28,22 +28,17 @@ const SAME_M = 40;
 const metres = (a: { lon: number; lat: number }, b: { lon: number; lat: number }) =>
   Math.hypot((a.lon - b.lon) * 84_300, (a.lat - b.lat) * 110_540);
 
-/** Words of a business name that tell it apart: no "inc", "corp", "deli" or "the". */
-const PLAIN = new Set([
-  "inc",
-  "corp",
-  "corporation",
-  "llc",
-  "ltd",
-  "co",
-  "the",
-  "and",
-  "of",
-  "nyc",
-  "ny",
-  "new",
-  "york",
-]);
+/**
+ * Words of a business name that tell it apart: not "inc" or "the", and not the words many shops share
+ * ("deli", "grocery", "market"), which would match two different shops next door to each other.
+ */
+const PLAIN = new Set(
+  (
+    "inc corp corporation llc ltd co the and of nyc ny new york deli delis grocery groceries market mart mini " +
+    "food foods store stores shop shops smoke vape tobacco candy convenience newsstand news gourmet express plus " +
+    "24 7 one two king kings star best city corner family fresh farm"
+  ).split(" "),
+);
 const nameWords = (s: string) =>
   new Set(
     s
@@ -60,8 +55,8 @@ function addressKey(s: string | null | undefined): string | undefined {
 }
 
 /**
- * The places that are also inspected restaurants: the same address, or the same storefront (within a
- * few metres) with a name word in common. Each place matched once, to its nearest such restaurant.
+ * The places that are also inspected restaurants: a name word in common, at the same address or the
+ * same storefront (within a few metres). Each place matched once, to its nearest such restaurant.
  */
 export function matchInspected(list: readonly KindPlace[], restaurants: readonly Inspected[]): Match[] {
   const out: Match[] = [];
@@ -73,10 +68,11 @@ export function matchInspected(list: readonly KindPlace[], restaurants: readonly
       const d = r.lon != null && r.lat != null ? metres(place, { lon: r.lon, lat: r.lat }) : Infinity;
       const sameAddress = !!key && key === addressKey(r.address);
       const sameName = [...nameWords(r.name)].some((w) => words.has(w));
-      if (((sameAddress && (sameName || d <= SAME_M)) || (d <= SAME_M && sameName)) && (!best || d < best.d))
-        best = { r, d };
+      // A name word in common always, at the same address or storefront: two shops can share a corner.
+      if ((sameAddress || d <= SAME_M) && sameName && (!best || d < best.d)) best = { r, d };
     }
-    if (best) out.push({ place, restaurant: best.r });
+    // One store with two licenses is one place: the same restaurant is matched once.
+    if (best && !out.some((m) => m.restaurant.camis === best.r.camis)) out.push({ place, restaurant: best.r });
   }
   return out;
 }

@@ -70,9 +70,9 @@ function alsoLine(a: NonNullable<Reply["also"]>): string {
   if (!a.inspected) return `None of the ${count(a.list)} here is on the inspected restaurants list.`;
   const of = `${count(a.inspected)} of the ${count(a.list)} here ${a.inspected === 1 ? "is" : "are"} also inspected as food places`;
   if (!a.hits.length) return `${of}; none of ${a.inspected === 1 ? "it" : "them"} is what was asked for.`;
-  const names = a.hits.slice(0, 5).map((h) => `${titleCase(h.name)}${h.grade ? ` (${h.grade})` : h.failed ? " (failing)" : ""}`);
+  const names = a.hits.slice(0, 5).map((h) => `${titleCase(h.name)}${h.grade ? ` (grade ${h.grade})` : h.failed ? " (failing)" : ""}`);
   const more = a.hits.length > 5 ? ` and ${count(a.hits.length - 5)} more` : "";
-  return `${of}. Matching: ${names.join(", ")}${more}.`;
+  return `${of}. Of those, ${count(a.hits.length)} match: ${names.join(", ")}${more}.`;
 }
 
 /** The box for the next question, about the place named under it. */
