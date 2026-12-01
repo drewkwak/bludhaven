@@ -52,8 +52,10 @@ jobs:
     if: vars.REFRESH_ENABLED == 'true' && vars.R2_BUCKET != '' && !inputs.records_only
     runs-on: ubuntu-24.04
     # Pull (60 min) and rebuilding every cube (66 min) left the quality check 22 minutes before 150
-    # cut it off on Nov 30 (run 46403428140), and the warehouse wasn't saved.
-    timeout-minutes: 240
+    # cut it off on Nov 30 (run 46403428140), and the warehouse wasn't saved. A change to the cube
+    # builder rebuilds all ~420 sources at once: on Dec 1 (run 46634936647) the pull took 81 minutes
+    # and the cubes 153, and 240 cut off the quality check. 330 stays under the runner's 360.
+    timeout-minutes: 330
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
