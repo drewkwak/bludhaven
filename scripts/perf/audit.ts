@@ -26,7 +26,15 @@ const PAGES: [string, string][] = [
 ];
 const dir = mkdtempSync(join(tmpdir(), "audit-"));
 
-type Item = { source?: string; description?: string; url?: string };
+type Item = {
+  source?: string;
+  description?: string;
+  url?: string;
+  total?: number;
+  scripting?: number;
+  groupLabel?: string;
+  duration?: number;
+};
 function lighthouse(url: string, desktop: boolean) {
   const out = join(dir, `${desktop ? "d" : "m"}-${encodeURIComponent(url)}.json`);
   const p = Bun.spawnSync(
@@ -44,13 +52,23 @@ function lighthouse(url: string, desktop: boolean) {
     // A run that hangs is dropped, not waited on.
     { stdout: "pipe", stderr: "pipe", timeout: 150_000 },
   );
-  if (p.exitCode !== 0) return { scores: "lighthouse failed", errors: [p.stderr.toString().slice(-300)] };
+  if (p.exitCode !== 0) return { scores: "lighthouse failed", errors: [p.stderr.toString().slice(-300)], perf: "" };
   const r = JSON.parse(readFileSync(out, "utf8")) as {
     categories: Record<string, { score: number | null }>;
-    audits: Record<string, { details?: { items?: Item[] } }>;
+    audits: Record<string, { numericValue?: number; details?: { items?: Item[] } }>;
   };
+  const ms = (k: string) => Math.round(r.audits[k]?.numericValue ?? 0);
+  // Where Performance points went: the metrics, then the scripts and kinds of work that held the main thread.
+  const boot = (r.audits["bootup-time"]?.details?.items ?? [])
+    .slice(0, 5)
+    .map((x) => `${(x.url ?? "").split("/").pop()} ${Math.round(x.scripting ?? x.total ?? 0)}`);
+  const work = (r.audits["mainthread-work-breakdown"]?.details?.items ?? [])
+    .slice(0, 4)
+    .map((x) => `${x.groupLabel} ${Math.round(x.duration ?? 0)}`);
+  const perf = `FCP ${ms("first-contentful-paint")} LCP ${ms("largest-contentful-paint")} TBT ${ms("total-blocking-time")} CLS ${(r.audits["cumulative-layout-shift"]?.numericValue ?? 0).toFixed(3)} SI ${ms("speed-index")}; scripts ms: ${boot.join(", ")}; main thread ms: ${work.join(", ")}`;
   const cat = (k: string) => Math.round((r.categories[k]?.score ?? 0) * 100);
   return {
+    perf,
     scores: `${cat("performance")} | ${cat("accessibility")} | ${cat("best-practices")} | ${cat("seo")}`,
     errors: (r.audits["errors-in-console"]?.details?.items ?? []).map(
       (x) => `${x.source ?? "?"}: ${(x.description ?? "").slice(0, 300)}${x.url ? ` (${x.url})` : ""}`,
@@ -98,11 +116,14 @@ async function browse(path: string, desktop: boolean) {
 
 const rows: string[] = [];
 const notes: string[] = [];
+// --only map audits one page.
+const oi = process.argv.indexOf("--only");
+const ONLY = oi > 0 ? process.argv[oi + 1] : undefined;
 // --form desktop or --form phone runs one (CI splits them across jobs); both by default.
 const fi = process.argv.indexOf("--form");
 const forms = fi > 0 ? [process.argv[fi + 1] === "desktop"] : [true, false];
 for (const desktop of forms) {
-  for (const [name, path] of PAGES) {
+  for (const [name, path] of PAGES.filter(([n]) => !ONLY || n === ONLY)) {
     const form = desktop ? "desktop" : "phone";
     console.log(`${name} on ${form}`);
     const lh = lighthouse(origin + path, desktop);
@@ -111,6 +132,7 @@ for (const desktop of forms) {
       new Promise<string[]>((done) => setTimeout(() => done(["audit: the browse took over 2 minutes"]), 120_000)),
     ]);
     rows.push(`| ${name} | ${form} | ${lh.scores} | ${lh.errors.length} | ${seen.length} |`);
+    console.log(`  ${lh.perf}`);
     const mine = [...lh.errors.map((e) => `- Lighthouse: ${e}`), ...seen.map((e) => `- ${e}`)];
     if (mine.length) notes.push(`**${name}, ${form}**`, ...mine);
     // As it goes, so a run cut short still shows what it found.
