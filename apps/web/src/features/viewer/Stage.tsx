@@ -718,8 +718,8 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
           {boot.root.datasets.restrooms || boot.root.datasets.help ? (
             <button type="button" aria-pressed={rrOn}
               onClick={() => nav(withOverlay(search, "help"), { push: true })}
-              aria-label="Free help: food, health, shelter, benefits, Wi-Fi, restrooms" {...stylex.props(s.modeBtn, s.liveBtn, rrOn && s.modeOn)}>
-              Help
+              aria-label={boot.root.datasets.help ? "Free help: food, shelter, benefits, health, Wi-Fi and restrooms" : "Free help: public restrooms"} {...stylex.props(s.modeBtn, s.liveBtn, rrOn && s.modeOn)}>
+              Free help
             </button>
           ) : null}
         </div>
