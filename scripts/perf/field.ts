@@ -50,8 +50,20 @@ const ttfb = split.length
   ? ["", "First byte (TTFB) p75 by the server's isolate:", "", "| Route | Isolate | Views | TTFB |", "|---|---|---|---|",
     ...split.map((d) => `| \`${d.route}\` | ${d.isolate} | ${Math.round(Number(d.n))} | ${cell("TTFB", { p75: Number(d.p75) })} |`)].join("\n")
   : "";
-console.log(rows.size ? table + ttfb : `field: no beacons in ${dataset} yet`);
+// The slowest interactions by what was tapped: the kind of control, where its time went (input delay,
+// event handlers, then drawing the next frame) and the bundle file whose script ran longest.
+const sql3 = `SELECT blob2 AS route, blob3 AS device, blob7 AS target, blob8 AS script, SUM(_sample_interval) AS n,
+  quantileExactWeighted(0.75)(double1, _sample_interval) AS p75, AVG(double2) AS input, AVG(double3) AS handlers, AVG(double4) AS paint
+  FROM ${dataset} WHERE timestamp > NOW() - INTERVAL '${days}' DAY AND blob1 = 'INP' AND blob7 != '' AND double1 > 200
+  GROUP BY route, device, target, script ORDER BY n DESC LIMIT 20`;
+const r3 = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/analytics_engine/sql`, { method: "POST", headers: { authorization: `Bearer ${token}` }, body: sql3 });
+const taps = r3.ok ? ((await r3.json()) as { data: { route: string; device: string; target: string; script: string; n: number; p75: number; input: number; handlers: number; paint: number }[] }).data : [];
+const slow = taps.length
+  ? ["", "Interactions over 200 ms, by what was tapped (average ms per part):", "", "| Route | Device | Target | Longest script | Count | INP p75 | Input delay | Handlers | Next paint |", "|---|---|---|---|---|---|---|---|---|",
+    ...taps.map((d) => `| \`${d.route}\` | ${d.device} | \`${d.target}\` | ${d.script || "–"} | ${Math.round(Number(d.n))} | ${Math.round(Number(d.p75))} | ${Math.round(Number(d.input))} | ${Math.round(Number(d.handlers))} | ${Math.round(Number(d.paint))} |`)].join("\n")
+  : "";
+console.log(rows.size ? table + ttfb + slow : `field: no beacons in ${dataset} yet`);
 const summary = process.env.GITHUB_STEP_SUMMARY;
-if (summary && rows.size) await Bun.write(summary, `${await Bun.file(summary).text().catch(() => "")}\n### Core Web Vitals from real visits\n\n${table}${ttfb}\n`);
+if (summary && rows.size) await Bun.write(summary, `${await Bun.file(summary).text().catch(() => "")}\n### Core Web Vitals from real visits\n\n${table}${ttfb}${slow}\n`);
 
 export {};

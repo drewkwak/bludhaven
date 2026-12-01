@@ -16,8 +16,9 @@ import { usePhone } from "./PhoneSheet";
  * (pulled all the way up, it covered the screen and read as the page itself). */
 const FULL = `calc(${layout.sheetFull} - 2 * ${layout.touch})`;
 /** Lowered, the sheet shows its handle, its tabs and the first line of the answer, about four touch rows,
- * so the map above it gets most of a phone's screen (a third of the screen left the map a sliver). */
-export const PEEK = `min(${layout.sheetPeek}, calc(4 * ${layout.touch}))`;
+ * so the map above it gets most of a phone's screen (a third of the screen left the map a sliver).
+ * On a short phone (an iPhone SE) it drops to its handle row, so the map key above it shows whole. */
+export const PEEK = `min(${layout.sheetPeek}, calc(4 * ${layout.touch}), max(calc(2 * ${layout.touch}), calc(100dvh - 11 * ${layout.touch})))`;
 
 export function Sheet({ full, setFull, children }: { full: boolean; setFull: (v: boolean) => void; children: ReactNode }) {
   const el = useRef<HTMLElement>(null);

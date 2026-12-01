@@ -1,6 +1,18 @@
 import { expect, test } from "bun:test";
 import { HELP_FLAG } from "@bludhaven/schema/help";
-import { dropIn, phoneOf, scheduleOf, SOURCES, tidyName, toSet } from "../src/sets/help";
+import {
+  coolingPlace,
+  coolingSeason,
+  dropIn,
+  hhPlace,
+  mergeNear,
+  phoneOf,
+  sameAcross,
+  scheduleOf,
+  SOURCES,
+  tidyName,
+  toSet,
+} from "../src/sets/help";
 
 const src = (id: string) => SOURCES.find((s) => s.id === id)!;
 
@@ -44,14 +56,14 @@ test("drop-in centers: around the clock, or daytime and around the clock in wint
 });
 
 test("libraries and LinkNYC are Wi-Fi; kiosks are small and always on", () => {
-  const k = src("s4kf-3yrf").row({
-    address: "52-19 QUEENS BOULEVARD",
+  const k = src("n6c5-95xh").row({
+    address: "75-20 ASTORIA BOULEVARD",
     status: "Live",
     lat: "40.742636",
     lon: "-73.912044",
   })!;
   expect(k.kind).toBe("wifi");
-  expect(k.name).toBe("LinkNYC, 52-19 Queens Boulevard");
+  expect(k.name).toBe("LinkNYC, 75-20 Astoria Boulevard");
   expect(k.flags & HELP_FLAG.small && k.flags & HELP_FLAG.always).toBeTruthy();
   expect(src("ji82-xba5").row({ name: "FORT WASHINGTON LIBRARY", lat: "40.84", lon: "-73.94" })!.name).toBe(
     "Fort Washington Library",
@@ -104,4 +116,96 @@ test("a Food Help NYC program: tags lead the note, unsure hours say call ahead",
   expect(p.note).toBe("Halal. Basement");
   expect(p.flags & HELP_FLAG.check).toBeTruthy();
   expect(p.schedules?.[0]?.nth?.[6]).toBe(0b101);
+});
+
+test("NYC Health + Hospitals: one place per site, the emergency room from the acute-care listing", () => {
+  const clean = hhPlace({ name: "BELLEVUE HOSPITAL CENTER", type: "HOSPITAL", address: "462 FIRST AVENUE", lat: "40.7392", lon: "-73.9755" })!;
+  const acute = hhPlace({ name: "BELLEVUE HOSPITAL CENTER", type: "ACUTE CARE HOSPITAL", address: "462 FIRST AVENUE NEW YORK, NY", lat: "40.7393", lon: "-73.9754" })!;
+  const center = hhPlace({ name: "GOUVERNEUR HEALTHCARE SERVICES", type: "DIAGNOSTIC & TREATMENT CENTER", lat: "40.7131", lon: "-73.9879" })!;
+  expect(clean.sub).toBe("Public hospital");
+  expect(center.sub).toBe("Community health center");
+  expect(center.flags & HELP_FLAG.always).toBe(0);
+  const [one, ...rest] = mergeNear([clean, acute, center], 150);
+  expect(rest).toHaveLength(1);
+  expect(one!.name).toBe("Bellevue Hospital Center");
+  expect(one!.address).toBe("462 FIRST AVENUE");
+  expect(one!.flags & HELP_FLAG.always).toBeTruthy();
+  expect(one!.note).toStartWith("Emergency room open 24 hours");
+});
+
+test("a specialty hospital with no acute-care listing doesn't claim an emergency room", () => {
+  const p = hhPlace({ name: "HENRY J. CARTER SPECIALTY HOSPITAL", type: "HOSPITAL", lat: "40.8", lon: "-73.94" })!;
+  expect(p.flags & HELP_FLAG.always).toBe(0);
+  expect(p.note).not.toContain("Emergency room");
+});
+
+test("cooling centers: weekly hours from the layer, open only in a heat emergency, summer only", () => {
+  const p = coolingPlace(
+    {
+      Facility_name: "Midtown Library Cooling Center",
+      Address: "1 SAMPLE AVENUE",
+      Borough_name: "Manhattan",
+      Phone: "(212) 555-0100",
+      Pet_friendly: "Yes",
+      Accessible: "Yes",
+      cc_mon_open1: "09:00 AM",
+      cc_mon_close1: "09:00 PM",
+      cc_sun_open1: "10:00 AM",
+      cc_sun_close1: "07:00 PM",
+    },
+    { x: -73.9677, y: 40.7565 },
+  )!;
+  expect(p.kind).toBe("shelter");
+  expect(p.sub).toBe("Cooling center");
+  expect(p.flags & HELP_FLAG.activated).toBeTruthy();
+  expect(p.schedules?.[0]?.week?.[1]).toEqual([[540, 1260]]);
+  expect(p.schedules?.[0]?.week?.[0]).toEqual([[600, 1140]]);
+  expect(p.schedules?.[0]?.week?.[2]).toEqual([]);
+  expect(p.address).toBe("1 SAMPLE AVENUE, Manhattan");
+  expect(p.phone).toBe("212-555-0100");
+  expect(p.note).toContain("Pets welcome");
+  expect(coolingSeason(new Date("2026-07-15T12:00:00Z"))).toBe(true);
+  expect(coolingSeason(new Date("2026-11-30T12:00:00Z"))).toBe(false);
+});
+
+test("Family Justice Centers: named by borough, weekday hours from 'M-F - 9 AM - 5 PM'", () => {
+  const p = src("xggi-kgx9").row({
+    boro: "Bronx",
+    name: "Family Justice Center",
+    address: "198 E. 161st Street",
+    phone: "718-508-1220",
+    hours: "M-F - 9 AM - 5 PM",
+    lat: "40.826354",
+    lon: "-73.921024",
+  })!;
+  expect(p.kind).toBe("legal");
+  expect(p.name).toBe("Family Justice Center, Bronx");
+  expect(p.schedules?.[0]?.week?.[1]).toEqual([[540, 1020]]);
+  expect(p.schedules?.[0]?.week?.[0]).toEqual([]);
+  expect(p.schedules?.[0]?.week?.[6]).toEqual([]);
+});
+
+test("hours that name days the parser can't read aren't taken as every day", () => {
+  expect(scheduleOf("Tuesdays and alternate Fridays, 10 AM - 2 PM")).toBeNull();
+});
+
+test("HRA back offices (referral-only, call centers) are left off the map", () => {
+  const bac = src("9d9t-bmk7");
+  const at = { lat: "40.7362", lon: "-73.9879" };
+  expect(bac.row({ ...at, name: "Special Project Center", hours: "Primarily serves ACS youth that have been referred." })).toBeNull();
+  expect(bac.row({ ...at, name: "Family Services Call Center, Bronx Satellite", hours: "Monday-Friday 8:30am to 5:00pm" })).toBeNull();
+  expect(bac.row({ ...at, name: "Transportation Unit", hours: "" })).toBeNull();
+  expect(bac.row({ ...at, name: "HRA Benefits Access Center Lower Manhattan", hours: "Monday-Friday 8:30am to 5:00pm" })).not.toBeNull();
+  expect(bac.row({ ...at, name: "Refugee and Immigrant Service Center", hours: "" })).not.toBeNull();
+});
+
+test("one office carried by two HRA lists shows once", () => {
+  const row = { name: "Benefits Access Center Lower Manhattan", address: "1 Centre St", lat: "40.7130", lon: "-74.0040" };
+  const snap = src("tc6u-8rnp").row({ ...row, phone: "718-555-0100" })!;
+  const bac = src("9d9t-bmk7").row({ ...row, lat: "40.7131", hours: "Monday to Friday, 8:30 AM to 5 PM" })!;
+  const other = src("9d9t-bmk7").row({ ...row, name: "Benefits Access Center Crotona", lat: "40.84" })!;
+  const out = sameAcross([{ src: 0, p: snap }, { src: 1, p: bac }, { src: 1, p: other }]);
+  expect(out.length).toBe(2);
+  expect(out[0]!.p.phone).toBe("718-555-0100");
+  expect(out[0]!.p.hours).toContain("8:30");
 });

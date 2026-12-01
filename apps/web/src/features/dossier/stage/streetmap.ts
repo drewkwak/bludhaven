@@ -6,6 +6,7 @@
 import palettes from "@bludhaven/ui/palettes.json";
 import { worldX, worldY } from "../../poster/geometry";
 import type { MvtFeature } from "../../poster/mvt";
+import { decodeRing, FOOT_LAT0, FOOT_LON0, FOOT_M_PER_DEG, type FootCell } from "@bludhaven/schema/footprints";
 
 const P = palettes.dark;
 /** The zoom a building's picture is drawn at (CSS px = world px), and the basemap zoom it reads. */
@@ -51,9 +52,50 @@ export interface StreetMapInput {
   w: number;
   h: number;
   points: MapPoint[];
-  /** View zoom; MAP_Z when absent. Below 15 buildings are left out. */
+  /** View zoom; MAP_Z when absent. Below LOT_MIN_Z (14.5) buildings are left out. */
   z?: number;
   area?: { id: string; tiles: AreaTile[] };
+  /** This lot's own buildings, as [lon, lat] outlines (from the footprints set): all filled, so a
+   * campus of many buildings shows whole even when its point falls in a courtyard. */
+  own?: [number, number][][];
+}
+
+/** The outer outline of every building on a lot, as [lon, lat] rings. */
+export function lotRings(cells: FootCell[], bbl: string): [number, number][][] {
+  const out: [number, number][][] = [];
+  for (const c of cells)
+    for (const [b, , , rings] of c.b)
+      if (b === bbl && rings[0]) out.push(decodeRing(rings[0], c.c).map(([x, y]) => [x / FOOT_M_PER_DEG.x + FOOT_LON0, y / FOOT_M_PER_DEG.y + FOOT_LAT0]));
+  return out;
+}
+
+/**
+ * Share of the picture's width and height a lot's buildings may fill before the view steps out. The
+ * stage crops the picture to its own shape (a wide desktop stage keeps about two thirds of its
+ * height, a phone a little less of its width), so the height allowance is the tighter one.
+ */
+const LOT_FIT = { w: 0.7, h: 0.5 };
+/** The farthest out a picture keeps building footprints, and so the farthest a building's picture goes. */
+export const LOT_MIN_Z = 14.5;
+/**
+ * Where a building's picture centers and how close it is drawn: on the lot's point at MAP_Z, or, when
+ * the lot's buildings are wider than the picture (a campus like a housing development), on their
+ * middle, stepped out until they fit.
+ */
+export function lotView(point: readonly [number, number], own: [number, number][][], w: number, h: number): { center: [number, number]; z: number } {
+  const pts = own.flat();
+  if (!pts.length) return { center: [point[0], point[1]], z: MAP_Z };
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const [lon, lat] of pts) {
+    const x = worldX(lon, MAP_Z), y = worldY(lat, MAP_Z);
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  const fit = Math.min((LOT_FIT.w * w) / Math.max(1, x1 - x0), (LOT_FIT.h * h) / Math.max(1, y1 - y0));
+  if (fit >= 1) return { center: [point[0], point[1]], z: MAP_Z };
+  const z = Math.max(LOT_MIN_Z, MAP_Z + Math.log2(fit));
+  const lon = (((x0 + x1) / 2) / (512 * 2 ** MAP_Z)) * 360 - 180;
+  const lat = (Math.atan(Math.sinh(Math.PI * (1 - (2 * ((y0 + y1) / 2)) / (512 * 2 ** MAP_Z)))) * 180) / Math.PI;
+  return { center: [lon, lat], z: +z.toFixed(2) };
 }
 
 /** The tiles at zoom tz a view at zoom z needs: every tile its box touches. */
@@ -113,10 +155,10 @@ function clip(ax: number, ay: number, bx: number, by: number, x0: number, y0: nu
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 
-export function drawStreetMap({ tiles, center, w, h, points, z = MAP_Z, area }: StreetMapInput): string {
+export function drawStreetMap({ tiles, center, w, h, points, z = MAP_Z, area, own }: StreetMapInput): string {
   const x0 = Math.round(worldX(center[0], z) - w / 2), y0 = Math.round(worldY(center[1], z) - h / 2);
   const M = 24;
-  const fine = z >= 15;
+  const fine = z >= LOT_MIN_Z;
   // Each feature's parts in view pixels, dropped when wholly outside the view.
   const parts = (t: { x: number; y: number; z?: number; extent: number }, f: MvtFeature) => {
     const tw = 512 * 2 ** (z - (t.z ?? TILE_Z));
@@ -224,6 +266,14 @@ export function drawStreetMap({ tiles, center, w, h, points, z = MAP_Z, area }: 
     const body = `<path d="${d(blds[i]!.ps, true)}" fill="${p.role === "this" ? P.selection : P.neutral}" stroke="${p.role === "this" ? P.selection : p.role === "link" ? P.overlay : P.mapDot}" stroke-width="${p.role === "this" ? 1 : 1.6}"/>`;
     out.push(p.href && p.role !== "this" ? `<a href="${esc(p.href)}"><title>${esc(p.label ?? p.id)}</title>${body}</a>` : body);
   }
+  // This lot's own buildings, when known: every one filled, over the basemap's copies of them.
+  const ownPs: number[][] = [];
+  for (const r of own ?? []) {
+    const p: number[] = [];
+    for (const [lon, lat] of r) p.push(Math.round(worldX(lon, z) - x0), Math.round(worldY(lat, z) - y0));
+    ownPs.push(p);
+  }
+  if (ownPs.length) out.push(`<path d="${d(ownPs, true)}" fill="${P.selection}" stroke="${P.selection}" stroke-width="1"/>`);
   for (const p of rings) {
     const body = `<circle cx="${p.x}" cy="${p.y}" r="${p.role === "this" ? 7 : 5}" fill="${p.role === "this" ? P.selection : "none"}" stroke="${p.role === "this" ? P.selection : p.role === "link" ? P.overlay : P.mapDot}" stroke-width="1.6"/>`;
     out.push(p.href && p.role !== "this" ? `<a href="${esc(p.href)}"><title>${esc(p.label ?? p.id)}</title>${body}</a>` : body);

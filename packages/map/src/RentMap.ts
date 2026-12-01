@@ -1223,6 +1223,26 @@ export class RentMap {
     this.pin = null;
   }
 
+  private me: maplibregl.Marker | null = null;
+
+  /** The reader's own spot ("Near me"): a filled dot with a halo, unlike the ring an address pin draws. null removes it. */
+  setMe(at: [number, number] | null) {
+    if (!at) {
+      this.me?.remove();
+      this.me = null;
+      return;
+    }
+    if (this.me) {
+      this.me.setLngLat(at);
+      return;
+    }
+    const el = document.createElement("div");
+    el.setAttribute("aria-hidden", "true");
+    el.dataset.me = "";
+    el.style.cssText = `width:14px;height:14px;border-radius:50%;background:${P.overlay};border:2px solid ${P.water};box-shadow:0 0 0 6px ${P.overlay}40;pointer-events:none`;
+    this.me = new maplibregl.Marker({ element: el }).setLngLat(at).addTo(this.map);
+  }
+
   /** Frame a box. Pointer-triggered moves fly; keyboard and reduced motion jump. */
   fitBox(b: [number, number, number, number]) {
     // A short map (a phone with the legend under it) gets a smaller margin: 48 px on each side of a

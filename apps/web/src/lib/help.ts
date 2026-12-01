@@ -90,7 +90,7 @@ export function helpPoints(
       name: r[4],
       sub: help.subs[r[3]] ?? HELP_LABEL[HELP_KINDS[r[2]] ?? "food"],
       tone: toneOfHelp(st),
-      state: `${helpText(st, at)}${r[11] & HELP_FLAG.check ? " · call ahead" : ""}`,
+      state: `${helpText(st, at)}${r[11] & HELP_FLAG.check ? " · call ahead" : r[11] & HELP_FLAG.activated ? " · heat emergencies only" : ""}`,
       small: !!(r[11] & HELP_FLAG.small),
     });
   });
@@ -127,6 +127,13 @@ export function nearestHelp(
     if (m <= within) out.push({ p, m });
   }
   return out.sort((a, b) => a.m - b.m).slice(0, n);
+}
+
+/** The box around a spot and some places. */
+export function boxAround(at: readonly [number, number], pts: readonly (readonly [number, number])[]): [number, number, number, number] {
+  const xs = [at[0], ...pts.map((p) => p[0])];
+  const ys = [at[1], ...pts.map((p) => p[1])];
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 }
 
 export { hashWithKinds, kindsFromHash } from "./helpKinds";

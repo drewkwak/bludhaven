@@ -1,10 +1,18 @@
 {
   "reason": "QA-281: a link to a section lands with its heading clear of the sticky top bar (one scroll-margin class in the shared StyleX sheet) and stays there while the page draws. The holding code is a lazy chunk loaded only when the URL has a hash; the root keeps a few lines to load it. Totals near their cap get +1.",
   "routes": {
-    "/": { "js": 1, "total": 1 },
-    "/catalog": { "total": 1 },
-    "/changelog": { "total": 1 },
-    "/o/$id": { "total": 1 },
-    "/compare": { "total": 1 }
+    "/": {
+      "js": 1,
+      "total": 1
+    },
+    "/catalog": {
+      "total": 1
+    },
+    "/o/$id": {
+      "total": 1
+    },
+    "/compare": {
+      "total": 1
+    }
   }
 }

@@ -5,8 +5,26 @@ import { useSyncExternalStore } from "react";
 import { hashWithKinds, kindsFromHash } from "../../lib/helpKinds";
 
 let kinds: Set<number> | null = null;
+/** The hash's `hk=` part the kinds were read from: a link opened or navigated to later wins. */
+let seen = "";
 const subs = new Set<() => void>();
-const read = () => (kinds ??= kindsFromHash(typeof location === "undefined" ? "" : location.hash));
+const hkOf = (hash: string) => /(?:^#|&)hk=[^&]*/.exec(hash)?.[0] ?? "";
+const read = () => {
+  const hash = typeof location === "undefined" ? "" : location.hash;
+  const key = hkOf(hash);
+  if (!kinds || key !== seen) {
+    seen = key;
+    kinds = kindsFromHash(hash);
+  }
+  return kinds;
+};
+if (typeof window !== "undefined") {
+  const changed = () => {
+    if (hkOf(location.hash) !== seen) for (const f of subs) f();
+  };
+  window.addEventListener("hashchange", changed);
+  window.addEventListener("popstate", changed);
+}
 
 /** Show exactly these kinds (indexes into HELP_KINDS). */
 export function setHelpKinds(next: Iterable<number>) {
@@ -14,6 +32,7 @@ export function setHelpKinds(next: Iterable<number>) {
   if (typeof location !== "undefined") {
     const h = hashWithKinds(location.hash, kinds);
     if (h !== location.hash) history.replaceState(history.state, "", `${location.pathname}${location.search}${h}`);
+    seen = hkOf(location.hash);
   }
   for (const f of subs) f();
 }
@@ -41,3 +60,6 @@ export function useHelpKinds(): ReadonlySet<number> {
     read,
   );
 }
+
+/** The kinds on now, outside React. */
+export const currentHelpKinds = (): ReadonlySet<number> => read();

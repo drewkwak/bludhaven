@@ -29,5 +29,19 @@ text. A layer per list would crowd the map's buttons and the Layers drawer.
 
 HRA SNAP centers (tc6u-8rnp), Benefits Access Centers (9d9t-bmk7), Medicaid offices (ibs4-k445);
 DHS drop-in centers (bmxf-3rd4); public libraries from the Facilities Database (ji82-xba5); live
-LinkNYC kiosks (s4kf-3yrf). Food (Food Help NYC), health, pets, legal and cooling centers follow as
+LinkNYC kiosks (n6c5-95xh, the daily status feed). Food (Food Help NYC), health, pets, legal and cooling centers follow as
 adapters on the same set.
+
+## Added after launch
+
+- Health: NYC Health + Hospitals public hospitals and community health centers from the Facilities
+  Database (ji82-xba5, operator NYCHHC). FacDB carries each site twice, from two feeds, so places of
+  one source within 150 m merge, keeping the feed with full street addresses. Only a site with an
+  acute-care listing is shown as open around the clock, for its emergency room.
+- Cooling centers (Shelter): NYC Emergency Management's Cool Options layer. The layer lists every
+  site as open all year, but the centers open only when the city declares a heat emergency, so they
+  are published only June through September and flagged `activated`, which the map labels "heat
+  emergencies only".
+- Legal: the five Family Justice Centers (ENDGBV, xggi-kgx9), the city's walk-in centers for
+  domestic and gender-based violence. Hours like "M-F - 9 AM - 5 PM" are read as weekday ranges;
+  hours text that names days the parser can't read leaves the schedule empty rather than every day.

@@ -1,0 +1,3 @@
+# Test fixtures that look like keys but aren't: the Ask pass tests use made-up owner and QA keys.
+ae730f6f464f73de0770986c6abdf293af30d83a:apps/web/test/ask-pass.test.ts:generic-api-key:5
+ae730f6f464f73de0770986c6abdf293af30d83a:apps/web/test/ask-pass.test.ts:generic-api-key:23

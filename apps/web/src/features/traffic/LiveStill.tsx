@@ -93,7 +93,7 @@ function usePlaying(auto: boolean) {
   return [playing, setPlaying] as const;
 }
 
-const timeOf = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" });
+const timeOf = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit", timeZone: "America/New_York" });
 
 function Caption({ at, playing, onToggle, overlay = false }: { at?: Date; playing: boolean; onToggle: () => void; overlay?: boolean }) {
   return (

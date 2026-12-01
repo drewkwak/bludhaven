@@ -16,8 +16,12 @@ export interface Column {
   near: string;
 }
 
-/** How a lens draws: rising columns, dots, or flat tiles. */
-export type Form = "columns" | "dots" | "tiles";
+/**
+ * How a lens draws: rising columns, dots, or flat tiles by ZIP code, or one of the block views
+ * (blocks.ts), which draw 250 m cells instead of ZIP codes.
+ */
+export type Form = "columns" | "dots" | "tiles" | "changed" | "signature" | "city";
+export const isBlockForm = (f: Form): f is "changed" | "signature" | "city" => f === "changed" || f === "signature" || f === "city";
 
 export interface Lens {
   id: string;
@@ -36,11 +40,11 @@ export interface Lens {
 }
 
 export const LENSES: readonly Lens[] = [
-  // Located requests (311x), so one address booking 124,000 a year counts only up to the flood line,
-  // as on the map; the ZIP-field set (311) has no point to cap.
-  { id: "311", label: "All complaints", dataset: "311x", cube: "311x.zip.2020", form: "columns", noun: "311 requests", one: "request", ask: (z) => `311 complaints in ${z}` },
-  { id: "noise", label: "Noise", dataset: "311x", cube: "311x.zip.2020.noise", form: "columns", noun: "noise complaints", one: "complaint", ask: (z) => `noise complaints in ${z}` },
-  { id: "heat", label: "No heat", dataset: "hpdcomplaints", cube: "hpdcomplaints.zip.2020.heat-hot-water", form: "columns", noun: "heat and hot-water complaints", one: "complaint", ask: (z) => `heat complaints in ${z}` },
+  // 311 at the grain of the city (250 m cells, blocks.ts): what rose and fell, what each block
+  // calls about, and how few blocks carry the load. They replace counts per ZIP code, which hid all three.
+  { id: "changed", label: "What changed", dataset: "311x", cube: "", form: "changed", noun: "311 requests", one: "request", ask: (z) => `311 complaints in ${z}` },
+  { id: "signature", label: "Block signature", dataset: "311x", cube: "", form: "signature", noun: "311 requests", one: "request", ask: (z) => `311 complaints in ${z}` },
+  { id: "city", label: "Complaint city", dataset: "311x", cube: "", form: "city", noun: "311 requests", one: "request", ask: (z) => `311 complaints in ${z}` },
   { id: "crime", label: "Crime", dataset: "nypd", cube: "nypd.zip.2020", form: "dots", noun: "crimes reported", one: "crime", ask: (z) => `crime in ${z}` },
   { id: "shootings", label: "Shootings", dataset: "shootings", cube: "shootings.zip.2020", form: "dots", noun: "shootings", one: "shooting", ask: (z) => `shootings in ${z}` },
   { id: "rats", label: "Rats", dataset: "rodents", cube: "rodents.zip.2020.failed-for-rat-activity", form: "dots", noun: "inspections that found rats", one: "inspection that found rats", ask: (z) => `rat inspections in ${z}` },

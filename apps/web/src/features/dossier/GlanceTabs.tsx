@@ -1,0 +1,198 @@
+// The building page at a glance (layout A, Nov 30): six squares, one line each, colored by how much
+// it matters, then tabs that show one group's detail at a time. Every group's detail is rendered and
+// the others hidden, so a link to a section in another group (a headline's "#subway", a count's
+// "#lane-hpdviol") opens that group first and then scrolls to it.
+import * as stylex from "@stylexjs/stylex";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
+import type { Glance, GroupKey } from "./glance";
+import type { Tone } from "./headlines";
+
+export function GlanceTabs({
+  groups,
+  panels,
+  first,
+  slot,
+}: {
+  groups: Glance[];
+  panels: Record<GroupKey, ReactNode>;
+  first: GroupKey;
+  /** Between the squares and the tabs: the 3D stage on a phone. */
+  slot?: ReactNode;
+}) {
+  const [on, setOn] = useState<GroupKey>(first);
+  const tabs = useRef<HTMLDivElement>(null);
+  const pick = useCallback((k: GroupKey, scroll: boolean) => {
+    setOn(k);
+    if (scroll) requestAnimationFrame(() => tabs.current?.scrollIntoView({ block: "nearest" }));
+  }, []);
+  // A link to something inside a hidden group opens that group, then scrolls to it.
+  useEffect(() => {
+    const go = () => {
+      const id = decodeURIComponent(location.hash.slice(1));
+      if (!id) return;
+      const el = document.getElementById(id);
+      const g = el?.closest<HTMLElement>("[data-group]")?.dataset.group as GroupKey | undefined;
+      if (!el || !g) return;
+      setOn(g);
+      requestAnimationFrame(() => el.scrollIntoView({ block: "start" }));
+    };
+    go();
+    addEventListener("hashchange", go);
+    return () => removeEventListener("hashchange", go);
+  }, []);
+  // Left and right arrows move between tabs, as tab lists do.
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    const i = groups.findIndex((g) => g.key === on);
+    const n = groups[(i + (e.key === "ArrowRight" ? 1 : groups.length - 1)) % groups.length]!.key;
+    setOn(n);
+    document.getElementById(`tab-${n}`)?.focus();
+    e.preventDefault();
+  };
+  return (
+    <section aria-label="At a glance" {...stylex.props(s.wrap)}>
+      <div {...stylex.props(s.grid)}>
+        {groups.map((g) => (
+          <button
+            key={g.key}
+            type="button"
+            aria-controls={`group-${g.key}`}
+            aria-pressed={on === g.key}
+            onClick={() => pick(g.key, true)}
+            {...stylex.props(s.sq, on === g.key && s.sqOn)}
+          >
+            <span {...stylex.props(s.k)}>
+              <i aria-hidden="true" {...stylex.props(s.dot, g.tone && DOT[g.tone])} />
+              {g.label}
+            </span>
+            <span {...stylex.props(s.v, g.tone == null && s.vQuiet)}>{g.line}</span>
+          </button>
+        ))}
+      </div>
+      {slot}
+      <div ref={tabs} role="tablist" aria-label="Details" onKeyDown={onKey} {...stylex.props(s.tabs)}>
+        {groups.map((g) => (
+          <button
+            key={g.key}
+            id={`tab-${g.key}`}
+            type="button"
+            role="tab"
+            aria-selected={on === g.key}
+            aria-controls={`group-${g.key}`}
+            tabIndex={on === g.key ? 0 : -1}
+            onClick={() => pick(g.key, false)}
+            {...stylex.props(s.tab, on === g.key && s.tabOn)}
+          >
+            {g.label}
+          </button>
+        ))}
+      </div>
+      {groups.map((g) => (
+        <div
+          key={g.key}
+          id={`group-${g.key}`}
+          data-group={g.key}
+          role="tabpanel"
+          aria-labelledby={`tab-${g.key}`}
+          hidden={on !== g.key}
+          {...stylex.props(s.panel, on !== g.key && s.shut)}
+        >
+          {panels[g.key]}
+        </div>
+      ))}
+    </section>
+  );
+}
+
+const s = stylex.create({
+  wrap: { display: "flex", flexDirection: "column" },
+  // Two squares a row in the dossier column; hairlines between them, like the rest of the page.
+  grid: {
+    display: "grid",
+    gridTemplateColumns: "repeat(2, minmax(0,1fr))",
+    gap: "1px",
+    backgroundColor: color.rule,
+    borderTopWidth: "1px",
+    borderTopStyle: "solid",
+    borderTopColor: color.rule,
+    borderBottomWidth: "1px",
+    borderBottomStyle: "solid",
+    borderBottomColor: color.rule,
+  },
+  sq: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s0,
+    minWidth: 0,
+    minHeight: layout.touch,
+    paddingBlock: space.s2,
+    paddingInline: space.s3,
+    borderWidth: 0,
+    backgroundColor: { default: color.panel, ":hover": color.raise },
+    color: color.fg,
+    font: "inherit",
+    textAlign: "left",
+    cursor: "pointer",
+    outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` },
+    outlineOffset: "-2px",
+  },
+  sqOn: { backgroundColor: color.raise, boxShadow: `inset 0 -2px 0 ${color.fg2}` },
+  k: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s1,
+    fontSize: t.xs,
+    fontWeight: t.w500,
+    letterSpacing: "0.06em",
+    textTransform: "uppercase",
+    color: color.fg3,
+  },
+  dot: { flex: "none", width: space.s2, height: space.s2, borderRadius: "50%", backgroundColor: color.rule },
+  v: { fontSize: t.sm, lineHeight: t.lh, color: color.fg, overflowWrap: "anywhere" },
+  vQuiet: { color: color.fg2 },
+  // The tabs wrap to a second row on a narrow phone rather than scroll sideways.
+  tabs: {
+    display: "flex",
+    flexWrap: "wrap",
+    paddingInline: space.s3,
+    borderBottomWidth: "1px",
+    borderBottomStyle: "solid",
+    borderBottomColor: color.rule,
+    backgroundColor: color.panel,
+    position: "sticky",
+    // Where the whole page scrolls (a laptop, a phone), under the top bar rather than behind it.
+    top: { default: 0, [media.narrow]: layout.cmd },
+    zIndex: 1,
+  },
+  tab: {
+    flex: "none",
+    minHeight: layout.touch,
+    paddingInline: space.s2,
+    borderWidth: 0,
+    borderBottomWidth: "2px",
+    borderBottomStyle: "solid",
+    borderBottomColor: "transparent",
+    backgroundColor: "transparent",
+    font: "inherit",
+    fontSize: t.sm,
+    color: { default: color.fg3, ":hover": color.fg },
+    whiteSpace: "nowrap",
+    cursor: "pointer",
+    outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` },
+    outlineOffset: "-2px",
+  },
+  tabOn: { color: color.fg, borderBottomColor: color.fg2, fontWeight: t.w600 },
+  panel: { display: "flex", flexDirection: "column" },
+  // The class would otherwise outrank the hidden attribute.
+  shut: { display: "none" },
+});
+
+const DOT: Record<Tone, ReturnType<typeof stylex.create>[string]> = stylex.create({
+  worse: { backgroundColor: color.worse },
+  typical: { backgroundColor: color.typical },
+  better: { backgroundColor: color.better },
+});

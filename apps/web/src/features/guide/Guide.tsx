@@ -14,8 +14,9 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { RUN_EVENT } from "../brief/Brief";
-import { useRecent } from "../../lib/recent";
+import { clearRecent, removeRecent, useRecent } from "../../lib/recent";
 import { useMoney } from "../money/useMoney";
+import { DONATE_TITLE } from "../money/config";
 import { exampleOf, type Goal } from "./goals";
 
 export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () => void; datasets: number; updated?: string; goals: Goal[] }) {
@@ -101,24 +102,38 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
         {/* Hidden while typing: the address choices drop down here (QA-165a). */}
         {recent.length && !text.trim() ? (
           <div role="group" aria-labelledby={`${id}-re`} {...stylex.props(s.set)}>
-            <p id={`${id}-re`} {...stylex.props(s.label)}>
-              Your recent searches, on this device
-            </p>
-            <div {...stylex.props(s.recent)}>
-              {recent.map((q) => (
-                <button key={q} type="button" onClick={() => dispatchEvent(new CustomEvent(RUN_EVENT, { detail: q }))} {...stylex.props(s.again)}>
-                  {q}
-                </button>
-              ))}
+            <div {...stylex.props(s.reHead)}>
+              <p id={`${id}-re`} {...stylex.props(s.label)}>
+                Recent on this device
+              </p>
+              <button type="button" onClick={clearRecent} {...stylex.props(s.clear)}>
+                Clear
+              </button>
             </div>
+            <ul {...stylex.props(s.reList)}>
+              {recent.map((q) => (
+                <li key={q} {...stylex.props(s.reRow)}>
+                  <button type="button" onClick={() => dispatchEvent(new CustomEvent(RUN_EVENT, { detail: q }))} title={q} {...stylex.props(s.again)}>
+                    <svg viewBox="0 0 16 16" aria-hidden="true" {...stylex.props(s.clock)}>
+                      <circle cx="8" cy="8" r="6.25" />
+                      <path d="M8 4.5V8l2.5 1.5" />
+                    </svg>
+                    <span {...stylex.props(s.reText)}>{q}</span>
+                  </button>
+                  <button type="button" onClick={() => removeRecent(q)} aria-label={`Remove ${q}`} title="Remove" {...stylex.props(s.drop)}>
+                    ×
+                  </button>
+                </li>
+              ))}
+            </ul>
           </div>
         ) : null}
 
-        <div role="group" aria-labelledby={`${id}-ex`} {...stylex.props(s.set)}>
+        <div role="group" aria-labelledby={`${id}-ex`} {...stylex.props(s.set, s.exSet)}>
           <p id={`${id}-ex`} {...stylex.props(s.label)}>
             Or start from an example
           </p>
-          <div {...stylex.props(s.goals)}>
+          <div {...stylex.props(s.goals, s.goalsScroll)}>
             {goals.map((x) => {
               const q = exampleOf(x);
               return (
@@ -146,7 +161,7 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
         {chipIn ? (
           <div {...stylex.props(s.metaCell)}>
             <dt {...stylex.props(s.label)}>Support</dt>
-            <dd {...stylex.props(s.metaV)}><a href={chipIn} target="_blank" rel="noopener" {...stylex.props(s.chip)}>Chip in</a></dd>
+            <dd {...stylex.props(s.metaV)}><a href={chipIn} target="_blank" rel="noopener" title={DONATE_TITLE} aria-label={DONATE_TITLE} {...stylex.props(s.chip)}>Donate<span aria-hidden="true">&nbsp;↗</span></a></dd>
           </div>
         ) : null}
       </dl>
@@ -216,8 +231,15 @@ const s = stylex.create({
     transitionProperty: "background-color, color",
     transitionDuration: motion.press,
   },
+  // On wider screens the head, the search, recents and the footer stay put and only the
+  // example list scrolls; on a phone the panel scrolls as one page.
   body: {
-    display: "grid",
+    display: { default: "flex", [media.phone]: "grid" },
+    flexDirection: "column",
+    // On a phone the body keeps its full height so the panel scrolls; shrinking it let the footer
+    // draw over the examples.
+    flex: { default: "1 1 auto", [media.phone]: "none" },
+    minHeight: { default: 0, [media.phone]: "auto" },
     gap: space.s6,
     paddingInline: { default: space.s6, [media.phone]: space.s4 },
     paddingBlock: { default: space.s8, [media.phone]: space.s5 },
@@ -242,6 +264,17 @@ const s = stylex.create({
     textTransform: "uppercase",
   },
   set: { margin: 0, padding: 0, borderWidth: 0, minWidth: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.s2 },
+  exSet: {
+    flex: { default: "0 1 auto", [media.phone]: null },
+    minHeight: { default: `calc(${layout.touch} * 3 + ${space.s8})`, [media.phone]: null },
+    gridTemplateRows: "auto minmax(0, 1fr)",
+  },
+  goalsScroll: {
+    minHeight: 0,
+    overflowY: { default: "auto", [media.phone]: "visible" },
+    overscrollBehavior: "contain",
+    alignContent: "start",
+  },
   goals: { display: "grid", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   goal: {
     position: "relative",
@@ -269,19 +302,70 @@ const s = stylex.create({
     transitionProperty: "background-color",
     transitionDuration: motion.press,
   },
-  recent: { display: "flex", flexWrap: "wrap", gap: space.s2 },
+  reHead: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.s3 },
+  clear: {
+    font: "inherit",
+    fontSize: t.xs,
+    color: { default: color.fg3, ":hover": color.fg },
+    backgroundColor: "transparent",
+    borderWidth: 0,
+    padding: 0,
+    cursor: "pointer",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+  },
+  reList: {
+    listStyle: "none",
+    margin: 0,
+    padding: 0,
+    borderTopWidth: "1px",
+    borderTopStyle: "solid",
+    borderTopColor: color.rule,
+  },
+  reRow: {
+    display: "grid",
+    gridTemplateColumns: "minmax(0, 1fr) auto",
+    alignItems: "stretch",
+    borderBottomWidth: "1px",
+    borderBottomStyle: "solid",
+    borderBottomColor: color.rule,
+    backgroundColor: { default: "transparent", ":hover": color.raise },
+    transitionProperty: "background-color",
+    transitionDuration: motion.press,
+  },
   again: {
     font: "inherit",
     fontSize: t.sm,
-    color: { default: color.fg2, ":hover": color.fg },
-    backgroundColor: { default: "transparent", ":hover": color.raise },
-    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
-    paddingInline: space.s3,
+    color: color.fg2,
+    backgroundColor: "transparent",
+    borderWidth: 0,
+    display: "flex",
+    alignItems: "center",
+    gap: space.s2,
+    minWidth: 0,
     minHeight: layout.touch,
-    maxWidth: "100%",
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
+    paddingInline: space.s3,
+    textAlign: "start",
+    cursor: "pointer",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+  },
+  clock: {
+    flexShrink: 0,
+    width: "1em",
+    height: "1em",
+    fill: "none",
+    stroke: color.fg3,
+    strokeWidth: 1.25,
+    strokeLinecap: "square",
+  },
+  reText: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: color.fg },
+  drop: {
+    font: "inherit",
+    fontSize: t.md,
+    lineHeight: 1,
+    color: { default: color.fg3, ":hover": color.fg },
+    backgroundColor: "transparent",
+    borderWidth: 0,
+    minWidth: layout.touch,
     cursor: "pointer",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },

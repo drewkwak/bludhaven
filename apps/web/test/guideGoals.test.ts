@@ -21,7 +21,7 @@ describe("guide goals", () => {
   test("the restaurant goal shows only where business pages can open (QA-102)", () => {
     expect(goalsFor({ rent: {}, businesses: {} }).map((g) => g.id)).toContain("food");
     expect(goalsFor({ rent: {} }).map((g) => g.id)).not.toContain("food");
-    expect(goalsFor({ rent: {}, asp: {} })).toHaveLength(GOALS.length - 1);
+    expect(goalsFor({ rent: {}, asp: {}, help: {} })).toHaveLength(GOALS.length - 1);
   });
   test("the parking goal shows with the street cleaning set, and its question opens the map", async () => {
     expect(goalsFor({ rent: {} }).map((g) => g.id)).not.toContain("park");
@@ -57,4 +57,11 @@ describe("a whole question typed into a goal (QA-132)", () => {
     // A bare address is the address: it opens that home's report, not the rental verdict.
     expect(questionFor("building", "1 Stuyvesant Oval, Manhattan")).toBe("1 Stuyvesant Oval, Manhattan");
   });
+});
+
+test("Free help: on the start page once the help set is published, asking for every kind at the place", () => {
+  expect(goalsFor({}).some((g) => g.id === "help")).toBe(false);
+  expect(goalsFor({ help: {} }).some((g) => g.id === "help")).toBe(true);
+  expect(questionFor("help", "Union Square")).toBe("free help near Union Square");
+  expect(questionFor("help", "near me")).toBe("free help near me");
 });

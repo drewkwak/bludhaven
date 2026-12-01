@@ -1,8 +1,9 @@
 // The building lifted out of the street map (ADR 0022): a hidden-line model of the lot's building and
-// its block, which rises once and turns slowly, with callouts for its height and the floors HPD
+// its block, which rises once and turns slowly for an eighth of a turn, with callouts for its height and the floors HPD
 // recorded open violations on. Loaded on its own chunk after the page is idle; the drawing runs in a
 // worker where the browser can hand it the canvas. In the sun view (ADR 0023) it stops turning and
 // shows one moment of a day: walls in direct sun and the shadows on the ground.
+import { ZOOM_STEP } from "../panView";
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useRef, useState } from "react";
 import { hologram } from "@bludhaven/ui/tokens/hologram";
@@ -52,6 +53,8 @@ export interface HologramProps {
   onTurned?: (turned: boolean) => void;
   /** Bumped by the page's Reset view button. */
   reset?: number;
+  /** The page's + and − buttons: each new `n` zooms by `by`. */
+  zoom?: { n: number; by: number };
   /** A lot pointed at in the page's lists (Most active nearby, On this block): drawn solid while it is. */
   mark?: string | null;
   /** The pointed-at lot's address, shown as a tag over it in the drawing. */
@@ -64,6 +67,8 @@ const PAL: Palette = {
 };
 const CLASS: Record<string, string> = { C: "immediately hazardous", B: "hazardous", A: "non-hazardous", I: "an order" };
 const TURN_KEY = Math.PI / 12;
+/** How much a wheel notch zooms: the street map's own rate. */
+const WHEEL_ZOOM = 0.002;
 type At = "roof" | "f0" | "f1" | "base" | "plan" | null;
 type Info = { top: number; floors: number; lit: LitFloor[] };
 type Label = { key: string; head: string; sub: string; hot?: "danger" | "sun"; at: At };
@@ -99,6 +104,24 @@ export default function Hologram(p: HologramProps) {
     send.current?.({ t: "reset" });
     setTurned(false);
   }, [p.reset]);
+  const zoomBy = (by: number) => {
+    send.current?.({ t: "zoom", by });
+    setTurned(true);
+  };
+  useEffect(() => {
+    if (p.zoom?.n) zoomBy(p.zoom.by);
+  }, [p.zoom?.n]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The wheel (or a trackpad pinch) zooms; it needs a listener that may cancel the page's scroll.
+  useEffect(() => {
+    const el = cv.current;
+    if (!el || !info) return;
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      zoomBy(Math.exp(-e.deltaY * WHEEL_ZOOM));
+    };
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => el.removeEventListener("wheel", wheel);
+  }, [info]); // eslint-disable-line react-hooks/exhaustive-deps
   const at = useRef<[number, number]>([0, 0]);
   const [tipAt, setTipAt] = useState<[number, number]>([0, 0]);
   const [card, setCard] = useState<number | null>(null);
@@ -419,15 +442,35 @@ export default function Hologram(p: HologramProps) {
   };
 
   // Drag to turn: a full stage width is half a turn. A press that barely moves is a click.
+  // Two fingers pinch to zoom instead.
   const drag = useRef<{ x: number; moved: number } | null>(null);
+  const touches = useRef(new Map<number, [number, number]>());
+  const spread = useRef(0);
+  const gap = () => {
+    const [a, b] = [...touches.current.values()];
+    return a && b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 0;
+  };
   const onDown = (e: React.PointerEvent) => {
-    drag.current = { x: e.clientX, moved: 0 };
+    touches.current.set(e.pointerId, [e.clientX, e.clientY]);
+    if (touches.current.size === 2) {
+      spread.current = gap();
+      // A pinch is not a click on whatever the first finger landed on.
+      if (drag.current) drag.current.moved = CLICK_SLOP;
+    }
+    drag.current = { x: e.clientX, moved: drag.current?.moved ?? 0 };
     e.currentTarget.setPointerCapture(e.pointerId);
     send.current?.({ t: "hold", on: true });
   };
   const onMove = (e: React.PointerEvent) => {
     if (!drag.current) {
       if (e.pointerType === "mouse") ask(e, "hover");
+      return;
+    }
+    if (touches.current.has(e.pointerId)) touches.current.set(e.pointerId, [e.clientX, e.clientY]);
+    if (touches.current.size >= 2) {
+      const g = gap();
+      if (spread.current && g) zoomBy(g / spread.current);
+      spread.current = g;
       return;
     }
     const dx = e.clientX - drag.current.x;
@@ -437,11 +480,24 @@ export default function Hologram(p: HologramProps) {
     send.current?.({ t: "turn", by: (dx / (box.current?.clientWidth || 1)) * Math.PI });
   };
   const onUp = (e: React.PointerEvent) => {
+    touches.current.delete(e.pointerId);
+    spread.current = 0;
+    if (touches.current.size) {
+      // One finger still down after a pinch: it goes on turning from where it is.
+      const [rest] = [...touches.current.values()];
+      if (drag.current && rest) drag.current.x = rest[0];
+      return;
+    }
     if (drag.current && drag.current.moved < CLICK_SLOP && e.type === "pointerup") ask(e, "click");
     drag.current = null;
     send.current?.({ t: "hold", on: false });
   };
   const onKey = (e: React.KeyboardEvent) => {
+    if (e.key === "+" || e.key === "=" || e.key === "-") {
+      e.preventDefault();
+      zoomBy(e.key === "-" ? 1 / ZOOM_STEP : ZOOM_STEP);
+      return;
+    }
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       e.preventDefault();
       send.current?.({ t: "turn", by: e.key === "ArrowLeft" ? -TURN_KEY : TURN_KEY });
@@ -467,7 +523,7 @@ export default function Hologram(p: HologramProps) {
   const summary = info
     ? sunOn
       ? `Sun on ${p.name}: ${labels.map((l) => `${l.head}, ${l.sub}`).join(". ")}.`
-      : `3D model of ${p.name}: ${Math.round(info.top)} metres, ${info.floors} floors${lit.length ? `; open violations recorded on floor ${lit.map((f) => f.floor).join(" and ")}` : ""}. Drag or use the arrow keys to turn it; click a neighboring building to open its page.`
+      : `3D model of ${p.name}: ${Math.round(info.top)} metres, ${info.floors} floors${lit.length ? `; open violations recorded on floor ${lit.map((f) => f.floor).join(" and ")}` : ""}. Drag or use the arrow keys to turn it, and + and − to zoom; click a neighboring building to open its page.`
     : "";
 
   return (
@@ -563,7 +619,7 @@ function PlanCard({ q, day, onClose }: { q: PlanNear; day: DaySummary | null; on
         {count(q.distM)} m to the {q.side}
       </span>
       <span>
-        {q.status === "permitted" ? `Permit issued ${NY_DATE(`${q.since}T12:00:00`)}` : `Plans approved ${NY_DATE(`${q.since}T12:00:00`)}, no permit yet`}
+        {q.status === "permitted" ? `Permit issued ${NY_DATE(`${q.since}T12:00:00Z`)}` : `Plans approved ${NY_DATE(`${q.since}T12:00:00Z`)}, no permit yet`}
       </span>
       {day ? <span {...stylex.props(loss && s.sun)}>{loss ? `Would cost ${floorWords(loss.floor)} ${lossWords(loss.lost)} of direct sun on this day` : "Takes no direct sun from this building on this day"}</span> : null}
       <span {...stylex.props(s.cardNote)}>DOB job {q.job}. DOB does not publish a finish date; its record shows the latest filing and the owner on file.</span>

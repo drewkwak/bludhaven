@@ -26,7 +26,7 @@ const BORO_FIPS: Record<string, string> = { manhattan: "36061", brooklyn: "36047
 import { addressAt, addressesIn, namedBuilding, nearAddress, ownerOfName } from "./addresses";
 import { parkHref, parkingQuestion } from "./parkAsk";
 import { restroomHref, restroomQuestion } from "./restroomAsk";
-import { sameName } from "./tripWhere";
+import { middleOf, sameName } from "./tripWhere";
 import { fromHere, judgesTrip, SUBWAY_MAP_HREF, subwayMapHref, tripEnds, tripOf, tripToOf, type Trip } from "./tripAsk";
 import { namesParam } from "./asked";
 import { pickIndicator, pickMeasure, type EhdpIndex } from "./health";
@@ -830,8 +830,9 @@ async function tripHref(trip: Trip, c: { boot: Boot; building?: string; building
  * name the address search would match to some street elsewhere), or an address. */
 async function tripStart(from: string, boot: Boot): Promise<[number, number] | undefined> {
   const geo = await loadManifest(boot.root, boot.datasets, "geo").catch(() => undefined);
-  const p = geo?.files?.places && !addressAt(from) ? parseQuestion(from, await loadPlaces(geo)).place : undefined;
-  const hood = p && p.kind !== "address" && !p.loose && p.center ? p : undefined;
+  const pl = geo?.files?.places && !addressAt(from) ? await loadPlaces(geo) : undefined;
+  const p = pl ? parseQuestion(from, pl).place : undefined;
+  const hood = p && p.kind !== "address" && !p.loose && p.center ? { ...p, center: middleOf(p, pl!.nta) } : undefined;
   // A neighborhood by its own whole name first: the name index also holds businesses named after one
   // ("Park Slope" something, in Maspeth). A landmark in a neighborhood's name ("Union Square") is
   // where the name index puts it, not the neighborhood's middle.

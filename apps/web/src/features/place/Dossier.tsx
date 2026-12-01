@@ -38,6 +38,7 @@ import { onActivate } from "../../lib/activate";
 import { rateText } from "../../lib/per";
 import { countWords, lowerName } from "../../lib/lowerName";
 import { StudyLinks } from "../studies/StudyLinks";
+import { mark311 } from "../../lib/pill311";
 
 // Panels that only show after a selection load on demand, keeping them out of the first view.
 const AreaDetail = lazy(() => import("./AreaDetail").then((m) => ({ default: m.AreaDetail })));
@@ -165,13 +166,13 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked, no
     : ev.level === "nta" ? (places.nta[id]?.[0] ?? id) : `ZIP ${id}`);
   if (pinned) return (
     <div {...stylex.props(s.blk, s.answer)}>
-      <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.answerH)}>{ev.catLabel ?? name}{focusName ? ` in ${focusName}` : ", citywide"}</span></h3>
+      <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.answerH)}>{mark311(`${ev.catLabel ?? name}${focusName ? ` in ${focusName}` : ", citywide"}`)}</span></h3>
       <p {...stylex.props(s.mth)}>One dot per licensed business, active or lapsed.</p>
     </div>
   );
   return (
     <div {...stylex.props(s.blk, s.answer)}>
-      <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.answerH)}>{name}{focusName ? ` in ${focusName}` : ", citywide"}</span><span>{ev.period}</span></h3>
+      <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.answerH)}>{mark311(`${name}${focusName ? ` in ${focusName}` : ", citywide"}`)}</span><span>{ev.period}</span></h3>
       {noCount ? null : <p {...stylex.props(s.leadNum)}>
         {catNow != null && now != null && ownCube ? <><b {...stylex.props(s.b)}>{count(catNow)}</b> {ev.catLabel!.toLowerCase()} in {ev.year}.</>
           : catNow != null && now != null ? <><b {...stylex.props(s.b)}>{count(catNow)}</b> {ev.catLabel!.toLowerCase()} in {ev.year}, of {count(now)} across all categories{prev ? ` (all categories ${pct((now / prev - 1) * 100, 0)} on ${ev.year - 1})` : ""}.</>
@@ -192,7 +193,7 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked, no
           ))}
         </tbody>
       </table>}
-      <p {...stylex.props(s.mth)}>{ranked ? "" : "Most "}{lowerName(name)}{ev.catLabel ? ` (${lowerName(ev.catLabel)})` : ""} by {ev.level === "nta" ? "neighborhood" : ev.level === "zip" ? "ZIP" : "tract"}, {ev.period}. {details?.[ev.dataset]?.notes ?? ""}</p>
+      <p {...stylex.props(s.mth)}>{mark311(<>{ranked ? "" : "Most "}{lowerName(name)}{ev.catLabel ? ` (${lowerName(ev.catLabel)})` : ""} by {ev.level === "nta" ? "neighborhood" : ev.level === "zip" ? "ZIP" : "tract"}, {ev.period}. {details?.[ev.dataset]?.notes ?? ""}</>)}</p>
     </div>
   );
 }
@@ -659,7 +660,7 @@ function Sources({ ids, boot }: { ids: string[]; boot: Boot }) {
           {ids.filter((d) => details?.[d] && boot.root.datasets[d]).map((d, i) => (
             <tr key={d} {...stylex.props(i > 0 && s.ruled)}>
               <td {...stylex.props(s.td)}><a href={details![d]!.sourceUrl} {...stylex.props(s.a)} target="_blank" rel="noreferrer">{details![d]!.source}</a></td>
-              <td {...stylex.props(s.td, s.v, s.dimText)}>{new Date(boot.root.datasets[d]!.refreshed_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</td>
+              <td {...stylex.props(s.td, s.v, s.dimText)}>{new Date(boot.root.datasets[d]!.refreshed_at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" })}</td>
             </tr>
           ))}
         </tbody>

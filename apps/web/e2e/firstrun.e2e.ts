@@ -1,7 +1,7 @@
 // The first things a new visitor types: the examples under the command line, an address inside a
 // sentence, Enter before the suggestions arrive, and a ZIP code alone.
 import { expect, test, type Locator } from "@playwright/test";
-import { commandLine, open } from "./helpers";
+import { commandLine, open, openGroup } from "./helpers";
 
 const guideBox = (guide: Locator) => guide.getByLabel("Type an address, a place or a question");
 
@@ -150,6 +150,7 @@ test("the sunlight example opens the building's sunlight on its own, with everyt
   await expect(page.locator("#card")).toHaveCount(0);
   await page.getByRole("navigation", { name: "This answer" }).getByRole("link", { name: "Everything about this building" }).click();
   await expect(page).not.toHaveURL(/simple=1/);
+  await openGroup(page, "Building");
   await expect(page.locator("#card")).toBeVisible();
 });
 
@@ -175,7 +176,10 @@ test("a returning visitor finds their recent searches on the home page and in th
   await page.addInitScript(() => localStorage.setItem("bh-recent", JSON.stringify(["rats in Bushwick"])));
   await open(page, "/");
   const guide = page.getByRole("region", { name: "Start here" });
-  await expect(guide.getByRole("group", { name: "Your recent searches, on this device" })).toContainText("rats in Bushwick");
+  await expect(guide.getByRole("group", { name: "Recent on this device" })).toContainText("rats in Bushwick");
+  // Each search can be dropped from the list; with none left the list goes away.
+  await guide.getByRole("button", { name: "Remove rats in Bushwick" }).click();
+  await expect(guide.getByRole("group", { name: "Recent on this device" })).toHaveCount(0);
   await open(page, "/?explore=1");
   // The workspace has no sidebar until Layers is asked for.
   await expect(page.getByRole("navigation", { name: "Layers" })).toHaveCount(0);
@@ -215,7 +219,7 @@ test.describe("on a phone", () => {
     const long = "which neighborhoods have the most rat complaints per resident across all five boroughs";
     await page.addInitScript((q) => localStorage.setItem("bh-recent", JSON.stringify([q])), long);
     await open(page, "/");
-    const chip = page.getByRole("group", { name: "Your recent searches, on this device" }).getByRole("button", { name: long });
+    const chip = page.getByRole("group", { name: "Recent on this device" }).getByRole("button", { name: long, exact: true });
     await expect(chip).toBeVisible();
     const box = await chip.boundingBox();
     expect((box?.x ?? 0) + (box?.width ?? 9999)).toBeLessThanOrEqual(390);
@@ -276,4 +280,9 @@ test("the browser's Back to the home page opens the guide, even with the map mov
   await page.addInitScript(() => sessionStorage.setItem("bh-guide-at", "?z=10.20%2F40.7000%2F-73.9400"));
   await open(page, "/?z=10.20%2F40.7000%2F-73.9400");
   await expect(page.getByRole("region", { name: "Start here" })).toBeVisible();
+});
+
+test("an old changelog link lands on the start page", async ({ page }) => {
+  await page.goto("/changelog");
+  await expect(page).toHaveURL(/\/$/);
 });

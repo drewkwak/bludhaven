@@ -1,0 +1,7 @@
+{
+  "reason": "The city-wide card is back on big home screens: the card, its Hide button and the stage-size check (about 0.4 KB gzip). '/' and '/places' measured 270.1 of 270 and 126.0 of 126; '/places' shares the home chunk that holds the guide.",
+  "routes": {
+    "/": { "js": 1, "total": 1 },
+    "/places": { "js": 1, "total": 1 }
+  }
+}

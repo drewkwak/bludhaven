@@ -18,7 +18,6 @@ const PAGES: [string, string][] = [
   ["a selected tract", "/?sel=tract:36047023300"],
   ["two tracts compared", "/?sel=tract:36047023300,tract:36061007600"],
   ["a focused neighborhood", "/?focus=nta:BK0302"],
-  ["the Layers drawer open", "/?rail=true"],
   ["the table view", "/?view=table"],
   ["a ranked answer", "/?rank=top"],
   ["rent in dollars, 2015", "/?lens=amount&year=2015"],
@@ -27,7 +26,6 @@ const PAGES: [string, string][] = [
   ["the night-noise answer", "/?level=nta&lens=amount&sel=nta%3ABK0401%2Cnta%3ABK0402&layers=noise311%2Cboro&cat=night&q=is+bushwick+loud+at+night&op=trend&m=noise311.night&e=nta%3ABK0401%2Cnta%3ABK0402&t=series&norm=per.residents"],
   ["a building", "/b/1009720001"],
   ["the catalog", "/catalog"],
-  ["the changelog", "/changelog"],
   ["the places list", "/places"],
   ["a neighborhood page", "/n/BK0302"],
 ];

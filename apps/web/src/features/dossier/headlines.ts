@@ -1024,7 +1024,8 @@ export function homeOf(
     subway: v.subway ?? null,
     deeds,
   });
-  const pool = bestFirst(all).slice(0, 12);
+  // Enough for every group on the page to find its own headlines (glance.ts), not only the top few.
+  const pool = bestFirst(all).slice(0, 24);
   const diff =
     es?.m.ela && es.m.math && es.m.ela[1] != null && es.m.math[1] != null
       ? es.m.ela[0] - es.m.ela[1] + (es.m.math[0] - es.m.math[1])
