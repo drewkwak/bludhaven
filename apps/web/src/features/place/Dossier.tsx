@@ -660,7 +660,7 @@ function Sources({ ids, boot }: { ids: string[]; boot: Boot }) {
           {ids.filter((d) => details?.[d] && boot.root.datasets[d]).map((d, i) => (
             <tr key={d} {...stylex.props(i > 0 && s.ruled)}>
               <td {...stylex.props(s.td)}><a href={details![d]!.sourceUrl} {...stylex.props(s.a)} target="_blank" rel="noreferrer">{details![d]!.source}</a></td>
-              <td {...stylex.props(s.td, s.v, s.dimText)}>{new Date(boot.root.datasets[d]!.refreshed_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</td>
+              <td {...stylex.props(s.td, s.v, s.dimText)}>{new Date(boot.root.datasets[d]!.refreshed_at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" })}</td>
             </tr>
           ))}
         </tbody>
