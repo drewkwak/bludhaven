@@ -13,6 +13,8 @@ import { Answer, s } from "./Answer";
 import { titleCase } from "./failing";
 import { laneHref } from "../dossier/links";
 import { useLotRing } from "./lotRing";
+import { addressesIn, namedBuilding } from "../../lib/addresses";
+import { addressWords } from "../../lib/addressWords";
 
 const MONTHS = 36;
 const COLS = "minmax(0,1fr) 52px 44px";
@@ -21,7 +23,7 @@ const addr = (r: Pick<RatRow, "a" | "bbl">) => (r.a ? titleCase(r.a) : `Lot ${fo
 const plural = (n: number, one: string, many: string) => `${count(n)} ${n === 1 ? one : many}`;
 const away = (m: number | null) => (m == null ? "on the block" : `${Math.round(m / 5) * 5} m away`);
 
-export function BlockRats({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: (q: string) => void }) {
+export function BlockRats({ bbl, q = "", boot, ask }: { bbl: string; q?: string; boot: Boot; ask?: (q: string) => void }) {
   const d = useAsync(async () => {
     const m = await loadManifest(boot.root, boot.datasets, "buildings");
     if (!m?.files?.lots) return null;
@@ -31,7 +33,9 @@ export function BlockRats({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: (
     const to = monthIndex(now.getFullYear(), now.getMonth() + 1);
     return blockRats(block.lots, bbl, to - (MONTHS - 1), to);
   }, [bbl]).data;
-  const here = d?.here?.a ? titleCase(d.here.a) : `lot ${formatBbl(bbl)}`;
+  // The building as asked ("350 5th Ave"), not the tax lot's first address ("338 5th Avenue").
+  const typed = addressesIn(q, 1)[0] ?? namedBuilding(q);
+  const here = typed ? addressWords(typed) : d?.here?.a ? titleCase(d.here.a) : `lot ${formatBbl(bbl)}`;
   useLotRing(boot, bbl, d !== undefined ? `Rats on the block: ${here}` : undefined);
   const block = Number(bbl.slice(1, 6));
   const others = d?.rows.filter((r) => r.rats > 0) ?? [];
@@ -39,7 +43,7 @@ export function BlockRats({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: (
   const headline = !d ? `Rats around ${here}`
     : mine ? <>Rats were found at {here} {mine.rats === 1 ? "once" : `${count(mine.rats)} times`} in the last three years, the latest in {monthName(mine.lastRats)}{others.length ? `; ${plural(others.length, "other lot", "other lots")} on the block had rats too` : ""}.</>
     : others.length ? <>No rats found at {here}, but {plural(others.length, "lot", "lots")} on the block had rats in the last three years, the nearest {addr(others[0]!)}, {away(others[0]!.m)}, in {monthName(others[0]!.lastRats)}.</>
-    : d.inspected ? <>No rats found on block {block} in the last three years: {plural(d.inspected, "lot was", "lots were")} inspected, {d.here?.inspections ? `${here} among them` : `not ${here}`}.</>
+    : d.inspected ? <>No rats found around {here} in the last three years. {d.here?.inspections ? <>Inspectors checked {plural(d.inspected, "lot", "lots")} on its block, this one among them.</> : <>Inspectors checked {plural(d.inspected, "other lot", "other lots")} on its block, but not this one.</>}</>
     : <>No rodent inspection on block {block} in the last three years, around {here}.</>;
   return (
     <Answer

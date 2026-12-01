@@ -61,7 +61,9 @@ export async function nameMatch(
     if (!b) return null;
     // A question ("is it noisy", "where can I eat") opens a business only by its whole name, so a
     // word of the question that starts a name is not a pick (QA-193).
-    if ((QUESTION.test(q) || understood) && b.rest > 0) return null;
+    // A street typed after the name that matches the location's address says the name was meant, though
+    // the sign has a word more ("is Joe's Pizza, Carmine St clean" is Famous Joe's Pizza, 7 Carmine St).
+    if ((QUESTION.test(q) || understood) && b.rest > 0 && !(b.placed && b.whole)) return null;
     if (b.whole) return { id: b.id };
     // "Which location?" only when the name is typed in full: "help" is no pick of "Help Desk Inc" (QA-326).
     if (!(b.named && b.rest === 0 && b.branches > 1)) return null;
