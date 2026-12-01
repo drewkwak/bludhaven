@@ -168,7 +168,7 @@ export function PlaceVerdict({
           </>
         ) : d?.counts[0] ? (
           <>
-            {name} had {count(d.counts[0].n)} {d.counts[0].words} in {d.period}, {countStanding(d.counts[0])}.
+            {ids.length > 1 ? <>{name} averaged {count(d.counts[0].n)} {d.counts[0].words} per neighborhood in {d.period}, {countStanding(d.counts[0])}.</> : <>{name} had {count(d.counts[0].n)} {d.counts[0].words} in {d.period}, {countStanding(d.counts[0])}.</>}
           </>
         ) : (
           `${t.label.replace(/^Is it/, `Is ${name}`)}?`
@@ -203,7 +203,7 @@ export function PlaceVerdict({
         <>
           <div {...stylex.props(s.head)} aria-hidden="true" style={{ gridTemplateColumns: COLS }}>
             <span />
-            <span {...stylex.props(s.hcol, st.end)}>Here</span>
+            <span {...stylex.props(s.hcol, st.end)}>{ids.length > 1 ? "Each, avg" : "Here"}</span>
             <span {...stylex.props(s.hcol, st.end)}>Typical</span>
           </div>
           <ol {...stylex.props(s.rows)} aria-label="Per 1,000 residents, here and in the typical neighborhood">
@@ -216,7 +216,7 @@ export function PlaceVerdict({
         <>
           <div {...stylex.props(s.head)} aria-hidden="true" style={{ gridTemplateColumns: COLS }}>
             <span />
-            <span {...stylex.props(s.hcol, st.end)}>Here</span>
+            <span {...stylex.props(s.hcol, st.end)}>{ids.length > 1 ? "Each, avg" : "Here"}</span>
             <span {...stylex.props(s.hcol, st.end)}>Typical</span>
           </div>
           <ol {...stylex.props(s.rows)} aria-label="Counts, here and in the typical neighborhood">
