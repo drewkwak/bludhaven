@@ -354,4 +354,16 @@ export const CASES: Case[] = [
   messy("is bedstuy safe?", "verdict|area|compare", "nypd|crime|safe", "bed stuy"),
   messy("rats bushwick", "area|verdict|compare", "rodent|311", "bushwick"),
   messy("Noise. Williamsburg.", "area|verdict|compare", "noise", "williamsburg"),
+  // The start page's examples, word for word (features/guide/goals.ts): one tap must never dead-end.
+  // test/start-examples.test.ts checks each one is here.
+  special("1 Stuyvesant Oval, Manhattan", "building", undefined, undefined, "start-page"),
+  special("Can I park my car at 1st Ave & E 17th St right now?", "page|area|dont-have", "asp|park", undefined, "start-page"),
+  special("How much sun does 1 Stuyvesant Oval, Manhattan get?", "building", undefined, undefined, "start-page"),
+  special("Is Bushwick safe?", "verdict|area|compare", "nypd|crime|safe", "bushwick", "start-page"),
+  special("Rent in Astoria?", "place|area|verdict", "rent", "astoria", "start-page"),
+  special("Is Joe's Pizza, Carmine St clean?", "building", "biz:40575863", undefined, "QA-349"),
+  special("is joe's pizza clean?", "choose", undefined, undefined, "QA-349"),
+  special("Williamsburg vs Bushwick", "compare", undefined, undefined, "start-page"),
+  special("Free help near Union Square", "help", undefined, undefined, "start-page"),
+  special("Rats near 350 5th Ave?", "area|building", "rodent|311", undefined, "start-page"),
 ];

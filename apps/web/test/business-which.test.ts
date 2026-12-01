@@ -29,3 +29,19 @@ describe("a chain named in full", () => {
     expect(await nameMatch("sugarfish mott", files)).toEqual({ id: "12" });
   });
 });
+
+describe("a question naming a restaurant and its street (QA-349)", () => {
+  const signs: NameEntry[] = [
+    ["40575863", "FAMOUS JOE'S PIZZA", "7 CARMINE STREET, Manhattan", "A"],
+    ["50037645", "JOE'S PIZZA", "216 BEDFORD AVENUE, Brooklyn", "A"],
+    ["50087744", "JOE'S PIZZA", "124 FULTON STREET, Manhattan", "A"],
+  ];
+  const signFiles = { manifest: files.manifest, read: async <T>() => signs as T };
+  test("opens the location on that street, though its sign has a word more", async () => {
+    expect(await nameMatch("Is Joe's Pizza, Carmine St clean?", signFiles)).toEqual({ id: "40575863" });
+  });
+  test("a question with no street still asks which", async () => {
+    const m = await nameMatch("is joe's pizza clean", signFiles);
+    expect(m && "which" in m).toBe(true);
+  });
+});
