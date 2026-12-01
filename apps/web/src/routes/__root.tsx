@@ -13,7 +13,7 @@ import interUrl from "../fonts/inter-sub.woff2?url";
 import { getSite } from "../features/seo/site";
 import { getMoney } from "../features/money/money";
 import { startFieldVitals } from "../features/perf/field";
-import { trackView } from "../features/analytics/lazy";
+import { trackFrom, trackView } from "../features/analytics/lazy";
 import { HOME_DESCRIPTION, HOME_TITLE, SITE_NAME } from "../features/seo/head";
 import { isChunkError, reloadOnce, watchStaleChunks } from "../lib/staleChunk";
 
@@ -88,6 +88,8 @@ function Doc({ children }: { children: ReactNode }) {
   // One page view per route (ADR 0017): queued in memory, sent with the page's one beacon when hidden.
   const path = useRouterState({ select: (x) => x.location.pathname });
   useEffect(() => trackView(path), [path]);
+  // Where the visit came from, once (C12 "from"): the pier.nyc/ig link or another site's host.
+  useEffect(() => trackFrom(), []);
   return (
     <html lang="en" {...stylex.props(s.html)}>
       <head>

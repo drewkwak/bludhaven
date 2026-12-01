@@ -28,6 +28,7 @@ import { subwayResponse } from "./features/subway/live.server";
 import { SUBWAY_LIVE_PATH } from "./lib/gtfsrt";
 import { sponsorResponse } from "./features/money/money.server";
 import { toSiteOrigin } from "./lib/siteOrigin";
+import { shortLink } from "./features/analytics/from";
 
 export { AskLedger } from "./ask/ledger";
 
@@ -96,6 +97,9 @@ export default createServerEntry({
     setPubOrigin(url.origin);
     const moved = toSiteOrigin(url, (env as { SITE_ORIGIN?: string }).SITE_ORIGIN);
     if (moved) return Response.redirect(moved, 301);
+    // pier.nyc/ig, the Instagram bio link: the home page, marked so its first view counts as Instagram.
+    const short = shortLink(url);
+    if (short) return new Response(null, { status: 302, headers: { location: short, "cache-control": "no-store" } });
     const nonce = makeNonce();
     const res = await route(req, url, nonce);
     // Development runs Vite's own inline scripts, so the policy applies to built Workers only.
