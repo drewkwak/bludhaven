@@ -43,7 +43,7 @@ import type { Nav } from "../shell/Workspace";
 import { pageLoad } from "../../lib/pageLoad";
 import { parkHref, parkingQuestion, CURB_MAP_HREF } from "../../lib/parkAsk";
 import { restroomHref } from "../../lib/restroomAsk";
-import { browserPosition, helpHref, helpKindsOf, nearMe } from "../../lib/helpAsk";
+import { browserPosition, helpAlone, helpHref, helpKindsOf, nearMe } from "../../lib/helpAsk";
 import { studyHref } from "../studies/cards";
 import { studyAsked } from "../studies/asked";
 import { addRecent, useRecent } from "../../lib/recent";
@@ -202,9 +202,11 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     // or address reading of the words (QA-240, QA-243). From a building page, at that building (QA-244).
     // "Food pantry near me", "soup kitchen in Bushwick", "bathroom near Union Square": the Help layer
     // filtered to what was asked, at the place named, at the reader for "near me", or where the map is.
+    // "Help", "I need help": the Help layer with every kind on (an empty list is all of them).
     const helpKinds = helpKindsOf(text);
+    const anyHelp = !helpKinds.length && helpAlone(text);
     const helpOn = !!boot.root.datasets.help;
-    if (helpKinds.length && (helpOn || (boot.root.datasets.restrooms && helpKinds.every((k) => k === "restrooms")))) {
+    if ((helpKinds.length || anyHelp) && (helpOn || (boot.root.datasets.restrooms && helpKinds.every((k) => k === "restrooms")))) {
       trackQuestion("parse", text);
       setNote(nearMe(text) ? "Finding where you are…" : "Finding help nearby…");
       // A neighborhood, ZIP or borough the question names, at its middle.
@@ -488,6 +490,9 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
         ...(p.patch.dollars ? { dollars: p.patch.dollars } : {}), level: "tract" }, { push: true, fresh: true });
     }
     if (!p.understood) {
+      // Keyboard mashing ("asdfgh") is no question: say so, with what the box reads, and no written answer.
+      const { isNonsense, NONSENSE_NOTE } = await import("../../lib/nonsense");
+      if (!p.place && isNonsense(text)) return setNote(NONSENSE_NOTE);
       setNote(null);
       return onAsk(text.trim());
     }
