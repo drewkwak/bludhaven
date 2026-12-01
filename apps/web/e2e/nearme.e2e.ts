@@ -1,7 +1,8 @@
 // Near me: the map's own "use my location" button. The location is mocked; it must mark the reader,
 // say when location is off, and never put the reader's position into the link.
 import { expect, test } from "@playwright/test";
-import { open } from "./helpers";
+import { mapReady, open } from "./helpers";
+import { LOT } from "./fixture/lot";
 
 // Union Square, a public place.
 const AT = { latitude: 40.7359, longitude: -73.9903 };
@@ -41,4 +42,18 @@ test("outside the city, Near me says so", async ({ browser }) => {
   await page.getByRole("button", { name: "Near me" }).first().click();
   await expect(page.getByRole("button", { name: "Outside NYC" })).toBeVisible();
   await ctx.close();
+});
+
+// The hash carries what a shared link shows beside the view (#hk= help kinds, #hn= a named place):
+// moving the map rewrites the view's query, and must not drop it.
+test("moving the map keeps the link's hash", async ({ page }) => {
+  await open(page, `/?layers=boro&z=15/${LOT.lat}/${LOT.lon}#hk=legal&hn=Bronx`);
+  await mapReady(page);
+  const canvas = (await page.locator("canvas.maplibregl-canvas").boundingBox())!;
+  await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(canvas.x + canvas.width / 2 - 120, canvas.y + canvas.height / 2 - 40, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(() => page.evaluate(() => location.search)).not.toContain(`${LOT.lon}`);
+  expect(await page.evaluate(() => location.hash)).toBe("#hk=legal&hn=Bronx");
 });

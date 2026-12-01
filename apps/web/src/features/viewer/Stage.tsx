@@ -680,11 +680,11 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
           })() : null}
         </div>
       ) : null}
-      {cameras ? <Suspense fallback={null}><Cameras v={cameras} cam={cam} under={!!cap} focus={camFocus} onClose={() => setCam(null)} onStreet={(i) => {
+      {cameras ? <Suspense fallback={null}><Cameras v={cameras} cam={cam} focus={camFocus} onClose={() => setCam(null)} onStreet={(i) => {
         const c = cameras.set.cameras[i];
         if (c) mapRef.current?.showCamera(i, [c[0], c[1]]);
       }} /></Suspense> : null}
-      {pins && !cameras ? <Suspense fallback={null}><Pins v={pins.v} pin={pin} under={!!cap} shade={pins.shade} onShade={pins.onShade} onClose={() => setPin(null)} /></Suspense> : null}
+      {pins && !cameras ? <Suspense fallback={null}><Pins v={pins.v} pin={pin} shade={pins.shade} onShade={pins.onShade} onClose={() => setPin(null)} /></Suspense> : null}
       <div ref={setDock} {...stylex.props(s.dock)} />
       <KeyDockContext.Provider value={dock}>
       {/* Not over the table (QA-258). */}
@@ -693,8 +693,8 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
         trip={tripFrom && tripFiles ? { from: tripFrom, files: tripFiles } : undefined}
         onLine={(g) => mapRef.current?.setSubwayLine(g)} onClose={() => setSta(null)} /></Suspense> : null}
       {aspOn && ready && mapRef.current ? <Suspense fallback={null}><Curbs boot={boot} m={mapRef.current} view={search.z ? `${search.z.zoom}/${search.z.lat}/${search.z.lon}` : ""} under={!!cap} /></Suspense> : null}
-      {rrOn && ready && mapRef.current && search.view !== "table" ? <Suspense fallback={null}><Help boot={boot} m={mapRef.current} keyless={rrAlone} restroomsOnly={search.layers.includes("restrooms") && !search.layers.includes("help")} /></Suspense> : null}
-      {live ? <Suspense fallback={null}><TrafficCams file={live.file} failed={live.failed} cam={tcam} under={!!cap} stacked={!!cameras} onClose={() => setTcam(null)} /></Suspense> : null}
+      {rrOn && ready && mapRef.current && search.view !== "table" ? <Suspense fallback={null}><Help boot={boot} m={mapRef.current} keyless={rrAlone} listed={rrAlone && !search.query && search.sel.length === 0} restroomsOnly={search.layers.includes("restrooms") && !search.layers.includes("help")} /></Suspense> : null}
+      {live ? <Suspense fallback={null}><TrafficCams file={live.file} failed={live.failed} cam={tcam} stacked={!!cameras} onClose={() => setTcam(null)} /></Suspense> : null}
       </KeyDockContext.Provider>
       {quiet || search.view === "table" ? null : (
         // Map buttons, so not over the table (they covered its column headers).

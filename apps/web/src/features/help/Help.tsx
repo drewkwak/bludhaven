@@ -283,10 +283,13 @@ export function Help({
   m,
   keyless = false,
   restroomsOnly = false,
+  listed = false,
 }: {
   boot: Boot;
   m: RestroomMap;
   keyless?: boolean;
+  /** The side panel's free help list is up and shows the tapped place itself (features/help/HelpList). */
+  listed?: boolean;
   /** A link from before free help (layers=restrooms): it asked for restrooms, so show those alone. */
   restroomsOnly?: boolean;
 }) {
@@ -343,7 +346,7 @@ export function Help({
           </aside>
         </Docked>
       )}
-      {shown && !keyless ? (
+      {shown && !listed ? (
         <MapCard
           label={shown.label}
           onClose={() => pickRestroomAt(null)}

@@ -9,21 +9,20 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { awayText, camTitle, nearestCams, type TrafficCamsFile } from "../../lib/traffic";
 import { LiveStill } from "./LiveStill";
-import { PhoneSheet, usePhone } from "../shell/PhoneSheet";
+import { usePhone } from "../shell/PhoneSheet";
+import { MapCard } from "../shell/MapCard";
 import { Docked } from "../shell/KeyDock";
 
 export function TrafficCams({
   file,
   failed,
   cam,
-  under,
   stacked,
   onClose,
 }: {
   file?: TrafficCamsFile;
   failed: boolean;
   cam: { i: number; x: number; y: number } | null;
-  under: boolean;
   /** The plate-reader key is on screen too: this one sits above it. */
   stacked: boolean;
   onClose: () => void;
@@ -34,19 +33,7 @@ export function TrafficCams({
     <>
       <TrafficKey file={file} failed={failed} stacked={stacked} hidden={phone && !!row} />
       {row && cam ? (
-        <PhoneSheet>
-        <div
-          role="dialog"
-          aria-label="Traffic camera"
-          {...stylex.props(k.card)}
-          style={phone ? undefined : { left: cam.x, top: under ? cam.y + 30 : cam.y }}
-        >
-          <div {...stylex.props(k.head)}>
-            <span {...stylex.props(k.title)}>{camTitle(row[2])}</span>
-            <button type="button" aria-label="Close" onClick={onClose} {...stylex.props(k.close)}>
-              Close
-            </button>
-          </div>
+        <MapCard label="Traffic camera" onClose={onClose} head={<span {...stylex.props(k.title)}>{camTitle(row[2])}</span>}>
           {row[3] ? <div {...stylex.props(k.sub)}>{row[3]} · NYC DOT traffic camera</div> : null}
           {row[5] ? (
             <LiveStill key={row[4]} id={row[4]} label={camTitle(row[2])} nearby={nearestCams(file!.cams, [row[0], row[1]], 8, 3000).map(({ cam, m }) => ({ id: cam[4], label: camTitle(cam[2]), away: m < 5 ? "here" : awayText(m).replace(/, about .*$/, "") }))} />
@@ -56,8 +43,7 @@ export function TrafficCams({
           <p {...stylex.props(k.note)}>
             NYC DOT · live still, every 2s. Not recorded.
           </p>
-        </div>
-        </PhoneSheet>
+        </MapCard>
       ) : null}
     </>
   );

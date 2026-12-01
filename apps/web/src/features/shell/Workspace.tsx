@@ -3,6 +3,7 @@
 // right. Panels sit flush, divided by hairlines; nothing floats. Below 900 px the dossier becomes
 // a bottom sheet. Layout is chosen by CSS media queries only, so nothing shifts at hydration.
 import { BackButton } from "./BackButton";
+import { PickSlot } from "./pickSlot";
 import { placeList } from "../../lib/placeNames";
 import * as stylex from "@stylexjs/stylex";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -1028,6 +1029,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
             <TextButton onClick={() => nav({ explore: true, simple: false }, { push: true })}>Explore the data</TextButton>
           </nav>
         ) : null}
+        {/* A feature tapped on the map (a help place, a camera, a station) opens its card here. */}
+        {guide ? null : <PickSlot />}
         {trail.length ? <Suspense fallback={null}><Thread trail={trail} onOpen={openAsked} /></Suspense> : null}
         {ask ? <Suspense fallback={null}><AnswerCard state={ask} values={askValues} asked={typedAs} layout={askLayout} body={askBody} next={askNext} pool={pool}
           onAsk={(q) => { track("followup", "ask", answer?.how.qid); runAsk(q, false, undefined, "followup"); }}

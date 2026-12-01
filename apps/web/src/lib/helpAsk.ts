@@ -7,7 +7,15 @@
 import type { HelpKind } from "@bludhaven/schema/help";
 import type { Boot } from "./boot";
 
-type Words = { kind: HelpKind; re: RegExp; not?: RegExp };
+/**
+ * A kind's set phrases (re), or one of its things (thing) anywhere in a question that also says it
+ * should cost nothing: "where can I see a doctor for free", "a lawyer I don't have to pay for".
+ */
+type Words = { kind: HelpKind; re: RegExp; thing?: RegExp; not?: RegExp };
+
+/** The question asks for it at no or little cost, wherever the words fall. */
+const NO_COST =
+  /\b(free|for free|free of charge|no[- ]cost|at no cost|low[- ]cost|sliding[- ]scale|without (health )?insurance|no (health )?insurance|uninsured|(can'?t|cannot|can not) afford|(don'?t|do not) have to pay)\b/i;
 
 /** A home's own rooms and fittings: "2 bath", "walk-in pantry", "kitchen with a pantry". */
 const HOME =
@@ -35,6 +43,7 @@ const WORDS: Words[] = [
   {
     kind: "health",
     re: /\b(free (clinics?|doctors?|dentists?|dental|health ?care|vaccines?|flu shots?|std testing|hiv testing|testing)|(low[- ]cost|sliding[- ]scale) (clinics?|doctors?|dental|dentists?|health ?care)|community health cent(er|re)s?|health clinics?|urgent care)\b/i,
+    thing: /\b(doctors?|clinics?|dentists?|dental|health ?care|medical (care|help)|check-?ups?|physicals?|nurses?|vaccines?|vaccinations?|shots?|std|sti|hiv|testing|tests?|prescriptions?|medicines?|mental health|therap(y|ists?)|counseling)\b/i,
   },
   {
     kind: "benefits",
@@ -47,6 +56,7 @@ const WORDS: Words[] = [
   {
     kind: "legal",
     re: /\b((free )?legal (aid|help|services|advice)|(free |tenant'?s? |housing |eviction )lawyers?|right to counsel|eviction (help|defense)|housing court help|immigration (lawyers?|legal help))\b/i,
+    thing: /\b(lawyers?|attorneys?|legal)\b/i,
   },
   {
     kind: "restrooms",
@@ -64,9 +74,10 @@ export function helpKindsOf(q: string): HelpKind[] {
   if (/\bfree help\b/i.test(q)) return [...ASKABLE];
   const out: HelpKind[] = [];
   for (const w of WORDS) {
-    if (!w.re.test(q)) continue;
+    const asks = (t: string) => w.re.test(t) || (!!w.thing && w.thing.test(t) && NO_COST.test(t));
+    if (!asks(q)) continue;
     // Words that look like this kind but aren't ("pet food pantry", "bus shelter") are taken out first.
-    if (w.not && !w.re.test(q.replace(w.not, " "))) continue;
+    if (w.not && !asks(q.replace(w.not, " "))) continue;
     out.push(w.kind);
   }
   return out;
