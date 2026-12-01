@@ -401,7 +401,15 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       }
       return showPeople();
     }
+    // A kind of place in an area ("laundromats in Astoria", "libraries near Grand Central", "parks in
+    // the Bronx"): the places themselves, as numbered dots with a card each (lib/kindPlaces), when the
+    // words name no measure the map draws.
+    if (!p.compare && !p.patch.layers?.some((l) => l !== "boro" && l !== "rent")) {
+      const k = await import("../../lib/kindPlaces").then((m) => (m.kindWords(text) ? m.kindMatch(text, boot) : undefined)).catch(() => undefined);
+      if (k) { setNote(null); return onAsk(text.trim()); }
+    }
     // A kind of business ("smoke shops in Bed-Stuy", "laundromats"): its licensed businesses as dots,
+    // listed with cards when an area is named,
     // from the businesses index with no model call, so it answers at Ask's daily limit too (QA-187).
     // "Who is the landlord of …" asks who, not for a kind of business ("Landlord or Real Estate
     // Agent" licenses), so it goes on to Ask's owner answer (QA-210).
@@ -417,6 +425,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
         const nameIndex = await names.loadNames(boot).catch(() => undefined);
         return kindAsked(nameIndex ? names.withoutNames(text, nameIndex) : text, index.kinds);
       })().catch(() => undefined);
+      // In an area ("laundromats in Astoria"): the places themselves as numbered dots with cards (lib/kindPlaces).
+      if (kind && (p.place || /\b(near|around|close to)\b/i.test(text))) { setNote(null); return onAsk(text.trim()); }
       if (kind) {
         trackQuestion("parse", text);
         setNote(null);
