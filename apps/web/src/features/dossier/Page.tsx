@@ -15,14 +15,14 @@ import { mark311 } from "../../lib/pill311";
 export interface Crumb { href?: string; label: string }
 
 export function DossierPage({ trail, kind, id, title, where, lede, actions, main, side }: {
-  trail: Crumb[]; kind: string; id: string; title: string; where?: ReactNode; lede: ReactNode; actions?: ReactNode; main: ReactNode; side: ReactNode;
+  trail: Crumb[]; kind: string; id?: string; title: string; where?: ReactNode; lede: ReactNode; actions?: ReactNode; main: ReactNode; side: ReactNode;
 }) {
   return (
     <div {...stylex.props(s.page)}>
       <TopBar trail={trail} />
       <main {...stylex.props(s.main)}>
         <section {...stylex.props(s.ident)}>
-          <div {...stylex.props(s.ty)}><span>{kind}</span><span {...stylex.props(s.id)}>{id}</span></div>
+          <div {...stylex.props(s.ty)}><span>{kind}</span>{id ? <span {...stylex.props(s.id)}>{id}</span> : null}</div>
           <h1 {...stylex.props(s.h1)}>{title}</h1>
           {where ? <div {...stylex.props(s.where)}>{where}</div> : null}
           <p {...stylex.props(s.lede)}>{lede}</p>

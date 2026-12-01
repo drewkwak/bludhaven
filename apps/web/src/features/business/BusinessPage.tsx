@@ -43,7 +43,6 @@ export function BusinessPage({ v }: { v: BusinessView }) {
     <DossierPage
       trail={[{ href: "/", label: "New York City" }, { label: "Businesses" }, { label: title }]}
       kind={food ? "Restaurant" : "Business"}
-      id={food ? `CAMIS ${b.id}` : `DCWP ${b.id}`}
       title={title}
       where={
         <>
@@ -92,7 +91,7 @@ export function BusinessPage({ v }: { v: BusinessView }) {
                     ]
                   : []),
                 [
-                  food ? "DOHMH CAMIS" : "DCWP business id",
+                  food ? "Health Department ID" : "DCWP business ID",
                   idCell,
                 ] as [string, React.ReactNode],
               ]}
