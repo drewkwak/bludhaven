@@ -239,6 +239,14 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
         })),
       };
   }
+  // "When is the next L train at Bedford Av": a station named after "at" or "from" in a question about
+  // trains is that station, with its next trains.
+  const atStation = places && boot.root.datasets.subwayfacts ? await import("../../lib/stationTyped") : undefined;
+  const asked = atStation?.stationAfterAt(text);
+  if (atStation && asked) {
+    const st = await atStation.stationAsked(asked, boot, places!).catch(() => undefined);
+    if (st?.length === 1) return { rule: "station", do: "page", track: { kind: "parse", text }, href: st[0]!.href };
+  }
   // A place typed part way or in a spelling the parser doesn't know ("bedford-stuy"), sent before its
   // row was chosen: that place, the row the list puts first.
   if (places && !looksLikeAddress(text) && !parseQuestion(text, places).place) {

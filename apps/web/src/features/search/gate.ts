@@ -6,6 +6,7 @@
 import type { Decision } from "./route";
 import { readPart, type Plan } from "../../lib/plan/read";
 import { addressesIn } from "../../lib/addresses";
+import { subwayMapHref } from "../../lib/tripAsk";
 
 /** Decisions the reader checks: those drawn from the question's words, not from a name or address. */
 const READ_FROM_WORDS = new Set([
@@ -78,6 +79,11 @@ export async function gate(text: string, d: Decision, plan: Plan, rerun: Rerun, 
       do: "say",
       note: `Pier has no ${gap.what}.${near ? ` Try "${near}".` : ""}`,
     };
+  }
+  // "Subway stations in Astoria": stations are the subway map's dots, shown around the place.
+  if (d.do === "place" && d.patch?.layers?.includes("subway") && /\b(stations?|stops?)\b/i.test(text)) {
+    const [lon, lat] = d.place.center;
+    return { rule: "stations", do: "page", track: d.track, href: subwayMapHref(lon, lat, 14) };
   }
   // "wiliamsburg rent": read as "williamsburg rent", and said so. Only where the steps found no reading of their own: "bike lanes" is a measure they read, not "bike lines".
   if (plan.fixed && FIXES.has(d.rule) && plan.fixed !== text.toLowerCase().trim()) {
