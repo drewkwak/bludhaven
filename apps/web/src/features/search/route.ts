@@ -523,7 +523,7 @@ export async function routeSearch(input: string, env: RouteEnv): Promise<Decisio
       return { rule: "place-name", do: "place", track: { kind: "parse", text }, place: found.spot, patch: { q: text } };
   }
   if (!p.place && !p.compare) {
-    const biz = await import("./BusinessList").then(
+    const biz = await import("../../lib/businessName").then(
       (m) => m.nameMatch(text, bizFiles, p.understood),
       () => null,
     );
