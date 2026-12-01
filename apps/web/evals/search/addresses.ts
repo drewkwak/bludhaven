@@ -55,4 +55,23 @@ export const ADDRESSES = {
     nta: "MN0101",
     bin: null,
   },
+  // Staten Island: Borough Hall and the ferry terminal.
+  "10 richmond terrace": {
+    id: 5000096,
+    label: "10 Richmond Ter, Staten Island 10301",
+    lon: -74.076,
+    lat: 40.642,
+    tract: "36085000300",
+    nta: "SI0101",
+    bin: "5000063",
+  },
+  "1 bay st": {
+    id: 5000020,
+    label: "1 Bay St, Staten Island 10301",
+    lon: -74.073,
+    lat: 40.644,
+    tract: "36085000300",
+    nta: "SI0101",
+    bin: null,
+  },
 };
