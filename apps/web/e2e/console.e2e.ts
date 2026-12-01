@@ -47,15 +47,26 @@ async function visit(page: Page, path: string, touch: boolean) {
   return [...thrown.map((e) => `uncaught: ${e}`), ...errors];
 }
 
-test.describe("no console errors on a laptop", () => {
-  for (const [name, path] of PAGES)
-    test(name, async ({ page }) => {
-      expect(await visit(page, path, false)).toEqual([]);
-    });
-});
+/**
+ * The server renders in UTC and a visitor's browser in their own zone, so a date or time formatted
+ * without a fixed zone hydrates to different text (React error #418), as it did for New York visitors
+ * in the evening. A timestamp before 10:00 UTC falls on another day at UTC-11, and one from 10:00 on
+ * falls on another day at UTC+14, so between them every timestamp is caught.
+ */
+const ZONES = ["Pacific/Kiritimati", "Pacific/Pago_Pago"];
+
+for (const timezoneId of ZONES)
+  test.describe(`no console errors on a laptop at ${timezoneId}`, () => {
+    test.use({ timezoneId });
+    for (const [name, path] of PAGES)
+      test(name, async ({ page }) => {
+        expect(await visit(page, path, false)).toEqual([]);
+      });
+  });
 
 test.describe("no console errors on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test.use({ timezoneId: ZONES[1] });
   for (const [name, path] of PAGES)
     test(name, async ({ page }) => {
       expect(await visit(page, path, true)).toEqual([]);

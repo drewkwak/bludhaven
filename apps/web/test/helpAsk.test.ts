@@ -83,3 +83,12 @@ test("a neighborhood the question names wins over the place-name index", async (
   });
   expect(href).toContain("z=15.00/40.7601/-73.8335");
 });
+
+test("a doctor or lawyer asked for at no cost is free help, however it's worded", () => {
+  expect(helpKindsOf("where can I see a doctor for free in Harlem")).toEqual(["health"]);
+  expect(helpKindsOf("dentist without insurance in Flushing")).toEqual(["health"]);
+  expect(helpKindsOf("I can't afford a lawyer for housing court")).toEqual(["legal"]);
+  // Without a word about cost, a doctor is not a free help question.
+  expect(helpKindsOf("best doctor in Harlem")).toEqual([]);
+  expect(helpKindsOf("carefree clinic hours")).toEqual([]);
+});

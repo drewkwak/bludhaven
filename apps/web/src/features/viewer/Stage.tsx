@@ -49,6 +49,13 @@ import { helpOn, withOverlay } from "../../lib/overlays";
 import { KeyDockContext } from "../shell/KeyDock";
 import { useEscape } from "../shell/useEscape";
 import { locateMe, meLabel, useMe } from "../../lib/myLocation";
+
+/**
+ * The Skyline tilts the picture in 3D, and the browser draws a tilted layer at its own size, so the
+ * near side, magnified by the perspective and the zoom, came out soft. Under the tilt the picture is
+ * laid out at SHARP times its size and scaled back down, so it has the pixels to stay crisp.
+ */
+const SHARP = 2;
 import { mark311 } from "../../lib/pill311";
 
 // The table (and its virtualizer) is a separate chunk: most visits never open it. Pointing at the
@@ -680,11 +687,11 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
           })() : null}
         </div>
       ) : null}
-      {cameras ? <Suspense fallback={null}><Cameras v={cameras} cam={cam} under={!!cap} focus={camFocus} onClose={() => setCam(null)} onStreet={(i) => {
+      {cameras ? <Suspense fallback={null}><Cameras v={cameras} cam={cam} focus={camFocus} onClose={() => setCam(null)} onStreet={(i) => {
         const c = cameras.set.cameras[i];
         if (c) mapRef.current?.showCamera(i, [c[0], c[1]]);
       }} /></Suspense> : null}
-      {pins && !cameras ? <Suspense fallback={null}><Pins v={pins.v} pin={pin} under={!!cap} shade={pins.shade} onShade={pins.onShade} onClose={() => setPin(null)} /></Suspense> : null}
+      {pins && !cameras ? <Suspense fallback={null}><Pins v={pins.v} pin={pin} shade={pins.shade} onShade={pins.onShade} onClose={() => setPin(null)} /></Suspense> : null}
       <div ref={setDock} {...stylex.props(s.dock)} />
       <KeyDockContext.Provider value={dock}>
       {/* Not over the table (QA-258). */}
@@ -693,8 +700,8 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
         trip={tripFrom && tripFiles ? { from: tripFrom, files: tripFiles } : undefined}
         onLine={(g) => mapRef.current?.setSubwayLine(g)} onClose={() => setSta(null)} /></Suspense> : null}
       {aspOn && ready && mapRef.current ? <Suspense fallback={null}><Curbs boot={boot} m={mapRef.current} view={search.z ? `${search.z.zoom}/${search.z.lat}/${search.z.lon}` : ""} under={!!cap} /></Suspense> : null}
-      {rrOn && ready && mapRef.current && search.view !== "table" ? <Suspense fallback={null}><Help boot={boot} m={mapRef.current} keyless={rrAlone} restroomsOnly={search.layers.includes("restrooms") && !search.layers.includes("help")} /></Suspense> : null}
-      {live ? <Suspense fallback={null}><TrafficCams file={live.file} failed={live.failed} cam={tcam} under={!!cap} stacked={!!cameras} onClose={() => setTcam(null)} /></Suspense> : null}
+      {rrOn && ready && mapRef.current && search.view !== "table" ? <Suspense fallback={null}><Help boot={boot} m={mapRef.current} keyless={rrAlone} listed={rrAlone && !search.query && search.sel.length === 0} restroomsOnly={search.layers.includes("restrooms") && !search.layers.includes("help")} /></Suspense> : null}
+      {live ? <Suspense fallback={null}><TrafficCams file={live.file} failed={live.failed} cam={tcam} stacked={!!cameras} onClose={() => setTcam(null)} /></Suspense> : null}
       </KeyDockContext.Provider>
       {quiet || search.view === "table" ? null : (
         // Map buttons, so not over the table (they covered its column headers).
@@ -738,7 +745,10 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
             <button type="button" aria-pressed={rrOn}
               onClick={() => nav(withOverlay(search, "help"), { push: true })}
               aria-label={boot.root.datasets.help ? "Free help: food, shelter, benefits, health, Wi-Fi and restrooms" : "Free help: public restrooms"} {...stylex.props(s.modeBtn, s.liveBtn, rrOn && s.modeOn)}>
-              Free help
+              {/* "Help" on a phone, so the corner's buttons fit one line at 390 px. */}
+              <span {...stylex.props(s.liveMore)}>Free </span>
+              <span {...stylex.props(s.phoneCap)}>H</span>
+              <span {...stylex.props(s.liveMore)}>h</span>elp
             </button>
           ) : null}
         </div>
@@ -827,7 +837,9 @@ const s = stylex.create({
   // The stage clips everything the map draws, DOM labels included, so nothing ever sits on a panel.
   stage: { gridArea: "stage", position: "relative", minWidth: 0, minHeight: 0, backgroundColor: color.void, overflow: "hidden", contain: "paint", isolation: "isolate" },
   map: { overflow: "hidden", position: "absolute", top: 0, left: 0, right: 0, bottom: { default: layout.strip, [media.phone]: layout.stripTouch } },
-  mapFree: { overflow: "visible" },
+  // The Skyline places its marks from the center of the whole stage, so its picture fills the whole
+  // stage too: with the live map's bottom strip left out, the land sat half a strip north of the dots.
+  mapFree: { overflow: "visible", bottom: { default: 0, [media.phone]: 0 } },
   caption: {
     position: "absolute", top: 0, left: 0, right: 0, zIndex: 4, margin: 0, height: "30px", lineHeight: "30px",
     paddingInline: "14px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontSize: t.sm, color: color.fg2, backgroundColor: color.panel, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule,
@@ -852,6 +864,7 @@ const s = stylex.create({
     width: { default: "var(--pw)", [media.phone]: "var(--qw)" },
     height: { default: "var(--ph)", [media.phone]: "var(--qh)" },
   },
+  posterLabelSharp: { transform: `translate(-50%,-50%) scale(${SHARP})` },
   posterLabel: {
     position: "absolute", transform: "translate(-50%,-50%)",
     left: { default: "calc(50% + var(--px))", [media.phone]: "calc(50% + var(--qx))" },
@@ -904,7 +917,8 @@ const s = stylex.create({
     transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
-  corner: { position: "absolute", zIndex: 3, top: "12px", left: "12px", display: "flex", gap: "6px" },
+  // Whole buttons wrap to a second row if the map is narrower still; a label never breaks inside.
+  corner: { position: "absolute", zIndex: 3, top: "12px", left: "12px", right: "12px", display: "flex", flexWrap: "wrap", gap: "6px", pointerEvents: "none" },
   // The overlays' keys, one column in the map's bottom-right corner, newest on top. It never grows
   // past the map: with several keys it scrolls rather than reaching the buttons in the top corner.
   dock: {
@@ -918,7 +932,7 @@ const s = stylex.create({
     maxHeight: { default: `calc(100% - ${layout.strip} - 64px)`, [media.phone]: `calc(100% - ${layout.stripTouch} - ${layout.touch} - 12px)` },
     overflowY: "auto", pointerEvents: "none",
   },
-  liveBtn: { minHeight: { default: "28px", [media.phone]: layout.touch },
+  liveBtn: { minHeight: { default: "28px", [media.phone]: layout.touch }, whiteSpace: "nowrap", pointerEvents: "auto",
     backgroundColor: { default: color.panel, [media.hover]: { default: color.panel, ":hover": color.raise } }, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, cursor: "pointer" },
   // Below the caption bar (30px) when there is one.
   liveBtnUnder: { top: "42px" },
@@ -927,6 +941,7 @@ const s = stylex.create({
   cardsUnderWide: { "--map-card-top": { default: "calc(42px + 28px + 8px)", [media.phone]: null } },
   liveBtnUnderWide: { top: { default: "42px", [media.phone]: "12px" } },
   liveMore: { display: { default: "inline", [media.phone]: "none" } },
+  phoneCap: { display: { default: "none", [media.phone]: "inline" } },
   modeOn: { color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.fg } }, backgroundColor: { default: color.rule2, [media.hover]: { default: color.rule2, ":hover": color.rule2 } } },
 });
 
@@ -979,6 +994,9 @@ function usePoster(boot: Boot, r: Resolved, search: ViewSearch, eventFrame: Even
 
 const BOROUGH_LABEL = labelStyle(true);
 
+const sharpened = (vars: Record<string, string>) =>
+  Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, v.endsWith("px") ? `${Math.round(parseFloat(v) * SHARP * 100) / 100}px` : v]));
+
 /** The picture, under the live map's box, with the borough names the map would set on it. */
 /** `free`: the Skyline tilts the picture, so it isn't cut to the stage; its edges would show as a box. */
 function Poster({ p, under, wide = false, free = false }: { p: PosterView; under: boolean; wide?: boolean; free?: boolean }) {
@@ -986,10 +1004,10 @@ function Poster({ p, under, wide = false, free = false }: { p: PosterView; under
     <div {...stylex.props(s.map, under ? (wide ? s.mapUnderCapWide : s.mapUnderCaption) : null, free && s.mapFree)} aria-hidden="true">
       <picture>
         <source media="(max-width: 899.98px)" srcSet={p.phoneSrc} />
-        <img src={p.src} alt="" fetchPriority="high" decoding="async" {...stylex.props(s.posterImg)} style={p.vars as React.CSSProperties} />
+        <img src={p.src} alt="" fetchPriority="high" decoding="async" {...stylex.props(s.posterImg)} style={(free ? sharpened(p.vars) : p.vars) as React.CSSProperties} />
       </picture>
       {p.labels.map((l) => (
-        <span key={l.name} {...stylex.props(s.posterLabel)} style={l.vars as React.CSSProperties}>
+        <span key={l.name} {...stylex.props(s.posterLabel, free && s.posterLabelSharp)} style={(free ? sharpened(l.vars) : l.vars) as React.CSSProperties}>
           <span style={BOROUGH_LABEL}>{l.name}</span>
         </span>
       ))}

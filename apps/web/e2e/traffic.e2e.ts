@@ -106,3 +106,19 @@ test.describe("a phone", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
 });
+
+// On a desktop a tapped feature's card opens at the top of the side panel, not over the map, and Back
+// returns the panel to what it showed before.
+test("a camera's card opens in the side panel, and Back closes it", async ({ page }) => {
+  await stubDot(page);
+  await open(page, `/?layers=trafficcams,boro&z=16/${LOT.lat}/${LOT.lon}`);
+  await mapReady(page);
+  await tapCam(page);
+  const card = page.getByRole("dialog", { name: "Traffic camera" });
+  await expect(card).toContainText("Test Ave at Fixture St");
+  const map = (await page.locator("canvas.maplibregl-canvas").boundingBox())!;
+  const box = (await card.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(map.x + map.width - 1);
+  await card.getByRole("button", { name: "Back" }).click();
+  await expect(card).toBeHidden();
+});

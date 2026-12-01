@@ -10,6 +10,8 @@ import { help as HELP_COLOR } from "@bludhaven/ui/tokens/help";
 import type { Boot } from "../../lib/boot";
 import { boxAround, nearestHelp } from "../../lib/help";
 import { nameFromHash } from "../../lib/helpKinds";
+import { awayLabel, waysFor } from "../../lib/helpWays";
+import { HELP_KINDS } from "@bludhaven/schema/help";
 import { walkMinutes } from "../../lib/subway";
 import { CITY_LIST, day, KindChips, useHelpPoints, usePickedPlace } from "./Help";
 import { useHelpKinds } from "./kinds";
@@ -77,6 +79,8 @@ export default function HelpList({
     // From the map's middle, fit only once; a fix of the reader's own always brings them into view.
     if (!mine && fitted.current) return;
     fitted.current = spot;
+    // Opened by a tap on a dot: the reader chose where to look, so the map stays put.
+    if (!mine && picked != null) return;
     if (near[0]!.m <= FIT_WITHIN) return mine ? onGo(mine[0], mine[1]) : undefined;
     onFit(boxAround(pivot, near.slice(0, 3).map(({ p }) => [p.lon, p.lat])));
   }, [spot, near.length, kindKey]);
@@ -136,6 +140,19 @@ export default function HelpList({
               </button>
             )}
           </div>
+          {waysFor(
+            [...kinds].map((i) => HELP_KINDS[i]!),
+            HELP_KINDS.length,
+          ).map((w) => (
+            <section key={w.title} aria-label={w.title} {...stylex.props(s.ways)}>
+              <h4 {...stylex.props(s.waysH)}>{w.title}</h4>
+              <ul {...stylex.props(s.waysList)}>
+                {w.lines.map((l) => (
+                  <li key={l}>{l}</li>
+                ))}
+              </ul>
+            </section>
+          ))}
           {near.length ? null : <p {...stylex.props(s.kick)}>None of these nearby.</p>}
           <ul {...stylex.props(s.list)}>
             {near.map(({ p, m }) => (
@@ -151,7 +168,7 @@ export default function HelpList({
                 >
                   <span {...stylex.props(s.row)}>
                     <span {...stylex.props(s.rName)}>{p.name}</span>
-                    <span {...stylex.props(s.away)}>{walkMinutes(m)} min</span>
+                    <span {...stylex.props(s.away)}>{awayLabel(m, walkMinutes)}</span>
                   </span>
                   <span {...stylex.props(s.line)}>
                     <i
@@ -272,6 +289,17 @@ const s = stylex.create({
   },
   open: { color: color.better },
   unsure: { color: color.typical },
+  ways: {
+    marginBlock: space.s2,
+    paddingBlock: space.s2,
+    paddingInline: space.s3,
+    backgroundColor: color.raise,
+    borderLeftWidth: 2,
+    borderLeftStyle: "solid",
+    borderLeftColor: color.ice,
+  },
+  waysH: { margin: 0, marginBottom: space.s1, fontSize: t.sm, fontWeight: t.w500, color: color.fg },
+  waysList: { margin: 0, paddingInlineStart: space.s4, display: "grid", gap: space.s0, fontSize: t.xs, color: color.fg2 },
   note: { margin: 0, paddingBlock: space.s2, paddingInline: space.s6, fontSize: t.xs, color: color.fg3 },
   a: { color: color.ice, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: space.s0 },
 });

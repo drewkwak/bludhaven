@@ -535,7 +535,7 @@ function Sunlight({ v, sun }: { v: BuildingView; sun: SunState }) {
             {b?.kept ? (loss ? <> Once it&apos;s up, it would cost {n > 1 ? floorWords(loss.floor) : "the building"} <b {...stylex.props(ps.b)}>{lossWords(loss.lost)}</b> of direct sun on the shortest day{aboutHours(loss.to) !== aboutHours(loss.from) ? ` (${aboutHours(loss.to)} instead of ${aboutHours(loss.from).replace(/^about /, "")})` : ""}{loss.every ? ", and every floor would lose some" : ""}.</>
               : " In winter it wouldn't cut the direct sun here.") : null}{" "}
             <span {...stylex.props(s.planWhen)}>
-              {count(Math.round(q.heightM / FT))} ft{q.address ? `, at ${plainAddress(q.address)}` : ""}. {q.status === "permitted" ? `Permit issued ${NY_DATE(`${q.since}T12:00:00`)}` : `Plans approved ${NY_DATE(`${q.since}T12:00:00`)}, no permit yet`} · DOB job {q.job}
+              {count(Math.round(q.heightM / FT))} ft{q.address ? `, at ${plainAddress(q.address)}` : ""}. {q.status === "permitted" ? `Permit issued ${NY_DATE(`${q.since}T12:00:00Z`)}` : `Plans approved ${NY_DATE(`${q.since}T12:00:00Z`)}, no permit yet`} · DOB job {q.job}
             </span>
             {can && b !== null ? <>{" "}<button type="button" onClick={() => sun.open(true)} {...stylex.props(s.planBtn)}>See what it would take</button></> : null}
           </p>

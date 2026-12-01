@@ -55,7 +55,7 @@ describe("street map", () => {
     expect(own.length).toBe(2);
     const v = lotView([lon, lat], own, 960, 640);
     expect(v.z).toBeLessThan(MAP_Z);
-    expect(v.z).toBeGreaterThanOrEqual(15.5);
+    expect(v.z).toBeGreaterThanOrEqual(14.5);
     expect(Math.abs(v.center[0] - lon)).toBeLessThan(0.0005);
     // A small lot keeps the usual close view on its own point.
     expect(lotView([lon, lat], [own[0]!.map(([a, b]) => [lon + (a - own[0]![0]![0]) / 100, lat + (b - own[0]![0]![1]) / 100] as [number, number])], 960, 640).z).toBe(MAP_Z);

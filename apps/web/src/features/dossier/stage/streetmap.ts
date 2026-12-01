@@ -52,7 +52,7 @@ export interface StreetMapInput {
   w: number;
   h: number;
   points: MapPoint[];
-  /** View zoom; MAP_Z when absent. Below 15 buildings are left out. */
+  /** View zoom; MAP_Z when absent. Below LOT_MIN_Z (14.5) buildings are left out. */
   z?: number;
   area?: { id: string; tiles: AreaTile[] };
   /** This lot's own buildings, as [lon, lat] outlines (from the footprints set): all filled, so a
@@ -69,10 +69,14 @@ export function lotRings(cells: FootCell[], bbl: string): [number, number][][] {
   return out;
 }
 
-/** Share of the picture a lot's buildings may fill before the view steps out. */
-const LOT_FIT = 0.7;
-/** The farthest out a building's picture goes: below the basemap's own zoom it loses its footprints. */
-const LOT_MIN_Z = 15.5;
+/**
+ * Share of the picture's width and height a lot's buildings may fill before the view steps out. The
+ * stage crops the picture to its own shape (a wide desktop stage keeps about two thirds of its
+ * height, a phone a little less of its width), so the height allowance is the tighter one.
+ */
+const LOT_FIT = { w: 0.7, h: 0.5 };
+/** The farthest out a picture keeps building footprints, and so the farthest a building's picture goes. */
+export const LOT_MIN_Z = 14.5;
 /**
  * Where a building's picture centers and how close it is drawn: on the lot's point at MAP_Z, or, when
  * the lot's buildings are wider than the picture (a campus like a housing development), on their
@@ -86,7 +90,7 @@ export function lotView(point: readonly [number, number], own: [number, number][
     const x = worldX(lon, MAP_Z), y = worldY(lat, MAP_Z);
     if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
   }
-  const fit = Math.min((LOT_FIT * w) / Math.max(1, x1 - x0), (LOT_FIT * h) / Math.max(1, y1 - y0));
+  const fit = Math.min((LOT_FIT.w * w) / Math.max(1, x1 - x0), (LOT_FIT.h * h) / Math.max(1, y1 - y0));
   if (fit >= 1) return { center: [point[0], point[1]], z: MAP_Z };
   const z = Math.max(LOT_MIN_Z, MAP_Z + Math.log2(fit));
   const lon = (((x0 + x1) / 2) / (512 * 2 ** MAP_Z)) * 360 - 180;
@@ -154,7 +158,7 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 export function drawStreetMap({ tiles, center, w, h, points, z = MAP_Z, area, own }: StreetMapInput): string {
   const x0 = Math.round(worldX(center[0], z) - w / 2), y0 = Math.round(worldY(center[1], z) - h / 2);
   const M = 24;
-  const fine = z >= 15;
+  const fine = z >= LOT_MIN_Z;
   // Each feature's parts in view pixels, dropped when wholly outside the view.
   const parts = (t: { x: number; y: number; z?: number; extent: number }, f: MvtFeature) => {
     const tw = 512 * 2 ** (z - (t.z ?? TILE_Z));

@@ -24,6 +24,9 @@ const PAGES: [string, string][] = [
   ["neighborhood", "/n/BK0302"],
   ["map", "/?layers=asp,subwaymap,trafficcams,boro"],
 ];
+/** The server renders in UTC. A timestamp from 10:00 UTC on is another day at UTC+14 (desktop runs);
+ * one before 10:00 is another day at UTC-11 (phone runs). A date that hydrates differently shows (React #418). */
+const zoneFor = (desktop: boolean) => (desktop ? "Pacific/Kiritimati" : "Pacific/Pago_Pago");
 const dir = mkdtempSync(join(tmpdir(), "audit-"));
 
 type Item = {
@@ -50,7 +53,7 @@ function lighthouse(url: string, desktop: boolean) {
       "--chrome-flags=--headless=new --no-sandbox --disable-dev-shm-usage",
     ],
     // A run that hangs is dropped, not waited on.
-    { stdout: "pipe", stderr: "pipe", timeout: 150_000 },
+    { stdout: "pipe", stderr: "pipe", timeout: 150_000, env: { ...process.env, TZ: zoneFor(desktop) } },
   );
   if (p.exitCode !== 0) return { scores: "lighthouse failed", errors: [p.stderr.toString().slice(-300)], perf: "" };
   const r = JSON.parse(readFileSync(out, "utf8")) as {
@@ -81,7 +84,7 @@ async function browse(path: string, desktop: boolean) {
   const browser = await chromium.launch({ args: ["--disable-dev-shm-usage"] });
   const found: string[] = [];
   try {
-    const ctx = await browser.newContext(desktop ? { viewport: { width: 1440, height: 900 } } : devices["Pixel 7"]);
+    const ctx = await browser.newContext({ ...(desktop ? { viewport: { width: 1440, height: 900 } } : devices["Pixel 7"]), timezoneId: zoneFor(desktop) });
     const p: Page = await ctx.newPage();
     p.on("console", (m) => {
       if (m.type() === "error")

@@ -36,9 +36,10 @@ export function contentSecurityPolicy(nonce: string, https: boolean): string {
     "base-uri 'none'",
     "form-action 'self'",
     "frame-ancestors 'none'",
-    // DOM XSS sinks take only Trusted Types; the default policy is lib/trusted-types.ts.
+    // DOM XSS sinks take only Trusted Types; the default policy is lib/trusted-types.ts. No
+    // `trusted-types <names>` allowlist: any such directive makes Apple's link previews
+    // (iMessage, Messages on the Mac) fail outright, so a shared link showed only the bare domain.
     "require-trusted-types-for 'script'",
-    "trusted-types default",
     ...(https ? ["upgrade-insecure-requests"] : []),
   ].join("; ");
 }

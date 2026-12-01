@@ -9,20 +9,19 @@ import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { PinView } from "../../lib/kinds";
+import { MapCard } from "../shell/MapCard";
 
 const n = (x: number) => x.toLocaleString("en-US");
 
 export function Pins({
   v,
   pin,
-  under,
   shade,
   onShade,
   onClose,
 }: {
   v: PinView;
   pin: { i: number; x: number; y: number } | null;
-  under: boolean;
   /** The areas shaded by count under the dots. */
   shade: boolean;
   onShade?: (on: boolean) => void;
@@ -64,18 +63,7 @@ export function Pins({
         ) : null}
       </aside>
       {pin && card ? (
-        <div
-          role="dialog"
-          aria-label={card.title}
-          {...stylex.props(c.card)}
-          style={{ left: pin.x, top: under ? pin.y + 30 : pin.y }}
-        >
-          <div {...stylex.props(c.cardHead)}>
-            <span {...stylex.props(c.head)}>{card.title}</span>
-            <button type="button" aria-label="Close" onClick={onClose} {...stylex.props(c.btn)}>
-              Close
-            </button>
-          </div>
+        <MapCard label={card.title} onClose={onClose} head={<span {...stylex.props(c.head)}>{card.title}</span>}>
           {card.lines.map((l) => (
             <div key={l} {...stylex.props(c.line)}>
               {l}
@@ -92,7 +80,7 @@ export function Pins({
               {card.link.label}
             </a>
           ) : null}
-        </div>
+        </MapCard>
       ) : null}
     </>
   );
