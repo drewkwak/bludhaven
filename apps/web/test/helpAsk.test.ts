@@ -67,3 +67,19 @@ test("free help asks for every kind, and its link leaves the kinds unfiltered", 
   expect(helpMapHref([...ASKABLE])).not.toContain("#hk=");
   expect(helpMapHref(["food"])).toContain("#hk=food");
 });
+
+test("the place a question named rides in the hash", () => {
+  expect(helpMapHref(["wifi"], { lon: -73.8335, lat: 40.7601, zoom: 15, name: "Flushing-Willets Point" })).toBe(
+    "/?explore=1&layers=boro,help&z=15.00/40.7601/-73.8335#hk=wifi&hn=Flushing-Willets%20Point",
+  );
+  expect(helpMapHref([...ASKABLE], { lon: -73.87, lat: 40.86, zoom: 13, name: "Bronx" })).toMatch(/#hn=Bronx$/);
+});
+
+test("a neighborhood the question names wins over the place-name index", async () => {
+  const { helpHref } = await import("../src/lib/helpAsk");
+  const boot = { root: { datasets: { placenames: { version: "x" } } } } as never;
+  const href = await helpHref(boot, "free wifi in Flushing", ["wifi"], {
+    areaAt: () => ({ lon: -73.8335, lat: 40.7601, zoom: 15, name: "Flushing-Willets Point" }),
+  });
+  expect(href).toContain("z=15.00/40.7601/-73.8335");
+});

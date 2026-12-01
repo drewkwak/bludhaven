@@ -213,7 +213,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       const areaAt = (t: string) => {
         const pl = places ? parseQuestion(t, places).place : undefined;
         if (!pl?.center || pl.loose || !["nta", "zip", "borough"].includes(pl.kind)) return undefined;
-        return { lon: pl.center[0], lat: pl.center[1], zoom: pl.kind === "borough" ? 13 : 15 };
+        return { lon: pl.center[0], lat: pl.center[1], zoom: pl.kind === "borough" ? 13 : 15, name: pl.name };
       };
       const hereLabel = here?.ref.startsWith("bbl:") ? here.label : undefined;
       if (!helpOn) return pageLoad(await restroomHref(boot, text, hereLabel, search.z, areaAt));

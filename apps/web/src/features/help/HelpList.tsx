@@ -9,6 +9,7 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { help as HELP_COLOR } from "@bludhaven/ui/tokens/help";
 import type { Boot } from "../../lib/boot";
 import { boxAround, nearestHelp } from "../../lib/help";
+import { nameFromHash } from "../../lib/helpKinds";
 import { walkMinutes } from "../../lib/subway";
 import { CITY_LIST, day, KindChips, useHelpPoints, usePickedPlace } from "./Help";
 import { useHelpKinds } from "./kinds";
@@ -45,6 +46,16 @@ export default function HelpList({
   const mine = me.at && !mapMiddle ? ([me.at.lon, me.at.lat] as [number, number]) : null;
   const from = mine ?? at ?? MIDTOWN;
   const near = points ? nearestHelp(points, kinds, from, 8, 5000) : [];
+  // The place a question named ("free Wi-Fi in Flushing"), while the map is still around it.
+  const named = useRef<{ name: string; at: [number, number] } | null | undefined>(undefined);
+  if (named.current === undefined && at) {
+    const name = nameFromHash(typeof location === "undefined" ? "" : location.hash);
+    named.current = name ? { name, at } : null;
+  }
+  const placeName =
+    named.current && at && Math.hypot((at[0] - named.current.at[0]) * 0.76, at[1] - named.current.at[1]) < 0.03
+      ? named.current.name
+      : undefined;
   // Opened at a spot with nothing of these kinds close by ("free food near Grand Central"): widen the
   // map once (only once: the fit moves the middle of the map) to take in the nearest few, so the dots
   // the list names are on screen.
@@ -103,7 +114,7 @@ export default function HelpList({
       {near.length || points ? (
         <div {...stylex.props(s.wrap)}>
           <div {...stylex.props(s.row)}>
-            <h3 {...stylex.props(s.h)}>Nearest to {mine ? "you" : at ? "the middle of the map" : "Midtown"}</h3>
+            <h3 {...stylex.props(s.h)}>Nearest to {mine ? "you" : placeName ?? (at ? "the middle of the map" : "Midtown")}</h3>
             {mine ? (
               <button type="button" onClick={() => setMapMiddle(true)} {...stylex.props(s.close)}>
                 Use map
