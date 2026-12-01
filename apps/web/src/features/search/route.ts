@@ -615,7 +615,23 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
     if (biz && "id" in biz) return { rule: "business", do: "biz", track: { kind: "parse", text }, id: biz.id };
     // "Which of its locations?" only when the words aren't a question the map answers: "noise complaints"
     // is the 311 measure, not a pick among Noise NYC Inc.'s two shops.
-    if (biz && !p.understood) return { rule: "business-which", do: "say", note: biz.which };
+    // The line asks to pick one, so the locations are listed under the box, each opening its page.
+    if (biz && !p.understood)
+      return {
+        rule: "business-which",
+        do: "choose",
+        active: -1,
+        note: biz.which,
+        hits: biz.branches.map((b, i) => ({
+          id: -1 - i,
+          label: b.label,
+          lon: 0,
+          lat: 0,
+          tract: null,
+          nta: null,
+          href: `/biz/${encodeURIComponent(b.id)}`,
+        })),
+      };
   }
   // Shapes the map can't show (a year to date, a trend in one place, named restaurants…) go to Ask (lib/questions).
   if (first) return { rule: "asks-first", do: "ask", text: text.trim() };
