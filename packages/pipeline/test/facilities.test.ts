@@ -28,3 +28,17 @@ test("labels read as words, with agency initials kept", () => {
   expect(labelOf("DAY CARE")).toBe("Day Care");
   expect(labelOf("NYPD PRECINCT")).toBe("NYPD Precinct");
 });
+
+test("liquor licenses: trade names, companies' legal names, never a person's own name", async () => {
+  const { slaRows } = await import("../src/sets/facilities");
+  const geo = { type: "Point", coordinates: [-73.99, 40.72] };
+  const rows = slaRows([
+    { dba: "THE CORNER BAR", legal: "JANE DOE", type: "On Premises Liquor", address: "1 A ST", city: "NEW YORK", geo },
+    { dba: "", legal: "SMITH TAVERN LLC", type: "Tavern Wine", address: "2 B ST", city: "BROOKLYN", geo },
+    { dba: "", legal: "JOHN SMITH", type: "Grocery Store", address: "3 C ST", city: "BROOKLYN", geo },
+  ]);
+  expect(rows.map((r) => [r.name, r.type])).toEqual([
+    ["THE CORNER BAR", "Liquor license: On Premises Liquor"],
+    ["SMITH TAVERN LLC", "Liquor license: Tavern Wine"],
+  ]);
+});
