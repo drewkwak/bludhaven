@@ -5,6 +5,7 @@
 // a building, a business, a page) are left as they are.
 import type { Decision } from "./route";
 import { readPart, type Plan } from "../../lib/plan/read";
+import { addressesIn } from "../../lib/addresses";
 
 /** Decisions the reader checks: those drawn from the question's words, not from a name or address. */
 const READ_FROM_WORDS = new Set([
@@ -19,9 +20,11 @@ const READ_FROM_WORDS = new Set([
   "nonsense",
   "named-place",
   "asks-first",
+  "about-address",
 ]);
 /** Of those, the ones that draw a map or a list as if every word were read. */
 const SHOWS = new Set([
+  "not-parsed",
   "map",
   "steps",
   "stack",
@@ -41,14 +44,29 @@ const FIXES = new Set(["not-parsed", "nonsense", "map", "kind-places", "license-
 const EXAMPLES = `Try a place ("Astoria"), an address, or a question like "rats in Bushwick".`;
 
 export type Rerun = (text: string) => Promise<Decision>;
+export type Read = (text: string) => Promise<Plan | undefined>;
 
-export async function gate(text: string, d: Decision, plan: Plan, rerun: Rerun): Promise<Decision> {
+/** Asks a building's own report answers: how many, which, show me. Not a comparison, a ranking or a "why". */
+const BUILDING_ASKS = new Set(["count", "list", "about"]);
+
+export async function gate(text: string, d: Decision, plan: Plan, rerun: Rerun, read?: Read): Promise<Decision> {
   if (!READ_FROM_WORDS.has(d.rule)) return d;
-  // "wiliamsburg rent": read as "williamsburg rent", and said so.
-  // Only where the steps found no reading of their own: "bike lanes" is a measure they read, not "bike lines".
-  if (plan.fixed && FIXES.has(d.rule) && plan.fixed !== text.toLowerCase().trim()) {
-    const again = await rerun(plan.fixed);
-    return { ...again, note: [`Read as "${plan.fixed}".`, again.note].filter(Boolean).join(" ") };
+  // "rats at 1 Stuyvesant Oval", "violations at 350 5th Ave": measures of one building are on its report.
+  if (d.rule === "about-address") {
+    const at = addressesIn(text);
+    const i = at.length === 1 ? text.toLowerCase().indexOf(at[0]!.toLowerCase()) : -1;
+    const head = i > 0 ? await read?.(text.slice(0, i)) : undefined;
+    if (
+      head?.subjects.length &&
+      head.subjects.every((s) => s.type === "measure") &&
+      head.asks.every((a) => BUILDING_ASKS.has(a)) &&
+      !head.unread.length &&
+      !head.places.length
+    ) {
+      const there = await rerun(at[0]!);
+      if (there.rule === "address") return there;
+    }
+    return d;
   }
   const where = plan.places[0];
   // "uber prices", "weather in Brooklyn": no data for it, said plainly, with the nearest real search.
@@ -60,6 +78,11 @@ export async function gate(text: string, d: Decision, plan: Plan, rerun: Rerun):
       do: "say",
       note: `Pier has no ${gap.what}.${near ? ` Try "${near}".` : ""}`,
     };
+  }
+  // "wiliamsburg rent": read as "williamsburg rent", and said so. Only where the steps found no reading of their own: "bike lanes" is a measure they read, not "bike lines".
+  if (plan.fixed && FIXES.has(d.rule) && plan.fixed !== text.toLowerCase().trim()) {
+    const again = await rerun(plan.fixed);
+    return { ...again, note: [`Read as "${plan.fixed}".`, again.note].filter(Boolean).join(" ") };
   }
   // "hi", "qwerty": nothing a search can use.
   if (plan.empty) return { rule: "unread", do: "say", note: `Couldn't read that. ${EXAMPLES}` };

@@ -113,8 +113,6 @@ const NOT_KINDS = new Set([
   "owners",
   "subway",
   "subways",
-  "station",
-  "stations",
   "train",
   "trains",
   "bus",

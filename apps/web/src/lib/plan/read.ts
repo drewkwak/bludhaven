@@ -177,13 +177,25 @@ function knownWords(lines: Line[], gaz: Map<string, string>): Set<string> {
 }
 
 /** Marks the words a pattern covers, leaving words already marked as they are. */
-function mark(s: string, ts: Token[], senses: (Word["sense"] | undefined)[], re: RegExp, sense: Word["sense"]) {
+function mark(
+  s: string,
+  ts: Token[],
+  senses: (Word["sense"] | undefined)[],
+  re: RegExp,
+  sense: Word["sense"],
+  phrasesOnly = false,
+) {
   const g = new RegExp(re.source, "g");
   let m: RegExpExecArray | null;
   while ((m = g.exec(s))) {
     // Patterns are padded by spaces; the next match may start on this one's closing space.
     const from = m.index;
     const to = m.index + m[0].length;
+    const covered = ts.filter((t) => t.at + 1 >= from && t.end + 1 <= to);
+    if (phrasesOnly && covered.length < 2) {
+      g.lastIndex = m.index + 1;
+      continue;
+    }
     for (let i = 0; i < ts.length; i++) {
       const t = ts[i]!;
       if (t.at + 1 >= from && t.end + 1 <= to && !senses[i]) senses[i] = sense;
@@ -231,6 +243,8 @@ export function readPlan(text: string, ctx: ReadContext): Plan {
       const name = hood ?? named;
       if (name) for (let j = i; j < i + n; j++) senses[j] = { tag: "place", name };
     }
+  // Phrases before single words: "a good place to live" is a judgement, not "live" music tickets.
+  for (const [re, sense] of [...lines, ...TAIL]) mark(padded, ts, senses, re, sense, true);
   for (const [re, sense] of [...lines, ...TAIL]) mark(padded, ts, senses, re, sense);
   const words: Word[] = ts.map((t, i) => ({
     w: t.w,

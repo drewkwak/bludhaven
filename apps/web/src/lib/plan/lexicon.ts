@@ -7,7 +7,7 @@
 // joins by adding its words here (or to the word lists this reads: DATASET_WORDS, the help words, the
 // businesses index), and every phrasing that uses them is read the same way.
 import { DATASET_WORDS } from "../parse";
-import { HELP_WORDS } from "../helpAsk";
+import { HELP_WORD, HELP_WORDS } from "../helpAsk";
 import { CENSUS_RE } from "../people";
 
 export type SubjectType = "measure" | "kind" | "building" | "people" | "help";
@@ -207,13 +207,15 @@ export function measureLines(): Line[] {
 
 /** The help kinds (lib/helpAsk), each a kind of place shown on the Free help layer. */
 export function helpLines(): Line[] {
-  return HELP_WORDS.map(
-    (w) =>
-      [
-        new RegExp(` (?:${w.re.source.replace(/\\b/g, "")}) `, "g"),
-        { tag: "subject", type: "help", id: w.kind },
-      ] as Line,
-  );
+  return HELP_WORDS.flatMap((w) => {
+    const sense = { tag: "subject", type: "help", id: w.kind } as const;
+    const set: Line = [new RegExp(` (?:${w.re.source.replace(/\\b/g, "")}) `, "g"), sense];
+    // "Mental health help": one of the kind's things with a word asking for help.
+    const thing: Line[] = w.thing
+      ? [[new RegExp(` (?:${w.thing.source.replace(/\\b/g, "")}) (?:${HELP_WORD.source.replace(/\\b/g, "")}) `, "g"), sense]]
+      : [];
+    return [set, ...thing];
+  });
 }
 
 /** "Who lives here", "median income": the census block for a place. */

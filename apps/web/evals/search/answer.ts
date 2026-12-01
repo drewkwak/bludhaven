@@ -95,14 +95,16 @@ export async function answerOf(text: string, env: Env): Promise<Got> {
     case "say":
       return { rule, kind: rule === "nonsense" || rule === "unread" ? "unread" : rule === "dont-have" || rule === "unread-part" ? "dont-have" : "say" };
     case "stack":
-      return { rule, kind: "area" };
+      return { rule, kind: "area", place: d.patch.focus };
     case "place":
     case "nav": {
       const patch = d.patch ?? {};
       const layers = (patch.layers ?? []).filter((l) => l !== "boro");
       const place = d.do === "place" ? placeRef(d.place) : patch.sel?.join("|");
+      // "are evictions rising": the map's change lens is the trend.
+      if (patch.lens === "change" && layers[0]) return { rule, kind: "trend", subject: layers[0], place };
       if (d.do === "nav" && d.compare && (patch.sel?.length ?? 0) > 1)
-        return { rule, kind: "compare", subject: layers[0], place };
+        return { rule, kind: "compare", subject: layers[0] ?? (patch.lens ? "rent" : undefined), place };
       // A rank asked of the map: places in order, on the measure shown (rent when none is named).
       if (patch.rank)
         return {

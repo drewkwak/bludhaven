@@ -117,7 +117,15 @@ export async function routeSearch(input: string, env: RouteEnv): Promise<Decisio
   const { gate, checks } = await import("./gate");
   if (!checks(d)) return d;
   const plan = await planOf(input, env).catch(() => undefined);
-  return plan ? gate(input, d, plan, (t) => decide(t, env)) : d;
+  return plan
+    ? gate(
+        input,
+        d,
+        plan,
+        (t) => decide(t, env),
+        (t) => planOf(t, env).catch(() => undefined),
+      )
+    : d;
 }
 
 /** The reader's reading of a search, with the place names and business kinds that are published. */

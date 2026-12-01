@@ -56,6 +56,8 @@ export const CASES: Case[] = [
   building("how much sun does 1 stuyvesant oval get", "building"),
   building("nearest subway to 350 5th ave", "building"),
   building("rats at 1 stuyvesant oval", "building"),
+  building("noise complaints at 350 5th ave", "building"),
+  building("who owns 350 5th ave", "building|say|model"),
   building("violations at 350 5th ave", "building"),
   building("Co-op City", "building|place"),
   building("Queensbridge Houses", "building|place"),
@@ -123,7 +125,7 @@ export const CASES: Case[] = [
   measure("ambulance calls in brownsville", "area|verdict|compare", "ems", "brownsville"),
   measure("housing court cases in the bronx", "area|verdict|compare", "litigation", "the bronx"),
   measure("how many people live in astoria", "place|area|verdict", undefined, "astoria"),
-  measure("income in bed stuy", "area|verdict|place|compare", "income|acs", "bed stuy"),
+  measure("income in bed stuy", "area|verdict|place|compare", "income|acs|people", "bed stuy"),
   measure("noise at night in bushwick", "area|verdict|compare|trend", "noise", "bushwick"),
   measure("rats, noise and heat in bed-stuy", "area|verdict|compare", undefined, "bed-stuy"),
   measure("citi bike in williamsburg", "area|dots|verdict|compare", "citibike", "williamsburg"),
@@ -177,7 +179,7 @@ export const CASES: Case[] = [
   kind("hair salons in harlem", "dots|dont-have", "salon|barber|appearance", "harlem"),
   kind("nail salons in flushing", "dots|dont-have", "nail|salon|appearance", "flushing"),
   kind("gas stations in staten island", "dots|dont-have", "gas|fuel"),
-  kind("car washes in queens", "dots|dont-have", "car wash"),
+  kind("car washes in queens", "dots|dont-have", "car.wash"),
   kind("dry cleaners in park slope", "dots", "laund|clean", "park slope"),
   kind("locksmiths in astoria", "dots", "locksmith", "astoria"),
 
@@ -247,6 +249,10 @@ export const CASES: Case[] = [
   compare("is bushwick safer than bed stuy", "compare|verdict", "nypd|crime|safe", "bushwick"),
   compare("harlem vs washington heights rent", "compare", "rent", "harlem"),
   compare("compare crime in the bronx and brooklyn", "compare|area", "nypd|crime"),
+  compare("is queens safer than the bronx", "compare", "nypd|crime|safe"),
+  rank("most dangerous neighborhoods in the bronx", "rank", "nypd|crime|safe", "the bronx"),
+  help("legal help in the bronx", "help|dots", "legal"),
+  measure("noise hotspots", "area|rank", "noise"),
   compare("my friend lives in stuy town, is it a good deal compared to the east village?", "compare|building|verdict"),
 
   // A direction over time.

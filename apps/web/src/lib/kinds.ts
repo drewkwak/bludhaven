@@ -105,7 +105,7 @@ export const KIND_WORDS: [RegExp, string[]][] = [
  * Label words too generic to name a category on their own. Street and place words are in every
  * address and street name ("Flushing Main Street" is not a "Temporary Street Fair Vendor Permit").
  */
-const GENERIC = new Set(["street", "avenue", "boulevard", "place", "square", "plaza", "parkway", "terrace", "dealer", "dealers", "retail", "business", "businesses", "license", "licenses", "service", "services", "general", "vendor", "vendors", "store", "stores", "shop", "shops", "other", "industry", "contractor"]);
+const GENERIC = new Set(["street", "avenue", "boulevard", "place", "square", "plaza", "parkway", "terrace", "dealer", "dealers", "retail", "business", "businesses", "license", "licenses", "service", "services", "general", "vendor", "vendors", "store", "stores", "shop", "shops", "other", "industry", "contractor", "station", "stations", "center", "centers", "centre", "centres"]);
 const stem = (w: string) => w.replace(/ies$/, "y").replace(/(?<=[a-z]{3})s$/, "");
 const plain = (s: string) => ` ${s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
 
@@ -120,6 +120,11 @@ export function kindAsked(text: string, kinds: readonly KindEntry[] | undefined)
   const words = new Set(t.trim().split(" ").map(stem));
   const byWords = kinds.filter(([, label]) => KIND_WORDS.some(([re, ws]) => re.test(label.toLowerCase()) && ws.some((w) => t.includes(` ${w} `) || t.includes(` ${w}s `))));
   const byLabel = kinds.filter(([, label]) => plain(label).trim().split(" ").some((w) => w.length > 4 && !GENERIC.has(w) && words.has(stem(w))));
-  const hit = byWords.length ? byWords : byLabel;
+  // The label's own words in a row ("car washes", "gas stations"), the plainest naming of all.
+  const byPhrase = kinds.filter(([, label]) => {
+    const own = plain(label).trim().split(" ").filter((w) => w !== "retail");
+    return own.length > 1 && new RegExp(` ${own.map((w) => `${stem(w)}(?:e?s)?`).join(" ")} `).test(t);
+  });
+  const hit = byPhrase.length ? byPhrase : byWords.length ? byWords : byLabel;
   return hit.length ? [...hit].sort((a, b) => b[2] - a[2])[0] : undefined;
 }

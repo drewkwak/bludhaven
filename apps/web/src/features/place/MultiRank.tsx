@@ -35,7 +35,14 @@ const ONE = { nta: "neighborhood", tract: "tract", zip: "ZIP code" } as const;
 const list = (xs: string[]) => (xs.length < 3 ? xs.join(" and ") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 const ord = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 
-export function MultiRank({ measures, dir, level, boot, places, nav, ask: run }: { measures: MeasureRef[]; dir: "low" | "high"; level: "nta" | "tract" | "zip"; boot: Boot; places: Places | undefined; nav: Nav; ask: (q: string) => void }) {
+/** NTA ids start with the borough's letters; tract ids with its county code. */
+const NTA_OF: Record<string, string> = { "36005": "BX", "36047": "BK", "36061": "MN", "36081": "QN", "36085": "SI" };
+const inBorough = (level: "nta" | "tract" | "zip", fips: string | undefined) => (id: string) =>
+  !fips || (level === "nta" ? id.startsWith(NTA_OF[fips] ?? "--") : level === "tract" ? id.startsWith(fips) : true);
+
+export function MultiRank({ measures, dir, level, within, boot, places, nav, ask: run }: { measures: MeasureRef[]; dir: "low" | "high"; level: "nta" | "tract" | "zip"; within?: string; boot: Boot; places: Places | undefined; nav: Nav; ask: (q: string) => void }) {
+  const here = inBorough(level, within);
+  const boroName = within ? places?.borough[within]?.[0] : undefined;
   const d = useAsync(async () => {
     const acs = await loadAcs(boot);
     if (!acs) return null;
@@ -43,7 +50,7 @@ export function MultiRank({ measures, dir, level, boot, places, nav, ask: run }:
       const man = await loadManifest(boot.root, boot.datasets, m.dataset);
       const ef = man ? await eventFrame(man, 9999, m.cat, undefined, level) : undefined;
       if (!ef || ef.level !== level) return null;
-      const rows = ef.frame.ids.flatMap((id, i) => { const v = ef.frame.areas[i]!.value; return v == null ? [] : [{ id, v }]; });
+      const rows = ef.frame.ids.flatMap((id, i) => { const v = ef.frame.areas[i]!.value; return v == null || !here(id) ? [] : [{ id, v }]; });
       return { key: keyOf(m), label: LABEL[keyOf(m)] ?? ef.catLabel ?? ef.unit, period: ef.period, rows: ratesPer(acs, level, "residents", rows) };
     }));
     const ok = series.filter((x): x is NonNullable<typeof x> => !!x);
@@ -58,7 +65,7 @@ export function MultiRank({ measures, dir, level, boot, places, nav, ask: run }:
     const park = area?.areas.nta;
     const bySchool = schools?.nta ? schoolsByNta(schools) : undefined;
     return { series: ok, rows, scales: ok.map((x) => railScale(x.rows.filter((r) => kept.has(r.id)).map((r) => r.v))), park, bySchool };
-  }, [measures.map(keyOf).join(","), dir, level]).data;
+  }, [measures.map(keyOf).join(","), dir, level, within]).data;
   // The map: each place's combined percentile, lighter where it ranks worse on the measures together.
   const hover = useRowHover();
   useAnswerMap(d?.rows.length ? {
@@ -77,13 +84,13 @@ export function MultiRank({ measures, dir, level, boot, places, nav, ask: run }:
   const cols = !d ? undefined : stacked ? `20px repeat(${d.series.length}, minmax(0,1fr)) repeat(${besides.length}, 48px)` : `20px minmax(0,1fr) repeat(${d.series.length}, 72px)`;
   const words = d?.series.map((x) => lowerName(x.label)) ?? [];
   const headline = top && d ? (
-    <>{name(top.id)} is the {safe} {ONE[level]} per resident on {list(words)} together{top.pcts.every((p) => (dir === "low" ? p <= 10 : p >= 90)) ? `, in the ${dir === "low" ? "lowest" : "highest"} tenth on every one.` : "."}</>
+    <>{name(top.id)} is the {safe} {ONE[level]}{boroName ? ` in ${boroName}` : ""} per resident on {list(words)} together{top.pcts.every((p) => (dir === "low" ? p <= 10 : p >= 90)) ? `, in the ${dir === "low" ? "lowest" : "highest"} tenth on every one.` : "."}</>
   ) : undefined;
   return (
     <Answer
       label="Ranked on several measures"
       kick={`Rank · ${measures.filter((m) => !BESIDE.has(m.dataset)).length} measures · per 1,000 residents${d?.series[0] ? ` · ${d.series[0].period}` : ""}`}
-      headline={headline ?? `${dir === "low" ? "Safest" : "Least safe"} ${WORD[level]}, per resident`}
+      headline={headline ?? `${dir === "low" ? "Safest" : "Least safe"} ${WORD[level]}${boroName ? ` in ${boroName}` : ""}, per resident`}
       lede={d === undefined ? `Reading ${measures.length} datasets and the census…`
         : !d || !d.rows.length ? (d === null ? "Population data not published yet; can't rank per resident." : "No place has every measure.")
         : `Average percentile on ${words.length} measures, ${d.rows.length} ${WORD[level]}. Notch: median.`}
