@@ -252,6 +252,10 @@ test("the stage zooms with + and −, and Expand fills the window until Close or
   await page.getByRole("button", { name: "Zoom in" }).click();
   // Zooming is a change of view: Reset view comes up to undo it.
   await expect(page.getByRole("button", { name: "Reset view" })).toBeVisible();
+  // Another view starts from its own first framing, not the zoom left in this one.
+  await page.getByRole("button", { name: "Sunlight", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Reset view" })).toHaveCount(0);
+  await page.getByRole("button", { name: "3D", exact: true }).click();
   await page.getByRole("button", { name: "Expand" }).click();
   const box = (await page.locator("#stage").boundingBox())!;
   const vp = page.viewportSize()!;

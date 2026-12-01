@@ -658,6 +658,14 @@ function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; 
   const [zoom, setZoom] = useState({ n: 0, by: 1 });
   const zoomIn = () => setZoom((z) => ({ n: z.n + 1, by: ZOOM_STEP }));
   const zoomOut = () => setZoom((z) => ({ n: z.n + 1, by: 1 / ZOOM_STEP }));
+  // A switch between 3D and Sunlight starts from the first framing: a zoom kept from one view could
+  // leave the other showing nothing but one wall.
+  const lastMode = useRef(mode);
+  useEffect(() => {
+    if (lastMode.current === mode) return;
+    lastMode.current = mode;
+    setReset((n) => n + 1);
+  }, [mode]);
   const [full, setFull] = useState(false);
   useEffect(() => {
     if (!full) return;
