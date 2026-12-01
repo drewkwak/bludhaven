@@ -44,4 +44,8 @@ describe("kind of place in an area", () => {
     ).toEqual(["b"]);
     expect(areaOf([{ kind: "city", id: "nyc" }], places)).toBeUndefined();
   });
+
+  test("a neighborhood of several parts is one entity, its ids joined, and keeps every part", () => {
+    expect(inArea(rows, areaOf([{ kind: "nta", id: "N1+N2" }], places)!, places).map((r) => r.id)).toEqual(["a", "b"]);
+  });
 });

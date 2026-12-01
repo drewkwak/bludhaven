@@ -10,6 +10,7 @@ import { loadManifest, type Places } from "./data";
 import { kindAsked, pinView } from "./kinds";
 import { loadNames, type NameIndex, type PlaceName } from "./namedPlaces";
 import { pubJson } from "./pub";
+import { titleCase } from "../features/place/failing";
 
 /** One place in the answer: a dot, a row and the card under it. */
 export interface KindPlace {
@@ -316,10 +317,13 @@ export async function kindPlaces(m: KindMatch, boot: Boot): Promise<KindPlace[]>
     const ix = await bizIndex(boot);
     if (!ix) return [];
     const rows = await pubJson<KindRow[]>(`${ix.dir}${m.key}.json`);
-    return rows.map((r) => ({
+    // Active licenses first, then by name; names and addresses as people write them, not in capitals.
+    const sorted = [...rows].sort((a, b) => b[5] - a[5] || a[1].localeCompare(b[1], "en", { sensitivity: "base" }));
+    return sorted.map((r) => ({
       id: r[0],
-      name: r[1],
-      sub: r[2],
+      name: titleCase(r[1]),
+      // "4718 BROADWAY, Queens": the street from the license in capitals, the borough added after it.
+      sub: r[2].split(", ").map(titleCase).join(", "),
       lon: r[3],
       lat: r[4],
       lines: [`License ${r[5] ? "active" : "lapsed"}`],
@@ -391,7 +395,8 @@ export function areaOf(
   places: Places,
   spot?: [number, number],
 ): Area | undefined {
-  const ntas = entities.filter((e) => e.kind === "nta").map((e) => e.id);
+  // "Astoria" is one entity whose id joins its parts: "QN0101+QN0102+…".
+  const ntas = entities.filter((e) => e.kind === "nta").flatMap((e) => e.id.split("+"));
   if (ntas.length) return { kind: "nta", ids: ntas };
   const boro = entities.find((e) => e.kind === "borough");
   const name = boro ? places.borough[boro.id]?.[0] : undefined;
