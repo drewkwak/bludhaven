@@ -37,3 +37,9 @@ export function waysFor(kinds: readonly HelpKind[], all: number): Ways[] {
 /** A walk under 45 minutes in minutes; farther, the distance, since nobody walks that. */
 export const awayLabel = (m: number, walk: (m: number) => number): string =>
   walk(m) <= 45 ? `${walk(m)} min` : `${(m / 1000).toFixed(1)} km`;
+
+/** Roughly within the map's view: half a 512 px tile's span either way of its middle. */
+export function onScreen(p: [number, number], v: { lon: number; lat: number; zoom: number }) {
+  const span = 360 / 2 ** v.zoom;
+  return Math.abs(p[0] - v.lon) < span / 2 && Math.abs(p[1] - v.lat) < (span / 2) * 0.76;
+}

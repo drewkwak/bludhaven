@@ -1101,7 +1101,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         {restroomsOnly && !search.query && !sel ? (
           // Free help asked about alone: the nearest places, not the rent under them.
           <Suspense fallback={null}>
-            <HelpList boot={boot} at={search.z && search.z.zoom >= 11.5 ? [search.z.lon, search.z.lat] : undefined} onGo={(lon, lat) => stage.current?.fly([lon, lat], 16.5, "place")} onFit={(b) => stage.current?.fitBox(b)} />
+            <HelpList boot={boot} view={search.z} onGo={(lon, lat) => stage.current?.fly([lon, lat], 16.5, "place")} onFit={(b) => stage.current?.fitBox(b)} />
           </Suspense>
         ) : null}
         {liveOnly && !search.query && !sel ? (
