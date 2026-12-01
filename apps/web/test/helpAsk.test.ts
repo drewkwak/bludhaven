@@ -61,3 +61,9 @@ test("near me, and the layer's link", () => {
     "/?explore=1&layers=boro,help&z=15.50/40.7527/-73.9772#hk=food,shelter",
   );
 });
+
+test("free help asks for every kind, and its link leaves the kinds unfiltered", () => {
+  expect(helpKindsOf("free help near Union Square")).toEqual([...ASKABLE]);
+  expect(helpMapHref([...ASKABLE])).not.toContain("#hk=");
+  expect(helpMapHref(["food"])).toContain("#hk=food");
+});

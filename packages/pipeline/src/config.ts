@@ -32,6 +32,13 @@ export const config = {
       "https://services6.arcgis.com/yG5s3afENB5iO9fj/arcgis/rest/services/Food_Help_Programs_PROD_view/FeatureServer/0",
     )!,
   },
+  coolOptions: {
+    /** NYC Emergency Management's Cool Options finder: cooling centers, pools and spray showers (ArcGIS feature layer). */
+    layer: env(
+      "COOL_OPTIONS_LAYER",
+      "https://services6.arcgis.com/yG5s3afENB5iO9fj/arcgis/rest/services/Cool_Options/FeatureServer/0",
+    )!,
+  },
   transit: {
     /** The MTA's subway schedule (GTFS static), refreshed by the MTA as service changes. */
     gtfsSubway: env("GTFS_SUBWAY", "https://rrgtfsfeeds.s3.amazonaws.com/gtfs_subway.zip")!,

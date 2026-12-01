@@ -4,11 +4,16 @@
 //
 // Sources (NYC Open Data):
 //   Benefits: HRA SNAP centers (tc6u-8rnp), Benefits Access Centers (9d9t-bmk7), Medicaid offices (ibs4-k445)
-//   Shelter:  DHS drop-in centers (bmxf-3rd4)
+//   Shelter:  DHS drop-in centers (bmxf-3rd4); cooling centers from NYC Emergency Management's Cool
+//             Options finder, in summer only (they open in heat emergencies)
+//   Health:   NYC Health + Hospitals hospitals and community health centers (Facilities Database)
+//   Legal:    Family Justice Centers, the city's walk-in centers for domestic and gender-based violence (xggi-kgx9)
 //   Wi-Fi:    public libraries from the Facilities Database (ji82-xba5), live LinkNYC kiosks (s4kf-3yrf)
 //   Food:     Food Help NYC, HRA's list of open pantries and soup kitchens (sets/food.ts)
 // Individual shelters are never listed: their addresses are kept private for the people living there.
 import { log } from "../log";
+import { config } from "../config";
+import { ok, patiently } from "../sources/socrata/meta";
 import { openStore, publishDataset, putHashed } from "../publish/publish";
 import { parseHours } from "@bludhaven/schema/restrooms";
 import {
@@ -49,6 +54,12 @@ interface Source {
   /** The rough count the agency lists; a build far below it is refused rather than published. */
   expect: number;
   row: (r: Record<string, unknown>) => HelpPlace | null;
+  /**
+   * Lists that carry one site twice (from two feeds) merge places this close, in metres, keeping the
+   * first (rows are taken in `rank` order, lowest first) and filling its gaps from the others.
+   */
+  merge?: number;
+  rank?: (r: Record<string, unknown>) => number;
 }
 
 export const text = (v: unknown, max: number) => {
@@ -91,11 +102,21 @@ export function phoneOf(v: unknown): string | null {
 }
 
 /** Hours from free text: the whole text if it reads ("Monday-Friday 8:30am to 5:00pm"), else the first time range in it. */
+const SHORT_DAY: Record<string, string> = { m: "Mon", tu: "Tue", w: "Wed", th: "Thu", f: "Fri", sa: "Sat", su: "Sun" };
+
 export function scheduleOf(raw: string | null): HelpSchedule[] | null {
   if (!raw) return null;
-  const whole = parseHours(raw.replace(/[–—]/g, "-"));
+  // One- and two-letter day ranges ("M-F - 9 AM - 5 PM") as the hours parser reads them ("Mon-Fri 9 AM - 5 PM").
+  const tidy = raw
+    .replace(/[–—]/g, "-")
+    .replace(/\b(m|tu|w|th|f|sa|su)\s*-\s*(m|tu|w|th|f|sa|su)\b\s*-?\s*/gi, (_, a: string, b: string) =>
+      `${SHORT_DAY[a.toLowerCase()]}-${SHORT_DAY[b.toLowerCase()]} `,
+    );
+  const whole = parseHours(tidy);
   if (whole) return [{ what: null, week: whole.week, nth: null }];
-  const range = /(\d{1,2}(?::\d{2})?\s*[ap]\.?\s*m\.?)\s*(?:-|to)\s*(\d{1,2}(?::\d{2})?\s*[ap]\.?\s*m\.?)/i.exec(raw);
+  // Only a time range: every day, unless the text names days the parser couldn't read.
+  if (/\b(mon|tues?|wed|thu|thur|thurs|fri|sat|sun)(day)?s?\b/i.test(tidy)) return null;
+  const range = /(\d{1,2}(?::\d{2})?\s*[ap]\.?\s*m\.?)\s*(?:-|to)\s*(\d{1,2}(?::\d{2})?\s*[ap]\.?\s*m\.?)/i.exec(tidy);
   const part = range ? parseHours(`${range[1]!.replace(/\./g, "")} - ${range[2]!.replace(/\./g, "")}`) : null;
   return part ? [{ what: null, week: part.week, nth: null }] : null;
 }
@@ -126,8 +147,16 @@ const place = (
   };
 };
 
+/**
+ * Offices that serve only people sent to them or one group's paperwork ("Primarily serves ACS youth
+ * that have been referred", call centers, a transportation unit): not a door to walk up to.
+ */
+export const backOffice = (name: string, comments: string) =>
+  /\bprimarily\b|\breferred\b/i.test(comments) || /\bcall cent(er|re)\b|\bunit\b/i.test(name);
+
 /** HRA's offices: hours in a comments column, phone in another. */
 const hra = (sub: string) => (r: Record<string, unknown>) => {
+  if (backOffice(str(r.name), str(r.hours))) return null;
   const hours = text(r.hours, 200);
   return place("benefits", sub, r, {
     phone: phoneOf(r.phone),
@@ -146,6 +175,22 @@ const HRA_WANT: Want = {
   lon: ["longitude"],
 };
 
+/** NYC Health + Hospitals: care whatever a patient's insurance or immigration status. */
+const HH_NOTE = "Care whatever your insurance or immigration status; NYC Care if you can't get insurance";
+/** FacDB's cleaner of the two feeds it holds for these sites (full street addresses). */
+const HH_CLEAN = new Set(["HOSPITAL", "DIAGNOSTIC AND TREATMENT CENTER"]);
+
+/** A public hospital (with an emergency room when FacDB lists it as acute care) or a community health center. */
+export function hhPlace(r: Record<string, unknown>): HelpPlace | null {
+  const type = str(r.type).toUpperCase();
+  const er = type === "ACUTE CARE HOSPITAL";
+  const hospital = er || type === "HOSPITAL";
+  return place("health", hospital ? "Public hospital" : "Community health center", r, {
+    note: er ? `Emergency room open 24 hours. ${HH_NOTE}` : HH_NOTE,
+    flags: er ? HELP_FLAG.always : 0,
+  });
+}
+
 export const SOURCES: Source[] = [
   { id: "tc6u-8rnp", agency: "HRA", name: "HRA SNAP centers", want: HRA_WANT, expect: 10, row: hra("SNAP center") },
   {
@@ -153,7 +198,7 @@ export const SOURCES: Source[] = [
     agency: "HRA",
     name: "HRA Benefits Access Centers",
     want: HRA_WANT,
-    expect: 20,
+    expect: 15,
     row: hra("Benefits Access Center"),
   },
   {
@@ -180,6 +225,52 @@ export const SOURCES: Source[] = [
     where: (c) => `${c.sub} = 'PUBLIC LIBRARIES'`,
     expect: 200,
     row: (r) => place("wifi", "Library", r, { note: "Free Wi-Fi and computers", flags: HELP_FLAG.walkIn }),
+  },
+  {
+    id: "ji82-xba5",
+    agency: "City Planning",
+    name: "NYC Health + Hospitals sites (Facilities Database)",
+    want: {
+      name: ["facname"],
+      address: ["address"],
+      sub: ["facsubgrp"],
+      type: ["factype"],
+      op: ["opabbrev"],
+      lat: ["latitude"],
+      lon: ["longitude"],
+    },
+    where: (c) =>
+      `${c.op} = 'NYCHHC' AND ${c.sub} = 'HOSPITALS AND CLINICS' AND ${c.type} in ('HOSPITAL', 'ACUTE CARE HOSPITAL', 'DIAGNOSTIC AND TREATMENT CENTER', 'DIAGNOSTIC & TREATMENT CENTER')`,
+    expect: 15,
+    row: hhPlace,
+    merge: 150,
+    rank: (r) => (HH_CLEAN.has(str(r.type).toUpperCase()) ? 0 : 1),
+  },
+  {
+    id: "xggi-kgx9",
+    agency: "ENDGBV",
+    name: "Family Justice Centers",
+    want: {
+      boro: ["borough"],
+      name: ["facility_name"],
+      address: ["street_address"],
+      phone: ["telephone_number"],
+      hours: ["timings"],
+      lat: ["latitude"],
+      lon: ["longitude"],
+    },
+    expect: 5,
+    row: (r) => {
+      const hours = text(r.hours, 120);
+      const boro = text(r.boro, 20);
+      return place("legal", "Family Justice Center", { ...r, name: boro ? `Family Justice Center, ${boro}` : r.name }, {
+        phone: phoneOf(r.phone),
+        hours,
+        schedules: scheduleOf(hours),
+        note: "Free, confidential help with domestic and gender-based violence: legal help, counseling, safety planning. Walk in, any immigration status",
+        flags: HELP_FLAG.walkIn,
+      });
+    },
   },
   {
     id: "s4kf-3yrf",
@@ -234,6 +325,119 @@ export function foodPlace(r: FoodHelpRow): HelpPlace {
   };
 }
 
+const metres = (a: HelpPlace, b: HelpPlace) => {
+  const dx = (a.lon - b.lon) * 84_300;
+  const dy = (a.lat - b.lat) * 111_200;
+  return Math.hypot(dx, dy);
+};
+
+/**
+ * One place per site when a list holds a site twice: the first of a group within `within` metres
+ * stays, takes the others' flags, fills its empty fields from them, and takes the note of one that
+ * is open around the clock (an acute-care listing that says the emergency room is).
+ */
+export function mergeNear(places: HelpPlace[], within: number): HelpPlace[] {
+  const out: HelpPlace[] = [];
+  for (const p of places) {
+    const same = out.find((q) => q.kind === p.kind && q.sub === p.sub && metres(q, p) <= within);
+    if (!same) {
+      out.push({ ...p });
+      continue;
+    }
+    if (p.flags & HELP_FLAG.always && !(same.flags & HELP_FLAG.always)) same.note = p.note;
+    same.flags |= p.flags;
+    same.address ??= p.address;
+    same.phone ??= p.phone;
+    same.link ??= p.link;
+    same.hours ??= p.hours;
+    same.schedules ??= p.schedules;
+  }
+  return out;
+}
+
+const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
+
+/** "09:00 AM" as minutes after midnight. */
+function clockOf(v: unknown): number | null {
+  const m = /^(\d{1,2}):(\d{2})\s*([AP])M$/i.exec(str(v).trim());
+  if (!m) return null;
+  const h = (Number(m[1]) % 12) + (m[3]!.toUpperCase() === "P" ? 12 : 0);
+  return h * 60 + Number(m[2]);
+}
+
+/** A cooling center from the Cool Options layer: its weekly hours, and that it opens only in a heat emergency. */
+export function coolingPlace(a: Record<string, unknown>, at: { x: number; y: number }): HelpPlace | null {
+  const week = DAYS.map((d) => {
+    const o = clockOf(a[`cc_${d}_open1`]);
+    const c = clockOf(a[`cc_${d}_close1`]);
+    return o != null && c != null && c > o ? [[o, c] as [number, number]] : [];
+  });
+  const boro = text(a.Borough_name, 20);
+  return place(
+    "shelter",
+    "Cooling center",
+    {
+      name: a.Facility_name,
+      address: [text(a.Address, 80), boro].filter(Boolean).join(", "),
+      lon: at.x,
+      lat: at.y,
+    },
+    {
+      phone: phoneOf(a.Phone),
+      schedules: week.some((d) => d.length) ? [{ what: null, week, nth: null }] : null,
+      note: [
+        "Opens only when the city opens cooling centers in a heat emergency; call 311 to check",
+        a.Pet_friendly === "Yes" ? "Pets welcome" : null,
+        a.Accessible === "Yes" ? "Wheelchair accessible" : null,
+      ]
+        .filter(Boolean)
+        .join(". "),
+      flags: HELP_FLAG.walkIn | HELP_FLAG.activated,
+    },
+  );
+}
+
+/** Cooling season: the city opens cooling centers in heat emergencies, June through September. */
+export const coolingSeason = (d: Date) => d.getUTCMonth() >= 5 && d.getUTCMonth() <= 8;
+
+/** The Cool Options layer's cooling centers, with the day the layer was last edited. */
+async function coolingCenters(): Promise<{ places: HelpPlace[]; stamp: string }> {
+  const base = config.coolOptions.layer;
+  type Body = {
+    features?: { attributes: Record<string, unknown>; geometry?: { x: number; y: number } }[];
+    exceededTransferLimit?: boolean;
+  };
+  const places: HelpPlace[] = [];
+  for (let offset = 0; ; offset += 1000) {
+    const u = new URL(base + "/query");
+    u.searchParams.set("where", "Space_type='Cooling Center'");
+    u.searchParams.set("outFields", "*");
+    u.searchParams.set("outSR", "4326");
+    u.searchParams.set("orderByFields", "OBJECTID");
+    u.searchParams.set("resultOffset", String(offset));
+    u.searchParams.set("resultRecordCount", "1000");
+    u.searchParams.set("f", "json");
+    const body = await patiently(
+      `Cool Options from ${offset}`,
+      120_000,
+      async (signal) => (await ok(await fetch(u, { signal })).json()) as Body,
+    );
+    for (const f of body.features ?? []) {
+      const p = f.geometry ? coolingPlace(f.attributes, f.geometry) : null;
+      if (p) places.push(p);
+    }
+    if (!body.exceededTransferLimit && (body.features?.length ?? 0) < 1000) break;
+  }
+  const meta = await patiently(
+    "Cool Options layer",
+    60_000,
+    async (signal) =>
+      (await ok(await fetch(`${base}?f=json`, { signal })).json()) as { editingInfo?: { dataLastEditDate?: number } },
+  );
+  const edited = meta.editingInfo?.dataLastEditDate;
+  return { places, stamp: new Date(edited ?? Date.now()).toISOString().slice(0, 10) };
+}
+
 /** Places to rows: kinds, subs and sources as indexes, sorted by kind then name. */
 export function toSet(places: { src: number; p: HelpPlace }[], srcs: HelpSource[]): HelpSet {
   const subs = [...new Set(places.map((x) => x.p.sub))].sort();
@@ -279,7 +483,9 @@ export async function buildHelp(opts: { foodJson?: string } = {}) {
   log(`help: food ${food.rows.length}`);
   for (const s of SOURCES) {
     const got = await pull(s.id, s.want, s.where ?? (() => "1=1"));
-    const rows = got.rows.map(s.row).filter((p) => p !== null);
+    const ranked = s.rank ? [...got.rows].sort((a, b) => s.rank!(a) - s.rank!(b)) : got.rows;
+    const each = ranked.map(s.row).filter((p) => p !== null);
+    const rows = s.merge ? mergeNear(each, s.merge) : each;
     if (rows.length < s.expect)
       throw new Error(`help: ${s.name} has ${rows.length} places, expected at least ${s.expect}`);
     const src =
@@ -293,6 +499,22 @@ export async function buildHelp(opts: { foodJson?: string } = {}) {
     for (const p of rows) places.push({ src, p });
     log(`help: ${s.name} ${rows.length}`);
   }
+  // Cooling centers open only in heat emergencies; out of season they aren't listed at all.
+  if (coolingSeason(new Date())) {
+    const cool = await coolingCenters();
+    if (cool.places.length < 200)
+      throw new Error(`help: Cool Options has ${cool.places.length} cooling centers, expected at least 200`);
+    const src =
+      srcs.push({
+        id: "cooloptions",
+        agency: "NYCEM",
+        name: "Cool Options (NYC Emergency Management)",
+        url: "https://finder.nyc.gov/coolingcenters/",
+        as_of: cool.stamp,
+      }) - 1;
+    for (const p of cool.places) places.push({ src, p });
+    log(`help: cooling centers ${cool.places.length}`);
+  } else log("help: cooling centers left out (they open in summer heat emergencies only)");
   const set = toSet(places, srcs);
   const byKind = Object.fromEntries(
     HELP_KINDS.map((k, i) => [k, set.rows.filter((r) => r[2] === i).length]).filter(([, n]) => n),
