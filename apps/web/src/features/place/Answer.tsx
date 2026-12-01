@@ -9,17 +9,18 @@ import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { railAt, type RailScale } from "../../lib/rail";
+import { mark311 } from "../../lib/pill311";
 
 export interface Next { label: string; go: () => void }
 
 export function Answer({ label, kick, headline, lede, note, next, children }: { label: string; kick: string; headline?: ReactNode; lede?: ReactNode; note?: ReactNode; next?: Next[]; children?: ReactNode }) {
   return (
     <section aria-label={label} {...stylex.props(s.panel)}>
-      <p {...stylex.props(s.kick)}>{kick}</p>
-      {headline ? <h2 {...stylex.props(s.headline)}>{headline}</h2> : null}
-      {lede ? <p {...stylex.props(s.lede)}>{lede}</p> : null}
-      {children}
-      {note ? <p {...stylex.props(s.note)}>{note}</p> : null}
+      <p {...stylex.props(s.kick)}>{mark311(kick)}</p>
+      {headline ? <h2 {...stylex.props(s.headline)}>{mark311(headline)}</h2> : null}
+      {lede ? <p {...stylex.props(s.lede)}>{mark311(lede)}</p> : null}
+      {mark311(children)}
+      {note ? <p {...stylex.props(s.note)}>{mark311(note)}</p> : null}
       {next?.length ? (
         <div role="group" aria-label="Next questions" {...stylex.props(s.next)}>
           {next.map((n) => <button key={n.label} type="button" onClick={n.go} {...stylex.props(s.chip)}>{n.label}</button>)}
