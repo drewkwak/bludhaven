@@ -44,9 +44,11 @@ export function Breakdown({ boot, ev, inside, place, search, nav }: {
   const rows = (st.data ?? []).filter((r) => r.now).sort((a, b) => (b.now ?? 0) - (a.now ?? 0));
   const max = Math.max(1, ...rows.map((r) => r.now ?? 0));
   const name = LAYER_INFO[ev.dataset]?.name ?? ev.dataset;
+  // A name that already says how it splits ("311 service requests by type") isn't split "by kind" again.
+  const title = / by \w+$/.test(name) ? name : `${name} by kind`;
   return (
     <div {...stylex.props(s.blk)}>
-      <h3 {...stylex.props(s.h3)}><span>{name} by kind, {place}</span><span>{ev.year}</span></h3>
+      <h3 {...stylex.props(s.h3)}><span>{title}, {place === "the city" ? "citywide" : place}</span><span>{ev.year}</span></h3>
       {st.loading && !st.data ? <div {...stylex.props(s.sk)} /> : null}
       {st.data && !rows.length ? <p {...stylex.props(s.note)}>No breakdown here for {ev.year}.</p> : null}
       <table {...stylex.props(s.table)}>
@@ -62,7 +64,7 @@ export function Breakdown({ boot, ev, inside, place, search, nav }: {
           ))}
         </tbody>
       </table>
-      <p {...stylex.props(s.note)}>The {Math.min(MAX, ev.categories.length)} largest kinds citywide, counted {inside ? `inside ${place}` : "across the city"}, change vs {ev.year - 1}.</p>
+      <p {...stylex.props(s.note)}>{search.cat ? "Tap it again to map every kind." : "Tap a kind to map only it."} The {Math.min(MAX, ev.categories.length)} largest kinds citywide, counted {inside ? `inside ${place}` : "across the city"}, change vs {ev.year - 1}.</p>
     </div>
   );
 }
