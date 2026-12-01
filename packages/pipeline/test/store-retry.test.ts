@@ -51,4 +51,6 @@ test("transient tells rate limits and dropped connections from other errors", ()
 test("a refused connection counts as transient", () => {
   expect(transient(Object.assign(new Error("S3Error: an unexpected error has occurred"), { code: "ConnectionRefused" }))).toBe(true);
   expect(transient(Object.assign(new Error("connect failed"), { code: "ECONNREFUSED" }))).toBe(true);
+  expect(transient(Object.assign(new Error("S3Error: an unexpected error has occurred"), { code: "ConnectionClosed" }))).toBe(true);
+  expect(transient(Object.assign(new Error("S3Error: an unexpected error has occurred"), { code: "UnknownError" }))).toBe(true);
 });
