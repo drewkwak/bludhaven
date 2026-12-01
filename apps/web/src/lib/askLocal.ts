@@ -427,7 +427,9 @@ export async function kindPlacesQuery(q: string, c: { search: Pick<ViewSearch, "
   const geo = await loadManifest(c.boot.root, c.boot.datasets, "geo");
   const p = geo?.files?.places ? parseQuestion(q, await loadPlaces(geo)).place : undefined;
   const here = !p && /\b(near me|nearby|around me|around here|here|my (area|neighbou?rhood|block))\b/i.test(q) ? profileEntity(c.search) : undefined;
-  const entities: EntityRef[] = p?.kind === "nta" ? p.id.split("+").slice(0, 4).map((id) => ({ kind: "nta" as const, id }))
+  // A records query holds one entity: a neighborhood of several parts ("Astoria") is its first part
+  // here, and the panel reads the whole of it back from the question (features/place/KindPlaces).
+  const entities: EntityRef[] = p?.kind === "nta" ? [{ kind: "nta", id: p.id.split("+")[0]! }]
     : p?.kind === "borough" || p?.kind === "tract" ? [{ kind: p.kind, id: p.id }]
     : here ? [here] : [{ kind: "city", id: "nyc" }];
   return { op: "records", entities, time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "kinds", cat: `${m.source}-${m.key}`.slice(0, 48) }] };
@@ -659,6 +661,8 @@ const GATED: readonly (readonly [datasets: readonly string[], test: (q: string) 
   [["rent", "dobbisjobs", "sales"], gentrifyQuery],
   [["rent", "nypd"], affordableQuery],
   [["acs", "nypd"], safetyQuery],
+  // "Is it safe to walk from A to B": judged for the neighborhoods at either end (QA-303), with no model.
+  [["acs"], (q) => judgesTrip(q) && !!tripEnds(q)],
   [["acs", "nypd"], (q) => placeVerdictQuestion(q)?.key === "safety"],
   [["acs", "311x"], (q) => placeVerdictQuestion(q)?.key === "noise"],
   [["acs", "rodents"], (q) => placeVerdictQuestion(q)?.key === "rats"],
