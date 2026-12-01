@@ -57,4 +57,7 @@ export function applySecurityHeaders(h: Headers, { https, nonce }: { https: bool
     h.set("cross-origin-opener-policy", "same-origin");
     h.set("x-frame-options", "DENY");
   }
+  // A page names this build's hashed files, which a deploy replaces: the browser must recheck a page
+  // before reusing it, or a reload after a deploy can land on a copy that points at files now gone.
+  if (nonce && !h.has("cache-control")) h.set("cache-control", "no-cache");
 }
