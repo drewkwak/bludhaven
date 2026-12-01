@@ -5,6 +5,10 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 20:40 — Very large complexes fit the street map
+
+- A complex as wide as Co-op City now fits the building page's street map from the first view, instead of cutting towers off on every side.
+
 ## 2026-11-30 19:55 — Building stage: view switches reset, campuses show whole
 
 - Going from 3D to Sunlight (or back) resets the zoom and angle, so a close-up in one view no longer leaves the other showing a single wall.

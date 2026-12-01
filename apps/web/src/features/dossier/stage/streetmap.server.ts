@@ -46,8 +46,8 @@ const svgHeaders = { "content-type": "image/svg+xml", "cache-control": "public, 
  * `v` is the drawing's own version, raised when the picture's code changes (2: "St James" reads Saint,
  * not Street), so a year-long cache doesn't keep the old picture.
  */
-const DRAWING = "3";
-/** `cells`: the footprints set's folder, so the picture fills every building on the lot and fits a wide one (3). */
+const DRAWING = "4";
+/** `cells`: the footprints set's folder, so the picture fills every building on the lot and fits a wide one (3; 4 fits wider campuses). */
 export const streetMapSrc = (bbl: string, tiles: string, lots: string, cells?: string | null) =>
   `/streetmap.svg?${new URLSearchParams({ b: bbl, t: tiles, l: lots, ...(cells ? { f: cells } : {}), v: DRAWING })}`;
 
