@@ -738,7 +738,10 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
             <button type="button" aria-pressed={rrOn}
               onClick={() => nav(withOverlay(search, "help"), { push: true })}
               aria-label={boot.root.datasets.help ? "Free help: food, shelter, benefits, health, Wi-Fi and restrooms" : "Free help: public restrooms"} {...stylex.props(s.modeBtn, s.liveBtn, rrOn && s.modeOn)}>
-              Free help
+              {/* "Help" on a phone, so the corner's buttons fit one line at 390 px. */}
+              <span {...stylex.props(s.liveMore)}>Free </span>
+              <span {...stylex.props(s.phoneCap)}>H</span>
+              <span {...stylex.props(s.liveMore)}>h</span>elp
             </button>
           ) : null}
         </div>
@@ -904,7 +907,8 @@ const s = stylex.create({
     transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
-  corner: { position: "absolute", zIndex: 3, top: "12px", left: "12px", display: "flex", gap: "6px" },
+  // Whole buttons wrap to a second row if the map is narrower still; a label never breaks inside.
+  corner: { position: "absolute", zIndex: 3, top: "12px", left: "12px", right: "12px", display: "flex", flexWrap: "wrap", gap: "6px", pointerEvents: "none" },
   // The overlays' keys, one column in the map's bottom-right corner, newest on top. It never grows
   // past the map: with several keys it scrolls rather than reaching the buttons in the top corner.
   dock: {
@@ -918,7 +922,7 @@ const s = stylex.create({
     maxHeight: { default: `calc(100% - ${layout.strip} - 64px)`, [media.phone]: `calc(100% - ${layout.stripTouch} - ${layout.touch} - 12px)` },
     overflowY: "auto", pointerEvents: "none",
   },
-  liveBtn: { minHeight: { default: "28px", [media.phone]: layout.touch },
+  liveBtn: { minHeight: { default: "28px", [media.phone]: layout.touch }, whiteSpace: "nowrap", pointerEvents: "auto",
     backgroundColor: { default: color.panel, [media.hover]: { default: color.panel, ":hover": color.raise } }, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, cursor: "pointer" },
   // Below the caption bar (30px) when there is one.
   liveBtnUnder: { top: "42px" },
@@ -927,6 +931,7 @@ const s = stylex.create({
   cardsUnderWide: { "--map-card-top": { default: "calc(42px + 28px + 8px)", [media.phone]: null } },
   liveBtnUnderWide: { top: { default: "42px", [media.phone]: "12px" } },
   liveMore: { display: { default: "inline", [media.phone]: "none" } },
+  phoneCap: { display: { default: "none", [media.phone]: "inline" } },
   modeOn: { color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.fg } }, backgroundColor: { default: color.rule2, [media.hover]: { default: color.rule2, ":hover": color.rule2 } } },
 });
 
