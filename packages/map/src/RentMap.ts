@@ -1238,6 +1238,7 @@ export class RentMap {
     }
     const el = document.createElement("div");
     el.setAttribute("aria-hidden", "true");
+    el.dataset.me = "";
     el.style.cssText = `width:14px;height:14px;border-radius:50%;background:${P.overlay};border:2px solid ${P.water};box-shadow:0 0 0 6px ${P.overlay}40;pointer-events:none`;
     this.me = new maplibregl.Marker({ element: el }).setLngLat(at).addTo(this.map);
   }
