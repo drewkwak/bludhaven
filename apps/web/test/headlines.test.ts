@@ -242,8 +242,14 @@ describe("wrong facts on the building page", () => {
     expect(partialSale(600_000, 2)).toBe(false);
   });
   test("L.L.C. stays in capitals", () => {
-    expect(prettyOwner("ESRT EMPIRE STATE BUILDING, L.L.C.")).toBe("Esrt Empire State Building, L.L.C.");
+    expect(prettyOwner("ESRT EMPIRE STATE BUILDING, L.L.C.")).toBe("ESRT Empire State Building, L.L.C.");
     expect(prettyOwner("RED HOOK STORES,")).toBe("Red Hook Stores");
+  });
+  test("initials led by a vowel stay in capitals, words that end in a sayable sound don't (QA-333)", () => {
+    expect(prettyOwner("AHRC NYC")).toBe("AHRC NYC");
+    expect(prettyOwner("IBM CORP")).toBe("IBM Corp");
+    for (const w of ["ARTS", "ELKS", "OWN", "INCH", "ALL", "OLD", "EAST", "ACT", "END"])
+      expect(prettyOwner(`${w} HOLDINGS`)).toBe(`${w.charAt(0)}${w.slice(1).toLowerCase()} Holdings`);
   });
 });
 

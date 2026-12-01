@@ -1,9 +1,11 @@
 // "Williamsburg vs Bushwick" (usefulness Q18, QA-103): two to four places side by side, on what a
 // renter weighs first: median rent (ACS 5-year, today's dollars), then serious crime, shootings,
 // housing-code violations and rats per 1,000 residents or homes (lib/placeFacts), each against the
-// city. A place the city splits in parts ("Bushwick (West)", "(East)") is one column, its parts summed.
+// city. A place the city splits in parts ("Bushwick (West)", "(East)") is one column, its parts summed:
+// every part of the name as typed (lib/parse compareWhole), even past the four the link carries.
 // After those, the other datasets the profile index ranks where the places' percentiles differ most.
 // A row maps that dataset with the places selected.
+import { useMemo } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { count, type LayerId, type MeasureRef } from "@bludhaven/schema";
 import { indexEntry, LAYER_INFO } from "@bludhaven/catalog";
@@ -12,7 +14,8 @@ import { compareLead } from "../../lib/compareLead";
 import { loadManifest, useAsync, type Places } from "../../lib/data";
 import { differences } from "../../lib/differences";
 import { factKey, ntaRates, ntaRents, RENTER_FACTS, type FactSpec } from "../../lib/placeFacts";
-import { groupPlaces } from "../../lib/placeNames";
+import { parseQuestion } from "../../lib/parse";
+import { groupPlaces, type PlaceGroup } from "../../lib/placeNames";
 import { PLACE_TOPICS, readMeasure, type MeasureRead } from "../../lib/placeVerdict";
 import type { AroundRow, RankCell, RankFile } from "../../lib/profile";
 import { pubJson } from "../../lib/pub";
@@ -38,16 +41,33 @@ const st = stylex.create({
 /** The datasets the renter rows already show, so the "also differs" list doesn't repeat them. */
 const SHOWN = new Set(["rent", ...RENTER_FACTS.map((f) => f.dataset)]);
 const perOf = (key: string) => (RENTER_FACTS.find((f) => factKey(f) === key)?.per === "homes" ? "home" : "resident");
-/** The judgment a compare was asked about, from its measures: its facts first, and the question it asks of one place. */
+/**
+ * The judgments a compare was asked about, from its measures in the order asked ("for rent and
+ * safety"): their facts first, and the question each place's link asks. Rent among them keeps the
+ * rent lead; alone it is the models' compare, not this view.
+ */
 function askedTopic(lead: readonly MeasureRef[]) {
-  if (!lead.length) return undefined;
-  const t = Object.values(PLACE_TOPICS).find((x) => x.key !== "rent" && x.measures.some((m) => m.dataset === lead[0]!.dataset && m.cat === lead[0]!.cat));
-  if (!t) return undefined;
-  const facts: FactSpec[] = t.measures
-    .filter((m) => lead.some((l) => l.dataset === m.dataset && l.cat === m.cat))
-    .map((m) => RENTER_FACTS.find((f) => factKey(f) === factKey(m)) ?? { dataset: m.dataset, cat: m.cat, also: m.also, words: m.words, per: "residents" });
-  const ask = t.key === "safety" ? (n: string) => `is ${n} safe` : t.key === "noise" ? (n: string) => `is ${n} noisy` : (n: string) => `rats in ${n}`;
-  return { key: t.key, facts, ask };
+  const topics = Object.values(PLACE_TOPICS)
+    .filter((x) => x.key !== "rent")
+    .map((t) => ({ t, at: lead.findIndex((l) => t.measures.some((m) => m.dataset === l.dataset && m.cat === l.cat)) }))
+    .filter((x) => x.at >= 0)
+    .sort((a, b) => a.at - b.at)
+    .map((x) => x.t);
+  if (!topics.length) return undefined;
+  const facts: FactSpec[] = topics.flatMap((t) =>
+    t.measures
+      .filter((m) => lead.some((l) => l.dataset === m.dataset && l.cat === m.cat))
+      .map((m) => RENTER_FACTS.find((f) => factKey(f) === factKey(m)) ?? { dataset: m.dataset, cat: m.cat, also: m.also, words: m.words, per: "residents" as const }),
+  );
+  const k = topics[0]!.key;
+  const ask = k === "safety" ? (n: string) => `is ${n} safe` : k === "noise" ? (n: string) => `is ${n} noisy` : (n: string) => `rats in ${n}`;
+  return { key: topics.map((t) => t.key).join("+"), facts, ask, rent: lead.some((l) => l.dataset === "rent") };
+}
+/** The places as named, each whole, when the question names them all; otherwise the ids' own grouping. */
+function placeGroups(ids: readonly string[], name: (id: string) => string, q: string | undefined, places: Places | undefined): PlaceGroup[] {
+  const whole = q && places ? parseQuestion(q, places).compareWhole : undefined;
+  if (whole && whole.length >= 2 && ids.every((id) => whole.some((g) => g.ids.includes(id)))) return whole;
+  return groupPlaces(ids, name);
 }
 
 export function CompareMost({
@@ -57,8 +77,11 @@ export function CompareMost({
   places,
   nav,
   ask,
+  q,
 }: {
   ids: string[];
+  /** The question as typed, for the places it names each whole. */
+  q?: string;
   /** The measures of a judgment asked of both places ("is A vs B safe"), shown first and led with. */
   lead?: readonly MeasureRef[];
   boot: Boot;
@@ -67,7 +90,10 @@ export function CompareMost({
   ask?: (q: string) => void;
 }) {
   const name = (id: string) => places?.nta[id]?.[0] ?? id;
-  const groups = groupPlaces(ids, name);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the ids' text is their identity
+  const groups = useMemo(() => placeGroups(ids, name, q, places), [ids.join(), q, places]);
+  // Every NTA of every column, for the files read per neighborhood.
+  const all = groups.flatMap((g) => g.ids);
   const topic = askedTopic(asked);
   const factList = topic ? [...topic.facts, ...RENTER_FACTS.filter((f) => !topic.facts.some((t) => factKey(t) === factKey(f)))] : RENTER_FACTS;
   const d = useAsync(async () => {
@@ -100,12 +126,12 @@ export function CompareMost({
     if (around?.profiles) {
       const [rows, ranks] = await Promise.all([
         Promise.all(
-          ids.map((id) => pubJson<AroundRow>(`${around.profiles}nta/${id}.json`).catch(() => ({}) as AroundRow)),
+          all.map((id) => pubJson<AroundRow>(`${around.profiles}nta/${id}.json`).catch(() => ({}) as AroundRow)),
         ),
-        Promise.all(ids.map((id) => pubJson<RankFile>(`${around.profiles}rank/nta/${id}.json`).catch(() => null))),
+        Promise.all(all.map((id) => pubJson<RankFile>(`${around.profiles}rank/nta/${id}.json`).catch(() => null))),
       ]);
       if (ranks.every((r) => r)) {
-        const at = (id: string) => ids.indexOf(id);
+        const at = (id: string) => all.indexOf(id);
         const merged = groups.map((g) => {
           const out: Record<string, RankCell> = {};
           for (const ds of Object.keys(ranks[at(g.ids[0]!)]!.ds)) {
@@ -133,14 +159,14 @@ export function CompareMost({
     }
     const ok = facts.filter((x): x is NonNullable<typeof x> => !!x && x.reads.some((m) => m));
     return { rent, capped, rentPeriod: rents?.period, facts: ok, diffs, counts };
-  }, [ids.join(), !!places, topic?.key]).data;
+  }, [all.join(), !!places, topic?.key]).data;
   const names = groups.map((g) => g.name.split("-")[0]!.trim());
   const shown = names.map((n, i) => (names.some((o, j) => j !== i && o === n) ? groups[i]!.name : n));
   const go = (ds: string, cat?: string) =>
     nav(
       {
         layers: [ds as LayerId, "boro"],
-        sel: ids.map((id) => `nta:${id}`),
+        sel: all.map((id) => `nta:${id}`),
         level: "nta",
         cat,
         rank: undefined,
@@ -155,7 +181,7 @@ export function CompareMost({
   const lead = d
     ? compareLead(
         shown,
-        topic ? undefined : d.rent,
+        topic && !topic.rent ? undefined : d.rent,
         leadFacts!.map((x) => x.reads),
         perOf,
         topic ? leadFacts!.map((x) => x.f.words).join(", ").replace(/, ([^,]*)$/, " and $1") : undefined,

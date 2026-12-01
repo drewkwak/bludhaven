@@ -135,6 +135,20 @@ export function measureTopic(key: string, label?: string): PlaceTopic {
   };
 }
 
+/** Each judgment's words in a compare ("Astoria vs Harlem for rent and safety"). */
+const TOPIC_WORDS: [string, RegExp][] = [
+  ["rent", /\b(rents?|cheap\w*|expensive|pricier|afford\w*|prices?)\b/i],
+  ["safety", /\b(safe|safer|safety|unsafe|dangerous|crimes?|criminal|violent|shootings?)\b/i],
+  ["noise", /\b(noise|noisy|noisier|loud\w*|quiet\w*)\b/i],
+  ["rats", /\b(rats?|rodents?|mice)\b/i],
+];
+/** The judgments a question names, in the order typed: keys of PLACE_TOPICS. */
+export function topicsNamed(q: string): string[] {
+  return TOPIC_WORDS.map(([k, re]) => ({ k, at: q.search(re) }))
+    .filter((x) => x.at >= 0)
+    .sort((a, b) => a.at - b.at)
+    .map((x) => x.k);
+}
 /** "Is Bushwick safe", "is Astoria noisy", "does Bed-Stuy have rats": one place's judgment, not a rank. */
 export function placeTopicOf(q: string): PlaceTopic | undefined {
   const s = q.toLowerCase();

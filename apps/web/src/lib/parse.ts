@@ -20,6 +20,11 @@ export interface Parsed {
   /** "Astoria vs Long Island City": two or more neighborhoods named with a compare word, as NTAs (at most 4). */
   compare?: { id: string; name: string; center: [number, number] }[];
   /**
+   * Each neighborhood of a compare whole, as typed: "Astoria" is every NTA the city splits it into,
+   * even when the compare's own entities (at most 4) can carry only each name's first part.
+   */
+  compareWhole?: { name: string; ids: string[] }[];
+  /**
    * Every dataset (and category) the question names, in the order the word list ranks them: "rats,
    * noise and heat" names three. patch.layers holds the first; a question naming more stacks them all.
    */
@@ -305,16 +310,17 @@ export function parseQuestion(text: string, places: Places | undefined, here?: P
   else if (/ (inside|within|in nycha|on nycha) /.test(s) && set) rel = "inside";
   else if (/ (around|near|nearby|next to|surrounding|close to|by) /.test(s)) rel = "around";
   let compare: Parsed["compare"];
+  let compareWhole: Parsed["compareWhole"];
   if (rel === "compare" && places && !set) {
     // Longest names first, each matched once and blanked out so "east harlem" doesn't also read as "harlem".
     let rest = s;
-    const found: { id: string; name: string; center: [number, number]; at: number }[][] = [];
+    const found: { id: string; name: string; center: [number, number]; at: number; part: string }[][] = [];
     for (const n of ntas(places)) {
       const at = rest.indexOf(` ${n.key} `);
       if (at < 0) continue;
       rest = rest.slice(0, at) + " " + "_".repeat(n.key.length) + " " + rest.slice(at + n.key.length + 2);
       const ids = [...new Set(ntas(places).filter((m) => m.key === n.key).map((m) => m.id))].sort();
-      found.push(ids.map((id) => ({ id, name: places.nta[id]![0], center: [places.nta[id]![2], places.nta[id]![3]] as [number, number], at })));
+      found.push(ids.map((id) => ({ id, name: places.nta[id]![0], center: [places.nta[id]![2], places.nta[id]![3]] as [number, number], at, part: n.part })));
     }
     if (found.length >= 2) {
       found.sort((a, b) => a[0]!.at - b[0]!.at);
@@ -324,6 +330,7 @@ export function parseQuestion(text: string, places: Places | undefined, here?: P
       const pick = all.length <= 4 ? all : found.map((g) => g[0]!).slice(0, 4);
       compare = [...new Map(pick.map((x) => [x.id, { id: x.id, name: x.name, center: x.center }])).values()];
       if (compare.length < 2) compare = undefined;
+      else compareWhole = found.slice(0, 4).map((g) => ({ name: g[0]!.part, ids: g.map((x) => x.id) }));
     }
   }
   const refersBack = / (it|them|there|those|these|that) /.test(s);
@@ -350,7 +357,7 @@ export function parseQuestion(text: string, places: Places | undefined, here?: P
   const crimeCat = catWord ? (catWord[1]!.startsWith("fel") ? "felony" : catWord[1]!.startsWith("misd") ? "misdemeanor" : "violation") : undefined;
   for (const m of named) if (m.dataset === "nypd" && !m.cat && crimeCat) m.cat = crimeCat;
   if (compare) understood = true;
-  return { patch, place, compare, understood, set, rel, refersBack, ...(named.length > 1 ? { measures: named } : {}) };
+  return { patch, place, compare, ...(compareWhole ? { compareWhole } : {}), understood, set, rel, refersBack, ...(named.length > 1 ? { measures: named } : {}) };
 }
 
 /** The next question stack: start a new one, or build on the current one. */

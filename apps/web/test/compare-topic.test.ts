@@ -43,6 +43,7 @@ const ctx = {
         collisions: ds("collisions"),
         rodents: ds("rodents"),
         subwayfacts: ds("subwayfacts"),
+        rent: ds("rent"),
       },
     },
     datasets: { geo: { files: { places: "geo/places.json" } } },
@@ -129,4 +130,18 @@ test("safety asked of a walk is the judgment for the neighborhoods it runs throu
   expect(r?.kind).toBe("query");
   expect(measures(r)).toEqual(["nypd.felony", "shootings", "collisions.pedestrians_injured"]);
   expect(entities(r)).toEqual(expect.arrayContaining(["BK0401", "BK0101"]));
+});
+
+test("several judgments named are each a row, rent kept first when named first (QA-332)", async () => {
+  serve();
+  const r = await localRoute("Greenpoint vs Harlem for rent and safety", ctx);
+  expect(r?.kind).toBe("query");
+  expect(measures(r)).toEqual(["rent", "nypd.felony", "shootings", "collisions.pedestrians_injured"]);
+  expect(entities(r)).toEqual(["BK0101", "MN1001"]);
+  expect(measures(await localRoute("Bushwick vs Greenpoint: rats, then safety", ctx))?.slice(0, 2)).toEqual([
+    "rodents.failed-for-rat-activity",
+    "nypd.felony",
+  ]);
+  // Rent alone stays with the rent compare, not this view.
+  expect(measures(await localRoute("rent in Bushwick vs Greenpoint", ctx)) ?? []).not.toContain("nypd.felony");
 });

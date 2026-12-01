@@ -398,11 +398,15 @@ export const Stage = forwardRef<StageApi, {
     const m = mapRef.current;
     if (!m || !ready) return;
     m.setSubway(subFeatures);
-    if (!subFeatures) return setSta(null);
-    const h = subwayHash(location.hash);
-    const row = h.st ? subFile!.stations.find((x) => x[0] === h.st) : undefined;
-    if (row) setSta(stationOf(row));
   }, [subFeatures, ready]);
+  // The station a link names opens as soon as the subway file is in, not after the map's first draw,
+  // which on a cold load comes seconds later (QA-331): its next trains don't need the map.
+  useEffect(() => {
+    if (!subFile) return setSta(null);
+    const h = subwayHash(location.hash);
+    const row = h.st ? subFile.stations.find((x) => x[0] === h.st) : undefined;
+    if (row) setSta(stationOf(row));
+  }, [subFile]);
   useEffect(() => {
     const m = mapRef.current;
     if (!m || !ready) return;
