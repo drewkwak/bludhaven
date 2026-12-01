@@ -12,6 +12,7 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { DossierPage, Empty, Facts, LinkList, Section, pageStyles as ps } from "../dossier/Page";
 import { NY_DATE, prettyAddress } from "../dossier/format";
 import { businessTitle } from "../../lib/businessSearch";
+import { recordUrl, sourceSets } from "./records";
 import type { BusinessView } from "./types";
 import { gradeNow, inspectionWords, isClosure, scoreBand, type GradeNow } from "./words";
 
@@ -55,6 +56,9 @@ export function BusinessPage({ v }: { v: BusinessView }) {
               Show on the map
             </a>
           ) : null}
+          <a href={recordUrl(food, b.id)} target="_blank" rel="noreferrer" {...stylex.props(ps.action)}>
+            {food ? "City inspection record ↗" : "City license record ↗"}
+          </a>
         </>
       }
       main={food ? <FoodMain v={v} g={g!} /> : <DcwpMain v={v} />}
@@ -77,7 +81,12 @@ export function BusinessPage({ v }: { v: BusinessView }) {
                       ] as [string, React.ReactNode],
                     ]
                   : []),
-                [food ? "DOHMH CAMIS" : "DCWP business id", b.id],
+                [
+                  food ? "DOHMH CAMIS" : "DCWP business id",
+                  <a key="r" href={recordUrl(food, b.id)} target="_blank" rel="noreferrer" {...stylex.props(ps.a)}>
+                    {b.id}
+                  </a>,
+                ] as [string, React.ReactNode],
               ]}
             />
           </Section>
@@ -132,6 +141,7 @@ export function BusinessPage({ v }: { v: BusinessView }) {
               </>
             }
           >
+            <LinkList rows={sourceSets(food).map((r) => ({ ...r, value: "↗" }))} />
             <Empty>Built {NY_DATE(v.refreshed)}.</Empty>
           </Section>
         </>
