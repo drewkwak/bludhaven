@@ -1,5 +1,5 @@
 {
-  "reason": "Building stage zoom and expand (+/− buttons, wheel and pinch, a full-window view) for the plan, 3D and sunlight views: about +0.1 KB of shared CSS on every route and +0.3 KB JS on the building page; the 3D drawing stays in its worker chunk. Covers only what this change adds.",
+  "reason": "Building stage zoom and expand (+/\u2212 buttons, wheel and pinch, a full-window view) for the plan, 3D and sunlight views: about +0.1 KB of shared CSS on every route and +0.3 KB JS on the building page; the 3D drawing stays in its worker chunk. Covers only what this change adds.",
   "routes": {
     "/": {
       "js": 0.3,
@@ -20,10 +20,6 @@
       "total": 0.2
     },
     "/catalog": {
-      "css": 0.2,
-      "total": 0.2
-    },
-    "/changelog": {
       "css": 0.2,
       "total": 0.2
     },

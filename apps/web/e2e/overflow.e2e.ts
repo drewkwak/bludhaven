@@ -26,7 +26,6 @@ const PAGES: [string, string][] = [
   ["the night-noise answer", "/?level=nta&lens=amount&sel=nta%3ABK0401%2Cnta%3ABK0402&layers=noise311%2Cboro&cat=night&q=is+bushwick+loud+at+night&op=trend&m=noise311.night&e=nta%3ABK0401%2Cnta%3ABK0402&t=series&norm=per.residents"],
   ["a building", "/b/1009720001"],
   ["the catalog", "/catalog"],
-  ["the changelog", "/changelog"],
   ["the places list", "/places"],
   ["a neighborhood page", "/n/BK0302"],
 ];

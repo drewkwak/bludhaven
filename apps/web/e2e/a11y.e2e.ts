@@ -38,7 +38,6 @@ test.describe("axe", () => {
     ["a ranked answer", "/?rank=top"],
     ["rent in dollars, 2015", "/?lens=amount&year=2015"],
     ["the catalog", "/catalog"],
-    ["the changelog", "/changelog"],
     ["the places list", "/places"],
     ["a neighborhood page", "/n/BK0302"],
     ["a 404", "/no/such/page"],
@@ -50,7 +49,7 @@ test.describe("axe", () => {
       if (path.includes("view=table")) await expect(page.getByRole("table", { name: /areas$/ })).toBeVisible();
       // Beside the guide the map is the Skyline picture, which starts no live map.
       else if (path === "/") await expect(page.getByRole("region", { name: "Start here" })).toBeVisible();
-      else if (!path.startsWith("/no/") && !/^\/(catalog|changelog|places|n\/)/.test(path)) await mapReady(page);
+      else if (!path.startsWith("/no/") && !/^\/(catalog|places|n\/)/.test(path)) await mapReady(page);
       expect(await axe(page)).toEqual([]);
     });
 
