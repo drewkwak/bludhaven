@@ -1,13 +1,35 @@
 {
   "reason": "#286, four listed flood stories. JS: their study cards (title, one line, NTAs and ZIPs) and the words that ask for them sit in the command line's first view, about 0.6 KB gzip. CSS 16 -> 17 on every route: StyleX writes one stylesheet, and the flood simulator's panel, legend, table and loading box add about 0.2 KB gzip to it (main measured 15.9 of 16). The simulations themselves are static files the study page fetches; the page code is its own route chunk.",
   "routes": {
-    "/": { "js": 1, "css": 1, "total": 1 },
-    "/t/$geoid": { "css": 1, "total": 1 },
-    "/b/$bbl": { "js": 1, "css": 1, "total": 1 },
-    "/places": { "css": 1, "total": 1 },
-    "/catalog": { "css": 1, "total": 1 },
-    "/changelog": { "css": 1, "total": 1 },
-    "/o/$id": { "css": 1, "total": 1 },
-    "/compare": { "css": 1, "total": 1 }
+    "/": {
+      "js": 1,
+      "css": 1,
+      "total": 1
+    },
+    "/t/$geoid": {
+      "css": 1,
+      "total": 1
+    },
+    "/b/$bbl": {
+      "js": 1,
+      "css": 1,
+      "total": 1
+    },
+    "/places": {
+      "css": 1,
+      "total": 1
+    },
+    "/catalog": {
+      "css": 1,
+      "total": 1
+    },
+    "/o/$id": {
+      "css": 1,
+      "total": 1
+    },
+    "/compare": {
+      "css": 1,
+      "total": 1
+    }
   }
 }

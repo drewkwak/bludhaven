@@ -6,7 +6,6 @@
     "/b/$bbl": {"js": 147, "css": 15, "font": 20, "total": 179},
     "/places": {"js": 124, "css": 15, "font": 20, "total": 157},
     "/catalog": {"js": 142, "css": 15, "font": 20, "total": 175},
-    "/changelog": {"js": 142, "css": 15, "font": 20, "total": 175},
     "/o/$id": {"js": 131, "css": 15, "font": 20, "total": 164},
     "/compare": {"js": 138, "css": 15, "font": 20, "total": 170}
   },

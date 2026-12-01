@@ -281,3 +281,8 @@ test("the browser's Back to the home page opens the guide, even with the map mov
   await open(page, "/?z=10.20%2F40.7000%2F-73.9400");
   await expect(page.getByRole("region", { name: "Start here" })).toBeVisible();
 });
+
+test("an old changelog link lands on the start page", async ({ page }) => {
+  await page.goto("/changelog");
+  await expect(page).toHaveURL(/\/$/);
+});
