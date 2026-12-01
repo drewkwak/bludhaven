@@ -15,7 +15,7 @@ import { pubJson } from "../../lib/pub";
 import { bestByCuisine, bestFirst, gradeFirst, closedFirst, closuresSince, cuisineOf, failingNear, nearAsked, ntasNear, pestCodes, type Point, type RestaurantAsk } from "../../lib/restaurants";
 import type { Nav } from "../shell/Workspace";
 import { Answer, s } from "./Answer";
-import { day, FAIL, joinPath, titleCase, toRestaurant, worstFirst, type Restaurant, type RestaurantsIndex } from "./failing";
+import { day, FAIL, joinPath, plainViolation, titleCase, toRestaurant, worstFirst, type Restaurant, type RestaurantsIndex } from "./failing";
 import { lowerName } from "../../lib/lowerName";
 import { addressAt } from "../../lib/addresses";
 import { useAnswerMap, useMarkRow } from "../../lib/answerPaint";
@@ -160,7 +160,7 @@ export function RestaurantList({ kind, at: given, q = "", boot, places, ask }: {
                 <span {...stylex.props(s.n, mk.lit === i && s.nLit)}>{i + 1}</span>
                 <span {...stylex.props(s.who)}>
                   <span {...stylex.props(s.name, i === 0 && s.strong)}>{titleCase(r.name)}</span>
-                  <span {...stylex.props(s.sub)}>{kind !== "best" && kind !== "all" && !near && why(r) ? why(r) : sub(r)}</span>
+                  <span {...stylex.props(s.sub)}>{kind !== "best" && kind !== "all" && !near && why(r) ? plainViolation(why(r)) : sub(r)}</span>
                 </span>
                 <span {...stylex.props(s.cell)}>
                   <span {...stylex.props(s.val, i === 0 && s.strong)}>{val(r)}</span>

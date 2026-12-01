@@ -322,8 +322,15 @@ export function followUp(text: string, ctx: Context, places: Places | undefined)
   if (turn?.kind === "why")
     return { q: YES_NO.test(base) ? join(base, [...kept, turn]) : `why ${join(base, kept)}`, ...about };
   if (turn) return { q: join(base, [...kept.filter((k) => k.kind !== turn.kind), turn]), ...about };
-  // A topic, in the last place, with any time or hour asked before.
-  if (topical) return ctx.place ? { q: join(`${bare} in ${ctx.place}`, kept), ...about } : { q: typed };
+  // A topic, in the last place, with any time or hour asked before. After a comparison it is asked of
+  // every place compared ("which one is safer" after "Williamsburg vs Bushwick"), not the first alone.
+  const where = comparedOf(ctx.q, places) ?? ctx.place;
+  // After one building, a topic named alone ("bedbugs?", "what about rats") asks for that building's
+  // own count of it, answered in the thread, not its page.
+  const lot = ctx.query?.entities.length === 1 && ctx.query.entities[0]!.kind === "lot";
+  if (topical && lot && where && !ctx.read?.(unref(bare)).asks.length)
+    return { q: join(`any ${unref(bare).replace(/^any\s+/i, "")} at ${where}`, kept), ...about };
+  if (topical) return where ? { q: join(`${bare} ${lot ? "at" : "in"} ${where}`, kept), ...about } : { q: typed };
   // Read word by word: a word the reader can't read is said back, never glued onto the last
   // question and shown as if read ("that's sus" after a list of smoke shops).
   const plan = ctx.read?.(unref(bare));
@@ -352,6 +359,12 @@ export function followUp(text: string, ctx: Context, places: Places | undefined)
   // Words that add to the last question ("which buildings are worst", "for someone walking alone"):
   // asked with it, so whatever answers knows what they add to.
   return { q: join(base, [...kept, { said: bare }]), ...about };
+}
+
+/** The places a comparison named, as one phrase ("Williamsburg vs Bushwick"), when the question was one. */
+function comparedOf(q: string, places: Places | undefined): string | undefined {
+  const whole = parseQuestion(q, places).compareWhole;
+  return whole && whole.length > 1 ? whole.map((w) => w.name).join(" vs ") : undefined;
 }
 
 /** Restaurant words the restaurant list reads ("pizza" is read as restaurants by its kind, not its name). */

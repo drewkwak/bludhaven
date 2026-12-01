@@ -6,6 +6,7 @@
 import type { Decision } from "./route";
 import { readPart, type Plan } from "../../lib/plan/read";
 import { addressesIn } from "../../lib/addresses";
+import { laneAsked, laneOf } from "../../lib/lotLane";
 import { subwayMapHref } from "../../lib/tripAsk";
 import { restaurantAsk } from "../../lib/restaurantAsk";
 
@@ -48,6 +49,9 @@ const EXAMPLES = `Try a place ("Astoria"), an address, or a question like "rats 
 export type Rerun = (text: string) => Promise<Decision>;
 export type Read = (text: string) => Promise<Plan | undefined>;
 
+/** Rats and mice, which a building's rodent inspections answer (lib/askLocal ratQuery). */
+const RODENTS = /\b(rats?|mice|mouse|rodents?)\b/i;
+
 /** Asks a building's own report answers: how many, which, show me. Not a comparison, a ranking or a "why". */
 const BUILDING_ASKS = new Set(["count", "list", "about"]);
 
@@ -58,6 +62,10 @@ export async function gate(text: string, d: Decision, plan: Plan, rerun: Rerun, 
     const at = addressesIn(text);
     const i = at.length === 1 ? text.toLowerCase().indexOf(at[0]!.toLowerCase()) : -1;
     const head = i > 0 ? await read?.(text.slice(0, i)) : undefined;
+    // "Any bedbugs at 1 Stuyvesant Oval", "how many evictions has it had": a count of one of the
+    // building's own records is answered in words, by year against its block (lib/lotLane), where
+    // the question was asked, not by the top of its page.
+    if ((laneOf(text) || RODENTS.test(text)) && laneAsked(text)) return d;
     if (
       head?.subjects.length &&
       head.subjects.every((s) => s.type === "measure") &&
@@ -87,7 +95,10 @@ export async function gate(text: string, d: Decision, plan: Plan, rerun: Rerun, 
     return { rule: "stations", do: "page", track: d.track, href: subwayMapHref(lon, lat, 14) };
   }
   // "wiliamsburg rent": read as "williamsburg rent", and said so. Only where the steps found no reading of their own: "bike lanes" is a measure they read, not "bike lines".
-  if (plan.fixed && FIXES.has(d.rule) && plan.fixed !== text.toLowerCase().trim()) {
+  // A misspelled place under a question Ask would take ("rats in willamsburg"): Ask would look the
+  // place up slowly, when the reader has already found it.
+  const placeFixed = plan.words.some((w) => w.fixed && w.sense?.tag === "place");
+  if (plan.fixed && (FIXES.has(d.rule) || (d.rule === "asks-first" && placeFixed)) && plan.fixed !== text.toLowerCase().trim()) {
     const again = await rerun(plan.fixed);
     return { ...again, note: [`Read as "${plan.fixed}".`, again.note].filter(Boolean).join(" ") };
   }

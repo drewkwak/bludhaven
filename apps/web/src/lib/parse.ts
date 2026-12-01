@@ -305,7 +305,11 @@ export function parseQuestion(text: string, places: Places | undefined, here?: P
   if (/ (nycha|public housing|housing projects|the projects|projects) /.test(s)) set = "nycha";
   let rel: Relation | undefined;
   // "Is Bushwick safer than Greenpoint", "more expensive than": a comparative names a compare too.
-  if (/ (compare|compared|vs|versus) | (?:[a-z]+er|more [a-z]+|less [a-z]+) than /.test(s)) rel = "compare";
+  // "Which is safer, Williamsburg or Bushwick": two places joined by "or" under a comparative or a
+  // "which" ask to choose between them; kept a compare only when both are found (below).
+  const either = / or /.test(s) && / (which|whichever|better|worse|more|less|[a-z]{3,}er) /.test(s);
+  const compared = / (compare|compared|vs|versus) | (?:[a-z]+er|more [a-z]+|less [a-z]+) than /.test(s);
+  if (compared || either) rel = "compare";
   else if (/ (outside|away from|far from|not near) /.test(s)) rel = "outside";
   else if (/ (inside|within|in nycha|on nycha) /.test(s) && set) rel = "inside";
   else if (/ (around|near|nearby|next to|surrounding|close to|by) /.test(s)) rel = "around";
@@ -333,6 +337,9 @@ export function parseQuestion(text: string, places: Places | undefined, here?: P
       else compareWhole = found.slice(0, 4).map((g) => ({ name: g[0]!.part, ids: g.map((x) => x.id) }));
     }
   }
+  // "Rats or mice near Bushwick": an "or" that doesn't join two places is no compare.
+  if (rel === "compare" && !compared && !compare)
+    rel = / (outside|away from|far from|not near) /.test(s) ? "outside" : / (inside|within|in nycha|on nycha) /.test(s) && set ? "inside" : / (around|near|nearby|next to|surrounding|close to|by) /.test(s) ? "around" : undefined;
   const refersBack = / (it|them|there|those|these|that) /.test(s);
   if (set || (rel && refersBack)) understood = true;
   // Words the parser doesn't know ("evicted", "pizza", "landlords") with a place but no measure go to

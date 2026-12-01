@@ -53,6 +53,8 @@ export const CASES: Case[] = [
   building("who owns 350 5th ave", "building"),
   building("who is the landlord of stuyvesant town", "building"),
   building("bedbugs at 1 stuyvesant oval", "building"),
+  building("any bedbugs at 350 5th ave", "building", "lane-bedbug", undefined, "QA-336"),
+  building("how many evictions at 350 5th ave", "building", "lane-evict"),
   building("heat complaints at 350 5th ave", "building"),
   building("is 1 stuyvesant oval a good building to rent", "building"),
   building("when was the empire state building sold", "building"),
@@ -254,6 +256,8 @@ export const CASES: Case[] = [
   rank("most expensive neighborhoods", "rank", "rent|sale"),
 
   // Places side by side.
+  compare("which is safer, williamsburg or bushwick", "compare", "nypd", "bushwick", "QA-335"),
+  compare("is astoria or harlem quieter", "compare", "311x", "harlem"),
   compare("astoria vs long island city", "compare", undefined, "astoria"),
   compare("compare bushwick and williamsburg", "compare", undefined, "bushwick"),
   compare("Astoria vs Harlem for rent and safety", "compare", "rent|nypd|safe", "astoria", "QA-332"),
@@ -333,6 +337,8 @@ export const CASES: Case[] = [
   unread("the", "unread|say"),
 
   // Misspellings, nicknames and shorthand.
+  messy("rats in willamsburg", "area|compare|verdict", "rodents|rats", "williamsburg", "QA-337"),
+  messy("noise in astorria", "area|compare|verdict", "311x", "astoria"),
   messy("bedstuy rats", "area|verdict|compare", "rodent|311", "bed stuy"),
   messy("wiliamsburg rent", "area|verdict|compare|place", "rent", "williamsburg"),
   messy("brookyln rent", "area|verdict|compare|rank|place", "rent", "brooklyn"),
