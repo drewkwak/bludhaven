@@ -632,7 +632,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       </div>
       <div {...stylex.props(s.phoneBtns)}>
         {simple ? null : <TextButton sx={s.loc} onClick={() => nav({ rail: true }, { push: true })}>Layers</TextButton>}
-        <TextButton sx={s.loc} aria-label="Use my location" onClick={() => locate(places, onPlace, setNote, input)}>Near me</TextButton>
+        <TextButton sx={s.loc} aria-label="Open the report for where I am" onClick={() => locate(places, onPlace, setNote, input)}>My area</TextButton>
         {chip}
       </div>
       <div {...stylex.props(s.meta)}>

@@ -47,7 +47,7 @@ export function contentSecurityPolicy(nonce: string, https: boolean): string {
 export function applySecurityHeaders(h: Headers, { https, nonce }: { https: boolean; nonce?: string }): void {
   h.set("x-content-type-options", "nosniff");
   h.set("referrer-policy", "strict-origin-when-cross-origin");
-  // Geolocation is the only powerful feature the app uses ("Near me").
+  // Geolocation is the only powerful feature the app uses (Near me on the map and in lists, My area in the header).
   h.set("permissions-policy", "geolocation=(self), camera=(), microphone=(), payment=(), usb=(), interest-cohort=(), browsing-topics=()");
   if (https) h.set("strict-transport-security", "max-age=63072000; includeSubDomains");
   // A response that brings its own policy (the ops report) keeps it.
