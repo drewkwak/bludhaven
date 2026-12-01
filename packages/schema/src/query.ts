@@ -1,7 +1,7 @@
 // C11: the view grammar (ADR 0015). A question is entities × measures × an operation, with a time
 // and a normalization. It rides in the C7 search as `op`, `e`, `m`, `t` and `norm`; bad values
 // fall back to nothing and never throw, like the rest of C7.
-import { LAYER_RE, whereStep, type ViewSearch } from "./search";
+import { LAYER_RE, MAX_SEL, whereStep, type ViewSearch } from "./search";
 
 /** Area kinds, finest first. zip and nta are siblings: neither nests in the other. */
 export const GRAINS = ["lot", "tract", "nta", "zip", "borough", "city"] as const;
@@ -74,7 +74,7 @@ export interface MeasureMeta {
 export const OP_ENTITIES: Record<Op, [number, number]> = {
   map: [0, 1],
   profile: [1, 1],
-  compare: [2, 5],
+  compare: [2, 9],
   trend: [1, 4],
   rank: [0, 1],
   relate: [0, 1],
@@ -260,7 +260,7 @@ export function queryOf(s: ViewSearch): Query {
         : { kind: "latest" };
   const base = { time, norm: { kind: "raw" } as Norm };
   const sel = s.sel.map((x) => parseEntity(x)).filter((x): x is EntityRef => !!x && x.kind !== "set");
-  if (sel.length >= 2) return { ...base, op: "compare", entities: sel.slice(0, 4), measures: [m] };
+  if (sel.length >= 2) return { ...base, op: "compare", entities: sel.slice(0, MAX_SEL), measures: [m] };
   const w = whereStep(s.steps);
   if (w)
     return {

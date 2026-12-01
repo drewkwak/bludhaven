@@ -189,6 +189,9 @@ export const CASES: Case[] = [
 
   // Free help: the Help layer, on the kind asked, at the place asked.
   help("food pantry near me", "help", "food"),
+  help("public restrooms near Union Square", "help", "restrooms.*hn=Union%20Square(&| |$)", undefined, "QA-334"),
+  help("free wifi near bryant park", "help", "wifi.*hn=Bryant"),
+  help("food pantry near flushing", "help", "food.*hn=Flushing-Willets"),
   help("soup kitchen in bushwick", "help", "food"),
   help("free food in the bronx", "help", "food"),
   help("i'm hungry", "help", "food"),

@@ -123,21 +123,25 @@ export async function helpHref(
   opts: {
     here?: string;
     view?: { zoom: number; lat: number; lon: number };
-    areaAt?: (q: string) => { lon: number; lat: number; zoom: number; name?: string } | undefined;
+    areaAt?: (q: string) => { lon: number; lat: number; zoom: number; name?: string; holds?: (lon: number, lat: number) => boolean } | undefined;
     /** The reader's position, asked only for "near me". */
     whereAmI?: () => Promise<{ lon: number; lat: number } | undefined>;
   } = {},
 ): Promise<string> {
   // A neighborhood, ZIP or borough first: "in Flushing" is the neighborhood, not a building on
   // Flushing Avenue from the place-name index.
+  // But a landmark the neighborhood is named after in part, and holds, is the point asked "near"
+  // ("near Union Square" is the park, not the middle of Midtown South-Flatiron-Union Square).
   const area = opts.areaAt?.(q);
-  if (area) return helpMapHref(kinds, area);
-  if (boot.root.datasets.placenames) {
-    const names = await import("./namedPlaces");
-    const index = await names.loadNames(boot).catch(() => undefined);
-    const named = index ? names.namedPlaceOf(q, index) : undefined;
-    if (named) return helpMapHref(kinds, { lon: named.place.x, lat: named.place.y, zoom: 15.5, name: named.name });
-  }
+  const named = boot.root.datasets.placenames
+    ? await import("./namedPlaces").then(async (names) => {
+        const index = await names.loadNames(boot).catch(() => undefined);
+        return index ? names.namedPlaceOf(q, index) : undefined;
+      })
+    : undefined;
+  const landmark = !!named && !!area?.name?.includes("-") && /\b(near|by|around|close to|next to|at)\b/i.test(q) && !!area.holds?.(named.place.x, named.place.y);
+  if (area && !landmark) return helpMapHref(kinds, area);
+  if (named) return helpMapHref(kinds, { lon: named.place.x, lat: named.place.y, zoom: 15.5, name: named.name });
   const [{ parkPlace, cornerOf }, { addressAt }] = await Promise.all([import("./parkPlace"), import("./addresses")]);
   const typed = parkPlace(q) ?? addressAt(q);
   const written = typed && (/^\s*\d/.test(typed) || cornerOf(typed)) ? typed : undefined;

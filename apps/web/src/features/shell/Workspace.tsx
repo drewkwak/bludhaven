@@ -13,7 +13,7 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { TextButton } from "@bludhaven/ui";
-import { fillHeadline, NO_VALUE, parseSearch, parseSel, restoreSearch, serializeQuery, serializeSearch, whereStep, type AskVia, type ViewSearch } from "@bludhaven/schema";
+import { fillHeadline, MAX_SEL, NO_VALUE, parseSearch, parseSel, restoreSearch, serializeQuery, serializeSearch, whereStep, type AskVia, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, loadPlaces, prefetchNeighbors, useAsync, type Places } from "../../lib/data";
 import { eventFrame, frameFits } from "../../lib/eventFrame";
@@ -441,10 +441,9 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     const q = search.q;
     if (!compared || !q || !places || !search.sel.every((x) => x.startsWith("nta:"))) return;
     let live = true;
-    void import("../../lib/parse").then(({ parseQuestion }) => {
-      const whole = parseQuestion(q, places).compareWhole;
-      if (!live || !whole || !compared.every((id) => whole.some((g) => g.ids.includes(id)))) return;
-      setHighlight(new Set(whole.flatMap((g) => g.ids)));
+    void import("../../lib/parse").then(({ wholeOf }) => {
+      const whole = wholeOf(q, places, compared);
+      if (live && whole) setHighlight(new Set(whole.flatMap((g) => g.ids)));
     });
     return () => {
       live = false;
@@ -916,8 +915,9 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   // In simple mode an answer about named neighborhoods ("is Astoria noisy at night") frames and
   // outlines them on the map, so the place is plain to see without picking it (QA-128).
   // "The city" an answer is set against (a place verdict: Midtown against the typical neighborhood) is not framed.
-  const answerEs = simple && !search.focus && search.query ? search.query.entities.filter((e) => e.kind !== "city") : undefined;
-  const answerAtKey = answerEs?.length && answerEs.length <= 4 && answerEs.every((e) => e.kind === "nta") ? `nta:${answerEs.map((e) => e.id).join("+")}` : undefined;
+  // A comparison of neighborhoods frames them in either mode, so "Astoria vs Harlem" isn't left citywide.
+  const answerEs = (simple || search.query?.op === "compare") && !search.focus && search.query ? search.query.entities.filter((e) => e.kind !== "city") : undefined;
+  const answerAtKey = answerEs?.length && answerEs.length <= MAX_SEL && answerEs.every((e) => e.kind === "nta") ? `nta:${answerEs.map((e) => e.id).join("+")}` : undefined;
   const answerAt = useMemo(() => (answerAtKey ? parseFocus(answerAtKey, places) : undefined), [answerAtKey, places]);
   // Follow-ups: the questions asked before stay above the answer as a short thread,
   // and the box under it asks the next one about the same place (lib/followup, features/ask/FollowUp).

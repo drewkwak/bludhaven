@@ -33,9 +33,9 @@ describe("compare by name", () => {
   test("aliases and a longer name don't also match its shorter part", () => {
     expect(parseQuestion("rent in east harlem versus lic", places).compare?.map((x) => x.id)).toEqual(["MN1101", "QN0201"]);
   });
-  test("too many parts: the first part of each name", () => {
+  test("every part of each name while they fit in a selection (ADR 0036)", () => {
     const ids = parseQuestion("bushwick vs bed stuy vs astoria", places).compare?.map((x) => x.id);
-    expect(ids).toEqual(["BK0401", "BK0301", "QN0101"]);
+    expect(ids).toEqual(["BK0401", "BK0402", "BK0301", "BK0302", "QN0101", "QN0102"]);
   });
   test("one place or no compare word is not a compare", () => {
     expect(parseQuestion("astoria vs the city", places).compare).toBeUndefined();
@@ -203,7 +203,7 @@ test("a record word after a measure is that measure's, not a second one", () => 
   expect(parseQuestion("rats and noise complaints in Bushwick", places).measures?.length).toBe(2);
 });
 
-test("a compare keeps each named place whole, past the parts its entities carry (QA-332)", () => {
+test("a compare keeps each named place whole, every part selected (QA-332)", () => {
   const places = {
     tract: {},
     nta: {
@@ -218,7 +218,7 @@ test("a compare keeps each named place whole, past the parts its entities carry 
     zip: {},
   } as unknown as Parameters<typeof parseQuestion>[1];
   const p = parseQuestion("Astoria vs Harlem for rent and safety", places);
-  expect(p.compare?.map((x) => x.id)).toEqual(["QN0101", "MN1001"]);
+  expect(p.compare?.map((x) => x.id)).toEqual(["QN0101", "QN0102", "QN0103", "QN0104", "MN1001", "MN1002"]);
   expect(p.compareWhole).toEqual([
     { name: "Astoria", ids: ["QN0101", "QN0102", "QN0103", "QN0104"] },
     { name: "Harlem", ids: ["MN1001", "MN1002"] },
