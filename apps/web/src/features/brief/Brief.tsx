@@ -35,7 +35,7 @@ function Intro({ datasets, help, alone = false }: { datasets: number; help: bool
         <span>New here</span>
         <button type="button" onClick={() => { try { localStorage.setItem(INTRO_KEY, "1"); } catch { /* storage off */ } introSubs.forEach((f) => f()); }} {...stylex.props(s.link)}>Hide</button>
       </div>
-      <p {...stylex.props(s.introH)}>Every public record about a New York City place, on one map.</p>
+      <h2 {...stylex.props(s.introH)}>Every public record about a New York City place, on one map.</h2>
       <p {...stylex.props(s.introP)}>Rent, housing violations, 311, crime, schools and {datasets > 20 ? `${Math.floor(datasets / 10) * 10}+` : "more"} city datasets. Type a place or a question above, or try one:</p>
       <ul {...stylex.props(s.list)}>
         {(help ? [...TRY, TRY_HELP] : TRY).map(([q, what]) => (
