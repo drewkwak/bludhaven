@@ -79,8 +79,12 @@ function lighthouse(url: string, desktop: boolean) {
   };
 }
 
+/** How far the current browse got, so one that runs out of time says where. */
+let at = "";
+
 /** Console errors, uncaught exceptions and failed requests while the page loads, the map starts and the page scrolls. */
 async function browse(path: string, desktop: boolean) {
+  at = "launch";
   const browser = await chromium.launch({ args: ["--disable-dev-shm-usage"] });
   const found: string[] = [];
   try {
@@ -95,8 +99,14 @@ async function browse(path: string, desktop: boolean) {
     p.on("response", (r) => {
       if (r.status() >= 400) found.push(`HTTP ${r.status()}: ${r.url()}`);
     });
-    await p.goto(origin + path, { waitUntil: "load", timeout: 90_000 });
+    // The HTML and its scripts, not every image and worker: on a CI runner "load" on a building page
+    // could take over the whole 2 minutes, so the browse never got to the map or the scroll.
+    at = "open";
+    await p.goto(origin + path, { waitUntil: "domcontentloaded", timeout: 45_000 });
+    at = "load";
+    await p.waitForLoadState("load", { timeout: 15_000 }).catch(() => {});
     await p.waitForTimeout(4000);
+    at = "map";
     // Reach for the map (it starts on intent), then scroll the page.
     const stage = p.getByRole("application").first();
     if (await stage.isVisible().catch(() => false)) {
@@ -104,6 +114,7 @@ async function browse(path: string, desktop: boolean) {
       else await stage.tap({ timeout: 5000 }).catch(() => {});
     }
     await p.waitForTimeout(4000);
+    at = "scroll";
     for (let i = 0; i < 4; i++) {
       await p.mouse.wheel(0, 900);
       await p.waitForTimeout(700);
@@ -112,6 +123,7 @@ async function browse(path: string, desktop: boolean) {
   } catch (e) {
     found.push(`audit: ${String(e).slice(0, 300)}`);
   } finally {
+    at = "close";
     await browser.close();
   }
   return [...new Set(found)];
@@ -132,7 +144,7 @@ for (const desktop of forms) {
     const lh = lighthouse(origin + path, desktop);
     const seen = await Promise.race([
       browse(path, desktop),
-      new Promise<string[]>((done) => setTimeout(() => done(["audit: the browse took over 2 minutes"]), 120_000)),
+      new Promise<string[]>((done) => setTimeout(() => done([`audit: the browse took over 2 minutes (stuck at ${at})`]), 120_000)),
     ]);
     rows.push(`| ${name} | ${form} | ${lh.scores} | ${lh.errors.length} | ${seen.length} |`);
     console.log(`  ${lh.perf}`);
