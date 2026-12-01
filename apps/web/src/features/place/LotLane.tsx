@@ -27,14 +27,19 @@ const per100 = (n: number, u: number) => (n * 100) / u;
 const rate = (v: number) => (v === 0 ? "0" : v < 1 ? v.toFixed(2) : v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString("en-US"));
 
 export function LotLane({ bbl, lane, q = "", boot, ask }: { bbl: string; lane: string; q?: string; boot: Boot; ask?: (q: string) => void }) {
-  const meta = BUILDING_LANES.find((l) => l.key === lane) ?? { key: lane, label: "Records", group: "", source: "the city" };
+  const lanes = BUILDING_LANES.find((l) => l.key === lane) ?? { key: lane, label: "Records", group: "", source: "the city" };
+  // Bedbugs count the apartments owners reported infested, as the building verdict does: a filing is
+  // a yearly report made whether or not any were found, so a count of filings reads as infestations.
+  const units = lane === "bedbug";
+  const meta = units ? { ...lanes, label: "Apartments reported with bedbugs" } : lanes;
+  const series = units ? "bedbug.units" : lane;
   const d = useAsync(async () => {
     const m = await loadManifest(boot.root, boot.datasets, "buildings");
     const block = m?.files?.lots ? await pubJson<BlockFile>(`${m.files.lots}${blockOf(bbl)}.json`).catch(() => null) : null;
     if (!block) return null;
     const to = new Date().getFullYear();
-    return laneYears(block.lots, bbl, lane, to - (YEARS - 1), to) ?? null;
-  }, [bbl, lane]).data;
+    return laneYears(block.lots, bbl, series, to - (YEARS - 1), to) ?? null;
+  }, [bbl, series]).data;
   const what = lowerName(meta.label);
   // The building as asked ("1 Stuyvesant Oval"), not the tax lot's first address ("240 1st Avenue").
   const typed = addressesIn(q, 1)[0] ?? namedBuilding(q);
@@ -57,7 +62,7 @@ export function LotLane({ bbl, lane, q = "", boot, ask }: { bbl: string; lane: s
       ) : `${meta.label} at ${here}`}
       lede={d === undefined ? "Reading the building's records…" : d === null ? "The building records for this block aren't published yet."
         : <>Each year's {what} on the lot from {first}, from {meta.group === "Housing code" ? "HPD" : "the city's"} records (source {meta.source}){alone ? <>. No other building with homes shares its tax block, so there is no block to compare it with{homes ? `; it has ${count(homes)} homes` : ""}.</> : <>, against the other {count(d.blockLots)} buildings with homes on the tax block ({count(d.blockUnits)} homes){homes ? `; this one has ${count(homes)}` : ""}. Per 100 homes.</>}</>}
-      note={d ? `Records, not verified events.${lane === "evict" ? " Evictions: marshal-executed, from 2017." : ""}${lane === "bedbug" ? " A filing is an owner's yearly bedbug report for one building on the lot, made whether or not bedbugs were found; the apartments with bedbugs are the count inside it." : ""}` : undefined}
+      note={d ? `Records, not verified events.${lane === "evict" ? " Evictions: marshal-executed, from 2017." : ""}${units ? " From the owner's yearly bedbug report for each building on the lot, which counts the apartments found with bedbugs." : ""}` : undefined}
       next={ask ? [{ label: "Is this a good building to rent in?", go: () => ask("is this a good building to rent in") }, { label: "Does this landlord have a lot of violations?", go: () => ask("does this landlord have a lot of violations") }] : undefined}
     >
       {d ? (
