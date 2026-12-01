@@ -1,6 +1,6 @@
-import { expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { HELP_KINDS } from "@bludhaven/schema/help";
-import { ASKABLE, helpKindsOf, helpMapHref, nearMe, roughly } from "../src/lib/helpAsk";
+import { ASKABLE, helpKindsOf, helpMapHref, nearMe, roughly, helpAlone } from "../src/lib/helpAsk";
 import { kindsFromHash } from "../src/lib/help";
 
 test("every Help kind can be asked for, and the link opens on those kinds", () => {
@@ -60,6 +60,13 @@ test("near me, and the layer's link", () => {
   expect(helpMapHref(["food", "shelter"], { lon: -73.9772, lat: 40.7527 })).toBe(
     "/?explore=1&layers=boro,help&z=15.50/40.7527/-73.9772#hk=food,shelter",
   );
+});
+
+describe("help with no kind named", () => {
+  test("bare help asks for every kind", () => {
+    for (const t of ["help", "I need help", "free help near me", "where can I get help?"]) expect(helpAlone(t)).toBe(true);
+    for (const t of ["help me find rent in Astoria", "helpful landlords", "help desk inc"]) expect(helpAlone(t)).toBe(false);
+  });
 });
 
 test("free help asks for every kind, and its link leaves the kinds unfiltered", () => {

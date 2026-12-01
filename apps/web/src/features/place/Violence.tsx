@@ -135,6 +135,16 @@ export function Violence({
                 </span>
                 <span {...stylex.props(s.val)}>{monthOf(r.m)}</span>
               </button>
+              {mk.open === i ? (
+                <div {...stylex.props(s.record)}>
+                  <p {...stylex.props(s.recordLine)}>
+                    {monthOf(r.m)}{t === "shooting" ? (r.f ? ", fatal" : ", not fatal") : ""}{r.v && r.v > 1 ? `, ${count(r.v)} people shot` : ""}.
+                  </p>
+                  <p {...stylex.props(s.recordLine)}>
+                    {[placeOf(r), r.nta ? places?.nta[r.nta]?.[0] : undefined, r.pct ? `NYPD precinct ${r.pct}` : undefined, r.tract && places?.tract[r.tract] ? places.tract[r.tract]![0] : undefined].filter(Boolean).join(" · ")}
+                  </p>
+                </div>
+              ) : null}
             </li>
           ))}
         </ol>

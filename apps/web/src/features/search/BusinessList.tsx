@@ -61,7 +61,8 @@ export async function nameMatch(q: string, files: BusinessFiles, understood = fa
     // word of the question that starts a name is not a pick (QA-193).
     if ((QUESTION.test(q) || understood) && b.rest > 0) return null;
     if (b.whole) return { id: b.id };
-    return b.named && b.branches > 1
+    // "Which location?" only when the name is typed in full: "help" is no pick of "Help Desk Inc" (QA-326).
+    return b.named && b.rest === 0 && b.branches > 1
       ? { which: `${businessTitle(b.name)} has ${b.branches} locations. Pick one from the list, or add a street or borough.` }
       : null;
   });

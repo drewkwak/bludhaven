@@ -83,6 +83,10 @@ export function helpKindsOf(q: string): HelpKind[] {
   return out;
 }
 
+/** "Help", "I need help", "free help near me": help of any kind, asked with no kind named. */
+export const helpAlone = (q: string) =>
+  /^\s*(?:(?:i|we) (?:need|want) |where (?:can i|to) (?:get|find) |get |find )?(?:some )?(?:free )?(?:help|assistance|services|resources)(?: near (?:me|here)| nearby| around here)?\s*[?.!]*\s*$/i.test(q);
+
 /** "near me", "nearby", "around here", "close to me". */
 export const nearMe = (q: string) =>
   /\b(near (me|here|us)|nearby|around (me|here|us)|close (to me|by)|closest|nearest)\b/i.test(q);

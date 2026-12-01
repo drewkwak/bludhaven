@@ -44,7 +44,7 @@ import type { Nav } from "../shell/Workspace";
 import { pageLoad } from "../../lib/pageLoad";
 import { parkHref, parkingQuestion, CURB_MAP_HREF } from "../../lib/parkAsk";
 import { restroomHref } from "../../lib/restroomAsk";
-import { browserPosition, helpHref, helpKindsOf, nearMe } from "../../lib/helpAsk";
+import { browserPosition, helpAlone, helpHref, helpKindsOf, nearMe } from "../../lib/helpAsk";
 import { studyHref } from "../studies/cards";
 import { studyAsked } from "../studies/asked";
 import { addRecent, useRecent } from "../../lib/recent";
@@ -204,9 +204,11 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     // or address reading of the words (QA-240, QA-243). From a building page, at that building (QA-244).
     // "Food pantry near me", "soup kitchen in Bushwick", "bathroom near Union Square": the Help layer
     // filtered to what was asked, at the place named, at the reader for "near me", or where the map is.
+    // "Help", "I need help": the Help layer with every kind on (an empty list is all of them).
     const helpKinds = helpKindsOf(text);
+    const anyHelp = !helpKinds.length && helpAlone(text);
     const helpOn = !!boot.root.datasets.help;
-    if (helpKinds.length && (helpOn || (boot.root.datasets.restrooms && helpKinds.every((k) => k === "restrooms")))) {
+    if ((helpKinds.length || anyHelp) && (helpOn || (boot.root.datasets.restrooms && helpKinds.every((k) => k === "restrooms")))) {
       trackQuestion("parse", text);
       setNote(nearMe(text) ? "Finding where you are…" : "Finding help nearby…");
       // A neighborhood, ZIP or borough the question names, at its middle.
@@ -403,7 +405,15 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
       }
       return showPeople();
     }
+    // A kind of place in an area ("laundromats in Astoria", "libraries near Grand Central", "parks in
+    // the Bronx"): the places themselves, as numbered dots with a card each (lib/kindPlaces), when the
+    // words name no measure the map draws.
+    if (!p.compare && !p.patch.layers?.some((l) => l !== "boro" && l !== "rent")) {
+      const k = await import("../../lib/kindPlaces").then((m) => (m.kindWords(text) ? m.kindMatch(text, boot) : undefined)).catch(() => undefined);
+      if (k) { setNote(null); return onAsk(text.trim()); }
+    }
     // A kind of business ("smoke shops in Bed-Stuy", "laundromats"): its licensed businesses as dots,
+    // listed with cards when an area is named,
     // from the businesses index with no model call, so it answers at Ask's daily limit too (QA-187).
     // "Who is the landlord of …" asks who, not for a kind of business ("Landlord or Real Estate
     // Agent" licenses), so it goes on to Ask's owner answer (QA-210).
@@ -419,6 +429,8 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
         const nameIndex = await names.loadNames(boot).catch(() => undefined);
         return kindAsked(nameIndex ? names.withoutNames(text, nameIndex) : text, index.kinds);
       })().catch(() => undefined);
+      // In an area ("laundromats in Astoria"): the places themselves as numbered dots with cards (lib/kindPlaces).
+      if (kind && (p.place || /\b(near|around|close to)\b/i.test(text))) { setNote(null); return onAsk(text.trim()); }
       if (kind) {
         trackQuestion("parse", text);
         setNote(null);
@@ -480,6 +492,9 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
         ...(p.patch.dollars ? { dollars: p.patch.dollars } : {}), level: "tract" }, { push: true, fresh: true });
     }
     if (!p.understood) {
+      // Keyboard mashing ("asdfgh") is no question: say so, with what the box reads, and no written answer.
+      const { isNonsense, NONSENSE_NOTE } = await import("../../lib/nonsense");
+      if (!p.place && isNonsense(text)) return setNote(NONSENSE_NOTE);
       setNote(null);
       return onAsk(text.trim());
     }

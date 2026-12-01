@@ -415,6 +415,23 @@ export function restaurantQuery(q: string, s: Pick<ViewSearch, "sel" | "focus">)
   const e = /\b(near me|nearby|around me|here|this (place|area|neighbou?rhood|tract)|my (area|neighbou?rhood|block))\b/i.test(q) ? profileEntity(s) : undefined;
   return { op: "records", entities: [e ?? { kind: "city", id: "nyc" }], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "restaurants", cat }] };
 }
+/**
+ * "Laundromats in Astoria", "libraries near Grand Central": a kind of place in an area, as numbered
+ * dots (features/place/KindPlaces). The area is the neighborhood, borough or tract named, the one on
+ * screen for "near me", or a spot the panel reads from the question.
+ */
+export async function kindPlacesQuery(q: string, c: { search: Pick<ViewSearch, "sel" | "focus">; boot: Boot }): Promise<Query | undefined> {
+  const { kindMatch } = await import("./kindPlaces");
+  const m = await kindMatch(q, c.boot);
+  if (!m) return undefined;
+  const geo = await loadManifest(c.boot.root, c.boot.datasets, "geo");
+  const p = geo?.files?.places ? parseQuestion(q, await loadPlaces(geo)).place : undefined;
+  const here = !p && /\b(near me|nearby|around me|around here|here|my (area|neighbou?rhood|block))\b/i.test(q) ? profileEntity(c.search) : undefined;
+  const entities: EntityRef[] = p?.kind === "nta" ? p.id.split("+").slice(0, 4).map((id) => ({ kind: "nta" as const, id }))
+    : p?.kind === "borough" || p?.kind === "tract" ? [{ kind: p.kind, id: p.id }]
+    : here ? [here] : [{ kind: "city", id: "nyc" }];
+  return { op: "records", entities, time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "kinds", cat: `${m.source}-${m.key}`.slice(0, 48) }] };
+}
 /** "Buildings with the most open violations": the buildings set's citywide top lots, by count or per home. */
 export const topLotsQuery = (q: string): Query | undefined => (topLotsAsked(q)
   ? { op: "rank", entities: [], time: { kind: "latest" }, norm: perHomeAsked(q) ? { kind: "per", denominator: "homes" } : { kind: "raw" }, measures: [{ dataset: "buildings", cat: "open" }] }
@@ -852,11 +869,17 @@ async function judgedWay(q: string, way: Trip, c: LocalCtx): Promise<{ kind: "qu
     if (nta && !ntas.includes(nta)) ntas.push(nta);
   }
   if (!ntas.length) return undefined;
-  const topic = placeVerdictQuestion(q)?.key === "safety" ? "safe" : (placeVerdictQuestion(q)?.key ?? "safe");
-  const names = ntas.map((id) => places.nta[id]![0]);
-  const asked = names.length > 1 ? `is ${names.join(" vs ")} ${topic}` : `is ${names[0]} ${topic}`;
-  const r = await localRoute(asked, c);
-  return r?.kind === "query" ? r : undefined;
+  // The judgment itself, built straight from the neighborhoods: rewording it as "is A vs B safe" and
+  // reading that back lost the places for long official names (QA-303).
+  const t = placeVerdictQuestion(q) ?? placeVerdictQuestion("is it safe");
+  if (!t || (t.key !== "rent" && !c.boot.root.datasets.acs) || !t.measures.some((m) => c.boot.root.datasets[m.dataset])) return undefined;
+  return {
+    kind: "query",
+    query: {
+      op: "compare", entities: [...ntas.slice(0, 4).map((id): EntityRef => ({ kind: "nta", id })), { kind: "city", id: "nyc" }],
+      time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures: t.measures.map(({ dataset, cat }) => (cat ? { dataset, cat } : { dataset })),
+    },
+  };
 }
 
 /** The neighborhood a place known by its name is in ("Grand Central" is in Midtown). */
@@ -1009,6 +1032,8 @@ async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focu
   if (tl) return { kind: "query", query: tl };
   const food = c.boot.root.datasets.restaurants ? restaurantQuery(q, c.search) : undefined;
   if (food) return { kind: "query", query: food };
+  const kinds = await kindPlacesQuery(q, c).catch(() => undefined);
+  if (kinds) return { kind: "query", query: kinds };
   const rq = c.boot.root.datasets["311x"] && responseAsked(q) ? responseQuery(q, await categoriesOf(c.boot, "311x").catch(() => [])) : undefined;
   if (rq) return { kind: "query", query: rq };
   const rel = c.boot.root.datasets.rent && c.boot.root.datasets.pluto ? relateRentQuery(q) : undefined;
@@ -1025,7 +1050,13 @@ async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focu
     return { kind: "query", query: e ? { ...camQ, entities: [e] } : camQ };
   }
   const xq = c.boot.root.datasets.intersections ? intersectionQuery(q) : undefined;
-  if (xq) return { kind: "query", query: xq };
+  if (xq) {
+    // A named neighborhood ("in Bushwick") becomes the answer's place, as with crime records.
+    const geo = xq.entities.length ? undefined : await loadManifest(c.boot.root, c.boot.datasets, "geo").catch(() => undefined);
+    const p = geo?.files?.places ? parseQuestion(q, await loadPlaces(geo)).place : undefined;
+    const hood: EntityRef[] = p?.kind === "nta" ? p.id.split("+").slice(0, 4).map((id) => ({ kind: "nta" as const, id })) : [];
+    return { kind: "query", query: hood.length ? { ...xq, entities: hood } : xq };
+  }
   // "Hottest neighborhoods" is a temperature question; the environment set has only heat vulnerability.
   const hot = c.boot.root.datasets.ehdp && /\b(hottest|hotter|coolest|cooler|surface temp\w*)\b/i.test(q) ? await healthQuery(q, c.boot).catch(() => undefined) : undefined;
   if (hot) return { kind: "query", query: hot };

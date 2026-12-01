@@ -3,7 +3,7 @@
 // hands the map its own reading: values per tract, neighborhood or ZIP (air quality by district,
 // a safety score), or points (intersections). Without it the map kept showing rent under an
 // answer about something else.
-import { useContext, useEffect } from "react";
+import { useContext, useEffect, useState } from "react";
 import { AnswerHover, AnswerMap, AnswerMarks, type AnswerPaint, type PaintInput } from "./answerMap";
 import type { Frame } from "./view";
 
@@ -89,26 +89,35 @@ export function useRowHover() {
 
 /**
  * Props for row `i` of a list drawn as numbered marks (a "marks" paint): pointing at the row lights
- * its mark, clicking flies the map to it, and a mark lit or picked on the map lights the row and
- * brings it into view. `lit` says whether to draw the row lit.
+ * its mark, clicking flies the map to it and opens the row's own record below it, and a mark lit or
+ * picked on the map lights the row, opens its record and brings it to the middle of the list, clear of
+ * the follow-up box. `lit` says whether to draw the row lit; `open` is the row whose record shows.
  */
 export function useMarkRow() {
   const mk = useContext(AnswerMarks);
+  // The row whose record is open below it: the one last picked, here or on the map.
+  const [open, setOpen] = useState<number | null>(null);
   useEffect(() => () => mk.light(null), [mk.light]);
   useEffect(() => {
-    if (mk.picked?.from !== "map") return;
-    document.getElementById(`mark-row-${mk.picked.i}`)?.scrollIntoView({ block: "nearest" });
+    if (!mk.picked) return;
+    setOpen(mk.picked.i);
+    if (mk.picked.from !== "map") return;
+    // After the record opens, so the row and its record sit together mid-list.
+    requestAnimationFrame(() => document.getElementById(`mark-row-${mk.picked!.i}`)?.scrollIntoView({ block: "center" }));
   }, [mk.picked]);
   return {
     lit: mk.lit,
+    open,
     row: (i: number) => ({
       id: `mark-row-${i}`,
       onPointerEnter: () => mk.light(i),
       onPointerLeave: () => mk.light(null),
       onFocus: () => mk.light(i),
       onBlur: () => mk.light(null),
-      onClick: () => mk.pick(i, "list"),
+      // A second click on an open row closes its record and leaves the map where it is.
+      onClick: () => (open === i ? setOpen(null) : mk.pick(i, "list")),
       "aria-current": mk.lit === i ? ("true" as const) : undefined,
+      "aria-expanded": open === i,
     }),
   };
 }

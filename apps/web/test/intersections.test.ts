@@ -12,6 +12,11 @@ describe("intersections", () => {
     expect(rankIntersections([a, b, c], 2021, "cyc")[0]!.row[0]).toBe("NORTHERN BOULEVARD");
     expect(rankIntersections([a, b, c], 2021, "severity", "BROOKLYN").length).toBe(1);
   });
+
+  test("a neighborhood keeps only its own corners", () => {
+    expect(rankIntersections([a, b, c], 2021, "severity", undefined, new Set(["QN0301", "QN0302"])).map((x) => x.row[0])).toEqual(["NORTHERN BOULEVARD"]);
+    expect(rankIntersections([a, b, c], 2021, "severity", undefined, new Set(["MN0101"]))).toEqual([]);
+  });
   test("names", () => {
     expect(boroughIn("Most dangerous intersections in Queens")).toBe("QUEENS");
     expect(boroughIn("worst intersections in staten island")).toBe("STATEN ISLAND");

@@ -117,12 +117,12 @@ test("a neighborhood picked from the 'which neighborhood' panel answers for it",
   await readsClean(page, "crime in Bushwick (East)");
 });
 
-test("a name that covers several neighborhoods reads all of them, by name", async ({ page }) => {
+test("a name that covers several neighborhoods reads as the one name people say", async ({ page }) => {
   await open(page, "/?explore=1");
   await mapReady(page);
   await commandLine(page).fill("Which restaurants in Bushwick are failing inspections?");
   await commandLine(page).press("Enter");
-  await expect(page.getByRole("complementary", { name: "Dossier" })).toContainText("Bushwick (West) and Bushwick (East)", { timeout: 30_000 });
+  await expect(page.getByRole("complementary", { name: "Dossier" })).toContainText("restaurant inspections · Bushwick", { timeout: 30_000 });
   await readsClean(page, "restaurants in Bushwick");
 });
 
