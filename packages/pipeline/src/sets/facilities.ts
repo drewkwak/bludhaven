@@ -1,4 +1,4 @@
-// bun pipeline sets:facilities. The city's Facilities Database (DCP's FacDB, NYC Open Data ji82-xba5)
+// bun pipeline sets:facilityplaces. The city's Facilities Database (DCP's FacDB, NYC Open Data ji82-xba5)
 // as named points, so "daycares in Crown Heights" or "senior centers in the Bronx" is answered with
 // the places themselves (lib/kindPlaces) instead of a shaded count by area. Kinds are the database's
 // own facility types, so a new type answers with no change in the app. Types that are someone's home
@@ -79,13 +79,13 @@ export async function buildFacilities() {
   const set = facilitySet(src.rows, src.stamp);
   if (set.rows.length < 5000) throw new Error(`facilities: only ${set.rows.length} rows, expected about 30,000`);
   const store = openStore();
-  const rel = await putHashed(store, "sets", "facilities", "json", JSON.stringify(set));
+  const rel = await putHashed(store, "sets", "facilityplaces", "json", JSON.stringify(set));
   const v = await publishDataset(store, {
-    dataset: "facilities",
+    dataset: "facilityplaces",
     refreshed_at: new Date().toISOString(),
-    source_updated_at: { facilities: src.stamp },
+    source_updated_at: { facilityplaces: src.stamp },
     watermark: null,
-    inputs: { facilities: FACDB },
+    inputs: { facilityplaces: FACDB },
     years: {},
     breaks: {},
     cubes: {},

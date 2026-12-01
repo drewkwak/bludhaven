@@ -148,8 +148,8 @@ async function planOf(text: string, env: RouteEnv) {
     : undefined;
   const biz = f?.index ? (await pubJson<BusinessIndex>(f.index).catch(() => undefined))?.kinds : undefined;
   // The city's facility types read as kinds too ("senior centers").
-  const fac = env.boot.root.datasets.facilities
-    ? (await loadManifest(env.boot.root, env.boot.datasets, "facilities").catch(() => undefined))?.files
+  const fac = env.boot.root.datasets.facilityplaces
+    ? (await loadManifest(env.boot.root, env.boot.datasets, "facilityplaces").catch(() => undefined))?.files
     : undefined;
   const facKinds = fac?.set ? (await pubJson<FacilitySet>(fac.set).catch(() => undefined))?.kinds : undefined;
   const kinds = allKinds(biz, facKinds);
@@ -482,7 +482,13 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
   const shown = shownPlace(search, places);
   const p = parseQuestion(text, places, shown);
   // "Who lives here", "ethnic makeup": the place's People here block (census race and origin).
-  if (CENSUS_RE.test(text) && !Object.keys(p.patch).length) {
+  // A time asked of it ("since 2015", "how has it changed") is said back: the census block is one
+  // five-year estimate, so there is no year-by-year change in who lives there to draw.
+  const timed = Object.keys(p.patch).length > 0 && Object.entries(p.patch).every(([k, v]) => k === "from" || k === "to" || (k === "lens" && v === "change"));
+  const sinceNote = timed
+    ? "Census race and income here are one five-year estimate, so there is no year-by-year change to show. This is the latest."
+    : undefined;
+  if (CENSUS_RE.test(text) && (!Object.keys(p.patch).length || timed)) {
     const named =
       p.place && p.place.kind !== "address" && p.place.kind !== "borough" ? `${p.place.kind}:${p.place.id}` : undefined;
     const open =
@@ -505,6 +511,7 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
         rule: "people",
         do: "people",
         track,
+        ...(sinceNote ? { note: sinceNote } : {}),
         landing: { rule: "people", do: "place", place: p.place!, patch: { q: text } },
       };
     if (open && (named || !search.sel.length)) {
@@ -513,6 +520,7 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
         rule: "people",
         do: "people",
         track,
+        ...(sinceNote ? { note: sinceNote } : {}),
         landing: {
           rule: "people",
           do: "nav",
@@ -520,7 +528,7 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
         },
       };
     }
-    return { rule: "people", do: "people", track };
+    return { rule: "people", do: "people", track, ...(sinceNote ? { note: sinceNote } : {}) };
   }
   // A kind of place in an area ("laundromats in Astoria", "libraries near Grand Central", "parks in
   // the Bronx"): the places themselves, as numbered dots with a card each (lib/kindPlaces), when the
