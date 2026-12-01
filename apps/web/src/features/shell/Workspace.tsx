@@ -1129,7 +1129,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
 }
 
 /** The phone sheet's lowered height, as in Sheet.tsx (StyleX needs it in this file too). */
-const PEEK = `min(${layout.sheetPeek}, calc(4 * ${layout.touch}))`;
+const PEEK = `min(${layout.sheetPeek}, calc(4 * ${layout.touch}), max(calc(2 * ${layout.touch}), calc(100dvh - 11 * ${layout.touch})))`;
 const fadeIn = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
 
 const STAGE_FLOOR = "auto minmax(max(24dvh, calc(340px - 24dvh)),1fr) minmax(0,auto)";
