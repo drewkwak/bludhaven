@@ -6,7 +6,6 @@
     "/b/$bbl": { "css": 0.5, "total": 0.5 },
     "/places": { "css": 0.5, "total": 0.5 },
     "/catalog": { "css": 0.5, "total": 0.5 },
-    "/changelog": { "css": 0.5, "total": 0.5 },
     "/o/$id": { "css": 0.5, "total": 0.5 },
     "/compare": { "css": 0.5, "total": 1 }
   }
