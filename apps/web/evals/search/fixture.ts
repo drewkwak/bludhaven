@@ -21,7 +21,14 @@ rmSync(to, { recursive: true, force: true });
 for (const p of ["manifest.json", ...core, ...used.values()]) {
   mkdirSync(dirname(join(to, p)), { recursive: true });
   // JSON without its spacing: the copy is committed.
-  if (p.endsWith(".json")) writeFileSync(join(to, p), JSON.stringify(JSON.parse(readFileSync(join(from, p), "utf8"))));
+  // Coordinates to 3 decimals (about 100 m): enough to place a search, and no exact spot in the repository.
+  if (p.endsWith(".json"))
+    writeFileSync(
+      join(to, p),
+      JSON.stringify(JSON.parse(readFileSync(join(from, p), "utf8")), (_, v) =>
+        typeof v === "number" && !Number.isInteger(v) ? Math.round(v * 1000) / 1000 : v,
+      ),
+    );
   else cpSync(join(from, p), join(to, p));
 }
 console.log(

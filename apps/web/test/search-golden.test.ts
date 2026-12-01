@@ -2,35 +2,35 @@
 // may turn a search that is answered right, or honestly, into a wrong one, or raise the share of
 // searches answered wrong. A search that gets better moves the floor up: run
 // `PUB_DIR=apps/web/evals/search/pub bun apps/web/evals/search/run.ts --baseline` and commit it.
-import { afterAll, beforeAll, expect, test } from "bun:test";
+// The list runs in its own process: the readers cache what they load (place names, the businesses
+// index), and another test's fixture loaded first in this one would change the answers.
+import { beforeAll, expect, test } from "bun:test";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CASES } from "../evals/search/cases";
-import { answerOf } from "../evals/search/answer";
-import { grade, type Graded } from "../evals/search/grade";
-import { loadEnv, stubFetch } from "../evals/search/harness";
-import { ADDRESSES } from "../evals/search/addresses";
 import floor from "../evals/search/baseline.json";
 
-const real = globalThis.fetch;
-const out: Graded[] = [];
-beforeAll(async () => {
-  const dir = join(import.meta.dir, "../evals/search/pub");
-  stubFetch(dir, ADDRESSES);
-  const env = await loadEnv(dir);
-  for (const c of CASES)
-    out.push(grade(c, await answerOf(c.q, env).catch(() => ({ kind: "say" as const, rule: "threw" })), env));
+type Row = { q: string; outcome: string; why: string };
+let out: Row[] = [];
+beforeAll(() => {
+  const file = join(mkdtempSync(join(tmpdir(), "search-list-")), "out.json");
+  const run = Bun.spawnSync(["bun", join(import.meta.dir, "../evals/search/run.ts")], {
+    env: { ...process.env, PUB_DIR: join(import.meta.dir, "../evals/search/pub"), OUT: file },
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  if (run.exitCode !== 0) throw new Error(run.stderr.toString());
+  out = JSON.parse(readFileSync(file, "utf8")) as Row[];
 }, 60_000);
-afterAll(() => {
-  globalThis.fetch = real;
-});
 
 const was = floor as Record<string, string>;
 const good = (o: string | undefined) => o === "right" || o === "honest";
 
 test("no search that was answered right or honestly gets worse", () => {
   const worse = out
-    .filter((g) => good(was[g.c.q]) && !good(g.outcome))
-    .map((g) => `${g.c.q}: was ${was[g.c.q]}, now ${g.outcome} (${g.why})`);
+    .filter((g) => good(was[g.q]) && !good(g.outcome))
+    .map((g) => `${g.q}: was ${was[g.q]}, now ${g.outcome} (${g.why})`);
   expect(worse).toEqual([]);
 });
 

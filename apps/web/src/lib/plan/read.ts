@@ -58,10 +58,49 @@ export interface ReadContext {
 
 /** Words of a business kind's label too general to name it alone ("retail", "dealer"). */
 const GENERAL = new Set([
-  "street", "avenue", "place", "square", "dealer", "retail", "business", "license", "service", "general", "vendor",
-  "store", "shop", "other", "industry", "contractor", "company", "individual", "provider", "misc", "products",
-  "home", "agency", "and", "the", "for", "with", "electronic", "electronics", "new", "permit", "temporary",
-  "center", "centre", "station", "complaint", "complaints", "law", "internet", "lot", "sales", "service", "services",
+  "street",
+  "avenue",
+  "place",
+  "square",
+  "dealer",
+  "retail",
+  "business",
+  "license",
+  "service",
+  "general",
+  "vendor",
+  "store",
+  "shop",
+  "other",
+  "industry",
+  "contractor",
+  "company",
+  "individual",
+  "provider",
+  "misc",
+  "products",
+  "home",
+  "agency",
+  "and",
+  "the",
+  "for",
+  "with",
+  "electronic",
+  "electronics",
+  "new",
+  "permit",
+  "temporary",
+  "center",
+  "centre",
+  "station",
+  "complaint",
+  "complaints",
+  "law",
+  "internet",
+  "lot",
+  "sales",
+  "service",
+  "services",
 ]);
 
 /** A phrase as a pattern that takes each word's plural. */
@@ -89,8 +128,10 @@ function linesOf(kinds: readonly KindEntry[] | undefined): Line[] {
       biz.push([phrase(ws.map(stem)), sense]);
       const own = ws.filter((w) => !GENERAL.has(w) || w === "station" || w === "center");
       if (own.length > 1 && own.length < ws.length) biz.push([phrase(own.map(stem)), sense]);
-      for (const w of ws) if (w.length > 3 && !GENERAL.has(w) && !GENERAL.has(stem(w))) biz.push([phrase([stem(w)]), sense]);
-      for (const [re, everyday] of KIND_WORDS) if (re.test(label.toLowerCase())) for (const e of everyday) biz.push([phrase(norm(e).split(" ")), sense]);
+      for (const w of ws)
+        if (w.length > 3 && !GENERAL.has(w) && !GENERAL.has(stem(w))) biz.push([phrase([stem(w)]), sense]);
+      for (const [re, everyday] of KIND_WORDS)
+        if (re.test(label.toLowerCase())) for (const e of everyday) biz.push([phrase(norm(e).split(" ")), sense]);
     }
     kindLines.set(kinds, biz);
   }
@@ -104,11 +145,18 @@ const TAIL: Line[] = [...ASKS, ...TIME, ...HEADS, ...RELS, ...GREETS, ...FILLER]
 function gazetteer(places: Places | undefined): Map<string, string> {
   const out = new Map<string, string>();
   for (const [a, b] of Object.entries(ALIASES)) out.set(norm(a), b);
-  for (const k of ["nyc", "new york", "new york city", "the city", "citywide", "city wide"]) out.set(k, "new york city");
+  for (const k of ["nyc", "new york", "new york city", "the city", "citywide", "city wide"])
+    out.set(k, "new york city");
   if (!places) return out;
   for (const [name] of Object.values(places.borough)) out.set(norm(name), norm(name));
   for (const [name] of Object.values(places.nta)) {
-    const parts = name.split(/-(?=[A-Z])/).flatMap((p) => [p, p.replace(/\s*\([^)]*\)/g, ""), p.replace(/\s*\([^)]*\)/g, "").replace(/\s+(North|South|East|West|Central)$/, "")]);
+    const parts = name
+      .split(/-(?=[A-Z])/)
+      .flatMap((p) => [
+        p,
+        p.replace(/\s*\([^)]*\)/g, ""),
+        p.replace(/\s*\([^)]*\)/g, "").replace(/\s+(North|South|East|West|Central)$/, ""),
+      ]);
     for (const p of [name, ...parts]) {
       const k = norm(p);
       if (k.length > 2 && !out.has(k)) out.set(k, k);
@@ -145,7 +193,9 @@ function mark(s: string, ts: Token[], senses: (Word["sense"] | undefined)[], re:
 }
 
 export function readPlan(text: string, ctx: ReadContext): Plan {
-  const gaz = gazetteers.get(ctx.places ?? NONE) ?? gazetteers.set(ctx.places ?? NONE, gazetteer(ctx.places)).get(ctx.places ?? NONE)!;
+  const gaz =
+    gazetteers.get(ctx.places ?? NONE) ??
+    gazetteers.set(ctx.places ?? NONE, gazetteer(ctx.places)).get(ctx.places ?? NONE)!;
   const lines = linesOf(ctx.kinds);
   let s = norm(text);
   let ts = tokens(s);
@@ -170,29 +220,43 @@ export function readPlan(text: string, ctx: ReadContext): Plan {
   for (let n = Math.min(6, ts.length); n >= 1; n--)
     for (let i = 0; i + n <= ts.length; i++) {
       if (senses.slice(i, i + n).some(Boolean)) continue;
-      const span = ts.slice(i, i + n).map((t) => t.w).join(" ");
+      const span = ts
+        .slice(i, i + n)
+        .map((t) => t.w)
+        .join(" ");
       const hood = gaz.get(span);
       // A landmark, park or named building, two words or more, or one long word ("Barclays").
-      const named = !hood && ctx.names && (n > 1 || span.length >= 6) && ctx.names.has(normName(span)) ? span : undefined;
+      const named =
+        !hood && ctx.names && (n > 1 || span.length >= 6) && ctx.names.has(normName(span)) ? span : undefined;
       const name = hood ?? named;
       if (name) for (let j = i; j < i + n; j++) senses[j] = { tag: "place", name };
     }
   for (const [re, sense] of [...lines, ...TAIL]) mark(padded, ts, senses, re, sense);
-  const words: Word[] = ts.map((t, i) => ({ w: t.w, ...(senses[i] ? { sense: senses[i] } : {}), ...(fixes[i] ? { fixed: fixes[i] } : {}) }));
+  const words: Word[] = ts.map((t, i) => ({
+    w: t.w,
+    ...(senses[i] ? { sense: senses[i] } : {}),
+    ...(fixes[i] ? { fixed: fixes[i] } : {}),
+  }));
   const subjects: Plan["subjects"] = [];
   const gaps: Plan["gaps"] = [];
   const asks: AskId[] = [];
   const places: string[] = [];
   for (const { sense } of words) {
     if (!sense) continue;
-    if (sense.tag === "subject" && !subjects.some((x) => x.id === sense.id && x.cat === sense.cat)) subjects.push(sense);
+    if (sense.tag === "subject" && !subjects.some((x) => x.id === sense.id && x.cat === sense.cat))
+      subjects.push(sense);
     else if (sense.tag === "gap" && !gaps.some((x) => x.id === sense.id)) gaps.push(sense);
     else if (sense.tag === "ask" && !asks.includes(sense.id)) asks.push(sense.id);
     else if (sense.tag === "place" && !places.includes(sense.name)) places.push(sense.name);
   }
   // A number alone is part of an address or a ZIP, which other steps read; one with letters ("8th") too.
   const unread = words.filter((w) => !w.sense && !/\d/.test(w.w)).map((w) => w.w);
-  const empty = !subjects.length && !gaps.length && !places.length && !asks.length && words.every((w) => !w.sense || ["greet", "filler", "rel", "head"].includes(w.sense.tag));
+  const empty =
+    !subjects.length &&
+    !gaps.length &&
+    !places.length &&
+    !asks.length &&
+    words.every((w) => !w.sense || ["greet", "filler", "rel", "head"].includes(w.sense.tag));
   return { words, subjects, asks, places, gaps, unread, empty, ...(fixed ? { fixed } : {}) };
 }
 
@@ -202,6 +266,9 @@ export function readPart(plan: Plan): string {
     .filter((w) => w.sense && w.sense.tag !== "gap")
     .map((w) => w.fixed ?? w.w)
     .join(" ")
-    .replace(/^(?:(?:in|near|of|for|on|at|the|a|an|and|is|are|my|from)\s+)+|(?:\s+(?:in|near|of|for|on|at|the|a|an|and|is|are|my|from))+$/g, "")
+    .replace(
+      /^(?:(?:in|near|of|for|on|at|the|a|an|and|is|are|my|from)\s+)+|(?:\s+(?:in|near|of|for|on|at|the|a|an|and|is|are|my|from))+$/g,
+      "",
+    )
     .trim();
 }

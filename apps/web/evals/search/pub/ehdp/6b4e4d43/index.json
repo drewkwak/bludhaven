@@ -1959,7 +1959,7 @@
     {
       "id": 2023,
       "name": "Fine particles (PM 2.5)",
-      "about": "Concentration of fine particles in the air. Fine particles are emitted by vehicles, building boilers, and other combustion — and are a major form of air pollution that harms health. Neighborhood sensors measure PM2.5 at the street-level, where people are most active. These sensors are designed to let us measure differences in air pollution over time and locations within New York City.",
+      "about": "Concentration of fine particles in the air. Fine particles are emitted by vehicles, building boilers, and other combustion \u2014 and are a major form of air pollution that harms health. Neighborhood sensors measure PM2.5 at the street-level, where people are most active. These sensors are designed to let us measure differences in air pollution over time and locations within New York City.",
       "measures": [
         {
           "id": 1425,
@@ -7954,7 +7954,7 @@
     {
       "id": 2449,
       "name": "Regulatory PM2.5 monitoring",
-      "about": "Concentration of fine particles in the air. Fine particles are emitted by vehicles, building boilers, and other combustion - and are a major form of air pollution that harms health. Regulatory PM2.5 sensors collect readings on the tops of buildings that measure regional changes in air quality for the federal Clean Air Act. This indicator is one of the federal standards for PM2.5 (9.0 µg/m3).",
+      "about": "Concentration of fine particles in the air. Fine particles are emitted by vehicles, building boilers, and other combustion - and are a major form of air pollution that harms health. Regulatory PM2.5 sensors collect readings on the tops of buildings that measure regional changes in air quality for the federal Clean Air Act. This indicator is one of the federal standards for PM2.5 (9.0 \u00b5g/m3).",
       "measures": [
         {
           "id": 111,

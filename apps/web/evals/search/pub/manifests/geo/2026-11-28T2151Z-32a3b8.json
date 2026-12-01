@@ -19,25 +19,25 @@
       "url": "tiles/tract-2020.bff856e2/{z}/{x}/{y}.mvt",
       "minzoom": 8,
       "maxzoom": 14,
-      "bounds": [-74.2556, 40.4961, -73.7, 40.9155]
+      "bounds": [-74.256, 40.496, -73.7, 40.916]
     },
     "nta-2020": {
       "url": "tiles/nta-2020.3276f9a9/{z}/{x}/{y}.mvt",
       "minzoom": 8,
       "maxzoom": 13,
-      "bounds": [-74.2556, 40.4961, -73.7, 40.9155]
+      "bounds": [-74.256, 40.496, -73.7, 40.916]
     },
     "zip-2020": {
       "url": "tiles/zip-2020.cb001cc8/{z}/{x}/{y}.mvt",
       "minzoom": 8,
       "maxzoom": 13,
-      "bounds": [-74.2556, 40.4961, -73.7009, 40.9153]
+      "bounds": [-74.256, 40.496, -73.701, 40.915]
     },
     "borough": {
       "url": "tiles/borough.da6edda4/{z}/{x}/{y}.mvt",
       "minzoom": 6,
       "maxzoom": 13,
-      "bounds": [-74.2556, 40.4961, -73.7, 40.9155]
+      "bounds": [-74.256, 40.496, -73.7, 40.916]
     },
     "basemap": { "url": "tiles/basemap.e1faa464/{z}/{x}/{y}.mvt", "minzoom": 0, "maxzoom": 15 }
   },

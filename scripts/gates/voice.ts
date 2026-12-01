@@ -2,7 +2,7 @@
 // code, not who asked for a change or what was said in a review. Personal names, test-persona names
 // and chat narration ("X, Nov 30: ...") belong in PR descriptions, not in the source. Say why a
 // change exists in product terms instead ("tabs stay on one row at laptop widths").
-// Generated files are skipped: published data can hold any name.
+// Generated files and copies of published data (the search list's fixture) are skipped: published data can hold any name.
 
 /** Words that point at a person rather than a reason. Built from parts so this file passes itself. */
 export const PATTERNS: RegExp[] = [
@@ -12,7 +12,7 @@ export const PATTERNS: RegExp[] = [
 ];
 
 /** Paths never read: generated files, binaries and lockfiles. */
-const SKIP = /(\.gen\.[a-z]+$|\.(woff2?|png|jpe?g|gif|avif|webp|ico|pmtiles|bin|lock|mp4|parquet|gz)$)/;
+const SKIP = /(\.gen\.[a-z]+$|^apps\/web\/evals\/search\/pub\/|\.(woff2?|png|jpe?g|gif|avif|webp|ico|pmtiles|bin|lock|mp4|parquet|gz)$)/;
 
 /** Text files the gate reads. */
 const TEXT = /\.(ts|tsx|js|mjs|cjs|jsx|md|mdx|json|jsonc|ya?ml|css|html|sh|sql|toml|py)$/;
