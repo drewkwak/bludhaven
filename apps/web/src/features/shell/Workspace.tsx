@@ -436,7 +436,20 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   useEffect(() => {
     const compared = search.sel.length >= 2 ? search.sel.map((x) => x.split(":")[1]!) : null;
     setHighlight(compared ? new Set(compared) : ranked ? new Set(ranked.map((x) => x.id)) : null);
-  }, [search.focus, search.sel.join(), r?.year, r?.lens, ranked]);
+    // Neighborhoods compared by name ("Astoria vs Harlem") light up whole, every NTA the city splits
+    // them into, as the side by side sums them, though the link carries only each one's first part.
+    const q = search.q;
+    if (!compared || !q || !places || !search.sel.every((x) => x.startsWith("nta:"))) return;
+    let live = true;
+    void import("../../lib/parse").then(({ parseQuestion }) => {
+      const whole = parseQuestion(q, places).compareWhole;
+      if (!live || !whole || !compared.every((id) => whole.some((g) => g.ids.includes(id)))) return;
+      setHighlight(new Set(whole.flatMap((g) => g.ids)));
+    });
+    return () => {
+      live = false;
+    };
+  }, [search.focus, search.sel.join(), search.q, places, r?.year, r?.lens, ranked]);
   const rankedKey = ranked?.map((x) => x.id).join() ?? "";
   useEffect(() => {
     if (!ranked?.length || !places || search.sel.length) return;
