@@ -46,6 +46,7 @@ import { useMoney } from "../money/useMoney";
 import { DONATE_TITLE } from "../money/config";
 
 import { NOTE_EVENT, NOTE_INLINE } from "../../lib/searchNote";
+import { NoteText } from "./NoteText";
 
 
 const titled = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
@@ -335,8 +336,8 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
               ? import("../../lib/buildingByName").then((m) => m.namesBuilding(t, boot, places), () => false) : Promise.resolve(false))} /></Suspense> : null}
         {showEx ? <Suspense fallback={null}><Examples rows={rows} anchor={input.current!.getBoundingClientRect()} active={ex} onPick={runExample} onHover={setEx} pages={pages} /></Suspense> : null}
         {note && !hits.length && away.current?.isConnected && !away.current.closest(`[${NOTE_INLINE}]`) ? createPortal(
-          <p role="status" {...stylex.props(s.list, s.listNote)} style={listAt(away.current, true)}>{note}</p>, document.body) : null}
-        {note ? <div {...stylex.props(s.parse)} aria-live="polite"><span {...stylex.props(s.note)}>{note}</span></div>
+          <p role="status" {...stylex.props(s.list, s.listNote)} style={listAt(away.current, true)}><NoteText note={note} /></p>, document.body) : null}
+        {note ? <div {...stylex.props(s.parse)} aria-live="polite"><span {...stylex.props(s.note)}><NoteText note={note} /></span></div>
           : simple ? (stackOn ? <div role="group" aria-label="On the map" {...stylex.props(s.stack)}><StackChips refs={stackOn} nav={nav} /></div> : null) : <LensBar search={search} r={r} nav={nav} places={places} live={Object.keys(boot.root.datasets)} ev={ev} inputRef={input} here={here} drawn={drawn} />}
       </div>
       <div {...stylex.props(s.phoneBtns)}>

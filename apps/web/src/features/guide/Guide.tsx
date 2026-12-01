@@ -14,6 +14,7 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { RUN_EVENT } from "../brief/Brief";
+import { NoteText } from "../search/NoteText";
 import { clearRecent, removeRecent, useRecent } from "../../lib/recent";
 import { useMoney } from "../money/useMoney";
 import { DONATE_TITLE } from "../money/config";
@@ -106,7 +107,7 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
             </p>
           ) : said ? (
             <p role="status" {...stylex.props(s.preview)}>
-              {said}
+              <NoteText note={said} />
             </p>
           ) : null}
           <button type="submit" {...stylex.props(s.go)}>

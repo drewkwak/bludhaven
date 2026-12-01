@@ -366,4 +366,8 @@ export const CASES: Case[] = [
   special("Williamsburg vs Bushwick", "compare", undefined, undefined, "start-page"),
   special("Free help near Union Square", "help", undefined, undefined, "start-page"),
   special("Rats near 350 5th Ave?", "area|building", "rodent|311", undefined, "start-page"),
+  nothave("is the L train running", "dont-have", undefined, undefined, "QA-353"),
+  nothave("subway delays", "dont-have", undefined, undefined, "QA-353"),
+  nothave("loud neighbors bushwick", "dont-have", undefined, undefined, "QA-354"),
+  building("heat complaints in my building 350 5th ave", "building", undefined, undefined, "QA-356"),
 ];

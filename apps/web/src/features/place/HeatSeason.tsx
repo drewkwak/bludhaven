@@ -2,6 +2,7 @@
 // water complaints in each heat season (October 1 to May 31, when the housing code requires heat),
 // the months they came in, and the same per home for the other apartment buildings on its block.
 import * as stylex from "@stylexjs/stylex";
+import { askedBuilding } from "../../lib/askedBuilding";
 import { count } from "@bludhaven/schema";
 import { blockOf, formatBbl, monthIndex, monthOf, type BlockFile } from "@bludhaven/schema/building";
 import type { Boot } from "../../lib/boot";
@@ -21,7 +22,7 @@ const COLS = "minmax(0,1fr) 72px";
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const per100 = (n: number, u: number) => (n * 100) / u;
 
-export function HeatSeason({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: (q: string) => void }) {
+export function HeatSeason({ bbl, q, boot, ask }: { bbl: string; q?: string; boot: Boot; ask?: (q: string) => void }) {
   const d = useAsync(async () => {
     const m = await loadManifest(boot.root, boot.datasets, "buildings");
     const block = m?.files?.lots ? await pubJson<BlockFile>(`${m.files.lots}${blockOf(bbl)}.json`).catch(() => null) : null;
@@ -60,7 +61,7 @@ export function HeatSeason({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: 
     }
     return { ...h, open, categorized, address: lot.a, units: lot.u, full, others: others.length >= 3 ? medianOf(others) : undefined, nOthers: others.length, nearby: !!nearby };
   }, [bbl]).data;
-  const here = d?.address ? titleCase(d.address) : `lot ${formatBbl(bbl)}`;
+  const here = askedBuilding(q) ?? (d?.address ? titleCase(d.address) : `lot ${formatBbl(bbl)}`);
   useLotRing(boot, bbl, d !== undefined ? `Heat and hot water: ${here}` : undefined);
   const cur = d?.open ? d.seasons[d.seasons.length - 1] : undefined;
   const total = d?.seasons.reduce((a, x) => a + x.n, 0) ?? 0;
