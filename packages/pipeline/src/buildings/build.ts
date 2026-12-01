@@ -36,6 +36,9 @@ const sqlBoro = (c: string) => `CASE upper(trim(${c})) WHEN '1' THEN '1' WHEN 'M
   WHEN '2' THEN '2' WHEN 'BRONX' THEN '2' WHEN 'BX' THEN '2' WHEN '3' THEN '3' WHEN 'BROOKLYN' THEN '3' WHEN 'BK' THEN '3'
   WHEN '4' THEN '4' WHEN 'QUEENS' THEN '4' WHEN 'QN' THEN '4' WHEN '5' THEN '5' WHEN 'STATEN ISLAND' THEN '5' WHEN 'SI' THEN '5' END`;
 const sqlBbl10 = (c: string) => `CAST(TRY_CAST(TRY_CAST(${c} AS DOUBLE) AS BIGINT) AS VARCHAR)`;
+/** The billing lot when it names a lot on the row's own block, else the row's lot. */
+export const billingLot = (bill: string, unit: string) =>
+  `CASE WHEN regexp_matches(coalesce(${bill}, ''), '^[1-5]\\d{9}$') AND substr(${bill}, 1, 6) = substr(${unit}, 1, 6) THEN ${bill} ELSE ${unit} END`;
 /** Months since 2000-01 from any of the date shapes the sources use. */
 export const sqlMonth = (c: string) => `CASE
   WHEN regexp_matches(${c}, '^\\d{4}-\\d{2}') THEN (TRY_CAST(substr(${c}, 1, 4) AS INT) - 2000) * 12 + TRY_CAST(substr(${c}, 6, 2) AS INT) - 1
@@ -115,8 +118,12 @@ async function loadLane(d: Duck, lane: string, files: string[], keepCat: boolean
     : `CASE WHEN upper(trim(c)) IN (${keepCat.map(q).join(",")}) THEN upper(trim(c)) END`;
   let bbl: string;
   let from = src;
-  if (cols.includes("bbl")) bbl = sqlBbl10("bbl");
-  else if (cols.includes("boro")) bbl = `${sqlBoro("boro")} || lpad(CAST(TRY_CAST(block AS INT) AS VARCHAR), 5, '0') || lpad(CAST(TRY_CAST(lot AS INT) AS VARCHAR), 4, '0')`;
+  const unit = `${sqlBoro("boro")} || lpad(CAST(TRY_CAST(block AS INT) AS VARCHAR), 5, '0') || lpad(CAST(TRY_CAST(lot AS INT) AS VARCHAR), 4, '0')`;
+  // A billing lot beside the unit lot (a condo apartment's sale): the building's own lot, when it is
+  // on the same block. A blank, or a billing lot on another block (a tagging slip), keeps the unit lot.
+  if (cols.includes("bbl") && cols.includes("boro")) bbl = billingLot(sqlBbl10("bbl"), unit);
+  else if (cols.includes("bbl")) bbl = sqlBbl10("bbl");
+  else if (cols.includes("boro")) bbl = unit;
   else if (cols.includes("bin")) {
     from = `${src} r JOIN read_parquet(${q(refPath("bin_bbl"))}) x ON x.bin = trim(r.bin)`;
     bbl = "x.bbl";

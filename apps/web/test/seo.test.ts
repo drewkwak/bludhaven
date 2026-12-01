@@ -98,6 +98,13 @@ describe("building pages", () => {
     expect(s.image).toBe("/og/b/3018500001.png");
   });
 
+  test("a housing complex's page is titled by its name, as its heading is", () => {
+    const v = building();
+    v.status = { complex: { name: "Lefrak City" } } as BuildingView["status"];
+    expect(buildingSeo(prod, v).title).toBe("Lefrak City, Brooklyn NY 11216");
+    expect(buildingSeo(prod, v).description).toContain("Lefrak City");
+  });
+
   test("a small home's owner is never in the metadata", () => {
     const v = building({ o: undefined, oh: "small", u: 2, c: "B1" });
     v.owner = null;

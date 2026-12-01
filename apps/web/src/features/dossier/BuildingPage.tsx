@@ -48,6 +48,7 @@ import { pickHeadlines, sunHeadline, withSun } from "./headlineSun";
 import { useMoney } from "../money/useMoney";
 import { trackArea } from "../analytics/lazy";
 import { useEscape } from "../shell/useEscape";
+import { article } from "../../lib/article";
 
 const START = monthIndex(2010, 1);
 // The 3D view (ADR 0022) is its own chunk, fetched after the page is idle or when the stage is pointed at.
@@ -425,7 +426,11 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
             </div>
             {nycha ? (
               <div {...stylex.props(s.owner)}>
-                <b {...stylex.props(ps.b)}>Public housing, run by the city's Housing Authority (NYCHA).</b> Rent is about 30% of household income, and repairs go to NYCHA (the MyNYCHA app or 718-707-7771), not 311, so the city's records below show only part of what goes wrong.{" "}
+                {nycha.href.includes("pact") ? (
+                  <><b {...stylex.props(ps.b)}>Public housing, managed by a private company for NYCHA (PACT).</b> {nycha.body}{" "}</>
+                ) : (
+                  <><b {...stylex.props(ps.b)}>Public housing, run by the city's Housing Authority (NYCHA).</b> Rent is about 30% of household income, and repairs go to NYCHA (the MyNYCHA app or 718-707-7771), not 311, so the city's records below show only part of what goes wrong.{" "}</>
+                )}
                 <a href={nycha.href} {...stylex.props(s.ownerA)}>{nycha.go}</a>
               </div>
             ) : lot.o ? <div {...stylex.props(s.owner)}>Owner of record <b {...stylex.props(ps.b)}>{prettyOwner(lot.o)}</b>
@@ -820,7 +825,10 @@ function reportCard({ v, open, openLoaded, bed, rat, sold, stab, salesLoaded }: 
           sub: issued >= open.all ? `${count(issued - open.all)} of ${count(issued)} on file are closed` : "The city's housing agency (HPD) closes one when it records the fix" }
       : { q: "Violations fixed?", a: "None open", sub: issued ? `All ${count(issued)} on file are closed` : "None issued in the years this page covers" });
   }
-  if (meta.lanes.some((l) => l.key === "bedbug"))
+  // A one- or two-family house never files a bedbug report and has no stabilized homes to count:
+  // an empty answer there reads as a gap. Its cards show only what the city did record.
+  const small = lot.u != null && lot.u < 3;
+  if (meta.lanes.some((l) => l.key === "bedbug") && !(small && !bed))
     out.push(bed
       ? { q: "Bedbugs?", a: bed.units ? `${count(bed.units)} ${bed.units === 1 ? "unit" : "units"} reported, ${monthShort(bed.m)}` : `None reported, ${monthShort(bed.m)}`, sub: `From the owner's yearly bedbug report to the city (${count(bed.filings)} ${bed.filings === 1 ? "report" : "reports"} on file)` }
       : { q: "Bedbugs?", a: "No filing", dim: true, sub: "Buildings with three or more homes must file each year" });
@@ -829,7 +837,7 @@ function reportCard({ v, open, openLoaded, bed, rat, sold, stab, salesLoaded }: 
       ? { q: "Rats?", a: rat.rats ? `Found on ${count(rat.rats)} of ${count(rat.n)} visits` : `None on ${count(rat.n)} ${rat.n === 1 ? "visit" : "visits"}`, bad: rat.rats > 0,
           sub: rat.lastRats != null ? `Last found ${monthShort(rat.lastRats)}; Health Department, 36 months` : "Health Department visits, 36 months" }
       : { q: "Rats?", a: "No visits", dim: true, sub: rat.lastRats != null ? `Last found ${monthShort(rat.lastRats)}` : "No Health Department visit in 36 months" });
-  if (meta.rentstab)
+  if (meta.rentstab && !(small && !stab))
     out.push(stab
       ? { q: "Rent-stabilized?", a: lot.u && stab.last.units >= lot.u ? `All ${count(lot.u)} homes` : `${count(stab.last.units)}${lot.u ? ` of ${count(lot.u)}` : ""} homes`,
           sub: [stab.peak.units > stab.last.units ? `${stab.last.year} tax bill; ${count(stab.peak.units)} ${youngPeak(stab, lot.y) ? "on its first bills, " : "in "}${stab.peak.year}` : `${stab.last.year} tax bill`,
@@ -1009,7 +1017,6 @@ const s = stylex.create({
 });
 
 /** "a" or "an" before a word ("an elevator apartment building"). */
-const article = (w: string) => (/^[aeiou]/i.test(w) ? "an" : "a");
 const titleFirst = (w: string) => w[0]!.toUpperCase() + w.slice(1);
 const lotsText = (n: number) => `${count(n)} ${n === 1 ? "lot" : "lots"}`;
 

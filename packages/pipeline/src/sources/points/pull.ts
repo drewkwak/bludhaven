@@ -76,7 +76,7 @@ const yearWhere = (d: DateCol, y: number) => {
 const locCols = (l: Loc): [string, string][] => {
   switch (l.kind) {
     case "latlon": return [[l.lat, "lat"], [l.lon, "lon"]];
-    case "bbl": return [[l.boro, "boro"], [l.block, "block"], [l.lot, "lot"]];
+    case "bbl": return [[l.boro, "boro"], [l.block, "block"], [l.lot, "lot"], ...(l.billing ? [[l.billing, "bbl"] as [string, string]] : [])];
     case "bin": return [[l.bin, "bin"]];
     case "zip": return [[l.zip, "zip"]];
     case "point": return [[l.col, "pt"]];
