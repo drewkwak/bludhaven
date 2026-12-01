@@ -5,6 +5,7 @@ import {
   coolingSeason,
   dropIn,
   hhPlace,
+  hhWalkIn,
   mergeNear,
   phoneOf,
   sameAcross,
@@ -137,6 +138,17 @@ test("a specialty hospital with no acute-care listing doesn't claim an emergency
   const p = hhPlace({ name: "HENRY J. CARTER SPECIALTY HOSPITAL", type: "HOSPITAL", lat: "40.8", lon: "-73.94" })!;
   expect(p.flags & HELP_FLAG.always).toBe(0);
   expect(p.note).not.toContain("Emergency room");
+  // Long-term care, admitted by referral: not a place to walk in for free care.
+  expect(hhWalkIn(p)).toBe(false);
+  const bellevue = mergeNear(
+    [
+      hhPlace({ name: "BELLEVUE HOSPITAL CENTER", type: "HOSPITAL", address: "462 FIRST AVENUE", lat: "40.7392", lon: "-73.9755" })!,
+      hhPlace({ name: "BELLEVUE HOSPITAL CENTER", type: "ACUTE CARE HOSPITAL", lat: "40.7393", lon: "-73.9754" })!,
+    ],
+    150,
+  );
+  expect(bellevue.filter(hhWalkIn)).toHaveLength(1);
+  expect(hhWalkIn(hhPlace({ name: "GOUVERNEUR HEALTHCARE SERVICES", type: "DIAGNOSTIC & TREATMENT CENTER", lat: "40.7131", lon: "-73.9879" })!)).toBe(true);
 });
 
 test("cooling centers: weekly hours from the layer, open only in a heat emergency, summer only", () => {
