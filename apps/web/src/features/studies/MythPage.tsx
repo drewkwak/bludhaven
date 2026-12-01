@@ -17,7 +17,9 @@ const VERDICT: Record<Verdict, string> = {
   true: "True",
 };
 
-const fmt = (v: number, unit: string) => (unit === "%" ? `${v.toFixed(v < 1 ? 1 : 0)}%` : v.toFixed(2));
+// "%" is a share; "count" a whole number (a rate per 1,000 homes); anything else a small ratio.
+const fmt = (v: number, unit: string) =>
+  unit === "%" ? `${v.toFixed(v < 1 ? 1 : 0)}%` : unit === "count" ? Math.round(v).toLocaleString("en-US") : v.toFixed(2);
 
 export function MythPage({ st }: { st: MythStudy }) {
   return (
