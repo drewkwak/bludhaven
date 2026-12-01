@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { NO_VALUE } from "@bludhaven/schema";
-import { medianOfGroups } from "../src/features/timeline/groups";
+import { medianOfGroups, middleByYear } from "../src/features/timeline/groups";
 
 describe("the median neighborhood's count", () => {
   test("sums each group's tracts, then takes the middle group", () => {
@@ -13,5 +13,15 @@ describe("the median neighborhood's count", () => {
   });
   test("no groups, no median", () => {
     expect(medianOfGroups([1, 2], [undefined, undefined])).toBeNull();
+  });
+});
+
+describe("middleByYear", () => {
+  test("the upper middle of each year's areas, skipping no-value ones, scaled", () => {
+    const cube = { years: [{ value: new Uint16Array([5, 65535, 1, 3, 9]) }, { value: new Uint16Array([65535, 65535]) }, { value: new Uint16Array([2, 4]) }] };
+    // Year 1: 1 3 5 9 -> 5. Year 2: none. Year 3: 2 4 -> 4.
+    expect(middleByYear(cube, 10)).toEqual([50, null, 40]);
+    // Worked out once per cube; another scale reuses it.
+    expect(middleByYear(cube)).toEqual([5, null, 4]);
   });
 });
