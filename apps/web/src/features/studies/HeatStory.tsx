@@ -321,18 +321,14 @@ export function HeatStory() {
         </Step>
         <Step at={2} refs={steps} on={step}>
           <h3 {...stylex.props(x.h)}>Rose or fell</h3>
-          <p>
-            Now each block is colored by its change from {FROM} to {story?.years[story.years.length - 1] ?? 2025}: amber
-            rose, violet fell. Most of the city rose, but plenty of blocks fell.
-          </p>
+          <p>Each block colored by its change since {FROM}: amber rose, violet fell.</p>
         </Step>
         <Step at={3} refs={steps} on={step}>
           <h3 {...stylex.props(x.h)}>A few blocks carry it</h3>
           {story ? (
             <p>
               The {fmt(story.topCount)} blocks that rose most, {((story.topCount / story.withAny) * 100).toFixed(1)}% of
-              the {fmt(story.withAny)} with any complaints, account for {Math.round(story.topShare * 100)}% of the
-              city's net rise. Everything else fades.
+              the {fmt(story.withAny)} with any complaints, carry {Math.round(story.topShare * 100)}% of the net rise.
             </p>
           ) : null}
         </Step>
@@ -373,7 +369,7 @@ export function HeatStory() {
               ) : null}
             </>
           ) : null}
-          <p>Even where heat rose most, most buildings had no complaint at all. Check the building, not the block.</p>
+          <p>Even there, most buildings had no complaint. Check the building, not the block.</p>
           <a href="/" {...stylex.props(x.link)}>
             Look up a building
           </a>
