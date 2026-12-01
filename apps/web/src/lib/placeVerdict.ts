@@ -369,6 +369,7 @@ export function noRate(name: string, ids: readonly string[], acs: AcsSet): strin
 export interface CountRead {
   key: string;
   words: string;
+  /** The place's count; with several neighborhoods, their average. */
   n: number;
   /** The typical (middle) neighborhood's count. */
   typical: number;
@@ -384,7 +385,9 @@ export interface CountRead {
 export function readCount(key: string, words: string, by: ReadonlyMap<string, number>, ids: readonly string[]): CountRead | undefined {
   const mine = ids.filter((id) => by.has(id));
   if (!mine.length) return undefined;
-  const n = mine.reduce((a, id) => a + by.get(id)!, 0);
+  // Several neighborhoods are set against one typical neighborhood by their average, not their sum,
+  // which would read two places as twice as bad as either (QA-330).
+  const n = Math.round(mine.reduce((a, id) => a + by.get(id)!, 0) / mine.length);
   const others = [...by].filter(([id]) => !ids.includes(id) && isResidentialNta(id)).map(([, v]) => v);
   if (others.length < 10) return undefined;
   const lo = others.filter((v) => v < n).length;
