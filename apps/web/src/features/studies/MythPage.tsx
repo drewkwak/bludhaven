@@ -49,7 +49,10 @@ export function MythPage({ st }: { st: MythStudy }) {
           </div>
         </section>
 
-        {st.explore === "heat" ? <HeatStory /> : null}
+      </main>
+      {/* The story runs the full width of the page: the city is its stage. */}
+      {st.explore === "heat" ? <HeatStory /> : null}
+      <main {...stylex.props(s.wide, st.explore && x.after)}>
 
         <section {...stylex.props(s.split)} aria-labelledby="claims">
           <div {...stylex.props(s.side)}>
@@ -195,6 +198,7 @@ export function MythPage({ st }: { st: MythStudy }) {
 const tone = (v: Verdict) => (v === "true" ? "bad" : v === "partly true" ? "mid" : "good");
 
 const x = stylex.create({
+  after: { paddingTop: 0 },
   claim: {
     display: "flex",
     flexDirection: "column",
