@@ -25,7 +25,7 @@ import { addressesIn, asksAboutAddress, namedBuilding, nearAddress, ownerOfName 
 import { boroughOfZip, listingAddress } from "../../lib/listing";
 import { placesTyped } from "../../lib/placeTyped";
 import { addressInPlace } from "../../lib/addressTail";
-import { addressWords } from "../../lib/addressWords";
+import { addressChoice } from "../../lib/addressWords";
 import { measuresAsked, placeOf, shownPlace, stackOnto } from "../../lib/stack";
 import { measuresOf } from "../../lib/profileRef";
 import { CENSUS_RE, ranksByRace } from "../../lib/people";
@@ -129,13 +129,6 @@ export async function routeSearch(input: string, env: RouteEnv): Promise<Decisio
         (t) => planOf(t, env).catch(() => undefined),
       )
     : d;
-}
-
-/** An address choice as a reader writes it: its street in words, then its borough, no ZIP code. */
-function oneStyle(label: string, borough?: string | null): string {
-  const street = addressWords(label.split(",")[0]!);
-  const boro = borough ?? label.match(/\b(Manhattan|Brooklyn|Queens|Bronx|Staten Island)\b/)?.[1];
-  return boro ? `${street}, ${boro}` : street;
 }
 
 /** Business and facility kinds as one list, the same list each time so the reader's lines are built once. */
@@ -487,10 +480,10 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
         note: `There's a ${typed} in ${boroughList([...boros].sort((a, b) => first(a) - first(b)))}. Which one?`,
         // Each choice in one style, "350 5th Avenue, Manhattan", whichever index it came from (QA round 54).
         hits: [
-          ...(own ? [{ ...own, label: oneStyle(own.label, ownBoro) }] : []),
+          ...(own ? [{ ...own, label: addressChoice(own.label, ownBoro) }] : []),
           ...(own ? elsewhere : found).map((c, i) => ({
             id: -1 - i,
-            label: oneStyle(c.place.name, c.borough),
+            label: addressChoice(c.place.name, c.borough),
             lon: c.place.center[0],
             lat: c.place.center[1],
             tract: null,

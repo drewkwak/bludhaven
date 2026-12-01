@@ -26,6 +26,7 @@ import { pubJson } from "../../lib/pub";
 import { geocodeAll, looksLikeAddress, parseQuestion, zipOnly, zipTopic, type Parsed } from "../../lib/parse";
 import { boroughNamed, perBorough, sameAddress } from "../../lib/addressMatch";
 import { addressesIn } from "../../lib/addresses";
+import { addressChoice } from "../../lib/addressWords";
 import { trackQuestion } from "../analytics/lazy";
 import type { EventFrame } from "../../lib/eventFrame";
 import { LensBar, StackChips } from "./LensBar";
@@ -136,6 +137,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
         .then(async (j: { data: AddressHit[] }) => j.data?.length ? j.data : cityHits(q, await geocodeAll(q).catch(() => [])))
         // The same address in two boroughs: nothing highlighted, so Enter asks which instead of
         // opening the first (89 E 42nd St is Grand Central in Manhattan and a house in Brooklyn).
+        .then((h) => h.map((x) => ({ ...x, label: addressChoice(x.label) })))
         .then((h) => { if (!ctl.signal.aborted) { setHits(h); setActive(inSeveralBoroughs(h.map((x) => x.label)) ? -1 : 0); } })
         .catch(() => {});
     }, 150);
