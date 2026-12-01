@@ -13,7 +13,7 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { TextButton } from "@bludhaven/ui";
-import { fillHeadline, MAX_SEL, NO_VALUE, parseSearch, parseSel, restoreSearch, serializeQuery, serializeSearch, whereStep, type AskVia, type ViewSearch } from "@bludhaven/schema";
+import { fillHeadline, MAX_SEL, NO_VALUE, parseSearch, parseSel, queryOf, restoreSearch, serializeQuery, serializeSearch, whereStep, type AskVia, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, loadPlaces, prefetchNeighbors, useAsync, type Places } from "../../lib/data";
 import { eventFrame, frameFits } from "../../lib/eventFrame";
@@ -958,11 +958,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   useEffect(() => setReply(undefined), [search.q]);
   const followUp = useCallback(async (text: string) => {
     if (!search.q) return;
-    const [{ followUp: read }, { readerFor }, { queryOf }] = await Promise.all([
-      import("../../lib/followup"),
-      import("../search/route"),
-      import("@bludhaven/schema"),
-    ]);
+    const [{ followUp: read }, { readerFor }] = await Promise.all([import("../../lib/followup"), import("../search/route")]);
     const reader = await readerFor({ boot, places }).catch(() => undefined);
     const f = read(text, { q: search.q, place: about, query: search.query ?? queryOf(search), read: reader }, places);
     if (f.say !== undefined) {

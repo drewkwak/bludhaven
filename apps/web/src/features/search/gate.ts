@@ -7,7 +7,7 @@ import type { Decision } from "./route";
 import { readPart, type Plan } from "../../lib/plan/read";
 import { addressesIn } from "../../lib/addresses";
 import { subwayMapHref } from "../../lib/tripAsk";
-import { restaurantAsk } from "../../lib/questions";
+import { restaurantAsk } from "../../lib/restaurantAsk";
 
 /** Decisions the reader checks: those drawn from the question's words, not from a name or address. */
 const READ_FROM_WORDS = new Set([
