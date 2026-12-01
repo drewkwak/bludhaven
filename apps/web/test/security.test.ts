@@ -19,6 +19,17 @@ describe("security headers", () => {
     expect(h.get("x-content-type-options")).toBe("nosniff");
     expect(h.get("cross-origin-opener-policy")).toBe("same-origin");
     expect(h.get("permissions-policy")).toContain("geolocation=(self)");
+    // Rechecked on every load, so a reload after a deploy never reuses a page naming old files.
+    expect(h.get("cache-control")).toBe("no-cache");
+  });
+
+  test("a page that sets its own caching keeps it; files are left alone", () => {
+    const h = new Headers({ "cache-control": "public, max-age=60" });
+    applySecurityHeaders(h, { https: true, nonce: "abc" });
+    expect(h.get("cache-control")).toBe("public, max-age=60");
+    const f = new Headers();
+    applySecurityHeaders(f, { https: true });
+    expect(f.get("cache-control")).toBeNull();
   });
 
   test("files get the plain headers and no CSP; plain http gets no HSTS", () => {
