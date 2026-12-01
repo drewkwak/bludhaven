@@ -11,6 +11,7 @@ import { createHash } from "node:crypto";
 import { config, paths } from "../config";
 import { log } from "../log";
 import { hash8, openStore, publishDataset, PUB } from "../publish/publish";
+import { ok, patiently } from "../sources/socrata/meta";
 
 export const DOB_NOW_JOBS = "w9ak-ipjd";
 export const BIS_JOBS = "ic3t-wcy2";
@@ -101,13 +102,13 @@ const text = (v: unknown, max = 200) => {
 };
 
 const headers = (): Record<string, string> => (config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {});
-async function getJson<T>(u: URL | string): Promise<T> {
-  for (let attempt = 0; ; attempt++) {
-    const res = await fetch(u, { headers: headers(), signal: AbortSignal.timeout(600_000) }).catch((e) => e as Error);
-    if (!(res instanceof Error) && res.ok) return (await res.json()) as T;
-    if (attempt >= 4) throw new Error(`${String(u).slice(0, 200)}: ${res instanceof Error ? res.message : res.status}`);
-    await Bun.sleep(3000 * 2 ** attempt);
-  }
+/**
+ * A JSON request with the body read under the same timeout, retried with a logged reason. A silent
+ * ten-minute timeout per try once used a sets run's whole hour with no line in the log (hpdopen,
+ * Nov 30); now each slow or failed page says so, and a stalled one gives up after five minutes.
+ */
+function getJson<T>(u: URL | string): Promise<T> {
+  return patiently(String(u).slice(0, 160), 300_000, async (signal) => (await ok(await fetch(u, { headers: headers(), signal })).json()) as T);
 }
 
 /** Every matching row of the chosen columns, cached by day under raw/projects/<id>/. */
@@ -131,6 +132,7 @@ export async function pull(id: string, want: Want, where: (cols: Record<string, 
     u.searchParams.set("$offset", String(offset));
     const page = await getJson<Record<string, unknown>[]>(u);
     rows.push(...page.map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k.replace(/^f_/, ""), v]))));
+    log(`projects: ${id} ${rows.length.toLocaleString()} rows so far`);
     if (page.length < 50000) break;
   }
   await Bun.write(file, JSON.stringify(rows));
