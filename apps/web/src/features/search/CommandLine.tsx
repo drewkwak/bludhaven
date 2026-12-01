@@ -1,6 +1,7 @@
 // The command line: ask in plain words, see how the question was understood as one editable line.
 // The parse line is drawn from URL state, never from the question text, so changing the year,
 // lens or layers rewrites it at once. ⌘K focuses the query from anywhere.
+import { locateMe } from "../../lib/myLocation";
 import { typedAs } from "../../lib/typed";
 import { boroughOfZip, listingAddress } from "../../lib/listing";
 import { placesTyped } from "../../lib/placeTyped";
@@ -657,9 +658,11 @@ function locate(places: Places | undefined, onPlace: (p: NonNullable<Parsed["pla
     setNote("Location is off. Type an address or neighborhood.");
     input.current?.focus();
   };
-  if (!navigator.geolocation || !places) return off();
-  navigator.geolocation.getCurrentPosition((pos) => {
-    const { longitude: x, latitude: y } = pos.coords;
+  if (!places) return off();
+  // Through the shared store, so the map marks the reader with the same dot as its own Near me.
+  void locateMe().then((at) => {
+    if (!at) return off();
+    const { lon: x, lat: y } = at;
     let best: [string, number] | undefined;
     for (const [id, t] of Object.entries(places.tract)) {
       const d = (t[3] - x) ** 2 * 0.58 + (t[4] - y) ** 2;
@@ -669,7 +672,7 @@ function locate(places: Places | undefined, onPlace: (p: NonNullable<Parsed["pla
     const t = places.tract[best[0]]!;
     setNote(null);
     onPlace({ kind: "tract", id: best[0], name: t[0], center: [t[3], t[4]] }, {});
-  }, off, { maximumAge: 600_000, timeout: 8000 });
+  });
 }
 
 const s = stylex.create({
