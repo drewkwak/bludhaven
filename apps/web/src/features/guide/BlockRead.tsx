@@ -16,11 +16,20 @@ const fmt = (n: number) => n.toLocaleString("en-US");
 const ROWS = 6;
 
 function Line({ values, up }: { values: number[]; up: boolean }) {
-  const lo = Math.min(...values), hi = Math.max(...values);
-  const pts = values.map((v, i) => `${(i / (values.length - 1)) * 100},${30 - ((v - lo) / (hi - lo || 1)) * 26}`).join(" ");
+  const lo = Math.min(...values),
+    hi = Math.max(...values);
+  const pts = values
+    .map((v, i) => `${(i / (values.length - 1)) * 100},${30 - ((v - lo) / (hi - lo || 1)) * 26}`)
+    .join(" ");
   return (
     <svg viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true" {...stylex.props(s.line)}>
-      <polyline points={pts} fill="none" stroke={up ? P.change[6] : P.change[0]} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+      <polyline
+        points={pts}
+        fill="none"
+        stroke={up ? P.change[6] : P.change[0]}
+        strokeWidth={1.5}
+        vectorEffect="non-scaling-stroke"
+      />
     </svg>
   );
 }
@@ -45,7 +54,8 @@ export function BlockRead({
   if (blocks.form === "changed") {
     const m = blocks.measure!;
     const line = blocks.trend?.find((x) => x.measure.cat === m.cat)?.values ?? [];
-    const a = line[0], b = line[line.length - 1];
+    const a = line[0],
+      b = line[line.length - 1];
     return (
       <>
         <p {...stylex.props(s.cap)}>
@@ -66,7 +76,14 @@ export function BlockRead({
             const p = Math.round((x.values[x.values.length - 1]! / x.values[0]! - 1) * 100);
             const on = x.measure.cat === m.cat;
             return (
-              <button key={x.measure.cat} type="button" role="radio" aria-checked={on} onClick={() => setMeasure(x.measure)} {...stylex.props(s.trend, on && s.trendOn)}>
+              <button
+                key={x.measure.cat}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => setMeasure(x.measure)}
+                {...stylex.props(s.trend, on && s.trendOn)}
+              >
                 <span>{x.measure.label}</span>
                 <span {...stylex.props(s.trendV)}>{p > 0 ? `+${p}%` : `${p}%`}</span>
                 <Line values={x.values} up={p > 0} />
@@ -111,7 +128,8 @@ export function BlockRead({
       <p {...stylex.props(s.cap)}>311 · {blocks.year} · every 250 m block</p>
       <p {...stylex.props(s.head)}>Half of all requests come from {half}% of blocks</p>
       <p {...stylex.props(s.sub)}>
-        {fmt(blocks.total)} requests on {fmt(blocks.blocks.length)} blocks. Most of the city is low; a few blocks call all year.
+        {fmt(blocks.total)} requests on {fmt(blocks.blocks.length)} blocks. Most of the city is low; a few blocks call
+        all year.
       </p>
       <button type="button" aria-expanded={topOpen} onClick={() => setTopOpen((o) => !o)} {...stylex.props(s.more)}>
         Busiest blocks <span aria-hidden="true">{topOpen ? "▴" : "▾"}</span>
@@ -125,7 +143,9 @@ export function BlockRead({
                 <button
                   type="button"
                   disabled={!at.zip}
-                  onClick={() => at.zip && dispatchEvent(new CustomEvent(RUN_EVENT, { detail: `311 requests in ${at.zip}` }))}
+                  onClick={() =>
+                    at.zip && dispatchEvent(new CustomEvent(RUN_EVENT, { detail: `311 requests in ${at.zip}` }))
+                  }
                   {...stylex.props(s.row)}
                 >
                   <span {...stylex.props(s.near)}>{at.near}</span>
@@ -144,8 +164,23 @@ export function BlockRead({
 }
 
 const s = stylex.create({
-  cap: { margin: 0, fontSize: t.xs, fontWeight: t.w500, letterSpacing: "0.08em", textTransform: "uppercase", color: color.fg3 },
-  head: { margin: 0, fontSize: t.xl, fontWeight: t.w600, lineHeight: t.lhTight, letterSpacing: t.trackTitle, color: color.fg, maxWidth: "34rem" },
+  cap: {
+    margin: 0,
+    fontSize: t.xs,
+    fontWeight: t.w500,
+    letterSpacing: "0.08em",
+    textTransform: "uppercase",
+    color: color.fg3,
+  },
+  head: {
+    margin: 0,
+    fontSize: t.xl,
+    fontWeight: t.w600,
+    lineHeight: t.lhTight,
+    letterSpacing: t.trackTitle,
+    color: color.fg,
+    maxWidth: "34rem",
+  },
   sub: { margin: 0, fontSize: t.sm, color: color.fg2, maxWidth: "34rem" },
   trends: { display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 7.5rem))", columnGap: space.s1 },
   trend: {

@@ -29,10 +29,14 @@ export interface Placed {
 
 /** Each block's offset on the plane, in the same order as the blocks. */
 export function usePlaced(blocks: Blocks | undefined, center: readonly [number, number], zoom: number): Placed[] {
-  return useMemo(() => (blocks?.blocks ?? []).map((b) => {
-    const [x, y] = offsetOf(b.lon, b.lat, center, zoom);
-    return { x, y };
-  }), [blocks, center, zoom]);
+  return useMemo(
+    () =>
+      (blocks?.blocks ?? []).map((b) => {
+        const [x, y] = offsetOf(b.lon, b.lat, center, zoom);
+        return { x, y };
+      }),
+    [blocks, center, zoom],
+  );
 }
 
 export function BlockMarks({
@@ -55,7 +59,10 @@ export function BlockMarks({
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const box = useMemo(() => {
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    let x0 = Infinity,
+      y0 = Infinity,
+      x1 = -Infinity,
+      y1 = -Infinity;
     for (const p of placed) {
       x0 = Math.min(x0, p.x);
       y0 = Math.min(y0, p.y);
@@ -86,7 +93,9 @@ export function BlockMarks({
     if (blocks.form === "changed") {
       const big = Math.sqrt(Math.max(1, ...list.map((b) => Math.max(b.n, b.was ?? 0))));
       // Small first, so a big change is never buried under its neighbors.
-      const order = list.map((_, i) => i).sort((a, b) => Math.max(list[a]!.n, list[a]!.was ?? 0) - Math.max(list[b]!.n, list[b]!.was ?? 0));
+      const order = list
+        .map((_, i) => i)
+        .sort((a, b) => Math.max(list[a]!.n, list[a]!.was ?? 0) - Math.max(list[b]!.n, list[b]!.was ?? 0));
       for (const i of order) {
         const b = list[i]!;
         dot(i, 1.0 + 2.6 * (Math.sqrt(Math.max(b.n, b.was ?? 0)) / big), changeColor(b.was ?? 0, b.n));
@@ -125,7 +134,13 @@ export function BlockMarks({
       ref={ref}
       data-mark=""
       className={className}
-      style={{ position: "absolute", left: `calc(50% + ${box.x0}px)`, top: `calc(50% + ${box.y0}px)`, width: `${box.w}px`, height: `${box.h}px` }}
+      style={{
+        position: "absolute",
+        left: `calc(50% + ${box.x0}px)`,
+        top: `calc(50% + ${box.y0}px)`,
+        width: `${box.w}px`,
+        height: `${box.h}px`,
+      }}
     />
   );
 }

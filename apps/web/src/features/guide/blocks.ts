@@ -39,7 +39,11 @@ export const KINDS = [
   { id: "noise", label: "Noise", cats: ["noise"] },
   { id: "cars", label: "Cars and parking", cats: ["illegal-parking", "blocked-driveway", "abandoned-vehicle"] },
   { id: "heat", label: "No heat", cats: ["heat-hot-water"] },
-  { id: "repairs", label: "Building repairs", cats: ["unsanitary-condition", "plumbing", "paint-plaster", "door-window", "water-leak", "electric", "general"] },
+  {
+    id: "repairs",
+    label: "Building repairs",
+    cats: ["unsanitary-condition", "plumbing", "paint-plaster", "door-window", "water-leak", "electric", "general"],
+  },
   { id: "street", label: "Street and water", cats: ["street-condition", "water-system", "sewer"] },
 ] as const;
 export type KindId = (typeof KINDS)[number]["id"];
@@ -99,7 +103,8 @@ export function cellsOf(f: HexFile, p: number): { lon: number; lat: number; n: n
 function byCell(f: HexFile): Map<string, number[]> {
   const P = f.periods.length;
   const m = new Map<string, number[]>();
-  for (let i = 0; i < f.cells.length / 2; i++) m.set(`${f.cells[2 * i]! + f.q0},${f.cells[2 * i + 1]! + f.r0}`, f.n.slice(i * P, i * P + P));
+  for (let i = 0; i < f.cells.length / 2; i++)
+    m.set(`${f.cells[2 * i]! + f.q0},${f.cells[2 * i + 1]! + f.r0}`, f.n.slice(i * P, i * P + P));
   return m;
 }
 
@@ -118,7 +123,8 @@ export function cellsHolding(counts: number[], part: number): number {
 
 /** The kind with the most requests in a cell, or -1 when no kind has any. */
 export function winner(counts: readonly number[]): number {
-  let best = -1, v = 0;
+  let best = -1,
+    v = 0;
   counts.forEach((n, i) => {
     if (n > v) {
       v = n;
@@ -136,7 +142,9 @@ export async function loadBlocks(
 ): Promise<Blocks | undefined> {
   const m = await loadManifest(root, inline, "311x");
   const files = m?.files ?? {};
-  const head = m?.headline as { partialYear?: number; cityByCategory?: Record<string, number[]>; city?: { years: number[]; values: number[] } } | undefined;
+  const head = m?.headline as
+    | { partialYear?: number; cityByCategory?: Record<string, number[]>; city?: { years: number[]; values: number[] } }
+    | undefined;
   const partial = head?.partialYear;
 
   if (form === "changed") {
@@ -145,13 +153,16 @@ export async function loadBlocks(
     const f = await loadHex(path);
     const year = lastFullYear(f.periods, partial);
     const from = year - 4;
-    const pz = f.periods.indexOf(String(year)), pa = f.periods.indexOf(String(from));
+    const pz = f.periods.indexOf(String(year)),
+      pa = f.periods.indexOf(String(from));
     if (pz < 0 || pa < 0) return undefined;
-    const late = cellsOf(f, pz), early = cellsOf(f, pa);
+    const late = cellsOf(f, pz),
+      early = cellsOf(f, pa);
     const blocks = late.map((c, i) => ({ ...c, was: early[i]!.n })).filter((c) => c.n + c.was >= 10);
     // City-wide lines from the manifest's own totals: the same numbers the rest of the app quotes.
     const years = head?.city?.years ?? [];
-    const span = (vals: number[] | undefined) => (vals ? years.map((y, i) => (y >= from && y <= year ? vals[i]! : NaN)).filter((v) => Number.isFinite(v)) : []);
+    const span = (vals: number[] | undefined) =>
+      vals ? years.map((y, i) => (y >= from && y <= year ? vals[i]! : NaN)).filter((v) => Number.isFinite(v)) : [];
     const trend = MEASURES.filter((x) => files[hexKey(x.cat)])
       .map((x) => ({ measure: x, values: span(x.cat ? head?.cityByCategory?.[x.cat] : head?.city?.values) }))
       .filter((x) => x.values.length >= 2);
@@ -196,8 +207,19 @@ export async function loadBlocks(
   if (!path) return undefined;
   const f = await loadHex(path);
   const year = lastFullYear(f.periods, partial);
-  const blocks = cellsOf(f, f.periods.indexOf(String(year))).filter((c) => c.n > 0).sort((a, b) => b.n - a.n);
-  return { form, year, blocks, half: cellsHolding(blocks.map((b) => b.n), 0.5), total: blocks.reduce((a, c) => a + c.n, 0) };
+  const blocks = cellsOf(f, f.periods.indexOf(String(year)))
+    .filter((c) => c.n > 0)
+    .sort((a, b) => b.n - a.n);
+  return {
+    form,
+    year,
+    blocks,
+    half: cellsHolding(
+      blocks.map((b) => b.n),
+      0.5,
+    ),
+    total: blocks.reduce((a, c) => a + c.n, 0),
+  };
 }
 
 /** "rose 58%" / "fell 12%" / "held steady", from the first and last values. */
@@ -208,14 +230,20 @@ export function moved(a: number, b: number): string {
 
 /** The kinds that won the most blocks, in words: "Cars and parking top 9,312 blocks, noise 2,140 …". */
 export function leaders(wins: readonly number[]): string {
-  const order = wins.map((n, i) => ({ n, i })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n);
-  const parts = order.map((x, j) => (j === 0 ? `${KINDS[x.i]!.label} top ${fmt(x.n)} blocks` : `${KINDS[x.i]!.label.toLowerCase()} ${fmt(x.n)}`));
+  const order = wins
+    .map((n, i) => ({ n, i }))
+    .filter((x) => x.n > 0)
+    .sort((a, b) => b.n - a.n);
+  const parts = order.map((x, j) =>
+    j === 0 ? `${KINDS[x.i]!.label} top ${fmt(x.n)} blocks` : `${KINDS[x.i]!.label.toLowerCase()} ${fmt(x.n)}`,
+  );
   return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}.` : `${parts[0] ?? ""}.`;
 }
 
 /** The place a cell reads as: its nearest neighborhood, and the nearest ZIP code to ask about. */
 export function placeOf(places: Places, lon: number, lat: number): { near: string; zip?: string } {
-  let zip: string | undefined, d = Infinity;
+  let zip: string | undefined,
+    d = Infinity;
   const k = Math.cos((lat * Math.PI) / 180);
   for (const [z, [x, y]] of Object.entries(places.zip ?? {})) {
     const e = ((x - lon) * k) ** 2 + (y - lat) ** 2;
