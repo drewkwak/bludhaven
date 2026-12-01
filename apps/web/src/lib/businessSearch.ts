@@ -87,6 +87,8 @@ export interface BusinessHit {
   named: boolean;
   /** Words of the name the query left out ("due cafe" when "noi" was typed). */
   rest: number;
+  /** A street or borough typed after the name matched this location's address ("carmine st"). */
+  placed?: boolean;
 }
 
 /** Within one edit (insert, delete, change or swap two letters). */
@@ -162,7 +164,7 @@ export function rankBusinesses(q: string, rows: readonly NameEntry[], n = 8): Bu
     // Fewer words left over is a closer name: "Greenberg's Bagels" before "Greenberg's Bagels & Deli Corp".
     const rest = Math.max(0, ws.filter((w) => !NAME_STOP.has(w)).length - used.size);
     score -= 0.15 * rest;
-    out.push({ id, name, sub, tag, score, whole, named: whole, branches: placed ? 1 : 0, rest });
+    out.push({ id, name, sub, tag, score, whole, named: whole, branches: placed ? 1 : 0, rest, placed });
   }
   // A chain (Starbucks, Dunkin'): count the locations under the same name, and open none on Enter
   // until a street or borough says which.

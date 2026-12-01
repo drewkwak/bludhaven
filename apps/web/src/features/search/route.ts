@@ -2,7 +2,7 @@
 // carries out the decision, and the golden search list (test/golden) checks it with no browser. Every
 // way a search can go is here, in the order it is tried, so one list of real searches covers them all.
 import type { LayerId, ViewSearch } from "@bludhaven/schema";
-import type { BusinessIndex } from "@bludhaven/schema/businesses";
+import { nameWords, type BusinessIndex } from "@bludhaven/schema/businesses";
 import type { FacilitySet } from "@bludhaven/schema/facilities";
 import type { Boot } from "../../lib/boot";
 import type { Here } from "../../lib/handoff";
@@ -616,7 +616,14 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
     // "Which of its locations?" only when the words aren't a question the map answers: "noise complaints"
     // is the 311 measure, not a pick among Noise NYC Inc.'s two shops.
     // The line asks to pick one, so the locations are listed under the box, each opening its page.
-    if (biz && !p.understood)
+    // A question the map half answers ("is joe's pizza clean": the grades) still asks which location
+    // when a word of the chain's name is one the reader couldn't read, so the name isn't dropped (QA-349).
+    const nameLeft = async (b: { label: string }) => {
+      const plan = await planOf(text, env).catch(() => undefined);
+      const name = new Set(nameWords(b.label.split(", ")[0]!));
+      return !!plan?.unread.some((w) => name.has(w));
+    };
+    if (biz && "which" in biz && (!p.understood || (biz.branches[0] && (await nameLeft(biz.branches[0])))))
       return {
         rule: "business-which",
         do: "choose",
