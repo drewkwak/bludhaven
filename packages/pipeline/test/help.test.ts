@@ -55,14 +55,14 @@ test("drop-in centers: around the clock, or daytime and around the clock in wint
 });
 
 test("libraries and LinkNYC are Wi-Fi; kiosks are small and always on", () => {
-  const k = src("s4kf-3yrf").row({
-    address: "52-19 QUEENS BOULEVARD",
+  const k = src("n6c5-95xh").row({
+    address: "75-20 ASTORIA BOULEVARD",
     status: "Live",
     lat: "40.742636",
     lon: "-73.912044",
   })!;
   expect(k.kind).toBe("wifi");
-  expect(k.name).toBe("LinkNYC, 52-19 Queens Boulevard");
+  expect(k.name).toBe("LinkNYC, 75-20 Astoria Boulevard");
   expect(k.flags & HELP_FLAG.small && k.flags & HELP_FLAG.always).toBeTruthy();
   expect(src("ji82-xba5").row({ name: "FORT WASHINGTON LIBRARY", lat: "40.84", lon: "-73.94" })!.name).toBe(
     "Fort Washington Library",

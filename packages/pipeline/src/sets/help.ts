@@ -8,7 +8,7 @@
 //             Options finder, in summer only (they open in heat emergencies)
 //   Health:   NYC Health + Hospitals hospitals and community health centers (Facilities Database)
 //   Legal:    Family Justice Centers, the city's walk-in centers for domestic and gender-based violence (xggi-kgx9)
-//   Wi-Fi:    public libraries from the Facilities Database (ji82-xba5), live LinkNYC kiosks (s4kf-3yrf)
+//   Wi-Fi:    public libraries from the Facilities Database (ji82-xba5), live LinkNYC kiosks (n6c5-95xh, daily status)
 //   Food:     Food Help NYC, HRA's list of open pantries and soup kitchens (sets/food.ts)
 // Individual shelters are never listed: their addresses are kept private for the people living there.
 import { log } from "../log";
@@ -273,10 +273,11 @@ export const SOURCES: Source[] = [
     },
   },
   {
-    id: "s4kf-3yrf",
+    // The daily status feed, not the kiosk locations table (s4kf-3yrf), which stopped updating.
+    id: "n6c5-95xh",
     agency: "OTI",
-    name: "LinkNYC kiosks",
-    want: { address: ["street_address"], status: ["link_installation_status"], lat: ["latitude"], lon: ["longitude"] },
+    name: "LinkNYC kiosk status",
+    want: { address: ["address"], status: ["status"], lat: ["latitude"], lon: ["longitude"] },
     where: (c) => `${c.status} = 'Live'`,
     expect: 1500,
     row: (r) =>
