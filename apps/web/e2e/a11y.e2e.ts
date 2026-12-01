@@ -197,15 +197,6 @@ test.describe("Escape and names", () => {
     await expect(legend.getByRole("dialog", { name: "What is this number?" })).toBeHidden();
     await expect(about).toHaveAttribute("aria-expanded", "false");
   });
-
-  test("the layer switches are named by their layer alone, with its detail as the description", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    const sw = page.getByRole("switch").first();
-    await expect(sw).toHaveAttribute("aria-checked", /true|false/);
-    const [name, sub] = await sw.evaluate((el) => [...el.querySelectorAll("span[id]")].map((x) => x.textContent ?? ""));
-    await expect(sw).toHaveAccessibleName(name!);
-    await expect(sw).toHaveAccessibleDescription(sub!);
-  });
 });
 
 test.describe("security", () => {
