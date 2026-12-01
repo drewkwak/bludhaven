@@ -22,17 +22,3 @@ export function labelStyle(borough: boolean) {
 
 /** Borough names show below this zoom, neighborhood names above the second. */
 export const LABEL_ZOOM = { boroughBelow: 12.4, placeAbove: 11.4 } as const;
-
-/**
- * One label per name: a neighborhood split in two (East and West halves sharing a name) gets one
- * label at the middle of its parts instead of the same name twice.
- */
-export function mergeLabels(labels: [number, string, number, number][]): [number, string, number, number][] {
-  const by = new Map<string, { b: number; x: number; y: number; n: number }>();
-  for (const [b, name, x, y] of labels) {
-    const k = `${b}|${name}`;
-    const g = by.get(k);
-    if (g) { g.x += x; g.y += y; g.n += 1; } else by.set(k, { b, x, y, n: 1 });
-  }
-  return [...by.entries()].map(([k, g]) => [g.b, k.slice(k.indexOf("|") + 1), g.x / g.n, g.y / g.n]);
-}
