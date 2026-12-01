@@ -38,7 +38,11 @@ export function LotLane({ bbl, lane, q = "", boot, ask }: { bbl: string; lane: s
     const block = m?.files?.lots ? await pubJson<BlockFile>(`${m.files.lots}${blockOf(bbl)}.json`).catch(() => null) : null;
     if (!block) return null;
     const to = new Date().getFullYear();
-    return laneYears(block.lots, bbl, series, to - (YEARS - 1), to) ?? null;
+    const y = laneYears(block.lots, bbl, series, to - (YEARS - 1), to);
+    if (!y) return null;
+    // A year with no owner's report is not a year with no bedbugs: the filings say which years were reported.
+    const filed = units ? laneYears(block.lots, bbl, lane, to - (YEARS - 1), to)?.here : undefined;
+    return { ...y, filed };
   }, [bbl, series]).data;
   const what = lowerName(meta.label);
   // The building as asked ("1 Stuyvesant Oval"), not the tax lot's first address ("240 1st Avenue").
@@ -75,11 +79,11 @@ export function LotLane({ bbl, lane, q = "", boot, ask }: { bbl: string; lane: s
           </a>
           <div {...stylex.props(s.head)} aria-hidden="true" style={{ gridTemplateColumns: alone ? COLS_ALONE : COLS }}><span /><span {...stylex.props(s.hcol)}>Here</span>{alone ? null : <span {...stylex.props(s.hcol)}>Block</span>}</div>
           <ol {...stylex.props(s.rows)}>
-            {d.years.map((y, i) => ({ y, n: d.here[i]!, b: d.block[i]! })).filter((r, i, all) => all.slice(0, i + 1).some((x) => x.n > 0 || x.b > 0)).reverse().map((r) => (
+            {d.years.map((y, i) => ({ y, n: d.here[i]!, b: d.block[i]!, none: d.filed?.[i] === 0 })).filter((r, i, all) => all.slice(0, i + 1).some((x) => x.n > 0 || x.b > 0)).reverse().map((r) => (
               <li key={r.y}>
                 <span {...stylex.props(s.row)} style={{ gridTemplateColumns: alone ? COLS_ALONE : COLS }}>
-                  <span {...stylex.props(s.who)}><span {...stylex.props(s.name, r.n > 0 && s.strong)}>{r.y}</span><span {...stylex.props(s.sub)}>{count(r.n)} here{alone ? "" : ` · ${count(r.b)} block`}</span></span>
-                  <span {...stylex.props(s.cell)}><span {...stylex.props(s.val, r.n > 0 && s.strong)}>{homes ? rate(per100(r.n, homes)) : "–"}</span></span>
+                  <span {...stylex.props(s.who)}><span {...stylex.props(s.name, r.n > 0 && s.strong)}>{r.y}</span><span {...stylex.props(s.sub)}>{r.none ? "No report filed" : `${count(r.n)} here`}{alone ? "" : ` · ${count(r.b)} block`}</span></span>
+                  <span {...stylex.props(s.cell)}><span {...stylex.props(s.val, r.n > 0 && s.strong)}>{r.none ? "–" : homes ? rate(per100(r.n, homes)) : "–"}</span></span>
                   {alone ? null : <span {...stylex.props(s.cell)}><span {...stylex.props(s.val)}>{d.blockUnits ? rate(per100(r.b, d.blockUnits)) : "–"}</span></span>}
                 </span>
               </li>
