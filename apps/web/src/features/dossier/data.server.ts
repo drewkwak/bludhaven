@@ -29,6 +29,7 @@ import { homeOf, housingKind, type LotStatus } from "./headlines";
 import { energyCell, energyView, internetCell, internetView, utilitiesOn, type BlockInternet, type Offer } from "./utilityWords";
 import { subwayFacts, type SubwayFacts, type SubwayIndex } from "../../lib/subway";
 import { cellsAround, type NearbyRow } from "./betterNearby";
+import type { FootCell } from "@bludhaven/schema/footprints";
 import { lifeOf, moreLoans, type LotDeeds } from "./life";
 
 const LIVE_MS = 60_000;
@@ -261,6 +262,8 @@ async function worthOfLot(bbl: string): Promise<Worth | null> {
 
 /** One block file (hashed, so kept). */
 export const blockFile = (path: string) => immutable(path, () => json<BlockFile>(path));
+/** One footprints cell (the street map fills a lot's own buildings from it). */
+export const footCellFile = (path: string) => immutable(path, () => json<FootCell>(path));
 
 /** The lot on the same block that the city lists under the asked address, when this lot isn't listed under it. */
 export async function listedElsewhere(bbl: string, asked: string): Promise<string | undefined> {
@@ -344,7 +347,7 @@ export async function loadBuilding(bbl: string, opts: { preview?: string } = {})
       : null,
     housing: housingKind(lot),
     sun,
-    map: tiles && lot.lon != null && lot.lat != null ? streetMapSrc(bbl, tiles, b.lots) : null,
+    map: tiles && lot.lon != null && lot.lat != null ? streetMapSrc(bbl, tiles, b.lots, foot?.files?.cells) : null,
     meta: { ...h, refreshed: b.m.refreshed_at },
   };
   // "Now" is the year the building files were built.
