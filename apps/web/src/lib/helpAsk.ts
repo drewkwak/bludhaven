@@ -25,7 +25,7 @@ const HOME =
  * The words for each kind. Pets come before food, so "pet food pantry" is about pets; an animal
  * shelter is pets, a bus shelter is nothing.
  */
-const WORDS: Words[] = [
+export const HELP_WORDS: readonly Words[] = [
   {
     kind: "pets",
     re: /\b(pet food( pantr(y|ies)| banks?)?|animal shelters?|(low[- ]cost|free) (vets?|veterinar\w*|spay|neuter)|spay|neuter|pet adoptions?|adopt a (dog|cat|pet))\b/i,
@@ -65,7 +65,7 @@ const WORDS: Words[] = [
 ];
 
 /** The kinds the search box knows words for (every Help kind; test/helpAsk checks). */
-export const ASKABLE: readonly HelpKind[] = WORDS.map((w) => w.kind);
+export const ASKABLE: readonly HelpKind[] = HELP_WORDS.map((w) => w.kind);
 
 /** The Help kinds a question asks for, in the layer's order of words; empty when it asks for none. */
 export function helpKindsOf(q: string): HelpKind[] {
@@ -73,7 +73,7 @@ export function helpKindsOf(q: string): HelpKind[] {
   // "free help near Union Square": every kind, as the Help button shows them.
   if (/\bfree help\b/i.test(q)) return [...ASKABLE];
   const out: HelpKind[] = [];
-  for (const w of WORDS) {
+  for (const w of HELP_WORDS) {
     const asks = (t: string) => w.re.test(t) || (!!w.thing && w.thing.test(t) && NO_COST.test(t));
     if (!asks(q)) continue;
     // Words that look like this kind but aren't ("pet food pantry", "bus shelter") are taken out first.

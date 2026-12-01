@@ -83,7 +83,7 @@ export const kindOf = (kinds: readonly KindEntry[] | undefined, cat: string | un
  * Retail Dealer", they ask for smoke shops. Keyed by a pattern on DCWP's label, so a category that
  * isn't published simply never matches.
  */
-const KIND_WORDS: [RegExp, string[]][] = [
+export const KIND_WORDS: [RegExp, string[]][] = [
   [/tobacco/, ["smoke shop", "smokeshop", "smoke store", "tobacco", "cigarette", "cigar"]],
   [/electronic cigarette/, ["vape", "vapes", "vape shop", "e cig", "ecig"]],
   [/laundr/, ["laundromat", "laundry", "laundries", "wash and fold", "dry clean"]],
