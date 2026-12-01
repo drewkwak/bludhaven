@@ -5,6 +5,11 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 19:55 — Building stage: view switches reset, campuses show whole
+
+- Going from 3D to Sunlight (or back) resets the zoom and angle, so a close-up in one view no longer leaves the other showing a single wall.
+- The street map fills every building on the lot, and a campus wider than the picture (a housing development of many towers) is drawn further out and centered on its buildings, not on one address in a courtyard.
+
 ## 2026-11-30 18:30 — Zoom and expand the building's map, 3D and sun views
 
 - Plan, 3D and Sunlight all zoom: + and − buttons on the stage's left edge, the mouse wheel or a trackpad pinch, two fingers on a phone, and the + and − keys. Reset view undoes it.
