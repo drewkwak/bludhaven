@@ -8,23 +8,29 @@ import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { help as HELP_COLOR } from "@bludhaven/ui/tokens/help";
 import type { Boot } from "../../lib/boot";
-import { nearestHelp } from "../../lib/help";
+import { boxAround, nearestHelp } from "../../lib/help";
 import { walkMinutes } from "../../lib/subway";
 import { CITY_LIST, day, KindChips, useHelpPoints, usePickedPlace } from "./Help";
 import { useHelpKinds } from "./kinds";
 import { pickRestroomAt, usePickedRestroom } from "./store";
 
 const MIDTOWN: [number, number] = [-73.9857, 40.7484];
+/** Metres: a place this close is already in view at the zoom a question opens on. */
+const FIT_WITHIN = 400;
+
 
 export default function HelpList({
   boot,
   at,
   onGo,
+  onFit,
 }: {
   boot: Boot;
   /** The middle of the map; Midtown when the link didn't say. */
   at?: [number, number];
   onGo: (lon: number, lat: number) => void;
+  /** Fit the map to a box [west, south, east, north]. */
+  onFit?: (box: [number, number, number, number]) => void;
 }) {
   const { points, help, rr, failed } = useHelpPoints(boot);
   const kinds = useHelpKinds();
@@ -33,6 +39,17 @@ export default function HelpList({
   const open = shown.filter((p) => p.tone === 0).length;
   const kiosks = useMemo(() => (points ?? []).filter((p) => p.small && kinds.has(p.kind)).length, [points, kinds]);
   const near = points ? nearestHelp(points, kinds, at ?? MIDTOWN, 8, 5000) : [];
+  // Opened at a spot with nothing of these kinds close by ("free food near Grand Central"): widen the
+  // map once (only once: the fit moves the middle of the map) to take in the nearest few, so the dots
+  // the list names are on screen.
+  const fitted = useRef<string | null>(null);
+  const spot = at ? `${at[0].toFixed(4)},${at[1].toFixed(4)}` : null;
+  useEffect(() => {
+    if (!onFit || !at || !spot || fitted.current || !near.length) return;
+    fitted.current = spot;
+    if (near[0]!.m <= FIT_WITHIN) return;
+    onFit(boxAround(at, near.slice(0, 3).map(({ p }) => [p.lon, p.lat])));
+  }, [spot, near.length]);
   // A tapped place opens here, above the list, rather than in a card over the map.
   const card = usePickedPlace(boot);
   const cardRef = useRef<HTMLElement>(null);
