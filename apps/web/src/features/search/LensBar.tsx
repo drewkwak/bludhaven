@@ -140,6 +140,22 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
 
   // Where: the city, a borough, or any neighborhood by name; or the map's level when citywide.
   const sel = search.sel[0];
+  // Neighborhoods compared by name read as typed ("Astoria vs Harlem"), not as their NTA parts.
+  const [wholeNames, setWholeNames] = useState<string>();
+  const selKey = search.sel.join();
+  useEffect(() => {
+    const q = search.q;
+    const ids = search.sel.filter((x) => x.startsWith("nta:")).map((x) => x.slice(4));
+    if (!q || !places || ids.length < 2 || ids.length !== search.sel.length) return setWholeNames(undefined);
+    let live = true;
+    void import("../../lib/parse").then(({ wholeOf }) => {
+      if (live) setWholeNames(wholeOf(q, places, ids)?.map((g) => g.name).join(" vs "));
+    });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the selection's text is its identity
+  }, [search.q, selKey, places]);
   const nameOf = (x: string) => {
     const [kind, id] = x.split(":") as [string, string];
     const tr = places?.tract[id];
@@ -147,7 +163,7 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
     return places?.nta[id]?.[0] ?? (kind === "zip" ? `ZIP ${id}` : id);
   };
   const focusName = (() => {
-    if (search.sel.length > 1) return placeList(search.sel.map(nameOf));
+    if (search.sel.length > 1) return wholeNames ?? placeList(search.sel.map(nameOf));
     if (sel) {
       const [kind, id] = sel.split(":") as [string, string];
       const tr = places?.tract[id];

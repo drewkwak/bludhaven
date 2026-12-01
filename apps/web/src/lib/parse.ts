@@ -1,7 +1,7 @@
 // The local parser (UI plan, "Asking in plain words"): places, datasets, years and measure words,
 // with no network. It turns a question into a QuerySpec-shaped patch of URL state; the parse line
 // is then drawn from URL state, never from the question text.
-import type { Lens, Relation, SetId, Step, ViewSearch } from "@bludhaven/schema";
+import { MAX_SEL, type Lens, type Relation, type SetId, type Step, type ViewSearch } from "@bludhaven/schema";
 import type { Places } from "./data";
 import { isResidentialNta } from "./view";
 
@@ -324,10 +324,10 @@ export function parseQuestion(text: string, places: Places | undefined, here?: P
     }
     if (found.length >= 2) {
       found.sort((a, b) => a[0]!.at - b[0]!.at);
-      // A neighborhood split into several NTAs brings all its parts while they fit in four columns;
+      // A neighborhood split into several NTAs brings all its parts while they fit in a selection;
       // otherwise each name brings its first part, which its column names exactly.
       const all = found.flat();
-      const pick = all.length <= 4 ? all : found.map((g) => g[0]!).slice(0, 4);
+      const pick = all.length <= MAX_SEL ? all : found.map((g) => g[0]!).slice(0, 4);
       compare = [...new Map(pick.map((x) => [x.id, { id: x.id, name: x.name, center: x.center }])).values()];
       if (compare.length < 2) compare = undefined;
       else compareWhole = found.slice(0, 4).map((g) => ({ name: g[0]!.part, ids: g.map((x) => x.id) }));
@@ -403,4 +403,10 @@ export function trailingPlace(text: string): { name: string; rest: string; by: s
   if (!m || !name || NOT_A_PLACE.test(name) || !/[a-z]{2}/i.test(name)) return undefined;
   const after = m[3]?.trim() ?? "";
   return { name, rest: [t.slice(0, m.index).replace(/[\s,]+$/, ""), after].filter(Boolean).join(", "), by: m[1]!.toLowerCase() };
+}
+
+/** The neighborhoods a compare names, each whole, when they hold every selected NTA; else undefined. */
+export function wholeOf(q: string, places: Places, ids: readonly string[]): { name: string; ids: string[] }[] | undefined {
+  const whole = parseQuestion(q, places).compareWhole;
+  return whole && whole.length >= 2 && ids.every((id) => whole.some((g) => g.ids.includes(id))) ? whole : undefined;
 }

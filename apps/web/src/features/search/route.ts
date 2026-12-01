@@ -178,7 +178,19 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
     const areaAt = (t: string) => {
       const pl = places ? parseQuestion(t, places).place : undefined;
       if (!pl?.center || pl.loose || !["nta", "zip", "borough"].includes(pl.kind)) return undefined;
-      return { lon: pl.center[0], lat: pl.center[1], zoom: pl.kind === "borough" ? 13 : 15, name: pl.name };
+      const ntas = pl.kind === "nta" ? new Set(pl.id.split("+")) : undefined;
+      return {
+        lon: pl.center[0], lat: pl.center[1], zoom: pl.kind === "borough" ? 13 : 15, name: pl.name,
+        // Whether a point lies in this neighborhood, by the tract nearest it.
+        holds: ntas && places ? (x: number, y: number) => {
+          let best: string | undefined, d = Infinity;
+          for (const t of Object.values(places.tract)) {
+            const e = (t[3] - x) ** 2 + ((t[4] - y) / 0.76) ** 2;
+            if (e < d) [best, d] = [t[1], e];
+          }
+          return !!best && ntas.has(best);
+        } : undefined,
+      };
     };
     const hereLabel = here?.ref.startsWith("bbl:") ? here.label : undefined;
     const track: Track = { kind: "parse", text };

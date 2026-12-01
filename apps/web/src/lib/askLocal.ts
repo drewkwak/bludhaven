@@ -3,7 +3,7 @@
 // compare. Each becomes a query on lot entities (`op=profile&e=lot:…&m=@home`, or `op=compare`).
 // One building opens its own page at the section that answers, or the home view for its surroundings.
 import { lineAsked } from "./subwayLine";
-import { serializeQuery, type EntityRef, type MeasureRef, type Query, type ViewSearch } from "@bludhaven/schema";
+import { MAX_SEL, serializeQuery, type EntityRef, type MeasureRef, type Query, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "./boot";
 import { bblOfAddress, boroughsOfAddress, networkOfLot } from "./building";
 import { asksProfile, profileEntity, profileQuery, profileQuestion } from "./profile";
@@ -523,7 +523,7 @@ export async function compareQuery(q: string, boot: Boot): Promise<Query | undef
     .map(([w, id]) => ({ id, at: q.search(new RegExp(`\\b${w}\\b`, "i")) }))
     .filter((b) => b.at >= 0).sort((a, b) => a.at - b.at).map((b) => b.id);
   if ((!p.compare || p.compare.length < 2) && boros.length < 2) return undefined;
-  const entities: EntityRef[] = p.compare ? p.compare.slice(0, 4).map((x) => ({ kind: "nta", id: x.id })) : boros.slice(0, 4).map((id) => ({ kind: "borough", id }));
+  const entities: EntityRef[] = p.compare ? p.compare.slice(0, MAX_SEL).map((x) => ({ kind: "nta", id: x.id })) : boros.slice(0, 4).map((id) => ({ kind: "borough", id }));
   if (several) {
     const measures = named
       .flatMap((k): MeasureRef[] => (k === "rent" ? [{ dataset: "rent" }] : PLACE_TOPICS[k]!.measures.map(({ dataset, cat }) => (cat ? { dataset, cat } : { dataset }))))

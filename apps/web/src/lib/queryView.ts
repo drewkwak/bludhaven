@@ -1,5 +1,5 @@
 // The map's half of a panel answer (lib/viewState): loaded with the first question, off the home view.
-import type { Query, ViewSearch } from "@bludhaven/schema";
+import { MAX_SEL, type Query, type ViewSearch } from "@bludhaven/schema";
 import { LAYER_INFO } from "@bludhaven/catalog";
 
 const AREA = new Set(["tract", "nta", "zip"]);
@@ -21,7 +21,7 @@ export function viewOfQuery(q: Query, published: Record<string, unknown>): Parti
     out.level = "nta";
   } else if (areas.length && areas.every((e) => e.kind === areas[0]!.kind)) {
     const kind = areas[0]!.kind as "tract" | "nta" | "zip";
-    out.sel = areas.slice(0, 4).map((e) => `${kind}:${e.id}`);
+    out.sel = areas.slice(0, MAX_SEL).map((e) => `${kind}:${e.id}`);
     out.level = kind;
   } else if (borough && q.entities.length === 1) {
     out.focus = `borough:${borough.id}`;

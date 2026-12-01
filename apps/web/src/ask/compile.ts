@@ -2,7 +2,7 @@
 // decision model, the small model or a test), this is the only way an answer becomes a view, so a
 // dataset, category or place the catalog lacks is an error with a reason, never a guess.
 import { proseProblem } from "./guard";
-import { checkHeadline, parseSearch, serializeSearch, WHERE_CMPS, type Step, type ViewSearch, type WhereCmp } from "@bludhaven/schema";
+import { checkHeadline, MAX_SEL, parseSearch, serializeSearch, WHERE_CMPS, type Step, type ViewSearch, type WhereCmp } from "@bludhaven/schema";
 import { parseQuestion } from "../lib/parse";
 import type { AskCatalog, AskDataset } from "./catalog";
 import { lowerName } from "../lib/lowerName";
@@ -147,7 +147,7 @@ export function compile(cat: AskCatalog, spec0: AskSpec, q: string): Compiled {
     if (compared.length < 2) return { ok: false, error: "places needs two different places" };
     if (compared.some((p) => p.kind !== compared[0]!.kind) || !["nta", "borough"].includes(compared[0]!.kind)) return { ok: false, error: "places must all be neighborhoods or all boroughs" };
     // A neighborhood split into parts ("Bedford-Stuyvesant") brings each part, up to four columns.
-    raw.sel = compared.flatMap((p) => p.id.split("+").map((id) => `${p.kind}:${id}`)).slice(0, 4).join(",");
+    raw.sel = compared.flatMap((p) => p.id.split("+").map((id) => `${p.kind}:${id}`)).slice(0, MAX_SEL).join(",");
     delete raw.focus;
   }
   const steps: Step[] = [];

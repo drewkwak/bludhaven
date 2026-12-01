@@ -14,7 +14,7 @@ import { compareLead } from "../../lib/compareLead";
 import { loadManifest, useAsync, type Places } from "../../lib/data";
 import { differences } from "../../lib/differences";
 import { factKey, ntaRates, ntaRents, RENTER_FACTS, type FactSpec } from "../../lib/placeFacts";
-import { parseQuestion } from "../../lib/parse";
+import { wholeOf } from "../../lib/parse";
 import { groupPlaces, type PlaceGroup } from "../../lib/placeNames";
 import { PLACE_TOPICS, readMeasure, type MeasureRead } from "../../lib/placeVerdict";
 import type { AroundRow, RankCell, RankFile } from "../../lib/profile";
@@ -65,9 +65,7 @@ function askedTopic(lead: readonly MeasureRef[]) {
 }
 /** The places as named, each whole, when the question names them all; otherwise the ids' own grouping. */
 function placeGroups(ids: readonly string[], name: (id: string) => string, q: string | undefined, places: Places | undefined): PlaceGroup[] {
-  const whole = q && places ? parseQuestion(q, places).compareWhole : undefined;
-  if (whole && whole.length >= 2 && ids.every((id) => whole.some((g) => g.ids.includes(id)))) return whole;
-  return groupPlaces(ids, name);
+  return (q && places ? wholeOf(q, places, ids) : undefined) ?? groupPlaces(ids, name);
 }
 
 export function CompareMost({
