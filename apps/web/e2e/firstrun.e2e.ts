@@ -300,3 +300,25 @@ test("a note about the typed words sits under the start box and pushes the butto
   await box.fill("3232");
   await expect(note).toBeHidden();
 });
+
+for (const [w, h] of [[1024, 768], [1024, 600], [1024, 420], [1280, 640], [1440, 900], [390, 844], [320, 568]] as const) {
+  test(`the start page footer sits below the examples, never over them, at ${w}×${h} (QA-352)`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await open(page, "/");
+    const guide = page.getByRole("region", { name: "Start here" });
+    const examples = guide.getByRole("group", { name: "Or start from an example" });
+    const footer = guide.locator("dl").last();
+    await footer.scrollIntoViewIfNeeded();
+    const list = (await examples.boundingBox())!;
+    const foot = (await footer.boundingBox())!;
+    // In the same scroll position, the whole example list ends above the footer's top edge.
+    expect(list.y + list.height).toBeLessThanOrEqual(foot.y + 1);
+    // Every example is whole: none is cut off inside a scrolling box.
+    for (const b of await examples.getByRole("button").all()) {
+      await b.scrollIntoViewIfNeeded();
+      const r = (await b.boundingBox())!;
+      const top = await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.closest("button")?.textContent ?? "", [r.x + r.width / 2, r.y + r.height / 2]);
+      expect(top).toBe(await b.textContent());
+    }
+  });
+}
