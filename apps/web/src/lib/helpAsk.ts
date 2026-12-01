@@ -80,8 +80,17 @@ export const nearMe = (q: string) =>
 export const roughly = (v: number) => Math.round(v * 1000) / 1000;
 
 /** The map with the Help layer on for these kinds, at a spot or over the view the map opens on. */
-export const helpMapHref = (kinds: readonly HelpKind[], at?: { lon: number; lat: number; zoom?: number }) =>
-  `/?explore=1&layers=boro,help${at ? `&z=${(at.zoom ?? 15.5).toFixed(2)}/${at.lat.toFixed(4)}/${at.lon.toFixed(4)}` : ""}${kinds.length && kinds.length < ASKABLE.length ? `#hk=${kinds.join(",")}` : ""}`;
+export const helpMapHref = (
+  kinds: readonly HelpKind[],
+  at?: { lon: number; lat: number; zoom?: number; name?: string },
+) => {
+  const hash = [
+    kinds.length && kinds.length < ASKABLE.length ? `hk=${kinds.join(",")}` : "",
+    // The place the question named, so the list can say "Nearest to Flushing".
+    at?.name ? `hn=${encodeURIComponent(at.name)}` : "",
+  ].filter(Boolean);
+  return `/?explore=1&layers=boro,help${at ? `&z=${(at.zoom ?? 15.5).toFixed(2)}/${at.lat.toFixed(4)}/${at.lon.toFixed(4)}` : ""}${hash.length ? `#${hash.join("&")}` : ""}`;
+};
 
 /**
  * Where a Help question goes: the layer at the place it names, else at the reader for "near me",
@@ -96,19 +105,21 @@ export async function helpHref(
   opts: {
     here?: string;
     view?: { zoom: number; lat: number; lon: number };
-    areaAt?: (q: string) => { lon: number; lat: number; zoom: number } | undefined;
+    areaAt?: (q: string) => { lon: number; lat: number; zoom: number; name?: string } | undefined;
     /** The reader's position, asked only for "near me". */
     whereAmI?: () => Promise<{ lon: number; lat: number } | undefined>;
   } = {},
 ): Promise<string> {
+  // A neighborhood, ZIP or borough first: "in Flushing" is the neighborhood, not a building on
+  // Flushing Avenue from the place-name index.
+  const area = opts.areaAt?.(q);
+  if (area) return helpMapHref(kinds, area);
   if (boot.root.datasets.placenames) {
     const names = await import("./namedPlaces");
     const index = await names.loadNames(boot).catch(() => undefined);
     const named = index ? names.namedPlaceOf(q, index) : undefined;
-    if (named) return helpMapHref(kinds, { lon: named.place.x, lat: named.place.y, zoom: 15.5 });
+    if (named) return helpMapHref(kinds, { lon: named.place.x, lat: named.place.y, zoom: 15.5, name: named.name });
   }
-  const area = opts.areaAt?.(q);
-  if (area) return helpMapHref(kinds, area);
   const [{ parkPlace, cornerOf }, { addressAt }] = await Promise.all([import("./parkPlace"), import("./addresses")]);
   const typed = parkPlace(q) ?? addressAt(q);
   const written = typed && (/^\s*\d/.test(typed) || cornerOf(typed)) ? typed : undefined;

@@ -30,7 +30,6 @@ import { corrWords, joinStats, loadSecond, withinAt, type Series } from "../../l
 import { anyShare, fitCounts } from "../../lib/countScale";
 import { domainOfId, LAYER_INFO } from "@bludhaven/catalog";
 import { CommandLine } from "../search/CommandLine";
-import { Rail } from "./Rail";
 import { Stage, type StageApi } from "../viewer/Stage";
 import { Legend, type LegendKey } from "../legend/Legend";
 import { Lanes } from "../timeline/Lanes";
@@ -898,10 +897,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   // stays plain rather than showing rent nobody asked about (QA-172).
   const peopleAsked = !!search.q && CENSUS_RE.test(search.q) && !search.query && search.layers.join() === "rent,boro";
   const legendOff = askBlank || peopleAsked || pinsAlone || simple && onePlace || simple && !paint && !!search.query && !search.focus && !search.sel.length && search.layers.join() === "rent,boro";
-  // The casefile sidebar is gone from the workspace, as clutter: Back
-  // undoes one step and the map's chips show what is on it. It opens only when asked for (the
-  // "Layers" link, a phone's sheet), for the data catalog and saved cases.
-  const hasRail = !!search.rail && !simple;
+  // There is no layers sidebar: the map's buttons turn on the subway, cameras, parking and free
+  // help, the Measure, Where and When chips pick what is drawn, and Back undoes one step.
   // In simple mode an answer about named neighborhoods ("is Astoria noisy at night") frames and
   // outlines them on the map, so the place is plain to see without picking it (QA-128).
   // "The city" an answer is set against (a place verdict: Midtown against the typical neighborhood) is not framed.
@@ -985,14 +982,14 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   if (!r) return <main {...stylex.props(s.empty)}><h1 {...stylex.props(s.emptyH)}>No rent data is published yet.{import.meta.env.DEV ? <> Run <code>bun pipeline all</code>.</> : " Check back shortly."}</h1></main>;
 
   return (
-    <div {...stylex.props(s.app, shut ? s.appShut : null, level0 || !hasRail ? s.norail : null, level0 ? s.onelane : null, simple ? s.simple : null, guide ? s.guided : null)}>
+    <div {...stylex.props(s.app, shut ? s.appShut : null, s.norail, level0 ? s.onelane : null, simple ? s.simple : null, guide ? s.guided : null)}>
       {waiting ? <div role="status" {...stylex.props(s.waiting)}>{handed ? `Searching for “${handed}”…` : "Searching…"}</div> : null}
       {guide ? <Guide onExplore={() => nav({ explore: true, lens: "amount" }, { push: true })} datasets={Object.keys(boot.root.datasets).length} goals={goalsFor(boot.root.datasets)}
         updated={boot.datasets.rent?.refreshed_at ? new Date(boot.datasets.rent.refreshed_at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" }) : undefined} /> : null}
       <div {...stylex.props(guide ? s.gone : s.contents)}>
       {/* The first stop for a keyboard: past the command line and the map, straight to the numbers. */}
       <a href="#dossier" {...stylex.props(s.skip)}>Skip to the dossier</a>
-      <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} level0={level0} simple={simple} onAsk={runAsk} asking={ask?.status === "asking"} ev={evFrame}
+      <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} simple={simple} onAsk={runAsk} asking={ask?.status === "asking"} ev={evFrame}
         {...(here ? { here } : {})} {...(handed ? { run: handed, onRan: doneWaiting } : {})} {...(paint?.kind === "areas" ? { drawn: paint.title } : {})}
         onPlace={(p: Place, question?: Partial<ViewSearch>) => {
           if (p.kind === "address") return landAddress(p, question?.q);
@@ -1004,7 +1001,6 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
           stage.current?.fitBox([Math.min(...xs) - 0.03, Math.min(...ys) - 0.025, Math.max(...xs) + 0.03, Math.max(...ys) + 0.025]);
         }}
       />
-      {hasRail ? <Rail search={search} r={r} nav={nav} live={Object.keys(boot.root.datasets)} /> : null}
       </div>
       <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel && sel.kind !== "nycha" ? sel.id : null} onSelect={(id, add) => select(id, "map", add)} nav={nav}
         focus={focus ?? answerAt} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame} paint={paint} marks={markLight} encoding={encoding} cameras={camOn ? cameras : undefined} pins={pinsOn ? { v: pins!, shade: pinShade && !!evRaw, onShade: evRaw ? setPinShade : undefined } : undefined} live={liveOn ? { file: live.data, failed: !!live.error } : undefined} subway={subwayOn ? { file: subwayMap.data, failed: !!subwayMap.error } : undefined} neutral={paint?.kind === "marks" || camOnly || liveOnly || subwayOnly || restroomsOnly || aspOnly || legendOff} stack={several ? stack?.layer : null}
@@ -1102,7 +1098,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         {restroomsOnly && !search.query && !sel ? (
           // Free help asked about alone: the nearest places, not the rent under them.
           <Suspense fallback={null}>
-            <HelpList boot={boot} at={search.z && search.z.zoom >= 13 ? [search.z.lon, search.z.lat] : undefined} onGo={(lon, lat) => stage.current?.fly([lon, lat], 16.5, "place")} onFit={(b) => stage.current?.fitBox(b)} />
+            <HelpList boot={boot} at={search.z && search.z.zoom >= 11.5 ? [search.z.lon, search.z.lat] : undefined} onGo={(lon, lat) => stage.current?.fly([lon, lat], 16.5, "place")} onFit={(b) => stage.current?.fitBox(b)} />
           </Suspense>
         ) : null}
         {liveOnly && !search.query && !sel ? (

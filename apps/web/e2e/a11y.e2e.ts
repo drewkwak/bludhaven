@@ -34,7 +34,6 @@ test.describe("axe", () => {
     ["a selected tract", "/?sel=tract:36047023300"],
     ["two tracts compared", "/?sel=tract:36047023300,tract:36061007600"],
     ["a focused neighborhood", "/?focus=nta:BK0302"],
-    ["the Layers drawer open", "/?rail=true"],
     ["the table view", "/?view=table"],
     ["a ranked answer", "/?rank=top"],
     ["rent in dollars, 2015", "/?lens=amount&year=2015"],
@@ -197,16 +196,6 @@ test.describe("Escape and names", () => {
     await page.keyboard.press("Escape");
     await expect(legend.getByRole("dialog", { name: "What is this number?" })).toBeHidden();
     await expect(about).toHaveAttribute("aria-expanded", "false");
-  });
-
-  test("the layer switches are named by their layer alone, with its detail as the description", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page, "/?rail=true");
-    const sw = page.getByRole("switch").first();
-    await expect(sw).toHaveAttribute("aria-checked", /true|false/);
-    const [name, sub] = await sw.evaluate((el) => [...el.querySelectorAll("span[id]")].map((x) => x.textContent ?? ""));
-    await expect(sw).toHaveAccessibleName(name!);
-    await expect(sw).toHaveAccessibleDescription(sub!);
   });
 });
 

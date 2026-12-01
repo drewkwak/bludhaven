@@ -1,6 +1,7 @@
 // The command line: ask in plain words, see how the question was understood as one editable line.
 // The parse line is drawn from URL state, never from the question text, so changing the year,
 // lens or layers rewrites it at once. ⌘K focuses the query from anywhere.
+import { locateMe } from "../../lib/myLocation";
 import { typedAs } from "../../lib/typed";
 import { boroughOfZip, listingAddress } from "../../lib/listing";
 import { placesTyped } from "../../lib/placeTyped";
@@ -72,9 +73,9 @@ const cityHits = (typed: string, geo: Awaited<ReturnType<typeof geocodeAll>>): A
 const pop = stylex.keyframes({ from: { opacity: 0, transform: "scale(0.95)" }, to: { opacity: 1, transform: "none" } });
 
 
-export function CommandLine({ boot, search, r, nav, places, level0, simple, onPlace, onCompare, onAsk, asking, ev, here, run, onRan, drawn }: {
-  boot: Boot; search: ViewSearch; r: Resolved; nav: Nav; places: Places | undefined; level0: boolean;
-  /** The answer on its own (ADR 0029): no question chips and no Layers. */
+export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onCompare, onAsk, asking, ev, here, run, onRan, drawn }: {
+  boot: Boot; search: ViewSearch; r: Resolved; nav: Nav; places: Places | undefined;
+  /** The answer on its own (ADR 0029): no question chips. */
   simple?: boolean;
   /** A place to land on. With `question`, it is a new question: the view starts over (lib/viewState). */
   onPlace: (p: NonNullable<Parsed["place"]>, question?: Partial<ViewSearch>) => void;
@@ -212,7 +213,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       const areaAt = (t: string) => {
         const pl = places ? parseQuestion(t, places).place : undefined;
         if (!pl?.center || pl.loose || !["nta", "zip", "borough"].includes(pl.kind)) return undefined;
-        return { lon: pl.center[0], lat: pl.center[1], zoom: pl.kind === "borough" ? 13 : 15 };
+        return { lon: pl.center[0], lat: pl.center[1], zoom: pl.kind === "borough" ? 13 : 15, name: pl.name };
       };
       const hereLabel = here?.ref.startsWith("bbl:") ? here.label : undefined;
       if (!helpOn) return pageLoad(await restroomHref(boot, text, hereLabel, search.z, areaAt));
@@ -572,7 +573,6 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     <header {...stylex.props(s.cmd)}>
       <div {...stylex.props(s.brand)}>
         <h1 {...stylex.props(s.h1)}><a href="/" {...stylex.props(s.name)}><Logo /><span {...stylex.props(s.srOnly)}>: New York City public data</span></a></h1>
-        {level0 ? <Link sx={s.lyr} onClick={() => nav({ rail: true }, { push: true })}>Layers</Link> : null}
       </div>
       <div {...stylex.props(s.q)}>
         <form role="search" onSubmit={(e) => { e.preventDefault(); void submit(q); }} {...stylex.props(s.form)}>
@@ -630,8 +630,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
           : simple ? (stackOn ? <div role="group" aria-label="On the map" {...stylex.props(s.stack)}><StackChips refs={stackOn} nav={nav} /></div> : null) : <LensBar search={search} r={r} nav={nav} places={places} live={Object.keys(boot.root.datasets)} ev={ev} inputRef={input} here={here} drawn={drawn} />}
       </div>
       <div {...stylex.props(s.phoneBtns)}>
-        {simple ? null : <TextButton sx={s.loc} onClick={() => nav({ rail: true }, { push: true })}>Layers</TextButton>}
-        <TextButton sx={s.loc} aria-label="Use my location" onClick={() => locate(places, onPlace, setNote, input)}>Near me</TextButton>
+        <TextButton sx={s.loc} aria-label="Open the report for where I am" onClick={() => locate(places, onPlace, setNote, input)}>My area</TextButton>
         {chip}
       </div>
       <div {...stylex.props(s.meta)}>
@@ -657,9 +656,11 @@ function locate(places: Places | undefined, onPlace: (p: NonNullable<Parsed["pla
     setNote("Location is off. Type an address or neighborhood.");
     input.current?.focus();
   };
-  if (!navigator.geolocation || !places) return off();
-  navigator.geolocation.getCurrentPosition((pos) => {
-    const { longitude: x, latitude: y } = pos.coords;
+  if (!places) return off();
+  // Through the shared store, so the map marks the reader with the same dot as its own Near me.
+  void locateMe().then((at) => {
+    if (!at) return off();
+    const { lon: x, lat: y } = at;
     let best: [string, number] | undefined;
     for (const [id, t] of Object.entries(places.tract)) {
       const d = (t[3] - x) ** 2 * 0.58 + (t[4] - y) ** 2;
@@ -669,7 +670,7 @@ function locate(places: Places | undefined, onPlace: (p: NonNullable<Parsed["pla
     const t = places.tract[best[0]]!;
     setNote(null);
     onPlace({ kind: "tract", id: best[0], name: t[0], center: [t[3], t[4]] }, {});
-  }, off, { maximumAge: 600_000, timeout: 8000 });
+  });
 }
 
 const s = stylex.create({
