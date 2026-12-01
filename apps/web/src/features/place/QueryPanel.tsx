@@ -103,7 +103,7 @@ export function QueryPanel({ query, q, boot, places, nav, ask, focus }: { query:
   else if (afford) el = <AffordableRank key={q} q={q} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (multi) el = <MultiRank key={`${multi.dir}:${multi.level}`} {...multi} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "buildings" && ds.cat === "heat" && one?.kind === "lot") el = <HeatSeason key={one.id} bbl={one.id} boot={boot} ask={ask} />;
-  else if (query.op === "records" && ds?.dataset === "buildings" && ds.cat?.startsWith("lane-") && one?.kind === "lot") el = <LotLane key={`${one.id}:${ds.cat}`} bbl={one.id} lane={ds.cat.slice(5)} boot={boot} ask={ask} />;
+  else if (query.op === "records" && ds?.dataset === "buildings" && ds.cat?.startsWith("lane-") && one?.kind === "lot") el = <LotLane key={`${one.id}:${ds.cat}`} bbl={one.id} lane={ds.cat.slice(5)} q={q} boot={boot} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "buildings" && ds.cat === "verdict" && one?.kind === "lot") el = <BuildingVerdict key={one.id} bbl={one.id} q={q} boot={boot} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "buildings" && (ds.cat === "owner" || ds.cat === "sale") && one?.kind === "lot") el = <LotFact key={`${one.id}.${ds.cat}`} bbl={one.id} kind={ds.cat} q={q} boot={boot} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "buildings" && ds.cat === "rats" && one?.kind === "lot") el = <BlockRats key={one.id} bbl={one.id} boot={boot} ask={ask} />;

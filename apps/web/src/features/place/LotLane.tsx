@@ -11,6 +11,8 @@ import { laneYears } from "../../lib/lotLane";
 import { pubJson } from "../../lib/pub";
 import { Answer, s } from "./Answer";
 import { titleCase } from "./failing";
+import { addressesIn, namedBuilding } from "../../lib/addresses";
+import { addressWords } from "../../lib/addressWords";
 import { Spark } from "./Spark";
 import { laneHref } from "../dossier/links";
 import { lowerName } from "../../lib/lowerName";
@@ -22,7 +24,7 @@ const st = stylex.create({ end: { textAlign: "end" } });
 const per100 = (n: number, u: number) => (n * 100) / u;
 const rate = (v: number) => (v === 0 ? "0" : v < 1 ? v.toFixed(2) : v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString("en-US"));
 
-export function LotLane({ bbl, lane, boot, ask }: { bbl: string; lane: string; boot: Boot; ask?: (q: string) => void }) {
+export function LotLane({ bbl, lane, q = "", boot, ask }: { bbl: string; lane: string; q?: string; boot: Boot; ask?: (q: string) => void }) {
   const meta = BUILDING_LANES.find((l) => l.key === lane) ?? { key: lane, label: "Records", group: "", source: "the city" };
   const d = useAsync(async () => {
     const m = await loadManifest(boot.root, boot.datasets, "buildings");
@@ -32,11 +34,15 @@ export function LotLane({ bbl, lane, boot, ask }: { bbl: string; lane: string; b
     return laneYears(block.lots, bbl, lane, to - (YEARS - 1), to) ?? null;
   }, [bbl, lane]).data;
   const what = lowerName(meta.label);
-  const here = d?.a ? titleCase(d.a) : `lot ${formatBbl(bbl)}`;
+  // The building as asked ("1 Stuyvesant Oval"), not the tax lot's first address ("240 1st Avenue").
+  const typed = addressesIn(q, 1)[0] ?? namedBuilding(q);
+  const here = typed ? addressWords(typed) : d?.a ? titleCase(d.a) : `lot ${formatBbl(bbl)}`;
   useLotRing(boot, bbl, d !== undefined ? `${meta.label}: ${here}` : undefined);
   const homes = d?.units && d.units > 0 ? d.units : undefined;
   const mine = d && homes ? per100(d.total, homes) : undefined;
-  const theirs = d && d.blockUnits > 0 ? per100(d.block.reduce((a, b) => a + b, 0), d.blockUnits) : undefined;
+  // A lot alone on its tax block (a whole development, a tower) has no block to set it against.
+  const alone = !!d && (d.blockLots === 0 || d.blockUnits === 0);
+  const theirs = d && !alone ? per100(d.block.reduce((a, b) => a + b, 0), d.blockUnits) : undefined;
   const than = mine != null && theirs != null ? (theirs === 0 ? (mine > 0 ? "where the rest of the block has none" : "") : mine > theirs * 1.5 ? `, ${rate(mine / theirs)} times the rest of the block per home` : mine < theirs / 1.5 ? `, fewer per home than the rest of the block` : `, about the rest of the block's rate per home`) : "";
   const first = d?.years[0];
   return (
@@ -48,13 +54,13 @@ export function LotLane({ bbl, lane, boot, ask }: { bbl: string; lane: string; b
         : <>No {what} at {here} since {first}{theirs ? `; the rest of the block had ${rate(theirs)} per 100 homes` : ""}.</>
       ) : `${meta.label} at ${here}`}
       lede={d === undefined ? "Reading the building's records…" : d === null ? "The building records for this block aren't published yet."
-        : <>Each year's {what} on the lot from {first}, from {meta.group === "Housing code" ? "HPD" : "the city's"} records (source {meta.source}), against the other {count(d.blockLots)} buildings with homes on the tax block ({count(d.blockUnits)} homes){homes ? `; this one has ${count(homes)}` : ""}. Per 100 homes.</>}
+        : <>Each year's {what} on the lot from {first}, from {meta.group === "Housing code" ? "HPD" : "the city's"} records (source {meta.source}){alone ? <>. No other building with homes shares its tax block, so there is no block to compare it with{homes ? `; it has ${count(homes)} homes` : ""}.</> : <>, against the other {count(d.blockLots)} buildings with homes on the tax block ({count(d.blockUnits)} homes){homes ? `; this one has ${count(homes)}` : ""}. Per 100 homes.</>}</>}
       note={d ? `Records, not verified events.${lane === "evict" ? " Evictions: marshal-executed, from 2017." : ""}` : undefined}
       next={ask ? [{ label: "Is this a good building to rent in?", go: () => ask("is this a good building to rent in") }, { label: "Does this landlord have a lot of violations?", go: () => ask("does this landlord have a lot of violations") }] : undefined}
     >
       {d ? (
         <>
-          {homes && d.total ? <p {...stylex.props(s.big)}><span {...stylex.props(s.bigV)}>{rate(mine!)}</span> per 100 homes · rest of the block {theirs != null ? rate(theirs) : "–"}</p> : null}
+          {homes && d.total ? <p {...stylex.props(s.big)}><span {...stylex.props(s.bigV)}>{rate(mine!)}</span> per 100 homes{theirs != null ? ` · rest of the block ${rate(theirs)}` : ""}</p> : null}
           <a href={laneHref(bbl, lane)} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
             <span {...stylex.props(s.who)}><span {...stylex.props(s.name, s.strong)}>By year</span><span {...stylex.props(s.sub)}>open its records</span></span>
             <Spark values={d.here} typical={homes && d.blockUnits ? d.block.map((v) => (v * homes) / d.blockUnits) : undefined} w={56} />
@@ -65,7 +71,7 @@ export function LotLane({ bbl, lane, boot, ask }: { bbl: string; lane: string; b
             {d.years.map((y, i) => ({ y, n: d.here[i]!, b: d.block[i]! })).reverse().filter((r) => r.n > 0 || r.b > 0).map((r) => (
               <li key={r.y}>
                 <span {...stylex.props(s.row)} style={{ gridTemplateColumns: COLS }}>
-                  <span {...stylex.props(s.who)}><span {...stylex.props(s.name, r.n > 0 && s.strong)}>{r.y}</span><span {...stylex.props(s.sub)}>{count(r.n)} here · {count(r.b)} block</span></span>
+                  <span {...stylex.props(s.who)}><span {...stylex.props(s.name, r.n > 0 && s.strong)}>{r.y}</span><span {...stylex.props(s.sub)}>{count(r.n)} here{alone ? "" : ` · ${count(r.b)} block`}</span></span>
                   <span {...stylex.props(s.cell)}><span {...stylex.props(s.val, r.n > 0 && s.strong)}>{homes ? rate(per100(r.n, homes)) : "–"}</span></span>
                   <span {...stylex.props(s.cell)}><span {...stylex.props(s.val)}>{d.blockUnits ? rate(per100(r.b, d.blockUnits)) : "–"}</span></span>
                 </span>

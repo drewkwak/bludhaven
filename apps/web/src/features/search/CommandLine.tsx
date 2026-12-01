@@ -84,10 +84,17 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     [recent, boot.root.datasets],
   );
   const [q, setQ] = useState(search.q ?? "");
+  const picked = useRef<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   // A follow-up shows as typed; the question it was read as stays in the address (lib/typed).
-  useEffect(() => setQ(typedAs(search.q)?.typed ?? search.q ?? ""), [search.q]);
+  // Text the answer put in the box (a typo read as the word meant, a follow-up as typed) was not
+  // typed here: no suggestions open over the answer until the next keystroke.
+  useEffect(() => {
+    const shown = typedAs(search.q)?.typed ?? search.q ?? "";
+    picked.current = shown;
+    setQ(shown);
+  }, [search.q]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -115,7 +122,6 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   // Address typeahead from our own index (/api/v1/search), debounced 150 ms.
   const [hits, setHits] = useState<AddressHit[]>([]);
   const [active, setActive] = useState(0);
-  const picked = useRef<string | null>(null);
   useEffect(() => {
     if (q === picked.current || !looksLikeAddress(q) || q.trim().length < 4 || addressesIn(q, 2).length > 1 || zipTopic(q, places?.zip, (t) => addressesIn(t).length > 0)) return setHits([]);
     const ctl = new AbortController();

@@ -137,7 +137,7 @@ export function RestaurantList({ kind, at: given, q = "", boot, places, ask }: {
     : kind === "closed" ? "Closed until it passes reinspection. Latest inspection shown."
     : "Failing: closed, C, or 28+ points on the latest inspection.";
   const sub = (r: Row) => [r.address && titleCase(r.address), r.cuisine, !at && r.nta ? places?.nta[r.nta]?.[0] : undefined].filter(Boolean).join(" · ");
-  const val = (r: Row) => (kind === "closed" ? day(r.last_closed ?? r.inspected).replace(/, \d{4}$/, "") : r.failed & FAIL.closed ? "Closed" : r.score != null ? `${r.grade ?? "–"} · ${r.score} pts` : r.grade ?? "–");
+  const val = (r: Row) => (kind === "closed" ? day(r.last_closed ?? r.inspected).replace(/, \d{4}$/, "") : r.failed & FAIL.closed ? "Closed" : r.score != null ? (r.grade ? `${r.grade} · ${r.score} pts` : `${r.score} pts`) : r.grade ?? "–");
   const why = (r: Row) => (pest ? r.codes.filter((c) => pest.codes.includes(c)) : r.codes).map((c) => d?.index.violations[c]).filter(Boolean)[0];
   return (
     <Answer

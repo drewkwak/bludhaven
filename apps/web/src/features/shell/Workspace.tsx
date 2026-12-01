@@ -618,7 +618,11 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       .then((a) => {
         if (ctl.signal.aborted) return;
         void loadPool(ctl.signal).then((p) => { if (p) setPool(p); });
-        if (kept && (a.refusal || a.how.route === "fallback")) { askFor.current = undefined; setAsk(null); return; }
+        // A built-in answer is on screen: the models may refine it (a year, an hour), never swap in
+        // another subject. An answer whose measures differ from it ("critical violations" for a list
+        // of failing restaurants) is dropped, and the built-in answer stays.
+        const measures = (x: ViewSearch["query"]) => JSON.stringify(x?.measures ?? null);
+        if (kept && (a.refusal || a.how.route === "fallback" || measures(((v) => v.query ?? queryOf(v))(parseSearch(a.search))) !== measures(from.query ?? queryOf(from)))) { askFor.current = undefined; setAsk(null); return; }
         askedRef.current = { q, how: a.how };
         if (Object.keys(a.search).length) {
           const next = parseSearch(a.search);
