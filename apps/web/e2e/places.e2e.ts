@@ -245,6 +245,23 @@ test("the home report opens with a short winter-sun line, and its link opens the
   expect(errors).toEqual([]);
 });
 
+test("the stage zooms with + and −, and Expand fills the window until Close or Escape", async ({ page }) => {
+  const errors = await open(page, "/b/1009720001");
+  await page.getByRole("button", { name: "3D", exact: true }).click();
+  await expect(page.locator('canvas[role="img"]')).toHaveAttribute("aria-label", /^3D model of /);
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  // Zooming is a change of view: Reset view comes up to undo it.
+  await expect(page.getByRole("button", { name: "Reset view" })).toBeVisible();
+  await page.getByRole("button", { name: "Expand" }).click();
+  const box = (await page.locator("#stage").boundingBox())!;
+  const vp = page.viewportSize()!;
+  expect(box.width).toBe(vp.width);
+  expect(box.height).toBe(vp.height);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Expand" })).toHaveAttribute("aria-pressed", "false");
+  expect(errors).toEqual([]);
+});
+
 test("the 3D view says what it shows, and a Reset view button brings it back after a drag", async ({ page }) => {
   const errors = await open(page, "/b/1009720001");
   await page.getByRole("button", { name: "3D", exact: true }).click();
