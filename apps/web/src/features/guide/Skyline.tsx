@@ -98,6 +98,7 @@ export function Skyline({
   }, [placed]);
   const plane = useRef<HTMLDivElement>(null);
   const floor = useRef<HTMLDivElement>(null);
+  const ground = useRef<HTMLDivElement>(null);
   const scene = useRef<HTMLDivElement>(null);
   const entered = useRef(false);
   const max = data?.columns[0]?.count ?? 1;
@@ -143,9 +144,22 @@ export function Skyline({
   }, [card]);
   const [topOpen, setTopOpen] = useState(false);
   const [hot, setHot] = useState<{ zip: string; x: number; y: number; flip: boolean } | null>(null);
+  const paintMarks = useRef<(() => void) | null>(null);
+  const stage = useMemo(() => ({ plane, d: PERSPECTIVE, ox: 0.5, oy: 0.55 }), []);
+  // The browser keeps drawing a tilted layer at the scale it first drew it, so after a zoom the land
+  // would stay soft. Once the view settles, the ground is drawn again at its new scale.
+  const settle = useRef(0);
   const draw = useCallback(() => {
     for (const el of [plane.current, floor.current]) if (el) el.style.transform = tiltOf(view.current);
+    paintMarks.current?.();
+    clearTimeout(settle.current);
+    settle.current = window.setTimeout(() => {
+      // A paint change on the picture (an opacity it can't show) makes the browser draw it again.
+      const el = ground.current?.firstElementChild as HTMLElement | null | undefined;
+      if (el) el.style.opacity = el.style.opacity === "0.999" ? "0.998" : "0.999";
+    }, MOTION_MS.fade * 4);
   }, []);
+  useEffect(() => () => clearTimeout(settle.current), []);
 
   // Drag turns (sideways) and tilts (up and down); the wheel zooms; a double-click goes back.
   useEffect(() => {
@@ -329,10 +343,21 @@ export function Skyline({
       {/* The ground and the marks are two planes turned the same way: the ground's filter would
           flatten a shared 3D plane and lay the columns down. */}
       <div ref={floor} {...stylex.props(s.plane, s.floor)}>
-        <div {...stylex.props(s.ground)}>{children}</div>
+        <div ref={ground} {...stylex.props(s.ground)}>{children}</div>
       </div>
+      {shown ? (
+        <BlockMarks
+          blocks={shown}
+          placed={placed}
+          kindOn={kindOn}
+          hot={hotBlock?.i ?? null}
+          skip={shown.form === "city" ? TOWERS : 0}
+          stage={stage}
+          paintRef={paintMarks}
+          enter
+        />
+      ) : null}
       <div ref={plane} {...stylex.props(s.plane)} aria-hidden="true">
-        {shown ? <BlockMarks blocks={shown} placed={placed} kindOn={kindOn} hot={hotBlock?.i ?? null} skip={shown.form === "city" ? TOWERS : 0} /> : null}
         {shown?.form === "city"
           ? shown.blocks.slice(0, TOWERS).map((b, i) => {
               const k = b.n / (shown.blocks[0]?.n || 1);
@@ -565,9 +590,15 @@ const s = stylex.create({
     userSelect: "none",
   },
   plane: { position: "absolute", inset: 0, pointerEvents: "none", transformStyle: "preserve-3d", transform: TILT, transformOrigin: "50% 55%" },
+  // Twice the stage (SHARP in Stage's Poster), centered on it and scaled back down: the picture inside
+  // is laid out twice as big, so the tilted, zoomed land keeps its edges.
   ground: {
     position: "absolute",
-    inset: 0,
+    left: "-50%",
+    top: "-50%",
+    width: "200%",
+    height: "200%",
+    transform: "scale(0.5)",
     // The neutral picture (drawn with clear water), recolored toward ice.
     // Lighten keeps only what is brighter than the water around it: the picture's own water,
     // darkened by the recolor, used to show as a dark halo under the city.
@@ -668,6 +699,10 @@ const s = stylex.create({
     rowGap: space.s1,
     fontSize: t.sm,
     color: color.fg2,
+    maxWidth: `calc(100% - 2 * (${space.s5} + ${space.s6}))`,
+    marginInlineStart: `calc(-1 * ${space.s3})`,
+    padding: space.s3,
+    backgroundColor: color.void,
     cursor: "default",
   },
   keyRow: { display: "flex", alignItems: "flex-end", columnGap: space.s1 },
@@ -696,8 +731,13 @@ const s = stylex.create({
     zIndex: 2,
     display: "grid",
     rowGap: space.s2,
-    // The whole width between the corner marks, so the switcher's tabs stay on one row on a laptop.
-    right: `calc(${space.s5} + ${space.s6})`,
+    // Up to the whole width between the corner marks, so the switcher's tabs stay on one row on a
+    // laptop. A solid backing keeps the words readable when the city is zoomed in under them.
+    width: "fit-content",
+    maxWidth: `calc(100% - 2 * (${space.s5} + ${space.s6}))`,
+    marginInlineStart: `calc(-1 * ${space.s3})`,
+    padding: space.s3,
+    backgroundColor: color.void,
     cursor: "default",
   },
   lenses: {

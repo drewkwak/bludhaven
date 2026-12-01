@@ -49,6 +49,13 @@ import { helpOn, withOverlay } from "../../lib/overlays";
 import { KeyDockContext } from "../shell/KeyDock";
 import { useEscape } from "../shell/useEscape";
 import { locateMe, meLabel, useMe } from "../../lib/myLocation";
+
+/**
+ * The Skyline tilts the picture in 3D, and the browser draws a tilted layer at its own size, so the
+ * near side, magnified by the perspective and the zoom, came out soft. Under the tilt the picture is
+ * laid out at SHARP times its size and scaled back down, so it has the pixels to stay crisp.
+ */
+const SHARP = 2;
 import { mark311 } from "../../lib/pill311";
 
 // The table (and its virtualizer) is a separate chunk: most visits never open it. Pointing at the
@@ -830,7 +837,9 @@ const s = stylex.create({
   // The stage clips everything the map draws, DOM labels included, so nothing ever sits on a panel.
   stage: { gridArea: "stage", position: "relative", minWidth: 0, minHeight: 0, backgroundColor: color.void, overflow: "hidden", contain: "paint", isolation: "isolate" },
   map: { overflow: "hidden", position: "absolute", top: 0, left: 0, right: 0, bottom: { default: layout.strip, [media.phone]: layout.stripTouch } },
-  mapFree: { overflow: "visible" },
+  // The Skyline places its marks from the center of the whole stage, so its picture fills the whole
+  // stage too: with the live map's bottom strip left out, the land sat half a strip north of the dots.
+  mapFree: { overflow: "visible", bottom: { default: 0, [media.phone]: 0 } },
   caption: {
     position: "absolute", top: 0, left: 0, right: 0, zIndex: 4, margin: 0, height: "30px", lineHeight: "30px",
     paddingInline: "14px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontSize: t.sm, color: color.fg2, backgroundColor: color.panel, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule,
@@ -855,6 +864,7 @@ const s = stylex.create({
     width: { default: "var(--pw)", [media.phone]: "var(--qw)" },
     height: { default: "var(--ph)", [media.phone]: "var(--qh)" },
   },
+  posterLabelSharp: { transform: `translate(-50%,-50%) scale(${SHARP})` },
   posterLabel: {
     position: "absolute", transform: "translate(-50%,-50%)",
     left: { default: "calc(50% + var(--px))", [media.phone]: "calc(50% + var(--qx))" },
@@ -984,6 +994,9 @@ function usePoster(boot: Boot, r: Resolved, search: ViewSearch, eventFrame: Even
 
 const BOROUGH_LABEL = labelStyle(true);
 
+const sharpened = (vars: Record<string, string>) =>
+  Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, v.endsWith("px") ? `${Math.round(parseFloat(v) * SHARP * 100) / 100}px` : v]));
+
 /** The picture, under the live map's box, with the borough names the map would set on it. */
 /** `free`: the Skyline tilts the picture, so it isn't cut to the stage; its edges would show as a box. */
 function Poster({ p, under, wide = false, free = false }: { p: PosterView; under: boolean; wide?: boolean; free?: boolean }) {
@@ -991,10 +1004,10 @@ function Poster({ p, under, wide = false, free = false }: { p: PosterView; under
     <div {...stylex.props(s.map, under ? (wide ? s.mapUnderCapWide : s.mapUnderCaption) : null, free && s.mapFree)} aria-hidden="true">
       <picture>
         <source media="(max-width: 899.98px)" srcSet={p.phoneSrc} />
-        <img src={p.src} alt="" fetchPriority="high" decoding="async" {...stylex.props(s.posterImg)} style={p.vars as React.CSSProperties} />
+        <img src={p.src} alt="" fetchPriority="high" decoding="async" {...stylex.props(s.posterImg)} style={(free ? sharpened(p.vars) : p.vars) as React.CSSProperties} />
       </picture>
       {p.labels.map((l) => (
-        <span key={l.name} {...stylex.props(s.posterLabel)} style={l.vars as React.CSSProperties}>
+        <span key={l.name} {...stylex.props(s.posterLabel, free && s.posterLabelSharp)} style={(free ? sharpened(l.vars) : l.vars) as React.CSSProperties}>
           <span style={BOROUGH_LABEL}>{l.name}</span>
         </span>
       ))}
