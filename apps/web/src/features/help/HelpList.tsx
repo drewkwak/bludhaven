@@ -45,7 +45,10 @@ export default function HelpList({
   const [mapMiddle, setMapMiddle] = useState(false);
   const mine = me.at && !mapMiddle ? ([me.at.lon, me.at.lat] as [number, number]) : null;
   const from = mine ?? at ?? MIDTOWN;
-  const near = points ? nearestHelp(points, kinds, from, 8, 5000) : [];
+  // Within a 5 km walk; when that holds fewer than three (one drop-in center in the Bronx), the
+  // nearest few anywhere, so the list never stops at one row while the chip counts more.
+  const close = points ? nearestHelp(points, kinds, from, 8, 5000) : [];
+  const near = points && close.length < 3 ? nearestHelp(points, kinds, from, 5, 40_000) : close;
   // The place a question named ("free Wi-Fi in Flushing"), while the map is still around it.
   const named = useRef<{ name: string; at: [number, number] } | null | undefined>(undefined);
   if (named.current === undefined && at) {
@@ -133,7 +136,7 @@ export default function HelpList({
               </button>
             )}
           </div>
-          {near.length ? null : <p {...stylex.props(s.kick)}>None of these within a 5 km walk.</p>}
+          {near.length ? null : <p {...stylex.props(s.kick)}>None of these nearby.</p>}
           <ul {...stylex.props(s.list)}>
             {near.map(({ p, m }) => (
               <li key={p.id}>
