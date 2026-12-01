@@ -3,6 +3,7 @@ import type { Query } from "@bludhaven/schema";
 import { routeSearch, type Decision } from "../../src/features/search/route";
 import type { Env } from "./harness";
 import { freshSearch } from "./harness";
+import { parseQuestion } from "../../src/lib/parse";
 
 /**
  * building: a building's report or a fact about it · place: a place's page or map with no measure ·
@@ -82,8 +83,15 @@ export async function answerOf(text: string, env: Env): Promise<Got> {
       return { rule, kind: "building", subject: `biz:${d.id}` };
     case "choose":
       return { rule, kind: "choose" };
-    case "people":
-      return { rule, kind: "place", subject: "people" };
+    case "people": {
+      const l = d.landing;
+      return {
+        rule,
+        kind: "place",
+        subject: "people",
+        place: l?.do === "place" ? placeRef(l.place) : l?.do === "nav" ? l.patch.sel?.join("|") : undefined,
+      };
+    }
     case "say":
       return { rule, kind: rule === "nonsense" ? "unread" : "say" };
     case "stack":
@@ -95,6 +103,14 @@ export async function answerOf(text: string, env: Env): Promise<Got> {
       const place = d.do === "place" ? placeRef(d.place) : patch.sel?.join("|");
       if (d.do === "nav" && d.compare && (patch.sel?.length ?? 0) > 1)
         return { rule, kind: "compare", subject: layers[0], place };
+      // A rank asked of the map: places in order, on the measure shown (rent when none is named).
+      if (patch.rank)
+        return {
+          rule,
+          kind: "rank",
+          subject: layers[0] ? `${layers[0]}${patch.cat ? `:${patch.cat}` : ""}` : "rent",
+          place,
+        };
       if (layers[0] === "dcwp" && patch.cat) return { rule, kind: "dots", subject: `dcwp:${patch.cat}`, place };
       if (layers.length || patch.query)
         return {
@@ -121,7 +137,14 @@ export async function answerOf(text: string, env: Env): Promise<Got> {
       if (!r) return { rule, kind: "model" };
       if (r.kind === "error") return { rule, kind: "model", local: r.e };
       if (r.kind === "href") return { rule, local: "href", ...ofHref(r.href) };
-      return { rule, local: r.query.op, ...ofQuery(r.query) };
+      const got = ofQuery(r.query);
+      // The restaurant list reads a neighborhood or tract from the words itself when it is given the city.
+      const m = r.query.measures[0];
+      if (m && "dataset" in m && m.dataset === "restaurants" && got.place === "city:nyc") {
+        const p = parseQuestion(d.text, env.places).place;
+        if (p?.kind === "nta" || p?.kind === "tract") got.place = `${p.kind}:${p.id}`;
+      }
+      return { rule, local: r.query.op, ...got };
     }
   }
 }
