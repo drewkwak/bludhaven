@@ -22,3 +22,6 @@ export function labelStyle(borough: boolean) {
 
 /** Borough names show below this zoom, neighborhood names above the second. */
 export const LABEL_ZOOM = { boroughBelow: 12.4, placeAbove: 11.4 } as const;
+
+/** Room kept around a neighborhood name, in pixels, before another may sit beside it. */
+export const LABEL_GAP = 4;

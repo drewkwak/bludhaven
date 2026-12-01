@@ -286,3 +286,19 @@ test("an old changelog link lands on the start page", async ({ page }) => {
   await page.goto("/changelog");
   await expect(page).toHaveURL(/\/$/);
 });
+
+test("a note about the typed words sits under the start box and pushes the button down", async ({ page }) => {
+  await open(page, "/");
+  const guide = page.getByRole("region", { name: "Start here" });
+  const box = guideBox(guide);
+  await box.fill("32321");
+  await box.press("Enter");
+  const note = guide.getByRole("status").filter({ hasText: "isn't a New York City ZIP code" });
+  await expect(note).toBeVisible();
+  const go = guide.getByRole("button", { name: /Get the answer/ });
+  const [n, g] = [await note.boundingBox(), await go.boundingBox()];
+  expect(n!.y + n!.height).toBeLessThanOrEqual(g!.y);
+  await page.screenshot({ path: test.info().outputPath("zip-note.png") });
+  await box.fill("3232");
+  await expect(note).toBeHidden();
+});

@@ -9,11 +9,13 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 maplibregl.setWorkerUrl(new URL(workerUrl, location.href).href);
 import palettes from "@bludhaven/ui/palettes.json";
 import { EASE_IN_OUT, MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
-import { LABEL_ZOOM, labelStyle } from "./labels";
+import { LABEL_GAP, LABEL_ZOOM, labelStyle } from "./labels";
 import { bivariateRamp, fadeRamp, hexRamp } from "./fade";
 import { crossStreets, type NamedRoad } from "./streets";
 import { curb as CURB } from "@bludhaven/ui/tokens/curb";
 import { help as HELP } from "@bludhaven/ui/tokens/help";
+
+import { AREA_LAYERS, layersOverAreas } from "./areas";
 
 const ROAD_KINDS = new Set(["highway", "major_road", "medium_road", "minor_road"]);
 
@@ -176,7 +178,7 @@ export class RentMap {
   private hexTop = 1;
   private keyboard = false;
   private booted = false;
-  private labelEls: { el: HTMLElement; borough: boolean }[] = [];
+  private labelEls: { el: HTMLElement; borough: boolean; name: string; at: [number, number]; w: number; h: number }[] = [];
   private ready: Promise<void>;
 
   constructor(private o: MapOptions) {
@@ -262,10 +264,11 @@ export class RentMap {
       el.textContent = name;
       wrap.appendChild(el);
       new maplibregl.Marker({ element: wrap }).setLngLat([x, y]).addTo(m);
-      this.labelEls.push({ el, borough: isB === 1 });
+      this.labelEls.push({ el, borough: isB === 1, name, at: [x, y], w: 0, h: 0 });
     }
     m.on("move", this.emitMove);
     m.on("zoom", this.syncLabels);
+    m.on("moveend", this.syncLabels);
     m.on("moveend", () => {
       const c = m.getCenter();
       this.o.onMoveEnd?.({ zoom: m.getZoom(), lat: c.lat, lon: c.lng, bearing: m.getBearing(), pitch: m.getPitch() });
@@ -445,9 +448,41 @@ export class RentMap {
     this.o.onMove?.({ zoom: m.getZoom(), lat: c.lat, lon: c.lng, bearing: m.getBearing(), pitch: m.getPitch() });
   };
 
+  private labelFrame = 0;
+  /** Borough names below one zoom, neighborhood names above another. A neighborhood name that would
+   * overlap one already placed, or repeat a name already on the screen, stays hidden, so dense
+   * parts of the city read as a set of names rather than a pile. */
   private syncLabels = () => {
-    const z = this.map.getZoom();
-    for (const l of this.labelEls) l.el.style.opacity = l.borough ? (z > LABEL_ZOOM.boroughBelow ? "0" : "1") : z > LABEL_ZOOM.placeAbove ? "1" : "0";
+    if (this.labelFrame) return;
+    this.labelFrame = requestAnimationFrame(() => {
+      this.labelFrame = 0;
+      const m = this.map;
+      const z = m.getZoom();
+      const c = m.getContainer();
+      const placed: { x0: number; y0: number; x1: number; y1: number }[] = [];
+      const named = new Set<string>();
+      const live = z > LABEL_ZOOM.placeAbove;
+      for (const l of this.labelEls) {
+        if (l.borough) {
+          l.el.style.opacity = z > LABEL_ZOOM.boroughBelow ? "0" : "1";
+          continue;
+        }
+        let show = live;
+        if (show) {
+          const p = m.project(l.at);
+          const w = (l.w ||= l.el.offsetWidth) / 2 + LABEL_GAP;
+          const h = (l.h ||= l.el.offsetHeight) / 2 + LABEL_GAP;
+          const r = { x0: p.x - w, y0: p.y - h, x1: p.x + w, y1: p.y + h };
+          const inView = r.x1 > 0 && r.y1 > 0 && r.x0 < c.clientWidth && r.y0 < c.clientHeight;
+          show = inView && !named.has(l.name) && !placed.some((q) => r.x0 < q.x1 && q.x0 < r.x1 && r.y0 < q.y1 && q.y0 < r.y1);
+          if (show) {
+            placed.push(r);
+            named.add(l.name);
+          }
+        }
+        l.el.style.opacity = show ? "1" : "0";
+      }
+    });
   };
 
   private bindPointer() {
@@ -1260,11 +1295,16 @@ export class RentMap {
       this.active = layer;
       return;
     }
-    for (const l of ["tf", "tx", "p-wm", "p-tc", "p-nd", "edges", "hov", "hl", "selg", "sel"]) this.map.removeLayer(l);
+    // Layers drawn over the areas (hexagons, dots, stacked measures, a housing set) sit just under
+    // the hover line. The areas are re-added under the borough lines, so without this they would end up
+    // above those layers and the opaque fill would hide them everywhere but the water.
+    const over = layersOverAreas(this.map.getStyle().layers.map((l) => l.id));
+    for (const l of AREA_LAYERS) this.map.removeLayer(l);
     this.active = layer;
     this.hovered = null;
     this.listHovered = null;
     this.addAreaLayers();
+    for (const l of over) if (this.map.getLayer(l)) this.map.moveLayer(l, "hov");
     const prev = this.states;
     this.states = new Map();
     this.setStates(prev);
