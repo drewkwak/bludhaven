@@ -322,7 +322,8 @@ export async function kindPlaces(m: KindMatch, boot: Boot): Promise<KindPlace[]>
     return sorted.map((r) => ({
       id: r[0],
       name: titleCase(r[1]),
-      sub: titleCase(r[2]),
+      // "4718 BROADWAY, Queens": the street from the license in capitals, the borough added after it.
+      sub: r[2].split(", ").map(titleCase).join(", "),
       lon: r[3],
       lat: r[4],
       lines: [`License ${r[5] ? "active" : "lapsed"}`],
