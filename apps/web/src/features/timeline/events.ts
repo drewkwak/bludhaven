@@ -5,7 +5,7 @@ import { createContext, useContext } from "react";
 import { NO_VALUE, type ViewSearch } from "@bludhaven/schema";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import { PINNED, type Boot } from "../../lib/boot";
-import { medianOfGroups } from "./groups";
+import { medianOfGroups, middleByYear } from "./groups";
 import { headlineCube, loadCube, loadIds, loadManifest, useAsync } from "../../lib/data";
 
 export interface EventLane {
@@ -67,12 +67,7 @@ export function useEventLanes(search: ViewSearch, selId?: string, inside?: Set<s
                   if (i < 0) return undefined;
                   values = cube.years.map((y) => (y.value[i] === NO_VALUE ? null : y.value[i]! * (tract.scale ?? 1)));
                   scope = "this tract";
-                  typical = cube.years.map((y) => {
-                    const xs: number[] = [];
-                    for (const v of y.value) if (v !== NO_VALUE) xs.push(v);
-                    xs.sort((a, b) => a - b);
-                    return xs.length ? xs[xs.length >> 1]! * (tract.scale ?? 1) : null;
-                  });
+                  typical = middleByYear(cube, tract.scale ?? 1);
                 } else {
                   const idx = idList.map((id, i) => (inside!.has(id) ? i : -1)).filter((i) => i >= 0);
                   values = cube.years.map((y) => idx.reduce((a, i) => a + (y.value[i] === NO_VALUE ? 0 : y.value[i]!), 0) * (tract.scale ?? 1));
