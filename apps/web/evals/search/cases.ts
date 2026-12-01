@@ -147,7 +147,7 @@ export const CASES: Case[] = [
   kind("cannabis dispensaries in manhattan", "dots", "cannabis", "manhattan"),
   kind("hospitals in queens", "dots", "hospital|health", "queens"),
   kind("grocery stores in harlem", "dots", "food|grocer|retail", "harlem"),
-  kind("supermarkets in the south bronx", "dots", "food|grocer|retail", "south bronx"),
+  kind("supermarkets in the south bronx", "dots", "food|grocer|retail|supermarket", "south bronx"),
   kind("farmers markets in brooklyn", "dots", "farmer|market", "brooklyn"),
   kind("community gardens in bushwick", "dots", "garden|greenthumb", "bushwick"),
   kind("playgrounds in park slope", "dots", "playground|park", "park slope"),

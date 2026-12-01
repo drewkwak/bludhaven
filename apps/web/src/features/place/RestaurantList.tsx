@@ -5,6 +5,7 @@
 // Village"); closures without a place are citywide. Each listed restaurant is a numbered mark on the
 // map; a row and its mark light each other, and picking a row takes the map to it and opens its latest
 // inspection under it.
+import { groupName } from "../../lib/ntaName";
 import * as stylex from "@stylexjs/stylex";
 import { count } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
@@ -79,7 +80,7 @@ export function RestaurantList({ kind, at: given, q = "", boot, places, ask }: {
   const since = d?.index.as_of ? monthsBefore(d.index.as_of, CLOSURE_MONTHS) : "";
 
   const oneName = (lv: At["level"], id: string) => (lv === "nta" ? places?.nta[id]?.[0] : lv === "zip" ? `ZIP ${id}` : places?.tract[id]?.[0].replace("Census tract", "Tract")) ?? id;
-  const placeName = (lv: At["level"], id: string) => id.split("+").map((x) => oneName(lv, x)).join(" and ");
+  const placeName = (lv: At["level"], id: string) => groupName(id.split("+").map((x) => oneName(lv, x)));
   // "Near 100 Broadway": named by the address the question gave, measured from its tract (QA-192).
   const address = at?.level === "tract" ? addressAt(q) : undefined;
   // With its borough, so the answer says which copy of the address it read (QA-205).

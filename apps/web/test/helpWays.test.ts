@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { awayLabel, WAYS, waysFor } from "../src/lib/helpWays";
+import { awayLabel, onScreen, WAYS, waysFor } from "../src/lib/helpWays";
 import { walkMinutes } from "../src/lib/subway";
 
 test("ways in show when the reader narrows to shelter or legal", () => {
@@ -16,4 +16,12 @@ test("every line is a terse label", () => {
 test("far places show a distance, not a walk", () => {
   expect(awayLabel(800, walkMinutes)).toBe("13 min");
   expect(awayLabel(6200, walkMinutes)).toBe("6.2 km");
+});
+
+test("the spot a fit framed stays the list's spot while it is on screen", () => {
+  // "Shelter in the Bronx" fits the Bronx and Midtown: the view moves to about 125th St at z10.7.
+  const bronx: [number, number] = [-73.865, 40.845];
+  expect(onScreen(bronx, { lon: -73.9302, lat: 40.8026, zoom: 10.68 })).toBe(true);
+  // Panned away to Brooklyn at street level, the map's middle takes over again.
+  expect(onScreen(bronx, { lon: -73.95, lat: 40.68, zoom: 15 })).toBe(false);
 });
