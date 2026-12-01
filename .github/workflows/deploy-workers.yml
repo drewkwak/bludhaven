@@ -12,7 +12,7 @@
 # copied from), for Ask's pool TURNSTILE_SITE_KEY, ASK_SUPPORT_URL and ASK_MONTH_CAP, and for the
 # private question report (ADR 0017) ACCESS_TEAM_DOMAIN and ACCESS_AUD.
 # Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, and optionally TURNSTILE_SECRET,
-# STRIPE_WEBHOOK_SECRET and ANALYTICS_SALT, which go up with the app's version and never touch a file in the repo.
+# STRIPE_WEBHOOK_SECRET, ANALYTICS_SALT, and OWNER_KEY / QA_KEY (Ask's owner and QA pass, ask/pass.ts), which go up with the app's version and never touch a file in the repo.
 # Staging also deploys the refresh scheduler (apps/cron) when REFRESH_DISPATCH_TOKEN is set; with
 # RELEASE_DAILY=on it also starts deploy-production.yml once a day.
 # Production may serve the staging bucket's data (SHARED_DATA=on): the Workers only read pub/, so
@@ -136,9 +136,20 @@ jobs:
         working-directory: apps/tiles
         run: bunx wrangler deploy -c wrangler.local.jsonc --message "$GITHUB_SHA"
       - name: Deploy the share-image Worker
+        # It may fail on its own without holding the app back: the app binds whichever version is
+        # live, and share images fall back to the default card. On Nov 30 Cloudflare's API kept
+        # refusing this upload (code 10002, then a malformed response), and staging missed two
+        # app deploys behind it. A failure is flagged below and the next deploy tries it again.
+        id: og
         if: steps.changed.outputs.og == 'true'
+        continue-on-error: true
         working-directory: apps/og
         run: bunx wrangler deploy -c wrangler.local.jsonc --message "$GITHUB_SHA"
+      - name: Flag a share-image Worker that did not deploy
+        if: steps.og.outcome == 'failure'
+        run: |
+          echo "::warning::The share-image Worker did not deploy; the app goes ahead and share images stay on the version already live."
+          echo "Share-image Worker not deployed in this run (see the step above); the next deploy retries it." >> "$GITHUB_STEP_SUMMARY"
       - name: Deploy the refresh scheduler
         # Staging only: Cron Triggers that start refresh.yml (apps/cron). Its token is a fine-grained
         # GitHub token for this repository with Actions read and write; it goes up as a Worker
@@ -180,11 +191,13 @@ jobs:
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
           ANALYTICS_SALT: ${{ secrets.ANALYTICS_SALT }}
           ETHICALADS_TOKEN: ${{ secrets.ETHICALADS_TOKEN }}
+          OWNER_KEY: ${{ secrets.OWNER_KEY }}
+          QA_KEY: ${{ secrets.QA_KEY }}
         run: |
           # Ask's pool secrets ride along with the version when they are set; unset ones are left as
           # they are on the Worker. jq builds the JSON so no value is ever echoed.
           secrets=$(mktemp)
-          jq -n 'env | {TURNSTILE_SECRET, STRIPE_WEBHOOK_SECRET, ANALYTICS_SALT, ETHICALADS_TOKEN} | with_entries(select(.value != null and .value != ""))' > "$secrets"
+          jq -n 'env | {TURNSTILE_SECRET, STRIPE_WEBHOOK_SECRET, ANALYTICS_SALT, ETHICALADS_TOKEN, OWNER_KEY, QA_KEY} | with_entries(select(.value != null and .value != ""))' > "$secrets"
           bunx wrangler deploy -c dist/server/wrangler.json --message "$GITHUB_SHA" --secrets-file "$secrets" | tee deploy.log
           shred -u "$secrets" 2>/dev/null || true
           # CUSTOM_DOMAIN may list several hostnames; the first is the main one.

@@ -101,7 +101,7 @@ const s = stylex.create({
   wrap: {
     paddingBlock: space.s3,
     paddingInline: space.s5,
-    borderBottom: `1px solid ${color.rule}`,
+    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule,
     display: "flex",
     flexDirection: "column",
     gap: space.s2,

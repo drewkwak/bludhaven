@@ -166,7 +166,7 @@ function Standout({ x, level, onPick }: { x: ProfileItem; level: ProfileLevel; o
 const fadeIn = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
 
 const s = stylex.create({
-  panel: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "10px", borderBottom: `1px solid ${color.rule}`, animationName: fadeIn, animationDuration: motion.fade, animationTimingFunction: motion.easeOut },
+  panel: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "10px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, animationName: fadeIn, animationDuration: motion.fade, animationTimingFunction: motion.easeOut },
   kick: { margin: 0, fontSize: t.sm, color: color.fg3, letterSpacing: "0.04em", textTransform: "uppercase" },
   title: { margin: "2px 0 6px", fontSize: t.md, fontWeight: t.w500, color: color.fg },
   lede: { margin: "0 0 10px", fontSize: t.sm, lineHeight: t.lh, color: color.fg2 },
@@ -174,7 +174,7 @@ const s = stylex.create({
   rows: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
   row: {
     display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", columnGap: "8px", rowGap: "2px", alignItems: "baseline", width: "100%",
-    borderWidth: 0, borderTop: `1px solid ${color.rule}`, backgroundColor: { default: "transparent", ":hover": color.raise }, textAlign: "left", cursor: "pointer",
+    borderWidth: 0, borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, backgroundColor: { default: "transparent", ":hover": color.raise }, textAlign: "left", cursor: "pointer",
     paddingBlock: "7px 6px", paddingInline: "2px", minHeight: layout.hit, color: color.fg2,
     transitionProperty: "background-color", transitionDuration: motion.press, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
@@ -184,10 +184,10 @@ const s = stylex.create({
   val: { fontSize: t.md, color: color.fg2, fontVariantNumeric: "tabular-nums" },
   sub: { fontSize: t.sm, color: color.fg3, fontVariantNumeric: "tabular-nums", lineHeight: t.lh },
   wide: { gridColumn: "1 / 3" },
-  rail: { gridColumn: "1 / 3", position: "relative", display: "block", height: "8px", marginBlock: "3px 1px", borderBottom: `1px solid ${color.rule2}` },
+  rail: { gridColumn: "1 / 3", position: "relative", display: "block", height: "8px", marginBlock: "3px 1px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule2 },
   mid: { position: "absolute", insetInlineStart: "50%", bottom: 0, height: "4px", width: "1px", backgroundColor: color.fg3 },
   tick: { position: "absolute", bottom: 0, height: "8px", width: "2px", marginInlineStart: "-1px", backgroundColor: color.fg },
-  finding: { display: "grid", gap: "2px", paddingBlock: "8px", borderTop: `1px solid ${color.rule}` },
+  finding: { display: "grid", gap: "2px", paddingBlock: "8px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   fLink: { fontSize: t.md, color: color.fg, textDecoration: "none" },
   group: { marginTop: "8px" },
   sum: { display: "flex", justifyContent: "space-between", cursor: "pointer", paddingBlock: "6px", fontSize: t.sm, color: color.fg2 },

@@ -10,6 +10,7 @@ import { log } from "../log";
 import { openStore, publishDataset, PUB } from "../publish/publish";
 import { polarityOf, relevanceOf } from "./relevance";
 import { lotStandouts } from "./lots";
+import { withoutCapped, type CappedCell } from "./capped";
 import { scanLevel, type MeasureIn, type Place } from "./scan";
 
 const LEVELS: StandoutLevel[] = ["tract", "nta", "zip"];
@@ -91,6 +92,7 @@ export async function buildStandouts() {
     let m: DatasetManifest;
     try { m = decodeDataset(await json(e.manifest)); } catch { continue; }
     const cats = new Map(((m.headline as { categories?: { key: string; label: string }[] } | undefined)?.categories ?? []).map((c) => [c.key, c.label]));
+    const floods = (m.headline as { floods?: { cells?: CappedCell[] } } | undefined)?.floods?.cells;
     const name = (LAYER_INFO as Record<string, { name: string } | undefined>)[id]?.name ?? indexEntry(id)?.name ?? id;
     for (const [key, c] of Object.entries(m.cubes)) {
       const [, level, , cat, extra] = key.split(".");
@@ -105,7 +107,7 @@ export async function buildStandouts() {
       if (!cur) continue;
       const prev = full.find((y) => y.year === cur.year - 1);
       const ids = (await json(c.ids)) as string[];
-      const read = (y: typeof cur) => new Map(ids.flatMap((a, i) => (y.value[i] === NO_VALUE ? [] : [[a, y.value[i]! * (c.scale ?? 1)] as const])));
+      const read = (y: typeof cur) => withoutCapped(new Map(ids.flatMap((a, i) => (y.value[i] === NO_VALUE ? [] : [[a, y.value[i]! * (c.scale ?? 1)] as const]))), floods, level as StandoutLevel, y.year);
       const catLabel = cat ? (cats.get(cat) ?? cat.replace(/[-_]/g, " ")).toLowerCase() : undefined;
       const label = catLabel ? `${name}: ${catLabel}` : name;
       const mk = cat ? `${id}.${cat}` : id;

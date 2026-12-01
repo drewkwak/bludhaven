@@ -1,12 +1,13 @@
 // The command line: ask in plain words, see how the question was understood as one editable line.
 // The parse line is drawn from URL state, never from the question text, so changing the year,
 // lens or layers rewrites it at once. ⌘K focuses the query from anywhere.
+import { typedAs } from "../../lib/typed";
 import { boroughOfZip, listingAddress } from "../../lib/listing";
 import { placesTyped } from "../../lib/placeTyped";
 import { addressInPlace, inSeveralBoroughs } from "../../lib/addressTail";
 import { measuresAsked, placeOf, shownPlace, stackOnto } from "../../lib/stack";
 import { measuresOf } from "../../lib/profileRef";
-import { PEOPLE_RE } from "../../lib/people";
+import { CENSUS_RE, ranksByRace } from "../../lib/people";
 import { relateQuery } from "../../lib/measures";
 import * as stylex from "@stylexjs/stylex";
 import { Logo } from "../brand/Logo";
@@ -41,10 +42,13 @@ import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { pageLoad } from "../../lib/pageLoad";
 import { parkHref, parkingQuestion, CURB_MAP_HREF } from "../../lib/parkAsk";
-import { restroomHref, restroomQuestion } from "../../lib/restroomAsk";
+import { restroomHref } from "../../lib/restroomAsk";
+import { browserPosition, helpHref, helpKindsOf, nearMe } from "../../lib/helpAsk";
 import { studyHref } from "../studies/cards";
 import { studyAsked } from "../studies/asked";
 import { addRecent, useRecent } from "../../lib/recent";
+import { useMoney } from "../money/useMoney";
+import { DONATE_TITLE } from "../money/config";
 
 interface AddressHit { id: number; label: string; lon: number; lat: number; tract: string | null; nta: string | null; bin?: string | null;
   /** A geocoder candidate offered when an address is in several boroughs: opens as itself. */
@@ -90,11 +94,15 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
   const input = useRef<HTMLInputElement>(null);
   // The last searches on this device first, then one example of each kind.
   const recent = useRecent();
-  const rows = useMemo(() => [...recent.map((q, i) => ({ group: i ? "" : "Recent", q, opens: "" })), ...EXAMPLES], [recent]);
+  const rows = useMemo(
+    () => [...recent.map((q, i) => ({ group: i ? "" : "Recent", q, opens: "" })), ...EXAMPLES.filter((x) => !x.needs || boot.root.datasets[x.needs])],
+    [recent, boot.root.datasets],
+  );
   const [q, setQ] = useState(search.q ?? "");
   const [note, setNote] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  useEffect(() => setQ(search.q ?? ""), [search.q]);
+  // A follow-up shows as typed; the question it was read as stays in the address (lib/typed).
+  useEffect(() => setQ(typedAs(search.q)?.typed ?? search.q ?? ""), [search.q]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -183,30 +191,40 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     pageLoad(bbl ? `/compare?e=${encodeURIComponent(`lot:${bbl}`)}` : "/compare");
   };
 
-  const submit = async (text: string, forceAsk = false) => {
-    if (!text.trim()) return;
+  const submit = async (typed: string, forceAsk = false) => {
+    if (!typed.trim()) return;
+    // Sent again unchanged, a follow-up shown as typed is the question it was read as.
+    let text = search.q && typedAs(search.q)?.typed === typed.trim() ? search.q : typed;
     // A question sent closes the business suggestions under it until the next keystroke (QA-153).
     picked.current = text;
     addRecent(text);
     // "Is my car OK on 1st Ave & E 17th St?", "alternate side parking", "can I leave my car near
     // Stuyvesant Town tomorrow": the street cleaning map at that spot (ADR 0033), before any business
     // or address reading of the words (QA-240, QA-243). From a building page, at that building (QA-244).
-    if (boot.root.datasets.restrooms && restroomQuestion(text)) {
+    // "Food pantry near me", "soup kitchen in Bushwick", "bathroom near Union Square": the Help layer
+    // filtered to what was asked, at the place named, at the reader for "near me", or where the map is.
+    const helpKinds = helpKindsOf(text);
+    const helpOn = !!boot.root.datasets.help;
+    if (helpKinds.length && (helpOn || (boot.root.datasets.restrooms && helpKinds.every((k) => k === "restrooms")))) {
       trackQuestion("parse", text);
-      setNote("Finding restrooms…");
+      setNote(nearMe(text) ? "Finding where you are…" : "Finding help nearby…");
       // A neighborhood, ZIP or borough the question names, at its middle.
       const areaAt = (t: string) => {
         const pl = places ? parseQuestion(t, places).place : undefined;
         if (!pl?.center || pl.loose || !["nta", "zip", "borough"].includes(pl.kind)) return undefined;
         return { lon: pl.center[0], lat: pl.center[1], zoom: pl.kind === "borough" ? 13 : 15 };
       };
-      return pageLoad(await restroomHref(boot, text, here?.ref.startsWith("bbl:") ? here.label : undefined, search.z, areaAt));
+      const hereLabel = here?.ref.startsWith("bbl:") ? here.label : undefined;
+      if (!helpOn) return pageLoad(await restroomHref(boot, text, hereLabel, search.z, areaAt));
+      return pageLoad(await helpHref(boot, text, helpKinds, { here: hereLabel, view: search.z, areaAt, whereAmI: browserPosition }));
     }
     if (boot.root.datasets.asp && parkingQuestion(text)) {
       trackQuestion("parse", text);
       setNote("Finding the spot…");
       return pageLoad(await parkHref(boot, text, here?.ref.startsWith("bbl:") ? here.label : undefined, search.z));
     }
+    // A ranking of places by race gets Ask's built-in answer, never a ranked map (lib/people).
+    if (ranksByRace(text)) { setNote(null); return onAsk(text.trim()); }
     // "Are there bedbugs at this address?" asked from a building page: about that building.
     if (aboutPage(text, here, places)) { setNote(null); return onAsk(text.trim()); }
     // "Is Greenpoint toxic?": a question a listed study answers opens the study (features/studies/cards).
@@ -370,7 +388,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     const shown = shownPlace(search, places);
     const p = parseQuestion(text, places, shown);
     // "Who lives here", "ethnic makeup": the place's People here block (census race and origin).
-    if (PEOPLE_RE.test(text) && !Object.keys(p.patch).length) {
+    if (CENSUS_RE.test(text) && !Object.keys(p.patch).length) {
       const named = p.place && p.place.kind !== "address" && p.place.kind !== "borough" ? `${p.place.kind}:${p.place.id}` : undefined;
       const open = named ?? (search.sel.length === 1 ? search.sel[0] : search.focus?.startsWith("nta:") && !search.focus.includes("+") && !measuresOf(search.query) ? search.focus : undefined);
       if (!named && !open && !measuresOf(search.query)) return setNote(`Which place? Pick one on the map, or type a neighborhood, like "who lives in Astoria".`);
@@ -547,6 +565,9 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run, places]);
   const refreshed = boot.datasets.rent?.refreshed_at;
+  // Donations (ADR 0030): one short link in the header, visible on every view once ASK_SUPPORT_URL is set.
+  const chipIn = useMoney().chipIn;
+  const chip = chipIn ? <a href={chipIn} target="_blank" rel="noopener" title={DONATE_TITLE} aria-label={DONATE_TITLE} {...stylex.props(s.chip)}>Donate<span aria-hidden="true">&nbsp;↗</span></a> : null;
   return (
     <header {...stylex.props(s.cmd)}>
       <div {...stylex.props(s.brand)}>
@@ -611,16 +632,20 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       <div {...stylex.props(s.phoneBtns)}>
         {simple ? null : <TextButton sx={s.loc} onClick={() => nav({ rail: true }, { push: true })}>Layers</TextButton>}
         <TextButton sx={s.loc} aria-label="Use my location" onClick={() => locate(places, onPlace, setNote, input)}>Near me</TextButton>
+        {chip}
       </div>
       <div {...stylex.props(s.meta)}>
         <span {...stylex.props(s.fresh)}>
           {refreshed ? <>Updated {new Date(refreshed).toLocaleDateString("en-US", { month: "short", day: "numeric" })}<br /><a href="/changelog" {...stylex.props(s.chg)}>What changed</a> · <a href="/privacy" {...stylex.props(s.chg)}>Privacy</a></> : null}
         </span>
-        <Link onClick={() => {
-          navigator.clipboard?.writeText(location.href).catch(() => {});
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1400);
-        }}>{copied ? "Link copied" : "Share view"}</Link>
+        <span {...stylex.props(s.acts)}>
+          {chip}
+          <Link onClick={() => {
+            navigator.clipboard?.writeText(location.href).catch(() => {});
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1400);
+          }}>{copied ? "Link copied" : "Share view"}</Link>
+        </span>
       </div>
     </header>
   );
@@ -652,10 +677,10 @@ const s = stylex.create({
     gridArea: "cmd", display: "grid", position: "relative", zIndex: 6, overflow: { default: "hidden", [media.phone]: "visible" },
     gridTemplateColumns: { default: `${layout.rail} minmax(0,1fr) ${layout.dossier}`, [media.narrow]: `${layout.railNarrow} minmax(0,1fr) ${layout.dossierNarrow}`, [media.phone]: "minmax(0,1fr) auto" },
     gridTemplateRows: { default: "1fr", [media.phone]: "44px auto" },
-    alignItems: "stretch", borderBottom: `1px solid ${color.rule}`, backgroundColor: color.panel,
+    alignItems: "stretch", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, backgroundColor: color.panel,
     paddingTop: { default: 0, [media.phone]: "env(safe-area-inset-top, 0px)" },
   },
-  brand: { display: "flex", alignItems: "center", gap: "10px", paddingInline: "16px", borderRight: { default: `1px solid ${color.rule}`, [media.phone]: 0 } },
+  brand: { display: "flex", alignItems: "center", gap: "10px", paddingInline: "16px", borderRightWidth: { default: "1px", [media.phone]: 0 }, borderRightStyle: "solid", borderRightColor: color.rule },
   h1: { margin: 0, fontSize: "inherit", fontWeight: "inherit", lineHeight: "inherit" },
   srOnly: { position: "absolute", width: "1px", height: "1px", margin: "-1px", padding: 0, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", borderWidth: 0 },
   name: { display: "flex", alignItems: "center", fontWeight: t.w600, fontSize: "15px", letterSpacing: "-0.01em", color: color.fg, textDecoration: "none" },
@@ -679,7 +704,7 @@ const s = stylex.create({
   k: { color: color.fg3, marginRight: "5px", display: { default: "inline", [media.phone]: "none" } },
   pv: {
     borderWidth: 0, backgroundColor: "transparent", paddingBlock: "3px 2px", paddingInline: 0, minHeight: { default: layout.hit, [media.phone]: 0 }, color: color.fg,
-    borderBottom: `1px dotted ${color.fg3}`, borderBottomColor: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.ice } },
+    borderBottomWidth: "1px", borderBottomStyle: "dotted", borderBottomColor: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.ice } },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, textAlign: "left",
   },
   note: { color: color.fg2 },
@@ -687,14 +712,14 @@ const s = stylex.create({
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, display: { default: "inline", [media.noHover]: "none" } },
   stack: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", marginTop: "4px", fontSize: t.sm },
   listNote: { paddingInline: "12px", paddingBlock: "6px", fontSize: t.sm, color: color.fg2 },
-  list: { position: "fixed", zIndex: 50, margin: 0, padding: "4px 0", listStyle: "none", backgroundColor: color.panel, border: `1px solid ${color.rule2}`,
+  list: { position: "fixed", zIndex: 50, margin: 0, padding: "4px 0", listStyle: "none", backgroundColor: color.panel, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
     transformOrigin: "top left", animationName: pop, animationDuration: motion.tooltip, animationTimingFunction: motion.easeOut },
   opt: { display: "flex", justifyContent: "space-between", gap: "16px", paddingInline: "12px", minHeight: "32px", alignItems: "center", fontSize: t.md, color: color.fg2, cursor: "pointer" },
   optOn: { backgroundColor: color.raise, color: color.fg },
   // One line each: a long address shortens instead of wrapping its ZIP onto a line of its own (QA-165a).
   optMain: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
   optCmp: { appearance: "none", flexShrink: 0, font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, cursor: "pointer", minHeight: "28px", paddingInline: "10px",
-    border: `1px solid ${color.rule2}`, backgroundColor: { default: color.raise, ":hover": color.instrument } },
+    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: { default: color.raise, ":hover": color.instrument } },
   // On a phone the address needs the room more than its neighborhood does, next to Compare.
   optSubCmp: { display: { default: null, [media.phone]: "none" } },
   optSub: { fontSize: t.sm, color: color.fg3, whiteSpace: "nowrap", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", flexShrink: 3 },
@@ -709,12 +734,17 @@ const s = stylex.create({
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   parseHidden: { display: "none" },
   caption: { margin: 0, fontSize: t.sm, color: color.fg2, paddingLeft: { default: "32px", [media.noHover]: 0 }, lineHeight: 1.35, paddingBottom: "4px" },
-  phoneBtns: { display: { default: "none", [media.phone]: "flex" }, gap: "8px", gridRow: "1", gridColumn: "2", alignSelf: "center", marginRight: "16px" },
-  loc: { display: "block", border: `1px solid ${color.rule2}`,
-    paddingInline: "12px", minHeight: layout.touch, fontSize: t.md, color: color.fg },
+  phoneBtns: { display: { default: "none", [media.phone]: "flex" }, gap: "16px", gridRow: "1", gridColumn: "2", alignSelf: "center", marginRight: "16px" },
+  // No box: the top of a phone screen stays calm, and a box would read as a second search field.
+  // Underlined text like "Chip in": the button's own bottom rule sat a finger's height below the word.
+  loc: { display: "block", borderWidth: 0, borderBottomWidth: 0, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px",
+    paddingInline: 0, minHeight: layout.touch, fontSize: t.md, color: color.fg },
   meta: { whiteSpace: "nowrap", display: { default: "flex", [media.phone]: "none" }, alignItems: "center", justifyContent: "space-between", gap: "12px", paddingInline: "16px",
-    borderLeft: `1px solid ${color.rule}`, fontSize: t.sm, color: color.fg3 },
+    borderLeftWidth: "1px", borderLeftStyle: "solid", borderLeftColor: color.rule, fontSize: t.sm, color: color.fg3 },
   fresh: { lineHeight: 1.35, whiteSpace: "normal" },
+  acts: { display: "flex", alignItems: "center", gap: "16px" },
+  chip: { display: "inline-flex", alignItems: "center", minHeight: layout.touch, fontSize: { default: t.sm, [media.phone]: t.md }, color: { default: color.fg2, ":hover": color.fg },
+    textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
   chg: { color: color.fg3, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", ":hover": { color: color.fg2 } },
 });
 

@@ -1,7 +1,7 @@
 // The guide's goals: each is a sentence with one blank, and the question it sends. The sentences
 // are the ones Ask already answers (a building's verdict, its sunlight, crime against the city, typical rent, a
 // business by name, two places side by side), so a goal never leads to a dead end.
-export type GoalId = "building" | "park" | "sun" | "safe" | "rent" | "food" | "compare" | "any";
+export type GoalId = "building" | "park" | "sun" | "safe" | "rent" | "food" | "compare" | "help" | "any";
 
 export interface Goal {
   id: GoalId;
@@ -90,6 +90,17 @@ export const GOALS: Goal[] = [
     hint: "Two buildings or two neighborhoods, side by side.",
   },
   {
+    // Free help (ADR 0035): the Help layer at that place, every kind with its chips.
+    id: "help",
+    tab: "Free help",
+    short: "food, shelter, Wi-Fi nearby",
+    before: "Free help near",
+    after: "",
+    example: "Union Square",
+    label: "Type a place, an address or near me",
+    hint: "Food pantries, drop-in centers, benefits offices, clinics, Wi-Fi and restrooms, with what's open now.",
+  },
+  {
     id: "any",
     tab: "Anything",
     short: "any question about a place",
@@ -104,10 +115,15 @@ export const GOALS: Goal[] = [
 /**
  * The goals this deployment can answer. "A restaurant" opens a business page, so it needs the
  * businesses set: without it the question fell to a citywide inspection map (QA-102). "Parking"
- * needs the street cleaning set.
+ * needs the street cleaning set, and "Free help" the help set.
  */
 export function goalsFor(datasets: Readonly<Record<string, unknown>>): Goal[] {
-  return GOALS.filter((g) => (g.id !== "food" || "businesses" in datasets) && (g.id !== "park" || "asp" in datasets));
+  return GOALS.filter(
+    (g) =>
+      (g.id !== "food" || "businesses" in datasets) &&
+      (g.id !== "park" || "asp" in datasets) &&
+      (g.id !== "help" || "help" in datasets),
+  );
 }
 
 /**
@@ -121,7 +137,7 @@ export const isWholeQuestion = (blank: string) => WHOLE_RE.test(blank.trim());
 /** A goal's example as the whole question it puts in the guide's box: "Is Bushwick safe?". */
 export function exampleOf(g: Goal): string {
   const q = questionFor(g.id, g.example);
-  return `${q.charAt(0).toUpperCase()}${q.slice(1)}${/[?]$/.test(q) || g.id === "compare" || g.id === "building" ? "" : "?"}`;
+  return `${q.charAt(0).toUpperCase()}${q.slice(1)}${/[?]$/.test(q) || g.id === "compare" || g.id === "building" || g.id === "help" ? "" : "?"}`;
 }
 
 /** The question a goal sends: the sentence with the blank filled, in the words Ask expects. */
@@ -146,6 +162,8 @@ export function questionFor(id: GoalId, blank: string): string {
       return `is ${b} clean`;
     case "compare":
       return b;
+    case "help":
+      return /\bnear\b/i.test(b) ? `free help ${b}` : `free help near ${b}`;
     case "any":
       return b;
   }

@@ -4,7 +4,7 @@
 // a safety score), or points (intersections). Without it the map kept showing rent under an
 // answer about something else.
 import { useContext, useEffect } from "react";
-import { AnswerHover, AnswerMap, type AnswerPaint, type PaintInput } from "./answerMap";
+import { AnswerHover, AnswerMap, AnswerMarks, type AnswerPaint, type PaintInput } from "./answerMap";
 import type { Frame } from "./view";
 
 export type { AnswerPaint, PaintInput };
@@ -65,7 +65,8 @@ export function useAnswerMap(p: PaintInput | null | undefined, deps: readonly un
     else if (p.kind === "areas") {
       const { ids, areas, breaks, shift } = paintFrame(p);
       set({ ...p, frame: { ids, areas, breaks }, shift });
-    } else set({ ...p, box: pointsBox(p.points) });
+    } else if (p.kind === "marks") set({ ...p, box: pointsBox(p.marks.flatMap((m) => (m ? [[m.lon, m.lat, 1] as [number, number, number]] : []))) });
+    else set({ ...p, box: pointsBox(p.points) });
     return () => set(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
@@ -84,4 +85,30 @@ export function useRowHover() {
     onFocus: () => set(id),
     onBlur: () => set(null),
   });
+}
+
+/**
+ * Props for row `i` of a list drawn as numbered marks (a "marks" paint): pointing at the row lights
+ * its mark, clicking flies the map to it, and a mark lit or picked on the map lights the row and
+ * brings it into view. `lit` says whether to draw the row lit.
+ */
+export function useMarkRow() {
+  const mk = useContext(AnswerMarks);
+  useEffect(() => () => mk.light(null), [mk.light]);
+  useEffect(() => {
+    if (mk.picked?.from !== "map") return;
+    document.getElementById(`mark-row-${mk.picked.i}`)?.scrollIntoView({ block: "nearest" });
+  }, [mk.picked]);
+  return {
+    lit: mk.lit,
+    row: (i: number) => ({
+      id: `mark-row-${i}`,
+      onPointerEnter: () => mk.light(i),
+      onPointerLeave: () => mk.light(null),
+      onFocus: () => mk.light(i),
+      onBlur: () => mk.light(null),
+      onClick: () => mk.pick(i, "list"),
+      "aria-current": mk.lit === i ? ("true" as const) : undefined,
+    }),
+  };
 }

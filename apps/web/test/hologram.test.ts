@@ -159,3 +159,84 @@ test("a lot pointed at in the page's lists is drawn solid, like the building", (
   expect(m[0]).toBeGreaterThan(0);
   expect(m[1]).toBeGreaterThan(0);
 });
+
+test("the slow turn stops after an eighth of a turn, and then nothing is drawn until something moves", async () => {
+  const { start } = await import("../src/features/dossier/stage/hologram/loop");
+  const cell = cellWith([{ bbl: "1009720001", h: 13.1, ring: box(-3, -6, 6, 12) }]);
+  const s = buildScene([cell], { bbl: "1009720001", lon: LON, lat: LAT, floors: 3, open: [] })!;
+  const ctx = new Proxy(
+    {},
+    {
+      get: (_, k) =>
+        k === "globalAlpha" || String(k).endsWith("Style") || k === "lineWidth" || k === "lineJoin" ? undefined : () => {},
+      set: () => true,
+    },
+  ) as unknown as CanvasRenderingContext2D;
+  const canvas = { width: 0, height: 0, getContext: () => ctx } as unknown as HTMLCanvasElement;
+  let queue: ((t: number) => void)[] = [];
+  let draws = 0;
+  const send = start({
+    canvas,
+    scene: s,
+    pal: {} as Palette,
+    w: 390,
+    h: 300,
+    dpr: 1,
+    still: false,
+    riseMs: 100,
+    turnMs: 8000,
+    raf: (f) => queue.push(f),
+    onAnchors: () => draws++,
+  })!;
+  // 60 frames a second for 3 seconds: past the rise and past the eighth of a turn (1 s at this speed).
+  let now = 0;
+  for (let i = 0; i < 180 && queue.length; i++) {
+    const q = queue;
+    queue = [];
+    now += 1000 / 60;
+    q.forEach((f) => f(now));
+  }
+  expect(queue).toHaveLength(0);
+  // Every other frame while turning: well under one draw a frame.
+  expect(draws).toBeLessThan(60);
+  const before = draws;
+  send({ t: "turn", by: 0.1 });
+  queue.splice(0).forEach((f) => f(now + 16));
+  expect(draws).toBe(before + 1);
+  expect(queue).toHaveLength(0);
+});
+
+test("the camera fits a wide complex to the stage, not a fixed area three times its size", () => {
+  const rows = Array.from({ length: 20 }, (_, i) => ({ bbl: "1009720001", h: 40, ring: box(-250 + (i % 5) * 110, -150 + Math.floor(i / 5) * 90, 40, 20) }));
+  const s = buildScene([cellWith(rows)], { bbl: "1009720001", lon: LON, lat: LAT, floors: 13, open: [] })!;
+  const pitch = pitchFor(s.top, s.frame);
+  expect(pitch).toBeGreaterThan(0.7);
+  const { scale } = fit(s, { yaw: -0.5, pitch, w: 480, h: 450 });
+  // The complex spans about 540 m; on a 480 px stage it should take most of the width.
+  expect(540 * scale).toBeGreaterThan(0.6 * 480);
+  expect(540 * scale).toBeLessThan(480);
+});
+
+test("zoom scales the model about the stage, within limits, and Reset view brings it back", async () => {
+  const { start } = await import("../src/features/dossier/stage/hologram/loop");
+  const cell = cellWith([{ bbl: "1009720001", h: 13.1, ring: box(-3, -6, 6, 12) }]);
+  const s = buildScene([cell], { bbl: "1009720001", lon: LON, lat: LAT, floors: 3, open: [] })!;
+  const ctx = new Proxy({}, { get: (_, k) => (k === "globalAlpha" || String(k).endsWith("Style") || k === "lineWidth" || k === "lineJoin" ? undefined : () => {}), set: () => true }) as unknown as CanvasRenderingContext2D;
+  const canvas = { width: 0, height: 0, getContext: () => ctx } as unknown as HTMLCanvasElement;
+  let queue: ((t: number) => void)[] = [];
+  let a: { roof: [number, number]; base: [number, number] } | null = null;
+  const send = start({ canvas, scene: s, pal: {} as Palette, w: 390, h: 300, dpr: 1, still: true, riseMs: 1, turnMs: 1, raf: (f) => queue.push(f), onAnchors: (x) => (a = x as never) })!;
+  const run = () => queue.splice(0).forEach((f) => f(1));
+  const tall = () => Math.abs(a!.base[1] - a!.roof[1]);
+  run();
+  const h1 = tall();
+  send({ t: "zoom", by: 2 });
+  run();
+  expect(tall() / h1).toBeCloseTo(2, 1);
+  send({ t: "zoom", by: 100 });
+  run();
+  expect(tall() / h1).toBeCloseTo(8, 1);
+  send({ t: "reset" });
+  run();
+  expect(tall() / h1).toBeCloseTo(1, 5);
+});

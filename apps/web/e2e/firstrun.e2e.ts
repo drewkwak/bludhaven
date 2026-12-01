@@ -1,7 +1,7 @@
 // The first things a new visitor types: the examples under the command line, an address inside a
 // sentence, Enter before the suggestions arrive, and a ZIP code alone.
 import { expect, test, type Locator } from "@playwright/test";
-import { commandLine, open } from "./helpers";
+import { commandLine, open, openGroup } from "./helpers";
 
 const guideBox = (guide: Locator) => guide.getByLabel("Type an address, a place or a question");
 
@@ -150,6 +150,7 @@ test("the sunlight example opens the building's sunlight on its own, with everyt
   await expect(page.locator("#card")).toHaveCount(0);
   await page.getByRole("navigation", { name: "This answer" }).getByRole("link", { name: "Everything about this building" }).click();
   await expect(page).not.toHaveURL(/simple=1/);
+  await openGroup(page, "Building");
   await expect(page.locator("#card")).toBeVisible();
 });
 

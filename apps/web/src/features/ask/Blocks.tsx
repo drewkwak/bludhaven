@@ -92,9 +92,10 @@ function Podium({ d, onHover, onPick }: { d: PodiumData; onHover: (id: string | 
             <button type="button" onPointerEnter={() => onHover(x.id)} onPointerLeave={() => onHover(null)} onFocus={() => onHover(x.id)} onBlur={() => onHover(null)}
               onClick={() => onPick(x.id)} {...stylex.props(s.row)}>
               <span {...stylex.props(s.n)}>{x.capped && d.capped ? "=1" : i + 1}</span>
-              <span {...stylex.props(s.who)}><span {...stylex.props(s.name, i === 0 && s.first)}>{x.name}</span><span {...stylex.props(s.whoSub)}>{d.per && x.n != null ? `${count(x.n)} ${d.per.unit}` : x.sub}</span></span>
+              <span {...stylex.props(s.who)}><span {...stylex.props(s.name, i === 0 && s.first)}>{x.name}</span><span {...stylex.props(s.whoSub)}>{d.per && x.n != null ? `${count(x.n)} ${d.per.unit} in all` : x.sub}</span></span>
               <span {...stylex.props(s.val, i === 0 && s.first)}>{fmt(d.unit, x.value)}{x.capped ? "+" : ""}</span>
               <span {...stylex.props(s.track)} aria-hidden="true"><i {...stylex.props(s.bar, i === 0 && s.barFirst)} style={{ inlineSize: `${(Math.abs(x.value) / max) * 100}%` }} /></span>
+              {d.mix?.[x.id] ? <span {...stylex.props(s.mix)}>{d.mix[x.id]}</span> : null}
             </button>
           </li>
         ))}
@@ -105,7 +106,8 @@ function Podium({ d, onHover, onPick }: { d: PodiumData; onHover: (id: string | 
         </p>
       ) : null}
       {d.capped ? <p {...stylex.props(s.note)}>{count(d.capped)} are tied at the Census cap of {fmt(d.unit, d.rows[0]!.value)}+ and can't be ranked against each other.</p> : null}
-      <p {...stylex.props(s.note)}>{d.per ? `Per 1,000 ${d.per.of} (ACS); small places left out. ` : ""}{d.more ? `${count(d.more)} more outlined on the map.` : "Outlined on the map."}</p>
+      {d.mix ? <p {...stylex.props(s.note)}>Who lives there: census 5-year estimates, ±90% margin. Context, not a cause.</p> : null}
+      <p {...stylex.props(s.note)}>{d.per ? `Right: per 1,000 ${d.per.of} (ACS); small places left out. ` : ""}{d.more ? `${count(d.more)} more outlined on the map.` : "Outlined on the map."}</p>
     </div>
   );
 }
@@ -394,7 +396,7 @@ const s = stylex.create({
   pick: { font: "inherit", color: color.fg2, backgroundColor: "transparent", borderWidth: 0, padding: 0, cursor: "pointer", textDecorationLine: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "2px", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   row: {
     display: "grid", gridTemplateColumns: "16px minmax(0,1fr) auto", gridTemplateRows: "auto auto", columnGap: "8px", alignItems: "baseline", width: "100%",
-    borderWidth: 0, borderTop: `1px solid ${color.rule}`, backgroundColor: { default: "transparent", ":hover": color.raise }, textAlign: "left", cursor: "pointer",
+    borderWidth: 0, borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, backgroundColor: { default: "transparent", ":hover": color.raise }, textAlign: "left", cursor: "pointer",
     paddingBlock: "7px 6px", paddingInline: "2px", minHeight: layout.hit, color: color.fg2,
     transitionProperty: "background-color", transitionDuration: motion.press, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
@@ -404,6 +406,7 @@ const s = stylex.create({
   n: { fontSize: t.sm, color: color.fg3, fontVariantNumeric: "tabular-nums" },
   who: { display: "flex", alignItems: "baseline", gap: "6px", minWidth: 0 },
   name: { fontSize: t.md, color: color.fg2, whiteSpace: "nowrap" },
+  mix: { gridColumn: "2 / -1", fontSize: t.sm, color: color.fg3, textAlign: "start", whiteSpace: "normal" },
   whoSub: { fontSize: t.sm, color: color.fg3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
   first: { color: color.fg, fontWeight: t.w500 },
   val: { fontSize: t.md, color: color.fg2, fontVariantNumeric: "tabular-nums" },

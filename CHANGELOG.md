@@ -5,6 +5,47 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 18:30 — Zoom and expand the building's map, 3D and sun views
+
+- Plan, 3D and Sunlight all zoom: + and − buttons on the stage's left edge, the mouse wheel or a trackpad pinch, two fingers on a phone, and the + and − keys. Reset view undoes it.
+- Expand fills the window with the stage; Close or Escape brings the page back.
+- The 3D view starts closer on a small building.
+
+## 2026-11-30 15:55 — The 3D view fills the stage with the building
+
+- The camera now fits the lot's own buildings to most of the stage, instead of a fixed area of ground three times their size. A big complex like Stuyvesant Town is no longer a small cluster in an empty panel; a single tower and a brownstone keep their street around them.
+- A complex much wider than it is tall is seen from higher up, so its layout reads instead of a wall of facades.
+
+## 2026-11-30 15:40 — The 3D building stops turning on its own
+
+- The building in the 3D view now turns slowly for about 15 seconds after it rises, then stops and draws only when you drag it, so a page left open doesn't keep a phone busy. While it turns, it redraws on every other frame, which looks the same at that speed.
+## 2026-11-30 18:50 — A list's records on the map
+
+- A list of records about a place ("failing restaurants in Bed-Stuy") now frames the place and draws only the listed records, one numbered dot each, instead of a citywide heat map. Pointing at a row lights its dot, picking a row takes the map to it, and pointing at or picking a dot lights its row. "Show all" lists every one. Murders and shootings in a place, and the most dangerous intersections, work the same way.
+
+## 2026-11-30 18:10 — No ranking by race; a pass past Ask's daily limit
+
+- A question that ranks neighborhoods by race ("which neighborhood has the fewest Black residents") gets a plain answer: we don't rank or label places by race, with a link to a named place's census mix.
+- The site's owner and its testers can open a private link once to skip Ask's daily per-visitor limit in that browser. The monthly budget still applies.
+
+## 2026-11-30 17:35 — Safety along a walk
+
+- "Is it safe to walk from Grand Central to the Empire State Building at night" answers safety for the neighborhoods at either end, side by side when they differ, instead of opening a subway trip.
+
+## 2026-11-30 17:20 — Census questions answered on the page; fewer wrong turns
+
+- "Median income in Washington Heights" and "how many people live in Long Island City" open the place's census block (residents, households, share renting, median household income, with margins), instead of rent or a written answer.
+- "Is Greenpoint cheaper than Williamsburg" opens the side by side, led by rent, with no written answer needed.
+- "Rat complaints near Grand Central" is one measure (rats), so the landmark is kept.
+- "Which neighborhoods in Staten Island have the most crime" lists neighborhoods, not census tracts.
+
+## 2026-11-30 16:10 — Ask knows the census figures it holds; follow-ups show as typed
+
+- A ranking asked "by race" or "by demographics" now shows each place's census mix (race and Hispanic origin, with margins) under its row, as context. Places are still ranked by the measure, never by race.
+- Ask no longer says census figures are "not available" when the app has them.
+- Ranked lists label their columns ("per 1,000 · all"), and their headlines read plainly ("Most noise requests per 1,000 residents in Corona").
+- A follow-up shows exactly as typed. The question it is read as stays behind the scenes, and words like "in these tracts" or "there" keep the place asked about.
+- "Bathroom near Grand Central" opens the public restrooms map there.
 ## 2026-11-30 16:45 — Compare reads straight for a first-timer
 
 - The verdict's "too close to call" count now counts walks and flood maps the way the verdict does, so it no longer reads "22 too close to call" over "better on 2 of the 2".

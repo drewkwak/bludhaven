@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { streetAlone, withOverlay } from "../src/lib/overlays";
+import { helpOn, streetAlone, withOverlay } from "../src/lib/overlays";
 
 describe("withOverlay", () => {
   test("several overlays stay on together", () => {
@@ -38,6 +38,13 @@ describe("withOverlay", () => {
     expect(v.layers).toEqual(["subwaymap", "trafficcams", "boro"]);
     expect(v.steps).toEqual([]);
   });
+
+  test("Help takes the stage over plain rent, and turns off links that say restrooms", () => {
+    expect(withOverlay({ layers: ["rent", "boro"] }, "help").layers).toEqual(["help", "boro"]);
+    expect(withOverlay({ layers: ["restrooms", "boro"] }, "help").layers).toEqual(["rent", "boro"]);
+    expect(helpOn(["restrooms", "boro"])).toBe(true);
+    expect(helpOn(["rent", "boro"])).toBe(false);
+  });
 });
 
 describe("streetAlone", () => {
@@ -46,11 +53,13 @@ describe("streetAlone", () => {
     expect(streetAlone(["restrooms", "boro"])).toBe("public restrooms");
     expect(streetAlone(["subwaymap", "trafficcams", "boro"])).toBe("live traffic cameras");
     expect(streetAlone(["asp", "restrooms", "boro"])).toBe("street cleaning + public restrooms");
+    expect(streetAlone(["help", "boro"])).toBe("free help");
+    // A station opened from search: the subway, not the rent the map would default to.
+    expect(streetAlone(["subwaymap", "boro"])).toBe("subway lines and next trains");
   });
   test("a measure on the map, or nothing street-level, is not one", () => {
     expect(streetAlone(["rent", "asp", "boro"])).toBeUndefined();
     expect(streetAlone(["alpr", "restrooms", "boro"])).toBeUndefined();
-    expect(streetAlone(["subwaymap", "boro"])).toBeUndefined();
     expect(streetAlone(["boro"])).toBeUndefined();
   });
 });

@@ -38,11 +38,13 @@ const TRY: [string, string][] = [
   ["rats in Bushwick", "a map, ranked"],
   ["Williamsburg vs Bushwick", "side by side"],
 ];
+/** Shown once the Help set is published. */
+const TRY_HELP: [string, string] = ["free food near Grand Central", "pantries and soup kitchens"];
 const introSubs = new Set<() => void>();
 const readHidden = () => { try { return localStorage.getItem(INTRO_KEY) === "1"; } catch { return false; } };
 
 /** What this is and what to type, for a first visit; Hide keeps it away in this browser. */
-function Intro({ datasets }: { datasets: number }) {
+function Intro({ datasets, help }: { datasets: number; help: boolean }) {
   const hidden = useSyncExternalStore((f) => { introSubs.add(f); return () => introSubs.delete(f); }, readHidden, () => false);
   if (hidden) return null;
   return (
@@ -54,7 +56,7 @@ function Intro({ datasets }: { datasets: number }) {
       <p {...stylex.props(s.introH)}>Every public record about a New York City place, on one map.</p>
       <p {...stylex.props(s.introP)}>Rent, housing violations, 311, crime, schools and {datasets > 20 ? `${Math.floor(datasets / 10) * 10}+` : "more"} city datasets. Type a place or a question above, or try one:</p>
       <ul {...stylex.props(s.list)}>
-        {TRY.map(([q, what]) => (
+        {(help ? [...TRY, TRY_HELP] : TRY).map(([q, what]) => (
           <li key={q} {...stylex.props(s.tryRow)}>
             <button type="button" onClick={() => dispatchEvent(new CustomEvent(RUN_EVENT, { detail: q }))} {...stylex.props(s.q, s.tryQ)}>{q}</button>
             <span {...stylex.props(s.why, s.tryWhat)}>{what}</span>
@@ -65,7 +67,7 @@ function Intro({ datasets }: { datasets: number }) {
   );
 }
 
-export function Brief({ nav, rent, found = [], datasets = 0 }: { nav: Nav; rent: DatasetManifest; found?: FindingCard[]; datasets?: number }) {
+export function Brief({ nav, rent, found = [], datasets = 0, help = false }: { nav: Nav; rent: DatasetManifest; found?: FindingCard[]; datasets?: number; help?: boolean }) {
   const followed = useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, readFollows, () => EMPTY);
   const lanes = useEventLanes({ layers: [] } as unknown as ViewSearch, undefined, undefined, PINNED);
   const cards: (Card & { size: number })[] = [];
@@ -89,10 +91,10 @@ export function Brief({ nav, rent, found = [], datasets = 0 }: { nav: Nav; rent:
   }
   cards.sort((a, b) => Number(followed.includes(b.id)) - Number(followed.includes(a.id)) || b.size - a.size);
   const shown = cards.slice(0, 3);
-  if (!shown.length && !found.length) return <section {...stylex.props(s.brief)}><Intro datasets={datasets} /></section>;
+  if (!shown.length && !found.length) return <section {...stylex.props(s.brief)}><Intro datasets={datasets} help={help} /></section>;
   return (
     <section aria-label="Brief" {...stylex.props(s.brief)}>
-      <Intro datasets={datasets} />
+      <Intro datasets={datasets} help={help} />
       <h2 {...stylex.props(s.h)}>What changed lately <span {...stylex.props(s.sub)}>· the biggest moves in the city's data</span></h2>
       <ul {...stylex.props(s.list)}>
         {shown.map((c) => (
@@ -130,13 +132,13 @@ export function Brief({ nav, rent, found = [], datasets = 0 }: { nav: Nav; rent:
 }
 
 const s = stylex.create({
-  brief: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "6px", borderBottom: `1px solid ${color.rule}` },
+  brief: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "6px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   h: { margin: "0 0 8px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3 },
   sub: { color: color.fg3 },
   // One column that never grows past the panel: a long caveat once made the column, and so the
   // whole dossier, wider than the window.
   list: { listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)" },
-  card: { paddingBlock: "10px", borderTop: `1px solid ${color.rule}`, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "6px", minWidth: 0 },
+  card: { paddingBlock: "10px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "6px", minWidth: 0 },
   q: { width: "100%", whiteSpace: "normal", borderWidth: 0, backgroundColor: "transparent", padding: 0, textAlign: "left", fontSize: t.md, lineHeight: t.lhLede, cursor: "pointer", textWrap: "pretty",
     color: { default: color.fg, ":hover": color.ice }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   meta: { display: "flex", alignItems: "baseline", gap: "10px" },
@@ -147,11 +149,11 @@ const s = stylex.create({
   h2: { marginTop: space.s3 },
   all: { marginLeft: space.s2, color: { default: color.fg3, ":hover": color.fg }, textDecoration: "none" },
   more: { display: "inline-flex", alignItems: "center", textDecoration: "none" },
-  intro: { paddingBottom: "14px", marginBottom: "12px", borderBottom: `1px solid ${color.rule}` },
+  intro: { paddingBottom: "14px", marginBottom: "12px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   introK: { display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: t.sm, color: color.fg3 },
   introH: { margin: "0 0 6px", fontSize: t.lg, fontWeight: t.w600, lineHeight: t.lhTight, color: color.fg, textWrap: "balance" },
   introP: { margin: "0 0 10px", fontSize: t.md, lineHeight: t.lhLede, color: color.fg2, textWrap: "pretty" },
-  tryRow: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: "12px", alignItems: "baseline", paddingBlock: "7px", borderTop: `1px solid ${color.rule}` },
+  tryRow: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: "12px", alignItems: "baseline", paddingBlock: "7px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   tryQ: { fontSize: t.md },
   tryWhat: { flex: "none", whiteSpace: "nowrap" },
 });

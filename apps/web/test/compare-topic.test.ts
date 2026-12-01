@@ -9,7 +9,10 @@ afterEach(() => {
   globalThis.fetch = real;
 });
 const places = {
-  tract: { "36047000100": ["Census tract 1", "BK0401", "Brooklyn", -73.92, 40.7] },
+  tract: {
+    "36047000100": ["Census tract 1", "BK0401", "Brooklyn", -73.92, 40.7],
+    "36047000200": ["Census tract 2", "BK0101", "Brooklyn", -73.95, 40.73],
+  },
   nta: {
     BK0101: ["Greenpoint", "Brooklyn", -73.95, 40.73],
     BK0401: ["Bushwick (West)", "Brooklyn", -73.93, 40.7],
@@ -39,6 +42,7 @@ const ctx = {
         shootings: ds("shootings"),
         collisions: ds("collisions"),
         rodents: ds("rodents"),
+        subwayfacts: ds("subwayfacts"),
       },
     },
     datasets: { geo: { files: { places: "geo/places.json" } } },
@@ -72,6 +76,14 @@ test("a judgment asked of two places is the side by side on its measures", async
   ]);
   // With no judgment, every renter measure, as before.
   expect(measures(await localRoute("Bushwick vs Greenpoint", ctx))).toEqual(["all"]);
+});
+
+test("a comparative on price is the side by side, which leads with rent", async () => {
+  serve();
+  for (const q of ["is Greenpoint cheaper than Harlem", "is Greenpoint more expensive than Harlem"])
+    expect(measures(await localRoute(q, ctx))).toEqual(["all"]);
+  // A comparative with no judgment the app can read stays the models'.
+  expect(await localRoute("is Harlem bigger than Greenpoint", ctx)).toBeUndefined();
 });
 
 test('a "where" turn after a judgment maps its measure by tract inside the place', async () => {
@@ -109,4 +121,12 @@ test("a judgment compared goes to the built-in answers, not the plain map compar
     "is Bushwick safe",
   ])
     expect(judgedCompare(q)).toBe(false);
+});
+
+test("safety asked of a walk is the judgment for the neighborhoods it runs through, not a trip (QA-303)", async () => {
+  serve();
+  const r = await localRoute("is it safe to walk from Bushwick to Greenpoint at night?", ctx);
+  expect(r?.kind).toBe("query");
+  expect(measures(r)).toEqual(["nypd.felony", "shootings", "collisions.pedestrians_injured"]);
+  expect(entities(r)).toEqual(expect.arrayContaining(["BK0401", "BK0101"]));
 });

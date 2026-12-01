@@ -92,7 +92,7 @@ const ordinal = (p: number) => `${ord(Math.min(99, Math.max(1, p)))} percentile`
 
 const s = stylex.create({
   row: { display: "grid", gridTemplateColumns: { default: "minmax(180px, 220px) minmax(0, 1fr)", [media.phone]: "1fr" }, columnGap: "28px", rowGap: "8px",
-    alignItems: "start", paddingBlock: "12px", borderTop: `1px solid ${color.rule}` },
+    alignItems: "start", paddingBlock: "12px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   stack: { gridTemplateColumns: "minmax(0, 1fr)", rowGap: "14px", borderTop: "none", paddingBlock: 0 },
   head: { display: "flex", flexDirection: "column", gap: "2px", minWidth: 0 },
   title: { fontSize: t.sm, color: color.fg3 },

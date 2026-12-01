@@ -75,7 +75,7 @@ const s = stylex.create({
   row: { cursor: "pointer", color: { default: color.fg2, ":hover": color.fg }, backgroundColor: { default: "transparent", ":hover": color.raise },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "-1px" },
   on: { color: color.fg },
-  td: { paddingBlock: "5px", borderBottom: `1px solid ${color.rule}`, verticalAlign: "middle" },
+  td: { paddingBlock: "5px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, verticalAlign: "middle" },
   label: { paddingRight: "10px" },
   barCell: { width: "34%" },
   bar: { display: "block", height: "8px", backgroundColor: color.fg3 },

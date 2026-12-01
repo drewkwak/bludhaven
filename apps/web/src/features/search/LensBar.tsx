@@ -3,7 +3,31 @@
 // so a wrong reading is fixed with two clicks and no retyping. Typing and Ask produce the same chips.
 import { placeList } from "../../lib/placeNames";
 import * as stylex from "@stylexjs/stylex";
-import { streetAlone, withOverlay } from "../../lib/overlays";
+import { helpOn, streetAlone, withOverlay } from "../../lib/overlays";
+import { HELP_KINDS, HELP_LABEL, type HelpKind } from "@bludhaven/schema/help";
+import { setHelpKinds } from "../help/kinds";
+
+/** Words that name each kind of free help in the Measure menu's search. */
+const HELP_WORDS: Record<HelpKind, string[]> = {
+  food: ["food", "pantry", "soup kitchen", "meal"],
+  health: ["health", "clinic", "testing", "condom"],
+  shelter: ["shelter", "drop-in", "homeless", "warming", "cooling"],
+  benefits: ["benefits", "snap", "food stamps", "medicaid", "cash assistance"],
+  wifi: ["wifi", "wi-fi", "internet", "library", "linknyc", "charging"],
+  pets: ["pet", "vet", "spay", "neuter", "rabies"],
+  legal: ["legal", "lawyer", "domestic violence"],
+  restrooms: ["restroom", "bathroom", "toilet"],
+};
+const HELP_SUB: Record<HelpKind, string> = {
+  food: "Pantries, soup kitchens, older adult meals",
+  health: "Hospitals, clinics",
+  shelter: "Drop-in centers",
+  benefits: "SNAP, cash assistance, Medicaid",
+  wifi: "Libraries, LinkNYC",
+  pets: "Low-cost vet clinics",
+  legal: "Family Justice Centers",
+  restrooms: "Open now, hours, access",
+};
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -76,10 +100,19 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
     if (m("subway map"))
       out.push({ title: "Transit", items: [{ key: "subwaymap", label: "Subway map", sub: "Lines, stations and next trains", on: search.layers.includes("subwaymap"), overlay: true,
         run: () => go({ layers: search.layers.includes("subwaymap") ? search.layers.filter((l) => l !== "subwaymap") : [...search.layers, "subwaymap"] }) }] });
-    // Public restrooms: an overlay too.
-    if (live.includes("restrooms") && (m("restroom") || m("bathroom") || m("toilet")))
-      out.push({ title: "Places", items: [{ key: "restrooms", label: "Public restrooms", sub: "Open now, hours, access", on: search.layers.includes("restrooms"), overlay: true,
-        run: () => go(withOverlay(search, "restrooms")) }] });
+    // Free help: an overlay too. Every kind, or one kind by its words ("food", "wifi", "restroom").
+    if (live.includes("help") || live.includes("restrooms")) {
+      const on = helpOn(search.layers);
+      const items: Item[] = [];
+      if (m("free help")) items.push({ key: "help", label: "Free help", sub: "Food, health, shelter, benefits, Wi-Fi, restrooms", on, overlay: true,
+        run: () => { setHelpKinds(HELP_KINDS.map((_, i) => i)); go(on ? {} : withOverlay(search, "help")); } });
+      if (f) HELP_KINDS.forEach((kind, i) => {
+        if (!HELP_WORDS[kind].some((w) => m(w) || w.includes(f.toLowerCase()))) return;
+        items.push({ key: `help:${kind}`, label: `Free help: ${HELP_LABEL[kind].toLowerCase()}`, sub: HELP_SUB[kind], on, overlay: true,
+          run: () => { setHelpKinds([i]); go(on ? {} : withOverlay(search, "help")); } });
+      });
+      if (items.length) out.push({ title: "Places", items });
+    }
     // Datasets nobody updates any more (2018 poll sites) sit last, under their own heading, so a
     // stale snapshot is only ever opened on purpose.
     // Another measure is another question: its own latest year, no carried-over ranking.
@@ -354,7 +387,7 @@ const s = stylex.create({
     containerName: "lens" },
   // Stacked searches take more room than one row: the chips wrap instead of cutting Where to "W" (QA-155).
   barWrap: { flexWrap: { default: "nowrap", [media.phone]: "wrap" }, overflow: { default: "hidden", [media.phone]: "visible" }, rowGap: "4px", paddingBlock: "2px" },
-  chip: { display: "inline-flex", alignItems: "center", flex: "0 1 auto", minWidth: 0, height: "22px", border: `1px solid ${color.rule2}`, paddingLeft: "7px", paddingRight: "2px", gap: "5px",
+  chip: { display: "inline-flex", alignItems: "center", flex: "0 1 auto", minWidth: 0, height: "22px", borderWidth: { default: "1px", [media.phone]: 0 }, borderStyle: "solid", borderColor: color.rule2, paddingLeft: "7px", paddingRight: "2px", gap: "5px",
     backgroundColor: color.panel },
   keep: { flexShrink: 0 },
   give: { flexShrink: 6 },
@@ -373,12 +406,12 @@ const s = stylex.create({
     textDecoration: "underline", textUnderlineOffset: "3px", minHeight: "22px", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   hint: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg3, fontSize: t.sm, cursor: "text", flex: "none", // On a phone the search box itself says "or ask"; the hint would take a row from the map.
     display: { default: "block", [LENS_NO_HINT]: "none", [media.phone]: "none" } },
-  menu: { position: "fixed", zIndex: 60, width: "320px", backgroundColor: color.panel, border: `1px solid ${color.rule2}`, display: "grid",
+  menu: { position: "fixed", zIndex: 60, width: "320px", backgroundColor: color.panel, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, display: "grid",
     transformOrigin: "top left", animationName: pop, animationDuration: motion.tooltip, animationTimingFunction: motion.easeOut },
-  filter: { borderWidth: 0, borderBottom: `1px solid ${color.rule}`, backgroundColor: "transparent", color: color.fg, fontSize: t.md, padding: "10px 12px", outline: "none",
+  filter: { borderWidth: 0, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, backgroundColor: "transparent", color: color.fg, fontSize: t.md, padding: "10px 12px", outline: "none",
     "::placeholder": { color: color.fg3 } },
   scroll: { maxHeight: "min(60vh, 440px)", overflowY: "auto", paddingBlock: "4px" },
-  title: { fontSize: t.md, color: color.fg, fontWeight: t.w500, paddingInline: "12px", paddingTop: "10px", paddingBottom: "6px", borderBottom: `1px solid ${color.rule}` },
+  title: { fontSize: t.md, color: color.fg, fontWeight: t.w500, paddingInline: "12px", paddingTop: "10px", paddingBottom: "6px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   sec: { fontSize: t.xs, color: color.fg3, paddingInline: "12px", paddingTop: "8px", paddingBottom: "2px" },
   item: { display: "flex", alignItems: "center", gap: "8px", width: "100%", borderWidth: 0, backgroundColor: "transparent", textAlign: "left", cursor: "pointer",
     paddingInline: "12px", minHeight: "28px", fontSize: t.md, color: color.fg2, outline: "none" },

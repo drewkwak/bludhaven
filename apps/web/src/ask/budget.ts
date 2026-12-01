@@ -43,12 +43,15 @@ export type Verdict = { ok: true } | { ok: false; reason: "empty" | "month" | "d
 /**
  * Admit one question. The shared pool comes first (it is what visitors see), then the dollar caps,
  * which mirror the AI Gateway's own spend limit and stop a burst from taking a day's share at once.
+ * `pass` is the owner's or QA's pass: the session and network limits don't apply to it.
  */
-export function admit(l: Limits, u: Usage, daysLeft: number, cost = l.ceiling): Verdict {
+export function admit(l: Limits, u: Usage, daysLeft: number, cost = l.ceiling, pass = false): Verdict {
   if (u.pool !== undefined && u.pool < 1) return { ok: false, reason: "empty" };
   if (u.month + cost > l.monthCap) return { ok: false, reason: "month" };
   const share = dayShare(l, u.monthBeforeToday, daysLeft);
   if (u.day + cost > share) return { ok: false, reason: "day" };
+  // A pass (ask/pass.ts) skips the per-visitor limits, never the month or the day.
+  if (pass) return { ok: true };
   if (u.session.questions >= l.sessionQuestions || u.session.spent + cost > share * l.sessionShare) return { ok: false, reason: "session" };
   if (u.ip.questions >= l.ipQuestions || u.ip.spent + cost > share * l.ipShare) return { ok: false, reason: "ip" };
   return { ok: true };

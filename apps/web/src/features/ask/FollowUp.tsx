@@ -11,6 +11,8 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 /** A question asked earlier in this thread, and the first line of its answer when it had one. */
 export interface Asked {
   q: string;
+  /** The words typed, when a follow-up was read with the question before it. */
+  typed?: string;
   said?: string;
 }
 
@@ -24,7 +26,7 @@ export function Thread({ trail, onOpen }: { trail: readonly Asked[]; onOpen: (i:
   const row = (a: Asked, i: number) => (
     <li key={`${i}:${a.q}`} {...stylex.props(s.was)}>
       <button type="button" onClick={() => onOpen(i)} {...stylex.props(s.wasBtn)}>
-        <span {...stylex.props(s.wasQ)}>{a.q}</span>
+        <span {...stylex.props(s.wasQ)}>{a.typed ?? a.q}</span>
         {a.said ? <span {...stylex.props(s.wasSaid)}>{a.said}</span> : null}
       </button>
     </li>
@@ -84,7 +86,7 @@ export function FollowUpBox({ about, onAsk, busy }: { about?: string; onAsk: (te
 }
 
 const s = stylex.create({
-  trail: { paddingInline: "20px", paddingTop: "8px", paddingBottom: "4px", borderBottom: `1px solid ${color.rule}` },
+  trail: { paddingInline: "20px", paddingTop: "8px", paddingBottom: "4px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   // Said on screen too, so the gray line reads as the question before, not a stray caption (QA re-test 58).
   cap: { margin: 0, fontSize: t.sm, color: color.fg3, letterSpacing: "0.04em", textTransform: "uppercase" },
   list: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: "2px" },
@@ -116,7 +118,7 @@ const s = stylex.create({
     bottom: 0,
     zIndex: 1,
     backgroundColor: color.panel,
-    borderTop: `1px solid ${color.rule}`,
+    borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule,
     display: "grid",
     gridTemplateColumns: "minmax(0,1fr) auto",
     alignItems: "end",

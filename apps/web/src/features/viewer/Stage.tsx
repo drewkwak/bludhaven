@@ -37,15 +37,15 @@ import type { Focus } from "../../lib/stats";
 import type { Places } from "../../lib/data";
 import type { SetFile } from "../../lib/sets";
 import type { EventFrame } from "../../lib/eventFrame";
-import type { AnswerPaint } from "../../lib/answerMap";
+import type { AnswerPaint, MarkLight } from "../../lib/answerMap";
 import { title as titleCase } from "../../lib/titleCase";
 import type { Nav } from "../shell/Workspace";
 import { countNoun } from "../../lib/countNoun";
 import { pickCurbAt } from "../park/store";
-import { pickRestroomAt } from "../restrooms/store";
+import { pickRestroomAt } from "../help/store";
 // The page already preloads this file for its own text; the map sets street names in it too.
 import interUrl from "../../fonts/inter-sub.woff2?url";
-import { withOverlay } from "../../lib/overlays";
+import { helpOn, withOverlay } from "../../lib/overlays";
 import { KeyDockContext } from "../shell/KeyDock";
 import { useEscape } from "../shell/useEscape";
 
@@ -57,7 +57,7 @@ const Pins = lazy(() => import("./Pins").then((m) => ({ default: m.Pins })));
 const Curbs = lazy(() => import("../park/Curbs").then((m) => ({ default: m.Curbs })));
 const TrafficCams = lazy(() => import("../traffic/TrafficCams").then((m) => ({ default: m.TrafficCams })));
 const SubwayMap = lazy(() => import("../subway/SubwayMap").then((m) => ({ default: m.SubwayMap })));
-const Restrooms = lazy(() => import("../restrooms/Restrooms").then((m) => ({ default: m.Restrooms })));
+const Help = lazy(() => import("../help/Help").then((m) => ({ default: m.Help })));
 const Table = lazy(() => loadTable().then((m) => ({ default: m.Table })));
 
 export interface StageApi {
@@ -111,6 +111,8 @@ export const Stage = forwardRef<StageApi, {
   places?: Places; onListHover: (id: string | null) => void; setFile?: SetFile; caption?: string; eventFrame?: EventFrame;
   /** A panel answer's own map (lib/answerPaint), when no dataset layer draws the question. */
   paint?: AnswerPaint | null;
+  /** The lit record of a marks answer, shared with its list (lib/answerMap AnswerMarks). */
+  marks?: MarkLight;
   /** Right-click on an area, in page coordinates: the Around menu. */
   onAround?: (a: { id: string; x: number; y: number }) => void;
   /** The mark (ADR 0019): hex bins, the margin fade, the two-variable color, or plain areas. */
@@ -131,7 +133,7 @@ export const Stage = forwardRef<StageApi, {
   quiet?: boolean;
   /** The answer on its own (ADR 0029): the strip keeps the scale and the credit, not the instruments. */
   simple?: boolean;
-}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, paint, onAround, encoding, cameras, pins, stack, live, subway, neutral: plain, quiet = false, simple = false }, ref) {
+}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, paint, marks, onAround, encoding, cameras, pins, stack, live, subway, neutral: plain, quiet = false, simple = false }, ref) {
   const box = useRef<HTMLDivElement>(null);
   const stageEl = useRef<HTMLElement>(null);
   const mapRef = useRef<MapInst | null>(null);
@@ -160,6 +162,8 @@ export const Stage = forwardRef<StageApi, {
   frRef.current = fr;
   const selectRef = useRef(onSelect);
   selectRef.current = onSelect;
+  const marksRef = useRef(marks);
+  marksRef.current = marks;
   const aroundRef = useRef(onAround);
   aroundRef.current = onAround;
   const navRef = useRef(nav);
@@ -247,6 +251,8 @@ export const Stage = forwardRef<StageApi, {
         onTrafficCam: setTcam,
         onCurb: (c) => pickCurbAt(c ? c.i : null),
         onPin: setPin,
+        onMark: (i) => { if (i !== null) marksRef.current?.pick(i, "map"); },
+        onMarkHover: (i) => marksRef.current?.light(i),
         onRestroom: (c) => pickRestroomAt(c ? c.i : null),
         onStation: (c) => {
           const f = staRef.current;
@@ -309,7 +315,7 @@ export const Stage = forwardRef<StageApi, {
   const pf = !eventFrame && paint?.kind === "areas" ? paint.frame : undefined;
   const pLevel = pf && paint?.kind === "areas" ? paint.level : undefined;
   const F = eventFrame?.frame ?? pf ?? fr;
-  const dim = !eventFrame && !pf && (paint?.kind === "points" || search.layers.some((l) => l !== "rent" && l !== "boro"));
+  const dim = !eventFrame && !pf && (paint?.kind === "points" || paint?.kind === "marks" || search.layers.some((l) => l !== "rent" && l !== "boro"));
   // An answer's own map (paint) takes the stage; the marks of ADR 0019 apply to the view's measure.
   const fade = encoding?.enc === "fade" && !eventFrame && !paint;
   const bi = encoding?.enc === "bivariate" && !paint ? encoding.bi : undefined;
@@ -337,6 +343,29 @@ export const Stage = forwardRef<StageApi, {
     m.setCameras(cameras ? { points: cameras.points, wedges: cameras.wedges, colors: cameras.colors } : null, !!plain);
     setCam(null);
   }, [cameras, ready, plain]);
+  // A list answer's records as numbered marks, framed; nothing else of the dataset is drawn.
+  const markSet = paint?.kind === "marks" ? paint : undefined;
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    m.setMarks(markSet ? {
+      type: "FeatureCollection",
+      features: markSet.marks.flatMap((p, i) => (p ? [{ type: "Feature", id: i, properties: { n: i + 1 }, geometry: { type: "Point", coordinates: [p.lon, p.lat] } }] : [])),
+    } : null);
+    if (markSet?.box) m.fitBox(markSet.box);
+  }, [markSet, ready]);
+  const markLit = markSet ? marks?.lit ?? null : null;
+  useEffect(() => {
+    if (ready) mapRef.current?.lightMark(markLit);
+  }, [markLit, markSet, ready]);
+  // A row picked in the list: the map goes to its mark, close enough to see the street.
+  const markPick = marks?.picked;
+  useEffect(() => {
+    const m = mapRef.current;
+    const p = markPick && markSet?.marks[markPick.i];
+    if (!m || !ready || !p || markPick.from !== "list") return;
+    m.fly({ center: [p.lon, p.lat], zoom: Math.max(m.map.getZoom(), 16) }, "place");
+  }, [markPick, ready]);
   // Places as dots: a new list closes any open card.
   const pinV = pins?.v;
   useEffect(() => {
@@ -387,8 +416,8 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
   const liveLayer = search.layers.includes("trafficcams");
   // Street cleaning curbs: drawn and explained by features/park/Curbs, loaded with the layer.
   const aspOn = search.layers.includes("asp") && !!boot.root.datasets.asp;
-  // Public restrooms: dots over whatever the map shows, drawn and explained by features/restrooms.
-  const rrOn = search.layers.includes("restrooms") && !!boot.root.datasets.restrooms;
+  // Free help (public restrooms among it): dots over whatever the map shows, drawn and explained by features/help.
+  const rrOn = helpOn(search.layers) && !!(boot.root.datasets.restrooms || boot.root.datasets.help);
   // On alone, the side panel carries the key (shell/Workspace restroomsOnly).
   const rrAlone = rrOn && !!plain && !search.layers.some((l) => l === "rent" || l === "alpr" || l === "trafficcams" || l === "asp" || l === "subwaymap");
   // Live traffic cameras: rings over everything; a new list closes the open picture.
@@ -477,6 +506,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
     const m = mapRef.current;
     if (!m || !ready || search.net) return;
     // A panel's points (the worst intersections): rings sized by its count, framed.
+    if (paint?.kind === "marks") return m.setOverlay(null);
     if (paint?.kind === "points" && !eventFrame) {
       m.setOverlay(paint.points);
       m.rescaleOverlay(Math.max(1, ...paint.points.map((p) => p[2])));
@@ -656,7 +686,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
         trip={tripFrom && tripFiles ? { from: tripFrom, files: tripFiles } : undefined}
         onLine={(g) => mapRef.current?.setSubwayLine(g)} onClose={() => setSta(null)} /></Suspense> : null}
       {aspOn && ready && mapRef.current ? <Suspense fallback={null}><Curbs boot={boot} m={mapRef.current} view={search.z ? `${search.z.zoom}/${search.z.lat}/${search.z.lon}` : ""} under={!!cap} /></Suspense> : null}
-      {rrOn && ready && mapRef.current && search.view !== "table" ? <Suspense fallback={null}><Restrooms boot={boot} m={mapRef.current} keyless={rrAlone} /></Suspense> : null}
+      {rrOn && ready && mapRef.current && search.view !== "table" ? <Suspense fallback={null}><Help boot={boot} m={mapRef.current} keyless={rrAlone} restroomsOnly={search.layers.includes("restrooms") && !search.layers.includes("help")} /></Suspense> : null}
       {live ? <Suspense fallback={null}><TrafficCams file={live.file} failed={live.failed} cam={tcam} under={!!cap} stacked={!!cameras} onClose={() => setTcam(null)} /></Suspense> : null}
       </KeyDockContext.Provider>
       {quiet || search.view === "table" ? null : (
@@ -684,12 +714,12 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
             aria-label="Subway map" {...stylex.props(s.modeBtn, s.liveBtn, subwayLayer && s.modeOn)}>
             Subway
           </button>
-          {/* Public restrooms over whatever the map shows. */}
-          {boot.root.datasets.restrooms ? (
+          {/* Free help over whatever the map shows: food, health, shelter, benefits, Wi-Fi, restrooms. */}
+          {boot.root.datasets.restrooms || boot.root.datasets.help ? (
             <button type="button" aria-pressed={rrOn}
-              onClick={() => nav(withOverlay(search, "restrooms"), { push: true })}
-              aria-label="Public restrooms" {...stylex.props(s.modeBtn, s.liveBtn, rrOn && s.modeOn)}>
-              Restrooms
+              onClick={() => nav(withOverlay(search, "help"), { push: true })}
+              aria-label={boot.root.datasets.help ? "Free help: food, shelter, benefits, health, Wi-Fi and restrooms" : "Free help: public restrooms"} {...stylex.props(s.modeBtn, s.liveBtn, rrOn && s.modeOn)}>
+              Free help
             </button>
           ) : null}
         </div>
@@ -781,7 +811,7 @@ const s = stylex.create({
   mapFree: { overflow: "visible" },
   caption: {
     position: "absolute", top: 0, left: 0, right: 0, zIndex: 4, margin: 0, height: "30px", lineHeight: "30px",
-    paddingInline: "14px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontSize: t.sm, color: color.fg2, backgroundColor: color.panel, borderBottom: `1px solid ${color.rule}`,
+    paddingInline: "14px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontSize: t.sm, color: color.fg2, backgroundColor: color.panel, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule,
   },
   mapUnderCaption: { top: "30px" },
   // On a phone the caption repeats the key's title right under the map, so it gives its row to
@@ -814,7 +844,7 @@ const s = stylex.create({
   },
   tip: {
     position: "absolute", zIndex: 5, pointerEvents: "none", transform: "translate(14px,14px)", backgroundColor: color.panel,
-    border: `1px solid ${color.rule2}`, paddingBlock: "7px", paddingInline: "10px", minWidth: "190px", maxWidth: "320px",
+    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, paddingBlock: "7px", paddingInline: "10px", minWidth: "190px", maxWidth: "320px",
   },
   tipA: { fontWeight: t.w500 },
   tipB: { fontSize: t.sm, color: color.fg2, marginTop: "2px", fontVariantNumeric: "tabular-nums" },
@@ -822,14 +852,14 @@ const s = stylex.create({
   strip: {
     position: "absolute", left: 0, right: 0, bottom: 0, height: { default: layout.strip, [media.phone]: layout.stripTouch },
     display: "flex", alignItems: "center", gap: { default: "20px", [media.narrow]: "12px", [media.phone]: "4px", [STRIP_TIGHT]: "2px" }, paddingInline: { default: "14px", [media.phone]: "8px 4px" },
-    borderTop: `1px solid ${color.rule}`, backgroundColor: color.panel, fontSize: t.sm, fontVariantNumeric: "tabular-nums",
+    borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, backgroundColor: color.panel, fontSize: t.sm, fontVariantNumeric: "tabular-nums",
     color: color.fg2, zIndex: 3, whiteSpace: "nowrap", containerType: "inline-size", containerName: "strip",
   },
   // Priority when the strip is short (it narrows with the panels, not only the window): the cursor
   // readout goes first, then the bearing, then the credit shortens to "© OSM"; the view buttons, the
   // scale and the compass always stay.
   scale: { display: { default: "flex", [media.phone]: "none" }, alignItems: "center", gap: "8px", flexShrink: 0 },
-  bar: { height: "5px", border: `1px solid ${color.fg3}`, borderTopWidth: 0 },
+  bar: { height: "5px", borderWidth: "1px", borderStyle: "solid", borderColor: color.fg3, borderTopWidth: 0 },
   ro: { color: color.fg3, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", display: { default: "block", [STRIP_NO_CURSOR]: "none" } },
   brg: { display: { default: "inline", [STRIP_NO_BEARING]: "none" } },
   roM: { display: { default: "block", [STRIP_M_NO_CURSOR]: "none" } },
@@ -842,10 +872,10 @@ const s = stylex.create({
   attrLong: { display: { default: "inline", [STRIP_SHORT_CREDIT]: "none" } },
   compass: { display: { default: "flex", [media.phone]: "none" }, alignItems: "center", gap: "8px", flexShrink: 0 },
   // Instruments read as controls: a 1 px frame, the chosen side filled, labels at body contrast.
-  cmp: { flexShrink: 0, border: `1px solid ${color.rule2}`, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
+  cmp: { flexShrink: 0, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     padding: 0, width: layout.hit, height: layout.hit, display: "grid", placeItems: "center", color: color.fg,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  mode: { display: "flex", gap: 0, border: `1px solid ${color.rule2}`, flexShrink: 0 },
+  mode: { display: "flex", gap: 0, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, flexShrink: 0 },
   modeLab: { fontSize: t.sm, color: color.fg3, flexShrink: 0, display: { default: "inline", [media.phone]: "none" } },
   modeBtn: {
     borderWidth: 0, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
@@ -870,7 +900,7 @@ const s = stylex.create({
     overflowY: "auto", pointerEvents: "none",
   },
   liveBtn: { minHeight: { default: "28px", [media.phone]: layout.touch },
-    backgroundColor: { default: color.panel, [media.hover]: { default: color.panel, ":hover": color.raise } }, border: `1px solid ${color.rule2}`, cursor: "pointer" },
+    backgroundColor: { default: color.panel, [media.hover]: { default: color.panel, ":hover": color.raise } }, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, cursor: "pointer" },
   // Below the caption bar (30px) when there is one.
   liveBtnUnder: { top: "42px" },
   // A map card (shell/MapCard) opens below the corner buttons, which move down under a caption.

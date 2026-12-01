@@ -4,7 +4,7 @@
 // (American Indian, Pacific Islander, some other race, two or more) are one row: in a tract their
 // estimates are mostly margin.
 import * as stylex from "@stylexjs/stylex";
-import { count } from "@bludhaven/schema";
+import { acsValue, count, usd, type AcsFieldName } from "@bludhaven/schema";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -27,15 +27,26 @@ export function People({ boot, level, id }: { boot: Boot; level: "tract" | "nta"
     : rows[0];
   const got = acs ? sharesOf(acs, row) : undefined;
   if (!acs || !got) return null;
+  const facts = censusFacts(acs, row, id.split("+").map((x) => [x, acs[level][x]] as const), level);
   const small = got.total < 1500;
   return (
     <section {...stylex.props(s.blk)} aria-label="People here">
       <h3 {...stylex.props(s.h3)}>
         <span>People here</span>
         <span>
-          {count(got.total)} residents · ACS {acs.vintage}
+          ACS {acs.vintage}
         </span>
       </h3>
+      {facts.length ? (
+        <dl {...stylex.props(s.facts)}>
+          {facts.map((f) => (
+            <div key={f.k} {...stylex.props(s.fact)}>
+              <dt {...stylex.props(s.factK)}>{f.k}</dt>
+              <dd {...stylex.props(s.factV)}>{f.v}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
       <table {...stylex.props(s.table)}>
         <thead>
           <tr>
@@ -80,12 +91,50 @@ export function People({ boot, level, id }: { boot: Boot; level: "tract" | "nta"
   );
 }
 
+type Row = (number | null)[] | undefined;
+
+/**
+ * The place's census counts beside its mix: residents, households, the share who rent, and median
+ * household income. A median can't be added up, so a place of several parts gives each part's.
+ */
+function censusFacts(
+  acs: NonNullable<Awaited<ReturnType<typeof loadAcs>>>,
+  row: Row,
+  parts: readonly (readonly [string, Row])[],
+  level: "tract" | "nta" | "zip",
+): { k: string; v: string }[] {
+  const v = (r: Row, f: AcsFieldName) => acsValue(acs, r, f);
+  const out: { k: string; v: string }[] = [];
+  const pm = (m: number | null) => (m != null && m > 0 ? ` (±${count(m)})` : "");
+  const pop = v(row, "population");
+  if (pop.e != null) out.push({ k: "Residents", v: `${count(pop.e)}${parts.length === 1 ? pm(pop.m) : ""}` });
+  const hh = v(row, "households");
+  if (hh.e != null) out.push({ k: "Households", v: count(hh.e) });
+  const occ = v(row, "occupied").e, rent = v(row, "renter_occupied").e;
+  if (occ && rent != null) out.push({ k: "Rent their home", v: `${Math.round((rent / occ) * 100)}% of households` });
+  const top = acs.income ? (acs.income.derived.includes(level as "nta") ? acs.income.derived_top : acs.income.topcoded_at) : Infinity;
+  const inc = parts
+    .map(([id, r]) => ({ id, ...v(r, "median_household_income") }))
+    .filter((x): x is { id: string; e: number; m: number | null } => x.e != null);
+  const money = (x: { e: number; m: number | null }) => `${usd(x.e, x.m)}${x.e >= top ? "+" : ""}${x.m ? ` (±${usd(x.m)})` : ""}`;
+  if (inc.length === 1) out.push({ k: "Median household income", v: money(inc[0]!) });
+  else if (inc.length > 1) {
+    const lo = inc.reduce((a, x) => (x.e < a.e ? x : a)), hi = inc.reduce((a, x) => (x.e > a.e ? x : a));
+    out.push({ k: "Median household income", v: `${usd(lo.e, lo.m)} to ${usd(hi.e, hi.m)}${hi.e >= top ? "+" : ""} across its ${inc.length} parts` });
+  }
+  return out;
+}
+
 const s = stylex.create({
+  facts: { margin: 0, marginBottom: space.s2, display: "grid", rowGap: space.s1 },
+  fact: { display: "flex", justifyContent: "space-between", columnGap: space.s2, fontSize: t.md },
+  factK: { color: color.fg3 },
+  factV: { margin: 0, color: color.fg, fontVariantNumeric: "tabular-nums", textAlign: "right" },
   blk: {
     paddingTop: space.s3,
     paddingInline: space.s5,
     paddingBottom: space.s3,
-    borderBottom: `1px solid ${color.rule}`,
+    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule,
   },
   h3: {
     marginTop: 0,

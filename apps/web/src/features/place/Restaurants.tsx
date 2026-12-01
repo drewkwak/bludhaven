@@ -86,13 +86,13 @@ export function Restaurants({ id, level, places }: { id: string; level: "tract" 
 }
 
 const s = stylex.create({
-  wrap: { marginTop: "16px", paddingTop: "14px", borderTop: `1px solid ${color.rule}` },
+  wrap: { marginTop: "16px", paddingTop: "14px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   h3: { display: "flex", justifyContent: "space-between", marginTop: 0, marginBottom: "8px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3 },
   title: { color: color.fg2 },
   lede: { marginTop: 0, marginBottom: "8px", fontSize: t.md, lineHeight: t.lh, color: color.fg2 },
   b: { color: color.fg, fontWeight: t.w500, fontVariantNumeric: "tabular-nums" },
   list: { listStyle: "none", margin: 0, padding: 0 },
-  ruled: { borderTop: `1px solid ${color.rule}` },
+  ruled: { borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   row: {
     display: "grid", gridTemplateColumns: "22px minmax(0, 1fr) auto", alignItems: "baseline", columnGap: "10px", width: "100%",
     paddingBlock: "7px", paddingInline: 0, borderWidth: 0, backgroundColor: "transparent", textAlign: "left", fontFamily: "inherit", fontSize: "inherit",

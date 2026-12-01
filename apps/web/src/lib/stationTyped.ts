@@ -7,6 +7,7 @@ import type { Boot } from "./boot";
 import { loadManifest, type Places } from "./data";
 import { pubJson } from "./pub";
 import { parseQuestion } from "./parse";
+import { nameParts } from "./placeNames";
 
 /** Each word's short form, as the MTA writes station names: "Street" is St, "Avenue" is Av. */
 const SHORT: Record<string, string> = {
@@ -125,6 +126,12 @@ const COUNTY_BORO: Record<string, string> = {
   "081": "Queens",
   "085": "Staten Island",
 };
+/** Whether the text is one of the neighborhoods an NTA name joins with a hyphen, read as station names are. */
+export function namesNeighborhood(text: string, ntaNames: readonly string[]): boolean {
+  const typed = stationWords(text);
+  return ntaNames.some((n) => nameParts(n).some((x) => stationWords(x) === typed));
+}
+
 /** The stations a text names, each with its Subway map link and a label to pick it by; undefined when none. */
 export async function stationAsked(text: string, boot: Boot, places: Places) {
   const p = parseQuestion(text, places);
@@ -135,6 +142,9 @@ export async function stationAsked(text: string, boot: Boot, places: Places) {
     stationWords(p.place.name.replace(/\s*\([^)]*\)/g, "")) === stationWords(text)
   )
     return undefined;
+  // A neighborhood an NTA name joins with a hyphen ("Flushing-Willets Point", "St. George-New
+  // Brighton") is that neighborhood, the same as a whole name: never the station named after it.
+  if (namesNeighborhood(text, Object.values(places.nta).map((n) => n[0]))) return undefined;
   const m = await loadManifest(boot.root, boot.datasets, "subwayfacts");
   if (!m?.files?.map) return undefined;
   const { subwayMapHref } = await import("./tripAsk");

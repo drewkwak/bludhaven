@@ -6,7 +6,7 @@ import type { Boot } from "./boot";
 import { loadManifest, type Places } from "./data";
 import { findName, loadNames, looseName, lotOfName, nameTails, normName, type NameIndex, type PlaceName } from "./namedPlaces";
 import { editsBetween } from "./edits";
-import { baseName } from "./placeNames";
+import { baseName, nameParts } from "./placeNames";
 import { pubJson } from "./pub";
 
 export { editsBetween };
@@ -127,8 +127,13 @@ export function buildingNamed(
   if (!t || t.split(/\s+/).length > 6) return undefined;
   // A neighborhood the city splits in parts ("Bushwick (West)", "Astoria (Central)") is also its plain
   // name, so "Bushwick" opens the neighborhood, not Bushwick Houses.
-  neighborhoods = [...new Set(neighborhoods.flatMap((n) => [n, baseName(n)]))];
   const key = normName(t);
+  // So is each neighborhood an NTA name joins with a hyphen ("Mott Haven-Port Morris", "Chelsea-Hudson
+  // Yards"), unless a housing complex is called exactly that ("Stuyvesant Town" is the homes). A name read
+  // from energy filings (source ll84) is a guess and never outranks the neighborhood: "Mott Haven" filed
+  // for Mott Haven Houses is still Mott Haven-Port Morris.
+  const home = index.get(key)?.some((p) => p.k === "residential" && p.s !== "ll84" && lotOfName(p));
+  neighborhoods = [...new Set(neighborhoods.flatMap((n) => [n, baseName(n), ...(home ? [] : nameParts(n))]))];
   // A neighborhood's own name, or that name with a slip ("Co-op Cty"), is the neighborhood.
   const flat = key.replace(/ /g, "");
   const slipped = (n: string) => {

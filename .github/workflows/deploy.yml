@@ -27,6 +27,18 @@ jobs:
       tiles: ${{ inputs.tiles || false }}
     secrets: inherit
 
+  # Before the public launch, production follows main too: with the repository variable
+  # PROD_FOLLOWS_MAIN=on, each green staging deploy is deployed to production right after it.
+  # Unset it to go back to releasing production by hand (deploy-production.yml).
+  production:
+    needs: staging
+    if: vars.PROD_FOLLOWS_MAIN == 'on'
+    concurrency: { group: deploy-production, cancel-in-progress: false }
+    uses: ./.github/workflows/deploy-workers.yml
+    with:
+      environment: production
+    secrets: inherit
+
   # Core Web Vitals on the deployment that just went out: Lighthouse (desktop) on the pages in
   # scripts/gates/budgets.json, failing when a median goes over its budget. The bundle budgets
   # (G15) already ran on the PR; this is the check on real data, over the real network.

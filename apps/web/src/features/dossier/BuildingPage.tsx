@@ -17,6 +17,7 @@ import { Empty, Facts, LinkList, pageStyles as ps } from "./Page";
 import { MapColumn, Panel, PhoneStage, Workspace } from "./stage/Workspace";
 import { ReportCard, type CardRow } from "./stage/ReportCard";
 import { PanMap } from "./stage/PanMap";
+import { ZOOM_STEP } from "./stage/panView";
 import { Worth } from "./stage/Worth";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -39,7 +40,9 @@ import { acrossWords, daylightHours, winterSunLine, floorWords, lossWords, nyMin
 import type { DaySummary, SunBrief } from "./stage/hologram/sunwork";
 import { briefOf } from "./stage/hologram/lotsun";
 import { busiestHref } from "./links";
-import { HomeReport } from "./HomeReport";
+import { BetterNearby, HeadlineList, LifeOfBuilding, SunRow, walkMin } from "./HomeReport";
+import { GlanceTabs } from "./GlanceTabs";
+import { firstGroup, glanceGroups, type GroupKey } from "./glance";
 import { StudyLinks } from "../studies/StudyLinks";
 import { pickHeadlines, sunHeadline, withSun } from "./headlineSun";
 import { useMoney } from "../money/useMoney";
@@ -60,7 +63,6 @@ const NearestCam = lazy(() => import("../traffic/NearestCam"));
 const SubwayPanel = lazy(() => import("../subway/SubwayPanel"));
 const StreetCleaning = lazy(() => import("../park/StreetCleaning"));
 const RestroomLine = lazy(() => import("../restrooms/RestroomLine"));
-const CamLink = lazy(() => import("../traffic/NearestCam").then((m) => ({ default: m.CamLink })));
 
 
 
@@ -246,9 +248,170 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
         planned={v.planned ?? []} plans={sun.plans} onPlans={sun.setPlans} />
     </Suspense>
   ) : null;
+  // The page at a glance (layout A): six groups, each with one line, and one group's detail at a time.
+  const pool = (() => {
+    const b = sun.brief;
+    const lit = !report.sunLine && b && b.hours.length ? sunHeadline(v.bbl, { top: b.hours[b.hours.length - 1]!, ground: b.hours[0]!, up: b.up, buildings: b.buildings }) : null;
+    const base = (v.home?.pool ?? []).filter((h) => !(h.key === "kind" && h.tag === "public housing"));
+    return lit ? [...base, lit] : base;
+  })();
+  const station = withStation(report.basics, v.subway, !!v.trip).station;
+  const calls311 = lanes.find((l) => l.key === "311")?.recent ?? 0;
+  const groups = glanceGroups(pool, {
+    building: [lot.y ? `Built ${lot.y}` : null, lot.f ? `${lot.f} ${lot.f === 1 ? "floor" : "floors"}` : null, lot.u ? `${count(lot.u)} ${lot.u === 1 ? "home" : "homes"}` : null].filter(Boolean).join(" · ") || null,
+    pests: rat.n && !rat.rats ? `No rats found on ${count(rat.n)} ${rat.n === 1 ? "inspection" : "inspections"} in 3 years` : null,
+    rent: stab?.last.units ? `${count(stab.last.units)} rent-stabilized ${stab.last.units === 1 ? "home" : "homes"}` : latest ? `Area median ${usd(latest.v!)} a month` : null,
+    landlord: v.network ? `${count(v.network.n)} buildings, ${count(v.network.units)} homes` : lot.o ? prettyOwner(lot.o) : null,
+    transit: station ? `${walkMin(station.m)} min to ${station.name}${station.routes ? ` (${station.routes})` : ""}` : null,
+    street: [v.asp?.blocks.length ? "Street cleaning out front" : null, calls311 ? `${count(calls311)} 311 calls this year` : null].filter(Boolean).join(" · ") || null,
+  });
+  const inGroup = (k: GroupKey) => groups.find((g) => g.key === k)!.items;
+  const school = report.basics.school;
+  const panels: Record<GroupKey, React.ReactNode> = {
+    building: (
+      <>
+        <HeadlineList items={inGroup("building")} />
+        {v.openViol?.worst.length ? <StillOpen o={v.openViol} total={open.all} /> : null}
+        <ReportCard title="Report card" aside="public records, this lot" rows={card} id="card" />
+        <p {...stylex.props(s.lede)}>{lede}</p>
+        <Sunlight v={v} sun={sun} />
+        {school ? <div {...stylex.props(s.pad)}><Facts single rows={[["Zoned elementary school", <>{school.name}{school.above == null ? null : <span {...stylex.props(ps.dim)}> · {school.above ? "above" : "below"} similar schools</span>}</>]]} /></div> : null}
+        {v.utilities ? <Suspense fallback={null}><Utilities {...v.utilities} /></Suspense> : null}
+        {v.home?.better?.list.length ? <div {...stylex.props(s.pad)}><BetterNearby better={v.home.better} /></div> : null}
+        <StudyLinks nta={place.nta} />
+        <Worth w={v.worthLot} id="worth-lot" name="This building" lead="Against buildings like it, beyond what this page answers:" />
+        <Worth w={v.worth} name={place.tractName?.replace("Census tract", "Tract") ?? "This tract"} lead="About the tract around it, beyond what this page answers:" />
+          <div {...stylex.props(s.actions)}>
+            {place.tract ? <a href={`/?sel=tract:${place.tract}`} {...stylex.props(ps.action)}>Open the tract on the map</a> : null}
+          </div>
+          <dl {...stylex.props(s.facts)} aria-label="Tax lot facts" id="facts">
+            {facts.map(([k, x]) => <div key={k}><dt {...stylex.props(s.fk)}>{k}</dt><dd {...stylex.props(s.fv)}>{x}</dd></div>)}
+          </dl>
+          <p {...stylex.props(s.factsCap)}>
+            From the city's tax lot file (PLUTO{meta.plutoAsOf ? `, ${NY_DATE(meta.plutoAsOf)}` : ""}). Homes are residential units; all units include stores and offices.
+            {kind || lot.lu ? ` ${[kind && lot.c ? `Class ${lot.c} is the city's code for ${kind.toLowerCase()}` : kind, lot.lu ? LAND_USE[lot.lu] : null].filter(Boolean).join("; ")}.` : ""}
+            {openMeta ? ` Open violations are housing code violations from the city's housing agency (HPD) not yet closed${openMeta.asOf ? `, as of ${NY_DATE(openMeta.asOf)}` : ""}; closed means HPD recorded the fix.` : ""}
+            {meta.lanes.some((l) => l.key === "bedbug") ? " Bedbug filings are the owner's own yearly report to HPD." : ""}
+            {meta.lanes.some((l) => l.key === "rodent") ? " Rat visits are the Health Department's initial and follow-up inspections." : ""}
+          </p>
+          <Panel title="Inside" id="inside">
+            <LinkList rows={[
+              ...(place.tract ? [{ href: `/t/${place.tract}`, label: place.tractName?.replace("Census tract", "Tract") ?? place.tract, sub: "census tract" }] : []),
+              ...(place.nta ? [{ href: `/n/${place.nta}`, label: place.ntaName ?? place.nta, sub: "neighborhood" }] : []),
+              ...(lot.z ? [{ href: `/z/${lot.z}`, label: `ZIP ${lot.z}` }] : []),
+            ]} />
+          </Panel>
+          <Panel title="Data" id="data" caption={<>Building files rebuilt {NY_DATE(meta.refreshed)}. Every number here is a count of public records; nothing is estimated except rent. <a href="/changelog" {...stylex.props(ps.a)}>What changed</a></>}>
+            <Facts single rows={[["Lots in the city", count(meta.lots)], ["Record types loaded", `${meta.lanes.length} of ${BUILDING_LANES.length}`]]} />
+          </Panel>
+      </>
+    ),
+    pests: (
+      <>
+        <HeadlineList items={inGroup("pests")} />
+        {inGroup("pests").length ? null : <Empty>No rats, bedbugs or flood risk stand out in the city's records for this building.</Empty>}
+        {money.insurance ? <Suspense fallback={null}><InsuranceLine items={report.items} /></Suspense> : null}
+      </>
+    ),
+    rent: (
+      <>
+        <HeadlineList items={inGroup("rent")} />
+          {v.rent && latest ? (
+            <Panel title="Rent in this tract" aside={`${v.rent.baseYear ?? ""} dollars`} id="rent"
+              caption={<>
+                Median gross rent in {place.tractName?.replace("Census tract", "tract") ?? "this tract"}, all renter households, not this building.
+                The band is the 90% margin of error; the dashed line is the neighborhood and the dotted line the typical tract in the city. Each point is a
+                five-year ACS estimate, so neighboring points share years. Hollow points are top-coded. Below, the tract against all {v.rent.stand?.amount?.of.toLocaleString("en-US") ?? ""} tracts,
+                on the map's color key. Source: {v.rent.source}.
+              </>}>
+              <p {...stylex.props(s.rentLede)}>
+                <b {...stylex.props(ps.b)}>{usd(latest.v!, latest.m)}{latest.top ? " or more" : ""}</b> a month{latest.m != null ? ` (${moeUsd(latest.m, latest.v!)})` : ""} in {latest.period}
+                {ch ? (ch.clear
+                  ? <>, <b {...stylex.props(ps.b)}>{pct(ch.pct)}</b> since {base!.period} after inflation.</>
+                  : <>, {pct(ch.pct)} since {base!.period} after inflation, which is within the margin of error, so not a clear change.</>) : "."}
+              </p>
+              <RentBand rent={v.rent} label="This tract" />
+              {v.rent.stand ? <div {...stylex.props(s.stand)}><Standing stand={v.rent.stand} period={latest.period} of="tracts" name="This tract" /></div> : null}
+            </Panel>
+          ) : null}
+          {stab ? (
+            <Panel title="Rent-stabilized homes" aside={`${stab.first.year} to ${stab.last.year} bills`} id="stabilized"
+              caption={<>
+                Rent-stabilized means the rent can only rise by what the city's Rent Guidelines Board allows each year, and the tenant can always renew the lease.
+                Units the owner reported as rent-stabilized on the lot's property tax bill each year. The dashed line is the homes on the lot today;
+                a year with no bar had no bill on file. Sources: {meta.rentstab?.sources.join("; ") ?? "DOF tax bills"}.
+              </>}>
+              {/* The report's Rent line and the chart's own label already say it. */}
+              <Stabilized years={stab.years} homes={lot.u} />
+            </Panel>
+          ) : null}
+      </>
+    ),
+    landlord: (
+      <>
+        <HeadlineList items={inGroup("landlord")} />
+        {watch ? <SaleWatch w={watch} /> : null}
+          {v.network ? (
+            <Panel title="Landlord network" aside={lotsText(v.network.n)} id="network"
+              caption={<>Grouped from HPD registrations: owners that share a name, a business address or a head officer. People's names are used only as hidden keys, never shown. One- and two-family homes are never included. A link can be wrong; the network page shows the evidence for each lot.</>}>
+              {v.network.record ? <p {...stylex.props(s.more)}>{networkRecordText(v.network.record)}</p> : null}
+              <LinkList rows={v.network.lots.slice(0, 8).map(([b, a, u]) => ({ href: `/b/${b}`, label: prettyAddress(a) ?? formatBbl(b), value: u ? `${count(u)} ${u === 1 ? "home" : "homes"}` : null }))} />
+              <p {...stylex.props(s.more)}><a href={`/o/${v.network.id}`} {...stylex.props(ps.a)}>Every lot and its evidence</a></p>
+            </Panel>
+          ) : null}
+          {/* "Same owner: 1 lot" under "Landlord network: 5 lots" read as a contradiction: the network says it all. */}
+          {v.network && !v.owner?.lots.length ? null : <Panel title="Same owner" aside={v.owner ? lotsText(v.owner.n) : undefined} id="owner"
+            caption={v.owner ? <>Lots whose owner of record is spelled the same way, {count(v.owner.units)} homes in all. {v.network ? "The landlord network also joins different LLC names." : "Different LLC names are joined only in landlord networks."}</>
+              : lot.oh === "small" ? <>One- and two-family homes are usually owned by a person, so their owner is not shown and they are not linked.</> : undefined}>
+            {v.owner && v.owner.lots.length ? (
+              <LinkList rows={v.owner.lots.slice(0, 10).map(([b, a, u]) => ({ href: `/b/${b}`, label: prettyAddress(a) ?? formatBbl(b), value: u ? `${count(u)} ${u === 1 ? "home" : "homes"}` : null }))} />
+            ) : <Empty>{lot.o ? "No other lots under this name." : lot.oh === "small" ? "Not shown." : meta.owners ? "No owner on file." : "Owners are not loaded in this build."}</Empty>}
+            {v.owner && v.owner.lots.length > 10 ? <p {...stylex.props(s.more)}>and {count(v.owner.n - 1 - 10)} more</p> : null}
+          </Panel>}
+          {has("sales.usd") && sold.length ? (
+            <Panel title="Sales" aside={`${count(laneSum(lot.e.sales))} in the sales file`} id="sales"
+              caption={<>
+                Sales the Department of Finance recorded with a price over $10,000. A sale of several lots shows its whole price on each one; two sales in one month show their total.
+                {/* Stuy Town's "1 recorded" beside the timeline's $4 billion deeds read as a contradiction (review, Nov 30). */}
+                {v.life ? " The timeline lists deeds from the property records, which this file can miss." : null}
+              </>}>
+              <Facts single rows={sold.slice(0, 8).map((x) => [monthShort(x.m), x.usd != null ? <>{usd(x.usd)}{partialSale(x.usd, lot.u) ? <span {...stylex.props(ps.dim)}> · a deed for part of it, not the building's price</span> : x.n > 1 ? <span {...stylex.props(ps.dim)}> · {x.n} sales</span> : null}</> : <span {...stylex.props(ps.dim)}>no price</span>])} />
+            </Panel>
+          ) : null}
+        {v.life?.events.length ? <div {...stylex.props(s.pad)}><LifeOfBuilding life={v.life} /></div> : null}
+      </>
+    ),
+    transit: (
+      <>
+        <HeadlineList items={inGroup("transit")} />
+        {v.subway ? <Suspense fallback={null}><SubwayPanel f={v.subway} at={lot.lon != null && lot.lat != null ? [lot.lon, lot.lat] : undefined} trip={v.trip} /></Suspense>
+          : <Empty>{station ? `${station.name} is the nearest station.` : "No subway station is near enough to walk."}</Empty>}
+      </>
+    ),
+    street: (
+      <>
+        <HeadlineList items={inGroup("street")} />
+        {v.asp?.blocks.length && lot.lon != null && lot.lat != null ? <Suspense fallback={null}><StreetCleaning near={v.asp} at={[lot.lon, lot.lat]} /></Suspense> : null}
+        {/* One row until asked: a live picture costs a fetch every few seconds. */}
+        {lot.lon != null && lot.lat != null ? <Suspense fallback={null}><NearestCam lon={lot.lon} lat={lot.lat} Box={Panel} folded /></Suspense> : null}
+        {v.restroom ? <Suspense fallback={null}><RestroomLine near={v.restroom} /></Suspense> : null}
+          {v.around && v.around.top.length ? (
+            <Panel title="Most active nearby" aside="this tract, 36 months" id="around"
+              caption="Lots in the same census tract with the most housing code violations, then the most records of any kind, in the last 36 months.">
+              <LinkList onMark={setMark} rows={v.around.top.map(([b, a, u, h, all]) => ({ href: busiestHref(b, h), mark: b, label: prettyAddress(a) ?? formatBbl(b), sub: u ? `${count(u)} homes` : undefined, value: h ? `${count(h)} ${h === 1 ? "violation" : "violations"}` : `${count(all)} ${all === 1 ? "record" : "records"}` }))} />
+            </Panel>
+          ) : null}
+          {v.block?.length ? (
+            <Panel title="On this block" aside={`block ${Number(v.bbl.slice(1, 6))}`} id="block">
+              <LinkList onMark={setMark} rows={v.block.map(([b, a, u]) => ({ href: `/b/${b}`, mark: b, label: prettyAddress(a) ?? formatBbl(b), value: u ? `${count(u)} ${u === 1 ? "home" : "homes"}` : null }))} />
+            </Panel>
+          ) : null}
+      </>
+    ),
+  };
   return (
     <Workspace
-      trail={trail} rightLabel="Connected records"
+      trail={trail} rightLabel="Connected records" layout="simple" right={null}
       left={
         <>
           {/* #home-report lands here, on the name, so the first screen says whose report it is (QA-165). */}
@@ -271,11 +434,14 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               : lot.oh === "small" ? <div {...stylex.props(s.owner)}>Owner not shown for one- and two-family homes</div> : null}
             {/* On the first screen: weighing two homes starts here, and the link opens on the same home. */}
             <div {...stylex.props(s.doRow)}>
-              <a href={`/compare?e=lot:${v.bbl}`} {...stylex.props(s.doBtn, s.doMain)}>Compare with another home</a>
+              {/* A lot with no homes (a terminal, a stadium, an office tower) has no home to weigh. */}
+              {(lot.u ?? 0) > 0 ? <a href={`/compare?e=lot:${v.bbl}`} {...stylex.props(s.doBtn, s.doMain)}>Compare with another home</a> : null}
               <Share title={title} text={`${title}: what the city's own records say about this building.`} label="Share" style={s.doBtn} />
             </div>
           </header>
-          <HomeReport items={report.items} basics={withStation(report.basics, v.subway, !!v.trip)} better={v.home?.better ?? null} life={v.life ?? null} onSun={() => sun.open(false)} sunLine={report.sunLine}
+          {report.sunLine ? <div {...stylex.props(s.pad)}><SunRow line={report.sunLine} onSun={() => sun.open(false)} /></div> : null}
+          </div>
+          <GlanceTabs groups={groups} panels={panels} first={firstGroup(pool)}
             // Before hydration the phone's slot is an empty box of the stage's size (CSS hides it on a wide
             // screen), so the street map is requested once, by the one stage that is mounted.
             slot={phone === true ? <><PhoneStage>{stage}</PhoneStage>{sunPanel}</> : phone === null ? <PhoneStage>{null}</PhoneStage> : null} />
@@ -283,34 +449,6 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           <p {...stylex.props(s.lotLine)}>
             {also.length ? <>Also {also.join(", ")} · </> : null}
             <span {...stylex.props(s.id)} title="The city's borough, block and lot number for this property (BBL)">Tax lot {formatBbl(v.bbl)}</span>
-          </p>
-          </div>
-          {money.insurance ? <Suspense fallback={null}><InsuranceLine items={report.items} /></Suspense> : null}
-          <p {...stylex.props(s.lede)}>{lede}</p>
-          <Sunlight v={v} sun={sun} />
-          {/* High on the page: on a phone it sat about eight screens down, past "On this block" (QA-234). */}
-          {v.subway ? <Suspense fallback={null}><SubwayPanel f={v.subway} at={lot.lon != null && lot.lat != null ? [lot.lon, lot.lat] : undefined} trip={v.trip} /></Suspense> : null}
-          <ReportCard title="Report card" aside="public records, this lot" rows={card} id="card" />
-          {v.utilities ? <Suspense fallback={null}><Utilities {...v.utilities} /></Suspense> : null}
-          {/* On a phone the camera panel is far down the page (QA-138): a line on the first screen jumps to it. */}
-          {lot.lon != null && lot.lat != null ? <Suspense fallback={null}><CamLink lon={lot.lon} lat={lot.lat} /></Suspense> : null}
-          {v.restroom ? <Suspense fallback={null}><RestroomLine near={v.restroom} /></Suspense> : null}
-          {v.openViol?.worst.length ? <StillOpen o={v.openViol} total={open.all} /> : null}
-          <StudyLinks nta={place.nta} />
-          <Worth w={v.worthLot} id="worth-lot" name="This building" lead="Against buildings like it, beyond what this page answers:" />
-          <Worth w={v.worth} name={place.tractName?.replace("Census tract", "Tract") ?? "This tract"} lead="About the tract around it, beyond what this page answers:" />
-          <div {...stylex.props(s.actions)}>
-            {place.tract ? <a href={`/?sel=tract:${place.tract}`} {...stylex.props(ps.action)}>Open the tract on the map</a> : null}
-          </div>
-          <dl {...stylex.props(s.facts)} aria-label="Tax lot facts" id="facts">
-            {facts.map(([k, x]) => <div key={k}><dt {...stylex.props(s.fk)}>{k}</dt><dd {...stylex.props(s.fv)}>{x}</dd></div>)}
-          </dl>
-          <p {...stylex.props(s.factsCap)}>
-            From the city's tax lot file (PLUTO{meta.plutoAsOf ? `, ${NY_DATE(meta.plutoAsOf)}` : ""}). Homes are residential units; all units include stores and offices.
-            {kind || lot.lu ? ` ${[kind && lot.c ? `Class ${lot.c} is the city's code for ${kind.toLowerCase()}` : kind, lot.lu ? LAND_USE[lot.lu] : null].filter(Boolean).join("; ")}.` : ""}
-            {openMeta ? ` Open violations are housing code violations from the city's housing agency (HPD) not yet closed${openMeta.asOf ? `, as of ${NY_DATE(openMeta.asOf)}` : ""}; closed means HPD recorded the fix.` : ""}
-            {meta.lanes.some((l) => l.key === "bedbug") ? " Bedbug filings are the owner's own yearly report to HPD." : ""}
-            {meta.lanes.some((l) => l.key === "rodent") ? " Rat visits are the Health Department's initial and follow-up inspections." : ""}
           </p>
         </>
       }
@@ -334,92 +472,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               </>}
             />
           </div>
-          {v.rent && latest ? (
-            <Panel title="Rent in this tract" aside={`${v.rent.baseYear ?? ""} dollars`} id="rent"
-              caption={<>
-                Median gross rent in {place.tractName?.replace("Census tract", "tract") ?? "this tract"}, all renter households, not this building.
-                The band is the 90% margin of error; the dashed line is the neighborhood and the dotted line the typical tract in the city. Each point is a
-                five-year ACS estimate, so neighboring points share years. Hollow points are top-coded. Below, the tract against all {v.rent.stand?.amount?.of.toLocaleString("en-US") ?? ""} tracts,
-                on the map's color key. Source: {v.rent.source}.
-              </>}>
-              <p {...stylex.props(s.rentLede)}>
-                <b {...stylex.props(ps.b)}>{usd(latest.v!, latest.m)}{latest.top ? " or more" : ""}</b> a month{latest.m != null ? ` (${moeUsd(latest.m, latest.v!)})` : ""} in {latest.period}
-                {ch ? (ch.clear
-                  ? <>, <b {...stylex.props(ps.b)}>{pct(ch.pct)}</b> since {base!.period} after inflation.</>
-                  : <>, {pct(ch.pct)} since {base!.period} after inflation, which is within the margin of error, so not a clear change.</>) : "."}
-              </p>
-              <RentBand rent={v.rent} label="This tract" />
-              {v.rent.stand ? <div {...stylex.props(s.stand)}><Standing stand={v.rent.stand} period={latest.period} of="tracts" name="This tract" /></div> : null}
-            </Panel>
-          ) : null}
         </MapColumn>
-      }
-      right={
-        <>
-          {watch ? <SaleWatch w={watch} /> : null}
-          {stab ? (
-            <Panel title="Rent-stabilized homes" aside={`${stab.first.year} to ${stab.last.year} bills`} id="stabilized"
-              caption={<>
-                Rent-stabilized means the rent can only rise by what the city's Rent Guidelines Board allows each year, and the tenant can always renew the lease.
-                Units the owner reported as rent-stabilized on the lot's property tax bill each year. The dashed line is the homes on the lot today;
-                a year with no bar had no bill on file. Sources: {meta.rentstab?.sources.join("; ") ?? "DOF tax bills"}.
-              </>}>
-              {/* The report's Rent line and the chart's own label already say it. */}
-              <Stabilized years={stab.years} homes={lot.u} />
-            </Panel>
-          ) : null}
-          {has("sales.usd") && sold.length ? (
-            <Panel title="Sales" aside={`${count(laneSum(lot.e.sales))} in the sales file`} id="sales"
-              caption={<>
-                Sales the Department of Finance recorded with a price over $10,000. A sale of several lots shows its whole price on each one; two sales in one month show their total.
-                {/* Stuy Town's "1 recorded" beside the timeline's $4 billion deeds read as a contradiction (review, Nov 30). */}
-                {v.life ? " The timeline lists deeds from the property records, which this file can miss." : null}
-              </>}>
-              <Facts single rows={sold.slice(0, 8).map((x) => [monthShort(x.m), x.usd != null ? <>{usd(x.usd)}{partialSale(x.usd, lot.u) ? <span {...stylex.props(ps.dim)}> · a deed for part of it, not the building's price</span> : x.n > 1 ? <span {...stylex.props(ps.dim)}> · {x.n} sales</span> : null}</> : <span {...stylex.props(ps.dim)}>no price</span>])} />
-            </Panel>
-          ) : null}
-          {v.network ? (
-            <Panel title="Landlord network" aside={lotsText(v.network.n)} id="network"
-              caption={<>Grouped from HPD registrations: owners that share a name, a business address or a head officer. People's names are used only as hidden keys, never shown. One- and two-family homes are never included. A link can be wrong; the network page shows the evidence for each lot.</>}>
-              {v.network.record ? <p {...stylex.props(s.more)}>{networkRecordText(v.network.record)}</p> : null}
-              <LinkList rows={v.network.lots.slice(0, 8).map(([b, a, u]) => ({ href: `/b/${b}`, label: prettyAddress(a) ?? formatBbl(b), value: u ? `${count(u)} ${u === 1 ? "home" : "homes"}` : null }))} />
-              <p {...stylex.props(s.more)}><a href={`/o/${v.network.id}`} {...stylex.props(ps.a)}>Every lot and its evidence</a></p>
-            </Panel>
-          ) : null}
-          {/* "Same owner: 1 lot" under "Landlord network: 5 lots" read as a contradiction: the network says it all. */}
-          {v.network && !v.owner?.lots.length ? null : <Panel title="Same owner" aside={v.owner ? lotsText(v.owner.n) : undefined} id="owner"
-            caption={v.owner ? <>Lots whose owner of record is spelled the same way, {count(v.owner.units)} homes in all. {v.network ? "The landlord network also joins different LLC names." : "Different LLC names are joined only in landlord networks."}</>
-              : lot.oh === "small" ? <>One- and two-family homes are usually owned by a person, so their owner is not shown and they are not linked.</> : undefined}>
-            {v.owner && v.owner.lots.length ? (
-              <LinkList rows={v.owner.lots.slice(0, 10).map(([b, a, u]) => ({ href: `/b/${b}`, label: prettyAddress(a) ?? formatBbl(b), value: u ? `${count(u)} ${u === 1 ? "home" : "homes"}` : null }))} />
-            ) : <Empty>{lot.o ? "No other lots under this name." : lot.oh === "small" ? "Not shown." : meta.owners ? "No owner on file." : "Owners are not loaded in this build."}</Empty>}
-            {v.owner && v.owner.lots.length > 10 ? <p {...stylex.props(s.more)}>and {count(v.owner.n - 1 - 10)} more</p> : null}
-          </Panel>}
-          {v.around && v.around.top.length ? (
-            <Panel title="Most active nearby" aside="this tract, 36 months" id="around"
-              caption="Lots in the same census tract with the most housing code violations, then the most records of any kind, in the last 36 months.">
-              <LinkList onMark={setMark} rows={v.around.top.map(([b, a, u, h, all]) => ({ href: busiestHref(b, h), mark: b, label: prettyAddress(a) ?? formatBbl(b), sub: u ? `${count(u)} homes` : undefined, value: h ? `${count(h)} ${h === 1 ? "violation" : "violations"}` : `${count(all)} ${all === 1 ? "record" : "records"}` }))} />
-            </Panel>
-          ) : null}
-          {v.block?.length ? (
-            <Panel title="On this block" aside={`block ${Number(v.bbl.slice(1, 6))}`} id="block">
-              <LinkList onMark={setMark} rows={v.block.map(([b, a, u]) => ({ href: `/b/${b}`, mark: b, label: prettyAddress(a) ?? formatBbl(b), value: u ? `${count(u)} ${u === 1 ? "home" : "homes"}` : null }))} />
-            </Panel>
-          ) : null}
-          {v.asp?.blocks.length && lot.lon != null && lot.lat != null ? <Suspense fallback={null}><StreetCleaning near={v.asp} at={[lot.lon, lot.lat]} /></Suspense> : null}
-          {/* Low in the rail and one row until asked (on a laptop the picture crowded the top). */}
-          {lot.lon != null && lot.lat != null ? <Suspense fallback={null}><NearestCam lon={lot.lon} lat={lot.lat} Box={Panel} folded /></Suspense> : null}
-          <Panel title="Inside" id="inside">
-            <LinkList rows={[
-              ...(place.tract ? [{ href: `/t/${place.tract}`, label: place.tractName?.replace("Census tract", "Tract") ?? place.tract, sub: "census tract" }] : []),
-              ...(place.nta ? [{ href: `/n/${place.nta}`, label: place.ntaName ?? place.nta, sub: "neighborhood" }] : []),
-              ...(lot.z ? [{ href: `/z/${lot.z}`, label: `ZIP ${lot.z}` }] : []),
-            ]} />
-          </Panel>
-          <Panel title="Data" id="data" caption={<>Building files rebuilt {NY_DATE(meta.refreshed)}. Every number here is a count of public records; nothing is estimated except rent. <a href="/changelog" {...stylex.props(ps.a)}>What changed</a></>}>
-            <Facts single rows={[["Lots in the city", count(meta.lots)], ["Record types loaded", `${meta.lanes.length} of ${BUILDING_LANES.length}`]]} />
-          </Panel>
-        </>
       }
     />
   );
@@ -601,6 +654,17 @@ function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; 
   const [tapWord, setTapWord] = useState("Click");
   const [turned, setTurned] = useState(false);
   const [reset, setReset] = useState(0);
+  // Zoom for every view (+ and −, as well as the wheel and a pinch), and a full-window view to see it large.
+  const [zoom, setZoom] = useState({ n: 0, by: 1 });
+  const zoomIn = () => setZoom((z) => ({ n: z.n + 1, by: ZOOM_STEP }));
+  const zoomOut = () => setZoom((z) => ({ n: z.n + 1, by: 1 / ZOOM_STEP }));
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    if (!full) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setFull(false); };
+    addEventListener("keydown", esc);
+    return () => removeEventListener("keydown", esc);
+  }, [full]);
   useEffect(() => { if (matchMedia("(pointer: coarse)").matches) setTapWord("Tap"); }, []);
   const intent = can3d && !want ? () => setWant(true) : undefined;
   // The landlord card: open by default on a wide screen, folded on a phone; a tap on it or × decides.
@@ -616,9 +680,9 @@ function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; 
     return () => { clearTimeout(t); document.removeEventListener("pointerdown", away); removeEventListener("scroll", fold); };
   }, [card]);
   return (
-    <div id="stage" {...stylex.props(s.intent)} onPointerEnter={intent} onFocus={intent}>
+    <div id="stage" {...stylex.props(s.intent, full && s.full)} onPointerEnter={intent} onFocus={intent}>
       {map ? (
-        <PanMap img={img} src={map} wide={`${map}&s=2`} onError={() => setFailed(true)} alt={`Street map: ${title} and the other lots on its block`} active={!on3d} />
+        <PanMap img={img} src={map} wide={`${map}&s=2`} onError={() => setFailed(true)} alt={`Street map: ${title} and the other lots on its block`} active={!on3d} zoom={zoom} />
       ) : <div {...stylex.props(s.noMap)}>{v.map ? "The street map could not be drawn." : "The street map appears once the basemap is published."}</div>}
       {/* In the sun view the card would hide what the sun falls on (and a planned building to the west). */}
       {(net || own) && mode !== "sun" ? (
@@ -676,18 +740,25 @@ function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; 
             onState={(ok) => { setOk3d(ok); if (!ok && !v.sun) sun.setBrief(null); }} onBrief={sun.setBrief}
             {...(!v.sun || v.planned?.length ? { brief: sun.briefDay, briefSummer: sun.summerDay } : {})}
             sun={mode === "sun" ? { day: sun.day, minute: sun.minute, plans: sun.plans && !!v.planned?.length } : null} onSunDay={sun.onDay}
-            onTurned={setTurned} reset={reset} mark={mark} markName={markName}
+            onTurned={setTurned} reset={reset} zoom={zoom} mark={mark} markName={markName}
             {...(v.planned?.length ? { planned: v.planned } : {})} />
         </Suspense>
       ) : null}
       {ok3d ? (
         <div {...stylex.props(s.viewsRow)}>
         {on3d && turned ? <button type="button" onClick={() => setReset((n) => n + 1)} {...stylex.props(s.reset)}>Reset view</button> : null}
+        <button type="button" aria-pressed={full} onClick={() => setFull((f) => !f)} {...stylex.props(s.reset)}>{full ? "Close" : "Expand"}</button>
         <div role="group" aria-label="Stage view" {...stylex.props(s.views)}>
           <button type="button" aria-pressed={mode === "plan"} onClick={() => setMode("plan")} {...stylex.props(s.view, mode === "plan" && s.viewOn)}>Plan</button>
           <button type="button" aria-pressed={mode === "3d"} onClick={() => setMode("3d")} {...stylex.props(s.view, mode === "3d" && s.viewOn)}>3D</button>
           <button type="button" aria-pressed={mode === "sun"} onClick={() => setMode("sun")} {...stylex.props(s.view, mode === "sun" && s.viewOn, s.viewSun)}>Sunlight</button>
         </div>
+        </div>
+      ) : null}
+      {map || ok3d ? (
+        <div role="group" aria-label="Zoom" {...stylex.props(s.zoom)}>
+          <button type="button" aria-label="Zoom in" onClick={zoomIn} {...stylex.props(s.zoomBtn)}>+</button>
+          <button type="button" aria-label="Zoom out" onClick={zoomOut} {...stylex.props(s.zoomBtn)}>−</button>
         </div>
       ) : null}
       {on3d && mode === "sun" ? (
@@ -824,10 +895,12 @@ function usdShort(v: number) {
 }
 
 const s = stylex.create({
+  // A block inside a group's tab, in line with the page's other sections.
+  pad: { paddingInline: space.s6, paddingBlock: space.s2 },
   top: { scrollMarginTop: layout.cmd },
-  simpleBar: { display: "flex", alignItems: "center", justifyContent: "flex-start", columnGap: space.s5, paddingInline: space.s5, borderBottom: `1px solid ${color.rule}`, fontSize: t.sm },
+  simpleBar: { display: "flex", alignItems: "center", justifyContent: "flex-start", columnGap: space.s5, paddingInline: space.s5, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, fontSize: t.sm },
   simpleLink: { color: { default: color.fg2, ":hover": color.fg }, textDecoration: "none", minHeight: layout.touch, display: "inline-flex", alignItems: "center" },
-  hd: { paddingTop: "20px", paddingBottom: "16px", paddingInline: "24px", borderBottom: `1px solid ${color.rule}` },
+  hd: { paddingTop: "20px", paddingBottom: "16px", paddingInline: "24px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   ty: { display: "flex", justifyContent: "space-between", gap: "12px", fontSize: t.sm, color: color.fg3 },
   id: { fontVariantNumeric: "tabular-nums", letterSpacing: "0.02em", flexShrink: 0 },
   h1: { marginTop: "10px", marginBottom: "4px", fontSize: t.xl, lineHeight: t.lhTight, fontWeight: t.w600, letterSpacing: t.trackTitle, textWrap: "balance" },
@@ -839,9 +912,9 @@ const s = stylex.create({
     minHeight: { default: "32px", [media.phone]: layout.hit }, paddingInline: "12px", borderWidth: 1, borderStyle: "solid", borderColor: color.rule2,
     backgroundColor: { default: color.raise, ":hover": color.instrument }, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
   doMain: { borderColor: color.fg3 },
-  lede: { margin: 0, paddingBlock: "16px", paddingInline: "24px", fontSize: "0.9375rem", lineHeight: t.lhLede, color: color.fg2, borderBottom: `1px solid ${color.rule}`, textWrap: "pretty" },
-  actions: { display: "flex", flexWrap: "wrap", columnGap: "20px", paddingBlock: "8px", paddingInline: "24px", borderTop: `1px solid ${color.rule}` },
-  facts: { marginTop: "auto", marginBottom: 0, paddingTop: "12px", paddingInline: "24px", borderTop: `1px solid ${color.rule}`,
+  lede: { margin: 0, paddingBlock: "16px", paddingInline: "24px", fontSize: "0.9375rem", lineHeight: t.lhLede, color: color.fg2, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, textWrap: "pretty" },
+  actions: { display: "flex", flexWrap: "wrap", columnGap: "20px", paddingBlock: "8px", paddingInline: "24px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
+  facts: { marginTop: "auto", marginBottom: 0, paddingTop: "12px", paddingInline: "24px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule,
     display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", columnGap: "14px", rowGap: "8px" },
   fk: { fontSize: t.sm, color: color.fg3 },
   fv: { margin: 0, color: color.fg, fontWeight: t.w500, fontVariantNumeric: "tabular-nums" },
@@ -850,14 +923,14 @@ const s = stylex.create({
   // On a phone, opened, it is a solid sheet across the top of the map (the 3D lines must not show through the words).
   over: { position: "absolute", left: { default: "16px", [media.phone]: "8px" }, right: { default: null, [media.phone]: "8px" }, top: { default: "16px", [media.phone]: "8px" },
     width: { default: "300px", [media.phone]: "auto" }, maxWidth: "calc(100% - 16px)", maxHeight: { default: null, [media.phone]: "calc(100% - 16px)" }, overflowY: "auto",
-    paddingBlock: "12px", paddingInline: "14px", zIndex: 3, backgroundColor: { default: color.instrument, [media.phone]: color.panel }, border: `1px solid ${color.rule2}`, backdropFilter: "blur(6px)" },
+    paddingBlock: "12px", paddingInline: "14px", zIndex: 3, backgroundColor: { default: color.instrument, [media.phone]: color.panel }, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backdropFilter: "blur(6px)" },
   ownerA: { color: color.fg, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
   overK: { display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: t.sm, color: color.fg3 },
   overR: { display: "inline-flex", alignItems: "center", gap: "8px" },
   overX: { appearance: "none", borderWidth: 0, backgroundColor: "transparent", color: { default: color.fg3, ":hover": color.fg }, font: "inherit", fontSize: t.md,
     cursor: "pointer", minWidth: layout.touch, minHeight: layout.touch, marginBlock: "-12px", marginRight: "-12px", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   overTab: { position: "absolute", left: "12px", top: "12px", zIndex: 2, appearance: "none", font: "inherit", fontSize: t.sm, color: color.fg, cursor: "pointer",
-    minHeight: layout.touch, paddingInline: "12px", backgroundColor: color.instrument, border: `1px solid ${color.rule2}`, alignItems: "center", gap: "6px",
+    minHeight: layout.touch, paddingInline: "12px", backgroundColor: color.instrument, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, alignItems: "center", gap: "6px",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   shown: { display: "inline-flex" },
   gone: { display: "none" },
@@ -865,7 +938,7 @@ const s = stylex.create({
   overP: { marginTop: "6px", marginBottom: 0, fontSize: t.md, lineHeight: 1.45, color: color.fg2 },
   overA: { color: color.fg, fontWeight: t.w500, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", ":hover": { textDecorationColor: color.fg2 } },
   viaList: { listStyle: "none", margin: 0, padding: 0, color: color.fg2 },
-  via: { listStyle: "none", marginTop: "8px", marginBottom: 0, paddingTop: "8px", paddingInline: 0, borderTop: `1px solid ${color.rule2}`, fontSize: t.sm, color: color.fg3, lineHeight: 1.6 },
+  via: { listStyle: "none", marginTop: "8px", marginBottom: 0, paddingTop: "8px", paddingInline: 0, borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule2, fontSize: t.sm, color: color.fg3, lineHeight: 1.6 },
   // A solid plate, so a street label drawn under the corner can't run through the legend's words.
   legend: { position: "absolute", right: { default: "14px", [media.phone]: "8px" }, left: { default: null, [media.phone]: "8px" }, bottom: { default: "10px", [media.phone]: "8px" },
     display: "flex", flexWrap: "wrap", gap: { default: "16px", [media.phone]: "4px 12px" }, alignItems: "center", fontSize: t.sm, color: color.fg2,
@@ -893,6 +966,14 @@ const s = stylex.create({
   attr: { color: color.fg3 },
   // Its own stacking layer: the card and its tab stay under the sticky page header while scrolling.
   intent: { position: "absolute", inset: 0, scrollMarginTop: layout.cmd, isolation: "isolate" },
+  // Expanded: the stage takes the whole window over the page, until Close or Escape.
+  full: { position: "fixed", inset: 0, zIndex: 40, backgroundColor: color.void },
+  // + and − on the stage's left edge, where neither the callouts (right) nor the owner tab (top) sit.
+  zoom: { position: "absolute", left: "14px", top: "50%", transform: "translateY(-50%)", zIndex: 1, display: "flex", flexDirection: "column",
+    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: color.instrument },
+  zoomBtn: { appearance: "none", borderWidth: 0, backgroundColor: { default: "transparent", ":hover": color.raise }, color: color.fg, font: "inherit", fontSize: t.xl, lineHeight: 1,
+    width: "36px", height: "36px", cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` },
+    borderBottomWidth: { default: "1px", ":last-child": 0 }, borderBottomStyle: "solid", borderBottomColor: color.rule2 },
   // The view switch, with Reset view beside it (under it on a phone, where the 3D notes take the left).
   viewsRow: { position: "absolute", right: "14px", top: "12px", zIndex: 1, display: "flex", gap: "8px", alignItems: { default: "center", [media.phone]: "flex-end" },
     flexDirection: { default: "row", [media.phone]: "column-reverse" } },
@@ -903,15 +984,15 @@ const s = stylex.create({
     paddingBlock: "4px", paddingInline: "10px", cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
   viewOn: { backgroundColor: color.raise, color: color.fg },
   viewSun: { color: color.sun },
-  strip: { paddingTop: "12px", paddingBottom: "14px", paddingInline: "20px", borderBottom: `1px solid ${color.rule}`, scrollMarginTop: "12px" },
+  strip: { paddingTop: "12px", paddingBottom: "14px", paddingInline: "20px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, scrollMarginTop: "12px" },
   stand: { marginTop: "20px" },
   rentLede: { marginTop: 0, marginBottom: "14px", color: "inherit", fontSize: "0.875rem", lineHeight: 1.55 },
-  open: { paddingTop: "4px", paddingBottom: "12px", paddingInline: "24px", borderTop: `1px solid ${color.rule}` },
+  open: { paddingTop: "4px", paddingBottom: "12px", paddingInline: "24px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   openH: { marginTop: "10px", marginBottom: "2px", display: "flex", justifyContent: "space-between", gap: "12px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3 },
   openT: { color: color.fg, fontWeight: t.w500 },
   openList: { listStyle: "none", margin: 0, padding: 0 },
   openItem: { display: "grid", gridTemplateColumns: "20px minmax(0, 1fr)", columnGap: "10px", alignItems: "baseline", paddingBlock: "8px",
-    borderBottom: { default: `1px solid ${color.rule}`, ":last-child": "none" } },
+    borderBottomWidth: { default: "1px", ":last-child": 0 }, borderBottomStyle: "solid", borderBottomColor: color.rule },
   openCls: { fontSize: t.sm, fontWeight: t.w600, color: color.fg2, fontVariantNumeric: "tabular-nums" },
   openBad: { color: color.danger },
   openText: { display: "block", fontSize: t.md, color: color.fg, lineHeight: t.lh, textWrap: "pretty" },
