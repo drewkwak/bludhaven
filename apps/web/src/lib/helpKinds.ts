@@ -22,3 +22,14 @@ export function hashWithKinds(hash: string, kinds: ReadonlySet<number>): string 
     rest.push(`hk=${HELP_KINDS.filter((_, i) => kinds.has(i)).join(",")}`);
   return rest.length ? `#${rest.join("&")}` : "";
 }
+
+/** The place a question named (`#hn=Flushing`), for the list's heading. */
+export function nameFromHash(hash: string): string | undefined {
+  const m = /(?:^#|&)hn=([^&]+)/.exec(hash);
+  if (!m) return undefined;
+  try {
+    return decodeURIComponent(m[1]!).slice(0, 60) || undefined;
+  } catch {
+    return undefined;
+  }
+}

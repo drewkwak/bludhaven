@@ -356,6 +356,29 @@ export function mergeNear(places: HelpPlace[], within: number): HelpPlace[] {
   return out;
 }
 
+/**
+ * One place when two lists carry the same office (HRA's SNAP list and its Benefits Access Center list
+ * both name "Benefits Access Center Lower Manhattan"): same kind, same name, a short walk apart. The
+ * first list's entry stays and fills its gaps from the other.
+ */
+export function sameAcross<T extends { p: HelpPlace }>(rows: T[], within = 60): T[] {
+  const key = (p: HelpPlace) => p.name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const out: T[] = [];
+  for (const r of rows) {
+    const same = out.find((q) => q.p.kind === r.p.kind && key(q.p) === key(r.p) && metres(q.p, r.p) <= within);
+    if (!same) {
+      out.push(r);
+      continue;
+    }
+    same.p.flags |= r.p.flags;
+    same.p.address ??= r.p.address;
+    same.p.phone ??= r.p.phone;
+    same.p.hours ??= r.p.hours;
+    same.p.schedules ??= r.p.schedules;
+  }
+  return out;
+}
+
 const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 
 /** "09:00 AM" as minutes after midnight. */
@@ -516,7 +539,7 @@ export async function buildHelp(opts: { foodJson?: string } = {}) {
     for (const p of cool.places) places.push({ src, p });
     log(`help: cooling centers ${cool.places.length}`);
   } else log("help: cooling centers left out (they open in summer heat emergencies only)");
-  const set = toSet(places, srcs);
+  const set = toSet(sameAcross(places), srcs);
   const byKind = Object.fromEntries(
     HELP_KINDS.map((k, i) => [k, set.rows.filter((r) => r[2] === i).length]).filter(([, n]) => n),
   );

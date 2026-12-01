@@ -48,6 +48,7 @@ import interUrl from "../../fonts/inter-sub.woff2?url";
 import { helpOn, withOverlay } from "../../lib/overlays";
 import { KeyDockContext } from "../shell/KeyDock";
 import { useEscape } from "../shell/useEscape";
+import { locateMe, meLabel, useMe } from "../../lib/myLocation";
 import { mark311 } from "../../lib/pill311";
 
 // The table (and its virtualizer) is a separate chunk: most visits never open it. Pointing at the
@@ -139,6 +140,11 @@ export const Stage = forwardRef<StageApi, {
   const stageEl = useRef<HTMLElement>(null);
   const mapRef = useRef<MapInst | null>(null);
   const [ready, setReady] = useState(false);
+  // The reader's spot, once they press Near me here or in a list: a dot on the map.
+  const me = useMe();
+  useEffect(() => {
+    if (ready) mapRef.current?.setMe(me.at ? [me.at.lon, me.at.lat] : null);
+  }, [ready, me.at]);
   const poster = usePoster(boot, r, search, eventFrame, quiet);
   // Picture first: the live map waits for intent. `want` starts it; `shown` fades it in.
   const pictureFirst = useRef(!!poster).current;
@@ -695,6 +701,13 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
         // The map's overlays (lib/overlays), one press each from any map, and any number on at once.
         // On the map's corner, not in the strip, which is full at laptop widths.
         <div {...stylex.props(s.corner, !!cap && (netCaption ? s.liveBtnUnder : s.liveBtnUnderWide))}>
+          {/* Use my location: fly to the reader and mark them. The words say when location is off. */}
+          <button type="button" aria-pressed={me.status === "here"} aria-live="polite"
+            disabled={me.status === "asking"}
+            onClick={() => void locateMe().then((at) => { if (at) mapRef.current?.fly({ center: [at.lon, at.lat], zoom: 16 }, "place"); })}
+            title="Use my location" {...stylex.props(s.modeBtn, s.liveBtn, me.status === "here" && s.modeOn)}>
+            <span aria-hidden="true">⌖ </span>{meLabel(me.status)}
+          </button>
           <button type="button" aria-pressed={liveLayer}
           onClick={() => nav(withOverlay(search, "trafficcams"), { push: true })}
           aria-label="Live cameras" {...stylex.props(s.modeBtn, s.liveBtn, liveLayer && s.modeOn)}>
