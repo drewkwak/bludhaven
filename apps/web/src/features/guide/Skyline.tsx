@@ -7,7 +7,7 @@
 // and each one asks its question. The city can be turned and tilted (drag), zoomed (wheel or
 // pinch-free +/- keys) and reset (double-click); a column names its ZIP on hover and asks on click.
 import * as stylex from "@stylexjs/stylex";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
@@ -19,7 +19,11 @@ import { useAsync, type Places } from "../../lib/data";
 import { sideways } from "../../lib/swipe";
 import { RUN_EVENT } from "../brief/Brief";
 import { offsetOf } from "../poster/geometry";
-import { LENSES, loadSkyline, perDot, type Column, type Lens, type SkylineData } from "./skylineData";
+import { BlockMarks, usePlaced } from "./BlockMarks";
+import { BlockRead } from "./BlockRead";
+import { KINDS, MEASURES, loadBlocks, placeOf, type Block, type Measure } from "./blocks";
+import { LENSES, isBlockForm, loadSkyline, perDot, type Column, type Lens, type SkylineData } from "./skylineData";
+import { planeAt } from "./tiltHit";
 
 /** The tallest column, in CSS pixels before the tilt. */
 const TALL = 300;
@@ -32,6 +36,12 @@ const CARD_SHIFT = 0.04;
 /** And a little smaller, so the Rockaways clear the card on a 1440 × 900 screen. */
 const CARD_ZOOM = 0.93;
 const CARD_KEY = "skyline.card";
+/** Complaint city: the busiest cells rise as towers; the rest lie flat on the canvas. */
+const TOWERS = 360;
+/** Plane pixels from the pointer to a cell that still counts as under it. */
+const REACH = 7;
+const pct = (a: number, b: number) => Math.round((b / a - 1) * 100);
+const signed = (n: number) => (n > 0 ? `+${n}%` : `${n}%`);
 const fmt = (n: number) => n.toLocaleString("en-US");
 // The census tops rent out at $3,501 ("$3,500 or more").
 const money = (n: number) => (n >= 3501 ? "$3,500+" : `$${fmt(Math.round(n))}`);
@@ -65,7 +75,27 @@ export function Skyline({
   const lenses = LENSES.filter((l) => boot.root.datasets[l.dataset]);
   const [lensId, setLens] = useState(lenses[0]?.id ?? "311");
   const lens: Lens = lenses.find((l) => l.id === lensId) ?? LENSES[0]!;
-  const data = useAsync(places ? () => loadSkyline(boot.root, boot.datasets, places, lens) : null, [!!places, lens.id]).data;
+  const block = isBlockForm(lens.form) ? lens.form : null;
+  const [measure, setMeasure] = useState<Measure>(MEASURES[0]!);
+  const [kindOn, setKindOn] = useState<number | null>(null);
+  const data = useAsync(places && !block ? () => loadSkyline(boot.root, boot.datasets, places, lens) : null, [!!places, lens.id]).data;
+  const blocks = useAsync(block ? () => loadBlocks(boot.root, boot.datasets, block, measure) : null, [block, measure.cat]).data;
+  const shown = blocks && blocks.form === block ? blocks : undefined;
+  const placed = usePlaced(shown, center, zoom);
+  const [hotBlock, setHotBlock] = useState<{ i: number; x: number; y: number; flip: boolean } | null>(null);
+  const hotB: Block | undefined = hotBlock ? shown?.blocks[hotBlock.i] : undefined;
+  const hotPlace = useMemo(() => (hotB && places ? placeOf(places, hotB.lon, hotB.lat) : undefined), [hotB, places]);
+  // The cells under the pointer, found on a coarse grid so a move doesn't scan ten thousand.
+  const grid = useMemo(() => {
+    const g = new Map<string, number[]>();
+    placed.forEach((p, i) => {
+      const k = `${Math.floor(p.x / REACH)},${Math.floor(p.y / REACH)}`;
+      const l = g.get(k);
+      if (l) l.push(i);
+      else g.set(k, [i]);
+    });
+    return g;
+  }, [placed]);
   const plane = useRef<HTMLDivElement>(null);
   const floor = useRef<HTMLDivElement>(null);
   const scene = useRef<HTMLDivElement>(null);
@@ -86,7 +116,8 @@ export function Skyline({
       return false;
     }
   });
-  const card = roomy && !shut;
+  // The block views carry their own readout at the top, so the city keeps the whole stage.
+  const card = roomy && !shut && !block;
   const shutCard = (v: boolean) => {
     setShut(v);
     try {
@@ -201,7 +232,36 @@ export function Skyline({
         },
       ),
     );
-  }, [data]);
+  }, [data, shown]);
+
+  // On a block view the pointer finds its cell through the tilt (tiltHit), since one canvas
+  // holds them all.
+  const findBlock = (e: React.PointerEvent) => {
+    const el = scene.current;
+    if (!el || !shown || el.dataset.drag !== undefined) return;
+    const r = el.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    const at = planeAt({ transform: tiltOf(view.current), w: r.width, h: r.height, d: PERSPECTIVE, ox: 0.5, oy: 0.55 }, x, y);
+    let best = -1, bd = REACH * REACH;
+    if (at) {
+      const gx = Math.floor(at[0] / REACH), gy = Math.floor(at[1] / REACH);
+      for (let i = -1; i <= 1; i++)
+        for (let j = -1; j <= 1; j++)
+          for (const k of grid.get(`${gx + i},${gy + j}`) ?? []) {
+            const p = placed[k]!, d = (p.x - at[0]) ** 2 + (p.y - at[1]) ** 2;
+            if (d < bd && (kindOn === null || shown.blocks[k]!.kind === kindOn)) {
+              bd = d;
+              best = k;
+            }
+          }
+    }
+    setHotBlock(best < 0 ? null : { i: best, x, y, flip: x > r.width / 2 });
+  };
+  const askBlock = () => {
+    if (!hotB || !hotPlace?.zip || scene.current?.dataset.drag !== undefined) return;
+    const noun = shown?.form === "changed" ? shown.measure?.noun ?? "311 requests" : "311 requests";
+    dispatchEvent(new CustomEvent(RUN_EVENT, { detail: `${noun} in ${hotPlace.zip}` }));
+  };
 
   const ask = (zip: string) => {
     if (scene.current?.dataset.drag !== undefined) return;
@@ -227,18 +287,6 @@ export function Skyline({
   const mark = (c: Column) => {
     const m = hot ? (hot.zip === c.zip ? s.hot : s.dim) : null;
     const form = data!.lens.form;
-    if (form === "columns") {
-      const k = c.count / max;
-      // Opacity or a filter on the column itself would flatten its 3D, so only the leaves dim.
-      return (
-        <>
-          <i {...stylex.props(s.foot, m)} style={{ opacity: 0.25 + 0.5 * k }} />
-          <i data-beam="" {...stylex.props(s.beam)} style={{ height: `${Math.max(8, Math.round(k * TALL))}px` }} {...hit(c.zip)}>
-            <i {...stylex.props(s.line, m)} style={{ opacity: 0.35 + 0.65 * k }} />
-          </i>
-        </>
-      );
-    }
     if (form === "dots") {
       const n = Math.round(c.count / per);
       return (
@@ -256,24 +304,50 @@ export function Skyline({
     return <i data-mark="" {...stylex.props(s.tile, m)} style={{ opacity: 0.12 + 0.88 * k }} {...hit(c.zip)} />;
   };
 
-  const keyWords = !data
+  const keyWords = shown
+    ? shown.form === "changed"
+      ? `Each dot is a 250 m block: amber rose, violet fell from ${shown.from} to ${shown.year}. Bigger, more requests.`
+      : shown.form === "signature"
+        ? `Each dot is a 250 m block, colored by its most common kind of request in ${shown.year}.`
+        : `One tower for each of the ${fmt(TOWERS)} busiest 250 m blocks. The tallest is ${fmt(shown.blocks[0]?.n ?? 0)}.`
+    : !data
     ? ""
-    : data.lens.form === "columns"
-      ? `Taller column, more ${data.lens.noun}. The tallest is ${fmt(max)}.`
-      : data.lens.form === "dots"
+    : data.lens.form === "dots"
           ? per === 1
             ? `One dot for each of the ${fmt(data.total)} ${data.lens.noun}, grouped by ZIP code.`
             : `One dot for every ${fmt(per)} ${data.lens.noun}, grouped by ZIP code.`
           : `Brighter tile, higher median rent: ${money(min)} to ${money(max)} a month.`;
 
   return (
-    <div ref={scene} {...stylex.props(s.scene)}>
+    <div
+      ref={scene}
+      {...stylex.props(s.scene)}
+      onPointerMove={shown ? findBlock : undefined}
+      onPointerLeave={() => setHotBlock(null)}
+      onClick={shown ? askBlock : undefined}
+    >
       {/* The ground and the marks are two planes turned the same way: the ground's filter would
           flatten a shared 3D plane and lay the columns down. */}
       <div ref={floor} {...stylex.props(s.plane, s.floor)}>
         <div {...stylex.props(s.ground)}>{children}</div>
       </div>
       <div ref={plane} {...stylex.props(s.plane)} aria-hidden="true">
+        {shown ? <BlockMarks blocks={shown} placed={placed} kindOn={kindOn} hot={hotBlock?.i ?? null} skip={shown.form === "city" ? TOWERS : 0} /> : null}
+        {shown?.form === "city"
+          ? shown.blocks.slice(0, TOWERS).map((b, i) => {
+              const k = b.n / (shown.blocks[0]?.n || 1);
+              const m = hotBlock && hotBlock.i < TOWERS ? (hotBlock.i === i ? s.hot : s.dim) : null;
+              return (
+                <span key={i} {...stylex.props(s.col)} style={{ left: `calc(50% + ${placed[i]!.x}px)`, top: `calc(50% + ${placed[i]!.y}px)` }}>
+                  <i {...stylex.props(s.foot, s.footSmall, m)} style={{ opacity: 0.25 + 0.5 * k }} />
+                  {/* Opacity or a filter on the beam itself would flatten its 3D, so only the line dims. */}
+                  <i data-beam="" {...stylex.props(s.beam)} style={{ height: `${Math.max(3, Math.round(k * TALL))}px` }}>
+                    <i {...stylex.props(s.line, m)} style={{ opacity: 0.35 + 0.65 * k }} />
+                  </i>
+                </span>
+              );
+            })
+          : null}
         {data?.columns.map((c) => {
           const [dx, dy] = offsetOf(c.lon, c.lat, center, zoom);
           return (
@@ -288,6 +362,27 @@ export function Skyline({
       <i aria-hidden="true" {...stylex.props(s.br, s.tr)} />
       <i aria-hidden="true" {...stylex.props(s.br, s.bl)} />
       <i aria-hidden="true" {...stylex.props(s.br, s.brr)} />
+
+      {hotBlock && hotB && shown ? (
+        <p role="status" {...stylex.props(s.tip, hotBlock.flip && s.tipFlip)} style={{ left: `${hotBlock.x}px`, top: `${hotBlock.y}px` }}>
+          <b {...stylex.props(s.tipH)}>
+            {hotPlace?.near}
+            {hotPlace?.zip ? ` · ${hotPlace.zip}` : ""}
+          </b>
+          <span {...stylex.props(s.tipV)}>
+            {shown.form === "changed"
+              ? `${fmt(hotB.was ?? 0)} in ${shown.from} → ${fmt(hotB.n)} in ${shown.year}`
+              : shown.form === "signature"
+                ? `${KINDS[hotB.kind ?? 0]!.label}: ${fmt(hotB.top ?? 0)} of ${fmt(hotB.n)}`
+                : `${fmt(hotB.n)} requests in ${shown.year}`}
+          </span>
+          <span {...stylex.props(s.tipS)}>
+            {shown.form === "changed" && hotB.was ? `${signed(pct(hotB.was, hotB.n))} · ` : ""}
+            {shown.form === "city" ? `${ordinal(hotBlock.i + 1)} busiest of ${fmt(shown.blocks.length)} · ` : ""}
+            click to ask
+          </span>
+        </p>
+      ) : null}
 
       {hot && hotCol && data ? (
         <p role="status" {...stylex.props(s.tip, hot.flip && s.tipFlip)} style={{ left: `${hot.x}px`, top: `${hot.y}px` }}>
@@ -317,6 +412,9 @@ export function Skyline({
                 aria-checked={l.id === lens.id}
                 onClick={() => {
                   setHot(null);
+                  setHotBlock(null);
+                  setKindOn(null);
+                  setTopOpen(false);
                   setLens(l.id);
                 }}
                 {...stylex.props(s.lens, l.id === lens.id && s.lensOn)}
@@ -326,6 +424,7 @@ export function Skyline({
             ))}
           </div>
         ) : null}
+        {shown ? <BlockRead blocks={shown} kindOn={kindOn} setKindOn={setKindOn} setMeasure={setMeasure} topOpen={topOpen} setTopOpen={setTopOpen} places={places} /> : null}
         {data ? (
           <p {...stylex.props(s.cap)}>
             {data.lens.money ? "Median rent" : mark311(data.lens.noun)} by ZIP code · {when}
@@ -412,11 +511,11 @@ export function Skyline({
         </section>
       ) : null}
 
-      {data ? (
+      {data || shown ? (
         <>
           <div data-ui="" {...stylex.props(s.key)}>
             <span {...stylex.props(s.keyRow)}>
-              {data.lens.form === "columns" ? (
+              {shown?.form === "city" ? (
                 <>
                   <i {...stylex.props(s.keyTall)} />
                   <i {...stylex.props(s.keyMid)} />
@@ -442,6 +541,8 @@ interface View {
   /** Across the screen, in CSS pixels, before the tilt: left to make room for the card. */
   dx: number;
 }
+/** The scene's perspective distance; tiltHit needs the same number to find a cell under the pointer. */
+const PERSPECTIVE = 1400;
 const HOME: View = { tilt: 56, spin: -24, zoom: 0.84, dy: 0, dx: 0 };
 const tiltOf = (v: View) => `translate(${v.dx}px, ${v.dy}px) rotateX(${v.tilt}deg) rotateZ(${v.spin}deg) scale(${v.zoom})`;
 const TILT = tiltOf(HOME);
@@ -456,7 +557,7 @@ const s = stylex.create({
     position: "absolute",
     inset: 0,
     overflow: "hidden",
-    perspective: "1400px",
+    perspective: `${PERSPECTIVE}px`,
     backgroundColor: color.void,
     zIndex: 1,
     cursor: { default: "grab", ":active": "grabbing" },
@@ -506,6 +607,7 @@ const s = stylex.create({
     pointerEvents: "auto",
   },
   dim: { filter: "brightness(0.35)" },
+  footSmall: { left: "-1.5px", top: "-1.5px", width: "3px", height: "3px", boxShadow: "none" },
   foot: {
     position: "absolute",
     left: "-3px",
