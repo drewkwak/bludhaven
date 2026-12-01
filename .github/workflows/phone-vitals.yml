@@ -43,11 +43,16 @@ jobs:
         with: { name: phone-vitals, path: phone/, retention-days: 7 }
 
   # Lighthouse's four scores and every console error, desktop and phone (scripts/perf/audit.ts).
+  # Staging (this code's next home) and production (what people get), each form in its own job.
   audit:
+    strategy:
+      fail-fast: false
+      matrix: { target: [staging, production], form: [desktop, phone] }
+    name: audit ${{ matrix.target }} ${{ matrix.form }}
     runs-on: ubuntu-24.04
     environment: { name: staging, deployment: false }
     container: { image: "mcr.microsoft.com/playwright:v1.63.0-noble", options: "--ipc=host" }
-    timeout-minutes: 40
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - run: apt-get update -qq && apt-get install -y -qq unzip jq >/dev/null
@@ -62,6 +67,6 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           export CHROME_PATH="$(ls -d /ms-playwright/chromium-*/chrome-linux*/chrome | head -1)"
-          url=$(scripts/perf/staging-origin.sh)
+          url=$(scripts/perf/staging-origin.sh ${{ matrix.target }})
           echo "Auditing $url"
-          bun scripts/perf/audit.ts "$url"
+          bun scripts/perf/audit.ts "$url" --form ${{ matrix.form }}

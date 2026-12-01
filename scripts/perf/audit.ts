@@ -4,7 +4,7 @@
 // covers only the page load, so Playwright also opens each page, starts the map and scrolls, and
 // records console errors, uncaught exceptions and failed requests from then on.
 //
-//   bun scripts/perf/audit.ts <origin>        (CI: .github/workflows/phone-vitals.yml)
+//   bun scripts/perf/audit.ts <origin> [--form desktop|phone]   (CI: .github/workflows/phone-vitals.yml)
 //
 // Reports only. SEO is listed but staging is noindex on purpose.
 import { mkdtempSync, readFileSync } from "node:fs";
@@ -79,8 +79,8 @@ async function browse(path: string, desktop: boolean) {
     // Reach for the map (it starts on intent), then scroll the page.
     const stage = p.getByRole("application").first();
     if (await stage.isVisible().catch(() => false)) {
-      if (desktop) await stage.hover().catch(() => {});
-      else await stage.tap().catch(() => {});
+      if (desktop) await stage.hover({ timeout: 5000 }).catch(() => {});
+      else await stage.tap({ timeout: 5000 }).catch(() => {});
     }
     await p.waitForTimeout(4000);
     for (let i = 0; i < 4; i++) {
@@ -98,12 +98,18 @@ async function browse(path: string, desktop: boolean) {
 
 const rows: string[] = [];
 const notes: string[] = [];
-for (const desktop of [true, false]) {
+// --form desktop or --form phone runs one (CI splits them across jobs); both by default.
+const fi = process.argv.indexOf("--form");
+const forms = fi > 0 ? [process.argv[fi + 1] === "desktop"] : [true, false];
+for (const desktop of forms) {
   for (const [name, path] of PAGES) {
     const form = desktop ? "desktop" : "phone";
     console.log(`${name} on ${form}`);
     const lh = lighthouse(origin + path, desktop);
-    const seen = await browse(path, desktop);
+    const seen = await Promise.race([
+      browse(path, desktop),
+      new Promise<string[]>((done) => setTimeout(() => done(["audit: the browse took over 2 minutes"]), 120_000)),
+    ]);
     rows.push(`| ${name} | ${form} | ${lh.scores} | ${lh.errors.length} | ${seen.length} |`);
     const mine = [...lh.errors.map((e) => `- Lighthouse: ${e}`), ...seen.map((e) => `- ${e}`)];
     if (mine.length) notes.push(`**${name}, ${form}**`, ...mine);
