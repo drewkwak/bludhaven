@@ -9,7 +9,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 maplibregl.setWorkerUrl(new URL(workerUrl, location.href).href);
 import palettes from "@bludhaven/ui/palettes.json";
 import { EASE_IN_OUT, MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
-import { LABEL_ZOOM, labelStyle } from "./labels";
+import { LABEL_ZOOM, labelStyle, mergeLabels } from "./labels";
 import { bivariateRamp, fadeRamp, hexRamp } from "./fade";
 import { crossStreets, type NamedRoad } from "./streets";
 import { curb as CURB } from "@bludhaven/ui/tokens/curb";
@@ -18,6 +18,8 @@ import { help as HELP } from "@bludhaven/ui/tokens/help";
 const ROAD_KINDS = new Set(["highway", "major_road", "medium_road", "minor_road"]);
 
 const P = palettes.dark;
+/** The neighborhood (NTA) tiles: their lines draw over hexagons and dots. */
+const NTA_SOURCE = "nta-2020";
 type GeoJSONData = Parameters<maplibregl.GeoJSONSource["setData"]>[0];
 
 export interface TileLayer {
@@ -176,7 +178,7 @@ export class RentMap {
   private hexTop = 1;
   private keyboard = false;
   private booted = false;
-  private labelEls: { el: HTMLElement; borough: boolean }[] = [];
+  private labelEls: { el: HTMLElement; borough: boolean; at: [number, number]; w: number; h: number }[] = [];
   private ready: Promise<void>;
 
   constructor(private o: MapOptions) {
@@ -255,17 +257,19 @@ export class RentMap {
       paint: { "line-color": P.boroughLine, "line-width": 0.8, "line-opacity": 0.28, "line-dasharray": [3, 2] } });
     if (this.o.basemap && this.o.font) this.addNames();
 
-    for (const [isB, name, x, y] of this.o.labels) {
+    for (const [isB, name, x, y] of mergeLabels(this.o.labels)) {
       const wrap = document.createElement("div");
       const el = document.createElement("span");
       Object.assign(el.style, labelStyle(isB === 1));
       el.textContent = name;
       wrap.appendChild(el);
       new maplibregl.Marker({ element: wrap }).setLngLat([x, y]).addTo(m);
-      this.labelEls.push({ el, borough: isB === 1 });
+      this.labelEls.push({ el, borough: isB === 1, at: [x, y], w: 0, h: 0 });
     }
+    this.labelEls.sort((a, b) => Number(b.borough) - Number(a.borough));
     m.on("move", this.emitMove);
     m.on("zoom", this.syncLabels);
+    m.on("moveend", this.syncLabels);
     m.on("moveend", () => {
       const c = m.getCenter();
       this.o.onMoveEnd?.({ zoom: m.getZoom(), lat: c.lat, lon: c.lng, bearing: m.getBearing(), pitch: m.getPitch() });
@@ -445,9 +449,25 @@ export class RentMap {
     this.o.onMove?.({ zoom: m.getZoom(), lat: c.lat, lon: c.lng, bearing: m.getBearing(), pitch: m.getPitch() });
   };
 
+  /**
+   * Show the labels the zoom allows, then hide any neighborhood name that would overlap one already
+   * placed (boroughs first, then the listed order), so names never print over each other.
+   */
   private syncLabels = () => {
-    const z = this.map.getZoom();
-    for (const l of this.labelEls) l.el.style.opacity = l.borough ? (z > LABEL_ZOOM.boroughBelow ? "0" : "1") : z > LABEL_ZOOM.placeAbove ? "1" : "0";
+    const m = this.map;
+    const z = m.getZoom();
+    const placed: [number, number, number, number][] = [];
+    const pad = 4;
+    for (const l of this.labelEls) {
+      const want = l.borough ? z <= LABEL_ZOOM.boroughBelow : z > LABEL_ZOOM.placeAbove;
+      if (!want) { l.el.style.opacity = "0"; continue; }
+      if (!l.w) { l.w = l.el.offsetWidth; l.h = l.el.offsetHeight; }
+      const p = m.project(l.at);
+      const box: [number, number, number, number] = [p.x - l.w / 2 - pad, p.y - l.h / 2 - pad, p.x + l.w / 2 + pad, p.y + l.h / 2 + pad];
+      const hit = placed.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]);
+      l.el.style.opacity = hit ? "0" : "1";
+      if (!hit) placed.push(box);
+    }
   };
 
   private bindPointer() {
@@ -998,6 +1018,7 @@ export class RentMap {
       m.setLayoutProperty("hx-sel", "visibility", "visible");
       // New cells, new ids: the old pick would point at another hexagon.
       this.pickHex(-1);
+      this.linesOver();
     } else if (m.getLayer("hx")) {
       for (const l of ["hx", "hx-hov", "hx-sel"]) if (m.getLayer(l)) m.setLayoutProperty(l, "visibility", "none");
     }
@@ -1009,9 +1030,29 @@ export class RentMap {
     if (this.map.getLayer("hx-sel")) this.map.setFilter("hx-sel", ["==", ["id"], id]);
   }
 
+  /**
+   * Over hexagons or dots, the neighborhood lines and the shoreline draw on top, so neighborhoods
+   * and the coast stay apart (the cells hid them otherwise). Under
+   * dots they stay below the dots; over hexagons, below the picked and hovered outlines.
+   */
+  private linesOver() {
+    const m = this.map;
+    const before = this.hexOn ? (m.getLayer("hx-sel") ? "hx-sel" : undefined) : m.getLayer("dt") ? "dt" : undefined;
+    const w = (a: number, b: number) => ["interpolate", ["linear"], ["zoom"], 10, a, 14, b] as maplibregl.ExpressionSpecification;
+    // A light line on a dark edge: it stands apart from the dark gaps between hexagons.
+    if (!m.getLayer("ov-nta-case") && m.getSource(NTA_SOURCE))
+      m.addLayer({ id: "ov-nta-case", type: "line", source: NTA_SOURCE, "source-layer": "geo", paint: { "line-color": P.water, "line-width": w(3, 5) } }, before);
+    if (!m.getLayer("ov-nta") && m.getSource(NTA_SOURCE))
+      m.addLayer({ id: "ov-nta", type: "line", source: NTA_SOURCE, "source-layer": "geo", paint: { "line-color": P.boroughLine, "line-opacity": 0.8, "line-width": w(1, 1.8) } }, before);
+    if (!m.getLayer("ov-coast"))
+      m.addLayer({ id: "ov-coast", type: "line", source: "borough", "source-layer": "geo", paint: { "line-color": P.coast, "line-width": w(0.8, 1.6) } }, before);
+    for (const l of ["ov-nta-case", "ov-nta", "ov-coast"]) if (m.getLayer(l)) { m.moveLayer(l, before); m.setLayoutProperty(l, "visibility", this.overAreas ? "visible" : "none"); }
+  }
+
   /** Repaint the areas after a mark over them came or went. */
   private areasUnder() {
     const m = this.map;
+    this.linesOver();
     this.recolor();
     for (const l of ["p-wm", "p-tc", "p-nd"]) if (m.getLayer(l)) m.setLayoutProperty(l, "visibility", this.overAreas || this.relief || this.neutral ? "none" : "visible");
     const prev = this.states;
@@ -1051,6 +1092,7 @@ export class RentMap {
             "circle-radius-transition": { duration: 0 },
           } }, m.getLayer("hov") ? "hov" : undefined);
       m.setLayoutProperty("dt", "visibility", "visible");
+      this.linesOver();
     } else if (m.getLayer("dt")) m.setLayoutProperty("dt", "visibility", "none");
     if (was !== on) this.areasUnder();
   }
@@ -1382,3 +1424,4 @@ export class RentMap {
     this.map.remove();
   }
 }
+
