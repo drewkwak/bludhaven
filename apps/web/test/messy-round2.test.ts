@@ -13,6 +13,9 @@ test("a listing's address is its street and borough (messy round 2)", () => {
   expect(listingAddress("120-55 Queens Blvd., Kew Gardens, NY 11415")).toBe("120-55 Queens Blvd, Queens");
   expect(listingAddress("200 Eastern Pkwy Ste 3, Brooklyn NY")).toBe("200 Eastern Pkwy, Brooklyn");
   expect(listingAddress("1 E 161st St, Bronx, NY 10451, USA")).toBe("1 E 161st St, Bronx");
+  // "New York" after a borough is the state, not Manhattan.
+  expect(listingAddress("2800 Victory Boulevard, Staten Island, New York")).toBe("2800 Victory Boulevard, Staten Island");
+  expect(listingAddress("10 Richmond Terrace, Staten Island, New York, NY")).toBe("10 Richmond Terrace, Staten Island");
   // Plain addresses are searched as typed.
   for (const q of ["350 5th Ave", "100 Broadway, Manhattan", "41 Seaver Way Queens", "8911 merrick blvd jamaica"])
     expect(listingAddress(q)).toBeUndefined();
