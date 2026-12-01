@@ -7,6 +7,7 @@ import {
   hhPlace,
   mergeNear,
   phoneOf,
+  sameAcross,
   scheduleOf,
   SOURCES,
   tidyName,
@@ -196,4 +197,15 @@ test("HRA back offices (referral-only, call centers) are left off the map", () =
   expect(bac.row({ ...at, name: "Transportation Unit", hours: "" })).toBeNull();
   expect(bac.row({ ...at, name: "HRA Benefits Access Center Lower Manhattan", hours: "Monday-Friday 8:30am to 5:00pm" })).not.toBeNull();
   expect(bac.row({ ...at, name: "Refugee and Immigrant Service Center", hours: "" })).not.toBeNull();
+});
+
+test("one office carried by two HRA lists shows once", () => {
+  const row = { name: "Benefits Access Center Lower Manhattan", address: "1 Centre St", lat: "40.7130", lon: "-74.0040" };
+  const snap = src("tc6u-8rnp").row({ ...row, phone: "718-555-0100" })!;
+  const bac = src("9d9t-bmk7").row({ ...row, lat: "40.7131", hours: "Monday to Friday, 8:30 AM to 5 PM" })!;
+  const other = src("9d9t-bmk7").row({ ...row, name: "Benefits Access Center Crotona", lat: "40.84" })!;
+  const out = sameAcross([{ src: 0, p: snap }, { src: 1, p: bac }, { src: 1, p: other }]);
+  expect(out.length).toBe(2);
+  expect(out[0]!.p.phone).toBe("718-555-0100");
+  expect(out[0]!.p.hours).toContain("8:30");
 });

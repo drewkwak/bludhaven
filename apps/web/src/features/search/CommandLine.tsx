@@ -1,6 +1,7 @@
 // The command line: ask in plain words, see how the question was understood as one editable line.
 // The parse line is drawn from URL state, never from the question text, so changing the year,
 // lens or layers rewrites it at once. ⌘K focuses the query from anywhere.
+import { locateMe } from "../../lib/myLocation";
 import { typedAs } from "../../lib/typed";
 import { boroughOfZip, listingAddress } from "../../lib/listing";
 import { placesTyped } from "../../lib/placeTyped";
@@ -212,7 +213,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
       const areaAt = (t: string) => {
         const pl = places ? parseQuestion(t, places).place : undefined;
         if (!pl?.center || pl.loose || !["nta", "zip", "borough"].includes(pl.kind)) return undefined;
-        return { lon: pl.center[0], lat: pl.center[1], zoom: pl.kind === "borough" ? 13 : 15 };
+        return { lon: pl.center[0], lat: pl.center[1], zoom: pl.kind === "borough" ? 13 : 15, name: pl.name };
       };
       const hereLabel = here?.ref.startsWith("bbl:") ? here.label : undefined;
       if (!helpOn) return pageLoad(await restroomHref(boot, text, hereLabel, search.z, areaAt));
@@ -629,7 +630,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
           : simple ? (stackOn ? <div role="group" aria-label="On the map" {...stylex.props(s.stack)}><StackChips refs={stackOn} nav={nav} /></div> : null) : <LensBar search={search} r={r} nav={nav} places={places} live={Object.keys(boot.root.datasets)} ev={ev} inputRef={input} here={here} drawn={drawn} />}
       </div>
       <div {...stylex.props(s.phoneBtns)}>
-        <TextButton sx={s.loc} aria-label="Use my location" onClick={() => locate(places, onPlace, setNote, input)}>Near me</TextButton>
+        <TextButton sx={s.loc} aria-label="Open the report for where I am" onClick={() => locate(places, onPlace, setNote, input)}>My area</TextButton>
         {chip}
       </div>
       <div {...stylex.props(s.meta)}>
@@ -655,9 +656,11 @@ function locate(places: Places | undefined, onPlace: (p: NonNullable<Parsed["pla
     setNote("Location is off. Type an address or neighborhood.");
     input.current?.focus();
   };
-  if (!navigator.geolocation || !places) return off();
-  navigator.geolocation.getCurrentPosition((pos) => {
-    const { longitude: x, latitude: y } = pos.coords;
+  if (!places) return off();
+  // Through the shared store, so the map marks the reader with the same dot as its own Near me.
+  void locateMe().then((at) => {
+    if (!at) return off();
+    const { lon: x, lat: y } = at;
     let best: [string, number] | undefined;
     for (const [id, t] of Object.entries(places.tract)) {
       const d = (t[3] - x) ** 2 * 0.58 + (t[4] - y) ** 2;
@@ -667,7 +670,7 @@ function locate(places: Places | undefined, onPlace: (p: NonNullable<Parsed["pla
     const t = places.tract[best[0]]!;
     setNote(null);
     onPlace({ kind: "tract", id: best[0], name: t[0], center: [t[3], t[4]] }, {});
-  }, off, { maximumAge: 600_000, timeout: 8000 });
+  });
 }
 
 const s = stylex.create({

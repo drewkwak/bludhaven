@@ -155,7 +155,7 @@ function CurbKey({
   return (
     <>
       {/* On a phone the key is one line: it shares a short map with other keys, the colors are in the
-          legend under the map, and Near me is in the top bar. */}
+          legend under the map, and My area is in the top bar. */}
       <div {...stylex.props(k.head)}>
         <span {...stylex.props(k.title, k.titleKey)}>
           <span {...stylex.props(k.wideOnly)}>Street cleaning · can I park here?</span>
