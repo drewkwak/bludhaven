@@ -7,7 +7,7 @@
 // full workspace (explore=1).
 import * as stylex from "@stylexjs/stylex";
 import { Logo } from "../brand/Logo";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
@@ -18,11 +18,20 @@ import { clearRecent, removeRecent, useRecent } from "../../lib/recent";
 import { useMoney } from "../money/useMoney";
 import { DONATE_TITLE } from "../money/config";
 import { exampleOf, type Goal } from "./goals";
+import { NOTE_EVENT, NOTE_INLINE } from "../../lib/searchNote";
 
 export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () => void; datasets: number; updated?: string; goals: Goal[] }) {
   const [text, setText] = useState("");
   // Enter on an empty box asks for something to type (QA-107).
   const [nudge, setNudge] = useState(false);
+  // What the search made of the words ("32321 isn't a New York City ZIP code."), in the flow under
+  // the box so it pushes the button down instead of covering it.
+  const [said, setSaid] = useState<string | null>(null);
+  useEffect(() => {
+    const on = (e: Event) => setSaid((e as CustomEvent<string | null>).detail);
+    addEventListener(NOTE_EVENT, on);
+    return () => removeEventListener(NOTE_EVENT, on);
+  }, []);
   const input = useRef<HTMLInputElement>(null);
   const id = useId();
   const fill = (q: string) => {
@@ -63,6 +72,7 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
             e.preventDefault();
             run();
           }}
+          {...{ [NOTE_INLINE]: "" }}
           {...stylex.props(s.form)}
         >
           <label htmlFor={id} {...stylex.props(s.label)}>
@@ -75,6 +85,7 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
             onChange={(e) => {
               setText(e.target.value);
               setNudge(false);
+              setSaid(null);
               // The command line shows its address suggestions under this box (QA-149).
               dispatchEvent(new CustomEvent("bh-type", { detail: e.target.value }));
             }}
@@ -89,6 +100,10 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
           {nudge ? (
             <p id={`${id}-nudge`} role="status" {...stylex.props(s.preview)}>
               Type one first, or pick an example below.
+            </p>
+          ) : said ? (
+            <p role="status" {...stylex.props(s.preview)}>
+              {said}
             </p>
           ) : null}
           <button type="submit" {...stylex.props(s.go)}>
