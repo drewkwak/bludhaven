@@ -619,7 +619,7 @@ function PlanCard({ q, day, onClose }: { q: PlanNear; day: DaySummary | null; on
         {count(q.distM)} m to the {q.side}
       </span>
       <span>
-        {q.status === "permitted" ? `Permit issued ${NY_DATE(`${q.since}T12:00:00`)}` : `Plans approved ${NY_DATE(`${q.since}T12:00:00`)}, no permit yet`}
+        {q.status === "permitted" ? `Permit issued ${NY_DATE(`${q.since}T12:00:00Z`)}` : `Plans approved ${NY_DATE(`${q.since}T12:00:00Z`)}, no permit yet`}
       </span>
       {day ? <span {...stylex.props(loss && s.sun)}>{loss ? `Would cost ${floorWords(loss.floor)} ${lossWords(loss.lost)} of direct sun on this day` : "Takes no direct sun from this building on this day"}</span> : null}
       <span {...stylex.props(s.cardNote)}>DOB job {q.job}. DOB does not publish a finish date; its record shows the latest filing and the owner on file.</span>

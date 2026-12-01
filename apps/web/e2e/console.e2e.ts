@@ -47,7 +47,15 @@ async function visit(page: Page, path: string, touch: boolean) {
   return [...thrown.map((e) => `uncaught: ${e}`), ...errors];
 }
 
+/**
+ * The server renders in UTC and a visitor's browser in their own zone, so a date or time formatted
+ * without a fixed zone hydrates to different text (React error #418), for New York visitors in the
+ * evening. The browser here sits at UTC+14, where nearly any timestamp falls on another day than in UTC.
+ */
+const FAR = { timezoneId: "Pacific/Kiritimati" };
+
 test.describe("no console errors on a laptop", () => {
+  test.use(FAR);
   for (const [name, path] of PAGES)
     test(name, async ({ page }) => {
       expect(await visit(page, path, false)).toEqual([]);
@@ -56,6 +64,7 @@ test.describe("no console errors on a laptop", () => {
 
 test.describe("no console errors on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test.use(FAR);
   for (const [name, path] of PAGES)
     test(name, async ({ page }) => {
       expect(await visit(page, path, true)).toEqual([]);
