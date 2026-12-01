@@ -1,4 +1,5 @@
-// City facilities (the `facilities` set): the named public and nonprofit facilities in the city's
+// City facilities by name (the `facilityplaces` set; the `facilities` points dataset holds counts by
+// area): the named public and nonprofit facilities in the city's
 // Facilities Database (NYC Open Data ji82-xba5), such as child care centers, senior centers, police
 // stations, libraries and hospitals, as points with names, filed under the database's own facility
 // types. Shared by the pipeline (writer) and the web app (reader), so it imports nothing at runtime.

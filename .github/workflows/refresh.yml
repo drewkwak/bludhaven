@@ -275,7 +275,7 @@ jobs:
         # a year, so Mondays only.
         if: ${{ !cancelled() }}
         run: |
-          if [ "$(date -u +%u)" = "1" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then bun pipeline sets:facilities; else echo "facilities: Mondays only"; fi
+          if [ "$(date -u +%u)" = "1" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then bun pipeline sets:facilityplaces; else echo "facilityplaces: Mondays only"; fi
       - name: Free help
         # sets/help.ts: HRA benefits offices, DHS drop-in centers, public libraries and live LinkNYC
         # kiosks as one set for the map's Help layer. Small pulls, so daily.

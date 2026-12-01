@@ -95,6 +95,10 @@ export const CASES: Case[] = [
   place("tell me about astoria", "place|verdict", undefined, "astoria"),
   place("what's bushwick like", "place|verdict", undefined, "bushwick"),
   place("who lives in astoria", "place", "people", "astoria"),
+  place("percentage of black people in bed stuy from 2020 to now", "place", "people", "bed stuy"),
+  place("how has the black population in harlem changed", "place", "people", "harlem"),
+  place("share of white residents in williamsburg since 2015", "place", "people", "williamsburg"),
+  place("asian population in flushing", "place", "people", "flushing"),
 
   // A measure in a place: that measure, shaded, for that place (or an answer about it).
   measure("bike lanes", "area|page|dots|rank|model", "bike", undefined, "QA-26"),

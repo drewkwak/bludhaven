@@ -264,7 +264,7 @@ export async function kindMatch(q: string, boot: Boot): Promise<KindMatch | unde
     return { source: "dcwp", key: k[0], label: k[1], gap: pinView(k[1], []).gap };
   }
   // Then the city's facilities by type ("senior centers", "day care", "police precincts").
-  const fac = boot.root.datasets.facilities ? await facilities(boot) : undefined;
+  const fac = boot.root.datasets.facilityplaces ? await facilities(boot) : undefined;
   const f = fac ? kindAsked(phrase, fac.kinds) : undefined;
   if (f) return { source: "facility", key: f[0], label: f[1] };
   const names = await loadNames(boot).catch(() => undefined);
@@ -301,7 +301,7 @@ async function bizIndex(boot: Boot) {
 let facSet: Promise<FacilitySet | undefined> | undefined;
 function facilities(boot: Boot) {
   facSet ??= (async () => {
-    const f = (await loadManifest(boot.root, boot.datasets, "facilities"))?.files;
+    const f = (await loadManifest(boot.root, boot.datasets, "facilityplaces"))?.files;
     return f?.set ? pubJson<FacilitySet>(f.set) : undefined;
   })().catch(() => {
     facSet = undefined;
