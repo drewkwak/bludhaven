@@ -20,6 +20,8 @@ import { useLotRing } from "./lotRing";
 
 const YEARS = 10;
 const COLS = "minmax(0,1fr) 64px 64px";
+/** A lot alone on its block: no Block column. */
+const COLS_ALONE = "minmax(0,1fr) 64px";
 const st = stylex.create({ end: { textAlign: "end" } });
 const per100 = (n: number, u: number) => (n * 100) / u;
 const rate = (v: number) => (v === 0 ? "0" : v < 1 ? v.toFixed(2) : v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString("en-US"));
@@ -55,7 +57,7 @@ export function LotLane({ bbl, lane, q = "", boot, ask }: { bbl: string; lane: s
       ) : `${meta.label} at ${here}`}
       lede={d === undefined ? "Reading the building's records…" : d === null ? "The building records for this block aren't published yet."
         : <>Each year's {what} on the lot from {first}, from {meta.group === "Housing code" ? "HPD" : "the city's"} records (source {meta.source}){alone ? <>. No other building with homes shares its tax block, so there is no block to compare it with{homes ? `; it has ${count(homes)} homes` : ""}.</> : <>, against the other {count(d.blockLots)} buildings with homes on the tax block ({count(d.blockUnits)} homes){homes ? `; this one has ${count(homes)}` : ""}. Per 100 homes.</>}</>}
-      note={d ? `Records, not verified events.${lane === "evict" ? " Evictions: marshal-executed, from 2017." : ""}` : undefined}
+      note={d ? `Records, not verified events.${lane === "evict" ? " Evictions: marshal-executed, from 2017." : ""}${lane === "bedbug" ? " A filing is an owner's yearly bedbug report for one building on the lot, made whether or not bedbugs were found; the apartments with bedbugs are the count inside it." : ""}` : undefined}
       next={ask ? [{ label: "Is this a good building to rent in?", go: () => ask("is this a good building to rent in") }, { label: "Does this landlord have a lot of violations?", go: () => ask("does this landlord have a lot of violations") }] : undefined}
     >
       {d ? (
@@ -66,14 +68,14 @@ export function LotLane({ bbl, lane, q = "", boot, ask }: { bbl: string; lane: s
             <Spark values={d.here} typical={homes && d.blockUnits ? d.block.map((v) => (v * homes) / d.blockUnits) : undefined} w={56} />
             <span {...stylex.props(s.cell)}><span {...stylex.props(s.val, s.strong)}>{count(d.total)}</span><span {...stylex.props(s.sub, st.end)}>in all</span></span>
           </a>
-          <div {...stylex.props(s.head)} aria-hidden="true" style={{ gridTemplateColumns: COLS }}><span /><span {...stylex.props(s.hcol)}>Here</span><span {...stylex.props(s.hcol)}>Block</span></div>
+          <div {...stylex.props(s.head)} aria-hidden="true" style={{ gridTemplateColumns: alone ? COLS_ALONE : COLS }}><span /><span {...stylex.props(s.hcol)}>Here</span>{alone ? null : <span {...stylex.props(s.hcol)}>Block</span>}</div>
           <ol {...stylex.props(s.rows)}>
             {d.years.map((y, i) => ({ y, n: d.here[i]!, b: d.block[i]! })).reverse().filter((r) => r.n > 0 || r.b > 0).map((r) => (
               <li key={r.y}>
-                <span {...stylex.props(s.row)} style={{ gridTemplateColumns: COLS }}>
+                <span {...stylex.props(s.row)} style={{ gridTemplateColumns: alone ? COLS_ALONE : COLS }}>
                   <span {...stylex.props(s.who)}><span {...stylex.props(s.name, r.n > 0 && s.strong)}>{r.y}</span><span {...stylex.props(s.sub)}>{count(r.n)} here{alone ? "" : ` · ${count(r.b)} block`}</span></span>
                   <span {...stylex.props(s.cell)}><span {...stylex.props(s.val, r.n > 0 && s.strong)}>{homes ? rate(per100(r.n, homes)) : "–"}</span></span>
-                  <span {...stylex.props(s.cell)}><span {...stylex.props(s.val)}>{d.blockUnits ? rate(per100(r.b, d.blockUnits)) : "–"}</span></span>
+                  {alone ? null : <span {...stylex.props(s.cell)}><span {...stylex.props(s.val)}>{d.blockUnits ? rate(per100(r.b, d.blockUnits)) : "–"}</span></span>}
                 </span>
               </li>
             ))}
