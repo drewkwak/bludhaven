@@ -3,6 +3,7 @@
 // lens or layers rewrites it at once. ⌘K focuses the query from anywhere.
 import { locateMe } from "../../lib/myLocation";
 import { typedAs } from "../../lib/typed";
+import { withAsked } from "../../lib/viewState";
 import { listingAddress } from "../../lib/listing";
 import { placesTyped } from "../../lib/placeTyped";
 import { inSeveralBoroughs } from "../../lib/addressTail";
@@ -193,13 +194,13 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     addRecent(text);
     // What the search does is decided in features/search/route, where the golden search list checks it.
     const d = await routeSearch(text, { boot, search, places, here, hits, active, forceAsk, progress: setNote, whereAmI: browserPosition });
-    apply(d);
+    apply(d, text);
   };
-  const apply = (d: Decision): void => {
+  const apply = (d: Decision, text: string): void => {
     if (d.track) trackQuestion(d.track.kind, d.track.text, d.track.ref);
     setNote(d.note ?? null);
     switch (d.do) {
-      case "page": return pageLoad(d.href);
+      case "page": return pageLoad(withAsked(d.href, text));
       case "ask": return onAsk(d.text);
       case "place": return onPlace(d.place, d.patch);
       case "nav":
@@ -218,7 +219,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
       case "hit": return pick(d.hit);
       case "biz": return openBiz(d.id);
       case "people":
-        if (d.landing) apply({ ...d.landing, track: undefined, note: d.note });
+        if (d.landing) apply({ ...d.landing, track: undefined, note: d.note }, text);
         return showPeople();
       case "say": return;
     }

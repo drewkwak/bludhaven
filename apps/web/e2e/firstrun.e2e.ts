@@ -89,12 +89,11 @@ test("a first visit opens on the guide: one open box, asked exactly as typed (AD
   await expect(commandLine(page)).toBeHidden();
   await expect(page.getByRole("button", { name: "Table" })).toBeHidden();
   await page.screenshot({ path: "test-results/home-guide.png" });
-  // An example fills the box with its whole question; nothing is picked ahead.
+  // A tap on an example asks its whole question at once (QA-350); the question stays editable.
   await guide.getByRole("button", { name: /^Is Bushwick safe\?/ }).click();
-  await expect(guideBox(guide)).toHaveValue("Is Bushwick safe?");
-  await guide.getByRole("button", { name: /Get the answer/ }).click();
   await expect(page).toHaveURL(/q=Is\+Bushwick\+safe/);
   await expect(guide).toBeHidden();
+  await expect(commandLine(page)).toHaveValue(/Is Bushwick safe\?/i);
 });
 
 test("whatever is typed in the guide is asked as typed, never wrapped in a template", async ({ page }) => {
@@ -142,7 +141,6 @@ test("the sunlight example opens the building's sunlight on its own, with everyt
   await open(page, "/");
   const guide = page.getByRole("region", { name: "Start here" });
   await guide.getByRole("button", { name: /^How much sun does/ }).click();
-  await guideBox(guide).press("Enter");
   await expect(page).toHaveURL(/\/b\/1009720001\?.*simple=1.*#sunlight$/);
   await expect(page.getByRole("button", { name: "Sunlight", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#sunlight")).toBeVisible();

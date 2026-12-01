@@ -12,6 +12,7 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { DossierPage, Empty, Facts, LinkList, Section, pageStyles as ps } from "../dossier/Page";
 import { NY_DATE, prettyAddress } from "../dossier/format";
 import { businessTitle } from "../../lib/businessSearch";
+import { cityRecord, sourceSets } from "./records";
 import type { BusinessView } from "./types";
 import { gradeNow, inspectionWords, isClosure, scoreBand, type GradeNow } from "./words";
 
@@ -26,6 +27,14 @@ export function BusinessPage({ v }: { v: BusinessView }) {
   const title = businessTitle(b.name);
   const address = [prettyAddress(b.address), b.boro, b.zip].filter(Boolean).join(", ");
   const g = food ? gradeNow(b.inspections!, v.actions) : null;
+  const record = cityRecord(b);
+  const idCell = record ? (
+    <a href={record.href} target="_blank" rel="noreferrer" {...stylex.props(ps.a)}>
+      {b.id}
+    </a>
+  ) : (
+    b.id
+  );
   const sources = food
     ? "DOHMH restaurant inspection results"
     : "DCWP issued licenses, inspections and consumer complaints";
@@ -55,6 +64,11 @@ export function BusinessPage({ v }: { v: BusinessView }) {
               Show on the map
             </a>
           ) : null}
+          {record ? (
+            <a href={record.href} target="_blank" rel="noreferrer" {...stylex.props(ps.action)}>
+              {record.label}
+            </a>
+          ) : null}
         </>
       }
       main={food ? <FoodMain v={v} g={g!} /> : <DcwpMain v={v} />}
@@ -77,7 +91,10 @@ export function BusinessPage({ v }: { v: BusinessView }) {
                       ] as [string, React.ReactNode],
                     ]
                   : []),
-                [food ? "DOHMH CAMIS" : "DCWP business id", b.id],
+                [
+                  food ? "DOHMH CAMIS" : "DCWP business id",
+                  idCell,
+                ] as [string, React.ReactNode],
               ]}
             />
           </Section>
@@ -132,6 +149,7 @@ export function BusinessPage({ v }: { v: BusinessView }) {
               </>
             }
           >
+            <LinkList rows={sourceSets(food).map((r) => ({ ...r, value: "↗" }))} />
             <Empty>Built {NY_DATE(v.refreshed)}.</Empty>
           </Section>
         </>

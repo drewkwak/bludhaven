@@ -34,10 +34,13 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
   }, []);
   const input = useRef<HTMLInputElement>(null);
   const id = useId();
-  const fill = (q: string) => {
+  // An example runs on a tap: a tap that only filled the box read as a dead button (QA-350). The
+  // question stays in the box, so it can be edited and asked again.
+  const ask = (q: string) => {
     setText(q);
     setNudge(false);
-    input.current?.focus();
+    setSaid(null);
+    dispatchEvent(new CustomEvent(RUN_EVENT, { detail: q }));
   };
   const recent = useRecent();
   const run = () => {
@@ -152,7 +155,7 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
             {goals.map((x) => {
               const q = exampleOf(x);
               return (
-                <button key={x.id} type="button" onClick={() => fill(q)} aria-label={`${q} (puts it in the box)`} {...stylex.props(s.goal, text === q && s.goalOn)}>
+                <button key={x.id} type="button" onClick={() => ask(q)} aria-label={q} {...stylex.props(s.goal, text === q && s.goalOn)}>
                   <span {...stylex.props(s.goalName)}>{x.tab}</span>
                   <span {...stylex.props(s.goalHint)}>{q}</span>
                 </button>
