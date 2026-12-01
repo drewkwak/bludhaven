@@ -1,6 +1,7 @@
-// Links back to the city's own published records behind a business page, so a reader can check
-// every number against the source. The rows come from NYC Open Data's public API, filtered to
-// this one business; the dataset pages describe each source in full.
+// Links back to the city's own records behind a business page, so a reader can check every number
+// against the source. A restaurant links to the Health Department's grade page; a DCWP business
+// links to its rows on NYC Open Data; the dataset pages describe each source in full.
+import type { Business } from "@bludhaven/schema/businesses";
 
 const OPEN_DATA = "https://data.cityofnewyork.us";
 
@@ -14,15 +15,33 @@ export const BUSINESS_SETS = {
 
 export const datasetUrl = (id: string) => `${OPEN_DATA}/d/${id}`;
 
+/** The Health Department's own grade page for a restaurant, found by its CAMIS. */
+export const gradePageUrl = (camis: string) =>
+  `https://a816-health.nyc.gov/ABCEatsRestaurants/#!/Search/${encodeURIComponent(camis)}`;
+
+export interface CityRecord {
+  href: string;
+  label: string;
+}
+
 /**
- * The city's published rows for one business: every DOHMH inspection row for a restaurant's
- * CAMIS, newest first, or every DCWP license row for a business id.
+ * The city's own record for one business. A restaurant opens its Health Department grade page.
+ * A DCWP business opens its published rows in the first set that holds it: licenses, then
+ * inspections, then complaints. A DCWP business id need not appear in the license set (many
+ * businesses are inspected without a license), so a set is linked only when this business has rows
+ * in it, never as a fallback that would open an empty list.
  */
-export function recordUrl(food: boolean, id: string): string {
-  const q = food
-    ? new URLSearchParams({ camis: id, $order: "inspection_date DESC" })
-    : new URLSearchParams({ business_unique_id: id });
-  return `${OPEN_DATA}/resource/${food ? BUSINESS_SETS.inspections : BUSINESS_SETS.licenses}.json?${q}`;
+export function cityRecord(
+  b: Pick<Business, "id" | "inspections" | "licenses" | "dcwp_inspections" | "complaints">,
+): CityRecord | null {
+  if (b.inspections) return { href: gradePageUrl(b.id), label: "City inspection record ↗" };
+  const rows = (set: string) =>
+    `${OPEN_DATA}/resource/${set}.json?${new URLSearchParams({ business_unique_id: b.id })}`;
+  if (b.licenses?.length) return { href: rows(BUSINESS_SETS.licenses), label: "City license record ↗" };
+  if (b.dcwp_inspections?.length)
+    return { href: rows(BUSINESS_SETS.dcwpInspections), label: "City inspection record ↗" };
+  if (b.complaints?.length) return { href: rows(BUSINESS_SETS.complaints), label: "City complaint record ↗" };
+  return null;
 }
 
 /** The datasets to list under Sources, by kind of business. */
