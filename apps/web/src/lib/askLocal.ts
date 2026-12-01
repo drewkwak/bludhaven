@@ -27,6 +27,7 @@ import { addressAt, addressesIn, namedBuilding, nearAddress, ownerOfName } from 
 import { parkHref, parkingQuestion } from "./parkAsk";
 import { restroomHref, restroomQuestion } from "./restroomAsk";
 import { middleOf, sameName } from "./tripWhere";
+import { sharedName } from "./ntaName";
 import { fromHere, judgesTrip, SUBWAY_MAP_HREF, subwayMapHref, tripEnds, tripOf, tripToOf, type Trip } from "./tripAsk";
 import { namesParam } from "./asked";
 import { pickIndicator, pickMeasure, type EhdpIndex } from "./health";
@@ -880,7 +881,10 @@ async function judgedWay(q: string, way: Trip, c: LocalCtx): Promise<{ kind: "qu
   return {
     kind: "query",
     query: {
-      op: "compare", entities: [...ntas.slice(0, 4).map((id): EntityRef => ({ kind: "nta", id })), { kind: "city", id: "nyc" }],
+      // Ends in two different neighborhoods are each their own row, side by side: read together against
+      // one typical neighborhood, their sum would overstate the way (QA-330). Parts of one place
+      // ("Astoria") are that place, judged against the city.
+      op: "compare", entities: [...ntas.slice(0, 4).map((id): EntityRef => ({ kind: "nta", id })), ...(ntas.length > 1 && !sharedName(ntas.map((id) => places.nta[id]?.[0] ?? id)) ? [] : [{ kind: "city" as const, id: "nyc" }])],
       time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures: t.measures.map(({ dataset, cat }) => (cat ? { dataset, cat } : { dataset })),
     },
   };
