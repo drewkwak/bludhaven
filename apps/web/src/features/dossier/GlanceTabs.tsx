@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import type { Glance, GroupKey } from "./glance";
 import type { Tone } from "./headlines";
 
@@ -163,7 +164,8 @@ const s = stylex.create({
     borderBottomColor: color.rule,
     backgroundColor: color.panel,
     position: "sticky",
-    top: 0,
+    // Where the whole page scrolls (a laptop, a phone), under the top bar rather than behind it.
+    top: { default: 0, [media.narrow]: layout.cmd },
     zIndex: 1,
   },
   tab: {
