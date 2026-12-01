@@ -35,6 +35,9 @@ const SHOWS = new Set([
 /** Whether the reader checks this decision (loading place names and kinds only when it does). */
 export const checks = (d: Decision) => READ_FROM_WORDS.has(d.rule);
 
+/** Decisions a typo can be behind: no reading, or a reading with a place it couldn't find. */
+const FIXES = new Set(["not-parsed", "nonsense", "map", "kind-places", "license-kind", "license-kind-places"]);
+
 const EXAMPLES = `Try a place ("Astoria"), an address, or a question like "rats in Bushwick".`;
 
 export type Rerun = (text: string) => Promise<Decision>;
@@ -42,7 +45,8 @@ export type Rerun = (text: string) => Promise<Decision>;
 export async function gate(text: string, d: Decision, plan: Plan, rerun: Rerun): Promise<Decision> {
   if (!READ_FROM_WORDS.has(d.rule)) return d;
   // "wiliamsburg rent": read as "williamsburg rent", and said so.
-  if (plan.fixed && plan.fixed !== text.toLowerCase().trim()) {
+  // Only where the steps found no reading of their own: "bike lanes" is a measure they read, not "bike lines".
+  if (plan.fixed && FIXES.has(d.rule) && plan.fixed !== text.toLowerCase().trim()) {
     const again = await rerun(plan.fixed);
     return { ...again, note: [`Read as "${plan.fixed}".`, again.note].filter(Boolean).join(" ") };
   }

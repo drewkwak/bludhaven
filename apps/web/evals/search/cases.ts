@@ -95,6 +95,7 @@ export const CASES: Case[] = [
   place("who lives in astoria", "place", "people", "astoria"),
 
   // A measure in a place: that measure, shaded, for that place (or an answer about it).
+  measure("bike lanes", "area|page|dots|rank|model", "bike", undefined, "QA-26"),
   measure("rats in bushwick", "area|verdict|compare", "rodent|311", "bushwick"),
   measure("rat complaints in bed stuy", "area|verdict|compare", "rodent|311", "bed stuy"),
   measure("noise in the east village", "area|verdict|compare", "noise|311", "east village"),

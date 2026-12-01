@@ -200,6 +200,7 @@ export function measureLines(): Line[] {
     / (noise|noisy|loud|louder|loudest|quiet|quieter|quietest) /,
     { tag: "subject", type: "measure", id: "311x", cat: "noise" },
   ]);
+  out.push([/ (bike (lanes?|routes?|paths?)|protected lanes?|lanes?) /, { tag: "subject", type: "measure", id: "bikelanes" }]);
   out.push([/ (subway stations?|stations?|stops?|trains?|lines?) /, { tag: "subject", type: "measure", id: "subway" }]);
   return out;
 }
