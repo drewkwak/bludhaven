@@ -10,7 +10,7 @@ import { help as HELP_COLOR } from "@bludhaven/ui/tokens/help";
 import type { Boot } from "../../lib/boot";
 import { boxAround, nearestHelp } from "../../lib/help";
 import { nameFromHash } from "../../lib/helpKinds";
-import { awayLabel, waysFor } from "../../lib/helpWays";
+import { awayLabel, onScreen, waysFor } from "../../lib/helpWays";
 import { HELP_KINDS } from "@bludhaven/schema/help";
 import { walkMinutes } from "../../lib/subway";
 import { CITY_LIST, day, KindChips, useHelpPoints, usePickedPlace } from "./Help";
@@ -25,18 +25,24 @@ const FIT_WITHIN = 400;
 
 export default function HelpList({
   boot,
-  at,
+  view,
   onGo,
   onFit,
 }: {
   boot: Boot;
-  /** The middle of the map; Midtown when the link didn't say. */
-  at?: [number, number];
+  /** The map's view; the list sorts from its middle (Midtown when zoomed out past a borough). */
+  view?: { lon: number; lat: number; zoom: number };
   onGo: (lon: number, lat: number) => void;
   /** Fit the map to a box [west, south, east, north]. */
   onFit?: (box: [number, number, number, number]) => void;
 }) {
   const { points, help, rr, failed } = useHelpPoints(boot);
+  // The spot the list last framed the map around. A fit that takes in the nearest few can move the
+  // map's middle far off ("shelter in the Bronx" frames the Bronx and Midtown), so while that spot
+  // is still on screen the list keeps sorting from it, not from wherever the fit left the middle.
+  const anchor = useRef<[number, number] | null>(null);
+  const mid = view && view.zoom >= 11.5 ? ([view.lon, view.lat] as [number, number]) : undefined;
+  const at = anchor.current && view && onScreen(anchor.current, view) ? anchor.current : mid;
   const kinds = useHelpKinds();
   const picked = usePickedRestroom();
   const shown = useMemo(() => (points ?? []).filter((p) => kinds.has(p.kind) && !p.small), [points, kinds]);
@@ -82,6 +88,7 @@ export default function HelpList({
     // Opened by a tap on a dot: the reader chose where to look, so the map stays put.
     if (!mine && picked != null) return;
     if (near[0]!.m <= FIT_WITHIN) return mine ? onGo(mine[0], mine[1]) : undefined;
+    if (!mine) anchor.current = pivot;
     onFit(boxAround(pivot, near.slice(0, 3).map(({ p }) => [p.lon, p.lat])));
   }, [spot, near.length, kindKey]);
   const nearMe = () => {
@@ -303,3 +310,4 @@ const s = stylex.create({
   note: { margin: 0, paddingBlock: space.s2, paddingInline: space.s6, fontSize: t.xs, color: color.fg3 },
   a: { color: color.ice, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: space.s0 },
 });
+

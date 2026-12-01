@@ -60,6 +60,8 @@ interface Source {
    */
   merge?: number;
   rank?: (r: Record<string, unknown>) => number;
+  /** After merging: the places to keep (a hospital nobody can walk into is left out). */
+  keep?: (p: HelpPlace) => boolean;
 }
 
 export const text = (v: unknown, max: number) => {
@@ -191,6 +193,13 @@ export function hhPlace(r: Record<string, unknown>): HelpPlace | null {
   });
 }
 
+/**
+ * A site someone can walk into: a community health center, or a hospital with an emergency room.
+ * A hospital FacDB lists only as a hospital, with no acute-care listing at its site, is long-term
+ * care (a specialty or nursing facility), admitted by referral.
+ */
+export const hhWalkIn = (p: HelpPlace) => p.sub !== "Public hospital" || (p.flags & HELP_FLAG.always) !== 0;
+
 export const SOURCES: Source[] = [
   { id: "tc6u-8rnp", agency: "HRA", name: "HRA SNAP centers", want: HRA_WANT, expect: 10, row: hra("SNAP center") },
   {
@@ -245,6 +254,7 @@ export const SOURCES: Source[] = [
     row: hhPlace,
     merge: 150,
     rank: (r) => (HH_CLEAN.has(str(r.type).toUpperCase()) ? 0 : 1),
+    keep: hhWalkIn,
   },
   {
     id: "xggi-kgx9",
@@ -509,7 +519,8 @@ export async function buildHelp(opts: { foodJson?: string } = {}) {
     const got = await pull(s.id, s.want, s.where ?? (() => "1=1"));
     const ranked = s.rank ? [...got.rows].sort((a, b) => s.rank!(a) - s.rank!(b)) : got.rows;
     const each = ranked.map(s.row).filter((p) => p !== null);
-    const rows = s.merge ? mergeNear(each, s.merge) : each;
+    const merged = s.merge ? mergeNear(each, s.merge) : each;
+    const rows = s.keep ? merged.filter(s.keep) : merged;
     if (rows.length < s.expect)
       throw new Error(`help: ${s.name} has ${rows.length} places, expected at least ${s.expect}`);
     const src =
