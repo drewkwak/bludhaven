@@ -13,9 +13,36 @@ import {
 } from "@bludhaven/schema/facilities";
 import { log } from "../log";
 import { openStore, publishDataset, putHashed } from "../publish/publish";
+import { config } from "../config";
 import { pull, str, type Want } from "./projects";
 
 export const FACDB = "ji82-xba5";
+/** The State Liquor Authority's active licenses (data.ny.gov), each with its premises' point. */
+export const SLA = "9s3h-dpkz";
+const SLA_WANT: Want = {
+  dba: ["dba"],
+  legal: ["legalname"],
+  type: ["description"],
+  address: ["actualaddressofpremises"],
+  city: ["city"],
+  county: ["premisescounty"],
+  geo: ["georeference"],
+};
+/** A legal name that is a company, not a person licensed in their own name. */
+const COMPANY = /\b(inc|llc|l\.l\.c|corp|corporation|co|company|ltd|lp|llp|pllc|group|enterprises?|holdings?|associates|partners|restaurant|bar|tavern|cafe|grill|pub|lounge|club|wine|liquors?|deli|market|foods?|bistro|kitchen)\b\.?/i;
+
+/** SLA rows in the database's shape: the trade name (or a company's legal name), its license kind and point. */
+export function slaRows(rows: Record<string, unknown>[]): Record<string, unknown>[] {
+  return rows.flatMap((r) => {
+    const g = r.geo as { coordinates?: [number, number] } | string | undefined;
+    const c = typeof g === "string" ? (JSON.parse(g) as { coordinates?: [number, number] }).coordinates : g?.coordinates;
+    const legal = clean(r.legal, 120);
+    const name = clean(r.dba, 120) || (COMPANY.test(legal) ? legal : "");
+    const type = clean(r.type, 60);
+    if (!c || !name || !type) return [];
+    return [{ name, type: `Liquor license: ${type}`, address: r.address, boro: r.city, lon: c[0], lat: c[1] }];
+  });
+}
 
 const WANT: Want = {
   name: ["facname"],
@@ -76,16 +103,22 @@ export function facilitySet(src: Record<string, unknown>[], asOf: string): Facil
 
 export async function buildFacilities() {
   const src = await pull(FACDB, WANT, () => "1=1");
-  const set = facilitySet(src.rows, src.stamp);
+  const sla = await pull(
+    SLA,
+    SLA_WANT,
+    (c) => `upper(trim(${c.county})) in ('KINGS','QUEENS','NEW YORK','BRONX','RICHMOND')`,
+    config.socrata.nysDomain,
+  );
+  const set = facilitySet([...src.rows, ...slaRows(sla.rows)], src.stamp);
   if (set.rows.length < 5000) throw new Error(`facilities: only ${set.rows.length} rows, expected about 30,000`);
   const store = openStore();
   const rel = await putHashed(store, "sets", "facilityplaces", "json", JSON.stringify(set));
   const v = await publishDataset(store, {
     dataset: "facilityplaces",
     refreshed_at: new Date().toISOString(),
-    source_updated_at: { facilityplaces: src.stamp },
+    source_updated_at: { facilityplaces: src.stamp, liquor_licenses: sla.stamp },
     watermark: null,
-    inputs: { facilityplaces: FACDB },
+    inputs: { facilityplaces: FACDB, liquor_licenses: SLA },
     years: {},
     breaks: {},
     cubes: {},
@@ -96,5 +129,5 @@ export async function buildFacilities() {
       summary: `${set.rows.length.toLocaleString("en-US")} facilities of ${set.kinds.length} kinds`,
     },
   });
-  log(`facilities: ${set.rows.length} in ${set.kinds.length} kinds; ${v}`);
+  log(`facilityplaces: ${set.rows.length} in ${set.kinds.length} kinds; ${v}`);
 }

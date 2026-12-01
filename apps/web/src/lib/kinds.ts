@@ -93,6 +93,8 @@ export const KIND_WORDS: [RegExp, string[]][] = [
   [/garage|parking lot/, ["parking garage", "parking lot"]],
   [/secondhand|second hand/, ["thrift", "secondhand", "second hand", "used goods"]],
   [/locksmith/, ["locksmith"]],
+  [/liquor license: (on premises|tavern|club)/, ["bar", "pub", "tavern", "nightlife"]],
+  [/liquor license: (liquor store|wine store|package)/, ["liquor store", "wine store", "wine shop"]],
   [/day ?care|child ?care/, ["daycare", "day care", "childcare", "child care", "preschool"]],
   [/senior|older adult/, ["senior center", "seniors center", "older adult center"]],
   [/police/, ["police precinct", "precinct", "police station", "station house"]],

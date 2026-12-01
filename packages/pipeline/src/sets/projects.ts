@@ -127,8 +127,8 @@ export function pageUrl(domain: string, id: string, cols: Record<string, string>
 }
 
 /** Every matching row of the chosen columns, cached by day under raw/projects/<id>/. */
-export async function pull(id: string, want: Want, where: (cols: Record<string, string>) => string) {
-  const meta = await getJson<{ rowsUpdatedAt: number; columns: { fieldName: string }[] }>(`${config.socrata.domain}/api/views/${id}.json`);
+export async function pull(id: string, want: Want, where: (cols: Record<string, string>) => string, domain = config.socrata.domain) {
+  const meta = await getJson<{ rowsUpdatedAt: number; columns: { fieldName: string }[] }>(`${domain}/api/views/${id}.json`);
   const cols = pick(want, meta.columns.map((c) => c.fieldName));
   const stamp = new Date(meta.rowsUpdatedAt * 1000).toISOString().slice(0, 10);
   const dir = paths.raw("projects", id);
@@ -140,7 +140,7 @@ export async function pull(id: string, want: Want, where: (cols: Record<string, 
   // Keyset paging: each page asks for rows past the last :id seen. Offset paging slowed with depth
   // (2 s at offset 0, 12 s at 500,000 on wvxf-dwi5), so ~60 pages of open violations used the hour.
   for (let after: string | undefined; ; ) {
-    const page = await getJson<Record<string, unknown>[]>(pageUrl(config.socrata.domain, id, cols, where(cols), after));
+    const page = await getJson<Record<string, unknown>[]>(pageUrl(domain, id, cols, where(cols), after));
     for (const r of page) rows.push(Object.fromEntries(Object.entries(r).flatMap(([k, v]) => (k.startsWith("f_") ? [[k.slice(2), v]] : []))));
     log(`projects: ${id} ${rows.length.toLocaleString()} rows so far`);
     if (page.length < PAGE) break;

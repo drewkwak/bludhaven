@@ -1,0 +1,103 @@
+// Every dataset the pipeline publishes, with the searches on the golden list (./cases.ts) that reach
+// it, or the reason no search does. A new dataset comes with its searches, so search keeps up with
+// the data: scripts/gates/search-coverage.ts (G19) fails a dataset missing here, a search named here
+// that isn't on the list, and a dataset added to the grandfathered list below.
+
+export type Coverage = { searches: string[] } | { internal: string };
+
+export const COVERAGE: Record<string, Coverage> = {
+  "311": { searches: ["311 complaints in flushing"] },
+  "311x": { searches: ["illegal parking in astoria", "heat complaints in washington heights"] },
+  acs: { searches: ["who lives in astoria", "income in bed stuy", "how many people live in astoria"] },
+  affordable: { searches: ["affordable housing in east new york"] },
+  alpr: { searches: ["license plate readers in brooklyn"] },
+  area: { searches: ["most walkable areas"] },
+  asp: { searches: ["alternate side parking", "street cleaning near stuyvesant town tomorrow"] },
+  bedbugs: { searches: ["bedbugs in bed-stuy", "bedbugs at 1 stuyvesant oval"] },
+  bikelanes: { searches: ["bike lanes"] },
+  businesses: { searches: ["smoke shops in bed-stuy", "laundromats in astoria", "car washes in queens"] },
+  cannabis: { searches: ["cannabis dispensaries in manhattan"] },
+  childcare: { searches: ["daycare in crown heights"] },
+  citibike: { searches: ["citi bike in williamsburg"] },
+  collisions: { searches: ["car crashes in midtown", "most dangerous intersections in brooklyn"] },
+  dobfilings: { searches: ["construction permits in williamsburg"] },
+  ehdp: { searches: ["greenest neighborhoods", "air quality in the south bronx"] },
+  ems: { searches: ["ambulance calls in brownsville"] },
+  energy: { searches: ["energy use in midtown"] },
+  evictions: { searches: ["evictions in the bronx", "are evictions rising in the bronx"] },
+  facilityplaces: {
+    searches: ["senior centers in the bronx", "police precincts in the bronx", "firehouses in brooklyn"],
+  },
+  grades: { searches: ["restaurants with the best grades in the east village"] },
+  help: { searches: ["food pantry near me", "free clinic in harlem", "free wifi in queens"] },
+  hpd: { searches: ["hpd violations in crown heights"] },
+  intersections: { searches: ["most dangerous intersections in brooklyn"] },
+  landlords: { searches: ["worst landlords in the bronx", "is the landlord of stuy town bad"] },
+  liquor: { searches: ["bars in the east village"] },
+  litigations: { searches: ["housing court cases in the bronx"] },
+  lotdeeds: { searches: ["when was the empire state building sold"] },
+  lotsun: { searches: ["how much sun does 1 stuyvesant oval get"] },
+  noise311: { searches: ["noise at night in bushwick", "is it loud at night in the east village"] },
+  nypd: { searches: ["crime in harlem", "is harlem dangerous", "safest neighborhood in brooklyn"] },
+  owners: { searches: ["who owns 350 5th ave", "who is the landlord of stuyvesant town"] },
+  placenames: { searches: ["grand central", "Barclays Center", "libraries near grand central"] },
+  planned: { searches: ["where is new housing being built"] },
+  rent: { searches: ["rent in astoria", "cheapest neighborhood in queens"] },
+  rentstab: { searches: ["where are rent stabilized apartments disappearing"] },
+  restaurants: { searches: ["restaurants in Astoria", "restaurants that failed inspection in astoria"] },
+  restrooms: { searches: ["public restrooms in midtown", "bathroom near union square"] },
+  rodents: { searches: ["rats in bushwick", "where are the most rats"] },
+  sales: { searches: ["sales prices in bushwick", "home prices in harlem"] },
+  schools: { searches: ["schools in park slope"] },
+  shootings: { searches: ["shootings in brownsville"] },
+  subway: { searches: ["subway stations in astoria"] },
+  subwayfacts: { searches: ["when is the next L train at Bedford Av", "atlantic av station"] },
+  trees: { searches: ["trees in park slope"] },
+  violence: { searches: ["murders in east new york"] },
+  // Read by other sets or by the app's own plumbing, never asked for by name.
+  binbbl: { internal: "BIN to lot lookup for address search" },
+  footprints: { internal: "building shapes for the 3D view" },
+  geo: { internal: "place shapes and names every search reads" },
+  lotfacts: { internal: "per-lot facts behind the building page" },
+  monthly: { internal: "monthly counts behind trend answers" },
+  places: { internal: "place list every search reads" },
+  placeviews: { internal: "precomputed place pages" },
+  pluto: { internal: "lot attributes the pipeline joins" },
+  findings: { internal: "cross-dataset findings, shown on studies" },
+  standouts: { internal: "what stands out about a place, shown on its page" },
+  around: { internal: "per-place summaries behind compare answers" },
+  pumsrent: { internal: "rent distribution behind verdicts" },
+  restaurantlists: { internal: "restaurant lists behind restaurant answers" },
+};
+
+/**
+ * Datasets published before this list existed whose searches haven't been written yet. Frozen: the
+ * gate fails if one is added, so every new dataset has its searches from the start. Take one out
+ * when its searches are on the list.
+ */
+export const GRANDFATHERED = [
+  "arrests",
+  "broadband",
+  "buildings",
+  "cofo",
+  "crimetypes",
+  "dcwp",
+  "dcwpinsp",
+  "dob",
+  "dobbisjobs",
+  "dobbispermits",
+  "dobcomplaints",
+  "dobviol",
+  "ecb",
+  "environment",
+  "fdny",
+  "hpdcomplaints",
+  "hpdopen",
+  "lotrecords",
+  "lotstatus",
+  "nycha",
+  "precincts",
+  "projects",
+  "storefronts",
+  "transit",
+] as const;
