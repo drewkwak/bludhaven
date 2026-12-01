@@ -609,7 +609,9 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     if (deep && !turnstile) track("deep");
     const ctl = (askCtl.current = new AbortController());
     askFor.current = q;
-    setAsk({ status: "asking", q, deep, steps: [] });
+    // With a built-in answer already on screen, the models work behind it: a "Reading the question"
+    // card over an answer that has loaded reads as stuck. Their answer shows when it adds something.
+    setAsk(kept ? null : { status: "asking", q, deep, steps: [] });
     const onStep = (text: string) => { if (!ctl.signal.aborted) setAsk((a) => (a?.status === "asking" && a.q === q ? { ...a, steps: [...a.steps, text] } : a)); };
     // The view the question was asked from goes with a follow-up or a "here", so the model reads which place is meant.
     askQuestion(q, (from.q || (/\b(my|this|here|our|nearby|near me)\b/i.test(q) && (from.sel.length || from.focus))) && !deep ? serializeSearch(from) : {}, ctl.signal, deep, onStep, turnstile, turnstile ? "retry" : via)
