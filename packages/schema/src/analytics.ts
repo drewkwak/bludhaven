@@ -68,6 +68,8 @@ export const EVENT_KINDS = [
   "worth",
   /** A place page or building page seen, by its neighborhood only (detail: "nta:BK0302"), with no session (ADR 0030). */
   "area",
+  /** Where a visit came from, once per page load: "ig" for the pier.nyc/ig link, or "site:<host>" for another site's link (host only, never the page). */
+  "from",
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
