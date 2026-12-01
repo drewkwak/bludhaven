@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "dataset": "nycha",
+  "version": "2026-11-28T2156Z-32909a",
+  "refreshed_at": "2026-11-28T21:56:13.357Z",
+  "source_updated_at": { "phvi-damg": "2026-10-05", "evjd-dqpz": "2025-08-18" },
+  "watermark": null,
+  "inputs": { "shapes": "raw/socrata/phvi-damg/2026-10-05.geojson", "book": "raw/socrata/evjd-dqpz/2025-08-18.json" },
+  "years": {},
+  "breaks": {},
+  "cubes": {},
+  "headline": { "developments": 216, "apartments": 53016, "population": 40734 },
+  "changes": { "kind": "publish", "summary": "NYCHA developments refreshed" },
+  "tiles": { "nycha": { "url": "tiles/nycha.21f00537/{z}/{x}/{y}.mvt", "minzoom": 9, "maxzoom": 15 } },
+  "files": { "set": "sets/nycha.f4841855.json" }
+}

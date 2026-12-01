@@ -7,7 +7,17 @@ import type { Boot } from "../../lib/boot";
 import type { Here } from "../../lib/handoff";
 import { loadManifest, type Places } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
-import { geocodeAll, looksLikeAddress, nextSteps, parseQuestion, trailingPlace, unknownPlace, zipOnly, zipTopic, type Parsed } from "../../lib/parse";
+import {
+  geocodeAll,
+  looksLikeAddress,
+  nextSteps,
+  parseQuestion,
+  trailingPlace,
+  unknownPlace,
+  zipOnly,
+  zipTopic,
+  type Parsed,
+} from "../../lib/parse";
 import { boroughList, boroughNamed, perBorough, sameAddress } from "../../lib/addressMatch";
 import { addressesIn, asksAboutAddress, namedBuilding, nearAddress, ownerOfName } from "../../lib/addresses";
 import { boroughOfZip, listingAddress } from "../../lib/listing";
@@ -26,13 +36,21 @@ import { studyAsked } from "../studies/asked";
 import { LAYER_INFO } from "@bludhaven/catalog";
 
 /** A suggestion row: an address from our index or the city's geocoder, or a page to open. */
-export interface AddressHit { id: number; label: string; lon: number; lat: number; tract: string | null; nta: string | null; bin?: string | null;
+export interface AddressHit {
+  id: number;
+  label: string;
+  lon: number;
+  lat: number;
+  tract: string | null;
+  nta: string | null;
+  bin?: string | null;
   /** A geocoder candidate offered when an address is in several boroughs: opens as itself. */
   place?: NonNullable<Parsed["place"]>;
   /** A suggestion from the city's geocoder while typing, not a "which one" pick. */
   city?: true;
   /** A page to open instead (a subway station on the Subway map). */
-  href?: string }
+  href?: string;
+}
 
 type Place = NonNullable<Parsed["place"]>;
 type Track = { kind: "parse" | "address" | "compare" | "steps"; text: string; ref?: string };
@@ -41,28 +59,29 @@ type Track = { kind: "parse" | "address" | "compare" | "steps"; text: string; re
  * What the search does. `rule` names the step that decided it, which the golden list checks, so a
  * search that starts going another way fails a test instead of reaching a reader.
  */
-export type Decision = { rule: string; track?: Track; note?: string } & (
+export type Decision = { rule: string; track?: Track; note?: string } &
   /** Open a page. */
-  | { do: "page"; href: string }
-  /** Hand the words to Ask, which answers from built-in answers or the written-answer model. */
-  | { do: "ask"; text: string }
-  /** Land on a place, with the question's view. */
-  | { do: "place"; place: Place; patch?: Partial<ViewSearch> }
-  /** Change the view; `compare` frames these points too. */
-  | { do: "nav"; patch: Partial<ViewSearch>; compare?: [number, number][] }
-  /** A measure added beside those on screen: the box empties for the next one. */
-  | { do: "stack"; patch: Partial<ViewSearch> }
-  /** Choices under the box, with a line asking which. */
-  | { do: "choose"; hits: AddressHit[]; active: number }
-  /** Open a suggestion row. */
-  | { do: "hit"; hit: AddressHit }
-  /** A business's page. */
-  | { do: "biz"; id: string }
-  /** The place's People here block, after `then` lands there. */
-  | { do: "people"; then?: Decision }
-  /** Only the line under the box: a question back, or why nothing opened. */
-  | { do: "say" }
-);
+  (
+    | { do: "page"; href: string }
+    /** Hand the words to Ask, which answers from built-in answers or the written-answer model. */
+    | { do: "ask"; text: string }
+    /** Land on a place, with the question's view. */
+    | { do: "place"; place: Place; patch?: Partial<ViewSearch> }
+    /** Change the view; `compare` frames these points too. */
+    | { do: "nav"; patch: Partial<ViewSearch>; compare?: [number, number][] }
+    /** A measure added beside those on screen: the box empties for the next one. */
+    | { do: "stack"; patch: Partial<ViewSearch> }
+    /** Choices under the box, with a line asking which. */
+    | { do: "choose"; hits: AddressHit[]; active: number }
+    /** Open a suggestion row. */
+    | { do: "hit"; hit: AddressHit }
+    /** A business's page. */
+    | { do: "biz"; id: string }
+    /** The place's People here block, after `landing` lands there. */
+    | { do: "people"; landing?: Decision }
+    /** Only the line under the box: a question back, or why nothing opened. */
+    | { do: "say" }
+  );
 
 export interface RouteEnv {
   boot: Boot;
@@ -85,7 +104,8 @@ export function refName(r: { dataset: string; cat?: string }) {
   const name = (LAYER_INFO[r.dataset as LayerId]?.name ?? r.dataset).toLowerCase();
   return r.cat ? `${name} (${r.cat.replace(/-/g, " ")})` : name;
 }
-export const listOf = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+export const listOf = (xs: string[]) =>
+  xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;
 
 /** What a typed search does. `text` is the search as sent (a follow-up already read back). */
 export async function routeSearch(input: string, env: RouteEnv): Promise<Decision> {
@@ -101,7 +121,10 @@ export async function routeSearch(input: string, env: RouteEnv): Promise<Decisio
   const helpKinds = helpKindsOf(text);
   const anyHelp = !helpKinds.length && helpAlone(text);
   const helpOn = !!boot.root.datasets.help;
-  if ((helpKinds.length || anyHelp) && (helpOn || (boot.root.datasets.restrooms && helpKinds.every((k) => k === "restrooms")))) {
+  if (
+    (helpKinds.length || anyHelp) &&
+    (helpOn || (boot.root.datasets.restrooms && helpKinds.every((k) => k === "restrooms")))
+  ) {
     progress(nearMe(text) ? "Finding where you are…" : "Finding help nearby…");
     // A neighborhood, ZIP or borough the question names, at its middle.
     const areaAt = (t: string) => {
@@ -111,12 +134,33 @@ export async function routeSearch(input: string, env: RouteEnv): Promise<Decisio
     };
     const hereLabel = here?.ref.startsWith("bbl:") ? here.label : undefined;
     const track: Track = { kind: "parse", text };
-    if (!helpOn) return { rule: "restrooms", do: "page", track, href: await restroomHref(boot, text, hereLabel, search.z, areaAt) };
-    return { rule: "help", do: "page", track, href: await helpHref(boot, text, helpKinds, { here: hereLabel, view: search.z, areaAt, whereAmI: env.whereAmI ?? (async () => undefined) }) };
+    if (!helpOn)
+      return {
+        rule: "restrooms",
+        do: "page",
+        track,
+        href: await restroomHref(boot, text, hereLabel, search.z, areaAt),
+      };
+    return {
+      rule: "help",
+      do: "page",
+      track,
+      href: await helpHref(boot, text, helpKinds, {
+        here: hereLabel,
+        view: search.z,
+        areaAt,
+        whereAmI: env.whereAmI ?? (async () => undefined),
+      }),
+    };
   }
   if (boot.root.datasets.asp && parkingQuestion(text)) {
     progress("Finding the spot…");
-    return { rule: "parking", do: "page", track: { kind: "parse", text }, href: await parkHref(boot, text, here?.ref.startsWith("bbl:") ? here.label : undefined, search.z) };
+    return {
+      rule: "parking",
+      do: "page",
+      track: { kind: "parse", text },
+      href: await parkHref(boot, text, here?.ref.startsWith("bbl:") ? here.label : undefined, search.z),
+    };
   }
   // A ranking of places by race gets Ask's built-in answer, never a ranked map (lib/people).
   if (ranksByRace(text)) return { rule: "race-rank", do: "ask", text: text.trim() };
@@ -128,8 +172,12 @@ export async function routeSearch(input: string, env: RouteEnv): Promise<Decisio
   // A building typed by its name alone ("Empire State Building", "Stuy Town", "Barclays"): its home
   // report, before a business with the same words in its name (QA-233) or the neighborhood around it.
   if (!looksLikeAddress(text) && places && boot.root.datasets.placenames) {
-    const named = await import("../../lib/buildingByName").then((m) => m.buildingTyped(text, boot, places), () => undefined);
-    if (named) return { rule: "building-name", do: "page", track: { kind: "parse", text }, href: `/b/${named.bbl}#home-report` };
+    const named = await import("../../lib/buildingByName").then(
+      (m) => m.buildingTyped(text, boot, places),
+      () => undefined,
+    );
+    if (named)
+      return { rule: "building-name", do: "page", track: { kind: "parse", text }, href: `/b/${named.bbl}#home-report` };
   }
   // A subway station typed by its name ("Flushing Main St", "Atlantic Av", "103 St 6 train"): the
   // station on the Subway map with its next trains. One name at several stations asks which. A
@@ -137,11 +185,26 @@ export async function routeSearch(input: string, env: RouteEnv): Promise<Decisio
   // Enter on a station picked from that list opens it.
   if (hits[active]?.href) return { rule: "picked", do: "hit", hit: hits[active]! };
   if (places && boot.root.datasets.subwayfacts && text.trim().split(/\s+/).length <= 7) {
-    const st = await import("../../lib/stationTyped").then((m) => m.stationAsked(text, boot, places)).catch(() => undefined);
+    const st = await import("../../lib/stationTyped")
+      .then((m) => m.stationAsked(text, boot, places))
+      .catch(() => undefined);
     if (st?.length === 1) return { rule: "station", do: "page", track: { kind: "parse", text }, href: st[0]!.href };
     if (st && st.length > 1)
-      return { rule: "station-which", do: "choose", active: 0, note: `${st.length} stations go by that name. Which one?`,
-        hits: st.map((x, i) => ({ id: -1 - i, label: x.label, lon: x.at[0], lat: x.at[1], tract: null, nta: null, href: x.href })) };
+      return {
+        rule: "station-which",
+        do: "choose",
+        active: 0,
+        note: `${st.length} stations go by that name. Which one?`,
+        hits: st.map((x, i) => ({
+          id: -1 - i,
+          label: x.label,
+          lon: x.at[0],
+          lat: x.at[1],
+          tract: null,
+          nta: null,
+          href: x.href,
+        })),
+      };
   }
   // A place typed part way or in a spelling the parser doesn't know ("bedford-stuy"), sent before its
   // row was chosen: that place, the row the list puts first.
@@ -152,9 +215,18 @@ export async function routeSearch(input: string, env: RouteEnv): Promise<Decisio
   // A corner ("1st and 17th", "Atlantic and Flatbush"): the map around it, from the corner table.
   // Never two places ("Williamsburg and Bushwick") or a question with a measure in it.
   // Short on both sides and not a question, so "is it safe at night" never reads as a corner.
-  const two = !looksLikeAddress(text) && places && !/[?]|^\s*(is|are|can|how|what|where|which|who|why|when|show|compare)\b/i.test(text)
-    ? (await import("../../lib/corner")).cornerOf(text)?.filter((x) => x.trim().split(/\s+/).length <= 4) : undefined;
-  if (two?.length === 2 && places && !two.every((x) => parseQuestion(x, places).place) && !parseQuestion(text, places).patch.layers) {
+  const two =
+    !looksLikeAddress(text) &&
+    places &&
+    !/[?]|^\s*(is|are|can|how|what|where|which|who|why|when|show|compare)\b/i.test(text)
+      ? (await import("../../lib/corner")).cornerOf(text)?.filter((x) => x.trim().split(/\s+/).length <= 4)
+      : undefined;
+  if (
+    two?.length === 2 &&
+    places &&
+    !two.every((x) => parseQuestion(x, places).place) &&
+    !parseQuestion(text, places).patch.layers
+  ) {
     const m = await import("../../lib/corner").catch(() => undefined);
     const c = m ? await m.cornerTyped(boot, text).catch(() => undefined) : undefined;
     const { nearestTract } = await import("../../lib/namedPlaces");
@@ -165,29 +237,66 @@ export async function routeSearch(input: string, env: RouteEnv): Promise<Decisio
     };
     if (c && "which" in c) {
       // The same corner in two boroughs: pick one, as for an address in two boroughs (89 E 42nd St).
-      return { rule: "corner-which", do: "choose", active: -1, note: `${c.label} is in ${boroughList(c.which.map((w) => w.boro))}. Which one?`,
-        hits: c.which.map((w, i) => ({ id: -1 - i, label: `${c.label}, ${w.boro}`, lon: w.lon, lat: w.lat, tract: null, nta: null, place: at(`${c.label}, ${w.boro}`, w.lon, w.lat) })) };
+      return {
+        rule: "corner-which",
+        do: "choose",
+        active: -1,
+        note: `${c.label} is in ${boroughList(c.which.map((w) => w.boro))}. Which one?`,
+        hits: c.which.map((w, i) => ({
+          id: -1 - i,
+          label: `${c.label}, ${w.boro}`,
+          lon: w.lon,
+          lat: w.lat,
+          tract: null,
+          nta: null,
+          place: at(`${c.label}, ${w.boro}`, w.lon, w.lat),
+        })),
+      };
     }
     if (c) {
       const p = at(`${c.spot.label}, ${BORO_LABEL[c.spot.boro] ?? ""}`.replace(/, $/, ""), c.spot.lon, c.spot.lat);
-      return { rule: "corner", do: "place", track: { kind: "parse", text, ref: p.id ? `tract:${p.id}` : undefined }, place: p, patch: { q: text } };
+      return {
+        rule: "corner",
+        do: "place",
+        track: { kind: "parse", text, ref: p.id ? `tract:${p.id}` : undefined },
+        place: p,
+        patch: { q: text },
+      };
     }
     // Shaped like two streets but not a corner the city lists: say so, never send it to Ask,
     // whose daily limit would greet a first search (QA round 68c).
-    if (m?.streetShaped(two)) return { rule: "corner-unknown", do: "say", note: `We couldn't find the corner of ${two[0]!.trim()} and ${two[1]!.trim()}. Check both street names, or add the borough.` };
+    if (m?.streetShaped(two))
+      return {
+        rule: "corner-unknown",
+        do: "say",
+        note: `We couldn't find the corner of ${two[0]!.trim()} and ${two[1]!.trim()}. Check both street names, or add the borough.`,
+      };
   }
   // A measure around an address ("rat complaints near 350 5th Ave"): the measure, for the census
   // tract the address is in, selected the same as a picked address (QA-198). The text stays as typed.
   // A list or a shape the map can't show ("failing restaurants near …") goes on to Ask, which keeps
   // the address too (lib/askLocal), and so does an address in two boroughs, which Ask asks about.
   const around = places ? nearAddress(text) : undefined;
-  const listed = around && places ? (await import("../../lib/questions")).asksFirst(around.rest, parseQuestion(around.rest, places), boot.root.datasets) : false;
+  const listed =
+    around && places
+      ? (await import("../../lib/questions")).asksFirst(
+          around.rest,
+          parseQuestion(around.rest, places),
+          boot.root.datasets,
+        )
+      : false;
   if (around && places && !listed) {
     const spot = await tractAt(around.address, text, places).catch(() => undefined);
     if (spot === "which") return { rule: "near-address-which", do: "ask", text: text.trim() };
     const p = spot ? parseQuestion(around.rest, places, spot) : undefined;
     if (spot && p?.understood && !p.compare && !measuresAsked(p))
-      return { rule: "near-address", do: "place", track: { kind: "parse", text, ref: `tract:${spot.id}` }, place: placeOf(p, spot) ?? spot, patch: { ...p.patch, q: text } };
+      return {
+        rule: "near-address",
+        do: "place",
+        track: { kind: "parse", text, ref: `tract:${spot.id}` },
+        place: placeOf(p, spot) ?? spot,
+        patch: { ...p.patch, q: text },
+      };
   }
   // A question about addresses ("compare 350 5th Ave with 1 Stuyvesant Oval", "who owns 1 Broadway")
   // goes to Ask, which finds the buildings (lib/askLocal): not the address search, not the map parse.
@@ -198,13 +307,20 @@ export async function routeSearch(input: string, env: RouteEnv): Promise<Decisio
   if (listing) text = listing;
   const inPlace = places ? addressInPlace(text, places) : undefined;
   if (inPlace) text = inPlace;
-  if ((forceAsk && !looksLikeAddress(text)) || asksAboutAddress(text) || namedBuilding(text) || ownerOfName(text)) return { rule: forceAsk ? "forced" : "about-address", do: "ask", text: text.trim() };
+  if ((forceAsk && !looksLikeAddress(text)) || asksAboutAddress(text) || namedBuilding(text) || ownerOfName(text))
+    return { rule: forceAsk ? "forced" : "about-address", do: "ask", text: text.trim() };
   // A ZIP code alone ("10001", "zip 10001") opens its page.
   const zip = zipOnly(text);
   if (zip) {
     // A ZIP for one building or for post office boxes (10118 is the Empire State Building's) has no area of its own.
-    if (places?.zip && !places.zip[zip] && boroughOfZip(zip)) return { rule: "zip-building", do: "say", note: `${zip} is a single-building or PO box ZIP. Type the street address.` };
-    if (places?.zip && !places.zip[zip]) return { rule: "zip-unknown", do: "say", note: `${zip} isn't a New York City ZIP code.` };
+    if (places?.zip && !places.zip[zip] && boroughOfZip(zip))
+      return {
+        rule: "zip-building",
+        do: "say",
+        note: `${zip} is a single-building or PO box ZIP. Type the street address.`,
+      };
+    if (places?.zip && !places.zip[zip])
+      return { rule: "zip-unknown", do: "say", note: `${zip} isn't a New York City ZIP code.` };
     return { rule: "zip", do: "page", track: { kind: "parse", text, ref: `zip:${zip}` }, href: `/z/${zip}` };
   }
   // A ZIP code with a topic ("11211 rent", "rent in 11211"): that ZIP, with that topic. Without this,
@@ -214,8 +330,13 @@ export async function routeSearch(input: string, env: RouteEnv): Promise<Decisio
     const p = parseQuestion(zt.rest, places);
     if (!p.understood || p.place || p.compare) return { rule: "zip-topic-ask", do: "ask", text: text.trim() };
     const c = places?.zip?.[zt.zip];
-    return { rule: "zip-topic", do: "nav", track: { kind: "parse", text, ref: `zip:${zt.zip}` }, patch: { ...p.patch, q: text, level: "zip", sel: [`zip:${zt.zip}`] },
-      ...(c ? { compare: [c as [number, number]] } : {}) };
+    return {
+      rule: "zip-topic",
+      do: "nav",
+      track: { kind: "parse", text, ref: `zip:${zt.zip}` },
+      patch: { ...p.patch, q: text, level: "zip", sel: [`zip:${zt.zip}`] },
+      ...(c ? { compare: [c as [number, number]] } : {}),
+    };
   }
   if (looksLikeAddress(text)) {
     const shown = hits[active];
@@ -227,7 +348,10 @@ export async function routeSearch(input: string, env: RouteEnv): Promise<Decisio
     // Our own address index first (the suggestion on screen, or one fetched when Enter came first).
     const own = await fetch(`/api/v1/search?v=3&q=${encodeURIComponent(text)}`)
       .then((r) => (r.ok ? (r.json() as Promise<{ data?: AddressHit[] }>) : { data: [] }))
-      .then((j) => j.data?.[0], () => undefined);
+      .then(
+        (j) => j.data?.[0],
+        () => undefined,
+      );
     const boro = boroughNamed(text);
     const geo = own && boro ? [] : await geocodeAll(text).catch(() => []);
     const found = perBorough(geo.filter((c) => sameAddress(text, c.house, c.street) && (!boro || c.borough === boro)));
@@ -245,19 +369,53 @@ export async function routeSearch(input: string, env: RouteEnv): Promise<Decisio
       // A slip in the street ("350 Fith Ave"): the closest addresses to pick from, never opened as if found.
       const near = await fetch(`/api/v1/search?v=3&fuzzy=1&q=${encodeURIComponent(text)}`)
         .then((r) => (r.ok ? (r.json() as Promise<{ data?: AddressHit[] }>) : { data: [] }))
-        .then((j) => j.data ?? [], () => [] as AddressHit[]);
-      if (near.length) return { rule: "address-fuzzy", do: "choose", track, hits: near, active: -1, note: `We couldn't find ${typed} exactly. Did you mean one of these?` };
-      return { rule: "address-unknown", do: "say", track, note: `No match for ${typed}. Check the number and street, or add the borough.` };
+        .then(
+          (j) => j.data ?? [],
+          () => [] as AddressHit[],
+        );
+      if (near.length)
+        return {
+          rule: "address-fuzzy",
+          do: "choose",
+          track,
+          hits: near,
+          active: -1,
+          note: `We couldn't find ${typed} exactly. Did you mean one of these?`,
+        };
+      return {
+        rule: "address-unknown",
+        do: "say",
+        track,
+        note: `No match for ${typed}. Check the number and street, or add the borough.`,
+      };
     }
     if (!asked && (own || found.length > 1)) {
       // The same address in several boroughs: ask which, with each one to pick.
       // Manhattan's first: of two "89 E 42nd St", the one people mean is usually Grand Central (QA re-test 61).
       const first = (l: string) => (/\b(Manhattan|New York)\b/.test(l) ? 0 : 1);
       const ownBoro = own?.label.match(/, (Manhattan|Brooklyn|Queens|Bronx|Staten Island)\b/)?.[1];
-      const boros = own ? [ownBoro ?? "one borough", ...elsewhere.map((c) => c.borough ?? "")] : found.map((c) => c.borough ?? "");
-      return { rule: "address-which", do: "choose", track, active: 0, note: `There's a ${typed} in ${boroughList([...boros].sort((a, b) => first(a) - first(b)))}. Which one?`,
-        hits: [...(own ? [own] : []), ...(own ? elsewhere : found).map((c, i) => ({ id: -1 - i, label: `${c.place.name.replace(/, NY, USA$/, "").replace(/\b[A-Z]{2,}\b/g, (w) => w[0] + w.slice(1).toLowerCase())}${c.borough && !c.place.name.includes(c.borough) ? ` (${c.borough})` : ""}`,
-          lon: c.place.center[0], lat: c.place.center[1], tract: null, nta: null, place: c.place }))].sort((a, b) => first(a.label) - first(b.label)) };
+      const boros = own
+        ? [ownBoro ?? "one borough", ...elsewhere.map((c) => c.borough ?? "")]
+        : found.map((c) => c.borough ?? "");
+      return {
+        rule: "address-which",
+        do: "choose",
+        track,
+        active: 0,
+        note: `There's a ${typed} in ${boroughList([...boros].sort((a, b) => first(a) - first(b)))}. Which one?`,
+        hits: [
+          ...(own ? [own] : []),
+          ...(own ? elsewhere : found).map((c, i) => ({
+            id: -1 - i,
+            label: `${c.place.name.replace(/, NY, USA$/, "").replace(/\b[A-Z]{2,}\b/g, (w) => w[0] + w.slice(1).toLowerCase())}${c.borough && !c.place.name.includes(c.borough) ? ` (${c.borough})` : ""}`,
+            lon: c.place.center[0],
+            lat: c.place.center[1],
+            tract: null,
+            nta: null,
+            place: c.place,
+          })),
+        ].sort((a, b) => first(a.label) - first(b.label)),
+      };
     }
     if (!asked) {
       const a = found[0]!.place;
@@ -269,15 +427,42 @@ export async function routeSearch(input: string, env: RouteEnv): Promise<Decisio
   const p = parseQuestion(text, places, shown);
   // "Who lives here", "ethnic makeup": the place's People here block (census race and origin).
   if (CENSUS_RE.test(text) && !Object.keys(p.patch).length) {
-    const named = p.place && p.place.kind !== "address" && p.place.kind !== "borough" ? `${p.place.kind}:${p.place.id}` : undefined;
-    const open = named ?? (search.sel.length === 1 ? search.sel[0] : search.focus?.startsWith("nta:") && !search.focus.includes("+") && !measuresOf(search.query) ? search.focus : undefined);
-    if (!named && !open && !measuresOf(search.query)) return { rule: "people-which", do: "say", note: `Which place? Pick one on the map, or type a neighborhood, like "who lives in Astoria".` };
+    const named =
+      p.place && p.place.kind !== "address" && p.place.kind !== "borough" ? `${p.place.kind}:${p.place.id}` : undefined;
+    const open =
+      named ??
+      (search.sel.length === 1
+        ? search.sel[0]
+        : search.focus?.startsWith("nta:") && !search.focus.includes("+") && !measuresOf(search.query)
+          ? search.focus
+          : undefined);
+    if (!named && !open && !measuresOf(search.query))
+      return {
+        rule: "people-which",
+        do: "say",
+        note: `Which place? Pick one on the map, or type a neighborhood, like "who lives in Astoria".`,
+      };
     const track: Track = { kind: "parse", text };
     // A neighborhood of several NTAs ("Astoria") is a focus, not one selection (QA-159).
-    if (named?.startsWith("nta:") && named.includes("+")) return { rule: "people", do: "people", track, then: { rule: "people", do: "place", place: p.place!, patch: { q: text } } };
+    if (named?.startsWith("nta:") && named.includes("+"))
+      return {
+        rule: "people",
+        do: "people",
+        track,
+        landing: { rule: "people", do: "place", place: p.place!, patch: { q: text } },
+      };
     if (open && (named || !search.sel.length)) {
       const [kind] = open.split(":") as [string];
-      return { rule: "people", do: "people", track, then: { rule: "people", do: "nav", patch: { sel: [open], level: kind === "nta" ? "nta" : kind === "zip" ? "zip" : "tract", q: text } } };
+      return {
+        rule: "people",
+        do: "people",
+        track,
+        landing: {
+          rule: "people",
+          do: "nav",
+          patch: { sel: [open], level: kind === "nta" ? "nta" : kind === "zip" ? "zip" : "tract", q: text },
+        },
+      };
     }
     return { rule: "people", do: "people", track };
   }
@@ -285,7 +470,9 @@ export async function routeSearch(input: string, env: RouteEnv): Promise<Decisio
   // the Bronx"): the places themselves, as numbered dots with a card each (lib/kindPlaces), when the
   // words name no measure the map draws.
   if (!p.compare && !p.patch.layers?.some((l) => l !== "boro" && l !== "rent")) {
-    const k = await import("../../lib/kindPlaces").then((m) => (m.kindWords(text) ? m.kindMatch(text, boot) : undefined)).catch(() => undefined);
+    const k = await import("../../lib/kindPlaces")
+      .then((m) => (m.kindWords(text) ? m.kindMatch(text, boot) : undefined))
+      .catch(() => undefined);
     if (k) return { rule: "kind-places", do: "ask", text: text.trim() };
   }
   // A kind of business ("smoke shops in Bed-Stuy", "laundromats"): its licensed businesses as dots,
@@ -300,13 +487,18 @@ export async function routeSearch(input: string, env: RouteEnv): Promise<Decisio
     const kind = await (async () => {
       const f = (await bizFiles.manifest())?.files;
       if (!f?.index || !f.kinds) return undefined;
-      const [{ kindAsked }, index, names] = await Promise.all([import("../../lib/kinds"), pubJson<BusinessIndex>(f.index), import("../../lib/namedPlaces")]);
+      const [{ kindAsked }, index, names] = await Promise.all([
+        import("../../lib/kinds"),
+        pubJson<BusinessIndex>(f.index),
+        import("../../lib/namedPlaces"),
+      ]);
       // A place's name beats a kind word inside it: "Queensbridge Houses" is never auction houses (QA-228).
       const nameIndex = await names.loadNames(boot).catch(() => undefined);
       return kindAsked(nameIndex ? names.withoutNames(text, nameIndex) : text, index.kinds);
     })().catch(() => undefined);
     // In an area ("laundromats in Astoria"): the places themselves as numbered dots with cards (lib/kindPlaces).
-    if (kind && (p.place || /\b(near|around|close to)\b/i.test(text))) return { rule: "license-kind-places", do: "ask", text: text.trim() };
+    if (kind && (p.place || /\b(near|around|close to)\b/i.test(text)))
+      return { rule: "license-kind-places", do: "ask", text: text.trim() };
     if (kind) {
       const patch = { layers: ["dcwp", "boro"] as LayerId[], cat: kind[0], q: text };
       if (p.place) return { rule: "license-kind", do: "place", track: { kind: "parse", text }, place: p.place, patch };
@@ -319,14 +511,22 @@ export async function routeSearch(input: string, env: RouteEnv): Promise<Decisio
   // Building" its building page, "Breukelen Houses" the map around it (QA-233, QA-237). Never a business
   // whose name starts with it ("Empire State Building And Home Repairs", a Bronx contractor).
   // A place only guessed from one shared word ("Washington" of Washington Heights) doesn't stop a whole name (QA-288).
-  const whole = (!p.place || p.place.loose) && !p.compare && places ? await import("../../lib/namedPlaces").then((m) => m.wholeName(text, boot)).catch(() => undefined) : undefined;
+  const whole =
+    (!p.place || p.place.loose) && !p.compare && places
+      ? await import("../../lib/namedPlaces").then((m) => m.wholeName(text, boot)).catch(() => undefined)
+      : undefined;
   if (whole) {
-    if (whole.b != null) return { rule: "place-name", do: "page", track: { kind: "parse", text }, href: `/b/${whole.b}` };
+    if (whole.b != null)
+      return { rule: "place-name", do: "page", track: { kind: "parse", text }, href: `/b/${whole.b}` };
     const found = await namedSpot(text, boot, places!).catch(() => undefined);
-    if (found) return { rule: "place-name", do: "place", track: { kind: "parse", text }, place: found.spot, patch: { q: text } };
+    if (found)
+      return { rule: "place-name", do: "place", track: { kind: "parse", text }, place: found.spot, patch: { q: text } };
   }
   if (!p.place && !p.compare) {
-    const biz = await import("./BusinessList").then((m) => m.nameMatch(text, bizFiles, p.understood), () => null);
+    const biz = await import("./BusinessList").then(
+      (m) => m.nameMatch(text, bizFiles, p.understood),
+      () => null,
+    );
     if (biz && "id" in biz) return { rule: "business", do: "biz", track: { kind: "parse", text }, id: biz.id };
     // "Which of its locations?" only when the words aren't a question the map answers: "noise complaints"
     // is the 311 measure, not a pick among Noise NYC Inc.'s two shops.
@@ -336,21 +536,51 @@ export async function routeSearch(input: string, env: RouteEnv): Promise<Decisio
   if (first) return { rule: "asks-first", do: "ask", text: text.trim() };
   if (p.compare) {
     // "Astoria vs Long Island City": the neighborhoods side by side, the same as shift-clicking them.
-    return { rule: "compare", do: "nav", track: { kind: "compare", text }, patch: { ...p.patch, q: text, level: "nta", sel: p.compare.map((x) => `nta:${x.id}`) }, compare: p.compare.map((x) => x.center) };
+    return {
+      rule: "compare",
+      do: "nav",
+      track: { kind: "compare", text },
+      patch: { ...p.patch, q: text, level: "nta", sel: p.compare.map((x) => `nta:${x.id}`) },
+      compare: p.compare.map((x) => x.center),
+    };
   }
   // Another measure for the place on the map is added beside the one there (lib/stack).
   const stacked = stackOnto(search, p, (t) => places?.tract[t]?.[1]);
-  if (stacked && "full" in stacked) return { rule: "stack-full", do: "say", note: `Four searches is the most at once. Take one off with its ×, or Start over.` };
+  if (stacked && "full" in stacked)
+    return {
+      rule: "stack-full",
+      do: "say",
+      note: `Four searches is the most at once. Take one off with its ×, or Start over.`,
+    };
   if (stacked) {
     // Never dropped without a word: past the cap, say which ones aren't on.
-    return { rule: "stack", do: "stack", track: { kind: "parse", text }, patch: { query: relateQuery(stacked.refs), focus: stacked.focus, sel: [], q: text, rank: undefined },
-      ...(stacked.dropped ? { note: `Four at most: ${listOf(stacked.dropped.map(refName))} ${stacked.dropped.length === 1 ? "isn't" : "aren't"} on.` } : {}) };
+    return {
+      rule: "stack",
+      do: "stack",
+      track: { kind: "parse", text },
+      patch: { query: relateQuery(stacked.refs), focus: stacked.focus, sel: [], q: text, rank: undefined },
+      ...(stacked.dropped
+        ? {
+            note: `Four at most: ${listOf(stacked.dropped.map(refName))} ${stacked.dropped.length === 1 ? "isn't" : "aren't"} on.`,
+          }
+        : {}),
+    };
   }
   const steps = nextSteps(p, search.steps, /\b(rent|rents|price|prices|cost|change|rose)\b/i.test(text));
   if (steps) {
     // A step builds on the questions before it, so it keeps the steps and starts the rest over.
-    return { rule: "steps", do: "nav", track: { kind: "steps", text }, patch: { steps, q: text, ...(p.patch.lens ? { lens: p.patch.lens } : { lens: "amount" as const }),
-      ...(p.patch.dollars ? { dollars: p.patch.dollars } : {}), level: "tract" } };
+    return {
+      rule: "steps",
+      do: "nav",
+      track: { kind: "steps", text },
+      patch: {
+        steps,
+        q: text,
+        ...(p.patch.lens ? { lens: p.patch.lens } : { lens: "amount" as const }),
+        ...(p.patch.dollars ? { dollars: p.patch.dollars } : {}),
+        level: "tract",
+      },
+    };
   }
   if (!p.understood) {
     // Keyboard mashing ("asdfgh") is no question: say so, with what the box reads, and no written answer.
@@ -358,7 +588,14 @@ export async function routeSearch(input: string, env: RouteEnv): Promise<Decisio
     if (!p.place && isNonsense(text)) return { rule: "nonsense", do: "say", note: NONSENSE_NOTE };
     return { rule: "not-parsed", do: "ask", text: text.trim() };
   }
-  const track: Track = { kind: "parse", text, ref: p.place && ["tract", "nta", "zip", "borough"].includes(p.place.kind) ? `${p.place.kind}:${p.place.id}` : undefined };
+  const track: Track = {
+    kind: "parse",
+    text,
+    ref:
+      p.place && ["tract", "nta", "zip", "borough"].includes(p.place.kind)
+        ? `${p.place.kind}:${p.place.id}`
+        : undefined,
+  };
   // A new question replaces the view: nothing from an earlier question lingers (lib/viewState).
   // With a place, the question and the place are one step in history.
   // Several measures with no neighborhood to line them up in (a borough, the city): the first is on
@@ -378,10 +615,17 @@ export async function routeSearch(input: string, env: RouteEnv): Promise<Decisio
     const asked = `${named!.rest} ${found!.extra}`.replace(/[?.!\s]+$/, "").trim();
     const qs = await import("../../lib/questions");
     const inHood = `${asked} in ${hood}`;
-    if (asked && qs.asksFirst(inHood, parseQuestion(inHood, places), boot.root.datasets)) return { rule: "named-place-ask", do: "ask", text: text.trim() };
+    if (asked && qs.asksFirst(inHood, parseQuestion(inHood, places), boot.root.datasets))
+      return { rule: "named-place-ask", do: "ask", text: text.trim() };
   }
   if (spot && there?.understood && !there.compare && !measuresAsked(there))
-    return { rule: "named-place", do: "place", track: { kind: "parse", text, ref: `tract:${spot.id}` }, place: placeOf(there, spot) ?? spot, patch: { ...there.patch, q: text } };
+    return {
+      rule: "named-place",
+      do: "place",
+      track: { kind: "parse", text, ref: `tract:${spot.id}` },
+      place: placeOf(there, spot) ?? spot,
+      patch: { ...there.patch, q: text },
+    };
   const several = measuresAsked(p);
   // A measure asked with no place named is about the place on screen (QA-156): "rats" with Astoria
   // selected is Astoria's rats, so the next measure stacks there instead of the city starting over.
@@ -390,22 +634,40 @@ export async function routeSearch(input: string, env: RouteEnv): Promise<Decisio
   const lost = at ? undefined : unknownPlace(text, p);
   const note = several
     ? `Showing ${refName(several[0]!)} only. For several, name one place: "${several.map(refName).join(", ")} in Astoria".`
-    : lost ? `Unknown place "${lost}". Showing the whole city.` : undefined;
-  if (at) return { rule: "map", do: "place", track, place: at, patch: { ...p.patch, q: text }, ...(note ? { note } : {}) };
+    : lost
+      ? `Unknown place "${lost}". Showing the whole city.`
+      : undefined;
+  if (at)
+    return { rule: "map", do: "place", track, place: at, patch: { ...p.patch, q: text }, ...(note ? { note } : {}) };
   return { rule: "map", do: "nav", track, patch: { ...p.patch, q: text }, ...(note ? { note } : {}) };
 }
 
-const BORO_LABEL: Record<number, string> = { 1: "Manhattan", 2: "Bronx", 3: "Brooklyn", 4: "Queens", 5: "Staten Island" };
+const BORO_LABEL: Record<number, string> = {
+  1: "Manhattan",
+  2: "Bronx",
+  3: "Brooklyn",
+  4: "Queens",
+  5: "Staten Island",
+};
 
 /** The census tract a place known by its name is in, as a place the map selects, named by that place. */
-async function namedSpot(name: string, boot: Boot, places: Places): Promise<{ spot: Place; extra: string } | undefined> {
+async function namedSpot(
+  name: string,
+  boot: Boot,
+  places: Places,
+): Promise<{ spot: Place; extra: string } | undefined> {
   const m = await import("../../lib/namedPlaces");
   const index = await m.loadNames(boot);
   const lead = index ? m.findLeading(name, index) : undefined;
   const p = lead?.place;
   const tract = p ? await m.tractOfName(p, boot, places) : undefined;
   const t = tract ? places.tract[tract] : undefined;
-  return p && tract && t ? { spot: { kind: "tract", id: tract, name: `${t[0]}, ${t[2]} (around ${p.n})`, center: [t[3], t[4]] }, extra: lead!.extra } : undefined;
+  return p && tract && t
+    ? {
+        spot: { kind: "tract", id: tract, name: `${t[0]}, ${t[2]} (around ${p.n})`, center: [t[3], t[4]] },
+        extra: lead!.extra,
+      }
+    : undefined;
 }
 
 /**
@@ -414,11 +676,14 @@ async function namedSpot(name: string, boot: Boot, places: Places): Promise<{ sp
  */
 async function tractAt(address: string, text: string, places: Places): Promise<Place | "which" | undefined> {
   const boro = boroughNamed(text.slice(text.toLowerCase().indexOf(address.toLowerCase())));
-  if (!boro && (await (await import("../../lib/building")).boroughsOfAddress(address).catch(() => [])).length > 1) return "which";
+  if (!boro && (await (await import("../../lib/building")).boroughsOfAddress(address).catch(() => [])).length > 1)
+    return "which";
   const r = await fetch(`/api/v1/search?v=3&q=${encodeURIComponent(boro ? `${address}, ${boro}` : address)}`);
   if (!r.ok) return undefined;
   const hit = ((await r.json()) as { data?: { tract?: string | null; label?: string }[] }).data?.[0];
   const t = hit?.tract ? places.tract[hit.tract] : undefined;
   // Named by the address it was asked around, so the answer says which one it read (QA-200).
-  return hit?.tract && t ? { kind: "tract", id: hit.tract, name: `${t[0]}, ${t[2]} (around ${hit.label ?? address})`, center: [t[3], t[4]] } : undefined;
+  return hit?.tract && t
+    ? { kind: "tract", id: hit.tract, name: `${t[0]}, ${t[2]} (around ${hit.label ?? address})`, center: [t[3], t[4]] }
+    : undefined;
 }

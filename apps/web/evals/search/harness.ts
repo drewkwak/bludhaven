@@ -7,20 +7,33 @@ import { DEFAULT_SEARCH, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../src/lib/boot";
 import type { Places } from "../../src/lib/data";
 
-export interface Env { boot: Boot; places: Places }
+export interface Env {
+  boot: Boot;
+  places: Places;
+}
 /** Paths a run asked for that the folder doesn't hold: the fixture needs them. */
 export const missing = new Set<string>();
+/** Paths a run read: what a committed fixture must hold. */
+export const used = new Set<string>();
 /** Address index answers by the address typed, lower case: what /api/v1/search returns first. */
-export type Addresses = Record<string, { id: number; label: string; lon: number; lat: number; tract: string | null; nta: string | null; bin?: string | null }>;
+export type Addresses = Record<
+  string,
+  { id: number; label: string; lon: number; lat: number; tract: string | null; nta: string | null; bin?: string | null }
+>;
 
 export function stubFetch(pubDir: string, addresses: Addresses = {}) {
-  const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json" } });
+  const json = (v: unknown, status = 200) =>
+    new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json" } });
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const u = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     if (u.startsWith("/pub/")) {
       const path = decodeURIComponent(u.slice(5).split("?")[0]!);
       const f = join(pubDir, path);
-      if (!existsSync(f)) { missing.add(path); return new Response("", { status: 404 }); }
+      if (!existsSync(f)) {
+        missing.add(path);
+        return new Response("", { status: 404 });
+      }
+      used.add(path);
       return new Response(readFileSync(f));
     }
     if (u.startsWith("/api/v1/search")) {

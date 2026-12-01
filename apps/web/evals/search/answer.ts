@@ -13,8 +13,30 @@ import { freshSearch } from "./harness";
  * need: asks for the building or place it needs · model: left to the written-answer model ·
  * say: any other line under the box.
  */
-export type Kind = "building" | "place" | "area" | "dots" | "help" | "rank" | "compare" | "trend" | "verdict" | "page" | "choose" | "unread" | "dont-have" | "need" | "model" | "say";
-export interface Got { kind: Kind; subject?: string; place?: string; rule: string; local?: string }
+export type Kind =
+  | "building"
+  | "place"
+  | "area"
+  | "dots"
+  | "help"
+  | "rank"
+  | "compare"
+  | "trend"
+  | "verdict"
+  | "page"
+  | "choose"
+  | "unread"
+  | "dont-have"
+  | "need"
+  | "model"
+  | "say";
+export interface Got {
+  kind: Kind;
+  subject?: string;
+  place?: string;
+  rule: string;
+  local?: string;
+}
 
 const DOTS = new Set(["kinds", "restaurants", "violence", "alpr", "crimetypes"]);
 export function ofQuery(q: Query): Omit<Got, "rule"> {
@@ -28,7 +50,8 @@ export function ofQuery(q: Query): Omit<Got, "rule"> {
   if (q.op === "records" && ds && DOTS.has(ds)) return { kind: "dots", subject, place };
   if (q.op === "rank") return { kind: "rank", subject, place };
   if (q.op === "trend") return { kind: "trend", subject, place };
-  if (q.op === "compare") return { kind: e.length === 1 || subject?.includes("verdict") ? "verdict" : "compare", subject, place };
+  if (q.op === "compare")
+    return { kind: e.length === 1 || subject?.includes("verdict") ? "verdict" : "compare", subject, place };
   return { kind: "area", subject, place };
 }
 
@@ -37,7 +60,8 @@ export function ofHref(href: string): Omit<Got, "rule"> {
   if (href.startsWith("/z/")) return { kind: "place", place: `zip:${href.slice(3, 8)}` };
   const u = new URL(href, "http://x");
   const layers = u.searchParams.get("layers") ?? "";
-  if (/\bhelp\b|restrooms/.test(layers)) return { kind: "help", subject: `help:${u.hash.replace(/^#hk=/, "") || "all"}` };
+  if (/\bhelp\b|restrooms/.test(layers))
+    return { kind: "help", subject: `help:${u.hash.replace(/^#hk=/, "") || "all"}` };
   if (/\basp\b/.test(layers) || /subway|trafficcams/.test(layers)) return { kind: "page", subject: layers };
   const focus = u.searchParams.get("focus") ?? undefined;
   if (layers) return { kind: "area", subject: layers.split(",")[0], place: focus };
@@ -50,20 +74,35 @@ export async function answerOf(text: string, env: Env): Promise<Got> {
   const d: Decision = await routeSearch(text, { boot: env.boot, places: env.places, search, hits: [], active: 0 });
   const rule = d.rule;
   switch (d.do) {
-    case "page": return { rule, ...ofHref(d.href) };
-    case "hit": return { rule, kind: d.hit.href ? "page" : "building" };
-    case "biz": return { rule, kind: "building", subject: `biz:${d.id}` };
-    case "choose": return { rule, kind: "choose" };
-    case "people": return { rule, kind: "place", subject: "people" };
-    case "say": return { rule, kind: rule === "nonsense" ? "unread" : "say" };
-    case "stack": return { rule, kind: "area" };
-    case "place": case "nav": {
+    case "page":
+      return { rule, ...ofHref(d.href) };
+    case "hit":
+      return { rule, kind: d.hit.href ? "page" : "building" };
+    case "biz":
+      return { rule, kind: "building", subject: `biz:${d.id}` };
+    case "choose":
+      return { rule, kind: "choose" };
+    case "people":
+      return { rule, kind: "place", subject: "people" };
+    case "say":
+      return { rule, kind: rule === "nonsense" ? "unread" : "say" };
+    case "stack":
+      return { rule, kind: "area" };
+    case "place":
+    case "nav": {
       const patch = d.patch ?? {};
       const layers = (patch.layers ?? []).filter((l) => l !== "boro");
       const place = d.do === "place" ? placeRef(d.place) : patch.sel?.join("|");
-      if (d.do === "nav" && d.compare && (patch.sel?.length ?? 0) > 1) return { rule, kind: "compare", subject: layers[0], place };
+      if (d.do === "nav" && d.compare && (patch.sel?.length ?? 0) > 1)
+        return { rule, kind: "compare", subject: layers[0], place };
       if (layers[0] === "dcwp" && patch.cat) return { rule, kind: "dots", subject: `dcwp:${patch.cat}`, place };
-      if (layers.length || patch.query) return { rule, kind: "area", subject: layers[0] ? `${layers[0]}${patch.cat ? `:${patch.cat}` : ""}` : "query", place };
+      if (layers.length || patch.query)
+        return {
+          rule,
+          kind: "area",
+          subject: layers[0] ? `${layers[0]}${patch.cat ? `:${patch.cat}` : ""}` : "query",
+          place,
+        };
       // No measure: the map's own, rent. With no place either, that is the citywide rent map shown
       // for words it didn't read, the fallback this list exists to catch.
       if (!place) return { rule, kind: "area", subject: "rent(fallback)" };
@@ -71,7 +110,14 @@ export async function answerOf(text: string, env: Env): Promise<Got> {
     }
     case "ask": {
       const { localRoute } = await import("../../src/lib/askLocal");
-      const r = await localRoute(d.text, { search, boot: env.boot, routes: { "/compare": 1 } as never, onStep: () => {} } as never).catch((e) => { return { kind: "error" as const, e: String(e) }; });
+      const r = await localRoute(d.text, {
+        search,
+        boot: env.boot,
+        routes: { "/compare": 1 } as never,
+        onStep: () => {},
+      } as never).catch((e) => {
+        return { kind: "error" as const, e: String(e) };
+      });
       if (!r) return { rule, kind: "model" };
       if (r.kind === "error") return { rule, kind: "model", local: r.e };
       if (r.kind === "href") return { rule, local: "href", ...ofHref(r.href) };

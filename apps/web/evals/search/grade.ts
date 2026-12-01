@@ -11,7 +11,13 @@ const CLAIMS = new Set(["building", "place", "area", "dots", "help", "rank", "co
 const HONEST = new Set(["unread", "dont-have", "need", "choose"]);
 
 export type Outcome = "right" | "wrong" | "honest" | "model" | "other";
-export interface Graded { c: Case; got: Got; outcome: Outcome; why?: string; half: "dev" | "held" }
+export interface Graded {
+  c: Case;
+  got: Got;
+  outcome: Outcome;
+  why?: string;
+  half: "dev" | "held";
+}
 
 /** The dev half or the held-out half, by a hash of the words (stable as cases are added). */
 export function half(q: string): "dev" | "held" {
@@ -30,15 +36,22 @@ export function grade(c: Case, got: Got, env: Env): Graded {
   const want = c.want.split("|");
   const base = { c, got, half: half(c.q) };
   if (want.includes(got.kind)) {
-    if (c.about && !new RegExp(c.about, "i").test(`${got.subject ?? ""} ${got.place ?? ""}`)) return { ...base, outcome: CLAIMS.has(got.kind) ? "wrong" : "other", why: `about ${got.subject ?? "nothing"}, wanted /${c.about}/` };
+    if (c.about && !new RegExp(c.about, "i").test(`${got.subject ?? ""} ${got.place ?? ""}`))
+      return {
+        ...base,
+        outcome: CLAIMS.has(got.kind) ? "wrong" : "other",
+        why: `about ${got.subject ?? "nothing"}, wanted /${c.about}/`,
+      };
     if (c.at && CLAIMS.has(got.kind) && got.kind !== "help" && got.kind !== "page") {
       const ids = placeIds(c.at, env);
-      if (!got.place || !ids.some((id) => got.place!.includes(id))) return { ...base, outcome: "wrong", why: `at ${got.place ?? "nowhere"}, wanted ${c.at}` };
+      if (!got.place || !ids.some((id) => got.place!.includes(id)))
+        return { ...base, outcome: "wrong", why: `at ${got.place ?? "nowhere"}, wanted ${c.at}` };
     }
     return { ...base, outcome: HONEST.has(got.kind) ? "honest" : "right" };
   }
   if (got.kind === "model") return { ...base, outcome: "model", why: "left to the model" };
-  if (CLAIMS.has(got.kind)) return { ...base, outcome: "wrong", why: `showed ${got.kind} ${got.subject ?? ""}, wanted ${c.want}` };
+  if (CLAIMS.has(got.kind))
+    return { ...base, outcome: "wrong", why: `showed ${got.kind} ${got.subject ?? ""}, wanted ${c.want}` };
   if (HONEST.has(got.kind)) return { ...base, outcome: "honest", why: `said ${got.kind}, wanted ${c.want}` };
   return { ...base, outcome: "other", why: `said ${got.kind} (${got.rule}), wanted ${c.want}` };
 }
@@ -54,6 +67,6 @@ export function score(gs: Graded[]) {
     model: k("model") / n,
     other: k("other") / n,
     // Of the searches it didn't answer right, how many it was honest about (not wrong, not a dead end).
-    graceful: (k("honest") / Math.max(1, n - k("right"))),
+    graceful: k("honest") / Math.max(1, n - k("right")),
   };
 }

@@ -9,9 +9,18 @@
 //
 // Each case is in the dev half or the held-out half by a hash of its words (split.ts), so a design
 // tuned on the dev half is graded on searches it never saw.
-export interface Case { q: string; want: string; about?: string; at?: string; group: string; src?: string }
+export interface Case {
+  q: string;
+  want: string;
+  about?: string;
+  at?: string;
+  group: string;
+  src?: string;
+}
 
-const c = (group: string) => (q: string, want: string, about?: string, at?: string, src?: string): Case => ({ q, want, about, at, group, src });
+const c =
+  (group: string) =>
+  (q: string, want: string, about?: string, at?: string, src?: string): Case => ({ q, want, about, at, group, src });
 
 const building = c("building");
 const place = c("place");
@@ -120,7 +129,7 @@ export const CASES: Case[] = [
   measure("energy use in midtown", "area|verdict|compare", "energy", "midtown"),
 
   // A kind of place in a place: the places as dots with a card each.
-  kind("cafe in bed stuy", "dots", "restaurant|coffee|cafe", "bed stuy", "Andrew"),
+  kind("cafe in bed stuy", "dots", "restaurant|coffee|cafe", "bed stuy", "QA"),
   kind("cafes in bed stuy", "dots", "restaurant|coffee|cafe", "bed stuy"),
   kind("coffee shops in williamsburg", "dots", "restaurant|coffee|cafe", "williamsburg"),
   kind("restaurants in Astoria", "dots", "restaurant", "astoria", "QA-323"),
