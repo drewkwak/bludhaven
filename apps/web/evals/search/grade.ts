@@ -36,7 +36,8 @@ export function grade(c: Case, got: Got, env: Env): Graded {
   const want = c.want.split("|");
   const base = { c, got, half: half(c.q) };
   if (want.includes(got.kind)) {
-    if (c.about && !new RegExp(c.about, "i").test(`${got.subject ?? ""} ${got.place ?? ""}`))
+    // Saying it has no data, or couldn't read the search, needs no subject.
+    if (c.about && !HONEST.has(got.kind) && !new RegExp(c.about, "i").test(`${got.subject ?? ""} ${got.place ?? ""}`))
       return {
         ...base,
         outcome: CLAIMS.has(got.kind) ? "wrong" : "other",

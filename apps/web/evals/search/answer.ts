@@ -93,7 +93,7 @@ export async function answerOf(text: string, env: Env): Promise<Got> {
       };
     }
     case "say":
-      return { rule, kind: rule === "nonsense" ? "unread" : "say" };
+      return { rule, kind: rule === "nonsense" || rule === "unread" ? "unread" : rule === "dont-have" || rule === "unread-part" ? "dont-have" : "say" };
     case "stack":
       return { rule, kind: "area" };
     case "place":

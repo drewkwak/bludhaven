@@ -250,6 +250,10 @@ export function readPlan(text: string, ctx: ReadContext): Plan {
     else if (sense.tag === "place" && !places.includes(sense.name)) places.push(sense.name);
   }
   // A number alone is part of an address or a ZIP, which other steps read; one with letters ("8th") too.
+  // A word many place names share ("nail", "community", "dog") reads as part of a kind of place, as
+  // the place-name kinds do (lib/kindPlaces); a word in none of them ("tattoo") stays unread.
+  const common = ctx.names ? nameWords(ctx.names) : undefined;
+  for (const w of words) if (!w.sense && common?.has(w.w)) w.sense = { tag: "head" };
   const unread = words.filter((w) => !w.sense && !/\d/.test(w.w)).map((w) => w.w);
   const empty =
     !subjects.length &&
@@ -258,6 +262,19 @@ export function readPlan(text: string, ctx: ReadContext): Plan {
     !asks.length &&
     words.every((w) => !w.sense || ["greet", "filler", "rel", "head"].includes(w.sense.tag));
   return { words, subjects, asks, places, gaps, unread, empty, ...(fixed ? { fixed } : {}) };
+}
+
+const NAME_WORDS_MIN = 3;
+const nameWordSets = new WeakMap<NameIndex, Set<string>>();
+/** Words in at least a few place names, lower case. */
+function nameWords(names: NameIndex): Set<string> {
+  let out = nameWordSets.get(names);
+  if (out) return out;
+  const n = new Map<string, number>();
+  for (const key of names.keys()) for (const w of new Set(key.toLowerCase().split(" "))) if (w.length >= 3) n.set(w, (n.get(w) ?? 0) + 1);
+  out = new Set([...n].filter(([, c]) => c >= NAME_WORDS_MIN).flatMap(([w]) => [w, `${w}s`, `${w}es`]));
+  nameWordSets.set(names, out);
+  return out;
 }
 
 /** The search as the reader read it, without the words it couldn't: what to offer instead. */

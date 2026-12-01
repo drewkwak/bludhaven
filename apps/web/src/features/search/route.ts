@@ -107,8 +107,33 @@ export function refName(r: { dataset: string; cat?: string }) {
 export const listOf = (xs: string[]) =>
   xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;
 
-/** What a typed search does. `text` is the search as sent (a follow-up already read back). */
+/**
+ * What a typed search does. `text` is the search as sent (a follow-up already read back). The steps
+ * below decide; the reader (lib/plan) then checks a decision drawn from the words against what it
+ * could read (./gate), so a word it couldn't read is said back instead of drawn as if read.
+ */
 export async function routeSearch(input: string, env: RouteEnv): Promise<Decision> {
+  const d = await decide(input, env);
+  const { gate, checks } = await import("./gate");
+  if (!checks(d)) return d;
+  const plan = await planOf(input, env).catch(() => undefined);
+  return plan ? gate(input, d, plan, (t) => decide(t, env)) : d;
+}
+
+/** The reader's reading of a search, with the place names and business kinds that are published. */
+async function planOf(text: string, env: RouteEnv) {
+  const [{ readPlan }, names] = await Promise.all([
+    import("../../lib/plan/read"),
+    import("../../lib/namedPlaces").then((m) => m.loadNames(env.boot)).catch(() => undefined),
+  ]);
+  const f = env.boot.root.datasets.businesses
+    ? (await loadManifest(env.boot.root, env.boot.datasets, "businesses").catch(() => undefined))?.files
+    : undefined;
+  const kinds = f?.index ? (await pubJson<BusinessIndex>(f.index).catch(() => undefined))?.kinds : undefined;
+  return readPlan(text, { places: env.places, names, kinds });
+}
+
+async function decide(input: string, env: RouteEnv): Promise<Decision> {
   const { boot, search, places, here, hits, active, forceAsk, progress = () => {} } = env;
   let text = input;
   const bizFiles = { manifest: () => loadManifest(boot.root, boot.datasets, "businesses"), read: pubJson };

@@ -93,6 +93,7 @@ export const KIND_WORDS: [RegExp, string[]][] = [
   [/garage|parking lot/, ["parking garage", "parking lot"]],
   [/secondhand|second hand/, ["thrift", "secondhand", "second hand", "used goods"]],
   [/locksmith/, ["locksmith"]],
+  [/salon|barber/, ["nail salon", "hair salon", "beauty salon", "barber", "barbershop", "barber shop", "nails", "haircut"]],
   [/scale|weigh/, ["scale"]],
   [/home improvement/, ["contractor", "home improvement"]],
   [/employment agency/, ["employment agency", "job agency", "staffing"]],

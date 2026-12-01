@@ -57,7 +57,7 @@ export const GAPS: Line[] = [
     { tag: "gap", id: "pets", what: "pet policies", near: "rent in {place}" },
   ],
   [
-    / (apartments? (for rent|available|listings?)|listings?|for rent|open houses?|units? available|available apartments?) /,
+    / ((apartments?|units?|rooms?|places|homes?|houses?|studios?|condos?) (for rent|for sale|available)|listings?|open houses?|available apartments?) /,
     { tag: "gap", id: "listings", what: "apartment listings", near: "rent in {place}" },
   ],
   [
@@ -134,7 +134,7 @@ export const RELS: Line[] = [
 /** Words that carry nothing a search needs. */
 export const FILLER: Line[] = [
   [
-    / (the|a|an|and|any|some|all|every|each|please|pls|plz|whats|what|whos|who|how|why|when|which|i|im|we|you|your|it|its|they|them|their|there|is|are|was|were|be|been|can|could|would|should|will|do|does|did|have|has|had|get|got|give|tell|know|want|wanna|need|looking|look|like|just|really|very|so|also|too|much|many|lot|lots|of|to|for|on|at|in|me|my|our|us|this|that|these|those|than|then|if|or|and|but|not|no|yes|any|anything|something|stuff|things?|area|areas|neighborhood|neighborhoods|neighbourhood|neighbourhoods|hood|place|places|part|parts|city|town|nyc|new york|new york city|ny|people|one|ones|good|great|bad|nice|okay|ok|go|going|around|nearby|near|close|closest|nearest|right|now|currently|exactly|data|number|numbers|kind|type|level|levels|rate|rates|map) /,
+    / (the|a|an|and|any|some|all|every|each|please|pls|plz|whats|what|whos|who|how|why|when|which|i|im|we|you|your|it|its|they|them|their|there|is|are|was|were|be|been|can|could|would|should|will|do|does|did|have|has|had|get|got|give|tell|know|want|wanna|need|looking|look|like|just|really|very|so|also|too|much|many|lot|lots|of|to|for|on|at|in|me|my|our|us|this|that|these|those|than|then|if|or|and|but|not|no|yes|any|anything|something|stuff|things?|area|areas|neighborhood|neighborhoods|neighbourhood|neighbourhoods|hood|place|places|part|parts|city|town|nyc|new york|new york city|ny|people|one|ones|good|great|bad|nice|okay|ok|go|going|around|nearby|near|close|closest|nearest|right|now|currently|exactly|data|number|numbers|kind|type|level|levels|rate|rates|map|north|south|east|west|central|upper|lower|downtown|uptown|use|usage|public|local|big|small|open|free|car|cars|vehicles?) /,
     { tag: "filler" },
   ],
 ];
