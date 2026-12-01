@@ -137,3 +137,10 @@ test("a place found by one of its words is named as typed (QA re-test 76)", () =
 test("a written address is the place, not a neighborhood guessed from one of its words", () => {
   expect(placeOf("has anyone at 1 Stuyvesant Oval complained about no heat this winter?", places)).toBe("1 Stuyvesant Oval");
 });
+
+describe("a written address after 'at' is the place, not a corner (QA-347)", () => {
+  test("a lane follow-up keeps the address alone", () => {
+    expect(placeOf("any evictions at 350 5th ave", places)).toBe("350 5th ave");
+    expect(placeOf("broadway & wall st", places)).toBe("broadway & wall st");
+  });
+});

@@ -126,8 +126,11 @@ export function turnOf(text: string): { kind: string; once: boolean; said: strin
 /** The place a question was asked about, by the name a question can name it by. */
 export function placeOf(q: string, places: Places | undefined): string | undefined {
   // A corner ("Broadway & Wall St") is the place, not a neighborhood that shares a street's name (QA-277).
+  // A written address is not a corner's street: "any evictions at 1 Stuyvesant Oval" names the address.
+  const typed = addressesIn(q, 1)[0]?.toLowerCase();
   const corner = cornerOf(q);
-  if (corner && streetShaped(corner)) return `${corner[0].trim()} & ${corner[1].trim()}`;
+  if (corner && streetShaped(corner) && !(typed && corner.some((c) => c.toLowerCase().includes(typed))))
+    return `${corner[0].trim()} & ${corner[1].trim()}`;
   q = notHere(q) || q;
   const parsed = parseQuestion(q, places);
   const p = parsed.place;

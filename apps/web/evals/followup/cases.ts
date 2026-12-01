@@ -154,6 +154,7 @@ export const FOLLOW_CASES: FollowCase[] = [
   topic("is 350 5th ave a good building to rent in", "any bedbugs?", "building", "lane-bedbug"),
   topic("is 350 5th ave a good building to rent in", "what about rats", "building", "rats|rodent"),
   ask("350 5th ave", "how many evictions", "building", "lane-evict"),
+  topic("any evictions at 350 5th ave", "any bedbugs?", "building", "lane-bedbug"),
   fresh("smoke shops in harlem", "failing restaurants in astoria", "dots", "restaurants:failing", "astoria"),
   fresh("rent in harlem", "smoke shops in bushwick", "dots", "tobacco", "bushwick"),
   unread("restaurants in harlem", "which ones are bussin", "unread|dont-have|model"),

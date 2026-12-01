@@ -2,6 +2,7 @@
 // a chain named in full. Apart from the suggestion list's component, so the search router reads it
 // without loading any styles.
 import type { DatasetManifest } from "@bludhaven/schema";
+import { nameWords } from "@bludhaven/schema/businesses";
 import { businessTitle, searchBusinesses } from "./businessSearch";
 
 export interface BusinessFiles {
@@ -40,12 +41,22 @@ const QUESTION =
  * so only a business named in full, with no words of its name left over, takes it from the map. "311"
  * alone is not a name for 311 Parking Corp. (QA-212).
  */
+/** One location of a chain, to pick from the list the "which one" line names. */
+export interface Branch {
+  id: string;
+  /** Its name and where it is, as the list shows it: "Sugarfish, 33 E 20th St, Manhattan". */
+  label: string;
+}
+
+/** Locations listed for a chain named in full: enough to pick from; a longer chain needs a street. */
+const LISTED = 12;
+
 export async function nameMatch(
   q: string,
   files: BusinessFiles,
   understood = false,
-): Promise<{ id: string } | { which: string } | null> {
-  const top = searchBusinesses(q, files.manifest, cached(files), 1).then((h) => {
+): Promise<{ id: string } | { which: string; branches: Branch[] } | null> {
+  const top = searchBusinesses(q, files.manifest, cached(files), LISTED * 2).then((h) => {
     const b = h[0];
     if (!b) return null;
     // A question ("is it noisy", "where can I eat") opens a business only by its whole name, so a
@@ -53,11 +64,18 @@ export async function nameMatch(
     if ((QUESTION.test(q) || understood) && b.rest > 0) return null;
     if (b.whole) return { id: b.id };
     // "Which location?" only when the name is typed in full: "help" is no pick of "Help Desk Inc" (QA-326).
-    return b.named && b.rest === 0 && b.branches > 1
-      ? {
-          which: `${businessTitle(b.name)} has ${b.branches} locations. Pick one from the list, or add a street or borough.`,
-        }
-      : null;
+    if (!(b.named && b.rest === 0 && b.branches > 1)) return null;
+    // The line names a list, so the list goes with it: every location under that name, to pick from.
+    const key = sameName(b.name);
+    const branches = h.filter((x) => sameName(x.name) === key).slice(0, LISTED).map(({ id, name, sub }) => ({ id, label: sub ? `${businessTitle(name)}, ${sub.split(", ").map(businessTitle).join(", ")}` : businessTitle(name) }));
+    const more = b.branches > branches.length;
+    return {
+      which: `${businessTitle(b.name)} has ${b.branches} locations. ${more ? `The first ${branches.length} are listed; add a street or borough for the rest.` : "Which one?"}`,
+      branches,
+    };
   });
   return Promise.race([top, new Promise<null>((done) => setTimeout(() => done(null), 2000))]);
 }
+
+/** A name as the chain count reads it (lib/businessSearch): its words. */
+const sameName = (n: string) => nameWords(n).join(" ");
