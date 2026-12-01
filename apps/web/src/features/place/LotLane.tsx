@@ -75,7 +75,7 @@ export function LotLane({ bbl, lane, q = "", boot, ask }: { bbl: string; lane: s
           </a>
           <div {...stylex.props(s.head)} aria-hidden="true" style={{ gridTemplateColumns: alone ? COLS_ALONE : COLS }}><span /><span {...stylex.props(s.hcol)}>Here</span>{alone ? null : <span {...stylex.props(s.hcol)}>Block</span>}</div>
           <ol {...stylex.props(s.rows)}>
-            {d.years.map((y, i) => ({ y, n: d.here[i]!, b: d.block[i]! })).reverse().filter((r) => r.n > 0 || r.b > 0).map((r) => (
+            {d.years.map((y, i) => ({ y, n: d.here[i]!, b: d.block[i]! })).filter((r, i, all) => all.slice(0, i + 1).some((x) => x.n > 0 || x.b > 0)).reverse().map((r) => (
               <li key={r.y}>
                 <span {...stylex.props(s.row)} style={{ gridTemplateColumns: alone ? COLS_ALONE : COLS }}>
                   <span {...stylex.props(s.who)}><span {...stylex.props(s.name, r.n > 0 && s.strong)}>{r.y}</span><span {...stylex.props(s.sub)}>{count(r.n)} here{alone ? "" : ` · ${count(r.b)} block`}</span></span>
