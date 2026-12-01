@@ -401,9 +401,7 @@ const s = stylex.create({
     margin: 0,
     marginBottom: space.s3,
     paddingBlock: space.s2,
-    borderTopWidth: "1px",
-    borderTopStyle: "solid",
-    borderTopColor: color.rule,
+    // Only a rule below: the header's own rule sits just above, and a second one read as a doubled line.
     borderBottomWidth: "1px",
     borderBottomStyle: "solid",
     borderBottomColor: color.rule,
