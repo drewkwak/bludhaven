@@ -6,6 +6,8 @@ describe("kind of place in an area", () => {
   test("reads the kind from the words before the place", () => {
     expect(kindWords("laundromats in Astoria")).toEqual(["laundromats"]);
     expect(kindWords("where are the public libraries near Grand Central")).toEqual(["libraries"]);
+    // A kind's everyday name with no plural.
+    expect(kindWords("daycare in Crown Heights")).toEqual(["daycare"]);
     expect(kindWords("a pharmacy near me")).toEqual(["pharmacy"]);
     expect(kindWords("parks in the Bronx")).toEqual(["parks"]);
   });

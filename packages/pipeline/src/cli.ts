@@ -45,6 +45,7 @@ const commands: Record<string, () => Promise<unknown>> = {
   "sets:broadband": async () => (await import("./sets/broadband")).buildBroadband({ accept: args.includes("--accept"), ...(args.includes("--from") ? { from: args[args.indexOf("--from") + 1] } : {}) }),
   "sets:planned": async () => (await import("./sets/planned")).buildPlanned(),
   "sets:help": async () => (await import("./sets/help")).buildHelp({ foodJson: args.includes("--food-json") ? args[args.indexOf("--food-json") + 1] : undefined }),
+  "sets:facilities": async () => (await import("./sets/facilities")).buildFacilities(),
   "sets:restrooms": async () => (await import("./sets/restrooms")).buildRestrooms({ json: args.includes("--json") ? args[args.indexOf("--json") + 1] : undefined, asOf: args.includes("--as-of") ? args[args.indexOf("--as-of") + 1] : undefined }),
   "sets:asp": async () => (await import("./sets/asp")).buildAsp({ accept: args.includes("--accept"), csv: args.includes("--csv") ? args[args.indexOf("--csv") + 1] : undefined }),
   "sets:lotsun": async () => // Exits once published, so nothing left over can hold the process open.
