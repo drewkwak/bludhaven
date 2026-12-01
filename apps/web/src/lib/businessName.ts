@@ -67,7 +67,7 @@ export async function nameMatch(
     if (!(b.named && b.rest === 0 && b.branches > 1)) return null;
     // The line names a list, so the list goes with it: every location under that name, to pick from.
     const key = sameName(b.name);
-    const branches = h.filter((x) => sameName(x.name) === key).slice(0, LISTED).map(({ id, name, sub }) => ({ id, label: sub ? `${businessTitle(name)}, ${businessTitle(sub)}` : businessTitle(name) }));
+    const branches = h.filter((x) => sameName(x.name) === key).slice(0, LISTED).map(({ id, name, sub }) => ({ id, label: sub ? `${businessTitle(name)}, ${sub.split(", ").map(businessTitle).join(", ")}` : businessTitle(name) }));
     const more = b.branches > branches.length;
     return {
       which: `${businessTitle(b.name)} has ${b.branches} locations. ${more ? `The first ${branches.length} are listed; add a street or borough for the rest.` : "Which one?"}`,
