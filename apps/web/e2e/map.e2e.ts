@@ -19,3 +19,11 @@ test("the timeline and lens chips change the view through the URL", async ({ pag
   await expect(page.getByText(/Faded where the survey's margin is wide/)).toBeVisible();
   await expect(page).toHaveScreenshot("rent-amount-2015.png");
 });
+
+test("the rent map's notes (top-coded, no estimate) show only when rent is drawn", async ({ page }) => {
+  await open(page, "/?layers=subwaymap%2Cboro");
+  await expect(page.getByText("Subway").first()).toBeVisible();
+  await expect(page.getByText(/^(Lined|Hatched):/)).toHaveCount(0);
+  await open(page, "/?layers=rent%2Cboro%2Csubwaymap");
+  await expect(page.getByText(/^Hatched:/)).toBeVisible();
+});
