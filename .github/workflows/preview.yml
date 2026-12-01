@@ -1,0 +1,86 @@
+# A browser link for every pull request, before it merges: the PR's app is deployed as its own Worker
+# (bludhaven-web-pr-<n> on workers.dev, built by scripts/deploy/preview-config.ts) on staging's data,
+# database, tile and share-image Workers, and the link goes in one PR comment that each push updates.
+# noindex like staging. The Worker is deleted when the PR closes.
+#
+# Only for branches in this repository: a fork's PR gets no secrets, so it is skipped. Set the
+# repository variable PR_PREVIEWS=off to stop making previews.
+name: preview
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, closed]
+concurrency: { group: "preview-${{ github.event.pull_request.number }}", cancel-in-progress: true }
+permissions: { contents: read, pull-requests: write, issues: write }
+env:
+  PR: ${{ github.event.pull_request.number }}
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+  WRANGLER_SEND_METRICS: "false"
+jobs:
+  deploy:
+    if: >-
+      github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository &&
+      vars.R2_BUCKET != '' && vars.PR_PREVIEWS != 'off'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      R2_BUCKET: ${{ vars.R2_BUCKET }}
+      D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID }}
+      D1_DATABASE_NAME: ${{ vars.D1_DATABASE_NAME }}
+      AI_GATEWAY: ${{ vars.AI_GATEWAY }}
+      OG_WORKER: ${{ vars.OG_WORKER }}
+      # Staging's tile and share-image Workers; the app Worker is renamed by preview-config.ts.
+      WORKER_SUFFIX: ${{ vars.WORKER_SUFFIX || '-staging' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: 1.3.8 }
+      - run: bun install --frozen-lockfile
+      - name: Write the preview's Wrangler config
+        run: bun run setup && bun scripts/deploy/preview-config.ts "$PR"
+      - name: Build the app
+        run: bun run --cwd apps/web routes && bun run build
+        env: { WRANGLER_CONFIG: wrangler.local.jsonc }
+      - name: Deploy the preview Worker
+        id: web
+        working-directory: apps/web
+        run: |
+          bunx wrangler deploy -c dist/server/wrangler.json --message "$GITHUB_SHA" | tee deploy.log
+          url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
+          test -n "$url" || { echo "::error::no workers.dev address in the deploy output"; exit 1; }
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Wait for it to answer
+        env: { URL: "${{ steps.web.outputs.url }}" }
+        run: |
+          # A new workers.dev Worker can take a minute or two to answer.
+          for i in $(seq 1 60); do
+            [ "$(curl -s -o /dev/null -w '%{http_code}' "$URL/")" = 200 ] && { echo "$URL answers"; exit 0; }
+            echo "waiting for $URL ($i)"; sleep 5
+          done
+          echo "::error::$URL did not answer 200"; exit 1
+      - name: Post the link on the PR
+        env:
+          URL: ${{ steps.web.outputs.url }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "Preview: $URL" >> "$GITHUB_STEP_SUMMARY"
+          body=$(printf '<!-- pr-preview -->\n**Preview:** %s\n\nBuilt from %s on staging data. Updated on every push; removed when the PR closes.' "$URL" "${SHA:0:7}")
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" --jq '[.[] | select(.body | startswith("<!-- pr-preview -->"))][0].id // empty')
+          if [ -n "$id" ]; then gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" >/dev/null
+          else gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" >/dev/null; fi
+
+  remove:
+    if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository && vars.R2_BUCKET != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: 1.3.8 }
+      - run: bun install --frozen-lockfile
+      - name: Delete the preview Worker
+        working-directory: apps/web
+        run: |
+          name=$(bun -e 'import { previewName } from "../../scripts/deploy/preview-config"; console.log(previewName("bludhaven-web", process.env.PR))')
+          bunx wrangler delete --name "$name" --force </dev/null || echo "::notice::$name was not there"
