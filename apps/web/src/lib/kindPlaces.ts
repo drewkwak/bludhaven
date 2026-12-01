@@ -5,9 +5,10 @@
 // new category or place name answers with no change here. Restaurants keep their own answer, which
 // carries grades.
 import type { BusinessIndex, KindEntry, KindRow } from "@bludhaven/schema/businesses";
+import type { FacilitySet } from "@bludhaven/schema/facilities";
 import type { Boot } from "./boot";
 import { loadManifest, type Places } from "./data";
-import { kindAsked, pinView } from "./kinds";
+import { KIND_WORDS as EVERYDAY_WORDS, kindAsked, pinView } from "./kinds";
 import { loadNames, type NameIndex, type PlaceName } from "./namedPlaces";
 import { pubJson } from "./pub";
 import { titleCase } from "../features/place/failing";
@@ -29,7 +30,7 @@ export interface KindPlace {
 
 /** What a question asks for: a source and its key there, and the words to call it by. */
 export interface KindMatch {
-  source: "dcwp" | "kind" | "name";
+  source: "dcwp" | "facility" | "kind" | "name";
   key: string;
   /** Plural, as a title: "Laundries", "Libraries". */
   label: string;
@@ -113,8 +114,6 @@ const NOT_KINDS = new Set([
   "owners",
   "subway",
   "subways",
-  "station",
-  "stations",
   "train",
   "trains",
   "bus",
@@ -214,8 +213,9 @@ export function kindWords(q: string): string[] | undefined {
   const words = raw.filter((w) => !STOP.has(w));
   const head = words.at(-1);
   if (!head || NOT_KINDS.has(head) || NOT_KINDS.has(singular(head)) || words.length > 3) return undefined;
-  // Plural ("laundromats"), or one asked for ("a library near me", "the nearest pharmacy").
-  return head.endsWith("s") || raw.some((w) => ONE.has(w)) ? words : undefined;
+  // Plural ("laundromats"), one asked for ("a library near me", "the nearest pharmacy"), or a kind's
+  // everyday name that has no plural ("daycare", "childcare").
+  return head.endsWith("s") || raw.some((w) => ONE.has(w)) || isEveryday(words.join(" ")) ? words : undefined;
 }
 const ASKING = new Set([
   "is",
@@ -245,6 +245,8 @@ const ASKING = new Set([
   "happened",
 ]);
 const ONE = new Set(["a", "an", "the", "any", "nearest", "closest"]);
+let everyday: Set<string> | undefined;
+const isEveryday = (w: string) => (everyday ??= new Set(EVERYDAY_WORDS.flatMap(([, ws]) => ws))).has(w);
 
 /** How many places must carry a word in their names before the word reads as a kind ("Library"). */
 const NAME_MIN = 3;
@@ -261,6 +263,10 @@ export async function kindMatch(q: string, boot: Boot): Promise<KindMatch | unde
   if (k) {
     return { source: "dcwp", key: k[0], label: k[1], gap: pinView(k[1], []).gap };
   }
+  // Then the city's facilities by type ("senior centers", "day care", "police precincts").
+  const fac = boot.root.datasets.facilities ? await facilities(boot) : undefined;
+  const f = fac ? kindAsked(phrase, fac.kinds) : undefined;
+  if (f) return { source: "facility", key: f[0], label: f[1] };
   const names = await loadNames(boot).catch(() => undefined);
   if (!names) return undefined;
   // A kind the place-name index files places under ("parks", "landmarks").
@@ -290,6 +296,18 @@ async function bizIndex(boot: Boot) {
     return undefined;
   });
   return bizIx;
+}
+
+let facSet: Promise<FacilitySet | undefined> | undefined;
+function facilities(boot: Boot) {
+  facSet ??= (async () => {
+    const f = (await loadManifest(boot.root, boot.datasets, "facilities"))?.files;
+    return f?.set ? pubJson<FacilitySet>(f.set) : undefined;
+  })().catch(() => {
+    facSet = undefined;
+    return undefined;
+  });
+  return facSet;
 }
 
 const wordRe = (w: string) => new RegExp(`\\b${w}(e?s)?\\b`, "i");
@@ -329,6 +347,24 @@ export async function kindPlaces(m: KindMatch, boot: Boot): Promise<KindPlace[]>
       lines: [`License ${r[5] ? "active" : "lapsed"}`],
       link: { href: `/biz/${encodeURIComponent(r[0])}`, label: "Licenses, inspections and complaints" },
     }));
+  }
+  if (m.source === "facility") {
+    const set = await facilities(boot);
+    const at = set ? set.kinds.findIndex((k) => k[0] === m.key) : -1;
+    if (!set || at < 0) return [];
+    return set.rows
+      .filter((r) => r[3] === at)
+      .map((r, i) => ({
+        id: `${m.key}:${i}`,
+        name: titleCase(r[2]),
+        sub: r[4]
+          .split(", ")
+          .map(titleCase)
+          .join(", "),
+        lon: r[0],
+        lat: r[1],
+        lines: [set.kinds[at]![1]],
+      }));
   }
   const names = await loadNames(boot);
   if (!names) return [];

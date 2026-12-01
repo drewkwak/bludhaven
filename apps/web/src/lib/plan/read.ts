@@ -177,13 +177,25 @@ function knownWords(lines: Line[], gaz: Map<string, string>): Set<string> {
 }
 
 /** Marks the words a pattern covers, leaving words already marked as they are. */
-function mark(s: string, ts: Token[], senses: (Word["sense"] | undefined)[], re: RegExp, sense: Word["sense"]) {
+function mark(
+  s: string,
+  ts: Token[],
+  senses: (Word["sense"] | undefined)[],
+  re: RegExp,
+  sense: Word["sense"],
+  phrasesOnly = false,
+) {
   const g = new RegExp(re.source, "g");
   let m: RegExpExecArray | null;
   while ((m = g.exec(s))) {
     // Patterns are padded by spaces; the next match may start on this one's closing space.
     const from = m.index;
     const to = m.index + m[0].length;
+    const covered = ts.filter((t) => t.at + 1 >= from && t.end + 1 <= to);
+    if (phrasesOnly && covered.length < 2) {
+      g.lastIndex = m.index + 1;
+      continue;
+    }
     for (let i = 0; i < ts.length; i++) {
       const t = ts[i]!;
       if (t.at + 1 >= from && t.end + 1 <= to && !senses[i]) senses[i] = sense;
@@ -231,6 +243,8 @@ export function readPlan(text: string, ctx: ReadContext): Plan {
       const name = hood ?? named;
       if (name) for (let j = i; j < i + n; j++) senses[j] = { tag: "place", name };
     }
+  // Phrases before single words: "a good place to live" is a judgement, not "live" music tickets.
+  for (const [re, sense] of [...lines, ...TAIL]) mark(padded, ts, senses, re, sense, true);
   for (const [re, sense] of [...lines, ...TAIL]) mark(padded, ts, senses, re, sense);
   const words: Word[] = ts.map((t, i) => ({
     w: t.w,
@@ -250,6 +264,10 @@ export function readPlan(text: string, ctx: ReadContext): Plan {
     else if (sense.tag === "place" && !places.includes(sense.name)) places.push(sense.name);
   }
   // A number alone is part of an address or a ZIP, which other steps read; one with letters ("8th") too.
+  // A word many place names share ("nail", "community", "dog") reads as part of a kind of place, as
+  // the place-name kinds do (lib/kindPlaces); a word in none of them ("tattoo") stays unread.
+  const common = ctx.names ? nameWords(ctx.names) : undefined;
+  for (const w of words) if (!w.sense && common?.has(w.w)) w.sense = { tag: "head" };
   const unread = words.filter((w) => !w.sense && !/\d/.test(w.w)).map((w) => w.w);
   const empty =
     !subjects.length &&
@@ -258,6 +276,19 @@ export function readPlan(text: string, ctx: ReadContext): Plan {
     !asks.length &&
     words.every((w) => !w.sense || ["greet", "filler", "rel", "head"].includes(w.sense.tag));
   return { words, subjects, asks, places, gaps, unread, empty, ...(fixed ? { fixed } : {}) };
+}
+
+const NAME_WORDS_MIN = 3;
+const nameWordSets = new WeakMap<NameIndex, Set<string>>();
+/** Words in at least a few place names, lower case. */
+function nameWords(names: NameIndex): Set<string> {
+  let out = nameWordSets.get(names);
+  if (out) return out;
+  const n = new Map<string, number>();
+  for (const key of names.keys()) for (const w of new Set(key.toLowerCase().split(" "))) if (w.length >= 3) n.set(w, (n.get(w) ?? 0) + 1);
+  out = new Set([...n].filter(([, c]) => c >= NAME_WORDS_MIN).flatMap(([w]) => [w, `${w}s`, `${w}es`]));
+  nameWordSets.set(names, out);
+  return out;
 }
 
 /** The search as the reader read it, without the words it couldn't: what to offer instead. */

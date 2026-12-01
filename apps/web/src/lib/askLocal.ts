@@ -334,8 +334,10 @@ const SAFETY_Q = /\b(safest|safe|most dangerous|dangerous|least safe|unsafe)\b.*
 /** "Safest neighborhoods for families": felonies, shootings and pedestrians hurt, per resident. */
 export function safetyQuery(q: string): Query | undefined {
   if (!SAFETY_Q.test(q) || /\b(this|my|our)\b/i.test(q)) return undefined;
+  // "Safest neighborhood in Brooklyn": ranked among that borough's places.
+  const boro = Object.entries(BORO_FIPS).find(([w]) => new RegExp(`\\b${w}\\b`, "i").test(q))?.[1];
   return {
-    op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" },
+    op: "rank", entities: boro ? [{ kind: "borough", id: boro }] : [], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" },
     measures: [{ dataset: "nypd", cat: "felony" }, { dataset: "shootings" }, { dataset: "collisions", cat: "pedestrians_injured" },
       // "For families", "for kids": parks and schools ride beside the order (features/place/MultiRank).
       ...(/\b(famil\w*|kids?|child(ren)?|raise|raising)\b/i.test(q) ? [{ dataset: "area", cat: "park" }, { dataset: "schools" }] : [])],
@@ -513,7 +515,12 @@ export async function compareQuery(q: string, boot: Boot): Promise<Query | undef
   const geo = await loadManifest(boot.root, boot.datasets, "geo");
   if (!geo?.files?.places) return undefined;
   const p = parseQuestion(q, await loadPlaces(geo));
-  if (!p.compare || p.compare.length < 2) return undefined;
+  // "Crime in the Bronx vs Brooklyn": two boroughs side by side, as two neighborhoods would be.
+  const boros = p.compare ? [] : Object.entries(BORO_FIPS)
+    .map(([w, id]) => ({ id, at: q.search(new RegExp(`\\b${w}\\b`, "i")) }))
+    .filter((b) => b.at >= 0).sort((a, b) => a.at - b.at).map((b) => b.id);
+  if ((!p.compare || p.compare.length < 2) && boros.length < 2) return undefined;
+  const entities: EntityRef[] = p.compare ? p.compare.slice(0, 4).map((x) => ({ kind: "nta", id: x.id })) : boros.slice(0, 4).map((id) => ({ kind: "borough", id }));
   const comparative = /\bthan\b/i.test(q) && !/\b(vs\.?|versus|compared?)\b/i.test(q);
   // "Is Greenpoint cheaper than Williamsburg": a comparative on price is the side by side, which leads with rent.
   const price = comparative && /\b(cheaper|pricier|costlier|more (?:expensive|affordable)|less (?:expensive|affordable))\b/i.test(q);
@@ -523,7 +530,7 @@ export async function compareQuery(q: string, boot: Boot): Promise<Query | undef
   if (p.patch.layers?.length && !t) return undefined;
   const measures = t ? t.measures.filter((m) => boot.root.datasets[m.dataset]).map(({ dataset, cat }) => (cat ? { dataset, cat } : { dataset })) : [];
   if (t && !measures.length) return undefined;
-  return { op: "compare", entities: p.compare.slice(0, 4).map((x) => ({ kind: "nta", id: x.id })), time: { kind: "latest" }, norm: { kind: "per", denominator: t ? "residents" : "homes" }, measures: t ? measures : [{ preset: "all" }] };
+  return { op: "compare", entities, time: { kind: "latest" }, norm: { kind: "per", denominator: t ? "residents" : "homes" }, measures: t ? measures : [{ preset: "all" }] };
 }
 /** The neighborhood judgment a compare asks: by its words, or by the one dataset it names ("crime in A vs B"). */
 function compareTopic(q: string, p: Parsed) {

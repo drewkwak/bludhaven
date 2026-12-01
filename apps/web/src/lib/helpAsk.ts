@@ -17,6 +17,9 @@ type Words = { kind: HelpKind; re: RegExp; thing?: RegExp; not?: RegExp };
 const NO_COST =
   /\b(free|for free|free of charge|no[- ]cost|at no cost|low[- ]cost|sliding[- ]scale|without (health )?insurance|no (health )?insurance|uninsured|(can'?t|cannot|can not) afford|(don'?t|do not) have to pay)\b/i;
 
+/** "Mental health help", "legal services": one of a kind's things, asked as help. */
+export const HELP_WORD = /\b(help|services|support|assistance)\b/i;
+
 /** A home's own rooms and fittings: "2 bath", "walk-in pantry", "kitchen with a pantry". */
 const HOME =
   /\b(\d+\s*(bed|bath|br|ba)\b|how many bath\w*|(bathrooms?|pantry|kitchen) (in|for) (the|my|this|an?) (apartment|unit|home|house)|walk[- ]in pantry|pantry (space|closet|cabinet|shelves)|apartment|renovat|mold|leak)/i;
@@ -51,7 +54,7 @@ export const HELP_WORDS: readonly Words[] = [
   },
   {
     kind: "wifi",
-    re: /\b(free wi-?fi|wi-?fi( hotspots?)?|hotspots?|linknyc|free internet|internet access|(charge|charging) (my )?(phone|station))\b/i,
+    re: /\b(free wi-?fi|wi-?fi( hotspots?)?|(?:free|public|nearest|internet|mobile|a|any) hotspots?|(?<![a-z]{3,} )hotspots?|linknyc|free internet|internet access|(charge|charging) (my )?(phone|station))\b/i,
   },
   {
     kind: "legal",
@@ -74,7 +77,7 @@ export function helpKindsOf(q: string): HelpKind[] {
   if (/\bfree help\b/i.test(q)) return [...ASKABLE];
   const out: HelpKind[] = [];
   for (const w of HELP_WORDS) {
-    const asks = (t: string) => w.re.test(t) || (!!w.thing && w.thing.test(t) && NO_COST.test(t));
+    const asks = (t: string) => w.re.test(t) || (!!w.thing && w.thing.test(t) && (NO_COST.test(t) || HELP_WORD.test(t)));
     if (!asks(q)) continue;
     // Words that look like this kind but aren't ("pet food pantry", "bus shelter") are taken out first.
     if (w.not && !asks(q.replace(w.not, " "))) continue;

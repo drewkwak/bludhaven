@@ -3,6 +3,7 @@
 // way a search can go is here, in the order it is tried, so one list of real searches covers them all.
 import type { LayerId, ViewSearch } from "@bludhaven/schema";
 import type { BusinessIndex } from "@bludhaven/schema/businesses";
+import type { FacilitySet } from "@bludhaven/schema/facilities";
 import type { Boot } from "../../lib/boot";
 import type { Here } from "../../lib/handoff";
 import { loadManifest, type Places } from "../../lib/data";
@@ -107,8 +108,55 @@ export function refName(r: { dataset: string; cat?: string }) {
 export const listOf = (xs: string[]) =>
   xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;
 
-/** What a typed search does. `text` is the search as sent (a follow-up already read back). */
+/**
+ * What a typed search does. `text` is the search as sent (a follow-up already read back). The steps
+ * below decide; the reader (lib/plan) then checks a decision drawn from the words against what it
+ * could read (./gate), so a word it couldn't read is said back instead of drawn as if read.
+ */
 export async function routeSearch(input: string, env: RouteEnv): Promise<Decision> {
+  const d = await decide(input, env);
+  const { gate, checks } = await import("./gate");
+  if (!checks(d)) return d;
+  const plan = await planOf(input, env).catch(() => undefined);
+  return plan
+    ? gate(
+        input,
+        d,
+        plan,
+        (t) => decide(t, env),
+        (t) => planOf(t, env).catch(() => undefined),
+      )
+    : d;
+}
+
+/** Business and facility kinds as one list, the same list each time so the reader's lines are built once. */
+let kindsMemo: { biz?: readonly unknown[]; fac?: readonly unknown[]; all?: BusinessIndex["kinds"] } = {};
+function allKinds(biz: BusinessIndex["kinds"], fac: FacilitySet["kinds"] | undefined): BusinessIndex["kinds"] {
+  if (kindsMemo.biz !== biz || kindsMemo.fac !== fac)
+    kindsMemo = { biz, fac, all: biz || fac ? [...(biz ?? []), ...(fac ?? [])] : undefined };
+  return kindsMemo.all;
+}
+
+/** The reader's reading of a search, with the place names and business kinds that are published. */
+async function planOf(text: string, env: RouteEnv) {
+  const [{ readPlan }, names] = await Promise.all([
+    import("../../lib/plan/read"),
+    import("../../lib/namedPlaces").then((m) => m.loadNames(env.boot)).catch(() => undefined),
+  ]);
+  const f = env.boot.root.datasets.businesses
+    ? (await loadManifest(env.boot.root, env.boot.datasets, "businesses").catch(() => undefined))?.files
+    : undefined;
+  const biz = f?.index ? (await pubJson<BusinessIndex>(f.index).catch(() => undefined))?.kinds : undefined;
+  // The city's facility types read as kinds too ("senior centers").
+  const fac = env.boot.root.datasets.facilities
+    ? (await loadManifest(env.boot.root, env.boot.datasets, "facilities").catch(() => undefined))?.files
+    : undefined;
+  const facKinds = fac?.set ? (await pubJson<FacilitySet>(fac.set).catch(() => undefined))?.kinds : undefined;
+  const kinds = allKinds(biz, facKinds);
+  return readPlan(text, { places: env.places, names, kinds });
+}
+
+async function decide(input: string, env: RouteEnv): Promise<Decision> {
   const { boot, search, places, here, hits, active, forceAsk, progress = () => {} } = env;
   let text = input;
   const bizFiles = { manifest: () => loadManifest(boot.root, boot.datasets, "businesses"), read: pubJson };
@@ -205,6 +253,14 @@ export async function routeSearch(input: string, env: RouteEnv): Promise<Decisio
           href: x.href,
         })),
       };
+  }
+  // "When is the next L train at Bedford Av": a station named after "at" or "from" in a question about
+  // trains is that station, with its next trains.
+  const atStation = places && boot.root.datasets.subwayfacts ? await import("../../lib/stationTyped") : undefined;
+  const asked = atStation?.stationAfterAt(text);
+  if (atStation && asked) {
+    const st = await atStation.stationAsked(asked, boot, places!).catch(() => undefined);
+    if (st?.length === 1) return { rule: "station", do: "page", track: { kind: "parse", text }, href: st[0]!.href };
   }
   // A place typed part way or in a spelling the parser doesn't know ("bedford-stuy"), sent before its
   // row was chosen: that place, the row the list puts first.
@@ -468,12 +524,15 @@ export async function routeSearch(input: string, env: RouteEnv): Promise<Decisio
   }
   // A kind of place in an area ("laundromats in Astoria", "libraries near Grand Central", "parks in
   // the Bronx"): the places themselves, as numbered dots with a card each (lib/kindPlaces), when the
-  // words name no measure the map draws.
-  if (!p.compare && !p.patch.layers?.some((l) => l !== "boro" && l !== "rent")) {
+  // words name no measure the map draws, or name places a set lists one by one ("daycare in Crown
+  // Heights" is the child care centers, not a shaded count of them).
+  if (!p.compare) {
+    const measured = p.patch.layers?.some((l) => l !== "boro" && l !== "rent");
     const k = await import("../../lib/kindPlaces")
       .then((m) => (m.kindWords(text) ? m.kindMatch(text, boot) : undefined))
       .catch(() => undefined);
-    if (k) return { rule: "kind-places", do: "ask", text: text.trim() };
+    if (k && (!measured || k.source === "facility"))
+      return { rule: "kind-places", do: "ask", text: text.trim() };
   }
   // A kind of business ("smoke shops in Bed-Stuy", "laundromats"): its licensed businesses as dots,
   // listed with cards when an area is named,

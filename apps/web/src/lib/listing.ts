@@ -60,7 +60,8 @@ export function listingAddress(text: string): string | undefined {
     .map((x) => x.trim())
     .filter(Boolean);
   const street = parts[0]?.replace(/\.$/, "");
-  if (!street || !/^\d[\w-]*\s+\S/.test(street)) return undefined;
+  // A street never ends on a word like "in" or "near": "311 complaints in Flushing" is a question.
+  if (!street || !/^\d[\w-]*\s+\S/.test(street) || /\s(in|near|at|of|for|on|around|by|from|to)$/i.test(street)) return undefined;
   const boro =
     (city && BORO[city] && !(city.startsWith("new york") || city === "nyc" || city === "ny")
       ? BORO[city]

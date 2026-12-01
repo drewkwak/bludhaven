@@ -7,7 +7,7 @@
 // joins by adding its words here (or to the word lists this reads: DATASET_WORDS, the help words, the
 // businesses index), and every phrasing that uses them is read the same way.
 import { DATASET_WORDS } from "../parse";
-import { HELP_WORDS } from "../helpAsk";
+import { HELP_WORD, HELP_WORDS } from "../helpAsk";
 import { CENSUS_RE } from "../people";
 
 export type SubjectType = "measure" | "kind" | "building" | "people" | "help";
@@ -57,7 +57,7 @@ export const GAPS: Line[] = [
     { tag: "gap", id: "pets", what: "pet policies", near: "rent in {place}" },
   ],
   [
-    / (apartments? (for rent|available|listings?)|listings?|for rent|open houses?|units? available|available apartments?) /,
+    / ((apartments?|units?|rooms?|places|homes?|houses?|studios?|condos?) (for rent|for sale|available)|listings?|open houses?|available apartments?) /,
     { tag: "gap", id: "listings", what: "apartment listings", near: "rent in {place}" },
   ],
   [
@@ -134,7 +134,7 @@ export const RELS: Line[] = [
 /** Words that carry nothing a search needs. */
 export const FILLER: Line[] = [
   [
-    / (the|a|an|and|any|some|all|every|each|please|pls|plz|whats|what|whos|who|how|why|when|which|i|im|we|you|your|it|its|they|them|their|there|is|are|was|were|be|been|can|could|would|should|will|do|does|did|have|has|had|get|got|give|tell|know|want|wanna|need|looking|look|like|just|really|very|so|also|too|much|many|lot|lots|of|to|for|on|at|in|me|my|our|us|this|that|these|those|than|then|if|or|and|but|not|no|yes|any|anything|something|stuff|things?|area|areas|neighborhood|neighborhoods|neighbourhood|neighbourhoods|hood|place|places|part|parts|city|town|nyc|new york|new york city|ny|people|one|ones|good|great|bad|nice|okay|ok|go|going|around|nearby|near|close|closest|nearest|right|now|currently|exactly|data|number|numbers|kind|type|level|levels|rate|rates|map) /,
+    / (the|a|an|and|any|some|all|every|each|please|pls|plz|whats|what|whos|who|how|why|when|which|i|im|we|you|your|it|its|they|them|their|there|is|are|was|were|be|been|can|could|would|should|will|do|does|did|have|has|had|get|got|give|tell|know|want|wanna|need|looking|look|like|just|really|very|so|also|too|much|many|lot|lots|of|to|for|on|at|in|me|my|our|us|this|that|these|those|than|then|if|or|and|but|not|no|yes|any|anything|something|stuff|things?|area|areas|neighborhood|neighborhoods|neighbourhood|neighbourhoods|hood|place|places|part|parts|city|town|nyc|new york|new york city|ny|people|one|ones|good|great|bad|nice|okay|ok|go|going|around|nearby|near|close|closest|nearest|right|now|currently|exactly|data|number|numbers|kind|type|level|levels|rate|rates|map|north|south|east|west|central|upper|lower|downtown|uptown|use|usage|public|local|big|small|open|free|car|cars|vehicles?) /,
     { tag: "filler" },
   ],
 ];
@@ -200,19 +200,22 @@ export function measureLines(): Line[] {
     / (noise|noisy|loud|louder|loudest|quiet|quieter|quietest) /,
     { tag: "subject", type: "measure", id: "311x", cat: "noise" },
   ]);
+  out.push([/ (bike (lanes?|routes?|paths?)|protected lanes?|lanes?) /, { tag: "subject", type: "measure", id: "bikelanes" }]);
   out.push([/ (subway stations?|stations?|stops?|trains?|lines?) /, { tag: "subject", type: "measure", id: "subway" }]);
   return out;
 }
 
 /** The help kinds (lib/helpAsk), each a kind of place shown on the Free help layer. */
 export function helpLines(): Line[] {
-  return HELP_WORDS.map(
-    (w) =>
-      [
-        new RegExp(` (?:${w.re.source.replace(/\\b/g, "")}) `, "g"),
-        { tag: "subject", type: "help", id: w.kind },
-      ] as Line,
-  );
+  return HELP_WORDS.flatMap((w) => {
+    const sense = { tag: "subject", type: "help", id: w.kind } as const;
+    const set: Line = [new RegExp(` (?:${w.re.source.replace(/\\b/g, "")}) `, "g"), sense];
+    // "Mental health help": one of the kind's things with a word asking for help.
+    const thing: Line[] = w.thing
+      ? [[new RegExp(` (?:${w.thing.source.replace(/\\b/g, "")}) (?:${HELP_WORD.source.replace(/\\b/g, "")}) `, "g"), sense]]
+      : [];
+    return [set, ...thing];
+  });
 }
 
 /** "Who lives here", "median income": the census block for a place. */

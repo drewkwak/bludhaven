@@ -106,7 +106,9 @@ export function KindPlaces({
         d
           ? d.m.source === "dcwp"
             ? "Businesses DCWP licenses, at the address on the license."
-            : "From the city's place names and parks."
+            : d.m.source === "facility"
+              ? "From the city's Facilities Database (DCP), filed under its facility types."
+              : "From the city's place names and parks."
           : undefined
       }
     >
