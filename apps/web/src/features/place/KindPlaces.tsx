@@ -43,7 +43,13 @@ export function KindPlaces({
       const n = names ? namedPlaceOf(q, names) : undefined;
       if (n) spot = { at: [n.place.x, n.place.y], name: n.name };
     }
-    const area = areaOf(at, places, spot?.at);
+    // A neighborhood of several parts travels as its first part (a records query holds one entity):
+    // the question names the whole of it ("Astoria" is four).
+    const whole =
+      p?.kind === "nta" && at.some((e) => e.kind === "nta" && p.id.split("+").includes(e.id))
+        ? [{ kind: "nta", id: p.id }]
+        : at;
+    const area = areaOf(whole, places, spot?.at);
     const rows = area ? inArea(await kindPlaces(m, boot), area, places) : [];
     return { m, area, spot, rows };
   }, [q, at.map((e) => `${e.kind}:${e.id}`).join(), !!places]).data;

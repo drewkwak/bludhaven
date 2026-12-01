@@ -427,8 +427,10 @@ export async function kindPlacesQuery(q: string, c: { search: Pick<ViewSearch, "
   const geo = await loadManifest(c.boot.root, c.boot.datasets, "geo");
   const p = geo?.files?.places ? parseQuestion(q, await loadPlaces(geo)).place : undefined;
   const here = !p && /\b(near me|nearby|around me|around here|here|my (area|neighbou?rhood|block))\b/i.test(q) ? profileEntity(c.search) : undefined;
-  // A records query reads one entity: a neighborhood of several parts ("Astoria") is one, its ids joined.
-  const entities: EntityRef[] = p?.kind === "nta" || p?.kind === "borough" || p?.kind === "tract" ? [{ kind: p.kind, id: p.id }]
+  // A records query holds one entity: a neighborhood of several parts ("Astoria") is its first part
+  // here, and the panel reads the whole of it back from the question (features/place/KindPlaces).
+  const entities: EntityRef[] = p?.kind === "nta" ? [{ kind: "nta", id: p.id.split("+")[0]! }]
+    : p?.kind === "borough" || p?.kind === "tract" ? [{ kind: p.kind, id: p.id }]
     : here ? [here] : [{ kind: "city", id: "nyc" }];
   return { op: "records", entities, time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "kinds", cat: `${m.source}-${m.key}`.slice(0, 48) }] };
 }
