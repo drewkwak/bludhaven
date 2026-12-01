@@ -254,10 +254,11 @@ const s = stylex.create({
   body: {
     display: { default: "flex", [media.phone]: "grid" },
     flexDirection: "column",
-    // On a phone the body keeps its full height so the panel scrolls; shrinking it let the footer
-    // draw over the examples.
-    flex: { default: "1 1 auto", [media.phone]: "none" },
-    minHeight: { default: 0, [media.phone]: "auto" },
+    // The body keeps its full height at every size and the panel scrolls: a body allowed to shrink
+    // let the footer draw over the examples on short windows (QA-352, and on phones before it).
+    // It still grows to fill a tall window, so the footer sits at the bottom there.
+    flex: { default: "1 0 auto", [media.phone]: "none" },
+    minHeight: "auto",
     gap: space.s6,
     paddingInline: { default: space.s6, [media.phone]: space.s4 },
     paddingBlock: { default: space.s8, [media.phone]: space.s5 },
@@ -283,14 +284,9 @@ const s = stylex.create({
   },
   set: { margin: 0, padding: 0, borderWidth: 0, minWidth: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.s2 },
   exSet: {
-    flex: { default: "0 1 auto", [media.phone]: null },
-    minHeight: { default: `calc(${layout.touch} * 3 + ${space.s8})`, [media.phone]: null },
-    gridTemplateRows: "auto minmax(0, 1fr)",
+    gridTemplateRows: "auto auto",
   },
   goalsScroll: {
-    minHeight: 0,
-    overflowY: { default: "auto", [media.phone]: "visible" },
-    overscrollBehavior: "contain",
     alignContent: "start",
   },
   goals: { display: "grid", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
