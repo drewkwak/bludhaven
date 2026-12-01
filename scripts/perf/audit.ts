@@ -10,7 +10,7 @@
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { chromium, devices, type Page } from "@playwright/test";
+import { chromium, devices, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
 const LIGHTHOUSE = "lighthouse@13.6.0";
 const origin = (process.argv[2] ?? "").replace(/\/$/, "");
@@ -79,16 +79,23 @@ function lighthouse(url: string, desktop: boolean) {
   };
 }
 
-/** How far the current browse got, so one that runs out of time says where. */
-let at = "";
+/** How far a browse got, so one that runs out of time says where. */
+type Run = { at: string; ctx?: BrowserContext };
+
+/** One browser for the whole audit: a browser per page left the last one's Chromium still busy when the
+ * next launched, and launches stalled on the CI runner. */
+let shared: Browser | undefined;
+const browserOnce = async () => (shared ??= await chromium.launch({ args: ["--disable-dev-shm-usage"], timeout: 60_000 }));
 
 /** Console errors, uncaught exceptions and failed requests while the page loads, the map starts and the page scrolls. */
-async function browse(path: string, desktop: boolean) {
-  at = "launch";
-  const browser = await chromium.launch({ args: ["--disable-dev-shm-usage"] });
+async function browse(path: string, desktop: boolean, run: Run) {
+  run.at = "launch";
+  const browser = await browserOnce();
   const found: string[] = [];
+  run.at = "context";
+  const ctx = await browser.newContext({ ...(desktop ? { viewport: { width: 1440, height: 900 } } : devices["Pixel 7"]), timezoneId: zoneFor(desktop) });
+  run.ctx = ctx;
   try {
-    const ctx = await browser.newContext({ ...(desktop ? { viewport: { width: 1440, height: 900 } } : devices["Pixel 7"]), timezoneId: zoneFor(desktop) });
     const p: Page = await ctx.newPage();
     p.on("console", (m) => {
       if (m.type() === "error")
@@ -101,12 +108,12 @@ async function browse(path: string, desktop: boolean) {
     });
     // The HTML and its scripts, not every image and worker: on a CI runner "load" on a building page
     // could take over the whole 2 minutes, so the browse never got to the map or the scroll.
-    at = "open";
+    run.at = "open";
     await p.goto(origin + path, { waitUntil: "domcontentloaded", timeout: 45_000 });
-    at = "load";
+    run.at = "load";
     await p.waitForLoadState("load", { timeout: 15_000 }).catch(() => {});
     await p.waitForTimeout(4000);
-    at = "map";
+    run.at = "map";
     // Reach for the map (it starts on intent), then scroll the page.
     const stage = p.getByRole("application").first();
     if (await stage.isVisible().catch(() => false)) {
@@ -114,7 +121,7 @@ async function browse(path: string, desktop: boolean) {
       else await stage.tap({ timeout: 5000 }).catch(() => {});
     }
     await p.waitForTimeout(4000);
-    at = "scroll";
+    run.at = "scroll";
     for (let i = 0; i < 4; i++) {
       await p.mouse.wheel(0, 900);
       await p.waitForTimeout(700);
@@ -123,10 +130,24 @@ async function browse(path: string, desktop: boolean) {
   } catch (e) {
     found.push(`audit: ${String(e).slice(0, 300)}`);
   } finally {
-    at = "close";
-    await browser.close();
+    run.at = "close";
+    await ctx.close().catch(() => {});
   }
   return [...new Set(found)];
+}
+
+/** A browse with a deadline. Past it, its context is closed, which ends every call still waiting on
+ * a page too busy to answer (the map, drawn in software on the runner), so the next page starts clean. */
+async function browseWithin(path: string, desktop: boolean, ms: number) {
+  const run: Run = { at: "" };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<string[]>((done) => {
+    timer = setTimeout(() => done([`audit: the browse took over ${ms / 60_000} minutes (stuck at ${run.at})`]), ms);
+  });
+  const seen = await Promise.race([browse(path, desktop, run), late]);
+  clearTimeout(timer);
+  await Promise.race([run.ctx?.close().catch(() => {}), new Promise((r) => setTimeout(r, 10_000))]);
+  return seen;
 }
 
 const rows: string[] = [];
@@ -142,10 +163,7 @@ for (const desktop of forms) {
     const form = desktop ? "desktop" : "phone";
     console.log(`${name} on ${form}`);
     const lh = lighthouse(origin + path, desktop);
-    const seen = await Promise.race([
-      browse(path, desktop),
-      new Promise<string[]>((done) => setTimeout(() => done([`audit: the browse took over 2 minutes (stuck at ${at})`]), 120_000)),
-    ]);
+    const seen = await browseWithin(path, desktop, 120_000);
     rows.push(`| ${name} | ${form} | ${lh.scores} | ${lh.errors.length} | ${seen.length} |`);
     console.log(`  ${lh.perf}`);
     const mine = [...lh.errors.map((e) => `- Lighthouse: ${e}`), ...seen.map((e) => `- ${e}`)];
