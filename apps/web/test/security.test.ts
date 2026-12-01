@@ -10,6 +10,8 @@ describe("security headers", () => {
     expect(csp).not.toContain("unsafe-eval");
     expect(csp).not.toMatch(/script-src[^;]*unsafe-inline/);
     expect(csp).toContain("require-trusted-types-for 'script'");
+    // A policy-name allowlist breaks iMessage link previews (Apple's LinkPresentation).
+    expect(csp).not.toMatch(/(^|; )trusted-types /);
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("upgrade-insecure-requests");
