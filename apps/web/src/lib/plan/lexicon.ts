@@ -84,6 +84,11 @@ export const FOOD: Line[] = [
     / (restaurants?|restaurnts?|eater(y|ies)|places to eat|food|takeout|take out|dining|eat|eating|diners?|bistros?) /,
     { tag: "subject", type: "kind", id: "restaurants" },
   ],
+  // The Health Department's grades and inspections are of restaurants: "health grades in Astoria".
+  [
+    / (health (grades?|inspections?|inspectors?|codes?|safety|ratings?|scores?|violations?|department)|food safety|letter grades?|[abc] grades?|grades? [abc]|grades?|graded) /,
+    { tag: "subject", type: "kind", id: "restaurants" },
+  ],
   // Cuisines and food words, read as restaurants of that kind; the list keeps the word to filter on.
   [
     / (cafes?|coffee( shops?)?|tea|bakery|bakeries|bagels?|delis?|pizza( places?| shops?)?|pizzerias?|sushi|ramen|tacos?|burgers?|chinese|japanese|korean|thai|indian|mexican|italian|french|caribbean|jamaican|halal|kosher|vegan|vegetarian|brunch|breakfast|dumplings?|bodegas?|juice( bars?)?|ice cream|donuts?|chicken|seafood) /,

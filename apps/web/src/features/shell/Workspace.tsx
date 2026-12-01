@@ -13,7 +13,7 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { TextButton } from "@bludhaven/ui";
-import { fillHeadline, MAX_SEL, NO_VALUE, parseSearch, parseSel, restoreSearch, serializeQuery, serializeSearch, whereStep, type AskVia, type ViewSearch } from "@bludhaven/schema";
+import { fillHeadline, MAX_SEL, NO_VALUE, parseSearch, parseSel, queryOf, restoreSearch, serializeQuery, serializeSearch, whereStep, type AskVia, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, loadPlaces, prefetchNeighbors, useAsync, type Places } from "../../lib/data";
 import { eventFrame, frameFits } from "../../lib/eventFrame";
@@ -75,6 +75,7 @@ const QueryPanel = lazy(() => import("../place/QueryPanel").then((m) => ({ defau
 const AnswerCard = lazy(() => import("../ask/AnswerCard").then((m) => ({ default: m.AnswerCard })));
 const Thread = lazy(() => import("../ask/FollowUp").then((m) => ({ default: m.Thread })));
 const FollowUpBox = lazy(() => import("../ask/FollowUp").then((m) => ({ default: m.FollowUpBox })));
+type FollowReply = import("../ask/FollowUp").Reply;
 const ReportView = lazy(() => import("../ask/Report").then((m) => ({ default: m.ReportView })));
 const AroundMenu = lazy(() => import("../around/Around").then((m) => ({ default: m.AroundMenu })));
 import { bblForBin, type Building } from "../../lib/building";
@@ -951,10 +952,27 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     void import("../../lib/followup").then(({ placeOf }) => { if (live) setAbout(placeOf(search.q!, places) ?? aboutAt); });
     return () => { live = false; };
   }, [search.q, places, aboutAt]);
+  // A follow-up that answers in words (a measure the listed places don't have, words it couldn't
+  // read): said under the box, with searches to run instead. Cleared by the next answer.
+  const [reply, setReply] = useState<FollowReply | undefined>(undefined);
+  useEffect(() => setReply(undefined), [search.q]);
   const followUp = useCallback(async (text: string) => {
     if (!search.q) return;
-    const { followUp: read } = await import("../../lib/followup");
-    const f = read(text, { q: search.q, place: about }, places);
+    const [{ followUp: read }, { readerFor }] = await Promise.all([import("../../lib/followup"), import("../search/route")]);
+    const reader = await readerFor({ boot, places }).catch(() => undefined);
+    const f = read(text, { q: search.q, place: about, query: search.query ?? queryOf(search), read: reader }, places);
+    if (f.say !== undefined) {
+      track("followup", "said", answer?.how.qid);
+      setReply({ typed: text, note: f.say, offers: f.offers });
+      if (f.join && places)
+        void import("../../lib/alsoInspected").then(async ({ alsoInspected, asked }) => {
+          const got = await alsoInspected(f.join!.q, boot, places).catch(() => undefined);
+          if (!got) return;
+          const hits = got.matches.filter((m) => asked(m.restaurant, f.join!.cat));
+          setReply((r) => (r?.note === f.say ? { ...r, also: { list: got.list, inspected: got.matches.length, hits: hits.map((m) => ({ name: m.place.name, grade: m.restaurant.grade, failed: m.restaurant.failed > 0 })) } } : r));
+        });
+      return;
+    }
     const said = ask?.status === "done" && ask.answer.headline ? fillHeadline(ask.answer.headline, askValues) : undefined;
     const was = typedAs(search.q)?.typed;
     setTrail((t) => [...t, { q: search.q!, ...(was ? { typed: was } : {}), ...(said ? { said } : {}), search }]);
@@ -963,7 +981,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     following.current = f.q;
     track("followup", "typed", answer?.how.qid);
     dispatchEvent(new CustomEvent(RUN_EVENT, { detail: f.q }));
-  }, [search, about, places, ask, askValues]);
+  }, [search, about, places, ask, askValues, boot]);
   const openAsked = useCallback((i: number) => {
     const it = trail[i];
     if (!it) return;
@@ -972,7 +990,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     nav(it.search, { push: true, fresh: true });
   }, [trail, nav]);
   const followBox = search.q && (!ask || ask.status === "done" || ask.status === "error")
-    ? <Suspense fallback={null}><FollowUpBox about={about} onAsk={(x) => { void followUp(x); }} /></Suspense> : null;
+    ? <Suspense fallback={null}><FollowUpBox about={about} reply={reply} onAsk={(x) => { void followUp(x); }} onOffer={(x) => { setReply(undefined); dispatchEvent(new CustomEvent(RUN_EVENT, { detail: x })); }} /></Suspense> : null;
   const shut = false;
 
   // A bare "/" opens on the guide (ADR 0027): any question, place, setting or explore=1 is the workspace.

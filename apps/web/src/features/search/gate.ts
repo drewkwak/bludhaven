@@ -7,6 +7,7 @@ import type { Decision } from "./route";
 import { readPart, type Plan } from "../../lib/plan/read";
 import { addressesIn } from "../../lib/addresses";
 import { subwayMapHref } from "../../lib/tripAsk";
+import { restaurantAsk } from "../../lib/restaurantAsk";
 
 /** Decisions the reader checks: those drawn from the question's words, not from a name or address. */
 const READ_FROM_WORDS = new Set([
@@ -105,8 +106,12 @@ export async function gate(text: string, d: Decision, plan: Plan, rerun: Rerun, 
     const words = plan.words
       .filter((w) => w.sense?.tag === "subject" && w.sense.id === "restaurants")
       .map((w) => w.fixed ?? w.w);
-    const asked = words.filter((w) => !/^restaurants?$/.test(w));
-    return rerun(`restaurants ${asked.join(" ")} in ${where}`.replace(/\s+/g, " "));
+    // The grade and inspection words say which restaurants ("failing", "the best grades"), not a cuisine.
+    const asked = words.filter((w) => !/^(restaurants?|health|food|safety|grades?|graded|letter|inspections?|inspectors?|codes?|ratings?|scores?|violations?|department)$/.test(w));
+    const cat = restaurantAsk(text);
+    const which = cat === "failing" ? "failing " : cat === "closed" ? "closed " : "";
+    const best = cat === "best" ? " with the best grades" : "";
+    return rerun(`${which}restaurants ${asked.join(" ")} in ${where}${best}`.replace(/\s+/g, " "));
   }
   // "tell me about Astoria", "what's Bushwick like": the place itself.
   if (where && !plan.subjects.length && !plan.unread.length && d.rule === "not-parsed") return rerun(where);
