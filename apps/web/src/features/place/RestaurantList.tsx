@@ -11,7 +11,7 @@ import type { Boot } from "../../lib/boot";
 import { loadManifest, useAsync, type Places } from "../../lib/data";
 import { parseQuestion } from "../../lib/parse";
 import { pubJson } from "../../lib/pub";
-import { bestByCuisine, bestFirst, closedFirst, closuresSince, cuisineOf, failingNear, nearAsked, ntasNear, pestCodes, type Point, type RestaurantAsk } from "../../lib/restaurants";
+import { bestByCuisine, bestFirst, gradeFirst, closedFirst, closuresSince, cuisineOf, failingNear, nearAsked, ntasNear, pestCodes, type Point, type RestaurantAsk } from "../../lib/restaurants";
 import type { Nav } from "../shell/Workspace";
 import { Answer, s } from "./Answer";
 import { day, FAIL, joinPath, titleCase, toRestaurant, worstFirst, type Restaurant, type RestaurantsIndex } from "./failing";
@@ -55,7 +55,7 @@ export function RestaurantList({ kind, at: given, q = "", boot, places, ask }: {
     if (!at) {
       // Closures citywide: every one in the last year where the file exists, else those closed today.
       if (kind === "closed" && f.closures) return { index, rows: read(await pubJson<unknown[][]>(f.closures)), scope: undefined, history: true };
-      if (kind === "best" || !f.failed) return { index, rows: [] as Row[], scope: undefined };
+      if (kind === "best" || kind === "all" || !f.failed) return { index, rows: [] as Row[], scope: undefined };
       return { index, rows: read(await pubJson<unknown[][]>(f.failed)), scope: undefined };
     }
     if (!f.nta) return null;
@@ -86,7 +86,7 @@ export function RestaurantList({ kind, at: given, q = "", boot, places, ask }: {
   const boro = address && at?.level === "tract" ? places?.tract[at.id]?.[2] : undefined;
   const where = address ? `the census tract at ${titleCase(address)}${boro ? `, ${boro}` : ""}` : at ? placeName(at.level, at.id) : "the city";
   // "Best Chinese food grades in Flushing": the cleanest list kept to the cuisine named.
-  const cuisine = kind === "best" && d ? cuisineOf(q, [...new Set(d.rows.map((r) => r.cuisine).filter(Boolean))]) : undefined;
+  const cuisine = (kind === "best" || kind === "all") && d ? cuisineOf(q, [...new Set(d.rows.map((r) => r.cuisine).filter(Boolean))]) : undefined;
   const pool = d ? (cuisine ? d.rows.filter((r) => r.cuisine === cuisine) : d.rows) : [];
   const byCuisine = kind === "best" && !cuisine && d ? bestByCuisine(d.rows, 6) : [];
   const closures = history && d ? closuresSince(d.rows, since) : [];
@@ -94,14 +94,14 @@ export function RestaurantList({ kind, at: given, q = "", boot, places, ask }: {
   // "Restaurants with rats": cited for that pest on the latest inspection, failing or not.
   const pest = kind === "pests" ? pestCodes(q) : undefined;
   const hasPest = (r: Row) => !!pest && r.codes.some((c) => pest.codes.includes(c));
-  const list = !d ? [] : near ? d.rows : pest ? d.rows.filter(hasPest).sort(worstFirst) : kind === "closed" ? (history ? closures : closedFirst(d.rows)) : kind === "best" ? bestFirst(pool) : d.rows.filter((r) => r.failed > 0).sort(worstFirst);
+  const list = !d ? [] : near ? d.rows : pest ? d.rows.filter(hasPest).sort(worstFirst) : kind === "closed" ? (history ? closures : closedFirst(d.rows)) : kind === "best" ? bestFirst(pool) : kind === "all" ? gradeFirst(pool) : d.rows.filter((r) => r.failed > 0).sort(worstFirst);
   // Every listed restaurant is a numbered mark on the map, so the list can show them all.
   const [all, setAll] = useState(false);
   const shown = all ? list : list.slice(0, SHOWN);
   const top = shown[0];
   const asOf = d?.index.as_of ? ` · as of ${day(d.index.as_of)}` : "";
   const metres = (m: number) => (m < 100 ? `${Math.round(m / 10) * 10} m` : `${Math.round(m / 50) * 50} m`);
-  const title = near ? "Failing restaurants nearby" : pest ? `Restaurants cited for ${pest.words}` : kind === "closed" ? "Restaurants closed by the Health Department" : kind === "best" ? "Cleanest restaurants" : "Failing restaurants";
+  const title = near ? "Failing restaurants nearby" : pest ? `Restaurants cited for ${pest.words}` : kind === "closed" ? "Restaurants closed by the Health Department" : kind === "best" ? "Cleanest restaurants" : kind === "all" ? (cuisine ? `${cuisine} restaurants` : "Restaurants") : "Failing restaurants";
   const marked = list.slice(0, MARKED);
   useAnswerMap(d && marked.length ? {
     kind: "marks",
@@ -118,6 +118,7 @@ export function RestaurantList({ kind, at: given, q = "", boot, places, ask }: {
   const headline = !d ? undefined
     : near ? (top?.m != null ? <>{count(list.length)} of {count(near.total)} restaurants within {metres(near.radius)} of {where} are failing on their latest inspection; the nearest, {titleCase(top.name)}, is {metres(top.m)} away{top.failed & FAIL.closed ? " and closed" : top.score != null ? ` with ${top.score} points` : ""}.</> : <>None of the {count(near.total)} restaurants within {metres(near.radius)} of {where} is failing on its latest inspection.</>)
     : pest ? (list.length ? <>{count(list.length)} {at ? `of ${count(d.rows.length)} restaurants in ${where}` : "of the failing restaurants citywide"} {list.length === 1 ? "was" : "were"} cited for {pest.words} on {list.length === 1 ? "its" : "their"} latest inspection.</> : at ? <>None of the {count(d.rows.length)} restaurants in {where} was cited for {pest.words} on its latest inspection.</> : undefined)
+    : kind === "all" ? (at ? <>{count(list.length)} {cuisine ? `${lowerName(cuisine)} ` : ""}restaurant{list.length === 1 ? "" : "s"} in {where}: {count(list.filter((r) => r.grade === "A" && !r.failed).length)} with an A, {count(list.filter((r) => r.failed > 0).length)} failing their latest inspection.</> : undefined)
     : kind === "best" ? (top ? <>{titleCase(top.name)} has {where}'s cleanest recent {cuisine ? `${lowerName(cuisine)} ` : ""}inspection: an A with {top.score} {top.score === 1 ? "point" : "points"}{top.critical === 0 ? " and no critical violation" : ""}.</> : undefined)
     : kind === "closed" && history ? (list.length ? <>{count(list.length)} restaurant{list.length === 1 ? " was" : "s were"} closed by the Health Department {at ? `in ${where}` : "across the city"} in the last {CLOSURE_MONTHS} months; {count(reopened)} {reopened === 1 ? "has" : "have"} reopened and {count(list.length - reopened)} {list.length - reopened === 1 ? "is" : "are"} still closed.</> : <>No restaurant in {where} was closed by the Health Department in the last {CLOSURE_MONTHS} months.</>)
     : kind === "closed" ? (list.length ? <>{count(list.length)} restaurant{list.length === 1 ? " is" : "s are"} closed by the Health Department on {list.length === 1 ? "its" : "their"} latest inspection {at ? `in ${where}` : "across the city"}{top?.last_closed ? `; the most recent, ${titleCase(top.name)}, on ${day(top.last_closed)}` : ""}.</> : <>No restaurant in {where} is closed on its latest inspection.</>)
@@ -126,6 +127,8 @@ export function RestaurantList({ kind, at: given, q = "", boot, places, ask }: {
     : d === null ? "Restaurant inspections aren't published as a list yet."
     : pest && !at ? `Failing restaurants cited for ${pest.words}, citywide. Name a neighborhood for every one cited.`
     : pest ? `Latest inspection cited ${pest.words}, worst first. Many still pass.`
+    : kind === "all" && !at ? "Name a neighborhood, e.g. \"restaurants in Astoria\"."
+    : kind === "all" ? "Best grade first. Open one for its latest inspection."
     : kind === "best" && !at ? "Name a neighborhood, e.g. \"best grades in Astoria\"."
     : kind === "best" ? `Latest grade A, fewest violation points first. ${count(list.length)} of ${count(pool.length)} ${cuisine ? `${lowerName(cuisine)} ` : ""}restaurants here qualify.`
     : near ? `Within ${metres(near.radius)} of ${where}, nearest first${near.radius > 800 ? " (widened: none within 800 m)" : ""}. Failing: closed, C, or 28+ points.`
@@ -143,6 +146,7 @@ export function RestaurantList({ kind, at: given, q = "", boot, places, ask }: {
       lede={lede}
       note={d ? "Health Department inspections. No grade yet ≠ A." : undefined}
       next={ask ? (kind === "closed" ? [{ label: "Failing near the selection", go: () => ask("restaurants that failed inspection near me") }]
+        : kind === "all" && at ? [{ label: `Failing in ${where}`, go: () => ask(`restaurants that failed inspection in ${where}`) }, { label: `Cleanest in ${where}`, go: () => ask(`best food safety grades in ${where}`) }]
         : kind === "best" ? [{ label: `Failing in ${where}`, go: () => ask(`restaurants that failed inspection in ${where}`) }, { label: "Closed citywide", go: () => ask("which restaurants have been closed by the health department") }]
         : near ? [{ label: `Failing anywhere in ${where}`, go: () => ask(`restaurants that failed inspection in ${where}`) }, { label: `Cleanest in ${where}`, go: () => ask(`best food safety grades in ${where}`) }]
         : [{ label: `Cleanest in ${where}`, go: () => ask(`best food safety grades in ${where}`) }, { label: "Closed citywide", go: () => ask("which restaurants have been closed by the health department") }]) : undefined}
@@ -155,14 +159,14 @@ export function RestaurantList({ kind, at: given, q = "", boot, places, ask }: {
                 <span {...stylex.props(s.n, mk.lit === i && s.nLit)}>{i + 1}</span>
                 <span {...stylex.props(s.who)}>
                   <span {...stylex.props(s.name, i === 0 && s.strong)}>{titleCase(r.name)}</span>
-                  <span {...stylex.props(s.sub)}>{kind !== "best" && !near && why(r) ? why(r) : sub(r)}</span>
+                  <span {...stylex.props(s.sub)}>{kind !== "best" && kind !== "all" && !near && why(r) ? why(r) : sub(r)}</span>
                 </span>
                 <span {...stylex.props(s.cell)}>
                   <span {...stylex.props(s.val, i === 0 && s.strong)}>{val(r)}</span>
-                  <span {...stylex.props(s.sub, r2.end)}>{history && kind === "closed" ? ((r as Row & { reopened?: boolean }).reopened ? "reopened" : "still closed") : r.m != null ? metres(r.m) : kind === "best" ? (r.graded ? `graded ${day(r.graded).replace(/, \d{4}$/, "")}` : "") : r.critical ? `${r.critical} critical` : ""}</span>
+                  <span {...stylex.props(s.sub, r2.end)}>{history && kind === "closed" ? ((r as Row & { reopened?: boolean }).reopened ? "reopened" : "still closed") : r.m != null ? metres(r.m) : kind === "best" || kind === "all" ? (r.graded ? `graded ${day(r.graded).replace(/, \d{4}$/, "")}` : "") : r.critical ? `${r.critical} critical` : ""}</span>
                 </span>
               </button>
-              {mk.open === i && d ? <RestaurantReport r={r} violations={d.index.violations} full={!!boot.root.datasets.businesses} where /> : null}
+              {mk.open === i && d ? <RestaurantReport r={r} violations={d.index.violations} full={!!boot.root.datasets.businesses} where={kind !== "all"} /> : null}
             </li>
           ))}
         </ol>
