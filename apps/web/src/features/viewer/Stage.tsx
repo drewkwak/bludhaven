@@ -705,8 +705,13 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
           <button type="button" aria-pressed={me.status === "here"} aria-live="polite"
             disabled={me.status === "asking"}
             onClick={() => void locateMe().then((at) => { if (at) mapRef.current?.fly({ center: [at.lon, at.lat], zoom: 16 }, "place"); })}
-            title="Use my location" {...stylex.props(s.modeBtn, s.liveBtn, me.status === "here" && s.modeOn)}>
-            <span aria-hidden="true">⌖ </span>{meLabel(me.status)}
+            aria-label={meLabel(me.status)} title="Use my location" {...stylex.props(s.modeBtn, s.liveBtn, me.status === "here" && s.modeOn)}>
+            {/* On a phone the corner is narrow: the locate mark alone, as on any map app, until there is
+                something to say (Locating…, Location off, Outside NYC). */}
+            <span aria-hidden="true">⌖ </span>
+            {me.status === "idle" || me.status === "here"
+              ? <span {...stylex.props(s.liveMore)}>{meLabel(me.status)}</span>
+              : meLabel(me.status)}
           </button>
           <button type="button" aria-pressed={liveLayer}
           onClick={() => nav(withOverlay(search, "trafficcams"), { push: true })}

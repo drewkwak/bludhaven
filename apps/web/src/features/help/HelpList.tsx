@@ -60,6 +60,13 @@ export default function HelpList({
   // map once (only once: the fit moves the middle of the map) to take in the nearest few, so the dots
   // the list names are on screen.
   const fitted = useRef<string | null>(null);
+  // A kind switched on or off ("Benefits" near City Hall) may have nothing in view: fit once more.
+  const kindKey = [...kinds].sort((a, b) => a - b).join(",");
+  const lastKinds = useRef(kindKey);
+  if (lastKinds.current !== kindKey) {
+    lastKinds.current = kindKey;
+    fitted.current = null;
+  }
   const pivot = mine ?? at;
   const spot = pivot ? `${pivot[0].toFixed(4)},${pivot[1].toFixed(4)}` : null;
   useEffect(() => {
@@ -69,7 +76,7 @@ export default function HelpList({
     fitted.current = spot;
     if (near[0]!.m <= FIT_WITHIN) return mine ? onGo(mine[0], mine[1]) : undefined;
     onFit(boxAround(pivot, near.slice(0, 3).map(({ p }) => [p.lon, p.lat])));
-  }, [spot, near.length]);
+  }, [spot, near.length, kindKey]);
   const nearMe = () => {
     setMapMiddle(false);
     fitted.current = null;
