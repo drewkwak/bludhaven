@@ -240,6 +240,7 @@ export const CASES: Case[] = [
   // Places side by side.
   compare("astoria vs long island city", "compare", undefined, "astoria"),
   compare("compare bushwick and williamsburg", "compare", undefined, "bushwick"),
+  compare("Astoria vs Harlem for rent and safety", "compare", "rent|nypd|safe", "astoria", "QA-332"),
   compare("park slope or prospect heights", "compare|place", undefined, "park slope"),
   compare("rent in astoria vs bushwick", "compare", "rent", "astoria"),
   compare("is bushwick safer than bed stuy", "compare|verdict", "nypd|crime|safe", "bushwick"),
@@ -264,6 +265,7 @@ export const CASES: Case[] = [
   special("traffic cameras", "page|dots|area", "trafficcam"),
   special("license plate readers in brooklyn", "dots|area|page", "alpr"),
   special("atlantic av station", "page"),
+  special("when is the next L train at Bedford Av", "page", undefined, undefined, "QA-331"),
   special(
     "is it safe to walk from grand central to the empire state building at night?",
     "compare|verdict|area",
