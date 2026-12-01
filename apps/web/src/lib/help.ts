@@ -129,4 +129,11 @@ export function nearestHelp(
   return out.sort((a, b) => a.m - b.m).slice(0, n);
 }
 
+/** The box around a spot and some places. */
+export function boxAround(at: readonly [number, number], pts: readonly (readonly [number, number])[]): [number, number, number, number] {
+  const xs = [at[0], ...pts.map((p) => p[0])];
+  const ys = [at[1], ...pts.map((p) => p[1])];
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+}
+
 export { hashWithKinds, kindsFromHash } from "./helpKinds";

@@ -19,17 +19,31 @@ function load(): string[] {
   return list;
 }
 
-/** Adds a search at the top; the same words again move up instead of repeating. */
-export function addRecent(text: string) {
-  const t = text.trim().replace(/\s+/g, " ");
-  if (t.length < 2 || t.length > 200) return;
-  list = [t, ...load().filter((x) => x.toLowerCase() !== t.toLowerCase())].slice(0, MAX);
+function save(next: string[]) {
+  list = next;
   try {
     localStorage.setItem(KEY, JSON.stringify(list));
   } catch {
     /* storage off: the list still works for this page */
   }
   subs.forEach((f) => f());
+}
+
+/** Adds a search at the top; the same words again move up instead of repeating. */
+export function addRecent(text: string) {
+  const t = text.trim().replace(/\s+/g, " ");
+  if (t.length < 2 || t.length > 200) return;
+  save([t, ...load().filter((x) => x.toLowerCase() !== t.toLowerCase())].slice(0, MAX));
+}
+
+/** Drops one search from the list. */
+export function removeRecent(text: string) {
+  save(load().filter((x) => x !== text));
+}
+
+/** Empties the list on this device. */
+export function clearRecent() {
+  save([]);
 }
 
 export function useRecent(): string[] {

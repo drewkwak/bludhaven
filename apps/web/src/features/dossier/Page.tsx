@@ -10,6 +10,7 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import { mark311 } from "../../lib/pill311";
 
 export interface Crumb { href?: string; label: string }
 
@@ -84,9 +85,9 @@ export function TopBar({ trail, about: here }: { trail: Crumb[]; about?: string 
 export function Section({ title, aside, caption, children, id }: { title: string; aside?: ReactNode; caption?: ReactNode; children: ReactNode; id?: string }) {
   return (
     <section {...stylex.props(s.blk)} aria-labelledby={id}>
-      <h2 id={id} {...stylex.props(s.h2)}><span {...stylex.props(s.h2L)}>{title}</span>{aside ? <span>{aside}</span> : null}</h2>
-      {children}
-      {caption ? <p {...stylex.props(s.cap)}>{caption}</p> : null}
+      <h2 id={id} {...stylex.props(s.h2)}><span {...stylex.props(s.h2L)}>{mark311(title)}</span>{aside ? <span>{mark311(aside)}</span> : null}</h2>
+      {mark311(children)}
+      {caption ? <p {...stylex.props(s.cap)}>{mark311(caption)}</p> : null}
     </section>
   );
 }
@@ -114,7 +115,7 @@ export function LinkList({ rows, onMark }: { rows: { href: string; label: ReactN
         <li key={r.href + i} {...stylex.props(i > 0 && s.ruled)}>
           <a href={r.href} {...stylex.props(s.row)}
             {...(onMark && r.mark ? { onPointerEnter: () => onMark(r.mark!), onPointerLeave: () => onMark(null), onFocus: () => onMark(r.mark!), onBlur: () => onMark(null) } : {})}>
-            <span {...stylex.props(s.rowL)}>{r.label}{r.sub ? <span {...stylex.props(s.sub)}> · {r.sub}</span> : null}</span>
+            <span {...stylex.props(s.rowL)}>{mark311(r.label)}{r.sub ? <span {...stylex.props(s.sub)}> · {r.sub}</span> : null}</span>
             {r.value != null ? <span {...stylex.props(s.rowV)}>{r.value}</span> : null}
           </a>
         </li>
