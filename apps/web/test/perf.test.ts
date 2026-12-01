@@ -45,3 +45,36 @@ test("the vitals beacon takes the server's isolate state, and lab browsers send 
   expect(isRobot("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/133.0 Safari/537.36")).toBe(true);
   expect(isRobot("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15")).toBe(false);
 });
+
+test("a slow tap is reported by the kind of control and area, never its words or record ids", async () => {
+  const { parseBeacon } = await import("../src/features/perf/shape");
+  const { scriptName, targetLabel } = await import("../src/features/perf/target");
+  // A tiny element tree: closest() walks up to the first ancestor whose tag or role is in the selector.
+  type El = { tagName: string; id?: string; role?: string; parent?: El };
+  type Like = { tagName: string; id?: string; getAttribute(n: string): string | null; closest(sel: string): Like | null };
+  const make = (e: El): Like => ({
+    tagName: e.tagName.toUpperCase(),
+    id: e.id,
+    getAttribute: (n: string) => (n === "role" ? (e.role ?? null) : null),
+    closest(sel: string) {
+      for (let x: El | undefined = e; x; x = x.parent) {
+        const names = sel.split(",");
+        if (names.includes(x.tagName) || (x.role && names.includes(`[role=${x.role}]`))) return make(x);
+      }
+      return null;
+    },
+  });
+  const panel: El = { tagName: "aside", id: "panel" };
+  const svg: El = { tagName: "svg", parent: { tagName: "button", parent: panel } };
+  expect(targetLabel(make(svg))).toBe("aside#panel>button");
+  const canvas: El = { tagName: "canvas", parent: { tagName: "div", role: "application", parent: { tagName: "main", id: "lot-1009720001" } } };
+  expect(targetLabel(make(canvas))).toBe("application>canvas");
+  // An id with digits (a record) is dropped.
+  expect(targetLabel(make({ tagName: "a", parent: { tagName: "nav", id: "bbl-1009720001" } }))).toBe("nav>a");
+  expect(targetLabel(null)).toBeUndefined();
+  expect(scriptName("https://example.test/assets/RentMap-C0ygYNBJ.js")).toBe("RentMap");
+  expect(scriptName("")).toBeUndefined();
+  const m = [{ n: "INP", v: 320, r: "needs-improvement", t: "navigate", a: { el: "application>canvas", i: 12, p: 90, d: 218, sc: "RentMap" } }];
+  expect(parseBeacon({ p: "/", d: "phone", m })?.m[0]?.a?.el).toBe("application>canvas");
+  expect(parseBeacon({ p: "/", d: "phone", m: [{ ...m[0], a: { ...m[0]!.a, el: "350 5th Ave" } }] })).toBeUndefined();
+});
