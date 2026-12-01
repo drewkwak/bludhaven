@@ -3,7 +3,7 @@
 // same cells:
 //   changed   - one category's count, then against four years before; each cell rose or fell.
 //   signature - each cell's most common kind of request, from the category files.
-//   city      - every cell's count as a tower; a small share of cells holds half the requests.
+//   city      - the busiest cells as towers, against the typical (median) cell.
 // Only complete years are compared, so a year in progress never reads as a fall.
 import type { DatasetManifest, RootManifest } from "@bludhaven/schema";
 import { centerOf, radiusFor, type HexFile } from "@bludhaven/schema/hex";
@@ -72,8 +72,8 @@ export interface Blocks {
   trend?: { measure: Measure; values: number[] }[];
   /** The signature: cells won by each kind. */
   wins?: number[];
-  /** City: the fewest cells, as a share of all, that hold half the requests. */
-  half?: number;
+  /** City: the middle cell's count, so the tallest tower has something to stand against. */
+  median?: number;
   total: number;
 }
 
@@ -106,19 +106,6 @@ function byCell(f: HexFile): Map<string, number[]> {
   for (let i = 0; i < f.cells.length / 2; i++)
     m.set(`${f.cells[2 * i]! + f.q0},${f.cells[2 * i + 1]! + f.r0}`, f.n.slice(i * P, i * P + P));
   return m;
-}
-
-/** The fewest cells, as a share of all cells, that together hold `part` of the total. */
-export function cellsHolding(counts: number[], part: number): number {
-  const s = counts.filter((n) => n > 0).sort((a, b) => b - a);
-  const all = s.reduce((a, n) => a + n, 0);
-  if (!all) return 0;
-  let acc = 0;
-  for (let i = 0; i < s.length; i++) {
-    acc += s[i]!;
-    if (acc >= all * part) return (i + 1) / s.length;
-  }
-  return 1;
 }
 
 /** The kind with the most requests in a cell, or -1 when no kind has any. */
@@ -214,10 +201,7 @@ export async function loadBlocks(
     form,
     year,
     blocks,
-    half: cellsHolding(
-      blocks.map((b) => b.n),
-      0.5,
-    ),
+    median: blocks[Math.floor(blocks.length / 2)]?.n ?? 0,
     total: blocks.reduce((a, c) => a + c.n, 0),
   };
 }

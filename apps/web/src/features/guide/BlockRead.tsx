@@ -120,13 +120,15 @@ export function BlockRead({
     );
   }
 
-  const half = Math.max(1, Math.round((blocks.half ?? 0) * 100));
+  const typical = blocks.median ?? 0;
   const top = blocks.blocks.slice(0, ROWS);
   const max = top[0]?.n ?? 1;
   return (
     <>
       <p {...stylex.props(s.cap)}>311 · {blocks.year} · every 250 m block</p>
-      <p {...stylex.props(s.head)}>Half of all requests come from {half}% of blocks</p>
+      <p {...stylex.props(s.head)}>
+        The busiest block logged {fmt(blocks.blocks[0]?.n ?? 0)} requests. The typical one, {fmt(typical)}.
+      </p>
       <p {...stylex.props(s.sub)}>
         {fmt(blocks.total)} requests on {fmt(blocks.blocks.length)} blocks. Most of the city is low; a few blocks call
         all year.

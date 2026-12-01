@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { binHex } from "@bludhaven/schema/hex";
-import { cellsHolding, cellsOf, lastFullYear, leaders, moved, winner } from "../src/features/guide/blocks";
+import { cellsOf, lastFullYear, leaders, moved, winner } from "../src/features/guide/blocks";
 
 import { planeAt, screenAt, type Tilt } from "../src/features/guide/tiltHit";
 
@@ -65,11 +65,6 @@ describe("block views", () => {
   test("a year in progress is not the last full year", () => {
     expect(lastFullYear(["2021", "2022", "2025", "2026"], 2026)).toBe(2025);
     expect(lastFullYear(["2021", "2025"])).toBe(2025);
-  });
-  test("the fewest cells that hold half the requests", () => {
-    const counts = [...Array.from({ length: 99 }, () => 1), 99];
-    expect(cellsHolding(counts, 0.5)).toBeCloseTo(0.01, 5);
-    expect(cellsHolding([], 0.5)).toBe(0);
   });
   test("the readout's words", () => {
     expect(moved(200, 316)).toBe("rose 58%");
