@@ -176,7 +176,10 @@ test("a returning visitor finds their recent searches on the home page and in th
   await page.addInitScript(() => localStorage.setItem("bh-recent", JSON.stringify(["rats in Bushwick"])));
   await open(page, "/");
   const guide = page.getByRole("region", { name: "Start here" });
-  await expect(guide.getByRole("group", { name: "Your recent searches, on this device" })).toContainText("rats in Bushwick");
+  await expect(guide.getByRole("group", { name: "Recent on this device" })).toContainText("rats in Bushwick");
+  // Each search can be dropped from the list; with none left the list goes away.
+  await guide.getByRole("button", { name: "Remove rats in Bushwick" }).click();
+  await expect(guide.getByRole("group", { name: "Recent on this device" })).toHaveCount(0);
   await open(page, "/?explore=1");
   // The workspace has no sidebar until Layers is asked for.
   await expect(page.getByRole("navigation", { name: "Layers" })).toHaveCount(0);
@@ -216,7 +219,7 @@ test.describe("on a phone", () => {
     const long = "which neighborhoods have the most rat complaints per resident across all five boroughs";
     await page.addInitScript((q) => localStorage.setItem("bh-recent", JSON.stringify([q])), long);
     await open(page, "/");
-    const chip = page.getByRole("group", { name: "Your recent searches, on this device" }).getByRole("button", { name: long });
+    const chip = page.getByRole("group", { name: "Recent on this device" }).getByRole("button", { name: long, exact: true });
     await expect(chip).toBeVisible();
     const box = await chip.boundingBox();
     expect((box?.x ?? 0) + (box?.width ?? 9999)).toBeLessThanOrEqual(390);

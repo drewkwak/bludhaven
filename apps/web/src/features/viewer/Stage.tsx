@@ -49,6 +49,7 @@ import { helpOn, withOverlay } from "../../lib/overlays";
 import { KeyDockContext } from "../shell/KeyDock";
 import { useEscape } from "../shell/useEscape";
 import { locateMe, meLabel, useMe } from "../../lib/myLocation";
+import { mark311 } from "../../lib/pill311";
 
 // The table (and its virtualizer) is a separate chunk: most visits never open it. Pointing at the
 // Table button starts the download, so the switch is instant.
@@ -615,7 +616,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
     <main ref={stageEl} {...stylex.props(s.stage, !!cap && !netCaption && s.cardsUnderWide, !!cap && !!netCaption && s.cardsUnder)}>
       {cap ? (
         <p {...stylex.props(s.caption, !netCaption && s.capWide)} aria-live="polite" title={cap}>
-          {cap}
+          {mark311(cap)}
           {netCaption ? <> <a href={`/o/${net!.id}`} {...stylex.props(s.capA)}>Every lot</a> · <button type="button" onClick={() => nav({ net: undefined }, { push: true })} {...stylex.props(s.capB)}>Clear</button></> : null}
         </p>
       ) : null}
@@ -650,7 +651,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
         <div {...stylex.props(s.tip)} style={{ left: hover.x, top: hover.y }} role="presentation">
           <div {...stylex.props(s.tipA)}>{hover.name}</div>
           <div {...stylex.props(s.tipB)}>
-            {pf && paint?.kind === "areas" ? (
+            {mark311(pf && paint?.kind === "areas" ? (
               <>{paint.title}: {ha.value == null ? "no value" : ha.value.toFixed(paint.digits ?? 0)}</>
             ) : eventFrame && dots && hover.cell ? (
               <>{hover.cell === 1 ? "One here" : `${counted(eventFrame, hover.cell)} at this place`}, {eventFrame.period}{ha.value != null ? <><br />{count(ha.value)} in the whole {AREA_ONE[eventFrame.level] ?? "area"}</> : null}</>
@@ -664,7 +665,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
               ha.top ? "Top-coded, so change can't be measured" : "No estimate for both years"
             ) : (
               <>{pct(ha.change)} since {per(r.from)}, after inflation{ha.clear ? "" : ", within margin of error"}</>
-            )}
+            ))}
           </div>
           {/* A click opens the area's dossier: say so, since the shapes give no other sign of it. */}
           <div {...stylex.props(s.tipHint)}>Click for this {AREA_ONE[eventFrame?.level ?? r.info.level] ?? "area"}'s details</div>

@@ -12,6 +12,7 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
+import { mark311 } from "../../lib/pill311";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { Boot } from "../../lib/boot";
 import { useAsync, type Places } from "../../lib/data";
@@ -23,6 +24,14 @@ import { LENSES, loadSkyline, perDot, type Column, type Lens, type SkylineData }
 /** The tallest column, in CSS pixels before the tilt. */
 const TALL = 300;
 const ROWS = 6;
+/** The city-wide card shows on a stage at least this wide and tall; on a smaller one the figure is a line under the switcher. */
+export const CARD_MIN_W = 940;
+export const CARD_MIN_H = 860;
+/** The city moves left by this share of the stage while the card is open, so the card sits over the ocean. */
+const CARD_SHIFT = 0.04;
+/** And a little smaller, so the Rockaways clear the card on a 1440 × 900 screen. */
+const CARD_ZOOM = 0.93;
+const CARD_KEY = "skyline.card";
 const fmt = (n: number) => n.toLocaleString("en-US");
 // The census tops rent out at $3,501 ("$3,500 or more").
 const money = (n: number) => (n >= 3501 ? "$3,500+" : `$${fmt(Math.round(n))}`);
@@ -67,10 +76,40 @@ export function Skyline({
   const view = useRef({ ...HOME });
   // A narrow stage gets a smaller city, so the whole city fits beside the guide.
   // There the readout covers the top of the stage, so the city also sits lower.
+  // On a big stage the city-wide figure and the busiest ZIP codes sit in a card over the ocean, bottom
+  // right, with the city moved left to make room; it can be hidden, and stays hidden on this browser.
+  const [roomy, setRoomy] = useState(false);
+  const [shut, setShut] = useState(() => {
+    try {
+      return typeof localStorage !== "undefined" && localStorage.getItem(CARD_KEY) === "shut";
+    } catch {
+      return false;
+    }
+  });
+  const card = roomy && !shut;
+  const shutCard = (v: boolean) => {
+    setShut(v);
+    try {
+      if (v) localStorage.setItem(CARD_KEY, "shut");
+      else localStorage.removeItem(CARD_KEY);
+    } catch {
+      // Private windows may refuse storage; the choice then lasts this visit.
+    }
+  };
+  useEffect(() => {
+    const el = scene.current;
+    if (!el) return;
+    const fit = () => setRoomy(el.clientWidth >= CARD_MIN_W && el.clientHeight >= CARD_MIN_H);
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const home = useCallback((): View => {
     const w = scene.current?.clientWidth ?? 960, h = scene.current?.clientHeight ?? 800;
-    return { ...HOME, zoom: HOME.zoom * clamp(w / 960, 0.5, 1), dy: w < 760 ? Math.round(h * 0.12) : 0 };
-  }, []);
+    const zoom = HOME.zoom * clamp(w / 960, 0.5, 1) * (card ? CARD_ZOOM : 1);
+    return { ...HOME, zoom, dy: w < 760 ? Math.round(h * 0.12) : 0, dx: card ? -Math.round(w * CARD_SHIFT) : 0 };
+  }, [card]);
   const [topOpen, setTopOpen] = useState(false);
   const [hot, setHot] = useState<{ zip: string; x: number; y: number; flip: boolean } | null>(null);
   const draw = useCallback(() => {
@@ -256,7 +295,7 @@ export function Skyline({
             {hotCol.zip} · {hotCol.near}
           </b>
           <span {...stylex.props(s.tipV)}>
-            {data.lens.money ? `${money(hotCol.count)} a month, median rent` : `${fmt(hotCol.count)} ${data.lens.noun}`}
+            {data.lens.money ? `${money(hotCol.count)} a month, median rent` : mark311(`${fmt(hotCol.count)} ${data.lens.noun}`)}
           </span>
           <span {...stylex.props(s.tipS)}>
             {data.lens.money
@@ -289,21 +328,26 @@ export function Skyline({
         ) : null}
         {data ? (
           <p {...stylex.props(s.cap)}>
-            {data.lens.money ? "Median rent" : data.lens.noun} by ZIP code · {when}
+            {data.lens.money ? "Median rent" : mark311(data.lens.noun)} by ZIP code · {when}
           </p>
         ) : null}
         {/* The city's figure sits under the switcher as one line, and the top ZIP codes open under it on
             a click: a card in the corner covered the Bronx's columns at laptop widths. */}
-        {data ? (
+        {data && !card ? (
           <section aria-label={`${data.lens.money ? "Median rent" : data.lens.noun} by ZIP code`} {...stylex.props(s.read)}>
             <p {...stylex.props(s.readLine)}>
               <span {...stylex.props(s.readV)}>{data.lens.money ? money(median) : fmt(data.total)}</span>{" "}
               {data.lens.money ? `typical median rent a month, across ${data.columns.length} ZIP codes` : `city-wide this year, in ${data.columns.length} ZIP codes`}
             </p>
-            <button type="button" aria-expanded={topOpen} onClick={() => setTopOpen((o) => !o)} {...stylex.props(s.more)}>
+            <button
+              type="button"
+              aria-expanded={roomy ? false : topOpen}
+              onClick={() => (roomy ? shutCard(false) : setTopOpen((o) => !o))}
+              {...stylex.props(s.more)}
+            >
               {data.lens.money ? "Highest" : "Most"} ZIP codes <span aria-hidden="true">{topOpen ? "▴" : "▾"}</span>
             </button>
-            {topOpen ? (
+            {topOpen && !roomy ? (
               <ol {...stylex.props(s.list)}>
                 {data.columns.slice(0, ROWS).map((c) => (
                   <li key={c.zip}>
@@ -330,6 +374,44 @@ export function Skyline({
         ) : null}
       </div>
 
+      {data && card ? (
+        <section data-ui="" aria-label={`${data.lens.money ? "Median rent" : data.lens.noun} by ZIP code`} {...stylex.props(s.card)}>
+          <div {...stylex.props(s.cardHead)}>
+            <h2 {...stylex.props(s.cardK)}>{data.lens.money ? "Typical ZIP code" : "City-wide this year"}</h2>
+            <button type="button" onClick={() => shutCard(true)} aria-label="Hide this panel" {...stylex.props(s.more)}>
+              Hide
+            </button>
+          </div>
+          <p {...stylex.props(s.cardV)}>{data.lens.money ? money(median) : fmt(data.total)}</p>
+          <p {...stylex.props(s.readLine)}>
+            {data.lens.money
+              ? `Median rent a month, across ${data.columns.length} ZIP codes. Highest:`
+              : mark311(`${data.lens.noun[0]!.toUpperCase()}${data.lens.noun.slice(1)} in ${data.columns.length} ZIP codes. Most:`)}
+          </p>
+          <ol {...stylex.props(s.cardList)}>
+            {data.columns.slice(0, ROWS).map((c) => (
+              <li key={c.zip}>
+                <button
+                  type="button"
+                  onClick={() => ask(c.zip)}
+                  onPointerEnter={() => setHot(null)}
+                  onFocus={() => setHot(null)}
+                  {...stylex.props(s.row)}
+                  title={data.lens.ask(c.zip)}
+                >
+                  <span {...stylex.props(s.zip)}>{c.zip}</span>
+                  <span {...stylex.props(s.near)}>{c.near}</span>
+                  <span {...stylex.props(s.bar)}>
+                    <i {...stylex.props(s.fill)} style={{ width: `${(c.count / max) * 100}%` }} />
+                  </span>
+                  <span {...stylex.props(s.n)}>{valueOf(data, c.count)}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
+
       {data ? (
         <>
           <div data-ui="" {...stylex.props(s.key)}>
@@ -341,7 +423,7 @@ export function Skyline({
                   <i {...stylex.props(s.keyLow)} />
                 </>
               ) : null}
-              <span>{keyWords}</span>
+              <span>{mark311(keyWords)}</span>
             </span>
             <span {...stylex.props(s.hint)}>Drag to turn the city · scroll to zoom · double-click to reset</span>
           </div>
@@ -357,9 +439,11 @@ interface View {
   zoom: number;
   /** Down the screen, in CSS pixels, before the tilt. */
   dy: number;
+  /** Across the screen, in CSS pixels, before the tilt: left to make room for the card. */
+  dx: number;
 }
-const HOME: View = { tilt: 56, spin: -24, zoom: 0.84, dy: 0 };
-const tiltOf = (v: View) => `translateY(${v.dy}px) rotateX(${v.tilt}deg) rotateZ(${v.spin}deg) scale(${v.zoom})`;
+const HOME: View = { tilt: 56, spin: -24, zoom: 0.84, dy: 0, dx: 0 };
+const tiltOf = (v: View) => `translate(${v.dx}px, ${v.dy}px) rotateX(${v.tilt}deg) rotateZ(${v.spin}deg) scale(${v.zoom})`;
 const TILT = tiltOf(HOME);
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 const ordinal = (n: number) => {
@@ -544,6 +628,43 @@ const s = stylex.create({
     color: color.fg3,
   },
   read: { display: "grid", justifyItems: "start", rowGap: space.s1 },
+  // Bottom right, inside the corner marks, where the ocean is: the columns rise up and to the left of it.
+  card: {
+    position: "absolute",
+    right: `calc(${space.s5} + ${space.s6})`,
+    bottom: `calc(${space.s5} + ${space.s6})`,
+    width: "18.5rem",
+    zIndex: 2,
+    display: "grid",
+    rowGap: space.s1,
+    paddingBlock: space.s3,
+    paddingInline: space.s4,
+    backgroundColor: color.panel,
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: color.rule2,
+    cursor: "default",
+  },
+  cardHead: { display: "flex", justifyContent: "space-between", alignItems: "baseline", columnGap: space.s3 },
+  cardK: {
+    margin: 0,
+    fontSize: t.xs,
+    fontWeight: t.w500,
+    letterSpacing: "0.08em",
+    textTransform: "uppercase",
+    color: color.fg3,
+  },
+  cardV: { margin: 0, fontSize: t.xl, fontWeight: t.w500, color: color.fg, fontVariantNumeric: "tabular-nums" },
+  cardList: {
+    listStyle: "none",
+    margin: 0,
+    marginTop: space.s2,
+    padding: 0,
+    paddingTop: space.s2,
+    borderTopWidth: "1px",
+    borderTopStyle: "solid",
+    borderTopColor: color.rule,
+  },
   readLine: { margin: 0, fontSize: t.sm, color: color.fg3 },
   readV: { fontSize: t.md, fontWeight: t.w500, color: color.fg, fontVariantNumeric: "tabular-nums" },
   more: {
