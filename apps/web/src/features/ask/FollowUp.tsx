@@ -7,6 +7,8 @@ import { useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout as size } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import { count } from "@bludhaven/schema";
+import { titleCase } from "../place/failing";
 
 /** A question asked earlier in this thread, and the first line of its answer when it had one. */
 export interface Asked {
@@ -51,8 +53,42 @@ export function Thread({ trail, onOpen }: { trail: readonly Asked[]; onOpen: (i:
   );
 }
 
+/**
+ * A follow-up answered in words, not with a search: a measure the listed places don't have ("smoke
+ * shops aren't graded"), or words that couldn't be read. Searches that can answer are offered under it.
+ */
+export interface Reply {
+  typed: string;
+  note: string;
+  offers: string[];
+  /** Places of the list that are also inspected restaurants, once looked up (lib/alsoInspected). */
+  also?: { list: number; inspected: number; hits: { name: string; grade: string | null; failed: boolean }[] };
+}
+
+/** How many of the list are also on the inspected restaurants list, and which of them were asked for. */
+function alsoLine(a: NonNullable<Reply["also"]>): string {
+  if (!a.inspected) return `None of the ${count(a.list)} here is on the inspected restaurants list.`;
+  const of = `${count(a.inspected)} of the ${count(a.list)} here ${a.inspected === 1 ? "is" : "are"} also inspected as food places`;
+  if (!a.hits.length) return `${of}; none of ${a.inspected === 1 ? "it" : "them"} is what was asked for.`;
+  const names = a.hits.slice(0, 5).map((h) => `${titleCase(h.name)}${h.grade ? ` (${h.grade})` : h.failed ? " (failing)" : ""}`);
+  const more = a.hits.length > 5 ? ` and ${count(a.hits.length - 5)} more` : "";
+  return `${of}. Matching: ${names.join(", ")}${more}.`;
+}
+
 /** The box for the next question, about the place named under it. */
-export function FollowUpBox({ about, onAsk, busy }: { about?: string; onAsk: (text: string) => void; busy?: boolean }) {
+export function FollowUpBox({
+  about,
+  onAsk,
+  onOffer,
+  reply,
+  busy,
+}: {
+  about?: string;
+  onAsk: (text: string) => void;
+  onOffer?: (q: string) => void;
+  reply?: Reply;
+  busy?: boolean;
+}) {
   const [text, setText] = useState("");
   return (
     <form
@@ -81,6 +117,24 @@ export function FollowUpBox({ about, onAsk, busy }: { about?: string; onAsk: (te
         Ask
       </button>
       {about ? <p {...stylex.props(s.about)}>About {about}.</p> : null}
+      {reply ? (
+        <div role="status" {...stylex.props(s.reply)}>
+          <p {...stylex.props(s.replyQ)}>{reply.typed}</p>
+          <p {...stylex.props(s.replyNote)}>{reply.note}</p>
+          {reply.also ? <p {...stylex.props(s.replyNote)}>{alsoLine(reply.also)}</p> : null}
+          {reply.offers.length && onOffer ? (
+            <ul aria-label="Try instead" {...stylex.props(s.offers)}>
+              {reply.offers.map((o) => (
+                <li key={o}>
+                  <button type="button" onClick={() => onOffer(o)} {...stylex.props(s.offer)}>
+                    {o}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
     </form>
   );
 }
@@ -156,4 +210,21 @@ const s = stylex.create({
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
   about: { gridColumn: "1 / -1", margin: 0, fontSize: t.sm, color: color.fg3 },
+  reply: { gridColumn: "1 / -1", display: "grid", gap: "4px", paddingTop: "4px" },
+  replyQ: { margin: 0, fontSize: t.sm, color: color.fg3 },
+  replyNote: { margin: 0, fontSize: t.md, color: color.fg },
+  offers: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexWrap: "wrap", gap: "6px" },
+  offer: {
+    minHeight: size.hit,
+    paddingInline: "10px",
+    borderWidth: 1,
+    borderStyle: "solid",
+    borderColor: { default: color.rule2, ":hover": color.ice },
+    backgroundColor: "transparent",
+    color: color.fg,
+    fontSize: t.sm,
+    textAlign: "left",
+    cursor: "pointer",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+  },
 });

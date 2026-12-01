@@ -150,3 +150,20 @@ export async function answerOf(text: string, env: Env): Promise<Got> {
     }
   }
 }
+
+/** What a search leaves on screen, as the grammar says it: the context a follow-up is read against. */
+export async function queryAfter(text: string, env: Env): Promise<Query | undefined> {
+  const { queryOf } = await import("@bludhaven/schema");
+  const search = freshSearch();
+  const d: Decision = await routeSearch(text, { boot: env.boot, places: env.places, search, hits: [], active: 0 });
+  if (d.do === "ask") {
+    const { localRoute } = await import("../../src/lib/askLocal");
+    const r = await localRoute(d.text, { search, boot: env.boot, routes: { "/compare": 1 } as never, onStep: () => {} } as never).catch(() => undefined);
+    return r && r.kind !== "href" && "query" in r ? r.query : undefined;
+  }
+  if (d.do === "place" || d.do === "nav") {
+    const focus = d.do === "place" ? `${d.place.kind}:${d.place.id}` : undefined;
+    return queryOf({ ...search, ...d.patch, ...(focus ? { focus } : {}) } as never);
+  }
+  return undefined;
+}

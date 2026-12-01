@@ -6,6 +6,7 @@ import type { BusinessIndex } from "@bludhaven/schema/businesses";
 import type { FacilitySet } from "@bludhaven/schema/facilities";
 import type { Boot } from "../../lib/boot";
 import type { Here } from "../../lib/handoff";
+import type { Plan } from "../../lib/plan/read";
 import { loadManifest, type Places } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
 import {
@@ -139,6 +140,11 @@ function allKinds(biz: BusinessIndex["kinds"], fac: FacilitySet["kinds"] | undef
 
 /** The reader's reading of a search, with the place names and business kinds that are published. */
 async function planOf(text: string, env: RouteEnv) {
+  return (await readerFor(env))(text);
+}
+
+/** The search reader, with the place names and business kinds that are published loaded once. */
+export async function readerFor(env: Pick<RouteEnv, "boot" | "places">): Promise<(text: string) => Plan> {
   const [{ readPlan }, names] = await Promise.all([
     import("../../lib/plan/read"),
     import("../../lib/namedPlaces").then((m) => m.loadNames(env.boot)).catch(() => undefined),
@@ -153,7 +159,7 @@ async function planOf(text: string, env: RouteEnv) {
     : undefined;
   const facKinds = fac?.set ? (await pubJson<FacilitySet>(fac.set).catch(() => undefined))?.kinds : undefined;
   const kinds = allKinds(biz, facKinds);
-  return readPlan(text, { places: env.places, names, kinds });
+  return (text) => readPlan(text, { places: env.places, names, kinds });
 }
 
 async function decide(input: string, env: RouteEnv): Promise<Decision> {
