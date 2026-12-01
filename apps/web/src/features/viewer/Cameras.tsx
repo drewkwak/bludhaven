@@ -12,19 +12,17 @@ import { streetLine } from "@bludhaven/map/streets";
 import { awayText, camTitle, nearestCams } from "../../lib/traffic";
 import { loadTrafficCams } from "../traffic/load";
 import { BigView, type Shot } from "../traffic/LiveStill";
-import { PhoneSheet, usePhone } from "../shell/PhoneSheet";
+import { MapCard } from "../shell/MapCard";
 
 export function Cameras({
   v,
   cam,
-  under,
   focus = [],
   onClose,
   onStreet,
 }: {
   v: CameraView;
   cam: { i: number; x: number; y: number; streets?: string[] } | null;
-  under: boolean;
   /** Makers the question names, drawn bright while the rest dim. */
   focus?: readonly number[];
   onClose: () => void;
@@ -35,7 +33,7 @@ export function Cameras({
     <>
       <CameraKey v={v} focus={focus} />
       {cam && v.set.cameras[cam.i] ? (
-        <CameraCard v={v} i={cam.i} x={cam.x} y={cam.y} streets={cam.streets ?? []} under={under} onClose={onClose} onStreet={onStreet} />
+        <CameraCard v={v} i={cam.i} streets={cam.streets ?? []} onClose={onClose} onStreet={onStreet} />
       ) : null}
     </>
   );
@@ -101,10 +99,7 @@ function CameraKey({ v, focus }: { v: CameraView; focus: readonly number[] }) {
 function CameraCard({
   v,
   i,
-  x,
-  y,
   streets,
-  under,
   onClose,
   onStreet,
 }: {
@@ -112,29 +107,13 @@ function CameraCard({
   i: number;
   /** The street it is on and the cross street, from the map (may be empty). */
   streets: readonly string[];
-  x: number;
-  y: number;
-  under: boolean;
   onClose: () => void;
   onStreet: (i: number) => void;
 }) {
   const row = v.set.cameras[i]!;
   const maker = v.set.makers[row[4]] ?? "Not recorded";
-  const phone = usePhone();
   return (
-    <PhoneSheet>
-    <div
-      role="dialog"
-      aria-label="License-plate reader"
-      {...stylex.props(c.card)}
-      style={phone ? undefined : { left: x, top: under ? y + 30 : y }}
-    >
-      <div {...stylex.props(c.camHead)}>
-        <span {...stylex.props(c.head)}>License-plate reader</span>
-        <button type="button" aria-label="Close" onClick={onClose} {...stylex.props(c.close)}>
-          Close
-        </button>
-      </div>
+    <MapCard label="License-plate reader" onClose={onClose} head={<span {...stylex.props(c.head)}>License-plate reader</span>}>
       {streets.length > 1 ? (
         <div {...stylex.props(c.line, c.where)}>{streetLine(streets)}</div>
       ) : (
@@ -158,8 +137,7 @@ function CameraCard({
       </a>
       <LiveNear at={[row[0], row[1]]} />
       <div {...stylex.props(c.camNote)}>{v.set.attribution} · community-mapped, not complete</div>
-    </div>
-    </PhoneSheet>
+    </MapCard>
   );
 }
 

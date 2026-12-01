@@ -169,8 +169,6 @@ export const Stage = forwardRef<StageApi, {
   frRef.current = fr;
   const selectRef = useRef(onSelect);
   selectRef.current = onSelect;
-  // A tapped free-help place becomes the panel's subject; see onRestroom.
-  const helpTapRef = useRef({ alone: false, selected: false });
   const marksRef = useRef(marks);
   marksRef.current = marks;
   const aroundRef = useRef(onAround);
@@ -262,12 +260,7 @@ export const Stage = forwardRef<StageApi, {
         onPin: setPin,
         onMark: (i) => { if (i !== null) marksRef.current?.pick(i, "map"); },
         onMarkHover: (i) => marksRef.current?.light(i),
-        onRestroom: (c) => {
-          pickRestroomAt(c ? c.i : null);
-          // With free help alone, the side panel shows the tapped place. An area picked earlier would
-          // keep the panel (and the Where chip) on that area, so the tap lets it go.
-          if (c && helpTapRef.current.alone && helpTapRef.current.selected) selectRef.current(null);
-        },
+        onRestroom: (c) => pickRestroomAt(c ? c.i : null),
         onStation: (c) => {
           const f = staRef.current;
           setSta(c && f?.stations[c.i] ? stationOf(f.stations[c.i]!) : null);
@@ -434,7 +427,6 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
   const rrOn = helpOn(search.layers) && !!(boot.root.datasets.restrooms || boot.root.datasets.help);
   // On alone, the side panel carries the key (shell/Workspace restroomsOnly).
   const rrAlone = rrOn && !!plain && !search.layers.some((l) => l === "rent" || l === "alpr" || l === "trafficcams" || l === "asp" || l === "subwaymap");
-  helpTapRef.current = { alone: rrAlone, selected: selected != null };
   // Live traffic cameras: rings over everything; a new list closes the open picture.
   const liveFile = live?.file;
   const livePoints = useMemo(() => (liveFile ? camPoints(liveFile.cams) : null), [liveFile]);
@@ -688,11 +680,11 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
           })() : null}
         </div>
       ) : null}
-      {cameras ? <Suspense fallback={null}><Cameras v={cameras} cam={cam} under={!!cap} focus={camFocus} onClose={() => setCam(null)} onStreet={(i) => {
+      {cameras ? <Suspense fallback={null}><Cameras v={cameras} cam={cam} focus={camFocus} onClose={() => setCam(null)} onStreet={(i) => {
         const c = cameras.set.cameras[i];
         if (c) mapRef.current?.showCamera(i, [c[0], c[1]]);
       }} /></Suspense> : null}
-      {pins && !cameras ? <Suspense fallback={null}><Pins v={pins.v} pin={pin} under={!!cap} shade={pins.shade} onShade={pins.onShade} onClose={() => setPin(null)} /></Suspense> : null}
+      {pins && !cameras ? <Suspense fallback={null}><Pins v={pins.v} pin={pin} shade={pins.shade} onShade={pins.onShade} onClose={() => setPin(null)} /></Suspense> : null}
       <div ref={setDock} {...stylex.props(s.dock)} />
       <KeyDockContext.Provider value={dock}>
       {/* Not over the table (QA-258). */}
@@ -701,8 +693,8 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
         trip={tripFrom && tripFiles ? { from: tripFrom, files: tripFiles } : undefined}
         onLine={(g) => mapRef.current?.setSubwayLine(g)} onClose={() => setSta(null)} /></Suspense> : null}
       {aspOn && ready && mapRef.current ? <Suspense fallback={null}><Curbs boot={boot} m={mapRef.current} view={search.z ? `${search.z.zoom}/${search.z.lat}/${search.z.lon}` : ""} under={!!cap} /></Suspense> : null}
-      {rrOn && ready && mapRef.current && search.view !== "table" ? <Suspense fallback={null}><Help boot={boot} m={mapRef.current} keyless={rrAlone} restroomsOnly={search.layers.includes("restrooms") && !search.layers.includes("help")} /></Suspense> : null}
-      {live ? <Suspense fallback={null}><TrafficCams file={live.file} failed={live.failed} cam={tcam} under={!!cap} stacked={!!cameras} onClose={() => setTcam(null)} /></Suspense> : null}
+      {rrOn && ready && mapRef.current && search.view !== "table" ? <Suspense fallback={null}><Help boot={boot} m={mapRef.current} keyless={rrAlone} listed={rrAlone && !search.query && search.sel.length === 0} restroomsOnly={search.layers.includes("restrooms") && !search.layers.includes("help")} /></Suspense> : null}
+      {live ? <Suspense fallback={null}><TrafficCams file={live.file} failed={live.failed} cam={tcam} stacked={!!cameras} onClose={() => setTcam(null)} /></Suspense> : null}
       </KeyDockContext.Provider>
       {quiet || search.view === "table" ? null : (
         // Map buttons, so not over the table (they covered its column headers).
