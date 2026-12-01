@@ -185,7 +185,8 @@ async function scroll(p: Page) {
     await settle(p, 500);
   }
 }
-/** Tap the middle of the map, then drag it, then pinch-zoom by wheel. */
+/** Tap the middle of the map (it starts), drag it, pinch-zoom by wheel, then tap two areas to select
+ * them: a selection loads the area's yearly counts, the tap people make most once the map is up. */
 async function panMap(p: Page) {
   const map = p.locator("canvas, [aria-label='Map'], main img").first();
   const b = (await map.boundingBox().catch(() => null)) ?? { x: 0, y: 120, width: PHONE.width, height: 400 };
@@ -200,6 +201,10 @@ async function panMap(p: Page) {
   await settle(p, 2000);
   await p.mouse.wheel(0, -400);
   await settle(p, 3000);
+  for (const [dx, dy] of [[-60, -40], [70, 30]] as const) {
+    await p.touchscreen.tap(cx + dx, cy + dy);
+    await settle(p, 2500);
+  }
 }
 
 const PAGES: { name: string; path: string; act: (p: Page) => Promise<void> }[] = [
