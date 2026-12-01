@@ -29,7 +29,7 @@ text. A layer per list would crowd the map's buttons and the Layers drawer.
 
 HRA SNAP centers (tc6u-8rnp), Benefits Access Centers (9d9t-bmk7), Medicaid offices (ibs4-k445);
 DHS drop-in centers (bmxf-3rd4); public libraries from the Facilities Database (ji82-xba5); live
-LinkNYC kiosks (s4kf-3yrf). Food (Food Help NYC), health, pets, legal and cooling centers follow as
+LinkNYC kiosks (n6c5-95xh, the daily status feed). Food (Food Help NYC), health, pets, legal and cooling centers follow as
 adapters on the same set.
 
 ## Added after launch
