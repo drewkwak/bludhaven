@@ -3,6 +3,8 @@
 // the browser fills each {slot} from the data it draws, and a template holding any other number is
 // rejected (Ask plan, "Guardrails and accuracy").
 
+import type { Analysis } from "./askfacts";
+
 export const ASK_MAX_CHARS = 300;
 
 export interface AskRequest {
@@ -44,6 +46,11 @@ export interface AskAnswer {
   report?: { title: string; sections: { title: string; search: Record<string, string | number>; headline: string }[] };
   /** One sentence for a refusal, naming the nearest data we do have. */
   message?: string;
+  /**
+   * An analysis recipe's result (ADR 0039): numbers our code computed, worded by the page from its
+   * own templates, and the names of the places it names, by id.
+   */
+  analysis?: { result: Analysis; names: Record<string, string> };
   how: {
     /** local: a follow-up view the browser opened from an earlier answer, with no model. */
     route: "decision" | "model" | "cache" | "fallback" | "local";

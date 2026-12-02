@@ -12,6 +12,7 @@ import { paidOf, verify } from "./stripe";
 import { passOf, type PassEnv } from "./pass";
 import { raceRankAnswer, ranksByRace } from "../lib/people";
 import { deepLoop, modelLoop, SMALL_MODEL, text } from "./loop";
+import { askFactsReader, runRecipe, type RecipeArgs } from "./recipes";
 import { ASK_MAX_BODY, cleanProse, cleanWords, proseProblem, contextOf, publicHow, requestProblem } from "./guard";
 import { explain, whyPlace } from "./explain";
 import type { AskLedger } from "./ledger";
@@ -30,6 +31,32 @@ interface AskEnv extends PassEnv {
   ASK_SUPPORT_URL?: string;
   /** Signs the Stripe webhook that tops up the pool. */
   STRIPE_WEBHOOK_SECRET?: string;
+  /** "on" lets the small model run the analysis recipes (ADR 0039) when the askfacts set is published. */
+  ASK_RECIPES?: string;
+}
+
+const readFacts = askFactsReader(async (p) => {
+  const r = await serverPubFetch(p);
+  if (!r.ok) throw new Error(`${p}: HTTP ${r.status}`);
+  return r.arrayBuffer();
+});
+
+/** The recipe runner, when the recipes are on and their tables are published; else undefined. */
+async function recipeRunner(e: AskEnv): Promise<((a: RecipeArgs) => ReturnType<typeof runRecipe>) | undefined> {
+  if (e.ASK_RECIPES !== "on") return undefined;
+  try {
+    const root = (await (await serverPubFetch("manifest.json")).json()) as { datasets: Record<string, { manifest: string }> };
+    const at = root.datasets.askfacts?.manifest;
+    if (!at) return undefined;
+    const m = (await (await serverPubFetch(at)).json()) as { files?: { lots?: string; measures?: string; areas?: string } };
+    const f = m.files;
+    if (!f?.lots || !f.measures || !f.areas) return undefined;
+    const files = { lots: f.lots, measures: f.measures, areas: f.areas };
+    return async (a) => runRecipe(await readFacts(files), a);
+  } catch (err) {
+    console.error("ask recipes unavailable", String(err));
+    return undefined;
+  }
 }
 
 /** The problem type that tells the browser to run a Turnstile check and ask again. */
@@ -182,7 +209,8 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
   const cat = await askCatalog(async (p) => (await serverPubFetch(p)).json());
   const ledger = e.ASK_LEDGER?.get(e.ASK_LEDGER.idFromName("global"));
   const deep = body.deep === true;
-  const key = `${LOGIC}|${deep ? "deep|" : ""}${cat.version}|${previous ?? ""}|${norm(q)}`;
+  const recipes = deep ? undefined : await recipeRunner(e);
+  const key = `${LOGIC}${recipes ? "r" : ""}|${deep ? "deep|" : ""}${cat.version}|${previous ?? ""}|${norm(q)}`;
   const hit = await ledger?.cached(key);
   if (hit) {
     const a = JSON.parse(hit) as AskAnswer;
@@ -282,15 +310,22 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
     if (d.refusal) {
       answer = { ...fallback(REFUSAL_TEXT[d.refusal]!), refusal: d.refusal, how: { route: "decision", ...how() } };
     } else {
-      const c = d.spec ? compile(cat, d.spec, q) : undefined;
+      // With the recipes on, a question the decision model reads as a join, a change or a ranking
+      // goes to the small model, which may answer it with an analysis instead of a map.
+      const analysisLike = !!recipes && !!d.spec && (!!d.spec.join || d.spec.from !== undefined || !!d.spec.rank);
+      const c = d.spec && !analysisLike ? compile(cat, d.spec, q) : undefined;
       if (c?.ok) answer = { search: c.search, headline: c.headline, assumptions: c.assumptions, followups: c.followups, how: { route: "decision", ...how() } };
       else {
         const small = e.ASK_MODEL && PRICES[e.ASK_MODEL] ? e.ASK_MODEL : SMALL_MODEL;
-        const l = await modelLoop(run, cat, q, previous, small);
+        const l = await modelLoop(run, cat, q, previous, small, recipes);
         if (l.error) console.log("ask: model loop,", l.error);
         steps = [...steps, ...(l.trace ?? [])];
         for (const u of l.calls) cost += costOf(small, u);
-        if (l.compiled) answer = { ...l.compiled, ...(l.message ? { message: l.message } : {}), how: { route: "model", ...how() } };
+        if (l.analysis) {
+          const sc = l.analysis.result.scope;
+          const search: Record<string, string> = sc.level === "nta" ? { focus: `nta:${sc.id.split("+")[0]}` } : {};
+          answer = { search, headline: "", assumptions: [], followups: l.followups ?? [], analysis: l.analysis, how: { route: "model", ...how() } };
+        } else if (l.compiled) answer = { ...l.compiled, ...(l.message ? { message: l.message } : {}), how: { route: "model", ...how() } };
         else if (l.refusal) { const f = fallback(l.message ?? REFUSAL_TEXT[l.refusal]!); answer = { ...f, followups: [...new Set([...(l.followups ?? []), ...f.followups])].slice(0, 3), refusal: l.refusal, how: { route: "model", ...how() } }; }
         else answer = { ...fallback("I couldn't match that to our data. These datasets come closest."), how: { route: "model", ...how() } };
       }
