@@ -565,6 +565,126 @@
   "app_word_what_period": "{what}, {period}",
   "app_word_with_cat": "{name} ({cat})",
   "app_zip_named": "ZIP {zip}",
+  "bld_3d_all_sun": "Every floor has sun now",
+  "bld_3d_am": "{t} AM",
+  "bld_3d_approved": "plans approved, no permit yet",
+  "bld_3d_approved_on": "Plans approved {date}, no permit yet",
+  "bld_3d_card_loss": "Would cost {floor} {loss} of direct sun on this day",
+  "bld_3d_card_noloss": "Takes no direct sun from this building on this day",
+  "bld_3d_close": "Close",
+  "bld_3d_cls_a": "non-hazardous",
+  "bld_3d_cls_b": "hazardous",
+  "bld_3d_cls_c": "immediately hazardous",
+  "bld_3d_cls_i": "an order",
+  "bld_3d_cls_other": "class {c}",
+  "bld_3d_day": "{label} · sunrise {rise}, sunset {set}",
+  "bld_3d_day_group": "Day",
+  "bld_3d_day_note": "{label}, {note} · sunrise {rise}, sunset {set}",
+  "bld_3d_daylight": "sunrise to sunset only",
+  "bld_3d_direct_sun": "Direct sun",
+  "bld_3d_dob_record": "DOB record",
+  "bld_3d_filled": "filled walls are in direct sun",
+  "bld_3d_floor": "Floor {f}",
+  "bld_3d_floor_col": "Floor",
+  "bld_3d_floor_run": "{a} to {b}",
+  "bld_3d_floors": [
+    {
+      "declarations": [
+        "input count",
+        "input list",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "floor {list}",
+        "countPlural=*": "floors {list}"
+      }
+    }
+  ],
+  "bld_3d_how": "How this is worked out",
+  "bld_3d_how_1": "Worked out from the sun's path over this spot and every building outline and roof height within about 500 m, every {step} minutes.",
+  "bld_3d_how_2": "City records don't say which way an apartment faces, so each side is shown on its own.",
+  "bld_3d_how_3": "Roofs are flat in the data, and trees, awnings and window recesses are not in it, so real direct light is a little less than shown, never more.",
+  "bld_3d_how_plan_1": "The planned building is drawn as a box filling its lot at the height in its filing, so it shows the most sun it could take.",
+  "bld_3d_how_plan_2": "Plans change, and some approved and permitted buildings are never built.",
+  "bld_3d_in_sun": "In sun now: {floors}",
+  "bld_3d_job": "DOB job {job}.",
+  "bld_3d_job_note": "DOB does not publish a finish date; its record shows the latest filing and the owner on file.",
+  "bld_3d_lane": "Floor {f}: {h} of direct sun",
+  "bld_3d_lane_kept": "Floor {f}: {h} of direct sun, {k} with the planned building",
+  "bld_3d_loss": "Would cost {floor} {loss} of sun",
+  "bld_3d_loss_sub": "on this day; hatched is the sun it takes",
+  "bld_3d_lot_page": "This lot's page",
+  "bld_3d_more_open": "{n} more open",
+  "bld_3d_n_floors": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} floor",
+        "countPlural=*": "{n} floors"
+      }
+    }
+  ],
+  "bld_3d_no_sun": "No direct sun",
+  "bld_3d_no_sun_now": "No direct sun on its walls now",
+  "bld_3d_noloss": "It takes no direct sun from these walls",
+  "bld_3d_none": "none",
+  "bld_3d_on_day": "on this day",
+  "bld_3d_open_cls": "{n} open, {cls}",
+  "bld_3d_open_n": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} open violation",
+        "countPlural=*": "{n} open violations"
+      }
+    }
+  ],
+  "bld_3d_open_worst": "{n} open, {cls} at worst",
+  "bld_3d_pause": "Pause",
+  "bld_3d_permit": "permit issued",
+  "bld_3d_permit_on": "Permit issued {date}",
+  "bld_3d_plan_aria": "Planned building",
+  "bld_3d_plan_dist": "{m} m to the {side}",
+  "bld_3d_planned": "Planned: {stories} stories, {ft} ft",
+  "bld_3d_play": "Play the day",
+  "bld_3d_pm": "{t} PM",
+  "bld_3d_rest_mixed": "{a} on other floors, {b} with no floor recorded",
+  "bld_3d_rest_nofloor": "no floor recorded on these",
+  "bld_3d_rest_other": "on other floors",
+  "bld_3d_roof": "{m} m to the roof",
+  "bld_3d_shared_wall": "shared wall",
+  "bld_3d_side": "{side} side",
+  "bld_3d_sum_how": "Drag or use the arrow keys to turn it, and + and − to zoom; click a neighboring building to open its page.",
+  "bld_3d_sum_model": "3D model of {name}: {top} metres, {floors} floors.",
+  "bld_3d_sum_model_lit": "3D model of {name}: {top} metres, {floors} floors; open violations recorded on floor {lit}.",
+  "bld_3d_sum_part": "{head}, {sub}",
+  "bld_3d_sum_sun": "Sun on {name}: {parts}.",
+  "bld_3d_sun_down": "{t} · the sun is down",
+  "bld_3d_sun_up": "{t} · sun {deg}° up in the {where}",
+  "bld_3d_table_cap": "Hours of direct sun on {label}, on the sunniest part of each side",
+  "bld_3d_table_cap_today": "Hours of direct sun on {label}, on the sunniest part of each side, as the street stands today",
+  "bld_3d_time": "Time of day",
+  "bld_3d_tip_open": "Click to open this building",
+  "bld_3d_tip_plan": "Planned building: click for details",
+  "bld_3d_with_plan": "With planned building",
+  "bld_3d_working": "Working out the day…",
   "bld_a_building": "a building",
   "bld_also": "Also {list}",
   "bld_and_more": "and {n} more",
@@ -2275,6 +2395,127 @@
   "bld_per_home": "{usd} a home",
   "bld_permit_issued": "Permit issued {date}",
   "bld_pests_empty": "No rats, bedbugs or flood risk stand out in the city's records for this building.",
+  "bld_pl_36_months": "36 months",
+  "bld_pl_after_inflation": "After inflation",
+  "bld_pl_after_inflation_vs": "{share}, after inflation",
+  "bld_pl_among": "among {n} {ofs}",
+  "bld_pl_at_cap": "At the census cap, tied with the other top {ofs}",
+  "bld_pl_capped": "Capped where one address books thousands: {list}.",
+  "bld_pl_capped_one": [
+    {
+      "declarations": [
+        "input count",
+        "input label",
+        "input had",
+        "input year",
+        "input kept",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{label}: one spot had {had} in {year}, counted as {kept}",
+        "countPlural=*": "{label}: {n} spots had {had} in {year}, counted as {kept}"
+      }
+    }
+  ],
+  "bld_pl_dollars": "{year} dollars",
+  "bld_pl_homes": "Homes",
+  "bld_pl_in_dollars": "in {year} dollars",
+  "bld_pl_lede_above": "In {year}, {list} ran at least twice the typical {of}.",
+  "bld_pl_lede_lots": "{lots} tax lots hold {homes} homes.",
+  "bld_pl_lede_no_rent": "The Census Bureau publishes no median rent for this {of}.",
+  "bld_pl_lede_rent": "Median gross rent is {#b}{rent}{/b} a month ({detail}).",
+  "bld_pl_lede_rent_change": "Median gross rent is {#b}{rent}{/b} a month ({detail}), {#b}{pct}{/b} since {since} after inflation.",
+  "bld_pl_lede_rent_change_nta": "Median gross rent is {#b}{rent}{/b} a month ({detail}), {#b}{pct}{/b} since {since} after inflation (estimates on the 2020 neighborhood lines start with {since}, so this span is shorter than a tract's).",
+  "bld_pl_lede_rent_unclear": "Median gross rent is {#b}{rent}{/b} a month ({detail}), {pct} since {since}, within the margin of error.",
+  "bld_pl_map_alt": "Map of {title}, its streets inside its boundary",
+  "bld_pl_map_failed": "The map could not be drawn.",
+  "bld_pl_map_pending": "The map appears once the basemap is published.",
+  "bld_pl_median_rent": "Median rent",
+  "bld_pl_most_active": "Most active buildings",
+  "bld_pl_most_active_cap": "Most HPD violations, then most records, last 36 months.",
+  "bld_pl_n_homes": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} homes",
+        "countPlural=*": "{n} homes"
+      }
+    }
+  ],
+  "bld_pl_n_hpd": "{n} HPD",
+  "bld_pl_nearby": "Nearby",
+  "bld_pl_neighborhood": "neighborhood",
+  "bld_pl_no_estimate": "no estimate",
+  "bld_pl_no_records": "No records in the last 36 months.",
+  "bld_pl_none_body": "There is no {what} with this code on the 2020 boundaries the city's data uses.",
+  "bld_pl_none_title": "No {what} {id}",
+  "bld_pl_on_lots": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "On {n} tax lots",
+        "countPlural=*": "On {n} tax lots"
+      }
+    }
+  ],
+  "bld_pl_open_map": "Open on the map",
+  "bld_pl_or_more": "{v} or more",
+  "bld_pl_rent": "Rent",
+  "bld_pl_rent_cap": "Median gross rent, ±90% margin. Dotted: typical {of}. 5-year ACS; hollow is top-coded. {source}.",
+  "bld_pl_rent_cap_tract": "Median gross rent, ±90% margin. Dashed: neighborhood. Dotted: typical {of}. 5-year ACS; hollow is top-coded. {source}.",
+  "bld_pl_right": "Connected places and buildings",
+  "bld_pl_same_neighborhood": "same neighborhood",
+  "bld_pl_share_bottom": "Among the lowest 1% of {n} {ofs}",
+  "bld_pl_share_bottom_speed": "Among the slowest 1% of {n} {ofs}",
+  "bld_pl_share_faster": "Faster than {p}% of {n} {ofs}",
+  "bld_pl_share_higher": "Higher than {p}% of {n} {ofs}",
+  "bld_pl_share_lower": "Lower than {p}% of {n} {ofs}",
+  "bld_pl_share_slower": "Slower than {p}% of {n} {ofs}",
+  "bld_pl_share_top": "Among the highest 1% of {n} {ofs}",
+  "bld_pl_share_top_speed": "Among the fastest 1% of {n} {ofs}",
+  "bld_pl_since": "Since {period}",
+  "bld_pl_source": "Source: NYC Open Data, refreshed {date}.",
+  "bld_pl_stand_cap_bracket": "The bracket is this {of}'s 90% margin of error; the short gray tick is the typical {of}.",
+  "bld_pl_stand_cap_change": "Change compares {a} with {b} in {year} dollars; top-coded places are left out.",
+  "bld_pl_stand_cap_colors": "The colors are the map's.",
+  "bld_pl_stand_cap_ticks": "Each tick above the color bar is one percentile of every {of} in the city, so ticks crowd where most places are.",
+  "bld_pl_stands": "Where it stands",
+  "bld_pl_strip_cap_cols": "The right-hand columns compare {year}, the last full year, with the median {of} in the city; the bar is the ratio on a doubling scale, bright at twice or half typical and beyond.",
+  "bld_pl_strip_cap_cols_nta": "The right-hand columns compare {year}, the last full year, with the median {of} in the city (parks, cemeteries and airports left out); the bar is the ratio on a doubling scale, bright at twice or half typical and beyond.",
+  "bld_pl_strip_cap_hatch": "Hatching is before a source starts; {end} is the year to date.",
+  "bld_pl_strip_cap_line": "The thin line is the typical {of} on the same scale, and the readout gives it after the slash.",
+  "bld_pl_strip_cap_marks": "One mark per year; taller means more, on a square-root scale.",
+  "bld_pl_strip_cap_moved": "Evictions and some permits are moved onto 2020 tracts from older boundaries by housing units.",
+  "bld_pl_strip_label": "Records in this {of} by year",
+  "bld_pl_this": "This {of}",
+  "bld_pl_top_coded": "top-coded",
+  "bld_pl_tracts_aside": "{n} · rent {period}",
+  "bld_pl_tracts_cap": "Latest 5-year median, ±90%. Top-coded: true median is higher.",
+  "bld_pl_tracts_here": "Tracts here",
+  "bld_pl_typical": "Typical",
+  "bld_pl_typical_had": "{n} in {year}; the typical {of} had {t}",
+  "bld_pl_unread": "This {what} could not be read",
+  "bld_pl_within_moe": "Within the margin of error",
+  "bld_pl_x_typical": "{x}× typical",
+  "bld_pl_zip_short": "ZIP",
   "bld_plan_approved": "A {stories}-story building has approved plans, {dist} m to the {side}.",
   "bld_plan_height": "{ft} ft.",
   "bld_plan_height_at": "{ft} ft, at {address}.",
@@ -2722,6 +2963,71 @@
   "bld_tract_word": "Tract",
   "bld_tract_word_lower": "tract",
   "bld_tracts": "tracts",
+  "bld_ut_advertised": "Advertised top speeds, by block.",
+  "bld_ut_as_reported": "As providers report it to the FCC.",
+  "bld_ut_as_reported_when": "As providers report it to the FCC, {when}.",
+  "bld_ut_cable": "cable",
+  "bld_ut_cell_best": "{tech} · up to {speed}",
+  "bld_ut_cell_best_block": "best home internet on this block",
+  "bld_ut_cell_best_nearby": "best home internet nearby",
+  "bld_ut_cell_internet": "home internet",
+  "bld_ut_cell_none": "Not on FCC map",
+  "bld_ut_cell_on_block": "home internet on this block",
+  "bld_ut_cell_varies": "Varies by building",
+  "bld_ut_check": "Check your address on the {#a}FCC's map{/a} or with the provider before you sign.",
+  "bld_ut_check_none": "Check the address on the {#a}FCC's map{/a}.",
+  "bld_ut_energy": "Energy grade",
+  "bld_ut_fewer": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} more provider reports service on a small part of the block.",
+        "countPlural=*": "{n} more providers report service on a small part of the block."
+      }
+    }
+  ],
+  "bld_ut_fiber": "fiber",
+  "bld_ut_fiber_ask": "Ask if it reaches this building.",
+  "bld_ut_fiber_most_block": "Fiber is reported across most of this block.",
+  "bld_ut_fiber_most_nearby": "Fiber is reported across most of the nearby blocks.",
+  "bld_ut_fiber_none": "No fiber reported here.",
+  "bld_ut_fiber_some": "Fiber on part of the block.",
+  "bld_ut_grade": "Grade {grade}",
+  "bld_ut_grade_a": "among the most efficient buildings of its kind",
+  "bld_ut_grade_b": "better than most buildings of its kind",
+  "bld_ut_grade_c": "about average for its kind",
+  "bld_ut_grade_d": "among the least efficient buildings of its kind",
+  "bld_ut_grade_line": "Grade {grade}: {line}.",
+  "bld_ut_grade_sub": "city energy grade",
+  "bld_ut_grade_sub_year": "city energy grade, {year} report",
+  "bld_ut_h_block": "Home internet on this block",
+  "bld_ut_h_nearby": "Home internet nearby",
+  "bld_ut_low": "A low grade can mean drafty windows or an old boiler: it matters most if you pay for heat.",
+  "bld_ut_most_block": "most of block",
+  "bld_ut_no_data": "No FCC data for this block.",
+  "bld_ut_no_grade": "No grade: only buildings over 25,000 sq ft report.",
+  "bld_ut_not_bill": "Whole-building data, not your bill.",
+  "bld_ut_nycha": "NYCHA: Big Apple Connect gives residents free internet and basic cable.",
+  "bld_ut_nycha_ask": "Ask management.",
+  "bld_ut_offer": "{tech} {down} / {up}, {share}",
+  "bld_ut_other": "other",
+  "bld_ut_part_block": "part of block",
+  "bld_ut_report": "From the building's energy report to the city (ENERGY STAR score {score} of 100).",
+  "bld_ut_report_shared": "From the building's energy report to the city (ENERGY STAR score {score} of 100), filed for {n} tax lots together.",
+  "bld_ut_report_year": "From the building's {year} energy report to the city (ENERGY STAR score {score} of 100).",
+  "bld_ut_report_year_shared": "From the building's {year} energy report to the city (ENERGY STAR score {score} of 100), filed for {n} tax lots together.",
+  "bld_ut_source": "Source: {#a}NYC energy and water benchmarking (Local Law 84){/a}.",
+  "bld_ut_title": "Internet and energy",
+  "bld_ut_whole": "Whole building, not one apartment.",
+  "bld_ut_whole_block": "whole block",
+  "bld_ut_wireless": "fixed wireless",
   "bld_view_plan": "Plan",
   "bld_violations": [
     {

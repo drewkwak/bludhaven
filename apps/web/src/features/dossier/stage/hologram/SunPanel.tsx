@@ -11,6 +11,8 @@ import { hologram } from "@bludhaven/ui/tokens/hologram";
 import type { PlanNear } from "../../types";
 import type { DaySummary } from "./sunwork";
 import { planLoss, type SunDayChoice, type SunKey } from "./days";
+import { m } from "../../../../paraglide/messages.js";
+import { sideWord } from "../../format";
 
 /** How long a played day takes, sunrise to sunset. */
 const PLAY_MS = MOTION_MS.play * 12;
@@ -99,15 +101,15 @@ export default function SunPanel({
   return (
     <section aria-labelledby="sun-h" {...stylex.props(s.wrap)}>
       <h2 id="sun-h" {...stylex.props(s.h2)}>
-        <span {...stylex.props(s.h2L)}>Direct sun</span>
+        <span {...stylex.props(s.h2L)}>{m.bld_3d_direct_sun()}</span>
         <span>
           {d
-            ? `${choice.label}${choice.note ? `, ${choice.note}` : ""} · sunrise ${clock(d.sunrise)}, sunset ${clock(d.sunset)}`
-            : "Working out the day…"}
+            ? (choice.note ? m.bld_3d_day_note : m.bld_3d_day)({ label: choice.label, note: choice.note, rise: clock(d.sunrise), set: clock(d.sunset) })
+            : m.bld_3d_working()}
         </span>
       </h2>
       <div {...stylex.props(s.bar)}>
-        <div role="group" aria-label="Day" {...stylex.props(s.chips)}>
+        <div role="group" aria-label={m.bld_3d_day_group()} {...stylex.props(s.chips)}>
           {days.map((c) => (
             <button
               key={c.key}
@@ -127,7 +129,7 @@ export default function SunPanel({
             onClick={() => onPlans(!plans)}
             {...stylex.props(s.chip, s.planChip, plans && s.chipOn)}
           >
-            With planned building
+            {m.bld_3d_with_plan()}
           </button>
         ) : null}
         {d && !still ? (
@@ -137,7 +139,7 @@ export default function SunPanel({
             aria-pressed={playing}
             {...stylex.props(s.chip, playing && s.chipOn)}
           >
-            {playing ? "Pause" : "Play the day"}
+            {playing ? m.bld_3d_pause() : m.bld_3d_play()}
           </button>
         ) : null}
       </div>
@@ -148,7 +150,7 @@ export default function SunPanel({
               {clock(minute)}
             </span>
             <input
-              aria-label="Time of day"
+              aria-label={m.bld_3d_time()}
               type="range"
               min={d.sunrise}
               max={d.sunset}
@@ -166,10 +168,10 @@ export default function SunPanel({
               const l = lane(f);
               return (
                 <div key={f} {...stylex.props(s.row)}>
-                  <span {...stylex.props(s.fl)}>Floor {f}</span>
+                  <span {...stylex.props(s.fl)}>{m.bld_3d_floor({ f })}</span>
                   <div
                     {...stylex.props(s.track)}
-                    aria-label={`Floor ${f}: ${hoursText(l.hours)} of direct sun${l.kept != null ? `, ${hoursText(l.kept)} with the planned building` : ""}`}
+                    aria-label={l.kept != null ? m.bld_3d_lane_kept({ f, h: hoursText(l.hours), k: hoursText(l.kept) }) : m.bld_3d_lane({ f, h: hoursText(l.hours) })}
                     role="img"
                   >
                     {l.segs.map(([a, b, lost]) =>
@@ -207,17 +209,16 @@ export default function SunPanel({
           {sides.length ? (
             <table {...stylex.props(s.table)}>
               <caption {...stylex.props(s.tcap)}>
-                Hours of direct sun on {choice.label}, on the sunniest part of each side
-                {d.kept ? ", as the street stands today" : ""}
+                {(d.kept ? m.bld_3d_table_cap_today : m.bld_3d_table_cap)({ label: choice.label })}
               </caption>
               <thead>
                 <tr>
                   <th scope="col" {...stylex.props(s.th, s.thL)}>
-                    Floor
+                    {m.bld_3d_floor_col()}
                   </th>
                   {sides.map((x) => (
                     <th key={x.side} scope="col" {...stylex.props(s.th)}>
-                      {cap(x.side)} side
+                      {cap(m.bld_3d_side({ side: sideWord(x.side) }))}
                     </th>
                   ))}
                 </tr>
@@ -232,7 +233,7 @@ export default function SunPanel({
                       const h = x.hours[f - 1];
                       return (
                         <td key={x.side} {...stylex.props(s.td, (h == null || h === 0) && s.dim)}>
-                          {h == null ? "shared wall" : hoursText(h)}
+                          {h == null ? m.bld_3d_shared_wall() : hoursText(h)}
                         </td>
                       );
                     })}
@@ -242,15 +243,10 @@ export default function SunPanel({
             </table>
           ) : null}
           <details {...stylex.props(s.how)}>
-            <summary {...stylex.props(s.howSum)}>How this is worked out</summary>
+            <summary {...stylex.props(s.howSum)}>{m.bld_3d_how()}</summary>
           <p {...stylex.props(s.cap)}>
-            Worked out from the sun's path over this spot and every building outline and roof height within about 500 m,
-            every {SUN_STEP} minutes. City records don't say which way an apartment faces, so each side is shown on its
-            own. Roofs are flat in the data, and trees, awnings and window recesses are not in it, so real direct light
-            is a little less than shown, never more.
-            {d.kept
-              ? " The planned building is drawn as a box filling its lot at the height in its filing, so it shows the most sun it could take. Plans change, and some approved and permitted buildings are never built."
-              : ""}
+            {m.bld_3d_how_1({ step: SUN_STEP })} {m.bld_3d_how_2()} {m.bld_3d_how_3()}
+            {d.kept ? ` ${m.bld_3d_how_plan_1()} ${m.bld_3d_how_plan_2()}` : ""}
           </p>
           </details>
         </>

@@ -1,7 +1,7 @@
 // Where one place stands among every place of its kind: its percentile, and the range of
 // percentiles its 90% margin of error allows. Pure, so the server computes it once and the tests
 // can check it without data. The page gets a 101-point quantile summary, not every value.
-import { getLocale } from "../../lib/i18n";
+import { getLocale, intlLocale } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
 
 export interface Stand {
@@ -43,11 +43,15 @@ export function percentileOf(sorted: readonly number[], v: number) {
  * 1%"; below the middle it is said from the other side ("lower than 80%").
  */
 export function shareText(pct: number, of: number, plural: string, up = "Higher", down = "Lower") {
-  const n = of.toLocaleString("en-US");
-  if (pct >= 99) return `Among the ${up === "Higher" ? "highest" : "fastest"} 1% of ${n} ${plural}`;
-  if (pct < 1) return `Among the ${down === "Lower" ? "lowest" : "slowest"} 1% of ${n} ${plural}`;
-  // Rounded like standSentence, so "At a glance" and "Where it stands" give the same number (spot-check, Nov 30).
-  return pct >= 50 ? `${up} than ${Math.round(pct)}% of ${n} ${plural}` : `${down} than ${Math.round(100 - pct)}% of ${n} ${plural}`;
+  const n = of.toLocaleString(intlLocale());
+  // "Faster"/"Slower" is the change in rent; the default is the rent itself.
+  const speed = up !== "Higher" || down !== "Lower";
+  const at = { n, ofs: plural };
+  if (pct >= 99) return (speed ? m.bld_pl_share_top_speed : m.bld_pl_share_top)(at);
+  if (pct < 1) return (speed ? m.bld_pl_share_bottom_speed : m.bld_pl_share_bottom)(at);
+  // Rounded like standSentence, so "At a glance" and "Where it stands" give the same number.
+  if (pct >= 50) return (speed ? m.bld_pl_share_faster : m.bld_pl_share_higher)({ ...at, p: Math.round(pct) });
+  return (speed ? m.bld_pl_share_slower : m.bld_pl_share_lower)({ ...at, p: Math.round(100 - pct) });
 }
 
 /** Quantiles 0..100 by linear interpolation. */

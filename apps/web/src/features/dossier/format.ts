@@ -128,3 +128,10 @@ const SIDE: Record<Locale, Record<string, string>> = {
 };
 /** A compass side in the page's language: "north" in English, "norte" in Spanish. */
 export const sideWord = (side: string) => SIDE[getLocale()][side] ?? side;
+
+const GROUP: Record<Locale, Record<string, string>> = {
+  en: {},
+  es: { "Housing code": "Código de vivienda", Pests: "Plagas", Buildings: "Edificios", Ownership: "Propiedad", Street: "Calle", Other: "Otros" },
+};
+/** A record type's group, as the strip heads it, in the page's language. */
+export const laneGroup = (g: string) => GROUP[getLocale()][g] ?? g;
