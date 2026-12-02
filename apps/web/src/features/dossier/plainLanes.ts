@@ -23,7 +23,7 @@ export const PLAIN: Record<Locale, Record<string, { many: string; one: string }>
     hpdviol: { many: "Infracciones del código de vivienda", one: "infracción del código de vivienda" },
     hpdcomp: { many: "Problemas de vivienda reportados", one: "problema de vivienda reportado" },
     litig: { many: "Casos en la corte de vivienda", one: "caso en la corte de vivienda" },
-    bedbug: { many: "Reportes de chinches", one: "reporte de chinches" },
+    bedbug: { many: "Informes de chinches", one: "informe de chinches" },
     rodent: { many: "Inspecciones de ratas", one: "inspección de ratas" },
     dobviol: { many: "Infracciones del código de construcción", one: "infracción del código de construcción" },
     ecb: { many: "Multas del código de construcción", one: "multa del código de construcción" },
