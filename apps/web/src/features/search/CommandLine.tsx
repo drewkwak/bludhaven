@@ -13,7 +13,7 @@ import { measuresOf } from "../../lib/profileRef";
 import * as stylex from "@stylexjs/stylex";
 import { Logo } from "../brand/Logo";
 import type { Here } from "../../lib/handoff";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, startTransition, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
@@ -176,15 +176,19 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   const [ex, setEx] = useState(0);
   const showEx = focused && !exClosed && !q.trim() && !hits.length && !!input.current;
   // The place the text names on its own ("Bushwick", "10001"): Enter opens it, never a business with it in its name (QA-131).
+  // Read from the deferred text, and only while this box has focus (they feed its suggestions), so a
+  // keystroke paints before the words are parsed, and typing in the home guide's box never parses here.
+  const typed = useDeferredValue(q);
   const placeTyped = useMemo(() => {
-    const z = zipOnly(q);
+    if (!focused) return undefined;
+    const z = zipOnly(typed);
     if (z) return `ZIP ${z}`;
-    if (q.trim().length < 3 || !places) return undefined;
-    const p = parseQuestion(q, places);
+    if (typed.trim().length < 3 || !places) return undefined;
+    const p = parseQuestion(typed, places);
     return p.place && p.place.kind !== "address" && !p.compare ? p.place.name : undefined;
-  }, [q, places]);
+  }, [typed, places, focused]);
   // Places the text names or is on its way to naming ("bedford-stuy", "uws"): rows above businesses.
-  const placeRows = useMemo(() => (q.trim().length < 2 || looksLikeAddress(q) ? [] : placesTyped(q, places)), [q, places]);
+  const placeRows = useMemo(() => (!focused || typed.trim().length < 2 || looksLikeAddress(typed) ? [] : placesTyped(typed, places)), [typed, places, focused]);
   const bizFiles = { manifest: () => loadManifest(boot.root, boot.datasets, "businesses"), read: pubJson };
   const openBiz = (id: string) => { picked.current = q; trackQuestion("parse", q); pageLoad(`/biz/${encodeURIComponent(id)}`); };
   const pages = [
@@ -314,7 +318,8 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
       const el = document.activeElement;
       if (el instanceof HTMLInputElement && el !== input.current) away.current = el;
       if (!q) return setHits([]);
-      setQ(q);
+      // Behind the guide's own keystroke: that box paints first, this one catches up.
+      startTransition(() => setQ(q));
     };
     addEventListener("bh-type", type);
     return () => {
