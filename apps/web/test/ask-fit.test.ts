@@ -92,7 +92,7 @@ describe("descriptions", () => {
     expect(describeHref("/?layers=asp,boro&focus=nta:MN0603")).toMatch(/alternate side parking/);
     expect(describeHref("/benefits")).toMatch(/benefits/);
     expect(viewWords({ layers: ["311x", "boro"], cat: "heat-hot-water", rank: "top" }, undefined)).toMatch(
-      /^Ranks places by .*heat hot water/,
+      /^Ranks neighborhoods by .*heat hot water/,
     );
   });
 });
@@ -130,6 +130,18 @@ describe("pickFit", () => {
     );
     expect(Object.keys(seen)).toEqual(["a0", "a1", "none"]);
   });
+  test("two fitting answers that split the odds still pick the likelier one", async () => {
+    const split: RunAI = async () => ({
+      answers: { fits: { choice: "a1", probabilities: { a0: 0.35, a1: 0.4, none: 0.25 } } },
+      usage: { prompt_tokens: 10, completion_tokens: 2 },
+    });
+    expect((await pickFit(split, "how noisy is Bushwick at night", ["x", "y"])).fit).toBe(1);
+    const none: RunAI = async () => ({
+      answers: { fits: { choice: "none", probabilities: { a0: 0.3, a1: 0.25, none: 0.45 } } },
+      usage: { prompt_tokens: 10, completion_tokens: 2 },
+    });
+    expect((await pickFit(none, "q", ["x", "y"])).fit).toBeUndefined();
+  });
 });
 
 describe("offered", () => {
@@ -140,6 +152,13 @@ describe("offered", () => {
       "Heat complaints year by year",
     ]);
     expect(offered("which neighborhoods have the most heat complaints", list)).toHaveLength(2);
+  });
+  test("the map's own reading is offered only when the panel's answer doesn't fit", () => {
+    const panel = { words: "Lists individual buildings with the most violations", overTime: false, ok: true };
+    const map = { words: "Ranks neighborhoods by violations", overTime: false, reading: true };
+    expect(offered("which buildings have the most violations", [panel, map])).toEqual([panel]);
+    expect(offered("which buildings have the most violations", [{ ...panel, ok: false }, map])).toHaveLength(2);
+    expect(offered("where is it hottest", [map])).toEqual([map]);
   });
 });
 

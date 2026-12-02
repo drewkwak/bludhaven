@@ -15,6 +15,12 @@ export interface BuiltIn {
   ok: boolean;
   /** It shows counts over time (years, a series), so it can answer "which year" or "when". */
   overTime: boolean;
+  /**
+   * The map's own reading of the words (a layer, a ranking), found when the answer panel has its
+   * own answer too. Offered only when the panel's answer fails the word check: the panel's answer is
+   * the narrower one ("buildings with the most violations" against "places by violations").
+   */
+  reading?: boolean;
   show: () => void;
 }
 
@@ -22,8 +28,13 @@ export interface BuiltIn {
  * The built-in answers worth offering for a question: one about places never answers "which year
  * had the most" or "when", whatever its subject, so it isn't offered for one.
  */
-export const offered = <T extends { overTime: boolean }>(q: string, list: T[]): T[] =>
-  timeAsked(q) ? list.filter((b) => b.overTime) : list;
+export const offered = <T extends { overTime: boolean; ok?: boolean; reading?: boolean }>(
+  q: string,
+  list: T[],
+): T[] => {
+  const fit = timeAsked(q) ? list.filter((b) => b.overTime) : list;
+  return fit.some((b) => !b.reading && b.ok !== false) ? fit.filter((b) => !b.reading) : fit;
+};
 
 /** Codes inside a few sets whose meaning their id doesn't say. */
 const CAT_WORDS: Record<string, string> = {
@@ -35,7 +46,7 @@ const CAT_WORDS: Record<string, string> = {
   season: "cheapest month of the year to rent",
   night: "at night, by hour",
   felony: "felonies",
-  open: "open violations",
+  open: "open HPD housing violations",
 };
 
 const nameOf = (id: string) =>
@@ -74,10 +85,11 @@ export function describeQuery(x: Query, name: (e: EntityRef) => string | undefin
   const where = places.length ? ` in ${places.join(", ")}` : " across the city";
   switch (x.op) {
     case "rank": {
-      const among = x.measures.some((m) => "dataset" in m && (m.dataset === "landlords" || m.dataset === "buildings"))
-        ? "buildings or landlords"
-        : "neighborhoods";
-      return `Ranks ${among}${places.length ? ` in ${places.join(", ")}` : ""} by ${what}, latest year`;
+      const lots = x.measures.some((m) => "dataset" in m && (m.dataset === "landlords" || m.dataset === "buildings"));
+      const scope = places.length ? ` in ${places.join(", ")}` : "";
+      return lots
+        ? `Lists individual buildings or landlords${scope} with the most ${what}, latest year`
+        : `Ranks neighborhoods${scope} by ${what}, latest year (which places have the most; not years, not individual buildings)`;
     }
     case "compare":
       return `${places.join(" against ") || "Places"} side by side on ${what}${x.entities.some((e) => e.kind === "city") ? ", against the city" : ""}`;
@@ -139,7 +151,7 @@ export function viewWords(
     : "median rent";
   const where = place ? ` in ${place}` : " across the city";
   if (p.rank)
-    return `Ranks places by ${what}${where}, ${p.rank === "bottom" ? "lowest" : "highest"} first, latest year`;
+    return `Ranks neighborhoods by ${what}${where}, ${p.rank === "bottom" ? "lowest" : "highest"} first, latest year (which places; not years, not individual buildings)`;
   if (p.lens === "change") return `A map of how ${what} changed${where}`;
   return `A map of ${what}${where}, latest year`;
 }

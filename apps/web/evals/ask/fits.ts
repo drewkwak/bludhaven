@@ -11,6 +11,7 @@ import type { AskAnswer } from "@bludhaven/schema";
 import { readerWords } from "../../src/lib/lang";
 import { routeSearch } from "../../src/features/search/route";
 import { describeDecision, describeHref, describeQuery, offered, queryOverTime } from "../../src/lib/askFits";
+import { answerFits, timeAsked } from "../../src/lib/askFit";
 import { mintPass, PASS_COOKIE } from "../../src/ask/pass";
 import { freshSearch, loadEnv, stubFetch, type Addresses, type Env } from "../search/harness";
 import { ADDRESSES } from "../search/addresses";
@@ -112,7 +113,8 @@ export async function builtInsOf(text: string, env: Env): Promise<string[]> {
     d.rule === "asks-first" || d.rule === "finding"
       ? await routeSearch(text, { ...routeEnv, mapReading: true }).catch(() => undefined)
       : undefined;
-  const box = map && (map.do === "place" || map.do === "nav") ? [describeDecision(map, text)] : [];
+  const box =
+    map && (map.do === "place" || map.do === "nav") ? [{ ...describeDecision(map, text), reading: true }] : [];
   const { localRoute } = await import("../../src/lib/askLocal");
   const r = await localRoute(d.text, {
     search,
@@ -128,6 +130,7 @@ export async function builtInsOf(text: string, env: Env): Promise<string[]> {
           {
             words: r.kind === "query" ? describeQuery(r.query, name) : describeHref(r.href),
             overTime: r.kind === "query" && queryOverTime(r.query),
+            ok: r.kind === "query" ? answerFits(text, r.query) : !timeAsked(text),
           },
         ]
       : [];

@@ -231,7 +231,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
         const map = d.rule === "asks-first" || d.rule === "finding" ? await routeSearch(text, { ...env, mapReading: true }).catch(() => undefined) : undefined;
         if (map && (map.do === "place" || map.do === "nav")) {
           const { describeDecision } = await import("../../lib/askFits");
-          onAsk(d.text, false, { ...describeDecision(map, text), show: () => apply({ ...map, track: undefined }, text) });
+          onAsk(d.text, false, { ...describeDecision(map, text), reading: true, show: () => apply({ ...map, track: undefined }, text) });
           return;
         }
         onAsk(d.text);

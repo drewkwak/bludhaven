@@ -279,7 +279,8 @@ export const FIT_P = 0.5;
 export async function pickFit(run: RunAI, q: string, fits: string[]): Promise<{ fit?: number; p: number; usage: { in: number; out: number }; trace: string[] }> {
   const criteria: Record<string, string> = {};
   fits.forEach((f, i) => (criteria[`a${i}`] = f));
-  criteria.none = "None of these: each is about something else, or answers it the wrong way (places when it asks for a year or month, one year when it asks how it changed, a map when it asks what buildings are like)";
+  criteria.none =
+    "None of these: each is about something else, or answers it the wrong way (places ranked when it asks for a year or month, or what buildings are like; one year when it asks how it changed; neighborhoods when it asks about individual buildings)";
   const r = await run(DECISION_MODEL, {
     model: "clef-flash",
     state: { question: q },
@@ -293,9 +294,18 @@ export async function pickFit(run: RunAI, q: string, fits: string[]): Promise<{ 
   });
   const a = pick(((r ?? {}) as { answers?: Record<string, unknown> }).answers?.fits);
   const usage = usageOf(r);
+  // Two built-in answers that both fit split the probability between them, so the gate reads the
+  // built-in answers together against none, then shows the likeliest of them.
+  const shown = a.ranked.filter(([k]) => /^a\d+$/.test(k) && Number(k.slice(1)) < fits.length);
+  const mass = shown.reduce((t, [, p]) => t + p, 0);
+  const none = a.ranked.find(([k]) => k === "none")?.[1] ?? 0;
+  const best = shown[0];
+  const P = `${Math.round(mass * 100)}%`;
+  if (best && mass >= FIT_P && best[1] > none)
+    return { fit: Number(best[0].slice(1)), p: mass, usage, trace: [`A built-in answer fits the question (${P} sure)`] };
+  // Without probabilities, the choice alone decides, held to the same bar.
   const i = a.choice?.startsWith("a") ? Number(a.choice.slice(1)) : NaN;
-  const P = `${Math.round(a.p * 100)}%`;
-  if (Number.isInteger(i) && i >= 0 && i < fits.length && a.p >= FIT_P)
-    return { fit: i, p: a.p, usage, trace: [`A built-in answer fits the question (${P} sure)`] };
-  return { p: a.p, usage, trace: ["None of the built-in answers fits, so Ask works it out"] };
+  if (!a.ranked.length && Number.isInteger(i) && i >= 0 && i < fits.length && a.p >= FIT_P)
+    return { fit: i, p: a.p, usage, trace: [`A built-in answer fits the question`] };
+  return { p: mass, usage, trace: ["None of the built-in answers fits, so Ask works it out"] };
 }
