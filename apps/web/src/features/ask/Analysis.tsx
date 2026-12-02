@@ -183,11 +183,11 @@ function Compare({ r }: { r: CompareBuildings; names: Record<string, string> }) 
 
 function Profile({ r }: { r: ProfileBuildings }) {
   const condition = measureLabel(r.condition);
-  const most = r.groups.most;
+  const { most, none } = r.groups;
   const head =
-    most.medianYear == null || most.meanAge == null
+    most.meanAge == null || none.meanAge == null
       ? m.ask_an_prof_thin({ condition })
-      : m.ask_an_prof_head({ condition, year: String(most.medianYear), age: num(most.meanAge) });
+      : m.ask_an_prof_head({ condition, age: num(most.meanAge), noneAge: num(none.meanAge) });
   const row = (label: string, x: ProfileBuildings["groups"]["all"], strong?: boolean) => ({
     label: `${label} · ${x.meanAge == null ? "—" : m.ask_an_prof_row({ age: num(x.meanAge), year: String(x.medianYear) })}`,
     value: x.meanAge ?? 0,
