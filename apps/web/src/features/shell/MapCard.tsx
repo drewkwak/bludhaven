@@ -18,6 +18,7 @@ import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { usePhone } from "./PhoneSheet";
 import { usePickSlot } from "./pickSlot";
+import { m } from "../../paraglide/messages.js";
 
 /** Dragged down this far (px) or flicked down faster than this (px/ms), the sheet closes. */
 const CLOSE_AT = 80;
@@ -84,7 +85,7 @@ export function MapCard({
       <div {...stylex.props(s.head)}>
         <div {...stylex.props(s.headMain)}>{head}</div>
         <button type="button" onClick={onClose} {...stylex.props(s.close)}>
-          {inPanel ? "Back" : "Close"}
+          {inPanel ? m.app_back() : m.app_close()}
         </button>
       </div>
       {children}

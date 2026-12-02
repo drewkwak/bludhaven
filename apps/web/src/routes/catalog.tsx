@@ -10,7 +10,8 @@ import { getCatalog, PINNED } from "../lib/boot";
 import { BootError } from "../lib/BootError";
 import { freshText } from "../lib/freshness";
 import { graph, seoHead, siteOf } from "../features/seo/head";
-import { localHref } from "../lib/i18n";
+import { intlLocale, localHref } from "../lib/i18n";
+import { m } from "../paraglide/messages.js";
 
 export const Route = createFileRoute("/catalog")({
   loader: () => getCatalog(),
@@ -19,8 +20,8 @@ export const Route = createFileRoute("/catalog")({
     const o = site?.origin ?? "";
     const n = loaderData?.ok ? loaderData.rows.length : 0;
     return seoHead(site, {
-      title: "Catalog of New York City datasets",
-      description: `${n ? `${n} live datasets` : "Every live dataset"}: rent, housing code violations, building permits, sales, evictions, 311 and crime, with coverage, source, cadence and licence.`,
+      title: m.app_seo_catalog(),
+      description: n ? m.app_seo_catalog_desc_n({ count: n, n: n.toLocaleString(intlLocale()) }) : m.app_seo_catalog_desc(),
       path: "/catalog",
       ld: graph([{ "@type": "DataCatalog", "@id": `${o}/catalog`, name: "Pier catalog", url: `${o}/catalog`, description: "New York City public datasets with their coverage by year, source, refresh cadence and licence." }]),
     });
@@ -41,11 +42,11 @@ function Catalog() {
     <div {...stylex.props(s.page)}>
       <header {...stylex.props(s.top)}>
         <a href={localHref("/")} {...stylex.props(s.brand)}><Logo /></a>
-        <span {...stylex.props(s.crumb)}>Catalog</span>
+        <span {...stylex.props(s.crumb)}>{m.app_catalog()}</span>
       </header>
       <main {...stylex.props(s.main)}>
-        <h1 {...stylex.props(s.h1)}>Catalog</h1>
-        <p {...stylex.props(s.lede)}>{ds.length} live datasets. Each bar shows the years with data; the current year is partial.</p>
+        <h1 {...stylex.props(s.h1)}>{m.app_catalog()}</h1>
+        <p {...stylex.props(s.lede)}>{m.app_catalog_lede({ count: ds.length, n: ds.length.toLocaleString(intlLocale()) })}</p>
         <div {...stylex.props(s.axis)} aria-hidden="true">
           <span />
           <div {...stylex.props(s.ticks)}>
@@ -63,7 +64,7 @@ function Catalog() {
                 <h2 {...stylex.props(s.h2)}>{href ? <a href={localHref(href)} {...stylex.props(s.a)}>{d.name}</a> : d.name}</h2>
                 <div {...stylex.props(s.sub)}>{d.geography} · {d.cadence}</div>
               </div>
-              <div {...stylex.props(s.bar)} role="img" aria-label={`Years with data: ${years.join(", ")}`}>
+              <div {...stylex.props(s.bar)} role="img" aria-label={m.app_catalog_years({ years: years.join(", ") })}>
                 {years.map((y) => (
                   <span key={y} {...stylex.props(s.yr, y === NOW && s.partial)} style={{ left: `${((y - AXIS0) / (NOW - AXIS0 + 1)) * 100}%`, width: `${100 / (NOW - AXIS0 + 1)}%` }} />
                 ))}
