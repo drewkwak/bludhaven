@@ -13,7 +13,7 @@ import {
   type Lots,
 } from "@bludhaven/schema";
 import type { AskCatalog } from "../src/ask/catalog";
-import type { RunAI } from "../src/ask/decide";
+import { decide, type RunAI } from "../src/ask/decide";
 import { modelLoop, recipeArgs } from "../src/ask/loop";
 import {
   askFactsReader,
@@ -425,5 +425,44 @@ describe("the recipes' golden list", () => {
       gradeRecipe(c, { kind: "compare_buildings", scope: { level: "city" }, condition: "hpdviol", outcome: "evict" }),
     ).toBe("condition hpdviol");
     expect(gradeRecipe(c, undefined)).toBe("no analysis");
+  });
+});
+
+describe("the decision model's analysis question", () => {
+  const cat = {
+    version: "t",
+    datasets: [],
+    byId: new Map(),
+    places: { tract: {}, nta: {}, borough: {} },
+  } as unknown as AskCatalog;
+  const clef = (answers: Record<string, string>) => {
+    const seen: string[][] = [];
+    const run: RunAI = async (_m, input) => {
+      seen.push(Object.keys((input as { questions: object }).questions));
+      return {
+        answers: Object.fromEntries(Object.entries(answers).map(([k, c]) => [k, { choice: c, probabilities: { [c]: 0.9 } }])),
+      };
+    };
+    return { run, seen };
+  };
+  const Q = "are buildings with bedbugs more likely to have hpd violations";
+
+  test("is asked only when the recipes are on", async () => {
+    const off = clef({ kind: "data" });
+    await decide(off.run, cat, Q);
+    expect(off.seen[0]).not.toContain("analysis");
+    const on = clef({ kind: "data" });
+    await decide(on.run, cat, Q, undefined, true);
+    expect(on.seen[0]).toContain("analysis");
+  });
+  test("sends a finding to the small model, even one read as a prediction", async () => {
+    const d = await decide(clef({ kind: "advice", analysis: "compare" }).run, cat, Q, undefined, true);
+    expect(d.refusal).toBeUndefined();
+    expect(d.analysis).toBe("compare");
+    expect(d.unsure).toContain("analysis");
+  });
+  test("still refuses advice when the recipes are off or no finding is asked", async () => {
+    expect((await decide(clef({ kind: "advice", analysis: "compare" }).run, cat, Q)).refusal).toBe("advice");
+    expect((await decide(clef({ kind: "advice", analysis: "none" }).run, cat, Q, undefined, true)).refusal).toBe("advice");
   });
 });

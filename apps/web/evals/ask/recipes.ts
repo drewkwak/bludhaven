@@ -61,7 +61,7 @@ export const RECIPE_CASES: RecipeCase[] = [
   {
     q: "are rats getting worse in stuyvesant town?",
     lang: "en",
-    expect: { recipe: "change", measure: RATS, scope: "MN0603" },
+    expect: { recipe: "change", measure: RATS, scope: "MN0601" },
   },
   {
     q: "is crime going up in the bronx this year",
@@ -116,7 +116,7 @@ export const RECIPE_CASES: RecipeCase[] = [
   {
     q: "¿están empeorando las ratas en stuyvesant town?",
     lang: "es",
-    expect: { recipe: "change", measure: RATS, scope: "MN0603" },
+    expect: { recipe: "change", measure: RATS, scope: "MN0601" },
   },
   {
     q: "¿está subiendo el crimen en el bronx?",

@@ -300,7 +300,7 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
     return { answer, headers, why: failed, version };
   }
   try {
-    const d = await decide(run, cat, q, previous);
+    const d = await decide(run, cat, q, previous, !!recipes);
     for (const x of d.trace) step(x);
     cost += costOf(DECISION_MODEL, d.usage);
     if (d.unsure) console.log("ask: decision unsure,", d.unsure);

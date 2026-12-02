@@ -26,6 +26,12 @@ export interface Decision {
   trace: string[];
   usage: { in: number; out: number };
   raw?: unknown;
+  /**
+   * With the analysis recipes on (ADR 0039): the question asks whether something changed, how a
+   * place's rate compares, or whether buildings with one problem have more of another. The small
+   * model then gets it, with the recipes.
+   */
+  analysis?: "change" | "rate" | "compare";
 }
 
 export type RunAI = (model: string, input: Record<string, unknown>) => Promise<unknown>;
@@ -51,7 +57,7 @@ const usageOf = (r: unknown) => {
 export const CONFIDENT = 0.6;
 
 /** Superlatives and ranking words ("most", "cheapest", "top", "worst"). */
-const RANK_WORDS = /\b(most|least|fewest|top|bottom|worst|best|rank\w*|\w{3,}est)\b/i;
+const RANK_WORDS = /(?<![\p{L}])(most|least|fewest|top|bottom|worst|best|rank\w*|\w{3,}est|más|menos|mayor|menor|peor|mejor)(?![\p{L}])/iu;
 
 /** How many narrower (tier 2) datasets join the decision model's list, and how well they must match. */
 const EXTRA = 6;
@@ -129,7 +135,7 @@ export function comparedPlaces(q: string, parsed: ReturnType<typeof parseQuestio
   return boros.length >= 2 ? boros.slice(0, 4) : undefined;
 }
 
-export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: string): Promise<Decision> {
+export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: string, recipes = false): Promise<Decision> {
   if (ONE_UNIT.test(q)) return { refusal: "no_data", usage: { in: 0, out: 0 }, trace: ["It asks about one apartment, and no public data is per apartment"] };
   // A follow-up edits the current view ("show evictions instead"), and the decision model only reads
   // the new words, so it would drop the place. The small model sees the view and edits it.
@@ -167,6 +173,17 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
     },
     view: { type: "choice", instructions: "How is the answer best shown?", criteria: { map: "On a map", chart: "As a trend over time", table: "As a list" } },
   };
+  if (recipes)
+    questions.analysis = {
+      type: "choice",
+      instructions: "Does the question ask for a finding rather than a map?",
+      criteria: {
+        none: "No: it asks where something is, or to show or count something",
+        change: "Whether something is rising, falling, getting worse or better in a place or the city",
+        rate: "How a place compares per home, to the city or to other places",
+        compare: "Whether buildings with one problem also have more of another, or are more likely to",
+      },
+    };
   const state = { question: q, ...(previous ? { previous_view: previous } : {}), recognized_place: parsed.place?.name ?? null, recognized_years: [parsed.patch.from, parsed.patch.year].filter(Boolean) };
   let r: unknown;
   try {
@@ -182,6 +199,11 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
   const P = (p: number) => `${Math.round(p * 100)}%`;
   const KIND: Record<string, string> = { data: "a data question", private_person: "about a private person", advice: "a request for advice or a prediction", outside_nyc: "about somewhere outside NYC", not_data: "not a data question" };
   trace.push(`Ask read it as ${KIND[kind.choice ?? ""] ?? kind.choice} (${P(kind.p)} sure)`);
+  // A finding the recipes can work out goes to the small model, even when "more likely" reads as a
+  // prediction: the small model can still refuse, and a recipe answers from counts, not forecasts.
+  const an = pick(a.analysis);
+  if (recipes && an.choice && an.choice !== "none" && an.p >= 0.5 && (kind.choice === "data" || kind.choice === "advice"))
+    return { unsure: `analysis ${an.choice} at ${an.p.toFixed(2)}`, analysis: an.choice as Decision["analysis"], usage, raw: r, trace: [...trace, `It asks for a finding (${P(an.p)}), so Ask works it out from the data`] };
   // The parser already found an NYC place ("Jamaica" is in Queens), so "outside NYC" is a misread.
   if (kind.choice === "outside_nyc" && parsed.place) return { unsure: "outside_nyc but an NYC place was found", usage, raw: r, trace: [...trace, `${parsed.place.name} is in NYC, so Ask reads it more closely`] };
   if (kind.choice && kind.choice !== "data" && kind.p >= CONFIDENT) return { refusal: kind.choice as Refusal, usage, raw: r, trace };
