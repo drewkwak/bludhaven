@@ -26,7 +26,7 @@ import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { EventStrip, type StripLane } from "./EventStrip";
 import { RentBand } from "./RentBand";
 import { Standing } from "./Standing";
-import { buildingClass, buildingWord, kindArticle, landUse, monthLong, monthShort, NY_DATE, prettyAddress, prettyOwner, rentChange } from "./format";
+import { buildingClass, buildingWord, kindArticle, landUse, monthLong, monthShort, NY_DATE, prettyAddress, prettyOwner, rentChange, sideWord } from "./format";
 import type { BuildingView } from "./types";
 import { buildingTitle, headerNames, lotName, tractLabel } from "./meta";
 import { lastBedbug, openCounts, partialSale, rodents, sales, stabilized, type openViolations, youngPeak } from "./card";
@@ -1043,18 +1043,6 @@ const s = stylex.create({
 
 const lotsText = (n: number) => m.bld_lots({ count: n, n: count(n) });
 const homesText = (n: number) => m.bld_homes({ count: n, n: count(n) });
-const SIDE: Record<Locale, Record<string, string>> = {
-  en: {},
-  es: { north: "norte", "north-east": "noreste", east: "este", "south-east": "sureste", south: "sur", "south-west": "suroeste", west: "oeste", "north-west": "noroeste" },
-};
-const GROUP: Record<Locale, Record<string, string>> = {
-  en: {},
-  es: { "Housing code": "Código de vivienda", Pests: "Plagas", Buildings: "Edificios", Ownership: "Propiedad", Street: "Calle" },
-};
-/** A record type's group, as the strip heads it, in the page's language. */
-const laneGroup = (g: string) => GROUP[getLocale()][g] ?? g;
-/** The compass word the data gives ("north-east"), in the page's language. */
-const sideWord = (side: string) => SIDE[getLocale()][side] ?? side;
 
 /** The summary's nearest subway from the Subway panel's own station when there is one: the entrance
  * data joins every line in a complex's neighborhood (Herald Sq listed the 4, 5, 6 and L; QA-234). */
@@ -1062,3 +1050,10 @@ function withStation<B extends { station?: { name: string; routes: string; m: nu
   if (!f || !b) return b;
   return { ...b, station: { name: f.home.c.n, routes: f.home.c.r, m: f.home.m, panel: true, trip } };
 }
+
+const GROUP: Record<Locale, Record<string, string>> = {
+  en: {},
+  es: { "Housing code": "Código de vivienda", Pests: "Plagas", Buildings: "Edificios", Ownership: "Propiedad", Street: "Calle" },
+};
+/** A record type's group, as the strip heads it, in the page's language. */
+const laneGroup = (g: string) => GROUP[getLocale()][g] ?? g;
