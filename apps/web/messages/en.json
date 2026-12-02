@@ -820,6 +820,781 @@
   "bld_group_rent": "Rent",
   "bld_group_street": "Street · block",
   "bld_group_transit": "Getting around",
+  "bld_hl_aep_in": "The city put this building in its program for the worst-kept buildings in {month}.",
+  "bld_hl_aep_in_body": "The city's housing agency (HPD) picks the worst buildings; it can make repairs and bill the owner.",
+  "bld_hl_aep_until": "The city had this building in its program for the worst-kept buildings until {month}.",
+  "bld_hl_aep_until_body": "The city's housing agency (HPD) listed it for serious violations in {month}, then released it. Check repairs held.",
+  "bld_hl_age_body": "{n} years old. Ask about lead paint and wiring.",
+  "bld_hl_age_city": "Built in {year}, before the five boroughs were one city.",
+  "bld_hl_age_subway": "Built in {year}, before the first subway opened.",
+  "bld_hl_bed_body": "Owners must report bedbugs to the city every year; this filing was {when}.",
+  "bld_hl_bed_title": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} apartment reported bedbugs in the owner's last yearly filing.",
+        "countPlural=*": "{n} apartments reported bedbugs in the owner's last yearly filing."
+      }
+    }
+  ],
+  "bld_hl_boiler_body": "Boilers are inspected every year.",
+  "bld_hl_boiler_body_when": "Boilers are inspected every year; the newest report is from {month}.",
+  "bld_hl_boiler_one": "The boiler had defects at its last inspection.",
+  "bld_hl_boiler_some": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input of",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} of {of} boilers had defects at their last inspection.",
+        "countPlural=*": "{n} of {of} boilers had defects at their last inspection."
+      }
+    }
+  ],
+  "bld_hl_class_c_means": "Class C is the most serious: no heat, lead paint, blocked exits.",
+  "bld_hl_condo_body": "Renting one means a lease with that apartment's owner. The condo board sets house rules, but not your rent.",
+  "bld_hl_condo_title": "The apartments here are condos, each owned on its own.",
+  "bld_hl_conh_body": "The city's housing agency (HPD) listed it in {month} : before demolishing or rebuilding, the owner must prove it didn't push tenants out.",
+  "bld_hl_conh_title": "Before major work here, the owner has to prove it didn't harass tenants.",
+  "bld_hl_coop_body": "Renting here means subletting from a shareholder, and the co-op board has to approve it, often for only a year or two at a time.",
+  "bld_hl_coop_title": "This is a co-op: residents own shares, not apartments.",
+  "bld_hl_crowd_busy": "{station} is one of the 20 busiest stations in the city.",
+  "bld_hl_crowd_busy_body": "About {day} people come in on a weekday, the most at {hour} ({peak} in that hour).",
+  "bld_hl_crowd_quiet": "{station} is one of the quietest stations in the city.",
+  "bld_hl_crowd_quiet_body": "About {day} people come in on a weekday; the busiest station sees {busiest}.",
+  "bld_hl_delay_best": "No other line of the {of} does better, over the year to {month}.",
+  "bld_hl_delay_better": "The {line} is one of the most reliable lines: delays cost a commuter about {h} hours a year.",
+  "bld_hl_delay_fewer": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input of",
+        "input month",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Only {n} of {of} lines do better, over the year to {month}.",
+        "countPlural=*": "Only {n} of {of} lines do better, over the year to {month}."
+      }
+    }
+  ],
+  "bld_hl_delay_most": "Late trains add about {x} minutes to each rush-hour trip, the most of {of} lines, over the year to {month}.",
+  "bld_hl_delay_only": "Late trains add only about {x} minutes to each rush-hour trip.",
+  "bld_hl_delay_rank": "Late trains add about {x} minutes to each rush-hour trip, the {ord} most of {of} lines, over the year to {month}.",
+  "bld_hl_delay_worse": "Delays on the {line} cost a weekday commuter about {h} hours a year.",
+  "bld_hl_el_body": "By the MTA's own count, through {month}.",
+  "bld_hl_el_body_avail": "By the MTA's own count, through {month}; across the system elevators work about {pct}% of the time.",
+  "bld_hl_el_many_days": "One of the {n} elevators at {station} was out of service about {days} days in the last year.",
+  "bld_hl_el_many_year": "One of the {n} elevators at {station} has been out of service all year.",
+  "bld_hl_el_one_days": "The elevator at {station} was out of service about {days} days in the last year.",
+  "bld_hl_el_one_year": "The elevator at {station} has been out of service all year.",
+  "bld_hl_evict_19": "About 19 in 20 apartment buildings had fewer for their size.",
+  "bld_hl_evict_9": "About 9 in 10 apartment buildings had fewer for their size.",
+  "bld_hl_evict_lawyer": "Tenants sued for eviction may get a free lawyer: call 311.",
+  "bld_hl_evict_title": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input when",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "City marshals evicted {n} household here in three years, the latest {when}.",
+        "countPlural=*": "City marshals evicted {n} households here in three years, the latest {when}."
+      }
+    }
+  ],
+  "bld_hl_facade_found": "An engineer's inspection found a condition that could hurt someone on the street.",
+  "bld_hl_facade_must": "The owner must shed and fix it.",
+  "bld_hl_facade_prior": "Unsafe at the last inspection too.",
+  "bld_hl_facade_title": "A facade here was filed as unsafe.",
+  "bld_hl_facade_title_when": "A facade here was filed as unsafe in {month}.",
+  "bld_hl_flood_a": "This building is in the 100-year floodplain.",
+  "bld_hl_flood_insurance": "Renters' insurance excludes floods.",
+  "bld_hl_flood_odds": "A 1% chance of flooding in any year.",
+  "bld_hl_flood_odds_sandy": "A 1% chance of flooding in any year, and Hurricane Sandy's water reached it in 2012.",
+  "bld_hl_flood_odds_sandy_part": "A 1% chance of flooding in any year, and Hurricane Sandy's water reached some of its buildings in 2012.",
+  "bld_hl_flood_v": "This building is in FEMA's coastal high-hazard flood zone.",
+  "bld_hl_go_bed": "See the filings",
+  "bld_hl_go_boiler": "See the boiler inspections",
+  "bld_hl_go_busy": "See the station's busy hours",
+  "bld_hl_go_deeds": "See the deeds and loans",
+  "bld_hl_go_delays": "See each line's delays",
+  "bld_hl_go_elevators": "See the station's elevators",
+  "bld_hl_go_evict": "See the evictions",
+  "bld_hl_go_facade": "See the facade filings",
+  "bld_hl_go_facts": "See the tax lot facts",
+  "bld_hl_go_flood": "See the flood maps",
+  "bld_hl_go_heat": "See the complaints by month",
+  "bld_hl_go_landlord": "See the landlord's buildings",
+  "bld_hl_go_landmark": "See the landmark record",
+  "bld_hl_go_lead": "See the service line map",
+  "bld_hl_go_nycha": "See NYCHA's repair line",
+  "bld_hl_go_open": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "See the {n} open violations",
+        "countPlural=*": "See the {n} open violations"
+      }
+    }
+  ],
+  "bld_hl_go_pact": "About PACT",
+  "bld_hl_go_planned": "See what it would take",
+  "bld_hl_go_program": "See the program list",
+  "bld_hl_go_quiet": "See every record",
+  "bld_hl_go_rats": "See the inspections",
+  "bld_hl_go_reg": "See the registrations",
+  "bld_hl_go_sale": "What to watch for",
+  "bld_hl_go_school": "See the school zones",
+  "bld_hl_go_shed": "See the shed permits",
+  "bld_hl_go_stab_check": "How to check yours",
+  "bld_hl_go_stab_years": "See it year by year",
+  "bld_hl_go_stations": "See the stations near here",
+  "bld_hl_go_sun": "See the sun hour by hour",
+  "bld_hl_go_taxbreak": "See the tax break records",
+  "bld_hl_go_trains": "See the trains and stations",
+  "bld_hl_go_vacate": "See the city's vacate orders",
+  "bld_hl_go_watch": "See the watch list",
+  "bld_hl_heat_lot": "That's a lot for a building this size.",
+  "bld_hl_heat_lot_now": [
+    {
+      "declarations": [
+        "input count",
+        "input now",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "That's a lot for a building this size, and {now} so far this winter.",
+        "countPlural=*": "That's a lot for a building this size, and {now} so far this winter."
+      }
+    }
+  ],
+  "bld_hl_heat_one_in": "About one for every {x} homes; most apartment buildings had none.",
+  "bld_hl_heat_one_in_now": [
+    {
+      "declarations": [
+        "input count",
+        "input x",
+        "input now",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "About one for every {x} homes; most apartment buildings had none, and {now} so far this winter.",
+        "countPlural=*": "About one for every {x} homes; most apartment buildings had none, and {now} so far this winter."
+      }
+    }
+  ],
+  "bld_hl_heat_rule": "Required: 68°F by day, Oct–May.",
+  "bld_hl_heat_title": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Tenants made {n} heat or hot-water complaint last winter.",
+        "countPlural=*": "Tenants made {n} heat or hot-water complaints last winter."
+      }
+    }
+  ],
+  "bld_hl_hour_midnight": "midnight",
+  "bld_hl_hour_noon": "noon",
+  "bld_hl_hz_ask": "Often fixed but never reinspected; ask {who}.",
+  "bld_hl_hz_complex": "Counted across every building on this lot, about 1 for every {n} homes.",
+  "bld_hl_hz_few": "That's about 1 for every {n} homes.",
+  "bld_hl_hz_never_closed": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "The city's housing agency (HPD) never closed it.",
+        "countPlural=*": "The city's housing agency (HPD) never closed them."
+      }
+    }
+  ],
+  "bld_hl_hz_plain": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} immediately hazardous violation is still open here.",
+        "countPlural=*": "{n} immediately hazardous violations are still open here."
+      }
+    }
+  ],
+  "bld_hl_hz_plain_across": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input homes",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} immediately hazardous violation is still open here, across {homes} homes.",
+        "countPlural=*": "{n} immediately hazardous violations are still open here, across {homes} homes."
+      }
+    }
+  ],
+  "bld_hl_hz_stale": [
+    {
+      "declarations": [
+        "input count",
+        "input range",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "An immediately hazardous violation from {range} is still open on paper.",
+        "countPlural=*": "{n} immediately hazardous violations from {range} are still open on paper."
+      }
+    }
+  ],
+  "bld_hl_hz_topic": [
+    {
+      "declarations": [
+        "input count",
+        "input topic",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "An immediately hazardous violation is open here: {topic}.",
+        "countPlural=*": "{n} immediately hazardous violations are open here, including {topic}."
+      }
+    }
+  ],
+  "bld_hl_hz_topic_across": [
+    {
+      "declarations": [
+        "input count",
+        "input topic",
+        "input homes",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "An immediately hazardous violation is open here: {topic}, across {homes} homes.",
+        "countPlural=*": "{n} immediately hazardous violations are open here, including {topic}, across {homes} homes."
+      }
+    }
+  ],
+  "bld_hl_hz_unfixed": [
+    {
+      "declarations": [
+        "input count",
+        "input who",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Open: {who} hasn't fixed it yet.",
+        "countPlural=*": "Open: {who} hasn't fixed them yet."
+      }
+    }
+  ],
+  "bld_hl_hz_unfixed_recent": [
+    {
+      "declarations": [
+        "input count",
+        "input who",
+        "input recent",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Open: {who} hasn't fixed it yet; {recent} in the last two months.",
+        "countPlural=*": "Open: {who} hasn't fixed them yet; {recent} in the last two months."
+      }
+    }
+  ],
+  "bld_hl_in_month": "in {month}",
+  "bld_hl_kind_body": "So the facts below are about this lot and the streets around it. To check an apartment, search its own address.",
+  "bld_hl_kind_mainly": [
+    {
+      "declarations": [
+        "input count",
+        "input use",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "This lot is mainly {use}, with {n} home.",
+        "countPlural=*": "This lot is mainly {use}, with {n} homes."
+      }
+    }
+  ],
+  "bld_hl_kind_nobody": "No one lives here: the city lists this lot as {use}.",
+  "bld_hl_landlord_better": "The landlord's buildings get fewer violations than {pct}% of big landlords'.",
+  "bld_hl_landlord_better_body": "{n} buildings and {homes} homes under one network of owners.",
+  "bld_hl_landlord_sub": "landlord · part of a group of {n} buildings, {homes} homes",
+  "bld_hl_landlord_worse": "The landlord's {n} buildings get more violations than {pct}% of big landlords'.",
+  "bld_hl_landlord_worse_body": "{v} housing-code violations across {homes} homes in three years.",
+  "bld_hl_last_month": "last month",
+  "bld_hl_late_alt": "{name} ({lines}), a {min}-minute walk, has one about every {nw}.",
+  "bld_hl_late_alt_title": "After 1 am, {name} has a train about every {anw} minutes; {station} only every {nw}.",
+  "bld_hl_late_alt_walk": "{name} ({lines}) is a {min}-minute walk.",
+  "bld_hl_late_each": "Each way, on a weeknight from 1 to 5 am, by the MTA's schedule.",
+  "bld_hl_late_title": "After 1 am, trains at {station} come only about every {nw} minutes.",
+  "bld_hl_lead_body": "From the city's map of service lines. Run the tap cold for a minute before drinking, and ask 311 for a free lead test kit.",
+  "bld_hl_lead_galv": "The water pipe into this building is galvanized steel, which can carry lead.",
+  "bld_hl_lead_lead": "The water pipe from the street into this building is lead.",
+  "bld_hl_line_many": "the {lines}",
+  "bld_hl_line_one": "the {line}",
+  "bld_hl_lm_body": "Exterior changes need Landmarks approval.",
+  "bld_hl_lm_built": "built {years}",
+  "bld_hl_lm_district": "This building is in the {name} Historic District.",
+  "bld_hl_lm_title": "This is an official city landmark: {name}.",
+  "bld_hl_nycha_body": "Rent is about 30% of income; apply through NYCHA. Repairs go to NYCHA (718-707-7771), so city records here are partial.",
+  "bld_hl_nycha_title": "This is public housing, run by the city's Housing Authority (NYCHA).",
+  "bld_hl_open_in_all": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} open in all.",
+        "countPlural=*": "{n} open in all."
+      }
+    }
+  ],
+  "bld_hl_pact_body": "Rent stays about 30% of income. Repairs go to the managing company, and the city's housing agency (HPD) inspects here, so its records below count.",
+  "bld_hl_pact_title": "This is public housing, managed by a private company for NYCHA (PACT).",
+  "bld_hl_plan_approved": "{a} {stories}-story building is approved {dist} m to the {side}.",
+  "bld_hl_plan_light": "Expect construction nearby, and check what it would do to your light.",
+  "bld_hl_plan_lower": "Expect construction nearby. At {stories} stories it's lower than this building's {floors}, so it's the noise more than the light.",
+  "bld_hl_plan_nearby": "Expect construction nearby.",
+  "bld_hl_plan_permitted": "{a} {stories}-story building is permitted {dist} m to the {side}.",
+  "bld_hl_plan_same": "Expect construction nearby. At {stories} stories it's the same height as this building, so it's the noise more than the light.",
+  "bld_hl_quiet_body": "No housing or buildings filings, nothing open. Still, ask current tenants.",
+  "bld_hl_quiet_title": "No housing complaints or violations here in the last year.",
+  "bld_hl_rats_bed": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "And {n} apartment reported bedbugs in the owner's last yearly filing.",
+        "countPlural=*": "And {n} apartments reported bedbugs in the owner's last yearly filing."
+      }
+    }
+  ],
+  "bld_hl_rats_body": "From the Health Department's inspections of this lot over three years.",
+  "bld_hl_rats_title": [
+    {
+      "declarations": [
+        "input count",
+        "input rats",
+        "input n",
+        "input when",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Rats were found on {rats} of the last {n} inspection, most recently {when}.",
+        "countPlural=*": "Rats were found on {rats} of the last {n} inspections, most recently {when}."
+      }
+    }
+  ],
+  "bld_hl_reg_body": "Owners of 3+ homes must register yearly. Until they do, they can't evict a tenant for unpaid rent.",
+  "bld_hl_reg_title": "The landlord's registration with the city ran out in {month}.",
+  "bld_hl_sale_last_month": "The building sold last month.",
+  "bld_hl_sale_months": "The building sold {n} months ago.",
+  "bld_hl_sale_odds": "About {x} in 10 similar stabilized buildings lost stabilized units within two years of a sale.",
+  "bld_hl_sale_odds_built": [
+    {
+      "declarations": [
+        "input count",
+        "input x",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "About {x} in 10 similar stabilized buildings lost stabilized units within two years of a sale; {n} construction complaint came in since this one sold.",
+        "countPlural=*": "About {x} in 10 similar stabilized buildings lost stabilized units within two years of a sale; {n} construction complaints came in since this one sold."
+      }
+    }
+  ],
+  "bld_hl_sandy_500": "It's in the 500-year floodplain, but the surge came here anyway.",
+  "bld_hl_sandy_500_part": "It's in the 500-year floodplain, but the surge came to some of its buildings anyway.",
+  "bld_hl_sandy_lot": "Hurricane Sandy's flood water reached this lot in 2012.",
+  "bld_hl_sandy_out": "FEMA's flood map leaves it out, but the surge came here anyway.",
+  "bld_hl_sandy_out_part": "FEMA's flood map leaves it out, but the surge came to some of its buildings anyway.",
+  "bld_hl_sandy_part": "Hurricane Sandy's flood water reached part of this complex in 2012.",
+  "bld_hl_school_above": "Zoned for {name}, above similar schools in reading and math.",
+  "bld_hl_school_below": "Zoned for {name}, below similar schools in reading and math.",
+  "bld_hl_school_body": "From the Department of Education's latest School Quality Report, against schools that serve similar students.",
+  "bld_hl_sensor_body": "The city's housing agency (HPD) orders sensors after repeated no-heat complaints, and they're still required.",
+  "bld_hl_sensor_title": "The owner had to put heat sensors in apartments here in {month}.",
+  "bld_hl_shed_body": "Sheds often stay because renting one costs less than the repair.",
+  "bld_hl_shed_title": "A sidewalk shed has been up here since {month}.",
+  "bld_hl_shed_years": "About {n} years.",
+  "bld_hl_sold_for": "This building sold in {month} for {usd}.",
+  "bld_hl_sold_for_with": [
+    {
+      "declarations": [
+        "input count",
+        "input month",
+        "input usd",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "This building sold in {month} for {usd}, together with {n} other property.",
+        "countPlural=*": "This building sold in {month} for {usd}, together with {n} other properties."
+      }
+    }
+  ],
+  "bld_hl_sold_new": "A new owner can bring new plans for rents and repairs.",
+  "bld_hl_sold_timeline": "The deed and any loans since are in the building's timeline.",
+  "bld_hl_stab_all": "Every apartment here is rent-stabilized.",
+  "bld_hl_stab_lost": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input year",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "This building has lost {n} rent-stabilized apartment since {year}.",
+        "countPlural=*": "This building has lost {n} rent-stabilized apartments since {year}."
+      }
+    }
+  ],
+  "bld_hl_stab_lost_body": "{peak} on the {first} tax bill, {last} on the {year} bill. Yours may still be stabilized; get your free rent history.",
+  "bld_hl_stab_most": "Most apartments here are rent-stabilized.",
+  "bld_hl_stab_nearly": "Nearly every apartment here is rent-stabilized.",
+  "bld_hl_stab_none_now": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input year",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "This building had {n} rent-stabilized apartment in {year}. The latest tax bill lists none.",
+        "countPlural=*": "This building had {n} rent-stabilized apartments in {year}. The latest tax bill lists none."
+      }
+    }
+  ],
+  "bld_hl_stab_of": "{n} of {homes} homes on the {year} tax bill.",
+  "bld_hl_stab_some": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} apartment here is rent-stabilized.",
+        "countPlural=*": "{n} apartments here are rent-stabilized."
+      }
+    }
+  ],
+  "bld_hl_stab_young": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input year",
+        "input peak",
+        "input first",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} apartment here is rent-stabilized on the {year} tax bill, down from {peak} on its first bills in {first}.",
+        "countPlural=*": "{n} apartments here are rent-stabilized on the {year} tax bill, down from {peak} on its first bills in {first}."
+      }
+    }
+  ],
+  "bld_hl_stab_young_body": "New buildings' first bills can miscount; get your free rent history.",
+  "bld_hl_stabilized_means": "Stabilized rent rises only by the yearly Rent Guidelines Board cap, with a right to renew.",
+  "bld_hl_stairs_only": "It's stairs only, which matters with a stroller, a suitcase or a bad knee.",
+  "bld_hl_stairs_title": "{station}, the nearest station, has no elevator; the nearest that does is a {min}-minute walk.",
+  "bld_hl_step_free": "The nearest step-free station is {name} ({lines}).",
+  "bld_hl_step_free_some": "The nearest step-free station is {name} ({lines}), though only some of its platforms are.",
+  "bld_hl_storm_500": "It's also in the 500-year floodplain.",
+  "bld_hl_storm_limited": "The street here floods in a limited downpour today.",
+  "bld_hl_storm_low": "Low floors flood first.",
+  "bld_hl_storm_moderate": "The street here floods in a moderate downpour today.",
+  "bld_hl_storm_sea": "FEMA maps the sea, not rain.",
+  "bld_hl_sun_blocked": "On December 21 the buildings around it block the sun for most of the {up} hours it's up.",
+  "bld_hl_sun_good": "About {top} hours of direct sun on the top floor on December 21, of {up} hours of daylight.",
+  "bld_hl_sun_good_ground": "About {top} hours of direct sun on the top floor on December 21, {ground} on the ground floor, of {up} hours of daylight.",
+  "bld_hl_sun_measured": "Measured at {across}.",
+  "bld_hl_sun_none": "Almost no direct sun reaches this building in winter.",
+  "bld_hl_sun_sunny": "Sunny even on the shortest day of the year.",
+  "bld_hl_sun_typical": "About {top} hours of direct sun in winter on the top floor.",
+  "bld_hl_sun_typical_body": "On December 21, the shortest day, of {up} hours of daylight. Lower floors facing a street or a tall neighbor get less.",
+  "bld_hl_sun_typical_ground": "About {top} hours of direct sun in winter on the top floor, {ground} on the ground floor.",
+  "bld_hl_sun_under_hour": "Under an hour of direct sun in winter, even on the top floor.",
+  "bld_hl_sun_under_two": "Under 2 hours of direct sun in winter, even on the top floor.",
+  "bld_hl_sun_upper": "The upper floors get sun even on the shortest day of the year.",
+  "bld_hl_tag_commute": "commute",
+  "bld_hl_tag_evict": "evictions",
+  "bld_hl_tag_facade": "facade",
+  "bld_hl_tag_flood": "flood",
+  "bld_hl_tag_heat": "winter heat",
+  "bld_hl_tag_history": "history",
+  "bld_hl_tag_landlord": "landlord",
+  "bld_hl_tag_late": "late nights",
+  "bld_hl_tag_leaks": "leaks and mold",
+  "bld_hl_tag_lot": "this lot",
+  "bld_hl_tag_new_owner": "new owner",
+  "bld_hl_tag_next": "next door",
+  "bld_hl_tag_now": "right now",
+  "bld_hl_tag_old": "old records",
+  "bld_hl_tag_owner": "owner",
+  "bld_hl_tag_ownership": "ownership",
+  "bld_hl_tag_pests": "pests",
+  "bld_hl_tag_public": "public housing",
+  "bld_hl_tag_record": "record",
+  "bld_hl_tag_rent": "rent",
+  "bld_hl_tag_school": "school",
+  "bld_hl_tag_shed": "sidewalk shed",
+  "bld_hl_tag_subway": "subway",
+  "bld_hl_tag_sun": "sun",
+  "bld_hl_tag_trains": "trains",
+  "bld_hl_tag_vacate": "vacate orders",
+  "bld_hl_tag_water": "water",
+  "bld_hl_tag_worst": "worst buildings",
+  "bld_hl_tb_end_body": "Rentals stay stabilized until it ends, then may not. Check your lease rider.",
+  "bld_hl_tb_generic": "tax break",
+  "bld_hl_tb_is_421a": "421-a is a city property tax cut for building new apartments.",
+  "bld_hl_tb_is_j51": "J-51 is a city property tax cut for renovating.",
+  "bld_hl_tb_named": "{prog} tax break",
+  "bld_hl_tb_ran_out": "The building's {name} ran out in {year}.",
+  "bld_hl_tb_run_body": "In exchange, rents are stabilized. Your lease should have a rider.",
+  "bld_hl_tb_runs": "A {name} runs here until {year}, and the rentals must stay rent-stabilized while it does.",
+  "bld_hl_tb_runs_out": "The building's {name} runs out in {year}.",
+  "bld_hl_tb_runs_owned": "A {name} runs here until {year}; rentals it covers must stay rent-stabilized while it does.",
+  "bld_hl_this_month": "this month",
+  "bld_hl_topic_fire": "a fire safety hazard",
+  "bld_hl_topic_heat": "no heat",
+  "bld_hl_topic_hot_water": "no hot water",
+  "bld_hl_topic_lead": "lead paint",
+  "bld_hl_topic_mold": "mold",
+  "bld_hl_track_body": "About {trains} trains pass on a weekday on {lines}, by the MTA's schedule.",
+  "bld_hl_track_body_night": "About {trains} trains pass on a weekday on {lines}, {night} of them between 11 pm and 6 am, by the MTA's schedule.",
+  "bld_hl_track_open": "Subway trains run in the open about {m} m from this building.",
+  "bld_hl_track_raised": "An elevated train runs about {m} m from this building.",
+  "bld_hl_ucp_body": "The city's housing agency (HPD) ordered a root-cause repair after patches failed. Still open.",
+  "bld_hl_ucp_title": "The city ordered the owner to fix the cause of leaks or mold here in {month}.",
+  "bld_hl_usd_billion": "${n} billion",
+  "bld_hl_usd_million": "${n} million",
+  "bld_hl_vac_few": [
+    {
+      "declarations": [
+        "input count",
+        "input month",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "An apartment here is under an order to vacate, the latest in {month}.",
+        "countPlural=*": "{n} apartments here are under an order to vacate, the latest in {month}."
+      }
+    }
+  ],
+  "bld_hl_vac_few_why": [
+    {
+      "declarations": [
+        "input count",
+        "input reason",
+        "input month",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "An apartment here is under an order to vacate, the latest after {reason} in {month}.",
+        "countPlural=*": "{n} apartments here are under an order to vacate, the latest after {reason} in {month}."
+      }
+    }
+  ],
+  "bld_hl_vac_open": [
+    {
+      "declarations": [
+        "input count",
+        "input month",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "An order to vacate is still in force here, from {month}.",
+        "countPlural=*": "{n} orders to vacate are in force here, the latest in {month}."
+      }
+    }
+  ],
+  "bld_hl_vac_open_why": [
+    {
+      "declarations": [
+        "input count",
+        "input reason",
+        "input month",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "An order to vacate after {reason} is still in force here, from {month}.",
+        "countPlural=*": "{n} orders to vacate are in force here, the latest after {reason} in {month}."
+      }
+    }
+  ],
+  "bld_hl_vac_part_many": "The city ordered {type} of the building emptied as unsafe to live in, and shows no date the orders were lifted.",
+  "bld_hl_vac_part_one": "The city ordered {type} of the building emptied as unsafe to live in, and shows no date the order was lifted.",
+  "bld_hl_vac_total": "{n} on record in all.",
+  "bld_hl_vac_units_many": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "The city ordered {n} home emptied as unsafe to live in, and shows no date the orders were lifted.",
+        "countPlural=*": "The city ordered {n} homes emptied as unsafe to live in, and shows no date the orders were lifted."
+      }
+    }
+  ],
+  "bld_hl_vac_units_one": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "The city ordered {n} home emptied as unsafe to live in, and shows no date the order was lifted.",
+        "countPlural=*": "The city ordered {n} homes emptied as unsafe to live in, and shows no date the order was lifted."
+      }
+    }
+  ],
+  "bld_hl_watch_body": "The price suggested the buyer expects rents to rise. The list flags buildings where tenants may be pushed out.",
+  "bld_hl_watch_cap": "The price implied a {cap}% return against {boro}% for the borough: a buyer paying that much expects rents to rise.",
+  "bld_hl_watch_title": "The city put this building on its Speculation Watch List after a sale in {month}.",
+  "bld_hl_who_landlord": "the landlord",
+  "bld_hl_who_nycha": "NYCHA",
+  "bld_hl_who_owner": "the owner",
+  "bld_hl_years_range": "{a} to {b}",
   "bld_homes": [
     {
       "declarations": [
@@ -925,12 +1700,211 @@
   "bld_lede_owner_network": ", owned by {owner}, part of a landlord network of {lots}",
   "bld_lede_recent": "In the twelve months to {month}, {list}{more}.",
   "bld_life": "Life of the building",
+  "bld_life_aep_in": "Put in the city's program for the worst-kept buildings.",
+  "bld_life_aep_out": "Let out of the worst-buildings program after repairs.",
   "bld_life_ahead": "{year}, ahead",
+  "bld_life_built": "Built.",
+  "bld_life_built_style": "Built, in the {style} style.",
   "bld_life_cap": "Deeds and loans from the city's property records (ACRIS) since 2003. A deed's amount isn't always a sale price: lenders and restructurings record deeds too.",
   "bld_life_cap_loans": "Deeds and loans from the city's property records (ACRIS) since 2003; the newest of {loans} loan papers shown. A deed's amount isn't always a sale price: lenders and restructurings record deeds too.",
   "bld_life_cap_through": "Deeds and loans from the city's property records (ACRIS) since 2003, through {through}. A deed's amount isn't always a sale price: lenders and restructurings record deeds too.",
   "bld_life_cap_through_loans": "Deeds and loans from the city's property records (ACRIS) since 2003, through {through}; the newest of {loans} loan papers shown. A deed's amount isn't always a sale price: lenders and restructurings record deeds too.",
+  "bld_life_conh": "Put on the city's harassment watch list: the owner needs a clean record to get permits to rebuild.",
+  "bld_life_deed": "A deed was recorded for {usd}.",
+  "bld_life_deed_half": "A deed was recorded for {usd} for half of the property.",
+  "bld_life_deed_half_others": [
+    {
+      "declarations": [
+        "input count",
+        "input usd",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "A deed was recorded for {usd} for half of the property, together with {n} other property.",
+        "countPlural=*": "A deed was recorded for {usd} for half of the property, together with {n} other properties."
+      }
+    }
+  ],
+  "bld_life_deed_low": "A deed was recorded for {usd}, too little for the whole building.",
+  "bld_life_deed_nominal": "A deed changed hands with no real price, a transfer rather than a sale.",
+  "bld_life_deed_others": [
+    {
+      "declarations": [
+        "input count",
+        "input usd",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "A deed was recorded for {usd}, together with {n} other property.",
+        "countPlural=*": "A deed was recorded for {usd}, together with {n} other properties."
+      }
+    }
+  ],
+  "bld_life_deed_pct": "A deed was recorded for {usd} for {pct}% of the property.",
+  "bld_life_deed_pct_others": [
+    {
+      "declarations": [
+        "input count",
+        "input usd",
+        "input pct",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "A deed was recorded for {usd} for {pct}% of the property, together with {n} other property.",
+        "countPlural=*": "A deed was recorded for {usd} for {pct}% of the property, together with {n} other properties."
+      }
+    }
+  ],
+  "bld_life_loan": "The owner borrowed {usd} against the building.",
+  "bld_life_loan_others": [
+    {
+      "declarations": [
+        "input count",
+        "input usd",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "The owner borrowed {usd} against the building, together with {n} other property.",
+        "countPlural=*": "The owner borrowed {usd} against the building, together with {n} other properties."
+      }
+    }
+  ],
+  "bld_life_refi": "The owner refinanced, leaving {usd} owed.",
+  "bld_life_refi_others": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input usd",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "The owner refinanced, together with {n} other property, leaving {usd} owed.",
+        "countPlural=*": "The owner refinanced, together with {n} other properties, leaving {usd} owed."
+      }
+    }
+  ],
+  "bld_life_sandy": "Hurricane Sandy's storm surge reached this lot.",
+  "bld_life_sandy_part": "Hurricane Sandy's storm surge reached some of the buildings here.",
   "bld_life_see": "See the property records",
+  "bld_life_sensors": "The owner had to put heat sensors in apartments.",
+  "bld_life_shed": "A sidewalk shed went up; it's still there.",
+  "bld_life_stab_down": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input peak",
+        "input year",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Down to {n} rent-stabilized homes, from {peak} in {year}.",
+        "countPlural=*": "Down to {n} rent-stabilized homes, from {peak} in {year}."
+      }
+    }
+  ],
+  "bld_life_stab_first": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} rent-stabilized homes on the first tax bill on file.",
+        "countPlural=*": "{n} rent-stabilized homes on the first tax bill on file."
+      }
+    }
+  ],
+  "bld_life_stab_none": "No rent-stabilized homes left on the tax bill, from {peak} in {year}.",
+  "bld_life_tb_421a": "421-a tax break (for building new apartments)",
+  "bld_life_tb_a": "A tax break",
+  "bld_life_tb_began": "{name} began.",
+  "bld_life_tb_began_homes": [
+    {
+      "declarations": [
+        "input count",
+        "input name",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{name} began, tied to {n} home.",
+        "countPlural=*": "{name} began, tied to {n} homes."
+      }
+    }
+  ],
+  "bld_life_tb_ended": "{name} ended.",
+  "bld_life_tb_ends": "{name} ends.",
+  "bld_life_tb_j51": "J-51 tax break (for renovating)",
+  "bld_life_tb_label": "{label} tax break",
+  "bld_life_ucp": "The city ordered the owner to fix the cause of leaks or mold.",
+  "bld_life_unit_sales": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "The latest of {n} apartment sales here since 2003.",
+        "countPlural=*": "The latest of {n} apartment sales here since 2003."
+      }
+    }
+  ],
+  "bld_life_unit_sales_typical": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input usd",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "The latest of {n} apartment sales here since 2003, a typical one for {usd} in the last two years.",
+        "countPlural=*": "The latest of {n} apartment sales here since 2003, a typical one for {usd} in the last two years."
+      }
+    }
+  ],
+  "bld_life_vacate": "An order to vacate.",
+  "bld_life_vacate_lifted": "An order to vacate, since lifted.",
+  "bld_life_vacate_why": "An order to vacate after {reason}.",
+  "bld_life_vacate_why_lifted": "An order to vacate after {reason}, since lifted.",
   "bld_list_many": "{rest} and {last}",
   "bld_list_sep": ", ",
   "bld_list_two": "{a} and {b}",
@@ -992,6 +1966,195 @@
   "bld_no_price": "no price",
   "bld_no_station": "No subway station is near enough to walk.",
   "bld_not_loaded": "not loaded",
+  "bld_nr_base": [
+    {
+      "declarations": [
+        "input count",
+        "input where",
+        "input n",
+        "input from",
+        "input to",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{where}, HPD issued {n} housing-code violation from {from} to {to}.",
+        "countPlural=*": "{where}, HPD issued {n} housing-code violations from {from} to {to}."
+      }
+    }
+  ],
+  "bld_nr_higher": [
+    {
+      "declarations": [
+        "input count",
+        "input where",
+        "input n",
+        "input from",
+        "input to",
+        "input rate",
+        "input pct",
+        "input min",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{where}, HPD issued {n} housing-code violation from {from} to {to}: {rate} for every 100 homes, a higher rate than {pct}% of landlords with {min} or more homes.",
+        "countPlural=*": "{where}, HPD issued {n} housing-code violations from {from} to {to}: {rate} for every 100 homes, a higher rate than {pct}% of landlords with {min} or more homes."
+      }
+    }
+  ],
+  "bld_nr_homes": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} home",
+        "countPlural=*": "{n} homes"
+      }
+    }
+  ],
+  "bld_nr_lower": [
+    {
+      "declarations": [
+        "input count",
+        "input where",
+        "input n",
+        "input from",
+        "input to",
+        "input rate",
+        "input pct",
+        "input min",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{where}, HPD issued {n} housing-code violation from {from} to {to}: {rate} for every 100 homes, a lower rate than {pct}% of landlords with {min} or more homes.",
+        "countPlural=*": "{where}, HPD issued {n} housing-code violations from {from} to {to}: {rate} for every 100 homes, a lower rate than {pct}% of landlords with {min} or more homes."
+      }
+    }
+  ],
+  "bld_nr_rate": [
+    {
+      "declarations": [
+        "input count",
+        "input where",
+        "input n",
+        "input from",
+        "input to",
+        "input rate",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{where}, HPD issued {n} housing-code violation from {from} to {to}: {rate} for every 100 homes.",
+        "countPlural=*": "{where}, HPD issued {n} housing-code violations from {from} to {to}: {rate} for every 100 homes."
+      }
+    }
+  ],
+  "bld_nr_size": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input homes",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} building and {homes} homes.",
+        "countPlural=*": "{n} buildings and {homes} homes."
+      }
+    }
+  ],
+  "bld_nr_size_names": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input homes",
+        "input names",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} building and {homes} homes under {names} owner names.",
+        "countPlural=*": "{n} buildings and {homes} homes under {names} owner names."
+      }
+    }
+  ],
+  "bld_nr_verdict": "{head}: {rate} housing-code violations for every 100 homes in 3 years.",
+  "bld_nr_verdict_none": "No housing-code violations in 3 years.",
+  "bld_nr_where_here": "In this building",
+  "bld_nr_where_others": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Across this building and its {n} other",
+        "countPlural=*": "Across this building and its {n} others"
+      }
+    }
+  ],
+  "bld_nr_worst_at": [
+    {
+      "declarations": [
+        "input count",
+        "input address",
+        "input n",
+        "input homes",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Its worst: {address}, {n} HPD violation in 3 years for {homes}.",
+        "countPlural=*": "Its worst: {address}, {n} HPD violations in 3 years for {homes}."
+      }
+    }
+  ],
+  "bld_nr_worst_here": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input homes",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "This is its worst building: {n} HPD violation in 3 years for {homes}.",
+        "countPlural=*": "This is its worst building: {n} HPD violations in 3 years for {homes}."
+      }
+    }
+  ],
+  "bld_nr_zero": "{where}, HPD issued no housing-code violations from {from} to {to}.",
   "bld_nycha": "Public housing, run by the city's Housing Authority (NYCHA).",
   "bld_nycha_body": "Rent is about 30% of household income, and repairs go to NYCHA (the MyNYCHA app or 718-707-7771), not 311, so the city's records below show only part of what goes wrong.",
   "bld_open": [
@@ -1104,6 +2267,92 @@
   "bld_plan_the_building": "the building",
   "bld_planned_nearby": "Planned nearby",
   "bld_plans_approved": "Plans approved {date}, no permit yet",
+  "bld_pv_better_head": "Better than most landlords",
+  "bld_pv_bit_better_head": "A little better than average",
+  "bld_pv_bit_worse_head": "A little worse than average",
+  "bld_pv_body": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input from",
+        "input to",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "HPD issued {n} housing-code violation from {from} to {to}.",
+        "countPlural=*": "HPD issued {n} housing-code violations from {from} to {to}."
+      }
+    }
+  ],
+  "bld_pv_body_across": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input b",
+        "input from",
+        "input to",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "HPD issued {n} housing-code violation across its {b} buildings from {from} to {to}.",
+        "countPlural=*": "HPD issued {n} housing-code violations across its {b} buildings from {from} to {to}."
+      }
+    }
+  ],
+  "bld_pv_body_across_rate": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input b",
+        "input from",
+        "input to",
+        "input rate",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "HPD issued {n} housing-code violation across its {b} buildings from {from} to {to}: {rate} for every 100 homes.",
+        "countPlural=*": "HPD issued {n} housing-code violations across its {b} buildings from {from} to {to}: {rate} for every 100 homes."
+      }
+    }
+  ],
+  "bld_pv_body_rate": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input from",
+        "input to",
+        "input rate",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "HPD issued {n} housing-code violation from {from} to {to}: {rate} for every 100 homes.",
+        "countPlural=*": "HPD issued {n} housing-code violations from {from} to {to}: {rate} for every 100 homes."
+      }
+    }
+  ],
+  "bld_pv_higher": "That rate is higher than {pct}% of landlords with {min} or more homes.",
+  "bld_pv_lower": "That rate is lower than {pct}% of landlords with {min} or more homes.",
+  "bld_pv_none_head": "No housing-code violations",
+  "bld_pv_record_head": "Its housing-code record",
+  "bld_pv_worse_head": "Worse than most landlords",
+  "bld_pv_zero": "HPD issued no housing-code violations from {from} to {to}.",
+  "bld_pv_zero_across": "HPD issued no housing-code violations across its {b} buildings from {from} to {to}.",
   "bld_q_apt_sale": "Last apartment sale",
   "bld_q_apt_sales": "Last apartment sales",
   "bld_q_bedbugs": "Bedbugs?",
