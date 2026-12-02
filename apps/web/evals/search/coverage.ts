@@ -28,6 +28,7 @@ export const COVERAGE: Record<string, Coverage> = {
   facilityplaces: {
     searches: ["senior centers in the bronx", "police precincts in the bronx", "firehouses in brooklyn"],
   },
+  floodmap: { searches: ["is 350 5th ave in a flood zone", "flood map for 1 stuyvesant oval"] },
   grades: { searches: ["restaurants with the best grades in the east village"] },
   help: { searches: ["food pantry near me", "free clinic in harlem", "free wifi in queens"] },
   hpd: { searches: ["hpd violations in crown heights"] },
