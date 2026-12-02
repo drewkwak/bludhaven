@@ -399,16 +399,19 @@ describe("the analyze tool", () => {
 });
 
 describe("the recipes' golden list", () => {
-  test("every expectation names measures the recipes accept, in both languages", async () => {
-    const { RECIPE_CASES } = await import("../evals/ask/recipes");
+  test("every expectation names measures the recipes accept, in both languages, in both lists", async () => {
+    const { RECIPE_CASES, HELD_OUT_CASES } = await import("../evals/ask/recipes");
     const { AREA_MEASURES } = await import("@bludhaven/schema");
     const known = new Set<string>([...LOT_MEASURES, ...Object.keys(AREA_MEASURES)]);
-    for (const c of RECIPE_CASES)
-      for (const k of [...(c.expect.measure ?? []), ...(c.expect.condition ?? []), ...(c.expect.outcome ?? [])])
-        expect({ q: c.q, k, ok: known.has(k) }).toEqual({ q: c.q, k, ok: true });
-    expect(new Set(RECIPE_CASES.map((c) => c.lang))).toEqual(new Set(["en", "es"]));
-    for (const r of ["compare_buildings", "change", "rate"])
-      for (const l of ["en", "es"]) expect(RECIPE_CASES.some((c) => c.expect.recipe === r && c.lang === l)).toBe(true);
+    for (const list of [RECIPE_CASES, HELD_OUT_CASES]) {
+      for (const c of list)
+        for (const k of [...(c.expect.measure ?? []), ...(c.expect.condition ?? []), ...(c.expect.outcome ?? [])])
+          expect({ q: c.q, k, ok: known.has(k) }).toEqual({ q: c.q, k, ok: true });
+      for (const r of ["compare_buildings", "change", "rate"])
+        for (const l of ["en", "es"]) expect(list.some((c) => c.expect.recipe === r && c.lang === l)).toBe(true);
+    }
+    const seen = new Set(RECIPE_CASES.map((c) => c.q.toLowerCase()));
+    for (const c of HELD_OUT_CASES) expect(seen.has(c.q.toLowerCase())).toBe(false);
   });
   test("grading reads the recipe, measures and scope", async () => {
     const { RECIPE_CASES, gradeRecipe } = await import("../evals/ask/recipes");

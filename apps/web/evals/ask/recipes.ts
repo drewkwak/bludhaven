@@ -3,7 +3,7 @@
 // expectation is a call the recipes accept; the live runner asks a deployment and grades the
 // analysis it returns:
 //
-//   bun apps/web/evals/ask/recipes.ts https://<preview>.workers.dev
+//   bun apps/web/evals/ask/recipes.ts https://<preview>.workers.dev [--held-out]
 //
 // Graded on the recipe and its measures (the place by scope level and id), never on wording.
 import type { RecipeMeasure } from "@bludhaven/schema";
@@ -135,6 +135,74 @@ export const RECIPE_CASES: RecipeCase[] = [
   },
 ];
 
+/**
+ * Held out: other wordings of the same kinds of question, written after the recipes and routing were
+ * tuned on RECIPE_CASES and never tuned against. Run with --held-out; a drop here against the list
+ * above means the routing fits the list's words, not the questions.
+ */
+export const HELD_OUT_CASES: RecipeCase[] = [
+  {
+    q: "is there a link between mold complaints and evictions in a building",
+    lang: "en",
+    expect: { recipe: "compare_buildings", condition: ["hpdcomp.unsanitary-condition"], outcome: ["evict"], scope: "city" },
+  },
+  {
+    q: "buildings that get a lot of 311 calls, do they rack up more dob violations too?",
+    lang: "en",
+    expect: { recipe: "compare_buildings", condition: ["311"], outcome: ["dobviol", "ecb"], scope: "city" },
+  },
+  {
+    q: "in the bronx are landlords taken to housing court also the ones with bedbugs",
+    lang: "en",
+    expect: { recipe: "compare_buildings", condition: ["litig", "bedbug.units"], outcome: ["bedbug.units", "litig"], scope: "2" },
+  },
+  {
+    q: "have shootings dropped in brooklyn since last year",
+    lang: "en",
+    expect: { recipe: "change", measure: ["shootings"], scope: "3" },
+  },
+  {
+    q: "evictions in manhattan, up or down?",
+    lang: "en",
+    expect: { recipe: "change", measure: ["evict"], scope: "1" },
+  },
+  {
+    q: "is the rat problem in the city getting better",
+    lang: "en",
+    expect: { recipe: "change", measure: RATS, scope: "city" },
+  },
+  {
+    q: "where in queens do cyclists get hurt the most for the number of homes",
+    lang: "en",
+    expect: { recipe: "rate", measure: ["collisions.cyclists"], scope: "4", mode: "top" },
+  },
+  {
+    q: "safest neighborhoods in the bronx by felonies per home",
+    lang: "en",
+    expect: { recipe: "rate", measure: ["nypd.felony"], scope: "2", mode: "bottom" },
+  },
+  {
+    q: "¿hay relación entre las goteras y las quejas de moho en los edificios?",
+    lang: "es",
+    expect: { recipe: "compare_buildings", condition: ["hpdcomp.water-leak"], outcome: ["hpdcomp.unsanitary-condition"], scope: "city" },
+  },
+  {
+    q: "¿han bajado los choques de tráfico en brooklyn?",
+    lang: "es",
+    expect: { recipe: "change", measure: ["collisions.crashes"], scope: "3" },
+  },
+  {
+    q: "¿cuáles barrios de queens tienen menos desalojos por vivienda?",
+    lang: "es",
+    expect: { recipe: "rate", measure: ["evict"], scope: "4", mode: "bottom" },
+  },
+  {
+    q: "¿en qué parte del bronx hay más quejas de calefacción por vivienda?",
+    lang: "es",
+    expect: { recipe: "rate", measure: HEAT, scope: "2", mode: "top" },
+  },
+];
+
 /** The scope a result looked at, as RecipeCase writes it. */
 export const scopeKey = (s: { level: string; id?: string }) => (s.level === "city" ? "city" : s.id!.split("+")[0]!);
 
@@ -166,10 +234,11 @@ export function gradeRecipe(
 }
 
 if (import.meta.main) {
-  const url = process.argv[2];
-  if (!url) throw new Error("usage: bun apps/web/evals/ask/recipes.ts <deployment url>");
+  const url = process.argv.slice(2).find((a) => !a.startsWith("--"));
+  if (!url) throw new Error("usage: bun apps/web/evals/ask/recipes.ts <deployment url> [--held-out]");
+  const cases = process.argv.includes("--held-out") ? HELD_OUT_CASES : RECIPE_CASES;
   let pass = 0;
-  for (const c of RECIPE_CASES) {
+  for (const c of cases) {
     const r = await fetch(new URL("/api/v1/ask", url), {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -185,5 +254,5 @@ if (import.meta.main) {
       `${miss ? "MISS" : "ok  "} [${c.lang}] ${c.q}${miss ? `  (${miss}${a.message ? `; said: ${a.message}` : ""})` : ""}`,
     );
   }
-  console.log(`${pass}/${RECIPE_CASES.length} answered with the right recipe`);
+  console.log(`${pass}/${cases.length} answered with the right recipe`);
 }
