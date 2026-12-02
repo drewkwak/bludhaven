@@ -3,6 +3,7 @@
 // fills a checked form; the shape of the answer follows that form, and every number here is
 // computed in the browser from the data the map draws.
 import { count, pct, usd, parseSearch, serializeSearch, type AskAnswer, type ViewSearch } from "@bludhaven/schema";
+import { m } from "../paraglide/messages.js";
 import type { Places } from "./data";
 import type { EventFrame } from "./eventFrame";
 import { countWords } from "./lowerName";
@@ -201,8 +202,8 @@ export function levelShift(years: number[], values: (number | null)[]): Omit<Shi
   return { year: pts[best.k]![0], before, after, ratio };
 }
 
-/** A level against the one before it: "2.4 times", or "38% lower" when it fell. */
-const times = (r: number) => (r >= 1 ? `${r.toFixed(1)} times` : `${Math.round((1 - r) * 100)}% below`);
+/** A level against the one before it: "2.4 times", or "38% below" when it fell. */
+const times = (r: number) => (r >= 1 ? m.tpl_answer_times({ times: r.toFixed(1) }) : m.tpl_answer_below({ pct: Math.round((1 - r) * 100) }));
 
 /** In words, what the shift says, what the city did over the same years, and what it may not mean. */
 export function shiftWords(d: TrendData): string {
@@ -213,16 +214,19 @@ export function shiftWords(d: TrendData): string {
     const first = full[0]?.[1] ?? 0, last = full[full.length - 1]?.[1] ?? 0;
     const lo = full.reduce((a, b) => (b[1] < a[1] ? b : a), full[0]!), hi = full.reduce((a, b) => (b[1] > a[1] ? b : a), full[0]!);
     const back = first > 0 && Math.abs(last / first - 1) < 0.25;
-    if (back && lo[1] < first * 0.7) return `No lasting change in level: it fell to ${count(lo[1])} in ${lo[0]}, then came back near where it started.`;
-    if (back && hi[1] > first * 1.4) return `No lasting change in level: it rose to ${count(hi[1])} in ${hi[0]}, then came back near where it started.`;
-    return "No lasting change in level beyond the usual swings from year to year.";
+    if (back && lo[1] < first * 0.7) return m.tpl_answer_shift_fell_back({ n: count(lo[1]), year: lo[0] });
+    if (back && hi[1] > first * 1.4) return m.tpl_answer_shift_rose_back({ n: count(hi[1]), year: hi[0] });
+    return m.tpl_answer_shift_none();
   }
-  let out = `From ${sh.year} on, ${count(sh.after)} a year on average, ${times(sh.ratio)} the ${count(sh.before)} a year before.`;
+  const v = { year: sh.year, after: count(sh.after), before: count(sh.before) };
+  let out: string = sh.ratio >= 1
+    ? m.tpl_answer_shift_up({ ...v, times: sh.ratio.toFixed(1) })
+    : m.tpl_answer_shift_down({ ...v, pct: Math.round((1 - sh.ratio) * 100) });
   if (sh.cityRatio != null) {
-    out += Math.abs(Math.log(sh.ratio / sh.cityRatio)) < Math.log(1.15)
-      ? " The city moved about as much, so this may be citywide, or a change in how the data is recorded."
-      : ` The city over the same years: ${times(sh.cityRatio)}.`;
-  } else out += " A jump across a whole dataset can also be a change in how it is recorded.";
+    out += ` ${Math.abs(Math.log(sh.ratio / sh.cityRatio)) < Math.log(1.15)
+      ? m.tpl_answer_shift_city_same()
+      : m.tpl_answer_shift_city({ change: times(sh.cityRatio) })}`;
+  } else out += ` ${m.tpl_answer_shift_recorded()}`;
   return out;
 }
 
@@ -230,11 +234,12 @@ export function shiftWords(d: TrendData): string {
 export function gapWords(d: CompareData): string {
   const g = d.gap;
   if (!g || g.by === 0) return "";
-  const by = d.unit === "count" ? count(g.by) : d.unit === "usd" ? usd(g.by) : `${pct(g.by).replace(/^\+/, "").replace("%", "")} points`;
-  const lead = d.unit === "count" ? `${g.hi} has ${by} more than ${g.lo}` : `${g.hi} is ${by} higher than ${g.lo}`;
-  const sure = g.clear === true ? (d.unit === "count" ? ", well beyond counting noise." : ", more than the combined margin of error.")
-    : g.clear === false ? (d.unit === "count" ? ", within counting noise, so no clear difference." : ", within the combined margin of error, so no clear difference.") : ".";
-  return `${lead}${sure}${d.unit === "count" ? " These are totals, not rates: a bigger place has more of most things." : ""}`;
+  const by = d.unit === "count" ? count(g.by) : d.unit === "usd" ? usd(g.by) : m.tpl_answer_points({ n: pct(g.by).replace(/^\+/, "").replace("%", "") });
+  const v = { hi: g.hi, lo: g.lo, by };
+  if (d.unit !== "count")
+    return g.clear === true ? m.tpl_answer_gap_higher_clear(v) : g.clear === false ? m.tpl_answer_gap_higher_unclear(v) : m.tpl_answer_gap_higher(v);
+  const lead = g.clear === true ? m.tpl_answer_gap_more_clear(v) : g.clear === false ? m.tpl_answer_gap_more_unclear(v) : m.tpl_answer_gap_more(v);
+  return `${lead} ${m.tpl_answer_gap_totals()}`;
 }
 
 /** The trend body from the yearly totals: from the baseline to the latest full year, and any shift. */
@@ -464,9 +469,9 @@ export function bodyData(layout: Layout, a: AnswerInput): BodyData | undefined {
   if (value == null) return undefined;
   const refs: Ref[] = [];
   if (a.borough) { const b = median(rentValues(r, fr, a.borough.ids)); if (b != null) refs.push({ label: a.borough.name, value: b }); }
-  if (working) refs.push({ label: "City", value: median(all)! });
+  if (working) refs.push({ label: m.tpl_answer_city(), value: median(all)! });
   const range = { lo: quantile(all, 0.05)!, hi: quantile(all, 0.95)!, mid: median(all)!, ...(working ? { mine: [quantile(mine, 0.25)!, quantile(mine, 0.75)!] as [number, number] } : {}) };
-  return { kind: "figure", value, unit: r.lens === "change" ? "pct" : "usd", label: r.lens === "change" ? "typical tract's rent change" : "typical tract's median rent", refs, range, areas: mine.length, areaWord: r.info.level === "nta" ? "Neighborhoods" : r.info.level === "zip" ? "ZIPs" : "Tracts" };
+  return { kind: "figure", value, unit: r.lens === "change" ? "pct" : "usd", label: r.lens === "change" ? m.tpl_answer_figure_change() : m.tpl_answer_figure_rent(), refs, range, areas: mine.length, areaWord: r.info.level === "nta" ? m.tpl_answer_area_nta() : r.info.level === "zip" ? m.tpl_answer_area_zip() : m.tpl_answer_area_tract() };
 }
 
 /** The borough a neighborhood focus sits in, for the figure's second reference. */
@@ -485,26 +490,30 @@ export interface NextView { label: string; patch: Partial<ViewSearch> }
  */
 export function nextViews(s: ViewSearch, ctx: { placeName?: string; focus?: { kind: string; borough: string; boroughId: string }; ev?: EventFrame }): NextView[] {
   const out: NextView[] = [];
-  const where = ctx.placeName ? ` in ${ctx.placeName}` : "";
+  // Each label in two forms, with the place and without: one message per phrase, never " in X" glued on.
+  const place = ctx.placeName;
+  const at = (inPlace: (v: { place: string }) => string, plain: () => string) => (place ? inPlace({ place }) : plain());
   const rent = s.layers.includes("rent");
   const measureSteps = s.steps.some((x) => x.kind === "measure" || x.kind === "where");
-  if (!s.rank && !measureSteps) out.push({ label: `Where it's highest${where}`, patch: { rank: "top" } });
-  else if (s.rank === "top") out.push({ label: `Where it's lowest${where}`, patch: { rank: "bottom" } });
-  else if (s.rank === "bottom") out.push({ label: `Where it's highest${where}`, patch: { rank: "top" } });
-  if (rent && s.lens === "amount") out.push({ label: `How rent changed${where} since 2010`, patch: { lens: "change", from: undefined, rank: undefined } });
-  else if (rent && s.lens === "change") out.push({ label: `Rent today${where}`, patch: { lens: "amount", from: undefined, rank: undefined } });
+  const highest = () => at(m.tpl_next_highest_in, m.tpl_next_highest);
+  if (!s.rank && !measureSteps) out.push({ label: highest(), patch: { rank: "top" } });
+  else if (s.rank === "top") out.push({ label: at(m.tpl_next_lowest_in, m.tpl_next_lowest), patch: { rank: "bottom" } });
+  else if (s.rank === "bottom") out.push({ label: highest(), patch: { rank: "top" } });
+  if (rent && s.lens === "amount") out.push({ label: at(m.tpl_next_rent_changed_in, m.tpl_next_rent_changed), patch: { lens: "change", from: undefined, rank: undefined } });
+  else if (rent && s.lens === "change") out.push({ label: at(m.tpl_next_rent_today_in, m.tpl_next_rent_today), patch: { lens: "amount", from: undefined, rank: undefined } });
   if (ctx.ev && !rent && s.from == null && !measureSteps && ctx.ev.fullYears.length >= 3) {
     const fy = ctx.ev.fullYears;
     const y = fy[Math.max(0, fy.length - 6)]!;
-    out.push({ label: `How it changed${where} since ${y}`, patch: { from: y, rank: undefined } });
-  } else if (ctx.ev && !rent && s.from != null) out.push({ label: `The latest year's count${where}`, patch: { from: undefined } });
+    out.push({ label: place ? m.tpl_next_changed_since_in({ place, year: y }) : m.tpl_next_changed_since({ year: y }), patch: { from: y, rank: undefined } });
+  } else if (ctx.ev && !rent && s.from != null) out.push({ label: at(m.tpl_next_latest_in, m.tpl_next_latest), patch: { from: undefined } });
   if (ctx.ev && !s.cat && ctx.ev.categories.length > 1) {
     const top = [...ctx.ev.categories].sort((a, b) => b.total - a.total)[0]!;
-    out.push({ label: `Only ${top.label.toLowerCase()}${where}`, patch: { cat: top.key } });
-  } else if (ctx.ev && s.cat) out.push({ label: `Every kind${where}`, patch: { cat: undefined } });
-  if (ctx.focus?.kind === "nta") out.push({ label: `All of ${ctx.focus.borough}`, patch: { focus: `borough:${ctx.focus.boroughId}`, rank: undefined } });
-  else if (ctx.focus?.kind === "borough") out.push({ label: "The whole city", patch: { focus: undefined, rank: undefined } });
-  if (!rent && ctx.placeName) out.push({ label: `Rent${where}`, patch: { layers: ["rent", "boro"], cat: undefined, rank: undefined, lens: "amount" } });
+    const kind = top.label.toLowerCase();
+    out.push({ label: place ? m.tpl_next_only_in({ kind, place }) : m.tpl_next_only({ kind }), patch: { cat: top.key } });
+  } else if (ctx.ev && s.cat) out.push({ label: at(m.tpl_next_every_kind_in, m.tpl_next_every_kind), patch: { cat: undefined } });
+  if (ctx.focus?.kind === "nta") out.push({ label: m.tpl_next_borough({ borough: ctx.focus.borough }), patch: { focus: `borough:${ctx.focus.boroughId}`, rank: undefined } });
+  else if (ctx.focus?.kind === "borough") out.push({ label: m.tpl_next_city(), patch: { focus: undefined, rank: undefined } });
+  if (!rent && place) out.push({ label: m.tpl_next_rent_in({ place }), patch: { layers: ["rent", "boro"], cat: undefined, rank: undefined, lens: "amount" } });
   // Places side by side: a ranking opens the whole map (it leaves the compare), and a count's change
   // since a year has no side-by-side form yet, so it is not offered.
   if (s.sel.filter((x) => !x.startsWith("nycha:")).length >= 2)
@@ -540,6 +549,6 @@ export function localAnswer(prev: AskAnswer, label: string, next: ViewSearch): A
     : "{value} {measure} in {place}, {period}.";
   return {
     q: label, search, headline, assumptions: prev.assumptions, followups: [],
-    how: { route: "local", models: [], cost: 0, ms: 0, steps: ["Opened from the last answer's follow-ups: a change to the same view, so no model ran"] },
+    how: { route: "local", models: [], cost: 0, ms: 0, steps: [m.tpl_answer_local_step()] },
   };
 }

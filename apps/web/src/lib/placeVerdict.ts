@@ -7,6 +7,8 @@
 // the pooled rate far above most, and "under half the city's rate … higher than 51% of
 // neighborhoods" told one fact two ways (place audit, cause E).
 import { acsValue, count, type AcsSet, type MeasureRef, type Query } from "@bludhaven/schema";
+import { m } from "../paraglide/messages.js";
+import { andList } from "./andList";
 import { BUSY_RATIO, jobsPerResident, MIN_DENOMINATOR } from "./per";
 import { isResidentialNta } from "./view";
 
@@ -18,6 +20,8 @@ export interface PlaceTopic {
   key: string;
   /** The answer's label, also its region name: "Is it safe". */
   label: string;
+  /** The label as a question about the place: "Is Bushwick safe?". */
+  ask: (name: string) => string;
   measures: (MeasureRef & { words: string; also?: string[] })[];
   calls: Record<PlaceCall, string>;
   /** The note's sources, in plain words. */
@@ -37,71 +41,74 @@ export const RATS_AND_OTHER = "failed-for-rat-activity-and-other-reason";
 export const PLACE_TOPICS: Record<string, PlaceTopic> = {
   safety: {
     key: "safety",
-    label: "Is it safe",
+    get label() { return m.tpl_place_safety_label(); },
+    ask: (name) => m.tpl_place_safety_ask({ name }),
     measures: [
-      { dataset: "nypd", cat: "felony", words: "serious crimes reported" },
-      { dataset: "shootings", words: "shootings" },
-      { dataset: "collisions", cat: "pedestrians_injured", words: "pedestrians hurt by cars" },
+      { dataset: "nypd", cat: "felony", get words() { return m.tpl_place_words_felony(); } },
+      { dataset: "shootings", get words() { return m.tpl_place_words_shootings(); } },
+      { dataset: "collisions", cat: "pedestrians_injured", get words() { return m.tpl_place_words_pedestrians(); } },
     ],
     calls: {
-      yes: "Safer than most of the city",
-      typical: "Not clearly better or worse than most neighborhoods",
-      mixed: "Mixed",
-      no: "Less safe than most of the city",
+      get yes() { return m.tpl_place_safety_yes(); },
+      get typical() { return m.tpl_place_call_typical(); },
+      get mixed() { return m.tpl_place_call_mixed(); },
+      get no() { return m.tpl_place_safety_no(); },
     },
-    sources: "Sources: NYPD crime complaints and shootings, and police-reported crashes.",
+    get sources() { return m.tpl_place_safety_sources(); },
+    // The second of each pair is the question the search reader runs, so it stays in English.
     more: (n) => [
-      [`Is crime going up in ${n}?`, `is crime going up in ${n}`],
-      ["Safest neighborhoods", "safest neighborhoods"],
+      [m.tpl_place_more_crime_up({ name: n }), `is crime going up in ${n}`],
+      [m.tpl_place_more_safest(), "safest neighborhoods"],
     ],
   },
   noise: {
     key: "noise",
-    label: "Is it noisy",
-    measures: [{ dataset: "311x", cat: "noise", words: "noise complaints" }],
+    get label() { return m.tpl_place_noise_label(); },
+    ask: (name) => m.tpl_place_noise_ask({ name }),
+    measures: [{ dataset: "311x", cat: "noise", get words() { return m.tpl_place_words_noise(); } }],
     calls: {
-      yes: "Quieter than most of the city",
-      typical: "Not clearly better or worse than most neighborhoods",
-      mixed: "Mixed",
-      no: "Noisier than most of the city",
+      get yes() { return m.tpl_place_noise_yes(); },
+      get typical() { return m.tpl_place_call_typical(); },
+      get mixed() { return m.tpl_place_call_mixed(); },
+      get no() { return m.tpl_place_noise_no(); },
     },
-    sources: "Source: noise complaints to 311.",
+    get sources() { return m.tpl_place_noise_sources(); },
     more: (n) => [
-      [`Is ${n} loud at night?`, `is ${n} loud at night`],
-      ["Where is noise worst?", "where are noise complaints highest"],
+      [m.tpl_place_more_loud_night({ name: n }), `is ${n} loud at night`],
+      [m.tpl_place_more_noise_worst(), "where are noise complaints highest"],
     ],
   },
   rent: {
     key: "rent",
-    label: "Is it expensive",
-    measures: [{ dataset: "rent", words: "median rent" }],
+    get label() { return m.tpl_place_rent_label(); },
+    ask: (name) => m.tpl_place_rent_ask({ name }),
+    measures: [{ dataset: "rent", get words() { return m.tpl_place_words_rent(); } }],
     calls: {
-      yes: "Cheaper than most of the city",
-      typical: "About typical for the city",
-      mixed: "Mixed",
-      no: "More expensive than most of the city",
+      get yes() { return m.tpl_place_rent_yes(); },
+      get typical() { return m.tpl_place_rent_typical(); },
+      get mixed() { return m.tpl_place_call_mixed(); },
+      get no() { return m.tpl_place_rent_no(); },
     },
-    sources: "Source: Census ACS 5-year estimates, today's dollars.",
+    get sources() { return m.tpl_place_rent_sources(); },
     more: (n) => [
-      [`Is rent going up in ${n}?`, `is rent going up in ${n}`],
-      ["Most affordable neighborhoods", "most affordable neighborhoods"],
+      [m.tpl_place_more_rent_up({ name: n }), `is rent going up in ${n}`],
+      [m.tpl_place_more_affordable(), "most affordable neighborhoods"],
     ],
   },
   rats: {
     key: "rats",
-    label: "Does it have rats",
-    measures: [{ dataset: "rodents", cat: "failed-for-rat-activity", also: [RATS_AND_OTHER], words: "inspections that found rats" }],
+    get label() { return m.tpl_place_rats_label(); },
+    ask: () => m.tpl_place_rats_ask(),
+    measures: [{ dataset: "rodents", cat: "failed-for-rat-activity", also: [RATS_AND_OTHER], get words() { return m.tpl_place_words_rats(); } }],
     calls: {
-      yes: "Fewer rats than most of the city",
-      typical: "Not clearly better or worse than most neighborhoods",
-      mixed: "Mixed",
-      no: "More rats than most of the city",
+      get yes() { return m.tpl_place_rats_yes(); },
+      get typical() { return m.tpl_place_call_typical(); },
+      get mixed() { return m.tpl_place_call_mixed(); },
+      get no() { return m.tpl_place_rats_no(); },
     },
-    sources:
-      "Source: city rat inspections, which follow complaints.",
-    caveat:
-      "Counts inspections that found rats, not rats; inspections follow complaints.",
-    more: (n) => [[`Everything about ${n}`, `everything about ${n}`]],
+    get sources() { return m.tpl_place_rats_sources(); },
+    get caveat() { return m.tpl_place_rats_caveat(); },
+    more: (n) => [[m.tpl_place_more_everything({ name: n }), `everything about ${n}`]],
   },
 };
 
@@ -119,19 +126,21 @@ export const commonAsked = (q: string) =>
 export function measureTopic(key: string, label?: string): PlaceTopic {
   const [dataset, cat] = key.slice(MEASURE_TOPIC.length).split(".") as [string, string | undefined];
   const what = (label ?? (cat ?? dataset).replace(/[-_]+/g, " ")).toLowerCase();
-  const words = dataset.startsWith("311") ? `${what} complaints` : `${what} reports`;
+  const is311 = dataset.startsWith("311");
+  const words = is311 ? m.tpl_place_words_complaints({ what }) : m.tpl_place_words_reports({ what });
   return {
     key,
-    label: "Is this common here",
+    get label() { return m.tpl_place_common_label(); },
+    ask: () => m.tpl_place_common_ask(),
     measures: [cat ? { dataset, cat, words } : { dataset, words }],
     calls: {
-      yes: "Less common here than in most neighborhoods",
-      typical: "About as common as in most neighborhoods",
-      mixed: "Mixed",
-      no: "More common here than in most neighborhoods",
+      get yes() { return m.tpl_place_common_yes(); },
+      get typical() { return m.tpl_place_common_typical(); },
+      get mixed() { return m.tpl_place_call_mixed(); },
+      get no() { return m.tpl_place_common_no(); },
     },
-    sources: dataset.startsWith("311") ? "Source: complaints to 311." : "Source: NYC Open Data.",
-    more: (n) => [[`Everything about ${n}`, `everything about ${n}`]],
+    get sources() { return is311 ? m.tpl_place_source_311() : m.tpl_place_source_open_data(); },
+    more: (n) => [[m.tpl_place_more_everything({ name: n }), `everything about ${n}`]],
   };
 }
 
@@ -282,26 +291,26 @@ export function placeCall(ms: readonly MeasureRead[]): PlaceCall | undefined {
 const r1 = (x: number) => (Math.round(x * 10) / 10).toString();
 
 /** "about 1.6 times the typical neighborhood's rate of shootings", "about 40% fewer shootings than most". */
-export function versusCity(m: Pick<MeasureRead, "ratio" | "words" | "side" | "n">): string {
-  if (m.ratio === Infinity) return `${m.words}, where the typical neighborhood had none`;
-  if (m.n === 0) return `no ${m.words}`;
-  if (m.side === "worse" || m.ratio >= UP) return `about ${r1(m.ratio)} times the typical neighborhood's rate of ${m.words}`;
-  if (m.side === "better" || m.ratio <= DOWN)
-    return m.ratio < 0.5
-      ? `under half the typical neighborhood's rate of ${m.words}`
-      : `about ${Math.round((1 - m.ratio) * 100)}% fewer ${m.words} than the typical neighborhood`;
-  return `about the typical neighborhood's rate of ${m.words}`;
+export function versusCity(r: Pick<MeasureRead, "ratio" | "words" | "side" | "n">): string {
+  const words = r.words;
+  if (r.ratio === Infinity) return m.tpl_place_vs_typical_none({ words });
+  if (r.n === 0) return m.tpl_place_vs_zero({ words });
+  if (r.side === "worse" || r.ratio >= UP) return m.tpl_place_vs_times({ ratio: r1(r.ratio), words });
+  if (r.side === "better" || r.ratio <= DOWN)
+    return r.ratio < 0.5
+      ? m.tpl_place_vs_under_half({ words })
+      : m.tpl_place_vs_fewer({ pct: Math.round((1 - r.ratio) * 100), words });
+  return m.tpl_place_vs_same({ words });
 }
 
-const list = (xs: string[]) =>
-  xs.length < 3 ? xs.join(" and ") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+const list = andList;
 
 /** The headline's reasons: what leans, or, when nothing does, that it sits near the city on each. */
 export function placeReasons(ms: readonly MeasureRead[]): string {
   const lean = ms.filter((m) => m.side !== "same");
   const shown = lean.length ? lean : ms;
-  if (!shown.some(byStanding)) return `${list(shown.map(versusCity))} per resident`;
-  return list(shown.map((m) => (byStanding(m) ? standingReason(m) : `${versusCity(m)} per resident`)));
+  if (!shown.some(byStanding)) return m.tpl_place_per_resident({ reasons: list(shown.map(versusCity)) });
+  return list(shown.map((r) => (byStanding(r) ? standingReason(r) : m.tpl_place_per_resident({ reasons: versusCity(r) }))));
 }
 
 /**
@@ -311,22 +320,22 @@ export function placeReasons(ms: readonly MeasureRead[]): string {
  * beside "2.6 times the typical rate" (QA-284).
  */
 const byStanding = (m: MeasureRead) => m.side === "same" && (m.ratio >= UP || m.ratio <= DOWN) && m.ratio !== Infinity && m.n > 0;
-const standingReason = (m: MeasureRead) =>
-  m.pct >= 50
-    ? `more ${m.words} per resident than ${m.below}% of ${m.among} other neighborhoods, though not among the highest`
-    : `fewer ${m.words} per resident than ${m.above}% of ${m.among} other neighborhoods, though not among the lowest`;
+const standingReason = (r: MeasureRead) =>
+  r.pct >= 50
+    ? m.tpl_place_standing_more({ words: r.words, pct: r.below, among: r.among })
+    : m.tpl_place_standing_fewer({ words: r.words, pct: r.above, among: r.among });
 
 /**
  * Where the rate falls among the other neighborhoods: "higher than 82% of 196 other neighborhoods",
  * "none, like 58 of 196 other neighborhoods", "the highest of 197 neighborhoods". Ties are neither
  * higher nor lower, and the place is not among its own comparison.
  */
-export function standing(m: Pick<MeasureRead, "pct" | "below" | "above" | "ties" | "among" | "n">): string {
-  const of = `${m.among} other neighborhoods`;
-  if (m.n === 0 && m.ties) return `none, like ${m.ties} of ${of}`;
-  if (m.below === 100) return `the highest of ${m.among + 1} neighborhoods`;
-  if (m.above === 100) return `the lowest of ${m.among + 1} neighborhoods`;
-  return m.pct >= 50 ? `higher than ${m.below}% of ${of}` : `lower than ${m.above}% of ${of}`;
+export function standing(r: Pick<MeasureRead, "pct" | "below" | "above" | "ties" | "among" | "n">): string {
+  const among = r.among;
+  if (r.n === 0 && r.ties) return m.tpl_place_standing_none({ ties: r.ties, among });
+  if (r.below === 100) return m.tpl_place_standing_highest({ n: among + 1 });
+  if (r.above === 100) return m.tpl_place_standing_lowest({ n: among + 1 });
+  return r.pct >= 50 ? m.tpl_place_standing_higher({ pct: r.below, among }) : m.tpl_place_standing_lower({ pct: r.above, among });
 }
 
 /**
@@ -368,15 +377,16 @@ export function rentSide(ratio: number, pct: number): Side {
  * wrong for Central Park, which had 659 crime complaints (place audit, cause J).
  */
 export function noRate(name: string, ids: readonly string[], acs: AcsSet): string {
-  if (ids.every((id) => !isResidentialNta(id)))
-    return `Few or no people live in ${name}; no per-resident rate.`;
+  if (ids.every((id) => !isResidentialNta(id))) return m.tpl_place_norate_empty({ name });
   const pop = ids.reduce((a, id) => a + (acsValue(acs, acs.nta[id], "population").e ?? 0), 0);
-  if (pop < MIN_DENOMINATOR.residents)
-    return `Only about ${count(pop)} people live in ${name}; too few for a rate.`;
+  if (pop < MIN_DENOMINATOR.residents) return m.tpl_place_norate_few({ name, people: count(pop) });
   const jobs = ids.map((id) => jobsPerResident(acs, "nta", id) ?? 0);
-  if (jobs.some((j) => j >= BUSY_RATIO))
-    return `${name} ${/ and /.test(name) ? "have" : "has"} about ${Math.round(Math.max(...jobs))} jobs per resident; a per-resident rate would count workers and visitors.`;
-  return `No records for ${name} to compare.`;
+  if (jobs.some((j) => j >= BUSY_RATIO)) {
+    // "Midtown and Hudson Yards have": a name that joins several places takes the plural verb.
+    const v = { name, jobs: Math.round(Math.max(...jobs)) };
+    return / and /.test(name) ? m.tpl_place_norate_jobs_many(v) : m.tpl_place_norate_jobs(v);
+  }
+  return m.tpl_place_norate_none({ name });
 }
 
 /** A place's count for a measure where a rate per resident would mislead, against every neighborhood's count. */
@@ -412,5 +422,5 @@ export function readCount(key: string, words: string, by: ReadonlyMap<string, nu
 
 /** "more than 82% of neighborhoods", "fewer than 60% of neighborhoods"; never "more than 100%". */
 export const countStanding = (c: CountRead) =>
-  c.pct >= 100 ? "more than any other neighborhood" : c.pct <= 0 ? "fewer than any other neighborhood"
-    : c.pct >= 50 ? `more than ${c.pct}% of neighborhoods` : `fewer than ${100 - c.pct}% of neighborhoods`;
+  c.pct >= 100 ? m.tpl_place_count_most() : c.pct <= 0 ? m.tpl_place_count_fewest()
+    : c.pct >= 50 ? m.tpl_place_count_more({ pct: c.pct }) : m.tpl_place_count_fewer({ pct: 100 - c.pct });
