@@ -445,7 +445,9 @@ const s = stylex.create({
     marginTop: "auto",
     display: "grid",
     gridAutoFlow: "column",
-    gridAutoColumns: "minmax(0,1fr)",
+    // Columns size to their words and share what is left, so a longer label in another language takes
+    // room from a short one ("29 nov") before it wraps.
+    gridAutoColumns: "auto",
     borderTopWidth: "1px",
     borderTopStyle: "solid",
     borderTopColor: color.rule,
