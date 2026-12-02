@@ -27,7 +27,7 @@ test("every configured language has a message file, and the compiled runtime kno
   expect(baseLocale).toBe("en");
 });
 
-test("every language has every English message, with the same placeholders and nothing empty", () => {
+test("every language has every English message, nothing empty, and no placeholder English lacks", () => {
   const en = load("en");
   expect(Object.keys(en).length).toBeGreaterThan(0);
   for (const l of settings.locales) {
@@ -35,9 +35,27 @@ test("every language has every English message, with the same placeholders and n
     expect({ l, keys: Object.keys(msgs).sort() }).toEqual({ l, keys: Object.keys(en).sort() });
     for (const [k, v] of Object.entries(msgs)) {
       expect({ l, k, empty: JSON.stringify(v).replace(/[\s"]/g, "") === "" }).toEqual({ l, k, empty: false });
-      expect({ l, k, holes: holes(v) }).toEqual({ l, k, holes: holes(en[k]) });
+      // A translation may leave a value out (Spanish search says less while it reads English only),
+      // but never invent one the code doesn't pass.
+      expect({ l, k, unknown: holes(v).filter((h) => !holes(en[k]).includes(h)) }).toEqual({ l, k, unknown: [] });
     }
   }
+});
+
+test("message files stay sorted by key, so threads adding different areas merge cleanly", () => {
+  for (const l of settings.locales) {
+    const keys = Object.keys(load(l));
+    expect({ l, keys }).toEqual({ l, keys: [...keys].sort() });
+  }
+});
+
+test("every plural message has a catch-all variant (Spanish says \"many\" for a million, Chinese has only \"other\")", () => {
+  for (const l of settings.locales)
+    for (const [k, v] of Object.entries(load(l))) {
+      if (typeof v === "string") continue;
+      const keys = (v as { match: Record<string, string> }[]).flatMap((x) => Object.keys(x.match));
+      expect({ l, k, catchAll: keys.some((x) => x.endsWith("=*")) }).toEqual({ l, k, catchAll: true });
+    }
 });
 
 test("English keeps the bare path and Spanish lives under /es", () => {

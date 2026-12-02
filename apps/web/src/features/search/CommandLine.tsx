@@ -43,11 +43,12 @@ import { CURB_MAP_HREF } from "../../lib/parkAsk";
 import { browserPosition } from "../../lib/helpAsk";
 import { addRecent, useRecent } from "../../lib/recent";
 import { useMoney } from "../money/useMoney";
-import { DONATE_TITLE } from "../money/config";
+import { donateTitle } from "../money/config";
+import { m } from "../../paraglide/messages.js";
 
 import { NOTE_EVENT, NOTE_INLINE } from "../../lib/searchNote";
 import { NoteText } from "./NoteText";
-import { localHref } from "../../lib/i18n";
+import { intlLocale, localHref } from "../../lib/i18n";
 
 
 const titled = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
@@ -280,11 +281,11 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   const refreshed = boot.datasets.rent?.refreshed_at;
   // Donations (ADR 0030): one short link in the header, visible on every view once ASK_SUPPORT_URL is set.
   const chipIn = useMoney().chipIn;
-  const chip = chipIn ? <a href={localHref(chipIn)} target="_blank" rel="noopener" title={DONATE_TITLE} aria-label={DONATE_TITLE} {...stylex.props(s.chip)}>Donate<span aria-hidden="true">&nbsp;↗</span></a> : null;
+  const chip = chipIn ? <a href={localHref(chipIn)} target="_blank" rel="noopener" title={donateTitle()} aria-label={donateTitle()} {...stylex.props(s.chip)}>{m.money_donate()}<span aria-hidden="true">&nbsp;↗</span></a> : null;
   return (
     <header {...stylex.props(s.cmd)}>
       <div {...stylex.props(s.brand)}>
-        <h1 {...stylex.props(s.h1)}><a href={localHref("/")} {...stylex.props(s.name)}><Logo /><span {...stylex.props(s.srOnly)}>: New York City public data</span></a></h1>
+        <h1 {...stylex.props(s.h1)}><a href={localHref("/")} {...stylex.props(s.name)}><Logo /><span {...stylex.props(s.srOnly)}>{m.search_brand_sr()}</span></a></h1>
       </div>
       <div {...stylex.props(s.q)}>
         <form role="search" onSubmit={(e) => { e.preventDefault(); void submit(q); }} {...stylex.props(s.form)}>
@@ -307,11 +308,11 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
               if (e.key === "Escape") setHits([]);
             }}
             onBlur={() => { setFocused(false); setTimeout(() => setHits([]), 120); }}
-            aria-label="Ask about any place or dataset" placeholder={here ? `Ask about ${here.label}, or type a place or a question` : "Type an address, a neighborhood or a ZIP, or ask: how much sunlight does my building get?"} {...stylex.props(s.input)} />
+            aria-label={m.search_input_label()} placeholder={here ? m.search_placeholder_here({ place: here.label }) : m.search_placeholder()} {...stylex.props(s.input)} />
           {q.trim() && !hits.length ? (
             <>
-              <button type="button" onClick={() => void submit(q, true)} disabled={asking} {...stylex.props(s.askBtn)} title="Ask (⌘↵)">{asking ? "Asking…" : "Ask ⌘↵"}</button>
-              {simple ? null : <button type="button" onClick={() => onAsk(q.trim(), true)} disabled={asking} {...stylex.props(s.askBtn)} title="Deep analysis: several views as a report, 10 to 30 seconds (⌘⇧↵)">Deep</button>}
+              <button type="button" onClick={() => void submit(q, true)} disabled={asking} {...stylex.props(s.askBtn)} title={m.search_ask_title()}>{asking ? m.search_asking() : m.search_ask()}</button>
+              {simple ? null : <button type="button" onClick={() => onAsk(q.trim(), true)} disabled={asking} {...stylex.props(s.askBtn)} title={m.search_deep_title()}>{m.search_deep()}</button>}
             </>
           ) : null}
         </form>
@@ -319,14 +320,14 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
           <ul id="bh-address-list" role="listbox" aria-label={away.current && note ? note : undefined} {...stylex.props(s.list)}
             style={listAt(away.current?.isConnected ? away.current : input.current, !!away.current?.isConnected)}>
             {away.current?.isConnected && note ? <li role="presentation" {...stylex.props(s.listNote)}>{note}</li>
-              : hits.some((h) => h.id < 0 && !h.city) ? <li role="presentation" {...stylex.props(s.optSub, s.which)}>Which one?</li> : null}
+              : hits.some((h) => h.id < 0 && !h.city) ? <li role="presentation" {...stylex.props(s.optSub, s.which)}>{m.search_which_one()}</li> : null}
             {hits.map((h, i) => (
               <li key={h.id} id={`bh-addr-${i}`} role="option" aria-selected={i === active} {...stylex.props(s.opt, i === active && s.optOn)}
                 onMouseDown={(e) => { e.preventDefault(); pick(h); }} onMouseEnter={() => setActive(i)}>
                 <span {...stylex.props(s.optMain)}>{h.label}</span>
                 <span {...stylex.props(s.optSub, !!h.bin && s.optSubCmp)}>{h.nta && places?.nta[h.nta] ? places.nta[h.nta]![0] : ""}</span>
-                {h.bin ? <button type="button" tabIndex={-1} aria-label={`Compare ${h.label} with another home`}
-                  onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); void compareHit(h); }} {...stylex.props(s.optCmp)}>Compare</button> : null}
+                {h.bin ? <button type="button" tabIndex={-1} aria-label={m.search_compare_label({ address: h.label })}
+                  onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); void compareHit(h); }} {...stylex.props(s.optCmp)}>{m.search_compare()}</button> : null}
               </li>
             ))}
           </ul>, document.body) : null}
@@ -339,15 +340,15 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
         {note && !hits.length && away.current?.isConnected && !away.current.closest(`[${NOTE_INLINE}]`) ? createPortal(
           <p role="status" {...stylex.props(s.list, s.listNote)} style={listAt(away.current, true)}><NoteText note={note} /></p>, document.body) : null}
         {note ? <div {...stylex.props(s.parse)} aria-live="polite"><span {...stylex.props(s.note)}><NoteText note={note} /></span></div>
-          : simple ? (stackOn ? <div role="group" aria-label="On the map" {...stylex.props(s.stack)}><StackChips refs={stackOn} nav={nav} /></div> : null) : <LensBar search={search} r={r} nav={nav} places={places} live={Object.keys(boot.root.datasets)} ev={ev} inputRef={input} here={here} drawn={drawn} />}
+          : simple ? (stackOn ? <div role="group" aria-label={m.search_on_map()} {...stylex.props(s.stack)}><StackChips refs={stackOn} nav={nav} /></div> : null) : <LensBar search={search} r={r} nav={nav} places={places} live={Object.keys(boot.root.datasets)} ev={ev} inputRef={input} here={here} drawn={drawn} />}
       </div>
       <div {...stylex.props(s.phoneBtns)}>
-        <TextButton sx={s.loc} aria-label="Open the report for where I am" onClick={() => locate(places, onPlace, setNote, input)}>My area</TextButton>
+        <TextButton sx={s.loc} aria-label={m.search_my_area_label()} onClick={() => locate(places, onPlace, setNote, input)}>{m.search_my_area()}</TextButton>
         {chip}
       </div>
       <div {...stylex.props(s.meta)}>
         <span {...stylex.props(s.fresh)}>
-          {refreshed ? <>Updated {new Date(refreshed).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" })}<br /><a href={localHref("/privacy")} {...stylex.props(s.chg)}>Privacy</a></> : null}
+          {refreshed ? <>{m.search_updated({ date: new Date(refreshed).toLocaleDateString(intlLocale(), { month: "short", day: "numeric", timeZone: "America/New_York" }) })}<br /><a href={localHref("/privacy")} {...stylex.props(s.chg)}>{m.search_privacy()}</a></> : null}
         </span>
         <span {...stylex.props(s.acts)}>
           {chip}
@@ -355,7 +356,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
             navigator.clipboard?.writeText(location.href).catch(() => {});
             setCopied(true);
             setTimeout(() => setCopied(false), 1400);
-          }}>{copied ? "Link copied" : "Share view"}</Link>
+          }}>{copied ? m.search_link_copied() : m.search_share()}</Link>
         </span>
       </div>
     </header>

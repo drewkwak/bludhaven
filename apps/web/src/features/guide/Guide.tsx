@@ -17,7 +17,8 @@ import { RUN_EVENT } from "../brief/Brief";
 import { NoteText } from "../search/NoteText";
 import { clearRecent, removeRecent, useRecent } from "../../lib/recent";
 import { useMoney } from "../money/useMoney";
-import { DONATE_TITLE } from "../money/config";
+import { donateTitle } from "../money/config";
+import { m } from "../../paraglide/messages.js";
 import { exampleOf, type Goal } from "./goals";
 import { NOTE_EVENT, NOTE_INLINE } from "../../lib/searchNote";
 import { localHref } from "../../lib/i18n";
@@ -181,7 +182,7 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
         {chipIn ? (
           <div {...stylex.props(s.metaCell)}>
             <dt {...stylex.props(s.label)}>Support</dt>
-            <dd {...stylex.props(s.metaV)}><a href={localHref(chipIn)} target="_blank" rel="noopener" title={DONATE_TITLE} aria-label={DONATE_TITLE} {...stylex.props(s.chip)}>Donate<span aria-hidden="true">&nbsp;↗</span></a></dd>
+            <dd {...stylex.props(s.metaV)}><a href={localHref(chipIn)} target="_blank" rel="noopener" title={donateTitle()} aria-label={donateTitle()} {...stylex.props(s.chip)}>{m.money_donate()}<span aria-hidden="true">&nbsp;↗</span></a></dd>
           </div>
         ) : null}
       </dl>

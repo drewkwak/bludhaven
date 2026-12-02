@@ -1,10 +1,170 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
-  "seo_home_title": "New York City's public records, on one map",
-  "seo_home_description": "Look up any address, neighborhood or business, or ask in plain words. Violations, landlords, rent, crime, 311, rats, flooding, sunlight, live trains and parking rules from 400+ city datasets.",
-  "seo_city_map_title": "The New York City map",
-  "root_error_title": "Something broke while drawing this view.",
+  "legend_all": "All",
+  "legend_also": "Also on the map",
+  "legend_amount_sub": "$ a month, {dollars}, {period}",
+  "legend_areas_cells": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} cell",
+        "countPlural=*": "{n} cells"
+      }
+    }
+  ],
+  "legend_areas_nta": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} neighborhood",
+        "countPlural=*": "{n} neighborhoods"
+      }
+    }
+  ],
+  "legend_areas_other": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} area",
+        "countPlural=*": "{n} areas"
+      }
+    }
+  ],
+  "legend_areas_tract": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} tract",
+        "countPlural=*": "{n} tracts"
+      }
+    }
+  ],
+  "legend_areas_zip": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} ZIP code",
+        "countPlural=*": "{n} ZIP codes"
+      }
+    }
+  ],
+  "legend_bi_label": "Three by three key: across, {a} from low to high; up, {b} from low to high",
+  "legend_bi_sub": "Each cut into thirds over the {areas} with both. Near white is high on both",
+  "legend_bi_title": "{a} and {b}",
+  "legend_category": "Category",
+  "legend_change_since": "Change since {year}",
+  "legend_change_sub": "{from} to {to}",
+  "legend_change_sub_colors": "{from} to {to}. Violet fell, amber rose, dotted is within the margin of error",
+  "legend_classes": "Classes: {list}",
+  "legend_close": "Close",
+  "legend_count": "Count",
+  "legend_count_change_sub": "{from} to {to}, per {unit}. Violet fell, amber rose, dotted is within chance",
+  "legend_count_sub": "Count per {unit}, {period}. Lighter is more",
+  "legend_cv_title": "Coefficient of variation (90% MOE ÷ 1.645 ÷ value). Under 12% is reliable.",
+  "legend_dollars_nominal": "nominal dollars",
+  "legend_dollars_real": "{year} dollars",
+  "legend_dollars_real_rent": "{year} dollars (rent CPI)",
+  "legend_dots_sub": "{period}. Bigger dot: several at one address",
+  "legend_dots_sub_city": "{period}, {total} citywide. Bigger dot: several at one address",
+  "legend_fade_key": "{from} to {to}: faded where the margin is wide",
+  "legend_faded": "Faded where the survey's margin is wide",
+  "legend_gray_layer": "Shown in gray under the layer on top",
+  "legend_gray_rings": "Shown in gray under the rings",
+  "legend_hex_sub": "Count per {width} m hexagon, {period}. Lighter is more",
+  "legend_neutral_sub": "Tracts are left uncolored until you ask about a measure, such as \"rent around it\"",
+  "legend_no_estimate": "No estimate",
+  "legend_no_value": "No value",
+  "legend_none": "none",
+  "legend_none_either": "None in either year",
+  "legend_none_title": "None",
+  "legend_numbered": "Numbered as in the list",
+  "legend_nycha": "NYCHA developments",
+  "legend_per_nta": "neighborhood",
+  "legend_per_short_tract": "tract",
+  "legend_per_short_zip": "ZIP",
+  "legend_per_tract": "census tract",
+  "legend_per_zip": "ZIP code",
+  "legend_pop_index_all": "all items",
+  "legend_pop_index_rent": "rent of primary residence",
+  "legend_pop_nominal": "Values are in the dollars of each estimate's last year.",
+  "legend_pop_real": "Values are adjusted to {year} dollars with the New York area CPI-U ({index}).",
+  "legend_pop_rules": "A change counts as clear only when it is larger than its 90% margin of error, the square root of the two estimates' squared margins. Values above the survey's top code ($2,001 to 2014, $3,501 since) are hatched, because the true median is unknown. Before 2020, tracts were drawn on 2010 or 2000 boundaries; those values are moved onto 2020 tracts by housing units and labelled.",
+  "legend_pop_what": "{name} is what the middle renter household pays a month: contract rent plus utilities, from the Census Bureau's American Community Survey (table B25064). Each tract value pools five years of interviews, so \"{period}\" is one estimate, not one year.",
+  "legend_relief": "Height, same value",
+  "legend_rent_amount": "Median gross rent",
+  "legend_rent_change": "Rent change after inflation",
+  "legend_show": "Show",
+  "legend_sized_by": "Sized by {unit}",
+  "legend_source": "Source: {source}",
+  "legend_tract_uncolored": "Census tract, not colored",
+  "legend_what": "What is this number?",
+  "money_donate": "Donate",
+  "money_donate_title": "Donate to keep {brand} free (opens Stripe)",
+  "page_all_places": "All places",
+  "page_back_city": "Back to the city",
+  "page_search": "Search the city",
+  "page_search_here": "Ask about {place}, or search the city",
+  "page_search_label_here": "Ask about {place} or search the city",
+  "page_trail_label": "Where this is",
   "root_error_reload": "Reload",
+  "root_error_title": "Something broke while drawing this view.",
+  "root_not_found_back": "Back to the city",
   "root_not_found_title": "Nothing lives at this address.",
-  "root_not_found_back": "Back to the city"
+  "search_ask": "Ask ⌘↵",
+  "search_ask_title": "Ask (⌘↵)",
+  "search_asking": "Asking…",
+  "search_brand_sr": ": New York City public data",
+  "search_compare": "Compare",
+  "search_compare_label": "Compare {address} with another home",
+  "search_deep": "Deep",
+  "search_deep_title": "Deep analysis: several views as a report, 10 to 30 seconds (⌘⇧↵)",
+  "search_input_label": "Ask about any place or dataset",
+  "search_link_copied": "Link copied",
+  "search_my_area": "My area",
+  "search_my_area_label": "Open the report for where I am",
+  "search_on_map": "On the map",
+  "search_placeholder": "Type an address, a neighborhood or a ZIP, or ask: how much sunlight does my building get?",
+  "search_placeholder_here": "Ask about {place}, or type a place or a question",
+  "search_privacy": "Privacy",
+  "search_share": "Share view",
+  "search_updated": "Updated {date}",
+  "search_which_one": "Which one?",
+  "seo_city_map_title": "The New York City map",
+  "seo_home_description": "Look up any address, neighborhood or business, or ask in plain words. Violations, landlords, rent, crime, 311, rats, flooding, sunlight, live trains and parking rules from 400+ city datasets.",
+  "seo_home_title": "New York City's public records, on one map"
 }
