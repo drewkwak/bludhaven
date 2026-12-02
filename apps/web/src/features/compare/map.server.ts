@@ -68,14 +68,18 @@ async function floodPaths(zoom: number, x0: number, y0: number, w: number, h: nu
     for (const kind of FLOOD_KINDS)
       for (const poly of cell.kinds[kind] ?? [])
         for (const ring of poly) {
-          let pts = "", px = NaN, py = NaN, n = 0;
+          let pts = "", px = NaN, py = NaN, n = 0, minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
           for (const [lon, lat] of decodeRing(ring, corner)) {
             const x = Math.round(worldX(lon, 0) * k - x0), y = Math.round(worldY(lat, 0) * k - y0);
-            if (n && x === px && y === py) continue;
-            pts += n ? `L${x} ${y}` : `M${x} ${y}`;
+            // As the tracts: points under 2 px from the last add bytes and nothing visible; steps are relative.
+            if (n && Math.abs(x - px) < 2 && Math.abs(y - py) < 2) continue;
+            pts += n ? `${x - px < 0 ? "" : " "}${x - px}${y - py < 0 ? "" : " "}${y - py}` : `M${x} ${y}l`;
             px = x; py = y; n++;
+            minx = Math.min(minx, x); maxx = Math.max(maxx, x); miny = Math.min(miny, y); maxy = Math.max(maxy, y);
           }
-          if (n >= 3) d[kind] = (d[kind] ?? "") + pts + "Z";
+          // Puddles under 3 px and rings off the view are left out: they halve the picture's bytes.
+          if (n < 3 || (maxx - minx < 3 && maxy - miny < 3) || maxx < 0 || minx > w || maxy < 0 || miny > h) continue;
+          d[kind] = (d[kind] ?? "") + pts + "Z";
         }
   });
   return { d, asOf: (ix as FloodIndex | undefined)?.as_of ?? null };
@@ -160,7 +164,8 @@ export async function compareMap(places: MapPlace[], w = 760, h = 440, opts: { f
     `<g fill="${P.neutral}" stroke="${P.water}" stroke-width="1">${areaD.join("")}</g>` +
     // Flood shapes over the areas, filled with no outline: a cell's edge would draw a seam. With the
     // flood maps the tract outline is left off: the subject is the water, not the census tract.
-    floodKinds.map((kind) => `<path fill="${FLOOD_LOOK[kind].fill}" fill-opacity="${FLOOD_LOOK[kind].opacity}" d="${fl!.d[kind]}"/>`).join("") +
+    // FEMA's zones run out over the rivers: the shapes are clipped to land, so the water stays water.
+    (floodKinds.length ? `<clipPath id="fland">${landD.join("")}</clipPath><g clip-path="url(#fland)">${floodKinds.map((kind) => `<path fill="${FLOOD_LOOK[kind].fill}" fill-opacity="${FLOOD_LOOK[kind].opacity}" d="${fl!.d[kind]}"/>`).join("")}</g>` : "") +
     (fl ? "" : `<g fill="${P.selection}" fill-opacity="0.08" stroke="${P.selection}" stroke-width="1.5">${hotD.join("")}</g>`) +
     `</svg>`;
   const k = 2 ** zoom;
