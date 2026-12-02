@@ -155,6 +155,9 @@ export function idLevel(id: string, drawn: string): string {
   return drawn;
 }
 
+/** How long a handed-over question keeps "Searching…" up while Ask works, at most. */
+const HANDED_WAIT_MS = 6000;
+
 export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot; search: ViewSearch; nav: Nav; handoff?: boolean }) {
   // A question asked from the guide opens as the answer on its own (simple, ADR 0029). Moving the
   // quiet map behind the guide is not a question, and "Explore the data" says which it wants.
@@ -1057,6 +1060,22 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   const sharedAt = useRef(serial.z && !ownEntry() ? serial.z : undefined);
   // Panning it keeps the workspace; "New question" (a bare "/") goes back to the guide.
   if (!serial.z) sharedAt.current = undefined;
+  // A handed-over question that went to Ask keeps "Searching…" up until Ask has answered: on screen
+  // (a panel, a card, a note) or by opening a page. Lifting it as soon as the question was sent
+  // flashed the home page and the map before a building's answer opened its page again.
+  const askingHanded = useRef(false);
+  const ranHanded = useCallback(() => {
+    if (!askFor.current) return doneWaiting();
+    askingHanded.current = true;
+    // A written answer streams for a while: its card shows rather than "Searching…" all along.
+    setTimeout(doneWaiting, HANDED_WAIT_MS);
+  }, [doneWaiting]);
+  useEffect(() => {
+    if (!waiting || !askingHanded.current) return;
+    if (askFor.current && ask?.status !== "done" && ask?.status !== "error" && ask?.status !== "checking") return;
+    askingHanded.current = false;
+    doneWaiting();
+  }, [waiting, ask, search, doneWaiting]);
   const guide = !waiting && !ask && !sharedAt.current && Object.keys(serial).every((k) => k === "z" || k === "pitch" || k === "bearing");
   // A search handed over from a report opens the way a question from the guide does (ADR 0029),
   // as it did when the guide showed behind it; "Searching…" now covers the page instead.
@@ -1078,7 +1097,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       {/* The first stop for a keyboard: past the command line and the map, straight to the numbers. */}
       <a href="#dossier" {...stylex.props(s.skip)}>{m.app_skip()}</a>
       <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} simple={simple} onAsk={(q, deep, about) => runAsk(q, deep, undefined, "typed", about)} asking={ask?.status === "asking"} ev={evFrame}
-        {...(here ? { here } : {})} {...(handed ? { run: handed, onRan: doneWaiting } : {})} {...(paint?.kind === "areas" ? { drawn: paint.title } : {})}
+        {...(here ? { here } : {})} {...(handed ? { run: handed, onRan: ranHanded } : {})} {...(paint?.kind === "areas" ? { drawn: paint.title } : {})}
         onPlace={(p: Place, question?: Partial<ViewSearch>) => {
           if (p.kind === "address") return landAddress(p, question?.q);
           if (p.kind === "tract") return select(p.id, "search", false, question ?? {});

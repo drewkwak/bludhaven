@@ -2,6 +2,7 @@
 // a building named by its address, "this building" when one is on screen, and two addresses to
 // compare. Each becomes a query on lot entities (`op=profile&e=lot:…&m=@home`, or `op=compare`).
 // One building opens its own page at the section that answers, or the home view for its surroundings.
+import { lotSection } from "./lotSection";
 import { m as msg } from "../paraglide/messages.js";
 import { lineAsked } from "./subwayLine";
 import { MAX_SEL, serializeQuery, type EntityRef, type MeasureRef, type Query, type ViewSearch } from "@bludhaven/schema";
@@ -86,13 +87,7 @@ export function lotHref(q: string, bbl: string, homeView: string, asked?: string
   if (/nois|loud/.test(s)) return `${homeView}${homeView.includes("?") ? "&" : "?"}at=noise`;
   if (/crime|safe|dangerous|shooting|felon/.test(s)) return `${homeView}${homeView.includes("?") ? "&" : "?"}at=safety`;
   if (/storm|subway|train|station|crash/.test(s)) return homeView;
-  const at = /\b(internet|broadband|fib(?:er|re)|fios|isps?|providers?|cable|energy (?:grade|score|use))\b/.test(s) ? "utilities"
-    : /\b(own|owner|owns|landlord|management|llc)\b/.test(s) ? "network"
-    : /\b(sold|sale|sell|price|paid|worth)\b/.test(s) ? "sales"
-    : /stabiliz|regulated/.test(s) ? "stabilized"
-    : /next door|nearby|on this block|this block|neighbou?r/.test(s) ? "block"
-    : /violation|complain|heat|hot water|bed ?bugs?|rats?\b|rodent|mice|evict|court|permit|construction/.test(s) ? "strip"
-    : "home-report";
+  const at = lotSection(q);
   return `/b/${bbl}${asked ? `?${new URLSearchParams({ a: asked })}` : ""}${at ? `#${at}` : ""}`;
 }
 

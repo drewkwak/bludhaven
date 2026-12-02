@@ -6,6 +6,7 @@ import * as stylex from "@stylexjs/stylex";
 import { Logo } from "../brand/Logo";
 import { useEffect, useRef, type ReactNode } from "react";
 import { handoffHref, hereOf } from "../../lib/handoff";
+import { sectionHere } from "../../lib/lotSection";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
@@ -72,6 +73,15 @@ export function TopBar({ trail, about: here }: { trail: Crumb[]; about?: string 
           const q = input.current?.value.trim();
           if (!q) return;
           const ref = hereOf(location.pathname);
+          // A question this building's own page answers in full ("internet?", "who owns it") opens
+          // that section here, with no trip through the workspace and back.
+          const sec = ref?.startsWith("bbl:") ? sectionHere(q) : undefined;
+          if (sec && document.getElementById(sec)) {
+            input.current?.blur();
+            if (location.hash === `#${sec}`) dispatchEvent(new HashChangeEvent("hashchange"));
+            else location.hash = sec;
+            return;
+          }
           location.assign(localHref(handoffHref(q, ref && here ? { ref, label: here } : undefined)));
         }}>
           <span aria-hidden="true" {...stylex.props(s.kbd)}>⌘K</span>
