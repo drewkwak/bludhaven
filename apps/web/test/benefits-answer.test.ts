@@ -46,6 +46,11 @@ describe("typed numbers", () => {
     expect(readAmount("abc")).toBeUndefined();
   });
 
+  test("cents round to whole dollars, and a garbled number is unanswered", () => {
+    expect(readAmount("$1,249.60")).toBe(1250);
+    expect(readAmount("1.2.3")).toBeUndefined();
+  });
+
   test("ages stay between 0 and 120", () => {
     expect(readAge("0")).toBe(0);
     expect(readAge("72")).toBe(72);
