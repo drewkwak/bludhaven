@@ -87,3 +87,10 @@ test("apply links point only at the city's benefits site", () => {
     expect(url).toMatch(/^https:\/\/access\.nyc\.gov\/programs\/[a-z0-9-]+\/$/);
   }
 });
+
+test("the earned income credit's limit is sized by children, and says so", () => {
+  const h: Household = { ...family, totalMonthly: 3100, totalIsEarned: true };
+  const eitc = screen(h).find((r) => r.program.id === "eitc")!;
+  expect(eitc.chance).toBe("likely");
+  expect(eitc.why[0]).toMatchObject({ k: "under", of: "kids", size: 2 });
+});
