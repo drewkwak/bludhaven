@@ -8,6 +8,7 @@ import { loadNetwork } from "../features/dossier/data.server";
 import { seoHead, siteOf } from "../features/seo/head";
 import { OwnerRoute, type NetworkResult } from "../features/owners/routes";
 import { networkSeo } from "../features/owners/seo";
+import { m } from "../paraglide/messages.js";
 
 const getNetwork = createServerFn({ method: "GET" })
   .validator((id: string) => id)
@@ -26,6 +27,6 @@ export const Route = createFileRoute("/o/$id")({
   staleTime: 300_000,
   head: ({ loaderData, matches, params }) =>
     seoHead(siteOf(matches), loaderData?.ok && loaderData.seo ? loaderData.seo
-      : { title: "No such owner network", description: "There is no owner network with this id in the current build.", path: `/o/${params.id}`, noindex: true }),
+      : { title: m.app_seo_no_network(), description: m.app_seo_no_network_desc(), path: `/o/${params.id}`, noindex: true }),
   component: OwnerRoute,
 });

@@ -4,6 +4,7 @@ import { getFinding } from "../features/findings/fns";
 import { FindingPage } from "../features/findings/Pages";
 import { headline } from "../features/findings/words";
 import { seoHead, siteOf } from "../features/seo/head";
+import { m } from "../paraglide/messages.js";
 
 export const Route = createFileRoute("/f/$id")({
   loader: ({ params }) => getFinding({ data: { id: params.id } }),
@@ -12,7 +13,7 @@ export const Route = createFileRoute("/f/$id")({
     const f = loaderData?.ok ? loaderData.v?.f ?? null : null;
     return seoHead(siteOf(matches), f
       ? { title: headline(f), description: `${f.text} ${f.caveat}`, path: `/f/${encodeURIComponent(params.id)}`, image: `/og/f/${encodeURIComponent(params.id)}.png`, type: "article", noindex: f.status !== "published" }
-      : { title: "No such finding", description: "This finding is not published.", path: `/f/${encodeURIComponent(params.id)}`, noindex: true });
+      : { title: m.app_seo_no_finding(), description: m.app_seo_no_finding_desc(), path: `/f/${encodeURIComponent(params.id)}`, noindex: true });
   },
   component: () => {
     const r = Route.useLoaderData();

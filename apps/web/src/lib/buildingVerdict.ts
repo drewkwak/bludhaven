@@ -4,6 +4,8 @@
 // the same years. A record counts against the building only when it is clearly worse than its
 // neighbors (half again their rate) and not a stray one or two. Pure: the panel loads the block file.
 import type { Lot } from "@bludhaven/schema/building";
+import { m } from "../paraglide/messages.js";
+import { andList } from "./andList";
 import { laneYears } from "./lotLane";
 
 // Bedbugs read the apartments owners reported infested ("bedbug.units"), not the filings: every
@@ -53,7 +55,15 @@ export interface PeerFile {
 }
 /** Fewer peers than this and the comparison isn't made. */
 export const MIN_PEER_LOTS = 20;
-const BORO = ["", "Manhattan", "Bronx", "Brooklyn", "Queens", "Staten Island"];
+/** The borough as the peer group's words name it ("Bronx buildings", "edificios del Bronx"), by the BBL's first digit. */
+const BORO: (() => string)[] = [
+  () => m.tpl_building_boro_city(),
+  () => m.tpl_building_boro_1(),
+  () => m.tpl_building_boro_2(),
+  () => m.tpl_building_boro_3(),
+  () => m.tpl_building_boro_4(),
+  () => m.tpl_building_boro_5(),
+];
 
 /** The building's size band in its borough, in words and as the file's key. */
 export function peerGroup(file: PeerFile, bbl: string, units: number) {
@@ -61,8 +71,9 @@ export function peerGroup(file: PeerFile, bbl: string, units: number) {
   for (let j = 0; j < file.bands.length; j++) if (units >= file.bands[j]!) i = j;
   if (i < 0) return undefined;
   const lo = file.bands[i]!, hi = file.bands[i + 1];
-  const size = hi == null ? `${lo} or more homes` : `${lo} to ${hi - 1} homes`;
-  return { key: `${bbl[0]}:${lo}`, words: `${BORO[Number(bbl[0])] ?? "city"} buildings with ${size}` };
+  const boro = (BORO[Number(bbl[0])] ?? BORO[0]!)();
+  const words = hi == null ? m.tpl_building_peers_open({ boro, lo }) : m.tpl_building_peers_band({ boro, lo, hi: hi - 1 });
+  return { key: `${bbl[0]}:${lo}`, words };
 }
 
 /** The peers' count by year (the building's own taken out) and their homes, for one lane over `years`. */
@@ -134,52 +145,48 @@ export function verdictOf(
 }
 
 export const VERDICT_WORDS: Record<Call, string> = {
-  yes: "Mostly yes",
-  mixed: "Mixed",
-  no: "Think twice",
-  thin: "Hard to say",
+  get yes() { return m.tpl_building_call_yes(); },
+  get mixed() { return m.tpl_building_call_mixed(); },
+  get no() { return m.tpl_building_call_no(); },
+  get thin() { return m.tpl_building_call_thin(); },
 };
 export const LANE_WORDS: Record<VerdictLane, string> = {
-  hpdviol: "housing-code violations",
-  hpdcomp: "complaints to the city's housing agency",
-  litig: "housing court cases",
-  "bedbug.units": "apartments reported with bedbugs",
-  evict: "evictions",
+  get hpdviol() { return m.tpl_building_lane_hpdviol(); },
+  get hpdcomp() { return m.tpl_building_lane_hpdcomp(); },
+  get litig() { return m.tpl_building_lane_litig(); },
+  get "bedbug.units"() { return m.tpl_building_lane_bedbugs(); },
+  get evict() { return m.tpl_building_lane_evict(); },
 };
 
-const list = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+const list = andList;
 
 /** The reasons, in one sentence after the call: what was worse, then what was none or fewer. */
 export function reasons(v: Verdict): string {
-  if (v.call === "thin") {
-    return v.units
-      ? "too few neighbors with homes on record to compare it with."
-      : "the city's records list no homes on this lot, so its records can't be read per home.";
-  }
+  if (v.call === "thin") return v.units ? m.tpl_building_thin_few() : m.tpl_building_thin_no_homes();
   // Against its block, or against buildings its size when the block is only this one (QA-126).
-  const them = v.peers ? v.peers : "the rest of its block";
-  const span = `in ${v.years[0]}–${v.years.at(-1)}`;
-  const none = v.lanes.filter((l) => l.n === 0 && l.side !== "unknown").map((l) => `no ${LANE_WORDS[l.lane]}`);
+  const by = { vs: v.peers ? "peers" : "block", peers: v.peers ?? "" };
+  const span = m.tpl_building_span({ from: v.years[0]!, to: v.years.at(-1)! });
+  const none = v.lanes.filter((l) => l.n === 0 && l.side !== "unknown").map((l) => m.tpl_building_none({ lane: LANE_WORDS[l.lane] }));
   const fewer = v.lanes.filter((l) => l.n > 0 && l.side === "better").map((l) => LANE_WORDS[l.lane]);
-  const good = [...none, ...(fewer.length ? [`fewer ${list(fewer)} per home than ${them}`] : [])];
+  const good = [...none, ...(fewer.length ? [m.tpl_building_fewer({ ...by, lanes: list(fewer) })] : [])];
   const worse = v.lanes.filter((l) => l.side === "worse").map((l) => LANE_WORDS[l.lane]);
   if (!worse.length)
-    return good.length
-      ? `${list(good)} ${span}, and nothing clearly worse than ${v.peers ? them : "its neighbors"}.`
-      : `records per home about the same as ${v.peers ? `those of ${them}` : "the rest of its block's"} ${span}.`;
-  return `more ${list(worse)} per home than ${them} ${span}${good.length ? `, though ${list(good)}` : ""}.`;
+    return good.length ? m.tpl_building_good({ ...by, good: list(good), span }) : m.tpl_building_same({ ...by, span });
+  return good.length
+    ? m.tpl_building_worse_though({ ...by, worse: list(worse), span, good: list(good) })
+    : m.tpl_building_worse({ ...by, worse: list(worse), span });
 }
 
 /** A row's comparison in words: "about 3 times its block, per home", never only a rate. */
 export function versusWords(l: LaneRead): string {
-  const them = l.vs === "peers" ? "buildings its size" : "its block";
-  if (l.side === "unknown") return l.per100 == null ? "no homes on record to compare" : "too few neighbors to compare";
+  const vs = l.vs;
+  if (l.side === "unknown") return l.per100 == null ? m.tpl_building_row_no_homes() : m.tpl_building_row_few();
   if (l.side === "worse")
     return !l.block100
-      ? `where ${l.vs === "peers" ? "buildings its size have" : "the rest of its block has"} none`
+      ? m.tpl_building_row_they_none({ vs })
       : l.per100! / l.block100 >= 1.95
-        ? `about ${Math.round(l.per100! / l.block100)} times ${them}, per home`
-        : `about ${Math.round((l.per100! / l.block100 - 1) * 100)}% more than ${them}, per home`;
-  if (l.side === "better") return l.n === 0 ? `none, where ${them} ${l.vs === "peers" ? "have" : "has"} some` : `fewer than ${them}, per home`;
-  return l.n === 0 ? (l.vs === "peers" ? "none here or in buildings its size" : "none here or on its block") : `about the same as ${them}, per home`;
+        ? m.tpl_building_row_times({ vs, times: Math.round(l.per100! / l.block100) })
+        : m.tpl_building_row_more({ vs, pct: Math.round((l.per100! / l.block100 - 1) * 100) });
+  if (l.side === "better") return l.n === 0 ? m.tpl_building_row_none_they_some({ vs }) : m.tpl_building_row_fewer({ vs });
+  return l.n === 0 ? m.tpl_building_row_none_both({ vs }) : m.tpl_building_row_same({ vs });
 }

@@ -10,9 +10,10 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { PinView } from "../../lib/kinds";
 import { MapCard } from "../shell/MapCard";
-import { localHref } from "../../lib/i18n";
+import { intlLocale, localHref } from "../../lib/i18n";
+import { m } from "../../paraglide/messages.js";
 
-const n = (x: number) => x.toLocaleString("en-US");
+const n = (x: number) => x.toLocaleString(intlLocale());
 
 export function Pins({
   v,
@@ -41,7 +42,7 @@ export function Pins({
             {n(v.n)} {v.where}
           </span>
           <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} {...stylex.props(c.btn, c.fold)}>
-            {open ? "Hide" : "Show"}
+            {open ? m.app_hide() : m.app_show()}
           </button>
         </div>
         {open ? (
@@ -55,8 +56,7 @@ export function Pins({
             {v.gap ? <p {...stylex.props(c.note)}>{v.gap}</p> : null}
             {onShade ? (
               <label {...stylex.props(c.line, c.toggle)}>
-                <input type="checkbox" checked={shade} onChange={(e) => onShade(e.target.checked)} /> Shade areas by
-                count
+                <input type="checkbox" checked={shade} onChange={(e) => onShade(e.target.checked)} /> {m.app_pins_shade()}
               </label>
             ) : null}
             <p {...stylex.props(c.note)}>{v.note}</p>
