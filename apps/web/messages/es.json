@@ -1,140 +1,170 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
-  "seo_home_title": "Los registros públicos de Nueva York, en un solo mapa",
-  "seo_home_description": "Busca cualquier dirección, barrio o negocio, o pregunta con tus propias palabras. Infracciones, dueños, renta, delitos, 311, ratas, inundaciones, luz solar, trenes en tiempo real y reglas de estacionamiento, de más de 400 bases de datos de la ciudad.",
-  "seo_city_map_title": "El mapa de Nueva York",
-  "root_error_title": "Algo falló al mostrar esta vista.",
-  "root_error_reload": "Recargar",
-  "root_not_found_title": "No hay nada en esta dirección.",
-  "root_not_found_back": "Volver a la ciudad",
-  "search_brand_sr": ": datos públicos de la ciudad de Nueva York",
-  "search_input_label": "Busca una dirección, un barrio o un código postal",
-  "search_placeholder": "Escribe una dirección, un barrio o un código postal",
-  "search_placeholder_here": "Escribe otra dirección, un barrio o un código postal",
-  "search_ask": "Preguntar ⌘↵",
-  "search_ask_title": "Preguntar (⌘↵)",
-  "search_asking": "Preguntando…",
-  "search_deep": "A fondo",
-  "search_deep_title": "Análisis a fondo: varias vistas en un informe; tarda de 10 a 30 segundos (⌘⇧↵)",
-  "search_which_one": "¿Cuál?",
-  "search_compare": "Comparar",
-  "search_compare_label": "Comparar {address} con otra vivienda",
-  "search_on_map": "En el mapa",
-  "search_my_area": "Mi zona",
-  "search_my_area_label": "Abrir el informe de mi ubicación",
-  "search_updated": "Actualizado el {date}",
-  "search_privacy": "Privacidad",
-  "search_share": "Compartir vista",
-  "search_link_copied": "Enlace copiado",
-  "money_donate": "Donar",
-  "money_donate_title": "Dona para que {brand} siga gratis (abre Stripe)",
-  "page_trail_label": "Ubicación",
-  "page_search_label_here": "Busca en la ciudad",
-  "page_search_here": "Busca en la ciudad",
-  "page_search": "Busca en la ciudad",
-  "page_all_places": "Todos los lugares",
-  "page_back_city": "Volver a la ciudad",
-  "legend_areas_tract": [
-    {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "{n} sector censal",
-        "countPlural=other": "{n} sectores censales"
-      }
-    }
-  ],
-  "legend_areas_nta": [
-    {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "{n} barrio",
-        "countPlural=other": "{n} barrios"
-      }
-    }
-  ],
-  "legend_areas_zip": [
-    {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "{n} código postal",
-        "countPlural=other": "{n} códigos postales"
-      }
-    }
-  ],
+  "legend_all": "Todas",
+  "legend_also": "También en el mapa",
+  "legend_amount_sub": "$ al mes, {dollars}, {period}",
   "legend_areas_cells": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n} celda",
         "countPlural=other": "{n} celdas"
       }
     }
   ],
+  "legend_areas_nta": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} barrio",
+        "countPlural=other": "{n} barrios"
+      }
+    }
+  ],
   "legend_areas_other": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n} zona",
         "countPlural=other": "{n} zonas"
       }
     }
   ],
-  "legend_per_tract": "sector censal",
-  "legend_per_nta": "barrio",
-  "legend_per_zip": "código postal",
-  "legend_bi_title": "{a} y {b}",
-  "legend_bi_sub": "Cada medida se divide en tercios entre {areas} con datos de ambas. Casi blanco: alto en las dos",
+  "legend_areas_tract": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} sector censal",
+        "countPlural=other": "{n} sectores censales"
+      }
+    }
+  ],
+  "legend_areas_zip": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} código postal",
+        "countPlural=other": "{n} códigos postales"
+      }
+    }
+  ],
   "legend_bi_label": "Leyenda de tres por tres: en horizontal, {a} de menor a mayor; en vertical, {b} de menor a mayor",
+  "legend_bi_sub": "Cada medida se divide en tercios entre {areas} con datos de ambas. Casi blanco: alto en las dos",
+  "legend_bi_title": "{a} y {b}",
+  "legend_category": "Categoría",
+  "legend_change_since": "Cambio desde {year}",
+  "legend_change_sub": "De {from} a {to}",
+  "legend_change_sub_colors": "De {from} a {to}. Violeta: bajó; ámbar: subió; punteado: dentro del margen de error",
+  "legend_classes": "Clases: {list}",
+  "legend_close": "Cerrar",
+  "legend_count": "Cantidad",
+  "legend_count_change_sub": "De {from} a {to}, por {unit}. Violeta: bajó; ámbar: subió; punteado: puede deberse al azar",
+  "legend_count_sub": "Cantidad por {unit}, {period}. Cuanto más claro, más",
+  "legend_cv_title": "Coeficiente de variación (margen de error del 90% ÷ 1.645 ÷ valor). Por debajo del 12%, es confiable.",
+  "legend_dollars_nominal": "dólares nominales",
+  "legend_dollars_real": "dólares de {year}",
+  "legend_dollars_real_rent": "dólares de {year} (IPC de renta)",
+  "legend_dots_sub": "{period}. Punto más grande: varios registros en la misma dirección",
+  "legend_dots_sub_city": "{period}, {total} en toda la ciudad. Punto más grande: varios registros en la misma dirección",
+  "legend_fade_key": "De {from} a {to}: más tenue donde el margen es amplio",
+  "legend_faded": "Más tenue donde el margen de la encuesta es amplio",
+  "legend_gray_layer": "En gris bajo la capa de arriba",
+  "legend_gray_rings": "En gris bajo los anillos",
+  "legend_hex_sub": "Cantidad por hexágono de {width} m, {period}. Cuanto más claro, más",
+  "legend_neutral_sub": "Los sectores censales quedan sin color hasta que elijas una medida, como la renta",
+  "legend_no_estimate": "Sin estimación",
   "legend_no_value": "Sin valor",
   "legend_none": "sin datos",
   "legend_none_either": "Sin registros en ninguno de los dos años",
   "legend_none_title": "Sin registros",
-  "legend_no_estimate": "Sin estimación",
   "legend_numbered": "Numerados como en la lista",
-  "legend_sized_by": "Tamaño según {unit}",
-  "legend_category": "Categoría",
-  "legend_all": "Todas",
-  "legend_show": "Mostrar",
-  "legend_count": "Cantidad",
-  "legend_change_since": "Cambio desde {year}",
-  "legend_count_change_sub": "De {from} a {to}, por {unit}. Violeta: bajó; ámbar: subió; punteado: puede deberse al azar",
-  "legend_dots_sub": "{period}. Punto más grande: varios registros en la misma dirección",
-  "legend_dots_sub_city": "{period}, {total} en toda la ciudad. Punto más grande: varios registros en la misma dirección",
-  "legend_hex_sub": "Cantidad por hexágono de {width} m, {period}. Cuanto más claro, más",
-  "legend_count_sub": "Cantidad por {unit}, {period}. Cuanto más claro, más",
-  "legend_source": "Fuente: {source}",
   "legend_nycha": "Residenciales de NYCHA",
-  "legend_neutral_sub": "Los sectores censales quedan sin color hasta que elijas una medida, como la renta",
-  "legend_tract_uncolored": "Sector censal, sin color",
-  "legend_rent_amount": "Renta bruta mediana",
-  "legend_rent_change": "Cambio en la renta, ajustado por inflación",
-  "legend_dollars_nominal": "dólares nominales",
-  "legend_dollars_real": "dólares de {year}",
-  "legend_dollars_real_rent": "dólares de {year} (IPC de renta)",
-  "legend_amount_sub": "$ al mes, {dollars}, {period}",
-  "legend_change_sub": "De {from} a {to}",
-  "legend_change_sub_colors": "De {from} a {to}. Violeta: bajó; ámbar: subió; punteado: dentro del margen de error",
-  "legend_gray_rings": "En gris bajo los anillos",
-  "legend_gray_layer": "En gris bajo la capa de arriba",
-  "legend_relief": "La altura muestra el mismo valor",
-  "legend_faded": "Más tenue donde el margen de la encuesta es amplio",
-  "legend_classes": "Clases: {list}",
-  "legend_what": "¿Qué es este número?",
-  "legend_also": "También en el mapa",
-  "legend_cv_title": "Coeficiente de variación (margen de error del 90% ÷ 1.645 ÷ valor). Por debajo del 12%, es confiable.",
-  "legend_fade_key": "De {from} a {to}: más tenue donde el margen es amplio",
-  "legend_close": "Cerrar",
-  "legend_pop_what": "{name} es lo que paga al mes el hogar inquilino típico (la mediana): la renta del contrato más los servicios, según la Encuesta sobre la Comunidad Estadounidense de la Oficina del Censo (tabla B25064). Cada valor por sector censal combina cinco años de entrevistas, así que \"{period}\" es una sola estimación, no un año.",
+  "legend_per_nta": "barrio",
+  "legend_per_short_tract": "sector censal",
+  "legend_per_short_zip": "código postal",
+  "legend_per_tract": "sector censal",
+  "legend_per_zip": "código postal",
+  "legend_pop_index_all": "todos los artículos",
+  "legend_pop_index_rent": "renta de la vivienda principal",
   "legend_pop_nominal": "Los valores están en dólares del último año de cada estimación.",
   "legend_pop_real": "Los valores están ajustados a dólares de {year} con el CPI-U del área de Nueva York ({index}).",
-  "legend_pop_index_rent": "renta de la vivienda principal",
-  "legend_pop_index_all": "todos los artículos",
   "legend_pop_rules": "Un cambio se considera claro solo si supera su margen de error del 90% (la raíz cuadrada de la suma de los márgenes al cuadrado de las dos estimaciones). Los valores por encima del tope de la encuesta ($2,001 hasta 2014, $3,501 desde entonces) aparecen rayados, porque no se sabe la mediana real. Antes de 2020, los sectores censales seguían los límites de 2010 o 2000; esos valores se reparten entre los sectores de 2020 en proporción a las viviendas y se señalan.",
-  "legend_per_short_tract": "sector censal",
-  "legend_per_short_zip": "código postal"
+  "legend_pop_what": "{name} es lo que paga al mes el hogar inquilino típico (la mediana): la renta del contrato más los servicios, según la Encuesta sobre la Comunidad Estadounidense de la Oficina del Censo (tabla B25064). Cada valor por sector censal combina cinco años de entrevistas, así que \"{period}\" es una sola estimación, no un año.",
+  "legend_relief": "La altura muestra el mismo valor",
+  "legend_rent_amount": "Renta bruta mediana",
+  "legend_rent_change": "Cambio en la renta, ajustado por inflación",
+  "legend_show": "Mostrar",
+  "legend_sized_by": "Tamaño según {unit}",
+  "legend_source": "Fuente: {source}",
+  "legend_tract_uncolored": "Sector censal, sin color",
+  "legend_what": "¿Qué es este número?",
+  "money_donate": "Donar",
+  "money_donate_title": "Dona para que {brand} siga gratis (abre Stripe)",
+  "page_all_places": "Todos los lugares",
+  "page_back_city": "Volver a la ciudad",
+  "page_search": "Busca en la ciudad",
+  "page_search_here": "Busca en la ciudad",
+  "page_search_label_here": "Busca en la ciudad",
+  "page_trail_label": "Ubicación",
+  "root_error_reload": "Recargar",
+  "root_error_title": "Algo falló al mostrar esta vista.",
+  "root_not_found_back": "Volver a la ciudad",
+  "root_not_found_title": "No hay nada en esta dirección.",
+  "search_ask": "Preguntar ⌘↵",
+  "search_ask_title": "Preguntar (⌘↵)",
+  "search_asking": "Preguntando…",
+  "search_brand_sr": ": datos públicos de la ciudad de Nueva York",
+  "search_compare": "Comparar",
+  "search_compare_label": "Comparar {address} con otra vivienda",
+  "search_deep": "A fondo",
+  "search_deep_title": "Análisis a fondo: varias vistas en un informe; tarda de 10 a 30 segundos (⌘⇧↵)",
+  "search_input_label": "Busca una dirección, un barrio o un código postal",
+  "search_link_copied": "Enlace copiado",
+  "search_my_area": "Mi zona",
+  "search_my_area_label": "Abrir el informe de mi ubicación",
+  "search_on_map": "En el mapa",
+  "search_placeholder": "Escribe una dirección, un barrio o un código postal",
+  "search_placeholder_here": "Escribe otra dirección, un barrio o un código postal",
+  "search_privacy": "Privacidad",
+  "search_share": "Compartir vista",
+  "search_updated": "Actualizado el {date}",
+  "search_which_one": "¿Cuál?",
+  "seo_city_map_title": "El mapa de Nueva York",
+  "seo_home_description": "Busca cualquier dirección, barrio o negocio, o pregunta con tus propias palabras. Infracciones, dueños, renta, delitos, 311, ratas, inundaciones, luz solar, trenes en tiempo real y reglas de estacionamiento, de más de 400 bases de datos de la ciudad.",
+  "seo_home_title": "Los registros públicos de Nueva York, en un solo mapa"
 }

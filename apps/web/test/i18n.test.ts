@@ -42,6 +42,13 @@ test("every language has every English message, nothing empty, and no placeholde
   }
 });
 
+test("message files stay sorted by key, so threads adding different areas merge cleanly", () => {
+  for (const l of settings.locales) {
+    const keys = Object.keys(load(l));
+    expect({ l, keys }).toEqual({ l, keys: [...keys].sort() });
+  }
+});
+
 test("English keeps the bare path and Spanish lives under /es", () => {
   expect(localPath("/b/1009720001", "en")).toBe("/b/1009720001");
   expect(localPath("/b/1009720001", "es")).toBe("/es/b/1009720001");
