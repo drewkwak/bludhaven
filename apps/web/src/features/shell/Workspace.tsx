@@ -86,6 +86,7 @@ import { goalsFor } from "../guide/goals";
 import { readHandoff, VIA, type Here } from "../../lib/handoff";
 import { aboutPage } from "../../lib/aboutPage";
 import { getLocale, intlLocale, localHref } from "../../lib/i18n";
+import { latestRefresh, refreshDay } from "../../lib/freshness";
 import { readerWords } from "../../lib/lang";
 import { m } from "../../paraglide/messages.js";
 const NetLots = lazy(() => import("../owners/NetLots").then((m) => ({ default: m.NetLots })));
@@ -1072,7 +1073,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     <div {...stylex.props(s.app, shut ? s.appShut : null, s.norail, level0 ? s.onelane : null, simple ? s.simple : null, guide ? s.guided : null)}>
       {waiting ? <div role="status" {...stylex.props(s.waiting)}>{handed ? m.app_searching_for({ q: handed }) : m.app_searching()}</div> : null}
       {guide ? <Guide onExplore={() => nav({ explore: true, lens: "amount" }, { push: true })} datasets={Object.keys(boot.root.datasets).length} goals={goalsFor(boot.root.datasets)}
-        updated={boot.datasets.rent?.refreshed_at ? new Date(boot.datasets.rent.refreshed_at).toLocaleDateString(intlLocale(), { month: "short", day: "numeric", timeZone: "America/New_York" }) : undefined} /> : null}
+        updated={((t) => (t ? refreshDay(t) : undefined))(latestRefresh(boot.root.datasets))} /> : null}
       <div {...stylex.props(guide ? s.gone : s.contents)}>
       {/* The first stop for a keyboard: past the command line and the map, straight to the numbers. */}
       <a href="#dossier" {...stylex.props(s.skip)}>{m.app_skip()}</a>

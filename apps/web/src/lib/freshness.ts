@@ -35,3 +35,15 @@ export function licenceText(licence: string): string {
   if (k) return m.app_licence_open({ portal: `${k[1]} Open Data` });
   return licence === "Public domain" ? m.app_licence_public() : licence;
 }
+
+/** When the app's data last changed: the newest publish of any dataset. One dataset's date (rent,
+ * rebuilt monthly) read as the whole app's and stayed days behind the daily refresh. */
+export function latestRefresh(datasets: Readonly<Record<string, { refreshed_at: string }>>): string | undefined {
+  const t = Object.values(datasets)
+    .map((d) => Date.parse(d.refreshed_at))
+    .filter((x) => Number.isFinite(x));
+  return t.length ? new Date(Math.max(...t)).toISOString() : undefined;
+}
+
+/** A refresh date as a short New York day, e.g. "Dec 2". */
+export const refreshDay = (iso: string) => fmt(Date.parse(iso), false);

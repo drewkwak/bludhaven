@@ -1,6 +1,7 @@
 // The command line: ask in plain words, see how the question was understood as one editable line.
 // The parse line is drawn from URL state, never from the question text, so changing the year,
 // lens or layers rewrites it at once. ⌘K focuses the query from anywhere.
+import { latestRefresh, refreshDay } from "../../lib/freshness";
 import { locateMe } from "../../lib/myLocation";
 import { keepTyped, typedAs } from "../../lib/typed";
 import { phrasebookFor, readerWords } from "../../lib/lang";
@@ -49,7 +50,7 @@ import { m } from "../../paraglide/messages.js";
 
 import { NOTE_EVENT, NOTE_INLINE } from "../../lib/searchNote";
 import { NoteText } from "./NoteText";
-import { getLocale, intlLocale, localHref } from "../../lib/i18n";
+import { getLocale, localHref } from "../../lib/i18n";
 
 
 const titled = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
@@ -288,7 +289,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     void submit(run).finally(() => onRan?.());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run, places]);
-  const refreshed = boot.datasets.rent?.refreshed_at;
+  const refreshed = latestRefresh(boot.root.datasets);
   // Donations (ADR 0030): one short link in the header, visible on every view once ASK_SUPPORT_URL is set.
   const chipIn = useMoney().chipIn;
   const chip = chipIn ? <a href={localHref(chipIn)} target="_blank" rel="noopener" title={donateTitle()} aria-label={donateTitle()} {...stylex.props(s.chip)}>{m.money_donate()}<span aria-hidden="true">&nbsp;↗</span></a> : null;
@@ -358,7 +359,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
       </div>
       <div {...stylex.props(s.meta)}>
         <span {...stylex.props(s.fresh)}>
-          {refreshed ? <>{m.search_updated({ date: new Date(refreshed).toLocaleDateString(intlLocale(), { month: "short", day: "numeric", timeZone: "America/New_York" }) })}<br /><a href={localHref("/privacy")} {...stylex.props(s.chg)}>{m.search_privacy()}</a></> : null}
+          {refreshed ? <>{m.search_updated({ date: refreshDay(refreshed) })}<br /><a href={localHref("/privacy")} {...stylex.props(s.chg)}>{m.search_privacy()}</a></> : null}
         </span>
         <span {...stylex.props(s.acts)}>
           {chip}
