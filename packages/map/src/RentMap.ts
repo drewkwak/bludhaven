@@ -1029,14 +1029,31 @@ export class RentMap {
         m.addLayer({ id: "hx-hov", type: "line", source: "hex", filter: ["==", ["id"], -1],
           paint: { "line-color": P.hover, "line-width": 2 } }, m.getLayer("hov") ? "hov" : undefined);
       m.setLayoutProperty("hx", "visibility", "visible");
+      this.edgesOverHex();
       m.setLayoutProperty("hx-hov", "visibility", "visible");
       m.setLayoutProperty("hx-sel", "visibility", "visible");
       // New cells, new ids: the old pick would point at another hexagon.
       this.pickHex(-1);
     } else if (m.getLayer("hx")) {
       for (const l of ["hx", "hx-hov", "hx-sel"]) if (m.getLayer(l)) m.setLayoutProperty(l, "visibility", "none");
+      this.edgesOverHex();
     }
     if (was !== on) this.areasUnder();
+  }
+
+  /**
+   * The area outlines ride over the hexagons: the grid ignores place lines, so without them a
+   * hexagon map has no neighborhoods or tracts to read it by. Under the picked and hovered cell.
+   */
+  private edgesOverHex() {
+    const m = this.map;
+    if (!m.getLayer("edges")) return;
+    if (m.getLayer("hx")) m.moveLayer("edges", m.getLayer("hx-sel") ? "hx-sel" : "hov");
+    // Over the cells the lines are light, so they read on the darkest and brightest hexagon alike;
+    // over the area fills they stay the water-colored hairline that separates neighbors.
+    m.setPaintProperty("edges", "line-color", this.hexOn ? P.boroughLine : P.water);
+    m.setPaintProperty("edges", "line-opacity", this.hexOn ? 0.45 : 1);
+    m.setPaintProperty("edges", "line-width", ["interpolate", ["linear"], ["zoom"], 10, this.hexOn ? 0.4 : 0.2, 14, this.hexOn ? 1.2 : 0.8]);
   }
 
   /** Outline one hexagon as picked; -1 clears it. */
@@ -1305,6 +1322,7 @@ export class RentMap {
     this.listHovered = null;
     this.addAreaLayers();
     for (const l of over) if (this.map.getLayer(l)) this.map.moveLayer(l, "hov");
+    this.edgesOverHex();
     const prev = this.states;
     this.states = new Map();
     this.setStates(prev);

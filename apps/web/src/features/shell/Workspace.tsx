@@ -142,6 +142,18 @@ function readTrail(q: string | undefined): Asked[] {
   }
 }
 
+/**
+ * The level an area id belongs to, read from its shape: a neighborhood code (BK0401), an 11-digit
+ * tract or a 5-digit ZIP. The map can draw one level's shapes while a dataset is read at another,
+ * so the clicked id decides its own kind; a mismatched pair would name a place that doesn't exist.
+ */
+export function idLevel(id: string, drawn: string): string {
+  if (/^[A-Z]{2}\d{4}$/.test(id)) return "nta";
+  if (/^\d{11}$/.test(id)) return "tract";
+  if (/^\d{5}$/.test(id)) return "zip";
+  return drawn;
+}
+
 export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot; search: ViewSearch; nav: Nav; handoff?: boolean }) {
   // A question asked from the guide opens as the answer on its own (simple, ADR 0029). Moving the
   // quiet map behind the guide is not a question, and "Explore the data" says which it wants.
@@ -255,7 +267,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       if (!id) return add ? undefined : nav({ sel: [], ...(search.query?.op === "profile" ? { query: undefined } : {}) }, { push: true });
       // Shift-click: add the area to a comparison (up to four), or take it out again.
       if (add && !id.startsWith("nycha:")) {
-        const key = `${shownLevel.current ?? r?.info.level ?? "tract"}:${id}`;
+        const key = `${idLevel(id, shownLevel.current ?? r?.info.level ?? "tract")}:${id}`;
         const same = search.sel.filter((x) => x.split(":")[0] === key.split(":")[0]);
         return nav({ sel: same.includes(key) ? same.filter((x) => x !== key) : [...same, key].slice(-4) }, { push: true });
       }
@@ -263,7 +275,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       // A searched tract is a new question: the view starts over at the tract level.
       if (question) nav({ ...question, level: "tract", sel: [`tract:${id}`] }, { push: true, fresh: true });
       else {
-        const lv = shownLevel.current ?? r?.info.level ?? "tract";
+        const lv = idLevel(id, shownLevel.current ?? r?.info.level ?? "tract");
         // An open profile follows the selection: "this tract" is whichever tract is picked. Any other
         // panel answered a question about other places, so a click on the map moves the subject to
         // the clicked place and the panel goes with it, rather than describing something else.
@@ -927,6 +939,16 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     if (search.simple && search.q && !lotAnswer) setSheetFull(false);
   }, [search.simple, search.q]);
   const selIndex = useMemo(() => (sel && fr ? fr.ids.indexOf(sel.id) : -1), [sel?.id, fr]);
+  // A link naming a place at another level than the view's (a neighborhood on a tract view), or
+  // under the wrong kind (tract:BK0401): the view moves to the place's own level, as a click does,
+  // so the panel can read the place.
+  const one = search.sel.length === 1 && sel && (sel.kind === "tract" || sel.kind === "nta" || sel.kind === "zip") ? sel : undefined;
+  useEffect(() => {
+    if (!one || !r) return;
+    const kind = idLevel(one.id, one.kind) as "tract" | "nta" | "zip";
+    if (kind !== one.kind) nav({ sel: [`${kind}:${one.id}`], level: kind });
+    else if (kind !== search.level) nav({ level: kind });
+  }, [one?.kind, one?.id, search.level, !!r]);
 
   // The rail can be hidden for more map: its button, or the \ key anywhere but a text field.
   // The answer on its own (ADR 0029): no rail, no chips, no timeline; the answer first on a phone.
