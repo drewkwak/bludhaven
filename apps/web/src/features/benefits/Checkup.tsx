@@ -337,14 +337,14 @@ export function Checkup() {
         </div>
         <div {...stylex.props(s.tableWrap)}>
           <table {...stylex.props(s.table)}>
-            <colgroup>
+            <colgroup {...stylex.props(s.colgroup)}>
               <col {...stylex.props(s.cProgram)} />
               <col {...stylex.props(s.cWhat)} />
               <col {...stylex.props(s.cWhy)} />
               <col {...stylex.props(s.cStatus)} />
               <col {...stylex.props(s.cApply)} />
             </colgroup>
-            <thead>
+            <thead {...stylex.props(s.thead)}>
               <tr>
                 <th {...stylex.props(s.th, s.first)}>{m.benefits_col_program()}</th>
                 <th {...stylex.props(s.th, s.deskOnly)}>{m.benefits_col_what()}</th>
@@ -412,8 +412,8 @@ function Group({ label, tone, rows, onAsk, folded = false }: {
   const [open, setOpen] = useState(!folded);
   if (!rows.length) return null;
   return (
-    <tbody>
-      <tr>
+    <tbody {...stylex.props(s.tbody)}>
+      <tr {...stylex.props(s.groupTr)}>
         <td colSpan={5} {...stylex.props(s.groupCell)}>
           <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} {...stylex.props(s.groupBtn)}>
             <span {...stylex.props(s.dot, tone ?? s.plainBg)} />
@@ -503,7 +503,7 @@ function Choices<T>({ options, onPick, onSkip }: { options: [T, () => string][];
   useKeys((i) => options[i] && onPick(options[i][0]), onSkip);
   return (
     <>
-      <div {...stylex.props(s.ruleTop)}>
+      <div {...stylex.props(s.stack)}>
         {options.map(([v, label], i) => (
           <button key={String(v)} type="button" onClick={() => onPick(v)} {...stylex.props(s.option)}>
             <kbd {...stylex.props(s.key)}>{i + 1}</kbd>
@@ -565,7 +565,14 @@ function People({ h, onDone, onSkip }: { h: Household; onDone: (h: Household) =>
       <div {...stylex.props(s.ruleTop)}>
         {people.map((p, i) => (
           <div key={i} {...stylex.props(s.person)}>
-            <span>{relName(p)}</span>
+            <span {...stylex.props(s.personName)}>
+              {relName(p)}
+              {p.rel !== "self" && (
+                <button type="button" onClick={() => setPeople(people.filter((_, j) => j !== i))} {...stylex.props(s.textBtn, s.remove)}>
+                  {m.benefits_remove()}
+                </button>
+              )}
+            </span>
             <input
               autoFocus={i === people.length - 1}
               inputMode="numeric"
@@ -576,16 +583,13 @@ function People({ h, onDone, onSkip }: { h: Household; onDone: (h: Household) =>
               onChange={(e) => setPeople(people.map((q, j) => (j === i ? { ...q, text: e.target.value } : q)))}
               {...stylex.props(s.ageInput)}
             />
-            {p.rel === "self" ? <span /> : (
-              <button type="button" aria-label={m.benefits_remove()} onClick={() => setPeople(people.filter((_, j) => j !== i))} {...stylex.props(s.textBtn, s.remove)}>
-                ×
-              </button>
-            )}
           </div>
         ))}
+      </div>
+      <div {...stylex.props(s.addRow)}>
         {REL_ADD.map(([rel, label]) => (
           <button key={rel} type="button" onClick={() => setPeople([...people, { rel, text: "" }])} {...stylex.props(s.option, s.add)}>
-            + {m.benefits_add_person({ who: label().toLowerCase() })}
+            + {label()}
           </button>
         ))}
       </div>
@@ -636,11 +640,15 @@ const s = stylex.create({
   q: { fontSize: t.xl, fontWeight: t.w500, letterSpacing: t.trackTitle, lineHeight: t.lhTight, margin: 0, color: color.fg, textWrap: "balance" },
   hint: { fontSize: t.sm, color: color.fg3, marginBlock: `${space.s1} 0` },
   ruleTop: { borderTopWidth: layout.hairline, borderTopStyle: "solid", borderTopColor: color.rule, marginTop: space.s4 },
+  stack: { display: "flex", flexDirection: "column", gap: space.s2, marginTop: space.s4 },
   option: {
-    ...bare, ...hair, display: "flex", alignItems: "center", gap: space.s3, width: "100%", minHeight: { default: "48px", [media.phone]: "56px" },
-    paddingInline: space.s1, color: color.fg, fontSize: t.lg, textAlign: "left", backgroundColor: hover,
+    ...bare, display: "flex", alignItems: "center", gap: space.s3, width: "100%", minHeight: { default: "48px", [media.phone]: "56px" },
+    paddingInline: space.s3, borderWidth: shape.border, borderStyle: "solid", borderColor: { default: color.rule2, ":hover": color.fg3 },
+    backgroundColor: color.raise, color: color.fg, fontSize: t.lg, textAlign: "left",
+    transform: { default: null, ":active": "scale(0.99)" },
   },
-  add: { fontSize: t.md, color: color.fg2, minHeight: { default: layout.touch, [media.phone]: layout.touch } },
+  addRow: { display: "grid", gridTemplateColumns: { default: "repeat(3, minmax(0, 1fr))", [media.phone]: "minmax(0, 1fr)" }, gap: space.s2, marginTop: space.s3 },
+  add: { fontSize: t.md, minHeight: layout.touch, justifyContent: { default: "center", [media.phone]: "flex-start" }, backgroundColor: "transparent", color: color.fg2 },
   key: {
     display: { default: "grid", [media.phone]: "none" }, placeItems: "center", width: "20px", height: "20px", flex: "none",
     borderWidth: shape.border, borderStyle: "solid", borderColor: color.rule2, color: color.fg3, fontSize: t.xs, fontFamily: t.family,
@@ -665,13 +673,14 @@ const s = stylex.create({
     ...bare, flex: 1, minHeight: "44px", paddingInline: space.s4, borderWidth: shape.border, borderStyle: "solid", borderColor: color.rule2,
     color: color.fg, fontSize: t.md, backgroundColor: hover,
   },
-  person: { display: "grid", gridTemplateColumns: `1fr 88px ${layout.touch}`, alignItems: "center", gap: space.s2, minHeight: "52px", ...hair, color: color.fg, fontSize: t.lg },
+  personName: { display: "flex", alignItems: "center", gap: space.s3, minWidth: 0 },
+  person: { display: "grid", gridTemplateColumns: "1fr 88px", alignItems: "center", gap: space.s2, minHeight: "52px", ...hair, color: color.fg, fontSize: t.lg },
   ageInput: {
     height: "36px", width: "88px", paddingInline: space.s2, borderWidth: shape.border, borderStyle: "solid", borderColor: color.rule2,
     backgroundColor: color.void, color: color.fg, fontSize: t.touchInput, fontFamily: t.family, textAlign: "right",
     fontVariantNumeric: "tabular-nums", ...focus,
   },
-  remove: { fontSize: t.lg, width: layout.touch },
+  remove: { fontSize: t.sm, textDecorationLine: "underline", textUnderlineOffset: "3px" },
   answers: { marginTop: space.s8 },
   kv: { display: "grid", gridTemplateColumns: "110px 1fr auto", alignItems: "center", gap: space.s2, minHeight: { default: "36px", [media.phone]: layout.touch }, ...hair, fontSize: t.sm, color: color.fg },
   faint: { color: color.fg3 },
@@ -717,7 +726,11 @@ const s = stylex.create({
     "::after": { content: '""', position: "absolute", left: 0, right: 0, bottom: "-1px", height: "1px", backgroundColor: color.fg },
   },
   tableWrap: { flex: 1, overflowY: "auto", minHeight: 0 },
-  table: { width: "100%", borderCollapse: "collapse", fontSize: t.md, tableLayout: "fixed" },
+  table: { width: "100%", borderCollapse: "collapse", fontSize: t.md, tableLayout: "fixed", display: { default: null, [media.phone]: "block" } },
+  thead: { display: { default: null, [media.phone]: "none" } },
+  colgroup: { display: { default: null, [media.phone]: "none" } },
+  tbody: { display: { default: null, [media.phone]: "block" } },
+  groupTr: { display: { default: null, [media.phone]: "block" } },
   cProgram: { width: { default: "21%", [media.phone]: "auto" } },
   cWhat: { width: { default: "22%", [media.phone]: "0" } },
   cWhy: { width: { default: "31%", [media.phone]: "0" } },
@@ -730,15 +743,19 @@ const s = stylex.create({
   first: { paddingLeft: { default: space.s6, [media.phone]: space.s4 } },
   last: { paddingRight: { default: space.s6, [media.phone]: space.s4 } },
   right: { textAlign: "right" },
-  groupCell: { padding: 0, backgroundColor: color.panel, ...hair },
+  groupCell: { padding: 0, backgroundColor: color.panel, display: { default: null, [media.phone]: "block" }, ...hair },
   groupBtn: {
     ...bare, display: "flex", alignItems: "center", gap: space.s2, width: "100%", height: "32px",
     paddingInline: { default: space.s6, [media.phone]: space.s4 }, color: color.fg3,
     fontSize: t.xs, fontWeight: t.w500, letterSpacing: "0.08em", textTransform: "uppercase",
   },
   dot: { width: "8px", height: "8px", flex: "none" },
-  tr: { backgroundColor: hover },
-  td: { height: { default: "40px", [media.phone]: null }, paddingBlock: { default: 0, [media.phone]: space.s3 }, paddingInline: space.s3, ...hair, whiteSpace: { default: "nowrap", [media.phone]: "normal" }, overflow: "hidden", textOverflow: "ellipsis", color: color.fg },
+  tr: {
+    backgroundColor: hover,
+    display: { default: null, [media.phone]: "grid" }, gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "center", ...hair,
+  },
+  td: { height: { default: "40px", [media.phone]: "auto" }, paddingBlock: { default: 0, [media.phone]: space.s3 }, paddingInline: space.s3,
+    borderBottomWidth: { default: layout.hairline, [media.phone]: 0 }, borderBottomStyle: "solid", borderBottomColor: color.rule, whiteSpace: { default: "nowrap", [media.phone]: "normal" }, overflow: "hidden", textOverflow: "ellipsis", color: color.fg },
   name: { fontWeight: t.w500, fontSize: { default: t.md, [media.phone]: t.lg } },
   sub: { fontSize: t.sm, color: color.fg3, marginTop: space.s0 },
   why: { color: color.fg2, fontVariantNumeric: "tabular-nums" },
