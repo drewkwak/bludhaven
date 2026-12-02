@@ -5,6 +5,7 @@
 // beat, so a search that lands at once never flashes it. Reduced motion: the still mark.
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -134,8 +135,10 @@ const s = stylex.create({
     animationTimingFunction: motion.easeOut,
     animationFillMode: "both",
   },
-  // The working line along the top edge, as the answer panel shows while it asks.
+  // The working line along the top edge, as the answer panel shows while it asks. With reduced
+  // motion it would stand still at the left edge, so it goes.
   line: {
+    display: { default: "block", [media.reduced]: "none" },
     position: "absolute",
     top: 0,
     left: 0,
