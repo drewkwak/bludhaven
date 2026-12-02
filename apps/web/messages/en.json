@@ -545,6 +545,966 @@
   "app_word_what_period": "{what}, {period}",
   "app_word_with_cat": "{name} ({cat})",
   "app_zip_named": "ZIP {zip}",
+  "bld_a_building": "a building",
+  "bld_also": "Also {list}",
+  "bld_and_more": "and {n} more",
+  "bld_apt_sale_condo": "One condo apartment, from the city's sales list, not the whole building",
+  "bld_apt_sale_coop": "One co-op apartment's shares, from the city's sales list, not the whole building",
+  "bld_apt_sales_sub": "{avg} on average, {total} in all; from the city's sales list",
+  "bld_around": "Most active nearby",
+  "bld_around_aside": "this tract, 36 months",
+  "bld_around_cap": "Lots in the same census tract with the most housing code violations, then the most records of any kind, in the last 36 months.",
+  "bld_at_glance": "At a glance",
+  "bld_back": "Back",
+  "bld_band_higher": "{place} is {p}% higher",
+  "bld_band_lower": "{place} is {p}% lower",
+  "bld_band_same": "{place} is about the same",
+  "bld_band_slider": "Rent by five-year estimate",
+  "bld_band_value": "{period}: {v}",
+  "bld_band_value_moe": "{period}: {v} plus or minus {moe}",
+  "bld_bbl_title": "The city's borough, block and lot number for this property (BBL)",
+  "bld_bed_from": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "From the owner's yearly bedbug report to the city ({n} report on file)",
+        "countPlural=*": "From the owner's yearly bedbug report to the city ({n} reports on file)"
+      }
+    }
+  ],
+  "bld_bed_must": "Buildings with three or more homes must file each year",
+  "bld_bed_no_filing": "No filing",
+  "bld_bed_none": "None reported, {month}",
+  "bld_bed_units": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input month",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} unit reported, {month}",
+        "countPlural=*": "{n} units reported, {month}"
+      }
+    }
+  ],
+  "bld_better": "Better nearby",
+  "bld_better_below": "The ones below have no open hazardous violations, no rats in three years and at most half its violations per home. Here: {here} per 100 homes in three years.",
+  "bld_better_row": "{min} min · {per100} per 100 homes",
+  "bld_better_stab": "rent-stabilized",
+  "bld_better_vs_hazards": "This building has more open hazardous violations than {pct}% of the {peers} similar buildings within a 10-minute walk.",
+  "bld_better_vs_rate": "This building has more violations per home than {pct}% of the {peers} similar buildings within a 10-minute walk.",
+  "bld_block": "On this block",
+  "bld_block_aside": "block {n}",
+  "bld_card_aside": "public records, this lot",
+  "bld_card_title": "Report card",
+  "bld_class_a": "Non-hazardous",
+  "bld_class_b": "Hazardous",
+  "bld_class_c": "Immediately hazardous",
+  "bld_class_i": "Order",
+  "bld_class_other": "Class {c}",
+  "bld_close": "Close",
+  "bld_close_named": "Close {name}",
+  "bld_compare": "Compare with another home",
+  "bld_connected_records": "Connected records",
+  "bld_data": "Data",
+  "bld_data_caption": "Building files rebuilt {date}. Every number here is a count of public records; nothing is estimated except rent.",
+  "bld_data_lots": "Lots in the city",
+  "bld_data_types": "Record types loaded",
+  "bld_day_dec": "Dec 21",
+  "bld_day_dec_note": "shortest day",
+  "bld_day_jun": "Jun 21",
+  "bld_day_jun_note": "longest day",
+  "bld_day_mar": "Mar 20",
+  "bld_day_mar_note": "equinox",
+  "bld_day_today": "Today",
+  "bld_deed_part": "for part of the property",
+  "bld_deed_partial": "Far too low for the whole building: likely a partial share or a transfer between related companies",
+  "bld_deed_records": "From the city's property records",
+  "bld_deed_with": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "together with {n} other property",
+        "countPlural=*": "together with {n} other properties"
+      }
+    }
+  ],
+  "bld_details": "Details",
+  "bld_dob_job": "DOB job {job}",
+  "bld_dollars": "{year} dollars",
+  "bld_err_bad": "That is not a tax lot number",
+  "bld_err_bad_body": "A BBL is ten digits: borough, five-digit block, four-digit lot, like 1-00835-0041. \"{bbl}\" is not one.",
+  "bld_err_data": "Building pages are not built yet",
+  "bld_err_data_body": "This server has no building files. Run bun pipeline buildings:build, then reload.",
+  "bld_err_lot": "No tax lot with this number",
+  "bld_err_lot_body": "Lot {bbl} is not in the city's tax lot file or in any record we load. It may have been merged or renumbered.",
+  "bld_err_read": "This building could not be read",
+  "bld_everything": "Everything about this building",
+  "bld_expand": "Expand",
+  "bld_fact_built": "Built",
+  "bld_fact_class": "Class",
+  "bld_fact_floors": "Floors",
+  "bld_fact_homes": "Homes",
+  "bld_fact_units": "All units",
+  "bld_fact_zip": "ZIP",
+  "bld_facts_bedbug": "Bedbug filings are the owner's own yearly report to HPD.",
+  "bld_facts_class": "Class {c} is the city's code for {kind}",
+  "bld_facts_label": "Tax lot facts",
+  "bld_facts_open": "Open violations are housing code violations from the city's housing agency (HPD) not yet closed; closed means HPD recorded the fix.",
+  "bld_facts_open_date": "Open violations are housing code violations from the city's housing agency (HPD) not yet closed, as of {date}; closed means HPD recorded the fix.",
+  "bld_facts_rodent": "Rat visits are the Health Department's initial and follow-up inspections.",
+  "bld_facts_source": "From the city's tax lot file (PLUTO). Homes are residential units; all units include stores and offices.",
+  "bld_facts_source_date": "From the city's tax lot file (PLUTO, {date}). Homes are residential units; all units include stores and offices.",
+  "bld_fixed_all_closed": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "All {n} on file are closed",
+        "countPlural=*": "All {n} on file are closed"
+      }
+    }
+  ],
+  "bld_fixed_closed_of": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input all",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} of {all} on file are closed",
+        "countPlural=*": "{n} of {all} on file are closed"
+      }
+    }
+  ],
+  "bld_fixed_how": "The city's housing agency (HPD) closes one when it records the fix",
+  "bld_fixed_none_issued": "None issued in the years this page covers",
+  "bld_fixed_none_open": "None open",
+  "bld_fixed_not_hpd": "Not in HPD's records",
+  "bld_fixed_nycha": "Public housing repairs are NYCHA's; HPD doesn't inspect here",
+  "bld_floor_ground": "the ground floor",
+  "bld_floor_n": "floor {n}",
+  "bld_floors": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} floor",
+        "countPlural=*": "{n} floors"
+      }
+    }
+  ],
+  "bld_focus": "What you clicked",
+  "bld_focus_all": "Show every record type",
+  "bld_focus_all_since": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input month",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "All {n} since {month}, from NYC Open Data.",
+        "countPlural=*": "All {n} since {month}, from NYC Open Data."
+      }
+    }
+  ],
+  "bld_focus_aria": "What you clicked: {label}",
+  "bld_focus_class_c": "Immediately hazardous housing code violations (class C)",
+  "bld_focus_line": "{head} at this building in the twelve months to {month}.",
+  "bld_focus_line_total": "{head} at this building in the twelve months to {month}, {total} since 2010.",
+  "bld_focus_months": "By month, newest first",
+  "bld_focus_newest": "{label}, newest first",
+  "bld_focus_newest_of": "The newest {n} of {total} since {month}, from NYC Open Data.",
+  "bld_focus_none": "No named records on file since {month}.",
+  "bld_focus_open": "The ones still open are listed by name under {link}.",
+  "bld_focus_reading": "Reading the records…",
+  "bld_focus_record": "Record",
+  "bld_focus_show_all": "Show all {n}",
+  "bld_glance_311": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} 311 calls this year",
+        "countPlural=*": "{n} 311 calls this year"
+      }
+    }
+  ],
+  "bld_glance_area_rent": "Area median {usd} a month",
+  "bld_glance_built": "Built {year}",
+  "bld_glance_cleaning": "Street cleaning out front",
+  "bld_glance_network": "{buildings} buildings, {homes} homes",
+  "bld_glance_no_rats": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "No rats found on {n} inspection in 3 years",
+        "countPlural=*": "No rats found on {n} inspections in 3 years"
+      }
+    }
+  ],
+  "bld_glance_stab": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} rent-stabilized home",
+        "countPlural=*": "{n} rent-stabilized homes"
+      }
+    }
+  ],
+  "bld_group_building": "Building",
+  "bld_group_landlord": "Landlord",
+  "bld_group_nothing": "Nothing flagged",
+  "bld_group_pests": "Pests · flood",
+  "bld_group_rent": "Rent",
+  "bld_group_street": "Street · block",
+  "bld_group_transit": "Getting around",
+  "bld_homes": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} home",
+        "countPlural=*": "{n} homes"
+      }
+    }
+  ],
+  "bld_homes_count": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} homes",
+        "countPlural=*": "{n} homes"
+      }
+    }
+  ],
+  "bld_inside": "Inside",
+  "bld_issued": "issued {month}",
+  "bld_key_drag": "Drag to turn",
+  "bld_key_drag_tap": "Drag to turn · tap a neighbor to open it",
+  "bld_key_neighbors": "Neighbors",
+  "bld_key_outlines": "Outlines and heights: NYC Open Data",
+  "bld_key_planned": "Planned",
+  "bld_key_same_block": "Same block",
+  "bld_key_shadow": "Dark ground is shadow",
+  "bld_key_sun_taken": "Sun it would take",
+  "bld_key_this_lot": "This lot",
+  "bld_key_wall_sun": "Wall in direct sun",
+  "bld_lane_title": "{plain} ({label} in the city's data)",
+  "bld_lede_built": "Built in {year}, {article} {kind}",
+  "bld_lede_floors": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": " on {n} floor",
+        "countPlural=*": " on {n} floors"
+      }
+    }
+  ],
+  "bld_lede_homes": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": " with {n} home",
+        "countPlural=*": " with {n} homes"
+      }
+    }
+  ],
+  "bld_lede_item": "{n} {what}",
+  "bld_lede_item_hazard": "{n} {what} ({hazard} immediately hazardous)",
+  "bld_lede_kind": "{article} {kind}",
+  "bld_lede_kinds": ", among {n} kinds of record",
+  "bld_lede_lot": "{kind}{homes}{floors}{owner}.",
+  "bld_lede_none": "No housing or building records were filed here in the twelve months to {month}.",
+  "bld_lede_owner": ", owned by {owner}",
+  "bld_lede_owner_more": [
+    {
+      "declarations": [
+        "input count",
+        "input owner",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": ", owned by {owner}, who owns {n} other lot in the city",
+        "countPlural=*": ", owned by {owner}, who owns {n} other lots in the city"
+      }
+    }
+  ],
+  "bld_lede_owner_network": ", owned by {owner}, part of a landlord network of {lots}",
+  "bld_lede_recent": "In the twelve months to {month}, {list}{more}.",
+  "bld_life": "Life of the building",
+  "bld_life_ahead": "{year}, ahead",
+  "bld_life_cap": "Deeds and loans from the city's property records (ACRIS) since 2003. A deed's amount isn't always a sale price: lenders and restructurings record deeds too.",
+  "bld_life_cap_loans": "Deeds and loans from the city's property records (ACRIS) since 2003; the newest of {loans} loan papers shown. A deed's amount isn't always a sale price: lenders and restructurings record deeds too.",
+  "bld_life_cap_through": "Deeds and loans from the city's property records (ACRIS) since 2003, through {through}. A deed's amount isn't always a sale price: lenders and restructurings record deeds too.",
+  "bld_life_cap_through_loans": "Deeds and loans from the city's property records (ACRIS) since 2003, through {through}; the newest of {loans} loan papers shown. A deed's amount isn't always a sale price: lenders and restructurings record deeds too.",
+  "bld_life_see": "See the property records",
+  "bld_list_many": "{rest} and {last}",
+  "bld_list_sep": ", ",
+  "bld_list_two": "{a} and {b}",
+  "bld_listed_as": "Tax lot listed as {listed}",
+  "bld_listed_as_after": "{typed} · tax lot listed as {listed}",
+  "bld_loss_minutes": "about {n} minutes",
+  "bld_lot_title": "Lot {bbl}",
+  "bld_lots": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} lot",
+        "countPlural=*": "{n} lots"
+      }
+    }
+  ],
+  "bld_map": "Map",
+  "bld_map_alt": "Street map: {title} and the other lots on its block",
+  "bld_map_failed": "The street map could not be drawn.",
+  "bld_map_pending": "The street map appears once the basemap is published.",
+  "bld_mark_deed": "deed",
+  "bld_n_of": "{a} of {b}",
+  "bld_nearest_station": "{station} is the nearest station.",
+  "bld_net_how": "How this building is linked",
+  "bld_net_named": "The network is named after the owner on most of its lots, {link}, and holds {n} homes in all.",
+  "bld_net_noname": "The {link} has no company name on file and holds {n} homes in all.",
+  "bld_net_one_of": [
+    {
+      "declarations": [
+        "input count",
+        "input owner",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "This building's owner, {owner}, is one of {n} owner names that HPD filings tie together.",
+        "countPlural=*": "This building's owner, {owner}, is one of {n} owner names that HPD filings tie together."
+      }
+    }
+  ],
+  "bld_net_owns": "{link} owns {n} homes.",
+  "bld_net_owns_names": "{link} owns {n} homes under {k} owner names.",
+  "bld_net_see": "See its buildings",
+  "bld_net_word": "network",
+  "bld_network": "Landlord network",
+  "bld_network_cap": "Grouped from HPD registrations: owners that share a name, a business address or a head officer. People's names are used only as hidden keys, never shown. One- and two-family homes are never included. A link can be wrong; the network page shows the evidence for each lot.",
+  "bld_network_every": "Every lot and its evidence",
+  "bld_new_question": "New question",
+  "bld_no_price": "no price",
+  "bld_no_station": "No subway station is near enough to walk.",
+  "bld_not_loaded": "not loaded",
+  "bld_nycha": "Public housing, run by the city's Housing Authority (NYCHA).",
+  "bld_nycha_body": "Rent is about 30% of household income, and repairs go to NYCHA (the MyNYCHA app or 718-707-7771), not 311, so the city's records below show only part of what goes wrong.",
+  "bld_open": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} open",
+        "countPlural=*": "{n} open"
+      }
+    }
+  ],
+  "bld_open_hazard": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input c",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} open · {c} immediately hazardous",
+        "countPlural=*": "{n} open · {c} immediately hazardous"
+      }
+    }
+  ],
+  "bld_open_tract": "Open the tract on the map",
+  "bld_or_more": "{v} or more",
+  "bld_orders": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} order, not hazards",
+        "countPlural=*": "{n} orders, not hazards"
+      }
+    }
+  ],
+  "bld_own_owns": [
+    {
+      "declarations": [
+        "input count",
+        "input owner",
+        "input n",
+        "input lots",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{owner} owns {n} home on {lots} in the city.",
+        "countPlural=*": "{owner} owns {n} homes on {lots} in the city."
+      }
+    }
+  ],
+  "bld_owner_group": "Owner of record {owner}, part of a {group}",
+  "bld_owner_group_link": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "landlord group of {n} buildings",
+        "countPlural=*": "landlord group of {n} buildings"
+      }
+    }
+  ],
+  "bld_owner_no_other": "No other lots under this name.",
+  "bld_owner_none": "No owner on file.",
+  "bld_owner_not_loaded": "Owners are not loaded in this build.",
+  "bld_owner_not_shown": "Not shown.",
+  "bld_owner_owns": "Owns {lots} lots and {homes} homes under this name",
+  "bld_owner_record": "Owner of record {owner}",
+  "bld_owner_small": "Owner not shown for one- and two-family homes",
+  "bld_pact": "Public housing, managed by a private company for NYCHA (PACT).",
+  "bld_panmap_aria": "{alt}. Drag to move, scroll or pinch to zoom; arrow keys and + and − work too.",
+  "bld_per_home": "{usd} a home",
+  "bld_permit_issued": "Permit issued {date}",
+  "bld_pests_empty": "No rats, bedbugs or flood risk stand out in the city's records for this building.",
+  "bld_plan_approved": "A {stories}-story building has approved plans, {dist} m to the {side}.",
+  "bld_plan_height": "{ft} ft.",
+  "bld_plan_height_at": "{ft} ft, at {address}.",
+  "bld_plan_loss": "Once it's up, it would cost {who} {lost} of direct sun on the shortest day{change}{every}.",
+  "bld_plan_loss_change": " ({to} instead of {from})",
+  "bld_plan_loss_every": ", and every floor would lose some",
+  "bld_plan_no_loss": "In winter it wouldn't cut the direct sun here.",
+  "bld_plan_permit": "A {stories}-story building has its permit, {dist} m to the {side}.",
+  "bld_plan_see": "See what it would take",
+  "bld_plan_the_building": "the building",
+  "bld_planned_nearby": "Planned nearby",
+  "bld_plans_approved": "Plans approved {date}, no permit yet",
+  "bld_q_apt_sale": "Last apartment sale",
+  "bld_q_apt_sales": "Last apartment sales",
+  "bld_q_bedbugs": "Bedbugs?",
+  "bld_q_deed": "Last deed",
+  "bld_q_fixed": "Violations fixed?",
+  "bld_q_landlord": "Who's the landlord?",
+  "bld_q_rats": "Rats?",
+  "bld_q_sold": "Last sold",
+  "bld_q_stab": "Rent-stabilized?",
+  "bld_ratio_none": "none",
+  "bld_ratio_none_title": "None, against the typical place",
+  "bld_ratio_same": "same",
+  "bld_ratio_same_title": "About the same as the typical place",
+  "bld_ratio_title": "{x} of the typical place",
+  "bld_rats_doh": "Health Department visits, 36 months",
+  "bld_rats_found": "Found on {r} of {n} visits",
+  "bld_rats_last": "Last found {month}",
+  "bld_rats_last_doh": "Last found {month}; Health Department, 36 months",
+  "bld_rats_no_doh": "No Health Department visit in 36 months",
+  "bld_rats_no_visits": "No visits",
+  "bld_rats_none": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "None on {n} visit",
+        "countPlural=*": "None on {n} visits"
+      }
+    }
+  ],
+  "bld_records": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} record",
+        "countPlural=*": "{n} records"
+      }
+    }
+  ],
+  "bld_rent_cap_band": "The band is the 90% margin of error; the dashed line is the neighborhood and the dotted line the typical tract in the city.",
+  "bld_rent_cap_below": "Below, the tract against all {n} tracts, on the map's color key.",
+  "bld_rent_cap_median": "Median gross rent in {tract}, all renter households, not this building.",
+  "bld_rent_cap_points": "Each point is a five-year ACS estimate, so neighboring points share years. Hollow points are top-coded.",
+  "bld_rent_impairing": "rent impairing (serious enough that tenants may be able to withhold rent)",
+  "bld_rent_lede": "{amount} a month{moe} in {period}.",
+  "bld_rent_lede_clear": "{amount} a month{moe} in {period}, {pct} since {base} after inflation.",
+  "bld_rent_lede_unclear": "{amount} a month{moe} in {period}, {pct} since {base} after inflation, which is within the margin of error, so not a clear change.",
+  "bld_rent_title": "Rent in this tract",
+  "bld_reset_view": "Reset view",
+  "bld_sale_part": "a deed for part of it, not the building's price",
+  "bld_sales": "Sales",
+  "bld_sales_aside": "{n} in the sales file",
+  "bld_sales_cap": "Sales the Department of Finance recorded with a price over $10,000. A sale of several lots shows its whole price on each one; two sales in one month show their total.",
+  "bld_sales_cap_life": "The timeline lists deeds from the property records, which this file can miss.",
+  "bld_sales_n": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} sales",
+        "countPlural=*": "{n} sales"
+      }
+    }
+  ],
+  "bld_same_owner": "Same owner",
+  "bld_same_owner_cap": "Lots whose owner of record is spelled the same way, {n} homes in all.",
+  "bld_same_owner_llc": "Different LLC names are joined only in landlord networks.",
+  "bld_same_owner_net": "The landlord network also joins different LLC names.",
+  "bld_school": "Zoned elementary school",
+  "bld_school_above": "above similar schools",
+  "bld_school_below": "below similar schools",
+  "bld_share": "Share",
+  "bld_share_text": "{title}: what the city's own records say about this building.",
+  "bld_small_owner": "One- and two-family homes are usually owned by a person, so their owner is not shown and they are not linked.",
+  "bld_sold_ago": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "This building sold a month ago",
+        "countPlural=*": "This building sold {n} months ago"
+      }
+    }
+  ],
+  "bld_sold_bill": "On the tax bill here: {n} stabilized in {year}.",
+  "bld_sold_bill_before": "On the tax bill here: {n} stabilized in {year}, {before} in {beforeYear}.",
+  "bld_sold_dob": [
+    {
+      "declarations": [
+        "input count",
+        "input month",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Since the sale in {month}, the Buildings Department has received {n} complaint about this building.",
+        "countPlural=*": "Since the sale in {month}, the Buildings Department has received {n} complaints about this building."
+      }
+    }
+  ],
+  "bld_sold_if_rent": "If you rent here",
+  "bld_sold_month": "{n} sales that month, in all",
+  "bld_sold_no_work": "No complaints about construction without a permit since the sale in {month}.",
+  "bld_sold_none": "No priced sale",
+  "bld_sold_odds": "Among rent-stabilized buildings bought from 2019 to 2022, {some} of those with construction complaints after the sale lost some stabilized apartments within two years, and {none} of those without. Of buildings that hadn't sold, {notSold} did.",
+  "bld_sold_odds_with": "Among rent-stabilized buildings bought from 2019 to 2022, {odds} of those with construction complaints after the sale lost some stabilized apartments within two years. Of buildings that hadn't sold, {notSold} did.",
+  "bld_sold_odds_without": "Among rent-stabilized buildings bought from 2019 to 2022, {odds} of those with no such complaints lost some stabilized apartments within two years. Of buildings that hadn't sold, {notSold} did.",
+  "bld_sold_pattern": "A pattern across thousands of sales, not a prediction for this one.",
+  "bld_sold_since": "Recorded deeds since 2003",
+  "bld_sold_step1": "Get your apartment's rent history",
+  "bld_sold_step1_d": "Free from the state (HCR, form REC-1): stabilized status and every rent on record.",
+  "bld_sold_step1_link": "HCR records",
+  "bld_sold_step2": "Report work without a permit",
+  "bld_sold_step2_d": "Occupied buildings need a permit and a tenant safety plan. Report to DOB online or via 311.",
+  "bld_sold_step2_link": "File a complaint",
+  "bld_sold_step3": "Get advice before you sign anything",
+  "bld_sold_step3_d": "Before a buyout, lease or move: 311, Tenant Helpline. Free.",
+  "bld_sold_this_month": "This building sold this month",
+  "bld_sold_times": "{x}× the {year} price",
+  "bld_sold_work": [
+    {
+      "declarations": [
+        "input count",
+        "input month",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Since the sale in {month}, the city has received {n} complaint about construction without a permit, after hours or past a stop-work order.",
+        "countPlural=*": "Since the sale in {month}, the city has received {n} complaints about construction without a permit, after hours or past a stop-work order."
+      }
+    }
+  ],
+  "bld_source": "Source: {source}.",
+  "bld_sources": "Sources: {sources}.",
+  "bld_stab_all": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "All {n} homes",
+        "countPlural=*": "All {n} homes"
+      }
+    }
+  ],
+  "bld_stab_aside": "{first} to {last} bills",
+  "bld_stab_bill": "{year} tax bill",
+  "bld_stab_bill_first": "{year} tax bill; {n} on its first bills, {peak}",
+  "bld_stab_bill_lists": "the bill lists {n}",
+  "bld_stab_bill_peak": "{year} tax bill; {n} in {peak}",
+  "bld_stab_cap_dof": "DOF tax bills",
+  "bld_stab_cap_means": "Rent-stabilized means the rent can only rise by what the city's Rent Guidelines Board allows each year, and the tenant can always renew the lease.",
+  "bld_stab_cap_units": "Units the owner reported as rent-stabilized on the lot's property tax bill each year. The dashed line is the homes on the lot today; a year with no bar had no bill on file.",
+  "bld_stab_key_all": "{all} homes rent-stabilized",
+  "bld_stab_key_all_n": "All {n}",
+  "bld_stab_key_bill": "{year} tax bill",
+  "bld_stab_key_lists": "(the bill lists {n})",
+  "bld_stab_key_none": "no bill on file",
+  "bld_stab_key_of": "of {n} homes today",
+  "bld_stab_key_some": "{n} rent-stabilized",
+  "bld_stab_none": "None on tax bills",
+  "bld_stab_slider": "Rent-stabilized units by tax bill year",
+  "bld_stab_some": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} homes",
+        "countPlural=*": "{n} homes"
+      }
+    }
+  ],
+  "bld_stab_some_of": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input of",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} of {of} homes",
+        "countPlural=*": "{n} of {of} homes"
+      }
+    }
+  ],
+  "bld_stab_title": "Rent-stabilized homes",
+  "bld_stab_units": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} rent-stabilized units",
+        "countPlural=*": "{n} rent-stabilized units"
+      }
+    }
+  ],
+  "bld_stage_view": "Stage view",
+  "bld_stand": "Higher than {p}% of {of}.",
+  "bld_stand_aria": "{name}: {value}, {pct} percentile of {n} {of}. Typical: {typical}.",
+  "bld_stand_change": "Change since {base}, after inflation",
+  "bld_stand_median": "Median rent, {period}",
+  "bld_stand_pctile": "{n} percentile",
+  "bld_stand_range": "Higher than {p}% of {of}. Within its margin of error it could sit anywhere from the {lo} to the {hi} percentile.",
+  "bld_stand_top": "Higher than {p}% of {of}, and likely higher: the estimate is at the survey's ceiling.",
+  "bld_stand_typical": "typical {v}",
+  "bld_stand_within": "The change itself is within its margin of error.",
+  "bld_still_open": "Still open",
+  "bld_strip_cap_agencies": "HPD is the city's housing agency and DOB its Department of Buildings; ECB violations are Buildings tickets judged at the city's hearings office.",
+  "bld_strip_cap_bright": "Brighter housing code marks are the most serious violations, the ones the city calls immediately hazardous (class C); brighter rat marks are inspections that found rats. Hatching is before a source starts.",
+  "bld_strip_cap_marks": "Every record filed against this lot, one mark per month; taller means more, on a square-root scale so a single record still shows.",
+  "bld_strip_cap_missing": "Not loaded in this build yet: {list}.",
+  "bld_strip_cap_sales": "Dashed lines are recorded sales.",
+  "bld_strip_cap_sources": "Sources: NYC Open Data (HPD; DOB; DOF, the Finance Department, for sales; DOHMH, the Health Department; city marshals for evictions; 311), through {month}.",
+  "bld_strip_choose_month": "{label}: choose a month",
+  "bld_strip_choose_year": "{label}: choose a year",
+  "bld_strip_hazard": "({n} immediately hazardous)",
+  "bld_strip_label": "Records filed against this lot by month",
+  "bld_strip_lane_all": "{label}: show every record type",
+  "bld_strip_lane_show": "{label}: show the records",
+  "bld_strip_none": "none",
+  "bld_strip_none_month": "No records this month.",
+  "bld_strip_none_year": "No records this year.",
+  "bld_strip_point_month": "Point at a month to read it.",
+  "bld_strip_point_year": "Point at a year to read it.",
+  "bld_strip_recent": "12 months",
+  "bld_strip_total": "Since 2010",
+  "bld_strip_vs_typical": "Against typical",
+  "bld_sub_nta": "neighborhood",
+  "bld_sub_tract": "census tract",
+  "bld_sun_about": "about {x}",
+  "bld_sun_about_hours": [
+    {
+      "declarations": [
+        "input count",
+        "input x",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "about {x} hour",
+        "countPlural=*": "about {x} hours"
+      }
+    }
+  ],
+  "bld_sun_across": "the sunniest wall of the lot's {n} buildings",
+  "bld_sun_afternoon": "mostly afternoon",
+  "bld_sun_all_day": "all day",
+  "bld_sun_almost_none": "almost none",
+  "bld_sun_by_floor": "Sun by floor",
+  "bld_sun_floors": "Top floor: {top} of direct sun, ground floor {ground}, of the {up} hours the sun is up.",
+  "bld_sun_hours": [
+    {
+      "declarations": [
+        "input count",
+        "input x",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{x} hour",
+        "countPlural=*": "{x} hours"
+      }
+    }
+  ],
+  "bld_sun_line_every": "{h} every floor{when}",
+  "bld_sun_line_floors": "{top} top floor{when} · {ground} ground",
+  "bld_sun_measured": "Measured at {at}.",
+  "bld_sun_morning": "mostly morning",
+  "bld_sun_none": "no direct sun",
+  "bld_sun_one": "It gets {h} of direct sun, of the {up} hours the sun is up.",
+  "bld_sun_see": "See the sun hour by hour, floor by floor",
+  "bld_sun_short_none": "none",
+  "bld_sun_shortest": "Dec 21, the shortest day",
+  "bld_sun_summer_floors": "On Jun 21, the longest day: {top} at the top and {ground} on the ground floor, of {up}.",
+  "bld_sun_summer_one": "On Jun 21, the longest day: {h} of {up}.",
+  "bld_sun_under_half": "under half an hour",
+  "bld_sun_v_fair": "Fair winter sun.",
+  "bld_sun_v_little": "Little direct sun in winter.",
+  "bld_sun_v_none": "Almost no direct sun in winter.",
+  "bld_sun_v_sunny": "Sunny, even in winter.",
+  "bld_sun_v_upper": "Sunny upstairs in winter, darker lower down.",
+  "bld_sun_working": "Working out the sun on each floor…",
+  "bld_sunlight": "Sunlight",
+  "bld_tax_lot": "Tax lot {bbl}",
+  "bld_this_answer": "This answer",
+  "bld_this_building": "This building",
+  "bld_this_place": "This place",
+  "bld_this_tract": "This tract",
+  "bld_this_tract_lower": "this tract",
+  "bld_tract_word": "Tract",
+  "bld_tract_word_lower": "tract",
+  "bld_tracts": "tracts",
+  "bld_view_plan": "Plan",
+  "bld_violations": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} violation",
+        "countPlural=*": "{n} violations"
+      }
+    }
+  ],
+  "bld_walk_to": "{min} min to {station}",
+  "bld_walk_to_routes": "{min} min to {station} ({routes})",
+  "bld_where_apt": "Apartment {apt}",
+  "bld_where_floor": "Floor {floor}",
+  "bld_winter_sun": "Winter sun:",
+  "bld_worst_of": [
+    {
+      "declarations": [
+        "input count",
+        "input k",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "the worst {k} of {n}",
+        "countPlural=*": "the worst {k} of {n}"
+      }
+    }
+  ],
+  "bld_worth": "Worth knowing",
+  "bld_worth_also": "Also found here: {list}",
+  "bld_worth_lot_lead": "Against buildings like it, beyond what this page answers:",
+  "bld_worth_note_lot": "Per home, vs similar-size, same-era buildings in the borough. Counts are records, not conditions: more inspections can mean more attention.",
+  "bld_worth_note_nta": "Per home (ACS housing units), vs every neighborhood in its borough. Counts are records, not conditions: more inspections can mean more attention.",
+  "bld_worth_note_tract": "Per home (ACS housing units), vs every tract in its borough. Counts are records, not conditions: more inspections can mean more attention.",
+  "bld_worth_note_zip": "Per home (ACS housing units), vs every ZIP code in its borough. Counts are records, not conditions: more inspections can mean more attention.",
+  "bld_worth_tract_lead": "About the tract around it, beyond what this page answers:",
+  "bld_years_range": "{first} to {last}",
+  "bld_zip_label": "ZIP {zip}",
+  "bld_zoom": "Zoom",
+  "bld_zoom_in": "Zoom in",
+  "bld_zoom_out": "Zoom out",
   "legend_all": "All",
   "legend_also": "Also on the map",
   "legend_amount_sub": "$ a month, {dollars}, {period}",

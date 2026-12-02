@@ -2,6 +2,7 @@
 import { formatBbl } from "@bludhaven/schema/building";
 import { prettyAddress } from "./format";
 import type { BuildingView, PlaceView } from "./types";
+import { m } from "../../paraglide/messages.js";
 
 /**
  * The name a building goes by, when it has one: an official landmark's (Empire State Building, QA-206),
@@ -11,7 +12,7 @@ export const lotName = (st: BuildingView["status"]) =>
   st?.landmark?.landmark?.trim() || st?.named?.name?.trim() || st?.complex?.name?.trim() || undefined;
 
 export function buildingTitle(v: BuildingView) {
-  return prettyAddress(v.lot.a) ?? `Lot ${formatBbl(v.bbl)}`;
+  return prettyAddress(v.lot.a) ?? m.bld_lot_title({ bbl: formatBbl(v.bbl) });
 }
 
 /**
@@ -20,9 +21,16 @@ export function buildingTitle(v: BuildingView) {
  */
 export function headerNames(named: string | undefined, typed: string | undefined, listedAs: string) {
   const title = named ?? typed ?? listedAs;
-  const under = named ? (typed ? `${typed} · tax lot listed as ${listedAs}` : listedAs) : typed ? `Tax lot listed as ${listedAs}` : null;
+  const under = named ? (typed ? m.bld_listed_as_after({ typed, listed: listedAs }) : listedAs) : typed ? m.bld_listed_as({ listed: listedAs }) : null;
   return { title, under };
 }
 
-export const placeTitle = (v: PlaceView) => (v.kind === "tract" ? v.name.replace("Census tract", "Tract") : v.name);
+/**
+ * A tract's name as the page writes it: the city's "Census tract 76" reads "Tract 76" ("Sector censal
+ * 76"), or "tract 76" inside a sentence.
+ */
+export const tractLabel = (name: string, inSentence = false) =>
+  name.replace("Census tract", inSentence ? m.bld_tract_word_lower() : m.bld_tract_word());
+
+export const placeTitle = (v: PlaceView) => (v.kind === "tract" ? tractLabel(v.name) : v.name);
 
