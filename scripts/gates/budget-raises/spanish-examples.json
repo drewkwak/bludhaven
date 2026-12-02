@@ -1,4 +1,9 @@
 {
-  "reason": "Spanish for the examples box, recents and page links on the start view (QA-359): the example descriptions now carry both languages. The per-language client split being built for ADR 0037 will take this back.",
-  "routes": { "/": { "js": 1, "total": 1 } }
+  "reason": "Spanish for the examples box, recents and page links on the start view (QA-359): the example descriptions now carry both languages.",
+  "routes": {
+    "/": {
+      "js": 1,
+      "total": 1
+    }
+  }
 }
