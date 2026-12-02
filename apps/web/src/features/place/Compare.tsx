@@ -17,6 +17,7 @@ import { pubJson } from "../../lib/pub";
 import type { Frame, Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { acsRentCap, districtRent, type DistrictRent, type PumsRentSet } from "./pumsRent";
+import { m as msg } from "../../paraglide/messages.js";
 
 // Loads on demand: Compare only shows after a second shift-click.
 const CompareTrend = lazy(() => import("./CompareTrend").then((m) => ({ default: m.CompareTrend })));
@@ -66,7 +67,7 @@ export function CompareDossier({ boot, r, fr, places, ids, nav }: {
     const tr = places?.tract[x.id];
     if (tr) return { title: tr[0].replace("Census tract", "Tract"), sub: places?.nta[tr[1]]?.[0] ?? tr[2] };
     if (places?.nta[x.id]) return { title: places.nta[x.id]![0], sub: places.nta[x.id]![1] };
-    return { title: x.kind === "zip" ? `ZIP ${x.id}` : x.id, sub: "" };
+    return { title: x.kind === "zip" ? msg.pl_zip({ id: x.id }) : x.id, sub: "" };
   };
   const idx = ids.map((x) => fr?.ids.indexOf(x.id) ?? -1);
   const area = (i: number) => (idx[i]! >= 0 && fr ? fr.areas[idx[i]!] : undefined);
@@ -97,8 +98,8 @@ export function CompareDossier({ boot, r, fr, places, ids, nav }: {
   return (
     <div>
       <div {...stylex.props(s.head)}>
-        <div {...stylex.props(s.ty)}>Compare <button type="button" onClick={() => nav({ sel: [] }, { push: true })} {...stylex.props(s.clear)}>Clear</button></div>
-        <p {...stylex.props(s.tip)}>Shift-click another area to add it, or a compared one to take it out.</p>
+        <div {...stylex.props(s.ty)}>{msg.pl_cmp_title()} <button type="button" onClick={() => nav({ sel: [] }, { push: true })} {...stylex.props(s.clear)}>{msg.pl_cmp_clear()}</button></div>
+        <p {...stylex.props(s.tip)}>{msg.pl_cmp_tip()}</p>
       </div>
       <div {...stylex.props(s.pad)}>
         {district.some((d) => d?.here.recent) ? (() => {
@@ -110,19 +111,19 @@ export function CompareDossier({ boot, r, fr, places, ids, nav }: {
           const clearGap = gap != null && Math.abs(gap) > Math.hypot(ca![1] ?? 0, cb![1] ?? 0);
           return (
             <>
-              <Intervals title={`Rent for renters who moved in within two years, by community district, ${district.find((d) => d)?.year ?? ""}`} fmt={(v) => usd(v)} rows={rows} />
-              {same ? <p {...stylex.props(s.verdict, s.unclear)}>Both are in the same community district, the finest area the uncapped figures cover.</p>
-                : gap != null ? <p {...stylex.props(s.verdict, !clearGap && s.unclear)}>{clearGap ? `${name(ids[1]!).title}'s district is ${usd(Math.abs(gap))} ${gap < 0 ? "lower" : "higher"}, beyond the combined margin of error.` : "No clear difference: within the margin of error."}</p> : null}
+              <Intervals title={msg.pl_cmp_district_title({ year: String(district.find((d) => d)?.year ?? "") })} fmt={(v) => usd(v)} rows={rows} />
+              {same ? <p {...stylex.props(s.verdict, s.unclear)}>{msg.pl_cmp_same_district()}</p>
+                : gap != null ? <p {...stylex.props(s.verdict, !clearGap && s.unclear)}>{clearGap ? (gap < 0 ? msg.pl_cmp_district_lower : msg.pl_cmp_district_higher)({ name: name(ids[1]!).title, gap: usd(Math.abs(gap)) }) : msg.pl_cmp_unclear_district()}</p> : null}
             </>
           );
         })() : null}
-        <Intervals title={`Median rent, ${per}`} fmt={(v) => usd(v)} rows={ids.map((x, i) => {
+        <Intervals title={msg.pl_area_median_rent({ period: per })} fmt={(v) => usd(v)} rows={ids.map((x, i) => {
           const a = area(i);
           return { id: x.id, name: name(x).title, v: a?.value ?? null, m: a?.moe ?? null, open: a?.top ?? false, text: a?.top ? `${usd(acsRentCap(r.year))}+` : undefined };
         })} />
-        {two && rentRow.diff ? <p {...stylex.props(s.verdict, !rentRow.clear && s.unclear)}>{rentRow.clear ? `${name(ids[1]!).title} is ${rentRow.diff.replace(/^[+−-]/, "")} ${rentRow.diff.startsWith("−") || rentRow.diff.startsWith("-") ? "lower" : "higher"}, beyond the combined margin of error.` : "No clear difference: the gap is smaller than the two margins of error combined."}</p> : null}
+        {two && rentRow.diff ? <p {...stylex.props(s.verdict, !rentRow.clear && s.unclear)}>{rentRow.clear ? (rentRow.diff.startsWith("−") || rentRow.diff.startsWith("-") ? msg.pl_cmp_lower : msg.pl_cmp_higher)({ name: name(ids[1]!).title, gap: rentRow.diff.replace(/^[+−-]/, "") }) : msg.pl_cmp_unclear()}</p> : null}
         {r.lens === "change" ? (
-          <Intervals title={`Rent change since ${r.info.entry.periods[r.from] ?? r.from}, after inflation`} fmt={(v) => pct(v, 0)} fmtM={(m) => `${Math.round(m)} pts`} zero rows={ids.map((x, i) => {
+          <Intervals title={msg.pl_area_change_since({ from: String(r.info.entry.periods[r.from] ?? r.from) })} fmt={(v) => pct(v, 0)} fmtM={(m) => msg.pl_cmp_pts({ n: String(Math.round(m)) })} zero rows={ids.map((x, i) => {
             const a = area(i);
             return { id: x.id, name: name(x).title, v: a?.change ?? null, m: a?.changeMoe ?? null, open: false, dashed: a?.change != null && !a.clear };
           })} />
@@ -134,7 +135,7 @@ export function CompareDossier({ boot, r, fr, places, ids, nav }: {
           <table {...stylex.props(s.table)}>
             <thead>
               <tr>
-                <th {...stylex.props(s.th, s.rowh, s.yr)}>Records</th>
+                <th {...stylex.props(s.th, s.rowh, s.yr)}>{msg.pl_lane_records()}</th>
                 {ids.map((x) => (
                   <th key={x.id} {...stylex.props(s.th)}>
                     <button type="button" onClick={() => nav({ sel: [`${x.kind}:${x.id}`] }, { push: true })} {...stylex.props(s.name)}>{name(x).title}</button>
@@ -160,9 +161,9 @@ export function CompareDossier({ boot, r, fr, places, ids, nav }: {
                       </td>
                     </tr>
                     <tr>
-                      <td {...stylex.props(s.td, s.rowh, s.yr)}>{year}{rated ? ` · per 1,000 ${per}` : ""}</td>
+                      <td {...stylex.props(s.td, s.rowh, s.yr)}>{rated ? (per === "homes" ? msg.pl_cmp_per_homes : msg.pl_cmp_per_residents)({ year: String(year ?? "") }) : year}</td>
                       {ns.map((n, i) => (
-                        <td key={i} {...stylex.props(s.td, s.v)} title={rated ? `${count(raw[i]!)} records` : undefined}>
+                        <td key={i} {...stylex.props(s.td, s.v)} title={rated ? msg.pl_cmp_records({ n: count(raw[i]!) }) : undefined}>
                           {rated ? (n < 10 ? n.toFixed(1) : count(Math.round(n))) : count(n)}
                           <i aria-hidden="true" {...stylex.props(s.cbar, n === top && ns.filter((x) => x === top).length === 1 && s.cbarTop)} style={{ width: `${(n / top) * 100}%` }} />
                         </td>
@@ -176,8 +177,11 @@ export function CompareDossier({ boot, r, fr, places, ids, nav }: {
         </div>
       ) : null}
       <p {...stylex.props(s.note)}>
-        Rent is the ACS 5-year median; the whisker is its 90% margin of error, and a hollow dot with a dashed whisker is a change within its margin. A difference smaller than the two margins combined is no clear difference.
-        {datasets.length ? ` Records are each dataset's latest full year in that area, per 1,000 homes (housing records) or residents (the rest), so a bigger place doesn't look worse for its size; a bar marks the highest in the row.${ids.some((x) => x.kind === "zip") ? " For ZIPs, tract datasets are summed over the tracts whose center is in the ZIP." : ""}` : ""}
+        {[
+          msg.pl_cmp_note(),
+          datasets.length ? msg.pl_cmp_note_records() : "",
+          datasets.length && ids.some((x) => x.kind === "zip") ? msg.pl_cmp_note_zip() : "",
+        ].filter(Boolean).join(" ")}
       </p>
     </div>
   );
@@ -200,7 +204,7 @@ function Intervals({ title, rows, fmt, fmtM = fmt, zero = false }: {
   lo -= pad; hi += pad;
   const X = (v: number) => `${((v - lo) / (hi - lo)) * 100}%`;
   return (
-    <figure {...stylex.props(s.iv)} aria-label={`${title}: ${have.map((r) => `${r.name} ${fmt(r.v!)}${r.m ? ` plus or minus ${fmt(r.m)}` : ""}`).join("; ")}`}>
+    <figure {...stylex.props(s.iv)} aria-label={`${title}: ${have.map((r) => (r.m ? msg.pl_cmp_iv_moe({ name: r.name, v: fmt(r.v!), m: fmt(r.m) }) : `${r.name} ${fmt(r.v!)}`)).join("; ")}`}>
       <figcaption {...stylex.props(s.ivTitle)}>{title}</figcaption>
       {rows.map((r) => (
         <div key={r.id} {...stylex.props(s.ivRow)}>
@@ -214,7 +218,7 @@ function Intervals({ title, rows, fmt, fmtM = fmt, zero = false }: {
               </>
             ) : null}
           </span>
-          <span {...stylex.props(s.ivVal)}>{r.text ?? (r.v != null ? fmt(r.v) : "no estimate")}{r.m && !r.text ? <span {...stylex.props(s.sub)}>± {fmtM(r.m)}</span> : null}</span>
+          <span {...stylex.props(s.ivVal)}>{r.text ?? (r.v != null ? fmt(r.v) : msg.pl_ctrend_no_estimate())}{r.m && !r.text ? <span {...stylex.props(s.sub)}>± {fmtM(r.m)}</span> : null}</span>
         </div>
       ))}
     </figure>

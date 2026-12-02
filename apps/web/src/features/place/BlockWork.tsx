@@ -18,17 +18,16 @@ import { laneHref } from "../dossier/links";
 import { useLotRing } from "./lotRing";
 import { pageLoad } from "../../lib/pageLoad";
 import { localHref } from "../../lib/i18n";
+import { m as msg } from "../../paraglide/messages.js";
 
 const MONTHS = 24;
 const NEXT_DOOR = 40;
 const COLS = "minmax(0,1fr) 64px 64px";
 const st = stylex.create({ end: { textAlign: "end" }, h: { margin: "14px 0 4px" }, kind: { color: color.fg2 }, wrap: { whiteSpace: "normal" } });
-const addr = (r: Pick<WorkRow, "a" | "bbl">) => (r.a ? titleCase(r.a) : `Lot ${formatBbl(r.bbl)}`);
-const plural = (n: number, one: string, many: string) => `${count(n)} ${n === 1 ? one : many}`;
-/** ", the largest a new building (2 → 7 stories): ..." when the projects set describes the lot's jobs. */
-const jobPhrase = (j: LotJobs | undefined) => (j ? `; the largest is ${article(j.kind)}${j.scale.length ? ` (${j.scale.join(", ")})` : ""}` : "");
-const article = (k: string) => `${/^[aeiou]/i.test(k) ? "an" : "a"} ${k.toLowerCase()}`;
-const away = (m: number | null) => (m == null ? "on the block" : m < NEXT_DOOR ? `next door, ${Math.round(m)} m` : `${Math.round(m / 5) * 5} m away`);
+const addr = (r: Pick<WorkRow, "a" | "bbl">) => (r.a ? titleCase(r.a) : msg.pl_lot_title({ bbl: formatBbl(r.bbl) }));
+/** "a new building (2 → 7 stories)" when the projects set describes the lot's largest job. */
+const jobWords = (j: LotJobs) => `${(/^[aeiou]/i.test(j.kind) ? msg.pl_work_job_an : msg.pl_work_job_a)({ kind: j.kind.toLowerCase() })}${j.scale.length ? ` (${j.scale.join(", ")})` : ""}`;
+const away = (m: number | null) => (m == null ? msg.pl_rats_on_block() : m < NEXT_DOOR ? msg.pl_work_next_door({ m: String(Math.round(m)) }) : msg.pl_rats_away({ m: String(Math.round(m / 5) * 5) }));
 
 export function BlockWork({ bbl, q, boot, ask }: { bbl: string; q?: string; boot: Boot; ask?: (q: string) => void }) {
   const d = useAsync(async () => {
@@ -52,51 +51,59 @@ export function BlockWork({ bbl, q, boot, ask }: { bbl: string; q?: string; boot
   const job = (k: string) => jobs?.get(k);
   const near = d?.rows.filter((r) => r.m != null && r.m < NEXT_DOOR) ?? [];
   const first = d?.rows[0];
-  const here = askedBuilding(q) ?? (d?.here ? addr(d.here) : `lot ${formatBbl(bbl)}`);
-  useLotRing(boot, bbl, d !== undefined ? `Construction on the block: ${here}` : undefined);
-  const what = (r: WorkRow) => [r.filings ? plural(r.filings, "job filed", "jobs filed") : "", r.permits ? plural(r.permits, "permit issued", "permits issued") : ""].filter(Boolean).join(" and ");
+  const here = askedBuilding(q) ?? (d?.here ? addr(d.here) : msg.pl_lot({ bbl: formatBbl(bbl) }));
+  useLotRing(boot, bbl, d !== undefined ? msg.pl_work_ring({ here }) : undefined);
+  const what = (r: WorkRow) => {
+    const filed = r.filings ? msg.pl_work_filed({ count: r.filings, n: count(r.filings) }) : "";
+    const issued = r.permits ? msg.pl_work_issued({ count: r.permits, n: count(r.permits) }) : "";
+    return filed && issued ? msg.pl_work_both({ filed, issued }) : filed || issued;
+  };
   return (
     <Answer
-      label="Construction on this block"
-      kick={`Records · DOB filings and permits · block ${Number(bbl.slice(1, 6))}`}
+      label={msg.pl_work_label()}
+      kick={msg.pl_work_kick({ block: String(Number(bbl.slice(1, 6))) })}
       headline={d ? (
-        near.length ? <>{plural(near.length, "lot next door has", "lots next door have")} work on file: {addr(near[0]!)} had {what(near[0]!)} in the last two years, the latest in {monthName(near[0]!.last)}{jobPhrase(job(near[0]!.bbl))}.</>
-        : first ? <>Nothing filed next door to {here} in the last two years; {plural(d.rows.length, "other lot", "other lots")} on the block {d.rows.length === 1 ? "has" : "have"} work on file, the nearest {addr(first)}, {away(first.m)}.</>
-        : <>No job filed and no permit issued on block {Number(bbl.slice(1, 6))} in the last two years, around {here}.</>
-      ) : `Construction around ${here}`}
-      lede={d === undefined ? "Reading the block's building records…" : d === null ? "The building records for this block aren't published yet."
-        : <>DOB filings and permits on this block, last {MONTHS} months, nearest first. {plural(d.lots, "lot", "lots")}; next door is within {NEXT_DOOR} m.</>}
-      note={d ? `Counts are records, not projects: a boiler permit counts like a new floor.${jobs ? " Each lot shows its largest job." : ""}` : undefined}
+        near.length ? (() => {
+          const j = job(near[0]!.bbl);
+          const v = { count: near.length, n: count(near.length), lot: addr(near[0]!), what: what(near[0]!), month: monthName(near[0]!.last), job: j ? jobWords(j) : "" };
+          return j ? msg.pl_work_next_door_job(v) : msg.pl_work_next_door_headline(v);
+        })()
+        : first ? msg.pl_work_nothing_next_door({ count: d.rows.length, n: count(d.rows.length), here, nearest: addr(first), away: away(first.m) })
+        : msg.pl_work_none({ block: String(Number(bbl.slice(1, 6))), here })
+      ) : msg.pl_work_around({ here })}
+      lede={d === undefined ? msg.pl_work_loading() : d === null ? msg.pl_block_missing()
+        : msg.pl_work_lede({ months: String(MONTHS), lots: msg.pl_rats_lots({ count: d.lots, n: count(d.lots) }), m: String(NEXT_DOOR) })}
+      note={d ? (jobs ? `${msg.pl_work_note()} ${msg.pl_work_note_jobs()}` : msg.pl_work_note()) : undefined}
       next={ask ? [
         // New buildings approved nearby, drawn in the building's sun view with the sun they would take (ADR 0025).
-        ...(boot.root.datasets.planned ? [{ label: "New buildings going up nearby, and the sun they'd take", go: () => pageLoad(`/b/${bbl}#sunlight`) }] : []),
-        { label: "Rats on this block", go: () => ask("are there rats on this street") },
-        { label: "Is this a good building to rent in?", go: () => ask("is this a good building to rent in") },
+        ...(boot.root.datasets.planned ? [{ label: msg.pl_work_next_sun(), go: () => pageLoad(`/b/${bbl}#sunlight`) }] : []),
+        { label: msg.pl_rats_label(), go: () => ask("are there rats on this street") },
+        { label: msg.pl_next_good_building(), go: () => ask("is this a good building to rent in") },
       ] : undefined}
     >
       {d ? (
         <>
           {d.here ? (
             <a href={localHref(laneHref(bbl, "filings"))} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
-              <span {...stylex.props(s.who)}><span {...stylex.props(s.name, s.strong)}>{here}</span><span {...stylex.props(s.sub)}>this building{d.here.last >= 0 ? ` · ${monthName(d.here.last)}` : ""}</span><JobLine j={job(bbl)} /></span>
-              <span {...stylex.props(s.cell)}><span {...stylex.props(s.val)}>{count(d.here.filings)}</span><span {...stylex.props(s.sub, st.end)}>filed</span></span>
-              <span {...stylex.props(s.cell)}><span {...stylex.props(s.val)}>{count(d.here.permits)}</span><span {...stylex.props(s.sub, st.end)}>permits</span></span>
+              <span {...stylex.props(s.who)}><span {...stylex.props(s.name, s.strong)}>{here}</span><span {...stylex.props(s.sub)}>{d.here.last >= 0 ? msg.pl_work_this_building_month({ month: monthName(d.here.last) }) : msg.pl_work_this_building()}</span><JobLine j={job(bbl)} /></span>
+              <span {...stylex.props(s.cell)}><span {...stylex.props(s.val)}>{count(d.here.filings)}</span><span {...stylex.props(s.sub, st.end)}>{msg.pl_work_col_filed()}</span></span>
+              <span {...stylex.props(s.cell)}><span {...stylex.props(s.val)}>{count(d.here.permits)}</span><span {...stylex.props(s.sub, st.end)}>{msg.pl_work_col_permits()}</span></span>
             </a>
           ) : null}
           {d.rows.length ? (
             <>
-              <p {...stylex.props(s.kick, st.h)}>On the block, nearest first</p>
+              <p {...stylex.props(s.kick, st.h)}>{msg.pl_work_on_block()}</p>
               <ol {...stylex.props(s.rows)}>
                 {d.rows.slice(0, 12).map((r) => (
                   <li key={r.bbl}>
                     <a href={localHref(laneHref(r.bbl, "filings"))} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
                       <span {...stylex.props(s.who)}>
                         <span {...stylex.props(s.name, r.m != null && r.m < NEXT_DOOR && s.strong)}>{addr(r)}</span>
-                        <span {...stylex.props(s.sub)}>{r.m == null ? "on the block" : `${Math.round(r.m)} m`} · {monthName(r.last)}</span>
+                        <span {...stylex.props(s.sub)}>{r.m == null ? msg.pl_work_row_block({ month: monthName(r.last) }) : msg.pl_work_row_m({ m: String(Math.round(r.m)), month: monthName(r.last) })}</span>
                         <JobLine j={job(r.bbl)} />
                       </span>
-                      <span {...stylex.props(s.cell)}><span {...stylex.props(s.val)}>{count(r.filings)}</span><span {...stylex.props(s.sub, st.end)}>filed</span></span>
-                      <span {...stylex.props(s.cell)}><span {...stylex.props(s.val)}>{count(r.permits)}</span><span {...stylex.props(s.sub, st.end)}>permits</span></span>
+                      <span {...stylex.props(s.cell)}><span {...stylex.props(s.val)}>{count(r.filings)}</span><span {...stylex.props(s.sub, st.end)}>{msg.pl_work_col_filed()}</span></span>
+                      <span {...stylex.props(s.cell)}><span {...stylex.props(s.val)}>{count(r.permits)}</span><span {...stylex.props(s.sub, st.end)}>{msg.pl_work_col_permits()}</span></span>
                     </a>
                   </li>
                 ))}
@@ -114,7 +121,7 @@ function JobLine({ j }: { j: LotJobs | undefined }) {
   if (!j) return null;
   return (
     <span {...stylex.props(s.sub, st.wrap)}>
-      <span {...stylex.props(st.kind)}>{j.kind}</span>{j.scale.length ? ` · ${j.scale.join(" · ")}` : ""}{j.words ? ` · ${j.words}` : ""}{j.jobs > 1 ? ` · ${count(j.jobs)} jobs` : ""}
+      <span {...stylex.props(st.kind)}>{j.kind}</span>{j.scale.length ? ` · ${j.scale.join(" · ")}` : ""}{j.words ? ` · ${j.words}` : ""}{j.jobs > 1 ? ` · ${msg.pl_work_jobs({ count: j.jobs, n: count(j.jobs) })}` : ""}
     </span>
   );
 }

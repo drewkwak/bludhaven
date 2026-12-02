@@ -3927,6 +3927,1531 @@
   "pl2_ytd_title": "This year against last",
   "pl2_ytd_to_this_year": "{pc} to this year",
   "pl2_zip": "ZIP {id}",
+  "pl_add_hint": "Map complaints, crime, rats and more over rent.",
+  "pl_add_label": "Add a measure",
+  "pl_add_list": "Measures to add",
+  "pl_add_see": "See {#m}{what}{/m} vs another record here.",
+  "pl_add_to": "Add a measure to {place}",
+  "pl_aff_before": "Before you look in {name}:",
+  "pl_aff_cheapest": "Cheapest neighborhoods {scope}",
+  "pl_aff_col_felonies": "Felonies / 1,000",
+  "pl_aff_col_rent": "Rent",
+  "pl_aff_fact_away": "{min} minutes away",
+  "pl_aff_fact_felonies": "{n} felonies per 1,000 residents",
+  "pl_aff_fact_rent": "{rent} a month",
+  "pl_aff_fact_still": "up {pc} after inflation since {since}, against {typical} for the typical neighborhood",
+  "pl_aff_fact_walk": "{min} minutes on foot from the train",
+  "pl_aff_headline": "{name} is the cheapest neighborhood {scope}: {facts}.",
+  "pl_aff_headline_safe": "{name} is the cheapest neighborhood {scope} with crime at or below the city's typical rate: {facts}.",
+  "pl_aff_kick": "Rank · median rent · neighborhoods",
+  "pl_aff_kick_crime": "Rank · median rent · felonies per 1,000 residents · neighborhoods",
+  "pl_aff_kick_crime_period": "Rank · median rent · felonies per 1,000 residents · neighborhoods · {period}",
+  "pl_aff_kick_period": "Rank · median rent · neighborhoods · {period}",
+  "pl_aff_label": "Cheapest neighborhoods",
+  "pl_aff_latest_year": "latest year",
+  "pl_aff_lede": "Median gross rent, today's dollars, cheapest first: {n} of {of} neighborhoods {scope}.",
+  "pl_aff_lede_safe": "Median gross rent, today's dollars, cheapest first: {n} of {of} neighborhoods {scope}, at or below {crime} felonies per 1,000.",
+  "pl_aff_lede_size_beds": "All apartment sizes, not only {n}-bedrooms.",
+  "pl_aff_lede_size_studios": "All apartment sizes, not only studios.",
+  "pl_aff_lede_straight": "Straight-line distance from the center.",
+  "pl_aff_lede_time": "Time: weekday-morning subway trip from the center, door to door.",
+  "pl_aff_lede_walk": "Walk to the nearest {line} station.",
+  "pl_aff_loading": "Reading rents, crime and the census…",
+  "pl_aff_map_high": "dearer",
+  "pl_aff_map_low": "cheaper",
+  "pl_aff_map_title": "Median gross rent",
+  "pl_aff_map_title_in": "Median gross rent, {borough}",
+  "pl_aff_map_unit": "a month in today's dollars, {period}, the neighborhoods this answer kept",
+  "pl_aff_missing": "Neighborhood rents aren't published yet.",
+  "pl_aff_next_midtown": "Near Midtown",
+  "pl_aff_next_safest": "Safest neighborhoods",
+  "pl_aff_next_wider_km": "Wider: within 10 km",
+  "pl_aff_next_wider_min": "Wider: within {min} minutes",
+  "pl_aff_none": "No neighborhood {scope} meets every condition.",
+  "pl_aff_note_change": "Each row's change is its median rent after inflation since {since}, the last 5-year survey that shares no year with this one.",
+  "pl_aff_note_change_shared": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input since",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Each row's change is its median rent after inflation since {since}, the earliest neighborhood survey on file (the two share a year, so the change is understated).",
+        "countPlural=*": "Each row's change is its median rent after inflation since {since}, the earliest neighborhood survey on file (the two share {n} years, so the change is understated)."
+      }
+    }
+  ],
+  "pl_aff_note_felonies": "Felonies are NYPD complaints, {period}, per resident, so places with many visitors read high.",
+  "pl_aff_note_median": "A median is the middle apartment: half rent for less. Rents at the survey's cap ($3,500+) sort last.",
+  "pl_aff_note_no_crime": "Crime per resident needs the census set, which isn't published yet, so this ranks rent only.",
+  "pl_aff_note_walk": "Walk: 1.3× straight line at 80 m/min. No buses or late-night service.",
+  "pl_aff_rail": "{n} felonies per 1,000 residents, more than {pct}% of neighborhoods",
+  "pl_aff_row_since": "{pc} since {since}",
+  "pl_aff_row_subway": "{min} min by subway",
+  "pl_aff_row_walk": "{min} min walk to the {line}",
+  "pl_aff_scope_bronx": "in the Bronx",
+  "pl_aff_scope_city": "in the city",
+  "pl_aff_scope_in": "in {borough}",
+  "pl_aff_scope_km": "within {km} km of {place}",
+  "pl_aff_scope_line_a": "within a {min}-minute walk of a {line} train station",
+  "pl_aff_scope_line_an": "within a {min}-minute walk of an {line} train station",
+  "pl_aff_scope_no_stations": "in the city (the subway stations aren't published yet, so this isn't kept to the {line} train)",
+  "pl_aff_scope_transit": "within {min} minutes of {place} by subway",
+  "pl_aff_try_line": "Try another line, or a neighborhood near it.",
+  "pl_aff_try_radius": "Try a wider radius (\"within 10 km\").",
+  "pl_aff_try_trip": "Try a longer trip (\"within {min} minutes\").",
+  "pl_also_true": "Also true of {name}:",
+  "pl_area_across": "Across datasets",
+  "pl_area_among": "among {n} {of}",
+  "pl_area_change_since": "Change since {from}, after inflation",
+  "pl_area_click_year": "Click to move the map's year.",
+  "pl_area_counts": "counts {year}",
+  "pl_area_counts_method": "Summed over the neighborhood's tracts. × is the count against the median neighborhood the same year, which is also the dotted line; 2× or more, or half or less, is brighter. Bigger neighborhoods count more.",
+  "pl_area_dollars": "{year} dollars",
+  "pl_area_margin": "90% margin",
+  "pl_area_median_rent": "Median rent, {period}",
+  "pl_area_method_long": "Solid: neighborhood median, from {from}. Dashed: its typical tract. Dotted: city.",
+  "pl_area_method_nta": "The dotted line is the typical neighborhood, the median of all of them.",
+  "pl_area_method_zip": "The dotted line is the typical ZIP code, the median of all of them.",
+  "pl_area_nominal": "nominal dollars",
+  "pl_area_rent_over_time": "Rent over time",
+  "pl_area_stands": "Where it stands",
+  "pl_area_summary_long": "Median gross rent by year, ±90% margin, vs its tracts and the city.",
+  "pl_area_summary_zip": "Median gross rent by year, ±90% margin, vs the typical ZIP.",
+  "pl_area_this_nta": "This neighborhood",
+  "pl_area_this_zip": "This ZIP",
+  "pl_area_typical": "Typical neighborhood: {n}",
+  "pl_area_typical_tract": "Its typical tract",
+  "pl_bike_headline_down_least": "In the {n} neighborhoods that got a protected bike lane from {first} to {last}, cyclist injuries over the next {w} years went down by a median {pts} points more than in the neighborhoods that got the least protected lane over the same years; {better} of {n} did better than the comparison.",
+  "pl_bike_headline_down_none": "In the {n} neighborhoods that got a protected bike lane from {first} to {last}, cyclist injuries over the next {w} years went down by a median {pts} points more than in neighborhoods that got none over the same years; {better} of {n} did better than the comparison.",
+  "pl_bike_headline_up_least": "In the {n} neighborhoods that got a protected bike lane from {first} to {last}, cyclist injuries over the next {w} years went up by a median {pts} points more than in the neighborhoods that got the least protected lane over the same years; {better} of {n} did better than the comparison.",
+  "pl_bike_headline_up_none": "In the {n} neighborhoods that got a protected bike lane from {first} to {last}, cyclist injuries over the next {w} years went up by a median {pts} points more than in neighborhoods that got none over the same years; {better} of {n} did better than the comparison.",
+  "pl_bike_kick": "Relate · protected lanes and cyclists injured · neighborhoods",
+  "pl_bike_kick_years": "Relate · protected lanes and cyclists injured · neighborhoods · lanes {first}–{last}",
+  "pl_bike_label": "Bike lanes and crashes",
+  "pl_bike_lede_least": "Cyclist injuries {w} years before vs {w} after each neighborhood's biggest protected-lane year (1 km+), against {control} neighborhoods with under 1 km.",
+  "pl_bike_lede_none": "Cyclist injuries {w} years before vs {w} after each neighborhood's biggest protected-lane year (1 km+), against {control} neighborhoods with almost none.",
+  "pl_bike_loading": "Reading bike lanes and crashes…",
+  "pl_bike_map_high": "worse than the comparison",
+  "pl_bike_map_low": "better",
+  "pl_bike_map_title": "Cyclists injured after a new protected lane",
+  "pl_bike_map_unit": "points against neighborhoods with no new lane, {first}–{last}",
+  "pl_bike_missing": "Bike lanes by install year aren't published yet.",
+  "pl_bike_next_hit": "Where cyclists get hit most",
+  "pl_bike_no_comparison": "No fair comparison yet: too few neighborhoods without new protected lanes.",
+  "pl_bike_note": "Not a controlled study: lanes go where riders and crashes already are, ridership rises after, and NYPD misses many cyclist injuries. Under 10 prior injuries: excluded.",
+  "pl_bike_points_better": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} points better",
+        "countPlural=*": "{n} points better"
+      }
+    }
+  ],
+  "pl_bike_points_worse": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} points worse",
+        "countPlural=*": "{n} points worse"
+      }
+    }
+  ],
+  "pl_bike_question": "Does a new bike lane reduce crashes?",
+  "pl_bike_rail_title": "Cyclists injured {chg} against {ctrl} in comparison neighborhoods",
+  "pl_bike_row_sub": "{km} km protected in {year} · {pre} → {post} hurt ({chg}, elsewhere {ctrl})",
+  "pl_block_missing": "The building records for this block aren't published yet.",
+  "pl_breakdown_by_kind": "{name} by kind",
+  "pl_breakdown_heading": "{title}, {place}",
+  "pl_breakdown_heading_city": "{title}, citywide",
+  "pl_breakdown_none": "No breakdown here for {year}.",
+  "pl_breakdown_note_city": "The {n} largest kinds citywide, counted across the city, change vs {prev}.",
+  "pl_breakdown_note_inside": "The {n} largest kinds citywide, counted inside {place}, change vs {prev}.",
+  "pl_breakdown_tap": "Tap a kind to map only it.",
+  "pl_breakdown_tap_again": "Tap it again to map every kind.",
+  "pl_bv_col_size": "Its size",
+  "pl_bv_counts_block": "A record counts against it only when it is at least half again the block's rate and more than a stray one or two.",
+  "pl_bv_counts_peers": "A record counts against it only when it is at least half again their rate and more than a stray one or two.",
+  "pl_bv_every": "Every record for {here}",
+  "pl_bv_headline": "{verdict}: {here}, {boro}, has {reasons}",
+  "pl_bv_kick_years": "{here}, {boro} · city records {from}–{to}",
+  "pl_bv_label": "Is it a good building to rent in",
+  "pl_bv_lede_block": "Each number below is this building's count over {years} years; the words beside it compare that per home with the other {lots} buildings with homes on its tax block ({homes} homes).",
+  "pl_bv_lede_block_units": "Each number below is this building's count over {years} years; the words beside it compare that per home (it has {units}) with the other {lots} buildings with homes on its tax block ({homes} homes).",
+  "pl_bv_lede_peers": "Each number below is this building's count over {years} years; the words beside it compare that per home with {peers}, since its tax block has too few other homes to compare with.",
+  "pl_bv_lede_peers_units": "Each number below is this building's count over {years} years; the words beside it compare that per home (it has {units}) with {peers}, since its tax block has too few other homes to compare with.",
+  "pl_bv_map_title": "Verdict: {here}",
+  "pl_bv_map_unit": "ringed on the map",
+  "pl_bv_missing": "The building records for this block aren't published yet, so there is no verdict.",
+  "pl_bv_next_heat": "Has it had heat complaints in winter?",
+  "pl_bv_next_stabilized": "Is it rent stabilized?",
+  "pl_bv_no_homes": "No homes here: the city lists no homes at {here}, {boro}, so there is nothing to judge as a rental.",
+  "pl_bv_note": "Records show what was filed, not what it's like to live here. Visit and ask tenants. Sources: HPD violations, complaints, litigation and bedbug filings; marshal evictions.",
+  "pl_bv_open_page": "open the building's page",
+  "pl_bv_owner": "Its owner's network, {name}, is one question away.",
+  "pl_bv_per100_aria": "Per 100 homes, here and on the rest of the block",
+  "pl_bv_per100_block": "Per 100 homes, here and on the block",
+  "pl_bv_per100_peers": "Per 100 homes, here and in buildings its size",
+  "pl_bv_question": "Is {here} a good building to rent in?",
+  "pl_bv_records_aria": "This building's records over {years} years, against its block",
+  "pl_cam_by_operator": "By operator.",
+  "pl_cam_credit": "Volunteer-mapped (OpenStreetMap, DeFlock); incomplete, and the city publishes no list. Map data {#a}{data}{/a}, {licence}, as of {date}.",
+  "pl_cam_faces": "Faces {dir}",
+  "pl_cam_flock": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input place",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} Flock Safety camera mapped {place}",
+        "countPlural=*": "{n} Flock Safety cameras mapped {place}"
+      }
+    }
+  ],
+  "pl_cam_in": "In {name}",
+  "pl_cam_in_nyc": "in New York City",
+  "pl_cam_kick": "Count · license-plate readers",
+  "pl_cam_label": "License-plate readers",
+  "pl_cam_loading": "Reading the map of readers…",
+  "pl_cam_made_by": "Made by",
+  "pl_cam_missing": "The license-plate reader map isn't published yet.",
+  "pl_cam_most": "Most mapped",
+  "pl_cam_nearest": "Nearest",
+  "pl_cam_no_facing": "Way it faces not recorded",
+  "pl_cam_no_maker": "maker not recorded",
+  "pl_cam_none": "None mapped here yet. That is not the same as none here.",
+  "pl_cam_nyc": "New York City",
+  "pl_cam_of": "Of {n} license-plate readers mapped {place}: by operator and maker.",
+  "pl_cam_only": "License-plate readers only, not other cameras.",
+  "pl_cam_readers": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input place",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} license-plate reader mapped {place}",
+        "countPlural=*": "{n} license-plate readers mapped {place}"
+      }
+    }
+  ],
+  "pl_cam_tract": "tract {id}",
+  "pl_cat_apart": "Set apart: {list}, more than {ratio} times any other {one}'s rate, which points to repeat reports from one spot rather than a wider problem.",
+  "pl_cat_apart_item": "{name} ({rate} per 1,000 residents, {n} in all)",
+  "pl_cat_cap_nta": "Neighborhoods",
+  "pl_cat_cap_tract": "Census tracts",
+  "pl_cat_cap_zip": "ZIP codes",
+  "pl_cat_col_count": "Count",
+  "pl_cat_col_rate": "Per 1,000",
+  "pl_cat_headline_count": "{top} has the most {what}: {n} in {period}.",
+  "pl_cat_headline_count_rate": "{top} has the most {what}: {n} in {period}, {rate} per 1,000 residents against {typical} for the typical {one}.",
+  "pl_cat_headline_rate": "{top} has the most {what} per resident: {rate} per 1,000 residents in {period}, {n} in all.",
+  "pl_cat_headline_rate_times": "{top} has the most {what} per resident: {rate} per 1,000 residents in {period}, {n} in all, {times} times the typical {one}.",
+  "pl_cat_kick_count": "Rank · {what} · count · {places}",
+  "pl_cat_kick_count_period": "Rank · {what} · count · {places} · {period}",
+  "pl_cat_kick_rate": "Rank · {what} · per 1,000 residents · {places}",
+  "pl_cat_kick_rate_period": "Rank · {what} · per 1,000 residents · {places} · {period}",
+  "pl_cat_lede_count": "{places} by count of {what}, {period}. Rate per 1,000 residents beside each.",
+  "pl_cat_lede_notch": "Notch: median.",
+  "pl_cat_lede_rate": "{places} by {what} per 1,000 residents, {period}, {n} with 500+ residents.",
+  "pl_cat_lede_share": "Share of records vs the city's share.",
+  "pl_cat_lede_top": "Top kind as a share of records.",
+  "pl_cat_loading": "Reading the counts and the census…",
+  "pl_cat_map_high": "more per resident",
+  "pl_cat_map_low": "fewer",
+  "pl_cat_map_title": "{what} per 1,000 residents",
+  "pl_cat_map_unit": "{period}, by {one}",
+  "pl_cat_missing": "These counts aren't published by {one}, or residents per place (the ACS set) aren't yet.",
+  "pl_cat_missing_cat": "This category isn't published by {one}, or residents per place (the ACS set) aren't yet.",
+  "pl_cat_most": "Most {what}",
+  "pl_cat_most_kind": "most {kind} {share}",
+  "pl_cat_next_nta": "By neighborhood",
+  "pl_cat_next_rising": "Is it rising in {name}?",
+  "pl_cat_next_tract": "By census tract",
+  "pl_cat_note": "Rates are per resident, so places with many workers or visitors and few residents, like Midtown, read high; neighborhoods that are parks, cemeteries, airports or Rikers Island are left out, as are ZIP codes under 10,000 residents, mostly business districts. Counts are reports made, not verified events.",
+  "pl_cat_note_count": "Counts follow where people are, live or work.",
+  "pl_cat_one_nta": "neighborhood",
+  "pl_cat_one_tract": "tract",
+  "pl_cat_one_zip": "ZIP code",
+  "pl_cat_rail_count": "{n} {what}; typical {one} {typical}",
+  "pl_cat_rail_rate": "{rate} per 1,000 residents; typical {one} {typical}",
+  "pl_cat_records": "records",
+  "pl_cat_row_few": "few residents",
+  "pl_cat_row_rate": "{rate} per 1,000 residents",
+  "pl_cat_share": "{share} of all · city {city}",
+  "pl_cat_they_are": "They are {share} of its {noun}, against {city} citywide.",
+  "pl_cat_word_nta": "neighborhoods",
+  "pl_cat_word_tract": "census tracts",
+  "pl_cat_word_zip": "ZIP codes",
+  "pl_change_a_year": "{a} → {b} a year",
+  "pl_change_city": "city {pc}",
+  "pl_change_from": "{name}, from {year}",
+  "pl_change_headline_both": "In {name}, the typical rent went from {p0} to {p1} in today's dollars ({pc}, against {cc} for the city); {ds} moved most: {a} a year to {b} ({lpc}) while the city went {lcc}.",
+  "pl_change_headline_most": "{name} changed most on {ds}: {a} a year to {b} ({lpc}) while the city went {lcc}.",
+  "pl_change_headline_rent": "In {name}, the typical rent went from {p0} to {p1} in today's dollars ({pc}, against {cc} for the city).",
+  "pl_change_how": "How {name} has changed",
+  "pl_change_kick": "Trend · {n} measures · {name}",
+  "pl_change_kick_loading": "Trend · every dataset · {name}",
+  "pl_change_label": "{name} since {year}",
+  "pl_change_lede": "Each line is the neighborhood; the dotted line is the city, scaled to start at the same height, so a gap that opens is the neighborhood's own. Each end is the mean of two full years of records. Of {n} yearly counts with enough records, these strayed furthest from the city's change, either way.",
+  "pl_change_lede_rent": "Rent is the median of the neighborhood's census tracts, {from} to {to}, after inflation.",
+  "pl_change_loading": "Reading every yearly dataset for the neighborhood…",
+  "pl_change_next_all": "Everything about {name}",
+  "pl_change_none": "No yearly dataset has enough records here to say how it changed.",
+  "pl_change_note": "Counts are records: a rise can be more reporting, not more of the thing. Datasets starting mid-span are left out.",
+  "pl_change_rent": "Rent",
+  "pl_change_rent_capped": "{a} → {b}+ (census cap)",
+  "pl_cmp_clear": "Clear",
+  "pl_cmp_district_higher": "{name}'s district is {gap} higher, beyond the combined margin of error.",
+  "pl_cmp_district_lower": "{name}'s district is {gap} lower, beyond the combined margin of error.",
+  "pl_cmp_district_title": "Rent for renters who moved in within two years, by community district, {year}",
+  "pl_cmp_higher": "{name} is {gap} higher, beyond the combined margin of error.",
+  "pl_cmp_iv_moe": "{name} {v} plus or minus {m}",
+  "pl_cmp_lower": "{name} is {gap} lower, beyond the combined margin of error.",
+  "pl_cmp_note": "Rent is the ACS 5-year median; the whisker is its 90% margin of error, and a hollow dot with a dashed whisker is a change within its margin. A difference smaller than the two margins combined is no clear difference.",
+  "pl_cmp_note_records": "Records are each dataset's latest full year in that area, per 1,000 homes (housing records) or residents (the rest), so a bigger place doesn't look worse for its size; a bar marks the highest in the row.",
+  "pl_cmp_note_zip": "For ZIPs, tract datasets are summed over the tracts whose center is in the ZIP.",
+  "pl_cmp_per_homes": "{year} · per 1,000 homes",
+  "pl_cmp_per_residents": "{year} · per 1,000 residents",
+  "pl_cmp_pts": "{n} pts",
+  "pl_cmp_records": "{n} records",
+  "pl_cmp_same_district": "Both are in the same community district, the finest area the uncapped figures cover.",
+  "pl_cmp_tip": "Shift-click another area to add it, or a compared one to take it out.",
+  "pl_cmp_title": "Compare",
+  "pl_cmp_unclear": "No clear difference: the gap is smaller than the two margins of error combined.",
+  "pl_cmp_unclear_district": "No clear difference: within the margin of error.",
+  "pl_cmpm_above": "above typical",
+  "pl_cmpm_below": "below typical",
+  "pl_cmpm_differs": "also differs · {n} percentile points apart",
+  "pl_cmpm_is_noisy": "Is {name} noisy?",
+  "pl_cmpm_is_safe": "Is {name} safe?",
+  "pl_cmpm_kick": "Compare · {n} places · rent, safety, upkeep, rats",
+  "pl_cmpm_kick_period": "Compare · {n} places · rent, safety, upkeep, rats · {period}",
+  "pl_cmpm_label": "Side by side",
+  "pl_cmpm_latest": "latest",
+  "pl_cmpm_lede": "Rent, crime, violations and rats vs the typical neighborhood, latest full year.",
+  "pl_cmpm_lede_gaps": "Then the biggest other gaps, by percentile.",
+  "pl_cmpm_loading": "Reading rents, crime, violations and rats for each place…",
+  "pl_cmpm_median_rent": "Median rent",
+  "pl_cmpm_near": "near typical",
+  "pl_cmpm_no_median": "No census median for {names}: too few sampled homes, or rents above its top bracket.",
+  "pl_cmpm_note": "Per resident or per home; visitor-heavy places read high. Rent is the median of all renters; + is the census cap.",
+  "pl_cmpm_ord": [
+    {
+      "declarations": [
+        "input n",
+        "local nOrd = n: plural type=ordinal"
+      ],
+      "match": {
+        "nOrd=*": "{n}th",
+        "nOrd=few": "{n}rd",
+        "nOrd=one": "{n}st",
+        "nOrd=two": "{n}nd"
+      },
+      "selectors": [
+        "nOrd"
+      ]
+    }
+  ],
+  "pl_cmpm_per_homes": "per 1,000 homes · typical {typical}",
+  "pl_cmpm_per_residents": "per 1,000 residents · typical {typical}",
+  "pl_cmpm_rats_in": "Rats in {name}?",
+  "pl_cmpm_today": "{period} · today's dollars",
+  "pl_cmpm_unit_home": "home",
+  "pl_cmpm_unit_resident": "resident",
+  "pl_col_block": "Block",
+  "pl_col_city": "City",
+  "pl_col_here": "Here",
+  "pl_crime_by_type": "Crimes by type",
+  "pl_crime_click": "Click a type to map it.",
+  "pl_crime_headline": "The crimes reported most in {name} in {year} were {list}.",
+  "pl_crime_kick": "Records · crimes reported to NYPD by type · {name}",
+  "pl_crime_label": "Kinds of crime in {name}",
+  "pl_crime_lede": "{n} crimes reported to NYPD in {name} in {year}, by NYPD's offense type, with the change from {prev}.",
+  "pl_crime_loading": "Reading NYPD's complaints by type…",
+  "pl_crime_missing": "Crimes by type aren't published for {name} yet.",
+  "pl_crime_murders": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "One was a murder.",
+        "countPlural=*": "{n} were murders."
+      }
+    }
+  ],
+  "pl_crime_next_murders": "Where were the murders in {name}?",
+  "pl_crime_next_rising": "Is crime going up in {name}?",
+  "pl_crime_note": "NYPD complaints by published location. Unlocated ones (mostly sex crimes) are excluded.",
+  "pl_ctrend_no_estimate": "no estimate",
+  "pl_ctrend_note": "Bands: 90% margin; overlap means no clear difference. Hollow dot or +: at the census cap.",
+  "pl_ctrend_title": "Median rent over time",
+  "pl_ctrend_year": "Year of the comparison",
+  "pl_dos_2001_2008": "2001 to 2008",
+  "pl_dos_2020_tract": "2020 tract",
+  "pl_dos_above": "1 to {n} are in the answer above.",
+  "pl_dos_across": "Across datasets",
+  "pl_dos_acs1": "ACS 1-year, {year}",
+  "pl_dos_all_datasets": "All {n} datasets in the catalog",
+  "pl_dos_area_cap": "The median gross rent here is {#b}{cap}{/b} a month ({period}): at the survey's cap, so the true median is higher.",
+  "pl_dos_area_change_within": "Its change of {#b}{pct}{/b} since {from} after inflation is within the margin of error.",
+  "pl_dos_area_changed": "It changed {#b}{pct}{/b} since {from} after inflation.",
+  "pl_dos_area_none": "No published median for {period}.",
+  "pl_dos_area_rent": "Median gross rent is {#b}{rent}{/b} a month.",
+  "pl_dos_area_rent_moe": "Median gross rent is {#b}{rent}{/b} a month ({moe}, {period}).",
+  "pl_dos_aria": "Dossier",
+  "pl_dos_before2020": "Before 2020",
+  "pl_dos_boro_note_nominal": "Change since {year}, nominal. Borough: 1-year estimates, not comparable with tract 5-year spans.",
+  "pl_dos_boro_note_real": "Change since {year}, after inflation. Borough: 1-year estimates, not comparable with tract 5-year spans.",
+  "pl_dos_boroughs": "Boroughs",
+  "pl_dos_boundary": "Boundary",
+  "pl_dos_breakdown": "Breakdown",
+  "pl_dos_brushed": "{n} tracts between {lo} and {hi}, outlined on the map.",
+  "pl_dos_by_nta": "{what} by neighborhood, {period}.",
+  "pl_dos_by_tract": "{what} by tract, {period}.",
+  "pl_dos_by_zip": "{what} by ZIP, {period}.",
+  "pl_dos_census_tract": "Census tract",
+  "pl_dos_city_counts": "{#b}{rose}{/b} tracts rose a clear 15% or more, {fell} fell clearly, and {within} changed by less than their margin of error.",
+  "pl_dos_city_fell": "In the typical tract, rent fell {#b}{pct}{/b} after inflation from {from} to {to} (half of tracts between {lo} and {hi}).",
+  "pl_dos_city_paid": "Citywide, the median renter household paid {#b}{rent}{/b} a month in {year}.",
+  "pl_dos_city_paid_moe": "Citywide, the median renter household paid {#b}{rent}{/b} a month in {year} ({moe}, ACS 1-year).",
+  "pl_dos_city_paid_moe_real": "Citywide, the median renter household paid {#b}{rent}{/b} a month in {year} ({moe}, ACS 1-year), in {base} dollars.",
+  "pl_dos_city_paid_real": "Citywide, the median renter household paid {#b}{rent}{/b} a month in {year}, in {base} dollars.",
+  "pl_dos_city_rose": "In the typical tract, rent rose {#b}{pct}{/b} after inflation from {from} to {to} (half of tracts between {lo} and {hi}).",
+  "pl_dos_city_typical": "The typical tract's median was {rent} in {period}.",
+  "pl_dos_connected": "Connected",
+  "pl_dos_context": "Rent, for context",
+  "pl_dos_drag": "Drag across the bars to find those tracts on the map.",
+  "pl_dos_estimates": "Rent estimates",
+  "pl_dos_estimates_span": "{n}, {from} to {to}",
+  "pl_dos_every_place": "Every neighborhood and ZIP code, with its own page",
+  "pl_dos_falls": "Largest clear falls after inflation",
+  "pl_dos_fewest": "Fewest {what}",
+  "pl_dos_five": "Five boroughs, {period}",
+  "pl_dos_highest_rent": "Highest rent",
+  "pl_dos_hist_change": "Change across all tracts",
+  "pl_dos_hist_rent": "Rent across all tracts",
+  "pl_dos_inside": "Inside",
+  "pl_dos_lead": "{#b}{n}{/b} in {year}.",
+  "pl_dos_lead_all": "{#b}{n}{/b} in {year} across all categories.",
+  "pl_dos_lead_all_change": "{#b}{n}{/b} in {year} across all categories, {pct} on {was}.",
+  "pl_dos_lead_cat": "{#b}{n}{/b} {what} in {year}.",
+  "pl_dos_lead_cat_of": "{#b}{n}{/b} {what} in {year}, of {all} across all categories.",
+  "pl_dos_lead_cat_of_change": "{#b}{n}{/b} {what} in {year}, of {all} across all categories (all categories {pct} on {was}).",
+  "pl_dos_lead_change": "{#b}{n}{/b} in {year}, {pct} on {was}.",
+  "pl_dos_left_out": "Changes within their margin of error, or too uncertain to rank, are left out.",
+  "pl_dos_loading_tracts": "Loading tracts.",
+  "pl_dos_lowest_rent": "Lowest rent",
+  "pl_dos_margin90": "90% margin",
+  "pl_dos_mix": "Who lives there: census 5-year estimates, ±90% margin. Context, not a cause.",
+  "pl_dos_most": "Most {what}",
+  "pl_dos_most_by_nta": "Most {what} by neighborhood, {period}.",
+  "pl_dos_most_by_tract": "Most {what} by tract, {period}.",
+  "pl_dos_most_by_zip": "Most {what} by ZIP, {period}.",
+  "pl_dos_moved": "Moved from older tracts",
+  "pl_dos_no_data": "No tract data",
+  "pl_dos_nominal_dollars": "Nominal dollars.",
+  "pl_dos_nta_by_tract": "Neighborhoods, by their typical tract",
+  "pl_dos_nta_computed": "Neighborhood medians are computed from tract distributions, not published by the Census.",
+  "pl_dos_one_dot": "One dot per licensed business, active or lapsed.",
+  "pl_dos_open_nta": "Open the neighborhood page →",
+  "pl_dos_open_tract": "Open the tract page →",
+  "pl_dos_open_zip": "Open the ZIP page →",
+  "pl_dos_order_homes": "Ordered by the rate per 1,000 homes; the count follows it. Places with too few homes to carry a rate are left out.",
+  "pl_dos_order_residents": "Ordered by the rate per 1,000 residents; the count follows it. Places with too few residents to carry a rate are left out.",
+  "pl_dos_outlined": "{places}, outlined on the map.",
+  "pl_dos_over_time": "Rent over time",
+  "pl_dos_overview": "Overview",
+  "pl_dos_per_all": "per 1,000 · all",
+  "pl_dos_properties": "Properties",
+  "pl_dos_rank_amount": "Median rent current renters pay, regulated and public homes included. Not asking rents.",
+  "pl_dos_ratio_note": "× is the count against the median tract the same year; 2× or more, or half or less, is brighter. The dotted line in each sparkline is that median tract.",
+  "pl_dos_refreshed": "refreshed",
+  "pl_dos_rent_counts": "rent {period}; counts {year}",
+  "pl_dos_rent_in": "Rent in {where}",
+  "pl_dos_rent_period": "rent {period}",
+  "pl_dos_rises": "Largest clear rises after inflation",
+  "pl_dos_rises_note": "{from} to {to}, real {base} dollars. Tracts whose change is within its margin of error are left out; one tract per neighborhood.",
+  "pl_dos_set": "Set",
+  "pl_dos_show_nta": "show neighborhood",
+  "pl_dos_similar": "Similar",
+  "pl_dos_similar_note": "closest rent path since 2010",
+  "pl_dos_sources": "Sources",
+  "pl_dos_tied_cap": "Tied at the Census cap",
+  "pl_dos_tied_nta": "{n} neighborhoods are tied at the Census cap of {cap}+ and can't be ranked.",
+  "pl_dos_tied_tract": "{n} tracts are tied at the Census cap of {cap}+ and can't be ranked.",
+  "pl_dos_tied_zip": "{n} ZIPs are tied at the Census cap of {cap}+ and can't be ranked.",
+  "pl_dos_title_in": "{title} in {where}",
+  "pl_dos_title_per_homes": "{title} per 1,000 homes",
+  "pl_dos_title_per_residents": "{title} per 1,000 residents",
+  "pl_dos_top_coded": "Top-coded",
+  "pl_dos_tract_cap": "This tract's published median gross rent is {#b}{cap}{/b} a month ({period}), the census cap. The true median is higher.",
+  "pl_dos_tract_few": "Few or no people rent here: it's {use}, so there is no median rent to publish.",
+  "pl_dos_tract_id": "Tract {id}",
+  "pl_dos_tract_none": "The Census Bureau published no median gross rent for this tract in {period}, too few renters answered.",
+  "pl_dos_tract_rent": "In this tract, from the Census tables, median gross rent is {#b}{rent}{/b} a month ({period}).",
+  "pl_dos_tract_rent_clear": "In this tract, from the Census tables, median gross rent is {#b}{rent}{/b} a month ({period}), {#b}{pct}{/b} since {from} after inflation.",
+  "pl_dos_tract_rent_moe": "In this tract, from the Census tables, median gross rent is {#b}{rent}{/b} a month ({moe}, {period}).",
+  "pl_dos_tract_rent_moe_clear": "In this tract, from the Census tables, median gross rent is {#b}{rent}{/b} a month ({moe}, {period}), {#b}{pct}{/b} since {from} after inflation.",
+  "pl_dos_tract_rent_moe_unclear": "In this tract, from the Census tables, median gross rent is {#b}{rent}{/b} a month ({moe}, {period}), {pct} since {from} after inflation, within the margin (± {m}%): not a clear change.",
+  "pl_dos_tract_rent_unclear": "In this tract, from the Census tables, median gross rent is {#b}{rent}{/b} a month ({period}), {pct} since {from} after inflation, within the margin (± {m}%): not a clear change.",
+  "pl_dos_tt_click": "Click to move the map's year.",
+  "pl_dos_tt_lines": "Neighborhood and city lines are the typical tract.",
+  "pl_dos_tt_summary": "Median gross rent by year, ±90% margin, vs {name} and the city.",
+  "pl_dos_tt_summary_nta": "Median gross rent by year, ±90% margin, vs its neighborhood and the city.",
+  "pl_dos_typical_tract": "Typical tract: {n}",
+  "pl_dos_under3": "Under 3 tracts with values: left out.",
+  "pl_dos_unit_nta": "{n} neighborhoods",
+  "pl_dos_unit_tract": "{n} tracts",
+  "pl_dos_unit_zip": "{n} ZIPs",
+  "pl_dos_what_citywide": "{what}, citywide",
+  "pl_dos_what_in": "{what} in {place}",
+  "pl_dos_with_values": "{n} tracts with values.",
+  "pl_dos_year_dollars": "{year} dollars.",
+  "pl_dos_zip_code": "ZIP code",
+  "pl_env_air": "Air",
+  "pl_env_air_beside": "{other} beside it.",
+  "pl_env_air_choose": "Choose a district to select its neighborhoods.",
+  "pl_env_air_headline": "{what} is worst in {top}: {value} {unit}.",
+  "pl_env_air_headline_city": "{what} is worst in {top}: {value} {unit}, against {city} for the city.",
+  "pl_env_air_kick": "Rank · community districts · {what} · {year}",
+  "pl_env_air_label": "Air quality ranked",
+  "pl_env_air_lede": "{kind} in {year} from the NYC Community Air Survey, in {unit}.",
+  "pl_env_air_none": "No air survey values for this pollutant.",
+  "pl_env_air_note": "Modeled annual district means; streets by highways run higher.",
+  "pl_env_air_worst": "{name}, worst community districts",
+  "pl_env_and_more": "{list} and {n} more",
+  "pl_env_heat_headline": "Summer heat is most dangerous in {n} ZIP codes, most of them in {boro}.",
+  "pl_env_heat_kick": "Heat · ZIP codes · Heat Vulnerability Index",
+  "pl_env_heat_label": "Heat vulnerability",
+  "pl_env_heat_lede": "DOHMH Heat Vulnerability Index, 1–5 by ZIP. 5: most heat hospitalizations.",
+  "pl_env_heat_note": "Measures who is hurt by heat, not temperature. ZIP level only.",
+  "pl_env_heat_question": "Where summer heat is most dangerous",
+  "pl_env_label": "Environment",
+  "pl_env_level": "Level {level} · {n} ZIP codes",
+  "pl_env_level_most": "Level {level}, most vulnerable · {n} ZIP codes",
+  "pl_env_loading": "Reading the environment data…",
+  "pl_env_missing": "The environment data isn't published yet.",
+  "pl_env_next_hvi": "Heat risk",
+  "pl_env_next_no2": "Nitrogen dioxide",
+  "pl_env_next_pm25": "Fine particles",
+  "pl_ev_among": "Among {n} {of}",
+  "pl_ev_bldg_busiest": "Busiest buildings",
+  "pl_ev_bldg_hpd": "Buildings with the most HPD violations",
+  "pl_ev_bldg_note_all": "Every record on a building's page (violations, complaints, filings, sales, evictions, cases, 311) filed against each building here in the last 36 months. Open one for its full history.",
+  "pl_ev_bldg_note_all_lane": "Every record on a building's page (violations, complaints, filings, sales, evictions, cases, 311) filed against each building here in the last 36 months. Open one for its records of this kind, each by name.",
+  "pl_ev_bldg_note_hpd": "HPD violations filed against each building here in the last 36 months. Open one for its full history.",
+  "pl_ev_bldg_note_hpd_lane": "HPD violations filed against each building here in the last 36 months. Open one for its records of this kind, each by name.",
+  "pl_ev_borough": "Borough",
+  "pl_ev_count": "{#b}{n}{/b} {what} in {year}.",
+  "pl_ev_count_partial": "{#b}{n}{/b} {what} so far in {year}.",
+  "pl_ev_count_partial_ratio": "{#b}{n}{/b} {what} so far in {year}, {#b}{ratio}{/b} the typical {one}.",
+  "pl_ev_count_partial_same": "{#b}{n}{/b} {what} so far in {year}, about the same as the typical {one}.",
+  "pl_ev_count_ratio": "{#b}{n}{/b} {what} in {year}, {#b}{ratio}{/b} the typical {one}.",
+  "pl_ev_count_same": "{#b}{n}{/b} {what} in {year}, about the same as the typical {one}.",
+  "pl_ev_down_chance": "Down {by} on {year}, within what chance alone would give.",
+  "pl_ev_down_clear": "Down {by} on {year}, more than chance alone would give.",
+  "pl_ev_every_record": "See every record in the city's own table →",
+  "pl_ev_few_live": "Few or no people live here (it's {use}), so these are visitors and workers.",
+  "pl_ev_from_none_chance": "Up from none in {year}, within what chance alone would give.",
+  "pl_ev_from_none_clear": "Up from none in {year}, more than chance alone would give.",
+  "pl_ev_grades": "Letter grades",
+  "pl_ev_homes": "{n} homes",
+  "pl_ev_last36": "last 36 months",
+  "pl_ev_lines_nta": "The other lines are the typical neighborhood: the median neighborhood in the borough and in the city.",
+  "pl_ev_lines_tract": "The other lines are the typical tract: the median tract in the neighborhood and in the city.",
+  "pl_ev_lines_zip": "The other lines are the typical ZIP code: the median ZIP code in the city.",
+  "pl_ev_mix_note": "The bar is each kind's share here; the tick is its share citywide. Click one to map it alone.",
+  "pl_ev_neighborhood": "Neighborhood",
+  "pl_ev_no_grades": "No grades were posted here in {year}.",
+  "pl_ev_none": "No {what} recorded here in {period}.",
+  "pl_ev_of_these": "Of these",
+  "pl_ev_of_tract": "tracts",
+  "pl_ev_one_nta": "neighborhood",
+  "pl_ev_one_tract": "tract",
+  "pl_ev_one_zip": "ZIP code",
+  "pl_ev_publishes_nta": "{source} publishes each one; this count adds up the ones that fall in this neighborhood.",
+  "pl_ev_publishes_tract": "{source} publishes each one; this count adds up the ones that fall in this census tract.",
+  "pl_ev_publishes_zip": "{source} publishes each one; this count adds up the ones that fall in this ZIP code.",
+  "pl_ev_rate_homes": "That is {#b}{rate}{/b} per 1,000 homes.",
+  "pl_ev_rate_homes_city": "That is {#b}{rate}{/b} per 1,000 homes, against {city} citywide.",
+  "pl_ev_rate_residents": "That is {#b}{rate}{/b} per 1,000 residents.",
+  "pl_ev_rate_residents_city": "That is {#b}{rate}{/b} per 1,000 residents, against {city} citywide.",
+  "pl_ev_same_as": "The same as in {year}.",
+  "pl_ev_share": "Share",
+  "pl_ev_share_a": "{#b}{share}{/b} of {n} graded inspections here got an A.",
+  "pl_ev_share_a_city": "{#b}{share}{/b} of {n} graded inspections here got an A, against {#b}{city}{/b} citywide.",
+  "pl_ev_summary_nta": "{name} in this neighborhood by year, against the typical neighborhood in the city.",
+  "pl_ev_summary_tract": "{name} in this tract by year, against the typical tract in its neighborhood and in the city.",
+  "pl_ev_summary_zip": "{name} in this ZIP code by year, against the typical ZIP code in the city.",
+  "pl_ev_thin": "{list}: too few graded inspections in {year} for a share to mean much.",
+  "pl_ev_this_tract": "This tract",
+  "pl_ev_this_zip": "This ZIP code",
+  "pl_ev_to_date": "{year} is to date.",
+  "pl_ev_up_chance": "Up {by} on {year}, within what chance alone would give.",
+  "pl_ev_up_clear": "Up {by} on {year}, more than chance alone would give.",
+  "pl_fact_last_sell": "What did {here} last sell for?",
+  "pl_fact_month_sales": "{n} sales that month",
+  "pl_fact_no_owner": "The city's tax records list no owner for {where}.",
+  "pl_fact_no_price": "{where} last changed hands in {month}, with no price recorded.",
+  "pl_fact_no_price_last": "{where} last changed hands in {month}, with no price recorded; the last price on record is {price}, in {when}.",
+  "pl_fact_no_price_short": "no price",
+  "pl_fact_no_sale": "No sale of the whole of {where} with a price is on record.",
+  "pl_fact_no_sale_parts": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input where",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "No sale of the whole of {where} with a price is on record; the deed on file looks like a part of it or a transfer.",
+        "countPlural=*": "No sale of the whole of {where} with a price is on record; the {n} deeds on file look like a part of it or a transfer."
+      }
+    }
+  ],
+  "pl_fact_not_listed": "The city's records don't list {here}.",
+  "pl_fact_owned": "{where} is owned by {owner}.",
+  "pl_fact_owned_network": "{where} is owned by {owner}, part of a landlord network the city's registrations tie together, {network}.",
+  "pl_fact_owner_kick": "Owner · {where} · PLUTO owner of record",
+  "pl_fact_owner_label": "Who owns it",
+  "pl_fact_owner_lede": "Owner of record is the tax-lot name, often a single-building LLC. Networks link LLCs by shared addresses or officers in HPD registrations.",
+  "pl_fact_owner_note": "Owner from PLUTO; networks from HPD registrations. No personal names. Links can be wrong; see the network page.",
+  "pl_fact_owner_page": "The owner on the building page",
+  "pl_fact_part": "part of the lot or a transfer",
+  "pl_fact_parts": [
+    {
+      "declarations": [
+        "input count",
+        "input homes",
+        "input n",
+        "input under",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "One deed below came in under {under} a home on a lot with {homes} homes, so it is most likely a part of the lot or a transfer, not the building selling.",
+        "countPlural=*": "{n} deeds below came in under {under} a home on a lot with {homes} homes, so they are most likely a part of the lot or a transfer, not the building selling."
+      }
+    }
+  ],
+  "pl_fact_sale_kick": "Sales · {where} · Department of Finance deeds",
+  "pl_fact_sale_label": "Last sale",
+  "pl_fact_sale_note": "Recorded deeds over $10,000. Multi-lot sales show the full price on each lot.",
+  "pl_fact_sale_page": "Sales on the building page",
+  "pl_fact_sales_aria": "Sales on record, newest first",
+  "pl_fact_sales_on_record": "{n} sales are on record; the latest are below.",
+  "pl_fact_small": "{where} is a one- or two-family home, so its owner, usually a person, isn't shown.",
+  "pl_fact_sold": "{where} last sold in {month} for {price}.",
+  "pl_fact_sold_many": "{where} last sold in {month} for {price}, across {n} sales that month.",
+  "pl_fact_who_owns": "Who owns {here}?",
+  "pl_fc_across": "Across datasets, here",
+  "pl_fc_after_inflation": "After inflation",
+  "pl_fc_among": "Among {n} neighborhoods",
+  "pl_fc_band": "middle half of tracts here",
+  "pl_fc_brushed": "{lit} of {n} tracts between {lo} and {hi}, outlined on the map.",
+  "pl_fc_clear": [
+    {
+      "declarations": [
+        "input count",
+        "input clear",
+        "input n",
+        "input rest",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{clear} of {n} tracts changed by more than their margin of error; {rest} are within it, so their change can't be told apart from none.",
+        "countPlural=*": "{clear} of {n} tracts changed by more than their margin of error; {rest} are within it, so their change can't be told apart from none."
+      }
+    }
+  ],
+  "pl_fc_cmp_less": "{pct} less than",
+  "pl_fc_cmp_more": "{pct} more than",
+  "pl_fc_cmp_same": "about the same as",
+  "pl_fc_cpi": "{year} dollars (CPI-U NY).",
+  "pl_fc_dollars": "Dollars",
+  "pl_fc_dollars_nominal": "in each year's dollars",
+  "pl_fc_dollars_real": "in {year} dollars",
+  "pl_fc_dot": "A dot marks a change within its margin of error.",
+  "pl_fc_fell": "From {from} to {to} {whose} fell {pct} {dollars}, {city}.",
+  "pl_fc_fell_more": "From {from} to {to} {whose} fell {pct} or more {dollars}, {city}.",
+  "pl_fc_hist_cap": "Every tract here is at the census rent cap, so its change can't be measured.",
+  "pl_fc_hist_change": "Change across its tracts",
+  "pl_fc_hist_rent": "Rent across its tracts",
+  "pl_fc_hist_sum": "{n} tracts here; the typical one is {typical}, against {city} citywide.",
+  "pl_fc_hist_sum_more": "{n} tracts here; the typical one is {typical} or more, against {city} citywide.",
+  "pl_fc_latest_fell": "Over the latest span, {from} to {to}, {whose} fell {pct} {dollars}.",
+  "pl_fc_latest_rose": "Over the latest span, {from} to {to}, {whose} rose {pct} {dollars}.",
+  "pl_fc_legend_boro": "Solid: this borough. Outline: city. Drag to select tracts.",
+  "pl_fc_legend_nta": "Solid: this neighborhood. Outline: city. Drag to select tracts.",
+  "pl_fc_no_tract_data": "No tract data 2001–08.",
+  "pl_fc_nominal": "Nominal",
+  "pl_fc_nta": "Neighborhood (NTA 2020)",
+  "pl_fc_nta_median": "Neighborhood median",
+  "pl_fc_nta_rent": "The neighborhood's median rent is {rent} a month ({period}), {vs} the typical neighborhood's.",
+  "pl_fc_nta_rent_above": "The neighborhood's median rent is {rent} a month ({period}), {vs} the typical neighborhood's and above {borough}'s.",
+  "pl_fc_nta_rent_below": "The neighborhood's median rent is {rent} a month ({period}), {vs} the typical neighborhood's and below {borough}'s.",
+  "pl_fc_nta_rent_line": "The neighborhood's median rent is {rent} a month ({period}), {vs} the typical neighborhood's and in line with {borough}'s.",
+  "pl_fc_on": "{year}, {pct} on {prev}",
+  "pl_fc_own_rank_change": "By each neighborhood's own median, it ranks {ord} of {of} on rent change.",
+  "pl_fc_own_rank_rent": "By each neighborhood's own median, it ranks {ord} of {of} on rent.",
+  "pl_fc_parts": "Neighborhood, {n} parts",
+  "pl_fc_rank_change": "Its typical tract ranks {ord} of {of} neighborhoods on rent change.",
+  "pl_fc_rank_change_tied": [
+    {
+      "declarations": [
+        "input count",
+        "input of",
+        "input ord",
+        "input tied",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Its typical tract ranks {ord} of {of} neighborhoods on rent change, tied with {tied} other.",
+        "countPlural=*": "Its typical tract ranks {ord} of {of} neighborhoods on rent change, tied with {tied} others."
+      }
+    }
+  ],
+  "pl_fc_rank_change_tied_cap": [
+    {
+      "declarations": [
+        "input count",
+        "input of",
+        "input ord",
+        "input tied",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Its typical tract ranks {ord} of {of} neighborhoods on rent change, tied with {tied} other at the census cap.",
+        "countPlural=*": "Its typical tract ranks {ord} of {of} neighborhoods on rent change, tied with {tied} others at the census cap."
+      }
+    }
+  ],
+  "pl_fc_rank_rent": "Its typical tract ranks {ord} of {of} neighborhoods on rent.",
+  "pl_fc_rank_rent_tied": [
+    {
+      "declarations": [
+        "input count",
+        "input of",
+        "input ord",
+        "input tied",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Its typical tract ranks {ord} of {of} neighborhoods on rent, tied with {tied} other.",
+        "countPlural=*": "Its typical tract ranks {ord} of {of} neighborhoods on rent, tied with {tied} others."
+      }
+    }
+  ],
+  "pl_fc_rank_rent_tied_cap": [
+    {
+      "declarations": [
+        "input count",
+        "input of",
+        "input ord",
+        "input tied",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Its typical tract ranks {ord} of {of} neighborhoods on rent, tied with {tied} other at the census cap.",
+        "countPlural=*": "Its typical tract ranks {ord} of {of} neighborhoods on rent, tied with {tied} others at the census cap."
+      }
+    }
+  ],
+  "pl_fc_rent_here": "Rent here",
+  "pl_fc_rose": "From {from} to {to} {whose} rose {pct} {dollars}, {city}.",
+  "pl_fc_rose_more": "From {from} to {to} {whose} rose {pct} or more {dollars}, {city}.",
+  "pl_fc_sum": "Median gross rent {dollars}.",
+  "pl_fc_sum_here": "Here {here} in {period}.",
+  "pl_fc_sum_here_city": "Here {here} in {period}, city {city}.",
+  "pl_fc_sum_own": "Neighborhood median {nta}, typical tract here {here} in {period}.",
+  "pl_fc_sum_own_city": "Neighborhood median {nta}, typical tract here {here} in {period}, city {city}.",
+  "pl_fc_sum_own_only": "Neighborhood median {nta}.",
+  "pl_fc_summed": "Summed over its tracts. 311 is by ZIP, so not split here.",
+  "pl_fc_top40": "Top 40 of {n} shown.",
+  "pl_fc_tract_here": "Typical tract here",
+  "pl_fc_tract_rent": "The typical tract here pays {rent} a month ({period}), {vs} the city's typical tract.",
+  "pl_fc_tract_rent_above": "The typical tract here pays {rent} a month ({period}), {vs} the city's typical tract and above {borough}'s.",
+  "pl_fc_tract_rent_below": "The typical tract here pays {rent} a month ({period}), {vs} the city's typical tract and below {borough}'s.",
+  "pl_fc_tract_rent_cap": "The typical tract here pays {rent} or more a month ({period}), at the census cap, above the city's typical tract.",
+  "pl_fc_tract_rent_line": "The typical tract here pays {rent} a month ({period}), {vs} the city's typical tract and in line with {borough}'s.",
+  "pl_fc_tract_rent_title": "Typical tract's rent",
+  "pl_fc_tracts": "Tracts",
+  "pl_fc_tracts_change": "change, {period}",
+  "pl_fc_tracts_n": "{n} tracts",
+  "pl_fc_tracts_rent": "rent, {period}",
+  "pl_fc_unknown": "unknown",
+  "pl_fc_whose_nta": "the neighborhood's median rent",
+  "pl_fc_whose_tract": "the typical tract's rent",
+  "pl_fc_yearly": "yearly counts",
+  "pl_gent_col_build": "Building /1k",
+  "pl_gent_col_rent": "Real rent",
+  "pl_gent_col_sales": "Sale prices",
+  "pl_gent_headline": "{name} has changed the most of the neighborhoods that started out cheaper: rent up {rent} after inflation.",
+  "pl_gent_headline_build": "{name} has changed the most of the neighborhoods that started out cheaper: rent up {rent} after inflation, and {build} new buildings filed per 1,000 homes in {y0}–{y1}.",
+  "pl_gent_headline_price": "{name} has changed the most of the neighborhoods that started out cheaper: rent up {rent} after inflation, sale prices {price}.",
+  "pl_gent_headline_price_build": "{name} has changed the most of the neighborhoods that started out cheaper: rent up {rent} after inflation, sale prices {price}, and {build} new buildings filed per 1,000 homes in {y0}–{y1}.",
+  "pl_gent_kick": "Rank · 3 measures · neighborhoods",
+  "pl_gent_kick_years": "Rank · 3 measures · neighborhoods · {from} to {to}",
+  "pl_gent_label": "Gentrifying neighborhoods",
+  "pl_gent_lede": "Gentrifying here means two things the data can show. First, the neighborhood started at or below the city's typical rent ({start} a month in today's dollars, {from}); {n} of {of} did. Second, it has since outpaced other neighborhoods on three measures: the real rise in its typical tract's rent to {to}, new buildings filed {y0}–{y1} per 1,000 homes, and the change in its median sale price. The order is the average of the three percentiles, and each measure has its own rail.",
+  "pl_gent_lede_years": "Gentrifying here means two things the data can show. First, the neighborhood started at or below the city's typical rent ({start} a month in today's dollars, {from}); {n} of {of} did. Second, it has since outpaced other neighborhoods on three measures: the real rise in its typical tract's rent to {to}, new buildings filed {y0}–{y1} per 1,000 homes, and the change in its median sale price from {p0} to {p1}. The order is the average of the three percentiles, and each measure has its own rail.",
+  "pl_gent_loading": "Reading rents, building and sales…",
+  "pl_gent_missing": "Rents by tract aren't published yet.",
+  "pl_gent_next_new": "Where new apartments are built",
+  "pl_gent_next_rent": "Where rent rose fastest",
+  "pl_gent_note": "Not a displacement measure. Sale prices are nominal. New-building filings end in 2019 (DOB system change).",
+  "pl_gent_question": "Which neighborhoods are gentrifying",
+  "pl_gent_rail": "{value}, higher than {pct}% of neighborhoods",
+  "pl_gent_sub": [
+    {
+      "declarations": [
+        "input n",
+        "input start",
+        "local nOrd = n: plural type=ordinal"
+      ],
+      "match": {
+        "nOrd=*": "started at {start} · {n}th percentile on average",
+        "nOrd=few": "started at {start} · {n}rd percentile on average",
+        "nOrd=one": "started at {start} · {n}st percentile on average",
+        "nOrd=two": "started at {start} · {n}nd percentile on average"
+      },
+      "selectors": [
+        "nOrd"
+      ]
+    }
+  ],
+  "pl_health_age_adjusted": "Age-adjusted, so places with older or younger residents compare fairly.",
+  "pl_health_district": "{boro} district {n}",
+  "pl_health_down_from": "down from {prev}",
+  "pl_health_geo_cd": "community districts",
+  "pl_health_geo_uhf": "health neighborhoods",
+  "pl_health_kick": "Rank · {measure} · {geo} · {period}",
+  "pl_health_kick_loading": "Rank · health · districts",
+  "pl_health_label": "Health by neighborhood",
+  "pl_health_lede_high": "{measure}, {period}, for {n} {geo}, highest first.",
+  "pl_health_lede_low": "{measure}, {period}, for {n} {geo}, lowest first.",
+  "pl_health_level_from": "level from {prev}",
+  "pl_health_level_high": "{top} ranks highest on {name}: {value}.",
+  "pl_health_level_high_city": "{top} ranks highest on {name}: {value}, against {city} across the city.",
+  "pl_health_level_low": "{top} ranks lowest on {name}: {value}.",
+  "pl_health_level_low_city": "{top} ranks lowest on {name}: {value}, against {city} across the city.",
+  "pl_health_loading": "Reading the Health Department's data…",
+  "pl_health_map_unit_cd": "{measure}, {period}, each neighborhood shows its community district's value",
+  "pl_health_map_unit_uhf": "{measure}, {period}, each ZIP code shows its health neighborhood's value",
+  "pl_health_missing": "This indicator isn't published by place yet.",
+  "pl_health_note": "From the Health Department's Environment and Health Data Portal.",
+  "pl_health_note_uhf": "From the Health Department's Environment and Health Data Portal; UHF neighborhoods are groups of ZIP codes the Health Department reports by.",
+  "pl_health_rate_high": "{top} has the city's highest rate of {what}: {value}.",
+  "pl_health_rate_high_city": "{top} has the city's highest rate of {what}: {value}, against {city} across the city{times}.",
+  "pl_health_rate_low": "{top} has the city's lowest rate of {what}: {value}.",
+  "pl_health_rate_low_city": "{top} has the city's lowest rate of {what}: {value}, against {city} across the city{times}.",
+  "pl_health_tied_high": "{n} {geo} tie for the highest {name} at {value}, {top} among them.",
+  "pl_health_tied_high_city": "{n} {geo} tie for the highest {name} at {value}, {top} among them; across the city it is {city}.",
+  "pl_health_tied_low": "{n} {geo} tie for the lowest {name} at {value}, {top} among them.",
+  "pl_health_tied_low_city": "{n} {geo} tie for the lowest {name} at {value}, {top} among them; across the city it is {city}.",
+  "pl_health_up_from": "up from {prev}",
+  "pl_heat_at": "Heat complaints at {here}",
+  "pl_heat_big": "{#big}{n}{/big} in {seasons} seasons",
+  "pl_heat_cmp_fewer": "In {season}, {here} had {rate} heat complaints per 100 homes, fewer than {typical} ({others}).",
+  "pl_heat_cmp_more": "In {season}, {here} had {rate} heat complaints per 100 homes, more than {typical} ({others}).",
+  "pl_heat_cmp_same": "In {season}, {here} had {rate} heat complaints per 100 homes, about the same as {typical} ({others}).",
+  "pl_heat_kick": "Records · HPD heat and hot water complaints · the building",
+  "pl_heat_kick_seasons": "Records · HPD heat and hot water complaints · {n} heat seasons",
+  "pl_heat_label": "Heat complaints in winter",
+  "pl_heat_lede": "HPD heat and hot-water complaints per season (Oct–May; 68°F day, 62°F night required).",
+  "pl_heat_lede_all": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input seasons",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "In all, {n} complaint over the last {seasons} heat seasons.",
+        "countPlural=*": "In all, {n} complaints over the last {seasons} heat seasons."
+      }
+    }
+  ],
+  "pl_heat_lede_all_cur": [
+    {
+      "declarations": [
+        "input count",
+        "input cur",
+        "input n",
+        "input seasons",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "In all, {n} complaint over the last {seasons} heat seasons, {cur} so far this season.",
+        "countPlural=*": "In all, {n} complaints over the last {seasons} heat seasons, {cur} so far this season."
+      }
+    }
+  ],
+  "pl_heat_lede_rate": "Per 100 homes in {season}: {rate}.",
+  "pl_heat_loading": "Reading the building's complaints…",
+  "pl_heat_next_compare": "How it compares with other buildings",
+  "pl_heat_none": "No heat or hot water complaints to HPD at {here} in the last {seasons} heat seasons.",
+  "pl_heat_none_short": "none",
+  "pl_heat_note": "One complaint = one call; an outage can bring dozens.",
+  "pl_heat_note_call": "No heat now? Call 311.",
+  "pl_heat_note_summer": "{n} more off-season.",
+  "pl_heat_ring": "Heat and hot water: {here}",
+  "pl_heat_season_so_far": "{season} (so far)",
+  "pl_heat_so_far_lead": "{n} so far this season ({season}).",
+  "pl_heat_total": [
+    {
+      "declarations": [
+        "input count",
+        "input here",
+        "input n",
+        "input seasons",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{here} had {n} heat or hot water complaint to HPD over the last {seasons} heat seasons.",
+        "countPlural=*": "{here} had {n} heat or hot water complaints to HPD over the last {seasons} heat seasons."
+      }
+    }
+  ],
+  "pl_heat_total_cur": [
+    {
+      "declarations": [
+        "input count",
+        "input cur",
+        "input here",
+        "input n",
+        "input seasons",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{here} had {n} heat or hot water complaint to HPD over the last {seasons} heat seasons; {cur} so far this season.",
+        "countPlural=*": "{here} had {n} heat or hot water complaints to HPD over the last {seasons} heat seasons; {cur} so far this season."
+      }
+    }
+  ],
+  "pl_heat_total_most": [
+    {
+      "declarations": [
+        "input count",
+        "input here",
+        "input k",
+        "input n",
+        "input seasons",
+        "input worst",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{here} had {n} heat or hot water complaint to HPD over the last {seasons} heat seasons, most in {worst} ({k}).",
+        "countPlural=*": "{here} had {n} heat or hot water complaints to HPD over the last {seasons} heat seasons, most in {worst} ({k})."
+      }
+    }
+  ],
+  "pl_heat_total_most_cur": [
+    {
+      "declarations": [
+        "input count",
+        "input cur",
+        "input here",
+        "input k",
+        "input n",
+        "input seasons",
+        "input worst",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{here} had {n} heat or hot water complaint to HPD over the last {seasons} heat seasons, most in {worst} ({k}); {cur} so far this season.",
+        "countPlural=*": "{here} had {n} heat or hot water complaints to HPD over the last {seasons} heat seasons, most in {worst} ({k}); {cur} so far this season."
+      }
+    }
+  ],
+  "pl_heat_typical_block": "the typical building on its block",
+  "pl_heat_typical_nearby": "the typical building nearby",
+  "pl_heat_uncategorized": "Published HPD complaints here don't say which were about heat.",
+  "pl_kind_blocks": "The blocks around it",
+  "pl_kind_citywide": "citywide",
+  "pl_kind_count": "{label}: {n} {where}.",
+  "pl_kind_first": "The first {n} are on the map.",
+  "pl_kind_in": "in {name}",
+  "pl_kind_kick": "Places · {what} · {where}",
+  "pl_kind_loading": "Finding them…",
+  "pl_kind_missing": "None of the published lists has places like that.",
+  "pl_kind_name_one": "{label}: name a neighborhood or a place.",
+  "pl_kind_near": "within {m} m of {spot}",
+  "pl_kind_nearest": "Nearest first.",
+  "pl_kind_none": "No {what} on file {where}.",
+  "pl_kind_note_dcwp": "Businesses DCWP licenses, at the address on the license.",
+  "pl_kind_note_facility": "From the city's Facilities Database (DCP), filed under its facility types.",
+  "pl_kind_note_names": "From the city's place names and parks.",
+  "pl_kind_places": "Places",
+  "pl_kind_the_spot": "the spot",
+  "pl_kind_unit": "{n} {where}",
+  "pl_lane_at": "{label} at {here}",
+  "pl_lane_bedbug_units": "Apartments reported with bedbugs",
+  "pl_lane_big": "{#big}{rate}{/big} per 100 homes",
+  "pl_lane_big_block": "{#big}{rate}{/big} per 100 homes · rest of the block {block}",
+  "pl_lane_by_year": "By year",
+  "pl_lane_in_all": "in all",
+  "pl_lane_kick": "Records · {what} · this building",
+  "pl_lane_kick_years": "Records · {what} · {first}–{last}",
+  "pl_lane_lede_alone": "Each year's {what} on the lot from {first}, from {records} records (source {source}). No other building with homes shares its tax block, so there is no block to compare it with.",
+  "pl_lane_lede_alone_homes": "Each year's {what} on the lot from {first}, from {records} records (source {source}). No other building with homes shares its tax block, so there is no block to compare it with; it has {homes} homes.",
+  "pl_lane_lede_block": "Each year's {what} on the lot from {first}, from {records} records (source {source}), against the other {lots} buildings with homes on the tax block ({units} homes). Per 100 homes.",
+  "pl_lane_lede_block_homes": "Each year's {what} on the lot from {first}, from {records} records (source {source}), against the other {lots} buildings with homes on the tax block ({units} homes); this one has {homes}. Per 100 homes.",
+  "pl_lane_loading": "Reading the building's records…",
+  "pl_lane_none": "No {what} at {here} since {first}.",
+  "pl_lane_none_block": "No {what} at {here} since {first}; the rest of the block had {rate} per 100 homes.",
+  "pl_lane_note": "Records, not verified events.",
+  "pl_lane_note_bedbug": "From the owner's yearly bedbug report for each building on the lot, which counts the apartments found with bedbugs.",
+  "pl_lane_note_evict": "Evictions: marshal-executed, from 2017.",
+  "pl_lane_open_records": "open its records",
+  "pl_lane_records": "Records",
+  "pl_lane_records_city": "the city's",
+  "pl_lane_records_hpd": "HPD",
+  "pl_lane_row_here": "{n} here",
+  "pl_lane_row_here_block": "{n} here · {b} block",
+  "pl_lane_row_none": "No report filed",
+  "pl_lane_row_none_block": "No report filed · {b} block",
+  "pl_lane_source_city": "the city",
+  "pl_lane_total": "{n} {what} at {here} since {first}; the latest in {month}.",
+  "pl_lane_total_about": "{n} {what} at {here} since {first}, {rate} per 100 homes, about the rest of the block's rate per home; the latest in {month}.",
+  "pl_lane_total_block_none": "{n} {what} at {here} since {first}, {rate} per 100 homes, where the rest of the block has none; the latest in {month}.",
+  "pl_lane_total_fewer": "{n} {what} at {here} since {first}, {rate} per 100 homes, fewer per home than the rest of the block; the latest in {month}.",
+  "pl_lane_total_rate": "{n} {what} at {here} since {first}, {rate} per 100 homes; the latest in {month}.",
+  "pl_lane_total_times": "{n} {what} at {here} since {first}, {rate} per 100 homes, {times} times the rest of the block per home; the latest in {month}.",
+  "pl_ll_dobviol": "DOB violations",
+  "pl_ll_ecb": "ECB violations",
+  "pl_ll_evict": "Executed evictions",
+  "pl_ll_headline": "{name} has the most {unit} per home of any large landlord: {rate} per 100 homes.",
+  "pl_ll_headline_home": "{name} has the most {unit} per home of any large landlord: {rate} per 100 homes, about {home} a home.",
+  "pl_ll_higher_than": "Higher than {pct}% of landlord networks with {n} or more homes. The typical one has {median} per 100 homes.",
+  "pl_ll_hpdcomp": "HPD complaints from tenants",
+  "pl_ll_hpdcomp_short": "HPD complaints",
+  "pl_ll_hpdviol": "HPD housing code violations",
+  "pl_ll_its_page": "its page",
+  "pl_ll_kick": "Rank · landlord networks · per 100 homes",
+  "pl_ll_kick_period": "Rank · landlord networks · per 100 homes · {from} to {to}",
+  "pl_ll_label": "Landlords ranked",
+  "pl_ll_lede": "{title} per 100 homes, for owner networks with {n}+ homes, linked via HPD filings. Notch: median.",
+  "pl_ll_litig": "Housing court cases brought by tenants or HPD",
+  "pl_ll_litig_short": "Housing court cases",
+  "pl_ll_loading": "Reading the landlords index…",
+  "pl_ll_missing": "The landlords index isn't published yet.",
+  "pl_ll_no_record": "This network has no record in the landlords index.",
+  "pl_ll_not_ranked": "Networks with fewer than {n} homes are not ranked: a few buildings can't show a pattern.",
+  "pl_ll_note": "Records, not findings of fault: cases are filed, not decided. Per-home rate adjusts for size.",
+  "pl_ll_number": "It is number {rank} of all of them.",
+  "pl_ll_per100": "{title} per 100 homes",
+  "pl_ll_rail": "{rate} {unit} per 100 homes",
+  "pl_ll_row": [
+    {
+      "declarations": [
+        "input count",
+        "input buildings",
+        "input homes",
+        "input n",
+        "input unit",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} {unit} · {homes} homes in {buildings} building",
+        "countPlural=*": "{n} {unit} · {homes} homes in {buildings} buildings"
+      }
+    }
+  ],
+  "pl_ll_stand_better": "{#a}{name}{/a} is better than most large landlords on {unit}.",
+  "pl_ll_stand_rail": "{rate} per 100 homes, higher than {pct}% of networks",
+  "pl_ll_stand_typical": "{#a}{name}{/a} is about typical for large landlords on {unit}.",
+  "pl_ll_stand_worse": "{#a}{name}{/a} is worse than most large landlords on {unit}.",
+  "pl_ll_stand_worst": "{#a}{name}{/a} is among the worst tenth of large landlords on {unit}.",
+  "pl_ll_standing": "Landlord standing",
+  "pl_ll_standing_kick": "Profile · this building's landlord",
+  "pl_ll_standing_lede": [
+    {
+      "declarations": [
+        "input count",
+        "input from",
+        "input homes",
+        "input lots",
+        "input title",
+        "input to",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{homes} homes in {lots} building. {title}, {from} to {to}:",
+        "countPlural=*": "{homes} homes in {lots} buildings. {title}, {from} to {to}:"
+      }
+    }
+  ],
+  "pl_ll_standing_note": "A network joins buildings by shared owner names, business addresses or registration contacts on HPD filings; a link can be wrong, and {#a}{page}{/a} shows the evidence. Counts are public records, not findings of fault.",
+  "pl_ll_this": "This landlord",
+  "pl_ll_unit_cases": "cases",
+  "pl_ll_unit_complaints": "complaints",
+  "pl_ll_unit_evictions": "evictions",
+  "pl_ll_unit_violations": "violations",
+  "pl_ll_worst": "Its worst buildings, per 100 homes",
+  "pl_ll_worst_of": "Its worst buildings, per 100 homes · of its {n} largest",
+  "pl_ll_worst_row": "{n} {unit} · {homes} homes",
+  "pl_lot": "lot {bbl}",
+  "pl_lot_missing": "The building records for this lot aren't published yet.",
+  "pl_lot_title": "Lot {bbl}",
+  "pl_map_higher": "higher",
+  "pl_map_lower": "lower",
+  "pl_map_worse": "worse",
+  "pl_next_good_building": "Is this a good building to rent in?",
+  "pl_next_landlord_violations": "Does this landlord have a lot of violations?",
+  "pl_next_map": "Map {name}",
+  "pl_next_questions": "Next questions",
+  "pl_next_who_owns": "Who owns this building?",
+  "pl_ordinal": [
+    {
+      "declarations": [
+        "input n",
+        "local nOrd = n: plural type=ordinal"
+      ],
+      "match": {
+        "nOrd=*": "{n}th",
+        "nOrd=few": "{n}rd",
+        "nOrd=one": "{n}st",
+        "nOrd=two": "{n}nd"
+      },
+      "selectors": [
+        "nOrd"
+      ]
+    }
+  ],
+  "pl_rail_note": "Each rail is every district: the notch is the median.",
+  "pl_rats_around": "Rats around {here}",
+  "pl_rats_away": "{m} m away",
+  "pl_rats_checked": "checked {month}",
+  "pl_rats_checked_with": "Inspectors checked {lots} on its block, this one among them.",
+  "pl_rats_checked_without": "Inspectors checked {lots} on its block, but not this one.",
+  "pl_rats_col_checks": "checks",
+  "pl_rats_col_rats": "rats",
+  "pl_rats_found": [
+    {
+      "declarations": [
+        "input count",
+        "input here",
+        "input month",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Rats were found at {here} once in the last three years, the latest in {month}.",
+        "countPlural=*": "Rats were found at {here} {n} times in the last three years, the latest in {month}."
+      }
+    }
+  ],
+  "pl_rats_found_others": [
+    {
+      "declarations": [
+        "input count",
+        "input here",
+        "input month",
+        "input n",
+        "input others",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Rats were found at {here} once in the last three years, the latest in {month}; {others} on the block had rats too.",
+        "countPlural=*": "Rats were found at {here} {n} times in the last three years, the latest in {month}; {others} on the block had rats too."
+      }
+    }
+  ],
+  "pl_rats_here_never": "this building · never checked",
+  "pl_rats_here_rats": "this building · rats {month}",
+  "pl_rats_kick": "Records · Health Department rodent inspections · block {block}",
+  "pl_rats_label": "Rats on this block",
+  "pl_rats_lede": "Health Department rat inspections on this block, last {months} months. {lots}, {inspected} inspected, {rats} with rats.",
+  "pl_rats_loading": "Reading the block's inspections…",
+  "pl_rats_lots": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} lot",
+        "countPlural=*": "{n} lots"
+      }
+    }
+  ],
+  "pl_rats_next_construction": "Construction on this block",
+  "pl_rats_no_inspection": "No rodent inspection on block {block} in the last three years, around {here}.",
+  "pl_rats_none_around": "No rats found around {here} in the last three years.",
+  "pl_rats_none_here": "No rats found at {here}, but {lots} on the block had rats in the last three years, the nearest {nearest}, {away}, in {month}.",
+  "pl_rats_note": "Inspections follow complaints, so no inspection ≠ no rats. Across the street is another block.",
+  "pl_rats_on_block": "on the block",
+  "pl_rats_on_the_block": "On the block",
+  "pl_rats_other_lots": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} other lot",
+        "countPlural=*": "{n} other lots"
+      }
+    }
+  ],
+  "pl_rats_ring": "Rats on the block: {here}",
+  "pl_rats_row_checked": "{away} · checked {month}",
+  "pl_rats_row_rats": "{away} · rats {month}",
+  "pl_rent_all_here": "All renters here: {amount}.",
+  "pl_rent_br0": "Studio",
+  "pl_rent_br1": "1 bedroom",
+  "pl_rent_br2": "2 bedrooms",
+  "pl_rent_br3": "3 or more",
+  "pl_rent_by_beds": "By bedrooms, all renters",
+  "pl_rent_district_method": "Gross rent, {year} dollars, ACS 1-year microdata (no top cap), by community district. Dot: median. Band: 90% margin. Tick: city.",
+  "pl_rent_district_title": "Rent in its community district",
+  "pl_rent_lede_all": "Renters pay a median {#b}{amount}{/b} a month{moe}.",
+  "pl_rent_lede_all_city": "Renters pay a median {#b}{amount}{/b} a month{moe}, against {#b}{city}{/b} citywide.",
+  "pl_rent_lede_recent": "Renters who moved in within the last two years pay a median {#b}{amount}{/b} a month{moe}.",
+  "pl_rent_lede_recent_city": "Renters who moved in within the last two years pay a median {#b}{amount}{/b} a month{moe}, against {#b}{city}{/b} citywide.",
+  "pl_rent_too_few": "too few",
+  "pl_show_all": "Show all {n}",
+  "pl_show_fewer": "Show fewer",
+  "pl_the_city": "the city",
+  "pl_typical_count": "Typical neighborhood: {typical}. This is {standing} (by count).",
+  "pl_typical_no_station": "No station inside {name}. Nearest: {station} ({lines}), ~{walk} min walk.",
+  "pl_typical_rate_homes": "{versus}: {rate} per 1,000 homes vs {city} typical. {standing}.",
+  "pl_typical_rate_residents": "{versus}: {rate} per 1,000 residents vs {city} typical. {standing}.",
+  "pl_work_around": "Construction around {here}",
+  "pl_work_both": "{filed} and {issued}",
+  "pl_work_col_filed": "filed",
+  "pl_work_col_permits": "permits",
+  "pl_work_filed": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} job filed",
+        "countPlural=*": "{n} jobs filed"
+      }
+    }
+  ],
+  "pl_work_issued": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} permit issued",
+        "countPlural=*": "{n} permits issued"
+      }
+    }
+  ],
+  "pl_work_job_a": "a {kind}",
+  "pl_work_job_an": "an {kind}",
+  "pl_work_jobs": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} jobs",
+        "countPlural=*": "{n} jobs"
+      }
+    }
+  ],
+  "pl_work_kick": "Records · DOB filings and permits · block {block}",
+  "pl_work_label": "Construction on this block",
+  "pl_work_lede": "DOB filings and permits on this block, last {months} months, nearest first. {lots}; next door is within {m} m.",
+  "pl_work_loading": "Reading the block's building records…",
+  "pl_work_next_door": "next door, {m} m",
+  "pl_work_next_door_headline": [
+    {
+      "declarations": [
+        "input count",
+        "input lot",
+        "input month",
+        "input n",
+        "input what",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} lot next door has work on file: {lot} had {what} in the last two years, the latest in {month}.",
+        "countPlural=*": "{n} lots next door have work on file: {lot} had {what} in the last two years, the latest in {month}."
+      }
+    }
+  ],
+  "pl_work_next_door_job": [
+    {
+      "declarations": [
+        "input count",
+        "input job",
+        "input lot",
+        "input month",
+        "input n",
+        "input what",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} lot next door has work on file: {lot} had {what} in the last two years, the latest in {month}; the largest is {job}.",
+        "countPlural=*": "{n} lots next door have work on file: {lot} had {what} in the last two years, the latest in {month}; the largest is {job}."
+      }
+    }
+  ],
+  "pl_work_next_sun": "New buildings going up nearby, and the sun they'd take",
+  "pl_work_none": "No job filed and no permit issued on block {block} in the last two years, around {here}.",
+  "pl_work_note": "Counts are records, not projects: a boiler permit counts like a new floor.",
+  "pl_work_note_jobs": "Each lot shows its largest job.",
+  "pl_work_nothing_next_door": [
+    {
+      "declarations": [
+        "input count",
+        "input away",
+        "input here",
+        "input n",
+        "input nearest",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Nothing filed next door to {here} in the last two years; {n} other lot on the block has work on file, the nearest {nearest}, {away}.",
+        "countPlural=*": "Nothing filed next door to {here} in the last two years; {n} other lots on the block have work on file, the nearest {nearest}, {away}."
+      }
+    }
+  ],
+  "pl_work_on_block": "On the block, nearest first",
+  "pl_work_ring": "Construction on the block: {here}",
+  "pl_work_row_block": "on the block · {month}",
+  "pl_work_row_m": "{m} m · {month}",
+  "pl_work_this_building": "this building",
+  "pl_work_this_building_month": "this building · {month}",
+  "pl_x_among": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input top",
+        "input where",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Of the city's {top} worst corners, {n} is{where}.",
+        "countPlural=*": "Of the city's {top} worst corners, {n} are{where}."
+      }
+    }
+  ],
+  "pl_x_bike_line": [
+    {
+      "declarations": [
+        "input count",
+        "input m",
+        "input none",
+        "input other",
+        "input protected",
+        "input rows",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Of these {rows}, {protected} has a protected lane within {m} m, {other} a painted or shared one, and {none} none.",
+        "countPlural=*": "Of these {rows}, {protected} have a protected lane within {m} m, {other} a painted or shared one, and {none} none."
+      }
+    }
+  ],
+  "pl_x_crashes": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} crash",
+        "countPlural=*": "{n} crashes"
+      }
+    }
+  ],
+  "pl_x_headline_cyc": "{name} is where cyclists are hit most{where}: {worst} since {year}.",
+  "pl_x_headline_ped": "{name} is where pedestrians are hit most{where}: {worst} since {year}.",
+  "pl_x_headline_severity": "{name} is the most dangerous intersection{where}: {worst} since {year}.",
+  "pl_x_hurt": "{n} hurt",
+  "pl_x_kick": "Rank · intersections · {place}",
+  "pl_x_kick_years": "Rank · intersections · {place} · {year} to today",
+  "pl_x_killed": "{n} killed",
+  "pl_x_label": "Intersections ranked",
+  "pl_x_lede_cyc": "Crashes reported by NYPD that name both streets, ranked by cyclists injured.",
+  "pl_x_lede_ped": "Crashes reported by NYPD that name both streets, ranked by pedestrians injured.",
+  "pl_x_lede_severity": "Crashes reported by NYPD that name both streets, ranked by people killed, then injured.",
+  "pl_x_loading": "Reading the crash records…",
+  "pl_x_missing": "The intersections data isn't published yet.",
+  "pl_x_next_citywide": "Citywide",
+  "pl_x_next_cyc": "Cyclists",
+  "pl_x_next_ped": "Pedestrians",
+  "pl_x_next_severity": "Most dangerous overall",
+  "pl_x_none_here": "None of the city's {n} worst corners are{where}.",
+  "pl_x_note": "Only crashes naming both streets count; counts track traffic volume too.",
+  "pl_x_note_protected": "Protected: separated or off-street.",
+  "pl_x_nyc": "New York City",
+  "pl_x_record": "Since {year}: {crashes}, {hurt} hurt; {ped} pedestrians and {cyc} cyclists hurt.",
+  "pl_x_record_killed": "Since {year}: {crashes}, {hurt} hurt, {killed} killed; {ped} pedestrians and {cyc} cyclists hurt.",
+  "pl_x_row": "{crashes}, {ped} pedestrians and {cyc} cyclists hurt",
+  "pl_x_title_cyc": "Where cyclists are hit most",
+  "pl_x_title_in": "{title} in {place}",
+  "pl_x_title_ped": "Where pedestrians are hit most",
+  "pl_x_title_severity": "Most dangerous intersections",
+  "pl_x_unit_cyc": "the worst {n} by cyclists injured since {year}",
+  "pl_x_unit_hurt": "the worst {n} by people hurt since {year}",
+  "pl_x_unit_ped": "the worst {n} by pedestrians injured since {year}",
+  "pl_x_where": " in {place}",
+  "pl_x_worst_cyc": "{n} cyclists hurt",
+  "pl_x_worst_injured": "{n} injured",
+  "pl_x_worst_killed": [
+    {
+      "declarations": [
+        "input count",
+        "input killed",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{killed} person killed and {n} injured",
+        "countPlural=*": "{killed} people killed and {n} injured"
+      }
+    }
+  ],
+  "pl_x_worst_ped": "{n} pedestrians hurt",
+  "pl_x_year": "{year}: {crashes}, {hurt} hurt",
+  "pl_x_year_killed": "{year}: {crashes}, {hurt} hurt, {killed} killed",
+  "pl_zip": "ZIP {id}",
   "root_error_reload": "Reload",
   "root_error_title": "Something broke while drawing this view.",
   "root_not_found_back": "Back to the city",

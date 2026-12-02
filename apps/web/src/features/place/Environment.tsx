@@ -13,6 +13,7 @@ import { useAnswerMap } from "../../lib/answerPaint";
 import { railScale } from "../../lib/rail";
 import type { Nav } from "../shell/Workspace";
 import { Answer, Rail, s } from "./Answer";
+import { m as msg } from "../../paraglide/messages.js";
 
 const SHOWN = 12;
 const COLS = "20px minmax(0,1fr) 112px";
@@ -25,26 +26,26 @@ export function EnvironmentRank({ cat, boot, places, nav, ask }: { cat: string; 
   }, []).data;
   useAnswerMap(set ? envPaint(set, cat) : null, [set, cat]);
   const pick = (sel: string[], level: "nta" | "zip") => nav({ sel, level, rank: undefined, steps: [], query: undefined }, { push: true });
-  const next = (skip: string) => (ask ? [["pm25", "Fine particles", "where is pm2.5 worst"], ["no2", "Nitrogen dioxide", "where is no2 worst"], ["hvi", "Heat risk", "hottest neighborhoods in summer"]]
+  const next = (skip: string) => (ask ? [["pm25", msg.pl_env_next_pm25(), "where is pm2.5 worst"], ["no2", msg.pl_env_next_no2(), "where is no2 worst"], ["hvi", msg.pl_env_next_hvi(), "hottest neighborhoods in summer"]]
     .filter(([k]) => k !== skip).map(([, label, q]) => ({ label: label!, go: () => ask(q!) })) : undefined);
-  if (set === undefined) return <Answer label="Environment" kick="Environment" lede="Reading the environment data…" />;
-  if (set === null) return <Answer label="Environment" kick="Environment" lede="The environment data isn't published yet." />;
+  if (set === undefined) return <Answer label={msg.pl_env_label()} kick={msg.pl_env_label()} lede={msg.pl_env_loading()} />;
+  if (set === null) return <Answer label={msg.pl_env_label()} kick={msg.pl_env_label()} lede={msg.pl_env_missing()} />;
   if (cat === "hvi") {
     const g = heatGroups(set);
     const five = g.find((x) => x.level === 5);
     const n5 = five?.boroughs.reduce((a, [, zs]) => a + zs.length, 0) ?? 0;
     return (
       <Answer
-        label="Heat vulnerability"
-        kick="Heat · ZIP codes · Heat Vulnerability Index"
-        headline={five ? <>Summer heat is most dangerous in {n5} ZIP codes, most of them in {five.boroughs[0]![0]}.</> : "Where summer heat is most dangerous"}
-        lede="DOHMH Heat Vulnerability Index, 1–5 by ZIP. 5: most heat hospitalizations."
-        note="Measures who is hurt by heat, not temperature. ZIP level only."
+        label={msg.pl_env_heat_label()}
+        kick={msg.pl_env_heat_kick()}
+        headline={five ? msg.pl_env_heat_headline({ n: String(n5), boro: five.boroughs[0]![0] }) : msg.pl_env_heat_question()}
+        lede={msg.pl_env_heat_lede()}
+        note={msg.pl_env_heat_note()}
         next={next("hvi")}
       >
         {g.filter((x) => x.level >= 4).map((x) => (
           <div key={x.level} {...stylex.props(h.group)}>
-            <p {...stylex.props(h.gh)}>Level {x.level}{x.level === 5 ? ", most vulnerable" : ""} · {x.boroughs.reduce((a, [, zs]) => a + zs.length, 0)} ZIP codes</p>
+            <p {...stylex.props(h.gh)}>{(x.level === 5 ? msg.pl_env_level_most : msg.pl_env_level)({ level: String(x.level), n: String(x.boroughs.reduce((a, [, zs]) => a + zs.length, 0)) })}</p>
             {x.boroughs.map(([b, zs]) => (
               <p key={b} {...stylex.props(h.chips)}>
                 <span {...stylex.props(h.boro)}>{b}</span>
@@ -59,18 +60,25 @@ export function EnvironmentRank({ cat, boot, places, nav, ask }: { cat: string; 
   const key = set.air[cat] ? cat : "pm25";
   const r = airRank(set, key), r2 = airRank(set, key === "no2" ? "pm25" : "no2");
   const [name, kind, unit] = set.measures[key] ?? [key, "", ""];
-  if (!r) return <Answer label="Air" kick="Air" lede="No air survey values for this pollutant." />;
+  if (!r) return <Answer label={msg.pl_env_air()} kick={msg.pl_env_air()} lede={msg.pl_env_air_none()} />;
   const other = new Map(r2?.rows.map((x) => [x.cd, x.v]));
   const scale = railScale(r.rows.map((x) => x.v));
   const top = r.rows[0];
   const short = name.split(" (")[0]!;
   return (
     <Answer
-      label="Air quality ranked"
-      kick={`Rank · community districts · ${short} · ${r.year}`}
-      headline={top ? <>{short} is worst in {top.name}: {fmt(top.v)} {unit}{r.city != null ? `, against ${fmt(r.city)} for the city` : ""}.</> : `${name}, worst community districts`}
-      lede={`${kind} in ${r.year} from the NYC Community Air Survey, in ${unit}.${r2 ? ` ${set.measures[key === "no2" ? "pm25" : "no2"]?.[0]} beside it.` : ""} Each rail is every district: the notch is the median. Choose a district to select its neighborhoods.`}
-      note="Modeled annual district means; streets by highways run higher."
+      label={msg.pl_env_air_label()}
+      kick={msg.pl_env_air_kick({ what: short, year: String(r.year) })}
+      headline={top ? (r.city != null
+        ? msg.pl_env_air_headline_city({ what: short, top: top.name, value: fmt(top.v), unit, city: fmt(r.city) })
+        : msg.pl_env_air_headline({ what: short, top: top.name, value: fmt(top.v), unit })) : msg.pl_env_air_worst({ name })}
+      lede={[
+        msg.pl_env_air_lede({ kind, year: String(r.year), unit }),
+        r2 ? msg.pl_env_air_beside({ other: String(set.measures[key === "no2" ? "pm25" : "no2"]?.[0]) }) : "",
+        msg.pl_rail_note(),
+        msg.pl_env_air_choose(),
+      ].filter(Boolean).join(" ")}
+      note={msg.pl_env_air_note()}
       next={next(key)}
     >
       <ol {...stylex.props(s.rows)}>
@@ -81,7 +89,9 @@ export function EnvironmentRank({ cat, boot, places, nav, ask }: { cat: string; 
               <span {...stylex.props(s.who)}>
                 <span {...stylex.props(s.name, i === 0 && s.strong)}>{x.name}</span>
                 <span {...stylex.props(s.sub)}>
-                  {x.ntas.slice(0, 3).map((n) => places?.nta[n]?.[0] ?? n).join(", ")}{x.ntas.length > 3 ? ` and ${x.ntas.length - 3} more` : ""}
+                  {x.ntas.length > 3
+                    ? msg.pl_env_and_more({ list: x.ntas.slice(0, 3).map((n) => places?.nta[n]?.[0] ?? n).join(", "), n: String(x.ntas.length - 3) })
+                    : x.ntas.slice(0, 3).map((n) => places?.nta[n]?.[0] ?? n).join(", ")}
                   {other.get(x.cd) != null ? ` · ${set.measures[key === "no2" ? "pm25" : "no2"]?.[0].split(" (")[0]} ${fmt(other.get(x.cd)!)}` : ""}
                 </span>
               </span>

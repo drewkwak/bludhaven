@@ -14,6 +14,7 @@ import { useContext, useEffect, useState } from "react";
 import { Answer, s } from "./Answer";
 import { groupName } from "../../lib/ntaName";
 import { localHref } from "../../lib/i18n";
+import { m as msg } from "../../paraglide/messages.js";
 
 const SHOWN = 12;
 /** The most places drawn as dots. */
@@ -54,10 +55,10 @@ export function KindPlaces({
     const rows = area ? inArea(await kindPlaces(m, boot), area, places) : [];
     return { m, area, spot, rows };
   }, [q, at.map((e) => `${e.kind}:${e.id}`).join(), !!places]).data;
-  const where = !d?.area ? "citywide" : whereOf(d.area, places, d.spot?.name);
+  const { where, bare } = !d?.area ? { where: msg.pl_kind_citywide(), bare: msg.pl_kind_citywide() } : whereOf(d.area, places, d.spot?.name);
   const rows = d?.rows ?? [];
   const marked = rows.slice(0, MARKED);
-  const label = d?.m.label ?? "Places";
+  const label = d?.m.label ?? msg.pl_kind_places();
   const [all, setAll] = useState(false);
   const shown = all ? marked : marked.slice(0, SHOWN);
   useAnswerMap(
@@ -66,7 +67,7 @@ export function KindPlaces({
           kind: "marks",
           marks: marked.map((r) => ({ lon: r.lon, lat: r.lat })),
           title: label,
-          unit: `${count(marked.length)} ${where}`,
+          unit: msg.pl_kind_unit({ n: count(marked.length), where }),
         }
       : null,
     [d, where],
@@ -80,25 +81,25 @@ export function KindPlaces({
   return (
     <Answer
       label={label}
-      kick={`Places · ${lower} · ${where.replace(/^in /, "")}`}
+      kick={msg.pl_kind_kick({ what: lower, where: bare })}
       headline={
         !d
           ? label
           : !d.area
-            ? `${label}: name a neighborhood or a place.`
+            ? msg.pl_kind_name_one({ label })
             : rows.length
-              ? `${label}: ${count(rows.length)} ${where}.`
-              : `No ${lower} on file ${where}.`
+              ? msg.pl_kind_count({ label, n: count(rows.length), where })
+              : msg.pl_kind_none({ what: lower, where })
       }
       lede={
         d === undefined
-          ? "Finding them…"
+          ? msg.pl_kind_loading()
           : d === null
-            ? "None of the published lists has places like that."
+            ? msg.pl_kind_missing()
             : [
                 d.m.gap,
-                rows.length > MARKED ? `The first ${count(MARKED)} are on the map.` : undefined,
-                d.area?.kind === "near" ? "Nearest first." : undefined,
+                rows.length > MARKED ? msg.pl_kind_first({ n: count(MARKED) }) : undefined,
+                d.area?.kind === "near" ? msg.pl_kind_nearest() : undefined,
               ]
                 .filter(Boolean)
                 .join(" ") || undefined
@@ -106,10 +107,10 @@ export function KindPlaces({
       note={
         d
           ? d.m.source === "dcwp"
-            ? "Businesses DCWP licenses, at the address on the license."
+            ? msg.pl_kind_note_dcwp()
             : d.m.source === "facility"
-              ? "From the city's Facilities Database (DCP), filed under its facility types."
-              : "From the city's place names and parks."
+              ? msg.pl_kind_note_facility()
+              : msg.pl_kind_note_names()
           : undefined
       }
     >
@@ -142,7 +143,7 @@ export function KindPlaces({
                     </a>
                   ) : r.tract ? (
                     <a href={localHref(`/t/${r.tract}`)} {...stylex.props(s.recordLine, s.link)}>
-                      The blocks around it
+                      {msg.pl_kind_blocks()}
                     </a>
                   ) : null}
                 </div>
@@ -153,19 +154,24 @@ export function KindPlaces({
       ) : null}
       {marked.length > SHOWN ? (
         <button type="button" onClick={() => setAll(!all)} {...stylex.props(s.more)}>
-          {all ? "Show fewer" : `Show all ${count(marked.length)}`}
+          {all ? msg.pl_show_fewer() : msg.pl_show_all({ n: count(marked.length) })}
         </button>
       ) : null}
     </Answer>
   );
 }
 
-/** The area as words with its preposition: "in Astoria", "within 800 m of Grand Central". */
-function whereOf(a: Area, places: Places | undefined, spot?: string): string {
-  if (a.kind === "near") return `within ${NEAR_M} m of ${spot ?? "the spot"}`;
-  if (a.kind === "borough") return `in ${a.name}`;
-  if (a.kind === "tract") return `in ${places?.tract[a.id]?.[0] ?? a.id}`;
-  return `in ${groupName(a.ids.map((id) => places?.nta[id]?.[0] ?? id))}`;
+/**
+ * The area as words with its preposition ("in Astoria", "within 800 m of Grand Central"), and bare
+ * for the kicker ("Astoria").
+ */
+function whereOf(a: Area, places: Places | undefined, spot?: string): { where: string; bare: string } {
+  if (a.kind === "near") {
+    const near = msg.pl_kind_near({ m: String(NEAR_M), spot: spot ?? msg.pl_kind_the_spot() });
+    return { where: near, bare: near };
+  }
+  const name = a.kind === "borough" ? a.name : a.kind === "tract" ? places?.tract[a.id]?.[0] ?? a.id : groupName(a.ids.map((id) => places?.nta[id]?.[0] ?? id));
+  return { where: msg.pl_kind_in({ name }), bare: name };
 }
 
 /** "Lower East Side, Manhattan": the neighborhood a place's tract is in. */
