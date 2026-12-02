@@ -1036,6 +1036,7 @@ export class RentMap {
       this.pickHex(-1);
     } else if (m.getLayer("hx")) {
       for (const l of ["hx", "hx-hov", "hx-sel"]) if (m.getLayer(l)) m.setLayoutProperty(l, "visibility", "none");
+      this.edgesOverHex();
     }
     if (was !== on) this.areasUnder();
   }
@@ -1046,7 +1047,13 @@ export class RentMap {
    */
   private edgesOverHex() {
     const m = this.map;
-    if (m.getLayer("hx") && m.getLayer("edges")) m.moveLayer("edges", m.getLayer("hx-sel") ? "hx-sel" : "hov");
+    if (!m.getLayer("edges")) return;
+    if (m.getLayer("hx")) m.moveLayer("edges", m.getLayer("hx-sel") ? "hx-sel" : "hov");
+    // Over the cells the lines are light, so they read on the darkest and brightest hexagon alike;
+    // over the area fills they stay the water-colored hairline that separates neighbors.
+    m.setPaintProperty("edges", "line-color", this.hexOn ? P.boroughLine : P.water);
+    m.setPaintProperty("edges", "line-opacity", this.hexOn ? 0.45 : 1);
+    m.setPaintProperty("edges", "line-width", ["interpolate", ["linear"], ["zoom"], 10, this.hexOn ? 0.4 : 0.2, 14, this.hexOn ? 1.2 : 0.8]);
   }
 
   /** Outline one hexagon as picked; -1 clears it. */
