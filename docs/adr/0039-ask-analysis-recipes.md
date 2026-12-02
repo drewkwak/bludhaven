@@ -1,6 +1,6 @@
 # 0039. Ask answers open questions with analysis recipes, not model-written queries
 
-Status: Proposed (on PR previews only, behind `ASK_RECIPES`; the askfacts set is published to staging)
+Status: Accepted for staging (Dec 2, 2026): `ASK_RECIPES` is on for staging and PR previews; production follows once the held-out wordings pass on staging.
 Date: 2026-12-02
 
 ## Context
