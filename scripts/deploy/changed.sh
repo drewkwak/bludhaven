@@ -2,7 +2,7 @@
 # changed.sh <worker-name> <path>...: prints true when the Worker must be deployed, false when the
 # version it runs was built from a commit whose <path>s match HEAD's.
 #
-# Every deploy from CI stamps its version with the commit (wrangler deploy --message "$GITHUB_SHA"),
+# Every deploy from CI stamps its version with the commit (wrangler deploy --message "$DEPLOY_SHA", the commit checked out),
 # so this works the same for staging (one commit after another) and production (any jump between
 # releases). Anything it cannot read (a new Worker, a hand deploy, an unknown commit) means deploy.
 set -uo pipefail
