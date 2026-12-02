@@ -3921,12 +3921,90 @@
   "seo_home_title": "Los registros públicos de Nueva York, en un solo mapa",
   "side_all": "Todos",
   "side_and": "{a} y {b}",
+  "side_asp_am": "{t} AM",
+  "side_asp_and": "{a} y {b}",
+  "side_asp_date": "{weekday} {day} {month}",
+  "side_asp_hol_all_saints": "Día de Todos los Santos",
+  "side_asp_hol_ascension": "Día de la Ascensión",
+  "side_asp_hol_ash": "Miércoles de Ceniza",
+  "side_asp_hol_ash_losar": "Miércoles de Ceniza y Losar",
+  "side_asp_hol_assumption": "Día de la Asunción",
+  "side_asp_hol_christmas": "Navidad",
+  "side_asp_hol_christmas_obs": "Navidad (feriado trasladado)",
+  "side_asp_hol_columbus": "Día de Colón",
+  "side_asp_hol_columbus_yom_kippur": "Día de Colón y Yom Kipur",
+  "side_asp_hol_diwali": "Diwali",
+  "side_asp_hol_easter": "Pascua",
+  "side_asp_hol_eid_adha": "Eid al-Adha",
+  "side_asp_hol_eid_fitr": "Eid al-Fitr",
+  "side_asp_hol_election": "Día de las Elecciones",
+  "side_asp_hol_good_fri": "Viernes Santo",
+  "side_asp_hol_good_fri_passover": "Viernes Santo y Pascua judía",
+  "side_asp_hol_holy_thu": "Jueves Santo",
+  "side_asp_hol_holy_thu_passover": "Jueves Santo y Pascua judía",
+  "side_asp_hol_immaculate": "Inmaculada Concepción",
+  "side_asp_hol_independence": "Día de la Independencia",
+  "side_asp_hol_independence_obs": "Día de la Independencia (feriado trasladado)",
+  "side_asp_hol_juneteenth": "Juneteenth",
+  "side_asp_hol_juneteenth_obs": "Juneteenth (feriado trasladado)",
+  "side_asp_hol_labor": "Día del Trabajo",
+  "side_asp_hol_lincoln": "Natalicio de Lincoln",
+  "side_asp_hol_losar": "Losar",
+  "side_asp_hol_lunar_eve": "Víspera del Año Nuevo Lunar",
+  "side_asp_hol_lunar_new_year": "Año Nuevo Lunar",
+  "side_asp_hol_memorial": "Día de los Caídos",
+  "side_asp_hol_mlk": "Día de Martin Luther King Jr.",
+  "side_asp_hol_new_year": "Año Nuevo",
+  "side_asp_hol_new_year_obs": "Año Nuevo (feriado trasladado)",
+  "side_asp_hol_orth_good_fri": "Viernes Santo ortodoxo",
+  "side_asp_hol_passover": "Pascua judía",
+  "side_asp_hol_passover_7": "Pascua judía (7.º día)",
+  "side_asp_hol_passover_8_orth_thu": "Pascua judía (8.º día) y Jueves Santo ortodoxo",
+  "side_asp_hol_presidents": "Día de los Presidentes",
+  "side_asp_hol_presidents_lunar_eve": "Día de los Presidentes y víspera del Año Nuevo Lunar",
+  "side_asp_hol_purim": "Purim",
+  "side_asp_hol_rosh_hashanah": "Rosh Hashaná",
+  "side_asp_hol_shavuot": "Shavuot",
+  "side_asp_hol_shemini_atzeret": "Shemini Atzeret",
+  "side_asp_hol_simchat_torah": "Simjat Torá",
+  "side_asp_hol_sukkot": "Sucot",
+  "side_asp_hol_thanksgiving": "Día de Acción de Gracias",
+  "side_asp_hol_three_kings": "Día de Reyes",
+  "side_asp_hol_tisha_bav": "Tisha B'Av",
+  "side_asp_hol_veterans": "Día de los Veteranos",
+  "side_asp_hol_yom_kippur": "Yom Kipur",
+  "side_asp_pm": "{t} PM",
+  "side_asp_side": "lado",
+  "side_asp_side_E": "lado este",
+  "side_asp_side_N": "lado norte",
+  "side_asp_side_S": "lado sur",
+  "side_asp_side_W": "lado oeste",
+  "side_asp_today": "hoy",
+  "side_asp_tomorrow": "mañana",
   "side_boro_1": "Manhattan",
   "side_boro_2": "el Bronx",
   "side_boro_3": "Brooklyn",
   "side_boro_4": "Queens",
   "side_boro_5": "Staten Island",
   "side_boro_short_2": "Bronx",
+  "side_brief_checked": "· comparados cada noche con toda la ciudad",
+  "side_brief_details": "Detalles",
+  "side_brief_head": "Todos los registros públicos de un lugar de Nueva York, en un solo mapa.",
+  "side_brief_intro_more": "Renta, infracciones de vivienda, 311, delitos, escuelas y más datos de la ciudad. Escribe un lugar o una pregunta arriba, o prueba una:",
+  "side_brief_intro_n": "Renta, infracciones de vivienda, 311, delitos, escuelas y más de {n} bases de datos de la ciudad. Escribe un lugar o una pregunta arriba, o prueba una:",
+  "side_brief_label": "Resumen",
+  "side_brief_new": "Primera visita",
+  "side_brief_patterns": "Patrones que encontramos",
+  "side_brief_try_building": "350 5th Ave, Manhattan",
+  "side_brief_try_building_what": "los registros de ese edificio",
+  "side_brief_try_help": "comida gratis cerca de Grand Central",
+  "side_brief_try_help_what": "despensas de alimentos y comedores comunitarios",
+  "side_brief_try_rats": "ratas en Bushwick",
+  "side_brief_try_rats_what": "un mapa con ranking",
+  "side_brief_try_rent": "¿conviene rentar en 1 Stuyvesant Oval?",
+  "side_brief_try_rent_what": "una evaluación",
+  "side_brief_try_vs": "Williamsburg vs Bushwick",
+  "side_brief_try_vs_what": "comparados",
   "side_cam_alt_now": "Cámara de tráfico de NYC DOT en {label}, ahora",
   "side_cam_alt_paused": "Cámara de tráfico de NYC DOT en {label}, en pausa",
   "side_cam_asking": "Consultando a NYC DOT…",
@@ -3965,6 +4043,184 @@
   "side_cam_sub": "{area} · cámara de tráfico de NYC DOT",
   "side_cam_watch": "Ver la calle en tiempo real",
   "side_city": "Nueva York",
+  "side_city_busiest": "Cuadras con más solicitudes",
+  "side_city_by_zip": "{noun} por código postal",
+  "side_city_cap": "{noun} por código postal · {when}",
+  "side_city_cap_rent": "Renta mediana por código postal · {when}",
+  "side_city_card_rent": "Código postal típico",
+  "side_city_card_rent_line": "Renta mediana al mes, en {n} códigos postales.",
+  "side_city_card_total": "En toda la ciudad este año",
+  "side_city_card_total_line": "{noun} en {n} códigos postales. Los que más:",
+  "side_city_changed_cap": "311 · {from} a {year} · {label}",
+  "side_city_changed_sub": "{a} en {from} y {b} en {year}, en toda la ciudad.",
+  "side_city_city_cap": "311 · {year} · cada cuadra de 250 m",
+  "side_city_city_head": "La cuadra con más solicitudes registró {n}. La típica, {typical}.",
+  "side_city_city_sub": "{total} solicitudes en {blocks} cuadras. Casi toda la ciudad registra poco; unas cuantas cuadras llaman todo el año.",
+  "side_city_hide_panel": "Ocultar este panel",
+  "side_city_hint": "Arrastra para girar la ciudad · desplázate para acercar · doble clic para restablecer",
+  "side_city_key_changed": "Cada punto es una cuadra de 250 m: en ámbar subieron y en violeta bajaron de {from} a {year}. Más grande, más solicitudes.",
+  "side_city_key_city": "Una torre por cada una de las {towers} cuadras de 250 m con más solicitudes. La más alta tiene {n}.",
+  "side_city_key_each": "Un punto por caso ({n} {noun}), por código postal.",
+  "side_city_key_every": "Un punto por cada {per} {noun}, por código postal.",
+  "side_city_key_rent": "Más brillo, más renta mediana: de {min} a {max} al mes.",
+  "side_city_key_signature": "Cada punto es una cuadra de 250 m, con el color de su tipo de solicitud más común en {year}.",
+  "side_city_kind_cars": "Autos y estacionamiento",
+  "side_city_kind_heat": "Sin calefacción",
+  "side_city_kind_noise": "Ruido",
+  "side_city_kind_repairs": "Reparaciones en edificios",
+  "side_city_kind_street": "Calles y agua",
+  "side_city_lead_end": "{list}.",
+  "side_city_lead_first": "{kind}: primero en {n} cuadras",
+  "side_city_lead_rest": "{kind} en {n}",
+  "side_city_lens_changed": "Qué cambió",
+  "side_city_lens_city": "Ciudad de quejas",
+  "side_city_lens_crime": "Delitos",
+  "side_city_lens_rats": "Ratas",
+  "side_city_lens_rent": "Renta",
+  "side_city_lens_shootings": "Tiroteos",
+  "side_city_lens_signature": "Huella por cuadra",
+  "side_city_lenses": "Qué muestra la ciudad",
+  "side_city_measure_all": "Todo el 311",
+  "side_city_measure_heat": "Sin calefacción",
+  "side_city_measure_noise": "Ruido",
+  "side_city_measure_parking": "Estacionamiento",
+  "side_city_most_zips": "Códigos postales con más",
+  "side_city_moved_down": [
+    {
+      "declarations": [
+        "input years",
+        "input pct",
+        "input title",
+        "local yearsPlural = years: plural"
+      ],
+      "selectors": [
+        "yearsPlural"
+      ],
+      "match": {
+        "yearsPlural=one": "{title} bajaron un {pct}% en {years} año",
+        "yearsPlural=*": "{title} bajaron un {pct}% en {years} años"
+      }
+    }
+  ],
+  "side_city_moved_flat": [
+    {
+      "declarations": [
+        "input years",
+        "input title",
+        "local yearsPlural = years: plural"
+      ],
+      "selectors": [
+        "yearsPlural"
+      ],
+      "match": {
+        "yearsPlural=one": "{title} se mantuvieron estables en {years} año",
+        "yearsPlural=*": "{title} se mantuvieron estables en {years} años"
+      }
+    }
+  ],
+  "side_city_moved_up": [
+    {
+      "declarations": [
+        "input years",
+        "input pct",
+        "input title",
+        "local yearsPlural = years: plural"
+      ],
+      "selectors": [
+        "yearsPlural"
+      ],
+      "match": {
+        "yearsPlural=one": "{title} subieron un {pct}% en {years} año",
+        "yearsPlural=*": "{title} subieron un {pct}% en {years} años"
+      }
+    }
+  ],
+  "side_city_noun_311": "solicitudes al 311",
+  "side_city_noun_crime": "delitos denunciados",
+  "side_city_noun_rats": "inspecciones que encontraron ratas",
+  "side_city_noun_rent": "renta mediana",
+  "side_city_noun_shootings": "tiroteos",
+  "side_city_read_rent": "renta mediana típica al mes, en {n} códigos postales",
+  "side_city_read_total": "en toda la ciudad este año, en {n} códigos postales",
+  "side_city_rent_by_zip": "Renta mediana por código postal",
+  "side_city_sig_cap": "311 · {year} · la solicitud más común de cada cuadra",
+  "side_city_sig_head": "Cada cuadra tiene su huella",
+  "side_city_sig_kinds": "Mostrar un tipo",
+  "side_city_tip_ask": "haz clic para preguntar",
+  "side_city_tip_busiest": [
+    {
+      "declarations": [
+        "input rank",
+        "input n",
+        "local rankPlural = rank: plural type=ordinal"
+      ],
+      "selectors": [
+        "rankPlural"
+      ],
+      "match": {
+        "rankPlural=*": "Puesto {rank} de {n}"
+      }
+    }
+  ],
+  "side_city_tip_capped": "En el tope del censo, sin puesto",
+  "side_city_tip_changed": "{was} en {from} → {n} en {year}",
+  "side_city_tip_count": "{n} {noun}",
+  "side_city_tip_highest": [
+    {
+      "declarations": [
+        "input rank",
+        "input n",
+        "local rankPlural = rank: plural type=ordinal"
+      ],
+      "selectors": [
+        "rankPlural"
+      ],
+      "match": {
+        "rankPlural=*": "Puesto {rank} de {n}"
+      }
+    }
+  ],
+  "side_city_tip_highest_zip": "El más alto de todos los códigos postales",
+  "side_city_tip_kind": "{kind}: {top} de {n}",
+  "side_city_tip_most": [
+    {
+      "declarations": [
+        "input rank",
+        "input n",
+        "local rankPlural = rank: plural type=ordinal"
+      ],
+      "selectors": [
+        "rankPlural"
+      ],
+      "match": {
+        "rankPlural=*": "Puesto {rank} de {n}"
+      }
+    }
+  ],
+  "side_city_tip_most_zip": "El código postal con más",
+  "side_city_tip_rent": "{money} al mes, renta mediana",
+  "side_city_tip_requests": [
+    {
+      "declarations": [
+        "input n",
+        "input year",
+        "local nPlural = n: plural"
+      ],
+      "selectors": [
+        "nPlural"
+      ],
+      "match": {
+        "nPlural=one": "{n} solicitud en {year}",
+        "nPlural=*": "{n} solicitudes en {year}"
+      }
+    }
+  ],
+  "side_city_title_all": "Las solicitudes al 311",
+  "side_city_title_heat": "Las quejas por falta de calefacción",
+  "side_city_title_noise": "Las quejas por ruido",
+  "side_city_title_parking": "Las quejas por estacionamiento ilegal",
+  "side_city_when_census": "encuesta del censo {period}",
+  "side_city_when_through": "del 1 de enero al {through} de {year}",
   "side_close": "Cerrar",
   "side_find_all": "Todos los hallazgos",
   "side_find_also": "También en {place}",
@@ -4343,6 +4599,124 @@
     }
   ],
   "side_owner_worst_tag": "Peor historial · ",
+  "side_park_ask": "¿Puedo dejar mi carro aquí?",
+  "side_park_between": "{from} a {to}",
+  "side_park_cleaning_until": "Limpieza ahora, hasta {time}",
+  "side_park_curbs_and": "{a} y el {b}",
+  "side_park_curbs_label": "Las aceras de enfrente, con el color de este momento",
+  "side_park_day_hours": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "un día y {n} hora",
+        "countPlural=*": "un día y {n} horas"
+      }
+    }
+  ],
+  "side_park_days": "{n} días",
+  "side_park_done": "{spans} (terminada)",
+  "side_park_every_curb": "Todas las aceras de la zona en el mapa →",
+  "side_park_find": "Buscar",
+  "side_park_finding": "Buscando…",
+  "side_park_finding_you": "Buscando tu ubicación…",
+  "side_park_fine": "Según los registros de letreros de limpieza de la ciudad y el calendario de feriados de DOT. No incluye emergencias por nieve: {#a}consulta a DOT{/a}. Siempre manda el letrero del poste.",
+  "side_park_fine_asof": "Según los registros de letreros de limpieza de la ciudad ({date}) y el calendario de feriados de DOT. No incluye emergencias por nieve: {#a}consulta a DOT{/a}. Siempre manda el letrero del poste.",
+  "side_park_geo_denied": "No se compartió tu ubicación. Escribe la dirección o la esquina en el buscador.",
+  "side_park_hol_unknown": " (aún no se saben los feriados)",
+  "side_park_hours": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} hora",
+        "countPlural=*": "{n} horas"
+      }
+    }
+  ],
+  "side_park_hours_min": [
+    {
+      "declarations": [
+        "input count",
+        "input min",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} hora {min} min",
+        "countPlural=*": "{n} horas {min} min"
+      }
+    }
+  ],
+  "side_park_input": "Esquina o dirección",
+  "side_park_key_far": "Estacionamiento: acércate a una calle",
+  "side_park_key_none": "Aquí no hay limpieza · revisa parquímetros y letreros",
+  "side_park_key_tap": "Estacionamiento: toca una acera",
+  "side_park_key_title": "Limpieza de calles · ¿puedo estacionar aquí?",
+  "side_park_label": "Limpieza de calles",
+  "side_park_lede": "Limpieza de calles por acera, ahora mismo. Toca tu lado de la calle.",
+  "side_park_many_boros": "{place} está en más de un distrito. ¿Cuál?",
+  "side_park_minutes": "{n} minutos",
+  "side_park_move_colon": "Mueve tu carro: hay limpieza hasta {time}.",
+  "side_park_move_until": "Mueve tu carro. Hay limpieza hasta {time}.",
+  "side_park_near_middle": "Cerca del centro del mapa",
+  "side_park_next": "Próxima limpieza: {curb}, {day}, {time}.",
+  "side_park_next_after": "La siguiente limpieza: {day}, {span}.",
+  "side_park_no_cleaning": "Sin limpieza",
+  "side_park_no_cleaning_hol": "Sin limpieza ({holiday})",
+  "side_park_no_geo": "Este navegador no puede compartir tu ubicación. Escribe la dirección en el buscador.",
+  "side_park_no_other": "No hay otra limpieza en las próximas dos semanas.",
+  "side_park_no_sign": "Sin letrero de limpieza",
+  "side_park_none_middle": "No hay reglas de limpieza cerca del centro del mapa. Revisa los parquímetros y los letreros.",
+  "side_park_none_two_weeks": "Sin limpieza en dos semanas",
+  "side_park_not_found": "No encontramos {place}. Prueba con una esquina, como \"1st Ave & E 17th St\", o un número y una calle.",
+  "side_park_note_far": "Acércate a una calle para ver cada acera, o ve a tu ubicación.",
+  "side_park_note_how": "Cada línea es un lado de la calle, con el color de este momento. Toca el lado donde está tu carro.",
+  "side_park_note_loading": "Leyendo los letreros de estas calles…",
+  "side_park_note_none": "No hay reglas de limpieza en estas cuadras. Revisa los parquímetros y los letreros.",
+  "side_park_now_moving": "Ahora mismo: limpieza en el {curbs}, hasta {time}.",
+  "side_park_now_ok_all": "Ahora mismo: puedes estacionar en todas las aceras de enfrente.",
+  "side_park_now_ok_one": "Ahora mismo: puedes estacionar enfrente.",
+  "side_park_ok_no_cleaning": "Sin problema. No hay limpieza aquí en las próximas dos semanas.",
+  "side_park_ok_two_weeks": "Sin problema. No hay limpieza aquí en las próximas dos semanas.",
+  "side_park_ok_until": "Puedes estacionar hasta {day}, {time}",
+  "side_park_ok_until_span": "Puedes estacionar hasta {day}, {time} (limpieza {span}).",
+  "side_park_other_side": "¿El otro lado? Toca su línea en el mapa.",
+  "side_park_out_front": "enfrente",
+  "side_park_reading_time": "Leyendo la hora…",
+  "side_park_remind": "Avísame una hora antes",
+  "side_park_sign": "El letrero: {#b}{rules}{/b}",
+  "side_park_sign_plain": "Letrero: {rules}",
+  "side_park_skipped": "{holiday} ({day})",
+  "side_park_suspended": "Suspendida: {holiday}",
+  "side_park_tap_side": "Toca el lado de la calle donde está tu carro.",
+  "side_park_thats_in": "Será en {left}.",
+  "side_park_thats_in_skip": "Será en {left}. La limpieza se suspende por {holidays}.",
+  "side_park_tone_move": "Limpieza ahora: mueve el carro",
+  "side_park_tone_move_short": "Muévelo ya",
+  "side_park_tone_ok": "Sin limpieza en {h}+ horas",
+  "side_park_tone_ok_short": "Libre {h}+ h",
+  "side_park_tone_soon": "Limpieza en menos de {h} horas",
+  "side_park_tone_soon_short": "En menos de {h} h",
+  "side_park_use_location": "Usar mi ubicación",
+  "side_park_where": "{side} de {street}",
+  "side_park_which_part": "¿Qué parte de {place}? Agrega la calle que cruza, como \"{place} & E 17th St\", o un número de casa.",
+  "side_park_zoom_in": "Acerca el mapa a una calle, o usa tu ubicación en la esquina del mapa.",
   "side_show": "Mostrar",
   "side_sub_all_early": "Todos pasan antes de que llegues a pie ({walk} min).",
   "side_sub_am": "{h} a. m.",

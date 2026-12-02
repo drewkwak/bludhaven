@@ -7,12 +7,14 @@ import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import palettes from "@bludhaven/ui/palettes.json";
 import type { Places } from "../../lib/data";
+import { intlLocale } from "../../lib/i18n";
+import { m as msg } from "../../paraglide/messages.js";
 import { RUN_EVENT } from "../brief/Brief";
 import { KIND_COLORS } from "./BlockMarks";
 import { KINDS, leaders, moved, placeOf, type Blocks, type Measure } from "./blocks";
 
 const P = palettes.dark;
-const fmt = (n: number) => n.toLocaleString("en-US");
+const fmt = (n: number) => n.toLocaleString(intlLocale());
 const ROWS = 6;
 
 function Line({ values, up }: { values: number[]; up: boolean }) {
@@ -59,19 +61,19 @@ export function BlockRead({
     return (
       <>
         <p {...stylex.props(s.cap)}>
-          311 · {blocks.from} to {blocks.year} · {m.label}
+          {msg.side_city_changed_cap({ from: blocks.from ?? "", year: blocks.year, label: m.label })}
         </p>
         {a && b ? (
           <>
             <p {...stylex.props(s.head)}>
-              {m.title} {moved(a, b)} in {blocks.year - blocks.from!} years
+              {moved(m.title, a, b, blocks.year - blocks.from!)}
             </p>
             <p {...stylex.props(s.sub)}>
-              {fmt(a)} in {blocks.from}, {fmt(b)} in {blocks.year}, city-wide.
+              {msg.side_city_changed_sub({ a: fmt(a), from: blocks.from ?? "", b: fmt(b), year: blocks.year })}
             </p>
           </>
         ) : null}
-        <div role="radiogroup" aria-label="What changed" {...stylex.props(s.trends)}>
+        <div role="radiogroup" aria-label={msg.side_city_lens_changed()} {...stylex.props(s.trends)}>
           {blocks.trend?.map((x) => {
             const p = Math.round((x.values[x.values.length - 1]! / x.values[0]! - 1) * 100);
             const on = x.measure.cat === m.cat;
@@ -98,10 +100,10 @@ export function BlockRead({
   if (blocks.form === "signature") {
     return (
       <>
-        <p {...stylex.props(s.cap)}>311 · {blocks.year} · each block's most common request</p>
-        <p {...stylex.props(s.head)}>Every block has a signature</p>
+        <p {...stylex.props(s.cap)}>{msg.side_city_sig_cap({ year: blocks.year })}</p>
+        <p {...stylex.props(s.head)}>{msg.side_city_sig_head()}</p>
         <p {...stylex.props(s.sub)}>{leaders(blocks.wins ?? [])}</p>
-        <div role="group" aria-label="Show one kind" {...stylex.props(s.kinds)}>
+        <div role="group" aria-label={msg.side_city_sig_kinds()} {...stylex.props(s.kinds)}>
           {/* Most blocks first, the same order as the sentence above. */}
           {KINDS.map((k, i) => ({ k, i }))
             .sort((a, b) => (blocks.wins?.[b.i] ?? 0) - (blocks.wins?.[a.i] ?? 0))
@@ -128,16 +130,15 @@ export function BlockRead({
   const max = top[0]?.n ?? 1;
   return (
     <>
-      <p {...stylex.props(s.cap)}>311 · {blocks.year} · every 250 m block</p>
+      <p {...stylex.props(s.cap)}>{msg.side_city_city_cap({ year: blocks.year })}</p>
       <p {...stylex.props(s.head)}>
-        The busiest block logged {fmt(blocks.blocks[0]?.n ?? 0)} requests. The typical one, {fmt(typical)}.
+        {msg.side_city_city_head({ n: fmt(blocks.blocks[0]?.n ?? 0), typical: fmt(typical) })}
       </p>
       <p {...stylex.props(s.sub)}>
-        {fmt(blocks.total)} requests on {fmt(blocks.blocks.length)} blocks. Most of the city is low; a few blocks call
-        all year.
+        {msg.side_city_city_sub({ total: fmt(blocks.total), blocks: fmt(blocks.blocks.length) })}
       </p>
       <button type="button" aria-expanded={topOpen} onClick={() => setTopOpen((o) => !o)} {...stylex.props(s.more)}>
-        Busiest blocks <span aria-hidden="true">{topOpen ? "▴" : "▾"}</span>
+        {msg.side_city_busiest()} <span aria-hidden="true">{topOpen ? "▴" : "▾"}</span>
       </button>
       {topOpen && places ? (
         <ol {...stylex.props(s.list)}>

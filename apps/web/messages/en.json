@@ -3955,12 +3955,90 @@
   "seo_home_title": "New York City's public records, on one map",
   "side_all": "All",
   "side_and": "{a} and {b}",
+  "side_asp_am": "{t} AM",
+  "side_asp_and": "{a} & {b}",
+  "side_asp_date": "{weekday} {month} {day}",
+  "side_asp_hol_all_saints": "All Saints' Day",
+  "side_asp_hol_ascension": "Solemnity of the Ascension",
+  "side_asp_hol_ash": "Ash Wednesday",
+  "side_asp_hol_ash_losar": "Ash Wednesday and Losar",
+  "side_asp_hol_assumption": "Feast of the Assumption",
+  "side_asp_hol_christmas": "Christmas Day",
+  "side_asp_hol_christmas_obs": "Christmas Day (observed)",
+  "side_asp_hol_columbus": "Columbus Day",
+  "side_asp_hol_columbus_yom_kippur": "Columbus Day and Yom Kippur",
+  "side_asp_hol_diwali": "Diwali",
+  "side_asp_hol_easter": "Easter",
+  "side_asp_hol_eid_adha": "Eid al-Adha",
+  "side_asp_hol_eid_fitr": "Eid al-Fitr",
+  "side_asp_hol_election": "Election Day",
+  "side_asp_hol_good_fri": "Good Friday",
+  "side_asp_hol_good_fri_passover": "Good Friday and Passover",
+  "side_asp_hol_holy_thu": "Holy Thursday",
+  "side_asp_hol_holy_thu_passover": "Holy Thursday and Passover",
+  "side_asp_hol_immaculate": "Immaculate Conception",
+  "side_asp_hol_independence": "Independence Day",
+  "side_asp_hol_independence_obs": "Independence Day (observed)",
+  "side_asp_hol_juneteenth": "Juneteenth",
+  "side_asp_hol_juneteenth_obs": "Juneteenth (observed)",
+  "side_asp_hol_labor": "Labor Day",
+  "side_asp_hol_lincoln": "Lincoln's Birthday",
+  "side_asp_hol_losar": "Losar",
+  "side_asp_hol_lunar_eve": "Lunar New Year's Eve",
+  "side_asp_hol_lunar_new_year": "Lunar New Year",
+  "side_asp_hol_memorial": "Memorial Day",
+  "side_asp_hol_mlk": "Martin Luther King Jr.'s Birthday",
+  "side_asp_hol_new_year": "New Year's Day",
+  "side_asp_hol_new_year_obs": "New Year's Day (observed)",
+  "side_asp_hol_orth_good_fri": "Orthodox Good Friday",
+  "side_asp_hol_passover": "Passover",
+  "side_asp_hol_passover_7": "Passover (7th day)",
+  "side_asp_hol_passover_8_orth_thu": "Passover (8th day) and Orthodox Holy Thursday",
+  "side_asp_hol_presidents": "Presidents' Day",
+  "side_asp_hol_presidents_lunar_eve": "Presidents' Day and Lunar New Year's Eve",
+  "side_asp_hol_purim": "Purim",
+  "side_asp_hol_rosh_hashanah": "Rosh Hashanah",
+  "side_asp_hol_shavuot": "Shavuot",
+  "side_asp_hol_shemini_atzeret": "Shemini Atzeret",
+  "side_asp_hol_simchat_torah": "Simchat Torah",
+  "side_asp_hol_sukkot": "Sukkot",
+  "side_asp_hol_thanksgiving": "Thanksgiving",
+  "side_asp_hol_three_kings": "Three Kings' Day",
+  "side_asp_hol_tisha_bav": "Tisha B'Av",
+  "side_asp_hol_veterans": "Veterans Day",
+  "side_asp_hol_yom_kippur": "Yom Kippur",
+  "side_asp_pm": "{t} PM",
+  "side_asp_side": "side",
+  "side_asp_side_E": "east side",
+  "side_asp_side_N": "north side",
+  "side_asp_side_S": "south side",
+  "side_asp_side_W": "west side",
+  "side_asp_today": "today",
+  "side_asp_tomorrow": "tomorrow",
   "side_boro_1": "Manhattan",
   "side_boro_2": "the Bronx",
   "side_boro_3": "Brooklyn",
   "side_boro_4": "Queens",
   "side_boro_5": "Staten Island",
   "side_boro_short_2": "Bronx",
+  "side_brief_checked": "· checked every night against the whole city",
+  "side_brief_details": "Details",
+  "side_brief_head": "Every public record about a New York City place, on one map.",
+  "side_brief_intro_more": "Rent, housing violations, 311, crime, schools and more city datasets. Type a place or a question above, or try one:",
+  "side_brief_intro_n": "Rent, housing violations, 311, crime, schools and {n}+ city datasets. Type a place or a question above, or try one:",
+  "side_brief_label": "Brief",
+  "side_brief_new": "New here",
+  "side_brief_patterns": "Patterns we found",
+  "side_brief_try_building": "350 5th Ave, Manhattan",
+  "side_brief_try_building_what": "that building's records",
+  "side_brief_try_help": "free food near Grand Central",
+  "side_brief_try_help_what": "pantries and soup kitchens",
+  "side_brief_try_rats": "rats in Bushwick",
+  "side_brief_try_rats_what": "a map, ranked",
+  "side_brief_try_rent": "is 1 Stuyvesant Oval a good building to rent in?",
+  "side_brief_try_rent_what": "a report card",
+  "side_brief_try_vs": "Williamsburg vs Bushwick",
+  "side_brief_try_vs_what": "side by side",
   "side_cam_alt_now": "NYC DOT traffic camera at {label}, now",
   "side_cam_alt_paused": "NYC DOT traffic camera at {label}, paused",
   "side_cam_asking": "Asking NYC DOT…",
@@ -3999,6 +4077,193 @@
   "side_cam_sub": "{area} · NYC DOT traffic camera",
   "side_cam_watch": "Watch the street live",
   "side_city": "New York City",
+  "side_city_busiest": "Busiest blocks",
+  "side_city_by_zip": "{noun} by ZIP code",
+  "side_city_cap": "{noun} by ZIP code · {when}",
+  "side_city_cap_rent": "Median rent by ZIP code · {when}",
+  "side_city_card_rent": "Typical ZIP code",
+  "side_city_card_rent_line": "Median rent a month, across {n} ZIP codes.",
+  "side_city_card_total": "City-wide this year",
+  "side_city_card_total_line": "{noun} in {n} ZIP codes. Most:",
+  "side_city_changed_cap": "311 · {from} to {year} · {label}",
+  "side_city_changed_sub": "{a} in {from}, {b} in {year}, city-wide.",
+  "side_city_city_cap": "311 · {year} · every 250 m block",
+  "side_city_city_head": "The busiest block logged {n} requests. The typical one, {typical}.",
+  "side_city_city_sub": "{total} requests on {blocks} blocks. Most of the city is low; a few blocks call all year.",
+  "side_city_hide_panel": "Hide this panel",
+  "side_city_hint": "Drag to turn the city · scroll to zoom · double-click to reset",
+  "side_city_key_changed": "Each dot is a 250 m block: amber rose, violet fell from {from} to {year}. Bigger, more requests.",
+  "side_city_key_city": "One tower for each of the {towers} busiest 250 m blocks. The tallest is {n}.",
+  "side_city_key_each": "One dot for each of the {n} {noun}, grouped by ZIP code.",
+  "side_city_key_every": "One dot for every {per} {noun}, grouped by ZIP code.",
+  "side_city_key_rent": "Brighter tile, higher median rent: {min} to {max} a month.",
+  "side_city_key_signature": "Each dot is a 250 m block, colored by its most common kind of request in {year}.",
+  "side_city_kind_cars": "Cars and parking",
+  "side_city_kind_heat": "No heat",
+  "side_city_kind_noise": "Noise",
+  "side_city_kind_repairs": "Building repairs",
+  "side_city_kind_street": "Street and water",
+  "side_city_lead_end": "{list}.",
+  "side_city_lead_first": "{kind} top {n} blocks",
+  "side_city_lead_rest": "{kind} {n}",
+  "side_city_lens_changed": "What changed",
+  "side_city_lens_city": "Complaint city",
+  "side_city_lens_crime": "Crime",
+  "side_city_lens_rats": "Rats",
+  "side_city_lens_rent": "Rent",
+  "side_city_lens_shootings": "Shootings",
+  "side_city_lens_signature": "Block signature",
+  "side_city_lenses": "What the city shows",
+  "side_city_measure_all": "All 311",
+  "side_city_measure_heat": "No heat",
+  "side_city_measure_noise": "Noise",
+  "side_city_measure_parking": "Parking",
+  "side_city_most_zips": "Most ZIP codes",
+  "side_city_moved_down": [
+    {
+      "declarations": [
+        "input years",
+        "input pct",
+        "input title",
+        "local yearsPlural = years: plural"
+      ],
+      "selectors": [
+        "yearsPlural"
+      ],
+      "match": {
+        "yearsPlural=one": "{title} fell {pct}% in {years} year",
+        "yearsPlural=*": "{title} fell {pct}% in {years} years"
+      }
+    }
+  ],
+  "side_city_moved_flat": [
+    {
+      "declarations": [
+        "input years",
+        "input title",
+        "local yearsPlural = years: plural"
+      ],
+      "selectors": [
+        "yearsPlural"
+      ],
+      "match": {
+        "yearsPlural=one": "{title} held steady in {years} year",
+        "yearsPlural=*": "{title} held steady in {years} years"
+      }
+    }
+  ],
+  "side_city_moved_up": [
+    {
+      "declarations": [
+        "input years",
+        "input pct",
+        "input title",
+        "local yearsPlural = years: plural"
+      ],
+      "selectors": [
+        "yearsPlural"
+      ],
+      "match": {
+        "yearsPlural=one": "{title} rose {pct}% in {years} year",
+        "yearsPlural=*": "{title} rose {pct}% in {years} years"
+      }
+    }
+  ],
+  "side_city_noun_311": "311 requests",
+  "side_city_noun_crime": "crimes reported",
+  "side_city_noun_rats": "inspections that found rats",
+  "side_city_noun_rent": "median rent",
+  "side_city_noun_shootings": "shootings",
+  "side_city_read_rent": "typical median rent a month, across {n} ZIP codes",
+  "side_city_read_total": "city-wide this year, in {n} ZIP codes",
+  "side_city_rent_by_zip": "Median rent by ZIP code",
+  "side_city_sig_cap": "311 · {year} · each block's most common request",
+  "side_city_sig_head": "Every block has a signature",
+  "side_city_sig_kinds": "Show one kind",
+  "side_city_tip_ask": "click to ask",
+  "side_city_tip_busiest": [
+    {
+      "declarations": [
+        "input rank",
+        "input n",
+        "local rankPlural = rank: plural type=ordinal"
+      ],
+      "selectors": [
+        "rankPlural"
+      ],
+      "match": {
+        "rankPlural=one": "{rank}st busiest of {n}",
+        "rankPlural=two": "{rank}nd busiest of {n}",
+        "rankPlural=few": "{rank}rd busiest of {n}",
+        "rankPlural=*": "{rank}th busiest of {n}"
+      }
+    }
+  ],
+  "side_city_tip_capped": "At the census cap, so not ranked",
+  "side_city_tip_changed": "{was} in {from} → {n} in {year}",
+  "side_city_tip_count": "{n} {noun}",
+  "side_city_tip_highest": [
+    {
+      "declarations": [
+        "input rank",
+        "input n",
+        "local rankPlural = rank: plural type=ordinal"
+      ],
+      "selectors": [
+        "rankPlural"
+      ],
+      "match": {
+        "rankPlural=one": "{rank}st highest of {n}",
+        "rankPlural=two": "{rank}nd highest of {n}",
+        "rankPlural=few": "{rank}rd highest of {n}",
+        "rankPlural=*": "{rank}th highest of {n}"
+      }
+    }
+  ],
+  "side_city_tip_highest_zip": "The highest ZIP",
+  "side_city_tip_kind": "{kind}: {top} of {n}",
+  "side_city_tip_most": [
+    {
+      "declarations": [
+        "input rank",
+        "input n",
+        "local rankPlural = rank: plural type=ordinal"
+      ],
+      "selectors": [
+        "rankPlural"
+      ],
+      "match": {
+        "rankPlural=one": "{rank}st most of {n}",
+        "rankPlural=two": "{rank}nd most of {n}",
+        "rankPlural=few": "{rank}rd most of {n}",
+        "rankPlural=*": "{rank}th most of {n}"
+      }
+    }
+  ],
+  "side_city_tip_most_zip": "The most of any ZIP",
+  "side_city_tip_rent": "{money} a month, median rent",
+  "side_city_tip_requests": [
+    {
+      "declarations": [
+        "input n",
+        "input year",
+        "local nPlural = n: plural"
+      ],
+      "selectors": [
+        "nPlural"
+      ],
+      "match": {
+        "nPlural=one": "{n} request in {year}",
+        "nPlural=*": "{n} requests in {year}"
+      }
+    }
+  ],
+  "side_city_title_all": "311 requests",
+  "side_city_title_heat": "No-heat complaints",
+  "side_city_title_noise": "Noise complaints",
+  "side_city_title_parking": "Illegal parking complaints",
+  "side_city_when_census": "census survey {period}",
+  "side_city_when_through": "Jan 1 to {through}, {year}",
   "side_close": "Close",
   "side_find_all": "All findings",
   "side_find_also": "Also in {place}",
@@ -4377,6 +4642,124 @@
     }
   ],
   "side_owner_worst_tag": "Worst record · ",
+  "side_park_ask": "Is my car OK here?",
+  "side_park_between": "{from} to {to}",
+  "side_park_cleaning_until": "Cleaning now, until {time}",
+  "side_park_curbs_and": "{a} and the {b}",
+  "side_park_curbs_label": "The curbs out front, colored for right now",
+  "side_park_day_hours": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "a day and {n} hour",
+        "countPlural=*": "a day and {n} hours"
+      }
+    }
+  ],
+  "side_park_days": "{n} days",
+  "side_park_done": "{spans} (done)",
+  "side_park_every_curb": "Every curb around here on the map →",
+  "side_park_find": "Find",
+  "side_park_finding": "Finding…",
+  "side_park_finding_you": "Finding you…",
+  "side_park_fine": "From the city's street cleaning sign records and DOT's holiday calendar. Snow emergencies aren't shown: {#a}check DOT{/a}. The sign on the pole is always the rule.",
+  "side_park_fine_asof": "From the city's street cleaning sign records ({date}) and DOT's holiday calendar. Snow emergencies aren't shown: {#a}check DOT{/a}. The sign on the pole is always the rule.",
+  "side_park_geo_denied": "Your location wasn't shared. Type the address or corner in the search box instead.",
+  "side_park_hol_unknown": " (holidays not known yet)",
+  "side_park_hours": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} hour",
+        "countPlural=*": "{n} hours"
+      }
+    }
+  ],
+  "side_park_hours_min": [
+    {
+      "declarations": [
+        "input count",
+        "input min",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} hour {min} min",
+        "countPlural=*": "{n} hours {min} min"
+      }
+    }
+  ],
+  "side_park_input": "Corner or address",
+  "side_park_key_far": "Parking: zoom in to a street",
+  "side_park_key_none": "No street cleaning here · check meters and signs",
+  "side_park_key_tap": "Parking: tap a curb",
+  "side_park_key_title": "Street cleaning · can I park here?",
+  "side_park_label": "Street cleaning",
+  "side_park_lede": "Street cleaning by curb, right now. Tap your side of the street.",
+  "side_park_many_boros": "There's a {place} in more than one borough. Which one?",
+  "side_park_minutes": "{n} minutes",
+  "side_park_move_colon": "Move your car: cleaning until {time}.",
+  "side_park_move_until": "Move your car. Street cleaning until {time}.",
+  "side_park_near_middle": "Near the middle of the map",
+  "side_park_next": "Next cleaning: {curb}, {day} {time}.",
+  "side_park_next_after": "Next cleaning after that: {day} {span}.",
+  "side_park_no_cleaning": "No cleaning",
+  "side_park_no_cleaning_hol": "No cleaning ({holiday})",
+  "side_park_no_geo": "This browser can't share its location. Type the address in the search box.",
+  "side_park_no_other": "No other cleaning in the next two weeks.",
+  "side_park_no_sign": "No cleaning sign",
+  "side_park_none_middle": "No street cleaning rules near the middle of the map. Check the meters and posted signs.",
+  "side_park_none_two_weeks": "No cleaning in two weeks",
+  "side_park_not_found": "{place} wasn't found. Try a corner, like \"1st Ave & E 17th St\", or a house number and street.",
+  "side_park_note_far": "Zoom in to a street to see each curb, or go to where you are.",
+  "side_park_note_how": "Each line is one side of the street, colored for right now. Tap the side your car is on.",
+  "side_park_note_loading": "Reading the signs on these streets…",
+  "side_park_note_none": "No street cleaning rules on these blocks. Check the meters and posted signs.",
+  "side_park_now_moving": "Right now: cleaning on the {curbs}, until {time}.",
+  "side_park_now_ok_all": "Right now: OK to park on every curb out front.",
+  "side_park_now_ok_one": "Right now: OK to park out front.",
+  "side_park_ok_no_cleaning": "OK. No cleaning here in the next two weeks.",
+  "side_park_ok_two_weeks": "OK. No street cleaning here in the next two weeks.",
+  "side_park_ok_until": "OK until {day} {time}",
+  "side_park_ok_until_span": "OK until {day} {time} (cleaning {span}).",
+  "side_park_other_side": "Other side? Tap its line on the map.",
+  "side_park_out_front": "out front",
+  "side_park_reading_time": "Reading the time…",
+  "side_park_remind": "Remind me an hour before",
+  "side_park_sign": "The sign: {#b}{rules}{/b}",
+  "side_park_sign_plain": "Sign: {rules}",
+  "side_park_skipped": "{holiday} ({day})",
+  "side_park_suspended": "Suspended: {holiday}",
+  "side_park_tap_side": "Tap the side of the street your car is on.",
+  "side_park_thats_in": "That's in {left}.",
+  "side_park_thats_in_skip": "That's in {left}. Cleaning is suspended for {holidays}.",
+  "side_park_tone_move": "Cleaning now: move the car",
+  "side_park_tone_move_short": "Move now",
+  "side_park_tone_ok": "No cleaning for {h}+ hours",
+  "side_park_tone_ok_short": "OK {h}+ h",
+  "side_park_tone_soon": "Cleaning within {h} hours",
+  "side_park_tone_soon_short": "Within {h} h",
+  "side_park_use_location": "Use my location",
+  "side_park_where": "{side} of {street}",
+  "side_park_which_part": "Which part of {place}? Add the cross street, like \"{place} & E 17th St\", or a house number.",
+  "side_park_zoom_in": "Zoom the map in to a street, or use your location in the map's corner.",
   "side_show": "Show",
   "side_sub_all_early": "All of these come before you could walk there ({walk} min).",
   "side_sub_am": "{h} am",

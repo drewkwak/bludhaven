@@ -21,6 +21,7 @@ import {
   windowsOn,
   ASP_CALENDAR_END,
   ASP_HOLIDAYS,
+  holidayName,
   type AspWindow,
   type NyTime,
 } from "../../lib/asp";
@@ -41,7 +42,9 @@ import { PhoneSheet, usePhone } from "../shell/PhoneSheet";
 import { Docked } from "../shell/KeyDock";
 import { pickCurb, setCurbView, useCurbView } from "./store";
 import { useEscape } from "../shell/useEscape";
-import { localHref } from "../../lib/i18n";
+import { intlLocale, localHref } from "../../lib/i18n";
+import { Rich } from "../../lib/rich";
+import { m as msg } from "../../paraglide/messages.js";
 
 /** The map calls this module needs (features/viewer/Stage passes its RentMap). */
 export interface CurbMap {
@@ -108,7 +111,7 @@ export function Curbs({
   // A tapped curb's answer is a sheet over the bottom of the screen on a phone, whose map is too short
   // to show its week (QA-270); the key stays on the map, short.
   const box = (
-    <aside aria-label="Street cleaning" aria-live="polite" {...stylex.props(k.box, under && k.boxUnder, !!v.picked && k.boxSheet, !!v.picked && under && k.boxSheetUnder, !(v.picked && phone) && k.docked)}>
+    <aside aria-label={msg.side_park_label()} aria-live="polite" {...stylex.props(k.box, under && k.boxUnder, !!v.picked && k.boxSheet, !!v.picked && under && k.boxSheetUnder, !(v.picked && phone) && k.docked)}>
       {v.picked ? (
         <CurbAnswer side={v.picked} now={now} onClose={() => pickCurb(null)} />
       ) : (
@@ -122,10 +125,10 @@ export function Curbs({
 }
 
 /** Each color, in full for the laptop key and short for a phone's, which shares a short map (QA-270). */
-const TONES: [CurbState, string, string][] = [
-  [0, "Cleaning now: move the car", "Move now"],
-  [1, `Cleaning within ${SOON_H} hours`, `Within ${SOON_H} h`],
-  [2, `No cleaning for ${SOON_H}+ hours`, `OK ${SOON_H}+ h`],
+const TONES = (): [CurbState, string, string][] => [
+  [0, msg.side_park_tone_move(), msg.side_park_tone_move_short()],
+  [1, msg.side_park_tone_soon({ h: String(SOON_H) }), msg.side_park_tone_soon_short({ h: String(SOON_H) })],
+  [2, msg.side_park_tone_ok({ h: String(SOON_H) }), msg.side_park_tone_ok_short({ h: String(SOON_H) })],
 ];
 
 function CurbKey({
@@ -142,14 +145,14 @@ function CurbKey({
   const [note, setNote] = useState<string | null>(null);
   const locate = () => {
     if (!("geolocation" in navigator))
-      return setNote("This browser can't share its location. Type the address in the search box.");
-    setNote("Finding you…");
+      return setNote(msg.side_park_no_geo());
+    setNote(msg.side_park_finding_you());
     navigator.geolocation.getCurrentPosition(
       (p) => {
         setNote(null);
         onLocate(p.coords.longitude, p.coords.latitude);
       },
-      () => setNote("Your location wasn't shared. Type the address or corner in the search box instead."),
+      () => setNote(msg.side_park_geo_denied()),
       { enableHighAccuracy: true, timeout: 15_000, maximumAge: 30_000 },
     );
   };
@@ -159,14 +162,14 @@ function CurbKey({
           legend under the map, and My area is in the top bar. */}
       <div {...stylex.props(k.head)}>
         <span {...stylex.props(k.title, k.titleKey)}>
-          <span {...stylex.props(k.wideOnly)}>Street cleaning · can I park here?</span>
+          <span {...stylex.props(k.wideOnly)}>{msg.side_park_key_title()}</span>
           <span {...stylex.props(k.phoneOnly)}>
-            {far ? "Parking: zoom in to a street" : none ? "No street cleaning here · check meters and signs" : "Parking: tap a curb"}
+            {far ? msg.side_park_key_far() : none ? msg.side_park_key_none() : msg.side_park_key_tap()}
           </span>
         </span>
       </div>
       <ul {...stylex.props(k.tones, k.tonesWide)}>
-        {TONES.map(([tn, label, short]) => (
+        {TONES().map(([tn, label, short]) => (
           <li key={tn} {...stylex.props(k.tone)}>
             <i aria-hidden="true" {...stylex.props(k.swatch, TONE_BG[tn])} />
             <span {...stylex.props(k.wideOnly)}>{label}</span>
@@ -176,15 +179,15 @@ function CurbKey({
       </ul>
       <p {...stylex.props(k.note, k.wideOnly)}>
         {far
-          ? "Zoom in to a street to see each curb, or go to where you are."
+          ? msg.side_park_note_far()
           : loading
-            ? "Reading the signs on these streets…"
+            ? msg.side_park_note_loading()
             : none
-              ? "No street cleaning rules on these blocks. Check the meters and posted signs."
-              : "Each line is one side of the street, colored for right now. Tap the side your car is on."}
+              ? msg.side_park_note_none()
+              : msg.side_park_note_how()}
       </p>
       <button type="button" onClick={locate} {...stylex.props(k.primary, k.primaryWide)}>
-        Use my location
+        {msg.side_park_use_location()}
       </button>
       {note ? (
         <p role="status" {...stylex.props(k.note)}>
@@ -200,7 +203,7 @@ function CurbAnswer({ side, now, onClose }: { side: AspSide; now: NyTime | null;
   const [, , on, from, to, sd, rules] = side;
   const v = now ? aspVerdict(rules, now) : null;
   const tone = v && now ? curbState(v, now) : null;
-  const where = `${cap(sideWord(sd))} of ${streetName(on)}`;
+  const where = msg.side_park_where({ side: cap(sideWord(sd)), street: streetName(on) });
   return (
     <section aria-label={where} {...stylex.props(k.answer)}>
       <div {...stylex.props(k.head)}>
@@ -208,39 +211,39 @@ function CurbAnswer({ side, now, onClose }: { side: AspSide; now: NyTime | null;
           {where}
           <span {...stylex.props(k.between)}>
             {" "}
-            {streetName(from)} to {streetName(to)}
+            {msg.side_park_between({ from: streetName(from), to: streetName(to) })}
           </span>
         </span>
         <button type="button" onClick={onClose} {...stylex.props(k.close)}>
-          Close
+          {msg.side_close()}
         </button>
       </div>
       {!v || !now ? (
-        <p {...stylex.props(k.note)}>Reading the time…</p>
+        <p {...stylex.props(k.note)}>{msg.side_park_reading_time()}</p>
       ) : (
         <div {...stylex.props(k.verdictBox, tone === 0 ? k.boxBad : tone === 1 ? k.boxSoon : k.boxGood)}>
           <p {...stylex.props(k.verdict, TONE_FG[tone!])}>
             {v.kind === "move"
-              ? `Move your car. Street cleaning until ${clock(v.until.end)}.`
+              ? msg.side_park_move_until({ time: clock(v.until.end) })
               : v.next
-                ? `OK until ${dayWord(v.next.day, now.day)} ${clock(v.next.start)}`
-                : "OK. No street cleaning here in the next two weeks."}
+                ? msg.side_park_ok_until({ day: dayWord(v.next.day, now.day), time: clock(v.next.start) })
+                : msg.side_park_ok_two_weeks()}
           </p>
           {v.kind === "ok" && v.next ? <p {...stylex.props(k.sub)}>{until(v.next, now)}</p> : null}
           {v.kind === "move" && v.next ? (
             <p {...stylex.props(k.sub)}>
-              Next cleaning after that: {dayWord(v.next.day, now.day)} {span(v.next.start, v.next.end)}.
+              {msg.side_park_next_after({ day: dayWord(v.next.day, now.day), span: span(v.next.start, v.next.end) })}
             </p>
           ) : null}
         </div>
       )}
       {now ? <Week rules={rules} now={now} /> : null}
       <p {...stylex.props(k.rule)}>
-        The sign: <strong {...stylex.props(k.strong)}>{rulesText(rules)}</strong>
+        <Rich parts={msg.side_park_sign.parts({ rules: rulesText(rules) })} tags={{ b: (c) => <strong {...stylex.props(k.strong)}>{c}</strong> }} />
       </p>
       <div {...stylex.props(k.actions)}>
         {v?.kind === "ok" && v.next ? <Remind w={v.next} where={`${streetName(on)}, ${sideWord(sd)}`} /> : null}
-        <span {...stylex.props(k.hint)}>Other side? Tap its line on the map.</span>
+        <span {...stylex.props(k.hint)}>{msg.side_park_other_side()}</span>
       </div>
     </section>
   );
@@ -256,13 +259,14 @@ function Week({ rules, now }: { rules: AspSide[6]; now: NyTime }) {
         const hol = ASP_HOLIDAYS[day];
         let text: string;
         let sx: stylex.StyleXStyles = k.fg3;
-        if (!ws.length) text = hol ? `No cleaning (${hol[0]})` : "No cleaning";
+        if (!ws.length) text = hol ? msg.side_park_no_cleaning_hol({ holiday: holidayName(hol[0]) }) : msg.side_park_no_cleaning();
         else if (ws[0]!.off) {
-          text = `Suspended: ${ws[0]!.off}`;
+          text = msg.side_park_suspended({ holiday: holidayName(ws[0]!.off) });
           sx = k.good;
         } else {
           const gone = i === 0 && ws.every((w) => w.end <= now.min);
-          text = `${ws.map((w) => span(w.start, w.end)).join(", ")}${gone ? " (done)" : ""}`;
+          const spans = ws.map((w) => span(w.start, w.end)).join(", ");
+          text = gone ? msg.side_park_done({ spans }) : spans;
           sx = gone ? k.fg3 : k.bad;
         }
         return (
@@ -270,7 +274,7 @@ function Week({ rules, now }: { rules: AspSide[6]; now: NyTime }) {
             <dt {...stylex.props(k.dayLabel)}>{cap(dayWord(day, now.day))}</dt>
             <dd {...stylex.props(k.dayText, sx)}>
               {text}
-              {day > ASP_CALENDAR_END ? " (holidays not known yet)" : ""}
+              {day > ASP_CALENDAR_END ? msg.side_park_hol_unknown() : ""}
             </dd>
           </div>
         );
@@ -285,18 +289,20 @@ function until(w: AspWindow, now: NyTime): string {
   const h = Math.floor(mins / 60);
   const left =
     mins < 60
-      ? `${mins} minutes`
+      ? msg.side_park_minutes({ n: String(mins) })
       : h < 24
-        ? `${h} hour${h === 1 ? "" : "s"}${mins % 60 ? ` ${mins % 60} min` : ""}`
+        ? mins % 60
+          ? msg.side_park_hours_min({ count: h, n: String(h), min: String(mins % 60) })
+          : msg.side_park_hours({ count: h, n: String(h) })
         : h < 48
-          ? `a day and ${h - 24} hour${h === 25 ? "" : "s"}`
-          : `${Math.round(h / 24)} days`;
+          ? msg.side_park_day_hours({ count: h - 24, n: String(h - 24) })
+          : msg.side_park_days({ n: String(Math.round(h / 24)) });
   const skipped: string[] = [];
   for (let d = now.day; d < w.day; d = addDays(d, 1)) {
     const hol = ASP_HOLIDAYS[d];
-    if (hol) skipped.push(`${hol[0]} (${dayWord(d, now.day)})`);
+    if (hol) skipped.push(msg.side_park_skipped({ holiday: holidayName(hol[0]), day: dayWord(d, now.day) }));
   }
-  return `That's in ${left}.${skipped.length ? ` Cleaning is suspended for ${skipped.join(", ")}.` : ""}`;
+  return skipped.length ? msg.side_park_thats_in_skip({ left, holidays: skipped.join(", ") }) : msg.side_park_thats_in({ left });
 }
 
 /** The reminder links back to this map view, which shows the same curb. */
@@ -311,7 +317,7 @@ function Remind({ w, where }: { w: AspWindow; where: string }) {
       download="move-the-car.ics"
       {...stylex.props(k.primary, k.link)}
     >
-      Remind me an hour before
+      {msg.side_park_remind()}
     </a>
   );
 }
@@ -319,15 +325,12 @@ function Remind({ w, where }: { w: AspWindow; where: string }) {
 function Fine({ asOf }: { asOf: string | null }) {
   return (
     <p {...stylex.props(k.fine)}>
-      From the city's street cleaning sign records
-      {asOf
-        ? ` (${new Date(`${asOf}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })})`
-        : ""}{" "}
-      and DOT's holiday calendar. Snow emergencies aren't shown:{" "}
-      <a href={localHref(DOT_ASP)} rel="noopener" target="_blank" {...stylex.props(k.a)}>
-        check DOT
-      </a>
-      . The sign on the pole is always the rule.
+      <Rich
+        parts={asOf
+          ? msg.side_park_fine_asof.parts({ date: new Date(`${asOf}T12:00:00Z`).toLocaleDateString(intlLocale(), { month: "short", day: "numeric", timeZone: "UTC" }) })
+          : msg.side_park_fine.parts({})}
+        tags={{ a: (c) => <a href={localHref(DOT_ASP)} rel="noopener" target="_blank" {...stylex.props(k.a)}>{c}</a> }}
+      />
     </p>
   );
 }

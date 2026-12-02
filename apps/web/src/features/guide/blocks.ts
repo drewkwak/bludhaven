@@ -8,7 +8,10 @@
 import type { DatasetManifest, RootManifest } from "@bludhaven/schema";
 import { centerOf, radiusFor, type HexFile } from "@bludhaven/schema/hex";
 import { loadManifest, type Places } from "../../lib/data";
+import { intlLocale } from "../../lib/i18n";
 import { pubJson } from "../../lib/pub";
+import { m as msg } from "../../paraglide/messages.js";
+import { andList } from "../owners/words";
 import { nearest } from "./skylineData";
 
 export type BlockForm = "changed" | "signature" | "city";
@@ -20,14 +23,34 @@ export interface Measure {
   label: string;
   /** The headline's subject: "No-heat complaints rose …". */
   title: string;
-  /** Plural, as counted, for the tip and the question. */
+  /** Plural, as counted, for the question (English: the search reads it). */
   noun: string;
 }
 export const MEASURES: readonly Measure[] = [
-  { cat: "heat-hot-water", label: "No heat", title: "No-heat complaints", noun: "heat and hot-water complaints" },
-  { cat: "illegal-parking", label: "Parking", title: "Illegal parking complaints", noun: "illegal parking complaints" },
-  { cat: "noise", label: "Noise", title: "Noise complaints", noun: "noise complaints" },
-  { cat: "", label: "All 311", title: "311 requests", noun: "311 requests" },
+  {
+    cat: "heat-hot-water",
+    get label() { return msg.side_city_measure_heat(); },
+    get title() { return msg.side_city_title_heat(); },
+    noun: "heat and hot-water complaints",
+  },
+  {
+    cat: "illegal-parking",
+    get label() { return msg.side_city_measure_parking(); },
+    get title() { return msg.side_city_title_parking(); },
+    noun: "illegal parking complaints",
+  },
+  {
+    cat: "noise",
+    get label() { return msg.side_city_measure_noise(); },
+    get title() { return msg.side_city_title_noise(); },
+    noun: "noise complaints",
+  },
+  {
+    cat: "",
+    get label() { return msg.side_city_measure_all(); },
+    get title() { return msg.side_city_title_all(); },
+    noun: "311 requests",
+  },
 ];
 
 /**
@@ -36,15 +59,19 @@ export const MEASURES: readonly Measure[] = [
  * kind always names something specific.
  */
 export const KINDS = [
-  { id: "noise", label: "Noise", cats: ["noise"] },
-  { id: "cars", label: "Cars and parking", cats: ["illegal-parking", "blocked-driveway", "abandoned-vehicle"] },
-  { id: "heat", label: "No heat", cats: ["heat-hot-water"] },
+  { id: "noise", get label() { return msg.side_city_kind_noise(); }, cats: ["noise"] },
+  {
+    id: "cars",
+    get label() { return msg.side_city_kind_cars(); },
+    cats: ["illegal-parking", "blocked-driveway", "abandoned-vehicle"],
+  },
+  { id: "heat", get label() { return msg.side_city_kind_heat(); }, cats: ["heat-hot-water"] },
   {
     id: "repairs",
-    label: "Building repairs",
+    get label() { return msg.side_city_kind_repairs(); },
     cats: ["unsanitary-condition", "plumbing", "paint-plaster", "door-window", "water-leak", "electric", "general"],
   },
-  { id: "street", label: "Street and water", cats: ["street-condition", "water-system", "sewer"] },
+  { id: "street", get label() { return msg.side_city_kind_street(); }, cats: ["street-condition", "water-system", "sewer"] },
 ] as const;
 export type KindId = (typeof KINDS)[number]["id"];
 
@@ -77,7 +104,7 @@ export interface Blocks {
   total: number;
 }
 
-const fmt = (n: number) => n.toLocaleString("en-US");
+const fmt = (n: number) => n.toLocaleString(intlLocale());
 const hexKey = (cat: string) => (cat ? `hex.250.${cat}` : "hex.250");
 const loadHex = (path: string) => pubJson<HexFile>(path);
 
@@ -207,9 +234,11 @@ export async function loadBlocks(
 }
 
 /** "rose 58%" / "fell 12%" / "held steady", from the first and last values. */
-export function moved(a: number, b: number): string {
+/** The changed view's headline: "No-heat complaints rose 12% in 4 years". */
+export function moved(title: string, a: number, b: number, years: number): string {
   const p = Math.round((b / a - 1) * 100);
-  return p === 0 ? "held steady" : p > 0 ? `rose ${p}%` : `fell ${-p}%`;
+  if (p === 0) return msg.side_city_moved_flat({ title, years });
+  return p > 0 ? msg.side_city_moved_up({ title, pct: p, years }) : msg.side_city_moved_down({ title, pct: -p, years });
 }
 
 /** The kinds that won the most blocks, in words: "Cars and parking top 9,312 blocks, noise 2,140 …". */
@@ -219,9 +248,11 @@ export function leaders(wins: readonly number[]): string {
     .filter((x) => x.n > 0)
     .sort((a, b) => b.n - a.n);
   const parts = order.map((x, j) =>
-    j === 0 ? `${KINDS[x.i]!.label} top ${fmt(x.n)} blocks` : `${KINDS[x.i]!.label.toLowerCase()} ${fmt(x.n)}`,
+    j === 0
+      ? msg.side_city_lead_first({ kind: KINDS[x.i]!.label, n: fmt(x.n) })
+      : msg.side_city_lead_rest({ kind: KINDS[x.i]!.label.toLowerCase(), n: fmt(x.n) }),
   );
-  return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}.` : `${parts[0] ?? ""}.`;
+  return msg.side_city_lead_end({ list: andList(parts) });
 }
 
 /** The place a cell reads as: its nearest neighborhood, and the nearest ZIP code to ask about. */

@@ -11,18 +11,24 @@ import { findingPath } from "@bludhaven/schema/finding";
 import { Spark } from "../place/Spark";
 import type { Nav } from "../shell/Workspace";
 import { localHref } from "../../lib/i18n";
+import { m } from "../../paraglide/messages.js";
 
 /** The command line runs these as if typed (features/search/CommandLine listens for RUN_EVENT). */
 export const RUN_EVENT = "bh-run";
 const INTRO_KEY = "bh-intro-hidden";
-const TRY: [string, string][] = [
-  ["350 5th Ave, Manhattan", "that building's records"],
-  ["is 1 Stuyvesant Oval a good building to rent in?", "a report card"],
-  ["rats in Bushwick", "a map, ranked"],
-  ["Williamsburg vs Bushwick", "side by side"],
+/**
+ * What to try: the question sent (English, which the search reads), the words shown for it, and what
+ * it gives. In English the shown words are the question itself.
+ */
+type Try = { q: string; label: () => string; what: () => string };
+const TRY: Try[] = [
+  { q: "350 5th Ave, Manhattan", label: m.side_brief_try_building, what: m.side_brief_try_building_what },
+  { q: "is 1 Stuyvesant Oval a good building to rent in?", label: m.side_brief_try_rent, what: m.side_brief_try_rent_what },
+  { q: "rats in Bushwick", label: m.side_brief_try_rats, what: m.side_brief_try_rats_what },
+  { q: "Williamsburg vs Bushwick", label: m.side_brief_try_vs, what: m.side_brief_try_vs_what },
 ];
 /** Shown once the Help set is published. */
-const TRY_HELP: [string, string] = ["free food near Grand Central", "pantries and soup kitchens"];
+const TRY_HELP: Try = { q: "free food near Grand Central", label: m.side_brief_try_help, what: m.side_brief_try_help_what };
 const introSubs = new Set<() => void>();
 const readHidden = () => { try { return localStorage.getItem(INTRO_KEY) === "1"; } catch { return false; } };
 
@@ -31,18 +37,20 @@ function Intro({ datasets, help, alone = false }: { datasets: number; help: bool
   const hidden = useSyncExternalStore((f) => { introSubs.add(f); return () => introSubs.delete(f); }, readHidden, () => false);
   if (hidden) return null;
   return (
-    <section aria-label="New here" {...stylex.props(s.intro, alone && s.alone)}>
+    <section aria-label={m.side_brief_new()} {...stylex.props(s.intro, alone && s.alone)}>
       <div {...stylex.props(s.introK)}>
-        <span>New here</span>
-        <button type="button" onClick={() => { try { localStorage.setItem(INTRO_KEY, "1"); } catch { /* storage off */ } introSubs.forEach((f) => f()); }} {...stylex.props(s.link)}>Hide</button>
+        <span>{m.side_brief_new()}</span>
+        <button type="button" onClick={() => { try { localStorage.setItem(INTRO_KEY, "1"); } catch { /* storage off */ } introSubs.forEach((f) => f()); }} {...stylex.props(s.link)}>{m.side_hide()}</button>
       </div>
-      <h2 {...stylex.props(s.introH)}>Every public record about a New York City place, on one map.</h2>
-      <p {...stylex.props(s.introP)}>Rent, housing violations, 311, crime, schools and {datasets > 20 ? `${Math.floor(datasets / 10) * 10}+` : "more"} city datasets. Type a place or a question above, or try one:</p>
+      <h2 {...stylex.props(s.introH)}>{m.side_brief_head()}</h2>
+      <p {...stylex.props(s.introP)}>
+        {datasets > 20 ? m.side_brief_intro_n({ n: Math.floor(datasets / 10) * 10 }) : m.side_brief_intro_more()}
+      </p>
       <ul {...stylex.props(s.list)}>
-        {(help ? [...TRY, TRY_HELP] : TRY).map(([q, what]) => (
+        {(help ? [...TRY, TRY_HELP] : TRY).map(({ q, label, what }) => (
           <li key={q} {...stylex.props(s.tryRow)}>
-            <button type="button" onClick={() => dispatchEvent(new CustomEvent(RUN_EVENT, { detail: q }))} {...stylex.props(s.q, s.tryQ)}>{q}</button>
-            <span {...stylex.props(s.why, s.tryWhat)}>{what}</span>
+            <button type="button" onClick={() => dispatchEvent(new CustomEvent(RUN_EVENT, { detail: q }))} {...stylex.props(s.q, s.tryQ)}>{label()}</button>
+            <span {...stylex.props(s.why, s.tryWhat)}>{what()}</span>
           </li>
         ))}
       </ul>
@@ -53,9 +61,9 @@ function Intro({ datasets, help, alone = false }: { datasets: number; help: bool
 export function Brief({ nav, found = [], datasets = 0, help = false }: { nav: Nav; found?: FindingCard[]; datasets?: number; help?: boolean }) {
   if (!found.length) return <section {...stylex.props(s.brief)}><Intro datasets={datasets} help={help} alone /></section>;
   return (
-    <section aria-label="Brief" {...stylex.props(s.brief)}>
+    <section aria-label={m.side_brief_label()} {...stylex.props(s.brief)}>
       <Intro datasets={datasets} help={help} />
-      <h2 {...stylex.props(s.h)}>Patterns we found <span {...stylex.props(s.sub)}>· checked every night against the whole city</span> <a href={localHref("/findings")} {...stylex.props(s.all)}>All findings</a></h2>
+      <h2 {...stylex.props(s.h)}>{m.side_brief_patterns()} <span {...stylex.props(s.sub)}>{m.side_brief_checked()}</span> <a href={localHref("/findings")} {...stylex.props(s.all)}>{m.side_find_all()}</a></h2>
           <ul {...stylex.props(s.list)}>
             {found.map((f) => (
               <li key={f.id} {...stylex.props(s.card)}>
@@ -63,7 +71,7 @@ export function Brief({ nav, found = [], datasets = 0, help = false }: { nav: Na
                 <div {...stylex.props(s.meta)}>
                   {f.values.length ? <Spark values={f.values} typical={f.typical} w={56} h={14} /> : null}
                   <span {...stylex.props(s.why)}>{f.caveat}</span>
-                  <a href={localHref(findingPath(f.id))} {...stylex.props(s.link, s.more)}>Details</a>
+                  <a href={localHref(findingPath(f.id))} {...stylex.props(s.link, s.more)}>{m.side_brief_details()}</a>
                 </div>
               </li>
             ))}

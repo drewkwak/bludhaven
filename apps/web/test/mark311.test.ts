@@ -25,3 +25,9 @@ test("311 as an address or inside a figure stays plain", () => {
   expect(marked("10311")).toBe(0);
   expect(marked("ZIP 10311 requests")).toBe(0);
 });
+
+test("Spanish names the service before the number", () => {
+  expect(marked("12 solicitudes al 311 por código postal")).toBe(1);
+  expect(marked("Todo el 311")).toBe(1);
+  expect(marked("al 311 Broadway")).toBe(0);
+});
