@@ -1,0 +1,6 @@
+{
+  "reason": "Spanish for the place panels (ADR 0037): about 890 messages, each compiled with its English and Spanish text. The home view's dossier (city rent, ranked answers, the dataset lead) carries about 2.5 KB of them; the other place panels stay in their lazy chunks. The per-language client split will win this back.",
+  "routes": {
+    "/": { "js": 3, "total": 4 }
+  }
+}
