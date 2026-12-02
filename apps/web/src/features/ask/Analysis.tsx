@@ -17,11 +17,44 @@ import {
 import { m } from "../../paraglide/messages.js";
 import { intlLocale } from "../../lib/i18n";
 
-/** A measure's label: its message, looked up by key ("hpdcomp.heat-hot-water" -> ask_an_m_hpdcomp_heat_hot_water). */
-export function measureLabel(k: RecipeMeasure): string {
-  const f = (m as unknown as Record<string, (() => string) | undefined>)[`ask_an_m_${k.replace(/[^a-z0-9]+/g, "_")}`];
-  return f ? f() : k;
-}
+// Each label named on its own: indexing the message namespace by a built key would pull every
+// message into this chunk and split the route bundles around it.
+const MEASURE_LABEL: Record<RecipeMeasure, () => string> = {
+  "311": () => m.ask_an_m_311(),
+  "bedbug.units": () => m.ask_an_m_bedbug_units(),
+  "collisions.crashes": () => m.ask_an_m_collisions_crashes(),
+  "collisions.cyclists": () => m.ask_an_m_collisions_cyclists(),
+  "collisions.injured": () => m.ask_an_m_collisions_injured(),
+  "collisions.pedestrians": () => m.ask_an_m_collisions_pedestrians(),
+  dobcomp: () => m.ask_an_m_dobcomp(),
+  dobviol: () => m.ask_an_m_dobviol(),
+  ecb: () => m.ask_an_m_ecb(),
+  evict: () => m.ask_an_m_evict(),
+  hpdcomp: () => m.ask_an_m_hpdcomp(),
+  "hpdcomp.appliance": () => m.ask_an_m_hpdcomp_appliance(),
+  "hpdcomp.door-window": () => m.ask_an_m_hpdcomp_door_window(),
+  "hpdcomp.electric": () => m.ask_an_m_hpdcomp_electric(),
+  "hpdcomp.elevator": () => m.ask_an_m_hpdcomp_elevator(),
+  "hpdcomp.flooring-stairs": () => m.ask_an_m_hpdcomp_flooring_stairs(),
+  "hpdcomp.heat-hot-water": () => m.ask_an_m_hpdcomp_heat_hot_water(),
+  "hpdcomp.paint-plaster": () => m.ask_an_m_hpdcomp_paint_plaster(),
+  "hpdcomp.plumbing": () => m.ask_an_m_hpdcomp_plumbing(),
+  "hpdcomp.safety": () => m.ask_an_m_hpdcomp_safety(),
+  "hpdcomp.unsanitary-condition": () => m.ask_an_m_hpdcomp_unsanitary_condition(),
+  "hpdcomp.water-leak": () => m.ask_an_m_hpdcomp_water_leak(),
+  hpdviol: () => m.ask_an_m_hpdviol(),
+  "hpdviol.c": () => m.ask_an_m_hpdviol_c(),
+  litig: () => m.ask_an_m_litig(),
+  "nypd.complaints": () => m.ask_an_m_nypd_complaints(),
+  "nypd.felony": () => m.ask_an_m_nypd_felony(),
+  "rodent.active": () => m.ask_an_m_rodent_active(),
+  "rodents.active": () => m.ask_an_m_rodents_active(),
+  "rodents.inspections": () => m.ask_an_m_rodents_inspections(),
+  shootings: () => m.ask_an_m_shootings(),
+};
+
+/** A measure's label in the page's language. */
+export const measureLabel = (k: RecipeMeasure): string => MEASURE_LABEL[k]?.() ?? k;
 
 const WARN: Record<RecipeWarning, () => string> = {
   association: () => m.ask_an_w_association(),
