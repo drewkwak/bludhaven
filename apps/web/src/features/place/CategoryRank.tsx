@@ -11,6 +11,7 @@ import { byCountAsked, grainFor, topCategory, type Grain } from "../../lib/categ
 import { loadManifest, useAsync, type Places } from "../../lib/data";
 import { eventFrame, type EventFrame } from "../../lib/eventFrame";
 import { useAnswerMap, useRowHover } from "../../lib/answerPaint";
+import { m as msg } from "../../paraglide/messages.js";
 import { railScale } from "../../lib/rail";
 import { APART_RATIO, loadAcs, ratesPer, setApart } from "../../lib/rates";
 import type { Nav } from "../shell/Workspace";
@@ -19,8 +20,9 @@ import { lowerName } from "../../lib/lowerName";
 
 const SHOWN = 12;
 const COLS = "minmax(0,1fr) 112px";
-const WORD = { nta: "neighborhoods", tract: "census tracts", zip: "ZIP codes" } as const;
-const ONE = { nta: "neighborhood", tract: "tract", zip: "ZIP code" } as const;
+const WORD = { nta: msg.pl_cat_word_nta, tract: msg.pl_cat_word_tract, zip: msg.pl_cat_word_zip } as const;
+const WORD_CAP = { nta: msg.pl_cat_cap_nta, tract: msg.pl_cat_cap_tract, zip: msg.pl_cat_cap_zip } as const;
+const ONE = { nta: msg.pl_cat_one_nta, tract: msg.pl_cat_one_tract, zip: msg.pl_cat_one_zip } as const;
 const st = stylex.create({ span: { gridColumn: "1 / -1" } });
 const pc = (v: number) => `${v < 0.1 ? (v * 100).toFixed(1) : Math.round(v * 100)}%`;
 const counts = (ef: EventFrame) => new Map(ef.frame.ids.flatMap((id, i) => { const v = ef.frame.areas[i]!.value; return v == null ? [] : [[id, v] as const]; }));
@@ -56,48 +58,59 @@ export function CategoryRank({ dataset, cat, q = "", boot, places, nav, ask }: {
     };
   }, [dataset, cat, q]).data;
   const level: Grain = d?.level ?? "nta";
-  const name = (id: string) => (level === "nta" ? places?.nta[id]?.[0] : level === "zip" ? `ZIP ${id}` : places?.tract[id] ? `${places.tract[id][0].replace("Census tract", "Tract")} · ${places.nta[places.tract[id][1]]?.[0] ?? ""}` : undefined) ?? id;
-  const what = d ? (d.label ? `${lowerName(d.label)} ${d.noun}` : d.noun) : "records";
+  const name = (id: string) => (level === "nta" ? places?.nta[id]?.[0] : level === "zip" ? msg.pl_zip({ id }) : places?.tract[id] ? `${places.tract[id][0].replace("Census tract", "Tract")} · ${places.nta[places.tract[id][1]]?.[0] ?? ""}` : undefined) ?? id;
+  const what = d ? (d.label ? `${lowerName(d.label)} ${d.noun}` : d.noun) : msg.pl_cat_records();
   const go = (id: string) => nav({ layers: [dataset as LayerId, "boro"], sel: [`${level}:${id}`], level, cat, rank: "top", steps: [], query: undefined }, { push: true });
   const share = (id: string) => (d && cat ? (d.rows.find((r) => r.id === id)?.n ?? 0) / Math.max(1, d.total.get(id) ?? 0) : undefined);
   const sub = (id: string) => {
     if (!d) return "";
-    if (cat) { const v = share(id); return v != null && d.cityShare != null ? `${pc(v)} of all · city ${pc(d.cityShare)}` : ""; }
+    if (cat) { const v = share(id); return v != null && d.cityShare != null ? msg.pl_cat_share({ share: pc(v), city: pc(d.cityShare) }) : ""; }
     const t = topCategory(id, d.byCat, d.total.get(id) ?? 0);
-    return t ? `most ${lowerName(t.label)} ${pc(t.share)}` : "";
+    return t ? msg.pl_cat_most_kind({ kind: lowerName(t.label), share: pc(t.share) }) : "";
   };
   // Per resident, the map shows the same rates as the list, not the dataset's raw counts, which
   // order places differently. By count, the dataset's own map already shows what the list ranks.
   useAnswerMap(d?.rows.length && !d.byCount ? {
     kind: "areas", level, digits: d.typicalRate < 10 ? 1 : 0, over: true,
     values: Object.fromEntries([...d.rows, ...d.apart].map((r) => [r.id, d.typicalRate < 10 ? Math.round(r.v * 10) / 10 : Math.round(r.v)])),
-    title: `${what[0]!.toUpperCase()}${what.slice(1)} per 1,000 residents`, unit: `${d.period}, by ${ONE[level]}`, high: "more per resident", low: "fewer",
+    title: msg.pl_cat_map_title({ what: `${what[0]!.toUpperCase()}${what.slice(1)}` }), unit: msg.pl_cat_map_unit({ period: d.period, one: ONE[level]() }), high: msg.pl_cat_map_high(), low: msg.pl_cat_map_low(),
   } : null, [d, what]);
   const hover = useRowHover();
   const top = d?.rows[0];
   const topShare = top ? share(top.id) : undefined;
   return (
     <Answer
-      label={`Most ${what}`}
-      kick={`Rank · ${what} · ${d?.byCount ? "count" : "per 1,000 residents"} · ${WORD[level]}${d ? ` · ${d.period}` : ""}`}
-      headline={top && d?.byCount ? (
-        <>{name(top.id)} has the most {what}: {count(top.n)} in {d.period}{top.rate != null && d.typicalRate ? `, ${num(top.rate)} per 1,000 residents against ${num(d.typicalRate)} for the typical ${ONE[level]}` : ""}{topShare != null && d.cityShare ? `. They are ${pc(topShare)} of its ${d.noun}, against ${pc(d.cityShare)} citywide` : ""}.</>
-      ) : top && d ? (
-        <>{name(top.id)} has the most {what} per resident: {num(top.v)} per 1,000 residents in {d.period}, {count(top.n)} in all{d.typical ? `, ${num(top.v / d.typical)} times the typical ${ONE[level]}` : ""}{topShare != null && d.cityShare ? `. They are ${pc(topShare)} of its ${d.noun}, against ${pc(d.cityShare)} citywide` : ""}.</>
-      ) : `Most ${what}`}
-      lede={d === undefined ? "Reading the counts and the census…" : d === null ? `${cat ? "This category isn't" : "These counts aren't"} published by ${ONE[level]}, or residents per place (the ACS set) aren't yet.`
-        : d.byCount ? `${WORD[level][0]!.toUpperCase()}${WORD[level].slice(1)} by count of ${what}, ${d.period}. Rate per 1,000 residents beside each.`
-        : `${WORD[level][0]!.toUpperCase()}${WORD[level].slice(1)} by ${what} per 1,000 residents, ${d.period}, ${count(d.rows.length)} with 500+ residents. ${cat ? "Share of records vs the city's share." : "Top kind as a share of records."} Notch: median.`}
-      note={d?.rows.length ? `${d.apart.length ? `Set apart: ${d.apart.map((a) => `${name(a.id)} (${num(a.v)} per 1,000 residents, ${count(a.n)} in all)`).join("; ")}, more than ${APART_RATIO} times any other ${ONE[level]}'s rate, which points to repeat reports from one spot rather than a wider problem. ` : ""}${d.byCount ? "Counts follow where people are, live or work. " : ""}Rates are per resident, so places with many workers or visitors and few residents, like Midtown, read high; neighborhoods that are parks, cemeteries, airports or Rikers Island are left out, as are ZIP codes under 10,000 residents, mostly business districts. Counts are reports made, not verified events.` : undefined}
+      label={msg.pl_cat_most({ what })}
+      kick={(d?.byCount ? (d ? msg.pl_cat_kick_count_period : msg.pl_cat_kick_count) : d ? msg.pl_cat_kick_rate_period : msg.pl_cat_kick_rate)({ what, places: WORD[level](), period: d?.period ?? "" })}
+      headline={top && d ? (() => {
+        // A second sentence when a category was asked: its share of the place's records against the city's.
+        const they = topShare != null && d.cityShare ? msg.pl_cat_they_are({ share: pc(topShare), noun: d.noun, city: pc(d.cityShare) }) : "";
+        const first = d.byCount
+          ? top.rate != null && d.typicalRate
+            ? msg.pl_cat_headline_count_rate({ top: name(top.id), what, n: count(top.n), period: d.period, rate: num(top.rate), typical: num(d.typicalRate), one: ONE[level]() })
+            : msg.pl_cat_headline_count({ top: name(top.id), what, n: count(top.n), period: d.period })
+          : d.typical
+            ? msg.pl_cat_headline_rate_times({ top: name(top.id), what, rate: num(top.v), period: d.period, n: count(top.n), times: num(top.v / d.typical), one: ONE[level]() })
+            : msg.pl_cat_headline_rate({ top: name(top.id), what, rate: num(top.v), period: d.period, n: count(top.n) });
+        return they ? `${first} ${they}` : first;
+      })() : msg.pl_cat_most({ what })}
+      lede={d === undefined ? msg.pl_cat_loading() : d === null ? (cat ? msg.pl_cat_missing_cat : msg.pl_cat_missing)({ one: ONE[level]() })
+        : d.byCount ? msg.pl_cat_lede_count({ places: WORD_CAP[level](), what, period: d.period })
+        : [msg.pl_cat_lede_rate({ places: WORD_CAP[level](), what, period: d.period, n: count(d.rows.length) }), cat ? msg.pl_cat_lede_share() : msg.pl_cat_lede_top(), msg.pl_cat_lede_notch()].join(" ")}
+      note={d?.rows.length ? [
+        d.apart.length ? msg.pl_cat_apart({ list: d.apart.map((a) => msg.pl_cat_apart_item({ name: name(a.id), rate: num(a.v), n: count(a.n) })).join("; "), ratio: String(APART_RATIO), one: ONE[level]() }) : "",
+        d.byCount ? msg.pl_cat_note_count() : "",
+        msg.pl_cat_note(),
+      ].filter(Boolean).join(" ") : undefined}
       next={ask && top ? [
-        { label: `Is it rising in ${name(top.id).split(" · ").pop()}?`, go: () => ask(`is ${what} going up in ${level === "tract" ? places?.nta[places.tract[top.id]?.[1] ?? ""]?.[0] ?? name(top.id) : name(top.id)}`) },
-        ...(level !== "zip" ? [{ label: level === "nta" ? "By census tract" : "By neighborhood", go: () => ask(`${level === "nta" ? "hotspots of" : "neighborhoods with the most"} ${what}`) }] : []),
+        { label: msg.pl_cat_next_rising({ name: name(top.id).split(" · ").pop() ?? "" }), go: () => ask(`is ${what} going up in ${level === "tract" ? places?.nta[places.tract[top.id]?.[1] ?? ""]?.[0] ?? name(top.id) : name(top.id)}`) },
+        ...(level !== "zip" ? [{ label: level === "nta" ? msg.pl_cat_next_tract() : msg.pl_cat_next_nta(), go: () => ask(`${level === "nta" ? "hotspots of" : "neighborhoods with the most"} ${what}`) }] : []),
       ] : undefined}
     >
       {d?.rows.length ? (
         <>
           <div {...stylex.props(s.head)} aria-hidden="true" style={{ gridTemplateColumns: COLS }}>
-            <span /><span {...stylex.props(s.hcol)}>{d.byCount ? "Count" : "Per 1,000"}</span>
+            <span /><span {...stylex.props(s.hcol)}>{d.byCount ? msg.pl_cat_col_count() : msg.pl_cat_col_rate()}</span>
           </div>
           <ol {...stylex.props(s.rows)}>
             {d.rows.slice(0, SHOWN).map((r, i) => (
@@ -106,10 +119,10 @@ export function CategoryRank({ dataset, cat, q = "", boot, places, nav, ask }: {
                   <span {...stylex.props(s.who, st.span)}>
                     <span {...stylex.props(s.name, i === 0 && s.strong)}>{i + 1}. {name(r.id)}</span>
                   </span>
-                  <span {...stylex.props(s.sub)}>{[d.byCount ? (r.rate != null ? `${num(r.rate)} per 1,000 residents` : "few residents") : count(r.n), sub(r.id)].filter(Boolean).join(" · ")}</span>
+                  <span {...stylex.props(s.sub)}>{[d.byCount ? (r.rate != null ? msg.pl_cat_row_rate({ rate: num(r.rate) }) : msg.pl_cat_row_few()) : count(r.n), sub(r.id)].filter(Boolean).join(" · ")}</span>
                   <span {...stylex.props(s.cell)}>
                     <span {...stylex.props(s.val, i === 0 && s.strong)}>{d.byCount ? count(r.n) : num(r.v)}</span>
-                    <Rail scale={d.scale} value={r.v} strong={i === 0} title={d.byCount ? `${count(r.n)} ${what}; typical ${ONE[level]} ${count(d.typical)}` : `${num(r.v)} per 1,000 residents; typical ${ONE[level]} ${num(d.typical)}`} />
+                    <Rail scale={d.scale} value={r.v} strong={i === 0} title={d.byCount ? msg.pl_cat_rail_count({ n: count(r.n), what, one: ONE[level](), typical: count(d.typical) }) : msg.pl_cat_rail_rate({ rate: num(r.v), one: ONE[level](), typical: num(d.typical) })} />
                   </span>
                 </button>
               </li>

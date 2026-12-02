@@ -10,6 +10,8 @@ import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { railAt, type RailScale } from "../../lib/rail";
 import { mark311 } from "../../lib/pill311";
+import { intlLocale } from "../../lib/i18n";
+import { m } from "../../paraglide/messages.js";
 
 export interface Next { label: string; go: () => void }
 
@@ -22,7 +24,7 @@ export function Answer({ label, kick, headline, lede, note, next, children }: { 
       {mark311(children)}
       {note ? <p {...stylex.props(s.note)}>{mark311(note)}</p> : null}
       {next?.length ? (
-        <div role="group" aria-label="Next questions" {...stylex.props(s.next)}>
+        <div role="group" aria-label={m.pl_next_questions()} {...stylex.props(s.next)}>
           {next.map((n) => <button key={n.label} type="button" onClick={n.go} {...stylex.props(s.chip)}>{n.label}</button>)}
         </div>
       ) : null}
@@ -45,7 +47,7 @@ export function Rail({ scale, value, strong, title }: { scale: RailScale; value:
 }
 
 /** Numbers in rows: one decimal under 10, whole and grouped above. */
-export const num = (v: number) => (v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString("en-US"));
+export const num = (v: number) => (v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString(intlLocale()));
 
 const fadeIn = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
 

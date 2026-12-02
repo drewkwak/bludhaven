@@ -141,6 +141,702 @@
   "page_search_here": "Ask about {place}, or search the city",
   "page_search_label_here": "Ask about {place} or search the city",
   "page_trail_label": "Where this is",
+  "pl_bike_headline_down_least": "In the {n} neighborhoods that got a protected bike lane from {first} to {last}, cyclist injuries over the next {w} years went down by a median {pts} points more than in the neighborhoods that got the least protected lane over the same years; {better} of {n} did better than the comparison.",
+  "pl_bike_headline_down_none": "In the {n} neighborhoods that got a protected bike lane from {first} to {last}, cyclist injuries over the next {w} years went down by a median {pts} points more than in neighborhoods that got none over the same years; {better} of {n} did better than the comparison.",
+  "pl_bike_headline_up_least": "In the {n} neighborhoods that got a protected bike lane from {first} to {last}, cyclist injuries over the next {w} years went up by a median {pts} points more than in the neighborhoods that got the least protected lane over the same years; {better} of {n} did better than the comparison.",
+  "pl_bike_headline_up_none": "In the {n} neighborhoods that got a protected bike lane from {first} to {last}, cyclist injuries over the next {w} years went up by a median {pts} points more than in neighborhoods that got none over the same years; {better} of {n} did better than the comparison.",
+  "pl_bike_kick": "Relate · protected lanes and cyclists injured · neighborhoods",
+  "pl_bike_kick_years": "Relate · protected lanes and cyclists injured · neighborhoods · lanes {first}–{last}",
+  "pl_bike_label": "Bike lanes and crashes",
+  "pl_bike_lede_least": "Cyclist injuries {w} years before vs {w} after each neighborhood's biggest protected-lane year (1 km+), against {control} neighborhoods with under 1 km.",
+  "pl_bike_lede_none": "Cyclist injuries {w} years before vs {w} after each neighborhood's biggest protected-lane year (1 km+), against {control} neighborhoods with almost none.",
+  "pl_bike_loading": "Reading bike lanes and crashes…",
+  "pl_bike_map_high": "worse than the comparison",
+  "pl_bike_map_low": "better",
+  "pl_bike_map_title": "Cyclists injured after a new protected lane",
+  "pl_bike_map_unit": "points against neighborhoods with no new lane, {first}–{last}",
+  "pl_bike_missing": "Bike lanes by install year aren't published yet.",
+  "pl_bike_next_hit": "Where cyclists get hit most",
+  "pl_bike_no_comparison": "No fair comparison yet: too few neighborhoods without new protected lanes.",
+  "pl_bike_note": "Not a controlled study: lanes go where riders and crashes already are, ridership rises after, and NYPD misses many cyclist injuries. Under 10 prior injuries: excluded.",
+  "pl_bike_points_better": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} points better",
+        "countPlural=*": "{n} points better"
+      }
+    }
+  ],
+  "pl_bike_points_worse": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} points worse",
+        "countPlural=*": "{n} points worse"
+      }
+    }
+  ],
+  "pl_bike_question": "Does a new bike lane reduce crashes?",
+  "pl_bike_rail_title": "Cyclists injured {chg} against {ctrl} in comparison neighborhoods",
+  "pl_bike_row_sub": "{km} km protected in {year} · {pre} → {post} hurt ({chg}, elsewhere {ctrl})",
+  "pl_block_missing": "The building records for this block aren't published yet.",
+  "pl_breakdown_by_kind": "{name} by kind",
+  "pl_breakdown_heading": "{title}, {place}",
+  "pl_breakdown_heading_city": "{title}, citywide",
+  "pl_breakdown_none": "No breakdown here for {year}.",
+  "pl_breakdown_note_city": "The {n} largest kinds citywide, counted across the city, change vs {prev}.",
+  "pl_breakdown_note_inside": "The {n} largest kinds citywide, counted inside {place}, change vs {prev}.",
+  "pl_breakdown_tap": "Tap a kind to map only it.",
+  "pl_breakdown_tap_again": "Tap it again to map every kind.",
+  "pl_cat_apart": "Set apart: {list}, more than {ratio} times any other {one}'s rate, which points to repeat reports from one spot rather than a wider problem.",
+  "pl_cat_apart_item": "{name} ({rate} per 1,000 residents, {n} in all)",
+  "pl_cat_cap_nta": "Neighborhoods",
+  "pl_cat_cap_tract": "Census tracts",
+  "pl_cat_cap_zip": "ZIP codes",
+  "pl_cat_col_count": "Count",
+  "pl_cat_col_rate": "Per 1,000",
+  "pl_cat_headline_count": "{top} has the most {what}: {n} in {period}.",
+  "pl_cat_headline_count_rate": "{top} has the most {what}: {n} in {period}, {rate} per 1,000 residents against {typical} for the typical {one}.",
+  "pl_cat_headline_rate": "{top} has the most {what} per resident: {rate} per 1,000 residents in {period}, {n} in all.",
+  "pl_cat_headline_rate_times": "{top} has the most {what} per resident: {rate} per 1,000 residents in {period}, {n} in all, {times} times the typical {one}.",
+  "pl_cat_kick_count": "Rank · {what} · count · {places}",
+  "pl_cat_kick_count_period": "Rank · {what} · count · {places} · {period}",
+  "pl_cat_kick_rate": "Rank · {what} · per 1,000 residents · {places}",
+  "pl_cat_kick_rate_period": "Rank · {what} · per 1,000 residents · {places} · {period}",
+  "pl_cat_lede_count": "{places} by count of {what}, {period}. Rate per 1,000 residents beside each.",
+  "pl_cat_lede_notch": "Notch: median.",
+  "pl_cat_lede_rate": "{places} by {what} per 1,000 residents, {period}, {n} with 500+ residents.",
+  "pl_cat_lede_share": "Share of records vs the city's share.",
+  "pl_cat_lede_top": "Top kind as a share of records.",
+  "pl_cat_loading": "Reading the counts and the census…",
+  "pl_cat_map_high": "more per resident",
+  "pl_cat_map_low": "fewer",
+  "pl_cat_map_title": "{what} per 1,000 residents",
+  "pl_cat_map_unit": "{period}, by {one}",
+  "pl_cat_missing": "These counts aren't published by {one}, or residents per place (the ACS set) aren't yet.",
+  "pl_cat_missing_cat": "This category isn't published by {one}, or residents per place (the ACS set) aren't yet.",
+  "pl_cat_most": "Most {what}",
+  "pl_cat_most_kind": "most {kind} {share}",
+  "pl_cat_next_nta": "By neighborhood",
+  "pl_cat_next_rising": "Is it rising in {name}?",
+  "pl_cat_next_tract": "By census tract",
+  "pl_cat_note": "Rates are per resident, so places with many workers or visitors and few residents, like Midtown, read high; neighborhoods that are parks, cemeteries, airports or Rikers Island are left out, as are ZIP codes under 10,000 residents, mostly business districts. Counts are reports made, not verified events.",
+  "pl_cat_note_count": "Counts follow where people are, live or work.",
+  "pl_cat_one_nta": "neighborhood",
+  "pl_cat_one_tract": "tract",
+  "pl_cat_one_zip": "ZIP code",
+  "pl_cat_rail_count": "{n} {what}; typical {one} {typical}",
+  "pl_cat_rail_rate": "{rate} per 1,000 residents; typical {one} {typical}",
+  "pl_cat_records": "records",
+  "pl_cat_row_few": "few residents",
+  "pl_cat_row_rate": "{rate} per 1,000 residents",
+  "pl_cat_share": "{share} of all · city {city}",
+  "pl_cat_they_are": "They are {share} of its {noun}, against {city} citywide.",
+  "pl_cat_word_nta": "neighborhoods",
+  "pl_cat_word_tract": "census tracts",
+  "pl_cat_word_zip": "ZIP codes",
+  "pl_col_block": "Block",
+  "pl_col_city": "City",
+  "pl_col_here": "Here",
+  "pl_env_air": "Air",
+  "pl_env_air_beside": "{other} beside it.",
+  "pl_env_air_choose": "Choose a district to select its neighborhoods.",
+  "pl_env_air_headline": "{what} is worst in {top}: {value} {unit}.",
+  "pl_env_air_headline_city": "{what} is worst in {top}: {value} {unit}, against {city} for the city.",
+  "pl_env_air_kick": "Rank · community districts · {what} · {year}",
+  "pl_env_air_label": "Air quality ranked",
+  "pl_env_air_lede": "{kind} in {year} from the NYC Community Air Survey, in {unit}.",
+  "pl_env_air_none": "No air survey values for this pollutant.",
+  "pl_env_air_note": "Modeled annual district means; streets by highways run higher.",
+  "pl_env_air_worst": "{name}, worst community districts",
+  "pl_env_and_more": "{list} and {n} more",
+  "pl_env_heat_headline": "Summer heat is most dangerous in {n} ZIP codes, most of them in {boro}.",
+  "pl_env_heat_kick": "Heat · ZIP codes · Heat Vulnerability Index",
+  "pl_env_heat_label": "Heat vulnerability",
+  "pl_env_heat_lede": "DOHMH Heat Vulnerability Index, 1–5 by ZIP. 5: most heat hospitalizations.",
+  "pl_env_heat_note": "Measures who is hurt by heat, not temperature. ZIP level only.",
+  "pl_env_heat_question": "Where summer heat is most dangerous",
+  "pl_env_label": "Environment",
+  "pl_env_level": "Level {level} · {n} ZIP codes",
+  "pl_env_level_most": "Level {level}, most vulnerable · {n} ZIP codes",
+  "pl_env_loading": "Reading the environment data…",
+  "pl_env_missing": "The environment data isn't published yet.",
+  "pl_env_next_hvi": "Heat risk",
+  "pl_env_next_no2": "Nitrogen dioxide",
+  "pl_env_next_pm25": "Fine particles",
+  "pl_health_age_adjusted": "Age-adjusted, so places with older or younger residents compare fairly.",
+  "pl_health_district": "{boro} district {n}",
+  "pl_health_down_from": "down from {prev}",
+  "pl_health_geo_cd": "community districts",
+  "pl_health_geo_uhf": "health neighborhoods",
+  "pl_health_kick": "Rank · {measure} · {geo} · {period}",
+  "pl_health_kick_loading": "Rank · health · districts",
+  "pl_health_label": "Health by neighborhood",
+  "pl_health_lede_high": "{measure}, {period}, for {n} {geo}, highest first.",
+  "pl_health_lede_low": "{measure}, {period}, for {n} {geo}, lowest first.",
+  "pl_health_level_from": "level from {prev}",
+  "pl_health_level_high": "{top} ranks highest on {name}: {value}.",
+  "pl_health_level_high_city": "{top} ranks highest on {name}: {value}, against {city} across the city.",
+  "pl_health_level_low": "{top} ranks lowest on {name}: {value}.",
+  "pl_health_level_low_city": "{top} ranks lowest on {name}: {value}, against {city} across the city.",
+  "pl_health_loading": "Reading the Health Department's data…",
+  "pl_health_map_unit_cd": "{measure}, {period}, each neighborhood shows its community district's value",
+  "pl_health_map_unit_uhf": "{measure}, {period}, each ZIP code shows its health neighborhood's value",
+  "pl_health_missing": "This indicator isn't published by place yet.",
+  "pl_health_note": "From the Health Department's Environment and Health Data Portal.",
+  "pl_health_note_uhf": "From the Health Department's Environment and Health Data Portal; UHF neighborhoods are groups of ZIP codes the Health Department reports by.",
+  "pl_health_rate_high": "{top} has the city's highest rate of {what}: {value}.",
+  "pl_health_rate_high_city": "{top} has the city's highest rate of {what}: {value}, against {city} across the city{times}.",
+  "pl_health_rate_low": "{top} has the city's lowest rate of {what}: {value}.",
+  "pl_health_rate_low_city": "{top} has the city's lowest rate of {what}: {value}, against {city} across the city{times}.",
+  "pl_health_tied_high": "{n} {geo} tie for the highest {name} at {value}, {top} among them.",
+  "pl_health_tied_high_city": "{n} {geo} tie for the highest {name} at {value}, {top} among them; across the city it is {city}.",
+  "pl_health_tied_low": "{n} {geo} tie for the lowest {name} at {value}, {top} among them.",
+  "pl_health_tied_low_city": "{n} {geo} tie for the lowest {name} at {value}, {top} among them; across the city it is {city}.",
+  "pl_health_up_from": "up from {prev}",
+  "pl_heat_at": "Heat complaints at {here}",
+  "pl_heat_big": "{n} in {seasons} seasons",
+  "pl_heat_cmp_fewer": "In {season}, {here} had {rate} heat complaints per 100 homes, fewer than {typical} ({others}).",
+  "pl_heat_cmp_more": "In {season}, {here} had {rate} heat complaints per 100 homes, more than {typical} ({others}).",
+  "pl_heat_cmp_same": "In {season}, {here} had {rate} heat complaints per 100 homes, about the same as {typical} ({others}).",
+  "pl_heat_kick": "Records · HPD heat and hot water complaints · the building",
+  "pl_heat_kick_seasons": "Records · HPD heat and hot water complaints · {n} heat seasons",
+  "pl_heat_label": "Heat complaints in winter",
+  "pl_heat_lede": "HPD heat and hot-water complaints per season (Oct–May; 68°F day, 62°F night required).",
+  "pl_heat_lede_all": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input seasons",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "In all, {n} complaint over the last {seasons} heat seasons.",
+        "countPlural=*": "In all, {n} complaints over the last {seasons} heat seasons."
+      }
+    }
+  ],
+  "pl_heat_lede_all_cur": [
+    {
+      "declarations": [
+        "input count",
+        "input cur",
+        "input n",
+        "input seasons",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "In all, {n} complaint over the last {seasons} heat seasons, {cur} so far this season.",
+        "countPlural=*": "In all, {n} complaints over the last {seasons} heat seasons, {cur} so far this season."
+      }
+    }
+  ],
+  "pl_heat_lede_rate": "Per 100 homes in {season}: {rate}.",
+  "pl_heat_loading": "Reading the building's complaints…",
+  "pl_heat_next_compare": "How it compares with other buildings",
+  "pl_heat_none": "No heat or hot water complaints to HPD at {here} in the last {seasons} heat seasons.",
+  "pl_heat_none_short": "none",
+  "pl_heat_note": "One complaint = one call; an outage can bring dozens.",
+  "pl_heat_note_call": "No heat now? Call 311.",
+  "pl_heat_note_summer": "{n} more off-season.",
+  "pl_heat_ring": "Heat and hot water: {here}",
+  "pl_heat_season_so_far": "{season} (so far)",
+  "pl_heat_so_far_lead": "{n} so far this season ({season}).",
+  "pl_heat_total": [
+    {
+      "declarations": [
+        "input count",
+        "input here",
+        "input n",
+        "input seasons",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{here} had {n} heat or hot water complaint to HPD over the last {seasons} heat seasons.",
+        "countPlural=*": "{here} had {n} heat or hot water complaints to HPD over the last {seasons} heat seasons."
+      }
+    }
+  ],
+  "pl_heat_total_cur": [
+    {
+      "declarations": [
+        "input count",
+        "input cur",
+        "input here",
+        "input n",
+        "input seasons",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{here} had {n} heat or hot water complaint to HPD over the last {seasons} heat seasons; {cur} so far this season.",
+        "countPlural=*": "{here} had {n} heat or hot water complaints to HPD over the last {seasons} heat seasons; {cur} so far this season."
+      }
+    }
+  ],
+  "pl_heat_total_most": [
+    {
+      "declarations": [
+        "input count",
+        "input here",
+        "input k",
+        "input n",
+        "input seasons",
+        "input worst",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{here} had {n} heat or hot water complaint to HPD over the last {seasons} heat seasons, most in {worst} ({k}).",
+        "countPlural=*": "{here} had {n} heat or hot water complaints to HPD over the last {seasons} heat seasons, most in {worst} ({k})."
+      }
+    }
+  ],
+  "pl_heat_total_most_cur": [
+    {
+      "declarations": [
+        "input count",
+        "input cur",
+        "input here",
+        "input k",
+        "input n",
+        "input seasons",
+        "input worst",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{here} had {n} heat or hot water complaint to HPD over the last {seasons} heat seasons, most in {worst} ({k}); {cur} so far this season.",
+        "countPlural=*": "{here} had {n} heat or hot water complaints to HPD over the last {seasons} heat seasons, most in {worst} ({k}); {cur} so far this season."
+      }
+    }
+  ],
+  "pl_heat_typical_block": "the typical building on its block",
+  "pl_heat_typical_nearby": "the typical building nearby",
+  "pl_heat_uncategorized": "Published HPD complaints here don't say which were about heat.",
+  "pl_lane_at": "{label} at {here}",
+  "pl_lane_bedbug_units": "Apartments reported with bedbugs",
+  "pl_lane_big": "{rate} per 100 homes",
+  "pl_lane_big_block": "{rate} per 100 homes · rest of the block {block}",
+  "pl_lane_by_year": "By year",
+  "pl_lane_in_all": "in all",
+  "pl_lane_kick": "Records · {what} · this building",
+  "pl_lane_kick_years": "Records · {what} · {first}–{last}",
+  "pl_lane_lede_alone": "Each year's {what} on the lot from {first}, from {records} records (source {source}). No other building with homes shares its tax block, so there is no block to compare it with.",
+  "pl_lane_lede_alone_homes": "Each year's {what} on the lot from {first}, from {records} records (source {source}). No other building with homes shares its tax block, so there is no block to compare it with; it has {homes} homes.",
+  "pl_lane_lede_block": "Each year's {what} on the lot from {first}, from {records} records (source {source}), against the other {lots} buildings with homes on the tax block ({units} homes). Per 100 homes.",
+  "pl_lane_lede_block_homes": "Each year's {what} on the lot from {first}, from {records} records (source {source}), against the other {lots} buildings with homes on the tax block ({units} homes); this one has {homes}. Per 100 homes.",
+  "pl_lane_loading": "Reading the building's records…",
+  "pl_lane_none": "No {what} at {here} since {first}.",
+  "pl_lane_none_block": "No {what} at {here} since {first}; the rest of the block had {rate} per 100 homes.",
+  "pl_lane_note": "Records, not verified events.",
+  "pl_lane_note_bedbug": "From the owner's yearly bedbug report for each building on the lot, which counts the apartments found with bedbugs.",
+  "pl_lane_note_evict": "Evictions: marshal-executed, from 2017.",
+  "pl_lane_open_records": "open its records",
+  "pl_lane_records": "Records",
+  "pl_lane_records_city": "the city's",
+  "pl_lane_records_hpd": "HPD",
+  "pl_lane_row_here": "{n} here",
+  "pl_lane_row_here_block": "{n} here · {b} block",
+  "pl_lane_row_none": "No report filed",
+  "pl_lane_row_none_block": "No report filed · {b} block",
+  "pl_lane_source_city": "the city",
+  "pl_lane_total": "{n} {what} at {here} since {first}; the latest in {month}.",
+  "pl_lane_total_about": "{n} {what} at {here} since {first}, {rate} per 100 homes, about the rest of the block's rate per home; the latest in {month}.",
+  "pl_lane_total_block_none": "{n} {what} at {here} since {first}, {rate} per 100 homes, where the rest of the block has none; the latest in {month}.",
+  "pl_lane_total_fewer": "{n} {what} at {here} since {first}, {rate} per 100 homes, fewer per home than the rest of the block; the latest in {month}.",
+  "pl_lane_total_rate": "{n} {what} at {here} since {first}, {rate} per 100 homes; the latest in {month}.",
+  "pl_lane_total_times": "{n} {what} at {here} since {first}, {rate} per 100 homes, {times} times the rest of the block per home; the latest in {month}.",
+  "pl_lot": "lot {bbl}",
+  "pl_lot_missing": "The building records for this lot aren't published yet.",
+  "pl_lot_title": "Lot {bbl}",
+  "pl_map_higher": "higher",
+  "pl_map_lower": "lower",
+  "pl_map_worse": "worse",
+  "pl_next_good_building": "Is this a good building to rent in?",
+  "pl_next_landlord_violations": "Does this landlord have a lot of violations?",
+  "pl_next_map": "Map {name}",
+  "pl_next_questions": "Next questions",
+  "pl_next_who_owns": "Who owns this building?",
+  "pl_rail_note": "Each rail is every district: the notch is the median.",
+  "pl_rats_around": "Rats around {here}",
+  "pl_rats_away": "{m} m away",
+  "pl_rats_checked": "checked {month}",
+  "pl_rats_checked_with": "Inspectors checked {lots} on its block, this one among them.",
+  "pl_rats_checked_without": "Inspectors checked {lots} on its block, but not this one.",
+  "pl_rats_col_checks": "checks",
+  "pl_rats_col_rats": "rats",
+  "pl_rats_found": [
+    {
+      "declarations": [
+        "input count",
+        "input here",
+        "input month",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Rats were found at {here} once in the last three years, the latest in {month}.",
+        "countPlural=*": "Rats were found at {here} {n} times in the last three years, the latest in {month}."
+      }
+    }
+  ],
+  "pl_rats_found_others": [
+    {
+      "declarations": [
+        "input count",
+        "input here",
+        "input month",
+        "input n",
+        "input others",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Rats were found at {here} once in the last three years, the latest in {month}; {others} on the block had rats too.",
+        "countPlural=*": "Rats were found at {here} {n} times in the last three years, the latest in {month}; {others} on the block had rats too."
+      }
+    }
+  ],
+  "pl_rats_here_never": "this building · never checked",
+  "pl_rats_here_rats": "this building · rats {month}",
+  "pl_rats_kick": "Records · Health Department rodent inspections · block {block}",
+  "pl_rats_label": "Rats on this block",
+  "pl_rats_lede": "Health Department rat inspections on this block, last {months} months. {lots}, {inspected} inspected, {rats} with rats.",
+  "pl_rats_loading": "Reading the block's inspections…",
+  "pl_rats_lots": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} lot",
+        "countPlural=*": "{n} lots"
+      }
+    }
+  ],
+  "pl_rats_next_construction": "Construction on this block",
+  "pl_rats_no_inspection": "No rodent inspection on block {block} in the last three years, around {here}.",
+  "pl_rats_none_around": "No rats found around {here} in the last three years.",
+  "pl_rats_none_here": "No rats found at {here}, but {lots} on the block had rats in the last three years, the nearest {nearest}, {away}, in {month}.",
+  "pl_rats_note": "Inspections follow complaints, so no inspection ≠ no rats. Across the street is another block.",
+  "pl_rats_on_block": "on the block",
+  "pl_rats_on_the_block": "On the block",
+  "pl_rats_other_lots": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} other lot",
+        "countPlural=*": "{n} other lots"
+      }
+    }
+  ],
+  "pl_rats_ring": "Rats on the block: {here}",
+  "pl_rats_row_checked": "{away} · checked {month}",
+  "pl_rats_row_rats": "{away} · rats {month}",
+  "pl_rent_all_here": "All renters here: {amount}.",
+  "pl_rent_br0": "Studio",
+  "pl_rent_br1": "1 bedroom",
+  "pl_rent_br2": "2 bedrooms",
+  "pl_rent_br3": "3 or more",
+  "pl_rent_by_beds": "By bedrooms, all renters",
+  "pl_rent_district_method": "Gross rent, {year} dollars, ACS 1-year microdata (no top cap), by community district. Dot: median. Band: 90% margin. Tick: city.",
+  "pl_rent_district_title": "Rent in its community district",
+  "pl_rent_lede_all": "Renters pay a median {amount} a month{moe}.",
+  "pl_rent_lede_all_city": "Renters pay a median {amount} a month{moe}, against {city} citywide.",
+  "pl_rent_lede_recent": "Renters who moved in within the last two years pay a median {amount} a month{moe}.",
+  "pl_rent_lede_recent_city": "Renters who moved in within the last two years pay a median {amount} a month{moe}, against {city} citywide.",
+  "pl_rent_too_few": "too few",
+  "pl_show_all": "Show all {n}",
+  "pl_show_fewer": "Show fewer",
+  "pl_typical_count": "Typical neighborhood: {typical}. This is {standing} (by count).",
+  "pl_typical_no_station": "No station inside {name}. Nearest: {station} ({lines}), ~{walk} min walk.",
+  "pl_typical_rate_homes": "{versus}: {rate} per 1,000 homes vs {city} typical. {standing}.",
+  "pl_typical_rate_residents": "{versus}: {rate} per 1,000 residents vs {city} typical. {standing}.",
+  "pl_work_around": "Construction around {here}",
+  "pl_work_both": "{filed} and {issued}",
+  "pl_work_col_filed": "filed",
+  "pl_work_col_permits": "permits",
+  "pl_work_filed": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} job filed",
+        "countPlural=*": "{n} jobs filed"
+      }
+    }
+  ],
+  "pl_work_issued": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} permit issued",
+        "countPlural=*": "{n} permits issued"
+      }
+    }
+  ],
+  "pl_work_job_a": "a {kind}",
+  "pl_work_job_an": "an {kind}",
+  "pl_work_jobs": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} jobs",
+        "countPlural=*": "{n} jobs"
+      }
+    }
+  ],
+  "pl_work_kick": "Records · DOB filings and permits · block {block}",
+  "pl_work_label": "Construction on this block",
+  "pl_work_lede": "DOB filings and permits on this block, last {months} months, nearest first. {lots}; next door is within {m} m.",
+  "pl_work_loading": "Reading the block's building records…",
+  "pl_work_next_door": "next door, {m} m",
+  "pl_work_next_door_headline": [
+    {
+      "declarations": [
+        "input count",
+        "input lot",
+        "input month",
+        "input n",
+        "input what",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} lot next door has work on file: {lot} had {what} in the last two years, the latest in {month}.",
+        "countPlural=*": "{n} lots next door have work on file: {lot} had {what} in the last two years, the latest in {month}."
+      }
+    }
+  ],
+  "pl_work_next_door_job": [
+    {
+      "declarations": [
+        "input count",
+        "input job",
+        "input lot",
+        "input month",
+        "input n",
+        "input what",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} lot next door has work on file: {lot} had {what} in the last two years, the latest in {month}; the largest is {job}.",
+        "countPlural=*": "{n} lots next door have work on file: {lot} had {what} in the last two years, the latest in {month}; the largest is {job}."
+      }
+    }
+  ],
+  "pl_work_next_sun": "New buildings going up nearby, and the sun they'd take",
+  "pl_work_none": "No job filed and no permit issued on block {block} in the last two years, around {here}.",
+  "pl_work_note": "Counts are records, not projects: a boiler permit counts like a new floor.",
+  "pl_work_note_jobs": "Each lot shows its largest job.",
+  "pl_work_nothing_next_door": [
+    {
+      "declarations": [
+        "input count",
+        "input away",
+        "input here",
+        "input n",
+        "input nearest",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Nothing filed next door to {here} in the last two years; {n} other lot on the block has work on file, the nearest {nearest}, {away}.",
+        "countPlural=*": "Nothing filed next door to {here} in the last two years; {n} other lots on the block have work on file, the nearest {nearest}, {away}."
+      }
+    }
+  ],
+  "pl_work_on_block": "On the block, nearest first",
+  "pl_work_ring": "Construction on the block: {here}",
+  "pl_work_row_block": "on the block · {month}",
+  "pl_work_row_m": "{m} m · {month}",
+  "pl_work_this_building": "this building",
+  "pl_work_this_building_month": "this building · {month}",
+  "pl_x_among": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input top",
+        "input where",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Of the city's {top} worst corners, {n} is{where}.",
+        "countPlural=*": "Of the city's {top} worst corners, {n} are{where}."
+      }
+    }
+  ],
+  "pl_x_bike_line": [
+    {
+      "declarations": [
+        "input count",
+        "input m",
+        "input none",
+        "input other",
+        "input protected",
+        "input rows",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Of these {rows}, {protected} has a protected lane within {m} m, {other} a painted or shared one, and {none} none.",
+        "countPlural=*": "Of these {rows}, {protected} have a protected lane within {m} m, {other} a painted or shared one, and {none} none."
+      }
+    }
+  ],
+  "pl_x_crashes": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} crash",
+        "countPlural=*": "{n} crashes"
+      }
+    }
+  ],
+  "pl_x_headline_cyc": "{name} is where cyclists are hit most{where}: {worst} since {year}.",
+  "pl_x_headline_ped": "{name} is where pedestrians are hit most{where}: {worst} since {year}.",
+  "pl_x_headline_severity": "{name} is the most dangerous intersection{where}: {worst} since {year}.",
+  "pl_x_hurt": "{n} hurt",
+  "pl_x_kick": "Rank · intersections · {place}",
+  "pl_x_kick_years": "Rank · intersections · {place} · {year} to today",
+  "pl_x_killed": "{n} killed",
+  "pl_x_label": "Intersections ranked",
+  "pl_x_lede_cyc": "Crashes reported by NYPD that name both streets, ranked by cyclists injured.",
+  "pl_x_lede_ped": "Crashes reported by NYPD that name both streets, ranked by pedestrians injured.",
+  "pl_x_lede_severity": "Crashes reported by NYPD that name both streets, ranked by people killed, then injured.",
+  "pl_x_loading": "Reading the crash records…",
+  "pl_x_missing": "The intersections data isn't published yet.",
+  "pl_x_next_citywide": "Citywide",
+  "pl_x_next_cyc": "Cyclists",
+  "pl_x_next_ped": "Pedestrians",
+  "pl_x_next_severity": "Most dangerous overall",
+  "pl_x_none_here": "None of the city's {n} worst corners are{where}.",
+  "pl_x_note": "Only crashes naming both streets count; counts track traffic volume too.",
+  "pl_x_note_protected": "Protected: separated or off-street.",
+  "pl_x_nyc": "New York City",
+  "pl_x_record": "Since {year}: {crashes}, {hurt} hurt; {ped} pedestrians and {cyc} cyclists hurt.",
+  "pl_x_record_killed": "Since {year}: {crashes}, {hurt} hurt, {killed} killed; {ped} pedestrians and {cyc} cyclists hurt.",
+  "pl_x_row": "{crashes}, {ped} pedestrians and {cyc} cyclists hurt",
+  "pl_x_title_cyc": "Where cyclists are hit most",
+  "pl_x_title_in": "{title} in {place}",
+  "pl_x_title_ped": "Where pedestrians are hit most",
+  "pl_x_title_severity": "Most dangerous intersections",
+  "pl_x_unit_cyc": "the worst {n} by cyclists injured since {year}",
+  "pl_x_unit_hurt": "the worst {n} by people hurt since {year}",
+  "pl_x_unit_ped": "the worst {n} by pedestrians injured since {year}",
+  "pl_x_where": " in {place}",
+  "pl_x_worst_cyc": "{n} cyclists hurt",
+  "pl_x_worst_injured": "{n} injured",
+  "pl_x_worst_killed": [
+    {
+      "declarations": [
+        "input count",
+        "input killed",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{killed} person killed and {n} injured",
+        "countPlural=*": "{killed} people killed and {n} injured"
+      }
+    }
+  ],
+  "pl_x_worst_ped": "{n} pedestrians hurt",
+  "pl_x_year": "{year}: {crashes}, {hurt} hurt",
+  "pl_x_year_killed": "{year}: {crashes}, {hurt} hurt, {killed} killed",
+  "pl_zip": "ZIP {id}",
   "root_error_reload": "Reload",
   "root_error_title": "Something broke while drawing this view.",
   "root_not_found_back": "Back to the city",

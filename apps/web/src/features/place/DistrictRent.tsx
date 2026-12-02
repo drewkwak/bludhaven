@@ -11,8 +11,11 @@ import { loadManifest, useAsync } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
 import { BootContext } from "../timeline/events";
 import { districtRent, type PumsCell, type PumsMeasure, type PumsRentSet } from "./pumsRent";
+import { m as msg } from "../../paraglide/messages.js";
+import { rich } from "../../lib/richMessage";
 
-const BEDS: [PumsMeasure, string][] = [["br0", "Studio"], ["br1", "1 bedroom"], ["br2", "2 bedrooms"], ["br3", "3 or more"]];
+const BEDS: [PumsMeasure, () => string][] = [["br0", msg.pl_rent_br0], ["br1", msg.pl_rent_br1], ["br2", msg.pl_rent_br2], ["br3", msg.pl_rent_br3]];
+const withMoe = (c: PumsCell) => (c[1] != null ? `${usd(c[0]!)} (± ${usd(c[1])})` : usd(c[0]!));
 
 export function DistrictRent({ level, id }: { level: "tract" | "nta"; id: string }) {
   const boot = useContext(BootContext);
@@ -30,40 +33,45 @@ export function DistrictRent({ level, id }: { level: "tract" | "nta"; id: string
   const max = Math.max(...beds.flatMap(([k]) => [hi(d.here[k]), hi(d.city[k])]), 1);
   return (
     <div {...stylex.props(s.wrap)}>
-      <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.title)}>Rent in its community district</span><span>{d.year}</span></h3>
+      <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.title)}>{msg.pl_rent_district_title()}</span><span>{d.year}</span></h3>
       <p {...stylex.props(s.lede)}>
-        {leadKey === "recent" ? "Renters who moved in within the last two years pay" : "Renters pay"} a median{" "}
-        <b {...stylex.props(s.b)}>{usd(lead[0]!)}</b> a month{lead[1] != null ? ` (± ${usd(lead[1])})` : ""}
-        {cityLead ? <>, against <b {...stylex.props(s.b)}>{usd(cityLead[0]!)}</b> citywide</> : null}.
-        {leadKey === "recent" && d.here.all ? <> All renters here: {usd(d.here.all[0]!)}{d.here.all[1] != null ? ` (± ${usd(d.here.all[1])})` : ""}.</> : null}
+        {(() => {
+          // The margin, when there is one, follows "a month": "$2,100 a month (± $150)".
+          const amount = <b {...stylex.props(s.b)}>{usd(lead[0]!)}</b>;
+          const moe = lead[1] != null ? ` (± ${usd(lead[1])})` : "";
+          if (!cityLead) return rich(leadKey === "recent" ? msg.pl_rent_lede_recent : msg.pl_rent_lede_all, { amount, moe });
+          const city = <b {...stylex.props(s.b)}>{usd(cityLead[0]!)}</b>;
+          return rich(leadKey === "recent" ? msg.pl_rent_lede_recent_city : msg.pl_rent_lede_all_city, { amount, moe, city });
+        })()}
+        {leadKey === "recent" && d.here.all ? <> {msg.pl_rent_all_here({ amount: withMoe(d.here.all) })}</> : null}
       </p>
       {beds.length ? (
         <table {...stylex.props(s.table)}>
-          <caption {...stylex.props(s.cap)}>By bedrooms, all renters</caption>
+          <caption {...stylex.props(s.cap)}>{msg.pl_rent_by_beds()}</caption>
           <tbody>
             {beds.map(([k, label], n) => {
               const h = d.here[k], c = d.city[k];
               return (
                 <tr key={k} {...stylex.props(n > 0 && s.ruled)}>
                   <td {...stylex.props(s.td)}>
-                    {label}
+                    {label()}
                     <i aria-hidden="true" {...stylex.props(s.track)}>
                       {h ? <i {...stylex.props(s.moe)} style={{ left: `${(lo(h) / max) * 100}%`, width: `${((hi(h) - lo(h)) / max) * 100}%` }} /> : null}
                       {h ? <i {...stylex.props(s.dot)} style={{ left: `${(h[0]! / max) * 100}%` }} /> : null}
                       {c ? <i {...stylex.props(s.city)} style={{ left: `${(c[0]! / max) * 100}%` }} /> : null}
                     </i>
                   </td>
-                  <td {...stylex.props(s.td, s.num, s.strong)}>{h ? usd(h[0]!) : "too few"}</td>
+                  <td {...stylex.props(s.td, s.num, s.strong)}>{h ? usd(h[0]!) : msg.pl_rent_too_few()}</td>
                   <td {...stylex.props(s.td, s.num)}>{c ? usd(c[0]!) : "–"}</td>
                 </tr>
               );
             })}
           </tbody>
-          <tfoot><tr><td /><td {...stylex.props(s.th, s.num)}>Here</td><td {...stylex.props(s.th, s.num)}>City</td></tr></tfoot>
+          <tfoot><tr><td /><td {...stylex.props(s.th, s.num)}>{msg.pl_col_here()}</td><td {...stylex.props(s.th, s.num)}>{msg.pl_col_city()}</td></tr></tfoot>
         </table>
       ) : null}
       <p {...stylex.props(s.mth)}>
-        Gross rent, {d.year} dollars, ACS 1-year microdata (no top cap), by community district. Dot: median. Band: 90% margin. Tick: city.
+        {msg.pl_rent_district_method({ year: String(d.year) })}
       </p>
     </div>
   );
