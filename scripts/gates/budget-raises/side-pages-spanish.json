@@ -1,0 +1,8 @@
+{
+  "reason": "ADR 0037, Spanish for the side pages (#603): each message compiles to one function holding both languages, and pages now call messages where they had inline English. The owner network page is almost all words (lede, proof sheet, link keys, captions), about 3 KB gzip for both languages; it is opened on purpose, never the first view. / and /b carry the link-key words and the start-page guide's labels (under 1 KB each). Strings a page doesn't call aren't bundled.",
+  "routes": {
+    "/": { "js": 1 },
+    "/b/$bbl": { "js": 1 },
+    "/o/$id": { "js": 4, "total": 2 }
+  }
+}
