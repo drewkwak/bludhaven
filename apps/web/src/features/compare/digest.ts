@@ -2,13 +2,9 @@
 // leans, and the few plain sentences per place that matter most. Pure, so it is tested without data
 // and works for any preset: it reads only rows, cells, verdicts and polarity.
 import { count } from "@bludhaven/schema/format";
-import {
-  better,
-  rowVerdict,
-  timesText,
-  type Cell,
-  type Verdict,
-} from "./resolve";
+import { m } from "../../paraglide/messages.js";
+import { better, rowVerdict, type Cell, type Verdict } from "./resolve";
+import { lowerFirst, measureLabel, upperFirst } from "./words";
 
 export interface DigestRow {
   def: { id: string; label: string; polarity: "worse" | "better" | "neutral" };
@@ -51,10 +47,6 @@ export function sectionMark(rows: DigestRow[], entities: number): Mark {
   return { kind: "lean", who, wins: Math.max(a, b), of: a + b };
 }
 
-const lower = (label: string) =>
-  /^[A-Z0-9]{2,}/.test(label)
-    ? label
-    : label.charAt(0).toLowerCase() + label.slice(1);
 const rateText = (v: number) =>
   v >= 100
     ? count(v)
@@ -73,13 +65,11 @@ export interface Highlight {
   weight: number;
 }
 
-const homesText = (n: number | null) =>
-  n ? ` across ${count(n)} ${n === 1 ? "home" : "homes"}` : "";
-/** "3.2 times as many", "40% more": how much higher the higher rate is. */
-const moreText = (times: number, what: string) =>
-  times >= 1.95
-    ? `${timesText(times).replace(" as many", "")} as many ${what}`
-    : `${timesText(times)} ${what}`;
+const homesText = (n: number | null) => (n ? m.side_cmp_hl_homes({ n, count: count(n) }) : "");
+/** How many times the higher rate is, as written: "3.2", "15". */
+const timesNum = (times: number) => (times >= 10 ? String(Math.round(times)) : times.toFixed(1).replace(/\.0$/, ""));
+/** Under about twice, a gap reads as a percentage: "40% more". */
+const pctMore = (times: number) => Math.round((times - 1) * 100);
 
 /**
  * The sentences for place `i` against the other place: where it is clearly worse, then where it is
@@ -104,7 +94,7 @@ export function highlights(
       b = r.cells[j];
     if (!a || !b || a.v == null || b.v == null) continue;
     const tone: Highlight["tone"] = o.win === i ? "better" : "worse";
-    const what = lower(r.def.label);
+    const what = lowerFirst(measureLabel(r.def));
     const more = o.vd.hi === i;
     const times = o.vd.times;
     let text: string;
@@ -115,25 +105,37 @@ export function highlights(
         Math.max(a.base, b.base) / Math.min(a.base, b.base) >= 1.5;
       const per =
         sizes && Number.isFinite(times)
-          ? `, ${timesText(times).replace(" as many", "")} the rate per home`.replace(
-              /(\d+)% more the rate/,
-              "$1% more per home",
-            )
+          ? times >= 1.95
+            ? m.side_cmp_hl_per_times({ times: timesNum(times) })
+            : m.side_cmp_hl_per_pct({ pct: pctMore(times) })
           : "";
-      text = `${a.v ? count(a.v) : "No"} ${what} in the last 12 months${a.v ? homesText(sizes ? a.base : null) : ""}; ${other} has ${b.v ? count(b.v) : "none"}${b.v ? homesText(sizes ? b.base : null) : ""}${more ? per : ""}`;
+      text = m.side_cmp_hl_lot({
+        a: a.v ? count(a.v) : m.side_cmp_no_word(),
+        what,
+        homes: a.v ? homesText(sizes ? a.base : null) : "",
+        other,
+        b: b.v ? count(b.v) : m.side_cmp_none_word(),
+        homesB: b.v ? homesText(sizes ? b.base : null) : "",
+        per: more ? per : "",
+      });
     } else {
-      const unit = a.denom ? ` per 1,000 ${a.denom}` : "";
-      const pair =
-        a.per != null && b.per != null
-          ? ` (${rateText(a.per)} against ${rateText(b.per)}${unit})`
-          : "";
+      const rates = a.per != null && b.per != null ? { a: rateText(a.per), b: rateText(b.per) } : null;
+      const pair = !rates
+        ? ""
+        : a.denom === "homes"
+          ? m.side_cmp_hl_pair_homes(rates)
+          : a.denom === "residents"
+            ? m.side_cmp_hl_pair_residents(rates)
+            : m.side_cmp_hl_pair(rates);
       text = !Number.isFinite(times)
         ? more
-          ? `${capital(what)} nearby, and none at ${other}`
-          : `No ${what} nearby; ${other} has some`
+          ? m.side_cmp_hl_only({ What: upperFirst(what), other })
+          : m.side_cmp_hl_none({ what, other })
         : more
-          ? `${capital(moreText(times, what))} nearby ${times >= 1.95 ? "as" : "than"} at ${other}${pair}`
-          : `Fewer ${what} nearby than at ${other}${pair}`;
+          ? times >= 1.95
+            ? m.side_cmp_hl_times({ times: timesNum(times), what, other, pair })
+            : m.side_cmp_hl_pct({ pct: pctMore(times), what, other, pair })
+          : m.side_cmp_hl_fewer({ what, other, pair });
     }
     out.push({
       tone,
@@ -149,8 +151,6 @@ export function highlights(
       .slice(0, n);
   return [...pick("worse", max.worse), ...pick("better", max.better)];
 }
-const capital = (s: string) =>
-  /^[A-Z0-9]{2,}/.test(s) ? s : s.charAt(0).toUpperCase() + s.slice(1);
 
 /**
  * Three or more homes, every pair against every other. score(i, j) counts the measures that clearly
