@@ -17,7 +17,8 @@ import { Spark } from "./Spark";
 import { laneHref } from "../dossier/links";
 import { lowerName } from "../../lib/lowerName";
 import { useLotRing } from "./lotRing";
-import { intlLocale, localHref } from "../../lib/i18n";
+import { getLocale, intlLocale, localHref } from "../../lib/i18n";
+import { plainLane } from "../dossier/plainLanes";
 import { m as msg } from "../../paraglide/messages.js";
 import { Rich } from "../../lib/rich";
 import type { ReactNode } from "react";
@@ -35,7 +36,8 @@ export function LotLane({ bbl, lane, q = "", boot, ask }: { bbl: string; lane: s
   // Bedbugs count the apartments owners reported infested, as the building verdict does: a filing is
   // a yearly report made whether or not any were found, so a count of filings reads as infestations.
   const units = lane === "bedbug";
-  const meta = units ? { ...lanes, label: msg.pl_lane_bedbug_units() } : lanes;
+  // The lane's own label is the agency's English name; other languages read the building page's plain name.
+  const meta = units ? { ...lanes, label: msg.pl_lane_bedbug_units() } : getLocale() === "en" ? lanes : { ...lanes, label: plainLane(lane, lanes.label) };
   const series = units ? "bedbug.units" : lane;
   const d = useAsync(async () => {
     const m = await loadManifest(boot.root, boot.datasets, "buildings");

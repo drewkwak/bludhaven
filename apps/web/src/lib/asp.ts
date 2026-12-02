@@ -193,7 +193,10 @@ export function addDays(day: string, n: number): string {
 
 /** Why street cleaning is off on a day, or undefined when it's on (or the day is past the calendar). */
 export function suspendedOn(day: string, extra: Record<string, string> = {}): string | undefined {
-  return extra[day] ?? ASP_HOLIDAYS[day]?.[0];
+  if (extra[day]) return extra[day];
+  const name = ASP_HOLIDAYS[day]?.[0];
+  // The calendar's English name picks the page language's name; one it doesn't list stays as written.
+  return name && m.tpl_holiday({ h: name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""), name });
 }
 
 /** One cleaning window on one day. */

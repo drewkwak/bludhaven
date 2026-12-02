@@ -2,6 +2,7 @@
 // those see it past every building around. Pure, so the worker, the main-thread fallback and the
 // tests share it.
 import type { Prism, Scene, XY } from "./scene";
+import { m as msg } from "../../../../paraglide/messages.js";
 
 const RAD = Math.PI / 180;
 /** Minutes between samples through the day. */
@@ -345,12 +346,13 @@ export const stepAt = (d: Pick<SunDay, "minutes">, minute: number) => {
 export const clock = (m: number) => {
   const h = Math.floor(m / 60) % 24,
     mm = Math.round(m % 60);
-  return `${((h + 11) % 12) + 1}:${String(mm).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+  const t = `${((h + 11) % 12) + 1}:${String(mm).padStart(2, "0")}`;
+  return h < 12 ? msg.bld_3d_am({ t }) : msg.bld_3d_pm({ t });
 };
 
 /** Hours of sun said briefly: none, 40 min, 3.5 h (to the half hour). */
 export const hoursText = (h: number) =>
-  h <= 0 ? "none" : h < 1 ? `${Math.round(h * 60)} min` : `${Math.round(h * 2) / 2} h`;
+  h <= 0 ? msg.bld_3d_none() : h < 1 ? `${Math.round(h * 60)} min` : `${Math.round(h * 2) / 2} h`;
 
 /** Hours said in words: "about 2 hours", "about 1.5 hours", "about 40 minutes". */
 export const hoursWords = (h: number) => {
@@ -368,9 +370,15 @@ export function floorsText(fl: readonly number[]): string {
     if (last && f === last[1] + 1) last[1] = f;
     else runs.push([f, f]);
   }
-  const parts = runs.map(([a, b]) => (a === b ? String(a) : b === a + 1 ? `${a}, ${b}` : `${a} to ${b}`));
-  const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0]!;
-  return `${fl.length === 1 ? "floor" : "floors"} ${list}`;
+  const parts = runs.map(([a, b]) => (a === b ? String(a) : b === a + 1 ? `${a}${msg.bld_list_sep()}${b}` : msg.bld_3d_floor_run({ a, b })));
+  // The list words come from messages, not ../../i18n (React), so the sun worker stays small.
+  const list =
+    parts.length > 2
+      ? msg.bld_list_many({ rest: parts.slice(0, -1).join(msg.bld_list_sep()), last: parts.at(-1)! })
+      : parts.length === 2
+        ? msg.bld_list_two({ a: parts[0]!, b: parts[1]! })
+        : parts[0]!;
+  return msg.bld_3d_floors({ count: fl.length, list });
 }
 
 /** The floors a lane or a table row is given: every floor of a low building, a spread of a tall one. */

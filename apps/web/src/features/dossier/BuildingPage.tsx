@@ -26,7 +26,7 @@ import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { EventStrip, type StripLane } from "./EventStrip";
 import { RentBand } from "./RentBand";
 import { Standing } from "./Standing";
-import { buildingClass, buildingWord, kindArticle, landUse, monthLong, monthShort, NY_DATE, prettyAddress, prettyOwner, rentChange, sideWord } from "./format";
+import { buildingClass, buildingWord, kindArticle, landUse, laneGroup, monthLong, monthShort, NY_DATE, prettyAddress, prettyOwner, rentChange, sideWord } from "./format";
 import type { BuildingView } from "./types";
 import { buildingTitle, headerNames, lotName, tractLabel } from "./meta";
 import { lastBedbug, openCounts, partialSale, rodents, sales, stabilized, type openViolations, youngPeak } from "./card";
@@ -48,7 +48,7 @@ import { pickHeadlines, sunHeadline, withSun } from "./headlineSun";
 import { useMoney } from "../money/useMoney";
 import { trackArea } from "../analytics/lazy";
 import { useEscape } from "../shell/useEscape";
-import { getLocale, localHref, type Locale } from "../../lib/i18n";
+import { localHref } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
 import { listOf, rich, slot, upFirst } from "./i18n";
 
@@ -1050,10 +1050,3 @@ function withStation<B extends { station?: { name: string; routes: string; m: nu
   if (!f || !b) return b;
   return { ...b, station: { name: f.home.c.n, routes: f.home.c.r, m: f.home.m, panel: true, trip } };
 }
-
-const GROUP: Record<Locale, Record<string, string>> = {
-  en: {},
-  es: { "Housing code": "Código de vivienda", Pests: "Plagas", Buildings: "Edificios", Ownership: "Propiedad", Street: "Calle" },
-};
-/** A record type's group, as the strip heads it, in the page's language. */
-const laneGroup = (g: string) => GROUP[getLocale()][g] ?? g;
