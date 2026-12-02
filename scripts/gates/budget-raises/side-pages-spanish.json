@@ -1,8 +1,20 @@
 {
-  "reason": "ADR 0037, Spanish for the side pages (#603): each message compiles to one function holding both languages, and pages now call messages where they had inline English. The owner network page is almost all words (lede, proof sheet, link keys, captions), about 3 KB gzip for both languages; it is opened on purpose, never the first view. / and /b carry the link-key words and the start-page guide's labels (under 1 KB each); the start page also carries the city view and brief labels (#614, under 2 KB). Strings a page doesn't call aren't bundled.",
+  "reason": "ADR 0037, Spanish for the side pages (#603): each message compiles to one function holding both languages, and pages now call messages where they had inline English. The owner network page is almost all words (lede, proof sheet, link keys, captions), about 3 KB gzip for both languages; it is opened on purpose, never the first view. / and /b carry the link-key words and the start-page guide's labels (under 1 KB each); the start page also carries the city view and brief labels (#614, under 2 KB). The compare page carries every row, group and headline of each preset in both languages (#618, about 6 KB); it is opened on purpose, never the first view. Strings a page doesn't call aren't bundled.",
   "routes": {
-    "/": { "js": 3, "total": 3 },
-    "/b/$bbl": { "js": 2 },
-    "/o/$id": { "js": 4, "total": 3 }
+    "/": {
+      "js": 3,
+      "total": 3
+    },
+    "/b/$bbl": {
+      "js": 2
+    },
+    "/o/$id": {
+      "js": 4,
+      "total": 3
+    },
+    "/compare": {
+      "js": 7,
+      "total": 7
+    }
   }
 }
