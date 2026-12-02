@@ -1,8 +1,9 @@
 // Alternate side parking: is a car OK on this curb, and until when. Pure: the rules come from the
 // asp set (@bludhaven/schema/asp), the holidays from DOT's published suspension calendar below, and
 // every time is New York wall-clock time whatever the visitor's own clock says.
-import { m } from "../paraglide/messages.js";
 import type { AspRule, AspSide } from "@bludhaven/schema/asp";
+import { m } from "../paraglide/messages.js";
+import { intlLocale } from "./i18n";
 
 /**
  * DOT's alternate side parking suspension calendar (nyc.gov/html/dot/html/motorist/alternate-side-parking.shtml),
@@ -102,6 +103,59 @@ export const ASP_HOLIDAYS: Record<string, [string, boolean]> = {
   "2027-12-25": ["Christmas Day", true],
   "2027-12-31": ["New Year's Day (observed)", true],
 };
+/** The calendar's holiday names as messages, so a page in another language names them in it. */
+const HOLIDAY_WORDS: Record<string, () => string> = {
+  "New Year's Day": m.side_asp_hol_new_year,
+  "Three Kings' Day": m.side_asp_hol_three_kings,
+  "Martin Luther King Jr.'s Birthday": m.side_asp_hol_mlk,
+  "Lincoln's Birthday": m.side_asp_hol_lincoln,
+  "Presidents' Day and Lunar New Year's Eve": m.side_asp_hol_presidents_lunar_eve,
+  "Lunar New Year": m.side_asp_hol_lunar_new_year,
+  "Ash Wednesday and Losar": m.side_asp_hol_ash_losar,
+  "Purim": m.side_asp_hol_purim,
+  "Eid al-Fitr": m.side_asp_hol_eid_fitr,
+  "Holy Thursday and Passover": m.side_asp_hol_holy_thu_passover,
+  "Good Friday and Passover": m.side_asp_hol_good_fri_passover,
+  "Passover (7th day)": m.side_asp_hol_passover_7,
+  "Passover (8th day) and Orthodox Holy Thursday": m.side_asp_hol_passover_8_orth_thu,
+  "Orthodox Good Friday": m.side_asp_hol_orth_good_fri,
+  "Solemnity of the Ascension": m.side_asp_hol_ascension,
+  "Shavuot": m.side_asp_hol_shavuot,
+  "Memorial Day": m.side_asp_hol_memorial,
+  "Eid al-Adha": m.side_asp_hol_eid_adha,
+  "Juneteenth": m.side_asp_hol_juneteenth,
+  "Independence Day": m.side_asp_hol_independence,
+  "Tisha B'Av": m.side_asp_hol_tisha_bav,
+  "Feast of the Assumption": m.side_asp_hol_assumption,
+  "Labor Day": m.side_asp_hol_labor,
+  "Rosh Hashanah": m.side_asp_hol_rosh_hashanah,
+  "Yom Kippur": m.side_asp_hol_yom_kippur,
+  "Sukkot": m.side_asp_hol_sukkot,
+  "Shemini Atzeret": m.side_asp_hol_shemini_atzeret,
+  "Simchat Torah": m.side_asp_hol_simchat_torah,
+  "Columbus Day": m.side_asp_hol_columbus,
+  "All Saints' Day": m.side_asp_hol_all_saints,
+  "Election Day": m.side_asp_hol_election,
+  "Diwali": m.side_asp_hol_diwali,
+  "Veterans Day": m.side_asp_hol_veterans,
+  "Thanksgiving": m.side_asp_hol_thanksgiving,
+  "Immaculate Conception": m.side_asp_hol_immaculate,
+  "Christmas Day": m.side_asp_hol_christmas,
+  "Lunar New Year's Eve": m.side_asp_hol_lunar_eve,
+  "Losar": m.side_asp_hol_losar,
+  "Ash Wednesday": m.side_asp_hol_ash,
+  "Presidents' Day": m.side_asp_hol_presidents,
+  "Holy Thursday": m.side_asp_hol_holy_thu,
+  "Good Friday": m.side_asp_hol_good_fri,
+  "Easter": m.side_asp_hol_easter,
+  "Passover": m.side_asp_hol_passover,
+  "Juneteenth (observed)": m.side_asp_hol_juneteenth_obs,
+  "Independence Day (observed)": m.side_asp_hol_independence_obs,
+  "Columbus Day and Yom Kippur": m.side_asp_hol_columbus_yom_kippur,
+  "Christmas Day (observed)": m.side_asp_hol_christmas_obs,
+  "New Year's Day (observed)": m.side_asp_hol_new_year_obs,
+};
+
 /** The last day the calendar above covers; past it a holiday can't be told, so the page says so. */
 export const ASP_CALENDAR_END = "2027-12-31";
 
@@ -194,34 +248,47 @@ export function aspVerdict(rules: readonly AspRule[], now: NyTime, extra: Record
   return { kind: "ok", next: first };
 }
 
-const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const SHORT_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+/** A weekday's name in the page's language: 0 = Sunday. */
+const weekday = (dow: number, width: "long" | "short") =>
+  new Intl.DateTimeFormat(intlLocale(), { weekday: width, timeZone: "UTC" }).format(new Date(Date.UTC(2023, 0, 1 + dow, 12)));
+
+/** "8:30", "10": a time without its half of the day. */
+const hm = (min: number) => {
+  const h = Math.floor(min / 60) % 24;
+  const mm = min % 60;
+  return `${h % 12 || 12}${mm ? `:${String(mm).padStart(2, "0")}` : ""}`;
+};
+const isNoonOrMidnight = (min: number) => min === 720 || min === 0 || min === 1440;
 
 /** "8:30 AM", "noon", "midnight". */
 export function clock(min: number): string {
   if (min === 720) return m.tpl_time_noon();
   if (min === 0 || min === 1440) return m.tpl_time_midnight();
-  const h = Math.floor(min / 60) % 24;
-  const mm = min % 60;
-  return `${h % 12 || 12}${mm ? `:${String(mm).padStart(2, "0")}` : ""} ${h < 12 ? "AM" : "PM"}`;
+  return (Math.floor(min / 60) % 24 < 12 ? m.side_asp_am : m.side_asp_pm)({ t: hm(min) });
 }
 
 /** "8:30–10 AM", "11:30 AM–1 PM". */
 export function span(start: number, end: number): string {
-  const a = clock(start);
-  const b = clock(end);
-  const named = (x: number) => x === 720 || x === 0 || x === 1440;
-  const same = start < 720 === end <= 720 && !named(start) && !named(end);
-  return same ? `${a.replace(/ [AP]M$/, "")}–${b}` : `${a}–${b}`;
+  const same = start < 720 === end <= 720 && !isNoonOrMidnight(start) && !isNoonOrMidnight(end);
+  return same ? `${hm(start)}–${clock(end)}` : `${clock(start)}–${clock(end)}`;
 }
 
 /** "today", "tomorrow", "Thursday" (within a week) or "Thu Dec 10". */
 export function dayWord(day: string, today: string): string {
-  if (day === today) return "today";
-  if (day === addDays(today, 1)) return "tomorrow";
-  for (let i = 2; i < 7; i++) if (day === addDays(today, i)) return DAY_NAMES[dowOf(day)]!;
+  if (day === today) return m.side_asp_today();
+  if (day === addDays(today, 1)) return m.side_asp_tomorrow();
+  for (let i = 2; i < 7; i++) if (day === addDays(today, i)) return weekday(dowOf(day), "long");
   const d = new Date(`${day}T12:00:00Z`);
-  return `${SHORT_DAYS[d.getUTCDay()]} ${d.toLocaleString("en-US", { month: "short", timeZone: "UTC" })} ${d.getUTCDate()}`;
+  return m.side_asp_date({
+    weekday: weekday(d.getUTCDay(), "short"),
+    month: d.toLocaleString(intlLocale(), { month: "short", timeZone: "UTC" }),
+    day: String(d.getUTCDate()),
+  });
+}
+
+/** A holiday's name from the calendar below, in the page's language. */
+export function holidayName(name: string): string {
+  return HOLIDAY_WORDS[name]?.() ?? name;
 }
 
 /** "Mon & Thu", "Mon–Sat", "Mon, Wed & Fri" (weeks read Monday first; a run of three or more is a range). */
@@ -235,9 +302,9 @@ export function daysText(days: number): string {
     else runs.push([d]);
   }
   const parts = runs.flatMap((r) =>
-    r.length >= 3 ? [`${SHORT_DAYS[r[0]!]}–${SHORT_DAYS[r.at(-1)!]}`] : r.map((d) => SHORT_DAYS[d]!),
+    r.length >= 3 ? [`${weekday(r[0]!, "short")}–${weekday(r.at(-1)!, "short")}`] : r.map((d) => weekday(d, "short")),
   );
-  return parts.length > 2 ? `${parts.slice(0, -1).join(", ")} & ${parts.at(-1)}` : parts.join(" & ");
+  return parts.length > 1 ? m.side_asp_and({ a: parts.slice(0, -1).join(", "), b: parts.at(-1)! }) : parts.join("");
 }
 
 /** The rules in words: "Mon & Thu 8:30–10 AM". Same times on several days are said once. */
@@ -252,9 +319,9 @@ export function rulesText(rules: readonly AspRule[]): string {
     .join("; ");
 }
 
-const SIDE_WORD: Record<string, string> = { N: "north", S: "south", E: "east", W: "west" };
 /** "north side", or "side" when DOT left it blank. */
-export const sideWord = (s: string) => (SIDE_WORD[s] ? `${SIDE_WORD[s]} side` : "side");
+export const sideWord = (s: string) =>
+  s === "N" ? m.side_asp_side_N() : s === "S" ? m.side_asp_side_S() : s === "E" ? m.side_asp_side_E() : s === "W" ? m.side_asp_side_W() : m.side_asp_side();
 
 /** Metres per degree, at New York's latitude. */
 const M_X = 84_421;
