@@ -166,5 +166,335 @@
   "search_which_one": "Which one?",
   "seo_city_map_title": "The New York City map",
   "seo_home_description": "Look up any address, neighborhood or business, or ask in plain words. Violations, landlords, rent, crime, 311, rats, flooding, sunlight, live trains and parking rules from 400+ city datasets.",
-  "seo_home_title": "New York City's public records, on one map"
+  "seo_home_title": "New York City's public records, on one map",
+  "tpl_answer_area_nta": "Neighborhoods",
+  "tpl_answer_area_tract": "Tracts",
+  "tpl_answer_area_zip": "ZIPs",
+  "tpl_answer_below": "{pct}% below",
+  "tpl_answer_city": "City",
+  "tpl_answer_figure_change": "typical tract's rent change",
+  "tpl_answer_figure_rent": "typical tract's median rent",
+  "tpl_answer_gap_higher": "{hi} is {by} higher than {lo}.",
+  "tpl_answer_gap_higher_clear": "{hi} is {by} higher than {lo}, more than the combined margin of error.",
+  "tpl_answer_gap_higher_unclear": "{hi} is {by} higher than {lo}, within the combined margin of error, so no clear difference.",
+  "tpl_answer_gap_more": "{hi} has {by} more than {lo}.",
+  "tpl_answer_gap_more_clear": "{hi} has {by} more than {lo}, well beyond counting noise.",
+  "tpl_answer_gap_more_unclear": "{hi} has {by} more than {lo}, within counting noise, so no clear difference.",
+  "tpl_answer_gap_totals": "These are totals, not rates: a bigger place has more of most things.",
+  "tpl_answer_local_step": "Opened from the last answer's follow-ups: a change to the same view, so no model ran",
+  "tpl_answer_points": "{n} points",
+  "tpl_answer_shift_city": "The city over the same years: {change}.",
+  "tpl_answer_shift_city_same": "The city moved about as much, so this may be citywide, or a change in how the data is recorded.",
+  "tpl_answer_shift_down": "From {year} on, {after} a year on average, {pct}% below the {before} a year before.",
+  "tpl_answer_shift_fell_back": "No lasting change in level: it fell to {n} in {year}, then came back near where it started.",
+  "tpl_answer_shift_none": "No lasting change in level beyond the usual swings from year to year.",
+  "tpl_answer_shift_recorded": "A jump across a whole dataset can also be a change in how it is recorded.",
+  "tpl_answer_shift_rose_back": "No lasting change in level: it rose to {n} in {year}, then came back near where it started.",
+  "tpl_answer_shift_up": "From {year} on, {after} a year on average, {times} times the {before} a year before.",
+  "tpl_answer_times": "{times} times",
+  "tpl_building_boro_1": "Manhattan",
+  "tpl_building_boro_2": "Bronx",
+  "tpl_building_boro_3": "Brooklyn",
+  "tpl_building_boro_4": "Queens",
+  "tpl_building_boro_5": "Staten Island",
+  "tpl_building_boro_city": "city",
+  "tpl_building_call_mixed": "Mixed",
+  "tpl_building_call_no": "Think twice",
+  "tpl_building_call_thin": "Hard to say",
+  "tpl_building_call_yes": "Mostly yes",
+  "tpl_building_fewer": [
+    {
+      "declarations": [
+        "input vs",
+        "input peers",
+        "input lanes"
+      ],
+      "selectors": [
+        "vs"
+      ],
+      "match": {
+        "vs=peers": "fewer {lanes} per home than {peers}",
+        "vs=*": "fewer {lanes} per home than the rest of its block"
+      }
+    }
+  ],
+  "tpl_building_good": [
+    {
+      "declarations": [
+        "input vs",
+        "input peers",
+        "input good",
+        "input span"
+      ],
+      "selectors": [
+        "vs"
+      ],
+      "match": {
+        "vs=peers": "{good} {span}, and nothing clearly worse than {peers}.",
+        "vs=*": "{good} {span}, and nothing clearly worse than its neighbors."
+      }
+    }
+  ],
+  "tpl_building_lane_bedbugs": "apartments reported with bedbugs",
+  "tpl_building_lane_evict": "evictions",
+  "tpl_building_lane_hpdcomp": "complaints to the city's housing agency",
+  "tpl_building_lane_hpdviol": "housing-code violations",
+  "tpl_building_lane_litig": "housing court cases",
+  "tpl_building_none": "no {lane}",
+  "tpl_building_peers_band": "{boro} buildings with {lo} to {hi} homes",
+  "tpl_building_peers_open": "{boro} buildings with {lo} or more homes",
+  "tpl_building_row_few": "too few neighbors to compare",
+  "tpl_building_row_fewer": [
+    {
+      "declarations": [
+        "input vs"
+      ],
+      "selectors": [
+        "vs"
+      ],
+      "match": {
+        "vs=peers": "fewer than buildings its size, per home",
+        "vs=*": "fewer than its block, per home"
+      }
+    }
+  ],
+  "tpl_building_row_more": [
+    {
+      "declarations": [
+        "input vs",
+        "input pct"
+      ],
+      "selectors": [
+        "vs"
+      ],
+      "match": {
+        "vs=peers": "about {pct}% more than buildings its size, per home",
+        "vs=*": "about {pct}% more than its block, per home"
+      }
+    }
+  ],
+  "tpl_building_row_no_homes": "no homes on record to compare",
+  "tpl_building_row_none_both": [
+    {
+      "declarations": [
+        "input vs"
+      ],
+      "selectors": [
+        "vs"
+      ],
+      "match": {
+        "vs=peers": "none here or in buildings its size",
+        "vs=*": "none here or on its block"
+      }
+    }
+  ],
+  "tpl_building_row_none_they_some": [
+    {
+      "declarations": [
+        "input vs"
+      ],
+      "selectors": [
+        "vs"
+      ],
+      "match": {
+        "vs=peers": "none, where buildings its size have some",
+        "vs=*": "none, where its block has some"
+      }
+    }
+  ],
+  "tpl_building_row_same": [
+    {
+      "declarations": [
+        "input vs"
+      ],
+      "selectors": [
+        "vs"
+      ],
+      "match": {
+        "vs=peers": "about the same as buildings its size, per home",
+        "vs=*": "about the same as its block, per home"
+      }
+    }
+  ],
+  "tpl_building_row_they_none": [
+    {
+      "declarations": [
+        "input vs"
+      ],
+      "selectors": [
+        "vs"
+      ],
+      "match": {
+        "vs=peers": "where buildings its size have none",
+        "vs=*": "where the rest of its block has none"
+      }
+    }
+  ],
+  "tpl_building_row_times": [
+    {
+      "declarations": [
+        "input vs",
+        "input times"
+      ],
+      "selectors": [
+        "vs"
+      ],
+      "match": {
+        "vs=peers": "about {times} times buildings its size, per home",
+        "vs=*": "about {times} times its block, per home"
+      }
+    }
+  ],
+  "tpl_building_same": [
+    {
+      "declarations": [
+        "input vs",
+        "input peers",
+        "input span"
+      ],
+      "selectors": [
+        "vs"
+      ],
+      "match": {
+        "vs=peers": "records per home about the same as those of {peers} {span}.",
+        "vs=*": "records per home about the same as the rest of its block's {span}."
+      }
+    }
+  ],
+  "tpl_building_span": "in {from}–{to}",
+  "tpl_building_thin_few": "too few neighbors with homes on record to compare it with.",
+  "tpl_building_thin_no_homes": "the city's records list no homes on this lot, so its records can't be read per home.",
+  "tpl_building_worse": [
+    {
+      "declarations": [
+        "input vs",
+        "input peers",
+        "input worse",
+        "input span"
+      ],
+      "selectors": [
+        "vs"
+      ],
+      "match": {
+        "vs=peers": "more {worse} per home than {peers} {span}.",
+        "vs=*": "more {worse} per home than the rest of its block {span}."
+      }
+    }
+  ],
+  "tpl_building_worse_though": [
+    {
+      "declarations": [
+        "input vs",
+        "input peers",
+        "input worse",
+        "input span",
+        "input good"
+      ],
+      "selectors": [
+        "vs"
+      ],
+      "match": {
+        "vs=peers": "more {worse} per home than {peers} {span}, though {good}.",
+        "vs=*": "more {worse} per home than the rest of its block {span}, though {good}."
+      }
+    }
+  ],
+  "tpl_compare_more": "{hi} has about {pct}% more {words} per {per} than {lo}",
+  "tpl_compare_rent_item": "{rent} in {name}",
+  "tpl_compare_rent_many": "median rents run {list}",
+  "tpl_compare_rent_two": "{a}'s median rent is {ra} and {b}'s {rb}",
+  "tpl_compare_times": "{hi} has about {times} times {lo}'s rate of {words} per {per}",
+  "tpl_compare_within": "on {on} they are within a quarter of each other",
+  "tpl_compare_within_default": "crime, housing-code violations and rats",
+  "tpl_next_borough": "All of {borough}",
+  "tpl_next_changed_since": "How it changed since {year}",
+  "tpl_next_changed_since_in": "How it changed in {place} since {year}",
+  "tpl_next_city": "The whole city",
+  "tpl_next_every_kind": "Every kind",
+  "tpl_next_every_kind_in": "Every kind in {place}",
+  "tpl_next_highest": "Where it's highest",
+  "tpl_next_highest_in": "Where it's highest in {place}",
+  "tpl_next_latest": "The latest year's count",
+  "tpl_next_latest_in": "The latest year's count in {place}",
+  "tpl_next_lowest": "Where it's lowest",
+  "tpl_next_lowest_in": "Where it's lowest in {place}",
+  "tpl_next_only": "Only {kind}",
+  "tpl_next_only_in": "Only {kind} in {place}",
+  "tpl_next_rent_changed": "How rent changed since 2010",
+  "tpl_next_rent_changed_in": "How rent changed in {place} since 2010",
+  "tpl_next_rent_in": "Rent in {place}",
+  "tpl_next_rent_today": "Rent today",
+  "tpl_next_rent_today_in": "Rent today in {place}",
+  "tpl_night_noisier": "Noisier at night than most of the city",
+  "tpl_night_quieter": "Quieter at night than most of the city",
+  "tpl_night_typical": "About typical for the city at night",
+  "tpl_place_call_mixed": "Mixed",
+  "tpl_place_call_typical": "Not clearly better or worse than most neighborhoods",
+  "tpl_place_common_ask": "Is this common here?",
+  "tpl_place_common_label": "Is this common here",
+  "tpl_place_common_no": "More common here than in most neighborhoods",
+  "tpl_place_common_typical": "About as common as in most neighborhoods",
+  "tpl_place_common_yes": "Less common here than in most neighborhoods",
+  "tpl_place_count_fewer": "fewer than {pct}% of neighborhoods",
+  "tpl_place_count_fewest": "fewer than any other neighborhood",
+  "tpl_place_count_more": "more than {pct}% of neighborhoods",
+  "tpl_place_count_most": "more than any other neighborhood",
+  "tpl_place_more_affordable": "Most affordable neighborhoods",
+  "tpl_place_more_crime_up": "Is crime going up in {name}?",
+  "tpl_place_more_everything": "Everything about {name}",
+  "tpl_place_more_loud_night": "Is {name} loud at night?",
+  "tpl_place_more_noise_worst": "Where is noise worst?",
+  "tpl_place_more_rent_up": "Is rent going up in {name}?",
+  "tpl_place_more_safest": "Safest neighborhoods",
+  "tpl_place_noise_ask": "Is {name} noisy?",
+  "tpl_place_noise_label": "Is it noisy",
+  "tpl_place_noise_no": "Noisier than most of the city",
+  "tpl_place_noise_sources": "Source: noise complaints to 311.",
+  "tpl_place_noise_yes": "Quieter than most of the city",
+  "tpl_place_norate_empty": "Few or no people live in {name}; no per-resident rate.",
+  "tpl_place_norate_few": "Only about {people} people live in {name}; too few for a rate.",
+  "tpl_place_norate_jobs": "{name} has about {jobs} jobs per resident; a per-resident rate would count workers and visitors.",
+  "tpl_place_norate_jobs_many": "{name} have about {jobs} jobs per resident; a per-resident rate would count workers and visitors.",
+  "tpl_place_norate_none": "No records for {name} to compare.",
+  "tpl_place_per_resident": "{reasons} per resident",
+  "tpl_place_rats_ask": "Does it have rats?",
+  "tpl_place_rats_caveat": "Counts inspections that found rats, not rats; inspections follow complaints.",
+  "tpl_place_rats_label": "Does it have rats",
+  "tpl_place_rats_no": "More rats than most of the city",
+  "tpl_place_rats_sources": "Source: city rat inspections, which follow complaints.",
+  "tpl_place_rats_yes": "Fewer rats than most of the city",
+  "tpl_place_rent_ask": "Is {name} expensive?",
+  "tpl_place_rent_label": "Is it expensive",
+  "tpl_place_rent_no": "More expensive than most of the city",
+  "tpl_place_rent_sources": "Source: Census ACS 5-year estimates, today's dollars.",
+  "tpl_place_rent_typical": "About typical for the city",
+  "tpl_place_rent_yes": "Cheaper than most of the city",
+  "tpl_place_safety_ask": "Is {name} safe?",
+  "tpl_place_safety_label": "Is it safe",
+  "tpl_place_safety_no": "Less safe than most of the city",
+  "tpl_place_safety_sources": "Sources: NYPD crime complaints and shootings, and police-reported crashes.",
+  "tpl_place_safety_yes": "Safer than most of the city",
+  "tpl_place_source_311": "Source: complaints to 311.",
+  "tpl_place_source_open_data": "Source: NYC Open Data.",
+  "tpl_place_standing_fewer": "fewer {words} per resident than {pct}% of {among} other neighborhoods, though not among the lowest",
+  "tpl_place_standing_higher": "higher than {pct}% of {among} other neighborhoods",
+  "tpl_place_standing_highest": "the highest of {n} neighborhoods",
+  "tpl_place_standing_lower": "lower than {pct}% of {among} other neighborhoods",
+  "tpl_place_standing_lowest": "the lowest of {n} neighborhoods",
+  "tpl_place_standing_more": "more {words} per resident than {pct}% of {among} other neighborhoods, though not among the highest",
+  "tpl_place_standing_none": "none, like {ties} of {among} other neighborhoods",
+  "tpl_place_vs_fewer": "about {pct}% fewer {words} than the typical neighborhood",
+  "tpl_place_vs_same": "about the typical neighborhood's rate of {words}",
+  "tpl_place_vs_times": "about {ratio} times the typical neighborhood's rate of {words}",
+  "tpl_place_vs_typical_none": "{words}, where the typical neighborhood had none",
+  "tpl_place_vs_under_half": "under half the typical neighborhood's rate of {words}",
+  "tpl_place_vs_zero": "no {words}",
+  "tpl_place_words_complaints": "{what} complaints",
+  "tpl_place_words_felony": "serious crimes reported",
+  "tpl_place_words_noise": "noise complaints",
+  "tpl_place_words_pedestrians": "pedestrians hurt by cars",
+  "tpl_place_words_rats": "inspections that found rats",
+  "tpl_place_words_rent": "median rent",
+  "tpl_place_words_reports": "{what} reports",
+  "tpl_place_words_shootings": "shootings"
 }

@@ -1,11 +1,13 @@
 // The lead of a side-by-side ("Williamsburg vs Bushwick", QA-103): what a renter weighs first, in
 // words. Rent by place, then the renter measure on which the places differ most, as a ratio between
 // them ("about 2 times Williamsburg's rate"). Pure, so the panel only loads and lays out.
+import { m } from "../paraglide/messages.js";
+import { andList } from "./andList";
+import { intlLocale } from "./i18n";
 import type { MeasureRead } from "./placeVerdict";
 
-const usd = (v: number) => `$${Math.round(v).toLocaleString("en-US")}`;
-const and = (xs: readonly string[]) =>
-  xs.length > 2 ? `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}` : xs.join(" and ");
+const usd = (v: number) => `$${Math.round(v).toLocaleString(intlLocale())}`;
+const and = andList;
 
 /** A difference this small isn't worth a headline. */
 export const LEAD_MIN = 1.25;
@@ -52,19 +54,19 @@ export function compareLead(
     const rs = rents as number[];
     parts.push(
       names.length === 2
-        ? `${names[0]}'s median rent is ${usd(rs[0]!)} and ${names[1]}'s ${usd(rs[1]!)}`
-        : `median rents run ${and(names.map((n, i) => `${usd(rs[i]!)} in ${n}`))}`,
+        ? m.tpl_compare_rent_two({ a: names[0]!, ra: usd(rs[0]!), b: names[1]!, rb: usd(rs[1]!) })
+        : m.tpl_compare_rent_many({ list: and(names.map((n, i) => m.tpl_compare_rent_item({ rent: usd(rs[i]!), name: n }))) }),
     );
   }
   const w = widest(facts, !!on);
   if (w)
     parts.push(
       w.ratio >= 1.95
-        ? `${names[w.hi]} has about ${Math.round(w.ratio)} times ${names[w.lo]}'s rate of ${w.words} per ${per(w.key)}`
-        : `${names[w.hi]} has about ${Math.round((w.ratio - 1) * 100)}% more ${w.words} per ${per(w.key)} than ${names[w.lo]}`,
+        ? m.tpl_compare_times({ hi: names[w.hi]!, lo: names[w.lo]!, times: Math.round(w.ratio), words: w.words, per: per(w.key) })
+        : m.tpl_compare_more({ hi: names[w.hi]!, lo: names[w.lo]!, pct: Math.round((w.ratio - 1) * 100), words: w.words, per: per(w.key) }),
     );
   else if (facts.some((r) => r.length && r.every((m) => m && m.n >= MIN_N)))
-    parts.push(`on ${on ?? "crime, housing-code violations and rats"} they are within a quarter of each other`);
+    parts.push(m.tpl_compare_within({ on: on ?? m.tpl_compare_within_default() }));
   if (!parts.length) return undefined;
   const s = parts.join("; ");
   return `${s.charAt(0).toUpperCase()}${s.slice(1)}.`;
