@@ -20,6 +20,9 @@ rather than with the whole catalog.
   (`/es/b/…`). Routes are written once: the router's `rewrite` strips and adds the prefix, and the
   server middleware scopes the language to the request. The language comes from the URL alone, with
   no cookie and no redirect by browser language, so a shared link opens in the language it names.
+  A server function call (`/_serverFn/…`) has no language in its URL, so it answers in the language
+  of the page that made it, read from its same-origin Referer (`lib/serverFnLocale.ts`). A server
+  cache of text built for a page must key on the language too.
 - **Indexing.** A language is indexable only when listed in `INDEXED` (`lib/i18n.ts`). Until then
   its pages are noindex and carry no hreflang links. Indexed languages link to each other with
   hreflang, and the canonical URL keeps the page's own language.
