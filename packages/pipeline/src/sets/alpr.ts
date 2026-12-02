@@ -105,7 +105,8 @@ export async function buildAlpr() {
   if (!(await Bun.file(file).exists())) {
     let body: Uint8Array | undefined;
     for (let attempt = 0; !body; attempt++) {
-      const res = await fetch(config.osm.overpass, {
+      // Alternate endpoints, so one that is down doesn't use up every try.
+      const res = await fetch(config.osm.overpass[attempt % config.osm.overpass.length]!, {
         method: "POST",
         body: new URLSearchParams({ data: query }),
         signal: AbortSignal.timeout(180_000),
