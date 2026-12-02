@@ -10,6 +10,8 @@ import type { Category } from "../../lib/eventFrame";
 import { lastFullYear } from "../../lib/nightNoise";
 import type { Nav } from "../shell/Workspace";
 import { Answer, s } from "./Answer";
+import { intlLocale } from "../../lib/i18n";
+import { m as msg } from "../../paraglide/messages.js";
 
 const COLS = "minmax(0,1fr) 72px 56px";
 const pc = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(Math.round(v))}%`;
@@ -66,7 +68,9 @@ export function CrimeKinds({
   ask?: (q: string) => void;
 }) {
   const ntas = ntasOf(at, places);
-  const name = placeName(at, places);
+  // The English name stays for the questions the next chips ask; the page's language for the text.
+  const askName = placeName(at, places);
+  const name = !at[0] || at[0].kind === "city" ? msg.pl_the_city() : askName;
   const d = useAsync(async () => {
     const m = await loadManifest(boot.root, boot.datasets, "crimetypes");
     if (!m) return null;
@@ -121,52 +125,37 @@ export function CrimeKinds({
       { push: true },
     );
   const list = (xs: typeof top) =>
-    xs
-      .map((r, i) => `${i === xs.length - 1 && i ? "and " : ""}${r.label.toLowerCase()} (${count(r.now)})`)
-      .join(xs.length > 2 ? ", " : " ");
+    new Intl.ListFormat(intlLocale(), { type: "conjunction" }).format(xs.map((r) => `${r.label.toLowerCase()} (${count(r.now)})`));
   return (
     <Answer
-      label={`Kinds of crime in ${name}`}
-      kick={`Records · crimes reported to NYPD by type · ${name}`}
-      headline={
-        d ? (
-          <>
-            The crimes reported most in {name} in {d.last} were {list(top)}.
-          </>
-        ) : (
-          `Kinds of crime in ${name}`
-        )
-      }
+      label={msg.pl_crime_label({ name })}
+      kick={msg.pl_crime_kick({ name })}
+      headline={d ? msg.pl_crime_headline({ name, year: String(d.last), list: list(top) }) : msg.pl_crime_label({ name })}
       lede={
-        d === undefined ? (
-          "Reading NYPD's complaints by type…"
-        ) : d === null ? (
-          `Crimes by type aren't published for ${name} yet.`
-        ) : (
-          <>
-            {count(d.total)} crimes reported to NYPD in {name} in {d.last}, by NYPD's offense type, with the change from{" "}
-            {d.last - 1}.
-            {murders ? ` ${murders.now === 1 ? "One was a murder" : `${count(murders.now)} were murders`}.` : ""} Click
-            a type to map it.
-          </>
-        )
+        d === undefined
+          ? msg.pl_crime_loading()
+          : d === null
+            ? msg.pl_crime_missing({ name })
+            : [
+                msg.pl_crime_lede({ n: count(d.total), name, year: String(d.last), prev: String(d.last - 1) }),
+                murders ? msg.pl_crime_murders({ count: murders.now, n: count(murders.now) }) : "",
+                msg.pl_crime_click(),
+              ]
+                .filter(Boolean)
+                .join(" ")
       }
-      note={
-        d
-          ? "NYPD complaints by published location. Unlocated ones (mostly sex crimes) are excluded."
-          : undefined
-      }
+      note={d ? msg.pl_crime_note() : undefined}
       next={
         ask
           ? [
-              { label: `Where were the murders in ${name}?`, go: () => ask(`where did the murders happen in ${name}`) },
-              { label: `Is crime going up in ${name}?`, go: () => ask(`is crime going up in ${name}`) },
+              { label: msg.pl_crime_next_murders({ name }), go: () => ask(`where did the murders happen in ${askName}`) },
+              { label: msg.pl_crime_next_rising({ name }), go: () => ask(`is crime going up in ${askName}`) },
             ]
           : undefined
       }
     >
       {d ? (
-        <ol aria-label="Crimes by type" {...stylex.props(s.rows)}>
+        <ol aria-label={msg.pl_crime_by_type()} {...stylex.props(s.rows)}>
           {d.rows.map((r) => (
             <li key={r.key}>
               <button

@@ -17,6 +17,8 @@ import { addressWords } from "../../lib/addressWords";
 import { Spark } from "./Spark";
 import { laneHref } from "../dossier/links";
 import { localHref } from "../../lib/i18n";
+import { intlLocale } from "../../lib/i18n";
+import { m as msg } from "../../paraglide/messages.js";
 
 const YEARS = 3;
 const COLS = "minmax(0,1fr) 64px 64px";
@@ -36,7 +38,7 @@ const rate = (v: number | null) =>
         ? v.toFixed(2)
         : v < 10
           ? v.toFixed(1)
-          : Math.round(v).toLocaleString("en-US");
+          : Math.round(v).toLocaleString(intlLocale());
 const BORO = ["", "Manhattan", "Bronx", "Brooklyn", "Queens", "Staten Island"];
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
@@ -60,83 +62,77 @@ export function BuildingVerdict({ bbl, q = "", boot, ask }: { bbl: string; q?: s
   // Named as asked (QA-104): "350 5th Ave" resolved to a lot the city lists as "338 5 AVENUE".
   // As asked: "1 City Point", not the lot's "138 Willoughby Street" (QA-84).
   const typed = addressesIn(q, 1)[0] ?? namedBuilding(q);
-  const here = typed ? addressWords(typed) : v?.address ? addressWords(titleCase(v.address)) : `lot ${formatBbl(bbl)}`;
+  const here = typed ? addressWords(typed) : v?.address ? addressWords(titleCase(v.address)) : msg.pl_lot({ bbl: formatBbl(bbl) });
   const noHomes = v?.call === "thin" && !v.units;
   // The map goes to the building (QA-86): one ring on it, rent grayed under it, the legend naming it.
-  useAnswerMap(d?.at ? { kind: "points", points: [[d.at[0], d.at[1], 1]], title: `Verdict: ${here}`, unit: "ringed on the map" } : null, [d, here, bbl]);
+  useAnswerMap(d?.at ? { kind: "points", points: [[d.at[0], d.at[1], 1]], title: msg.pl_bv_map_title({ here }), unit: msg.pl_bv_map_unit() } : null, [d, here, bbl]);
   return (
     <Answer
-      label="Is it a good building to rent in"
-      kick={`${here}, ${BORO[+bbl[0]!] ?? "NYC"}${v ? ` · city records ${v.years[0]}–${v.years.at(-1)}` : ""}`}
+      label={msg.pl_bv_label()}
+      kick={v ? msg.pl_bv_kick_years({ here, boro: BORO[+bbl[0]!] ?? "NYC", from: String(v.years[0]), to: String(v.years.at(-1)) }) : `${here}, ${BORO[+bbl[0]!] ?? "NYC"}`}
       headline={
-        v ? (
-          <>
-            {noHomes
-              ? <>No homes here: the city lists no homes at {here}, {BORO[+bbl[0]!] ?? "NYC"}, so there is nothing to judge as a rental.</>
-              : <>{VERDICT_WORDS[v.call]}: {here}, {BORO[+bbl[0]!] ?? "NYC"}, has {reasons(v)}</>}
-          </>
-        ) : (
-          `Is ${here} a good building to rent in?`
-        )
+        v
+          ? noHomes
+            ? msg.pl_bv_no_homes({ here, boro: BORO[+bbl[0]!] ?? "NYC" })
+            : msg.pl_bv_headline({ verdict: VERDICT_WORDS[v.call], here, boro: BORO[+bbl[0]!] ?? "NYC", reasons: reasons(v) })
+          : msg.pl_bv_question({ here })
       }
       lede={
-        d === undefined ? (
-          "Reading the building's records…"
-        ) : d === null ? (
-          "The building records for this block aren't published yet, so there is no verdict."
-        ) : (
-          <>
-            Each number below is this building's count over {YEARS} years; the words beside it compare that per home
-            {v!.units ? ` (it has ${count(v!.units)})` : ""}{" "}
-            {v!.peers
-              ? `with ${v!.peers}, since its tax block has too few other homes to compare with.`
-              : `with the other ${count(v!.blockLots)} buildings with homes on its tax block (${count(v!.blockHomes)} homes).`}{" "}
-            A record counts against it only when it is at least half again {v!.peers ? "their" : "the block's"} rate and
-            more than a stray one or two.{" "}
-            {d.owner ? <>Its owner's network, {titleCase(d.owner.name)}, is one question away.</> : null}
-          </>
-        )
+        d === undefined
+          ? msg.pl_lane_loading()
+          : d === null
+            ? msg.pl_bv_missing()
+            : (() => {
+                const x = v!;
+                const base = { years: String(YEARS), units: count(x.units ?? 0), peers: x.peers ?? "", lots: count(x.blockLots), homes: count(x.blockHomes) };
+                const first = x.peers
+                  ? x.units ? msg.pl_bv_lede_peers_units(base) : msg.pl_bv_lede_peers(base)
+                  : x.units ? msg.pl_bv_lede_block_units(base) : msg.pl_bv_lede_block(base);
+                return [
+                  first,
+                  x.peers ? msg.pl_bv_counts_peers() : msg.pl_bv_counts_block(),
+                  d.owner ? msg.pl_bv_owner({ name: titleCase(d.owner.name) }) : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ");
+              })()
       }
-      note={
-        v
-          ? "Records show what was filed, not what it's like to live here. Visit and ask tenants. Sources: HPD violations, complaints, litigation and bedbug filings; marshal evictions."
-          : undefined
-      }
+      note={v ? msg.pl_bv_note() : undefined}
       next={
         ask
           ? [
               ...(d?.owner
                 ? [
                     {
-                      label: "Does this landlord have a lot of violations?",
+                      label: msg.pl_next_landlord_violations(),
                       go: () => ask("does this landlord have a lot of violations"),
                     },
                   ]
                 : []),
               {
-                label: "Has it had heat complaints in winter?",
+                label: msg.pl_bv_next_heat(),
                 go: () => ask("has this building had heat complaints in winter"),
               },
-              { label: "Is it rent stabilized?", go: () => ask("is this building rent stabilized") },
+              { label: msg.pl_bv_next_stabilized(), go: () => ask("is this building rent stabilized") },
             ]
           : undefined
       }
     >
       {v ? (
         <>
-          <ol {...stylex.props(s.rows)} aria-label={`This building's records over ${YEARS} years, against its block`}>
+          <ol {...stylex.props(s.rows)} aria-label={msg.pl_bv_records_aria({ years: String(YEARS) })}>
             {v.lanes.map((l) => (
               <LaneRow key={l.lane} l={l} bbl={bbl} units={v.units} />
             ))}
           </ol>
           <details>
-            <summary {...stylex.props(s.sub, st.more)}>{v.peers ? "Per 100 homes, here and in buildings its size" : "Per 100 homes, here and on the block"}</summary>
+            <summary {...stylex.props(s.sub, st.more)}>{v.peers ? msg.pl_bv_per100_peers() : msg.pl_bv_per100_block()}</summary>
             <div {...stylex.props(s.head)} aria-hidden="true" style={{ gridTemplateColumns: COLS }}>
               <span />
-              <span {...stylex.props(s.hcol, st.end)}>Here</span>
-              <span {...stylex.props(s.hcol, st.end)}>{v.peers ? "Its size" : "Block"}</span>
+              <span {...stylex.props(s.hcol, st.end)}>{msg.pl_col_here()}</span>
+              <span {...stylex.props(s.hcol, st.end)}>{v.peers ? msg.pl_bv_col_size() : msg.pl_col_block()}</span>
             </div>
-            <ol {...stylex.props(s.rows)} aria-label="Per 100 homes, here and on the rest of the block">
+            <ol {...stylex.props(s.rows)} aria-label={msg.pl_bv_per100_aria()}>
               {v.lanes.map((l) => (
                 <li key={l.lane} {...stylex.props(s.row)} style={{ gridTemplateColumns: COLS }}>
                   <span {...stylex.props(s.name)}>{cap(LANE_WORDS[l.lane])}</span>
@@ -149,8 +145,8 @@ export function BuildingVerdict({ bbl, q = "", boot, ask }: { bbl: string; q?: s
           {/* The address as asked goes along (?a=), so the page is titled as this link names it (QA-88). */}
           <a href={localHref(`/b/${bbl}${typed ? `?${new URLSearchParams({ a: typed })}` : ""}`)} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: "minmax(0,1fr)" }}>
             <span {...stylex.props(s.who)}>
-              <span {...stylex.props(s.name, s.strong)}>Every record for {here}</span>
-              <span {...stylex.props(s.sub)}>open the building's page</span>
+              <span {...stylex.props(s.name, s.strong)}>{msg.pl_bv_every({ here })}</span>
+              <span {...stylex.props(s.sub)}>{msg.pl_bv_open_page()}</span>
             </span>
           </a>
         </>
