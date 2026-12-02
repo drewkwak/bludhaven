@@ -1,6 +1,7 @@
 // Where the reader is, once they ask with a "Near me" button. Held in memory for this tab only: never
 // written to the URL, to storage or into a request. The map draws it as a dot; lists sort from it.
 import { useSyncExternalStore } from "react";
+import { m } from "../paraglide/messages.js";
 
 export type Me = { lon: number; lat: number };
 export type MeStatus = "idle" | "asking" | "here" | "off" | "outside";
@@ -65,5 +66,11 @@ export function useMe(): MeState {
 
 /** The button's words for each state: short, so it fits the map's corner on a phone. */
 export function meLabel(s: MeStatus): string {
-  return s === "asking" ? "Locating…" : s === "off" ? "Location off" : s === "outside" ? "Outside NYC" : "Near me";
+  return s === "asking"
+    ? m.app_me_locating()
+    : s === "off"
+      ? m.app_me_off()
+      : s === "outside"
+        ? m.app_me_outside()
+        : m.app_me_near();
 }
