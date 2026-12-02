@@ -125,10 +125,10 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
           <div role="group" aria-labelledby={`${id}-re`} {...stylex.props(s.set)}>
             <div {...stylex.props(s.reHead)}>
               <p id={`${id}-re`} {...stylex.props(s.label)}>
-                Recent on this device
+                {m.app_recent_head()}
               </p>
               <button type="button" onClick={clearRecent} {...stylex.props(s.clear)}>
-                Clear
+                {m.app_map_clear()}
               </button>
             </div>
             <ul {...stylex.props(s.reList)}>
@@ -141,7 +141,7 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
                     </svg>
                     <span {...stylex.props(s.reText)}>{q}</span>
                   </button>
-                  <button type="button" onClick={() => removeRecent(q)} aria-label={`Remove ${q}`} title="Remove" {...stylex.props(s.drop)}>
+                  <button type="button" onClick={() => removeRecent(q)} aria-label={m.app_lens_remove({ name: q })} title={m.app_recent_remove()} {...stylex.props(s.drop)}>
                     ×
                   </button>
                 </li>

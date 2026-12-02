@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { EXAMPLES_ID, type Example } from "../../lib/examples";
+import { EXAMPLES_ID, type ExampleRow } from "../../lib/examples";
 import { localHref } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
 
@@ -18,7 +18,7 @@ export function Examples({
   onHover,
   pages,
 }: {
-  rows: Example[];
+  rows: ExampleRow[];
   anchor: DOMRect;
   active: number;
   onPick: (q: string) => void;
