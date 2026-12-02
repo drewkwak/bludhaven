@@ -18,6 +18,9 @@ export function getRouter() {
     rewrite: { input: ({ url }) => deLocalizeUrl(url), output: ({ url }) => localizeUrl(url) },
     scrollRestoration: false,
     defaultPreload: "intent",
+    // Another building or place on the same page template starts fresh (its tabs, scroll and
+    // drawn views), as it did when every link reloaded the document.
+    defaultRemountDeps: ({ params }) => params,
     defaultStructuralSharing: true,
     ...(nonce ? { ssr: { nonce } } : {}),
   });
