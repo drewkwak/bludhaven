@@ -72,7 +72,7 @@ export function ofHref(href: string): Omit<Got, "rule"> {
 const placeRef = (p: { kind: string; id: string }) => `${p.kind}:${p.id}`;
 export async function answerOf(text: string, env: Env): Promise<Got> {
   const search = freshSearch();
-  const d: Decision = await routeSearch(text, { boot: env.boot, places: env.places, search, hits: [], active: 0 });
+  const d: Decision = await routeSearch(text, { boot: env.boot, places: env.places, search, hits: [], active: 0, recipes: process.env.ASK_RECIPES === "on" });
   const rule = d.rule;
   switch (d.do) {
     case "page":
@@ -155,7 +155,7 @@ export async function answerOf(text: string, env: Env): Promise<Got> {
 export async function queryAfter(text: string, env: Env): Promise<Query | undefined> {
   const { queryOf } = await import("@bludhaven/schema");
   const search = freshSearch();
-  const d: Decision = await routeSearch(text, { boot: env.boot, places: env.places, search, hits: [], active: 0 });
+  const d: Decision = await routeSearch(text, { boot: env.boot, places: env.places, search, hits: [], active: 0, recipes: process.env.ASK_RECIPES === "on" });
   if (d.do === "ask") {
     const { localRoute } = await import("../../src/lib/askLocal");
     const r = await localRoute(d.text, { search, boot: env.boot, routes: { "/compare": 1 } as never, onStep: () => {} } as never).catch(() => undefined);

@@ -74,7 +74,7 @@ const REFUSAL_TEXT: Record<string, string> = {
 };
 
 /** Bump when the decision or compile logic changes, so cached answers from the old logic retire. */
-const LOGIC = "15";
+const LOGIC = "16";
 
 const norm = (q: string) => q.toLowerCase().normalize("NFKD").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 
@@ -300,7 +300,7 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
     return { answer, headers, why: failed, version };
   }
   try {
-    const d = await decide(run, cat, q, previous);
+    const d = await decide(run, cat, q, previous, !!recipes);
     for (const x of d.trace) step(x);
     cost += costOf(DECISION_MODEL, d.usage);
     if (d.unsure) console.log("ask: decision unsure,", d.unsure);

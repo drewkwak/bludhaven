@@ -43,9 +43,12 @@ export const LOT_MEASURES = [
 ] as const;
 export type LotMeasure = (typeof LOT_MEASURES)[number];
 
-/** Header of lots.bin. Columns follow it in this order: bbl, boro, era (u8 each, bbl as u32), nta, homes (u16). */
+/**
+ * Header of lots.bin. Columns follow it in this order: bbl (u32), boro, era (u8), nta, homes (u16),
+ * and from v2 built (u16, the year built, 0 unknown).
+ */
 export interface LotsHeader {
-  v: 1;
+  v: 1 | 2;
   /** Lots in the file (residential lots with at least three homes). */
   n: number;
   /**
@@ -72,6 +75,8 @@ export interface Lots {
   era: Uint8Array;
   nta: Uint16Array;
   homes: Uint16Array;
+  /** Year built, 0 unknown (all 0 in a v1 file). */
+  built: Uint16Array;
 }
 
 const MAGIC_LOTS = 0x464c4842; // "BHLF"
@@ -81,10 +86,10 @@ export const NONE16 = 65535;
 const pad4 = (n: number) => (n + 3) & ~3;
 
 export function encodeLots(h: LotsHeader, c: Omit<Lots, "header">): Uint8Array {
-  const json = new TextEncoder().encode(JSON.stringify(h));
+  const json = new TextEncoder().encode(JSON.stringify({ ...h, v: 2 }));
   const n = h.n;
   const head = 12 + pad4(json.length);
-  const size = head + 4 * n + pad4(2 * n) + 4 * n;
+  const size = head + 4 * n + pad4(2 * n) + 4 * n + pad4(2 * n);
   const buf = new ArrayBuffer(size);
   const dv = new DataView(buf);
   dv.setUint32(0, MAGIC_LOTS, true);
@@ -100,6 +105,8 @@ export function encodeLots(h: LotsHeader, c: Omit<Lots, "header">): Uint8Array {
   new Uint16Array(buf, o, n).set(c.nta);
   o += 2 * n;
   new Uint16Array(buf, o, n).set(c.homes);
+  o += pad4(2 * n);
+  new Uint16Array(buf, o, n).set(c.built);
   return new Uint8Array(buf);
 }
 
@@ -109,7 +116,7 @@ export function decodeLots(b: ArrayBuffer): Lots {
   const n = dv.getUint32(4, true);
   const len = dv.getUint32(8, true);
   const header = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 12, len))) as LotsHeader;
-  if (header.v !== 1 || header.n !== n) throw new Error("lots file: bad header");
+  if ((header.v !== 1 && header.v !== 2) || header.n !== n) throw new Error("lots file: bad header");
   let o = 12 + pad4(len);
   const bbl = new Uint32Array(b, o, n);
   o += 4 * n;
@@ -119,7 +126,10 @@ export function decodeLots(b: ArrayBuffer): Lots {
   const nta = new Uint16Array(b, o, n);
   o += 2 * n;
   const homes = new Uint16Array(b, o, n);
-  return { header, bbl, boro, era, nta, homes };
+  o += pad4(2 * n);
+  // A v1 file (published before the year column) reads as every year unknown.
+  const built = header.v >= 2 ? new Uint16Array(b, o, n) : new Uint16Array(n);
+  return { header, bbl, boro, era, nta, homes, built };
 }
 
 /** One measure's counts: per window, newest first, one u16 per lot in lots.bin order (capped at 65534). */
@@ -274,7 +284,37 @@ export interface Rate {
   warnings: RecipeWarning[];
 }
 
-export type Analysis = CompareBuildings | Change | Rate;
+/** What a group of buildings is like: how many, how old and how big. */
+export interface BuildingProfile {
+  lots: number;
+  homes: number;
+  /** Buildings with a known year built, and their median year and mean age in years. */
+  known: number;
+  medianYear: number | null;
+  meanAge: number | null;
+  /** Shares of buildings (with a known year) built before 1940, 1940 to 1979, and 1980 on, in percent. */
+  eras: [number, number, number];
+  /** Median homes per building. */
+  medianHomes: number;
+}
+
+export interface ProfileBuildings {
+  kind: "profile_buildings";
+  scope: RecipeScope;
+  /** The condition that picks the buildings, counted over `window` (its latest 12 months). */
+  condition: LotMeasure;
+  window: [number, number];
+  /**
+   * none: no records; some / many: below or at the median per-home rate among buildings with any;
+   * most: the top tenth by per-home rate; all: every building in scope.
+   */
+  groups: { none: BuildingProfile; some: BuildingProfile; many: BuildingProfile; most: BuildingProfile; all: BuildingProfile };
+  /** The year the ages count from. */
+  year: number;
+  warnings: RecipeWarning[];
+}
+
+export type Analysis = CompareBuildings | Change | Rate | ProfileBuildings;
 
 /** Places with fewer homes than this are left out of ranks (airports, parks, cemeteries; ADR 0014). */
 export const MIN_HOMES = 500;

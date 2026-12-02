@@ -13,13 +13,14 @@ import {
   type Lots,
 } from "@bludhaven/schema";
 import type { AskCatalog } from "../src/ask/catalog";
-import type { RunAI } from "../src/ask/decide";
+import { decide, type RunAI } from "../src/ask/decide";
 import { modelLoop, recipeArgs } from "../src/ask/loop";
 import {
   askFactsReader,
   change,
   changeZ,
   compareBuildings,
+  profileBuildings,
   rate,
   runRecipe,
   shareZ,
@@ -34,8 +35,8 @@ const W: [number, number][] = [
 ];
 const windows = Object.fromEntries(LOT_MEASURES.map((k) => [k, W])) as Record<LotMeasure, [number, number][]>;
 
-/** Lots from rows of [borough, nta, homes]. */
-function lotsOf(rows: [number, string, number][]): Lots {
+/** Lots from rows of [borough, nta, homes, year built?]. */
+function lotsOf(rows: [number, string, number, number?][]): Lots {
   const ntas = [...new Set(rows.map((r) => r[1]))].sort();
   const n = rows.length;
   const bytes = encodeLots(
@@ -46,6 +47,7 @@ function lotsOf(rows: [number, string, number][]): Lots {
       era: new Uint8Array(n),
       nta: Uint16Array.from(rows.map((r) => (r[1] ? ntas.indexOf(r[1]) : NONE16))),
       homes: Uint16Array.from(rows.map((r) => r[2])),
+      built: Uint16Array.from(rows.map((r) => r[3] ?? 0)),
     },
   );
   return decodeLots(bytes.slice().buffer);
@@ -399,20 +401,23 @@ describe("the analyze tool", () => {
 });
 
 describe("the recipes' golden list", () => {
-  test("every expectation names measures the recipes accept, in both languages", async () => {
-    const { RECIPE_CASES } = await import("../evals/ask/recipes");
+  test("every expectation names measures the recipes accept, in both languages, in both lists", async () => {
+    const { RECIPE_CASES, HELD_OUT_CASES } = await import("../evals/ask/recipes");
     const { AREA_MEASURES } = await import("@bludhaven/schema");
     const known = new Set<string>([...LOT_MEASURES, ...Object.keys(AREA_MEASURES)]);
-    for (const c of RECIPE_CASES)
-      for (const k of [...(c.expect.measure ?? []), ...(c.expect.condition ?? []), ...(c.expect.outcome ?? [])])
-        expect({ q: c.q, k, ok: known.has(k) }).toEqual({ q: c.q, k, ok: true });
-    expect(new Set(RECIPE_CASES.map((c) => c.lang))).toEqual(new Set(["en", "es"]));
-    for (const r of ["compare_buildings", "change", "rate"])
-      for (const l of ["en", "es"]) expect(RECIPE_CASES.some((c) => c.expect.recipe === r && c.lang === l)).toBe(true);
+    for (const list of [RECIPE_CASES, HELD_OUT_CASES]) {
+      for (const c of list)
+        for (const k of [...(c.expect.measure ?? []), ...(c.expect.condition ?? []), ...(c.expect.outcome ?? [])])
+          expect({ q: c.q, k, ok: known.has(k) }).toEqual({ q: c.q, k, ok: true });
+      for (const r of ["compare_buildings", "profile_buildings", "change", "rate"])
+        for (const l of ["en", "es"]) expect(list.some((c) => c.expect.recipe === r && c.lang === l)).toBe(true);
+    }
+    const seen = new Set(RECIPE_CASES.map((c) => c.q.toLowerCase()));
+    for (const c of HELD_OUT_CASES) expect(seen.has(c.q.toLowerCase())).toBe(false);
   });
   test("grading reads the recipe, measures and scope", async () => {
     const { RECIPE_CASES, gradeRecipe } = await import("../evals/ask/recipes");
-    const c = RECIPE_CASES[0]!;
+    const c = RECIPE_CASES.find((x) => x.expect.recipe === "compare_buildings" && x.lang === "en")!;
     expect(
       gradeRecipe(c, {
         kind: "compare_buildings",
@@ -425,5 +430,83 @@ describe("the recipes' golden list", () => {
       gradeRecipe(c, { kind: "compare_buildings", scope: { level: "city" }, condition: "hpdviol", outcome: "evict" }),
     ).toBe("condition hpdviol");
     expect(gradeRecipe(c, undefined)).toBe("no analysis");
+  });
+});
+
+describe("the decision model's analysis question", () => {
+  const cat = {
+    version: "t",
+    datasets: [],
+    byId: new Map(),
+    places: { tract: {}, nta: {}, borough: {} },
+  } as unknown as AskCatalog;
+  const clef = (answers: Record<string, string>) => {
+    const seen: string[][] = [];
+    const run: RunAI = async (_m, input) => {
+      seen.push(Object.keys((input as { questions: object }).questions));
+      return {
+        answers: Object.fromEntries(Object.entries(answers).map(([k, c]) => [k, { choice: c, probabilities: { [c]: 0.9 } }])),
+      };
+    };
+    return { run, seen };
+  };
+  const Q = "are buildings with bedbugs more likely to have hpd violations";
+
+  test("is asked only when the recipes are on", async () => {
+    const off = clef({ kind: "data" });
+    await decide(off.run, cat, Q);
+    expect(off.seen[0]).not.toContain("analysis");
+    const on = clef({ kind: "data" });
+    await decide(on.run, cat, Q, undefined, true);
+    expect(on.seen[0]).toContain("analysis");
+  });
+  test("sends a finding to the small model, even one read as a prediction", async () => {
+    const d = await decide(clef({ kind: "advice", analysis: "compare" }).run, cat, Q, undefined, true);
+    expect(d.refusal).toBeUndefined();
+    expect(d.analysis).toBe("compare");
+    expect(d.unsure).toContain("analysis");
+  });
+  test("still refuses advice when the recipes are off or no finding is asked", async () => {
+    expect((await decide(clef({ kind: "advice", analysis: "compare" }).run, cat, Q)).refusal).toBe("advice");
+    expect((await decide(clef({ kind: "advice", analysis: "none" }).run, cat, Q, undefined, true)).refusal).toBe("advice");
+  });
+});
+
+describe("profile_buildings", () => {
+  // Ten buildings of 10 homes: four with no heat complaints (built 2000), six with some, the most in
+  // the oldest. One more with no year.
+  const rows: [number, string, number, number?][] = [
+    ...[0, 1, 2, 3].map((): [number, string, number, number] => [1, "MN0101", 10, 2000]),
+    [1, "MN0101", 10, 1930],
+    [1, "MN0101", 10, 1925],
+    [1, "MN0101", 10, 1960],
+    [1, "MN0101", 10, 1950],
+    [1, "MN0101", 10, 1990],
+    [1, "MN0101", 10, 1900],
+    [1, "MN0101", 10],
+  ];
+  const cond = measureOf([[0], [0], [0], [0], [3], [5], [1], [1], [2], [9], [0]]);
+
+  test("splits by the condition and reads each group's age, eras and size", () => {
+    const r = profileBuildings(lotsOf(rows), cond, { condition: "hpdcomp.heat-hot-water", scope: { level: "city" } });
+    expect(r.year).toBe(2026);
+    expect(r.groups.none).toMatchObject({ lots: 5, known: 4, medianYear: 2000, meanAge: 26, eras: [0, 0, 100] });
+    expect(r.groups.most).toMatchObject({ lots: 1, medianYear: 1900, meanAge: 126 });
+    expect(r.groups.all.lots).toBe(11);
+    expect(r.groups.all.known).toBe(10);
+    expect(r.groups.many.lots + r.groups.some.lots).toBe(6);
+    expect(r.warnings).toContain("association");
+    expect(r.warnings).toContain("small_base");
+  });
+  test("runs from a tool call, and says so when the years aren't published", async () => {
+    const lots = lotsOf(rows);
+    const f: AskFacts = { lots, areas: noAreas, measure: async () => cond };
+    const ok = await runRecipe(f, { recipe: "profile_buildings", condition: "hpdcomp.heat-hot-water", scope: { level: "city" } });
+    expect(ok.ok && ok.analysis.kind).toBe("profile_buildings");
+    const v1 = { ...f, lots: { ...lots, header: { ...lots.header, v: 1 as const } } };
+    expect(await runRecipe(v1, { recipe: "profile_buildings", condition: "evict", scope: { level: "city" } })).toEqual({
+      ok: false,
+      error: "building years are not published yet",
+    });
   });
 });

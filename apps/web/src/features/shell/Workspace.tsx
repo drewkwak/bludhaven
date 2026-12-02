@@ -2,6 +2,7 @@
 // the map stage in the middle with its instrument strip, legend and lanes under it, the dossier
 // right. Panels sit flush, divided by hairlines; nothing floats. Below 900 px the dossier becomes
 // a bottom sheet. Layout is chosen by CSS media queries only, so nothing shifts at hydration.
+import { useAskFlags } from "../ask/useAskFlags";
 import { BackButton } from "./BackButton";
 import { PickSlot } from "./pickSlot";
 import { placeList } from "../../lib/placeNames";
@@ -589,6 +590,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   const [pool, setPool] = useState<PoolStatus | undefined>(undefined);
   // The home view (/compare) ships separately; building questions route there once it exists.
   const routes = useRouter().routesByPath as unknown as Record<string, unknown>;
+  const askFlags = useAskFlags();
   // An address lands on its building: the building page when building records are published and the
   // address has a tax lot; otherwise an address card over the tract it sits in, never a bare tract.
   const landAddress = (p: { id: string; name: string; center: [number, number]; bin?: string; bbl?: string }, q?: string) => {
@@ -770,8 +772,12 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     const onStep = (text: string) => { if (!ctl.signal.aborted) setAsk({ status: "asking", q, deep, steps: [text] }); };
     // The map's reading of a panel answer loads beside the answer (lib/queryView).
     const qv = import("../../lib/queryView");
-    void import("../../lib/askLocal")
-      .then(({ localRoute }) => localRoute(q, { search: ctx, boot, building: building?.bbl ?? (ctx !== from ? lot : undefined), buildingName: building?.bbl ? building.label : ctx !== from && lot ? here?.label : undefined, about: !building?.bbl && ctx !== from && !!lot, routes, signal: ctl.signal, onStep }))
+    // Where Ask's analysis recipes run, a question asking for a finding (a trend, a link between two
+    // things, what buildings with a problem are like) goes to them, not to a built-in map (ADR 0039).
+    const finding = askFlags.recipes ? import("../../lib/questions").then((x) => x.findingAsked(q)).catch(() => false) : Promise.resolve(false);
+    void finding
+      .then((f) => (f ? undefined : import("../../lib/askLocal")))
+      .then((x) => x?.localRoute(q, { search: ctx, boot, building: building?.bbl ?? (ctx !== from ? lot : undefined), buildingName: building?.bbl ? building.label : ctx !== from && lot ? here?.label : undefined, about: !building?.bbl && ctx !== from && !!lot, routes, signal: ctl.signal, onStep }))
       .catch(() => undefined)
       .then(async (r) => {
         if (ctl.signal.aborted) return;

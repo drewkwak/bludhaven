@@ -98,6 +98,8 @@ export interface RouteEnv {
   active: number;
   /** ⌘↵: straight to Ask. */
   forceAsk?: boolean;
+  /** Ask's analysis recipes run here (ADR 0039). */
+  recipes?: boolean;
   /** A line under the box while a slow step runs ("Finding the address…"). */
   progress?: (note: string) => void;
   /** The reader's position, for "near me". */
@@ -574,7 +576,11 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
   // Agent" licenses), so it goes on to Ask's owner answer (QA-210).
   // A question a local answer claims ("worst landlords in the Bronx") is that answer, never a kind
   // of business whose name shares a word ("Landlord or Real Estate Agent" licenses).
-  const first = (await import("../../lib/questions")).asksFirst(text, p, boot.root.datasets);
+  const questions = await import("../../lib/questions");
+  // Where Ask's analysis recipes run, a question asking for a finding (a trend, a link between two
+  // things, what buildings with a problem are like) goes to them before any map (ADR 0039).
+  if (env.recipes && questions.findingAsked(text)) return { rule: "finding", do: "ask", text: text.trim() };
+  const first = questions.asksFirst(text, p, boot.root.datasets);
   if (!first && !p.understood && !p.compare && boot.root.datasets.businesses && !/^\s*(who|whose)\b/i.test(text)) {
     const kind = await (async () => {
       const f = (await bizFiles.manifest())?.files;

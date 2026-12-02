@@ -9,6 +9,7 @@ import {
   type BuildingGroup,
   type Change,
   type CompareBuildings,
+  type ProfileBuildings,
   type Rate,
   type RecipeMeasure,
   type RecipeScope,
@@ -86,6 +87,8 @@ export function AnalysisView({ a }: { a: { result: Analysis; names: Record<strin
     <div {...stylex.props(s.wrap)}>
       {r.kind === "compare_buildings" ? (
         <Compare r={r} names={a.names} />
+      ) : r.kind === "profile_buildings" ? (
+        <Profile r={r} />
       ) : r.kind === "change" ? (
         <ChangeView r={r} names={a.names} />
       ) : (
@@ -167,13 +170,50 @@ function Compare({ r }: { r: CompareBuildings; names: Record<string, string> }) 
               <li key={b.boro} {...stylex.props(s.boro)}>
                 <span>{BORO[b.boro]}</span>
                 <span {...stylex.props(s.value)}>
-                  {num(b.none, 1)} vs {num(b.many, 1)}
+                  {m.ask_an_vs({ none: num(b.none, 1), many: num(b.many, 1) })}
                 </span>
               </li>
             ))}
           </ul>
         </>
       ) : null}
+    </>
+  );
+}
+
+function Profile({ r }: { r: ProfileBuildings }) {
+  const condition = measureLabel(r.condition);
+  const most = r.groups.most;
+  const head =
+    most.medianYear == null || most.meanAge == null
+      ? m.ask_an_prof_thin({ condition })
+      : m.ask_an_prof_head({ condition, year: String(most.medianYear), age: num(most.meanAge) });
+  const row = (label: string, x: ProfileBuildings["groups"]["all"], strong?: boolean) => ({
+    label: `${label} · ${x.meanAge == null ? "—" : m.ask_an_prof_row({ age: num(x.meanAge), year: String(x.medianYear) })}`,
+    value: x.meanAge ?? 0,
+    strong,
+    sub: m.ask_an_prof_sub({
+      lots: num(x.lots),
+      old: num(x.eras[0]),
+      mid: num(x.eras[1]),
+      late: num(x.eras[2]),
+      homes: num(x.medianHomes),
+    }),
+  });
+  return (
+    <>
+      <p {...stylex.props(s.h)}>{head}</p>
+      <p {...stylex.props(s.capFaint)}>{m.ask_an_prof_cap({ condition, span: spanText(r.window) })}</p>
+      <Bars
+        unit={() => ""}
+        rows={[
+          row(m.ask_an_g_none(), r.groups.none),
+          row(m.ask_an_g_some(), r.groups.some),
+          row(m.ask_an_g_many(), r.groups.many),
+          row(m.ask_an_g_most(), r.groups.most, true),
+          row(m.ask_an_g_all(), r.groups.all),
+        ]}
+      />
     </>
   );
 }
