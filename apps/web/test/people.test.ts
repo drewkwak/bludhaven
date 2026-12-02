@@ -37,9 +37,9 @@ test("a place's mix in one line, largest groups first, each with its margin", ()
 
 test("census questions open the census block; rent and records questions don't", async () => {
   const { CENSUS_RE } = await import("../src/lib/people");
-  for (const q of ["median income in Washington Heights", "how many people live in Long Island City", "population of Astoria", "who lives in Bushwick", "share of renters in Harlem"])
+  for (const q of ["median income in Washington Heights", "how many people live in Long Island City", "population of Astoria", "who lives in Bushwick", "who actually lives in Sunset Park", "who really lives in Harlem", "share of renters in Harlem"])
     expect(CENSUS_RE.test(q)).toBe(true);
-  for (const q of ["rent in Astoria", "rats in Bushwick", "low income housing lottery", "is Harlem safe"]) expect(CENSUS_RE.test(q)).toBe(false);
+  for (const q of ["rent in Astoria", "rats in Bushwick", "low income housing lottery", "is Harlem safe", "who owns 350 5th Ave"]) expect(CENSUS_RE.test(q)).toBe(false);
 });
 
 describe("ranking places by race", () => {
