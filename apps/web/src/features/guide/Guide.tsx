@@ -456,7 +456,7 @@ const s = stylex.create({
     display: "grid",
     gap: space.s1,
     paddingBlock: space.s3,
-    paddingInline: { default: space.s6, [media.phone]: space.s4 },
+    paddingInline: space.s4,
     borderRightWidth: "1px",
     borderRightStyle: "solid",
     borderRightColor: color.rule,
