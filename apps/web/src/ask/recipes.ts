@@ -391,6 +391,7 @@ export function change(
     verdict,
     ratio,
     cityRatio,
+    years: windows.map((span, j) => ({ span, n: here[j] ?? 0 })),
     warnings,
   };
 }

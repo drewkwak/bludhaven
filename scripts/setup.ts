@@ -166,6 +166,9 @@ export function webConfig(base: Record<string, unknown>, tilesBase: Record<strin
       // Ask's analysis recipes (ADR 0039) run on staging; production follows once a held-out set of
       // wordings passes there.
       ASK_RECIPES: d.suffix === "-staging" ? "on" : "",
+      // Typed questions go to Ask, which picks among the built-in answers first: PR previews only
+      // until it is checked there.
+      ASK_PICK: "",
       ACCESS_TEAM_DOMAIN: d.accessTeam ?? "",
       ACCESS_AUD: d.accessAud ?? "",
     },

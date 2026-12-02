@@ -179,7 +179,7 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
       instructions: "Does the question ask for a finding rather than a map?",
       criteria: {
         none: "No: it asks where something is, or to show or count something",
-        change: "Whether something is rising, falling, getting worse or better in a place or the city",
+        change: "Whether something is rising, falling, getting worse or better in a place or the city, or which year or time had the most of it",
         rate: "How a place compares per home, to the city or to other places",
         compare: "Whether buildings with one problem also have more of another, or are more likely to, or what those buildings are like (how old, how big)",
       },
@@ -265,4 +265,37 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
     if (c.choice && c.choice !== "all" && c.p >= CONFIDENT) { spec.cat = c.choice; trace.push(`Kind: ${d.categories.find((x) => x.key === c.choice)?.label ?? c.choice} (${P(c.p)})`); }
   }
   return { spec, usage, raw: r, trace };
+}
+
+/** A built-in answer counts as the answer past this probability. */
+export const FIT_P = 0.5;
+
+/**
+ * Which of the page's built-in answers, if any, answers the question: about the same thing, and in
+ * the way it was asked (a place, a ranking of places, a time, a comparison, a trend). One decision-model
+ * call. The descriptions come from the page; they are only options to choose among, and the answer is
+ * an index, so nothing in them can change what Ask does beyond picking one of them.
+ */
+export async function pickFit(run: RunAI, q: string, fits: string[]): Promise<{ fit?: number; p: number; usage: { in: number; out: number }; trace: string[] }> {
+  const criteria: Record<string, string> = {};
+  fits.forEach((f, i) => (criteria[`a${i}`] = f));
+  criteria.none = "None of these: each is about something else, or answers it the wrong way (places when it asks for a year or month, one year when it asks how it changed, a map when it asks what buildings are like)";
+  const r = await run(DECISION_MODEL, {
+    model: "clef-flash",
+    state: { question: q },
+    questions: {
+      fits: {
+        type: "choice",
+        instructions: "Which ready-made answer answers this question about New York City? It must be about what the question asks about and answer it the way it asks.",
+        criteria,
+      },
+    },
+  });
+  const a = pick(((r ?? {}) as { answers?: Record<string, unknown> }).answers?.fits);
+  const usage = usageOf(r);
+  const i = a.choice?.startsWith("a") ? Number(a.choice.slice(1)) : NaN;
+  const P = `${Math.round(a.p * 100)}%`;
+  if (Number.isInteger(i) && i >= 0 && i < fits.length && a.p >= FIT_P)
+    return { fit: i, p: a.p, usage, trace: [`A built-in answer fits the question (${P} sure)`] };
+  return { p: a.p, usage, trace: ["None of the built-in answers fits, so Ask works it out"] };
 }

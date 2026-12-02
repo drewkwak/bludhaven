@@ -1,0 +1,132 @@
+// Questions go to Ask, which picks among the built-in answers found by the question's words
+// (lib/askFit, lib/askFits, ask/decide pickFit). Offline: which text reads as a question, the quick
+// word check used when Ask can't run, the plain-words descriptions Ask chooses among, and the pick
+// itself with a scripted decision model.
+import { describe, expect, test } from "bun:test";
+import type { Query } from "@bludhaven/schema";
+import { answerFits, questionShaped, timeAsked } from "../src/lib/askFit";
+import { describeHref, describeQuery, viewWords } from "../src/lib/askFits";
+import { FIT_P, pickFit, type RunAI } from "../src/ask/decide";
+
+const rank = (dataset: string, cat?: string): Query => ({
+  op: "rank",
+  entities: [],
+  time: { kind: "latest" },
+  norm: { kind: "raw" },
+  measures: [cat ? { dataset, cat } : { dataset }],
+});
+const hvi = rank("environment", "hvi");
+
+describe("questionShaped", () => {
+  test.each([
+    "which year had the most no-heat complaint?",
+    "can I park my car here",
+    "is Bushwick safe",
+    "how old are the buildings with the most heat complaints",
+    "where are the food pantries in the Bronx",
+    "rats in Bushwick?",
+    "¿dónde hay comida gratis?",
+    "cuál es el barrio más caro",
+  ])("a question: %s", (q) => expect(questionShaped(q)).toBe(true));
+  test.each([
+    "350 5th Ave",
+    "Bed-Stuy",
+    "rats in Bushwick",
+    "Empire State Building",
+    "11211 rent",
+    "Flushing Main St",
+    "noise complaints",
+    "joe's pizza",
+  ])("a search: %s", (q) => expect(questionShaped(q)).toBe(false));
+});
+
+describe("timeAsked", () => {
+  test.each([
+    "which year had the most no-heat complaint?",
+    "what year were no heat complaints highest",
+    "when did heat complaints peak",
+    "which month has the most noise complaints",
+    "how many evictions were there each year",
+    "heat complaints by year",
+    "¿en qué año hubo más quejas de calefacción?",
+  ])("asks when: %s", (q) => expect(timeAsked(q)).toBe(true));
+  test.each([
+    "which neighborhood has the most heat complaints",
+    "where is summer heat most dangerous",
+    "is Bushwick safe",
+    "what are the most common complaints in Astoria",
+  ])("asks where or what: %s", (q) => expect(timeAsked(q)).toBe(false));
+});
+
+describe("answerFits", () => {
+  test("a ranking of places doesn't answer which year", () => {
+    expect(answerFits("which year had the most no-heat complaint?", hvi)).toBe(false);
+    expect(answerFits("which month has the most noise complaints", rank("311x", "noise"), "311x")).toBe(false);
+  });
+  test("an index that shares a word doesn't answer a question counting complaints", () => {
+    expect(answerFits("which zip codes have the most no heat complaints", hvi, "311x")).toBe(false);
+  });
+  test("the same subject, asked where, fits", () => {
+    expect(answerFits("which neighborhoods have the most noise complaints", rank("311x", "noise"), "311x")).toBe(true);
+    expect(answerFits("where is summer heat most dangerous", hvi)).toBe(true);
+    expect(answerFits("which precincts have the most noise complaints", rank("precincts", "311x.noise"), "311x")).toBe(
+      true,
+    );
+  });
+  test("an answer over time fits a question about time", () => {
+    const series: Query = {
+      op: "trend",
+      entities: [{ kind: "nta", id: "BK0101" }],
+      time: { kind: "series" },
+      norm: { kind: "raw" },
+      measures: [{ dataset: "311x", cat: "heat-hot-water" }],
+    };
+    expect(answerFits("how many heat complaints each year in Greenpoint", series, "311x")).toBe(true);
+  });
+});
+
+describe("descriptions", () => {
+  test("say what each answer is about and how it answers", () => {
+    expect(describeQuery(hvi)).toMatch(/^Ranks neighborhoods by .*Heat Vulnerability Index/);
+    expect(describeHref("/?layers=asp,boro&focus=nta:MN0603")).toMatch(/alternate side parking/);
+    expect(describeHref("/benefits")).toMatch(/benefits/);
+    expect(viewWords({ layers: ["311x", "boro"], cat: "heat-hot-water", rank: "top" }, undefined)).toMatch(
+      /^Ranks places by .*heat hot water/,
+    );
+  });
+});
+
+describe("pickFit", () => {
+  const scripted =
+    (choice: string, p: number): RunAI =>
+    async () => ({
+      answers: { fits: { choice, probabilities: { [choice]: p } } },
+      usage: { prompt_tokens: 10, completion_tokens: 2 },
+    });
+  test("a confident pick names the built-in answer", async () => {
+    const r = await pickFit(scripted("a1", 0.8), "can I park my car here", [
+      "A map of rats",
+      "A map of alternate side parking rules at a spot",
+    ]);
+    expect(r.fit).toBe(1);
+  });
+  test("none, a weak pick or an index out of range leaves it to Ask", async () => {
+    expect(
+      (await pickFit(scripted("none", 0.9), "which year had the most no-heat complaints", [describeQuery(hvi)])).fit,
+    ).toBeUndefined();
+    expect((await pickFit(scripted("a0", FIT_P - 0.1), "q", ["x"])).fit).toBeUndefined();
+    expect((await pickFit(scripted("a5", 0.9), "q", ["x"])).fit).toBeUndefined();
+  });
+  test("the options are the page's descriptions and none", async () => {
+    let seen: Record<string, string> = {};
+    await pickFit(
+      async (_m, input) => {
+        seen = (input as { questions: { fits: { criteria: Record<string, string> } } }).questions.fits.criteria;
+        return {};
+      },
+      "q",
+      ["first", "second"],
+    );
+    expect(Object.keys(seen)).toEqual(["a0", "a1", "none"]);
+  });
+});

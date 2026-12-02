@@ -1,0 +1,151 @@
+// The built-in answers the page has for a question, described in plain words for Ask to choose
+// among (AskRequest.fits). Each built-in answer is found by words; Ask then checks which one, if any,
+// answers what was asked, so a word shared with another subject ("heat") never decides the answer.
+import { DATASET_INDEX, LAYER_INFO } from "@bludhaven/catalog";
+import type { EntityRef, Query } from "@bludhaven/schema";
+import type { Decision } from "../features/search/route";
+import { timeAsked } from "./askFit";
+
+/**
+ * A built-in answer offered to Ask: its description, whether the quick word check (lib/askFit)
+ * finds it fits, and what showing it does.
+ */
+export interface BuiltIn {
+  words: string;
+  ok: boolean;
+  show: () => void;
+}
+
+/** Codes inside a few sets whose meaning their id doesn't say. */
+const CAT_WORDS: Record<string, string> = {
+  hvi: "Heat Vulnerability Index (summer heat health risk)",
+  pm25: "fine particle air pollution",
+  no2: "nitrogen dioxide air pollution",
+  o3: "ozone",
+  walk: "walkability",
+  season: "cheapest month of the year to rent",
+  night: "at night, by hour",
+  felony: "felonies",
+  open: "open violations",
+};
+
+const nameOf = (id: string) =>
+  (LAYER_INFO as Record<string, { name: string } | undefined>)[id]?.name ??
+  DATASET_INDEX.find((d) => d.id === id)?.name ??
+  id;
+
+/** "311 service requests by type (heat hot water)", "Air quality and heat vulnerability (Heat Vulnerability Index…)". */
+export function measureWords(dataset: string, cat?: string): string {
+  const base = nameOf(dataset);
+  if (!cat) return base;
+  const words = CAT_WORDS[cat] ?? (/[a-z]{3}/i.test(cat) ? cat.replace(/^[\w-]+\./, "").replace(/[-_.]+/g, " ") : "");
+  return words ? `${base} (${words})` : base;
+}
+
+const KIND: Record<string, string> = {
+  nta: "neighborhoods",
+  tract: "census tracts",
+  zip: "ZIP codes",
+  borough: "boroughs",
+  lot: "buildings",
+  city: "the city",
+  precinct: "police precincts",
+};
+
+/** A built-in answer of the panel kind (lib/askLocal) in plain words. `name` names a place by its ref. */
+export function describeQuery(x: Query, name: (e: EntityRef) => string | undefined = () => undefined): string {
+  const ms = x.measures.map((m) => ("preset" in m ? "every dataset" : measureWords(m.dataset, m.cat)));
+  const what = ms.join(" and ");
+  const places = x.entities
+    .filter((e) => e.kind !== "city")
+    .map((e) => name(e) ?? `a ${KIND[e.kind]?.replace(/s$/, "") ?? e.kind}`);
+  const where = places.length ? ` in ${places.join(", ")}` : " across the city";
+  switch (x.op) {
+    case "rank": {
+      const among = x.measures.some((m) => "dataset" in m && (m.dataset === "landlords" || m.dataset === "buildings"))
+        ? "buildings or landlords"
+        : "neighborhoods";
+      return `Ranks ${among}${places.length ? ` in ${places.join(", ")}` : ""} by ${what}, latest year`;
+    }
+    case "compare":
+      return `${places.join(" against ") || "Places"} side by side on ${what}${x.entities.some((e) => e.kind === "city") ? ", against the city" : ""}`;
+    case "trend":
+      return x.time.kind === "span" && x.time.to === (x.time.from ?? 0) + 1
+        ? `${what} this year to date against last year${where}`
+        : `${what} year by year${where}`;
+    case "profile":
+      return `Everything known about ${places[0] ?? "a place"}: a profile across datasets`;
+    case "records":
+      return `A list of ${what} records${where}`;
+    case "relate":
+      return `${what} set against each other, place by place`;
+    default:
+      return `A map of ${what}${where}`;
+  }
+}
+
+/** A built-in answer that opens a page or a map view, in plain words. */
+export function describeHref(href: string): string {
+  const u = new URL(href, "http://x");
+  const path = u.pathname;
+  if (path.startsWith("/benefits"))
+    return "The benefits checkup: which assistance programs a household may qualify for and how to apply";
+  if (path.startsWith("/s/")) return `A study: ${path.slice(3).replace(/-/g, " ")}`;
+  if (path.startsWith("/b/")) return "One building's report: its problems, violations, owner and history";
+  if (path.startsWith("/z/")) return "A ZIP code's page";
+  if (path.startsWith("/biz/")) return "A business's page";
+  const layers = (u.searchParams.get("layers") ?? "").split(",").filter((l) => l && l !== "boro");
+  if (layers.includes("asp")) return "A map of alternate side parking and street cleaning rules at a spot";
+  if (layers.includes("help")) {
+    const kinds = new URLSearchParams(u.hash.slice(1)).get("hk");
+    return `A map of free help nearby (${kinds ? kinds.replace(/,/g, ", ") : "food, shelter, health, legal aid, Wi-Fi, restrooms"})`;
+  }
+  if (layers.includes("restrooms")) return "A map of public restrooms nearby";
+  if (layers.some((l) => /subway/.test(l))) return "A subway station with its next trains";
+  if (layers.includes("trafficcams")) return "Live traffic camera stills";
+  if (layers.length)
+    return viewWords(
+      {
+        layers,
+        cat: u.searchParams.get("cat") ?? undefined,
+        rank: u.searchParams.get("rank") ?? undefined,
+        lens: u.searchParams.get("lens") ?? undefined,
+      },
+      undefined,
+    );
+  return `A page of the site (${path})`;
+}
+
+/** A map view (layers, a category, a rank or a change lens) at a place, in plain words. */
+export function viewWords(
+  p: { layers?: string[]; cat?: string; rank?: string; lens?: string; level?: string },
+  place: string | undefined,
+): string {
+  const layers = (p.layers ?? []).filter((l) => l !== "boro");
+  const what = layers.length
+    ? layers.map((l, i) => measureWords(l, i === 0 ? p.cat : undefined)).join(" and ")
+    : "median rent";
+  const where = place ? ` in ${place}` : " across the city";
+  if (p.rank)
+    return `Ranks places by ${what}${where}, ${p.rank === "bottom" ? "lowest" : "highest"} first, latest year`;
+  if (p.lens === "change") return `A map of how ${what} changed${where}`;
+  return `A map of ${what}${where}, latest year`;
+}
+
+/** The search box's own answer to a question (features/search/route), in plain words, and whether the word check finds it fits. */
+export function describeDecision(d: Decision, text: string): { words: string; ok: boolean } {
+  const when = timeAsked(text);
+  switch (d.do) {
+    case "page":
+      return { words: describeHref(d.href), ok: !when };
+    case "place":
+      return { words: viewWords(d.patch ?? {}, d.place.name), ok: !when || d.patch?.lens === "change" };
+    case "nav":
+    case "stack":
+      return { words: viewWords(d.patch, undefined), ok: !when || d.patch.lens === "change" };
+    case "people":
+      return { words: "Who lives in a place: census race, ancestry and origin, one five-year estimate", ok: !when };
+    default:
+      return { words: "An answer from the search", ok: false };
+  }
+}

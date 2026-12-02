@@ -17,7 +17,7 @@ export function previewConfig(c: Record<string, unknown>, pr: string): Record<st
   const { routes: _routes, ...rest } = c;
   const datasets = (c.analytics_engine_datasets as { binding: string; dataset: string }[] | undefined) ?? [];
   // Previews try Ask's analysis recipes (ADR 0039) before staging and production turn them on.
-  const vars = { ...(c.vars as Record<string, string>), SITE_ORIGIN: "", INDEXING: "", ASK_RECIPES: "on" };
+  const vars = { ...(c.vars as Record<string, string>), SITE_ORIGIN: "", INDEXING: "", ASK_RECIPES: "on", ASK_PICK: "on" };
   return {
     ...rest,
     name,

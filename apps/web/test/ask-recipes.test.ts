@@ -209,6 +209,13 @@ describe("change", () => {
     expect(r.verdict).toBe("flat");
     expect(r.warnings).toContain("small_base");
   });
+  test("every year held comes back, newest first, for which year had the most", () => {
+    const lots2 = lotsOf([[1, "MN0101", 10]]);
+    const r = change({ lots: lots2, areas: noAreas }, "evict", measureOf([[9, 1]]), { level: "city" });
+    expect(r.years?.map((y) => y.span)).toEqual(W);
+    expect(r.years?.[0]?.n).toBe(r.after.n);
+    expect(r.years?.[1]?.n).toBe(r.before.n);
+  });
   test("the tests' z scores", () => {
     expect(changeZ(100, 100, 1)).toBe(0);
     expect(changeZ(100, 200, 1)).toBeGreaterThan(5);
