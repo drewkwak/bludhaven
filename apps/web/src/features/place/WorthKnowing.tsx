@@ -75,7 +75,7 @@ export function StandoutsTop({ boot, places, nav, ask }: { boot: Boot; places: P
     <Answer
       label={msg.pl2_wk_top_label()}
       kick={msg.pl2_wk_top_kick()}
-      headline={first ? msg.pl2_wk_top_headline({ name: name(first.id), borough: first.s.borough === "Bronx" ? msg.pl2_wk_the_bronx() : first.s.borough, measure: measureWords(first.s.label), ratio: first.s.ratio.toFixed(1) }) : msg.pl2_wk_top_label()}
+      headline={first ? msg.pl2_wk_top_headline({ name: name(first.id), borough: first.s.borough === "Bronx" ? msg.pl2_wk_the_bronx() : first.s.borough, measure: measureWords(first.s.label, first.s.m), ratio: first.s.ratio.toFixed(1) }) : msg.pl2_wk_top_label()}
       lede={top === undefined ? msg.pl2_wk_top_reading() : top === null ? msg.pl2_wk_top_unpublished()
         : msg.pl2_wk_top_lede()}
       note={top?.length ? msg.pl2_wk_top_note() : undefined}

@@ -202,6 +202,9 @@
   "app_explore": "Explore the data",
   "app_finding": "Finding",
   "app_finding_more": "The evidence and the test it passed →",
+  "app_fresh_city": "city's last update {date} · {ours}",
+  "app_fresh_ours": "refreshed {date}",
+  "app_fresh_stale": "not updated by the city since {date} · {ours}",
   "app_group_away_nycha": "Away from NYCHA",
   "app_group_inside_nycha": "Inside NYCHA",
   "app_group_lit": "{areas} {where}",
@@ -309,6 +312,8 @@
   "app_lens_where_lots": "where its lots are",
   "app_lens_which_tracts": "Which tracts",
   "app_lens_year": "Year",
+  "app_licence_open": "{portal}, attribution requested",
+  "app_licence_public": "Public domain",
   "app_live_sub": "Click a ring to watch it",
   "app_loading_counts": "Loading the counts…",
   "app_lots_go": "One ring per lot, sized by homes. Every lot →",
@@ -2522,6 +2527,7 @@
   "bld_pl_tracts_here": "Tracts here",
   "bld_pl_typical": "Typical",
   "bld_pl_typical_had": "{n} in {year}; the typical {of} had {t}",
+  "bld_pl_typical_of": "Typical {of}",
   "bld_pl_unread": "This {what} could not be read",
   "bld_pl_within_moe": "Within the margin of error",
   "bld_pl_x_typical": "{x}× typical",
@@ -6689,6 +6695,45 @@
       ]
     }
   ],
+  "pl_places_crumb": "Places",
+  "pl_places_kind": "Directory",
+  "pl_places_lede": "{ntas} neighborhoods, {tracts} census tracts and {zips} ZIP codes, each with its own page: rent with its margin of error, housing code, building, 311 and crime records by year, and its busiest buildings. Tracts are listed on their neighborhood's page.",
+  "pl_places_ntas": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} neighborhood",
+        "countPlural=*": "{n} neighborhoods"
+      }
+    }
+  ],
+  "pl_places_title": "Every place in New York City",
+  "pl_places_tracts": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} tract",
+        "countPlural=*": "{n} tracts"
+      }
+    }
+  ],
+  "pl_places_unread": "The place list could not be read",
+  "pl_places_zip": "ZIP {zip}",
+  "pl_places_zip_head": "ZIP codes, {boro}",
   "pl_rail_note": "Each rail is every district: the notch is the median.",
   "pl_rats_around": "Rats around {here}",
   "pl_rats_away": "{m} m away",

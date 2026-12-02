@@ -202,6 +202,9 @@
   "app_explore": "Explorar los datos",
   "app_finding": "Hallazgo",
   "app_finding_more": "La evidencia y la prueba que pasó →",
+  "app_fresh_city": "última actualización de la ciudad: {date} · {ours}",
+  "app_fresh_ours": "actualizado aquí el {date}",
+  "app_fresh_stale": "la ciudad no lo actualiza desde {date} · {ours}",
   "app_group_away_nycha": "Lejos de NYCHA",
   "app_group_inside_nycha": "Dentro de NYCHA",
   "app_group_lit": "{areas} {where}",
@@ -309,6 +312,8 @@
   "app_lens_where_lots": "donde están sus lotes",
   "app_lens_which_tracts": "Qué sectores",
   "app_lens_year": "Año",
+  "app_licence_open": "{portal}, se pide citar la fuente",
+  "app_licence_public": "Dominio público",
   "app_live_sub": "Haz clic en un anillo para ver la cámara",
   "app_loading_counts": "Cargando las cifras…",
   "app_lots_go": "Un anillo por lote, según la cantidad de viviendas. Todos los lotes →",
@@ -2489,8 +2494,8 @@
   "bld_pl_open_map": "Abrir en el mapa",
   "bld_pl_or_more": "{v} o más",
   "bld_pl_rent": "Renta",
-  "bld_pl_rent_cap": "Renta bruta mediana, margen de ±90%. Línea punteada: {of} típico. ACS de 5 años; los puntos huecos están en el tope de la encuesta. {source}.",
-  "bld_pl_rent_cap_tract": "Renta bruta mediana, margen de ±90%. Línea discontinua: barrio. Línea punteada: {of} típico. ACS de 5 años; los puntos huecos están en el tope de la encuesta. {source}.",
+  "bld_pl_rent_cap": "Renta bruta mediana, margen de ±90%. Línea punteada: {of} típico. ACS de 5 años; los puntos huecos están en el tope de la encuesta.",
+  "bld_pl_rent_cap_tract": "Renta bruta mediana, margen de ±90%. Línea discontinua: barrio. Línea punteada: {of} típico. ACS de 5 años; los puntos huecos están en el tope de la encuesta.",
   "bld_pl_right": "Lugares y edificios relacionados",
   "bld_pl_same_neighborhood": "mismo barrio",
   "bld_pl_share_bottom": "Entre el 1% más barato de {n} {ofs}",
@@ -2522,6 +2527,7 @@
   "bld_pl_tracts_here": "Sectores censales de esta zona",
   "bld_pl_typical": "Típico",
   "bld_pl_typical_had": "{n} en {year}; el {of} típico tuvo {t}",
+  "bld_pl_typical_of": "{of} típico",
   "bld_pl_unread": "No se pudo leer este {what}",
   "bld_pl_within_moe": "Dentro del margen de error",
   "bld_pl_x_typical": "{x}× lo típico",
@@ -6606,6 +6612,45 @@
   "pl_next_questions": "Siguientes preguntas",
   "pl_next_who_owns": "¿Quién es el dueño de este edificio?",
   "pl_ordinal": "{n}.º",
+  "pl_places_crumb": "Lugares",
+  "pl_places_kind": "Directorio",
+  "pl_places_lede": "{ntas} barrios, {tracts} sectores censales y {zips} códigos postales, cada uno con su página: la renta con su margen de error y los registros de vivienda, edificios, 311 y delitos por año, más sus edificios con más registros. Los sectores censales aparecen en la página de su barrio.",
+  "pl_places_ntas": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} barrio",
+        "countPlural=*": "{n} barrios"
+      }
+    }
+  ],
+  "pl_places_title": "Todos los lugares de Nueva York",
+  "pl_places_tracts": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} sector censal",
+        "countPlural=*": "{n} sectores censales"
+      }
+    }
+  ],
+  "pl_places_unread": "No se pudo leer la lista de lugares",
+  "pl_places_zip": "Código postal {zip}",
+  "pl_places_zip_head": "Códigos postales, {boro}",
   "pl_rail_note": "Cada barra muestra todos los distritos: la muesca es la mediana.",
   "pl_rats_around": "Ratas cerca de {here}",
   "pl_rats_away": "a {m} m",

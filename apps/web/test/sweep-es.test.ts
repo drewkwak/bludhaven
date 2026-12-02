@@ -1,0 +1,33 @@
+// Text built from published English (standout measure labels, catalog licences and dates) reads in
+// the page's language, and English stays as it was.
+import { afterEach, expect, test } from "bun:test";
+import { freshText, licenceText } from "../src/lib/freshness";
+import { measureWords } from "../src/lib/standouts";
+import { getLocale, overwriteGetLocale, type Locale } from "../src/paraglide/runtime.js";
+
+const urlLocale = getLocale;
+const as = (l: Locale) => overwriteGetLocale(() => l);
+afterEach(() => overwriteGetLocale(urlLocale));
+const NOW = Date.parse("2026-11-30T18:00:00Z");
+
+test("a standout's measure names its dataset and category in Spanish", () => {
+  as("en");
+  expect(measureWords("NYPD arrests: felony", "arrests.felony")).toBe("NYPD arrests (felony)");
+  as("es");
+  expect(measureWords("NYPD arrests: felony", "arrests.felony")).toBe("arrestos del NYPD (delitos graves)");
+  expect(measureWords("Rodent inspections", "rodents")).toBe("inspecciones de ratas");
+});
+
+test("catalog licence and freshness lines follow the page's language", () => {
+  as("en");
+  expect(licenceText("NYC Open Data, attribution requested")).toBe("NYC Open Data, attribution requested");
+  expect(freshText("2026-11-30T12:00:00Z", "2019-04-30T12:00:00Z", NOW).text).toBe(
+    "not updated by the city since Apr 2019 · refreshed Nov 30",
+  );
+  as("es");
+  expect(licenceText("NY Open Data, attribution requested")).toBe("NY Open Data, se pide citar la fuente");
+  expect(licenceText("MTA data feed terms")).toBe("MTA data feed terms");
+  expect(freshText("2026-11-30T12:00:00Z", "2026-11-22T15:00:00Z", NOW).text).toMatch(
+    /^última actualización de la ciudad: 22 nov.* · actualizado aquí el 30 nov/,
+  );
+});
