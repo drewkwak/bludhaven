@@ -9,11 +9,14 @@ import type { StripLane } from "./EventStrip";
 import { monthLong, monthShort } from "./format";
 import { sentenceCase } from "../../lib/lowerName";
 import { laneRecords, RECORD_LANES, type LaneRecords } from "./lotRecords";
+import { intlLocale } from "../../lib/i18n";
+import { m } from "../../paraglide/messages.js";
+import { rich, slot } from "./i18n";
 
 const SHOWN = 8;
 /** City tables often write in capitals: "HEAT/HOT WATER" reads as "Heat/hot water", acronyms kept. */
 const tidy = sentenceCase;
-const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(intlLocale(), { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 /**
  * What a clicked count was: the lane's total in the last twelve months, the months it fell in, newest
@@ -49,7 +52,7 @@ export default function LaneFocus({
     if (n) months.push([m, n]);
   }
   const n = months.reduce((a, [, x]) => a + x, 0);
-  const label = c ? "Immediately hazardous housing code violations (class C)" : lane.label;
+  const label = c ? m.bld_focus_class_c() : lane.label;
   const [back, setBack] = useState(false);
   useEffect(() => {
     try {
@@ -59,13 +62,13 @@ export default function LaneFocus({
     }
   }, []);
   return (
-    <section {...stylex.props(s.focus)} aria-label={`What you clicked: ${label}`}>
+    <section {...stylex.props(s.focus)} aria-label={m.bld_focus_aria({ label })}>
       <div {...stylex.props(s.focusK)}>
-        <span>What you clicked</span>
+        <span>{m.bld_focus()}</span>
         <span {...stylex.props(s.focusLinks)}>
           {back ? (
             <button type="button" onClick={() => history.back()} {...stylex.props(s.focusA)}>
-              ← Back
+              ← {m.bld_back()}
             </button>
           ) : null}
           <a
@@ -77,29 +80,22 @@ export default function LaneFocus({
             }}
             {...stylex.props(s.focusA)}
           >
-            Show every record type
+            {m.bld_focus_all()}
           </a>
         </span>
       </div>
       <p {...stylex.props(s.focusP)}>
-        <b {...stylex.props(s.focusB)}>
-          {label}: {count(n)}
-        </b>{" "}
-        at this building in the twelve months to {monthLong(end)}
-        {lane.total != null && !c ? <>, {count(lane.total)} since 2010</> : null}.
+        {rich((lane.total != null && !c ? m.bld_focus_line_total : m.bld_focus_line)({ head: slot(0), month: monthLong(end), total: count(lane.total ?? 0) }),
+          <b {...stylex.props(s.focusB)}>{label}: {count(n)}</b>)}
         {openHere ? (
           <>
             {" "}
-            The ones still open are listed by name under{" "}
-            <a href="#still-open" {...stylex.props(s.focusA)}>
-              Still open
-            </a>
-            .
+            {rich(m.bld_focus_open({ link: slot(0) }), <a href="#still-open" {...stylex.props(s.focusA)}>{m.bld_still_open()}</a>)}
           </>
         ) : null}
       </p>
       {months.length ? (
-        <ol {...stylex.props(s.focusMonths)} aria-label="By month, newest first">
+        <ol {...stylex.props(s.focusMonths)} aria-label={m.bld_focus_months()}>
           {months.map(([m, x]) => (
             <li key={m} {...stylex.props(s.focusMonth)}>
               <span>{monthShort(m)}</span>
@@ -110,15 +106,15 @@ export default function LaneFocus({
       ) : null}
       {recs?.rows.length ? (
         <>
-          <ol {...stylex.props(s.recs)} aria-label={`${label}, newest first`}>
+          <ol {...stylex.props(s.recs)} aria-label={m.bld_focus_newest({ label })}>
             {(all ? recs.rows : recs.rows.slice(0, SHOWN)).map((raw) => ({ ...raw, detail: tidy(raw.detail), type: tidy(raw.type), status: tidy(raw.status) })).map((r, i) => (
               <li key={`${r.id ?? ""}-${r.date}-${i}`} {...stylex.props(s.rec)}>
                 <span {...stylex.props(s.recDate)}>{day(r.date)}</span>
                 <span {...stylex.props(s.recBody)}>
-                  {r.detail ?? r.type ?? "Record"}
+                  {r.detail ?? r.type ?? m.bld_focus_record()}
                   {r.amount != null ? <> · {usd(r.amount)}</> : null}
                   <span {...stylex.props(s.recDim)}>
-                    {[r.detail && r.type ? (lane.key === "hpdviol" ? `Class ${r.type}` : r.type) : null, r.status, r.apt ? `Apartment ${r.apt}` : null, r.id ? `#${r.id}` : null].filter(Boolean).join(" · ")}
+                    {[r.detail && r.type ? (lane.key === "hpdviol" ? m.bld_class_other({ c: r.type }) : r.type) : null, r.status, r.apt ? m.bld_where_apt({ apt: r.apt }) : null, r.id ? `#${r.id}` : null].filter(Boolean).join(" · ")}
                   </span>
                 </span>
               </li>
@@ -126,17 +122,19 @@ export default function LaneFocus({
           </ol>
           <p {...stylex.props(s.recFoot)}>
             {recs.rows.length > SHOWN && !all ? (
-              <button type="button" onClick={() => setAll(true)} {...stylex.props(s.focusA)}>Show all {count(recs.rows.length)}</button>
+              <button type="button" onClick={() => setAll(true)} {...stylex.props(s.focusA)}>{m.bld_focus_show_all({ n: count(recs.rows.length) })}</button>
             ) : null}
             <span>
-              {recs.total > recs.rows.length ? `The newest ${count(recs.rows.length)} of ${count(recs.total)}` : `All ${count(recs.total)}`} since {monthLong(monthOf(recs.from))}, from NYC Open Data.
+              {recs.total > recs.rows.length
+                ? m.bld_focus_newest_of({ n: count(recs.rows.length), total: count(recs.total), month: monthLong(monthOf(recs.from)) })
+                : m.bld_focus_all_since({ count: recs.total, n: count(recs.total), month: monthLong(monthOf(recs.from)) })}
             </span>
           </p>
         </>
       ) : recs ? (
-        <p {...stylex.props(s.recFoot)}>No named records on file since {monthLong(monthOf(recs.from))}.</p>
+        <p {...stylex.props(s.recFoot)}>{m.bld_focus_none({ month: monthLong(monthOf(recs.from)) })}</p>
       ) : recs === undefined ? (
-        <p {...stylex.props(s.recFoot)}>Reading the records…</p>
+        <p {...stylex.props(s.recFoot)}>{m.bld_focus_reading()}</p>
       ) : null}
     </section>
   );

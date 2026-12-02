@@ -1,5 +1,7 @@
 // The days the sun view offers (ADR 0023), in New York time. Small and dependency-free: the building
 // page holds this state before the 3D chunk loads.
+import { m } from "../../../../paraglide/messages.js";
+
 export type SunKey = "dec" | "mar" | "jun" | "today";
 export interface SunDayChoice {
   key: SunKey;
@@ -33,10 +35,10 @@ export function sunDays(now = new Date()): SunDayChoice[] {
   const today = nyToday(now),
     y = today.slice(0, 4);
   return [
-    { key: "today", label: "Today", note: "", day: today },
-    { key: "dec", label: "Dec 21", note: "shortest day", day: `${y}-12-21` },
-    { key: "mar", label: "Mar 20", note: "equinox", day: `${y}-03-20` },
-    { key: "jun", label: "Jun 21", note: "longest day", day: `${y}-06-21` },
+    { key: "today", label: m.bld_day_today(), note: "", day: today },
+    { key: "dec", label: m.bld_day_dec(), note: m.bld_day_dec_note(), day: `${y}-12-21` },
+    { key: "mar", label: m.bld_day_mar(), note: m.bld_day_mar_note(), day: `${y}-03-20` },
+    { key: "jun", label: m.bld_day_jun(), note: m.bld_day_jun_note(), day: `${y}-06-21` },
   ];
 }
 
@@ -69,17 +71,17 @@ export function sunLevel(top: number, ground: number, up: number): SunLevel {
   if (top >= up * 0.75) return ground >= up * 0.5 ? "sunny" : "upper";
   return "fair";
 }
-const VERDICT: Record<SunLevel, string> = {
-  sunny: "Sunny, even in winter.",
-  upper: "Sunny upstairs in winter, darker lower down.",
-  fair: "Fair winter sun.",
-  little: "Little direct sun in winter.",
-  none: "Almost no direct sun in winter.",
+const VERDICT: Record<SunLevel, () => string> = {
+  sunny: m.bld_sun_v_sunny,
+  upper: m.bld_sun_v_upper,
+  fair: m.bld_sun_v_fair,
+  little: m.bld_sun_v_little,
+  none: m.bld_sun_v_none,
 };
-export const sunVerdict = (top: number, ground: number, up: number): string => VERDICT[sunLevel(top, ground, up)];
+export const sunVerdict = (top: number, ground: number, up: number): string => VERDICT[sunLevel(top, ground, up)]();
 
 /** On a lot with several buildings, the hours are its sunniest wall on each floor: say so (QA-184). */
-export const acrossWords = (buildings: number) => (buildings > 1 ? `the sunniest wall of the lot's ${buildings} buildings` : "");
+export const acrossWords = (buildings: number) => (buildings > 1 ? m.bld_sun_across({ n: buildings }) : "");
 
 /**
  * What the planned buildings take, the one answer the page's Sunlight box and the 3D view's label both
@@ -95,13 +97,13 @@ export function planLoss(hours: readonly number[], kept: readonly number[]): { f
 }
 
 /** "the ground floor" or "floor 4", the same on the page and in the 3D view. */
-export const floorWords = (f: number) => (f === 1 ? "the ground floor" : `floor ${f}`);
+export const floorWords = (f: number) => (f === 1 ? m.bld_floor_ground() : m.bld_floor_n({ n: f }));
 
 /** Sun lost, said the same on the page and in the 3D view: "about 20 minutes", "about 1½ hours". */
 export function lossWords(h: number): string {
-  if (h < 0.75) return `about ${Math.max(10, Math.round((h * 60) / 10) * 10)} minutes`;
+  if (h < 0.75) return m.bld_loss_minutes({ n: Math.max(10, Math.round((h * 60) / 10) * 10) });
   const r = Math.round(h * 2) / 2;
-  return `about ${r % 1 ? `${Math.floor(r)}½` : r} ${r === 1 ? "hour" : "hours"}`;
+  return m.bld_sun_about_hours({ count: r, x: r % 1 ? `${Math.floor(r)}½` : String(r) });
 }
 
 /** DOB's own page for a job: BIS jobs (nine digits) have one; DOB NOW jobs are looked up on its public portal. */
@@ -122,7 +124,7 @@ export function daylightHours(up: number): string {
 /** "~7½ h", "<½ h", "none": hours of sun rounded to the half hour, short. */
 export function sunHoursShort(h: number): string {
   const r = Math.round(h * 2) / 2;
-  if (r <= 0) return h > 0 ? "<½ h" : "none";
+  if (r <= 0) return h > 0 ? "<½ h" : m.bld_sun_short_none();
   const whole = Math.floor(r);
   return `~${r % 1 ? `${whole || ""}½` : whole} h`;
 }
@@ -132,9 +134,9 @@ export function sunWhen(hours: number, pm: number | undefined, up: number): stri
   if (pm == null || hours < 0.5) return null;
   const share = pm / hours;
   // "All day" only within 45 minutes of sunrise to sunset; a balanced day shorter than that says nothing.
-  if (hours >= up - 0.75) return "all day";
-  if (share >= 0.6) return "mostly afternoon";
-  if (share <= 0.4) return "mostly morning";
+  if (hours >= up - 0.75) return m.bld_sun_all_day();
+  if (share >= 0.6) return m.bld_sun_afternoon();
+  if (share <= 0.4) return m.bld_sun_morning();
   return null;
 }
 
@@ -146,12 +148,12 @@ export function winterSunLine(b: { hours: number[]; pm?: number[]; up: number })
   const n = b.hours.length;
   const top = b.hours[n - 1] ?? 0,
     ground = b.hours[0] ?? 0;
-  if (top < 0.25) return "almost none";
+  if (top < 0.25) return m.bld_sun_almost_none();
   // When the sun comes sits next to the floor it describes, not at the end where it reads as the whole building's.
   const when = sunWhen(top, b.pm?.[n - 1], b.up);
   const tail = when ? `, ${when}` : "";
   if (n <= 1) return `${sunHoursShort(top)}${tail}`;
   // "Every floor" only when the two round the same, so it never contradicts the floor bars.
-  if (sunHoursShort(top) === sunHoursShort(ground)) return `${sunHoursShort(top)} every floor${tail}`;
-  return `${sunHoursShort(top)} top floor${tail} · ${sunHoursShort(ground)} ground`;
+  if (sunHoursShort(top) === sunHoursShort(ground)) return m.bld_sun_line_every({ h: sunHoursShort(top), when: tail });
+  return m.bld_sun_line_floors({ top: sunHoursShort(top), when: tail, ground: sunHoursShort(ground) });
 }
