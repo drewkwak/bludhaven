@@ -77,7 +77,7 @@ export function Dossier(p: DossierProps) {
   );
 }
 
-function DossierBody({ boot, r, fr, places, sel, selIndex, search, nav, onSelect, focus, inside, onFocus, linked, ranked, mix, setFile, eventFrame, withFrame, podium = 0, finding }: {
+function DossierBody({ boot, r, fr, places, sel, selIndex, search, nav, onSelect, focus, inside, onFocus, linked, ranked, mix, setFile, eventFrame, withFrame, podium = 0, finding, pending }: {
   boot: Boot; r: Resolved; fr: Frame | undefined; places: Places | undefined; sel: { kind: string; id: string } | undefined;
   selIndex: number; search: ViewSearch; nav: Nav; onSelect: (id: string) => void;
   focus?: Focus; inside?: Set<string>; onFocus: (f: string | undefined) => void; linked: Linked;
@@ -85,6 +85,8 @@ function DossierBody({ boot, r, fr, places, sel, selIndex, search, nav, onSelect
   /** Each ranked place's census mix, when the question asked who lives there. */
   mix?: Record<string, string>;
   setFile?: SetFile; stepTracts?: Set<string>; eventFrame?: EventFrame;
+  /** The name of a dataset asked about whose counts are still loading: its answer is on its way. */
+  pending?: string;
   /** A second dataset asked with rent ("rent and crime in Bushwick"): its own answer beside rent's. */
   withFrame?: EventFrame;
   /** How many of the ranked rows an Ask answer above already shows; the list starts after them. */
@@ -112,6 +114,9 @@ function DossierBody({ boot, r, fr, places, sel, selIndex, search, nav, onSelect
   if (sel && fr && selIndex >= 0) return <AreaDossier {...{ boot, r, fr, places, id: sel.id, selIndex, nav, baseYear: boot.datasets.rent?.base_year, tractEntry: boot.datasets.rent?.cubes[LEVEL_CUBES.tract!], ev: lead }} />;
   // "Who lives in Astoria": People here leads, and rent folds away under it (QA-175).
   const asksPeople = focus?.kind === "nta" && !!search.q && CENSUS_RE.test(search.q) && !search.query;
+  // A dataset asked about and still loading: its answer is on its way, so the panel waits for it
+  // rather than showing the place's rent in the meantime (no rent fallback).
+  if (pending && !eventFrame && !sel) return <>{top}<Skeleton kind={pending} id={focus?.name ?? "New York City"} /></>;
   if (focus && inside && fr && places && r.info.level === "tract")
     return <>{top}{eventFrame ? <EventLead ev={eventFrame} inside={inside} places={places} focusName={focus.name} onSelect={onSelect} linked={linked} ranked={!!top} noCount={finding} pinned={pinned} typical={focus.kind === "nta" ? { ids: focus.ids, boot } : undefined} /> : null}{withFrame && !eventFrame ? <EventLead ev={withFrame} inside={inside} places={places} focusName={focus.name} onSelect={onSelect} linked={linked} typical={focus.kind === "nta" ? { ids: focus.ids, boot } : undefined} /> : null}{asksPeople ? <People boot={boot} level="nta" id={focus.ids.join("+")} /> : null}<RentBelow on={!search.layers.includes("rent") || asksPeople} where={focus.name}><Suspense fallback={null}><FocusDossier boot={boot} rent={boot.datasets.rent!} {...{ r, fr, places, focus, inside, search, nav, onSelect, onFocus: (f: string) => onFocus(f), linked }} /></Suspense></RentBelow></>;
   if (search.focus && (!fr || !places)) return <Skeleton kind="Neighborhood" id={search.focus.split(":")[1] ?? ""} />;
