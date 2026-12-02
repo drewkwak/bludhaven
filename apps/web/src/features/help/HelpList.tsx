@@ -17,7 +17,9 @@ import { CITY_LIST, day, KindChips, useHelpPoints, usePickedPlace } from "./Help
 import { useHelpKinds } from "./kinds";
 import { pickRestroomAt, usePickedRestroom } from "./store";
 import { locateMe, meLabel, useMe } from "../../lib/myLocation";
-import { localHref } from "../../lib/i18n";
+import { intlLocale, localHref } from "../../lib/i18n";
+import { Rich } from "../../lib/rich";
+import { m as msg } from "../../paraglide/messages.js";
 
 const MIDTOWN: [number, number] = [-73.9857, 40.7484];
 /** Metres: a place this close is already in view at the zoom a question opens on. */
@@ -99,6 +101,7 @@ export default function HelpList({
   };
   // A tapped place opens here, above the list, rather than in a card over the map.
   const card = usePickedPlace(boot);
+  const agencies = help ? [...new Set(help.srcs.map((x) => x.agency))].join(", ") : "";
   const cardRef = useRef<HTMLElement>(null);
   // A dot tapped on the map brings its details into view in the panel (or the sheet on a phone).
   useEffect(() => {
@@ -111,35 +114,35 @@ export default function HelpList({
           <div {...stylex.props(s.row)}>
             <h3 {...stylex.props(s.pName)}>{card.name}</h3>
             <button type="button" onClick={() => pickRestroomAt(null)} {...stylex.props(s.close)}>
-              Close
+              {msg.side_close()}
             </button>
           </div>
           {card.body}
         </section>
       ) : null}
       <div {...stylex.props(s.box)}>
-        <span {...stylex.props(s.kick)}>Free help</span>
+        <span {...stylex.props(s.kick)}>{msg.side_help_title()}</span>
         <span {...stylex.props(s.name)}>
           {failed
-            ? "The lists didn't load"
+            ? msg.side_help_failed_short()
             : !points
-              ? "Loading…"
-              : `${open.toLocaleString("en-US")} open now, of ${shown.length.toLocaleString("en-US")}`}
+              ? msg.side_loading()
+              : msg.side_help_open_of({ open: open.toLocaleString(intlLocale()), total: shown.length.toLocaleString(intlLocale()) })}
         </span>
         {points ? <KindChips points={points} /> : null}
         {kiosks ? (
           <span {...stylex.props(s.kick)}>
-            Small dots: {kiosks.toLocaleString("en-US")} LinkNYC kiosks (Wi-Fi, calls, charging)
+            {msg.side_help_kiosks({ n: kiosks.toLocaleString(intlLocale()) })}
           </span>
         ) : null}
       </div>
       {near.length || points ? (
         <div {...stylex.props(s.wrap)}>
           <div {...stylex.props(s.row)}>
-            <h3 {...stylex.props(s.h)}>Nearest to {mine ? "you" : placeName ?? (at ? "the middle of the map" : "Midtown")}</h3>
+            <h3 {...stylex.props(s.h)}>{mine ? msg.side_near_you() : placeName ? msg.side_near_place({ place: placeName }) : at ? msg.side_near_middle() : msg.side_near_midtown()}</h3>
             {mine ? (
               <button type="button" onClick={() => setMapMiddle(true)} {...stylex.props(s.close)}>
-                Use map
+                {msg.side_help_use_map()}
               </button>
             ) : (
               <button type="button" onClick={nearMe} disabled={me.status === "asking"} aria-live="polite" {...stylex.props(s.me)}>
@@ -161,7 +164,7 @@ export default function HelpList({
               </ul>
             </section>
           ))}
-          {near.length ? null : <p {...stylex.props(s.kick)}>None of these nearby.</p>}
+          {near.length ? null : <p {...stylex.props(s.kick)}>{msg.side_help_none_near()}</p>}
           <ul {...stylex.props(s.list)}>
             {near.map(({ p, m }) => (
               <li key={p.id}>
@@ -196,19 +199,16 @@ export default function HelpList({
           </ul>
         </div>
       ) : null}
-      {points ? (
+      {points && (help || rr) ? (
         <p {...stylex.props(s.note)}>
-          {help ? `City lists: ${[...new Set(help.srcs.map((x) => x.agency))].join(", ")}` : null}
-          {help && rr ? "; " : null}
-          {rr ? (
-            <>
-              <a href={localHref(CITY_LIST)} target="_blank" rel="noopener" {...stylex.props(s.a)}>
-                restrooms
-              </a>
-              , {day(rr.as_of)}
-            </>
-          ) : null}
-          . Hours as posted.
+          <Rich
+            parts={
+              help && rr ? msg.side_help_src_both.parts({ agencies, date: day(rr.as_of) })
+                : help ? msg.side_help_src_lists({ agencies })
+                  : msg.side_help_src_rr.parts({ date: day(rr!.as_of) })
+            }
+            tags={{ a: (c) => <a href={localHref(CITY_LIST)} target="_blank" rel="noopener" {...stylex.props(s.a)}>{c}</a> }}
+          />
         </p>
       ) : null}
     </>

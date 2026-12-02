@@ -23,7 +23,8 @@ import { pickRestroomAt, usePickedRestroom } from "./store";
 import { toggleHelpKind, setHelpKinds, useHelpKinds } from "./kinds";
 import { MapCard } from "../shell/MapCard";
 import { Docked } from "../shell/KeyDock";
-import { localHref } from "../../lib/i18n";
+import { intlLocale, localHref } from "../../lib/i18n";
+import { m as msg } from "../../paraglide/messages.js";
 
 /** The map calls this module needs (features/viewer/Stage passes its RentMap). */
 export interface RestroomMap {
@@ -97,14 +98,14 @@ export function KindChips({ points }: { points: readonly HelpPoint[] | null }) {
   }, [points]);
   const all = kinds.size === HELP_KINDS.length;
   return (
-    <div role="group" aria-label="Kinds of help" {...stylex.props(k.chips)}>
+    <div role="group" aria-label={msg.side_help_kinds()} {...stylex.props(k.chips)}>
       <button
         type="button"
         aria-pressed={all}
         onClick={() => setHelpKinds(HELP_KINDS.map((_, i) => i))}
         {...stylex.props(k.chip, all && k.chipOn)}
       >
-        All
+        {msg.side_all()}
       </button>
       {HELP_KINDS.map((kind, i) => {
         // A kind with no places yet (its list isn't published) isn't offered.
@@ -128,7 +129,7 @@ export function KindChips({ points }: { points: readonly HelpPoint[] | null }) {
               }}
             />
             {HELP_LABEL[kind]}
-            <span {...stylex.props(k.n)}>{counts[i]!.toLocaleString("en-US")}</span>
+            <span {...stylex.props(k.n)}>{counts[i]!.toLocaleString(intlLocale())}</span>
           </button>
         );
       })}
@@ -137,7 +138,7 @@ export function KindChips({ points }: { points: readonly HelpPoint[] | null }) {
 }
 
 export const day = (iso: string) =>
-  new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", {
+  new Date(`${iso}T12:00:00Z`).toLocaleDateString(intlLocale(), {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -164,25 +165,25 @@ export function usePickedPlace(boot: Boot): { label: string; name: string; body:
       rel="noopener"
       {...stylex.props(k.a)}
     >
-      Walking directions
+      {msg.side_help_walk()}
     </a>
   );
   if (room && now) {
     const w = wallOf(now);
     const st = openState(room, w);
     return {
-      label: `Restroom at ${room[2]}`,
+      label: msg.side_help_restroom_at({ name: room[2] }),
       name: room[2],
       body: (
         <div {...stylex.props(k.card)}>
           <p {...stylex.props(k.sub)}>{[RESTROOM_KINDS[room[3]], room[4]].filter(Boolean).join(" · ")}</p>
           <p {...stylex.props(k.state, STATE[toneOf(st)])}>{stateText(st, w)}</p>
           <dl {...stylex.props(k.facts)}>
-            <dt {...stylex.props(k.dt)}>Today</dt>
-            <dd {...stylex.props(k.dd)}>{todayText(room, w) ?? "Not listed"}</dd>
+            <dt {...stylex.props(k.dt)}>{msg.side_help_today()}</dt>
+            <dd {...stylex.props(k.dd)}>{todayText(room, w) ?? msg.side_help_not_listed()}</dd>
             {!room[7] && room[8] ? (
               <>
-                <dt {...stylex.props(k.dt)}>Posted</dt>
+                <dt {...stylex.props(k.dt)}>{msg.side_help_posted()}</dt>
                 <dd {...stylex.props(k.dd)}>{room[8]}</dd>
               </>
             ) : null}
@@ -190,14 +191,14 @@ export function usePickedPlace(boot: Boot): { label: string; name: string; body:
               <span aria-hidden="true" {...stylex.props(k.icon)}>
                 {"\u267F\uFE0E"}
               </span>
-              Wheelchair
+              {msg.side_help_wheelchair()}
             </dt>
             <dd {...stylex.props(k.dd)}>{accessText(room)}</dd>
-            <dt {...stylex.props(k.dt)}>Changing table</dt>
+            <dt {...stylex.props(k.dt)}>{msg.side_help_changing()}</dt>
             <dd {...stylex.props(k.dd)}>{changingText(room)}</dd>
             {room[12] ? (
               <>
-                <dt {...stylex.props(k.dt)}>Note</dt>
+                <dt {...stylex.props(k.dt)}>{msg.side_help_note()}</dt>
                 <dd {...stylex.props(k.dd)}>{room[12]}</dd>
               </>
             ) : null}
@@ -224,28 +225,28 @@ export function usePickedPlace(boot: Boot): { label: string; name: string; body:
                 const today = dayIntervals(sc, at);
                 return (
                   <Fragment key={i}>
-                    <dt {...stylex.props(k.dt)}>{sc.what ? `${sc.what} today` : "Today"}</dt>
+                    <dt {...stylex.props(k.dt)}>{sc.what ? msg.side_help_what_today({ what: sc.what }) : msg.side_help_today()}</dt>
                     <dd {...stylex.props(k.dd)}>
-                      {today.length ? today.map(([o, c]) => span(o, c)).join(", ") : "Closed today"}
+                      {today.length ? today.map(([o, c]) => span(o, c)).join(", ") : msg.side_help_closed_today()}
                     </dd>
                   </Fragment>
                 );
               })}
             {place[9] ? (
               <>
-                <dt {...stylex.props(k.dt)}>Posted</dt>
+                <dt {...stylex.props(k.dt)}>{msg.side_help_posted()}</dt>
                 <dd {...stylex.props(k.dd)}>{place[9]}</dd>
               </>
             ) : null}
             {place[5] ? (
               <>
-                <dt {...stylex.props(k.dt)}>Address</dt>
+                <dt {...stylex.props(k.dt)}>{msg.side_help_address()}</dt>
                 <dd {...stylex.props(k.dd)}>{place[5]}</dd>
               </>
             ) : null}
             {place[6] ? (
               <>
-                <dt {...stylex.props(k.dt)}>Phone</dt>
+                <dt {...stylex.props(k.dt)}>{msg.side_help_phone()}</dt>
                 <dd {...stylex.props(k.dd)}>
                   <a href={localHref(`tel:${place[6].replace(/[^\d]/g, "")}`)} {...stylex.props(k.a)}>
                     {place[6]}
@@ -255,11 +256,11 @@ export function usePickedPlace(boot: Boot): { label: string; name: string; body:
             ) : null}
             {place[10] ? (
               <>
-                <dt {...stylex.props(k.dt)}>Offers</dt>
+                <dt {...stylex.props(k.dt)}>{msg.side_help_offers()}</dt>
                 <dd {...stylex.props(k.dd)}>{place[10]}</dd>
               </>
             ) : null}
-            <dt {...stylex.props(k.dt)}>Source</dt>
+            <dt {...stylex.props(k.dt)}>{msg.side_help_source()}</dt>
             <dd {...stylex.props(k.dd)}>
               <a href={localHref(help.srcs[place[12]]?.url)} target="_blank" rel="noopener" {...stylex.props(k.a)}>
                 {help.srcs[place[12]]?.name}
@@ -269,7 +270,7 @@ export function usePickedPlace(boot: Boot): { label: string; name: string; body:
           </dl>
           {place[7] ? (
             <a href={localHref(place[7])} target="_blank" rel="noopener" {...stylex.props(k.a)}>
-              Website
+              {msg.side_help_website()}
             </a>
           ) : null}
           {walk(place[1], place[0])}
@@ -327,21 +328,21 @@ export function Help({
       {/* With the layer on alone the side panel (HelpList) is the key, so the map stays clear. */}
       {keyless ? null : (
         <Docked>
-          <aside aria-label="Free help" {...stylex.props(k.key, !!shown && k.keyBehind)}>
+          <aside aria-label={msg.side_help_title()} {...stylex.props(k.key, !!shown && k.keyBehind)}>
             <div {...stylex.props(k.head)}>
-              <span {...stylex.props(k.title)}>Free help</span>
-              {points ? <span {...stylex.props(k.n)}>{open.toLocaleString("en-US")} open now</span> : null}
+              <span {...stylex.props(k.title)}>{msg.side_help_title()}</span>
+              {points ? <span {...stylex.props(k.n)}>{msg.side_help_open_now({ n: open.toLocaleString(intlLocale()) })}</span> : null}
             </div>
             {failed ? (
-              <p {...stylex.props(k.note)}>The lists didn't load. Try again in a minute.</p>
+              <p {...stylex.props(k.note)}>{msg.side_help_failed()}</p>
             ) : !points ? (
-              <p {...stylex.props(k.note)}>Loading…</p>
+              <p {...stylex.props(k.note)}>{msg.side_loading()}</p>
             ) : (
               <>
                 <div {...stylex.props(k.wide)}>
                   <KindChips points={points} />
                 </div>
-                <p {...stylex.props(k.note, k.noteKey)}>Ring: closed now. Hours as posted.</p>
+                <p {...stylex.props(k.note, k.noteKey)}>{msg.side_help_ring()}</p>
               </>
             )}
           </aside>
