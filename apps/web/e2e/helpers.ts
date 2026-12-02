@@ -76,6 +76,13 @@ export async function mapReady(page: Page) {
 
 export const commandLine = (page: Page) => page.getByRole("combobox", { name: "Ask about any place or dataset" });
 
+/** The Answer card opens once the search has read the question and handed it to Ask. That reading
+ * loads parts of the app on first use, and on a busy CI runner (software WebGL drawing the map on
+ * the same cores) it has taken over 15 seconds; the card did open, just late. */
+export async function answerOpens(page: Page) {
+  await expect(page.getByRole("region", { name: "Answer" })).toBeVisible({ timeout: 30_000 });
+}
+
 /** Masks for text that changes from run to run (the times casefile steps were taken). */
 export const volatile = (page: Page) => [page.getByRole("navigation", { name: "Layers" })];
 

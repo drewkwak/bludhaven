@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { expect, test, type Page } from "@playwright/test";
-import { commandLine, mapReady, open, quiet } from "./helpers";
+import { answerOpens, commandLine, mapReady, open, quiet } from "./helpers";
 import { LOT } from "./fixture/lot";
 
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
@@ -59,7 +59,7 @@ test.describe("axe", () => {
     // Not a question ask.e2e.ts asks: Ask caches answers, and that test expects a fresh one.
     await commandLine(page).fill("restaurant inspections in queens");
     await page.getByRole("button", { name: /^Ask/ }).click();
-    await expect(page.getByRole("region", { name: "Answer" })).toBeVisible();
+    await answerOpens(page);
     await quiet(page);
     expect(await axe(page)).toEqual([]);
   });

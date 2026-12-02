@@ -2,7 +2,7 @@
 // After every step the URL, the command line, the chips and the side panel must describe the same
 // question, and nothing from an earlier question may linger (lib/viewState: one source of truth).
 import { expect, test, type Page } from "@playwright/test";
-import { commandLine, mapReady, offline, open, quiet } from "./helpers";
+import { answerOpens, commandLine, mapReady, offline, open, quiet } from "./helpers";
 
 const dossier = (page: Page) => page.getByRole("complementary", { name: "Dossier" });
 const chips = (page: Page) => page.getByRole("group", { name: "The question, as chips" });
@@ -83,7 +83,7 @@ test("a late Ask answer never replaces a newer search", async ({ page }) => {
   });
   await commandLine(page).fill("film permits in brooklyn");
   await page.getByRole("button", { name: /^Ask/ }).click();
-  await expect(page.getByRole("region", { name: "Answer" })).toBeVisible();
+  await answerOpens(page);
   // The question owns the view at once: the old view is gone while it is asked.
   await expect.poll(() => params(page).get("q")).toBe("film permits in brooklyn");
 
@@ -103,14 +103,14 @@ test("Back to a question Ask answered brings its card back with its view", async
   await open(page, "/?explore=1");
   await commandLine(page).fill("film permits in brooklyn");
   await page.getByRole("button", { name: /^Ask/ }).click();
-  await expect(page.getByRole("region", { name: "Answer" })).toBeVisible();
+  await answerOpens(page);
   await expect(page).toHaveURL(/layers=dob/);
   await search(page, "rent in astoria");
   await expect(page.getByRole("region", { name: "Answer" })).toBeHidden();
   await page.goBack();
   await expect.poll(() => params(page).get("q")).toBe("film permits in brooklyn");
   await expect(page).toHaveURL(/layers=dob/);
-  await expect(page.getByRole("region", { name: "Answer" })).toBeVisible();
+  await answerOpens(page);
   await expect(commandLine(page)).toHaveValue("film permits in brooklyn");
 });
 
