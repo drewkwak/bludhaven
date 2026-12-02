@@ -951,6 +951,85 @@
   "tpl_compare_times": "{hi} tiene unas {times} veces la tasa de {words} de {lo}, por {per}",
   "tpl_compare_within": "en {on}, la diferencia entre ellos es menor al 25%",
   "tpl_compare_within_default": "crimen, infracciones del código de vivienda y ratas",
+  "tpl_help_call_ahead": "{state} · llama antes",
+  "tpl_help_heat_only": "{state} · solo en emergencias de calor",
+  "tpl_help_other": "Otro",
+  "tpl_help_restroom": "Baño · {kind}",
+  "tpl_hours_24": "24 horas",
+  "tpl_hours_always": "Abierto 24 horas",
+  "tpl_hours_closed": "Cerrado ahora",
+  "tpl_hours_closed_today": "Cerrado hoy",
+  "tpl_hours_listed_closed": "Cerrado según la ciudad",
+  "tpl_hours_not_given": "Horario no indicado",
+  "tpl_hours_not_listed": "No indicado",
+  "tpl_hours_open_dusk": "Abierto ahora · hasta el anochecer",
+  "tpl_hours_open_until": "Abierto ahora · hasta {time}",
+  "tpl_hours_open_what_until": "Abierto ahora ({what}) · hasta {time}",
+  "tpl_hours_opens": "Cerrado ahora · abre a las {time}",
+  "tpl_hours_opens_date": "Cerrado ahora · abre el {day} {date} de {month} a las {time}",
+  "tpl_hours_opens_day": "Cerrado ahora · abre el {day} a las {time}",
+  "tpl_hours_past_posted": "Fuera del horario publicado · puede abrir en temporada",
+  "tpl_hours_seasonal": "De temporada · puede estar cerrado en invierno",
+  "tpl_hours_to_dusk": "{time}–anochecer",
+  "tpl_hours_unclear": "Horario poco claro",
+  "tpl_measures_adverb": [
+    {
+      "declarations": [
+        "input s"
+      ],
+      "selectors": [
+        "s"
+      ],
+      "match": {
+        "s=slight": "con una relación leve",
+        "s=moderate": "con una relación moderada",
+        "s=strong": "con una relación fuerte",
+        "s=*": "con una relación muy fuerte"
+      }
+    }
+  ],
+  "tpl_measures_city_none": "cero, frente a la tasa de la ciudad",
+  "tpl_measures_city_same": "igual que la ciudad",
+  "tpl_measures_city_times": "{times}× la ciudad",
+  "tpl_measures_city_under": "menos de 0.1× la ciudad",
+  "tpl_measures_few_tracts": "{place} tiene muy pocos sectores censales con ambos datos para compararlos.",
+  "tpl_measures_link_down": "En {n} sectores censales, los que tienen más {a} suelen tener menos {b}, {adv}.",
+  "tpl_measures_link_up": "En {n} sectores censales, los que tienen más {a} también suelen tener más {b}, {adv}.",
+  "tpl_measures_maybe_down": "Los sectores censales con más {a} suelen tener menos {b}, pero con {n} sectores censales podría ser casualidad.",
+  "tpl_measures_maybe_up": "Los sectores censales con más {a} también suelen tener más {b}, pero con {n} sectores censales podría ser casualidad.",
+  "tpl_measures_moved_down": "bajó alrededor de un {pct}%",
+  "tpl_measures_moved_few": "muy pocos años para saber",
+  "tpl_measures_moved_level": "se mantuvo más o menos igual",
+  "tpl_measures_moved_times": "se multiplicó por cerca de {times}",
+  "tpl_measures_moved_up": "subió alrededor de un {pct}%",
+  "tpl_measures_none": "En {n} sectores censales, los que tienen más {a} no tienen claramente más ni menos {b}.",
+  "tpl_measures_strength": [
+    {
+      "declarations": [
+        "input s"
+      ],
+      "selectors": [
+        "s"
+      ],
+      "match": {
+        "s=slight": "leve",
+        "s=moderate": "moderada",
+        "s=strong": "fuerte",
+        "s=*": "muy fuerte"
+      }
+    }
+  ],
+  "tpl_measures_tag_few": "Datos insuficientes",
+  "tpl_measures_tag_maybe": "Quizás en los mismos sectores",
+  "tpl_measures_tag_none": "Sin patrón claro",
+  "tpl_measures_tag_often": "A menudo en los mismos sectores (relación {s})",
+  "tpl_measures_tag_rarely": "Rara vez en los mismos sectores (relación {s})",
+  "tpl_measures_thin_almost": "{label}: aquí hay muy pocos registros y muy dispersos. {zeros} de los {tracts} sectores censales de {place} tuvieron casi cero en {years} años ({total} en total). Son muy pocos datos para comparar sector por sector con {other}.",
+  "tpl_measures_thin_none": "{label}: aquí hay muy pocos registros y muy dispersos. {zeros} de los {tracts} sectores censales de {place} tuvieron cero en {years} años ({total} en total). Son muy pocos datos para comparar sector por sector con {other}.",
+  "tpl_measures_thin_total": "{label}: solo {total} en {place} en {years} años. Son muy pocos datos para comparar con {other}.",
+  "tpl_measures_wide_down": "En {name} en general, los sectores censales con más {a} suelen tener menos {b}, {adv}.",
+  "tpl_measures_wide_none": "En {name} en general no hay un patrón claro.",
+  "tpl_measures_wide_up": "En {name} en general, los sectores censales con más {a} también suelen tener más {b}, {adv}.",
   "tpl_next_borough": [
     {
       "declarations": [
@@ -1054,5 +1133,120 @@
   "tpl_place_words_rats": "inspecciones que encontraron ratas",
   "tpl_place_words_rent": "renta mediana",
   "tpl_place_words_reports": "reportes de {what}",
-  "tpl_place_words_shootings": "tiroteos"
+  "tpl_place_words_shootings": "tiroteos",
+  "tpl_season_cheapest_across": "{lo} es el mes más barato para rentar en {where} en general: las rentas anunciadas son cerca de un {pct}% más bajas que en {hi}, el mes más caro.",
+  "tpl_season_cheapest_in": "{lo} es el mes más barato para rentar en {where}: las rentas anunciadas son cerca de un {pct}% más bajas que en {hi}, el mes más caro.",
+  "tpl_season_cheapest_winter": "{lo} es el mes más barato para rentar en {where}: las rentas anunciadas en enero y febrero son cerca de un {pct}% más bajas que en julio y agosto.",
+  "tpl_season_winter_above": "En {where}, el invierno no siempre sale más barato: las rentas anunciadas en enero y febrero son cerca de un {pct}% más altas que en julio y agosto.",
+  "tpl_season_winter_level": "En {where}, el invierno no siempre sale más barato: las rentas anunciadas en enero y febrero son más o menos iguales a las de julio y agosto.",
+  "tpl_standout_boro_of": [
+    {
+      "declarations": [
+        "input boro"
+      ],
+      "selectors": [
+        "boro"
+      ],
+      "match": {
+        "boro=Bronx": "del Bronx",
+        "boro=*": "de {boro}"
+      }
+    }
+  ],
+  "tpl_standout_built_before": "construidos antes de {year}",
+  "tpl_standout_built_between": "construidos entre {from} y {to}",
+  "tpl_standout_built_since": "construidos en {year} o después",
+  "tpl_standout_facts": "{n} en {year} · {rate} por cada 1,000 viviendas, condado {peer}",
+  "tpl_standout_fewest": "Entre los {of} {many} {boro} con menos {what} por vivienda: una tasa {times} veces menor que la del condado.",
+  "tpl_standout_like": [
+    {
+      "declarations": [
+        "input boro"
+      ],
+      "selectors": [
+        "boro"
+      ],
+      "match": {
+        "boro=Bronx": "edificios parecidos del Bronx",
+        "boro=*": "edificios parecidos de {boro}"
+      }
+    }
+  ],
+  "tpl_standout_like_peer": [
+    {
+      "declarations": [
+        "input boro",
+        "input peer"
+      ],
+      "selectors": [
+        "boro"
+      ],
+      "match": {
+        "boro=Bronx": "edificios del Bronx {peer}",
+        "boro=*": "edificios de {boro} {peer}"
+      }
+    }
+  ],
+  "tpl_standout_lot_facts": "{n} en {year} · {rate} por cada 1,000 viviendas, edificios parecidos {peer}",
+  "tpl_standout_lot_rank": [
+    {
+      "declarations": [
+        "input rank",
+        "input what",
+        "input of",
+        "input like",
+        "input times"
+      ],
+      "selectors": [
+        "rank"
+      ],
+      "match": {
+        "rank=1": "La tasa más alta de {what} entre los {of} {like}, {times} veces la del grupo.",
+        "rank=2": "La segunda tasa más alta de {what} entre los {of} {like}, {times} veces la del grupo.",
+        "rank=3": "La tercera tasa más alta de {what} entre los {of} {like}, {times} veces la del grupo.",
+        "rank=4": "La cuarta tasa más alta de {what} entre los {of} {like}, {times} veces la del grupo.",
+        "rank=*": "La quinta tasa más alta de {what} entre los {of} {like}, {times} veces la del grupo."
+      }
+    }
+  ],
+  "tpl_standout_lot_times": "{times} veces la tasa de {what} de los {like}, más alta que la del {pct}% de los edificios de la ciudad.",
+  "tpl_standout_many_nta": "barrios",
+  "tpl_standout_many_tract": "sectores censales",
+  "tpl_standout_many_zip": "códigos postales",
+  "tpl_standout_rank": [
+    {
+      "declarations": [
+        "input rank",
+        "input what",
+        "input boro",
+        "input of",
+        "input many",
+        "input times"
+      ],
+      "selectors": [
+        "rank"
+      ],
+      "match": {
+        "rank=1": "La tasa más alta de {what} entre los {of} {many} {boro}, {times} veces la del condado.",
+        "rank=2": "La segunda tasa más alta de {what} entre los {of} {many} {boro}, {times} veces la del condado.",
+        "rank=3": "La tercera tasa más alta de {what} entre los {of} {many} {boro}, {times} veces la del condado.",
+        "rank=4": "La cuarta tasa más alta de {what} entre los {of} {many} {boro}, {times} veces la del condado.",
+        "rank=*": "La quinta tasa más alta de {what} entre los {of} {many} {boro}, {times} veces la del condado."
+      }
+    }
+  ],
+  "tpl_standout_size_band": "de {lo} a {hi} viviendas",
+  "tpl_standout_size_open": "de {lo} viviendas o más",
+  "tpl_standout_times": "{times} veces la tasa de {what} {boro}, más alta que en el {pct}% de los {many} de la ciudad.",
+  "tpl_time_midnight": "12 AM",
+  "tpl_time_noon": "12 PM",
+  "tpl_ways_legal_eviction": "Si te quieren desalojar: llama al 311 y pide la Línea de Ayuda para Inquilinos (Tenant Helpline)",
+  "tpl_ways_legal_fjc": "Los puntos son Family Justice Centers, para casos de violencia doméstica y de género",
+  "tpl_ways_legal_title": "Abogados gratis",
+  "tpl_ways_shelter_311": "Desde cualquier lugar, a cualquier hora: llama al 311. Los puntos son solo centros de acogida",
+  "tpl_ways_shelter_couples": "Parejas sin hijos: AFIC, 400-430 E 30th St, Manhattan",
+  "tpl_ways_shelter_families": "Familias con niños: PATH, 151 E 151st St, Bronx. Abierto 24 horas",
+  "tpl_ways_shelter_men": "Hombres solos: 400-430 E 30th St, Manhattan. Abierto 24 horas",
+  "tpl_ways_shelter_title": "Albergue: adónde ir esta noche",
+  "tpl_ways_shelter_women": "Mujeres solas: Franklin Shelter, 1122 Franklin Ave, Bronx. Abierto 24 horas"
 }
