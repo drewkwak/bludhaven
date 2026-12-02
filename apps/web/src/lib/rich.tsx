@@ -2,16 +2,38 @@
 // so a translation can move them, and is never glued from pieces. The message marks spans as
 // {#b}…{/b} or {#a}…{/a}; the page decides how each tag draws.
 import { Fragment, type ReactNode } from "react";
-import type { MessagePart } from "../paraglide/runtime.js";
+import type { MessageMetadata, MessagePart } from "../paraglide/runtime.js";
 
-export type Tags = Record<string, (children: ReactNode) => ReactNode>;
+type Draw = (children: ReactNode) => ReactNode;
+/** A compiled message: callable, with `.parts()` when it has markup. */
+type Message = ((inputs: never) => string) & { parts?: (inputs: never) => MessagePart[] };
+type InputsOf<M> = M extends (inputs: infer I, ...rest: never[]) => string ? I : never;
+type MarkupOf<M> = M extends MessageMetadata<unknown, unknown, infer K> ? K : Record<never, never>;
+/** One renderer for each tag the message uses, read from its compiled metadata: a missing one is a type error. */
+export type TagsOf<M> = { [N in keyof MarkupOf<M>]: Draw };
+
+/** Untyped renderers, for parts picked at run time. */
+export type Tags = Record<string, Draw>;
 
 /**
- * Draws a message's parts (`m.key.parts({ … })`) with each markup span rendered by its tag. A tag the
- * page does not give renders its text unwrapped, so a missing tag never hides words. A plain string
- * (a message without markup, picked beside ones with it) draws as itself.
+ * Draws a message with each markup span rendered by its tag:
+ * `<Rich message={m.key} inputs={{ … }} tags={{ b: (c) => <b>{c}</b> }} />`.
+ * `tags` must name every tag the message uses, in every language.
  */
-export function Rich({ parts, tags }: { parts: MessagePart[] | string; tags: Tags }) {
+export function Rich<M extends Message>(props: { message: M; inputs: InputsOf<M>; tags: TagsOf<M> }): ReactNode;
+/** Parts already made (`m.key.parts({ … })`), or a plain string. A tag without a renderer shows its words unwrapped. */
+export function Rich(props: { parts: MessagePart[] | string; tags: Tags }): ReactNode;
+export function Rich(props: { message?: Message; inputs?: unknown; parts?: MessagePart[] | string; tags: Tags }) {
+  const { message, tags } = props;
+  const parts = message
+    ? message.parts
+      ? message.parts(props.inputs as never)
+      : message(props.inputs as never)
+    : props.parts!;
+  return draw(parts, tags);
+}
+
+function draw(parts: MessagePart[] | string, tags: Tags) {
   if (typeof parts === "string") return <>{parts}</>;
   const root: ReactNode[] = [];
   const stack: { name: string; kids: ReactNode[] }[] = [];
@@ -22,8 +44,8 @@ export function Rich({ parts, tags }: { parts: MessagePart[] | string; tags: Tag
     else if (p.type === "markup-end") {
       const open = stack.pop();
       if (!open) return;
-      const draw = tags[open.name];
-      top().push(<Fragment key={i}>{draw ? draw(open.kids) : open.kids}</Fragment>);
+      const render = tags[open.name];
+      top().push(<Fragment key={i}>{render ? render(open.kids) : open.kids}</Fragment>);
     } else top().push(<Fragment key={i}>{tags[p.name]?.(null) ?? null}</Fragment>);
   });
   // An unclosed span still shows its words.

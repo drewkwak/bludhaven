@@ -240,7 +240,7 @@ export default function SubwayPanel({ f, at, trip }: { f: SubwayFacts; at?: [num
   rows.push({
     k: "station",
     label: msg.side_sub_station(),
-    v: <Rich parts={msg.side_sub_station_v.parts({ name: c.n, n: String(walkMinutes(f.home.m)) })} tags={{ bullets: () => <RouteBullets routes={own} /> }} />,
+    v: <Rich message={msg.side_sub_station_v} inputs={{ name: c.n, n: String(walkMinutes(f.home.m)) }} tags={{ bullets: () => <RouteBullets routes={own} /> }} />,
   });
   if (f.track)
     rows.push({
@@ -273,7 +273,7 @@ export default function SubwayPanel({ f, at, trip }: { f: SubwayFacts; at?: [num
         <span {...stylex.props(s.lines)}>
           {f.delays.map((d) => (
             <span key={d.route} {...stylex.props(s.line)}>
-              <Rich parts={msg.side_sub_delay_v.parts({ rank: d.rank, h: count(Math.round(d.d.hours)) })} tags={{ bullet: () => <RouteBullet route={d.route} /> }} />
+              <Rich message={msg.side_sub_delay_v} inputs={{ rank: d.rank, h: count(Math.round(d.d.hours)) }} tags={{ bullet: () => <RouteBullet route={d.route} /> }} />
             </span>
           ))}
         </span>
@@ -301,7 +301,7 @@ export default function SubwayPanel({ f, at, trip }: { f: SubwayFacts; at?: [num
           <>
             .{" "}
             <Rich
-              parts={msg.side_sub_night_alt.parts({ name: f.nightAlt.c.n, n: String(walkMinutes(f.nightAlt.m)), every: count(f.nightAlt.c.nw) })}
+              message={msg.side_sub_night_alt} inputs={{ name: f.nightAlt.c.n, n: String(walkMinutes(f.nightAlt.m)), every: count(f.nightAlt.c.nw) }}
               tags={{ bullets: () => <RouteBullets routes={(f.nightAlt!.c.lr || f.nightAlt!.c.r).split(" ")} /> }}
             />
           </>

@@ -77,8 +77,8 @@ export function OwnerPage({ v }: { v: NetworkView }) {
               <p {...stylex.props(s.vBody)}>{verdict.body}</p>
               {worst ? (
                 <p id="worst" {...stylex.props(s.vBody)}>
-                  <Rich parts={m.side_owner_worst.parts({ violations: worst.violations, homes: worst.homes, v: count(worst.violations), h: count(worst.homes),
-                    address: prettyAddress(worst.address) ?? formatBbl(worst.bbl) })}
+                  <Rich message={m.side_owner_worst} inputs={{ violations: worst.violations, homes: worst.homes, v: count(worst.violations), h: count(worst.homes),
+                    address: prettyAddress(worst.address) ?? formatBbl(worst.bbl) }}
                     tags={{ a: (c) => <a href={localHref(`/b/${worst.bbl}`)} {...stylex.props(s.vA)}>{c}</a> }} />
                 </p>
               ) : null}
