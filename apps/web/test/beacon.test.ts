@@ -1,11 +1,22 @@
 // What the browser's events beacon actually carries (QA-154): the page view and the neighborhood,
 // nothing finer, and a beacon the server accepts whole.
-import { beforeAll, expect, test } from "bun:test";
+import { afterAll, beforeAll, expect, test } from "bun:test";
 import { parseEvents } from "../src/features/analytics/shape";
 
 const sent: string[] = [];
 const listeners: Record<string, (() => void)[]> = {};
 let track: typeof import("../src/features/analytics/track");
+
+// The fake browser globals are removed afterwards: bun runs every test file in one process, and a
+// leftover `window` makes later files' modules believe they run in a browser.
+const FAKED = ["window", "location", "matchMedia", "addEventListener", "navigator"] as const;
+const before = new Map(FAKED.map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]));
+afterAll(() => {
+  for (const [k, d] of before) {
+    if (d) Object.defineProperty(globalThis, k, d);
+    else delete (globalThis as Record<string, unknown>)[k];
+  }
+});
 
 beforeAll(async () => {
   const g = globalThis as Record<string, unknown>;

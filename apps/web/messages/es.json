@@ -1,7 +1,7 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "seo_home_title": "Los registros públicos de Nueva York, en un solo mapa",
-  "seo_home_description": "Busca cualquier dirección, barrio o negocio, o pregunta con tus propias palabras. Infracciones, dueños, renta, delitos, 311, ratas, inundaciones, sol, trenes en vivo y reglas de estacionamiento, de más de 400 conjuntos de datos de la ciudad.",
+  "seo_home_description": "Busca cualquier dirección, barrio o negocio, o pregunta con tus propias palabras. Infracciones, dueños, renta, delitos, 311, ratas, inundaciones, luz solar, trenes en tiempo real y reglas de estacionamiento, de más de 400 bases de datos de la ciudad.",
   "seo_city_map_title": "El mapa de Nueva York",
   "root_error_title": "Algo falló al mostrar esta vista.",
   "root_error_reload": "Recargar",

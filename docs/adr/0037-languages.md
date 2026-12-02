@@ -45,19 +45,21 @@ checked by a reviewer who did not write it before it merges.
 
 | English | Spanish |
 | --- | --- |
-| violation | infracción |
-| complaint (311) | queja (al 311) |
-| landlord / owner | dueño |
+| violation | infracción (people also search “violación”: add it as a search word, never as a label) |
+| complaint (311) | queja (al 311); a service request is a solicitud de servicio |
+| landlord / owner | dueño (propietario only in formal or legal labels; casero as a search word) |
 | tenant | inquilino |
-| rent | renta |
+| rent | renta (never alquiler) |
 | rent-stabilized | de renta estabilizada |
 | eviction | desalojo |
 | building | edificio |
 | block (street) | cuadra |
+| block (tax block, the B in BBL) | manzana (“distrito, manzana y lote”) |
 | neighborhood | barrio |
 | lot (tax lot) | lote |
 | subway | metro |
-| dataset | conjunto de datos |
+| live (real-time data) | en tiempo real (not en vivo) |
+| dataset | conjunto de datos in the catalog; bases de datos or datos in headings |
 | the Bronx | el Bronx |
 
 Place names, agency names and acronyms (HPD, DOB, 311, NYCHA) stay as they are.
