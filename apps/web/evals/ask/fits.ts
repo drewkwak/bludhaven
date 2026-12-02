@@ -33,6 +33,7 @@ const WHEN = { recipe: ["change"], not: HVI };
 export const FIT_CASES: FitCase[] = [
   { q: "which year had the most no-heat complaint?", lang: "en", want: WHEN },
   { q: "what year had the most evictions", lang: "en", want: { recipe: ["change"] } },
+  { q: "which year had the most noise complaint?", lang: "en", want: { recipe: ["change"] } },
   { q: "¿qué año tuvo más quejas por falta de calefacción?", lang: "es", want: WHEN },
   { q: "which month has the most noise complaints", lang: "en", want: { not: /Ranks/ } },
   {
