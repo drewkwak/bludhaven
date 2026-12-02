@@ -649,6 +649,7 @@
   "ask_an_v_unclear": "Can't tell from these records",
   "ask_an_v_up": "Rising faster than the city",
   "ask_an_v_up_city": "Up beyond normal swings",
+  "ask_an_vs": "{none} vs {many}",
   "ask_an_w_association": "Goes together, not proof one causes the other",
   "ask_an_w_buildings_only": "Residential buildings with 3+ homes",
   "ask_an_w_effort_changed": "Inspections moved by more than half, so rates aren't comparable",

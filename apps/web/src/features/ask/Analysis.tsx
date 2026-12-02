@@ -167,7 +167,7 @@ function Compare({ r }: { r: CompareBuildings; names: Record<string, string> }) 
               <li key={b.boro} {...stylex.props(s.boro)}>
                 <span>{BORO[b.boro]}</span>
                 <span {...stylex.props(s.value)}>
-                  {num(b.none, 1)} vs {num(b.many, 1)}
+                  {m.ask_an_vs({ none: num(b.none, 1), many: num(b.many, 1) })}
                 </span>
               </li>
             ))}
