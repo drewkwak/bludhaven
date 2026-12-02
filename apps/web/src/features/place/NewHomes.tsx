@@ -14,6 +14,7 @@ import { Answer, num, Rail, s } from "./Answer";
 import { titleCase } from "./failing";
 import { WorthKnowing } from "./WorthKnowing";
 import { localHref } from "../../lib/i18n";
+import { m as msg } from "../../paraglide/messages.js";
 
 const DS = "housing-database-project-level";
 const SHOWN = 12;
@@ -22,7 +23,7 @@ const COLS = "20px minmax(0,1fr) 112px";
 const PROJECTS_SHOWN = 8;
 const PCOLS = "minmax(0,1fr) 72px";
 const st = stylex.create({ h: { margin: "14px 0 4px" }, wrap: { whiteSpace: "normal" } });
-const homes = (n: number) => `${count(n)} ${n === 1 ? "home" : "homes"}`;
+const homes = (n: number) => msg.pl2_homes({ count: n, n: count(n) });
 const val = (c: Cube, year: number, i: number, scale: number, signed = false) => { const v = c.years.find((y) => y.year === year)?.value[i]; return v == null || v === NO_VALUE ? 0 : (signed ? signed16(v) : v) * scale; };
 
 export function NewHomes({ boot, places, nav, ask }: { boot: Boot; places: Places | undefined; nav: Nav; ask?: (q: string) => void }) {
@@ -63,19 +64,19 @@ export function NewHomes({ boot, places, nav, ask }: { boot: Boot; places: Place
   const go = (id: string) => nav({ layers: [DS as LayerId, "boro"], sel: [`nta:${id}`], level: "nta", rank: undefined, steps: [], query: undefined }, { push: true });
   const shown = d?.rows.slice(0, SHOWN) ?? [];
   const top = shown[0];
-  const what = d?.units ? "net new apartments" : "new-building jobs";
+  const what = msg.pl2_nh_what({ units: d?.units ? "yes" : "no" });
   return (
     <Answer
-      label="Where new apartments are built"
-      kick={`Rank · ${what} · neighborhoods${d ? ` · ${d.from}–${d.to}` : ""}`}
-      headline={top && d ? <>{name(top.id)} added the most {what} from {d.from} to {d.to}: {count(Math.round(top.n))}{d.city ? `, ${Math.round((top.n / d.city) * 100)}% of the city's ${count(Math.round(d.city))}` : ""}{top.per != null ? `, or ${num(top.per)} for every 1,000 homes already there` : ""}.</> : "Where new apartments are being built"}
-      lede={d === undefined ? "Reading City Planning's Housing Database…" : d === null ? "The Housing Database isn't published yet."
-        : d.units ? `Net new apartments by neighborhood, ${d.from}–${d.to}, demolitions subtracted. Notch: median.`
-        : `New buildings (not apartments) by neighborhood, ${d.from}–${d.to}. City Planning Housing Database.`}
-      note={d ? `Some permitted jobs never finish.${hf ? " Affordable counts from HPD." : ""}` : undefined}
+      label={msg.pl2_nh_label()}
+      kick={d ? msg.pl2_nh_kick_years({ what, from: String(d.from), to: String(d.to) }) : msg.pl2_nh_kick({ what })}
+      headline={top && d ? msg.pl2_nh_headline({ name: name(top.id), what, from: String(d.from), to: String(d.to), n: count(Math.round(top.n)), ofCity: d.city ? "yes" : "no", share: String(d.city ? Math.round((top.n / d.city) * 100) : 0), city: count(Math.round(d.city)), perHome: top.per != null ? "yes" : "no", per: top.per != null ? num(top.per) : "" }) : msg.pl2_nh_title()}
+      lede={d === undefined ? msg.pl2_nh_reading() : d === null ? msg.pl2_nh_unpublished()
+        : d.units ? msg.pl2_nh_lede_units({ from: String(d.from), to: String(d.to) })
+        : msg.pl2_nh_lede_jobs({ from: String(d.from), to: String(d.to) })}
+      note={d ? [msg.pl2_nh_note(), ...(hf ? [msg.pl2_nh_note_hpd()] : [])].join(" ") : undefined}
       next={top && ask ? [
-        { label: `Map ${name(top.id)}`, go: () => go(top.id) },
-        { label: "Gentrifying neighborhoods", go: () => ask("which neighborhoods are gentrifying") },
+        { label: msg.pl2_map_place({ name: name(top.id) }), go: () => go(top.id) },
+        { label: msg.pl2_nh_gentrifying(), go: () => ask("which neighborhoods are gentrifying") },
       ] : undefined}
     >
       {shown.length && d ? (
@@ -87,12 +88,12 @@ export function NewHomes({ boot, places, nav, ask }: { boot: Boot; places: Place
                   <span {...stylex.props(s.n)}>{i + 1}</span>
                   <span {...stylex.props(s.who)}>
                     <span {...stylex.props(s.name, i === 0 && s.strong)}>{name(r.id)}</span>
-                    <span {...stylex.props(s.sub)}>{places?.nta[r.id]?.[1]}{r.per != null ? ` · ${num(r.per)} per 1,000 homes` : ""}</span>
-                    {biggest(r.id) ? <span {...stylex.props(s.sub, st.wrap)}>Largest: {titleCase(projectName(biggest(r.id)!))}, {homes(biggest(r.id)![5]!)}</span> : null}
+                    <span {...stylex.props(s.sub)}>{places?.nta[r.id]?.[1]}{r.per != null ? ` · ${msg.pl2_nh_per({ per: num(r.per) })}` : ""}</span>
+                    {biggest(r.id) ? <span {...stylex.props(s.sub, st.wrap)}>{msg.pl2_nh_largest({ name: titleCase(projectName(biggest(r.id)!)), homes: homes(biggest(r.id)![5]!) })}</span> : null}
                   </span>
                   <span {...stylex.props(s.cell)}>
                     <span {...stylex.props(s.val, i === 0 && s.strong)}>{count(Math.round(r.n))}</span>
-                    <Rail scale={d.scale} value={r.n} strong={i === 0} title={`${count(Math.round(r.n))} ${what}`} />
+                    <Rail scale={d.scale} value={r.n} strong={i === 0} title={msg.pl2_nh_rail({ n: count(Math.round(r.n)), what })} />
                   </span>
                 </button>
               </li>
@@ -100,13 +101,13 @@ export function NewHomes({ boot, places, nav, ask }: { boot: Boot; places: Place
           </ol>
           {hf?.city.length ? (
             <>
-              <p {...stylex.props(s.kick, st.h)}>Largest projects citywide since {hf.since}</p>
+              <p {...stylex.props(s.kick, st.h)}>{msg.pl2_nh_projects({ since: String(hf.since) })}</p>
               <ol {...stylex.props(s.rows)}>
                 {hf.city.filter((p) => (p[5] ?? 0) > 0).slice(0, PROJECTS_SHOWN).map((p, i) => <Project key={`${p[2]}|${p[7]}|${i}`} p={p} nta={p[9] ? name(p[9]) : undefined} strong={i === 0} />)}
               </ol>
             </>
           ) : null}
-          {top ? <WorthKnowing level="nta" id={top.id} name={name(top.id)} boot={boot} nav={nav} skip={new Set([DS, `${DS}.new-building`])} lead={`Also true of ${name(top.id)}:`} /> : null}
+          {top ? <WorthKnowing level="nta" id={top.id} name={name(top.id)} boot={boot} nav={nav} skip={new Set([DS, `${DS}.new-building`])} lead={msg.pl2_also_true_of({ name: name(top.id) })} /> : null}
         </>
       ) : null}
     </Answer>
@@ -119,7 +120,7 @@ function Project({ p, nta, strong }: { p: HousingRow; nta: string | undefined; s
     <>
       <span {...stylex.props(s.who)}>
         <span {...stylex.props(s.name, strong && s.strong)}>{titleCase(projectName(p))}</span>
-        <span {...stylex.props(s.sub, st.wrap)}>{[p[0] && p[1] ? titleCase(p[1]) : null, nta, projectStage(p), p[10] ? `${count(p[10])} affordable` : null].filter(Boolean).join(" · ")}</span>
+        <span {...stylex.props(s.sub, st.wrap)}>{[p[0] && p[1] ? titleCase(p[1]) : null, nta, projectStage(p), p[10] ? msg.pl2_nh_affordable({ n: count(p[10]) }) : null].filter(Boolean).join(" · ")}</span>
       </span>
       <span {...stylex.props(s.val, strong && s.strong)}>{count(p[5] ?? 0)}</span>
     </>

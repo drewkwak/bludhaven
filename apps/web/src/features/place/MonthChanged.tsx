@@ -11,15 +11,18 @@ import { pubJson } from "../../lib/pub";
 import type { Nav } from "../shell/Workspace";
 import { Answer, s } from "./Answer";
 import { Spark } from "./Spark";
+import { intlLocale } from "../../lib/i18n";
+import { m as msg } from "../../paraglide/messages.js";
 
 const SHOWN = 12;
 const Z = 3;
 const COLS = "minmax(0,1fr) 64px 56px";
 // The dataset's name takes the row's width; the month, line and change sit beneath.
 const st = stylex.create({ span: { gridColumn: "1 / -1" } });
-const MONTH = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const pc = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(Math.round(v))}%`;
-const monthName = (ym: string) => `${MONTH[Number(ym.slice(5)) - 1]} ${ym.slice(0, 4)}`;
+/** "2025-05" as "May 2025", in the page's language. */
+const monthName = (ym: string) => new Intl.DateTimeFormat(intlLocale(), { month: "long", year: "numeric", timeZone: "UTC" }).format(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1, 1));
+const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
 export function MonthChanged({ boot, nav, ask }: { boot: Boot; nav: Nav; ask?: (q: string) => void }) {
   const d = useAsync(async () => {
@@ -41,14 +44,13 @@ export function MonthChanged({ boot, nav, ask }: { boot: Boot; nav: Nav; ask?: (
   const top = shown[0];
   return (
     <Answer
-      label="What changed this month"
-      kick={`Trend · every monthly dataset · city${d?.month ? ` · ${monthName(d.month)}` : ""}`}
-      headline={top && d ? <>{top.name} moved most: {count(Math.round(top.n))} in {monthName(top.month)}, against a typical {count(Math.round(top.typical))} in the same month of earlier years ({pc((top.ratio - 1) * 100)}). {d.rows.length} of {d.considered} datasets moved beyond chance.</>
-        : d ? `None of ${d.considered} monthly datasets moved beyond chance in their latest full month.` : "What changed in NYC this month"}
-      lede={d === undefined ? "Reading every monthly dataset…" : d === null ? "Monthly counts aren't published yet."
-        : <>Latest full month vs the same month in up to 3 prior years. Shown when the gap exceeds {Z}× Poisson spread.</>}
-      note={d ? "Latest months differ by dataset. A jump can be a recording change." : undefined}
-      next={ask ? [{ label: "The findings the nightly scan holds", go: () => ask("what's the weirdest pattern in the data") }] : undefined}
+      label={msg.pl2_mc_label()}
+      kick={d?.month ? msg.pl2_mc_kick_month({ month: monthName(d.month) }) : msg.pl2_mc_kick()}
+      headline={top && d ? `${msg.pl2_mc_top({ name: top.name, n: count(Math.round(top.n)), month: monthName(top.month), typical: count(Math.round(top.typical)), pc: pc((top.ratio - 1) * 100) })} ${msg.pl2_mc_moved({ count: d.rows.length, n: String(d.rows.length), total: String(d.considered) })}`
+        : d ? msg.pl2_mc_none({ total: String(d.considered) }) : msg.pl2_mc_title()}
+      lede={d === undefined ? msg.pl2_mc_reading() : d === null ? msg.pl2_mc_unpublished() : msg.pl2_mc_lede({ z: String(Z) })}
+      note={d ? msg.pl2_mc_note() : undefined}
+      next={ask ? [{ label: msg.pl2_mc_next(), go: () => ask("what's the weirdest pattern in the data") }] : undefined}
     >
       {shown.length ? (
         <ol {...stylex.props(s.rows)}>
@@ -56,7 +58,7 @@ export function MonthChanged({ boot, nav, ask }: { boot: Boot; nav: Nav; ask?: (
             <li key={r.ds}>
               <button type="button" onClick={() => go(r.ds)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: COLS }}>
                 <span {...stylex.props(s.name, i === 0 && s.strong, st.span)}>{r.name}</span>
-                <span {...stylex.props(s.sub)}>{monthName(r.month)}: {count(Math.round(r.n))} against {count(Math.round(r.typical))}</span>
+                <span {...stylex.props(s.sub)}>{msg.pl2_mc_row({ month: cap(monthName(r.month)), n: count(Math.round(r.n)), typical: count(Math.round(r.typical)) })}</span>
                 <Spark values={r.recent} />
                 <span {...stylex.props(s.val, i === 0 && s.strong)}>{pc((r.ratio - 1) * 100)}</span>
               </button>

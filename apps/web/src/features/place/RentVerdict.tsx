@@ -10,6 +10,7 @@ import { PLACE_TOPICS, rentSide, type Side } from "../../lib/placeVerdict";
 import { isResidentialNta } from "../../lib/rates";
 import type { Nav } from "../shell/Workspace";
 import { Answer, s } from "./Answer";
+import { m as msg } from "../../paraglide/messages.js";
 
 const COLS = "minmax(0,1fr) 72px 72px";
 const BACK = 5;
@@ -88,22 +89,17 @@ export function RentVerdict({
           kind: "areas",
           level: "nta",
           values: Object.fromEntries(d.last.by),
-          title: "Median rent",
-          unit: `median gross rent in today's dollars, ${d.last.year}, by neighborhood`,
-          high: "more expensive",
-          low: "cheaper",
+          title: msg.pl2_rv_map_title(),
+          unit: msg.pl2_rv_map_unit({ year: String(d.last.year) }),
+          high: msg.pl2_rv_high(),
+          low: msg.pl2_rv_low(),
         }
       : null,
     [d],
   );
   const call = r ? (r.side === "worse" ? "no" : r.side === "better" ? "yes" : "typical") : undefined;
-  const times = r
-    ? r.ratio >= 1.15
-      ? `a median rent of ${usd(r.rent)}, about ${Math.round((r.ratio - 1) * 100)}% above the typical neighborhood's ${usd(r.city)}`
-      : r.ratio <= 0.87
-        ? `a median rent of ${usd(r.rent)}, about ${Math.round((1 - r.ratio) * 100)}% below the typical neighborhood's ${usd(r.city)}`
-        : `a median rent of ${usd(r.rent)}, close to the typical neighborhood's ${usd(r.city)}`
-    : "";
+  const side = r ? (r.ratio >= 1.15 ? "above" : r.ratio <= 0.87 ? "below" : "close") : "close";
+  const off = r ? String(Math.round(Math.abs(r.ratio - 1) * 100)) : "";
   const pc = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(Math.round(x * 100))}%`;
   const go = () =>
     nav(
@@ -119,26 +115,22 @@ export function RentVerdict({
   return (
     <Answer
       label={t.label}
-      kick={`Verdict · ${name} · median rent against the city${d?.last ? ` · ${d.last.year}` : ""}`}
+      kick={d?.last ? msg.pl2_rv_kick_year({ name, year: String(d.last.year) }) : msg.pl2_rv_kick({ name })}
       headline={
-        call && r ? (
-          <>
-            {t.calls[call]}: {name} has {times}.
-          </>
-        ) : (
-          `Is ${name} expensive?`
-        )
+        call && r
+          ? msg.pl2_rv_headline({ call: t.calls[call], name, rent: usd(r.rent), side, p: off, city: usd(r.city) })
+          : msg.pl2_rs_expensive({ asked: name })
       }
       lede={
         d === undefined
-          ? "Reading rents by neighborhood…"
+          ? msg.pl2_rv_reading()
           : d === null || !r
-            ? `Rents for ${name} aren't published yet, so there's no comparison with the city.`
-            : `Median gross rent vs all ${r.among} residential neighborhoods. Called high or low at 15%+ off typical and in the top or bottom third.`
+            ? msg.pl2_rv_unpublished({ name })
+            : msg.pl2_rv_lede({ n: String(r.among) })
       }
       note={
         r
-          ? `Includes long-time tenants; asking rents run higher.${r.capped ? " At the census cap; may be higher." : ""} ${t.sources}`
+          ? [msg.pl2_rv_note(), ...(r.capped ? [msg.pl2_rv_capped()] : []), t.sources].join(" ")
           : undefined
       }
       next={ask ? t.more(name).map(([label, q]) => ({ label, go: () => ask(q) })) : undefined}
@@ -147,10 +139,10 @@ export function RentVerdict({
         <>
           <div {...stylex.props(s.head)} aria-hidden="true" style={{ gridTemplateColumns: COLS }}>
             <span />
-            <span {...stylex.props(s.hcol, st.end)}>Here</span>
-            <span {...stylex.props(s.hcol, st.end)}>Typical</span>
+            <span {...stylex.props(s.hcol, st.end)}>{msg.pl2_here()}</span>
+            <span {...stylex.props(s.hcol, st.end)}>{msg.pl2_typical()}</span>
           </div>
-          <ol {...stylex.props(s.rows)} aria-label="Here and in the typical neighborhood">
+          <ol {...stylex.props(s.rows)} aria-label={msg.pl2_rv_rows()}>
             <li>
               <button
                 type="button"
@@ -159,9 +151,9 @@ export function RentVerdict({
                 style={{ gridTemplateColumns: COLS }}
               >
                 <span {...stylex.props(s.who)}>
-                  <span {...stylex.props(s.name, r.side !== "same" && s.strong)}>Median rent</span>
+                  <span {...stylex.props(s.name, r.side !== "same" && s.strong)}>{msg.pl2_rv_median()}</span>
                   <span {...stylex.props(s.sub)}>
-                    {r.pct >= 50 ? `higher than ${r.pct}%` : `lower than ${100 - r.pct}%`} of {r.among} neighborhoods
+                    {msg.pl2_rv_rank({ hi: r.pct >= 50 ? "yes" : "no", p: String(r.pct >= 50 ? r.pct : 100 - r.pct), n: String(r.among) })}
                   </span>
                 </span>
                 <span {...stylex.props(s.cell)}>
@@ -181,14 +173,9 @@ export function RentVerdict({
                   style={{ gridTemplateColumns: COLS }}
                 >
                   <span {...stylex.props(s.who)}>
-                    <span {...stylex.props(s.name)}>Change since {r.rise.from}</span>
+                    <span {...stylex.props(s.name)}>{msg.pl2_rv_since({ year: String(r.rise.from) })}</span>
                     <span {...stylex.props(s.sub)}>
-                      {Math.abs(r.rise.here - r.rise.city) < 0.03
-                        ? "about the typical neighborhood's rise"
-                        : r.rise.here > r.rise.city
-                          ? "faster than the typical neighborhood"
-                          : "slower than the typical neighborhood"}
-                      , in today's dollars
+                      {msg.pl2_rv_rise({ pace: Math.abs(r.rise.here - r.rise.city) < 0.03 ? "same" : r.rise.here > r.rise.city ? "faster" : "slower" })}
                     </span>
                   </span>
                   <span {...stylex.props(s.cell)}>

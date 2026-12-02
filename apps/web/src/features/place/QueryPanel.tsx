@@ -10,6 +10,7 @@ import type { Places } from "../../lib/data";
 import { BORO_OF_FIPS } from "../../lib/monthly";
 import { measuresOf, multiRanked, profiled } from "../../lib/profileRef";
 import type { Nav } from "../shell/Workspace";
+import { m as msg } from "../../paraglide/messages.js";
 
 const ProfilePanel = lazy(() => import("./Profile").then((m) => ({ default: m.ProfilePanel })));
 const LandlordRank = lazy(() => import("./Landlords").then((m) => ({ default: m.LandlordRank })));
@@ -81,13 +82,13 @@ export function QueryPanel({ query, q, boot, places, nav, ask, focus }: { query:
   else if (query.op === "records" && ds?.dataset === "ask" && ds.cat) el = <NeedPanel key={`${ds.cat}:${q}`} need={ds.cat as Need} q={q} places={places} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "rent" && ds.cat === "season") el = <RentSeason key={query.entities.map((e) => e.id).join()} at={query.entities} q={q} places={places} ask={ask} />;
   else if (monthAll) el = <MonthChanged boot={boot} nav={nav} ask={ask} />;
-  else if (ytdM && one) el = <YearToDate key={`${ytdM.dataset}.${ytdM.cat}.${one.id}`} dataset={ytdM.dataset} cat={ytdM.cat} boro={one.kind === "borough" ? BORO_OF_FIPS[one.id] : undefined} where={one.kind === "borough" ? places?.borough[one.id]?.[0] ?? "The borough" : "New York City"} boot={boot} nav={nav} ask={ask} />;
+  else if (ytdM && one) el = <YearToDate key={`${ytdM.dataset}.${ytdM.cat}.${one.id}`} dataset={ytdM.dataset} cat={ytdM.cat} boro={one.kind === "borough" ? BORO_OF_FIPS[one.id] : undefined} where={one.kind === "borough" ? places?.borough[one.id]?.[0] ?? msg.pl2_the_borough() : msg.pl2_new_york_city()} boot={boot} nav={nav} ask={ask} />;
   else if (since) el = <ChangeSince key={since} id={since} from={query.time.kind === "span" ? query.time.from : undefined} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (pv?.topic === "rent") el = <RentVerdict key={pv.ids.join()} ids={pv.ids} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (pv?.borough) {
     const ids = places ? boroughNtas(pv.borough, places.nta) : [];
     const name = ids.length ? places!.nta[ids[0]!]?.[1] : undefined;
-    el = ids.length ? <PlaceVerdict key={`${pv.topic}:${pv.borough}`} topic={pv.topic} ids={ids} name={name === "Bronx" ? "The Bronx" : name} boot={boot} places={places} nav={nav} ask={ask} /> : null;
+    el = ids.length ? <PlaceVerdict key={`${pv.topic}:${pv.borough}`} topic={pv.topic} ids={ids} name={name === "Bronx" ? msg.pl2_the_bronx() : name} boot={boot} places={places} nav={nav} ask={ask} /> : null;
   } else if (pv) el = <PlaceVerdict key={`${pv.topic}:${pv.ids.join()}`} topic={pv.topic} ids={pv.ids} q={q} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (cmp) {
     // A judgment asked of both places leads with its measures ("is Bushwick vs Greenpoint safe").
