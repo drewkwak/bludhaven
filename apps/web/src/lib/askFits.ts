@@ -25,15 +25,19 @@ export interface BuiltIn {
 }
 
 /**
- * The built-in answers worth offering for a question: one about places never answers "which year
- * had the most" or "when", whatever its subject, so it isn't offered for one.
+ * The built-in answers worth offering for a question. One about places never answers "which year
+ * had the most" or "when", whatever its subject, so it isn't offered for one. Nor is one that fails
+ * the quick word check (lib/askFit): an index never answers a question that counts complaints, so
+ * it isn't left to a close call. And the map's own reading goes only when the panel has no answer
+ * that passes.
  */
 export const offered = <T extends { overTime: boolean; ok?: boolean; reading?: boolean }>(
   q: string,
   list: T[],
 ): T[] => {
   const fit = timeAsked(q) ? list.filter((b) => b.overTime) : list;
-  return fit.some((b) => !b.reading && b.ok !== false) ? fit.filter((b) => !b.reading) : fit;
+  const good = fit.filter((b) => b.ok !== false);
+  return good.some((b) => !b.reading) ? good.filter((b) => !b.reading) : good;
 };
 
 /** Codes inside a few sets whose meaning their id doesn't say. */

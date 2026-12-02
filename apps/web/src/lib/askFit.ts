@@ -37,11 +37,17 @@ export const answersWhen = (x: Query) =>
   x.time.kind === "span" ||
   x.measures.some((m) => "dataset" in m && (m.cat === "season" || (m.dataset === "noise311" && m.cat === "night")));
 
-/** Whether an answer's measures include the dataset the words name, directly or inside a derived set. */
+/**
+ * Whether an answer's measures include the dataset the words name, directly or inside a derived set.
+ * The per-building sets (buildings, landlords) are built from the city's records (violations,
+ * complaints, permits), so they count as about whichever records the words name.
+ */
 const about = (x: Query, dataset: string) =>
   x.measures.some(
     (m) =>
       "preset" in m ||
+      m.dataset === "buildings" ||
+      m.dataset === "landlords" ||
       m.dataset === dataset ||
       (m.cat ?? "").split(".")[0] === dataset ||
       (m.cat ?? "").startsWith(`${dataset}:`),

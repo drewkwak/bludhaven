@@ -66,6 +66,8 @@ describe("answerFits", () => {
   });
   test("an index that shares a word doesn't answer a question counting complaints", () => {
     expect(answerFits("which zip codes have the most no heat complaints", hvi, "311x")).toBe(false);
+    // The per-building set is built from the records themselves.
+    expect(answerFits("which buildings have the most open violations", rank("buildings", "open"), "hpd")).toBe(true);
   });
   test("the same subject, asked where, fits", () => {
     expect(answerFits("which neighborhoods have the most noise complaints", rank("311x", "noise"), "311x")).toBe(true);
@@ -157,8 +159,14 @@ describe("offered", () => {
     const panel = { words: "Lists individual buildings with the most violations", overTime: false, ok: true };
     const map = { words: "Ranks neighborhoods by violations", overTime: false, reading: true };
     expect(offered("which buildings have the most violations", [panel, map])).toEqual([panel]);
-    expect(offered("which buildings have the most violations", [{ ...panel, ok: false }, map])).toHaveLength(2);
+    expect(offered("which buildings have the most violations", [{ ...panel, ok: false }, map])).toEqual([map]);
     expect(offered("where is it hottest", [map])).toEqual([map]);
+  });
+  test("an answer that fails the word check isn't offered beside one that passes", () => {
+    const hvi = { words: "Ranks neighborhoods by Heat Vulnerability Index", overTime: false, ok: false };
+    const calls = { words: "Ranks neighborhoods by 311 heat hot water", overTime: false, ok: true, reading: true };
+    expect(offered("which areas get the most 311 heat calls", [hvi, calls])).toEqual([calls]);
+    expect(offered("which areas get the most 311 heat calls", [hvi])).toEqual([]);
   });
 });
 

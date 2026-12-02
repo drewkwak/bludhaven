@@ -824,7 +824,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
             ...(box ? [box] : []),
           ]);
           builtInsRef.current = { q, list };
-          if (list.length) return askModel(q, deep, turnstile, via, ctx, false, list);
+          // With none left that fits, Ask answers itself: the panel's answer isn't shown unchecked.
+          if (list.length || r) return askModel(q, deep, turnstile, via, ctx, false, list);
         }
         if (!r) {
           if (await addressFallback(q, ctl.signal).catch(() => false)) return;

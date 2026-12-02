@@ -123,6 +123,9 @@ export async function builtInsOf(text: string, env: Env): Promise<string[]> {
     onStep: () => {},
   } as never).catch(() => undefined);
   const need = r?.kind === "query" && r.query.measures.some((m) => "dataset" in m && m.dataset === "ask");
+  // The dataset the reader finds in the words, as the answer panel reads it for the word check.
+  const { parseQuestion } = await import("../../src/lib/parse");
+  const read = parseQuestion(text, env.places).patch.layers?.find((l) => l !== "boro" && l !== "rent");
   const name = (e: { kind: string; id: string }) => (e.kind === "nta" ? env.places.nta[e.id]?.[0] : undefined);
   const local =
     r && !need
@@ -130,7 +133,7 @@ export async function builtInsOf(text: string, env: Env): Promise<string[]> {
           {
             words: r.kind === "query" ? describeQuery(r.query, name) : describeHref(r.href),
             overTime: r.kind === "query" && queryOverTime(r.query),
-            ok: r.kind === "query" ? answerFits(text, r.query) : !timeAsked(text),
+            ok: r.kind === "query" ? answerFits(text, r.query, read) : !timeAsked(text),
           },
         ]
       : [];
