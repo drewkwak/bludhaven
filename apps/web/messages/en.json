@@ -6016,6 +6016,7 @@
   "pl_dos_unit_nta": "{n} neighborhoods",
   "pl_dos_unit_tract": "{n} tracts",
   "pl_dos_unit_zip": "{n} ZIPs",
+  "pl_dos_unknown_place": "No place in the data has the code {id}. Click the map or search an address.",
   "pl_dos_what_citywide": "{what}, citywide",
   "pl_dos_what_in": "{what} in {place}",
   "pl_dos_with_values": "{n} tracts with values.",

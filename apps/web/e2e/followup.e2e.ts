@@ -97,3 +97,16 @@ test("while a dataset's counts load, the panel and key wait for it instead of sh
   await expect(legend).not.toContainText("Loading the counts", { timeout: 15_000 });
   expect(held).toBeGreaterThan(0);
 });
+
+test("a place link under the wrong kind or level opens that place, and an unknown code says so instead of loading forever", async ({ page }) => {
+  // A neighborhood code filed as a tract, over a dataset drawn at another level.
+  await open(page, "/?sel=tract:BK0401&layers=311x,boro&cat=noise");
+  await expect.poll(() => new URL(page.url()).searchParams.get("sel")).toBe("nta:BK0401");
+  const panel = page.getByRole("complementary", { name: "Dossier" });
+  await expect(panel).toContainText("Bushwick", { timeout: 15_000 });
+  await expect(panel.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 15_000 });
+  // A tract the data doesn't hold: a message, never a skeleton that stays.
+  await open(page, "/?sel=tract:36005999999");
+  await expect(panel.getByRole("status")).toContainText("No place in the data has the code 36005999999", { timeout: 15_000 });
+  await expect(panel.locator('[aria-busy="true"]')).toHaveCount(0);
+});

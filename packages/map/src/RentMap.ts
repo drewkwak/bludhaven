@@ -1029,6 +1029,7 @@ export class RentMap {
         m.addLayer({ id: "hx-hov", type: "line", source: "hex", filter: ["==", ["id"], -1],
           paint: { "line-color": P.hover, "line-width": 2 } }, m.getLayer("hov") ? "hov" : undefined);
       m.setLayoutProperty("hx", "visibility", "visible");
+      this.edgesOverHex();
       m.setLayoutProperty("hx-hov", "visibility", "visible");
       m.setLayoutProperty("hx-sel", "visibility", "visible");
       // New cells, new ids: the old pick would point at another hexagon.
@@ -1037,6 +1038,15 @@ export class RentMap {
       for (const l of ["hx", "hx-hov", "hx-sel"]) if (m.getLayer(l)) m.setLayoutProperty(l, "visibility", "none");
     }
     if (was !== on) this.areasUnder();
+  }
+
+  /**
+   * The area outlines ride over the hexagons: the grid ignores place lines, so without them a
+   * hexagon map has no neighborhoods or tracts to read it by. Under the picked and hovered cell.
+   */
+  private edgesOverHex() {
+    const m = this.map;
+    if (m.getLayer("hx") && m.getLayer("edges")) m.moveLayer("edges", m.getLayer("hx-sel") ? "hx-sel" : "hov");
   }
 
   /** Outline one hexagon as picked; -1 clears it. */
@@ -1305,6 +1315,7 @@ export class RentMap {
     this.listHovered = null;
     this.addAreaLayers();
     for (const l of over) if (this.map.getLayer(l)) this.map.moveLayer(l, "hov");
+    this.edgesOverHex();
     const prev = this.states;
     this.states = new Map();
     this.setStates(prev);

@@ -5966,6 +5966,7 @@
   "pl_dos_unit_nta": "{n} barrios",
   "pl_dos_unit_tract": "{n} sectores censales",
   "pl_dos_unit_zip": "{n} códigos postales",
+  "pl_dos_unknown_place": "Ningún lugar en los datos tiene el código {id}. Haz clic en el mapa o busca una dirección.",
   "pl_dos_what_citywide": "{what}, en toda la ciudad",
   "pl_dos_what_in": "{what} en {place}",
   "pl_dos_with_values": "{n} sectores censales con datos.",

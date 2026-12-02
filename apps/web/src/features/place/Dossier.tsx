@@ -372,19 +372,22 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
   ev?: EventFrame;
 }) {
   const rent = boot.datasets.rent!;
-  const prof = useAsync(() => loadProfile(rent, id), [id, rent.version]).data;
+  const pa = useAsync(() => loadProfile(rent, id), [id, rent.version]);
+  const prof = pa.data;
   const t0 = places?.tract[id];
   const nta = t0 ? places?.nta[t0[1]] : undefined;
   const a = fr && selIndex >= 0 ? fr.areas[selIndex] : undefined;
   const events = useEventLanes({ ...({} as ViewSearch), layers: [], sel: [] } as unknown as ViewSearch, id).filter((e) => e.scope === "this tract");
   const countYear = lastFullYear(events) ?? r.year;
-  const p = prof?.id === id ? prof : undefined;
+  // A tract with no published rent profile still has a panel: it reads as no rent, never as loading.
+  const p = prof?.id === id ? prof : !pa.loading && pa.error ? emptyProfile(id) : undefined;
   const vals = p ? p.value[r.basis] ?? [] : [];
   const i = p ? p.years.indexOf(r.year) : -1;
   const v = i >= 0 ? vals[i] : a?.value;
   const m = i >= 0 ? p!.moe[r.basis]?.[i] : a?.moe;
   const top = a?.top;
   const yearsWith = p ? p.years.filter((_, j) => vals[j] != null) : [];
+  if (places && !t0) return <Unknown kind={msg.pl_dos_census_tract()} id={id} />;
   if (!p || !fr || !places) return <Skeleton kind={msg.pl_dos_census_tract()} id={id} />;
   const rentBlock = (
     <>
@@ -664,6 +667,22 @@ function AreaDossier({ boot, r, fr, places, id, selIndex, nav, baseYear, tractEn
 /** The place's own page: every dataset for it on one shareable, server-rendered page. */
 function PageLink({ href, label }: { href: string; label: string }) {
   return <a href={localHref(href)} {...stylex.props(s.page)}>{label}</a>;
+}
+
+function emptyProfile(id: string): RentProfile {
+  return { id, years: [], periods: [], value: {}, moe: {}, top: [], xw: [] };
+}
+
+/** A place id the data doesn't hold: the panel says so instead of loading forever. */
+export function Unknown({ kind, id }: { kind: string; id: string }) {
+  return (
+    <div role="status">
+      <div {...stylex.props(s.dh)}>
+        <div {...stylex.props(s.ty)}><span>{kind}</span><span {...stylex.props(s.id)}>{id}</span></div>
+      </div>
+      <p {...stylex.props(s.lede)}>{msg.pl_dos_unknown_place({ id })}</p>
+    </div>
+  );
 }
 
 /** Sized like the content it stands in for, so nothing jumps when it arrives. */
