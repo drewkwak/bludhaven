@@ -168,7 +168,7 @@ export function PlaceVerdict({
         ) : d?.counts[0] ? (
           (ids.length > 1 ? msg.pl2_pv_avg : msg.pl2_pv_had)({ name, n: count(d.counts[0].n), words: d.counts[0].words, period: String(d.period), standing: countStanding(d.counts[0]) })
         ) : (
-          `${t.label.replace(/^Is it/, `Is ${name}`)}?`
+          t.ask(name)
         )
       }
       lede={
