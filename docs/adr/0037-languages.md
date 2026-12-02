@@ -25,7 +25,8 @@ rather than with the whole catalog.
   cache of text built for a page must key on the language too.
 - **Indexing.** A language is indexable only when listed in `INDEXED` (`lib/i18n.ts`). Until then
   its pages are noindex and carry no hreflang links. Indexed languages link to each other with
-  hreflang, and the canonical URL keeps the page's own language.
+  hreflang, and the canonical URL keeps the page's own language. Spanish joined after a whole-site
+  pass in the e2e build and on staging found no page left in English (Dec 2026).
 - **Formatting.** Numbers, money and dates go through `Intl` with `intlLocale()`, which uses New
   York conventions in every language (`es-US`: 1,234.5 and $1,234).
 - **Tables keyed by locale.** Every per-language table is a `Record<Locale, …>`, so adding a

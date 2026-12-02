@@ -21,7 +21,7 @@ export const NATIVE_NAME: Record<Locale, string> = { en: "English", es: "Españo
  * until then its pages are noindex and stay out of the sitemap, so a half-translated page never
  * becomes a search result.
  */
-export const INDEXED: readonly Locale[] = ["en"];
+export const INDEXED: readonly Locale[] = ["en", "es"];
 
 export const intlLocale = (l: Locale = getLocale()) => INTL[l];
 export const ogLocale = (l: Locale = getLocale()) => OG[l];
