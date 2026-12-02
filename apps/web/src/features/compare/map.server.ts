@@ -8,7 +8,7 @@ import { worldX, worldY } from "../poster/geometry";
 import { frameOf, meters } from "./mapframe";
 import { decodeLayer, type MvtLayer } from "../poster/mvt";
 import { tileBytes } from "../poster/poster.server";
-import { decodeRing, FLOOD_KINDS, floodCellCorner, floodCellsIn, type FloodCell, type FloodIndex, type FloodKind } from "@bludhaven/schema/floodmap";
+import { decodeRing, FLOOD_CELL, FLOOD_KINDS, FLOOD_STEP, floodCellCorner, floodCellsIn, type FloodCell, type FloodIndex, type FloodKind } from "@bludhaven/schema/floodmap";
 
 const P = palettes.dark;
 
@@ -57,6 +57,9 @@ export const FLOOD_LOOK: Record<FloodKind, Omit<FloodLook, "kind">> = {
 const lonOf = (x: number) => (x / worldX(180, 0)) * 360 - 180;
 const latOf = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / worldX(180, 0)))) * 180) / Math.PI;
 
+/** A cell's side in FLOOD_STEPs. */
+const EDGE = Math.round(FLOOD_CELL / FLOOD_STEP);
+
 /** The flood shapes in a view as one path per kind, in view pixels; null when the set isn't published. */
 async function floodPaths(zoom: number, x0: number, y0: number, w: number, h: number) {
   const m = await manifest("floodmap").catch(() => undefined);
@@ -81,7 +84,11 @@ async function floodPaths(zoom: number, x0: number, y0: number, w: number, h: nu
           for (const [lon, lat] of decodeRing(ring, corner)) {
             const x = Math.round(worldX(lon, 0) * k - x0), y = Math.round(worldY(lat, 0) * k - y0);
             // As the tracts: points under 2 px from the last add bytes and nothing visible; steps are relative.
-            if (n && Math.abs(x - px) < 2 && Math.abs(y - py) < 2) continue;
+            // A point on the cell's edge is always kept: the neighbor cell's shape meets it there, and
+            // dropping it would open a sliver between the two.
+            const sx = Math.round((lon - corner[0]) / FLOOD_STEP), sy = Math.round((lat - corner[1]) / FLOOD_STEP);
+            const onEdge = sx <= 0 || sy <= 0 || sx >= EDGE || sy >= EDGE;
+            if (n && !onEdge && Math.abs(x - px) < 2 && Math.abs(y - py) < 2) continue;
             pts += n ? `${x - px < 0 ? "" : " "}${x - px}${y - py < 0 ? "" : " "}${y - py}` : `M${x} ${y}l`;
             px = x; py = y; n++;
             minx = Math.min(minx, x); maxx = Math.max(maxx, x); miny = Math.min(miny, y); maxy = Math.max(maxy, y);
@@ -171,13 +178,15 @@ export async function compareMap(places: MapPlace[], w = 760, h = 440, opts: { f
     `<rect width="${w}" height="${h}" fill="${P.water}"/>` +
     `<g fill="${P.land}" stroke="${P.coast}" stroke-width="1">${landD.join("")}</g>` +
     `<g fill="${P.neutral}" stroke="${P.water}" stroke-width="1">${areaD.join("")}</g>` +
-    // Flood shapes over the areas, filled with no outline: a cell's edge would draw a seam. With the
-    // flood maps the tract outline is left off: the subject is the water, not the census tract.
+    // Flood shapes over the areas. With the flood maps the tract outline is left off: the subject
+    // is the water, not the census tract.
     // FEMA's zones run out over the rivers: the shapes are clipped to land, so the water stays water.
     (floodKinds.length
       ? `<clipPath id="fland">${landD.join("")}</clipPath>` +
         `<pattern id="fhatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><rect width="2" height="6" fill="${FLOOD_LOOK.sandy.fill}"/></pattern>` +
-        `<g clip-path="url(#fland)">${floodKinds.map((kind) => `<path fill="${FLOOD_LOOK[kind].hatch ? "url(#fhatch)" : FLOOD_LOOK[kind].fill}" d="${fl!.d[kind]}"/>`).join("")}</g>`
+        // Shapes are cut at cell edges, so two halves of one zone meet along a line that anti-aliasing
+        // draws as a dark seam. Solid fills get a 1 px outline of their own color to close it.
+        `<g clip-path="url(#fland)">${floodKinds.map((kind) => (FLOOD_LOOK[kind].hatch ? `<path fill="url(#fhatch)" d="${fl!.d[kind]}"/>` : `<path fill="${FLOOD_LOOK[kind].fill}" stroke="${FLOOD_LOOK[kind].fill}" stroke-width="1" stroke-linejoin="round" d="${fl!.d[kind]}"/>`)).join("")}</g>`
       : "") +
     (fl ? "" : `<g fill="${P.selection}" fill-opacity="0.08" stroke="${P.selection}" stroke-width="1.5">${hotD.join("")}</g>`) +
     `</svg>`;
