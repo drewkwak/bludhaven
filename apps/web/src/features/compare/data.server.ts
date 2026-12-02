@@ -545,6 +545,8 @@ export async function loadCompare(
   preset: Preset,
   /** The addresses asked for, one per ref (?n=): each home is named by its own (names.ts). */
   names?: string[],
+  /** Draw the flood map shapes on the map (a page led by its flood maps). */
+  opts: { flood?: boolean } = {},
 ): Promise<CompareView> {
   const all = await Promise.all(refs.map(entityOf));
   // Homes the city's files don't have are named once and left out, so nothing is compared against an empty dossier.
@@ -676,7 +678,9 @@ export async function loadCompare(
   );
 
   await Promise.all([districts(entities), worthOf(entities, preset)]);
-  const map = await compareMap(entities.map((e) => ({ at: e.at, tract: e.tract?.id ?? (e.ref.kind === "tract" ? e.ref.id : null) }))).catch(() => null);
+  const places = entities.map((e) => ({ at: e.at, tract: e.tract?.id ?? (e.ref.kind === "tract" ? e.ref.id : null) }));
+  // Led by its flood maps, one home's map is taller: it fills the pane the verdict would share.
+  const map = await (opts.flood ? compareMap(places, 760, 620, { flood: true }) : compareMap(places)).catch(() => null);
   return {
     preset: { id: preset.id, title: preset.title, notYet: preset.notYet ?? [] },
     entities,

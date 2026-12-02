@@ -58,6 +58,8 @@ export const CASES: Case[] = [
   building("heat complaints at 350 5th ave", "building"),
   building("is 1 stuyvesant oval a good building to rent", "building"),
   building("when was the empire state building sold", "building"),
+  building("is 350 5th ave in a flood zone", "page|building", "compare"),
+  building("flood map for 1 stuyvesant oval", "building|page"),
   building("how much sun does 1 stuyvesant oval get", "building"),
   building("nearest subway to 350 5th ave", "building"),
   building("rats at 1 stuyvesant oval", "building"),
