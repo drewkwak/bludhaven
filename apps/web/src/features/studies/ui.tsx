@@ -6,6 +6,7 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { localHref } from "../../lib/i18n";
+import { m } from "../../paraglide/messages.js";
 
 export function Top({ crumb }: { crumb: string }) {
   return (
@@ -14,7 +15,7 @@ export function Top({ crumb }: { crumb: string }) {
         <Logo />
       </a>
       <a href={localHref("/findings#studies")} {...stylex.props(s.crumb, s.crumbLink)}>
-        Studies
+        {m.side_study_crumb()}
       </a>
       <span {...stylex.props(s.crumb)}>{crumb}</span>
     </header>
