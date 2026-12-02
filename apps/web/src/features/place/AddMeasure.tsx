@@ -12,6 +12,8 @@ import type { LayerId } from "@bludhaven/schema";
 import type { Nav } from "../shell/Workspace";
 import { s as as } from "./Answer";
 import { mark311 } from "../../lib/pill311";
+import { m as msg } from "../../paraglide/messages.js";
+import { rich } from "../../lib/richMessage";
 
 /**
  * `at`: where the pair is shown, when it isn't the focus already (a selected tract's neighborhood).
@@ -40,30 +42,28 @@ export function AddMeasure({
   const toggle = useRef<HTMLButtonElement>(null);
   const have = current ? refKey(current) : "";
   return (
-    <section aria-label="Add a measure" {...stylex.props(s.wrap)}>
+    <section aria-label={msg.pl_add_label()} {...stylex.props(s.wrap)}>
       <button ref={toggle} type="button" aria-expanded={open} onClick={() => setOpen(!open)} {...stylex.props(s.add)}>
         <span aria-hidden="true" {...stylex.props(s.plus)}>
           +
         </span>{" "}
-        Add a measure to {place}
+        {msg.pl_add_to({ place })}
       </button>
       <p {...stylex.props(s.hint)}>
         {current ? (
-          <>
-            See{" "}
-            {mark311(defOf(current, pick).label.toLowerCase().startsWith("hpd")
+          rich(msg.pl_add_see, {
+            what: <>{mark311(defOf(current, pick).label.toLowerCase().startsWith("hpd")
               ? defOf(current, pick).label
-              : defOf(current, pick).label.toLowerCase())}{" "}
-            vs another record here.
-          </>
+              : defOf(current, pick).label.toLowerCase())}</>,
+          })
         ) : (
-          "Map complaints, crime, rats and more over rent."
+          msg.pl_add_hint()
         )}
       </p>
       {open ? (
         <div
           role="group"
-          aria-label="Measures to add"
+          aria-label={msg.pl_add_list()}
           // Escape closes the list only; marked handled so the command line keeps the place (QA-120).
           onKeyDown={(e) => {
             if (e.key !== "Escape") return;

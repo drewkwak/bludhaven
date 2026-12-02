@@ -12,13 +12,15 @@ import { railScale } from "../../lib/rail";
 import type { Nav } from "../shell/Workspace";
 import { Answer, num, Rail, s } from "./Answer";
 import { WorthKnowing } from "./WorthKnowing";
+import { intlLocale } from "../../lib/i18n";
+import { m as msg } from "../../paraglide/messages.js";
 
 const SHOWN = 12;
 const COLS = "20px minmax(0,1fr)";
 const g = stylex.create({ parts: { display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", columnGap: "12px", marginTop: "4px" }, cap: { textAlign: "start" } });
 const BUILD = [2010, 2019] as const;
 const MIN_SALES = 20;
-const usd = (v: number) => `$${Math.round(v).toLocaleString("en-US")}`;
+const usd = (v: number) => `$${Math.round(v).toLocaleString(intlLocale())}`;
 const pc = (v: number) => `${v >= 0 ? "+" : ""}${Math.round(v)}%`;
 const ord = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 
@@ -84,23 +86,28 @@ export function GentrifyRank({ boot, places, nav, ask }: { boot: Boot; places: P
   const top = shown[0];
   return (
     <Answer
-      label="Gentrifying neighborhoods"
-      kick={`Rank · 3 measures · neighborhoods${d ? ` · ${d.from} to ${d.to}` : ""}`}
-      headline={top && d ? <>{name(top.id)} has changed the most of the neighborhoods that started out cheaper: rent up {pc(top.rent)} after inflation{top.price != null ? `, sale prices ${pc(top.price)}` : ""}{top.build != null ? `, and ${num(top.build)} new buildings filed per 1,000 homes in ${BUILD[0]}–${BUILD[1]}` : ""}.</> : "Which neighborhoods are gentrifying"}
-      lede={d === undefined ? "Reading rents, building and sales…" : d === null ? "Rents by tract aren't published yet."
-        : <>Gentrifying here means two things the data can show. First, the neighborhood started at or below the city's typical rent ({usd(d.cityStart)} a month in today's dollars, {d.from}); {d.rows.length} of {d.considered} did. Second, it has since outpaced other neighborhoods on three measures: the real rise in its typical tract's rent to {d.to}, new buildings filed {BUILD[0]}–{BUILD[1]} per 1,000 homes, and the change in its median sale price{d.pYears ? ` from ${d.pYears[0]} to ${d.pYears[1]}` : ""}. The order is the average of the three percentiles, and each measure has its own rail.</>}
-      note={d ? "Not a displacement measure. Sale prices are nominal. New-building filings end in 2019 (DOB system change)." : undefined}
+      label={msg.pl_gent_label()}
+      kick={d ? msg.pl_gent_kick_years({ from: d.from, to: d.to }) : msg.pl_gent_kick()}
+      headline={top && d ? (() => {
+        const v = { name: name(top.id), rent: pc(top.rent), price: top.price != null ? pc(top.price) : "", build: top.build != null ? num(top.build) : "", y0: String(BUILD[0]), y1: String(BUILD[1]) };
+        return top.price != null
+          ? top.build != null ? msg.pl_gent_headline_price_build(v) : msg.pl_gent_headline_price(v)
+          : top.build != null ? msg.pl_gent_headline_build(v) : msg.pl_gent_headline(v);
+      })() : msg.pl_gent_question()}
+      lede={d === undefined ? msg.pl_gent_loading() : d === null ? msg.pl_gent_missing()
+        : (d.pYears ? msg.pl_gent_lede_years : msg.pl_gent_lede)({ start: usd(d.cityStart), from: d.from, n: String(d.rows.length), of: String(d.considered), to: d.to, y0: String(BUILD[0]), y1: String(BUILD[1]), p0: String(d.pYears?.[0] ?? ""), p1: String(d.pYears?.[1] ?? "") })}
+      note={d ? msg.pl_gent_note() : undefined}
       next={top && ask ? [
-        { label: `Map ${name(top.id)}`, go: () => go(top.id) },
-        { label: "Where rent rose fastest", go: () => ask("where is rent rising fastest") },
-        { label: "Where new apartments are built", go: () => ask("where are new apartments being built") },
+        { label: msg.pl_next_map({ name: name(top.id) }), go: () => go(top.id) },
+        { label: msg.pl_gent_next_rent(), go: () => ask("where is rent rising fastest") },
+        { label: msg.pl_gent_next_new(), go: () => ask("where are new apartments being built") },
       ] : undefined}
     >
       {shown.length && d ? (
         <>
           <div {...stylex.props(s.head)} aria-hidden="true" style={{ gridTemplateColumns: COLS }}>
             <span />
-            <span {...stylex.props(g.parts)}>{["Real rent", "Building /1k", "Sale prices"].map((h) => <span key={h} {...stylex.props(s.hcol)}>{h}</span>)}</span>
+            <span {...stylex.props(g.parts)}>{[msg.pl_gent_col_rent(), msg.pl_gent_col_build(), msg.pl_gent_col_sales()].map((h, k) => <span key={k} {...stylex.props(s.hcol)}>{h}</span>)}</span>
           </div>
           <ol {...stylex.props(s.rows)}>
             {shown.map((r, i) => {
@@ -111,12 +118,12 @@ export function GentrifyRank({ boot, places, nav, ask }: { boot: Boot; places: P
                     <span {...stylex.props(s.n)}>{i + 1}</span>
                     <span {...stylex.props(s.who)}>
                       <span {...stylex.props(s.name, i === 0 && s.strong)}>{name(r.id)}</span>
-                      <span {...stylex.props(s.sub)}>started at {usd(r.start)} · {ord(r.score)} percentile on average</span>
+                      <span {...stylex.props(s.sub)}>{msg.pl_gent_sub({ start: usd(r.start), ord: ord(r.score), n: String(r.score) })}</span>
                       <span {...stylex.props(g.parts)}>
                         {vals.map(([v, label], k) => (
                           <span key={k} {...stylex.props(s.cell)}>
                             <span {...stylex.props(s.val, g.cap)}>{label}</span>
-                            {v != null ? <Rail scale={d.scales[k]!} value={v} strong={i === 0} title={`${label}, higher than ${r.pcts[k]}% of neighborhoods`} /> : null}
+                            {v != null ? <Rail scale={d.scales[k]!} value={v} strong={i === 0} title={msg.pl_gent_rail({ value: label, pct: String(r.pcts[k]) })} /> : null}
                           </span>
                         ))}
                       </span>
@@ -126,7 +133,7 @@ export function GentrifyRank({ boot, places, nav, ask }: { boot: Boot; places: P
               );
             })}
           </ol>
-          {top ? <WorthKnowing level="nta" id={top.id} name={name(top.id)} boot={boot} nav={nav} skip={new Set(["rent", "sales", "dobbisjobs", "dobbisjobs.new-building"])} lead={`Also true of ${name(top.id)}:`} /> : null}
+          {top ? <WorthKnowing level="nta" id={top.id} name={name(top.id)} boot={boot} nav={nav} skip={new Set(["rent", "sales", "dobbisjobs", "dobbisjobs.new-building"])} lead={msg.pl_also_true({ name: name(top.id) })} /> : null}
         </>
       ) : null}
     </Answer>
