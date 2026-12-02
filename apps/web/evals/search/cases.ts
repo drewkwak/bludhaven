@@ -287,6 +287,12 @@ export const CASES: Case[] = [
   trend("what changed this month", "trend|area|rank"),
 
   // Pages and map layers of their own.
+  // What help a household can get: the benefits checkup. Where the help is stays with the Help layer.
+  special("what benefits do i qualify for", "page", "benefits", undefined, "benefits"),
+  special("am i eligible for snap", "page", "benefits", undefined, "benefits"),
+  special("how do i apply for medicaid", "page", "benefits", undefined, "benefits"),
+  special("help paying my heating bill", "page", "benefits", undefined, "benefits"),
+  special("benefits", "page", "benefits", undefined, "benefits"),
   special("alternate side parking", "page", "asp"),
   special("is my car ok on 1st ave and e 17th st", "page", "asp"),
   special("street cleaning near stuyvesant town tomorrow", "page", "asp"),

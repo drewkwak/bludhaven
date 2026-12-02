@@ -90,6 +90,7 @@ import { getLocale, intlLocale, localHref } from "../../lib/i18n";
 import { latestRefresh, refreshDay } from "../../lib/freshness";
 import { readerWords } from "../../lib/lang";
 import { m } from "../../paraglide/messages.js";
+import { Searching } from "./Searching";
 const NetLots = lazy(() => import("../owners/NetLots").then((m) => ({ default: m.NetLots })));
 
 /** A finding's last 24 months under its sentence, so the panel shows the jump it claims (QA-66). */
@@ -1077,7 +1078,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
 
   return (
     <div {...stylex.props(s.app, shut ? s.appShut : null, s.norail, level0 ? s.onelane : null, simple ? s.simple : null, guide ? s.guided : null)}>
-      {waiting ? <div role="status" {...stylex.props(s.waiting)}>{handed ? m.app_searching_for({ q: handed }) : m.app_searching()}</div> : null}
+      {waiting ? <Searching q={handed} step={ask?.status === "asking" ? ask.steps.at(-1) : undefined} /> : null}
       {guide ? <Guide onExplore={() => nav({ explore: true, lens: "amount" }, { push: true })} datasets={Object.keys(boot.root.datasets).length} goals={goalsFor(boot.root.datasets)}
         updated={((t) => (t ? refreshDay(t) : undefined))(latestRefresh(boot.root.datasets))} /> : null}
       <div {...stylex.props(guide ? s.gone : s.contents)}>
@@ -1359,7 +1360,6 @@ const s = stylex.create({
     transform: { default: "translateY(-200%)", ":focus-visible": "none" },
   },
   empty: { display: "grid", placeContent: "center", height: "100%", color: color.fg2 },
-  waiting: { position: "fixed", inset: 0, zIndex: 40, display: "grid", placeContent: "center", backgroundColor: color.void, color: color.fg2 },
   emptyH: { margin: 0, fontSize: "inherit", fontWeight: "inherit" },
 });
 

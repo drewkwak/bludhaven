@@ -35,6 +35,7 @@ import { parkHref, parkingQuestion } from "../../lib/parkAsk";
 import { restroomHref } from "../../lib/restroomAsk";
 import { helpAlone, helpHref, helpKindsOf, nearMe } from "../../lib/helpAsk";
 import { studyHref } from "../studies/cards";
+import { benefitsAsked } from "../../lib/benefits/asked";
 import { studyAsked } from "../studies/asked";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import { m } from "../../paraglide/messages.js";
@@ -176,6 +177,9 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
   // "Food pantry near me", "soup kitchen in Bushwick", "bathroom near Union Square": the Help layer
   // filtered to what was asked, at the place named, at the reader for "near me", or where the map is.
   // "Help", "I need help": the Help layer with every kind on (an empty list is all of them).
+  // "What benefits do I qualify for", "am I eligible for SNAP": the benefits checkup. Where the help
+  // is ("SNAP office near me") stays with the Help layer below.
+  if (benefitsAsked(text)) return { rule: "benefits", do: "page", track: { kind: "parse", text }, href: "/benefits" };
   const helpKinds = helpKindsOf(text);
   const anyHelp = !helpKinds.length && helpAlone(text);
   const helpOn = !!boot.root.datasets.help;

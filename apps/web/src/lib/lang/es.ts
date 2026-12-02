@@ -61,6 +61,13 @@ const rules: Rule[] = [
   r("(?:carriles?|vias?) (?:de|para) (?:bici|bicicletas?)|ciclovias?", "bike lanes"),
   r("estacionamiento ilegal", "illegal parking"),
   r("(?:limpieza de calles|barrido de calles|lado alterno|estacionamiento alterno)", "street cleaning"),
+  // Benefits (the checkup): "¿para qué beneficios califico?", "¿califico para cupones de comida?".
+  r("cupones (?:de )?(?:alimentos|comida)|estampillas (?:de )?comida", "food stamps"),
+  r("(?:ayuda|asistencia) (?:del gobierno|publica)|programas de ayuda", "assistance programs"),
+  r("(?:para )?(?:que|cuales) (?:beneficios|ayudas|programas)(?: de ayuda)? (?:califico|calificamos|puedo recibir|podemos recibir|me tocan|nos tocan|tengo derecho|tenemos derecho)", "what benefits do i qualify for"),
+  r("(?:califico|calificamos|soy elegible|somos elegibles|tengo derecho|tenemos derecho) (?:para|a)", "do i qualify for"),
+  r("como (?:solicito|aplico|pido|solicitar|aplicar|pedir|consigo|conseguir|obtengo|obtener)(?: para| a| el| la| los| las)?", "how do i apply for"),
+  r("beneficios", "benefits"),
   r("(?:ayuda|servicios?) (?:gratis|gratuitos?|gratuitas?)", "free help"),
   r(
     "(?:comida gratis|despensas?(?: de comida)?|bancos? de (?:comida|alimentos)|comedor(?:es)? (?:comunitarios?|populares?)?)",
