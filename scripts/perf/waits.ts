@@ -38,16 +38,26 @@ const UA_PHONE =
 // sessionStorage, so a press that reloads the page is still timed from the press) and the first
 // change to the body after it.
 const PROBE = () => {
-  const w: { t0: number; ack: number | null } = { t0: Number(sessionStorage.getItem("__t0")) || 0, ack: null };
+  const w: { t0: number; ack: number | null; inp: number } = {
+    t0: Number(sessionStorage.getItem("__t0")) || 0,
+    ack: null,
+    inp: 0,
+  };
   (window as unknown as { __w: typeof w }).__w = w;
   const now = () => performance.timeOrigin + performance.now();
   const press = () => {
     w.t0 = now();
     w.ack = null;
+    w.inp = 0;
     sessionStorage.setItem("__t0", String(w.t0));
   };
   for (const e of ["pointerdown", "touchstart", "keydown"])
     addEventListener(e, press, { capture: true, passive: true });
+  // The press's own event timing: input delay, handlers and the next frame (what INP counts).
+  new PerformanceObserver((l) => {
+    for (const e of l.getEntries() as (PerformanceEntry & { interactionId?: number })[])
+      if (e.interactionId && performance.timeOrigin + e.startTime >= w.t0 - 50) w.inp = Math.max(w.inp, e.duration);
+  }).observe({ type: "event", buffered: true, durationThreshold: 16 } as PerformanceObserverInit);
   // A reloaded document's first paint is its first change.
   if (w.t0) addEventListener("DOMContentLoaded", () => (w.ack ??= now()));
   new MutationObserver((l) => {
@@ -141,6 +151,24 @@ const JOURNEYS: Journey[] = [
         ready: () => /stations/.test(document.body.innerText),
       },
       {
+        name: "panel: Nominal dollars",
+        act: (p, f) => press(p, f, p.locator("#dossier").getByRole("button", { name: "Nominal", exact: true })),
+        ready: () => location.search.includes("dollars=nominal"),
+      },
+      {
+        name: "panel: first listed area",
+        act: (p, f) =>
+          press(
+            p,
+            f,
+            p
+              .locator("#dossier button")
+              .filter({ hasText: /\((Bronx|Brooklyn|Manhattan|Queens|Staten Island)\)/ })
+              .first(),
+          ),
+        ready: () => !location.search.includes("36061007600"),
+      },
+      {
         name: "view: Table",
         act: (p, f) => press(p, f, p.getByRole("button", { name: "Table", exact: true })),
         ready: () => !!document.querySelector("table"),
@@ -202,6 +230,8 @@ const JOURNEYS: Journey[] = [
 
 interface Row {
   ack: number | null;
+  /** The press's event duration: input delay, handlers and the next frame. */
+  inp: number | null;
   ready: number | null;
   reload: boolean;
   requests: number;
@@ -257,7 +287,7 @@ async function runJourney(origin: string, j: Journey, form: Form): Promise<Recor
         await s.act(p, form);
       } catch (e) {
         console.log(`  ${j.name} / ${s.name}: could not press (${String(e).split("\n")[0]!.slice(0, 120)})`);
-        out[s.name] = { ack: null, ready: null, reload: false, requests: 0, kb: 0 };
+        out[s.name] = { ack: null, inp: null, ready: null, reload: false, requests: 0, kb: 0 };
         continue;
       }
       // Poll for the step's content from outside the page, so a reload doesn't lose the wait.
@@ -275,12 +305,13 @@ async function runJourney(origin: string, j: Journey, form: Form): Promise<Recor
       }
       const w = await p
         .evaluate(() => ({
-          ...(window as unknown as { __w: { t0: number; ack: number | null } }).__w,
+          ...(window as unknown as { __w: { t0: number; ack: number | null; inp: number } }).__w,
           origin: performance.timeOrigin,
         }))
-        .catch(() => ({ t0: 0, ack: null, origin: 0 }));
+        .catch(() => ({ t0: 0, ack: null, inp: 0, origin: 0 }));
       const row: Row = {
         ack: w.t0 && w.ack ? Math.round(w.ack - w.t0) : null,
+        inp: w.inp ? Math.round(w.inp) : null,
         ready: w.t0 && ready ? Math.round(ready - w.t0) : null,
         reload: !!origin0 && w.origin !== origin0,
         requests: reqs,
@@ -288,7 +319,7 @@ async function runJourney(origin: string, j: Journey, form: Form): Promise<Recor
       };
       out[s.name] = row;
       console.log(
-        `  ${form} ${j.name} / ${s.name}: ack ${row.ack} ready ${row.ready}${row.reload ? " RELOAD" : ""} · ${row.requests} req ${row.kb} KB`,
+        `  ${form} ${j.name} / ${s.name}: ack ${row.ack} inp ${row.inp} ready ${row.ready}${row.reload ? " RELOAD" : ""} · ${row.requests} req ${row.kb} KB`,
       );
       await p.waitForTimeout(form === "phone" ? 2500 : 1000);
     }
@@ -309,7 +340,7 @@ for (const form of FORMS) {
   const head = origins.length > 1 ? origins.map((_, i) => (i ? "after" : "before")) : ["this"];
   lines.push(
     `\n#### ${form === "phone" ? "Phone (4x CPU, slow 4G, taps)" : "Desktop (no throttling, 300 ms hover before each click)"}, median of ${RUNS}\n`,
-    `| Journey | Step | ${head.map((h) => `${h}: ack / ready`).join(" | ")} | reload | requests |`,
+    `| Journey | Step | ${head.map((h) => `${h}: ack / frame / ready`).join(" | ")} | reload | requests |`,
     `|---|---|${head.map(() => "---|").join("")}---|---|`,
   );
   for (const j of JOURNEYS.filter((x) => !ONLY || x.name === ONLY)) {
@@ -337,7 +368,7 @@ for (const form of FORMS) {
     for (const s of j.steps) {
       const cells = per.map((runs) => {
         const rows = runs.map((r) => r[s.name]).filter((r): r is Row => !!r);
-        return `${fmt(median(rows.map((r) => r.ack)))} / ${fmt(median(rows.map((r) => r.ready)))}`;
+        return `${fmt(median(rows.map((r) => r.ack)))} / ${fmt(median(rows.map((r) => r.inp)))} / ${fmt(median(rows.map((r) => r.ready)))}`;
       });
       const last = per
         .at(-1)!
@@ -350,7 +381,7 @@ for (const form of FORMS) {
   }
 }
 const table = [
-  `Waits after each press. ack: first visible change; ready: the step's content is on screen.`,
+  `Waits after each press. ack: first visible change; frame: the press's event duration up to the next frame (INP's measure); ready: the step's content is on screen.`,
   `Origins: ${origins.join(" → ")}`,
   ...lines,
 ].join("\n");
