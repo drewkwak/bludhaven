@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test";
 import { serverFnLocale } from "../src/lib/serverFnLocale";
 import { paraglideMiddleware } from "../src/paraglide/server.js";
-import { getLocale } from "../src/paraglide/runtime.js";
 
 const call = (referer?: string, path = "/_serverFn/abc", method = "POST") =>
   new Request(`https://example.org${path}`, { method, headers: referer ? { referer } : {} });
@@ -9,7 +8,7 @@ const call = (referer?: string, path = "/_serverFn/abc", method = "POST") =>
 const seen = async (req: Request) => {
   const res = await paraglideMiddleware(
     req,
-    ({ request }) => new Response(`${getLocale()} ${new URL(request.url).pathname}`),
+    ({ locale, request }) => new Response(`${locale} ${new URL(request.url).pathname}`),
   );
   return { status: res.status, body: await res.text(), location: res.headers.get("location") };
 };
