@@ -28,7 +28,9 @@ const LABEL: Record<string, string> = {
 const keyOf = (m: MeasureRef) => (m.cat ? `${m.dataset}.${m.cat}` : m.dataset);
 /** Sets shown beside the order, not ranked: park land's share, and how the neighborhood's schools do. */
 const BESIDE = new Set(["area", "schools"]);
-const m2 = stylex.create({ span: { gridColumn: "1 / -1" } });
+// A name on its own line wraps rather than cutting off: neighborhood names run long
+// ("Breezy Point-Belle Harbor-Rockaway Park-Broad Channel").
+const m2 = stylex.create({ span: { gridColumn: "1 / -1" }, wrap: { whiteSpace: "normal", overflowWrap: "anywhere" } });
 const SHOWN = 12;
 const WORD = { nta: "neighborhoods", tract: "tracts", zip: "ZIP codes" } as const;
 const ONE = { nta: "neighborhood", tract: "tract", zip: "ZIP code" } as const;
@@ -79,9 +81,9 @@ export function MultiRank({ measures, dir, level, within, boot, places, nav, ask
   const safe = dir === "low" ? "safest" : "least safe";
   const ask = (q: string) => () => run(q);
   const top = d?.rows[0];
-  // With columns beside the order, the name takes its own line so every column keeps its width.
-  const stacked = besides.length > 0;
-  const cols = !d ? undefined : stacked ? `20px repeat(${d.series.length}, minmax(0,1fr)) repeat(${besides.length}, 48px)` : `20px minmax(0,1fr) repeat(${d.series.length}, 72px)`;
+  // The name takes its own line, so the columns never squeeze it: with three measures beside it, a
+  // narrow panel cut each name to one letter (QA-357). Walk ranks lay out the same way.
+  const cols = !d ? undefined : `20px repeat(${d.series.length}, minmax(0,1fr)) repeat(${besides.length}, 48px)`;
   const words = d?.series.map((x) => lowerName(x.label)) ?? [];
   const headline = top && d ? (
     <>{name(top.id)} is the {safe} {ONE[level]}{boroName ? ` in ${boroName}` : ""} per resident on {list(words)} together{top.pcts.every((p) => (dir === "low" ? p <= 10 : p >= 90)) ? `, in the ${dir === "low" ? "lowest" : "highest"} tenth on every one.` : "."}</>
@@ -105,7 +107,6 @@ export function MultiRank({ measures, dir, level, within, boot, places, nav, ask
         <>
           <div {...stylex.props(s.head)} aria-hidden="true" style={{ gridTemplateColumns: cols }}>
             <span />
-            {stacked ? null : <span />}
             {d.series.map((x) => <span key={x.key} {...stylex.props(s.hcol)}>{x.label}</span>)}
             {besides.map((b) => <span key={b} {...stylex.props(s.hcol)}>{b}</span>)}
           </div>
@@ -113,12 +114,11 @@ export function MultiRank({ measures, dir, level, within, boot, places, nav, ask
             {d.rows.slice(0, SHOWN).map((r, i) => (
               <li key={r.id}>
                 <button type="button" onClick={() => go(r.id)} {...hover(r.id)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: cols }}>
-                  {stacked ? null : <span {...stylex.props(s.n)}>{i + 1}</span>}
-                  <span {...stylex.props(s.who, stacked && m2.span)}>
-                    <span {...stylex.props(s.name, i === 0 && s.strong)}>{stacked ? `${i + 1}. ` : ""}{name(r.id)}</span>
+                  <span {...stylex.props(s.who, m2.span)}>
+                    <span {...stylex.props(s.name, m2.wrap, i === 0 && s.strong)}>{`${i + 1}. `}{name(r.id)}</span>
                     <span {...stylex.props(s.sub)}>{ord(r.score)} percentile on average</span>
                   </span>
-                  {stacked ? <span /> : null}
+                  <span />
                   {r.vals.map((v, k) => (
                     <span key={k} {...stylex.props(s.cell)}>
                       <span {...stylex.props(s.val)}>{num(v)}</span>
