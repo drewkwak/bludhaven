@@ -646,7 +646,7 @@
   "legend_dollars_real_rent": "dólares de {year} (IPC de renta)",
   "legend_dots_sub": "{period}. Punto más grande: varios registros en la misma dirección",
   "legend_dots_sub_city": "{period}, {total} en toda la ciudad. Punto más grande: varios registros en la misma dirección",
-  "legend_fade_key": "De {from} a {to}: más tenue donde el margen es amplio",
+  "legend_fade_key": "De confiable a poco confiable: más tenue donde el margen es amplio",
   "legend_faded": "Más tenue donde el margen de la encuesta es amplio",
   "legend_gray_layer": "En gris bajo la capa de arriba",
   "legend_gray_rings": "En gris bajo los anillos",

@@ -31,6 +31,13 @@ rather than with the whole catalog.
 - **Tables keyed by locale.** Every per-language table is a `Record<Locale, …>`, so adding a
   language fails the type check until each table has its entry.
 
+- **Every language in every download, on purpose.** Paraglide compiles each language into each
+  message, so English pages also carry the Spanish text. Measured Dec 2026 with 1,314 messages: an
+  English-only browser build with a lazily loaded Spanish module saved about 3 KB gzip across all
+  chunks and added 1.5 KB to the home page's first view, so it was not adopted. Paraglide's own
+  per-locale build cannot run here anyway (it must own Vite's `buildApp`, as TanStack Start does).
+  Revisit if a language with a different script, such as Chinese, makes the shared text compress badly.
+
 ## Rules for every message (so Chinese and others can follow)
 - One message per sentence or label, never pieces glued together: word order differs by language.
   Values go in as `{placeholders}`; the translation may move them.
