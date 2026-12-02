@@ -1,3 +1,5 @@
+import { failuresByFile } from "./failures";
+
 // The local gates, in order. CI runs the same plus Lighthouse, Playwright, react-doctor and gitleaks.
 const steps: [string, string[]][] = [
   ["G1 format", ["bun", "scripts/gates/format.ts"]],
@@ -19,6 +21,11 @@ for (const [name, cmd] of steps) {
   const ok = p.exitCode === 0;
   if (!ok) failed++;
   console.log(`${ok ? "pass" : "FAIL"}  ${name}`);
-  if (!ok) console.log((p.stdout.toString() + p.stderr.toString()).split("\n").slice(-25).join("\n"));
+  if (!ok) {
+    const text = p.stdout.toString() + p.stderr.toString();
+    console.log(text.split("\n").slice(-25).join("\n"));
+    // The tail can't name the file of a failure Bun reports as "(unnamed)", such as a hook timeout.
+    if (name === "G4 tests") for (const row of failuresByFile(text)) console.log(`in  ${row}`);
+  }
 }
 process.exit(failed ? 1 : 0);
