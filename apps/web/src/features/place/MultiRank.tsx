@@ -28,7 +28,9 @@ const LABEL: Record<string, string> = {
 const keyOf = (m: MeasureRef) => (m.cat ? `${m.dataset}.${m.cat}` : m.dataset);
 /** Sets shown beside the order, not ranked: park land's share, and how the neighborhood's schools do. */
 const BESIDE = new Set(["area", "schools"]);
-const m2 = stylex.create({ span: { gridColumn: "1 / -1" } });
+// A name on its own line wraps rather than cutting off: neighborhood names run long
+// ("Breezy Point-Belle Harbor-Rockaway Park-Broad Channel").
+const m2 = stylex.create({ span: { gridColumn: "1 / -1" }, wrap: { whiteSpace: "normal", overflowWrap: "anywhere" } });
 const SHOWN = 12;
 const WORD = { nta: "neighborhoods", tract: "tracts", zip: "ZIP codes" } as const;
 const ONE = { nta: "neighborhood", tract: "tract", zip: "ZIP code" } as const;
@@ -113,7 +115,7 @@ export function MultiRank({ measures, dir, level, within, boot, places, nav, ask
               <li key={r.id}>
                 <button type="button" onClick={() => go(r.id)} {...hover(r.id)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: cols }}>
                   <span {...stylex.props(s.who, m2.span)}>
-                    <span {...stylex.props(s.name, i === 0 && s.strong)}>{`${i + 1}. `}{name(r.id)}</span>
+                    <span {...stylex.props(s.name, m2.wrap, i === 0 && s.strong)}>{`${i + 1}. `}{name(r.id)}</span>
                     <span {...stylex.props(s.sub)}>{ord(r.score)} percentile on average</span>
                   </span>
                   <span />
