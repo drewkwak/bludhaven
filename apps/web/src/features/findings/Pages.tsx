@@ -13,6 +13,7 @@ import type { PublicFindings } from "./data.server";
 import { byStrength, certainty, headline, KIND_WORDS, mapHref, shortMonth, times } from "./words";
 import { lede, longDate } from "./page-words";
 import { STUDY_CARDS, studyHref } from "../studies/cards";
+import { cardLine, cardTitle } from "../studies/cardWords";
 import { intlLocale, localHref } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
 
@@ -62,8 +63,8 @@ export function FindingsPage({ v, error }: { v: PublicFindings | null; error?: s
                   <a href={localHref(studyHref(c.slug))} {...stylex.props(s.item)}>
                     <span {...stylex.props(s.ratio)}>{m.side_find_study()}</span>
                     <span {...stylex.props(s.what)}>
-                      <span {...stylex.props(s.text)}>{c.title}</span>
-                      <span {...stylex.props(s.p)}>{c.line}</span>
+                      <span {...stylex.props(s.text)}>{cardTitle(c)}</span>
+                      <span {...stylex.props(s.p)}>{cardLine(c)}</span>
                     </span>
                   </a>
                 </li>

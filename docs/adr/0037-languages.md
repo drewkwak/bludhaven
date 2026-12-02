@@ -46,6 +46,11 @@ rather than with the whole catalog.
   never `other`: Spanish puts a million in `many`, and an unmatched message prints its key.
 - No text baked into images, and no layout that assumes English word length: Spanish runs about
   25% longer, Chinese much shorter.
+- Long-form articles (the studies) stay out of messages. Each language keeps a whole copy of an
+  article beside the English (`*.server.es.ts`), picked through a table typed by `Locale`, so a new
+  language fails the type check until it has an entry or falls back to English on purpose. A test
+  holds each copy to the English: the same shape, links and figures, and every number the English
+  states. Unlisted drafts may stay English.
 - Fonts: Latin languages use Inter (a second file for accented letters loads only when needed,
   `scripts/fonts/README.md`). Chinese uses the system fonts; never download a CJK web font.
 

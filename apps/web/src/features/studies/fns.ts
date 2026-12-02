@@ -3,18 +3,24 @@
 import { createServerFn } from "@tanstack/react-start";
 import { studyOf } from "./data.server";
 import { STUDY_CARDS } from "./cards";
+import { cardTitle } from "./cardWords";
 import { currentSite } from "../seo/site.server";
 import { studyLd } from "../seo/study-ld";
+import { getLocale, locales, type Locale } from "../../lib/i18n";
 
-export const getStudy = createServerFn({ method: "GET" })
-  .validator((d: { slug: string }) => d)
+const studyIn = createServerFn({ method: "GET" })
+  .validator((d: { slug: string; lang: Locale }) => ({ slug: d.slug, lang: locales.includes(d.lang) ? d.lang : ("en" as const) }))
   .handler(async ({ data }) => {
-    const st = studyOf(data.slug);
+    const st = studyOf(data.slug, data.lang);
     if (!st) return { st, seo: null };
     // The listed card's short title: a study's headline is a full sentence, too long for a search result.
-    const title = STUDY_CARDS.find((c) => c.slug === st.slug)?.title ?? st.title;
+    const card = STUDY_CARDS.find((c) => c.slug === st.slug);
+    const title = card ? cardTitle(card, data.lang) : st.title;
     const path = `/s/${encodeURIComponent(st.slug)}`;
     const image = `/og/s/${encodeURIComponent(st.slug)}.png`;
     const ld = studyLd(currentSite(), { name: title, headline: st.title, description: st.lede, path, image, date: "date" in st ? st.date : undefined });
     return { st, seo: { title, path, image, ld } };
   });
+
+/** The study in the page's language. The language is part of the request, so a cached response never crosses languages. */
+export const getStudy = ({ data }: { data: { slug: string } }) => studyIn({ data: { slug: data.slug, lang: getLocale() } });
