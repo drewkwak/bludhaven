@@ -69,8 +69,20 @@ export async function open(page: Page, path: string) {
  * first and starts the map on intent (or when the page is quiet), so this points at the map. */
 export async function mapReady(page: Page) {
   const stage = page.getByRole("application", { name: /^Map of New York City/ });
+  const said: string[] = [];
+  const log = (m: { type(): string; text(): string }) => {
+    if (m.type() === "error" || m.type() === "warning") said.push(`${m.type()}: ${m.text()}`);
+  };
+  const threw = (e: Error) => said.push(`pageerror: ${e.message}`);
+  page.on("console", log);
+  page.on("pageerror", threw);
   await stage.hover();
-  await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible();
+  // A map that never starts says why in the failure: the page's errors and warnings meanwhile.
+  await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible().catch((e: Error) => {
+    throw new Error(`${e.message}\nPage said:\n${said.join("\n") || "(nothing)"}`);
+  });
+  page.off("console", log);
+  page.off("pageerror", threw);
   await quiet(page);
 }
 
