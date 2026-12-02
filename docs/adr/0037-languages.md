@@ -62,8 +62,12 @@ checked by a reviewer who did not write it before it merges.
 | live (real-time data) | en tiempo real (not en vivo) |
 | dataset | conjunto de datos in the catalog; bases de datos or datos in headings |
 | the Bronx | el Bronx |
+| borough | condado (“los cinco condados”); distrito is kept for community and historic districts |
+| vacate order | orden de desocupación (never desalojo, which is an eviction) |
 
-Place names, agency names and acronyms (HPD, DOB, 311, NYCHA) stay as they are.
+Place names, agency names and acronyms (HPD, DOB, 311, NYCHA) stay as they are. Dataset titles
+written by hand (`packages/catalog/src/names.ts`) have their Spanish in `names.es.ts`; a dataset with
+only its publisher's name keeps that name in every language, like an agency name.
 
 ## Consequences
 English pages gain the Paraglide runtime (a few KB) and nothing else. Text not yet moved into

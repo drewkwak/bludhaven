@@ -101,3 +101,26 @@ test("links the app writes keep the page's language; files, data and other sites
   }
   expect(localHref("/b/1")).toBe("/b/1");
 });
+
+test("dataset names, domains and layer notes follow the page's language", async () => {
+  const { CATALOG, LAYER_INFO, TITLES } = await import("@bludhaven/catalog");
+  const { TITLES_ES, DOMAINS_ES } = await import("../../../packages/catalog/src/names.es");
+  // Every hand-written English title has its Spanish one, and every domain too.
+  expect(Object.keys(TITLES).filter((k) => !TITLES_ES[k])).toEqual([]);
+  expect(CATALOG.map((c) => c.domain).filter((d) => !DOMAINS_ES[d])).toEqual([]);
+  const { overwriteGetLocale } = await import("../src/paraglide/runtime.js");
+  await import("../src/lib/i18n");
+  const layers = LAYER_INFO as Record<string, { name: string; sub: string }>;
+  const english = { hpd: layers.hpd!.name, rent: layers.rent!.sub, housing: CATALOG[0]!.name };
+  overwriteGetLocale(() => "es");
+  try {
+    expect(layers.hpd!.name).toBe("Infracciones de HPD");
+    expect(layers.rent!.sub).toContain("sectores censales");
+    expect(CATALOG[0]!.name).toBe("Vivienda");
+  } finally {
+    overwriteGetLocale(() => "en");
+  }
+  expect({ hpd: layers.hpd!.name, rent: layers.rent!.sub, housing: CATALOG[0]!.name }).toEqual(english);
+  expect(english.hpd).toBe("HPD violations");
+});
+
