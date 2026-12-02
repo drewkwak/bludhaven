@@ -13,11 +13,12 @@ const dir = process.env.PUB_DIR!;
 stubFetch(dir, ADDRESSES as Addresses);
 const env = await loadEnv(dir);
 const out: Graded[] = [];
-// LANG=es grades the Spanish list, each search read through its phrasebook first, as the search box does.
+// LANG_LIST=es grades the Spanish list, each search read through its phrasebook first, as the search
+// box does on /es. READ_AS=es reads the English list through it too (English typed on a Spanish page).
 const lang = process.env.LANG_LIST === "es" ? "es" : "en";
 const CASES = lang === "es" ? CASES_ES : EN;
 for (const c of CASES) {
-  const got = await answerOf(readerWords(c.q, lang), env).catch((e) => ({ kind: "say" as const, rule: `threw ${e}` }));
+  const got = await answerOf(readerWords(c.q, (process.env.READ_AS as "en" | "es" | undefined) ?? lang), env).catch((e) => ({ kind: "say" as const, rule: `threw ${e}` }));
   out.push(grade(c, got, env));
 }
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;

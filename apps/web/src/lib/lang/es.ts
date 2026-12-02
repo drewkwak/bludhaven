@@ -8,13 +8,25 @@ const r = (re: string, to: string): Rule => [new RegExp(` ${re} `, "g"), to];
 
 const rules: Rule[] = [
   // Whole questions whose word order differs from English.
-  r("(?:es|esta) (?:bueno|buena|buen lugar|un buen lugar|un buen barrio) (.+?) para vivir", "is $1 a good place to live"),
+  r(
+    "(?:es|esta) (?:bueno|buena|buen lugar|un buen lugar|un buen barrio) (.+?) para vivir",
+    "is $1 a good place to live",
+  ),
   r("(?:es )?(?:bueno|buena) vivir en (.+)", "is $1 a good place to live"),
-  r("(?:es|esta) (.+?) (?:un )?(?:buen|bueno|buena) (?:lugar|sitio|barrio|vecindario)(?: para vivir)?", "is $1 a good place to live"),
-  r("(?:es|esta) (seguro|segura|peligroso|peligrosa|ruidoso|ruidosa|tranquilo|tranquila|caro|cara|barato|barata|limpio|limpia|bueno|buena) (.+?)", "is $2 $1"),
+  r(
+    "(?:es|esta) (.+?) (?:un )?(?:buen|bueno|buena) (?:lugar|sitio|barrio|vecindario)(?: para vivir)?",
+    "is $1 a good place to live",
+  ),
+  r(
+    "(?:es|esta) (seguro|segura|peligroso|peligrosa|ruidoso|ruidosa|tranquilo|tranquila|caro|cara|barato|barata|limpio|limpia|bueno|buena) (.+?)",
+    "is $2 $1",
+  ),
   r("(?:que|que es lo que) (?:debo|deberia|necesito) saber (?:sobre|de|acerca de)", "what should i know about"),
   r("(?:dime|cuentame|hablame|informacion) (?:sobre|de|acerca de)", "tell me about"),
-  r("quien(?:es)? (?:es|son) (?:el|la|los|las)? ?(?:dueno|duenos|duena|propietario|propietarios|casero|arrendador)s? de", "who owns"),
+  r(
+    "quien(?:es)? (?:es|son) (?:el|la|los|las)? ?(?:dueno|duenos|duena|propietario|propietarios|casero|arrendador)s? de",
+    "who owns",
+  ),
   r("de quien es", "who owns"),
   r("quien(?:es)? vive(?:n)?", "who lives"),
   r("(?:puedo|se puede) (?:estacionar(?:me)?|parquear(?:me)?|aparcar|dejar el carro|dejar mi carro)", "can i park"),
@@ -25,7 +37,10 @@ const rules: Rule[] = [
   r("cuanto (?:cuesta|vale|es|sale) (?:la )?(?:renta|el alquiler|rentar|alquilar)", "how much is rent"),
   r("(?:buen|buena|bueno) (?:edificio|lugar|sitio) para (?:rentar|alquilar|vivir)", "good building to rent in"),
   r("(?:buen|buena|bueno) (?:barrio|lugar|sitio|zona) para vivir", "good place to live"),
-  r("(?:esta|estan) (?:funcionando|corriendo|andando|circulando) (?:el |la )?(?:tren|linea) (?:del? )?([a-z0-9])", "is the $1 train running"),
+  r(
+    "(?:esta|estan) (?:funcionando|corriendo|andando|circulando) (?:el |la )?(?:tren|linea) (?:del? )?([a-z0-9])",
+    "is the $1 train running",
+  ),
   r("(?:esta|estan) (?:funcionando|corriendo|andando|circulando)", "running"),
   r("(?:hay|tiene|tienen) (?:retrasos|demoras)", "delays"),
   // "de Brooklyn", "del Bronx": in the borough.
@@ -43,7 +58,10 @@ const rules: Rule[] = [
   r("estacionamiento ilegal", "illegal parking"),
   r("(?:limpieza de calles|barrido de calles|lado alterno|estacionamiento alterno)", "street cleaning"),
   r("(?:ayuda|servicios?) (?:gratis|gratuitos?|gratuitas?)", "free help"),
-  r("(?:comida gratis|despensas?(?: de comida)?|bancos? de (?:comida|alimentos)|comedor(?:es)? (?:comunitarios?|populares?)?)", "food pantries"),
+  r(
+    "(?:comida gratis|despensas?(?: de comida)?|bancos? de (?:comida|alimentos)|comedor(?:es)? (?:comunitarios?|populares?)?)",
+    "food pantries",
+  ),
   r("(?:ayuda|asesoria|abogados?) (?:legal|legales|gratis)", "legal help"),
   r("salud mental", "mental health"),
   r("banos? publicos?|banos?", "restrooms"),
@@ -77,7 +95,7 @@ const rules: Rule[] = [
   r("avenida (\\d+)", "$1 avenue"),
   r("calle (\\d+)", "$1 street"),
   r("(\\d+)(?:ra|ro|da|do|ta|to|va|vo|na|no|ma|mo|a|o)", "$1th"),
-  r("avenida|av", "avenue"),
+  r("avenida", "avenue"),
   r("calle", "street"),
   r("el bronx", "the bronx"),
   r("nueva york|la ciudad", "nyc"),
@@ -146,7 +164,10 @@ const rules: Rule[] = [
   r("condado", "borough"),
   r("(?:mejor|mejores)", "best"),
   r("(?:peor|peores)", "worst"),
-  r("(?:mas|mayor)", "most"),
+  // "mayor" alone is also English ("the mayor"): read only in a Spanish frame.
+  r("(?:el|la|los|las) mayor", "the most"),
+  r("mayor (?:numero|cantidad) de", "most"),
+  r("mas", "most"),
   r("(?:menos|menor)", "least"),
   r("(?:tendencia|tendencias)", "trend"),
   r("(?:subiendo|aumentando|aumento|aumentos|sube|suben)", "going up"),

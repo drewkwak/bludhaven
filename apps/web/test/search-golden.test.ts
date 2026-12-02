@@ -17,13 +17,15 @@ import floorEs from "../evals/search/baseline.es.json";
 type Row = { q: string; outcome: string; why: string };
 const good = (o: string | undefined) => o === "right" || o === "honest";
 
+// The English list is also read through the Spanish phrasebook: people type English on /es pages too.
 const LISTS = [
-  { lang: "en", cases: CASES, floor: floorEn },
-  { lang: "es", cases: CASES_ES, floor: floorEs },
+  { lang: "en", readAs: "en", cases: CASES, floor: floorEn },
+  { lang: "es", readAs: "es", cases: CASES_ES, floor: floorEs },
+  { lang: "en", readAs: "es", cases: CASES, floor: floorEn },
 ] as const;
 
-for (const { lang, cases, floor } of LISTS) {
-  describe(`golden searches (${lang})`, () => {
+for (const { lang, readAs, cases, floor } of LISTS) {
+  describe(`golden searches (${lang} list, ${readAs} page)`, () => {
     let out: Row[] = [];
     beforeAll(() => {
       const file = join(mkdtempSync(join(tmpdir(), "search-list-")), "out.json");
@@ -33,6 +35,7 @@ for (const { lang, cases, floor } of LISTS) {
           PUB_DIR: join(import.meta.dir, "../evals/search/pub"),
           OUT: file,
           LANG_LIST: lang,
+          READ_AS: readAs,
         },
         stdout: "pipe",
         stderr: "pipe",

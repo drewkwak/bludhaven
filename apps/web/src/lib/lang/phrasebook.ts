@@ -35,7 +35,8 @@ export function readIn(text: string, book: Phrasebook): string {
   let s = ` ${normalize(text)} `;
   for (const [re, to] of book.rules) {
     // Twice, so two matches sharing a space ("de la") are both rewritten.
-    for (let i = 0; i < 2; i++) s = s.replace(re, (...g) => ` ${to.replace(/\$(\d)/g, (_, n) => (g[Number(n)] as string | undefined) ?? "")} `);
+    for (let i = 0; i < 2; i++)
+      s = s.replace(re, (...g) => ` ${to.replace(/\$(\d)/g, (_, n) => (g[Number(n)] as string | undefined) ?? "")} `);
   }
   return s.replace(/\s+/g, " ").trim();
 }
