@@ -220,7 +220,11 @@ function FloodKey({ flood }: { flood: NonNullable<CompareMap["flood"]> }) {
     <div role="group" aria-label={msg.side_flood_key()} {...stylex.props(s.fkey)}>
       {flood.kinds.length ? flood.kinds.map((k) => (
         <span key={k.kind} {...stylex.props(s.fkeyItem)}>
-          <i aria-hidden="true" {...stylex.props(s.fkeySw)} style={{ backgroundColor: k.fill, opacity: Math.min(1, k.opacity * 2) }} />
+          <svg aria-hidden="true" viewBox="0 0 12 12" {...stylex.props(s.fkeySw)}>
+            {k.hatch ? (
+              <g fill={k.fill}>{[-12, -6, 0, 6, 12].map((x) => <path key={x} d={`M${x} 12l12-12h2l-12 12z`} />)}</g>
+            ) : <rect width="12" height="12" fill={k.fill} />}
+          </svg>
           {FLOOD_KEY[k.kind]()}
         </span>
       )) : <span>{msg.side_flood_key_none()}</span>}

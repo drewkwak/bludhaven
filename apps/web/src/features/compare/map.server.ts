@@ -33,15 +33,24 @@ export interface CompareMap {
   flood?: { kinds: FloodLook[]; asOf: FloodIndex["as_of"] | null } | null;
 }
 
-/** How one kind of flood shape is drawn, so the key under the map shows the same swatch. */
-export interface FloodLook { kind: FloodKind; fill: string; opacity: number }
-/** Blue for rain, violet for FEMA's zones, amber for Sandy's surge: three sources, three hues. */
+/**
+ * How one kind of flood shape is drawn, so the key under the map shows the same swatch. Fills are
+ * opaque and Sandy's surge is a hatch over them: see-through fills mixed into colors the key
+ * doesn't have (violet under amber read as pink), so every color on the map is one in the key.
+ */
+export interface FloodLook { kind: FloodKind; fill: string; hatch?: boolean }
+/** One color laid over another at an opacity, as the opaque color it shows. */
+function over(top: string, base: string, a: number): string {
+  const ch = (hex: string, i: number) => parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16);
+  return "#" + [0, 1, 2].map((i) => Math.round(ch(top, i) * a + ch(base, i) * (1 - a)).toString(16).padStart(2, "0")).join("");
+}
+/** Blue for rain, violet for FEMA's zones, amber hatch for Sandy's surge: three sources, three hues. */
 export const FLOOD_LOOK: Record<FloodKind, Omit<FloodLook, "kind">> = {
-  rain: { fill: P.overlay, opacity: 0.16 },
-  rain_deep: { fill: P.overlay, opacity: 0.34 },
-  x500: { fill: P.change[0]!, opacity: 0.16 },
-  a100: { fill: P.change[0]!, opacity: 0.4 },
-  sandy: { fill: P.change[6]!, opacity: 0.32 },
+  rain: { fill: over(P.overlay, P.neutral, 0.3) },
+  rain_deep: { fill: over(P.overlay, P.neutral, 0.62) },
+  x500: { fill: P.change[2]! },
+  a100: { fill: P.change[1]! },
+  sandy: { fill: P.change[6]!, hatch: true },
 };
 
 /** A world pixel at zoom 0 back to [lon, lat]. */
@@ -165,7 +174,11 @@ export async function compareMap(places: MapPlace[], w = 760, h = 440, opts: { f
     // Flood shapes over the areas, filled with no outline: a cell's edge would draw a seam. With the
     // flood maps the tract outline is left off: the subject is the water, not the census tract.
     // FEMA's zones run out over the rivers: the shapes are clipped to land, so the water stays water.
-    (floodKinds.length ? `<clipPath id="fland">${landD.join("")}</clipPath><g clip-path="url(#fland)">${floodKinds.map((kind) => `<path fill="${FLOOD_LOOK[kind].fill}" fill-opacity="${FLOOD_LOOK[kind].opacity}" d="${fl!.d[kind]}"/>`).join("")}</g>` : "") +
+    (floodKinds.length
+      ? `<clipPath id="fland">${landD.join("")}</clipPath>` +
+        `<pattern id="fhatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><rect width="2" height="6" fill="${FLOOD_LOOK.sandy.fill}"/></pattern>` +
+        `<g clip-path="url(#fland)">${floodKinds.map((kind) => `<path fill="${FLOOD_LOOK[kind].hatch ? "url(#fhatch)" : FLOOD_LOOK[kind].fill}" d="${fl!.d[kind]}"/>`).join("")}</g>`
+      : "") +
     (fl ? "" : `<g fill="${P.selection}" fill-opacity="0.08" stroke="${P.selection}" stroke-width="1.5">${hotD.join("")}</g>`) +
     `</svg>`;
   const k = 2 ** zoom;
