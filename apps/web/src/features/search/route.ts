@@ -25,6 +25,7 @@ import { addressesIn, asksAboutAddress, namedBuilding, nearAddress, ownerOfName 
 import { boroughOfZip, listingAddress } from "../../lib/listing";
 import { placesTyped } from "../../lib/placeTyped";
 import { addressInPlace } from "../../lib/addressTail";
+import { addressChoice } from "../../lib/addressWords";
 import { measuresAsked, placeOf, shownPlace, stackOnto } from "../../lib/stack";
 import { measuresOf } from "../../lib/profileRef";
 import { CENSUS_RE, ranksByRace } from "../../lib/people";
@@ -477,11 +478,12 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
         track,
         active: 0,
         note: `There's a ${typed} in ${boroughList([...boros].sort((a, b) => first(a) - first(b)))}. Which one?`,
+        // Each choice in one style, "350 5th Avenue, Manhattan", whichever index it came from (QA round 54).
         hits: [
-          ...(own ? [own] : []),
+          ...(own ? [{ ...own, label: addressChoice(own.label, ownBoro) }] : []),
           ...(own ? elsewhere : found).map((c, i) => ({
             id: -1 - i,
-            label: `${c.place.name.replace(/, NY, USA$/, "").replace(/\b[A-Z]{2,}\b/g, (w) => w[0] + w.slice(1).toLowerCase())}${c.borough && !c.place.name.includes(c.borough) ? ` (${c.borough})` : ""}`,
+            label: addressChoice(c.place.name, c.borough),
             lon: c.place.center[0],
             lat: c.place.center[1],
             tract: null,

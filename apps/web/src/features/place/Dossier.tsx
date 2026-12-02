@@ -236,6 +236,7 @@ function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev, skip = 0
         </tbody>
       </table>
       <p {...stylex.props(s.mth)}>
+        {amount ? "Median rent current renters pay, regulated and public homes included. Not asking rents. " : ""}
         {capped.length > 1 ? `${count(capped.length)} ${unit} are tied at the Census cap of ${fmt(capped[0]!.v!)}+ and can't be ranked. ` : ""}
         {from ? `1 to ${from} are in the answer above. ` : ""}{ranked.length} {unit}, outlined on the map.{mix ? " Who lives there: census 5-year estimates, ±90% margin. Context, not a cause." : ""}{perW ? ` Ordered by the rate per 1,000 ${perW}; the count follows it. Places with too few ${perW} to carry a rate are left out.` : ""}{amount ? "" : " Changes within their margin of error, or too uncertain to rank, are left out."}
       </p>

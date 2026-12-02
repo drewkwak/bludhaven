@@ -73,6 +73,11 @@ export const GAPS: Line[] = [
     { tag: "gap", id: "commute", what: "travel times", near: "subway near {place}" },
   ],
   [
+    // "is the L train running", "subway delays": live service, which the MTA posts and Pier doesn't hold.
+    / (trains?|subways?|lines?)( \w+){0,3} (running|delays?|delayed|suspended|on time|service changes?|status) | (delays?|service changes?|status|suspensions?) (on|of|for) (the )?(\w+ )?(trains?|lines?|subways?) | subway (delays?|status|service) /,
+    { tag: "gap", id: "service", what: "live train service; the MTA's own site has it", near: "subway" },
+  ],
+  [
     / (upstairs|downstairs|next door) (neighbor|neighbour)s? |(neighbor|neighbour)s? /,
     { tag: "gap", id: "neighbor", what: "one neighbor's noise", near: "noise in {place}" },
   ],

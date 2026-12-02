@@ -3,6 +3,7 @@
 // walk, then every station within a ten-minute walk with its lines (the transit set's stations), and
 // how much of the system a scheduled weekday-morning trip reaches in half an hour.
 import * as stylex from "@stylexjs/stylex";
+import { askedBuilding } from "../../lib/askedBuilding";
 import { count } from "@bludhaven/schema";
 import { blockOf, formatBbl, type BlockFile } from "@bludhaven/schema/building";
 import type { Boot } from "../../lib/boot";
@@ -23,7 +24,7 @@ const walkMin = (m: number, per = WALK_M_PER_MIN) => Math.max(1, Math.round((m *
 
 interface LotFactsIndex { fields: string[]; stations: Record<string, [string, string, number, number]> }
 
-export function NearestSubway({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: (q: string) => void }) {
+export function NearestSubway({ bbl, q, boot, ask }: { bbl: string; q?: string; boot: Boot; ask?: (q: string) => void }) {
   const d = useAsync(async () => {
     const [lf, bm] = await Promise.all([loadManifest(boot.root, boot.datasets, "lotfacts"), loadManifest(boot.root, boot.datasets, "buildings")]);
     const [idx, facts, block] = await Promise.all([
@@ -38,7 +39,7 @@ export function NearestSubway({ bbl, boot, ask }: { bbl: string; boot: Boot; ask
     const s0 = typeof st === "string" || typeof st === "number" ? idx.stations[String(st)] : undefined;
     const entrance = s0 && typeof stm === "number" ? { name: s0[0], routes: s0[1].split(" ").filter(Boolean), m: stm } : null;
     const lot = block?.lots[bbl];
-    return { entrance, address: lot?.a ? titleCase(lot.a) : `lot ${formatBbl(bbl)}`, at: lot?.lon != null && lot.lat != null ? ([lot.lon, lot.lat] as [number, number]) : null };
+    return { entrance, address: askedBuilding(q) ?? (lot?.a ? titleCase(lot.a) : `lot ${formatBbl(bbl)}`), at: lot?.lon != null && lot.lat != null ? ([lot.lon, lot.lat] as [number, number]) : null };
   }, [bbl]).data;
   useAnswerMap(d?.at ? { kind: "points", points: [[d.at[0], d.at[1], 1]], title: `Nearest subway: ${d.address}`, unit: "ringed on the map" } : null, [d]);
   // Stations on foot and the half-hour reach, from the transit set, after the nearest entrance is on screen.

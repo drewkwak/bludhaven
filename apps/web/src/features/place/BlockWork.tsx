@@ -2,6 +2,7 @@
 // with DOB job filings (work someone has applied to do) or permits issued (work cleared to start) in
 // the last two years, nearest first, each opening that lot's building page at its records.
 import * as stylex from "@stylexjs/stylex";
+import { askedBuilding } from "../../lib/askedBuilding";
 import { count } from "@bludhaven/schema";
 import { blockOf, formatBbl, monthIndex } from "@bludhaven/schema/building";
 import type { BlockFile } from "@bludhaven/schema/building";
@@ -28,7 +29,7 @@ const jobPhrase = (j: LotJobs | undefined) => (j ? `; the largest is ${article(j
 const article = (k: string) => `${/^[aeiou]/i.test(k) ? "an" : "a"} ${k.toLowerCase()}`;
 const away = (m: number | null) => (m == null ? "on the block" : m < NEXT_DOOR ? `next door, ${Math.round(m)} m` : `${Math.round(m / 5) * 5} m away`);
 
-export function BlockWork({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: (q: string) => void }) {
+export function BlockWork({ bbl, q, boot, ask }: { bbl: string; q?: string; boot: Boot; ask?: (q: string) => void }) {
   const d = useAsync(async () => {
     const m = await loadManifest(boot.root, boot.datasets, "buildings");
     if (!m?.files?.lots) return null;
@@ -50,7 +51,7 @@ export function BlockWork({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: (
   const job = (k: string) => jobs?.get(k);
   const near = d?.rows.filter((r) => r.m != null && r.m < NEXT_DOOR) ?? [];
   const first = d?.rows[0];
-  const here = d?.here ? addr(d.here) : `lot ${formatBbl(bbl)}`;
+  const here = askedBuilding(q) ?? (d?.here ? addr(d.here) : `lot ${formatBbl(bbl)}`);
   useLotRing(boot, bbl, d !== undefined ? `Construction on the block: ${here}` : undefined);
   const what = (r: WorkRow) => [r.filings ? plural(r.filings, "job filed", "jobs filed") : "", r.permits ? plural(r.permits, "permit issued", "permits issued") : ""].filter(Boolean).join(" and ");
   return (
