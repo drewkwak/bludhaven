@@ -1,4 +1,4 @@
-// /benefits: the benefits checkup (features/benefits). Unlisted and noindex while it is reviewed;
+// /benefits: the benefits checkup (features/benefits). Linked from the start page and search;
 // answers stay in the page and are never sent, stored or put in the URL. The page fills the window
 // and only its panes scroll.
 import * as stylex from "@stylexjs/stylex";
@@ -14,7 +14,7 @@ import { m } from "../paraglide/messages.js";
 
 export const Route = createFileRoute("/benefits")({
   head: ({ matches }) =>
-    seoHead(siteOf(matches), { title: m.benefits_title(), description: m.benefits_desc(), path: "/benefits", noindex: true }),
+    seoHead(siteOf(matches), { title: m.benefits_title(), description: m.benefits_desc(), path: "/benefits" }),
   component: Benefits,
 });
 

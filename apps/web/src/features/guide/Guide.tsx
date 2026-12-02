@@ -120,6 +120,20 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
           </button>
         </form>
 
+        {/* Benefits checkup: a door of its own, not an example question, since it is a different job
+            (what help a household can get) and answers stay on the page. */}
+        <a href={localHref("/benefits")} {...stylex.props(s.door)}>
+          <span {...stylex.props(s.doorHead)}>
+            <span {...stylex.props(s.label)}>{m.side_guide_benefits_k()}</span>
+            <span {...stylex.props(s.doorGo)}>
+              {m.side_guide_benefits_go()}
+              <span aria-hidden="true">&nbsp;›</span>
+            </span>
+          </span>
+          <span {...stylex.props(s.doorTitle)}>{m.side_guide_benefits()}</span>
+          <span {...stylex.props(s.doorSub)}>{m.side_guide_benefits_sub()}</span>
+        </a>
+
         {/* Hidden while typing: the address choices drop down here (QA-165a). */}
         {recent.length && !text.trim() ? (
           <div role="group" aria-labelledby={`${id}-re`} {...stylex.props(s.set)}>
@@ -440,6 +454,25 @@ const s = stylex.create({
     transitionDuration: motion.press,
   },
   key: { fontSize: t.sm, opacity: 0.6 },
+  door: {
+    display: "grid",
+    gap: space.s1,
+    paddingBlock: space.s3,
+    paddingInline: space.s4,
+    color: "inherit",
+    textDecoration: "none",
+    backgroundColor: { default: color.raise, ":hover": color.void },
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: { default: color.rule2, ":hover": color.fg3 },
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+    transitionProperty: "background-color, border-color",
+    transitionDuration: motion.press,
+  },
+  doorHead: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.s3 },
+  doorGo: { fontSize: t.sm, fontWeight: t.w600, color: color.fg, whiteSpace: "nowrap" },
+  doorTitle: { fontSize: t.lg, fontWeight: t.w500, color: color.fg, lineHeight: t.lhTight },
+  doorSub: { fontSize: t.sm, color: color.fg2, lineHeight: t.lh },
   meta: {
     margin: 0,
     marginTop: "auto",
