@@ -70,7 +70,10 @@ export async function open(page: Page, path: string) {
 export async function mapReady(page: Page) {
   const stage = page.getByRole("application", { name: /^Map of New York City/ });
   await stage.hover();
-  await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible();
+  // MapLibre builds its canvas and first frame in one long task. On a CI runner drawing WebGL in
+  // software beside a second browser, that task has outlasted the 15-second default (the canvas was
+  // there in the trace's final snapshot, the page blocked until then), so the map gets 30 seconds.
+  await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible({ timeout: 30_000 });
   await quiet(page);
 }
 
