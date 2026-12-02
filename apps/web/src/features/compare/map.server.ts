@@ -49,7 +49,7 @@ export const FLOOD_LOOK: Record<FloodKind, Omit<FloodLook, "kind">> = {
   rain: { fill: over(P.overlay, P.neutral, 0.3) },
   rain_deep: { fill: over(P.overlay, P.neutral, 0.62) },
   x500: { fill: P.change[2]! },
-  a100: { fill: P.change[1]! },
+  a100: { fill: P.change[0]! },
   sandy: { fill: P.change[6]!, hatch: true },
 };
 
