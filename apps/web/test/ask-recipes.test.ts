@@ -20,6 +20,7 @@ import {
   change,
   changeZ,
   compareBuildings,
+  profileBuildings,
   rate,
   runRecipe,
   shareZ,
@@ -34,8 +35,8 @@ const W: [number, number][] = [
 ];
 const windows = Object.fromEntries(LOT_MEASURES.map((k) => [k, W])) as Record<LotMeasure, [number, number][]>;
 
-/** Lots from rows of [borough, nta, homes]. */
-function lotsOf(rows: [number, string, number][]): Lots {
+/** Lots from rows of [borough, nta, homes, year built?]. */
+function lotsOf(rows: [number, string, number, number?][]): Lots {
   const ntas = [...new Set(rows.map((r) => r[1]))].sort();
   const n = rows.length;
   const bytes = encodeLots(
@@ -46,6 +47,7 @@ function lotsOf(rows: [number, string, number][]): Lots {
       era: new Uint8Array(n),
       nta: Uint16Array.from(rows.map((r) => (r[1] ? ntas.indexOf(r[1]) : NONE16))),
       homes: Uint16Array.from(rows.map((r) => r[2])),
+      built: Uint16Array.from(rows.map((r) => r[3] ?? 0)),
     },
   );
   return decodeLots(bytes.slice().buffer);
@@ -407,7 +409,7 @@ describe("the recipes' golden list", () => {
       for (const c of list)
         for (const k of [...(c.expect.measure ?? []), ...(c.expect.condition ?? []), ...(c.expect.outcome ?? [])])
           expect({ q: c.q, k, ok: known.has(k) }).toEqual({ q: c.q, k, ok: true });
-      for (const r of ["compare_buildings", "change", "rate"])
+      for (const r of ["compare_buildings", "profile_buildings", "change", "rate"])
         for (const l of ["en", "es"]) expect(list.some((c) => c.expect.recipe === r && c.lang === l)).toBe(true);
     }
     const seen = new Set(RECIPE_CASES.map((c) => c.q.toLowerCase()));
@@ -415,7 +417,7 @@ describe("the recipes' golden list", () => {
   });
   test("grading reads the recipe, measures and scope", async () => {
     const { RECIPE_CASES, gradeRecipe } = await import("../evals/ask/recipes");
-    const c = RECIPE_CASES[0]!;
+    const c = RECIPE_CASES.find((x) => x.expect.recipe === "compare_buildings" && x.lang === "en")!;
     expect(
       gradeRecipe(c, {
         kind: "compare_buildings",
@@ -467,5 +469,44 @@ describe("the decision model's analysis question", () => {
   test("still refuses advice when the recipes are off or no finding is asked", async () => {
     expect((await decide(clef({ kind: "advice", analysis: "compare" }).run, cat, Q)).refusal).toBe("advice");
     expect((await decide(clef({ kind: "advice", analysis: "none" }).run, cat, Q, undefined, true)).refusal).toBe("advice");
+  });
+});
+
+describe("profile_buildings", () => {
+  // Ten buildings of 10 homes: four with no heat complaints (built 2000), six with some, the most in
+  // the oldest. One more with no year.
+  const rows: [number, string, number, number?][] = [
+    ...[0, 1, 2, 3].map((): [number, string, number, number] => [1, "MN0101", 10, 2000]),
+    [1, "MN0101", 10, 1930],
+    [1, "MN0101", 10, 1925],
+    [1, "MN0101", 10, 1960],
+    [1, "MN0101", 10, 1950],
+    [1, "MN0101", 10, 1990],
+    [1, "MN0101", 10, 1900],
+    [1, "MN0101", 10],
+  ];
+  const cond = measureOf([[0], [0], [0], [0], [3], [5], [1], [1], [2], [9], [0]]);
+
+  test("splits by the condition and reads each group's age, eras and size", () => {
+    const r = profileBuildings(lotsOf(rows), cond, { condition: "hpdcomp.heat-hot-water", scope: { level: "city" } });
+    expect(r.year).toBe(2026);
+    expect(r.groups.none).toMatchObject({ lots: 5, known: 4, medianYear: 2000, meanAge: 26, eras: [0, 0, 100] });
+    expect(r.groups.most).toMatchObject({ lots: 1, medianYear: 1900, meanAge: 126 });
+    expect(r.groups.all.lots).toBe(11);
+    expect(r.groups.all.known).toBe(10);
+    expect(r.groups.many.lots + r.groups.some.lots).toBe(6);
+    expect(r.warnings).toContain("association");
+    expect(r.warnings).toContain("small_base");
+  });
+  test("runs from a tool call, and says so when the years aren't published", async () => {
+    const lots = lotsOf(rows);
+    const f: AskFacts = { lots, areas: noAreas, measure: async () => cond };
+    const ok = await runRecipe(f, { recipe: "profile_buildings", condition: "hpdcomp.heat-hot-water", scope: { level: "city" } });
+    expect(ok.ok && ok.analysis.kind).toBe("profile_buildings");
+    const v1 = { ...f, lots: { ...lots, header: { ...lots.header, v: 1 as const } } };
+    expect(await runRecipe(v1, { recipe: "profile_buildings", condition: "evict", scope: { level: "city" } })).toEqual({
+      ok: false,
+      error: "building years are not published yet",
+    });
   });
 });

@@ -71,15 +71,16 @@ export async function buildAskFacts() {
     );
     await d.run(`CREATE TEMP TABLE lots AS
       SELECT f.bbl, CAST(f.boro AS INT) boro, least(coalesce(f.u, 0), ${CAP}) homes,
-        CASE WHEN f.y IS NULL OR f.y = 0 THEN 0 WHEN f.y < 1940 THEN 1 WHEN f.y < 1980 THEN 2 ELSE 3 END era, tn.nta
+        CASE WHEN f.y IS NULL OR f.y = 0 THEN 0 WHEN f.y < 1940 THEN 1 WHEN f.y < 1980 THEN 2 ELSE 3 END era,
+        CASE WHEN f.y BETWEEN 1700 AND year(current_date) THEN CAST(f.y AS INT) ELSE 0 END built, tn.nta
       FROM read_parquet(${q(facts)}) f LEFT JOIN tn USING (t)
       WHERE coalesce(f.u, 0) >= 3 AND regexp_matches(f.bbl, '^[1-5]\\d{9}$') ORDER BY f.bbl`);
     // A lot without a tract takes its block's most common neighborhood.
     await d.run(`UPDATE lots SET nta = x.nta FROM (SELECT substr(bbl, 1, 6) blk, mode(nta) nta FROM lots WHERE nta IS NOT NULL GROUP BY 1) x
       WHERE lots.nta IS NULL AND substr(lots.bbl, 1, 6) = x.blk`);
     await d.run(`CREATE TEMP TABLE idx AS SELECT bbl, (row_number() OVER (ORDER BY bbl) - 1)::INT i FROM lots`);
-    const rows = await d.all<{ bbl: string; boro: number; homes: number; era: number; nta: string | null }>(
-      `SELECT bbl, boro, homes, era, nta FROM lots ORDER BY bbl`,
+    const rows = await d.all<{ bbl: string; boro: number; homes: number; era: number; built: number; nta: string | null }>(
+      `SELECT bbl, boro, homes, era, built, nta FROM lots ORDER BY bbl`,
     );
     const n = rows.length;
     const ntas = [...new Set(rows.map((r) => r.nta).filter((x): x is string => !!x))].sort();
@@ -100,19 +101,21 @@ export async function buildAskFacts() {
       LOT_MEASURES.map((k) => [k, windowsEnding(lastOf(k, monthly, first, last))]),
     ) as Record<LotMeasure, [number, number][]>;
 
-    const lotsHeader: LotsHeader = { v: 1, n, windows, ntas, measures: [...LOT_MEASURES], as_of: ymOf(last) };
+    const lotsHeader: LotsHeader = { v: 2, n, windows, ntas, measures: [...LOT_MEASURES], as_of: ymOf(last) };
     const cols = {
       bbl: new Uint32Array(n),
       boro: new Uint8Array(n),
       era: new Uint8Array(n),
       nta: new Uint16Array(n).fill(NONE16),
       homes: new Uint16Array(n),
+      built: new Uint16Array(n),
     };
     rows.forEach((r, i) => {
       cols.bbl[i] = Number(r.bbl.slice(1));
       cols.boro[i] = Number(r.boro);
       cols.era[i] = Number(r.era);
       cols.homes[i] = Number(r.homes);
+      cols.built[i] = Number(r.built);
       if (r.nta) cols.nta[i] = ntaIx.get(r.nta)!;
     });
     const files: { rel: string; body: Uint8Array | string }[] = [

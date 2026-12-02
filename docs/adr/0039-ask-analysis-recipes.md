@@ -1,6 +1,6 @@
 # 0039. Ask answers open questions with analysis recipes, not model-written queries
 
-Status: Accepted for staging (Dec 2, 2026): `ASK_RECIPES` is on for staging and PR previews; production follows once the held-out wordings pass on staging.
+Status: Proposed. `ASK_RECIPES` is on in PR previews; staging turns it on once a held-out set of wordings passes through the search box, then production.
 Date: 2026-12-02
 
 ## Context
@@ -32,6 +32,9 @@ its language.
   own change (a binomial test on the two years' total, |z| ≥ 2.58 and at least 15% apart). A
   measure with an effort count (rat inspections) is read as a share of that effort, and when the
   effort moved more than half, the answer is "can't tell", never up or down.
+- `profile_buildings(condition, scope)`: the same split, plus the top tenth, with each group's
+  median year built, average age, share by era and typical size ("how old are the buildings with
+  the most heat complaints?"). Needs `lots.bin` v2, which adds the year built.
 - `rate(measure, scope, mode)`: per 1,000 homes over the latest 12 months; neighborhoods under 500
   homes are never ranked (ADR 0014).
 
@@ -48,6 +51,11 @@ No address, owner or name is in these files.
 The small model gets an `analyze` tool when `ASK_RECIPES` is `on` and the set is published.
 Questions the decision model reads as a join, a change or a ranking then go to the small model,
 which picks between a map and an analysis. A rejected call goes back once, as with `answer`.
+
+Where the recipes run, the page knows it (the root loader's Ask flags), and the search box sends a
+question asking for a finding (a trend, a link between two things, what buildings with a problem are
+like) to Ask before any built-in answer. Those answers show one measure's map or yearly counts,
+which is not the comparison asked for. Where the recipes don't run, the box is unchanged.
 
 ## Consequences
 

@@ -45,6 +45,7 @@ import { CURB_MAP_HREF } from "../../lib/parkAsk";
 import { browserPosition } from "../../lib/helpAsk";
 import { addRecent, useRecent } from "../../lib/recent";
 import { useMoney } from "../money/useMoney";
+import { useAskFlags } from "../ask/useAskFlags";
 import { donateTitle } from "../money/config";
 import { m } from "../../paraglide/messages.js";
 
@@ -88,6 +89,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   const input = useRef<HTMLInputElement>(null);
   // The last searches on this device first, then one example of each kind.
   const recent = useRecent();
+  const askFlags = useAskFlags();
   const rows = useMemo(
     () => [...recent.map((q, i) => ({ group: i ? "" : m.app_ex_recent(), q, opens: "" })), ...exampleRows(boot.root.datasets)],
     [recent, boot.root.datasets],
@@ -209,7 +211,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     picked.current = text;
     addRecent(sent);
     // What the search does is decided in features/search/route, where the golden search list checks it.
-    const d = await routeSearch(text, { boot, search, places, here, hits, active, forceAsk, progress: setNote, whereAmI: browserPosition });
+    const d = await routeSearch(text, { boot, search, places, here, hits, active, forceAsk, recipes: askFlags.recipes, progress: setNote, whereAmI: browserPosition });
     apply(d, text);
   };
   const apply = (d: Decision, text: string): void => {

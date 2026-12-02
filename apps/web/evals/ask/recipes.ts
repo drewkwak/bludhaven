@@ -32,6 +32,16 @@ const RATS: RecipeMeasure[] = ["rodents.active", "rodent.active"];
 
 export const RECIPE_CASES: RecipeCase[] = [
   {
+    q: "What is the average age of buildings that get the most no-heat complaints?",
+    lang: "en",
+    expect: { recipe: "profile_buildings", condition: HEAT, scope: "city" },
+  },
+  {
+    q: "¿qué edad tienen en promedio los edificios con más quejas por falta de calefacción?",
+    lang: "es",
+    expect: { recipe: "profile_buildings", condition: HEAT, scope: "city" },
+  },
+  {
     q: "do buildings with lots of heat complaints also have more evictions?",
     lang: "en",
     expect: { recipe: "compare_buildings", condition: HEAT, outcome: ["evict"], scope: "city" },
@@ -144,6 +154,21 @@ export const RECIPE_CASES: RecipeCase[] = [
  * above means the routing fits the list's words, not the questions.
  */
 export const HELD_OUT_CASES: RecipeCase[] = [
+  {
+    q: "are the buildings with the most evictions older or newer",
+    lang: "en",
+    expect: { recipe: "profile_buildings", condition: ["evict"], scope: "city" },
+  },
+  {
+    q: "when were the brooklyn buildings with lots of rat violations built",
+    lang: "en",
+    expect: { recipe: "profile_buildings", condition: ["rodent.active"], scope: "3" },
+  },
+  {
+    q: "¿son viejos los edificios del bronx con más chinches?",
+    lang: "es",
+    expect: { recipe: "profile_buildings", condition: ["bedbug.units"], scope: "2" },
+  },
   {
     q: "is there a link between mold complaints and evictions in a building",
     lang: "en",

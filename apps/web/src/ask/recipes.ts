@@ -17,10 +17,12 @@ import {
   type AreaMeasure,
   type AreasFile,
   type BuildingGroup,
+  type BuildingProfile,
   type Change,
   type CompareBuildings,
   type LotMeasure,
   type Lots,
+  type ProfileBuildings,
   type Rate,
   type RatePlace,
   type RecipeMeasure,
@@ -28,7 +30,7 @@ import {
   type RecipeWarning,
 } from "@bludhaven/schema";
 
-export const RECIPES = ["compare_buildings", "change", "rate"] as const;
+export const RECIPES = ["compare_buildings", "profile_buildings", "change", "rate"] as const;
 export type RecipeName = (typeof RECIPES)[number];
 
 /**
@@ -218,6 +220,66 @@ export function compareBuildings(
     boroughs,
     warnings,
   };
+}
+
+// ── profile_buildings ────────────────────────────────────────────────────────────────────────────
+
+/** What buildings with none, some, many and the most of a condition are like: age and size. */
+export function profileBuildings(
+  lots: Lots,
+  cond: Uint16Array[],
+  a: { condition: LotMeasure; scope: RecipeScope },
+): ProfileBuildings {
+  const inScope = lotInScope(lots, a.scope);
+  const n = lots.header.n;
+  const rates: number[] = [];
+  for (let i = 0; i < n; i++)
+    if (lots.homes[i]! >= COMPARE_MIN_HOMES && inScope(i) && cond[0]![i]! > 0) rates.push(cond[0]![i]! / lots.homes[i]!);
+  rates.sort((x, y) => x - y);
+  const cut = rates.length ? rates[Math.floor(rates.length / 2)]! : Infinity;
+  const top = rates.length ? rates[Math.floor(rates.length * 0.9)]! : Infinity;
+  const year = Number(lots.header.as_of.slice(0, 4));
+  const acc = () => ({ years: [] as number[], homes: [] as number[], h: 0 });
+  const g = { none: acc(), some: acc(), many: acc(), most: acc(), all: acc() };
+  const add = (x: ReturnType<typeof acc>, i: number) => {
+    x.homes.push(lots.homes[i]!);
+    x.h += lots.homes[i]!;
+    if (lots.built[i]) x.years.push(lots.built[i]!);
+  };
+  for (let i = 0; i < n; i++) {
+    const h = lots.homes[i]!;
+    if (h < COMPARE_MIN_HOMES || !inScope(i)) continue;
+    const r = cond[0]![i]! / h;
+    add(g.all, i);
+    add(g[r === 0 ? "none" : r >= cut ? "many" : "some"], i);
+    if (r > 0 && r >= top) add(g.most, i);
+  }
+  const median = (xs: number[]) => {
+    if (!xs.length) return null;
+    const s = [...xs].sort((p, q) => p - q);
+    return s[Math.floor(s.length / 2)]!;
+  };
+  const pct = (k: number, of: number) => (of ? Math.round((1000 * k) / of) / 10 : 0);
+  const out = (x: ReturnType<typeof acc>): BuildingProfile => {
+    const k = x.years.length;
+    return {
+      lots: x.homes.length,
+      homes: x.h,
+      known: k,
+      medianYear: median(x.years),
+      meanAge: k ? Math.round((10 * x.years.reduce((s, y) => s + (year - y), 0)) / k) / 10 : null,
+      eras: [
+        pct(x.years.filter((y) => y < 1940).length, k),
+        pct(x.years.filter((y) => y >= 1940 && y < 1980).length, k),
+        pct(x.years.filter((y) => y >= 1980).length, k),
+      ],
+      medianHomes: median(x.homes) ?? 0,
+    };
+  };
+  const groups = { none: out(g.none), some: out(g.some), many: out(g.many), most: out(g.most), all: out(g.all) };
+  const warnings: RecipeWarning[] = ["association", "buildings_only"];
+  if (groups.most.homes < SMALL_HOMES || groups.most.known < MIN_RECORDS) warnings.push("small_base");
+  return { kind: "profile_buildings", scope: a.scope, condition: a.condition, window: lots.header.windows[a.condition][0]!, groups, year, warnings };
 }
 
 // ── change ───────────────────────────────────────────────────────────────────────────────────────
@@ -432,6 +494,11 @@ export async function runRecipe(f: AskFacts, a: RecipeArgs): Promise<RecipeRun> 
       ok: true,
       analysis: compareBuildings(f.lots, c, o, { condition: a.condition, outcome: a.outcome, scope: a.scope }),
     };
+  }
+  if (a.recipe === "profile_buildings") {
+    if (!a.condition || !isLotMeasure(a.condition)) return { ok: false, error: "condition must be a building measure" };
+    if (!f.lots.header.v || f.lots.header.v < 2) return { ok: false, error: "building years are not published yet" };
+    return { ok: true, analysis: profileBuildings(f.lots, await f.measure(a.condition), { condition: a.condition, scope: a.scope }) };
   }
   if (!known(a.measure)) return { ok: false, error: "unknown measure" };
   const ws = isLotMeasure(a.measure) ? await f.measure(a.measure) : undefined;

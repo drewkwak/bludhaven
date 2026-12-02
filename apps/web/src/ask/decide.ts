@@ -181,7 +181,7 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
         none: "No: it asks where something is, or to show or count something",
         change: "Whether something is rising, falling, getting worse or better in a place or the city",
         rate: "How a place compares per home, to the city or to other places",
-        compare: "Whether buildings with one problem also have more of another, or are more likely to",
+        compare: "Whether buildings with one problem also have more of another, or are more likely to, or what those buildings are like (how old, how big)",
       },
     };
   const state = { question: q, ...(previous ? { previous_view: previous } : {}), recognized_place: parsed.place?.name ?? null, recognized_years: [parsed.patch.from, parsed.patch.year].filter(Boolean) };
