@@ -1,5 +1,5 @@
 {
-  "reason": "ADR 0037: the home report's headline tags, the sunlight headline and the landlord record sentences move into Paraglide messages with English and Spanish in each compiled function. /b grows about 1.5 KB gzip; /o shares the landlord record (networkRecord.ts) and /t and /compare share format.ts. Temporary until the per-locale client split lands.",
+  "reason": "ADR 0037: the home report's headline tags, the sunlight headline and the landlord record sentences move into Paraglide messages with English and Spanish in each compiled function. /b grows about 1.5 KB gzip; /o shares the landlord record (networkRecord.ts) and /t and /compare share format.ts.",
   "routes": {
     "/t/$geoid": { "js": 0.5, "total": 0.5 },
     "/b/$bbl": { "js": 1, "total": 1.5 },
