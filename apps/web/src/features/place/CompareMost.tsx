@@ -25,10 +25,6 @@ import { Answer, s } from "./Answer";
 import { intlLocale } from "../../lib/i18n";
 import { m as msg } from "../../paraglide/messages.js";
 
-const ord = (n: number) => {
-  const r = Math.round(n);
-  return `${r}${r % 100 >= 11 && r % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][r % 10] ?? "th")}`;
-};
 const usd = (v: number) => `$${Math.round(v).toLocaleString(intlLocale())}`;
 const rate = (v: number) =>
   v === 0 ? "0" : v < 1 ? v.toFixed(2) : v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString(intlLocale());
@@ -267,7 +263,7 @@ export function CompareMost({
                   {x.pcts.map((p, i) => (
                     <span key={i} {...stylex.props(st.v)}>
                       <span {...stylex.props(s.val, i === x.hi && s.strong)}>{count(d.counts[i]?.[x.ds] ?? 0)}</span>
-                      <span {...stylex.props(s.sub)}>{msg.pl_cmpm_ord({ ord: ord(p), n: String(Math.round(p)) })}</span>
+                      <span {...stylex.props(s.sub)}>{msg.pl_cmpm_ord({ n: Math.round(p) })}</span>
                     </span>
                   ))}
                 </button>

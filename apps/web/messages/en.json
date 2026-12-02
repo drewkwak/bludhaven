@@ -481,7 +481,23 @@
   "pl_cmpm_near": "near typical",
   "pl_cmpm_no_median": "No census median for {names}: too few sampled homes, or rents above its top bracket.",
   "pl_cmpm_note": "Per resident or per home; visitor-heavy places read high. Rent is the median of all renters; + is the census cap.",
-  "pl_cmpm_ord": "{ord}",
+  "pl_cmpm_ord": [
+    {
+      "declarations": [
+        "input n",
+        "local nOrd = n: plural type=ordinal"
+      ],
+      "selectors": [
+        "nOrd"
+      ],
+      "match": {
+        "nOrd=one": "{n}st",
+        "nOrd=two": "{n}nd",
+        "nOrd=few": "{n}rd",
+        "nOrd=*": "{n}th"
+      }
+    }
+  ],
   "pl_cmpm_per_homes": "per 1,000 homes · typical {typical}",
   "pl_cmpm_per_residents": "per 1,000 residents · typical {typical}",
   "pl_cmpm_rats_in": "Rats in {name}?",
@@ -835,7 +851,6 @@
   "pl_fc_nta_rent_below": "The neighborhood's median rent is {rent} a month ({period}), {vs} the typical neighborhood's and below {borough}'s.",
   "pl_fc_nta_rent_line": "The neighborhood's median rent is {rent} a month ({period}), {vs} the typical neighborhood's and in line with {borough}'s.",
   "pl_fc_on": "{year}, {pct} on {prev}",
-  "pl_fc_ord": "{ord}",
   "pl_fc_own_rank_change": "By each neighborhood's own median, it ranks {ord} of {of} on rent change.",
   "pl_fc_own_rank_rent": "By each neighborhood's own median, it ranks {ord} of {of} on rent.",
   "pl_fc_parts": "Neighborhood, {n} parts",
@@ -958,7 +973,24 @@
   "pl_gent_note": "Not a displacement measure. Sale prices are nominal. New-building filings end in 2019 (DOB system change).",
   "pl_gent_question": "Which neighborhoods are gentrifying",
   "pl_gent_rail": "{value}, higher than {pct}% of neighborhoods",
-  "pl_gent_sub": "started at {start} · {ord} percentile on average",
+  "pl_gent_sub": [
+    {
+      "declarations": [
+        "input n",
+        "input start",
+        "local nOrd = n: plural type=ordinal"
+      ],
+      "selectors": [
+        "nOrd"
+      ],
+      "match": {
+        "nOrd=one": "started at {start} · {n}st percentile on average",
+        "nOrd=two": "started at {start} · {n}nd percentile on average",
+        "nOrd=few": "started at {start} · {n}rd percentile on average",
+        "nOrd=*": "started at {start} · {n}th percentile on average"
+      }
+    }
+  ],
   "pl_health_age_adjusted": "Age-adjusted, so places with older or younger residents compare fairly.",
   "pl_health_district": "{boro} district {n}",
   "pl_health_down_from": "down from {prev}",
@@ -1266,6 +1298,23 @@
   "pl_next_map": "Map {name}",
   "pl_next_questions": "Next questions",
   "pl_next_who_owns": "Who owns this building?",
+  "pl_ordinal": [
+    {
+      "declarations": [
+        "input n",
+        "local nOrd = n: plural type=ordinal"
+      ],
+      "selectors": [
+        "nOrd"
+      ],
+      "match": {
+        "nOrd=one": "{n}st",
+        "nOrd=two": "{n}nd",
+        "nOrd=few": "{n}rd",
+        "nOrd=*": "{n}th"
+      }
+    }
+  ],
   "pl_rail_note": "Each rail is every district: the notch is the median.",
   "pl_rats_around": "Rats around {here}",
   "pl_rats_away": "{m} m away",

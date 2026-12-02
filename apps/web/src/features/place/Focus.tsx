@@ -183,12 +183,12 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
     const vs = [...peerVals.values()];
     return { at: vs.filter((v) => v > mine0 + (amount ? 0.5 : 0.05)).length + 1, of: vs.length };
   })() : null;
-  if (ownRank) takeaways.push((amount ? msg.pl_fc_own_rank_rent : msg.pl_fc_own_rank_change)({ ord: ordinal(ownRank.at), at: String(ownRank.at), of: String(ownRank.of) }));
+  if (ownRank) takeaways.push((amount ? msg.pl_fc_own_rank_rent : msg.pl_fc_own_rank_change)({ ord: msg.pl_ordinal({ n: ownRank.at }), of: String(ownRank.of) }));
   else if (rank?.rank) {
     const mine0 = rank.rows[rank.rank - 1]!.v;
     const tied = rank.rows.filter((x) => Math.abs(x.v - mine0) < 0.5).length - 1;
     const at = rank.rows.filter((x) => x.v > mine0 + 0.5).length + 1;
-    const x = { ord: ordinal(at), at: String(at), of: String(rank.of), count: tied, tied: String(tied) };
+    const x = { ord: msg.pl_ordinal({ n: at }), of: String(rank.of), count: tied, tied: String(tied) };
     takeaways.push(
       (tied > 0
         ? capped
@@ -289,7 +289,7 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
 
       {rank && rank.rank ? (
         <div {...stylex.props(d.blk)}>
-          <h3 {...stylex.props(d.h3)}><span>{msg.pl_fc_among({ n: String(rank.of) })}</span><span>{msg.pl_fc_ord({ ord: ordinal(rank.rank), n: String(rank.rank) })}</span></h3>
+          <h3 {...stylex.props(d.h3)}><span>{msg.pl_fc_among({ n: String(rank.of) })}</span><span>{msg.pl_ordinal({ n: rank.rank })}</span></h3>
           <RankStrip values={rank.rows} mine={focus.id} format={fmt} onPick={(id) => onFocus(`nta:${id}`)} />
           <table {...stylex.props(d.table)}>
             <tbody>
@@ -332,12 +332,6 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
     </div>
   );
 }
-
-const ordinal = (n: number) => {
-  const s = ["th", "st", "nd", "rd"];
-  const v = n % 100;
-  return n + (s[(v - 20) % 10] ?? s[v] ?? s[0]!);
-};
 
 export { Spark };
 

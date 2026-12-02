@@ -835,17 +835,16 @@
   "pl_fc_nta_rent_below": "La renta mediana del barrio es {rent} al mes ({period}), {vs} la del barrio típico y por debajo de la de {borough}.",
   "pl_fc_nta_rent_line": "La renta mediana del barrio es {rent} al mes ({period}), {vs} la del barrio típico y en línea con la de {borough}.",
   "pl_fc_on": "{year}, {pct} frente a {prev}",
-  "pl_fc_ord": "{n}.º",
-  "pl_fc_own_rank_change": "Según la mediana de cada barrio, ocupa el puesto {at} de {of} en cambio de renta.",
-  "pl_fc_own_rank_rent": "Según la mediana de cada barrio, ocupa el puesto {at} de {of} en renta.",
+  "pl_fc_own_rank_change": "Según la mediana de cada barrio, es el {ord} de {of} en cambio de renta.",
+  "pl_fc_own_rank_rent": "Según la mediana de cada barrio, es el {ord} de {of} en renta.",
   "pl_fc_parts": "Barrio, {n} partes",
-  "pl_fc_rank_change": "Su sector censal típico ocupa el puesto {at} de {of} barrios en cambio de renta.",
+  "pl_fc_rank_change": "Su sector censal típico es el {ord} de {of} barrios en cambio de renta.",
   "pl_fc_rank_change_tied": [
     {
       "declarations": [
         "input count",
-        "input at",
         "input of",
+        "input ord",
         "input tied",
         "local countPlural = count: plural"
       ],
@@ -853,8 +852,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "Su sector censal típico ocupa el puesto {at} de {of} barrios en cambio de renta, empatado con otro.",
-        "countPlural=*": "Su sector censal típico ocupa el puesto {at} de {of} barrios en cambio de renta, empatado con otros {tied}."
+        "countPlural=one": "Su sector censal típico es el {ord} de {of} barrios en cambio de renta, empatado con otro.",
+        "countPlural=*": "Su sector censal típico es el {ord} de {of} barrios en cambio de renta, empatado con otros {tied}."
       }
     }
   ],
@@ -862,8 +861,8 @@
     {
       "declarations": [
         "input count",
-        "input at",
         "input of",
+        "input ord",
         "input tied",
         "local countPlural = count: plural"
       ],
@@ -871,18 +870,18 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "Su sector censal típico ocupa el puesto {at} de {of} barrios en cambio de renta, empatado con otro en el tope del censo.",
-        "countPlural=*": "Su sector censal típico ocupa el puesto {at} de {of} barrios en cambio de renta, empatado con otros {tied} en el tope del censo."
+        "countPlural=one": "Su sector censal típico es el {ord} de {of} barrios en cambio de renta, empatado con otro en el tope del censo.",
+        "countPlural=*": "Su sector censal típico es el {ord} de {of} barrios en cambio de renta, empatado con otros {tied} en el tope del censo."
       }
     }
   ],
-  "pl_fc_rank_rent": "Su sector censal típico ocupa el puesto {at} de {of} barrios en renta.",
+  "pl_fc_rank_rent": "Su sector censal típico es el {ord} de {of} barrios en renta.",
   "pl_fc_rank_rent_tied": [
     {
       "declarations": [
         "input count",
-        "input at",
         "input of",
+        "input ord",
         "input tied",
         "local countPlural = count: plural"
       ],
@@ -890,8 +889,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "Su sector censal típico ocupa el puesto {at} de {of} barrios en renta, empatado con otro.",
-        "countPlural=*": "Su sector censal típico ocupa el puesto {at} de {of} barrios en renta, empatado con otros {tied}."
+        "countPlural=one": "Su sector censal típico es el {ord} de {of} barrios en renta, empatado con otro.",
+        "countPlural=*": "Su sector censal típico es el {ord} de {of} barrios en renta, empatado con otros {tied}."
       }
     }
   ],
@@ -899,8 +898,8 @@
     {
       "declarations": [
         "input count",
-        "input at",
         "input of",
+        "input ord",
         "input tied",
         "local countPlural = count: plural"
       ],
@@ -908,8 +907,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "Su sector censal típico ocupa el puesto {at} de {of} barrios en renta, empatado con otro en el tope del censo.",
-        "countPlural=*": "Su sector censal típico ocupa el puesto {at} de {of} barrios en renta, empatado con otros {tied} en el tope del censo."
+        "countPlural=one": "Su sector censal típico es el {ord} de {of} barrios en renta, empatado con otro en el tope del censo.",
+        "countPlural=*": "Su sector censal típico es el {ord} de {of} barrios en renta, empatado con otros {tied} en el tope del censo."
       }
     }
   ],
@@ -1266,6 +1265,7 @@
   "pl_next_map": "Ver {name} en el mapa",
   "pl_next_questions": "Siguientes preguntas",
   "pl_next_who_owns": "¿Quién es el dueño de este edificio?",
+  "pl_ordinal": "{n}.º",
   "pl_rail_note": "Cada barra muestra todos los distritos: la muesca es la mediana.",
   "pl_rats_around": "Ratas cerca de {here}",
   "pl_rats_away": "a {m} m",

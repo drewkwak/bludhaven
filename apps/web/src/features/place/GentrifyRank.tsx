@@ -22,7 +22,6 @@ const BUILD = [2010, 2019] as const;
 const MIN_SALES = 20;
 const usd = (v: number) => `$${Math.round(v).toLocaleString(intlLocale())}`;
 const pc = (v: number) => `${v >= 0 ? "+" : ""}${Math.round(v)}%`;
-const ord = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 
 const at = (c: Cube, year: number, i: number, scale = 1) => { const v = c.years.find((y) => y.year === year)?.value[i]; return v == null || v === NO_VALUE ? null : v * scale; };
 
@@ -118,7 +117,7 @@ export function GentrifyRank({ boot, places, nav, ask }: { boot: Boot; places: P
                     <span {...stylex.props(s.n)}>{i + 1}</span>
                     <span {...stylex.props(s.who)}>
                       <span {...stylex.props(s.name, i === 0 && s.strong)}>{name(r.id)}</span>
-                      <span {...stylex.props(s.sub)}>{msg.pl_gent_sub({ start: usd(r.start), ord: ord(r.score), n: String(r.score) })}</span>
+                      <span {...stylex.props(s.sub)}>{msg.pl_gent_sub({ start: usd(r.start), n: r.score })}</span>
                       <span {...stylex.props(g.parts)}>
                         {vals.map(([v, label], k) => (
                           <span key={k} {...stylex.props(s.cell)}>
