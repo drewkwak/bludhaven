@@ -17,12 +17,15 @@ import type { Nav } from "../shell/Workspace";
 import { Answer, Rail, s } from "./Answer";
 import { addressWords } from "../../lib/addressWords";
 import { Spark } from "./Spark";
+import { m as msg } from "../../paraglide/messages.js";
 
 /** A building, a tract, or a neighborhood (one or more NTAs, as "Bushwick" is two). */
 export type NoisePlace = { kind: "lot" | "tract" | "nta"; ids: string[] };
 const COLS = "minmax(0,1fr) 64px 84px";
 const pc = (v: number) => `${Math.round(v * 100)}%`;
-const ord = (n: number) => { const r = Math.round(n); return `${r}${r % 100 >= 11 && r % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][r % 10] ?? "th"}`; };
+const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+/** Stands in for the big number, so its line stays one message and splits around it. */
+const MARK = "\u0001";
 const st = stylex.create({ end: { textAlign: "end" } });
 
 const col = (c: Cube, year: number, scale: number) => Array.from(c.years.find((y) => y.year === year)?.value ?? [], (v) => (v === NO_VALUE ? 0 : v * scale));
@@ -68,47 +71,47 @@ export function NightNoise({ at, boot, places, nav, ask }: { at: NoisePlace; boo
   }, [at.kind, at.ids.join()]).data;
   // "Bushwick (East)" and "Bushwick (West)" read "Bushwick".
   const ntaName = (ids: string[]) => { return groupName(ids.map((k) => places?.nta[k]?.[0] ?? k)); };
-  const placeName = d ? (d.level === "nta" ? ntaName(d.ids) : places?.tract[d.ids[0]!]?.[0] ?? `Tract ${d.ids[0]}`) : "";
-  const where = d?.address ? `${addressWords(d.address)}'s census tract` : placeName;
+  const placeName = d ? (d.level === "nta" ? ntaName(d.ids) : places?.tract[d.ids[0]!]?.[0] ?? msg.pl2_tract({ id: d.ids[0]! })) : "";
+  const where = d?.address ? msg.pl2_nn_tract_of({ address: addressWords(d.address) }) : placeName;
   const share = d ? nightShare(d.night, d.day) : null, cityShare = d ? nightShare(d.cityNight, d.cityDay) : null;
-  const grain = d?.level === "nta" ? "neighborhoods" : "census tracts";
+  const grain = msg.pl2_nn_grain({ level: d?.level ?? "tract" });
   const go = () => d && nav({ layers: ["noise311" as LayerId, "boro"], sel: d.ids.map((k) => `${d.level}:${k}`), level: d.level, cat: "night", rank: undefined, steps: [], query: undefined }, { push: true });
   const k = d && d.citySeries.length && d.citySeries[0] ? (d.series[0] ?? 0) / d.citySeries[0] : 0;
   return (
     <Answer
-      label="Noise at night"
-      kick={`Trend · 311 noise, 10 pm to 7 am · ${d ? (d.level === "nta" ? "neighborhood" : "census tract") : "place"}`}
-      headline={d ? (
-        <>{d.rate != null ? `${nightCall(d.rate, d.typical, d.below ?? 0)}: ` : ""}{where}{d.rate != null ? " had" : ":"} {count(d.night)} noise complaints at night in {d.year}{d.rate != null ? `, ${rateText(d.rate)} per 1,000 residents, more than in ${Math.round(d.below ?? 0)}% of ${grain}` : ""}.</>
-      ) : "Noise at night"}
-      lede={d === undefined ? "Reading 311 noise complaints by hour…" : d === null ? "Noise complaints by hour aren't published for this place yet."
-        : [`311 noise complaints, 10 pm–7 am, ${d.year}, ${d.address ? `${placeName} (its tract)` : placeName}${d.places && d.rate != null ? `, per 1,000 residents against all ${count(d.places)} ${grain}` : ""}.`,
-          share != null && cityShare != null ? `${pc(share)} of its noise complaints with a time came at night, against ${pc(cityShare)} citywide.` : ""].join(" ")}
-      note={d ? `Counts callers, not decibels.${d.level === "tract" ? " Tract level, not your block." : ""}` : undefined}
-      next={ask ? (at.kind === "lot" ? [{ label: "Construction on this block", go: () => ask("is there construction planned next door") }, { label: "Is this a good building to rent in?", go: () => ask("is this a good building to rent in") }]
-        : d?.level === "nta" ? [{ label: `How has ${placeName} changed?`, go: () => ask(`how has ${placeName} changed`) }] : undefined) : undefined}
+      label={msg.pl2_nn_label()}
+      kick={msg.pl2_nn_kick({ level: d?.level ?? "place" })}
+      headline={d ? cap(d.rate != null
+        ? msg.pl2_nn_headline_rate({ call: nightCall(d.rate, d.typical, d.below ?? 0), where, n: count(d.night), year: String(d.year), rate: rateText(d.rate), p: String(Math.round(d.below ?? 0)), grain })
+        : msg.pl2_nn_headline({ where, n: count(d.night), year: String(d.year) })) : msg.pl2_nn_label()}
+      lede={d === undefined ? msg.pl2_nn_reading() : d === null ? msg.pl2_nn_unpublished()
+        : [msg.pl2_nn_lede({ year: String(d.year), place: placeName, own: d.address ? "yes" : "no", vs: d.places && d.rate != null ? "yes" : "no", n: count(d.places), grain }),
+          ...(share != null && cityShare != null ? [msg.pl2_nn_share({ share: pc(share), city: pc(cityShare) })] : [])].join(" ")}
+      note={d ? [msg.pl2_nn_note(), ...(d.level === "tract" ? [msg.pl2_nn_note_tract()] : [])].join(" ") : undefined}
+      next={ask ? (at.kind === "lot" ? [{ label: msg.pl2_nn_next_work(), go: () => ask("is there construction planned next door") }, { label: msg.pl2_nn_next_rent(), go: () => ask("is this a good building to rent in") }]
+        : d?.level === "nta" ? [{ label: msg.pl2_how_changed({ name: placeName }), go: () => ask(`how has ${placeName} changed`) }] : undefined) : undefined}
     >
       {d ? (
         <>
           {d.rate != null ? (
             <>
-              <p {...stylex.props(s.big)}><span {...stylex.props(s.bigV)}>{rateText(d.rate)}</span> at night per 1,000 residents · typical {grain.slice(0, -1)} {d.typical != null ? rateText(d.typical) : "–"}</p>
-              <span {...stylex.props(s.railWide)}><Rail scale={d.scale} value={d.rate} strong title={`${rateText(d.rate)} per 1,000 residents; the ${ord(d.below ?? 0)} percentile of ${grain}`} /></span>
+              <p {...stylex.props(s.big)}>{(([a, b]) => <>{a}<span {...stylex.props(s.bigV)}>{rateText(d.rate!)}</span>{b}</>)(msg.pl2_nn_big({ level: d.level, rate: MARK, typical: d.typical != null ? rateText(d.typical) : "–" }).split(MARK))}</p>
+              <span {...stylex.props(s.railWide)}><Rail scale={d.scale} value={d.rate} strong title={msg.pl2_nn_rail({ rate: rateText(d.rate), pctile: Math.round(d.below ?? 0), grain })} /></span>
             </>
           ) : null}
           <ol {...stylex.props(s.rows)}>
             <li>
               <button type="button" onClick={go} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: COLS }}>
-                <span {...stylex.props(s.who)}><span {...stylex.props(s.name, s.strong)}>At night</span><span {...stylex.props(s.sub)}>{d.series.length > 1 ? `from ${count(d.series[0]!)} in ${d.year - d.series.length + 1}` : "10 pm to 7 am"}</span></span>
+                <span {...stylex.props(s.who)}><span {...stylex.props(s.name, s.strong)}>{msg.pl2_nn_at_night()}</span><span {...stylex.props(s.sub)}>{d.series.length > 1 ? msg.pl2_nn_from({ n: count(d.series[0]!), year: String(d.year - d.series.length + 1) }) : msg.pl2_nn_night_hours()}</span></span>
                 <Spark values={d.series} typical={d.citySeries.map((v) => v * k)} />
-                <span {...stylex.props(s.cell)}><span {...stylex.props(s.val, s.strong)}>{count(d.night)}</span><span {...stylex.props(s.sub, st.end)}>{share != null ? `${pc(share)} of timed` : ""}</span></span>
+                <span {...stylex.props(s.cell)}><span {...stylex.props(s.val, s.strong)}>{count(d.night)}</span><span {...stylex.props(s.sub, st.end)}>{share != null ? msg.pl2_nn_of_timed({ share: pc(share) }) : ""}</span></span>
               </button>
             </li>
             <li>
               <button type="button" onClick={go} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: COLS }}>
-                <span {...stylex.props(s.who)}><span {...stylex.props(s.name)}>By day</span><span {...stylex.props(s.sub)}>7 am to 10 pm</span></span>
+                <span {...stylex.props(s.who)}><span {...stylex.props(s.name)}>{msg.pl2_nn_by_day()}</span><span {...stylex.props(s.sub)}>{msg.pl2_nn_day_hours()}</span></span>
                 <span />
-                <span {...stylex.props(s.cell)}><span {...stylex.props(s.val)}>{count(d.day)}</span><span {...stylex.props(s.sub, st.end)}>{cityShare != null ? `city ${pc(cityShare)}` : ""}</span></span>
+                <span {...stylex.props(s.cell)}><span {...stylex.props(s.val)}>{count(d.day)}</span><span {...stylex.props(s.sub, st.end)}>{cityShare != null ? msg.pl2_nn_city({ share: pc(cityShare) }) : ""}</span></span>
               </button>
             </li>
           </ol>

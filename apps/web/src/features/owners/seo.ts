@@ -2,12 +2,14 @@
 import type { NetworkFile } from "@bludhaven/schema/owners";
 import type { PageSeo } from "../seo/head";
 import { networkTitle } from "./words";
+import { intlLocale } from "../../lib/i18n";
+import { m } from "../../paraglide/messages.js";
 
 export function networkSeo(id: string, f: NetworkFile | undefined): PageSeo {
-  if (!f) return { title: "No such owner network", description: "There is no owner network with this id in the current build.", path: `/o/${id}`, noindex: true };
+  if (!f) return { title: m.side_owner_seo_missing(), description: m.side_owner_seo_missing_desc(), path: `/o/${id}`, noindex: true };
   return {
-    title: `${networkTitle(f.name, !!f.office)}: ${f.n.toLocaleString("en-US")} lots`,
-    description: `A landlord network of ${f.n.toLocaleString("en-US")} New York City tax lots and ${f.units.toLocaleString("en-US")} homes, grouped from HPD registrations.`,
+    title: m.side_owner_seo_title({ name: networkTitle(f.name, !!f.office), n: f.n.toLocaleString(intlLocale()) }),
+    description: m.side_owner_seo_desc({ lots: f.n.toLocaleString(intlLocale()), homes: f.units.toLocaleString(intlLocale()) }),
     path: `/o/${id}`, noindex: true,
   };
 }

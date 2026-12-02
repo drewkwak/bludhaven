@@ -10,15 +10,14 @@ import { worthHref } from "../links";
 import type { Worth as W } from "../types";
 import { laneHref } from "../links";
 import { localHref } from "../../../lib/i18n";
+import { m } from "../../../paraglide/messages.js";
 
-const KIND = { tract: "tract", nta: "neighborhood", zip: "ZIP code" } as const;
-const NOTE = "Counts are records, not conditions: more inspections can mean more attention.";
 
 export function Worth({ w, name, lead, id = "worth" }: { w: W | null | undefined; name: string; lead?: string; id?: string }) {
   if (!w || (!w.items.length && !w.also)) return null;
   return (
     <section aria-labelledby={id} {...stylex.props(s.box)}>
-      <h2 id={id} {...stylex.props(s.h)}><span {...stylex.props(s.t)}>Worth knowing</span><span>{name}</span></h2>
+      <h2 id={id} {...stylex.props(s.h)}><span {...stylex.props(s.t)}>{m.bld_worth()}</span><span>{name}</span></h2>
       {lead ? <p {...stylex.props(s.lead)}>{lead}</p> : null}
       <ul {...stylex.props(s.list)}>
         {w.items.map((x) => (
@@ -30,9 +29,9 @@ export function Worth({ w, name, lead, id = "worth" }: { w: W | null | undefined
           </li>
         ))}
       </ul>
-      {w.also ? <p {...stylex.props(s.facts)}>Also found here: {w.also}</p> : null}
+      {w.also ? <p {...stylex.props(s.facts)}>{m.bld_worth_also({ list: w.also })}</p> : null}
       <p {...stylex.props(s.note)}>
-        {w.level === "lot" ? `Per home, vs similar-size, same-era buildings in the borough. ${NOTE}` : `Per home (ACS housing units), vs every ${KIND[w.level]} in its borough. ${NOTE}`}
+        {w.level === "lot" ? m.bld_worth_note_lot() : w.level === "tract" ? m.bld_worth_note_tract() : w.level === "nta" ? m.bld_worth_note_nta() : m.bld_worth_note_zip()}
       </p>
     </section>
   );

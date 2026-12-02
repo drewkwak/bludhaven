@@ -12,6 +12,8 @@ import type { ScatterData } from "../../lib/answer";
 import { Body } from "../ask/Blocks";
 import type { Nav } from "../shell/Workspace";
 import { Answer } from "./Answer";
+import { count } from "@bludhaven/schema";
+import { m as msg } from "../../paraglide/messages.js";
 
 const at = (c: Cube, year: number, i: number, scale = 1) => {
   const v = c.years.find((y) => y.year === year)?.value[i];
@@ -102,8 +104,8 @@ export function RelateRent({
       kind: "scatter",
       level: "nta",
       rho: rhoOf(pairs),
-      yLabel: `${name} per 1,000 homes`,
-      xLabel: "rent change",
+      yLabel: msg.pl2_rel_y({ name }),
+      xLabel: msg.pl2_rel_x(),
       yUnit: "count",
       xUnit: "pct",
       points: pairs.map((p, i) => ({
@@ -138,48 +140,28 @@ export function RelateRent({
   const rho = d?.scatter.rho;
   return (
     <Answer
-      label={`${name} and rent`}
-      kick={`Relate · ${name} and rent change · neighborhoods`}
+      label={msg.pl2_rel_label({ name })}
+      kick={msg.pl2_rel_kick({ name })}
       headline={
-        d && rho != null ? (
-          Math.abs(rho) < 0.1 ? (
-            <>
-              Across {d.scatter.points.length} neighborhoods, {name} per home and rent rises show no clear link (
-              {corrWords(rho)}).
-            </>
-          ) : (
-            <>
-              Across {d.scatter.points.length} neighborhoods, more {name} per home goes with{" "}
-              {rho > 0 ? "larger" : "smaller"} rent rises: a {corrWords(rho)} rank correlation.
-            </>
-          )
-        ) : (
-          `Does ${name} track rent increases?`
-        )
+        d && rho != null
+          ? Math.abs(rho) < 0.1
+            ? msg.pl2_rel_none({ n: String(d.scatter.points.length), name, corr: corrWords(rho) })
+            : msg.pl2_rel_link({ n: String(d.scatter.points.length), name, dir: rho > 0 ? "up" : "down", corr: corrWords(rho) })
+          : msg.pl2_rel_title({ name })
       }
       lede={
-        d === undefined ? (
-          `Reading ${name}, homes and rent…`
-        ) : d === null ? (
-          `There isn't enough published here to set ${name} against rent yet.`
-        ) : (
-          <>
-            Each dot is a residential neighborhood with at least {MIN_HOMES.toLocaleString("en-US")} homes: its {name}{" "}
-            from {d.first} to {d.last} per 1,000 homes, against its typical tract's rent change after inflation from{" "}
-            {d.rentFrom} to {d.rentTo}.
-          </>
-        )
+        d === undefined
+          ? msg.pl2_rel_reading({ name })
+          : d === null
+            ? msg.pl2_rel_unpublished({ name })
+            : msg.pl2_rel_lede({ min: count(MIN_HOMES), name, first: String(d.first), last: String(d.last), from: d.rentFrom, to: d.rentTo })
       }
-      note={
-        d
-          ? "Recorded counts. Moving together is not cause."
-          : undefined
-      }
+      note={d ? msg.pl2_rel_note() : undefined}
       next={
         ask
           ? [
-              { label: `Where ${name} are highest`, go: () => ask(`most ${name} per home`) },
-              { label: "Where rent rose most", go: () => ask("where is rent rising fastest") },
+              { label: msg.pl2_rel_highest({ name }), go: () => ask(`most ${name} per home`) },
+              { label: msg.pl2_rel_rent(), go: () => ask("where is rent rising fastest") },
             ]
           : undefined
       }

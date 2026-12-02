@@ -12,6 +12,7 @@ import type { Boot } from "../../lib/boot";
 import { useAsync } from "../../lib/data";
 import { sharesOf } from "../../lib/people";
 import { loadAcs } from "../../lib/rates";
+import { m as msg } from "../../paraglide/messages.js";
 
 const pc = (x: number) => (x < 1 && x > 0 ? "<1%" : `${Math.round(x)}%`);
 
@@ -30,9 +31,9 @@ export function People({ boot, level, id }: { boot: Boot; level: "tract" | "nta"
   const facts = censusFacts(acs, row, id.split("+").map((x) => [x, acs[level][x]] as const), level);
   const small = got.total < 1500;
   return (
-    <section {...stylex.props(s.blk)} aria-label="People here">
+    <section {...stylex.props(s.blk)} aria-label={msg.pl2_pe_title()}>
       <h3 {...stylex.props(s.h3)}>
-        <span>People here</span>
+        <span>{msg.pl2_pe_title()}</span>
         <span>
           ACS {acs.vintage}
         </span>
@@ -51,16 +52,16 @@ export function People({ boot, level, id }: { boot: Boot; level: "tract" | "nta"
         <thead>
           <tr>
             <th {...stylex.props(s.th)} scope="col">
-              <span {...stylex.props(s.hide)}>Group</span>
+              <span {...stylex.props(s.hide)}>{msg.pl2_pe_group()}</span>
             </th>
             <th {...stylex.props(s.th, s.num)} scope="col">
-              Here
+              {msg.pl2_here()}
             </th>
             <th {...stylex.props(s.th)} scope="col">
-              <span {...stylex.props(s.hide)}>Share</span>
+              <span {...stylex.props(s.hide)}>{msg.pl2_pe_share()}</span>
             </th>
             <th {...stylex.props(s.th, s.num)} scope="col">
-              City
+              {msg.pl2_pe_city()}
             </th>
           </tr>
         </thead>
@@ -83,9 +84,8 @@ export function People({ boot, level, id }: { boot: Boot; level: "tract" | "nta"
         </tbody>
       </table>
       <p {...stylex.props(s.note)}>
-        Hispanic or Latino is of any race; the other groups are people who are not Hispanic. The tick on each bar is the
-        city's share.
-        {small ? " Few people live here, so these shares carry wide margins." : ""}
+        {msg.pl2_pe_note()}
+        {small ? ` ${msg.pl2_pe_small()}` : ""}
       </p>
     </section>
   );
@@ -107,20 +107,20 @@ function censusFacts(
   const out: { k: string; v: string }[] = [];
   const pm = (m: number | null) => (m != null && m > 0 ? ` (±${count(m)})` : "");
   const pop = v(row, "population");
-  if (pop.e != null) out.push({ k: "Residents", v: `${count(pop.e)}${parts.length === 1 ? pm(pop.m) : ""}` });
+  if (pop.e != null) out.push({ k: msg.pl2_pe_residents(), v: `${count(pop.e)}${parts.length === 1 ? pm(pop.m) : ""}` });
   const hh = v(row, "households");
-  if (hh.e != null) out.push({ k: "Households", v: count(hh.e) });
+  if (hh.e != null) out.push({ k: msg.pl2_pe_households(), v: count(hh.e) });
   const occ = v(row, "occupied").e, rent = v(row, "renter_occupied").e;
-  if (occ && rent != null) out.push({ k: "Rent their home", v: `${Math.round((rent / occ) * 100)}% of households` });
+  if (occ && rent != null) out.push({ k: msg.pl2_pe_renters(), v: msg.pl2_pe_renters_v({ pct: String(Math.round((rent / occ) * 100)) }) });
   const top = acs.income ? (acs.income.derived.includes(level as "nta") ? acs.income.derived_top : acs.income.topcoded_at) : Infinity;
   const inc = parts
     .map(([id, r]) => ({ id, ...v(r, "median_household_income") }))
     .filter((x): x is { id: string; e: number; m: number | null } => x.e != null);
   const money = (x: { e: number; m: number | null }) => `${usd(x.e, x.m)}${x.e >= top ? "+" : ""}${x.m ? ` (±${usd(x.m)})` : ""}`;
-  if (inc.length === 1) out.push({ k: "Median household income", v: money(inc[0]!) });
+  if (inc.length === 1) out.push({ k: msg.pl2_pe_income(), v: money(inc[0]!) });
   else if (inc.length > 1) {
     const lo = inc.reduce((a, x) => (x.e < a.e ? x : a)), hi = inc.reduce((a, x) => (x.e > a.e ? x : a));
-    out.push({ k: "Median household income", v: `${usd(lo.e, lo.m)} to ${usd(hi.e, hi.m)}${hi.e >= top ? "+" : ""} across its ${inc.length} parts` });
+    out.push({ k: msg.pl2_pe_income(), v: msg.pl2_pe_income_range({ lo: usd(lo.e, lo.m), hi: `${usd(hi.e, hi.m)}${hi.e >= top ? "+" : ""}`, n: String(inc.length) }) });
   }
   return out;
 }

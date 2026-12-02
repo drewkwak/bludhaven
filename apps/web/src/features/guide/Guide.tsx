@@ -19,7 +19,7 @@ import { clearRecent, removeRecent, useRecent } from "../../lib/recent";
 import { useMoney } from "../money/useMoney";
 import { donateTitle } from "../money/config";
 import { m } from "../../paraglide/messages.js";
-import { exampleOf, type Goal } from "./goals";
+import { exampleLabel, exampleOf, type Goal } from "./goals";
 import { NOTE_EVENT, NOTE_INLINE } from "../../lib/searchNote";
 import { localHref } from "../../lib/i18n";
 
@@ -58,19 +58,19 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
   // Donations (ADR 0030): a footer cell beside sources and freshness, once ASK_SUPPORT_URL is set.
   const chipIn = useMoney().chipIn;
   return (
-    <section aria-label="Start here" {...stylex.props(s.guide)}>
+    <section aria-label={m.side_guide_label()} {...stylex.props(s.guide)}>
       <header {...stylex.props(s.head)}>
         <h1 {...stylex.props(s.brand)}>
-          <Logo /><span {...stylex.props(s.srOnly)}>: New York City public data</span>
+          <Logo /><span {...stylex.props(s.srOnly)}>{m.search_brand_sr()}</span>
         </h1>
         <button type="button" onClick={onExplore} {...stylex.props(s.explore)}>
-          Explore the data
+          {m.side_guide_explore()}
         </button>
       </header>
 
       <div {...stylex.props(s.body)}>
         <p {...stylex.props(s.lede)}>
-          Check any building or neighborhood in New York City against the city&apos;s own records.
+          {m.side_guide_lede()}
         </p>
 
         <form
@@ -82,7 +82,7 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
           {...stylex.props(s.form)}
         >
           <label htmlFor={id} {...stylex.props(s.label)}>
-            Type an address, a place or a question
+            {m.side_guide_input()}
           </label>
           <input
             id={id}
@@ -98,14 +98,14 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
             onBlur={() => setTimeout(() => dispatchEvent(new CustomEvent("bh-type", { detail: "" })), 150)}
             aria-invalid={nudge || undefined}
             aria-describedby={nudge ? `${id}-nudge` : undefined}
-            placeholder="350 5th Ave, Astoria, or rats in Bushwick"
+            placeholder={m.side_guide_placeholder()}
             autoComplete="off"
             spellCheck={false}
             {...stylex.props(s.field)}
           />
           {nudge ? (
             <p id={`${id}-nudge`} role="status" {...stylex.props(s.preview)}>
-              Type one first, or pick an example below.
+              {m.side_guide_nudge()}
             </p>
           ) : said ? (
             <p role="status" {...stylex.props(s.preview)}>
@@ -113,7 +113,7 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
             </p>
           ) : null}
           <button type="submit" {...stylex.props(s.go)}>
-            Get the answer{" "}
+            {m.side_guide_go()}{" "}
             <span aria-hidden="true" {...stylex.props(s.key)}>
               ↵
             </span>
@@ -125,10 +125,10 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
           <div role="group" aria-labelledby={`${id}-re`} {...stylex.props(s.set)}>
             <div {...stylex.props(s.reHead)}>
               <p id={`${id}-re`} {...stylex.props(s.label)}>
-                Recent on this device
+                {m.side_guide_recent()}
               </p>
               <button type="button" onClick={clearRecent} {...stylex.props(s.clear)}>
-                Clear
+                {m.side_guide_clear()}
               </button>
             </div>
             <ul {...stylex.props(s.reList)}>
@@ -141,7 +141,7 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
                     </svg>
                     <span {...stylex.props(s.reText)}>{q}</span>
                   </button>
-                  <button type="button" onClick={() => removeRecent(q)} aria-label={`Remove ${q}`} title="Remove" {...stylex.props(s.drop)}>
+                  <button type="button" onClick={() => removeRecent(q)} aria-label={m.side_guide_remove_q({ q })} title={m.side_guide_remove()} {...stylex.props(s.drop)}>
                     ×
                   </button>
                 </li>
@@ -152,15 +152,16 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
 
         <div role="group" aria-labelledby={`${id}-ex`} {...stylex.props(s.set, s.exSet)}>
           <p id={`${id}-ex`} {...stylex.props(s.label)}>
-            Or start from an example
+            {m.side_guide_examples()}
           </p>
           <div {...stylex.props(s.goals, s.goalsScroll)}>
             {goals.map((x) => {
               const q = exampleOf(x);
+              const said = exampleLabel(x);
               return (
-                <button key={x.id} type="button" onClick={() => ask(q)} aria-label={q} {...stylex.props(s.goal, text === q && s.goalOn)}>
+                <button key={x.id} type="button" onClick={() => ask(q)} aria-label={said} {...stylex.props(s.goal, text === q && s.goalOn)}>
                   <span {...stylex.props(s.goalName)}>{x.tab}</span>
-                  <span {...stylex.props(s.goalHint)}>{q}</span>
+                  <span {...stylex.props(s.goalHint)}>{said}</span>
                 </button>
               );
             })}
@@ -170,18 +171,18 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
 
       <dl {...stylex.props(s.meta)}>
         <div {...stylex.props(s.metaCell)}>
-          <dt {...stylex.props(s.label)}>Sources</dt>
+          <dt {...stylex.props(s.label)}>{m.side_guide_sources()}</dt>
           <dd {...stylex.props(s.metaV)}>
-            {datasets > 20 ? `${Math.floor(datasets / 10) * 10}+` : datasets} city datasets
+            {m.side_guide_datasets({ n: datasets > 20 ? `${Math.floor(datasets / 10) * 10}+` : String(datasets) })}
           </dd>
         </div>
         <div {...stylex.props(s.metaCell)}>
-          <dt {...stylex.props(s.label)}>Updated</dt>
-          <dd {...stylex.props(s.metaV)}>{updated ?? "Daily"}</dd>
+          <dt {...stylex.props(s.label)}>{m.side_guide_updated()}</dt>
+          <dd {...stylex.props(s.metaV)}>{updated ?? m.side_guide_daily()}</dd>
         </div>
         {chipIn ? (
           <div {...stylex.props(s.metaCell)}>
-            <dt {...stylex.props(s.label)}>Support</dt>
+            <dt {...stylex.props(s.label)}>{m.side_guide_support()}</dt>
             <dd {...stylex.props(s.metaV)}><a href={localHref(chipIn)} target="_blank" rel="noopener" title={donateTitle()} aria-label={donateTitle()} {...stylex.props(s.chip)}>{m.money_donate()}<span aria-hidden="true">&nbsp;↗</span></a></dd>
           </div>
         ) : null}

@@ -15,6 +15,7 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { mark311 } from "../../lib/pill311";
 import { localHref } from "../../lib/i18n";
+import { m } from "../../paraglide/messages.js";
 
 export interface StripLane {
   key: string;
@@ -117,13 +118,13 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
     <figure {...stylex.props(s.fig)} aria-label={label}>
       <div {...stylex.props(s.readout)} aria-live="polite">
         {cur == null ? (
-          <span {...stylex.props(s.hint)}>Point at a {unitWord} to read it.</span>
+          <span {...stylex.props(s.hint)}>{unitWord === "month" ? m.bld_strip_point_month() : m.bld_strip_point_year()}</span>
         ) : (
           <>
             <b {...stylex.props(s.when)}>{fmt(cur)}</b>
             {readout!.length ? readout!.map((x) => (
-              <span key={x.label} {...stylex.props(s.ro)}>{x.label} <b {...stylex.props(s.rov)}>{count(x.v)}</b>{x.s ? <span {...stylex.props(s.dim)}> ({count(x.s)} immediately hazardous)</span> : null}{x.r != null ? <span {...stylex.props(s.dim)}> / {count(Math.round(x.r))}</span> : null}</span>
-            )) : <span {...stylex.props(s.dim)}>No records this {unitWord}.</span>}
+              <span key={x.label} {...stylex.props(s.ro)}>{x.label} <b {...stylex.props(s.rov)}>{count(x.v)}</b>{x.s ? <span {...stylex.props(s.dim)}> {m.bld_strip_hazard({ n: count(x.s) })}</span> : null}{x.r != null ? <span {...stylex.props(s.dim)}> / {count(Math.round(x.r))}</span> : null}</span>
+            )) : <span {...stylex.props(s.dim)}>{unitWord === "month" ? m.bld_strip_none_month() : m.bld_strip_none_year()}</span>}
           </>
         )}
       </div>
@@ -132,10 +133,10 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
         <div {...stylex.props(s.colHead)} />
         <div {...stylex.props(s.num, s.colHead)}>{recentLabel}</div>
         <div {...stylex.props(s.num, s.colHead, s.totalCol)}>{totalLabel}</div>
-        {ratio ? <div {...stylex.props(s.num, s.colHead, s.ratioCol)}>Against typical</div> : null}
+        {ratio ? <div {...stylex.props(s.num, s.colHead, s.ratioCol)}>{m.bld_strip_vs_typical()}</div> : null}
         {rows.map(({ l, head }, i) => (
           <Row key={l.key} head={head} first={i === 0}>
-            <div {...stylex.props(s.name, focus === l.key && s.nameOn, !!focus && focus !== l.key && s.faded)} title={l.title ?? l.label}>{focus === l.key ? <i aria-hidden="true" {...stylex.props(s.flag)} /> : null}{laneHref && !l.note ? <a href={localHref(laneHref(l.key))} {...stylex.props(s.laneLink, s.laneName)} aria-label={focus === l.key ? `${l.label}: show every record type` : `${l.label}: show the records`}>{mark311(l.label)}</a> : mark311(l.label)}</div>
+            <div {...stylex.props(s.name, focus === l.key && s.nameOn, !!focus && focus !== l.key && s.faded)} title={l.title ?? l.label}>{focus === l.key ? <i aria-hidden="true" {...stylex.props(s.flag)} /> : null}{laneHref && !l.note ? <a href={localHref(laneHref(l.key))} {...stylex.props(s.laneLink, s.laneName)} aria-label={focus === l.key ? m.bld_strip_lane_all({ label: l.label }) : m.bld_strip_lane_show({ label: l.label })}>{mark311(l.label)}</a> : mark311(l.label)}</div>
             <div {...stylex.props(s.track, !!focus && focus !== l.key && s.faded)}>
               <svg viewBox={`0 0 ${n} ${ROW}`} preserveAspectRatio="none" width="100%" height={ROW} aria-hidden="true" {...stylex.props(s.svg)}>
                 <defs>
@@ -176,8 +177,8 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
           </div>
         ) : null}
         {/* The cursor and the pointer surface sit over the tracks column only. */}
-        <div {...stylex.props(s.hit, ratio && s.hitRatio)} tabIndex={0} role="slider" aria-label={`${label}: choose a ${unitWord}`}
-          aria-valuemin={start} aria-valuemax={end} aria-valuenow={cur ?? end} aria-valuetext={cur == null ? "none" : fmt(cur)}
+        <div {...stylex.props(s.hit, ratio && s.hitRatio)} tabIndex={0} role="slider" aria-label={unitWord === "month" ? m.bld_strip_choose_month({ label }) : m.bld_strip_choose_year({ label })}
+          aria-valuemin={start} aria-valuemax={end} aria-valuenow={cur ?? end} aria-valuetext={cur == null ? m.bld_strip_none() : fmt(cur)}
           onPointerMove={atX} onPointerDown={atX} onPointerLeave={() => setCur(null)} onKeyDown={onKey} onBlur={() => setCur(null)}>
           {shown.map((m, i) => (
             <i key={m.at} {...stylex.props(s.mk)} style={{ left: `${m.f * 100}%` }} title={m.label}>
@@ -208,14 +209,14 @@ function Ratio({ v, typical }: { v: number | null; typical: number | null }) {
   const C = 38, U = 17; // center, units per doubling
   const x = C + L * U;
   return (
-    <div {...stylex.props(s.ratio, s.ratioCol)} title={`${txt === "same" ? "About the same as" : txt === "none" ? "None, against" : `${txt} of`} the typical place`}>
+    <div {...stylex.props(s.ratio, s.ratioCol)} title={txt === "same" ? m.bld_ratio_same_title() : txt === "none" ? m.bld_ratio_none_title() : m.bld_ratio_title({ x: txt })}>
       <svg width="76" height="12" viewBox="0 0 76 12" aria-hidden="true" {...stylex.props(s.ratioSvg)}>
         <line x1={C - 2 * U} x2={C + 2 * U} y1="6" y2="6" {...stylex.props(s.ratioBase)} />
         <line x1={C} x2={C} y1="1" y2="11" {...stylex.props(s.ratioMid)} />
         <rect x={Math.min(C, x)} width={Math.max(1, Math.abs(x - C))} y="3.5" height="5" {...stylex.props(strong ? s.ratioStrong : s.ratioBar)} />
         {Math.abs(Math.log2(Math.max(r, 1 / 64))) > 2 ? <path d={r > 1 ? "M73 3L76 6L73 9Z" : "M3 3L0 6L3 9Z"} {...stylex.props(s.ratioStrong)} /> : null}
       </svg>
-      <span {...stylex.props(s.ratioTxt, strong && s.ratioTxtOn)}>{txt}</span>
+      <span {...stylex.props(s.ratioTxt, strong && s.ratioTxtOn)}>{txt === "same" ? m.bld_ratio_same() : txt === "none" ? m.bld_ratio_none() : txt}</span>
     </div>
   );
 }

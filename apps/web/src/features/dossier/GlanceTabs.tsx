@@ -10,6 +10,7 @@ import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import type { Glance, GroupKey } from "./glance";
 import type { Tone } from "./headlines";
+import { m } from "../../paraglide/messages.js";
 
 export function GlanceTabs({
   groups,
@@ -54,7 +55,7 @@ export function GlanceTabs({
     e.preventDefault();
   };
   return (
-    <section aria-label="At a glance" {...stylex.props(s.wrap)}>
+    <section aria-label={m.bld_at_glance()} {...stylex.props(s.wrap)}>
       <div {...stylex.props(s.grid)}>
         {groups.map((g) => (
           <button
@@ -74,7 +75,7 @@ export function GlanceTabs({
         ))}
       </div>
       {slot}
-      <div ref={tabs} role="tablist" aria-label="Details" onKeyDown={onKey} {...stylex.props(s.tabs)}>
+      <div ref={tabs} role="tablist" aria-label={m.bld_details()} onKeyDown={onKey} {...stylex.props(s.tabs)}>
         {groups.map((g) => (
           <button
             key={g.key}

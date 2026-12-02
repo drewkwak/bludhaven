@@ -16,6 +16,7 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { TopBar, type Crumb } from "../Page";
 import { mark311 } from "../../../lib/pill311";
+import { m } from "../../../paraglide/messages.js";
 
 export function Workspace({ header, trail, left, leftLabel, mid, midLabel, right, rightLabel, layout: kind = "dossier", midFirst = false }: {
   /** The bar across the top; the dossier trail when absent. */
@@ -42,7 +43,7 @@ export function Workspace({ header, trail, left, leftLabel, mid, midLabel, right
         {leftLabel
           ? <aside aria-label={leftLabel} {...stylex.props(s.col, s.left, pair && s.colPair)}>{left}</aside>
           : <div {...stylex.props(s.col, s.left, pair && s.colPair)}>{left}</div>}
-        <section aria-label={midLabel ?? "Map"} {...stylex.props(s.col, s.mid, pair && s.midPair)}>{mid}</section>
+        <section aria-label={midLabel ?? m.bld_map()} {...stylex.props(s.col, s.mid, pair && s.midPair)}>{mid}</section>
         {simple || one ? null : <aside aria-label={rightLabel} {...stylex.props(s.col, s.right, pair && s.colPair, pair && s.rightPair)}>{right}</aside>}
       </main>
     </div>

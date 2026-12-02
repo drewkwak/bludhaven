@@ -1,6 +1,7 @@
 // The city's own ways in for help the map can't show as places: shelter goes through intake offices
 // (the dots are drop-in centers only), and free eviction lawyers through the Tenant Helpline. Shown
 // above the list when the reader asks for that kind, so a short list is never the whole answer.
+import { m } from "../paraglide/messages.js";
 import type { HelpKind } from "@bludhaven/schema/help";
 
 export interface Ways {
@@ -10,21 +11,14 @@ export interface Ways {
 
 export const WAYS: Partial<Record<HelpKind, Ways>> = {
   shelter: {
-    title: "Shelter: where to go tonight",
-    lines: [
-      "Families with children: PATH, 151 E 151st St, Bronx. Open 24 hours",
-      "Single men: 400-430 E 30th St, Manhattan. Open 24 hours",
-      "Single women: Franklin Shelter, 1122 Franklin Ave, Bronx. Open 24 hours",
-      "Couples without children: AFIC, 400-430 E 30th St, Manhattan",
-      "Anywhere, any time: call 311. The dots are drop-in centers only",
-    ],
+    get title() { return m.tpl_ways_shelter_title(); },
+    get lines() {
+      return [m.tpl_ways_shelter_families(), m.tpl_ways_shelter_men(), m.tpl_ways_shelter_women(), m.tpl_ways_shelter_couples(), m.tpl_ways_shelter_311()];
+    },
   },
   legal: {
-    title: "Free lawyers",
-    lines: [
-      "Facing eviction: call 311 and ask for the Tenant Helpline",
-      "The dots are Family Justice Centers, for domestic and gender-based violence",
-    ],
+    get title() { return m.tpl_ways_legal_title(); },
+    get lines() { return [m.tpl_ways_legal_eviction(), m.tpl_ways_legal_fjc()]; },
   },
 };
 

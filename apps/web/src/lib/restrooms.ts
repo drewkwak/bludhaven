@@ -8,9 +8,9 @@ import {
   type RestroomRow,
   type WallTime,
 } from "@bludhaven/schema/restrooms";
+import { m } from "../paraglide/messages.js";
 import { clock, span, type NyTime } from "./asp";
-
-const SHORT_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+import { shortDay } from "./calendar";
 
 /** The wall clock as the restroom hours read it. */
 export const wallOf = (t: NyTime): WallTime => ({ dow: t.dow, min: t.min, month: Number(t.day.slice(5, 7)) });
@@ -24,27 +24,29 @@ export function toneOf(s: OpenState): 0 | 1 | 2 | 3 {
 
 /** "Open now · until 10 PM", "Closed now · opens Tue 8 AM", "Hours unclear". */
 export function stateText(s: OpenState, at: WallTime): string {
-  if (s.s === "open") return `Open now · until ${s.dusk ? "dusk" : clock(s.until)}`;
+  if (s.s === "open") return s.dusk ? m.tpl_hours_open_dusk() : m.tpl_hours_open_until({ time: clock(s.until) });
   if (s.s === "closed")
     return s.opens
-      ? `Closed now · opens ${s.opens.dow === at.dow ? "" : `${SHORT_DAYS[s.opens.dow]} `}${clock(s.opens.min)}`
-      : "Closed now";
-  if (s.why === "listed") return "Listed closed by the city";
-  if (s.why === "season") return "Seasonal · may be shut for winter";
-  if (s.why === "later") return "Past posted hours · may be open in season";
-  return "Hours unclear";
+      ? s.opens.dow === at.dow
+        ? m.tpl_hours_opens({ time: clock(s.opens.min) })
+        : m.tpl_hours_opens_day({ day: shortDay(s.opens.dow), time: clock(s.opens.min) })
+      : m.tpl_hours_closed();
+  if (s.why === "listed") return m.tpl_hours_listed_closed();
+  if (s.why === "season") return m.tpl_hours_seasonal();
+  if (s.why === "later") return m.tpl_hours_past_posted();
+  return m.tpl_hours_unclear();
 }
 
 /** Today's posted hours, "8 AM–4 PM" or "Closed today", when the hours were read. */
 export function todayText(r: RestroomRow, at: WallTime): string | null {
   const day = r[7]?.[at.dow];
   if (!day) return null;
-  if (!day.length) return "Closed today";
-  return day.map(([o, c]) => (c < 0 ? `${clock(o)}–dusk` : c - o >= 1440 ? "24 hours" : span(o, c))).join(", ");
+  if (!day.length) return m.tpl_hours_closed_today();
+  return day.map(([o, c]) => (c < 0 ? m.tpl_hours_to_dusk({ time: clock(o) }) : c - o >= 1440 ? m.tpl_hours_24() : span(o, c))).join(", ");
 }
 
-export const accessText = (r: RestroomRow) => RESTROOM_ACCESS[r[6]] ?? "Not listed";
-export const changingText = (r: RestroomRow) => RESTROOM_CHANGING[r[11]] ?? "Not listed";
+export const accessText = (r: RestroomRow) => RESTROOM_ACCESS[r[6]] ?? m.tpl_hours_not_listed();
+export const changingText = (r: RestroomRow) => RESTROOM_CHANGING[r[11]] ?? m.tpl_hours_not_listed();
 
 /** The dots, each with its tone for now; ids are row indexes. */
 export function restroomFeatures(rows: readonly RestroomRow[], at: WallTime) {

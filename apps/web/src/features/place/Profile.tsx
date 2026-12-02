@@ -20,8 +20,8 @@ import type { Nav } from "../shell/Workspace";
 import { WorthKnowing } from "./WorthKnowing";
 import { StudyLinks } from "../studies/StudyLinks";
 import { localHref } from "../../lib/i18n";
+import { m as msg } from "../../paraglide/messages.js";
 
-const WORD: Record<ProfileLevel, string> = { tract: "tract", nta: "neighborhood", zip: "ZIP" };
 const MINUS = "−";
 
 export function ProfilePanel({ level, id, boot, places, nav }: { level: ProfileLevel; id: string; boot: Boot; places: Places | undefined; nav: Nav; search?: ViewSearch }) {
@@ -42,8 +42,8 @@ export function ProfilePanel({ level, id, boot, places, nav }: { level: ProfileL
     return all.filter((f) => (f.level === "nta" && f.geo_id === nta) || (f.level === "zip" && level === "zip" && f.geo_id === id)).slice(0, 3);
   } : null, [nta, level, id]).data ?? [];
 
-  const name = level === "tract" ? `${(places?.tract[id]?.[0] ?? `Tract ${id}`).replace("Census tract", "Tract")}${nta && places?.nta[nta] ? `, ${places.nta[nta]![0]}` : ""}`
-    : level === "nta" ? places?.nta[id]?.[0] ?? `Neighborhood ${id}` : `ZIP ${id}`;
+  const name = level === "tract" ? `${(places?.tract[id]?.[0] ?? msg.pl2_tract({ id })).replace("Census tract", msg.pl2_tract_word())}${nta && places?.nta[nta] ? `, ${places.nta[nta]![0]}` : ""}`
+    : level === "nta" ? places?.nta[id]?.[0] ?? msg.pl2_pf_name_nta({ id }) : msg.pl2_zip({ id });
   const p = data.data ? buildProfile(data.data.row, data.data.rank, {
     name: (ds) => (LAYER_INFO[ds as LayerId] && boot.root.datasets[ds] ? LAYER_INFO[ds as LayerId]!.name : undefined),
     domain: domainOfId,
@@ -71,33 +71,33 @@ export function ProfilePanel({ level, id, boot, places, nav }: { level: ProfileL
     : nav({ layers: [ds as LayerId, "boro"], focus: here, sel: [], level: "tract", rank: undefined, steps: [], cat: undefined, query: undefined }, { push: true }));
 
   return (
-    <section aria-label={`Everything about ${name}`} {...stylex.props(s.panel)}>
-      <p {...stylex.props(s.kick)}>Everything here</p>
+    <section aria-label={msg.pl2_everything_about({ name })} {...stylex.props(s.panel)}>
+      <p {...stylex.props(s.kick)}>{msg.pl2_pf_kick()}</p>
       <h2 {...stylex.props(s.title)}>{name}</h2>
       {p ? (
         <p {...stylex.props(s.lede)}>
           {p.standouts.length
-            ? `${p.standouts.length === 1 ? "One count stands" : `${p.standouts.length} counts stand`} out against all ${count(p.areas)} ${WORD[level]}s${p.homes ? `, sized for its ${count(Math.round(p.homes))} homes` : ""}.`
-            : `Nothing here is in the top or bottom ${STANDOUT_PCT}% of ${WORD[level]}s by more than chance${p.homes ? `, for its ${count(Math.round(p.homes))} homes` : ""}.`}
+            ? msg.pl2_pf_standouts({ count: p.standouts.length, n: String(p.standouts.length), areas: count(p.areas), level, sized: p.homes ? "yes" : "no", homes: count(Math.round(p.homes ?? 0)) })
+            : msg.pl2_pf_nothing({ pct: String(STANDOUT_PCT), level, sized: p.homes ? "yes" : "no", homes: count(Math.round(p.homes ?? 0)) })}
         </p>
-      ) : <p {...stylex.props(s.lede)}>{data.loading ? "Reading every dataset for this place…" : "No datasets are indexed for this place yet."}</p>}
+      ) : <p {...stylex.props(s.lede)}>{data.loading ? msg.pl2_pf_reading() : msg.pl2_pf_none()}</p>}
 
       {p?.standouts.length ? (
-        <ul {...stylex.props(s.rows)} aria-label="Stands out">
+        <ul {...stylex.props(s.rows)} aria-label={msg.pl2_pf_stands_out()}>
           {p.standouts.map((x) => <Standout key={x.ds} x={x} level={level} onPick={() => show(x.ds)} />)}
         </ul>
       ) : null}
 
       {moves.length ? (
         <>
-          <h3 {...stylex.props(s.h)}>Moved most in {moves[0]!.year}, against the city</h3>
-          <ul {...stylex.props(s.rows)} aria-label={`Moved most in ${moves[0]!.year}`}>
+          <h3 {...stylex.props(s.h)}>{msg.pl2_pf_moved_h({ year: String(moves[0]!.year) })}</h3>
+          <ul {...stylex.props(s.rows)} aria-label={msg.pl2_pf_moved({ year: String(moves[0]!.year) })}>
             {moves.map((x) => (
               <li key={x.ds}>
                 <button type="button" onClick={() => show(x.ds)} {...stylex.props(s.row)}>
                   <span {...stylex.props(s.name, s.strong)}>{LAYER_INFO[x.ds as LayerId]?.name ?? x.ds}</span>
                   <span {...stylex.props(s.val, s.strong)}>{pcs(x.pct)}</span>
-                  <span {...stylex.props(s.sub, s.wide)}>{count(x.prev)} in {x.year - 1} → {count(x.n)} in {x.year}{x.city != null ? ` · the city ${pcs(x.city)}` : ""}</span>
+                  <span {...stylex.props(s.sub, s.wide)}>{msg.pl2_pf_move_sub({ prev: count(x.prev), before: String(x.year - 1), n: count(x.n), year: String(x.year), vsCity: x.city != null ? "yes" : "no", pc: x.city != null ? pcs(x.city) : "" })}</span>
                 </button>
               </li>
             ))}
@@ -110,7 +110,7 @@ export function ProfilePanel({ level, id, boot, places, nav }: { level: ProfileL
 
       {found.length ? (
         <>
-          <h3 {...stylex.props(s.h)}>Found in {level === "tract" ? "its neighborhood" : `this ${WORD[level]}`}</h3>
+          <h3 {...stylex.props(s.h)}>{msg.pl2_pf_found({ level })}</h3>
           <ul {...stylex.props(s.rows)}>
             {found.map((f) => (
               <li key={findingPath(f.id)} {...stylex.props(s.finding)}>
@@ -138,8 +138,8 @@ export function ProfilePanel({ level, id, boot, places, nav }: { level: ProfileL
           </ul>
         </details>
       ))}
-      {p?.groups.some((g) => g.items.some((x) => x.approx)) ? <p {...stylex.props(s.note)}>* Summed from the tracts whose center is in this ZIP.</p> : null}
-      {p ? <p {...stylex.props(s.note)}>Latest full year, per home where there are homes. Standout: top or bottom 5%, beyond chance. Move: a year-on-year change beyond chance and 25%+ off the city's.</p> : null}
+      {p?.groups.some((g) => g.items.some((x) => x.approx)) ? <p {...stylex.props(s.note)}>{msg.pl2_pf_approx()}</p> : null}
+      {p ? <p {...stylex.props(s.note)}>{msg.pl2_pf_note()}</p> : null}
     </section>
   );
 }
@@ -157,7 +157,7 @@ function Standout({ x, level, onPick }: { x: ProfileItem; level: ProfileLevel; o
           <i {...stylex.props(s.tick)} style={{ insetInlineStart: `${x.pct ?? 50}%` }} />
         </span>
         <span {...stylex.props(s.sub, s.wide)}>
-          {standingWords(x, level)}. {typicalWords(x, level)}{ch !== null && x.year ? ` · ${ch > 0 ? "+" : ch < 0 ? MINUS : ""}${Math.abs(ch)}% on ${x.year - 1}` : ""}
+          {standingWords(x, level)}. {typicalWords(x, level)}{ch !== null && x.year ? ` · ${msg.pl2_pf_on_year({ pc: `${ch > 0 ? "+" : ch < 0 ? MINUS : ""}${Math.abs(ch)}%`, year: String(x.year - 1) })}` : ""}
         </span>
       </button>
     </li>
