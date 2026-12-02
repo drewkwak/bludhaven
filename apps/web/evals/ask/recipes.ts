@@ -5,9 +5,12 @@
 //
 //   bun apps/web/evals/ask/recipes.ts https://<preview>.workers.dev [--held-out]
 //
+// QA_KEY in the environment sends the QA pass, so a run is not held to the per-network daily limit.
+//
 // Graded on the recipe and its measures (the place by scope level and id), never on wording.
 import type { RecipeMeasure } from "@bludhaven/schema";
 import type { RecipeName } from "../../src/ask/recipes";
+import { mintPass, PASS_COOKIE } from "../../src/ask/pass";
 
 export interface RecipeCase {
   q: string;
@@ -237,11 +240,15 @@ if (import.meta.main) {
   const url = process.argv.slice(2).find((a) => !a.startsWith("--"));
   if (!url) throw new Error("usage: bun apps/web/evals/ask/recipes.ts <deployment url> [--held-out]");
   const cases = process.argv.includes("--held-out") ? HELD_OUT_CASES : RECIPE_CASES;
+  // With QA_KEY in the environment (bun reads .env), the asks carry the QA pass, which lifts the
+  // per-network daily limit. The key itself never leaves this process.
+  const qaPass = process.env.QA_KEY ? await mintPass({ QA_KEY: process.env.QA_KEY }, "qa") : undefined;
+  console.log(qaPass ? "with the QA pass" : "without a pass (per-network daily limit applies)");
   let pass = 0;
   for (const c of cases) {
     const r = await fetch(new URL("/api/v1/ask", url), {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...(qaPass ? { cookie: `${PASS_COOKIE}=${qaPass}` } : {}) },
       body: JSON.stringify({ q: c.q, via: "typed" }),
     });
     const a = (await r.json().catch(() => ({}))) as {
