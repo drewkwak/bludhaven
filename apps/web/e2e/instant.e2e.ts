@@ -8,7 +8,11 @@ test("building → neighborhood → Back opens in place, without reloading the d
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("1 Stuyvesant Oval");
   // A mark on the window survives only if the document was never replaced.
   await page.evaluate(() => ((window as unknown as { __stay: number }).__stay = 1));
-  const crumb = page.getByRole("navigation").getByRole("link").filter({ hasText: /^(?!Tract)/ }).first();
+  const crumb = page
+    .getByRole("navigation")
+    .getByRole("link")
+    .filter({ hasText: /^(?!Tract)/ })
+    .first();
   const name = (await crumb.textContent())!.trim();
   await crumb.hover();
   await crumb.click();
@@ -29,7 +33,8 @@ test("a link to another lot starts that building's page fresh", async ({ page })
     a.href = "/b/1009720099";
     a.textContent = "another lot";
     a.id = "other-lot";
-    document.querySelector("main")!.prepend(a);
+    const main = document.querySelector("main")!;
+    main.insertBefore(a, main.firstChild);
   });
   await page.locator("#other-lot").click();
   await expect(page).toHaveURL(/\/b\/1009720099$/);

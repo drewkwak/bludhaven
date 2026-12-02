@@ -9,6 +9,7 @@
 // language (the language is read from the URL at load), new-tab and download clicks, a click a
 // component already handled, and links marked data-reload.
 import { extractLocaleFromUrl, deLocalizeUrl, getLocale } from "../paraglide/runtime.js";
+import { localHref } from "./i18n";
 
 /** Paths the Worker serves as files or data, never as a page. */
 const NOT_PAGES = /^\/(?:api|pub|og|tiles|assets|_serverFn)\/|^\/[^?#]*\.[a-z0-9]+$/i;
@@ -24,7 +25,12 @@ export interface LinkRouter {
  * The in-app address for a link, or null when the browser should follow it itself.
  * `here` is the page's own URL; `href` the link's resolved href.
  */
-export function routeHref(href: string, here: URL, router: Pick<LinkRouter, "getMatchedRoutes">, locale: string): string | null {
+export function routeHref(
+  href: string,
+  here: URL,
+  router: Pick<LinkRouter, "getMatchedRoutes">,
+  locale: string,
+): string | null {
   let url: URL;
   try {
     url = new URL(href, here);
@@ -82,7 +88,11 @@ export function instantLinks(router: LinkRouter): () => void {
     const href = target(e.target);
     if (!href) return;
     e.preventDefault();
-    router.navigate({ href }).catch(() => location.assign(href));
+    // If the route change fails, the browser follows the link after all (in the page's language).
+    router.navigate({ href }).catch(() => {
+      const u = deLocalizeUrl(new URL(href, location.href));
+      location.assign(localHref(u.pathname + u.search + u.hash));
+    });
   };
 
   const opts = { passive: true, capture: true } as const;

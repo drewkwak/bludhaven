@@ -4,7 +4,13 @@ import { routeHref } from "../src/lib/instantLinks";
 // Pages the app has: a building, places, the map. Anything else is a file or unknown.
 const router = {
   getMatchedRoutes: (p: string) =>
-    [[], {}, /^\/(?:b\/\d+|n\/\w+|t\/\d+|z\/\d+|compare|places|benefits)?$/.test(p) ? { id: p === "/" ? "/" : "/page" } : undefined] as const,
+    [
+      [],
+      {},
+      /^\/(?:b\/\d+|n\/\w+|t\/\d+|z\/\d+|compare|places|benefits)?$/.test(p)
+        ? { id: p === "/" ? "/" : "/page" }
+        : undefined,
+    ] as const,
 };
 const here = new URL("https://example.test/b/1008350041");
 const go = (href: string, at = here, locale = "en") => routeHref(href, at, router, locale);

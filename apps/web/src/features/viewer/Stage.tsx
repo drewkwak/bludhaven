@@ -25,6 +25,7 @@ import { LINE_HEX } from "@bludhaven/ui/tokens/lines.stylex";
 import { station as stationOf, subwayFeatures, subwayHash, type MapStation, type SubwayMapFile } from "../../lib/subwayMap";
 import type { AreaState } from "@bludhaven/map";
 import type { Boot } from "../../lib/boot";
+import { warmOn } from "./warmLayer";
 import type { TripFiles } from "../subway/Trip";
 import { headlineCube, loadCube, loadIds, loadLabels, loadManifest, loadPlaces } from "../../lib/data";
 import { LAYER_INFO } from "@bludhaven/catalog";
@@ -729,7 +730,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
               : meLabel(me.status)}
           </button>
           <button type="button" aria-pressed={liveLayer}
-          onClick={() => nav(withOverlay(search, "trafficcams"), { push: true })}
+          onClick={() => nav(withOverlay(search, "trafficcams"), { push: true })} {...warmOn(boot, "trafficcams")}
           aria-label={m.app_map_live_label()} {...stylex.props(s.modeBtn, s.liveBtn, liveLayer && s.modeOn)}>
           {/* On a phone the map is short: the button says "Live" and covers less of it. */}
           ◎ <span {...stylex.props(s.liveMore)}>{m.app_map_live()}</span><span {...stylex.props(s.phoneCap)}>{m.app_map_live_short()}</span>
@@ -737,21 +738,21 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
           {/* Street cleaning (ADR 0033): every curb colored for "can I park here now", one press from any map. */}
           {boot.root.datasets.asp ? (
             <button type="button" aria-pressed={aspOn}
-              onClick={() => nav(withOverlay(search, "asp"), { push: true })}
+              onClick={() => nav(withOverlay(search, "asp"), { push: true })} {...warmOn(boot, "asp")}
               aria-label={m.app_map_parking_label()} {...stylex.props(s.modeBtn, s.liveBtn, aspOn && s.modeOn)}>
               Ⓟ <span {...stylex.props(s.liveMore)}>{m.app_map_parking()}</span><span {...stylex.props(s.phoneCap)}>{m.app_map_parking_short()}</span>
             </button>
           ) : null}
           {/* The subway over whatever the map shows. */}
           <button type="button" aria-pressed={subwayLayer}
-            onClick={() => nav(withOverlay(search, "subwaymap"), { push: true })}
+            onClick={() => nav(withOverlay(search, "subwaymap"), { push: true })} {...warmOn(boot, "subwaymap")}
             aria-label={m.app_map_subway_label()} {...stylex.props(s.modeBtn, s.liveBtn, subwayLayer && s.modeOn)}>
             {m.app_map_subway()}
           </button>
           {/* Free help over whatever the map shows: food, health, shelter, benefits, Wi-Fi, restrooms. */}
           {boot.root.datasets.restrooms || boot.root.datasets.help ? (
             <button type="button" aria-pressed={rrOn}
-              onClick={() => nav(withOverlay(search, "help"), { push: true })}
+              onClick={() => nav(withOverlay(search, "help"), { push: true })} {...warmOn(boot, "help")}
               aria-label={boot.root.datasets.help ? m.app_map_help_label() : m.app_map_help_restrooms_label()} {...stylex.props(s.modeBtn, s.liveBtn, rrOn && s.modeOn)}>
               {/* "Help" on a phone, so the corner's buttons fit one line at 390 px. */}
               <span {...stylex.props(s.liveMore)}>{m.app_map_help()}</span>
