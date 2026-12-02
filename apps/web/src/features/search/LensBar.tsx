@@ -18,15 +18,15 @@ const HELP_WORDS: Record<HelpKind, string[]> = {
   legal: ["legal", "lawyer", "domestic violence"],
   restrooms: ["restroom", "bathroom", "toilet"],
 };
-const HELP_SUB: Record<HelpKind, string> = {
-  food: "Pantries, soup kitchens, older adult meals",
-  health: "Hospitals, clinics",
-  shelter: "Drop-in centers",
-  benefits: "SNAP, cash assistance, Medicaid",
-  wifi: "Libraries, LinkNYC",
-  pets: "Low-cost vet clinics",
-  legal: "Family Justice Centers",
-  restrooms: "Open now, hours, access",
+const HELP_SUB: Record<HelpKind, () => string> = {
+  food: m.app_lens_help_food,
+  health: m.app_lens_help_health,
+  shelter: m.app_lens_help_shelter,
+  benefits: m.app_lens_help_benefits,
+  wifi: m.app_lens_help_wifi,
+  pets: m.app_lens_help_pets,
+  legal: m.app_lens_help_legal,
+  restrooms: m.app_lens_help_restrooms,
 };
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -49,12 +49,16 @@ import { measuresOf } from "../../lib/profileRef";
 import { defOf, loadPickable, refKey, relateQuery } from "../../lib/measures";
 import type { MeasureRef } from "@bludhaven/schema";
 import { mark311 } from "../../lib/pill311";
+import { m } from "../../paraglide/messages.js";
+import { intlLocale } from "../../lib/i18n";
 
 /** Measures that aren't map layers, as the Measure chip names them. */
-const NOT_LAYER: Record<string, string> = { buildings: "building records" };
+const NOT_LAYER: Record<string, () => string> = { buildings: m.app_lens_building_records };
 const BORO_NAME = ["", "Manhattan", "Bronx", "Brooklyn", "Queens", "Staten Island"];
-const LEVEL_WORD: Record<string, string> = { tract: "census tracts", nta: "neighborhoods", zip: "ZIP codes" };
-const REL_WORD: Record<Relation, string> = { around: "within 400 m of", inside: "inside", outside: "over 800 m from", compare: "near vs away from" };
+const LEVEL_WORD: Record<string, () => string> = { tract: m.app_lens_level_tract, nta: m.app_lens_level_nta, zip: m.app_lens_level_zip };
+/** Each relation to NYCHA as one phrase ("within 400 m of NYCHA"), so the words around NYCHA can move. */
+const REL_WORD: Record<Relation, () => string> = { around: m.app_lens_rel_around, inside: m.app_lens_rel_inside, outside: m.app_lens_rel_outside, compare: m.app_lens_rel_compare };
+const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 const BOROUGHS: [string, string][] = [["36061", "Manhattan"], ["36047", "Brooklyn"], ["36081", "Queens"], ["36005", "Bronx"], ["36085", "Staten Island"]];
 
 /** `overlay`: drawn over the measure rather than replacing it (the subway map), so it is a checkbox, not one of the radio choices. */
@@ -77,42 +81,42 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
   // Measure: rent (level or change), or any mapped dataset, grouped by domain.
   const datasets = useMemo(() => live.filter((id) => LAYER_RE.test(id) && LAYER_INFO[id]?.overlay).sort((a, b) => LAYER_INFO[a]!.name.localeCompare(LAYER_INFO[b]!.name)), [live]);
   const measureSections = (f: string): Section[] => {
-    const m = (s: string) => !f || s.toLowerCase().includes(f.toLowerCase());
+    const hit = (s: string) => !f || s.toLowerCase().includes(f.toLowerCase());
     const out: Section[] = [];
     if (primary && ev?.categories.length && !f)
-      out.push({ title: `${LAYER_INFO[primary]!.name}: kind`, items: [{ key: "all", label: "All kinds", on: !search.cat, run: () => go({ cat: undefined }) },
+      out.push({ title: m.app_lens_kind({ name: LAYER_INFO[primary]!.name }), items: [{ key: "all", label: m.app_lens_all_kinds(), on: !search.cat, run: () => go({ cat: undefined }) },
         ...ev.categories.slice(0, 12).map((c) => ({ key: c.key, label: c.label, on: search.cat === c.key, run: () => go({ cat: c.key }) }))] });
     const rent: Item[] = [
-      { key: "amount", label: "Rent: how much", sub: "Median gross rent", on: !primary && r.lens === "amount", run: () => go({ layers: ["rent", "boro"], lens: "amount", cat: undefined }) },
-      { key: "change", label: "Rent: how it changed", sub: "After inflation", on: !primary && r.lens === "change", run: () => go({ layers: ["rent", "boro"], lens: "change", cat: undefined }) },
-    ].filter((x) => m(x.label));
-    if (rent.length) out.push({ title: "Rent", items: rent });
+      { key: "amount", label: m.app_lens_rent_amount(), sub: m.app_lens_rent_amount_sub(), on: !primary && r.lens === "amount", run: () => go({ layers: ["rent", "boro"], lens: "amount", cat: undefined }) },
+      { key: "change", label: m.app_lens_rent_change(), sub: m.app_lens_rent_change_sub(), on: !primary && r.lens === "change", run: () => go({ layers: ["rent", "boro"], lens: "change", cat: undefined }) },
+    ].filter((x) => hit(x.label));
+    if (rent.length) out.push({ title: m.app_lens_rent(), items: rent });
     // NYC DOT's live cameras: not a dataset with years, so its own heading.
     const liveItems: Item[] = [];
-    if (m("live traffic cameras"))
-      liveItems.push({ key: "trafficcams", label: "Live traffic cameras", sub: "NYC DOT", on: liveCams,
+    if (hit("live traffic cameras") || hit(m.app_lens_live_cams()))
+      liveItems.push({ key: "trafficcams", label: m.app_lens_live_cams(), sub: "NYC DOT", on: liveCams,
         run: () => go({ layers: ["trafficcams", "boro"], cat: undefined, steps: [], year: undefined, from: undefined, rank: undefined }) });
     // Street cleaning (ADR 0033): every curb colored for right now.
-    if (live.includes("asp") && (m("street cleaning") || m("parking") || m("alternate side")))
-      liveItems.push({ key: "asp", label: "Street cleaning: can I park here?", sub: "DOT signs", on: search.layers.includes("asp"),
+    if (live.includes("asp") && (hit("street cleaning") || hit("parking") || hit("alternate side") || hit(m.app_lens_asp())))
+      liveItems.push({ key: "asp", label: m.app_lens_asp(), sub: m.app_lens_asp_sub(), on: search.layers.includes("asp"),
         run: () => go({ layers: ["asp", "boro"], cat: undefined, steps: [], year: undefined, from: undefined, rank: undefined }) });
-    if (liveItems.length) out.push({ title: "Live", items: liveItems });
+    if (liveItems.length) out.push({ title: m.app_lens_live(), items: liveItems });
     // The subway map: an overlay on whatever is shown, so it toggles rather than replacing the measure.
-    if (m("subway map"))
-      out.push({ title: "Transit", items: [{ key: "subwaymap", label: "Subway map", sub: "Lines, stations and next trains", on: search.layers.includes("subwaymap"), overlay: true,
+    if (hit("subway map") || hit(m.app_map_subway_label()))
+      out.push({ title: m.app_lens_transit(), items: [{ key: "subwaymap", label: m.app_map_subway_label(), sub: m.app_lens_subway_sub(), on: search.layers.includes("subwaymap"), overlay: true,
         run: () => go({ layers: search.layers.includes("subwaymap") ? search.layers.filter((l) => l !== "subwaymap") : [...search.layers, "subwaymap"] }) }] });
     // Free help: an overlay too. Every kind, or one kind by its words ("food", "wifi", "restroom").
     if (live.includes("help") || live.includes("restrooms")) {
       const on = helpOn(search.layers);
       const items: Item[] = [];
-      if (m("free help")) items.push({ key: "help", label: "Free help", sub: "Food, health, shelter, benefits, Wi-Fi, restrooms", on, overlay: true,
+      if (hit("free help") || hit(m.app_map_help())) items.push({ key: "help", label: m.app_map_help(), sub: m.app_lens_help_sub(), on, overlay: true,
         run: () => { setHelpKinds(HELP_KINDS.map((_, i) => i)); go(on ? {} : withOverlay(search, "help")); } });
       if (f) HELP_KINDS.forEach((kind, i) => {
-        if (!HELP_WORDS[kind].some((w) => m(w) || w.includes(f.toLowerCase()))) return;
-        items.push({ key: `help:${kind}`, label: `Free help: ${HELP_LABEL[kind].toLowerCase()}`, sub: HELP_SUB[kind], on, overlay: true,
+        if (!HELP_WORDS[kind].some((w) => hit(w) || w.includes(f.toLowerCase()))) return;
+        items.push({ key: `help:${kind}`, label: m.app_lens_help_kind({ kind: HELP_LABEL[kind].toLowerCase() }), sub: HELP_SUB[kind](), on, overlay: true,
           run: () => { setHelpKinds([i]); go(on ? {} : withOverlay(search, "help")); } });
       });
-      if (items.length) out.push({ title: "Places", items });
+      if (items.length) out.push({ title: m.app_biz_places(), items });
     }
     // Datasets nobody updates any more (2018 poll sites) sit last, under their own heading, so a
     // stale snapshot is only ever opened on purpose.
@@ -121,7 +125,7 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
       run: () => go({ layers: [id, "boro"], cat: DATASETS[id]?.cat, steps: [], year: undefined, from: undefined, rank: undefined }) });
     const old = (id: string) => !!indexEntry(id)?.archived;
     // Typing matches the title or the publisher's name, so "DOB" still finds building violations.
-    const named = (id: string) => m(LAYER_INFO[id]!.name) || (!!LAYER_INFO[id]!.official && m(LAYER_INFO[id]!.official!));
+    const named = (id: string) => hit(LAYER_INFO[id]!.name) || (!!LAYER_INFO[id]!.official && hit(LAYER_INFO[id]!.official!));
     // Unfiltered, the menu lists the curated datasets (tier 1: the ones a resident asks about);
     // typing searches every published one, so nothing is hidden, only not pushed at people.
     const curated = (id: string) => (indexEntry(id)?.tier ?? 1) === 1 || primary === id;
@@ -131,10 +135,10 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
     }
     if (!f) {
       const more = datasets.filter((id) => !curated(id)).length;
-      if (more) out.push({ title: `Type above to search ${more.toLocaleString("en-US")} more datasets`, items: [] });
+      if (more) out.push({ title: m.app_lens_more({ count: more, n: more.toLocaleString(intlLocale()) }), items: [] });
     }
-    const stale = f ? datasets.filter((id) => old(id) && named(id)).map((id) => ({ ...item(id), sub: "not updated" })) : [];
-    if (stale.length) out.push({ title: "No longer updated", items: stale });
+    const stale = f ? datasets.filter((id) => old(id) && named(id)).map((id) => ({ ...item(id), sub: m.app_lens_not_updated() })) : [];
+    if (stale.length) out.push({ title: m.app_lens_stale(), items: stale });
     return out;
   };
 
@@ -160,7 +164,7 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
     const [kind, id] = x.split(":") as [string, string];
     const tr = places?.tract[id];
     if (tr) return tr[0].replace("Census tract", "Tract");
-    return places?.nta[id]?.[0] ?? (kind === "zip" ? `ZIP ${id}` : id);
+    return places?.nta[id]?.[0] ?? (kind === "zip" ? m.app_zip_named({ zip: id }) : id);
   };
   const focusName = (() => {
     if (search.sel.length > 1) return wholeNames ?? placeList(search.sel.map(nameOf));
@@ -168,8 +172,8 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
       const [kind, id] = sel.split(":") as [string, string];
       const tr = places?.tract[id];
       if (tr) return `${tr[0].replace("Census tract", "Tract")}, ${places?.nta[tr[1]]?.[0] ?? tr[2]}`;
-      if (kind === "nycha") return "a NYCHA development";
-      return places?.nta[id]?.[0] ?? (kind === "zip" ? `ZIP ${id}` : id);
+      if (kind === "nycha") return m.app_a_nycha_development();
+      return places?.nta[id]?.[0] ?? (kind === "zip" ? m.app_zip_named({ zip: id }) : id);
     }
     if (search.focus && places) {
       const [kind, id] = search.focus.split(":") as [string, string];
@@ -182,11 +186,11 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
   const whereSections = (f: string): Section[] => {
     const out: Section[] = [];
     if (!f) {
-      out.push({ title: "City", items: [{ key: "city", label: "All five boroughs", on: !search.focus && !sel, run: () => go({ focus: undefined, sel: [] }) },
+      out.push({ title: m.app_lens_city(), items: [{ key: "city", label: m.app_lens_all_boroughs(), on: !search.focus && !sel, run: () => go({ focus: undefined, sel: [] }) },
         ...BOROUGHS.map(([id, name]) => ({ key: id, label: name, on: search.focus === `borough:${id}`, run: () => go({ focus: `borough:${id}`, sel: [], level: "tract" }) }))] });
       if (!search.focus && !sel)
-        out.push({ title: "Draw by", items: (["tract", "nta", "zip"] as const).filter((l) => r.info.level === l || (r.lens === "amount" || l === "tract"))
-          .map((l) => ({ key: l, label: LEVEL_WORD[l]!, on: r.info.level === l, run: () => go({ level: l }) })) });
+        out.push({ title: m.app_lens_draw_by(), items: (["tract", "nta", "zip"] as const).filter((l) => r.info.level === l || (r.lens === "amount" || l === "tract"))
+          .map((l) => ({ key: l, label: LEVEL_WORD[l]!(), on: r.info.level === l, run: () => go({ level: l }) })) });
     }
     if (f.trim().length >= 2 && places) {
       const q = f.toLowerCase();
@@ -200,30 +204,30 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
         const key = ids.sort().join("+");
         return { key, label: name, sub: places.nta[ids[0]!]?.[1], on: search.focus === `nta:${key}`, run: () => go({ focus: `nta:${key}`, sel: [], level: "tract" }) };
       });
-      out.push({ title: "Neighborhoods", items: items.length ? items : [] });
+      out.push({ title: m.app_lens_neighborhoods(), items: items.length ? items : [] });
     }
     return out;
   };
 
   // When: one year (or a span for ACS), or a baseline for change.
   const whenSections = (): Section[] => {
-    if (primary && ev) return [{ title: "Year", items: [...ev.years].reverse().map((y) => ({ key: String(y), label: y === ev.partial ? `${y} so far` : String(y), on: ev.year === y, run: () => go({ year: y }) })) }];
+    if (primary && ev) return [{ title: m.app_lens_year(), items: [...ev.years].reverse().map((y) => ({ key: String(y), label: y === ev.partial ? m.app_lens_so_far({ year: String(y) }) : String(y), on: ev.year === y, run: () => go({ year: y }) })) }];
     if (r.lens === "change")
-      return [{ title: "Since", items: r.info.baselines.map((y) => ({ key: String(y), label: per(y), on: r.from === y, run: () => go({ from: y }) })) },
-        { title: "To", items: [...r.info.years].reverse().filter((y) => y - r.from >= 5).map((y) => ({ key: `to${y}`, label: per(y), on: r.year === y, run: () => go({ year: y }) })) }];
-    return [{ title: "Year", items: [...r.info.years].reverse().map((y) => ({ key: String(y), label: per(y), on: r.year === y, run: () => go({ year: y }) })) }];
+      return [{ title: m.app_lens_since(), items: r.info.baselines.map((y) => ({ key: String(y), label: per(y), on: r.from === y, run: () => go({ from: y }) })) },
+        { title: m.app_lens_to(), items: [...r.info.years].reverse().filter((y) => y - r.from >= 5).map((y) => ({ key: `to${y}`, label: per(y), on: r.year === y, run: () => go({ year: y }) })) }];
+    return [{ title: m.app_lens_year(), items: [...r.info.years].reverse().map((y) => ({ key: String(y), label: per(y), on: r.year === y, run: () => go({ year: y }) })) }];
   };
 
   // A panel answer whose measures aren't the map's layer ("safest neighborhood": felonies, shootings,
   // pedestrians hurt) names its own measures, so the chips never claim rent under it.
   const asked = search.query && !primary ? [...new Set(search.query.measures.flatMap((m) => ("dataset" in m ? [m.dataset.split(".")[0]!] : [])))] : [];
-  const askedLabel = drawn && asked.length ? lowerName(drawn) : asked.some((d) => d !== "rent") ? asked.slice(0, 3).map((d) => lowerName(LAYER_INFO[d as keyof typeof LAYER_INFO]?.name ?? NOT_LAYER[d] ?? d)).join(" + ") : undefined;
+  const askedLabel = drawn && asked.length ? lowerName(drawn) : asked.some((d) => d !== "rent") ? asked.slice(0, 3).map((d) => lowerName(LAYER_INFO[d as keyof typeof LAYER_INFO]?.name ?? NOT_LAYER[d]?.() ?? d)).join(" + ") : undefined;
   // A building answer (the verdict, its heat or rat record) is about one lot: the chips name it (QA-86).
   const lotE = search.query?.entities.length === 1 && search.query.entities[0]!.kind === "lot" ? search.query.entities[0]!.id : undefined;
   const typed = lotE ? addressesIn(search.q ?? "", 1)[0] : undefined;
   // Named as typed, else as the building page it was asked from, else plainly.
   const handed = lotE && here?.ref === `bbl:${lotE}` && here.label ? here.label : undefined;
-  const lotName = lotE ? `${typed ? addressWords(typed) : handed ?? "one building"}, ${BORO_NAME[+lotE[0]!] ?? "NYC"}` : undefined;
+  const lotName = lotE ? `${typed ? addressWords(typed) : handed ?? m.app_one_building()}, ${BORO_NAME[+lotE[0]!] ?? "NYC"}` : undefined;
   const verdict = search.query?.measures.some((m) => "dataset" in m && m.dataset === "buildings" && m.cat === "verdict");
   // Several measures side by side (ADR 0028): the chip names them all; reset goes back to the first.
   // Street-level overlays on with no measure under them: the chips name those, not the uncolored rent
@@ -234,30 +238,30 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
   const measureLabel = street ?? (several
     ? // A count, not names: the measures' own names live in the panel (the presets aren't in the first
       // view), and a dataset's generic name ("bedbug reports") would disagree with them (QA-99).
-      `${several.length} side by side`
-    : search.net ? "a landlord's lots" : askedLabel ? askedLabel : primary
+      m.app_lens_side_by_side({ n: String(several.length) })
+    : search.net ? m.app_lens_landlord_lots() : askedLabel ? askedLabel : primary
     ? `${lowerName(LAYER_INFO[primary]?.name ?? primary)}${ev?.catLabel ? ` · ${lowerName(ev.catLabel)}` : ""}`
-    : r.lens === "change" ? `rent change ${r.basis === "nominal" ? "in nominal dollars" : "after inflation"}` : "median gross rent");
-  const whenLabel = street ? "right now" : search.net && !search.query ? "latest registrations" : several ? "last three full years" : verdict ? "last 3 years" : primary || askedLabel ? (ev?.period ?? "latest full year") : r.lens === "change" ? `${per(r.from)} to ${per(r.year)}` : per(r.year);
-  const rankLabel = search.rank ? (search.rank === "top" ? "highest first" : "lowest first") : undefined;
+    : r.lens === "change" ? (r.basis === "nominal" ? m.app_lens_change_nominal() : m.app_lens_change_real()) : m.app_lens_median_rent());
+  const whenLabel = street ? m.app_lens_right_now() : search.net && !search.query ? m.app_lens_latest_registrations() : several ? m.app_last_three_years() : verdict ? m.app_lens_last_3_years() : primary || askedLabel ? (ev?.period ?? m.app_lens_latest_year()) : r.lens === "change" ? m.app_lens_from_to({ from: per(r.from), to: per(r.year) }) : per(r.year);
+  const rankLabel = search.rank ? (search.rank === "top" ? m.app_lens_highest_first().toLowerCase() : m.app_lens_lowest_first().toLowerCase()) : undefined;
 
   return (
-    <div {...stylex.props(s.bar, several && s.barWrap)} role="group" aria-label="The question, as chips">
+    <div {...stylex.props(s.bar, several && s.barWrap)} role="group" aria-label={m.app_lens_label()}>
       {several ? <StackChips refs={several} nav={nav} />
-        : <Chip k="Measure" label={measureLabel} sections={measureSections} filter="Find a dataset"
+        : <Chip k={m.app_chip_measure()} label={measureLabel} sections={measureSections} filter={m.app_lens_find_dataset()}
         clear={primary || street || r.lens !== "change" || search.cat ? () => go({ layers: ["rent", "boro"], lens: "change", cat: undefined }) : undefined} />}
-      {overlay && !primary ? <Chip k="With" label={lowerName(LAYER_INFO[overlay]!.name)} sections={() => []} clear={() => go({ layers: ["rent", "boro"] })} /> : null}
+      {overlay && !primary ? <Chip k={m.app_chip_with()} label={lowerName(LAYER_INFO[overlay]!.name)} sections={() => []} clear={() => go({ layers: ["rent", "boro"] })} /> : null}
       {search.steps.map((st, i) => <StepChip key={i} i={i} step={st} steps={search.steps} go={go} />)}
       {/* Side by side, the place is in the map caption and the panel's title; one row of chips is all the header holds (QA-272). */}
-      {several ? null : <Chip k="Where" give label={focusName ?? lotName ?? (search.net && !search.query ? "where its lots are" : undefined) ?? (street ? ((search.z?.zoom ?? 0) >= 13 ? "this map view" : "all five boroughs") : undefined) ?? `all five boroughs, by ${LEVEL_WORD[ev?.level ?? r.info.level] ?? ev?.level ?? r.info.level}`} sections={whereSections} filter="Type a neighborhood"
+      {several ? null : <Chip k={m.app_chip_where()} give label={focusName ?? lotName ?? (search.net && !search.query ? m.app_lens_where_lots() : undefined) ?? (street ? ((search.z?.zoom ?? 0) >= 13 ? m.app_lens_this_view() : m.app_lens_all_boroughs().toLowerCase()) : undefined) ?? m.app_lens_all_boroughs_by({ level: LEVEL_WORD[ev?.level ?? r.info.level]?.() ?? ev?.level ?? r.info.level })} sections={whereSections} filter={m.app_lens_type_neighborhood()}
         clear={focusName ? () => go({ focus: undefined, sel: [] }) : lotName ? () => go({ query: undefined, q: undefined }) : undefined} />}
       {/* Side by side the years are fixed, and the panel's lede names them. */}
-      {several ? null : <Chip k="When" keep label={whenLabel} sections={whenSections} clear={search.year || search.from ? () => go({ year: undefined, from: undefined }) : undefined} />}
-      {rankLabel ? <Chip k="Rank" label={rankLabel} sections={() => [{ items: [
-        { key: "top", label: "Highest first", on: search.rank === "top", run: () => go({ rank: "top" }) },
-        { key: "bottom", label: "Lowest first", on: search.rank === "bottom", run: () => go({ rank: "bottom" }) }] }]} clear={() => go({ rank: undefined })} /> : null}
+      {several ? null : <Chip k={m.app_chip_when()} keep label={whenLabel} sections={whenSections} clear={search.year || search.from ? () => go({ year: undefined, from: undefined }) : undefined} />}
+      {rankLabel ? <Chip k={m.app_chip_rank()} label={rankLabel} sections={() => [{ items: [
+        { key: "top", label: m.app_lens_highest_first(), on: search.rank === "top", run: () => go({ rank: "top" }) },
+        { key: "bottom", label: m.app_lens_lowest_first(), on: search.rank === "bottom", run: () => go({ rank: "bottom" }) }] }]} clear={() => go({ rank: undefined })} /> : null}
       {!search.q && !primary && !search.focus && !sel ? (
-        <button type="button" onClick={() => inputRef.current?.focus()} {...stylex.props(s.hint)}>or ask in your own words</button>
+        <button type="button" onClick={() => inputRef.current?.focus()} {...stylex.props(s.hint)}>{m.app_lens_or_ask()}</button>
       ) : null}
     </div>
   );
@@ -265,13 +269,13 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
 
 function StepChip({ i, step, steps, go }: { i: number; step: Step; steps: Step[]; go: (p: Partial<ViewSearch>) => void }) {
   if (step.kind === "set")
-    return <Chip k={i ? "Then" : "Set"} label="NYCHA developments" sections={() => []} clear={() => go({ steps: steps.slice(0, i) })} />;
+    return <Chip k={i ? m.app_chip_then() : m.app_chip_set()} label={m.app_nycha_developments()} sections={() => []} clear={() => go({ steps: steps.slice(0, i) })} />;
   if (step.kind === "where") {
     const name = step.dataset === "rent" ? "rent" : LAYER_INFO[step.dataset]?.name ?? step.dataset;
     const cmps = WHERE_CMPS.filter((c) => step.dataset !== "rent" || (c !== "any" && c !== "none"));
     return (
-      <Chip k="Areas" label={whereLabel(step, name)}
-        sections={() => [{ title: "Which tracts", items: cmps.map((cmp) => {
+      <Chip k={m.app_chip_areas()} label={whereLabel(step, name)}
+        sections={() => [{ title: m.app_lens_which_tracts(), items: cmps.map((cmp) => {
           const l = whereLabel({ ...step, cmp }, name);
           return { key: cmp, label: l[0]!.toUpperCase() + l.slice(1), on: step.cmp === cmp, run: () => go({ steps: steps.map((x, j) => (j === i ? { ...step, cmp } : x)) }) };
         }) }]}
@@ -279,8 +283,8 @@ function StepChip({ i, step, steps, go }: { i: number; step: Step; steps: Step[]
     );
   }
   return (
-    <Chip k="Tracts" label={`${REL_WORD[step.rel]} NYCHA`}
-      sections={() => [{ title: "Which tracts", items: RELATIONS.map((rel) => ({ key: rel, label: REL_WORD[rel][0]!.toUpperCase() + REL_WORD[rel].slice(1) + " NYCHA", on: step.rel === rel,
+    <Chip k={m.app_chip_tracts()} label={REL_WORD[step.rel]()}
+      sections={() => [{ title: m.app_lens_which_tracts(), items: RELATIONS.map((rel) => ({ key: rel, label: cap(REL_WORD[rel]()), on: step.rel === rel,
         run: () => go({ steps: steps.map((x, j) => (j === i && x.kind === "measure" ? { ...x, rel } : x)) }) })) }]}
       clear={() => go({ steps: steps.slice(0, i) })} />
   );
@@ -302,9 +306,9 @@ export function StackChips({ refs, nav }: { refs: MeasureRef[]; nav: Nav }) {
   return (
     <>
       {refs.map((r, i) => (
-        <Chip key={refKey(r)} k={String(i + 1)} label={defOf(r, pick).label} sections={() => []} clearLabel={`Remove ${defOf(r, pick).label}`} clear={() => off(i)} />
+        <Chip key={refKey(r)} k={String(i + 1)} label={defOf(r, pick).label} sections={() => []} clearLabel={m.app_lens_remove({ name: defOf(r, pick).label })} clear={() => off(i)} />
       ))}
-      <button type="button" onClick={() => nav({}, { push: true, fresh: true })} {...stylex.props(s.over)}>Start over</button>
+      <button type="button" onClick={() => nav({}, { push: true, fresh: true })} {...stylex.props(s.over)}>{m.app_start_over()}</button>
     </>
   );
 }
@@ -321,7 +325,7 @@ function Chip({ k, label, sections, filter, clear, clearLabel, keep, give }: {
       <span {...stylex.props(s.k)}>{k}</span>
       <button ref={btn} type="button" aria-haspopup={has ? "menu" : undefined} aria-expanded={open}
         onClick={() => has && setOpen((o) => !o)} {...stylex.props(s.v, has && s.vMenu, open && s.vOpen)}>{mark311(label)}</button>
-      {clear ? <button type="button" aria-label={clearLabel ?? `Reset ${k.toLowerCase()}`} onClick={clear} {...stylex.props(s.x)}>×</button> : null}
+      {clear ? <button type="button" aria-label={clearLabel ?? m.app_lens_reset({ chip: k.toLowerCase() })} onClick={clear} {...stylex.props(s.x)}>×</button> : null}
       {open && btn.current ? <Menu anchor={btn.current} sections={sections} filter={filter} onClose={() => { setOpen(false); btn.current?.focus(); }} /> : null}
     </span>
   );
@@ -384,7 +388,7 @@ export function Menu({ anchor, sections, filter, onClose, title }: { anchor: HTM
             })}
           </div>
         ))}
-        {!flat.length ? <div {...stylex.props(s.none)}>{f ? "Nothing matches" : "Nothing to change here"}</div> : null}
+        {!flat.length ? <div {...stylex.props(s.none)}>{f ? m.app_lens_nothing_matches() : m.app_lens_nothing_here()}</div> : null}
       </div>
     </div>,
     document.body,

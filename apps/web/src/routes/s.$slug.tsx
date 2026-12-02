@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { getStudy } from "../features/studies/fns";
 import { StudyPage } from "../features/studies/StudyPage";
 import { seoHead, siteOf } from "../features/seo/head";
+import { m } from "../paraglide/messages.js";
 
 const path = (slug: string) => `/s/${encodeURIComponent(slug)}`;
 
@@ -16,7 +17,7 @@ export const Route = createFileRoute("/s/$slug")({
       siteOf(matches),
       st && seo
         ? { title: seo.title, description: st.lede, path: seo.path, image: seo.image, imageAlt: st.title, type: "article", noindex: !st.approved, ld: seo.ld }
-        : { title: "No such study", description: "This study does not exist.", path: path(params.slug), noindex: true },
+        : { title: m.app_seo_no_study(), description: m.app_seo_no_study_desc(), path: path(params.slug), noindex: true },
     );
   },
   component: () => <StudyPage st={Route.useLoaderData().st} />,
