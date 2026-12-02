@@ -299,5 +299,14 @@
  "is the L train running": "honest",
  "subway delays": "honest",
  "loud neighbors bushwick": "honest",
- "heat complaints in my building 350 5th ave": "right"
+ "heat complaints in my building 350 5th ave": "right",
+ "internet? @ bbl:1009720001": "right",
+ "what internet can I get @ bbl:1009720001": "right",
+ "is there fiber @ bbl:1009720001": "right",
+ "who owns it @ bbl:1009720001": "right",
+ "is it noisy @ bbl:1009720001": "right",
+ "bedbugs @ bbl:1009720001": "right",
+ "rent in bushwick @ bbl:1009720001": "right",
+ "where are the most rats @ bbl:1009720001": "right",
+ "internet? @ zip:10001": "right"
 }

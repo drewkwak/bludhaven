@@ -24,3 +24,12 @@ export function aboutPage(q: string, here: Here | null | undefined, places: Plac
   if (asksHere(q)) return true;
   return here.ref.startsWith("bbl:") && TOPIC_RE.test(q) && !CITY_RE.test(q) && !namesPlace(q, places);
 }
+
+/**
+ * A question typed on a page that the search could not answer on its own words ("internet?",
+ * "parking garage") and that names no other place and asks nothing citywide: about that page's
+ * place, so it is answered there rather than said back over the city map.
+ */
+export function pageAsked(q: string, here: Here | null | undefined, places: Places | undefined): boolean {
+  return !!here && !CITY_RE.test(q) && !namesPlace(q, places);
+}

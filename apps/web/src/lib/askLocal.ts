@@ -86,7 +86,8 @@ export function lotHref(q: string, bbl: string, homeView: string, asked?: string
   if (/nois|loud/.test(s)) return `${homeView}${homeView.includes("?") ? "&" : "?"}at=noise`;
   if (/crime|safe|dangerous|shooting|felon/.test(s)) return `${homeView}${homeView.includes("?") ? "&" : "?"}at=safety`;
   if (/storm|subway|train|station|crash/.test(s)) return homeView;
-  const at = /\b(own|owner|owns|landlord|management|llc)\b/.test(s) ? "network"
+  const at = /\b(internet|broadband|fib(?:er|re)|fios|isps?|providers?|cable|energy (?:grade|score|use))\b/.test(s) ? "utilities"
+    : /\b(own|owner|owns|landlord|management|llc)\b/.test(s) ? "network"
     : /\b(sold|sale|sell|price|paid|worth)\b/.test(s) ? "sales"
     : /stabiliz|regulated/.test(s) ? "stabilized"
     : /next door|nearby|on this block|this block|neighbou?r/.test(s) ? "block"

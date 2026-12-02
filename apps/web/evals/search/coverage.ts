@@ -14,6 +14,7 @@ export const COVERAGE: Record<string, Coverage> = {
   area: { searches: ["most walkable areas"] },
   asp: { searches: ["alternate side parking", "street cleaning near stuyvesant town tomorrow"] },
   bedbugs: { searches: ["bedbugs in bed-stuy", "bedbugs at 1 stuyvesant oval"] },
+  broadband: { searches: ["what internet can I get", "is there fiber"] },
   bikelanes: { searches: ["bike lanes"] },
   businesses: { searches: ["smoke shops in bed-stuy", "laundromats in astoria", "car washes in queens"] },
   cannabis: { searches: ["cannabis dispensaries in manhattan"] },
@@ -77,7 +78,6 @@ export const COVERAGE: Record<string, Coverage> = {
  */
 export const GRANDFATHERED = [
   "arrests",
-  "broadband",
   "buildings",
   "cofo",
   "crimetypes",

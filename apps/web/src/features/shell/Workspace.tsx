@@ -729,7 +729,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         else setAsk({ status: "error", q, error: e instanceof Error ? e.message : m.app_ask_failed() });
       });
   }, [navUrl, search, places]);
-  const runAsk = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed") => {
+  const runAsk = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed", about = false) => {
     runAskRef.current = runAsk;
     askCtl.current?.abort();
     if (turnstile) return askModel(q, deep, turnstile, via);
@@ -763,7 +763,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     // (lib/askLocal, loaded on the first question). Anything else goes to the models.
     // A question about the page it was typed on reads that place as the one on screen.
     const lot = here?.ref.startsWith("bbl:") ? here.ref.slice(4) : undefined;
-    const ctx = here && aboutPage(q, here, places) ? { ...from, sel: [here.ref], focus: undefined } : from;
+    const ctx = here && (about || aboutPage(q, here, places)) ? { ...from, sel: [here.ref], focus: undefined } : from;
     const ctl = (askCtl.current = new AbortController());
     askFor.current = q;
     const onStep = (text: string) => { if (!ctl.signal.aborted) setAsk({ status: "asking", q, deep, steps: [text] }); };
@@ -1077,7 +1077,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       <div {...stylex.props(guide ? s.gone : s.contents)}>
       {/* The first stop for a keyboard: past the command line and the map, straight to the numbers. */}
       <a href="#dossier" {...stylex.props(s.skip)}>{m.app_skip()}</a>
-      <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} simple={simple} onAsk={runAsk} asking={ask?.status === "asking"} ev={evFrame}
+      <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} simple={simple} onAsk={(q, deep, about) => runAsk(q, deep, undefined, "typed", about)} asking={ask?.status === "asking"} ev={evFrame}
         {...(here ? { here } : {})} {...(handed ? { run: handed, onRan: doneWaiting } : {})} {...(paint?.kind === "areas" ? { drawn: paint.title } : {})}
         onPlace={(p: Place, question?: Partial<ViewSearch>) => {
           if (p.kind === "address") return landAddress(p, question?.q);

@@ -3,14 +3,14 @@
 // wired"); the energy grade from the lotstatus set (Local Law 84 benchmarking, the Local Law 33
 // letter worked out from the ENERGY STAR score). Pure, so the server and the tests share it.
 //
-// Both are held back from the live page until first-time-visitor usability testing passes a round:
-// UTILITIES_LIVE turns them on for everyone; ?preview=utilities shows them for checking.
+// UTILITIES_LIVE shows them on every building page; set it to false to hold them back again, when
+// ?preview=utilities still shows them for checking.
 
 import { getLocale, intlLocale } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
 
-/** Show internet and the energy grade on building pages. Off until first-time-visitor testing passes a round. */
-export const UTILITIES_LIVE = false;
+/** Show internet and the energy grade on building pages. */
+export const UTILITIES_LIVE = true;
 
 /** [brand, FCC technology code, max down Mbps, max up Mbps, percent of the block's residential locations] */
 export type Offer = [brand: string, tech: number, down: number, up: number, pct: number];

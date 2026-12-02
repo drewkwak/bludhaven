@@ -4,6 +4,7 @@ import { routeSearch, type Decision } from "../../src/features/search/route";
 import type { Env } from "./harness";
 import { freshSearch } from "./harness";
 import { parseQuestion } from "../../src/lib/parse";
+import type { Here } from "../../src/lib/handoff";
 
 /**
  * building: a building's report or a fact about it · place: a place's page or map with no measure ·
@@ -57,7 +58,10 @@ export function ofQuery(q: Query): Omit<Got, "rule"> {
 }
 
 export function ofHref(href: string): Omit<Got, "rule"> {
-  if (href.startsWith("/b/")) return { kind: "building", place: `lot:${href.slice(3, 13)}` };
+  if (href.startsWith("/b/")) {
+    const section = href.split("#")[1];
+    return { kind: "building", place: `lot:${href.slice(3, 13)}`, ...(section ? { subject: section } : {}) };
+  }
   if (href.startsWith("/z/")) return { kind: "place", place: `zip:${href.slice(3, 8)}` };
   const u = new URL(href, "http://x");
   const layers = u.searchParams.get("layers") ?? "";
@@ -70,9 +74,10 @@ export function ofHref(href: string): Omit<Got, "rule"> {
 }
 
 const placeRef = (p: { kind: string; id: string }) => `${p.kind}:${p.id}`;
-export async function answerOf(text: string, env: Env): Promise<Got> {
+/** `here`: the page the search was typed on (lib/handoff), as its search bar hands it over. */
+export async function answerOf(text: string, env: Env, here?: Here): Promise<Got> {
   const search = freshSearch();
-  const d: Decision = await routeSearch(text, { boot: env.boot, places: env.places, search, hits: [], active: 0 });
+  const d: Decision = await routeSearch(text, { boot: env.boot, places: env.places, search, hits: [], active: 0, ...(here ? { here } : {}) });
   const rule = d.rule;
   switch (d.do) {
     case "page":
@@ -128,10 +133,13 @@ export async function answerOf(text: string, env: Env): Promise<Got> {
     }
     case "ask": {
       const { localRoute } = await import("../../src/lib/askLocal");
+      // About the page it was typed on: that place on screen, as the workspace reads it (features/shell).
+      const lot = here?.ref.startsWith("bbl:") ? here.ref.slice(4) : undefined;
+      const onPage = here && d.about ? { search: { ...search, sel: [here.ref], focus: undefined }, ...(lot ? { building: lot, buildingName: here.label, about: true } : {}) } : { search };
       const r = await localRoute(d.text, {
-        search,
+        ...onPage,
         boot: env.boot,
-        routes: { "/compare": 1 } as never,
+        routes: (here ? { "/compare": 1, "/b/$bbl": 1 } : { "/compare": 1 }) as never,
         onStep: () => {},
       } as never).catch((e) => {
         return { kind: "error" as const, e: String(e) };
