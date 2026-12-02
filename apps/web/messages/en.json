@@ -413,6 +413,7 @@
   "app_privacy_questions_p": "We keep each question typed into the command line, and what became of it, so we can see what people want and what the site can't answer yet. Before anything is stored, email addresses, phone numbers, links, apartment numbers, house numbers with their street, long numbers and people's names are replaced with tags like [address] or [name]. A place is kept only as its census tract, neighborhood, ZIP or borough, never a building.",
   "app_searching": "Searching…",
   "app_searching_for": "Searching for “{q}”…",
+  "app_searching_read": "Reading the search…",
   "app_seo_catalog": "Catalog of New York City datasets",
   "app_seo_catalog_desc": "Every live dataset: rent, housing code violations, building permits, sales, evictions, 311 and crime, with coverage, source, cadence and licence.",
   "app_seo_catalog_desc_n": [

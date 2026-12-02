@@ -2,8 +2,10 @@
 // waterline), then the pilings under the water sound like bars in a chart while the search reads
 // its data. Under it, the question and the step the search is on, as the search reports it.
 // CSS only, so it plays on the server-drawn page before the app has loaded. It fades in after a
-// beat, so a search that lands at once never flashes it. Reduced motion: the still mark.
+// beat, so a search that lands at once never flashes it, and fades out when the answer is on
+// screen. Reduced motion: the still mark.
 import * as stylex from "@stylexjs/stylex";
+import { useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
@@ -16,10 +18,15 @@ const at = (b: Box) => ({ x: b[0], y: b[1], width: b[2], height: b[3] });
 /** n beats of the answer stagger, as a delay. */
 const beat = (n: number) => `calc(${motion.stagger} * ${n})`;
 
-export function Searching({ q, step }: { q?: string | undefined; step?: string | undefined }) {
+export function Searching({ q, step, leaving = false, held = false }: {
+  q?: string | undefined; step?: string | undefined; leaving?: boolean;
+  /** Typed on this page, so the page stays in view for the first beat: a quick answer never blacks it out. Read once. */
+  held?: boolean;
+}) {
   const b = MARK_BOXES;
+  const [wait] = useState(held);
   return (
-    <div role="status" aria-live="polite" {...stylex.props(s.screen)}>
+    <div role="status" aria-live="polite" aria-busy={!leaving} {...stylex.props(s.screen, wait && s.held, leaving && s.leaving)}>
       <div {...stylex.props(s.inner)}>
         <svg viewBox="0 0 32 32" aria-hidden="true" {...stylex.props(s.mark)}>
           <rect {...at(b.deck)} {...stylex.props(s.part, s.fg, s.deck)} />
@@ -49,6 +56,19 @@ export function Searching({ q, step }: { q?: string | undefined; step?: string |
   );
 }
 
+/**
+ * The working line on its own, along the bottom edge of a box or button, from the moment a search
+ * is sent: the first sign that Enter was taken, before the screen above has its beat to show.
+ * Its parent is positioned.
+ */
+export function Working() {
+  return (
+    <span aria-hidden="true" {...stylex.props(s.edge)}>
+      <span {...stylex.props(s.line, s.lineEdge)} />
+    </span>
+  );
+}
+
 const show = stylex.keyframes({ from: { opacity: 0 } });
 const widen = stylex.keyframes({ from: { transform: "scaleX(0)" } });
 const drop = stylex.keyframes({ from: { transform: "translateY(-140%)", opacity: 0 } });
@@ -60,6 +80,7 @@ const sounding = stylex.keyframes({
   "100%": { transform: "scaleY(1.35)" },
 });
 const rise = stylex.keyframes({ from: { transform: "translateY(60%)", opacity: 0 } });
+const hide = stylex.keyframes({ to: { opacity: 0 } });
 const sweep = stylex.keyframes({ from: { transform: "translateX(-100%)" }, to: { transform: "translateX(340%)" } });
 
 const s = stylex.create({
@@ -72,6 +93,23 @@ const s = stylex.create({
     backgroundColor: color.void,
     color: color.fg2,
     overflow: "hidden",
+  },
+  // The whole screen waits out a beat (the same with reduced motion: a cover that came and went at
+  // once would read as a flash), then fades in.
+  held: {
+    animationName: show,
+    animationDuration: motion.fade,
+    animationTimingFunction: motion.easeOut,
+    animationDelay: motion.fade,
+    animationFillMode: "both",
+  },
+  // The answer is on screen: the cover fades off it and lets clicks through.
+  leaving: {
+    pointerEvents: "none",
+    animationName: hide,
+    animationDuration: motion.fade,
+    animationTimingFunction: motion.easeOut,
+    animationFillMode: "both",
   },
   inner: {
     display: "grid",
@@ -150,4 +188,15 @@ const s = stylex.create({
     animationTimingFunction: motion.easeInOut,
     animationIterationCount: "infinite",
   },
+  edge: {
+    position: "absolute",
+    insetInline: 0,
+    bottom: 0,
+    height: space.s0,
+    overflow: "hidden",
+    pointerEvents: "none",
+    // Reduced motion: a still line in the accent, so the box still shows it took the search.
+    backgroundColor: { default: "transparent", [media.reduced]: color.ice },
+  },
+  lineEdge: { top: "auto", bottom: 0 },
 });
