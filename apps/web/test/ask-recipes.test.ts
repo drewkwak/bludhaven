@@ -392,6 +392,19 @@ describe("the analyze tool", () => {
     expect(r.error).toBe("condition and outcome must differ");
     expect(m.seen).toHaveLength(2);
   });
+  test("a ranking of places for a question about which year goes back, and the change recipe runs", async () => {
+    const m = scripted([
+      [{ name: "analyze", args: { recipe: "rate", measure: "hpdviol", mode: "top" } }],
+      [{ name: "analyze", args: { recipe: "change", measure: "hpdviol" } }],
+    ]);
+    const r = await modelLoop(m.run, cat, "which year had the most violations?", undefined, undefined, recipes);
+    expect(r.analysis?.result.kind).toBe("change");
+    expect(JSON.stringify(m.seen[1]!.messages)).toContain("asks which year or when");
+    const w = scripted([[{ name: "answer", args: { dataset: "x", rank: "top", headline: "{top}" } }]]);
+    const r2 = await modelLoop(w.run, cat, "which year had the most violations?", undefined, undefined, recipes);
+    expect(r2.compiled).toBeUndefined();
+    expect(r2.error).toContain("asks which year or when");
+  });
   test("places resolve to scopes; a borough's own rate is its ranking", () => {
     expect(recipeArgs(cat, { recipe: "rate", measure: "shootings", place: "brooklyn", mode: "one" })).toMatchObject({
       args: { scope: { level: "borough", id: "3" }, mode: "top" },

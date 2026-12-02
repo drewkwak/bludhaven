@@ -346,7 +346,8 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
       // With the recipes on, a question the decision model reads as a join, a change or a ranking
       // goes to the small model, which may answer it with an analysis instead of a map.
       const analysisLike = !!recipes && !!d.spec && (!!d.spec.join || d.spec.from !== undefined || !!d.spec.rank);
-      const c = d.spec && !analysisLike ? compile(cat, d.spec, q) : undefined;
+      // A ranking of places never answers "which year": the model loop is held to the same check.
+      const c = d.spec && !analysisLike && !(d.spec.rank && timeAsked(q)) ? compile(cat, d.spec, q) : undefined;
       if (c?.ok) answer = { search: c.search, headline: c.headline, assumptions: c.assumptions, followups: c.followups, how: { route: "decision", ...how() } };
       else {
         const small = e.ASK_MODEL && PRICES[e.ASK_MODEL] ? e.ASK_MODEL : SMALL_MODEL;
