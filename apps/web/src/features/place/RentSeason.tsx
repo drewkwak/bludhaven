@@ -7,9 +7,11 @@ import type { EntityRef } from "@bludhaven/schema";
 import type { Places } from "../../lib/data";
 import { CITY_SEASON, monthName, seasonHeadline, seasonRead } from "../../lib/rentSeasons";
 import { Answer, s } from "./Answer";
+import { m as msg } from "../../paraglide/messages.js";
 
 const COLS = "minmax(0,1fr) auto";
 const st = stylex.create({ wrap: { whiteSpace: "normal" } });
+const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}%`;
 
 export function RentSeason({
@@ -32,30 +34,30 @@ export function RentSeason({
   const fallback = asked && read.from !== "place" && asked !== read.where;
   const rows: { label: string; sub: string; value: string }[] = [
     {
-      label: "Cheapest month",
-      sub: read.from === "place" ? "on average, 2010 to 2025" : `${read.where}, on average`,
-      value: monthName(read.lo),
+      label: msg.pl2_rs_cheapest(),
+      sub: read.from === "place" ? msg.pl2_rs_avg_place() : msg.pl2_rs_avg_where({ where: read.where }),
+      value: cap(monthName(read.lo)),
     },
     read.hi
-      ? { label: `Against ${monthName(read.hi)}`, sub: "the priciest month", value: signed(read.gap) }
-      : { label: "January and February", sub: "against July and August", value: signed(read.gap) },
+      ? { label: msg.pl2_rs_against({ month: monthName(read.hi) }), sub: msg.pl2_rs_priciest(), value: signed(read.gap) }
+      : { label: msg.pl2_rs_winter(), sub: msg.pl2_rs_vs_summer(), value: signed(read.gap) },
     ...(read.won != null && read.years
       ? [
           {
-            label: "Years winter came in cheaper",
+            label: msg.pl2_rs_won(),
             // Every full year, the pandemic years included, and January and February against July and
             // August, not the two months above: "14 of 15" under "2010 to 2025 without 2020 and 2021"
             // read as a count that couldn't fit (Ask audit Q6).
-            sub: read.from === "city" ? "January and February against July and August, every full year 2011 to 2025" : "January and February against July and August, each year on record",
-            value: `${read.won} of ${read.years}`,
+            sub: read.from === "city" ? msg.pl2_rs_won_city() : msg.pl2_rs_won_place(),
+            value: msg.pl2_n_of({ n: String(read.won), total: String(read.years) }),
           },
         ]
       : []),
     ...(read.from !== "city"
       ? [
           {
-            label: "New York City",
-            sub: `${monthName(CITY_SEASON.lo)} against ${monthName(CITY_SEASON.hi)}`,
+            label: msg.pl2_rs_city(),
+            sub: msg.pl2_rs_lo_hi({ lo: monthName(CITY_SEASON.lo), hi: monthName(CITY_SEASON.hi) }),
             value: signed(-CITY_SEASON.gap),
           },
         ]
@@ -63,21 +65,21 @@ export function RentSeason({
   ];
   return (
     <Answer
-      label="Cheapest time to rent"
-      kick={`Season · ${read.where} · asking rents by month · 2010 to 2025`}
-      headline={`${fallback ? `${asked} has too few listings to show its own season, so this is ${read.where}'s. ` : ""}${seasonHeadline(read)}`}
-      lede="Look in October or November: rents are falling and 1 in 5 listings get cut in October. Winter has about a third fewer listings than July–August."
-      note="Asking rents vs yearly trend, excluding 2020–21. Not signed leases. Source: StreetEasy."
+      label={msg.pl2_rs_label()}
+      kick={msg.pl2_rs_kick({ where: read.where })}
+      headline={fallback && asked ? `${msg.pl2_rs_fallback({ asked, where: read.where })} ${seasonHeadline(read)}` : seasonHeadline(read)}
+      lede={msg.pl2_rs_lede()}
+      note={msg.pl2_rs_note()}
       next={
         ask && asked
           ? [
-              { label: `Is ${asked} expensive?`, go: () => ask(`is ${asked} expensive`) },
-              { label: `Everything about ${asked}`, go: () => ask(`everything about ${asked}`) },
+              { label: msg.pl2_rs_expensive({ asked }), go: () => ask(`is ${asked} expensive`) },
+              { label: msg.pl2_everything_about({ name: asked }), go: () => ask(`everything about ${asked}`) },
             ]
           : undefined
       }
     >
-      <ol {...stylex.props(s.rows)} aria-label="Rent by season">
+      <ol {...stylex.props(s.rows)} aria-label={msg.pl2_rs_by_season()}>
         {rows.map((x) => (
           <li key={x.label} {...stylex.props(s.row)} style={{ gridTemplateColumns: COLS }}>
             <span {...stylex.props(s.who)}>

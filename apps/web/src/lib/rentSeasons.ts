@@ -3,6 +3,9 @@
 // Only derived figures live here; the series belong to StreetEasy, which published use must cite.
 // The study page (features/studies/season.server) and Ask's answer (features/place/RentSeason) share it.
 
+import { m } from "../paraglide/messages.js";
+import { longMonth } from "./calendar";
+
 export type Month = "Jan" | "Feb" | "Mar" | "Apr" | "May" | "Jun" | "Jul" | "Aug" | "Sep" | "Oct" | "Nov" | "Dec";
 export type SeasonPlace = {
   name: string;
@@ -74,21 +77,9 @@ export const BORO_SEASONS: Record<string, { lo: Month; hi: Month; gap: number }>
 /** Citywide: winter against August, % (StreetEasy), and the years winter came in cheaper. */
 export const CITY_SEASON = { lo: "Feb" as Month, hi: "Aug" as Month, gap: 5.1, won: 14, years: 15 };
 
-const MONTHS: Record<Month, string> = {
-  Jan: "January",
-  Feb: "February",
-  Mar: "March",
-  Apr: "April",
-  May: "May",
-  Jun: "June",
-  Jul: "July",
-  Aug: "August",
-  Sep: "September",
-  Oct: "October",
-  Nov: "November",
-  Dec: "December",
-};
-export const monthName = (m: Month) => MONTHS[m];
+const MONTH_INDEX: Record<Month, number> = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 };
+/** The month's full name in the page's language: "February", "febrero". */
+export const monthName = (mo: Month) => longMonth(MONTH_INDEX[mo]);
 
 /** "When's the cheapest time to rent in Astoria?", "best month to sign a lease", "is rent cheaper in winter?" */
 export function seasonQuestion(q: string): boolean {
@@ -157,12 +148,15 @@ export interface SeasonRead {
 
 /** The call in words: "February is the cheapest month to rent in Astoria: … about 5% under July and August." */
 export function seasonHeadline(r: SeasonRead): string {
-  const pct = `about ${Math.max(1, Math.round(Math.abs(r.gap)))}%`;
-  if (r.hi)
-    return `${monthName(r.lo)} is the cheapest month to rent ${r.from === "borough" ? `across ${r.where}` : `in ${r.where}`}: asking rents run ${pct} under ${monthName(r.hi)}, the priciest.`;
-  if (r.gap > -1)
-    return `Winter isn't reliably cheaper in ${r.where}: asking rents in January and February run ${r.gap >= 1 ? `${pct} above` : "about level with"} July and August.`;
-  return `${monthName(r.lo)} is the cheapest month to rent in ${r.where}: asking rents in January and February run ${pct} under July and August.`;
+  const v = { where: r.where, pct: Math.max(1, Math.round(Math.abs(r.gap))), lo: monthName(r.lo) };
+  // A sentence that opens with a month is capitalized here: Spanish month names are lower case.
+  const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+  if (r.hi) {
+    const w = { ...v, hi: monthName(r.hi) };
+    return cap(r.from === "borough" ? m.tpl_season_cheapest_across(w) : m.tpl_season_cheapest_in(w));
+  }
+  if (r.gap > -1) return r.gap >= 1 ? m.tpl_season_winter_above(v) : m.tpl_season_winter_level(v);
+  return cap(m.tpl_season_cheapest_winter(v));
 }
 
 /** The figure for a place: its own when it has enough listings, else its borough's, else the city's. */

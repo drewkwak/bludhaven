@@ -1,0 +1,8 @@
+{
+  "reason": "ADR 0037: the building page's text moves into Paraglide messages, about 400 of them with English and Spanish in each compiled function (Paraglide keeps both languages in each message unless the per-locale build is turned on). /b grows about 11 KB gzip; /t and / share format.ts, the strip, the rent chart and the workspace, so they carry their Spanish words too. The 3D view, the sun panel and the clicked-count panel stay in their lazy chunks.",
+  "routes": {
+    "/": { "js": 1, "total": 1 },
+    "/t/$geoid": { "js": 2, "total": 2 },
+    "/b/$bbl": { "js": 12, "total": 12 }
+  }
+}

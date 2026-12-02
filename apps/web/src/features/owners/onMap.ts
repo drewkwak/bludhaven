@@ -4,6 +4,8 @@ import type { NetworkFile } from "@bludhaven/schema/owners";
 import type { Boot } from "../../lib/boot";
 import { loadManifest } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
+import { intlLocale } from "../../lib/i18n";
+import { m as msg } from "../../paraglide/messages.js";
 
 interface RingMap {
   setOverlay(points: [number, number, number][] | null): void;
@@ -27,5 +29,5 @@ export async function showNetwork(boot: Boot, id: string, m: RingMap, live: () =
   const px = Math.max((x1 - x0) * 0.15, 0.004), py = Math.max((y1 - y0) * 0.15, 0.003);
   m.fitBox([x0 - px, y0 - py, x1 + px, y1 + py]);
   const name = f.name.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/\b(llc|lp|inc)\b/gi, (w) => w.toUpperCase());
-  return { id: f.id, n: f.n, caption: `Rings: the ${f.n.toLocaleString("en-US")} lots of the owner network ${f.office ? "at" : "around"} ${name}, sized by homes.` };
+  return { id: f.id, n: f.n, caption: (f.office ? msg.side_owner_rings_at : msg.side_owner_rings_around)({ n: f.n.toLocaleString(intlLocale()), name }) };
 }

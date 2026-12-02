@@ -4,7 +4,9 @@
 // language it names and each language is its own indexable page.
 export default {
   outputStructure: "message-modules",
-  strategy: ["url", "baseLocale"],
+  // custom-referer (server.ts): a server function call (/_serverFn/…) has no language in its own
+  // URL, so it takes the language of the page that made it.
+  strategy: ["custom-referer", "url", "baseLocale"],
   emitTsDeclarations: true,
   emitReadme: false,
 };

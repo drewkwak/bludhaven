@@ -3,16 +3,18 @@
 // The page shows the six lines first and one group's detail at a time, so a person finds street
 // cleaning or the landlord without scrolling past everything else. Pure, so it is tested without a page.
 import type { Headline, Tone } from "./headlines";
+import { m } from "../../paraglide/messages.js";
 
 export type GroupKey = "building" | "pests" | "rent" | "landlord" | "transit" | "street";
 
-export const GROUPS: readonly { key: GroupKey; label: string }[] = [
-  { key: "building", label: "Building" },
-  { key: "pests", label: "Pests · flood" },
-  { key: "rent", label: "Rent" },
-  { key: "landlord", label: "Landlord" },
-  { key: "transit", label: "Getting around" },
-  { key: "street", label: "Street · block" },
+/** The groups in order, each with its label in the page's language. */
+export const GROUPS: readonly { key: GroupKey; label: () => string }[] = [
+  { key: "building", label: m.bld_group_building },
+  { key: "pests", label: m.bld_group_pests },
+  { key: "rent", label: m.bld_group_rent },
+  { key: "landlord", label: m.bld_group_landlord },
+  { key: "transit", label: m.bld_group_transit },
+  { key: "street", label: m.bld_group_street },
 ];
 
 const BY_KEY: Record<string, GroupKey> = {
@@ -75,9 +77,9 @@ export function glanceGroups(pool: readonly Headline[], fallback: Partial<Record
     const top = items[0];
     return {
       key,
-      label,
+      label: label(),
       items,
-      line: top ? shortLine(top.title) : fallback[key] || "Nothing flagged",
+      line: top ? shortLine(top.title) : fallback[key] || m.bld_group_nothing(),
       tone: top ? top.tone : null,
     };
   });

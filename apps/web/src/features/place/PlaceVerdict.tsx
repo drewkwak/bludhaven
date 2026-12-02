@@ -27,6 +27,7 @@ import {
 import { loadAcs } from "../../lib/rates";
 import type { Nav } from "../shell/Workspace";
 import { Answer, s } from "./Answer";
+import { m as msg } from "../../paraglide/messages.js";
 
 const COLS = "minmax(0,1fr) 64px 64px";
 const st = stylex.create({ end: { textAlign: "end" } });
@@ -103,7 +104,7 @@ export function PlaceVerdict({
   const many = !named && !shared;
   const name = named ?? shared ?? listNames(ns);
   // The parts, named once in the small print, when the name stands for more than one (QA-262).
-  const parts = !named && shared && ns.length > 1 && ns.some((n) => n !== shared && !/^\S+ \((West|East|North|South|Central)\)$/.test(n)) ? ` ${shared} here is ${listNames(ns)}.` : "";
+  const parts = !named && shared && ns.length > 1 && ns.some((n) => n !== shared && !/^\S+ \((West|East|North|South|Central)\)$/.test(n)) ? msg.pl2_pv_parts({ name: shared, list: listNames(ns) }) : "";
   const call = d ? placeCall(d.ms) : undefined;
   const first = d?.first;
   // The map: the first measure per 1,000 residents in every neighborhood, so the place sits among them.
@@ -113,10 +114,10 @@ export function PlaceVerdict({
           kind: "areas",
           level: "nta",
           values: Object.fromEntries(first.rows.map((r) => [r.id, r.v])),
-          title: `${cap(first.read.words)} per 1,000 residents`,
-          unit: `per 1,000 residents, ${first.period}, by neighborhood`,
-          high: "more",
-          low: "fewer",
+          title: msg.pl2_pv_map_title({ words: cap(first.read.words) }),
+          unit: msg.pl2_pv_map_unit({ period: String(first.period) }),
+          high: msg.pl2_more(),
+          low: msg.pl2_fewer(),
         }
       : d?.counts[0]
         ? {
@@ -125,9 +126,9 @@ export function PlaceVerdict({
             level: "nta",
             values: Object.fromEntries(d.counts[0].by),
             title: cap(d.counts[0].words),
-            unit: `${d.period}, by neighborhood`,
-            high: "more",
-            low: "fewer",
+            unit: msg.pl2_pv_map_unit_count({ period: String(d.period) }),
+            high: msg.pl2_more(),
+            low: msg.pl2_fewer(),
           }
         : null,
     [first, d],
@@ -160,33 +161,34 @@ export function PlaceVerdict({
   return (
     <Answer
       label={t.label}
-      kick={`${name} compared with the typical NYC neighborhood, ${d && !d.ms.length && d.counts.length ? "by count" : "per person"}${d?.period ? ` · ${d.period}` : ""}`}
+      kick={msg.pl2_pv_kick({ name, by: d && !d.ms.length && d.counts.length ? "count" : "person", dated: d?.period ? "yes" : "no", period: String(d?.period ?? "") })}
       headline={
         call && d ? (
-          <>
-            {t.calls[call]}: {name} {many ? "have" : "has"} {placeReasons(d.ms)}.
-          </>
+          msg.pl2_pv_headline({ call: t.calls[call], name, many: many ? "yes" : "no", reasons: placeReasons(d.ms) })
         ) : d?.counts[0] ? (
-          <>
-            {ids.length > 1 ? <>{name} averaged {count(d.counts[0].n)} {d.counts[0].words} per neighborhood in {d.period}, {countStanding(d.counts[0])}.</> : <>{name} had {count(d.counts[0].n)} {d.counts[0].words} in {d.period}, {countStanding(d.counts[0])}.</>}
-          </>
+          (ids.length > 1 ? msg.pl2_pv_avg : msg.pl2_pv_had)({ name, n: count(d.counts[0].n), words: d.counts[0].words, period: String(d.period), standing: countStanding(d.counts[0]) })
         ) : (
-          `${t.label.replace(/^Is it/, `Is ${name}`)}?`
+          t.ask(name)
         )
       }
       lede={
         d === undefined
-          ? "Reading the neighborhood's records and the census…"
+          ? msg.pl2_pv_reading()
           : d === null
-            ? "Population data not published yet; no per-resident comparison."
+            ? msg.pl2_pv_unpublished()
             : !d.ms.length
-              ? `${noRate(name, ids, d.acs)}${d.counts.length ? " So these are counts, set against every neighborhood's count over the same year." : ""}`
-              : `${q && YEARS.test(q) && d.period ? `${d.period} is the latest full year here. ` : ""}${t.key === "safety" && q && HOURS.test(q) ? "Crime counts cover all hours; there is no by-hour figure. " : ""}${t.caveat ? `${t.caveat} ` : ""}Each measure is ${name}'s count per 1,000 residents against the typical (middle) neighborhood's, over the same year. A measure counts against it only when it is at least a quarter above the typical rate and in the upper third of neighborhoods.`
+              ? [noRate(name, ids, d.acs), ...(d.counts.length ? [msg.pl2_pv_counts()] : [])].join(" ")
+              : [
+                  ...(q && YEARS.test(q) && d.period ? [msg.pl2_pv_latest_year({ period: String(d.period) })] : []),
+                  ...(t.key === "safety" && q && HOURS.test(q) ? [msg.pl2_pv_hours()] : []),
+                  ...(t.caveat ? [t.caveat] : []),
+                  msg.pl2_pv_method({ name }),
+                ].join(" ")
       }
       note={
         d?.ms.length
-          ? `Reported incidents per resident; visitor-heavy places read high.${t.key === "safety" ? " Walk it at your hours." : ""} ${t.sources}${parts}`
-          : parts.trim() || undefined
+          ? [msg.pl2_pv_note(), ...(t.key === "safety" ? [msg.pl2_pv_walk()] : []), t.sources, ...(parts ? [parts] : [])].join(" ")
+          : parts || undefined
       }
       next={
         ask
@@ -194,7 +196,7 @@ export function PlaceVerdict({
               ...t.more(name).map(([label, q]) => ({ label, go: () => ask(q) })),
               ...(named || t.more(name).some(([, q]) => q === `everything about ${name}`)
                 ? []
-                : [{ label: `Everything about ${name}`, go: () => ask(`everything about ${name}`) }]),
+                : [{ label: msg.pl2_everything_about({ name }), go: () => ask(`everything about ${name}`) }]),
             ]
           : undefined
       }
@@ -203,10 +205,10 @@ export function PlaceVerdict({
         <>
           <div {...stylex.props(s.head)} aria-hidden="true" style={{ gridTemplateColumns: COLS }}>
             <span />
-            <span {...stylex.props(s.hcol, st.end)}>{ids.length > 1 ? "Each, avg" : "Here"}</span>
-            <span {...stylex.props(s.hcol, st.end)}>Typical</span>
+            <span {...stylex.props(s.hcol, st.end)}>{ids.length > 1 ? msg.pl2_pv_each_avg() : msg.pl2_here()}</span>
+            <span {...stylex.props(s.hcol, st.end)}>{msg.pl2_typical()}</span>
           </div>
-          <ol {...stylex.props(s.rows)} aria-label="Per 1,000 residents, here and in the typical neighborhood">
+          <ol {...stylex.props(s.rows)} aria-label={msg.pl2_pv_rows()}>
             {d.ms.map((m) => (
               <Row key={m.key} m={m} go={go} />
             ))}
@@ -216,10 +218,10 @@ export function PlaceVerdict({
         <>
           <div {...stylex.props(s.head)} aria-hidden="true" style={{ gridTemplateColumns: COLS }}>
             <span />
-            <span {...stylex.props(s.hcol, st.end)}>{ids.length > 1 ? "Each, avg" : "Here"}</span>
-            <span {...stylex.props(s.hcol, st.end)}>Typical</span>
+            <span {...stylex.props(s.hcol, st.end)}>{ids.length > 1 ? msg.pl2_pv_each_avg() : msg.pl2_here()}</span>
+            <span {...stylex.props(s.hcol, st.end)}>{msg.pl2_typical()}</span>
           </div>
-          <ol {...stylex.props(s.rows)} aria-label="Counts, here and in the typical neighborhood">
+          <ol {...stylex.props(s.rows)} aria-label={msg.pl2_pv_count_rows()}>
             {d.counts.map((c) => (
               <li key={c.key}>
                 <button type="button" onClick={() => goCount(c.key)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: COLS }}>
@@ -250,7 +252,7 @@ function Row({ m, go }: { m: MeasureRead; go: () => void }) {
         <span {...stylex.props(s.who)}>
           <span {...stylex.props(s.name, m.side === "worse" && s.strong)}>{cap(m.words)}</span>
           <span {...stylex.props(s.sub)}>
-            {count(m.n)} here · {versusCity(m)} · {standing(m)}
+            {msg.pl2_pv_row({ n: count(m.n), versus: versusCity(m), standing: standing(m) })}
           </span>
         </span>
         <span {...stylex.props(s.cell)}>

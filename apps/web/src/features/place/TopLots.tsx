@@ -17,8 +17,11 @@ import { prettyOwner } from "../dossier/format";
 import { day, lotName } from "./failing";
 import { laneHref } from "../dossier/links";
 import { localHref } from "../../lib/i18n";
+import { m as msg } from "../../paraglide/messages.js";
 
 const SHOWN = 15;
+/** Stands in for the network's link, so its sentence stays one message and splits around it. */
+const MARK = "\u0001";
 const COLS = "20px minmax(0,1fr) 112px";
 
 export function TopLots({ perHome, boot, ask }: { perHome: boolean; boot: Boot; ask?: (q: string) => void }) {
@@ -52,19 +55,19 @@ export function TopLots({ perHome, boot, ask }: { perHome: boolean; boot: Boot; 
   const addr = (r: (typeof shown)[number]) => lotName(r.address, r.bbl);
   return (
     <Answer
-      label="Buildings with the most open violations"
-      kick={`Rank · open HPD violations${perHome ? " per home" : ""} · buildings${d?.asOf ? ` · as of ${day(d.asOf.slice(0, 10))}` : ""}`}
+      label={msg.pl2_tl_title()}
+      kick={msg.pl2_tl_kick({ per: perHome ? "yes" : "no", dated: d?.asOf ? "yes" : "no", date: d?.asOf ? day(d.asOf.slice(0, 10)) : "" })}
       headline={top && d ? (
         perHome
-          ? <>{addr(top)} in {boroughOfBbl(top.bbl)} has the most open housing-code violations for its size: {num(top.perHome ?? 0)} per home, {count(top.open)} across {count(top.units ?? 0)} homes.</>
-          : <>{addr(top)} in {boroughOfBbl(top.bbl)} has the most open housing-code violations in the city: {count(top.open)}, {count(top.openC)} of them class C, immediately hazardous.</>
-      ) : "Buildings with the most open violations"}
-      lede={d === undefined ? "Reading the city's open HPD violations…" : d === null ? "Citywide list not published yet. See each building page."
-        : `Open means HPD has not recorded the condition as corrected. ${perHome ? `Per home, among buildings with at least ${d.minUnits} homes, so one bad unit in a two-family house doesn't lead.` : "By count, so the largest buildings lead; ask per home to compare buildings of any size."} Each row opens the building's report card.`}
-      note={d ? "Open counts run high where owners don't certify repairs. Class C: immediately hazardous." : undefined}
+          ? msg.pl2_tl_headline_per({ address: addr(top), borough: boroughOfBbl(top.bbl), rate: num(top.perHome ?? 0), open: count(top.open), units: count(top.units ?? 0) })
+          : msg.pl2_tl_headline({ address: addr(top), borough: boroughOfBbl(top.bbl), open: count(top.open), openC: count(top.openC) })
+      ) : msg.pl2_tl_title()}
+      lede={d === undefined ? msg.pl2_tl_reading() : d === null ? msg.pl2_tl_unpublished()
+        : msg.pl2_tl_lede({ per: perHome ? "yes" : "no", min: String(d.minUnits) })}
+      note={d ? msg.pl2_tl_note() : undefined}
       next={ask ? [
-        perHome ? { label: "By count instead", go: () => ask("buildings with the most open violations") } : { label: "Per home instead", go: () => ask("buildings with the most open violations per home") },
-        { label: "Worst landlords", go: () => ask("which landlords have the most violations") },
+        perHome ? { label: msg.pl2_tl_by_count(), go: () => ask("buildings with the most open violations") } : { label: msg.pl2_tl_per_home(), go: () => ask("buildings with the most open violations per home") },
+        { label: msg.pl2_tl_worst(), go: () => ask("which landlords have the most violations") },
       ] : undefined}
     >
       {shown.length && d ? (
@@ -75,19 +78,19 @@ export function TopLots({ perHome, boot, ask }: { perHome: boolean; boot: Boot; 
                 <span {...stylex.props(s.n)}>{i + 1}</span>
                 <span {...stylex.props(s.who)}>
                   <span {...stylex.props(s.name, i === 0 && s.strong)}>{addr(r)}</span>
-                  <span {...stylex.props(s.sub)}>{[boroughOfBbl(r.bbl).replace(/^the /, ""), r.units ? `${count(r.units)} homes` : null, `${count(r.openC)} class C`].filter(Boolean).join(" · ")}</span>
-                  {owners?.get(r.bbl) ? <span {...stylex.props(s.sub)}>{"id" in owners.get(r.bbl)! ? "Network" : "Owner"}: {owners.get(r.bbl)!.name}</span> : null}
+                  <span {...stylex.props(s.sub)}>{[boroughOfBbl(r.bbl).replace(/^the /, ""), r.units ? msg.pl2_homes({ count: r.units, n: count(r.units) }) : null, msg.pl2_tl_class_c({ n: count(r.openC) })].filter(Boolean).join(" · ")}</span>
+                  {owners?.get(r.bbl) ? <span {...stylex.props(s.sub)}>{"id" in owners.get(r.bbl)! ? msg.pl2_tl_network({ name: owners.get(r.bbl)!.name }) : msg.pl2_tl_owner({ name: owners.get(r.bbl)!.name })}</span> : null}
                 </span>
                 <span {...stylex.props(s.cell)}>
-                  <span {...stylex.props(s.val, i === 0 && s.strong)}>{perHome ? `${num(v(r))} per home` : `${count(r.open)} open`}</span>
-                  <Rail scale={d.scale} value={v(r)} strong={i === 0} title={`${count(r.open)} open HPD violations${r.units ? ` across ${count(r.units)} homes` : ""}`} />
+                  <span {...stylex.props(s.val, i === 0 && s.strong)}>{perHome ? msg.pl2_tl_per_val({ rate: num(v(r)) }) : msg.pl2_tl_open_val({ n: count(r.open) })}</span>
+                  <Rail scale={d.scale} value={v(r)} strong={i === 0} title={msg.pl2_tl_rail({ open: count(r.open), dwell: r.units ? "yes" : "no", units: count(r.units ?? 0) })} />
                 </span>
               </a>
             </li>
           ))}
         </ol>
       ) : null}
-      {most && most[1].n > 1 ? <p {...stylex.props(s.note)}>{most[1].n} of these {shown.length} buildings belong to one landlord network, <a href={localHref(`/o/${most[0]}`)} {...stylex.props(s.link)}>{most[1].name}</a>.</p> : null}
+      {most && most[1].n > 1 ? <p {...stylex.props(s.note)}>{(([a, b]) => <>{a}<a href={localHref(`/o/${most[0]}`)} {...stylex.props(s.link)}>{most[1].name}</a>{b}</>)(msg.pl2_tl_network_note({ n: String(most[1].n), total: String(shown.length), name: MARK }).split(MARK))}</p> : null}
     </Answer>
   );
 }

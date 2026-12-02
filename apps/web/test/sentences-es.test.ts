@@ -121,3 +121,35 @@ test("comparisons, trends and follow-ups read in Spanish", () => {
     "Todo el Bronx",
   ]);
 });
+
+test("open hours, help guidance and the cheapest month read in Spanish", async () => {
+  const { stateText } = await import("../src/lib/restrooms");
+  const { helpText } = await import("../src/lib/help");
+  const { WAYS } = await import("../src/lib/helpWays");
+  const { seasonHeadline } = await import("../src/lib/rentSeasons");
+  const { span } = await import("../src/lib/asp");
+  const at = { dow: 2, min: 600, month: 6, date: 9, dim: 30 };
+  as("es");
+  expect(stateText({ s: "closed", opens: { dow: 4, min: 510 } } as never, at as never)).toBe("Cerrado ahora · abre el jue a las 8:30 AM");
+  expect(helpText({ s: "always" } as never, at as never)).toBe("Abierto 24 horas");
+  expect(span(480, 720)).toBe("8 AM–12 PM");
+  expect(WAYS.legal!.title).toBe("Abogados gratis");
+  expect(seasonHeadline({ where: "Astoria", lo: "Feb", gap: -5, from: "place" })).toBe(
+    "Febrero es el mes más barato para rentar en Astoria: las rentas anunciadas en enero y febrero son cerca de un 5% más bajas que en julio y agosto.",
+  );
+  as("en");
+  expect(span(480, 720)).toBe("8 AM–noon");
+  expect(stateText({ s: "closed", opens: { dow: 4, min: 510 } } as never, at as never)).toBe("Closed now · opens Thu 8:30 AM");
+});
+
+test("measure comparisons and standouts read in Spanish", async () => {
+  const { vsCity, moved } = await import("../src/lib/measures");
+  const { standoutSentence } = await import("../src/lib/standouts");
+  const s = { label: "Rodent inspections: failed", dir: 1, rank: 2, of: 197, ratio: 3.4, pct: 97, borough: "Bronx" };
+  as("es");
+  expect(vsCity(2.34, 1)).toBe("2.3× la ciudad");
+  expect(moved([100, 150])).toBe("subió alrededor de un 50%");
+  expect(standoutSentence(s as never, "nta")).toBe("La segunda tasa más alta de rodent inspections (failed) entre los 197 barrios del Bronx, 3.4 veces la del condado.");
+  as("en");
+  expect(standoutSentence(s as never, "nta")).toBe("The second highest rate of rodent inspections (failed) of the Bronx's 197 neighborhoods, 3.4 times the borough's.");
+});

@@ -11,6 +11,9 @@ import type { Better, BetterVs } from "./betterNearby";
 import type { Life } from "./life";
 import { RouteBullets } from "../subway/RouteBullet";
 import { localHref } from "../../lib/i18n";
+import { m } from "../../paraglide/messages.js";
+import { monthShort } from "./format";
+import { monthIndex } from "@bludhaven/schema/building";
 
 /** Walking minutes at 80 m a minute, straight-line distance stretched by a quarter for streets. */
 export const walkMin = (m: number) => Math.max(1, Math.round((m * 1.25) / 80));
@@ -245,10 +248,10 @@ export function SunRow({ line, onSun }: { line: string; onSun?: () => void }) {
         ☀
       </span>
       <span>
-        <b {...stylex.props(s.sunB)}>Winter sun:</b> {keepParts(line)}{" "}
+        <b {...stylex.props(s.sunB)}>{m.bld_winter_sun()}</b> {keepParts(line)}{" "}
         {onSun ? (
           <button type="button" onClick={onSun} {...stylex.props(s.sunGo)}>
-            Sun by floor →
+            {m.bld_sun_by_floor()} →
           </button>
         ) : null}
       </span>
@@ -297,14 +300,12 @@ export function BetterNearby({
 }) {
   return (
     <div {...stylex.props(s.better)}>
-      <h3 {...stylex.props(s.h)}>Better nearby</h3>
+      <h3 {...stylex.props(s.h)}>{m.bld_better()}</h3>
       <p {...stylex.props(s.p)}>
         {better.vs
-          ? `This building has more ${better.vs.kind === "hazards" ? "open hazardous violations" : "violations per home"} than ${better.vs.pct}% of the ${better.vs.peers} similar buildings within a 10-minute walk. `
+          ? `${(better.vs.kind === "hazards" ? m.bld_better_vs_hazards : m.bld_better_vs_rate)({ pct: better.vs.pct, peers: better.vs.peers })} `
           : ""}
-        The ones below have no open hazardous violations, no rats in three years
-        and at most half its violations per home. Here: {better.here} per 100
-        homes in three years.
+        {m.bld_better_below({ here: better.here })}
       </p>
       <ul {...stylex.props(s.betterList)}>
         {better.list.map((b) => (
@@ -313,8 +314,8 @@ export function BetterNearby({
               {b.address}
             </a>
             <span {...stylex.props(s.cellSub)}>
-              {b.walkMin} min · {b.per100} per 100 homes
-              {b.stabilized ? " · rent-stabilized" : ""}
+              {m.bld_better_row({ min: b.walkMin, per100: b.per100 })}
+              {b.stabilized ? ` · ${m.bld_better_stab()}` : ""}
             </span>
           </li>
         ))}
@@ -327,7 +328,7 @@ export function BetterNearby({
 export function LifeOfBuilding({ life }: { life: Life }) {
   return (
     <div id="life" {...stylex.props(s.better)}>
-      <h3 {...stylex.props(s.h)}>Life of the building</h3>
+      <h3 {...stylex.props(s.h)}>{m.bld_life()}</h3>
       <ol {...stylex.props(s.betterList)}>
         {life.events.map((e, i) => (
           <li key={i} {...stylex.props(s.lifeRow)}>
@@ -335,9 +336,9 @@ export function LifeOfBuilding({ life }: { life: Life }) {
               {...stylex.props(s.cellSub, e.tone === "worse" && s.worseYear)}
             >
               {e.ahead
-                ? `${e.y}, ahead`
+                ? m.bld_life_ahead({ year: e.y })
                 : e.m
-                  ? `${MON3[e.m - 1]} ${e.y}`
+                  ? monthShort(monthIndex(e.y, e.m))
                   : e.y}
             </span>
             <span>{e.text}</span>
@@ -345,20 +346,17 @@ export function LifeOfBuilding({ life }: { life: Life }) {
         ))}
       </ol>
       <p {...stylex.props(s.p)}>
-        Deeds and loans from the city's property records (ACRIS) since 2003
-        {life.through
-          ? `, through ${MON3[Number(life.through.slice(5, 7)) - 1]} ${life.through.slice(0, 4)}`
-          : ""}
-        {life.loans ? `; the newest of ${life.loans} loan papers shown` : ""}. A
-        deed's amount isn't always a sale price: lenders and restructurings
-        record deeds too.{" "}
+        {(life.through ? (life.loans ? m.bld_life_cap_through_loans : m.bld_life_cap_through) : life.loans ? m.bld_life_cap_loans : m.bld_life_cap)({
+          through: life.through ? monthShort(monthIndex(Number(life.through.slice(0, 4)), Number(life.through.slice(5, 7)))) : "",
+          loans: life.loans ?? 0,
+        })}{" "}
         <a
           href="https://data.cityofnewyork.us/d/bnx9-e6tj"
           target="_blank"
           rel="noreferrer"
           {...stylex.props(s.go)}
         >
-          See the property records
+          {m.bld_life_see()}
         </a>
       </p>
     </div>
@@ -372,20 +370,6 @@ const keepParts = (line: string) =>
     .map((p) => p.replace(/ /g, "\u00a0"))
     .join(" · ");
 
-const MON3 = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
 
 const s = stylex.create({
   wrap: {

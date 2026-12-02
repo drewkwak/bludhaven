@@ -30,6 +30,7 @@ import { sponsorResponse } from "./features/money/money.server";
 import { toSiteOrigin } from "./lib/siteOrigin";
 import { shortLink } from "./features/analytics/from";
 import { paraglideMiddleware } from "./paraglide/server.js";
+import "./lib/serverFnLocale";
 
 export { AskLedger } from "./ask/ledger";
 

@@ -10,6 +10,7 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { clampView, coverSize, WIDE, ZOOM_STEP, zoomAbout, type View } from "./panView";
+import { m } from "../../../paraglide/messages.js";
 
 export function PanMap({
   src,
@@ -156,7 +157,7 @@ export function PanMap({
       onKeyDown={active ? key : undefined}
       tabIndex={active ? 0 : -1}
       aria-label={
-        active ? `${alt}. Drag to move, scroll or pinch to zoom; arrow keys and + and − work too.` : undefined
+        active ? m.bld_panmap_aria({ alt }) : undefined
       }
       {...stylex.props(s.box, active && s.on)}
     >

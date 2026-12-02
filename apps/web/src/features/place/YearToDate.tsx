@@ -12,10 +12,14 @@ import { railScale } from "../../lib/rail";
 import type { Nav } from "../shell/Workspace";
 import { Answer, Rail, s } from "./Answer";
 import { lowerName } from "../../lib/lowerName";
+import { intlLocale } from "../../lib/i18n";
+import { m as msg } from "../../paraglide/messages.js";
 
 const SHOWN = 8;
 const COLS = "minmax(0,1fr) 112px";
-const MONTH = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** A month's name (1–12) in the page's language. */
+const monthName = (n: number) => new Intl.DateTimeFormat(intlLocale(), { month: "long", timeZone: "UTC" }).format(Date.UTC(2000, n - 1, 1));
+const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 const pc = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(Math.round(v))}%`;
 
 export function YearToDate({ dataset, cat, boro, where, boot, nav, ask }: { dataset: string; cat?: string; boro?: Boro; where: string; boot: Boot; nav: Nav; ask?: (q: string) => void }) {
@@ -31,18 +35,19 @@ export function YearToDate({ dataset, cat, boro, where, boot, nav, ask }: { data
     return y ? { ...y, name: f.name, label: key === f.primary ? "" : meas.label, scale: railScale(y.years.map((x) => x.n)) } : null;
   }, [dataset, cat, boro]).data;
   const what = d ? lowerName(`${d.label ? `${d.label} ` : ""}${d.name}`) : "";
-  const span = d ? (d.through === 1 ? "January" : `January through ${MONTH[d.through - 1]}`) : "";
+  const one = d?.through === 1 ? "yes" : "no";
+  const month = d ? monthName(d.through) : "";
+  const place = where === "Bronx" ? msg.pl2_the_bronx() : where;
   const go = (year: number) => nav({ layers: [dataset as LayerId, "boro"], cat, year, rank: undefined, steps: [], query: undefined }, { push: true });
   const rows = d ? [...d.years].reverse().slice(0, SHOWN) : [];
   return (
     <Answer
-      label={`${where}: this year against last`}
-      kick={`Trend · ${what || dataset} · ${where} · year to date`}
-      headline={d ? <>{where === "Bronx" ? "The Bronx" : where} recorded {count(d.now)} {what} from {span} {d.year}, against {count(d.last)} in the same months of {d.year - 1}: {pc(d.pct)}, {d.clear ? `a ${d.now > d.last ? "rise" : "drop"} beyond normal year-to-year swings` : "within normal year-to-year swings"}.</> : "This year against last"}
-      lede={d === undefined ? "Reading the monthly counts…" : d === null ? "Monthly counts for this dataset aren't published yet."
-        : <>Same months each year ({span}). Clear: beyond 2× Poisson spread.</>}
-      note={d ? "Late reports can still add to recent months." : undefined}
-      next={ask && d ? [{ label: `${MONTH[d.through - 1]} against past years, every dataset`, go: () => ask("what changed in NYC this month") }] : undefined}
+      label={msg.pl2_ytd_label({ where })}
+      kick={msg.pl2_ytd_kick({ what: what || dataset, where })}
+      headline={d ? msg.pl2_ytd_headline({ where: place, now: count(d.now), what, one, month, year: String(d.year), last: count(d.last), prev: String(d.year - 1), pc: pc(d.pct), call: d.clear ? (d.now > d.last ? "rise" : "drop") : "none" }) : msg.pl2_ytd_title()}
+      lede={d === undefined ? msg.pl2_ytd_reading() : d === null ? msg.pl2_ytd_none() : msg.pl2_ytd_lede({ one, month })}
+      note={d ? msg.pl2_ytd_note() : undefined}
+      next={ask && d ? [{ label: cap(msg.pl2_ytd_next({ month })), go: () => ask("what changed in NYC this month") }] : undefined}
     >
       {rows.length && d ? (
         <ol {...stylex.props(s.rows)}>
@@ -51,11 +56,11 @@ export function YearToDate({ dataset, cat, boro, where, boot, nav, ask }: { data
               <button type="button" onClick={() => go(r.year)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: COLS }}>
                 <span {...stylex.props(s.who)}>
                   <span {...stylex.props(s.name, r.year === d.year && s.strong)}>{r.year}</span>
-                  <span {...stylex.props(s.sub)}>{r.year === d.year ? "this year" : `${pc((d.now / r.n - 1) * 100)} to this year`}</span>
+                  <span {...stylex.props(s.sub)}>{r.year === d.year ? msg.pl2_ytd_this_year() : msg.pl2_ytd_to_this_year({ pc: pc((d.now / r.n - 1) * 100) })}</span>
                 </span>
                 <span {...stylex.props(s.cell)}>
                   <span {...stylex.props(s.val, r.year === d.year && s.strong)}>{count(r.n)}</span>
-                  <Rail scale={d.scale} value={r.n} strong={r.year === d.year} title={`${count(r.n)}, ${span} ${r.year}`} />
+                  <Rail scale={d.scale} value={r.n} strong={r.year === d.year} title={msg.pl2_ytd_rail({ n: count(r.n), one, month, year: String(r.year) })} />
                 </span>
               </button>
             </li>

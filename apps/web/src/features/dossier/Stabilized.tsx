@@ -6,6 +6,8 @@ import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import { count } from "@bludhaven/schema/format";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import { m } from "../../paraglide/messages.js";
+import { rich, slot } from "./i18n";
 
 const H = 64;
 
@@ -33,8 +35,11 @@ export function Stabilized({ years, homes }: { years: { year: number; units: num
   return (
     <figure {...stylex.props(s.fig)}>
       <div {...stylex.props(s.key)} aria-live="polite">
-        <span {...stylex.props(s.when)}>{at} tax bill</span>
-        <span>{v != null ? homes && v >= homes ? <><b {...stylex.props(s.val)}>All {count(homes)}</b> homes rent-stabilized{v > homes ? <span {...stylex.props(s.dim)}> (the bill lists {count(v)})</span> : null}</> : <><b {...stylex.props(s.val)}>{count(v)}</b> rent-stabilized{homes ? <span {...stylex.props(s.dim)}> of {count(homes)} homes today</span> : null}</> : <span {...stylex.props(s.dim)}>no bill on file</span>}</span>
+        <span {...stylex.props(s.when)}>{m.bld_stab_key_bill({ year: at })}</span>
+        <span>{v != null ? homes && v >= homes
+          ? <>{rich(m.bld_stab_key_all({ all: slot(0) }), <b {...stylex.props(s.val)}>{m.bld_stab_key_all_n({ n: count(homes) })}</b>)}{v > homes ? <span {...stylex.props(s.dim)}> {m.bld_stab_key_lists({ n: count(v) })}</span> : null}</>
+          : <>{rich(m.bld_stab_key_some({ n: slot(0) }), <b {...stylex.props(s.val)}>{count(v)}</b>)}{homes ? <span {...stylex.props(s.dim)}> {m.bld_stab_key_of({ n: count(homes) })}</span> : null}</>
+          : <span {...stylex.props(s.dim)}>{m.bld_stab_key_none()}</span>}</span>
       </div>
       <div {...stylex.props(s.plot)}>
         {homes ? <i {...stylex.props(s.homes)} style={{ bottom: `${(homes / max) * 100}%` }} aria-hidden="true" /> : null}
@@ -46,9 +51,9 @@ export function Stabilized({ years, homes }: { years: { year: number; units: num
             </span>
           );
         })}
-        <div {...stylex.props(s.hit)} tabIndex={0} role="slider" aria-label="Rent-stabilized units by tax bill year"
+        <div {...stylex.props(s.hit)} tabIndex={0} role="slider" aria-label={m.bld_stab_slider()}
           aria-valuemin={y0} aria-valuemax={y1} aria-valuenow={at}
-          aria-valuetext={`${at}: ${v != null ? `${v} rent-stabilized units` : "no bill on file"}`}
+          aria-valuetext={`${at}: ${v != null ? m.bld_stab_units({ count: v, n: v }) : m.bld_stab_key_none()}`}
           onPointerMove={move} onPointerDown={move} onPointerLeave={() => setCur(null)} onKeyDown={key} onBlur={() => setCur(null)} />
       </div>
       <div {...stylex.props(s.axis)} aria-hidden="true"><span>{y0}</span><span>{y1}</span></div>

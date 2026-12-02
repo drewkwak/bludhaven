@@ -20,6 +20,9 @@ rather than with the whole catalog.
   (`/es/b/…`). Routes are written once: the router's `rewrite` strips and adds the prefix, and the
   server middleware scopes the language to the request. The language comes from the URL alone, with
   no cookie and no redirect by browser language, so a shared link opens in the language it names.
+  A server function call (`/_serverFn/…`) has no language in its URL, so it answers in the language
+  of the page that made it, read from its same-origin Referer (`lib/serverFnLocale.ts`). A server
+  cache of text built for a page must key on the language too.
 - **Indexing.** A language is indexable only when listed in `INDEXED` (`lib/i18n.ts`). Until then
   its pages are noindex and carry no hreflang links. Indexed languages link to each other with
   hreflang, and the canonical URL keeps the page's own language.
@@ -62,8 +65,12 @@ checked by a reviewer who did not write it before it merges.
 | live (real-time data) | en tiempo real (not en vivo) |
 | dataset | conjunto de datos in the catalog; bases de datos or datos in headings |
 | the Bronx | el Bronx |
+| borough | condado (“los cinco condados”); distrito is kept for community and historic districts |
+| vacate order | orden de desocupación (never desalojo, which is an eviction) |
 
-Place names, agency names and acronyms (HPD, DOB, 311, NYCHA) stay as they are.
+Place names, agency names and acronyms (HPD, DOB, 311, NYCHA) stay as they are. Dataset titles
+written by hand (`packages/catalog/src/names.ts`) have their Spanish in `names.es.ts`; a dataset with
+only its publisher's name keeps that name in every language, like an agency name.
 
 ## Consequences
 English pages gain the Paraglide runtime (a few KB) and nothing else. Text not yet moved into

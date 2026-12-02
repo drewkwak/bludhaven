@@ -1,29 +1,60 @@
 // Labels for PLUTO codes and months, shared by the building and place pages.
 import { monthOf } from "@bludhaven/schema/building";
+import { article } from "../../lib/article";
+import { getLocale, intlLocale, type Locale } from "../../lib/i18n";
 
-const CLASS: Record<string, string> = {
-  A: "one-family home", B: "two-family home", C: "walk-up apartment building", D: "elevator apartment building",
-  E: "warehouse", F: "factory", G: "garage or gas station", H: "hotel", I: "health care building", J: "theater",
-  K: "store building", L: "loft building", M: "religious building", N: "asylum or home", O: "office building",
-  P: "place of public assembly", Q: "park or outdoor recreation", R: "condominium", S: "mixed residential and store building",
-  T: "transportation facility", U: "utility", V: "vacant lot", W: "school or education building", Y: "government building", Z: "building",
+const CLASS: Record<Locale, Record<string, string>> = {
+  en: {
+    A: "one-family home", B: "two-family home", C: "walk-up apartment building", D: "elevator apartment building",
+    E: "warehouse", F: "factory", G: "garage or gas station", H: "hotel", I: "health care building", J: "theater",
+    K: "store building", L: "loft building", M: "religious building", N: "asylum or home", O: "office building",
+    P: "place of public assembly", Q: "park or outdoor recreation", R: "condominium", S: "mixed residential and store building",
+    T: "transportation facility", U: "utility", V: "vacant lot", W: "school or education building", Y: "government building", Z: "building",
+  },
+  es: {
+    A: "casa de una familia", B: "casa de dos familias", C: "edificio de apartamentos sin ascensor", D: "edificio de apartamentos con ascensor",
+    E: "almacén", F: "fábrica", G: "garaje o gasolinera", H: "hotel", I: "centro de salud", J: "teatro",
+    K: "edificio comercial", L: "edificio de lofts", M: "edificio religioso", N: "asilo o residencia", O: "edificio de oficinas",
+    P: "lugar de reunión pública", Q: "parque o área recreativa", R: "condominio", S: "edificio de viviendas con locales comerciales",
+    T: "instalación de transporte", U: "instalación de servicios públicos", V: "lote vacío", W: "escuela o edificio educativo", Y: "edificio del gobierno", Z: "edificio",
+  },
 };
+const COOP: Record<Locale, string> = { en: "co-op apartment building", es: "edificio de apartamentos en cooperativa" };
 /** A co-op's building classes: residents own shares in the building (Fordham Hill, 2 Fifth Ave). */
 export const coopClass = (c: string | null | undefined) => /^(C6|C8|D0|D4)$/i.test(c ?? "");
-/** "C1" -> "walk-up apartment building", "D4" -> "co-op apartment building". */
+/** "C1" -> "walk-up apartment building", "D4" -> "co-op apartment building", in the page's language. */
 export const buildingClass = (c: string | null | undefined) =>
-  coopClass(c) ? "co-op apartment building" : c ? CLASS[c[0]!.toUpperCase()] ?? null : null;
+  coopClass(c) ? COOP[getLocale()] : c ? CLASS[getLocale()][c[0]!.toUpperCase()] ?? null : null;
 
-export const LAND_USE: Record<string, string> = {
-  "1": "One and two family", "2": "Multi-family walk-up", "3": "Multi-family elevator", "4": "Mixed residential and commercial",
-  "5": "Commercial and office", "6": "Industrial and manufacturing", "7": "Transportation and utility", "8": "Public facilities and institutions",
-  "9": "Open space and outdoor recreation", "10": "Parking", "11": "Vacant land",
+/** The word for a building of no known class, the fallback for buildingClass. */
+export const buildingWord = () => (getLocale() === "es" ? "edificio" : "building");
+
+/** The indefinite article a kind of building takes: "an" office building, "una" casa. */
+export const kindArticle = (kind: string) =>
+  getLocale() === "es" ? (/^(casa|fábrica|escuela|instalación)(\s|$)/.test(kind) ? "una" : "un") : article(kind);
+
+const LAND_USE: Record<Locale, Record<string, string>> = {
+  en: {
+    "1": "One and two family", "2": "Multi-family walk-up", "3": "Multi-family elevator", "4": "Mixed residential and commercial",
+    "5": "Commercial and office", "6": "Industrial and manufacturing", "7": "Transportation and utility", "8": "Public facilities and institutions",
+    "9": "Open space and outdoor recreation", "10": "Parking", "11": "Vacant land",
+  },
+  es: {
+    "1": "Una y dos familias", "2": "Multifamiliar sin ascensor", "3": "Multifamiliar con ascensor", "4": "Mixto residencial y comercial",
+    "5": "Comercial y oficinas", "6": "Industrial y manufactura", "7": "Transporte y servicios públicos", "8": "Instalaciones públicas e instituciones",
+    "9": "Espacios abiertos y recreación", "10": "Estacionamiento", "11": "Terreno vacío",
+  },
 };
+/** PLUTO's land use code in words. */
+export const landUse = (code: string | null | undefined) => (code ? LAND_USE[getLocale()][code] ?? null : null);
 
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MONTH = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-export const monthShort = (m: number) => { const x = monthOf(m); return `${MON[x.month - 1]} ${x.year}`; };
-export const monthLong = (m: number) => { const x = monthOf(m); return `${MONTH[x.month - 1]} ${x.year}`; };
+/** A month in another language, from Intl ("sept 2024", "septiembre de 2024"); English keeps its own spelling. */
+const intlMonth = (month: "short" | "long", year: number, mo: number) =>
+  new Date(Date.UTC(year, mo - 1, 15)).toLocaleDateString(intlLocale(), { month, year: "numeric", timeZone: "UTC" });
+export const monthShort = (m: number) => { const x = monthOf(m); return getLocale() === "en" ? `${MON[x.month - 1]} ${x.year}` : intlMonth("short", x.year, x.month); };
+export const monthLong = (m: number) => { const x = monthOf(m); return getLocale() === "en" ? `${MONTH[x.month - 1]} ${x.year}` : intlMonth("long", x.year, x.month); };
 
 const STREET = /^(st|street|ave|av|avenue|rd|road|pl|place|dr|drive|ln|lane|ct|court|ter|terrace|blvd|boulevard|pkwy|parkway)$/;
 
@@ -66,7 +97,7 @@ export function prettyOwner(o: string) {
   return o.trim().replace(/[,\s]+$/, "").toLowerCase().split(" ").map((w) => (/^(llc|lp|llp|inc|nyc|ny|hdfc|ii|iii|iv|usa|nycha|l\.?p\.?|l\.l\.c\.?|l\.l\.p\.?|co-op)[,.]?$/.test(w) || acronym(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1))).join(" ");
 }
 
-export const NY_DATE = (iso: string) => new Date(iso).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" });
+export const NY_DATE = (iso: string) => new Date(iso).toLocaleDateString(intlLocale(), { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" });
 
 /** Change between two ACS estimates and whether it is clear of the combined 90% margin. */
 export function rentChange(a: { v: number | null; m: number | null }, b: { v: number | null; m: number | null }) {
