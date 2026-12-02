@@ -153,3 +153,22 @@ test("measure comparisons and standouts read in Spanish", async () => {
   as("en");
   expect(standoutSentence(s as never, "nta")).toBe("The second highest rate of rodent inspections (failed) of the Bronx's 197 neighborhoods, 3.4 times the borough's.");
 });
+
+test("correlation words, renter facts and Ask card text read in Spanish", async () => {
+  const { corrWords } = await import("../src/lib/join");
+  const { RENTER_FACTS } = await import("../src/lib/placeFacts");
+  const { m } = await import("../src/paraglide/messages.js");
+  as("es");
+  expect(corrWords(0.42)).toBe("positiva moderada, 0.42");
+  expect(corrWords(-0.05)).toBe("sin relación clara, −0.05");
+  expect(RENTER_FACTS.map((f) => f.words)).toContain("infracciones del código de vivienda");
+  expect(m.tpl_ask_earlier({ count: 1, n: "1" })).toBe("1 pregunta anterior");
+  expect(m.tpl_ask_pool_left({ count: 3, n: "3" })).toBe("Quedan 3 preguntas");
+  expect(m.tpl_blk_area_many({ level: "nta" })).toBe("barrios");
+  as("en");
+  expect(corrWords(-0.72)).toBe("very strong negative, −0.72");
+  expect(RENTER_FACTS[0]!.words).toBe("serious crimes reported");
+  expect(m.tpl_ask_earlier({ count: 1, n: "1" })).toBe("1 earlier question");
+  expect(m.tpl_ask_earlier({ count: 4, n: "4" })).toBe("4 earlier questions");
+  expect(m.tpl_blk_split({ a: "near nycha", b: "away", diff: "$120", dir: "lower" })).toBe("The typical tract near nycha is $120 lower than away.");
+});

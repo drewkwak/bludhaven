@@ -4561,6 +4561,244 @@
   "tpl_answer_shift_rose_back": "No lasting change in level: it rose to {n} in {year}, then came back near where it started.",
   "tpl_answer_shift_up": "From {year} on, {after} a year on average, {times} times the {before} a year before.",
   "tpl_answer_times": "{times} times",
+  "tpl_ask_about": "About {place}.",
+  "tpl_ask_all_out": "All out",
+  "tpl_ask_all_out_h": "Ask has answered every question in the shared pool.",
+  "tpl_ask_all_out_p": "One shared pool, funded by visitors. Everything else still works.",
+  "tpl_ask_also_failing": "{name} (failing)",
+  "tpl_ask_also_grade": "{name} (grade {grade})",
+  "tpl_ask_also_match": [
+    {
+      "declarations": [
+        "input count",
+        "input inspected",
+        "input list",
+        "input hits",
+        "input names",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{inspected} of the {list} here is also inspected as food places. Of those, {hits} match: {names}.",
+        "countPlural=*": "{inspected} of the {list} here are also inspected as food places. Of those, {hits} match: {names}."
+      }
+    }
+  ],
+  "tpl_ask_also_more": "{n} more",
+  "tpl_ask_also_no_match": [
+    {
+      "declarations": [
+        "input count",
+        "input inspected",
+        "input list",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{inspected} of the {list} here is also inspected as food places; none of it is what was asked for.",
+        "countPlural=*": "{inspected} of the {list} here are also inspected as food places; none of them is what was asked for."
+      }
+    }
+  ],
+  "tpl_ask_also_none": "None of the {list} here is on the inspected restaurants list.",
+  "tpl_ask_another": "Ask another question",
+  "tpl_ask_answer": "Answer",
+  "tpl_ask_asked_before": "Asked before",
+  "tpl_ask_asked_earlier": "Asked earlier",
+  "tpl_ask_assumptions": "Assumptions",
+  "tpl_ask_check": "One quick check that you're a person, then Ask carries on.",
+  "tpl_ask_check_failed": "The check didn't load. Try again in a moment; the map and building pages still work.",
+  "tpl_ask_chip_in": "Chip in",
+  "tpl_ask_chip_in_buys": "about {n} more questions for everyone",
+  "tpl_ask_chip_in_off": "Contributions aren't set up on this server.",
+  "tpl_ask_chip_in_split": "Of {usd}: {fee} card fee · {site} ({pct}%) keeps the site running · {questions} buys questions.",
+  "tpl_ask_chip_in_terms": "Any amount works. This supports the site; it isn't a charitable donation and isn't tax-deductible.",
+  "tpl_ask_chip_in_usd": "Chip in {usd}",
+  "tpl_ask_close": "Close the answer",
+  "tpl_ask_deep": "Deep analysis",
+  "tpl_ask_earlier": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} earlier question",
+        "countPlural=*": "{n} earlier questions"
+      }
+    }
+  ],
+  "tpl_ask_follow_up": "Ask a follow-up",
+  "tpl_ask_follow_up_hint": "e.g. what kinds? where exactly?",
+  "tpl_ask_follow_up_to": "Follow-up to: {q}",
+  "tpl_ask_hint": "Ask",
+  "tpl_ask_how": "How we got this",
+  "tpl_ask_how_route": "{route}. The numbers come from the map's own data, never from the AI.",
+  "tpl_ask_how_steps": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} steps · how we got this",
+        "countPlural=*": "{n} steps · how we got this"
+      }
+    }
+  ],
+  "tpl_ask_kick": "Ask",
+  "tpl_ask_kick_closest": "Nearest data",
+  "tpl_ask_kick_compare": "Side by side",
+  "tpl_ask_kick_delta": "Change",
+  "tpl_ask_kick_figure": "Answer",
+  "tpl_ask_kick_podium": "Ranking",
+  "tpl_ask_kick_scatter": "Two measures",
+  "tpl_ask_kick_split": "Comparison",
+  "tpl_ask_kick_trend": "Over time",
+  "tpl_ask_next": "Next",
+  "tpl_ask_pool": "Shared pool",
+  "tpl_ask_pool_label": "Questions left in the shared pool",
+  "tpl_ask_pool_left": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} questions left",
+        "countPlural=*": "{n} questions left"
+      }
+    }
+  ],
+  "tpl_ask_report_case": "Open as case",
+  "tpl_ask_report_present": "Present",
+  "tpl_ask_report_working": "Working out the numbers…",
+  "tpl_ask_route_cache": "Answered from the cache: the same question was asked earlier today",
+  "tpl_ask_route_decision": "Ask picked from our own lists of datasets and places",
+  "tpl_ask_route_fallback": "Ask couldn't answer, so these are the closest datasets",
+  "tpl_ask_route_local": "Opened in the browser from the last answer's follow-ups",
+  "tpl_ask_route_model": "Ask looked up our catalog, then filled in a form that our checks read",
+  "tpl_ask_send": "Send the follow-up",
+  "tpl_ask_steps": "Steps",
+  "tpl_ask_try_instead": "Try instead",
+  "tpl_ask_view": "View:",
+  "tpl_ask_working": "Reading the question",
+  "tpl_ask_working_deep": "Planning several views and checking each one. This takes 10 to 30 seconds.",
+  "tpl_ask_working_label": "Working",
+  "tpl_blk_across": "{link} across {n} {many}",
+  "tpl_blk_apart": "Set apart: {items}. Over 5× any other rate: likely repeat reports from one spot.",
+  "tpl_blk_apart_item": "{name} ({rate} per 1,000 {of}, {n} in all)",
+  "tpl_blk_area_many": [
+    {
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
+      "match": {
+        "level=nta": "neighborhoods",
+        "level=zip": "ZIP codes",
+        "level=*": "tracts"
+      }
+    }
+  ],
+  "tpl_blk_area_one": [
+    {
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
+      "match": {
+        "level=nta": "neighborhood",
+        "level=zip": "ZIP code",
+        "level=*": "tract"
+      }
+    }
+  ],
+  "tpl_blk_band": "Band: {from} to {to}",
+  "tpl_blk_by_rank": "{x}, by rank",
+  "tpl_blk_capped": "{n} are tied at the Census cap of {cap}+ and can't be ranked against each other.",
+  "tpl_blk_cause": "That says they move together, not that one causes the other.",
+  "tpl_blk_change_chance": "The change since {year} is within what chance alone gives.",
+  "tpl_blk_change_clear": "The change since {year} is larger than chance alone gives.",
+  "tpl_blk_ci": "(95% interval {lo} to {hi})",
+  "tpl_blk_ci_zero": "(95% interval {lo} to {hi}, which includes no link at all)",
+  "tpl_blk_city": "City",
+  "tpl_blk_city_lc": "city",
+  "tpl_blk_city_n": "city {n}",
+  "tpl_blk_city_total": "City total",
+  "tpl_blk_city_typical": "City, typical tract",
+  "tpl_blk_delta_aria": "Typical tract {change} from {from} to {to}.",
+  "tpl_blk_delta_aria_city": "Typical tract {change} from {from} to {to}; the city {city}.",
+  "tpl_blk_delta_clear": "{share} of its {n} tracts changed by more than their margin of error.",
+  "tpl_blk_dline_aria": "Typical tract each survey year, {name} against the city: {change} from {from} to {to}.",
+  "tpl_blk_dline_aria_city": "Typical tract each survey year, {name} against the city: {change} from {from} to {to}; the city {city}.",
+  "tpl_blk_here": "here",
+  "tpl_blk_here_v": "here {v}",
+  "tpl_blk_higher": "higher →",
+  "tpl_blk_highest": "Highest",
+  "tpl_blk_in_all": "{n} {unit} in all",
+  "tpl_blk_link": "{corr} rank correlation",
+  "tpl_blk_link_few": "Too few areas to measure a link",
+  "tpl_blk_lower": "← lower",
+  "tpl_blk_lowest": "Lowest",
+  "tpl_blk_missing_count": "No records counted for {who}.",
+  "tpl_blk_missing_rent": "No census median rent for {who} (too few samples, or above the cap). Recent-mover rent by district is below.",
+  "tpl_blk_mix": "Who lives there: census 5-year estimates, ±90% margin. Context, not a cause.",
+  "tpl_blk_more": "{n} more outlined on the map.",
+  "tpl_blk_off": "Off the pattern:",
+  "tpl_blk_off_hl": "high {y}, low {x}",
+  "tpl_blk_off_lh": "low {y}, high {x}",
+  "tpl_blk_outlined": "Outlined on the map.",
+  "tpl_blk_per": "Right: per 1,000 {of} (ACS); small places left out.",
+  "tpl_blk_pts_here": "{diff} pts here",
+  "tpl_blk_range_cap_city": "Tick: typical tract · line: nine in ten",
+  "tpl_blk_range_cap_mine": "Bar: its middle half · tick: the city's typical tract",
+  "tpl_blk_range_city": "90% of city tracts: {lo}–{hi}. Typical: {mid}.",
+  "tpl_blk_range_mine": "Middle half of its tracts: {lo}–{hi}. City typical: {mid}.",
+  "tpl_blk_scatter_aria": "{n} {many}: {y} against {x}. {link}.",
+  "tpl_blk_scatter_read": "Up: higher {y}. Right: higher {x}. One dot per {one}.",
+  "tpl_blk_share": "Share of the city",
+  "tpl_blk_split": [
+    {
+      "declarations": [
+        "input a",
+        "input b",
+        "input diff",
+        "input dir"
+      ],
+      "selectors": [
+        "dir"
+      ],
+      "match": {
+        "dir=higher": "The typical tract {a} is {diff} higher than {b}.",
+        "dir=*": "The typical tract {a} is {diff} lower than {b}."
+      }
+    }
+  ],
+  "tpl_blk_tracts": "{n} tracts",
+  "tpl_blk_trend_aria": "{name}: {unit} each year, {from} to {to}.",
+  "tpl_blk_trend_cap": "{unit}, each year",
+  "tpl_blk_trend_cap_city": "Line: here · dashed: the city, scaled to match",
   "tpl_building_boro_1": "Manhattan",
   "tpl_building_boro_2": "Bronx",
   "tpl_building_boro_3": "Brooklyn",
@@ -4775,6 +5013,32 @@
   "tpl_compare_times": "{hi} has about {times} times {lo}'s rate of {words} per {per}",
   "tpl_compare_within": "on {on} they are within a quarter of each other",
   "tpl_compare_within_default": "crime, housing-code violations and rats",
+  "tpl_corr": [
+    {
+      "declarations": [
+        "input w",
+        "input r"
+      ],
+      "selectors": [
+        "w"
+      ],
+      "match": {
+        "w=none": "no clear link, {r}",
+        "w=weak_pos": "weak positive, {r}",
+        "w=weak_neg": "weak negative, {r}",
+        "w=mod_pos": "moderate positive, {r}",
+        "w=mod_neg": "moderate negative, {r}",
+        "w=strong_pos": "strong positive, {r}",
+        "w=strong_neg": "strong negative, {r}",
+        "w=vstrong_pos": "very strong positive, {r}",
+        "w=*": "very strong negative, {r}"
+      }
+    }
+  ],
+  "tpl_fact_felony": "serious crimes reported",
+  "tpl_fact_hpd": "housing-code violations",
+  "tpl_fact_rats": "inspections that found rats",
+  "tpl_fact_shootings": "shootings",
   "tpl_help_call_ahead": "{state} · call ahead",
   "tpl_help_heat_only": "{state} · heat emergencies only",
   "tpl_help_other": "Other",

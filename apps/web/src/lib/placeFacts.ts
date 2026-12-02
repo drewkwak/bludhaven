@@ -9,6 +9,7 @@ import { eventFrame } from "./eventFrame";
 import { ratesPer, type Per, type RateRow } from "./rates";
 import { CubeFlag, NO_VALUE } from "@bludhaven/schema";
 import { RATS_AND_OTHER } from "./placeVerdict";
+import { m } from "../paraglide/messages.js";
 
 export interface FactSpec {
   dataset: string;
@@ -21,10 +22,10 @@ export interface FactSpec {
 
 /** The renter's measures, in the order a comparison shows them after rent. */
 export const RENTER_FACTS: readonly FactSpec[] = [
-  { dataset: "nypd", cat: "felony", words: "serious crimes reported", per: "residents" },
-  { dataset: "shootings", words: "shootings", per: "residents" },
-  { dataset: "hpd", words: "housing-code violations", per: "homes" },
-  { dataset: "rodents", cat: "failed-for-rat-activity", also: [RATS_AND_OTHER], words: "inspections that found rats", per: "residents" },
+  { dataset: "nypd", cat: "felony", get words() { return m.tpl_fact_felony(); }, per: "residents" },
+  { dataset: "shootings", get words() { return m.tpl_fact_shootings(); }, per: "residents" },
+  { dataset: "hpd", get words() { return m.tpl_fact_hpd(); }, per: "homes" },
+  { dataset: "rodents", cat: "failed-for-rat-activity", also: [RATS_AND_OTHER], get words() { return m.tpl_fact_rats(); }, per: "residents" },
 ];
 
 export const factKey = (f: Pick<FactSpec, "dataset" | "cat">) => (f.cat ? `${f.dataset}.${f.cat}` : f.dataset);

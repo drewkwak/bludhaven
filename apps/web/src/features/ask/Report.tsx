@@ -11,6 +11,7 @@ import { useAsync, type Places } from "../../lib/data";
 import { valuesFor } from "../../lib/ask";
 import { byKey, recordStep, setPresent, useCase } from "../../lib/casefile";
 import type { Nav } from "../shell/Workspace";
+import { m } from "../../paraglide/messages.js";
 
 type Report = NonNullable<AskAnswer["report"]>;
 
@@ -38,15 +39,15 @@ export function ReportView({ report, how, boot, places, search, nav }: {
               <span {...stylex.props(s.n)}>{i + 1}</span>
               <span>
                 <span {...stylex.props(s.title)}>{x.title}</span>
-                <span {...stylex.props(s.h)}>{values ? fillHeadline(x.headline, values[i] ?? {}) : "Working out the numbers…"}</span>
+                <span {...stylex.props(s.h)}>{values ? fillHeadline(x.headline, values[i] ?? {}) : m.tpl_ask_report_working()}</span>
               </span>
             </button>
           </li>
         ))}
       </ol>
       <div {...stylex.props(s.actions)}>
-        <button type="button" onClick={openCase} {...stylex.props(s.btn)}>Open as case</button>
-        <button type="button" onClick={() => setPresent(openCase())} {...stylex.props(s.btn)}>Present</button>
+        <button type="button" onClick={openCase} {...stylex.props(s.btn)}>{m.tpl_ask_report_case()}</button>
+        <button type="button" onClick={() => setPresent(openCase())} {...stylex.props(s.btn)}>{m.tpl_ask_report_present()}</button>
       </div>
     </div>
   );
