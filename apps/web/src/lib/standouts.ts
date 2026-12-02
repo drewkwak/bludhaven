@@ -1,10 +1,11 @@
 // Worth knowing (ADR 0018): a place's standouts, read from its small nightly file, and the sentence
 // each one is shown as. The numbers come from the file; the words from this template, never a model.
 import { STANDOUT_BAR, STANDOUT_SHOWN, isStandoutArea, type RootManifest, type DatasetManifest, type Standout, type StandoutArea, type StandoutBlock, type StandoutLevel } from "@bludhaven/schema";
-import { indexEntry } from "@bludhaven/catalog";
+import { indexEntry, LAYER_INFO } from "@bludhaven/catalog";
 import { m } from "../paraglide/messages.js";
 import { loadManifest } from "./data";
-import { intlLocale } from "./i18n";
+import { getLocale, intlLocale } from "./i18n";
+import { catName } from "./catNames";
 import { pubJson } from "./pub";
 
 /** The places a level counts, in the plural: "tracts", "neighborhoods", "ZIP codes". */
@@ -55,11 +56,17 @@ const times = (r: number) => (r >= 10 ? num(Math.round(r)) : r.toFixed(1).replac
 const rate = (r: number) => (r < 10 ? r.toFixed(1) : num(Math.round(r)));
 
 /** "noise (311 service requests)": a category first, its dataset after, lower case unless it starts with an acronym. */
-export function measureWords(label: string): string {
+export function measureWords(label: string, measure?: string): string {
   // The dataset first, its category after: "NYPD complaints (felony)", not "felony (NYPD complaints)",
   // which read as "the highest rate of felony" (place audit, cause O).
   const i = label.indexOf(": ");
-  const w = i < 0 ? label : `${label.slice(0, i)} (${label.slice(i + 2)})`;
+  let [name, cat] = i < 0 ? [label, ""] : [label.slice(0, i), label.slice(i + 2)];
+  // The label is published in English; another language names the dataset and category itself.
+  if (measure && getLocale() !== "en") {
+    name = LAYER_INFO[measure.split(".")[0] as keyof typeof LAYER_INFO]?.name ?? name;
+    if (cat) cat = catName(cat[0]!.toUpperCase() + cat.slice(1), getLocale()).toLowerCase();
+  }
+  const w = cat ? `${name} (${cat})` : name;
   return /^[A-Z][a-z]/.test(w) ? w[0]!.toLowerCase() + w.slice(1) : w;
 }
 
@@ -71,7 +78,7 @@ const boroOf = (boro: string) => m.tpl_standout_boro_of({ boro });
  * times the borough's rate it runs, and how far into the city's places it sits.
  */
 export function standoutSentence(s: Standout, level: StandoutLevel): string {
-  const v = { what: measureWords(s.label), boro: boroOf(s.borough), of: s.of, many: MANY[level]() };
+  const v = { what: measureWords(s.label, s.m), boro: boroOf(s.borough), of: s.of, many: MANY[level]() };
   if (s.dir === -1) return m.tpl_standout_fewest({ ...v, times: times(1 / Math.max(s.ratio, 0.01)) });
   if (s.rank <= 5) return m.tpl_standout_rank({ ...v, rank: String(s.rank), times: times(s.ratio) });
   return m.tpl_standout_times({ ...v, times: times(s.ratio), pct: Math.floor(s.pct) });
@@ -93,7 +100,7 @@ export function peerWords(peer: NonNullable<Standout["peer"]>): string {
  * many times their rate it runs. The building is always "this building": the page names it.
  */
 export function lotStandoutSentence(s: Standout): string {
-  const what = measureWords(s.label);
+  const what = measureWords(s.label, s.m);
   const like = s.peer ? m.tpl_standout_like_peer({ boro: s.borough, peer: peerWords(s.peer) }) : m.tpl_standout_like({ boro: s.borough });
   if (s.rank <= 5) return m.tpl_standout_lot_rank({ rank: String(s.rank), what, of: num(s.of), like, times: times(s.ratio) });
   return m.tpl_standout_lot_times({ times: times(s.ratio), what, like, pct: Math.floor(s.pct) });

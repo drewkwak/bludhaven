@@ -15,13 +15,14 @@ import type { RentSeries } from "./types";
 const W = 600, H = 160, PAD_T = 10, PAD_B = 22, PAD_R = 4;
 const DASH = { parent: "5 3", typical: "1.5 3" } as const;
 
-export function RentBand({ rent, label = m.bld_this_place() }: { rent: RentSeries; label?: string }) {
+/** `typical` names the typical-place line in the page's language (the series carries it in English). */
+export function RentBand({ rent, label = m.bld_this_place(), typical }: { rent: RentSeries; label?: string; typical?: string }) {
   const pts = rent.points.filter((p) => p.year >= 2009);
   const have = pts.filter((p) => p.v != null);
   const [cur, setCur] = useState<number | null>(null);
   if (have.length < 2) return null;
   const idx = new Map(rent.points.map((p, i) => [p.year, i]));
-  const refs = (rent.compare ?? []).map((c) => ({ ...c, at: (y: number) => c.values[idx.get(y) ?? -1] ?? null }));
+  const refs = (rent.compare ?? []).map((c) => ({ ...c, label: c.key === "typical" && typical ? typical : c.label, at: (y: number) => c.values[idx.get(y) ?? -1] ?? null }));
   const refVals = refs.flatMap((r) => pts.map((p) => r.at(p.year))).filter((v): v is number => v != null);
   // Rent is never below $0, whatever the margin says (a 70-resident tract's band ran to −$5,000).
   const low = (p: { v: number | null; m?: number | null }) => Math.max(0, p.v! - (p.m ?? 0));
