@@ -13,6 +13,7 @@ import { decodeTransit, DETOUR, nearestStations, NO_PATH, routesOf, type Transit
 import { Answer, s } from "./Answer";
 import { titleCase } from "./failing";
 import { useAnswerMap } from "../../lib/answerPaint";
+import { m as msg } from "../../paraglide/messages.js";
 
 /** A walk this many minutes or shorter is "within reach on foot". */
 const WALK_MIN = 10;
@@ -39,9 +40,9 @@ export function NearestSubway({ bbl, q, boot, ask }: { bbl: string; q?: string; 
     const s0 = typeof st === "string" || typeof st === "number" ? idx.stations[String(st)] : undefined;
     const entrance = s0 && typeof stm === "number" ? { name: s0[0], routes: s0[1].split(" ").filter(Boolean), m: stm } : null;
     const lot = block?.lots[bbl];
-    return { entrance, address: askedBuilding(q) ?? (lot?.a ? titleCase(lot.a) : `lot ${formatBbl(bbl)}`), at: lot?.lon != null && lot.lat != null ? ([lot.lon, lot.lat] as [number, number]) : null };
+    return { entrance, address: askedBuilding(q) ?? (lot?.a ? titleCase(lot.a) : msg.pl2_ns_lot({ bbl: formatBbl(bbl) })), at: lot?.lon != null && lot.lat != null ? ([lot.lon, lot.lat] as [number, number]) : null };
   }, [bbl]).data;
-  useAnswerMap(d?.at ? { kind: "points", points: [[d.at[0], d.at[1], 1]], title: `Nearest subway: ${d.address}`, unit: "ringed on the map" } : null, [d]);
+  useAnswerMap(d?.at ? { kind: "points", points: [[d.at[0], d.at[1], 1]], title: msg.pl2_ns_map_title({ address: d.address }), unit: msg.pl2_ns_map_unit() } : null, [d]);
   // Stations on foot and the half-hour reach, from the transit set, after the nearest entrance is on screen.
   const t = useAsync(async () => {
     if (!d?.at) return null;
@@ -63,14 +64,14 @@ export function NearestSubway({ bbl, q, boot, ask }: { bbl: string; q?: string; 
   const e = d?.entrance;
   return (
     <Answer
-      label="Nearest subway"
-      kick="Records · MTA subway entrances and schedule · this building"
-      headline={d ? (e ? <>The nearest subway entrance is {count(Math.round(e.m))} m from {d.address}, about {walkMin(e.m)} {walkMin(e.m) === 1 ? "minute" : "minutes"} on foot: {titleCase(e.name)}{e.routes.length ? `, the ${e.routes.join(" ")}` : ""}.</> : <>No subway entrance is within reach of {d.address} in the data.</>) : "The nearest subway"}
-      lede={d === undefined ? "Reading the subway entrances near this lot…" : d === null ? "Subway entrances aren't published yet."
-        : t ? <>{count(t.near.length)} {t.near.length === 1 ? "station is" : "stations are"} within a {WALK_MIN}-minute walk{t.lines.length ? `, serving the ${t.lines.join(" ")}` : ""}. Weekday mornings, {count(t.reach)} of {count(t.total)} stations within {REACH_MIN} min.</>
-        : "To the nearest open entrance. Daytime lines."}
-      note={d ? `Walk: ${DETOUR}× straight line at ${WALK_M_PER_MIN} m/min.${t ? " Reach: MTA weekday 7–10 am schedule, walk and wait included." : ""}` : undefined}
-      next={ask ? [{ label: "Cheapest neighborhoods near Midtown", go: () => ask("cheapest neighborhoods near Midtown with low crime") }, { label: "How noisy is this block at night?", go: () => ask("how noisy is this block at night") }] : undefined}
+      label={msg.pl2_ns_label()}
+      kick={msg.pl2_ns_kick()}
+      headline={d ? (e ? msg.pl2_ns_headline({ m: count(Math.round(e.m)), address: d.address, count: walkMin(e.m), min: String(walkMin(e.m)), station: titleCase(e.name), lines: e.routes.length ? "yes" : "no", routes: e.routes.join(" ") }) : msg.pl2_ns_none({ address: d.address })) : msg.pl2_ns_title()}
+      lede={d === undefined ? msg.pl2_ns_reading() : d === null ? msg.pl2_ns_unpublished()
+        : t ? `${msg.pl2_ns_near({ count: t.near.length, n: count(t.near.length), walk: String(WALK_MIN), lines: t.lines.length ? "yes" : "no", routes: t.lines.join(" ") })} ${msg.pl2_ns_reach({ reach: count(t.reach), total: count(t.total), min: String(REACH_MIN) })}`
+        : msg.pl2_ns_lede()}
+      note={d ? [msg.pl2_ns_walk_note({ detour: String(DETOUR), speed: String(WALK_M_PER_MIN) }), ...(t ? [msg.pl2_ns_reach_note()] : [])].join(" ") : undefined}
+      next={ask ? [{ label: msg.pl2_ns_next_cheap(), go: () => ask("cheapest neighborhoods near Midtown with low crime") }, { label: msg.pl2_ns_next_noise(), go: () => ask("how noisy is this block at night") }] : undefined}
     >
       {t?.near.length ? (
         <ol {...stylex.props(s.rows)}>

@@ -12,12 +12,14 @@ import type { Nav } from "../shell/Workspace";
 import { Answer, Rail, s } from "./Answer";
 import { WorthKnowing } from "./WorthKnowing";
 import { lowerName } from "../../lib/lowerName";
+import { m as msg } from "../../paraglide/messages.js";
 
 const SHOWN = 12;
 const COLS = "20px minmax(0,1fr) 112px";
 const KINDS = 5;
 const KCOLS = "minmax(0,1fr) 88px";
 const st = stylex.create({ h: { margin: "14px 0 4px" } });
+const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
 export function Response311({ cat, boot, places, nav, ask }: { cat?: string; boot: Boot; places: Places | undefined; nav: Nav; ask?: (q: string) => void }) {
   const d = useAsync(async () => {
@@ -47,17 +49,17 @@ export function Response311({ cat, boot, places, nav, ask }: { cat?: string; boo
   const shown = d?.rows.slice(0, SHOWN) ?? [];
   const name = (id: string) => places?.nta[id]?.[0] ?? id;
   const go = (id: string) => nav({ layers: ["311x" as LayerId, "boro"], sel: [`nta:${id}`], level: "nta", rank: undefined, steps: [], cat, query: undefined }, { push: true });
-  const what = d?.label ? `${lowerName(d.label)} requests` : "311 requests";
+  const what = d?.label ? msg.pl2_r311_what_cat({ label: lowerName(d.label) }) : msg.pl2_r311_what();
   const top = shown[0];
   return (
     <Answer
-      label="311 response times"
-      kick={`Rank · 311 days to close · neighborhoods${d ? ` · ${d.year}` : ""}`}
-      headline={top && d ? <>{what[0]!.toUpperCase() + what.slice(1)} take longest to close in {name(top.id)}: {top.days.toFixed(1)} days on average{d.city != null ? `, against ${d.city} across the city` : ""}.</> : `Where ${what} take longest to close`}
-      lede={d === undefined ? "Reading 311 requests…" : d === null ? "Time to close isn't published for 311 yet."
-        : `Average days to close, ${d.year}. Under 200 closed requests: excluded. Notch: median.`}
-      note={d ? "Closed means marked done, not fixed. Open requests aren't counted." : undefined}
-      next={d && ask ? (cat ? [{ label: "Every kind of request", go: () => ask("where do 311 complaints go unanswered longest") }] : d.kinds.slice(0, 3).map((k) => ({ label: `${k.label} only`, go: () => ask(`where do ${lowerName(k.label)} requests take longest to close`) }))) : undefined}
+      label={msg.pl2_r311_label()}
+      kick={d ? msg.pl2_r311_kick_year({ year: String(d.year) }) : msg.pl2_r311_kick()}
+      headline={top && d ? cap(msg.pl2_r311_headline({ what, name: name(top.id), days: top.days.toFixed(1), vsCity: d.city != null ? "yes" : "no", city: String(d.city ?? "") })) : msg.pl2_r311_title({ what })}
+      lede={d === undefined ? msg.pl2_r311_reading() : d === null ? msg.pl2_r311_unpublished()
+        : msg.pl2_r311_lede({ year: String(d.year) })}
+      note={d ? msg.pl2_r311_note() : undefined}
+      next={d && ask ? (cat ? [{ label: msg.pl2_r311_every(), go: () => ask("where do 311 complaints go unanswered longest") }] : d.kinds.slice(0, 3).map((k) => ({ label: msg.pl2_r311_only({ label: k.label }), go: () => ask(`where do ${lowerName(k.label)} requests take longest to close`) }))) : undefined}
     >
       {shown.length && d ? (
         <>
@@ -68,11 +70,11 @@ export function Response311({ cat, boot, places, nav, ask }: { cat?: string; boo
                   <span {...stylex.props(s.n)}>{i + 1}</span>
                   <span {...stylex.props(s.who)}>
                     <span {...stylex.props(s.name, i === 0 && s.strong)}>{name(r.id)}</span>
-                    <span {...stylex.props(s.sub)}>{count(r.closed)} requests closed</span>
+                    <span {...stylex.props(s.sub)}>{msg.pl2_r311_closed_requests({ count: r.closed, n: count(r.closed) })}</span>
                   </span>
                   <span {...stylex.props(s.cell)}>
-                    <span {...stylex.props(s.val, i === 0 && s.strong)}>{r.days.toFixed(1)} days</span>
-                    <Rail scale={d.scale} value={r.days} strong={i === 0} title={`${r.days.toFixed(1)} days on average to close`} />
+                    <span {...stylex.props(s.val, i === 0 && s.strong)}>{msg.pl2_r311_days({ days: r.days.toFixed(1) })}</span>
+                    <Rail scale={d.scale} value={r.days} strong={i === 0} title={msg.pl2_r311_rail({ days: r.days.toFixed(1) })} />
                   </span>
                 </button>
               </li>
@@ -80,20 +82,20 @@ export function Response311({ cat, boot, places, nav, ask }: { cat?: string; boo
           </ol>
           {d.kinds.length ? (
             <>
-              <p {...stylex.props(s.kick, st.h)}>Slowest kinds of request, citywide</p>
+              <p {...stylex.props(s.kick, st.h)}>{msg.pl2_r311_kinds()}</p>
               <ol {...stylex.props(s.rows)}>
                 {d.kinds.slice(0, KINDS).map((k) => (
                   <li key={k.key}>
                     <button type="button" onClick={() => ask?.(`where do ${lowerName(k.label)} requests take longest to close`)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: KCOLS }}>
-                      <span {...stylex.props(s.who)}><span {...stylex.props(s.name)}>{k.label}</span><span {...stylex.props(s.sub)}>{count(k.closed)} closed</span></span>
-                      <span {...stylex.props(s.cell)}><span {...stylex.props(s.val)}>{k.days.toFixed(1)} days</span></span>
+                      <span {...stylex.props(s.who)}><span {...stylex.props(s.name)}>{k.label}</span><span {...stylex.props(s.sub)}>{msg.pl2_r311_closed({ count: k.closed, n: count(k.closed) })}</span></span>
+                      <span {...stylex.props(s.cell)}><span {...stylex.props(s.val)}>{msg.pl2_r311_days({ days: k.days.toFixed(1) })}</span></span>
                     </button>
                   </li>
                 ))}
               </ol>
             </>
           ) : null}
-          {top ? <WorthKnowing level="nta" id={top.id} name={name(top.id)} boot={boot} nav={nav} lead={`Also true of ${name(top.id)}:`} /> : null}
+          {top ? <WorthKnowing level="nta" id={top.id} name={name(top.id)} boot={boot} nav={nav} lead={msg.pl2_also_true_of({ name: name(top.id) })} /> : null}
         </>
       ) : null}
     </Answer>

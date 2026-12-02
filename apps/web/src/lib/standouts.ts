@@ -2,10 +2,13 @@
 // each one is shown as. The numbers come from the file; the words from this template, never a model.
 import { STANDOUT_BAR, STANDOUT_SHOWN, isStandoutArea, type RootManifest, type DatasetManifest, type Standout, type StandoutArea, type StandoutBlock, type StandoutLevel } from "@bludhaven/schema";
 import { indexEntry } from "@bludhaven/catalog";
+import { m } from "../paraglide/messages.js";
 import { loadManifest } from "./data";
+import { intlLocale } from "./i18n";
 import { pubJson } from "./pub";
 
-const KIND: Record<StandoutLevel, [one: string, many: string]> = { tract: ["tract", "tracts"], nta: ["neighborhood", "neighborhoods"], zip: ["ZIP code", "ZIP codes"] };
+/** The places a level counts, in the plural: "tracts", "neighborhoods", "ZIP codes". */
+const MANY: Record<StandoutLevel, () => string> = { tract: () => m.tpl_standout_many_tract(), nta: () => m.tpl_standout_many_nta(), zip: () => m.tpl_standout_many_zip() };
 
 /** A place's standouts file, or null when the dataset isn't published or the place has none. */
 export async function loadStandouts(root: RootManifest, inline: Record<string, DatasetManifest>, level: StandoutLevel, id: string): Promise<StandoutArea | null> {
@@ -47,8 +50,9 @@ const live = (m: string | undefined) => !indexEntry(String(m ?? "").split(".")[0
 export const shownOf = (a: StandoutArea | null | undefined, skip: ReadonlySet<string> = new Set(), k = STANDOUT_SHOWN): Standout[] =>
   (a?.items ?? []).filter((s) => s.score >= STANDOUT_BAR && !skip.has(s.m) && live(s.m) && readable(s.label)).slice(0, k);
 
-const ORD = ["", "", "second ", "third ", "fourth ", "fifth "];
-const times = (r: number) => (r >= 10 ? Math.round(r).toLocaleString("en-US") : r.toFixed(1).replace(/\.0$/, ""));
+const num = (n: number) => n.toLocaleString(intlLocale());
+const times = (r: number) => (r >= 10 ? num(Math.round(r)) : r.toFixed(1).replace(/\.0$/, ""));
+const rate = (r: number) => (r < 10 ? r.toFixed(1) : num(Math.round(r)));
 
 /** "noise (311 service requests)": a category first, its dataset after, lower case unless it starts with an acronym. */
 export function measureWords(label: string): string {
@@ -59,30 +63,28 @@ export function measureWords(label: string): string {
   return /^[A-Z][a-z]/.test(w) ? w[0]!.toLowerCase() + w.slice(1) : w;
 }
 
-/** "the Bronx's", "Brooklyn's". */
-const boroOf = (b: string) => `${b === "Bronx" ? "the Bronx" : b}'s`;
+/** "the Bronx's", "Brooklyn's"; Spanish "del Bronx", "de Brooklyn". */
+const boroOf = (boro: string) => m.tpl_standout_boro_of({ boro });
 
 /**
  * The standout as one sentence: its rank in the borough when it is near the top, else how many
  * times the borough's rate it runs, and how far into the city's places it sits.
  */
 export function standoutSentence(s: Standout, level: StandoutLevel): string {
-  const [, many] = KIND[level];
-  const what = measureWords(s.label);
-  if (s.dir === -1) return `Among the fewest ${what} per home of ${boroOf(s.borough)} ${s.of} ${many}: ${times(1 / Math.max(s.ratio, 0.01))} times below the borough's rate.`;
-  if (s.rank <= 5) return `The ${ORD[s.rank] ?? ""}highest rate of ${what} of ${boroOf(s.borough)} ${s.of} ${many}, ${times(s.ratio)} times the borough's.`;
-  return `${times(s.ratio)} times ${boroOf(s.borough)} rate of ${what}, higher than ${Math.floor(s.pct)}% of ${many} in the city.`;
+  const v = { what: measureWords(s.label), boro: boroOf(s.borough), of: s.of, many: MANY[level]() };
+  if (s.dir === -1) return m.tpl_standout_fewest({ ...v, times: times(1 / Math.max(s.ratio, 0.01)) });
+  if (s.rank <= 5) return m.tpl_standout_rank({ ...v, rank: String(s.rank), times: times(s.ratio) });
+  return m.tpl_standout_times({ ...v, times: times(s.ratio), pct: Math.floor(s.pct) });
 }
 
 /** The numbers under the sentence: count, year and rate per 1,000 homes against the borough's. */
-export const standoutFacts = (s: Standout) =>
-  `${s.n.toLocaleString("en-US")} in ${s.year} · ${s.rate < 10 ? s.rate.toFixed(1) : Math.round(s.rate).toLocaleString("en-US")} per 1,000 homes, borough ${s.peer_rate < 10 ? s.peer_rate.toFixed(1) : Math.round(s.peer_rate).toLocaleString("en-US")}`;
+export const standoutFacts = (s: Standout) => m.tpl_standout_facts({ n: num(s.n), year: s.year, rate: rate(s.rate), peer: rate(s.peer_rate) });
 
 /** A lot's peers in words: "20 to 49 homes, built before 1940" (ADR 0020). */
 export function peerWords(peer: NonNullable<Standout["peer"]>): string {
   const [lo, hi] = peer.homes, [from, to] = peer.built;
-  const size = hi == null ? `${lo} or more homes` : `${lo} to ${hi} homes`;
-  const age = from == null && to == null ? null : from == null ? `built before ${to! + 1}` : to == null ? `built ${from} or later` : `built ${from} to ${to}`;
+  const size = hi == null ? m.tpl_standout_size_open({ lo }) : m.tpl_standout_size_band({ lo, hi });
+  const age = from == null && to == null ? null : from == null ? m.tpl_standout_built_before({ year: to! + 1 }) : to == null ? m.tpl_standout_built_since({ year: from }) : m.tpl_standout_built_between({ from, to });
   return age ? `${size}, ${age}` : size;
 }
 
@@ -92,14 +94,13 @@ export function peerWords(peer: NonNullable<Standout["peer"]>): string {
  */
 export function lotStandoutSentence(s: Standout): string {
   const what = measureWords(s.label);
-  const like = s.peer ? `${s.borough} buildings with ${peerWords(s.peer)}` : `${s.borough} buildings like it`;
-  if (s.rank <= 5) return `The ${ORD[s.rank] ?? ""}highest rate of ${what} of ${s.of.toLocaleString("en-US")} ${like}, ${times(s.ratio)} times theirs.`;
-  return `${times(s.ratio)} times the rate of ${what} of ${like}, higher than ${Math.floor(s.pct)}% of the city's buildings.`;
+  const like = s.peer ? m.tpl_standout_like_peer({ boro: s.borough, peer: peerWords(s.peer) }) : m.tpl_standout_like({ boro: s.borough });
+  if (s.rank <= 5) return m.tpl_standout_lot_rank({ rank: String(s.rank), what, of: num(s.of), like, times: times(s.ratio) });
+  return m.tpl_standout_lot_times({ times: times(s.ratio), what, like, pct: Math.floor(s.pct) });
 }
 
 /** The numbers under a lot's sentence. */
-export const lotStandoutFacts = (s: Standout) =>
-  `${s.n.toLocaleString("en-US")} in ${s.year} · ${s.rate < 10 ? s.rate.toFixed(1) : Math.round(s.rate).toLocaleString("en-US")} per 1,000 homes, buildings like it ${s.peer_rate < 10 ? s.peer_rate.toFixed(1) : Math.round(s.peer_rate).toLocaleString("en-US")}`;
+export const lotStandoutFacts = (s: Standout) => m.tpl_standout_lot_facts({ n: num(s.n), year: s.year, rate: rate(s.rate), peer: rate(s.peer_rate) });
 
 /** What a building page shows from its block's file: what clears the bar, strongest first. */
 export const lotShown = (b: StandoutBlock | null | undefined, bbl: string, k = STANDOUT_SHOWN): Standout[] =>

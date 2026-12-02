@@ -12,8 +12,11 @@ import { pubJson } from "../../lib/pub";
 import { BootContext } from "../timeline/events";
 import { FAIL, failing, joinPath, titleCase, toRestaurant, worstFirst, type RestaurantsIndex } from "./failing";
 import { RestaurantReport } from "./RestaurantReport";
+import { m as msg } from "../../paraglide/messages.js";
 
 const SHOWN = 6;
+/** Stands in for a value that is set in bold, so the sentence stays one message and splits around it. */
+const MARK = "\u0001";
 
 export function Restaurants({ id, level, places }: { id: string; level: "tract" | "nta" | "zip"; places: Places | undefined }) {
   const boot = useContext(BootContext);
@@ -39,11 +42,11 @@ export function Restaurants({ id, level, places }: { id: string; level: "tract" 
   const shown = all ? bad : bad.slice(0, SHOWN);
   return (
     <div {...stylex.props(s.wrap)}>
-      <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.title)}>Failing restaurants</span><span>latest inspection</span></h3>
+      <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.title)}>{msg.pl2_rest_title()}</span><span>{msg.pl2_rest_latest()}</span></h3>
       <p {...stylex.props(s.lede)}>
         {bad.length
-          ? <><b {...stylex.props(s.b)}>{count(bad.length)}</b> of {count(total)} restaurants here are failing on their latest inspection.</>
-          : <>None of the {count(total)} restaurants here is failing on its latest inspection.</>}
+          ? (([a, b]) => <>{a}<b {...stylex.props(s.b)}>{count(bad.length)}</b>{b}</>)(msg.pl2_rest_failing({ count: bad.length, n: MARK, total: count(total) }).split(MARK))
+          : msg.pl2_rest_none({ total: count(total) })}
       </p>
       {shown.length ? (
         <ul {...stylex.props(s.list)}>
@@ -57,7 +60,7 @@ export function Restaurants({ id, level, places }: { id: string; level: "tract" 
                     <span {...stylex.props(s.name)}>{titleCase(r.name)}</span>
                     <span {...stylex.props(s.sub)}>{[r.address && titleCase(r.address), r.cuisine].filter(Boolean).join(" · ")}</span>
                   </span>
-                  <span {...stylex.props(s.score)}>{r.failed & FAIL.closed ? <span {...stylex.props(s.closed)}>Closed</span> : r.score != null ? <>{r.score}<span {...stylex.props(s.pts)}> pts</span></> : null}</span>
+                  <span {...stylex.props(s.score)}>{r.failed & FAIL.closed ? <span {...stylex.props(s.closed)}>{msg.pl2_rest_closed()}</span> : r.score != null ? <>{r.score}<span {...stylex.props(s.pts)}>{msg.pl2_rest_pts()}</span></> : null}</span>
                 </button>
                 {isOpen ? <RestaurantReport r={r} violations={st.violations} full={!!boot?.root.datasets.businesses} /> : null}
               </li>
@@ -66,9 +69,9 @@ export function Restaurants({ id, level, places }: { id: string; level: "tract" 
         </ul>
       ) : null}
       {bad.length > SHOWN ? (
-        <button type="button" onClick={() => setAll(!all)} {...stylex.props(s.more)}>{all ? "Show fewer" : `Show all ${count(bad.length)}`}</button>
+        <button type="button" onClick={() => setAll(!all)} {...stylex.props(s.more)}>{all ? msg.pl2_show_fewer() : msg.pl2_show_all({ n: count(bad.length) })}</button>
       ) : null}
-      <p {...stylex.props(s.mth)}>Failing means closed by the Health Department, a latest grade of C, or a latest score of 28 or more (lower scores are better; under 14 is an A). Open one for its violations.</p>
+      <p {...stylex.props(s.mth)}>{msg.pl2_rest_method()}</p>
     </div>
   );
 }

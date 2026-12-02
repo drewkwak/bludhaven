@@ -11,7 +11,6 @@ import {
   monthOf,
   perYear,
   placeOf,
-  WORDS,
   type Violence as Kind,
   type ViolenceFile,
 } from "../../lib/crime";
@@ -21,6 +20,7 @@ import { ntasOf, placeName } from "./CrimeKinds";
 import { useAnswerMap, useMarkRow } from "../../lib/answerPaint";
 import { AnswerMarks } from "../../lib/answerMap";
 import { useContext, useEffect, useState } from "react";
+import { m as msg } from "../../paraglide/messages.js";
 
 const SHOWN = 12;
 const COLS = "20px minmax(0,1fr) auto";
@@ -50,7 +50,7 @@ export function Violence({
 }) {
   const ntas = ntasOf(at, places);
   const name = placeName(at, places);
-  const w = WORDS[t];
+  const title = msg.pl2_vi_title({ t });
   const d = useAsync(() => violenceIn(boot, t, ntas), [t, ntas?.join()]).data;
   const top = d?.rows[0];
   const last = top?.m.slice(0, 4);
@@ -62,8 +62,8 @@ export function Violence({
   useAnswerMap(d && marked.length ? {
     kind: "marks",
     marks: marked.map((r) => ({ lon: r.x, lat: r.y })),
-    title: w.title,
-    unit: `${count(marked.length)}${marked.length < d.rows.length ? ` most recent of ${count(d.rows.length)}` : ""} in ${name} since ${d.from}`,
+    title,
+    unit: msg.pl2_vi_map_unit({ subset: marked.length < d.rows.length ? "yes" : "no", n: count(marked.length), total: count(d.rows.length), name, from: String(d.from) }),
   } : null, [d, name]);
   const mk = useMarkRow();
   const picked = useContext(AnswerMarks).picked;
@@ -73,58 +73,42 @@ export function Violence({
   const listed = d ? (all ? marked : d.rows.slice(0, SHOWN)) : [];
   return (
     <Answer
-      label={`${w.title} in ${name}`}
-      kick={`Records · ${w.many} NYPD recorded · ${name}`}
+      label={msg.pl2_vi_label({ t, name })}
+      kick={msg.pl2_vi_kick({ t, name })}
       headline={
-        d && top ? (
-          <>
-            {count(d.rows.length)} {d.rows.length === 1 ? `${w.one} was` : `${w.many} were`} recorded in {name} since{" "}
-            {d.from}; the most recent in {monthOf(top.m)}, {placeOf(top).toLowerCase()}.
-          </>
-        ) : d ? (
-          <>
-            No {w.one} was recorded in {name} since {d.from}.
-          </>
-        ) : (
-          `${w.title} in ${name}`
-        )
+        d && top
+          ? msg.pl2_vi_headline({ t, count: d.rows.length, n: count(d.rows.length), name, from: String(d.from), month: monthOf(top.m), place: placeOf(top).toLowerCase() })
+          : d
+            ? msg.pl2_vi_none({ t, name, from: String(d.from) })
+            : msg.pl2_vi_label({ t, name })
       }
       lede={
-        d === undefined ? (
-          `Reading NYPD's ${w.one} locations…`
-        ) : d === null ? (
-          `${w.title} by location aren't published yet.`
-        ) : (
-          <>
-            Each numbered dot on the map is one, at the location NYPD publishes. NYPD moves each to the middle of its block or
-            the nearest intersection, so a dot marks the block, not the building.{" "}
-            {years.length
-              ? `By year: ${years.map((y) => `${y.year} ${count(y.n)}`).join(", ")}${Number(last) === new Date().getFullYear() ? " (so far)" : ""}.`
-              : ""}
-          </>
-        )
+        d === undefined
+          ? msg.pl2_vi_reading({ t })
+          : d === null
+            ? msg.pl2_vi_unpublished({ t })
+            : [
+                msg.pl2_vi_lede(),
+                ...(years.length
+                  ? [msg.pl2_vi_by_year({ list: years.map((y) => `${y.year} ${count(y.n)}`).join(", "), partial: Number(last) === new Date().getFullYear() ? "yes" : "no" })]
+                  : []),
+              ].join(" ")
       }
-      note={
-        d
-          ? t === "shooting"
-            ? "NYPD shooting incidents by month. Fatal ones also count as murders."
-            : "Murder and non-negligent manslaughter as NYPD records it, by month."
-          : undefined
-      }
+      note={d ? msg.pl2_vi_note({ t }) : undefined}
       next={
         ask
           ? [
               {
-                label: `Where were the ${WORDS[other].many}?`,
-                go: () => ask(`where did the ${WORDS[other].many} happen in ${name}`),
+                label: msg.pl2_vi_where_other({ t: other }),
+                go: () => ask(`where did the ${other === "murder" ? "murders" : "shootings"} happen in ${name}`),
               },
-              { label: `What kinds of crime in ${name}?`, go: () => ask(`what kinds of crime in ${name}`) },
+              { label: msg.pl2_vi_kinds({ name }), go: () => ask(`what kinds of crime in ${name}`) },
             ]
           : undefined
       }
     >
       {d?.rows.length ? (
-        <ol aria-label={`Most recent ${w.many}`} {...stylex.props(s.rows)}>
+        <ol aria-label={msg.pl2_vi_recent({ t })} {...stylex.props(s.rows)}>
           {listed.map((r, i) => (
             <li key={`${r.m}:${i}`}>
               <button type="button" {...mk.row(i)} {...stylex.props(s.row, s.button, mk.lit === i && s.lit)} style={{ gridTemplateColumns: COLS }}>
@@ -138,10 +122,10 @@ export function Violence({
               {mk.open === i ? (
                 <div {...stylex.props(s.record)}>
                   <p {...stylex.props(s.recordLine)}>
-                    {monthOf(r.m)}{t === "shooting" ? (r.f ? ", fatal" : ", not fatal") : ""}{r.v && r.v > 1 ? `, ${count(r.v)} people shot` : ""}.
+                    {msg.pl2_vi_record({ month: monthOf(r.m), fatal: t === "shooting" ? (r.f ? "yes" : "no") : "none", shot: r.v && r.v > 1 ? "yes" : "no", n: count(r.v ?? 0) })}
                   </p>
                   <p {...stylex.props(s.recordLine)}>
-                    {[placeOf(r), r.nta ? places?.nta[r.nta]?.[0] : undefined, r.pct ? `NYPD precinct ${r.pct}` : undefined, r.tract && places?.tract[r.tract] ? places.tract[r.tract]![0] : undefined].filter(Boolean).join(" · ")}
+                    {[placeOf(r), r.nta ? places?.nta[r.nta]?.[0] : undefined, r.pct ? msg.pl2_vi_precinct({ pct: String(r.pct) }) : undefined, r.tract && places?.tract[r.tract] ? places.tract[r.tract]![0] : undefined].filter(Boolean).join(" · ")}
                   </p>
                 </div>
               ) : null}
@@ -149,7 +133,7 @@ export function Violence({
           ))}
         </ol>
       ) : null}
-      {marked.length > SHOWN ? <button type="button" onClick={() => setAll(!all)} {...stylex.props(s.more)}>{all ? "Show fewer" : `Show all ${count(marked.length)}`}</button> : null}
+      {marked.length > SHOWN ? <button type="button" onClick={() => setAll(!all)} {...stylex.props(s.more)}>{all ? msg.pl2_show_fewer() : msg.pl2_show_all({ n: count(marked.length) })}</button> : null}
     </Answer>
   );
 }

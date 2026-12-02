@@ -1,6 +1,7 @@
 // Alternate side parking: is a car OK on this curb, and until when. Pure: the rules come from the
 // asp set (@bludhaven/schema/asp), the holidays from DOT's published suspension calendar below, and
 // every time is New York wall-clock time whatever the visitor's own clock says.
+import { m } from "../paraglide/messages.js";
 import type { AspRule, AspSide } from "@bludhaven/schema/asp";
 
 /**
@@ -198,18 +199,19 @@ const SHORT_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 /** "8:30 AM", "noon", "midnight". */
 export function clock(min: number): string {
-  if (min === 720) return "noon";
-  if (min === 0 || min === 1440) return "midnight";
+  if (min === 720) return m.tpl_time_noon();
+  if (min === 0 || min === 1440) return m.tpl_time_midnight();
   const h = Math.floor(min / 60) % 24;
-  const m = min % 60;
-  return `${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "AM" : "PM"}`;
+  const mm = min % 60;
+  return `${h % 12 || 12}${mm ? `:${String(mm).padStart(2, "0")}` : ""} ${h < 12 ? "AM" : "PM"}`;
 }
 
 /** "8:30–10 AM", "11:30 AM–1 PM". */
 export function span(start: number, end: number): string {
   const a = clock(start);
   const b = clock(end);
-  const same = start < 720 === end <= 720 && !/noon|midnight/.test(a + b);
+  const named = (x: number) => x === 720 || x === 0 || x === 1440;
+  const same = start < 720 === end <= 720 && !named(start) && !named(end);
   return same ? `${a.replace(/ [AP]M$/, "")}–${b}` : `${a}–${b}`;
 }
 

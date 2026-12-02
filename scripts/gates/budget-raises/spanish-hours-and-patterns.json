@@ -1,0 +1,4 @@
+{
+  "reason": "ADR 0037: the map's open-hours labels (restrooms, free help) and the clock words are now messages in English and Spanish, loaded with the map. Measured / at 303.0 against 302.8 (total 340.4 against 339.3); temporary until the per-locale client split.",
+  "routes": { "/": { "js": 1, "total": 2 } }
+}
