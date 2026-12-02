@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { GOALS, goalsFor, questionFor } from "../src/features/guide/goals";
+import { exampleLabel, exampleOf, GOALS, goalsFor, questionFor } from "../src/features/guide/goals";
 import { sunQuestion } from "../src/lib/askLocal";
 
 describe("guide goals", () => {
@@ -64,4 +64,8 @@ test("Free help: on the start page once the help set is published, asking for ev
   expect(goalsFor({ help: {} }).some((g) => g.id === "help")).toBe(true);
   expect(questionFor("help", "Union Square")).toBe("free help near Union Square");
   expect(questionFor("help", "near me")).toBe("free help near me");
+});
+
+test("each goal's button reads, in English, exactly the question it sends", () => {
+  for (const g of GOALS) expect({ id: g.id, said: exampleLabel(g) }).toEqual({ id: g.id, said: exampleOf(g) });
 });

@@ -1,6 +1,8 @@
 // The guide's goals: each is a sentence with one blank, and the question it sends. The sentences
 // are the ones Ask already answers (a building's verdict, its sunlight, crime against the city, typical rent, a
 // business by name, two places side by side), so a goal never leads to a dead end.
+import { m } from "../../paraglide/messages.js";
+
 export type GoalId = "building" | "park" | "sun" | "safe" | "rent" | "food" | "compare" | "help" | "any";
 
 export interface Goal {
@@ -20,7 +22,7 @@ export interface Goal {
 export const GOALS: Goal[] = [
   {
     id: "building",
-    tab: "A building",
+    get tab() { return m.side_goal_tab_building(); },
     short: "what you might not know",
     before: "What should I know about",
     after: "?",
@@ -31,7 +33,7 @@ export const GOALS: Goal[] = [
   {
     // Street cleaning (ADR 0033): opens the map with every curb colored for right now.
     id: "park",
-    tab: "Parking",
+    get tab() { return m.side_goal_tab_park(); },
     short: "which side, until when",
     before: "Can I park my car at",
     after: "right now?",
@@ -41,7 +43,7 @@ export const GOALS: Goal[] = [
   },
   {
     id: "sun",
-    tab: "Sunlight",
+    get tab() { return m.side_goal_tab_sun(); },
     short: "how much sun it gets",
     before: "How much sun does",
     after: "get?",
@@ -51,7 +53,7 @@ export const GOALS: Goal[] = [
   },
   {
     id: "safe",
-    tab: "Safety",
+    get tab() { return m.side_goal_tab_safe(); },
     short: "crime compared with the city",
     before: "Is",
     after: "safe?",
@@ -61,7 +63,7 @@ export const GOALS: Goal[] = [
   },
   {
     id: "rent",
-    tab: "Rent",
+    get tab() { return m.side_goal_tab_rent(); },
     short: "typical rent",
     before: "What does rent cost in",
     after: "?",
@@ -71,7 +73,7 @@ export const GOALS: Goal[] = [
   },
   {
     id: "food",
-    tab: "A restaurant",
+    get tab() { return m.side_goal_tab_food(); },
     short: "inspection grades",
     before: "Is",
     after: "clean?",
@@ -81,7 +83,7 @@ export const GOALS: Goal[] = [
   },
   {
     id: "compare",
-    tab: "Two places",
+    get tab() { return m.side_goal_tab_compare(); },
     short: "side by side",
     before: "Compare",
     after: "",
@@ -92,7 +94,7 @@ export const GOALS: Goal[] = [
   {
     // Free help (ADR 0035): the Help layer at that place, every kind with its chips.
     id: "help",
-    tab: "Free help",
+    get tab() { return m.side_goal_tab_help(); },
     short: "food, shelter, Wi-Fi nearby",
     before: "Free help near",
     after: "",
@@ -102,7 +104,7 @@ export const GOALS: Goal[] = [
   },
   {
     id: "any",
-    tab: "Anything",
+    get tab() { return m.side_goal_tab_any(); },
     short: "any question about a place",
     before: "",
     after: "",
@@ -133,6 +135,25 @@ export function goalsFor(datasets: Readonly<Record<string, unknown>>): Goal[] {
  */
 const WHOLE_RE = /^(is|are|was|were|am|how|what|whats|what's|where|which|who|whose|why|when|can|could|does|do|did|should|would|will|any|show|find|list|compare|rent|rents|cheapest|safest|best|worst)\b/i;
 export const isWholeQuestion = (blank: string) => WHOLE_RE.test(blank.trim());
+
+/**
+ * A goal's example as the reader sees it on its button, in the page's language. The question sent is
+ * still exampleOf's: the search reader reads English only (ADR 0037), so a Spanish page shows the
+ * example in Spanish and asks it in English.
+ */
+export function exampleLabel(g: Goal): string {
+  switch (g.id) {
+    case "building": return m.side_goal_ex_building();
+    case "park": return m.side_goal_ex_park();
+    case "sun": return m.side_goal_ex_sun();
+    case "safe": return m.side_goal_ex_safe();
+    case "rent": return m.side_goal_ex_rent();
+    case "food": return m.side_goal_ex_food();
+    case "compare": return m.side_goal_ex_compare();
+    case "help": return m.side_goal_ex_help();
+    case "any": return m.side_goal_ex_any();
+  }
+}
 
 /** A goal's example as the whole question it puts in the guide's box: "Is Bushwick safe?". */
 export function exampleOf(g: Goal): string {

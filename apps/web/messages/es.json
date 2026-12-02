@@ -276,6 +276,41 @@
   "side_find_times_many": "muchas ×",
   "side_find_title": "Hallazgos",
   "side_find_usual_line": "Proporción habitual, unos {n} al mes",
+  "side_goal_ex_any": "¿Ratas cerca de 350 5th Ave?",
+  "side_goal_ex_building": "1 Stuyvesant Oval, Manhattan",
+  "side_goal_ex_compare": "Williamsburg vs. Bushwick",
+  "side_goal_ex_food": "¿Está limpio Joe's Pizza, Carmine St?",
+  "side_goal_ex_help": "Ayuda gratis cerca de Union Square",
+  "side_goal_ex_park": "¿Puedo estacionar en 1st Ave & E 17th St ahora mismo?",
+  "side_goal_ex_rent": "¿Cuánto cuesta la renta en Astoria?",
+  "side_goal_ex_safe": "¿Es seguro Bushwick?",
+  "side_goal_ex_sun": "¿Cuánto sol le da a 1 Stuyvesant Oval, Manhattan?",
+  "side_goal_tab_any": "Lo que sea",
+  "side_goal_tab_building": "Un edificio",
+  "side_goal_tab_compare": "Dos lugares",
+  "side_goal_tab_food": "Un restaurante",
+  "side_goal_tab_help": "Ayuda gratis",
+  "side_goal_tab_park": "Estacionamiento",
+  "side_goal_tab_rent": "Renta",
+  "side_goal_tab_safe": "Seguridad",
+  "side_goal_tab_sun": "Luz solar",
+  "side_guide_clear": "Borrar",
+  "side_guide_daily": "A diario",
+  "side_guide_datasets": "{n} bases de datos de la ciudad",
+  "side_guide_examples": "O empieza con un ejemplo",
+  "side_guide_explore": "Explorar los datos",
+  "side_guide_go": "Ver la respuesta",
+  "side_guide_input": "Escribe una dirección, un barrio o un código postal",
+  "side_guide_label": "Empieza aquí",
+  "side_guide_lede": "Consulta cualquier edificio o barrio de Nueva York en los registros de la propia ciudad.",
+  "side_guide_nudge": "Escribe algo primero, o elige un ejemplo abajo.",
+  "side_guide_placeholder": "350 5th Ave, Astoria o 11211",
+  "side_guide_recent": "Recientes en este dispositivo",
+  "side_guide_remove": "Quitar",
+  "side_guide_remove_q": "Quitar {q}",
+  "side_guide_sources": "Fuentes",
+  "side_guide_support": "Apoyo",
+  "side_guide_updated": "Actualizado",
   "side_help_address": "Dirección",
   "side_help_changing": "Cambiador de bebé",
   "side_help_closed_today": "Cerrado hoy",
@@ -306,6 +341,20 @@
   "side_help_wheelchair": "Silla de ruedas",
   "side_hide": "Ocultar",
   "side_loading": "Cargando…",
+  "side_money_chip": "Aporta",
+  "side_money_fee": "Recibimos una comisión si te inscribes.",
+  "side_money_how_ads": "Cómo funcionan los anuncios aquí",
+  "side_money_how_paid": "Cómo se financia",
+  "side_money_ins": "El seguro de inquilino cubre tus cosas si hay un incendio, un robo o una tubería rota, y muchos contratos lo piden.",
+  "side_money_ins_fire": "El seguro de inquilino cubre tus cosas si hay un incendio, un robo o una tubería rota.",
+  "side_money_ins_flood": "El seguro de inquilino cubre incendios, robos y tuberías rotas. No cubre inundaciones; eso es otra póliza.",
+  "side_money_keep_free": "para que el sitio siga gratis. ",
+  "side_money_no_tracking": "Anuncios sin rastreo",
+  "side_money_quote": "Pide una cotización a {name} →",
+  "side_money_sponsor": "Patrocinador",
+  "side_money_sponsor_via": "Patrocinador · {via}",
+  "side_money_sponsored": "Patrocinado",
+  "side_money_support": "Apoya este sitio",
   "side_near_middle": "Lo más cerca del centro del mapa",
   "side_near_midtown": "Lo más cerca de Midtown",
   "side_near_place": "Lo más cerca de {place}",
@@ -544,5 +593,157 @@
     }
   ],
   "side_owner_worst_tag": "Peor historial · ",
-  "side_show": "Mostrar"
+  "side_show": "Mostrar",
+  "side_sub_all_early": "Todos llegan antes de que puedas llegar a pie ({walk} min).",
+  "side_sub_am": "{h} a. m.",
+  "side_sub_busiest": "Hora de más movimiento",
+  "side_sub_caption": "Datos de la MTA. Elevadores hasta {elevators}. Retrasos (tiempo extra de espera y de viaje, para 500 viajes en hora pico al año) hasta {delays}. Pasajeros de {from} a {to}. Trenes según el horario de días laborables.",
+  "side_sub_catch": "Si sales ahora, alcanzas el {train} ({time}).",
+  "side_sub_changes": "Cambios de servicio ahora",
+  "side_sub_crowd_v": [
+    {
+      "declarations": [
+        "input rank",
+        "input day",
+        "input hour",
+        "input of",
+        "input peak",
+        "local rankPlural = rank: plural type=ordinal"
+      ],
+      "selectors": [
+        "rankPlural"
+      ],
+      "match": {
+        "rankPlural=*": "{hour}: entran {peak} personas. {day} en un día laborable; puesto {rank} de {of} estaciones por afluencia"
+      }
+    }
+  ],
+  "side_sub_delay_v": [
+    {
+      "declarations": [
+        "input rank",
+        "input h",
+        "local rankPlural = rank: plural type=ordinal"
+      ],
+      "selectors": [
+        "rankPlural"
+      ],
+      "match": {
+        "rankPlural=*": "{#bullet/} unas {h} horas (puesto {rank})"
+      }
+    }
+  ],
+  "side_sub_delays": "Retrasos en hora pico: tiempo que pierde al año quien viaja entre semana (puesto entre {n} líneas, de peor a mejor)",
+  "side_sub_drawing": "Dibujando las líneas…",
+  "side_sub_elevator": "Elevador",
+  "side_sub_failed": "Las llegadas en tiempo real de la MTA no responden ahora mismo.",
+  "side_sub_fine": "Minutos desde ahora, con la hora de llegada de cada tren.",
+  "side_sub_fine_faded": "Los atenuados llegan antes de que termines la caminata de {walk} minutos.",
+  "side_sub_fresh_min": "En tiempo real · actualizado hace {n} min",
+  "side_sub_fresh_s": "En tiempo real · actualizado hace {n} s",
+  "side_sub_late": "De 1 a 5 a. m., entre semana",
+  "side_sub_late_every": "Un tren cada {n} minutos más o menos en cada sentido",
+  "side_sub_late_none": "No para ningún tren",
+  "side_sub_late_stops": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} tren para",
+        "countPlural=*": "{n} trenes paran"
+      }
+    }
+  ],
+  "side_sub_map": "Mapa del metro",
+  "side_sub_map_failed": "No cargó el mapa del metro. Vuelve a intentarlo en un minuto.",
+  "side_sub_midnight": "medianoche",
+  "side_sub_min": "{n} min",
+  "side_sub_nearest_same": "La más cercana sin escalones: {name}, a una distancia parecida",
+  "side_sub_nearest_walk": "La más cercana sin escalones: {name}, a {n} minutos a pie",
+  "side_sub_next_at": "Próximos trenes en {name}",
+  "side_sub_night_alt": "{name} {#bullets/}, a {n} minutos a pie, tiene uno más o menos cada {every}",
+  "side_sub_none_due": "No llegan trenes aquí en la próxima hora.",
+  "side_sub_noon": "mediodía",
+  "side_sub_north": "Hacia el norte",
+  "side_sub_now": "ahora",
+  "side_sub_pm": "{h} p. m.",
+  "side_sub_reading": "Buscando los próximos trenes…",
+  "side_sub_see_map": "Ver la caminata y las líneas en el mapa del metro →",
+  "side_sub_some_platforms": "{name} (algunos andenes)",
+  "side_sub_some_step_free": "Solo algunos andenes sin escalones",
+  "side_sub_south": "Hacia el sur",
+  "side_sub_stairs": "Solo escaleras",
+  "side_sub_station": "Estación",
+  "side_sub_station_v": "{name} {#bullets/}, a {n} minutos a pie",
+  "side_sub_stations": "{n} estaciones",
+  "side_sub_step_free": "Sin escalones",
+  "side_sub_step_free_worked": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input pct",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Sin escalones. Su elevador funcionó el {pct}% del tiempo el último año",
+        "countPlural=*": "Sin escalones. Sus {n} elevadores funcionaron el {pct}% del tiempo el último año"
+      }
+    }
+  ],
+  "side_sub_tap_narrow": "Toca un punto sólido para ver los próximos trenes",
+  "side_sub_tap_wide": "Toca un punto blanco sólido (una estación) para ver sus próximos trenes. Las líneas siguen las rutas de la MTA.",
+  "side_sub_title": "Metro",
+  "side_sub_too_soon": "Llega antes de que puedas llegar a pie ({walk} min)",
+  "side_sub_track": "Trenes afuera",
+  "side_sub_track_elevated": "{#bullets/} Línea elevada a unos {m} m: {trains} trenes en un día laborable, {night} entre las 11 p. m. y las 6 a. m.",
+  "side_sub_track_open": "{#bullets/} Vía a cielo abierto a unos {m} m: {trains} trenes en un día laborable, {night} entre las 11 p. m. y las 6 a. m.",
+  "side_sub_walk_aside": "{n} min a pie",
+  "side_trip_ask": "¿Cuánto tardas al trabajo, o a donde sea?",
+  "side_trip_ask_work": "¿Dónde trabajas?",
+  "side_trip_busy": "Calculando el viaje…",
+  "side_trip_ferry": "Ferry de Staten Island hasta {to}, unos {n} min con la espera",
+  "side_trip_forget": "Olvidarlos",
+  "side_trip_go": "Ir",
+  "side_trip_label": "Viaje desde aquí",
+  "side_trip_leave": ". Sal ahora y alcanzas el tren ({time})",
+  "side_trip_local": "El trabajo y los lugares recientes solo se guardan en este dispositivo.",
+  "side_trip_next": "{#bullet/} próximos en {station}:",
+  "side_trip_none": "No encontramos \"{q}\". Prueba con una dirección o una estación.",
+  "side_trip_once": "Escríbelo una vez. Se guarda en este dispositivo.",
+  "side_trip_placeholder": "Dirección, lugar o estación",
+  "side_trip_ride": [
+    {
+      "declarations": [
+        "input stops",
+        "input from",
+        "input n",
+        "input to",
+        "input toward",
+        "local stopsPlural = stops: plural"
+      ],
+      "selectors": [
+        "stopsPlural"
+      ],
+      "match": {
+        "stopsPlural=one": "{#bullet/} hacia {toward} desde {from}, {n} parada hasta {to}",
+        "stopsPlural=*": "{#bullet/} hacia {toward} desde {from}, {n} paradas hasta {to}"
+      }
+    }
+  ],
+  "side_trip_save_work": "Guardar como trabajo",
+  "side_trip_schedule": "Mañanas de días laborables según el horario de la MTA, con esperas incluidas.",
+  "side_trip_total": "{#big}{n} min{/big} hasta {label}",
+  "side_trip_total_foot": "{#big}{n} min{/big} a pie hasta {label}",
+  "side_trip_walk": "Camina {n} min hasta {to}",
+  "side_trip_work_chip": "Trabajo: {label}"
 }
