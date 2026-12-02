@@ -264,7 +264,7 @@ function notGraded(sub: Subject, cat: Inspect, ctx: Context, about: { about?: st
   const place = ctx.place!;
   const what = INSPECT_PHRASE[cat === "all" ? "all" : cat]("restaurants");
   return {
-    say: `${title(sub.phrase)} aren't graded: the Health Department inspects and grades restaurants, not other shops.`,
+    say: m.tpl_fu_not_graded({ what: title(sub.phrase) }),
     offers: [`${what} in ${place}`, ctx.q!],
     join: { q: ctx.q!, cat },
     ...about,

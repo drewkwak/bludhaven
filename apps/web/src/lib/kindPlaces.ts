@@ -4,6 +4,7 @@
 // own data (DCWP's license categories, the place-name index's kinds and the words in its names), so a
 // new category or place name answers with no change here. Restaurants keep their own answer, which
 // carries grades.
+import { m as msg } from "../paraglide/messages.js";
 import type { BusinessIndex, KindEntry, KindRow } from "@bludhaven/schema/businesses";
 import type { FacilitySet } from "@bludhaven/schema/facilities";
 import type { Boot } from "./boot";
@@ -380,8 +381,8 @@ export async function kindPlaces(m: KindMatch, boot: Boot): Promise<KindPlace[]>
       sub: KIND_WORDS[p.k] ?? "",
       lon: p.x,
       lat: p.y,
-      lines: p.lots && p.lots.length > 1 ? [`${p.lots.length} lots`] : [],
-      link: b != null ? { href: `/b/${b}`, label: "Building records" } : undefined,
+      lines: p.lots && p.lots.length > 1 ? [msg.tpl_kp_lots({ n: String(p.lots.length) })] : [],
+      link: b != null ? { href: `/b/${b}`, label: msg.tpl_kp_building_records() } : undefined,
     };
   });
 }
