@@ -5,7 +5,8 @@
 import { describe, expect, test } from "bun:test";
 import type { Query } from "@bludhaven/schema";
 import { answerFits, questionShaped, timeAsked } from "../src/lib/askFit";
-import { describeHref, describeQuery, viewWords } from "../src/lib/askFits";
+import { describeHref, describeQuery, offered, viewWords } from "../src/lib/askFits";
+import { gradeFit } from "../evals/ask/fits";
 import { FIT_P, pickFit, type RunAI } from "../src/ask/decide";
 
 const rank = (dataset: string, cat?: string): Query => ({
@@ -128,5 +129,30 @@ describe("pickFit", () => {
       ["first", "second"],
     );
     expect(Object.keys(seen)).toEqual(["a0", "a1", "none"]);
+  });
+});
+
+describe("offered", () => {
+  const b = (words: string, overTime: boolean) => ({ words, overTime });
+  test("a question about when is only offered answers over time", () => {
+    const list = [b("Ranks places by heat complaints", false), b("Heat complaints year by year", true)];
+    expect(offered("which year had the most heat complaints", list).map((x) => x.words)).toEqual([
+      "Heat complaints year by year",
+    ]);
+    expect(offered("which neighborhoods have the most heat complaints", list)).toHaveLength(2);
+  });
+});
+
+describe("gradeFit", () => {
+  const c = {
+    q: "q",
+    lang: "en" as const,
+    want: { builtin: /heat hot water/, recipe: ["rate"], view: /heat-hot-water/, not: /Heat Vulnerability/ },
+  };
+  test("grades what was shown", () => {
+    expect(gradeFit(c, ["Ranks by Heat Vulnerability Index"], { fit: 0, search: {} })).toMatch(/showed/);
+    expect(gradeFit(c, ["Ranks by heat hot water"], { fit: 0, search: {} })).toBeUndefined();
+    expect(gradeFit(c, [], { search: { layers: "311x,boro", cat: "heat-hot-water" } })).toBeUndefined();
+    expect(gradeFit(c, [], { search: {} })).toMatch(/no built-in/);
   });
 });

@@ -4,7 +4,7 @@
 import { DATASET_INDEX, LAYER_INFO } from "@bludhaven/catalog";
 import type { EntityRef, Query } from "@bludhaven/schema";
 import type { Decision } from "../features/search/route";
-import { timeAsked } from "./askFit";
+import { answersWhen, timeAsked } from "./askFit";
 
 /**
  * A built-in answer offered to Ask: its description, whether the quick word check (lib/askFit)
@@ -13,8 +13,17 @@ import { timeAsked } from "./askFit";
 export interface BuiltIn {
   words: string;
   ok: boolean;
+  /** It shows counts over time (years, a series), so it can answer "which year" or "when". */
+  overTime: boolean;
   show: () => void;
 }
+
+/**
+ * The built-in answers worth offering for a question: one about places never answers "which year
+ * had the most" or "when", whatever its subject, so it isn't offered for one.
+ */
+export const offered = <T extends { overTime: boolean }>(q: string, list: T[]): T[] =>
+  timeAsked(q) ? list.filter((b) => b.overTime) : list;
 
 /** Codes inside a few sets whose meaning their id doesn't say. */
 const CAT_WORDS: Record<string, string> = {
@@ -53,6 +62,9 @@ const KIND: Record<string, string> = {
 };
 
 /** A built-in answer of the panel kind (lib/askLocal) in plain words. `name` names a place by its ref. */
+/** Whether a built-in answer of the panel kind shows counts over time. */
+export const queryOverTime = (x: Query) => answersWhen(x);
+
 export function describeQuery(x: Query, name: (e: EntityRef) => string | undefined = () => undefined): string {
   const ms = x.measures.map((m) => ("preset" in m ? "every dataset" : measureWords(m.dataset, m.cat)));
   const what = ms.join(" and ");
@@ -133,19 +145,27 @@ export function viewWords(
 }
 
 /** The search box's own answer to a question (features/search/route), in plain words, and whether the word check finds it fits. */
-export function describeDecision(d: Decision, text: string): { words: string; ok: boolean } {
+export function describeDecision(d: Decision, text: string): { words: string; ok: boolean; overTime: boolean } {
   const when = timeAsked(text);
   switch (d.do) {
     case "page":
-      return { words: describeHref(d.href), ok: !when };
-    case "place":
-      return { words: viewWords(d.patch ?? {}, d.place.name), ok: !when || d.patch?.lens === "change" };
+      return { words: describeHref(d.href), ok: !when, overTime: false };
+    case "place": {
+      const t = d.patch?.lens === "change";
+      return { words: viewWords(d.patch ?? {}, d.place.name), ok: !when || t, overTime: t };
+    }
     case "nav":
-    case "stack":
-      return { words: viewWords(d.patch, undefined), ok: !when || d.patch.lens === "change" };
+    case "stack": {
+      const t = d.patch.lens === "change";
+      return { words: viewWords(d.patch, undefined), ok: !when || t, overTime: t };
+    }
     case "people":
-      return { words: "Who lives in a place: census race, ancestry and origin, one five-year estimate", ok: !when };
+      return {
+        words: "Who lives in a place: census race, ancestry and origin, one five-year estimate",
+        ok: !when,
+        overTime: false,
+      };
     default:
-      return { words: "An answer from the search", ok: false };
+      return { words: "An answer from the search", ok: false, overTime: false };
   }
 }

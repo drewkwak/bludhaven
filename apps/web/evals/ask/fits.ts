@@ -10,7 +10,7 @@
 import type { AskAnswer } from "@bludhaven/schema";
 import { readerWords } from "../../src/lib/lang";
 import { routeSearch } from "../../src/features/search/route";
-import { describeDecision, describeHref, describeQuery } from "../../src/lib/askFits";
+import { describeDecision, describeHref, describeQuery, offered, queryOverTime } from "../../src/lib/askFits";
 import { mintPass, PASS_COOKIE } from "../../src/ask/pass";
 import { freshSearch, loadEnv, stubFetch, type Addresses, type Env } from "../search/harness";
 import { ADDRESSES } from "../search/addresses";
@@ -21,9 +21,9 @@ export interface FitCase {
   /**
    * builtin: a built-in answer whose description matches `words` (and never `not`); recipe: one of
    * these recipes; answered: anything but a built-in answer matching `not` (a recipe, a written view,
-   * or an honest "don't have").
+   * or an honest "don't have"); view: a view Ask planned itself, its search matching this.
    */
-  want: { builtin?: RegExp; recipe?: string[]; not?: RegExp };
+  want: { builtin?: RegExp; recipe?: string[]; not?: RegExp; view?: RegExp };
 }
 
 const HVI = /Heat Vulnerability/;
@@ -52,7 +52,7 @@ export const FIT_CASES: FitCase[] = [
   {
     q: "which zip codes have the most no heat complaints",
     lang: "en",
-    want: { builtin: /heat hot water/, recipe: ["rate"], not: HVI },
+    want: { builtin: /heat hot water/, recipe: ["rate"], view: /heat-hot-water/, not: HVI },
   },
   { q: "when are rents cheapest in Astoria", lang: "en", want: { builtin: /cheapest month/ } },
   { q: "how old are the buildings with the most heat complaints", lang: "en", want: { recipe: ["profile_buildings"] } },
@@ -78,11 +78,16 @@ export const HELD_FIT_CASES: FitCase[] = [
   },
   { q: "where's the nearest soup kitchen to Harlem", lang: "en", want: { builtin: /free help/ } },
   { q: "does my family qualify for food stamps", lang: "en", want: { builtin: /benefits/ } },
-  { q: "what are the hottest neighborhoods in summer", lang: "en", want: { builtin: HVI } },
+  // The Health Department's summer surface temperature answers "hottest" as well as the heat index.
+  {
+    q: "what are the hottest neighborhoods in summer",
+    lang: "en",
+    want: { builtin: /Heat Vulnerability|Health and environment/ },
+  },
   {
     q: "which areas get the most 311 heat calls",
     lang: "en",
-    want: { builtin: /heat hot water/, recipe: ["rate"], not: HVI },
+    want: { builtin: /heat hot water/, recipe: ["rate"], view: /heat-hot-water/, not: HVI },
   },
   { q: "which buildings in Brooklyn have the most open violations", lang: "en", want: { builtin: /buildings/ } },
   { q: "what month is best to sign a lease in Harlem", lang: "en", want: { builtin: /cheapest month/ } },
@@ -98,9 +103,16 @@ export const HELD_FIT_CASES: FitCase[] = [
 /** The built-in answers the box offers Ask for a question, as the box and the answer panel find them. */
 export async function builtInsOf(text: string, env: Env): Promise<string[]> {
   const search = freshSearch();
-  const d = await routeSearch(text, { boot: env.boot, places: env.places, search, hits: [], active: 0, recipes: true });
+  const routeEnv = { boot: env.boot, places: env.places, search, hits: [], active: 0, recipes: true };
+  const d = await routeSearch(text, routeEnv);
   if (d.do === "choose" || d.do === "hit" || d.do === "biz" || d.do === "say") return [];
-  if (d.do !== "ask") return [describeDecision(d, text).words];
+  if (d.do !== "ask") return offered(text, [describeDecision(d, text)]).map((b) => b.words);
+  // As the box does: the answer panel's built-in answer, and the map's own reading of the words.
+  const map =
+    d.rule === "asks-first" || d.rule === "finding"
+      ? await routeSearch(text, { ...routeEnv, mapReading: true }).catch(() => undefined)
+      : undefined;
+  const box = map && (map.do === "place" || map.do === "nav") ? [describeDecision(map, text)] : [];
   const { localRoute } = await import("../../src/lib/askLocal");
   const r = await localRoute(d.text, {
     search,
@@ -108,18 +120,33 @@ export async function builtInsOf(text: string, env: Env): Promise<string[]> {
     routes: { "/compare": 1 } as never,
     onStep: () => {},
   } as never).catch(() => undefined);
-  if (!r || (r.kind === "query" && r.query.measures.some((m) => "dataset" in m && m.dataset === "ask"))) return [];
+  const need = r?.kind === "query" && r.query.measures.some((m) => "dataset" in m && m.dataset === "ask");
   const name = (e: { kind: string; id: string }) => (e.kind === "nta" ? env.places.nta[e.id]?.[0] : undefined);
-  return [r.kind === "query" ? describeQuery(r.query, name) : describeHref(r.href)];
+  const local =
+    r && !need
+      ? [
+          {
+            words: r.kind === "query" ? describeQuery(r.query, name) : describeHref(r.href),
+            overTime: r.kind === "query" && queryOverTime(r.query),
+          },
+        ]
+      : [];
+  return offered(text, [...local, ...box]).map((b) => b.words);
 }
 
 /** Why a case missed, or undefined when it got what it wants. */
-export function gradeFit(c: FitCase, fits: string[], a: Pick<AskAnswer, "fit" | "analysis">): string | undefined {
+export function gradeFit(
+  c: FitCase,
+  fits: string[],
+  a: Pick<AskAnswer, "fit" | "analysis" | "search">,
+): string | undefined {
   const shown = a.fit !== undefined ? fits[a.fit] : undefined;
   if (shown && c.want.not?.test(shown)) return `showed ${shown}`;
   if (shown) return c.want.builtin?.test(shown) ? undefined : `showed ${shown}`;
   const recipe = a.analysis?.result.kind;
   if (recipe && c.want.recipe?.includes(recipe)) return undefined;
+  const view = new URLSearchParams(Object.entries(a.search ?? {}).map(([k, v]) => [k, String(v)])).toString();
+  if (!recipe && c.want.view?.test(view)) return undefined;
   if (c.want.builtin || c.want.recipe)
     return recipe ? `ran ${recipe}` : `no built-in answer or recipe (offered: ${fits.join(" | ") || "none"})`;
   return undefined;

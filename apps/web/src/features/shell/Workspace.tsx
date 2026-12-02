@@ -813,16 +813,16 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         // building?") is a question back, not an answer, so it shows at once.
         const need = r?.kind === "query" && r.query.measures.some((x) => "dataset" in x && x.dataset === "ask");
         if (askFlags.pick && !need) {
-          const [{ describeQuery, describeHref }, { answerFits, timeAsked }, { parseQuestion }] = await Promise.all([import("../../lib/askFits"), import("../../lib/askFit"), import("../../lib/parse")]);
+          const [{ describeQuery, describeHref, offered, queryOverTime }, { answerFits, timeAsked }, { parseQuestion }] = await Promise.all([import("../../lib/askFits"), import("../../lib/askFit"), import("../../lib/parse")]);
           if (ctl.signal.aborted) return;
           const read = places ? parseQuestion(q, places).patch.layers?.find((l) => l !== "boro" && l !== "rent") : undefined;
           const name = (e: { kind: string; id: string }) => (e.kind === "nta" ? places?.nta[e.id]?.[0] : undefined);
-          const list: BuiltIn[] = [
-            ...(box ? [box] : []),
+          const list: BuiltIn[] = offered(q, [
             ...(r && !(r.kind === "href" && box?.words === describeHref(r.href))
-              ? [{ words: r.kind === "query" ? describeQuery(r.query, name) : describeHref(r.href), ok: r.kind === "query" ? answerFits(q, r.query, read) : !timeAsked(q), show: () => void showLocal(r) }]
+              ? [{ words: r.kind === "query" ? describeQuery(r.query, name) : describeHref(r.href), ok: r.kind === "query" ? answerFits(q, r.query, read) : !timeAsked(q), overTime: r.kind === "query" && queryOverTime(r.query), show: () => void showLocal(r) }]
               : []),
-          ];
+            ...(box ? [box] : []),
+          ]);
           builtInsRef.current = { q, list };
           if (list.length) return askModel(q, deep, turnstile, via, ctx, false, list);
         }

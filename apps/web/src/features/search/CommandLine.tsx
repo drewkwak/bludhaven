@@ -224,8 +224,19 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     // offered to it, never shown on the strength of its words alone. Choices and notes under the
     // box (which address, which station) stay with the search.
     if (askFlags.pick && !forceSearch && (forceAsk || modeOf(sent) === "ask")) {
-      const d = await routeSearch(text, { boot, search, places, here, hits, active, recipes: askFlags.recipes, progress: setNote, whereAmI: browserPosition });
-      if (d.do === "ask") { onAsk(d.text); return; }
+      const env = { boot, search, places, here, hits, active, recipes: askFlags.recipes, progress: setNote, whereAmI: browserPosition };
+      const d = await routeSearch(text, env);
+      if (d.do === "ask") {
+        // The map's reading of the words is offered too: a ranking by the measure named, a map of it.
+        const map = d.rule === "asks-first" || d.rule === "finding" ? await routeSearch(text, { ...env, mapReading: true }).catch(() => undefined) : undefined;
+        if (map && (map.do === "place" || map.do === "nav")) {
+          const { describeDecision } = await import("../../lib/askFits");
+          onAsk(d.text, false, { ...describeDecision(map, text), show: () => apply({ ...map, track: undefined }, text) });
+          return;
+        }
+        onAsk(d.text);
+        return;
+      }
       if (d.do === "choose" || d.do === "hit" || d.do === "biz" || d.do === "say") return apply(d, text);
       const { describeDecision } = await import("../../lib/askFits");
       if (d.track) trackQuestion(d.track.kind, d.track.text, d.track.ref);

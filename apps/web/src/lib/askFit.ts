@@ -31,7 +31,7 @@ export const recordsAsked = (q: string) =>
   );
 
 /** An answer that is itself about time: a series, a span of years, a season of the year, hours of the night. */
-const answersWhen = (x: Query) =>
+export const answersWhen = (x: Query) =>
   x.op === "trend" ||
   x.time.kind === "series" ||
   x.time.kind === "span" ||
