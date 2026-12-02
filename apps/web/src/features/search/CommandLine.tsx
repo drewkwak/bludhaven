@@ -31,7 +31,7 @@ import { addressChoice } from "../../lib/addressWords";
 import { trackQuestion } from "../analytics/lazy";
 import type { EventFrame } from "../../lib/eventFrame";
 import { LensBar, StackChips } from "./LensBar";
-import { EXAMPLES, EXAMPLES_ID } from "../../lib/examples";
+import { EXAMPLES_ID, exampleRows } from "../../lib/examples";
 // Shown only once the empty query has focus, so it loads then (the home view's G15 budget).
 const Examples = lazy(() => import("./Examples").then((m) => ({ default: m.Examples })));
 // Businesses by name (ADR 0024): the list, its keys and the search load once a name is typed.
@@ -88,7 +88,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   // The last searches on this device first, then one example of each kind.
   const recent = useRecent();
   const rows = useMemo(
-    () => [...recent.map((q, i) => ({ group: i ? "" : "Recent", q, opens: "" })), ...EXAMPLES.filter((x) => !x.needs || boot.root.datasets[x.needs])],
+    () => [...recent.map((q, i) => ({ group: i ? "" : m.app_ex_recent(), q, opens: "" })), ...exampleRows(boot.root.datasets)],
     [recent, boot.root.datasets],
   );
   const [q, setQ] = useState(search.q ?? "");
@@ -170,11 +170,11 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   const bizFiles = { manifest: () => loadManifest(boot.root, boot.datasets, "businesses"), read: pubJson };
   const openBiz = (id: string) => { picked.current = q; trackQuestion("parse", q); pageLoad(`/biz/${encodeURIComponent(id)}`); };
   const pages = [
-    { href: "/compare", label: "Compare two homes" },
-    ...(boot.root.datasets.findings ? [{ href: "/findings", label: "Findings" }] : []),
-    ...(boot.root.datasets.asp ? [{ href: CURB_MAP_HREF, label: "Is my car OK here? (street cleaning)" }] : []),
-    { href: "/places", label: "Every neighborhood and ZIP" },
-    { href: "/catalog", label: `All ${Object.keys(boot.root.datasets).length} datasets` },
+    { href: "/compare", label: m.app_ex_page_compare() },
+    ...(boot.root.datasets.findings ? [{ href: "/findings", label: m.app_seo_findings() }] : []),
+    ...(boot.root.datasets.asp ? [{ href: CURB_MAP_HREF, label: m.app_ex_page_asp() }] : []),
+    { href: "/places", label: m.app_ex_page_places() },
+    { href: "/catalog", label: m.app_ex_page_catalog({ n: String(Object.keys(boot.root.datasets).length) }) },
   ];
   const runExample = (text: string) => { setQ(text); setExClosed(true); void submit(text); };
   const pick = (h: AddressHit) => {
