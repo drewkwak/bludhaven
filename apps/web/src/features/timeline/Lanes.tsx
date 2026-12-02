@@ -14,6 +14,7 @@ import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { useEventLanes, type EventLane } from "./events";
 import type { Trend } from "../../lib/stats";
+import { m } from "../../paraglide/messages.js";
 
 const AXIS0 = 2000;
 const NOW = 2026;
@@ -54,11 +55,11 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEv
   } : null, [area?.id, r.basis, r.info.entry.ids]).data;
   const lane: RentLane | undefined = useMemo(() => {
     if (area && own && own.id === area.id)
-      return { name: "Median rent", years: own.years, value: own.value, moe: own.moe, note: area.kind === "nta" ? "ACS 5-year, this neighborhood" : "ACS 5-year, this ZIP" };
+      return { name: m.app_lane_rent(), years: own.years, value: own.value, moe: own.moe, note: area.kind === "nta" ? "ACS 5-year, this neighborhood" : "ACS 5-year, this ZIP" };
     if (selId && prof && prof.id === selId)
-      return { name: "Median rent", years: prof.years, value: prof.value[r.basis] ?? [], moe: prof.moe[r.basis] ?? [], note: "ACS 5-year, this tract" };
-    if (focus) return { name: "Median rent", years: focus.trend.years, value: focus.trend.area, moe: undefined, note: "typical tract here" };
-    if (h?.city) return { name: "Median rent", years: h.city.years, value: h.city[r.basis] ?? [], note: "ACS 1-year, citywide" };
+      return { name: m.app_lane_rent(), years: prof.years, value: prof.value[r.basis] ?? [], moe: prof.moe[r.basis] ?? [], note: "ACS 5-year, this tract" };
+    if (focus) return { name: m.app_lane_rent(), years: focus.trend.years, value: focus.trend.area, moe: undefined, note: "typical tract here" };
+    if (h?.city) return { name: m.app_lane_rent(), years: h.city.years, value: h.city[r.basis] ?? [], note: "ACS 1-year, citywide" };
     return undefined;
   }, [selId, prof, h, r.basis, focus, area, own]);
 
@@ -300,27 +301,27 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEv
   return (
     <div {...stylex.props(s.tl)}>
       <div {...stylex.props(s.names)}>
-        {rentOn ? <div {...stylex.props(s.name, s.on, oneLane && s.hideOnPhone)}>{lane?.name ?? "Median rent"}</div> : null}
+        {rentOn ? <div {...stylex.props(s.name, s.on, oneLane && s.hideOnPhone)}>{lane?.name ?? m.app_lane_rent()}</div> : null}
         {lanes.map((l) => (
           <div key={l.id} {...stylex.props(s.name, s.hideOnPhone)}>{l.name}</div>
         ))}
         <div {...stylex.props(s.ax)}>
-          <button type="button" aria-label={playing ? "Pause" : "Play years"} title={playing ? "Pause" : "Play through every year"} onClick={() => setPlaying(!playing)} {...stylex.props(s.play, s.playMain)}>
+          <button type="button" aria-label={playing ? m.app_lane_pause() : m.app_lane_play()} title={playing ? m.app_lane_pause() : m.app_lane_play_title()} onClick={() => setPlaying(!playing)} {...stylex.props(s.play, s.playMain)}>
             <svg width="8" height="8" viewBox="0 0 10 10" aria-hidden="true">
               <path d={playing ? "M2 1h2v8H2zM6 1h2v8H6z" : "M2 1l7 4-7 4z"} fill="currentColor" />
             </svg>
           </button>
-          <button type="button" aria-label="Previous year" title="Previous year (←)" onClick={() => step(-1)} {...stylex.props(s.play, s.yb)}>
+          <button type="button" aria-label={m.app_lane_prev()} title={m.app_lane_prev_title()} onClick={() => step(-1)} {...stylex.props(s.play, s.yb)}>
             <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M6.5 1.5 3 5l3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
           </button>
-          <button type="button" aria-label="Next year" title="Next year (→)" onClick={() => step(1)} {...stylex.props(s.play, s.yb)}>
+          <button type="button" aria-label={m.app_lane_next()} title={m.app_lane_next_title()} onClick={() => step(1)} {...stylex.props(s.play, s.yb)}>
             <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M3.5 1.5 7 5 3.5 8.5" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
           </button>
           <span {...stylex.props(s.yrl)}>{per(cur)}</span>
         </div>
       </div>
-      <div {...stylex.props(s.plot)} tabIndex={0} role="slider" title="Click a year, drag across years to compare them, or use the arrow keys" aria-label="Year" aria-valuemin={validYears[0]} aria-valuemax={validYears[validYears.length - 1]}
-        aria-valuenow={cur} aria-valuetext={`${per(cur)} estimate`}
+      <div {...stylex.props(s.plot)} tabIndex={0} role="slider" title={m.app_lane_plot_title()} aria-label={m.app_lens_year()} aria-valuemin={validYears[0]} aria-valuemax={validYears[validYears.length - 1]}
+        aria-valuenow={cur} aria-valuetext={m.app_lane_estimate({ period: per(cur) })}
         onKeyDown={(e) => {
           const k = ({ ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -5, PageUp: 5 } as Record<string, number>)[e.key];
           if (k) { e.preventDefault(); step(k); }

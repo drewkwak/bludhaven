@@ -37,6 +37,7 @@ import { helpAlone, helpHref, helpKindsOf, nearMe } from "../../lib/helpAsk";
 import { studyHref } from "../studies/cards";
 import { studyAsked } from "../studies/asked";
 import { LAYER_INFO } from "@bludhaven/catalog";
+import { m } from "../../paraglide/messages.js";
 
 /** A suggestion row: an address from our index or the city's geocoder, or a page to open. */
 export interface AddressHit {
@@ -261,7 +262,7 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
         rule: "station-which",
         do: "choose",
         active: 0,
-        note: `${st.length} stations go by that name. Which one?`,
+        note: m.app_note_stations({ n: String(st.length) }),
         hits: st.map((x, i) => ({
           id: -1 - i,
           label: x.label,
@@ -302,8 +303,8 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
     !two.every((x) => parseQuestion(x, places).place) &&
     !parseQuestion(text, places).patch.layers
   ) {
-    const m = await import("../../lib/corner").catch(() => undefined);
-    const c = m ? await m.cornerTyped(boot, text).catch(() => undefined) : undefined;
+    const corner = await import("../../lib/corner").catch(() => undefined);
+    const c = corner ? await corner.cornerTyped(boot, text).catch(() => undefined) : undefined;
     const { nearestTract } = await import("../../lib/namedPlaces");
     // The corner as a pin on the map, in the tract around it (QA-260's partial: centered on the corner).
     const at = (label: string, lon: number, lat: number) => {
@@ -316,7 +317,7 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
         rule: "corner-which",
         do: "choose",
         active: -1,
-        note: `${c.label} is in ${boroughList(c.which.map((w) => w.boro))}. Which one?`,
+        note: m.app_note_in_boroughs({ place: c.label, boroughs: boroughList(c.which.map((w) => w.boro)) }),
         hits: c.which.map((w, i) => ({
           id: -1 - i,
           label: `${c.label}, ${w.boro}`,
@@ -340,11 +341,11 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
     }
     // Shaped like two streets but not a corner the city lists: say so, never send it to Ask,
     // whose daily limit would greet a first search (QA round 68c).
-    if (m?.streetShaped(two))
+    if (corner?.streetShaped(two))
       return {
         rule: "corner-unknown",
         do: "say",
-        note: `We couldn't find the corner of ${two[0]!.trim()} and ${two[1]!.trim()}. Check both street names, or add the borough.`,
+        note: m.app_note_no_corner({ a: two[0]!.trim(), b: two[1]!.trim() }),
       };
   }
   // A measure around an address ("rat complaints near 350 5th Ave"): the measure, for the census
@@ -392,10 +393,10 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
       return {
         rule: "zip-building",
         do: "say",
-        note: `${zip} is a single-building or PO box ZIP. Type the street address.`,
+        note: m.app_note_zip_building({ zip }),
       };
     if (places?.zip && !places.zip[zip])
-      return { rule: "zip-unknown", do: "say", note: `${zip} isn't a New York City ZIP code.` };
+      return { rule: "zip-unknown", do: "say", note: m.app_note_zip_unknown({ zip }) };
     return { rule: "zip", do: "page", track: { kind: "parse", text, ref: `zip:${zip}` }, href: `/z/${zip}` };
   }
   // A ZIP code with a topic ("11211 rent", "rent in 11211"): that ZIP, with that topic. Without this,
@@ -455,13 +456,13 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
           track,
           hits: near,
           active: -1,
-          note: `We couldn't find ${typed} exactly. Did you mean one of these?`,
+          note: m.app_note_near_match({ typed }),
         };
       return {
         rule: "address-unknown",
         do: "say",
         track,
-        note: `No match for ${typed}. Check the number and street, or add the borough.`,
+        note: m.app_note_no_match({ typed }),
       };
     }
     if (!asked && (own || found.length > 1)) {
@@ -477,7 +478,7 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
         do: "choose",
         track,
         active: 0,
-        note: `There's a ${typed} in ${boroughList([...boros].sort((a, b) => first(a) - first(b)))}. Which one?`,
+        note: m.app_note_address_in_boroughs({ address: typed, boroughs: boroughList([...boros].sort((a, b) => first(a) - first(b))) }),
         // Each choice in one style, "350 5th Avenue, Manhattan", whichever index it came from (QA round 54).
         hits: [
           ...(own ? [{ ...own, label: addressChoice(own.label, ownBoro) }] : []),
@@ -660,7 +661,7 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
     return {
       rule: "stack-full",
       do: "say",
-      note: `Four searches is the most at once. Take one off with its ×, or Start over.`,
+      note: m.app_note_four_max(),
     };
   if (stacked) {
     // Never dropped without a word: past the cap, say which ones aren't on.
@@ -745,7 +746,7 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
   const note = several
     ? `Showing ${refName(several[0]!)} only. For several, name one place: "${several.map(refName).join(", ")} in Astoria".`
     : lost
-      ? `Unknown place "${lost}". Showing the whole city.`
+      ? m.app_note_unknown_place({ place: lost })
       : undefined;
   if (at)
     return { rule: "map", do: "place", track, place: at, patch: { ...p.patch, q: text }, ...(note ? { note } : {}) };

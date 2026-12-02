@@ -15,6 +15,8 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { businessTitle, searchBusinesses, tagText, type BusinessHit } from "../../lib/businessSearch";
 import type { PlaceTyped } from "../../lib/placeTyped";
 import { cached, type BusinessFiles } from "../../lib/businessName";
+import { m } from "../../paraglide/messages.js";
+import { intlLocale } from "../../lib/i18n";
 
 export type { BusinessFiles } from "../../lib/businessName";
 
@@ -138,8 +140,8 @@ export function BusinessSuggest({
       style={{ left: anchor.left - 8, top: anchor.bottom + 6, width: Math.min(820, Math.max(620, anchor.width * 0.9)) }}
       onMouseDown={(e) => e.preventDefault()}
     >
-      <ul id={BUSINESS_LIST_ID} role="listbox" aria-label={nPlaces ? "Places and businesses" : "Businesses"} {...stylex.props(s.list)}>
-        {nPlaces ? <li role="presentation" {...stylex.props(s.head)}>Places</li> : null}
+      <ul id={BUSINESS_LIST_ID} role="listbox" aria-label={nPlaces ? m.app_biz_places_and() : m.app_biz_businesses()} {...stylex.props(s.list)}>
+        {nPlaces ? <li role="presentation" {...stylex.props(s.head)}>{m.app_biz_places()}</li> : null}
         {places.slice(0, nPlaces).map((p, i) => (
           <li
             key={p.go}
@@ -158,12 +160,12 @@ export function BusinessSuggest({
         {hits.length ? (
           <li role="presentation" {...stylex.props(s.head, nPlaces > 0 && s.group)}>
             {nPlaces
-              ? "Businesses with those words in their name"
+              ? m.app_biz_with_words()
               : place && active < 0
-                ? `↵ opens ${place}. Businesses with that name:`
+                ? m.app_biz_enter_opens({ place })
                 : hits[0] && hits[0].branches > 1 && !hits[0].whole
-                  ? `${businessTitle(hits[0].name)}: ${hits[0].branches} locations. Add a street or borough to narrow it.`
-                  : "Businesses"}
+                  ? m.app_biz_branches({ name: businessTitle(hits[0].name), count: hits[0].branches, n: hits[0].branches.toLocaleString(intlLocale()) })
+                  : m.app_biz_businesses()}
           </li>
         ) : null}
         {hits.map((h, j) => {
@@ -187,7 +189,7 @@ export function BusinessSuggest({
           );
         })}
       </ul>
-      <p {...stylex.props(s.foot)}>↵ open · ↑↓ choose · Esc close</p>
+      <p {...stylex.props(s.foot)}>{m.app_biz_keys()}</p>
     </div>,
     document.body,
   );

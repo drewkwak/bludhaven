@@ -6,6 +6,7 @@ import { useRouterState } from "@tanstack/react-router";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import { m } from "../../paraglide/messages.js";
 
 /** True when the entry before this one is on this site: a step taken here, or a page reached by a link here. */
 export function canGoBack(): boolean {
@@ -25,8 +26,8 @@ export function BackButton() {
   useEffect(() => setCan(canGoBack()), [at]);
   if (!can) return null;
   return (
-    <button type="button" onClick={() => history.back()} aria-label="Back one step" {...stylex.props(s.back)}>
-      <span aria-hidden="true">←</span> Back
+    <button type="button" onClick={() => history.back()} aria-label={m.app_back_label()} {...stylex.props(s.back)}>
+      <span aria-hidden="true">←</span> {m.app_back()}
     </button>
   );
 }
