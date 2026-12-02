@@ -4701,6 +4701,8 @@
   "tpl_ask_working": "Reading the question",
   "tpl_ask_working_deep": "Planning several views and checking each one. This takes 10 to 30 seconds.",
   "tpl_ask_working_label": "Working",
+  "tpl_biz_which": "{name} has {n} locations. Which one?",
+  "tpl_biz_which_more": "{name} has {n} locations. The first {k} are listed; add a street or borough for the rest.",
   "tpl_blk_across": "{link} across {n} {many}",
   "tpl_blk_apart": "Set apart: {items}. Over 5× any other rate: likely repeat reports from one spot.",
   "tpl_blk_apart_item": "{name} ({rate} per 1,000 {of}, {n} in all)",
@@ -5035,14 +5037,33 @@
       }
     }
   ],
+  "tpl_crime_place_unknown": "Kind of place not recorded",
   "tpl_fact_felony": "serious crimes reported",
   "tpl_fact_hpd": "housing-code violations",
   "tpl_fact_rats": "inspections that found rats",
   "tpl_fact_shootings": "shootings",
+  "tpl_fu_no_data": "We don't have {what}.",
+  "tpl_fu_not_graded": "{what} aren't graded: the Health Department inspects and grades restaurants, not other shops.",
+  "tpl_fu_unread": "Couldn't read \"{words}\" as something to ask of this answer.",
+  "tpl_fu_unread_place": "Couldn't read \"{words}\" as something to ask of this answer about {place}.",
   "tpl_help_call_ahead": "{state} · call ahead",
   "tpl_help_heat_only": "{state} · heat emergencies only",
   "tpl_help_other": "Other",
   "tpl_help_restroom": "Restroom · {kind}",
+  "tpl_holiday": [
+    {
+      "declarations": [
+        "input h",
+        "input name"
+      ],
+      "selectors": [
+        "h"
+      ],
+      "match": {
+        "h=*": "{name}"
+      }
+    }
+  ],
   "tpl_hours_24": "24 hours",
   "tpl_hours_always": "Open 24 hours",
   "tpl_hours_closed": "Closed now",
@@ -5060,6 +5081,39 @@
   "tpl_hours_seasonal": "Seasonal · may be shut for winter",
   "tpl_hours_to_dusk": "{time}–dusk",
   "tpl_hours_unclear": "Hours unclear",
+  "tpl_job_alt": "Alteration",
+  "tpl_job_demo": "Demolition",
+  "tpl_job_major": "Major alteration",
+  "tpl_job_minor": "Minor alteration",
+  "tpl_job_new": "New building",
+  "tpl_job_other": "Job",
+  "tpl_job_rebuild": "Rebuild keeping parts",
+  "tpl_job_sign": "Sign",
+  "tpl_kind_active": "License active",
+  "tpl_kind_citywide": "citywide",
+  "tpl_kind_dot": [
+    {
+      "declarations": [
+        "input label",
+        "input on"
+      ],
+      "selectors": [
+        "on"
+      ],
+      "match": {
+        "on=yes": "{label} license active",
+        "on=*": "{label} license lapsed"
+      }
+    }
+  ],
+  "tpl_kind_gap_tobacco": "Licensed dealers only. Most smoke shops sell without a license and aren't shown.",
+  "tpl_kind_lapsed": "License lapsed",
+  "tpl_kind_link": "Licenses, inspections and complaints",
+  "tpl_kind_note": "Every DCWP-licensed business in this category.",
+  "tpl_kp_building_records": "Building records",
+  "tpl_kp_lots": "{n} lots",
+  "tpl_measure_bedbug_filed": "Homes in the filings",
+  "tpl_measure_bedbug_units": "Units with bedbugs",
   "tpl_measures_adverb": [
     {
       "declarations": [
@@ -5140,6 +5194,110 @@
   "tpl_night_noisier": "Noisier at night than most of the city",
   "tpl_night_quieter": "Quieter at night than most of the city",
   "tpl_night_typical": "About typical for the city at night",
+  "tpl_people_asian": "Asian",
+  "tpl_people_black": "Black",
+  "tpl_people_hispanic": "Hispanic or Latino",
+  "tpl_people_no_rank": "We don't rank or label neighborhoods by race. Each place's census mix (race and Hispanic origin, with margins) is on its page: try \"who lives in {example}\".",
+  "tpl_people_other": "Two or more, or another race",
+  "tpl_people_white": "White",
+  "tpl_pf_fewer": [
+    {
+      "declarations": [
+        "input one",
+        "input many",
+        "input per",
+        "input pct"
+      ],
+      "selectors": [
+        "per"
+      ],
+      "match": {
+        "per=homes": "Fewer than {pct}% of {many}, for its homes",
+        "per=*": "Fewer than {pct}% of {many}"
+      }
+    }
+  ],
+  "tpl_pf_fewer_any": [
+    {
+      "declarations": [
+        "input one",
+        "input many",
+        "input per"
+      ],
+      "selectors": [
+        "per"
+      ],
+      "match": {
+        "per=homes": "Fewer than any other {one}, for its homes",
+        "per=*": "Fewer than any other {one}"
+      }
+    }
+  ],
+  "tpl_pf_many": [
+    {
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
+      "match": {
+        "level=nta": "neighborhoods",
+        "level=zip": "ZIPs",
+        "level=*": "tracts"
+      }
+    }
+  ],
+  "tpl_pf_more": [
+    {
+      "declarations": [
+        "input one",
+        "input many",
+        "input per",
+        "input pct"
+      ],
+      "selectors": [
+        "per"
+      ],
+      "match": {
+        "per=homes": "More than {pct}% of {many}, for its homes",
+        "per=*": "More than {pct}% of {many}"
+      }
+    }
+  ],
+  "tpl_pf_more_any": [
+    {
+      "declarations": [
+        "input one",
+        "input many",
+        "input per"
+      ],
+      "selectors": [
+        "per"
+      ],
+      "match": {
+        "per=homes": "More than any other {one}, for its homes",
+        "per=*": "More than any other {one}"
+      }
+    }
+  ],
+  "tpl_pf_one": [
+    {
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
+      "match": {
+        "level=nta": "neighborhood",
+        "level=zip": "ZIP",
+        "level=*": "tract"
+      }
+    }
+  ],
+  "tpl_pf_per_homes": "{n} per 1,000 homes",
+  "tpl_pf_typical": "Typical {one}: {v}",
   "tpl_place_call_mixed": "Mixed",
   "tpl_place_call_typical": "Not clearly better or worse than most neighborhoods",
   "tpl_place_common_ask": "Is this common here?",
@@ -5286,6 +5444,11 @@
   "tpl_standout_size_band": "{lo} to {hi} homes",
   "tpl_standout_size_open": "{lo} or more homes",
   "tpl_standout_times": "{times} times {boro} rate of {what}, higher than {pct}% of {many} in the city.",
+  "tpl_step_address": "Finding the address in the city's address points",
+  "tpl_step_addresses": "Finding the addresses in the city's address points",
+  "tpl_step_building_name": "Finding the building by its name",
+  "tpl_step_building_screen": "Reading the building on screen",
+  "tpl_step_landlords": "Finding the building's landlord network",
   "tpl_time_midnight": "midnight",
   "tpl_time_noon": "noon",
   "tpl_ways_legal_eviction": "Facing eviction: call 311 and ask for the Tenant Helpline",
@@ -5296,5 +5459,41 @@
   "tpl_ways_shelter_families": "Families with children: PATH, 151 E 151st St, Bronx. Open 24 hours",
   "tpl_ways_shelter_men": "Single men: 400-430 E 30th St, Manhattan. Open 24 hours",
   "tpl_ways_shelter_title": "Shelter: where to go tonight",
-  "tpl_ways_shelter_women": "Single women: Franklin Shelter, 1122 Franklin Ave, Bronx. Open 24 hours"
+  "tpl_ways_shelter_women": "Single women: Franklin Shelter, 1122 Franklin Ave, Bronx. Open 24 hours",
+  "tpl_where": [
+    {
+      "declarations": [
+        "input cmp",
+        "input n"
+      ],
+      "selectors": [
+        "cmp"
+      ],
+      "match": {
+        "cmp=top": "with the most {n}",
+        "cmp=bottom": "with the fewest {n}",
+        "cmp=any": "with any {n}",
+        "cmp=none": "with no {n}",
+        "cmp=*": "compared with {n}"
+      }
+    }
+  ],
+  "tpl_where_rent": [
+    {
+      "declarations": [
+        "input k"
+      ],
+      "selectors": [
+        "k"
+      ],
+      "match": {
+        "k=top_ch": "where rent rose the most",
+        "k=top_amt": "with the highest rent",
+        "k=bottom_ch": "where rent rose the least",
+        "k=bottom_amt": "with the lowest rent",
+        "k=vs_ch": "compared with rent change",
+        "k=*": "compared with rent"
+      }
+    }
+  ]
 }

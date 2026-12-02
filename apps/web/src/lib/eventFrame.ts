@@ -1,5 +1,6 @@
 // When a question is about a dataset and not rent ("crime in bushwick"), that dataset colors the
 // map: its yearly count per area, in the count ramp, at the finest level it has.
+import { m as msg } from "../paraglide/messages.js";
 import { caveats, CubeFlag, NO_VALUE, rankable, rankableAt, type DatasetManifest, type QualityIssue } from "@bludhaven/schema";
 import { headlineCube, loadCube, loadIds } from "./data";
 import type { Area, Frame } from "./view";
@@ -54,8 +55,8 @@ export interface Category { key: string; label: string; total: number }
 /** `from` is the Change baseline; `level` asks for a coarser cube (a joined view at ZIP codes). */
 /** Names for measures a dataset publishes as their own cubes, so a map never shows one under the dataset's generic name. */
 const MEASURE_LABELS: Record<string, string> = {
-  "bedbugs.infested_units": "Units with bedbugs",
-  "bedbugs.units": "Homes in the filings",
+  get "bedbugs.infested_units"() { return msg.tpl_measure_bedbug_units(); },
+  get "bedbugs.units"() { return msg.tpl_measure_bedbug_filed(); },
 };
 
 export async function eventFrame(m: DatasetManifest, wantYear: number, cat?: string, from?: number, level?: string): Promise<EventFrame | undefined> {

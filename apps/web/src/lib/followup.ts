@@ -14,6 +14,7 @@
 //   with what is held instead, never run as a search of the area.
 // A reply is read word by word by the search reader (lib/plan) first: words it can't read are said
 // back, never added to the last question as if they were part of it.
+import { m as msg } from "../paraglide/messages.js";
 import type { Query } from "@bludhaven/schema";
 import type { Places } from "./data";
 import type { Plan } from "./plan/read";
@@ -262,7 +263,7 @@ function notGraded(sub: Subject, cat: Inspect, ctx: Context, about: { about?: st
   const place = ctx.place!;
   const what = INSPECT_PHRASE[cat === "all" ? "all" : cat]("restaurants");
   return {
-    say: `${title(sub.phrase)} aren't graded: the Health Department inspects and grades restaurants, not other shops.`,
+    say: msg.tpl_fu_not_graded({ what: title(sub.phrase) }),
     offers: [`${what} in ${place}`, ctx.q!],
     join: { q: ctx.q!, cat },
     ...about,
@@ -343,8 +344,10 @@ export function followUp(text: string, ctx: Context, places: Places | undefined)
       const what = plan.gaps[0]?.what;
       return {
         say: what
-          ? `We don't have ${what}.`
-          : `Couldn't read "${unread.join(" ")}" as something to ask of ${ctx.place ? `this answer about ${ctx.place}` : "this answer"}.`,
+          ? msg.tpl_fu_no_data({ what })
+          : ctx.place
+            ? msg.tpl_fu_unread_place({ words: unread.join(" "), place: ctx.place })
+            : msg.tpl_fu_unread({ words: unread.join(" ") }),
         offers: [ctx.q],
         ...about,
       };

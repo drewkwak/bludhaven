@@ -4661,6 +4661,8 @@
   "tpl_ask_working": "Leyendo la pregunta",
   "tpl_ask_working_deep": "Preparando varias vistas y revisando cada una. Tarda de 10 a 30 segundos.",
   "tpl_ask_working_label": "Trabajando",
+  "tpl_biz_which": "{name} tiene {n} locales. ¿Cuál buscas?",
+  "tpl_biz_which_more": "{name} tiene {n} locales. Aquí están los primeros {k}; agrega una calle o un condado para ver los demás.",
   "tpl_blk_across": "{link} en {n} {many}",
   "tpl_blk_apart": "Aparte: {items}. Más de 5× cualquier otra tasa: probablemente reportes repetidos desde un mismo lugar.",
   "tpl_blk_apart_item": "{name} ({rate} por cada 1,000 {of}, {n} en total)",
@@ -4995,14 +4997,64 @@
       }
     }
   ],
+  "tpl_crime_place_unknown": "Tipo de lugar sin registrar",
   "tpl_fact_felony": "delitos graves denunciados",
   "tpl_fact_hpd": "infracciones del código de vivienda",
   "tpl_fact_rats": "inspecciones con ratas",
   "tpl_fact_shootings": "tiroteos",
+  "tpl_fu_no_data": "No tenemos datos de {what}.",
+  "tpl_fu_not_graded": "{what}: no reciben calificación. El Departamento de Salud inspecciona y califica restaurantes, no otras tiendas.",
+  "tpl_fu_unread": "No entendimos \"{words}\" como pregunta para esta respuesta. Por ahora solo entendemos preguntas de seguimiento en inglés.",
+  "tpl_fu_unread_place": "No entendimos \"{words}\" como pregunta para esta respuesta sobre {place}. Por ahora solo entendemos preguntas de seguimiento en inglés.",
   "tpl_help_call_ahead": "{state} · llama antes",
   "tpl_help_heat_only": "{state} · solo en emergencias de calor",
   "tpl_help_other": "Otro",
   "tpl_help_restroom": "Baño · {kind}",
+  "tpl_holiday": [
+    {
+      "declarations": [
+        "input h",
+        "input name"
+      ],
+      "selectors": [
+        "h"
+      ],
+      "match": {
+        "h=all_saints_day": "Día de Todos los Santos",
+        "h=ash_wednesday_and_losar": "Miércoles de Ceniza y Losar",
+        "h=ash_wednesday": "Miércoles de Ceniza",
+        "h=christmas_day": "Navidad",
+        "h=columbus_day": "Día de Colón",
+        "h=easter": "Domingo de Pascua",
+        "h=election_day": "Día de Elecciones",
+        "h=feast_of_the_assumption": "Asunción de la Virgen",
+        "h=good_friday_and_passover": "Viernes Santo y Pascua judía",
+        "h=good_friday": "Viernes Santo",
+        "h=holy_thursday_and_passover": "Jueves Santo y Pascua judía",
+        "h=holy_thursday": "Jueves Santo",
+        "h=immaculate_conception": "Inmaculada Concepción",
+        "h=independence_day": "Día de la Independencia",
+        "h=labor_day": "Día del Trabajo",
+        "h=lincoln_s_birthday": "Natalicio de Lincoln",
+        "h=lunar_new_year": "Año Nuevo Lunar",
+        "h=lunar_new_year_s_eve": "Víspera del Año Nuevo Lunar",
+        "h=martin_luther_king_jr_s_birthday": "Natalicio de Martin Luther King Jr.",
+        "h=memorial_day": "Día de los Caídos",
+        "h=new_year_s_day": "Año Nuevo",
+        "h=orthodox_good_friday": "Viernes Santo ortodoxo",
+        "h=passover_7th_day": "Séptimo día de Pascua judía",
+        "h=passover_8th_day_and_orthodox_holy_thursday": "Octavo día de Pascua judía y Jueves Santo ortodoxo",
+        "h=passover": "Pascua judía",
+        "h=presidents_day_and_lunar_new_year_s_eve": "Día de los Presidentes y Víspera del Año Nuevo Lunar",
+        "h=presidents_day": "Día de los Presidentes",
+        "h=solemnity_of_the_ascension": "Día de la Ascensión",
+        "h=thanksgiving": "Día de Acción de Gracias",
+        "h=three_kings_day": "Día de Reyes",
+        "h=veterans_day": "Día de los Veteranos",
+        "h=*": "{name}"
+      }
+    }
+  ],
   "tpl_hours_24": "24 horas",
   "tpl_hours_always": "Abierto 24 horas",
   "tpl_hours_closed": "Cerrado ahora",
@@ -5020,6 +5072,39 @@
   "tpl_hours_seasonal": "De temporada · puede estar cerrado en invierno",
   "tpl_hours_to_dusk": "{time}–anochecer",
   "tpl_hours_unclear": "Horario poco claro",
+  "tpl_job_alt": "Remodelación",
+  "tpl_job_demo": "Demolición",
+  "tpl_job_major": "Remodelación mayor",
+  "tpl_job_minor": "Remodelación menor",
+  "tpl_job_new": "Edificio nuevo",
+  "tpl_job_other": "Obra",
+  "tpl_job_rebuild": "Reconstrucción conservando partes",
+  "tpl_job_sign": "Letrero",
+  "tpl_kind_active": "Licencia vigente",
+  "tpl_kind_citywide": "en toda la ciudad",
+  "tpl_kind_dot": [
+    {
+      "declarations": [
+        "input label",
+        "input on"
+      ],
+      "selectors": [
+        "on"
+      ],
+      "match": {
+        "on=yes": "{label}: licencia vigente",
+        "on=*": "{label}: licencia vencida"
+      }
+    }
+  ],
+  "tpl_kind_gap_tobacco": "Solo vendedores con licencia. La mayoría de los smoke shops venden sin licencia y no aparecen.",
+  "tpl_kind_lapsed": "Licencia vencida",
+  "tpl_kind_link": "Licencias, inspecciones y quejas",
+  "tpl_kind_note": "Todos los negocios con licencia del DCWP en esta categoría.",
+  "tpl_kp_building_records": "Registros del edificio",
+  "tpl_kp_lots": "{n} lotes",
+  "tpl_measure_bedbug_filed": "Viviendas en los reportes",
+  "tpl_measure_bedbug_units": "Viviendas con chinches",
   "tpl_measures_adverb": [
     {
       "declarations": [
@@ -5113,6 +5198,110 @@
   "tpl_night_noisier": "De noche, más ruidoso que la mayor parte de la ciudad",
   "tpl_night_quieter": "De noche, más tranquilo que la mayor parte de la ciudad",
   "tpl_night_typical": "De noche, dentro de lo normal para la ciudad",
+  "tpl_people_asian": "Asiático",
+  "tpl_people_black": "Negro o afroamericano",
+  "tpl_people_hispanic": "Hispano o latino",
+  "tpl_people_no_rank": "No clasificamos ni etiquetamos barrios por raza. La composición de cada lugar según el censo (raza y origen hispano, con márgenes de error) está en su página: prueba \"who lives in {example}\".",
+  "tpl_people_other": "Otra raza, o dos o más",
+  "tpl_people_white": "Blanco",
+  "tpl_pf_fewer": [
+    {
+      "declarations": [
+        "input one",
+        "input many",
+        "input per",
+        "input pct"
+      ],
+      "selectors": [
+        "per"
+      ],
+      "match": {
+        "per=homes": "Menos que el {pct}% de los {many}, por vivienda",
+        "per=*": "Menos que el {pct}% de los {many}"
+      }
+    }
+  ],
+  "tpl_pf_fewer_any": [
+    {
+      "declarations": [
+        "input one",
+        "input many",
+        "input per"
+      ],
+      "selectors": [
+        "per"
+      ],
+      "match": {
+        "per=homes": "Menos que cualquier otro {one}, por vivienda",
+        "per=*": "Menos que cualquier otro {one}"
+      }
+    }
+  ],
+  "tpl_pf_many": [
+    {
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
+      "match": {
+        "level=nta": "barrios",
+        "level=zip": "códigos postales",
+        "level=*": "sectores censales"
+      }
+    }
+  ],
+  "tpl_pf_more": [
+    {
+      "declarations": [
+        "input one",
+        "input many",
+        "input per",
+        "input pct"
+      ],
+      "selectors": [
+        "per"
+      ],
+      "match": {
+        "per=homes": "Más que el {pct}% de los {many}, por vivienda",
+        "per=*": "Más que el {pct}% de los {many}"
+      }
+    }
+  ],
+  "tpl_pf_more_any": [
+    {
+      "declarations": [
+        "input one",
+        "input many",
+        "input per"
+      ],
+      "selectors": [
+        "per"
+      ],
+      "match": {
+        "per=homes": "Más que cualquier otro {one}, por vivienda",
+        "per=*": "Más que cualquier otro {one}"
+      }
+    }
+  ],
+  "tpl_pf_one": [
+    {
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
+      "match": {
+        "level=nta": "barrio",
+        "level=zip": "código postal",
+        "level=*": "sector censal"
+      }
+    }
+  ],
+  "tpl_pf_per_homes": "{n} por cada 1,000 viviendas",
+  "tpl_pf_typical": "{one} típico: {v}",
   "tpl_place_call_mixed": "Resultados mixtos",
   "tpl_place_call_typical": "Ni claramente mejor ni peor que la mayoría de los barrios",
   "tpl_place_common_ask": "¿Es común aquí?",
@@ -5286,6 +5475,11 @@
   "tpl_standout_size_band": "de {lo} a {hi} viviendas",
   "tpl_standout_size_open": "de {lo} viviendas o más",
   "tpl_standout_times": "{times} veces la tasa de {what} {boro}, más alta que en el {pct}% de los {many} de la ciudad.",
+  "tpl_step_address": "Buscando la dirección en el registro de direcciones de la ciudad",
+  "tpl_step_addresses": "Buscando las direcciones en el registro de direcciones de la ciudad",
+  "tpl_step_building_name": "Buscando el edificio por su nombre",
+  "tpl_step_building_screen": "Revisando el edificio que tienes en pantalla",
+  "tpl_step_landlords": "Buscando la red de dueños del edificio",
   "tpl_time_midnight": "12 AM",
   "tpl_time_noon": "12 PM",
   "tpl_ways_legal_eviction": "Si te quieren desalojar: llama al 311 y pide la Línea de Ayuda para Inquilinos (Tenant Helpline)",
@@ -5296,5 +5490,41 @@
   "tpl_ways_shelter_families": "Familias con niños: PATH, 151 E 151st St, Bronx. Abierto 24 horas",
   "tpl_ways_shelter_men": "Hombres solos: 400-430 E 30th St, Manhattan. Abierto 24 horas",
   "tpl_ways_shelter_title": "Albergue: adónde ir esta noche",
-  "tpl_ways_shelter_women": "Mujeres solas: Franklin Shelter, 1122 Franklin Ave, Bronx. Abierto 24 horas"
+  "tpl_ways_shelter_women": "Mujeres solas: Franklin Shelter, 1122 Franklin Ave, Bronx. Abierto 24 horas",
+  "tpl_where": [
+    {
+      "declarations": [
+        "input cmp",
+        "input n"
+      ],
+      "selectors": [
+        "cmp"
+      ],
+      "match": {
+        "cmp=top": "con más {n}",
+        "cmp=bottom": "con menos {n}",
+        "cmp=any": "con algún registro de {n}",
+        "cmp=none": "sin {n}",
+        "cmp=*": "comparados con {n}"
+      }
+    }
+  ],
+  "tpl_where_rent": [
+    {
+      "declarations": [
+        "input k"
+      ],
+      "selectors": [
+        "k"
+      ],
+      "match": {
+        "k=top_ch": "donde la renta subió más",
+        "k=top_amt": "con la renta más alta",
+        "k=bottom_ch": "donde la renta subió menos",
+        "k=bottom_amt": "con la renta más baja",
+        "k=vs_ch": "comparados con el cambio en la renta",
+        "k=*": "comparados con la renta"
+      }
+    }
+  ]
 }
