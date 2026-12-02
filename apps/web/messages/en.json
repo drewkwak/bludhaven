@@ -951,6 +951,85 @@
   "tpl_compare_times": "{hi} has about {times} times {lo}'s rate of {words} per {per}",
   "tpl_compare_within": "on {on} they are within a quarter of each other",
   "tpl_compare_within_default": "crime, housing-code violations and rats",
+  "tpl_help_call_ahead": "{state} · call ahead",
+  "tpl_help_heat_only": "{state} · heat emergencies only",
+  "tpl_help_other": "Other",
+  "tpl_help_restroom": "Restroom · {kind}",
+  "tpl_hours_24": "24 hours",
+  "tpl_hours_always": "Open 24 hours",
+  "tpl_hours_closed": "Closed now",
+  "tpl_hours_closed_today": "Closed today",
+  "tpl_hours_listed_closed": "Listed closed by the city",
+  "tpl_hours_not_given": "Hours not listed",
+  "tpl_hours_not_listed": "Not listed",
+  "tpl_hours_open_dusk": "Open now · until dusk",
+  "tpl_hours_open_until": "Open now · until {time}",
+  "tpl_hours_open_what_until": "Open now ({what}) · until {time}",
+  "tpl_hours_opens": "Closed now · opens {time}",
+  "tpl_hours_opens_date": "Closed now · opens {day} {month} {date}, {time}",
+  "tpl_hours_opens_day": "Closed now · opens {day} {time}",
+  "tpl_hours_past_posted": "Past posted hours · may be open in season",
+  "tpl_hours_seasonal": "Seasonal · may be shut for winter",
+  "tpl_hours_to_dusk": "{time}–dusk",
+  "tpl_hours_unclear": "Hours unclear",
+  "tpl_measures_adverb": [
+    {
+      "declarations": [
+        "input s"
+      ],
+      "selectors": [
+        "s"
+      ],
+      "match": {
+        "s=slight": "slightly",
+        "s=moderate": "moderately",
+        "s=strong": "strongly",
+        "s=*": "very strongly"
+      }
+    }
+  ],
+  "tpl_measures_city_none": "none, against the city's",
+  "tpl_measures_city_same": "the same as the city",
+  "tpl_measures_city_times": "{times}× the city",
+  "tpl_measures_city_under": "under 0.1× the city",
+  "tpl_measures_few_tracts": "{place} has too few tracts with both numbers to compare them.",
+  "tpl_measures_link_down": "Tracts with more {a} tend to have fewer {b}, {adv}, over {n} tracts.",
+  "tpl_measures_link_up": "Tracts with more {a} also tend to have more {b}, {adv}, over {n} tracts.",
+  "tpl_measures_maybe_down": "Tracts with more {a} tend to have fewer {b}, but with {n} tracts this could still be chance.",
+  "tpl_measures_maybe_up": "Tracts with more {a} also tend to have more {b}, but with {n} tracts this could still be chance.",
+  "tpl_measures_moved_down": "fell about {pct}%",
+  "tpl_measures_moved_few": "too few years to say",
+  "tpl_measures_moved_level": "stayed about level",
+  "tpl_measures_moved_times": "rose about {times} times",
+  "tpl_measures_moved_up": "rose about {pct}%",
+  "tpl_measures_none": "Tracts with more {a} don't have clearly more or fewer {b}, over {n} tracts.",
+  "tpl_measures_strength": [
+    {
+      "declarations": [
+        "input s"
+      ],
+      "selectors": [
+        "s"
+      ],
+      "match": {
+        "s=slight": "slight",
+        "s=moderate": "moderate",
+        "s=strong": "strong",
+        "s=*": "very strong"
+      }
+    }
+  ],
+  "tpl_measures_tag_few": "Too few to tell",
+  "tpl_measures_tag_maybe": "Maybe in the same tracts",
+  "tpl_measures_tag_none": "No clear pattern",
+  "tpl_measures_tag_often": "Often in the same tracts ({s})",
+  "tpl_measures_tag_rarely": "Rarely in the same tracts ({s})",
+  "tpl_measures_thin_almost": "{label} are spread too thin here: {zeros} of {place}'s {tracts} tracts had almost none over {years} years ({total} in all). That is too few to line up tract by tract against {other}.",
+  "tpl_measures_thin_none": "{label} are spread too thin here: {zeros} of {place}'s {tracts} tracts had none over {years} years ({total} in all). That is too few to line up tract by tract against {other}.",
+  "tpl_measures_thin_total": "{label}: only {total} in {place} over {years} years. That is too few to line up against {other}.",
+  "tpl_measures_wide_down": "Across all of {name}, tracts with more {a} tend to have fewer {b}, {adv}.",
+  "tpl_measures_wide_none": "Across all of {name} there is no clear pattern.",
+  "tpl_measures_wide_up": "Across all of {name}, tracts with more {a} also tend to have more {b}, {adv}.",
   "tpl_next_borough": "All of {borough}",
   "tpl_next_changed_since": "How it changed since {year}",
   "tpl_next_changed_since_in": "How it changed in {place} since {year}",
@@ -1041,5 +1120,93 @@
   "tpl_place_words_rats": "inspections that found rats",
   "tpl_place_words_rent": "median rent",
   "tpl_place_words_reports": "{what} reports",
-  "tpl_place_words_shootings": "shootings"
+  "tpl_place_words_shootings": "shootings",
+  "tpl_season_cheapest_across": "{lo} is the cheapest month to rent across {where}: asking rents run about {pct}% under {hi}, the priciest.",
+  "tpl_season_cheapest_in": "{lo} is the cheapest month to rent in {where}: asking rents run about {pct}% under {hi}, the priciest.",
+  "tpl_season_cheapest_winter": "{lo} is the cheapest month to rent in {where}: asking rents in January and February run about {pct}% under July and August.",
+  "tpl_season_winter_above": "Winter isn't reliably cheaper in {where}: asking rents in January and February run about {pct}% above July and August.",
+  "tpl_season_winter_level": "Winter isn't reliably cheaper in {where}: asking rents in January and February run about level with July and August.",
+  "tpl_standout_boro_of": [
+    {
+      "declarations": [
+        "input boro"
+      ],
+      "selectors": [
+        "boro"
+      ],
+      "match": {
+        "boro=Bronx": "the Bronx's",
+        "boro=*": "{boro}'s"
+      }
+    }
+  ],
+  "tpl_standout_built_before": "built before {year}",
+  "tpl_standout_built_between": "built {from} to {to}",
+  "tpl_standout_built_since": "built {year} or later",
+  "tpl_standout_facts": "{n} in {year} · {rate} per 1,000 homes, borough {peer}",
+  "tpl_standout_fewest": "Among the fewest {what} per home of {boro} {of} {many}: {times} times below the borough's rate.",
+  "tpl_standout_like": "{boro} buildings like it",
+  "tpl_standout_like_peer": "{boro} buildings with {peer}",
+  "tpl_standout_lot_facts": "{n} in {year} · {rate} per 1,000 homes, buildings like it {peer}",
+  "tpl_standout_lot_rank": [
+    {
+      "declarations": [
+        "input rank",
+        "input what",
+        "input of",
+        "input like",
+        "input times"
+      ],
+      "selectors": [
+        "rank"
+      ],
+      "match": {
+        "rank=1": "The highest rate of {what} of {of} {like}, {times} times theirs.",
+        "rank=2": "The second highest rate of {what} of {of} {like}, {times} times theirs.",
+        "rank=3": "The third highest rate of {what} of {of} {like}, {times} times theirs.",
+        "rank=4": "The fourth highest rate of {what} of {of} {like}, {times} times theirs.",
+        "rank=*": "The fifth highest rate of {what} of {of} {like}, {times} times theirs."
+      }
+    }
+  ],
+  "tpl_standout_lot_times": "{times} times the rate of {what} of {like}, higher than {pct}% of the city's buildings.",
+  "tpl_standout_many_nta": "neighborhoods",
+  "tpl_standout_many_tract": "tracts",
+  "tpl_standout_many_zip": "ZIP codes",
+  "tpl_standout_rank": [
+    {
+      "declarations": [
+        "input rank",
+        "input what",
+        "input boro",
+        "input of",
+        "input many",
+        "input times"
+      ],
+      "selectors": [
+        "rank"
+      ],
+      "match": {
+        "rank=1": "The highest rate of {what} of {boro} {of} {many}, {times} times the borough's.",
+        "rank=2": "The second highest rate of {what} of {boro} {of} {many}, {times} times the borough's.",
+        "rank=3": "The third highest rate of {what} of {boro} {of} {many}, {times} times the borough's.",
+        "rank=4": "The fourth highest rate of {what} of {boro} {of} {many}, {times} times the borough's.",
+        "rank=*": "The fifth highest rate of {what} of {boro} {of} {many}, {times} times the borough's."
+      }
+    }
+  ],
+  "tpl_standout_size_band": "{lo} to {hi} homes",
+  "tpl_standout_size_open": "{lo} or more homes",
+  "tpl_standout_times": "{times} times {boro} rate of {what}, higher than {pct}% of {many} in the city.",
+  "tpl_time_midnight": "midnight",
+  "tpl_time_noon": "noon",
+  "tpl_ways_legal_eviction": "Facing eviction: call 311 and ask for the Tenant Helpline",
+  "tpl_ways_legal_fjc": "The dots are Family Justice Centers, for domestic and gender-based violence",
+  "tpl_ways_legal_title": "Free lawyers",
+  "tpl_ways_shelter_311": "Anywhere, any time: call 311. The dots are drop-in centers only",
+  "tpl_ways_shelter_couples": "Couples without children: AFIC, 400-430 E 30th St, Manhattan",
+  "tpl_ways_shelter_families": "Families with children: PATH, 151 E 151st St, Bronx. Open 24 hours",
+  "tpl_ways_shelter_men": "Single men: 400-430 E 30th St, Manhattan. Open 24 hours",
+  "tpl_ways_shelter_title": "Shelter: where to go tonight",
+  "tpl_ways_shelter_women": "Single women: Franklin Shelter, 1122 Franklin Ave, Bronx. Open 24 hours"
 }

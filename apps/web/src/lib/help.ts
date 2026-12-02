@@ -12,11 +12,10 @@ import {
   type HelpTime,
 } from "@bludhaven/schema/help";
 import { metresBetween, openState, RESTROOM_KINDS, type RestroomSet } from "@bludhaven/schema/restrooms";
+import { m } from "../paraglide/messages.js";
 import { clock, type NyTime } from "./asp";
+import { shortDay, shortMonth } from "./calendar";
 import { stateText, toneOf, wallOf } from "./restrooms";
-
-const SHORT_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** Help rows are numbered after the restrooms, so one id names any point: restrooms 0.., help HELP_ID.. */
 export const HELP_ID = 100_000;
@@ -43,18 +42,24 @@ export interface HelpPoint {
 
 /** "Open now · until 5 PM", "Closed now · opens Tue 8:30 AM", "Open 24 hours", "Hours not listed". */
 export function helpText(s: HelpState, at: HelpTime): string {
-  if (s.s === "always") return "Open 24 hours";
-  if (s.s === "unknown") return "Hours not listed";
-  if (s.s === "open") return `Open now${s.what ? ` (${s.what.toLowerCase()})` : ""} · until ${clock(s.until)}`;
-  if (!s.opens) return "Closed now";
+  if (s.s === "always") return m.tpl_hours_always();
+  if (s.s === "unknown") return m.tpl_hours_not_given();
+  // What the hours are for ("pantry", "hot meals") is the source's own words, kept in parentheses.
+  if (s.s === "open") {
+    const time = clock(s.until);
+    return s.what ? m.tpl_hours_open_what_until({ what: s.what.toLowerCase(), time }) : m.tpl_hours_open_until({ time });
+  }
+  if (!s.opens) return m.tpl_hours_closed();
   const o = s.opens;
-  const when =
+  const time = clock(o.min);
+  const at2 = addDays(at, o.days);
+  const opens =
     o.days === 0
-      ? ""
+      ? m.tpl_hours_opens({ time })
       : o.days < 7 && o.dow !== at.dow
-        ? `${SHORT_DAYS[o.dow]} `
-        : `${SHORT_DAYS[o.dow]} ${MONTHS[addDays(at, o.days).month - 1]} ${addDays(at, o.days).date}, `;
-  return `Closed now · opens ${when}${clock(o.min)}${o.what ? ` (${o.what.toLowerCase()})` : ""}`;
+        ? m.tpl_hours_opens_day({ day: shortDay(o.dow), time })
+        : m.tpl_hours_opens_date({ day: shortDay(o.dow), month: shortMonth(at2.month - 1), date: at2.date, time });
+  return o.what ? `${opens} (${o.what.toLowerCase()})` : opens;
 }
 
 const toneOfHelp = (s: HelpState): 0 | 1 | 2 => (s.s === "open" || s.s === "always" ? 0 : s.s === "closed" ? 2 : 1);
@@ -74,7 +79,7 @@ export function helpPoints(
       lon: r[0],
       lat: r[1],
       name: r[2],
-      sub: `Restroom · ${RESTROOM_KINDS[r[3]] ?? "Other"}`,
+      sub: m.tpl_help_restroom({ kind: RESTROOM_KINDS[r[3]] ?? m.tpl_help_other() }),
       tone: toneOf(st),
       state: stateText(st, at),
       small: false,
@@ -90,7 +95,11 @@ export function helpPoints(
       name: r[4],
       sub: help.subs[r[3]] ?? HELP_LABEL[HELP_KINDS[r[2]] ?? "food"],
       tone: toneOfHelp(st),
-      state: `${helpText(st, at)}${r[11] & HELP_FLAG.check ? " · call ahead" : r[11] & HELP_FLAG.activated ? " · heat emergencies only" : ""}`,
+      state: r[11] & HELP_FLAG.check
+        ? m.tpl_help_call_ahead({ state: helpText(st, at) })
+        : r[11] & HELP_FLAG.activated
+          ? m.tpl_help_heat_only({ state: helpText(st, at) })
+          : helpText(st, at),
       small: !!(r[11] & HELP_FLAG.small),
     });
   });
