@@ -545,6 +545,126 @@
   "app_word_what_period": "{what}, {period}",
   "app_word_with_cat": "{name} ({cat})",
   "app_zip_named": "ZIP {zip}",
+  "bld_3d_all_sun": "Every floor has sun now",
+  "bld_3d_am": "{t} AM",
+  "bld_3d_approved": "plans approved, no permit yet",
+  "bld_3d_approved_on": "Plans approved {date}, no permit yet",
+  "bld_3d_card_loss": "Would cost {floor} {loss} of direct sun on this day",
+  "bld_3d_card_noloss": "Takes no direct sun from this building on this day",
+  "bld_3d_close": "Close",
+  "bld_3d_cls_a": "non-hazardous",
+  "bld_3d_cls_b": "hazardous",
+  "bld_3d_cls_c": "immediately hazardous",
+  "bld_3d_cls_i": "an order",
+  "bld_3d_cls_other": "class {c}",
+  "bld_3d_day": "{label} · sunrise {rise}, sunset {set}",
+  "bld_3d_day_group": "Day",
+  "bld_3d_day_note": "{label}, {note} · sunrise {rise}, sunset {set}",
+  "bld_3d_daylight": "sunrise to sunset only",
+  "bld_3d_direct_sun": "Direct sun",
+  "bld_3d_dob_record": "DOB record",
+  "bld_3d_filled": "filled walls are in direct sun",
+  "bld_3d_floor": "Floor {f}",
+  "bld_3d_floor_col": "Floor",
+  "bld_3d_floor_run": "{a} to {b}",
+  "bld_3d_floors": [
+    {
+      "declarations": [
+        "input count",
+        "input list",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "floor {list}",
+        "countPlural=*": "floors {list}"
+      }
+    }
+  ],
+  "bld_3d_how": "How this is worked out",
+  "bld_3d_how_1": "Worked out from the sun's path over this spot and every building outline and roof height within about 500 m, every {step} minutes.",
+  "bld_3d_how_2": "City records don't say which way an apartment faces, so each side is shown on its own.",
+  "bld_3d_how_3": "Roofs are flat in the data, and trees, awnings and window recesses are not in it, so real direct light is a little less than shown, never more.",
+  "bld_3d_how_plan_1": "The planned building is drawn as a box filling its lot at the height in its filing, so it shows the most sun it could take.",
+  "bld_3d_how_plan_2": "Plans change, and some approved and permitted buildings are never built.",
+  "bld_3d_in_sun": "In sun now: {floors}",
+  "bld_3d_job": "DOB job {job}.",
+  "bld_3d_job_note": "DOB does not publish a finish date; its record shows the latest filing and the owner on file.",
+  "bld_3d_lane": "Floor {f}: {h} of direct sun",
+  "bld_3d_lane_kept": "Floor {f}: {h} of direct sun, {k} with the planned building",
+  "bld_3d_loss": "Would cost {floor} {loss} of sun",
+  "bld_3d_loss_sub": "on this day; hatched is the sun it takes",
+  "bld_3d_lot_page": "This lot's page",
+  "bld_3d_more_open": "{n} more open",
+  "bld_3d_n_floors": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} floor",
+        "countPlural=*": "{n} floors"
+      }
+    }
+  ],
+  "bld_3d_no_sun": "No direct sun",
+  "bld_3d_no_sun_now": "No direct sun on its walls now",
+  "bld_3d_noloss": "It takes no direct sun from these walls",
+  "bld_3d_none": "none",
+  "bld_3d_on_day": "on this day",
+  "bld_3d_open_cls": "{n} open, {cls}",
+  "bld_3d_open_n": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} open violation",
+        "countPlural=*": "{n} open violations"
+      }
+    }
+  ],
+  "bld_3d_open_worst": "{n} open, {cls} at worst",
+  "bld_3d_pause": "Pause",
+  "bld_3d_permit": "permit issued",
+  "bld_3d_permit_on": "Permit issued {date}",
+  "bld_3d_plan_aria": "Planned building",
+  "bld_3d_plan_dist": "{m} m to the {side}",
+  "bld_3d_planned": "Planned: {stories} stories, {ft} ft",
+  "bld_3d_play": "Play the day",
+  "bld_3d_pm": "{t} PM",
+  "bld_3d_rest_mixed": "{a} on other floors, {b} with no floor recorded",
+  "bld_3d_rest_nofloor": "no floor recorded on these",
+  "bld_3d_rest_other": "on other floors",
+  "bld_3d_roof": "{m} m to the roof",
+  "bld_3d_shared_wall": "shared wall",
+  "bld_3d_side": "{side} side",
+  "bld_3d_sum_how": "Drag or use the arrow keys to turn it, and + and − to zoom; click a neighboring building to open its page.",
+  "bld_3d_sum_model": "3D model of {name}: {top} metres, {floors} floors.",
+  "bld_3d_sum_model_lit": "3D model of {name}: {top} metres, {floors} floors; open violations recorded on floor {lit}.",
+  "bld_3d_sum_part": "{head}, {sub}",
+  "bld_3d_sum_sun": "Sun on {name}: {parts}.",
+  "bld_3d_sun_down": "{t} · the sun is down",
+  "bld_3d_sun_up": "{t} · sun {deg}° up in the {where}",
+  "bld_3d_table_cap": "Hours of direct sun on {label}, on the sunniest part of each side",
+  "bld_3d_table_cap_today": "Hours of direct sun on {label}, on the sunniest part of each side, as the street stands today",
+  "bld_3d_time": "Time of day",
+  "bld_3d_tip_open": "Click to open this building",
+  "bld_3d_tip_plan": "Planned building: click for details",
+  "bld_3d_with_plan": "With planned building",
+  "bld_3d_working": "Working out the day…",
   "bld_a_building": "a building",
   "bld_also": "Also {list}",
   "bld_and_more": "and {n} more",

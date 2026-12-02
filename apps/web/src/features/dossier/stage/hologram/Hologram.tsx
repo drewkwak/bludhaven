@@ -26,6 +26,9 @@ import type { In } from "./loop";
 import type { BriefMsg, Init, SunMsg } from "./worker";
 import type { PlanNear } from "../../types";
 import { localHref } from "../../../../lib/i18n";
+import { m } from "../../../../paraglide/messages.js";
+import { listOf } from "../../i18n";
+import { sideWord } from "../../format";
 
 export interface HologramProps {
   bbl: string;
@@ -66,7 +69,7 @@ const PAL: Palette = {
   ...hologram.dark,
   marks: { dash: hologram.planDash, gap: hologram.hatchGap, width: hologram.hatchWidth },
 };
-const CLASS: Record<string, string> = { C: "immediately hazardous", B: "hazardous", A: "non-hazardous", I: "an order" };
+const CLASS: Record<string, () => string> = { C: m.bld_3d_cls_c, B: m.bld_3d_cls_b, A: m.bld_3d_cls_a, I: m.bld_3d_cls_i };
 const TURN_KEY = Math.PI / 12;
 /** How much a wheel notch zooms: the street map's own rate. */
 const WHEEL_ZOOM = 0.002;
@@ -523,8 +526,8 @@ export default function Hologram(p: HologramProps) {
   const lit = info?.lit.slice(0, 2) ?? [];
   const summary = info
     ? sunOn
-      ? `Sun on ${p.name}: ${labels.map((l) => `${l.head}, ${l.sub}`).join(". ")}.`
-      : `3D model of ${p.name}: ${Math.round(info.top)} metres, ${info.floors} floors${lit.length ? `; open violations recorded on floor ${lit.map((f) => f.floor).join(" and ")}` : ""}. Drag or use the arrow keys to turn it, and + and − to zoom; click a neighboring building to open its page.`
+      ? m.bld_3d_sum_sun({ name: p.name, parts: labels.map((l) => m.bld_3d_sum_part({ head: l.head, sub: l.sub })).join(". ") })
+      : `${(lit.length ? m.bld_3d_sum_model_lit : m.bld_3d_sum_model)({ name: p.name, top: Math.round(info.top), floors: info.floors, lit: listOf(lit.map((f) => String(f.floor))) })} ${m.bld_3d_sum_how()}`
     : "";
 
   return (
@@ -580,7 +583,7 @@ export default function Hologram(p: HologramProps) {
       </ol>
       {clickable && !drag.current ? (
         <span aria-hidden="true" {...stylex.props(s.tip)} style={{ transform: tipAt[0] > width.current / 2 ? `translate(calc(${tipAt[0]}px - 100% - ${CLICK_SLOP * 4}px), ${tipAt[1]}px)` : `translate(${tipAt[0]}px, ${tipAt[1]}px)` }}>
-          {hover?.k === "plan" ? "Planned building: click for details" : "Click to open this building"}
+          {hover?.k === "plan" ? m.bld_3d_tip_plan() : m.bld_3d_tip_open()}
         </span>
       ) : null}
       {p.mark && p.markName ? (
@@ -610,23 +613,23 @@ function PlanCard({ q, day, onClose }: { q: PlanNear; day: DaySummary | null; on
   const loss = day?.kept ? planLoss(rows(day.floors), rows(day.kept)) : null;
   const dob = dobJobUrl(q.job);
   return (
-    <section aria-label="Planned building" {...stylex.props(s.card)}>
+    <section aria-label={m.bld_3d_plan_aria()} {...stylex.props(s.card)}>
       <div {...stylex.props(s.cardHd)}>
-        <b {...stylex.props(s.head)}>Planned: {count(q.stories)} stories, {count(Math.round(q.heightM / FT))} ft</b>
-        <button type="button" aria-label="Close" onClick={onClose} {...stylex.props(s.close)}>×</button>
+        <b {...stylex.props(s.head)}>{planHead(q)}</b>
+        <button type="button" aria-label={m.bld_3d_close()} onClick={onClose} {...stylex.props(s.close)}>×</button>
       </div>
       {q.address ? <span>{titleCase(q.address)}</span> : null}
       <span>
-        {count(q.distM)} m to the {q.side}
+        {m.bld_3d_plan_dist({ m: count(q.distM), side: sideWord(q.side) })}
       </span>
       <span>
-        {q.status === "permitted" ? `Permit issued ${NY_DATE(`${q.since}T12:00:00Z`)}` : `Plans approved ${NY_DATE(`${q.since}T12:00:00Z`)}, no permit yet`}
+        {q.status === "permitted" ? m.bld_3d_permit_on({ date: NY_DATE(`${q.since}T12:00:00Z`) }) : m.bld_3d_approved_on({ date: NY_DATE(`${q.since}T12:00:00Z`) })}
       </span>
-      {day ? <span {...stylex.props(loss && s.sun)}>{loss ? `Would cost ${floorWords(loss.floor)} ${lossWords(loss.lost)} of direct sun on this day` : "Takes no direct sun from this building on this day"}</span> : null}
-      <span {...stylex.props(s.cardNote)}>DOB job {q.job}. DOB does not publish a finish date; its record shows the latest filing and the owner on file.</span>
+      {day ? <span {...stylex.props(loss && s.sun)}>{loss ? m.bld_3d_card_loss({ floor: floorWords(loss.floor), loss: lossWords(loss.lost) }) : m.bld_3d_card_noloss()}</span> : null}
+      <span {...stylex.props(s.cardNote)}>{m.bld_3d_job({ job: q.job })} {m.bld_3d_job_note()}</span>
       <span {...stylex.props(s.cardLinks)}>
-        {q.bbl ? <a href={localHref(`/b/${q.bbl}`)} {...stylex.props(s.a)}>This lot&apos;s page</a> : null}
-        {dob ? <a href={localHref(dob)} target="_blank" rel="noreferrer" {...stylex.props(s.a)}>DOB record</a> : null}
+        {q.bbl ? <a href={localHref(`/b/${q.bbl}`)} {...stylex.props(s.a)}>{m.bld_3d_lot_page()}</a> : null}
+        {dob ? <a href={localHref(dob)} target="_blank" rel="noreferrer" {...stylex.props(s.a)}>{m.bld_3d_dob_record()}</a> : null}
       </span>
     </section>
   );
@@ -641,8 +644,8 @@ function plainLabels(p: HologramProps, info: Info): Label[] {
       at: "roof",
       head: p.name,
       sub: [
-        `${Math.round(info.top)} m to the roof`,
-        `${count(info.floors)} ${info.floors === 1 ? "floor" : "floors"}`,
+        m.bld_3d_roof({ m: Math.round(info.top) }),
+        m.bld_3d_n_floors({ count: info.floors, n: count(info.floors) }),
         p.year ? String(p.year) : null,
       ]
         .filter(Boolean)
@@ -652,8 +655,8 @@ function plainLabels(p: HologramProps, info: Info): Label[] {
       (f, i): Label => ({
         key: `f${f.floor}`,
         at: i ? "f1" : "f0",
-        head: `Floor ${f.floor}`,
-        sub: `${count(f.n)} open, ${CLASS[f.worst] ?? `class ${f.worst}`}${f.n > 1 ? " at worst" : ""}`,
+        head: m.bld_3d_floor({ f: f.floor }),
+        sub: (f.n > 1 ? m.bld_3d_open_worst : m.bld_3d_open_cls)({ n: count(f.n), cls: CLASS[f.worst]?.() ?? m.bld_3d_cls_other({ c: f.worst }) }),
         ...(f.worst === "C" ? { hot: "danger" as const } : {}),
       }),
     ),
@@ -665,8 +668,8 @@ function plainLabels(p: HologramProps, info: Info): Label[] {
             at: "base" as const,
             head:
               unplaced === p.open
-                ? `${count(p.open)} open ${p.open === 1 ? "violation" : "violations"}`
-                : `${count(unplaced)} more open`,
+                ? m.bld_3d_open_n({ count: p.open, n: count(p.open) })
+                : m.bld_3d_more_open({ n: count(unplaced) }),
             sub: restSub,
           },
         ]
@@ -681,8 +684,8 @@ function planLabels(q: PlanNear, d: DaySummary | null): Label[] {
     {
       key: "plan",
       at: "plan",
-      head: `Planned: ${count(q.stories)} stories, ${count(Math.round(q.heightM / FT))} ft`,
-      sub: [q.address ? titleCase(q.address) : null, q.status === "permitted" ? "permit issued" : "plans approved, no permit yet"]
+      head: planHead(q),
+      sub: [q.address ? titleCase(q.address) : null, q.status === "permitted" ? m.bld_3d_permit() : m.bld_3d_approved()]
         .filter(Boolean)
         .join(" · "),
     },
@@ -692,11 +695,12 @@ function planLabels(q: PlanNear, d: DaySummary | null): Label[] {
   const loss = planLoss(rows(d.floors), rows(d.kept));
   out.push(
     loss
-      ? { key: "plan-loss", at: null, head: `Would cost ${floorWords(loss.floor)} ${lossWords(loss.lost)} of sun`, sub: "on this day; hatched is the sun it takes", hot: "sun" }
-      : { key: "plan-loss", at: null, head: "It takes no direct sun from these walls", sub: "on this day" },
+      ? { key: "plan-loss", at: null, head: m.bld_3d_loss({ floor: floorWords(loss.floor), loss: lossWords(loss.lost) }), sub: m.bld_3d_loss_sub(), hot: "sun" }
+      : { key: "plan-loss", at: null, head: m.bld_3d_noloss(), sub: m.bld_3d_on_day() },
   );
   return out;
 }
+const planHead = (q: PlanNear) => m.bld_3d_planned({ stories: count(q.stories), ft: count(Math.round(q.heightM / FT)) });
 const titleCase = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
 
 function sunLabels(name: string, d: DaySummary, minute: number, lat: number, lon: number): Label[] {
@@ -710,19 +714,19 @@ function sunLabels(name: string, d: DaySummary, minute: number, lat: number, lon
       key: "sun-roof",
       at: "roof",
       head: name,
-      sub: up ? `${clock(minute)} · sun ${Math.round((s.alt * 180) / Math.PI)}° up in the ${where}` : `${clock(minute)} · the sun is down`,
+      sub: up ? m.bld_3d_sun_up({ t: clock(minute), deg: Math.round((s.alt * 180) / Math.PI), where: sideWord(where) }) : m.bld_3d_sun_down({ t: clock(minute) }),
     },
     {
       key: "sun-now",
       at: null,
       head: !up
-        ? "No direct sun"
+        ? m.bld_3d_no_sun()
         : !inSun.length
-          ? "No direct sun on its walls now"
+          ? m.bld_3d_no_sun_now()
           : inSun.length === d.floors.length && d.floors.length > 1
-            ? "Every floor has sun now"
-            : `In sun now: ${floorsText(inSun)}`,
-      sub: up ? "filled walls are in direct sun" : "sunrise to sunset only",
+            ? m.bld_3d_all_sun()
+            : m.bld_3d_in_sun({ floors: floorsText(inSun) }),
+      sub: up ? m.bld_3d_filled() : m.bld_3d_daylight(),
       ...(inSun.length ? { hot: "sun" as const } : {}),
     },
   ];

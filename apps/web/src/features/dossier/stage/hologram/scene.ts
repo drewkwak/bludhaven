@@ -2,6 +2,8 @@
 // the building, from the footprint cells. Pure, so the worker, the main-thread fallback and the
 // tests share it.
 import { decodeRing, footCellOf, footXY, type FootCell } from "@bludhaven/schema/footprints";
+import { m } from "../../../../paraglide/messages.js";
+import { count } from "@bludhaven/schema/format";
 
 export type XY = [number, number];
 export interface Prism {
@@ -178,7 +180,7 @@ export function buildScene(
 export function restOpen(open: number, shown: readonly { n: number }[], lit: readonly { n: number }[]) {
   const unplaced = Math.max(0, open - shown.reduce((a, f) => a + f.n, 0));
   const noFloor = Math.max(0, open - lit.reduce((a, f) => a + f.n, 0));
-  const sub = noFloor >= unplaced ? "no floor recorded on these"
-    : noFloor ? `${(unplaced - noFloor).toLocaleString("en-US")} on other floors, ${noFloor.toLocaleString("en-US")} with no floor recorded` : "on other floors";
+  const sub = noFloor >= unplaced ? m.bld_3d_rest_nofloor()
+    : noFloor ? m.bld_3d_rest_mixed({ a: count(unplaced - noFloor), b: count(noFloor) }) : m.bld_3d_rest_other();
   return { unplaced, sub };
 }
