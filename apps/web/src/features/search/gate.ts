@@ -9,6 +9,8 @@ import { addressesIn } from "../../lib/addresses";
 import { laneAsked, laneOf } from "../../lib/lotLane";
 import { subwayMapHref } from "../../lib/tripAsk";
 import { restaurantAsk } from "../../lib/restaurantAsk";
+import { gapWhat, offered, tryNote } from "../../lib/lang/notes";
+import { m } from "../../paraglide/messages.js";
 
 /** Decisions the reader checks: those drawn from the question's words, not from a name or address. */
 const READ_FROM_WORDS = new Set([
@@ -44,7 +46,7 @@ export const checks = (d: Decision) => READ_FROM_WORDS.has(d.rule);
 /** Decisions a typo can be behind: no reading, or a reading with a place it couldn't find. */
 const FIXES = new Set(["not-parsed", "nonsense", "map", "kind-places", "license-kind", "license-kind-places"]);
 
-const EXAMPLES = `Try a place ("Astoria"), an address, or a question like "rats in Bushwick".`;
+const examples = () => m.search_note_examples();
 
 export type Rerun = (text: string) => Promise<Decision>;
 export type Read = (text: string) => Promise<Plan | undefined>;
@@ -86,7 +88,7 @@ export async function gate(text: string, d: Decision, plan: Plan, rerun: Rerun, 
     return {
       rule: "dont-have",
       do: "say",
-      note: `Pier has no ${gap.what}.${near ? ` Try "${near}".` : ""}`,
+      note: [m.search_note_no_data({ what: gapWhat(gap.id, gap.what) }), near ? tryNote(near) : ""].filter(Boolean).join(" "),
     };
   }
   // "Subway stations in Astoria": stations are the subway map's dots, shown around the place.
@@ -100,10 +102,10 @@ export async function gate(text: string, d: Decision, plan: Plan, rerun: Rerun, 
   const placeFixed = plan.words.some((w) => w.fixed && w.sense?.tag === "place");
   if (plan.fixed && (FIXES.has(d.rule) || (d.rule === "asks-first" && placeFixed)) && plan.fixed !== text.toLowerCase().trim()) {
     const again = await rerun(plan.fixed);
-    return { ...again, note: [`Read as "${plan.fixed}".`, again.note].filter(Boolean).join(" ") };
+    return { ...again, note: [m.search_note_read_as({ q: offered(plan.fixed) }), again.note].filter(Boolean).join(" ") };
   }
   // "hi", "qwerty": nothing a search can use.
-  if (plan.empty) return { rule: "unread", do: "say", note: `Couldn't read that. ${EXAMPLES}` };
+  if (plan.empty) return { rule: "unread", do: "say", note: `${m.search_note_unread()} ${examples()}` };
   // "coffee shops in Williamsburg": restaurants of that kind, from the inspected restaurants list.
   const food = plan.subjects.some((s) => s.type === "kind" && s.id === "restaurants");
   const otherKind = plan.subjects.some((s) => s.type === "kind" && s.id !== "restaurants");
@@ -133,7 +135,7 @@ export async function gate(text: string, d: Decision, plan: Plan, rerun: Rerun, 
     return {
       rule: "unread-part",
       do: "say",
-      note: `Couldn't read "${plan.unread.join(" ")}".${read ? ` Try "${read}".` : ` ${EXAMPLES}`}`,
+      note: `${m.search_note_unread_words({ words: plan.unread.join(" ") })} ${read ? tryNote(read) : examples()}`,
     };
   }
   return d;

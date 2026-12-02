@@ -1,7 +1,9 @@
 // bun apps/web/evals/search/run.ts [--all] — grades the golden search list against published files
 // in PUB_DIR (a full local build or the committed fixture) and prints the scorecard and the misses.
 import { writeFileSync } from "node:fs";
-import { CASES } from "./cases";
+import { CASES as EN } from "./cases";
+import { CASES_ES } from "./cases.es";
+import { readerWords } from "../../src/lib/lang";
 import { answerOf } from "./answer";
 import { grade, score, type Graded } from "./grade";
 import { loadEnv, missing, stubFetch, type Addresses } from "./harness";
@@ -11,8 +13,12 @@ const dir = process.env.PUB_DIR!;
 stubFetch(dir, ADDRESSES as Addresses);
 const env = await loadEnv(dir);
 const out: Graded[] = [];
+// LANG_LIST=es grades the Spanish list, each search read through its phrasebook first, as the search
+// box does on /es. READ_AS=es reads the English list through it too (English typed on a Spanish page).
+const lang = process.env.LANG_LIST === "es" ? "es" : "en";
+const CASES = lang === "es" ? CASES_ES : EN;
 for (const c of CASES) {
-  const got = await answerOf(c.q, env).catch((e) => ({ kind: "say" as const, rule: `threw ${e}` }));
+  const got = await answerOf(await readerWords(c.q, (process.env.READ_AS as "en" | "es" | undefined) ?? lang), env).catch((e) => ({ kind: "say" as const, rule: `threw ${e}` }));
   out.push(grade(c, got, env));
 }
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
@@ -58,6 +64,6 @@ if (process.env.OUT)
 // --baseline: write what each search does now as the floor CI holds every PR to (test/search-golden).
 if (process.argv.includes("--baseline")) {
   const floor = Object.fromEntries(out.map((g) => [g.c.q, g.outcome]));
-  writeFileSync(new URL("./baseline.json", import.meta.url), `${JSON.stringify(floor, null, 1)}\n`);
+  writeFileSync(new URL(lang === "es" ? "./baseline.es.json" : "./baseline.json", import.meta.url), `${JSON.stringify(floor, null, 1)}\n`);
   console.log("baseline written");
 }

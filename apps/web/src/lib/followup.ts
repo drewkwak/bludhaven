@@ -21,6 +21,8 @@ import { ALIASES, parseQuestion, trailingPlace, type Parsed } from "./parse";
 import { crimeKindsAsked, violenceAsked } from "./crime";
 import { addressesIn } from "./addresses";
 import { cornerOf, streetShaped } from "./corner";
+import { gapWhat } from "./lang/notes";
+import { m } from "../paraglide/messages.js";
 
 /** What the last question was about: its place by name, and the question itself. */
 export interface Context {
@@ -340,11 +342,14 @@ export function followUp(text: string, ctx: Context, places: Places | undefined)
   if (plan) {
     const unread = plan.unread;
     if (unread.length || plan.gaps.length) {
-      const what = plan.gaps[0]?.what;
+      const gap = plan.gaps[0];
+      const words = unread.join(" ");
       return {
-        say: what
-          ? `We don't have ${what}.`
-          : `Couldn't read "${unread.join(" ")}" as something to ask of ${ctx.place ? `this answer about ${ctx.place}` : "this answer"}.`,
+        say: gap
+          ? m.search_followup_gap({ what: gapWhat(gap.id, gap.what) })
+          : ctx.place
+            ? m.search_followup_unread_place({ words, place: ctx.place })
+            : m.search_followup_unread({ words }),
         offers: [ctx.q],
         ...about,
       };
