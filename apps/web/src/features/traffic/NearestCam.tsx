@@ -5,7 +5,7 @@ import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { awayText, camTitle, nearestCams, type TrafficCam } from "../../lib/traffic";
+import { awayShort, awayText, camTitle, nearestCams, type TrafficCam } from "../../lib/traffic";
 import { loadTrafficCams } from "./load";
 import { LiveStill, type Shot } from "./LiveStill";
 import { localHref } from "../../lib/i18n";
@@ -13,7 +13,7 @@ import { m as msg } from "../../paraglide/messages.js";
 
 type Box = ComponentType<{ title: string; aside?: ReactNode; caption?: ReactNode; children: ReactNode; id?: string }>;
 
-const shortAway = (m: number) => awayText(m).replace(/, about .*$/, "");
+const shortAway = awayShort;
 
 export default function NearestCam({ lon, lat, n = 1, within = 1200, Box, folded = false }: {
   lon: number;

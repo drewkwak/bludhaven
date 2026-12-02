@@ -66,6 +66,8 @@ export default function HelpList({
     const name = nameFromHash(typeof location === "undefined" ? "" : location.hash);
     named.current = name ? { name, at } : null;
   }
+  // As typed in the question; "union square" reads "Union Square" in the heading.
+  const titleWords = (x: string) => (x === x.toLowerCase() ? x.replace(/(^|[\s-])(\p{L})/gu, (_, a: string, c: string) => a + c.toUpperCase()) : x);
   const placeName =
     named.current && at && Math.hypot((at[0] - named.current.at[0]) * 0.76, at[1] - named.current.at[1]) < 0.03
       ? named.current.name
@@ -139,7 +141,7 @@ export default function HelpList({
       {near.length || points ? (
         <div {...stylex.props(s.wrap)}>
           <div {...stylex.props(s.row)}>
-            <h3 {...stylex.props(s.h)}>{mine ? msg.side_near_you() : placeName ? msg.side_near_place({ place: placeName }) : at ? msg.side_near_middle() : msg.side_near_midtown()}</h3>
+            <h3 {...stylex.props(s.h)}>{mine ? msg.side_near_you() : placeName ? msg.side_near_place({ place: titleWords(placeName) }) : at ? msg.side_near_middle() : msg.side_near_midtown()}</h3>
             {mine ? (
               <button type="button" onClick={() => setMapMiddle(true)} {...stylex.props(s.close)}>
                 {msg.side_help_use_map()}

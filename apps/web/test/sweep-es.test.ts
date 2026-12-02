@@ -42,3 +42,21 @@ test("business pages and street overlays read in Spanish", async () => {
   expect(scoreBand(9)).toBe("nivel A");
   expect(streetAlone(["asp", "restrooms", "boro"])).toBe("limpieza de calles + baños públicos");
 });
+
+test("free help, camera distances and inspection types read in Spanish", async () => {
+  const { helpKind, helpNote, helpWord } = await import("../src/lib/helpWords");
+  const { awayShort, awayText } = await import("../src/lib/traffic");
+  const { inspectionWords } = await import("../src/features/business/words");
+  as("en");
+  expect(helpKind("food")).toBe("Food");
+  expect(awayText(260)).toBe("260 m away, about 3 min on foot");
+  expect(inspectionWords("Cycle Inspection / Initial Inspection")).toBe("Cycle inspection, initial inspection");
+  as("es");
+  expect(helpKind("legal")).toBe("Ayuda legal");
+  expect(helpWord("SNAP center")).toBe("Centro de SNAP");
+  expect(helpNote("Pets welcome. Something the city wrote")).toBe("Se admiten mascotas. Something the city wrote");
+  expect(awayText(260)).toBe("a 260 m, unos 3 min a pie");
+  expect(awayShort(1200)).toBe("a 1.2 km");
+  expect(inspectionWords("Cycle Inspection / Re-inspection")).toBe("Inspección de ciclo, reinspección");
+  expect(inspectionWords("Something New / Re-inspection")).toBe("Something new, re-inspection");
+});

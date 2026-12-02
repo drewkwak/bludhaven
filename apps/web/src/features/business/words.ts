@@ -1,6 +1,24 @@
 // A restaurant's inspections in words (ADR 0024). Pure, so the page and the tests share it.
 import type { FoodInspection } from "@bludhaven/schema/businesses";
 import { m } from "../../paraglide/messages.js";
+import { getLocale } from "../../lib/i18n";
+
+/** DOHMH's inspection types, part by part, in Spanish; a type with a part not listed stays as published. */
+const INSPECTION_ES: Record<string, string> = {
+  "cycle inspection": "inspección de ciclo",
+  "initial inspection": "inspección inicial",
+  "re-inspection": "reinspección",
+  "reopening inspection": "inspección de reapertura",
+  "compliance inspection": "inspección de cumplimiento",
+  "second compliance inspection": "segunda inspección de cumplimiento",
+  "pre-permit (operational)": "previa al permiso (en operación)",
+  "pre-permit (non-operational)": "previa al permiso (sin operar)",
+  "administrative miscellaneous": "trámite administrativo",
+  "smoke-free air act": "ley de aire libre de humo",
+  "trans fat": "grasas trans",
+  "calorie posting": "calorías en el menú",
+  "inter-agency task force": "operativo interagencial",
+};
 
 /** DOHMH closed it: "Establishment Closed by DOHMH…" or "…re-closed…", not "re-opened". */
 export const isClosure = (action: string | undefined) =>
@@ -39,11 +57,16 @@ export const scoreBand = (n: number) => (n <= 13 ? m.biz_band_a() : n <= 27 ? m.
 
 /** "Cycle Inspection / Initial Inspection" -> "Cycle inspection, initial inspection". */
 export function inspectionWords(type: string): string {
-  if (!type) return "Inspection";
+  if (!type) return m.biz_h_inspection();
   const parts = type
     .split(/\s*\/\s*/)
     .map((p) => p.trim())
     .filter(Boolean);
+  const es = getLocale() === "es";
+  if (es && parts.every((p) => INSPECTION_ES[p.toLowerCase()])) {
+    const w = parts.map((p) => INSPECTION_ES[p.toLowerCase()]!).join(", ");
+    return w.charAt(0).toUpperCase() + w.slice(1);
+  }
   const s = parts
     .map((p, i) => (i === 0 ? p.charAt(0).toUpperCase() + p.slice(1).toLowerCase() : p.toLowerCase()))
     .join(", ");

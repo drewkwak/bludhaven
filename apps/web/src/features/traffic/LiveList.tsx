@@ -4,7 +4,7 @@ import { useState } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { awayText, camTitle, nearestCams, type TrafficCamsFile } from "../../lib/traffic";
+import { awayShort, camTitle, nearestCams, type TrafficCamsFile } from "../../lib/traffic";
 import { BigView, type Shot } from "./LiveStill";
 import { intlLocale } from "../../lib/i18n";
 import { m as msg } from "../../paraglide/messages.js";
@@ -47,7 +47,7 @@ function Nearest({ file, at, near }: { file: TrafficCamsFile; at: [number, numbe
   const shots: Shot[] = nearestCams(file.cams, at, 8, 50_000).map(({ cam, m }) => ({
     id: cam[4],
     label: camTitle(cam[2]),
-    away: awayText(m).replace(/, about .*$/, ""),
+    away: awayShort(m),
   }));
   if (!shots.length) return null;
   return (

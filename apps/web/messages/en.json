@@ -55,6 +55,8 @@
   "app_biz_places": "Places",
   "app_biz_places_and": "Places and businesses",
   "app_biz_with_words": "Businesses with those words in their name",
+  "app_cam_away": "{d} away",
+  "app_cam_away_walk": "{d} away, about {min} min on foot",
   "app_cap_alpr": "License-plate readers, mapped by OpenStreetMap volunteers. Colored by operator.",
   "app_cap_areas": "{what}. Lighter is {high}, darker is {low}; hatched has no value.",
   "app_cap_asp": "Street cleaning by curb, right now.",
@@ -222,6 +224,11 @@
   "app_lane_estimate": "{period} estimate",
   "app_lane_next": "Next year",
   "app_lane_next_title": "Next year (→)",
+  "app_lane_note_city": "ACS 1-year, citywide",
+  "app_lane_note_nta": "ACS 5-year, this neighborhood",
+  "app_lane_note_tract": "ACS 5-year, this tract",
+  "app_lane_note_typical": "typical tract here",
+  "app_lane_note_zip": "ACS 5-year, this ZIP",
   "app_lane_pause": "Pause",
   "app_lane_play": "Play years",
   "app_lane_play_title": "Play through every year",
@@ -4225,6 +4232,7 @@
       }
     }
   ],
+  "pl2_pe_acs_5yr": "ACS {year} 5-year",
   "pl2_pe_city": "City",
   "pl2_pe_group": "Group",
   "pl2_pe_households": "Households",

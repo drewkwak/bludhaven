@@ -13,6 +13,7 @@ import {
 } from "@bludhaven/schema/help";
 import { metresBetween, openState, RESTROOM_KINDS, type RestroomSet } from "@bludhaven/schema/restrooms";
 import { m } from "../paraglide/messages.js";
+import { helpWord } from "./helpWords";
 import { clock, type NyTime } from "./asp";
 import { shortDay, shortMonth } from "./calendar";
 import { stateText, toneOf, wallOf } from "./restrooms";
@@ -47,7 +48,7 @@ export function helpText(s: HelpState, at: HelpTime): string {
   // What the hours are for ("pantry", "hot meals") is the source's own words, kept in parentheses.
   if (s.s === "open") {
     const time = clock(s.until);
-    return s.what ? m.tpl_hours_open_what_until({ what: s.what.toLowerCase(), time }) : m.tpl_hours_open_until({ time });
+    return s.what ? m.tpl_hours_open_what_until({ what: helpWord(s.what).toLowerCase(), time }) : m.tpl_hours_open_until({ time });
   }
   if (!s.opens) return m.tpl_hours_closed();
   const o = s.opens;
@@ -59,7 +60,7 @@ export function helpText(s: HelpState, at: HelpTime): string {
       : o.days < 7 && o.dow !== at.dow
         ? m.tpl_hours_opens_day({ day: shortDay(o.dow), time })
         : m.tpl_hours_opens_date({ day: shortDay(o.dow), month: shortMonth(at2.month - 1), date: at2.date, time });
-  return o.what ? `${opens} (${o.what.toLowerCase()})` : opens;
+  return o.what ? `${opens} (${helpWord(o.what).toLowerCase()})` : opens;
 }
 
 const toneOfHelp = (s: HelpState): 0 | 1 | 2 => (s.s === "open" || s.s === "always" ? 0 : s.s === "closed" ? 2 : 1);
@@ -79,7 +80,7 @@ export function helpPoints(
       lon: r[0],
       lat: r[1],
       name: r[2],
-      sub: m.tpl_help_restroom({ kind: RESTROOM_KINDS[r[3]] ?? m.tpl_help_other() }),
+      sub: m.tpl_help_restroom({ kind: RESTROOM_KINDS[r[3]] ? helpWord(RESTROOM_KINDS[r[3]]!) : m.tpl_help_other() }),
       tone: toneOf(st),
       state: stateText(st, at),
       small: false,
@@ -93,7 +94,7 @@ export function helpPoints(
       lon: r[0],
       lat: r[1],
       name: r[4],
-      sub: help.subs[r[3]] ?? HELP_LABEL[HELP_KINDS[r[2]] ?? "food"],
+      sub: helpWord(help.subs[r[3]] ?? HELP_LABEL[HELP_KINDS[r[2]] ?? "food"]),
       tone: toneOfHelp(st),
       state: r[11] & HELP_FLAG.check
         ? m.tpl_help_call_ahead({ state: helpText(st, at) })

@@ -7,7 +7,7 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { awayText, camTitle, nearestCams, type TrafficCamsFile } from "../../lib/traffic";
+import { awayShort, camTitle, nearestCams, type TrafficCamsFile } from "../../lib/traffic";
 import { LiveStill } from "./LiveStill";
 import { usePhone } from "../shell/PhoneSheet";
 import { MapCard } from "../shell/MapCard";
@@ -38,7 +38,7 @@ export function TrafficCams({
         <MapCard label={msg.side_cam_card()} onClose={onClose} head={<span {...stylex.props(k.title)}>{camTitle(row[2])}</span>}>
           {row[3] ? <div {...stylex.props(k.sub)}>{msg.side_cam_sub({ area: row[3] })}</div> : null}
           {row[5] ? (
-            <LiveStill key={row[4]} id={row[4]} label={camTitle(row[2])} nearby={nearestCams(file!.cams, [row[0], row[1]], 8, 3000).map(({ cam, m }) => ({ id: cam[4], label: camTitle(cam[2]), away: m < 5 ? msg.side_cam_here() : awayText(m).replace(/, about .*$/, "") }))} />
+            <LiveStill key={row[4]} id={row[4]} label={camTitle(row[2])} nearby={nearestCams(file!.cams, [row[0], row[1]], 8, 3000).map(({ cam, m }) => ({ id: cam[4], label: camTitle(cam[2]), away: m < 5 ? msg.side_cam_here() : awayShort(m) }))} />
           ) : (
             <p {...stylex.props(k.note)}>{msg.side_cam_off()}</p>
           )}
