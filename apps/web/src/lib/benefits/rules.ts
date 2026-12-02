@@ -10,8 +10,8 @@ export type Chance = "likely" | "maybe" | "unlikely";
 
 /** Why a rule decided as it did, as data: the UI words it in the reader's language. */
 export type Why =
-  | { k: "under"; amount: number; limit: number; per: "month" | "year"; size: number }
-  | { k: "over"; amount: number; limit: number; per: "month" | "year"; size: number }
+  | { k: "under"; amount: number; limit: number; per: "month" | "year"; size: number; of?: "kids" }
+  | { k: "over"; amount: number; limit: number; per: "month" | "year"; size: number; of?: "kids" }
   | { k: "gets"; what: "cashAssistance" | "ssi" | "medicaid" | "nycha" }
   | { k: "age"; min?: number; max?: number; who: "someone" | "child" | "you" }
   | { k: "pregnant" }
@@ -279,6 +279,7 @@ function eitc(h: Household): Result {
     limit,
     per: "year",
     size: kids,
+    of: "kids",
   };
   if (annual <= limit && invest <= T.EITC.investment)
     return hd && !agesKnown(h) && kids === 0 ? maybe(["ages"], why) : ok(why);

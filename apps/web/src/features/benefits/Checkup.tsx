@@ -4,6 +4,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useState, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -100,6 +101,7 @@ function whyText(w: Why): string {
     case "under":
     case "over": {
       const p = { amount: money(w.amount), limit: money(w.limit), size: String(w.size) };
+      if (w.of === "kids") return w.k === "under" ? m.benefits_why_under_kids(p) : m.benefits_why_over_kids(p);
       if (w.k === "under") return w.per === "month" ? m.benefits_why_under_month(p) : m.benefits_why_under_year(p);
       return w.per === "month" ? m.benefits_why_over_month(p) : m.benefits_why_over_year(p);
     }
@@ -603,7 +605,7 @@ const s = stylex.create({
     borderStyle: "solid",
     borderColor: color.rule2,
     borderRadius: shape.radius,
-    backgroundColor: { default: "transparent", ":hover": color.raise },
+    backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     color: color.fg,
     fontSize: t.lg,
     fontFamily: t.family,
