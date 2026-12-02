@@ -1,6 +1,7 @@
 // The page's language (ADR 0037). Paraglide reads it from the URL: English at the bare path, other
 // languages under their prefix (/es/…). Every per-language table here is keyed by Locale, so adding
 // a language to project.inlang/settings.json fails the type check until each one has its entry.
+import { setCatalogLanguage } from "@bludhaven/catalog/language";
 import { baseLocale, getLocale, localizeHref, locales, type Locale } from "../paraglide/runtime.js";
 
 export { getLocale, locales, type Locale };
@@ -54,3 +55,7 @@ export function localHref(href: string | undefined): string | undefined {
   if (l === baseLocale || !href.startsWith("/") || href.startsWith("//") || NOT_PAGES.test(href)) return href;
   return localizeHref(href, { locale: l });
 }
+
+// Dataset names, domains and layer notes in the catalog package follow the page's language.
+setCatalogLanguage(() => getLocale());
+

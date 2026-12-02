@@ -4,6 +4,8 @@ import { TIER1_DATASETS, type DatasetInfo } from "./tier1";
 import { EXPANSION_DATASETS } from "./expansion";
 import TIER2_INDEX from "./tier2.index.gen.json";
 import { titleOf } from "./names";
+import { language } from "./language";
+import { DOMAINS_ES, NOTES_ES } from "./names.es";
 
 export interface LayerInfo {
   name: string;
@@ -53,7 +55,14 @@ export const CATALOG = [
   { domain: "education", name: "Education" },
   { domain: "social", name: "Social services" },
   { domain: "government", name: "City government" },
-].map((c) => ({ ...c, live: DATASET_INDEX.filter((d) => d.domain === c.domain).length }));
+].map(({ domain, name: en }) => ({
+  domain,
+  /** In the page's language (setCatalogLanguage). */
+  get name() {
+    return (language() === "es" && DOMAINS_ES[domain]) || en;
+  },
+  live: DATASET_INDEX.filter((d) => d.domain === domain).length,
+}));
 
 const BY_ID = new Map(DATASET_INDEX.map((d) => [d.id, d]));
 export const indexEntry = (id: string) => BY_ID.get(id);
@@ -68,14 +77,43 @@ const SUB: Record<string, string> = {
   dob: "DOB NOW permits issued",
 };
 
+/** A layer note in the page's language: its own note, else its geography and cadence word by word. */
+function noteIn(k: string, en: string, parts?: [string, string]): string {
+  if (language() !== "es") return en;
+  const own = NOTES_ES[`id:${k}`];
+  if (own) return own;
+  if (!parts) return en;
+  const [g, c] = parts.map((x) => NOTES_ES[x]);
+  return g && c ? `${g} · ${c}` : en;
+}
+
+/** A layer's name and note follow the page's language (getters, read at render). */
+function localized(k: string, raw: string, en: Omit<LayerInfo, "name" | "sub"> & { name: string; sub: string }, parts?: [string, string]): LayerInfo {
+  const { name, sub, ...rest } = en;
+  return {
+    ...rest,
+    get name() {
+      return language() === "en" ? name : titleOf(k, raw);
+    },
+    get sub() {
+      return noteIn(k, sub, parts);
+    },
+  };
+}
+
 function layerInfo(k: string): LayerInfo | undefined {
-  if (k === "rent") return { name: "Median gross rent", sub: "ACS 5-year, census tracts, capped at $3,500", overlay: false, dataset: "rent" };
-  if (k === "boro") return { name: "Borough lines", sub: "City Planning, 2020", overlay: false };
+  if (k === "rent") return localized(k, "Median gross rent", { name: "Median gross rent", sub: "ACS 5-year, census tracts, capped at $3,500", overlay: false, dataset: "rent" });
+  if (k === "boro") return localized(k, "Borough lines", { name: "Borough lines", sub: "City Planning, 2020", overlay: false });
   const d = BY_ID.get(k);
   if (!d || k === "geo") return undefined;
   const t1 = TIER1_DATASETS[k] ?? EXPANSION_DATASETS[k];
-  const name = titleOf(k, d.name);
-  return { name, sub: SUB[k] ?? (t1 ? `${t1.geography} · ${t1.cadence}` : ""), overlay: true, dataset: k, ...(name !== d.name ? { official: d.name } : {}) };
+  const name = titleOf(k, d.name, "en");
+  return localized(
+    k,
+    d.name,
+    { name, sub: SUB[k] ?? (t1 ? `${t1.geography} · ${t1.cadence}` : ""), overlay: true, dataset: k, ...(name !== d.name ? { official: d.name } : {}) },
+    t1 ? [t1.geography, t1.cadence] : undefined,
+  );
 }
 
 /** Every layer: rent, borough lines, and every dataset as an overlay. Keyed by layer id (C7). */
@@ -84,5 +122,6 @@ export const LAYER_INFO: Record<LayerId, LayerInfo> = Object.fromEntries(
 );
 
 export { friendlyName, TITLES } from "./names";
+export { setCatalogLanguage } from "./language";
 export { TRAFFIC_CAMS } from "./live";
 export { PRESETS, type Preset, type PresetGroup, type PresetMeasure } from "./presets";
