@@ -910,7 +910,7 @@ const s = stylex.create({
     fontWeight: t.w600, lineHeight: 1, color: color.panel, backgroundColor: color.fg, verticalAlign: "-3px", flexShrink: 0 },
   letterGhost: { color: color.fg, backgroundColor: "transparent", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2 },
 
-  stage: { position: "relative", overflow: "hidden", containerType: "size", minHeight: { default: "240px", [media.narrow]: "320px", [media.phone]: "280px" } },
+  stage: { position: "relative", overflow: "hidden", containerType: "size", flexGrow: 1, flexShrink: 0, minHeight: { default: "240px", [media.narrow]: "320px", [media.phone]: "280px" } },
   mapFit: { position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)",
     width: "max(100cqw, calc(100cqh * var(--mw) / var(--mh)))", height: "max(100cqh, calc(100cqw * var(--mh) / var(--mw)))" },
   mapSvg: { position: "absolute", inset: 0, display: "block" },
@@ -922,7 +922,9 @@ const s = stylex.create({
   pinGhost: { opacity: { default: 0.75, ":hover": 1 } },
   pinDotGhost: { width: "22px", height: "22px", fontSize: t.sm, backgroundColor: color.void, color: color.fg, borderWidth: "1px", borderStyle: "solid", borderColor: color.fg2 },
   pinLabel: { position: "absolute", top: "34px", whiteSpace: "nowrap", fontSize: t.sm, fontWeight: t.w500, color: color.fg, backgroundColor: color.instrument, paddingInline: "6px", paddingBlock: "2px" },
-  mapCol: { display: "grid", gridTemplateRows: "auto auto 1fr" },
+  // A column, not a grid of fixed rows: the bar and the verdict are absent on some pages (one home, or an
+  // answer led by its flood maps), and a fixed "auto auto 1fr" then put the map in an auto row, a third of the pane.
+  mapCol: { display: "flex", flexDirection: "column", minHeight: 0 },
   verdict: { backgroundColor: color.instrument, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule2, padding: { default: "14px 20px 12px", [media.phone]: "14px 16px 12px" } },
   bar: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px", padding: { default: "10px 20px", [media.phone]: "10px 16px" }, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, backgroundColor: color.panel },
   barT: { fontSize: t.sm, color: color.fg3, marginInlineEnd: "2px" },
