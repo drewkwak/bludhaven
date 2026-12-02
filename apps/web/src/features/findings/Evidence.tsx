@@ -6,8 +6,10 @@ import * as stylex from "@stylexjs/stylex";
 import type { Finding } from "@bludhaven/schema";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
-import { shortMonth } from "./words";
+import { monthOnly, shortMonth } from "./words";
 import { longMonth, marks } from "./page-words";
+import { intlLocale } from "../../lib/i18n";
+import { m } from "../../paraglide/messages.js";
 
 const W = 1056, H = 320, TOP = 48, BOTTOM = H - 28;
 
@@ -22,11 +24,16 @@ export function Evidence({ f }: { f: Pick<Finding, "months" | "from" | "since" |
   const place = f.kind !== "data_change";
   const line = place ? ms.map((m, i) => `${i ? "L" : "M"}${(X(i) + bw / 2).toFixed(1)} ${Y(m[2]).toFixed(1)}`).join(" ") : "";
   const years = ms.map((m, i) => [m[0], i] as const).filter(([ym, i]) => i > 0 && ym.endsWith("-01"));
-  const startWords = f.kind === "anomaly" ? "The unusual months start." : f.kind === "data_change" ? "The jump." : "The shift starts.";
+  const startWords = f.kind === "anomaly" ? m.side_find_start_anomaly() : f.kind === "data_change" ? m.side_find_start_data() : m.side_find_start_shift();
+  const said = { label: f.label, place: f.place, from: longMonth(ms[0]![0]), to: longMonth(ms.at(-1)![0]) };
+  const start = at > 0 ? longMonth(ms[at]![0]) : "";
+  const top = peak ? { peak: String(peak.value), peakMonth: longMonth(peak.ym) } : null;
+  const label = start && top ? m.side_find_chart_label_start_peak({ ...said, start, ...top }) : start ? m.side_find_chart_label_start({ ...said, start })
+    : top ? m.side_find_chart_label_peak({ ...said, ...top }) : m.side_find_chart_label(said);
   const peakX = peak ? X(peak.index) + bw / 2 : 0;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" {...stylex.props(s.svg)}
-      aria-label={`${f.label} in ${f.place} each month from ${longMonth(ms[0]![0])} to ${longMonth(ms.at(-1)![0])}${at > 0 ? `; the claim starts in ${longMonth(ms[at]![0])}` : ""}${peak ? `, peaking at ${peak.value} in ${longMonth(peak.ym)}` : ""}.`}>
+      aria-label={label}>
       <g {...stylex.props(s.bars)}>
         {ms.map((m, i) => (
           <rect key={m[0]} x={X(i) + gap / 2} y={Y(m[1])} width={Math.max(1, bw - gap)} height={Math.max(0, BOTTOM - Y(m[1]))}
@@ -34,7 +41,7 @@ export function Evidence({ f }: { f: Pick<Finding, "months" | "from" | "since" |
         ))}
       </g>
       {line ? <path d={line} fill="none" stroke={color.fg3} strokeWidth={1.25} strokeDasharray="3 4" /> : null}
-      {place && usual > 0 ? <text x={0} y={Y(usual) - 8} {...stylex.props(s.note)} fill={color.fg3}>Usual share, about {Math.round(usual)} a month</text> : null}
+      {place && usual > 0 ? <text x={0} y={Y(usual) - 8} {...stylex.props(s.note)} fill={color.fg3}>{m.side_find_usual_line({ n: String(Math.round(usual)) })}</text> : null}
       {at > 0 ? (
         <g>
           <line x1={X(at)} x2={X(at)} y1={0} y2={BOTTOM} stroke={color.ice} strokeWidth={1} />
@@ -43,7 +50,7 @@ export function Evidence({ f }: { f: Pick<Finding, "months" | "from" | "since" |
         </g>
       ) : null}
       {peak && peak.index > at + 1 ? (
-        <text x={Math.min(W - 4, peakX)} y={Y(peak.value) - 8} textAnchor={peakX > W - 120 ? "end" : "middle"} {...stylex.props(s.note)} fill={color.fg2}>{peak.value.toLocaleString("en-US")} in {shortMonth(peak.ym).slice(0, 3)}</text>
+        <text x={Math.min(W - 4, peakX)} y={Y(peak.value) - 8} textAnchor={peakX > W - 120 ? "end" : "middle"} {...stylex.props(s.note)} fill={color.fg2}>{m.side_find_peak_note({ n: peak.value.toLocaleString(intlLocale()), month: monthOnly(peak.ym) })}</text>
       ) : null}
       <line x1={0} x2={W} y1={BOTTOM + 0.5} y2={BOTTOM + 0.5} stroke={color.rule2} />
       <text x={0} y={H - 6} {...stylex.props(s.tick)} fill={color.fg3}>{shortMonth(ms[0]![0])}</text>

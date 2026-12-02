@@ -6,6 +6,8 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { awayText, camTitle, nearestCams, type TrafficCamsFile } from "../../lib/traffic";
 import { BigView, type Shot } from "./LiveStill";
+import { intlLocale } from "../../lib/i18n";
+import { m as msg } from "../../paraglide/messages.js";
 
 /** The side panel when the live cameras are asked about alone: how many are on, and the nearest ones. */
 export default function LiveList({
@@ -21,20 +23,20 @@ export default function LiveList({
   return (
     <>
       <div {...stylex.props(s.box)}>
-        <span {...stylex.props(s.kick)}>Live traffic cameras · NYC DOT</span>
+        <span {...stylex.props(s.kick)}>{msg.side_cam_kick()}</span>
         <span {...stylex.props(s.name)}>
           {file
-            ? `${file.cams.filter((c) => c[5]).length.toLocaleString("en-US")} cameras on now`
+            ? msg.side_cam_on_now({ n: file.cams.filter((c) => c[5]).length.toLocaleString(intlLocale()) })
             : failed
-              ? "NYC DOT's cameras didn't answer"
-              : "Asking NYC DOT…"}
+              ? msg.side_cam_no_answer()
+              : msg.side_cam_asking()}
         </span>
         <span {...stylex.props(s.go)}>
-          Live stills, every 2s. Not recorded.
+          {msg.side_cam_stills_note()}
         </span>
       </div>
       {file ? (
-        <Nearest file={file} at={at ?? [-73.9857, 40.7484]} near={at ? "the middle of the map" : "Midtown"} />
+        <Nearest file={file} at={at ?? [-73.9857, 40.7484]} near={at ? msg.side_near_middle() : msg.side_near_midtown()} />
       ) : null}
     </>
   );
@@ -50,7 +52,7 @@ function Nearest({ file, at, near }: { file: TrafficCamsFile; at: [number, numbe
   if (!shots.length) return null;
   return (
     <div {...stylex.props(s.wrap)}>
-      <h3 {...stylex.props(s.h)}>Nearest to {near}</h3>
+      <h3 {...stylex.props(s.h)}>{near}</h3>
       <ul {...stylex.props(s.list)}>
         {shots.map((x, i) => (
           <li key={x.id}>

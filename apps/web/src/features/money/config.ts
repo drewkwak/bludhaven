@@ -87,10 +87,10 @@ export function lineFromDecision(x: unknown): (SponsorLine & { viewUrl?: string 
 /** Why renters insurance matters for this building, from the home report's headlines. */
 export function insuranceReason(items: { key: string; title: string }[]): string {
   if (items.some((h) => /\bfire\b/i.test(h.title)))
-    return "Renters insurance covers your things after a fire, a theft or a burst pipe.";
+    return m.side_money_ins_fire();
   if (items.some((h) => h.key === "flood" || h.key === "storm"))
-    return "Renters insurance covers fire, theft and burst pipes. It doesn't cover floods; that's a separate policy.";
-  return "Renters insurance covers your things after a fire, a theft or a burst pipe, and many leases ask for it.";
+    return m.side_money_ins_flood();
+  return m.side_money_ins();
 }
 
 /** What the Donate link is, for its tooltip and screen readers: a donation, paid on another site. */
