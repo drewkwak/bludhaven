@@ -16,7 +16,7 @@ import type { Here } from "../../lib/handoff";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
-import { layout } from "@bludhaven/ui/tokens/space.stylex";
+import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -41,6 +41,8 @@ import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { pageLoad } from "../../lib/pageLoad";
 import { routeSearch, type AddressHit, type Decision } from "./route";
+import { questionShaped } from "../../lib/askFit";
+import type { BuiltIn } from "../../lib/askFits";
 import { CURB_MAP_HREF } from "../../lib/parkAsk";
 import { browserPosition } from "../../lib/helpAsk";
 import { addRecent, useRecent } from "../../lib/recent";
@@ -75,8 +77,11 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   onPlace: (p: NonNullable<Parsed["place"]>, question?: Partial<ViewSearch>) => void;
   /** Named neighborhoods to compare: the map frames them all. */
   onCompare: (centers: [number, number][]) => void;
-  /** Send the question to Ask (the server): used when the local parser can't read it, or on ⌘↵. */
-  onAsk: (q: string, deep?: boolean) => void; asking: boolean; ev?: EventFrame;
+  /**
+   * Send the question to Ask (the server): used when the local parser can't read it, or on ⌘↵.
+   * `box` is the answer the search itself found, which Ask may pick (lib/askFits).
+   */
+  onAsk: (q: string, deep?: boolean, box?: BuiltIn) => void; asking: boolean; ev?: EventFrame;
   /** The place a page handed over (lib/handoff): questions about "this" mean it. */
   here?: Here;
   /** A question typed on another page, run once when the places are read. */
@@ -95,6 +100,10 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     [recent, boot.root.datasets],
   );
   const [q, setQ] = useState(search.q ?? "");
+  // Search or Ask: picked from how the text reads (a question goes to Ask), shown in the box, and
+  // switched by a click until the box is emptied.
+  const [mode, setMode] = useState<"auto" | "search" | "ask">("auto");
+  const modeOf = (text: string) => (mode !== "auto" ? mode : questionShaped(text) ? "ask" : "search");
   const picked = useRef<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -199,7 +208,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     pageLoad(bbl ? `/compare?e=${encodeURIComponent(`lot:${bbl}`)}` : "/compare");
   };
 
-  const submit = async (typed: string, forceAsk = false) => {
+  const submit = async (typed: string, forceAsk = false, forceSearch = false) => {
     if (!typed.trim()) return;
     // Sent again unchanged, a follow-up shown as typed is the question it was read as.
     const sent = search.q && typedAs(search.q)?.typed === typed.trim() ? search.q : typed;
@@ -211,7 +220,30 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     picked.current = text;
     addRecent(sent);
     // What the search does is decided in features/search/route, where the golden search list checks it.
-    const d = await routeSearch(text, { boot, search, places, here, hits, active, forceAsk, recipes: askFlags.recipes, progress: setNote, whereAmI: browserPosition });
+    // A question goes to Ask, which picks among the built-in answers: the search's own answer is
+    // offered to it, never shown on the strength of its words alone. Choices and notes under the
+    // box (which address, which station) stay with the search.
+    if (askFlags.pick && !forceSearch && (forceAsk || modeOf(sent) === "ask")) {
+      const env = { boot, search, places, here, hits, active, recipes: askFlags.recipes, progress: setNote, whereAmI: browserPosition };
+      const d = await routeSearch(text, env);
+      if (d.do === "ask") {
+        // The map's reading of the words is offered too: a ranking by the measure named, a map of it.
+        const map = d.rule === "asks-first" || d.rule === "finding" ? await routeSearch(text, { ...env, mapReading: true }).catch(() => undefined) : undefined;
+        if (map && (map.do === "place" || map.do === "nav")) {
+          const { describeDecision } = await import("../../lib/askFits");
+          onAsk(d.text, false, { ...describeDecision(map, text), reading: true, show: () => apply({ ...map, track: undefined }, text) });
+          return;
+        }
+        onAsk(d.text);
+        return;
+      }
+      if (d.do === "choose" || d.do === "hit" || d.do === "biz" || d.do === "say") return apply(d, text);
+      const { describeDecision } = await import("../../lib/askFits");
+      if (d.track) trackQuestion(d.track.kind, d.track.text, d.track.ref);
+      onAsk(text.trim(), false, { ...describeDecision(d, text), show: () => apply({ ...d, track: undefined }, text) });
+      return;
+    }
+    const d = await routeSearch(text, { boot, search, places, here, hits, active, forceAsk: forceAsk && !askFlags.pick, recipes: askFlags.recipes, progress: setNote, whereAmI: browserPosition });
     apply(d, text);
   };
   const apply = (d: Decision, text: string): void => {
@@ -303,7 +335,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
       <div {...stylex.props(s.q)}>
         <form role="search" onSubmit={(e) => { e.preventDefault(); void submit(q); }} {...stylex.props(s.form)}>
           <span aria-hidden="true" {...stylex.props(s.prompt)}>⌘K</span>
-          <input ref={input} onFocus={() => { away.current = null; setFocused(true); setExClosed(false); void import("../../lib/questions"); }} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" spellCheck={false}
+          <input ref={input} onFocus={() => { away.current = null; setFocused(true); setExClosed(false); void import("../../lib/questions"); }} value={q} onChange={(e) => { setQ(e.target.value); if (!e.target.value.trim()) setMode("auto"); }} autoComplete="off" spellCheck={false}
             role="combobox" aria-expanded={hits.length > 0 || showEx} aria-controls={showEx ? EXAMPLES_ID : "bh-address-list"}
             aria-activedescendant={hits.length ? `bh-addr-${active}` : showEx ? `${EXAMPLES_ID}-${ex}` : undefined}
             onKeyDown={(e) => {
@@ -322,7 +354,18 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
             }}
             onBlur={() => { setFocused(false); setTimeout(() => setHits([]), 120); }}
             aria-label={m.search_input_label()} placeholder={here ? m.search_placeholder_here({ place: here.label }) : m.search_placeholder()} {...stylex.props(s.input)} />
-          {q.trim() && !hits.length ? (
+          {q.trim() && !hits.length && askFlags.pick ? (
+            <span role="group" aria-label={m.search_mode_label()} {...stylex.props(s.modes)}>
+              {(["search", "ask"] as const).map((x) => (
+                <button key={x} type="button" aria-pressed={modeOf(q) === x} disabled={asking}
+                  onClick={() => { setMode(x); void submit(q, x === "ask", x === "search"); }}
+                  title={x === "ask" ? m.search_ask_title() : m.search_mode_search_title()} {...stylex.props(s.mode, modeOf(q) === x && s.modeOn)}>
+                  {x === "ask" ? (asking ? m.search_asking() : m.search_mode_ask()) : m.search_mode_search()}
+                </button>
+              ))}
+              {simple ? null : <button type="button" onClick={() => onAsk(q.trim(), true)} disabled={asking} {...stylex.props(s.askBtn)} title={m.search_deep_title()}>{m.search_deep()}</button>}
+            </span>
+          ) : q.trim() && !hits.length ? (
             <>
               <button type="button" onClick={() => void submit(q, true)} disabled={asking} {...stylex.props(s.askBtn)} title={m.search_ask_title()}>{asking ? m.search_asking() : m.search_ask()}</button>
               {simple ? null : <button type="button" onClick={() => onAsk(q.trim(), true)} disabled={asking} {...stylex.props(s.askBtn)} title={m.search_deep_title()}>{m.search_deep()}</button>}
@@ -435,6 +478,10 @@ const s = stylex.create({
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, textAlign: "left",
   },
   note: { color: color.fg2 },
+  modes: { flex: "none", display: "inline-flex", alignItems: "center", gap: space.s3 },
+  mode: { borderWidth: 0, backgroundColor: "transparent", padding: 0, fontSize: t.sm, color: { default: color.fg3, ":hover": color.fg }, cursor: "pointer",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  modeOn: { color: color.fg, fontWeight: t.w500, textDecorationLine: "underline", textUnderlineOffset: space.s1 },
   askBtn: { flex: "none", borderWidth: 0, backgroundColor: "transparent", padding: 0, fontSize: t.sm, color: { default: color.fg3, ":hover": color.fg }, cursor: "pointer",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, display: { default: "inline", [media.noHover]: "none" } },
   stack: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", marginTop: "4px", fontSize: t.sm },

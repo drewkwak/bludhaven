@@ -2,18 +2,19 @@
 // model, then the small model only if needed. Every path ends in the same AskAnswer shape, and every
 // failure (cap reached, model down, nothing matched) still answers with the closest datasets.
 import { env } from "cloudflare:workers";
-import { ASK_MAX_CHARS, ASK_STREAM, ASK_VIAS, type AskAnswer, type AskEvent, type AskRequest, type Problem } from "@bludhaven/schema";
+import { ASK_MAX_CHARS, ASK_MAX_FITS, ASK_STREAM, ASK_VIAS, type AskAnswer, type AskEvent, type AskRequest, type Problem } from "@bludhaven/schema";
 import { serverPubFetch } from "../lib/pub.server";
 import { askCatalog, namedDatasets, type AskCatalog } from "./catalog";
 import { compile } from "./compile";
-import { decide, DECISION_MODEL, type RunAI } from "./decide";
+import { decide, DECISION_MODEL, pickFit, type RunAI } from "./decide";
 import { costOf, POOL, PRICES, split } from "./budget";
 import { paidOf, verify } from "./stripe";
 import { passOf, type PassEnv } from "./pass";
 import { raceRankAnswer, ranksByRace } from "../lib/people";
+import { timeAsked } from "../lib/askFit";
 import { deepLoop, modelLoop, SMALL_MODEL, text } from "./loop";
 import { askFactsReader, runRecipe, type RecipeArgs } from "./recipes";
-import { ASK_MAX_BODY, cleanProse, cleanWords, proseProblem, contextOf, publicHow, requestProblem } from "./guard";
+import { ASK_MAX_BODY, cleanFit, cleanProse, cleanWords, proseProblem, contextOf, publicHow, requestProblem } from "./guard";
 import { explain, whyPlace } from "./explain";
 import type { AskLedger } from "./ledger";
 import type { PoolStatus } from "../lib/pool";
@@ -210,6 +211,38 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
   const ledger = e.ASK_LEDGER?.get(e.ASK_LEDGER.idFromName("global"));
   const deep = body.deep === true;
   const recipes = deep ? undefined : await recipeRunner(e);
+  // The page's built-in answers come first: when one answers the question, the page shows it, and
+  // the question costs one short call that never counts toward the daily written-answer limits.
+  const fits = deep || !Array.isArray(body.fits) ? [] : body.fits.slice(0, ASK_MAX_FITS).map(cleanFit);
+  if (fits.some(Boolean) && e.AI && ledger) {
+    const fitKey = `fit|${LOGIC}|${norm(q)}|${fits.join("|")}`;
+    const cachedFit = await ledger.cached(fitKey);
+    const local = (fit: number, ms: number, steps: string[], cost = 0): Answered => ({
+      answer: { search: {}, headline: "", assumptions: [], followups: [], fit, how: { route: "decision", models: cost ? [DECISION_MODEL] : [], cost, ms, steps } },
+      why: "fit",
+      version: LOGIC,
+    });
+    if (cachedFit !== undefined && cachedFit !== "none") return local(Number(cachedFit), Date.now() - t0, ["A built-in answer fits the question"]);
+    if (cachedFit === undefined) {
+      const seat = await ledger.reservePick(sessionOf(req), ipOf(req), (await passOf(e, req.headers.get("cookie")))?.who);
+      if (seat.ok) {
+        step("Ask is checking the answers it already has");
+        try {
+          const offered = fits.map((f) => f || "An answer that can't be described");
+          const r = await pickFit(async (model, input) => e.AI!.run(model as keyof AiModels, input as never, { gateway: { id: e.AI_GATEWAY || "default" } } as never), q, offered);
+          const cost = costOf(DECISION_MODEL, r.usage);
+          await ledger.settlePick(seat.id!, cost);
+          const fit = r.fit !== undefined && fits[r.fit] ? r.fit : undefined;
+          await ledger.store(fitKey, fit === undefined ? "none" : String(fit));
+          for (const x of r.trace) step(x);
+          if (fit !== undefined) return local(fit, Date.now() - t0, r.trace, cost);
+        } catch (err) {
+          await ledger.settlePick(seat.id!, 0);
+          console.error("ask fit failed", String(err));
+        }
+      }
+    }
+  }
   const key = `${LOGIC}${recipes ? "r" : ""}|${deep ? "deep|" : ""}${cat.version}|${previous ?? ""}|${norm(q)}`;
   const hit = await ledger?.cached(key);
   if (hit) {
@@ -322,6 +355,8 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
         steps = [...steps, ...(l.trace ?? [])];
         for (const u of l.calls) cost += costOf(small, u);
         if (l.analysis) {
+          // "Which year had the most …": the yearly counts lead with the peak year.
+          if (l.analysis.result.kind === "change" && timeAsked(q)) l.analysis.result.asked = "when";
           const sc = l.analysis.result.scope;
           const search: Record<string, string> = sc.level === "nta" ? { focus: `nta:${sc.id.split("+")[0]}` } : {};
           answer = { search, headline: "", assumptions: [], followups: l.followups ?? [], analysis: l.analysis, how: { route: "model", ...how() } };
