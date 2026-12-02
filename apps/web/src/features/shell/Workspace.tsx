@@ -85,7 +85,8 @@ import { Guide } from "../guide/Guide";
 import { goalsFor } from "../guide/goals";
 import { readHandoff, VIA, type Here } from "../../lib/handoff";
 import { aboutPage } from "../../lib/aboutPage";
-import { intlLocale, localHref } from "../../lib/i18n";
+import { getLocale, intlLocale, localHref } from "../../lib/i18n";
+import { readerWords } from "../../lib/lang";
 import { m } from "../../paraglide/messages.js";
 const NetLots = lazy(() => import("../owners/NetLots").then((m) => ({ default: m.NetLots })));
 
@@ -991,7 +992,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     if (!search.q) return;
     const [{ followUp: read }, { readerFor }] = await Promise.all([import("../../lib/followup"), import("../search/route")]);
     const reader = await readerFor({ boot, places }).catch(() => undefined);
-    const f = read(text, { q: search.q, place: about, query: search.query ?? queryOf(search), read: reader }, places);
+    // A follow-up typed in the page's language is read in the reader's words (lib/lang), shown as typed.
+    const f = read(readerWords(text, getLocale()), { q: search.q, place: about, query: search.query ?? queryOf(search), read: reader }, places);
     if (f.say !== undefined) {
       track("followup", "said", answer?.how.qid);
       setReply({ typed: text, note: f.say, offers: f.offers });

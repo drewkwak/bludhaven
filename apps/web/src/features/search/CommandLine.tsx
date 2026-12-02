@@ -2,7 +2,8 @@
 // The parse line is drawn from URL state, never from the question text, so changing the year,
 // lens or layers rewrites it at once. ⌘K focuses the query from anywhere.
 import { locateMe } from "../../lib/myLocation";
-import { typedAs } from "../../lib/typed";
+import { keepTyped, typedAs } from "../../lib/typed";
+import { readerWords } from "../../lib/lang";
 import { withAsked } from "../../lib/viewState";
 import { listingAddress } from "../../lib/listing";
 import { placesTyped } from "../../lib/placeTyped";
@@ -48,7 +49,7 @@ import { m } from "../../paraglide/messages.js";
 
 import { NOTE_EVENT, NOTE_INLINE } from "../../lib/searchNote";
 import { NoteText } from "./NoteText";
-import { intlLocale, localHref } from "../../lib/i18n";
+import { getLocale, intlLocale, localHref } from "../../lib/i18n";
 
 
 const titled = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
@@ -193,10 +194,14 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   const submit = async (typed: string, forceAsk = false) => {
     if (!typed.trim()) return;
     // Sent again unchanged, a follow-up shown as typed is the question it was read as.
-    const text = search.q && typedAs(search.q)?.typed === typed.trim() ? search.q : typed;
+    const sent = search.q && typedAs(search.q)?.typed === typed.trim() ? search.q : typed;
+    // A search typed in the page's language is read in the reader's words (lib/lang); the box and the
+    // recents keep it as typed (lib/typed).
+    const text = readerWords(sent, getLocale());
+    if (text !== sent.trim() && !typedAs(text)) keepTyped(text, sent);
     // A question sent closes the business suggestions under it until the next keystroke (QA-153).
     picked.current = text;
-    addRecent(text);
+    addRecent(sent);
     // What the search does is decided in features/search/route, where the golden search list checks it.
     const d = await routeSearch(text, { boot, search, places, here, hits, active, forceAsk, progress: setNote, whereAmI: browserPosition });
     apply(d, text);
