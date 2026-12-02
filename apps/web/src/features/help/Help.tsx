@@ -10,7 +10,8 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { openState, RESTROOM_KINDS, type RestroomSet } from "@bludhaven/schema/restrooms";
-import { HELP_KINDS, HELP_LABEL, dayIntervals, type HelpSet } from "@bludhaven/schema/help";
+import { HELP_KINDS, dayIntervals, type HelpSet } from "@bludhaven/schema/help";
+import { helpKind, helpNote, helpWord } from "../../lib/helpWords";
 import { help as HELP_COLOR } from "@bludhaven/ui/tokens/help";
 import type { Boot } from "../../lib/boot";
 import { loadManifest } from "../../lib/data";
@@ -128,7 +129,7 @@ export function KindChips({ points }: { points: readonly HelpPoint[] | null }) {
                 borderColor: HELP_COLOR.kind[i],
               }}
             />
-            {HELP_LABEL[kind]}
+            {helpKind(kind)}
             <span {...stylex.props(k.n)}>{counts[i]!.toLocaleString(intlLocale())}</span>
           </button>
         );
@@ -176,7 +177,7 @@ export function usePickedPlace(boot: Boot): { label: string; name: string; body:
       name: room[2],
       body: (
         <div {...stylex.props(k.card)}>
-          <p {...stylex.props(k.sub)}>{[RESTROOM_KINDS[room[3]], room[4]].filter(Boolean).join(" · ")}</p>
+          <p {...stylex.props(k.sub)}>{[RESTROOM_KINDS[room[3]] && helpWord(RESTROOM_KINDS[room[3]]!), room[4]].filter(Boolean).join(" · ")}</p>
           <p {...stylex.props(k.state, STATE[toneOf(st)])}>{stateText(st, w)}</p>
           <dl {...stylex.props(k.facts)}>
             <dt {...stylex.props(k.dt)}>{msg.side_help_today()}</dt>
@@ -215,7 +216,7 @@ export function usePickedPlace(boot: Boot): { label: string; name: string; body:
       body: (
         <div {...stylex.props(k.card)}>
           <p {...stylex.props(k.sub)}>
-            {HELP_LABEL[HELP_KINDS[place[2]] ?? "food"]} · {point.sub}
+            {helpKind(HELP_KINDS[place[2]] ?? "food")} · {point.sub}
           </p>
           <p {...stylex.props(k.state, STATE[point.tone])}>{point.state}</p>
           <dl {...stylex.props(k.facts)}>
@@ -225,7 +226,7 @@ export function usePickedPlace(boot: Boot): { label: string; name: string; body:
                 const today = dayIntervals(sc, at);
                 return (
                   <Fragment key={i}>
-                    <dt {...stylex.props(k.dt)}>{sc.what ? msg.side_help_what_today({ what: sc.what }) : msg.side_help_today()}</dt>
+                    <dt {...stylex.props(k.dt)}>{sc.what ? msg.side_help_what_today({ what: helpWord(sc.what) }) : msg.side_help_today()}</dt>
                     <dd {...stylex.props(k.dd)}>
                       {today.length ? today.map(([o, c]) => span(o, c)).join(", ") : msg.side_help_closed_today()}
                     </dd>
@@ -257,7 +258,7 @@ export function usePickedPlace(boot: Boot): { label: string; name: string; body:
             {place[10] ? (
               <>
                 <dt {...stylex.props(k.dt)}>{msg.side_help_offers()}</dt>
-                <dd {...stylex.props(k.dd)}>{place[10]}</dd>
+                <dd {...stylex.props(k.dd)}>{helpNote(place[10])}</dd>
               </>
             ) : null}
             <dt {...stylex.props(k.dt)}>{msg.side_help_source()}</dt>

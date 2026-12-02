@@ -1,0 +1,4 @@
+{
+  "reason": "ADR 0037: free help in Spanish (kind chips, kinds of place, notes the help set writes, camera distances), about 0.8 KB on the start page; messages carry both languages on purpose.",
+  "routes": { "/": { "js": 1, "total": 1 } }
+}

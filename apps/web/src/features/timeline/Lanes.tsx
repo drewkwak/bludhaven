@@ -55,11 +55,11 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEv
   } : null, [area?.id, r.basis, r.info.entry.ids]).data;
   const lane: RentLane | undefined = useMemo(() => {
     if (area && own && own.id === area.id)
-      return { name: m.app_lane_rent(), years: own.years, value: own.value, moe: own.moe, note: area.kind === "nta" ? "ACS 5-year, this neighborhood" : "ACS 5-year, this ZIP" };
+      return { name: m.app_lane_rent(), years: own.years, value: own.value, moe: own.moe, note: area.kind === "nta" ? m.app_lane_note_nta() : m.app_lane_note_zip() };
     if (selId && prof && prof.id === selId)
-      return { name: m.app_lane_rent(), years: prof.years, value: prof.value[r.basis] ?? [], moe: prof.moe[r.basis] ?? [], note: "ACS 5-year, this tract" };
-    if (focus) return { name: m.app_lane_rent(), years: focus.trend.years, value: focus.trend.area, moe: undefined, note: "typical tract here" };
-    if (h?.city) return { name: m.app_lane_rent(), years: h.city.years, value: h.city[r.basis] ?? [], note: "ACS 1-year, citywide" };
+      return { name: m.app_lane_rent(), years: prof.years, value: prof.value[r.basis] ?? [], moe: prof.moe[r.basis] ?? [], note: m.app_lane_note_tract() };
+    if (focus) return { name: m.app_lane_rent(), years: focus.trend.years, value: focus.trend.area, moe: undefined, note: m.app_lane_note_typical() };
+    if (h?.city) return { name: m.app_lane_rent(), years: h.city.years, value: h.city[r.basis] ?? [], note: m.app_lane_note_city() };
     return undefined;
   }, [selId, prof, h, r.basis, focus, area, own]);
 

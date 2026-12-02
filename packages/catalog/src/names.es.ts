@@ -227,4 +227,5 @@ export const NOTES_ES: Record<string, string> = {
   "Daily (DOB), twice a year (Housing Database)": "Diaria (DOB), dos veces al año (Housing Database)",
   "As the schedule changes": "Cuando cambian los horarios",
   "As published": "Según se publica",
+  "Historical data": "Datos históricos",
 };

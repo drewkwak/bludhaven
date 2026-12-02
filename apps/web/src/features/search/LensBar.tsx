@@ -4,7 +4,8 @@
 import { placeList } from "../../lib/placeNames";
 import * as stylex from "@stylexjs/stylex";
 import { helpOn, streetAlone, withOverlay } from "../../lib/overlays";
-import { HELP_KINDS, HELP_LABEL, type HelpKind } from "@bludhaven/schema/help";
+import { HELP_KINDS, type HelpKind } from "@bludhaven/schema/help";
+import { helpKind } from "../../lib/helpWords";
 import { setHelpKinds } from "../help/kinds";
 
 /** Words that name each kind of free help in the Measure menu's search. */
@@ -113,7 +114,7 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
         run: () => { setHelpKinds(HELP_KINDS.map((_, i) => i)); go(on ? {} : withOverlay(search, "help")); } });
       if (f) HELP_KINDS.forEach((kind, i) => {
         if (!HELP_WORDS[kind].some((w) => hit(w) || w.includes(f.toLowerCase()))) return;
-        items.push({ key: `help:${kind}`, label: m.app_lens_help_kind({ kind: HELP_LABEL[kind].toLowerCase() }), sub: HELP_SUB[kind](), on, overlay: true,
+        items.push({ key: `help:${kind}`, label: m.app_lens_help_kind({ kind: helpKind(kind).toLowerCase() }), sub: HELP_SUB[kind](), on, overlay: true,
           run: () => { setHelpKinds([i]); go(on ? {} : withOverlay(search, "help")); } });
       });
       if (items.length) out.push({ title: m.app_biz_places(), items });

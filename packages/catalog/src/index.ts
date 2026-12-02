@@ -87,6 +87,10 @@ function noteIn(k: string, en: string, parts?: [string, string]): string {
   return g && c ? `${g} · ${c}` : en;
 }
 
+/** A dataset's geography and cadence in the page's language, each word group as published when it has no entry. */
+export const geoCadence = (geography: string, cadence: string): string =>
+  language() === "es" ? `${NOTES_ES[geography] ?? geography} · ${NOTES_ES[cadence] ?? cadence}` : `${geography} · ${cadence}`;
+
 /** A layer's name and note follow the page's language (getters, read at render). */
 function localized(k: string, raw: string, en: Omit<LayerInfo, "name" | "sub"> & { name: string; sub: string }, parts?: [string, string]): LayerInfo {
   const { name, sub, ...rest } = en;

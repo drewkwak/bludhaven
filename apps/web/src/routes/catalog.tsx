@@ -5,7 +5,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
-import { LAYER_INFO } from "@bludhaven/catalog";
+import { geoCadence, LAYER_INFO } from "@bludhaven/catalog";
 import { getCatalog, PINNED } from "../lib/boot";
 import { BootError } from "../lib/BootError";
 import { freshText, licenceText } from "../lib/freshness";
@@ -64,7 +64,7 @@ function Catalog() {
             <section key={d.dataset} id={d.dataset} {...stylex.props(s.row)}>
               <div>
                 <h2 {...stylex.props(s.h2)}>{href ? <a href={localHref(href)} {...stylex.props(s.a)}>{layer?.name ?? d.name}</a> : (layer?.name ?? d.name)}</h2>
-                <div {...stylex.props(s.sub)}>{layer?.sub || `${d.geography} · ${d.cadence}`}</div>
+                <div {...stylex.props(s.sub)}>{layer?.sub || geoCadence(d.geography ?? "", d.cadence ?? "")}</div>
               </div>
               <div {...stylex.props(s.bar)} role="img" aria-label={m.app_catalog_years({ years: years.join(", ") })}>
                 {years.map((y) => (

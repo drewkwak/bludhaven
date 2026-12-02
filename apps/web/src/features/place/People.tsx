@@ -34,9 +34,7 @@ export function People({ boot, level, id }: { boot: Boot; level: "tract" | "nta"
     <section {...stylex.props(s.blk)} aria-label={msg.pl2_pe_title()}>
       <h3 {...stylex.props(s.h3)}>
         <span>{msg.pl2_pe_title()}</span>
-        <span>
-          ACS {acs.vintage}
-        </span>
+        <span>{acsVintage(acs.vintage)}</span>
       </h3>
       {facts.length ? (
         <dl {...stylex.props(s.facts)}>
@@ -124,6 +122,12 @@ function censusFacts(
   }
   return out;
 }
+
+/** "ACS 2024 5-year", in the page's language. */
+const acsVintage = (v: string) => {
+  const y = /^(\d{4}) 5-year$/.exec(v);
+  return y ? msg.pl2_pe_acs_5yr({ year: y[1]! }) : `ACS ${v}`;
+};
 
 const s = stylex.create({
   facts: { margin: 0, marginBottom: space.s2, display: "grid", rowGap: space.s1 },
