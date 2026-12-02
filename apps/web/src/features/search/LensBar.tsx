@@ -234,7 +234,7 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
   // (QA-137, QA-302). Zoomed in to a few blocks, the map view is the place.
   const street = !primary && !search.steps.length ? streetAlone(search.layers) : undefined;
   const several = street ? undefined : measuresOf(search.query);
-  const liveCams = street === "live traffic cameras";
+  const liveCams = street === m.app_street_cams();
   const measureLabel = street ?? (several
     ? // A count, not names: the measures' own names live in the panel (the presets aren't in the first
       // view), and a dataset's generic name ("bedbug reports") would disagree with them (QA-99).

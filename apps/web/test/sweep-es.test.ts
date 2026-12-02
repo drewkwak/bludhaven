@@ -31,3 +31,14 @@ test("catalog licence and freshness lines follow the page's language", () => {
     /^última actualización de la ciudad: 22 nov.* · actualizado aquí el 30 nov/,
   );
 });
+
+test("business pages and street overlays read in Spanish", async () => {
+  const { scoreBand } = await import("../src/features/business/words");
+  const { streetAlone } = await import("../src/lib/overlays");
+  as("en");
+  expect(scoreBand(30)).toBe("a C score");
+  expect(streetAlone(["asp", "boro"])).toBe("street cleaning");
+  as("es");
+  expect(scoreBand(9)).toBe("nivel A");
+  expect(streetAlone(["asp", "restrooms", "boro"])).toBe("limpieza de calles + baños públicos");
+});

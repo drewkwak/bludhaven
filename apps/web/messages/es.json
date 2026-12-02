@@ -231,7 +231,7 @@
   "app_lane_rent": "Renta mediana",
   "app_last_three_years": "últimos tres años completos",
   "app_legend_label": "Leyenda y línea de tiempo",
-  "app_lens_all_boroughs": "Los cinco distritos",
+  "app_lens_all_boroughs": "Los cinco condados",
   "app_lens_all_boroughs_by": "toda la ciudad, por {level}",
   "app_lens_all_kinds": "Todos los tipos",
   "app_lens_asp": "Limpieza de calles: ¿puedo estacionar aquí?",
@@ -461,6 +461,11 @@
   "app_step_rent_inside": "Renta, dentro de NYCHA",
   "app_step_rent_outside": "Renta, lejos de NYCHA",
   "app_step_side_by_side": "{n} medidas lado a lado",
+  "app_street_asp": "limpieza de calles",
+  "app_street_cams": "cámaras de tránsito en tiempo real",
+  "app_street_help": "ayuda gratis",
+  "app_street_restrooms": "baños públicos",
+  "app_street_subway": "líneas del metro y próximos trenes",
   "app_subway_sub": "Toca una estación para ver sus próximos trenes",
   "app_table_areas": [
     {
@@ -698,6 +703,262 @@
   "benefits_why_under_year": "{amount} al año · límite para {size}: {limit}",
   "benefits_yes": "Sí",
   "benefits_you": "Usted",
+  "biz_address": "Dirección",
+  "biz_all": "Ver las {n} inspecciones",
+  "biz_band_a": "nivel A",
+  "biz_band_b": "nivel B",
+  "biz_band_c": "nivel C",
+  "biz_building": "El edificio",
+  "biz_building_sub": "311, infracciones, dueño",
+  "biz_built": "Generado el {date}.",
+  "biz_category": "Categoría",
+  "biz_closures": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Lo han cerrado una vez en los últimos tres años.",
+        "countPlural=*": "Lo han cerrado {n} veces en los últimos tres años."
+      }
+    }
+  ],
+  "biz_comp_cap": "Quejas al DCWP y su resultado. Una queja es un reclamo, no una conclusión.",
+  "biz_complaints": "Quejas de consumidores",
+  "biz_critical": "Críticas",
+  "biz_critical_one": "Crítica",
+  "biz_crumb": "Negocios",
+  "biz_crumb_city": "Nueva York",
+  "biz_cuisine": "Cocina",
+  "biz_dcwp_comp": [
+    {
+      "declarations": [
+        "input count",
+        "input date",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{#b}{n}{/b} queja de consumidor, del {date}.",
+        "countPlural=*": "{#b}{n}{/b} quejas de consumidores, la más reciente del {date}."
+      }
+    }
+  ],
+  "biz_dcwp_insp": [
+    {
+      "declarations": [
+        "input count",
+        "input date",
+        "input n",
+        "input v",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "El DCWP lo inspeccionó {#b}{n}{/b} vez desde el {date}, {#b}{v}{/b} con infracciones.",
+        "countPlural=*": "El DCWP lo inspeccionó {#b}{n}{/b} veces desde el {date}, {#b}{v}{/b} con infracciones."
+      }
+    }
+  ],
+  "biz_dcwp_insp_cap": "Los inspectores revisan precios, balanzas, recibos, políticas de reembolso y letreros obligatorios.",
+  "biz_dcwp_insp_clean": [
+    {
+      "declarations": [
+        "input count",
+        "input date",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "El DCWP lo inspeccionó {#b}{n}{/b} vez desde el {date}, sin ninguna infracción.",
+        "countPlural=*": "El DCWP lo inspeccionó {#b}{n}{/b} veces desde el {date}, sin ninguna infracción."
+      }
+    }
+  ],
+  "biz_dcwp_inspections": "Inspecciones del DCWP",
+  "biz_dcwp_lic": [
+    {
+      "declarations": [
+        "input count",
+        "input more",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Tiene {#b}{n}{/b} licencia activa del DCWP{more}.",
+        "countPlural=*": "Tiene {#b}{n}{/b} licencias activas del DCWP{more}."
+      }
+    }
+  ],
+  "biz_dcwp_lic_more": " ({n} más sin vigencia)",
+  "biz_dcwp_no_comp": "Ninguna queja de consumidores en los últimos seis años.",
+  "biz_dcwp_no_lic": "No tiene licencia del DCWP registrada.",
+  "biz_fewer": "Ver menos",
+  "biz_food_closed": "El Departamento de Salud lo cerró el {#b}{date}{/b}.",
+  "biz_food_grade": "Su calificación publicada es {#b}{letter}{/b}, del {date}.",
+  "biz_food_none": "El Departamento de Salud tiene este restaurante en su lista, pero todavía no lo ha inspeccionado.",
+  "biz_food_pending": "Su calificación está pendiente.",
+  "biz_food_reopened": "El Departamento de Salud lo cerró el {#b}{date}{/b} y lo reabrió el {reopened}.",
+  "biz_grade": "Calificación",
+  "biz_grade_none": "Ninguna",
+  "biz_h_about": "Sobre",
+  "biz_h_complaint": "Queja",
+  "biz_h_date": "Fecha",
+  "biz_h_expires": "Vence",
+  "biz_h_filed": "Presentada",
+  "biz_h_inspection": "Inspección",
+  "biz_h_issued": "Emitida",
+  "biz_h_number": "Número",
+  "biz_h_refund": "Reembolso",
+  "biz_h_result": "Resultado",
+  "biz_h_status": "Estado",
+  "biz_id_dcwp": "ID de negocio del DCWP",
+  "biz_id_food": "ID del Departamento de Salud",
+  "biz_insp_cap": "Menos puntos es mejor: A 0–13, B 14–27, C 28+. Crítica: la que más probablemente enferma a la gente.",
+  "biz_inspections": "Inspecciones",
+  "biz_kind_food": "Restaurante",
+  "biz_kind_other": "Negocio",
+  "biz_latest_score": "Último puntaje",
+  "biz_latest_scored_cited": "La inspección más reciente, el {#b}{date}{/b}, sacó {#b}{score}{/b} {points} ({band}) y citó {#b}{n}{/b} {violations}{critical}.",
+  "biz_latest_scored_clean": "La inspección más reciente, el {#b}{date}{/b}, sacó {#b}{score}{/b} {points} ({band}) sin infracciones citadas.",
+  "biz_latest_unscored_cited": "La inspección más reciente, el {#b}{date}{/b}, no tuvo puntaje y citó {#b}{n}{/b} {violations}{critical}.",
+  "biz_latest_unscored_clean": "La inspección más reciente, el {#b}{date}{/b}, no tuvo puntaje ni infracciones citadas.",
+  "biz_legal": "Nombre legal",
+  "biz_licenses": "Licencias",
+  "biz_lot": "Lote",
+  "biz_missing": "No hay ningún negocio con este ID",
+  "biz_missing_body": "Puede que haya cerrado para siempre o cambiado sus registros. Búscalo por nombre con ⌘K.",
+  "biz_n_complaints": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} queja",
+        "countPlural=*": "{n} quejas"
+      }
+    }
+  ],
+  "biz_n_licenses": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} licencia",
+        "countPlural=*": "{n} licencias"
+      }
+    }
+  ],
+  "biz_no_address": "Sin dirección registrada",
+  "biz_no_insp6": "Ninguna inspección en los últimos seis años.",
+  "biz_no_inspections": "Todavía no hay inspecciones.",
+  "biz_no_license": "Sin licencia del DCWP. Muchos negocios no la necesitan; el DCWP igual los inspecciona por precios, reembolsos y letreros.",
+  "biz_on": "el {date}",
+  "biz_open_building": "Abrir el edificio",
+  "biz_pending": "Pendiente",
+  "biz_pts": "{score} pts",
+  "biz_rec_complaint": "Registro de quejas de la ciudad ↗",
+  "biz_rec_inspection": "Registro de inspección de la ciudad ↗",
+  "biz_rec_license": "Registro de licencia de la ciudad ↗",
+  "biz_recently": "recientemente",
+  "biz_record": "Ficha",
+  "biz_same_cap": "El mismo nombre en el mismo lote, en los registros de la otra agencia.",
+  "biz_same_dcwp": "También en los registros del DCWP",
+  "biz_same_dohmh": "También en los registros del DOHMH",
+  "biz_seo_dcwp": "{name}: licencias y quejas",
+  "biz_seo_dcwp_desc": "{name}{where}. Licencias, inspecciones y quejas de consumidores del DCWP.",
+  "biz_seo_food": "{name}: calificación sanitaria e inspecciones",
+  "biz_seo_food_desc": "{name}{where}. {grade}{n} inspecciones del DOHMH con cada infracción citada.",
+  "biz_seo_grade": "Calificación sanitaria {letter}. ",
+  "biz_seo_missing": "Ese negocio no existe",
+  "biz_seo_missing_desc": "No hay ningún negocio con este ID en los datos actuales.",
+  "biz_set_complaints": "Quejas de consumidores al DCWP",
+  "biz_set_food": "Resultados de inspecciones de restaurantes del DOHMH",
+  "biz_set_inspections": "Inspecciones del DCWP",
+  "biz_set_licenses": "Licencias emitidas por el DCWP",
+  "biz_show_map": "Ver en el mapa",
+  "biz_since": "{n} desde el {date}",
+  "biz_sources": "Fuentes",
+  "biz_sources_dcwp": "De las licencias, inspecciones y quejas de consumidores del DCWP, actualizadas {when}. Inspecciones y quejas de los últimos seis años. Los registros pueden ir unos días atrasados respecto a los sistemas de la agencia.",
+  "biz_sources_food": "De los resultados de inspecciones de restaurantes del DOHMH, actualizados {when}. El DOHMH publica unos tres años de inspecciones de cada restaurante. Los registros pueden ir unos días atrasados respecto a los sistemas de la agencia.",
+  "biz_unbuilt": "Los registros de negocios todavía no están generados",
+  "biz_unbuilt_body": "Este servidor no tiene archivos de negocios. Ejecuta bun pipeline sets:businesses y vuelve a cargar.",
+  "biz_unread": "No se pudo leer este negocio",
+  "biz_viol_unpublished": "Texto de la infracción no publicado",
+  "biz_violations": "Infracciones",
+  "biz_w_critical": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": ", {n} crítica",
+        "countPlural=*": ", {n} críticas"
+      }
+    }
+  ],
+  "biz_w_points": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "punto",
+        "countPlural=*": "puntos"
+      }
+    }
+  ],
+  "biz_w_violations": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "infracción",
+        "countPlural=*": "infracciones"
+      }
+    }
+  ],
   "bld_3d_all_sun": "Ahora todos los pisos tienen sol",
   "bld_3d_am": "{t} a. m.",
   "bld_3d_approved": "planos aprobados, todavía sin permiso",
@@ -1100,7 +1361,7 @@
   "bld_hl_aep_until": "La ciudad tuvo este edificio en su programa de edificios en peor estado hasta {month}.",
   "bld_hl_aep_until_body": "La agencia de vivienda de la ciudad (HPD) lo incluyó por infracciones graves en {month} y luego lo sacó. Revisa si las reparaciones aguantaron.",
   "bld_hl_age_body": "Tiene {n} años. Pregunta por la pintura con plomo y la instalación eléctrica.",
-  "bld_hl_age_city": "Construido en {year}, antes de que los cinco distritos fueran una sola ciudad.",
+  "bld_hl_age_city": "Construido en {year}, antes de que los cinco condados fueran una sola ciudad.",
   "bld_hl_age_subway": "Construido en {year}, antes de que abriera el primer metro.",
   "bld_hl_bed_body": "Los dueños deben reportar las chinches a la ciudad cada año; este informe se entregó {when}.",
   "bld_hl_bed_title": [

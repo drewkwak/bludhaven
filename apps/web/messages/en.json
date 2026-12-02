@@ -461,6 +461,11 @@
   "app_step_rent_inside": "Rent, inside NYCHA",
   "app_step_rent_outside": "Rent, outside NYCHA",
   "app_step_side_by_side": "{n} measures side by side",
+  "app_street_asp": "street cleaning",
+  "app_street_cams": "live traffic cameras",
+  "app_street_help": "free help",
+  "app_street_restrooms": "public restrooms",
+  "app_street_subway": "subway lines and next trains",
   "app_subway_sub": "Tap a station for its next trains",
   "app_table_areas": [
     {
@@ -698,6 +703,262 @@
   "benefits_why_under_year": "{amount}/yr · limit for {size}: {limit}",
   "benefits_yes": "Yes",
   "benefits_you": "You",
+  "biz_address": "Address",
+  "biz_all": "Show all {n} inspections",
+  "biz_band_a": "an A score",
+  "biz_band_b": "a B score",
+  "biz_band_c": "a C score",
+  "biz_building": "The building",
+  "biz_building_sub": "311, violations, owner",
+  "biz_built": "Built {date}.",
+  "biz_category": "Category",
+  "biz_closures": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "It has been closed once in the last three years.",
+        "countPlural=*": "It has been closed {n} times in the last three years."
+      }
+    }
+  ],
+  "biz_comp_cap": "DCWP complaints and outcomes. A complaint is a claim, not a finding.",
+  "biz_complaints": "Consumer complaints",
+  "biz_critical": "Critical",
+  "biz_critical_one": "Critical",
+  "biz_crumb": "Businesses",
+  "biz_crumb_city": "New York City",
+  "biz_cuisine": "Cuisine",
+  "biz_dcwp_comp": [
+    {
+      "declarations": [
+        "input count",
+        "input date",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{#b}{n}{/b} consumer complaint, the latest on {date}.",
+        "countPlural=*": "{#b}{n}{/b} consumer complaints, the latest on {date}."
+      }
+    }
+  ],
+  "biz_dcwp_insp": [
+    {
+      "declarations": [
+        "input count",
+        "input date",
+        "input n",
+        "input v",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "DCWP inspected it {#b}{n}{/b} time since {date}, {#b}{v}{/b} with violations.",
+        "countPlural=*": "DCWP inspected it {#b}{n}{/b} times since {date}, {#b}{v}{/b} with violations."
+      }
+    }
+  ],
+  "biz_dcwp_insp_cap": "Inspectors check prices, scales, receipts, refund policies and required signs.",
+  "biz_dcwp_insp_clean": [
+    {
+      "declarations": [
+        "input count",
+        "input date",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "DCWP inspected it {#b}{n}{/b} time since {date}, never with a violation.",
+        "countPlural=*": "DCWP inspected it {#b}{n}{/b} times since {date}, never with a violation."
+      }
+    }
+  ],
+  "biz_dcwp_inspections": "DCWP inspections",
+  "biz_dcwp_lic": [
+    {
+      "declarations": [
+        "input count",
+        "input more",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Holds {#b}{n}{/b} active DCWP license{more}.",
+        "countPlural=*": "Holds {#b}{n}{/b} active DCWP licenses{more}."
+      }
+    }
+  ],
+  "biz_dcwp_lic_more": " ({n} more not active)",
+  "biz_dcwp_no_comp": "No consumer complaints in the last six years.",
+  "biz_dcwp_no_lic": "Has no DCWP license on file.",
+  "biz_fewer": "Show fewer",
+  "biz_food_closed": "Closed by the Health Department on {#b}{date}{/b}.",
+  "biz_food_grade": "Its posted grade is {#b}{letter}{/b}, from {date}.",
+  "biz_food_none": "The Health Department lists this restaurant but has not inspected it yet.",
+  "biz_food_pending": "Its grade is pending.",
+  "biz_food_reopened": "Closed by the Health Department on {#b}{date}{/b}, and reopened on {reopened}.",
+  "biz_grade": "Grade",
+  "biz_grade_none": "None",
+  "biz_h_about": "About",
+  "biz_h_complaint": "Complaint",
+  "biz_h_date": "Date",
+  "biz_h_expires": "Expires",
+  "biz_h_filed": "Filed",
+  "biz_h_inspection": "Inspection",
+  "biz_h_issued": "Issued",
+  "biz_h_number": "Number",
+  "biz_h_refund": "Refund",
+  "biz_h_result": "Result",
+  "biz_h_status": "Status",
+  "biz_id_dcwp": "DCWP business ID",
+  "biz_id_food": "Health Department ID",
+  "biz_insp_cap": "Fewer points is better: A 0–13, B 14–27, C 28+. Critical: most likely to make people sick.",
+  "biz_inspections": "Inspections",
+  "biz_kind_food": "Restaurant",
+  "biz_kind_other": "Business",
+  "biz_latest_score": "Latest score",
+  "biz_latest_scored_cited": "The latest inspection, on {#b}{date}{/b}, scored {#b}{score}{/b} {points} ({band}) and cited {#b}{n}{/b} {violations}{critical}.",
+  "biz_latest_scored_clean": "The latest inspection, on {#b}{date}{/b}, scored {#b}{score}{/b} {points} ({band}) with no violations cited.",
+  "biz_latest_unscored_cited": "The latest inspection, on {#b}{date}{/b}, had no score and cited {#b}{n}{/b} {violations}{critical}.",
+  "biz_latest_unscored_clean": "The latest inspection, on {#b}{date}{/b}, had no score with no violations cited.",
+  "biz_legal": "Legal name",
+  "biz_licenses": "Licenses",
+  "biz_lot": "Tax lot",
+  "biz_missing": "No business with this id",
+  "biz_missing_body": "It may have closed for good or changed its records. Search for it by name with ⌘K.",
+  "biz_n_complaints": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} complaint",
+        "countPlural=*": "{n} complaints"
+      }
+    }
+  ],
+  "biz_n_licenses": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} license",
+        "countPlural=*": "{n} licenses"
+      }
+    }
+  ],
+  "biz_no_address": "No address on file",
+  "biz_no_insp6": "No inspections in the last six years.",
+  "biz_no_inspections": "No inspections yet.",
+  "biz_no_license": "No DCWP license. Many businesses don't need one; DCWP still inspects them for prices, refunds and signs.",
+  "biz_on": "{date}",
+  "biz_open_building": "Open the building",
+  "biz_pending": "Pending",
+  "biz_pts": "{score} pts",
+  "biz_rec_complaint": "City complaint record ↗",
+  "biz_rec_inspection": "City inspection record ↗",
+  "biz_rec_license": "City license record ↗",
+  "biz_recently": "recently",
+  "biz_record": "Record",
+  "biz_same_cap": "The same name on the same tax lot in the other agency's records.",
+  "biz_same_dcwp": "Also in DCWP's records",
+  "biz_same_dohmh": "Also in DOHMH's records",
+  "biz_seo_dcwp": "{name}: licenses and complaints",
+  "biz_seo_dcwp_desc": "{name}{where}. DCWP licenses, inspections and consumer complaints.",
+  "biz_seo_food": "{name}: health grade and inspections",
+  "biz_seo_food_desc": "{name}{where}. {grade}{n} DOHMH inspections with every violation cited.",
+  "biz_seo_grade": "Health grade {letter}. ",
+  "biz_seo_missing": "No such business",
+  "biz_seo_missing_desc": "There is no business with this id in the current build.",
+  "biz_set_complaints": "DCWP consumer complaints",
+  "biz_set_food": "DOHMH restaurant inspection results",
+  "biz_set_inspections": "DCWP inspections",
+  "biz_set_licenses": "DCWP issued licenses",
+  "biz_show_map": "Show on the map",
+  "biz_since": "{n} since {date}",
+  "biz_sources": "Sources",
+  "biz_sources_dcwp": "From DCWP issued licenses, inspections and consumer complaints, updated {when}. Inspections and complaints from the last six years. Records can lag the agency's own systems by a few days.",
+  "biz_sources_food": "From DOHMH restaurant inspection results, updated {when}. DOHMH publishes about three years of each restaurant's inspections. Records can lag the agency's own systems by a few days.",
+  "biz_unbuilt": "Business records are not built yet",
+  "biz_unbuilt_body": "This server has no business files. Run bun pipeline sets:businesses, then reload.",
+  "biz_unread": "This business could not be read",
+  "biz_viol_unpublished": "Violation text not published",
+  "biz_violations": "Violations",
+  "biz_w_critical": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": ", {n} critical",
+        "countPlural=*": ", {n} critical"
+      }
+    }
+  ],
+  "biz_w_points": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "point",
+        "countPlural=*": "points"
+      }
+    }
+  ],
+  "biz_w_violations": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "violation",
+        "countPlural=*": "violations"
+      }
+    }
+  ],
   "bld_3d_all_sun": "Every floor has sun now",
   "bld_3d_am": "{t} AM",
   "bld_3d_approved": "plans approved, no permit yet",

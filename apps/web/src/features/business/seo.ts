@@ -3,12 +3,13 @@ import type { PageSeo } from "../seo/head";
 import { businessTitle } from "../../lib/businessSearch";
 import type { BusinessView } from "./types";
 import { gradeNow } from "./words";
+import { m } from "../../paraglide/messages.js";
 
 export function businessSeo(id: string, v: BusinessView | undefined): PageSeo {
   if (!v)
     return {
-      title: "No such business",
-      description: "There is no business with this id in the current build.",
+      title: m.biz_seo_missing(),
+      description: m.biz_seo_missing_desc(),
       path: `/biz/${id}`,
       noindex: true,
     };
@@ -18,14 +19,14 @@ export function businessSeo(id: string, v: BusinessView | undefined): PageSeo {
   if (b.inspections) {
     const g = gradeNow(b.inspections, v.actions);
     return {
-      title: `${name}: health grade and inspections`,
+      title: m.biz_seo_food({ name }),
       path: `/biz/${id}`,
-      description: `${name}${where ? `, ${where}` : ""}. ${g.letter ? `Health grade ${g.letter}. ` : ""}${b.inspections.length} DOHMH inspections with every violation cited.`,
+      description: m.biz_seo_food_desc({ name, where: where ? `, ${where}` : "", grade: g.letter ? m.biz_seo_grade({ letter: g.letter }) : "", n: String(b.inspections.length) }),
     };
   }
   return {
-    title: `${name}: licenses and complaints`,
+    title: m.biz_seo_dcwp({ name }),
     path: `/biz/${id}`,
-    description: `${name}${where ? `, ${where}` : ""}. DCWP licenses, inspections and consumer complaints.`,
+    description: m.biz_seo_dcwp_desc({ name, where: where ? `, ${where}` : "" }),
   };
 }
