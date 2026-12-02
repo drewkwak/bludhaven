@@ -27,6 +27,7 @@ import { Restaurants } from "./Restaurants";
 import { countNoun } from "../../lib/countNoun";
 import { LAYER_LANE, layerLaneHref } from "../dossier/links";
 import { titleCase } from "./failing";
+import { localHref } from "../../lib/i18n";
 
 const NONE = "\u0000";
 const OF = { tract: "tracts", nta: "neighborhoods", zip: "ZIP codes" } as const;
@@ -163,7 +164,7 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
           publisher's own table is one click away, rather than a number with nothing behind it. */}
       {!BUILDING_RECORDS.has(ev.dataset) && ev.dataset !== "restaurants" && details?.[ev.dataset]?.sourceUrl ? (
         <p {...stylex.props(s.mth)}>
-          <a href={details[ev.dataset]!.sourceUrl} target="_blank" rel="noreferrer" {...stylex.props(s.bldg)}>See every record in the city's own table →</a>{" "}
+          <a href={localHref(details[ev.dataset]!.sourceUrl)} target="_blank" rel="noreferrer" {...stylex.props(s.bldg)}>See every record in the city's own table →</a>{" "}
           {details[ev.dataset]!.source.split(" (")[0]} publishes each one; this count adds up the ones that fall in this {lvl === "zip" ? "ZIP code" : lvl === "nta" ? "neighborhood" : "census tract"}.
         </p>
       ) : null}
@@ -208,7 +209,7 @@ function Buildings({ id, level, dataset }: { id: string; level: "tract" | "zip";
           {rows.map((r, n) => (
             <tr key={r[0]} {...stylex.props(n > 0 && s.ruled)}>
               <td {...stylex.props(s.td)}>
-                <a href={layerLaneHref(r[0], dataset)} {...stylex.props(s.bldg)}>{r[1] ? titleCase(r[1]) : `Lot ${r[0]}`}</a>
+                <a href={localHref(layerLaneHref(r[0], dataset))} {...stylex.props(s.bldg)}>{r[1] ? titleCase(r[1]) : `Lot ${r[0]}`}</a>
                 <span {...stylex.props(s.units)}>{r[2] ? `${count(r[2])} homes` : ""}</span>
                 <i aria-hidden="true" {...stylex.props(s.bar)}><i {...stylex.props(s.barIn)} style={{ width: `${(r[k] / top) * 100}%` }} /></i>
               </td>

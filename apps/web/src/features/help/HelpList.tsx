@@ -17,6 +17,7 @@ import { CITY_LIST, day, KindChips, useHelpPoints, usePickedPlace } from "./Help
 import { useHelpKinds } from "./kinds";
 import { pickRestroomAt, usePickedRestroom } from "./store";
 import { locateMe, meLabel, useMe } from "../../lib/myLocation";
+import { localHref } from "../../lib/i18n";
 
 const MIDTOWN: [number, number] = [-73.9857, 40.7484];
 /** Metres: a place this close is already in view at the zoom a question opens on. */
@@ -201,7 +202,7 @@ export default function HelpList({
           {help && rr ? "; " : null}
           {rr ? (
             <>
-              <a href={CITY_LIST} target="_blank" rel="noopener" {...stylex.props(s.a)}>
+              <a href={localHref(CITY_LIST)} target="_blank" rel="noopener" {...stylex.props(s.a)}>
                 restrooms
               </a>
               , {day(rr.as_of)}

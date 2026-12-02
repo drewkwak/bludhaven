@@ -17,6 +17,7 @@ import { Spark } from "./Spark";
 import { laneHref } from "../dossier/links";
 import { lowerName } from "../../lib/lowerName";
 import { useLotRing } from "./lotRing";
+import { localHref } from "../../lib/i18n";
 
 const YEARS = 10;
 const COLS = "minmax(0,1fr) 64px 64px";
@@ -72,7 +73,7 @@ export function LotLane({ bbl, lane, q = "", boot, ask }: { bbl: string; lane: s
       {d ? (
         <>
           {homes && d.total ? <p {...stylex.props(s.big)}><span {...stylex.props(s.bigV)}>{rate(mine!)}</span> per 100 homes{theirs != null ? ` · rest of the block ${rate(theirs)}` : ""}</p> : null}
-          <a href={laneHref(bbl, lane)} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
+          <a href={localHref(laneHref(bbl, lane))} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
             <span {...stylex.props(s.who)}><span {...stylex.props(s.name, s.strong)}>By year</span><span {...stylex.props(s.sub)}>open its records</span></span>
             <Spark values={d.here} typical={homes && d.blockUnits ? d.block.map((v) => (v * homes) / d.blockUnits) : undefined} w={56} />
             <span {...stylex.props(s.cell)}><span {...stylex.props(s.val, s.strong)}>{count(d.total)}</span><span {...stylex.props(s.sub, st.end)}>in all</span></span>

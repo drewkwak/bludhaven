@@ -11,6 +11,7 @@ import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { mark311 } from "../../lib/pill311";
+import { localHref } from "../../lib/i18n";
 
 export interface Crumb { href?: string; label: string }
 
@@ -54,14 +55,14 @@ export function TopBar({ trail, about: here }: { trail: Crumb[]; about?: string 
   }, []);
   return (
       <header {...stylex.props(s.top)}>
-        <a href="/" {...stylex.props(s.brand)}><Logo /></a>
+        <a href={localHref("/")} {...stylex.props(s.brand)}><Logo /></a>
         <nav aria-label="Where this is" {...stylex.props(s.trail)}>
           {trail.map((c, i) => (
             // The page's own name is its heading and the search box's placeholder: in the trail too it only
             // squeezed the crumbs that lead somewhere, so it stays for screen readers only.
             <span key={`${c.label}-${i}`} {...stylex.props(s.crumb, i < trail.length - 3 && s.crumbFar, i === trail.length - 2 && s.crumbNear, i === trail.length - 3 && s.crumbMid, i === trail.length - 1 && trail.length > 1 && s.crumbSr)}>
               {i > 0 ? <span aria-hidden="true" {...stylex.props(s.sep)}>/</span> : null}
-              {c.href ? <a href={c.href} {...stylex.props(s.crumbA)}>{c.label}</a> : <span aria-current="page" {...stylex.props(s.crumbHere)}>{c.label}</span>}
+              {c.href ? <a href={localHref(c.href)} {...stylex.props(s.crumbA)}>{c.label}</a> : <span aria-current="page" {...stylex.props(s.crumbHere)}>{c.label}</span>}
             </span>
           ))}
         </nav>
@@ -70,13 +71,13 @@ export function TopBar({ trail, about: here }: { trail: Crumb[]; about?: string 
           const q = input.current?.value.trim();
           if (!q) return;
           const ref = hereOf(location.pathname);
-          location.assign(handoffHref(q, ref && here ? { ref, label: here } : undefined));
+          location.assign(localHref(handoffHref(q, ref && here ? { ref, label: here } : undefined)));
         }}>
           <span aria-hidden="true" {...stylex.props(s.kbd)}>⌘K</span>
           <input ref={input} type="search" name="q" autoComplete="off" spellCheck={false} aria-label={here ? `Ask about ${here} or search the city` : "Search the city"}
             placeholder={here ? `Ask about ${here}, or search the city` : "Search the city"} {...stylex.props(s.input)} />
         </form>
-        <a href="/places" {...stylex.props(s.search)}>All places</a>
+        <a href={localHref("/places")} {...stylex.props(s.search)}>All places</a>
       </header>
   );
 }
@@ -113,7 +114,7 @@ export function LinkList({ rows, onMark }: { rows: { href: string; label: ReactN
     <ol {...stylex.props(s.list)}>
       {rows.map((r, i) => (
         <li key={r.href + i} {...stylex.props(i > 0 && s.ruled)}>
-          <a href={r.href} {...stylex.props(s.row)}
+          <a href={localHref(r.href)} {...stylex.props(s.row)}
             {...(onMark && r.mark ? { onPointerEnter: () => onMark(r.mark!), onPointerLeave: () => onMark(null), onFocus: () => onMark(r.mark!), onBlur: () => onMark(null) } : {})}>
             <span {...stylex.props(s.rowL)}>{mark311(r.label)}{r.sub ? <span {...stylex.props(s.sub)}> · {r.sub}</span> : null}</span>
             {r.value != null ? <span {...stylex.props(s.rowV)}>{r.value}</span> : null}
@@ -134,7 +135,7 @@ export function Missing({ title, body }: { title: string; body: ReactNode }) {
       <div {...stylex.props(s.nf)} role="status">
         <p {...stylex.props(s.nfH)}>{title}</p>
         <p {...stylex.props(s.nfP)}>{body}</p>
-        <a href="/" {...stylex.props(s.crumbA)}>Back to the city</a>
+        <a href={localHref("/")} {...stylex.props(s.crumbA)}>Back to the city</a>
       </div>
     </div>
   );

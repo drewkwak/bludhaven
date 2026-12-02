@@ -15,6 +15,7 @@ import { businessTitle } from "../../lib/businessSearch";
 import { cityRecord, sourceSets } from "./records";
 import type { BusinessView } from "./types";
 import { gradeNow, inspectionWords, isClosure, scoreBand, type GradeNow } from "./words";
+import { localHref } from "../../lib/i18n";
 
 const NearestCam = lazy(() => import("../traffic/NearestCam"));
 
@@ -29,7 +30,7 @@ export function BusinessPage({ v }: { v: BusinessView }) {
   const g = food ? gradeNow(b.inspections!, v.actions) : null;
   const record = cityRecord(b);
   const idCell = record ? (
-    <a href={record.href} target="_blank" rel="noreferrer" {...stylex.props(ps.a)}>
+    <a href={localHref(record.href)} target="_blank" rel="noreferrer" {...stylex.props(ps.a)}>
       {b.id}
     </a>
   ) : (
@@ -54,17 +55,17 @@ export function BusinessPage({ v }: { v: BusinessView }) {
       actions={
         <>
           {b.bbl ? (
-            <a href={`/b/${b.bbl}`} {...stylex.props(ps.action)}>
+            <a href={localHref(`/b/${b.bbl}`)} {...stylex.props(ps.action)}>
               Open the building
             </a>
           ) : null}
           {b.lon != null && b.lat != null ? (
-            <a href={`/?z=17/${b.lat}/${b.lon}`} {...stylex.props(ps.action)}>
+            <a href={localHref(`/?z=17/${b.lat}/${b.lon}`)} {...stylex.props(ps.action)}>
               Show on the map
             </a>
           ) : null}
           {record ? (
-            <a href={record.href} target="_blank" rel="noreferrer" {...stylex.props(ps.action)}>
+            <a href={localHref(record.href)} target="_blank" rel="noreferrer" {...stylex.props(ps.action)}>
               {record.label}
             </a>
           ) : null}
@@ -84,7 +85,7 @@ export function BusinessPage({ v }: { v: BusinessView }) {
                   ? [
                       [
                         "Tax lot",
-                        <a key="l" href={`/b/${b.bbl}`} {...stylex.props(ps.a)}>
+                        <a key="l" href={localHref(`/b/${b.bbl}`)} {...stylex.props(ps.a)}>
                           {formatBbl(b.bbl)}
                         </a>,
                       ] as [string, React.ReactNode],

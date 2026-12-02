@@ -25,6 +25,7 @@ import { NY_DATE } from "../../format";
 import type { In } from "./loop";
 import type { BriefMsg, Init, SunMsg } from "./worker";
 import type { PlanNear } from "../../types";
+import { localHref } from "../../../../lib/i18n";
 
 export interface HologramProps {
   bbl: string;
@@ -422,7 +423,7 @@ export default function Hologram(p: HologramProps) {
     }
     else if (why === "click") {
       if (hit?.k === "plan") setCard(hit.i);
-      else if (hit?.k === "bldg" && !hit.target && hit.bbl) location.assign(`/b/${hit.bbl}`);
+      else if (hit?.k === "bldg" && !hit.target && hit.bbl) location.assign(localHref(`/b/${hit.bbl}`));
       else setCard(null);
     }
   };
@@ -624,8 +625,8 @@ function PlanCard({ q, day, onClose }: { q: PlanNear; day: DaySummary | null; on
       {day ? <span {...stylex.props(loss && s.sun)}>{loss ? `Would cost ${floorWords(loss.floor)} ${lossWords(loss.lost)} of direct sun on this day` : "Takes no direct sun from this building on this day"}</span> : null}
       <span {...stylex.props(s.cardNote)}>DOB job {q.job}. DOB does not publish a finish date; its record shows the latest filing and the owner on file.</span>
       <span {...stylex.props(s.cardLinks)}>
-        {q.bbl ? <a href={`/b/${q.bbl}`} {...stylex.props(s.a)}>This lot&apos;s page</a> : null}
-        {dob ? <a href={dob} target="_blank" rel="noreferrer" {...stylex.props(s.a)}>DOB record</a> : null}
+        {q.bbl ? <a href={localHref(`/b/${q.bbl}`)} {...stylex.props(s.a)}>This lot&apos;s page</a> : null}
+        {dob ? <a href={localHref(dob)} target="_blank" rel="noreferrer" {...stylex.props(s.a)}>DOB record</a> : null}
       </span>
     </section>
   );

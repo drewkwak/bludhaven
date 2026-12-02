@@ -13,6 +13,7 @@ import { awayText, camTitle, nearestCams } from "../../lib/traffic";
 import { loadTrafficCams } from "../traffic/load";
 import { BigView, type Shot } from "../traffic/LiveStill";
 import { MapCard } from "../shell/MapCard";
+import { localHref } from "../../lib/i18n";
 
 export function Cameras({
   v,
@@ -132,7 +133,7 @@ function CameraCard({
         {row[2] == null ? "The way it faces isn't recorded" : `Faces ${compass(row[2])} (${row[2]}°)`}
       </div>
       {row[6] ? <div {...stylex.props(c.line)}>Last edited on OpenStreetMap {row[6]}</div> : null}
-      <a href={osmUrl(row[5])} target="_blank" rel="noreferrer" {...stylex.props(c.line, c.a, c.camLink)}>
+      <a href={localHref(osmUrl(row[5]))} target="_blank" rel="noreferrer" {...stylex.props(c.line, c.a, c.camLink)}>
         Check or fix on OpenStreetMap
       </a>
       <LiveNear at={[row[0], row[1]]} />

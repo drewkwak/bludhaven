@@ -6,6 +6,7 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { count } from "@bludhaven/schema";
 import { day, titleCase, type Restaurant } from "./failing";
+import { localHref } from "../../lib/i18n";
 
 export function RestaurantReport({
   r,
@@ -49,7 +50,7 @@ export function RestaurantReport({
         </ul>
       ) : null}
       {full ? (
-        <a href={`/biz/${encodeURIComponent(r.camis)}`} {...stylex.props(s.link)}>
+        <a href={localHref(`/biz/${encodeURIComponent(r.camis)}`)} {...stylex.props(s.link)}>
           Every inspection on file
         </a>
       ) : null}

@@ -1,0 +1,12 @@
+{
+  "reason": "ADR 0037, languages: the Paraglide runtime (locale from the URL, the /es prefix on every link the router writes) sits in the root chunk, about 2 KB gzip on every route (the home chunk 2.1 KB with localHref on every link, so it gets 3). Each message compiles to its own function, so a page carries only the strings it calls; the accented-letter font is fetched only by pages that use those letters.",
+  "routes": {
+    "/": { "js": 3, "total": 3 },
+    "/t/$geoid": { "js": 2, "total": 2 },
+    "/b/$bbl": { "js": 2, "total": 2 },
+    "/places": { "js": 2, "total": 2 },
+    "/catalog": { "js": 2, "total": 2 },
+    "/o/$id": { "js": 2, "total": 2 },
+    "/compare": { "js": 2, "total": 2 }
+  }
+}

@@ -19,6 +19,7 @@ import { getFindings } from "../findings/fns";
 import type { Nav } from "../shell/Workspace";
 import { WorthKnowing } from "./WorthKnowing";
 import { StudyLinks } from "../studies/StudyLinks";
+import { localHref } from "../../lib/i18n";
 
 const WORD: Record<ProfileLevel, string> = { tract: "tract", nta: "neighborhood", zip: "ZIP" };
 const MINUS = "−";
@@ -113,7 +114,7 @@ export function ProfilePanel({ level, id, boot, places, nav }: { level: ProfileL
           <ul {...stylex.props(s.rows)}>
             {found.map((f) => (
               <li key={findingPath(f.id)} {...stylex.props(s.finding)}>
-                <a href={findingPath(f.id)} {...stylex.props(s.fLink)}>{f.text}</a>
+                <a href={localHref(findingPath(f.id))} {...stylex.props(s.fLink)}>{f.text}</a>
                 <span {...stylex.props(s.sub)}>{f.caveat}</span>
               </li>
             ))}

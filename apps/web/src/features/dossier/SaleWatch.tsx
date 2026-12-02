@@ -7,6 +7,7 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { monthLong } from "./format";
 import { SALE_ODDS, type SaleWatch as W } from "./afterSale";
+import { localHref } from "../../lib/i18n";
 
 const share = (x: number) => `${Math.round(x * 100)}%`;
 const months = (n: number) => (n < 1 ? "this month" : n === 1 ? "a month ago" : `${n} months ago`);
@@ -81,7 +82,7 @@ export function SaleWatch({ w }: { w: W }) {
                 {x.href ? (
                   <>
                     {" "}
-                    <a href={x.href} target="_blank" rel="noreferrer" {...stylex.props(s.a)}>
+                    <a href={localHref(x.href)} target="_blank" rel="noreferrer" {...stylex.props(s.a)}>
                       {x.link}
                     </a>
                   </>

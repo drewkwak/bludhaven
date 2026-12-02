@@ -9,6 +9,7 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { Money, SponsorLine } from "./config";
+import { localHref } from "../../lib/i18n";
 
 export function SponsorFoot({ money }: { money: Money }) {
   const [line, setLine] = useState<SponsorLine | null>(null);
@@ -30,20 +31,20 @@ export function SponsorFoot({ money }: { money: Money }) {
   return (
     <aside aria-label="Support this site" {...stylex.props(s.foot)}>
       {line ? (
-        <a href={line.url} target="_blank" rel="sponsored noopener noreferrer" {...stylex.props(s.ad)} data-sponsor="">
+        <a href={localHref(line.url)} target="_blank" rel="sponsored noopener noreferrer" {...stylex.props(s.ad)} data-sponsor="">
           <span {...stylex.props(s.label)}>Sponsor{line.via ? ` · ${line.via}` : ""}</span>
           <span {...stylex.props(s.text)}>{line.text}</span>
         </a>
       ) : null}
       <div {...stylex.props(s.row)}>
         {money.chipIn ? (
-          <a href={money.chipIn} target="_blank" rel="noopener" {...stylex.props(s.chip)}>
+          <a href={localHref(money.chipIn)} target="_blank" rel="noopener" {...stylex.props(s.chip)}>
             Chip in
           </a>
         ) : null}
         <span {...stylex.props(s.why)}>
           {money.chipIn ? "to keep the site free. " : ""}
-          <a href="/privacy#ads" {...stylex.props(s.whyA)}>
+          <a href={localHref("/privacy#ads")} {...stylex.props(s.whyA)}>
             {line ? "No tracking ads" : "How it's paid for"}
           </a>
         </span>

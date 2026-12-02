@@ -57,6 +57,7 @@ import { locateMe, meLabel, useMe } from "../../lib/myLocation";
  */
 const SHARP = 2;
 import { mark311 } from "../../lib/pill311";
+import { localHref } from "../../lib/i18n";
 
 // The table (and its virtualizer) is a separate chunk: most visits never open it. Pointing at the
 // Table button starts the download, so the switch is instant.
@@ -628,7 +629,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
       {cap ? (
         <p {...stylex.props(s.caption, !netCaption && s.capWide)} aria-live="polite" title={cap}>
           {mark311(cap)}
-          {netCaption ? <> <a href={`/o/${net!.id}`} {...stylex.props(s.capA)}>Every lot</a> · <button type="button" onClick={() => nav({ net: undefined }, { push: true })} {...stylex.props(s.capB)}>Clear</button></> : null}
+          {netCaption ? <> <a href={localHref(`/o/${net!.id}`)} {...stylex.props(s.capA)}>Every lot</a> · <button type="button" onClick={() => nav({ net: undefined }, { push: true })} {...stylex.props(s.capB)}>Clear</button></> : null}
         </p>
       ) : null}
       {quiet && poster ? (

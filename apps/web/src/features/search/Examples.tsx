@@ -7,6 +7,7 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { EXAMPLES_ID, type Example } from "../../lib/examples";
+import { localHref } from "../../lib/i18n";
 
 export function Examples({
   rows,
@@ -50,7 +51,7 @@ export function Examples({
       <div {...stylex.props(s.foot)}>
         <span {...stylex.props(s.group)}>Pages</span>
         {pages.map((p) => (
-          <a key={p.href} href={p.href} {...stylex.props(s.page)}>
+          <a key={p.href} href={localHref(p.href)} {...stylex.props(s.page)}>
             {p.label}
           </a>
         ))}

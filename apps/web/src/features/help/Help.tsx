@@ -23,6 +23,7 @@ import { pickRestroomAt, usePickedRestroom } from "./store";
 import { toggleHelpKind, setHelpKinds, useHelpKinds } from "./kinds";
 import { MapCard } from "../shell/MapCard";
 import { Docked } from "../shell/KeyDock";
+import { localHref } from "../../lib/i18n";
 
 /** The map calls this module needs (features/viewer/Stage passes its RentMap). */
 export interface RestroomMap {
@@ -246,7 +247,7 @@ export function usePickedPlace(boot: Boot): { label: string; name: string; body:
               <>
                 <dt {...stylex.props(k.dt)}>Phone</dt>
                 <dd {...stylex.props(k.dd)}>
-                  <a href={`tel:${place[6].replace(/[^\d]/g, "")}`} {...stylex.props(k.a)}>
+                  <a href={localHref(`tel:${place[6].replace(/[^\d]/g, "")}`)} {...stylex.props(k.a)}>
                     {place[6]}
                   </a>
                 </dd>
@@ -260,14 +261,14 @@ export function usePickedPlace(boot: Boot): { label: string; name: string; body:
             ) : null}
             <dt {...stylex.props(k.dt)}>Source</dt>
             <dd {...stylex.props(k.dd)}>
-              <a href={help.srcs[place[12]]?.url} target="_blank" rel="noopener" {...stylex.props(k.a)}>
+              <a href={localHref(help.srcs[place[12]]?.url)} target="_blank" rel="noopener" {...stylex.props(k.a)}>
                 {help.srcs[place[12]]?.name}
               </a>
               {help.srcs[place[12]] ? `, ${day(help.srcs[place[12]]!.as_of)}` : ""}
             </dd>
           </dl>
           {place[7] ? (
-            <a href={place[7]} target="_blank" rel="noopener" {...stylex.props(k.a)}>
+            <a href={localHref(place[7])} target="_blank" rel="noopener" {...stylex.props(k.a)}>
               Website
             </a>
           ) : null}

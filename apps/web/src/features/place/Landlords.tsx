@@ -16,6 +16,7 @@ import { worstLots } from "../../lib/lotLane";
 import { titleCase } from "./failing";
 import { Answer, Rail, s } from "./Answer";
 import { laneHref } from "../dossier/links";
+import { localHref } from "../../lib/i18n";
 
 type Row = [id: string, name: string, lots: number, homes: number, count: number, per100: number, office?: 1];
 interface TopFile { measures: string[]; min_homes: number; window_months: number; from: number; to: number; top: Record<string, Row[]> }
@@ -68,7 +69,7 @@ export function LandlordRank({ measure, boot, ask }: { measure: string; boot: Bo
         <ol {...stylex.props(s.rows)}>
           {rows.slice(0, SHOWN).map((r, i) => (
             <li key={r[0]}>
-              <a href={`/o/${r[0]}`} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
+              <a href={localHref(`/o/${r[0]}`)} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
                 <span {...stylex.props(s.n)}>{i + 1}</span>
                 <span {...stylex.props(s.who)}>
                   <span {...stylex.props(s.name, i === 0 && s.strong)}>{networkTitle(r[1], r[6] === 1)}</span>
@@ -123,10 +124,10 @@ export function LandlordStanding({ id, measure, boot }: { id: string; measure: s
     <Answer
       label="Landlord standing"
       kick="Profile · this building's landlord"
-      headline={<><a href={`/o/${id}`} {...stylex.props(s.link)}>{name}</a>{st?.ranked && word ? ` is ${word} large landlords on ${unit}.` : ""}</>}
+      headline={<><a href={localHref(`/o/${id}`)} {...stylex.props(s.link)}>{name}</a>{st?.ranked && word ? ` is ${word} large landlords on ${unit}.` : ""}</>}
       lede={d === undefined ? "Reading the landlords index…" : !st ? (d === null ? "The landlords index isn't published yet." : "This network has no record in the landlords index.")
         : `${count(st.homes)} homes in ${count(st.lots)} ${st.lots === 1 ? "building" : "buildings"}. ${title}, ${mon(d!.top.from)} to ${mon(d!.top.to)}:`}
-      note={st ? <>A network joins buildings by shared owner names, business addresses or registration contacts on HPD filings; a link can be wrong, and <a href={`/o/${id}`} {...stylex.props(s.link)}>its page</a> shows the evidence. Counts are public records, not findings of fault.</> : undefined}
+      note={st ? <>A network joins buildings by shared owner names, business addresses or registration contacts on HPD filings; a link can be wrong, and <a href={localHref(`/o/${id}`)} {...stylex.props(s.link)}>its page</a> shows the evidence. Counts are public records, not findings of fault.</> : undefined}
     >
       {st && d ? (
         <>
@@ -150,7 +151,7 @@ export function LandlordStanding({ id, measure, boot }: { id: string; measure: s
               <ol {...stylex.props(s.rows)}>
                 {worst.rows.slice(0, WORST_SHOWN).map((r) => (
                   <li key={r.bbl}>
-                    <a href={laneHref(r.bbl, measure)} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: WORST_COLS }}>
+                    <a href={localHref(laneHref(r.bbl, measure))} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: WORST_COLS }}>
                       <span {...stylex.props(s.who)}>
                         <span {...stylex.props(s.name)}>{r.a ? titleCase(r.a) : `Lot ${r.bbl}`}</span>
                         <span {...stylex.props(s.sub)}>{count(r.n)} {unit} · {count(r.units)} homes</span>

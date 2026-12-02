@@ -13,6 +13,7 @@ import { boroughOfBbl, type TopLots } from "../../lib/topLots";
 import type { Nav } from "../shell/Workspace";
 import { Answer, Rail, s } from "./Answer";
 import { titleCase } from "./failing";
+import { localHref } from "../../lib/i18n";
 
 const SHOWN = 12;
 const BLDGS = 5;
@@ -79,7 +80,7 @@ export function StabLoss({ boot, places, nav, ask }: { boot: Boot; places: Place
               <ol {...stylex.props(s.rows)}>
                 {d.lots.map(([bbl, addr, a, b], i) => (
                   <li key={bbl}>
-                    <a href={`/b/${bbl}#stabilized`} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
+                    <a href={localHref(`/b/${bbl}#stabilized`)} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
                       <span {...stylex.props(s.n)}>{i + 1}</span>
                       <span {...stylex.props(s.who)}>
                         <span {...stylex.props(s.name)}>{addr ? titleCase(addr) : `Lot ${bbl}`}</span>

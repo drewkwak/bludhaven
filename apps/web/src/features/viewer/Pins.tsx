@@ -10,6 +10,7 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { PinView } from "../../lib/kinds";
 import { MapCard } from "../shell/MapCard";
+import { localHref } from "../../lib/i18n";
 
 const n = (x: number) => x.toLocaleString("en-US");
 
@@ -76,7 +77,7 @@ export function Pins({
             </div>
           ) : null}
           {card.link ? (
-            <a href={card.link.href} {...stylex.props(c.line, c.a)}>
+            <a href={localHref(card.link.href)} {...stylex.props(c.line, c.a)}>
               {card.link.label}
             </a>
           ) : null}

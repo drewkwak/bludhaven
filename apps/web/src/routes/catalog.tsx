@@ -10,6 +10,7 @@ import { getCatalog, PINNED } from "../lib/boot";
 import { BootError } from "../lib/BootError";
 import { freshText } from "../lib/freshness";
 import { graph, seoHead, siteOf } from "../features/seo/head";
+import { localHref } from "../lib/i18n";
 
 export const Route = createFileRoute("/catalog")({
   loader: () => getCatalog(),
@@ -39,7 +40,7 @@ function Catalog() {
   return (
     <div {...stylex.props(s.page)}>
       <header {...stylex.props(s.top)}>
-        <a href="/" {...stylex.props(s.brand)}><Logo /></a>
+        <a href={localHref("/")} {...stylex.props(s.brand)}><Logo /></a>
         <span {...stylex.props(s.crumb)}>Catalog</span>
       </header>
       <main {...stylex.props(s.main)}>
@@ -59,7 +60,7 @@ function Catalog() {
           return (
             <section key={d.dataset} id={d.dataset} {...stylex.props(s.row)}>
               <div>
-                <h2 {...stylex.props(s.h2)}>{href ? <a href={href} {...stylex.props(s.a)}>{d.name}</a> : d.name}</h2>
+                <h2 {...stylex.props(s.h2)}>{href ? <a href={localHref(href)} {...stylex.props(s.a)}>{d.name}</a> : d.name}</h2>
                 <div {...stylex.props(s.sub)}>{d.geography} · {d.cadence}</div>
               </div>
               <div {...stylex.props(s.bar)} role="img" aria-label={`Years with data: ${years.join(", ")}`}>
@@ -68,7 +69,7 @@ function Catalog() {
                 ))}
               </div>
               <div {...stylex.props(s.src)}>
-                {d.sourceUrl ? <a href={d.sourceUrl} target="_blank" rel="noreferrer" {...stylex.props(s.srcA)}>{d.source}</a> : <span>{d.source}</span>}
+                {d.sourceUrl ? <a href={localHref(d.sourceUrl)} target="_blank" rel="noreferrer" {...stylex.props(s.srcA)}>{d.source}</a> : <span>{d.source}</span>}
                 <div {...stylex.props(s.sub)}>{d.licence} · {freshText(d.refreshed_at, d.source_at).text}</div>
               </div>
             </section>

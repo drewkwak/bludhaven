@@ -9,6 +9,7 @@
     "packages/*"
   ],
   "scripts": {
+    "postinstall": "bun run --cwd apps/web i18n",
     "dev": "bun --filter @bludhaven/web dev",
     "build": "bun --filter @bludhaven/web build",
     "lint": "oxlint --type-aware --deny-warnings apps packages scripts && bun scripts/gates/tokens.ts",

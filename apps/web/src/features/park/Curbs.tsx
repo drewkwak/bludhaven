@@ -41,6 +41,7 @@ import { PhoneSheet, usePhone } from "../shell/PhoneSheet";
 import { Docked } from "../shell/KeyDock";
 import { pickCurb, setCurbView, useCurbView } from "./store";
 import { useEscape } from "../shell/useEscape";
+import { localHref } from "../../lib/i18n";
 
 /** The map calls this module needs (features/viewer/Stage passes its RentMap). */
 export interface CurbMap {
@@ -306,7 +307,7 @@ function Remind({ w, where }: { w: AspWindow; where: string }) {
   );
   return (
     <a
-      href={`data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`}
+      href={localHref(`data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`)}
       download="move-the-car.ics"
       {...stylex.props(k.primary, k.link)}
     >
@@ -323,7 +324,7 @@ function Fine({ asOf }: { asOf: string | null }) {
         ? ` (${new Date(`${asOf}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })})`
         : ""}{" "}
       and DOT's holiday calendar. Snow emergencies aren't shown:{" "}
-      <a href={DOT_ASP} rel="noopener" target="_blank" {...stylex.props(k.a)}>
+      <a href={localHref(DOT_ASP)} rel="noopener" target="_blank" {...stylex.props(k.a)}>
         check DOT
       </a>
       . The sign on the pole is always the rule.

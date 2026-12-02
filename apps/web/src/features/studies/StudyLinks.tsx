@@ -5,6 +5,7 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { studiesFor, studyHref } from "./cards";
+import { localHref } from "../../lib/i18n";
 
 export function StudyLinks({ nta, zip, inset = true }: { nta?: string | null; zip?: string | null; inset?: boolean }) {
   const cards = studiesFor({ nta, zip });
@@ -15,7 +16,7 @@ export function StudyLinks({ nta, zip, inset = true }: { nta?: string | null; zi
       <ul {...stylex.props(s.list)}>
         {cards.map((c) => (
           <li key={c.slug}>
-            <a href={studyHref(c.slug)} {...stylex.props(s.item)}>
+            <a href={localHref(studyHref(c.slug))} {...stylex.props(s.item)}>
               <span {...stylex.props(s.title)}>{c.title}</span>
               <span {...stylex.props(s.line)}>{c.line}</span>
             </a>

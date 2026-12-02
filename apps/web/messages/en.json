@@ -1,0 +1,10 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "seo_home_title": "New York City's public records, on one map",
+  "seo_home_description": "Look up any address, neighborhood or business, or ask in plain words. Violations, landlords, rent, crime, 311, rats, flooding, sunlight, live trains and parking rules from 400+ city datasets.",
+  "seo_city_map_title": "The New York City map",
+  "root_error_title": "Something broke while drawing this view.",
+  "root_error_reload": "Reload",
+  "root_not_found_title": "Nothing lives at this address.",
+  "root_not_found_back": "Back to the city"
+}

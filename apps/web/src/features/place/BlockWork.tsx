@@ -17,6 +17,7 @@ import { titleCase } from "./failing";
 import { laneHref } from "../dossier/links";
 import { useLotRing } from "./lotRing";
 import { pageLoad } from "../../lib/pageLoad";
+import { localHref } from "../../lib/i18n";
 
 const MONTHS = 24;
 const NEXT_DOOR = 40;
@@ -76,7 +77,7 @@ export function BlockWork({ bbl, q, boot, ask }: { bbl: string; q?: string; boot
       {d ? (
         <>
           {d.here ? (
-            <a href={laneHref(bbl, "filings")} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
+            <a href={localHref(laneHref(bbl, "filings"))} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
               <span {...stylex.props(s.who)}><span {...stylex.props(s.name, s.strong)}>{here}</span><span {...stylex.props(s.sub)}>this building{d.here.last >= 0 ? ` · ${monthName(d.here.last)}` : ""}</span><JobLine j={job(bbl)} /></span>
               <span {...stylex.props(s.cell)}><span {...stylex.props(s.val)}>{count(d.here.filings)}</span><span {...stylex.props(s.sub, st.end)}>filed</span></span>
               <span {...stylex.props(s.cell)}><span {...stylex.props(s.val)}>{count(d.here.permits)}</span><span {...stylex.props(s.sub, st.end)}>permits</span></span>
@@ -88,7 +89,7 @@ export function BlockWork({ bbl, q, boot, ask }: { bbl: string; q?: string; boot
               <ol {...stylex.props(s.rows)}>
                 {d.rows.slice(0, 12).map((r) => (
                   <li key={r.bbl}>
-                    <a href={laneHref(r.bbl, "filings")} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
+                    <a href={localHref(laneHref(r.bbl, "filings"))} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
                       <span {...stylex.props(s.who)}>
                         <span {...stylex.props(s.name, r.m != null && r.m < NEXT_DOOR && s.strong)}>{addr(r)}</span>
                         <span {...stylex.props(s.sub)}>{r.m == null ? "on the block" : `${Math.round(r.m)} m`} · {monthName(r.last)}</span>

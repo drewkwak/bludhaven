@@ -39,6 +39,7 @@ import { rateText } from "../../lib/per";
 import { countWords, lowerName } from "../../lib/lowerName";
 import { StudyLinks } from "../studies/StudyLinks";
 import { mark311 } from "../../lib/pill311";
+import { localHref } from "../../lib/i18n";
 
 // Panels that only show after a selection load on demand, keeping them out of the first view.
 const AreaDetail = lazy(() => import("./AreaDetail").then((m) => ({ default: m.AreaDetail })));
@@ -390,7 +391,7 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
         <div {...stylex.props(s.ty)}><span>Census tract</span><span {...stylex.props(s.id)}>{id}</span></div>
         <h2 {...stylex.props(s.h2)}>{t0?.[0] ?? `Tract ${id}`}</h2>
         <div {...stylex.props(s.where)}>{nta ? `${nta[0]}, ` : ""}{t0?.[2] ?? boroughOfGeoid(id)}</div>
-        <PageLink href={`/t/${id}`} what="tract" />
+        <PageLink href={localHref(`/t/${id}`)} what="tract" />
       </div>
       <People boot={boot} level="tract" id={id} />
       <StudyLinks nta={t0?.[1]} />
@@ -610,7 +611,7 @@ function AreaDossier({ boot, r, fr, places, id, selIndex, nav, baseYear, tractEn
         <div {...stylex.props(s.ty)}><span>{kind}</span><span {...stylex.props(s.id)}>{id}</span></div>
         <h2 {...stylex.props(s.h2)}>{n?.[0] ?? (r.info.level === "zip" ? `ZIP ${id}` : id)}</h2>
         <div {...stylex.props(s.where)}>{n?.[1] ?? ""}</div>
-        <PageLink href={`/${r.info.level === "zip" ? "z" : "n"}/${id}`} what={r.info.level === "zip" ? "ZIP" : "neighborhood"} />
+        <PageLink href={localHref(`/${r.info.level === "zip" ? "z" : "n"}/${id}`)} what={r.info.level === "zip" ? "ZIP" : "neighborhood"} />
       </div>
       {r.info.level === "nta" || r.info.level === "zip" ? <People boot={boot} level={r.info.level} id={id} /> : null}
       <StudyLinks nta={r.info.level === "nta" ? id : undefined} zip={r.info.level === "zip" ? id : undefined} />
@@ -632,7 +633,7 @@ function AreaDossier({ boot, r, fr, places, id, selIndex, nav, baseYear, tractEn
 
 /** The place's own page: every dataset for it on one shareable, server-rendered page. */
 function PageLink({ href, what }: { href: string; what: string }) {
-  return <a href={href} {...stylex.props(s.page)}>Open the {what} page →</a>;
+  return <a href={localHref(href)} {...stylex.props(s.page)}>Open the {what} page →</a>;
 }
 
 /** Sized like the content it stands in for, so nothing jumps when it arrives. */
@@ -665,14 +666,14 @@ function Sources({ ids, boot }: { ids: string[]; boot: Boot }) {
         <tbody>
           {ids.filter((d) => details?.[d] && boot.root.datasets[d]).map((d, i) => (
             <tr key={d} {...stylex.props(i > 0 && s.ruled)}>
-              <td {...stylex.props(s.td)}><a href={details![d]!.sourceUrl} {...stylex.props(s.a)} target="_blank" rel="noreferrer">{details![d]!.source}</a></td>
+              <td {...stylex.props(s.td)}><a href={localHref(details![d]!.sourceUrl)} {...stylex.props(s.a)} target="_blank" rel="noreferrer">{details![d]!.source}</a></td>
               <td {...stylex.props(s.td, s.v, s.dimText)}>{new Date(boot.root.datasets[d]!.refreshed_at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" })}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <p {...stylex.props(s.mth)}><a href="/catalog" {...stylex.props(s.a)}>All {Object.keys(boot.root.datasets).length - 1} datasets in the catalog</a></p>
-      <p {...stylex.props(s.mth)}><a href="/places" {...stylex.props(s.a)}>Every neighborhood and ZIP code, with its own page</a></p>
+      <p {...stylex.props(s.mth)}><a href={localHref("/catalog")} {...stylex.props(s.a)}>All {Object.keys(boot.root.datasets).length - 1} datasets in the catalog</a></p>
+      <p {...stylex.props(s.mth)}><a href={localHref("/places")} {...stylex.props(s.a)}>Every neighborhood and ZIP code, with its own page</a></p>
     </div>
   );
 }
