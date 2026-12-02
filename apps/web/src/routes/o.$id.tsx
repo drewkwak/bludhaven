@@ -3,6 +3,7 @@
 // who look for it and not offered to search engines. The head is built on the server with the data,
 // so this route file pulls nothing into the first view's bundle.
 import { createFileRoute } from "@tanstack/react-router";
+import { m } from "../paraglide/messages.js";
 import { createServerFn } from "@tanstack/react-start";
 import { loadNetwork } from "../features/dossier/data.server";
 import { seoHead, siteOf } from "../features/seo/head";
@@ -26,6 +27,6 @@ export const Route = createFileRoute("/o/$id")({
   staleTime: 300_000,
   head: ({ loaderData, matches, params }) =>
     seoHead(siteOf(matches), loaderData?.ok && loaderData.seo ? loaderData.seo
-      : { title: "No such owner network", description: "There is no owner network with this id in the current build.", path: `/o/${params.id}`, noindex: true }),
+      : { title: m.side_owner_seo_missing(), description: m.side_owner_seo_missing_desc(), path: `/o/${params.id}`, noindex: true }),
   component: OwnerRoute,
 });

@@ -9,6 +9,8 @@ import { loadManifest, useAsync } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
 import { LinkList } from "../dossier/Page";
 import { prettyAddress } from "../dossier/format";
+import { intlLocale } from "../../lib/i18n";
+import { m } from "../../paraglide/messages.js";
 
 const SHOWN = 8;
 
@@ -25,10 +27,10 @@ export function NetLots({ boot, id }: { boot: Boot; id: string }) {
     .map((l, i) => ({ l, u: lotHomes(f, i) }))
     .sort((a, b) => b.u - a.u)
     .slice(0, SHOWN)
-    .map(({ l: [bbl, a], u }) => ({ href: `/b/${bbl}`, label: prettyAddress(a) ?? `Lot ${bbl}`, value: u ? `${u.toLocaleString("en-US")} ${u === 1 ? "home" : "homes"}` : "no homes listed" }));
+    .map(({ l: [bbl, a], u }) => ({ href: `/b/${bbl}`, label: prettyAddress(a) ?? m.side_owner_lot({ bbl }), value: u ? m.side_owner_homes({ count: u, n: u.toLocaleString(intlLocale()) }) : m.side_owner_no_homes_listed() }));
   return (
-    <section aria-label="Its biggest lots" {...stylex.props(s.wrap)}>
-      <h3 {...stylex.props(s.h)}>{f.lots.length > SHOWN ? `Its ${SHOWN} biggest lots` : "Its lots"}</h3>
+    <section aria-label={m.side_owner_netlots_label()} {...stylex.props(s.wrap)}>
+      <h3 {...stylex.props(s.h)}>{f.lots.length > SHOWN ? m.side_owner_netlots_top({ n: String(SHOWN) }) : m.side_owner_netlots_all()}</h3>
       <LinkList rows={rows} />
     </section>
   );

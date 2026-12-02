@@ -9,6 +9,7 @@ import { awayText, camTitle, nearestCams, type TrafficCam } from "../../lib/traf
 import { loadTrafficCams } from "./load";
 import { LiveStill, type Shot } from "./LiveStill";
 import { localHref } from "../../lib/i18n";
+import { m as msg } from "../../paraglide/messages.js";
 
 type Box = ComponentType<{ title: string; aside?: ReactNode; caption?: ReactNode; children: ReactNode; id?: string }>;
 
@@ -51,19 +52,19 @@ export default function NearestCam({ lon, lat, n = 1, within = 1200, Box, folded
   const cur = shown[pick] ?? shown[0]!;
   const [x, y] = cur.cam;
   return (
-    <Box title={n > 1 ? "Live traffic cameras nearby" : "Nearest traffic camera"} aside={awayText(cur.m)} id="trafficcam"
-      caption={shown_ ? "NYC DOT · live still, every 2s" : undefined}>
+    <Box title={n > 1 ? msg.side_cam_nearby() : msg.side_cam_nearest()} aside={awayText(cur.m)} id="trafficcam"
+      caption={shown_ ? msg.side_cam_caption() : undefined}>
       <p {...stylex.props(s.name, folded && s.row)}>
         <span>{camTitle(cur.cam[2])}</span>
         {folded ? (
           <button type="button" aria-expanded={shown_} onClick={() => setShown(!shown_)} {...stylex.props(s.toggle)}>
-            {shown_ ? "Hide" : "Show"} <span aria-hidden="true">{shown_ ? "▴" : "▾"}</span>
+            {shown_ ? msg.side_hide() : msg.side_show()} <span aria-hidden="true">{shown_ ? "▴" : "▾"}</span>
           </button>
         ) : null}
       </p>
       {shown_ ? <LiveStill key={cur.cam[4]} id={cur.cam[4]} label={camTitle(cur.cam[2])} nearby={shots} /> : null}
       {shown_ && shown.length > 1 ? (
-        <div role="group" aria-label="Choose a camera" {...stylex.props(s.list)}>
+        <div role="group" aria-label={msg.side_cam_choose()} {...stylex.props(s.list)}>
           {shown.map((c, i) => (
             <button key={c.cam[4]} type="button" aria-pressed={i === pick} onClick={() => setPick(i)} {...stylex.props(s.pick, i === pick && s.pickOn)}>
               {camTitle(c.cam[2])} <span {...stylex.props(s.away)}>{shortAway(c.m)}</span>
@@ -72,7 +73,7 @@ export default function NearestCam({ lon, lat, n = 1, within = 1200, Box, folded
         </div>
       ) : null}
       {shown_ ? <p {...stylex.props(s.more)}>
-        <a href={localHref(`/?explore=1&layers=trafficcams,boro&z=16/${y}/${x}`)} {...stylex.props(s.a)}>Every traffic camera on the map</a>
+        <a href={localHref(`/?explore=1&layers=trafficcams,boro&z=16/${y}/${x}`)} {...stylex.props(s.a)}>{msg.side_cam_every()}</a>
       </p> : null}
     </Box>
   );
@@ -94,8 +95,8 @@ export function CamLink({ lon, lat, within = 1200 }: { lon: number; lat: number;
   return (
     <p {...stylex.props(s.jump)}>
       <span aria-hidden="true" {...stylex.props(s.dot)} />
-      <a href="#trafficcam" {...stylex.props(s.a)}>Watch the street live</a>
-      <span {...stylex.props(s.away)}> · NYC DOT camera at {camTitle(near.cam[2])}, {shortAway(near.m)}</span>
+      <a href="#trafficcam" {...stylex.props(s.a)}>{msg.side_cam_watch()}</a>
+      <span {...stylex.props(s.away)}>{msg.side_cam_at({ label: camTitle(near.cam[2]), away: shortAway(near.m) })}</span>
     </p>
   );
 }

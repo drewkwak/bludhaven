@@ -166,5 +166,383 @@
   "search_which_one": "¿Cuál?",
   "seo_city_map_title": "El mapa de Nueva York",
   "seo_home_description": "Busca cualquier dirección, barrio o negocio, o pregunta con tus propias palabras. Infracciones, dueños, renta, delitos, 311, ratas, inundaciones, luz solar, trenes en tiempo real y reglas de estacionamiento, de más de 400 bases de datos de la ciudad.",
-  "seo_home_title": "Los registros públicos de Nueva York, en un solo mapa"
+  "seo_home_title": "Los registros públicos de Nueva York, en un solo mapa",
+  "side_all": "Todos",
+  "side_and": "{a} y {b}",
+  "side_boro_1": "Manhattan",
+  "side_boro_2": "el Bronx",
+  "side_boro_3": "Brooklyn",
+  "side_boro_4": "Queens",
+  "side_boro_5": "Staten Island",
+  "side_boro_short_2": "Bronx",
+  "side_cam_alt_now": "Cámara de tráfico de NYC DOT en {label}, ahora",
+  "side_cam_alt_paused": "Cámara de tráfico de NYC DOT en {label}, en pausa",
+  "side_cam_asking": "Consultando a NYC DOT…",
+  "side_cam_asking_list": "Pidiendo las cámaras a NYC DOT…",
+  "side_cam_at": " · Cámara de NYC DOT en {label}, {away}",
+  "side_cam_big_note": "En tiempo real desde NYC DOT, una imagen nueva cada 2 segundos. DOT publica imágenes fijas, no video, y no las graba.",
+  "side_cam_caption": "NYC DOT · imagen en tiempo real, cada 2 s",
+  "side_cam_card": "Cámara de tráfico",
+  "side_cam_card_note": "NYC DOT · imagen en tiempo real, cada 2 s. No se graba.",
+  "side_cam_choose": "Elige una cámara",
+  "side_cam_dialog": "Cámara de tráfico en {label}",
+  "side_cam_down": "NYC DOT no responde. Reintenta en un minuto.",
+  "side_cam_every": "Todas las cámaras de tráfico en el mapa",
+  "side_cam_here": "aquí",
+  "side_cam_how": "Haz clic en un anillo para verla. Anillo tenue: cámara apagada.",
+  "side_cam_i_of": "{i} de {n}",
+  "side_cam_key": "Cámaras de tráfico en tiempo real",
+  "side_cam_kick": "Cámaras de tráfico en tiempo real · NYC DOT",
+  "side_cam_live": "En tiempo real",
+  "side_cam_loading": "Cargando la imagen…",
+  "side_cam_nearby": "Cámaras de tráfico cercanas",
+  "side_cam_nearest": "Cámara de tráfico más cercana",
+  "side_cam_next": "Cámara siguiente →",
+  "side_cam_no_answer": "Las cámaras de NYC DOT no respondieron",
+  "side_cam_no_picture": "Esta cámara no tiene imagen ahora mismo.",
+  "side_cam_off": "Cámara apagada.",
+  "side_cam_on_now": "{n} cámaras encendidas ahora",
+  "side_cam_open": "Ampliar",
+  "side_cam_open_title": "Ver la imagen en grande",
+  "side_cam_pause": "Pausar",
+  "side_cam_play": "Ver en tiempo real",
+  "side_cam_play_label": "Ver la cámara de {label} en tiempo real",
+  "side_cam_prev": "← Cámara anterior",
+  "side_cam_still": "Imagen fija",
+  "side_cam_stills_note": "Imágenes en tiempo real, cada 2 s. No se graban.",
+  "side_cam_sub": "{area} · cámara de tráfico de NYC DOT",
+  "side_cam_watch": "Ver la calle en tiempo real",
+  "side_city": "Nueva York",
+  "side_close": "Cerrar",
+  "side_find_all": "Todos los hallazgos",
+  "side_find_also": "También en {place}",
+  "side_find_cap_city": "{label}: registros de cada mes en toda la ciudad.",
+  "side_find_cap_place": "{label}: registros de cada mes en {place}. La línea discontinua es el nivel que daría su proporción anterior de la ciudad.",
+  "side_find_changes": "Cambios en los registros",
+  "side_find_chart_label": "{label} en {place}, mes a mes, de {from} a {to}.",
+  "side_find_chart_label_peak": "{label} en {place}, mes a mes, de {from} a {to}, con un máximo de {peak} en {peakMonth}.",
+  "side_find_chart_label_start": "{label} en {place}, mes a mes, de {from} a {to}; el hallazgo empieza en {start}.",
+  "side_find_chart_label_start_peak": "{label} en {place}, mes a mes, de {from} a {to}; el hallazgo empieza en {start}, con un máximo de {peak} en {peakMonth}.",
+  "side_find_claim": "Lo que muestran los registros de la ciudad sin que nadie lo preguntara.",
+  "side_find_copied": "Enlace copiado",
+  "side_find_copy_bar": "Copia el enlace de la barra de direcciones",
+  "side_find_dates": "Detectado por primera vez el {first}; revisado por última vez el {last}.",
+  "side_find_error": "No se pudieron leer los hallazgos: {error}",
+  "side_find_head_drop": "{label}: una caída en toda la ciudad en un solo mes",
+  "side_find_head_earlier": "{label}: {times} la proporción anterior",
+  "side_find_head_jump": "{label}: un salto en toda la ciudad en un solo mes",
+  "side_find_head_network": "{label}: {times} la tasa de edificios similares",
+  "side_find_head_usual": "{label}: {times} la proporción habitual",
+  "side_find_how_sure": "Qué tan seguro",
+  "side_find_intro": "Cada noche: cada barrio frente a su propia proporción pasada de la ciudad. Solo se publica si se confirma en meses reservados.",
+  "side_find_kept": "Seleccionado entre {n} pruebas, con una tasa de falsos descubrimientos del {pct}%.",
+  "side_find_kind_anomaly": "Meses inusuales",
+  "side_find_kind_changepoint": "Un cambio de tendencia",
+  "side_find_kind_data_change": "Un cambio en los registros",
+  "side_find_kind_network": "Los edificios de un dueño",
+  "side_find_lede_data": "{observed} en los seis meses desde {month}, frente a {expected} en los seis meses anteriores, en toda la ciudad.",
+  "side_find_lede_earlier_in": "{observed} registros en {month}, cuando la proporción anterior de {place} en el total de la ciudad daría alrededor de {expected}.",
+  "side_find_lede_earlier_months": "{observed} registros de {from} a {to}, cuando la proporción anterior de {place} en el total de la ciudad daría alrededor de {expected}.",
+  "side_find_lede_network": "{observed} registros en sus edificios en {year}; edificios similares habrían tenido alrededor de {expected}.",
+  "side_find_lede_usual_in": "{observed} registros en {month}, cuando la proporción habitual de {place} en el total de la ciudad daría alrededor de {expected}.",
+  "side_find_lede_usual_months": "{observed} registros de {from} a {to}, cuando la proporción habitual de {place} en el total de la ciudad daría alrededor de {expected}.",
+  "side_find_method": "Cada lugar frente a su propia proporción pasada, así se anulan los altibajos de toda la ciudad. Tasa de falsos descubrimientos: {pct}%. Un hallazgo que deja de cumplirse se retira aquí con el motivo; no se borra.",
+  "side_find_missing": "Este hallazgo no existe",
+  "side_find_missing_body": "Puede que aún esté en revisión, o que el enlace esté mal.",
+  "side_find_missing_desc": "Este hallazgo no está publicado.",
+  "side_find_next": "Siguiente",
+  "side_find_none": "Aún no hay nada publicado.",
+  "side_find_not_found": "No encontrado",
+  "side_find_not_show": "Lo que esto no muestra",
+  "side_find_open_map": "Abrir en el mapa",
+  "side_find_open_network": "Ver los edificios de la red",
+  "side_find_peak_note": "{n} en {month}",
+  "side_find_range": "La razón está entre {lo} y {hi} nueve de cada diez veces.",
+  "side_find_retired": "Retirados",
+  "side_find_retired_tag": " · retirado",
+  "side_find_seo_desc": "Patrones en los registros públicos de Nueva York que el análisis nocturno detectó y comprobó en otros meses, cada uno con lo que no muestra.",
+  "side_find_share": "Compartir este hallazgo",
+  "side_find_since": "desde {month}",
+  "side_find_span": "{from} a {to}",
+  "side_find_start_anomaly": "Empiezan los meses inusuales.",
+  "side_find_start_data": "El salto.",
+  "side_find_start_shift": "Empieza el cambio.",
+  "side_find_studies": "Estudios",
+  "side_find_study": "Estudio",
+  "side_find_sure": "Detectado en meses alternos y confirmado en los demás meses.",
+  "side_find_sure_data": "Un patrón en los propios registros, no el resultado de una prueba.",
+  "side_find_sure_network": "Detectado en el último año completo y confirmado en el año anterior, en varios de sus edificios.",
+  "side_find_times": "{x}×",
+  "side_find_times_many": "muchas ×",
+  "side_find_title": "Hallazgos",
+  "side_find_usual_line": "Proporción habitual, unos {n} al mes",
+  "side_help_address": "Dirección",
+  "side_help_changing": "Cambiador de bebé",
+  "side_help_closed_today": "Cerrado hoy",
+  "side_help_failed": "No cargaron las listas. Vuelve a intentarlo en un minuto.",
+  "side_help_failed_short": "No cargaron las listas",
+  "side_help_kinds": "Tipos de ayuda",
+  "side_help_kiosks": "Puntos pequeños: {n} quioscos LinkNYC (wifi, llamadas, carga)",
+  "side_help_none_near": "No hay ninguno cerca.",
+  "side_help_not_listed": "Sin datos",
+  "side_help_note": "Nota",
+  "side_help_offers": "Ofrece",
+  "side_help_open_now": "{n} abiertos ahora",
+  "side_help_open_of": "{open} abiertos ahora, de {total}",
+  "side_help_phone": "Teléfono",
+  "side_help_posted": "Horario publicado",
+  "side_help_restroom_at": "Baño en {name}",
+  "side_help_ring": "Anillo: cerrado ahora. Horarios publicados.",
+  "side_help_source": "Fuente",
+  "side_help_src_both": "Listas de la ciudad: {agencies}; {#a}baños{/a}, {date}. Horarios publicados.",
+  "side_help_src_lists": "Listas de la ciudad: {agencies}. Horarios publicados.",
+  "side_help_src_rr": "{#a}Baños{/a}, {date}. Horarios publicados.",
+  "side_help_title": "Ayuda gratis",
+  "side_help_today": "Hoy",
+  "side_help_use_map": "Usar el mapa",
+  "side_help_walk": "Cómo llegar a pie",
+  "side_help_website": "Sitio web",
+  "side_help_what_today": "{what} hoy",
+  "side_help_wheelchair": "Silla de ruedas",
+  "side_hide": "Ocultar",
+  "side_loading": "Cargando…",
+  "side_near_middle": "Lo más cerca del centro del mapa",
+  "side_near_midtown": "Lo más cerca de Midtown",
+  "side_near_place": "Lo más cerca de {place}",
+  "side_near_you": "Lo más cerca de ti",
+  "side_owner_and_more": "y {n} más",
+  "side_owner_boroughs": "Distritos",
+  "side_owner_buildings": "Sus edificios",
+  "side_owner_chip_addr": "dirección oculta",
+  "side_owner_chip_deed": "escritura a {name}",
+  "side_owner_chip_nominal": "escritura simbólica",
+  "side_owner_chip_owner": "dueño",
+  "side_owner_chip_person": "directivo, nombre oculto",
+  "side_owner_data": "Datos",
+  "side_owner_data_note": "La agrupación es una inferencia a partir de registros públicos y puede fallar; nunca incluye casas de una o dos familias, cooperativas, condominios ni dueños públicos. Método: ADR 0013.",
+  "side_owner_head_deed": "Escritura",
+  "side_owner_head_office": "Oficina",
+  "side_owner_head_office_n": "Oficina {n}",
+  "side_owner_head_officer": "Directivo {letter}",
+  "side_owner_head_owner": "Dueño",
+  "side_owner_homes": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} vivienda",
+        "countPlural=*": "{n} viviendas"
+      }
+    }
+  ],
+  "side_owner_key_addr": "Dirección comercial {address}",
+  "side_owner_key_addr_hidden": "Una dirección comercial (oculta; puede ser una casa)",
+  "side_owner_key_deed": "Una escritura por $100 o menos de {from} a {to}",
+  "side_owner_key_deed_from": "una empresa",
+  "side_owner_key_deed_to": "otra",
+  "side_owner_key_org": "Dueño registrado como {name}",
+  "side_owner_key_org_hidden": "Dueño registrado (nombre oculto)",
+  "side_owner_key_person": "Un directivo o dueño (nombre oculto)",
+  "side_owner_keys": "Qué los vincula",
+  "side_owner_keys_caption": "Lotes por vínculo. Se ocultan las personas y las posibles direcciones de casas.",
+  "side_owner_kind": "Dueño",
+  "side_owner_largest": "El más grande es {address}, con {homes} viviendas.",
+  "side_owner_largest_of": "los {shown} más grandes de {total}",
+  "side_owner_largest_of_lots": "los {shown} más grandes de {total} lotes",
+  "side_owner_lede": "{#b}{lots}{/b} lotes con {#b}{homes}{/b} viviendas.",
+  "side_owner_lede_in": "{#b}{lots}{/b} lotes con {#b}{homes}{/b} viviendas en {where}.",
+  "side_owner_lede_in_names": "{#b}{lots}{/b} lotes con {#b}{homes}{/b} viviendas en {where}, a {#b}{names}{/b} nombres de dueño distintos.",
+  "side_owner_lede_names": "{#b}{lots}{/b} lotes con {#b}{homes}{/b} viviendas, a {#b}{names}{/b} nombres de dueño distintos.",
+  "side_owner_link_addr": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "una dirección comercial compartida",
+        "countPlural=*": "{n} direcciones comerciales compartidas"
+      }
+    }
+  ],
+  "side_owner_link_deed": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "una venta entre sus propias empresas",
+        "countPlural=*": "{n} ventas entre sus propias empresas"
+      }
+    }
+  ],
+  "side_owner_link_org": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "el mismo nombre de empresa en varios lotes",
+        "countPlural=*": "{n} nombres de empresa, cada uno dueño de varios lotes"
+      }
+    }
+  ],
+  "side_owner_link_person": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "un directivo que firma por varios edificios",
+        "countPlural=*": "{n} directivos que firman cada uno por varios edificios"
+      }
+    }
+  ],
+  "side_owner_linked_by": "vinculado por {head}",
+  "side_owner_lot": "Lote {bbl}",
+  "side_owner_map_label": "Mapa de los {n} lotes de la red",
+  "side_owner_missing": "No hay ninguna red de dueños con este id",
+  "side_owner_missing_body": "Las redes cambian con los registros de HPD. Abre un edificio para ver su red actual.",
+  "side_owner_more": "Ver {n} más",
+  "side_owner_more_lots": "Ver {n} lotes más",
+  "side_owner_n_lots": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} lote",
+        "countPlural=*": "{n} lotes"
+      }
+    }
+  ],
+  "side_owner_names": "Nombres de dueño",
+  "side_owner_names_caption": "Dueños corporativos (HPD, PLUTO) por número de lotes.",
+  "side_owner_names_none": "No figura ninguna organización; los lotes se vinculan por direcciones y directivos.",
+  "side_owner_netlots_all": "Sus lotes",
+  "side_owner_netlots_label": "Sus lotes más grandes",
+  "side_owner_netlots_top": "Sus {n} lotes más grandes",
+  "side_owner_networks_city": "Redes en la ciudad",
+  "side_owner_no_homes": "sin viviendas",
+  "side_owner_no_homes_listed": "sin viviendas registradas",
+  "side_owner_not_named": "Dueño sin nombre",
+  "side_owner_placed": "{n} lotes ubicados",
+  "side_owner_proof": "Por qué estos lotes son de un mismo dueño",
+  "side_owner_proof_caption": "Filas: lotes. Columnas: vínculos compartidos. Marcado: un registro público (registro de HPD o dueño en PLUTO). Sin nombres de personas ni direcciones de casas.",
+  "side_owner_proof_caption_deeds": "Filas: lotes. Columnas: vínculos compartidos. Marcado: un registro público (registro de HPD o escritura de ACRIS). Sin nombres de personas ni direcciones de casas.",
+  "side_owner_rebuilt": "Actualizado el {date}.",
+  "side_owner_record": "Su historial",
+  "side_owner_report": "Reportar un vínculo incorrecto",
+  "side_owner_rings_around": "Anillos: los {n} lotes de la red de dueños de {name}, según sus viviendas.",
+  "side_owner_rings_at": "Anillos: los {n} lotes de la red de dueños con sede en {name}, según sus viviendas.",
+  "side_owner_seo_desc": "Una red de dueños con {lots} lotes y {homes} viviendas en Nueva York, agrupada a partir de los registros de HPD.",
+  "side_owner_seo_missing": "Esta red de dueños no existe",
+  "side_owner_seo_missing_desc": "No hay ninguna red de dueños con este id en la versión actual.",
+  "side_owner_seo_title": "{name}: {n} lotes",
+  "side_owner_show_lots": "Ver sus lotes en el mapa",
+  "side_owner_sources": "{list}.",
+  "side_owner_src_acris_to": "escrituras de ACRIS hasta el {date}",
+  "side_owner_src_hpd": "Registros de edificios multifamiliares de HPD",
+  "side_owner_src_hpd_to": "Registros de edificios multifamiliares de HPD hasta el {date}",
+  "side_owner_src_pluto": "PLUTO",
+  "side_owner_src_pluto_at": "PLUTO ({date})",
+  "side_owner_stat_boros": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "distrito",
+        "countPlural=*": "distritos"
+      }
+    }
+  ],
+  "side_owner_stat_homes": "viviendas",
+  "side_owner_stat_links": "vínculos en registros de la ciudad",
+  "side_owner_stat_lots": "lotes",
+  "side_owner_stat_names": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "nombre de dueño",
+        "countPlural=*": "nombres de dueño"
+      }
+    }
+  ],
+  "side_owner_th_homes": "Viviendas",
+  "side_owner_th_lot": "Lote",
+  "side_owner_tie": "Los registros de la ciudad los vinculan: {linked}, según los registros de HPD.",
+  "side_owner_tie_deeds": "Los registros de la ciudad los vinculan: {linked}, según los registros de HPD y las escrituras de ACRIS.",
+  "side_owner_trail": "Redes de dueños",
+  "side_owner_unbuilt": "Las redes de dueños aún no están generadas",
+  "side_owner_unbuilt_body": "Este servidor no tiene archivos de redes de dueños. Ejecuta bun pipeline owners:build y recarga.",
+  "side_owner_unnamed": "Un grupo de dueños sin nombre",
+  "side_owner_unreadable": "No se pudo leer esta red de dueños",
+  "side_owner_where": "Dónde",
+  "side_owner_where_caption": "Cada anillo es un lote, de área según sus viviendas; en gris, todos los lotes de la ciudad. El norte queda arriba.",
+  "side_owner_worst": [
+    {
+      "declarations": [
+        "input homes",
+        "input violations",
+        "input address",
+        "input h",
+        "input v",
+        "local violationsPlural = violations: plural",
+        "local homesPlural = homes: plural"
+      ],
+      "selectors": [
+        "violationsPlural",
+        "homesPlural"
+      ],
+      "match": {
+        "violationsPlural=one, homesPlural=one": "Su peor edificio es {#a}{address}{/a}: {v} infracción en 3 años para {h} vivienda.",
+        "violationsPlural=one, homesPlural=*": "Su peor edificio es {#a}{address}{/a}: {v} infracción en 3 años para {h} viviendas.",
+        "violationsPlural=*, homesPlural=one": "Su peor edificio es {#a}{address}{/a}: {v} infracciones en 3 años para {h} vivienda.",
+        "violationsPlural=*, homesPlural=*": "Su peor edificio es {#a}{address}{/a}: {v} infracciones en 3 años para {h} viviendas."
+      }
+    }
+  ],
+  "side_owner_worst_tag": "Peor historial · ",
+  "side_show": "Mostrar"
 }
