@@ -45,7 +45,7 @@ test("business pages and street overlays read in Spanish", async () => {
 
 test("free help, camera distances and inspection types read in Spanish", async () => {
   const { helpKind, helpNote, helpWord } = await import("../src/lib/helpWords");
-  const { awayShort, awayText } = await import("../src/lib/traffic");
+  const { awayShort, awayText } = await import("../src/lib/trafficAway");
   const { inspectionWords } = await import("../src/features/business/words");
   as("en");
   expect(helpKind("food")).toBe("Food");
