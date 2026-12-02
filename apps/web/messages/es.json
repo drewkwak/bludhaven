@@ -662,6 +662,161 @@
   "pl_fact_sold": "{where} se vendió por última vez en {month} por {price}.",
   "pl_fact_sold_many": "{where} se vendió por última vez en {month} por {price}, en {n} ventas ese mes.",
   "pl_fact_who_owns": "¿Quién es el dueño de {here}?",
+  "pl_fc_across": "Todos los datos, aquí",
+  "pl_fc_after_inflation": "Ajustado por inflación",
+  "pl_fc_among": "Entre {n} barrios",
+  "pl_fc_band": "mitad central de los sectores de aquí",
+  "pl_fc_brushed": "{lit} de {n} sectores censales entre {lo} y {hi}, marcados en el mapa.",
+  "pl_fc_clear": [
+    {
+      "declarations": [
+        "input count",
+        "input clear",
+        "input n",
+        "input rest",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{clear} de {n} sectores censales cambiaron más que su margen de error; {rest} queda dentro de él, así que su cambio no se distingue de cero.",
+        "countPlural=*": "{clear} de {n} sectores censales cambiaron más que su margen de error; {rest} quedan dentro de él, así que su cambio no se distingue de cero."
+      }
+    }
+  ],
+  "pl_fc_cmp_less": "un {pct} menos que",
+  "pl_fc_cmp_more": "un {pct} más que",
+  "pl_fc_cmp_same": "más o menos lo mismo que",
+  "pl_fc_cpi": "Dólares de {year} (CPI-U NY).",
+  "pl_fc_dollars": "Dólares",
+  "pl_fc_dollars_nominal": "en dólares de cada año",
+  "pl_fc_dollars_real": "en dólares de {year}",
+  "pl_fc_dot": "Un punto marca un cambio dentro de su margen de error.",
+  "pl_fc_fell": "De {from} a {to}, {whose} bajó {pct} {dollars}, {city}.",
+  "pl_fc_fell_more": "De {from} a {to}, {whose} bajó {pct} o más {dollars}, {city}.",
+  "pl_fc_hist_cap": "Todos los sectores censales de aquí están en el tope de renta del censo, así que su cambio no se puede medir.",
+  "pl_fc_hist_change": "Cambio en sus sectores censales",
+  "pl_fc_hist_rent": "Renta en sus sectores censales",
+  "pl_fc_hist_sum": "{n} sectores censales aquí; el típico está en {typical}, frente a {city} en toda la ciudad.",
+  "pl_fc_hist_sum_more": "{n} sectores censales aquí; el típico está en {typical} o más, frente a {city} en toda la ciudad.",
+  "pl_fc_latest_fell": "En el período más reciente, de {from} a {to}, {whose} bajó {pct} {dollars}.",
+  "pl_fc_latest_rose": "En el período más reciente, de {from} a {to}, {whose} subió {pct} {dollars}.",
+  "pl_fc_legend_boro": "Relleno: este condado. Contorno: la ciudad. Arrastra para elegir sectores.",
+  "pl_fc_legend_nta": "Relleno: este barrio. Contorno: la ciudad. Arrastra para elegir sectores.",
+  "pl_fc_no_tract_data": "No hay datos por sector censal de 2001 a 2008.",
+  "pl_fc_nominal": "Nominal",
+  "pl_fc_nta": "Barrio (NTA 2020)",
+  "pl_fc_nta_median": "Mediana del barrio",
+  "pl_fc_nta_rent": "La renta mediana del barrio es {rent} al mes ({period}), {vs} la del barrio típico.",
+  "pl_fc_nta_rent_above": "La renta mediana del barrio es {rent} al mes ({period}), {vs} la del barrio típico y por encima de la de {borough}.",
+  "pl_fc_nta_rent_below": "La renta mediana del barrio es {rent} al mes ({period}), {vs} la del barrio típico y por debajo de la de {borough}.",
+  "pl_fc_nta_rent_line": "La renta mediana del barrio es {rent} al mes ({period}), {vs} la del barrio típico y en línea con la de {borough}.",
+  "pl_fc_on": "{year}, {pct} frente a {prev}",
+  "pl_fc_ord": "{n}.º",
+  "pl_fc_own_rank_change": "Según la mediana de cada barrio, ocupa el puesto {at} de {of} en cambio de renta.",
+  "pl_fc_own_rank_rent": "Según la mediana de cada barrio, ocupa el puesto {at} de {of} en renta.",
+  "pl_fc_parts": "Barrio, {n} partes",
+  "pl_fc_rank_change": "Su sector censal típico ocupa el puesto {at} de {of} barrios en cambio de renta.",
+  "pl_fc_rank_change_tied": [
+    {
+      "declarations": [
+        "input count",
+        "input at",
+        "input of",
+        "input tied",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Su sector censal típico ocupa el puesto {at} de {of} barrios en cambio de renta, empatado con otro.",
+        "countPlural=*": "Su sector censal típico ocupa el puesto {at} de {of} barrios en cambio de renta, empatado con otros {tied}."
+      }
+    }
+  ],
+  "pl_fc_rank_change_tied_cap": [
+    {
+      "declarations": [
+        "input count",
+        "input at",
+        "input of",
+        "input tied",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Su sector censal típico ocupa el puesto {at} de {of} barrios en cambio de renta, empatado con otro en el tope del censo.",
+        "countPlural=*": "Su sector censal típico ocupa el puesto {at} de {of} barrios en cambio de renta, empatado con otros {tied} en el tope del censo."
+      }
+    }
+  ],
+  "pl_fc_rank_rent": "Su sector censal típico ocupa el puesto {at} de {of} barrios en renta.",
+  "pl_fc_rank_rent_tied": [
+    {
+      "declarations": [
+        "input count",
+        "input at",
+        "input of",
+        "input tied",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Su sector censal típico ocupa el puesto {at} de {of} barrios en renta, empatado con otro.",
+        "countPlural=*": "Su sector censal típico ocupa el puesto {at} de {of} barrios en renta, empatado con otros {tied}."
+      }
+    }
+  ],
+  "pl_fc_rank_rent_tied_cap": [
+    {
+      "declarations": [
+        "input count",
+        "input at",
+        "input of",
+        "input tied",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Su sector censal típico ocupa el puesto {at} de {of} barrios en renta, empatado con otro en el tope del censo.",
+        "countPlural=*": "Su sector censal típico ocupa el puesto {at} de {of} barrios en renta, empatado con otros {tied} en el tope del censo."
+      }
+    }
+  ],
+  "pl_fc_rent_here": "Renta aquí",
+  "pl_fc_rose": "De {from} a {to}, {whose} subió {pct} {dollars}, {city}.",
+  "pl_fc_rose_more": "De {from} a {to}, {whose} subió {pct} o más {dollars}, {city}.",
+  "pl_fc_sum": "Renta bruta mediana {dollars}.",
+  "pl_fc_sum_here": "Aquí {here} en {period}.",
+  "pl_fc_sum_here_city": "Aquí {here} en {period}, ciudad {city}.",
+  "pl_fc_sum_own": "Mediana del barrio {nta}, sector típico de aquí {here} en {period}.",
+  "pl_fc_sum_own_city": "Mediana del barrio {nta}, sector típico de aquí {here} en {period}, ciudad {city}.",
+  "pl_fc_sum_own_only": "Mediana del barrio {nta}.",
+  "pl_fc_summed": "Suma de sus sectores censales. El 311 va por código postal, así que aquí no se divide.",
+  "pl_fc_top40": "Se muestran los 40 primeros de {n}.",
+  "pl_fc_tract_here": "Sector típico de aquí",
+  "pl_fc_tract_rent": "El sector censal típico de aquí paga {rent} al mes ({period}), {vs} el sector típico de la ciudad.",
+  "pl_fc_tract_rent_above": "El sector censal típico de aquí paga {rent} al mes ({period}), {vs} el sector típico de la ciudad y por encima del de {borough}.",
+  "pl_fc_tract_rent_below": "El sector censal típico de aquí paga {rent} al mes ({period}), {vs} el sector típico de la ciudad y por debajo del de {borough}.",
+  "pl_fc_tract_rent_cap": "El sector censal típico de aquí paga {rent} o más al mes ({period}), en el tope del censo, por encima del sector típico de la ciudad.",
+  "pl_fc_tract_rent_line": "El sector censal típico de aquí paga {rent} al mes ({period}), {vs} el sector típico de la ciudad y en línea con el de {borough}.",
+  "pl_fc_tract_rent_title": "Renta del sector censal típico",
+  "pl_fc_tracts": "Sectores censales",
+  "pl_fc_tracts_change": "cambio, {period}",
+  "pl_fc_tracts_n": "{n} sectores censales",
+  "pl_fc_tracts_rent": "renta, {period}",
+  "pl_fc_unknown": "sin dato",
+  "pl_fc_whose_nta": "la renta mediana del barrio",
+  "pl_fc_whose_tract": "la renta del sector censal típico",
+  "pl_fc_yearly": "conteos por año",
   "pl_gent_col_build": "Obras /1k",
   "pl_gent_col_rent": "Renta real",
   "pl_gent_col_sales": "Precios de venta",

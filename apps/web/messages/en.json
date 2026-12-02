@@ -662,6 +662,161 @@
   "pl_fact_sold": "{where} last sold in {month} for {price}.",
   "pl_fact_sold_many": "{where} last sold in {month} for {price}, across {n} sales that month.",
   "pl_fact_who_owns": "Who owns {here}?",
+  "pl_fc_across": "Across datasets, here",
+  "pl_fc_after_inflation": "After inflation",
+  "pl_fc_among": "Among {n} neighborhoods",
+  "pl_fc_band": "middle half of tracts here",
+  "pl_fc_brushed": "{lit} of {n} tracts between {lo} and {hi}, outlined on the map.",
+  "pl_fc_clear": [
+    {
+      "declarations": [
+        "input count",
+        "input clear",
+        "input n",
+        "input rest",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{clear} of {n} tracts changed by more than their margin of error; {rest} are within it, so their change can't be told apart from none.",
+        "countPlural=*": "{clear} of {n} tracts changed by more than their margin of error; {rest} are within it, so their change can't be told apart from none."
+      }
+    }
+  ],
+  "pl_fc_cmp_less": "{pct} less than",
+  "pl_fc_cmp_more": "{pct} more than",
+  "pl_fc_cmp_same": "about the same as",
+  "pl_fc_cpi": "{year} dollars (CPI-U NY).",
+  "pl_fc_dollars": "Dollars",
+  "pl_fc_dollars_nominal": "in each year's dollars",
+  "pl_fc_dollars_real": "in {year} dollars",
+  "pl_fc_dot": "A dot marks a change within its margin of error.",
+  "pl_fc_fell": "From {from} to {to} {whose} fell {pct} {dollars}, {city}.",
+  "pl_fc_fell_more": "From {from} to {to} {whose} fell {pct} or more {dollars}, {city}.",
+  "pl_fc_hist_cap": "Every tract here is at the census rent cap, so its change can't be measured.",
+  "pl_fc_hist_change": "Change across its tracts",
+  "pl_fc_hist_rent": "Rent across its tracts",
+  "pl_fc_hist_sum": "{n} tracts here; the typical one is {typical}, against {city} citywide.",
+  "pl_fc_hist_sum_more": "{n} tracts here; the typical one is {typical} or more, against {city} citywide.",
+  "pl_fc_latest_fell": "Over the latest span, {from} to {to}, {whose} fell {pct} {dollars}.",
+  "pl_fc_latest_rose": "Over the latest span, {from} to {to}, {whose} rose {pct} {dollars}.",
+  "pl_fc_legend_boro": "Solid: this borough. Outline: city. Drag to select tracts.",
+  "pl_fc_legend_nta": "Solid: this neighborhood. Outline: city. Drag to select tracts.",
+  "pl_fc_no_tract_data": "No tract data 2001–08.",
+  "pl_fc_nominal": "Nominal",
+  "pl_fc_nta": "Neighborhood (NTA 2020)",
+  "pl_fc_nta_median": "Neighborhood median",
+  "pl_fc_nta_rent": "The neighborhood's median rent is {rent} a month ({period}), {vs} the typical neighborhood's.",
+  "pl_fc_nta_rent_above": "The neighborhood's median rent is {rent} a month ({period}), {vs} the typical neighborhood's and above {borough}'s.",
+  "pl_fc_nta_rent_below": "The neighborhood's median rent is {rent} a month ({period}), {vs} the typical neighborhood's and below {borough}'s.",
+  "pl_fc_nta_rent_line": "The neighborhood's median rent is {rent} a month ({period}), {vs} the typical neighborhood's and in line with {borough}'s.",
+  "pl_fc_on": "{year}, {pct} on {prev}",
+  "pl_fc_ord": "{ord}",
+  "pl_fc_own_rank_change": "By each neighborhood's own median, it ranks {ord} of {of} on rent change.",
+  "pl_fc_own_rank_rent": "By each neighborhood's own median, it ranks {ord} of {of} on rent.",
+  "pl_fc_parts": "Neighborhood, {n} parts",
+  "pl_fc_rank_change": "Its typical tract ranks {ord} of {of} neighborhoods on rent change.",
+  "pl_fc_rank_change_tied": [
+    {
+      "declarations": [
+        "input count",
+        "input of",
+        "input ord",
+        "input tied",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Its typical tract ranks {ord} of {of} neighborhoods on rent change, tied with {tied} other.",
+        "countPlural=*": "Its typical tract ranks {ord} of {of} neighborhoods on rent change, tied with {tied} others."
+      }
+    }
+  ],
+  "pl_fc_rank_change_tied_cap": [
+    {
+      "declarations": [
+        "input count",
+        "input of",
+        "input ord",
+        "input tied",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Its typical tract ranks {ord} of {of} neighborhoods on rent change, tied with {tied} other at the census cap.",
+        "countPlural=*": "Its typical tract ranks {ord} of {of} neighborhoods on rent change, tied with {tied} others at the census cap."
+      }
+    }
+  ],
+  "pl_fc_rank_rent": "Its typical tract ranks {ord} of {of} neighborhoods on rent.",
+  "pl_fc_rank_rent_tied": [
+    {
+      "declarations": [
+        "input count",
+        "input of",
+        "input ord",
+        "input tied",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Its typical tract ranks {ord} of {of} neighborhoods on rent, tied with {tied} other.",
+        "countPlural=*": "Its typical tract ranks {ord} of {of} neighborhoods on rent, tied with {tied} others."
+      }
+    }
+  ],
+  "pl_fc_rank_rent_tied_cap": [
+    {
+      "declarations": [
+        "input count",
+        "input of",
+        "input ord",
+        "input tied",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Its typical tract ranks {ord} of {of} neighborhoods on rent, tied with {tied} other at the census cap.",
+        "countPlural=*": "Its typical tract ranks {ord} of {of} neighborhoods on rent, tied with {tied} others at the census cap."
+      }
+    }
+  ],
+  "pl_fc_rent_here": "Rent here",
+  "pl_fc_rose": "From {from} to {to} {whose} rose {pct} {dollars}, {city}.",
+  "pl_fc_rose_more": "From {from} to {to} {whose} rose {pct} or more {dollars}, {city}.",
+  "pl_fc_sum": "Median gross rent {dollars}.",
+  "pl_fc_sum_here": "Here {here} in {period}.",
+  "pl_fc_sum_here_city": "Here {here} in {period}, city {city}.",
+  "pl_fc_sum_own": "Neighborhood median {nta}, typical tract here {here} in {period}.",
+  "pl_fc_sum_own_city": "Neighborhood median {nta}, typical tract here {here} in {period}, city {city}.",
+  "pl_fc_sum_own_only": "Neighborhood median {nta}.",
+  "pl_fc_summed": "Summed over its tracts. 311 is by ZIP, so not split here.",
+  "pl_fc_top40": "Top 40 of {n} shown.",
+  "pl_fc_tract_here": "Typical tract here",
+  "pl_fc_tract_rent": "The typical tract here pays {rent} a month ({period}), {vs} the city's typical tract.",
+  "pl_fc_tract_rent_above": "The typical tract here pays {rent} a month ({period}), {vs} the city's typical tract and above {borough}'s.",
+  "pl_fc_tract_rent_below": "The typical tract here pays {rent} a month ({period}), {vs} the city's typical tract and below {borough}'s.",
+  "pl_fc_tract_rent_cap": "The typical tract here pays {rent} or more a month ({period}), at the census cap, above the city's typical tract.",
+  "pl_fc_tract_rent_line": "The typical tract here pays {rent} a month ({period}), {vs} the city's typical tract and in line with {borough}'s.",
+  "pl_fc_tract_rent_title": "Typical tract's rent",
+  "pl_fc_tracts": "Tracts",
+  "pl_fc_tracts_change": "change, {period}",
+  "pl_fc_tracts_n": "{n} tracts",
+  "pl_fc_tracts_rent": "rent, {period}",
+  "pl_fc_unknown": "unknown",
+  "pl_fc_whose_nta": "the neighborhood's median rent",
+  "pl_fc_whose_tract": "the typical tract's rent",
+  "pl_fc_yearly": "yearly counts",
   "pl_gent_col_build": "Building /1k",
   "pl_gent_col_rent": "Real rent",
   "pl_gent_col_sales": "Sale prices",
