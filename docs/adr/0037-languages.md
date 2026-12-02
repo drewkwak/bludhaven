@@ -32,7 +32,8 @@ rather than with the whole catalog.
 - One message per sentence or label, never pieces glued together: word order differs by language.
   Values go in as `{placeholders}`; the translation may move them.
 - Plurals and counts use the message's variants (plural categories), never `count === 1 ? … : …`
-  in code: Chinese has one form, Spanish two, others more.
+  in code: Chinese has one form, Spanish two, others more. The fallback variant is always `*`,
+  never `other`: Spanish puts a million in `many`, and an unmatched message prints its key.
 - No text baked into images, and no layout that assumes English word length: Spanish runs about
   25% longer, Chinese much shorter.
 - Fonts: Latin languages use Inter (a second file for accented letters loads only when needed,

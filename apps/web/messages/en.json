@@ -15,7 +15,7 @@
       ],
       "match": {
         "countPlural=one": "{n} cell",
-        "countPlural=other": "{n} cells"
+        "countPlural=*": "{n} cells"
       }
     }
   ],
@@ -31,7 +31,7 @@
       ],
       "match": {
         "countPlural=one": "{n} neighborhood",
-        "countPlural=other": "{n} neighborhoods"
+        "countPlural=*": "{n} neighborhoods"
       }
     }
   ],
@@ -47,7 +47,7 @@
       ],
       "match": {
         "countPlural=one": "{n} area",
-        "countPlural=other": "{n} areas"
+        "countPlural=*": "{n} areas"
       }
     }
   ],
@@ -63,7 +63,7 @@
       ],
       "match": {
         "countPlural=one": "{n} tract",
-        "countPlural=other": "{n} tracts"
+        "countPlural=*": "{n} tracts"
       }
     }
   ],
@@ -79,7 +79,7 @@
       ],
       "match": {
         "countPlural=one": "{n} ZIP code",
-        "countPlural=other": "{n} ZIP codes"
+        "countPlural=*": "{n} ZIP codes"
       }
     }
   ],

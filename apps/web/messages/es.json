@@ -15,7 +15,7 @@
       ],
       "match": {
         "countPlural=one": "{n} celda",
-        "countPlural=other": "{n} celdas"
+        "countPlural=*": "{n} celdas"
       }
     }
   ],
@@ -31,7 +31,7 @@
       ],
       "match": {
         "countPlural=one": "{n} barrio",
-        "countPlural=other": "{n} barrios"
+        "countPlural=*": "{n} barrios"
       }
     }
   ],
@@ -47,7 +47,7 @@
       ],
       "match": {
         "countPlural=one": "{n} zona",
-        "countPlural=other": "{n} zonas"
+        "countPlural=*": "{n} zonas"
       }
     }
   ],
@@ -63,7 +63,7 @@
       ],
       "match": {
         "countPlural=one": "{n} sector censal",
-        "countPlural=other": "{n} sectores censales"
+        "countPlural=*": "{n} sectores censales"
       }
     }
   ],
@@ -79,7 +79,7 @@
       ],
       "match": {
         "countPlural=one": "{n} código postal",
-        "countPlural=other": "{n} códigos postales"
+        "countPlural=*": "{n} códigos postales"
       }
     }
   ],

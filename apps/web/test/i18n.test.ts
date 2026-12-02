@@ -49,6 +49,15 @@ test("message files stay sorted by key, so threads adding different areas merge 
   }
 });
 
+test("every plural message has a catch-all variant (Spanish says \"many\" for a million, Chinese has only \"other\")", () => {
+  for (const l of settings.locales)
+    for (const [k, v] of Object.entries(load(l))) {
+      if (typeof v === "string") continue;
+      const keys = (v as { match: Record<string, string> }[]).flatMap((x) => Object.keys(x.match));
+      expect({ l, k, catchAll: keys.some((x) => x.endsWith("=*")) }).toEqual({ l, k, catchAll: true });
+    }
+});
+
 test("English keeps the bare path and Spanish lives under /es", () => {
   expect(localPath("/b/1009720001", "en")).toBe("/b/1009720001");
   expect(localPath("/b/1009720001", "es")).toBe("/es/b/1009720001");
