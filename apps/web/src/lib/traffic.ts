@@ -1,7 +1,5 @@
 // NYC DOT's live traffic cameras: the compact list the Worker serves at /live/trafficcams, the map
 // points, and the nearest camera to a place. Pure, so tests and the server share it.
-import { m as msg } from "../paraglide/messages.js";
-
 /** One camera as DOT's list has it (only the fields read here). */
 export interface UpstreamCam {
   id?: unknown;
@@ -97,12 +95,3 @@ export function camPoints(cams: readonly TrafficCam[]) {
   };
 }
 
-/** "120 m" or "1.1 km", and the walk at about 80 m a minute. */
-export function awayText(m: number) {
-  return msg.app_cam_away_walk({ d: distance(m), min: Math.max(1, Math.round(m / 80)) });
-}
-
-/** "120 m away", without the walk. */
-export const awayShort = (m: number) => msg.app_cam_away({ d: distance(m) });
-
-const distance = (m: number) => (m < 950 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toFixed(1)} km`);

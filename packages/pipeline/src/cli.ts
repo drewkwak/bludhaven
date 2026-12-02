@@ -47,6 +47,7 @@ const commands: Record<string, () => Promise<unknown>> = {
   "sets:help": async () => (await import("./sets/help")).buildHelp({ foodJson: args.includes("--food-json") ? args[args.indexOf("--food-json") + 1] : undefined }),
   "sets:facilityplaces": async () => (await import("./sets/facilities")).buildFacilities(),
   "sets:restrooms": async () => (await import("./sets/restrooms")).buildRestrooms({ json: args.includes("--json") ? args[args.indexOf("--json") + 1] : undefined, asOf: args.includes("--as-of") ? args[args.indexOf("--as-of") + 1] : undefined }),
+  "sets:floodmap": async () => (await import("./sets/floodmap")).buildFloodMap({ accept: args.includes("--accept") }),
   "sets:asp": async () => (await import("./sets/asp")).buildAsp({ accept: args.includes("--accept"), csv: args.includes("--csv") ? args[args.indexOf("--csv") + 1] : undefined }),
   "sets:lotsun": async () => // Exits once published, so nothing left over can hold the process open.
     (await import("./sets/lotsun")).buildLotSun({ force: args.includes("--force"), limit: Number(args.find((a) => a.startsWith("--limit="))?.slice(8)) || undefined }).then(() => process.exit(0)),

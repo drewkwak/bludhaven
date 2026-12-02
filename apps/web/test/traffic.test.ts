@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { awayText, camPoints, camTitle, compactCams, metres, nearestCams } from "../src/lib/traffic";
+import { camPoints, camTitle, compactCams, metres, nearestCams } from "../src/lib/traffic";
+import { awayText } from "../src/lib/trafficAway";
 import { trafficResponse } from "../src/features/traffic/live.server";
 import { parseQuestion } from "../src/lib/parse";
 
