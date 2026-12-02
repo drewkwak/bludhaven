@@ -148,6 +148,7 @@ test("the sunlight example opens the building's sunlight on its own, with everyt
   await open(page, "/");
   const guide = page.getByRole("region", { name: "Start here" });
   await guide.getByRole("button", { name: /^How much sun does/ }).click();
+  await guide.getByRole("button", { name: /Get the answer/ }).click();
   await expect(page).toHaveURL(/\/b\/1009720001\?.*simple=1.*#sunlight$/);
   await expect(page.getByRole("button", { name: "Sunlight", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#sunlight")).toBeVisible();
