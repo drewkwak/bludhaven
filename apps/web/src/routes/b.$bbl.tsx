@@ -10,6 +10,7 @@ import { seoHead, siteOf } from "../features/seo/head";
 import { buildingSeo } from "../features/seo/pages";
 import { currentSite } from "../features/seo/site.server";
 import { BuildingRoute } from "../features/dossier/buildingRoute";
+import { m } from "../paraglide/messages.js";
 
 const getBuilding = createServerFn({ method: "GET" })
   .validator((d: { bbl: string; a?: string; preview?: string }) => d)
@@ -55,7 +56,7 @@ export const Route = createFileRoute("/b/$bbl")({
       const shown = ask?.replace(/\b([a-z])/g, (c) => c.toUpperCase());
       return seoHead(site, shown && rest.length && key(ask!) !== key(name!) ? { ...seo, title: `${shown}, ${rest.join(", ")}` } : seo);
     }
-    return seoHead(site, { title: "No such tax lot", description: "There is no New York City tax lot with this number.", path: `/b/${params.bbl}`, noindex: true });
+    return seoHead(site, { title: m.app_seo_no_lot(), description: m.app_seo_no_lot_desc(), path: `/b/${params.bbl}`, noindex: true });
   },
   component: BuildingRoute,
 });
