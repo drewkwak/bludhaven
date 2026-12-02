@@ -22,8 +22,14 @@ import { m } from "../../paraglide/messages.js";
 import { exampleLabel, exampleOf, type Goal } from "./goals";
 import { NOTE_EVENT, NOTE_INLINE } from "../../lib/searchNote";
 import { localHref } from "../../lib/i18n";
+import { Working } from "../shell/Searching";
+import { warmSearch } from "../../lib/warmSearch";
 
-export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () => void; datasets: number; updated?: string; goals: Goal[] }) {
+export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
+  onExplore: () => void; datasets: number; updated?: string; goals: Goal[];
+  /** A search sent from the box is on its way: the button says so on the keypress itself. */
+  busy?: boolean;
+}) {
   const [text, setText] = useState("");
   // Enter on an empty box asks for something to type (QA-107).
   const [nudge, setNudge] = useState(false);
@@ -95,6 +101,7 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
               // The command line shows its address suggestions under this box (QA-149).
               dispatchEvent(new CustomEvent("bh-type", { detail: e.target.value }));
             }}
+            onFocus={warmSearch}
             onBlur={() => setTimeout(() => dispatchEvent(new CustomEvent("bh-type", { detail: "" })), 150)}
             aria-invalid={nudge || undefined}
             aria-describedby={nudge ? `${id}-nudge` : undefined}
@@ -112,11 +119,12 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
               <NoteText note={said} />
             </p>
           ) : null}
-          <button type="submit" {...stylex.props(s.go)}>
-            {m.side_guide_go()}{" "}
+          <button type="submit" aria-busy={busy || undefined} {...stylex.props(s.go)}>
+            {busy ? m.app_searching() : <>{m.side_guide_go()}{" "}
             <span aria-hidden="true" {...stylex.props(s.key)}>
               ↵
-            </span>
+            </span></>}
+            {busy ? <Working /> : null}
           </button>
         </form>
 
@@ -435,6 +443,8 @@ const s = stylex.create({
     gap: space.s2,
   },
   go: {
+    position: "relative",
+    overflow: "hidden",
     font: "inherit",
     fontSize: t.md,
     fontWeight: t.w600,

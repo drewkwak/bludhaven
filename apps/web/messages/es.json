@@ -413,6 +413,7 @@
   "app_privacy_questions_p": "Guardamos cada pregunta que se escribe en la barra de búsqueda y lo que pasó con ella, para ver qué busca la gente y qué no puede responder todavía el sitio. Antes de guardar nada, los correos electrónicos, números de teléfono, enlaces, números de apartamento, números de casa con su calle, números largos y nombres de personas se reemplazan por etiquetas como [address] o [name]. Un lugar se guarda solo como su sector censal, barrio, código postal o distrito, nunca como un edificio.",
   "app_searching": "Buscando…",
   "app_searching_for": "Buscando “{q}”…",
+  "app_searching_read": "Leyendo la búsqueda…",
   "app_seo_catalog": "Catálogo de datos de la ciudad de Nueva York",
   "app_seo_catalog_desc": "Todos los conjuntos de datos activos: renta, infracciones del código de vivienda, permisos de obra, ventas, desalojos, 311 y delitos, con su cobertura, fuente, frecuencia y licencia.",
   "app_seo_catalog_desc_n": [

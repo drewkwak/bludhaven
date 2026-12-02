@@ -92,6 +92,7 @@ import { latestRefresh, refreshDay } from "../../lib/freshness";
 import { readerWords } from "../../lib/lang";
 import { m } from "../../paraglide/messages.js";
 import { Searching } from "./Searching";
+import { usePending } from "../../lib/pending";
 const NetLots = lazy(() => import("../owners/NetLots").then((m) => ({ default: m.NetLots })));
 
 /** A finding's last 24 months under its sentence, so the panel shows the jump it claims (QA-66). */
@@ -167,8 +168,13 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   // A question handed over from another page (lib/handoff) answers in place of the hand-off entry,
   // so Back returns to the page it was typed on, not to an empty home page in between.
   const handing = useRef(false);
+  // A search sent from the box, from Enter until its answer is on screen (lib/pending): the box shows
+  // its working line at once, and "Searching…" covers the page while the search decides or Ask reads.
+  const sent = usePending();
   const navUrl = useCallback<Nav>((patch, opts) => {
     const step = Object.keys(patch).some((k) => k !== "z" && k !== "pitch" && k !== "bearing");
+    // A view on its way is the answer to the search sent: the cover goes.
+    if (step) sent.end();
     const o = handing.current && step && opts?.push ? { ...opts, push: false } : opts;
     if (step) handing.current = false;
     navProp(fromGuide(patch) ? { ...patch, simple: true } : patch, o);
@@ -178,6 +184,12 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   // question (askFor): when the URL's question is another, the card goes, and a request still
   // running for it is aborted, so a late answer never lands on a newer question.
   const [ask, setAsk] = useState<AskState | null>(null);
+  // Ask has an answer, a check or an error on screen, or let the question go: the search sent is done.
+  const asked = useRef(false);
+  useEffect(() => {
+    if (ask?.status === "asking") asked.current = true;
+    else if (ask || asked.current) { asked.current = false; sent.end(); }
+  }, [ask?.status]);
   // What a panel answer draws (lib/answerPaint): set by the panel while it shows.
   const [paintRaw, setPaint] = useState<AnswerPaint | null>(null);
   // A list answer's records as numbered marks: which one is lit or picked, shared by the list and the map.
@@ -1113,13 +1125,16 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
 
   return (
     <div {...stylex.props(s.app, shut ? s.appShut : null, s.norail, level0 ? s.onelane : null, simple ? s.simple : null, guide ? s.guided : null)}>
-      {waiting ? <Searching q={handed} step={ask?.status === "asking" ? ask.steps.at(-1) : undefined} /> : null}
-      {guide ? <Guide onExplore={() => nav({ explore: true, lens: "amount" }, { push: true })} datasets={Object.keys(boot.root.datasets).length} goals={goalsFor(boot.root.datasets)}
+      {waiting || sent.cover ? (
+        <Searching q={sent.cover?.q ?? handed} leaving={!waiting && !!sent.cover?.leaving} held={!waiting}
+          step={(ask?.status === "asking" ? ask.steps.at(-1) : undefined) ?? sent.cover?.step ?? m.app_searching_read()} />
+      ) : null}
+      {guide ? <Guide onExplore={() => nav({ explore: true, lens: "amount" }, { push: true })} datasets={Object.keys(boot.root.datasets).length} goals={goalsFor(boot.root.datasets)} busy={sent.busy}
         updated={((t) => (t ? refreshDay(t) : undefined))(latestRefresh(boot.root.datasets))} /> : null}
       <div {...stylex.props(guide ? s.gone : s.contents)}>
       {/* The first stop for a keyboard: past the command line and the map, straight to the numbers. */}
       <a href="#dossier" {...stylex.props(s.skip)}>{m.app_skip()}</a>
-      <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} simple={simple} onAsk={(q, deep, box) => runAsk(q, deep, undefined, "typed", box)} asking={ask?.status === "asking"} ev={evFrame}
+      <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} simple={simple} pending={sent} onAsk={(q, deep, box) => { sent.toAsk(); runAsk(q, deep, undefined, "typed", box); }} asking={ask?.status === "asking"} ev={evFrame}
         {...(here ? { here } : {})} {...(handed ? { run: handed, onRan: doneWaiting } : {})} {...(paint?.kind === "areas" ? { drawn: paint.title } : {})}
         onPlace={(p: Place, question?: Partial<ViewSearch>) => {
           if (p.kind === "address") return landAddress(p, question?.q);
