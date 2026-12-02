@@ -3,6 +3,7 @@
 import { m as msg } from "../paraglide/messages.js";
 import { caveats, CubeFlag, NO_VALUE, rankable, rankableAt, type DatasetManifest, type QualityIssue } from "@bludhaven/schema";
 import { headlineCube, loadCube, loadIds } from "./data";
+import { catName as catNameOf } from "./catNames";
 import type { Area, Frame } from "./view";
 
 export interface EventFrame {
@@ -113,7 +114,7 @@ export async function eventFrame(m: DatasetManifest, wantYear: number, cat?: str
   });
   if (early) for (const a of areas) Object.assign(a, { value: null, change: null, changeMoe: null, clear: false, k: -1 });
   return { dataset: m.dataset, level: c.level as EventFrame["level"], year: early ? wantYear : year, period: early ? String(wantYear) : (c.periods[year] ?? String(year)), ...(early ? { before: pool[0]! } : {}), frame: { ids, areas, breaks }, unit: c.measure,
-    categories: cats, cat: catOk, catLabel: cats.find((x) => x.key === catOk)?.label ?? (catOk ? MEASURE_LABELS[`${m.dataset}.${catOk}`] : undefined), years: ys, partial: ys.find((y) => c.periods[y]?.includes("to date")),
+    categories: cats, cat: catOk, catLabel: ((l) => (l ? catNameOf(l) : undefined))(cats.find((x) => x.key === catOk)?.label) ?? (catOk ? MEASURE_LABELS[`${m.dataset}.${catOk}`] : undefined), years: ys, partial: ys.find((y) => c.periods[y]?.includes("to date")),
     fullYears: pool, rankable: rankableAt(m.quality, c.measure, c.level), caveats: caveats(m.quality, c.measure), src: { ids: c.ids, series: c.series.nominal ?? Object.values(c.series)[0]!, scale }, ...(yb && base != null ? { change: { from: base, fromPeriod: c.periods[base] ?? String(base), breaks } } : {}) };
 }
 

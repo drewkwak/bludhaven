@@ -194,3 +194,14 @@ test("map labels, follow-up notes, profile standings and holidays read in Spanis
   expect(suspendedOn("2026-12-25")).toBe("Christmas Day");
   expect(standingWords({ pct: 99.7, byRate: false } as never, "zip")).toBe("More than any other ZIP");
 });
+
+test("published category names read in the page's language", async () => {
+  const { catName } = await import("../src/lib/catNames");
+  const { lowerName } = await import("../src/lib/lowerName");
+  as("es");
+  expect(lowerName(catName("Noise"))).toBe("quejas por ruido");
+  expect(catName("Failed for Rat Activity")).toBe("Inspecciones con actividad de ratas");
+  expect(catName("Some new type")).toBe("Some new type");
+  as("en");
+  expect(catName("Noise")).toBe("Noise");
+});
