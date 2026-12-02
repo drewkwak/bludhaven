@@ -24,7 +24,7 @@ jobs:
       - run: apt-get update -qq && apt-get install -y -qq unzip jq >/dev/null
       - uses: oven-sh/setup-bun@v2
         with: { bun-version: 1.3.8 }
-      - run: bun install --frozen-lockfile
+      - run: scripts/install.sh
       - name: Measure
         env:
           ORIGIN: ${{ inputs.origin }}
@@ -58,7 +58,7 @@ jobs:
       - run: apt-get update -qq && apt-get install -y -qq unzip jq >/dev/null
       - uses: oven-sh/setup-bun@v2
         with: { bun-version: 1.3.8 }
-      - run: bun install --frozen-lockfile
+      - run: scripts/install.sh
       - name: Lighthouse scores and console errors
         env:
           ORIGIN: ${{ inputs.origin }}
