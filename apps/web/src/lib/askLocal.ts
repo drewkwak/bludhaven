@@ -2,6 +2,7 @@
 // a building named by its address, "this building" when one is on screen, and two addresses to
 // compare. Each becomes a query on lot entities (`op=profile&e=lot:…&m=@home`, or `op=compare`).
 // One building opens its own page at the section that answers, or the home view for its surroundings.
+import { m as msg } from "../paraglide/messages.js";
 import { lineAsked } from "./subwayLine";
 import { MAX_SEL, serializeQuery, type EntityRef, type MeasureRef, type Query, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "./boot";
@@ -1039,7 +1040,7 @@ async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focu
   // answered as "who owns 1 Stuyvesant Oval" is, not a map of the neighborhood's business licenses (QA-210).
   const ownerName = c.boot.root.datasets.buildings && !c.building ? ownerOfName(q) : undefined;
   if (ownerName) {
-    c.onStep("Finding the building by its name");
+    c.onStep(msg.tpl_step_building_name());
     const bbl = await bblOfName(ownerName, c.boot).catch(() => undefined);
     // A name it doesn't know as one building ("Parkchester" is a neighborhood of many): ask for the address.
     return { kind: "query", query: bbl ? lotFactQuery(bbl, "owner") : needQuery("building") };
@@ -1117,7 +1118,7 @@ async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focu
   if (cq) return { kind: "query", query: cq };
   const tm = c.building && c.boot.root.datasets.landlords && c.boot.root.datasets.owners ? thisLandlordMeasure(q) : undefined;
   if (tm) {
-    c.onStep("Finding the building's landlord network");
+    c.onStep(msg.tpl_step_landlords());
     const net = await networkOfLot(c.boot, c.building!).catch(() => undefined);
     if (net) return { kind: "query", query: networkQuery(net.id, tm) };
   }
@@ -1140,7 +1141,7 @@ async function lotRoute(q: string, c: LocalCtx): Promise<{ kind: "query"; query:
   // census tract, which /compare reads from the area sets, the same as adding a home there would.
   const many = addressesIn(q, 4);
   if (many.length >= 2 && "/compare" in c.routes && !c.boot.root.datasets.buildings) {
-    c.onStep("Finding the addresses in the city's address points");
+    c.onStep(msg.tpl_step_addresses());
     const tracts = await Promise.all(many.map((a) => tractOfAddress(a, c.signal).catch(() => undefined)));
     if (tracts.some((t) => !t)) return undefined;
     const sq = serializeQuery({ ...lotQuery([]), op: "compare", entities: tracts.map((id): EntityRef => ({ kind: "tract", id: id! })) });
@@ -1151,14 +1152,14 @@ async function lotRoute(q: string, c: LocalCtx): Promise<{ kind: "query"; query:
   // A problem in the asker's own home with no address: the home by its name, else ask for the address (QA-232).
   if (!plan && !gone && "/compare" in c.routes && c.boot.root.datasets.buildings && ownHomeProblem(q)) {
     const name = homeNameIn(q);
-    if (name) c.onStep("Finding the building by its name");
+    if (name) c.onStep(msg.tpl_step_building_name());
     // No name: the building on screen is the asker's, as "this building" would be.
     const bbl = name ? ((await bblOfName(name, c.boot).catch(() => undefined)) ?? (await namedLotIn(q, c.boot).catch(() => undefined))?.bbl) : c.building;
     if (!bbl) return { kind: "query", query: needQuery("building") };
     plan = { bbls: [bbl] };
   }
   if (!plan) return gone ? { kind: "query", query: needQuery(gone) } : undefined;
-  c.onStep("addresses" in plan ? "Finding the address in the city's address points" : "Reading the building on screen");
+  c.onStep("addresses" in plan ? msg.tpl_step_address() : msg.tpl_step_building_screen());
   let picked: string | undefined;
   // One address, no borough or ZIP, and that number on that street in two boroughs: ask which (QA-85).
   if ("addresses" in plan && plan.addresses.length === 1 && !PLACE_HINT.test(q)) {

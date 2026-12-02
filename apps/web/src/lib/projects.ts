@@ -1,6 +1,7 @@
 // What is being built (usefulness Q13, Q24), from the projects set: every DOB job filed in three
 // years, by tax block, and the largest housing projects per neighborhood over five. Pure: panels load
 // the files and read them through these.
+import { m as msg } from "../paraglide/messages.js";
 
 /** [bbl, source, job, type, status, filed, stories before, after, homes before, after, cost, description, address]. */
 export type JobRow = [bbl: string, source: "now" | "bis", job: string | null, type: string | null, status: string | null, filed: string,
@@ -23,14 +24,14 @@ export const jobBlockOf = (bbl: string) => bbl.slice(0, 6);
  */
 export function jobKind(type: string | null): { label: string; weight: number } {
   const t = (type ?? "").trim().toUpperCase();
-  if (/^NB\b|NEW BUILDING/.test(t) && !/EXISTING ELEMENTS/.test(t)) return { label: "New building", weight: 5 };
-  if (/^DM\b|DEMOLITION/.test(t)) return { label: "Demolition", weight: 4 };
-  if (/EXISTING ELEMENTS/.test(t)) return { label: "Rebuild keeping parts", weight: 4 };
-  if (/^A1\b|ALTERATION CO|ALT-CO/.test(t)) return { label: "Major alteration", weight: 3 };
-  if (/^A2\b|^ALTERATION$/.test(t)) return { label: "Alteration", weight: 2 };
-  if (/^A3\b/.test(t)) return { label: "Minor alteration", weight: 1 };
-  if (/SIGN|SG\b/.test(t)) return { label: "Sign", weight: 0 };
-  return { label: t ? t.charAt(0) + t.slice(1).toLowerCase() : "Job", weight: 1 };
+  if (/^NB\b|NEW BUILDING/.test(t) && !/EXISTING ELEMENTS/.test(t)) return { label: msg.tpl_job_new(), weight: 5 };
+  if (/^DM\b|DEMOLITION/.test(t)) return { label: msg.tpl_job_demo(), weight: 4 };
+  if (/EXISTING ELEMENTS/.test(t)) return { label: msg.tpl_job_rebuild(), weight: 4 };
+  if (/^A1\b|ALTERATION CO|ALT-CO/.test(t)) return { label: msg.tpl_job_major(), weight: 3 };
+  if (/^A2\b|^ALTERATION$/.test(t)) return { label: msg.tpl_job_alt(), weight: 2 };
+  if (/^A3\b/.test(t)) return { label: msg.tpl_job_minor(), weight: 1 };
+  if (/SIGN|SG\b/.test(t)) return { label: msg.tpl_job_sign(), weight: 0 };
+  return { label: t ? t.charAt(0) + t.slice(1).toLowerCase() : msg.tpl_job_other(), weight: 1 };
 }
 
 /** "2 → 7 stories", "+22 homes": what the filing says it changes; empty when it changes neither. */

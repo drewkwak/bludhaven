@@ -1,0 +1,6 @@
+{
+  "reason": "ADR 0037: the place pages (lede, glance, strip caption, panels), the share text, the utilities panel and the 3D view and sun panel move into Paraglide messages with English and Spanish in each compiled function. /t, /n and /z grow about 3.2 KB gzip of JS (2.4 KB total after the earlier slack).",
+  "routes": {
+    "/t/$geoid": { "js": 3.5, "total": 3 }
+  }
+}

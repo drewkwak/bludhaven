@@ -4,7 +4,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { count, moeUsd, pct, usd } from "@bludhaven/schema/format";
 import { formatBbl } from "@bludhaven/schema/building";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Empty, LinkList, pageStyles as ps } from "./Page";
 import { MapColumn, Panel, Workspace } from "./stage/Workspace";
 import { ReportCard, type CardRow } from "./stage/ReportCard";
@@ -15,22 +15,57 @@ import { EventStrip, type StripLane } from "./EventStrip";
 import { RentBand } from "./RentBand";
 import { Standing } from "./Standing";
 import { shareText } from "./stand";
-import { NY_DATE, prettyAddress, rentChange } from "./format";
+import { laneGroup, NY_DATE, prettyAddress, rentChange } from "./format";
 import type { PlaceEvents, PlaceView } from "./types";
-import { placeTitle } from "./meta";
+import { placeTitle, tractLabel } from "./meta";
 import { busiestHref } from "./links";
 import { trackArea } from "../analytics/lazy";
 import { StudyLinks } from "../studies/StudyLinks";
-import { localHref } from "../../lib/i18n";
+import { getLocale, localHref, type Locale } from "../../lib/i18n";
+import { m } from "../../paraglide/messages.js";
+import { Rich } from "../../lib/rich";
+import { listOf } from "./i18n";
 
 const NearestCam = lazy(() => import("../traffic/NearestCam"));
 
-const KIND = { tract: "Census tract", nta: "Neighborhood", zip: "ZIP code" } as const;
-const OF = { tract: "tract", nta: "neighborhood", zip: "ZIP code" } as const;
-const OFS = { tract: "tracts", nta: "neighborhoods", zip: "ZIP codes" } as const;
+type Kind = PlaceView["kind"];
+const KIND: Record<Locale, Record<Kind, string>> = {
+  en: { tract: "Census tract", nta: "Neighborhood", zip: "ZIP code" },
+  es: { tract: "Sector censal", nta: "Barrio", zip: "Código postal" },
+};
+const OF_: Record<Locale, Record<Kind, string>> = {
+  en: { tract: "tract", nta: "neighborhood", zip: "ZIP code" },
+  es: { tract: "sector censal", nta: "barrio", zip: "código postal" },
+};
+const OFS_: Record<Locale, Record<Kind, string>> = {
+  en: { tract: "tracts", nta: "neighborhoods", zip: "ZIP codes" },
+  es: { tract: "sectores censales", nta: "barrios", zip: "códigos postales" },
+};
+/** "tract" in a sentence ("this tract", "the typical tract"), in the page's language. */
+const ofWord = (k: Kind) => OF_[getLocale()][k];
+const ofsWord = (k: Kind) => OFS_[getLocale()][k];
+/** A record type's name, as the place views (built nightly, in English) carry it, in the page's language. */
+const LANE: Record<Locale, Record<string, string>> = {
+  en: {},
+  es: {
+    hpd: "Infracciones de HPD", hpdcomplaints: "Problemas reportados a HPD", litigations: "Casos en la corte de vivienda",
+    evictions: "Desalojos", dobviol: "Infracciones del DOB", ecb: "Infracciones de ECB", dob: "Permisos emitidos (DOB NOW)",
+    sales: "Ventas", "311x": "Solicitudes al 311", nypd: "Denuncias de delitos", collisions: "Choques",
+  },
+};
+const laneLabel = (ds: string, label: string) => LANE[getLocale()][ds] ?? label;
+/** The few English words the nightly place views carry in their links ("same neighborhood", "Tract 76", "ZIP 10001"). */
+const linkWords = (x: string | undefined) =>
+  x == null || getLocale() === "en"
+    ? x
+    : x === "neighborhood"
+      ? m.bld_pl_neighborhood()
+      : x === "same neighborhood"
+        ? m.bld_pl_same_neighborhood()
+        : x.replace(/^Tract /, `${m.bld_tract_word()} `).replace(/^ZIP (\d)/, `${m.bld_pl_zip_short()} $1`);
 /** Activity, not trouble: many sales or permits aren't a warning, so they aren't drawn as one. */
 const NEUTRAL = new Set(["sales", "dob"]);
-const GROUP: Record<string, string> = {
+const GROUP_OF: Record<string, string> = {
   hpd: "Housing code", hpdcomplaints: "Housing code", litigations: "Housing code", evictions: "Housing code",
   dobviol: "Buildings", ecb: "Buildings", dob: "Buildings", sales: "Ownership", "311x": "Street", nypd: "Street", collisions: "Street",
 };
@@ -53,11 +88,11 @@ export function PlacePage({ v }: { v: PlaceView }) {
     const last = e.partialYear != null && e.years.includes(e.partialYear) ? e.partialYear - 1 : e.years[e.years.length - 1]!;
     const li = e.years.indexOf(last);
     return {
-      key: e.ds, label: e.label, group: GROUP[e.ds] ?? "Other", cells, ref, from: e.years[0] ?? null,
+      key: e.ds, label: laneLabel(e.ds, e.label), group: laneGroup(GROUP_OF[e.ds] ?? "Other"), cells, ref, from: e.years[0] ?? null,
       recent: li >= 0 ? e.values[li] ?? 0 : null,
       total: li >= 0 ? (e.typical[li] ?? null) : null,
     };
-  }).sort((a, b) => Object.keys(GROUP).indexOf(a.key) - Object.keys(GROUP).indexOf(b.key)), [v]);
+  }).sort((a, b) => Object.keys(GROUP_OF).indexOf(a.key) - Object.keys(GROUP_OF).indexOf(b.key)), [v]);
   const lastFull = Math.max(...v.events.map((e) => (e.partialYear != null ? e.partialYear - 1 : e.years[e.years.length - 1]!)), 0);
 
   const pts = v.rent?.points.filter((p) => p.v != null) ?? [];
@@ -72,16 +107,37 @@ export function PlacePage({ v }: { v: PlaceView }) {
     .filter((l) => l.recent != null && l.total != null && l.total > 0 && l.recent >= 2 * l.total)
     .sort((a, b) => b.recent! / b.total! - a.recent! / a.total!);
 
+  const B = { b: (c: ReactNode) => <b {...stylex.props(ps.b)}>{c}</b> };
+  const of = ofWord(v.kind), ofs = ofsWord(v.kind);
+  const rentWords = (val: number, moe: number | null | undefined, top: boolean | undefined) =>
+    top ? m.bld_pl_or_more({ v: usd(val, moe) }) : usd(val, moe);
+  const ledeRent = latest
+    ? (() => {
+        // The figure is inflation-adjusted, so say which dollars (spot-check, Nov 30).
+        const say = {
+          rent: rentWords(latest.v!, latest.m, latest.top),
+          detail: [latest.m != null ? moeUsd(latest.m, latest.v!) : null, latest.period, v.rent?.baseYear ? m.bld_pl_in_dollars({ year: v.rent.baseYear }) : null]
+            .filter(Boolean)
+            .join(", "),
+          pct: ch ? pct(ch.pct) : "",
+          since: base?.period ?? "",
+        };
+        if (!ch) return m.bld_pl_lede_rent.parts(say);
+        if (!ch.clear) return m.bld_pl_lede_rent_unclear.parts(say);
+        return v.kind === "nta" && base!.year > 2010 ? m.bld_pl_lede_rent_change_nta.parts(say) : m.bld_pl_lede_rent_change.parts(say);
+      })()
+    : m.bld_pl_lede_no_rent({ of });
   const lede = (
     <>
-      {latest ? (
-        <>Median gross rent is <b {...stylex.props(ps.b)}>{usd(latest.v!, latest.m)}{latest.top ? " or more" : ""}</b> a month
-          {/* The figure is inflation-adjusted, so say which dollars (spot-check, Nov 30). */}
-          {` (${[latest.m != null ? moeUsd(latest.m, latest.v!) : null, latest.period, v.rent?.baseYear ? `in ${v.rent.baseYear} dollars` : null].filter(Boolean).join(", ")})`}
-          {ch ? (ch.clear ? <>, <b {...stylex.props(ps.b)}>{pct(ch.pct)}</b> since {base!.period} after inflation{v.kind === "nta" && base!.year > 2010 ? ` (estimates on the 2020 neighborhood lines start with ${base!.period}, so this span is shorter than a tract's)` : ""}. </> : <>, {pct(ch.pct)} since {base!.period}, within the margin of error. </>) : ". "}</>
-      ) : <>The Census Bureau publishes no median rent for this {OF[v.kind]}. </>}
-      {v.lots ? <>{count(v.lots.lots)} tax lots hold {count(v.lots.units)} homes. </> : null}
-      {above.length ? <>In {lastFull}, {above.slice(0, 3).map((l, i, a) => <span key={l.key}>{i > 0 ? (i === a.length - 1 ? " and " : ", ") : ""}{l.label.replace(/^(?!HPD|DOB|ECB)./, (c) => c.toLowerCase())}</span>)} ran at least twice the typical {OF[v.kind]}.</> : null}
+      <Rich parts={ledeRent} tags={B} />{" "}
+      {v.lots ? <>{m.bld_pl_lede_lots({ lots: count(v.lots.lots), homes: count(v.lots.units) })} </> : null}
+      {above.length
+        ? m.bld_pl_lede_above({
+            year: lastFull,
+            list: listOf(above.slice(0, 3).map((l) => l.label.replace(/^(?!HPD|DOB|ECB)./, (c) => c.toLowerCase()))),
+            of,
+          })
+        : null}
     </>
   );
 
@@ -94,33 +150,33 @@ export function PlacePage({ v }: { v: PlaceView }) {
   const title = placeTitle(v);
   const glance: CardRow[] = [];
   const am = v.rent?.stand?.amount, cm = v.rent?.stand?.change;
-  if (latest) glance.push({ q: "Median rent", a: <>{usd(latest.v!, latest.m)}{latest.top ? " or more" : ""}</>,
-    sub: am ? (latest.top ? `At the census cap, tied with the other top ${OFS[v.kind]}` : shareText(am.pct, am.of, OFS[v.kind])) : latest.m != null ? moeUsd(latest.m, latest.v!) : undefined });
-  if (ch && base) glance.push({ q: `Since ${base.period}`, a: pct(ch.pct), dim: !ch.clear,
-    sub: !ch.clear ? "Within the margin of error" : cm ? `${shareText(cm.pct, cm.of, OFS[v.kind], "Faster", "Slower")}, after inflation` : "After inflation" });
-  if (v.lots) glance.push({ q: "Homes", a: count(v.lots.units), sub: `On ${count(v.lots.lots)} tax lots` });
+  if (latest) glance.push({ q: m.bld_pl_median_rent(), a: rentWords(latest.v!, latest.m, latest.top),
+    sub: am ? (latest.top ? m.bld_pl_at_cap({ ofs }) : shareText(am.pct, am.of, ofs)) : latest.m != null ? moeUsd(latest.m, latest.v!) : undefined });
+  if (ch && base) glance.push({ q: m.bld_pl_since({ period: base.period }), a: pct(ch.pct), dim: !ch.clear,
+    sub: !ch.clear ? m.bld_pl_within_moe() : cm ? m.bld_pl_after_inflation_vs({ share: shareText(cm.pct, cm.of, ofs, "Faster", "Slower") }) : m.bld_pl_after_inflation() });
+  if (v.lots) glance.push({ q: m.bld_pl_homes(), a: count(v.lots.units), sub: m.bld_pl_on_lots({ count: v.lots.lots, n: count(v.lots.lots) }) });
   // The drill-down rule: a count opens the records behind it. A place's records are on the map, that
   // dataset drawn and this place selected, where the panel names the buildings behind the count.
   const placeParam = v.kind === "tract" ? `sel=tract:${v.id}` : `focus=${v.kind}:${v.id}`;
   const laneHref = (ds: string) => `/?layers=${encodeURIComponent(ds)},boro&${placeParam}`;
   for (const l of above.slice(0, 3))
-    glance.push({ q: l.label, a: <a href={localHref(laneHref(l.key))} {...stylex.props(s.glanceA)}>{`${(l.recent! / l.total!).toFixed(1)}× typical`}</a>, bad: !NEUTRAL.has(l.key), sub: `${count(l.recent!)} in ${lastFull}; the typical ${OF[v.kind]} had ${count(l.total!)}` });
+    glance.push({ q: l.label, a: <a href={localHref(laneHref(l.key))} {...stylex.props(s.glanceA)}>{m.bld_pl_x_typical({ x: (l.recent! / l.total!).toFixed(1) })}</a>, bad: !NEUTRAL.has(l.key), sub: m.bld_pl_typical_had({ n: count(l.recent!), year: lastFull, of, t: count(l.total!) }) });
   const mapHref = `/?${placeParam}`;
   return (
     <Workspace
-      trail={trail} rightLabel="Connected places and buildings"
+      trail={trail} rightLabel={m.bld_pl_right()}
       left={
         <>
           <header {...stylex.props(s.hd)}>
-            <div {...stylex.props(s.ty)}><span>{KIND[v.kind]}</span><span {...stylex.props(s.id)}>{v.id}</span></div>
+            <div {...stylex.props(s.ty)}><span>{KIND[getLocale()][v.kind]}</span><span {...stylex.props(s.id)}>{v.id}</span></div>
             <h1 {...stylex.props(s.h1)}>{title}</h1>
             {v.parents.length ? <div {...stylex.props(s.where)}>{v.parents.map((p) => p.name).join(", ")}</div> : null}
           </header>
           <p {...stylex.props(s.lede)}>{lede}</p>
-          <ReportCard title="At a glance" aside={latest ? latest.period : undefined} rows={glance} id="glance" />
+          <ReportCard title={m.bld_at_glance()} aside={latest ? latest.period : undefined} rows={glance} id="glance" />
           <StudyLinks nta={v.kind === "nta" ? v.id : v.parents.find((p) => p.kind === "nta")?.id} zip={v.kind === "zip" ? v.id : undefined} />
           <Worth w={v.worth} name={title} />
-          <div {...stylex.props(s.actions)}><a href={localHref(mapHref)} {...stylex.props(ps.action)}>Open on the map</a></div>
+          <div {...stylex.props(s.actions)}><a href={localHref(mapHref)} {...stylex.props(ps.action)}>{m.bld_pl_open_map()}</a></div>
         </>
       }
       mid={
@@ -128,31 +184,30 @@ export function PlacePage({ v }: { v: PlaceView }) {
           {lanes.length ? (
             <div {...stylex.props(s.strip)} id="strip">
               <EventStrip
-                lanes={lanes} start={start} end={end} label={`Records in this ${OF[v.kind]} by year`}
-                recentLabel={String(lastFull)} totalLabel="Typical" unitWord="year" ratio laneHref={laneHref}
+                lanes={lanes} start={start} end={end} label={m.bld_pl_strip_label({ of })}
+                recentLabel={String(lastFull)} totalLabel={m.bld_pl_typical()} unitWord="year" ratio laneHref={laneHref}
                 ticks={ticks} fmt={(y) => String(y)}
                 caption={<>
-                  One mark per year; taller means more, on a square-root scale. The thin line is the typical {OF[v.kind]} on the same scale, and the readout gives it after the slash. The right-hand columns compare {lastFull}, the last full year,
-                  with the median {OF[v.kind]} in the city{v.kind === "nta" ? " (parks, cemeteries and airports left out)" : ""}; the bar is the ratio on a doubling scale, bright at twice or half typical and beyond. Hatching is before a source starts; {end} is the year to date.
-                  {v.events.some((e) => e.crosswalked) ? " Evictions and some permits are moved onto 2020 tracts from older boundaries by housing units." : ""}
+                  {m.bld_pl_strip_cap_marks()} {m.bld_pl_strip_cap_line({ of })}{" "}
+                  {(v.kind === "nta" ? m.bld_pl_strip_cap_cols_nta : m.bld_pl_strip_cap_cols)({ year: lastFull, of })} {m.bld_pl_strip_cap_hatch({ end })}
+                  {v.events.some((e) => e.crosswalked) ? ` ${m.bld_pl_strip_cap_moved()}` : ""}
                   {cappedNote(v.events, lastFull)}
-                  {" "}Source: NYC Open Data, refreshed {NY_DATE(v.events.map((e) => e.refreshed).sort().pop()!)}.
+                  {" "}{m.bld_pl_source({ date: NY_DATE(v.events.map((e) => e.refreshed).sort().pop()!) })}
                 </>}
               />
             </div>
           ) : null}
           {v.rent?.stand && latest ? (
-            <Panel title="Where it stands" aside={`among ${count(v.rent.stand.amount?.of ?? 0)} ${OFS[v.kind]}`} id="stand"
-              caption={<>Each tick above the color bar is one percentile of every {OF[v.kind]} in the city, so ticks crowd where most places are. The bracket is
-                this {OF[v.kind]}'s 90% margin of error; the short gray tick is the typical {OF[v.kind]}. The colors are the map's.
-                {v.rent.stand.change ? ` Change compares ${v.rent.stand.basePeriod} with ${latest.period} in ${v.rent.baseYear ?? ""} dollars; top-coded places are left out.` : ""}</>}>
-              <Standing stand={v.rent.stand} period={latest.period} of={OFS[v.kind]} name={`This ${OF[v.kind]}`} />
+            <Panel title={m.bld_pl_stands()} aside={m.bld_pl_among({ n: count(v.rent.stand.amount?.of ?? 0), ofs })} id="stand"
+              caption={<>{m.bld_pl_stand_cap_ticks({ of })} {m.bld_pl_stand_cap_bracket({ of })} {m.bld_pl_stand_cap_colors()}
+                {v.rent.stand.change ? ` ${m.bld_pl_stand_cap_change({ a: v.rent.stand.basePeriod ?? "", b: latest.period, year: v.rent.baseYear ?? "" })}` : ""}</>}>
+              <Standing stand={v.rent.stand} period={latest.period} of={ofs} name={m.bld_pl_this({ of })} />
             </Panel>
           ) : null}
           {v.rent && latest ? (
-            <Panel title="Rent" aside={`${v.rent.baseYear ?? ""} dollars`} id="rent"
-              caption={<>Median gross rent, ±90% margin.{v.kind === "tract" ? " Dashed: neighborhood. Dotted:" : " Dotted:"} typical {OF[v.kind]}. 5-year ACS; hollow is top-coded. {v.rent.source}.</>}>
-              <RentBand rent={v.rent} label={`This ${OF[v.kind]}`} />
+            <Panel title={m.bld_pl_rent()} aside={m.bld_pl_dollars({ year: v.rent.baseYear ?? "" })} id="rent"
+              caption={(v.kind === "tract" ? m.bld_pl_rent_cap_tract : m.bld_pl_rent_cap)({ of, source: v.rent.source })}>
+              <RentBand rent={v.rent} label={m.bld_pl_this({ of })} />
             </Panel>
           ) : null}
         </MapColumn>
@@ -160,30 +215,30 @@ export function PlacePage({ v }: { v: PlaceView }) {
       right={
         <>
           {v.children.length ? (
-            <Panel title="Tracts here" aside={`${v.children.length} · rent ${pts.length ? latest!.period : ""}`} id="tracts"
-              caption="Latest 5-year median, ±90%. Top-coded: true median is higher.">
+            <Panel title={m.bld_pl_tracts_here()} aside={m.bld_pl_tracts_aside({ n: v.children.length, period: pts.length ? latest!.period : "" })} id="tracts"
+              caption={m.bld_pl_tracts_cap()}>
               <LinkList rows={v.children.slice().sort((a, b) => (b.rent?.v ?? -1) - (a.rent?.v ?? -1)).map((c) => ({
-                href: `/t/${c.id}`, label: c.name.replace("Census tract", "Tract"),
-                value: c.rent?.v != null ? <>{usd(c.rent.v, c.rent.m)}{c.rent.top ? " or more" : ""}<span {...stylex.props(ps.dim)}>{c.rent.m != null && !c.rent.top ? ` ${moeUsd(c.rent.m, c.rent.v)}` : c.rent.top ? " top-coded" : ""}</span></> : <span {...stylex.props(ps.dim)}>no estimate</span>,
+                href: `/t/${c.id}`, label: tractLabel(c.name),
+                value: c.rent?.v != null ? <>{rentWords(c.rent.v, c.rent.m, c.rent.top)}<span {...stylex.props(ps.dim)}>{c.rent.m != null && !c.rent.top ? ` ${moeUsd(c.rent.m, c.rent.v)}` : c.rent.top ? ` ${m.bld_pl_top_coded()}` : ""}</span></> : <span {...stylex.props(ps.dim)}>{m.bld_pl_no_estimate()}</span>,
               }))} />
             </Panel>
           ) : null}
           {v.lots ? (
-            <Panel title="Most active buildings" aside="36 months" id="buildings"
-              caption="Most HPD violations, then most records, last 36 months.">
+            <Panel title={m.bld_pl_most_active()} aside={m.bld_pl_36_months()} id="buildings"
+              caption={m.bld_pl_most_active_cap()}>
               {v.lots.top.length ? (
-                <LinkList rows={v.lots.top.map(([b, a, u, h, all]) => ({ href: busiestHref(b, h), label: prettyAddress(a) ?? formatBbl(b), sub: u ? `${count(u)} homes` : undefined, value: h ? `${count(h)} HPD` : count(all) }))} />
-              ) : <Empty>No records in the last 36 months.</Empty>}
+                <LinkList rows={v.lots.top.map(([b, a, u, h, all]) => ({ href: busiestHref(b, h), label: prettyAddress(a) ?? formatBbl(b), sub: u ? m.bld_pl_n_homes({ count: u, n: count(u) }) : undefined, value: h ? m.bld_pl_n_hpd({ n: count(h) }) : count(all) }))} />
+              ) : <Empty>{m.bld_pl_no_records()}</Empty>}
             </Panel>
           ) : null}
           {v.at ? <Suspense fallback={null}><NearestCam lon={v.at[0]} lat={v.at[1]} n={v.kind === "tract" ? 2 : 4} within={v.kind === "tract" ? 1200 : 1800} Box={Panel} /></Suspense> : null}
-          {v.parents.length ? <Panel title="Inside" id="inside">
-            <LinkList rows={v.parents.filter((p) => p.kind === "nta").map((p) => ({ href: `/n/${p.id}`, label: p.name, sub: "neighborhood" }))} />
+          {v.parents.length ? <Panel title={m.bld_inside()} id="inside">
+            <LinkList rows={v.parents.filter((p) => p.kind === "nta").map((p) => ({ href: `/n/${p.id}`, label: p.name, sub: m.bld_pl_neighborhood() }))} />
             {v.parents.some((p) => p.kind === "borough") ? <p {...stylex.props(s.boro)}>{v.parents.find((p) => p.kind === "borough")!.name}</p> : null}
           </Panel> : null}
           {v.nearby?.length ? (
-            <Panel title="Nearby" id="nearby">
-              <LinkList rows={v.nearby.map((x) => ({ href: `/${x.kind === "tract" ? "t" : x.kind === "nta" ? "n" : "z"}/${x.id}`, label: x.name, sub: x.sub }))} />
+            <Panel title={m.bld_pl_nearby()} id="nearby">
+              <LinkList rows={v.nearby.map((x) => ({ href: `/${x.kind === "tract" ? "t" : x.kind === "nta" ? "n" : "z"}/${x.id}`, label: linkWords(x.name)!, sub: linkWords(x.sub) }))} />
             </Panel>
           ) : null}
         </>
@@ -200,10 +255,10 @@ function PlaceStage({ v, title }: { v: PlaceView; title: string }) {
   const map = failed ? null : v.map;
   return map ? (
     <>
-      <img ref={img} src={map} onError={() => setFailed(true)} alt={`Map of ${title}, its streets inside its boundary`} {...stylex.props(s.map)} decoding="async" fetchPriority="high" />
+      <img ref={img} src={map} onError={() => setFailed(true)} alt={m.bld_pl_map_alt({ title })} {...stylex.props(s.map)} decoding="async" fetchPriority="high" />
       <div {...stylex.props(s.legend)} aria-hidden="true"><span><i {...stylex.props(s.sw)} />{title}</span><span {...stylex.props(s.attr)}>© OpenStreetMap</span></div>
     </>
-  ) : <div {...stylex.props(s.noMap)}>{v.map ? "The map could not be drawn." : "The map appears once the basemap is published."}</div>;
+  ) : <div {...stylex.props(s.noMap)}>{v.map ? m.bld_pl_map_failed() : m.bld_pl_map_pending()}</div>;
 }
 
 const s = stylex.create({
@@ -235,8 +290,7 @@ function cappedNote(events: readonly PlaceEvents[], year: number) {
     const cs = (e.capped ?? []).filter((c) => c.year === year);
     if (!cs.length) return [];
     const had = cs.reduce((a, c) => a + c.count, 0), kept = cs.reduce((a, c) => a + c.counted, 0);
-    const spots = cs.length === 1 ? "one spot" : `${cs.length} spots`;
-    return [`${e.label}: ${spots} had ${count(had)} in ${year}, counted as ${count(kept)}`];
+    return [m.bld_pl_capped_one({ count: cs.length, n: cs.length, label: laneLabel(e.ds, e.label), had: count(had), year, kept: count(kept) })];
   });
-  return parts.length ? ` Capped where one address books thousands: ${parts.join("; ")}.` : "";
+  return parts.length ? ` ${m.bld_pl_capped({ list: parts.join("; ") })}` : "";
 }
