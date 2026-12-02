@@ -1,0 +1,69 @@
+# 0037: Languages: Paraglide messages, a URL per language, Spanish first
+
+## Context
+The app is English only. Spanish is next, Chinese will follow, and more may come. Most user-facing
+text is in components and in sentence templates (verdicts, notes, search answers). The first-view
+budgets (G15) are tight, and the phone vitals budgets leave little room for runtime work.
+
+Measured Dec 2026 (one message in a production bundle, React external, gzip): Paraglide JS 3.2
+3.9 KB, Lingui 6.12 3.1 KB, use-intl 4.15 11.9 KB, react-intl 12.2 15 KB, i18next 27 with
+react-i18next 18.7 KB. Per call: Paraglide 20 ns, Lingui 0.56 µs, FormatJS 1.7 µs, i18next 2.7 µs.
+Only Paraglide drops the messages a page does not call, so a page's cost grows with its own text
+rather than with the whole catalog.
+
+## Decision
+- **Library.** Paraglide JS 3 (compiler only, a dev dependency). Messages live in
+  `apps/web/messages/{locale}.json` (inlang message format); each compiles to a typed function in
+  `apps/web/src/paraglide/` (generated, git-ignored; `bun install`, `bun run routes` and the Vite
+  plugin all write it). Code calls `m.key({ … })`.
+- **URLs.** English keeps the bare path (`/b/…`); every other language has its prefix
+  (`/es/b/…`). Routes are written once: the router's `rewrite` strips and adds the prefix, and the
+  server middleware scopes the language to the request. The language comes from the URL alone, with
+  no cookie and no redirect by browser language, so a shared link opens in the language it names.
+- **Indexing.** A language is indexable only when listed in `INDEXED` (`lib/i18n.ts`). Until then
+  its pages are noindex and carry no hreflang links. Indexed languages link to each other with
+  hreflang, and the canonical URL keeps the page's own language.
+- **Formatting.** Numbers, money and dates go through `Intl` with `intlLocale()`, which uses New
+  York conventions in every language (`es-US`: 1,234.5 and $1,234).
+- **Tables keyed by locale.** Every per-language table is a `Record<Locale, …>`, so adding a
+  language fails the type check until each table has its entry.
+
+## Rules for every message (so Chinese and others can follow)
+- One message per sentence or label, never pieces glued together: word order differs by language.
+  Values go in as `{placeholders}`; the translation may move them.
+- Plurals and counts use the message's variants (plural categories), never `count === 1 ? … : …`
+  in code: Chinese has one form, Spanish two, others more.
+- No text baked into images, and no layout that assumes English word length: Spanish runs about
+  25% longer, Chinese much shorter.
+- Fonts: Latin languages use Inter (a second file for accented letters loads only when needed,
+  `scripts/fonts/README.md`). Chinese uses the system fonts; never download a CJK web font.
+
+## Spanish
+Written for New Yorkers: neutral Latin American Spanish, as city agencies and tenant groups write
+it, and as terse as the English labels. The reader is addressed as **tú**. Each translation is
+checked by a reviewer who did not write it before it merges.
+
+| English | Spanish |
+| --- | --- |
+| violation | infracción |
+| complaint (311) | queja (al 311) |
+| landlord / owner | dueño |
+| tenant | inquilino |
+| rent | renta |
+| rent-stabilized | de renta estabilizada |
+| eviction | desalojo |
+| building | edificio |
+| block (street) | cuadra |
+| neighborhood | barrio |
+| lot (tax lot) | lote |
+| subway | metro |
+| dataset | conjunto de datos |
+| the Bronx | el Bronx |
+
+Place names, agency names and acronyms (HPD, DOB, 311, NYCHA) stay as they are.
+
+## Consequences
+English pages gain the Paraglide runtime (a few KB) and nothing else. Text not yet moved into
+messages stays English on Spanish pages, which is why a language stays out of search results until
+it is complete. The search reader, Ask and the golden search lists read English only; Spanish search
+is separate work.

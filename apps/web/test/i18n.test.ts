@@ -1,0 +1,59 @@
+import { expect, test } from "bun:test";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { INDEXED, alternates, intlLocale, localPath } from "../src/lib/i18n";
+import { baseLocale, deLocalizeUrl, locales } from "../src/paraglide/runtime.js";
+
+const DIR = join(import.meta.dir, "../messages");
+const settings = JSON.parse(readFileSync(join(import.meta.dir, "../project.inlang/settings.json"), "utf8")) as {
+  locales: string[];
+};
+const load = (l: string) => {
+  const { $schema: _, ...rest } = JSON.parse(readFileSync(join(DIR, `${l}.json`), "utf8")) as Record<string, unknown>;
+  return rest;
+};
+/** The {placeholders} a message uses, across all its variants. */
+const holes = (v: unknown): string[] =>
+  [...new Set([...JSON.stringify(v).matchAll(/\{(\w+)\}/g)].map((x) => x[1]!))].sort();
+
+test("every configured language has a message file, and the compiled runtime knows them all", () => {
+  expect(
+    readdirSync(DIR)
+      .filter((f) => f.endsWith(".json"))
+      .map((f) => f.slice(0, -5))
+      .sort(),
+  ).toEqual([...settings.locales].sort());
+  expect([...locales].sort()).toEqual([...settings.locales].sort());
+  expect(baseLocale).toBe("en");
+});
+
+test("every language has every English message, with the same placeholders and nothing empty", () => {
+  const en = load("en");
+  expect(Object.keys(en).length).toBeGreaterThan(0);
+  for (const l of settings.locales) {
+    const msgs = load(l);
+    expect({ l, keys: Object.keys(msgs).sort() }).toEqual({ l, keys: Object.keys(en).sort() });
+    for (const [k, v] of Object.entries(msgs)) {
+      expect({ l, k, empty: JSON.stringify(v).replace(/[\s"]/g, "") === "" }).toEqual({ l, k, empty: false });
+      expect({ l, k, holes: holes(v) }).toEqual({ l, k, holes: holes(en[k]) });
+    }
+  }
+});
+
+test("English keeps the bare path and Spanish lives under /es", () => {
+  expect(localPath("/b/1009720001", "en")).toBe("/b/1009720001");
+  expect(localPath("/b/1009720001", "es")).toBe("/es/b/1009720001");
+  expect(localPath("/?q=rats", "es")).toBe("/es/?q=rats");
+  expect(deLocalizeUrl("https://example.org/es/t/36061000100").pathname).toBe("/t/36061000100");
+  expect(deLocalizeUrl("https://example.org/estates").pathname).toBe("/estates");
+});
+
+test("numbers follow New York conventions in every language", () => {
+  for (const l of locales) expect(new Intl.NumberFormat(intlLocale(l)).format(1234.5)).toBe("1,234.5");
+});
+
+test("hreflang links appear only once a second language is indexable", () => {
+  const abs = (p: string) => `https://example.org${p}`;
+  if (INDEXED.length < 2) expect(alternates("/b/1", abs)).toEqual([]);
+  else expect(alternates("/b/1", abs).map((x) => x.hrefLang)).toEqual([...INDEXED, "x-default"]);
+});

@@ -1,6 +1,7 @@
 import { cloudflare } from "@cloudflare/vite-plugin";
 import stylex from "@stylexjs/unplugin";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import viteReact from "@vitejs/plugin-react";
 import { appendFile, open, readFile, stat } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -154,6 +155,9 @@ export default defineConfig({
         ? { viteEnvironment: { name: "ssr" }, configPath: "e2e/wrangler.jsonc", auxiliaryWorkers: [{ configPath: "e2e/fake-ai/wrangler.jsonc" }], persistState: false }
         : { viteEnvironment: { name: "ssr" }, configPath: process.env.WRANGLER_CONFIG },
     ),
+    // Messages compile to one typed function per string (ADR 0037); each page ships only the ones it
+    // calls. Options live in project.inlang/paraglide.config.js, shared with the `i18n` script.
+    paraglideVitePlugin({ project: resolve(__dirname, "project.inlang"), outdir: resolve(__dirname, "src/paraglide") }),
     stylex.vite({ runtimeInjection: false, useCSSLayers: true, devMode: "full" }),
     tanstackStart(),
     viteReact(),

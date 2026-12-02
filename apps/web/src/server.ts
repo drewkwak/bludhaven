@@ -29,6 +29,7 @@ import { SUBWAY_LIVE_PATH } from "./lib/gtfsrt";
 import { sponsorResponse } from "./features/money/money.server";
 import { toSiteOrigin } from "./lib/siteOrigin";
 import { shortLink } from "./features/analytics/from";
+import { paraglideMiddleware } from "./paraglide/server.js";
 
 export { AskLedger } from "./ask/ledger";
 
@@ -150,7 +151,10 @@ async function route(req: Request, url: URL, nonce: string): Promise<Response> {
     // client-sent x-bh-nonce is always replaced.
     const headers = new Headers(req.headers);
     headers.set("x-bh-nonce", nonce);
-    const res = await withTiming(() => start(new Request(req, { headers })));
+    // The page's language comes from its URL (/es/…); the middleware scopes it to this request so
+    // concurrent requests never see each other's language (ADR 0037).
+    const page = new Request(req, { headers });
+    const res = await withTiming(() => paraglideMiddleware(page, () => start(page)));
     if (site.index) return res;
     // Staging and previews: nothing here is for search engines, whatever a page's tags say.
     const out = new Response(res.body, res);
