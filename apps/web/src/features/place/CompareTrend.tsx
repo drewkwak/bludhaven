@@ -11,6 +11,7 @@ import { loadCube, loadIds, useAsync } from "../../lib/data";
 import { niceStep } from "../dossier/format";
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
+import { m as msg } from "../../paraglide/messages.js";
 
 const W = 600, H = 150, PAD_T = 8, PAD_B = 20;
 const DASH = ["", "5 3", "1.5 3", "7 2 1.5 2"] as const;
@@ -89,7 +90,7 @@ export function CompareTrend({ r, ids, names, nav }: { r: Resolved; ids: string[
 
   return (
     <figure {...stylex.props(s.fig)}>
-      <figcaption {...stylex.props(s.title)}>Median rent over time</figcaption>
+      <figcaption {...stylex.props(s.title)}>{msg.pl_ctrend_title()}</figcaption>
       <div {...stylex.props(s.key)} aria-live="polite">
         <span {...stylex.props(s.when)}>{per(at)}</span>
         {lines.map((l, k) => (
@@ -119,12 +120,12 @@ export function CompareTrend({ r, ids, names, nav }: { r: Resolved; ids: string[
         }))}
         {ticks.map((v) => <span key={v} {...stylex.props(s.yl)} style={{ top: `${Y(v) - 7}px` }}>{usd(v)}</span>)}
         {xTicks.map((y) => <span key={y} {...stylex.props(s.xl, y === at && s.xlOn)} style={{ left: `${(X(y) / W) * 100}%` }}>{y}</span>)}
-        <div {...stylex.props(s.hit)} tabIndex={0} role="slider" aria-label="Year of the comparison"
+        <div {...stylex.props(s.hit)} tabIndex={0} role="slider" aria-label={msg.pl_ctrend_year()}
           aria-valuemin={y0} aria-valuemax={y1} aria-valuenow={at}
-          aria-valuetext={`${per(at)}: ${lines.map((l) => `${l.name} ${j >= 0 && l.v[j] != null ? usd(l.v[j]!) : "no estimate"}`).join(", ")}`}
+          aria-valuetext={`${per(at)}: ${lines.map((l) => `${l.name} ${j >= 0 && l.v[j] != null ? usd(l.v[j]!) : msg.pl_ctrend_no_estimate()}`).join(", ")}`}
           onPointerMove={move} onPointerDown={move} onClick={() => nav({ year: at })} onPointerLeave={() => setCur(null)} onKeyDown={key} onBlur={() => setCur(null)} />
       </div>
-      <p {...stylex.props(s.note)}>Bands: 90% margin; overlap means no clear difference. Hollow dot or +: at the census cap.</p>
+      <p {...stylex.props(s.note)}>{msg.pl_ctrend_note()}</p>
     </figure>
   );
 }

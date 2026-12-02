@@ -14,7 +14,6 @@
 //   with what is held instead, never run as a search of the area.
 // A reply is read word by word by the search reader (lib/plan) first: words it can't read are said
 // back, never added to the last question as if they were part of it.
-import { m as msg } from "../paraglide/messages.js";
 import type { Query } from "@bludhaven/schema";
 import type { Places } from "./data";
 import type { Plan } from "./plan/read";
@@ -22,6 +21,8 @@ import { ALIASES, parseQuestion, trailingPlace, type Parsed } from "./parse";
 import { crimeKindsAsked, violenceAsked } from "./crime";
 import { addressesIn } from "./addresses";
 import { cornerOf, streetShaped } from "./corner";
+import { gapWhat } from "./lang/notes";
+import { m } from "../paraglide/messages.js";
 
 /** What the last question was about: its place by name, and the question itself. */
 export interface Context {
@@ -263,7 +264,7 @@ function notGraded(sub: Subject, cat: Inspect, ctx: Context, about: { about?: st
   const place = ctx.place!;
   const what = INSPECT_PHRASE[cat === "all" ? "all" : cat]("restaurants");
   return {
-    say: msg.tpl_fu_not_graded({ what: title(sub.phrase) }),
+    say: m.tpl_fu_not_graded({ what: title(sub.phrase) }),
     offers: [`${what} in ${place}`, ctx.q!],
     join: { q: ctx.q!, cat },
     ...about,
@@ -341,13 +342,14 @@ export function followUp(text: string, ctx: Context, places: Places | undefined)
   if (plan) {
     const unread = plan.unread;
     if (unread.length || plan.gaps.length) {
-      const what = plan.gaps[0]?.what;
+      const gap = plan.gaps[0];
+      const words = unread.join(" ");
       return {
-        say: what
-          ? msg.tpl_fu_no_data({ what })
+        say: gap
+          ? m.search_followup_gap({ what: gapWhat(gap.id, gap.what) })
           : ctx.place
-            ? msg.tpl_fu_unread_place({ words: unread.join(" "), place: ctx.place })
-            : msg.tpl_fu_unread({ words: unread.join(" ") }),
+            ? m.search_followup_unread_place({ words, place: ctx.place })
+            : m.search_followup_unread({ words }),
         offers: [ctx.q],
         ...about,
       };

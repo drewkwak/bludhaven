@@ -2,7 +2,8 @@
 // The parse line is drawn from URL state, never from the question text, so changing the year,
 // lens or layers rewrites it at once. ⌘K focuses the query from anywhere.
 import { locateMe } from "../../lib/myLocation";
-import { typedAs } from "../../lib/typed";
+import { keepTyped, typedAs } from "../../lib/typed";
+import { phrasebookFor, readerWords } from "../../lib/lang";
 import { withAsked } from "../../lib/viewState";
 import { listingAddress } from "../../lib/listing";
 import { placesTyped } from "../../lib/placeTyped";
@@ -30,7 +31,7 @@ import { addressChoice } from "../../lib/addressWords";
 import { trackQuestion } from "../analytics/lazy";
 import type { EventFrame } from "../../lib/eventFrame";
 import { LensBar, StackChips } from "./LensBar";
-import { EXAMPLES, EXAMPLES_ID } from "../../lib/examples";
+import { EXAMPLES_ID, exampleRows } from "../../lib/examples";
 // Shown only once the empty query has focus, so it loads then (the home view's G15 budget).
 const Examples = lazy(() => import("./Examples").then((m) => ({ default: m.Examples })));
 // Businesses by name (ADR 0024): the list, its keys and the search load once a name is typed.
@@ -48,7 +49,7 @@ import { m } from "../../paraglide/messages.js";
 
 import { NOTE_EVENT, NOTE_INLINE } from "../../lib/searchNote";
 import { NoteText } from "./NoteText";
-import { intlLocale, localHref } from "../../lib/i18n";
+import { getLocale, intlLocale, localHref } from "../../lib/i18n";
 
 
 const titled = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
@@ -87,7 +88,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   // The last searches on this device first, then one example of each kind.
   const recent = useRecent();
   const rows = useMemo(
-    () => [...recent.map((q, i) => ({ group: i ? "" : "Recent", q, opens: "" })), ...EXAMPLES.filter((x) => !x.needs || boot.root.datasets[x.needs])],
+    () => [...recent.map((q, i) => ({ group: i ? "" : m.app_ex_recent(), q, opens: "" })), ...exampleRows(boot.root.datasets)],
     [recent, boot.root.datasets],
   );
   const [q, setQ] = useState(search.q ?? "");
@@ -95,6 +96,11 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   const [note, setNote] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   // A follow-up shows as typed; the question it was read as stays in the address (lib/typed).
+  // A page in another language loads its phrasebook after the first view, so a search opened from a
+  // link offers its "Try" searches in that language too.
+  useEffect(() => {
+    void phrasebookFor(getLocale());
+  }, []);
   // Text the answer put in the box (a typo read as the word meant, a follow-up as typed) was not
   // typed here: no suggestions open over the answer until the next keystroke.
   useEffect(() => {
@@ -164,11 +170,11 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   const bizFiles = { manifest: () => loadManifest(boot.root, boot.datasets, "businesses"), read: pubJson };
   const openBiz = (id: string) => { picked.current = q; trackQuestion("parse", q); pageLoad(`/biz/${encodeURIComponent(id)}`); };
   const pages = [
-    { href: "/compare", label: "Compare two homes" },
-    ...(boot.root.datasets.findings ? [{ href: "/findings", label: "Findings" }] : []),
-    ...(boot.root.datasets.asp ? [{ href: CURB_MAP_HREF, label: "Is my car OK here? (street cleaning)" }] : []),
-    { href: "/places", label: "Every neighborhood and ZIP" },
-    { href: "/catalog", label: `All ${Object.keys(boot.root.datasets).length} datasets` },
+    { href: "/compare", label: m.app_ex_page_compare() },
+    ...(boot.root.datasets.findings ? [{ href: "/findings", label: m.app_seo_findings() }] : []),
+    ...(boot.root.datasets.asp ? [{ href: CURB_MAP_HREF, label: m.app_ex_page_asp() }] : []),
+    { href: "/places", label: m.app_ex_page_places() },
+    { href: "/catalog", label: m.app_ex_page_catalog({ n: String(Object.keys(boot.root.datasets).length) }) },
   ];
   const runExample = (text: string) => { setQ(text); setExClosed(true); void submit(text); };
   const pick = (h: AddressHit) => {
@@ -193,10 +199,14 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   const submit = async (typed: string, forceAsk = false) => {
     if (!typed.trim()) return;
     // Sent again unchanged, a follow-up shown as typed is the question it was read as.
-    const text = search.q && typedAs(search.q)?.typed === typed.trim() ? search.q : typed;
+    const sent = search.q && typedAs(search.q)?.typed === typed.trim() ? search.q : typed;
+    // A search typed in the page's language is read in the reader's words (lib/lang); the box and the
+    // recents keep it as typed (lib/typed).
+    const text = await readerWords(sent, getLocale());
+    if (text !== sent.trim() && !typedAs(text)) keepTyped(text, sent);
     // A question sent closes the business suggestions under it until the next keystroke (QA-153).
     picked.current = text;
-    addRecent(text);
+    addRecent(sent);
     // What the search does is decided in features/search/route, where the golden search list checks it.
     const d = await routeSearch(text, { boot, search, places, here, hits, active, forceAsk, progress: setNote, whereAmI: browserPosition });
     apply(d, text);

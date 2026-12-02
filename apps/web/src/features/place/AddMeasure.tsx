@@ -12,6 +12,8 @@ import type { LayerId } from "@bludhaven/schema";
 import type { Nav } from "../shell/Workspace";
 import { s as as } from "./Answer";
 import { mark311 } from "../../lib/pill311";
+import { m as msg } from "../../paraglide/messages.js";
+import { Rich } from "../../lib/rich";
 
 /**
  * `at`: where the pair is shown, when it isn't the focus already (a selected tract's neighborhood).
@@ -36,34 +38,32 @@ export function AddMeasure({
   // The map's "bedbugs" lines up as the units with bedbugs, so the picker offers no second bedbugs.
   // All 311 requests are not the one 311 preset (noise), so a measure with kinds is left as it is.
   const current = shown ? (kinds && !shown.cat ? shown : canonical(shown, pick)) : undefined;
+  // HPD keeps its capitals; other record names read lowercase inside the sentence.
+  const label = current ? (defOf(current, pick).label.toLowerCase().startsWith("hpd") ? defOf(current, pick).label : defOf(current, pick).label.toLowerCase()) : "";
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   const have = current ? refKey(current) : "";
   return (
-    <section aria-label="Add a measure" {...stylex.props(s.wrap)}>
+    <section aria-label={msg.pl_add_label()} {...stylex.props(s.wrap)}>
       <button ref={toggle} type="button" aria-expanded={open} onClick={() => setOpen(!open)} {...stylex.props(s.add)}>
         <span aria-hidden="true" {...stylex.props(s.plus)}>
           +
         </span>{" "}
-        Add a measure to {place}
+        {msg.pl_add_to({ place })}
       </button>
       <p {...stylex.props(s.hint)}>
         {current ? (
-          <>
-            See{" "}
-            {mark311(defOf(current, pick).label.toLowerCase().startsWith("hpd")
-              ? defOf(current, pick).label
-              : defOf(current, pick).label.toLowerCase())}{" "}
-            vs another record here.
-          </>
+          <Rich parts={(msg.pl_add_see).parts({
+            what: label,
+          })} tags={{ m: () => mark311(label) }} />
         ) : (
-          "Map complaints, crime, rats and more over rent."
+          msg.pl_add_hint()
         )}
       </p>
       {open ? (
         <div
           role="group"
-          aria-label="Measures to add"
+          aria-label={msg.pl_add_list()}
           // Escape closes the list only; marked handled so the command line keeps the place (QA-120).
           onKeyDown={(e) => {
             if (e.key !== "Escape") return;

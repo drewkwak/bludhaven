@@ -16,13 +16,15 @@ import { useLotRing } from "./lotRing";
 import { addressesIn, namedBuilding } from "../../lib/addresses";
 import { addressWords } from "../../lib/addressWords";
 import { localHref } from "../../lib/i18n";
+import { m as msg } from "../../paraglide/messages.js";
 
 const MONTHS = 36;
 const COLS = "minmax(0,1fr) 52px 44px";
 const st = stylex.create({ end: { textAlign: "end" }, h: { margin: "14px 0 4px" } });
-const addr = (r: Pick<RatRow, "a" | "bbl">) => (r.a ? titleCase(r.a) : `Lot ${formatBbl(r.bbl)}`);
-const plural = (n: number, one: string, many: string) => `${count(n)} ${n === 1 ? one : many}`;
-const away = (m: number | null) => (m == null ? "on the block" : `${Math.round(m / 5) * 5} m away`);
+const addr = (r: Pick<RatRow, "a" | "bbl">) => (r.a ? titleCase(r.a) : msg.pl_lot_title({ bbl: formatBbl(r.bbl) }));
+const lots = (n: number) => msg.pl_rats_lots({ count: n, n: count(n) });
+const otherLots = (n: number) => msg.pl_rats_other_lots({ count: n, n: count(n) });
+const away = (m: number | null) => (m == null ? msg.pl_rats_on_block() : msg.pl_rats_away({ m: String(Math.round(m / 5) * 5) }));
 
 export function BlockRats({ bbl, q = "", boot, ask }: { bbl: string; q?: string; boot: Boot; ask?: (q: string) => void }) {
   const d = useAsync(async () => {
@@ -36,48 +38,50 @@ export function BlockRats({ bbl, q = "", boot, ask }: { bbl: string; q?: string;
   }, [bbl]).data;
   // The building as asked ("350 5th Ave"), not the tax lot's first address ("338 5th Avenue").
   const typed = addressesIn(q, 1)[0] ?? namedBuilding(q);
-  const here = typed ? addressWords(typed) : d?.here?.a ? titleCase(d.here.a) : `lot ${formatBbl(bbl)}`;
-  useLotRing(boot, bbl, d !== undefined ? `Rats on the block: ${here}` : undefined);
+  const here = typed ? addressWords(typed) : d?.here?.a ? titleCase(d.here.a) : msg.pl_lot({ bbl: formatBbl(bbl) });
+  useLotRing(boot, bbl, d !== undefined ? msg.pl_rats_ring({ here }) : undefined);
   const block = Number(bbl.slice(1, 6));
   const others = d?.rows.filter((r) => r.rats > 0) ?? [];
   const mine = d?.here && d.here.rats > 0 ? d.here : undefined;
-  const headline = !d ? `Rats around ${here}`
-    : mine ? <>Rats were found at {here} {mine.rats === 1 ? "once" : `${count(mine.rats)} times`} in the last three years, the latest in {monthName(mine.lastRats)}{others.length ? `; ${plural(others.length, "other lot", "other lots")} on the block had rats too` : ""}.</>
-    : others.length ? <>No rats found at {here}, but {plural(others.length, "lot", "lots")} on the block had rats in the last three years, the nearest {addr(others[0]!)}, {away(others[0]!.m)}, in {monthName(others[0]!.lastRats)}.</>
-    : d.inspected ? <>No rats found around {here} in the last three years. {d.here?.inspections ? <>Inspectors checked {plural(d.inspected, "lot", "lots")} on its block, this one among them.</> : <>Inspectors checked {plural(d.inspected, "other lot", "other lots")} on its block, but not this one.</>}</>
-    : <>No rodent inspection on block {block} in the last three years, around {here}.</>;
+  const headline = !d ? msg.pl_rats_around({ here })
+    : mine ? (others.length
+      ? msg.pl_rats_found_others({ count: mine.rats, n: count(mine.rats), here, month: monthName(mine.lastRats), others: otherLots(others.length) })
+      : msg.pl_rats_found({ count: mine.rats, n: count(mine.rats), here, month: monthName(mine.lastRats) }))
+    : others.length ? msg.pl_rats_none_here({ here, lots: lots(others.length), nearest: addr(others[0]!), away: away(others[0]!.m), month: monthName(others[0]!.lastRats) })
+    : d.inspected ? <>{msg.pl_rats_none_around({ here })} {d.here?.inspections ? msg.pl_rats_checked_with({ lots: lots(d.inspected) }) : msg.pl_rats_checked_without({ lots: otherLots(d.inspected) })}</>
+    : msg.pl_rats_no_inspection({ block: String(block), here });
   return (
     <Answer
-      label="Rats on this block"
-      kick={`Records · Health Department rodent inspections · block ${block}`}
+      label={msg.pl_rats_label()}
+      kick={msg.pl_rats_kick({ block: String(block) })}
       headline={headline}
-      lede={d === undefined ? "Reading the block's inspections…" : d === null ? "The building records for this block aren't published yet."
-        : <>Health Department rat inspections on this block, last {MONTHS} months. {plural(d.lots, "lot", "lots")}, {count(d.inspected)} inspected, {count(d.withRats)} with rats.</>}
-      note={d ? "Inspections follow complaints, so no inspection ≠ no rats. Across the street is another block." : undefined}
-      next={ask ? [{ label: "Is this a good building to rent in?", go: () => ask("is this a good building to rent in") }, { label: "Construction on this block", go: () => ask("is there construction planned next door") }] : undefined}
+      lede={d === undefined ? msg.pl_rats_loading() : d === null ? msg.pl_block_missing()
+        : msg.pl_rats_lede({ months: String(MONTHS), lots: lots(d.lots), inspected: count(d.inspected), rats: count(d.withRats) })}
+      note={d ? msg.pl_rats_note() : undefined}
+      next={ask ? [{ label: msg.pl_next_good_building(), go: () => ask("is this a good building to rent in") }, { label: msg.pl_rats_next_construction(), go: () => ask("is there construction planned next door") }] : undefined}
     >
       {d ? (
         <>
           {d.here ? (
             <a href={localHref(laneHref(bbl, "rodent"))} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
-              <span {...stylex.props(s.who)}><span {...stylex.props(s.name, s.strong)}>{here}</span><span {...stylex.props(s.sub)}>{d.here.lastRats >= 0 ? `this building · rats ${monthName(d.here.lastRats)}` : d.here.last >= 0 ? `checked ${monthName(d.here.last)}` : "this building · never checked"}</span></span>
-              <span {...stylex.props(s.cell)}><span {...stylex.props(s.val)}>{count(d.here.inspections)}</span><span {...stylex.props(s.sub, st.end)}>checks</span></span>
-              <span {...stylex.props(s.cell)}><span {...stylex.props(s.val, d.here.rats > 0 && s.strong)}>{count(d.here.rats)}</span><span {...stylex.props(s.sub, st.end)}>rats</span></span>
+              <span {...stylex.props(s.who)}><span {...stylex.props(s.name, s.strong)}>{here}</span><span {...stylex.props(s.sub)}>{d.here.lastRats >= 0 ? msg.pl_rats_here_rats({ month: monthName(d.here.lastRats) }) : d.here.last >= 0 ? msg.pl_rats_checked({ month: monthName(d.here.last) }) : msg.pl_rats_here_never()}</span></span>
+              <span {...stylex.props(s.cell)}><span {...stylex.props(s.val)}>{count(d.here.inspections)}</span><span {...stylex.props(s.sub, st.end)}>{msg.pl_rats_col_checks()}</span></span>
+              <span {...stylex.props(s.cell)}><span {...stylex.props(s.val, d.here.rats > 0 && s.strong)}>{count(d.here.rats)}</span><span {...stylex.props(s.sub, st.end)}>{msg.pl_rats_col_rats()}</span></span>
             </a>
           ) : null}
           {d.rows.length ? (
             <>
-              <p {...stylex.props(s.kick, st.h)}>On the block</p>
+              <p {...stylex.props(s.kick, st.h)}>{msg.pl_rats_on_the_block()}</p>
               <ol {...stylex.props(s.rows)}>
                 {d.rows.slice(0, 12).map((r) => (
                   <li key={r.bbl}>
                     <a href={localHref(laneHref(r.bbl, "rodent"))} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
                       <span {...stylex.props(s.who)}>
                         <span {...stylex.props(s.name, r.rats > 0 && s.strong)}>{addr(r)}</span>
-                        <span {...stylex.props(s.sub)}>{away(r.m)} · {r.rats > 0 ? `rats ${monthName(r.lastRats)}` : `checked ${monthName(r.last)}`}</span>
+                        <span {...stylex.props(s.sub)}>{r.rats > 0 ? msg.pl_rats_row_rats({ away: away(r.m), month: monthName(r.lastRats) }) : msg.pl_rats_row_checked({ away: away(r.m), month: monthName(r.last) })}</span>
                       </span>
-                      <span {...stylex.props(s.cell)}><span {...stylex.props(s.val)}>{count(r.inspections)}</span><span {...stylex.props(s.sub, st.end)}>checks</span></span>
-                      <span {...stylex.props(s.cell)}><span {...stylex.props(s.val, r.rats > 0 && s.strong)}>{count(r.rats)}</span><span {...stylex.props(s.sub, st.end)}>rats</span></span>
+                      <span {...stylex.props(s.cell)}><span {...stylex.props(s.val)}>{count(r.inspections)}</span><span {...stylex.props(s.sub, st.end)}>{msg.pl_rats_col_checks()}</span></span>
+                      <span {...stylex.props(s.cell)}><span {...stylex.props(s.val, r.rats > 0 && s.strong)}>{count(r.rats)}</span><span {...stylex.props(s.sub, st.end)}>{msg.pl_rats_col_rats()}</span></span>
                     </a>
                   </li>
                 ))}

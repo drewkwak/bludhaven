@@ -15,6 +15,39 @@ import { m } from "../../paraglide/messages.js";
 import { monthShort } from "./format";
 import { monthIndex } from "@bludhaven/schema/building";
 
+/** A headline's tag (its topic, kept in English for grouping) as the page says it. */
+const TAG_WORD: Record<string, () => string> = {
+  rent: m.bld_hl_tag_rent,
+  landlord: m.bld_hl_tag_landlord,
+  "vacate orders": m.bld_hl_tag_vacate,
+  "right now": m.bld_hl_tag_now,
+  "worst buildings": m.bld_hl_tag_worst,
+  facade: m.bld_hl_tag_facade,
+  water: m.bld_hl_tag_water,
+  "winter heat": m.bld_hl_tag_heat,
+  "leaks and mold": m.bld_hl_tag_leaks,
+  "new owner": m.bld_hl_tag_new_owner,
+  "sidewalk shed": m.bld_hl_tag_shed,
+  history: m.bld_hl_tag_history,
+  "this lot": m.bld_hl_tag_lot,
+  "public housing": m.bld_hl_tag_public,
+  ownership: m.bld_hl_tag_ownership,
+  "old records": m.bld_hl_tag_old,
+  evictions: m.bld_hl_tag_evict,
+  pests: m.bld_hl_tag_pests,
+  "next door": m.bld_hl_tag_next,
+  flood: m.bld_hl_tag_flood,
+  school: m.bld_hl_tag_school,
+  record: m.bld_hl_tag_record,
+  owner: m.bld_hl_tag_owner,
+  sun: m.bld_hl_tag_sun,
+  trains: m.bld_hl_tag_trains,
+  subway: m.bld_hl_tag_subway,
+  commute: m.bld_hl_tag_commute,
+  "late nights": m.bld_hl_tag_late,
+};
+const tagWord = (tag: string) => TAG_WORD[tag]?.() ?? tag;
+
 /** Walking minutes at 80 m a minute, straight-line distance stretched by a quarter for streets. */
 export const walkMin = (m: number) => Math.max(1, Math.round((m * 1.25) / 80));
 
@@ -146,7 +179,7 @@ export function HomeReport({
                 {i + 1}
               </span>
               <div {...stylex.props(s.body)}>
-                <span {...stylex.props(s.tag, TAG[h.tone])}>{h.tag}</span>
+                <span {...stylex.props(s.tag, TAG[h.tone])}>{tagWord(h.tag)}</span>
                 {h.routes?.length ? (
                   <>
                     {" "}
@@ -267,7 +300,7 @@ export function HeadlineList({ items }: { items: Headline[] }) {
       {items.map((h) => (
         <li key={h.key + h.title} {...stylex.props(s.item, s.itemFlat)}>
           <div {...stylex.props(s.body)}>
-            <span {...stylex.props(s.tag, TAG[h.tone])}>{h.tag}</span>
+            <span {...stylex.props(s.tag, TAG[h.tone])}>{tagWord(h.tag)}</span>
             {h.routes?.length ? (
               <>
                 {" "}

@@ -5,25 +5,24 @@
 import { count } from "@bludhaven/schema/format";
 import { hourName, NIGHT_WAIT_LONG, routeLabel, STEP_FREE_EXTRA_MIN, theLines, walkMinutes, type SubwayFacts } from "../../lib/subway";
 import type { Headline } from "./headlines";
+import { m } from "../../paraglide/messages.js";
+import { getLocale } from "../../lib/i18n";
+import { monthLong } from "./format";
+import { monthIndex } from "@bludhaven/schema/building";
+import { listOf } from "./i18n";
 
-const MON = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
-const monthYear = (iso: string) => `${MON[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
+const monthYear = (iso: string) => monthLong(monthIndex(Number(iso.slice(0, 4)), Number(iso.slice(5, 7))));
+/** "the A and C" in English; "las líneas A y C" where a language names the line before its letter. */
+function lineWords(rs: string[]) {
+  if (getLocale() === "en") return theLines(rs);
+  const u = [...new Set(rs.map(routeLabel))];
+  if (!u.length) return "";
+  return u.length === 1 ? m.bld_hl_line_one({ line: u[0]! }) : m.bld_hl_line_many({ lines: listOf(u) });
+}
+/** An hour of the day: "8 am", "noon". */
+const hourWord = (h: number) => (h === 0 ? m.bld_hl_hour_midnight() : h === 12 ? m.bld_hl_hour_noon() : hourName(h));
 const tens = (v: number) => (v >= 100 ? Math.round(v / 10) * 10 : v);
-const mins = (m: number) => `${walkMinutes(m)}-minute walk`;
-const lines = (r: string) => theLines(r.split(" ").filter(Boolean));
+const lines = (r: string) => lineWords(r.split(" ").filter(Boolean));
 /** A stairs-only station is news only when the nearest step-free one is this far a walk... */
 export const STEP_FREE_FAR_MIN = 8;
 export { STEP_FREE_EXTRA_MIN };
@@ -41,18 +40,20 @@ export function subwayCandidates(bbl: string, f: SubwayFacts): Headline[] {
   if (f.track && f.track.trains > 0) {
     const t = f.track;
     const raised = t.structure === "Elevated" || t.structure === "Viaduct";
-    const m = Math.max(10, Math.round(t.m / 10) * 10);
+    const dist = Math.max(10, Math.round(t.m / 10) * 10);
     out.push({
       key: "subway-track",
       routes: t.routes,
       tone: "worse",
       tag: "trains",
-      title: raised
-        ? `An elevated train runs about ${count(m)} m from this building.`
-        : `Subway trains run in the open about ${count(m)} m from this building.`,
-      body: `About ${count(tens(t.trains))} trains pass on a weekday on ${theLines(t.routes)}${t.night ? `, ${count(tens(t.night))} of them between 11 pm and 6 am` : ""}, by the MTA's schedule.`,
+      title: (raised ? m.bld_hl_track_raised : m.bld_hl_track_open)({ m: count(dist) }),
+      body: (t.night ? m.bld_hl_track_body_night : m.bld_hl_track_body)({
+        trains: count(tens(t.trains)),
+        lines: lineWords(t.routes),
+        night: count(tens(t.night ?? 0)),
+      }),
       href,
-      go: "See the trains and stations",
+      go: m.bld_hl_go_trains(),
       score: t.m <= 60 ? 70 : t.m <= 100 ? 63 : 56,
     });
   }
@@ -69,27 +70,31 @@ export function subwayCandidates(bbl: string, f: SubwayFacts): Headline[] {
       routes: home.r.split(" ").filter(Boolean),
       tone: "worse",
       tag: "subway",
-      title: `${home.n}, the nearest station, has no elevator; the nearest that does is a ${mins(f.stepFree.m)}.`,
-      body: `It's stairs only, which matters with a stroller, a suitcase or a bad knee. The nearest step-free station is ${f.stepFree.c.n} (${lines(f.stepFree.c.r)})${f.stepFree.c.ada === 2 ? ", though only some of its platforms are" : ""}.`,
+      title: m.bld_hl_stairs_title({ station: home.n, min: walkMinutes(f.stepFree.m) }),
+      body: `${m.bld_hl_stairs_only()} ${(f.stepFree.c.ada === 2 ? m.bld_hl_step_free_some : m.bld_hl_step_free)({ name: f.stepFree.c.n, lines: lines(f.stepFree.c.r) })}`,
       href,
-      go: "See the stations near here",
+      go: m.bld_hl_go_stations(),
       score: 50,
     });
   } else if (home.el && home.el.worst < ELEVATOR_OUT) {
     const days = Math.round((1 - home.el.worst) * 365);
-    const one = home.el.n === 1 ? "The elevator" : `One of the ${count(home.el.n)} elevators`;
+    const one = home.el.n === 1;
     out.push({
       key: "subway-elevator",
       routes: home.r.split(" ").filter(Boolean),
       tone: "worse",
       tag: "subway",
-      title:
-        days >= 355
-          ? `${one} at ${home.n} has been out of service all year.`
-          : `${one} at ${home.n} was out of service about ${count(days)} days in the last year.`,
-      body: `By the MTA's own count, through ${monthYear(`${f.asOf.elevators}-01`)}${f.elevatorAvail ? `; across the system elevators work about ${Math.round(f.elevatorAvail * 100)}% of the time` : ""}.`,
+      title: (days >= 355 ? (one ? m.bld_hl_el_one_year : m.bld_hl_el_many_year) : one ? m.bld_hl_el_one_days : m.bld_hl_el_many_days)({
+        station: home.n,
+        n: count(home.el.n),
+        days: count(days),
+      }),
+      body: (f.elevatorAvail ? m.bld_hl_el_body_avail : m.bld_hl_el_body)({
+        month: monthYear(`${f.asOf.elevators}-01`),
+        pct: Math.round((f.elevatorAvail ?? 0) * 100),
+      }),
       href,
-      go: "See the station's elevators",
+      go: m.bld_hl_go_elevators(),
       score: 52,
     });
   }
@@ -100,17 +105,18 @@ export function subwayCandidates(bbl: string, f: SubwayFacts): Headline[] {
     const { d, rank, of, route } = best;
     const name = routeLabel(route);
     // One number a commuter feels, not waiting and riding split apart (review, Nov 30).
-    const per = `about ${fmt1(d.apt + d.att)} minutes to each rush-hour trip`;
+    const x = fmt1(d.apt + d.att);
+    const month = monthYear(`${f.asOf.delays}-01`);
     if (rank <= Math.ceil(of / 3))
       out.push({
         key: "subway-delays",
         routes: [route],
         tone: "worse",
         tag: "commute",
-        title: `Delays on the ${name} cost a weekday commuter about ${count(Math.round(d.hours))} hours a year.`,
-        body: `Late trains add ${per}, the ${rank === 1 ? "most" : `${ordinal(rank)} most`} of ${count(of)} lines, over the year to ${monthYear(`${f.asOf.delays}-01`)}.`,
+        title: m.bld_hl_delay_worse({ line: name, h: count(Math.round(d.hours)) }),
+        body: (rank === 1 ? m.bld_hl_delay_most : m.bld_hl_delay_rank)({ x, ord: ordinal(rank), of: count(of), month }),
         href,
-        go: "See each line's delays",
+        go: m.bld_hl_go_delays(),
         score: 46 + Math.max(0, Math.ceil(of / 3) - rank),
       });
     else if (rank > of - Math.ceil(of / 4))
@@ -119,10 +125,14 @@ export function subwayCandidates(bbl: string, f: SubwayFacts): Headline[] {
         routes: [route],
         tone: "better",
         tag: "commute",
-        title: `The ${name} is one of the most reliable lines: delays cost a commuter about ${count(Math.max(1, Math.round(d.hours)))} hours a year.`,
-        body: `Late trains add only ${per}. ${rank === of ? `No other line of the ${count(of)} does better` : `Only ${count(of - rank)} of ${count(of)} lines do better`}, over the year to ${monthYear(`${f.asOf.delays}-01`)}.`,
+        title: m.bld_hl_delay_better({ line: name, h: count(Math.max(1, Math.round(d.hours))) }),
+        body: `${m.bld_hl_delay_only({ x })} ${
+          rank === of
+            ? m.bld_hl_delay_best({ of: count(of), month })
+            : m.bld_hl_delay_fewer({ count: of - rank, n: count(of - rank), of: count(of), month })
+        }`,
         href,
-        go: "See each line's delays",
+        go: m.bld_hl_go_delays(),
         score: 40,
       });
   }
@@ -131,17 +141,17 @@ export function subwayCandidates(bbl: string, f: SubwayFacts): Headline[] {
   // 20 minutes), or when a station within a walk has trains half again as often.
   const nw = home.late > 0 ? home.nw : undefined;
   const alt = f.nightAlt?.c.nw != null ? { ...f.nightAlt, nw: f.nightAlt.c.nw } : null;
-  const altLine = alt ? `${alt.c.n} (${lines(alt.c.lr || alt.c.r)}) is a ${mins(alt.m)}.` : "";
+  const altLine = alt ? m.bld_hl_late_alt_walk({ name: alt.c.n, lines: lines(alt.c.lr || alt.c.r), min: walkMinutes(alt.m) }) : "";
   if (nw != null && nw >= NIGHT_WAIT_LONG)
     out.push({
       key: "subway-late",
       routes: (home.lr || home.r).split(" ").filter(Boolean),
       tone: "worse",
       tag: "late nights",
-      title: `After 1 am, trains at ${home.n} come only about every ${count(nw)} minutes.`,
-      body: `Each way, on a weeknight from 1 to 5 am, by the MTA's schedule.${alt ? ` ${alt.c.n} (${lines(alt.c.lr || alt.c.r)}), a ${mins(alt.m)}, has one about every ${count(alt.nw)}.` : ""}`,
+      title: m.bld_hl_late_title({ station: home.n, nw: count(nw) }),
+      body: `${m.bld_hl_late_each()}${alt ? ` ${m.bld_hl_late_alt({ name: alt.c.n, lines: lines(alt.c.lr || alt.c.r), min: walkMinutes(alt.m), nw: count(alt.nw) })}` : ""}`,
       href,
-      go: "See the stations near here",
+      go: m.bld_hl_go_stations(),
       score: 48,
     });
   else if (nw != null && alt)
@@ -150,10 +160,10 @@ export function subwayCandidates(bbl: string, f: SubwayFacts): Headline[] {
       routes: (home.lr || home.r).split(" ").filter(Boolean),
       tone: "worse",
       tag: "late nights",
-      title: `After 1 am, ${alt.c.n} has a train about every ${count(alt.nw)} minutes; ${home.n} only every ${count(nw)}.`,
-      body: `${altLine} Each way, on a weeknight from 1 to 5 am, by the MTA's schedule.`,
+      title: m.bld_hl_late_alt_title({ name: alt.c.n, anw: count(alt.nw), station: home.n, nw: count(nw) }),
+      body: `${altLine} ${m.bld_hl_late_each()}`,
       href,
-      go: "See the stations near here",
+      go: m.bld_hl_go_stations(),
       score: 42,
     });
 
@@ -165,10 +175,10 @@ export function subwayCandidates(bbl: string, f: SubwayFacts): Headline[] {
       routes: home.r.split(" ").filter(Boolean),
       tone: "typical",
       tag: "subway",
-      title: `${home.n} is one of the 20 busiest stations in the city.`,
-      body: `About ${count(tens(c.day))} people come in on a weekday, the most at ${hourName(c.peakHour)} (${count(tens(c.peak))} in that hour).`,
+      title: m.bld_hl_crowd_busy({ station: home.n }),
+      body: m.bld_hl_crowd_busy_body({ day: count(tens(c.day)), hour: hourWord(c.peakHour), peak: count(tens(c.peak)) }),
       href,
-      go: "See the station's busy hours",
+      go: m.bld_hl_go_busy(),
       score: 36,
     });
   else if (c && c.rank > c.of - 40)
@@ -177,14 +187,15 @@ export function subwayCandidates(bbl: string, f: SubwayFacts): Headline[] {
       routes: home.r.split(" ").filter(Boolean),
       tone: "better",
       tag: "subway",
-      title: `${home.n} is one of the quietest stations in the city.`,
-      body: `About ${count(tens(c.day))} people come in on a weekday; the busiest station sees ${count(tens(c.busiest))}.`,
+      title: m.bld_hl_crowd_quiet({ station: home.n }),
+      body: m.bld_hl_crowd_quiet_body({ day: count(tens(c.day)), busiest: count(tens(c.busiest)) }),
       href,
-      go: "See the station's busy hours",
+      go: m.bld_hl_go_busy(),
       score: 34,
     });
   return out;
 }
 
+/** "3rd" in English; "3.ª" in Spanish, where it says la línea. */
 const ordinal = (n: number) =>
-  `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
+  getLocale() === "es" ? `${n}.ª` : `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
