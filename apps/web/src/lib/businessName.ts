@@ -1,6 +1,7 @@
 // A business named in a search: its page when the name is one location, a line asking which one for
 // a chain named in full. Apart from the suggestion list's component, so the search router reads it
 // without loading any styles.
+import { m as msg } from "../paraglide/messages.js";
 import type { DatasetManifest } from "@bludhaven/schema";
 import { nameWords } from "@bludhaven/schema/businesses";
 import { businessTitle, searchBusinesses } from "./businessSearch";
@@ -72,7 +73,7 @@ export async function nameMatch(
     const branches = h.filter((x) => sameName(x.name) === key).slice(0, LISTED).map(({ id, name, sub }) => ({ id, label: sub ? `${businessTitle(name)}, ${sub.split(", ").map(businessTitle).join(", ")}` : businessTitle(name) }));
     const more = b.branches > branches.length;
     return {
-      which: `${businessTitle(b.name)} has ${b.branches} locations. ${more ? `The first ${branches.length} are listed; add a street or borough for the rest.` : "Which one?"}`,
+      which: more ? msg.tpl_biz_which_more({ name: businessTitle(b.name), n: String(b.branches), k: String(branches.length) }) : msg.tpl_biz_which({ name: businessTitle(b.name), n: String(b.branches) }),
       branches,
     };
   });
