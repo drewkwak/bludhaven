@@ -186,7 +186,7 @@
   "side_cam_card_note": "NYC DOT · imagen en tiempo real, cada 2 s. No se graba.",
   "side_cam_choose": "Elige una cámara",
   "side_cam_dialog": "Cámara de tráfico en {label}",
-  "side_cam_down": "NYC DOT no responde. Reintenta en un minuto.",
+  "side_cam_down": "NYC DOT no responde. Vuelve a intentarlo en un minuto.",
   "side_cam_every": "Todas las cámaras de tráfico en el mapa",
   "side_cam_here": "aquí",
   "side_cam_how": "Haz clic en un anillo para verla. Anillo tenue: cámara apagada.",
@@ -241,11 +241,11 @@
   "side_find_kind_data_change": "Un cambio en los registros",
   "side_find_kind_network": "Los edificios de un dueño",
   "side_find_lede_data": "{observed} en los seis meses desde {month}, frente a {expected} en los seis meses anteriores, en toda la ciudad.",
-  "side_find_lede_earlier_in": "{observed} registros en {month}, cuando la proporción anterior de {place} en el total de la ciudad daría alrededor de {expected}.",
-  "side_find_lede_earlier_months": "{observed} registros de {from} a {to}, cuando la proporción anterior de {place} en el total de la ciudad daría alrededor de {expected}.",
-  "side_find_lede_network": "{observed} registros en sus edificios en {year}; edificios similares habrían tenido alrededor de {expected}.",
-  "side_find_lede_usual_in": "{observed} registros en {month}, cuando la proporción habitual de {place} en el total de la ciudad daría alrededor de {expected}.",
-  "side_find_lede_usual_months": "{observed} registros de {from} a {to}, cuando la proporción habitual de {place} en el total de la ciudad daría alrededor de {expected}.",
+  "side_find_lede_earlier_in": "{observed} registros en {month}; según la proporción anterior de {place} en el total de la ciudad, serían unos {expected}.",
+  "side_find_lede_earlier_months": "{observed} registros de {from} a {to}; según la proporción anterior de {place} en el total de la ciudad, serían unos {expected}.",
+  "side_find_lede_network": "{observed} registros en sus edificios en {year}; edificios similares habrían tenido unos {expected}.",
+  "side_find_lede_usual_in": "{observed} registros en {month}; según la proporción habitual de {place} en el total de la ciudad, serían unos {expected}.",
+  "side_find_lede_usual_months": "{observed} registros de {from} a {to}; según la proporción habitual de {place} en el total de la ciudad, serían unos {expected}.",
   "side_find_method": "Cada lugar frente a su propia proporción pasada, así se anulan los altibajos de toda la ciudad. Tasa de falsos descubrimientos: {pct}%. Un hallazgo que deja de cumplirse se retira aquí con el motivo; no se borra.",
   "side_find_missing": "Este hallazgo no existe",
   "side_find_missing_body": "Puede que aún esté en revisión, o que el enlace esté mal.",
@@ -257,7 +257,7 @@
   "side_find_open_map": "Abrir en el mapa",
   "side_find_open_network": "Ver los edificios de la red",
   "side_find_peak_note": "{n} en {month}",
-  "side_find_range": "La razón está entre {lo} y {hi} nueve de cada diez veces.",
+  "side_find_range": "La relación está entre {lo} y {hi} nueve de cada diez veces.",
   "side_find_retired": "Retirados",
   "side_find_retired_tag": " · retirado",
   "side_find_seo_desc": "Patrones en los registros públicos de Nueva York que el análisis nocturno detectó y comprobó en otros meses, cada uno con lo que no muestra.",
@@ -309,7 +309,7 @@
   "side_guide_remove": "Quitar",
   "side_guide_remove_q": "Quitar {q}",
   "side_guide_sources": "Fuentes",
-  "side_guide_support": "Apoyo",
+  "side_guide_support": "Apoya el sitio",
   "side_guide_updated": "Actualizado",
   "side_help_address": "Dirección",
   "side_help_changing": "Cambiador de bebé",
@@ -347,7 +347,7 @@
   "side_money_how_paid": "Cómo se financia",
   "side_money_ins": "El seguro de inquilino cubre tus cosas si hay un incendio, un robo o una tubería rota, y muchos contratos lo piden.",
   "side_money_ins_fire": "El seguro de inquilino cubre tus cosas si hay un incendio, un robo o una tubería rota.",
-  "side_money_ins_flood": "El seguro de inquilino cubre incendios, robos y tuberías rotas. No cubre inundaciones; eso es otra póliza.",
+  "side_money_ins_flood": "El seguro de inquilino cubre incendios, robos y tuberías rotas. No cubre inundaciones; para eso hay una póliza aparte.",
   "side_money_keep_free": "para que el sitio siga gratis. ",
   "side_money_no_tracking": "Anuncios sin rastreo",
   "side_money_quote": "Pide una cotización a {name} →",
@@ -368,7 +368,7 @@
   "side_owner_chip_owner": "dueño",
   "side_owner_chip_person": "directivo, nombre oculto",
   "side_owner_data": "Datos",
-  "side_owner_data_note": "La agrupación es una inferencia a partir de registros públicos y puede fallar; nunca incluye casas de una o dos familias, cooperativas, condominios ni dueños públicos. Método: ADR 0013.",
+  "side_owner_data_note": "La agrupación es una inferencia a partir de registros públicos y puede tener errores; nunca incluye casas de una o dos familias, cooperativas, condominios ni dueños públicos. Método: ADR 0013.",
   "side_owner_head_deed": "Escritura",
   "side_owner_head_office": "Oficina",
   "side_owner_head_office_n": "Oficina {n}",
@@ -406,8 +406,8 @@
   "side_owner_largest_of_lots": "los {shown} más grandes de {total} lotes",
   "side_owner_lede": "{#b}{lots}{/b} lotes con {#b}{homes}{/b} viviendas.",
   "side_owner_lede_in": "{#b}{lots}{/b} lotes con {#b}{homes}{/b} viviendas en {where}.",
-  "side_owner_lede_in_names": "{#b}{lots}{/b} lotes con {#b}{homes}{/b} viviendas en {where}, a {#b}{names}{/b} nombres de dueño distintos.",
-  "side_owner_lede_names": "{#b}{lots}{/b} lotes con {#b}{homes}{/b} viviendas, a {#b}{names}{/b} nombres de dueño distintos.",
+  "side_owner_lede_in_names": "{#b}{lots}{/b} lotes con {#b}{homes}{/b} viviendas en {where}, bajo {#b}{names}{/b} nombres de dueño distintos.",
+  "side_owner_lede_names": "{#b}{lots}{/b} lotes con {#b}{homes}{/b} viviendas, bajo {#b}{names}{/b} nombres de dueño distintos.",
   "side_owner_link_addr": [
     {
       "declarations": [
@@ -512,8 +512,8 @@
   "side_owner_rebuilt": "Actualizado el {date}.",
   "side_owner_record": "Su historial",
   "side_owner_report": "Reportar un vínculo incorrecto",
-  "side_owner_rings_around": "Anillos: los {n} lotes de la red de dueños de {name}, según sus viviendas.",
-  "side_owner_rings_at": "Anillos: los {n} lotes de la red de dueños con sede en {name}, según sus viviendas.",
+  "side_owner_rings_around": "Anillos: los {n} lotes de la red de dueños en torno a {name}, con tamaño según sus viviendas.",
+  "side_owner_rings_at": "Anillos: los {n} lotes de la red de dueños con oficina en {name}, con tamaño según sus viviendas.",
   "side_owner_seo_desc": "Una red de dueños con {lots} lotes y {homes} viviendas en Nueva York, agrupada a partir de los registros de HPD.",
   "side_owner_seo_missing": "Esta red de dueños no existe",
   "side_owner_seo_missing_desc": "No hay ninguna red de dueños con este id en la versión actual.",
@@ -560,15 +560,15 @@
   ],
   "side_owner_th_homes": "Viviendas",
   "side_owner_th_lot": "Lote",
-  "side_owner_tie": "Los registros de la ciudad los vinculan: {linked}, según los registros de HPD.",
-  "side_owner_tie_deeds": "Los registros de la ciudad los vinculan: {linked}, según los registros de HPD y las escrituras de ACRIS.",
+  "side_owner_tie": "Los datos de la ciudad los vinculan: {linked}, según los registros de HPD.",
+  "side_owner_tie_deeds": "Los datos de la ciudad los vinculan: {linked}, según los registros de HPD y las escrituras de ACRIS.",
   "side_owner_trail": "Redes de dueños",
   "side_owner_unbuilt": "Las redes de dueños aún no están generadas",
   "side_owner_unbuilt_body": "Este servidor no tiene archivos de redes de dueños. Ejecuta bun pipeline owners:build y recarga.",
   "side_owner_unnamed": "Un grupo de dueños sin nombre",
   "side_owner_unreadable": "No se pudo leer esta red de dueños",
   "side_owner_where": "Dónde",
-  "side_owner_where_caption": "Cada anillo es un lote, de área según sus viviendas; en gris, todos los lotes de la ciudad. El norte queda arriba.",
+  "side_owner_where_caption": "Cada anillo es un lote, con tamaño según sus viviendas; en gris, todos los lotes de la ciudad. El norte está arriba.",
   "side_owner_worst": [
     {
       "declarations": [
@@ -585,21 +585,21 @@
         "homesPlural"
       ],
       "match": {
-        "violationsPlural=one, homesPlural=one": "Su peor edificio es {#a}{address}{/a}: {v} infracción en 3 años para {h} vivienda.",
-        "violationsPlural=one, homesPlural=*": "Su peor edificio es {#a}{address}{/a}: {v} infracción en 3 años para {h} viviendas.",
-        "violationsPlural=*, homesPlural=one": "Su peor edificio es {#a}{address}{/a}: {v} infracciones en 3 años para {h} vivienda.",
-        "violationsPlural=*, homesPlural=*": "Su peor edificio es {#a}{address}{/a}: {v} infracciones en 3 años para {h} viviendas."
+        "violationsPlural=one, homesPlural=one": "Su peor edificio es {#a}{address}{/a}: {v} infracción en 3 años, con {h} vivienda.",
+        "violationsPlural=one, homesPlural=*": "Su peor edificio es {#a}{address}{/a}: {v} infracción en 3 años, con {h} viviendas.",
+        "violationsPlural=*, homesPlural=one": "Su peor edificio es {#a}{address}{/a}: {v} infracciones en 3 años, con {h} vivienda.",
+        "violationsPlural=*, homesPlural=*": "Su peor edificio es {#a}{address}{/a}: {v} infracciones en 3 años, con {h} viviendas."
       }
     }
   ],
   "side_owner_worst_tag": "Peor historial · ",
   "side_show": "Mostrar",
-  "side_sub_all_early": "Todos llegan antes de que puedas llegar a pie ({walk} min).",
+  "side_sub_all_early": "Todos pasan antes de que llegues a pie ({walk} min).",
   "side_sub_am": "{h} a. m.",
   "side_sub_busiest": "Hora de más movimiento",
   "side_sub_caption": "Datos de la MTA. Elevadores hasta {elevators}. Retrasos (tiempo extra de espera y de viaje, para 500 viajes en hora pico al año) hasta {delays}. Pasajeros de {from} a {to}. Trenes según el horario de días laborables.",
   "side_sub_catch": "Si sales ahora, alcanzas el {train} ({time}).",
-  "side_sub_changes": "Cambios de servicio ahora",
+  "side_sub_changes": "Cambios en el servicio ahora",
   "side_sub_crowd_v": [
     {
       "declarations": [
@@ -614,7 +614,7 @@
         "rankPlural"
       ],
       "match": {
-        "rankPlural=*": "{hour}: entran {peak} personas. {day} en un día laborable; puesto {rank} de {of} estaciones por afluencia"
+        "rankPlural=*": "{hour}: entran {peak} personas. {day} por día laborable; puesto {rank} de {of} estaciones por afluencia"
       }
     }
   ],
@@ -676,7 +676,7 @@
   "side_sub_reading": "Buscando los próximos trenes…",
   "side_sub_see_map": "Ver la caminata y las líneas en el mapa del metro →",
   "side_sub_some_platforms": "{name} (algunos andenes)",
-  "side_sub_some_step_free": "Solo algunos andenes sin escalones",
+  "side_sub_some_step_free": "Sin escalones solo en algunos andenes",
   "side_sub_south": "Hacia el sur",
   "side_sub_stairs": "Solo escaleras",
   "side_sub_station": "Estación",
@@ -695,28 +695,28 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "Sin escalones. Su elevador funcionó el {pct}% del tiempo el último año",
-        "countPlural=*": "Sin escalones. Sus {n} elevadores funcionaron el {pct}% del tiempo el último año"
+        "countPlural=one": "Sin escalones. Su elevador funcionó el {pct}% del tiempo en el último año",
+        "countPlural=*": "Sin escalones. Sus {n} elevadores funcionaron el {pct}% del tiempo en el último año"
       }
     }
   ],
   "side_sub_tap_narrow": "Toca un punto sólido para ver los próximos trenes",
   "side_sub_tap_wide": "Toca un punto blanco sólido (una estación) para ver sus próximos trenes. Las líneas siguen las rutas de la MTA.",
   "side_sub_title": "Metro",
-  "side_sub_too_soon": "Llega antes de que puedas llegar a pie ({walk} min)",
-  "side_sub_track": "Trenes afuera",
-  "side_sub_track_elevated": "{#bullets/} Línea elevada a unos {m} m: {trains} trenes en un día laborable, {night} entre las 11 p. m. y las 6 a. m.",
-  "side_sub_track_open": "{#bullets/} Vía a cielo abierto a unos {m} m: {trains} trenes en un día laborable, {night} entre las 11 p. m. y las 6 a. m.",
+  "side_sub_too_soon": "Pasa antes de que llegues a pie ({walk} min)",
+  "side_sub_track": "Trenes al aire libre",
+  "side_sub_track_elevated": "{#bullets/} Línea elevada a unos {m} m: {trains} trenes por día laborable, {night} entre las 11 p. m. y las 6 a. m.",
+  "side_sub_track_open": "{#bullets/} Vía a cielo abierto a unos {m} m: {trains} trenes por día laborable, {night} entre las 11 p. m. y las 6 a. m.",
   "side_sub_walk_aside": "{n} min a pie",
-  "side_trip_ask": "¿Cuánto tardas al trabajo, o a donde sea?",
+  "side_trip_ask": "¿Cuánto tardas en llegar al trabajo o a otro lugar?",
   "side_trip_ask_work": "¿Dónde trabajas?",
   "side_trip_busy": "Calculando el viaje…",
   "side_trip_ferry": "Ferry de Staten Island hasta {to}, unos {n} min con la espera",
-  "side_trip_forget": "Olvidarlos",
+  "side_trip_forget": "Borrarlos",
   "side_trip_go": "Ir",
   "side_trip_label": "Viaje desde aquí",
   "side_trip_leave": ". Sal ahora y alcanzas el tren ({time})",
-  "side_trip_local": "El trabajo y los lugares recientes solo se guardan en este dispositivo.",
+  "side_trip_local": "Tu trabajo y tus lugares recientes solo se guardan en este dispositivo.",
   "side_trip_next": "{#bullet/} próximos en {station}:",
   "side_trip_none": "No encontramos \"{q}\". Prueba con una dirección o una estación.",
   "side_trip_once": "Escríbelo una vez. Se guarda en este dispositivo.",
