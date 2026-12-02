@@ -195,7 +195,7 @@ async function loadFacts(d: Duck) {
 async function writeLotWarehouse(d: Duck) {
   await mkdir(paths.warehouse("lots"), { recursive: true });
   const last = (await d.one<{ m: number | null }>(`SELECT max(m) m FROM ev`))?.m ?? 0;
-  await d.run(`COPY (SELECT bbl, substr(bbl, 1, 1) boro, u, y FROM lots WHERE coalesce(u, 0) >= 3) TO ${q(paths.warehouse("lots", "facts.parquet"))} (FORMAT parquet)`);
+  await d.run(`COPY (SELECT bbl, substr(bbl, 1, 1) boro, u, y, t FROM lots WHERE coalesce(u, 0) >= 3) TO ${q(paths.warehouse("lots", "facts.parquet"))} (FORMAT parquet)`);
   await d.run(`COPY (SELECT e.lane, e.bbl, e.m, e.c, sum(e.n)::BIGINT n FROM ev e JOIN lots l USING (bbl)
       WHERE coalesce(l.u, 0) >= 3 AND e.m >= ${last - 47} AND e.lane IN (${LOT_SCAN_LANES.map(q).join(",")}) GROUP BY ALL)
     TO ${q(paths.warehouse("lots", "events.parquet"))} (FORMAT parquet)`);
