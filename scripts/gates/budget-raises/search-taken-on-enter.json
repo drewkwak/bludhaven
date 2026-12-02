@@ -1,10 +1,33 @@
 {
   "reason": "Enter shows at once that a search was taken (lib/pending): the working line in the box and on the home guide's button, the Searching screen held for a beat and faded out when the answer is on screen, one new step label in each language, and the search code fetched when a box takes focus. About 1 KB on /, and under 0.6 KB on the pages that share the messages and the search box.",
   "routes": {
-    "/": { "js": 1.5, "total": 1.5 },
-    "/t/$geoid": { "js": 0.6, "total": 0.6 },
-    "/b/$bbl": { "js": 0.6, "total": 0.6 },
-    "/catalog": { "js": 0.6, "total": 0.6 },
-    "/compare": { "js": 0.6, "total": 0.6 }
+    "/": {
+      "js": 1.5,
+      "total": 1.5
+    },
+    "/t/$geoid": {
+      "js": 0.6,
+      "total": 0.6
+    },
+    "/b/$bbl": {
+      "js": 0.6,
+      "total": 0.6
+    },
+    "/catalog": {
+      "js": 0.6,
+      "total": 0.6
+    },
+    "/compare": {
+      "js": 0.6,
+      "total": 0.6
+    },
+    "/places": {
+      "js": 0.6,
+      "total": 0.6
+    },
+    "/o/$id": {
+      "js": 0.6,
+      "total": 0.6
+    }
   }
 }
