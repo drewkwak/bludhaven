@@ -10,6 +10,7 @@
 // component already handled, and links marked data-reload.
 import { extractLocaleFromUrl, deLocalizeUrl, getLocale } from "../paraglide/runtime.js";
 import { localHref } from "./i18n";
+import { pageLoad } from "./pageLoad";
 
 /** Paths the Worker serves as files or data, never as a page. */
 const NOT_PAGES = /^\/(?:api|pub|og|tiles|assets|_serverFn)\/|^\/[^?#]*\.[a-z0-9]+$/i;
@@ -17,7 +18,7 @@ const NOT_PAGES = /^\/(?:api|pub|og|tiles|assets|_serverFn)\/|^\/[^?#]*\.[a-z0-9
 /** What a router needs to offer for this: matching a path, opening one, and fetching one early. */
 export interface LinkRouter {
   getMatchedRoutes(pathname: string): readonly [unknown, unknown, { id: string } | undefined];
-  navigate(o: { href: string }): Promise<unknown>;
+  navigate(o: { href: string; replace?: boolean }): Promise<unknown>;
   preloadRoute(o: { href: string }): Promise<unknown>;
 }
 
@@ -57,8 +58,25 @@ const linkOf = (t: EventTarget | null): HTMLAnchorElement | null => {
 /** How long a pointer rests on a link before its page is fetched: a pass across a list fetches nothing. */
 const HOVER_MS = 80;
 
+/** The router the listeners were installed with, for pages opened from code (openPage). */
+let active: LinkRouter | null = null;
+
+/**
+ * Opens an app page from code, the way its link would: in place when the router can open it, else
+ * with a full load (lib/pageLoad). `path` is written without a language; the page's own is added.
+ */
+export function openPage(path: string, replace = false): void {
+  const href = active ? routeHref(localHref(path), new URL(location.href), active, getLocale()) : null;
+  if (!href || !active) {
+    pageLoad(path, replace);
+    return;
+  }
+  active.navigate({ href, replace }).catch(() => pageLoad(path, replace));
+}
+
 /** Installs the click and intent listeners on the document; returns a function that removes them. */
 export function instantLinks(router: LinkRouter): () => void {
+  active = router;
   const here = () => new URL(location.href);
   const target = (t: EventTarget | null) => {
     const a = linkOf(t);
@@ -103,6 +121,7 @@ export function instantLinks(router: LinkRouter): () => void {
   // Bubble phase, so a component's own onClick runs first and can still take the click.
   document.addEventListener("click", onClick);
   return () => {
+    if (active === router) active = null;
     clearTimeout(hover);
     document.removeEventListener("mouseover", onOver, opts);
     document.removeEventListener("mouseout", onOut, opts);

@@ -29,6 +29,7 @@ import { localHref } from "../../../../lib/i18n";
 import { m } from "../../../../paraglide/messages.js";
 import { listOf } from "../../i18n";
 import { sideWord } from "../../format";
+import { openPage } from "../../../../lib/instantLinks";
 
 export interface HologramProps {
   bbl: string;
@@ -426,7 +427,7 @@ export default function Hologram(p: HologramProps) {
     }
     else if (why === "click") {
       if (hit?.k === "plan") setCard(hit.i);
-      else if (hit?.k === "bldg" && !hit.target && hit.bbl) location.assign(localHref(`/b/${hit.bbl}`));
+      else if (hit?.k === "bldg" && !hit.target && hit.bbl) openPage(`/b/${hit.bbl}`);
       else setCard(null);
     }
   };
