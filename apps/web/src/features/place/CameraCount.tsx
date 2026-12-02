@@ -26,6 +26,9 @@ import {
 import type { Nav } from "../shell/Workspace";
 import { Answer, s } from "./Answer";
 import { localHref } from "../../lib/i18n";
+import { intlLocale } from "../../lib/i18n";
+import { m as msg } from "../../paraglide/messages.js";
+import { rich } from "../../lib/richMessage";
 
 /** Within this distance of an address: about five minutes' walk. */
 export const NEAR_M = 400;
@@ -94,11 +97,12 @@ export function CameraCount({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusKey]);
 
-  const kick = "Count · license-plate readers";
-  if (d === undefined) return <Answer label="License-plate readers" kick={kick} lede="Reading the map of readers…" />;
+  const kick = msg.pl_cam_kick();
+  const fmt = (x: number) => x.toLocaleString(intlLocale());
+  if (d === undefined) return <Answer label={msg.pl_cam_label()} kick={kick} lede={msg.pl_cam_loading()} />;
   if (d === null)
     return (
-      <Answer label="License-plate readers" kick={kick} lede="The license-plate reader map isn't published yet." />
+      <Answer label={msg.pl_cam_label()} kick={kick} lede={msg.pl_cam_missing()} />
     );
   const { set, where } = d;
   const colors = operatorColors(set.operators);
@@ -116,10 +120,10 @@ export function CameraCount({
   const n = by.reduce((a, b) => a + b, 0);
   const place =
     where.kind === "address"
-      ? `within ${NEAR_M} m of ${where.name}`
+      ? msg.pl_kind_near({ m: String(NEAR_M), spot: where.name })
       : where.kind === "city"
-        ? "in New York City"
-        : `in ${where.name}`;
+        ? msg.pl_cam_in_nyc()
+        : msg.pl_kind_in({ name: where.name });
   const top = where.kind === "city" && set.nta && places ? topNtas(set.nta, places) : [];
   // Who made them, where the rows are at hand: citywide and near an address. Places are counted by
   // operator only (the set's per-place counts), so a Flock count there says so.
@@ -127,54 +131,44 @@ export function CameraCount({
   const makers = rows ? makersOf(set, rows) : [];
   const flock = asksFlock(q);
   const nFlock = makers.find((m) => /flock/i.test(m.name))?.n ?? 0;
-  const wider = asksAllCameras(q)
-    ? " License-plate readers only, not other cameras."
-    : "";
-  const credit = (
-    <>
-      Volunteer-mapped (OpenStreetMap, DeFlock); incomplete, and the city publishes no list. Map data{" "}
+  const wider = asksAllCameras(q) ? msg.pl_cam_only() : "";
+  const credit = rich(msg.pl_cam_credit, {
+    data: (
       <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" {...stylex.props(s.link)}>
         {set.attribution}
       </a>
-      , {set.licence}, as of {set.as_of.openstreetmap}.
-    </>
-  );
+    ),
+    licence: set.licence,
+    date: set.as_of.openstreetmap,
+  });
   return (
     <Answer
-      label="License-plate readers"
-      kick={`${kick} · ${where.kind === "city" ? "New York City" : where.name}`}
+      label={msg.pl_cam_label()}
+      kick={`${kick} · ${where.kind === "city" ? msg.pl_cam_nyc() : where.name}`}
       headline={
-        flock && rows ? (
-          <>
-            {nFlock.toLocaleString("en-US")} Flock Safety {nFlock === 1 ? "camera" : "cameras"} mapped {place}
-          </>
-        ) : (
-          <>
-            {n.toLocaleString("en-US")} license-plate {n === 1 ? "reader" : "readers"} mapped {place}
-          </>
-        )
+        flock && rows
+          ? msg.pl_cam_flock({ count: nFlock, n: fmt(nFlock), place })
+          : msg.pl_cam_readers({ count: n, n: fmt(n), place })
       }
-      lede={
-        (flock && rows
-          ? `Of ${n.toLocaleString("en-US")} license-plate readers mapped ${place}: by operator and maker.`
-          : flock
-            ? `By operator.`
-            : n === 0
-              ? "None mapped here yet. That is not the same as none here."
-              : "By operator.") +
-        wider
-      }
+      lede={[
+        flock && rows
+          ? msg.pl_cam_of({ n: fmt(n), place })
+          : !flock && n === 0
+            ? msg.pl_cam_none()
+            : msg.pl_cam_by_operator(),
+        wider,
+      ].filter(Boolean).join(" ")}
       note={credit}
       next={
         ask
           ? [
               ...(where.kind !== "city"
-                ? [{ label: "Citywide", go: () => ask("how many license plate readers are in New York City") }]
+                ? [{ label: msg.pl_x_next_citywide(), go: () => ask("how many license plate readers are in New York City") }]
                 : []),
               ...(where.kind === "city" && top[0]
                 ? [
                     {
-                      label: `In ${top[0].name}`,
+                      label: msg.pl_cam_in({ name: top[0].name }),
                       go: () => ask(`how many license plate readers are in ${top[0]!.name}`),
                     },
                   ]
@@ -192,7 +186,7 @@ export function CameraCount({
                   <i aria-hidden="true" {...stylex.props(c.dot)} style={{ backgroundColor: colors[i] }} />
                   {o}
                 </span>
-                <span {...stylex.props(s.n, c.end)}>{by[i]!.toLocaleString("en-US")}</span>
+                <span {...stylex.props(s.n, c.end)}>{fmt(by[i]!)}</span>
               </li>
             ) : null,
           )}
@@ -200,12 +194,12 @@ export function CameraCount({
       ) : null}
       {makers.length ? (
         <>
-          <p {...stylex.props(s.kick, c.h)}>Made by</p>
+          <p {...stylex.props(s.kick, c.h)}>{msg.pl_cam_made_by()}</p>
           <ul {...stylex.props(s.rows)}>
             {makers.slice(0, SHOWN).map((m) => (
               <li key={m.name} {...stylex.props(s.row)} style={{ gridTemplateColumns: COLS }}>
                 <span {...stylex.props(flock && /flock/i.test(m.name) ? s.strong : c.op)}>{m.name}</span>
-                <span {...stylex.props(s.n, c.end)}>{m.n.toLocaleString("en-US")}</span>
+                <span {...stylex.props(s.n, c.end)}>{fmt(m.n)}</span>
               </li>
             ))}
           </ul>
@@ -213,16 +207,16 @@ export function CameraCount({
       ) : null}
       {near?.length ? (
         <>
-          <p {...stylex.props(s.kick, c.h)}>Nearest</p>
+          <p {...stylex.props(s.kick, c.h)}>{msg.pl_cam_nearest()}</p>
           <ul {...stylex.props(s.rows)}>
             {near.slice(0, SHOWN).map(({ row, m }) => (
               <li key={row[5]} {...stylex.props(s.row)} style={{ gridTemplateColumns: COLS }}>
                 <span {...stylex.props(s.who)}>
                   <a href={localHref(osmUrl(row[5]))} target="_blank" rel="noreferrer" {...stylex.props(s.link)}>
-                    {set.operators[row[3]]}, {set.makers[row[4]] ?? "maker not recorded"}
+                    {set.operators[row[3]]}, {set.makers[row[4]] ?? msg.pl_cam_no_maker()}
                   </a>
                   <span {...stylex.props(s.n)}>
-                    {row[2] == null ? "Way it faces not recorded" : `Faces ${compass(row[2])}`}
+                    {row[2] == null ? msg.pl_cam_no_facing() : msg.pl_cam_faces({ dir: compass(row[2]) })}
                   </span>
                 </span>
                 <span {...stylex.props(s.n, c.end)}>{Math.round(m)} m</span>
@@ -233,7 +227,7 @@ export function CameraCount({
       ) : null}
       {top.length ? (
         <>
-          <p {...stylex.props(s.kick, c.h)}>Most mapped</p>
+          <p {...stylex.props(s.kick, c.h)}>{msg.pl_cam_most()}</p>
           <ul {...stylex.props(s.rows)}>
             {top.map((t) => (
               <li key={t.id}>
@@ -244,7 +238,7 @@ export function CameraCount({
                   style={{ gridTemplateColumns: COLS }}
                 >
                   <span>{t.name}</span>
-                  <span {...stylex.props(s.n, c.end)}>{t.n.toLocaleString("en-US")}</span>
+                  <span {...stylex.props(s.n, c.end)}>{fmt(t.n)}</span>
                 </button>
               </li>
             ))}
@@ -259,7 +253,7 @@ function nameOf(kind: "tract" | "nta" | "zip" | "borough", id: string, places: P
   const first = id.split("+")[0]!;
   if (kind === "nta") return places?.nta[first]?.[0] ?? id;
   if (kind === "tract")
-    return places?.tract[first] ? `${places.tract[first]![0]}, ${places.tract[first]![2]}` : `tract ${id}`;
+    return places?.tract[first] ? `${places.tract[first]![0]}, ${places.tract[first]![2]}` : msg.pl_cam_tract({ id });
   if (kind === "borough") return places?.borough[first]?.[0] ?? id;
-  return `ZIP ${id}`;
+  return msg.pl_zip({ id });
 }

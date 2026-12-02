@@ -328,6 +328,59 @@
   "pl_bv_per100_peers": "Por cada 100 viviendas, aquí y en edificios de su tamaño",
   "pl_bv_question": "¿Es {here} buen edificio para rentar?",
   "pl_bv_records_aria": "Registros de este edificio en {years} años, frente a su manzana",
+  "pl_cam_by_operator": "Por operador.",
+  "pl_cam_credit": "Mapeados por voluntarios (OpenStreetMap, DeFlock); incompleto, y la ciudad no publica ninguna lista. Datos del mapa {data}, {licence}, al {date}.",
+  "pl_cam_faces": "Mira hacia el {dir}",
+  "pl_cam_flock": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input place",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} cámara de Flock Safety mapeada {place}",
+        "countPlural=*": "{n} cámaras de Flock Safety mapeadas {place}"
+      }
+    }
+  ],
+  "pl_cam_in": "En {name}",
+  "pl_cam_in_nyc": "en la ciudad de Nueva York",
+  "pl_cam_kick": "Conteo · lectores de placas",
+  "pl_cam_label": "Lectores de placas",
+  "pl_cam_loading": "Leyendo el mapa de lectores…",
+  "pl_cam_made_by": "Fabricante",
+  "pl_cam_missing": "El mapa de lectores de placas aún no está publicado.",
+  "pl_cam_most": "Con más mapeados",
+  "pl_cam_nearest": "Los más cercanos",
+  "pl_cam_no_facing": "Orientación no registrada",
+  "pl_cam_no_maker": "fabricante no registrado",
+  "pl_cam_none": "Aún no hay ninguno mapeado aquí. Eso no quiere decir que no haya ninguno.",
+  "pl_cam_nyc": "Ciudad de Nueva York",
+  "pl_cam_of": "De {n} lectores de placas mapeados {place}: por operador y fabricante.",
+  "pl_cam_only": "Solo lectores de placas, no otras cámaras.",
+  "pl_cam_readers": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input place",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} lector de placas mapeado {place}",
+        "countPlural=*": "{n} lectores de placas mapeados {place}"
+      }
+    }
+  ],
+  "pl_cam_tract": "sector censal {id}",
   "pl_cat_apart": "Aparte: {list}, más de {ratio} veces la tasa de cualquier otro {one}, lo que apunta a reportes repetidos desde un mismo punto más que a un problema más amplio.",
   "pl_cat_apart_item": "{name} ({rate} por cada 1,000 residentes, {n} en total)",
   "pl_cat_cap_nta": "Barrios",
@@ -393,6 +446,25 @@
   "pl_change_note": "Los conteos son registros: un aumento puede ser que se reporta más, no que pasa más. Se dejan fuera los datos que empiezan a mitad del período.",
   "pl_change_rent": "Renta",
   "pl_change_rent_capped": "{a} → {b}+ (tope del censo)",
+  "pl_cmp_clear": "Borrar",
+  "pl_cmp_district_higher": "El distrito de {name} está {gap} más alto, más allá del margen de error combinado.",
+  "pl_cmp_district_lower": "El distrito de {name} está {gap} más bajo, más allá del margen de error combinado.",
+  "pl_cmp_district_title": "Renta de quienes se mudaron en los últimos dos años, por distrito comunitario, {year}",
+  "pl_cmp_higher": "{name} está {gap} más alto, más allá del margen de error combinado.",
+  "pl_cmp_iv_moe": "{name} {v}, más o menos {m}",
+  "pl_cmp_lower": "{name} está {gap} más bajo, más allá del margen de error combinado.",
+  "pl_cmp_note": "La renta es la mediana de la ACS de 5 años; la línea es su margen de error del 90%, y un punto hueco con línea discontinua es un cambio dentro de su margen. Una diferencia menor que los dos márgenes combinados no es una diferencia clara.",
+  "pl_cmp_note_records": "Los registros son el último año completo de cada base de datos en esa zona, por cada 1,000 viviendas (registros de vivienda) o residentes (el resto), para que un lugar más grande no se vea peor por su tamaño; una barra marca el más alto de la fila.",
+  "pl_cmp_note_zip": "Para los códigos postales, los datos por sector censal se suman en los sectores cuyo centro está en el código postal.",
+  "pl_cmp_per_homes": "{year} · por cada 1,000 viviendas",
+  "pl_cmp_per_residents": "{year} · por cada 1,000 residentes",
+  "pl_cmp_pts": "{n} pts",
+  "pl_cmp_records": "{n} registros",
+  "pl_cmp_same_district": "Las dos están en el mismo distrito comunitario, la zona más pequeña que cubren las cifras sin tope.",
+  "pl_cmp_tip": "Haz Mayús+clic en otra zona para agregarla, o en una comparada para quitarla.",
+  "pl_cmp_title": "Comparar",
+  "pl_cmp_unclear": "No hay una diferencia clara: la brecha es menor que los dos márgenes de error combinados.",
+  "pl_cmp_unclear_district": "No hay una diferencia clara: está dentro del margen de error.",
   "pl_col_block": "Manzana",
   "pl_col_city": "Ciudad",
   "pl_col_here": "Aquí",

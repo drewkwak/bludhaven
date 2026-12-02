@@ -328,6 +328,59 @@
   "pl_bv_per100_peers": "Per 100 homes, here and in buildings its size",
   "pl_bv_question": "Is {here} a good building to rent in?",
   "pl_bv_records_aria": "This building's records over {years} years, against its block",
+  "pl_cam_by_operator": "By operator.",
+  "pl_cam_credit": "Volunteer-mapped (OpenStreetMap, DeFlock); incomplete, and the city publishes no list. Map data {data}, {licence}, as of {date}.",
+  "pl_cam_faces": "Faces {dir}",
+  "pl_cam_flock": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input place",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} Flock Safety camera mapped {place}",
+        "countPlural=*": "{n} Flock Safety cameras mapped {place}"
+      }
+    }
+  ],
+  "pl_cam_in": "In {name}",
+  "pl_cam_in_nyc": "in New York City",
+  "pl_cam_kick": "Count · license-plate readers",
+  "pl_cam_label": "License-plate readers",
+  "pl_cam_loading": "Reading the map of readers…",
+  "pl_cam_made_by": "Made by",
+  "pl_cam_missing": "The license-plate reader map isn't published yet.",
+  "pl_cam_most": "Most mapped",
+  "pl_cam_nearest": "Nearest",
+  "pl_cam_no_facing": "Way it faces not recorded",
+  "pl_cam_no_maker": "maker not recorded",
+  "pl_cam_none": "None mapped here yet. That is not the same as none here.",
+  "pl_cam_nyc": "New York City",
+  "pl_cam_of": "Of {n} license-plate readers mapped {place}: by operator and maker.",
+  "pl_cam_only": "License-plate readers only, not other cameras.",
+  "pl_cam_readers": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input place",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} license-plate reader mapped {place}",
+        "countPlural=*": "{n} license-plate readers mapped {place}"
+      }
+    }
+  ],
+  "pl_cam_tract": "tract {id}",
   "pl_cat_apart": "Set apart: {list}, more than {ratio} times any other {one}'s rate, which points to repeat reports from one spot rather than a wider problem.",
   "pl_cat_apart_item": "{name} ({rate} per 1,000 residents, {n} in all)",
   "pl_cat_cap_nta": "Neighborhoods",
@@ -393,6 +446,25 @@
   "pl_change_note": "Counts are records: a rise can be more reporting, not more of the thing. Datasets starting mid-span are left out.",
   "pl_change_rent": "Rent",
   "pl_change_rent_capped": "{a} → {b}+ (census cap)",
+  "pl_cmp_clear": "Clear",
+  "pl_cmp_district_higher": "{name}'s district is {gap} higher, beyond the combined margin of error.",
+  "pl_cmp_district_lower": "{name}'s district is {gap} lower, beyond the combined margin of error.",
+  "pl_cmp_district_title": "Rent for renters who moved in within two years, by community district, {year}",
+  "pl_cmp_higher": "{name} is {gap} higher, beyond the combined margin of error.",
+  "pl_cmp_iv_moe": "{name} {v} plus or minus {m}",
+  "pl_cmp_lower": "{name} is {gap} lower, beyond the combined margin of error.",
+  "pl_cmp_note": "Rent is the ACS 5-year median; the whisker is its 90% margin of error, and a hollow dot with a dashed whisker is a change within its margin. A difference smaller than the two margins combined is no clear difference.",
+  "pl_cmp_note_records": "Records are each dataset's latest full year in that area, per 1,000 homes (housing records) or residents (the rest), so a bigger place doesn't look worse for its size; a bar marks the highest in the row.",
+  "pl_cmp_note_zip": "For ZIPs, tract datasets are summed over the tracts whose center is in the ZIP.",
+  "pl_cmp_per_homes": "{year} · per 1,000 homes",
+  "pl_cmp_per_residents": "{year} · per 1,000 residents",
+  "pl_cmp_pts": "{n} pts",
+  "pl_cmp_records": "{n} records",
+  "pl_cmp_same_district": "Both are in the same community district, the finest area the uncapped figures cover.",
+  "pl_cmp_tip": "Shift-click another area to add it, or a compared one to take it out.",
+  "pl_cmp_title": "Compare",
+  "pl_cmp_unclear": "No clear difference: the gap is smaller than the two margins of error combined.",
+  "pl_cmp_unclear_district": "No clear difference: within the margin of error.",
   "pl_col_block": "Block",
   "pl_col_city": "City",
   "pl_col_here": "Here",
