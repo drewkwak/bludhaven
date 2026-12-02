@@ -371,6 +371,10 @@
   "pl_col_block": "Block",
   "pl_col_city": "City",
   "pl_col_here": "Here",
+  "pl_ctrend_no_estimate": "no estimate",
+  "pl_ctrend_note": "Bands: 90% margin; overlap means no clear difference. Hollow dot or +: at the census cap.",
+  "pl_ctrend_title": "Median rent over time",
+  "pl_ctrend_year": "Year of the comparison",
   "pl_env_air": "Air",
   "pl_env_air_beside": "{other} beside it.",
   "pl_env_air_choose": "Choose a district to select its neighborhoods.",
@@ -397,6 +401,67 @@
   "pl_env_next_hvi": "Heat risk",
   "pl_env_next_no2": "Nitrogen dioxide",
   "pl_env_next_pm25": "Fine particles",
+  "pl_fact_last_sell": "What did {here} last sell for?",
+  "pl_fact_month_sales": "{n} sales that month",
+  "pl_fact_no_owner": "The city's tax records list no owner for {where}.",
+  "pl_fact_no_price": "{where} last changed hands in {month}, with no price recorded.",
+  "pl_fact_no_price_last": "{where} last changed hands in {month}, with no price recorded; the last price on record is {price}, in {when}.",
+  "pl_fact_no_price_short": "no price",
+  "pl_fact_no_sale": "No sale of the whole of {where} with a price is on record.",
+  "pl_fact_no_sale_parts": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input where",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "No sale of the whole of {where} with a price is on record; the deed on file looks like a part of it or a transfer.",
+        "countPlural=*": "No sale of the whole of {where} with a price is on record; the {n} deeds on file look like a part of it or a transfer."
+      }
+    }
+  ],
+  "pl_fact_not_listed": "The city's records don't list {here}.",
+  "pl_fact_owned": "{where} is owned by {owner}.",
+  "pl_fact_owned_network": "{where} is owned by {owner}, part of a landlord network the city's registrations tie together, {network}.",
+  "pl_fact_owner_kick": "Owner · {where} · PLUTO owner of record",
+  "pl_fact_owner_label": "Who owns it",
+  "pl_fact_owner_lede": "Owner of record is the tax-lot name, often a single-building LLC. Networks link LLCs by shared addresses or officers in HPD registrations.",
+  "pl_fact_owner_note": "Owner from PLUTO; networks from HPD registrations. No personal names. Links can be wrong; see the network page.",
+  "pl_fact_owner_page": "The owner on the building page",
+  "pl_fact_part": "part of the lot or a transfer",
+  "pl_fact_parts": [
+    {
+      "declarations": [
+        "input count",
+        "input homes",
+        "input n",
+        "input under",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "One deed below came in under {under} a home on a lot with {homes} homes, so it is most likely a part of the lot or a transfer, not the building selling.",
+        "countPlural=*": "{n} deeds below came in under {under} a home on a lot with {homes} homes, so they are most likely a part of the lot or a transfer, not the building selling."
+      }
+    }
+  ],
+  "pl_fact_sale_kick": "Sales · {where} · Department of Finance deeds",
+  "pl_fact_sale_label": "Last sale",
+  "pl_fact_sale_note": "Recorded deeds over $10,000. Multi-lot sales show the full price on each lot.",
+  "pl_fact_sale_page": "Sales on the building page",
+  "pl_fact_sales_aria": "Sales on record, newest first",
+  "pl_fact_sales_on_record": "{n} sales are on record; the latest are below.",
+  "pl_fact_small": "{where} is a one- or two-family home, so its owner, usually a person, isn't shown.",
+  "pl_fact_sold": "{where} last sold in {month} for {price}.",
+  "pl_fact_sold_many": "{where} last sold in {month} for {price}, across {n} sales that month.",
+  "pl_fact_who_owns": "Who owns {here}?",
   "pl_gent_col_build": "Building /1k",
   "pl_gent_col_rent": "Real rent",
   "pl_gent_col_sales": "Sale prices",
@@ -616,6 +681,85 @@
   "pl_lane_total_fewer": "{n} {what} at {here} since {first}, {rate} per 100 homes, fewer per home than the rest of the block; the latest in {month}.",
   "pl_lane_total_rate": "{n} {what} at {here} since {first}, {rate} per 100 homes; the latest in {month}.",
   "pl_lane_total_times": "{n} {what} at {here} since {first}, {rate} per 100 homes, {times} times the rest of the block per home; the latest in {month}.",
+  "pl_ll_dobviol": "DOB violations",
+  "pl_ll_ecb": "ECB violations",
+  "pl_ll_evict": "Executed evictions",
+  "pl_ll_headline": "{name} has the most {unit} per home of any large landlord: {rate} per 100 homes.",
+  "pl_ll_headline_home": "{name} has the most {unit} per home of any large landlord: {rate} per 100 homes, about {home} a home.",
+  "pl_ll_higher_than": "Higher than {pct}% of landlord networks with {n} or more homes. The typical one has {median} per 100 homes.",
+  "pl_ll_hpdcomp": "HPD complaints from tenants",
+  "pl_ll_hpdcomp_short": "HPD complaints",
+  "pl_ll_hpdviol": "HPD housing code violations",
+  "pl_ll_its_page": "its page",
+  "pl_ll_kick": "Rank · landlord networks · per 100 homes",
+  "pl_ll_kick_period": "Rank · landlord networks · per 100 homes · {from} to {to}",
+  "pl_ll_label": "Landlords ranked",
+  "pl_ll_lede": "{title} per 100 homes, for owner networks with {n}+ homes, linked via HPD filings. Notch: median.",
+  "pl_ll_litig": "Housing court cases brought by tenants or HPD",
+  "pl_ll_litig_short": "Housing court cases",
+  "pl_ll_loading": "Reading the landlords index…",
+  "pl_ll_missing": "The landlords index isn't published yet.",
+  "pl_ll_no_record": "This network has no record in the landlords index.",
+  "pl_ll_not_ranked": "Networks with fewer than {n} homes are not ranked: a few buildings can't show a pattern.",
+  "pl_ll_note": "Records, not findings of fault: cases are filed, not decided. Per-home rate adjusts for size.",
+  "pl_ll_number": "It is number {rank} of all of them.",
+  "pl_ll_per100": "{title} per 100 homes",
+  "pl_ll_rail": "{rate} {unit} per 100 homes",
+  "pl_ll_row": [
+    {
+      "declarations": [
+        "input count",
+        "input buildings",
+        "input homes",
+        "input n",
+        "input unit",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} {unit} · {homes} homes in {buildings} building",
+        "countPlural=*": "{n} {unit} · {homes} homes in {buildings} buildings"
+      }
+    }
+  ],
+  "pl_ll_stand_better": "{name} is better than most large landlords on {unit}.",
+  "pl_ll_stand_rail": "{rate} per 100 homes, higher than {pct}% of networks",
+  "pl_ll_stand_typical": "{name} is about typical for large landlords on {unit}.",
+  "pl_ll_stand_worse": "{name} is worse than most large landlords on {unit}.",
+  "pl_ll_stand_worst": "{name} is among the worst tenth of large landlords on {unit}.",
+  "pl_ll_standing": "Landlord standing",
+  "pl_ll_standing_kick": "Profile · this building's landlord",
+  "pl_ll_standing_lede": [
+    {
+      "declarations": [
+        "input count",
+        "input from",
+        "input homes",
+        "input lots",
+        "input title",
+        "input to",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{homes} homes in {lots} building. {title}, {from} to {to}:",
+        "countPlural=*": "{homes} homes in {lots} buildings. {title}, {from} to {to}:"
+      }
+    }
+  ],
+  "pl_ll_standing_note": "A network joins buildings by shared owner names, business addresses or registration contacts on HPD filings; a link can be wrong, and {page} shows the evidence. Counts are public records, not findings of fault.",
+  "pl_ll_this": "This landlord",
+  "pl_ll_unit_cases": "cases",
+  "pl_ll_unit_complaints": "complaints",
+  "pl_ll_unit_evictions": "evictions",
+  "pl_ll_unit_violations": "violations",
+  "pl_ll_worst": "Its worst buildings, per 100 homes",
+  "pl_ll_worst_of": "Its worst buildings, per 100 homes · of its {n} largest",
+  "pl_ll_worst_row": "{n} {unit} · {homes} homes",
   "pl_lot": "lot {bbl}",
   "pl_lot_missing": "The building records for this lot aren't published yet.",
   "pl_lot_title": "Lot {bbl}",

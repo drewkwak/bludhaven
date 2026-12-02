@@ -16,6 +16,7 @@ import { sales } from "../dossier/card";
 import { monthLong, prettyOwner } from "../dossier/format";
 import { Answer, s } from "./Answer";
 import { localHref } from "../../lib/i18n";
+import { m as msg } from "../../paraglide/messages.js";
 
 export type LotFactKind = "owner" | "sale";
 const BORO = ["", "Manhattan", "Bronx", "Brooklyn", "Queens", "Staten Island"];
@@ -49,7 +50,7 @@ export function LotFact({
     return { lot, network };
   }, [bbl, kind]).data;
   const typed = addressesIn(q, 1)[0] ?? namedBuilding(q);
-  const here = typed ? addressWords(typed) : d?.lot.a ? addressWords(d.lot.a) : `lot ${formatBbl(bbl)}`;
+  const here = typed ? addressWords(typed) : d?.lot.a ? addressWords(d.lot.a) : msg.pl_lot({ bbl: formatBbl(bbl) });
   const where = `${here}, ${BORO[+bbl[0]!] ?? "NYC"}`;
   const page = `/b/${bbl}${typed ? `?${new URLSearchParams({ a: typed })}` : ""}#${kind === "owner" ? "network" : "sales"}`;
   const lot = d?.lot;
@@ -58,39 +59,33 @@ export function LotFact({
     const owner = lot?.o ? prettyOwner(lot.o) : undefined;
     const headline =
       d === undefined ? (
-        `Who owns ${here}?`
+        msg.pl_fact_who_owns({ here })
       ) : !lot ? (
-        `The city's records don't list ${here}.`
+        msg.pl_fact_not_listed({ here })
       ) : owner ? (
-        <>
-          {where} is owned by {owner}
-          {d.network ? (
-            <>, part of a landlord network the city's registrations tie together, {prettyOwner(d.network.name)}</>
-          ) : null}
-          .
-        </>
+        d.network ? msg.pl_fact_owned_network({ where, owner, network: prettyOwner(d.network.name) }) : msg.pl_fact_owned({ where, owner })
       ) : lot.oh === "small" ? (
-        <>{where} is a one- or two-family home, so its owner, usually a person, isn't shown.</>
+        msg.pl_fact_small({ where })
       ) : (
-        <>The city's tax records list no owner for {where}.</>
+        msg.pl_fact_no_owner({ where })
       );
     return (
       <Answer
-        label="Who owns it"
-        kick={`Owner · ${where} · PLUTO owner of record`}
+        label={msg.pl_fact_owner_label()}
+        kick={msg.pl_fact_owner_kick({ where })}
         headline={headline}
         lede={
           owner
-            ? "Owner of record is the tax-lot name, often a single-building LLC. Networks link LLCs by shared addresses or officers in HPD registrations."
+            ? msg.pl_fact_owner_lede()
             : undefined
         }
-        note="Owner from PLUTO; networks from HPD registrations. No personal names. Links can be wrong; see the network page."
+        note={msg.pl_fact_owner_note()}
         next={[
-          { label: "The owner on the building page", go: () => window.location.assign(localHref(page)) },
+          { label: msg.pl_fact_owner_page(), go: () => window.location.assign(localHref(page)) },
           ...(ask && d?.network
             ? [
                 {
-                  label: "Does this landlord have a lot of violations?",
+                  label: msg.pl_next_landlord_violations(),
                   go: () => ask("does this landlord have a lot of violations"),
                 },
               ]
@@ -112,58 +107,46 @@ export function LotFact({
   const parts = sold.length - whole.length;
   const headline =
     d === undefined ? (
-      `What did ${here} last sell for?`
+      msg.pl_fact_last_sell({ here })
     ) : !lot ? (
-      `The city's records don't list ${here}.`
+      msg.pl_fact_not_listed({ here })
     ) : !last ? (
-      <>
-        No sale of the whole of {where} with a price is on record
-        {parts ? `; the ${parts === 1 ? "deed on file looks" : `${parts} deeds on file look`} like a part of it or a transfer` : ""}.
-      </>
+      parts ? msg.pl_fact_no_sale_parts({ count: parts, where, n: String(parts) }) : msg.pl_fact_no_sale({ where })
     ) : last.usd != null ? (
-      <>
-        {where} last sold in {monthLong(last.m)} for {usd(last.usd)}
-        {last.n > 1 ? `, across ${last.n} sales that month` : ""}.
-      </>
+      last.n > 1 ? msg.pl_fact_sold_many({ where, month: monthLong(last.m), price: usd(last.usd), n: String(last.n) }) : msg.pl_fact_sold({ where, month: monthLong(last.m), price: usd(last.usd) })
+    ) : priced ? (
+      msg.pl_fact_no_price_last({ where, month: monthLong(last.m), price: usd(priced.usd!), when: monthLong(priced.m) })
     ) : (
-      <>
-        {where} last changed hands in {monthLong(last.m)}, with no price recorded
-        {priced ? (
-          <>
-            ; the last price on record is {usd(priced.usd!)}, in {monthLong(priced.m)}
-          </>
-        ) : null}
-        .
-      </>
+      msg.pl_fact_no_price({ where, month: monthLong(last.m) })
     );
   return (
     <Answer
-      label="Last sale"
-      kick={`Sales · ${where} · Department of Finance deeds`}
+      label={msg.pl_fact_sale_label()}
+      kick={msg.pl_fact_sale_kick({ where })}
       headline={headline}
       lede={
         parts
-          ? `${parts === 1 ? "One deed" : `${count(parts)} deeds`} below came in under ${usd(PARTIAL_PER_HOME)} a home on a lot with ${count(homes)} homes, so ${parts === 1 ? "it is" : "they are"} most likely a part of the lot or a transfer, not the building selling.`
+          ? msg.pl_fact_parts({ count: parts, n: count(parts), under: usd(PARTIAL_PER_HOME), homes: count(homes) })
           : sold.length > 1
-            ? `${count(sold.length)} sales are on record; the latest are below.`
+            ? msg.pl_fact_sales_on_record({ n: count(sold.length) })
             : undefined
       }
-      note="Recorded deeds over $10,000. Multi-lot sales show the full price on each lot."
-      next={[{ label: "Sales on the building page", go: () => window.location.assign(localHref(page)) }]}
+      note={msg.pl_fact_sale_note()}
+      next={[{ label: msg.pl_fact_sale_page(), go: () => window.location.assign(localHref(page)) }]}
     >
       {sold.length ? (
-        <ol {...stylex.props(s.rows)} aria-label="Sales on record, newest first">
+        <ol {...stylex.props(s.rows)} aria-label={msg.pl_fact_sales_aria()}>
           {sold.slice(0, 5).map((x) => (
             <li key={x.m} {...stylex.props(s.row)} style={{ gridTemplateColumns: COLS }}>
               <span {...stylex.props(s.who)}>
                 <span {...stylex.props(s.name)}>{monthLong(x.m)}</span>
                 {partial(x) ? (
-                  <span {...stylex.props(s.sub, st.wrap)}>part of the lot or a transfer</span>
+                  <span {...stylex.props(s.sub, st.wrap)}>{msg.pl_fact_part()}</span>
                 ) : x.n > 1 ? (
-                  <span {...stylex.props(s.sub, st.wrap)}>{x.n} sales that month</span>
+                  <span {...stylex.props(s.sub, st.wrap)}>{msg.pl_fact_month_sales({ n: String(x.n) })}</span>
                 ) : null}
               </span>
-              <span {...stylex.props(s.val, s.strong)}>{x.usd != null ? usd(x.usd) : "no price"}</span>
+              <span {...stylex.props(s.val, s.strong)}>{x.usd != null ? usd(x.usd) : msg.pl_fact_no_price_short()}</span>
             </li>
           ))}
         </ol>

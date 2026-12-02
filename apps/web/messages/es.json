@@ -371,6 +371,10 @@
   "pl_col_block": "Manzana",
   "pl_col_city": "Ciudad",
   "pl_col_here": "Aquí",
+  "pl_ctrend_no_estimate": "sin estimado",
+  "pl_ctrend_note": "Bandas: margen del 90%; si se superponen, no hay una diferencia clara. Punto hueco o +: en el tope del censo.",
+  "pl_ctrend_title": "La renta mediana con el tiempo",
+  "pl_ctrend_year": "Año de la comparación",
   "pl_env_air": "Aire",
   "pl_env_air_beside": "Al lado, {other}.",
   "pl_env_air_choose": "Elige un distrito para seleccionar sus barrios.",
@@ -397,6 +401,67 @@
   "pl_env_next_hvi": "Riesgo por calor",
   "pl_env_next_no2": "Dióxido de nitrógeno",
   "pl_env_next_pm25": "Partículas finas",
+  "pl_fact_last_sell": "¿En cuánto se vendió {here} la última vez?",
+  "pl_fact_month_sales": "{n} ventas ese mes",
+  "pl_fact_no_owner": "Los registros de impuestos de la ciudad no indican dueño para {where}.",
+  "pl_fact_no_price": "{where} cambió de manos por última vez en {month}, sin precio registrado.",
+  "pl_fact_no_price_last": "{where} cambió de manos por última vez en {month}, sin precio registrado; el último precio registrado es {price}, en {when}.",
+  "pl_fact_no_price_short": "sin precio",
+  "pl_fact_no_sale": "No hay registro de una venta con precio de todo {where}.",
+  "pl_fact_no_sale_parts": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input where",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "No hay registro de una venta con precio de todo {where}; la escritura registrada parece ser de una parte o un traspaso.",
+        "countPlural=*": "No hay registro de una venta con precio de todo {where}; las {n} escrituras registradas parecen ser de una parte o traspasos."
+      }
+    }
+  ],
+  "pl_fact_not_listed": "Los registros de la ciudad no incluyen {here}.",
+  "pl_fact_owned": "El dueño de {where} es {owner}.",
+  "pl_fact_owned_network": "El dueño de {where} es {owner}, parte de una red de dueños que los registros de la ciudad vinculan: {network}.",
+  "pl_fact_owner_kick": "Dueño · {where} · dueño registrado en PLUTO",
+  "pl_fact_owner_label": "Quién es el dueño",
+  "pl_fact_owner_lede": "El dueño registrado es el nombre del lote fiscal, a menudo una LLC de un solo edificio. Las redes vinculan LLC que comparten direcciones o directivos en los registros de HPD.",
+  "pl_fact_owner_note": "Dueño según PLUTO; redes según los registros de HPD. Sin nombres de personas. Los vínculos pueden estar mal; mira la página de la red.",
+  "pl_fact_owner_page": "El dueño en la página del edificio",
+  "pl_fact_part": "parte del lote o un traspaso",
+  "pl_fact_parts": [
+    {
+      "declarations": [
+        "input count",
+        "input homes",
+        "input n",
+        "input under",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Una escritura de abajo quedó por debajo de {under} por vivienda en un lote con {homes} viviendas, así que lo más probable es que sea una parte del lote o un traspaso, no la venta del edificio.",
+        "countPlural=*": "{n} escrituras de abajo quedaron por debajo de {under} por vivienda en un lote con {homes} viviendas, así que lo más probable es que sean partes del lote o traspasos, no la venta del edificio."
+      }
+    }
+  ],
+  "pl_fact_sale_kick": "Ventas · {where} · escrituras del Departamento de Finanzas",
+  "pl_fact_sale_label": "Última venta",
+  "pl_fact_sale_note": "Escrituras registradas de más de $10,000. Las ventas de varios lotes muestran el precio total en cada lote.",
+  "pl_fact_sale_page": "Ventas en la página del edificio",
+  "pl_fact_sales_aria": "Ventas registradas, de la más reciente a la más antigua",
+  "pl_fact_sales_on_record": "Hay {n} ventas registradas; las más recientes están abajo.",
+  "pl_fact_small": "{where} es una casa de una o dos familias, así que no se muestra su dueño, que suele ser una persona.",
+  "pl_fact_sold": "{where} se vendió por última vez en {month} por {price}.",
+  "pl_fact_sold_many": "{where} se vendió por última vez en {month} por {price}, en {n} ventas ese mes.",
+  "pl_fact_who_owns": "¿Quién es el dueño de {here}?",
   "pl_gent_col_build": "Obras /1k",
   "pl_gent_col_rent": "Renta real",
   "pl_gent_col_sales": "Precios de venta",
@@ -616,6 +681,85 @@
   "pl_lane_total_fewer": "{n} {what} en {here} desde {first}, {rate} por cada 100 viviendas, menos por vivienda que el resto de la manzana; el más reciente, en {month}.",
   "pl_lane_total_rate": "{n} {what} en {here} desde {first}, {rate} por cada 100 viviendas; el más reciente, en {month}.",
   "pl_lane_total_times": "{n} {what} en {here} desde {first}, {rate} por cada 100 viviendas, {times} veces la tasa del resto de la manzana; el más reciente, en {month}.",
+  "pl_ll_dobviol": "Infracciones del DOB",
+  "pl_ll_ecb": "Infracciones de la ECB",
+  "pl_ll_evict": "Desalojos ejecutados",
+  "pl_ll_headline": "{name} tiene más {unit} por vivienda que cualquier otro dueño grande: {rate} por cada 100 viviendas.",
+  "pl_ll_headline_home": "{name} tiene más {unit} por vivienda que cualquier otro dueño grande: {rate} por cada 100 viviendas, unas {home} por vivienda.",
+  "pl_ll_higher_than": "Más que el {pct}% de las redes de dueños con {n} viviendas o más. La típica tiene {median} por cada 100 viviendas.",
+  "pl_ll_hpdcomp": "Quejas de inquilinos a HPD",
+  "pl_ll_hpdcomp_short": "Quejas a HPD",
+  "pl_ll_hpdviol": "Infracciones del código de vivienda de HPD",
+  "pl_ll_its_page": "su página",
+  "pl_ll_kick": "Clasificación · redes de dueños · por cada 100 viviendas",
+  "pl_ll_kick_period": "Clasificación · redes de dueños · por cada 100 viviendas · de {from} a {to}",
+  "pl_ll_label": "Dueños, clasificados",
+  "pl_ll_lede": "{title} por cada 100 viviendas, para redes de dueños con {n} viviendas o más, vinculadas por sus registros en HPD. Muesca: mediana.",
+  "pl_ll_litig": "Casos en la corte de vivienda presentados por inquilinos o HPD",
+  "pl_ll_litig_short": "Casos en la corte de vivienda",
+  "pl_ll_loading": "Leyendo el índice de dueños…",
+  "pl_ll_missing": "El índice de dueños aún no está publicado.",
+  "pl_ll_no_record": "Esta red no tiene registro en el índice de dueños.",
+  "pl_ll_not_ranked": "Las redes con menos de {n} viviendas no se clasifican: unos pocos edificios no muestran un patrón.",
+  "pl_ll_note": "Son registros, no fallos de culpa: los casos se presentan, no se deciden. La tasa por vivienda corrige por tamaño.",
+  "pl_ll_number": "Ocupa el puesto {rank} de todas.",
+  "pl_ll_per100": "{title} por cada 100 viviendas",
+  "pl_ll_rail": "{rate} {unit} por cada 100 viviendas",
+  "pl_ll_row": [
+    {
+      "declarations": [
+        "input count",
+        "input buildings",
+        "input homes",
+        "input n",
+        "input unit",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} {unit} · {homes} viviendas en {buildings} edificio",
+        "countPlural=*": "{n} {unit} · {homes} viviendas en {buildings} edificios"
+      }
+    }
+  ],
+  "pl_ll_stand_better": "{name} está mejor que la mayoría de los dueños grandes en {unit}.",
+  "pl_ll_stand_rail": "{rate} por cada 100 viviendas, más que el {pct}% de las redes",
+  "pl_ll_stand_typical": "{name} está más o menos en lo típico de los dueños grandes en {unit}.",
+  "pl_ll_stand_worse": "{name} está peor que la mayoría de los dueños grandes en {unit}.",
+  "pl_ll_stand_worst": "{name} está en el peor 10% de los dueños grandes en {unit}.",
+  "pl_ll_standing": "Cómo se compara el dueño",
+  "pl_ll_standing_kick": "Perfil · el dueño de este edificio",
+  "pl_ll_standing_lede": [
+    {
+      "declarations": [
+        "input count",
+        "input from",
+        "input homes",
+        "input lots",
+        "input title",
+        "input to",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{homes} viviendas en {lots} edificio. {title}, de {from} a {to}:",
+        "countPlural=*": "{homes} viviendas en {lots} edificios. {title}, de {from} a {to}:"
+      }
+    }
+  ],
+  "pl_ll_standing_note": "Una red une edificios que comparten nombres de dueño, direcciones comerciales o contactos de registro en HPD; un vínculo puede estar mal, y {page} muestra la evidencia. Los conteos son registros públicos, no fallos de culpa.",
+  "pl_ll_this": "Este dueño",
+  "pl_ll_unit_cases": "casos",
+  "pl_ll_unit_complaints": "quejas",
+  "pl_ll_unit_evictions": "desalojos",
+  "pl_ll_unit_violations": "infracciones",
+  "pl_ll_worst": "Sus peores edificios, por cada 100 viviendas",
+  "pl_ll_worst_of": "Sus peores edificios, por cada 100 viviendas · de sus {n} más grandes",
+  "pl_ll_worst_row": "{n} {unit} · {homes} viviendas",
   "pl_lot": "lote {bbl}",
   "pl_lot_missing": "Los registros de edificios de este lote aún no están publicados.",
   "pl_lot_title": "Lote {bbl}",
