@@ -205,3 +205,12 @@ test("published category names read in the page's language", async () => {
   as("en");
   expect(catName("Noise")).toBe("Noise");
 });
+
+test("a rent change against the city's reads in one language", async () => {
+  const { versusCity } = await import("../src/lib/rentChange");
+  as("es");
+  expect(versusCity(27.4, 19.8)).toBe("más que la del sector censal típico de la ciudad (+19.8%)");
+  as("en");
+  expect(versusCity(27.4, 19.8)).toBe("more than the city's typical tract (+19.8%)");
+  expect(versusCity(-3, 5)).toBe("while the city's typical tract rose 5.0%");
+});

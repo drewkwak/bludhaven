@@ -8874,6 +8874,25 @@
   "tpl_place_words_rent": "median rent",
   "tpl_place_words_reports": "{what} reports",
   "tpl_place_words_shootings": "shootings",
+  "tpl_rent_vs_city": [
+    {
+      "declarations": [
+        "input k",
+        "input pct",
+        "input abs"
+      ],
+      "selectors": [
+        "k"
+      ],
+      "match": {
+        "k=same": "about the same as the city's typical tract ({pct})",
+        "k=more": "more than the city's typical tract ({pct})",
+        "k=less": "less than the city's typical tract ({pct})",
+        "k=rose": "while the city's typical tract rose {abs}",
+        "k=*": "while the city's typical tract fell {abs}"
+      }
+    }
+  ],
   "tpl_season_cheapest_across": "{lo} is the cheapest month to rent across {where}: asking rents run about {pct}% under {hi}, the priciest.",
   "tpl_season_cheapest_in": "{lo} is the cheapest month to rent in {where}: asking rents run about {pct}% under {hi}, the priciest.",
   "tpl_season_cheapest_winter": "{lo} is the cheapest month to rent in {where}: asking rents in January and February run about {pct}% under July and August.",

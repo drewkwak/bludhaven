@@ -8049,7 +8049,7 @@
     }
   ],
   "tpl_ask_follow_up": "Haz otra pregunta sobre esto",
-  "tpl_ask_follow_up_hint": "En inglés, p. ej.: what kinds? where exactly?",
+  "tpl_ask_follow_up_hint": "p. ej., ¿qué tipos? ¿Dónde exactamente?",
   "tpl_ask_follow_up_to": "Pregunta anterior: {q}",
   "tpl_ask_hint": "Preguntar",
   "tpl_ask_how": "Cómo llegamos a esto",
@@ -8820,6 +8820,25 @@
   "tpl_place_words_rent": "renta mediana",
   "tpl_place_words_reports": "reportes de {what}",
   "tpl_place_words_shootings": "tiroteos",
+  "tpl_rent_vs_city": [
+    {
+      "declarations": [
+        "input k",
+        "input pct",
+        "input abs"
+      ],
+      "selectors": [
+        "k"
+      ],
+      "match": {
+        "k=same": "más o menos lo mismo que la del sector censal típico de la ciudad ({pct})",
+        "k=more": "más que la del sector censal típico de la ciudad ({pct})",
+        "k=less": "menos que la del sector censal típico de la ciudad ({pct})",
+        "k=rose": "mientras que la del sector censal típico de la ciudad subió {abs}",
+        "k=*": "mientras que la del sector censal típico de la ciudad bajó {abs}"
+      }
+    }
+  ],
   "tpl_season_cheapest_across": "{lo} es el mes más barato para rentar en {where} en general: las rentas anunciadas son cerca de un {pct}% más bajas que en {hi}, el mes más caro.",
   "tpl_season_cheapest_in": "{lo} es el mes más barato para rentar en {where}: las rentas anunciadas son cerca de un {pct}% más bajas que en {hi}, el mes más caro.",
   "tpl_season_cheapest_winter": "{lo} es el mes más barato para rentar en {where}: las rentas anunciadas en enero y febrero son cerca de un {pct}% más bajas que en julio y agosto.",
