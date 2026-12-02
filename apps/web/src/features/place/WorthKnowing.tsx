@@ -18,6 +18,7 @@ import { Answer, s as a } from "./Answer";
 import { Spark } from "./Spark";
 import { track } from "../analytics/lazy";
 import type { Nav } from "../shell/Workspace";
+import { localHref } from "../../lib/i18n";
 
 /**
  * `skip` leaves out datasets the view already shows; `lead` is the sentence that ties the block
@@ -101,7 +102,7 @@ export function StandoutsTop({ boot, places, nav, ask }: { boot: Boot; places: P
           <ol {...stylex.props(a.rows)}>
             {found.map((f) => (
               <li key={f.id}>
-                <a href={findingPath(f.id)} {...stylex.props(a.row, a.anchor)} style={{ gridTemplateColumns: "minmax(0,1fr) 64px" }}>
+                <a href={localHref(findingPath(f.id))} {...stylex.props(a.row, a.anchor)} style={{ gridTemplateColumns: "minmax(0,1fr) 64px" }}>
                   <span {...stylex.props(a.who)}>
                     <span {...stylex.props(a.name, a.strong)}>{f.place}</span>
                     <span {...stylex.props(s.text)}>{f.text}</span>
@@ -112,7 +113,7 @@ export function StandoutsTop({ boot, places, nav, ask }: { boot: Boot; places: P
               </li>
             ))}
           </ol>
-          <p {...stylex.props(a.note)}><a href="/findings" {...stylex.props(a.link)}>All findings</a>, each with its evidence and what it does not show.</p>
+          <p {...stylex.props(a.note)}><a href={localHref("/findings")} {...stylex.props(a.link)}>All findings</a>, each with its evidence and what it does not show.</p>
         </>
       ) : null}
     </Answer>

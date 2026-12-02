@@ -3,6 +3,7 @@
 // a fork or a fresh deploy shows none of them. Pure: the server reads it from the Worker's vars and
 // the root loader hands the public part to the page.
 import { BRAND_NAME } from "@bludhaven/ui/brand";
+import { m } from "../../paraglide/messages.js";
 
 /** The public part, hydrated with the page. Nothing here names a visitor. */
 export interface Money {
@@ -93,4 +94,4 @@ export function insuranceReason(items: { key: string; title: string }[]): string
 }
 
 /** What the Donate link is, for its tooltip and screen readers: a donation, paid on another site. */
-export const DONATE_TITLE = `Donate to keep ${BRAND_NAME} free (opens Stripe)`;
+export const donateTitle = () => m.money_donate_title({ brand: BRAND_NAME });

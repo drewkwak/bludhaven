@@ -13,12 +13,13 @@ import type { PublicFindings } from "./data.server";
 import { byStrength, certainty, headline, KIND_WORDS, mapHref, shortMonth, times } from "./words";
 import { lede, longDate } from "./page-words";
 import { STUDY_CARDS, studyHref } from "../studies/cards";
+import { localHref } from "../../lib/i18n";
 
 function Top({ crumb }: { crumb: string }) {
   return (
     <header {...stylex.props(s.top)}>
-      <a href="/" {...stylex.props(s.brand)}><Logo /></a>
-      <a href="/findings" {...stylex.props(s.crumb)}>Findings</a>
+      <a href={localHref("/")} {...stylex.props(s.brand)}><Logo /></a>
+      <a href={localHref("/findings")} {...stylex.props(s.crumb)}>Findings</a>
       {crumb ? <span {...stylex.props(s.crumb)}>{crumb}</span> : null}
     </header>
   );
@@ -58,7 +59,7 @@ export function FindingsPage({ v, error }: { v: PublicFindings | null; error?: s
             <ol {...stylex.props(s.list)}>
               {STUDY_CARDS.map((c) => (
                 <li key={c.slug}>
-                  <a href={studyHref(c.slug)} {...stylex.props(s.item)}>
+                  <a href={localHref(studyHref(c.slug))} {...stylex.props(s.item)}>
                     <span {...stylex.props(s.ratio)}>Study</span>
                     <span {...stylex.props(s.what)}>
                       <span {...stylex.props(s.text)}>{c.title}</span>
@@ -83,7 +84,7 @@ function List({ items }: { items: Finding[] }) {
     <ol {...stylex.props(s.list)}>
       {items.map((f) => (
         <li key={f.id}>
-          <a href={findingPath(f.id)} {...stylex.props(s.item)}>
+          <a href={localHref(findingPath(f.id))} {...stylex.props(s.item)}>
             <span {...stylex.props(s.ratio)}>{times(f.ratio)}</span>
             <span {...stylex.props(s.what)}>
               <span {...stylex.props(s.label)}>{KIND_WORDS[f.kind]} · {f.place} · {f.since ? `since ${shortMonth(f.since)}` : shortMonth(f.from)}</span>
@@ -143,7 +144,7 @@ export function FindingPage({ page }: { page: PageData | null }) {
           </div>
           <div {...stylex.props(s.col)}>
             <h2 {...stylex.props(s.label)}>Next</h2>
-            <a href={mapHref(f)} {...stylex.props(s.primary)}>{f.level === "network" ? "See the network's buildings" : "Open it on the map"}</a>
+            <a href={localHref(mapHref(f))} {...stylex.props(s.primary)}>{f.level === "network" ? "See the network's buildings" : "Open it on the map"}</a>
             <Share title={headline(f)} text={f.text} />
           </div>
         </section>
@@ -152,13 +153,13 @@ export function FindingPage({ page }: { page: PageData | null }) {
             <h2 {...stylex.props(s.label)}>Also in {f.place}</h2>
             <ul {...stylex.props(s.list)}>
               {related.map((r) => (
-                <li key={r.id}><a href={findingPath(r.id)} {...stylex.props(s.row)}><span>{r.label}</span><span {...stylex.props(s.num)}>{times(r.ratio)}</span></a></li>
+                <li key={r.id}><a href={localHref(findingPath(r.id))} {...stylex.props(s.row)}><span>{r.label}</span><span {...stylex.props(s.num)}>{times(r.ratio)}</span></a></li>
               ))}
             </ul>
           </section>
         ) : null}
         {f.retired_reason ? <p {...stylex.props(s.p)}>{f.retired_reason}</p> : null}
-        <p {...stylex.props(s.p)}>First found {longDate(f.first_seen)}, last checked {longDate(f.last_seen)}. <a href="/findings" {...stylex.props(s.link)}>All findings</a></p>
+        <p {...stylex.props(s.p)}>First found {longDate(f.first_seen)}, last checked {longDate(f.last_seen)}. <a href={localHref("/findings")} {...stylex.props(s.link)}>All findings</a></p>
       </main>
     </div>
   );

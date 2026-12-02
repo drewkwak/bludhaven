@@ -21,6 +21,7 @@ import { placeTitle } from "./meta";
 import { busiestHref } from "./links";
 import { trackArea } from "../analytics/lazy";
 import { StudyLinks } from "../studies/StudyLinks";
+import { localHref } from "../../lib/i18n";
 
 const NearestCam = lazy(() => import("../traffic/NearestCam"));
 
@@ -103,7 +104,7 @@ export function PlacePage({ v }: { v: PlaceView }) {
   const placeParam = v.kind === "tract" ? `sel=tract:${v.id}` : `focus=${v.kind}:${v.id}`;
   const laneHref = (ds: string) => `/?layers=${encodeURIComponent(ds)},boro&${placeParam}`;
   for (const l of above.slice(0, 3))
-    glance.push({ q: l.label, a: <a href={laneHref(l.key)} {...stylex.props(s.glanceA)}>{`${(l.recent! / l.total!).toFixed(1)}× typical`}</a>, bad: !NEUTRAL.has(l.key), sub: `${count(l.recent!)} in ${lastFull}; the typical ${OF[v.kind]} had ${count(l.total!)}` });
+    glance.push({ q: l.label, a: <a href={localHref(laneHref(l.key))} {...stylex.props(s.glanceA)}>{`${(l.recent! / l.total!).toFixed(1)}× typical`}</a>, bad: !NEUTRAL.has(l.key), sub: `${count(l.recent!)} in ${lastFull}; the typical ${OF[v.kind]} had ${count(l.total!)}` });
   const mapHref = `/?${placeParam}`;
   return (
     <Workspace
@@ -119,7 +120,7 @@ export function PlacePage({ v }: { v: PlaceView }) {
           <ReportCard title="At a glance" aside={latest ? latest.period : undefined} rows={glance} id="glance" />
           <StudyLinks nta={v.kind === "nta" ? v.id : v.parents.find((p) => p.kind === "nta")?.id} zip={v.kind === "zip" ? v.id : undefined} />
           <Worth w={v.worth} name={title} />
-          <div {...stylex.props(s.actions)}><a href={mapHref} {...stylex.props(ps.action)}>Open on the map</a></div>
+          <div {...stylex.props(s.actions)}><a href={localHref(mapHref)} {...stylex.props(ps.action)}>Open on the map</a></div>
         </>
       }
       mid={

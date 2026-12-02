@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
-    "routes": "tsr generate",
+    "routes": "tsr generate && bun run i18n",
+    "i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --silent",
     "preview": "wrangler dev"
   },
   "dependencies": {
@@ -13,24 +14,26 @@
     "@bludhaven/charts": "workspace:*",
     "@bludhaven/map": "workspace:*",
     "@bludhaven/schema": "workspace:*",
-    "@bludhaven/ui": "workspace:*",
     "@bludhaven/tiles": "workspace:*",
+    "@bludhaven/ui": "workspace:*",
     "@stylexjs/stylex": "^0.19.2",
     "@tanstack/react-router": "^1.170.46",
     "@tanstack/react-start": "^1.170.0",
     "@tanstack/react-virtual": "^3.14.28",
+    "d3-scale": "^4.0.2",
+    "d3-shape": "^3.2.0",
     "effect": "^4.1.7",
     "maplibre-gl": "^6.20.0",
     "pmtiles": "4.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "web-vitals": "^6.2.3",
-    "d3-scale": "^4.0.2",
-    "d3-shape": "^3.2.0"
+    "web-vitals": "^6.2.3"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.70.2",
     "@cloudflare/workers-types": "5.20261128.1",
+    "@inlang/paraglide-js": "3.2.2",
+    "@inlang/plugin-message-format": "^4.6.2",
     "@stylexjs/unplugin": "^0.19.2",
     "@tanstack/router-cli": "^1.168.1",
     "@types/react": "^19.3.3",

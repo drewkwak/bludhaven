@@ -10,6 +10,7 @@ import { stateText, toneOf, wallOf } from "../../lib/restrooms";
 import { useNyNow } from "../park/now";
 import type { RestroomNear } from "./data.server";
 import { restroomMapHref } from "../../lib/restroomAsk";
+import { localHref } from "../../lib/i18n";
 
 export default function RestroomLine({ near }: { near: RestroomNear }) {
   const now = useNyNow();
@@ -21,7 +22,7 @@ export default function RestroomLine({ near }: { near: RestroomNear }) {
   return (
     <p {...stylex.props(s.line)}>
       <span {...stylex.props(s.k)}>Nearest public restroom:</span>{" "}
-      <a href={href} {...stylex.props(s.a)}>
+      <a href={localHref(href)} {...stylex.props(s.a)}>
         {row[2]}
       </a>
       <span {...stylex.props(s.k)}>, {walkMinutes(m)} min walk</span>

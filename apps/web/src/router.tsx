@@ -2,6 +2,7 @@ import { createRouter } from "@tanstack/react-router";
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { routeTree } from "./routeTree.gen";
+import { deLocalizeUrl, localizeUrl } from "./paraglide/runtime.js";
 
 /** The nonce server.ts made for this response's Content Security Policy; none in the browser. */
 const cspNonce = createIsomorphicFn()
@@ -10,7 +11,16 @@ const cspNonce = createIsomorphicFn()
 
 export function getRouter() {
   const nonce = cspNonce();
-  return createRouter({ routeTree, scrollRestoration: false, defaultPreload: "intent", defaultStructuralSharing: true, ...(nonce ? { ssr: { nonce } } : {}) });
+  return createRouter({
+    routeTree,
+    // Routes are written once, without a language: /es/b/… is matched as /b/…, and every link the
+    // router writes carries the current page's language prefix (ADR 0037).
+    rewrite: { input: ({ url }) => deLocalizeUrl(url), output: ({ url }) => localizeUrl(url) },
+    scrollRestoration: false,
+    defaultPreload: "intent",
+    defaultStructuralSharing: true,
+    ...(nonce ? { ssr: { nonce } } : {}),
+  });
 }
 
 declare module "@tanstack/react-router" {

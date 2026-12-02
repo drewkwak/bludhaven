@@ -8,6 +8,7 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { awayText, camTitle, nearestCams, type TrafficCam } from "../../lib/traffic";
 import { loadTrafficCams } from "./load";
 import { LiveStill, type Shot } from "./LiveStill";
+import { localHref } from "../../lib/i18n";
 
 type Box = ComponentType<{ title: string; aside?: ReactNode; caption?: ReactNode; children: ReactNode; id?: string }>;
 
@@ -71,7 +72,7 @@ export default function NearestCam({ lon, lat, n = 1, within = 1200, Box, folded
         </div>
       ) : null}
       {shown_ ? <p {...stylex.props(s.more)}>
-        <a href={`/?explore=1&layers=trafficcams,boro&z=16/${y}/${x}`} {...stylex.props(s.a)}>Every traffic camera on the map</a>
+        <a href={localHref(`/?explore=1&layers=trafficcams,boro&z=16/${y}/${x}`)} {...stylex.props(s.a)}>Every traffic camera on the map</a>
       </p> : null}
     </Box>
   );

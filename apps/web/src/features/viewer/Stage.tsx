@@ -57,6 +57,8 @@ import { locateMe, meLabel, useMe } from "../../lib/myLocation";
  */
 const SHARP = 2;
 import { mark311 } from "../../lib/pill311";
+import { intlLocale, localHref } from "../../lib/i18n";
+import { m } from "../../paraglide/messages.js";
 
 // The table (and its virtualizer) is a separate chunk: most visits never open it. Pointing at the
 // Table button starts the download, so the switch is instant.
@@ -78,16 +80,16 @@ export interface StageApi {
 
 type MapInst = InstanceType<Awaited<ReturnType<typeof import("@bludhaven/map").loadRentMap>>>;
 
-const MARK_WORD: Record<string, string> = { hex: "Hexagons", fade: "Faded", bivariate: "Both", dots: "Dots" };
-const MARK_TITLE: Record<string, string> = {
-  hex: "Equal 250 m hexagons: where the events are, whatever an area's size",
-  dots: "One dot where each one is",
-  fade: "Fade each area by how sure its estimate is (its margin of error)",
-  bivariate: "Both measures in one two-variable color",
-  areas: "Color each area by its class, at full strength",
+const MARK_WORD: Record<string, () => string> = { hex: m.app_mark_hex, fade: m.app_mark_fade, bivariate: m.app_mark_both, dots: m.app_mark_dots };
+const MARK_TITLE: Record<string, () => string> = {
+  hex: m.app_mark_hex_title,
+  dots: m.app_mark_dots_title,
+  fade: m.app_mark_fade_title,
+  bivariate: m.app_mark_both_title,
+  areas: m.app_mark_areas_title,
 };
-const THIRD = ["Low third", "Middle third", "High third"];
-const AREA_WORD: Record<string, string> = { tract: "Tracts", nta: "Areas", zip: "ZIPs" };
+const THIRD = [m.app_third_low, m.app_third_middle, m.app_third_high];
+const AREA_WORD: Record<string, () => string> = { tract: m.app_mark_tracts, nta: m.app_mark_areas, zip: m.app_mark_zips };
 const LANDING = { center: [-73.94, 40.7] as [number, number], zoom: 10.2, phoneZoom: 9.35 };
 const BORO_NTA: Record<string, string> = { "36061": "MN", "36005": "BX", "36047": "BK", "36081": "QN", "36085": "SI" };
 const TILE_KEY: Record<string, string> = { tract: "tract-2020", nta: "nta-2020", zip: "zip-2020" };
@@ -628,7 +630,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
       {cap ? (
         <p {...stylex.props(s.caption, !netCaption && s.capWide)} aria-live="polite" title={cap}>
           {mark311(cap)}
-          {netCaption ? <> <a href={`/o/${net!.id}`} {...stylex.props(s.capA)}>Every lot</a> · <button type="button" onClick={() => nav({ net: undefined }, { push: true })} {...stylex.props(s.capB)}>Clear</button></> : null}
+          {netCaption ? <> <a href={localHref(`/o/${net!.id}`)} {...stylex.props(s.capA)}>{m.app_map_every_lot()}</a> · <button type="button" onClick={() => nav({ net: undefined }, { push: true })} {...stylex.props(s.capB)}>{m.app_map_clear()}</button></> : null}
         </p>
       ) : null}
       {quiet && poster ? (
@@ -639,9 +641,9 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
         <Poster p={poster} under={!!cap} wide={!netCaption} />
       ) : null}
       <div ref={box} {...stylex.props(s.map, cap ? (netCaption ? s.mapUnderCaption : s.mapUnderCapWide) : null, pictureFirst && (shown ? s.mapIn : s.mapWait))} role="application"
-        aria-label="Map of New York City. Arrow keys pan, plus and minus zoom, [ and ] rotate. The dossier and the table give the same values."
+        aria-label={m.app_map_label()}
         inert={search.view === "table" || quiet ? true : undefined} />
-      {!ready && !posterOn && search.view !== "table" ? <div {...stylex.props(s.drawing)} aria-hidden="true">Drawing map…</div> : null}
+      {!ready && !posterOn && search.view !== "table" ? <div {...stylex.props(s.drawing)} aria-hidden="true">{m.app_map_drawing()}</div> : null}
       {search.view === "table" && fr ? (
         <Suspense fallback={null}>
           <Table r={r} fr={fr} places={places} inside={eventFrame ? withinAt(eventFrame.level, inside, places) : inside} ev={eventFrame} selected={selected} onSelect={(id) => onSelect(id)} onHover={onListHover} />
@@ -651,10 +653,10 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
         <div {...stylex.props(s.tip)} style={{ left: hover.x, top: hover.y }} role="presentation">
           <div {...stylex.props(s.tipA)}>{titleCase(hover.name)}</div>
           <div {...stylex.props(s.tipB)}>
-            NYCHA development
+            {m.app_tip_nycha()}
             {(() => {
               const it = setFile?.items[hover.id.slice(6)];
-              return it ? <>{it[2] != null ? ` · ${it[2].toLocaleString("en-US")} apartments` : ""}{it[4] != null ? ` · NYCHA rent ${usd(it[4])}` : ""}</> : null;
+              return it ? <>{it[2] != null ? ` · ${m.app_tip_nycha_homes({ count: it[2], n: it[2].toLocaleString(intlLocale()) })}` : ""}{it[4] != null ? ` · ${m.app_tip_nycha_rent({ rent: usd(it[4]) })}` : ""}</> : null;
             })()}
           </div>
         </div>
@@ -663,31 +665,33 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
           <div {...stylex.props(s.tipA)}>{hover.name}</div>
           <div {...stylex.props(s.tipB)}>
             {mark311(pf && paint?.kind === "areas" ? (
-              <>{paint.title}: {ha.value == null ? "no value" : ha.value.toFixed(paint.digits ?? 0)}</>
+              <>{ha.value == null ? m.app_tip_no_value({ title: paint.title }) : `${paint.title}: ${ha.value.toFixed(paint.digits ?? 0)}`}</>
             ) : eventFrame && dots && hover.cell ? (
-              <>{hover.cell === 1 ? "One here" : `${counted(eventFrame, hover.cell)} at this place`}, {eventFrame.period}{ha.value != null ? <><br />{count(ha.value)} in the whole {AREA_ONE[eventFrame.level] ?? "area"}</> : null}</>
+              <>{hover.cell === 1 ? m.app_tip_one_here({ period: eventFrame.period }) : m.app_tip_at_place({ what: counted(eventFrame, hover.cell), period: eventFrame.period })}{ha.value != null ? <><br />{wholeArea(eventFrame.level, count(ha.value))}</> : null}</>
             ) : eventFrame && hex && hover.cell ? (
-              <>{counted(eventFrame, hover.cell)} in this hexagon, {eventFrame.period}{ha.value != null ? <><br />{count(ha.value)} in the whole {AREA_ONE[eventFrame.level] ?? "area"}</> : null}</>
+              <>{m.app_tip_in_hex({ what: counted(eventFrame, hover.cell), period: eventFrame.period })}{ha.value != null ? <><br />{wholeArea(eventFrame.level, count(ha.value))}</> : null}</>
             ) : eventFrame ? (
-              <>{ha.value == null ? "No data" : counted(eventFrame, ha.value)}, {eventFrame.period}</>
+              <>{ha.value == null ? m.app_tip_no_data({ period: eventFrame.period }) : `${counted(eventFrame, ha.value)}, ${eventFrame.period}`}</>
             ) : r.lens === "amount" ? (
-              ha.value == null ? "No estimate" : <>{usd(ha.value, ha.moe)}{ha.top ? "+" : ""} a month{ha.moe != null ? `, ${moeUsd(ha.moe, ha.value)}` : ""}, {per(r.year)}{fade && fadeOf(ha.value, ha.moe) >= 2 ? ". A loose estimate" : ""}</>
+              ha.value == null ? m.app_tip_no_estimate() : <>{ha.moe != null
+                ? m.app_tip_rent_moe({ rent: `${usd(ha.value, ha.moe)}${ha.top ? "+" : ""}`, moe: moeUsd(ha.moe, ha.value), period: per(r.year) })
+                : m.app_tip_rent({ rent: `${usd(ha.value, ha.moe)}${ha.top ? "+" : ""}`, period: per(r.year) })}{fade && fadeOf(ha.value, ha.moe) >= 2 ? `. ${m.app_tip_loose()}` : ""}</>
             ) : ha.change == null ? (
-              ha.top ? "Top-coded, so change can't be measured" : "No estimate for both years"
+              ha.top ? m.app_tip_top_coded() : m.app_tip_no_both_years()
             ) : (
-              <>{pct(ha.change)} since {per(r.from)}, after inflation{ha.clear ? "" : ", within margin of error"}</>
+              <>{ha.clear ? m.app_tip_change({ change: pct(ha.change), since: per(r.from) }) : m.app_tip_change_unclear({ change: pct(ha.change), since: per(r.from) })}</>
             ))}
           </div>
           {/* A click opens the area's dossier: say so, since the shapes give no other sign of it. */}
-          <div {...stylex.props(s.tipHint)}>Click for this {AREA_ONE[eventFrame?.level ?? r.info.level] ?? "area"}'s details</div>
+          <div {...stylex.props(s.tipHint)}>{clickFor(eventFrame?.level ?? r.info.level)}</div>
           {(() => {
             // A park, an airport: say why rent is blank, or whose a count is.
             const use = placeUse(eventFrame?.level ?? r.info.level, hover.id, places);
-            return use ? <div {...stylex.props(s.tipB)}>Few or no residents: {use}</div> : null;
+            return use ? <div {...stylex.props(s.tipB)}>{m.app_tip_few_residents({ use })}</div> : null;
           })()}
           {bi && bi.classes.has(hover.id) ? (() => {
             const k = bi.classes.get(hover.id)!;
-            return <div {...stylex.props(s.tipB)}>{THIRD[Math.floor(k / 3)]} for {bi.a}, {THIRD[k % 3]!.toLowerCase()} for {bi.b}</div>;
+            return <div {...stylex.props(s.tipB)}>{m.app_tip_thirds({ first: THIRD[Math.floor(k / 3)]!(), a: bi.a, second: THIRD[k % 3]!().toLowerCase(), b: bi.b })}</div>;
           })() : null}
         </div>
       ) : null}
@@ -716,7 +720,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
           <button type="button" aria-pressed={me.status === "here"} aria-live="polite"
             disabled={me.status === "asking"}
             onClick={() => void locateMe().then((at) => { if (at) mapRef.current?.fly({ center: [at.lon, at.lat], zoom: 16 }, "place"); })}
-            aria-label={meLabel(me.status)} title="Use my location" {...stylex.props(s.modeBtn, s.liveBtn, me.status === "here" && s.modeOn)}>
+            aria-label={meLabel(me.status)} title={m.app_map_my_location()} {...stylex.props(s.modeBtn, s.liveBtn, me.status === "here" && s.modeOn)}>
             {/* On a phone the corner is narrow: the locate mark alone, as on any map app, until there is
                 something to say (Locating…, Location off, Outside NYC). */}
             <span aria-hidden="true">⌖ </span>
@@ -726,44 +730,43 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
           </button>
           <button type="button" aria-pressed={liveLayer}
           onClick={() => nav(withOverlay(search, "trafficcams"), { push: true })}
-          aria-label="Live cameras" {...stylex.props(s.modeBtn, s.liveBtn, liveLayer && s.modeOn)}>
+          aria-label={m.app_map_live_label()} {...stylex.props(s.modeBtn, s.liveBtn, liveLayer && s.modeOn)}>
           {/* On a phone the map is short: the button says "Live" and covers less of it. */}
-          ◎ Live<span {...stylex.props(s.liveMore)}> cameras</span>
+          ◎ <span {...stylex.props(s.liveMore)}>{m.app_map_live()}</span><span {...stylex.props(s.phoneCap)}>{m.app_map_live_short()}</span>
         </button>
           {/* Street cleaning (ADR 0033): every curb colored for "can I park here now", one press from any map. */}
           {boot.root.datasets.asp ? (
             <button type="button" aria-pressed={aspOn}
               onClick={() => nav(withOverlay(search, "asp"), { push: true })}
-              aria-label="Parking rules: can I park here?" {...stylex.props(s.modeBtn, s.liveBtn, aspOn && s.modeOn)}>
-              Ⓟ Parking<span {...stylex.props(s.liveMore)}> rules</span>
+              aria-label={m.app_map_parking_label()} {...stylex.props(s.modeBtn, s.liveBtn, aspOn && s.modeOn)}>
+              Ⓟ <span {...stylex.props(s.liveMore)}>{m.app_map_parking()}</span><span {...stylex.props(s.phoneCap)}>{m.app_map_parking_short()}</span>
             </button>
           ) : null}
           {/* The subway over whatever the map shows. */}
           <button type="button" aria-pressed={subwayLayer}
             onClick={() => nav(withOverlay(search, "subwaymap"), { push: true })}
-            aria-label="Subway map" {...stylex.props(s.modeBtn, s.liveBtn, subwayLayer && s.modeOn)}>
-            Subway
+            aria-label={m.app_map_subway_label()} {...stylex.props(s.modeBtn, s.liveBtn, subwayLayer && s.modeOn)}>
+            {m.app_map_subway()}
           </button>
           {/* Free help over whatever the map shows: food, health, shelter, benefits, Wi-Fi, restrooms. */}
           {boot.root.datasets.restrooms || boot.root.datasets.help ? (
             <button type="button" aria-pressed={rrOn}
               onClick={() => nav(withOverlay(search, "help"), { push: true })}
-              aria-label={boot.root.datasets.help ? "Free help: food, shelter, benefits, health, Wi-Fi and restrooms" : "Free help: public restrooms"} {...stylex.props(s.modeBtn, s.liveBtn, rrOn && s.modeOn)}>
+              aria-label={boot.root.datasets.help ? m.app_map_help_label() : m.app_map_help_restrooms_label()} {...stylex.props(s.modeBtn, s.liveBtn, rrOn && s.modeOn)}>
               {/* "Help" on a phone, so the corner's buttons fit one line at 390 px. */}
-              <span {...stylex.props(s.liveMore)}>Free </span>
-              <span {...stylex.props(s.phoneCap)}>H</span>
-              <span {...stylex.props(s.liveMore)}>h</span>elp
+              <span {...stylex.props(s.liveMore)}>{m.app_map_help()}</span>
+              <span {...stylex.props(s.phoneCap)}>{m.app_map_help_short()}</span>
             </button>
           ) : null}
         </div>
       )}
       <div {...stylex.props(s.strip, quiet && s.gone)}>
-        {simple ? null : <div {...stylex.props(s.mode)} role="group" aria-label="View as">
+        {simple ? null : <div {...stylex.props(s.mode)} role="group" aria-label={m.app_map_view_as()}>
           {(["map", "table"] as const).map((v) => (
-            <button key={v} type="button" title={v === "map" ? "Show the map" : "Show every area as a sortable table"} aria-pressed={search.view === v || (v === "map" && search.view === "chart")}
+            <button key={v} type="button" title={v === "map" ? m.app_map_show_map() : m.app_map_show_table()} aria-pressed={search.view === v || (v === "map" && search.view === "chart")}
               onPointerEnter={v === "table" ? () => void loadTable() : undefined} onFocus={v === "table" ? () => void loadTable() : undefined}
               onClick={() => nav({ view: v }, { push: true })} {...stylex.props(s.modeBtn, (search.view === v) && s.modeOn)}>
-              {v === "map" ? "Map" : "Table"}
+              {v === "map" ? m.app_map_map() : m.app_map_table()}
             </button>
           ))}
         </div>}
@@ -772,14 +775,14 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
           {sc >= 1000 ? `${sc / 1000} km` : `${sc} m`}
         </div>
         {simple ? null : <div {...stylex.props(s.ro, markBest && s.roM)}>
-          {inst.cursor ? "Cursor" : "Center"} {lat.toFixed(4)}° N, {Math.abs(lon).toFixed(4)}° W
+          {(inst.cursor ? m.app_map_cursor : m.app_map_center)({ lat: lat.toFixed(4), lon: Math.abs(lon).toFixed(4) })}
         </div>}
         <span {...stylex.props(s.sp)} />
-        {geo.tiles?.basemap ? <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" title="Map data © OpenStreetMap contributors" {...stylex.props(s.attr)}>© <span {...stylex.props(s.attrLong, markBest && s.attrLongM)}>OpenStreetMap</span><span aria-hidden="true" {...stylex.props(s.attrShort, markBest && s.attrShortM)}>OSM</span></a> : null}
+        {geo.tiles?.basemap ? <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" title={m.app_map_osm_credit()} {...stylex.props(s.attr)}>© <span {...stylex.props(s.attrLong, markBest && s.attrLongM)}>OpenStreetMap</span><span aria-hidden="true" {...stylex.props(s.attrShort, markBest && s.attrShortM)}>OSM</span></a> : null}
         {simple ? null : <>
         <div {...stylex.props(s.compass)}>
-          <span {...stylex.props(s.brg, markBest && s.brgM)}>N {bearing}° · tilt {Math.round(inst.pitch)}°</span>
-          <button type="button" aria-label="Compass. Click to face north. With the map focused, [ and ] rotate." title="Click to face north · [ and ] rotate · right-drag to tilt" {...stylex.props(s.cmp)}
+          <span {...stylex.props(s.brg, markBest && s.brgM)}>{m.app_map_bearing({ bearing, tilt: Math.round(inst.pitch) })}</span>
+          <button type="button" aria-label={m.app_map_compass_label()} title={m.app_map_compass_title()} {...stylex.props(s.cmp)}
             onClick={() => mapRef.current?.north()}>
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style={{ transform: `rotate(${-bearing}deg)` }}>
               <circle cx="8" cy="8" r="7.5" fill="none" stroke={palettes.dark.noDataHatch} />
@@ -790,25 +793,25 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
         </div>
         {markBest ? (
           <>
-          <span {...stylex.props(s.modeLab)} aria-hidden="true">Draw as</span>
-          <div {...stylex.props(s.mode)} role="group" aria-label="Draw as">
+          <span {...stylex.props(s.modeLab)} aria-hidden="true">{m.app_map_draw_as()}</span>
+          <div {...stylex.props(s.mode)} role="group" aria-label={m.app_map_draw_as()}>
             {([markBest, "areas"] as const).map((e) => {
               const on = (e === "areas") === (search.enc === "areas");
               return (
-                <button key={e} type="button" aria-pressed={on} title={MARK_TITLE[e]} onClick={() => nav({ enc: e === "areas" ? "areas" : undefined }, { push: true })}
+                <button key={e} type="button" aria-pressed={on} title={MARK_TITLE[e]?.()} onClick={() => nav({ enc: e === "areas" ? "areas" : undefined }, { push: true })}
                   {...stylex.props(s.modeBtn, on && s.modeOn)}>
-                  {e === "areas" ? AREA_WORD[eventFrame?.level ?? r.info.level] ?? "Areas" : MARK_WORD[e]}
+                  {e === "areas" ? (AREA_WORD[eventFrame?.level ?? r.info.level] ?? m.app_mark_areas)() : MARK_WORD[e]?.()}
                 </button>
               );
             })}
           </div>
           </>
         ) : null}
-        <div {...stylex.props(s.mode)} role="group" aria-label="View">
+        <div {...stylex.props(s.mode)} role="group" aria-label={m.app_map_view()}>
           {[false, true].map((rel) => (
-            <button key={String(rel)} type="button" aria-pressed={search.relief === rel} title={rel ? "3D: each tract rises by its value" : "Flat map"} onClick={() => nav({ relief: rel }, { push: true })}
+            <button key={String(rel)} type="button" aria-pressed={search.relief === rel} title={rel ? m.app_map_3d_title() : m.app_map_flat_title()} onClick={() => nav({ relief: rel }, { push: true })}
               {...stylex.props(s.modeBtn, search.relief === rel && s.modeOn)}>
-              {rel ? "3D" : "Flat"}
+              {rel ? "3D" : m.app_map_flat()}
             </button>
           ))}
         </div>
@@ -830,7 +833,14 @@ const STRIP_M_SHORT_CREDIT = "@container strip (max-width: 699.98px)";
 // button stays on screen; the 44 px tap area around each one is unchanged.
 const STRIP_TIGHT = "@container strip (max-width: 339.98px)";
 
-const AREA_ONE: Record<string, string> = { tract: "tract", nta: "neighborhood", zip: "ZIP code" };
+/** "1,593 in the whole neighborhood": one sentence per level, so each language words it its own way. */
+function wholeArea(level: string, n: string): string {
+  return (level === "tract" ? m.app_tip_whole_tract : level === "nta" ? m.app_tip_whole_nta : level === "zip" ? m.app_tip_whole_zip : m.app_tip_whole_area)({ n });
+}
+/** "Click for this neighborhood's details". */
+function clickFor(level: string): string {
+  return (level === "tract" ? m.app_tip_click_tract : level === "nta" ? m.app_tip_click_nta : level === "zip" ? m.app_tip_click_zip : m.app_tip_click_area)();
+}
 /** "1,593 service requests to 311 about noise", "12 building permits". */
 function counted(ev: EventFrame, n: number): string {
   return `${count(n)} ${countNoun(LAYER_INFO[ev.dataset]?.name ?? ev.dataset, ev.catLabel)}`;

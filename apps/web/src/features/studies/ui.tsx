@@ -5,14 +5,15 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
+import { localHref } from "../../lib/i18n";
 
 export function Top({ crumb }: { crumb: string }) {
   return (
     <header {...stylex.props(s.top)}>
-      <a href="/" {...stylex.props(s.brand)}>
+      <a href={localHref("/")} {...stylex.props(s.brand)}>
         <Logo />
       </a>
-      <a href="/findings#studies" {...stylex.props(s.crumb, s.crumbLink)}>
+      <a href={localHref("/findings#studies")} {...stylex.props(s.crumb, s.crumbLink)}>
         Studies
       </a>
       <span {...stylex.props(s.crumb)}>{crumb}</span>

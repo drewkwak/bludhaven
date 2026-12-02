@@ -1,0 +1,1045 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "app_a_nycha_development": "a NYCHA development",
+  "app_address": "Address",
+  "app_alpr_community": "community-mapped, not complete",
+  "app_alpr_count_title": "Readers mapped citywide",
+  "app_alpr_edited": "Last edited on OpenStreetMap {date}",
+  "app_alpr_faces": "Faces {dir} ({deg}°)",
+  "app_alpr_faces_unknown": "The way it faces isn't recorded",
+  "app_alpr_fix": "Check or fix on OpenStreetMap",
+  "app_alpr_licence": "{licence}, as of {date}",
+  "app_alpr_lit": "Bright: {lit} made by {maker}. Dimmed: the other {rest}.",
+  "app_alpr_made_by": "Made by {maker}",
+  "app_alpr_made_by_unknown": "Made by a maker not recorded",
+  "app_alpr_not_complete": "Not complete",
+  "app_alpr_note": "Community-mapped, not complete: a place with none may have readers nobody has mapped.",
+  "app_alpr_one": "License-plate reader",
+  "app_alpr_run_by": "Run by {operator}",
+  "app_alpr_run_by_unknown": "Run by an operator not recorded",
+  "app_alpr_sub": "One dot per reader, from OpenStreetMap",
+  "app_alpr_title": "License-plate readers",
+  "app_alpr_watch": "Watch NYC DOT's live camera at {place} ({away})",
+  "app_alpr_zoom": "Zoom to the street",
+  "app_area_nta": "neighborhood",
+  "app_area_tract": "tract",
+  "app_area_zip": "ZIP code",
+  "app_areas_nta": "neighborhoods",
+  "app_areas_tract": "tracts",
+  "app_areas_zip": "ZIP codes",
+  "app_ask_failed": "Ask failed",
+  "app_asp_sub": "Green: no cleaning for 18+ hours. Yellow: within 18 hours. Red: cleaning now",
+  "app_asp_title": "Street cleaning",
+  "app_back": "Back",
+  "app_back_label": "Back one step",
+  "app_biz_branches": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input name",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{name}: {n} location. Add a street or borough to narrow it.",
+        "countPlural=*": "{name}: {n} locations. Add a street or borough to narrow it."
+      }
+    }
+  ],
+  "app_biz_businesses": "Businesses",
+  "app_biz_enter_opens": "↵ opens {place}. Businesses with that name:",
+  "app_biz_keys": "↵ open · ↑↓ choose · Esc close",
+  "app_biz_places": "Places",
+  "app_biz_places_and": "Places and businesses",
+  "app_biz_with_words": "Businesses with those words in their name",
+  "app_cap_alpr": "License-plate readers, mapped by OpenStreetMap volunteers. Colored by operator.",
+  "app_cap_areas": "{what}. Lighter is {high}, darker is {low}; hatched has no value.",
+  "app_cap_asp": "Street cleaning by curb, right now.",
+  "app_cap_bi": "Amber: more {a}. Ice: more {b}. White: both high.",
+  "app_cap_bi_corr": "Amber: more {a}. Ice: more {b}. White: both high. Correlation: {corr}.",
+  "app_cap_blue": "Darker blue is fewer, lighter is more.",
+  "app_cap_change": "{what}, {period}: change since {since} per {unit}.",
+  "app_cap_count": "{what}, {period}: count per {unit}.",
+  "app_cap_dots": "{what}, {period}: one dot where each one is. Bigger dot: several at one address.",
+  "app_cap_dots_total": "{what}, {period}: one dot where each one is, {total} in all. Bigger dot: several at one address.",
+  "app_cap_focus": "{place}: {tracts}, by {by}.",
+  "app_cap_gray": "Gray: {what}.",
+  "app_cap_gray_outside": "Gray: outside {place}.",
+  "app_cap_help": "Free places near you. Tap a kind to show only it.",
+  "app_cap_hex": "Equal hexagons: brighter is more.",
+  "app_cap_lit": "Lit: {areas} {where}, colored by {by}.",
+  "app_cap_lit_in": "Lit: {areas} {where} in {place}, colored by {by}.",
+  "app_cap_live": "NYC DOT traffic cameras · live still, every 2s",
+  "app_cap_marks": "{title}: {unit}, numbered as in the list.",
+  "app_cap_measures": "{n} measures, by tract.",
+  "app_cap_no_records": "No records for {year}. Data starts {before}.",
+  "app_cap_none_anywhere": "None anywhere here: every one of the {areas} has 0.",
+  "app_cap_nycha_around": "{tracts} within 400 m of NYCHA, by {by}. Blue: NYCHA.",
+  "app_cap_nycha_inside": "{tracts} mostly NYCHA land, by {by}. Blue: NYCHA.",
+  "app_cap_nycha_outside": "{tracts} over 800 m from NYCHA, by {by}. Blue: NYCHA.",
+  "app_cap_outlined": "Outlined: {place}.",
+  "app_cap_outlined_fewest": "Outlined: the {areas} with the fewest.",
+  "app_cap_outlined_most": "Outlined: the {areas} with the most.",
+  "app_cap_pins": "{label}: one dot per business, bright if licensed now.",
+  "app_cap_point_one": "{title}, {unit}. Rent is grayed under it.",
+  "app_cap_point_ringed": "{title}, ringed on the map.",
+  "app_cap_points": "{title}: {unit}. Rent is grayed under them.",
+  "app_cap_rank_bottom": "Outlined: bottom {areas} by {by}.",
+  "app_cap_rank_bottom_in": "Outlined: bottom {areas} by {by} in {place}.",
+  "app_cap_rank_top": "Outlined: top {areas} by {by}.",
+  "app_cap_rank_top_in": "Outlined: top {areas} by {by} in {place}.",
+  "app_cap_set": "Blue: NYCHA's {n} public housing developments.",
+  "app_cap_some_have": "{any} of {areas} have any. Gray is 0.",
+  "app_cap_violet": "Violet fell, amber rose; dotted is within chance.",
+  "app_cap_vs": "{a} vs {b}, by {level}.",
+  "app_cap_vs_corr": "{a} vs {b}, by {level}: {corr} correlation.",
+  "app_catalog": "Catalog",
+  "app_catalog_lede": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} live dataset. Each bar shows the years with data; the current year is partial.",
+        "countPlural=*": "{n} live datasets. Each bar shows the years with data; the current year is partial."
+      }
+    }
+  ],
+  "app_catalog_years": "Years with data: {years}",
+  "app_chip_areas": "Areas",
+  "app_chip_measure": "Measure",
+  "app_chip_rank": "Rank",
+  "app_chip_set": "Set",
+  "app_chip_then": "Then",
+  "app_chip_tracts": "Tracts",
+  "app_chip_when": "When",
+  "app_chip_where": "Where",
+  "app_chip_with": "With",
+  "app_close": "Close",
+  "app_count_nta": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} neighborhood",
+        "countPlural=*": "{n} neighborhoods"
+      }
+    }
+  ],
+  "app_count_tract": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} tract",
+        "countPlural=*": "{n} tracts"
+      }
+    }
+  ],
+  "app_count_zip": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} ZIP code",
+        "countPlural=*": "{n} ZIP codes"
+      }
+    }
+  ],
+  "app_every_other_nta": "Every other neighborhood",
+  "app_every_other_tract": "Every other tract",
+  "app_every_other_zip": "Every other ZIP code",
+  "app_examples_head": "Type a place or a question. Each line shows what it opens.",
+  "app_examples_keys": "↵ go · ⌘↵ ask the model · Esc close",
+  "app_examples_label": "Examples",
+  "app_examples_pages": "Pages",
+  "app_explore": "Explore the data",
+  "app_finding": "Finding",
+  "app_finding_more": "The evidence and the test it passed →",
+  "app_group_away_nycha": "Away from NYCHA",
+  "app_group_inside_nycha": "Inside NYCHA",
+  "app_group_lit": "{areas} {where}",
+  "app_group_near_nycha": "Near NYCHA",
+  "app_help_sub": "Dot color: kind of help. Ring: closed now",
+  "app_hide": "Hide",
+  "app_key_hatched": "Hatched: no estimate (too few renters, or a park or airport)",
+  "app_key_highest": "Highest {n}",
+  "app_key_less": "Less",
+  "app_key_lowest": "Lowest {n}",
+  "app_key_more": "Key details",
+  "app_key_outside": "Outside your question",
+  "app_key_rings": "{name}, sized by count",
+  "app_key_top_coded": "Lined: top-coded, the true median is above the survey's cap",
+  "app_lane_estimate": "{period} estimate",
+  "app_lane_next": "Next year",
+  "app_lane_next_title": "Next year (→)",
+  "app_lane_pause": "Pause",
+  "app_lane_play": "Play years",
+  "app_lane_play_title": "Play through every year",
+  "app_lane_plot_title": "Click a year, drag across years to compare them, or use the arrow keys",
+  "app_lane_prev": "Previous year",
+  "app_lane_prev_title": "Previous year (←)",
+  "app_lane_rent": "Median rent",
+  "app_last_three_years": "last three full years",
+  "app_legend_label": "Legend and timeline",
+  "app_lens_all_boroughs": "All five boroughs",
+  "app_lens_all_boroughs_by": "all five boroughs, by {level}",
+  "app_lens_all_kinds": "All kinds",
+  "app_lens_asp": "Street cleaning: can I park here?",
+  "app_lens_asp_sub": "DOT signs",
+  "app_lens_building_records": "building records",
+  "app_lens_change_nominal": "rent change in nominal dollars",
+  "app_lens_change_real": "rent change after inflation",
+  "app_lens_city": "City",
+  "app_lens_draw_by": "Draw by",
+  "app_lens_find_dataset": "Find a dataset",
+  "app_lens_from_to": "{from} to {to}",
+  "app_lens_help_benefits": "SNAP, cash assistance, Medicaid",
+  "app_lens_help_food": "Pantries, soup kitchens, older adult meals",
+  "app_lens_help_health": "Hospitals, clinics",
+  "app_lens_help_kind": "Free help: {kind}",
+  "app_lens_help_legal": "Family Justice Centers",
+  "app_lens_help_pets": "Low-cost vet clinics",
+  "app_lens_help_restrooms": "Open now, hours, access",
+  "app_lens_help_shelter": "Drop-in centers",
+  "app_lens_help_sub": "Food, health, shelter, benefits, Wi-Fi, restrooms",
+  "app_lens_help_wifi": "Libraries, LinkNYC",
+  "app_lens_highest_first": "Highest first",
+  "app_lens_kind": "{name}: kind",
+  "app_lens_label": "The question, as chips",
+  "app_lens_landlord_lots": "a landlord's lots",
+  "app_lens_last_3_years": "last 3 years",
+  "app_lens_latest_registrations": "latest registrations",
+  "app_lens_latest_year": "latest full year",
+  "app_lens_level_nta": "neighborhoods",
+  "app_lens_level_tract": "census tracts",
+  "app_lens_level_zip": "ZIP codes",
+  "app_lens_live": "Live",
+  "app_lens_live_cams": "Live traffic cameras",
+  "app_lens_lowest_first": "Lowest first",
+  "app_lens_median_rent": "median gross rent",
+  "app_lens_more": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Type above to search {n} more dataset",
+        "countPlural=*": "Type above to search {n} more datasets"
+      }
+    }
+  ],
+  "app_lens_neighborhoods": "Neighborhoods",
+  "app_lens_not_updated": "not updated",
+  "app_lens_nothing_here": "Nothing to change here",
+  "app_lens_nothing_matches": "Nothing matches",
+  "app_lens_or_ask": "or ask in your own words",
+  "app_lens_rel_around": "within 400 m of NYCHA",
+  "app_lens_rel_compare": "near vs away from NYCHA",
+  "app_lens_rel_inside": "inside NYCHA",
+  "app_lens_rel_outside": "over 800 m from NYCHA",
+  "app_lens_remove": "Remove {name}",
+  "app_lens_rent": "Rent",
+  "app_lens_rent_amount": "Rent: how much",
+  "app_lens_rent_amount_sub": "Median gross rent",
+  "app_lens_rent_change": "Rent: how it changed",
+  "app_lens_rent_change_sub": "After inflation",
+  "app_lens_reset": "Reset {chip}",
+  "app_lens_right_now": "right now",
+  "app_lens_side_by_side": "{n} side by side",
+  "app_lens_since": "Since",
+  "app_lens_so_far": "{year} so far",
+  "app_lens_stale": "No longer updated",
+  "app_lens_subway_sub": "Lines, stations and next trains",
+  "app_lens_this_view": "this map view",
+  "app_lens_to": "To",
+  "app_lens_transit": "Transit",
+  "app_lens_type_neighborhood": "Type a neighborhood",
+  "app_lens_where_lots": "where its lots are",
+  "app_lens_which_tracts": "Which tracts",
+  "app_lens_year": "Year",
+  "app_live_sub": "Click a ring to watch it",
+  "app_loading_counts": "Loading the counts…",
+  "app_lots_go": "One ring per lot, sized by homes. Every lot →",
+  "app_lots_sub": "One ring per tax lot, sized by homes",
+  "app_lots_title": "One landlord's lots",
+  "app_map_3d_title": "3D: each tract rises by its value",
+  "app_map_bearing": "N {bearing}° · tilt {tilt}°",
+  "app_map_center": "Center {lat}° N, {lon}° W",
+  "app_map_clear": "Clear",
+  "app_map_compass_label": "Compass. Click to face north. With the map focused, [ and ] rotate.",
+  "app_map_compass_title": "Click to face north · [ and ] rotate · right-drag to tilt",
+  "app_map_cursor": "Cursor {lat}° N, {lon}° W",
+  "app_map_draw_as": "Draw as",
+  "app_map_drawing": "Drawing map…",
+  "app_map_every_lot": "Every lot",
+  "app_map_flat": "Flat",
+  "app_map_flat_title": "Flat map",
+  "app_map_help": "Free help",
+  "app_map_help_label": "Free help: food, shelter, benefits, health, Wi-Fi and restrooms",
+  "app_map_help_restrooms_label": "Free help: public restrooms",
+  "app_map_help_short": "Help",
+  "app_map_label": "Map of New York City. Arrow keys pan, plus and minus zoom, [ and ] rotate. The dossier and the table give the same values.",
+  "app_map_live": "Live cameras",
+  "app_map_live_label": "Live cameras",
+  "app_map_live_short": "Live",
+  "app_map_map": "Map",
+  "app_map_my_location": "Use my location",
+  "app_map_osm_credit": "Map data © OpenStreetMap contributors",
+  "app_map_parking": "Parking rules",
+  "app_map_parking_label": "Parking rules: can I park here?",
+  "app_map_parking_short": "Parking",
+  "app_map_show_map": "Show the map",
+  "app_map_show_table": "Show every area as a sortable table",
+  "app_map_subway": "Subway",
+  "app_map_subway_label": "Subway map",
+  "app_map_table": "Table",
+  "app_map_view": "View",
+  "app_map_view_as": "View as",
+  "app_mark_areas": "Areas",
+  "app_mark_areas_title": "Color each area by its class, at full strength",
+  "app_mark_both": "Both",
+  "app_mark_both_title": "Both measures in one two-variable color",
+  "app_mark_dots": "Dots",
+  "app_mark_dots_title": "One dot where each one is",
+  "app_mark_fade": "Faded",
+  "app_mark_fade_title": "Fade each area by how sure its estimate is (its margin of error)",
+  "app_mark_hex": "Hexagons",
+  "app_mark_hex_title": "Equal 250 m hexagons: where the events are, whatever an area's size",
+  "app_mark_tracts": "Tracts",
+  "app_mark_zips": "ZIPs",
+  "app_new_question": "New question",
+  "app_no_building_records": "No building records here yet. Showing its census tract.",
+  "app_no_data": "No rent data is published yet.",
+  "app_no_data_later": "Check back shortly.",
+  "app_no_lot": "No tax lot found. Showing its census tract.",
+  "app_note_address_in_boroughs": "There's a {address} in {boroughs}. Which one?",
+  "app_note_four_max": "Four searches is the most at once. Take one off with its ×, or Start over.",
+  "app_note_in_boroughs": "{place} is in {boroughs}. Which one?",
+  "app_note_near_match": "We couldn't find {typed} exactly. Did you mean one of these?",
+  "app_note_no_corner": "We couldn't find the corner of {a} and {b}. Check both street names, or add the borough.",
+  "app_note_no_match": "No match for {typed}. Check the number and street, or add the borough.",
+  "app_note_stations": "{n} stations go by that name. Which one?",
+  "app_note_unknown_place": "Unknown place \"{place}\". Showing the whole city.",
+  "app_note_zip_building": "{zip} is a single-building or PO box ZIP. Type the street address.",
+  "app_note_zip_unknown": "{zip} isn't a New York City ZIP code.",
+  "app_nyc": "New York City",
+  "app_nycha_developments": "NYCHA developments",
+  "app_one_building": "one building",
+  "app_owner_network": "Owner network",
+  "app_pins_shade": "Shade areas by count",
+  "app_privacy": "Privacy",
+  "app_privacy_cookies": "No tracking cookies, no accounts",
+  "app_privacy_cookies_p": "Ask sets one cookie, for a day, so its fair-use limits work. Questions from that cookie are grouped by a hash that changes every day, so no one can be followed from one day to the next. We don't store IP addresses or browsers. If a link on another site brought you here, we count that site's name, such as google.com, never the page you came from.",
+  "app_privacy_counts": "Counts of what happens",
+  "app_privacy_counts_p": "Page views by kind of page (a tract page, not which tract), a few clicks on answers (a follow-up, a row opened), and page speed (Core Web Vitals). Visits to place and building pages are also counted by the neighborhood they are in, never the building, with nothing to tie one visit to another, so we can tell a local sponsor how many people look at their area. Nothing about your device beyond whether the screen is phone-sized.",
+  "app_privacy_desc": "What Pier keeps about visits and questions: redacted questions and counts, for three months, with no cookies for tracking, no accounts, no third-party trackers and no tracking ads.",
+  "app_privacy_h1": "What we keep",
+  "app_privacy_lede": "This site is about places, not people. Here is everything it keeps about visits and questions.",
+  "app_privacy_months": "Three months, then gone",
+  "app_privacy_months_p": "Rows are kept in Cloudflare's Analytics Engine for three months and then deleted automatically. Our private report holds only counts and redacted questions, and each one replaces the last.",
+  "app_privacy_no_one": "No one else",
+  "app_privacy_no_one_p": "No third-party trackers, tracking ads or analytics companies. The data stays in our Cloudflare account, and the code that does all this is open source.",
+  "app_privacy_paid": "How the site is paid for",
+  "app_privacy_paid_p": "There may be one sponsor line in the sidebar and, on building pages, one renters-insurance offer marked Sponsored; we earn a fee if you sign up through it. Both are plain text and a link. The sponsor line is fetched by our server, so your browser never loads an ad network's script, image or cookie, and the network is not sent your IP address or browser. Ads are never from landlords, brokers or property managers. Opening an ad's link takes you to the advertiser's site, where their own policy applies. You can also chip in directly.",
+  "app_privacy_questions": "Your questions, redacted",
+  "app_privacy_questions_p": "We keep each question typed into the command line, and what became of it, so we can see what people want and what the site can't answer yet. Before anything is stored, email addresses, phone numbers, links, apartment numbers, house numbers with their street, long numbers and people's names are replaced with tags like [address] or [name]. A place is kept only as its census tract, neighborhood, ZIP or borough, never a building.",
+  "app_searching": "Searching…",
+  "app_searching_for": "Searching for “{q}”…",
+  "app_seo_catalog": "Catalog of New York City datasets",
+  "app_seo_catalog_desc": "Every live dataset: rent, housing code violations, building permits, sales, evictions, 311 and crime, with coverage, source, cadence and licence.",
+  "app_seo_catalog_desc_n": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} live dataset: rent, housing code violations, building permits, sales, evictions, 311 and crime, with coverage, source, cadence and licence.",
+        "countPlural=*": "{n} live datasets: rent, housing code violations, building permits, sales, evictions, 311 and crime, with coverage, source, cadence and licence."
+      }
+    }
+  ],
+  "app_seo_compare": "Compare homes",
+  "app_seo_compare_alt": "{homes} compared",
+  "app_seo_compare_desc": "Two New York City homes side by side: building records, the landlord, evictions, crime, crashes, noise, rats and rent, from the city's open data.",
+  "app_seo_compare_these": "{homes}, side by side in the city's own records: the building, landlord, crime, rats and rent.",
+  "app_seo_findings": "Findings",
+  "app_seo_findings_desc": "Patterns in New York City's public records that the nightly scan found and tested on months it was not found in, each with what it does not show.",
+  "app_seo_no_biz": "No such business",
+  "app_seo_no_biz_desc": "There is no business with this id in the current build.",
+  "app_seo_no_finding": "No such finding",
+  "app_seo_no_finding_desc": "This finding is not published.",
+  "app_seo_no_lot": "No such tax lot",
+  "app_seo_no_lot_desc": "There is no New York City tax lot with this number.",
+  "app_seo_no_network": "No such owner network",
+  "app_seo_no_network_desc": "There is no owner network with this id in the current build.",
+  "app_seo_no_study": "No such study",
+  "app_seo_no_study_desc": "This study does not exist.",
+  "app_seo_places": "Every neighborhood and ZIP code in New York City",
+  "app_seo_places_desc": "Every neighborhood, census tract and ZIP code in New York City, by borough, each with what the city's records say: violations, 311, crime, crashes, flooding and rent.",
+  "app_sheet_collapse": "Collapse",
+  "app_sheet_collapse_label": "Collapse details",
+  "app_sheet_expand": "Expand",
+  "app_sheet_expand_label": "Expand details",
+  "app_sheet_label": "Dossier",
+  "app_sheet_share": "Share",
+  "app_show": "Show",
+  "app_skip": "Skip to the dossier",
+  "app_stack_sub": "Per tract, {span}",
+  "app_stack_title": "{n} measures on one map",
+  "app_start_over": "Start over",
+  "app_step_building_records": "Building records",
+  "app_step_latest_year": "latest year",
+  "app_step_rent_around": "Rent, around NYCHA",
+  "app_step_rent_change": "Rent change",
+  "app_step_rent_compare": "Rent, compare NYCHA",
+  "app_step_rent_inside": "Rent, inside NYCHA",
+  "app_step_rent_outside": "Rent, outside NYCHA",
+  "app_step_side_by_side": "{n} measures side by side",
+  "app_subway_sub": "Tap a station for its next trains",
+  "app_table_areas": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} area",
+        "countPlural=*": "{n} areas"
+      }
+    }
+  ],
+  "app_table_borough": "Borough",
+  "app_table_color": "Map color",
+  "app_table_count": "Count",
+  "app_table_foot_counts": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} area. Record counts. Last column: 1st–99th percentile.",
+        "countPlural=*": "{n} areas. Record counts. Last column: 1st–99th percentile."
+      }
+    }
+  ],
+  "app_table_foot_rent": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} area. Dot: change within margin. Last column: value ±90%, 1st–99th percentile; arrow means off-scale.",
+        "countPlural=*": "{n} areas. Dot: change within margin. Last column: value ±90%, 1st–99th percentile; arrow means off-scale."
+      }
+    }
+  ],
+  "app_table_margin": "Margin",
+  "app_table_nta": "Neighborhood",
+  "app_table_rent": "Rent, {period}",
+  "app_table_since": "Since {since}",
+  "app_table_tract": "Tract",
+  "app_table_zip": "ZIP code",
+  "app_third_high": "High third",
+  "app_third_low": "Low third",
+  "app_third_middle": "Middle third",
+  "app_this_answer": "This answer",
+  "app_this_neighborhood": "this neighborhood",
+  "app_tip_at_place": "{what} at this place, {period}",
+  "app_tip_change": "{change} since {since}, after inflation",
+  "app_tip_change_unclear": "{change} since {since}, after inflation, within margin of error",
+  "app_tip_click_area": "Click for this area's details",
+  "app_tip_click_nta": "Click for this neighborhood's details",
+  "app_tip_click_tract": "Click for this tract's details",
+  "app_tip_click_zip": "Click for this ZIP code's details",
+  "app_tip_few_residents": "Few or no residents: {use}",
+  "app_tip_in_hex": "{what} in this hexagon, {period}",
+  "app_tip_loose": "A loose estimate",
+  "app_tip_no_both_years": "No estimate for both years",
+  "app_tip_no_data": "No data, {period}",
+  "app_tip_no_estimate": "No estimate",
+  "app_tip_no_value": "{title}: no value",
+  "app_tip_nycha": "NYCHA development",
+  "app_tip_nycha_homes": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} apartment",
+        "countPlural=*": "{n} apartments"
+      }
+    }
+  ],
+  "app_tip_nycha_rent": "NYCHA rent {rent}",
+  "app_tip_one_here": "One here, {period}",
+  "app_tip_rent": "{rent} a month, {period}",
+  "app_tip_rent_moe": "{rent} a month, {moe}, {period}",
+  "app_tip_thirds": "{first} for {a}, {second} for {b}",
+  "app_tip_top_coded": "Top-coded, so change can't be measured",
+  "app_tip_whole_area": "{n} in the whole area",
+  "app_tip_whole_nta": "{n} in the whole neighborhood",
+  "app_tip_whole_tract": "{n} in the whole tract",
+  "app_tip_whole_zip": "{n} in the whole ZIP code",
+  "app_unit_hex": "{width} m hexagon",
+  "app_unit_tract": "census tract",
+  "app_word_median_rent": "median rent, {period}",
+  "app_word_rent": "rent",
+  "app_word_rent_change": "rent change",
+  "app_word_rent_change_since": "rent change since {since}",
+  "app_word_what_period": "{what}, {period}",
+  "app_word_with_cat": "{name} ({cat})",
+  "app_zip_named": "ZIP {zip}",
+  "legend_all": "All",
+  "legend_also": "Also on the map",
+  "legend_amount_sub": "$ a month, {dollars}, {period}",
+  "legend_areas_cells": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} cell",
+        "countPlural=*": "{n} cells"
+      }
+    }
+  ],
+  "legend_areas_nta": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} neighborhood",
+        "countPlural=*": "{n} neighborhoods"
+      }
+    }
+  ],
+  "legend_areas_other": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} area",
+        "countPlural=*": "{n} areas"
+      }
+    }
+  ],
+  "legend_areas_tract": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} tract",
+        "countPlural=*": "{n} tracts"
+      }
+    }
+  ],
+  "legend_areas_zip": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} ZIP code",
+        "countPlural=*": "{n} ZIP codes"
+      }
+    }
+  ],
+  "legend_bi_label": "Three by three key: across, {a} from low to high; up, {b} from low to high",
+  "legend_bi_sub": "Each cut into thirds over the {areas} with both. Near white is high on both",
+  "legend_bi_title": "{a} and {b}",
+  "legend_category": "Category",
+  "legend_change_since": "Change since {year}",
+  "legend_change_sub": "{from} to {to}",
+  "legend_change_sub_colors": "{from} to {to}. Violet fell, amber rose, dotted is within the margin of error",
+  "legend_classes": "Classes: {list}",
+  "legend_close": "Close",
+  "legend_count": "Count",
+  "legend_count_change_sub": "{from} to {to}, per {unit}. Violet fell, amber rose, dotted is within chance",
+  "legend_count_sub": "Count per {unit}, {period}. Lighter is more",
+  "legend_cv_title": "Coefficient of variation (90% MOE ÷ 1.645 ÷ value). Under 12% is reliable.",
+  "legend_dollars_nominal": "nominal dollars",
+  "legend_dollars_real": "{year} dollars",
+  "legend_dollars_real_rent": "{year} dollars (rent CPI)",
+  "legend_dots_sub": "{period}. Bigger dot: several at one address",
+  "legend_dots_sub_city": "{period}, {total} citywide. Bigger dot: several at one address",
+  "legend_fade_key": "{from} to {to}: faded where the margin is wide",
+  "legend_faded": "Faded where the survey's margin is wide",
+  "legend_gray_layer": "Shown in gray under the layer on top",
+  "legend_gray_rings": "Shown in gray under the rings",
+  "legend_hex_sub": "Count per {width} m hexagon, {period}. Lighter is more",
+  "legend_neutral_sub": "Tracts are left uncolored until you ask about a measure, such as \"rent around it\"",
+  "legend_no_estimate": "No estimate",
+  "legend_no_value": "No value",
+  "legend_none": "none",
+  "legend_none_either": "None in either year",
+  "legend_none_title": "None",
+  "legend_numbered": "Numbered as in the list",
+  "legend_nycha": "NYCHA developments",
+  "legend_per_nta": "neighborhood",
+  "legend_per_short_tract": "tract",
+  "legend_per_short_zip": "ZIP",
+  "legend_per_tract": "census tract",
+  "legend_per_zip": "ZIP code",
+  "legend_pop_index_all": "all items",
+  "legend_pop_index_rent": "rent of primary residence",
+  "legend_pop_nominal": "Values are in the dollars of each estimate's last year.",
+  "legend_pop_real": "Values are adjusted to {year} dollars with the New York area CPI-U ({index}).",
+  "legend_pop_rules": "A change counts as clear only when it is larger than its 90% margin of error, the square root of the two estimates' squared margins. Values above the survey's top code ($2,001 to 2014, $3,501 since) are hatched, because the true median is unknown. Before 2020, tracts were drawn on 2010 or 2000 boundaries; those values are moved onto 2020 tracts by housing units and labelled.",
+  "legend_pop_what": "{name} is what the middle renter household pays a month: contract rent plus utilities, from the Census Bureau's American Community Survey (table B25064). Each tract value pools five years of interviews, so \"{period}\" is one estimate, not one year.",
+  "legend_relief": "Height, same value",
+  "legend_rent_amount": "Median gross rent",
+  "legend_rent_change": "Rent change after inflation",
+  "legend_show": "Show",
+  "legend_sized_by": "Sized by {unit}",
+  "legend_source": "Source: {source}",
+  "legend_tract_uncolored": "Census tract, not colored",
+  "legend_what": "What is this number?",
+  "money_donate": "Donate",
+  "money_donate_title": "Donate to keep {brand} free (opens Stripe)",
+  "page_all_places": "All places",
+  "page_back_city": "Back to the city",
+  "page_search": "Search the city",
+  "page_search_here": "Ask about {place}, or search the city",
+  "page_search_label_here": "Ask about {place} or search the city",
+  "page_trail_label": "Where this is",
+  "root_error_reload": "Reload",
+  "root_error_title": "Something broke while drawing this view.",
+  "root_not_found_back": "Back to the city",
+  "root_not_found_title": "Nothing lives at this address.",
+  "search_ask": "Ask ⌘↵",
+  "search_ask_title": "Ask (⌘↵)",
+  "search_asking": "Asking…",
+  "search_brand_sr": ": New York City public data",
+  "search_compare": "Compare",
+  "search_compare_label": "Compare {address} with another home",
+  "search_deep": "Deep",
+  "search_deep_title": "Deep analysis: several views as a report, 10 to 30 seconds (⌘⇧↵)",
+  "search_input_label": "Ask about any place or dataset",
+  "search_link_copied": "Link copied",
+  "search_my_area": "My area",
+  "search_my_area_label": "Open the report for where I am",
+  "search_on_map": "On the map",
+  "search_placeholder": "Type an address, a neighborhood or a ZIP, or ask: how much sunlight does my building get?",
+  "search_placeholder_here": "Ask about {place}, or type a place or a question",
+  "search_privacy": "Privacy",
+  "search_share": "Share view",
+  "search_updated": "Updated {date}",
+  "search_which_one": "Which one?",
+  "seo_city_map_title": "The New York City map",
+  "seo_home_description": "Look up any address, neighborhood or business, or ask in plain words. Violations, landlords, rent, crime, 311, rats, flooding, sunlight, live trains and parking rules from 400+ city datasets.",
+  "seo_home_title": "New York City's public records, on one map",
+  "tpl_answer_area_nta": "Neighborhoods",
+  "tpl_answer_area_tract": "Tracts",
+  "tpl_answer_area_zip": "ZIPs",
+  "tpl_answer_below": "{pct}% below",
+  "tpl_answer_city": "City",
+  "tpl_answer_figure_change": "typical tract's rent change",
+  "tpl_answer_figure_rent": "typical tract's median rent",
+  "tpl_answer_gap_higher": "{hi} is {by} higher than {lo}.",
+  "tpl_answer_gap_higher_clear": "{hi} is {by} higher than {lo}, more than the combined margin of error.",
+  "tpl_answer_gap_higher_unclear": "{hi} is {by} higher than {lo}, within the combined margin of error, so no clear difference.",
+  "tpl_answer_gap_more": "{hi} has {by} more than {lo}.",
+  "tpl_answer_gap_more_clear": "{hi} has {by} more than {lo}, well beyond counting noise.",
+  "tpl_answer_gap_more_unclear": "{hi} has {by} more than {lo}, within counting noise, so no clear difference.",
+  "tpl_answer_gap_totals": "These are totals, not rates: a bigger place has more of most things.",
+  "tpl_answer_local_step": "Opened from the last answer's follow-ups: a change to the same view, so no model ran",
+  "tpl_answer_points": "{n} points",
+  "tpl_answer_shift_city": "The city over the same years: {change}.",
+  "tpl_answer_shift_city_same": "The city moved about as much, so this may be citywide, or a change in how the data is recorded.",
+  "tpl_answer_shift_down": "From {year} on, {after} a year on average, {pct}% below the {before} a year before.",
+  "tpl_answer_shift_fell_back": "No lasting change in level: it fell to {n} in {year}, then came back near where it started.",
+  "tpl_answer_shift_none": "No lasting change in level beyond the usual swings from year to year.",
+  "tpl_answer_shift_recorded": "A jump across a whole dataset can also be a change in how it is recorded.",
+  "tpl_answer_shift_rose_back": "No lasting change in level: it rose to {n} in {year}, then came back near where it started.",
+  "tpl_answer_shift_up": "From {year} on, {after} a year on average, {times} times the {before} a year before.",
+  "tpl_answer_times": "{times} times",
+  "tpl_building_boro_1": "Manhattan",
+  "tpl_building_boro_2": "Bronx",
+  "tpl_building_boro_3": "Brooklyn",
+  "tpl_building_boro_4": "Queens",
+  "tpl_building_boro_5": "Staten Island",
+  "tpl_building_boro_city": "city",
+  "tpl_building_call_mixed": "Mixed",
+  "tpl_building_call_no": "Think twice",
+  "tpl_building_call_thin": "Hard to say",
+  "tpl_building_call_yes": "Mostly yes",
+  "tpl_building_fewer": [
+    {
+      "declarations": [
+        "input vs",
+        "input peers",
+        "input lanes"
+      ],
+      "selectors": [
+        "vs"
+      ],
+      "match": {
+        "vs=peers": "fewer {lanes} per home than {peers}",
+        "vs=*": "fewer {lanes} per home than the rest of its block"
+      }
+    }
+  ],
+  "tpl_building_good": [
+    {
+      "declarations": [
+        "input vs",
+        "input peers",
+        "input good",
+        "input span"
+      ],
+      "selectors": [
+        "vs"
+      ],
+      "match": {
+        "vs=peers": "{good} {span}, and nothing clearly worse than {peers}.",
+        "vs=*": "{good} {span}, and nothing clearly worse than its neighbors."
+      }
+    }
+  ],
+  "tpl_building_lane_bedbugs": "apartments reported with bedbugs",
+  "tpl_building_lane_evict": "evictions",
+  "tpl_building_lane_hpdcomp": "complaints to the city's housing agency",
+  "tpl_building_lane_hpdviol": "housing-code violations",
+  "tpl_building_lane_litig": "housing court cases",
+  "tpl_building_none": "no {lane}",
+  "tpl_building_peers_band": "{boro} buildings with {lo} to {hi} homes",
+  "tpl_building_peers_open": "{boro} buildings with {lo} or more homes",
+  "tpl_building_row_few": "too few neighbors to compare",
+  "tpl_building_row_fewer": [
+    {
+      "declarations": [
+        "input vs"
+      ],
+      "selectors": [
+        "vs"
+      ],
+      "match": {
+        "vs=peers": "fewer than buildings its size, per home",
+        "vs=*": "fewer than its block, per home"
+      }
+    }
+  ],
+  "tpl_building_row_more": [
+    {
+      "declarations": [
+        "input vs",
+        "input pct"
+      ],
+      "selectors": [
+        "vs"
+      ],
+      "match": {
+        "vs=peers": "about {pct}% more than buildings its size, per home",
+        "vs=*": "about {pct}% more than its block, per home"
+      }
+    }
+  ],
+  "tpl_building_row_no_homes": "no homes on record to compare",
+  "tpl_building_row_none_both": [
+    {
+      "declarations": [
+        "input vs"
+      ],
+      "selectors": [
+        "vs"
+      ],
+      "match": {
+        "vs=peers": "none here or in buildings its size",
+        "vs=*": "none here or on its block"
+      }
+    }
+  ],
+  "tpl_building_row_none_they_some": [
+    {
+      "declarations": [
+        "input vs"
+      ],
+      "selectors": [
+        "vs"
+      ],
+      "match": {
+        "vs=peers": "none, where buildings its size have some",
+        "vs=*": "none, where its block has some"
+      }
+    }
+  ],
+  "tpl_building_row_same": [
+    {
+      "declarations": [
+        "input vs"
+      ],
+      "selectors": [
+        "vs"
+      ],
+      "match": {
+        "vs=peers": "about the same as buildings its size, per home",
+        "vs=*": "about the same as its block, per home"
+      }
+    }
+  ],
+  "tpl_building_row_they_none": [
+    {
+      "declarations": [
+        "input vs"
+      ],
+      "selectors": [
+        "vs"
+      ],
+      "match": {
+        "vs=peers": "where buildings its size have none",
+        "vs=*": "where the rest of its block has none"
+      }
+    }
+  ],
+  "tpl_building_row_times": [
+    {
+      "declarations": [
+        "input vs",
+        "input times"
+      ],
+      "selectors": [
+        "vs"
+      ],
+      "match": {
+        "vs=peers": "about {times} times buildings its size, per home",
+        "vs=*": "about {times} times its block, per home"
+      }
+    }
+  ],
+  "tpl_building_same": [
+    {
+      "declarations": [
+        "input vs",
+        "input peers",
+        "input span"
+      ],
+      "selectors": [
+        "vs"
+      ],
+      "match": {
+        "vs=peers": "records per home about the same as those of {peers} {span}.",
+        "vs=*": "records per home about the same as the rest of its block's {span}."
+      }
+    }
+  ],
+  "tpl_building_span": "in {from}–{to}",
+  "tpl_building_thin_few": "too few neighbors with homes on record to compare it with.",
+  "tpl_building_thin_no_homes": "the city's records list no homes on this lot, so its records can't be read per home.",
+  "tpl_building_worse": [
+    {
+      "declarations": [
+        "input vs",
+        "input peers",
+        "input worse",
+        "input span"
+      ],
+      "selectors": [
+        "vs"
+      ],
+      "match": {
+        "vs=peers": "more {worse} per home than {peers} {span}.",
+        "vs=*": "more {worse} per home than the rest of its block {span}."
+      }
+    }
+  ],
+  "tpl_building_worse_though": [
+    {
+      "declarations": [
+        "input vs",
+        "input peers",
+        "input worse",
+        "input span",
+        "input good"
+      ],
+      "selectors": [
+        "vs"
+      ],
+      "match": {
+        "vs=peers": "more {worse} per home than {peers} {span}, though {good}.",
+        "vs=*": "more {worse} per home than the rest of its block {span}, though {good}."
+      }
+    }
+  ],
+  "tpl_compare_more": "{hi} has about {pct}% more {words} per {per} than {lo}",
+  "tpl_compare_rent_item": "{rent} in {name}",
+  "tpl_compare_rent_many": "median rents run {list}",
+  "tpl_compare_rent_two": "{a}'s median rent is {ra} and {b}'s {rb}",
+  "tpl_compare_times": "{hi} has about {times} times {lo}'s rate of {words} per {per}",
+  "tpl_compare_within": "on {on} they are within a quarter of each other",
+  "tpl_compare_within_default": "crime, housing-code violations and rats",
+  "tpl_next_borough": "All of {borough}",
+  "tpl_next_changed_since": "How it changed since {year}",
+  "tpl_next_changed_since_in": "How it changed in {place} since {year}",
+  "tpl_next_city": "The whole city",
+  "tpl_next_every_kind": "Every kind",
+  "tpl_next_every_kind_in": "Every kind in {place}",
+  "tpl_next_highest": "Where it's highest",
+  "tpl_next_highest_in": "Where it's highest in {place}",
+  "tpl_next_latest": "The latest year's count",
+  "tpl_next_latest_in": "The latest year's count in {place}",
+  "tpl_next_lowest": "Where it's lowest",
+  "tpl_next_lowest_in": "Where it's lowest in {place}",
+  "tpl_next_only": "Only {kind}",
+  "tpl_next_only_in": "Only {kind} in {place}",
+  "tpl_next_rent_changed": "How rent changed since 2010",
+  "tpl_next_rent_changed_in": "How rent changed in {place} since 2010",
+  "tpl_next_rent_in": "Rent in {place}",
+  "tpl_next_rent_today": "Rent today",
+  "tpl_next_rent_today_in": "Rent today in {place}",
+  "tpl_night_noisier": "Noisier at night than most of the city",
+  "tpl_night_quieter": "Quieter at night than most of the city",
+  "tpl_night_typical": "About typical for the city at night",
+  "tpl_place_call_mixed": "Mixed",
+  "tpl_place_call_typical": "Not clearly better or worse than most neighborhoods",
+  "tpl_place_common_ask": "Is this common here?",
+  "tpl_place_common_label": "Is this common here",
+  "tpl_place_common_no": "More common here than in most neighborhoods",
+  "tpl_place_common_typical": "About as common as in most neighborhoods",
+  "tpl_place_common_yes": "Less common here than in most neighborhoods",
+  "tpl_place_count_fewer": "fewer than {pct}% of neighborhoods",
+  "tpl_place_count_fewest": "fewer than any other neighborhood",
+  "tpl_place_count_more": "more than {pct}% of neighborhoods",
+  "tpl_place_count_most": "more than any other neighborhood",
+  "tpl_place_more_affordable": "Most affordable neighborhoods",
+  "tpl_place_more_crime_up": "Is crime going up in {name}?",
+  "tpl_place_more_everything": "Everything about {name}",
+  "tpl_place_more_loud_night": "Is {name} loud at night?",
+  "tpl_place_more_noise_worst": "Where is noise worst?",
+  "tpl_place_more_rent_up": "Is rent going up in {name}?",
+  "tpl_place_more_safest": "Safest neighborhoods",
+  "tpl_place_noise_ask": "Is {name} noisy?",
+  "tpl_place_noise_label": "Is it noisy",
+  "tpl_place_noise_no": "Noisier than most of the city",
+  "tpl_place_noise_sources": "Source: noise complaints to 311.",
+  "tpl_place_noise_yes": "Quieter than most of the city",
+  "tpl_place_norate_empty": "Few or no people live in {name}; no per-resident rate.",
+  "tpl_place_norate_few": "Only about {people} people live in {name}; too few for a rate.",
+  "tpl_place_norate_jobs": "{name} has about {jobs} jobs per resident; a per-resident rate would count workers and visitors.",
+  "tpl_place_norate_jobs_many": "{name} have about {jobs} jobs per resident; a per-resident rate would count workers and visitors.",
+  "tpl_place_norate_none": "No records for {name} to compare.",
+  "tpl_place_per_resident": "{reasons} per resident",
+  "tpl_place_rats_ask": "Does it have rats?",
+  "tpl_place_rats_caveat": "Counts inspections that found rats, not rats; inspections follow complaints.",
+  "tpl_place_rats_label": "Does it have rats",
+  "tpl_place_rats_no": "More rats than most of the city",
+  "tpl_place_rats_sources": "Source: city rat inspections, which follow complaints.",
+  "tpl_place_rats_yes": "Fewer rats than most of the city",
+  "tpl_place_rent_ask": "Is {name} expensive?",
+  "tpl_place_rent_label": "Is it expensive",
+  "tpl_place_rent_no": "More expensive than most of the city",
+  "tpl_place_rent_sources": "Source: Census ACS 5-year estimates, today's dollars.",
+  "tpl_place_rent_typical": "About typical for the city",
+  "tpl_place_rent_yes": "Cheaper than most of the city",
+  "tpl_place_safety_ask": "Is {name} safe?",
+  "tpl_place_safety_label": "Is it safe",
+  "tpl_place_safety_no": "Less safe than most of the city",
+  "tpl_place_safety_sources": "Sources: NYPD crime complaints and shootings, and police-reported crashes.",
+  "tpl_place_safety_yes": "Safer than most of the city",
+  "tpl_place_source_311": "Source: complaints to 311.",
+  "tpl_place_source_open_data": "Source: NYC Open Data.",
+  "tpl_place_standing_fewer": "fewer {words} per resident than {pct}% of {among} other neighborhoods, though not among the lowest",
+  "tpl_place_standing_higher": "higher than {pct}% of {among} other neighborhoods",
+  "tpl_place_standing_highest": "the highest of {n} neighborhoods",
+  "tpl_place_standing_lower": "lower than {pct}% of {among} other neighborhoods",
+  "tpl_place_standing_lowest": "the lowest of {n} neighborhoods",
+  "tpl_place_standing_more": "more {words} per resident than {pct}% of {among} other neighborhoods, though not among the highest",
+  "tpl_place_standing_none": "none, like {ties} of {among} other neighborhoods",
+  "tpl_place_vs_fewer": "about {pct}% fewer {words} than the typical neighborhood",
+  "tpl_place_vs_same": "about the typical neighborhood's rate of {words}",
+  "tpl_place_vs_times": "about {ratio} times the typical neighborhood's rate of {words}",
+  "tpl_place_vs_typical_none": "{words}, where the typical neighborhood had none",
+  "tpl_place_vs_under_half": "under half the typical neighborhood's rate of {words}",
+  "tpl_place_vs_zero": "no {words}",
+  "tpl_place_words_complaints": "{what} complaints",
+  "tpl_place_words_felony": "serious crimes reported",
+  "tpl_place_words_noise": "noise complaints",
+  "tpl_place_words_pedestrians": "pedestrians hurt by cars",
+  "tpl_place_words_rats": "inspections that found rats",
+  "tpl_place_words_rent": "median rent",
+  "tpl_place_words_reports": "{what} reports",
+  "tpl_place_words_shootings": "shootings"
+}

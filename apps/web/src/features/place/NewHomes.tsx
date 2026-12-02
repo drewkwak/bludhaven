@@ -13,6 +13,7 @@ import type { Nav } from "../shell/Workspace";
 import { Answer, num, Rail, s } from "./Answer";
 import { titleCase } from "./failing";
 import { WorthKnowing } from "./WorthKnowing";
+import { localHref } from "../../lib/i18n";
 
 const DS = "housing-database-project-level";
 const SHOWN = 12;
@@ -123,5 +124,5 @@ function Project({ p, nta, strong }: { p: HousingRow; nta: string | undefined; s
       <span {...stylex.props(s.val, strong && s.strong)}>{count(p[5] ?? 0)}</span>
     </>
   );
-  return <li>{p[2] ? <a href={`/b/${p[2]}`} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: PCOLS }}>{body}</a> : <div {...stylex.props(s.row)} style={{ gridTemplateColumns: PCOLS }}>{body}</div>}</li>;
+  return <li>{p[2] ? <a href={localHref(`/b/${p[2]}`)} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: PCOLS }}>{body}</a> : <div {...stylex.props(s.row)} style={{ gridTemplateColumns: PCOLS }}>{body}</div>}</li>;
 }

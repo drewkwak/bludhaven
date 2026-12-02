@@ -10,6 +10,7 @@ import type { FindingCard, LayerId } from "@bludhaven/schema";
 import { findingPath } from "@bludhaven/schema/finding";
 import { Spark } from "../place/Spark";
 import type { Nav } from "../shell/Workspace";
+import { localHref } from "../../lib/i18n";
 
 /** The command line runs these as if typed (features/search/CommandLine listens for RUN_EVENT). */
 export const RUN_EVENT = "bh-run";
@@ -54,7 +55,7 @@ export function Brief({ nav, found = [], datasets = 0, help = false }: { nav: Na
   return (
     <section aria-label="Brief" {...stylex.props(s.brief)}>
       <Intro datasets={datasets} help={help} />
-      <h2 {...stylex.props(s.h)}>Patterns we found <span {...stylex.props(s.sub)}>· checked every night against the whole city</span> <a href="/findings" {...stylex.props(s.all)}>All findings</a></h2>
+      <h2 {...stylex.props(s.h)}>Patterns we found <span {...stylex.props(s.sub)}>· checked every night against the whole city</span> <a href={localHref("/findings")} {...stylex.props(s.all)}>All findings</a></h2>
           <ul {...stylex.props(s.list)}>
             {found.map((f) => (
               <li key={f.id} {...stylex.props(s.card)}>
@@ -62,7 +63,7 @@ export function Brief({ nav, found = [], datasets = 0, help = false }: { nav: Na
                 <div {...stylex.props(s.meta)}>
                   {f.values.length ? <Spark values={f.values} typical={f.typical} w={56} h={14} /> : null}
                   <span {...stylex.props(s.why)}>{f.caveat}</span>
-                  <a href={findingPath(f.id)} {...stylex.props(s.link, s.more)}>Details</a>
+                  <a href={localHref(findingPath(f.id))} {...stylex.props(s.link, s.more)}>Details</a>
                 </div>
               </li>
             ))}

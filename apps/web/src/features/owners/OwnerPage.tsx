@@ -17,6 +17,7 @@ import { NY_DATE, prettyAddress, prettyOwner } from "../dossier/format";
 import type { NetworkView } from "../dossier/types";
 import { portfolioVerdict } from "../dossier/networkRecord";
 import { BORO_NAME, keyHeads, keyText, linkedBy, networkTitle } from "./words";
+import { localHref } from "../../lib/i18n";
 
 const PAGE = 40;
 /** Columns in the proof sheet: the keys that hold the most lots. The rest are listed beside it. */
@@ -59,8 +60,8 @@ export function OwnerPage({ v }: { v: NetworkView }) {
       kind="Landlord" id="" title={title}
       lede={lede}
       actions={<>
-        <a href={`/?net=${f.id}&q=${encodeURIComponent(`Every lot of ${title.replace(/^An /, "an ")}`)}`} {...stylex.props(ps.action)}>Show its lots on the map</a>
-        <a href={CORRECTIONS} {...stylex.props(ps.action)} rel="noopener">Report a wrong link</a>
+        <a href={localHref(`/?net=${f.id}&q=${encodeURIComponent(`Every lot of ${title.replace(/^An /, "an ")}`)}`)} {...stylex.props(ps.action)}>Show its lots on the map</a>
+        <a href={localHref(CORRECTIONS)} {...stylex.props(ps.action)} rel="noopener">Report a wrong link</a>
       </>}
       main={
         <>
@@ -71,7 +72,7 @@ export function OwnerPage({ v }: { v: NetworkView }) {
               <p {...stylex.props(s.vBody)}>{verdict.body}</p>
               {worst ? (
                 <p id="worst" {...stylex.props(s.vBody)}>
-                  Its worst building is <a href={`/b/${worst.bbl}`} {...stylex.props(s.vA)}>{prettyAddress(worst.address) ?? formatBbl(worst.bbl)}</a>:{" "}
+                  Its worst building is <a href={localHref(`/b/${worst.bbl}`)} {...stylex.props(s.vA)}>{prettyAddress(worst.address) ?? formatBbl(worst.bbl)}</a>:{" "}
                   {count(worst.violations)} {worst.violations === 1 ? "violation" : "violations"} in 3 years for {count(worst.homes)} {worst.homes === 1 ? "home" : "homes"}.
                 </p>
               ) : null}
@@ -90,7 +91,7 @@ export function OwnerPage({ v }: { v: NetworkView }) {
               <ol {...stylex.props(s.list)}>
                 {f.lots.slice(0, shown).map(([b, a, u, , org]) => (
                   <li key={b} {...stylex.props(s.item, b === worst?.bbl && s.worstRow)}>
-                    <a href={`/b/${b}`} {...stylex.props(s.itemA)}>
+                    <a href={localHref(`/b/${b}`)} {...stylex.props(s.itemA)}>
                       <span {...stylex.props(s.itemMain)}>
                         <span {...stylex.props(s.addr)}>{b === worst?.bbl ? <span {...stylex.props(s.worstTag)}>Worst record · </span> : null}{prettyAddress(a) ?? formatBbl(b)}</span>
                         <span {...stylex.props(s.sub)}>{BORO_NAME[b[0]!]?.replace(/^the /, "")}{org >= 0 ? ` · ${prettyOwner(f.orgs[org]![0])}` : ""}</span>
@@ -127,7 +128,7 @@ export function OwnerPage({ v }: { v: NetworkView }) {
                   {f.lots.slice(0, shown).map(([b, a, u, via, org], r) => (
                     <tr key={b} onMouseEnter={() => setLot(r)} onMouseLeave={() => setLot(null)} {...stylex.props(s.tr, b === worst?.bbl && s.worstRow)}>
                       <th scope="row" {...stylex.props(s.td, s.tdLot)}>
-                        <a href={`/b/${b}`} {...stylex.props(s.lotA)}>
+                        <a href={localHref(`/b/${b}`)} {...stylex.props(s.lotA)}>
                           <span {...stylex.props(s.addr)}>{b === worst?.bbl ? <span {...stylex.props(s.worstTag)}>Worst record · </span> : null}{prettyAddress(a) ?? formatBbl(b)}</span>
                           <span {...stylex.props(s.sub)}>{BORO_NAME[b[0]!]?.replace(/^the /, "")}{org >= 0 ? ` · ${prettyOwner(f.orgs[org]![0])}` : ""}</span>
                         </a>
@@ -208,8 +209,8 @@ function Footprint({ v, lot, keyAt }: { v: NetworkView; lot: number | null; keyA
   return (
     <Section title="Where" aside={`${count(geom.placed)} lots placed`} id="where" caption="Each ring is a lot, its area by homes; the grey is every tax lot in the city. North is up.">
       <svg viewBox={`${box.x} ${box.y} ${box.s} ${box.s}`} role="img" aria-label={`Map of the network's ${geom.placed} lots`} {...stylex.props(s.fp)}>
-        {v.ground ? <image href={v.ground} x={0} y={0} width={CITY_FRAME.w} height={CITY_FRAME.h} preserveAspectRatio="none" /> : null}
-        {v.city ? <image href={v.city} x={0} y={0} width={CITY_FRAME.w} height={CITY_FRAME.h} preserveAspectRatio="none" {...stylex.props(s.lots)} /> : null}
+        {v.ground ? <image href={localHref(v.ground)} x={0} y={0} width={CITY_FRAME.w} height={CITY_FRAME.h} preserveAspectRatio="none" /> : null}
+        {v.city ? <image href={localHref(v.city)} x={0} y={0} width={CITY_FRAME.w} height={CITY_FRAME.h} preserveAspectRatio="none" {...stylex.props(s.lots)} /> : null}
         {geom.dots.map((d, i) => (d ? (
           <circle key={i} cx={d.x} cy={d.y} r={d.r} vectorEffect="non-scaling-stroke" {...stylex.props(s.dot, lit && (lit.has(i) ? s.dotLit : s.dotDim))} />
         ) : null))}

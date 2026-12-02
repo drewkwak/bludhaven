@@ -8,6 +8,8 @@ import { parseEntities } from "../features/compare/grammar";
 import { PRESETS } from "@bludhaven/catalog";
 import { bblOfBin, loadCompare } from "../features/compare/data.server";
 import { CompareRoute, type CompareResult } from "../features/compare/routes";
+import { m } from "../paraglide/messages.js";
+import { intlLocale } from "../lib/i18n";
 
 const getCompare = createServerFn({ method: "GET" })
   .validator((d: { e: string; m: string; n?: string }) => d)
@@ -50,12 +52,12 @@ export const Route = createFileRoute("/compare")({
     // The link carries the homes, so a shared comparison opens on the same homes; its card shows them.
     const e = es.map((x) => `${x.ref.kind}:${x.ref.id}`).join(",");
     return seoHead(siteOf(matches), {
-      title: names.length > 1 ? `${names.join(" vs ")}` : "Compare homes",
+      title: names.length > 1 ? `${names.join(" vs ")}` : m.app_seo_compare(),
       description: names.length > 1
-        ? `${names.join(" and ")}, side by side in the city's own records: the building, landlord, crime, rats and rent.`
-        : "Two New York City homes side by side: building records, the landlord, evictions, crime, crashes, noise, rats and rent, from the city's open data.",
+        ? m.app_seo_compare_these({ homes: new Intl.ListFormat(intlLocale(), { type: "conjunction" }).format(names) })
+        : m.app_seo_compare_desc(),
       path: e ? `/compare?e=${encodeURIComponent(e)}` : "/compare",
-      ...(lots.length >= 2 && lots.length === es.length ? { image: `/og/c/${lots.join("-")}.png`, imageAlt: `${names.join(" and ")} compared` } : {}),
+      ...(lots.length >= 2 && lots.length === es.length ? { image: `/og/c/${lots.join("-")}.png`, imageAlt: m.app_seo_compare_alt({ homes: new Intl.ListFormat(intlLocale(), { type: "conjunction" }).format(names) }) } : {}),
       noindex: true,
     });
   },

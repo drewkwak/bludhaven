@@ -14,6 +14,7 @@ import { curbState, minsTo, type CurbState } from "../../lib/curbs";
 import { curbMapHref } from "../../lib/parkAsk";
 import { useNyNow } from "./now";
 import type { AspNear } from "./data.server";
+import { localHref } from "../../lib/i18n";
 
 interface CurbLine {
   key: string;
@@ -69,7 +70,7 @@ export default function StreetCleaning({ near, at }: { near: AspNear; at: [numbe
       ) : (
         <p {...stylex.props(p.hint)}>Tap the side of the street your car is on.</p>
       )}
-      <a href={curbMapHref(at[0], at[1], 17.5)} {...stylex.props(p.more)}>
+      <a href={localHref(curbMapHref(at[0], at[1], 17.5))} {...stylex.props(p.more)}>
         Every curb around here on the map →
       </a>
     </Panel>

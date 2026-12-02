@@ -7,6 +7,7 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { asOfWords, byProvider, shareWords, speed, type EnergyView, type InternetView } from "./utilityWords";
+import { localHref } from "../../lib/i18n";
 
 const FCC_MAP = "https://broadbandmap.fcc.gov/home";
 const LL84 = "https://data.cityofnewyork.us/d/5zyy-y8am";
@@ -63,7 +64,7 @@ export function Utilities({
               ) : null}
               <p {...stylex.props(s.cap)}>
                 As providers report it to the FCC{when ? `, ${when}` : ""}. Advertised top speeds, by block. Check your address on the{" "}
-                <a href={FCC_MAP} target="_blank" rel="noreferrer" {...stylex.props(s.a)}>
+                <a href={localHref(FCC_MAP)} target="_blank" rel="noreferrer" {...stylex.props(s.a)}>
                   FCC's map
                 </a>{" "}
                 or with the provider before you sign.
@@ -72,7 +73,7 @@ export function Utilities({
           ) : (
             <p {...stylex.props(s.p)}>
               No FCC data for this block. Check the address on the{" "}
-              <a href={FCC_MAP} target="_blank" rel="noreferrer" {...stylex.props(s.a)}>
+              <a href={localHref(FCC_MAP)} target="_blank" rel="noreferrer" {...stylex.props(s.a)}>
                 FCC's map
               </a>
               .
@@ -108,7 +109,7 @@ export function Utilities({
       )}
       <p {...stylex.props(s.cap)}>
         Source:{" "}
-        <a href={LL84} target="_blank" rel="noreferrer" {...stylex.props(s.a)}>
+        <a href={localHref(LL84)} target="_blank" rel="noreferrer" {...stylex.props(s.a)}>
           NYC energy and water benchmarking (Local Law 84)
         </a>
         . Whole-building data, not your bill.

@@ -7,6 +7,8 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { EXAMPLES_ID, type Example } from "../../lib/examples";
+import { localHref } from "../../lib/i18n";
+import { m } from "../../paraglide/messages.js";
 
 export function Examples({
   rows,
@@ -29,8 +31,8 @@ export function Examples({
       style={{ left: anchor.left - 8, top: anchor.bottom + 6, width: Math.min(820, Math.max(560, anchor.width)) }}
       onMouseDown={(e) => e.preventDefault()}
     >
-      <p {...stylex.props(s.head)}>Type a place or a question. Each line shows what it opens.</p>
-      <ul id={EXAMPLES_ID} role="listbox" aria-label="Examples" {...stylex.props(s.list)}>
+      <p {...stylex.props(s.head)}>{m.app_examples_head()}</p>
+      <ul id={EXAMPLES_ID} role="listbox" aria-label={m.app_examples_label()} {...stylex.props(s.list)}>
         {rows.map((x, i) => (
           <li
             key={`${i}:${x.q}`}
@@ -48,13 +50,13 @@ export function Examples({
         ))}
       </ul>
       <div {...stylex.props(s.foot)}>
-        <span {...stylex.props(s.group)}>Pages</span>
+        <span {...stylex.props(s.group)}>{m.app_examples_pages()}</span>
         {pages.map((p) => (
-          <a key={p.href} href={p.href} {...stylex.props(s.page)}>
+          <a key={p.href} href={localHref(p.href)} {...stylex.props(s.page)}>
             {p.label}
           </a>
         ))}
-        <span {...stylex.props(s.keys)}>↵ go · ⌘↵ ask the model · Esc close</span>
+        <span {...stylex.props(s.keys)}>{m.app_examples_keys()}</span>
       </div>
     </div>,
     document.body,

@@ -8,6 +8,7 @@ import { layout as size } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import type { PoolStatus } from "../../lib/pool";
+import { localHref } from "../../lib/i18n";
 
 interface Turnstile {
   render: (el: HTMLElement, o: { sitekey: string; appearance?: string; theme?: string; callback: (t: string) => void; "error-callback"?: () => void }) => string;
@@ -43,7 +44,7 @@ export function PoolMeter({ pool }: { pool: PoolStatus }) {
         <span {...stylex.props(s.fill)} style={{ transform: `scaleX(${share})` }} />
       </span>
       <span {...stylex.props(s.count)}>{n(pool.pool)} questions left</span>
-      {pool.support ? <a href={pool.support} target="_blank" rel="noopener" {...stylex.props(s.chip)}>Chip in</a> : null}
+      {pool.support ? <a href={localHref(pool.support)} target="_blank" rel="noopener" {...stylex.props(s.chip)}>Chip in</a> : null}
     </div>
   );
 }
@@ -59,7 +60,7 @@ function AllOut({ pool }: { pool: PoolStatus }) {
       </p>
       {pool.support ? (
         <>
-          <a href={pool.support} target="_blank" rel="noopener" {...stylex.props(s.offer)}>
+          <a href={localHref(pool.support)} target="_blank" rel="noopener" {...stylex.props(s.offer)}>
             <span>Chip in {usd(x.usd)}</span>
             <span {...stylex.props(s.offerOf)}>about {about(x.questions)} more questions for everyone</span>
             <span aria-hidden="true" {...stylex.props(s.offerGo)}>→</span>

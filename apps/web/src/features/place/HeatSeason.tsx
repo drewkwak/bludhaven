@@ -16,6 +16,7 @@ import { titleCase } from "./failing";
 import { Spark } from "./Spark";
 import { laneHref } from "../dossier/links";
 import { useLotRing } from "./lotRing";
+import { localHref } from "../../lib/i18n";
 
 const SEASONS = 7;
 const COLS = "minmax(0,1fr) 72px";
@@ -99,7 +100,7 @@ export function HeatSeason({ bbl, q, boot, ask }: { bbl: string; q?: string; boo
           <ol {...stylex.props(s.rows)}>
             {d.seasons.slice().reverse().map((x, i) => (
               <li key={x.start}>
-                <a href={laneHref(bbl, "hpdcomp")} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
+                <a href={localHref(laneHref(bbl, "hpdcomp"))} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
                   <span {...stylex.props(s.who)}>
                     <span {...stylex.props(s.name, x === worst && x.n > 0 && s.strong)}>{seasonName(x.start)}{i === 0 && d.open ? " (so far)" : ""}</span>
                     <span {...stylex.props(s.sub)}>{x.n ? months(x.months) : "none"}</span>

@@ -9,6 +9,7 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { Share } from "../findings/Share";
 import type { MythStudy, Verdict } from "./myth.server";
 import { s, Top } from "./ui";
+import { localHref } from "../../lib/i18n";
 
 const VERDICT: Record<Verdict, string> = {
   myth: "Myth",
@@ -39,7 +40,7 @@ export function MythPage({ st }: { st: MythStudy }) {
             <h1 {...stylex.props(s.claim)}>{st.title}</h1>
             <p {...stylex.props(s.lede)}>{st.lede}</p>
             {st.lookup ? (
-              <a href={st.lookup.href} {...stylex.props(x.see)}>
+              <a href={localHref(st.lookup.href)} {...stylex.props(x.see)}>
                 {st.lookup.label}
               </a>
             ) : null}
@@ -63,7 +64,7 @@ export function MythPage({ st }: { st: MythStudy }) {
                 <p {...stylex.props(s.body)}>{c.answer}</p>
                 <p {...stylex.props(s.small3)}>{c.evidence}</p>
                 {c.see ? (
-                  <a href={c.see.href} {...stylex.props(x.see)}>
+                  <a href={localHref(c.see.href)} {...stylex.props(x.see)}>
                     {c.see.label}
                   </a>
                 ) : null}
@@ -118,7 +119,7 @@ export function MythPage({ st }: { st: MythStudy }) {
                   {b.todo}
                 </p>
                 {b.see ? (
-                  <a href={b.see.href} {...stylex.props(x.see)}>
+                  <a href={localHref(b.see.href)} {...stylex.props(x.see)}>
                     {b.see.label}
                   </a>
                 ) : null}
@@ -155,7 +156,7 @@ export function MythPage({ st }: { st: MythStudy }) {
           <div {...stylex.props(s.col)}>
             <h2 {...stylex.props(s.label)}>Next</h2>
             {st.lookup ? (
-              <a href={st.lookup.href} {...stylex.props(s.primary)}>
+              <a href={localHref(st.lookup.href)} {...stylex.props(s.primary)}>
                 {st.lookup.label}
               </a>
             ) : null}

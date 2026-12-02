@@ -25,6 +25,7 @@ import {
 } from "../../lib/cameras";
 import type { Nav } from "../shell/Workspace";
 import { Answer, s } from "./Answer";
+import { localHref } from "../../lib/i18n";
 
 /** Within this distance of an address: about five minutes' walk. */
 export const NEAR_M = 400;
@@ -217,7 +218,7 @@ export function CameraCount({
             {near.slice(0, SHOWN).map(({ row, m }) => (
               <li key={row[5]} {...stylex.props(s.row)} style={{ gridTemplateColumns: COLS }}>
                 <span {...stylex.props(s.who)}>
-                  <a href={osmUrl(row[5])} target="_blank" rel="noreferrer" {...stylex.props(s.link)}>
+                  <a href={localHref(osmUrl(row[5]))} target="_blank" rel="noreferrer" {...stylex.props(s.link)}>
                     {set.operators[row[3]]}, {set.makers[row[4]] ?? "maker not recorded"}
                   </a>
                   <span {...stylex.props(s.n)}>

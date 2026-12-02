@@ -75,3 +75,25 @@ test.describe("phone, 390 px", () => {
     expect(last).toBe("Ask a follow-up");
   });
 });
+
+test("while a dataset's counts load, the panel and key wait for it instead of showing rent (QA round 55b)", async ({ page }) => {
+  await open(page, "/?explore=1");
+  // Hold the 311 files back, so the wait is long enough to see.
+  let held = 0;
+  await page.route(/\/pub\/(manifests|cubes)\/311x\//, async (route) => {
+    held += 1;
+    await new Promise((done) => setTimeout(done, 2500));
+    await route.continue();
+  });
+  await commandLine(page).fill("noise in astoria");
+  await commandLine(page).press("Enter");
+  await expect.poll(() => new URL(page.url()).searchParams.get("layers")).toMatch(/^311x/);
+  const legend = page.getByRole("region", { name: "Legend and timeline" });
+  await expect(legend).toContainText("Loading the counts");
+  const panel = page.getByRole("complementary", { name: "Dossier" });
+  await expect(panel).not.toContainText(/Rent in Astoria|median gross rent/i);
+  await expect(legend).not.toContainText(/median rent|rent change/i);
+  // Then the answer arrives, and the wait is over.
+  await expect(legend).not.toContainText("Loading the counts", { timeout: 15_000 });
+  expect(held).toBeGreaterThan(0);
+});
