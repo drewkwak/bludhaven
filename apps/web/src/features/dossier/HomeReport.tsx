@@ -215,9 +215,9 @@ export function HomeReport({
         <>
           <div {...stylex.props(s.hd)}>
             <h2 id="home-report-h" {...stylex.props(s.h)}>
-              What you might not know
+              {m.bld_hr_title()}
             </h2>
-            <span {...stylex.props(s.aside)}>most important first</span>
+            <span {...stylex.props(s.aside)}>{m.bld_hr_aside()}</span>
           </div>
           {list(items.slice(0, CUT), 0)}
           {slot ? <div {...stylex.props(s.slot)}>{slot}</div> : null}
@@ -225,11 +225,11 @@ export function HomeReport({
         </>
       ) : (
         <h2 id="home-report-h" {...stylex.props(s.h)}>
-          The basics
+          {m.bld_hr_basics()}
         </h2>
       )}
       {cells.length ? (
-        <dl {...stylex.props(s.basics)} aria-label="The basics">
+        <dl {...stylex.props(s.basics)} aria-label={m.bld_hr_basics()}>
           {cells.map((c) => (
             <div key={c.k} {...stylex.props(s.cell, c.on && s.cellOn)}>
               <dt {...stylex.props(s.cellSub)}>

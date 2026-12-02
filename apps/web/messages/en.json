@@ -751,6 +751,8 @@
   "bld_better_vs_rate": "This building has more violations per home than {pct}% of the {peers} similar buildings within a 10-minute walk.",
   "bld_block": "On this block",
   "bld_block_aside": "block {n}",
+  "bld_cap_less": "Less",
+  "bld_cap_more": "More",
   "bld_card_aside": "public records, this lot",
   "bld_card_title": "Report card",
   "bld_class_a": "Non-hazardous",
@@ -1771,6 +1773,9 @@
       }
     }
   ],
+  "bld_hr_aside": "most important first",
+  "bld_hr_basics": "The basics",
+  "bld_hr_title": "What you might not know",
   "bld_inside": "Inside",
   "bld_issued": "issued {month}",
   "bld_key_drag": "Drag to turn",
@@ -2076,6 +2081,7 @@
   "bld_map_alt": "Street map: {title} and the other lots on its block",
   "bld_map_failed": "The street map could not be drawn.",
   "bld_map_pending": "The street map appears once the basemap is published.",
+  "bld_map_recenter": "Recenter",
   "bld_mark_deed": "deed",
   "bld_n_of": "{a} of {b}",
   "bld_nearest_station": "{station} is the nearest station.",

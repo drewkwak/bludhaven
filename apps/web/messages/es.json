@@ -751,6 +751,8 @@
   "bld_better_vs_rate": "Este edificio tiene más infracciones por vivienda que el {pct}% de los {peers} edificios similares a menos de 10 minutos a pie.",
   "bld_block": "En esta manzana",
   "bld_block_aside": "manzana {n}",
+  "bld_cap_less": "Menos",
+  "bld_cap_more": "Más",
   "bld_card_aside": "registros públicos, este lote",
   "bld_card_title": "Ficha del edificio",
   "bld_class_a": "No peligrosa",
@@ -1771,6 +1773,9 @@
       }
     }
   ],
+  "bld_hr_aside": "lo más importante primero",
+  "bld_hr_basics": "Lo básico",
+  "bld_hr_title": "Lo que quizá no sabías",
   "bld_inside": "Está en",
   "bld_issued": "emitida en {month}",
   "bld_key_drag": "Arrastra para girar",
@@ -2076,6 +2081,7 @@
   "bld_map_alt": "Mapa de calles: {title} y los demás lotes de su manzana",
   "bld_map_failed": "No se pudo dibujar el mapa de calles.",
   "bld_map_pending": "El mapa de calles aparecerá cuando se publique el mapa base.",
+  "bld_map_recenter": "Volver a centrar",
   "bld_mark_deed": "escritura",
   "bld_n_of": "{a} de {b}",
   "bld_nearest_station": "{station} es la estación más cercana.",
