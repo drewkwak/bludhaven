@@ -1,6 +1,6 @@
 # 0039. Ask answers open questions with analysis recipes, not model-written queries
 
-Status: Proposed. `ASK_RECIPES` is on in PR previews; staging turns it on once a held-out set of wordings passes through the search box, then production.
+Status: Accepted for staging. `ASK_RECIPES` is on in PR previews and staging; production follows once a held-out set of wordings passes through the search box on staging.
 Date: 2026-12-02
 
 ## Context

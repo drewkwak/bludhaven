@@ -103,3 +103,10 @@ test("RELEASE_DAILY turns on the scheduler's daily production release", async ()
   expect(c.vars.RELEASE_WORKFLOW).toBe("deploy-production.yml");
   expect(c.vars.RELEASE_AFTER).toBe("deploy.yml");
 });
+
+test("Ask's analysis recipes are on for staging only", () => {
+  const on = (suffix: string) => (webConfig(web, tiles, { ...d, suffix }) as Record<string, any>).vars.ASK_RECIPES;
+  expect(on("-staging")).toBe("on");
+  expect(on("")).toBe("");
+  expect(on("-x")).toBe("");
+});
