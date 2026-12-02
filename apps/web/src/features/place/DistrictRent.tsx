@@ -12,7 +12,8 @@ import { pubJson } from "../../lib/pub";
 import { BootContext } from "../timeline/events";
 import { districtRent, type PumsCell, type PumsMeasure, type PumsRentSet } from "./pumsRent";
 import { m as msg } from "../../paraglide/messages.js";
-import { rich } from "../../lib/richMessage";
+import { Rich } from "../../lib/rich";
+import type { ReactNode } from "react";
 
 const BEDS: [PumsMeasure, () => string][] = [["br0", msg.pl_rent_br0], ["br1", msg.pl_rent_br1], ["br2", msg.pl_rent_br2], ["br3", msg.pl_rent_br3]];
 const withMoe = (c: PumsCell) => (c[1] != null ? `${usd(c[0]!)} (± ${usd(c[1])})` : usd(c[0]!));
@@ -37,11 +38,11 @@ export function DistrictRent({ level, id }: { level: "tract" | "nta"; id: string
       <p {...stylex.props(s.lede)}>
         {(() => {
           // The margin, when there is one, follows "a month": "$2,100 a month (± $150)".
-          const amount = <b {...stylex.props(s.b)}>{usd(lead[0]!)}</b>;
+          const amount = usd(lead[0]!);
           const moe = lead[1] != null ? ` (± ${usd(lead[1])})` : "";
-          if (!cityLead) return rich(leadKey === "recent" ? msg.pl_rent_lede_recent : msg.pl_rent_lede_all, { amount, moe });
-          const city = <b {...stylex.props(s.b)}>{usd(cityLead[0]!)}</b>;
-          return rich(leadKey === "recent" ? msg.pl_rent_lede_recent_city : msg.pl_rent_lede_all_city, { amount, moe, city });
+          if (!cityLead) return <Rich parts={(leadKey === "recent" ? msg.pl_rent_lede_recent : msg.pl_rent_lede_all).parts({ amount, moe })} tags={BOLD} />;
+          const city = usd(cityLead[0]!);
+          return <Rich parts={(leadKey === "recent" ? msg.pl_rent_lede_recent_city : msg.pl_rent_lede_all_city).parts({ amount, moe, city })} tags={BOLD} />;
         })()}
         {leadKey === "recent" && d.here.all ? <> {msg.pl_rent_all_here({ amount: withMoe(d.here.all) })}</> : null}
       </p>
@@ -99,3 +100,6 @@ const s = stylex.create({
   city: { position: "absolute", top: "-3px", bottom: "-3px", width: "2px", marginLeft: "-1px", backgroundColor: color.fg2 },
   mth: { marginTop: "8px", marginBottom: 0, fontSize: t.sm, lineHeight: t.lh, color: color.fg3 },
 });
+
+// Bold spans inside a message ({#b}…{/b}).
+const BOLD = { b: (c: ReactNode) => <b {...stylex.props(s.b)}>{c}</b> };

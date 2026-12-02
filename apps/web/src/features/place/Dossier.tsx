@@ -41,7 +41,7 @@ import { StudyLinks } from "../studies/StudyLinks";
 import { mark311 } from "../../lib/pill311";
 import { intlLocale, localHref } from "../../lib/i18n";
 import { m as msg } from "../../paraglide/messages.js";
-import { rich } from "../../lib/richMessage";
+import { Rich } from "../../lib/rich";
 
 // Panels that only show after a selection load on demand, keeping them out of the first view.
 const AreaDetail = lazy(() => import("./AreaDetail").then((m) => ({ default: m.AreaDetail })));
@@ -186,12 +186,12 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked, no
         {(() => {
           const year = String(ev.year), was = String(ev.year - 1);
           if (catNow != null && now != null) {
-            const x = { n: <b {...stylex.props(s.b)}>{count(catNow)}</b>, what: ev.catLabel!.toLowerCase(), year, all: count(now), was, pct: prev ? pct((now / prev - 1) * 100, 0) : "" };
-            return rich(ownCube ? msg.pl_dos_lead_cat : prev ? msg.pl_dos_lead_cat_of_change : msg.pl_dos_lead_cat_of, x);
+            const x = { n: count(catNow), what: ev.catLabel!.toLowerCase(), year, all: count(now), was, pct: prev ? pct((now / prev - 1) * 100, 0) : "" };
+            return <Rich parts={(ownCube ? msg.pl_dos_lead_cat : prev ? msg.pl_dos_lead_cat_of_change : msg.pl_dos_lead_cat_of).parts(x)} tags={BOLD} />;
           }
           if (now == null) return "–";
-          const x = { n: <b {...stylex.props(s.b)}>{count(now)}</b>, year, was, pct: prev ? pct((now / prev - 1) * 100, 0) : "" };
-          return rich(ev.catLabel ? (prev ? msg.pl_dos_lead_all_change : msg.pl_dos_lead_all) : prev ? msg.pl_dos_lead_change : msg.pl_dos_lead, x);
+          const x = { n: count(now), year, was, pct: prev ? pct((now / prev - 1) * 100, 0) : "" };
+          return <Rich parts={(ev.catLabel ? (prev ? msg.pl_dos_lead_all_change : msg.pl_dos_lead_all) : prev ? msg.pl_dos_lead_change : msg.pl_dos_lead).parts(x)} tags={BOLD} />;
         })()}
         {typical && now != null ? <Suspense fallback={null}><EventTypical ev={ev} ids={typical.ids} boot={typical.boot} places={places} /></Suspense> : null}
       </p>}
@@ -302,22 +302,19 @@ function CityDossier({ boot, r, fr, places, search, onSelect, onFocus, linked }:
       <p {...stylex.props(s.lede)}>
         {amount || !isDefault ? (
           <>
-            {rich(
-              cityM != null
+            {<Rich parts={(cityM != null
                 ? r.basis === "nominal" ? msg.pl_dos_city_paid_moe : msg.pl_dos_city_paid_moe_real
-                : r.basis === "nominal" ? msg.pl_dos_city_paid : msg.pl_dos_city_paid_real,
-              { rent: <b {...stylex.props(s.b)}>{cityV != null ? usd(cityV) : "–"}</b>, year: String(h.latest), moe: cityM != null ? moeUsd(cityM) : "", base: String(rent.base_year) },
-            )}{" "}
+                : r.basis === "nominal" ? msg.pl_dos_city_paid : msg.pl_dos_city_paid_real).parts({ rent: cityV != null ? usd(cityV) : "–", year: String(h.latest), moe: cityM != null ? moeUsd(cityM) : "", base: String(rent.base_year) })} tags={BOLD} />}{" "}
             {msg.pl_dos_city_typical({ rent: usd(h.medianAmount), period: latestPer })}
           </>
         ) : (
           <>
-            {rich(h.medianChange >= 0 ? msg.pl_dos_city_rose : msg.pl_dos_city_fell, {
-              pct: <b {...stylex.props(s.b)}>{pct(h.medianChange)}</b>, from: per(r, h.baseline), to: latestPer, lo: pct(h.iqrChange[0]), hi: pct(h.iqrChange[1]),
-            })}{" "}
-            {rich(msg.pl_dos_city_counts, {
-              rose: <b {...stylex.props(s.b)}>{h.clearRise15.toLocaleString(intlLocale())}</b>, fell: h.clearFall.toLocaleString(intlLocale()), within: h.withinMargin.toLocaleString(intlLocale()),
-            })}
+            {<Rich parts={(h.medianChange >= 0 ? msg.pl_dos_city_rose : msg.pl_dos_city_fell).parts({
+              pct: pct(h.medianChange), from: per(r, h.baseline), to: latestPer, lo: pct(h.iqrChange[0]), hi: pct(h.iqrChange[1]),
+            })} tags={BOLD} />}{" "}
+            {<Rich parts={(msg.pl_dos_city_counts).parts({
+              rose: h.clearRise15.toLocaleString(intlLocale()), fell: h.clearFall.toLocaleString(intlLocale()), within: h.withinMargin.toLocaleString(intlLocale()),
+            })} tags={BOLD} />}
           </>
         )}
       </p>
@@ -398,17 +395,17 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
             msg.pl_dos_tract_few({ use: placeUse("tract", id, places)! })
           ) : msg.pl_dos_tract_none({ period: per(r, r.year) })
         ) : top ? (
-          rich(msg.pl_dos_tract_cap, { cap: <b {...stylex.props(s.b)}>{usd(acsRentCap(r.year))}+</b>, period: per(r, r.year) })
+          <Rich parts={(msg.pl_dos_tract_cap).parts({ cap: `${usd(acsRentCap(r.year))}+`, period: per(r, r.year) })} tags={BOLD} />
         ) : (() => {
           // The value with its margin and span, then its change since the lens's start, if any.
           const x = {
-            rent: <b {...stylex.props(s.b)}>{usd(v, m)}</b>, moe: m != null ? moeUsd(m, v) : "", period: per(r, r.year), from: per(r, r.from),
-            pct: a?.change != null ? (a.clear ? <b {...stylex.props(s.b)}>{pct(a.change)}</b> : pct(a.change)) : "", m: a?.changeMoe?.toFixed(1) ?? "",
+            rent: usd(v, m), moe: m != null ? moeUsd(m, v) : "", period: per(r, r.year), from: per(r, r.from),
+            pct: a?.change != null ? pct(a.change) : "", m: a?.changeMoe?.toFixed(1) ?? "",
           };
           const withMoe = m != null;
-          if (a?.change == null) return rich(withMoe ? msg.pl_dos_tract_rent_moe : msg.pl_dos_tract_rent, x);
-          if (a.clear) return rich(withMoe ? msg.pl_dos_tract_rent_moe_clear : msg.pl_dos_tract_rent_clear, x);
-          return rich(withMoe ? msg.pl_dos_tract_rent_moe_unclear : msg.pl_dos_tract_rent_unclear, x);
+          if (a?.change == null) return <Rich parts={(withMoe ? msg.pl_dos_tract_rent_moe : msg.pl_dos_tract_rent).parts(x)} tags={BOLD} />;
+          if (a.clear) return <Rich parts={(withMoe ? msg.pl_dos_tract_rent_moe_clear : msg.pl_dos_tract_rent_clear).parts(x)} tags={BOLD} />;
+          return <Rich parts={(withMoe ? msg.pl_dos_tract_rent_moe_unclear : msg.pl_dos_tract_rent_unclear).parts(x)} tags={BOLD} />;
         })()}
       </p>
       <TractTrend r={r} id={id} nta={t0?.[1]} ntaName={nta?.[0]} borough={t0?.[2] ?? ""} places={places} prof={p} nav={nav} baseYear={rent.base_year} />
@@ -652,10 +649,10 @@ function AreaDossier({ boot, r, fr, places, id, selIndex, nav, baseYear, tractEn
       {r.info.level === "nta" ? <Suspense fallback={null}><DistrictRent level="nta" id={id} /></Suspense> : null}
       <p {...stylex.props(s.lede)}>
         {a.value == null ? msg.pl_dos_area_none({ period: per(r, r.year) }) : a.top ? (
-          rich(msg.pl_dos_area_cap, { cap: <b {...stylex.props(s.b)}>{usd(acsRentCap(r.year))}+</b>, period: per(r, r.year) })
+          <Rich parts={(msg.pl_dos_area_cap).parts({ cap: `${usd(acsRentCap(r.year))}+`, period: per(r, r.year) })} tags={BOLD} />
         ) : (
-          <>{rich(a.moe != null ? msg.pl_dos_area_rent_moe : msg.pl_dos_area_rent, { rent: <b {...stylex.props(s.b)}>{usd(a.value, a.moe)}</b>, moe: a.moe != null ? moeUsd(a.moe, a.value) : "", period: per(r, r.year) })}
-            {a.change != null ? <> {rich(a.clear ? msg.pl_dos_area_changed : msg.pl_dos_area_change_within, { pct: <b {...stylex.props(s.b)}>{pct(a.change)}</b>, from: per(r, r.from) })}</> : null}</>
+          <>{<Rich parts={(a.moe != null ? msg.pl_dos_area_rent_moe : msg.pl_dos_area_rent).parts({ rent: usd(a.value, a.moe), moe: a.moe != null ? moeUsd(a.moe, a.value) : "", period: per(r, r.year) })} tags={BOLD} />}
+            {a.change != null ? <> {<Rich parts={(a.clear ? msg.pl_dos_area_changed : msg.pl_dos_area_change_within).parts({ pct: pct(a.change), from: per(r, r.from) })} tags={BOLD} />}</> : null}</>
         )}
       </p>
       <Suspense fallback={<div {...stylex.props(s.blk)}><div {...stylex.props(s.skChart)} /></div>}><AreaDetail {...{ r, fr, places, id, selIndex, nav, baseYear, tractEntry }} period={per(r, r.year)} fromPeriod={per(r, r.from)} /></Suspense>
@@ -765,3 +762,6 @@ const s = stylex.create({
   skShort: { width: "45%" },
   a: { color: color.fg2, textDecoration: "none", ":hover": { color: color.fg, textDecoration: "underline" } },
 });
+
+// Bold spans inside a message ({#b}…{/b}).
+const BOLD = { b: (c: ReactNode) => <b {...stylex.props(s.b)}>{c}</b> };

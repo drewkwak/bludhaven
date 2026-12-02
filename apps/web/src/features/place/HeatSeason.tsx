@@ -18,7 +18,8 @@ import { laneHref } from "../dossier/links";
 import { useLotRing } from "./lotRing";
 import { intlLocale, localHref } from "../../lib/i18n";
 import { m as msg } from "../../paraglide/messages.js";
-import { rich } from "../../lib/richMessage";
+import { Rich } from "../../lib/rich";
+import type { ReactNode } from "react";
 
 const SEASONS = 7;
 const COLS = "minmax(0,1fr) 72px";
@@ -108,7 +109,7 @@ export function HeatSeason({ bbl, q, boot, ask }: { bbl: string; q?: string; boo
     >
       {d?.categorized ? (
         <>
-          <p {...stylex.props(s.big)}>{rich(msg.pl_heat_big, { n: <span {...stylex.props(s.bigV)}>{count(total)}</span>, seasons: String(d.seasons.length) })} <Spark values={d.seasons.map((x) => x.n)} w={96} h={20} /></p>
+          <p {...stylex.props(s.big)}>{<Rich parts={(msg.pl_heat_big).parts({ n: count(total), seasons: String(d.seasons.length) })} tags={BIG} />} <Spark values={d.seasons.map((x) => x.n)} w={96} h={20} /></p>
           <ol {...stylex.props(s.rows)}>
             {d.seasons.slice().reverse().map((x, i) => (
               <li key={x.start}>
@@ -127,3 +128,6 @@ export function HeatSeason({ bbl, q, boot, ask }: { bbl: string; q?: string; boo
     </Answer>
   );
 }
+
+// The big figure inside a message ({#big}…{/big}).
+const BIG = { big: (c: ReactNode) => <span {...stylex.props(s.bigV)}>{c}</span> };

@@ -13,7 +13,7 @@ import type { Nav } from "../shell/Workspace";
 import { s as as } from "./Answer";
 import { mark311 } from "../../lib/pill311";
 import { m as msg } from "../../paraglide/messages.js";
-import { rich } from "../../lib/richMessage";
+import { Rich } from "../../lib/rich";
 
 /**
  * `at`: where the pair is shown, when it isn't the focus already (a selected tract's neighborhood).
@@ -38,6 +38,8 @@ export function AddMeasure({
   // The map's "bedbugs" lines up as the units with bedbugs, so the picker offers no second bedbugs.
   // All 311 requests are not the one 311 preset (noise), so a measure with kinds is left as it is.
   const current = shown ? (kinds && !shown.cat ? shown : canonical(shown, pick)) : undefined;
+  // HPD keeps its capitals; other record names read lowercase inside the sentence.
+  const label = current ? (defOf(current, pick).label.toLowerCase().startsWith("hpd") ? defOf(current, pick).label : defOf(current, pick).label.toLowerCase()) : "";
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   const have = current ? refKey(current) : "";
@@ -51,11 +53,9 @@ export function AddMeasure({
       </button>
       <p {...stylex.props(s.hint)}>
         {current ? (
-          rich(msg.pl_add_see, {
-            what: <>{mark311(defOf(current, pick).label.toLowerCase().startsWith("hpd")
-              ? defOf(current, pick).label
-              : defOf(current, pick).label.toLowerCase())}</>,
-          })
+          <Rich parts={(msg.pl_add_see).parts({
+            what: label,
+          })} tags={{ m: () => mark311(label) }} />
         ) : (
           msg.pl_add_hint()
         )}

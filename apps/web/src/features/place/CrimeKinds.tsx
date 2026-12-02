@@ -10,7 +10,8 @@ import type { Category } from "../../lib/eventFrame";
 import { lastFullYear } from "../../lib/nightNoise";
 import type { Nav } from "../shell/Workspace";
 import { Answer, s } from "./Answer";
-import { intlLocale } from "../../lib/i18n";
+import { getLocale } from "../../lib/i18n";
+import { andList } from "../../lib/andList";
 import { m as msg } from "../../paraglide/messages.js";
 
 const COLS = "minmax(0,1fr) 72px 56px";
@@ -124,8 +125,12 @@ export function CrimeKinds({
       },
       { push: true },
     );
-  const list = (xs: typeof top) =>
-    new Intl.ListFormat(intlLocale(), { type: "conjunction" }).format(xs.map((r) => `${r.label.toLowerCase()} (${count(r.now)})`));
+  // English keeps this list's serial comma ("a, b, and c"); other languages use their own rules.
+  const list = (xs: typeof top) => {
+    const items = xs.map((r) => `${r.label.toLowerCase()} (${count(r.now)})`);
+    if (getLocale() !== "en") return andList(items);
+    return items.map((x, i) => `${i === items.length - 1 && i ? "and " : ""}${x}`).join(items.length > 2 ? ", " : " ");
+  };
   return (
     <Answer
       label={msg.pl_crime_label({ name })}

@@ -28,7 +28,7 @@ import { Answer, s } from "./Answer";
 import { localHref } from "../../lib/i18n";
 import { intlLocale } from "../../lib/i18n";
 import { m as msg } from "../../paraglide/messages.js";
-import { rich } from "../../lib/richMessage";
+import { Rich } from "../../lib/rich";
 
 /** Within this distance of an address: about five minutes' walk. */
 export const NEAR_M = 400;
@@ -132,15 +132,15 @@ export function CameraCount({
   const flock = asksFlock(q);
   const nFlock = makers.find((m) => /flock/i.test(m.name))?.n ?? 0;
   const wider = asksAllCameras(q) ? msg.pl_cam_only() : "";
-  const credit = rich(msg.pl_cam_credit, {
-    data: (
-      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" {...stylex.props(s.link)}>
-        {set.attribution}
-      </a>
-    ),
+  const credit = <Rich parts={(msg.pl_cam_credit).parts({
+    data: set.attribution,
     licence: set.licence,
     date: set.as_of.openstreetmap,
-  });
+  })} tags={{ a: (c) => (
+    <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" {...stylex.props(s.link)}>
+      {c}
+    </a>
+  ) }} />;
   return (
     <Answer
       label={msg.pl_cam_label()}

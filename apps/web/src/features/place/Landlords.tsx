@@ -19,7 +19,8 @@ import { laneHref } from "../dossier/links";
 import { localHref } from "../../lib/i18n";
 import { intlLocale } from "../../lib/i18n";
 import { m as msg } from "../../paraglide/messages.js";
-import { rich } from "../../lib/richMessage";
+import { Rich } from "../../lib/rich";
+import type { ReactNode } from "react";
 
 type Row = [id: string, name: string, lots: number, homes: number, count: number, per100: number, office?: 1];
 interface TopFile { measures: string[]; min_homes: number; window_months: number; from: number; to: number; top: Record<string, Row[]> }
@@ -127,22 +128,24 @@ export function LandlordStanding({ id, measure, boot }: { id: string; measure: s
   const name = d?.net ? networkTitle(d.net.name, d.net.office === true) : msg.pl_ll_this();
   const st = d?.st;
   const rank = d ? (d.top.top[measure] ?? []).findIndex((r) => r[0] === id) : -1;
+  // The owner's name links to its page, inside the sentence.
+  const link = { a: (c: ReactNode) => <a href={localHref(`/o/${id}`)} {...stylex.props(s.link)}>{c}</a> };
   const standing = st?.pct == null ? undefined : st.pct >= 90 ? msg.pl_ll_stand_worst : st.pct >= 75 ? msg.pl_ll_stand_worse : st.pct <= 25 ? msg.pl_ll_stand_better : msg.pl_ll_stand_typical;
   return (
     <Answer
       label={msg.pl_ll_standing()}
       kick={msg.pl_ll_standing_kick()}
       headline={st?.ranked && standing
-        ? rich(standing, { name: <a href={localHref(`/o/${id}`)} {...stylex.props(s.link)}>{name}</a>, unit })
+        ? <Rich parts={standing.parts({ name, unit })} tags={link} />
         : <a href={localHref(`/o/${id}`)} {...stylex.props(s.link)}>{name}</a>}
       lede={d === undefined ? msg.pl_ll_loading() : !st ? (d === null ? msg.pl_ll_missing() : msg.pl_ll_no_record())
         : msg.pl_ll_standing_lede({ count: st.lots, homes: count(st.homes), lots: count(st.lots), title, from: mon(d!.top.from), to: mon(d!.top.to) })}
-      note={st ? rich(msg.pl_ll_standing_note, { page: <a href={localHref(`/o/${id}`)} {...stylex.props(s.link)}>{msg.pl_ll_its_page()}</a> }) : undefined}
+      note={st ? <Rich parts={msg.pl_ll_standing_note.parts({ page: msg.pl_ll_its_page() })} tags={link} /> : undefined}
     >
       {st && d ? (
         <>
           <p {...stylex.props(s.big)}>
-            {rich(msg.pl_lane_big, { rate: <span {...stylex.props(s.bigV)}>{per(st.per100)}</span> })}
+            {<Rich parts={(msg.pl_lane_big).parts({ rate: per(st.per100) })} tags={BIG} />}
             <span {...stylex.props(s.sub)}> · {count(st.count)} {unit}</span>
           </p>
           {st.ranked && st.pct != null ? (
@@ -177,3 +180,6 @@ export function LandlordStanding({ id, measure, boot }: { id: string; measure: s
     </Answer>
   );
 }
+
+// The big figure inside a message ({#big}…{/big}).
+const BIG = { big: (c: ReactNode) => <span {...stylex.props(s.bigV)}>{c}</span> };

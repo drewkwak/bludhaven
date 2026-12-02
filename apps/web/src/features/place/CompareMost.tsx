@@ -23,6 +23,7 @@ import { loadAcs } from "../../lib/rates";
 import type { Nav } from "../shell/Workspace";
 import { Answer, s } from "./Answer";
 import { intlLocale } from "../../lib/i18n";
+import { andList } from "../../lib/andList";
 import { m as msg } from "../../paraglide/messages.js";
 
 const usd = (v: number) => `$${Math.round(v).toLocaleString(intlLocale())}`;
@@ -38,7 +39,8 @@ const st = stylex.create({
 });
 /** The datasets the renter rows already show, so the "also differs" list doesn't repeat them. */
 const SHOWN = new Set(["rent", ...RENTER_FACTS.map((f) => f.dataset)]);
-const perOf = (key: string) => (RENTER_FACTS.find((f) => factKey(f) === key)?.per === "homes" ? "home" : "resident");
+// The unit a rate is read per, in the page's language ("per home", "por vivienda").
+const perOf = (key: string) => (RENTER_FACTS.find((f) => factKey(f) === key)?.per === "homes" ? msg.pl_cmpm_unit_home() : msg.pl_cmpm_unit_resident());
 /**
  * The judgments a compare was asked about, from its measures in the order asked ("for rent and
  * safety"): their facts first, and the question each place's link asks. Rent among them keeps the
@@ -182,7 +184,7 @@ export function CompareMost({
         topic && !topic.rent ? undefined : d.rent,
         leadFacts!.map((x) => x.reads),
         perOf,
-        topic ? leadFacts!.map((x) => x.f.words).join(", ").replace(/, ([^,]*)$/, " and $1") : undefined,
+        topic ? andList(leadFacts!.map((x) => x.f.words)) : undefined,
       )
     : undefined;
   const period = d?.facts[0]?.period;
@@ -240,7 +242,7 @@ export function CompareMost({
                 </button>
                 {d.rent.some((v) => v == null) ? (
                   <p {...stylex.props(s.sub, st.note)}>
-                    {msg.pl_cmpm_no_median({ names: new Intl.ListFormat(intlLocale(), { type: "conjunction" }).format(shown.filter((_, i) => d.rent![i] == null)) })}
+                    {msg.pl_cmpm_no_median({ names: andList(shown.filter((_, i) => d.rent![i] == null)) })}
                   </p>
                 ) : null}
               </li>

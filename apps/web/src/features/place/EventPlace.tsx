@@ -29,7 +29,8 @@ import { LAYER_LANE, layerLaneHref } from "../dossier/links";
 import { titleCase } from "./failing";
 import { localHref } from "../../lib/i18n";
 import { m as msg } from "../../paraglide/messages.js";
-import { rich } from "../../lib/richMessage";
+import { Rich } from "../../lib/rich";
+import type { ReactNode } from "react";
 
 const NONE = "\u0000";
 const OF = { tract: msg.pl_ev_of_tract, nta: msg.pl_cat_word_nta, zip: msg.pl_cat_word_zip } as const;
@@ -109,14 +110,14 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
           <>
             {(() => {
               // The count, then how it sits against the typical place: "2.1×", "about the same", or nothing to say.
-              const n = <b {...stylex.props(s.b)}>{count(v)}</b>;
+              const n = count(v);
               const year = String(ev.year);
               if (rt && rt !== "same" && rt !== "none") {
-                const x = { n, what, year, ratio: <b {...stylex.props(s.b)}>{rt}</b>, one: ONE[lvl]() };
-                return rich(partial ? msg.pl_ev_count_partial_ratio : msg.pl_ev_count_ratio, x);
+                const x = { n, what, year, ratio: rt, one: ONE[lvl]() };
+                return <Rich parts={(partial ? msg.pl_ev_count_partial_ratio : msg.pl_ev_count_ratio).parts(x)} tags={BOLD} />;
               }
-              if (rt === "same") return rich(partial ? msg.pl_ev_count_partial_same : msg.pl_ev_count_same, { n, what, year, one: ONE[lvl]() });
-              return rich(partial ? msg.pl_ev_count_partial : msg.pl_ev_count, { n, what, year });
+              if (rt === "same") return <Rich parts={(partial ? msg.pl_ev_count_partial_same : msg.pl_ev_count_same).parts({ n, what, year, one: ONE[lvl]() })} tags={BOLD} />;
+              return <Rich parts={(partial ? msg.pl_ev_count_partial : msg.pl_ev_count).parts({ n, what, year })} tags={BOLD} />;
             })()}
             {ch && !partial ? (() => {
               const was = String(ev.year - 1);
@@ -129,12 +130,9 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
                   : (ch.clear ? msg.pl_ev_down_clear : msg.pl_ev_down_chance)({ by, year: was });
               return ` ${line}`;
             })() : null}
-            {st?.rate ? <> {rich(
-              st.rate.per === "homes"
+            {st?.rate ? <> {<Rich parts={(st.rate.per === "homes"
                 ? st.rate.city != null ? msg.pl_ev_rate_homes_city : msg.pl_ev_rate_homes
-                : st.rate.city != null ? msg.pl_ev_rate_residents_city : msg.pl_ev_rate_residents,
-              { rate: <b {...stylex.props(s.b)}>{rateText(st.rate.here)}</b>, city: st.rate.city != null ? rateText(st.rate.city) : "" },
-            )}</> : null}
+                : st.rate.city != null ? msg.pl_ev_rate_residents_city : msg.pl_ev_rate_residents).parts({ rate: rateText(st.rate.here), city: st.rate.city != null ? rateText(st.rate.city) : "" })} tags={BOLD} />}</> : null}
             {use ? <> {msg.pl_ev_few_live({ use })}</> : null}
           </>
         )}
@@ -300,8 +298,8 @@ function Grades({ dataset, id, level, year }: { dataset: string; id: string; lev
         {total === 0 ? msg.pl_ev_no_grades({ year: String(st.year) })
           : thin ? msg.pl_ev_thin({ list: st.rows.filter((r) => r.here).map((r) => `${count(r.here)} ${r.label}`).join(", "), year: String(st.year) })
           : cityA != null
-            ? rich(msg.pl_ev_share_a_city, { share: <b {...stylex.props(s.b)}>{Math.round(shareA ?? 0)}%</b>, n: count(total), city: <b {...stylex.props(s.b)}>{Math.round(cityA)}%</b> })
-            : rich(msg.pl_ev_share_a, { share: <b {...stylex.props(s.b)}>{Math.round(shareA ?? 0)}%</b>, n: count(total) })}
+            ? <Rich parts={(msg.pl_ev_share_a_city).parts({ share: `${Math.round(shareA ?? 0)}%`, n: count(total), city: `${Math.round(cityA)}%` })} tags={BOLD} />
+            : <Rich parts={(msg.pl_ev_share_a).parts({ share: `${Math.round(shareA ?? 0)}%`, n: count(total) })} tags={BOLD} />}
       </p>
       {total ? (
         <div {...stylex.props(s.gradeBars)}>
@@ -349,3 +347,6 @@ const s = stylex.create({
   barIn: { position: "absolute", left: 0, top: 0, bottom: 0, backgroundColor: color.fg2 },
   barCity: { position: "absolute", top: "-3px", bottom: "-3px", width: "1px", backgroundColor: color.fg },
 });
+
+// Bold spans inside a message ({#b}…{/b}).
+const BOLD = { b: (c: ReactNode) => <b {...stylex.props(s.b)}>{c}</b> };

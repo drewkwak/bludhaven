@@ -19,7 +19,8 @@ import { lowerName } from "../../lib/lowerName";
 import { useLotRing } from "./lotRing";
 import { intlLocale, localHref } from "../../lib/i18n";
 import { m as msg } from "../../paraglide/messages.js";
-import { rich } from "../../lib/richMessage";
+import { Rich } from "../../lib/rich";
+import type { ReactNode } from "react";
 
 const YEARS = 10;
 const COLS = "minmax(0,1fr) 64px 64px";
@@ -90,8 +91,8 @@ export function LotLane({ bbl, lane, q = "", boot, ask }: { bbl: string; lane: s
       {d ? (
         <>
           {homes && d.total ? <p {...stylex.props(s.big)}>{theirs != null
-            ? rich(msg.pl_lane_big_block, { rate: <span {...stylex.props(s.bigV)}>{rate(mine!)}</span>, block: rate(theirs) })
-            : rich(msg.pl_lane_big, { rate: <span {...stylex.props(s.bigV)}>{rate(mine!)}</span> })}</p> : null}
+            ? <Rich parts={(msg.pl_lane_big_block).parts({ rate: rate(mine!), block: rate(theirs) })} tags={BIG} />
+            : <Rich parts={(msg.pl_lane_big).parts({ rate: rate(mine!) })} tags={BIG} />}</p> : null}
           <a href={localHref(laneHref(bbl, lane))} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
             <span {...stylex.props(s.who)}><span {...stylex.props(s.name, s.strong)}>{msg.pl_lane_by_year()}</span><span {...stylex.props(s.sub)}>{msg.pl_lane_open_records()}</span></span>
             <Spark values={d.here} typical={homes && d.blockUnits ? d.block.map((v) => (v * homes) / d.blockUnits) : undefined} w={56} />
@@ -116,3 +117,6 @@ export function LotLane({ bbl, lane, q = "", boot, ask }: { bbl: string; lane: s
     </Answer>
   );
 }
+
+// The big figure inside a message ({#big}…{/big}).
+const BIG = { big: (c: ReactNode) => <span {...stylex.props(s.bigV)}>{c}</span> };
