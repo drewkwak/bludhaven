@@ -2,6 +2,7 @@
 // against the source. A restaurant links to the Health Department's grade page; a DCWP business
 // links to its rows on NYC Open Data; the dataset pages describe each source in full.
 import type { Business } from "@bludhaven/schema/businesses";
+import { m } from "../../paraglide/messages.js";
 
 const OPEN_DATA = "https://data.cityofnewyork.us";
 
@@ -34,23 +35,23 @@ export interface CityRecord {
 export function cityRecord(
   b: Pick<Business, "id" | "inspections" | "licenses" | "dcwp_inspections" | "complaints">,
 ): CityRecord | null {
-  if (b.inspections) return { href: gradePageUrl(b.id), label: "City inspection record ↗" };
+  if (b.inspections) return { href: gradePageUrl(b.id), label: m.biz_rec_inspection() };
   const rows = (set: string) =>
     `${OPEN_DATA}/resource/${set}.json?${new URLSearchParams({ business_unique_id: b.id })}`;
-  if (b.licenses?.length) return { href: rows(BUSINESS_SETS.licenses), label: "City license record ↗" };
+  if (b.licenses?.length) return { href: rows(BUSINESS_SETS.licenses), label: m.biz_rec_license() };
   if (b.dcwp_inspections?.length)
-    return { href: rows(BUSINESS_SETS.dcwpInspections), label: "City inspection record ↗" };
-  if (b.complaints?.length) return { href: rows(BUSINESS_SETS.complaints), label: "City complaint record ↗" };
+    return { href: rows(BUSINESS_SETS.dcwpInspections), label: m.biz_rec_inspection() };
+  if (b.complaints?.length) return { href: rows(BUSINESS_SETS.complaints), label: m.biz_rec_complaint() };
   return null;
 }
 
 /** The datasets to list under Sources, by kind of business. */
 export function sourceSets(food: boolean): { href: string; label: string }[] {
   return food
-    ? [{ href: datasetUrl(BUSINESS_SETS.inspections), label: "DOHMH restaurant inspection results" }]
+    ? [{ href: datasetUrl(BUSINESS_SETS.inspections), label: m.biz_set_food() }]
     : [
-        { href: datasetUrl(BUSINESS_SETS.licenses), label: "DCWP issued licenses" },
-        { href: datasetUrl(BUSINESS_SETS.dcwpInspections), label: "DCWP inspections" },
-        { href: datasetUrl(BUSINESS_SETS.complaints), label: "DCWP consumer complaints" },
+        { href: datasetUrl(BUSINESS_SETS.licenses), label: m.biz_set_licenses() },
+        { href: datasetUrl(BUSINESS_SETS.dcwpInspections), label: m.biz_set_inspections() },
+        { href: datasetUrl(BUSINESS_SETS.complaints), label: m.biz_set_complaints() },
       ];
 }

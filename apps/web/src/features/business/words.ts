@@ -1,5 +1,6 @@
 // A restaurant's inspections in words (ADR 0024). Pure, so the page and the tests share it.
 import type { FoodInspection } from "@bludhaven/schema/businesses";
+import { m } from "../../paraglide/messages.js";
 
 /** DOHMH closed it: "Establishment Closed by DOHMH…" or "…re-closed…", not "re-opened". */
 export const isClosure = (action: string | undefined) =>
@@ -34,7 +35,7 @@ export function gradeNow(ins: readonly FoodInspection[], actions: Record<number,
 }
 
 /** "an A score" for 0–13, "a B score" for 14–27, "a C score" for 28 and up. */
-export const scoreBand = (n: number) => (n <= 13 ? "an A score" : n <= 27 ? "a B score" : "a C score");
+export const scoreBand = (n: number) => (n <= 13 ? m.biz_band_a() : n <= 27 ? m.biz_band_b() : m.biz_band_c());
 
 /** "Cycle Inspection / Initial Inspection" -> "Cycle inspection, initial inspection". */
 export function inspectionWords(type: string): string {
