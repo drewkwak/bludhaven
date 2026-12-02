@@ -12,6 +12,7 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { mark311 } from "../../lib/pill311";
 import { localHref } from "../../lib/i18n";
+import { m } from "../../paraglide/messages.js";
 
 export interface Crumb { href?: string; label: string }
 
@@ -56,7 +57,7 @@ export function TopBar({ trail, about: here }: { trail: Crumb[]; about?: string 
   return (
       <header {...stylex.props(s.top)}>
         <a href={localHref("/")} {...stylex.props(s.brand)}><Logo /></a>
-        <nav aria-label="Where this is" {...stylex.props(s.trail)}>
+        <nav aria-label={m.page_trail_label()} {...stylex.props(s.trail)}>
           {trail.map((c, i) => (
             // The page's own name is its heading and the search box's placeholder: in the trail too it only
             // squeezed the crumbs that lead somewhere, so it stays for screen readers only.
@@ -66,7 +67,7 @@ export function TopBar({ trail, about: here }: { trail: Crumb[]; about?: string 
             </span>
           ))}
         </nav>
-        <form role="search" action="/" {...stylex.props(s.form)} onSubmit={(e) => {
+        <form role="search" action={localHref("/")} {...stylex.props(s.form)} onSubmit={(e) => {
           e.preventDefault();
           const q = input.current?.value.trim();
           if (!q) return;
@@ -74,10 +75,10 @@ export function TopBar({ trail, about: here }: { trail: Crumb[]; about?: string 
           location.assign(localHref(handoffHref(q, ref && here ? { ref, label: here } : undefined)));
         }}>
           <span aria-hidden="true" {...stylex.props(s.kbd)}>⌘K</span>
-          <input ref={input} type="search" name="q" autoComplete="off" spellCheck={false} aria-label={here ? `Ask about ${here} or search the city` : "Search the city"}
-            placeholder={here ? `Ask about ${here}, or search the city` : "Search the city"} {...stylex.props(s.input)} />
+          <input ref={input} type="search" name="q" autoComplete="off" spellCheck={false} aria-label={here ? m.page_search_label_here({ place: here }) : m.page_search()}
+            placeholder={here ? m.page_search_here({ place: here }) : m.page_search()} {...stylex.props(s.input)} />
         </form>
-        <a href={localHref("/places")} {...stylex.props(s.search)}>All places</a>
+        <a href={localHref("/places")} {...stylex.props(s.search)}>{m.page_all_places()}</a>
       </header>
   );
 }
@@ -135,7 +136,7 @@ export function Missing({ title, body }: { title: string; body: ReactNode }) {
       <div {...stylex.props(s.nf)} role="status">
         <p {...stylex.props(s.nfH)}>{title}</p>
         <p {...stylex.props(s.nfP)}>{body}</p>
-        <a href={localHref("/")} {...stylex.props(s.crumbA)}>Back to the city</a>
+        <a href={localHref("/")} {...stylex.props(s.crumbA)}>{m.page_back_city()}</a>
       </div>
     </div>
   );
