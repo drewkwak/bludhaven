@@ -69,8 +69,16 @@ jobs:
       SHARED_DATA: ${{ vars.SHARED_DATA }}
       RELEASE_DAILY: ${{ vars.RELEASE_DAILY }}
     steps:
+      # A deploy from main ships main as it is now, not the commit that triggered it: push events can
+      # arrive late (a GitHub outage delivered them minutes apart), and the deploy group keeps only
+      # one pending run, so an older commit's run could otherwise go out last and roll a site back.
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 } # changed.sh diffs against the commit each Worker runs
+        with:
+          fetch-depth: 0 # changed.sh diffs against the commit each Worker runs
+          ref: ${{ github.ref == 'refs/heads/main' && 'main' || '' }}
+      # The commit actually checked out, which each Worker version is stamped with (changed.sh).
+      - name: Commit being deployed
+        run: echo "DEPLOY_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
       - name: Check the environment
         env: { TARGET: "${{ inputs.environment }}" }
         run: |
@@ -134,7 +142,7 @@ jobs:
       - name: Deploy the tile Worker
         if: steps.changed.outputs.tiles == 'true'
         working-directory: apps/tiles
-        run: bunx wrangler deploy -c wrangler.local.jsonc --message "$GITHUB_SHA"
+        run: bunx wrangler deploy -c wrangler.local.jsonc --message "$DEPLOY_SHA"
       - name: Deploy the share-image Worker
         # It may fail on its own without holding the app back: the app binds whichever version is
         # live, and share images fall back to the default card. On Nov 30 Cloudflare's API kept
@@ -144,7 +152,7 @@ jobs:
         if: steps.changed.outputs.og == 'true'
         continue-on-error: true
         working-directory: apps/og
-        run: bunx wrangler deploy -c wrangler.local.jsonc --message "$GITHUB_SHA"
+        run: bunx wrangler deploy -c wrangler.local.jsonc --message "$DEPLOY_SHA"
       - name: Flag a share-image Worker that did not deploy
         if: steps.og.outcome == 'failure'
         run: |
@@ -162,7 +170,7 @@ jobs:
           if [ -z "$REFRESH_DISPATCH_TOKEN" ]; then echo "::notice::REFRESH_DISPATCH_TOKEN is not set; the refresh scheduler is not deployed"; exit 0; fi
           secrets=$(mktemp)
           jq -n 'env | {REFRESH_DISPATCH_TOKEN}' > "$secrets"
-          bunx wrangler deploy -c wrangler.local.jsonc --message "$GITHUB_SHA" --secrets-file "$secrets"
+          bunx wrangler deploy -c wrangler.local.jsonc --message "$DEPLOY_SHA" --secrets-file "$secrets"
           shred -u "$secrets" 2>/dev/null || true
           # The token must reach the workflow: a wrong or expired one would only show at the next cron.
           code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $REFRESH_DISPATCH_TOKEN" -H "Accept: application/vnd.github+json" \
@@ -198,7 +206,7 @@ jobs:
           # they are on the Worker. jq builds the JSON so no value is ever echoed.
           secrets=$(mktemp)
           jq -n 'env | {TURNSTILE_SECRET, STRIPE_WEBHOOK_SECRET, ANALYTICS_SALT, ETHICALADS_TOKEN, OWNER_KEY, QA_KEY} | with_entries(select(.value != null and .value != ""))' > "$secrets"
-          bunx wrangler deploy -c dist/server/wrangler.json --message "$GITHUB_SHA" --secrets-file "$secrets" | tee deploy.log
+          bunx wrangler deploy -c dist/server/wrangler.json --message "$DEPLOY_SHA" --secrets-file "$secrets" | tee deploy.log
           shred -u "$secrets" 2>/dev/null || true
           # CUSTOM_DOMAIN may list several hostnames; the first is the main one.
           main=$(echo "$CUSTOM_DOMAIN" | tr ',' ' ' | awk '{print $1}')
