@@ -27,6 +27,7 @@ import { lowerName } from "../../lib/lowerName";
 import { walkMinutes } from "../../lib/subway";
 import { BackButton } from "../shell/BackButton";
 import { Share } from "../findings/Share";
+import { localHref } from "../../lib/i18n";
 
 const LETTERS = ["A", "B", "C", "D"];
 const REGISTRY = "https://criminaljustice.ny.gov/sex-offender-registry-search";
@@ -156,7 +157,7 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
       layout="pair" midFirst={entities.length === 1 && !at}
       header={
         <header {...stylex.props(s.top)}>
-          <a href="/" {...stylex.props(s.brand)}><Logo /></a>
+          <a href={localHref("/")} {...stylex.props(s.brand)}><Logo /></a>
           <div {...stylex.props(s.cmd)}>
             <h1 {...stylex.props(s.q)}>{title}</h1>
             <div {...stylex.props(s.chips)}>
@@ -168,7 +169,7 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
           {/* "← Back" as on every other page (QA-217): on a phone this page has no drawer to close. */}
           <nav aria-label="This page" {...stylex.props(s.topNav)}>
             <BackButton />
-            <a href="/" {...stylex.props(s.topLink)}>Search the city</a>
+            <a href={localHref("/")} {...stylex.props(s.topLink)}>Search the city</a>
           </nav>
         </header>
       }
@@ -231,8 +232,8 @@ function HomesBar({ es, remove, add }: { es: CompareEntity[]; remove: (i: number
       {es.map((x, k) => (
         <span key={x.key} {...stylex.props(s.chip)}>
           <Letter l={LETTERS[k]!} />
-          <a href={x.href} {...stylex.props(s.chipA)}>{x.title}</a>
-          <a href={remove(k)} aria-label={`Remove ${x.title}`} title={`Remove ${x.title}`} {...stylex.props(s.chipX)}>×</a>
+          <a href={localHref(x.href)} {...stylex.props(s.chipA)}>{x.title}</a>
+          <a href={localHref(remove(k))} aria-label={`Remove ${x.title}`} title={`Remove ${x.title}`} {...stylex.props(s.chipX)}>×</a>
         </span>
       ))}
       {add && !adding ? <button type="button" onClick={() => setAdding(true)} {...stylex.props(s.addBtn)}>+ Add a home</button> : null}
@@ -267,9 +268,9 @@ function Dossier({ p, i, letters, lotMonths, remove, at }: { p: Pair; i: number;
         <div {...stylex.props(s.hdRow)}>
           {/* One home alone (an answer from the search box, QA-208): no letter and no Remove, which read as deleting what was asked. */}
           <span {...stylex.props(s.hdKind)}>{p.es.length > 1 ? <Letter l={letters[i]!} /> : null}{KIND[x.ref.kind as keyof typeof KIND] ?? "Place"}</span>
-          {p.es.length > 1 ? <a href={remove} aria-label={`Remove ${x.title}`} {...stylex.props(s.remove)}>Remove</a> : null}
+          {p.es.length > 1 ? <a href={localHref(remove)} aria-label={`Remove ${x.title}`} {...stylex.props(s.remove)}>Remove</a> : null}
         </div>
-        <a href={x.href} {...stylex.props(s.title)}>{x.title}</a>
+        <a href={localHref(x.href)} {...stylex.props(s.title)}>{x.title}</a>
         {x.listed ? <div {...stylex.props(s.where)}>{x.ref.kind === "lot" ? "Tax lot listed as" : "Shown for"} {x.listed}</div> : null}
         <div {...stylex.props(s.where)}>{x.where}</div>
         {x.missing ? <div {...stylex.props(s.warn)}>{x.missing}</div> : null}
@@ -290,8 +291,8 @@ function Dossier({ p, i, letters, lotMonths, remove, at }: { p: Pair; i: number;
         {x.lot?.network || x.lot?.owner || x.lot?.ownerHidden ? (
           <div><dt {...stylex.props(s.dt)}>Owner</dt><dd {...stylex.props(s.dd)}>
             {/* The owner of record, as on the building page; the group's own name read as a second owner (Nov 30). */}
-            {x.lot.owner ? <>{x.lot.owner}{x.lot.network && !sameOwner(x.lot.owner, x.lot.network.name) ? <span {...stylex.props(s.soft)}>, part of a <a href={`/o/${x.lot.network.id}`} {...stylex.props(s.a)}>landlord group of {count(x.lot.network.lots)} buildings</a></span> : null}</>
-              : x.lot.network ? <><a href={`/o/${x.lot.network.id}`} {...stylex.props(s.a)}>{x.lot.network.name}</a><span {...stylex.props(s.soft)}>, a landlord group of {count(x.lot.network.lots)} buildings</span></>
+            {x.lot.owner ? <>{x.lot.owner}{x.lot.network && !sameOwner(x.lot.owner, x.lot.network.name) ? <span {...stylex.props(s.soft)}>, part of a <a href={localHref(`/o/${x.lot.network.id}`)} {...stylex.props(s.a)}>landlord group of {count(x.lot.network.lots)} buildings</a></span> : null}</>
+              : x.lot.network ? <><a href={localHref(`/o/${x.lot.network.id}`)} {...stylex.props(s.a)}>{x.lot.network.name}</a><span {...stylex.props(s.soft)}>, a landlord group of {count(x.lot.network.lots)} buildings</span></>
               : <span {...stylex.props(s.soft)}>Not shown for small homes</span>}
           </dd></div>
         ) : null}
@@ -307,7 +308,7 @@ function Dossier({ p, i, letters, lotMonths, remove, at }: { p: Pair; i: number;
         ) : null}
         {x.zip ? (
           <div><dt {...stylex.props(s.dt)}>Sex offender registry</dt>
-            <dd {...stylex.props(s.dd)}><a href={REGISTRY} target="_blank" rel="noopener noreferrer" {...stylex.props(s.a)}>Search ZIP {x.zip} on the state's site</a><span {...stylex.props(s.soft)}>. The law limits passing it on, so it isn't copied here.</span></dd></div>
+            <dd {...stylex.props(s.dd)}><a href={localHref(REGISTRY)} target="_blank" rel="noopener noreferrer" {...stylex.props(s.a)}>Search ZIP {x.zip} on the state's site</a><span {...stylex.props(s.soft)}>. The law limits passing it on, so it isn't copied here.</span></dd></div>
         ) : null}
       </dl>
       {x.worth ? <Worth w={x.worth} lead={worthLead(p, i, letters)} /> : null}
@@ -350,7 +351,7 @@ function Worth({ w, lead }: { w: NonNullable<CompareEntity["worth"]>; lead: stri
       <p {...stylex.props(s.worthLead)}>{lead}</p>
       <ul {...stylex.props(s.worthList)}>
         {w.items.map((x) => (
-          <li key={`${x.scope}${x.m}`}><a href={x.href} {...stylex.props(s.worthItem)}>
+          <li key={`${x.scope}${x.m}`}><a href={localHref(x.href)} {...stylex.props(s.worthItem)}>
             <span {...stylex.props(s.worthText)}><span {...stylex.props(s.worthScope, x.bad && s.nBad)}>{SCOPE[x.scope]}{x.bad ? ", against it" : ""}</span>{x.text}</span>
             <span {...stylex.props(s.worthFacts)}>{x.facts}</span>
           </a></li>
@@ -403,7 +404,7 @@ function DosRow({ r, i, lotMonths, lotHead = false }: { r: CompareRow; i: number
   const val = !c ? "–" : c.grain === "lot" || c.per == null ? (c.v != null ? count(c.v) : "–") : rate(c.per);
   const tip = c ? (c.grain === "lot" ? `${c.v ?? 0} in the ${c.window}` : `${c.v != null ? count(c.v) : "–"} in ${c.area.name}, ${c.window}`) : undefined;
   return (
-    <a href={c?.href ?? undefined} title={tip} {...stylex.props(s.row)}>
+    <a href={localHref(c?.href ?? undefined)} title={tip} {...stylex.props(s.row)}>
       <span {...stylex.props(s.rowLabel)}>{r.def.label}
         {/* An area rate under "The building · last 12 months" says so: 204 heat problems read as this building's (Nov 30). */}
         {lotHead && c && c.grain !== "lot" ? <span {...stylex.props(s.rowScope)}>{c.per != null ? `per 1,000 ${c.denom}, ` : ""}{c.area.name}</span> : null}</span>
@@ -591,7 +592,7 @@ function MapStage({ v, p, letters, two, pick, bar }: { v: CompareView | null; p:
             const pin = map.pins[k];
             if (!pin || !p || p.idx.includes(k) || v!.entities.length < 3) return null;
             return (
-              <a key={x.key} href={x.href} {...stylex.props(s.pin, s.pinGhost)} style={{ left: `${(pin[0] / map.w) * 100}%`, top: `${(pin[1] / map.h) * 100}%` }}>
+              <a key={x.key} href={localHref(x.href)} {...stylex.props(s.pin, s.pinGhost)} style={{ left: `${(pin[0] / map.w) * 100}%`, top: `${(pin[1] / map.h) * 100}%` }}>
                 <span {...stylex.props(s.pinDot, s.pinDotGhost)}>{LETTERS[k]}</span>
               </a>
             );
@@ -600,7 +601,7 @@ function MapStage({ v, p, letters, two, pick, bar }: { v: CompareView | null; p:
             const pin = map.pins[p.idx[i] ?? i];
             if (!pin) return null;
             return (
-              <a key={x.key} href={x.href} {...stylex.props(s.pin)} style={{ left: `${(pin[0] / map.w) * 100}%`, top: `${(pin[1] / map.h) * 100}%` }}>
+              <a key={x.key} href={localHref(x.href)} {...stylex.props(s.pin)} style={{ left: `${(pin[0] / map.w) * 100}%`, top: `${(pin[1] / map.h) * 100}%` }}>
                 <span {...stylex.props(s.pinDot)}>{letters[i]}</span>
                 <span {...stylex.props(s.pinLabel)}>{x.title}</span>
               </a>
@@ -655,7 +656,7 @@ function Strip({ p, letters, months, window }: { p: Pair; letters: string[]; mon
       {rows.map((r) => {
         const m = Math.max(1, ...r.cells.flatMap((c) => c!.months!));
         return r.cells.map((c, k) => (
-          <a key={`${r.def.id}${k}`} href={c!.href ?? undefined} {...stylex.props(s.lane)}>
+          <a key={`${r.def.id}${k}`} href={localHref(c!.href ?? undefined)} {...stylex.props(s.lane)}>
             <span {...stylex.props(s.laneName)}>{k === 0 ? r.def.label : ""}</span>
             <span {...stylex.props(s.cells)}>{c!.months!.map((n, j) => <i key={j} title={`${months[j]}: ${n}`} {...stylex.props(s.cell, n > 0 && s.cellOn)} style={n > 0 ? { opacity: 0.3 + (0.7 * n) / m } : undefined} />)}</span>
             <span {...stylex.props(s.laneSum)}><Letter l={letters[k]!} /> {count(c!.v ?? 0)}</span>

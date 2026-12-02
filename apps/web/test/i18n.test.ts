@@ -57,3 +57,29 @@ test("hreflang links appear only once a second language is indexable", () => {
   if (INDEXED.length < 2) expect(alternates("/b/1", abs)).toEqual([]);
   else expect(alternates("/b/1", abs).map((x) => x.hrefLang)).toEqual([...INDEXED, "x-default"]);
 });
+
+test("links the app writes keep the page's language; files, data and other sites don't", async () => {
+  const { localHref } = await import("../src/lib/i18n");
+  const { overwriteGetLocale } = await import("../src/paraglide/runtime.js");
+  overwriteGetLocale(() => "es");
+  try {
+    expect(localHref("/b/1009720001#stabilized")).toBe("/es/b/1009720001#stabilized");
+    expect(localHref("/?sel=tract:36061000100")).toBe("/es/?sel=tract:36061000100");
+    expect(localHref("/es/b/1")).toBe("/es/b/1");
+    for (const h of [
+      "#worst",
+      "https://example.org/x",
+      "//cdn.example.org/a.js",
+      "/pub/manifest.json",
+      "/api/v1/ask",
+      "/og/b/1.png",
+      "/poster.svg",
+      "mailto:a@example.org",
+    ])
+      expect(localHref(h)).toBe(h);
+    expect(localHref(undefined)).toBeUndefined();
+  } finally {
+    overwriteGetLocale(() => "en");
+  }
+  expect(localHref("/b/1")).toBe("/b/1");
+});

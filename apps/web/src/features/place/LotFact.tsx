@@ -15,6 +15,7 @@ import { pubJson } from "../../lib/pub";
 import { sales } from "../dossier/card";
 import { monthLong, prettyOwner } from "../dossier/format";
 import { Answer, s } from "./Answer";
+import { localHref } from "../../lib/i18n";
 
 export type LotFactKind = "owner" | "sale";
 const BORO = ["", "Manhattan", "Bronx", "Brooklyn", "Queens", "Staten Island"];
@@ -85,7 +86,7 @@ export function LotFact({
         }
         note="Owner from PLUTO; networks from HPD registrations. No personal names. Links can be wrong; see the network page."
         next={[
-          { label: "The owner on the building page", go: () => window.location.assign(page) },
+          { label: "The owner on the building page", go: () => window.location.assign(localHref(page)) },
           ...(ask && d?.network
             ? [
                 {
@@ -148,7 +149,7 @@ export function LotFact({
             : undefined
       }
       note="Recorded deeds over $10,000. Multi-lot sales show the full price on each lot."
-      next={[{ label: "Sales on the building page", go: () => window.location.assign(page) }]}
+      next={[{ label: "Sales on the building page", go: () => window.location.assign(localHref(page)) }]}
     >
       {sold.length ? (
         <ol {...stylex.props(s.rows)} aria-label="Sales on record, newest first">

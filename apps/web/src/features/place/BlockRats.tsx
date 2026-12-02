@@ -15,6 +15,7 @@ import { laneHref } from "../dossier/links";
 import { useLotRing } from "./lotRing";
 import { addressesIn, namedBuilding } from "../../lib/addresses";
 import { addressWords } from "../../lib/addressWords";
+import { localHref } from "../../lib/i18n";
 
 const MONTHS = 36;
 const COLS = "minmax(0,1fr) 52px 44px";
@@ -58,7 +59,7 @@ export function BlockRats({ bbl, q = "", boot, ask }: { bbl: string; q?: string;
       {d ? (
         <>
           {d.here ? (
-            <a href={laneHref(bbl, "rodent")} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
+            <a href={localHref(laneHref(bbl, "rodent"))} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
               <span {...stylex.props(s.who)}><span {...stylex.props(s.name, s.strong)}>{here}</span><span {...stylex.props(s.sub)}>{d.here.lastRats >= 0 ? `this building · rats ${monthName(d.here.lastRats)}` : d.here.last >= 0 ? `checked ${monthName(d.here.last)}` : "this building · never checked"}</span></span>
               <span {...stylex.props(s.cell)}><span {...stylex.props(s.val)}>{count(d.here.inspections)}</span><span {...stylex.props(s.sub, st.end)}>checks</span></span>
               <span {...stylex.props(s.cell)}><span {...stylex.props(s.val, d.here.rats > 0 && s.strong)}>{count(d.here.rats)}</span><span {...stylex.props(s.sub, st.end)}>rats</span></span>
@@ -70,7 +71,7 @@ export function BlockRats({ bbl, q = "", boot, ask }: { bbl: string; q?: string;
               <ol {...stylex.props(s.rows)}>
                 {d.rows.slice(0, 12).map((r) => (
                   <li key={r.bbl}>
-                    <a href={laneHref(r.bbl, "rodent")} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
+                    <a href={localHref(laneHref(r.bbl, "rodent"))} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
                       <span {...stylex.props(s.who)}>
                         <span {...stylex.props(s.name, r.rats > 0 && s.strong)}>{addr(r)}</span>
                         <span {...stylex.props(s.sub)}>{away(r.m)} · {r.rats > 0 ? `rats ${monthName(r.lastRats)}` : `checked ${monthName(r.last)}`}</span>

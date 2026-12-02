@@ -10,6 +10,7 @@ import type { Headline, Tone } from "./headlines";
 import type { Better, BetterVs } from "./betterNearby";
 import type { Life } from "./life";
 import { RouteBullets } from "../subway/RouteBullet";
+import { localHref } from "../../lib/i18n";
 
 /** Walking minutes at 80 m a minute, straight-line distance stretched by a quarter for streets. */
 export const walkMin = (m: number) => Math.max(1, Math.round((m * 1.25) / 80));
@@ -152,7 +153,7 @@ export function HomeReport({
                 <h3 {...stylex.props(s.title)}>{h.title}</h3>
                 <p {...stylex.props(s.p)}>{h.body}</p>
                 <a
-                  href={h.href}
+                  href={localHref(h.href)}
                   {...(h.href.startsWith("http")
                     ? { target: "_blank", rel: "noreferrer" }
                     : {})}
@@ -200,7 +201,7 @@ export function HomeReport({
                 {c.go ? (
                   <>
                     {" · "}
-                    <a href={c.go.href} {...stylex.props(s.cellGo)}>
+                    <a href={localHref(c.go.href)} {...stylex.props(s.cellGo)}>
                       {c.go.t}
                     </a>
                   </>
@@ -216,7 +217,7 @@ export function HomeReport({
                     {c.v}
                   </button>
                 ) : c.href ? (
-                  <a href={c.href} {...stylex.props(s.cellA)}>
+                  <a href={localHref(c.href)} {...stylex.props(s.cellA)}>
                     {c.v}
                   </a>
                 ) : (
@@ -273,7 +274,7 @@ export function HeadlineList({ items }: { items: Headline[] }) {
             <h3 {...stylex.props(s.title)}>{h.title}</h3>
             <p {...stylex.props(s.p)}>{h.body}</p>
             <a
-              href={h.href}
+              href={localHref(h.href)}
               {...(h.href.startsWith("http")
                 ? { target: "_blank", rel: "noreferrer" }
                 : {})}
@@ -308,7 +309,7 @@ export function BetterNearby({
       <ul {...stylex.props(s.betterList)}>
         {better.list.map((b) => (
           <li key={b.bbl} {...stylex.props(s.betterRow)}>
-            <a href={`/b/${b.bbl}#home-report`} {...stylex.props(s.cellA)}>
+            <a href={localHref(`/b/${b.bbl}#home-report`)} {...stylex.props(s.cellA)}>
               {b.address}
             </a>
             <span {...stylex.props(s.cellSub)}>

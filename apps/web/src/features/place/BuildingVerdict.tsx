@@ -16,6 +16,7 @@ import { addressesIn, namedBuilding } from "../../lib/addresses";
 import { addressWords } from "../../lib/addressWords";
 import { Spark } from "./Spark";
 import { laneHref } from "../dossier/links";
+import { localHref } from "../../lib/i18n";
 
 const YEARS = 3;
 const COLS = "minmax(0,1fr) 64px 64px";
@@ -146,7 +147,7 @@ export function BuildingVerdict({ bbl, q = "", boot, ask }: { bbl: string; q?: s
             </ol>
           </details>
           {/* The address as asked goes along (?a=), so the page is titled as this link names it (QA-88). */}
-          <a href={`/b/${bbl}${typed ? `?${new URLSearchParams({ a: typed })}` : ""}`} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: "minmax(0,1fr)" }}>
+          <a href={localHref(`/b/${bbl}${typed ? `?${new URLSearchParams({ a: typed })}` : ""}`)} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: "minmax(0,1fr)" }}>
             <span {...stylex.props(s.who)}>
               <span {...stylex.props(s.name, s.strong)}>Every record for {here}</span>
               <span {...stylex.props(s.sub)}>open the building's page</span>
@@ -170,7 +171,7 @@ function LaneRow({
   return (
     <li>
       <a
-        href={laneHref(bbl, l.lane.split(".")[0])}
+        href={localHref(laneHref(bbl, l.lane.split(".")[0]))}
         {...stylex.props(s.row, s.anchor)}
         style={{ gridTemplateColumns: ONE }}
       >

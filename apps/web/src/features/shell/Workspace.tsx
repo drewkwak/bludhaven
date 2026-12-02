@@ -85,6 +85,7 @@ import { Guide } from "../guide/Guide";
 import { goalsFor } from "../guide/goals";
 import { readHandoff, VIA, type Here } from "../../lib/handoff";
 import { aboutPage } from "../../lib/aboutPage";
+import { localHref } from "../../lib/i18n";
 const NetLots = lazy(() => import("../owners/NetLots").then((m) => ({ default: m.NetLots })));
 
 /** A finding's last 24 months under its sentence, so the panel shows the jump it claims (QA-66). */
@@ -1065,7 +1066,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         {simple ? (
           <nav aria-label="This answer" {...stylex.props(s.simpleBar)}>
             <BackButton />
-            <a href="/" {...stylex.props(s.simpleLink)}>New question</a>
+            <a href={localHref("/")} {...stylex.props(s.simpleLink)}>New question</a>
             <TextButton onClick={() => nav({ explore: true, simple: false }, { push: true })}>Explore the data</TextButton>
           </nav>
         ) : null}
@@ -1101,7 +1102,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         ) : null}
         {found && !ask ? (
           // A finding opened from the Brief: its claim, what it does not show, and its own page, above the data behind it.
-          <a href={findingPath(found.id)} {...stylex.props(s.building)}>
+          <a href={localHref(findingPath(found.id))} {...stylex.props(s.building)}>
             <span {...stylex.props(s.bKick)}>Finding</span>
             <span {...stylex.props(s.bName)}>{found.text}</span>
             <FoundMonths f={found} />
@@ -1126,7 +1127,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         {search.net && !sel ? (
           // An owner network's lots: the map draws them as rings, so the panel says so instead of
           // describing the city's rent under them.
-          <a href={`/o/${search.net}`} {...stylex.props(s.building)}>
+          <a href={localHref(`/o/${search.net}`)} {...stylex.props(s.building)}>
             <span {...stylex.props(s.bKick)}>Owner network</span>
             <span {...stylex.props(s.bName)}>{search.q ?? "One landlord's lots"}</span>
             <span {...stylex.props(s.bGo)}>One ring per lot, sized by homes. Every lot →</span>

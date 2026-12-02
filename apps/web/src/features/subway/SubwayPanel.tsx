@@ -14,6 +14,7 @@ import { bulletOf, hourName, STEP_FREE_EXTRA_MIN, walkMinutes, type SubwayFacts 
 import { MAX_ALERTS, SUBWAY_LIVE_PATH, type StationArrivals } from "../../lib/gtfsrt";
 import { RouteBullet, RouteBullets } from "./RouteBullet";
 import { Trip } from "./Trip";
+import { localHref } from "../../lib/i18n";
 
 const REFRESH_MS = 30_000;
 const TICK_MS = 5_000;
@@ -322,7 +323,7 @@ export default function SubwayPanel({ f, at, trip }: { f: SubwayFacts; at?: [num
       <NextTrains c={c} walk={walkMinutes(f.home.m)} />
       {at ? (
         <a
-          href={`/?explore=1&layers=subwaymap,boro&z=15/${c.y}/${c.x}#st=${encodeURIComponent(f.home.id)}&from=${at[0]},${at[1]}&walk=${walkMinutes(f.home.m)}`}
+          href={localHref(`/?explore=1&layers=subwaymap,boro&z=15/${c.y}/${c.x}#st=${encodeURIComponent(f.home.id)}&from=${at[0]},${at[1]}&walk=${walkMinutes(f.home.m)}`)}
           {...stylex.props(s.map)}
         >
           See the walk and the lines on the subway map →

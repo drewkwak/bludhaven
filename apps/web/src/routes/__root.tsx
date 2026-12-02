@@ -16,7 +16,7 @@ import { startFieldVitals } from "../features/perf/field";
 import { trackFrom, trackView } from "../features/analytics/lazy";
 import { homeDescription, homeTitle, SITE_NAME } from "../features/seo/head";
 import { isChunkError, reloadOnce, watchStaleChunks } from "../lib/staleChunk";
-import { getLocale, localPath } from "../lib/i18n";
+import { getLocale, localHref } from "../lib/i18n";
 import { m } from "../paraglide/messages.js";
 
 export const Route = createRootRoute({
@@ -56,7 +56,7 @@ export const Route = createRootRoute({
   // A crash shows what happened and one way out, in the app's own style.
   errorComponent: ({ error }) => (isChunkError(error) && typeof window !== "undefined" && reloadOnce() ? null : (
     <main {...stylex.props(s.nf)}>
-      <a href={localPath("/")} {...stylex.props(s.home)}><Logo /></a>
+      <a href={localHref("/")} {...stylex.props(s.home)}><Logo /></a>
       <h1 {...stylex.props(s.h1)} role="alert">{m.root_error_title()}</h1>
       <code {...stylex.props(s.code)}>{error instanceof Error ? error.message : String(error)}</code>
       <button type="button" onClick={() => location.reload()} {...stylex.props(s.btn)}>{m.root_error_reload()}</button>
@@ -64,9 +64,9 @@ export const Route = createRootRoute({
   )),
   notFoundComponent: () => (
     <main {...stylex.props(s.nf)}>
-      <a href={localPath("/")} {...stylex.props(s.home)}><Logo /></a>
+      <a href={localHref("/")} {...stylex.props(s.home)}><Logo /></a>
       <h1 {...stylex.props(s.h1)}>{m.root_not_found_title()}</h1>
-      <a href={localPath("/")} {...stylex.props(s.link)}>{m.root_not_found_back()}</a>
+      <a href={localHref("/")} {...stylex.props(s.link)}>{m.root_not_found_back()}</a>
     </main>
   ),
 });

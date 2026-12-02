@@ -47,6 +47,7 @@ import { DONATE_TITLE } from "../money/config";
 
 import { NOTE_EVENT, NOTE_INLINE } from "../../lib/searchNote";
 import { NoteText } from "./NoteText";
+import { localHref } from "../../lib/i18n";
 
 
 const titled = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
@@ -279,11 +280,11 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   const refreshed = boot.datasets.rent?.refreshed_at;
   // Donations (ADR 0030): one short link in the header, visible on every view once ASK_SUPPORT_URL is set.
   const chipIn = useMoney().chipIn;
-  const chip = chipIn ? <a href={chipIn} target="_blank" rel="noopener" title={DONATE_TITLE} aria-label={DONATE_TITLE} {...stylex.props(s.chip)}>Donate<span aria-hidden="true">&nbsp;↗</span></a> : null;
+  const chip = chipIn ? <a href={localHref(chipIn)} target="_blank" rel="noopener" title={DONATE_TITLE} aria-label={DONATE_TITLE} {...stylex.props(s.chip)}>Donate<span aria-hidden="true">&nbsp;↗</span></a> : null;
   return (
     <header {...stylex.props(s.cmd)}>
       <div {...stylex.props(s.brand)}>
-        <h1 {...stylex.props(s.h1)}><a href="/" {...stylex.props(s.name)}><Logo /><span {...stylex.props(s.srOnly)}>: New York City public data</span></a></h1>
+        <h1 {...stylex.props(s.h1)}><a href={localHref("/")} {...stylex.props(s.name)}><Logo /><span {...stylex.props(s.srOnly)}>: New York City public data</span></a></h1>
       </div>
       <div {...stylex.props(s.q)}>
         <form role="search" onSubmit={(e) => { e.preventDefault(); void submit(q); }} {...stylex.props(s.form)}>
@@ -346,7 +347,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
       </div>
       <div {...stylex.props(s.meta)}>
         <span {...stylex.props(s.fresh)}>
-          {refreshed ? <>Updated {new Date(refreshed).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" })}<br /><a href="/privacy" {...stylex.props(s.chg)}>Privacy</a></> : null}
+          {refreshed ? <>Updated {new Date(refreshed).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" })}<br /><a href={localHref("/privacy")} {...stylex.props(s.chg)}>Privacy</a></> : null}
         </span>
         <span {...stylex.props(s.acts)}>
           {chip}

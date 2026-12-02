@@ -13,6 +13,7 @@ import { AnswerMarks } from "../../lib/answerMap";
 import { useContext, useEffect, useState } from "react";
 import { Answer, s } from "./Answer";
 import { groupName } from "../../lib/ntaName";
+import { localHref } from "../../lib/i18n";
 
 const SHOWN = 12;
 /** The most places drawn as dots. */
@@ -136,11 +137,11 @@ export function KindPlaces({
                     </p>
                   ))}
                   {r.link ? (
-                    <a href={r.link.href} {...stylex.props(s.recordLine, s.link)}>
+                    <a href={localHref(r.link.href)} {...stylex.props(s.recordLine, s.link)}>
                       {r.link.label}
                     </a>
                   ) : r.tract ? (
-                    <a href={`/t/${r.tract}`} {...stylex.props(s.recordLine, s.link)}>
+                    <a href={localHref(`/t/${r.tract}`)} {...stylex.props(s.recordLine, s.link)}>
                       The blocks around it
                     </a>
                   ) : null}

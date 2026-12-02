@@ -1,7 +1,7 @@
 // The page's language (ADR 0037). Paraglide reads it from the URL: English at the bare path, other
 // languages under their prefix (/es/…). Every per-language table here is keyed by Locale, so adding
 // a language to project.inlang/settings.json fails the type check until each one has its entry.
-import { getLocale, localizeHref, locales, type Locale } from "../paraglide/runtime.js";
+import { baseLocale, getLocale, localizeHref, locales, type Locale } from "../paraglide/runtime.js";
 
 export { getLocale, locales, type Locale };
 
@@ -36,3 +36,21 @@ export function alternates(path: string, abs: (p: string) => string) {
 
 /** A path in the current page's language, for links built outside the router (share links, canonical). */
 export const localPath = (path: string, l: Locale = getLocale()) => localizeHref(path, { locale: l });
+
+/** Paths the Worker serves as files or data, never as a page in some language. */
+const NOT_PAGES = /^\/(?:api|pub|og|tiles|assets|_serverFn)\/|^\/[^?#]*\.[a-z0-9]+(?:[?#]|$)/i;
+
+/**
+ * Any link the app writes itself (`<a href>`, `location.assign`), kept in the page's language:
+ * on a Spanish page "/b/1" becomes "/es/b/1". External links, #fragments and file or data paths
+ * pass through untouched, and English pages pay one comparison. Router <Link>s and navigate() get
+ * this from the router's rewrite and don't need it.
+ */
+export function localHref(href: string): string;
+export function localHref(href: string | undefined): string | undefined;
+export function localHref(href: string | undefined): string | undefined {
+  if (href === undefined) return href;
+  const l = getLocale();
+  if (l === baseLocale || !href.startsWith("/") || href.startsWith("//") || NOT_PAGES.test(href)) return href;
+  return localizeHref(href, { locale: l });
+}

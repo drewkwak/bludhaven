@@ -5,6 +5,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { seoHead, siteOf } from "../features/seo/head";
+import { localHref } from "../lib/i18n";
 
 export const Route = createFileRoute("/privacy")({
   head: ({ matches }) => seoHead(siteOf(matches), {
@@ -28,7 +29,7 @@ function Privacy() {
   return (
     <div {...stylex.props(s.page)}>
       <header {...stylex.props(s.top)}>
-        <a href="/" {...stylex.props(s.brand)}><Logo /></a>
+        <a href={localHref("/")} {...stylex.props(s.brand)}><Logo /></a>
         <span {...stylex.props(s.crumb)}>Privacy</span>
       </header>
       <main {...stylex.props(s.main)}>

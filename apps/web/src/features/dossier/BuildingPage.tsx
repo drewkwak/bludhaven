@@ -49,6 +49,7 @@ import { useMoney } from "../money/useMoney";
 import { trackArea } from "../analytics/lazy";
 import { useEscape } from "../shell/useEscape";
 import { article } from "../../lib/article";
+import { localHref } from "../../lib/i18n";
 
 const START = monthIndex(2010, 1);
 // The 3D view (ADR 0022) is its own chunk, fetched after the page is idle or when the stage is pointed at.
@@ -183,7 +184,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
   const facts: [string, React.ReactNode][] = [
     ["Built", lot.y ?? "–"], ["Floors", lot.f ?? "–"], ["Class", lot.c ?? "–"],
     ["Homes", lot.u != null ? count(lot.u) : "–"], ["All units", lot.ut != null ? count(lot.ut) : "–"],
-    ["ZIP", lot.z ? <a href={`/z/${lot.z}`} {...stylex.props(ps.a)}>{lot.z}</a> : "–"],
+    ["ZIP", lot.z ? <a href={localHref(`/z/${lot.z}`)} {...stylex.props(ps.a)}>{lot.z}</a> : "–"],
   ];
   const marks = has("sales.usd") ? sold.filter((x) => x.m >= START).map((x) => ({ at: x.m, label: x.usd != null && !partialSale(x.usd, lot.u) ? usdShort(x.usd) : "deed" })) : undefined;
   const nycha = (v.home?.pool ?? []).find((h) => h.key === "kind" && h.tag === "public housing");
@@ -227,8 +228,8 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           <>
             <nav aria-label="This answer" {...stylex.props(s.simpleBar)}>
               <BackButton />
-              <a href="/" {...stylex.props(s.simpleLink)}>New question</a>
-              <a href={`/b/${v.bbl}${asked ? `?${new URLSearchParams({ a: asked })}` : ""}`} {...stylex.props(s.simpleLink)}>Everything about this building</a>
+              <a href={localHref("/")} {...stylex.props(s.simpleLink)}>New question</a>
+              <a href={localHref(`/b/${v.bbl}${asked ? `?${new URLSearchParams({ a: asked })}` : ""}`)} {...stylex.props(s.simpleLink)}>Everything about this building</a>
             </nav>
             <header {...stylex.props(s.hd)}>
               <h1 {...stylex.props(s.h1)}>{title}</h1>
@@ -283,7 +284,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
         <Worth w={v.worthLot} id="worth-lot" name="This building" lead="Against buildings like it, beyond what this page answers:" />
         <Worth w={v.worth} name={place.tractName?.replace("Census tract", "Tract") ?? "This tract"} lead="About the tract around it, beyond what this page answers:" />
           <div {...stylex.props(s.actions)}>
-            {place.tract ? <a href={`/?sel=tract:${place.tract}`} {...stylex.props(ps.action)}>Open the tract on the map</a> : null}
+            {place.tract ? <a href={localHref(`/?sel=tract:${place.tract}`)} {...stylex.props(ps.action)}>Open the tract on the map</a> : null}
           </div>
           <dl {...stylex.props(s.facts)} aria-label="Tax lot facts" id="facts">
             {facts.map(([k, x]) => <div key={k}><dt {...stylex.props(s.fk)}>{k}</dt><dd {...stylex.props(s.fv)}>{x}</dd></div>)}
@@ -357,7 +358,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               caption={<>Grouped from HPD registrations: owners that share a name, a business address or a head officer. People's names are used only as hidden keys, never shown. One- and two-family homes are never included. A link can be wrong; the network page shows the evidence for each lot.</>}>
               {v.network.record ? <p {...stylex.props(s.more)}>{networkRecordText(v.network.record)}</p> : null}
               <LinkList rows={v.network.lots.slice(0, 8).map(([b, a, u]) => ({ href: `/b/${b}`, label: prettyAddress(a) ?? formatBbl(b), value: u ? `${count(u)} ${u === 1 ? "home" : "homes"}` : null }))} />
-              <p {...stylex.props(s.more)}><a href={`/o/${v.network.id}`} {...stylex.props(ps.a)}>Every lot and its evidence</a></p>
+              <p {...stylex.props(s.more)}><a href={localHref(`/o/${v.network.id}`)} {...stylex.props(ps.a)}>Every lot and its evidence</a></p>
             </Panel>
           ) : null}
           {/* "Same owner: 1 lot" under "Landlord network: 5 lots" read as a contradiction: the network says it all. */}
@@ -431,16 +432,16 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
                 ) : (
                   <><b {...stylex.props(ps.b)}>Public housing, run by the city's Housing Authority (NYCHA).</b> Rent is about 30% of household income, and repairs go to NYCHA (the MyNYCHA app or 718-707-7771), not 311, so the city's records below show only part of what goes wrong.{" "}</>
                 )}
-                <a href={nycha.href} {...stylex.props(s.ownerA)}>{nycha.go}</a>
+                <a href={localHref(nycha.href)} {...stylex.props(s.ownerA)}>{nycha.go}</a>
               </div>
             ) : lot.o ? <div {...stylex.props(s.owner)}>Owner of record <b {...stylex.props(ps.b)}>{prettyOwner(lot.o)}</b>
               {/* One name a renter can read: a second LLC name here read as a second owner (review, Nov 30). */}
-              {v.network && !sameOwner(lot.o, v.network.name) ? <>, part of a <a href={`/o/${v.network.id}`} {...stylex.props(s.ownerA)}>landlord group of {count(v.network.n)} buildings</a></> : null}</div>
+              {v.network && !sameOwner(lot.o, v.network.name) ? <>, part of a <a href={localHref(`/o/${v.network.id}`)} {...stylex.props(s.ownerA)}>landlord group of {count(v.network.n)} buildings</a></> : null}</div>
               : lot.oh === "small" ? <div {...stylex.props(s.owner)}>Owner not shown for one- and two-family homes</div> : null}
             {/* On the first screen: weighing two homes starts here, and the link opens on the same home. */}
             <div {...stylex.props(s.doRow)}>
               {/* A lot with no homes (a terminal, a stadium, an office tower) has no home to weigh. */}
-              {(lot.u ?? 0) > 0 ? <a href={`/compare?e=lot:${v.bbl}`} {...stylex.props(s.doBtn, s.doMain)}>Compare with another home</a> : null}
+              {(lot.u ?? 0) > 0 ? <a href={localHref(`/compare?e=lot:${v.bbl}`)} {...stylex.props(s.doBtn, s.doMain)}>Compare with another home</a> : null}
               <Share title={title} text={`${title}: what the city's own records say about this building.`} label="Share" style={s.doBtn} />
             </div>
           </header>
@@ -717,12 +718,12 @@ function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; 
                   <>
                     This building's owner, <b {...stylex.props(ps.b)}>{prettyOwner(v.lot.o)}</b>, is one of {count(net.orgs)} owner names that HPD filings tie together.{" "}
                     {looksLikeAddress(net.name)
-                      ? <>The <a href={`/o/${net.id}`} {...stylex.props(s.overA)}>network</a> has no company name on file and holds {count(net.units)} homes in all.</>
-                      : <>The network is named after the owner on most of its lots, <a href={`/o/${net.id}`} {...stylex.props(s.overA)}>{networkTitle(net.name, net.office)}</a>, and holds {count(net.units)} homes in all.</>}
+                      ? <>The <a href={localHref(`/o/${net.id}`)} {...stylex.props(s.overA)}>network</a> has no company name on file and holds {count(net.units)} homes in all.</>
+                      : <>The network is named after the owner on most of its lots, <a href={localHref(`/o/${net.id}`)} {...stylex.props(s.overA)}>{networkTitle(net.name, net.office)}</a>, and holds {count(net.units)} homes in all.</>}
                   </>
                 ) : (
                   <>
-                    <a href={`/o/${net.id}`} {...stylex.props(s.overA)}>{networkTitle(net.name, net.office)}</a> owns {count(net.units)} homes
+                    <a href={localHref(`/o/${net.id}`)} {...stylex.props(s.overA)}>{networkTitle(net.name, net.office)}</a> owns {count(net.units)} homes
                     {net.orgs > 1 ? ` under ${count(net.orgs)} owner names` : ""}.
                   </>
                 )}
@@ -730,7 +731,7 @@ function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; 
               {net.record ? (
                 <p {...stylex.props(s.overP)}>
                   {networkRecordText(net.record)}{" "}
-                  <a href={`/o/${net.id}`} {...stylex.props(s.overA)}>See its buildings</a>
+                  <a href={localHref(`/o/${net.id}`)} {...stylex.props(s.overA)}>See its buildings</a>
                 </p>
               ) : null}
               {net.via.length ? (
@@ -811,7 +812,7 @@ function reportCard({ v, open, openLoaded, bed, rat, sold, stab, salesLoaded }: 
   // Who owns it, first: the network behind the LLC (never a person's name), how big, its worst building.
   const net = v.network;
   if (net)
-    out.push({ q: "Who's the landlord?", a: <a href={`/o/${net.id}${net.record?.worst ? "#worst" : ""}`} {...stylex.props(ps.a)}>{landlordName(lot.o, net)}</a>,
+    out.push({ q: "Who's the landlord?", a: <a href={localHref(`/o/${net.id}${net.record?.worst ? "#worst" : ""}`)} {...stylex.props(ps.a)}>{landlordName(lot.o, net)}</a>,
       sub: landlordSub(net, v.bbl, (a) => prettyAddress(a) ?? "a building"), bad: (net.record?.pct ?? 0) >= 75 });
   else if (lot.o && v.owner && v.owner.n > 1)
     out.push({ q: "Who's the landlord?", a: prettyOwner(lot.o), sub: `Owns ${count(v.owner.n)} lots and ${count(v.owner.units)} homes under this name` });

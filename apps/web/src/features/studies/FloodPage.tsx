@@ -28,6 +28,7 @@ import {
   type Mark,
 } from "./floodSim";
 import { s, Top } from "./ui";
+import { localHref } from "../../lib/i18n";
 
 const n0 = (v: number) => Math.round(v).toLocaleString("en-US");
 const ft = (v: number) => `${v.toFixed(1)} ft`;
@@ -511,7 +512,7 @@ function LotCard({
       <p {...stylex.props(s.small3)}>
         First reached by: {firstReached(l, MK)}.{l.est ? " Ground height estimated from its neighbors." : ""}
       </p>
-      <a href={`/b/${l.bbl}`} {...stylex.props(x.link)}>
+      <a href={localHref(`/b/${l.bbl}`)} {...stylex.props(x.link)}>
         Open the building
       </a>
     </div>

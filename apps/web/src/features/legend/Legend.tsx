@@ -20,6 +20,7 @@ import { FADE_LABELS, FADE_MIX } from "@bludhaven/schema";
 import { bivariateRamp, hexRamp, mixHex } from "@bludhaven/map/fade";
 import { useEscape } from "../shell/useEscape";
 import { mark311 } from "../../lib/pill311";
+import { localHref } from "../../lib/i18n";
 
 const MINUS = "−";
 const grey = (h: string) => {
@@ -200,7 +201,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
           ))}
         </div>}
         <div {...stylex.props(s.src, fold && s.foldFlex)}>
-          {info ? <a href={info.sourceUrl} target="_blank" rel="noreferrer" title={info.notes} {...stylex.props(s.about)}>Source: {info.source.split(" (")[0]}</a> : null}
+          {info ? <a href={localHref(info.sourceUrl)} target="_blank" rel="noreferrer" title={info.notes} {...stylex.props(s.about)}>Source: {info.source.split(" (")[0]}</a> : null}
         </div>
         {keys.length ? (
           <div {...stylex.props(s.keys, fold && s.foldFlex)}>
