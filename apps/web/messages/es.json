@@ -820,6 +820,781 @@
   "bld_group_rent": "Renta",
   "bld_group_street": "Calle · cuadra",
   "bld_group_transit": "Transporte",
+  "bld_hl_aep_in": "La ciudad puso este edificio en su programa de edificios en peor estado en {month}.",
+  "bld_hl_aep_in_body": "La agencia de vivienda de la ciudad (HPD) elige los peores edificios; puede hacer las reparaciones y cobrárselas al dueño.",
+  "bld_hl_aep_until": "La ciudad tuvo este edificio en su programa de edificios en peor estado hasta {month}.",
+  "bld_hl_aep_until_body": "La agencia de vivienda de la ciudad (HPD) lo incluyó por infracciones graves en {month} y luego lo sacó. Revisa si las reparaciones aguantaron.",
+  "bld_hl_age_body": "Tiene {n} años. Pregunta por la pintura con plomo y la instalación eléctrica.",
+  "bld_hl_age_city": "Construido en {year}, antes de que los cinco distritos fueran una sola ciudad.",
+  "bld_hl_age_subway": "Construido en {year}, antes de que abriera el primer metro.",
+  "bld_hl_bed_body": "Los dueños deben reportar las chinches a la ciudad cada año; este informe se entregó {when}.",
+  "bld_hl_bed_title": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} apartamento reportó chinches en el último informe anual del dueño.",
+        "countPlural=*": "{n} apartamentos reportaron chinches en el último informe anual del dueño."
+      }
+    }
+  ],
+  "bld_hl_boiler_body": "Las calderas se inspeccionan cada año.",
+  "bld_hl_boiler_body_when": "Las calderas se inspeccionan cada año; el informe más reciente es de {month}.",
+  "bld_hl_boiler_one": "La caldera tenía defectos en su última inspección.",
+  "bld_hl_boiler_some": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input of",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} de {of} calderas tenía defectos en su última inspección.",
+        "countPlural=*": "{n} de {of} calderas tenían defectos en su última inspección."
+      }
+    }
+  ],
+  "bld_hl_class_c_means": "La clase C es la más grave: sin calefacción, pintura con plomo, salidas bloqueadas.",
+  "bld_hl_condo_body": "Rentar uno es firmar un contrato con el dueño de ese apartamento. La junta del condominio pone las reglas del edificio, pero no tu renta.",
+  "bld_hl_condo_title": "Los apartamentos de aquí son condominios, cada uno con su propio dueño.",
+  "bld_hl_conh_body": "La agencia de vivienda de la ciudad (HPD) lo incluyó en {month}: antes de demoler o reconstruir, el dueño debe probar que no presionó a los inquilinos para que se fueran.",
+  "bld_hl_conh_title": "Antes de una obra grande aquí, el dueño tiene que probar que no acosó a los inquilinos.",
+  "bld_hl_coop_body": "Aquí se renta como subinquilino de un accionista, y la junta de la cooperativa tiene que aprobarlo, muchas veces solo por uno o dos años.",
+  "bld_hl_coop_title": "Es una cooperativa: los residentes son dueños de acciones, no de apartamentos.",
+  "bld_hl_crowd_busy": "{station} es una de las 20 estaciones más concurridas de la ciudad.",
+  "bld_hl_crowd_busy_body": "Entran unas {day} personas cada día entre semana; la hora pico es {hour} ({peak} en esa hora).",
+  "bld_hl_crowd_quiet": "{station} es una de las estaciones más tranquilas de la ciudad.",
+  "bld_hl_crowd_quiet_body": "Entran unas {day} personas cada día entre semana; la más concurrida recibe {busiest}.",
+  "bld_hl_delay_best": "Ninguna otra de las {of} líneas tiene menos retrasos en los 12 meses hasta {month}.",
+  "bld_hl_delay_better": "La línea {line} es una de las más puntuales: los retrasos le cuestan a quien viaja unas {h} horas al año.",
+  "bld_hl_delay_fewer": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input of",
+        "input month",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Solo {n} de las {of} líneas tiene menos retrasos en los 12 meses hasta {month}.",
+        "countPlural=*": "Solo {n} de las {of} líneas tienen menos retrasos en los 12 meses hasta {month}."
+      }
+    }
+  ],
+  "bld_hl_delay_most": "Los retrasos suman unos {x} minutos a cada viaje en hora pico: la peor de las {of} líneas en los 12 meses hasta {month}.",
+  "bld_hl_delay_only": "Los retrasos solo suman unos {x} minutos a cada viaje en hora pico.",
+  "bld_hl_delay_rank": "Los retrasos suman unos {x} minutos a cada viaje en hora pico: la {ord} línea con más retrasos de las {of}, en los 12 meses hasta {month}.",
+  "bld_hl_delay_worse": "Los retrasos en la línea {line} le cuestan a quien viaja entre semana unas {h} horas al año.",
+  "bld_hl_el_body": "Según el conteo de la propia MTA, hasta {month}.",
+  "bld_hl_el_body_avail": "Según el conteo de la propia MTA, hasta {month}; en todo el sistema, los ascensores funcionan cerca del {pct}% del tiempo.",
+  "bld_hl_el_many_days": "Uno de los {n} ascensores de {station} estuvo fuera de servicio unos {days} días en el último año.",
+  "bld_hl_el_many_year": "Uno de los {n} ascensores de {station} lleva todo el año fuera de servicio.",
+  "bld_hl_el_one_days": "El ascensor de {station} estuvo fuera de servicio unos {days} días en el último año.",
+  "bld_hl_el_one_year": "El ascensor de {station} lleva todo el año fuera de servicio.",
+  "bld_hl_evict_19": "Cerca de 19 de cada 20 edificios de apartamentos tuvieron menos, en proporción a su tamaño.",
+  "bld_hl_evict_9": "Cerca de 9 de cada 10 edificios de apartamentos tuvieron menos, en proporción a su tamaño.",
+  "bld_hl_evict_lawyer": "Si te demandan para desalojarte, puedes tener un abogado gratis: llama al 311.",
+  "bld_hl_evict_title": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input when",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Los alguaciles de la ciudad desalojaron a {n} hogar aquí en tres años; el más reciente, {when}.",
+        "countPlural=*": "Los alguaciles de la ciudad desalojaron a {n} hogares aquí en tres años; el más reciente, {when}."
+      }
+    }
+  ],
+  "bld_hl_facade_found": "La inspección de un ingeniero encontró algo que podría lastimar a alguien en la calle.",
+  "bld_hl_facade_must": "El dueño debe poner un andamio de protección y repararla.",
+  "bld_hl_facade_prior": "También era insegura en la inspección anterior.",
+  "bld_hl_facade_title": "Una fachada de aquí se reportó como insegura.",
+  "bld_hl_facade_title_when": "Una fachada de aquí se reportó como insegura en {month}.",
+  "bld_hl_flood_a": "Este edificio está en la zona inundable de 100 años.",
+  "bld_hl_flood_insurance": "El seguro de inquilino no cubre inundaciones.",
+  "bld_hl_flood_odds": "Tiene un 1% de probabilidad de inundarse cada año.",
+  "bld_hl_flood_odds_sandy": "Tiene un 1% de probabilidad de inundarse cada año, y el agua del huracán Sandy llegó hasta aquí en 2012.",
+  "bld_hl_flood_odds_sandy_part": "Tiene un 1% de probabilidad de inundarse cada año, y el agua del huracán Sandy llegó a algunos de sus edificios en 2012.",
+  "bld_hl_flood_v": "Este edificio está en la zona costera de alto riesgo de inundación de FEMA.",
+  "bld_hl_go_bed": "Ver los informes",
+  "bld_hl_go_boiler": "Ver las inspecciones de calderas",
+  "bld_hl_go_busy": "Ver las horas pico de la estación",
+  "bld_hl_go_deeds": "Ver escrituras y préstamos",
+  "bld_hl_go_delays": "Ver los retrasos de cada línea",
+  "bld_hl_go_elevators": "Ver los ascensores de la estación",
+  "bld_hl_go_evict": "Ver los desalojos",
+  "bld_hl_go_facade": "Ver los informes de fachada",
+  "bld_hl_go_facts": "Ver los datos del lote",
+  "bld_hl_go_flood": "Ver los mapas de inundación",
+  "bld_hl_go_heat": "Ver las quejas por mes",
+  "bld_hl_go_landlord": "Ver los edificios del dueño",
+  "bld_hl_go_landmark": "Ver el registro del monumento",
+  "bld_hl_go_lead": "Ver el mapa de tuberías",
+  "bld_hl_go_nycha": "Ver la línea de reparaciones de NYCHA",
+  "bld_hl_go_open": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Ver la infracción abierta",
+        "countPlural=*": "Ver las {n} infracciones abiertas"
+      }
+    }
+  ],
+  "bld_hl_go_pact": "Sobre PACT",
+  "bld_hl_go_planned": "Ver cuánta luz quitaría",
+  "bld_hl_go_program": "Ver la lista del programa",
+  "bld_hl_go_quiet": "Ver todos los registros",
+  "bld_hl_go_rats": "Ver las inspecciones",
+  "bld_hl_go_reg": "Ver los registros",
+  "bld_hl_go_sale": "En qué fijarte",
+  "bld_hl_go_school": "Ver las zonas escolares",
+  "bld_hl_go_shed": "Ver los permisos del andamio",
+  "bld_hl_go_stab_check": "Cómo revisar tu apartamento",
+  "bld_hl_go_stab_years": "Ver año por año",
+  "bld_hl_go_stations": "Ver las estaciones cercanas",
+  "bld_hl_go_sun": "Ver el sol hora por hora",
+  "bld_hl_go_taxbreak": "Ver los registros del beneficio fiscal",
+  "bld_hl_go_trains": "Ver los trenes y las estaciones",
+  "bld_hl_go_vacate": "Ver las órdenes de desocupación",
+  "bld_hl_go_watch": "Ver la lista",
+  "bld_hl_heat_lot": "Es mucho para un edificio de este tamaño.",
+  "bld_hl_heat_lot_now": [
+    {
+      "declarations": [
+        "input count",
+        "input now",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Es mucho para un edificio de este tamaño, y va {now} en este invierno.",
+        "countPlural=*": "Es mucho para un edificio de este tamaño, y van {now} en este invierno."
+      }
+    }
+  ],
+  "bld_hl_heat_one_in": "Cerca de una por cada {x} viviendas; la mayoría de los edificios de apartamentos no tuvo ninguna.",
+  "bld_hl_heat_one_in_now": [
+    {
+      "declarations": [
+        "input count",
+        "input x",
+        "input now",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Cerca de una por cada {x} viviendas; la mayoría de los edificios de apartamentos no tuvo ninguna, y va {now} en este invierno.",
+        "countPlural=*": "Cerca de una por cada {x} viviendas; la mayoría de los edificios de apartamentos no tuvo ninguna, y van {now} en este invierno."
+      }
+    }
+  ],
+  "bld_hl_heat_rule": "Mínimo legal: 68 °F de día, de octubre a mayo.",
+  "bld_hl_heat_title": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Los inquilinos hicieron {n} queja de calefacción o agua caliente el invierno pasado.",
+        "countPlural=*": "Los inquilinos hicieron {n} quejas de calefacción o agua caliente el invierno pasado."
+      }
+    }
+  ],
+  "bld_hl_hour_midnight": "medianoche",
+  "bld_hl_hour_noon": "mediodía",
+  "bld_hl_hz_ask": "Muchas veces el problema ya se arregló, pero nadie volvió a inspeccionarlo; consulta con {who}.",
+  "bld_hl_hz_complex": "Contando todos los edificios de este lote, cerca de 1 por cada {n} viviendas.",
+  "bld_hl_hz_few": "Es cerca de 1 por cada {n} viviendas.",
+  "bld_hl_hz_never_closed": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "La agencia de vivienda de la ciudad (HPD) nunca la cerró.",
+        "countPlural=*": "La agencia de vivienda de la ciudad (HPD) nunca las cerró."
+      }
+    }
+  ],
+  "bld_hl_hz_plain": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Sigue abierta aquí {n} infracción de peligro inmediato.",
+        "countPlural=*": "Siguen abiertas aquí {n} infracciones de peligro inmediato."
+      }
+    }
+  ],
+  "bld_hl_hz_plain_across": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input homes",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Sigue abierta {n} infracción de peligro inmediato en las {homes} viviendas de aquí.",
+        "countPlural=*": "Siguen abiertas {n} infracciones de peligro inmediato en las {homes} viviendas de aquí."
+      }
+    }
+  ],
+  "bld_hl_hz_stale": [
+    {
+      "declarations": [
+        "input count",
+        "input range",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Una infracción de peligro inmediato de {range} sigue abierta en los registros.",
+        "countPlural=*": "{n} infracciones de peligro inmediato de {range} siguen abiertas en los registros."
+      }
+    }
+  ],
+  "bld_hl_hz_topic": [
+    {
+      "declarations": [
+        "input count",
+        "input topic",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Hay una infracción de peligro inmediato abierta aquí: {topic}.",
+        "countPlural=*": "Hay {n} infracciones de peligro inmediato abiertas aquí, entre ellas {topic}."
+      }
+    }
+  ],
+  "bld_hl_hz_topic_across": [
+    {
+      "declarations": [
+        "input count",
+        "input topic",
+        "input homes",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Hay una infracción de peligro inmediato abierta en las {homes} viviendas de aquí: {topic}.",
+        "countPlural=*": "Hay {n} infracciones de peligro inmediato abiertas en las {homes} viviendas de aquí, entre ellas {topic}."
+      }
+    }
+  ],
+  "bld_hl_hz_unfixed": [
+    {
+      "declarations": [
+        "input count",
+        "input who",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Abierta: {who} todavía no la ha corregido.",
+        "countPlural=*": "Abiertas: {who} todavía no las ha corregido."
+      }
+    }
+  ],
+  "bld_hl_hz_unfixed_recent": [
+    {
+      "declarations": [
+        "input count",
+        "input who",
+        "input recent",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Abierta: {who} todavía no la ha corregido; {recent} en los últimos dos meses.",
+        "countPlural=*": "Abiertas: {who} todavía no las ha corregido; {recent} en los últimos dos meses."
+      }
+    }
+  ],
+  "bld_hl_in_month": "en {month}",
+  "bld_hl_kind_body": "Así que los datos de abajo son sobre este lote y las calles de alrededor. Para revisar un apartamento, busca su propia dirección.",
+  "bld_hl_kind_mainly": [
+    {
+      "declarations": [
+        "input count",
+        "input use",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Este lote es sobre todo {use}, con {n} vivienda.",
+        "countPlural=*": "Este lote es sobre todo {use}, con {n} viviendas."
+      }
+    }
+  ],
+  "bld_hl_kind_nobody": "Aquí no vive nadie: la ciudad registra este lote como {use}.",
+  "bld_hl_landlord_better": "Los edificios de este dueño tienen menos infracciones que los del {pct}% de los grandes dueños.",
+  "bld_hl_landlord_better_body": "{n} edificios y {homes} viviendas bajo una misma red de dueños.",
+  "bld_hl_landlord_sub": "dueño · parte de un grupo de {n} edificios, {homes} viviendas",
+  "bld_hl_landlord_worse": "Los {n} edificios de este dueño tienen más infracciones que los del {pct}% de los grandes dueños.",
+  "bld_hl_landlord_worse_body": "{v} infracciones del código de vivienda en {homes} viviendas en tres años.",
+  "bld_hl_last_month": "el mes pasado",
+  "bld_hl_late_alt": "{name} ({lines}), a {min} minutos a pie, tiene uno cada {nw} más o menos.",
+  "bld_hl_late_alt_title": "Después de la 1 am, {name} tiene un tren cada {anw} minutos más o menos; {station}, solo cada {nw}.",
+  "bld_hl_late_alt_walk": "{name} ({lines}) está a {min} minutos a pie.",
+  "bld_hl_late_each": "En cada sentido, de 1 a 5 am en noches entre semana, según el horario de la MTA.",
+  "bld_hl_late_title": "Después de la 1 am, los trenes en {station} pasan solo cada {nw} minutos más o menos.",
+  "bld_hl_lead_body": "Del mapa de tuberías de servicio de la ciudad. Deja correr el agua fría un minuto antes de tomarla, y pide al 311 un kit gratis para analizar el plomo.",
+  "bld_hl_lead_galv": "La tubería de agua que entra a este edificio es de acero galvanizado, que puede soltar plomo.",
+  "bld_hl_lead_lead": "La tubería de agua que entra de la calle a este edificio es de plomo.",
+  "bld_hl_line_many": "las líneas {lines}",
+  "bld_hl_line_one": "la línea {line}",
+  "bld_hl_lm_body": "Los cambios en el exterior necesitan la aprobación de la Comisión de Preservación de Monumentos (LPC).",
+  "bld_hl_lm_built": "construido en {years}",
+  "bld_hl_lm_district": "Este edificio está en el distrito histórico de {name}.",
+  "bld_hl_lm_title": "Es un monumento histórico oficial de la ciudad: {name}.",
+  "bld_hl_nycha_body": "La renta es cerca del 30% de los ingresos; las solicitudes se hacen a través de NYCHA. Las reparaciones se piden a NYCHA (718-707-7771), así que los registros de la ciudad de aquí están incompletos.",
+  "bld_hl_nycha_title": "Es vivienda pública, administrada por la Autoridad de Vivienda de la ciudad (NYCHA).",
+  "bld_hl_open_in_all": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} abierta en total.",
+        "countPlural=*": "{n} abiertas en total."
+      }
+    }
+  ],
+  "bld_hl_pact_body": "La renta sigue siendo cerca del 30% de los ingresos. Las reparaciones se piden a la empresa administradora, y la agencia de vivienda de la ciudad (HPD) inspecciona aquí, así que sus registros de abajo sí cuentan.",
+  "bld_hl_pact_title": "Es vivienda pública, administrada por una empresa privada en nombre de NYCHA (PACT).",
+  "bld_hl_plan_approved": "Hay un edificio de {stories} pisos aprobado a {dist} m al {side}.",
+  "bld_hl_plan_light": "Habrá obras cerca; revisa cuánta luz te quitaría.",
+  "bld_hl_plan_lower": "Habrá obras cerca. Con {stories} pisos es más bajo que los {floors} de este edificio, así que el problema será más el ruido que la luz.",
+  "bld_hl_plan_nearby": "Habrá obras cerca.",
+  "bld_hl_plan_permitted": "Hay un edificio de {stories} pisos con permiso a {dist} m al {side}.",
+  "bld_hl_plan_same": "Habrá obras cerca. Con {stories} pisos tiene la misma altura que este edificio, así que el problema será más el ruido que la luz.",
+  "bld_hl_quiet_body": "Sin registros de las agencias de vivienda ni de edificios, nada abierto. Aun así, pregunta a los inquilinos actuales.",
+  "bld_hl_quiet_title": "No hay quejas ni infracciones de vivienda aquí en el último año.",
+  "bld_hl_rats_bed": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Y {n} apartamento reportó chinches en el último informe anual del dueño.",
+        "countPlural=*": "Y {n} apartamentos reportaron chinches en el último informe anual del dueño."
+      }
+    }
+  ],
+  "bld_hl_rats_body": "De las inspecciones del Departamento de Salud en este lote durante tres años.",
+  "bld_hl_rats_title": [
+    {
+      "declarations": [
+        "input count",
+        "input rats",
+        "input n",
+        "input when",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Se encontraron ratas en la última inspección, {when}.",
+        "countPlural=*": "Se encontraron ratas en {rats} de las últimas {n} inspecciones; la más reciente, {when}."
+      }
+    }
+  ],
+  "bld_hl_reg_body": "Los dueños de 3 o más viviendas deben registrarse cada año. Mientras no lo hagan, no pueden desalojar a un inquilino por falta de pago.",
+  "bld_hl_reg_title": "El registro del dueño ante la ciudad venció en {month}.",
+  "bld_hl_sale_last_month": "El edificio se vendió el mes pasado.",
+  "bld_hl_sale_months": "El edificio se vendió hace {n} meses.",
+  "bld_hl_sale_odds": "Cerca de {x} de cada 10 edificios parecidos de renta estabilizada perdieron apartamentos estabilizados en los dos años siguientes a una venta.",
+  "bld_hl_sale_odds_built": [
+    {
+      "declarations": [
+        "input count",
+        "input x",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Cerca de {x} de cada 10 edificios parecidos de renta estabilizada perdieron apartamentos estabilizados en los dos años siguientes a una venta; desde que este se vendió llegó {n} queja de construcción.",
+        "countPlural=*": "Cerca de {x} de cada 10 edificios parecidos de renta estabilizada perdieron apartamentos estabilizados en los dos años siguientes a una venta; desde que este se vendió llegaron {n} quejas de construcción."
+      }
+    }
+  ],
+  "bld_hl_sandy_500": "Está en la zona inundable de 500 años, pero la marejada llegó igual hasta aquí.",
+  "bld_hl_sandy_500_part": "Está en la zona inundable de 500 años, pero la marejada llegó igual a algunos de sus edificios.",
+  "bld_hl_sandy_lot": "El agua del huracán Sandy llegó a este lote en 2012.",
+  "bld_hl_sandy_out": "El mapa de inundaciones de FEMA lo deja fuera, pero la marejada llegó igual hasta aquí.",
+  "bld_hl_sandy_out_part": "El mapa de inundaciones de FEMA lo deja fuera, pero la marejada llegó igual a algunos de sus edificios.",
+  "bld_hl_sandy_part": "El agua del huracán Sandy llegó a parte de este complejo en 2012.",
+  "bld_hl_school_above": "La escuela zonal es {name}, con mejores resultados en lectura y matemáticas que escuelas parecidas.",
+  "bld_hl_school_below": "La escuela zonal es {name}, con peores resultados en lectura y matemáticas que escuelas parecidas.",
+  "bld_hl_school_body": "Del informe de calidad escolar más reciente del Departamento de Educación, frente a escuelas con estudiantes parecidos.",
+  "bld_hl_sensor_body": "La agencia de vivienda de la ciudad (HPD) ordena sensores tras quejas repetidas por falta de calefacción, y todavía son obligatorios.",
+  "bld_hl_sensor_title": "En {month}, el dueño tuvo que poner sensores de calefacción en apartamentos de aquí.",
+  "bld_hl_shed_body": "Estos andamios suelen quedarse porque rentarlos cuesta menos que la reparación.",
+  "bld_hl_shed_title": "Aquí hay un andamio de protección en la acera desde {month}.",
+  "bld_hl_shed_years": "Unos {n} años.",
+  "bld_hl_sold_for": "Este edificio se vendió en {month} por {usd}.",
+  "bld_hl_sold_for_with": [
+    {
+      "declarations": [
+        "input count",
+        "input month",
+        "input usd",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Este edificio se vendió en {month} por {usd}, junto con {n} propiedad más.",
+        "countPlural=*": "Este edificio se vendió en {month} por {usd}, junto con {n} propiedades más."
+      }
+    }
+  ],
+  "bld_hl_sold_new": "Un dueño nuevo puede traer otros planes para las rentas y las reparaciones.",
+  "bld_hl_sold_timeline": "La escritura y los préstamos posteriores están en el historial del edificio.",
+  "bld_hl_stab_all": "Todos los apartamentos de aquí son de renta estabilizada.",
+  "bld_hl_stab_lost": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input year",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Este edificio ha perdido {n} apartamento de renta estabilizada desde {year}.",
+        "countPlural=*": "Este edificio ha perdido {n} apartamentos de renta estabilizada desde {year}."
+      }
+    }
+  ],
+  "bld_hl_stab_lost_body": "{peak} en la factura de impuestos de {first}, {last} en la de {year}. Tu apartamento puede seguir estabilizado; pide gratis tu historial de renta.",
+  "bld_hl_stab_most": "La mayoría de los apartamentos de aquí son de renta estabilizada.",
+  "bld_hl_stab_nearly": "Casi todos los apartamentos de aquí son de renta estabilizada.",
+  "bld_hl_stab_none_now": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input year",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Este edificio tenía {n} apartamento de renta estabilizada en {year}. La factura de impuestos más reciente no registra ninguno.",
+        "countPlural=*": "Este edificio tenía {n} apartamentos de renta estabilizada en {year}. La factura de impuestos más reciente no registra ninguno."
+      }
+    }
+  ],
+  "bld_hl_stab_of": "{n} de {homes} viviendas, según la factura de impuestos de {year}.",
+  "bld_hl_stab_some": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} apartamento de aquí es de renta estabilizada.",
+        "countPlural=*": "{n} apartamentos de aquí son de renta estabilizada."
+      }
+    }
+  ],
+  "bld_hl_stab_young": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input year",
+        "input peak",
+        "input first",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Según la factura de impuestos de {year}, {n} apartamento de aquí es de renta estabilizada; en las primeras facturas, de {first}, eran {peak}.",
+        "countPlural=*": "Según la factura de impuestos de {year}, {n} apartamentos de aquí son de renta estabilizada; en las primeras facturas, de {first}, eran {peak}."
+      }
+    }
+  ],
+  "bld_hl_stab_young_body": "Las primeras facturas de un edificio nuevo pueden contar mal; pide gratis tu historial de renta.",
+  "bld_hl_stabilized_means": "La renta estabilizada solo sube lo que permite cada año la Rent Guidelines Board, y tienes derecho a renovar tu contrato.",
+  "bld_hl_stairs_only": "Solo tiene escaleras, algo que importa con un coche de bebé, una maleta o una rodilla mala.",
+  "bld_hl_stairs_title": "{station}, la estación más cercana, no tiene ascensor; la más cercana que sí tiene está a {min} minutos a pie.",
+  "bld_hl_step_free": "La estación accesible más cercana es {name} ({lines}).",
+  "bld_hl_step_free_some": "La estación accesible más cercana es {name} ({lines}), aunque solo en algunos de sus andenes.",
+  "bld_hl_storm_500": "También está en la zona inundable de 500 años.",
+  "bld_hl_storm_limited": "Hoy en día, la calle de aquí se inunda con un aguacero limitado.",
+  "bld_hl_storm_low": "Los pisos bajos se inundan primero.",
+  "bld_hl_storm_moderate": "Hoy en día, la calle de aquí se inunda con un aguacero moderado.",
+  "bld_hl_storm_sea": "Los mapas de FEMA cubren el mar, no la lluvia.",
+  "bld_hl_sun_blocked": "El 21 de diciembre, los edificios de alrededor tapan el sol durante casi todas las {up} horas de luz.",
+  "bld_hl_sun_good": "Unas {top} horas de sol directo en el último piso el 21 de diciembre, de las {up} horas de luz del día.",
+  "bld_hl_sun_good_ground": "Unas {top} horas de sol directo en el último piso el 21 de diciembre y {ground} en la planta baja, de las {up} horas de luz del día.",
+  "bld_hl_sun_measured": "Medido en {across}.",
+  "bld_hl_sun_none": "Casi no llega sol directo a este edificio en invierno.",
+  "bld_hl_sun_sunny": "Hay sol incluso el día más corto del año.",
+  "bld_hl_sun_typical": "Unas {top} horas de sol directo en invierno en el último piso.",
+  "bld_hl_sun_typical_body": "El 21 de diciembre, el día más corto, con {up} horas de luz. Los pisos bajos que dan a una calle o a un edificio alto vecino reciben menos.",
+  "bld_hl_sun_typical_ground": "Unas {top} horas de sol directo en invierno en el último piso, {ground} en la planta baja.",
+  "bld_hl_sun_under_hour": "Menos de una hora de sol directo en invierno, incluso en el último piso.",
+  "bld_hl_sun_under_two": "Menos de 2 horas de sol directo en invierno, incluso en el último piso.",
+  "bld_hl_sun_upper": "Los pisos altos reciben sol incluso el día más corto del año.",
+  "bld_hl_tag_commute": "trayecto",
+  "bld_hl_tag_evict": "desalojos",
+  "bld_hl_tag_facade": "fachada",
+  "bld_hl_tag_flood": "inundación",
+  "bld_hl_tag_heat": "calefacción",
+  "bld_hl_tag_history": "historia",
+  "bld_hl_tag_landlord": "dueño",
+  "bld_hl_tag_late": "de madrugada",
+  "bld_hl_tag_leaks": "filtraciones y moho",
+  "bld_hl_tag_lot": "este lote",
+  "bld_hl_tag_new_owner": "dueño nuevo",
+  "bld_hl_tag_next": "al lado",
+  "bld_hl_tag_now": "ahora mismo",
+  "bld_hl_tag_old": "registros viejos",
+  "bld_hl_tag_owner": "dueño",
+  "bld_hl_tag_ownership": "propiedad",
+  "bld_hl_tag_pests": "plagas",
+  "bld_hl_tag_public": "vivienda pública",
+  "bld_hl_tag_record": "historial",
+  "bld_hl_tag_rent": "renta",
+  "bld_hl_tag_school": "escuela",
+  "bld_hl_tag_shed": "andamio",
+  "bld_hl_tag_subway": "metro",
+  "bld_hl_tag_sun": "sol",
+  "bld_hl_tag_trains": "trenes",
+  "bld_hl_tag_vacate": "órdenes de desocupación",
+  "bld_hl_tag_water": "agua",
+  "bld_hl_tag_worst": "peores edificios",
+  "bld_hl_tb_end_body": "Los apartamentos rentados siguen estabilizados hasta que termine; después, puede que no. Revisa el anexo (rider) de tu contrato.",
+  "bld_hl_tb_generic": "beneficio fiscal",
+  "bld_hl_tb_is_421a": "El 421-a es una rebaja del impuesto a la propiedad que da la ciudad por construir apartamentos nuevos.",
+  "bld_hl_tb_is_j51": "El J-51 es una rebaja del impuesto a la propiedad que da la ciudad por renovar.",
+  "bld_hl_tb_named": "beneficio fiscal {prog}",
+  "bld_hl_tb_ran_out": "El {name} del edificio venció en {year}.",
+  "bld_hl_tb_run_body": "A cambio, la renta queda estabilizada. Tu contrato debería tener un anexo (rider).",
+  "bld_hl_tb_runs": "Este edificio tiene un {name} hasta {year}, y los apartamentos rentados deben seguir siendo de renta estabilizada mientras dure.",
+  "bld_hl_tb_runs_out": "El {name} del edificio vence en {year}.",
+  "bld_hl_tb_runs_owned": "Este edificio tiene un {name} hasta {year}; los apartamentos rentados que cubre deben seguir siendo de renta estabilizada mientras dure.",
+  "bld_hl_this_month": "este mes",
+  "bld_hl_topic_fire": "un riesgo de incendio",
+  "bld_hl_topic_heat": "falta de calefacción",
+  "bld_hl_topic_hot_water": "falta de agua caliente",
+  "bld_hl_topic_lead": "pintura con plomo",
+  "bld_hl_topic_mold": "moho",
+  "bld_hl_track_body": "Pasan unos {trains} trenes cada día entre semana por {lines}, según el horario de la MTA.",
+  "bld_hl_track_body_night": "Pasan unos {trains} trenes cada día entre semana por {lines}, {night} de ellos entre las 11 pm y las 6 am, según el horario de la MTA.",
+  "bld_hl_track_open": "El metro pasa al aire libre a unos {m} m de este edificio.",
+  "bld_hl_track_raised": "Un tren elevado pasa a unos {m} m de este edificio.",
+  "bld_hl_ucp_body": "La agencia de vivienda de la ciudad (HPD) ordenó reparar el origen del problema porque los parches no funcionaron. La orden sigue abierta.",
+  "bld_hl_ucp_title": "En {month}, la ciudad le ordenó al dueño arreglar la causa de las filtraciones o el moho aquí.",
+  "bld_hl_usd_billion": "${n} mil millones",
+  "bld_hl_usd_million": "${n} millones",
+  "bld_hl_vac_few": [
+    {
+      "declarations": [
+        "input count",
+        "input month",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Un apartamento de aquí tiene una orden de desocupación de {month}.",
+        "countPlural=*": "{n} apartamentos de aquí tienen una orden de desocupación; la más reciente es de {month}."
+      }
+    }
+  ],
+  "bld_hl_vac_few_why": [
+    {
+      "declarations": [
+        "input count",
+        "input reason",
+        "input month",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Un apartamento de aquí tiene una orden de desocupación, de {month}.",
+        "countPlural=*": "{n} apartamentos de aquí tienen una orden de desocupación; la más reciente es de {month}."
+      }
+    }
+  ],
+  "bld_hl_vac_open": [
+    {
+      "declarations": [
+        "input count",
+        "input month",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Sigue vigente aquí una orden de desocupación de {month}.",
+        "countPlural=*": "Hay {n} órdenes de desocupación vigentes aquí; la más reciente es de {month}."
+      }
+    }
+  ],
+  "bld_hl_vac_open_why": [
+    {
+      "declarations": [
+        "input count",
+        "input reason",
+        "input month",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Sigue vigente aquí una orden de desocupación de {month}.",
+        "countPlural=*": "Hay {n} órdenes de desocupación vigentes aquí; la más reciente es de {month}."
+      }
+    }
+  ],
+  "bld_hl_vac_part_many": "La ciudad ordenó desocupar el edificio, o parte de él, por no ser seguro para vivir, y no consta que se hayan levantado las órdenes.",
+  "bld_hl_vac_part_one": "La ciudad ordenó desocupar el edificio, o parte de él, por no ser seguro para vivir, y no consta que se haya levantado la orden.",
+  "bld_hl_vac_total": "{n} registradas en total.",
+  "bld_hl_vac_units_many": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "La ciudad ordenó desocupar {n} vivienda por no ser segura para vivir, y no consta que se hayan levantado las órdenes.",
+        "countPlural=*": "La ciudad ordenó desocupar {n} viviendas por no ser seguras para vivir, y no consta que se hayan levantado las órdenes."
+      }
+    }
+  ],
+  "bld_hl_vac_units_one": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "La ciudad ordenó desocupar {n} vivienda por no ser segura para vivir, y no consta que se haya levantado la orden.",
+        "countPlural=*": "La ciudad ordenó desocupar {n} viviendas por no ser seguras para vivir, y no consta que se haya levantado la orden."
+      }
+    }
+  ],
+  "bld_hl_watch_body": "El precio indica que el comprador espera que suban las rentas. La lista señala edificios donde podrían presionar a los inquilinos para que se vayan.",
+  "bld_hl_watch_cap": "El precio implica un rendimiento del {cap}% frente al {boro}% del distrito: quien paga tanto espera que suban las rentas.",
+  "bld_hl_watch_title": "La ciudad puso este edificio en su lista de vigilancia contra la especulación (Speculation Watch List) tras una venta en {month}.",
+  "bld_hl_who_landlord": "el dueño",
+  "bld_hl_who_nycha": "NYCHA",
+  "bld_hl_who_owner": "el dueño",
+  "bld_hl_years_range": "{a} a {b}",
   "bld_homes": [
     {
       "declarations": [
@@ -925,12 +1700,211 @@
   "bld_lede_owner_network": ", propiedad de {owner}, parte de una red de dueños con {lots}",
   "bld_lede_recent": "En los doce meses hasta {month}: {list}{more}.",
   "bld_life": "Historia del edificio",
+  "bld_life_aep_in": "Entró al programa de la ciudad para los edificios en peor estado.",
+  "bld_life_aep_out": "Salió del programa de peores edificios tras las reparaciones.",
   "bld_life_ahead": "{year}, por venir",
+  "bld_life_built": "Construido.",
+  "bld_life_built_style": "Construido en estilo {style}.",
   "bld_life_cap": "Escrituras y préstamos de los registros de propiedad de la ciudad (ACRIS) desde 2003. El monto de una escritura no siempre es un precio de venta: los prestamistas y las reestructuraciones también registran escrituras.",
   "bld_life_cap_loans": "Escrituras y préstamos de los registros de propiedad de la ciudad (ACRIS) desde 2003; se muestran los más recientes de {loans} documentos de préstamo. El monto de una escritura no siempre es un precio de venta: los prestamistas y las reestructuraciones también registran escrituras.",
   "bld_life_cap_through": "Escrituras y préstamos de los registros de propiedad de la ciudad (ACRIS) desde 2003 hasta {through}. El monto de una escritura no siempre es un precio de venta: los prestamistas y las reestructuraciones también registran escrituras.",
   "bld_life_cap_through_loans": "Escrituras y préstamos de los registros de propiedad de la ciudad (ACRIS) desde 2003 hasta {through}; se muestran los más recientes de {loans} documentos de préstamo. El monto de una escritura no siempre es un precio de venta: los prestamistas y las reestructuraciones también registran escrituras.",
+  "bld_life_conh": "Entró a la lista de la ciudad por acoso a inquilinos: el dueño necesita un historial limpio para obtener permisos para reconstruir.",
+  "bld_life_deed": "Se registró una escritura por {usd}.",
+  "bld_life_deed_half": "Se registró una escritura por {usd} por la mitad de la propiedad.",
+  "bld_life_deed_half_others": [
+    {
+      "declarations": [
+        "input count",
+        "input usd",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Se registró una escritura por {usd} por la mitad de la propiedad, junto con {n} propiedad más.",
+        "countPlural=*": "Se registró una escritura por {usd} por la mitad de la propiedad, junto con {n} propiedades más."
+      }
+    }
+  ],
+  "bld_life_deed_low": "Se registró una escritura por {usd}, muy poco para el edificio entero.",
+  "bld_life_deed_nominal": "Una escritura cambió de manos sin precio real: un traspaso, no una venta.",
+  "bld_life_deed_others": [
+    {
+      "declarations": [
+        "input count",
+        "input usd",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Se registró una escritura por {usd}, junto con {n} propiedad más.",
+        "countPlural=*": "Se registró una escritura por {usd}, junto con {n} propiedades más."
+      }
+    }
+  ],
+  "bld_life_deed_pct": "Se registró una escritura por {usd} por el {pct}% de la propiedad.",
+  "bld_life_deed_pct_others": [
+    {
+      "declarations": [
+        "input count",
+        "input usd",
+        "input pct",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Se registró una escritura por {usd} por el {pct}% de la propiedad, junto con {n} propiedad más.",
+        "countPlural=*": "Se registró una escritura por {usd} por el {pct}% de la propiedad, junto con {n} propiedades más."
+      }
+    }
+  ],
+  "bld_life_loan": "El dueño pidió un préstamo de {usd} con el edificio como garantía.",
+  "bld_life_loan_others": [
+    {
+      "declarations": [
+        "input count",
+        "input usd",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "El dueño pidió un préstamo de {usd} con el edificio como garantía, junto con {n} propiedad más.",
+        "countPlural=*": "El dueño pidió un préstamo de {usd} con el edificio como garantía, junto con {n} propiedades más."
+      }
+    }
+  ],
+  "bld_life_refi": "El dueño refinanció y quedó debiendo {usd}.",
+  "bld_life_refi_others": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input usd",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "El dueño refinanció, junto con {n} propiedad más, y quedó debiendo {usd}.",
+        "countPlural=*": "El dueño refinanció, junto con {n} propiedades más, y quedó debiendo {usd}."
+      }
+    }
+  ],
+  "bld_life_sandy": "La marejada del huracán Sandy llegó a este lote.",
+  "bld_life_sandy_part": "La marejada del huracán Sandy llegó a algunos de los edificios de aquí.",
   "bld_life_see": "Ver los registros de propiedad",
+  "bld_life_sensors": "El dueño tuvo que poner sensores de calefacción en los apartamentos.",
+  "bld_life_shed": "Pusieron un andamio de protección en la acera; sigue ahí.",
+  "bld_life_stab_down": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input peak",
+        "input year",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Bajó a {n} vivienda de renta estabilizada; eran {peak} en {year}.",
+        "countPlural=*": "Bajó a {n} viviendas de renta estabilizada; eran {peak} en {year}."
+      }
+    }
+  ],
+  "bld_life_stab_first": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} vivienda de renta estabilizada en la primera factura de impuestos registrada.",
+        "countPlural=*": "{n} viviendas de renta estabilizada en la primera factura de impuestos registrada."
+      }
+    }
+  ],
+  "bld_life_stab_none": "Ya no quedan viviendas de renta estabilizada en la factura de impuestos; eran {peak} en {year}.",
+  "bld_life_tb_421a": "beneficio fiscal 421-a (por construir apartamentos nuevos)",
+  "bld_life_tb_a": "beneficio fiscal",
+  "bld_life_tb_began": "Empezó el {name}.",
+  "bld_life_tb_began_homes": [
+    {
+      "declarations": [
+        "input count",
+        "input name",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Empezó el {name}, ligado a {n} vivienda.",
+        "countPlural=*": "Empezó el {name}, ligado a {n} viviendas."
+      }
+    }
+  ],
+  "bld_life_tb_ended": "Terminó el {name}.",
+  "bld_life_tb_ends": "Termina el {name}.",
+  "bld_life_tb_j51": "beneficio fiscal J-51 (por renovar)",
+  "bld_life_tb_label": "beneficio fiscal {label}",
+  "bld_life_ucp": "La ciudad le ordenó al dueño arreglar la causa de las filtraciones o el moho.",
+  "bld_life_unit_sales": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "La única venta de un apartamento aquí desde 2003.",
+        "countPlural=*": "La más reciente de {n} ventas de apartamentos aquí desde 2003."
+      }
+    }
+  ],
+  "bld_life_unit_sales_typical": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input usd",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "La única venta de un apartamento aquí desde 2003.",
+        "countPlural=*": "La más reciente de {n} ventas de apartamentos aquí desde 2003; en los últimos dos años, una venta típica fue de {usd}."
+      }
+    }
+  ],
+  "bld_life_vacate": "Una orden de desocupación.",
+  "bld_life_vacate_lifted": "Una orden de desocupación, ya levantada.",
+  "bld_life_vacate_why": "Una orden de desocupación.",
+  "bld_life_vacate_why_lifted": "Una orden de desocupación, ya levantada.",
   "bld_list_many": "{rest} y {last}",
   "bld_list_sep": ", ",
   "bld_list_two": "{a} y {b}",
@@ -992,6 +1966,195 @@
   "bld_no_price": "sin precio",
   "bld_no_station": "No hay ninguna estación de metro lo bastante cerca para ir a pie.",
   "bld_not_loaded": "sin cargar",
+  "bld_nr_base": [
+    {
+      "declarations": [
+        "input count",
+        "input where",
+        "input n",
+        "input from",
+        "input to",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{where}, HPD puso {n} infracción del código de vivienda de {from} a {to}.",
+        "countPlural=*": "{where}, HPD puso {n} infracciones del código de vivienda de {from} a {to}."
+      }
+    }
+  ],
+  "bld_nr_higher": [
+    {
+      "declarations": [
+        "input count",
+        "input where",
+        "input n",
+        "input from",
+        "input to",
+        "input rate",
+        "input pct",
+        "input min",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{where}, HPD puso {n} infracción del código de vivienda de {from} a {to}: {rate} por cada 100 viviendas, una tasa más alta que la del {pct}% de los dueños con {min} viviendas o más.",
+        "countPlural=*": "{where}, HPD puso {n} infracciones del código de vivienda de {from} a {to}: {rate} por cada 100 viviendas, una tasa más alta que la del {pct}% de los dueños con {min} viviendas o más."
+      }
+    }
+  ],
+  "bld_nr_homes": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} vivienda",
+        "countPlural=*": "{n} viviendas"
+      }
+    }
+  ],
+  "bld_nr_lower": [
+    {
+      "declarations": [
+        "input count",
+        "input where",
+        "input n",
+        "input from",
+        "input to",
+        "input rate",
+        "input pct",
+        "input min",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{where}, HPD puso {n} infracción del código de vivienda de {from} a {to}: {rate} por cada 100 viviendas, una tasa más baja que la del {pct}% de los dueños con {min} viviendas o más.",
+        "countPlural=*": "{where}, HPD puso {n} infracciones del código de vivienda de {from} a {to}: {rate} por cada 100 viviendas, una tasa más baja que la del {pct}% de los dueños con {min} viviendas o más."
+      }
+    }
+  ],
+  "bld_nr_rate": [
+    {
+      "declarations": [
+        "input count",
+        "input where",
+        "input n",
+        "input from",
+        "input to",
+        "input rate",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{where}, HPD puso {n} infracción del código de vivienda de {from} a {to}: {rate} por cada 100 viviendas.",
+        "countPlural=*": "{where}, HPD puso {n} infracciones del código de vivienda de {from} a {to}: {rate} por cada 100 viviendas."
+      }
+    }
+  ],
+  "bld_nr_size": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input homes",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} edificio y {homes} viviendas.",
+        "countPlural=*": "{n} edificios y {homes} viviendas."
+      }
+    }
+  ],
+  "bld_nr_size_names": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input homes",
+        "input names",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} edificio y {homes} viviendas a nombre de {names} dueños distintos.",
+        "countPlural=*": "{n} edificios y {homes} viviendas a nombre de {names} dueños distintos."
+      }
+    }
+  ],
+  "bld_nr_verdict": "{head}: {rate} infracciones del código de vivienda por cada 100 viviendas en 3 años.",
+  "bld_nr_verdict_none": "Ninguna infracción del código de vivienda en 3 años.",
+  "bld_nr_where_here": "En este edificio",
+  "bld_nr_where_others": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Entre este edificio y el otro del mismo dueño",
+        "countPlural=*": "Entre este edificio y los otros {n} del mismo dueño"
+      }
+    }
+  ],
+  "bld_nr_worst_at": [
+    {
+      "declarations": [
+        "input count",
+        "input address",
+        "input n",
+        "input homes",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Su peor edificio: {address}, {n} infracción de HPD en 3 años para {homes}.",
+        "countPlural=*": "Su peor edificio: {address}, {n} infracciones de HPD en 3 años para {homes}."
+      }
+    }
+  ],
+  "bld_nr_worst_here": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input homes",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Este es su peor edificio: {n} infracción de HPD en 3 años para {homes}.",
+        "countPlural=*": "Este es su peor edificio: {n} infracciones de HPD en 3 años para {homes}."
+      }
+    }
+  ],
+  "bld_nr_zero": "{where}, HPD no puso ninguna infracción del código de vivienda de {from} a {to}.",
   "bld_nycha": "Vivienda pública, administrada por la Autoridad de Vivienda de la ciudad (NYCHA).",
   "bld_nycha_body": "La renta es más o menos el 30% de los ingresos del hogar, y las reparaciones se piden a NYCHA (la app MyNYCHA o el 718-707-7771), no al 311, así que los registros de la ciudad que ves abajo muestran solo parte de lo que falla.",
   "bld_open": [
@@ -1104,6 +2267,92 @@
   "bld_plan_the_building": "el edificio",
   "bld_planned_nearby": "Obras planeadas cerca",
   "bld_plans_approved": "Planos aprobados el {date}, aún sin permiso",
+  "bld_pv_better_head": "Mejor que la mayoría de los dueños",
+  "bld_pv_bit_better_head": "Un poco mejor que el promedio",
+  "bld_pv_bit_worse_head": "Un poco peor que el promedio",
+  "bld_pv_body": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input from",
+        "input to",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "HPD puso {n} infracción del código de vivienda de {from} a {to}.",
+        "countPlural=*": "HPD puso {n} infracciones del código de vivienda de {from} a {to}."
+      }
+    }
+  ],
+  "bld_pv_body_across": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input b",
+        "input from",
+        "input to",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "HPD puso {n} infracción del código de vivienda en sus {b} edificios de {from} a {to}.",
+        "countPlural=*": "HPD puso {n} infracciones del código de vivienda en sus {b} edificios de {from} a {to}."
+      }
+    }
+  ],
+  "bld_pv_body_across_rate": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input b",
+        "input from",
+        "input to",
+        "input rate",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "HPD puso {n} infracción del código de vivienda en sus {b} edificios de {from} a {to}: {rate} por cada 100 viviendas.",
+        "countPlural=*": "HPD puso {n} infracciones del código de vivienda en sus {b} edificios de {from} a {to}: {rate} por cada 100 viviendas."
+      }
+    }
+  ],
+  "bld_pv_body_rate": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input from",
+        "input to",
+        "input rate",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "HPD puso {n} infracción del código de vivienda de {from} a {to}: {rate} por cada 100 viviendas.",
+        "countPlural=*": "HPD puso {n} infracciones del código de vivienda de {from} a {to}: {rate} por cada 100 viviendas."
+      }
+    }
+  ],
+  "bld_pv_higher": "Esa tasa es más alta que la del {pct}% de los dueños con {min} viviendas o más.",
+  "bld_pv_lower": "Esa tasa es más baja que la del {pct}% de los dueños con {min} viviendas o más.",
+  "bld_pv_none_head": "Ninguna infracción del código de vivienda",
+  "bld_pv_record_head": "Su historial en el código de vivienda",
+  "bld_pv_worse_head": "Peor que la mayoría de los dueños",
+  "bld_pv_zero": "HPD no puso ninguna infracción del código de vivienda de {from} a {to}.",
+  "bld_pv_zero_across": "HPD no puso ninguna infracción del código de vivienda en sus {b} edificios de {from} a {to}.",
   "bld_q_apt_sale": "Última venta de apartamento",
   "bld_q_apt_sales": "Últimas ventas de apartamentos",
   "bld_q_bedbugs": "¿Chinches?",
@@ -3893,6 +5142,1482 @@
   "pl2_ytd_title": "Este año frente al anterior",
   "pl2_ytd_to_this_year": "{pc} este año",
   "pl2_zip": "Código postal {id}",
+  "pl_add_hint": "Pon quejas, delitos, ratas y más sobre la renta en el mapa.",
+  "pl_add_label": "Agregar una medida",
+  "pl_add_list": "Medidas para agregar",
+  "pl_add_see": "Compara {#m}{what}{/m} con otro registro de aquí.",
+  "pl_add_to": "Agregar una medida a {place}",
+  "pl_aff_before": "Antes de buscar en {name}:",
+  "pl_aff_cheapest": "Barrios más baratos {scope}",
+  "pl_aff_col_felonies": "Delitos graves / 1,000",
+  "pl_aff_col_rent": "Renta",
+  "pl_aff_fact_away": "a {min} minutos",
+  "pl_aff_fact_felonies": "{n} delitos graves por cada 1,000 residentes",
+  "pl_aff_fact_rent": "{rent} al mes",
+  "pl_aff_fact_still": "subió {pc} descontando la inflación desde {since}, frente a {typical} en el barrio típico",
+  "pl_aff_fact_walk": "a {min} minutos a pie del tren",
+  "pl_aff_headline": "{name} es el barrio más barato {scope}: {facts}.",
+  "pl_aff_headline_safe": "{name} es el barrio más barato {scope} con delitos iguales o por debajo de la tasa típica de la ciudad: {facts}.",
+  "pl_aff_kick": "Clasificación · renta mediana · barrios",
+  "pl_aff_kick_crime": "Clasificación · renta mediana · delitos graves por cada 1,000 residentes · barrios",
+  "pl_aff_kick_crime_period": "Clasificación · renta mediana · delitos graves por cada 1,000 residentes · barrios · {period}",
+  "pl_aff_kick_period": "Clasificación · renta mediana · barrios · {period}",
+  "pl_aff_label": "Barrios más baratos",
+  "pl_aff_latest_year": "último año",
+  "pl_aff_lede": "Renta bruta mediana, en dólares de hoy, de la más barata a la más cara: {n} de {of} barrios {scope}.",
+  "pl_aff_lede_safe": "Renta bruta mediana, en dólares de hoy, de la más barata a la más cara: {n} de {of} barrios {scope}, con {crime} delitos graves por cada 1,000 o menos.",
+  "pl_aff_lede_size_beds": "Apartamentos de todos los tamaños, no solo de {n} cuartos.",
+  "pl_aff_lede_size_studios": "Apartamentos de todos los tamaños, no solo estudios.",
+  "pl_aff_lede_straight": "Distancia en línea recta desde el centro.",
+  "pl_aff_lede_time": "Tiempo: viaje en metro un día de semana por la mañana desde el centro, de puerta a puerta.",
+  "pl_aff_lede_walk": "Caminata a la estación más cercana del {line}.",
+  "pl_aff_loading": "Leyendo rentas, delitos y el censo…",
+  "pl_aff_map_high": "más cara",
+  "pl_aff_map_low": "más barata",
+  "pl_aff_map_title": "Renta bruta mediana",
+  "pl_aff_map_title_in": "Renta bruta mediana, {borough}",
+  "pl_aff_map_unit": "al mes en dólares de hoy, {period}, los barrios que quedaron en esta respuesta",
+  "pl_aff_missing": "Las rentas por barrio aún no están publicadas.",
+  "pl_aff_next_midtown": "Cerca de Midtown",
+  "pl_aff_next_safest": "Barrios más seguros",
+  "pl_aff_next_wider_km": "Más amplio: a 10 km o menos",
+  "pl_aff_next_wider_min": "Más amplio: a {min} minutos o menos",
+  "pl_aff_none": "Ningún barrio {scope} cumple todas las condiciones.",
+  "pl_aff_note_change": "El cambio de cada fila es su renta mediana descontando la inflación desde {since}, la última encuesta de 5 años que no comparte ningún año con esta.",
+  "pl_aff_note_change_shared": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input since",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "El cambio de cada fila es su renta mediana descontando la inflación desde {since}, la encuesta por barrio más antigua que hay (las dos comparten un año, así que el cambio sale menor de lo que es).",
+        "countPlural=*": "El cambio de cada fila es su renta mediana descontando la inflación desde {since}, la encuesta por barrio más antigua que hay (las dos comparten {n} años, así que el cambio sale menor de lo que es)."
+      }
+    }
+  ],
+  "pl_aff_note_felonies": "Los delitos graves son denuncias a la NYPD, {period}, por residente, así que los lugares con muchos visitantes salen altos.",
+  "pl_aff_note_median": "La mediana es el apartamento del medio: la mitad se renta por menos. Las rentas en el tope de la encuesta ($3,500+) van al final.",
+  "pl_aff_note_no_crime": "Los delitos por residente necesitan los datos del censo, que aún no están publicados, así que esto solo clasifica por renta.",
+  "pl_aff_note_walk": "Caminata: 1.3× la línea recta a 80 m/min. Sin autobuses ni servicio de madrugada.",
+  "pl_aff_rail": "{n} delitos graves por cada 1,000 residentes, más que el {pct}% de los barrios",
+  "pl_aff_row_since": "{pc} desde {since}",
+  "pl_aff_row_subway": "{min} min en metro",
+  "pl_aff_row_walk": "{min} min a pie al {line}",
+  "pl_aff_scope_bronx": "en el Bronx",
+  "pl_aff_scope_city": "en la ciudad",
+  "pl_aff_scope_in": "en {borough}",
+  "pl_aff_scope_km": "a {km} km o menos de {place}",
+  "pl_aff_scope_line_a": "a {min} minutos a pie o menos de una estación del tren {line}",
+  "pl_aff_scope_line_an": "a {min} minutos a pie o menos de una estación del tren {line}",
+  "pl_aff_scope_no_stations": "en la ciudad (las estaciones del metro aún no están publicadas, así que no se limita al tren {line})",
+  "pl_aff_scope_transit": "a {min} minutos o menos de {place} en metro",
+  "pl_aff_try_line": "Prueba con otra línea o con un barrio cerca de ella.",
+  "pl_aff_try_radius": "Prueba con un radio más amplio (\"within 10 km\").",
+  "pl_aff_try_trip": "Prueba con un viaje más largo (\"within {min} minutes\").",
+  "pl_also_true": "También en {name}:",
+  "pl_area_across": "Todos los datos",
+  "pl_area_among": "entre {n} {of}",
+  "pl_area_change_since": "Cambio desde {from}, descontando la inflación",
+  "pl_area_click_year": "Haz clic para cambiar el año del mapa.",
+  "pl_area_counts": "conteos {year}",
+  "pl_area_counts_method": "Sumado en los sectores censales del barrio. × es el conteo frente al barrio mediano del mismo año, que también es la línea punteada; 2× o más, o la mitad o menos, resalta más. Los barrios más grandes cuentan más.",
+  "pl_area_dollars": "dólares de {year}",
+  "pl_area_margin": "margen del 90%",
+  "pl_area_median_rent": "Renta mediana, {period}",
+  "pl_area_method_long": "Continua: mediana del barrio, desde {from}. Discontinua: su sector censal típico. Punteada: ciudad.",
+  "pl_area_method_nta": "La línea punteada es el barrio típico, la mediana de todos.",
+  "pl_area_method_zip": "La línea punteada es el código postal típico, la mediana de todos.",
+  "pl_area_nominal": "dólares nominales",
+  "pl_area_rent_over_time": "Renta a lo largo del tiempo",
+  "pl_area_stands": "Dónde se ubica",
+  "pl_area_summary_long": "Renta bruta mediana por año, margen de ±90%, frente a sus sectores censales y la ciudad.",
+  "pl_area_summary_zip": "Renta bruta mediana por año, margen de ±90%, frente al código postal típico.",
+  "pl_area_this_nta": "Este barrio",
+  "pl_area_this_zip": "Este código postal",
+  "pl_area_typical": "Barrio típico: {n}",
+  "pl_area_typical_tract": "Su sector censal típico",
+  "pl_bike_headline_down_least": "En los {n} barrios que recibieron un carril de bici protegido entre {first} y {last}, las lesiones de ciclistas bajaron en los {w} años siguientes una mediana de {pts} puntos más que en los barrios con menos carril protegido en esos mismos años; {better} de {n} salieron mejor que el grupo de comparación.",
+  "pl_bike_headline_down_none": "En los {n} barrios que recibieron un carril de bici protegido entre {first} y {last}, las lesiones de ciclistas bajaron en los {w} años siguientes una mediana de {pts} puntos más que en los barrios que no recibieron ninguno en esos mismos años; {better} de {n} salieron mejor que el grupo de comparación.",
+  "pl_bike_headline_up_least": "En los {n} barrios que recibieron un carril de bici protegido entre {first} y {last}, las lesiones de ciclistas subieron en los {w} años siguientes una mediana de {pts} puntos más que en los barrios con menos carril protegido en esos mismos años; {better} de {n} salieron mejor que el grupo de comparación.",
+  "pl_bike_headline_up_none": "En los {n} barrios que recibieron un carril de bici protegido entre {first} y {last}, las lesiones de ciclistas subieron en los {w} años siguientes una mediana de {pts} puntos más que en los barrios que no recibieron ninguno en esos mismos años; {better} de {n} salieron mejor que el grupo de comparación.",
+  "pl_bike_kick": "Relación · carriles protegidos y ciclistas heridos · barrios",
+  "pl_bike_kick_years": "Relación · carriles protegidos y ciclistas heridos · barrios · carriles {first}–{last}",
+  "pl_bike_label": "Carriles de bici y choques",
+  "pl_bike_lede_least": "Ciclistas heridos {w} años antes y {w} después del año con más carril protegido de cada barrio (1 km o más), frente a {control} barrios con menos de 1 km.",
+  "pl_bike_lede_none": "Ciclistas heridos {w} años antes y {w} después del año con más carril protegido de cada barrio (1 km o más), frente a {control} barrios casi sin carriles.",
+  "pl_bike_loading": "Leyendo carriles de bici y choques…",
+  "pl_bike_map_high": "peor que el grupo de comparación",
+  "pl_bike_map_low": "mejor",
+  "pl_bike_map_title": "Ciclistas heridos tras un carril protegido nuevo",
+  "pl_bike_map_unit": "puntos frente a barrios sin carril nuevo, {first}–{last}",
+  "pl_bike_missing": "Los carriles de bici por año de instalación aún no están publicados.",
+  "pl_bike_next_hit": "Dónde atropellan más a ciclistas",
+  "pl_bike_no_comparison": "Aún no hay una comparación justa: hay muy pocos barrios sin carriles protegidos nuevos.",
+  "pl_bike_note": "No es un estudio controlado: los carriles se ponen donde ya hay ciclistas y choques, después sube el uso de la bici, y la NYPD no registra muchas lesiones de ciclistas. Se excluyen los barrios con menos de 10 lesiones previas.",
+  "pl_bike_points_better": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} punto mejor",
+        "countPlural=*": "{n} puntos mejor"
+      }
+    }
+  ],
+  "pl_bike_points_worse": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} punto peor",
+        "countPlural=*": "{n} puntos peor"
+      }
+    }
+  ],
+  "pl_bike_question": "¿Un carril de bici nuevo reduce los choques?",
+  "pl_bike_rail_title": "Ciclistas heridos {chg} frente a {ctrl} en los barrios de comparación",
+  "pl_bike_row_sub": "{km} km protegidos en {year} · {pre} → {post} heridos ({chg}, en otros {ctrl})",
+  "pl_block_missing": "Los registros de edificios de esta manzana aún no están publicados.",
+  "pl_breakdown_by_kind": "{name} por tipo",
+  "pl_breakdown_heading": "{title}, {place}",
+  "pl_breakdown_heading_city": "{title}, en toda la ciudad",
+  "pl_breakdown_none": "No hay desglose aquí para {year}.",
+  "pl_breakdown_note_city": "Los {n} tipos más comunes en la ciudad, contados en toda la ciudad, con el cambio frente a {prev}.",
+  "pl_breakdown_note_inside": "Los {n} tipos más comunes en la ciudad, contados dentro de {place}, con el cambio frente a {prev}.",
+  "pl_breakdown_tap": "Toca un tipo para ver solo ese en el mapa.",
+  "pl_breakdown_tap_again": "Tócalo otra vez para ver todos los tipos en el mapa.",
+  "pl_bv_col_size": "Su tamaño",
+  "pl_bv_counts_block": "Un registro cuenta en su contra solo si es al menos una vez y media la tasa de la manzana y no se trata de uno o dos casos sueltos.",
+  "pl_bv_counts_peers": "Un registro cuenta en su contra solo si es al menos una vez y media la tasa de esos edificios y no se trata de uno o dos casos sueltos.",
+  "pl_bv_every": "Todos los registros de {here}",
+  "pl_bv_headline": "{verdict}: {here}, {boro}, tiene {reasons}",
+  "pl_bv_kick_years": "{here}, {boro} · registros de la ciudad {from}–{to}",
+  "pl_bv_label": "¿Es buen edificio para rentar?",
+  "pl_bv_lede_block": "Cada número de abajo es el conteo de este edificio en {years} años; el texto de al lado lo compara, por vivienda, con los otros {lots} edificios con viviendas de su manzana ({homes} viviendas).",
+  "pl_bv_lede_block_units": "Cada número de abajo es el conteo de este edificio en {years} años; el texto de al lado lo compara, por vivienda (tiene {units}), con los otros {lots} edificios con viviendas de su manzana ({homes} viviendas).",
+  "pl_bv_lede_peers": "Cada número de abajo es el conteo de este edificio en {years} años; el texto de al lado lo compara, por vivienda, con {peers}, porque su manzana tiene muy pocas viviendas más para comparar.",
+  "pl_bv_lede_peers_units": "Cada número de abajo es el conteo de este edificio en {years} años; el texto de al lado lo compara, por vivienda (tiene {units}), con {peers}, porque su manzana tiene muy pocas viviendas más para comparar.",
+  "pl_bv_map_title": "Veredicto: {here}",
+  "pl_bv_map_unit": "marcado en el mapa",
+  "pl_bv_missing": "Los registros de edificios de esta manzana aún no están publicados, así que no hay veredicto.",
+  "pl_bv_next_heat": "¿Ha tenido quejas por calefacción en invierno?",
+  "pl_bv_next_stabilized": "¿Es de renta estabilizada?",
+  "pl_bv_no_homes": "Aquí no hay viviendas: la ciudad no registra viviendas en {here}, {boro}, así que no hay nada que evaluar para rentar.",
+  "pl_bv_note": "Los registros muestran lo que se presentó, no cómo es vivir aquí. Visita y pregúntales a los inquilinos. Fuentes: infracciones, quejas, litigios e informes de chinches de HPD; desalojos de alguaciles.",
+  "pl_bv_open_page": "abrir la página del edificio",
+  "pl_bv_owner": "Para ver la red de su dueño, {name}, basta una pregunta.",
+  "pl_bv_per100_aria": "Por cada 100 viviendas, aquí y en el resto de la manzana",
+  "pl_bv_per100_block": "Por cada 100 viviendas, aquí y en la manzana",
+  "pl_bv_per100_peers": "Por cada 100 viviendas, aquí y en edificios de su tamaño",
+  "pl_bv_question": "¿Es {here} buen edificio para rentar?",
+  "pl_bv_records_aria": "Registros de este edificio en {years} años, frente a su manzana",
+  "pl_cam_by_operator": "Por operador.",
+  "pl_cam_credit": "Mapeo hecho por voluntarios (OpenStreetMap, DeFlock); está incompleto y la ciudad no publica ninguna lista. Datos del mapa {#a}{data}{/a}, {licence}, al {date}.",
+  "pl_cam_faces": "Orientación: {dir}",
+  "pl_cam_flock": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input place",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} cámara de Flock Safety mapeada {place}",
+        "countPlural=*": "{n} cámaras de Flock Safety mapeadas {place}"
+      }
+    }
+  ],
+  "pl_cam_in": "En {name}",
+  "pl_cam_in_nyc": "en la ciudad de Nueva York",
+  "pl_cam_kick": "Conteo · lectores de placas",
+  "pl_cam_label": "Lectores de placas",
+  "pl_cam_loading": "Leyendo el mapa de lectores…",
+  "pl_cam_made_by": "Fabricante",
+  "pl_cam_missing": "El mapa de lectores de placas aún no está publicado.",
+  "pl_cam_most": "Con más lectores mapeados",
+  "pl_cam_nearest": "Los más cercanos",
+  "pl_cam_no_facing": "Orientación no registrada",
+  "pl_cam_no_maker": "fabricante no registrado",
+  "pl_cam_none": "Aún no hay ninguno mapeado aquí. Eso no quiere decir que no haya ninguno.",
+  "pl_cam_nyc": "Ciudad de Nueva York",
+  "pl_cam_of": "De {n} lectores de placas mapeados {place}: por operador y fabricante.",
+  "pl_cam_only": "Solo lectores de placas, no otras cámaras.",
+  "pl_cam_readers": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input place",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} lector de placas mapeado {place}",
+        "countPlural=*": "{n} lectores de placas mapeados {place}"
+      }
+    }
+  ],
+  "pl_cam_tract": "sector censal {id}",
+  "pl_cat_apart": "Se dejan aparte: {list}, con más de {ratio} veces la tasa de cualquier otro {one}, lo que apunta a reportes repetidos desde un mismo punto más que a un problema más amplio.",
+  "pl_cat_apart_item": "{name} ({rate} por cada 1,000 residentes, {n} en total)",
+  "pl_cat_cap_nta": "Barrios",
+  "pl_cat_cap_tract": "Sectores censales",
+  "pl_cat_cap_zip": "Códigos postales",
+  "pl_cat_col_count": "Cantidad",
+  "pl_cat_col_rate": "Por 1,000",
+  "pl_cat_headline_count": "{top} tiene más {what} que ningún otro: {n} en {period}.",
+  "pl_cat_headline_count_rate": "{top} tiene más {what} que ningún otro: {n} en {period}, {rate} por cada 1,000 residentes frente a {typical} en el {one} típico.",
+  "pl_cat_headline_rate": "{top} tiene más {what} por residente que ningún otro: {rate} por cada 1,000 residentes en {period}, {n} en total.",
+  "pl_cat_headline_rate_times": "{top} tiene más {what} por residente que ningún otro: {rate} por cada 1,000 residentes en {period}, {n} en total, {times} veces el {one} típico.",
+  "pl_cat_kick_count": "Clasificación · {what} · cantidad · {places}",
+  "pl_cat_kick_count_period": "Clasificación · {what} · cantidad · {places} · {period}",
+  "pl_cat_kick_rate": "Clasificación · {what} · por cada 1,000 residentes · {places}",
+  "pl_cat_kick_rate_period": "Clasificación · {what} · por cada 1,000 residentes · {places} · {period}",
+  "pl_cat_lede_count": "{places} por cantidad de {what}, {period}. Al lado, la tasa por cada 1,000 residentes.",
+  "pl_cat_lede_notch": "Muesca: mediana.",
+  "pl_cat_lede_rate": "{places} por {what} por cada 1,000 residentes, {period}, {n} con 500 residentes o más.",
+  "pl_cat_lede_share": "Porcentaje de los registros frente al de la ciudad.",
+  "pl_cat_lede_top": "El tipo principal, como porcentaje de los registros.",
+  "pl_cat_loading": "Leyendo los conteos y el censo…",
+  "pl_cat_map_high": "más por residente",
+  "pl_cat_map_low": "menos",
+  "pl_cat_map_title": "{what} por cada 1,000 residentes",
+  "pl_cat_map_unit": "{period}, por {one}",
+  "pl_cat_missing": "Estos conteos no están publicados por {one}, o los residentes por lugar (el conjunto ACS) aún no lo están.",
+  "pl_cat_missing_cat": "Esta categoría no está publicada por {one}, o los residentes por lugar (el conjunto ACS) aún no lo están.",
+  "pl_cat_most": "Más {what}",
+  "pl_cat_most_kind": "sobre todo {kind} {share}",
+  "pl_cat_next_nta": "Por barrio",
+  "pl_cat_next_rising": "¿Va en aumento en {name}?",
+  "pl_cat_next_tract": "Por sector censal",
+  "pl_cat_note": "Las tasas son por residente, así que los lugares con muchos trabajadores o visitantes y pocos residentes, como Midtown, salen altos; se dejan fuera los barrios que son parques, cementerios, aeropuertos o Rikers Island, y los códigos postales con menos de 10,000 residentes, casi todos zonas comerciales. Los conteos son reportes presentados, no hechos verificados.",
+  "pl_cat_note_count": "Los conteos reflejan dónde está la gente: dónde vive o trabaja.",
+  "pl_cat_one_nta": "barrio",
+  "pl_cat_one_tract": "sector censal",
+  "pl_cat_one_zip": "código postal",
+  "pl_cat_rail_count": "{n} {what}; {one} típico {typical}",
+  "pl_cat_rail_rate": "{rate} por cada 1,000 residentes; {one} típico {typical}",
+  "pl_cat_records": "registros",
+  "pl_cat_row_few": "pocos residentes",
+  "pl_cat_row_rate": "{rate} por cada 1,000 residentes",
+  "pl_cat_share": "{share} del total · ciudad {city}",
+  "pl_cat_they_are": "Son el {share} de sus {noun}, frente al {city} en toda la ciudad.",
+  "pl_cat_word_nta": "barrios",
+  "pl_cat_word_tract": "sectores censales",
+  "pl_cat_word_zip": "códigos postales",
+  "pl_change_a_year": "{a} → {b} al año",
+  "pl_change_city": "ciudad {pc}",
+  "pl_change_from": "{name}, desde {year}",
+  "pl_change_headline_both": "En {name}, la renta típica pasó de {p0} a {p1} en dólares de hoy ({pc}, frente a {cc} en la ciudad); lo que más cambió fue {ds}: de {a} al año a {b} ({lpc}), mientras la ciudad cambió {lcc}.",
+  "pl_change_headline_most": "En {name}, lo que más cambió fue {ds}: de {a} al año a {b} ({lpc}), mientras la ciudad cambió {lcc}.",
+  "pl_change_headline_rent": "En {name}, la renta típica pasó de {p0} a {p1} en dólares de hoy ({pc}, frente a {cc} en la ciudad).",
+  "pl_change_how": "Cómo ha cambiado {name}",
+  "pl_change_kick": "Tendencia · {n} medidas · {name}",
+  "pl_change_kick_loading": "Tendencia · todas las bases de datos · {name}",
+  "pl_change_label": "{name} desde {year}",
+  "pl_change_lede": "Cada línea es el barrio; la punteada es la ciudad, ajustada para empezar a la misma altura, así que si se abre una brecha, es cosa del barrio. Cada extremo es el promedio de dos años completos de registros. De {n} conteos anuales con suficientes registros, estos son los que más se apartaron del cambio de la ciudad, para arriba o para abajo.",
+  "pl_change_lede_rent": "La renta es la mediana de los sectores censales del barrio, de {from} a {to}, descontando la inflación.",
+  "pl_change_loading": "Leyendo todos los datos anuales del barrio…",
+  "pl_change_next_all": "Todo sobre {name}",
+  "pl_change_none": "Ninguna base de datos anual tiene suficientes registros aquí para decir cómo cambió.",
+  "pl_change_note": "Los conteos son registros: un aumento puede deberse a más reportes, no a más casos. Se dejan fuera los datos que empiezan a mitad del período.",
+  "pl_change_rent": "Renta",
+  "pl_change_rent_capped": "{a} → {b}+ (tope del censo)",
+  "pl_cmp_clear": "Borrar",
+  "pl_cmp_district_higher": "El distrito de {name} está {gap} por encima, más allá del margen de error combinado.",
+  "pl_cmp_district_lower": "El distrito de {name} está {gap} por debajo, más allá del margen de error combinado.",
+  "pl_cmp_district_title": "Renta de quienes se mudaron en los últimos dos años, por distrito comunitario, {year}",
+  "pl_cmp_higher": "{name} está {gap} por encima, más allá del margen de error combinado.",
+  "pl_cmp_iv_moe": "{name} {v}, más o menos {m}",
+  "pl_cmp_lower": "{name} está {gap} por debajo, más allá del margen de error combinado.",
+  "pl_cmp_note": "La renta es la mediana de la ACS de 5 años; la línea es su margen de error del 90%, y un punto hueco con línea discontinua es un cambio dentro de su margen. Una diferencia menor que los dos márgenes combinados no es una diferencia clara.",
+  "pl_cmp_note_records": "Los registros son el último año completo de cada base de datos en esa zona, por cada 1,000 viviendas (registros de vivienda) o residentes (el resto), para que un lugar más grande no se vea peor por su tamaño; una barra marca el más alto de la fila.",
+  "pl_cmp_note_zip": "Para los códigos postales, los datos por sector censal se suman en los sectores cuyo centro está en el código postal.",
+  "pl_cmp_per_homes": "{year} · por cada 1,000 viviendas",
+  "pl_cmp_per_residents": "{year} · por cada 1,000 residentes",
+  "pl_cmp_pts": "{n} pts",
+  "pl_cmp_records": "{n} registros",
+  "pl_cmp_same_district": "Las dos están en el mismo distrito comunitario, la zona más pequeña que cubren las cifras sin tope.",
+  "pl_cmp_tip": "Haz Mayús+clic en otra zona para agregarla, o en una comparada para quitarla.",
+  "pl_cmp_title": "Comparar",
+  "pl_cmp_unclear": "No hay una diferencia clara: la brecha es menor que los dos márgenes de error combinados.",
+  "pl_cmp_unclear_district": "No hay una diferencia clara: está dentro del margen de error.",
+  "pl_cmpm_above": "por encima de lo típico",
+  "pl_cmpm_below": "por debajo de lo típico",
+  "pl_cmpm_differs": "también difiere · {n} puntos de percentil de diferencia",
+  "pl_cmpm_is_noisy": "¿{name} es ruidoso?",
+  "pl_cmpm_is_safe": "¿{name} es seguro?",
+  "pl_cmpm_kick": "Comparar · {n} lugares · renta, seguridad, mantenimiento, ratas",
+  "pl_cmpm_kick_period": "Comparar · {n} lugares · renta, seguridad, mantenimiento, ratas · {period}",
+  "pl_cmpm_label": "Lado a lado",
+  "pl_cmpm_latest": "lo más reciente",
+  "pl_cmpm_lede": "Renta, delitos, infracciones y ratas frente al barrio típico, último año completo.",
+  "pl_cmpm_lede_gaps": "Después, las otras diferencias más grandes, por percentil.",
+  "pl_cmpm_loading": "Leyendo renta, delitos, infracciones y ratas de cada lugar…",
+  "pl_cmpm_median_rent": "Renta mediana",
+  "pl_cmpm_near": "cerca de lo típico",
+  "pl_cmpm_no_median": "El censo no da mediana para {names}: muy pocas viviendas en la muestra o rentas por encima de su tramo más alto.",
+  "pl_cmpm_note": "Por residente o por vivienda; los lugares con muchos visitantes salen altos. La renta es la mediana de todos los inquilinos; + es el tope del censo.",
+  "pl_cmpm_ord": "percentil {n}",
+  "pl_cmpm_per_homes": "por cada 1,000 viviendas · típico {typical}",
+  "pl_cmpm_per_residents": "por cada 1,000 residentes · típico {typical}",
+  "pl_cmpm_rats_in": "¿Ratas en {name}?",
+  "pl_cmpm_today": "{period} · dólares de hoy",
+  "pl_cmpm_unit_home": "vivienda",
+  "pl_cmpm_unit_resident": "residente",
+  "pl_col_block": "Manzana",
+  "pl_col_city": "Ciudad",
+  "pl_col_here": "Aquí",
+  "pl_crime_by_type": "Delitos por tipo",
+  "pl_crime_click": "Haz clic en un tipo para verlo en el mapa.",
+  "pl_crime_headline": "Los delitos más denunciados en {name} en {year} fueron {list}.",
+  "pl_crime_kick": "Registros · delitos denunciados a la NYPD por tipo · {name}",
+  "pl_crime_label": "Tipos de delito en {name}",
+  "pl_crime_lede": "{n} delitos denunciados a la NYPD en {name} en {year}, por tipo de delito de la NYPD, con el cambio desde {prev}.",
+  "pl_crime_loading": "Leyendo las denuncias a la NYPD por tipo…",
+  "pl_crime_missing": "Los delitos por tipo aún no están publicados para {name}.",
+  "pl_crime_murders": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Uno fue un asesinato.",
+        "countPlural=*": "{n} fueron asesinatos."
+      }
+    }
+  ],
+  "pl_crime_next_murders": "¿Dónde ocurrieron los asesinatos en {name}?",
+  "pl_crime_next_rising": "¿Están subiendo los delitos en {name}?",
+  "pl_crime_note": "Denuncias a la NYPD según la ubicación publicada. Se excluyen las que no tienen ubicación (sobre todo delitos sexuales).",
+  "pl_ctrend_no_estimate": "sin estimado",
+  "pl_ctrend_note": "Bandas: margen del 90%; si se superponen, no hay una diferencia clara. Punto hueco o +: en el tope del censo.",
+  "pl_ctrend_title": "Renta mediana a lo largo del tiempo",
+  "pl_ctrend_year": "Año de la comparación",
+  "pl_dos_2001_2008": "2001 a 2008",
+  "pl_dos_2020_tract": "Sector censal de 2020",
+  "pl_dos_above": "Del 1 al {n} están en la respuesta de arriba.",
+  "pl_dos_across": "Todos los datos",
+  "pl_dos_acs1": "ACS a 1 año, {year}",
+  "pl_dos_all_datasets": "Los {n} conjuntos de datos del catálogo",
+  "pl_dos_area_cap": "La renta bruta mediana aquí es {#b}{cap}{/b} al mes ({period}): está en el tope de la encuesta, así que la mediana real es más alta.",
+  "pl_dos_area_change_within": "Su cambio de {#b}{pct}{/b} desde {from}, ajustado por inflación, está dentro del margen de error.",
+  "pl_dos_area_changed": "Cambió {#b}{pct}{/b} desde {from}, ajustada por inflación.",
+  "pl_dos_area_none": "No hay mediana publicada para {period}.",
+  "pl_dos_area_rent": "La renta bruta mediana es {#b}{rent}{/b} al mes.",
+  "pl_dos_area_rent_moe": "La renta bruta mediana es {#b}{rent}{/b} al mes ({moe}, {period}).",
+  "pl_dos_aria": "Expediente",
+  "pl_dos_before2020": "Antes de 2020",
+  "pl_dos_boro_note_nominal": "Cambio desde {year}, nominal. Condado: estimados a 1 año, no comparables con los períodos de 5 años por sector censal.",
+  "pl_dos_boro_note_real": "Cambio desde {year}, ajustado por inflación. Condado: estimados a 1 año, no comparables con los períodos de 5 años por sector censal.",
+  "pl_dos_boroughs": "Condados",
+  "pl_dos_boundary": "Límite",
+  "pl_dos_breakdown": "Desglose",
+  "pl_dos_brushed": "{n} sectores censales entre {lo} y {hi}, marcados en el mapa.",
+  "pl_dos_by_nta": "{what} por barrio, {period}.",
+  "pl_dos_by_tract": "{what} por sector censal, {period}.",
+  "pl_dos_by_zip": "{what} por código postal, {period}.",
+  "pl_dos_census_tract": "Sector censal",
+  "pl_dos_city_counts": "{#b}{rose}{/b} sectores subieron claramente un 15% o más, {fell} bajaron claramente y {within} cambiaron menos que su margen de error.",
+  "pl_dos_city_fell": "En el sector censal típico, la renta bajó {#b}{pct}{/b} ajustada por inflación de {from} a {to} (la mitad de los sectores, entre {lo} y {hi}).",
+  "pl_dos_city_paid": "En toda la ciudad, el hogar inquilino mediano pagó {#b}{rent}{/b} al mes en {year}.",
+  "pl_dos_city_paid_moe": "En toda la ciudad, el hogar inquilino mediano pagó {#b}{rent}{/b} al mes en {year} ({moe}, ACS a 1 año).",
+  "pl_dos_city_paid_moe_real": "En toda la ciudad, el hogar inquilino mediano pagó {#b}{rent}{/b} al mes en {year} ({moe}, ACS a 1 año), en dólares de {base}.",
+  "pl_dos_city_paid_real": "En toda la ciudad, el hogar inquilino mediano pagó {#b}{rent}{/b} al mes en {year}, en dólares de {base}.",
+  "pl_dos_city_rose": "En el sector censal típico, la renta subió {#b}{pct}{/b} ajustada por inflación de {from} a {to} (la mitad de los sectores, entre {lo} y {hi}).",
+  "pl_dos_city_typical": "La mediana del sector censal típico fue {rent} en {period}.",
+  "pl_dos_connected": "Relacionado",
+  "pl_dos_context": "Renta, como contexto",
+  "pl_dos_drag": "Arrastra sobre las barras para ver esos sectores en el mapa.",
+  "pl_dos_estimates": "Estimados de renta",
+  "pl_dos_estimates_span": "{n}, de {from} a {to}",
+  "pl_dos_every_place": "Cada barrio y código postal, con su propia página",
+  "pl_dos_falls": "Mayores caídas claras, ajustadas por inflación",
+  "pl_dos_fewest": "Menos {what}",
+  "pl_dos_five": "Cinco condados, {period}",
+  "pl_dos_highest_rent": "Renta más alta",
+  "pl_dos_hist_change": "Cambio en todos los sectores censales",
+  "pl_dos_hist_rent": "Renta en todos los sectores censales",
+  "pl_dos_inside": "Dentro",
+  "pl_dos_lead": "{#b}{n}{/b} en {year}.",
+  "pl_dos_lead_all": "{#b}{n}{/b} en {year} en todas las categorías.",
+  "pl_dos_lead_all_change": "{#b}{n}{/b} en {year} en todas las categorías, {pct} frente a {was}.",
+  "pl_dos_lead_cat": "{#b}{n}{/b} {what} en {year}.",
+  "pl_dos_lead_cat_of": "{#b}{n}{/b} {what} en {year}, de {all} en todas las categorías.",
+  "pl_dos_lead_cat_of_change": "{#b}{n}{/b} {what} en {year}, de {all} en todas las categorías (todas las categorías: {pct} frente a {was}).",
+  "pl_dos_lead_change": "{#b}{n}{/b} en {year}, {pct} frente a {was}.",
+  "pl_dos_left_out": "Se omiten los cambios dentro de su margen de error o demasiado inciertos para ordenar.",
+  "pl_dos_loading_tracts": "Cargando sectores censales.",
+  "pl_dos_lowest_rent": "Renta más baja",
+  "pl_dos_margin90": "margen del 90%",
+  "pl_dos_mix": "Quién vive ahí: estimados del censo a 5 años, margen de ±90%. Es contexto, no una causa.",
+  "pl_dos_most": "Más {what}",
+  "pl_dos_most_by_nta": "Barrios con más {what}, {period}.",
+  "pl_dos_most_by_tract": "Sectores censales con más {what}, {period}.",
+  "pl_dos_most_by_zip": "Códigos postales con más {what}, {period}.",
+  "pl_dos_moved": "Traspasados de sectores anteriores",
+  "pl_dos_no_data": "Sin datos por sector",
+  "pl_dos_nominal_dollars": "Dólares nominales.",
+  "pl_dos_nta_by_tract": "Barrios, según su sector censal típico",
+  "pl_dos_nta_computed": "Las medianas por barrio se calculan a partir de los sectores censales; el Censo no las publica.",
+  "pl_dos_one_dot": "Un punto por cada negocio con licencia, vigente o vencida.",
+  "pl_dos_open_nta": "Abrir la página del barrio →",
+  "pl_dos_open_tract": "Abrir la página del sector censal →",
+  "pl_dos_open_zip": "Abrir la página del código postal →",
+  "pl_dos_order_homes": "Ordenado por la tasa por cada 1,000 viviendas; el conteo va al lado. Se omiten los lugares con muy pocas viviendas para calcular una tasa.",
+  "pl_dos_order_residents": "Ordenado por la tasa por cada 1,000 residentes; el conteo va al lado. Se omiten los lugares con muy pocos residentes para calcular una tasa.",
+  "pl_dos_outlined": "{places}, marcados en el mapa.",
+  "pl_dos_over_time": "Renta a lo largo del tiempo",
+  "pl_dos_overview": "Resumen",
+  "pl_dos_per_all": "por 1,000 · total",
+  "pl_dos_properties": "Características",
+  "pl_dos_rank_amount": "Renta mediana que pagan los inquilinos actuales, incluidas las viviendas reguladas y públicas. No son rentas de anuncios.",
+  "pl_dos_ratio_note": "× es el conteo frente al sector mediano del mismo año; 2× o más, o la mitad o menos, resalta más. La línea punteada de cada minigráfico es ese sector mediano.",
+  "pl_dos_refreshed": "actualizado",
+  "pl_dos_rent_counts": "renta {period}; conteos {year}",
+  "pl_dos_rent_in": "Renta en {where}",
+  "pl_dos_rent_period": "renta {period}",
+  "pl_dos_rises": "Mayores alzas claras, ajustadas por inflación",
+  "pl_dos_rises_note": "De {from} a {to}, en dólares reales de {base}. Se omiten los sectores cuyo cambio queda dentro de su margen de error; un sector por barrio.",
+  "pl_dos_set": "Conjunto",
+  "pl_dos_show_nta": "ver barrio",
+  "pl_dos_similar": "Parecidos",
+  "pl_dos_similar_note": "trayectoria de renta más parecida desde 2010",
+  "pl_dos_sources": "Fuentes",
+  "pl_dos_tied_cap": "Empatado en el tope del censo",
+  "pl_dos_tied_nta": "{n} barrios empatan en el tope del censo de {cap}+ y no se pueden ordenar.",
+  "pl_dos_tied_tract": "{n} sectores censales empatan en el tope del censo de {cap}+ y no se pueden ordenar.",
+  "pl_dos_tied_zip": "{n} códigos postales empatan en el tope del censo de {cap}+ y no se pueden ordenar.",
+  "pl_dos_title_in": "{title} en {where}",
+  "pl_dos_title_per_homes": "{title} por cada 1,000 viviendas",
+  "pl_dos_title_per_residents": "{title} por cada 1,000 residentes",
+  "pl_dos_top_coded": "En el tope",
+  "pl_dos_tract_cap": "La renta bruta mediana publicada para este sector censal es {#b}{cap}{/b} al mes ({period}), el tope del censo. La mediana real es más alta.",
+  "pl_dos_tract_few": "Aquí casi nadie renta: es {use}, así que no hay renta mediana que publicar.",
+  "pl_dos_tract_id": "Sector censal {id}",
+  "pl_dos_tract_none": "La Oficina del Censo no publicó renta bruta mediana para este sector censal en {period}: respondieron muy pocos inquilinos.",
+  "pl_dos_tract_rent": "En este sector censal, según las tablas del Censo, la renta bruta mediana es {#b}{rent}{/b} al mes ({period}).",
+  "pl_dos_tract_rent_clear": "En este sector censal, según las tablas del Censo, la renta bruta mediana es {#b}{rent}{/b} al mes ({period}), {#b}{pct}{/b} desde {from} ajustada por inflación.",
+  "pl_dos_tract_rent_moe": "En este sector censal, según las tablas del Censo, la renta bruta mediana es {#b}{rent}{/b} al mes ({moe}, {period}).",
+  "pl_dos_tract_rent_moe_clear": "En este sector censal, según las tablas del Censo, la renta bruta mediana es {#b}{rent}{/b} al mes ({moe}, {period}), {#b}{pct}{/b} desde {from} ajustada por inflación.",
+  "pl_dos_tract_rent_moe_unclear": "En este sector censal, según las tablas del Censo, la renta bruta mediana es {#b}{rent}{/b} al mes ({moe}, {period}), {pct} desde {from} ajustada por inflación, dentro del margen (± {m}%): no es un cambio claro.",
+  "pl_dos_tract_rent_unclear": "En este sector censal, según las tablas del Censo, la renta bruta mediana es {#b}{rent}{/b} al mes ({period}), {pct} desde {from} ajustada por inflación, dentro del margen (± {m}%): no es un cambio claro.",
+  "pl_dos_tt_click": "Haz clic para cambiar el año del mapa.",
+  "pl_dos_tt_lines": "Las líneas del barrio y de la ciudad son el sector censal típico.",
+  "pl_dos_tt_summary": "Renta bruta mediana por año, margen de ±90%, frente a {name} y la ciudad.",
+  "pl_dos_tt_summary_nta": "Renta bruta mediana por año, margen de ±90%, frente a su barrio y la ciudad.",
+  "pl_dos_typical_tract": "Sector típico: {n}",
+  "pl_dos_under3": "Con menos de 3 sectores con datos: se omite.",
+  "pl_dos_unit_nta": "{n} barrios",
+  "pl_dos_unit_tract": "{n} sectores censales",
+  "pl_dos_unit_zip": "{n} códigos postales",
+  "pl_dos_what_citywide": "{what}, en toda la ciudad",
+  "pl_dos_what_in": "{what} en {place}",
+  "pl_dos_with_values": "{n} sectores censales con datos.",
+  "pl_dos_year_dollars": "Dólares de {year}.",
+  "pl_dos_zip_code": "Código postal",
+  "pl_env_air": "Aire",
+  "pl_env_air_beside": "Al lado, {other}.",
+  "pl_env_air_choose": "Elige un distrito para seleccionar sus barrios.",
+  "pl_env_air_headline": "{what}: el peor nivel está en {top}, {value} {unit}.",
+  "pl_env_air_headline_city": "{what}: el peor nivel está en {top}, {value} {unit}, frente a {city} en la ciudad.",
+  "pl_env_air_kick": "Clasificación · distritos comunitarios · {what} · {year}",
+  "pl_env_air_label": "Clasificación de la calidad del aire",
+  "pl_env_air_lede": "{kind} en {year} según la Encuesta Comunitaria del Aire de NYC, en {unit}.",
+  "pl_env_air_none": "No hay valores de la encuesta del aire para este contaminante.",
+  "pl_env_air_note": "Promedios anuales modelados por distrito; las calles junto a autopistas tienen niveles más altos.",
+  "pl_env_air_worst": "{name}, los distritos comunitarios con peor nivel",
+  "pl_env_and_more": "{list} y {n} más",
+  "pl_env_heat_headline": "El calor del verano es más peligroso en {n} códigos postales, la mayoría en {boro}.",
+  "pl_env_heat_kick": "Calor · códigos postales · Índice de Vulnerabilidad al Calor",
+  "pl_env_heat_label": "Vulnerabilidad al calor",
+  "pl_env_heat_lede": "Índice de Vulnerabilidad al Calor del DOHMH, de 1 a 5 por código postal. 5: más hospitalizaciones por calor.",
+  "pl_env_heat_note": "Mide a quién le hace daño el calor, no la temperatura. Solo por código postal.",
+  "pl_env_heat_question": "Dónde el calor del verano es más peligroso",
+  "pl_env_label": "Medio ambiente",
+  "pl_env_level": "Nivel {level} · {n} códigos postales",
+  "pl_env_level_most": "Nivel {level}, el más vulnerable · {n} códigos postales",
+  "pl_env_loading": "Leyendo los datos ambientales…",
+  "pl_env_missing": "Los datos ambientales aún no están publicados.",
+  "pl_env_next_hvi": "Riesgo por calor",
+  "pl_env_next_no2": "Dióxido de nitrógeno",
+  "pl_env_next_pm25": "Partículas finas",
+  "pl_ev_among": "Entre {n} {of}",
+  "pl_ev_bldg_busiest": "Edificios con más registros",
+  "pl_ev_bldg_hpd": "Edificios con más infracciones de HPD",
+  "pl_ev_bldg_note_all": "Todos los registros de la página de cada edificio de aquí (infracciones, quejas, trámites, ventas, desalojos, casos, 311) en los últimos 36 meses. Abre uno para ver su historial completo.",
+  "pl_ev_bldg_note_all_lane": "Todos los registros de la página de cada edificio de aquí (infracciones, quejas, trámites, ventas, desalojos, casos, 311) en los últimos 36 meses. Abre uno para ver sus registros de este tipo, uno por uno.",
+  "pl_ev_bldg_note_hpd": "Infracciones de HPD contra cada edificio de aquí en los últimos 36 meses. Abre uno para ver su historial completo.",
+  "pl_ev_bldg_note_hpd_lane": "Infracciones de HPD contra cada edificio de aquí en los últimos 36 meses. Abre uno para ver sus registros de este tipo, uno por uno.",
+  "pl_ev_borough": "Condado",
+  "pl_ev_count": "{#b}{n}{/b} {what} en {year}.",
+  "pl_ev_count_partial": "{#b}{n}{/b} {what} en lo que va de {year}.",
+  "pl_ev_count_partial_ratio": "{#b}{n}{/b} {what} en lo que va de {year}, {#b}{ratio}{/b} la cifra del {one} típico.",
+  "pl_ev_count_partial_same": "{#b}{n}{/b} {what} en lo que va de {year}, casi igual que el {one} típico.",
+  "pl_ev_count_ratio": "{#b}{n}{/b} {what} en {year}, {#b}{ratio}{/b} la cifra del {one} típico.",
+  "pl_ev_count_same": "{#b}{n}{/b} {what} en {year}, casi igual que el {one} típico.",
+  "pl_ev_down_chance": "Bajó {by} respecto a {year}, dentro de lo que podría explicar el azar.",
+  "pl_ev_down_clear": "Bajó {by} respecto a {year}, más de lo que podría explicar el azar.",
+  "pl_ev_every_record": "Ver cada registro en la tabla de la ciudad →",
+  "pl_ev_few_live": "Aquí casi nadie vive (es {use}), así que son visitantes y trabajadores.",
+  "pl_ev_from_none_chance": "Subió desde cero en {year}, dentro de lo que podría explicar el azar.",
+  "pl_ev_from_none_clear": "Subió desde cero en {year}, más de lo que podría explicar el azar.",
+  "pl_ev_grades": "Calificaciones con letra",
+  "pl_ev_homes": "{n} viviendas",
+  "pl_ev_last36": "últimos 36 meses",
+  "pl_ev_lines_nta": "Las otras líneas son el barrio típico: la mediana de los barrios del condado y de la ciudad.",
+  "pl_ev_lines_tract": "Las otras líneas son el sector censal típico: la mediana de los sectores del barrio y de la ciudad.",
+  "pl_ev_lines_zip": "La otra línea es el código postal típico: la mediana de los códigos postales de la ciudad.",
+  "pl_ev_mix_note": "La barra es la proporción de cada tipo aquí; la marca es su proporción en toda la ciudad. Toca uno para verlo solo en el mapa.",
+  "pl_ev_neighborhood": "Barrio",
+  "pl_ev_no_grades": "Aquí no se publicaron calificaciones en {year}.",
+  "pl_ev_none": "Aquí no hay registros de {what} en {period}.",
+  "pl_ev_of_these": "De estos",
+  "pl_ev_of_tract": "sectores censales",
+  "pl_ev_one_nta": "barrio",
+  "pl_ev_one_tract": "sector censal",
+  "pl_ev_one_zip": "código postal",
+  "pl_ev_publishes_nta": "{source} publica cada uno; este conteo suma los que caen en este barrio.",
+  "pl_ev_publishes_tract": "{source} publica cada uno; este conteo suma los que caen en este sector censal.",
+  "pl_ev_publishes_zip": "{source} publica cada uno; este conteo suma los que caen en este código postal.",
+  "pl_ev_rate_homes": "Son {#b}{rate}{/b} por cada 1,000 viviendas.",
+  "pl_ev_rate_homes_city": "Son {#b}{rate}{/b} por cada 1,000 viviendas, frente a {city} en toda la ciudad.",
+  "pl_ev_rate_residents": "Son {#b}{rate}{/b} por cada 1,000 residentes.",
+  "pl_ev_rate_residents_city": "Son {#b}{rate}{/b} por cada 1,000 residentes, frente a {city} en toda la ciudad.",
+  "pl_ev_same_as": "Lo mismo que en {year}.",
+  "pl_ev_share": "Proporción",
+  "pl_ev_share_a": "{#b}{share}{/b} de {n} inspecciones calificadas aquí recibieron una A.",
+  "pl_ev_share_a_city": "{#b}{share}{/b} de {n} inspecciones calificadas aquí recibieron una A, frente a {#b}{city}{/b} en toda la ciudad.",
+  "pl_ev_summary_nta": "{name} en este barrio por año, frente al barrio típico de la ciudad.",
+  "pl_ev_summary_tract": "{name} en este sector censal por año, frente al sector censal típico de su barrio y de la ciudad.",
+  "pl_ev_summary_zip": "{name} en este código postal por año, frente al código postal típico de la ciudad.",
+  "pl_ev_thin": "{list}: muy pocas inspecciones calificadas en {year} para que un porcentaje diga mucho.",
+  "pl_ev_this_tract": "Este sector censal",
+  "pl_ev_this_zip": "Este código postal",
+  "pl_ev_to_date": "{year} es parcial, hasta la fecha.",
+  "pl_ev_up_chance": "Subió {by} respecto a {year}, dentro de lo que podría explicar el azar.",
+  "pl_ev_up_clear": "Subió {by} respecto a {year}, más de lo que podría explicar el azar.",
+  "pl_fact_last_sell": "¿En cuánto se vendió {here} la última vez?",
+  "pl_fact_month_sales": "{n} ventas ese mes",
+  "pl_fact_no_owner": "Los registros de impuestos de la ciudad no indican dueño para {where}.",
+  "pl_fact_no_price": "{where} cambió de manos por última vez en {month}, sin precio registrado.",
+  "pl_fact_no_price_last": "{where} cambió de manos por última vez en {month}, sin precio registrado; el último precio registrado es {price}, en {when}.",
+  "pl_fact_no_price_short": "sin precio",
+  "pl_fact_no_sale": "No hay registro de una venta con precio de todo {where}.",
+  "pl_fact_no_sale_parts": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input where",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "No hay registro de una venta con precio de todo {where}; la escritura registrada parece ser de una parte o un traspaso.",
+        "countPlural=*": "No hay registro de una venta con precio de todo {where}; las {n} escrituras registradas parecen ser de una parte o traspasos."
+      }
+    }
+  ],
+  "pl_fact_not_listed": "Los registros de la ciudad no incluyen {here}.",
+  "pl_fact_owned": "El dueño de {where} es {owner}.",
+  "pl_fact_owned_network": "El dueño de {where} es {owner}, parte de una red de dueños que los registros de la ciudad vinculan: {network}.",
+  "pl_fact_owner_kick": "Dueño · {where} · dueño registrado en PLUTO",
+  "pl_fact_owner_label": "Quién es el dueño",
+  "pl_fact_owner_lede": "El dueño registrado es el nombre del lote fiscal, a menudo una LLC de un solo edificio. Las redes vinculan LLC que comparten direcciones o directivos en los registros de HPD.",
+  "pl_fact_owner_note": "Dueño según PLUTO; redes según los registros de HPD. Sin nombres de personas. Los vínculos pueden estar mal; mira la página de la red.",
+  "pl_fact_owner_page": "El dueño en la página del edificio",
+  "pl_fact_part": "parte del lote o un traspaso",
+  "pl_fact_parts": [
+    {
+      "declarations": [
+        "input count",
+        "input homes",
+        "input n",
+        "input under",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Una escritura de abajo quedó por debajo de {under} por vivienda en un lote con {homes} viviendas, así que lo más probable es que sea una parte del lote o un traspaso, no la venta del edificio.",
+        "countPlural=*": "{n} escrituras de abajo quedaron por debajo de {under} por vivienda en un lote con {homes} viviendas, así que lo más probable es que sean partes del lote o traspasos, no la venta del edificio."
+      }
+    }
+  ],
+  "pl_fact_sale_kick": "Ventas · {where} · escrituras del Departamento de Finanzas",
+  "pl_fact_sale_label": "Última venta",
+  "pl_fact_sale_note": "Escrituras registradas de más de $10,000. Las ventas de varios lotes muestran el precio total en cada lote.",
+  "pl_fact_sale_page": "Ventas en la página del edificio",
+  "pl_fact_sales_aria": "Ventas registradas, de la más reciente a la más antigua",
+  "pl_fact_sales_on_record": "Hay {n} ventas registradas; las más recientes están abajo.",
+  "pl_fact_small": "{where} es una casa de una o dos familias, así que no se muestra su dueño, que suele ser una persona.",
+  "pl_fact_sold": "{where} se vendió por última vez en {month} por {price}.",
+  "pl_fact_sold_many": "{where} se vendió por última vez en {month} por {price}, en {n} ventas ese mes.",
+  "pl_fact_who_owns": "¿Quién es el dueño de {here}?",
+  "pl_fc_across": "Todos los datos, aquí",
+  "pl_fc_after_inflation": "Ajustado por inflación",
+  "pl_fc_among": "Entre {n} barrios",
+  "pl_fc_band": "mitad central de los sectores de aquí",
+  "pl_fc_brushed": "{lit} de {n} sectores censales entre {lo} y {hi}, marcados en el mapa.",
+  "pl_fc_clear": [
+    {
+      "declarations": [
+        "input count",
+        "input clear",
+        "input n",
+        "input rest",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{clear} de {n} sectores censales cambiaron más que su margen de error; {rest} queda dentro de él, así que su cambio no se distingue de cero.",
+        "countPlural=*": "{clear} de {n} sectores censales cambiaron más que su margen de error; {rest} quedan dentro de él, así que su cambio no se distingue de cero."
+      }
+    }
+  ],
+  "pl_fc_cmp_less": "un {pct} menos que",
+  "pl_fc_cmp_more": "un {pct} más que",
+  "pl_fc_cmp_same": "casi igual que",
+  "pl_fc_cpi": "Dólares de {year} (CPI-U NY).",
+  "pl_fc_dollars": "Dólares",
+  "pl_fc_dollars_nominal": "en dólares de cada año",
+  "pl_fc_dollars_real": "en dólares de {year}",
+  "pl_fc_dot": "Un punto marca un cambio dentro de su margen de error.",
+  "pl_fc_fell": "De {from} a {to}, {whose} bajó {pct} {dollars}, {city}.",
+  "pl_fc_fell_more": "De {from} a {to}, {whose} bajó {pct} o más {dollars}, {city}.",
+  "pl_fc_hist_cap": "Todos los sectores censales de aquí están en el tope de renta del censo, así que su cambio no se puede medir.",
+  "pl_fc_hist_change": "Cambio en sus sectores censales",
+  "pl_fc_hist_rent": "Renta en sus sectores censales",
+  "pl_fc_hist_sum": "{n} sectores censales aquí; el típico está en {typical}, frente a {city} en toda la ciudad.",
+  "pl_fc_hist_sum_more": "{n} sectores censales aquí; el típico está en {typical} o más, frente a {city} en toda la ciudad.",
+  "pl_fc_latest_fell": "En el período más reciente, de {from} a {to}, {whose} bajó {pct} {dollars}.",
+  "pl_fc_latest_rose": "En el período más reciente, de {from} a {to}, {whose} subió {pct} {dollars}.",
+  "pl_fc_legend_boro": "Relleno: este condado. Contorno: la ciudad. Arrastra para elegir sectores.",
+  "pl_fc_legend_nta": "Relleno: este barrio. Contorno: la ciudad. Arrastra para elegir sectores.",
+  "pl_fc_no_tract_data": "No hay datos por sector censal de 2001 a 2008.",
+  "pl_fc_nominal": "Nominal",
+  "pl_fc_nta": "Barrio (NTA 2020)",
+  "pl_fc_nta_median": "Mediana del barrio",
+  "pl_fc_nta_rent": "La renta mediana del barrio es {rent} al mes ({period}), {vs} la del barrio típico.",
+  "pl_fc_nta_rent_above": "La renta mediana del barrio es {rent} al mes ({period}), {vs} la del barrio típico y por encima de la de {borough}.",
+  "pl_fc_nta_rent_below": "La renta mediana del barrio es {rent} al mes ({period}), {vs} la del barrio típico y por debajo de la de {borough}.",
+  "pl_fc_nta_rent_line": "La renta mediana del barrio es {rent} al mes ({period}), {vs} la del barrio típico y en línea con la de {borough}.",
+  "pl_fc_on": "{year}, {pct} frente a {prev}",
+  "pl_fc_own_rank_change": "Según la mediana de cada barrio, es el {ord} de {of} en cambio de renta.",
+  "pl_fc_own_rank_rent": "Según la mediana de cada barrio, es el {ord} de {of} en renta.",
+  "pl_fc_parts": "Barrio, {n} partes",
+  "pl_fc_rank_change": "Su sector censal típico es el {ord} de {of} barrios en cambio de renta.",
+  "pl_fc_rank_change_tied": [
+    {
+      "declarations": [
+        "input count",
+        "input of",
+        "input ord",
+        "input tied",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Su sector censal típico es el {ord} de {of} barrios en cambio de renta, empatado con otro.",
+        "countPlural=*": "Su sector censal típico es el {ord} de {of} barrios en cambio de renta, empatado con otros {tied}."
+      }
+    }
+  ],
+  "pl_fc_rank_change_tied_cap": [
+    {
+      "declarations": [
+        "input count",
+        "input of",
+        "input ord",
+        "input tied",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Su sector censal típico es el {ord} de {of} barrios en cambio de renta, empatado con otro en el tope del censo.",
+        "countPlural=*": "Su sector censal típico es el {ord} de {of} barrios en cambio de renta, empatado con otros {tied} en el tope del censo."
+      }
+    }
+  ],
+  "pl_fc_rank_rent": "Su sector censal típico es el {ord} de {of} barrios en renta.",
+  "pl_fc_rank_rent_tied": [
+    {
+      "declarations": [
+        "input count",
+        "input of",
+        "input ord",
+        "input tied",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Su sector censal típico es el {ord} de {of} barrios en renta, empatado con otro.",
+        "countPlural=*": "Su sector censal típico es el {ord} de {of} barrios en renta, empatado con otros {tied}."
+      }
+    }
+  ],
+  "pl_fc_rank_rent_tied_cap": [
+    {
+      "declarations": [
+        "input count",
+        "input of",
+        "input ord",
+        "input tied",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Su sector censal típico es el {ord} de {of} barrios en renta, empatado con otro en el tope del censo.",
+        "countPlural=*": "Su sector censal típico es el {ord} de {of} barrios en renta, empatado con otros {tied} en el tope del censo."
+      }
+    }
+  ],
+  "pl_fc_rent_here": "Renta aquí",
+  "pl_fc_rose": "De {from} a {to}, {whose} subió {pct} {dollars}, {city}.",
+  "pl_fc_rose_more": "De {from} a {to}, {whose} subió {pct} o más {dollars}, {city}.",
+  "pl_fc_sum": "Renta bruta mediana {dollars}.",
+  "pl_fc_sum_here": "Aquí {here} en {period}.",
+  "pl_fc_sum_here_city": "Aquí {here} en {period}, ciudad {city}.",
+  "pl_fc_sum_own": "Mediana del barrio {nta}, sector típico de aquí {here} en {period}.",
+  "pl_fc_sum_own_city": "Mediana del barrio {nta}, sector típico de aquí {here} en {period}, ciudad {city}.",
+  "pl_fc_sum_own_only": "Mediana del barrio {nta}.",
+  "pl_fc_summed": "Suma de sus sectores censales. El 311 va por código postal, así que aquí no se divide.",
+  "pl_fc_top40": "Se muestran los 40 primeros de {n}.",
+  "pl_fc_tract_here": "Sector típico de aquí",
+  "pl_fc_tract_rent": "La renta del sector censal típico de aquí es {rent} al mes ({period}), {vs} la del sector típico de la ciudad.",
+  "pl_fc_tract_rent_above": "La renta del sector censal típico de aquí es {rent} al mes ({period}), {vs} la del sector típico de la ciudad y por encima de la de {borough}.",
+  "pl_fc_tract_rent_below": "La renta del sector censal típico de aquí es {rent} al mes ({period}), {vs} la del sector típico de la ciudad y por debajo de la de {borough}.",
+  "pl_fc_tract_rent_cap": "La renta del sector censal típico de aquí es de {rent} o más al mes ({period}), en el tope del censo, por encima de la del sector típico de la ciudad.",
+  "pl_fc_tract_rent_line": "La renta del sector censal típico de aquí es {rent} al mes ({period}), {vs} la del sector típico de la ciudad y en línea con la de {borough}.",
+  "pl_fc_tract_rent_title": "Renta del sector censal típico",
+  "pl_fc_tracts": "Sectores censales",
+  "pl_fc_tracts_change": "cambio, {period}",
+  "pl_fc_tracts_n": "{n} sectores censales",
+  "pl_fc_tracts_rent": "renta, {period}",
+  "pl_fc_unknown": "sin dato",
+  "pl_fc_whose_nta": "la renta mediana del barrio",
+  "pl_fc_whose_tract": "la renta del sector censal típico",
+  "pl_fc_yearly": "conteos por año",
+  "pl_gent_col_build": "Obras /1k",
+  "pl_gent_col_rent": "Renta real",
+  "pl_gent_col_sales": "Precios de venta",
+  "pl_gent_headline": "{name} es el que más ha cambiado de los barrios que empezaron más baratos: la renta subió {rent} descontando la inflación.",
+  "pl_gent_headline_build": "{name} es el que más ha cambiado de los barrios que empezaron más baratos: la renta subió {rent} descontando la inflación, y se presentaron permisos para {build} edificios nuevos por cada 1,000 viviendas en {y0}–{y1}.",
+  "pl_gent_headline_price": "{name} es el que más ha cambiado de los barrios que empezaron más baratos: la renta subió {rent} descontando la inflación y los precios de venta cambiaron {price}.",
+  "pl_gent_headline_price_build": "{name} es el que más ha cambiado de los barrios que empezaron más baratos: la renta subió {rent} descontando la inflación, los precios de venta cambiaron {price} y se presentaron permisos para {build} edificios nuevos por cada 1,000 viviendas en {y0}–{y1}.",
+  "pl_gent_kick": "Clasificación · 3 medidas · barrios",
+  "pl_gent_kick_years": "Clasificación · 3 medidas · barrios · de {from} a {to}",
+  "pl_gent_label": "Barrios en gentrificación",
+  "pl_gent_lede": "Aquí, gentrificarse quiere decir dos cosas que los datos pueden mostrar. Primero, que el barrio empezó con una renta igual o menor que la típica de la ciudad ({start} al mes en dólares de hoy, {from}); {n} de {of} cumplieron. Segundo, que desde entonces superó a otros barrios en tres medidas: el aumento real de la renta en su sector censal típico hasta {to}, los permisos para edificios nuevos presentados en {y0}–{y1} por cada 1,000 viviendas y el cambio en su precio de venta mediano. El orden es el promedio de los tres percentiles, y cada medida tiene su propia barra.",
+  "pl_gent_lede_years": "Aquí, gentrificarse quiere decir dos cosas que los datos pueden mostrar. Primero, que el barrio empezó con una renta igual o menor que la típica de la ciudad ({start} al mes en dólares de hoy, {from}); {n} de {of} cumplieron. Segundo, que desde entonces superó a otros barrios en tres medidas: el aumento real de la renta en su sector censal típico hasta {to}, los permisos para edificios nuevos presentados en {y0}–{y1} por cada 1,000 viviendas y el cambio en su precio de venta mediano de {p0} a {p1}. El orden es el promedio de los tres percentiles, y cada medida tiene su propia barra.",
+  "pl_gent_loading": "Leyendo rentas, construcción y ventas…",
+  "pl_gent_missing": "Las rentas por sector censal aún no están publicadas.",
+  "pl_gent_next_new": "Dónde se construyen apartamentos nuevos",
+  "pl_gent_next_rent": "Dónde subió más rápido la renta",
+  "pl_gent_note": "No mide el desplazamiento. Los precios de venta son nominales. Los permisos para edificios nuevos terminan en 2019 (cambio de sistema del DOB).",
+  "pl_gent_question": "Qué barrios se están gentrificando",
+  "pl_gent_rail": "{value}, más alto que el {pct}% de los barrios",
+  "pl_gent_sub": "empezó en {start} · percentil {n} en promedio",
+  "pl_health_age_adjusted": "Ajustado por edad, para comparar de forma justa lugares con residentes mayores o más jóvenes.",
+  "pl_health_district": "{boro}, distrito {n}",
+  "pl_health_down_from": "bajó desde {prev}",
+  "pl_health_geo_cd": "distritos comunitarios",
+  "pl_health_geo_uhf": "zonas de salud",
+  "pl_health_kick": "Clasificación · {measure} · {geo} · {period}",
+  "pl_health_kick_loading": "Clasificación · salud · distritos",
+  "pl_health_label": "Salud por barrio",
+  "pl_health_lede_high": "{measure}, {period}, para {n} {geo}, de mayor a menor.",
+  "pl_health_lede_low": "{measure}, {period}, para {n} {geo}, de menor a mayor.",
+  "pl_health_level_from": "igual que {prev}",
+  "pl_health_level_high": "{top} tiene el valor más alto de {name}: {value}.",
+  "pl_health_level_high_city": "{top} tiene el valor más alto de {name}: {value}, frente a {city} en toda la ciudad.",
+  "pl_health_level_low": "{top} tiene el valor más bajo de {name}: {value}.",
+  "pl_health_level_low_city": "{top} tiene el valor más bajo de {name}: {value}, frente a {city} en toda la ciudad.",
+  "pl_health_loading": "Leyendo los datos del Departamento de Salud…",
+  "pl_health_map_unit_cd": "{measure}, {period}, cada barrio muestra el valor de su distrito comunitario",
+  "pl_health_map_unit_uhf": "{measure}, {period}, cada código postal muestra el valor de su zona de salud",
+  "pl_health_missing": "Este indicador aún no está publicado por lugar.",
+  "pl_health_note": "Del Portal de Datos de Medio Ambiente y Salud del Departamento de Salud.",
+  "pl_health_note_uhf": "Del Portal de Datos de Medio Ambiente y Salud del Departamento de Salud; las zonas UHF son grupos de códigos postales que el Departamento de Salud usa para sus informes.",
+  "pl_health_rate_high": "{top} tiene la tasa de {what} más alta de la ciudad: {value}.",
+  "pl_health_rate_high_city": "{top} tiene la tasa de {what} más alta de la ciudad: {value}, frente a {city} en toda la ciudad{times}.",
+  "pl_health_rate_low": "{top} tiene la tasa de {what} más baja de la ciudad: {value}.",
+  "pl_health_rate_low_city": "{top} tiene la tasa de {what} más baja de la ciudad: {value}, frente a {city} en toda la ciudad{times}.",
+  "pl_health_tied_high": "{n} {geo}, como {top}, empatan con el valor más alto de {name}: {value}.",
+  "pl_health_tied_high_city": "{n} {geo}, como {top}, empatan con el valor más alto de {name}: {value}; en toda la ciudad es {city}.",
+  "pl_health_tied_low": "{n} {geo}, como {top}, empatan con el valor más bajo de {name}: {value}.",
+  "pl_health_tied_low_city": "{n} {geo}, como {top}, empatan con el valor más bajo de {name}: {value}; en toda la ciudad es {city}.",
+  "pl_health_up_from": "subió desde {prev}",
+  "pl_heat_at": "Quejas por calefacción en {here}",
+  "pl_heat_big": "{#big}{n}{/big} en {seasons} temporadas",
+  "pl_heat_cmp_fewer": "En {season}, {here} tuvo {rate} quejas por calefacción por cada 100 viviendas, menos que {typical} ({others}).",
+  "pl_heat_cmp_more": "En {season}, {here} tuvo {rate} quejas por calefacción por cada 100 viviendas, más que {typical} ({others}).",
+  "pl_heat_cmp_same": "En {season}, {here} tuvo {rate} quejas por calefacción por cada 100 viviendas, casi igual que {typical} ({others}).",
+  "pl_heat_kick": "Registros · quejas a HPD por calefacción y agua caliente · el edificio",
+  "pl_heat_kick_seasons": "Registros · quejas a HPD por calefacción y agua caliente · {n} temporadas de calefacción",
+  "pl_heat_label": "Quejas por calefacción en invierno",
+  "pl_heat_lede": "Quejas a HPD por calefacción y agua caliente por temporada (oct.–may.; se exigen 68 °F de día y 62 °F de noche).",
+  "pl_heat_lede_all": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input seasons",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "En total, {n} queja en las últimas {seasons} temporadas de calefacción.",
+        "countPlural=*": "En total, {n} quejas en las últimas {seasons} temporadas de calefacción."
+      }
+    }
+  ],
+  "pl_heat_lede_all_cur": [
+    {
+      "declarations": [
+        "input count",
+        "input cur",
+        "input n",
+        "input seasons",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "En total, {n} queja en las últimas {seasons} temporadas de calefacción, {cur} en lo que va de esta.",
+        "countPlural=*": "En total, {n} quejas en las últimas {seasons} temporadas de calefacción, {cur} en lo que va de esta."
+      }
+    }
+  ],
+  "pl_heat_lede_rate": "Por cada 100 viviendas en {season}: {rate}.",
+  "pl_heat_loading": "Leyendo las quejas del edificio…",
+  "pl_heat_next_compare": "Cómo se compara con otros edificios",
+  "pl_heat_none": "No hubo quejas a HPD por calefacción o agua caliente en {here} en las últimas {seasons} temporadas de calefacción.",
+  "pl_heat_none_short": "ninguna",
+  "pl_heat_note": "Una queja = una llamada; una sola falla de la calefacción puede generar docenas.",
+  "pl_heat_note_call": "¿Sin calefacción ahora? Llama al 311.",
+  "pl_heat_note_summer": "{n} más fuera de temporada.",
+  "pl_heat_ring": "Calefacción y agua caliente: {here}",
+  "pl_heat_season_so_far": "{season} (hasta ahora)",
+  "pl_heat_so_far_lead": "{n} en lo que va de esta temporada ({season}).",
+  "pl_heat_total": [
+    {
+      "declarations": [
+        "input count",
+        "input here",
+        "input n",
+        "input seasons",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{here} tuvo {n} queja a HPD por calefacción o agua caliente en las últimas {seasons} temporadas de calefacción.",
+        "countPlural=*": "{here} tuvo {n} quejas a HPD por calefacción o agua caliente en las últimas {seasons} temporadas de calefacción."
+      }
+    }
+  ],
+  "pl_heat_total_cur": [
+    {
+      "declarations": [
+        "input count",
+        "input cur",
+        "input here",
+        "input n",
+        "input seasons",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{here} tuvo {n} queja a HPD por calefacción o agua caliente en las últimas {seasons} temporadas de calefacción; {cur} en lo que va de esta temporada.",
+        "countPlural=*": "{here} tuvo {n} quejas a HPD por calefacción o agua caliente en las últimas {seasons} temporadas de calefacción; {cur} en lo que va de esta temporada."
+      }
+    }
+  ],
+  "pl_heat_total_most": [
+    {
+      "declarations": [
+        "input count",
+        "input here",
+        "input k",
+        "input n",
+        "input seasons",
+        "input worst",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{here} tuvo {n} queja a HPD por calefacción o agua caliente en las últimas {seasons} temporadas de calefacción, la mayoría en {worst} ({k}).",
+        "countPlural=*": "{here} tuvo {n} quejas a HPD por calefacción o agua caliente en las últimas {seasons} temporadas de calefacción, la mayoría en {worst} ({k})."
+      }
+    }
+  ],
+  "pl_heat_total_most_cur": [
+    {
+      "declarations": [
+        "input count",
+        "input cur",
+        "input here",
+        "input k",
+        "input n",
+        "input seasons",
+        "input worst",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{here} tuvo {n} queja a HPD por calefacción o agua caliente en las últimas {seasons} temporadas de calefacción, la mayoría en {worst} ({k}); {cur} en lo que va de esta temporada.",
+        "countPlural=*": "{here} tuvo {n} quejas a HPD por calefacción o agua caliente en las últimas {seasons} temporadas de calefacción, la mayoría en {worst} ({k}); {cur} en lo que va de esta temporada."
+      }
+    }
+  ],
+  "pl_heat_typical_block": "el edificio típico de su manzana",
+  "pl_heat_typical_nearby": "el edificio típico de la zona",
+  "pl_heat_uncategorized": "Las quejas a HPD publicadas aquí no dicen cuáles fueron por calefacción.",
+  "pl_kind_blocks": "Las cuadras de alrededor",
+  "pl_kind_citywide": "en toda la ciudad",
+  "pl_kind_count": "{label}: {n} {where}.",
+  "pl_kind_first": "Los primeros {n} están en el mapa.",
+  "pl_kind_in": "en {name}",
+  "pl_kind_kick": "Lugares · {what} · {where}",
+  "pl_kind_loading": "Buscándolos…",
+  "pl_kind_missing": "Ninguna de las listas publicadas tiene lugares así.",
+  "pl_kind_name_one": "{label}: escribe un barrio o un lugar.",
+  "pl_kind_near": "a {m} m o menos de {spot}",
+  "pl_kind_nearest": "Los más cercanos primero.",
+  "pl_kind_none": "No hay registros de {what} {where}.",
+  "pl_kind_note_dcwp": "Negocios con licencia del DCWP, en la dirección de la licencia.",
+  "pl_kind_note_facility": "De la Base de Datos de Instalaciones de la ciudad (DCP), según sus tipos de instalación.",
+  "pl_kind_note_names": "De los nombres de lugares y parques de la ciudad.",
+  "pl_kind_places": "Lugares",
+  "pl_kind_the_spot": "ese punto",
+  "pl_kind_unit": "{n} {where}",
+  "pl_lane_at": "{label} en {here}",
+  "pl_lane_bedbug_units": "Apartamentos reportados con chinches",
+  "pl_lane_big": "{#big}{rate}{/big} por cada 100 viviendas",
+  "pl_lane_big_block": "{#big}{rate}{/big} por cada 100 viviendas · resto de la manzana {block}",
+  "pl_lane_by_year": "Por año",
+  "pl_lane_in_all": "en total",
+  "pl_lane_kick": "Registros · {what} · este edificio",
+  "pl_lane_kick_years": "Registros · {what} · {first}–{last}",
+  "pl_lane_lede_alone": "Por año: {what} en el lote desde {first}, según los registros de {records} (fuente: {source}). Ningún otro edificio con viviendas comparte su manzana, así que no hay manzana con qué compararlo.",
+  "pl_lane_lede_alone_homes": "Por año: {what} en el lote desde {first}, según los registros de {records} (fuente: {source}). Ningún otro edificio con viviendas comparte su manzana, así que no hay manzana con qué compararlo; tiene {homes} viviendas.",
+  "pl_lane_lede_block": "Por año: {what} en el lote desde {first}, según los registros de {records} (fuente: {source}), frente a los otros {lots} edificios con viviendas de la manzana ({units} viviendas). Por cada 100 viviendas.",
+  "pl_lane_lede_block_homes": "Por año: {what} en el lote desde {first}, según los registros de {records} (fuente: {source}), frente a los otros {lots} edificios con viviendas de la manzana ({units} viviendas); este tiene {homes}. Por cada 100 viviendas.",
+  "pl_lane_loading": "Leyendo los registros del edificio…",
+  "pl_lane_none": "No hay registros de {what} en {here} desde {first}.",
+  "pl_lane_none_block": "No hay registros de {what} en {here} desde {first}; el resto de la manzana tuvo {rate} por cada 100 viviendas.",
+  "pl_lane_note": "Son registros, no hechos verificados.",
+  "pl_lane_note_bedbug": "Del informe anual de chinches que el dueño presenta por cada edificio del lote, que cuenta los apartamentos donde se encontraron chinches.",
+  "pl_lane_note_evict": "Desalojos: los ejecutados por un alguacil, desde 2017.",
+  "pl_lane_open_records": "ver sus registros",
+  "pl_lane_records": "Registros",
+  "pl_lane_records_city": "la ciudad",
+  "pl_lane_records_hpd": "HPD",
+  "pl_lane_row_here": "{n} aquí",
+  "pl_lane_row_here_block": "{n} aquí · {b} manzana",
+  "pl_lane_row_none": "Sin informe presentado",
+  "pl_lane_row_none_block": "Sin informe presentado · {b} manzana",
+  "pl_lane_source_city": "la ciudad",
+  "pl_lane_total": "{n} {what} en {here} desde {first}; el último registro, en {month}.",
+  "pl_lane_total_about": "{n} {what} en {here} desde {first}, {rate} por cada 100 viviendas, casi la misma tasa que el resto de la manzana; el último registro, en {month}.",
+  "pl_lane_total_block_none": "{n} {what} en {here} desde {first}, {rate} por cada 100 viviendas, cuando el resto de la manzana no tiene registros; el último, en {month}.",
+  "pl_lane_total_fewer": "{n} {what} en {here} desde {first}, {rate} por cada 100 viviendas, menos por vivienda que el resto de la manzana; el último registro, en {month}.",
+  "pl_lane_total_rate": "{n} {what} en {here} desde {first}, {rate} por cada 100 viviendas; el último registro, en {month}.",
+  "pl_lane_total_times": "{n} {what} en {here} desde {first}, {rate} por cada 100 viviendas, {times} veces la tasa del resto de la manzana; el último registro, en {month}.",
+  "pl_ll_dobviol": "Infracciones del DOB",
+  "pl_ll_ecb": "Infracciones de la ECB",
+  "pl_ll_evict": "Desalojos ejecutados",
+  "pl_ll_headline": "{name} tiene más {unit} por vivienda que cualquier otro dueño grande: {rate} por cada 100 viviendas.",
+  "pl_ll_headline_home": "{name} tiene más {unit} por vivienda que cualquier otro dueño grande: {rate} por cada 100 viviendas, cerca de {home} por vivienda.",
+  "pl_ll_higher_than": "Más que el {pct}% de las redes de dueños con {n} viviendas o más. La típica tiene {median} por cada 100 viviendas.",
+  "pl_ll_hpdcomp": "Quejas de inquilinos a HPD",
+  "pl_ll_hpdcomp_short": "Quejas a HPD",
+  "pl_ll_hpdviol": "Infracciones del código de vivienda de HPD",
+  "pl_ll_its_page": "su página",
+  "pl_ll_kick": "Clasificación · redes de dueños · por cada 100 viviendas",
+  "pl_ll_kick_period": "Clasificación · redes de dueños · por cada 100 viviendas · de {from} a {to}",
+  "pl_ll_label": "Clasificación de dueños",
+  "pl_ll_lede": "{title} por cada 100 viviendas, para redes de dueños con {n} viviendas o más, vinculadas por sus registros en HPD. Muesca: mediana.",
+  "pl_ll_litig": "Casos en la corte de vivienda presentados por inquilinos o HPD",
+  "pl_ll_litig_short": "Casos en la corte de vivienda",
+  "pl_ll_loading": "Leyendo el índice de dueños…",
+  "pl_ll_missing": "El índice de dueños aún no está publicado.",
+  "pl_ll_no_record": "Esta red no tiene registro en el índice de dueños.",
+  "pl_ll_not_ranked": "Las redes con menos de {n} viviendas no se clasifican: unos pocos edificios no muestran un patrón.",
+  "pl_ll_note": "Son registros, no pruebas de culpa: los casos se presentan, no se deciden. La tasa por vivienda corrige por tamaño.",
+  "pl_ll_number": "Ocupa el puesto {rank} de todas.",
+  "pl_ll_per100": "{title} por cada 100 viviendas",
+  "pl_ll_rail": "{rate} {unit} por cada 100 viviendas",
+  "pl_ll_row": [
+    {
+      "declarations": [
+        "input count",
+        "input buildings",
+        "input homes",
+        "input n",
+        "input unit",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} {unit} · {homes} viviendas en {buildings} edificio",
+        "countPlural=*": "{n} {unit} · {homes} viviendas en {buildings} edificios"
+      }
+    }
+  ],
+  "pl_ll_stand_better": "{#a}{name}{/a} está mejor que la mayoría de los dueños grandes en {unit}.",
+  "pl_ll_stand_rail": "{rate} por cada 100 viviendas, más que el {pct}% de las redes",
+  "pl_ll_stand_typical": "{#a}{name}{/a} está dentro de lo típico para los dueños grandes en {unit}.",
+  "pl_ll_stand_worse": "{#a}{name}{/a} está peor que la mayoría de los dueños grandes en {unit}.",
+  "pl_ll_stand_worst": "{#a}{name}{/a} está en el peor 10% de los dueños grandes en {unit}.",
+  "pl_ll_standing": "Cómo se compara el dueño",
+  "pl_ll_standing_kick": "Perfil · el dueño de este edificio",
+  "pl_ll_standing_lede": [
+    {
+      "declarations": [
+        "input count",
+        "input from",
+        "input homes",
+        "input lots",
+        "input title",
+        "input to",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{homes} viviendas en {lots} edificio. {title}, de {from} a {to}:",
+        "countPlural=*": "{homes} viviendas en {lots} edificios. {title}, de {from} a {to}:"
+      }
+    }
+  ],
+  "pl_ll_standing_note": "Una red une edificios que comparten nombres de dueño, direcciones comerciales o contactos de registro en HPD; un vínculo puede estar mal, y {#a}{page}{/a} muestra la evidencia. Los conteos son registros públicos, no pruebas de culpa.",
+  "pl_ll_this": "Este dueño",
+  "pl_ll_unit_cases": "casos",
+  "pl_ll_unit_complaints": "quejas",
+  "pl_ll_unit_evictions": "desalojos",
+  "pl_ll_unit_violations": "infracciones",
+  "pl_ll_worst": "Sus peores edificios, por cada 100 viviendas",
+  "pl_ll_worst_of": "Sus peores edificios, por cada 100 viviendas · de sus {n} más grandes",
+  "pl_ll_worst_row": "{n} {unit} · {homes} viviendas",
+  "pl_lot": "lote {bbl}",
+  "pl_lot_missing": "Los registros de edificios de este lote aún no están publicados.",
+  "pl_lot_title": "Lote {bbl}",
+  "pl_map_higher": "más alto",
+  "pl_map_lower": "más bajo",
+  "pl_map_worse": "peor",
+  "pl_next_good_building": "¿Es buen edificio para rentar?",
+  "pl_next_landlord_violations": "¿Este dueño tiene muchas infracciones?",
+  "pl_next_map": "Ver {name} en el mapa",
+  "pl_next_questions": "Siguientes preguntas",
+  "pl_next_who_owns": "¿Quién es el dueño de este edificio?",
+  "pl_ordinal": "{n}.º",
+  "pl_rail_note": "Cada barra muestra todos los distritos: la muesca es la mediana.",
+  "pl_rats_around": "Ratas cerca de {here}",
+  "pl_rats_away": "a {m} m",
+  "pl_rats_checked": "revisado {month}",
+  "pl_rats_checked_with": "Los inspectores revisaron {lots} en su manzana, incluido este.",
+  "pl_rats_checked_without": "Los inspectores revisaron {lots} en su manzana, pero no este.",
+  "pl_rats_col_checks": "revisiones",
+  "pl_rats_col_rats": "ratas",
+  "pl_rats_found": [
+    {
+      "declarations": [
+        "input count",
+        "input here",
+        "input month",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Se encontraron ratas en {here} una vez en los últimos tres años, en {month}.",
+        "countPlural=*": "Se encontraron ratas en {here} {n} veces en los últimos tres años, la última en {month}."
+      }
+    }
+  ],
+  "pl_rats_found_others": [
+    {
+      "declarations": [
+        "input count",
+        "input here",
+        "input month",
+        "input n",
+        "input others",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Se encontraron ratas en {here} una vez en los últimos tres años, en {month}; en la manzana, {others} también tuvieron ratas.",
+        "countPlural=*": "Se encontraron ratas en {here} {n} veces en los últimos tres años, la última en {month}; en la manzana, {others} también tuvieron ratas."
+      }
+    }
+  ],
+  "pl_rats_here_never": "este edificio · nunca revisado",
+  "pl_rats_here_rats": "este edificio · ratas {month}",
+  "pl_rats_kick": "Registros · inspecciones de roedores del Departamento de Salud · manzana {block}",
+  "pl_rats_label": "Ratas en esta manzana",
+  "pl_rats_lede": "Inspecciones de ratas del Departamento de Salud en esta manzana, últimos {months} meses. {lots}, {inspected} inspeccionados, {rats} con ratas.",
+  "pl_rats_loading": "Leyendo las inspecciones de la manzana…",
+  "pl_rats_lots": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} lote",
+        "countPlural=*": "{n} lotes"
+      }
+    }
+  ],
+  "pl_rats_next_construction": "Obras en esta manzana",
+  "pl_rats_no_inspection": "No hubo inspecciones de roedores en la manzana {block} en los últimos tres años, cerca de {here}.",
+  "pl_rats_none_around": "No se encontraron ratas cerca de {here} en los últimos tres años.",
+  "pl_rats_none_here": "No se encontraron ratas en {here}, pero en la manzana {lots} tuvieron ratas en los últimos tres años; el más cercano, {nearest}, {away}, en {month}.",
+  "pl_rats_note": "Las inspecciones responden a quejas: sin inspección no quiere decir sin ratas. Cruzando la calle ya es otra manzana.",
+  "pl_rats_on_block": "en la manzana",
+  "pl_rats_on_the_block": "En la manzana",
+  "pl_rats_other_lots": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} lote más",
+        "countPlural=*": "{n} lotes más"
+      }
+    }
+  ],
+  "pl_rats_ring": "Ratas en la manzana: {here}",
+  "pl_rats_row_checked": "{away} · revisado {month}",
+  "pl_rats_row_rats": "{away} · ratas {month}",
+  "pl_rent_all_here": "Todos los inquilinos de aquí: {amount}.",
+  "pl_rent_br0": "Estudio",
+  "pl_rent_br1": "1 cuarto",
+  "pl_rent_br2": "2 cuartos",
+  "pl_rent_br3": "3 o más",
+  "pl_rent_by_beds": "Por cuartos, todos los inquilinos",
+  "pl_rent_district_method": "Renta bruta, dólares de {year}, microdatos ACS de 1 año (sin tope), por distrito comunitario. Punto: mediana. Banda: margen del 90%. Marca: ciudad.",
+  "pl_rent_district_title": "Renta en su distrito comunitario",
+  "pl_rent_lede_all": "Los inquilinos pagan una mediana de {#b}{amount}{/b} al mes{moe}.",
+  "pl_rent_lede_all_city": "Los inquilinos pagan una mediana de {#b}{amount}{/b} al mes{moe}, frente a {#b}{city}{/b} en toda la ciudad.",
+  "pl_rent_lede_recent": "Quienes se mudaron en los últimos dos años pagan una mediana de {#b}{amount}{/b} al mes{moe}.",
+  "pl_rent_lede_recent_city": "Quienes se mudaron en los últimos dos años pagan una mediana de {#b}{amount}{/b} al mes{moe}, frente a {#b}{city}{/b} en toda la ciudad.",
+  "pl_rent_too_few": "muy pocos",
+  "pl_show_all": "Mostrar todo ({n})",
+  "pl_show_fewer": "Mostrar menos",
+  "pl_the_city": "la ciudad",
+  "pl_typical_count": "Barrio típico: {typical}. Este está {standing} (por cantidad).",
+  "pl_typical_no_station": "No hay estación dentro de {name}. La más cercana: {station} ({lines}), a ~{walk} min a pie.",
+  "pl_typical_rate_homes": "{versus}: {rate} por cada 1,000 viviendas; lo típico es {city}. {standing}.",
+  "pl_typical_rate_residents": "{versus}: {rate} por cada 1,000 residentes; lo típico es {city}. {standing}.",
+  "pl_work_around": "Obras cerca de {here}",
+  "pl_work_both": "{filed} y {issued}",
+  "pl_work_col_filed": "solicitadas",
+  "pl_work_col_permits": "permisos",
+  "pl_work_filed": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} obra solicitada",
+        "countPlural=*": "{n} obras solicitadas"
+      }
+    }
+  ],
+  "pl_work_issued": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} permiso emitido",
+        "countPlural=*": "{n} permisos emitidos"
+      }
+    }
+  ],
+  "pl_work_job_a": "{kind}",
+  "pl_work_job_an": "{kind}",
+  "pl_work_jobs": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} obra",
+        "countPlural=*": "{n} obras"
+      }
+    }
+  ],
+  "pl_work_kick": "Registros · solicitudes y permisos del DOB · manzana {block}",
+  "pl_work_label": "Obras en esta manzana",
+  "pl_work_lede": "Solicitudes y permisos del DOB en esta manzana, últimos {months} meses, los más cercanos primero. {lots}; «al lado» es a menos de {m} m.",
+  "pl_work_loading": "Leyendo los registros de edificios de la manzana…",
+  "pl_work_next_door": "al lado, a {m} m",
+  "pl_work_next_door_headline": [
+    {
+      "declarations": [
+        "input count",
+        "input lot",
+        "input month",
+        "input n",
+        "input what",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} lote de al lado tiene obras registradas: {lot} tuvo {what} en los últimos dos años, lo más reciente en {month}.",
+        "countPlural=*": "{n} lotes de al lado tienen obras registradas: {lot} tuvo {what} en los últimos dos años, lo más reciente en {month}."
+      }
+    }
+  ],
+  "pl_work_next_door_job": [
+    {
+      "declarations": [
+        "input count",
+        "input job",
+        "input lot",
+        "input month",
+        "input n",
+        "input what",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} lote de al lado tiene obras registradas: {lot} tuvo {what} en los últimos dos años, lo más reciente en {month}; la obra más grande: {job}.",
+        "countPlural=*": "{n} lotes de al lado tienen obras registradas: {lot} tuvo {what} en los últimos dos años, lo más reciente en {month}; la obra más grande: {job}."
+      }
+    }
+  ],
+  "pl_work_next_sun": "Edificios nuevos que se construyen cerca y el sol que quitarían",
+  "pl_work_none": "No se solicitaron obras ni se emitieron permisos en la manzana {block} en los últimos dos años, cerca de {here}.",
+  "pl_work_note": "Se cuentan registros, no proyectos: un permiso para una caldera cuenta igual que un piso nuevo.",
+  "pl_work_note_jobs": "Cada lote muestra su obra más grande.",
+  "pl_work_nothing_next_door": [
+    {
+      "declarations": [
+        "input count",
+        "input away",
+        "input here",
+        "input n",
+        "input nearest",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "No se solicitó nada al lado de {here} en los últimos dos años; {n} lote más de la manzana tiene obras registradas, el más cercano {nearest}, {away}.",
+        "countPlural=*": "No se solicitó nada al lado de {here} en los últimos dos años; otros {n} lotes de la manzana tienen obras registradas, el más cercano {nearest}, {away}."
+      }
+    }
+  ],
+  "pl_work_on_block": "En la manzana, los más cercanos primero",
+  "pl_work_ring": "Obras en la manzana: {here}",
+  "pl_work_row_block": "en la manzana · {month}",
+  "pl_work_row_m": "{m} m · {month}",
+  "pl_work_this_building": "este edificio",
+  "pl_work_this_building_month": "este edificio · {month}",
+  "pl_x_among": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input top",
+        "input where",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "De las {top} peores esquinas de la ciudad, {n} está{where}.",
+        "countPlural=*": "De las {top} peores esquinas de la ciudad, {n} están{where}."
+      }
+    }
+  ],
+  "pl_x_bike_line": [
+    {
+      "declarations": [
+        "input count",
+        "input m",
+        "input none",
+        "input other",
+        "input protected",
+        "input rows",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "De estas {rows}, {protected} tiene un carril protegido a menos de {m} m, {other} uno pintado o compartido, y {none} ninguno.",
+        "countPlural=*": "De estas {rows}, {protected} tienen un carril protegido a menos de {m} m, {other} uno pintado o compartido, y {none} ninguno."
+      }
+    }
+  ],
+  "pl_x_crashes": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} choque",
+        "countPlural=*": "{n} choques"
+      }
+    }
+  ],
+  "pl_x_headline_cyc": "{name} es donde más atropellan a ciclistas{where}: {worst} desde {year}.",
+  "pl_x_headline_ped": "{name} es donde más atropellan a peatones{where}: {worst} desde {year}.",
+  "pl_x_headline_severity": "{name} es la intersección más peligrosa{where}: {worst} desde {year}.",
+  "pl_x_hurt": "{n} heridos",
+  "pl_x_kick": "Clasificación · intersecciones · {place}",
+  "pl_x_kick_years": "Clasificación · intersecciones · {place} · de {year} a hoy",
+  "pl_x_killed": "{n} muertos",
+  "pl_x_label": "Clasificación de intersecciones",
+  "pl_x_lede_cyc": "Choques reportados por la NYPD que nombran las dos calles, ordenados por ciclistas heridos.",
+  "pl_x_lede_ped": "Choques reportados por la NYPD que nombran las dos calles, ordenados por peatones heridos.",
+  "pl_x_lede_severity": "Choques reportados por la NYPD que nombran las dos calles, ordenados por personas muertas y luego heridas.",
+  "pl_x_loading": "Leyendo los registros de choques…",
+  "pl_x_missing": "Los datos de intersecciones aún no están publicados.",
+  "pl_x_next_citywide": "Toda la ciudad",
+  "pl_x_next_cyc": "Ciclistas",
+  "pl_x_next_ped": "Peatones",
+  "pl_x_next_severity": "Las más peligrosas en general",
+  "pl_x_none_here": "Ninguna de las {n} peores esquinas de la ciudad está{where}.",
+  "pl_x_note": "Solo cuentan los choques que nombran las dos calles; los conteos también reflejan el volumen de tráfico.",
+  "pl_x_note_protected": "Protegido: separado del tráfico o fuera de la calle.",
+  "pl_x_nyc": "la ciudad de Nueva York",
+  "pl_x_record": "Desde {year}: {crashes}, {hurt} heridos; {ped} peatones y {cyc} ciclistas heridos.",
+  "pl_x_record_killed": "Desde {year}: {crashes}, {hurt} heridos, {killed} muertos; {ped} peatones y {cyc} ciclistas heridos.",
+  "pl_x_row": "{crashes}, {ped} peatones y {cyc} ciclistas heridos",
+  "pl_x_title_cyc": "Dónde atropellan más a ciclistas",
+  "pl_x_title_in": "{title} en {place}",
+  "pl_x_title_ped": "Dónde atropellan más a peatones",
+  "pl_x_title_severity": "Las intersecciones más peligrosas",
+  "pl_x_unit_cyc": "las {n} peores por ciclistas heridos desde {year}",
+  "pl_x_unit_hurt": "las {n} peores por personas heridas desde {year}",
+  "pl_x_unit_ped": "las {n} peores por peatones heridos desde {year}",
+  "pl_x_where": " en {place}",
+  "pl_x_worst_cyc": "{n} ciclistas heridos",
+  "pl_x_worst_injured": "{n} heridos",
+  "pl_x_worst_killed": [
+    {
+      "declarations": [
+        "input count",
+        "input killed",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{killed} muerto y {n} heridos",
+        "countPlural=*": "{killed} muertos y {n} heridos"
+      }
+    }
+  ],
+  "pl_x_worst_ped": "{n} peatones heridos",
+  "pl_x_year": "{year}: {crashes}, {hurt} heridos",
+  "pl_x_year_killed": "{year}: {crashes}, {hurt} heridos, {killed} muertos",
+  "pl_zip": "Código postal {id}",
   "root_error_reload": "Recargar",
   "root_error_title": "Algo falló al mostrar esta vista.",
   "root_not_found_back": "Volver a la ciudad",
@@ -4548,6 +7273,244 @@
   "tpl_answer_shift_rose_back": "Sin un cambio duradero: subió a {n} en {year} y luego volvió a un nivel cercano al inicial.",
   "tpl_answer_shift_up": "Desde {year}, un promedio de {after} al año, {times} veces el promedio anterior de {before}.",
   "tpl_answer_times": "{times} veces",
+  "tpl_ask_about": "Sobre {place}.",
+  "tpl_ask_all_out": "Se acabaron",
+  "tpl_ask_all_out_h": "Preguntar ya respondió todas las preguntas del fondo común.",
+  "tpl_ask_all_out_p": "Es un solo fondo común, pagado por los visitantes. Todo lo demás sigue funcionando.",
+  "tpl_ask_also_failing": "{name} (no pasó la inspección)",
+  "tpl_ask_also_grade": "{name} (calificación {grade})",
+  "tpl_ask_also_match": [
+    {
+      "declarations": [
+        "input count",
+        "input inspected",
+        "input list",
+        "input hits",
+        "input names",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{inspected} de los {list} lugares de aquí también tiene inspección sanitaria. De esos, coinciden {hits}: {names}.",
+        "countPlural=*": "{inspected} de los {list} lugares de aquí también tienen inspección sanitaria. De esos, coinciden {hits}: {names}."
+      }
+    }
+  ],
+  "tpl_ask_also_more": "{n} más",
+  "tpl_ask_also_no_match": [
+    {
+      "declarations": [
+        "input count",
+        "input inspected",
+        "input list",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{inspected} de los {list} lugares de aquí también tiene inspección sanitaria, pero no es lo que buscabas.",
+        "countPlural=*": "{inspected} de los {list} lugares de aquí también tienen inspección sanitaria, pero ninguno es lo que buscabas."
+      }
+    }
+  ],
+  "tpl_ask_also_none": "Ninguno de los {list} lugares de aquí está en la lista de restaurantes inspeccionados.",
+  "tpl_ask_another": "Haz otra pregunta",
+  "tpl_ask_answer": "Respuesta",
+  "tpl_ask_asked_before": "Preguntas anteriores",
+  "tpl_ask_asked_earlier": "Ya se preguntó",
+  "tpl_ask_assumptions": "Supuestos",
+  "tpl_ask_check": "Primero, una verificación rápida de que eres una persona; luego Preguntar continúa.",
+  "tpl_ask_check_failed": "La verificación no cargó. Inténtalo de nuevo en un momento; el mapa y las páginas de edificios siguen funcionando.",
+  "tpl_ask_chip_in": "Aporta",
+  "tpl_ask_chip_in_buys": "unas {n} preguntas más para todos",
+  "tpl_ask_chip_in_off": "Los aportes no están activados en este servidor.",
+  "tpl_ask_chip_in_split": "De {usd}: {fee} de comisión de la tarjeta · {site} ({pct}%) mantiene el sitio · {questions} paga preguntas.",
+  "tpl_ask_chip_in_terms": "Cualquier cantidad ayuda. Tu aporte ayuda a mantener el sitio; no es una donación benéfica ni es deducible de impuestos.",
+  "tpl_ask_chip_in_usd": "Aporta {usd}",
+  "tpl_ask_close": "Cerrar la respuesta",
+  "tpl_ask_deep": "Análisis a fondo",
+  "tpl_ask_earlier": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} pregunta anterior",
+        "countPlural=*": "{n} preguntas anteriores"
+      }
+    }
+  ],
+  "tpl_ask_follow_up": "Haz otra pregunta sobre esto",
+  "tpl_ask_follow_up_hint": "En inglés, p. ej.: what kinds? where exactly?",
+  "tpl_ask_follow_up_to": "Pregunta anterior: {q}",
+  "tpl_ask_hint": "Preguntar",
+  "tpl_ask_how": "Cómo llegamos a esto",
+  "tpl_ask_how_route": "{route}. Las cifras salen de los datos del propio mapa, nunca de la IA.",
+  "tpl_ask_how_steps": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} paso · cómo llegamos a esto",
+        "countPlural=*": "{n} pasos · cómo llegamos a esto"
+      }
+    }
+  ],
+  "tpl_ask_kick": "Preguntar",
+  "tpl_ask_kick_closest": "Lo más parecido",
+  "tpl_ask_kick_compare": "Lado a lado",
+  "tpl_ask_kick_delta": "Cambio",
+  "tpl_ask_kick_figure": "Respuesta",
+  "tpl_ask_kick_podium": "Clasificación",
+  "tpl_ask_kick_scatter": "Dos medidas",
+  "tpl_ask_kick_split": "Comparación",
+  "tpl_ask_kick_trend": "A lo largo del tiempo",
+  "tpl_ask_next": "Siguiente",
+  "tpl_ask_pool": "Fondo común",
+  "tpl_ask_pool_label": "Preguntas que quedan en el fondo común",
+  "tpl_ask_pool_left": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Queda {n} pregunta",
+        "countPlural=*": "Quedan {n} preguntas"
+      }
+    }
+  ],
+  "tpl_ask_report_case": "Abrir como caso",
+  "tpl_ask_report_present": "Presentar",
+  "tpl_ask_report_working": "Calculando las cifras…",
+  "tpl_ask_route_cache": "Respuesta guardada: alguien hizo la misma pregunta hoy más temprano",
+  "tpl_ask_route_decision": "Preguntar eligió entre nuestras propias listas de datos y lugares",
+  "tpl_ask_route_fallback": "Preguntar no pudo responder; estos son los datos que más se acercan a tu pregunta",
+  "tpl_ask_route_local": "Se abrió en el navegador desde las sugerencias de la respuesta anterior",
+  "tpl_ask_route_model": "Preguntar buscó en nuestro catálogo y luego llenó un formulario que revisan nuestros controles",
+  "tpl_ask_send": "Enviar la pregunta",
+  "tpl_ask_steps": "Pasos",
+  "tpl_ask_try_instead": "Prueba con",
+  "tpl_ask_view": "Vista:",
+  "tpl_ask_working": "Leyendo la pregunta",
+  "tpl_ask_working_deep": "Preparando varias vistas y revisando cada una. Tarda de 10 a 30 segundos.",
+  "tpl_ask_working_label": "Trabajando",
+  "tpl_blk_across": "{link} en {n} {many}",
+  "tpl_blk_apart": "Aparte: {items}. Más de 5× cualquier otra tasa: probablemente reportes repetidos desde un mismo lugar.",
+  "tpl_blk_apart_item": "{name} ({rate} por cada 1,000 {of}, {n} en total)",
+  "tpl_blk_area_many": [
+    {
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
+      "match": {
+        "level=nta": "barrios",
+        "level=zip": "códigos postales",
+        "level=*": "sectores censales"
+      }
+    }
+  ],
+  "tpl_blk_area_one": [
+    {
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
+      "match": {
+        "level=nta": "barrio",
+        "level=zip": "código postal",
+        "level=*": "sector censal"
+      }
+    }
+  ],
+  "tpl_blk_band": "Franja: de {from} a {to}",
+  "tpl_blk_by_rank": "{x}, por rango",
+  "tpl_blk_capped": "{n} empatan en el tope de {cap}+ del Censo y no se pueden ordenar entre sí.",
+  "tpl_blk_cause": "Eso indica que suben y bajan juntas, no que una sea la causa de la otra.",
+  "tpl_blk_change_chance": "El cambio desde {year} está dentro de lo que daría el puro azar.",
+  "tpl_blk_change_clear": "El cambio desde {year} es mayor de lo que daría el puro azar.",
+  "tpl_blk_ci": "(intervalo del 95%: {lo} a {hi})",
+  "tpl_blk_ci_zero": "(intervalo del 95%: {lo} a {hi}, que incluye la posibilidad de que no haya ninguna relación)",
+  "tpl_blk_city": "Ciudad",
+  "tpl_blk_city_lc": "ciudad",
+  "tpl_blk_city_n": "ciudad {n}",
+  "tpl_blk_city_total": "Total de la ciudad",
+  "tpl_blk_city_typical": "Ciudad, sector censal típico",
+  "tpl_blk_delta_aria": "Sector censal típico: {change} de {from} a {to}.",
+  "tpl_blk_delta_aria_city": "Sector censal típico: {change} de {from} a {to}; la ciudad: {city}.",
+  "tpl_blk_delta_clear": "El {share} de sus {n} sectores censales cambió más que su margen de error.",
+  "tpl_blk_dline_aria": "Sector censal típico en cada año de la encuesta, {name} frente a la ciudad: {change} de {from} a {to}.",
+  "tpl_blk_dline_aria_city": "Sector censal típico en cada año de la encuesta, {name} frente a la ciudad: {change} de {from} a {to}; la ciudad: {city}.",
+  "tpl_blk_here": "aquí",
+  "tpl_blk_here_v": "aquí {v}",
+  "tpl_blk_higher": "mayor →",
+  "tpl_blk_highest": "Más altos",
+  "tpl_blk_in_all": "{n} {unit} en total",
+  "tpl_blk_link": "Correlación de rangos: {corr}",
+  "tpl_blk_link_few": "Muy pocas zonas para medir una relación",
+  "tpl_blk_lower": "← menor",
+  "tpl_blk_lowest": "Más bajos",
+  "tpl_blk_missing_count": "No se contaron registros para {who}.",
+  "tpl_blk_missing_rent": "No hay renta mediana del censo para {who} (muy pocas muestras, o por encima del tope). Abajo está la renta de quienes se mudaron hace poco, por distrito.",
+  "tpl_blk_mix": "Quién vive ahí: estimaciones del censo a 5 años, margen de error al 90%. Es contexto, no una causa.",
+  "tpl_blk_more": "{n} más marcados en el mapa.",
+  "tpl_blk_off": "Fuera del patrón:",
+  "tpl_blk_off_hl": "alto en {y}, bajo en {x}",
+  "tpl_blk_off_lh": "bajo en {y}, alto en {x}",
+  "tpl_blk_outlined": "Marcados en el mapa.",
+  "tpl_blk_per": "A la derecha: por cada 1,000 {of} (ACS); se excluyen los lugares pequeños.",
+  "tpl_blk_pts_here": "{diff} pts aquí",
+  "tpl_blk_range_cap_city": "Marca: sector censal típico · línea: nueve de cada diez",
+  "tpl_blk_range_cap_mine": "Barra: su mitad central · marca: el sector censal típico de la ciudad",
+  "tpl_blk_range_city": "El 90% de los sectores censales de la ciudad: {lo}–{hi}. Típico: {mid}.",
+  "tpl_blk_range_mine": "Mitad central de sus sectores censales: {lo}–{hi}. Típico de la ciudad: {mid}.",
+  "tpl_blk_scatter_aria": "{n} {many}: {y} frente a {x}. {link}.",
+  "tpl_blk_scatter_read": "Arriba: más {y}. A la derecha: más {x}. Cada punto es un {one}.",
+  "tpl_blk_share": "Porcentaje de la ciudad",
+  "tpl_blk_split": [
+    {
+      "declarations": [
+        "input a",
+        "input b",
+        "input diff",
+        "input dir"
+      ],
+      "selectors": [
+        "dir"
+      ],
+      "match": {
+        "dir=higher": "En el sector censal típico, {a} está {diff} por encima de {b}.",
+        "dir=*": "En el sector censal típico, {a} está {diff} por debajo de {b}."
+      }
+    }
+  ],
+  "tpl_blk_tracts": "{n} sectores censales",
+  "tpl_blk_trend_aria": "{name}: {unit} por año, de {from} a {to}.",
+  "tpl_blk_trend_cap": "{unit}, por año",
+  "tpl_blk_trend_cap_city": "Línea: aquí · discontinua: la ciudad, a la misma escala",
   "tpl_building_boro_1": "de Manhattan",
   "tpl_building_boro_2": "del Bronx",
   "tpl_building_boro_3": "de Brooklyn",
@@ -4762,6 +7725,32 @@
   "tpl_compare_times": "{hi} tiene unas {times} veces la tasa de {words} de {lo}, por {per}",
   "tpl_compare_within": "en {on}, la diferencia entre ellos es menor al 25%",
   "tpl_compare_within_default": "crimen, infracciones del código de vivienda y ratas",
+  "tpl_corr": [
+    {
+      "declarations": [
+        "input w",
+        "input r"
+      ],
+      "selectors": [
+        "w"
+      ],
+      "match": {
+        "w=none": "sin relación clara, {r}",
+        "w=weak_pos": "positiva débil, {r}",
+        "w=weak_neg": "negativa débil, {r}",
+        "w=mod_pos": "positiva moderada, {r}",
+        "w=mod_neg": "negativa moderada, {r}",
+        "w=strong_pos": "positiva fuerte, {r}",
+        "w=strong_neg": "negativa fuerte, {r}",
+        "w=vstrong_pos": "positiva muy fuerte, {r}",
+        "w=*": "negativa muy fuerte, {r}"
+      }
+    }
+  ],
+  "tpl_fact_felony": "delitos graves denunciados",
+  "tpl_fact_hpd": "infracciones del código de vivienda",
+  "tpl_fact_rats": "inspecciones con ratas",
+  "tpl_fact_shootings": "tiroteos",
   "tpl_help_call_ahead": "{state} · llama antes",
   "tpl_help_heat_only": "{state} · solo en emergencias de calor",
   "tpl_help_other": "Otro",

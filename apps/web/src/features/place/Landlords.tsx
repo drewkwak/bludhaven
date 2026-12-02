@@ -17,27 +17,32 @@ import { titleCase } from "./failing";
 import { Answer, Rail, s } from "./Answer";
 import { laneHref } from "../dossier/links";
 import { localHref } from "../../lib/i18n";
+import { intlLocale } from "../../lib/i18n";
+import { m as msg } from "../../paraglide/messages.js";
+import { Rich } from "../../lib/rich";
+import type { ReactNode } from "react";
 
 type Row = [id: string, name: string, lots: number, homes: number, count: number, per100: number, office?: 1];
 interface TopFile { measures: string[]; min_homes: number; window_months: number; from: number; to: number; top: Record<string, Row[]> }
 type Dist = { dist: Record<string, number[]> };
 
-const WHAT: Record<string, [title: string, unit: string, ask: string]> = {
-  hpdviol: ["HPD housing code violations", "violations", "worst landlords by hpd violations"],
-  hpdcomp: ["HPD complaints from tenants", "complaints", "which landlords have the most tenant complaints"],
-  litig: ["Housing court cases brought by tenants or HPD", "cases", "which landlords have the most housing court cases"],
-  evict: ["Executed evictions", "evictions", "which landlords have the most evictions"],
-  dobviol: ["DOB violations", "violations", "which landlords have the most dob violations"],
-  ecb: ["ECB violations", "violations", "which landlords have the most ecb violations"],
+/** Each measure: its title, the unit counted, the question that ranks it, and its short name for a chip. */
+const WHAT: Record<string, [title: () => string, unit: () => string, ask: string, short: () => string]> = {
+  hpdviol: [msg.pl_ll_hpdviol, msg.pl_ll_unit_violations, "worst landlords by hpd violations", msg.pl_ll_hpdviol],
+  hpdcomp: [msg.pl_ll_hpdcomp, msg.pl_ll_unit_complaints, "which landlords have the most tenant complaints", msg.pl_ll_hpdcomp_short],
+  litig: [msg.pl_ll_litig, msg.pl_ll_unit_cases, "which landlords have the most housing court cases", msg.pl_ll_litig_short],
+  evict: [msg.pl_ll_evict, msg.pl_ll_unit_evictions, "which landlords have the most evictions", msg.pl_ll_evict],
+  dobviol: [msg.pl_ll_dobviol, msg.pl_ll_unit_violations, "which landlords have the most dob violations", msg.pl_ll_dobviol],
+  ecb: [msg.pl_ll_ecb, msg.pl_ll_unit_violations, "which landlords have the most ecb violations", msg.pl_ll_ecb],
 };
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const mon = (m: number) => { const x = monthOf(m); return `${MONTHS[x.month - 1]} ${x.year}`; };
+/** The measure's title and unit in the page's language; an unknown measure keeps its key. */
+const what = (measure: string): [string, string] => { const w = WHAT[measure]; return w ? [w[0](), w[1]()] : [measure, msg.pl_cat_records()]; };
+const mon = (m: number) => { const x = monthOf(m); return new Date(Date.UTC(x.year, x.month - 1, 15)).toLocaleString(intlLocale(), { month: "short", year: "numeric", timeZone: "UTC" }); };
 const SHOWN = 15;
 const COLS = "20px minmax(0,1fr) 112px";
 /** A rate per 100 homes, with thousands grouped ("3,036"). */
 const per = (v: number) => (v >= 10 ? count(Math.round(v)) : v.toFixed(1));
 /** Over 100 per 100 homes reads better per home too: "3,036 per 100 homes, about 30 a home". */
-const perHome = (v: number) => (v >= 200 ? `, about ${count(Math.round(v / 100))} a home` : "");
 /** The network's largest lots read for its worst buildings: block files are fetched per lot's block. */
 const WORST_OF = 60;
 const WORST_SHOWN = 5;
@@ -52,18 +57,22 @@ export function LandlordRank({ measure, boot, ask }: { measure: string; boot: Bo
     return { ...top, q: dist?.dist[measure] };
   }, [measure]).data;
   const rows = f?.top[measure] ?? [];
-  const [title, unit] = WHAT[measure] ?? [measure, "records", ""];
+  const [title, unit] = what(measure);
   const scale = railScale(f?.q ?? rows.map((r) => r[5]));
   const top = rows[0];
   return (
     <Answer
-      label="Landlords ranked"
-      kick={`Rank · landlord networks · per 100 homes${f ? ` · ${mon(f.from)} to ${mon(f.to)}` : ""}`}
-      headline={top && f ? <>{networkTitle(top[1], top[6] === 1)} has the most {unit} per home of any large landlord: {per(top[5])} per 100 homes{perHome(top[5])}.</> : `${title} per 100 homes`}
-      lede={f ? `${title} per 100 homes, for owner networks with ${count(f.min_homes)}+ homes, linked via HPD filings. Notch: median.`
-        : f === null ? "The landlords index isn't published yet." : "Reading the landlords index…"}
-      note={f ? "Records, not findings of fault: cases are filed, not decided. Per-home rate adjusts for size." : undefined}
-      next={f && ask ? Object.entries(WHAT).filter(([k]) => k !== measure && f.measures.includes(k)).slice(0, 3).map(([, [t, , q]]) => ({ label: t.replace(/ from tenants| brought by tenants or HPD/, ""), go: () => ask(q) })) : undefined}
+      label={msg.pl_ll_label()}
+      kick={f ? msg.pl_ll_kick_period({ from: mon(f.from), to: mon(f.to) }) : msg.pl_ll_kick()}
+      headline={top && f ? (() => {
+        // Over 100 per 100 homes reads better per home too: "3,036 per 100 homes, about 30 a home".
+        const v = { name: networkTitle(top[1], top[6] === 1), unit, rate: per(top[5]), home: count(Math.round(top[5] / 100)) };
+        return top[5] >= 200 ? msg.pl_ll_headline_home(v) : msg.pl_ll_headline(v);
+      })() : msg.pl_ll_per100({ title })}
+      lede={f ? msg.pl_ll_lede({ title, n: count(f.min_homes) })
+        : f === null ? msg.pl_ll_missing() : msg.pl_ll_loading()}
+      note={f ? msg.pl_ll_note() : undefined}
+      next={f && ask ? Object.entries(WHAT).filter(([k]) => k !== measure && f.measures.includes(k)).slice(0, 3).map(([, [, , q, short]]) => ({ label: short(), go: () => ask(q) })) : undefined}
     >
       {rows.length ? (
         <ol {...stylex.props(s.rows)}>
@@ -73,11 +82,11 @@ export function LandlordRank({ measure, boot, ask }: { measure: string; boot: Bo
                 <span {...stylex.props(s.n)}>{i + 1}</span>
                 <span {...stylex.props(s.who)}>
                   <span {...stylex.props(s.name, i === 0 && s.strong)}>{networkTitle(r[1], r[6] === 1)}</span>
-                  <span {...stylex.props(s.sub)}>{count(r[4])} {unit} · {count(r[3])} homes in {count(r[2])} {r[2] === 1 ? "building" : "buildings"}</span>
+                  <span {...stylex.props(s.sub)}>{msg.pl_ll_row({ count: r[2], n: count(r[4]), unit, homes: count(r[3]), buildings: count(r[2]) })}</span>
                 </span>
                 <span {...stylex.props(s.cell)}>
                   <span {...stylex.props(s.val, i === 0 && s.strong)}>{per(r[5])}</span>
-                  <Rail scale={scale} value={r[5]} strong={i === 0} title={`${per(r[5])} ${unit} per 100 homes`} />
+                  <Rail scale={scale} value={r[5]} strong={i === 0} title={msg.pl_ll_rail({ rate: per(r[5]), unit })} />
                 </span>
               </a>
             </li>
@@ -115,46 +124,49 @@ export function LandlordStanding({ id, measure, boot }: { id: string; measure: s
     for (const b of blocks) for (const k of mine) if (b?.lots[k]) lots[k] = b.lots[k]!;
     return { rows: worstLots(lots, measure, d.top.from, d.top.to), read: Object.keys(lots).length, of: d.net!.n };
   } : null, [id, measure, d?.net?.id]).data;
-  const [title, unit] = WHAT[measure] ?? [measure, "records", ""];
-  const name = d?.net ? networkTitle(d.net.name, d.net.office === true) : "This landlord";
+  const [title, unit] = what(measure);
+  const name = d?.net ? networkTitle(d.net.name, d.net.office === true) : msg.pl_ll_this();
   const st = d?.st;
   const rank = d ? (d.top.top[measure] ?? []).findIndex((r) => r[0] === id) : -1;
-  const word = st?.pct == null ? "" : st.pct >= 90 ? "among the worst tenth of" : st.pct >= 75 ? "worse than most" : st.pct <= 25 ? "better than most" : "about typical for";
+  // The owner's name links to its page, inside the sentence.
+  const link = { a: (c: ReactNode) => <a href={localHref(`/o/${id}`)} {...stylex.props(s.link)}>{c}</a> };
+  const standing = st?.pct == null ? undefined : st.pct >= 90 ? msg.pl_ll_stand_worst : st.pct >= 75 ? msg.pl_ll_stand_worse : st.pct <= 25 ? msg.pl_ll_stand_better : msg.pl_ll_stand_typical;
   return (
     <Answer
-      label="Landlord standing"
-      kick="Profile · this building's landlord"
-      headline={<><a href={localHref(`/o/${id}`)} {...stylex.props(s.link)}>{name}</a>{st?.ranked && word ? ` is ${word} large landlords on ${unit}.` : ""}</>}
-      lede={d === undefined ? "Reading the landlords index…" : !st ? (d === null ? "The landlords index isn't published yet." : "This network has no record in the landlords index.")
-        : `${count(st.homes)} homes in ${count(st.lots)} ${st.lots === 1 ? "building" : "buildings"}. ${title}, ${mon(d!.top.from)} to ${mon(d!.top.to)}:`}
-      note={st ? <>A network joins buildings by shared owner names, business addresses or registration contacts on HPD filings; a link can be wrong, and <a href={localHref(`/o/${id}`)} {...stylex.props(s.link)}>its page</a> shows the evidence. Counts are public records, not findings of fault.</> : undefined}
+      label={msg.pl_ll_standing()}
+      kick={msg.pl_ll_standing_kick()}
+      headline={st?.ranked && standing
+        ? <Rich parts={standing.parts({ name, unit })} tags={link} />
+        : <a href={localHref(`/o/${id}`)} {...stylex.props(s.link)}>{name}</a>}
+      lede={d === undefined ? msg.pl_ll_loading() : !st ? (d === null ? msg.pl_ll_missing() : msg.pl_ll_no_record())
+        : msg.pl_ll_standing_lede({ count: st.lots, homes: count(st.homes), lots: count(st.lots), title, from: mon(d!.top.from), to: mon(d!.top.to) })}
+      note={st ? <Rich parts={msg.pl_ll_standing_note.parts({ page: msg.pl_ll_its_page() })} tags={link} /> : undefined}
     >
       {st && d ? (
         <>
           <p {...stylex.props(s.big)}>
-            <span {...stylex.props(s.bigV)}>{per(st.per100)}</span> per 100 homes
+            {<Rich parts={(msg.pl_lane_big).parts({ rate: per(st.per100) })} tags={BIG} />}
             <span {...stylex.props(s.sub)}> · {count(st.count)} {unit}</span>
           </p>
           {st.ranked && st.pct != null ? (
             <>
-              {d.scale ? <span {...stylex.props(s.railWide)}><Rail scale={d.scale} value={st.per100} strong title={`${per(st.per100)} per 100 homes, higher than ${st.pct}% of networks`} /></span> : null}
+              {d.scale ? <span {...stylex.props(s.railWide)}><Rail scale={d.scale} value={st.per100} strong title={msg.pl_ll_stand_rail({ rate: per(st.per100), pct: String(st.pct) })} /></span> : null}
               <p {...stylex.props(s.lede)}>
-                Higher than {st.pct}% of landlord networks with {count(d.top.min_homes)} or more homes. The typical one has{" "}
-                {st.median != null ? st.median.toFixed(1) : "–"} per 100 homes.
-                {rank >= 0 ? ` It is number ${rank + 1} of all of them.` : ""}
+                {msg.pl_ll_higher_than({ pct: String(st.pct), n: count(d.top.min_homes), median: st.median != null ? st.median.toFixed(1) : "–" })}
+                {rank >= 0 ? ` ${msg.pl_ll_number({ rank: String(rank + 1) })}` : ""}
               </p>
             </>
-          ) : <p {...stylex.props(s.lede)}>Networks with fewer than {count(d.top.min_homes)} homes are not ranked: a few buildings can't show a pattern.</p>}
+          ) : <p {...stylex.props(s.lede)}>{msg.pl_ll_not_ranked({ n: count(d.top.min_homes) })}</p>}
           {worst?.rows.length ? (
             <>
-              <p {...stylex.props(s.kick, st2.h)}>Its worst buildings, per 100 homes{worst.read < worst.of ? ` · of its ${count(worst.read)} largest` : ""}</p>
+              <p {...stylex.props(s.kick, st2.h)}>{worst.read < worst.of ? msg.pl_ll_worst_of({ n: count(worst.read) }) : msg.pl_ll_worst()}</p>
               <ol {...stylex.props(s.rows)}>
                 {worst.rows.slice(0, WORST_SHOWN).map((r) => (
                   <li key={r.bbl}>
                     <a href={localHref(laneHref(r.bbl, measure))} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: WORST_COLS }}>
                       <span {...stylex.props(s.who)}>
-                        <span {...stylex.props(s.name)}>{r.a ? titleCase(r.a) : `Lot ${r.bbl}`}</span>
-                        <span {...stylex.props(s.sub)}>{count(r.n)} {unit} · {count(r.units)} homes</span>
+                        <span {...stylex.props(s.name)}>{r.a ? titleCase(r.a) : msg.pl_lot_title({ bbl: r.bbl })}</span>
+                        <span {...stylex.props(s.sub)}>{msg.pl_ll_worst_row({ n: count(r.n), unit, homes: count(r.units) })}</span>
                       </span>
                       <span {...stylex.props(s.val)}>{per(r.per100)}</span>
                     </a>
@@ -168,3 +180,6 @@ export function LandlordStanding({ id, measure, boot }: { id: string; measure: s
     </Answer>
   );
 }
+
+// The big figure inside a message ({#big}…{/big}).
+const BIG = { big: (c: ReactNode) => <span {...stylex.props(s.bigV)}>{c}</span> };

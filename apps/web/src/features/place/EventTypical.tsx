@@ -17,6 +17,7 @@ import { lowerName } from "../../lib/lowerName";
 import { loadManifest } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
 import { nearestStation, type SubwayMapFile } from "../../lib/subwayMap";
+import { m as msg } from "../../paraglide/messages.js";
 
 /** Counted at stations, not where people live: a rate per resident means nothing (QA-263). */
 const AT_STATIONS = new Set(["subway", "citibike"]);
@@ -29,7 +30,7 @@ const AT_STATIONS = new Set(["subway", "citibike"]);
 export function noStationLine(name: string, at: [number, number], stations: SubwayMapFile["stations"]): string | null {
   const best = nearestStation(at, stations);
   if (!best) return null;
-  return `No station inside ${name}. Nearest: ${best.name} (${best.lines}), ~${best.walk} min walk.`;
+  return msg.pl_typical_no_station({ name, station: best.name, lines: best.lines, walk: String(best.walk) });
 }
 
 /** Each neighborhood's count in the frame: the frame's own when it is by neighborhood, else its tracts summed. */
@@ -68,11 +69,12 @@ export function typicalLine(
   if (m) {
     const v = versusCity(m);
     const st = standing(m);
-    return `${v[0]!.toUpperCase()}${v.slice(1)}: ${rateText(m.rate)} per 1,000 ${per} vs ${rateText(m.city)} typical. ${st[0]!.toUpperCase()}${st.slice(1)}.`;
+    const parts = { versus: `${v[0]!.toUpperCase()}${v.slice(1)}`, rate: rateText(m.rate), city: rateText(m.city), standing: `${st[0]!.toUpperCase()}${st.slice(1)}` };
+    return per === "homes" ? msg.pl_typical_rate_homes(parts) : msg.pl_typical_rate_residents(parts);
   }
   const c = readCount("q", words, by, ids);
   if (!c) return null;
-  return `Typical neighborhood: ${count(c.typical)}. This is ${countStanding(c)} (by count).`;
+  return msg.pl_typical_count({ typical: count(c.typical), standing: countStanding(c) });
 }
 
 export function EventTypical({

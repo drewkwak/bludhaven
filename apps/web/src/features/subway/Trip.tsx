@@ -354,7 +354,7 @@ function StepLine({ x, last, label }: { x: Step; last: boolean; label: string })
   return (
     <span {...stylex.props(s.ride)}>
       <Rich
-        parts={msg.side_trip_ride.parts({ stops: x.stops, n: String(x.stops), toward: x.toward, from: x.board.name, to: x.alight.name })}
+        message={msg.side_trip_ride} inputs={{ stops: x.stops, n: String(x.stops), toward: x.toward, from: x.board.name, to: x.alight.name }}
         tags={{ bullet: () => <RouteBullet route={x.route} /> }}
       />
     </span>
@@ -396,7 +396,7 @@ function Next({ ride, walk }: { ride: Extract<Step, { kind: "ride" }>; walk: num
   const go = next.find((at) => (at - now) / 60 >= walk);
   return (
     <p {...stylex.props(s.next)} aria-live="polite">
-      <Rich parts={msg.side_trip_next.parts({ station: ride.board.name })} tags={{ bullet: () => <RouteBullet route={ride.route} /> }} />{" "}
+      <Rich message={msg.side_trip_next} inputs={{ station: ride.board.name }} tags={{ bullet: () => <RouteBullet route={ride.route} /> }} />{" "}
       {next.map((at, i) => {
         const m = Math.max(0, Math.round((at - now) / 60));
         return (

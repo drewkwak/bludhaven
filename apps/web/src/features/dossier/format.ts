@@ -121,3 +121,10 @@ export function niceStep(x: number) {
   for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= x) return m * p;
   return 10 * p;
 }
+
+const SIDE: Record<Locale, Record<string, string>> = {
+  en: {},
+  es: { north: "norte", "north-east": "noreste", east: "este", "south-east": "sureste", south: "sur", "south-west": "suroeste", west: "oeste", "north-west": "noroeste" },
+};
+/** A compass side in the page's language: "north" in English, "norte" in Spanish. */
+export const sideWord = (side: string) => SIDE[getLocale()][side] ?? side;

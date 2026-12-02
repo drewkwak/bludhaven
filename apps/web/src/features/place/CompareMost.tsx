@@ -22,14 +22,13 @@ import { pubJson } from "../../lib/pub";
 import { loadAcs } from "../../lib/rates";
 import type { Nav } from "../shell/Workspace";
 import { Answer, s } from "./Answer";
+import { intlLocale } from "../../lib/i18n";
+import { andList } from "../../lib/andList";
+import { m as msg } from "../../paraglide/messages.js";
 
-const ord = (n: number) => {
-  const r = Math.round(n);
-  return `${r}${r % 100 >= 11 && r % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][r % 10] ?? "th")}`;
-};
-const usd = (v: number) => `$${Math.round(v).toLocaleString("en-US")}`;
+const usd = (v: number) => `$${Math.round(v).toLocaleString(intlLocale())}`;
 const rate = (v: number) =>
-  v === 0 ? "0" : v < 1 ? v.toFixed(2) : v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString("en-US");
+  v === 0 ? "0" : v < 1 ? v.toFixed(2) : v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString(intlLocale());
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 const st = stylex.create({
   v: { display: "grid", rowGap: "1px", textAlign: "end", minWidth: 0 },
@@ -40,7 +39,8 @@ const st = stylex.create({
 });
 /** The datasets the renter rows already show, so the "also differs" list doesn't repeat them. */
 const SHOWN = new Set(["rent", ...RENTER_FACTS.map((f) => f.dataset)]);
-const perOf = (key: string) => (RENTER_FACTS.find((f) => factKey(f) === key)?.per === "homes" ? "home" : "resident");
+// The unit a rate is read per, in the page's language ("per home", "por vivienda").
+const perOf = (key: string) => (RENTER_FACTS.find((f) => factKey(f) === key)?.per === "homes" ? msg.pl_cmpm_unit_home() : msg.pl_cmpm_unit_resident());
 /**
  * The judgments a compare was asked about, from its measures in the order asked ("for rent and
  * safety"): their facts first, and the question each place's link asks. Rent among them keeps the
@@ -61,7 +61,9 @@ function askedTopic(lead: readonly MeasureRef[]) {
   );
   const k = topics[0]!.key;
   const ask = k === "safety" ? (n: string) => `is ${n} safe` : k === "noise" ? (n: string) => `is ${n} noisy` : (n: string) => `rats in ${n}`;
-  return { key: topics.map((t) => t.key).join("+"), facts, ask, rent: lead.some((l) => l.dataset === "rent") };
+  // The same question as a chip, in the page's language.
+  const label = k === "safety" ? msg.pl_cmpm_is_safe : k === "noise" ? msg.pl_cmpm_is_noisy : msg.pl_cmpm_rats_in;
+  return { key: topics.map((t) => t.key).join("+"), facts, ask, label, rent: lead.some((l) => l.dataset === "rent") };
 }
 /** The places as named, each whole, when the question names them all; otherwise the ids' own grouping. */
 function placeGroups(ids: readonly string[], name: (id: string) => string, q: string | undefined, places: Places | undefined): PlaceGroup[] {
@@ -182,29 +184,29 @@ export function CompareMost({
         topic && !topic.rent ? undefined : d.rent,
         leadFacts!.map((x) => x.reads),
         perOf,
-        topic ? leadFacts!.map((x) => x.f.words).join(", ").replace(/, ([^,]*)$/, " and $1") : undefined,
+        topic ? andList(leadFacts!.map((x) => x.f.words)) : undefined,
       )
     : undefined;
   const period = d?.facts[0]?.period;
   return (
     <Answer
-      label="Side by side"
-      kick={`Compare · ${groups.length} places · rent, safety, upkeep, rats${period ? ` · ${period}` : ""}`}
+      label={msg.pl_cmpm_label()}
+      kick={period ? msg.pl_cmpm_kick_period({ n: String(groups.length), period }) : msg.pl_cmpm_kick({ n: String(groups.length) })}
       headline={lead ?? shown.join(" vs ")}
       lede={
         d === undefined
-          ? "Reading rents, crime, violations and rats for each place…"
-          : `Rent, crime, violations and rats vs the typical neighborhood, latest full year.${d.diffs.length ? " Then the biggest other gaps, by percentile." : ""}`
+          ? msg.pl_cmpm_loading()
+          : d.diffs.length ? `${msg.pl_cmpm_lede()} ${msg.pl_cmpm_lede_gaps()}` : msg.pl_cmpm_lede()
       }
       note={
         d
-          ? `Per resident or per home; visitor-heavy places read high. Rent is the median of all renters; + is the census cap.`
+          ? msg.pl_cmpm_note()
           : undefined
       }
       next={
         ask
           ? groups.map((g, i) => ({
-              label: `${cap((topic?.ask ?? ((n: string) => `is ${n} safe`))(shown[i]!))}?`,
+              label: (topic?.label ?? msg.pl_cmpm_is_safe)({ name: shown[i]! }),
               go: () => ask((topic?.ask ?? ((n: string) => `is ${n} safe`))(g.name)),
             }))
           : undefined
@@ -219,7 +221,7 @@ export function CompareMost({
               </span>
             ))}
           </div>
-          <ol {...stylex.props(s.rows)} aria-label="Side by side">
+          <ol {...stylex.props(s.rows)} aria-label={msg.pl_cmpm_label()}>
             {d.rent && d.rent.some((v) => v != null) ? (
               <li>
                 <button
@@ -229,18 +231,18 @@ export function CompareMost({
                   style={{ gridTemplateColumns: cols }}
                 >
                   <span {...stylex.props(s.who, st.span)}>
-                    <span {...stylex.props(s.name, s.strong)}>Median rent</span>
-                    <span {...stylex.props(s.sub)}>{d.rentPeriod ?? "latest"} · today's dollars</span>
+                    <span {...stylex.props(s.name, s.strong)}>{msg.pl_cmpm_median_rent()}</span>
+                    <span {...stylex.props(s.sub)}>{msg.pl_cmpm_today({ period: d.rentPeriod ?? msg.pl_cmpm_latest() })}</span>
                   </span>
                   {d.rent.map((v, i) => (
                     <span key={i} {...stylex.props(s.val, s.strong)}>
-                      {v == null ? "no estimate" : `${usd(v)}${d.capped[i] ? "+" : ""}`}
+                      {v == null ? msg.pl_ctrend_no_estimate() : `${usd(v)}${d.capped[i] ? "+" : ""}`}
                     </span>
                   ))}
                 </button>
                 {d.rent.some((v) => v == null) ? (
                   <p {...stylex.props(s.sub, st.note)}>
-                    No census median for {shown.filter((_, i) => d.rent![i] == null).join(" and ")}: too few sampled homes, or rents above its top bracket.
+                    {msg.pl_cmpm_no_median({ names: andList(shown.filter((_, i) => d.rent![i] == null)) })}
                   </p>
                 ) : null}
               </li>
@@ -258,12 +260,12 @@ export function CompareMost({
                 >
                   <span {...stylex.props(s.who, st.span)}>
                     <span {...stylex.props(s.name)}>{LAYER_INFO[x.ds as LayerId]?.name ?? x.ds}</span>
-                    <span {...stylex.props(s.sub)}>also differs · {Math.round(x.gap)} percentile points apart</span>
+                    <span {...stylex.props(s.sub)}>{msg.pl_cmpm_differs({ n: String(Math.round(x.gap)) })}</span>
                   </span>
                   {x.pcts.map((p, i) => (
                     <span key={i} {...stylex.props(st.v)}>
                       <span {...stylex.props(s.val, i === x.hi && s.strong)}>{count(d.counts[i]?.[x.ds] ?? 0)}</span>
-                      <span {...stylex.props(s.sub)}>{ord(p)}</span>
+                      <span {...stylex.props(s.sub)}>{msg.pl_cmpm_ord({ n: Math.round(p) })}</span>
                     </span>
                   ))}
                 </button>
@@ -294,7 +296,7 @@ function Fact({
         <span {...stylex.props(s.who, st.span)}>
           <span {...stylex.props(s.name)}>{cap(m0.words)}</span>
           <span {...stylex.props(s.sub)}>
-            per 1,000 {per} · typical {rate(m0.city)}
+            {(per === "homes" ? msg.pl_cmpm_per_homes : msg.pl_cmpm_per_residents)({ typical: rate(m0.city) })}
           </span>
         </span>
         {reads.map((m, i) => (
@@ -303,10 +305,10 @@ function Fact({
             <span {...stylex.props(s.sub)}>
               {m
                 ? m.side === "worse"
-                  ? "above typical"
+                  ? msg.pl_cmpm_above()
                   : m.side === "better"
-                    ? "below typical"
-                    : "near typical"
+                    ? msg.pl_cmpm_below()
+                    : msg.pl_cmpm_near()
                 : ""}
             </span>
           </span>

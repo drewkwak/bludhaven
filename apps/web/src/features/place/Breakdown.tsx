@@ -11,6 +11,7 @@ import { headlineCube, loadCube, loadIds, loadManifest, useAsync } from "../../l
 import type { EventFrame } from "../../lib/eventFrame";
 import type { Nav } from "../shell/Workspace";
 import { onActivate } from "../../lib/activate";
+import { m as msg } from "../../paraglide/messages.js";
 
 const MAX = 14;
 
@@ -45,12 +46,12 @@ export function Breakdown({ boot, ev, inside, place, search, nav }: {
   const max = Math.max(1, ...rows.map((r) => r.now ?? 0));
   const name = LAYER_INFO[ev.dataset]?.name ?? ev.dataset;
   // A name that already says how it splits ("311 service requests by type") isn't split "by kind" again.
-  const title = / by \w+$/.test(name) ? name : `${name} by kind`;
+  const title = / by \w+$/.test(name) ? name : msg.pl_breakdown_by_kind({ name });
   return (
     <div {...stylex.props(s.blk)}>
-      <h3 {...stylex.props(s.h3)}><span>{title}, {place === "the city" ? "citywide" : place}</span><span>{ev.year}</span></h3>
+      <h3 {...stylex.props(s.h3)}><span>{place === "the city" ? msg.pl_breakdown_heading_city({ title }) : msg.pl_breakdown_heading({ title, place })}</span><span>{ev.year}</span></h3>
       {st.loading && !st.data ? <div {...stylex.props(s.sk)} /> : null}
-      {st.data && !rows.length ? <p {...stylex.props(s.note)}>No breakdown here for {ev.year}.</p> : null}
+      {st.data && !rows.length ? <p {...stylex.props(s.note)}>{msg.pl_breakdown_none({ year: String(ev.year) })}</p> : null}
       <table {...stylex.props(s.table)}>
         <tbody>
           {rows.map((r) => (
@@ -64,7 +65,10 @@ export function Breakdown({ boot, ev, inside, place, search, nav }: {
           ))}
         </tbody>
       </table>
-      <p {...stylex.props(s.note)}>{search.cat ? "Tap it again to map every kind." : "Tap a kind to map only it."} The {Math.min(MAX, ev.categories.length)} largest kinds citywide, counted {inside ? `inside ${place}` : "across the city"}, change vs {ev.year - 1}.</p>
+      <p {...stylex.props(s.note)}>{search.cat ? msg.pl_breakdown_tap_again() : msg.pl_breakdown_tap()}{" "}
+        {inside
+          ? msg.pl_breakdown_note_inside({ n: String(Math.min(MAX, ev.categories.length)), place, prev: String(ev.year - 1) })
+          : msg.pl_breakdown_note_city({ n: String(Math.min(MAX, ev.categories.length)), prev: String(ev.year - 1) })}</p>
     </div>
   );
 }

@@ -3,26 +3,22 @@
 import { count } from "@bludhaven/schema/format";
 import { monthShort } from "./format";
 import type { NetworkRecord } from "./types";
+import { m } from "../../paraglide/messages.js";
 
 const per = (v: number) => (v >= 10 ? Math.round(v).toString() : String(Number(v.toFixed(1))));
 
+/** "Across this building and its 41 others" / "In this building": where the count is from, opening the sentence. */
+const whereWords = (lots: number) =>
+  lots > 1 ? m.bld_nr_where_others({ count: lots - 1, n: count(lots - 1) }) : m.bld_nr_where_here();
+
 /** "Across this building and its 41 others, HPD issued 3,210 housing-code violations from Dec 2023 to Nov 2026: 26 for every 100 homes, a higher rate than 81% of landlords with 50 or more homes." */
 export function networkRecordText(r: NetworkRecord): string {
-  const others = r.lots - 1;
-  const where =
-    others > 0
-      ? `Across this building and its ${count(others)} ${others === 1 ? "other" : "others"}`
-      : "In this building";
-  const when = `from ${monthShort(r.from)} to ${monthShort(r.to)}`;
-  if (r.violations === 0) return `${where}, HPD issued no housing-code violations ${when}.`;
-  const rate = r.homes > 0 ? `: ${per(r.per100)} for every 100 homes` : "";
-  const vs =
-    !r.ranked || r.pct == null || !rate
-      ? ""
-      : r.pct >= 50
-        ? `, a higher rate than ${r.pct}% of landlords with ${count(r.minHomes)} or more homes`
-        : `, a lower rate than ${100 - r.pct}% of landlords with ${count(r.minHomes)} or more homes`;
-  return `${where}, HPD issued ${count(r.violations)} housing-code ${r.violations === 1 ? "violation" : "violations"} ${when}${rate}${vs}.`;
+  const say = { where: whereWords(r.lots), from: monthShort(r.from), to: monthShort(r.to) };
+  if (r.violations === 0) return m.bld_nr_zero(say);
+  const all = { ...say, count: r.violations, n: count(r.violations), rate: per(r.per100), min: count(r.minHomes) };
+  if (!(r.homes > 0)) return m.bld_nr_base(all);
+  if (!r.ranked || r.pct == null) return m.bld_nr_rate(all);
+  return r.pct >= 50 ? m.bld_nr_higher({ ...all, pct: r.pct }) : m.bld_nr_lower({ ...all, pct: 100 - r.pct });
 }
 
 /** The network's size and worst building, for the report card's "Who's the landlord?" row. People's names are never shown. */
@@ -30,13 +26,20 @@ export function landlordSub(net: { n: number; units: number; orgs: number; recor
   const r = net.record;
   // Answer "is this landlord bad?" first, in one line, when the landlord is big enough to rank.
   const verdict = r && r.ranked && r.pct != null && r.homes > 0 && r.violations > 0
-    ? `${portfolioVerdict(r, net.n).head}: ${per(r.per100)} housing-code violations for every 100 homes in 3 years. `
-    : r && r.violations === 0 ? "No housing-code violations in 3 years. " : "";
-  const size = `${verdict}${count(net.n)} ${net.n === 1 ? "building" : "buildings"} and ${count(net.units)} homes${net.orgs > 1 ? ` under ${count(net.orgs)} owner names` : ""}.`;
+    ? m.bld_nr_verdict({ head: portfolioVerdict(r, net.n).head, rate: per(r.per100) })
+    : r && r.violations === 0 ? m.bld_nr_verdict_none() : null;
+  const sized = { count: net.n, n: count(net.n), homes: count(net.units), names: count(net.orgs) };
+  const size = net.orgs > 1 ? m.bld_nr_size_names(sized) : m.bld_nr_size(sized);
   const w = net.record?.worst;
-  if (!w) return size;
-  const what = `${count(w.violations)} HPD ${w.violations === 1 ? "violation" : "violations"} in 3 years for ${count(w.homes)} ${w.homes === 1 ? "home" : "homes"}`;
-  return w.bbl === bbl ? `${size} This is its worst building: ${what}.` : `${size} Its worst: ${address(w.address)}, ${what}.`;
+  const worst = !w
+    ? null
+    : (w.bbl === bbl ? m.bld_nr_worst_here : m.bld_nr_worst_at)({
+        count: w.violations,
+        n: count(w.violations),
+        homes: m.bld_nr_homes({ count: w.homes, n: count(w.homes) }),
+        address: w.bbl === bbl ? "" : address(w.address),
+      });
+  return [verdict, size, worst].filter(Boolean).join(" ");
 }
 
 /**
@@ -44,16 +47,19 @@ export function landlordSub(net: { n: number; units: number; orgs: number; recor
  * on a phone, then the numbers behind it. Ranked only against landlords of a comparable size.
  */
 export function portfolioVerdict(r: NetworkRecord, buildings: number): { head: string; body: string; bad: boolean | null } {
-  const when = `from ${monthShort(r.from)} to ${monthShort(r.to)}`;
-  const across = buildings > 1 ? ` across its ${count(buildings)} buildings` : "";
+  const across = buildings > 1;
+  const say = { from: monthShort(r.from), to: monthShort(r.to), b: count(buildings) };
   if (r.violations === 0)
-    return { head: "No housing-code violations", body: `HPD issued no housing-code violations${across} ${when}.`, bad: false };
-  const rate = r.homes > 0 ? `: ${per(r.per100)} for every 100 homes` : "";
-  const body = `HPD issued ${count(r.violations)} housing-code ${r.violations === 1 ? "violation" : "violations"}${across} ${when}${rate}.`;
-  if (!r.ranked || r.pct == null || !rate) return { head: "Its housing-code record", body, bad: null };
-  const size = `landlords with ${count(r.minHomes)} or more homes`;
-  if (r.pct >= 75) return { head: "Worse than most landlords", body: `${body} That rate is higher than ${r.pct}% of ${size}.`, bad: true };
-  if (r.pct >= 50) return { head: "A little worse than average", body: `${body} That rate is higher than ${r.pct}% of ${size}.`, bad: null };
-  if (r.pct > 25) return { head: "A little better than average", body: `${body} That rate is lower than ${100 - r.pct}% of ${size}.`, bad: null };
-  return { head: "Better than most landlords", body: `${body} That rate is lower than ${100 - r.pct}% of ${size}.`, bad: false };
+    return { head: m.bld_pv_none_head(), body: (across ? m.bld_pv_zero_across : m.bld_pv_zero)(say), bad: false };
+  const rated = r.homes > 0;
+  const all = { ...say, count: r.violations, n: count(r.violations), rate: per(r.per100) };
+  const body = (rated ? (across ? m.bld_pv_body_across_rate : m.bld_pv_body_rate) : across ? m.bld_pv_body_across : m.bld_pv_body)(all);
+  if (!r.ranked || r.pct == null || !rated) return { head: m.bld_pv_record_head(), body, bad: null };
+  const vs = { min: count(r.minHomes) };
+  const higher = `${body} ${m.bld_pv_higher({ ...vs, pct: r.pct })}`;
+  const lower = `${body} ${m.bld_pv_lower({ ...vs, pct: 100 - r.pct })}`;
+  if (r.pct >= 75) return { head: m.bld_pv_worse_head(), body: higher, bad: true };
+  if (r.pct >= 50) return { head: m.bld_pv_bit_worse_head(), body: higher, bad: null };
+  if (r.pct > 25) return { head: m.bld_pv_bit_better_head(), body: lower, bad: null };
+  return { head: m.bld_pv_better_head(), body: lower, bad: false };
 }

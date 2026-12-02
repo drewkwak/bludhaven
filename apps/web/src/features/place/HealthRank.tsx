@@ -14,10 +14,11 @@ import type { Nav } from "../shell/Workspace";
 import { Answer, num, Rail, s } from "./Answer";
 import { lowerName } from "../../lib/lowerName";
 import { useAnswerMap } from "../../lib/answerPaint";
+import { m as msg } from "../../paraglide/messages.js";
 
 const SHOWN = 12;
 const COLS = "20px minmax(0,1fr) 112px";
-const GEO_WORD = { CD: "community districts", UHF42: "health neighborhoods" } as const;
+const GEO_WORD = { CD: msg.pl_health_geo_cd, UHF42: msg.pl_health_geo_uhf } as const;
 
 export function HealthRank({ ind, measure, low = false, boot, nav, ask }: { ind: number; measure: number; low?: boolean; boot: Boot; nav: Nav; ask?: (q: string) => void }) {
   const d = useAsync(async () => {
@@ -37,7 +38,7 @@ export function HealthRank({ ind, measure, low = false, boot, nav, ask }: { ind:
     return { idx, indicator, meas, geo, ...l, city, siblings, scale: railScale(l.rows.map((r) => r.v)) };
   }, [ind, measure, low]).data;
   const name = (id: string) => (d ? (d.idx.names[d.geo]?.[id] ?? id).replace(/\s*\(CD\d+\)$/, "") : id);
-  const where = (id: string) => (d?.geo === "CD" ? `${["", "Manhattan", "Bronx", "Brooklyn", "Queens", "Staten Island"][Number(id[0])] ?? ""} district ${Number(id.slice(1))}` : "");
+  const where = (id: string) => (d?.geo === "CD" ? msg.pl_health_district({ boro: ["", "Manhattan", "Bronx", "Brooklyn", "Queens", "Staten Island"][Number(id[0])] ?? "", n: String(Number(id.slice(1))) }) : "");
   // "Percent" in the type or the display ("percent of land area") reads as a percent, not a rate.
   const unit = /percent/i.test(`${d?.meas.type ?? ""} ${d?.meas.display ?? ""}`) ? "%" : d?.meas.display ? ` ${d.meas.display}` : "";
   const deg = /degrees fahrenheit/i.test(d?.meas.type ?? "");
@@ -58,8 +59,8 @@ export function HealthRank({ ind, measure, low = false, boot, nav, ask }: { ind:
     const values = Object.fromEntries(pairs.flatMap(([place, g]) => (by.has(g) ? [[place, by.get(g)!]] : [])));
     return Object.keys(values).length ? {
       kind: "areas" as const, level: d.geo === "CD" ? "nta" as const : "zip" as const, values, digits: 1, title: d.indicator.name.split(" (")[0]!,
-      unit: `${d.meas.display || d.meas.type}, ${d.period}, each ${d.geo === "CD" ? "neighborhood" : "ZIP code"} shows its ${d.geo === "CD" ? "community district" : "health neighborhood"}'s value`,
-      high: low ? "worse" : "higher", low: "lower",
+      unit: d.geo === "CD" ? msg.pl_health_map_unit_cd({ measure: d.meas.display || d.meas.type, period: d.period }) : msg.pl_health_map_unit_uhf({ measure: d.meas.display || d.meas.type, period: d.period }),
+      high: low ? msg.pl_map_worse() : msg.pl_map_higher(), low: msg.pl_map_lower(),
     } : null;
   })() : null, [d, low]);
   const shown = d?.rows.slice(0, SHOWN) ?? [];
@@ -67,21 +68,33 @@ export function HealthRank({ ind, measure, low = false, boot, nav, ask }: { ind:
   const what = d ? lowerName(d.indicator.name.replace(/\s*\(([^)]+)\)/, " among $1")) : "";
   const times = top && d?.city ? top.v / d.city : undefined;
   const tied = top && d ? d.rows.filter((r) => r.v === top.v).length : 0;
-  const hi = low ? "lowest" : "highest";
   return (
     <Answer
-      label={d?.indicator.name ?? "Health by neighborhood"}
-      kick={`Rank · ${d ? `${d.meas.type.toLowerCase()}${unit === "%" ? "" : unit}` : "health"} · ${d ? GEO_WORD[d.geo] : "districts"}${d ? ` · ${d.period}` : ""}`}
-      headline={top && d ? (
-        tied > 1 ? <>{tied} {GEO_WORD[d.geo]} tie for the {hi} {lowerName(d.indicator.name)} at {fmt(top.v)}{unit === "%" ? "" : unit}, {name(top.id)} among them{d.city != null ? `; across the city it is ${fmt(d.city)}` : ""}.</>
-        : level ? <>{name(top.id)} ranks {hi} on {lowerName(d.indicator.name)}: {fmt(top.v)}{d.city != null ? `, against ${fmt(d.city)} across the city` : ""}.</>
-        : <>{name(top.id)} has the city's {hi} rate of {what}: {fmt(top.v)}{unit}{d.city != null ? `, against ${fmt(d.city)} across the city${times && times >= 1.5 ? ` (${times.toFixed(1)}×)` : ""}` : ""}.</>
-      ) : "Health by neighborhood"}
-      lede={d === undefined ? "Reading the Health Department's data…" : d === null ? "This indicator isn't published by place yet."
-        : <>{d.indicator.about ? `${d.indicator.about} ` : ""}{d.meas.type}{unit && unit !== "%" ? unit : ""}, {d.period}, for {d.rows.length} {GEO_WORD[d.geo]}, {hi} first.{/age-adjusted/i.test(d.meas.type) ? " Age-adjusted, so places with older or younger residents compare fairly." : ""} Each rail is every district: the notch is the median.</>}
-      note={d ? <>From the Health Department's Environment and Health Data Portal{d.meas.geos.includes("CD") ? "" : "; UHF neighborhoods are groups of ZIP codes the Health Department reports by"}.</> : undefined}
+      label={d?.indicator.name ?? msg.pl_health_label()}
+      kick={d ? msg.pl_health_kick({ measure: `${d.meas.type.toLowerCase()}${unit === "%" ? "" : unit}`, geo: GEO_WORD[d.geo](), period: d.period }) : msg.pl_health_kick_loading()}
+      headline={top && d ? (() => {
+        const city = d.city != null ? fmt(d.city) : undefined;
+        if (tied > 1) {
+          const v = { n: String(tied), geo: GEO_WORD[d.geo](), name: lowerName(d.indicator.name), value: `${fmt(top.v)}${unit === "%" ? "" : unit}`, top: name(top.id), city: city ?? "" };
+          return low ? (city ? msg.pl_health_tied_low_city(v) : msg.pl_health_tied_low(v)) : city ? msg.pl_health_tied_high_city(v) : msg.pl_health_tied_high(v);
+        }
+        if (level) {
+          const v = { top: name(top.id), name: lowerName(d.indicator.name), value: fmt(top.v), city: city ?? "" };
+          return low ? (city ? msg.pl_health_level_low_city(v) : msg.pl_health_level_low(v)) : city ? msg.pl_health_level_high_city(v) : msg.pl_health_level_high(v);
+        }
+        const v = { top: name(top.id), what, value: `${fmt(top.v)}${unit}`, city: city ?? "", times: city && times && times >= 1.5 ? ` (${times.toFixed(1)}×)` : "" };
+        return low ? (city ? msg.pl_health_rate_low_city(v) : msg.pl_health_rate_low(v)) : city ? msg.pl_health_rate_high_city(v) : msg.pl_health_rate_high(v);
+      })() : msg.pl_health_label()}
+      lede={d === undefined ? msg.pl_health_loading() : d === null ? msg.pl_health_missing()
+        : [
+          d.indicator.about ?? "",
+          (low ? msg.pl_health_lede_low : msg.pl_health_lede_high)({ measure: `${d.meas.type}${unit && unit !== "%" ? unit : ""}`, period: d.period, n: String(d.rows.length), geo: GEO_WORD[d.geo]() }),
+          /age-adjusted/i.test(d.meas.type) ? msg.pl_health_age_adjusted() : "",
+          msg.pl_rail_note(),
+        ].filter(Boolean).join(" ")}
+      note={d ? (d.meas.geos.includes("CD") ? msg.pl_health_note() : msg.pl_health_note_uhf()) : undefined}
       next={top && d && ask ? [
-        { label: `Map ${name(top.id)}`, go: () => go(top.id) },
+        { label: msg.pl_next_map({ name: name(top.id) }), go: () => go(top.id) },
         ...d.siblings.map((x) => ({ label: x.name, go: () => ask(`${x.name} by neighborhood`) })),
       ] : undefined}
     >
@@ -93,7 +106,7 @@ export function HealthRank({ ind, measure, low = false, boot, nav, ask }: { ind:
                 <span {...stylex.props(s.n)}>{i + 1}</span>
                 <span {...stylex.props(s.who)}>
                   <span {...stylex.props(s.name, i === 0 && s.strong)}>{name(r.id)}</span>
-                  <span {...stylex.props(s.sub)}>{[where(r.id), r.prev != null ? `${r.v > r.prev ? "up" : r.v < r.prev ? "down" : "level"} from ${fmt(r.prev)}` : null].filter(Boolean).join(" · ")}</span>
+                  <span {...stylex.props(s.sub)}>{[where(r.id), r.prev != null ? (r.v > r.prev ? msg.pl_health_up_from : r.v < r.prev ? msg.pl_health_down_from : msg.pl_health_level_from)({ prev: fmt(r.prev) }) : null].filter(Boolean).join(" · ")}</span>
                 </span>
                 <span {...stylex.props(s.cell)}>
                   <span {...stylex.props(s.val, i === 0 && s.strong)}>{fmt(r.v)}</span>

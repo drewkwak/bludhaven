@@ -17,7 +17,10 @@ import { Spark } from "./Spark";
 import { laneHref } from "../dossier/links";
 import { lowerName } from "../../lib/lowerName";
 import { useLotRing } from "./lotRing";
-import { localHref } from "../../lib/i18n";
+import { intlLocale, localHref } from "../../lib/i18n";
+import { m as msg } from "../../paraglide/messages.js";
+import { Rich } from "../../lib/rich";
+import type { ReactNode } from "react";
 
 const YEARS = 10;
 const COLS = "minmax(0,1fr) 64px 64px";
@@ -25,14 +28,14 @@ const COLS = "minmax(0,1fr) 64px 64px";
 const COLS_ALONE = "minmax(0,1fr) 64px";
 const st = stylex.create({ end: { textAlign: "end" } });
 const per100 = (n: number, u: number) => (n * 100) / u;
-const rate = (v: number) => (v === 0 ? "0" : v < 1 ? v.toFixed(2) : v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString("en-US"));
+const rate = (v: number) => (v === 0 ? "0" : v < 1 ? v.toFixed(2) : v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString(intlLocale()));
 
 export function LotLane({ bbl, lane, q = "", boot, ask }: { bbl: string; lane: string; q?: string; boot: Boot; ask?: (q: string) => void }) {
-  const lanes = BUILDING_LANES.find((l) => l.key === lane) ?? { key: lane, label: "Records", group: "", source: "the city" };
+  const lanes = BUILDING_LANES.find((l) => l.key === lane) ?? { key: lane, label: msg.pl_lane_records(), group: "", source: msg.pl_lane_source_city() };
   // Bedbugs count the apartments owners reported infested, as the building verdict does: a filing is
   // a yearly report made whether or not any were found, so a count of filings reads as infestations.
   const units = lane === "bedbug";
-  const meta = units ? { ...lanes, label: "Apartments reported with bedbugs" } : lanes;
+  const meta = units ? { ...lanes, label: msg.pl_lane_bedbug_units() } : lanes;
   const series = units ? "bedbug.units" : lane;
   const d = useAsync(async () => {
     const m = await loadManifest(boot.root, boot.datasets, "buildings");
@@ -48,42 +51,61 @@ export function LotLane({ bbl, lane, q = "", boot, ask }: { bbl: string; lane: s
   const what = lowerName(meta.label);
   // The building as asked ("1 Stuyvesant Oval"), not the tax lot's first address ("240 1st Avenue").
   const typed = addressesIn(q, 1)[0] ?? namedBuilding(q);
-  const here = typed ? addressWords(typed) : d?.a ? titleCase(d.a) : `lot ${formatBbl(bbl)}`;
+  const here = typed ? addressWords(typed) : d?.a ? titleCase(d.a) : msg.pl_lot({ bbl: formatBbl(bbl) });
   useLotRing(boot, bbl, d !== undefined ? `${meta.label}: ${here}` : undefined);
   const homes = d?.units && d.units > 0 ? d.units : undefined;
   const mine = d && homes ? per100(d.total, homes) : undefined;
   // A lot alone on its tax block (a whole development, a tower) has no block to set it against.
   const alone = !!d && (d.blockLots === 0 || d.blockUnits === 0);
   const theirs = d && !alone ? per100(d.block.reduce((a, b) => a + b, 0), d.blockUnits) : undefined;
-  const than = mine != null && theirs != null ? (theirs === 0 ? (mine > 0 ? "where the rest of the block has none" : "") : mine > theirs * 1.5 ? `, ${rate(mine / theirs)} times the rest of the block per home` : mine < theirs / 1.5 ? `, fewer per home than the rest of the block` : `, about the rest of the block's rate per home`) : "";
+  // How this building's rate sits against the rest of the block, when both are known.
+  const than = mine != null && theirs != null ? (theirs === 0 ? (mine > 0 ? "none" : "") : mine > theirs * 1.5 ? "times" : mine < theirs / 1.5 ? "fewer" : "about") : "";
   const first = d?.years[0];
+  const total = (): string => {
+    const v = { n: count(d!.total), what, here, first: String(first), month: monthName(d!.last) };
+    if (mine == null) return msg.pl_lane_total(v);
+    const w = { ...v, rate: rate(mine) };
+    if (than === "none") return msg.pl_lane_total_block_none(w);
+    if (than === "times") return msg.pl_lane_total_times({ ...w, times: rate(mine / theirs!) });
+    if (than === "fewer") return msg.pl_lane_total_fewer(w);
+    if (than === "about") return msg.pl_lane_total_about(w);
+    return msg.pl_lane_total_rate(w);
+  };
+  const records = meta.group === "Housing code" ? msg.pl_lane_records_hpd() : msg.pl_lane_records_city();
   return (
     <Answer
       label={meta.label}
-      kick={`Records · ${what} · ${d ? `${first}–${d.years[d.years.length - 1]}` : "this building"}`}
+      kick={d ? msg.pl_lane_kick_years({ what, first: String(first), last: String(d.years[d.years.length - 1]) }) : msg.pl_lane_kick({ what })}
       headline={d ? (
-        d.total ? <>{count(d.total)} {what} at {here} since {first}{mine != null ? `, ${rate(mine)} per 100 homes` : ""}{than ? `${than.startsWith(",") ? "" : ", "}${than}` : ""}; the latest in {monthName(d.last)}.</>
-        : <>No {what} at {here} since {first}{theirs ? `; the rest of the block had ${rate(theirs)} per 100 homes` : ""}.</>
-      ) : `${meta.label} at ${here}`}
-      lede={d === undefined ? "Reading the building's records…" : d === null ? "The building records for this block aren't published yet."
-        : <>Each year's {what} on the lot from {first}, from {meta.group === "Housing code" ? "HPD" : "the city's"} records (source {meta.source}){alone ? <>. No other building with homes shares its tax block, so there is no block to compare it with{homes ? `; it has ${count(homes)} homes` : ""}.</> : <>, against the other {count(d.blockLots)} buildings with homes on the tax block ({count(d.blockUnits)} homes){homes ? `; this one has ${count(homes)}` : ""}. Per 100 homes.</>}</>}
-      note={d ? `Records, not verified events.${lane === "evict" ? " Evictions: marshal-executed, from 2017." : ""}${units ? " From the owner's yearly bedbug report for each building on the lot, which counts the apartments found with bedbugs." : ""}` : undefined}
-      next={ask ? [{ label: "Is this a good building to rent in?", go: () => ask("is this a good building to rent in") }, { label: "Does this landlord have a lot of violations?", go: () => ask("does this landlord have a lot of violations") }] : undefined}
+        d.total ? total()
+        : theirs ? msg.pl_lane_none_block({ what, here, first: String(first), rate: rate(theirs) }) : msg.pl_lane_none({ what, here, first: String(first) })
+      ) : msg.pl_lane_at({ label: meta.label, here })}
+      lede={d === undefined ? msg.pl_lane_loading() : d === null ? msg.pl_block_missing()
+        : alone
+          ? homes ? msg.pl_lane_lede_alone_homes({ what, first: String(first), records, source: meta.source, homes: count(homes) }) : msg.pl_lane_lede_alone({ what, first: String(first), records, source: meta.source })
+          : homes ? msg.pl_lane_lede_block_homes({ what, first: String(first), records, source: meta.source, lots: count(d.blockLots), units: count(d.blockUnits), homes: count(homes) })
+          : msg.pl_lane_lede_block({ what, first: String(first), records, source: meta.source, lots: count(d.blockLots), units: count(d.blockUnits) })}
+      note={d ? [msg.pl_lane_note(), lane === "evict" ? msg.pl_lane_note_evict() : "", units ? msg.pl_lane_note_bedbug() : ""].filter(Boolean).join(" ") : undefined}
+      next={ask ? [{ label: msg.pl_next_good_building(), go: () => ask("is this a good building to rent in") }, { label: msg.pl_next_landlord_violations(), go: () => ask("does this landlord have a lot of violations") }] : undefined}
     >
       {d ? (
         <>
-          {homes && d.total ? <p {...stylex.props(s.big)}><span {...stylex.props(s.bigV)}>{rate(mine!)}</span> per 100 homes{theirs != null ? ` · rest of the block ${rate(theirs)}` : ""}</p> : null}
+          {homes && d.total ? <p {...stylex.props(s.big)}>{theirs != null
+            ? <Rich parts={(msg.pl_lane_big_block).parts({ rate: rate(mine!), block: rate(theirs) })} tags={BIG} />
+            : <Rich parts={(msg.pl_lane_big).parts({ rate: rate(mine!) })} tags={BIG} />}</p> : null}
           <a href={localHref(laneHref(bbl, lane))} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
-            <span {...stylex.props(s.who)}><span {...stylex.props(s.name, s.strong)}>By year</span><span {...stylex.props(s.sub)}>open its records</span></span>
+            <span {...stylex.props(s.who)}><span {...stylex.props(s.name, s.strong)}>{msg.pl_lane_by_year()}</span><span {...stylex.props(s.sub)}>{msg.pl_lane_open_records()}</span></span>
             <Spark values={d.here} typical={homes && d.blockUnits ? d.block.map((v) => (v * homes) / d.blockUnits) : undefined} w={56} />
-            <span {...stylex.props(s.cell)}><span {...stylex.props(s.val, s.strong)}>{count(d.total)}</span><span {...stylex.props(s.sub, st.end)}>in all</span></span>
+            <span {...stylex.props(s.cell)}><span {...stylex.props(s.val, s.strong)}>{count(d.total)}</span><span {...stylex.props(s.sub, st.end)}>{msg.pl_lane_in_all()}</span></span>
           </a>
-          <div {...stylex.props(s.head)} aria-hidden="true" style={{ gridTemplateColumns: alone ? COLS_ALONE : COLS }}><span /><span {...stylex.props(s.hcol)}>Here</span>{alone ? null : <span {...stylex.props(s.hcol)}>Block</span>}</div>
+          <div {...stylex.props(s.head)} aria-hidden="true" style={{ gridTemplateColumns: alone ? COLS_ALONE : COLS }}><span /><span {...stylex.props(s.hcol)}>{msg.pl_col_here()}</span>{alone ? null : <span {...stylex.props(s.hcol)}>{msg.pl_col_block()}</span>}</div>
           <ol {...stylex.props(s.rows)}>
             {d.years.map((y, i) => ({ y, n: d.here[i]!, b: d.block[i]!, none: d.filed?.[i] === 0 })).filter((r, i, all) => all.slice(0, i + 1).some((x) => x.n > 0 || x.b > 0)).reverse().map((r) => (
               <li key={r.y}>
                 <span {...stylex.props(s.row)} style={{ gridTemplateColumns: alone ? COLS_ALONE : COLS }}>
-                  <span {...stylex.props(s.who)}><span {...stylex.props(s.name, r.n > 0 && s.strong)}>{r.y}</span><span {...stylex.props(s.sub)}>{r.none ? "No report filed" : `${count(r.n)} here`}{alone ? "" : ` · ${count(r.b)} block`}</span></span>
+                  <span {...stylex.props(s.who)}><span {...stylex.props(s.name, r.n > 0 && s.strong)}>{r.y}</span><span {...stylex.props(s.sub)}>{alone
+                    ? r.none ? msg.pl_lane_row_none() : msg.pl_lane_row_here({ n: count(r.n) })
+                    : r.none ? msg.pl_lane_row_none_block({ b: count(r.b) }) : msg.pl_lane_row_here_block({ n: count(r.n), b: count(r.b) })}</span></span>
                   <span {...stylex.props(s.cell)}><span {...stylex.props(s.val, r.n > 0 && s.strong)}>{r.none ? "–" : homes ? rate(per100(r.n, homes)) : "–"}</span></span>
                   {alone ? null : <span {...stylex.props(s.cell)}><span {...stylex.props(s.val)}>{d.blockUnits ? rate(per100(r.b, d.blockUnits)) : "–"}</span></span>}
                 </span>
@@ -95,3 +117,6 @@ export function LotLane({ bbl, lane, q = "", boot, ask }: { bbl: string; lane: s
     </Answer>
   );
 }
+
+// The big figure inside a message ({#big}…{/big}).
+const BIG = { big: (c: ReactNode) => <span {...stylex.props(s.bigV)}>{c}</span> };
