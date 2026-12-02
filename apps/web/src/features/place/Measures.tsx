@@ -35,6 +35,8 @@ import { parseFocus, tractsIn } from "../../lib/stats";
 import type { Nav } from "../shell/Workspace";
 import { Answer, s as as } from "./Answer";
 import { People } from "./People";
+import { intlLocale } from "../../lib/i18n";
+import { m as msg } from "../../paraglide/messages.js";
 
 const P = palettes.dark;
 /** One color per measure, from the palette's own hues; every line is also labeled by name and number. */
@@ -73,7 +75,7 @@ function useMeasures(boot: Boot, places: Places | undefined, focusId: string | u
     tracts.length,
   ]).data;
   const series = data?.map((m, i) => (m ? { m, i } : null)).filter((x): x is { m: MeasureSeries; i: number } => !!x);
-  const name = focus?.name.replace(/\s*\(.*\)$/, "") ?? "this place";
+  const name = focus?.name.replace(/\s*\(.*\)$/, "") ?? msg.pl2_this_place();
   return { refs, focus, name, tracts, series, missing: data ? refs.filter((_, i) => !data[i]) : [], shapes, loading: focusId ? !places || (!!focus && !data) : false };
 }
 
@@ -128,7 +130,7 @@ function SmallMap({
       <svg
         viewBox={`0 0 ${shapes.w} ${shapes.h}`}
         role="img"
-        aria-label={`${m.def.label} by census tract, brighter is more`}
+        aria-label={msg.pl2_ms_map_aria({ label: m.def.label })}
         {...stylex.props(s.svg)}
         onMouseLeave={() => setHot(null)}
       >
@@ -150,7 +152,7 @@ function SmallMap({
             onMouseEnter={() => setHot(p.id)}
             onClick={() => setHot(p.id)}
           >
-            <title>{`${tractName(p.id)}: ${by.get(p.id)?.rate != null ? `${rateText(by.get(p.id)!.rate!)} per 1,000 ${m.def.per} a year` : "too few homes to say"}`}</title>
+            <title>{by.get(p.id)?.rate != null ? msg.pl2_ms_tract_rate({ tract: tractName(p.id), rate: rateText(by.get(p.id)!.rate!), per: m.def.per }) : msg.pl2_ms_tract_few({ tract: tractName(p.id) })}</title>
           </path>
         ))}
         {hot
@@ -174,8 +176,7 @@ function SmallMap({
             don't compare with each other, but "2× the city" does (QA-98). */}
         {h ? (
           <span>
-            <b {...stylex.props(s.big)}>{h.rate != null ? vsCity(h.rate, cityRate) || rateText(h.rate) : "–"}</b> in{" "}
-            {tractName(h.id)}
+            {(([x, y]) => <>{x}<b {...stylex.props(s.big)}>{h.rate != null ? vsCity(h.rate, cityRate) || rateText(h.rate) : "–"}</b>{y}</>)(msg.pl2_ms_in_tract({ value: MARK, tract: tractName(h.id) }).split(MARK))}
           </span>
         ) : (
           <span>
@@ -183,12 +184,17 @@ function SmallMap({
           </span>
         )}
         <span {...stylex.props(s.dim)}>
-          {rateText(h?.rate ?? hereRate)} per 1,000 {m.def.per} a year; city {rateText(cityRate)}
+          {msg.pl2_ms_rate_city({ rate: rateText(h?.rate ?? hereRate), per: m.def.per, city: rateText(cityRate) })}
         </span>
       </div>
     </figure>
   );
 }
+
+/** Stands in for the bold figure, so its sentence stays one message and splits around it. */
+const MARK = "\u0001";
+/** "a, b and c" in the page's language. */
+const and = (xs: string[]) => new Intl.ListFormat(intlLocale(), { type: "conjunction" }).format(xs);
 
 /** A line's end label: the measure's name, cut at a word near 20 characters. */
 const short = (x: string) => (x.length <= 22 ? x : `${x.slice(0, x.lastIndexOf(" ", 21))}…`);
@@ -221,15 +227,15 @@ function Lines({ series, name }: { series: { m: MeasureSeries; i: number }[]; na
     return j ? [{ l, j, i: ix.years.indexOf(j.to) }] : [];
   });
   return (
-    <section aria-label={`How each measure moved in ${name}`} {...stylex.props(s.lines)}>
+    <section aria-label={msg.pl2_ms_moved_aria({ name })} {...stylex.props(s.lines)}>
       <div {...stylex.props(s.linesHead)}>
-        <span {...stylex.props(s.mapName)}>Over time in {name}</span>
-        <span {...stylex.props(s.dim)}>Each line starts at 100 in its first year: 200 means twice as many.</span>
+        <span {...stylex.props(s.mapName)}>{msg.pl2_ms_over_time({ name })}</span>
+        <span {...stylex.props(s.dim)}>{msg.pl2_ms_index()}</span>
       </div>
       <svg
         viewBox={`0 0 ${W} ${H}`}
         role="img"
-        aria-label={`Lines over time: ${said.join("; ")}`}
+        aria-label={msg.pl2_ms_lines_aria({ said: said.join("; ") })}
         {...stylex.props(s.svg)}
       >
         {grid.map((g) => (
@@ -292,16 +298,18 @@ function Lines({ series, name }: { series: { m: MeasureSeries; i: number }[]; na
         })}
       </svg>
       <p {...stylex.props(s.say)}>
-        {said.map((x, i) => `${x[0]!.toUpperCase()}${x.slice(1)} since ${ix.lines[i]!.base}.`).join(" ")}
-        {thin.length ? ` ${thin.map((x) => x.m.def.label).join(" and ")}: too few to draw a line.` : ""}
+        {[
+          ...said.map((x, i) => msg.pl2_ms_since({ moved: `${x[0]!.toUpperCase()}${x.slice(1)}`, year: String(ix.lines[i]!.base) })),
+          ...(thin.length ? [msg.pl2_ms_thin({ list: and(thin.map((x) => x.m.def.label)) })] : []),
+        ].join(" ")}
       </p>
       {jumps.map(({ l, j }) => (
         <p key={l.def.label} {...stylex.props(s.say)}>
-          {l.def.label} more than doubled from {j.from} to {j.to} (circled); likely a recording change.
+          {msg.pl2_ms_jump({ label: l.def.label, from: String(j.from), to: String(j.to) })}
         </p>
       ))}
       <p {...stylex.props(s.dim)}>
-        Shared timing, not cause.
+        {msg.pl2_ms_not_cause()}
       </p>
     </section>
   );
@@ -321,12 +329,12 @@ export function MeasureStage({
 }) {
   const v = useMeasures(boot, places, focusId, refs);
   const [hot, setHot] = useState<string | null>(null);
-  const tractName = (id: string) => places?.tract[id]?.[0].replace("Census tract", "Tract") ?? id;
+  const tractName = (id: string) => places?.tract[id]?.[0].replace("Census tract", msg.pl2_tract_word()) ?? id;
   return (
-    <div {...stylex.props(s.stage)} aria-label={`${refs.length} measures in ${v.name}`}>
+    <div {...stylex.props(s.stage)} aria-label={msg.pl2_ms_stage_aria({ c: refs.length, n: String(refs.length), name: v.name })}>
       {v.loading || !v.shapes ? (
         <p {...stylex.props(s.dim)}>
-          {v.loading ? "Reading each measure's tracts…" : v.focus ? "Drawing the tracts…" : "Pick a place to line these up in: type a neighborhood above."}
+          {v.loading ? msg.pl2_ms_reading() : v.focus ? msg.pl2_ms_drawing() : msg.pl2_ms_pick()}
         </p>
       ) : (
         <div {...stylex.props(s.maps, (v.series?.length ?? 0) >= 4 && s.maps4)}>
@@ -345,7 +353,7 @@ export function MeasureStage({
       )}
       {v.series?.length ? (
         <p {...stylex.props(s.dim)}>
-          Each map on its own scale, per 1,000, {v.series[0]!.m.from}–{v.series[0]!.m.to}. Brighter is more.
+          {msg.pl2_ms_scale({ from: String(v.series[0]!.m.from), to: String(v.series[0]!.m.to) })}
         </p>
       ) : null}
       {v.series ? <Lines series={v.series} name={v.name} /> : null}
@@ -365,7 +373,7 @@ function PairDots({ p, i, j }: { p: Pair; i: number; j: number }) {
     <svg
       viewBox={`0 0 ${W} ${H}`}
       role="img"
-      aria-label={`${p.n} tracts: ${p.a.def.label} across, ${p.b.def.label} up`}
+      aria-label={msg.pl2_ms_dots_aria({ n: String(p.n), a: p.a.def.label, b: p.b.def.label })}
       {...stylex.props(s.svg)}
     >
       <path d={`M${L} 4V${H - B}H${W - 4}`} fill="none" stroke={P.chart.rule2} />
@@ -389,11 +397,11 @@ const lowerFirst = (x: string) => (/^[A-Z][a-z]/.test(x) ? x[0]!.toLowerCase() +
 
 /** The place's rate against the city's over the span, in words (lib/measures vsCity). */
 function againstCity(m: Pick<MeasureSeries, "here" | "city" | "few" | "years" | "from">): string {
-  if (m.few) return "too few to compare";
+  if (m.few) return msg.pl2_ms_few();
   // The same three years as the maps and the lede, not every year since the data starts.
   let h = 0, c = 0;
   m.here.forEach((x, i) => { const y = m.city[i]; if (x != null && y != null && m.years[i]! >= m.from) { h += x; c += y; } });
-  return vsCity(h, c) || "with no city rate to compare";
+  return vsCity(h, c) || msg.pl2_ms_no_city();
 }
 
 export function MeasurePanel({
@@ -444,27 +452,40 @@ export function MeasurePanel({
   const maybeN = pairs.filter((p) => p.kind === "maybe").length;
   return (
     <Answer
-      label={`Measures in ${v.name}`}
-      kick={`${refs.length} measures · ${v.name}`}
+      label={msg.pl2_ms_label({ name: v.name })}
+      kick={msg.pl2_ms_kick({ c: refs.length, n: String(refs.length), name: v.name })}
       headline={
         // What was asked first: how the place does on each measure against the city (QA-169). Whether
         // they turn up in the same tracts comes below, under its own heading.
         !v.focus && !v.loading
-          ? "Pick a place to line these up in: type a neighborhood above."
+          ? msg.pl2_ms_pick()
           : !v.series
-          ? `Lining up ${refs.length} measures in ${v.name}…`
+          ? msg.pl2_ms_lining({ c: refs.length, n: String(refs.length), name: v.name })
           : v.series.length
-            ? `${v.name} against the city: ${v.series.map((x) => `${lowerFirst(x.m.def.label)} ${againstCity(x.m)}`).join("; ")}`
+            ? msg.pl2_ms_against({ name: v.name, items: v.series.map((x) => msg.pl2_ms_item({ label: lowerFirst(x.m.def.label), verdict: againstCity(x.m) })).join("; ") })
             : v.name
       }
-      lede={`Per 1,000 homes or residents over the last three full years.${pairs.length ? ` ${pairs.length === 1 ? pairs[0]!.tag : linkN ? `${linkN} of ${pairs.length} pairs often turn up in the same tracts` : maybeN ? `${maybeN} of ${pairs.length} pairs maybe turn up in the same tracts, none clearly` : "No pair clearly turns up in the same tracts"}; showing up together is not one causing the other.` : ""}`}
+      lede={[
+        msg.pl2_ms_lede(),
+        ...(pairs.length
+          ? [
+              pairs.length === 1
+                ? msg.pl2_ms_pairs_one({ tag: pairs[0]!.tag })
+                : linkN
+                  ? msg.pl2_ms_pairs_link({ n: String(linkN), total: String(pairs.length) })
+                  : maybeN
+                    ? msg.pl2_ms_pairs_maybe({ n: String(maybeN), total: String(pairs.length) })
+                    : msg.pl2_ms_pairs_none(),
+            ]
+          : []),
+      ].join(" ")}
       note={
         v.missing.length
-          ? `${v.missing.map((m) => defOf(m, pick).label).join(" and ")} ${v.missing.length === 1 ? "isn't" : "aren't"} counted by census tract, so ${v.missing.length === 1 ? "it is" : "they are"} left out.`
+          ? msg.pl2_ms_missing({ c: v.missing.length, list: and(v.missing.map((m) => defOf(m, pick).label)) })
           : undefined
       }
     >
-      <ol {...stylex.props(s.list)} aria-label="Measures">
+      <ol {...stylex.props(s.list)} aria-label={msg.pl2_ms_measures()}>
         {refs.map((r, i) => (
           <li key={refKey(r)} {...stylex.props(s.item)}>
             <span {...stylex.props(s.badge)} style={{ borderColor: SERIES[i] }}>
@@ -473,7 +494,7 @@ export function MeasurePanel({
             <span {...stylex.props(s.itemName)}>{defOf(r, pick).label}</span>
             <button
               type="button"
-              aria-label={`Remove ${defOf(r, pick).label}`}
+              aria-label={msg.pl2_ms_remove({ label: defOf(r, pick).label })}
               onClick={() => set(refs.filter((_, k) => k !== i))}
               {...stylex.props(s.x)}
             >
@@ -488,10 +509,10 @@ export function MeasurePanel({
             <span aria-hidden="true" {...stylex.props(s.plus)}>
               +
             </span>{" "}
-            Add a measure
+            {msg.pl2_ms_add()}
           </button>
           {adding ? (
-            <div role="group" aria-label="Measures to add" {...stylex.props(as.next)}>
+            <div role="group" aria-label={msg.pl2_ms_to_add()} {...stylex.props(as.next)}>
               {pick
                 .filter((m) => !keys.has(refKey(m.ref)))
                 .map((m) => (
@@ -511,11 +532,11 @@ export function MeasurePanel({
           ) : null}
         </div>
       ) : null}
-      {pairs.length ? <h3 {...stylex.props(s.h3)}>Do they turn up in the same tracts?</h3> : null}
+      {pairs.length ? <h3 {...stylex.props(s.h3)}>{msg.pl2_ms_same_tracts()}</h3> : null}
       {pairs.map((p, k) => (
         <div key={k} {...stylex.props(s.card)}>
           <span {...stylex.props(s.pairName)}>
-            {idx(p.a) + 1} and {idx(p.b) + 1}: {p.a.def.label} and {lower(p.b.def.label)}
+            {msg.pl2_ms_pair({ i: String(idx(p.a) + 1), j: String(idx(p.b) + 1), a: p.a.def.label, b: lower(p.b.def.label) })}
           </span>
           <span {...stylex.props(s.tag, p.kind === "few" && s.tagFew, p.kind === "link" && s.tagLink)}>{p.tag}</span>
           <p {...stylex.props(s.words)}>{p.words}</p>
@@ -527,7 +548,7 @@ export function MeasurePanel({
                 onClick={() => setOpen(open === k ? null : k)}
                 {...stylex.props(s.more)}
               >
-                {open === k ? "Hide the tracts" : `See the ${p.n} tracts`}
+                {open === k ? msg.pl2_ms_hide() : msg.pl2_ms_see({ n: String(p.n) })}
               </button>
               {open === k ? <PairDots p={p} i={idx(p.a)} j={idx(p.b)} /> : null}
             </>

@@ -10,15 +10,18 @@ import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, useAsync, type Places } from "../../lib/data";
 import { placementWords } from "../../lib/placement";
 import { lastFullYear } from "../../lib/nightNoise";
-import { placeTrend, verdict } from "../../lib/placeTrend";
+import { placeTrend, type Step } from "../../lib/placeTrend";
 import type { Nav } from "../shell/Workspace";
 import { Answer, s } from "./Answer";
 import { Spark } from "./Spark";
+import { m as msg } from "../../paraglide/messages.js";
 
 export type TrendLevel = "tract" | "nta" | "zip";
 const COLS = "48px minmax(0,1fr) 72px 56px";
 const pc = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(Math.round(v))}%`;
 const st = stylex.create({ end: { textAlign: "end" } });
+/** A step said as a clear rise, a clear fall, or about level when the change is within chance. */
+const dirOf = (x: Pick<Step, "pct" | "clear">) => (!x.clear ? "level" : x.pct > 0 ? "up" : "down");
 const total = (c: Cube, year: number, pos: number[] | null, scale: number) => {
   const v = c.years.find((y) => y.year === year)?.value;
   if (!v) return 0;
@@ -47,7 +50,7 @@ export function PlaceTrend({ level, ids, dataset, cat, boot, places, nav, ask }:
     return t ? { ...t, placed, partial, partialLabel: partial != null ? e.periods?.[String(partial)] : undefined, partialN: partial != null ? total(c, partial, pos, sc) : undefined, measure: e.measure } : null;
   }, [level, ids.join(), dataset, cat]).data;
   const ntaName = () => { return groupName(ids.map((k) => places?.nta[k]?.[0] ?? k)); };
-  const name = level === "nta" ? ntaName() : level === "zip" ? `ZIP ${ids[0]}` : places?.tract[ids[0]!]?.[0] ?? `Tract ${ids[0]}`;
+  const name = level === "nta" ? ntaName() : level === "zip" ? msg.pl2_zip({ id: ids[0]! }) : places?.tract[ids[0]!]?.[0] ?? msg.pl2_tract({ id: ids[0]! });
   const what = `${LAYER_INFO[dataset as LayerId]?.name ?? dataset}${cat ? ` (${cat.replace(/[-_]/g, " ")})` : ""}`;
   const one = d?.steps[0], three = d?.steps[1];
   const go = () => nav({ layers: [dataset as LayerId, "boro"], sel: ids.map((k) => `${level}:${k}`), level, cat, rank: undefined, steps: [], query: undefined }, { push: true });
@@ -55,17 +58,17 @@ export function PlaceTrend({ level, ids, dataset, cat, boot, places, nav, ask }:
   const k = d && d.city[0] ? d.here[0]! / d.city[0] : 0;
   return (
     <Answer
-      label={`${what} in ${name} over time`}
-      kick={`Trend · ${what} · ${level === "nta" ? "neighborhood" : level === "zip" ? "ZIP code" : "census tract"}`}
-      headline={one ? <>{what} in {name} {verdict(one)} in {one.to}: {count(one.b)} against {count(one.a)} the year before ({pc(one.pct)}{one.city != null ? `; the city ${pc(one.city)}` : ""}){three ? `, and ${verdict(three) === "held about level" ? "about level" : verdict(three) === "rose" ? "up" : "down"} over three years (${pc(three.pct)})` : ""}.</> : `${what} in ${name}`}
-      lede={d === undefined ? "Reading the yearly counts…" : d === null ? `${what} isn't counted by year for this place.`
-        : <>{d.placed ? <><strong>{d.placed}</strong> </> : null}Records counted in the place each full year. A change is called a rise or a fall only when it is larger than chance would make it (twice the spread of a count this size); otherwise it is about level.{d.partialLabel && d.partialN != null ? ` ${d.partialLabel}: ${count(d.partialN)} so far, not compared.` : ""}</>}
-      note={d ? "Counts are records: a rise can be more reporting or enforcement." : undefined}
-      next={ask ? [{ label: `How has ${name} changed?`, go: () => ask(`how has ${name} changed`) }, { label: `Everything about ${name}`, go: () => nav({ sel: ids.map((x) => `${level}:${x}`), query: { op: "profile", entities: [{ kind: level, id: ids[0]! }], measures: [{ preset: "all" }], time: { kind: "latest" }, norm: { kind: "per", denominator: "homes" } } }, { push: true }) }] : undefined}
+      label={msg.pl2_pt_label({ what, name })}
+      kick={msg.pl2_pt_kick({ what, level })}
+      headline={one ? msg.pl2_pt_headline({ what, name, dir: dirOf(one), to: String(one.to), now: count(one.b), before: count(one.a), pc: pc(one.pct), city: one.city != null ? "yes" : "no", cityPc: one.city != null ? pc(one.city) : "", three: three ? dirOf(three) : "none", pc3: three ? pc(three.pct) : "" }) : msg.pl2_pt_title({ what, name })}
+      lede={d === undefined ? msg.pl2_pt_reading() : d === null ? msg.pl2_pt_none({ what })
+        : <>{d.placed ? <><strong>{d.placed}</strong> </> : null}{msg.pl2_pt_lede()}{d.partialLabel && d.partialN != null ? ` ${msg.pl2_pt_partial({ period: d.partialLabel, n: count(d.partialN) })}` : ""}</>}
+      note={d ? msg.pl2_pt_note() : undefined}
+      next={ask ? [{ label: msg.pl2_how_changed({ name }), go: () => ask(`how has ${name} changed`) }, { label: msg.pl2_everything_about({ name }), go: () => nav({ sel: ids.map((x) => `${level}:${x}`), query: { op: "profile", entities: [{ kind: level, id: ids[0]! }], measures: [{ preset: "all" }], time: { kind: "latest" }, norm: { kind: "per", denominator: "homes" } } }, { push: true }) }] : undefined}
     >
       {d ? (
         <>
-          <p {...stylex.props(s.big)}><span {...stylex.props(s.bigV)}>{count(d.here[d.here.length - 1]!)}</span> in {d.last} <Spark values={d.here} typical={d.city.map((v) => v * k)} w={96} h={20} /></p>
+          <p {...stylex.props(s.big)}><span {...stylex.props(s.bigV)}>{count(d.here[d.here.length - 1]!)}</span> {msg.pl2_pt_in_year({ year: String(d.last) })} <Spark values={d.here} typical={d.city.map((v) => v * k)} w={96} h={20} /></p>
           <ol {...stylex.props(s.rows)}>
             {rows.map((r, i) => (
               <li key={r.y}>

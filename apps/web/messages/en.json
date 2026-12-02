@@ -686,6 +686,2287 @@
   "page_search_here": "Ask about {place}, or search the city",
   "page_search_label_here": "Ask about {place} or search the city",
   "page_trail_label": "Where this is",
+  "pl2_also_true_of": "Also true of {name}:",
+  "pl2_by_nta": "By neighborhood",
+  "pl2_by_tract": "By census tract",
+  "pl2_by_zip": "By ZIP code",
+  "pl2_everything_about": "Everything about {name}",
+  "pl2_fewer": "fewer",
+  "pl2_here": "Here",
+  "pl2_homes": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local c = count: plural"
+      ],
+      "selectors": [
+        "c"
+      ],
+      "match": {
+        "c=one": "{n} home",
+        "c=*": "{n} homes"
+      }
+    }
+  ],
+  "pl2_how_changed": "How has {name} changed?",
+  "pl2_level_many": [
+    {
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
+      "match": {
+        "level=nta": "neighborhoods",
+        "level=zip": "ZIP codes",
+        "level=*": "tracts"
+      }
+    }
+  ],
+  "pl2_level_one": [
+    {
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
+      "match": {
+        "level=nta": "neighborhood",
+        "level=zip": "ZIP code",
+        "level=*": "tract"
+      }
+    }
+  ],
+  "pl2_lot": "Lot {bbl}",
+  "pl2_map_place": "Map {name}",
+  "pl2_mc_kick": "Trend · every monthly dataset · city",
+  "pl2_mc_kick_month": "Trend · every monthly dataset · city · {month}",
+  "pl2_mc_label": "What changed this month",
+  "pl2_mc_lede": "Latest full month vs the same month in up to 3 prior years. Shown when the gap exceeds {z}× Poisson spread.",
+  "pl2_mc_moved": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input total",
+        "local c = count: plural"
+      ],
+      "selectors": [
+        "c"
+      ],
+      "match": {
+        "c=one": "{n} of {total} datasets moved beyond chance.",
+        "c=*": "{n} of {total} datasets moved beyond chance."
+      }
+    }
+  ],
+  "pl2_mc_next": "The findings the nightly scan holds",
+  "pl2_mc_none": "None of {total} monthly datasets moved beyond chance in their latest full month.",
+  "pl2_mc_note": "Latest months differ by dataset. A jump can be a recording change.",
+  "pl2_mc_reading": "Reading every monthly dataset…",
+  "pl2_mc_row": "{month}: {n} against {typical}",
+  "pl2_mc_title": "What changed in NYC this month",
+  "pl2_mc_top": "{name} moved most: {n} in {month}, against a typical {typical} in the same month of earlier years ({pc}).",
+  "pl2_mc_unpublished": "Monthly counts aren't published yet.",
+  "pl2_more": "more",
+  "pl2_mr_beside": [
+    {
+      "declarations": [
+        "input count",
+        "input list",
+        "local c = count: plural"
+      ],
+      "selectors": [
+        "c"
+      ],
+      "match": {
+        "c=one": "{list} is beside the order, not in it.",
+        "c=*": "{list} are beside the order, not in it."
+      }
+    }
+  ],
+  "pl2_mr_crashes": "Crashes",
+  "pl2_mr_crime": "Crime complaints",
+  "pl2_mr_deaths": "Traffic deaths",
+  "pl2_mr_empty": "No place has every measure.",
+  "pl2_mr_felonies": "Felonies",
+  "pl2_mr_headline": [
+    {
+      "declarations": [
+        "input dir",
+        "input inBoro",
+        "input tenth",
+        "input name",
+        "input one",
+        "input boro",
+        "input list"
+      ],
+      "selectors": [
+        "dir",
+        "inBoro",
+        "tenth"
+      ],
+      "match": {
+        "dir=low, inBoro=yes, tenth=yes": "{name} is the safest {one} in {boro} per resident on {list} together, in the lowest tenth on every one.",
+        "dir=low, inBoro=yes, tenth=*": "{name} is the safest {one} in {boro} per resident on {list} together.",
+        "dir=low, inBoro=*, tenth=yes": "{name} is the safest {one} per resident on {list} together, in the lowest tenth on every one.",
+        "dir=low, inBoro=*, tenth=*": "{name} is the safest {one} per resident on {list} together.",
+        "dir=*, inBoro=yes, tenth=yes": "{name} is the least safe {one} in {boro} per resident on {list} together, in the highest tenth on every one.",
+        "dir=*, inBoro=yes, tenth=*": "{name} is the least safe {one} in {boro} per resident on {list} together.",
+        "dir=*, inBoro=*, tenth=yes": "{name} is the least safe {one} per resident on {list} together, in the highest tenth on every one.",
+        "dir=*, inBoro=*, tenth=*": "{name} is the least safe {one} per resident on {list} together."
+      }
+    }
+  ],
+  "pl2_mr_kick": "Rank · {k} measures · per 1,000 residents",
+  "pl2_mr_kick_period": "Rank · {k} measures · per 1,000 residents · {period}",
+  "pl2_mr_label": "Ranked on several measures",
+  "pl2_mr_lead": "{name} ranks first on what you asked. Also true of it:",
+  "pl2_mr_least_instead": "Least safe instead",
+  "pl2_mr_lede": "Average percentile on {k} measures, {n} {many}. Notch: median.",
+  "pl2_mr_less_safe": "less safe",
+  "pl2_mr_map_title": "Combined rank: {list}",
+  "pl2_mr_map_unit": "average percentile per resident, 0 is the lowest {one}, 100 the highest",
+  "pl2_mr_noise": "Noise complaints",
+  "pl2_mr_note": "Per resident; visitor-heavy places like Midtown read high. Under 500 residents: excluded.",
+  "pl2_mr_park": "Park",
+  "pl2_mr_park_note": "Park: share of land.",
+  "pl2_mr_park_title": "Share of the neighborhood's land that is park",
+  "pl2_mr_peds": "Peds hurt",
+  "pl2_mr_rail": "{label}: {value} per 1,000, higher than {p}% of {many}",
+  "pl2_mr_reading": "Reading {n} datasets and the census…",
+  "pl2_mr_safer": "safer",
+  "pl2_mr_safest_instead": "Safest instead",
+  "pl2_mr_schools": "Schools",
+  "pl2_mr_schools_note": "Schools: K-8 at or above similar schools on ELA and math (DOE).",
+  "pl2_mr_schools_title": "Public K-8 schools in the neighborhood at or above schools serving similar students, on ELA and math",
+  "pl2_mr_shootings": "Shootings",
+  "pl2_mr_title": [
+    {
+      "declarations": [
+        "input dir",
+        "input inBoro",
+        "input many",
+        "input boro"
+      ],
+      "selectors": [
+        "dir",
+        "inBoro"
+      ],
+      "match": {
+        "dir=low, inBoro=yes": "Safest {many} in {boro}, per resident",
+        "dir=low, inBoro=*": "Safest {many}, per resident",
+        "dir=*, inBoro=yes": "Least safe {many} in {boro}, per resident",
+        "dir=*, inBoro=*": "Least safe {many}, per resident"
+      }
+    }
+  ],
+  "pl2_mr_unpublished": "Population data not published yet; can't rank per resident.",
+  "pl2_ms_add": "Add a measure",
+  "pl2_ms_against": "{name} against the city: {items}",
+  "pl2_ms_dots_aria": "{n} tracts: {a} across, {b} up",
+  "pl2_ms_drawing": "Drawing the tracts…",
+  "pl2_ms_few": "too few to compare",
+  "pl2_ms_hide": "Hide the tracts",
+  "pl2_ms_in_tract": "{value} in {tract}",
+  "pl2_ms_index": "Each line starts at 100 in its first year: 200 means twice as many.",
+  "pl2_ms_item": "{label} {verdict}",
+  "pl2_ms_jump": "{label} more than doubled from {from} to {to} (circled); likely a recording change.",
+  "pl2_ms_kick": [
+    {
+      "declarations": [
+        "input c",
+        "input n",
+        "input name",
+        "local cp = c: plural"
+      ],
+      "selectors": [
+        "cp"
+      ],
+      "match": {
+        "cp=one": "{n} measure · {name}",
+        "cp=*": "{n} measures · {name}"
+      }
+    }
+  ],
+  "pl2_ms_label": "Measures in {name}",
+  "pl2_ms_lede": "Per 1,000 homes or residents over the last three full years.",
+  "pl2_ms_lines_aria": "Lines over time: {said}",
+  "pl2_ms_lining": [
+    {
+      "declarations": [
+        "input c",
+        "input n",
+        "input name",
+        "local cp = c: plural"
+      ],
+      "selectors": [
+        "cp"
+      ],
+      "match": {
+        "cp=one": "Lining up {n} measure in {name}…",
+        "cp=*": "Lining up {n} measures in {name}…"
+      }
+    }
+  ],
+  "pl2_ms_map_aria": "{label} by census tract, brighter is more",
+  "pl2_ms_measures": "Measures",
+  "pl2_ms_missing": [
+    {
+      "declarations": [
+        "input c",
+        "input list",
+        "local cp = c: plural"
+      ],
+      "selectors": [
+        "cp"
+      ],
+      "match": {
+        "cp=one": "{list} isn't counted by census tract, so it is left out.",
+        "cp=*": "{list} aren't counted by census tract, so they are left out."
+      }
+    }
+  ],
+  "pl2_ms_moved_aria": "How each measure moved in {name}",
+  "pl2_ms_no_city": "with no city rate to compare",
+  "pl2_ms_not_cause": "Shared timing, not cause.",
+  "pl2_ms_over_time": "Over time in {name}",
+  "pl2_ms_pair": "{i} and {j}: {a} and {b}",
+  "pl2_ms_pairs_link": "{n} of {total} pairs often turn up in the same tracts; showing up together is not one causing the other.",
+  "pl2_ms_pairs_maybe": "{n} of {total} pairs maybe turn up in the same tracts, none clearly; showing up together is not one causing the other.",
+  "pl2_ms_pairs_none": "No pair clearly turns up in the same tracts; showing up together is not one causing the other.",
+  "pl2_ms_pairs_one": "{tag}; showing up together is not one causing the other.",
+  "pl2_ms_pick": "Pick a place to line these up in: type a neighborhood above.",
+  "pl2_ms_rate_city": [
+    {
+      "declarations": [
+        "input per",
+        "input rate",
+        "input city"
+      ],
+      "selectors": [
+        "per"
+      ],
+      "match": {
+        "per=homes": "{rate} per 1,000 {per} a year; city {city}",
+        "per=residents": "{rate} per 1,000 {per} a year; city {city}",
+        "per=*": "{rate} per 1,000 {per} a year; city {city}"
+      }
+    }
+  ],
+  "pl2_ms_reading": "Reading each measure's tracts…",
+  "pl2_ms_remove": "Remove {label}",
+  "pl2_ms_same_tracts": "Do they turn up in the same tracts?",
+  "pl2_ms_scale": "Each map on its own scale, per 1,000, {from}–{to}. Brighter is more.",
+  "pl2_ms_see": "See the {n} tracts",
+  "pl2_ms_since": "{moved} since {year}.",
+  "pl2_ms_stage_aria": [
+    {
+      "declarations": [
+        "input c",
+        "input n",
+        "input name",
+        "local cp = c: plural"
+      ],
+      "selectors": [
+        "cp"
+      ],
+      "match": {
+        "cp=one": "{n} measure in {name}",
+        "cp=*": "{n} measures in {name}"
+      }
+    }
+  ],
+  "pl2_ms_thin": "{list}: too few to draw a line.",
+  "pl2_ms_to_add": "Measures to add",
+  "pl2_ms_tract_few": "{tract}: too few homes to say",
+  "pl2_ms_tract_rate": [
+    {
+      "declarations": [
+        "input per",
+        "input tract",
+        "input rate"
+      ],
+      "selectors": [
+        "per"
+      ],
+      "match": {
+        "per=homes": "{tract}: {rate} per 1,000 {per} a year",
+        "per=residents": "{tract}: {rate} per 1,000 {per} a year",
+        "per=*": "{tract}: {rate} per 1,000 {per} a year"
+      }
+    }
+  ],
+  "pl2_n_of": "{n} of {total}",
+  "pl2_new_york_city": "New York City",
+  "pl2_nh_affordable": "{n} affordable",
+  "pl2_nh_gentrifying": "Gentrifying neighborhoods",
+  "pl2_nh_headline": [
+    {
+      "declarations": [
+        "input ofCity",
+        "input perHome",
+        "input name",
+        "input what",
+        "input from",
+        "input to",
+        "input n",
+        "input share",
+        "input city",
+        "input per"
+      ],
+      "selectors": [
+        "ofCity",
+        "perHome"
+      ],
+      "match": {
+        "ofCity=yes, perHome=yes": "{name} added the most {what} from {from} to {to}: {n}, {share}% of the city's {city}, or {per} for every 1,000 homes already there.",
+        "ofCity=yes, perHome=*": "{name} added the most {what} from {from} to {to}: {n}, {share}% of the city's {city}.",
+        "ofCity=*, perHome=yes": "{name} added the most {what} from {from} to {to}: {n}, or {per} for every 1,000 homes already there.",
+        "ofCity=*, perHome=*": "{name} added the most {what} from {from} to {to}: {n}."
+      }
+    }
+  ],
+  "pl2_nh_kick": "Rank · {what} · neighborhoods",
+  "pl2_nh_kick_years": "Rank · {what} · neighborhoods · {from}–{to}",
+  "pl2_nh_label": "Where new apartments are built",
+  "pl2_nh_largest": "Largest: {name}, {homes}",
+  "pl2_nh_lede_jobs": "New buildings (not apartments) by neighborhood, {from}–{to}. City Planning Housing Database.",
+  "pl2_nh_lede_units": "Net new apartments by neighborhood, {from}–{to}, demolitions subtracted. Notch: median.",
+  "pl2_nh_note": "Some permitted jobs never finish.",
+  "pl2_nh_note_hpd": "Affordable counts from HPD.",
+  "pl2_nh_per": "{per} per 1,000 homes",
+  "pl2_nh_projects": "Largest projects citywide since {since}",
+  "pl2_nh_rail": "{n} {what}",
+  "pl2_nh_reading": "Reading City Planning's Housing Database…",
+  "pl2_nh_title": "Where new apartments are being built",
+  "pl2_nh_unpublished": "The Housing Database isn't published yet.",
+  "pl2_nh_what": [
+    {
+      "declarations": [
+        "input units"
+      ],
+      "selectors": [
+        "units"
+      ],
+      "match": {
+        "units=yes": "net new apartments",
+        "units=*": "new-building jobs"
+      }
+    }
+  ],
+  "pl2_nn_at_night": "At night",
+  "pl2_nn_big": [
+    {
+      "declarations": [
+        "input level",
+        "input rate",
+        "input typical"
+      ],
+      "selectors": [
+        "level"
+      ],
+      "match": {
+        "level=nta": "{rate} at night per 1,000 residents · typical neighborhood {typical}",
+        "level=*": "{rate} at night per 1,000 residents · typical census tract {typical}"
+      }
+    }
+  ],
+  "pl2_nn_by_day": "By day",
+  "pl2_nn_city": "city {share}",
+  "pl2_nn_day_hours": "7 am to 10 pm",
+  "pl2_nn_from": "from {n} in {year}",
+  "pl2_nn_grain": [
+    {
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
+      "match": {
+        "level=nta": "neighborhoods",
+        "level=*": "census tracts"
+      }
+    }
+  ],
+  "pl2_nn_headline": "{where}: {n} noise complaints at night in {year}.",
+  "pl2_nn_headline_rate": "{call}: {where} had {n} noise complaints at night in {year}, {rate} per 1,000 residents, more than in {p}% of {grain}.",
+  "pl2_nn_kick": [
+    {
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
+      "match": {
+        "level=nta": "Trend · 311 noise, 10 pm to 7 am · neighborhood",
+        "level=tract": "Trend · 311 noise, 10 pm to 7 am · census tract",
+        "level=*": "Trend · 311 noise, 10 pm to 7 am · place"
+      }
+    }
+  ],
+  "pl2_nn_label": "Noise at night",
+  "pl2_nn_lede": [
+    {
+      "declarations": [
+        "input own",
+        "input vs",
+        "input year",
+        "input place",
+        "input n",
+        "input grain"
+      ],
+      "selectors": [
+        "own",
+        "vs"
+      ],
+      "match": {
+        "own=yes, vs=yes": "311 noise complaints, 10 pm–7 am, {year}, {place} (its tract), per 1,000 residents against all {n} {grain}.",
+        "own=yes, vs=*": "311 noise complaints, 10 pm–7 am, {year}, {place} (its tract).",
+        "own=*, vs=yes": "311 noise complaints, 10 pm–7 am, {year}, {place}, per 1,000 residents against all {n} {grain}.",
+        "own=*, vs=*": "311 noise complaints, 10 pm–7 am, {year}, {place}."
+      }
+    }
+  ],
+  "pl2_nn_next_rent": "Is this a good building to rent in?",
+  "pl2_nn_next_work": "Construction on this block",
+  "pl2_nn_night_hours": "10 pm to 7 am",
+  "pl2_nn_note": "Counts callers, not decibels.",
+  "pl2_nn_note_tract": "Tract level, not your block.",
+  "pl2_nn_of_timed": "{share} of timed",
+  "pl2_nn_rail": [
+    {
+      "declarations": [
+        "input pctile",
+        "input rate",
+        "input grain",
+        "local o = pctile: plural type=ordinal"
+      ],
+      "selectors": [
+        "o"
+      ],
+      "match": {
+        "o=one": "{rate} per 1,000 residents; the {pctile}st percentile of {grain}",
+        "o=two": "{rate} per 1,000 residents; the {pctile}nd percentile of {grain}",
+        "o=few": "{rate} per 1,000 residents; the {pctile}rd percentile of {grain}",
+        "o=*": "{rate} per 1,000 residents; the {pctile}th percentile of {grain}"
+      }
+    }
+  ],
+  "pl2_nn_reading": "Reading 311 noise complaints by hour…",
+  "pl2_nn_share": "{share} of its noise complaints with a time came at night, against {city} citywide.",
+  "pl2_nn_tract_of": "{address}'s census tract",
+  "pl2_nn_unpublished": "Noise complaints by hour aren't published for this place yet.",
+  "pl2_np_address": "Address",
+  "pl2_np_ask": "Ask",
+  "pl2_np_building": "Which building?",
+  "pl2_np_building_kick": "Ask · needs a building",
+  "pl2_np_building_lede": "Type its street address.",
+  "pl2_np_check_boro": "Check the number and street, or add the borough.",
+  "pl2_np_check_street": "Check the number and street spelling.",
+  "pl2_np_did_you_mean": "Did you mean",
+  "pl2_np_finding": "Finding where you are…",
+  "pl2_np_loc_off": "Location is off. Pick a neighborhood below.",
+  "pl2_np_missing": "Needs {set}, not published yet.",
+  "pl2_np_missing_kick": "Ask · data not published",
+  "pl2_np_missing_label": "Not published yet",
+  "pl2_np_near_lede": "Use your location (stays in your browser) or pick one.",
+  "pl2_np_neighborhood": "Neighborhood",
+  "pl2_np_outside": "You're outside New York City. Pick a neighborhood below.",
+  "pl2_np_pick": "Pick a neighborhood.",
+  "pl2_np_place": "Which neighborhood?",
+  "pl2_np_place_kick": "Ask · needs a place",
+  "pl2_np_set_acs": "the census (residents per place)",
+  "pl2_np_set_area": "parks and walkability",
+  "pl2_np_set_bikelanes": "bike lanes",
+  "pl2_np_set_buildings": "building records (violations, complaints, sales and evictions by building)",
+  "pl2_np_set_collisions": "crash reports",
+  "pl2_np_set_dobbisjobs": "DOB building jobs",
+  "pl2_np_set_ehdp": "the Health Department's neighborhood indicators",
+  "pl2_np_set_environment": "air quality",
+  "pl2_np_set_hdb": "City Planning's Housing Database",
+  "pl2_np_set_intersections": "intersection crash counts",
+  "pl2_np_set_landlords": "landlord networks",
+  "pl2_np_set_nypd": "NYPD complaints",
+  "pl2_np_set_owners": "building owners",
+  "pl2_np_set_precincts": "precinct boundaries",
+  "pl2_np_set_rent": "rent estimates",
+  "pl2_np_set_rentstab": "rent-stabilized unit counts from tax bills",
+  "pl2_np_set_sales": "property sales",
+  "pl2_np_set_standouts": "standout patterns",
+  "pl2_np_set_trees": "the street tree census",
+  "pl2_np_that_address": "that address",
+  "pl2_np_unfound": "We couldn't find {typed} in the city's address points.",
+  "pl2_np_unfound_kick": "Ask · address not found",
+  "pl2_np_unfound_label": "Address not found",
+  "pl2_np_use_loc": "Use my location",
+  "pl2_np_which": "Which {typed}?",
+  "pl2_np_which_kick": "Ask · which borough",
+  "pl2_np_which_label": "Which borough?",
+  "pl2_np_which_lede": "In more than one borough.",
+  "pl2_np_which_one": "Which one",
+  "pl2_np_which_that": "That address",
+  "pl2_ns_headline": [
+    {
+      "declarations": [
+        "input count",
+        "input lines",
+        "input m",
+        "input address",
+        "input min",
+        "input station",
+        "input routes",
+        "local c = count: plural"
+      ],
+      "selectors": [
+        "c",
+        "lines"
+      ],
+      "match": {
+        "c=one, lines=yes": "The nearest subway entrance is {m} m from {address}, about {min} minute on foot: {station}, the {routes}.",
+        "c=one, lines=*": "The nearest subway entrance is {m} m from {address}, about {min} minute on foot: {station}.",
+        "c=*, lines=yes": "The nearest subway entrance is {m} m from {address}, about {min} minutes on foot: {station}, the {routes}.",
+        "c=*, lines=*": "The nearest subway entrance is {m} m from {address}, about {min} minutes on foot: {station}."
+      }
+    }
+  ],
+  "pl2_ns_kick": "Records · MTA subway entrances and schedule · this building",
+  "pl2_ns_label": "Nearest subway",
+  "pl2_ns_lede": "To the nearest open entrance. Daytime lines.",
+  "pl2_ns_lot": "lot {bbl}",
+  "pl2_ns_map_title": "Nearest subway: {address}",
+  "pl2_ns_map_unit": "ringed on the map",
+  "pl2_ns_near": [
+    {
+      "declarations": [
+        "input count",
+        "input lines",
+        "input n",
+        "input walk",
+        "input routes",
+        "local c = count: plural"
+      ],
+      "selectors": [
+        "c",
+        "lines"
+      ],
+      "match": {
+        "c=one, lines=yes": "{n} station is within a {walk}-minute walk, serving the {routes}.",
+        "c=one, lines=*": "{n} station is within a {walk}-minute walk.",
+        "c=*, lines=yes": "{n} stations are within a {walk}-minute walk, serving the {routes}.",
+        "c=*, lines=*": "{n} stations are within a {walk}-minute walk."
+      }
+    }
+  ],
+  "pl2_ns_next_cheap": "Cheapest neighborhoods near Midtown",
+  "pl2_ns_next_noise": "How noisy is this block at night?",
+  "pl2_ns_none": "No subway entrance is within reach of {address} in the data.",
+  "pl2_ns_reach": "Weekday mornings, {reach} of {total} stations within {min} min.",
+  "pl2_ns_reach_note": "Reach: MTA weekday 7–10 am schedule, walk and wait included.",
+  "pl2_ns_reading": "Reading the subway entrances near this lot…",
+  "pl2_ns_title": "The nearest subway",
+  "pl2_ns_unpublished": "Subway entrances aren't published yet.",
+  "pl2_ns_walk_note": "Walk: {detour}× straight line at {speed} m/min.",
+  "pl2_pctile_avg": [
+    {
+      "declarations": [
+        "input n",
+        "local o = n: plural type=ordinal"
+      ],
+      "selectors": [
+        "o"
+      ],
+      "match": {
+        "o=one": "{n}st percentile on average",
+        "o=two": "{n}nd percentile on average",
+        "o=few": "{n}rd percentile on average",
+        "o=*": "{n}th percentile on average"
+      }
+    }
+  ],
+  "pl2_pe_city": "City",
+  "pl2_pe_group": "Group",
+  "pl2_pe_households": "Households",
+  "pl2_pe_income": "Median household income",
+  "pl2_pe_income_range": "{lo} to {hi} across its {n} parts",
+  "pl2_pe_note": "Hispanic or Latino is of any race; the other groups are people who are not Hispanic. The tick on each bar is the city's share.",
+  "pl2_pe_renters": "Rent their home",
+  "pl2_pe_renters_v": "{pct}% of households",
+  "pl2_pe_residents": "Residents",
+  "pl2_pe_share": "Share",
+  "pl2_pe_small": "Few people live here, so these shares carry wide margins.",
+  "pl2_pe_title": "People here",
+  "pl2_pf_approx": "* Summed from the tracts whose center is in this ZIP.",
+  "pl2_pf_found": [
+    {
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
+      "match": {
+        "level=tract": "Found in its neighborhood",
+        "level=nta": "Found in this neighborhood",
+        "level=*": "Found in this ZIP"
+      }
+    }
+  ],
+  "pl2_pf_kick": "Everything here",
+  "pl2_pf_move_sub": [
+    {
+      "declarations": [
+        "input vsCity",
+        "input prev",
+        "input before",
+        "input n",
+        "input year",
+        "input pc"
+      ],
+      "selectors": [
+        "vsCity"
+      ],
+      "match": {
+        "vsCity=yes": "{prev} in {before} → {n} in {year} · the city {pc}",
+        "vsCity=*": "{prev} in {before} → {n} in {year}"
+      }
+    }
+  ],
+  "pl2_pf_moved": "Moved most in {year}",
+  "pl2_pf_moved_h": "Moved most in {year}, against the city",
+  "pl2_pf_name_nta": "Neighborhood {id}",
+  "pl2_pf_none": "No datasets are indexed for this place yet.",
+  "pl2_pf_note": "Latest full year, per home where there are homes. Standout: top or bottom 5%, beyond chance. Move: a year-on-year change beyond chance and 25%+ off the city's.",
+  "pl2_pf_nothing": [
+    {
+      "declarations": [
+        "input level",
+        "input sized",
+        "input pct",
+        "input homes"
+      ],
+      "selectors": [
+        "level",
+        "sized"
+      ],
+      "match": {
+        "level=nta, sized=yes": "Nothing here is in the top or bottom {pct}% of neighborhoods by more than chance, for its {homes} homes.",
+        "level=nta, sized=*": "Nothing here is in the top or bottom {pct}% of neighborhoods by more than chance.",
+        "level=zip, sized=yes": "Nothing here is in the top or bottom {pct}% of ZIPs by more than chance, for its {homes} homes.",
+        "level=zip, sized=*": "Nothing here is in the top or bottom {pct}% of ZIPs by more than chance.",
+        "level=*, sized=yes": "Nothing here is in the top or bottom {pct}% of tracts by more than chance, for its {homes} homes.",
+        "level=*, sized=*": "Nothing here is in the top or bottom {pct}% of tracts by more than chance."
+      }
+    }
+  ],
+  "pl2_pf_on_year": "{pc} on {year}",
+  "pl2_pf_reading": "Reading every dataset for this place…",
+  "pl2_pf_standouts": [
+    {
+      "declarations": [
+        "input count",
+        "input level",
+        "input sized",
+        "input areas",
+        "input homes",
+        "input n",
+        "local c = count: plural"
+      ],
+      "selectors": [
+        "c",
+        "level",
+        "sized"
+      ],
+      "match": {
+        "c=one, level=nta, sized=yes": "One count stands out against all {areas} neighborhoods, sized for its {homes} homes.",
+        "c=one, level=nta, sized=*": "One count stands out against all {areas} neighborhoods.",
+        "c=one, level=zip, sized=yes": "One count stands out against all {areas} ZIPs, sized for its {homes} homes.",
+        "c=one, level=zip, sized=*": "One count stands out against all {areas} ZIPs.",
+        "c=one, level=*, sized=yes": "One count stands out against all {areas} tracts, sized for its {homes} homes.",
+        "c=one, level=*, sized=*": "One count stands out against all {areas} tracts.",
+        "c=*, level=nta, sized=yes": "{n} counts stand out against all {areas} neighborhoods, sized for its {homes} homes.",
+        "c=*, level=nta, sized=*": "{n} counts stand out against all {areas} neighborhoods.",
+        "c=*, level=zip, sized=yes": "{n} counts stand out against all {areas} ZIPs, sized for its {homes} homes.",
+        "c=*, level=zip, sized=*": "{n} counts stand out against all {areas} ZIPs.",
+        "c=*, level=*, sized=yes": "{n} counts stand out against all {areas} tracts, sized for its {homes} homes.",
+        "c=*, level=*, sized=*": "{n} counts stand out against all {areas} tracts."
+      }
+    }
+  ],
+  "pl2_pf_stands_out": "Stands out",
+  "pl2_prec_arrests": "Arrests by precinct",
+  "pl2_prec_busy": "Set apart: {list}.",
+  "pl2_prec_busy_item": "{precinct} (about {jobs} jobs for every resident, {rate} per 1,000)",
+  "pl2_prec_busy_none": "Precincts with many workers, shoppers or visitors and few residents read high per resident.",
+  "pl2_prec_busy_why": [
+    {
+      "declarations": [
+        "input count",
+        "local c = count: plural"
+      ],
+      "selectors": [
+        "c"
+      ],
+      "match": {
+        "c=one": "There a rate per resident counts the workers and visitors, not the risk to people who live there, so it is left out of the order and the map.",
+        "c=*": "There a rate per resident counts the workers and visitors, not the risk to people who live there, so they are left out of the order and the map."
+      }
+    }
+  ],
+  "pl2_prec_fallback": "{title} per 1,000 residents",
+  "pl2_prec_fewest": "Lowest first",
+  "pl2_prec_headline": [
+    {
+      "declarations": [
+        "input dir",
+        "input precinct",
+        "input unit",
+        "input rate",
+        "input year"
+      ],
+      "selectors": [
+        "dir"
+      ],
+      "match": {
+        "dir=low": "{precinct} has the fewest {unit} per resident: {rate} per 1,000 in {year}.",
+        "dir=*": "{precinct} has the most {unit} per resident: {rate} per 1,000 in {year}."
+      }
+    }
+  ],
+  "pl2_prec_kick": "Rank · NYPD precincts · per 1,000 residents",
+  "pl2_prec_kick_year": "Rank · NYPD precincts · per 1,000 residents · {year}",
+  "pl2_prec_label": "Precincts ranked",
+  "pl2_prec_lede": [
+    {
+      "declarations": [
+        "input dir",
+        "input n"
+      ],
+      "selectors": [
+        "dir"
+      ],
+      "match": {
+        "dir=low": "{n} residential precincts, lowest rate first. Notch: median.",
+        "dir=*": "{n} residential precincts, highest rate first. Notch: median."
+      }
+    }
+  ],
+  "pl2_prec_map_high": "more per resident",
+  "pl2_prec_map_title": "{title} per 1,000 residents, by precinct",
+  "pl2_prec_map_unit": "{year}, each tract shows its precinct's rate",
+  "pl2_prec_most": "Highest first",
+  "pl2_prec_note": "Complaints are reports to the police, not convictions. Central Park and other precincts with under 5,000 residents are left out.",
+  "pl2_prec_rail": "{rate} {unit} per 1,000 residents",
+  "pl2_prec_reading": "Reading the precincts and the census…",
+  "pl2_prec_row": "{n} {unit} · {residents} residents",
+  "pl2_prec_shootings": "Shootings by precinct",
+  "pl2_prec_title": [
+    {
+      "declarations": [
+        "input k",
+        "input measure"
+      ],
+      "selectors": [
+        "k"
+      ],
+      "match": {
+        "k=complaints": "Crime complaints",
+        "k=felony": "Felony complaints",
+        "k=arrests": "Arrests",
+        "k=shootings": "Shootings",
+        "k=*": "{measure}"
+      }
+    }
+  ],
+  "pl2_prec_unit": [
+    {
+      "declarations": [
+        "input k"
+      ],
+      "selectors": [
+        "k"
+      ],
+      "match": {
+        "k=complaints": "complaints",
+        "k=felony": "felonies",
+        "k=arrests": "arrests",
+        "k=shootings": "shootings",
+        "k=*": "records"
+      }
+    }
+  ],
+  "pl2_prec_unpublished": "The precincts set or residents per place (ACS) aren't published yet.",
+  "pl2_pt_headline": [
+    {
+      "declarations": [
+        "input dir",
+        "input city",
+        "input three",
+        "input what",
+        "input name",
+        "input to",
+        "input now",
+        "input before",
+        "input pc",
+        "input cityPc",
+        "input pc3"
+      ],
+      "selectors": [
+        "dir",
+        "city",
+        "three"
+      ],
+      "match": {
+        "dir=up, city=yes, three=up": "{what} in {name} rose in {to}: {now} against {before} the year before ({pc}; the city {cityPc}), and up over three years ({pc3}).",
+        "dir=up, city=yes, three=down": "{what} in {name} rose in {to}: {now} against {before} the year before ({pc}; the city {cityPc}), and down over three years ({pc3}).",
+        "dir=up, city=yes, three=level": "{what} in {name} rose in {to}: {now} against {before} the year before ({pc}; the city {cityPc}), and about level over three years ({pc3}).",
+        "dir=up, city=yes, three=*": "{what} in {name} rose in {to}: {now} against {before} the year before ({pc}; the city {cityPc}).",
+        "dir=up, city=*, three=up": "{what} in {name} rose in {to}: {now} against {before} the year before ({pc}), and up over three years ({pc3}).",
+        "dir=up, city=*, three=down": "{what} in {name} rose in {to}: {now} against {before} the year before ({pc}), and down over three years ({pc3}).",
+        "dir=up, city=*, three=level": "{what} in {name} rose in {to}: {now} against {before} the year before ({pc}), and about level over three years ({pc3}).",
+        "dir=up, city=*, three=*": "{what} in {name} rose in {to}: {now} against {before} the year before ({pc}).",
+        "dir=down, city=yes, three=up": "{what} in {name} fell in {to}: {now} against {before} the year before ({pc}; the city {cityPc}), and up over three years ({pc3}).",
+        "dir=down, city=yes, three=down": "{what} in {name} fell in {to}: {now} against {before} the year before ({pc}; the city {cityPc}), and down over three years ({pc3}).",
+        "dir=down, city=yes, three=level": "{what} in {name} fell in {to}: {now} against {before} the year before ({pc}; the city {cityPc}), and about level over three years ({pc3}).",
+        "dir=down, city=yes, three=*": "{what} in {name} fell in {to}: {now} against {before} the year before ({pc}; the city {cityPc}).",
+        "dir=down, city=*, three=up": "{what} in {name} fell in {to}: {now} against {before} the year before ({pc}), and up over three years ({pc3}).",
+        "dir=down, city=*, three=down": "{what} in {name} fell in {to}: {now} against {before} the year before ({pc}), and down over three years ({pc3}).",
+        "dir=down, city=*, three=level": "{what} in {name} fell in {to}: {now} against {before} the year before ({pc}), and about level over three years ({pc3}).",
+        "dir=down, city=*, three=*": "{what} in {name} fell in {to}: {now} against {before} the year before ({pc}).",
+        "dir=*, city=yes, three=up": "{what} in {name} held about level in {to}: {now} against {before} the year before ({pc}; the city {cityPc}), and up over three years ({pc3}).",
+        "dir=*, city=yes, three=down": "{what} in {name} held about level in {to}: {now} against {before} the year before ({pc}; the city {cityPc}), and down over three years ({pc3}).",
+        "dir=*, city=yes, three=level": "{what} in {name} held about level in {to}: {now} against {before} the year before ({pc}; the city {cityPc}), and about level over three years ({pc3}).",
+        "dir=*, city=yes, three=*": "{what} in {name} held about level in {to}: {now} against {before} the year before ({pc}; the city {cityPc}).",
+        "dir=*, city=*, three=up": "{what} in {name} held about level in {to}: {now} against {before} the year before ({pc}), and up over three years ({pc3}).",
+        "dir=*, city=*, three=down": "{what} in {name} held about level in {to}: {now} against {before} the year before ({pc}), and down over three years ({pc3}).",
+        "dir=*, city=*, three=level": "{what} in {name} held about level in {to}: {now} against {before} the year before ({pc}), and about level over three years ({pc3}).",
+        "dir=*, city=*, three=*": "{what} in {name} held about level in {to}: {now} against {before} the year before ({pc})."
+      }
+    }
+  ],
+  "pl2_pt_in_year": "in {year}",
+  "pl2_pt_kick": [
+    {
+      "declarations": [
+        "input level",
+        "input what"
+      ],
+      "selectors": [
+        "level"
+      ],
+      "match": {
+        "level=nta": "Trend · {what} · neighborhood",
+        "level=zip": "Trend · {what} · ZIP code",
+        "level=*": "Trend · {what} · census tract"
+      }
+    }
+  ],
+  "pl2_pt_label": "{what} in {name} over time",
+  "pl2_pt_lede": "Records counted in the place each full year. A change is called a rise or a fall only when it is larger than chance would make it (twice the spread of a count this size); otherwise it is about level.",
+  "pl2_pt_none": "{what} isn't counted by year for this place.",
+  "pl2_pt_note": "Counts are records: a rise can be more reporting or enforcement.",
+  "pl2_pt_partial": "{period}: {n} so far, not compared.",
+  "pl2_pt_reading": "Reading the yearly counts…",
+  "pl2_pt_title": "{what} in {name}",
+  "pl2_pv_avg": "{name} averaged {n} {words} per neighborhood in {period}, {standing}.",
+  "pl2_pv_count_rows": "Counts, here and in the typical neighborhood",
+  "pl2_pv_counts": "So these are counts, set against every neighborhood's count over the same year.",
+  "pl2_pv_each_avg": "Each, avg",
+  "pl2_pv_had": "{name} had {n} {words} in {period}, {standing}.",
+  "pl2_pv_headline": [
+    {
+      "declarations": [
+        "input many",
+        "input call",
+        "input name",
+        "input reasons"
+      ],
+      "selectors": [
+        "many"
+      ],
+      "match": {
+        "many=yes": "{call}: {name} have {reasons}.",
+        "many=*": "{call}: {name} has {reasons}."
+      }
+    }
+  ],
+  "pl2_pv_hours": "Crime counts cover all hours; there is no by-hour figure.",
+  "pl2_pv_kick": [
+    {
+      "declarations": [
+        "input by",
+        "input dated",
+        "input name",
+        "input period"
+      ],
+      "selectors": [
+        "by",
+        "dated"
+      ],
+      "match": {
+        "by=count, dated=yes": "{name} compared with the typical NYC neighborhood, by count · {period}",
+        "by=count, dated=*": "{name} compared with the typical NYC neighborhood, by count",
+        "by=*, dated=yes": "{name} compared with the typical NYC neighborhood, per person · {period}",
+        "by=*, dated=*": "{name} compared with the typical NYC neighborhood, per person"
+      }
+    }
+  ],
+  "pl2_pv_latest_year": "{period} is the latest full year here.",
+  "pl2_pv_map_title": "{words} per 1,000 residents",
+  "pl2_pv_map_unit": "per 1,000 residents, {period}, by neighborhood",
+  "pl2_pv_map_unit_count": "{period}, by neighborhood",
+  "pl2_pv_method": "Each measure is {name}'s count per 1,000 residents against the typical (middle) neighborhood's, over the same year. A measure counts against it only when it is at least a quarter above the typical rate and in the upper third of neighborhoods.",
+  "pl2_pv_note": "Reported incidents per resident; visitor-heavy places read high.",
+  "pl2_pv_parts": "{name} here is {list}.",
+  "pl2_pv_reading": "Reading the neighborhood's records and the census…",
+  "pl2_pv_row": "{n} here · {versus} · {standing}",
+  "pl2_pv_rows": "Per 1,000 residents, here and in the typical neighborhood",
+  "pl2_pv_unpublished": "Population data not published yet; no per-resident comparison.",
+  "pl2_pv_walk": "Walk it at your hours.",
+  "pl2_r311_closed": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local c = count: plural"
+      ],
+      "selectors": [
+        "c"
+      ],
+      "match": {
+        "c=one": "{n} closed",
+        "c=*": "{n} closed"
+      }
+    }
+  ],
+  "pl2_r311_closed_requests": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local c = count: plural"
+      ],
+      "selectors": [
+        "c"
+      ],
+      "match": {
+        "c=one": "{n} request closed",
+        "c=*": "{n} requests closed"
+      }
+    }
+  ],
+  "pl2_r311_days": "{days} days",
+  "pl2_r311_every": "Every kind of request",
+  "pl2_r311_headline": [
+    {
+      "declarations": [
+        "input vsCity",
+        "input what",
+        "input name",
+        "input days",
+        "input city"
+      ],
+      "selectors": [
+        "vsCity"
+      ],
+      "match": {
+        "vsCity=yes": "{what} take longest to close in {name}: {days} days on average, against {city} across the city.",
+        "vsCity=*": "{what} take longest to close in {name}: {days} days on average."
+      }
+    }
+  ],
+  "pl2_r311_kick": "Rank · 311 days to close · neighborhoods",
+  "pl2_r311_kick_year": "Rank · 311 days to close · neighborhoods · {year}",
+  "pl2_r311_kinds": "Slowest kinds of request, citywide",
+  "pl2_r311_label": "311 response times",
+  "pl2_r311_lede": "Average days to close, {year}. Under 200 closed requests: excluded. Notch: median.",
+  "pl2_r311_note": "Closed means marked done, not fixed. Open requests aren't counted.",
+  "pl2_r311_only": "{label} only",
+  "pl2_r311_rail": "{days} days on average to close",
+  "pl2_r311_reading": "Reading 311 requests…",
+  "pl2_r311_title": "Where {what} take longest to close",
+  "pl2_r311_unpublished": "Time to close isn't published for 311 yet.",
+  "pl2_r311_what": "311 requests",
+  "pl2_r311_what_cat": "{label} requests",
+  "pl2_rel_highest": "Where {name} are highest",
+  "pl2_rel_kick": "Relate · {name} and rent change · neighborhoods",
+  "pl2_rel_label": "{name} and rent",
+  "pl2_rel_lede": "Each dot is a residential neighborhood with at least {min} homes: its {name} from {first} to {last} per 1,000 homes, against its typical tract's rent change after inflation from {from} to {to}.",
+  "pl2_rel_link": [
+    {
+      "declarations": [
+        "input dir",
+        "input n",
+        "input name",
+        "input corr"
+      ],
+      "selectors": [
+        "dir"
+      ],
+      "match": {
+        "dir=up": "Across {n} neighborhoods, more {name} per home goes with larger rent rises: a {corr} rank correlation.",
+        "dir=*": "Across {n} neighborhoods, more {name} per home goes with smaller rent rises: a {corr} rank correlation."
+      }
+    }
+  ],
+  "pl2_rel_none": "Across {n} neighborhoods, {name} per home and rent rises show no clear link ({corr}).",
+  "pl2_rel_note": "Recorded counts. Moving together is not cause.",
+  "pl2_rel_reading": "Reading {name}, homes and rent…",
+  "pl2_rel_rent": "Where rent rose most",
+  "pl2_rel_title": "Does {name} track rent increases?",
+  "pl2_rel_unpublished": "There isn't enough published here to set {name} against rent yet.",
+  "pl2_rel_x": "rent change",
+  "pl2_rel_y": "{name} per 1,000 homes",
+  "pl2_rest_closed": "Closed",
+  "pl2_rest_failing": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input total",
+        "local c = count: plural"
+      ],
+      "selectors": [
+        "c"
+      ],
+      "match": {
+        "c=one": "{n} of {total} restaurants here are failing on their latest inspection.",
+        "c=*": "{n} of {total} restaurants here are failing on their latest inspection."
+      }
+    }
+  ],
+  "pl2_rest_latest": "latest inspection",
+  "pl2_rest_method": "Failing means closed by the Health Department, a latest grade of C, or a latest score of 28 or more (lower scores are better; under 14 is an A). Open one for its violations.",
+  "pl2_rest_none": "None of the {total} restaurants here is failing on its latest inspection.",
+  "pl2_rest_pts": " pts",
+  "pl2_rest_title": "Failing restaurants",
+  "pl2_rl_all": [
+    {
+      "declarations": [
+        "input kind",
+        "input count",
+        "input n",
+        "input cuisine",
+        "input where",
+        "input a",
+        "input failing",
+        "local c = count: plural"
+      ],
+      "selectors": [
+        "kind",
+        "c"
+      ],
+      "match": {
+        "kind=yes, c=one": "{n} {cuisine} restaurant in {where}: {a} with an A, {failing} failing their latest inspection.",
+        "kind=yes, c=*": "{n} {cuisine} restaurants in {where}: {a} with an A, {failing} failing their latest inspection.",
+        "kind=*, c=one": "{n} restaurant in {where}: {a} with an A, {failing} failing their latest inspection.",
+        "kind=*, c=*": "{n} restaurants in {where}: {a} with an A, {failing} failing their latest inspection."
+      }
+    }
+  ],
+  "pl2_rl_as_of": "as of {date}",
+  "pl2_rl_best": [
+    {
+      "declarations": [
+        "input kind",
+        "input score",
+        "input noCritical",
+        "input name",
+        "input where",
+        "input cuisine",
+        "input points",
+        "local c = score: plural"
+      ],
+      "selectors": [
+        "kind",
+        "c",
+        "noCritical"
+      ],
+      "match": {
+        "kind=yes, c=one, noCritical=yes": "{name} has {where}'s cleanest recent {cuisine} inspection: an A with {points} point and no critical violation.",
+        "kind=yes, c=one, noCritical=*": "{name} has {where}'s cleanest recent {cuisine} inspection: an A with {points} point.",
+        "kind=yes, c=*, noCritical=yes": "{name} has {where}'s cleanest recent {cuisine} inspection: an A with {points} points and no critical violation.",
+        "kind=yes, c=*, noCritical=*": "{name} has {where}'s cleanest recent {cuisine} inspection: an A with {points} points.",
+        "kind=*, c=one, noCritical=yes": "{name} has {where}'s cleanest recent inspection: an A with {points} point and no critical violation.",
+        "kind=*, c=one, noCritical=*": "{name} has {where}'s cleanest recent inspection: an A with {points} point.",
+        "kind=*, c=*, noCritical=yes": "{name} has {where}'s cleanest recent inspection: an A with {points} points and no critical violation.",
+        "kind=*, c=*, noCritical=*": "{name} has {where}'s cleanest recent inspection: an A with {points} points."
+      }
+    }
+  ],
+  "pl2_rl_city": "the city",
+  "pl2_rl_citywide": "citywide",
+  "pl2_rl_closed_history": [
+    {
+      "declarations": [
+        "input scoped",
+        "input count",
+        "input reopened",
+        "input still",
+        "input n",
+        "input where",
+        "input months",
+        "input r",
+        "input s",
+        "local c = count: plural",
+        "local r = reopened: plural",
+        "local s = still: plural"
+      ],
+      "selectors": [
+        "scoped",
+        "c",
+        "r",
+        "s"
+      ],
+      "match": {
+        "scoped=yes, c=one, r=one, s=one": "{n} restaurant was closed by the Health Department in {where} in the last {months} months; {r} has reopened and {s} is still closed.",
+        "scoped=yes, c=one, r=one, s=*": "{n} restaurant was closed by the Health Department in {where} in the last {months} months; {r} has reopened and {s} are still closed.",
+        "scoped=yes, c=one, r=*, s=one": "{n} restaurant was closed by the Health Department in {where} in the last {months} months; {r} have reopened and {s} is still closed.",
+        "scoped=yes, c=one, r=*, s=*": "{n} restaurant was closed by the Health Department in {where} in the last {months} months; {r} have reopened and {s} are still closed.",
+        "scoped=yes, c=*, r=one, s=one": "{n} restaurants were closed by the Health Department in {where} in the last {months} months; {r} has reopened and {s} is still closed.",
+        "scoped=yes, c=*, r=one, s=*": "{n} restaurants were closed by the Health Department in {where} in the last {months} months; {r} has reopened and {s} are still closed.",
+        "scoped=yes, c=*, r=*, s=one": "{n} restaurants were closed by the Health Department in {where} in the last {months} months; {r} have reopened and {s} is still closed.",
+        "scoped=yes, c=*, r=*, s=*": "{n} restaurants were closed by the Health Department in {where} in the last {months} months; {r} have reopened and {s} are still closed.",
+        "scoped=*, c=one, r=one, s=one": "{n} restaurant was closed by the Health Department across the city in the last {months} months; {r} has reopened and {s} is still closed.",
+        "scoped=*, c=one, r=one, s=*": "{n} restaurant was closed by the Health Department across the city in the last {months} months; {r} has reopened and {s} are still closed.",
+        "scoped=*, c=one, r=*, s=one": "{n} restaurant was closed by the Health Department across the city in the last {months} months; {r} have reopened and {s} is still closed.",
+        "scoped=*, c=one, r=*, s=*": "{n} restaurant was closed by the Health Department across the city in the last {months} months; {r} have reopened and {s} are still closed.",
+        "scoped=*, c=*, r=one, s=one": "{n} restaurants were closed by the Health Department across the city in the last {months} months; {r} has reopened and {s} is still closed.",
+        "scoped=*, c=*, r=one, s=*": "{n} restaurants were closed by the Health Department across the city in the last {months} months; {r} has reopened and {s} are still closed.",
+        "scoped=*, c=*, r=*, s=one": "{n} restaurants were closed by the Health Department across the city in the last {months} months; {r} have reopened and {s} is still closed.",
+        "scoped=*, c=*, r=*, s=*": "{n} restaurants were closed by the Health Department across the city in the last {months} months; {r} have reopened and {s} are still closed."
+      }
+    }
+  ],
+  "pl2_rl_closed_history_none": "No restaurant in {where} was closed by the Health Department in the last {months} months.",
+  "pl2_rl_closed_now": [
+    {
+      "declarations": [
+        "input scoped",
+        "input count",
+        "input latest",
+        "input n",
+        "input where",
+        "input name",
+        "input date",
+        "local c = count: plural"
+      ],
+      "selectors": [
+        "scoped",
+        "c",
+        "latest"
+      ],
+      "match": {
+        "scoped=yes, c=one, latest=yes": "{n} restaurant is closed by the Health Department on its latest inspection in {where}; the most recent, {name}, on {date}.",
+        "scoped=yes, c=one, latest=*": "{n} restaurant is closed by the Health Department on its latest inspection in {where}.",
+        "scoped=yes, c=*, latest=yes": "{n} restaurants are closed by the Health Department on their latest inspection in {where}; the most recent, {name}, on {date}.",
+        "scoped=yes, c=*, latest=*": "{n} restaurants are closed by the Health Department on their latest inspection in {where}.",
+        "scoped=*, c=one, latest=yes": "{n} restaurant is closed by the Health Department on its latest inspection across the city; the most recent, {name}, on {date}.",
+        "scoped=*, c=one, latest=*": "{n} restaurant is closed by the Health Department on its latest inspection across the city.",
+        "scoped=*, c=*, latest=yes": "{n} restaurants are closed by the Health Department on their latest inspection across the city; the most recent, {name}, on {date}.",
+        "scoped=*, c=*, latest=*": "{n} restaurants are closed by the Health Department on their latest inspection across the city."
+      }
+    }
+  ],
+  "pl2_rl_closed_now_none": "No restaurant in {where} is closed on its latest inspection.",
+  "pl2_rl_critical": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local c = count: plural"
+      ],
+      "selectors": [
+        "c"
+      ],
+      "match": {
+        "c=one": "{n} critical",
+        "c=*": "{n} critical"
+      }
+    }
+  ],
+  "pl2_rl_cuisines": "Cleanest of each cuisine",
+  "pl2_rl_failing": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input total",
+        "input where",
+        "local c = count: plural"
+      ],
+      "selectors": [
+        "c"
+      ],
+      "match": {
+        "c=one": "{n} of {total} restaurants in {where} are failing on their latest inspection.",
+        "c=*": "{n} of {total} restaurants in {where} are failing on their latest inspection."
+      }
+    }
+  ],
+  "pl2_rl_failing_none": "None of the {total} restaurants in {where} is failing on its latest inspection.",
+  "pl2_rl_graded": "graded {date}",
+  "pl2_rl_kick": "Records · restaurant inspections · {scope}",
+  "pl2_rl_l_all": "Best grade first. Open one for its latest inspection.",
+  "pl2_rl_l_all_city": "Name a neighborhood, e.g. \"restaurants in Astoria\".",
+  "pl2_rl_l_best": [
+    {
+      "declarations": [
+        "input kind",
+        "input count",
+        "input n",
+        "input total",
+        "input cuisine",
+        "local c = count: plural"
+      ],
+      "selectors": [
+        "kind",
+        "c"
+      ],
+      "match": {
+        "kind=yes, c=one": "Latest grade A, fewest violation points first. {n} of {total} {cuisine} restaurants here qualify.",
+        "kind=yes, c=*": "Latest grade A, fewest violation points first. {n} of {total} {cuisine} restaurants here qualify.",
+        "kind=*, c=one": "Latest grade A, fewest violation points first. {n} of {total} restaurants here qualify.",
+        "kind=*, c=*": "Latest grade A, fewest violation points first. {n} of {total} restaurants here qualify."
+      }
+    }
+  ],
+  "pl2_rl_l_best_city": "Name a neighborhood, e.g. \"best grades in Astoria\".",
+  "pl2_rl_l_closed": "Closed until it passes reinspection. Latest inspection shown.",
+  "pl2_rl_l_failing": "Failing: closed, C, or 28+ points on the latest inspection.",
+  "pl2_rl_l_history": "Health Department closures since {date}, newest first. Reopened: passed a later inspection.",
+  "pl2_rl_l_near": [
+    {
+      "declarations": [
+        "input widened",
+        "input dist",
+        "input where"
+      ],
+      "selectors": [
+        "widened"
+      ],
+      "match": {
+        "widened=yes": "Within {dist} of {where}, nearest first (widened: none within 800 m). Failing: closed, C, or 28+ points.",
+        "widened=*": "Within {dist} of {where}, nearest first. Failing: closed, C, or 28+ points."
+      }
+    }
+  ],
+  "pl2_rl_l_pest": "Latest inspection cited {words}, worst first. Many still pass.",
+  "pl2_rl_l_pest_city": "Failing restaurants cited for {words}, citywide. Name a neighborhood for every one cited.",
+  "pl2_rl_n_anywhere": "Failing anywhere in {where}",
+  "pl2_rl_n_cleanest": "Cleanest in {where}",
+  "pl2_rl_n_closed": "Closed citywide",
+  "pl2_rl_n_failing": "Failing in {where}",
+  "pl2_rl_n_selection": "Failing near the selection",
+  "pl2_rl_near": [
+    {
+      "declarations": [
+        "input count",
+        "input tail",
+        "input n",
+        "input total",
+        "input dist",
+        "input where",
+        "input name",
+        "input away",
+        "input score",
+        "local c = count: plural"
+      ],
+      "selectors": [
+        "c",
+        "tail"
+      ],
+      "match": {
+        "c=one, tail=closed": "{n} of {total} restaurants within {dist} of {where} are failing on their latest inspection; the nearest, {name}, is {away} away and closed.",
+        "c=one, tail=score": "{n} of {total} restaurants within {dist} of {where} are failing on their latest inspection; the nearest, {name}, is {away} away with {score} points.",
+        "c=one, tail=*": "{n} of {total} restaurants within {dist} of {where} are failing on their latest inspection; the nearest, {name}, is {away} away.",
+        "c=*, tail=closed": "{n} of {total} restaurants within {dist} of {where} are failing on their latest inspection; the nearest, {name}, is {away} away and closed.",
+        "c=*, tail=score": "{n} of {total} restaurants within {dist} of {where} are failing on their latest inspection; the nearest, {name}, is {away} away with {score} points.",
+        "c=*, tail=*": "{n} of {total} restaurants within {dist} of {where} are failing on their latest inspection; the nearest, {name}, is {away} away."
+      }
+    }
+  ],
+  "pl2_rl_near_none": "None of the {total} restaurants within {dist} of {where} is failing on its latest inspection.",
+  "pl2_rl_note": "Health Department inspections. No grade yet ≠ A.",
+  "pl2_rl_pest": [
+    {
+      "declarations": [
+        "input scoped",
+        "input count",
+        "input n",
+        "input total",
+        "input where",
+        "input words",
+        "local c = count: plural"
+      ],
+      "selectors": [
+        "scoped",
+        "c"
+      ],
+      "match": {
+        "scoped=yes, c=one": "{n} of {total} restaurants in {where} was cited for {words} on its latest inspection.",
+        "scoped=yes, c=*": "{n} of {total} restaurants in {where} were cited for {words} on their latest inspection.",
+        "scoped=*, c=one": "{n} of the failing restaurants citywide was cited for {words} on its latest inspection.",
+        "scoped=*, c=*": "{n} of the failing restaurants citywide were cited for {words} on their latest inspection."
+      }
+    }
+  ],
+  "pl2_rl_pest_none": "None of the {total} restaurants in {where} was cited for {words} on its latest inspection.",
+  "pl2_rl_reading": "Reading the Health Department's inspections…",
+  "pl2_rl_reopened": "reopened",
+  "pl2_rl_still_closed": "still closed",
+  "pl2_rl_t_all": "Restaurants",
+  "pl2_rl_t_best": "Cleanest restaurants",
+  "pl2_rl_t_closed": "Restaurants closed by the Health Department",
+  "pl2_rl_t_cuisine": "{cuisine} restaurants",
+  "pl2_rl_t_near": "Failing restaurants nearby",
+  "pl2_rl_t_pest": "Restaurants cited for {words}",
+  "pl2_rl_tract_at": [
+    {
+      "declarations": [
+        "input boroKnown",
+        "input address",
+        "input boro"
+      ],
+      "selectors": [
+        "boroKnown"
+      ],
+      "match": {
+        "boroKnown=yes": "the census tract at {address}, {boro}",
+        "boroKnown=*": "the census tract at {address}"
+      }
+    }
+  ],
+  "pl2_rl_unit": [
+    {
+      "declarations": [
+        "input scope",
+        "input n",
+        "input dist",
+        "input where"
+      ],
+      "selectors": [
+        "scope"
+      ],
+      "match": {
+        "scope=near": "{n} within {dist} of {where}",
+        "scope=place": "{n} in {where}",
+        "scope=*": "{n} citywide"
+      }
+    }
+  ],
+  "pl2_rl_unpublished": "Restaurant inspections aren't published as a list yet.",
+  "pl2_rl_with_a": "{name} · {n} with an A",
+  "pl2_rl_within": "within {dist} of {where}",
+  "pl2_rr_cited": "Violations cited",
+  "pl2_rr_closed": "Last closed by the Health Department {date}.",
+  "pl2_rr_every": "Every inspection on file",
+  "pl2_rr_grade": "Grade {grade} posted {date}.",
+  "pl2_rr_inspected": [
+    {
+      "declarations": [
+        "input scored",
+        "input crit",
+        "input critical",
+        "input date",
+        "input score",
+        "input n",
+        "local p = critical: plural"
+      ],
+      "selectors": [
+        "scored",
+        "crit",
+        "p"
+      ],
+      "match": {
+        "scored=yes, crit=yes, p=one": "Inspected {date}, scored {score}, {n} critical.",
+        "scored=yes, crit=yes, p=*": "Inspected {date}, scored {score}, {n} critical.",
+        "scored=yes, crit=*, p=one": "Inspected {date}, scored {score}.",
+        "scored=yes, crit=*, p=*": "Inspected {date}, scored {score}.",
+        "scored=*, crit=yes, p=one": "Inspected {date}, {n} critical.",
+        "scored=*, crit=yes, p=*": "Inspected {date}, {n} critical.",
+        "scored=*, crit=*, p=one": "Inspected {date}.",
+        "scored=*, crit=*, p=*": "Inspected {date}."
+      }
+    }
+  ],
+  "pl2_rr_not_inspected": "Not inspected yet.",
+  "pl2_rs_against": "Against {month}",
+  "pl2_rs_avg_place": "on average, 2010 to 2025",
+  "pl2_rs_avg_where": "{where}, on average",
+  "pl2_rs_by_season": "Rent by season",
+  "pl2_rs_cheapest": "Cheapest month",
+  "pl2_rs_city": "New York City",
+  "pl2_rs_expensive": "Is {asked} expensive?",
+  "pl2_rs_fallback": "{asked} has too few listings to show its own season, so this is {where}'s.",
+  "pl2_rs_kick": "Season · {where} · asking rents by month · 2010 to 2025",
+  "pl2_rs_label": "Cheapest time to rent",
+  "pl2_rs_lede": "Look in October or November: rents are falling and 1 in 5 listings get cut in October. Winter has about a third fewer listings than July–August.",
+  "pl2_rs_lo_hi": "{lo} against {hi}",
+  "pl2_rs_note": "Asking rents vs yearly trend, excluding 2020–21. Not signed leases. Source: StreetEasy.",
+  "pl2_rs_priciest": "the priciest month",
+  "pl2_rs_vs_summer": "against July and August",
+  "pl2_rs_winter": "January and February",
+  "pl2_rs_won": "Years winter came in cheaper",
+  "pl2_rs_won_city": "January and February against July and August, every full year 2011 to 2025",
+  "pl2_rs_won_place": "January and February against July and August, each year on record",
+  "pl2_rv_capped": "At the census cap; may be higher.",
+  "pl2_rv_headline": [
+    {
+      "declarations": [
+        "input side",
+        "input call",
+        "input name",
+        "input rent",
+        "input p",
+        "input city"
+      ],
+      "selectors": [
+        "side"
+      ],
+      "match": {
+        "side=above": "{call}: {name} has a median rent of {rent}, about {p}% above the typical neighborhood's {city}.",
+        "side=below": "{call}: {name} has a median rent of {rent}, about {p}% below the typical neighborhood's {city}.",
+        "side=*": "{call}: {name} has a median rent of {rent}, close to the typical neighborhood's {city}."
+      }
+    }
+  ],
+  "pl2_rv_high": "more expensive",
+  "pl2_rv_kick": "Verdict · {name} · median rent against the city",
+  "pl2_rv_kick_year": "Verdict · {name} · median rent against the city · {year}",
+  "pl2_rv_lede": "Median gross rent vs all {n} residential neighborhoods. Called high or low at 15%+ off typical and in the top or bottom third.",
+  "pl2_rv_low": "cheaper",
+  "pl2_rv_map_title": "Median rent",
+  "pl2_rv_map_unit": "median gross rent in today's dollars, {year}, by neighborhood",
+  "pl2_rv_median": "Median rent",
+  "pl2_rv_note": "Includes long-time tenants; asking rents run higher.",
+  "pl2_rv_rank": [
+    {
+      "declarations": [
+        "input hi",
+        "input p",
+        "input n"
+      ],
+      "selectors": [
+        "hi"
+      ],
+      "match": {
+        "hi=yes": "higher than {p}% of {n} neighborhoods",
+        "hi=*": "lower than {p}% of {n} neighborhoods"
+      }
+    }
+  ],
+  "pl2_rv_reading": "Reading rents by neighborhood…",
+  "pl2_rv_rise": [
+    {
+      "declarations": [
+        "input pace"
+      ],
+      "selectors": [
+        "pace"
+      ],
+      "match": {
+        "pace=same": "about the typical neighborhood's rise, in today's dollars",
+        "pace=faster": "faster than the typical neighborhood, in today's dollars",
+        "pace=*": "slower than the typical neighborhood, in today's dollars"
+      }
+    }
+  ],
+  "pl2_rv_rows": "Here and in the typical neighborhood",
+  "pl2_rv_since": "Change since {year}",
+  "pl2_rv_unpublished": "Rents for {name} aren't published yet, so there's no comparison with the city.",
+  "pl2_sd_across": "Across these tracts",
+  "pl2_sd_apartments": "Apartments",
+  "pl2_sd_around": "Typical tract within {m} m: {rent}.",
+  "pl2_sd_avg_rent": "NYCHA average gross rent",
+  "pl2_sd_away": "{m} m away",
+  "pl2_sd_book": "NYCHA Development Data Book, {date}",
+  "pl2_sd_book_note": "The Data Book lists {n} developments with {apts} apartments; {missing} of those apartments are in developments NYCHA's map has no shape for, so they are not on the map.",
+  "pl2_sd_built": "built {year}",
+  "pl2_sd_by_borough": "By borough",
+  "pl2_sd_by_borough_cols": "apartments · NYCHA avg rent",
+  "pl2_sd_by_distance": "Typical tract, by distance from NYCHA",
+  "pl2_sd_chart": "Typical tract's median gross rent near NYCHA, away from NYCHA, and citywide.",
+  "pl2_sd_dev": "NYCHA development",
+  "pl2_sd_dev_near": [
+    {
+      "declarations": [
+        "input more",
+        "input m",
+        "input rent",
+        "input per",
+        "input diff"
+      ],
+      "selectors": [
+        "more"
+      ],
+      "match": {
+        "more=yes": "The typical tract within {m} m pays {rent} ({per}), {diff} more.",
+        "more=*": "The typical tract within {m} m pays {rent} ({per})."
+      }
+    }
+  ],
+  "pl2_sd_dev_rent": "Tenants here pay {rent} a month on average, set by income.",
+  "pl2_sd_developments": "Developments",
+  "pl2_sd_devs": [
+    {
+      "declarations": [
+        "input c",
+        "input n",
+        "local cp = c: plural"
+      ],
+      "selectors": [
+        "cp"
+      ],
+      "match": {
+        "cp=one": "{n} development",
+        "cp=*": "{n} developments"
+      }
+    }
+  ],
+  "pl2_sd_dollars": "Dollars",
+  "pl2_sd_drag": "Drag across the bars to outline those tracts on the map.",
+  "pl2_sd_excluded": "Mostly-NYCHA tracts are excluded from \"around\".",
+  "pl2_sd_h2": [
+    {
+      "declarations": [
+        "input amount",
+        "input rel"
+      ],
+      "selectors": [
+        "amount",
+        "rel"
+      ],
+      "match": {
+        "amount=yes, rel=inside": "Rent in NYCHA tracts",
+        "amount=yes, rel=outside": "Rent away from NYCHA",
+        "amount=yes, rel=*": "Rent around NYCHA",
+        "amount=*, rel=inside": "Rent change in NYCHA tracts",
+        "amount=*, rel=outside": "Rent change away from NYCHA",
+        "amount=*, rel=*": "Rent change around NYCHA"
+      }
+    }
+  ],
+  "pl2_sd_label": [
+    {
+      "declarations": [
+        "input rel",
+        "input out",
+        "input around"
+      ],
+      "selectors": [
+        "rel"
+      ],
+      "match": {
+        "rel=inside": "NYCHA tracts",
+        "rel=outside": "Tracts over {out} m from NYCHA",
+        "rel=*": "Tracts within {around} m of NYCHA"
+      }
+    }
+  ],
+  "pl2_sd_largest": "Largest",
+  "pl2_sd_list_note": "Apartments and NYCHA's average gross rent from the Data Book; shapes from NYCHA's development map. Click one, or a shape on the map, for its dossier.",
+  "pl2_sd_main": [
+    {
+      "declarations": [
+        "input rel",
+        "input amount",
+        "input diff",
+        "input value",
+        "input d",
+        "input out",
+        "input around"
+      ],
+      "selectors": [
+        "rel",
+        "amount",
+        "diff"
+      ],
+      "match": {
+        "rel=inside, amount=yes, diff=unlike": "The typical tract that is mostly NYCHA land pays {value} a month, unlike the city's typical tract.",
+        "rel=inside, amount=yes, diff=points": "The typical tract that is mostly NYCHA land pays {value} a month, {d} points against the city's typical tract.",
+        "rel=inside, amount=yes, diff=same": "The typical tract that is mostly NYCHA land pays {value} a month, about the same as the city's typical tract.",
+        "rel=inside, amount=yes, diff=more": "The typical tract that is mostly NYCHA land pays {value} a month, {d}% more than the city's typical tract.",
+        "rel=inside, amount=yes, diff=*": "The typical tract that is mostly NYCHA land pays {value} a month, {d}% less than the city's typical tract.",
+        "rel=inside, amount=*, diff=unlike": "The typical tract that is mostly NYCHA land changed {value} after inflation, unlike the city's typical tract.",
+        "rel=inside, amount=*, diff=points": "The typical tract that is mostly NYCHA land changed {value} after inflation, {d} points against the city's typical tract.",
+        "rel=inside, amount=*, diff=same": "The typical tract that is mostly NYCHA land changed {value} after inflation, about the same as the city's typical tract.",
+        "rel=inside, amount=*, diff=more": "The typical tract that is mostly NYCHA land changed {value} after inflation, {d}% more than the city's typical tract.",
+        "rel=inside, amount=*, diff=*": "The typical tract that is mostly NYCHA land changed {value} after inflation, {d}% less than the city's typical tract.",
+        "rel=outside, amount=yes, diff=unlike": "The typical tract over {out} m from any development pays {value} a month, unlike the city's typical tract.",
+        "rel=outside, amount=yes, diff=points": "The typical tract over {out} m from any development pays {value} a month, {d} points against the city's typical tract.",
+        "rel=outside, amount=yes, diff=same": "The typical tract over {out} m from any development pays {value} a month, about the same as the city's typical tract.",
+        "rel=outside, amount=yes, diff=more": "The typical tract over {out} m from any development pays {value} a month, {d}% more than the city's typical tract.",
+        "rel=outside, amount=yes, diff=*": "The typical tract over {out} m from any development pays {value} a month, {d}% less than the city's typical tract.",
+        "rel=outside, amount=*, diff=unlike": "The typical tract over {out} m from any development changed {value} after inflation, unlike the city's typical tract.",
+        "rel=outside, amount=*, diff=points": "The typical tract over {out} m from any development changed {value} after inflation, {d} points against the city's typical tract.",
+        "rel=outside, amount=*, diff=same": "The typical tract over {out} m from any development changed {value} after inflation, about the same as the city's typical tract.",
+        "rel=outside, amount=*, diff=more": "The typical tract over {out} m from any development changed {value} after inflation, {d}% more than the city's typical tract.",
+        "rel=outside, amount=*, diff=*": "The typical tract over {out} m from any development changed {value} after inflation, {d}% less than the city's typical tract.",
+        "rel=*, amount=yes, diff=unlike": "The typical tract within {around} m of a development pays {value} a month, unlike the city's typical tract.",
+        "rel=*, amount=yes, diff=points": "The typical tract within {around} m of a development pays {value} a month, {d} points against the city's typical tract.",
+        "rel=*, amount=yes, diff=same": "The typical tract within {around} m of a development pays {value} a month, about the same as the city's typical tract.",
+        "rel=*, amount=yes, diff=more": "The typical tract within {around} m of a development pays {value} a month, {d}% more than the city's typical tract.",
+        "rel=*, amount=yes, diff=*": "The typical tract within {around} m of a development pays {value} a month, {d}% less than the city's typical tract.",
+        "rel=*, amount=*, diff=unlike": "The typical tract within {around} m of a development changed {value} after inflation, unlike the city's typical tract.",
+        "rel=*, amount=*, diff=points": "The typical tract within {around} m of a development changed {value} after inflation, {d} points against the city's typical tract.",
+        "rel=*, amount=*, diff=same": "The typical tract within {around} m of a development changed {value} after inflation, about the same as the city's typical tract.",
+        "rel=*, amount=*, diff=more": "The typical tract within {around} m of a development changed {value} after inflation, {d}% more than the city's typical tract.",
+        "rel=*, amount=*, diff=*": "The typical tract within {around} m of a development changed {value} after inflation, {d}% less than the city's typical tract."
+      }
+    }
+  ],
+  "pl2_sd_method": "Method: a tract is \"mostly NYCHA\" when at least {share}% of its land is a development; \"within {around} m\" is every other tract whose edge is that close to one; \"away\" is over {out} m. Distances are measured between shapes in New York State Plane feet. Typical tract means the median of tract medians.",
+  "pl2_sd_mostly": "mostly NYCHA land",
+  "pl2_sd_near": [
+    {
+      "declarations": [
+        "input amount",
+        "input diff",
+        "input out",
+        "input value",
+        "input d"
+      ],
+      "selectors": [
+        "amount",
+        "diff"
+      ],
+      "match": {
+        "amount=yes, diff=unlike": "Tracts near NYCHA pay unlike tracts more than {out} m away ({value}).",
+        "amount=yes, diff=points": "Tracts near NYCHA pay {d} points against tracts more than {out} m away ({value}).",
+        "amount=yes, diff=same": "Tracts near NYCHA pay about the same as tracts more than {out} m away ({value}).",
+        "amount=yes, diff=more": "Tracts near NYCHA pay {d}% more than tracts more than {out} m away ({value}).",
+        "amount=yes, diff=*": "Tracts near NYCHA pay {d}% less than tracts more than {out} m away ({value}).",
+        "amount=*, diff=unlike": "Tracts near NYCHA changed unlike tracts more than {out} m away ({value}).",
+        "amount=*, diff=points": "Tracts near NYCHA changed {d} points against tracts more than {out} m away ({value}).",
+        "amount=*, diff=same": "Tracts near NYCHA changed about the same as tracts more than {out} m away ({value}).",
+        "amount=*, diff=more": "Tracts near NYCHA changed {d}% more than tracts more than {out} m away ({value}).",
+        "amount=*, diff=*": "Tracts near NYCHA changed {d}% less than tracts more than {out} m away ({value})."
+      }
+    }
+  ],
+  "pl2_sd_near_away": "near · away",
+  "pl2_sd_nearest": "Tracts nearest to it",
+  "pl2_sd_next": "Next: rent around these developments",
+  "pl2_sd_nominal": "Nominal",
+  "pl2_sd_outlines": "outlines: whole city",
+  "pl2_sd_over": "Over {m} m",
+  "pl2_sd_over_time": "Typical tract's rent over time",
+  "pl2_sd_real": "After inflation",
+  "pl2_sd_rent": [
+    {
+      "declarations": [
+        "input nominal",
+        "input rent",
+        "input city",
+        "input per",
+        "input base"
+      ],
+      "selectors": [
+        "nominal"
+      ],
+      "match": {
+        "nominal=yes": "NYCHA tenants pay {rent}/mo on average (income-based), vs {city} for the city's typical tract ({per}).",
+        "nominal=*": "NYCHA tenants pay {rent}/mo on average (income-based), vs {city} for the city's typical tract ({per}, {base} dollars)."
+      }
+    }
+  ],
+  "pl2_sd_rent_col": "Rent",
+  "pl2_sd_rent_per": "rent, {per}",
+  "pl2_sd_row_around": "Within {m} m of NYCHA",
+  "pl2_sd_row_city": "Whole city",
+  "pl2_sd_row_inside": "Mostly NYCHA land",
+  "pl2_sd_row_outside": "Over {m} m away",
+  "pl2_sd_set": "Set",
+  "pl2_sd_sort": "Sort",
+  "pl2_sd_step": [
+    {
+      "declarations": [
+        "input amount",
+        "input rel",
+        "input n",
+        "input ref"
+      ],
+      "selectors": [
+        "amount",
+        "rel"
+      ],
+      "match": {
+        "amount=yes, rel=inside": "Step {n}: rent inside step {ref}",
+        "amount=yes, rel=outside": "Step {n}: rent outside step {ref}",
+        "amount=yes, rel=compare": "Step {n}: rent around vs away from step {ref}",
+        "amount=yes, rel=*": "Step {n}: rent around step {ref}",
+        "amount=*, rel=inside": "Step {n}: rent change inside step {ref}",
+        "amount=*, rel=outside": "Step {n}: rent change outside step {ref}",
+        "amount=*, rel=compare": "Step {n}: rent change around vs away from step {ref}",
+        "amount=*, rel=*": "Step {n}: rent change around step {ref}"
+      }
+    }
+  ],
+  "pl2_sd_title": "NYCHA developments",
+  "pl2_sd_top": "Top 30 of {n}.",
+  "pl2_sd_touches": "touches it",
+  "pl2_sd_tracts": [
+    {
+      "declarations": [
+        "input c",
+        "input n",
+        "local cp = c: plural"
+      ],
+      "selectors": [
+        "cp"
+      ],
+      "match": {
+        "cp=one": "{n} tract",
+        "cp=*": "{n} tracts"
+      }
+    }
+  ],
+  "pl2_sd_tracts_near": [
+    {
+      "declarations": [
+        "input c",
+        "input n",
+        "local cp = c: plural"
+      ],
+      "selectors": [
+        "cp"
+      ],
+      "match": {
+        "cp=one": "{n} tract near NYCHA",
+        "cp=*": "{n} tracts near NYCHA"
+      }
+    }
+  ],
+  "pl2_sd_try": "Try next: ",
+  "pl2_sd_try_compare": "compare near and away",
+  "pl2_sd_try_inside": "rent inside NYCHA",
+  "pl2_sd_try_outside": "rent away from NYCHA",
+  "pl2_sd_where": [
+    {
+      "declarations": [
+        "input c",
+        "input n",
+        "input apts",
+        "input pop",
+        "local cp = c: plural"
+      ],
+      "selectors": [
+        "cp"
+      ],
+      "match": {
+        "cp=one": "{n} mapped development · {apts} apartments · {pop} people",
+        "cp=*": "{n} mapped developments · {apts} apartments · {pop} people"
+      }
+    }
+  ],
+  "pl2_sd_within": "Within {m} m",
+  "pl2_show_all": "Show all {n}",
+  "pl2_show_fewer": "Show fewer",
+  "pl2_sl_buildings": "Buildings that lost the most",
+  "pl2_sl_headline": [
+    {
+      "declarations": [
+        "input cityLost",
+        "input name",
+        "input from",
+        "input to",
+        "input lost",
+        "input share",
+        "input first",
+        "input city"
+      ],
+      "selectors": [
+        "cityLost"
+      ],
+      "match": {
+        "cityLost=yes": "{name} lost the most rent-stabilized homes on its tax bills from {from} to {to}: {lost}, {share} of the {first} it had. The city lost {city}.",
+        "cityLost=*": "{name} lost the most rent-stabilized homes on its tax bills from {from} to {to}: {lost}, {share} of the {first} it had."
+      }
+    }
+  ],
+  "pl2_sl_kick": "Rank · stabilized units lost · neighborhoods",
+  "pl2_sl_kick_years": "Rank · stabilized units lost · neighborhoods · {from}–{to}",
+  "pl2_sl_label": "Disappearing rent-stabilized homes",
+  "pl2_sl_lede": "Stabilized units on tax bills, {from} vs {to}, neighborhoods with 100+. Notch: median.",
+  "pl2_sl_note": "Missing bills and a 2018 source change can look like small losses.",
+  "pl2_sl_rail": "{lost} stabilized units lost, {share} of {first}",
+  "pl2_sl_reading": "Reading stabilized units on tax bills…",
+  "pl2_sl_row": "{first} → {last} · {share} lost",
+  "pl2_sl_title": "Where rent-stabilized homes are disappearing",
+  "pl2_sl_unpublished": "Not published by neighborhood yet. See each building page.",
+  "pl2_sr_dying": "Where trees are dying",
+  "pl2_sr_fallback": "Where the most {what} are {part}",
+  "pl2_sr_headline": [
+    {
+      "declarations": [
+        "input vsCity",
+        "input times",
+        "input name",
+        "input what",
+        "input part",
+        "input pct",
+        "input n",
+        "input total",
+        "input city",
+        "input ratio"
+      ],
+      "selectors": [
+        "vsCity",
+        "times"
+      ],
+      "match": {
+        "vsCity=yes, times=yes": "{name} has the highest share of {what} {part}: {pct}, {n} of {total}, against {city} across the city ({ratio}×).",
+        "vsCity=yes, times=*": "{name} has the highest share of {what} {part}: {pct}, {n} of {total}, against {city} across the city.",
+        "vsCity=*, times=yes": "{name} has the highest share of {what} {part}: {pct}, {n} of {total}.",
+        "vsCity=*, times=*": "{name} has the highest share of {what} {part}: {pct}, {n} of {total}."
+      }
+    }
+  ],
+  "pl2_sr_healthiest": "Healthiest trees instead",
+  "pl2_sr_high": "higher share",
+  "pl2_sr_kick": "Rank · share {part} · {levels}",
+  "pl2_sr_kick_period": "Rank · share {part} · {levels} · {period}",
+  "pl2_sr_label": "Share of {what}",
+  "pl2_sr_lede": "The share of each {level}'s {what} {part}, {n} {levels} with {min}+. Notch: median.",
+  "pl2_sr_low": "lower",
+  "pl2_sr_map_title": "Share of {what} {part}",
+  "pl2_sr_map_unit": "% of each {level}'s {what}, {period}",
+  "pl2_sr_note": "Places with few records are left out.",
+  "pl2_sr_part": "marked {labels}",
+  "pl2_sr_rail": "{pct} of {what} {part}",
+  "pl2_sr_reading": "Reading {what}…",
+  "pl2_sr_unpublished": "{what} by category aren't published at this level.",
+  "pl2_sr_what": "{dataset} records",
+  "pl2_stack_measure": [
+    {
+      "declarations": [
+        "input per",
+        "input label",
+        "input role"
+      ],
+      "selectors": [
+        "per"
+      ],
+      "match": {
+        "per=homes": "{label} per 1,000 homes: {role}",
+        "per=*": "{label} per 1,000 residents: {role}"
+      }
+    }
+  ],
+  "pl2_stack_no_data": "no data here",
+  "pl2_stack_role_dot": "bigger dot is more",
+  "pl2_stack_role_lighter": "lighter is more",
+  "pl2_stack_role_outline": "outlined where highest",
+  "pl2_the_borough": "The borough",
+  "pl2_the_bronx": "The Bronx",
+  "pl2_this_place": "this place",
+  "pl2_tl_by_count": "By count instead",
+  "pl2_tl_class_c": "{n} class C",
+  "pl2_tl_headline": "{address} in {borough} has the most open housing-code violations in the city: {open}, {openC} of them class C, immediately hazardous.",
+  "pl2_tl_headline_per": "{address} in {borough} has the most open housing-code violations for its size: {rate} per home, {open} across {units} homes.",
+  "pl2_tl_kick": [
+    {
+      "declarations": [
+        "input per",
+        "input dated",
+        "input date"
+      ],
+      "selectors": [
+        "per",
+        "dated"
+      ],
+      "match": {
+        "per=yes, dated=yes": "Rank · open HPD violations per home · buildings · as of {date}",
+        "per=yes, dated=*": "Rank · open HPD violations per home · buildings",
+        "per=*, dated=yes": "Rank · open HPD violations · buildings · as of {date}",
+        "per=*, dated=*": "Rank · open HPD violations · buildings"
+      }
+    }
+  ],
+  "pl2_tl_lede": [
+    {
+      "declarations": [
+        "input per",
+        "input min"
+      ],
+      "selectors": [
+        "per"
+      ],
+      "match": {
+        "per=yes": "Open means HPD has not recorded the condition as corrected. Per home, among buildings with at least {min} homes, so one bad unit in a two-family house doesn't lead. Each row opens the building's report card.",
+        "per=*": "Open means HPD has not recorded the condition as corrected. By count, so the largest buildings lead; ask per home to compare buildings of any size. Each row opens the building's report card."
+      }
+    }
+  ],
+  "pl2_tl_network": "Network: {name}",
+  "pl2_tl_network_note": "{n} of these {total} buildings belong to one landlord network, {name}.",
+  "pl2_tl_note": "Open counts run high where owners don't certify repairs. Class C: immediately hazardous.",
+  "pl2_tl_open_val": "{n} open",
+  "pl2_tl_owner": "Owner: {name}",
+  "pl2_tl_per_home": "Per home instead",
+  "pl2_tl_per_val": "{rate} per home",
+  "pl2_tl_rail": [
+    {
+      "declarations": [
+        "input dwell",
+        "input open",
+        "input units"
+      ],
+      "selectors": [
+        "dwell"
+      ],
+      "match": {
+        "dwell=yes": "{open} open HPD violations across {units} homes",
+        "dwell=*": "{open} open HPD violations"
+      }
+    }
+  ],
+  "pl2_tl_reading": "Reading the city's open HPD violations…",
+  "pl2_tl_title": "Buildings with the most open violations",
+  "pl2_tl_unpublished": "Citywide list not published yet. See each building page.",
+  "pl2_tl_worst": "Worst landlords",
+  "pl2_tract": "Tract {id}",
+  "pl2_tract_word": "Tract",
+  "pl2_typical": "Typical",
+  "pl2_vi_by_year": [
+    {
+      "declarations": [
+        "input partial",
+        "input list"
+      ],
+      "selectors": [
+        "partial"
+      ],
+      "match": {
+        "partial=yes": "By year: {list} (so far).",
+        "partial=*": "By year: {list}."
+      }
+    }
+  ],
+  "pl2_vi_headline": [
+    {
+      "declarations": [
+        "input t",
+        "input count",
+        "input n",
+        "input name",
+        "input from",
+        "input month",
+        "input place",
+        "local c = count: plural"
+      ],
+      "selectors": [
+        "t",
+        "c"
+      ],
+      "match": {
+        "t=murder, c=one": "{n} murder was recorded in {name} since {from}; the most recent in {month}, {place}.",
+        "t=murder, c=*": "{n} murders were recorded in {name} since {from}; the most recent in {month}, {place}.",
+        "t=*, c=one": "{n} shooting was recorded in {name} since {from}; the most recent in {month}, {place}.",
+        "t=*, c=*": "{n} shootings were recorded in {name} since {from}; the most recent in {month}, {place}."
+      }
+    }
+  ],
+  "pl2_vi_kick": [
+    {
+      "declarations": [
+        "input t",
+        "input name"
+      ],
+      "selectors": [
+        "t"
+      ],
+      "match": {
+        "t=murder": "Records · murders NYPD recorded · {name}",
+        "t=*": "Records · shootings NYPD recorded · {name}"
+      }
+    }
+  ],
+  "pl2_vi_kinds": "What kinds of crime in {name}?",
+  "pl2_vi_label": [
+    {
+      "declarations": [
+        "input t",
+        "input name"
+      ],
+      "selectors": [
+        "t"
+      ],
+      "match": {
+        "t=murder": "Murders in {name}",
+        "t=*": "Shootings in {name}"
+      }
+    }
+  ],
+  "pl2_vi_lede": "Each numbered dot on the map is one, at the location NYPD publishes. NYPD moves each to the middle of its block or the nearest intersection, so a dot marks the block, not the building.",
+  "pl2_vi_map_unit": [
+    {
+      "declarations": [
+        "input subset",
+        "input n",
+        "input total",
+        "input name",
+        "input from"
+      ],
+      "selectors": [
+        "subset"
+      ],
+      "match": {
+        "subset=yes": "{n} most recent of {total} in {name} since {from}",
+        "subset=*": "{n} in {name} since {from}"
+      }
+    }
+  ],
+  "pl2_vi_none": [
+    {
+      "declarations": [
+        "input t",
+        "input name",
+        "input from"
+      ],
+      "selectors": [
+        "t"
+      ],
+      "match": {
+        "t=murder": "No murder was recorded in {name} since {from}.",
+        "t=*": "No shooting was recorded in {name} since {from}."
+      }
+    }
+  ],
+  "pl2_vi_note": [
+    {
+      "declarations": [
+        "input t"
+      ],
+      "selectors": [
+        "t"
+      ],
+      "match": {
+        "t=murder": "Murder and non-negligent manslaughter as NYPD records it, by month.",
+        "t=*": "NYPD shooting incidents by month. Fatal ones also count as murders."
+      }
+    }
+  ],
+  "pl2_vi_precinct": "NYPD precinct {pct}",
+  "pl2_vi_reading": [
+    {
+      "declarations": [
+        "input t"
+      ],
+      "selectors": [
+        "t"
+      ],
+      "match": {
+        "t=murder": "Reading NYPD's murder locations…",
+        "t=*": "Reading NYPD's shooting locations…"
+      }
+    }
+  ],
+  "pl2_vi_recent": [
+    {
+      "declarations": [
+        "input t"
+      ],
+      "selectors": [
+        "t"
+      ],
+      "match": {
+        "t=murder": "Most recent murders",
+        "t=*": "Most recent shootings"
+      }
+    }
+  ],
+  "pl2_vi_record": [
+    {
+      "declarations": [
+        "input fatal",
+        "input shot",
+        "input month",
+        "input n"
+      ],
+      "selectors": [
+        "fatal",
+        "shot"
+      ],
+      "match": {
+        "fatal=yes, shot=yes": "{month}, fatal, {n} people shot.",
+        "fatal=yes, shot=*": "{month}, fatal.",
+        "fatal=no, shot=yes": "{month}, not fatal, {n} people shot.",
+        "fatal=no, shot=*": "{month}, not fatal.",
+        "fatal=*, shot=yes": "{month}, {n} people shot.",
+        "fatal=*, shot=*": "{month}."
+      }
+    }
+  ],
+  "pl2_vi_title": [
+    {
+      "declarations": [
+        "input t"
+      ],
+      "selectors": [
+        "t"
+      ],
+      "match": {
+        "t=murder": "Murders",
+        "t=*": "Shootings"
+      }
+    }
+  ],
+  "pl2_vi_unpublished": [
+    {
+      "declarations": [
+        "input t"
+      ],
+      "selectors": [
+        "t"
+      ],
+      "match": {
+        "t=murder": "Murders by location aren't published yet.",
+        "t=*": "Shootings by location aren't published yet."
+      }
+    }
+  ],
+  "pl2_vi_where_other": [
+    {
+      "declarations": [
+        "input t"
+      ],
+      "selectors": [
+        "t"
+      ],
+      "match": {
+        "t=murder": "Where were the murders?",
+        "t=*": "Where were the shootings?"
+      }
+    }
+  ],
+  "pl2_wk_about": "Worth knowing about {name}",
+  "pl2_wk_about_here": "Worth knowing about this place",
+  "pl2_wk_all": "All findings",
+  "pl2_wk_all_note": "{link}, each with its evidence and what it does not show.",
+  "pl2_wk_also": "Also found here: {text}",
+  "pl2_wk_findings": "Biggest findings",
+  "pl2_wk_kick": "Worth knowing",
+  "pl2_wk_note": "Per home, vs every {one} in its borough. Records, not conditions.",
+  "pl2_wk_published": "Published findings, strongest first",
+  "pl2_wk_the_bronx": "the Bronx",
+  "pl2_wk_top_headline": "The strangest pattern right now: {name} has {borough}'s highest rate of {measure}, {ratio} times the borough's.",
+  "pl2_wk_top_kick": "Worth knowing · every neighborhood × every measure",
+  "pl2_wk_top_label": "The strangest patterns in the data",
+  "pl2_wk_top_lede": "Biggest gaps vs the rest of the borough, two years running, beyond chance. One per dataset.",
+  "pl2_wk_top_note": "Records, not conditions: more inspections can mean more records.",
+  "pl2_wk_top_reading": "Reading tonight's scan…",
+  "pl2_wk_top_unpublished": "Tonight's scan isn't published yet.",
+  "pl2_wr_fewest_trees": "Where are the fewest trees?",
+  "pl2_wr_headline": "{name} has the most to walk to: {list}.",
+  "pl2_wr_item": [
+    {
+      "declarations": [
+        "input park",
+        "input value",
+        "input label"
+      ],
+      "selectors": [
+        "park"
+      ],
+      "match": {
+        "park=yes": "{value} {label}",
+        "park=*": "{value} {label} per km²"
+      }
+    }
+  ],
+  "pl2_wr_kick": "Rank · {n} measures · per km² of land",
+  "pl2_wr_label": "Most walkable neighborhoods with parks",
+  "pl2_wr_lede": "Average percentile on shops, subway entries, trees per km² and park share, {n} neighborhoods.",
+  "pl2_wr_note": "A proxy, not a walk score. Trees: 2015 census. Under 0.25 km²: excluded.",
+  "pl2_wr_park": "Park land",
+  "pl2_wr_park_short": "Park",
+  "pl2_wr_rail": "{label}: {value}, higher than {p}% of neighborhoods",
+  "pl2_wr_reading": "Reading shops, subway entries, trees and park land…",
+  "pl2_wr_shops": "Open shops",
+  "pl2_wr_shops_short": "Shops",
+  "pl2_wr_subway": "Subway entries",
+  "pl2_wr_subway_short": "Subway",
+  "pl2_wr_trees": "Street trees",
+  "pl2_wr_trees_short": "Trees",
+  "pl2_wr_unpublished": "Land area per neighborhood isn't published yet, so nothing can be counted per km².",
+  "pl2_years_span": "{from} to {to}",
+  "pl2_ytd_headline": [
+    {
+      "declarations": [
+        "input one",
+        "input call",
+        "input where",
+        "input now",
+        "input what",
+        "input year",
+        "input last",
+        "input prev",
+        "input pc",
+        "input month"
+      ],
+      "selectors": [
+        "one",
+        "call"
+      ],
+      "match": {
+        "one=yes, call=rise": "{where} recorded {now} {what} in January {year}, against {last} in the same months of {prev}: {pc}, a rise beyond normal year-to-year swings.",
+        "one=yes, call=drop": "{where} recorded {now} {what} in January {year}, against {last} in the same months of {prev}: {pc}, a drop beyond normal year-to-year swings.",
+        "one=yes, call=*": "{where} recorded {now} {what} in January {year}, against {last} in the same months of {prev}: {pc}, within normal year-to-year swings.",
+        "one=*, call=rise": "{where} recorded {now} {what} from January through {month} {year}, against {last} in the same months of {prev}: {pc}, a rise beyond normal year-to-year swings.",
+        "one=*, call=drop": "{where} recorded {now} {what} from January through {month} {year}, against {last} in the same months of {prev}: {pc}, a drop beyond normal year-to-year swings.",
+        "one=*, call=*": "{where} recorded {now} {what} from January through {month} {year}, against {last} in the same months of {prev}: {pc}, within normal year-to-year swings."
+      }
+    }
+  ],
+  "pl2_ytd_kick": "Trend · {what} · {where} · year to date",
+  "pl2_ytd_label": "{where}: this year against last",
+  "pl2_ytd_lede": [
+    {
+      "declarations": [
+        "input one",
+        "input month"
+      ],
+      "selectors": [
+        "one"
+      ],
+      "match": {
+        "one=yes": "Same months each year (January). Clear: beyond 2× Poisson spread.",
+        "one=*": "Same months each year (January through {month}). Clear: beyond 2× Poisson spread."
+      }
+    }
+  ],
+  "pl2_ytd_next": "{month} against past years, every dataset",
+  "pl2_ytd_none": "Monthly counts for this dataset aren't published yet.",
+  "pl2_ytd_note": "Late reports can still add to recent months.",
+  "pl2_ytd_rail": [
+    {
+      "declarations": [
+        "input one",
+        "input n",
+        "input year",
+        "input month"
+      ],
+      "selectors": [
+        "one"
+      ],
+      "match": {
+        "one=yes": "{n}, January {year}",
+        "one=*": "{n}, January through {month} {year}"
+      }
+    }
+  ],
+  "pl2_ytd_reading": "Reading the monthly counts…",
+  "pl2_ytd_this_year": "this year",
+  "pl2_ytd_title": "This year against last",
+  "pl2_ytd_to_this_year": "{pc} to this year",
+  "pl2_zip": "ZIP {id}",
   "root_error_reload": "Reload",
   "root_error_title": "Something broke while drawing this view.",
   "root_not_found_back": "Back to the city",
