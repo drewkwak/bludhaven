@@ -737,6 +737,244 @@
   "tpl_answer_shift_rose_back": "Sin un cambio duradero: subió a {n} en {year} y luego volvió a un nivel cercano al inicial.",
   "tpl_answer_shift_up": "Desde {year}, un promedio de {after} al año, {times} veces el promedio anterior de {before}.",
   "tpl_answer_times": "{times} veces",
+  "tpl_ask_about": "Sobre {place}.",
+  "tpl_ask_all_out": "Se acabaron",
+  "tpl_ask_all_out_h": "Preguntar ya respondió todas las preguntas del fondo común.",
+  "tpl_ask_all_out_p": "Es un solo fondo común, pagado por los visitantes. Todo lo demás sigue funcionando.",
+  "tpl_ask_also_failing": "{name} (no pasó la inspección)",
+  "tpl_ask_also_grade": "{name} (calificación {grade})",
+  "tpl_ask_also_match": [
+    {
+      "declarations": [
+        "input count",
+        "input inspected",
+        "input list",
+        "input hits",
+        "input names",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{inspected} de los {list} lugares de aquí también tiene inspección sanitaria. De esos, coinciden {hits}: {names}.",
+        "countPlural=*": "{inspected} de los {list} lugares de aquí también tienen inspección sanitaria. De esos, coinciden {hits}: {names}."
+      }
+    }
+  ],
+  "tpl_ask_also_more": "{n} más",
+  "tpl_ask_also_no_match": [
+    {
+      "declarations": [
+        "input count",
+        "input inspected",
+        "input list",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{inspected} de los {list} lugares de aquí también tiene inspección sanitaria, pero no es lo que buscabas.",
+        "countPlural=*": "{inspected} de los {list} lugares de aquí también tienen inspección sanitaria, pero ninguno es lo que buscabas."
+      }
+    }
+  ],
+  "tpl_ask_also_none": "Ninguno de los {list} lugares de aquí está en la lista de restaurantes inspeccionados.",
+  "tpl_ask_another": "Haz otra pregunta",
+  "tpl_ask_answer": "Respuesta",
+  "tpl_ask_asked_before": "Preguntas anteriores",
+  "tpl_ask_asked_earlier": "Ya se preguntó",
+  "tpl_ask_assumptions": "Supuestos",
+  "tpl_ask_check": "Primero, una verificación rápida de que eres una persona; luego Preguntar continúa.",
+  "tpl_ask_check_failed": "La verificación no cargó. Inténtalo de nuevo en un momento; el mapa y las páginas de edificios siguen funcionando.",
+  "tpl_ask_chip_in": "Aporta",
+  "tpl_ask_chip_in_buys": "unas {n} preguntas más para todos",
+  "tpl_ask_chip_in_off": "Los aportes no están activados en este servidor.",
+  "tpl_ask_chip_in_split": "De {usd}: {fee} de comisión de la tarjeta · {site} ({pct}%) mantiene el sitio · {questions} paga preguntas.",
+  "tpl_ask_chip_in_terms": "Cualquier cantidad ayuda. Tu aporte ayuda a mantener el sitio; no es una donación benéfica ni es deducible de impuestos.",
+  "tpl_ask_chip_in_usd": "Aporta {usd}",
+  "tpl_ask_close": "Cerrar la respuesta",
+  "tpl_ask_deep": "Análisis a fondo",
+  "tpl_ask_earlier": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} pregunta anterior",
+        "countPlural=*": "{n} preguntas anteriores"
+      }
+    }
+  ],
+  "tpl_ask_follow_up": "Haz otra pregunta sobre esto",
+  "tpl_ask_follow_up_hint": "En inglés, p. ej.: what kinds? where exactly?",
+  "tpl_ask_follow_up_to": "Pregunta anterior: {q}",
+  "tpl_ask_hint": "Preguntar",
+  "tpl_ask_how": "Cómo llegamos a esto",
+  "tpl_ask_how_route": "{route}. Las cifras salen de los datos del propio mapa, nunca de la IA.",
+  "tpl_ask_how_steps": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} paso · cómo llegamos a esto",
+        "countPlural=*": "{n} pasos · cómo llegamos a esto"
+      }
+    }
+  ],
+  "tpl_ask_kick": "Preguntar",
+  "tpl_ask_kick_closest": "Lo más parecido",
+  "tpl_ask_kick_compare": "Lado a lado",
+  "tpl_ask_kick_delta": "Cambio",
+  "tpl_ask_kick_figure": "Respuesta",
+  "tpl_ask_kick_podium": "Clasificación",
+  "tpl_ask_kick_scatter": "Dos medidas",
+  "tpl_ask_kick_split": "Comparación",
+  "tpl_ask_kick_trend": "A lo largo del tiempo",
+  "tpl_ask_next": "Siguiente",
+  "tpl_ask_pool": "Fondo común",
+  "tpl_ask_pool_label": "Preguntas que quedan en el fondo común",
+  "tpl_ask_pool_left": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Queda {n} pregunta",
+        "countPlural=*": "Quedan {n} preguntas"
+      }
+    }
+  ],
+  "tpl_ask_report_case": "Abrir como caso",
+  "tpl_ask_report_present": "Presentar",
+  "tpl_ask_report_working": "Calculando las cifras…",
+  "tpl_ask_route_cache": "Respuesta guardada: alguien hizo la misma pregunta hoy más temprano",
+  "tpl_ask_route_decision": "Preguntar eligió entre nuestras propias listas de datos y lugares",
+  "tpl_ask_route_fallback": "Preguntar no pudo responder; estos son los datos que más se acercan a tu pregunta",
+  "tpl_ask_route_local": "Se abrió en el navegador desde las sugerencias de la respuesta anterior",
+  "tpl_ask_route_model": "Preguntar buscó en nuestro catálogo y luego llenó un formulario que revisan nuestros controles",
+  "tpl_ask_send": "Enviar la pregunta",
+  "tpl_ask_steps": "Pasos",
+  "tpl_ask_try_instead": "Prueba con",
+  "tpl_ask_view": "Vista:",
+  "tpl_ask_working": "Leyendo la pregunta",
+  "tpl_ask_working_deep": "Preparando varias vistas y revisando cada una. Tarda de 10 a 30 segundos.",
+  "tpl_ask_working_label": "Trabajando",
+  "tpl_blk_across": "{link} en {n} {many}",
+  "tpl_blk_apart": "Aparte: {items}. Más de 5× cualquier otra tasa: probablemente reportes repetidos desde un mismo lugar.",
+  "tpl_blk_apart_item": "{name} ({rate} por cada 1,000 {of}, {n} en total)",
+  "tpl_blk_area_many": [
+    {
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
+      "match": {
+        "level=nta": "barrios",
+        "level=zip": "códigos postales",
+        "level=*": "sectores censales"
+      }
+    }
+  ],
+  "tpl_blk_area_one": [
+    {
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
+      "match": {
+        "level=nta": "barrio",
+        "level=zip": "código postal",
+        "level=*": "sector censal"
+      }
+    }
+  ],
+  "tpl_blk_band": "Franja: de {from} a {to}",
+  "tpl_blk_by_rank": "{x}, por rango",
+  "tpl_blk_capped": "{n} empatan en el tope de {cap}+ del Censo y no se pueden ordenar entre sí.",
+  "tpl_blk_cause": "Eso indica que suben y bajan juntas, no que una sea la causa de la otra.",
+  "tpl_blk_change_chance": "El cambio desde {year} está dentro de lo que daría el puro azar.",
+  "tpl_blk_change_clear": "El cambio desde {year} es mayor de lo que daría el puro azar.",
+  "tpl_blk_ci": "(intervalo del 95%: {lo} a {hi})",
+  "tpl_blk_ci_zero": "(intervalo del 95%: {lo} a {hi}, que incluye la posibilidad de que no haya ninguna relación)",
+  "tpl_blk_city": "Ciudad",
+  "tpl_blk_city_lc": "ciudad",
+  "tpl_blk_city_n": "ciudad {n}",
+  "tpl_blk_city_total": "Total de la ciudad",
+  "tpl_blk_city_typical": "Ciudad, sector censal típico",
+  "tpl_blk_delta_aria": "Sector censal típico: {change} de {from} a {to}.",
+  "tpl_blk_delta_aria_city": "Sector censal típico: {change} de {from} a {to}; la ciudad: {city}.",
+  "tpl_blk_delta_clear": "El {share} de sus {n} sectores censales cambió más que su margen de error.",
+  "tpl_blk_dline_aria": "Sector censal típico en cada año de la encuesta, {name} frente a la ciudad: {change} de {from} a {to}.",
+  "tpl_blk_dline_aria_city": "Sector censal típico en cada año de la encuesta, {name} frente a la ciudad: {change} de {from} a {to}; la ciudad: {city}.",
+  "tpl_blk_here": "aquí",
+  "tpl_blk_here_v": "aquí {v}",
+  "tpl_blk_higher": "mayor →",
+  "tpl_blk_highest": "Más altos",
+  "tpl_blk_in_all": "{n} {unit} en total",
+  "tpl_blk_link": "Correlación de rangos: {corr}",
+  "tpl_blk_link_few": "Muy pocas zonas para medir una relación",
+  "tpl_blk_lower": "← menor",
+  "tpl_blk_lowest": "Más bajos",
+  "tpl_blk_missing_count": "No se contaron registros para {who}.",
+  "tpl_blk_missing_rent": "No hay renta mediana del censo para {who} (muy pocas muestras, o por encima del tope). Abajo está la renta de quienes se mudaron hace poco, por distrito.",
+  "tpl_blk_mix": "Quién vive ahí: estimaciones del censo a 5 años, margen de error al 90%. Es contexto, no una causa.",
+  "tpl_blk_more": "{n} más marcados en el mapa.",
+  "tpl_blk_off": "Fuera del patrón:",
+  "tpl_blk_off_hl": "alto en {y}, bajo en {x}",
+  "tpl_blk_off_lh": "bajo en {y}, alto en {x}",
+  "tpl_blk_outlined": "Marcados en el mapa.",
+  "tpl_blk_per": "A la derecha: por cada 1,000 {of} (ACS); se excluyen los lugares pequeños.",
+  "tpl_blk_pts_here": "{diff} pts aquí",
+  "tpl_blk_range_cap_city": "Marca: sector censal típico · línea: nueve de cada diez",
+  "tpl_blk_range_cap_mine": "Barra: su mitad central · marca: el sector censal típico de la ciudad",
+  "tpl_blk_range_city": "El 90% de los sectores censales de la ciudad: {lo}–{hi}. Típico: {mid}.",
+  "tpl_blk_range_mine": "Mitad central de sus sectores censales: {lo}–{hi}. Típico de la ciudad: {mid}.",
+  "tpl_blk_scatter_aria": "{n} {many}: {y} frente a {x}. {link}.",
+  "tpl_blk_scatter_read": "Arriba: más {y}. A la derecha: más {x}. Cada punto es un {one}.",
+  "tpl_blk_share": "Porcentaje de la ciudad",
+  "tpl_blk_split": [
+    {
+      "declarations": [
+        "input a",
+        "input b",
+        "input diff",
+        "input dir"
+      ],
+      "selectors": [
+        "dir"
+      ],
+      "match": {
+        "dir=higher": "En el sector censal típico, {a} está {diff} por encima de {b}.",
+        "dir=*": "En el sector censal típico, {a} está {diff} por debajo de {b}."
+      }
+    }
+  ],
+  "tpl_blk_tracts": "{n} sectores censales",
+  "tpl_blk_trend_aria": "{name}: {unit} por año, de {from} a {to}.",
+  "tpl_blk_trend_cap": "{unit}, por año",
+  "tpl_blk_trend_cap_city": "Línea: aquí · discontinua: la ciudad, a la misma escala",
   "tpl_building_boro_1": "de Manhattan",
   "tpl_building_boro_2": "del Bronx",
   "tpl_building_boro_3": "de Brooklyn",
@@ -951,6 +1189,32 @@
   "tpl_compare_times": "{hi} tiene unas {times} veces la tasa de {words} de {lo}, por {per}",
   "tpl_compare_within": "en {on}, la diferencia entre ellos es menor al 25%",
   "tpl_compare_within_default": "crimen, infracciones del código de vivienda y ratas",
+  "tpl_corr": [
+    {
+      "declarations": [
+        "input w",
+        "input r"
+      ],
+      "selectors": [
+        "w"
+      ],
+      "match": {
+        "w=none": "sin relación clara, {r}",
+        "w=weak_pos": "positiva débil, {r}",
+        "w=weak_neg": "negativa débil, {r}",
+        "w=mod_pos": "positiva moderada, {r}",
+        "w=mod_neg": "negativa moderada, {r}",
+        "w=strong_pos": "positiva fuerte, {r}",
+        "w=strong_neg": "negativa fuerte, {r}",
+        "w=vstrong_pos": "positiva muy fuerte, {r}",
+        "w=*": "negativa muy fuerte, {r}"
+      }
+    }
+  ],
+  "tpl_fact_felony": "delitos graves denunciados",
+  "tpl_fact_hpd": "infracciones del código de vivienda",
+  "tpl_fact_rats": "inspecciones con ratas",
+  "tpl_fact_shootings": "tiroteos",
   "tpl_help_call_ahead": "{state} · llama antes",
   "tpl_help_heat_only": "{state} · solo en emergencias de calor",
   "tpl_help_other": "Otro",

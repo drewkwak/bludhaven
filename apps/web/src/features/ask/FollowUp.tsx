@@ -9,6 +9,8 @@ import { layout as size } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { count } from "@bludhaven/schema";
 import { titleCase } from "../place/failing";
+import { andList } from "../../lib/andList";
+import { m } from "../../paraglide/messages.js";
 
 /** A question asked earlier in this thread, and the first line of its answer when it had one. */
 export interface Asked {
@@ -36,17 +38,17 @@ export function Thread({ trail, onOpen }: { trail: readonly Asked[]; onOpen: (i:
   return (
     <div {...stylex.props(s.trail)}>
       <p aria-hidden="true" {...stylex.props(s.cap)}>
-        Asked before
+        {m.tpl_ask_asked_before()}
       </p>
       {last > 0 ? (
         <details>
-          <summary {...stylex.props(s.more)}>{last === 1 ? "1 earlier question" : `${last} earlier questions`}</summary>
-          <ol aria-label="Asked earlier" {...stylex.props(s.list)}>
+          <summary {...stylex.props(s.more)}>{m.tpl_ask_earlier({ count: last, n: count(last) })}</summary>
+          <ol aria-label={m.tpl_ask_asked_earlier()} {...stylex.props(s.list)}>
             {trail.slice(0, last).map(row)}
           </ol>
         </details>
       ) : null}
-      <ol aria-label="Asked before" {...stylex.props(s.list)}>
+      <ol aria-label={m.tpl_ask_asked_before()} {...stylex.props(s.list)}>
         {row(trail[last]!, last)}
       </ol>
     </div>
@@ -67,12 +69,16 @@ export interface Reply {
 
 /** How many of the list are also on the inspected restaurants list, and which of them were asked for. */
 function alsoLine(a: NonNullable<Reply["also"]>): string {
-  if (!a.inspected) return `None of the ${count(a.list)} here is on the inspected restaurants list.`;
-  const of = `${count(a.inspected)} of the ${count(a.list)} here ${a.inspected === 1 ? "is" : "are"} also inspected as food places`;
-  if (!a.hits.length) return `${of}; none of ${a.inspected === 1 ? "it" : "them"} is what was asked for.`;
-  const names = a.hits.slice(0, 5).map((h) => `${titleCase(h.name)}${h.grade ? ` (grade ${h.grade})` : h.failed ? " (failing)" : ""}`);
-  const more = a.hits.length > 5 ? ` and ${count(a.hits.length - 5)} more` : "";
-  return `${of}. Of those, ${count(a.hits.length)} match: ${names.join(", ")}${more}.`;
+  if (!a.inspected) return m.tpl_ask_also_none({ list: count(a.list) });
+  const v = { count: a.inspected, inspected: count(a.inspected), list: count(a.list) };
+  if (!a.hits.length) return m.tpl_ask_also_no_match(v);
+  const names = a.hits.slice(0, 5).map((h) => {
+    const name = titleCase(h.name);
+    return h.grade ? m.tpl_ask_also_grade({ name, grade: h.grade }) : h.failed ? m.tpl_ask_also_failing({ name }) : name;
+  });
+  // Five names, then how many more: "A, B, C, D, E and 3 more" ("y 3 más").
+  const shown = a.hits.length > 5 ? andList([names.join(", "), m.tpl_ask_also_more({ n: count(a.hits.length - 5) })]) : names.join(", ");
+  return m.tpl_ask_also_match({ ...v, hits: count(a.hits.length), names: shown });
 }
 
 /** The box for the next question, about the place named under it. */
@@ -92,7 +98,7 @@ export function FollowUpBox({
   const [text, setText] = useState("");
   return (
     <form
-      aria-label="Ask a follow-up"
+      aria-label={m.tpl_ask_follow_up()}
       {...stylex.props(s.box)}
       onSubmit={(e) => {
         e.preventDefault();
@@ -103,27 +109,27 @@ export function FollowUpBox({
       }}
     >
       <label {...stylex.props(s.label)}>
-        <span {...stylex.props(s.labelText)}>Ask a follow-up</span>
+        <span {...stylex.props(s.labelText)}>{m.tpl_ask_follow_up()}</span>
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={about ? "e.g. what kinds? where exactly?" : "Ask another question"}
+          placeholder={about ? m.tpl_ask_follow_up_hint() : m.tpl_ask_another()}
           enterKeyHint="send"
           autoComplete="off"
           {...stylex.props(s.input)}
         />
       </label>
-      <button type="submit" aria-label="Send the follow-up" disabled={busy || !text.trim()} {...stylex.props(s.go)}>
-        Ask
+      <button type="submit" aria-label={m.tpl_ask_send()} disabled={busy || !text.trim()} {...stylex.props(s.go)}>
+        {m.tpl_ask_hint()}
       </button>
-      {about ? <p {...stylex.props(s.about)}>About {about}.</p> : null}
+      {about ? <p {...stylex.props(s.about)}>{m.tpl_ask_about({ place: about })}</p> : null}
       {reply ? (
         <div role="status" {...stylex.props(s.reply)}>
           <p {...stylex.props(s.replyQ)}>{reply.typed}</p>
           <p {...stylex.props(s.replyNote)}>{reply.note}</p>
           {reply.also ? <p {...stylex.props(s.replyNote)}>{alsoLine(reply.also)}</p> : null}
           {reply.offers.length && onOffer ? (
-            <ul aria-label="Try instead" {...stylex.props(s.offers)}>
+            <ul aria-label={m.tpl_ask_try_instead()} {...stylex.props(s.offers)}>
               {reply.offers.map((o) => (
                 <li key={o}>
                   <button type="button" onClick={() => onOffer(o)} {...stylex.props(s.offer)}>
