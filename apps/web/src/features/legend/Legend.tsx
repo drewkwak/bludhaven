@@ -192,7 +192,7 @@ export function Legend({
               <span {...stylex.props(s.gapCell)} />
               <span {...stylex.props(s.cell, s.none)} title={m.legend_no_value()} />
             </div>
-            <span {...stylex.props(s.tk, s.tkNone)}>none</span>
+            <span {...stylex.props(s.tk, s.tkNone)}>{m.legend_none()}</span>
             {pf.frame.breaks.map((b, i) => (
               <span
                 key={i}
@@ -321,7 +321,7 @@ export function Legend({
               <span {...stylex.props(s.gapCell)} />
               <span {...stylex.props(s.cell, s.none)} title={ch ? m.legend_none_either() : m.legend_none_title()} />
             </div>
-            <span {...stylex.props(s.tk, s.tkNone)}>none</span>
+            <span {...stylex.props(s.tk, s.tkNone)}>{m.legend_none()}</span>
             {breaks.map((b, i) => (
               <span
                 key={i}
@@ -445,7 +445,7 @@ export function Legend({
           <span {...stylex.props(s.gapCell)} />
           <span {...stylex.props(s.cell, s.none)} title={m.legend_no_estimate()} />
         </div>
-        <span {...stylex.props(s.tk, s.tkNone)}>none</span>
+        <span {...stylex.props(s.tk, s.tkNone)}>{m.legend_none()}</span>
         {br.map((b, i) => (
           <span
             key={i}
