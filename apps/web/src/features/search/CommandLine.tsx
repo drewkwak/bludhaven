@@ -3,7 +3,7 @@
 // lens or layers rewrites it at once. ⌘K focuses the query from anywhere.
 import { locateMe } from "../../lib/myLocation";
 import { keepTyped, typedAs } from "../../lib/typed";
-import { readerWords } from "../../lib/lang";
+import { phrasebookFor, readerWords } from "../../lib/lang";
 import { withAsked } from "../../lib/viewState";
 import { listingAddress } from "../../lib/listing";
 import { placesTyped } from "../../lib/placeTyped";
@@ -96,6 +96,11 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   const [note, setNote] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   // A follow-up shows as typed; the question it was read as stays in the address (lib/typed).
+  // A page in another language loads its phrasebook after the first view, so a search opened from a
+  // link offers its "Try" searches in that language too.
+  useEffect(() => {
+    void phrasebookFor(getLocale());
+  }, []);
   // Text the answer put in the box (a typo read as the word meant, a follow-up as typed) was not
   // typed here: no suggestions open over the answer until the next keystroke.
   useEffect(() => {
@@ -197,7 +202,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     const sent = search.q && typedAs(search.q)?.typed === typed.trim() ? search.q : typed;
     // A search typed in the page's language is read in the reader's words (lib/lang); the box and the
     // recents keep it as typed (lib/typed).
-    const text = readerWords(sent, getLocale());
+    const text = await readerWords(sent, getLocale());
     if (text !== sent.trim() && !typedAs(text)) keepTyped(text, sent);
     // A question sent closes the business suggestions under it until the next keystroke (QA-153).
     picked.current = text;

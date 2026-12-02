@@ -993,7 +993,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     const [{ followUp: read }, { readerFor }] = await Promise.all([import("../../lib/followup"), import("../search/route")]);
     const reader = await readerFor({ boot, places }).catch(() => undefined);
     // A follow-up typed in the page's language is read in the reader's words (lib/lang), shown as typed.
-    const f = read(readerWords(text, getLocale()), { q: search.q, place: about, query: search.query ?? queryOf(search), read: reader }, places);
+    const f = read(await readerWords(text, getLocale()), { q: search.q, place: about, query: search.query ?? queryOf(search), read: reader }, places);
     if (f.say !== undefined) {
       track("followup", "said", answer?.how.qid);
       setReply({ typed: text, note: f.say, offers: f.offers });

@@ -18,7 +18,7 @@ const out: Graded[] = [];
 const lang = process.env.LANG_LIST === "es" ? "es" : "en";
 const CASES = lang === "es" ? CASES_ES : EN;
 for (const c of CASES) {
-  const got = await answerOf(readerWords(c.q, (process.env.READ_AS as "en" | "es" | undefined) ?? lang), env).catch((e) => ({ kind: "say" as const, rule: `threw ${e}` }));
+  const got = await answerOf(await readerWords(c.q, (process.env.READ_AS as "en" | "es" | undefined) ?? lang), env).catch((e) => ({ kind: "say" as const, rule: `threw ${e}` }));
   out.push(grade(c, got, env));
 }
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;

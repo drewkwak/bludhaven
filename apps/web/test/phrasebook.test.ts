@@ -1,13 +1,15 @@
-import { expect, test } from "bun:test";
-import { inLanguage, readerWords } from "../src/lib/lang";
+import { beforeAll, expect, test } from "bun:test";
+import { inLanguage, phrasebookFor, readerWords } from "../src/lib/lang";
 import { normalize } from "../src/lib/lang/phrasebook";
+
+beforeAll(() => phrasebookFor("es"));
 
 test("normalize drops accents, Spanish marks and case", () => {
   expect(normalize("¿Es SEGURO Bushwick?")).toBe("es seguro bushwick");
 });
 
-test("English searches pass through untouched", () => {
-  expect(readerWords("Is Bushwick safe?", "en")).toBe("Is Bushwick safe?");
+test("English searches pass through untouched", async () => {
+  expect(await readerWords("Is Bushwick safe?", "en")).toBe("Is Bushwick safe?");
 });
 
 test.each([
@@ -17,13 +19,13 @@ test.each([
   ["quejas de ruido en Astoria", "noise complaints in astoria"],
   ["Ratas cerca de 350 5th Ave", "rats near 350 5th ave"],
   ["¿Está funcionando el tren L?", "is the l train running"],
-])("reads %p as %p", (es, en) => {
-  expect(readerWords(es, "es")).toBe(en);
+])("reads %p as %p", async (es, en) => {
+  expect(await readerWords(es, "es")).toBe(en);
 });
 
-test("a place name and an address keep their words", () => {
-  expect(readerWords("Bed-Stuy", "es")).toBe("bed-stuy");
-  expect(readerWords("350 5th Ave", "es")).toBe("350 5th ave");
+test("a place name and an address keep their words", async () => {
+  expect(await readerWords("Bed-Stuy", "es")).toBe("bed-stuy");
+  expect(await readerWords("350 5th Ave", "es")).toBe("350 5th ave");
 });
 
 test("Try suggestions are written back in Spanish", () => {
