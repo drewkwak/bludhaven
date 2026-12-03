@@ -124,9 +124,31 @@ function Thanks({ every }: { every: Every }) {
 }
 
 function Gift({ money, pool }: { money: Money; pool: PoolStatus | undefined }) {
-  const checkout = money.donate === "checkout";
-  // A fork or a copy with no payment set up shows the console with the button off.
-  const off = !money.donate;
+  // Only Checkout carries an amount through to Stripe. With only a payment link, Stripe's page
+  // asks for the amount, so this page shows no amounts at all: one button to that page.
+  if (money.donate !== "checkout") return <LinkOnly money={money} />;
+  return <Amounts pool={pool} />;
+}
+
+function LinkOnly({ money }: { money: Money }) {
+  const off = !money.chipIn;
+  return (
+    <div {...stylex.props(s.form)}>
+      {off ? (
+        <span aria-disabled="true" {...stylex.props(s.go, s.goOff)}>{m.donate_link_word()}</span>
+      ) : (
+        <a href={localHref(money.chipIn!)} {...stylex.props(s.go)}>
+          {m.donate_link_word()}
+          <span aria-hidden="true">&nbsp;→</span>
+        </a>
+      )}
+      {off ? <p {...stylex.props(s.small)}>{m.donate_off()}</p> : null}
+      <p {...stylex.props(s.small)}>{m.donate_fine(brand)}</p>
+    </div>
+  );
+}
+
+function Amounts({ pool }: { pool: PoolStatus | undefined }) {
   const [every, setEvery] = useState<Every>("once");
   const [usd, setUsd] = useState<number>(DEFAULT_PRESET);
   const [typed, setTyped] = useState("");
@@ -134,7 +156,7 @@ function Gift({ money, pool }: { money: Money; pool: PoolStatus | undefined }) {
   const typedCents = typed.trim() ? centsOf(typed) : undefined;
   const bad = typed.trim() !== "" && typedCents === undefined;
   const cents = typed.trim() ? typedCents : usd * 100;
-  const monthly = checkout && every === "month";
+  const monthly = every === "month";
   const label = cents === undefined ? "—" : usdLabel(cents);
   const sp = split((cents ?? 0) / 100);
   const parts = [
@@ -152,11 +174,6 @@ function Gift({ money, pool }: { money: Money; pool: PoolStatus | undefined }) {
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (cents === undefined || state === "going") return;
-    if (!checkout) {
-      // Only a payment link: Stripe's page asks for the amount, so the note under the button says which.
-      if (money.chipIn) location.assign(localHref(money.chipIn));
-      return;
-    }
     setState("going");
     try {
       const r = await fetch("/api/v1/donate", {
@@ -183,15 +200,13 @@ function Gift({ money, pool }: { money: Money; pool: PoolStatus | undefined }) {
     <form onSubmit={submit} {...stylex.props(s.form)}>
       <div {...stylex.props(s.formTop)}>
         <p {...stylex.props(s.label)}>{m.donate_form()}</p>
-        {checkout ? (
-          <div role="group" aria-label={m.donate_every()} {...stylex.props(s.seg)}>
+        <div role="group" aria-label={m.donate_every()} {...stylex.props(s.seg)}>
             {(["once", "month"] as const).map((v) => (
               <button key={v} type="button" aria-pressed={every === v} onClick={() => setEvery(v)} {...stylex.props(s.segBtn, every === v && s.segOn)}>
                 {v === "once" ? m.donate_once() : m.donate_month()}
               </button>
             ))}
-          </div>
-        ) : null}
+        </div>
       </div>
 
       <output aria-live="polite" {...stylex.props(s.readout)}>
@@ -270,21 +285,17 @@ function Gift({ money, pool }: { money: Money; pool: PoolStatus | undefined }) {
         </div>
       ) : null}
 
-      <button type="submit" disabled={off || cents === undefined || state === "going"} {...stylex.props(s.go)}>
+      <button type="submit" disabled={cents === undefined || state === "going"} {...stylex.props(s.go)}>
         {state === "going"
           ? m.donate_going()
-          : !checkout
-            ? m.donate_link_go({ usd: label })
-            : cents === undefined
-              ? m.donate_title()
-              : monthly
-                ? m.donate_go_month({ usd: label })
-                : m.donate_go({ usd: label })}
+          : cents === undefined
+            ? m.donate_title()
+            : monthly
+              ? m.donate_go_month({ usd: label })
+              : m.donate_go({ usd: label })}
         {state === "going" ? null : <span aria-hidden="true">&nbsp;→</span>}
       </button>
       {state === "failed" ? <p role="alert" {...stylex.props(s.small, s.warn)}>{m.donate_failed()}</p> : null}
-      {off ? <p {...stylex.props(s.small)}>{m.donate_off()}</p> : null}
-      {!off && !checkout && cents !== undefined ? <p {...stylex.props(s.small)}>{m.donate_link_note({ usd: label })}</p> : null}
       <p {...stylex.props(s.small)}>{m.donate_fine(brand)}</p>
       {monthly ? <p {...stylex.props(s.small)}>{m.donate_cancel()}</p> : null}
     </form>
@@ -372,6 +383,7 @@ const s = stylex.create({
     opacity: { default: 1, ":disabled": 0.35 }, cursor: { default: "pointer", ":disabled": "default" },
     transform: { default: null, ":active": `scale(${motion.pressScale})` }, transitionProperty: "transform", transitionDuration: motion.press,
   },
+  goOff: { opacity: 0.35, cursor: "default" },
 
   thanks: { padding: space.s4, ...hair, borderRadius: shape.radius, backgroundColor: color.betterTint, display: "flex", flexDirection: "column", gap: space.s1 },
   thanksH: { margin: 0, fontSize: t.lg, fontWeight: t.w600, color: color.fg },
