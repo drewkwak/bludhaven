@@ -74,8 +74,14 @@ const REFUSAL_TEXT: Record<string, string> = {
   not_data: "Ask answers questions about New York City's public data.",
 };
 
-/** Bump when the decision or compile logic changes, so cached answers from the old logic retire. */
-const LOGIC = "16";
+declare const __ASK_CODE__: string | undefined;
+
+/**
+ * The version cached answers are keyed by: a hash of the code that makes them (ask/askcode.ts), set
+ * at build time, so any change to it retires the old answers. Bump the number for a change outside
+ * those files (a model, a prompt read from elsewhere).
+ */
+const LOGIC = `17${typeof __ASK_CODE__ === "string" ? `.${__ASK_CODE__}` : ""}`;
 
 const norm = (q: string) => q.toLowerCase().normalize("NFKD").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 

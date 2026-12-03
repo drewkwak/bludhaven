@@ -10,6 +10,7 @@ import { tileResponse } from "../tiles/src/handler";
 import { makeApp } from "../api/src/app";
 import { nodeDb } from "../api/src/node-db";
 import { viewCode } from "./src/features/dossier/viewcode";
+import { askCode } from "./src/ask/askcode";
 import { trafficResponse } from "./src/features/traffic/live.server";
 import { subwayResponse } from "./src/features/subway/live.server";
 
@@ -142,7 +143,8 @@ export default defineConfig(({ command }) => ({
   optimizeDeps: { include: OPTIMIZE },
   // The place-view code hash (features/dossier/viewcode.ts): precomputed place pages are served only
   // when they were built by this code.
-  define: { __PLACE_VIEW_CODE__: JSON.stringify(viewCode(__dirname)) },
+  // Ask's code hash (ask/askcode.ts): cached answers made by other code are not served.
+  define: { __PLACE_VIEW_CODE__: JSON.stringify(viewCode(__dirname)), __ASK_CODE__: JSON.stringify(askCode(__dirname)) },
   environments: { ssr: { optimizeDeps: { include: OPTIMIZE.filter((d) => d !== "maplibre-gl" && d !== "react-dom/client" && d !== "web-vitals") } } },
   plugins: [
     localPub(),
