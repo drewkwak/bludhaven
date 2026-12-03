@@ -44,6 +44,8 @@ describe("landlords index", () => {
     const mf = JSON.parse(new TextDecoder().decode(await store.get(PUB + root.datasets.landlords.manifest)));
     const top = JSON.parse(new TextDecoder().decode(await store.get(PUB + mf.files.top)));
     expect(top.top.hpdviol[0]).toEqual(["0a1b2c3d4e", "Acme LLC", 2, 120, 36, 30]);
+    // Run on Nov 15, the window is the 36 full months to October.
+    expect([top.from, top.to]).toEqual([monthIndex(2023, 11), monthIndex(2026, 10)]);
     const stats = JSON.parse(new TextDecoder().decode(await store.get(PUB + mf.files.stats + "0a.json")));
     expect(stats["0a1b2c3d4e"]).toEqual([120, 2, 36, 0, 0, 0, 0, 0]);
     // Both lots have 30 per 100 homes; the one with more violations is the worst.
