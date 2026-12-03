@@ -40,7 +40,7 @@ export const ASSEMBLE_S = 2.2;
 /** A small deterministic random sequence, so every visit starts from the same cloud. */
 function rand(seed: number) {
   let s = seed >>> 0;
-  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+  return () => (s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32;
 }
 
 export function holoScene(statue: Segs, base: Segs, points: number[], towers: Segs): HoloScene {
@@ -48,7 +48,8 @@ export function holoScene(statue: Segs, base: Segs, points: number[], towers: Se
   const from = new Float32Array(points.length);
   for (let i = 0; i < points.length; i += 3) {
     // A wide, low cloud over the water, as if the city's points were gathering into her.
-    const a = r() * Math.PI * 2, d = 60 + r() * 520;
+    const a = r() * Math.PI * 2,
+      d = 60 + r() * 520;
     from[i] = Math.cos(a) * d;
     from[i + 1] = Math.sin(a) * d;
     from[i + 2] = r() * 30;
@@ -56,27 +57,48 @@ export function holoScene(statue: Segs, base: Segs, points: number[], towers: Se
   const g: number[] = [];
   // The harbor: lines every 120 m out to the far shore, both ways.
   for (let k = -3000; k <= 4200; k += 120) g.push(k, -1500, 0, k, 4000, 0, -3000, k, 0, 4200, k, 0);
-  return { statue: new Float32Array(statue), base: new Float32Array(base), points: new Float32Array(points), from, towers: new Float32Array(towers), grid: new Float32Array(g) };
+  return {
+    statue: new Float32Array(statue),
+    base: new Float32Array(base),
+    points: new Float32Array(points),
+    from,
+    towers: new Float32Array(towers),
+    grid: new Float32Array(g),
+  };
 }
 
 /** World to screen: [x, y, depth], depth below 1 is behind the camera. */
 function projector(cam: HoloCam) {
   const yaw = TOWARD + Math.PI + cam.yaw;
-  const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
-  const ex = TARGET[0] + Math.cos(yaw) * cp * DIST, ey = TARGET[1] + Math.sin(yaw) * cp * DIST, ez = TARGET[2] + sp * DIST;
+  const cp = Math.cos(cam.pitch),
+    sp = Math.sin(cam.pitch);
+  const ex = TARGET[0] + Math.cos(yaw) * cp * DIST,
+    ey = TARGET[1] + Math.sin(yaw) * cp * DIST,
+    ez = TARGET[2] + sp * DIST;
   // Forward, right and up of the camera.
-  let fx = TARGET[0] - ex, fy = TARGET[1] - ey, fz = TARGET[2] - ez;
+  let fx = TARGET[0] - ex,
+    fy = TARGET[1] - ey,
+    fz = TARGET[2] - ez;
   const fl = Math.hypot(fx, fy, fz);
-  fx /= fl; fy /= fl; fz /= fl;
-  let rx = fy, ry = -fx;
+  fx /= fl;
+  fy /= fl;
+  fz /= fl;
+  let rx = fy,
+    ry = -fx;
   const rl = Math.hypot(rx, ry);
-  rx /= rl; ry /= rl;
-  const ux = ry * fz, uy = -rx * fz, uz = rx * fy - ry * fx;
+  rx /= rl;
+  ry /= rl;
+  const ux = ry * fz,
+    uy = -rx * fz,
+    uz = rx * fy - ry * fx;
   // Fits the statue's 93 m to most of the stage's height, whatever its shape.
   const f = Math.min(cam.h * 3.5, cam.w * 4.6);
-  const cx = cam.w / 2, cy = cam.h * 0.47;
+  const cx = cam.w / 2,
+    cy = cam.h * 0.47;
   return (x: number, y: number, z: number, o: number[], at: number) => {
-    const dx = x - ex, dy = y - ey, dz = z - ez;
+    const dx = x - ex,
+      dy = y - ey,
+      dz = z - ez;
     const d = dx * fx + dy * fy + dz * fz;
     o[at] = cx + ((dx * rx + dy * ry) / d) * f;
     o[at + 1] = cy - ((dx * ux + dy * uy + dz * uz) / d) * f;
@@ -92,7 +114,8 @@ const ease = (t: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
 type Ctx = CanvasRenderingContext2D;
 
 function lines(ctx: Ctx, P: ReturnType<typeof projector>, s: Float32Array, minZ = -Infinity, maxZ = Infinity) {
-  const a = [0, 0, 0], b = [0, 0, 0];
+  const a = [0, 0, 0],
+    b = [0, 0, 0];
   ctx.beginPath();
   for (let i = 0; i < s.length; i += 6) {
     const z = (s[i + 2]! + s[i + 5]!) / 2;
@@ -104,7 +127,13 @@ function lines(ctx: Ctx, P: ReturnType<typeof projector>, s: Float32Array, minZ 
     if (a[2]! < NEAR || b[2]! < NEAR) {
       const k = (NEAR - a[2]!) / (b[2]! - a[2]!);
       const q = a[2]! < NEAR ? a : b;
-      P(s[i]! + (s[i + 3]! - s[i]!) * k, s[i + 1]! + (s[i + 4]! - s[i + 1]!) * k, s[i + 2]! + (s[i + 5]! - s[i + 2]!) * k, q, 0);
+      P(
+        s[i]! + (s[i + 3]! - s[i]!) * k,
+        s[i + 1]! + (s[i + 4]! - s[i + 1]!) * k,
+        s[i + 2]! + (s[i + 5]! - s[i + 2]!) * k,
+        q,
+        0,
+      );
     }
     ctx.moveTo(a[0]!, a[1]!);
     ctx.lineTo(b[0]!, b[1]!);
@@ -156,12 +185,20 @@ export function drawHolo(ctx: Ctx, sc: HoloScene, cam: HoloCam, ink: HoloInk, t:
   }
 
   // The points: drifting in, then resting on her outline as bright beads.
-  const pts = sc.points, from = sc.from, o = [0, 0, 0];
+  const pts = sc.points,
+    from = sc.from,
+    o = [0, 0, 0];
   ctx.fillStyle = `rgba(${ink.lit},${done > 0.99 ? 0.5 : 0.85})`;
   for (let i = 0; i < pts.length; i += 3) {
     // Lower points arrive first, so she builds from the ground up.
     const k = ease((t - (pts[i + 2]! / 93) * 0.9) / (ASSEMBLE_S - 0.9));
-    P(from[i]! + (pts[i]! - from[i]!) * k, from[i + 1]! + (pts[i + 1]! - from[i + 1]!) * k, from[i + 2]! + (pts[i + 2]! - from[i + 2]!) * k, o, 0);
+    P(
+      from[i]! + (pts[i]! - from[i]!) * k,
+      from[i + 1]! + (pts[i + 1]! - from[i + 1]!) * k,
+      from[i + 2]! + (pts[i + 2]! - from[i + 2]!) * k,
+      o,
+      0,
+    );
     if (o[2]! < NEAR) continue;
     const r = k < 1 ? 1.4 : 0.9;
     ctx.fillRect(o[0]! - r / 2, o[1]! - r / 2, r, r);

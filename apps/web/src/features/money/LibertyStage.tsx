@@ -16,7 +16,11 @@ const REACH = 0.3;
 const FPS = 30;
 
 /** A computed CSS color to "r,g,b" for the canvas. */
-const rgbOf = (css: string) => css.match(/\d+(\.\d+)?/g)?.slice(0, 3).join(",") ?? "255,255,255";
+const rgbOf = (css: string) =>
+  css
+    .match(/\d+(\.\d+)?/g)
+    ?.slice(0, 3)
+    .join(",") ?? "255,255,255";
 
 export default function LibertyStage({ label }: { label: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -30,7 +34,8 @@ export default function LibertyStage({ label }: { label: string }) {
     // The tokens' colors, as the canvas needs them: the canvas's own color and border color.
     const cs = getComputedStyle(c);
     const ink: HoloInk = { lit: rgbOf(cs.color), dim: rgbOf(cs.borderTopColor) };
-    let w = 0, h = 0;
+    let w = 0,
+      h = 0;
     const size = () => {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       w = c.clientWidth;
@@ -40,9 +45,15 @@ export default function LibertyStage({ label }: { label: string }) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     size();
-    let yaw = 0, aim = 0, pitch = 0.07, aimPitch = 0.07;
+    let yaw = 0,
+      aim = 0,
+      pitch = 0.07,
+      aimPitch = 0.07;
     const t0 = performance.now();
-    let sky0 = t0, last = 0, id = 0, seen = true;
+    let sky0 = t0,
+      last = 0,
+      id = 0,
+      seen = true;
     const frame = (now: number) => {
       id = requestAnimationFrame(frame);
       if (!seen || now - last < 1000 / FPS - 2) return;
@@ -100,5 +111,13 @@ export default function LibertyStage({ label }: { label: string }) {
 }
 
 const s = stylex.create({
-  canvas: { display: "block", width: "100%", height: "100%", color: color.better, borderColor: color.fg3, borderWidth: 0, touchAction: "pan-y" },
+  canvas: {
+    display: "block",
+    width: "100%",
+    height: "100%",
+    color: color.better,
+    borderColor: color.fg3,
+    borderWidth: 0,
+    touchAction: "pan-y",
+  },
 });
