@@ -264,7 +264,8 @@ const s = stylex.create({
   hero: {
     position: "relative", flex: { default: 1, [media.phone]: "none" }, minHeight: 0,
     display: { default: "grid", [media.phone]: "flex" }, flexDirection: "column", gap: { default: space.s8, [media.phone]: space.s4 },
-    gridTemplateColumns: "minmax(300px, 420px) minmax(0, 1fr) minmax(320px, 400px)",
+    // Equal side columns keep her centered between them; the middle never closes over her.
+    gridTemplateColumns: "minmax(250px, 410px) minmax(220px, 1fr) minmax(250px, 410px)",
     alignItems: { default: "center", [media.phone]: "stretch" },
     paddingInline: { default: "clamp(24px, 4vw, 72px)", [media.phone]: space.s4 },
     paddingBlock: { default: space.s6, [media.phone]: space.s4 },
@@ -303,7 +304,7 @@ const s = stylex.create({
     gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
   },
   stat: { paddingBlock: space.s2, paddingInline: space.s3, minWidth: 0, backgroundColor: color.panel },
-  statV: { margin: 0, marginTop: space.s1, fontSize: t.lg, fontWeight: t.w600, color: color.fg, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
+  statV: { margin: 0, marginTop: space.s1, fontSize: t.lg, fontWeight: t.w600, color: color.fg, fontVariantNumeric: "tabular-nums" },
   label,
 
   console: { position: "relative", minWidth: 0, gridColumn: 3, display: "flex", flexDirection: "column", gap: space.s3, order: { default: 0, [media.phone]: 1 } },
