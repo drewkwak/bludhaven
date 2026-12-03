@@ -21,10 +21,22 @@ import { FADE_LABELS, FADE_MIX } from "@bludhaven/schema";
 import { bivariateRamp, hexRamp, mixHex } from "@bludhaven/map/fade";
 import { useEscape } from "../shell/useEscape";
 import { mark311 } from "../../lib/pill311";
-import { intlLocale, localHref } from "../../lib/i18n";
+import { getLocale, intlLocale, localHref } from "../../lib/i18n";
+import { isCatName } from "../../lib/catNames";
 import { m } from "../../paraglide/messages.js";
 
 const MINUS = "−";
+
+/**
+ * The legend's title: the layer, after the category drawn when the picker is hidden ("Noise: 311
+ * Service Requests"). A category with its own name in the page's language already says what it
+ * counts ("Quejas de ruido de noche"), so it stands alone.
+ */
+function legendTitle(ev: EventFrame, simple: boolean | undefined): string {
+  const layer = LAYER_INFO[ev.dataset]?.name ?? ev.dataset;
+  if (!((simple || ev.categories.length < 2) && ev.catLabel)) return layer;
+  return getLocale() !== "en" && isCatName(ev.catLabel) ? ev.catLabel : `${ev.catLabel}: ${layer}`;
+}
 const grey = (h: string) => {
   const n = parseInt(h.slice(1), 16);
   const l = (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) * 0.3 + 12;
@@ -248,7 +260,7 @@ export function Legend({
             {/* With the category picker hidden, the title names the category drawn (QA-262). */}
             <b {...stylex.props(s.b)}>
               {mark311(
-                `${(simple || eventFrame.categories.length < 2) && eventFrame.catLabel ? `${eventFrame.catLabel}: ` : ""}${LAYER_INFO[eventFrame.dataset]?.name ?? eventFrame.dataset}`,
+                legendTitle(eventFrame, simple),
               )}
             </b>
             {eventFrame.categories.length > 1 && !simple ? (

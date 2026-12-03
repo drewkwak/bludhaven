@@ -9468,9 +9468,13 @@
   "tpl_answer_area_nta": "Barrios",
   "tpl_answer_area_tract": "Sectores censales",
   "tpl_answer_area_zip": "Códigos postales",
+  "tpl_answer_areas_nta": "barrios",
+  "tpl_answer_areas_tract": "sectores censales",
+  "tpl_answer_areas_zip": "códigos postales",
   "tpl_answer_below": "{pct}% menos",
   "tpl_answer_city": "Ciudad",
   "tpl_answer_figure_change": "cambio de renta del sector censal típico",
+  "tpl_answer_figure_count": "{what}, {period}",
   "tpl_answer_figure_rent": "renta mediana del sector censal típico",
   "tpl_answer_gap_higher": "{hi} está {by} por encima de {lo}.",
   "tpl_answer_gap_higher_clear": "{hi} está {by} por encima de {lo}, más allá del margen de error combinado.",
@@ -9479,6 +9483,10 @@
   "tpl_answer_gap_more_clear": "{hi} tiene {by} más que {lo}, muy por encima de la variación normal de un conteo.",
   "tpl_answer_gap_more_unclear": "{hi} tiene {by} más que {lo}, dentro de la variación normal de un conteo, así que no hay una diferencia clara.",
   "tpl_answer_gap_totals": "Son totales, no tasas: un lugar más grande tiene más de casi todo.",
+  "tpl_answer_h_highest": "Valor más alto de {measure} en {place}: {top}, con {topValue} ({period}).",
+  "tpl_answer_h_lowest": "Valor más bajo de {measure} en {place}: {bottom}, con {bottomValue} ({period}).",
+  "tpl_answer_h_value": "{value} {measure} en {place}, {period}.",
+  "tpl_answer_h_value_rent": "{measure} en {place}: {value} ({period}).",
   "tpl_answer_local_step": "Abierto desde las sugerencias de la respuesta anterior: es un cambio a la misma vista, así que no se usó ningún modelo",
   "tpl_answer_points": "{n} puntos",
   "tpl_answer_shift_city": "La ciudad en esos mismos años: {change}.",
@@ -9489,7 +9497,9 @@
   "tpl_answer_shift_recorded": "Un salto en todo un conjunto de datos también puede deberse a un cambio en cómo se registran los datos.",
   "tpl_answer_shift_rose_back": "Sin un cambio duradero: subió a {n} en {year} y luego volvió a un nivel cercano al inicial.",
   "tpl_answer_shift_up": "Desde {year}, un promedio de {after} al año, {times} veces el promedio anterior de {before}.",
+  "tpl_answer_the_city": "La ciudad",
   "tpl_answer_times": "{times} veces",
+  "tpl_answer_zip": "código postal {zip}",
   "tpl_ask_about": "Sobre {place}.",
   "tpl_ask_all_out": "Se acabaron",
   "tpl_ask_all_out_h": "Preguntar ya respondió todas las preguntas del fondo común.",
@@ -10188,6 +10198,20 @@
   "tpl_people_no_rank": "No clasificamos ni etiquetamos barrios por raza. La composición de cada lugar según el censo (raza y origen hispano, con márgenes de error) está en su página: prueba \"who lives in {example}\".",
   "tpl_people_other": "Otra raza, o dos o más",
   "tpl_people_white": "Blanco",
+  "tpl_per_of": [
+    {
+      "declarations": [
+        "input per"
+      ],
+      "selectors": [
+        "per"
+      ],
+      "match": {
+        "per=homes": "viviendas",
+        "per=*": "residentes"
+      }
+    }
+  ],
   "tpl_pf_fewer": [
     {
       "declarations": [
@@ -10379,6 +10403,16 @@
   "tpl_season_cheapest_winter": "{lo} es el mes más barato para rentar en {where}: las rentas anunciadas en enero y febrero son cerca de un {pct}% más bajas que en julio y agosto.",
   "tpl_season_winter_above": "En {where}, el invierno no siempre sale más barato: las rentas anunciadas en enero y febrero son cerca de un {pct}% más altas que en julio y agosto.",
   "tpl_season_winter_level": "En {where}, el invierno no siempre sale más barato: las rentas anunciadas en enero y febrero son más o menos iguales a las de julio y agosto.",
+  "tpl_slot_apart": "{diff} de diferencia",
+  "tpl_slot_city": "la ciudad",
+  "tpl_slot_median_rent": "renta mediana",
+  "tpl_slot_per_thousand": "{v} por cada 1,000 {per}",
+  "tpl_slot_points_apart": "{diff} puntos de diferencia",
+  "tpl_slot_ratio": "{ratio} veces la tasa",
+  "tpl_slot_rent_change": "cambio de renta",
+  "tpl_slot_span": "{from} a {to}",
+  "tpl_slot_tied": "{n} sectores censales empatados en el máximo que publica el Censo",
+  "tpl_slot_tract": "{tract}, {nta}",
   "tpl_standout_boro_of": [
     {
       "declarations": [

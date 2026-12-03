@@ -6,6 +6,8 @@ import { checkHeadline, MAX_SEL, parseSearch, serializeSearch, WHERE_CMPS, type 
 import { parseQuestion } from "../lib/parse";
 import type { AskCatalog, AskDataset } from "./catalog";
 import { lowerName } from "../lib/lowerName";
+import { askWords, type CompileWords, type Level } from "./words";
+import type { Locale } from "../paraglide/runtime.js";
 
 export interface AskSpec {
   dataset: string;
@@ -31,15 +33,10 @@ export type Compiled =
   | { ok: false; error: string };
 
 /** Words for the areas a join picks: "with the most evictions", "where rent rose the most". */
-function joinPhrase(b: AskDataset, j: NonNullable<AskSpec["join"]>, catLabel?: string): string {
-  const what = `${catLabel ? `${catLabel} ` : ""}${b.noun}`;
-  if (b.kind === "rent") {
-    const ch = j.lens !== "amount";
-    if (j.cmp === "top") return ch ? "where rent rose the most" : "with the highest rent";
-    if (j.cmp === "bottom") return ch ? "where rent rose the least" : "with the lowest rent";
-    return "";
-  }
-  return j.cmp === "top" ? `with the most ${what}` : j.cmp === "bottom" ? `with the fewest ${what}` : j.cmp === "any" ? `with any ${what}` : j.cmp === "none" ? `with no ${what}` : "";
+function joinPhrase(cw: CompileWords, b: AskDataset, j: NonNullable<AskSpec["join"]>, what: string): string {
+  if (j.cmp === "vs") return "";
+  if (b.kind === "rent") return j.cmp === "top" || j.cmp === "bottom" ? cw.joinRent(j.cmp, j.lens !== "amount") : "";
+  return cw.joinCount(j.cmp, what);
 }
 
 /** The finest level both datasets publish (or the one asked for, if both have it). */
@@ -117,7 +114,13 @@ export function typeGuard(cat: AskCatalog, spec: AskSpec, q: string): AskSpec {
   return hit ? { ...spec, dataset: "311x", cat: hit.key } : spec;
 }
 
-export function compile(cat: AskCatalog, spec0: AskSpec, q: string): Compiled {
+/**
+ * `l` is the asking page's language: every word compile writes (headline templates, notes and
+ * follow-ups) is in it. A model's own headline is kept only in English, the language the model writes;
+ * another language gets the template, which says the same for a single map view.
+ */
+export function compile(cat: AskCatalog, spec0: AskSpec, q: string, l: Locale = "en"): Compiled {
+  const cw = askWords(l).compile;
   const spec = typeGuard(cat, cat.byId.has("rent") ? rentGuard(spec0, q) : spec0, q);
   const ds = cat.byId.get(spec.dataset);
   if (!ds) return { ok: false, error: `unknown dataset "${spec.dataset}"; use find_datasets` };
@@ -191,14 +194,18 @@ export function compile(cat: AskCatalog, spec0: AskSpec, q: string): Compiled {
 
   // A label with a digit ("C1 walk-up") would read as a number in the headline, so it stays out of it.
   // A label like "Schools (K-12)" would put a bare number in the headline; drop its parenthesis.
-  const plain = (l?: string) => l?.replace(/\s*\([^)]*\d[^)]*\)/g, "").replace(/^.*\d.*$/, "").trim().toLowerCase() || undefined;
-  const catLabel = plain(ds.categories.find((c) => c.key === spec.cat)?.label);
-  const measure = ds.kind === "rent" ? (s.lens === "change" ? "change in typical rent" : "typical tract median rent") : `${catLabel ? `${catLabel} ` : ""}${ds.noun}`;
-  const jCatLabel = jb && spec.join?.cat ? plain(jb.categories.find((c) => c.key === spec.join!.cat)?.label) : undefined;
-  const jMeasure = jb ? (jb.kind === "rent" ? (spec.join!.lens === "amount" ? "median rent" : "rent change") : `${jCatLabel ? `${jCatLabel} ` : ""}${jb.noun}`) : "";
+  const plain = (x?: string) => x?.replace(/\s*\([^)]*\d[^)]*\)/g, "").replace(/^.*\d.*$/, "").trim().toLowerCase() || undefined;
+  const rawLabel = ds.categories.find((c) => c.key === spec.cat)?.label;
+  const catLabel = plain(rawLabel);
+  const lens = ds.kind === "rent" ? (s.lens === "change" ? "change" : "amount") : undefined;
+  const measure = lens ? (lens === "change" ? cw.rent.change : cw.rent.amount) : cw.count(ds.noun, catLabel, rawLabel);
+  const jRaw = jb && spec.join?.cat ? jb.categories.find((c) => c.key === spec.join!.cat)?.label : undefined;
+  const jCatLabel = plain(jRaw);
+  const jMeasure = jb ? (jb.kind === "rent" ? (spec.join!.lens === "amount" ? cw.rent.joinAmount : cw.rent.joinChange) : cw.count(jb.noun, jCatLabel, jRaw)) : "";
+  const lv: Level = s.level === "nta" ? "nta" : s.level === "zip" ? "zip" : "tract";
   // A joined answer always takes our own template: its slots are the join's, and a model's wording
   // of "where" and "elsewhere" is the part most likely to be wrong.
-  let headline = jb || compared.length ? undefined : spec.headline;
+  let headline = jb || compared.length || l !== "en" ? undefined : spec.headline;
   if (headline) {
     const bad = checkHeadline(headline, [spec.year, spec.from].filter((y): y is number => !!y));
     if (bad) return { ok: false, error: `headline rejected: ${bad}. Use slots like {value}, {place}, {period}, {top}, {topValue}; never write numbers` };
@@ -207,43 +214,40 @@ export function compile(cat: AskCatalog, spec0: AskSpec, q: string): Compiled {
     const shown = cleanProse(headline, 1000);
     if (!shown) return { ok: false, error: "headline rejected: it can't be shown as written (a model name, a link, markup or hidden characters). Write one plain sentence about the data with slots" };
     headline = shown;
-  } else if (jb && spec.join!.cmp === "vs") headline = `${measure[0]!.toUpperCase()}${measure.slice(1)} and ${jMeasure} by ${s.level === "nta" ? "neighborhood" : s.level === "zip" ? "ZIP code" : "tract"} in {place}: {corr} rank correlation.`;
-  else if (jb) {
-    const unit = s.level === "nta" ? "neighborhoods" : s.level === "zip" ? "ZIP codes" : "tracts";
-    const lead = ds.kind === "rent" ? `{inValue} ${measure}` : `{inValue} ${measure} per ${unit.replace(/s$/, "").replace("ZIP code", "ZIP")}`;
-    headline = `${lead} in ${unit} ${joinPhrase(jb, spec.join!, jCatLabel)}, vs {outValue} elsewhere in {place} ({period}).`;
-  } else if (compared.length) {
+  } else if (jb && spec.join!.cmp === "vs") headline = cw.vs(measure, jMeasure, lv);
+  else if (jb) headline = cw.join(measure, ds.kind === "rent", lv, joinPhrase(cw, jb, spec.join!, jb.kind === "rent" ? "" : jMeasure));
+  else if (compared.length) {
     // Neighborhoods are read whole (each one's own median), not as a typical tract.
-    const m = s.level === "nta" ? measure.replace("typical tract median rent", "median rent").replace("change in typical rent", "rent change") : measure;
-    headline = `${m[0]!.toUpperCase()}${m.slice(1)}, side by side ({period}).`;
+    headline = cw.sideBySide(s.level === "nta" && lens ? (lens === "change" ? cw.rent.joinChange : cw.rent.joinAmount) : measure);
   }
-  else if (spec.nycha === "only") headline = "NYCHA developments in {place}.";
-  else if (spec.nycha) headline = `{value} ${measure} in tracts ${spec.nycha === "compare" ? "near and away from" : spec.nycha} NYCHA developments, {period}.`;
-  else if (spec.rank) headline = `${spec.rank === "top" ? "Most" : "Least"} ${measure} in {place}: {${spec.rank}}, at {${spec.rank}Value} ({period}).`;
-  else headline = `{value} ${measure} in {place}, {period}.`;
+  else if (spec.nycha === "only") headline = cw.nychaOnly;
+  else if (spec.nycha) headline = cw.nycha(measure, spec.nycha);
+  else if (spec.rank) headline = cw.rank(spec.rank === "top", measure, lens);
+  else headline = cw.value(measure, lens);
 
+  const n = cw.notes;
   const assumptions: string[] = [];
   if (ds.kind === "rent") {
-    assumptions.push("Typical tract: the median of tract medians");
-    if (s.dollars === "real") assumptions.push("In 2025 dollars");
-  } else assumptions.push(`Counted per ${s.level === "tract" ? "census tract" : s.level === "nta" ? "neighborhood" : "ZIP code"}, latest full year unless one is named`);
-  if (s.from != null && !spec.from) assumptions.push(`Since ${s.from}, as the question names no start year`);
-  if (place?.kind === "nta") assumptions.push("2020 neighborhood boundaries");
+    assumptions.push(n.typicalTract);
+    if (s.dollars === "real") assumptions.push(n.dollars);
+  } else assumptions.push(n.countedPer(s.level));
+  if (s.from != null && !spec.from) assumptions.push(n.since(s.from));
+  if (place?.kind === "nta") assumptions.push(n.boundaries);
   if (jb) {
-    const unitWord = s.level === "nta" ? "neighborhood" : s.level === "zip" ? "ZIP code" : "census tract";
-    assumptions.push(`Joined by ${unitWord}: "near" means in the same ${unitWord.replace("census ", "")}`);
-    if (s.level === "zip" && place) assumptions.push(`ZIP codes around ${place.name}`);
-    if (spec.join!.cmp === "top" || spec.join!.cmp === "bottom") assumptions.push(`${spec.join!.cmp === "top" ? "Most" : "Fewest"} means the ${spec.join!.cmp} fifth of ${s.level === "nta" ? "neighborhoods" : "tracts"} by ${jMeasure}`);
-    if (spec.join!.cmp === "vs") assumptions.push("Rank correlation (Spearman) over areas with both values; it shows a link, not a cause");
-    if (/\bbuildings?\b/i.test(q)) assumptions.push("Answered by tract, not building by building");
+    assumptions.push(n.joinedBy(lv));
+    if (s.level === "zip" && place) assumptions.push(n.zipsAround(place.name));
+    if (spec.join!.cmp === "top" || spec.join!.cmp === "bottom") assumptions.push(n.fifth(spec.join!.cmp === "top", lv, jMeasure));
+    if (spec.join!.cmp === "vs") assumptions.push(n.spearman);
+    if (/\bbuildings?\b/i.test(q)) assumptions.push(n.byTract);
   }
 
-  if (compared.length) assumptions.push(`${compared.map((p) => p.name).join(" vs ")}${compared[0]!.kind === "nta" ? ", by 2020 neighborhood" : ""}`);
-  const where = place?.name ?? "the city";
+  if (compared.length) assumptions.push(n.compared(compared.map((p) => p.name), compared[0]!.kind === "nta"));
+  const where = place?.name ?? cw.theCity;
+  const f = cw.followups;
   const followups: string[] = [];
-  if (jb && spec.join!.cmp !== "vs") followups.push(`How do ${measure} and ${jMeasure} line up by tract?`);
-  if (!spec.rank) followups.push(`Where in ${place?.kind === "borough" ? place.name : place ? BOROUGHS.find((b) => place.name.includes(b)) ?? "the city" : "the city"} is it highest?`);
-  if (ds.kind === "rent" && s.lens === "amount") followups.push(`How has rent changed in ${where} since 2010?`);
-  if (ds.categories.length && !spec.cat) followups.push(`Only ${lowerName(ds.categories[0]!.label)} ${ds.noun} in ${where}`);
+  if (jb && spec.join!.cmp !== "vs") followups.push(f.lineUp(measure, jMeasure));
+  if (!spec.rank && f.highest) followups.push(f.highest(place?.kind === "borough" ? place.name : place ? BOROUGHS.find((b) => place.name.includes(b)) ?? cw.theCity : cw.theCity));
+  if (ds.kind === "rent" && s.lens === "amount" && f.rentSince) followups.push(f.rentSince(where));
+  if (ds.categories.length && !spec.cat && f.only) followups.push(f.only(`${lowerName(ds.categories[0]!.label)} ${ds.noun}`, where));
   return { ok: true, search: serializeSearch(s), headline, assumptions, followups: followups.slice(0, 3) };
 }

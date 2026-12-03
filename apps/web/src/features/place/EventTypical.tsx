@@ -5,7 +5,9 @@
 // residents), the count is set against the typical neighborhood's count instead. Loaded on its own so
 // the answer panel doesn't carry the ACS reader.
 import { acsValue, count, type AcsSet } from "@bludhaven/schema";
-import { DATASET_INDEX } from "@bludhaven/catalog";
+import { DATASET_INDEX, LAYER_INFO } from "@bludhaven/catalog";
+import type { LayerId } from "@bludhaven/schema";
+import { getLocale } from "../../lib/i18n";
 import type { Boot } from "../../lib/boot";
 import type { EventFrame } from "../../lib/eventFrame";
 import { useAsync, type Places } from "../../lib/data";
@@ -101,7 +103,10 @@ export function EventTypical({
     const acs = await loadAcs(boot).catch(() => null);
     if (!acs) return null;
     const per = perFor(DATASET_INDEX.find((d) => d.id === ev.dataset)?.domain ?? "");
-    const words = lowerName(ev.catLabel ?? DATASET_INDEX.find((d) => d.id === ev.dataset)?.name ?? ev.dataset);
+    // The publisher's English name in English; another language uses the layer's own name there.
+    const en = getLocale() === "en";
+    const name = ev.catLabel ?? (en ? DATASET_INDEX.find((d) => d.id === ev.dataset)?.name : LAYER_INFO[ev.dataset as LayerId]?.name) ?? ev.dataset;
+    const words = en ? lowerName(name) : name.charAt(0).toLowerCase() + name.slice(1);
     return typicalLine(acs, ntaCounts(ev, places), ids, per, words);
   }, [ev, ids.join("+")]).data;
   return line ? <> {line}</> : null;
