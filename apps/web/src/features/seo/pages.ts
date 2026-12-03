@@ -97,7 +97,8 @@ export function buildingSeo(site: Site | undefined, v: BuildingView): PageSeo {
     v.home?.pool[0]?.title ?? "",
     lot.o ? `Owner: ${prettyOwner(lot.o)}${v.owner && v.owner.n > 1 ? `, with ${count(v.owner.n - 1)} other lots.` : prettyOwner(lot.o).endsWith(".") ? "" : "."}` : "",
     records.length ? `${records.join(", ")} since 2010.` : "Violations, complaints, permits and sales since 2010.",
-    rent ? `Tract median rent ${usd(rent.v!, rent.m)} (${rent.period}).` : "",
+    // The tract's rent describes renters nearby, so it is said only for a rental building.
+    rent && v.housing === "rental" ? `Tract median rent ${usd(rent.v!, rent.m)} (${rent.period}).` : "",
   ].filter(Boolean).join(" ");
 
   const path = `/b/${v.bbl}`;

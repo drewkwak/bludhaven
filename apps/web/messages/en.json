@@ -1442,8 +1442,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "{n} 311 calls this year",
-        "countPlural=*": "{n} 311 calls this year"
+        "countPlural=one": "One 311 call in 12 months",
+        "countPlural=*": "{n} 311 calls in 12 months"
       }
     }
   ],

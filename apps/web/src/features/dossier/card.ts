@@ -81,5 +81,7 @@ export function stabilized(lot: Lot) {
  */
 export const partialSale = (usd: number | null, homes: number | null) => usd != null && (homes ?? 0) >= 10 && usd / homes! < 20_000;
 
+/** A stabilized count from a tax bill older than this isn't the building today. */
+export const STAB_STALE_YEARS = 5;
 /** Stabilized units as a share people can read: a tax bill that lists more than the lot's homes reads as all of them. */
 export const stabShown = (units: number, homes: number | null) => (homes && units > homes ? homes : units);
