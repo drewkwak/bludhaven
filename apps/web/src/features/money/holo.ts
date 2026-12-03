@@ -32,7 +32,7 @@ export interface HoloInk {
 }
 
 /** The camera's aim and distance, metres. */
-const TARGET = [0, 0, 50] as const;
+const TARGET = [0, 0, 69] as const;
 const DIST = 300;
 /** The way Manhattan lies from the statue (east-north-east), as an angle from east. */
 const TOWARD = Math.atan2(2087, 2744);
@@ -94,10 +94,10 @@ function projector(cam: HoloCam) {
   const ux = ry * fz,
     uy = -rx * fz,
     uz = rx * fy - ry * fx;
-  // Fits the statue's 93 m to most of the stage's height, whatever its shape.
-  const f = Math.min(cam.h * 2.3, cam.w * 3);
+  // Fits her, from the pedestal's top to the torch, to most of the stage's height, whatever its shape.
+  const f = Math.min(cam.h * 5, cam.w * 5.6);
   const cx = cam.w / 2,
-    cy = cam.h * 0.47;
+    cy = cam.h * 0.5;
   return (x: number, y: number, z: number, o: number[], at: number) => {
     const dx = x - ex,
       dy = y - ey,
@@ -189,12 +189,12 @@ function skyline(
   ctx.save();
   ctx.clip();
   const g = ctx.createLinearGradient(0, Math.min(...top.filter(Number.isFinite)), 0, water);
-  g.addColorStop(0, `rgba(${ink.lit},${0.1 * up})`);
+  g.addColorStop(0, `rgba(${ink.lit},${0.07 * up})`);
   g.addColorStop(1, `rgba(${ink.lit},${0.02 * up})`);
   ctx.fillStyle = g;
   ctx.fillRect(a, 0, b - a, water);
   // Scan lines across the towers, like a projected image.
-  ctx.strokeStyle = `rgba(${ink.lit},${0.07 * up})`;
+  ctx.strokeStyle = `rgba(${ink.lit},${0.05 * up})`;
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (let y = water; y > 0; y -= 3) {
@@ -248,13 +248,20 @@ export function drawHolo(ctx: Ctx, sc: HoloScene, cam: HoloCam, ink: HoloInk, t:
   const done = ease((t - ASSEMBLE_S * 0.55) / (ASSEMBLE_S * 0.6));
   const flicker = Number.isFinite(t) ? 0.92 + 0.08 * Math.sin(t * 7.3) * Math.sin(t * 2.1) : 1;
   if (done > 0) {
-    ctx.strokeStyle = `rgba(${ink.lit},${0.16 * done})`;
+    // The pedestal fades out downward, so she stands on it without it taking the stage.
+    const o = [0, 0, 0, 0, 0, 0];
+    P(0, 0, 47, o, 0);
+    P(0, 0, 10, o, 3);
+    const fall = ctx.createLinearGradient(0, o[1]!, 0, o[4]!);
+    fall.addColorStop(0, `rgba(${ink.lit},${0.2 * done})`);
+    fall.addColorStop(1, `rgba(${ink.lit},0)`);
+    ctx.strokeStyle = fall;
     ctx.lineWidth = 1;
     lines(ctx, P, sc.base);
     ctx.strokeStyle = `rgba(${ink.lit},${0.42 * done * flicker})`;
     lines(ctx, P, sc.statue);
     if (Number.isFinite(t)) {
-      const z = ((t * 12) % 70) + 40;
+      const z = ((t * 8) % 56) + 44;
       ctx.strokeStyle = `rgba(${ink.lit},${0.55 * done})`;
       ctx.lineWidth = 1.4;
       lines(ctx, P, sc.statue, z - 2.5, z + 2.5);
@@ -265,10 +272,10 @@ export function drawHolo(ctx: Ctx, sc: HoloScene, cam: HoloCam, ink: HoloInk, t:
   const pts = sc.points,
     from = sc.from,
     o = [0, 0, 0];
-  ctx.fillStyle = `rgba(${ink.lit},${done > 0.99 ? 0.5 : 0.85})`;
+  ctx.fillStyle = `rgba(${ink.lit},${0.85 - 0.6 * done})`;
   for (let i = 0; i < pts.length; i += 3) {
     // Lower points arrive first, so she builds from the ground up.
-    const k = ease((t - (pts[i + 2]! / 93) * 0.9) / (ASSEMBLE_S - 0.9));
+    const k = ease((t - ((pts[i + 2]! - 47) / 46) * 0.9) / (ASSEMBLE_S - 0.9));
     P(
       from[i]! + (pts[i]! - from[i]!) * k,
       from[i + 1]! + (pts[i + 1]! - from[i + 1]!) * k,

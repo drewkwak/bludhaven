@@ -1,4 +1,5 @@
-// The donate page's hologram stage (features/money/holo): the Statue of Liberty in light, Lower
+// The donate page's hologram stage (features/money/holo): the Statue of Liberty in light (contour
+// lines cut from a 3D scan, statue.bin, made by scripts/liberty/slice.ts), Lower
 // Manhattan behind her from the city's footprints. Her points drift in on first view; then she turns a
 // little back and forth, and the pointer swings the camera around her. With reduced motion she is
 // drawn once, finished. Loaded on its own chunk; the drawing pauses when the stage is off screen.
@@ -7,13 +8,16 @@ import { useEffect, useRef } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { getSkyline } from "./facts";
 import { drawHolo, holoScene, type HoloInk, type HoloScene } from "./holo";
-import { points, statue, towardOf } from "./liberty";
+import { figureOf, pedestal, points, towardOf } from "./liberty";
+import statueUrl from "./statue.bin?url";
 
 /** How far the camera swings, radians: her idle turn and the pointer's reach. */
 const DRIFT = 0.16;
 const REACH = 0.3;
 /** Frames a second while she moves; the eye doesn't need more for slow light. */
 const FPS = 30;
+/** The camera's rest height, radians above her middle: nearly level, as from a boat. */
+const PITCH = 0.02;
 
 /** A computed CSS color to "r,g,b" for the canvas. */
 const rgbOf = (css: string) =>
@@ -29,8 +33,8 @@ export default function LibertyStage({ label }: { label: string }) {
     const ctx = c?.getContext("2d");
     if (!c || !ctx) return;
     const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const st = statue();
-    let scene: HoloScene = holoScene(st.figure, st.base, points(st.figure));
+    // The pedestal first; her figure, cut from a scan, arrives as its own small file.
+    let scene: HoloScene = holoScene([], pedestal(), []);
     // The tokens' colors, as the canvas needs them: the canvas's own color and border color.
     const cs = getComputedStyle(c);
     const ink: HoloInk = { lit: rgbOf(cs.color), dim: rgbOf(cs.borderTopColor) };
@@ -47,9 +51,9 @@ export default function LibertyStage({ label }: { label: string }) {
     size();
     let yaw = 0,
       aim = 0,
-      pitch = 0.07,
-      aimPitch = 0.07;
-    const t0 = performance.now();
+      pitch = PITCH,
+      aimPitch = PITCH;
+    let t0 = performance.now();
     // Where the camera looks across her: toward Lower Manhattan, then its towers' own centre once they arrive.
     let dir = Math.atan2(2087, 2744),
       aimDir = dir;
@@ -81,18 +85,29 @@ export default function LibertyStage({ label }: { label: string }) {
     const move = (e: PointerEvent) => {
       const r = c.getBoundingClientRect();
       aim = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 2 * REACH;
-      aimPitch = 0.07 + Math.max(-0.5, Math.min(0.5, (e.clientY - r.top) / Math.max(1, r.height) - 0.5)) * 0.12;
+      aimPitch = PITCH + Math.max(-0.5, Math.min(0.5, (e.clientY - r.top) / Math.max(1, r.height) - 0.5)) * 0.12;
     };
     const leave = () => {
       aim = 0;
-      aimPitch = 0.07;
+      aimPitch = PITCH;
     };
     if (!still) {
       c.addEventListener("pointermove", move);
       c.addEventListener("pointerleave", leave);
     }
-    // The city behind her arrives after she does; until then the harbor is empty.
     let live = true;
+    void fetch(statueUrl)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+      .then((buf) => {
+        if (!live) return;
+        const fig = figureOf(buf);
+        scene = { ...holoScene(fig, [], points(fig)), base: scene.base, sky: scene.sky };
+        // She assembles from when she arrives, not from when the stage appeared.
+        t0 = performance.now();
+        if (still) once();
+      })
+      .catch(() => {});
+    // The city behind her arrives after she does; until then the harbor is empty.
     void getSkyline()
       .then((sky) => {
         if (!live || !sky.length) return;
