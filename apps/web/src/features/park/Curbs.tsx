@@ -501,10 +501,11 @@ const k = stylex.create({
   chip: {
     position: "absolute",
     zIndex: 5,
-    top: "56px",
-    left: "50%",
-    transform: "translateX(-50%)",
-    width: "min(520px, calc(100% - 24px))",
+    // Under the map's corner buttons, where the other map cards open (shell/MapCard).
+    top: `var(--map-card-top, calc(${space.s3} + ${layout.row} + ${space.s2}))`,
+    // Top left like the other map cards, so it never covers the key dock in the right corner.
+    left: space.s3,
+    width: `min(calc(1.5 * ${layout.dossierNarrow}), calc(100% - 2 * ${space.s3}))`,
     backgroundColor: color.panel,
     borderWidth: "1px",
     borderStyle: "solid",
