@@ -679,6 +679,14 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
         })),
       };
   }
+  // "Noise complaints from 2016 to 2025": the years named, year by year, beside the map (lib/yearRange),
+  // whatever else the words could open. A place known only by a landmark's name is left to the map's reading.
+  if (p.understood && p.patch.from != null && !measuresAsked(p) && !(places && (!p.place || p.place.loose) && trailingPlace(text))) {
+    const yq = (await import("../../lib/yearRange")).yearRangeQuery(p);
+    const ds = yq?.measures[0] && "dataset" in yq.measures[0] ? yq.measures[0].dataset : undefined;
+    if (yq && ds && boot.root.datasets[ds])
+      return { rule: "year-range", do: "nav", track: { kind: "parse", text }, patch: { ...p.patch, q: text, query: yq } };
+  }
   // Shapes the map can't show (a year to date, a trend in one place, named restaurants…) go to Ask (lib/questions).
   if (first) return { rule: "asks-first", do: "ask", text: text.trim() };
   if (p.compare) {
