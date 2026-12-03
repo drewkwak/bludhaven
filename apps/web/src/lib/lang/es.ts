@@ -62,6 +62,17 @@ const rules: Rule[] = [
   r("(?:de|del|en) (?:el )?(manhattan|brooklyn|queens|bronx|staten island)", "in $1"),
   // Measures and things, multi-word first (Spanish puts the kind before what it's of).
   r("quejas? (?:de|por) ruido", "noise complaints"),
+  // Hate crimes (lib/hate): the crime and its motive, before "crimen" alone reads as crime.
+  r("(?:crimenes|crimen|delitos?|ataques?|incidentes?|agresiones?) (?:de|por) odio", "hate crimes"),
+  r("antisemitas?", "antisemitic"),
+  r("contra (?:los |las |la )?(?:comunidad )?asiatic[oa]s?", "against asians"),
+  r("contra (?:los |las |la )?(?:comunidad )?judi[oa]s?", "against jews"),
+  r("contra (?:los |las )?(?:personas )?negr[oa]s", "against black people"),
+  r("contra (?:los |las )?musulman(?:es|as)", "against muslims"),
+  r("contra (?:los |las )?(?:latin[oa]s|hispan[oa]s)", "against latinos"),
+  r("contra (?:los |las |la )?(?:comunidad |personas )?(?:lgbtq?\\+?|gays?)", "against lgbtq people"),
+  r("contra (?:las )?personas trans", "against trans people"),
+  r("(?:ataques?|agresiones?)", "attacks"),
   r("quejas? (?:al|del|de) 311", "311 complaints"),
   r("quejas? (?:de|por) (?:calefaccion|calor)", "heat complaints"),
   r("(?:sin|falta de) (?:calefaccion|calor)", "no heat"),

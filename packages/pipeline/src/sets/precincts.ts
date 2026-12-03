@@ -9,8 +9,21 @@ import { log } from "../log";
 import { openStore, publishDataset, putHashed, PUB } from "../publish/publish";
 
 export const PRECINCTS_ID = "y76i-bdw7";
+export const HATE_ID = "bqiq-cu78";
 
-interface Part { id: string; pct: string; date: string; cat: string | null; from: number; to?: number; rolling?: boolean }
+interface Part {
+  id: string; pct: string; date: string; cat: string | null; from: number; to?: number; rolling?: boolean;
+  /** The category's short key from its raw text; law categories (LAW_CAT) without it. */
+  key?: (raw: string) => string;
+}
+/**
+ * A hate crime's bias motive to a short key: "ANTI-ASIAN" -> "asian", "ANTI-MALE HOMOSEXUAL (GAY)"
+ * -> "male-homosexual-gay". Counts only, by precinct and year: NYPD's file names no victim or suspect.
+ */
+export const biasKey = (raw: string) =>
+  raw.trim().toLowerCase().replace(/^anti[\s-]+/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "other";
+/** Each key's words as NYPD writes them, for the panels ("Anti-Asian"). */
+export const CAT_LABELS: Record<string, Record<string, string>> = {};
 /**
  * Each measure's sources. A year both parts hold (NYPD's yearly file catches up months after the
  * year-to-date one moves on, Part.rolling) is counted from the part with more records for it.
@@ -19,6 +32,8 @@ export const PRECINCT_MEASURES: Record<string, Part[]> = {
   complaints: [{ id: "qgea-i56i", pct: "addr_pct_cd", date: "cmplnt_fr_dt", cat: "law_cat_cd", from: 2006 }, { id: "5uac-w243", pct: "addr_pct_cd", date: "cmplnt_fr_dt", cat: "law_cat_cd", from: 2026, rolling: true }],
   arrests: [{ id: "8h9b-rp9u", pct: "arrest_precinct", date: "arrest_date", cat: "law_cat_cd", from: 2006 }, { id: "uip8-fykc", pct: "arrest_precinct", date: "arrest_date", cat: "law_cat_cd", from: 2026, rolling: true }],
   shootings: [{ id: "5ucz-vwe8", pct: "precinct", date: "occur_date", cat: null, from: 2006 }],
+  // NYPD Hate Crimes: confirmed hate crime complaints by bias motive, since 2019.
+  hate: [{ id: HATE_ID, pct: "complaint_precinct_code", date: "record_create_date", cat: "bias_motive_description", from: 2019, key: biasKey }],
 };
 /** Law categories as both datasets spell them, to one short key. */
 export const LAW_CAT: Record<string, string> = { FELONY: "F", F: "F", MISDEMEANOR: "M", M: "M", VIOLATION: "V", V: "V", I: "I" };
@@ -40,6 +55,9 @@ async function getJson<T>(u: URL): Promise<T> {
     await Bun.sleep(3000 * 2 ** attempt);
   }
 }
+
+/** "ANTI-ASIAN" -> "Anti-Asian". */
+const titleOf = (raw: string) => raw.trim().toLowerCase().replace(/(^|[\s(-])([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase());
 
 type Rows = { p?: string; c?: string; n: string }[];
 const total = (rows: Rows) => rows.reduce((a, r) => a + Number(r.n), 0);
@@ -72,7 +90,8 @@ async function pullCounts(key: string, parts: Part[]) {
       if (!r.p || pct === "NaN") continue;
       const byYear = (out[pct] ??= {});
       if (p.cat) {
-        const c = LAW_CAT[(r.c ?? "").trim().toUpperCase()] ?? "other";
+        const c = p.key ? p.key(r.c ?? "") : LAW_CAT[(r.c ?? "").trim().toUpperCase()] ?? "other";
+        if (p.key && r.c) (CAT_LABELS[key] ??= {})[c] ??= titleOf(r.c);
         const cell = ((byYear[y] as Record<string, number>) ??= {});
         cell[c] = (cell[c] ?? 0) + Number(r.n);
       } else byYear[y] = ((byYear[y] as number) ?? 0) + Number(r.n);
@@ -112,8 +131,10 @@ export async function buildPrecincts() {
     as_of: { [PRECINCTS_ID]: stamp },
     /** Precinct number -> [lon, lat, [west, south, east, north]]. */
     precincts: Object.fromEntries(places.map((p) => [p.id, [p.lon, p.lat, [p.a, p.b, p.c, p.e]]])),
-    /** complaints and arrests: precinct -> year -> { F, M, V, I, other }; shootings: precinct -> year -> count. */
+    /** complaints and arrests: precinct -> year -> { F, M, V, I, other }; shootings: precinct -> year -> count; hate: precinct -> year -> { bias key: count }. */
     counts,
+    /** hate: bias key -> NYPD's words ("asian" -> "Anti-Asian"). */
+    cat_labels: CAT_LABELS,
     sources: Object.fromEntries(Object.entries(PRECINCT_MEASURES).map(([k, ps]) => [k, ps.map((p) => p.id)])),
     /** 2020 tract GEOID -> precinct, by a point inside the tract. */
     tract_pct: Object.fromEntries(tracts.map((t) => [t.t, t.p])),
@@ -132,7 +153,7 @@ export async function buildPrecincts() {
     cubes: {},
     files: { set: rel },
     headline: { precincts: places.length, tracts: tracts.length },
-    changes: { kind: "publish", summary: root.datasets.precincts ? "Precinct counts refreshed" : "NYPD complaints, arrests and shootings by precinct" },
+    changes: { kind: "publish", summary: root.datasets.precincts ? "Precinct counts refreshed; hate crimes by bias motive added" : "NYPD complaints, arrests, shootings and hate crimes by precinct" },
   });
   log(`precincts: ${places.length} precincts, ${tracts.length} tracts mapped; ${v}`);
 }

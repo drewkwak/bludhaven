@@ -803,9 +803,10 @@
   "benefits_h_disability": "Cualquier condición de largo plazo que limite el trabajo o la vida diaria.",
   "benefits_h_medicaid": "Incluye los planes de Medicaid administrados.",
   "benefits_h_nycha": "NYCHA",
+  "benefits_h_onLease": "SCRIE y DRIE son para el inquilino que aparece en el contrato o en la orden de renta, o que tiene derecho de sucesión. Un roommate, subinquilino o familiar que no aparece no puede pedirlo, pero quien tiene el contrato sí.",
   "benefits_h_own": "Casa propia",
   "benefits_h_rent": "Rento un apartamento",
-  "benefits_h_rentKind": "Lo dice el contrato. Los edificios de 6+ unidades hechos antes de 1974 muchas veces lo son.",
+  "benefits_h_rentKind": "Aparece en el contrato o la renovación, y es igual para todos en el apartamento, también para los roommates. ¿No sabes? Pregúntale a quien tiene el contrato o pide gratis a DHCR el historial de renta del apartamento. La página de tu edificio en Pier muestra cuántas de sus unidades son estabilizadas.",
   "benefits_h_shelter": "Albergue",
   "benefits_h_withOthers": "Con familia o amigos",
   "benefits_lede": "Ayuda que podrías recibir: comida, cuentas, renta, salud, niños.",
@@ -870,7 +871,7 @@
   "benefits_rk_market": "No, precio de mercado",
   "benefits_rk_mitchellLama": "Mitchell-Lama",
   "benefits_rk_stabilized": "Renta estabilizada",
-  "benefits_rk_unsure": "No sé",
+  "benefits_rk_unsure": "No estoy seguro/a",
   "benefits_rule": "Regla de la ciudad {rule} · {updated}",
   "benefits_see_list": "Ver lista",
   "benefits_settles": "aclara {n} programas",
@@ -889,6 +890,7 @@
   "benefits_why_age_max": "Niño de {max} años o menos",
   "benefits_why_age_min": "Alguien de {min} años o más",
   "benefits_why_age_range": "Alguien de {min} a {max} años",
+  "benefits_why_check_rent": "Confirma el tipo de renta: pide el historial a DHCR",
   "benefits_why_gets_cash": "Recibe asistencia en efectivo",
   "benefits_why_gets_medicaid": "Tiene Medicaid",
   "benefits_why_gets_nycha": "Vive en NYCHA",
@@ -899,6 +901,7 @@
   "benefits_why_noone_earner": "Sin ingresos de trabajo",
   "benefits_why_noone_pregnant_child": "Sin embarazo ni niños menores de 5 años",
   "benefits_why_noone_senior": "Nadie con la edad o discapacidad requerida",
+  "benefits_why_not_on_lease": "Requiere estar en el contrato o la orden de renta",
   "benefits_why_not_regulated": "Requiere un apartamento de renta regulada",
   "benefits_why_over_kids": "{amount} al año · pasa el límite con {size} hijos: {limit}",
   "benefits_why_over_month": "{amount} al mes · pasa el límite para {size}: {limit}",
@@ -919,6 +922,7 @@
   "biz_building_sub": "311, infracciones, dueño",
   "biz_built": "Generado el {date}.",
   "biz_category": "Categoría",
+  "biz_closed_k": "Cerrado",
   "biz_closures": [
     {
       "declarations": [
@@ -1022,6 +1026,9 @@
   "biz_food_none": "El Departamento de Salud tiene este restaurante en su lista, pero todavía no lo ha inspeccionado.",
   "biz_food_pending": "Su calificación está pendiente.",
   "biz_food_reopened": "El Departamento de Salud lo cerró el {#b}{date}{/b} y lo reabrió el {reopened}.",
+  "biz_food_ungraded": "Esa inspección todavía no tiene calificación.",
+  "biz_food_ungraded_initial": "Esa inspección no lleva calificación: si una inspección inicial saca 14 puntos o más, la calificación sale de una reinspección, que aún falta.",
+  "biz_food_ungraded_keep": "Mientras tanto, el restaurante mantiene su {#b}{letter}{/b}.",
   "biz_grade": "Calificación",
   "biz_grade_none": "Ninguna",
   "biz_h_about": "Sobre",
@@ -1087,6 +1094,7 @@
   "biz_no_insp6": "Ninguna inspección en los últimos seis años.",
   "biz_no_inspections": "Todavía no hay inspecciones.",
   "biz_no_license": "Sin licencia del DCWP. Muchos negocios no la necesitan; el DCWP igual los inspecciona por precios, reembolsos y letreros.",
+  "biz_not_graded": "sin calificación",
   "biz_on": "el {date}",
   "biz_open_building": "Abrir el edificio",
   "biz_pending": "Pendiente",
@@ -1096,6 +1104,7 @@
   "biz_rec_license": "Registro de licencia de la ciudad ↗",
   "biz_recently": "recientemente",
   "biz_record": "Ficha",
+  "biz_reinsp_pending": "Reinspección pendiente",
   "biz_same_cap": "El mismo nombre en el mismo lote, en los registros de la otra agencia.",
   "biz_same_dcwp": "También en los registros del DCWP",
   "biz_same_dohmh": "También en los registros del DOHMH",
@@ -3710,6 +3719,75 @@
   "bld_zoom": "Zoom",
   "bld_zoom_in": "Acercar",
   "bld_zoom_out": "Alejar",
+  "hate_all": "crímenes de odio",
+  "hate_asian": "Contra asiáticos",
+  "hate_bias": [
+    {
+      "declarations": [
+        "input bias"
+      ],
+      "selectors": [
+        "bias"
+      ],
+      "match": {
+        "bias=asian": "crímenes de odio contra asiáticos",
+        "bias=jewish": "crímenes de odio antisemitas",
+        "bias=black": "crímenes de odio contra personas negras",
+        "bias=hispanic": "crímenes de odio contra hispanos",
+        "bias=muslim": "crímenes de odio contra musulmanes",
+        "bias=arab": "crímenes de odio contra árabes",
+        "bias=white": "crímenes de odio contra personas blancas",
+        "bias=lgbtq": "crímenes de odio contra personas LGBTQ",
+        "bias=religion": "crímenes de odio por religión",
+        "bias=*": "crímenes de odio"
+      }
+    }
+  ],
+  "hate_city_years": "Toda la ciudad, por año",
+  "hate_every_motive": "Todos los motivos",
+  "hate_full_years": "años completos",
+  "hate_headline": [
+    {
+      "declarations": [
+        "input dir",
+        "input n",
+        "input what",
+        "input year",
+        "input prev",
+        "input prevYear",
+        "input peak",
+        "input peakYear"
+      ],
+      "selectors": [
+        "dir"
+      ],
+      "match": {
+        "dir=up": "{n} {what} en {year}, más que los {prev} de {prevYear}. El año con más: {peakYear}, con {peak}.",
+        "dir=down": "{n} {what} en {year}, menos que los {prev} de {prevYear}. El año con más: {peakYear}, con {peak}.",
+        "dir=*": "{n} {what} en {year}. El año con más: {peakYear}, con {peak}."
+      }
+    }
+  ],
+  "hate_here": "{place}: sus precintos",
+  "hate_jewish": "Antisemitas",
+  "hate_kick": "NYPD · {what} · por precinto",
+  "hate_label": "Crímenes de odio por precinto",
+  "hate_lede": "Años completos, de enero a diciembre.",
+  "hate_map_high": "más",
+  "hate_map_title": "{what} por precinto",
+  "hate_map_unit": "{span}; cada zona muestra el conteo de su precinto",
+  "hate_motives": "Por motivo",
+  "hate_no_motive": "No hay {what} registrados.",
+  "hate_none_here": "ninguno en estos años",
+  "hate_note": "Crímenes de odio confirmados por la unidad de crímenes de odio del NYPD, contados en el precinto donde se denunciaron. Son denuncias, no condenas, y muchos crímenes de odio nunca se denuncian. Solo conteos: sin víctimas, sospechosos ni direcciones. Las tasas son por cada 100,000 residentes al año; los precintos con pocos residentes y muchos visitantes salen altos. No se listan los precintos con menos de 3 en esos tres años.",
+  "hate_partial": "En lo que va de {year}: {n}.",
+  "hate_precincts": "Precintos con más",
+  "hate_rail": "{n} en {year}",
+  "hate_rail_precinct": "{n} en {span}",
+  "hate_reading": "Leyendo los conteos de crímenes de odio del NYPD…",
+  "hate_row_rate": "{rate} por cada 100,000 residentes al año",
+  "hate_the_place": "Este lugar",
+  "hate_unpublished": "Los conteos de crímenes de odio por precinto aún no están publicados.",
   "legend_all": "Todas",
   "legend_also": "También en el mapa",
   "legend_amount_sub": "$ al mes, {dollars}, {period}",

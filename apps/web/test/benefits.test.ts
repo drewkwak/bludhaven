@@ -80,6 +80,48 @@ describe("benefits rules (city screening guide 1.47.0)", () => {
     expect(chances({ ...h, rentKind: "market" }).scrie).toBe("unlikely");
   });
 
+  test("a roommate or relative not on the lease: the apartment can qualify, the applicant cannot", () => {
+    const h: Household = {
+      people: [{ rel: "self", age: 70, incomes: [{ kind: "ssRetirement", monthly: 1800 }] }],
+      housing: "rent",
+      rentKind: "stabilized",
+    };
+    const open = screen(h).find((r) => r.program.id === "scrie")!;
+    expect(open.chance).toBe("maybe");
+    expect(open.needs).toEqual(["onLease"]);
+    // The lease is asked only once the apartment could qualify.
+    expect(screen({ ...h, rentKind: undefined }).find((r) => r.program.id === "scrie")!.needs).not.toContain("onLease");
+    expect(chances({ ...h, onLease: false }).scrie).toBe("unlikely");
+    expect(screen({ ...h, onLease: false }).find((r) => r.program.id === "scrie")!.why).toEqual([{ k: "notOnLease" }]);
+  });
+
+  test("not sure of the rent type: still a maybe, pointing at the rent history, and not asked again", () => {
+    const h: Household = {
+      people: [{ rel: "self", age: 70, incomes: [{ kind: "ssRetirement", monthly: 1800 }] }],
+      housing: "rent",
+      rentKind: "unsure",
+      onLease: true,
+    };
+    const r = screen(h).find((x) => x.program.id === "scrie")!;
+    expect(r.chance).toBe("maybe");
+    expect(r.needs).toEqual([]);
+    expect(r.why[0]).toEqual({ k: "checkRent" });
+    expect(chances({ ...h, people: [{ ...h.people[0]!, incomes: [{ kind: "ssRetirement", monthly: 5000 }] }] }).scrie).toBe("unlikely");
+  });
+
+  test("DRIE follows its own guide rule: no hotel units, and gifts count", () => {
+    const h: Household = {
+      people: [{ rel: "self", age: 50, incomes: [{ kind: "ssDisability", monthly: 3900 }, { kind: "gifts", monthly: 400 }] }],
+      housing: "rent",
+      rentKind: "stabilized",
+      onLease: true,
+    };
+    // $4,300 a month is $51,600 a year: over DRIE's $50,000 with gifts counted.
+    expect(chances(h).drie).toBe("unlikely");
+    expect(chances({ ...h, people: [{ ...h.people[0]!, incomes: [{ kind: "ssDisability", monthly: 3900 }] }] }).drie).toBe("likely");
+    expect(chances({ ...h, rentKind: "regulatedHotel", people: [{ ...h.people[0]!, incomes: [{ kind: "ssDisability", monthly: 3900 }] }] }).drie).toBe("unlikely");
+  });
+
   test("nothing answered: nothing ruled out, and the first question is who lives here", () => {
     const r = screen({ people: [] });
     expect(r.filter((x) => x.chance === "unlikely")).toEqual([]);
