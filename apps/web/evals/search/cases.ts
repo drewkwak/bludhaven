@@ -295,6 +295,7 @@ export const CASES: Case[] = [
   trend("how has williamsburg changed since 2010", "trend|compare|area|place", undefined, "williamsburg"),
   trend("shootings in the bronx this year vs last", "trend|area|compare", "shoot|violence"),
   trend("is noise getting worse in the east village", "trend", "noise|311", "east village"),
+  trend("are noise complaints going up", "trend", "noise|311"),
   trend("rent change in harlem", "trend|area|place", "rent", "harlem"),
   trend("what changed this month", "trend|area|rank"),
   // A year range on one count: that count year by year over the years named (lib/yearRange).
