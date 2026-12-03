@@ -22,6 +22,7 @@ import { plainLane } from "../dossier/plainLanes";
 import { m as msg } from "../../paraglide/messages.js";
 import { Rich } from "../../lib/rich";
 import type { ReactNode } from "react";
+import { rentsHomes } from "./lotHomes";
 
 const YEARS = 10;
 const COLS = "minmax(0,1fr) 64px 64px";
@@ -88,7 +89,7 @@ export function LotLane({ bbl, lane, q = "", boot, ask }: { bbl: string; lane: s
           : homes ? msg.pl_lane_lede_block_homes({ what, first: String(first), records, source: meta.source, lots: count(d.blockLots), units: count(d.blockUnits), homes: count(homes) })
           : msg.pl_lane_lede_block({ what, first: String(first), records, source: meta.source, lots: count(d.blockLots), units: count(d.blockUnits) })}
       note={d ? [msg.pl_lane_note(), lane === "evict" ? msg.pl_lane_note_evict() : "", units ? msg.pl_lane_note_bedbug() : ""].filter(Boolean).join(" ") : undefined}
-      next={ask ? [{ label: msg.pl_next_good_building(), go: () => ask("is this a good building to rent in") }, { label: msg.pl_next_landlord_violations(), go: () => ask("does this landlord have a lot of violations") }] : undefined}
+      next={ask ? [...(rentsHomes(d ? (d.units ?? undefined) : undefined) ? [{ label: msg.pl_next_good_building(), go: () => ask("is this a good building to rent in") }] : []), { label: msg.pl_next_landlord_violations(), go: () => ask("does this landlord have a lot of violations") }] : undefined}
     >
       {d ? (
         <>

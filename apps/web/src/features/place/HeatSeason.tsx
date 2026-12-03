@@ -20,6 +20,7 @@ import { m as msg } from "../../paraglide/messages.js";
 import { Rich } from "../../lib/rich";
 import type { ReactNode } from "react";
 import { openPage } from "../../lib/instantLinks";
+import { rentsHomes, useLotHomes } from "./lotHomes";
 
 const SEASONS = 7;
 const COLS = "minmax(0,1fr) 72px";
@@ -28,6 +29,7 @@ const mon = (month: number) => new Date(Date.UTC(2000, month - 1, 15)).toLocaleS
 const per100 = (n: number, u: number) => (n * 100) / u;
 
 export function HeatSeason({ bbl, q, boot, ask }: { bbl: string; q?: string; boot: Boot; ask?: (q: string) => void }) {
+  const homes = useLotHomes(boot, bbl);
   const d = useAsync(async () => {
     const m = await loadManifest(boot.root, boot.datasets, "buildings");
     const block = m?.files?.lots ? await pubJson<BlockFile>(`${m.files.lots}${blockOf(bbl)}.json`).catch(() => null) : null;
@@ -104,7 +106,7 @@ export function HeatSeason({ bbl, q, boot, ask }: { bbl: string; q?: string; boo
         // "Is this common?" for a building with no others on its block to set it against (Stuy Town is one
         // lot on a superblock): the home report ranks its heat complaints among every building (QA-232).
         { label: msg.pl_heat_next_compare(), go: () => openPage(`/compare?${new URLSearchParams({ e: `lot:${bbl}` })}`) },
-        ...(ask ? [{ label: msg.pl_next_good_building(), go: () => ask("is this a good building to rent in") }, { label: msg.pl_next_who_owns(), go: () => ask("who owns this building") }] : []),
+        ...(ask ? [...(rentsHomes(homes) ? [{ label: msg.pl_next_good_building(), go: () => ask("is this a good building to rent in") }] : []), { label: msg.pl_next_who_owns(), go: () => ask("who owns this building") }] : []),
       ]}
     >
       {d?.categorized ? (

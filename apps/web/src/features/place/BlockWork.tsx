@@ -19,6 +19,7 @@ import { useLotRing } from "./lotRing";
 import { localHref } from "../../lib/i18n";
 import { m as msg } from "../../paraglide/messages.js";
 import { openPage } from "../../lib/instantLinks";
+import { rentsHomes, useLotHomes } from "./lotHomes";
 
 const MONTHS = 24;
 const NEXT_DOOR = 40;
@@ -30,6 +31,7 @@ const jobWords = (j: LotJobs) => `${(/^[aeiou]/i.test(j.kind) ? msg.pl_work_job_
 const away = (m: number | null) => (m == null ? msg.pl_rats_on_block() : m < NEXT_DOOR ? msg.pl_work_next_door({ m: String(Math.round(m)) }) : msg.pl_rats_away({ m: String(Math.round(m / 5) * 5) }));
 
 export function BlockWork({ bbl, q, boot, ask }: { bbl: string; q?: string; boot: Boot; ask?: (q: string) => void }) {
+  const homes = useLotHomes(boot, bbl);
   const d = useAsync(async () => {
     const m = await loadManifest(boot.root, boot.datasets, "buildings");
     if (!m?.files?.lots) return null;
@@ -78,7 +80,7 @@ export function BlockWork({ bbl, q, boot, ask }: { bbl: string; q?: string; boot
         // New buildings approved nearby, drawn in the building's sun view with the sun they would take (ADR 0025).
         ...(boot.root.datasets.planned ? [{ label: msg.pl_work_next_sun(), go: () => openPage(`/b/${bbl}#sunlight`) }] : []),
         { label: msg.pl_rats_label(), go: () => ask("are there rats on this street") },
-        { label: msg.pl_next_good_building(), go: () => ask("is this a good building to rent in") },
+        ...(rentsHomes(homes) ? [{ label: msg.pl_next_good_building(), go: () => ask("is this a good building to rent in") }] : []),
       ] : undefined}
     >
       {d ? (
