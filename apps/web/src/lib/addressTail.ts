@@ -47,3 +47,6 @@ export function inSeveralBoroughs(labels: string[]): boolean {
   );
   return boros.size > 1;
 }
+
+/** Sorts Manhattan's row of an address found in several boroughs first: the one people usually mean. */
+export const manhattanFirst = (label: string): number => (/\b(Manhattan|New York)\b/.test(label) ? 0 : 1);

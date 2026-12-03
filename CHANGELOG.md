@@ -5,6 +5,12 @@ What changed in the app, newest first. Data refreshes are recorded in each datas
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-12-02 19:20 — Compare two neighborhoods from anywhere
+
+- A neighborhood's page and its map panel have "Compare with another neighborhood": type the second place and the side-by-side answer opens.
+- Typing "Williamsburg vs bu" in the search box completes the second place. The box under a comparison names every place it asks about.
+- The other gaps under a comparison are only what changes living there (child care, crashes, evictions, housing cases, trees and the like), each as a rate per 1,000 homes, the figure its percentile ranks. Energy filings, sales and permits are gone.
+- A comparison with rats notes that inspections follow complaints and the city's rat zones.
 ## 2026-12-02 19:20 — Documentation for contributors and self-hosters; licence fixes
 
 - New `docs/architecture.md` and `docs/licences.md`; the README, `docs/self-hosting.md` (requirements,

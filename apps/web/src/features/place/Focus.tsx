@@ -21,6 +21,8 @@ import { onActivate } from "../../lib/activate";
 import { StudyLinks } from "../studies/StudyLinks";
 import { studiesFor } from "../studies/cards";
 import { m as msg } from "../../paraglide/messages.js";
+import { ComparePlace } from "../compare/ComparePlace";
+import { RUN_EVENT } from "../brief/Brief";
 
 export interface Linked {
   setHighlight: (ids: Set<string> | null) => void;
@@ -204,6 +206,7 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
         <div {...stylex.props(d.ty)}><span>{focus.kind === "nta" ? (focus.ids.length > 1 ? msg.pl_fc_parts({ n: String(focus.ids.length) }) : msg.pl_fc_nta()) : msg.pl_ev_borough()}</span>{focus.ids.length > 1 ? null : <span {...stylex.props(d.id)}>{focus.ids[0]}</span>}</div>
         <h2 {...stylex.props(d.h2)}>{focus.name}</h2>
         <div {...stylex.props(d.where)}>{focus.kind === "nta" ? `${focus.borough} · ` : ""}{msg.pl_fc_tracts_n({ n: String(inside.size) })} · {per(r.year)}</div>
+        {focus.kind === "nta" ? <ComparePlace name={focus.name.replace(/\s*\(.*\)$/, "")} onCompare={(q) => dispatchEvent(new CustomEvent(RUN_EVENT, { detail: q }))} /> : null}
       </div>
       <ul {...stylex.props(d.takeaways)}>
         {takeaways.map((x) => <li key={x} {...stylex.props(d.tk)}>{x}</li>)}

@@ -8,7 +8,7 @@ import { phrasebookFor, readerWords } from "../../lib/lang";
 import { withAsked } from "../../lib/viewState";
 import { listingAddress } from "../../lib/listing";
 import { placesTyped } from "../../lib/placeTyped";
-import { inSeveralBoroughs } from "../../lib/addressTail";
+import { inSeveralBoroughs, manhattanFirst } from "../../lib/addressTail";
 import { measuresOf } from "../../lib/profileRef";
 import * as stylex from "@stylexjs/stylex";
 import { Logo } from "../brand/Logo";
@@ -71,6 +71,9 @@ const cityHits = (typed: string, geo: Awaited<ReturnType<typeof geocodeAll>>): A
 
 const pop = stylex.keyframes({ from: { opacity: 0, transform: "scale(0.95)" }, to: { opacity: 1, transform: "none" } });
 
+
+/** No place rows while the parse catches up with the text (a stable empty list). */
+const NO_ROWS: ReturnType<typeof placesTyped> = [];
 
 export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onCompare, onAsk, asking, ev, here, run, onRan, drawn, pending }: {
   boot: Boot; search: ViewSearch; r: Resolved; nav: Nav; places: Places | undefined;
@@ -153,6 +156,12 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   // Address typeahead from our own index (/api/v1/search), debounced 150 ms.
   const [hits, setHits] = useState<AddressHit[]>([]);
   const [active, setActive] = useState(0);
+  // The text the suggestions on screen were found for: Enter picks one only while the box still
+  // says that, never a list left from earlier typing ("350 5th" still showing the Avenue when
+  // "350 5th St" is sent).
+  const hitsFor = useRef("");
+  // Each search sent, numbered: a slow one that decides after a newer one was sent is dropped.
+  const sends = useRef(0);
   useEffect(() => {
     if (q === picked.current || !looksLikeAddress(q) || q.trim().length < 4 || addressesIn(q, 2).length > 1 || zipTopic(q, places?.zip, (t) => addressesIn(t).length > 0)) return setHits([]);
     const ctl = new AbortController();
@@ -162,10 +171,13 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
         // Not in our address points (a number inside a building's range, like "341 8th Ave", or "1000
         // Richmond Terrace" whose points are 1000A to 1000V): the city's geocoder, this very address only (QA-198).
         .then(async (j: { data: AddressHit[] }) => j.data?.length ? j.data : cityHits(q, await geocodeAll(q).catch(() => [])))
-        // The same address in two boroughs: nothing highlighted, so Enter asks which instead of
-        // opening the first (89 E 42nd St is Grand Central in Manhattan and a house in Brooklyn).
+        // The same address in several boroughs: Manhattan's first and lit, as the borough question
+        // lists them (89 E 42nd St is Grand Central there and a house in Brooklyn), so Enter opens
+        // the one people usually mean, with every row naming its borough. Nothing lit made Enter
+        // look dead on the box's own example, "350 5th Ave".
         .then((h) => h.map((x) => ({ ...x, label: addressChoice(x.label) })))
-        .then((h) => { if (!ctl.signal.aborted) { setHits(h); setActive(inSeveralBoroughs(h.map((x) => x.label)) ? -1 : 0); } })
+        .then((h) => (inSeveralBoroughs(h.map((x) => x.label)) ? [...h].sort((a, b) => manhattanFirst(a.label) - manhattanFirst(b.label)) : h))
+        .then((h) => { if (!ctl.signal.aborted) { hitsFor.current = q.trim(); setHits(h); setActive(0); } })
         .catch(() => {});
     }, 150);
     return () => { clearTimeout(t); ctl.abort(); };
@@ -238,6 +250,10 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   };
   const send = async (typed: string, forceAsk = false) => {
     if (!typed.trim()) return;
+    const mine = ++sends.current;
+    const newer = () => mine !== sends.current;
+    // Suggestions found for other text are not a pick.
+    const shown = hitsFor.current === typed.trim() ? hits : [];
     // Sent again unchanged, a follow-up shown as typed is the question it was read as.
     const sent = search.q && typedAs(search.q)?.typed === typed.trim() ? search.q : typed;
     // A search typed in the page's language is read in the reader's words (lib/lang); the box and the
@@ -252,11 +268,13 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     // offered to it, never shown on the strength of its words alone. Choices and notes under the
     // box (which address, which station) stay with the search.
     if (askFlags.pick && (forceAsk || modeOf(sent) === "ask")) {
-      const env = { boot, search, places, here, hits, active, recipes: askFlags.recipes, progress: setNote, whereAmI: browserPosition };
+      const env = { boot, search, places, here, hits: shown, active, recipes: askFlags.recipes, progress: setNote, whereAmI: browserPosition };
       const d = await routeSearch(text, env);
+      if (newer()) return;
       if (d.do === "ask") {
         // The map's reading of the words is offered too: a ranking by the measure named, a map of it.
         const map = d.rule === "asks-first" || d.rule === "finding" ? await routeSearch(text, { ...env, mapReading: true }).catch(() => undefined) : undefined;
+        if (newer()) return;
         if (map && (map.do === "place" || map.do === "nav")) {
           const { describeDecision } = await import("../../lib/askFits");
           onAsk(d.text, false, { ...describeDecision(map, text), reading: true, show: () => apply({ ...map, track: undefined }, text) });
@@ -277,7 +295,8 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
       onAsk(text.trim(), false, { ...describeDecision(d, text), show: () => apply({ ...d, track: undefined }, text) });
       return;
     }
-    const d = await routeSearch(text, { boot, search, places, here, hits, active, forceAsk: forceAsk && !askFlags.pick, recipes: askFlags.recipes, progress: setNote, whereAmI: browserPosition });
+    const d = await routeSearch(text, { boot, search, places, here, hits: shown, active, forceAsk: forceAsk && !askFlags.pick, recipes: askFlags.recipes, progress: setNote, whereAmI: browserPosition });
+    if (newer()) return;
     apply(d, text);
   };
   const apply = (d: Decision, text: string): void => {
@@ -297,6 +316,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
         input.current?.blur();
         return nav(d.patch, { push: true });
       case "choose":
+        hitsFor.current = (input.current?.value ?? text).trim();
         setHits(d.hits);
         setActive(d.active);
         return;
@@ -424,8 +444,8 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
             ))}
           </ul>, document.body) : null}
         {focused && !hits.length && !showEx && q !== picked.current && !looksLikeAddress(q) && input.current
-          ? <Suspense fallback={null}><BusinessSuggest q={q} input={input.current} files={bizFiles} onPick={openBiz} place={placeTyped}
-            places={placeRows} onPlace={(go) => { setText(go); void submit(go); }}
+          ? <Suspense fallback={null}><BusinessSuggest q={q} input={input.current} files={bizFiles} onPick={openBiz} place={typed === q ? placeTyped : undefined}
+            places={typed === q ? placeRows : NO_ROWS} onPlace={(go) => { setText(go); void submit(go); }}
             named={(t) => (places && boot.root.datasets.placenames && !looksLikeAddress(t)
               ? import("../../lib/buildingByName").then((m) => m.namesBuilding(t, boot, places), () => false) : Promise.resolve(false))} /></Suspense> : null}
         {showEx ? <Suspense fallback={null}><Examples rows={rows} anchor={input.current!.getBoundingClientRect()} active={ex} onPick={fillExample} onHover={setEx} pages={pages} /></Suspense> : null}

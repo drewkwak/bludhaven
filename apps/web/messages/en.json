@@ -1273,6 +1273,27 @@
   "bld_better_stab": "rent-stabilized",
   "bld_better_vs_hazards": "This building has more open hazardous violations than {pct}% of the {peers} similar buildings within a 10-minute walk.",
   "bld_better_vs_rate": "This building has more violations per home than {pct}% of the {peers} similar buildings within a 10-minute walk.",
+  "bld_bl_below": "{what} · below the typical rate",
+  "bld_bl_count": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} violation in 3 years",
+        "countPlural=*": "{n} violations in 3 years"
+      }
+    }
+  ],
+  "bld_bl_none": "No violations in 3 years",
+  "bld_bl_per100": "{what} · {rate} per 100 homes",
+  "bld_bl_times": "{what} · {x}× the typical rate",
+  "bld_bl_typical": "{what} · about the typical rate",
   "bld_block": "On this block",
   "bld_block_aside": "block {n}",
   "bld_cap_less": "Less",
@@ -6375,6 +6396,7 @@
   "pl_cmpm_above": "above typical",
   "pl_cmpm_below": "below typical",
   "pl_cmpm_differs": "also differs · {n} percentile points apart",
+  "pl_cmpm_differs_homes": "per 1,000 homes · also differs",
   "pl_cmpm_is_noisy": "Is {name} noisy?",
   "pl_cmpm_is_safe": "Is {name} safe?",
   "pl_cmpm_kick": "Compare · {n} places · rent, safety, upkeep, rats",
@@ -6407,6 +6429,7 @@
   ],
   "pl_cmpm_per_homes": "per 1,000 homes · typical {typical}",
   "pl_cmpm_per_residents": "per 1,000 residents · typical {typical}",
+  "pl_cmpm_rat_note": "Rat inspections follow complaints and the city's rat zones.",
   "pl_cmpm_rats_in": "Rats in {name}?",
   "pl_cmpm_today": "{period} · today's dollars",
   "pl_cmpm_unit_home": "home",
@@ -8394,6 +8417,11 @@
   "side_cmp_per_homes": "per 1,000 homes, {area}",
   "side_cmp_per_residents": "per 1,000 residents, {area}",
   "side_cmp_pick_two": "Pick two addresses to compare every city record, side by side.",
+  "side_cmp_place_form": "Compare {name} with another place",
+  "side_cmp_place_go": "Compare",
+  "side_cmp_place_hint": "a neighborhood, e.g. Bushwick",
+  "side_cmp_place_open": "Compare with another neighborhood",
+  "side_cmp_place_with": "Compare {name} with",
   "side_cmp_placeholder": "An address, like 350 5th Ave",
   "side_cmp_preset_home": "Choosing a home",
   "side_cmp_reads_better": "{#letter/} {title} reads better on {#b}{win} of the {n}{/b} measures that clearly differ.",
@@ -8953,6 +8981,10 @@
   "side_owner_seo_missing_desc": "There is no owner network with this id in the current build.",
   "side_owner_seo_title": "{name}: {n} lots",
   "side_owner_show_lots": "Show its lots on the map",
+  "side_owner_sort_az": "A to Z",
+  "side_owner_sort_homes": "Most homes",
+  "side_owner_sort_label": "Sort its buildings",
+  "side_owner_sort_worst": "Worst first",
   "side_owner_sources": "{list}.",
   "side_owner_src_acris_to": "ACRIS deeds through {date}",
   "side_owner_src_hpd": "HPD multiple dwelling registrations",
