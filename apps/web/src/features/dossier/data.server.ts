@@ -402,9 +402,6 @@ export async function loadBuilding(bbl: string, opts: { preview?: string } = {})
     map: tiles && lot.lon != null && lot.lat != null ? streetMapSrc(bbl, tiles, b.lots, foot?.files?.cells) : null,
     meta: { ...h, refreshed: b.m.refreshed_at },
   };
-  // The street map is the page's largest picture: start drawing it now, after the page's own reads,
-  // so the browser's ask for it (once the HTML arrives) finds it made or under way.
-  if (view.map) void streetMapDrawing(view.map).catch(() => {});
   // "Now" is the year the building files were built.
   const year = new Date(b.m.refreshed_at).getUTCFullYear();
   const events = lifeOf(lot, status, deeds?.lot, near?.flood?.sandy, year);
