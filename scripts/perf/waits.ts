@@ -85,8 +85,9 @@ interface Step {
   /** Only on a phone (the sheet's own controls). */
   phoneOnly?: boolean;
   act: (p: Page, form: Form) => Promise<void>;
-  /** True once the step's content is on screen; runs in the page. */
-  ready: () => boolean;
+  /** True once the step's content is on screen; runs in the page. A function is sent as its source,
+   * so it must stand alone; a string is an expression, for checks built from values here. */
+  ready: (() => boolean) | string;
 }
 interface Journey {
   name: string;
@@ -116,12 +117,10 @@ async function press(p: Page, form: Form, loc: ReturnType<Page["locator"]>) {
   await p.mouse.up();
 }
 
-// What "ready" means, checked in the page (each is sent as its source, so each stands alone).
+// What "ready" means, checked in the page: expressions built from values here, or functions sent as their source.
 /** Another page is showing: the path and its title both changed since the press. */
 const newPage = (prefix: string) =>
-  new Function(
-    `const w = window.__w; return location.pathname.replace(/^\\/es(?=\\/)/, "").startsWith(${JSON.stringify(prefix)}) && location.pathname !== w.path && !!document.querySelector("h1") && document.querySelector("h1").textContent !== w.h1;`,
-  ) as () => boolean;
+  `(() => { const w = window.__w; return location.pathname.replace(/^\\/es(?=\\/)/, "").startsWith(${JSON.stringify(prefix)}) && location.pathname !== w.path && !!document.querySelector("h1") && document.querySelector("h1").textContent !== w.h1; })()`;
 /** Back on the page before: the path and title changed back. */
 const backAgain = () => {
   const w = (window as unknown as { __w: { path: string; h1: string } }).__w;
@@ -129,18 +128,14 @@ const backAgain = () => {
 };
 /** A toggle is on, and nothing was fetched for 300 ms after the last thing that arrived. */
 const onAndSettled = (name: string) =>
-  new Function(
-    `const b = [...document.querySelectorAll("button[aria-pressed]")].find((x) => x.textContent.trim().startsWith(${JSON.stringify(name)}));
+  `(() => { const b = [...document.querySelectorAll("button[aria-pressed]")].find((x) => x.textContent.trim().startsWith(${JSON.stringify(name)}));
      if (b?.getAttribute("aria-pressed") !== "true") return false;
      const t0 = window.__w.t0 - performance.timeOrigin;
      const got = performance.getEntriesByType("resource").filter((e) => e.startTime >= t0);
      const last = Math.max(t0, ...got.map((e) => e.responseEnd));
-     return performance.now() - last > 300;`,
-  ) as () => boolean;
+     return performance.now() - last > 300; })()`;
 const tabOn = (name: string) =>
-  new Function(
-    `return [...document.querySelectorAll("[role=tab][aria-selected=true]")].some((t) => t.textContent.trim().startsWith(${JSON.stringify(name)}));`,
-  ) as () => boolean;
+  `(() => { return [...document.querySelectorAll("[role=tab][aria-selected=true]")].some((t) => t.textContent.trim().startsWith(${JSON.stringify(name)})); })()`;
 /** The phone's sheet is all the way up and has stopped moving. */
 const sheetUp = () => {
   const d = document.getElementById("dossier");
@@ -197,7 +192,7 @@ const JOURNEYS: Journey[] = [
         name: "panel: first listed area",
         act: (p, f) =>
           press(p, f, p.locator("#dossier button").filter({ hasText: /\((Bronx|Brooklyn|Manhattan|Queens|Staten Island)\)/ })),
-        ready: new Function(`return !location.search.includes(${JSON.stringify(TRACT)}) && /sel=/.test(location.search);`) as () => boolean,
+        ready: `!location.search.includes(${JSON.stringify(TRACT)}) && /sel=/.test(location.search)`,
       },
       { name: "link: tract page", act: (p, f) => press(p, f, p.locator('#dossier a[href*="/t/"]')), ready: newPage("/t/") },
     ],
@@ -308,7 +303,7 @@ async function runJourney(origin: string, j: Journey, form: Form, out: Record<st
       let ready: number | null = null;
       while (Date.now() < limit) {
         const r = await p
-          .evaluate<number>(`(() => ((${s.ready.toString()})() ? performance.timeOrigin + performance.now() : 0))()`)
+          .evaluate<number>(`(() => ((${typeof s.ready === "string" ? s.ready : `(${s.ready.toString()})()`}) ? performance.timeOrigin + performance.now() : 0))()`)
           .catch(() => 0);
         if (r) {
           ready = r;
