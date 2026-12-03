@@ -19,6 +19,7 @@ import { buildingLine, portfolioVerdict } from "../dossier/networkRecord";
 import { andList, boroName, keyHeads, keyText, linkedBy, networkTitle } from "./words";
 import { localHref } from "../../lib/i18n";
 import { Rich } from "../../lib/rich";
+import { hi } from "../../lib/highlight";
 import { m } from "../../paraglide/messages.js";
 
 const PAGE = 40;
@@ -114,7 +115,7 @@ export function OwnerPage({ v }: { v: NetworkView }) {
             ) : null}
             <ol {...stylex.props(s.list)}>
               {sorted.slice(0, shown).map(({ l: [b, a, u, , org], line }) => (
-                <li key={b} {...stylex.props(s.item, b === worst?.bbl && s.worstRow)}>
+                <li key={b} {...stylex.props(s.item, b === worst?.bbl && hi.worse)}>
                   <a href={localHref(`/b/${b}`)} {...stylex.props(s.itemA)}>
                     <span {...stylex.props(s.itemMain)}>
                       <span {...stylex.props(s.addr)}>{b === worst?.bbl ? <span {...stylex.props(s.worstTag)}>{m.side_owner_worst_tag()}</span> : null}{prettyAddress(a) ?? formatBbl(b)}</span>
@@ -150,7 +151,7 @@ export function OwnerPage({ v }: { v: NetworkView }) {
                 </thead>
                 <tbody>
                   {f.lots.slice(0, shown).map(([b, a, u, via, org], r) => (
-                    <tr key={b} onMouseEnter={() => setLot(r)} onMouseLeave={() => setLot(null)} {...stylex.props(s.tr, b === worst?.bbl && s.worstRow)}>
+                    <tr key={b} onMouseEnter={() => setLot(r)} onMouseLeave={() => setLot(null)} {...stylex.props(hi.hover, b === worst?.bbl && hi.worse)}>
                       <th scope="row" {...stylex.props(s.td, s.tdLot)}>
                         <a href={localHref(`/b/${b}`)} {...stylex.props(s.lotA)}>
                           <span {...stylex.props(s.addr)}>{b === worst?.bbl ? <span {...stylex.props(s.worstTag)}>{m.side_owner_worst_tag()}</span> : null}{prettyAddress(a) ?? formatBbl(b)}</span>
@@ -259,7 +260,6 @@ const s = stylex.create({
   vGood: { color: color.better },
   vBody: { margin: 0, fontSize: t.md, color: color.fg2, lineHeight: t.lh, maxWidth: "64ch" },
   vA: { color: color.fg, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
-  worstRow: { backgroundColor: color.worseTint },
   worstTag: { color: color.worse },
   sorts: { display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "10px" },
   sortBtn: { backgroundColor: "transparent", color: color.fg2, fontSize: t.sm, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
@@ -292,7 +292,6 @@ const s = stylex.create({
   thOn: { color: color.fg },
   head: { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", lineHeight: t.lhTight, color: color.fg2, overflowWrap: "break-word", hyphens: "manual" },
   headN: { display: "block", marginTop: "2px" },
-  tr: { ":hover": { backgroundColor: color.raise } },
   td: { borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, paddingBlock: "7px", verticalAlign: "middle" },
   tdLot: { fontWeight: t.w400, textAlign: "left", minWidth: 0, overflow: "hidden" },
   lotA: { display: "flex", flexDirection: "column", minWidth: 0, color: color.fg, textDecoration: "none", paddingLeft: "2px",

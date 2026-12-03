@@ -5,13 +5,16 @@
 import type { ReactNode } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
-import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { railAt, type RailScale } from "../../lib/rail";
 import { mark311 } from "../../lib/pill311";
 import { intlLocale } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
+import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
+
+/** A lit or hovered row's tint reaches past its text on both sides (as in lib/highlight). */
+const hiBleed = `calc(-1 * ${space.s2}) 0 0 ${color.raise}, ${space.s2} 0 0 ${color.raise}`;
 
 export interface Next { label: string; go: () => void }
 
@@ -70,13 +73,13 @@ export const s = stylex.create({
   rows: { listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)" },
   row: {
     display: "grid", columnGap: "10px", alignItems: "center", inlineSize: "100%", textAlign: "start", font: "inherit", color: color.fg2,
-    borderWidth: 0, borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, backgroundColor: { default: "transparent", ":hover": color.raise },
+    borderWidth: 0, borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, backgroundColor: { default: "transparent", ":hover": color.raise }, boxShadow: { default: null, ":hover": hiBleed },
     paddingBlock: "7px", paddingInline: "2px", minHeight: layout.hit, transitionProperty: "background-color", transitionDuration: motion.press,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
   button: { cursor: "pointer" },
   /** A row whose mark is lit on the map (useMarkRow), or that was pointed at. */
-  lit: { backgroundColor: color.raise },
+  lit: { backgroundColor: color.raise, boxShadow: hiBleed },
   nLit: { color: color.ice, fontWeight: t.w500 },
   /** A listed record opened under its row. */
   record: { paddingLeft: "30px", paddingTop: "2px", paddingBottom: "10px" },
