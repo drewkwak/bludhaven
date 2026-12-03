@@ -10,7 +10,8 @@ export interface HoloScene {
   points: Float32Array;
   /** Where each point starts, before it drifts into place. */
   from: Float32Array;
-  towers: Float32Array;
+  /** Downtown's towers: [height, x0, y0, x1, y1, ...] in metres from the statue. */
+  sky: readonly number[][];
   grid: Float32Array;
 }
 export interface HoloCam {
@@ -45,7 +46,7 @@ function rand(seed: number) {
   return () => (s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32;
 }
 
-export function holoScene(statue: Segs, base: Segs, points: number[], towers: Segs): HoloScene {
+export function holoScene(statue: Segs, base: Segs, points: number[], sky: readonly number[][] = []): HoloScene {
   const r = rand(7);
   const from = new Float32Array(points.length);
   for (let i = 0; i < points.length; i += 3) {
@@ -64,7 +65,7 @@ export function holoScene(statue: Segs, base: Segs, points: number[], towers: Se
     base: new Float32Array(base),
     points: new Float32Array(points),
     from,
-    towers: new Float32Array(towers),
+    sky,
     grid: new Float32Array(g),
   };
 }
@@ -144,6 +145,82 @@ function lines(ctx: Ctx, P: ReturnType<typeof projector>, s: Float32Array, minZ 
 }
 
 /**
+ * The skyline as a silhouette: each tower's roof projected, the highest point kept per pixel column,
+ * then traced as one glowing line over a faint, scan-lined fill down to the water.
+ */
+function skyline(
+  ctx: Ctx,
+  P: ReturnType<typeof projector>,
+  sky: readonly number[][],
+  cam: HoloCam,
+  ink: HoloInk,
+  up: number,
+) {
+  const W = Math.ceil(cam.w);
+  const top = new Float32Array(W).fill(Infinity);
+  let water = 0;
+  const o = [0, 0, 0];
+  for (const t of sky) {
+    const h = t[0]!;
+    let x0 = Infinity,
+      x1 = -Infinity,
+      y = Infinity;
+    for (let i = 1; i + 1 < t.length; i += 2) {
+      P(t[i]!, t[i + 1]!, h, o, 0);
+      if (o[2]! < NEAR) continue;
+      x0 = Math.min(x0, o[0]!);
+      x1 = Math.max(x1, o[0]!);
+      y = Math.min(y, o[1]!);
+      P(t[i]!, t[i + 1]!, 0, o, 0);
+      water = Math.max(water, o[1]!);
+    }
+    for (let x = Math.max(0, Math.floor(x0)); x <= Math.min(W - 1, Math.ceil(x1)); x++) if (y < top[x]!) top[x] = y;
+  }
+  let a = 0;
+  while (a < W && top[a] === Infinity) a++;
+  let b = W - 1;
+  while (b > a && top[b] === Infinity) b--;
+  if (a >= b) return;
+  ctx.beginPath();
+  ctx.moveTo(a, water);
+  for (let x = a; x <= b; x++) ctx.lineTo(x, Math.min(water, top[x] === Infinity ? water : top[x]!));
+  ctx.lineTo(b, water);
+  ctx.closePath();
+  ctx.save();
+  ctx.clip();
+  const g = ctx.createLinearGradient(0, Math.min(...top.filter(Number.isFinite)), 0, water);
+  g.addColorStop(0, `rgba(${ink.lit},${0.1 * up})`);
+  g.addColorStop(1, `rgba(${ink.lit},${0.02 * up})`);
+  ctx.fillStyle = g;
+  ctx.fillRect(a, 0, b - a, water);
+  // Scan lines across the towers, like a projected image.
+  ctx.strokeStyle = `rgba(${ink.lit},${0.07 * up})`;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let y = water; y > 0; y -= 3) {
+    ctx.moveTo(a, y + 0.5);
+    ctx.lineTo(b, y + 0.5);
+  }
+  ctx.stroke();
+  ctx.restore();
+  // The roofline itself.
+  ctx.beginPath();
+  for (let x = a; x <= b; x++) {
+    const y = top[x] === Infinity ? water : top[x]!;
+    if (x === a) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.strokeStyle = `rgba(${ink.lit},${0.45 * up})`;
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(a, water + 0.5);
+  ctx.lineTo(b, water + 0.5);
+  ctx.strokeStyle = `rgba(${ink.lit},${0.25 * up})`;
+  ctx.stroke();
+}
+
+/**
  * One frame at `t` seconds since the stage appeared (Infinity draws her finished, for reduced motion);
  * `skyT` is the seconds since the towers arrived, so late towers fade in on their own.
  * The scan is a band of brighter rings that climbs her every few seconds.
@@ -164,10 +241,8 @@ export function drawHolo(ctx: Ctx, sc: HoloScene, cam: HoloCam, ink: HoloInk, t:
 
   ctx.globalCompositeOperation = "lighter";
   const up = ease((skyT - 0.6) / 1.6);
-  // Downtown behind her.
-  ctx.strokeStyle = `rgba(${ink.dim},${0.17 * up})`;
-  ctx.lineWidth = 0.8;
-  lines(ctx, P, sc.towers);
+  // Downtown behind her, as one skyline: the highest roof over each column of pixels.
+  if (sc.sky.length && up > 0) skyline(ctx, P, sc.sky, cam, ink, up);
 
   // The statue's lines come up behind the drifting points, then a slow flicker and the climbing scan.
   const done = ease((t - ASSEMBLE_S * 0.55) / (ASSEMBLE_S * 0.6));

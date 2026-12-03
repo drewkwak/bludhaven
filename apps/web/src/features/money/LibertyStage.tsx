@@ -7,7 +7,7 @@ import { useEffect, useRef } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { getSkyline } from "./facts";
 import { drawHolo, holoScene, type HoloInk, type HoloScene } from "./holo";
-import { points, statue, towardOf, towers } from "./liberty";
+import { points, statue, towardOf } from "./liberty";
 
 /** How far the camera swings, radians: her idle turn and the pointer's reach. */
 const DRIFT = 0.16;
@@ -30,7 +30,7 @@ export default function LibertyStage({ label }: { label: string }) {
     if (!c || !ctx) return;
     const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
     const st = statue();
-    let scene: HoloScene = holoScene(st.figure, st.base, points(st.figure), []);
+    let scene: HoloScene = holoScene(st.figure, st.base, points(st.figure));
     // The tokens' colors, as the canvas needs them: the canvas's own color and border color.
     const cs = getComputedStyle(c);
     const ink: HoloInk = { lit: rgbOf(cs.color), dim: rgbOf(cs.borderTopColor) };
@@ -96,7 +96,7 @@ export default function LibertyStage({ label }: { label: string }) {
     void getSkyline()
       .then((sky) => {
         if (!live || !sky.length) return;
-        scene = { ...scene, towers: new Float32Array(towers(sky)) };
+        scene = { ...scene, sky };
         aimDir = towardOf(sky) ?? aimDir;
         // Towers that arrive after she has started fade in from their own start.
         sky0 = Math.max(t0, performance.now() - 600);

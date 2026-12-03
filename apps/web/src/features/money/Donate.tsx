@@ -1,10 +1,8 @@
-// The donate page (ADR 0030). A console, not a form: the amount is a big live readout with a slider
-// and presets, and as it moves the page shows where that money goes (Stripe's fee, the site, Ask's
-// question pool, by the pool's own terms in ask/budget) and what it adds to Ask's live pool. Beside
-// it, what the site is, what it costs and why it matters, with the datasets refreshed lately.
-// POST /api/v1/donate answers with a Stripe Checkout link, so the card is typed on Stripe's page,
-// never this one. With only a payment link configured, the button opens that link for the same
-// amount, one time. The words live in messages/*.json under donate_*.
+// The donate page (ADR 0030), one screen on a computer: the Statue of Liberty in light over Lower
+// Manhattan (LibertyStage, its own chunk) with three short reasons under it, and beside it the title,
+// the gift and four live facts. POST /api/v1/donate answers with a Stripe Checkout link, so the card
+// is typed on Stripe's page, never this one. With only a payment link configured there are no
+// amounts, just one button to that link. The words live in messages/*.json under donate_*.
 import * as stylex from "@stylexjs/stylex";
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { BRAND_NAME } from "@bludhaven/ui/brand";
@@ -14,19 +12,16 @@ import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { split } from "../../ask/budget";
 import { getLocale, intlLocale, localHref } from "../../lib/i18n";
 import { loadPool, type PoolStatus } from "../../lib/pool";
 import { m } from "../../paraglide/messages.js";
 import type { Money } from "./config";
 import type { DonateFacts } from "./facts";
-import { DEFAULT_PRESET, MIN_USD, PRESETS, centsOf, usdLabel, type Every } from "./gift";
+import { DEFAULT_PRESET, PRESETS, centsOf, usdLabel, type Every } from "./gift";
 
 const brand = { brand: BRAND_NAME };
 /** The hologram and its geometry load on their own chunk, after the page. */
 const LibertyStage = lazy(() => import("./LibertyStage"));
-/** The slider's top, in dollars; larger amounts are typed. */
-const SLIDE_MAX = 250;
 
 /** The reasons, in order. Each is a heading and a paragraph from the messages. */
 const ABOUT = (): [string, string][] => [
@@ -66,51 +61,40 @@ export function Donate({ money, facts, thanks }: { money: Money; facts: DonateFa
   const now = useNow();
   return (
     <div {...stylex.props(s.grid)}>
-      <figure {...stylex.props(s.stage)}>
-        <div {...stylex.props(s.canvasBox)}>
-          <Suspense fallback={null}>
-            <LibertyStage label={m.donate_stage_label()} />
-          </Suspense>
-        </div>
-        <figcaption {...stylex.props(s.caption)}>{m.donate_stage_note()}</figcaption>
-      </figure>
-      <header {...stylex.props(s.head)}>
-        <h1 {...stylex.props(s.h1)}>{m.donate_h1(brand)}</h1>
-        <p {...stylex.props(s.lede)}>{m.donate_lede(brand)}</p>
-      </header>
-      <dl {...stylex.props(s.stats)}>
-        <Stat k={m.donate_stat_datasets()} v={facts.datasets ? num(facts.datasets) : "—"} />
-        <Stat k={m.donate_stat_fresh()} v={facts.latest ? ago(facts.latest, now) : "—"} />
-        <Stat k={m.donate_stat_pool()} v={pool ? num(pool.pool) : "—"} />
-        <Stat k={m.donate_stat_price()} v={m.donate_stat_free()} />
-      </dl>
-      <section aria-label={m.donate_form()} {...stylex.props(s.console)}>
-        {thanks ? <Thanks every={thanks} /> : null}
-        <Gift money={money} pool={pool} />
-      </section>
-      <section {...stylex.props(s.about)}>
-        {ABOUT().map(([h, p]) => (
-          <section key={h} {...stylex.props(s.item)}>
-            <h2 {...stylex.props(s.h2)}>{h}</h2>
-            <p {...stylex.props(s.p)}>{p}</p>
-          </section>
-        ))}
-        {facts.recent.length ? (
-          <section {...stylex.props(s.item)}>
-            <h2 {...stylex.props(s.h2)}>{m.donate_recent_h()}</h2>
-            <ul {...stylex.props(s.recent)}>
-              {facts.recent.map((r) => (
-                <li key={r.name} {...stylex.props(s.recentRow)}>
-                  <span aria-hidden="true" {...stylex.props(s.dot)} />
-                  <span {...stylex.props(s.recentName)}>{r.name}</span>
-                  <span {...stylex.props(s.recentAt)}>{ago(r.at, now)}</span>
-                </li>
-              ))}
-            </ul>
-            <p {...stylex.props(s.small)}>{m.donate_recent_note()}</p>
-          </section>
-        ) : null}
-      </section>
+      <div {...stylex.props(s.left)}>
+        <figure {...stylex.props(s.stage)}>
+          <div {...stylex.props(s.canvasBox)}>
+            <Suspense fallback={null}>
+              <LibertyStage label={m.donate_stage_label()} />
+            </Suspense>
+          </div>
+          <figcaption {...stylex.props(s.caption)}>{m.donate_stage_note()}</figcaption>
+        </figure>
+        <dl {...stylex.props(s.stats)}>
+          <Stat k={m.donate_stat_datasets()} v={facts.datasets ? num(facts.datasets) : "—"} />
+          <Stat k={m.donate_stat_fresh()} v={facts.latest ? ago(facts.latest, now) : "—"} />
+          <Stat k={m.donate_stat_pool()} v={pool ? num(pool.pool) : "—"} />
+          <Stat k={m.donate_stat_price()} v={m.donate_stat_free()} />
+        </dl>
+        <section {...stylex.props(s.about)}>
+          {ABOUT().map(([h, p]) => (
+            <section key={h} {...stylex.props(s.item)}>
+              <h2 {...stylex.props(s.h2)}>{h}</h2>
+              <p {...stylex.props(s.p)}>{p}</p>
+            </section>
+          ))}
+        </section>
+      </div>
+      <div {...stylex.props(s.right)}>
+        <header>
+          <h1 {...stylex.props(s.h1)}>{m.donate_h1(brand)}</h1>
+          <p {...stylex.props(s.lede)}>{m.donate_lede(brand)}</p>
+        </header>
+        <section aria-label={m.donate_form()} {...stylex.props(s.console)}>
+          {thanks ? <Thanks every={thanks} /> : null}
+          <Gift money={money} />
+        </section>
+      </div>
     </div>
   );
 }
@@ -133,11 +117,11 @@ function Thanks({ every }: { every: Every }) {
   );
 }
 
-function Gift({ money, pool }: { money: Money; pool: PoolStatus | undefined }) {
+function Gift({ money }: { money: Money }) {
   // Only Checkout carries an amount through to Stripe. With only a payment link, Stripe's page
   // asks for the amount, so this page shows no amounts at all: one button to that page.
   if (money.donate !== "checkout") return <LinkOnly money={money} />;
-  return <Amounts pool={pool} />;
+  return <Amounts />;
 }
 
 function LinkOnly({ money }: { money: Money }) {
@@ -158,7 +142,7 @@ function LinkOnly({ money }: { money: Money }) {
   );
 }
 
-function Amounts({ pool }: { pool: PoolStatus | undefined }) {
+function Amounts() {
   const [every, setEvery] = useState<Every>("once");
   const [usd, setUsd] = useState<number>(DEFAULT_PRESET);
   const [typed, setTyped] = useState("");
@@ -168,13 +152,6 @@ function Amounts({ pool }: { pool: PoolStatus | undefined }) {
   const cents = typed.trim() ? typedCents : usd * 100;
   const monthly = every === "month";
   const label = cents === undefined ? "—" : usdLabel(cents);
-  const sp = split((cents ?? 0) / 100);
-  const parts = [
-    { k: "fee", name: m.donate_split_fee(), v: sp.fee },
-    { k: "site", name: m.donate_split_site(brand), v: sp.site },
-    { k: "ask", name: m.donate_split_ask(), v: sp.questionsUsd },
-  ] as const;
-  const total = Math.max(0.01, sp.fee + sp.site + sp.questionsUsd);
 
   function pick(d: number) {
     setUsd(d);
@@ -202,10 +179,6 @@ function Amounts({ pool }: { pool: PoolStatus | undefined }) {
     setState("failed");
   }
 
-  // Ask's pool before and after this gift, on one scale.
-  const added = cents === undefined ? 0 : sp.questions;
-  const scale = pool ? Math.max(pool.start, pool.pool + added) : 1;
-
   return (
     <form onSubmit={submit} {...stylex.props(s.form)}>
       <div {...stylex.props(s.formTop)}>
@@ -225,16 +198,6 @@ function Amounts({ pool }: { pool: PoolStatus | undefined }) {
         {monthly && cents !== undefined ? <span {...stylex.props(s.year)}>{m.donate_year({ usd: usdLabel(cents * 12) })}</span> : null}
       </output>
 
-      <input
-        type="range"
-        min={MIN_USD}
-        max={SLIDE_MAX}
-        step={1}
-        value={Math.min(SLIDE_MAX, Math.max(MIN_USD, Math.round((cents ?? usd * 100) / 100)))}
-        onChange={(e) => pick(Number(e.target.value))}
-        aria-label={m.donate_slider_label()}
-        {...stylex.props(s.range)}
-      />
 
       <div {...stylex.props(s.amounts)}>
         {PRESETS.map((d) => {
@@ -261,40 +224,6 @@ function Amounts({ pool }: { pool: PoolStatus | undefined }) {
       </div>
       {bad ? <p role="alert" {...stylex.props(s.small, s.warn)}>{m.donate_bad_amount()}</p> : null}
 
-      <div {...stylex.props(s.block)}>
-        <p {...stylex.props(s.label)}>{m.donate_split_h({ usd: label })}</p>
-        <div aria-hidden="true" {...stylex.props(s.bar)}>
-          {parts.map((p) => (
-            <span key={p.k} style={{ flexGrow: p.v / total }} {...stylex.props(s.seg_, p.k === "fee" ? s.cFee : p.k === "site" ? s.cSite : s.cAsk)} />
-          ))}
-        </div>
-        <dl {...stylex.props(s.legend)}>
-          {parts.map((p) => (
-            <div key={p.k} {...stylex.props(s.legendRow)}>
-              <dt {...stylex.props(s.legendK)}>
-                <span aria-hidden="true" {...stylex.props(s.swatch, p.k === "fee" ? s.cFee : p.k === "site" ? s.cSite : s.cAsk)} />
-                {p.name}
-              </dt>
-              <dd {...stylex.props(s.legendV)}>{usdLabel(Math.round(p.v * 100))}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-
-      {pool ? (
-        <div {...stylex.props(s.block)}>
-          <p {...stylex.props(s.label)}>{m.donate_pool_h()}</p>
-          <div aria-hidden="true" {...stylex.props(s.track)}>
-            <span style={{ width: `${(pool.pool / scale) * 100}%` }} {...stylex.props(s.fillNow)} />
-            <span style={{ width: `${(added / scale) * 100}%` }} {...stylex.props(s.fillAdd)} />
-          </div>
-          <p {...stylex.props(s.poolLine)}>
-            <span>{m.donate_pool_now({ n: num(pool.pool) })}</span>
-            {added ? <span {...stylex.props(s.poolAdd)}>{m.donate_pool_add({ n: num(added) })}</span> : null}
-          </p>
-        </div>
-      ) : null}
-
       <button type="submit" disabled={cents === undefined || state === "going"} {...stylex.props(s.go)}>
         {state === "going"
           ? m.donate_going()
@@ -319,50 +248,50 @@ const label = { margin: 0, fontSize: t.xs, fontWeight: t.w500, letterSpacing: "0
 const grow = { transitionProperty: "flex-grow, width", transitionDuration: motion.sheet, transitionTimingFunction: motion.easeOut } as const;
 
 const s = stylex.create({
+  // One screen on a computer: the stage and the reasons on the left, the gift on the right.
   grid: {
-    maxWidth: "1120px", marginInline: "auto", paddingInline: { default: space.s6, [media.phone]: space.s4 },
-    paddingBlock: { default: `${space.s6} ${space.s8}`, [media.phone]: `${space.s5} ${space.s8}` },
-    display: "grid", columnGap: space.s6, rowGap: space.s5,
-    gridTemplateColumns: { default: "minmax(0, 7fr) minmax(0, 5fr)", [media.phone]: "minmax(0, 1fr)" },
-    gridTemplateRows: { default: "auto 1fr auto auto", [media.phone]: "none" },
-    gridTemplateAreas: { default: '"stage head" "stage console" "stats stats" "about about"', [media.phone]: '"head" "stage" "console" "stats" "about"' },
-    alignItems: "start",
+    maxWidth: "1440px", marginInline: "auto", padding: { default: space.s5, [media.phone]: space.s4 },
+    display: "grid", gap: space.s5,
+    gridTemplateColumns: { default: "minmax(0, 1fr) minmax(340px, 420px)", [media.phone]: "minmax(0, 1fr)" },
+    height: { default: `calc(100dvh - ${layout.cmd})`, [media.phone]: "auto" },
+    minHeight: { default: "560px", [media.phone]: 0 },
   },
-  head: { gridArea: "head", maxWidth: "720px", alignSelf: "end" },
-  stage: { gridArea: "stage", margin: 0, minWidth: 0, display: "flex", flexDirection: "column", gap: space.s2 },
+  left: { minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column", gap: space.s4, order: { default: 0, [media.phone]: 1 } },
+  right: { minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column", gap: space.s4, overflowY: { default: "auto", [media.phone]: "visible" } },
+  stage: { margin: 0, minWidth: 0, minHeight: 0, flex: { default: 1, [media.phone]: "none" }, display: "flex", flexDirection: "column", gap: space.s2 },
   canvasBox: {
-    height: { default: "min(74vh, 700px)", [media.phone]: "56vh" }, minHeight: "360px",
+    flex: 1, minHeight: { default: 0, [media.phone]: "44vh" },
     ...hair, borderColor: color.rule, borderRadius: shape.radius, overflow: "hidden",
     backgroundImage: `radial-gradient(ellipse at 50% 45%, ${color.panel}, ${color.void} 70%)`,
   },
-  caption: { fontSize: t.sm, color: color.fg3 },
+  caption: { fontSize: t.xs, color: color.fg3 },
   h1: { fontSize: t.xl, fontWeight: t.w600, letterSpacing: t.trackTitle, marginBlock: `0 ${space.s2}`, color: color.fg },
-  lede: { margin: 0, color: color.fg2, fontSize: t.lg, lineHeight: t.lhLede },
+  lede: { margin: 0, color: color.fg2, fontSize: t.md, lineHeight: t.lhLede },
 
   // Cells on a 1px gap over the rule color: every inner line lands right whatever the column count.
   stats: {
-    gridArea: "stats", margin: 0, display: "grid", gap: layout.hairline, ...hair, borderRadius: shape.radius, overflow: "hidden", backgroundColor: color.rule,
+    margin: 0, display: "grid", gap: layout.hairline, ...hair, borderRadius: shape.radius, overflow: "hidden", backgroundColor: color.rule,
+    flex: "none",
     gridTemplateColumns: { default: "repeat(4, minmax(0, 1fr))", [media.phone]: "repeat(2, minmax(0, 1fr))" },
   },
-  stat: { paddingBlock: space.s3, paddingInline: space.s4, minWidth: 0, backgroundColor: color.panel },
+  stat: { paddingBlock: space.s2, paddingInline: space.s3, minWidth: 0, backgroundColor: color.panel },
   statV: { margin: 0, marginTop: space.s1, fontSize: t.lg, fontWeight: t.w600, color: color.fg, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
   label,
 
-  console: { gridArea: "console", minWidth: 0, display: "flex", flexDirection: "column", gap: space.s3 },
-  form: { display: "flex", flexDirection: "column", gap: space.s4, padding: { default: space.s5, [media.phone]: space.s4 }, ...hair, borderRadius: shape.radius, backgroundColor: color.panel },
+  console: { minWidth: 0, display: "flex", flexDirection: "column", gap: space.s3 },
+  form: { display: "flex", flexDirection: "column", gap: space.s3, padding: space.s4, ...hair, borderRadius: shape.radius, backgroundColor: color.panel },
   formTop: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.s3, flexWrap: "wrap" },
   seg: { display: "inline-grid", gridTemplateColumns: "1fr 1fr", ...hair, borderRadius: shape.radius, overflow: "hidden" },
   segBtn: { ...bare, minHeight: layout.touch, paddingInline: space.s4, fontSize: t.sm, color: color.fg2, whiteSpace: "nowrap" },
   segOn: { backgroundColor: color.fg, color: color.panel, fontWeight: t.w600 },
 
-  readout: { display: "flex", alignItems: "baseline", gap: space.s2, flexWrap: "wrap", minHeight: "64px" },
-  big: { fontSize: "56px", lineHeight: 1, fontWeight: t.w600, letterSpacing: "-0.02em", color: color.fg, fontVariantNumeric: "tabular-nums" },
+  readout: { display: "flex", alignItems: "baseline", gap: space.s2, flexWrap: "wrap", minHeight: "48px" },
+  big: { fontSize: "44px", lineHeight: 1, fontWeight: t.w600, letterSpacing: "-0.02em", color: color.fg, fontVariantNumeric: "tabular-nums" },
   per: { fontSize: t.lg, color: color.fg2 },
   year: { fontSize: t.sm, color: color.fg3, marginInlineStart: "auto", fontVariantNumeric: "tabular-nums" },
 
-  range: { width: "100%", margin: 0, accentColor: color.fg, cursor: "pointer", minHeight: layout.touch, ...focus },
 
-  amounts: { display: "grid", gridTemplateColumns: { default: "repeat(6, minmax(0, 1fr))", [media.phone]: "repeat(3, minmax(0, 1fr))" }, gap: space.s2 },
+  amounts: { display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: space.s2 },
   amt: {
     ...bare, ...hair, display: "flex", alignItems: "center", justifyContent: "center", minHeight: layout.touch, borderRadius: shape.radius,
     fontSize: t.md, color: color.fg2, fontVariantNumeric: "tabular-nums",
@@ -407,12 +336,12 @@ const s = stylex.create({
   thanksH: { margin: 0, fontSize: t.lg, fontWeight: t.w600, color: color.fg },
 
   about: {
-    gridArea: "about", minWidth: 0, display: "grid", columnGap: space.s6,
-    gridTemplateColumns: { default: "repeat(4, minmax(0, 1fr))", [media.phone]: "minmax(0, 1fr)" },
+    minWidth: 0, display: "grid", columnGap: space.s5, rowGap: space.s3, flex: "none",
+    gridTemplateColumns: { default: "repeat(3, minmax(0, 1fr))", [media.phone]: "minmax(0, 1fr)" },
   },
-  item: { paddingBlock: space.s4, borderTopWidth: layout.hairline, borderTopStyle: "solid", borderTopColor: color.rule },
+  item: { paddingTop: space.s3, borderTopWidth: layout.hairline, borderTopStyle: "solid", borderTopColor: color.rule },
   h2: { ...label, marginBlock: `0 ${space.s2}` },
-  p: { margin: 0, color: color.fg2, fontSize: t.md, lineHeight: t.lhLede },
+  p: { margin: 0, color: color.fg2, fontSize: t.sm, lineHeight: t.lh },
   recent: { listStyle: "none", margin: 0, padding: 0, marginBottom: space.s2 },
   recentRow: { display: "flex", alignItems: "center", gap: space.s2, paddingBlock: space.s1, fontSize: t.sm, borderBottomWidth: layout.hairline, borderBottomStyle: "solid", borderBottomColor: color.rule },
   dot: { width: "6px", height: "6px", borderRadius: shape.round, backgroundColor: color.better, flex: "none" },
