@@ -1,0 +1,4 @@
+{
+  "reason": "Spanish polish: the header's language link, and the map menu, crime layer, search notes and error page lines moved from English literals to messages (both languages ship in each message, ADR 0037). CI measured / js 329.9 against 329.8, /b total 230.8 against 230.7, /compare total 199.8 against 199.8.",
+  "routes": { "/": { "js": 1, "total": 1 }, "/b/$bbl": { "js": 1, "total": 1 }, "/compare": { "js": 1, "total": 1 } }
+}

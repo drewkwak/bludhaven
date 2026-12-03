@@ -10,6 +10,6 @@ export const Route = createFileRoute("/n/$nta")({
   loader: ({ params }): Promise<PlaceResult> | PlaceResult =>
     /^[A-Z]{2}\d{2,4}$/.test(params.nta) ? getPlace({ data: { kind: "nta", id: params.nta } }) : { ok: true, v: { missing: true } },
   staleTime: 300_000,
-  head: ({ loaderData, matches, params }) => placeHead(loaderData, "neighborhood", matches, `/n/${params.nta}`),
+  head: ({ loaderData, matches, params }) => placeHead(loaderData, "nta", matches, `/n/${params.nta}`),
   component: NtaRoute,
 });

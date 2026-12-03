@@ -6,7 +6,7 @@
 
 /** The programs the checkup screens, by the names people type. */
 const PROGRAM =
-  /\b(snap|food stamps|ebt|wic|medicaid|cash assistance|public assistance|welfare|heap|heating assistance|child health plus|essential plan|fair fares|reduced[- ]fares?|3-?k|pre-?k|child ?care (vouchers?|assistance|subsid(y|ies))|eitc|earned income (tax )?credit|child tax credit|lifeline|scrie|drie|summer ebt|idnyc)\b/i;
+  /\b(snap|food stamps|ebt|wic|medicaid|cash assistance|public assistance|welfare|heap|heating assistance|child health plus|essential plan|fair fares|reduced[- ]fares?|3-?k|pre-?k|child ?care (vouchers?|assistance|subsid(y|ies))|eitc|earned income (tax )?credit|child tax credit|lifeline|scrie|drie|summer ebt|idnyc|health (?:insurance|coverage))\b/i;
 
 /** Help in general, as a program. */
 const BENEFITS =
