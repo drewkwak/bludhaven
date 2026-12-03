@@ -82,6 +82,22 @@ const KIND: Record<string, string> = {
 /** Whether a built-in answer of the panel kind shows counts over time. */
 export const queryOverTime = (x: Query) => answersWhen(x);
 
+/**
+ * How a built-in answer names its places for Ask. A building is the address asked, else the one on
+ * screen. An area answer to a question about an address is that address's area: otherwise Ask reads
+ * "is it noisy around 350 5th Ave" as about one building and passes over the neighborhood's answer (QA-381).
+ */
+export function entityNamer(typed: string | undefined, onScreen: string | undefined, ntaName: (id: string) => string | undefined) {
+  const around = (x: string) => (typed ? `${x} (the area around ${typed})` : x);
+  return (e: EntityRef): string | undefined => {
+    if (e.kind === "lot") return typed ?? onScreen;
+    const n = e.kind === "nta" ? ntaName(e.id) : undefined;
+    if (n) return around(n);
+    if (e.kind === "tract" && typed) return `the census tract around ${typed}`;
+    return undefined;
+  };
+}
+
 /** What one building's own answers show (features/place/QueryPanel), by their set and category. */
 function lotRecordWords(dataset: string, cat: string | undefined): string | undefined {
   if (dataset === "transit" && cat === "near") return "The nearest subway to one building: entrance, stations on foot and lines";

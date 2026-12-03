@@ -5,7 +5,7 @@
 import { describe, expect, test } from "bun:test";
 import type { EntityRef, Query } from "@bludhaven/schema";
 import { answerFits, questionShaped, timeAsked } from "../src/lib/askFit";
-import { describeHref, describeQuery, offered, overTimeOf, viewWords } from "../src/lib/askFits";
+import { describeHref, describeQuery, entityNamer, offered, overTimeOf, viewWords } from "../src/lib/askFits";
 import { subwayHref, sunHref, thenHref } from "../src/lib/askLocal";
 import { lotSection } from "../src/lib/lotSection";
 import { gradeFit } from "../evals/ask/fits";
@@ -113,6 +113,15 @@ describe("descriptions", () => {
     expect(describeQuery(lotQ("lane-hpdviol"), at)).toMatch(/HPD violations, year by year/);
     expect(describeQuery(lotQ("owner"), at)).toMatch(/^Who owns one building at 350 5th Ave$/);
     for (const cat of ["rats", "work", "heat", "verdict", "owner", "sale", "open", "lane-litig"]) expect(describeQuery(lotQ(cat))).not.toMatch(/records in a building/);
+  });
+
+  test("an area answer to a question about an address is named as that address's area (QA-381)", () => {
+    const q: Query = { op: "compare", entities: [{ kind: "nta", id: "MN0501" }, { kind: "city", id: "nyc" }], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures: [{ dataset: "311x", cat: "noise" }] };
+    const nta = (id: string) => (id === "MN0501" ? "Midtown South" : undefined);
+    expect(describeQuery(q, entityNamer("350 5th Ave", undefined, nta))).toMatch(/^How Midtown South \(the area around 350 5th Ave\) compares with the city/);
+    expect(describeQuery(q, entityNamer(undefined, undefined, nta))).toMatch(/^How Midtown South compares/);
+    expect(entityNamer(undefined, "Empire State Building", nta)({ kind: "lot", id: "1008350041" })).toBe("Empire State Building");
+    expect(entityNamer("350 5th Ave", undefined, nta)({ kind: "tract", id: "36061007600" })).toBe("the census tract around 350 5th Ave");
   });
 
   test("a place against the city says it answers whether it is more or less than typical", () => {

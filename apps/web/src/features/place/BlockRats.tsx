@@ -17,6 +17,7 @@ import { addressesIn, namedBuilding } from "../../lib/addresses";
 import { addressWords } from "../../lib/addressWords";
 import { localHref } from "../../lib/i18n";
 import { m as msg } from "../../paraglide/messages.js";
+import { rentsHomes, useLotHomes } from "./lotHomes";
 
 const MONTHS = 36;
 const COLS = "minmax(0,1fr) 52px 44px";
@@ -27,6 +28,7 @@ const otherLots = (n: number) => msg.pl_rats_other_lots({ count: n, n: count(n) 
 const away = (m: number | null) => (m == null ? msg.pl_rats_on_block() : msg.pl_rats_away({ m: String(Math.round(m / 5) * 5) }));
 
 export function BlockRats({ bbl, q = "", boot, ask }: { bbl: string; q?: string; boot: Boot; ask?: (q: string) => void }) {
+  const homes = useLotHomes(boot, bbl);
   const d = useAsync(async () => {
     const m = await loadManifest(boot.root, boot.datasets, "buildings");
     if (!m?.files?.lots) return null;
@@ -58,7 +60,7 @@ export function BlockRats({ bbl, q = "", boot, ask }: { bbl: string; q?: string;
       lede={d === undefined ? msg.pl_rats_loading() : d === null ? msg.pl_block_missing()
         : msg.pl_rats_lede({ months: String(MONTHS), lots: lots(d.lots), inspected: count(d.inspected), rats: count(d.withRats) })}
       note={d ? msg.pl_rats_note() : undefined}
-      next={ask ? [{ label: msg.pl_next_good_building(), go: () => ask("is this a good building to rent in") }, { label: msg.pl_rats_next_construction(), go: () => ask("is there construction planned next door") }] : undefined}
+      next={ask ? [...(rentsHomes(homes) ? [{ label: msg.pl_next_good_building(), go: () => ask("is this a good building to rent in") }] : []), { label: msg.pl_rats_next_construction(), go: () => ask("is there construction planned next door") }] : undefined}
     >
       {d ? (
         <>
