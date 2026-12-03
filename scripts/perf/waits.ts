@@ -38,19 +38,27 @@ const UA_PHONE =
 // sessionStorage, so a press that reloads the page is still timed from the press) and the first
 // change to the body after it.
 const PROBE = () => {
-  const w: { t0: number; ack: number | null; inp: number } = {
+  const w: { t0: number; ack: number | null; inp: number; path: string; h1: string } = {
     t0: Number(sessionStorage.getItem("__t0")) || 0,
     ack: null,
     inp: 0,
+    path: sessionStorage.getItem("__path") ?? "",
+    h1: sessionStorage.getItem("__h1") ?? "",
   };
   (window as unknown as { __w: typeof w }).__w = w;
   const now = () => performance.timeOrigin + performance.now();
+  // The page as it was at the press, so a step can wait for the next one: another path and title.
   const press = () => {
     w.t0 = now();
     w.ack = null;
     w.inp = 0;
+    w.path = location.pathname;
+    w.h1 = document.querySelector("h1")?.textContent ?? "";
     sessionStorage.setItem("__t0", String(w.t0));
+    sessionStorage.setItem("__path", w.path);
+    sessionStorage.setItem("__h1", w.h1);
   };
+  (window as unknown as { __press: () => void }).__press = press;
   for (const e of ["pointerdown", "touchstart", "keydown"])
     addEventListener(e, press, { capture: true, passive: true });
   // The press's own event timing: input delay, handlers and the next frame (what INP counts).
@@ -74,6 +82,8 @@ const PROBE = () => {
 
 interface Step {
   name: string;
+  /** Only on a phone (the sheet's own controls). */
+  phoneOnly?: boolean;
   act: (p: Page, form: Form) => Promise<void>;
   /** True once the step's content is on screen; runs in the page. */
   ready: () => boolean;
@@ -86,69 +96,97 @@ interface Journey {
 
 /** Press a control the way the form does: a tap on a phone; on desktop, rest on it first. */
 async function press(p: Page, form: Form, loc: ReturnType<Page["locator"]>) {
-  await loc.scrollIntoViewIfNeeded({ timeout: 5000 });
-  if (form === "phone") return loc.tap({ timeout: 5000 });
-  await loc.hover({ timeout: 5000 });
+  const one = loc.filter({ visible: true }).first();
+  // To the middle of its scroller, clear of sticky headers and bars at the edges.
+  // Then the middle of its first line box: a control that wraps onto two lines (a link in running
+  // text) is pressed where its words start, as a finger would, not at the middle of its bounding box.
+  const at = await one.evaluate(
+    (e) => {
+      e.scrollIntoView({ block: "center" });
+      const r = e.getClientRects()[0] ?? e.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    },
+    undefined,
+    { timeout: 5000 },
+  );
+  if (form === "phone") return p.touchscreen.tap(at.x, at.y);
+  await p.mouse.move(at.x, at.y);
   await p.waitForTimeout(300);
-  await loc.click({ timeout: 5000 });
+  await p.mouse.down();
+  await p.mouse.up();
 }
-const h1Is = (re: string) => () => new RegExp(re).test(document.querySelector("h1")?.textContent ?? "");
+
+// What "ready" means, checked in the page (each is sent as its source, so each stands alone).
+/** Another page is showing: the path and its title both changed since the press. */
+const newPage = (prefix: string) =>
+  new Function(
+    `const w = window.__w; return location.pathname.replace(/^\\/es(?=\\/)/, "").startsWith(${JSON.stringify(prefix)}) && location.pathname !== w.path && !!document.querySelector("h1") && document.querySelector("h1").textContent !== w.h1;`,
+  ) as () => boolean;
+/** Back on the page before: the path and title changed back. */
+const backAgain = () => {
+  const w = (window as unknown as { __w: { path: string; h1: string } }).__w;
+  return location.pathname !== w.path && !!document.querySelector("h1") && document.querySelector("h1")!.textContent !== w.h1;
+};
+/** A toggle is on, and nothing was fetched for 300 ms after the last thing that arrived. */
+const onAndSettled = (name: string) =>
+  new Function(
+    `const b = [...document.querySelectorAll("button[aria-pressed]")].find((x) => x.textContent.trim().startsWith(${JSON.stringify(name)}));
+     if (b?.getAttribute("aria-pressed") !== "true") return false;
+     const t0 = window.__w.t0 - performance.timeOrigin;
+     const got = performance.getEntriesByType("resource").filter((e) => e.startTime >= t0);
+     const last = Math.max(t0, ...got.map((e) => e.responseEnd));
+     return performance.now() - last > 300;`,
+  ) as () => boolean;
+const tabOn = (name: string) =>
+  new Function(
+    `return [...document.querySelectorAll("[role=tab][aria-selected=true]")].some((t) => t.textContent.trim().startsWith(${JSON.stringify(name)}));`,
+  ) as () => boolean;
+/** The phone's sheet is all the way up and has stopped moving. */
+const sheetUp = () => {
+  const d = document.getElementById("dossier");
+  return !!d && getComputedStyle(d).transform === "none" && !d.getAnimations().length;
+};
+
+/** A Back press: the probe's press time is set here, since no event reaches the page. */
+const back = async (p: Page) => {
+  await p.evaluate("window.__press()");
+  await p.goBack({ waitUntil: "commit" });
+};
+/** Places linked from a building page's header: the neighborhood, then the tract. */
+const headerPlace = 'header nav a[href*="/n/"], header nav a[href*="/t/"]';
+
+/** Paths default to the published data; `--fixture` uses the e2e fixture's places, for a local preview. */
+const FIX = args.includes("--fixture");
+const LOT = FIX ? "1009720001" : "1008350041";
+const TRACT = FIX ? "36047026900" : "36061007600";
 
 const JOURNEYS: Journey[] = [
   {
     name: "building",
-    path: "/b/1008350041",
+    path: `/b/${LOT}`,
     steps: [
-      {
-        name: "tab: Rent",
-        act: (p, f) => press(p, f, p.getByRole("tab", { name: "Rent", exact: true })),
-        ready: () =>
-          document.querySelector("[role=tabpanel]")?.getAttribute("aria-label") === "Rent" ||
-          !!document.querySelector("[role=tab][aria-selected=true]")?.textContent?.startsWith("Rent"),
-      },
-      {
-        name: "link: neighborhood",
-        act: (p, f) => press(p, f, p.locator("header nav a").first()),
-        ready: h1Is("Midtown"),
-      },
-      {
-        name: "Back",
-        act: async (p) => {
-          await p.evaluate(() => {
-            const t = performance.timeOrigin + performance.now();
-            (window as unknown as { __w: { t0: number; ack: null } }).__w.t0 = t;
-            (window as unknown as { __w: { ack: null } }).__w.ack = null;
-            sessionStorage.setItem("__t0", String(t));
-          });
-          await p.goBack({ waitUntil: "commit" });
-        },
-        ready: h1Is("Empire State"),
-      },
-      {
-        name: "link: tract",
-        act: (p, f) => press(p, f, p.locator('header nav a[href*="/t/"]').first()),
-        ready: h1Is("Tract"),
-      },
-      {
-        name: "link: ZIP",
-        act: (p, f) => press(p, f, p.locator('main a[href*="/z/"]').first()),
-        ready: h1Is("ZIP"),
-      },
+      { name: "tab: Rent", act: (p, f) => press(p, f, p.getByRole("tab", { name: /^Rent/ })), ready: tabOn("Rent") },
+      { name: "link: place", act: (p, f) => press(p, f, p.locator(headerPlace)), ready: newPage("/") },
+      { name: "Back", act: back, ready: backAgain },
+      { name: "link: place again", act: (p, f) => press(p, f, p.locator(headerPlace)), ready: newPage("/") },
+      { name: "Back again", act: back, ready: backAgain },
+      { name: "tab: Landlord", act: (p, f) => press(p, f, p.getByRole("tab", { name: /^Landlord/ })), ready: tabOn("Landlord") },
     ],
   },
   {
     name: "map",
-    path: "/?sel=tract:36061007600",
+    path: `/?sel=tract:${TRACT}`,
     steps: [
+      { name: "layer: Subway map", act: (p, f) => press(p, f, p.getByRole("button", { name: /^Subway/ })), ready: onAndSettled("Subway") },
+      { name: "view: Table", act: (p, f) => press(p, f, p.getByRole("button", { name: "Table", exact: true })), ready: () => !!document.querySelector("table") },
+      { name: "view: Map", act: (p, f) => press(p, f, p.getByRole("button", { name: "Map", exact: true })), ready: () => !document.querySelector("main table") },
+      // On a phone the side panel is a sheet: raising it is its own press (the field's slow
+      // aside#dossier>button taps are here).
       {
-        name: "layer: Parking rules",
-        act: (p, f) => press(p, f, p.getByRole("button", { name: /Parking rules/ }).first()),
-        ready: () => /Street cleaning/.test(document.body.innerText),
-      },
-      {
-        name: "layer: Subway",
-        act: (p, f) => press(p, f, p.getByRole("button", { name: /^Subway/ }).first()),
-        ready: () => /stations/.test(document.body.innerText),
+        name: "panel: Expand",
+        phoneOnly: true,
+        act: (p, f) => press(p, f, p.locator("#dossier").getByRole("button", { name: "Expand", exact: true })),
+        ready: sheetUp,
       },
       {
         name: "panel: Nominal dollars",
@@ -158,26 +196,10 @@ const JOURNEYS: Journey[] = [
       {
         name: "panel: first listed area",
         act: (p, f) =>
-          press(
-            p,
-            f,
-            p
-              .locator("#dossier button")
-              .filter({ hasText: /\((Bronx|Brooklyn|Manhattan|Queens|Staten Island)\)/ })
-              .first(),
-          ),
-        ready: () => !location.search.includes("36061007600"),
+          press(p, f, p.locator("#dossier button").filter({ hasText: /\((Bronx|Brooklyn|Manhattan|Queens|Staten Island)\)/ })),
+        ready: new Function(`return !location.search.includes(${JSON.stringify(TRACT)}) && /sel=/.test(location.search);`) as () => boolean,
       },
-      {
-        name: "view: Table",
-        act: (p, f) => press(p, f, p.getByRole("button", { name: "Table", exact: true })),
-        ready: () => !!document.querySelector("table"),
-      },
-      {
-        name: "link: tract page",
-        act: (p, f) => press(p, f, p.locator('a[href*="/t/36061007600"]').first()),
-        ready: h1Is("Tract 76"),
-      },
+      { name: "link: tract page", act: (p, f) => press(p, f, p.locator('#dossier a[href*="/t/"]')), ready: newPage("/t/") },
     ],
   },
   {
@@ -199,31 +221,15 @@ const JOURNEYS: Journey[] = [
   {
     name: "places",
     path: "/places",
-    steps: [
-      {
-        name: "link: neighborhood",
-        act: (p, f) => press(p, f, p.locator('main a[href^="/n/"]').first()),
-        ready: () => location.pathname.startsWith("/n/") && !!document.querySelector("h1"),
-      },
-    ],
+    steps: [{ name: "link: neighborhood", act: (p, f) => press(p, f, p.locator('main a[href*="/n/"]')), ready: newPage("/n/") }],
   },
   {
+    // The Spanish pages: their links stay in Spanish and open in place too.
     name: "spanish",
-    path: "/b/1008350041",
+    path: `/es/b/${LOT}`,
     steps: [
-      {
-        name: "switch to Español",
-        act: (p, f) =>
-          press(
-            p,
-            f,
-            p
-              .locator('a[hreflang="es"], a[href^="/es/"]')
-              .filter({ hasText: /Español|ES/ })
-              .first(),
-          ),
-        ready: () => document.documentElement.lang === "es" && !!document.querySelector("h1"),
-      },
+      { name: "link: place", act: (p, f) => press(p, f, p.locator(headerPlace)), ready: newPage("/") },
+      { name: "Back", act: back, ready: backAgain },
     ],
   },
 ];
@@ -238,9 +244,12 @@ interface Row {
   kb: number;
 }
 
-async function runJourney(origin: string, j: Journey, form: Form): Promise<Record<string, Row>> {
+/** Steps a form takes: the sheet's own controls are a phone's only. */
+const stepsOf = (j: Journey, form: Form) => j.steps.filter((s) => form === "phone" || !s.phoneOnly);
+
+/** One run of a journey. Rows land in `out` as each step ends, so a run cut short keeps what it measured. */
+async function runJourney(origin: string, j: Journey, form: Form, out: Record<string, Row>, until: number): Promise<void> {
   const browser = await chromium.launch({ args: ["--disable-dev-shm-usage"] });
-  const out: Record<string, Row> = {};
   try {
     const ctx = await browser.newContext(
       form === "phone"
@@ -279,14 +288,18 @@ async function runJourney(origin: string, j: Journey, form: Form): Promise<Recor
     );
     await p.goto(origin + j.path, { waitUntil: "load", timeout: 90_000 });
     await p.waitForTimeout(form === "phone" ? 6000 : 2500);
-    for (const s of j.steps) {
+    for (const s of stepsOf(j, form)) {
+      if (Date.now() > until) {
+        console.log(`  ${form} ${j.name}: out of time before ${s.name}`);
+        break;
+      }
       const origin0 = await p.evaluate(() => performance.timeOrigin).catch(() => 0);
       reqs = 0;
       bytes = 0;
       try {
         await s.act(p, form);
       } catch (e) {
-        console.log(`  ${j.name} / ${s.name}: could not press (${String(e).split("\n")[0]!.slice(0, 120)})`);
+        console.log(`  ${j.name} / ${s.name}: could not press (${String(e).split("\n").filter((l) => /intercepts|Timeout|not/.test(l)).slice(0, 3).join(" | ").slice(0, 300)})`);
         out[s.name] = { ack: null, inp: null, ready: null, reload: false, requests: 0, kb: 0 };
         continue;
       }
@@ -326,7 +339,6 @@ async function runJourney(origin: string, j: Journey, form: Form): Promise<Recor
   } finally {
     await browser.close();
   }
-  return out;
 }
 
 const median = (xs: (number | null)[]) => {
@@ -351,21 +363,19 @@ for (const form of FORMS) {
         await (async () => {
           const runs: Record<string, Row>[] = [];
           for (let i = 0; i < RUNS; i++) {
+            const out: Record<string, Row> = {};
             try {
-              runs.push(
-                await Promise.race([
-                  runJourney(o, j, form),
-                  new Promise<never>((_, no) => setTimeout(() => no(new Error("over 4 minutes")), 240_000)),
-                ]),
-              );
+              // Each run gets three minutes; a step started in time finishes.
+              await runJourney(o, j, form, out, Date.now() + 180_000);
             } catch (e) {
               console.log(`  ${form} ${j.name} on ${o}: run failed (${String(e).slice(0, 160)})`);
             }
+            runs.push(out);
           }
           return runs;
         })(),
       );
-    for (const s of j.steps) {
+    for (const s of stepsOf(j, form)) {
       const cells = per.map((runs) => {
         const rows = runs.map((r) => r[s.name]).filter((r): r is Row => !!r);
         return `${fmt(median(rows.map((r) => r.ack)))} / ${fmt(median(rows.map((r) => r.inp)))} / ${fmt(median(rows.map((r) => r.ready)))}`;
@@ -381,7 +391,7 @@ for (const form of FORMS) {
   }
 }
 const table = [
-  `Waits after each press. ack: first visible change; frame: the press's event duration up to the next frame (INP's measure); ready: the step's content is on screen.`,
+  `Waits after each press. ack: first visible change; frame: the press's event duration up to the next frame (INP's measure; – under 16 ms); ready: the step's content is on screen.`,
   `Origins: ${origins.join(" → ")}`,
   ...lines,
 ].join("\n");

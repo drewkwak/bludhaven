@@ -1,18 +1,22 @@
 // Each page view sends one beacon when it is hidden. Nothing personal: the route's shape (not the
 // address), the metric, the value, its rating, the kind of navigation and whether the screen is
-// phone-sized. For INP, also what kind of control was tapped and which bundle file ran longest, so a
-// slow tap can be traced. Loaded lazily by field.ts.
-import type { INPMetricWithAttribution } from "web-vitals/attribution";
-import { FIELD_METRICS, routeShape, type FieldBeacon, type InpCause } from "./shape";
-import { scriptName, targetLabel, type TargetLike } from "./target";
+// phone-sized. For INP, also what kind of control was tapped and which bundle file ran longest, and
+// for CLS what moved, each with the route it happened on, so a slow tap or a jump can be traced.
+// Links open pages in place (lib/instantLinks), so one page view can cover several routes: the
+// beacon is filed under the route the page was loaded on, which LCP, FCP and TTFB describe.
+// Loaded lazily by field.ts.
+import type { CLSMetricWithAttribution, INPMetricWithAttribution } from "web-vitals/attribution";
+import { FIELD_METRICS, routeShape, type FieldBeacon, type InpCause, type ShiftCause } from "./shape";
+import { scriptName, shiftLabel, targetLabel, type TargetLike } from "./target";
 
 export function listen(v: typeof import("web-vitals/attribution")) {
   const queue = new Map<string, FieldBeacon["m"][number]>();
+  const landing = routeShape(location.pathname);
   const phone = matchMedia("(max-width: 899.98px)").matches;
   const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
   const isolate = nav?.serverTiming?.find((t) => t.name === "isolate")?.description;
   const s = isolate === "cold" || isolate === "warm" ? isolate : undefined;
-  const add = (m: { name: string; value: number; rating: string; navigationType: string }, a?: InpCause) => {
+  const add = (m: { name: string; value: number; rating: string; navigationType: string }, a?: InpCause | ShiftCause) => {
     if (!FIELD_METRICS.includes(m.name as (typeof FIELD_METRICS)[number])) return;
     queue.set(m.name, {
       n: m.name as (typeof FIELD_METRICS)[number],
@@ -35,6 +39,7 @@ export function listen(v: typeof import("web-vitals/attribution")) {
             p: Math.round(x.processingDuration),
             d: Math.round(x.presentationDelay),
             ...(sc ? { sc } : {}),
+            w: routeShape(location.pathname),
           }
         : undefined,
     );
@@ -42,7 +47,7 @@ export function listen(v: typeof import("web-vitals/attribution")) {
   const flush = () => {
     if (!queue.size) return;
     const body: FieldBeacon = {
-      p: routeShape(location.pathname),
+      p: landing,
       d: phone ? "phone" : "desktop",
       m: [...queue.values()],
       ...(s ? { s } : {}),
@@ -50,9 +55,14 @@ export function listen(v: typeof import("web-vitals/attribution")) {
     queue.clear();
     navigator.sendBeacon("/api/v1/vitals", JSON.stringify(body));
   };
+  const cls = (m: CLSMetricWithAttribution) => {
+    const el = m.attribution.largestShiftTarget;
+    add(m, el ? { el, w: routeShape(location.pathname) } : undefined);
+  };
   v.onLCP(add);
-  v.onINP(inp, { generateTarget: (n) => targetLabel(n as unknown as TargetLike | null) ?? "" });
-  v.onCLS(add);
+  // Every change is reported as it happens, so the route read with it is the one on screen then.
+  v.onINP(inp, { reportAllChanges: true, generateTarget: (n) => targetLabel(n as unknown as TargetLike | null) ?? "" });
+  v.onCLS(cls, { reportAllChanges: true, generateTarget: (n) => shiftLabel(n as unknown as TargetLike | null) ?? "" });
   v.onFCP(add);
   v.onTTFB(add);
   addEventListener("visibilitychange", () => document.visibilityState === "hidden" && flush());
