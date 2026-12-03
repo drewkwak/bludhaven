@@ -187,7 +187,9 @@ export const TIER1_SOURCES: PointSource[] = [
     measures: { requests: "count", closed: "count:closed_date", days_open: "sum:case(closed_date >= created_date, date_diff_d(closed_date, created_date), true, 0)" },
     units: { days_open: "days" },
     // 311 splits noise into five types (residential, street, vehicle, commercial, helicopter); people ask for "noise".
-    catGroups: [{ match: "noise", label: "Noise" }],
+    // Until 2014, 311 filed heat complaints as "HEATING"; since then as "HEAT/HOT WATER". One group,
+    // under the label (and so the key) the newer type always had, keeps the heat line continuous.
+    catGroups: [{ match: "noise", label: "Noise" }, { match: "heat", label: "Heat/hot water" }],
   },
   {
     // Noise complaints by month and time of day: night is 10 pm to 7 am. A request stamped exactly
