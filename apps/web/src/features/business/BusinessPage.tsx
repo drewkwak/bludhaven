@@ -15,14 +15,39 @@ import { NY_DATE, prettyAddress } from "../dossier/format";
 import { businessTitle } from "../../lib/businessSearch";
 import { cityRecord, sourceSets } from "./records";
 import type { BusinessView } from "./types";
-import { gradeNow, inspectionWords, isClosure, scoreBand, type GradeNow } from "./words";
-import { intlLocale, localHref } from "../../lib/i18n";
+import { flagsOf, gradeNow, inspectionWords, isClosure, scoreBand, type Flag, type GradeNow } from "./words";
+import { getLocale, intlLocale, localHref } from "../../lib/i18n";
 import { Rich } from "../../lib/rich";
+import { criticalOf, groupOf, plainOf, SHARE, tierOf, uncommonSerious, type Group, type Tier } from "../../lib/foodRules";
+import { ScoreScale } from "./ScoreScale";
 import { m } from "../../paraglide/messages.js";
 
 const NearestCam = lazy(() => import("../traffic/NearestCam"));
 
 const SHOWN = 12;
+
+/** Where a reader reports a wrong or out-of-date record on this page. */
+const correctionHref = (id: string) =>
+  `https://github.com/drewkwak/bludhaven/issues/new?labels=business-correction&title=${encodeURIComponent(`Business record correction: ${id}`)}`;
+
+const GROUP: Record<Group, () => string> = {
+  temp: m.biz_g_temp,
+  source: m.biz_g_source,
+  pests: m.biz_g_pests,
+  contam: m.biz_g_contam,
+  hygiene: m.biz_g_hygiene,
+  cleaning: m.biz_g_cleaning,
+  upkeep: m.biz_g_upkeep,
+  training: m.biz_g_training,
+  signs: m.biz_g_signs,
+};
+const TIER: Record<Tier, () => string> = {
+  hazard: m.biz_tier_hazard,
+  critical: m.biz_tier_critical,
+  general: m.biz_tier_general,
+  unscored: m.biz_tier_unscored,
+};
+const pctOf = (n: number) => new Intl.NumberFormat(intlLocale(), { style: "percent" }).format(n / 100);
 const day = (d: string) => NY_DATE(`${d}T12:00:00Z`);
 
 export function BusinessPage({ v }: { v: BusinessView }) {
@@ -140,6 +165,9 @@ export function BusinessPage({ v }: { v: BusinessView }) {
             caption={food ? m.biz_sources_food({ when }) : m.biz_sources_dcwp({ when })}
           >
             <LinkList rows={sourceSets(food).map((r) => ({ ...r, value: "↗" }))} />
+            <a href={localHref(correctionHref(b.id))} target="_blank" rel="noreferrer" {...stylex.props(s.report)}>
+              {m.biz_report_error()}
+            </a>
             <Empty>{m.biz_built({ date: NY_DATE(v.refreshed) })}</Empty>
           </Section>
         </>
@@ -213,8 +241,10 @@ function FoodMain({ v, g }: { v: BusinessView; g: GradeNow }) {
       : g.ungraded?.initial && g.ungraded.score >= 14
         ? m.biz_reinsp_pending()
         : null;
+  const flags = flagsOf(ins, v.actions, (c) => v.violations[c]?.[1] ?? criticalOf(c));
   return (
     <>
+      {flags.length ? <Flags flags={flags} v={v} /> : null}
       <dl {...stylex.props(s.stats)}>
         <div {...stylex.props(s.stat)}>
           <dt {...stylex.props(s.statK)}>{m.biz_grade()}</dt>
@@ -245,6 +275,16 @@ function FoodMain({ v, g }: { v: BusinessView; g: GradeNow }) {
           <dd {...stylex.props(s.statN, crit > 0 && s.bad)}>{count(crit)}</dd>
         </div>
       </dl>
+      <div {...stylex.props(s.scale)}>
+        <div {...stylex.props(s.scaleHead)}>
+          <span {...stylex.props(s.statK)}>{m.biz_scale_k()}</span>
+          <a href={localHref("/restaurant-grades")} {...stylex.props(s.how)}>
+            {m.biz_grades_how()} →
+          </a>
+        </div>
+        <ScoreScale score={scored[0]?.[2]} />
+        <p {...stylex.props(s.scaleCap)}>{m.biz_scale_cap()}</p>
+      </div>
       <Section
         title={m.biz_inspections()}
         id="inspections"
@@ -272,12 +312,38 @@ function FoodMain({ v, g }: { v: BusinessView; g: GradeNow }) {
                     <ul {...stylex.props(s.viol)}>
                       {i[5].map((c) => {
                         const x = v.violations[c];
+                        const tier = tierOf(c, !!x?.[1]);
+                        const plain = plainOf(c, getLocale() === "es");
+                        const share = SHARE[c];
+                        const serious = tier === "hazard" || tier === "critical";
                         return (
                           <li key={c} {...stylex.props(s.vRow)}>
-                            <span {...stylex.props(s.code, x?.[1] && s.bad)}>{c}</span>
-                            <span>
-                              {x?.[0] ?? m.biz_viol_unpublished()}
-                              {x?.[1] ? <span {...stylex.props(s.crit)}> {m.biz_critical_one()}</span> : null}
+                            <a
+                              href={localHref(`/restaurant-grades#${c}`)}
+                              {...stylex.props(s.code, serious && s.bad)}
+                            >
+                              {c}
+                            </a>
+                            <span {...stylex.props(s.vBody)}>
+                              {plain ? <span {...stylex.props(s.plain)}>{plain}</span> : null}
+                              <span {...stylex.props(s.meta)}>
+                                <span {...stylex.props(serious ? s.crit : s.tierQuiet)}>{TIER[tier]()}</span>
+                                {" · "}
+                                {GROUP[groupOf(c)]()}
+                                {" · "}
+                                {uncommonSerious(c, tier) ? (
+                                  <span {...stylex.props(s.crit)}>
+                                    {share
+                                      ? m.biz_share_uncommon({ pct: pctOf(share) })
+                                      : m.biz_share_rare_serious({ pct: pctOf(1) })}
+                                  </span>
+                                ) : share ? (
+                                  m.biz_share({ pct: pctOf(share) })
+                                ) : (
+                                  m.biz_share_rare()
+                                )}
+                              </span>
+                              <span {...stylex.props(plain ? s.dohmh : s.plain)}>{x?.[0] ?? m.biz_viol_unpublished()}</span>
                             </span>
                           </li>
                         );
@@ -298,6 +364,58 @@ function FoodMain({ v, g }: { v: BusinessView; g: GradeNow }) {
         ) : null}
       </Section>
     </>
+  );
+}
+
+/** The serious findings, first: each the city's finding with its date, the code linked to the guide. */
+function Flags({ flags, v }: { flags: Flag[]; v: BusinessView }) {
+  const es = getLocale() === "es";
+  const what = (c: string) => plainOf(c, es) ?? v.violations[c]?.[0] ?? c;
+  const code = (c: string) => (
+    <a href={localHref(`/restaurant-grades#${c}`)} {...stylex.props(s.flagCode)}>
+      {c}
+    </a>
+  );
+  const share = (c: string) =>
+    SHARE[c] ? m.biz_share({ pct: pctOf(SHARE[c]) }) : m.biz_share_rare_serious({ pct: pctOf(1) });
+  return (
+    <section {...stylex.props(s.flags)} aria-labelledby="flags-h">
+      <h2 id="flags-h" {...stylex.props(s.flagsH)}>
+        {m.biz_flags_h()}
+      </h2>
+      <ul {...stylex.props(s.flagList)}>
+        {flags.map((f) => (
+          <li key={`${f.kind}-${"code" in f ? f.code : f.date}`} {...stylex.props(s.flag)}>
+            {f.kind === "closed" ? (
+              <span>
+                {f.reopened
+                  ? m.biz_flag_closed_reopened({ date: day(f.date), reopened: day(f.reopened) })
+                  : m.biz_flag_closed({ date: day(f.date) })}
+              </span>
+            ) : f.kind === "score" ? (
+              <span>{m.biz_flag_score({ score: String(f.score), date: day(f.date) })}</span>
+            ) : f.kind === "code" ? (
+              <span>
+                {code(f.code)} {what(f.code)}
+                <span {...stylex.props(s.flagMeta)}>
+                  {" · "}
+                  {day(f.date)} · {share(f.code)}
+                </span>
+              </span>
+            ) : (
+              <span>
+                {code(f.code)} {what(f.code)}
+                <span {...stylex.props(s.flagMeta)}>
+                  {" · "}
+                  {m.biz_flag_repeat({ count: f.n, n: count(f.n), since: day(f.since) })}
+                </span>
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p {...stylex.props(s.flagsCap)}>{m.biz_flags_cap()}</p>
+    </section>
   );
 }
 
@@ -455,8 +573,62 @@ const s = stylex.create({
     color: color.fg2,
     lineHeight: t.lh,
   },
-  code: { color: color.fg3, fontVariantNumeric: "tabular-nums" },
+  code: {
+    color: color.fg3,
+    fontVariantNumeric: "tabular-nums",
+    textDecoration: "underline",
+    textDecorationColor: color.rule2,
+    textUnderlineOffset: "3px",
+    ":hover": { color: color.fg },
+  },
   crit: { color: color.danger },
+  tierQuiet: { color: color.fg2 },
+  flags: {
+    marginTop: space.s5,
+    paddingBlock: space.s3,
+    paddingInline: space.s4,
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: color.rule,
+    backgroundColor: color.panel,
+  },
+  flagsH: { margin: 0, fontSize: t.md, fontWeight: t.w600, color: color.danger },
+  flagList: { listStyle: "none", margin: 0, marginTop: space.s2, padding: 0, display: "grid", gap: space.s1, fontSize: t.md, color: color.fg, lineHeight: t.lh },
+  flag: { minWidth: 0 },
+  flagCode: {
+    color: color.danger,
+    fontVariantNumeric: "tabular-nums",
+    textDecoration: "underline",
+    textDecorationColor: color.rule2,
+    textUnderlineOffset: "3px",
+  },
+  flagMeta: { color: color.fg3, fontSize: t.sm },
+  flagsCap: { margin: 0, marginTop: space.s2, fontSize: t.sm, color: color.fg3 },
+  vBody: { display: "grid", gap: space.s0, minWidth: 0 },
+  plain: { color: color.fg },
+  meta: { color: color.fg3 },
+  dohmh: { color: color.fg3 },
+  scale: { marginTop: space.s4, display: "grid", gap: space.s2 },
+  scaleHead: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: space.s3 },
+  scaleCap: { margin: 0, fontSize: t.sm, color: color.fg3 },
+  how: {
+    fontSize: t.sm,
+    color: color.fg2,
+    textDecoration: "underline",
+    textDecorationColor: color.rule2,
+    textUnderlineOffset: "3px",
+    ":hover": { color: color.fg },
+  },
+  report: {
+    display: "inline-block",
+    marginTop: space.s2,
+    fontSize: t.sm,
+    color: color.fg2,
+    textDecoration: "underline",
+    textDecorationColor: color.rule2,
+    textUnderlineOffset: "3px",
+    ":hover": { color: color.fg },
+  },
   more: {
     marginTop: "12px",
     borderWidth: 0,

@@ -206,6 +206,14 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
   // A benefits question can carry immigration status, income or a pregnancy, and the page promises
   // nothing answered is saved: the log keeps only that one was asked, as addresses keep "[address]".
   if (benefitsAsked(text)) return { rule: "benefits", do: "page", track: { kind: "parse", text: "[benefits]" }, href: "/benefits" };
+  // "What does 02B mean", "what's a bad restaurant score", "how are restaurants graded": the guide to
+  // restaurant grades, at the code's row when one is named. "Restaurants with a C in Astoria" is not this.
+  // Loaded on a search, not with the page: no first view carries it.
+  const { codeIn, gradesAsked } = await import("../../lib/gradesAsked");
+  if (gradesAsked(text)) {
+    const code = codeIn(text);
+    return { rule: "grades", do: "page", track: { kind: "parse", text }, href: `/restaurant-grades${code ? `#${code}` : ""}` };
+  }
   const helpKinds = helpKindsOf(text);
   const anyHelp = !helpKinds.length && helpAlone(text);
   const helpOn = !!boot.root.datasets.help;

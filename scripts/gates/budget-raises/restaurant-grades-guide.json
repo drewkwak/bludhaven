@@ -1,0 +1,10 @@
+{
+  "reason": "The /restaurant-grades guide adds a route to the shared route tree (about 0.5 KB gzip on every first view, as /privacy did); its page, tables and the grades search words load only on that route or on a search. These routes sat within 0.1-0.5 KB of their caps on main.",
+  "routes": {
+    "/": { "js": 1, "total": 1 },
+    "/t/$geoid": { "js": 1, "total": 1 },
+    "/places": { "js": 1, "total": 1 },
+    "/catalog": { "js": 1, "total": 1 },
+    "/o/$id": { "js": 1, "total": 1 }
+  }
+}

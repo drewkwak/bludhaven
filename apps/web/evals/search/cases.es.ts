@@ -91,6 +91,11 @@ export const CASES_ES: Case[] = [
   // Kinds of place and help.
   kind("restaurantes en Astoria", "dots|kind|area|rank", "restaurant", "astoria"),
   kind("restaurantes limpios en Harlem", "dots|kind|area|rank", "restaurant", "harlem"),
+  special("¿Qué significa 02B?", "page", "restaurant-grades"),
+  special("¿Qué significa la infracción 04L?", "page", "restaurant-grades"),
+  special("¿Cómo califican a los restaurantes?", "page", "restaurant-grades"),
+  special("¿Qué es un mal puntaje de restaurante?", "page", "restaurant-grades"),
+  special("¿Qué significa calificación pendiente?", "page", "restaurant-grades"),
   special("¿Para qué beneficios califico?", "page", "benefits"),
   special("¿Califico para cupones de comida?", "page", "benefits"),
   special("¿Cómo solicito Medicaid?", "page", "benefits"),

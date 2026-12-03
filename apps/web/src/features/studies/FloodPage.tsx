@@ -817,7 +817,7 @@ const x = stylex.create({
   swFloor: { backgroundColor: color.worse },
   swFlood: { backgroundColor: color.ice, opacity: 0.6 },
   swSandy: { display: "inline-block", width: "14px", height: 0, borderTopWidth: "2px", borderTopStyle: "dashed", borderTopColor: color.ice, flexShrink: 0 },
-  odds: { margin: 0, fontSize: t.sm, color: color.fg2, borderLeftWidth: "2px", borderLeftStyle: "solid", borderLeftColor: color.ice, paddingLeft: "10px" },
+  odds: { margin: 0, fontSize: t.sm, color: color.fg2 },
   glyph: { fontStyle: "normal", color: color.fg2, fontSize: t.sm, lineHeight: 1 },
   hidden: { display: "none" },
   inkWater: { backgroundColor: color.void },

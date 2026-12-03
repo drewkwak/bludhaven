@@ -149,7 +149,6 @@ const s = stylex.create({
     paddingBlock: "12px",
     paddingInline: "14px",
     backgroundColor: color.raise,
-    borderLeftWidth: "2px", borderLeftStyle: "solid", borderLeftColor: color.ice,
   },
   focusK: { display: "flex", justifyContent: "space-between", gap: "12px", fontSize: t.sm, color: color.fg3 },
   focusLinks: { display: "flex", gap: "16px" },

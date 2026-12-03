@@ -139,6 +139,8 @@ export function describeHref(href: string): string {
   const path = u.pathname;
   if (path.startsWith("/benefits"))
     return "The benefits checkup: which assistance programs a household may qualify for and how to apply";
+  if (path.startsWith("/restaurant-grades"))
+    return "How NYC grades restaurants: the score bands, when a letter is given, and what violation codes mean";
   if (path.startsWith("/s/")) return `A study: ${path.slice(3).replace(/-/g, " ")}`;
   if (path.startsWith("/b/")) return "One building's report: its problems, violations, owner and history";
   if (path.startsWith("/z/")) return "A ZIP code's page";
