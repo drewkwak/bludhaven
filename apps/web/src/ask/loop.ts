@@ -190,6 +190,17 @@ export async function modelLoop(run: RunAI, cat: AskCatalog, q: string, previous
         case "analyze": {
           if (!recipes) { out = { error: "unknown tool" }; break; }
           const a = recipeArgs(cat, args);
+          // "Which year …" answered with a ranking of places: the same measure over the years
+          // answers it, so our code runs that instead of asking the model again (which can lose the measure).
+          if (!("error" in a) && timeAsked(q) && a.args.recipe === "rate") {
+            const one = a.args.places?.length === 1 ? a.args.places[0]! : undefined;
+            a.args = {
+              recipe: "change",
+              measure: a.args.measure,
+              scope: one ? { level: "nta", id: one } : a.args.scope,
+            };
+            trace.push("It asks which year, so our checks turned the ranking of places into the same count year by year");
+          }
           const ran =
             "error" in a
               ? { ok: false as const, error: a.error }
@@ -253,7 +264,8 @@ export async function modelLoop(run: RunAI, cat: AskCatalog, q: string, previous
           retried = true;
           // A first answer our checks reject on the last step still gets its one repair call.
           if (i === limit - 1) limit++;
-          trace.push(`Our checks sent its first answer back: ${c.error}`);
+          // The reason goes back to the model, not into the steps: it can quote the model's own words.
+          trace.push("Our checks sent its first answer back to be fixed");
           out = { error: c.error };
           break;
         }

@@ -1,4 +1,4 @@
-import { createRouter } from "@tanstack/react-router";
+import { createRouter, type AnyRouter } from "@tanstack/react-router";
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { routeTree } from "./routeTree.gen";
@@ -9,9 +9,28 @@ const cspNonce = createIsomorphicFn()
   .server(() => getRequestHeader("x-bh-nonce") || undefined)
   .client(() => undefined);
 
+/**
+ * A page opened in place (lib/instantLinks) replaces what was on screen without a document load, so
+ * focus would fall to the body and a screen reader would say nothing. Focus moves to the new page's
+ * heading instead, which reads its name, as a fresh load would. The workspace's own changes (the map
+ * moving, a layer on) keep the same path and leave focus where it is.
+ */
+function focusNewPage(router: Pick<AnyRouter, "subscribe">) {
+  if (typeof window === "undefined") return;
+  router.subscribe("onResolved", (e) => {
+    if (!e.pathChanged || !e.fromLocation) return;
+    requestAnimationFrame(() => {
+      const h = document.querySelector<HTMLElement>("main h1, h1");
+      if (!h || h.contains(document.activeElement)) return;
+      if (!h.hasAttribute("tabindex")) h.setAttribute("tabindex", "-1");
+      h.focus({ preventScroll: true });
+    });
+  });
+}
+
 export function getRouter() {
   const nonce = cspNonce();
-  return createRouter({
+  const router = createRouter({
     routeTree,
     // Routes are written once, without a language: /es/b/… is matched as /b/…, and every link the
     // router writes carries the current page's language prefix (ADR 0037).
@@ -24,6 +43,8 @@ export function getRouter() {
     defaultStructuralSharing: true,
     ...(nonce ? { ssr: { nonce } } : {}),
   });
+  focusNewPage(router);
+  return router;
 }
 
 declare module "@tanstack/react-router" {

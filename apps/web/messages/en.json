@@ -29,6 +29,7 @@
   "app_areas_zip": "ZIP codes",
   "app_ask_failed": "Ask failed",
   "app_asp_sub": "Green: no cleaning for 18+ hours. Yellow: within 18 hours. Red: cleaning now",
+  "app_asp_sub_later": "Green: OK past then. Yellow: cleaning within 4 hours after. Red: cleaning before then",
   "app_asp_title": "Street cleaning",
   "app_back": "Back",
   "app_back_label": "Back one step",
@@ -1273,6 +1274,27 @@
   "bld_better_stab": "rent-stabilized",
   "bld_better_vs_hazards": "This building has more open hazardous violations than {pct}% of the {peers} similar buildings within a 10-minute walk.",
   "bld_better_vs_rate": "This building has more violations per home than {pct}% of the {peers} similar buildings within a 10-minute walk.",
+  "bld_bl_below": "{what} · below the typical rate",
+  "bld_bl_count": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} violation in 3 years",
+        "countPlural=*": "{n} violations in 3 years"
+      }
+    }
+  ],
+  "bld_bl_none": "No violations in 3 years",
+  "bld_bl_per100": "{what} · {rate} per 100 homes",
+  "bld_bl_times": "{what} · {x}× the typical rate",
+  "bld_bl_typical": "{what} · about the typical rate",
   "bld_block": "On this block",
   "bld_block_aside": "block {n}",
   "bld_cap_less": "Less",
@@ -1442,8 +1464,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "{n} 311 calls this year",
-        "countPlural=*": "{n} 311 calls this year"
+        "countPlural=one": "One 311 call in 12 months",
+        "countPlural=*": "{n} 311 calls in 12 months"
       }
     }
   ],
@@ -1467,6 +1489,7 @@
       }
     }
   ],
+  "bld_glance_rats_found": "Rats found on {r} of {n} inspections in 3 years",
   "bld_glance_stab": [
     {
       "declarations": [
@@ -4372,6 +4395,16 @@
   "pl2_pe_share": "Share",
   "pl2_pe_small": "Few people live here, so these shares carry wide margins.",
   "pl2_pe_title": "People here",
+  "pl2_peak_headline": "{where}: the most {what} came in {year}, {n} in all",
+  "pl2_peak_kick": "Trend · {what} · {where} · by year",
+  "pl2_peak_label": "{where}: which year had the most",
+  "pl2_peak_lede": "Full calendar years, January to December. The year in progress isn't counted.",
+  "pl2_peak_most": "most",
+  "pl2_peak_none": "Yearly counts for this dataset aren't published yet.",
+  "pl2_peak_note": "Late reports can still add to the latest year.",
+  "pl2_peak_rail": "{n} in {year}",
+  "pl2_peak_reading": "Reading the yearly counts…",
+  "pl2_peak_vs": "{pc} against {year}",
   "pl2_pf_approx": "* Summed from the tracts whose center is in this ZIP.",
   "pl2_pf_found": [
     {
@@ -6365,6 +6398,7 @@
   "pl_cmpm_above": "above typical",
   "pl_cmpm_below": "below typical",
   "pl_cmpm_differs": "also differs · {n} percentile points apart",
+  "pl_cmpm_differs_homes": "per 1,000 homes · also differs",
   "pl_cmpm_is_noisy": "Is {name} noisy?",
   "pl_cmpm_is_safe": "Is {name} safe?",
   "pl_cmpm_kick": "Compare · {n} places · rent, safety, upkeep, rats",
@@ -6397,6 +6431,7 @@
   ],
   "pl_cmpm_per_homes": "per 1,000 homes · typical {typical}",
   "pl_cmpm_per_residents": "per 1,000 residents · typical {typical}",
+  "pl_cmpm_rat_note": "Rat inspections follow complaints and the city's rat zones.",
   "pl_cmpm_rats_in": "Rats in {name}?",
   "pl_cmpm_today": "{period} · today's dollars",
   "pl_cmpm_unit_home": "home",
@@ -7657,9 +7692,164 @@
   "search_share": "Share view",
   "search_updated": "Updated {date}",
   "search_which_one": "Which one?",
+  "seo_b_311": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} request to 311",
+        "countPlural=*": "{n} requests to 311"
+      }
+    }
+  ],
+  "seo_b_alt": "{name}: records since 2010",
+  "seo_b_built": "built {year}",
+  "seo_b_dob": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} DOB and ECB violations",
+        "countPlural=*": "{n} DOB and ECB violations"
+      }
+    }
+  ],
+  "seo_b_floors": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n}-floor",
+        "countPlural=*": "{n}-floor"
+      }
+    }
+  ],
+  "seo_b_homes": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "with {n} home",
+        "countPlural=*": "with {n} homes"
+      }
+    }
+  ],
+  "seo_b_hpd": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} HPD violation",
+        "countPlural=*": "{n} HPD violations"
+      }
+    }
+  ],
+  "seo_b_lead": "{name}: {a} {what}.",
+  "seo_b_lead_where": "{name} in {where}: {a} {what}.",
+  "seo_b_owner": "Owner: {owner}.",
+  "seo_b_owner_more": [
+    {
+      "declarations": [
+        "input count",
+        "input owner",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Owner: {owner}, with {n} other lot.",
+        "countPlural=*": "Owner: {owner}, with {n} other lots."
+      }
+    }
+  ],
+  "seo_b_records": "{list} since 2010.",
+  "seo_b_records_none": "Violations, complaints, permits and sales since 2010.",
+  "seo_b_rent": "Tract median rent {rent} ({period}).",
+  "seo_b_what": "{floors} {kind} {homes} {built}",
   "seo_city_map_title": "The New York City map",
+  "seo_ds_desc": "Median gross rent in {where}, New York City, from the American Community Survey 5-year estimates, in {year} dollars after inflation, with the 90% margin of error for every estimate, {from} to {to}.",
+  "seo_ds_desc_nominal": "Median gross rent in {where}, New York City, from the American Community Survey 5-year estimates, with the 90% margin of error for every estimate, {from} to {to}.",
+  "seo_ds_measure": "Median gross rent (USD per month)",
+  "seo_ds_name": "Median gross rent, {where}",
   "seo_home_description": "Look up any address, neighborhood or business, or ask in plain words. Violations, landlords, rent, crime, 311, rats, flooding, sunlight, live trains and parking rules from 400+ city datasets.",
   "seo_home_title": "New York City's public records, on one map",
+  "seo_nyc": "New York City",
+  "seo_pl_alt": "{name}: rent and records",
+  "seo_pl_hpd": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} HPD violations a year.",
+        "countPlural=*": "{n} HPD violations a year."
+      }
+    }
+  ],
+  "seo_pl_lead": "{name}.",
+  "seo_pl_lead_in": "{name} in {where}.",
+  "seo_pl_lead_where": "{name}, {where}.",
+  "seo_pl_lots": "{lots} tax lots and {units} homes.",
+  "seo_pl_records": "Housing code, DOB, 311, crime and crash records by year, and its busiest buildings.",
+  "seo_pl_rent": "Median gross rent {rent} a month ({period}).",
+  "seo_pl_rent_trend": "Median gross rent {rent} a month ({period}), {pct} since {from} after inflation.",
+  "seo_pl_title": "{name}, {where}: rent, violations and 311",
+  "seo_pl_title_alone": "{name}: rent, violations and 311",
+  "seo_pl_title_tract": "{name}, {where}: rent and records",
+  "seo_v_amount": "Median rent by {level}",
+  "seo_v_amount_in": "Median rent in {year} by {level}",
+  "seo_v_change": "Rent change since {from} by {level}",
+  "seo_v_change_to": "Rent change since {from} to {year} by {level}",
+  "seo_v_desc_amount": "What rent is in every {level} of New York City, from Census estimates with every margin of error shown. Open the link to explore the map.",
+  "seo_v_desc_amount_where": "What rent is in every {level} of New York City, focused on {where}, from Census estimates with every margin of error shown. Open the link to explore the map.",
+  "seo_v_desc_change": "How rent moved, after inflation, in every {level} of New York City, from Census estimates with every margin of error shown. Open the link to explore the map.",
+  "seo_v_desc_change_where": "How rent moved, after inflation, in every {level} of New York City, focused on {where}, from Census estimates with every margin of error shown. Open the link to explore the map.",
+  "seo_v_level_bg": "block group",
+  "seo_v_level_borough": "borough",
+  "seo_v_level_nta": "neighborhood",
+  "seo_v_level_subboro": "community district",
+  "seo_v_level_tract": "census tract",
+  "seo_v_level_zip": "ZIP code",
+  "seo_v_where": "{what} in {where}",
+  "seo_v_with_q": "{base}. {rest}",
+  "seo_v_zip": "ZIP {id}",
   "side_all": "All",
   "side_and": "{a} and {b}",
   "side_asp_am": "{t} AM",
@@ -8233,6 +8423,11 @@
   "side_cmp_per_homes": "per 1,000 homes, {area}",
   "side_cmp_per_residents": "per 1,000 residents, {area}",
   "side_cmp_pick_two": "Pick two addresses to compare every city record, side by side.",
+  "side_cmp_place_form": "Compare {name} with another place",
+  "side_cmp_place_go": "Compare",
+  "side_cmp_place_hint": "a neighborhood, e.g. Bushwick",
+  "side_cmp_place_open": "Compare with another neighborhood",
+  "side_cmp_place_with": "Compare {name} with",
   "side_cmp_placeholder": "An address, like 350 5th Ave",
   "side_cmp_preset_home": "Choosing a home",
   "side_cmp_reads_better": "{#letter/} {title} reads better on {#b}{win} of the {n}{/b} measures that clearly differ.",
@@ -8792,6 +8987,10 @@
   "side_owner_seo_missing_desc": "There is no owner network with this id in the current build.",
   "side_owner_seo_title": "{name}: {n} lots",
   "side_owner_show_lots": "Show its lots on the map",
+  "side_owner_sort_az": "A to Z",
+  "side_owner_sort_homes": "Most homes",
+  "side_owner_sort_label": "Sort its buildings",
+  "side_owner_sort_worst": "Worst first",
   "side_owner_sources": "{list}.",
   "side_owner_src_acris_to": "ACRIS deeds through {date}",
   "side_owner_src_hpd": "HPD multiple dwelling registrations",
@@ -8867,6 +9066,7 @@
   ],
   "side_owner_worst_tag": "Worst record · ",
   "side_park_ask": "Is my car OK here?",
+  "side_park_at": "{day} {time}",
   "side_park_between": "{from} to {to}",
   "side_park_cleaning_until": "Cleaning now, until {time}",
   "side_park_curbs_and": "{a} and the {b}",
@@ -8896,6 +9096,8 @@
   "side_park_fine": "From the city's street cleaning sign records and DOT's holiday calendar. Snow emergencies aren't shown: {#a}check DOT{/a}. The sign on the pole is always the rule.",
   "side_park_fine_asof": "From the city's street cleaning sign records ({date}) and DOT's holiday calendar. Snow emergencies aren't shown: {#a}check DOT{/a}. The sign on the pole is always the rule.",
   "side_park_geo_denied": "Your location wasn't shared. Type the address or corner in the search box instead.",
+  "side_park_h_now": "Now",
+  "side_park_h_tonight": "Tonight {time}",
   "side_park_hol_unknown": " (holidays not known yet)",
   "side_park_hours": [
     {
@@ -8936,6 +9138,10 @@
   "side_park_key_tap": "Parking: tap a curb",
   "side_park_key_title": "Street cleaning · can I park here?",
   "side_park_label": "Street cleaning",
+  "side_park_later_bad": "Not until {when}: cleaning {at}.",
+  "side_park_later_now": "now",
+  "side_park_later_ok": "OK past {when}.",
+  "side_park_later_soon": "OK until {when}, but cleaning starts soon after.",
   "side_park_lede": "Street cleaning by curb, right now. Tap your side of the street.",
   "side_park_many_boros": "There's a {place} in more than one borough. Which one?",
   "side_park_minutes": "{n} minutes",
@@ -8974,13 +9180,20 @@
   "side_park_tap_side": "Tap the side of the street your car is on.",
   "side_park_thats_in": "That's in {left}.",
   "side_park_thats_in_skip": "That's in {left}. Cleaning is suspended for {holidays}.",
+  "side_park_tone_after": "Cleaning within {h} hours after",
+  "side_park_tone_after_short": "{h} h after",
+  "side_park_tone_before": "Cleaning before then: move it first",
+  "side_park_tone_before_short": "Before then",
   "side_park_tone_move": "Cleaning now: move the car",
   "side_park_tone_move_short": "Move now",
   "side_park_tone_ok": "No cleaning for {h}+ hours",
   "side_park_tone_ok_short": "OK {h}+ h",
+  "side_park_tone_past": "OK past then",
+  "side_park_tone_past_short": "OK",
   "side_park_tone_soon": "Cleaning within {h} hours",
   "side_park_tone_soon_short": "Within {h} h",
   "side_park_use_location": "Use my location",
+  "side_park_when": "If I park now, until",
   "side_park_where": "{side} of {street}",
   "side_park_which_part": "Which part of {place}? Add the cross street, like \"{place} & E 17th St\", or a house number.",
   "side_park_zoom_in": "Zoom the map in to a street, or use your location in the map's corner.",

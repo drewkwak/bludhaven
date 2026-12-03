@@ -282,7 +282,9 @@ export const Stage = forwardRef<StageApi, {
           if (b) aroundRef.current?.({ id, x: b.left + x, y: b.top + y });
         },
         onMove: (mm) => setInst((s) => ({ ...s, ...mm })),
-        onMoveEnd: (mm) => navRef.current({ z: { zoom: mm.zoom, lat: mm.lat, lon: mm.lon }, ...(mm.bearing ? { bearing: mm.bearing } : {}), ...(mm.pitch ? { pitch: mm.pitch } : {}) }),
+        // Always both keys: a map turned back north or flat clears them, so a reload or a shared link
+        // doesn't open rotated, and the quick first picture (no bearing, no pitch) still applies.
+        onMoveEnd: (mm) => navRef.current({ z: { zoom: mm.zoom, lat: mm.lat, lon: mm.lon }, bearing: mm.bearing || undefined, pitch: mm.pitch || undefined }),
       });
       mapRef.current = m;
       if (import.meta.env.DEV) (window as unknown as { __map: unknown }).__map = m;

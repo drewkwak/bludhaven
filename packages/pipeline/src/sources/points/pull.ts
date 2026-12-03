@@ -181,10 +181,22 @@ async function pullYear(s: PointSource, p: Part, year: number | null, file: stri
   const out = new Uint8Array(chunks.reduce((a, c) => a + c.byteLength, 0));
   let o = 0;
   for (const c of chunks) { out.set(c, o); o += c.byteLength; }
+  // A current-period file drops last year once the new one starts (Part.rolling): keep the rows
+  // already pulled rather than a past year that shrank to a fraction of them.
+  if (p.rolling && year != null && year < new Date().getFullYear() && (await Bun.file(file).exists())) {
+    const had = (await Bun.file(file).text()).trimEnd().split("\n").length - 1;
+    if (keepPulled(had, rows)) {
+      log(`${s.dataset}/${p.id} ${year}: the current-period file now has ${rows} rows, ${had} kept`);
+      return had;
+    }
+  }
   await Bun.write(file, out);
   await Bun.write(`${file}.sha256`, createHash("sha256").update(out).digest("hex") + "\n");
   return rows;
 }
+
+/** A past year of a rolling part keeps its earlier pull when the new one has under half its rows. */
+export const keepPulled = (had: number, now: number) => had > 0 && now < had / 2;
 
 async function yearCounts(s: PointSource, p: Part) {
   const where = [s.where, p.where].filter(Boolean).map((w) => `(${w})`).join(" and ");

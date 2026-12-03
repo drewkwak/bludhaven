@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { clear, fullMonth, measureKey, monthShift, yearToDate, type MonthlyFile } from "../src/lib/monthly";
+import { clear, fullMonth, fullYears, measureKey, monthShift, yearToDate, type MonthlyFile } from "../src/lib/monthly";
 
 const months = ["2024-01", "2024-02", "2024-03", "2024-04", "2025-01", "2025-02", "2025-03", "2025-04"];
 
@@ -45,4 +45,18 @@ describe("a month still under way is never the latest full month", () => {
   test("a watermark on October's last day keeps October", () => expect(fullMonth("2026-10", "2026-10-31", now)).toBe("2026-10"));
   test("an older last_full is kept", () => expect(fullMonth("2026-08", "2026-11-20", now)).toBe("2026-08"));
   test("January steps back into December", () => expect(fullMonth("2027-01", undefined, new Date("2027-01-05T00:00:00Z"))).toBe("2026-12"));
+});
+
+test("full calendar years only, so a year in progress never wins", () => {
+  const months = ["2023-11", "2023-12", ...Array.from({ length: 12 }, (_, i) => `2024-${String(i + 1).padStart(2, "0")}`), "2025-01", "2025-02"];
+  const series = months.map((m) => (m.startsWith("2025") ? 1000 : 10));
+  expect(fullYears(months, series, "2025-02")).toEqual([{ year: 2024, n: 120 }]);
+  expect(fullYears(months, series, "2024-11")).toEqual([]);
+});
+
+test("strict: a category the file doesn't hold has no measure", () => {
+  const f = { primary: "count", measures: { count: { label: "All", city: [] }, "count.noise": { label: "Noise", city: [] } } } as unknown as MonthlyFile;
+  expect(measureKey(f, "noise", true)).toBe("count.noise");
+  expect(measureKey(f, "heat", true)).toBeUndefined();
+  expect(measureKey(f, undefined, true)).toBe("count");
 });

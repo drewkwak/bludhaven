@@ -15,3 +15,15 @@ export const namesParam = (names: (string | undefined)[]) =>
 
 /** The asked names to carry in a link: the shown title where it was asked for, else none. */
 export const askedNames = (es: { title: string; listed?: string }[]) => es.map((e) => (e.listed ? e.title : undefined));
+
+/** The house number an address starts with ("350", "34-12", "12A"), upper-cased. */
+const houseNumber = (x: string | null | undefined) => /^\s*(\d+[A-Z]?(?:-\d+)?)\s/i.exec(x ?? "")?.[1]?.toUpperCase();
+
+/**
+ * Is a typed address one this lot is listed under? Its house number must be the lot's or one of its
+ * other addresses', so a link can't name a page with words of its own choosing.
+ */
+export const askedOnLot = (asked: string, lot: { a: string | null; aka?: string[] }) => {
+  const n = houseNumber(asked);
+  return !!n && [lot.a, ...(lot.aka ?? [])].some((x) => houseNumber(x) === n);
+};

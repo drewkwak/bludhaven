@@ -299,7 +299,9 @@ export function followUp(text: string, ctx: Context, places: Places | undefined)
         .trim(),
     ) || said.replace(/[?.!\s]+$/, "");
   const p = parseQuestion(bare, places);
-  const named = !!p.place || !!p.compare || addressesIn(bare, 1).length > 0 || !!trailingPlace(bare);
+  // "What about in the morning": a turn of the conversation, not a place ending the words, which would
+  // read "the morning" as a place to look for and drop the one asked about.
+  const named = !!p.place || !!p.compare || addressesIn(bare, 1).length > 0 || (!turnOf(said) && !!trailingPlace(bare));
 
   // Inspections, grades, failing: asked of the last answer's places, or of the place when it listed none.
   const sub = !named && ctx.place ? subjectOf(ctx) : undefined;

@@ -18,15 +18,27 @@ const at = (b: Box) => ({ x: b[0], y: b[1], width: b[2], height: b[3] });
 /** n beats of the answer stagger, as a delay. */
 const beat = (n: number) => `calc(${motion.stagger} * ${n})`;
 
-export function Searching({ q, step, leaving = false, held = false }: {
-  q?: string | undefined; step?: string | undefined; leaving?: boolean;
+export function Searching({
+  q,
+  step,
+  leaving = false,
+  held = false,
+}: {
+  q?: string | undefined;
+  step?: string | undefined;
+  leaving?: boolean;
   /** Typed on this page, so the page stays in view for the first beat: a quick answer never blacks it out. Read once. */
   held?: boolean;
 }) {
   const b = MARK_BOXES;
   const [wait] = useState(held);
   return (
-    <div role="status" aria-live="polite" aria-busy={!leaving} {...stylex.props(s.screen, wait && s.held, leaving && s.leaving)}>
+    <div
+      role="status"
+      aria-live="polite"
+      aria-busy={!leaving}
+      {...stylex.props(s.screen, wait && s.held, leaving && s.leaving)}
+    >
       <div {...stylex.props(s.inner)}>
         <svg viewBox="0 0 32 32" aria-hidden="true" {...stylex.props(s.mark)}>
           <rect {...at(b.deck)} {...stylex.props(s.part, s.fg, s.deck)} />

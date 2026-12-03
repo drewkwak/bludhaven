@@ -140,3 +140,22 @@ describe("benefits rules (city screening guide 1.47.0)", () => {
     expect(new Set(PROGRAMS.map((p) => p.id)).size).toBe(PROGRAMS.length);
   });
 });
+
+describe("one income total, as the checkup asks it", () => {
+  test("no income at all still settles the programs that count earnings", () => {
+    const c = chances({ people: [{ rel: "self", age: 40 }], totalMonthly: 0, totalIsEarned: false });
+    expect(c.cashAssistance).toBe("likely");
+    expect(c.eitc).toBe("unlikely");
+  });
+  test("income mostly not from a job is read as unearned, and the work credit stays open", () => {
+    const h: Household = { people: [{ rel: "self", age: 40 }], totalMonthly: 900, totalIsEarned: false };
+    expect(monthlyIncome(h, ["wages", "selfEmployment", "boarder"])).toBe(0);
+    expect(chances(h).eitc).toBe("maybe");
+  });
+  test("other adults at home make a Medicaid 'unlikely' a 'maybe', since only the family's income counts", () => {
+    const shared = chances({ people: [{ rel: "self", age: 30 }, { rel: "child", age: 5 }, { rel: "other", age: 30 }], totalMonthly: 4000, totalIsEarned: true });
+    expect(shared.medicaid).toBe("maybe");
+    const alone = chances({ people: [{ rel: "self", age: 30 }, { rel: "child", age: 5 }], totalMonthly: 8000, totalIsEarned: true });
+    expect(alone.medicaid).toBe("unlikely");
+  });
+});

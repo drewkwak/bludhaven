@@ -47,6 +47,7 @@ import { findingPath } from "@bludhaven/schema/finding";
 import type { BusinessIndex, KindRow } from "@bludhaven/schema/businesses";
 import type { FindingCard } from "@bludhaven/schema";
 import { Spark } from "../place/Spark";
+import { useHorizon } from "../park/store";
 import type { StackView } from "../place/stackLayer";
 import { PresentBar } from "../casefile/Present";
 import { askQuestion, slotValues } from "../../lib/ask";
@@ -129,7 +130,8 @@ type Place = NonNullable<Parsed["place"]>;
 /** An owner network's lots (/?net=): the rings are the answer, so rent stays out of the legend (QA-58). */
 // Functions, not constants: the words are read in the page's language when the legend draws.
 const NET_TEXT = () => ({ title: m.app_lots_title(), sub: m.app_lots_sub() });
-const ASP_TEXT = () => ({ title: m.app_asp_title(), sub: m.app_asp_sub() });
+// The colors' meaning follows parking's time buttons: for a later time they mean before or after it.
+const ASP_TEXT = (later: boolean) => ({ title: m.app_asp_title(), sub: later ? m.app_asp_sub_later() : m.app_asp_sub() });
 const RESTROOM_TEXT = () => ({ title: m.app_map_help(), sub: m.app_help_sub() });
 const LIVE_TEXT = () => ({ title: m.app_lens_live_cams(), sub: m.app_live_sub() });
 const SUBWAY_TEXT = () => ({ title: m.app_map_subway(), sub: m.app_subway_sub() });
@@ -158,6 +160,9 @@ export function idLevel(id: string, drawn: string): string {
   if (/^\d{5}$/.test(id)) return "zip";
   return drawn;
 }
+
+/** How long a handed-over question keeps "Searching…" up while Ask works, at most. */
+const HANDED_WAIT_MS = 6000;
 
 export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot; search: ViewSearch; nav: Nav; handoff?: boolean }) {
   // A question asked from the guide opens as the answer on its own (simple, ADR 0029). Moving the
@@ -755,7 +760,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         else setAsk({ status: "error", q, error: e instanceof Error ? e.message : m.app_ask_failed() });
       });
   }, [navUrl, search, places]);
-  const runAsk = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed", box?: BuiltIn) => {
+  const runAsk = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed", box?: BuiltIn, about = false) => {
     runAskRef.current = runAsk;
     askCtl.current?.abort();
     if (turnstile) return askModel(q, deep, turnstile, via, search, false, builtInsRef.current?.q === q ? builtInsRef.current.list : []);
@@ -789,7 +794,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     // (lib/askLocal, loaded on the first question). Anything else goes to the models.
     // A question about the page it was typed on reads that place as the one on screen.
     const lot = here?.ref.startsWith("bbl:") ? here.ref.slice(4) : undefined;
-    const ctx = here && aboutPage(q, here, places) ? { ...from, sel: [here.ref], focus: undefined } : from;
+    const ctx = here && (about || aboutPage(q, here, places)) ? { ...from, sel: [here.ref], focus: undefined } : from;
     const ctl = (askCtl.current = new AbortController());
     askFor.current = q;
     const onStep = (text: string) => { if (!ctl.signal.aborted) setAsk({ status: "asking", q, deep, steps: [text] }); };
@@ -825,13 +830,16 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         // building?") is a question back, not an answer, so it shows at once.
         const need = r?.kind === "query" && r.query.measures.some((x) => "dataset" in x && x.dataset === "ask");
         if (askFlags.pick && !need) {
-          const [{ describeQuery, describeHref, offered, queryOverTime }, { answerFits, timeAsked }, { parseQuestion }] = await Promise.all([import("../../lib/askFits"), import("../../lib/askFit"), import("../../lib/parse")]);
+          const [{ describeQuery, describeHref, offered, overTimeOf, queryOverTime }, { answerFits, timeAsked }, { parseQuestion }] = await Promise.all([import("../../lib/askFits"), import("../../lib/askFit"), import("../../lib/parse")]);
           if (ctl.signal.aborted) return;
+          // "Which year …" found a ranking of places: offered as the same counts year by year instead.
+          const yearly = r?.kind === "query" && timeAsked(q) ? overTimeOf(r.query) : undefined;
+          const loc = yearly ? { kind: "query" as const, query: yearly } : r;
           const read = places ? parseQuestion(q, places).patch.layers?.find((l) => l !== "boro" && l !== "rent") : undefined;
           const name = (e: { kind: string; id: string }) => (e.kind === "nta" ? places?.nta[e.id]?.[0] : undefined);
           const list: BuiltIn[] = offered(q, [
-            ...(r && !(r.kind === "href" && box?.words === describeHref(r.href))
-              ? [{ words: r.kind === "query" ? describeQuery(r.query, name) : describeHref(r.href), ok: r.kind === "query" ? answerFits(q, r.query, read) : !timeAsked(q), overTime: r.kind === "query" && queryOverTime(r.query), show: () => void showLocal(r) }]
+            ...(loc && !(loc.kind === "href" && box?.words === describeHref(loc.href))
+              ? [{ words: loc.kind === "query" ? describeQuery(loc.query, name) : describeHref(loc.href), ok: loc.kind === "query" ? answerFits(q, loc.query, read) : !timeAsked(q), overTime: loc.kind === "query" && queryOverTime(loc.query), show: () => void showLocal(loc, askCtl.current?.signal) }]
               : []),
             ...(box ? [box] : []),
           ]);
@@ -847,14 +855,16 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         await showLocal(r);
       });
     // Answered here with no model: it still goes in the question log (ADR 0017).
-    async function showLocal(r: { kind: "query"; query: Query } | { kind: "href"; href: string }) {
+    // `signal`: the request it answers. A built-in answer Ask picked is shown from Ask's own request,
+    // which replaced this one (askModel aborts the controller before it), so it is checked against that.
+    async function showLocal(r: { kind: "query"; query: Query } | { kind: "href"; href: string }, signal: AbortSignal = ctl.signal) {
       trackQuestion("parse", q);
       askFor.current = undefined;
       setAsk(null);
       // The map shows what the panel answers: its places selected, its one dataset drawn.
       if (r.kind === "query") {
         const { viewOfQuery } = await qv;
-        if (ctl.signal.aborted) return;
+        if (signal.aborted) return;
         navUrl({ ...viewOfQuery(r.query, boot.root.datasets), query: r.query, q }, { push: false, fresh: true });
       } else pageLoad(keepSimple ? withSimple(r.href) : r.href, handed0);
     }
@@ -980,6 +990,13 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   const [around, setAround] = useState<AroundAt | null>(null);
   useEffect(() => { if (building && search.q !== (building.q ?? building.label)) setBuilding(null); }, [search.q]);
   const [sheetFull, setSheetFull] = useState(false);
+  const horizon = useHorizon();
+  // A panel that moves the map to a spot (parking's Find, Free help's places) lowers a phone's sheet
+  // and closes its keyboard, so the spot it went to is in view (QA-372).
+  const lowerSheet = () => {
+    setSheetFull(false);
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  };
   // On a phone the key under the map starts short (title, words, ramp) so the map gets the screen.
   const [keyOpen, setKeyOpen] = useState(false);
   // An answer about one building is read, not looked at: on a phone the sheet opens on it, so the
@@ -1111,6 +1128,22 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   const sharedAt = useRef(serial.z && !ownEntry() ? serial.z : undefined);
   // Panning it keeps the workspace; "New question" (a bare "/") goes back to the guide.
   if (!serial.z) sharedAt.current = undefined;
+  // A handed-over question that went to Ask keeps "Searching…" up until Ask has answered: on screen
+  // (a panel, a card, a note) or by opening a page. Lifting it as soon as the question was sent
+  // flashed the home page and the map before a building's answer opened its page again.
+  const askingHanded = useRef(false);
+  const ranHanded = useCallback(() => {
+    if (!askFor.current) return doneWaiting();
+    askingHanded.current = true;
+    // A written answer streams for a while: its card shows rather than "Searching…" all along.
+    setTimeout(doneWaiting, HANDED_WAIT_MS);
+  }, [doneWaiting]);
+  useEffect(() => {
+    if (!waiting || !askingHanded.current) return;
+    if (askFor.current && ask?.status !== "done" && ask?.status !== "error" && ask?.status !== "checking") return;
+    askingHanded.current = false;
+    doneWaiting();
+  }, [waiting, ask, search, doneWaiting]);
   const guide = !waiting && !ask && !sharedAt.current && Object.keys(serial).every((k) => k === "z" || k === "pitch" || k === "bearing");
   // A search handed over from a report opens the way a question from the guide does (ADR 0029),
   // as it did when the guide showed behind it; "Searching…" now covers the page instead.
@@ -1134,8 +1167,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       <div {...stylex.props(guide ? s.gone : s.contents)}>
       {/* The first stop for a keyboard: past the command line and the map, straight to the numbers. */}
       <a href="#dossier" {...stylex.props(s.skip)}>{m.app_skip()}</a>
-      <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} simple={simple} pending={sent} onAsk={(q, deep, box) => { sent.toAsk(); runAsk(q, deep, undefined, "typed", box); }} asking={ask?.status === "asking"} ev={evFrame}
-        {...(here ? { here } : {})} {...(handed ? { run: handed, onRan: doneWaiting } : {})} {...(paint?.kind === "areas" ? { drawn: paint.title } : {})}
+      <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} simple={simple} pending={sent} onAsk={(q, deep, box, about) => { sent.toAsk(); runAsk(q, deep, undefined, "typed", box, about); }} asking={ask?.status === "asking"} ev={evFrame}
+        {...(here ? { here } : {})} {...(handed ? { run: handed, onRan: ranHanded } : {})} {...(paint?.kind === "areas" ? { drawn: paint.title } : {})}
         onPlace={(p: Place, question?: Partial<ViewSearch>) => {
           if (p.kind === "address") return landAddress(p, question?.q);
           if (p.kind === "tract") return select(p.id, "search", false, question ?? {});
@@ -1158,7 +1191,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       {around ? <Suspense fallback={null}><AroundMenu at={around} boot={boot} places={places} nav={nav} search={search} onClose={() => setAround(null)} /></Suspense> : null}
       {legendOff ? null : <section {...stylex.props(s.lanes, !keyOpen && s.lanesFold, noLanes && s.lanesOne, restroomsOnly && s.lanesPhoneOff)} aria-label={m.app_legend_label()}>
         <Legend fold={!keyOpen} r={r} fr={fr} search={search} nav={nav} rent={rent} keys={several && stack ? [] : keys} eventFrame={several && stack ? undefined : evFrame}
-          neutral={neutralView || camOnly || liveOnly || aspOnly || restroomsOnly || subwayOnly || !!(several && stack) || !!evPending} neutralText={several && stack ? { title: m.app_stack_title({ n: String(stack.measures.length) }), sub: m.app_stack_sub({ span: stack.span }) } : evPending ? { title: evPending, sub: m.app_loading_counts() } : camOnly ? CAM_TEXT() : aspOnly ? ASP_TEXT() : restroomsOnly ? RESTROOM_TEXT() : liveOnly ? LIVE_TEXT() : subwayOnly ? SUBWAY_TEXT() : netView ? NET_TEXT() : undefined} paint={several && stack ? undefined : paint} encoding={encoding} simple={simple}
+          neutral={neutralView || camOnly || liveOnly || aspOnly || restroomsOnly || subwayOnly || !!(several && stack) || !!evPending} neutralText={several && stack ? { title: m.app_stack_title({ n: String(stack.measures.length) }), sub: m.app_stack_sub({ span: stack.span }) } : evPending ? { title: evPending, sub: m.app_loading_counts() } : camOnly ? CAM_TEXT() : aspOnly ? ASP_TEXT(horizon !== "now") : restroomsOnly ? RESTROOM_TEXT() : liveOnly ? LIVE_TEXT() : subwayOnly ? SUBWAY_TEXT() : netView ? NET_TEXT() : undefined} paint={several && stack ? undefined : paint} encoding={encoding} simple={simple}
           stack={several && stack ? stack.measures : undefined}
           corner={<button type="button" aria-expanded={keyOpen} onClick={() => setKeyOpen(!keyOpen)} {...stylex.props(s.keyBtn)}>{keyOpen ? m.app_key_less() : m.app_key_more()}</button>} />
         {noLanes ? null : <div {...stylex.props(s.lanesWrap, !keyOpen && s.lanesWrapFold)}><Lanes r={r} rent={rent} search={search} nav={nav} clock={evFrame && primaryDs ? { years: evFrame.fullYears.length ? evFrame.fullYears : evFrame.years, year: evFrame.year, label: (y) => (y === evFrame.year ? evFrame.period : String(y)) } : undefined} maxEvents={keys.length ? 1 : 3} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
@@ -1240,13 +1273,13 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         {aspOnly && !search.query && !sel ? (
           // Street cleaning asked about alone: the panel finds the spot and lists the curbs around it.
           <Suspense fallback={null}>
-            <ParkPanel boot={boot} q={search.q} at={search.z && search.z.zoom >= 15 ? [search.z.lon, search.z.lat] : undefined} onGo={(lon, lat) => stage.current?.fly([lon, lat], 17.5, "place")} />
+            <ParkPanel boot={boot} q={search.q} at={search.z && search.z.zoom >= 15 ? [search.z.lon, search.z.lat] : undefined} onGo={(lon, lat) => { lowerSheet(); stage.current?.fly([lon, lat], 17.5, "place"); }} />
           </Suspense>
         ) : null}
         {restroomsOnly && !search.query && !sel ? (
           // Free help asked about alone: the nearest places, not the rent under them.
           <Suspense fallback={null}>
-            <HelpList boot={boot} view={search.z} onGo={(lon, lat) => stage.current?.fly([lon, lat], 16.5, "place")} onFit={(b) => stage.current?.fitBox(b)} />
+            <HelpList boot={boot} view={search.z} onGo={(lon, lat) => { lowerSheet(); stage.current?.fly([lon, lat], 16.5, "place"); }} onFit={(b) => stage.current?.fitBox(b)} />
           </Suspense>
         ) : null}
         {liveOnly && !search.query && !sel ? (

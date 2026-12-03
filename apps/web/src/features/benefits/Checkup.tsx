@@ -589,7 +589,8 @@ function People({ h, onDone, onSkip }: { h: Household; onDone: (h: Household) =>
       <div {...stylex.props(s.addRow)}>
         {REL_ADD.map(([rel, label]) => (
           <button key={rel} type="button" onClick={() => setPeople([...people, { rel, text: "" }])} {...stylex.props(s.option, s.add)}>
-            + {label()}
+            <span aria-hidden>+</span>
+            {label()}
           </button>
         ))}
       </div>
@@ -647,8 +648,13 @@ const s = stylex.create({
     backgroundColor: color.raise, color: color.fg, fontSize: t.lg, textAlign: "left",
     transform: { default: null, ":active": "scale(0.99)" },
   },
-  addRow: { display: "grid", gridTemplateColumns: { default: "repeat(3, minmax(0, 1fr))", [media.phone]: "minmax(0, 1fr)" }, gap: space.s2, marginTop: space.s3 },
-  add: { fontSize: t.md, minHeight: layout.touch, justifyContent: { default: "center", [media.phone]: "flex-start" }, backgroundColor: "transparent", color: color.fg2 },
+  // Each button is as wide as its label and the row wraps, so a long label ("Spouse or partner",
+  // "Esposo/a o pareja") never breaks inside its box; on a phone they stack full width.
+  addRow: { display: "flex", flexWrap: "wrap", flexDirection: { default: "row", [media.phone]: "column" }, gap: space.s2, marginTop: space.s3 },
+  add: {
+    fontSize: t.md, minHeight: layout.touch, width: { default: "auto", [media.phone]: "100%" }, flex: { default: "1 1 auto", [media.phone]: "none" },
+    justifyContent: { default: "center", [media.phone]: "flex-start" }, whiteSpace: "nowrap", gap: space.s2, backgroundColor: "transparent", color: color.fg2,
+  },
   key: {
     display: { default: "grid", [media.phone]: "none" }, placeItems: "center", width: "20px", height: "20px", flex: "none",
     borderWidth: shape.border, borderStyle: "solid", borderColor: color.rule2, color: color.fg3, fontSize: t.xs, fontFamily: t.family,

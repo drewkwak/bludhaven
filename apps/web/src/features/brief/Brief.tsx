@@ -11,6 +11,7 @@ import { findingPath } from "@bludhaven/schema/finding";
 import { Spark } from "../place/Spark";
 import type { Nav } from "../shell/Workspace";
 import { localHref } from "../../lib/i18n";
+import { FILL_EVENT } from "../../lib/searchNote";
 import { m } from "../../paraglide/messages.js";
 
 /** The command line runs these as if typed (features/search/CommandLine listens for RUN_EVENT). */
@@ -49,7 +50,7 @@ function Intro({ datasets, help, alone = false }: { datasets: number; help: bool
       <ul {...stylex.props(s.list)}>
         {(help ? [...TRY, TRY_HELP] : TRY).map(({ q, label, what }) => (
           <li key={q} {...stylex.props(s.tryRow)}>
-            <button type="button" onClick={() => dispatchEvent(new CustomEvent(RUN_EVENT, { detail: q }))} {...stylex.props(s.q, s.tryQ)}>{label()}</button>
+            <button type="button" onClick={() => dispatchEvent(new CustomEvent(FILL_EVENT, { detail: q }))} {...stylex.props(s.q, s.tryQ)}>{label()}</button>
             <span {...stylex.props(s.why, s.tryWhat)}>{what()}</span>
           </li>
         ))}

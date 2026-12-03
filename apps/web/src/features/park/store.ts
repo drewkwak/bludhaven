@@ -2,6 +2,7 @@
 // and card (Curbs) and the panel (ParkPanel): the curbs loaded for the view and the one picked.
 import { useSyncExternalStore } from "react";
 import type { AspSide } from "@bludhaven/schema/asp";
+import type { Horizon } from "../../lib/curbs";
 
 export interface CurbView {
   sides: AspSide[];
@@ -10,9 +11,11 @@ export interface CurbView {
   far: boolean;
   /** Curbs are being read for the view. */
   loading: boolean;
+  /** The curbs are colored for a car left until then. */
+  horizon: Horizon;
 }
 
-let state: CurbView = { sides: [], picked: null, far: true, loading: false };
+let state: CurbView = { sides: [], picked: null, far: true, loading: false, horizon: "now" };
 const subs = new Set<() => void>();
 
 export function setCurbView(p: Partial<CurbView>) {
@@ -20,6 +23,7 @@ export function setCurbView(p: Partial<CurbView>) {
   for (const f of subs) f();
 }
 export const pickCurb = (picked: AspSide | null) => setCurbView({ picked });
+export const setHorizon = (horizon: Horizon) => setCurbView({ horizon });
 
 export function useCurbView(): CurbView {
   return useSyncExternalStore(
@@ -29,6 +33,18 @@ export function useCurbView(): CurbView {
     },
     () => state,
     () => state,
+  );
+}
+
+/** Only the time the curbs are colored for: re-renders when that changes, not as curbs load. */
+export function useHorizon(): Horizon {
+  return useSyncExternalStore(
+    (f) => {
+      subs.add(f);
+      return () => subs.delete(f);
+    },
+    () => state.horizon,
+    () => state.horizon,
   );
 }
 

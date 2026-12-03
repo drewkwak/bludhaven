@@ -1,0 +1,13 @@
+{
+  "reason": "Compare two neighborhoods: the place page (shared by neighborhood, tract and ZIP pages) and the map panel get a 'Compare with another neighborhood' box, and the search box completes the place after 'vs'. Under 1 KB of first-view JS. On the map, the panel's compare box and the search completion add a few hundred bytes to the first view.",
+  "routes": {
+    "/t/$geoid": {
+      "js": 1,
+      "total": 1
+    },
+    "/": {
+      "js": 1,
+      "total": 1
+    }
+  }
+}

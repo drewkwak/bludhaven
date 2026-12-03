@@ -30,8 +30,20 @@ export function normalize(text: string): string {
     .trim();
 }
 
-/** The search in the reader's words. */
+/**
+ * The search in the reader's words. Each clause is read on its own and the ", " between them kept:
+ * a follow-up is the last question, ", ", then its turn ("ratas en Bushwick, en 2019"), and the next
+ * turn replaces the one after the last comma, read again or not.
+ */
 export function readIn(text: string, book: Phrasebook): string {
+  return text
+    .split(/\s*,\s+/)
+    .map((part) => readClause(part, book))
+    .filter(Boolean)
+    .join(", ");
+}
+
+function readClause(text: string, book: Phrasebook): string {
   let s = ` ${normalize(text)} `;
   for (const [re, to] of book.rules) {
     // Twice, so two matches sharing a space ("de la") are both rewritten.
