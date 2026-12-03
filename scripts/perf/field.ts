@@ -13,6 +13,8 @@ if (!process.argv[2] || !account || !token) {
   process.exit(2);
 }
 
+import { syncIssue } from "./issue";
+
 // Good / poor thresholds (web.dev). CLS is stored in thousandths.
 const GOOD: Record<string, [number, number]> = { LCP: [2500, 4000], INP: [200, 500], CLS: [100, 250], FCP: [1800, 3000], TTFB: [800, 1800] };
 const sql = `SELECT blob2 AS route, blob3 AS device, blob1 AS metric, quantileExactWeighted(0.75)(double1, _sample_interval) AS p75,
@@ -75,7 +77,25 @@ const shifts = jumps.length
     ...jumps.map((d) => `| \`${d.route}\` | ${d.at ? `\`${d.at}\`` : "–"} | ${d.device} | \`${d.target}\` | ${Math.round(Number(d.n))} | ${(Number(d.p75) / 1000).toFixed(2)} |`)].join("\n")
   : "";
 console.log(rows.size ? table + ttfb + slow + shifts : `field: no beacons in ${dataset} yet`);
-const summary = process.env.GITHUB_STEP_SUMMARY;
-if (summary && rows.size) await Bun.write(summary, `${await Bun.file(summary).text().catch(() => "")}\n### Core Web Vitals from real visits\n\n${table}${ttfb}${slow}${shifts}\n`);
+// Real visits that miss "good" on a metric Google ranks by (LCP, INP, CLS), on a route and device
+// with enough views to trust its p75: one open issue lists them, edited while any remain (an edit
+// notifies no one) and closed when none do. Never fails the run: these are other people's phones.
+const FIELD_TITLE = "Real visits miss good Core Web Vitals";
+const MIN_VIEWS = 20;
+const misses = [...rows].flatMap(([k, m]) =>
+  (["LCP", "INP", "CLS"] as const).flatMap((x) => {
+    const v = m[x];
+    return v && v.n >= MIN_VIEWS && v.p75 > GOOD[x]![0] ? [`| \`${k.split(" | ")[0]}\` | ${k.split(" | ")[1]} | ${x} | ${cell(x, v)} | ${Math.round(v.n)} |`] : [];
+  }),
+);
+if (process.env.FIELD_ISSUE === "1") {
+  const body = misses.length
+    ? [`Routes whose 75th percentile over the last ${days} days misses "good" (at least ${MIN_VIEWS} views):`, "", "| Route | Device | Metric | p75 | Views |", "|---|---|---|---|---|", ...misses, "", "The full tables, with what was tapped and what moved, are in the run's summary."].join("\n")
+    : "";
+  await syncIssue(misses.length ? "over" : "ok", body, process.env, FIELD_TITLE);
+}
 
-export {};
+const summary = process.env.GITHUB_STEP_SUMMARY;
+if (summary && rows.size) await Bun.write(summary, `${await Bun.file(summary).text().catch(() => "")}\n### Core Web Vitals from real visits (${process.argv[2]})\n\n${table}${ttfb}${slow}${shifts}\n`);
+
+
