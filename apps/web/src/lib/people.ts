@@ -81,7 +81,7 @@ export function mixLine(
 }
 
 /** "Who lives here", "ethnic makeup": a question the People here block answers, with no map of its own. */
-export const PEOPLE_RE = /\b(who lives|who live|ethnic\w*|ethnicity|race|races|racial|demographic\w*|diversity|hispanic|latino|latinx|people here|who are the people|(?:black|white|asian|african american) (?:people|residents|population|americans|families|households)|(?:percent|percentage|share|proportion) of (?:black|white|asian|african american)\b)\b/i;
+export const PEOPLE_RE = /\b(who (?:\w+ ){0,2}lives?|ethnic\w*|ethnicity|race|races|racial|demographic\w*|diversity|hispanic|latino|latinx|people here|who are the people|(?:black|white|asian|african american) (?:people|residents|population|americans|families|households)|(?:percent|percentage|share|proportion) of (?:black|white|asian|african american)\b)\b/i;
 
 /**
  * A question the census block answers: who lives there, or how many people, households, renters,

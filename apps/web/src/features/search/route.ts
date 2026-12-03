@@ -35,6 +35,7 @@ import { parkHref, parkingQuestion } from "../../lib/parkAsk";
 import { restroomHref } from "../../lib/restroomAsk";
 import { helpAlone, helpHref, helpKindsOf, nearMe } from "../../lib/helpAsk";
 import { studyHref } from "../studies/cards";
+import { benefitsAsked } from "../../lib/benefits/asked";
 import { studyAsked } from "../studies/asked";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import { m } from "../../paraglide/messages.js";
@@ -98,6 +99,13 @@ export interface RouteEnv {
   active: number;
   /** ⌘↵: straight to Ask. */
   forceAsk?: boolean;
+  /** Ask's analysis recipes run here (ADR 0039). */
+  recipes?: boolean;
+  /**
+   * The map's own reading of a question that goes to Ask (ADR 0040): the shapes Ask answers first
+   * are skipped, so the map view the words describe comes back, to offer Ask as one more built-in answer.
+   */
+  mapReading?: boolean;
   /** A line under the box while a slow step runs ("Finding the address…"). */
   progress?: (note: string) => void;
   /** The reader's position, for "near me". */
@@ -194,6 +202,9 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
   // "Food pantry near me", "soup kitchen in Bushwick", "bathroom near Union Square": the Help layer
   // filtered to what was asked, at the place named, at the reader for "near me", or where the map is.
   // "Help", "I need help": the Help layer with every kind on (an empty list is all of them).
+  // "What benefits do I qualify for", "am I eligible for SNAP": the benefits checkup. Where the help
+  // is ("SNAP office near me") stays with the Help layer below.
+  if (benefitsAsked(text)) return { rule: "benefits", do: "page", track: { kind: "parse", text }, href: "/benefits" };
   const helpKinds = helpKindsOf(text);
   const anyHelp = !helpKinds.length && helpAlone(text);
   const helpOn = !!boot.root.datasets.help;
@@ -590,7 +601,11 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
   // Agent" licenses), so it goes on to Ask's owner answer (QA-210).
   // A question a local answer claims ("worst landlords in the Bronx") is that answer, never a kind
   // of business whose name shares a word ("Landlord or Real Estate Agent" licenses).
-  const first = (await import("../../lib/questions")).asksFirst(text, p, boot.root.datasets);
+  const questions = await import("../../lib/questions");
+  // Where Ask's analysis recipes run, a question asking for a finding (a trend, a link between two
+  // things, what buildings with a problem are like) goes to them before any map (ADR 0039).
+  if (env.recipes && !env.mapReading && questions.findingAsked(text)) return { rule: "finding", do: "ask", text: text.trim() };
+  const first = !env.mapReading && questions.asksFirst(text, p, boot.root.datasets);
   if (!first && !p.understood && !p.compare && boot.root.datasets.businesses && !/^\s*(who|whose)\b/i.test(text)) {
     const kind = await (async () => {
       const f = (await bizFiles.manifest())?.files;

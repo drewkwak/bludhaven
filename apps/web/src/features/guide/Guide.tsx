@@ -22,8 +22,14 @@ import { m } from "../../paraglide/messages.js";
 import { exampleLabel, exampleOf, type Goal } from "./goals";
 import { NOTE_EVENT, NOTE_INLINE } from "../../lib/searchNote";
 import { localHref } from "../../lib/i18n";
+import { Working } from "../shell/Searching";
+import { warmSearch } from "../../lib/warmSearch";
 
-export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () => void; datasets: number; updated?: string; goals: Goal[] }) {
+export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
+  onExplore: () => void; datasets: number; updated?: string; goals: Goal[];
+  /** A search sent from the box is on its way: the button says so on the keypress itself. */
+  busy?: boolean;
+}) {
   const [text, setText] = useState("");
   // Enter on an empty box asks for something to type (QA-107).
   const [nudge, setNudge] = useState(false);
@@ -98,6 +104,7 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
               // The command line shows its address suggestions under this box (QA-149).
               dispatchEvent(new CustomEvent("bh-type", { detail: e.target.value }));
             }}
+            onFocus={warmSearch}
             onBlur={() => setTimeout(() => dispatchEvent(new CustomEvent("bh-type", { detail: "" })), 150)}
             aria-invalid={nudge || undefined}
             aria-describedby={nudge ? `${id}-nudge` : undefined}
@@ -115,13 +122,28 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
               <NoteText note={said} />
             </p>
           ) : null}
-          <button type="submit" {...stylex.props(s.go)}>
-            {m.side_guide_go()}{" "}
+          <button type="submit" aria-busy={busy || undefined} {...stylex.props(s.go)}>
+            {busy ? m.app_searching() : <>{m.side_guide_go()}{" "}
             <span aria-hidden="true" {...stylex.props(s.key)}>
               ↵
-            </span>
+            </span></>}
+            {busy ? <Working /> : null}
           </button>
         </form>
+
+        {/* Benefits checkup: a door of its own, not an example question, since it is a different job
+            (what help a household can get) and answers stay on the page. */}
+        <a href={localHref("/benefits")} {...stylex.props(s.door)}>
+          <span {...stylex.props(s.doorHead)}>
+            <span {...stylex.props(s.label)}>{m.side_guide_benefits_k()}</span>
+            <span {...stylex.props(s.doorGo)}>
+              {m.side_guide_benefits_go()}
+              <span aria-hidden="true">&nbsp;›</span>
+            </span>
+          </span>
+          <span {...stylex.props(s.doorTitle)}>{m.side_guide_benefits()}</span>
+          <span {...stylex.props(s.doorSub)}>{m.side_guide_benefits_sub()}</span>
+        </a>
 
         {/* Hidden while typing: the address choices drop down here (QA-165a). */}
         {recent.length && !text.trim() ? (
@@ -424,6 +446,8 @@ const s = stylex.create({
     gap: space.s2,
   },
   go: {
+    position: "relative",
+    overflow: "hidden",
     font: "inherit",
     fontSize: t.md,
     fontWeight: t.w600,
@@ -443,6 +467,25 @@ const s = stylex.create({
     transitionDuration: motion.press,
   },
   key: { fontSize: t.sm, opacity: 0.6 },
+  door: {
+    display: "grid",
+    gap: space.s1,
+    paddingBlock: space.s3,
+    paddingInline: space.s4,
+    color: "inherit",
+    textDecoration: "none",
+    backgroundColor: { default: color.raise, ":hover": color.void },
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: { default: color.rule2, ":hover": color.fg3 },
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+    transitionProperty: "background-color, border-color",
+    transitionDuration: motion.press,
+  },
+  doorHead: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.s3 },
+  doorGo: { fontSize: t.sm, fontWeight: t.w600, color: color.fg, whiteSpace: "nowrap" },
+  doorTitle: { fontSize: t.lg, fontWeight: t.w500, color: color.fg, lineHeight: t.lhTight },
+  doorSub: { fontSize: t.sm, color: color.fg2, lineHeight: t.lh },
   meta: {
     margin: 0,
     marginTop: "auto",

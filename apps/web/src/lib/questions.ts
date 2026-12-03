@@ -28,6 +28,26 @@ export const hotspotAsked = (q: string) => /\b(hot ?spots?|most|highest|worst|to
 export const responseAsked = (q: string) => /\b(311|complaints?|requests?)\b/i.test(q) && /\b(unanswered|ignored|longest|slowest|fastest|response time|to close|closed|wait)/i.test(q) && !/\b(this|my|our)\b/i.test(q);
 
 /**
+ * A finding about buildings rather than a place to show: how old the buildings with the most heat
+ * complaints are, whether buildings with one problem have more of another. Ask's analysis recipes
+ * work these out from every building (ADR 0039); a map of one measure can't answer them.
+ */
+export const buildingFinding = (q: string) =>
+  /\b(buildings|edificios)\b/i.test(q) &&
+  /\b(average|typical|median|how old|older|newer|ages?|year built|built|more|fewer|less|too|likely|tend to|correlat\w*|link(?:ed)?|relationship|related|also|promedio|edad|viejos?|antiguos?|construid[oa]s?|también|relación|más|menos)\b/i.test(q);
+
+/**
+ * A question that asks for a finding rather than a view: what buildings with a problem are like,
+ * whether two things go together, whether something is rising or falling, how a place compares
+ * per home. Where Ask's analysis recipes run (ADR 0039), these go to them before any built-in
+ * answer, which would show one measure's map or yearly counts instead of the comparison asked for.
+ */
+export const findingAsked = (q: string) =>
+  buildingFinding(q) ||
+  trendQuestion(q) ||
+  /\b(more likely|less likely|tend to|correlat\w*|link(?:ed)? (?:to|between|with)|relationship|related to|go together|per (?:home|household|apartment|unit)|compared? (?:to|with) the (?:city|rest)|than the (?:city|rest)|vs\.? the city|empeor\w*|mejor\w*|subiendo|bajando|aumentando|disminuyendo|relación|por vivienda|que la ciudad)\b/i.test(q);
+
+/**
  * Whether a typed question goes to Ask instead of opening a map: shapes the map can't show (a year
  * to date, a trend in one place, a list of named restaurants, a rank over several measures).
  */

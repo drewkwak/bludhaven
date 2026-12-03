@@ -75,6 +75,9 @@ export const CASES_ES: Case[] = [
   // Kinds of place and help.
   kind("restaurantes en Astoria", "dots|kind|area|rank", "restaurant", "astoria"),
   kind("restaurantes limpios en Harlem", "dots|kind|area|rank", "restaurant", "harlem"),
+  special("¿Para qué beneficios califico?", "page", "benefits"),
+  special("¿Califico para cupones de comida?", "page", "benefits"),
+  special("¿Cómo solicito Medicaid?", "page", "benefits"),
   help("despensas de comida en el Bronx", "help", "food", "the bronx"),
   help("refugios en Brooklyn", "help", "shelter", "brooklyn"),
   help("ayuda legal gratis en Harlem", "help", "legal", "harlem"),

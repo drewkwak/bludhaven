@@ -94,7 +94,8 @@ test("while a dataset's counts load, the panel and key wait for it instead of sh
   await expect(panel).not.toContainText(/Rent in Astoria|median gross rent/i);
   await expect(legend).not.toContainText(/median rent|rent change/i);
   // Then the answer arrives, and the wait is over.
-  await expect(legend).not.toContainText("Loading the counts", { timeout: 15_000 });
+  // The 2.5-second hold, then the counts drawn on a map rendered in software on a busy CI runner.
+  await expect(legend).not.toContainText("Loading the counts", { timeout: 30_000 });
   expect(held).toBeGreaterThan(0);
 });
 

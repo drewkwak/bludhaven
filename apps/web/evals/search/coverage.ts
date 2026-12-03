@@ -29,6 +29,7 @@ export const COVERAGE: Record<string, Coverage> = {
   facilityplaces: {
     searches: ["senior centers in the bronx", "police precincts in the bronx", "firehouses in brooklyn"],
   },
+  floodmap: { searches: ["is 350 5th ave in a flood zone", "flood map for 1 stuyvesant oval"] },
   grades: { searches: ["restaurants with the best grades in the east village"] },
   help: { searches: ["food pantry near me", "free clinic in harlem", "free wifi in queens"] },
   hpd: { searches: ["hpd violations in crown heights"] },
@@ -56,6 +57,7 @@ export const COVERAGE: Record<string, Coverage> = {
   trees: { searches: ["trees in park slope"] },
   violence: { searches: ["murders in east new york"] },
   // Read by other sets or by the app's own plumbing, never asked for by name.
+  askfacts: { internal: "tables Ask's analysis recipes read, built from sets listed here; graded by evals/ask/recipes.ts" },
   binbbl: { internal: "BIN to lot lookup for address search" },
   footprints: { internal: "building shapes for the 3D view" },
   geo: { internal: "place shapes and names every search reads" },

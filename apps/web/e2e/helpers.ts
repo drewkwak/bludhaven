@@ -69,24 +69,22 @@ export async function open(page: Page, path: string) {
  * first and starts the map on intent (or when the page is quiet), so this points at the map. */
 export async function mapReady(page: Page) {
   const stage = page.getByRole("application", { name: /^Map of New York City/ });
-  const said: string[] = [];
-  const log = (m: { type(): string; text(): string }) => {
-    if (m.type() === "error" || m.type() === "warning") said.push(`${m.type()}: ${m.text()}`);
-  };
-  const threw = (e: Error) => said.push(`pageerror: ${e.message}`);
-  page.on("console", log);
-  page.on("pageerror", threw);
   await stage.hover();
-  // A map that never starts says why in the failure: the page's errors and warnings meanwhile.
-  await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible().catch((e: Error) => {
-    throw new Error(`${e.message}\nPage said:\n${said.join("\n") || "(nothing)"}`);
-  });
-  page.off("console", log);
-  page.off("pageerror", threw);
+  // MapLibre builds its canvas and first frame in one long task. On a CI runner drawing WebGL in
+  // software beside a second browser, that task has outlasted the 15-second default (the canvas was
+  // there in the trace's final snapshot, the page blocked until then), so the map gets 30 seconds.
+  await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible({ timeout: 30_000 });
   await quiet(page);
 }
 
 export const commandLine = (page: Page) => page.getByRole("combobox", { name: "Ask about any place or dataset" });
+
+/** The Answer card opens once the search has read the question and handed it to Ask. That reading
+ * loads parts of the app on first use, and on a busy CI runner (software WebGL drawing the map on
+ * the same cores) it has taken over 15 seconds; the card did open, just late. */
+export async function answerOpens(page: Page) {
+  await expect(page.getByRole("region", { name: "Answer" })).toBeVisible({ timeout: 30_000 });
+}
 
 /** Masks for text that changes from run to run (the times casefile steps were taken). */
 export const volatile = (page: Page) => [page.getByRole("navigation", { name: "Layers" })];

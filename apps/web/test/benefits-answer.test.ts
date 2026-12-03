@@ -46,6 +46,11 @@ describe("typed numbers", () => {
     expect(readAmount("abc")).toBeUndefined();
   });
 
+  test("cents round to whole dollars, and a garbled number is unanswered", () => {
+    expect(readAmount("$1,249.60")).toBe(1250);
+    expect(readAmount("1.2.3")).toBeUndefined();
+  });
+
   test("ages stay between 0 and 120", () => {
     expect(readAge("0")).toBe(0);
     expect(readAge("72")).toBe(72);
@@ -86,4 +91,11 @@ test("apply links point only at the city's benefits site", () => {
     expect(ids.has(id as never)).toBe(true);
     expect(url).toMatch(/^https:\/\/access\.nyc\.gov\/programs\/[a-z0-9-]+\/$/);
   }
+});
+
+test("the earned income credit's limit is sized by children, and says so", () => {
+  const h: Household = { ...family, totalMonthly: 3100, totalIsEarned: true };
+  const eitc = screen(h).find((r) => r.program.id === "eitc")!;
+  expect(eitc.chance).toBe("likely");
+  expect(eitc.why[0]).toMatchObject({ k: "under", of: "kids", size: 2 });
 });

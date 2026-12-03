@@ -1,0 +1,10 @@
+{
+  "reason": "Links between pages open in place (lib/instantLinks.ts) and a progress line shows a pending route change (features/shell/NavLine.tsx): about 0.6 KB gzip in the root bundle, on every route. CI measured / at 325.4 against 324.8; a click on a page link no longer reloads the document, so each later page costs far less than this.",
+  "routes": {
+    "/": { "js": 1, "total": 1 },
+    "/t/$geoid": { "js": 1, "total": 1 },
+    "/b/$bbl": { "js": 1, "total": 1 },
+    "/catalog": { "js": 1, "total": 1 },
+    "/compare": { "js": 1, "total": 1 }
+  }
+}

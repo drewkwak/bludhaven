@@ -47,6 +47,8 @@ const commands: Record<string, () => Promise<unknown>> = {
   "sets:help": async () => (await import("./sets/help")).buildHelp({ foodJson: args.includes("--food-json") ? args[args.indexOf("--food-json") + 1] : undefined }),
   "sets:facilityplaces": async () => (await import("./sets/facilities")).buildFacilities(),
   "sets:restrooms": async () => (await import("./sets/restrooms")).buildRestrooms({ json: args.includes("--json") ? args[args.indexOf("--json") + 1] : undefined, asOf: args.includes("--as-of") ? args[args.indexOf("--as-of") + 1] : undefined }),
+  "sets:floodmap": async () => (await import("./sets/floodmap")).buildFloodMap({ accept: args.includes("--accept") }),
+  "sets:askfacts": async () => (await import("./sets/askfacts")).buildAskFacts(),
   "sets:asp": async () => (await import("./sets/asp")).buildAsp({ accept: args.includes("--accept"), csv: args.includes("--csv") ? args[args.indexOf("--csv") + 1] : undefined }),
   "sets:lotsun": async () => // Exits once published, so nothing left over can hold the process open.
     (await import("./sets/lotsun")).buildLotSun({ force: args.includes("--force"), limit: Number(args.find((a) => a.startsWith("--limit="))?.slice(8)) || undefined }).then(() => process.exit(0)),
@@ -77,7 +79,7 @@ const commands: Record<string, () => Promise<unknown>> = {
     await p.rollback(p.openStore(), dataset, version);
   },
   all: async () => {
-    for (const c of ["rent:import", "geo:fetch", "geo:build", "sets:area", "rent:cubes", "events:pull", "events:cubes", "sets:nycha", "sets:acs", "sets:restaurants", "points:refs", "sets:lotfacts", "sets:schools", "sets:environment", "sets:precincts", "sets:bikelanes", "sets:intersections", "sets:pumsrent", "sets:ehdp", "sets:projects", "sets:transit", "sets:subway", "sets:hpdopen", "sets:footprints", "sets:businesses", "sets:planned", "points:pull", "points:cubes", "sets:monthly", "quality", "index:around", "index:binbbl", "buildings:pull", "buildings:build", "owners:pull", "owners:acris", "owners:build", "index:landlords", "standouts", "placeviews", "releases"]) {
+    for (const c of ["rent:import", "geo:fetch", "geo:build", "sets:area", "rent:cubes", "events:pull", "events:cubes", "sets:nycha", "sets:acs", "sets:restaurants", "points:refs", "sets:lotfacts", "sets:schools", "sets:environment", "sets:precincts", "sets:bikelanes", "sets:intersections", "sets:pumsrent", "sets:ehdp", "sets:projects", "sets:transit", "sets:subway", "sets:hpdopen", "sets:footprints", "sets:businesses", "sets:planned", "points:pull", "points:cubes", "sets:monthly", "quality", "index:around", "index:binbbl", "buildings:pull", "buildings:build", "owners:pull", "owners:acris", "owners:build", "index:landlords", "standouts", "placeviews", "sets:askfacts", "releases"]) {
       log(`— ${c}`);
       await commands[c]!();
     }

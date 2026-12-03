@@ -1,6 +1,6 @@
 import "../lib/trusted-types"; // first: the page enforces Trusted Types
 import * as stylex from "@stylexjs/stylex";
-import { HeadContent, Outlet, Scripts, createRootRoute, useRouterState } from "@tanstack/react-router";
+import { HeadContent, Outlet, Scripts, createRootRoute, useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { Logo } from "../features/brand/Logo";
@@ -12,10 +12,13 @@ import appCss from "../app.css?url";
 import interUrl from "../fonts/inter-sub.woff2?url";
 import { getSite } from "../features/seo/site";
 import { getMoney } from "../features/money/money";
+import { getAskFlags } from "../features/ask/flags";
 import { startFieldVitals } from "../features/perf/field";
 import { trackFrom, trackView } from "../features/analytics/lazy";
 import { homeDescription, homeTitle, SITE_NAME } from "../features/seo/head";
 import { isChunkError, reloadOnce, watchStaleChunks } from "../lib/staleChunk";
+import { instantLinks, type LinkRouter } from "../lib/instantLinks";
+import { NavLine } from "../features/shell/NavLine";
 import { getLocale, localHref } from "../lib/i18n";
 import { m } from "../paraglide/messages.js";
 
@@ -23,7 +26,7 @@ export const Route = createRootRoute({
   // The deployment's origin and indexing switch, read once on the server and hydrated with the
   // page; client navigations never refetch it.
   // The money config (ADR 0030) rides along the same way: what is switched on, never per visitor.
-  loader: async () => ({ site: await getSite(), money: await getMoney() }),
+  loader: async () => ({ site: await getSite(), money: await getMoney(), ask: await getAskFlags() }),
   staleTime: Infinity,
   shouldReload: false,
   // Defaults; every route sets its own title, description, canonical and cards (features/seo).
@@ -74,6 +77,10 @@ export const Route = createRootRoute({
 function Doc({ children }: { children: ReactNode }) {
   useEffect(startFieldVitals, []);
   useEffect(watchStaleChunks, []);
+  // Links between pages open in place, fetched while the pointer rests on them (lib/instantLinks).
+  const router = useRouter();
+  // The router takes { href } for these at run time; its types ask for { to }.
+  useEffect(() => instantLinks(router as unknown as LinkRouter), [router]);
   // A page opened at a section stays on it while the rest of the page draws (QA-281).
   useEffect(() => {
     if (!location.hash) return;
@@ -99,6 +106,7 @@ function Doc({ children }: { children: ReactNode }) {
         {import.meta.env.DEV ? <link rel="stylesheet" href="/virtual:stylex.css" /> : null}
       </head>
       <body {...stylex.props(s.body)}>
+        <NavLine />
         {children}
         <Scripts />
       </body>

@@ -232,7 +232,6 @@ export function PlacePage({ v }: { v: PlaceView }) {
               ) : <Empty>{m.bld_pl_no_records()}</Empty>}
             </Panel>
           ) : null}
-          {v.at ? <Suspense fallback={null}><NearestCam lon={v.at[0]} lat={v.at[1]} n={v.kind === "tract" ? 2 : 4} within={v.kind === "tract" ? 1200 : 1800} Box={Panel} /></Suspense> : null}
           {v.parents.length ? <Panel title={m.bld_inside()} id="inside">
             <LinkList rows={v.parents.filter((p) => p.kind === "nta").map((p) => ({ href: `/n/${p.id}`, label: p.name, sub: m.bld_pl_neighborhood() }))} />
             {v.parents.some((p) => p.kind === "borough") ? <p {...stylex.props(s.boro)}>{v.parents.find((p) => p.kind === "borough")!.name}</p> : null}
@@ -242,6 +241,9 @@ export function PlacePage({ v }: { v: PlaceView }) {
               <LinkList rows={v.nearby.map((x) => ({ href: `/${x.kind === "tract" ? "t" : x.kind === "nta" ? "n" : "z"}/${x.id}`, label: linkWords(x.name)!, sub: linkWords(x.sub) }))} />
             </Panel>
           ) : null}
+          {/* Last in the rail: the cameras come from DOT after the page is up, so a card placed above
+              Inside and Nearby pushed them down when it arrived (a layout shift on tract pages). */}
+          {v.at ? <Suspense fallback={null}><NearestCam lon={v.at[0]} lat={v.at[1]} n={v.kind === "tract" ? 2 : 4} within={v.kind === "tract" ? 1200 : 1800} Box={Panel} /></Suspense> : null}
         </>
       }
     />

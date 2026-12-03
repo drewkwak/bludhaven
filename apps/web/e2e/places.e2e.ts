@@ -186,7 +186,8 @@ test("a record type on a tract page opens those records on the map, the tract se
   // link must land on the map with that dataset drawn and the tract selected.
   const name = (await link.textContent())!;
   await link.click();
-  await expect(page).toHaveURL(/[?&]layers=[^&]+&sel=tract:36047026900/);
+  // In place or by reload, the map's URL names a layer and selects the tract (encoded or not).
+  await expect(page).toHaveURL((u) => !!u.searchParams.get("layers") && u.searchParams.get("sel") === "tract:36047026900");
   await expect(page.getByRole("complementary", { name: "Dossier" })).toContainText(name);
 });
 

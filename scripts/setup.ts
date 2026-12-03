@@ -163,6 +163,12 @@ export function webConfig(base: Record<string, unknown>, tilesBase: Record<strin
       INSURANCE_NAME: d.money?.insuranceName ?? "",
       INSURANCE_URL: d.money?.insuranceUrl ?? "",
       ASK_MONTH_CAP: d.monthCap ?? "",
+      // Ask's analysis recipes (ADR 0039) run on staging; production follows once a held-out set of
+      // wordings passes there.
+      ASK_RECIPES: d.suffix === "-staging" ? "on" : "",
+      // Typed questions go to Ask, which picks among the built-in answers first (ADR 0040): PR
+      // previews and staging; production follows when it is switched on there.
+      ASK_PICK: d.suffix === "-staging" ? "on" : "",
       ACCESS_TEAM_DOMAIN: d.accessTeam ?? "",
       ACCESS_AUD: d.accessAud ?? "",
     },

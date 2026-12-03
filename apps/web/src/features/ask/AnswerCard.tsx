@@ -18,6 +18,8 @@ import { Body, BodySkeleton, Enter } from "./Blocks";
 // The pool line and the Turnstile check load with the first answer, not with the first view.
 const PoolMeter = lazy(() => import("./Pool").then((m) => ({ default: m.PoolMeter })));
 const HumanCheck = lazy(() => import("./Pool").then((m) => ({ default: m.HumanCheck })));
+// An analysis recipe's answer (ADR 0039) loads only when one arrives.
+const AnalysisView = lazy(() => import("./Analysis").then((m) => ({ default: m.AnalysisView })));
 
 const ROUTE: Record<AskAnswer["how"]["route"], () => string> = {
   decision: () => m.tpl_ask_route_decision(),
@@ -72,7 +74,8 @@ export function AnswerCard({ state, values, layout, body, next, onAsk, onView, o
       <div {...stylex.props(s.top)}>
         <span {...stylex.props(s.kick)}>
           {deep ? m.tpl_ask_deep() : m.tpl_ask_kick()}
-          {state.status === "done" && layout && !deep ? <span {...stylex.props(s.kickOf)}> · {KICKER[layout]()}</span> : null}
+          {state.status === "done" && state.answer.analysis ? <span {...stylex.props(s.kickOf)}> · {m.ask_an_kick()}</span>
+            : state.status === "done" && layout && !deep ? <span {...stylex.props(s.kickOf)}> · {KICKER[layout]()}</span> : null}
         </span>
         <button type="button" onClick={onClose} aria-label={m.tpl_ask_close()} {...stylex.props(s.x)}>×</button>
       </div>
@@ -120,11 +123,12 @@ function Done({ a, values, layout, body, next, onAsk, onView, onHover, onPick, h
   return (
     <>
       <Enter i={i++}>
-        {a.report && report ? <>{a.report.title.toLowerCase() !== a.q.toLowerCase() ? <p {...stylex.props(s.h)}>{a.report.title}</p> : null}{report(a)}</>
+        {a.analysis ? <Suspense fallback={<BodySkeleton />}><AnalysisView a={a.analysis} /></Suspense>
+          : a.report && report ? <>{a.report.title.toLowerCase() !== a.q.toLowerCase() ? <p {...stylex.props(s.h)}>{a.report.title}</p> : null}{report(a)}</>
           : a.headline ? <p {...stylex.props(s.h)}>{fillHeadline(body?.kind === "podium" ? rankHeadline(a.headline, body.dir) : a.headline, values)}</p> : null}
         {a.message ? <p {...stylex.props(s.msg)}>{a.message}</p> : null}
       </Enter>
-      {!a.report && layout !== "closest" ? <Enter i={i++}>{body ? <Body data={body} onHover={onHover} onPick={onPick} /> : <BodySkeleton />}</Enter> : null}
+      {!a.report && !a.analysis && layout !== "closest" ? <Enter i={i++}>{body ? <Body data={body} onHover={onHover} onPick={onPick} /> : <BodySkeleton />}</Enter> : null}
       {a.assumptions.length ? (
         <Enter i={i++}>
           <ul {...stylex.props(s.notes)} aria-label={m.tpl_ask_assumptions()}>

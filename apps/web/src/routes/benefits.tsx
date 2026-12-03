@@ -1,5 +1,6 @@
-// /benefits: the benefits checkup (features/benefits). Unlisted and noindex while it is reviewed;
-// answers stay in the page and are never sent, stored or put in the URL.
+// /benefits: the benefits checkup (features/benefits). Linked from the start page and search;
+// answers stay in the page and are never sent, stored or put in the URL. The page fills the window
+// and only its panes scroll.
 import * as stylex from "@stylexjs/stylex";
 import { createFileRoute } from "@tanstack/react-router";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -13,12 +14,7 @@ import { m } from "../paraglide/messages.js";
 
 export const Route = createFileRoute("/benefits")({
   head: ({ matches }) =>
-    seoHead(siteOf(matches), {
-      title: m.benefits_title(),
-      description: m.benefits_desc(),
-      path: "/benefits",
-      noindex: true,
-    }),
+    seoHead(siteOf(matches), { title: m.benefits_title(), description: m.benefits_desc(), path: "/benefits" }),
   component: Benefits,
 });
 
@@ -39,22 +35,12 @@ function Benefits() {
 }
 
 const s = stylex.create({
-  page: { height: "100%", overflow: "auto", backgroundColor: color.void },
+  page: { height: "100dvh", display: "flex", flexDirection: "column", overflow: "hidden", backgroundColor: color.void },
   top: {
-    height: layout.cmd,
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingInline: space.s4,
-    borderBottomWidth: layout.hairline,
-    borderBottomStyle: "solid",
-    borderBottomColor: color.rule,
-    position: "sticky",
-    top: 0,
-    backgroundColor: color.void,
-    zIndex: 1,
+    height: layout.cmd, flex: "none", display: "flex", alignItems: "center", gap: space.s6, paddingInline: space.s4,
+    borderBottomWidth: layout.hairline, borderBottomStyle: "solid", borderBottomColor: color.rule, backgroundColor: color.panel,
   },
   brand: { display: "flex", alignItems: "center", height: "16px", color: color.fg, textDecoration: "none" },
   crumb: { color: color.fg3, fontSize: t.sm },
-  main: { maxWidth: "560px", marginInline: "auto", paddingInline: space.s4, paddingBlock: `${space.s5} ${space.s8}` },
+  main: { flex: 1, minHeight: 0 },
 });

@@ -17,7 +17,7 @@ test("a pull request gets its own workers.dev Worker on staging's data, never in
   expect(previewName("bludhaven-web", "7")).toBe("bludhaven-web-pr-7");
   expect(c.workers_dev).toBe(true);
   expect(c.routes).toBeUndefined();
-  expect(c.vars).toEqual({ SITE_ORIGIN: "", INDEXING: "", AI_GATEWAY: "gw" });
+  expect(c.vars).toEqual({ SITE_ORIGIN: "", INDEXING: "", AI_GATEWAY: "gw", ASK_RECIPES: "on", ASK_PICK: "on" });
   expect(c.r2_buckets).toEqual(staging.r2_buckets);
   expect(c.services).toEqual(staging.services);
   expect(c.analytics_engine_datasets).toEqual([{ binding: "VITALS", dataset: "bludhaven_web_preview_vitals" }]);

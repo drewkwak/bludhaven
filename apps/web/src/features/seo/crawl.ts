@@ -31,8 +31,8 @@ export function urlset(site: Site, urls: Loc[]) {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
 }
 
-/** The pages that are not entities: the map, the directory, the catalog and the privacy note. */
-export const STATIC_PAGES = ["/", "/places", "/catalog", "/privacy"];
+/** The pages that are not entities: the map, the directory, the benefits checkup, the catalog and the privacy note. */
+export const STATIC_PAGES = ["/", "/benefits", "/places", "/catalog", "/privacy"];
 
 /** The pipeline's sitemap shard list for building pages (buildings `files.sitemap` + "index.json"). */
 export interface BuildingShards {

@@ -22,6 +22,8 @@ import { acsRentCap } from "../place/pumsRent";
 import { periodYear } from "./extras";
 import { entityStr, MAX_ENTITIES, type EntityRef } from "./grammar";
 import type { CompareEntity, CompareRow, CompareView, SchoolInfo } from "./data.server";
+import type { CompareMap } from "./map.server";
+import type { FloodKind } from "@bludhaven/schema/floodmap";
 import { walkMinutes } from "../../lib/subway";
 import { BackButton } from "../shell/BackButton";
 import { Share } from "../findings/Share";
@@ -206,6 +208,28 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
             : <div {...stylex.props(s.addPanel)}><p {...stylex.props(s.p)}><Letter l="B" ghost /> {msg.side_cmp_second_home()}</p></div>}
       </>}
     />
+  );
+}
+
+const FLOOD_KEY: Record<FloodKind, () => string> = {
+  rain: msg.side_flood_key_rain, rain_deep: msg.side_flood_key_rain_deep, x500: msg.side_flood_key_x500, a100: msg.side_flood_key_a100, sandy: msg.side_flood_key_sandy,
+};
+/** What the flood map's colors mean, under the map (a key over it would hide the shapes it explains). */
+function FloodKey({ flood }: { flood: NonNullable<CompareMap["flood"]> }) {
+  return (
+    <div role="group" aria-label={msg.side_flood_key()} {...stylex.props(s.fkey)}>
+      {flood.kinds.length ? flood.kinds.map((k) => (
+        <span key={k.kind} {...stylex.props(s.fkeyItem)}>
+          <svg aria-hidden="true" viewBox="0 0 12 12" {...stylex.props(s.fkeySw)}>
+            {k.hatch ? (
+              <g fill={k.fill}>{[-12, -6, 0, 6, 12].map((x) => <path key={x} d={`M${x} 12l12-12h2l-12 12z`} />)}</g>
+            ) : <rect width="12" height="12" fill={k.fill} />}
+          </svg>
+          {FLOOD_KEY[k.kind]()}
+        </span>
+      )) : <span>{msg.side_flood_key_none()}</span>}
+      {flood.asOf ? <span {...stylex.props(s.fkeySrc)}>{msg.side_flood_key_src({ fema: flood.asOf.fema.slice(0, 4), sandy: flood.asOf.sandy.slice(0, 4), storm: flood.asOf.storm.slice(0, 4) })}</span> : null}
+    </div>
   );
 }
 
@@ -630,6 +654,7 @@ function MapStage({ v, p, letters, two, pick, bar }: { v: CompareView | null; p:
         </div>
       ) : <div {...stylex.props(s.noMap)}>{p ? msg.side_cmp_no_map() : ""}</div>}
       </div>
+      {map?.flood ? <FloodKey flood={map.flood} /> : null}
       {/* Under the map, not on it: over the map it covered a pin's name (QA-301). */}
       {(() => {
         // The pair shown, not always A and B: with three homes, A to C is its own distance.
@@ -910,7 +935,7 @@ const s = stylex.create({
     fontWeight: t.w600, lineHeight: 1, color: color.panel, backgroundColor: color.fg, verticalAlign: "-3px", flexShrink: 0 },
   letterGhost: { color: color.fg, backgroundColor: "transparent", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2 },
 
-  stage: { position: "relative", overflow: "hidden", containerType: "size", minHeight: { default: "240px", [media.narrow]: "320px", [media.phone]: "280px" } },
+  stage: { position: "relative", overflow: "hidden", containerType: "size", flexGrow: 1, flexShrink: 0, minHeight: { default: "240px", [media.narrow]: "320px", [media.phone]: "280px" } },
   mapFit: { position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)",
     width: "max(100cqw, calc(100cqh * var(--mw) / var(--mh)))", height: "max(100cqh, calc(100cqw * var(--mh) / var(--mw)))" },
   mapSvg: { position: "absolute", inset: 0, display: "block" },
@@ -922,7 +947,14 @@ const s = stylex.create({
   pinGhost: { opacity: { default: 0.75, ":hover": 1 } },
   pinDotGhost: { width: "22px", height: "22px", fontSize: t.sm, backgroundColor: color.void, color: color.fg, borderWidth: "1px", borderStyle: "solid", borderColor: color.fg2 },
   pinLabel: { position: "absolute", top: "34px", whiteSpace: "nowrap", fontSize: t.sm, fontWeight: t.w500, color: color.fg, backgroundColor: color.instrument, paddingInline: "6px", paddingBlock: "2px" },
-  mapCol: { display: "grid", gridTemplateRows: "auto auto 1fr" },
+  // A column, not a grid of fixed rows: the bar and the verdict are absent on some pages (one home, or an
+  // answer led by its flood maps), and a fixed "auto auto 1fr" then put the map in an auto row, a third of the pane.
+  fkey: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: "16px", rowGap: "6px", fontSize: t.sm, color: color.fg2, backgroundColor: color.panel,
+    paddingInline: { default: "20px", [media.phone]: "16px" }, paddingBlock: "8px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
+  fkeyItem: { display: "inline-flex", alignItems: "center", gap: "8px" },
+  fkeySw: { display: "inline-block", width: "14px", height: "14px", flexShrink: 0 },
+  fkeySrc: { color: color.fg3, marginInlineStart: "auto" },
+  mapCol: { display: "flex", flexDirection: "column", minHeight: 0 },
   verdict: { backgroundColor: color.instrument, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule2, padding: { default: "14px 20px 12px", [media.phone]: "14px 16px 12px" } },
   bar: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px", padding: { default: "10px 20px", [media.phone]: "10px 16px" }, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, backgroundColor: color.panel },
   barT: { fontSize: t.sm, color: color.fg3, marginInlineEnd: "2px" },
