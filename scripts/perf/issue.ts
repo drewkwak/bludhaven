@@ -17,7 +17,7 @@ export function decide(outcome: Outcome, open: boolean): { action: Action; fail:
 type Issue = { number: number; title: string; pull_request?: unknown };
 
 /** Applies decide() through the REST API with the workflow's GITHUB_TOKEN. Returns whether to fail. */
-export async function syncIssue(outcome: Outcome, body: string, env = process.env): Promise<boolean> {
+export async function syncIssue(outcome: Outcome, body: string, env = process.env, title = TITLE): Promise<boolean> {
   const token = env.GITHUB_TOKEN,
     repo = env.GITHUB_REPOSITORY;
   // Outside CI (or with no token) there is no issue to keep: a run over budget simply fails.
@@ -36,13 +36,13 @@ export async function syncIssue(outcome: Outcome, body: string, env = process.en
     const found = (await (
       await api(`/issues?state=open&creator=${encodeURIComponent("github-actions[bot]")}&per_page=100`)
     ).json()) as Issue[];
-    const issue = Array.isArray(found) ? found.find((i) => i.title === TITLE && !i.pull_request) : undefined;
+    const issue = Array.isArray(found) ? found.find((i) => i.title === title && !i.pull_request) : undefined;
     const { action, fail } = decide(outcome, !!issue);
     const run = env.GITHUB_RUN_ID
       ? `\n\nLatest run: ${env.GITHUB_SERVER_URL}/${repo}/actions/runs/${env.GITHUB_RUN_ID}`
       : "";
     if (action === "open")
-      await api("/issues", { method: "POST", body: JSON.stringify({ title: TITLE, body: body + run }) });
+      await api("/issues", { method: "POST", body: JSON.stringify({ title, body: body + run }) });
     if (action === "update")
       await api(`/issues/${issue!.number}`, { method: "PATCH", body: JSON.stringify({ body: body + run }) });
     if (action === "close") {
