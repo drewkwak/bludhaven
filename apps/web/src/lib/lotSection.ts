@@ -47,3 +47,21 @@ export function sectionHere(q: string): string | undefined {
   if (/\b(how many|how much|count|is it (good|bad|safe)|should i|compare|vs|why)\b/.test(s)) return undefined;
   return WHOLE.find(([re]) => re.test(s))?.[1];
 }
+
+/**
+ * A question about what is around a building, which the home view (/compare) answers: the part it
+ * leads with ("schools", "flood", "noise", "safety"), "" for the home view as a whole (the subway,
+ * storms, crashes), or null when the building's own page answers it.
+ */
+export function homeViewAt(q: string): string | null {
+  const s = q.toLowerCase();
+  // A school question opens the home view led by the zoned schools (/compare?…&at=schools).
+  if (/\bschools?\b|\bp\.?s\.? \d+\b/.test(s)) return "schools";
+  // A flood question opens it led by the flood maps (QA-88), not two screens down under "Where it sits".
+  if (/flood|storm surge|hurricane|sea level/.test(s)) return "flood";
+  // Noise and safety open it led by their section (QA-201).
+  if (/nois|loud/.test(s)) return "noise";
+  if (/crime|safe|dangerous|shooting|felon/.test(s)) return "safety";
+  if (/storm|subway|train|station|crash/.test(s)) return "";
+  return null;
+}

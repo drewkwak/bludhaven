@@ -2,7 +2,7 @@
 // a building named by its address, "this building" when one is on screen, and two addresses to
 // compare. Each becomes a query on lot entities (`op=profile&e=lot:…&m=@home`, or `op=compare`).
 // One building opens its own page at the section that answers, or the home view for its surroundings.
-import { THEN, lotSection } from "./lotSection";
+import { THEN, homeViewAt, lotSection } from "./lotSection";
 import { m as msg } from "../paraglide/messages.js";
 import { lineAsked } from "./subwayLine";
 import { yearRangeOf } from "./yearRange";
@@ -80,15 +80,9 @@ export function lotPlan(q: string, onScreen: string | undefined, about = false):
  * the building's own records, owner and sales; the anchor opens the section that answers.
  */
 export function lotHref(q: string, bbl: string, homeView: string, asked?: string): string {
-  const s = q.toLowerCase();
-  // A school question opens the home view led by the zoned schools (/compare?…&at=schools).
-  if (/\bschools?\b|\bp\.?s\.? \d+\b/.test(s)) return `${homeView}${homeView.includes("?") ? "&" : "?"}at=schools`;
-  // A flood question opens it led by the flood maps (QA-88), not two screens down under "Where it sits".
-  if (/flood|storm surge|hurricane|sea level/.test(s)) return `${homeView}${homeView.includes("?") ? "&" : "?"}at=flood`;
-  // Noise and safety open it led by their section (QA-201).
-  if (/nois|loud/.test(s)) return `${homeView}${homeView.includes("?") ? "&" : "?"}at=noise`;
-  if (/crime|safe|dangerous|shooting|felon/.test(s)) return `${homeView}${homeView.includes("?") ? "&" : "?"}at=safety`;
-  if (/storm|subway|train|station|crash/.test(s)) return homeView;
+  // Around the building (schools, flood, noise, safety, the subway): the home view, led by that part.
+  const lead = homeViewAt(q);
+  if (lead !== null) return lead ? `${homeView}${homeView.includes("?") ? "&" : "?"}at=${lead}` : homeView;
   const at = lotSection(q);
   return `/b/${bbl}${asked ? `?${new URLSearchParams({ a: asked })}` : ""}${at ? `#${at}` : ""}`;
 }

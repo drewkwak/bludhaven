@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { lotSection, sectionHere } from "../src/lib/lotSection";
+import { homeViewAt, lotSection, sectionHere } from "../src/lib/lotSection";
 
 test("a building's own page answers what one of its sections shows in full", () => {
   expect(sectionHere("internet?")).toBe("utilities");
@@ -24,4 +24,16 @@ test("the workspace opens the same sections", () => {
   expect(lotSection("internet?")).toBe("utilities");
   expect(lotSection("bedbugs")).toBe("strip");
   expect(lotSection("what's it like")).toBe("home-report");
+});
+
+test("what is around a building opens the home view, led by the part asked about", () => {
+  expect(homeViewAt("does 350 5th Ave flood")).toBe("flood");
+  expect(homeViewAt("what schools are near 350 5th Ave")).toBe("schools");
+  expect(homeViewAt("noise complaints at 350 5th Ave")).toBe("noise");
+  expect(homeViewAt("crime near 350 5th Ave")).toBe("safety");
+  expect(homeViewAt("subway near 350 5th Ave")).toBe("");
+  // The building's own records stay on its page.
+  expect(homeViewAt("violations at 350 5th Ave")).toBeNull();
+  expect(homeViewAt("who owns 350 5th Ave")).toBeNull();
+  expect(lotSection("violations at 350 5th Ave")).toBe("strip");
 });
