@@ -1,21 +1,12 @@
 // The donate page's hologram: the Statue of Liberty as contour lines cut from a 3D scan (figureOf),
-// on her star-shaped fort and pedestal (drawn from proportions), with Lower
-// Manhattan behind her across the harbor from the city's building footprints. Pure geometry in
+// on her star-shaped fort and pedestal (drawn from proportions). Pure geometry in
 // metres, x east, y north, z up, the statue's base at the origin; LibertyStage draws it.
-import { FOOT_CELL_M, decodeRing, footXY, type FootCell } from "@bludhaven/schema/footprints";
 
 /** Line segments as [x1, y1, z1, x2, y2, z2, ...]. */
 export type Segs = number[];
 
-/** Liberty Island, where the statue stands. */
-export const LIBERTY = { lon: -74.0445, lat: 40.6892 } as const;
-/** The part of Lower Manhattan drawn behind her: the Battery to about Chambers Street. */
-export const DOWNTOWN = { west: -74.0195, east: -73.999, south: 40.7, north: 40.7175 } as const;
-/** Buildings shorter than this are left out: from the harbor only the towers read. */
-export const SKYLINE_MIN_M = 40;
-
-/** Which way she faces, radians from east: toward the camera's side of the harbor, a little turned. */
-const FACE = Math.atan2(-2087, -2744) + 0.45;
+/** Which way she faces, radians from east (south-east, as on her island). */
+export const FACE = -Math.PI / 4;
 
 /** Statue height above her base, where the pedestal ends, metres. */
 const BASE_Z = 47;
@@ -141,60 +132,4 @@ export function points(segs: Segs): number[] {
     out.push(segs[i]!, segs[i + 1]!, segs[i + 2]!);
   }
   return out;
-}
-
-/** The footprint cells (ix, iy) that cover Lower Manhattan. */
-export function downtownCells(): [number, number][] {
-  const [x0, y0] = footXY(DOWNTOWN.west, DOWNTOWN.south),
-    [x1, y1] = footXY(DOWNTOWN.east, DOWNTOWN.north);
-  const out: [number, number][] = [];
-  for (let ix = Math.floor(x0 / FOOT_CELL_M); ix <= Math.floor(x1 / FOOT_CELL_M); ix++)
-    for (let iy = Math.floor(y0 / FOOT_CELL_M); iy <= Math.floor(y1 / FOOT_CELL_M); iy++) out.push([ix, iy]);
-  return out;
-}
-
-/** Drops points that barely turn the outline, so a tower is a handful of corners. */
-function simplify(r: [number, number][], tol = 2.5): [number, number][] {
-  if (r.length <= 4) return r;
-  const out: [number, number][] = [];
-  for (let i = 0; i < r.length; i++) {
-    const a = out[out.length - 1] ?? r[r.length - 1]!,
-      p = r[i]!,
-      b = r[(i + 1) % r.length]!;
-    const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-    const off = Math.abs((b[0] - a[0]) * (a[1] - p[1]) - (a[0] - p[0]) * (b[1] - a[1])) / len;
-    if (off > tol || Math.hypot(p[0] - a[0], p[1] - a[1]) > 25) out.push(p);
-  }
-  return out.length >= 3 ? out : r;
-}
-
-/**
- * Downtown's towers from the footprint cells: [height, x0, y0, x1, y1, ...] per building, in whole
- * metres from the statue, outer outlines only, tallest first.
- */
-export function skylineOf(cells: readonly FootCell[]): number[][] {
-  const [lx, ly] = footXY(LIBERTY.lon, LIBERTY.lat);
-  const [x0, y0] = footXY(DOWNTOWN.west, DOWNTOWN.south),
-    [x1, y1] = footXY(DOWNTOWN.east, DOWNTOWN.north);
-  const out: number[][] = [];
-  for (const c of cells)
-    for (const b of c.b) {
-      const h = b[1] / 10;
-      if (h < SKYLINE_MIN_M || !b[3][0]) continue;
-      const r = decodeRing(b[3][0], c.c);
-      if (!r.some(([x, y]) => x >= x0 && x <= x1 && y >= y0 && y <= y1)) continue;
-      out.push([Math.round(h), ...simplify(r).flatMap(([x, y]) => [Math.round(x - lx), Math.round(y - ly)])]);
-    }
-  return out.sort((a, b) => b[0]! - a[0]!);
-}
-
-/** The way the skyline lies from the statue, radians from east: its centre, weighted by height. */
-export function towardOf(sky: readonly number[][]): number | undefined {
-  let x = 0,
-    y = 0;
-  for (const t of sky) {
-    x += t[1]! * t[0]!;
-    y += t[2]! * t[0]!;
-  }
-  return x || y ? Math.atan2(y, x) : undefined;
 }

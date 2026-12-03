@@ -60,8 +60,8 @@ export function Donate({ money, facts, thanks }: { money: Money; facts: DonateFa
   }, []);
   const now = useNow();
   return (
-    <div {...stylex.props(s.grid)}>
-      <div {...stylex.props(s.left)}>
+    <div {...stylex.props(s.page)}>
+      <div {...stylex.props(s.hero)}>
         <figure {...stylex.props(s.stage)}>
           <div {...stylex.props(s.canvasBox)}>
             <Suspense fallback={null}>
@@ -69,7 +69,7 @@ export function Donate({ money, facts, thanks }: { money: Money; facts: DonateFa
             </Suspense>
           </div>
           <figcaption {...stylex.props(s.caption)}>
-            {m.donate_stage_note()} {m.donate_scan_credit()}{" "}
+            {m.donate_scan_credit()}{" "}
             <a
               href="https://sketchfab.com/3d-models/statue-of-liberty-bronze-model-5b9aa58d51624f01b9009b52379bf18a" // secrets-allow
               {...stylex.props(s.credit)}
@@ -82,31 +82,31 @@ export function Donate({ money, facts, thanks }: { money: Money; facts: DonateFa
             </a>
           </figcaption>
         </figure>
-        <dl {...stylex.props(s.stats)}>
-          <Stat k={m.donate_stat_datasets()} v={facts.datasets ? num(facts.datasets) : "—"} />
-          <Stat k={m.donate_stat_fresh()} v={facts.latest ? ago(facts.latest, now) : "—"} />
-          <Stat k={m.donate_stat_pool()} v={pool ? num(pool.pool) : "—"} />
-          <Stat k={m.donate_stat_price()} v={m.donate_stat_free()} />
-        </dl>
-        <section {...stylex.props(s.about)}>
-          {ABOUT().map(([h, p]) => (
-            <section key={h} {...stylex.props(s.item)}>
-              <h2 {...stylex.props(s.h2)}>{h}</h2>
-              <p {...stylex.props(s.p)}>{p}</p>
-            </section>
-          ))}
-        </section>
-      </div>
-      <div {...stylex.props(s.right)}>
-        <header>
-          <h1 {...stylex.props(s.h1)}>{m.donate_h1(brand)}</h1>
-          <p {...stylex.props(s.lede)}>{m.donate_lede(brand)}</p>
-        </header>
+        <div {...stylex.props(s.left)}>
+          <header {...stylex.props(s.head)}>
+            <h1 {...stylex.props(s.h1)}>{m.donate_h1(brand)}</h1>
+            <p {...stylex.props(s.lede)}>{m.donate_lede(brand)}</p>
+          </header>
+          <dl {...stylex.props(s.stats)}>
+            <Stat k={m.donate_stat_datasets()} v={facts.datasets ? num(facts.datasets) : "—"} />
+            <Stat k={m.donate_stat_fresh()} v={facts.latest ? ago(facts.latest, now) : "—"} />
+            <Stat k={m.donate_stat_pool()} v={pool ? num(pool.pool) : "—"} />
+            <Stat k={m.donate_stat_price()} v={m.donate_stat_free()} />
+          </dl>
+        </div>
         <section aria-label={m.donate_form()} {...stylex.props(s.console)}>
           {thanks ? <Thanks every={thanks} /> : null}
           <Gift money={money} />
         </section>
       </div>
+      <section {...stylex.props(s.about)}>
+        {ABOUT().map(([h, p]) => (
+          <section key={h} {...stylex.props(s.item)}>
+            <h2 {...stylex.props(s.h2)}>{h}</h2>
+            <p {...stylex.props(s.p)}>{p}</p>
+          </section>
+        ))}
+      </section>
     </div>
   );
 }
@@ -260,38 +260,62 @@ const label = { margin: 0, fontSize: t.xs, fontWeight: t.w500, letterSpacing: "0
 const grow = { transitionProperty: "flex-grow, width", transitionDuration: motion.sheet, transitionTimingFunction: motion.easeOut } as const;
 
 const s = stylex.create({
-  // One screen on a computer: the stage and the reasons on the left, the gift on the right.
-  grid: {
-    maxWidth: "1440px", marginInline: "auto", padding: { default: space.s5, [media.phone]: space.s4 },
-    display: "grid", gap: space.s5,
-    gridTemplateColumns: { default: "minmax(0, 1fr) minmax(340px, 420px)", [media.phone]: "minmax(0, 1fr)" },
+  // One screen on a computer: the statue in the middle of the page, the ask on her left, the gift on
+  // her right, the reasons along the bottom. On a phone: the ask, the gift, then her, then the rest.
+  page: {
+    display: "flex", flexDirection: "column",
     height: { default: `calc(100dvh - ${layout.cmd})`, [media.phone]: "auto" },
-    minHeight: { default: "560px", [media.phone]: 0 },
+    minHeight: { default: "600px", [media.phone]: 0 },
   },
-  left: { minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column", gap: space.s4, order: { default: 0, [media.phone]: 1 } },
-  right: { minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column", gap: space.s4, overflowY: { default: "auto", [media.phone]: "visible" } },
-  stage: { margin: 0, minWidth: 0, minHeight: 0, flex: { default: 1, [media.phone]: "none" }, display: "flex", flexDirection: "column", gap: space.s2 },
+  hero: {
+    position: "relative", flex: { default: 1, [media.phone]: "none" }, minHeight: 0,
+    display: { default: "grid", [media.phone]: "flex" }, flexDirection: "column", gap: { default: space.s8, [media.phone]: space.s4 },
+    gridTemplateColumns: "minmax(300px, 420px) minmax(0, 1fr) minmax(320px, 400px)",
+    alignItems: { default: "center", [media.phone]: "stretch" },
+    paddingInline: { default: "clamp(24px, 4vw, 72px)", [media.phone]: space.s4 },
+    paddingBlock: { default: space.s6, [media.phone]: space.s4 },
+    backgroundImage: { default: `radial-gradient(ellipse 60% 70% at 50% 45%, ${color.panel}, ${color.void})`, [media.phone]: "none" },
+  },
+  stage: {
+    margin: 0, minWidth: 0,
+    position: { default: "absolute", [media.phone]: "static" }, inset: 0,
+    display: "flex", flexDirection: "column", gap: space.s2, order: { default: 0, [media.phone]: 3 },
+  },
   canvasBox: {
-    flex: 1, minHeight: { default: 0, [media.phone]: "44vh" },
-    ...hair, borderColor: color.rule, borderRadius: shape.radius, overflow: "hidden",
-    backgroundImage: `radial-gradient(ellipse at 50% 45%, ${color.panel}, ${color.void} 70%)`,
+    flex: { default: 1, [media.phone]: "none" }, minHeight: 0, height: { default: "auto", [media.phone]: "56vh" },
+    // The scene fades out toward the sides, so the words beside her sit on clear ground.
+    maskImage: { default: "linear-gradient(to right, transparent 4%, black 30%, black 70%, transparent 96%)", [media.phone]: "none" },
+    borderRadius: { default: 0, [media.phone]: shape.radius },
+    borderWidth: { default: 0, [media.phone]: shape.border }, borderStyle: "solid", borderColor: color.rule, overflow: "hidden",
+    backgroundImage: { default: "none", [media.phone]: `radial-gradient(ellipse at 50% 45%, ${color.panel}, ${color.void} 70%)` },
   },
-  caption: { fontSize: t.xs, color: color.fg3 },
+  caption: {
+    fontSize: t.xs, color: color.fg3,
+    position: { default: "absolute", [media.phone]: "static" }, insetInline: 0, bottom: space.s3, textAlign: { default: "center", [media.phone]: "start" },
+  },
   credit: { color: "inherit", textDecorationColor: color.rule2, ...focus },
-  h1: { fontSize: t.xl, fontWeight: t.w600, letterSpacing: t.trackTitle, marginBlock: `0 ${space.s2}`, color: color.fg },
-  lede: { margin: 0, color: color.fg2, fontSize: t.md, lineHeight: t.lhLede },
+  left: {
+    position: "relative", minWidth: 0, gridColumn: 1,
+    display: { default: "flex", [media.phone]: "contents" }, flexDirection: "column", gap: space.s8,
+  },
+  head: { order: { default: 0, [media.phone]: 0 } },
+  h1: {
+    fontSize: { default: "clamp(2.5rem, 3.6vw, 3.75rem)", [media.phone]: "2.25rem" }, lineHeight: 1.02,
+    fontWeight: t.w600, letterSpacing: "-0.035em", marginBlock: `0 ${space.s4}`, color: color.fg,
+  },
+  lede: { margin: 0, color: color.fg2, fontSize: t.lg, lineHeight: t.lhLede, maxWidth: "34ch" },
 
   // Cells on a 1px gap over the rule color: every inner line lands right whatever the column count.
   stats: {
     margin: 0, display: "grid", gap: layout.hairline, ...hair, borderRadius: shape.radius, overflow: "hidden", backgroundColor: color.rule,
-    flex: "none",
-    gridTemplateColumns: { default: "repeat(4, minmax(0, 1fr))", [media.phone]: "repeat(2, minmax(0, 1fr))" },
+    flex: "none", order: { default: 0, [media.phone]: 4 },
+    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
   },
   stat: { paddingBlock: space.s2, paddingInline: space.s3, minWidth: 0, backgroundColor: color.panel },
   statV: { margin: 0, marginTop: space.s1, fontSize: t.lg, fontWeight: t.w600, color: color.fg, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
   label,
 
-  console: { minWidth: 0, display: "flex", flexDirection: "column", gap: space.s3 },
+  console: { position: "relative", minWidth: 0, gridColumn: 3, display: "flex", flexDirection: "column", gap: space.s3, order: { default: 0, [media.phone]: 1 } },
   form: { display: "flex", flexDirection: "column", gap: space.s3, padding: space.s4, ...hair, borderRadius: shape.radius, backgroundColor: color.panel },
   formTop: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.s3, flexWrap: "wrap" },
   seg: { display: "inline-grid", gridTemplateColumns: "1fr 1fr", ...hair, borderRadius: shape.radius, overflow: "hidden" },
@@ -349,7 +373,9 @@ const s = stylex.create({
   thanksH: { margin: 0, fontSize: t.lg, fontWeight: t.w600, color: color.fg },
 
   about: {
-    minWidth: 0, display: "grid", columnGap: space.s5, rowGap: space.s3, flex: "none",
+    minWidth: 0, display: "grid", columnGap: space.s8, rowGap: space.s3, flex: "none",
+    paddingInline: { default: "clamp(24px, 4vw, 72px)", [media.phone]: space.s4 },
+    paddingBlock: { default: `${space.s4} ${space.s6}`, [media.phone]: `0 ${space.s6}` },
     gridTemplateColumns: { default: "repeat(3, minmax(0, 1fr))", [media.phone]: "minmax(0, 1fr)" },
   },
   item: { paddingTop: space.s3, borderTopWidth: layout.hairline, borderTopStyle: "solid", borderTopColor: color.rule },
