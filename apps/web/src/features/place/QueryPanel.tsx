@@ -74,9 +74,10 @@ export function QueryPanel({ query, q, boot, places, nav, ask, focus }: { query:
   const since = query.op === "trend" && query.entities.every((e) => e.kind === "nta") && query.measures.some((m) => "preset" in m && m.preset === "all") ? query.entities.map((e) => e.id).join("+") : undefined;
   const one = query.entities[0];
   const monthAll = query.op === "trend" && one?.kind === "city" && query.measures.some((m) => "preset" in m && m.preset === "all");
-  const ytdM = query.op === "trend" && query.time.kind === "span" && query.time.to === query.time.from + 1 && (one?.kind === "city" || one?.kind === "borough") ? query.measures.find((m): m is MeasureRef => "dataset" in m) : undefined;
+  const ytdM = query.op === "trend" && query.time.kind === "span" && query.time.to === query.time.from + 1 && query.time.to === new Date().getFullYear() && (one?.kind === "city" || one?.kind === "borough") ? query.measures.find((m): m is MeasureRef => "dataset" in m) : undefined;
   // One count year by year, citywide or in a borough ("which year had the most noise complaints"): lib/askFits overTimeOf.
-  const yearsM = query.op === "trend" && query.time.kind === "series" && query.entities.length === 1 && (one?.kind === "city" || one?.kind === "borough") ? query.measures.find((m): m is MeasureRef => "dataset" in m) : undefined;
+  // "From 2016 to 2025" is the same answer over the years named (lib/yearRange).
+  const yearsM = query.op === "trend" && (query.time.kind === "series" || (query.time.kind === "span" && !ytdM)) && query.entities.length === 1 && (one?.kind === "city" || one?.kind === "borough") ? query.measures.find((m): m is MeasureRef => "dataset" in m) : undefined;
   // lib/askLocal's NEED: a building or place to pick, or data not published yet.
   const several = measuresOf(query);
   // A kind of place in an area: the places themselves, before any reading of the area as a profile.
@@ -86,7 +87,7 @@ export function QueryPanel({ query, q, boot, places, nav, ask, focus }: { query:
   else if (query.op === "records" && ds?.dataset === "rent" && ds.cat === "season") el = <RentSeason key={query.entities.map((e) => e.id).join()} at={query.entities} q={q} places={places} ask={ask} />;
   else if (monthAll) el = <MonthChanged boot={boot} nav={nav} ask={ask} />;
   else if (ytdM && one) el = <YearToDate key={`${ytdM.dataset}.${ytdM.cat}.${one.id}`} dataset={ytdM.dataset} cat={ytdM.cat} boro={one.kind === "borough" ? BORO_OF_FIPS[one.id] : undefined} where={one.kind === "borough" ? places?.borough[one.id]?.[0] ?? msg.pl2_the_borough() : msg.pl2_new_york_city()} boot={boot} nav={nav} ask={ask} />;
-  else if (yearsM && one) el = <YearPeak key={`${yearsM.dataset}.${yearsM.cat}.${one.id}`} dataset={yearsM.dataset} cat={yearsM.cat} boro={one.kind === "borough" ? BORO_OF_FIPS[one.id] : undefined} where={one.kind === "borough" ? places?.borough[one.id]?.[0] ?? msg.pl2_the_borough() : msg.pl2_new_york_city()} boot={boot} nav={nav} />;
+  else if (yearsM && one) el = <YearPeak key={`${yearsM.dataset}.${yearsM.cat}.${one.id}.${query.time.kind === "span" ? `${query.time.from}-${query.time.to ?? ""}` : ""}`} dataset={yearsM.dataset} cat={yearsM.cat} range={query.time.kind === "span" ? query.time : undefined} boro={one.kind === "borough" ? BORO_OF_FIPS[one.id] : undefined} where={one.kind === "borough" ? places?.borough[one.id]?.[0] ?? msg.pl2_the_borough() : msg.pl2_new_york_city()} boot={boot} nav={nav} />;
   else if (since) el = <ChangeSince key={since} id={since} from={query.time.kind === "span" ? query.time.from : undefined} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (pv?.topic === "rent") el = <RentVerdict key={pv.ids.join()} ids={pv.ids} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (pv?.borough) {

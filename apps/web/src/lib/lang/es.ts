@@ -6,6 +6,9 @@ import type { Phrasebook, Rule } from "./phrasebook";
 
 const r = (re: string, to: string): Rule => [new RegExp(` ${re} `, "g"), to];
 
+/** Neighborhood names New Yorkers say in Spanish, read as typed (the reader's aliases place them). */
+const names = ["el barrio", "barrio chino", "loisaida"];
+
 const rules: Rule[] = [
   // The building in the past (the page's Then view): "como se veia 350 5th Ave en 1924".
   r("como (?:se veia|era|lucia) (.+?) en (?:el (?:ano )?)?((?:18|19)\\d\\d)", "what did $1 look like in $2"),
@@ -36,9 +39,14 @@ const rules: Rule[] = [
   r("quien(?:es)? vive(?:n)?", "who lives"),
   r("(?:puedo|se puede) (?:estacionar(?:me)?|parquear(?:me)?|aparcar|dejar el carro|dejar mi carro)", "can i park"),
   r("cuanto sol (?:recibe|tiene|le da a|le da|entra en|entra a) (.+)", "how much sun does $1 get"),
+  // "mí" (me) and "mi" (my) differ only by the accent normalize drops; a possessive always has its
+  // noun after it, so a "mi" that ends the search is "me": "cerca de mí", "para mí".
+  r("cerca de (?:mi|aqui)", "near me"),
+  [/ mi $/g, "me"],
   r("cerca de", "near"),
   // A house number after "en" or "de" is an address: "desalojos en 350 5th Ave" asks at the building.
-  r("(?:en|de|del) ((?!(?:19|20)\\d\\d )\\d+[a-z]?(?:-\\d+)?)", "at $1"),
+  // A year is not, and neither is a five-digit number alone, a ZIP code: "renta en 11211".
+  r("(?:en|de|del) ((?!(?:19|20)\\d\\d )(?!\\d{5} )\\d+[a-z]?(?:-\\d+)?)", "at $1"),
   r("cuanto (?:cuesta|vale|es|sale) (?:la )?(?:renta|el alquiler|rentar|alquilar)", "how much is rent"),
   r("(?:buen|buena|bueno) (?:edificio|lugar|sitio) para (?:rentar|alquilar|vivir)", "good building to rent in"),
   r("(?:buen|buena|bueno) (?:barrio|lugar|sitio|zona) para vivir", "good place to live"),
@@ -97,7 +105,6 @@ const rules: Rule[] = [
   r("el ano pasado|ano pasado", "last year"),
   r("este ano", "this year"),
   r("(?:de|por la|en la) noche", "at night"),
-  r("cerca de (?:mi|aqui)", "near me"),
   r("mi (?:edificio|casa|apartamento|departamento)", "my building"),
   r("mi (?:cuadra|calle)", "my block"),
   r("mi (?:barrio|vecindario|zona)", "my area"),
@@ -140,12 +147,21 @@ const rules: Rule[] = [
   r("calle", "street"),
   r("el bronx", "the bronx"),
   r("nueva york|la ciudad", "nyc"),
+  // "Seguro" is also insurance when a kind of insurance follows it: "seguro médico" is not "safe".
+  r("seguros? (?:medicos?|de salud|de gastos medicos)", "health insurance"),
+  r("seguros? dental(?:es)?", "dental insurance"),
+  r("seguros? de (?:inquilinos?|renta|inquilinato|hogar|casa|apartamento|vivienda)", "renters insurance"),
+  r("seguros? de (?:auto|carro|coche|carros|autos)", "car insurance"),
+  r("seguros? de vida", "life insurance"),
+  r("seguros? de desempleo", "unemployment insurance"),
+  r("seguro social", "social security"),
   // Single words.
   r("(?:el )?(?:clima|pronostico|tiempo que hace)", "weather"),
   r("(?:trabajos?|empleos?)", "jobs"),
   r("(?:en|de) (?:renta|alquiler)", "for rent"),
   r("(?:seguro|segura|seguros|seguras)", "safe"),
   r("seguridad", "safety"),
+  r("(?:gratis|gratuit[oa]s?)", "free"),
   r("(?:peligroso|peligrosa|peligrosos|peligrosas|inseguro|insegura)", "dangerous"),
   r("(?:crimen|crimenes|delitos?|delincuencia|criminalidad)", "crime"),
   r("(?:robos?|asaltos?|atracos?)", "robberies"),
@@ -282,4 +298,4 @@ const back: [string, string][] = (
   ] as [string, string][]
 ).sort((a, b) => b[0].length - a[0].length);
 
-export const es: Phrasebook = { rules, back };
+export const es: Phrasebook = { names, rules, back };

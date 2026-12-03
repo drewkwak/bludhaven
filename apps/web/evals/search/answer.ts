@@ -108,6 +108,8 @@ export async function answerOf(text: string, env: Env, here?: Here): Promise<Got
       const place = d.do === "place" ? placeRef(d.place) : patch.sel?.join("|");
       // "are evictions rising": the map's change lens is the trend.
       if (patch.lens === "change" && layers[0]) return { rule, kind: "trend", subject: layers[0], place };
+      // An answer opened with the map ("noise complaints from 2016 to 2025"): what the answer is.
+      if (patch.query && !patch.rank) return { rule, ...ofQuery(patch.query) };
       if (d.do === "nav" && d.compare && (patch.sel?.length ?? 0) > 1)
         return { rule, kind: "compare", subject: layers[0] ?? (patch.lens ? "rent" : undefined), place };
       // A rank asked of the map: places in order, on the measure shown (rent when none is named).

@@ -2,6 +2,7 @@
 // Survey's annual means by community district, and DOHMH's Heat Vulnerability Index by ZIP. Pure.
 
 import type { PaintInput } from "./answerMap";
+import { m as msg } from "../paraglide/messages.js";
 
 export interface EnvSet {
   measures: Record<string, readonly [name: string, kind: string, unit: string]>;
@@ -49,7 +50,7 @@ export function heatGroups(set: EnvSet): { level: number; boroughs: [string, str
 export function envPaint(set: EnvSet, cat: string): PaintInput | null {
   if (cat === "hvi") {
     return Object.keys(set.hvi).length
-      ? { kind: "areas", level: "zip", values: { ...set.hvi }, title: "Heat vulnerability", unit: "DOHMH index, 1 to 5, by ZIP code", high: "more vulnerable", low: "less" }
+      ? { kind: "areas", level: "zip", values: { ...set.hvi }, title: msg.app_env_hvi_title(), unit: msg.app_env_hvi_unit(), high: msg.app_env_hvi_high(), low: msg.app_env_hvi_low() }
       : null;
   }
   const key = set.air[cat] ? cat : "pm25";
@@ -58,5 +59,5 @@ export function envPaint(set: EnvSet, cat: string): PaintInput | null {
   const [name, , unit] = set.measures[key] ?? [key, "", ""];
   const values: Record<string, number> = {};
   for (const x of r.rows) for (const n of x.ntas) values[n] = x.v;
-  return { kind: "areas", level: "nta", values, title: name.split(" (")[0]!, unit: `${unit}, ${r.year}, each neighborhood shows its community district's value`, high: "more polluted", low: "cleaner", digits: 1 };
+  return { kind: "areas", level: "nta", values, title: name.split(" (")[0]!, unit: msg.app_env_air_unit({ unit, year: String(r.year) }), high: msg.app_env_air_high(), low: msg.app_env_air_low(), digits: 1 };
 }

@@ -12,13 +12,20 @@ import { INSIDE_SHARE, loadSet, type SetFile } from "../../lib/sets";
 import { Menu, type Item, type Section } from "../search/LensBar";
 import type { Nav } from "../shell/Workspace";
 import { profileQuery } from "../../lib/profileRef";
+import { tractLabel } from "../dossier/meta";
+import { m } from "../../paraglide/messages.js";
 
 /** dataset -> [year, count, count the year before, 1 when summed from tracts (ZIPs only)]. */
 type Row = Record<string, [year: number, n: number, prev: number | null, approx?: 1]>;
 
 export interface AroundAt { id: string; x: number; y: number; level: "tract" | "nta" | "zip" }
 
-const WORD = { tract: "tract", nta: "neighborhood", zip: "ZIP" } as const;
+/** Each kind of area's own lines (a sentence differs by kind, not only by its noun). */
+const WORDS = {
+  tract: { open: m.app_around_open_tract, sub: m.app_around_all_sub_tract, year: m.app_around_year_tract },
+  nta: { open: m.app_around_open_nta, sub: m.app_around_all_sub_nta, year: m.app_around_year_nta },
+  zip: { open: m.app_around_open_zip, sub: m.app_around_all_sub_zip, year: m.app_around_year_zip },
+} as const;
 const metres = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`);
 
 export function AroundMenu({ at, boot, places, nav, search, onClose }: {
@@ -47,8 +54,9 @@ export function AroundMenu({ at, boot, places, nav, search, onClose }: {
     return () => { dead = true; };
   }, [level]);
   const go = (p: Partial<ViewSearch>) => { nav({ rank: undefined, steps: [], cat: undefined, query: undefined, ...p }, { push: true }); };
-  const name = tract ? `${tract[0].replace("Census tract", "Tract")}, ${places?.nta[tract[1]]?.[0] ?? tract[2]}`
-    : level === "nta" ? places?.nta[id]?.[0] ?? `Neighborhood ${id}` : level === "zip" ? `ZIP ${id}` : `Area ${id}`;
+  const name = tract ? `${tractLabel(tract[0])}, ${places?.nta[tract[1]]?.[0] ?? tract[2]}`
+    : level === "nta" ? places?.nta[id]?.[0] ?? m.app_around_nta_id({ id }) : level === "zip" ? m.app_around_zip_id({ id }) : m.app_around_area_id({ id });
+  const w = WORDS[level];
   const here = `${level}:${id}`;
   // Picking a dataset: a tract stays selected; a neighborhood or ZIP becomes the focus, so the
   // dataset draws tract by tract inside it with the rest of the city dimmed.
@@ -58,23 +66,23 @@ export function AroundMenu({ at, boot, places, nav, search, onClose }: {
     const out: Section[] = [];
     if (!f) {
       const items: Item[] = [
-        { key: "open", label: `Open this ${WORD[level]}`, run: () => go({ sel: [here], level }) },
-        { key: "profile", label: "Everything here", sub: "What stands out, against every " + WORD[level], run: () => go({ sel: [here], level, query: profileQuery({ kind: level, id }) }) },
+        { key: "open", label: w.open(), run: () => go({ sel: [here], level }) },
+        { key: "profile", label: m.app_around_all(), sub: w.sub(), run: () => go({ sel: [here], level, query: profileQuery({ kind: level, id }) }) },
       ];
-      if (tract) items.push({ key: "nta", label: `Focus ${places?.nta[tract[1]]?.[0] ?? "its neighborhood"}`, run: () => go({ focus: `nta:${tract[1]}`, sel: [], level: "tract" }) });
-      else items.push({ key: "focus", label: "Focus here", sub: "Its tracts lit, the rest dimmed", run: () => go({ focus: here, sel: [], level: "tract" }) });
-      items.push({ key: "rent", label: "Rent here", sub: "Median gross rent", run: () => go({ layers: ["rent", "boro"], lens: "amount", sel: [here], level }) });
+      if (tract) items.push({ key: "nta", label: places?.nta[tract[1]]?.[0] ? m.app_around_focus_name({ name: places.nta[tract[1]]![0] }) : m.app_around_focus_its_nta(), run: () => go({ focus: `nta:${tract[1]}`, sel: [], level: "tract" }) });
+      else items.push({ key: "focus", label: m.app_around_focus_here(), sub: m.app_around_focus_here_sub(), run: () => go({ focus: here, sel: [], level: "tract" }) });
+      items.push({ key: "rent", label: m.app_around_rent(), sub: m.app_around_rent_sub(), run: () => go({ layers: ["rent", "boro"], lens: "amount", sel: [here], level }) });
       const near = tract && set?.tracts[id];
       const dev = near && set.items[near[2]];
       if (near && dev) items.push({
         key: "nycha", label: dev[0],
-        sub: near[0] >= INSIDE_SHARE ? `NYCHA · ${Math.round(near[0] * 100)}% of this land` : near[1] < 10 ? "Nearest NYCHA · touches this tract" : `Nearest NYCHA · ${metres(near[1])} away`,
+        sub: near[0] >= INSIDE_SHARE ? m.app_around_nycha_share({ pct: String(Math.round(near[0] * 100)) }) : near[1] < 10 ? m.app_around_nycha_touches() : m.app_around_nycha_away({ d: metres(near[1]) }),
         run: () => go({ sel: [`nycha:${near[2]}`] }),
       });
       out.push({ items });
     }
-    const title = `In this ${WORD[level]}, latest full year · change on the year before`;
-    if (row === undefined) out.push({ title, items: [{ key: "loading", label: "Counting…", run: () => {} }] });
+    const title = w.year();
+    if (row === undefined) out.push({ title, items: [{ key: "loading", label: m.app_around_counting(), run: () => {} }] });
     else if (row) {
       let approx = false;
       const items = Object.entries(row)
@@ -88,9 +96,9 @@ export function AroundMenu({ at, boot, places, nav, search, onClose }: {
             run: () => show(ds),
           };
         });
-      out.push({ title: approx ? `${title}. ≈ sums the tracts centered in this ZIP` : title, items });
-    } else out.push({ title, items: [{ key: "none", label: "No counts for this area yet", run: () => {} }] });
+      out.push({ title: approx ? m.app_around_year_zip_approx() : title, items });
+    } else out.push({ title, items: [{ key: "none", label: m.app_around_no_counts(), run: () => {} }] });
     return out;
   };
-  return <Menu anchor={{ x: at.x, y: at.y }} title={name} sections={sections} filter="Filter what's here" onClose={onClose} />;
+  return <Menu anchor={{ x: at.x, y: at.y }} title={name} sections={sections} filter={m.app_around_filter()} onClose={onClose} />;
 }

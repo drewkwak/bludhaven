@@ -19,6 +19,20 @@ test.each([
   ["quejas de ruido en Astoria", "noise complaints in astoria"],
   ["Ratas cerca de 350 5th Ave", "rats near 350 5th ave"],
   ["¿Está funcionando el tren L?", "is the l train running"],
+  // "mí" loses its accent in normalize; a "mi" that ends the search has no noun, so it is "me".
+  ["ayuda gratis cerca de mí", "free help near me"],
+  ["baños cerca de mí", "restrooms near me"],
+  ["mi edificio", "my building"],
+  // "seguro" before a kind of insurance is insurance, not "safe".
+  ["seguro médico", "health insurance"],
+  ["seguro de inquilino", "renters insurance"],
+  ["¿Es seguro Bushwick?", "is bushwick safe"],
+  // A five-digit number after "en" is a ZIP, not a house number; a street address still is one.
+  ["renta en 11211", "rent in 11211"],
+  ["ratas en 350 5th Ave", "rats at 350 5th ave"],
+  // Place names said in Spanish keep their words, so the reader's aliases can place them.
+  ["¿Es seguro El Barrio?", "is el barrio safe"],
+  ["renta en el barrio chino", "rent in the barrio chino"],
 ])("reads %p as %p", async (es, en) => {
   expect(await readerWords(es, "es")).toBe(en);
 });

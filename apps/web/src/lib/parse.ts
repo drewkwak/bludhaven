@@ -88,6 +88,8 @@ export const ALIASES: Record<string, string> = {
   "park slope": "park slope", "the village": "greenwich village", "east village": "east village", "west village": "west village",
   jfk: "john f kennedy international airport", "jfk airport": "john f kennedy international airport", "kennedy airport": "john f kennedy international airport",
   "midtown east": "east midtown",
+  // Names said in Spanish, on English and Spanish pages alike.
+  "el barrio": "east harlem", "spanish harlem": "east harlem", "barrio chino": "chinatown", loisaida: "lower east side",
   harlem: "harlem", "stuy town": "stuyvesant town", stuytown: "stuyvesant town", bk: "brooklyn", "the bronx": "bronx", "staten": "staten island", si: "staten island",
 };
 
@@ -221,7 +223,9 @@ export function parseQuestion(text: string, places: Places | undefined, here?: P
   const years = [...s.matchAll(/ (19|20)(\d{2})\b/g)].map((m) => Number(m[1]! + m[2]!));
   if (years.length) {
     understood = true;
-    if (/ since | from /.test(s) || patch.lens === "change") {
+    // A span names its start: "since 2016", "from 2016 to 2025", "between 2016 and 2025", "2016-2025" (the dash is a space by now).
+    const span = / since | from | between /.test(s) || / (19|20)\d{2} (?:(?:to|through|thru|until|and) )?(19|20)\d{2} /.test(s);
+    if (span || patch.lens === "change") {
       patch.from = Math.min(...years);
       if (years.length > 1) patch.year = Math.max(...years);
     } else patch.year = years[years.length - 1]!;

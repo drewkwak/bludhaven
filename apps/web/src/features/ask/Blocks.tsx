@@ -105,12 +105,12 @@ function Podium({ d, onHover, onPick }: { d: PodiumData; onHover: (id: string | 
       </ol>
       {d.apart?.length && d.per ? (
         <p {...stylex.props(s.note)}>
-          {m.tpl_blk_apart({ items: d.apart.map((x) => m.tpl_blk_apart_item({ name: x.name, rate: fmt("rate", x.value), of: d.per!.of, n: count(x.n) })).join("; ") })}
+          {m.tpl_blk_apart({ items: d.apart.map((x) => m.tpl_blk_apart_item({ name: x.name, rate: fmt("rate", x.value), of: m.tpl_per_of({ per: d.per!.of }), n: count(x.n) })).join("; ") })}
         </p>
       ) : null}
       {d.capped ? <p {...stylex.props(s.note)}>{m.tpl_blk_capped({ n: count(d.capped), cap: fmt(d.unit, d.rows[0]!.value) })}</p> : null}
       {d.mix ? <p {...stylex.props(s.note)}>{m.tpl_blk_mix()}</p> : null}
-      <p {...stylex.props(s.note)}>{d.per ? `${m.tpl_blk_per({ of: d.per.of })} ` : ""}{d.more ? m.tpl_blk_more({ n: count(d.more) }) : m.tpl_blk_outlined()}</p>
+      <p {...stylex.props(s.note)}>{d.per ? `${m.tpl_blk_per({ of: m.tpl_per_of({ per: d.per.of }) })} ` : ""}{d.more ? m.tpl_blk_more({ n: count(d.more) }) : m.tpl_blk_outlined()}</p>
     </div>
   );
 }

@@ -2,6 +2,9 @@
 // this view already draws. The server never sends a number to show; this is where numbers come from.
 import { ASK_STREAM, count, parseSearch, pct, usd, whereStep, type AskAnswer, type AskEvent, type AskVia, type Slot, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "./boot";
+import { getLocale } from "./i18n";
+import { m as msg } from "../paraglide/messages.js";
+import { countWords } from "./lowerName";
 import { loadCube, loadIds, loadManifest, type Places } from "./data";
 import { eventFrame, type EventFrame } from "./eventFrame";
 import { median, metricOf, parseFocus, tractsIn } from "./stats";
@@ -15,7 +18,7 @@ import { corrWords, joinStats, loadSecond, withinAt, type JoinStats, type Series
  */
 export async function askQuestion(q: string, context: Record<string, string | number>, signal?: AbortSignal, deep = false, onStep?: (text: string) => void, turnstile?: string, via?: AskVia, fits?: string[]): Promise<AskAnswer & { q: string }> {
   const r = await fetch("/api/v1/ask", {
-    method: "POST", headers: { "content-type": "application/json", accept: `${ASK_STREAM}, application/json`, ...(turnstile ? { "x-turnstile": turnstile } : {}) },
+    method: "POST", headers: { "content-type": "application/json", accept: `${ASK_STREAM}, application/json`, "x-page-lang": getLocale(), ...(turnstile ? { "x-turnstile": turnstile } : {}) },
     body: JSON.stringify({ q, context, ...(deep ? { deep: true } : {}), ...(via ? { via } : {}), ...(fits?.length ? { fits } : {}) }), signal,
   });
   if (!r.ok) {
@@ -45,8 +48,8 @@ export async function askQuestion(q: string, context: Record<string, string | nu
 
 const tractName = (places: Places | undefined, id: string) => {
   const t = places?.tract[id];
-  if (!t) return places?.nta[id]?.[0] ?? (/^\d{5}$/.test(id) ? `ZIP ${id}` : id);
-  return `${t[0].replace("Census tract", "Tract")}, ${places?.nta[t[1]]?.[0] ?? t[2]}`;
+  if (!t) return places?.nta[id]?.[0] ?? (/^\d{5}$/.test(id) ? msg.tpl_answer_zip({ zip: id }) : id);
+  return msg.tpl_slot_tract({ tract: t[0].replace("Census tract", msg.bld_tract_word()), nta: places?.nta[t[1]]?.[0] ?? t[2] });
 };
 
 export function slotValues(a: {
@@ -55,19 +58,19 @@ export function slotValues(a: {
   rate?: { per: string; rows: { id: string; v: number | null }[] };
 }): Partial<Record<Slot, string>> {
   const { search, r, fr, ev, working, places, join } = a;
-  const out: Partial<Record<Slot, string>> = { place: a.placeName ?? "the city" };
+  const out: Partial<Record<Slot, string>> = { place: a.placeName ?? msg.tpl_slot_city() };
   if (join) {
     // Counts are an average per area, one decimal under ten ("2.4"); rent is dollars or a percent.
     const fmt = (v: number) => (ev ? (v < 10 ? v.toFixed(1) : count(v)) : r.lens === "change" ? pct(v) : usd(v));
     if (join.inValue != null) out.inValue = fmt(join.inValue);
     if (join.outValue != null) out.outValue = fmt(join.outValue);
-    if (join.ratio != null) out.ratio = `${join.ratio < 10 ? join.ratio.toFixed(1) : count(join.ratio)}× the rate`;
-    else if (join.inValue != null && join.outValue != null && !ev) out.ratio = r.lens === "change" ? `${pct(join.inValue - join.outValue)} points apart` : `${usd(join.inValue - join.outValue)} apart`;
+    if (join.ratio != null) out.ratio = msg.tpl_slot_ratio({ ratio: join.ratio < 10 ? join.ratio.toFixed(1) : count(join.ratio) });
+    else if (join.inValue != null && join.outValue != null && !ev) out.ratio = r.lens === "change" ? msg.tpl_slot_points_apart({ diff: pct(join.inValue - join.outValue) }) : msg.tpl_slot_apart({ diff: usd(join.inValue - join.outValue) });
     if (join.rho != null) out.corr = corrWords(join.rho);
   }
   if (ev) {
     out.period = ev.period;
-    out.measure = ev.unit.replace(/[._-]+/g, " ");
+    out.measure = getLocale() === "en" ? ev.unit.replace(/[._-]+/g, " ") : countWords(ev);
     const all = ev.frame.ids.map((id, i) => ({ id, v: ev.frame.areas[i]!.value, ok: inRank(ev.frame.areas[i]!) && rankablePlace(ev.level, id, (t) => places?.tract[t]?.[1]) })).filter((x) => x.v != null && (!working || working.has(x.id)));
     out.value = count(all.reduce((s, x) => s + x.v!, 0));
     out.count = count(all.length);
@@ -79,7 +82,7 @@ export function slotValues(a: {
     if (low) { out.bottom = tractName(places, low.id); out.bottomValue = count(low.v!); }
     const lead = a.rate?.rows[0];
     if (lead?.v != null) {
-      const v = `${lead.v < 10 ? lead.v.toFixed(1) : count(Math.round(lead.v))} per 1,000 ${a.rate!.per}`;
+      const v = msg.tpl_slot_per_thousand({ v: lead.v < 10 ? lead.v.toFixed(1) : count(Math.round(lead.v)), per: msg.tpl_per_of({ per: a.rate!.per }) });
       if (search.rank === "bottom") { out.bottom = tractName(places, lead.id); out.bottomValue = v; }
       else { out.top = tractName(places, lead.id); out.topValue = v; }
     }
@@ -87,8 +90,8 @@ export function slotValues(a: {
   }
   if (!fr) return out;
   const per = (y: number) => r.info.entry.periods[y] ?? String(y);
-  out.period = r.lens === "change" ? `${per(r.from)} to ${per(r.year)}` : per(r.year);
-  out.measure = r.lens === "change" ? "rent change" : "median rent";
+  out.period = r.lens === "change" ? msg.tpl_slot_span({ from: per(r.from), to: per(r.year) }) : per(r.year);
+  out.measure = r.lens === "change" ? msg.tpl_slot_rent_change() : msg.tpl_slot_median_rent();
   const fmt = (v: number) => (r.lens === "change" ? pct(v) : usd(v));
   const all = fr.ids.map((id, i) => ({ id, v: metricOf(r, fr, i), clear: fr.areas[i]!.clear, ok: inRank(fr.areas[i]!) && rankablePlace(r.info.level, id, (t) => places?.tract[t]?.[1]) }))
     .filter((x) => x.v != null && (!working || working.has(x.id)) && (r.lens !== "change" || !search.rank || x.clear));
@@ -99,7 +102,7 @@ export function slotValues(a: {
   rows.sort((p, q) => q.v! - p.v!);
   // A top-coded median ("$3,619+") ties with every other one at the cap: name the tie, not a tract.
   const capped = r.lens === "amount" ? rows.filter((x) => x.v === rows[0]?.v && fr.areas[fr.ids.indexOf(x.id)]?.top).length : 0;
-  if (rows[0]) { out.top = capped > 1 ? `${count(capped)} tracts tied at the Census cap` : tractName(places, rows[0].id); out.topValue = `${fmt(rows[0].v!)}${capped ? "+" : ""}`; }
+  if (rows[0]) { out.top = capped > 1 ? msg.tpl_slot_tied({ n: count(capped) }) : tractName(places, rows[0].id); out.topValue = `${fmt(rows[0].v!)}${capped ? "+" : ""}`; }
   const last = rows[rows.length - 1];
   if (last) { out.bottom = tractName(places, last.id); out.bottomValue = fmt(last.v!); }
   return out;
