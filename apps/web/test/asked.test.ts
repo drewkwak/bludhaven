@@ -44,7 +44,9 @@ describe("compare names each home by the address asked for", () => {
   });
   test("a landmark keeps its name over the address typed (QA-206)", () => {
     const esb = { ref: { kind: "lot" as const, id: "1008350041" }, title: "Empire State Building", listed: "338 5th Avenue" };
-    expect(nameEntities([esb], [esb.ref], ["350 5 Ave"])[0]).toEqual(esb);
+    expect(nameEntities([esb], [esb.ref], ["350 5 Ave"])[0]).toEqual({ ...esb, asked: "350 5th Avenue" });
+    // The tax lot's own address typed says nothing new.
+    expect(nameEntities([esb], [esb.ref], ["338 5th Ave"])[0]).toEqual(esb);
   });
   test("names follow the entities, not their order, and junk is ignored", () => {
     const out = nameEntities([es[1]!, es[0]!], asked.slice(0, 2), ["Main Street", "350 5 Ave"]);

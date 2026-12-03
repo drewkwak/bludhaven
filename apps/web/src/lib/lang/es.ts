@@ -244,6 +244,7 @@ const rules: Rule[] = [
   r("(?:el|la|los|las) mayor", "the most"),
   r("mayor (?:numero|cantidad) de", "most"),
   // "El metro más cercano": the nearest, before "más" alone reads as "most".
+  r("(?:mas|lo mas) (?:cercano|cercana|cercanos|cercanas|proximo|proxima) (?:a|al|de|del)", "nearest to"),
   r("(?:mas|lo mas) (?:cercano|cercana|cercanos|cercanas|proximo|proxima)", "nearest"),
   r("mas", "most"),
   r("(?:menos|menor)", "least"),

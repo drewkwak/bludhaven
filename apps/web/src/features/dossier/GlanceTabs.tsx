@@ -57,14 +57,14 @@ export function GlanceTabs({
   return (
     <section aria-label={m.bld_at_glance()} {...stylex.props(s.wrap)}>
       <div {...stylex.props(s.grid)}>
-        {groups.map((g) => (
+        {groups.map((g, i) => (
           <button
             key={g.key}
             type="button"
             aria-controls={`group-${g.key}`}
             aria-pressed={on === g.key}
             onClick={() => pick(g.key, true)}
-            {...stylex.props(s.sq, on === g.key && s.sqOn)}
+            {...stylex.props(s.sq, on === g.key && s.sqOn, groups.length % 2 === 1 && i === groups.length - 1 && s.sqWide)}
           >
             <span {...stylex.props(s.k)}>
               <i aria-hidden="true" {...stylex.props(s.dot, g.tone && DOT[g.tone])} />
@@ -141,6 +141,8 @@ const s = stylex.create({
     outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` },
     outlineOffset: "-2px",
   },
+  // An odd square out (a lot with no homes has no Rent square) spans the row, not beside an empty cell.
+  sqWide: { gridColumn: "1 / -1" },
   sqOn: { backgroundColor: color.raise, boxShadow: `inset 0 -2px 0 ${color.fg2}` },
   k: {
     display: "flex",

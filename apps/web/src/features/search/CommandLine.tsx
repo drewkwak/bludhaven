@@ -479,6 +479,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
         {driving && !hits.length && !showEx && q !== picked.current && !looksLikeAddress(q) && input.current
           ? <Suspense fallback={null}><BusinessSuggest q={q} input={guideBox?.isConnected ? guideBox : input.current} files={bizFiles} onPick={openBiz} place={typed === q ? placeTyped : undefined}
             places={typed === q ? placeRows : NO_ROWS} onPlace={(go) => { setText(go); void submit(go); }}
+            areas={places}
             named={(t) => (places && boot.root.datasets.placenames && !looksLikeAddress(t)
               ? import("../../lib/buildingByName").then((m) => m.namesBuilding(t, boot, places), () => false) : Promise.resolve(false))} /></Suspense> : null}
         {showEx ? <Suspense fallback={null}><Examples rows={rows} anchor={input.current!.getBoundingClientRect()} active={ex} onPick={fillExample} onHover={setEx} pages={pages} /></Suspense> : null}

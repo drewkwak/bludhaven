@@ -203,6 +203,25 @@ export async function readerFor(env: Pick<RouteEnv, "boot" | "places">): Promise
   return (text) => readPlan(text, { places: env.places, names, kinds });
 }
 
+/** "Which of its locations?": the line, and each location under the box opening its page. */
+function businessWhich(biz: { which: string; branches: { id: string; label: string }[] }): Decision {
+  return {
+    rule: "business-which",
+    do: "choose",
+    active: -1,
+    note: biz.which,
+    hits: biz.branches.map((b, i) => ({
+      id: -1 - i,
+      label: b.label,
+      lon: 0,
+      lat: 0,
+      tract: null,
+      nta: null,
+      href: `/biz/${encodeURIComponent(b.id)}`,
+    })),
+  };
+}
+
 async function decide(input: string, env: RouteEnv): Promise<Decision> {
   const { boot, search, places, here, hits, active, forceAsk, progress = () => {} } = env;
   let text = input;
@@ -682,6 +701,31 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
     if (found)
       return { rule: "place-name", do: "place", track: { kind: "parse", text }, place: found.spot, patch: { q: text } };
   }
+  // A business with its neighborhood, before or after the name ("elder hudson yards", "joe's pizza
+  // in billyburg"): the name in and around that place, read as any search reads a place. Its page for
+  // one location, a pick for several. When the map reads the words as a measure ("pizza in
+  // williamsburg"), only a name with a word the reader couldn't read ("joes") is a business.
+  if (p.place && !p.place.loose && !p.compare && places) {
+    const split = await import("../../lib/businessPlace")
+      .then((m) => {
+        const got = m.splitPlace(text, places);
+        return got && { name: got.name, near: m.nearPlace(got.place, places) };
+      })
+      .catch(() => undefined);
+    const left = async (name: string) => {
+      const plan = await planOf(name, env).catch(() => undefined);
+      const ws = new Set(nameWords(name));
+      return !!plan?.unread.some((w) => ws.has(w));
+    };
+    if (split && (!p.understood || (await left(split.name)))) {
+      const biz = await import("../../lib/businessName").then(
+        (m) => m.nameMatch(split.name, bizFiles, p.understood, split.near),
+        () => null,
+      );
+      if (biz && "id" in biz) return { rule: "business-place", do: "biz", track: { kind: "parse", text }, id: biz.id };
+      if (biz && "which" in biz) return businessWhich(biz);
+    }
+  }
   if (!p.place && !p.compare) {
     const biz = await import("../../lib/businessName").then(
       (m) => m.nameMatch(text, bizFiles, p.understood),
@@ -699,21 +743,7 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
       return !!plan?.unread.some((w) => name.has(w));
     };
     if (biz && "which" in biz && (!p.understood || (biz.branches[0] && (await nameLeft(biz.branches[0])))))
-      return {
-        rule: "business-which",
-        do: "choose",
-        active: -1,
-        note: biz.which,
-        hits: biz.branches.map((b, i) => ({
-          id: -1 - i,
-          label: b.label,
-          lon: 0,
-          lat: 0,
-          tract: null,
-          nta: null,
-          href: `/biz/${encodeURIComponent(b.id)}`,
-        })),
-      };
+      return businessWhich(biz);
   }
   // "Noise complaints from 2016 to 2025": the years named, year by year, beside the map (lib/yearRange),
   // whatever else the words could open. A place known only by a landmark's name is left to the map's reading.

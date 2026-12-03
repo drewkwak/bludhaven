@@ -52,6 +52,8 @@ export interface CompareEntity {
   title: string;
   /** The lot's own address, or the tract shown, when `title` is the address the person asked for (names.ts). */
   listed?: string;
+  /** The address typed for a landmark known by its name, said before its tax lot's address. */
+  asked?: string;
   /** Neighborhood, borough and ZIP. */
   where: string;
   href: string;
