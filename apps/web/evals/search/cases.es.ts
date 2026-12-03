@@ -52,6 +52,7 @@ export const CASES_ES: Case[] = [
   building("¿Cuánto se vendió 350 5th Ave?", "building", "sale"),
   building("violaciones en 350 5th Ave", "building", "strip"),
   building("¿Es seguro cerca de 350 5th Ave?", "page|building|area", "safety|nypd"),
+  building("¿Qué escuelas hay cerca de 350 5th Ave?", "page|building", "schools"),
   building("¿Es 1 Stuyvesant Oval un buen edificio para rentar?", "building"),
   // The building in the past (the page's Then view).
   onEsb("¿Cómo se veía este edificio en 1924?", "building", "then"),

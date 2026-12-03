@@ -99,7 +99,7 @@ export const CASES: Case[] = [
   building("is 350 5th Ave rent stabilized", "building", "stabilized"),
   building("does 350 5th Ave flood", "page|building", "flood"),
   building("crime near 350 5th Ave", "page|building|area", "safety|nypd"),
-  building("what schools are near 350 5th Ave", "dots|building|page", "school"),
+  building("what schools are near 350 5th Ave", "page|building", "schools"),
   building("Co-op City", "building|place"),
   building("Queensbridge Houses", "building|place"),
   building("30 Rockefeller Plaza", "building|choose"),

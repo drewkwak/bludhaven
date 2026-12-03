@@ -279,7 +279,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
   // co-ops, condos or public housing.
   const glanceStab = stab?.last.units && v.housing !== "public" && v.housing !== "none" && stab.last.year >= monthOf(end).year - STAB_STALE_YEARS
     ? stabShown(stab.last.units, lot.u ?? null) : 0;
-  const groups = glanceGroups(pool, {
+  const all = glanceGroups(pool, {
     building: [lot.y ? m.bld_glance_built({ year: lot.y }) : null, lot.f ? m.bld_floors({ count: lot.f, n: lot.f }) : null, lot.u ? homesText(lot.u) : null].filter(Boolean).join(" · ") || null,
     // Rats found too rarely or long ago for a headline are still said, as the report card says them.
     pests: !rat.n ? null : rat.rats ? m.bld_glance_rats_found({ r: count(rat.rats), n: count(rat.n) }) : m.bld_glance_no_rats({ count: rat.n, n: count(rat.n) }),
@@ -288,7 +288,9 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
     transit: station ? (station.routes ? m.bld_walk_to_routes({ min: walkMin(station.m), station: station.name, routes: station.routes }) : m.bld_walk_to({ min: walkMin(station.m), station: station.name })) : null,
     street: [v.asp?.blocks.length ? m.bld_glance_cleaning() : null, calls311 ? m.bld_glance_311({ count: calls311, n: count(calls311) }) : null].filter(Boolean).join(" · ") || null,
   });
-  const inGroup = (k: GroupKey) => groups.find((g) => g.key === k)!.items;
+  // A lot nobody lives in (an office tower, a terminal) has no rent to show unless a headline says otherwise.
+  const groups = all.filter((g) => !(g.key === "rent" && lot.u === 0 && !g.items.length));
+  const inGroup = (k: GroupKey) => all.find((g) => g.key === k)!.items;
   const school = report.basics.school;
   const panels: Record<GroupKey, React.ReactNode> = {
     building: (
