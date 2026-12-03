@@ -3,9 +3,12 @@
 // buildings with three or more homes and for companies and agencies, never for small homes.
 import { count, pct, usd } from "@bludhaven/schema/format";
 import { BUILDING_LANES, formatBbl, laneSum, monthIndex, monthOf } from "@bludhaven/schema/building";
-import { buildingClass, prettyAddress, prettyOwner, rentChange } from "../dossier/format";
+import { buildingClass, buildingWord, kindArticle, prettyAddress, prettyOwner, rentChange } from "../dossier/format";
 import type { BuildingView, PlaceView, RentSeries } from "../dossier/types";
-import { lotName } from "../dossier/meta";
+import { lotName, tractLabel } from "../dossier/meta";
+import { getLocale, localPath } from "../../lib/i18n";
+import { article } from "../../lib/article";
+import { m } from "../../paraglide/messages.js";
 import { graph, type PageSeo, type Site } from "./head";
 
 const START = monthIndex(2010, 1);
@@ -15,7 +18,10 @@ const locality = (borough: string) => (borough === "Manhattan" ? "New York" : bo
 
 export const ogPath = (kind: "b" | "t" | "n" | "z", id: string) => `/og/${kind}/${id}.png`;
 
-const url = (site: Site | undefined, path: string) => `${site?.origin ?? ""}${path}`;
+/** An absolute URL in the page's language: "/b/1" on a Spanish page is "/es/b/1". */
+const url = (site: Site | undefined, path: string) => `${site?.origin ?? ""}${localPath(path)}`;
+/** Collapses the gaps an empty optional phrase leaves in a message. */
+const tidy = (s: string) => s.replace(/\s+/g, " ").replace(/^[\s,]+| (?=,)/g, "").trim();
 
 function breadcrumbs(site: Site | undefined, items: { name: string; path: string }[]) {
   return {
@@ -45,13 +51,16 @@ function rentDataset(site: Site | undefined, r: RentSeries, where: string, path:
   return {
     "@type": "Dataset",
     "@id": `${url(site, path)}#rent`,
-    name: `Median gross rent, ${where}`,
-    description: `Median gross rent in ${where}, New York City, from the American Community Survey 5-year estimates${r.baseYear ? `, in ${r.baseYear} dollars after inflation` : ""}, with the 90% margin of error for every estimate${first && last ? `, ${first.period} to ${last.period}` : ""}.`,
+    name: m.seo_ds_name({ where }),
+    description: r.baseYear
+      ? m.seo_ds_desc({ where, year: r.baseYear, from: first?.period ?? "", to: last?.period ?? "" })
+      : m.seo_ds_desc_nominal({ where, from: first?.period ?? "", to: last?.period ?? "" }),
+    inLanguage: getLocale(),
     url: `${url(site, path)}#rent`,
     isAccessibleForFree: true,
     creator: { "@type": "Organization", name: "U.S. Census Bureau", url: "https://www.census.gov/programs-surveys/acs" },
     isBasedOn: "https://www.census.gov/programs-surveys/acs",
-    variableMeasured: "Median gross rent (USD per month)",
+    variableMeasured: m.seo_ds_measure(),
     measurementTechnique: "American Community Survey 5-year estimates",
     ...(first && last ? { temporalCoverage: `${first.year - 4}/${last.year}` } : {}),
     spatialCoverage: { "@id": placeId },
@@ -79,25 +88,30 @@ export function buildingSeo(site: Site | undefined, v: BuildingView): PageSeo {
   const r311 = counts.find((x) => x.l.key === "311")?.n ?? 0;
   const rent = latestRent(v.rent);
 
-  const what = [
-    lot.f ? `${lot.f}-floor` : "",
-    kind ?? "building",
+  const noun = kind ?? buildingWord();
+  const what = tidy(m.seo_b_what({
+    floors: lot.f ? m.seo_b_floors({ count: lot.f, n: count(lot.f) }) : "",
+    kind: noun,
     // "a two-family home with 2 homes" says nothing; the count is for apartment buildings.
-    lot.u && !/family home/.test(kind ?? "") ? `with ${count(lot.u)} ${lot.u === 1 ? "home" : "homes"}` : "",
-    lot.y ? `built ${lot.y}` : "",
-  ].filter(Boolean).join(" ");
+    homes: lot.u && !/^[AB]/i.test(lot.c ?? "") ? m.seo_b_homes({ count: lot.u, n: count(lot.u) }) : "",
+    built: lot.y ? m.seo_b_built({ year: lot.y }) : "",
+  }));
   const records = [
-    hpd ? `${count(hpd)} HPD ${hpd === 1 ? "violation" : "violations"}` : "",
-    dob ? `${count(dob)} DOB and ECB violations` : "",
-    r311 ? `${count(r311)} ${r311 === 1 ? "request" : "requests"} to 311` : "",
+    hpd ? m.seo_b_hpd({ count: hpd, n: count(hpd) }) : "",
+    dob ? m.seo_b_dob({ count: dob, n: count(dob) }) : "",
+    r311 ? m.seo_b_311({ count: r311, n: count(r311) }) : "",
   ].filter(Boolean);
+  const a = getLocale() === "en" ? article(what) : kindArticle(noun);
+  const owner = lot.o ? prettyOwner(lot.o) : "";
   const description = [
-    `${name}${where ? ` in ${where}` : ""}: ${/^[aeiou]/i.test(what) ? "an" : "a"} ${what}.`,
+    where ? m.seo_b_lead_where({ name, where, a, what }) : m.seo_b_lead({ name, a, what }),
     // The home report's top headline: the most telling thing the page says about this building.
     v.home?.pool[0]?.title ?? "",
-    lot.o ? `Owner: ${prettyOwner(lot.o)}${v.owner && v.owner.n > 1 ? `, with ${count(v.owner.n - 1)} other lots.` : prettyOwner(lot.o).endsWith(".") ? "" : "."}` : "",
-    records.length ? `${records.join(", ")} since 2010.` : "Violations, complaints, permits and sales since 2010.",
-    rent ? `Tract median rent ${usd(rent.v!, rent.m)} (${rent.period}).` : "",
+    owner
+      ? (v.owner && v.owner.n > 1 ? m.seo_b_owner_more({ count: v.owner.n - 1, owner, n: count(v.owner.n - 1) }) : m.seo_b_owner({ owner })).replace(/\.\.$/, ".")
+      : "",
+    records.length ? m.seo_b_records({ list: records.join(", ") }) : m.seo_b_records_none(),
+    rent ? m.seo_b_rent({ rent: usd(rent.v!, rent.m), period: rent.period }) : "",
   ].filter(Boolean).join(" ");
 
   const path = `/b/${v.bbl}`;
@@ -125,23 +139,23 @@ export function buildingSeo(site: Site | undefined, v: BuildingView): PageSeo {
   if (type === "ApartmentComplex") node.numberOfAccommodationUnits = { "@type": "QuantitativeValue", value: lot.u };
   if (lot.aka && lot.aka.length > 1) node.alternateName = lot.aka.filter((a) => a !== lot.a).map((a) => prettyAddress(a));
   const crumbs = [
-    { name: "New York City", path: "/" },
+    { name: m.seo_nyc(), path: "/" },
     ...(place.nta ? [{ name: place.ntaName ?? place.nta, path: `/n/${place.nta}` }] : []),
-    ...(place.tract ? [{ name: (place.tractName ?? place.tract).replace("Census tract", "Tract"), path: `/t/${place.tract}` }] : []),
+    ...(place.tract ? [{ name: tractLabel(place.tractName ?? place.tract), path: `/t/${place.tract}` }] : []),
     { name, path },
   ];
   const ld: Record<string, unknown>[] = [
-    { "@type": "WebPage", "@id": url(site, path), url: url(site, path), name: title, about: { "@id": id }, dateModified: v.meta.refreshed },
+    { "@type": "WebPage", "@id": url(site, path), url: url(site, path), name: title, inLanguage: getLocale(), about: { "@id": id }, dateModified: v.meta.refreshed },
     node,
     breadcrumbs(site, crumbs),
   ];
-  return { title, description, path, image: ogPath("b", v.bbl), imageAlt: `${name}: records since 2010`, type: "article", ld: graph(ld) };
+  return { title, description, path, image: ogPath("b", v.bbl), imageAlt: m.seo_b_alt({ name }), type: "article", ld: graph(ld) };
 }
 
 const KIND_PATH = { tract: "t", nta: "n", zip: "z" } as const;
 
 export function placeName(v: PlaceView) {
-  return v.kind === "tract" ? v.name.replace("Census tract", "Tract") : v.name;
+  return v.kind === "tract" ? tractLabel(v.name) : v.name;
 }
 
 export function placeSeo(site: Site | undefined, v: PlaceView): PageSeo {
@@ -149,19 +163,25 @@ export function placeSeo(site: Site | undefined, v: PlaceView): PageSeo {
   const borough = v.parents.find((p) => p.kind === "borough")?.name ?? v.borough ?? null;
   const nta = v.parents.find((p) => p.kind === "nta");
   const title =
-    v.kind === "tract" ? `${name}, ${[nta?.name, borough].filter(Boolean).join(", ")}: rent and records`
-    : v.kind === "nta" ? `${name}, ${borough ?? "New York City"}: rent, violations and 311`
-    : `${name}${borough ? `, ${borough}` : ""}: rent, violations and 311`;
+    v.kind === "tract" ? m.seo_pl_title_tract({ name, where: [nta?.name, borough].filter(Boolean).join(", ") })
+    : v.kind === "nta" ? m.seo_pl_title({ name, where: borough ?? m.seo_nyc() })
+    : borough ? m.seo_pl_title({ name, where: borough }) : m.seo_pl_title_alone({ name });
   const rent = latestRent(v.rent);
   const trend = rentTrend(v.rent);
   const top = [...v.events].map((e) => ({ e, n: e.values[e.values.length - 1 - (e.partialYear === e.years[e.years.length - 1] ? 1 : 0)] ?? null })).filter((x) => x.n);
   const hpd = top.find((x) => x.e.ds === "hpd");
+  const inNta = v.kind === "tract" && nta;
+  const where = [inNta ? nta.name : null, borough].filter(Boolean).join(", ");
   const description = [
-    `${name}${v.kind === "tract" && nta ? ` in ${nta.name}` : ""}${borough ? `, ${borough}` : ""}.`,
-    rent ? `Median gross rent ${usd(rent.v!, rent.m)} a month (${rent.period})${trend?.clear ? `, ${pct(trend.pct)} since ${trend.from} after inflation` : ""}.` : "",
-    hpd?.n ? `${count(hpd.n)} HPD violations a year.` : "",
-    v.lots ? `${count(v.lots.lots)} tax lots and ${count(v.lots.units)} homes.` : "",
-    "Housing code, DOB, 311, crime and crash records by year, and its busiest buildings.",
+    inNta ? m.seo_pl_lead_in({ name, where }) : where ? m.seo_pl_lead_where({ name, where }) : m.seo_pl_lead({ name }),
+    rent
+      ? trend?.clear
+        ? m.seo_pl_rent_trend({ rent: usd(rent.v!, rent.m), period: rent.period, pct: pct(trend.pct), from: trend.from })
+        : m.seo_pl_rent({ rent: usd(rent.v!, rent.m), period: rent.period })
+      : "",
+    hpd?.n ? m.seo_pl_hpd({ count: hpd.n, n: count(hpd.n) }) : "",
+    v.lots ? m.seo_pl_lots({ lots: count(v.lots.lots), units: count(v.lots.units) }) : "",
+    m.seo_pl_records(),
   ].filter(Boolean).join(" ");
 
   const path = `/${KIND_PATH[v.kind]}/${v.id}`;
@@ -183,15 +203,15 @@ export function placeSeo(site: Site | undefined, v: PlaceView): PageSeo {
   }
   if (v.kind === "nta" && v.children.length) node.containsPlace = v.children.slice(0, 60).map((c) => ({ "@id": url(site, `/t/${c.id}#place`) }));
   const crumbs = [
-    { name: "New York City", path: "/" },
+    { name: m.seo_nyc(), path: "/" },
     ...(v.kind === "tract" && nta ? [{ name: nta.name, path: `/n/${nta.id}` }] : []),
     { name, path },
   ];
   const ld: Record<string, unknown>[] = [
-    { "@type": "WebPage", "@id": url(site, path), url: url(site, path), name: title, about: { "@id": id }, ...(v.rent?.refreshed ? { dateModified: v.rent.refreshed } : {}) },
+    { "@type": "WebPage", "@id": url(site, path), url: url(site, path), name: title, inLanguage: getLocale(), about: { "@id": id }, ...(v.rent?.refreshed ? { dateModified: v.rent.refreshed } : {}) },
     node,
     breadcrumbs(site, crumbs),
   ];
   if (v.rent && rent) ld.push(rentDataset(site, v.rent, `${name}${borough ? `, ${borough}` : ""}`, path, id));
-  return { title, description, path, image: ogPath(KIND_PATH[v.kind], v.id), imageAlt: `${name}: rent and records`, ld: graph(ld) };
+  return { title, description, path, image: ogPath(KIND_PATH[v.kind], v.id), imageAlt: m.seo_pl_alt({ name }), ld: graph(ld) };
 }

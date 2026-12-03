@@ -1,6 +1,7 @@
 // robots.txt and the sitemaps. A sitemap holds at most 50,000 URLs, so building pages come in
 // shards the pipeline lists (buildings `files.sitemap`), and the index points at every shard.
 // Pure string builders here; crawl.server.ts reads the published files.
+import { INDEXED, type Locale } from "../../lib/i18n";
 import type { Site } from "./head";
 
 export const SITEMAP_MAX = 50_000;
@@ -25,11 +26,35 @@ export function sitemapIndex(site: Site, maps: Loc[]) {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</sitemapindex>\n`;
 }
 
-export function urlset(site: Site, urls: Loc[]) {
+/**
+ * One sitemap of pages in one language. Each URL lists its copy in every indexed language
+ * (hreflang, the same links the page's head carries), so search engines pair the copies even before
+ * they crawl them. A language's sitemaps hold the same pages as English's, under its own prefix.
+ */
+export function urlset(site: Site, urls: Loc[], locale: Locale = "en") {
   if (urls.length > SITEMAP_MAX) throw new Error(`a sitemap holds at most ${SITEMAP_MAX} URLs, got ${urls.length}`);
-  const body = urls.map((u) => `<url><loc>${esc(site.origin + u.path)}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ""}</url>`).join("\n");
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
+  const origin = esc(site.origin);
+  const langs = SITEMAP_LOCALES.length > 1 ? [...SITEMAP_LOCALES.map((l) => [l, l] as const), ["x-default", "en"] as const] : [];
+  const body = urls
+    .map((u) => {
+      const p = /[&<>"]/.test(u.path) ? esc(u.path) : u.path;
+      let alt = "";
+      for (const [tag, l] of langs) alt += `<xhtml:link rel="alternate" hreflang="${tag}" href="${origin}${prefixed(l, p)}"/>`;
+      return `<url><loc>${origin}${prefixed(locale, p)}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ""}${alt}</url>`;
+    })
+    .join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${body}\n</urlset>\n`;
 }
+
+/**
+ * A page path in a language, as localPath writes it ("/b/1" -> "/es/b/1"), without the router's URL
+ * parsing: a building shard holds 45,000 paths. A test holds the two to the same answer.
+ */
+export const prefixed = (l: Locale, path: string) => (l === "en" ? path : `/${l}${path}`);
+
+/** The sitemap folder of each indexed language: English at /sitemaps/, the rest at /sitemaps/{locale}/. */
+export const sitemapDir = (l: Locale) => (l === "en" ? "/sitemaps/" : `/sitemaps/${l}/`);
+export const SITEMAP_LOCALES: readonly Locale[] = INDEXED;
 
 /** The pages that are not entities: the map, the directory, the benefits checkup, the catalog and the privacy note. */
 export const STATIC_PAGES = ["/", "/benefits", "/places", "/catalog", "/privacy"];
