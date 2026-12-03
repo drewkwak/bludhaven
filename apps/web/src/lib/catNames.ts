@@ -21,6 +21,10 @@ const NAMES: Record<Locale, Readonly<Record<string, string>>> = {
     Other: "Otras quejas",
     // Rodent inspections
     "Failed for Rat Activity": "Inspecciones con actividad de ratas",
+    Passed: "Inspecciones aprobadas",
+    "Bait applied": "Visitas para poner veneno",
+    "Monitoring visit": "Visitas de seguimiento",
+    "Cleanup done": "Limpiezas hechas",
     // NYPD complaint levels
     Felony: "Delitos graves",
     Misdemeanor: "Delitos menores",
@@ -34,3 +38,8 @@ const NAMES: Record<Locale, Readonly<Record<string, string>>> = {
 
 /** A category's name in the page's language, or as published when it has none. */
 export const catName = (label: string, l: Locale = getLocale()): string => NAMES[l][label] ?? label;
+
+const OWN = Object.fromEntries(Object.entries(NAMES).map(([l, t]) => [l, new Set(Object.values(t))])) as Record<Locale, Set<string>>;
+
+/** Whether a label is already one of this language's own names (not a published English one). */
+export const isCatName = (label: string, l: Locale = getLocale()): boolean => OWN[l].has(label);

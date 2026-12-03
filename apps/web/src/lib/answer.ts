@@ -7,6 +7,8 @@ import { m } from "../paraglide/messages.js";
 import type { Places } from "./data";
 import type { EventFrame } from "./eventFrame";
 import { countWords } from "./lowerName";
+import { catName } from "./catNames";
+import { getLocale } from "./i18n";
 
 export { countWords };
 import { median, metricOf, quantile } from "./stats";
@@ -292,10 +294,10 @@ const BORO_FIPS: Record<string, string> = { Manhattan: "36061", Bronx: "36005", 
 
 export const areaName = (places: Places | undefined, id: string): { name: string; sub: string } => {
   const t = places?.tract[id];
-  if (t) return { name: t[0].replace("Census tract", "Tract"), sub: places?.nta[t[1]]?.[0] ?? t[2] };
+  if (t) return { name: t[0].replace("Census tract", m.bld_tract_word()), sub: places?.nta[t[1]]?.[0] ?? t[2] };
   const n = places?.nta[id];
   if (n) return { name: n[0], sub: n[1] };
-  return { name: /^\d{5}$/.test(id) ? `ZIP ${id}` : id, sub: "" };
+  return { name: /^\d{5}$/.test(id) ? m.tpl_answer_zip({ zip: id }) : id, sub: "" };
 };
 
 /** Values of a frame on the current lens, for the tracts in `ids` (all of them when undefined). */
@@ -347,10 +349,21 @@ export function rankHeadline(h: string, dir: "top" | "bottom"): string {
   const repeated = slots.some((x, i) => slots.indexOf(x) !== i);
   const leads = slots.includes(dir) || slots.includes(dir === "top" ? "topValue" : "bottomValue");
   if (!repeated && leads) return h;
-  return dir === "bottom"
-    ? "Lowest {measure} in {place}: {bottom}, at {bottomValue} ({period})."
-    : "Highest {measure} in {place}: {top}, at {topValue} ({period}).";
+  return rankTemplate(dir);
 }
+
+/** The slot names, passed to a message so its text comes back as a template ("{value} …"). */
+const SLOT = { value: "{value}", measure: "{measure}", place: "{place}", period: "{period}", top: "{top}", topValue: "{topValue}", bottom: "{bottom}", bottomValue: "{bottomValue}" };
+
+/** "Highest {measure} in {place}: {top}, at {topValue} ({period})." in the page's language. */
+const rankTemplate = (dir: "top" | "bottom") => (dir === "bottom" ? m.tpl_answer_h_lowest(SLOT) : m.tpl_answer_h_highest(SLOT));
+
+/** "{value} {measure} in {place}, {period}." in the page's language. */
+export const valueTemplate = () => m.tpl_answer_h_value(SLOT);
+
+/** A count's words for a body label: English keeps its published order, other languages their own. */
+const evWords = (ev: EventFrame) =>
+  getLocale() === "en" ? `${ev.catLabel ? `${ev.catLabel.toLowerCase()} ` : ""}${ev.unit.replace(/[._-]+/g, " ")}` : countWords(ev);
 
 /** The numbers for a layout's body, or undefined while the data it needs is still loading. */
 export function bodyData(layout: Layout, a: AnswerInput): BodyData | undefined {
@@ -388,7 +401,7 @@ export function bodyData(layout: Layout, a: AnswerInput): BodyData | undefined {
     const cmp = a.compare ?? [];
     if (cmp.length < 2) return undefined;
     const lvl = ev?.level ?? r.info.level;
-    const areaWord = lvl === "nta" ? "neighborhoods" : lvl === "zip" ? "ZIP codes" : "tracts";
+    const areaWord = lvl === "nta" ? m.tpl_answer_areas_nta() : lvl === "zip" ? m.tpl_answer_areas_zip() : m.tpl_answer_areas_tract();
     if (ev) {
       const at = new Map(ev.frame.ids.map((id, i) => [id, ev.frame.areas[i]!.value] as const));
       let city = 0;
@@ -416,9 +429,9 @@ export function bodyData(layout: Layout, a: AnswerInput): BodyData | undefined {
   }
   if (layout === "trend") {
     if (!ev || !a.trend) return undefined;
-    const label = `${ev.catLabel ? `${ev.catLabel.toLowerCase()} ` : ""}${ev.unit.replace(/[._-]+/g, " ")}`;
+    const label = evWords(ev);
     return trendData({ years: a.trend.years, place: a.trend.place, ...(working ? { city: a.trend.city } : {}) },
-      { from: search.from ?? ev.fullYears[0]!, partial: ev.partial, label, name: a.placeName ?? "The city" });
+      { from: search.from ?? ev.fullYears[0]!, partial: ev.partial, label, name: a.placeName ?? m.tpl_answer_the_city() });
   }
   if (ev) {
     // `working` is already at the frame's level (Workspace maps a focus's tracts to its areas).
@@ -431,7 +444,7 @@ export function bodyData(layout: Layout, a: AnswerInput): BodyData | undefined {
       if (inWork(id)) { total += v; areas++; }
     });
     const scoped = !!working;
-    return { kind: "figure", value: total, unit: "count", label: `${ev.catLabel ? `${ev.catLabel.toLowerCase()} ` : ""}${ev.unit.replace(/[._-]+/g, " ")}, ${ev.period}`, refs: scoped ? [{ label: "City", value: city }] : [], share: scoped && city > 0 ? total / city : undefined, areas, areaWord: ev.level === "nta" ? "Neighborhoods" : ev.level === "zip" ? "ZIPs" : "Tracts" };
+    return { kind: "figure", value: total, unit: "count", label: m.tpl_answer_figure_count({ what: evWords(ev), period: ev.period }), refs: scoped ? [{ label: m.tpl_answer_city(), value: city }] : [], share: scoped && city > 0 ? total / city : undefined, areas, areaWord: ev.level === "nta" ? m.tpl_answer_area_nta() : ev.level === "zip" ? m.tpl_answer_area_zip() : m.tpl_answer_area_tract() };
   }
   if (!fr) return undefined;
   if (layout === "split") {
@@ -458,7 +471,7 @@ export function bodyData(layout: Layout, a: AnswerInput): BodyData | undefined {
     if (!place) return undefined;
     const city = working ? typical() : undefined;
     return {
-      kind: "delta", from: per(r.from), to: per(r.year), place: { name: a.placeName ?? "The city", before: place.before, now: place.now, change: place.change },
+      kind: "delta", from: per(r.from), to: per(r.year), place: { name: a.placeName ?? m.tpl_answer_the_city(), before: place.before, now: place.now, change: place.change },
       ...(city ? { city: { before: city.before, now: city.now, change: city.change } } : {}), clear: place.clear, areas: place.n,
       ...(a.rentTrend && a.rentTrend.area.filter((v) => v != null).length >= 3 ? { series: { years: a.rentTrend.years, place: a.rentTrend.area, city: a.rentTrend.city, from: r.from, to: r.year } } : {}),
     };
@@ -508,7 +521,7 @@ export function nextViews(s: ViewSearch, ctx: { placeName?: string; focus?: { ki
   } else if (ctx.ev && !rent && s.from != null) out.push({ label: at(m.tpl_next_latest_in, m.tpl_next_latest), patch: { from: undefined } });
   if (ctx.ev && !s.cat && ctx.ev.categories.length > 1) {
     const top = [...ctx.ev.categories].sort((a, b) => b.total - a.total)[0]!;
-    const kind = top.label.toLowerCase();
+    const kind = catName(top.label).toLowerCase();
     out.push({ label: place ? m.tpl_next_only_in({ kind, place }) : m.tpl_next_only({ kind }), patch: { cat: top.key } });
   } else if (ctx.ev && s.cat) out.push({ label: at(m.tpl_next_every_kind_in, m.tpl_next_every_kind), patch: { cat: undefined } });
   if (ctx.focus?.kind === "nta") out.push({ label: m.tpl_next_borough({ borough: ctx.focus.borough }), patch: { focus: `borough:${ctx.focus.boroughId}`, rank: undefined } });
@@ -544,9 +557,7 @@ export function suggestedLayer(text: string, layers: Record<string, { name: stri
 export function localAnswer(prev: AskAnswer, label: string, next: ViewSearch): AskAnswer & { q: string } {
   const search = serializeSearch({ ...next, q: label });
   const lay = layoutOf({ search });
-  const headline = lay === "podium"
-    ? `${next.rank === "bottom" ? "Lowest" : "Highest"} {measure} in {place}: {${next.rank === "bottom" ? "bottom" : "top"}}, at {${next.rank === "bottom" ? "bottomValue" : "topValue"}} ({period}).`
-    : "{value} {measure} in {place}, {period}.";
+  const headline = lay === "podium" ? rankTemplate(next.rank === "bottom" ? "bottom" : "top") : valueTemplate();
   return {
     q: label, search, headline, assumptions: prev.assumptions, followups: [],
     how: { route: "local", models: [], cost: 0, ms: 0, steps: [m.tpl_answer_local_step()] },

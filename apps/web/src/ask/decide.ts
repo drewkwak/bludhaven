@@ -8,6 +8,9 @@ import { DATASETS } from "@bludhaven/catalog";
 import { datasetScore, type AskCatalog } from "./catalog";
 import type { AskSpec } from "./compile";
 import type { Refusal } from "@bludhaven/schema";
+import { titleOf } from "@bludhaven/catalog";
+import type { Locale } from "../paraglide/runtime.js";
+import { askWords } from "./words";
 
 export const DECISION_MODEL = "@cf/cloudflare/clef-flash";
 
@@ -135,13 +138,14 @@ export function comparedPlaces(q: string, parsed: ReturnType<typeof parseQuestio
   return boros.length >= 2 ? boros.slice(0, 4) : undefined;
 }
 
-export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: string, recipes = false): Promise<Decision> {
-  if (ONE_UNIT.test(q)) return { refusal: "no_data", usage: { in: 0, out: 0 }, trace: ["It asks about one apartment, and no public data is per apartment"] };
+export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: string, recipes = false, l: Locale = "en"): Promise<Decision> {
+  const t = askWords(l).trace;
+  if (ONE_UNIT.test(q)) return { refusal: "no_data", usage: { in: 0, out: 0 }, trace: [t.oneUnit] };
   // A follow-up edits the current view ("show evictions instead"), and the decision model only reads
   // the new words, so it would drop the place. The small model sees the view and edits it.
-  if (previous) return { unsure: "follow-up", usage: { in: 0, out: 0 }, trace: ["A follow-up, so Ask edits the current view"] };
-  if (CJK.test(q)) return { unsure: "non-Latin script", usage: { in: 0, out: 0 }, trace: ["Not in English letters, so Ask reads it more closely"] };
-  if (looksJoined(cat, q)) return { unsure: "join words", usage: { in: 0, out: 0 }, trace: [`It names ${namedDatasets(cat, q).length} datasets and relates them, so Ask fills in the join`] };
+  if (previous) return { unsure: "follow-up", usage: { in: 0, out: 0 }, trace: [t.followUp] };
+  if (CJK.test(q)) return { unsure: "non-Latin script", usage: { in: 0, out: 0 }, trace: [t.nonLatin] };
+  if (looksJoined(cat, q)) return { unsure: "join words", usage: { in: 0, out: 0 }, trace: [t.joinNamed(namedDatasets(cat, q).length)] };
   const parsed = parseQuestion(q, cat.places);
   const datasets: Record<string, string> = {};
   const sl = shortlist(cat, q);
@@ -190,29 +194,29 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
     r = await run(DECISION_MODEL, { model: "clef-flash", state, questions });
   } catch (err) {
     // A decision-model failure is never the answer: the small model still gets the question.
-    return { unsure: `decision model failed: ${String(err).slice(0, 120)}`, usage: { in: 0, out: 0 }, trace: ["The first reading failed, so Ask reads it more closely"] };
+    return { unsure: `decision model failed: ${String(err).slice(0, 120)}`, usage: { in: 0, out: 0 }, trace: [t.firstFailed] };
   }
   const a = ((r ?? {}) as { answers?: Record<string, unknown> }).answers ?? {};
   const usage = usageOf(r);
   const kind = pick(a.kind);
   const trace: string[] = [];
   const P = (p: number) => `${Math.round(p * 100)}%`;
-  const KIND: Record<string, string> = { data: "a data question", private_person: "about a private person", advice: "a request for advice or a prediction", outside_nyc: "about somewhere outside NYC", not_data: "not a data question" };
-  trace.push(`Ask read it as ${KIND[kind.choice ?? ""] ?? kind.choice} (${P(kind.p)} sure)`);
+  const KIND: Record<string, string> = t.kinds;
+  trace.push(t.readAs(KIND[kind.choice ?? ""] ?? String(kind.choice), P(kind.p)));
   // A finding the recipes can work out goes to the small model, even when "more likely" reads as a
   // prediction: the small model can still refuse, and a recipe answers from counts, not forecasts.
   const an = pick(a.analysis);
   if (recipes && an.choice && an.choice !== "none" && an.p >= 0.5 && (kind.choice === "data" || kind.choice === "advice"))
-    return { unsure: `analysis ${an.choice} at ${an.p.toFixed(2)}`, analysis: an.choice as Decision["analysis"], usage, raw: r, trace: [...trace, `It asks for a finding (${P(an.p)}), so Ask works it out from the data`] };
+    return { unsure: `analysis ${an.choice} at ${an.p.toFixed(2)}`, analysis: an.choice as Decision["analysis"], usage, raw: r, trace: [...trace, t.finding(P(an.p))] };
   // The parser already found an NYC place ("Jamaica" is in Queens), so "outside NYC" is a misread.
-  if (kind.choice === "outside_nyc" && parsed.place) return { unsure: "outside_nyc but an NYC place was found", usage, raw: r, trace: [...trace, `${parsed.place.name} is in NYC, so Ask reads it more closely`] };
+  if (kind.choice === "outside_nyc" && parsed.place) return { unsure: "outside_nyc but an NYC place was found", usage, raw: r, trace: [...trace, t.inNyc(parsed.place.name)] };
   if (kind.choice && kind.choice !== "data" && kind.p >= CONFIDENT) return { refusal: kind.choice as Refusal, usage, raw: r, trace };
   // Two datasets at once: the small model fills the join (ADR 0012); Clef picks only one dataset.
   const join = pick(a.join);
-  if (join.choice === "two" && join.p >= 0.5) return { unsure: `join at ${join.p.toFixed(2)}`, usage, raw: r, trace: [...trace, `It relates two datasets (${P(join.p)}), so Ask fills in the join`] };
+  if (join.choice === "two" && join.p >= 0.5) return { unsure: `join at ${join.p.toFixed(2)}`, usage, raw: r, trace: [...trace, t.relates(P(join.p))] };
   let ds = pick(a.dataset);
   // A data question also has to name a confident dataset below, so its own gate is looser.
-  if (kind.choice !== "data" || kind.p < 0.45) return { unsure: `kind ${kind.choice} at ${kind.p.toFixed(2)}`, usage, raw: r, trace: [...trace, "Not sure enough, so Ask reads it more closely"] };
+  if (kind.choice !== "data" || kind.p < 0.45) return { unsure: `kind ${kind.choice} at ${kind.p.toFixed(2)}`, usage, raw: r, trace: [...trace, t.notSure] };
   // Close call: ask again among the top four with each one's kinds spelled out.
   if (ds.p < CONFIDENT && ds.ranked.length > 1) {
     const top = ds.ranked.slice(0, 4).filter(([id]) => cat.byId.has(id)).map(([id]) => cat.byId.get(id)!);
@@ -224,27 +228,27 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
     usage.out += u3.out;
     ds = pick(((r3 ?? {}) as { answers?: Record<string, unknown> }).answers?.dataset);
   }
-  const dsName = (id?: string) => (id && cat.byId.get(id)?.name) ?? id ?? "none";
+  const dsName = (id?: string) => (id && cat.byId.has(id) ? (l === "en" ? cat.byId.get(id)!.name : titleOf(id, cat.byId.get(id)!.name, l)) : id ?? "none");
   if (!ds.choice || ds.choice === "none" || ds.p < CONFIDENT)
-    return { unsure: `dataset ${ds.choice} at ${ds.p.toFixed(2)}`, usage, raw: r, trace: [...trace, `Its best dataset guess, ${dsName(ds.choice)}, was only ${P(ds.p)} sure, so Ask reads it more closely`] };
+    return { unsure: `dataset ${ds.choice} at ${ds.p.toFixed(2)}`, usage, raw: r, trace: [...trace, t.guessLow(dsName(ds.choice), P(ds.p))] };
   const d = cat.byId.get(ds.choice)!;
-  trace.push(`It chose ${d.name} (${P(ds.p)})`);
-  if (parsed.place) trace.push(`The place, ${parsed.place.name}, came from our own list of NYC places`);
+  trace.push(t.chose(dsName(d.id), P(ds.p)));
+  if (parsed.place) trace.push(t.placeOurs(parsed.place.name));
   const spec: AskSpec = { dataset: d.id };
   if (parsed.place) spec.place = parsed.place.name;
   const side = comparedPlaces(q, parsed, cat.places);
-  if (side) { spec.places = side; delete spec.place; trace.push(`It compares ${side.join(", ")} side by side`); }
+  if (side) { spec.places = side; delete spec.place; trace.push(t.sideBySide(side.join(", "))); }
   if (parsed.patch.year) spec.year = parsed.patch.year;
   if (parsed.patch.from) spec.from = parsed.patch.from;
   const rank = pick(a.rank);
   // A ranking needs a ranking word in the question; Clef sometimes adds one to "crime in FiDi".
-  if (rank.choice && rank.choice !== "none" && rank.p >= CONFIDENT && RANK_WORDS.test(q)) { spec.rank = rank.choice as "top" | "bottom"; trace.push(`Ranked ${spec.rank === "top" ? "highest" : "lowest"} first (${P(rank.p)})`); }
+  if (rank.choice && rank.choice !== "none" && rank.p >= CONFIDENT && RANK_WORDS.test(q)) { spec.rank = rank.choice as "top" | "bottom"; trace.push(t.ranked(spec.rank === "top", P(rank.p))); }
   const ny = pick(a.nycha);
-  if (ny.choice && ny.choice !== "none" && ny.p >= CONFIDENT) { spec.nycha = ny.choice as AskSpec["nycha"]; trace.push(`NYCHA: ${spec.nycha} (${P(ny.p)})`); }
+  if (ny.choice && ny.choice !== "none" && ny.p >= CONFIDENT) { spec.nycha = ny.choice as AskSpec["nycha"]; trace.push(t.nycha(spec.nycha!, P(ny.p))); }
   else if (HOUSING.test(q)) {
     // The question says public housing but Clef was unsure how: read the relation off the words.
     const rel = nychaWords(q);
-    if (rel) { spec.nycha = rel; trace.push(`NYCHA: ${rel}, from the question's own words`); }
+    if (rel) { spec.nycha = rel; trace.push(t.nychaWords(rel)); }
   }
   const view = pick(a.view);
   if (view.choice && view.choice !== "map" && view.p >= CONFIDENT) spec.view = view.choice as AskSpec["view"];
@@ -262,7 +266,7 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
     usage.in += u2.in;
     usage.out += u2.out;
     const c = pick(((r2 ?? {}) as { answers?: Record<string, unknown> }).answers?.cat);
-    if (c.choice && c.choice !== "all" && c.p >= CONFIDENT) { spec.cat = c.choice; trace.push(`Kind: ${d.categories.find((x) => x.key === c.choice)?.label ?? c.choice} (${P(c.p)})`); }
+    if (c.choice && c.choice !== "all" && c.p >= CONFIDENT) { spec.cat = c.choice; trace.push(t.kind(d.categories.find((x) => x.key === c.choice)?.label ?? c.choice, P(c.p))); }
   }
   return { spec, usage, raw: r, trace };
 }
@@ -276,7 +280,7 @@ export const FIT_P = 0.5;
  * call. The descriptions come from the page; they are only options to choose among, and the answer is
  * an index, so nothing in them can change what Ask does beyond picking one of them.
  */
-export async function pickFit(run: RunAI, q: string, fits: string[]): Promise<{ fit?: number; p: number; usage: { in: number; out: number }; trace: string[] }> {
+export async function pickFit(run: RunAI, q: string, fits: string[], l: Locale = "en"): Promise<{ fit?: number; p: number; usage: { in: number; out: number }; trace: string[] }> {
   const criteria: Record<string, string> = {};
   fits.forEach((f, i) => (criteria[`a${i}`] = f));
   criteria.none =
@@ -302,10 +306,10 @@ export async function pickFit(run: RunAI, q: string, fits: string[]): Promise<{ 
   const best = shown[0];
   const P = `${Math.round(mass * 100)}%`;
   if (best && mass >= FIT_P && best[1] > none)
-    return { fit: Number(best[0].slice(1)), p: mass, usage, trace: [`A built-in answer fits the question (${P} sure)`] };
+    return { fit: Number(best[0].slice(1)), p: mass, usage, trace: [askWords(l).trace.fit(P)] };
   // Without probabilities, the choice alone decides, held to the same bar.
   const i = a.choice?.startsWith("a") ? Number(a.choice.slice(1)) : NaN;
   if (!a.ranked.length && Number.isInteger(i) && i >= 0 && i < fits.length && a.p >= FIT_P)
-    return { fit: i, p: a.p, usage, trace: [`A built-in answer fits the question`] };
-  return { p: mass, usage, trace: ["None of the built-in answers fits, so Ask works it out"] };
+    return { fit: i, p: a.p, usage, trace: [askWords(l).trace.fitPlain] };
+  return { p: mass, usage, trace: [askWords(l).trace.noFit] };
 }

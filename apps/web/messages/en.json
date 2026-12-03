@@ -9497,9 +9497,13 @@
   "tpl_answer_area_nta": "Neighborhoods",
   "tpl_answer_area_tract": "Tracts",
   "tpl_answer_area_zip": "ZIPs",
+  "tpl_answer_areas_nta": "neighborhoods",
+  "tpl_answer_areas_tract": "tracts",
+  "tpl_answer_areas_zip": "ZIP codes",
   "tpl_answer_below": "{pct}% below",
   "tpl_answer_city": "City",
   "tpl_answer_figure_change": "typical tract's rent change",
+  "tpl_answer_figure_count": "{what}, {period}",
   "tpl_answer_figure_rent": "typical tract's median rent",
   "tpl_answer_gap_higher": "{hi} is {by} higher than {lo}.",
   "tpl_answer_gap_higher_clear": "{hi} is {by} higher than {lo}, more than the combined margin of error.",
@@ -9508,6 +9512,9 @@
   "tpl_answer_gap_more_clear": "{hi} has {by} more than {lo}, well beyond counting noise.",
   "tpl_answer_gap_more_unclear": "{hi} has {by} more than {lo}, within counting noise, so no clear difference.",
   "tpl_answer_gap_totals": "These are totals, not rates: a bigger place has more of most things.",
+  "tpl_answer_h_highest": "Highest {measure} in {place}: {top}, at {topValue} ({period}).",
+  "tpl_answer_h_lowest": "Lowest {measure} in {place}: {bottom}, at {bottomValue} ({period}).",
+  "tpl_answer_h_value": "{value} {measure} in {place}, {period}.",
   "tpl_answer_local_step": "Opened from the last answer's follow-ups: a change to the same view, so no model ran",
   "tpl_answer_points": "{n} points",
   "tpl_answer_shift_city": "The city over the same years: {change}.",
@@ -9518,7 +9525,9 @@
   "tpl_answer_shift_recorded": "A jump across a whole dataset can also be a change in how it is recorded.",
   "tpl_answer_shift_rose_back": "No lasting change in level: it rose to {n} in {year}, then came back near where it started.",
   "tpl_answer_shift_up": "From {year} on, {after} a year on average, {times} times the {before} a year before.",
+  "tpl_answer_the_city": "The city",
   "tpl_answer_times": "{times} times",
+  "tpl_answer_zip": "ZIP {zip}",
   "tpl_ask_about": "About {place}.",
   "tpl_ask_all_out": "All out",
   "tpl_ask_all_out_h": "Ask has answered every question in the shared pool.",
@@ -10173,6 +10182,20 @@
   "tpl_people_no_rank": "We don't rank or label neighborhoods by race. Each place's census mix (race and Hispanic origin, with margins) is on its page: try \"who lives in {example}\".",
   "tpl_people_other": "Two or more, or another race",
   "tpl_people_white": "White",
+  "tpl_per_of": [
+    {
+      "declarations": [
+        "input per"
+      ],
+      "selectors": [
+        "per"
+      ],
+      "match": {
+        "per=homes": "homes",
+        "per=*": "residents"
+      }
+    }
+  ],
   "tpl_pf_fewer": [
     {
       "declarations": [
@@ -10364,6 +10387,16 @@
   "tpl_season_cheapest_winter": "{lo} is the cheapest month to rent in {where}: asking rents in January and February run about {pct}% under July and August.",
   "tpl_season_winter_above": "Winter isn't reliably cheaper in {where}: asking rents in January and February run about {pct}% above July and August.",
   "tpl_season_winter_level": "Winter isn't reliably cheaper in {where}: asking rents in January and February run about level with July and August.",
+  "tpl_slot_apart": "{diff} apart",
+  "tpl_slot_city": "the city",
+  "tpl_slot_median_rent": "median rent",
+  "tpl_slot_per_thousand": "{v} per 1,000 {per}",
+  "tpl_slot_points_apart": "{diff} points apart",
+  "tpl_slot_ratio": "{ratio}× the rate",
+  "tpl_slot_rent_change": "rent change",
+  "tpl_slot_span": "{from} to {to}",
+  "tpl_slot_tied": "{n} tracts tied at the Census cap",
+  "tpl_slot_tract": "{tract}, {nta}",
   "tpl_standout_boro_of": [
     {
       "declarations": [
