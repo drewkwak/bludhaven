@@ -9272,6 +9272,7 @@
   "side_park_later_ok": "OK past {when}.",
   "side_park_later_soon": "OK until {when}, but cleaning starts soon after.",
   "side_park_lede": "Street cleaning by curb, right now. Tap your side of the street.",
+  "side_park_lede_until": "Street cleaning by curb, for a car left until {when}. Tap your side of the street.",
   "side_park_many_boros": "There's a {place} in more than one borough. Which one?",
   "side_park_minutes": "{n} minutes",
   "side_park_move_colon": "Move your car: cleaning until {time}.",
