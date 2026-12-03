@@ -10,6 +10,7 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { TextButton } from "@bludhaven/ui";
 import { useEscape } from "./useEscape";
+import { useShareLink } from "../findings/Share";
 import { usePhone } from "./PhoneSheet";
 import { m } from "../../paraglide/messages.js";
 
@@ -27,6 +28,7 @@ export function Sheet({ full, setFull, children }: { full: boolean; setFull: (v:
   const drag = useRef<{ id: number; y0: number; t0: number; base: number; moved: boolean } | null>(null);
   const isPhone = () => matchMedia("(max-width: 899.98px)").matches;
   const phone = usePhone();
+  const share = useShareLink();
   // Pulled up, it covers the map: Escape lowers it, as a tap on the dimmed map does.
   useEscape(full && phone, () => setFull(false));
 
@@ -81,7 +83,7 @@ export function Sheet({ full, setFull, children }: { full: boolean; setFull: (v:
         <button type="button" aria-label={full ? m.app_sheet_collapse_label() : m.app_sheet_expand_label()} {...stylex.props(s.grab)}
           onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
           onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setFull(!full))} />
-        <TextButton sx={s.hb} onClick={() => navigator.clipboard?.writeText(location.href).catch(() => {})}>{m.app_sheet_share()}</TextButton>
+        <TextButton sx={s.hb} onClick={(e) => void share.go(e)}><span aria-live="polite">{share.said || m.app_sheet_share()}</span></TextButton>
         <TextButton sx={s.hb} aria-expanded={full} onClick={() => setFull(!full)}>{full ? m.app_sheet_collapse() : m.app_sheet_expand()}</TextButton>
       </div>
       {children}

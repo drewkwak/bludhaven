@@ -13,6 +13,7 @@ import { measuresOf } from "../../lib/profileRef";
 import * as stylex from "@stylexjs/stylex";
 import { Logo } from "../brand/Logo";
 import { LanguageLink } from "../shell/LanguageLink";
+import { useShareLink } from "../findings/Share";
 import type { Here } from "../../lib/handoff";
 import { lazy, startTransition, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -117,7 +118,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   const picked = useRef<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   useEffect(() => { pending?.step(note); }, [note]);
-  const [copied, setCopied] = useState(false);
+  const share = useShareLink();
   // A follow-up shows as typed; the question it was read as stays in the address (lib/typed).
   // A page in another language loads its phrasebook after the first view, so a search opened from a
   // link offers its "Try" searches in that language too.
@@ -506,11 +507,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
         <span {...stylex.props(s.acts)}>
           {chip}
           <LanguageLink sx={s.chip} />
-          <Link onClick={() => {
-            navigator.clipboard?.writeText(location.href).catch(() => {});
-            setCopied(true);
-            setTimeout(() => setCopied(false), 1400);
-          }}>{copied ? m.search_link_copied() : m.search_share()}</Link>
+          <Link onClick={(e) => void share.go(e)}><span aria-live="polite">{share.said || m.search_share()}</span></Link>
         </span>
       </div>
     </header>
