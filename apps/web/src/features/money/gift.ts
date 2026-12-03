@@ -86,3 +86,28 @@ export function checkoutForm(g: Gift, o: CheckoutOpts): URLSearchParams {
 /** Only ever send the visitor to Stripe's own Checkout host. */
 export const stripeCheckoutUrl = (u: unknown): string | undefined =>
   typeof u === "string" && /^https:\/\/checkout\.stripe\.com\/[^\s"'<>]+$/.test(u) ? u : undefined;
+
+/** What the donate page says about the site: live datasets, the newest refresh, the latest few. */
+export interface DonateFacts {
+  datasets: number;
+  /** ISO time of the newest refresh, if any. */
+  latest?: string;
+  /** The most recently refreshed datasets, newest first. */
+  recent: { name: string; at: string }[];
+}
+
+/** Datasets that are part of the site's plumbing, not data a reader looks up. Unnamed ones (building
+ * footprints, lot polygons) are left out too: only what the catalog lists counts. */
+const PLUMBING = new Set(["geo", "around"]);
+
+export function factsOf(datasets: Readonly<Record<string, { refreshed_at: string; paused?: boolean }>>, nameOf: (id: string) => string | undefined, n = 6): DonateFacts {
+  const live = Object.entries(datasets)
+    .filter(([k, e]) => !PLUMBING.has(k) && !e.paused && !!nameOf(k) && Number.isFinite(Date.parse(e.refreshed_at)))
+    .map(([k, e]) => ({ name: nameOf(k)!, at: e.refreshed_at, t: Date.parse(e.refreshed_at) }))
+    .sort((a, b) => b.t - a.t);
+  return {
+    datasets: live.length,
+    ...(live[0] ? { latest: live[0].at } : {}),
+    recent: live.slice(0, n).map(({ name, at }) => ({ name, at })),
+  };
+}
