@@ -1451,7 +1451,6 @@
   "bld_glance_built": "Built {year}",
   "bld_glance_cleaning": "Street cleaning out front",
   "bld_glance_network": "{buildings} buildings, {homes} homes",
-  "bld_glance_rats_found": "Rats found on {r} of {n} inspections in 3 years",
   "bld_glance_no_rats": [
     {
       "declarations": [
@@ -1468,6 +1467,7 @@
       }
     }
   ],
+  "bld_glance_rats_found": "Rats found on {r} of {n} inspections in 3 years",
   "bld_glance_stab": [
     {
       "declarations": [

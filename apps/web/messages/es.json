@@ -1451,7 +1451,6 @@
   "bld_glance_built": "Construido en {year}",
   "bld_glance_cleaning": "Limpieza de calle enfrente",
   "bld_glance_network": "{buildings} edificios, {homes} viviendas",
-  "bld_glance_rats_found": "Ratas en {r} de {n} inspecciones en 3 años",
   "bld_glance_no_rats": [
     {
       "declarations": [
@@ -1468,6 +1467,7 @@
       }
     }
   ],
+  "bld_glance_rats_found": "Ratas en {r} de {n} inspecciones en 3 años",
   "bld_glance_stab": [
     {
       "declarations": [
