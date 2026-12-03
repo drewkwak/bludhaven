@@ -8,6 +8,7 @@ import { useId, useMemo, useState, type KeyboardEvent, type PointerEvent } from 
 import { count } from "@bludhaven/schema/format";
 import { ratioText } from "./format";
 import { labelSides } from "./markLabels";
+import { busiestPeriods, readoutItems } from "./stripReadout";
 import { Caption } from "./stage/Caption";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { data } from "@bludhaven/ui/tokens/data.stylex";
@@ -114,16 +115,11 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
     else return;
     e.preventDefault();
   };
-  const itemsAt = (c: number) => lanes.map((l) => ({ label: l.label, v: l.cells.get(c) ?? 0, s: l.strong?.get(c) ?? 0, r: l.ref?.get(c) })).filter((x) => x.v > 0);
+  const itemsAt = (c: number) => readoutItems(lanes, c);
   // The readout's height must not follow the cursor, or every row below it jumps when a busy
-  // period wraps onto another line. The busiest periods (by text length) are rendered invisibly
-  // in the same grid cell, so the box is always as tall as its tallest state at the current width.
-  const sizers = useMemo(() => {
-    const len = (c: number) => itemsAt(c).reduce((a, x) => a + x.label.length + String(x.v).length + (x.s ? 24 : 0) + (x.r != null ? 6 : 0) + 4, fmt(c).length);
-    const scored: [number, number][] = [];
-    for (let c = start; c <= end; c++) scored.push([c, len(c)]);
-    return scored.sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c]) => c);
-  }, [lanes, start, end, fmt]);
+  // period wraps onto another line. The busiest periods are rendered invisibly in the same grid
+  // cell, so the box is always as tall as its tallest state at the current width.
+  const sizers = useMemo(() => busiestPeriods(lanes, start, end, fmt), [lanes, start, end, fmt]);
   const body = (c: number | null) => {
     if (c == null) return <span {...stylex.props(s.hint)}>{unitWord === "month" ? m.bld_strip_point_month() : m.bld_strip_point_year()}</span>;
     const items = itemsAt(c);
