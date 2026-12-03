@@ -590,8 +590,6 @@ const s = stylex.create({
     borderWidth: "1px",
     borderStyle: "solid",
     borderColor: color.rule,
-    borderInlineStartWidth: space.s0,
-    borderInlineStartColor: color.danger,
     backgroundColor: color.panel,
   },
   flagsH: { margin: 0, fontSize: t.md, fontWeight: t.w600, color: color.danger },

@@ -198,7 +198,7 @@ function CurbVerdict({ side, now, hz, onClose }: { side: AspSide; now: NyTime | 
   const where = msg.side_park_where({ side: cap(sideWord(sd)), street: streetName(on) });
   const til = untilWords(v, now, hz);
   return (
-    <section aria-label={where} aria-live="polite" {...stylex.props(k.chip, tone !== null && CHIP_EDGE[tone])}>
+    <section aria-label={where} aria-live="polite" {...stylex.props(k.chip)}>
       <div {...stylex.props(k.chipHead)}>
         <span {...stylex.props(k.kicker)}>
           {where} · {msg.side_park_between({ from: streetName(from), to: streetName(to) })}
@@ -510,7 +510,6 @@ const k = stylex.create({
     borderWidth: "1px",
     borderStyle: "solid",
     borderColor: color.rule2,
-    borderLeftWidth: space.s1,
     paddingBlock: space.s2,
     paddingInline: space.s3,
     color: color.fg,
@@ -522,9 +521,6 @@ const k = stylex.create({
   kicker: { fontSize: t.xs, letterSpacing: "0.06em", textTransform: "uppercase", color: color.fg3, minWidth: 0 },
   chipBig: { margin: 0, fontSize: t.xl, fontWeight: t.w600, lineHeight: t.lhTight },
   chipSub: { margin: 0, fontSize: t.sm, color: color.fg2, lineHeight: t.lh },
-  edgeBad: { borderLeftColor: color.worse },
-  edgeSoon: { borderLeftColor: color.typical },
-  edgeGood: { borderLeftColor: color.better },
   when: { display: "flex", flexDirection: "column", gap: space.s1 },
   whenLabel: { fontSize: t.xs, letterSpacing: "0.06em", textTransform: "uppercase", color: color.fg3 },
   whenRow: { display: "grid", gridAutoFlow: "column", gridAutoColumns: "1fr", gap: space.s1 },
@@ -577,10 +573,10 @@ const k = stylex.create({
   },
   link: { textDecoration: "none" },
   answer: { display: "flex", flexDirection: "column", gap: space.s2 },
-  verdictBox: { padding: space.s3, borderLeftWidth: space.s1, borderLeftStyle: "solid", borderLeftColor: color.rule2 },
-  boxGood: { backgroundColor: color.betterTint, borderLeftColor: color.better },
-  boxSoon: { backgroundColor: color.typicalTint, borderLeftColor: color.typical },
-  boxBad: { backgroundColor: color.worseTint, borderLeftColor: color.worse },
+  verdictBox: { padding: space.s3, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule },
+  boxGood: { backgroundColor: color.betterTint },
+  boxSoon: { backgroundColor: color.typicalTint },
+  boxBad: { backgroundColor: color.worseTint },
   verdict: { margin: 0, fontSize: t.lg, fontWeight: t.w600, lineHeight: t.lhTight },
   sub: { margin: `${space.s1} 0 0`, color: color.fg2, fontSize: t.sm, lineHeight: t.lh },
   good: { color: color.better },
@@ -603,5 +599,4 @@ const k = stylex.create({
   a: { color: color.fg2 },
 });
 const TONE_FG = [k.bad, k.soon, k.good];
-const CHIP_EDGE = [k.edgeBad, k.edgeSoon, k.edgeGood];
 const TONE_BG = [k.bgBad, k.bgSoon, k.bgGood];
