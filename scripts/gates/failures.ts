@@ -27,10 +27,10 @@ export function failureDetails(output: string, max = 30): string[] {
     const line = lines[i]!.trim();
     if (SUMMARY.test(line)) break;
     if (/^\(pass\)|^\(skip\)|^\(todo\)/.test(line) || FILE.test(lines[i]!)) start = i + 1;
-    else if (/^\(fail\)/.test(line)) {
+    else if (line.startsWith("(fail)")) {
       out.push(...lines.slice(Math.max(start, i - max), i + 1), "");
       start = i + 1;
-    } else if (/^# Unhandled error/.test(line)) {
+    } else if (line.startsWith("# Unhandled error")) {
       const end = lines.findIndex((l, j) => j > i + 1 && /^-{10,}/.test(l.trim()));
       out.push(...lines.slice(i, Math.min(end === -1 ? i + max : end + 1, i + max)), "");
     }
