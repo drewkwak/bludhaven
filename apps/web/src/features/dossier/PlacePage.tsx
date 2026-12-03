@@ -25,6 +25,8 @@ import { getLocale, localHref, type Locale } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
 import { Rich } from "../../lib/rich";
 import { listOf } from "./i18n";
+import { ComparePlace } from "../compare/ComparePlace";
+import { handoffHref } from "../../lib/handoff";
 
 const NearestCam = lazy(() => import("../traffic/NearestCam"));
 
@@ -173,7 +175,7 @@ export function PlacePage({ v }: { v: PlaceView }) {
             <h1 {...stylex.props(s.h1)}>{title}</h1>
             {v.parents.length ? <div {...stylex.props(s.where)}>{v.parents.map((p) => p.name).join(", ")}</div> : null}
             {/* Answered on the map, as the same words typed in the search box are. */}
-            {v.kind === "nta" ? <ComparePlace name={title.replace(/\s*\(.*\)$/, "")} onCompare={(q) => location.assign(handoffHref(q))} /> : null}
+            {v.kind === "nta" ? <ComparePlace name={title.replace(/\s*\(.*\)$/, "")} onCompare={(q) => location.assign(localHref(handoffHref(q)))} /> : null}
           </header>
           <p {...stylex.props(s.lede)}>{lede}</p>
           <ReportCard title={m.bld_at_glance()} aside={latest ? latest.period : undefined} rows={glance} id="glance" />

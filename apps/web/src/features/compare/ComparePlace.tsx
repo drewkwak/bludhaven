@@ -8,6 +8,7 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import { m as msg } from "../../paraglide/messages.js";
 
 /** `name`: the place compared ("Williamsburg"). `onCompare` runs the question it makes. */
 export function ComparePlace({
@@ -29,13 +30,13 @@ export function ComparePlace({
     return (
       <div {...stylex.props(s.row, sx)}>
         <button type="button" onClick={() => setOpen(true)} {...stylex.props(s.btn, s.main)}>
-          Compare with another neighborhood
+          {msg.side_cmp_place_open()}
         </button>
       </div>
     );
   return (
     <form
-      aria-label={`Compare ${name} with another place`}
+      aria-label={msg.side_cmp_place_form({ name })}
       {...stylex.props(s.row, s.form, sx)}
       onSubmit={(e) => {
         e.preventDefault();
@@ -44,12 +45,12 @@ export function ComparePlace({
       }}
     >
       <label {...stylex.props(s.label)}>
-        <span {...stylex.props(s.lt)}>Compare {name} with</span>
+        <span {...stylex.props(s.lt)}>{msg.side_cmp_place_with({ name })}</span>
         <input
           ref={box}
           value={other}
           onChange={(e) => setOther(e.target.value)}
-          placeholder="a neighborhood, e.g. Bushwick"
+          placeholder={msg.side_cmp_place_hint()}
           enterKeyHint="go"
           autoComplete="off"
           spellCheck={false}
@@ -63,7 +64,7 @@ export function ComparePlace({
         />
       </label>
       <button type="submit" disabled={!other.trim()} {...stylex.props(s.btn, s.main)}>
-        Compare
+        {msg.side_cmp_place_go()}
       </button>
     </form>
   );

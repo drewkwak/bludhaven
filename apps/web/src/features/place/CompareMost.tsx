@@ -38,7 +38,6 @@ const st = stylex.create({
   note: { whiteSpace: "normal", margin: 0, paddingBlockEnd: "7px", paddingInline: "2px" },
 });
 /** Where rats are inspected is the city's choice as much as the rats': a gap can be a program's. */
-const RAT_NOTE = "Rat inspections follow complaints and the city's rat zones.";
 /**
  * The other gaps worth a row: what changes living there (evictions, bedbugs, noise, trees, trains,
  * child care), not paperwork a busy place piles up (energy filings, sales, permits, storefront
@@ -179,7 +178,7 @@ export function CompareMost({
       }
     }
     const ok = facts.filter((x): x is NonNullable<typeof x> => !!x && x.reads.some((m) => m));
-    return { rent, capped, rentPeriod: rents?.period, facts: ok, diffs, counts };
+    return { rent, capped, rentPeriod: rents?.period, facts: ok, diffs, counts, homes, perHome };
   }, [all.join(), !!places, topic?.key]).data;
   const names = groups.map((g) => g.name.split("-")[0]!.trim());
   const shown = names.map((n, i) => (names.some((o, j) => j !== i && o === n) ? groups[i]!.name : n));
@@ -221,7 +220,7 @@ export function CompareMost({
       }
       note={
         d
-          ? msg.pl_cmpm_note()
+          ? `${msg.pl_cmpm_note()}${d.facts.some((x) => x.f.dataset === "rodents") ? ` ${msg.pl_cmpm_rat_note()}` : ""}`
           : undefined
       }
       next={
@@ -283,11 +282,15 @@ export function CompareMost({
                 >
                   <span {...stylex.props(s.who, st.span)}>
                     <span {...stylex.props(s.name)}>{LAYER_INFO[x.ds as LayerId]?.name ?? x.ds}</span>
-                    <span {...stylex.props(s.sub)}>{msg.pl_cmpm_differs({ n: String(Math.round(x.gap)) })}</span>
+                    <span {...stylex.props(s.sub)}>
+                      {per ? msg.pl_cmpm_differs_homes() : msg.pl_cmpm_differs({ n: String(Math.round(x.gap)) })}
+                    </span>
                   </span>
                   {x.pcts.map((p, i) => (
                     <span key={i} {...stylex.props(st.v)}>
-                      <span {...stylex.props(s.val, i === x.hi && s.strong)}>{count(d.counts[i]?.[x.ds] ?? 0)}</span>
+                      <span {...stylex.props(s.val, i === x.hi && s.strong)}>
+                        {per ? rate(((d.counts[i]?.[x.ds] ?? 0) * 1000) / d.homes[i]!) : count(d.counts[i]?.[x.ds] ?? 0)}
+                      </span>
                       <span {...stylex.props(s.sub)}>{msg.pl_cmpm_ord({ n: Math.round(p) })}</span>
                     </span>
                   ))}

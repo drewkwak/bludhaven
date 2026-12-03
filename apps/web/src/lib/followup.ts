@@ -135,11 +135,6 @@ export function placeOf(q: string, places: Places | undefined): string | undefin
     return `${corner[0].trim()} & ${corner[1].trim()}`;
   q = notHere(q) || q;
   const parsed = parseQuestion(q, places);
-  // A comparison is about all its places ("Williamsburg vs Bushwick"), so a follow-up asks of both.
-  if (parsed.compare && parsed.compare.length > 1) {
-    const both = placeList(parsed.compare.map((x) => x.name));
-    if (both.includes(" vs ")) return both;
-  }
   const p = parsed.place;
   // A written address is the place over a loose guess from one of its words ("1 Stuyvesant Oval", not "Stuyvesant").
   const written = addressesIn(q, 1)[0];
@@ -320,13 +315,8 @@ export function followUp(text: string, ctx: Context, places: Places | undefined)
   // A topic the reader knows names a subject too: a kind of place ("laundromats"), a measure.
   const topical = topicNamed(bare, p) || !!ctx.read?.(unref(bare)).subjects.length;
   // A place and nothing else ("what about Bushwick", "and Harlem?", "Bushwick?"): the last topic there.
-  if (named && !topical && placeAlone(bare, p.place?.name)) {
-    const to = bare.replace(/^(?:in|at|near|around|for)\s+/i, "");
-    // After a comparison, a place named alone ("and Greenpoint?") joins it, up to four places.
-    const among = ctx.place?.split(" vs ") ?? [];
-    const add = among.length > 1 && among.length < 4 ? `${ctx.place} vs ${to}` : to;
-    return { q: join(swapPlace(base, ctx.place, add), kept) };
-  }
+  if (named && !topical && placeAlone(bare, p.place?.name))
+    return { q: join(swapPlace(base, ctx.place, bare.replace(/^(?:in|at|near|around|for)\s+/i, "")), kept) };
   // A whole question of its own.
   if (named) return { q: typed };
 

@@ -5,13 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
-## 2026-11-30 17:40 — Compare two neighborhoods from anywhere
+## 2026-12-02 19:20 — Compare two neighborhoods from anywhere
 
 - A neighborhood's page and its map panel have "Compare with another neighborhood": type the second place and the side-by-side answer opens.
-- Typing "Williamsburg vs bu" in the search box completes the second place.
-- Follow-ups under a comparison ask about both places ("what about noise" means both), and a place named alone joins the comparison.
+- Typing "Williamsburg vs bu" in the search box completes the second place. The box under a comparison names every place it asks about.
 - The other gaps under a comparison are only what changes living there (child care, crashes, evictions, housing cases, trees and the like), each as a rate per 1,000 homes, the figure its percentile ranks. Energy filings, sales and permits are gone.
 - A comparison with rats notes that inspections follow complaints and the city's rat zones.
+
 ## 2026-11-30 20:40 — Very large complexes fit the street map
 
 - A complex as wide as Co-op City now fits the building page's street map from the first view, instead of cutting towers off on every side.
