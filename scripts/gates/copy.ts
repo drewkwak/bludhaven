@@ -43,7 +43,7 @@ export function longStrings(source: string, max = MAX): Long[] {
   // JSX text between tags, with its {expressions} collapsed.
   for (const m of src.matchAll(/>([^<>]{20,})</g)) {
     const t = collapse(m[1]!);
-    if (/[;=]|\)\s*\{|=>|&&|\|\|/.test(t)) continue; // code, not text
+    if (/[;=]|\)\s*\{|=>|&&|\|\||\)\s*…|\)\s*:\s*\w|\bfunction\s+\w+\(/.test(t)) continue; // code, not text
     const text = t.replace(/\s+/g, " ").trim();
     if (text.split(" ").length < 5 || text.length <= max) continue;
     out.push({ line: lineAt(m.index!), length: text.length, text });
