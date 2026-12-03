@@ -12,9 +12,9 @@ import { crawlResponse } from "./features/seo/crawl.server";
 import { siteFor } from "./features/seo/site.server";
 import { verifyMetaHtml, verifyTags } from "./features/seo/head";
 import { posterResponse } from "./features/poster/poster.server";
-import { placeMapResponse, streetMapResponse } from "./features/dossier/stage/streetmap.server";
+import { placeMapResponse } from "./features/dossier/stage/streetmap.server";
 import { groundResponse } from "./features/owners/ground.server";
-import { blockFile, footCellFile } from "./features/dossier/data.server";
+import { streetMapDrawing } from "./features/dossier/data.server";
 import { vitalsResponse } from "./features/perf/field.server";
 import { withTiming } from "./lib/timing.server";
 import { immutablePub, setPubOrigin } from "./lib/pub.server";
@@ -142,7 +142,7 @@ async function route(req: Request, url: URL, nonce: string): Promise<Response> {
       if (r) return r;
     }
     if (url.pathname === "/poster.svg") return posterResponse(req);
-    if (url.pathname === "/streetmap.svg") return streetMapResponse(req, blockFile, footCellFile);
+    if (url.pathname === "/streetmap.svg") return streetMapDrawing(url.pathname + url.search);
     if (url.pathname === "/placemap.svg") return placeMapResponse(req);
     if (url.pathname === "/ground.svg") return groundResponse(req);
     const site = siteFor(req.url);
