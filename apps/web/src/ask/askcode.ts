@@ -8,6 +8,7 @@ import { resolve } from "node:path";
 /** The files an Ask answer is made by, relative to apps/web. */
 export const ASK_SOURCES = [
   "src/ask/handler.ts",
+  "src/ask/calls.ts",
   "src/ask/decide.ts",
   "src/ask/loop.ts",
   "src/ask/compile.ts",
