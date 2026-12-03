@@ -180,7 +180,8 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
                 </li>
               ))}
             </ul>
-            <ScriptOnce>{recentSlotScript(`${id}-rg`)}</ScriptOnce>
+            {/* Server only (the script removes itself), so its text stays out of the browser bundle. */}
+            {import.meta.env.SSR ? <ScriptOnce>{recentSlotScript(`${id}-rg`)}</ScriptOnce> : null}
           </div>
         ) : recent.length && !text.trim() ? (
           <div role="group" aria-labelledby={`${id}-re`} {...stylex.props(s.set)}>
