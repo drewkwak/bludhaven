@@ -43,6 +43,13 @@ export interface Part {
   portal?: "nyc" | "nys" | "nyshealth" | "cdc";
   from?: number;
   to?: number;
+  /**
+   * A current-period file (NYPD year to date, DOF's rolling twelve months) beside a yearly one that
+   * catches up months later. Both are pulled for the years they share; each year is built from the
+   * part with the most rows, and a past year of this part is never replaced by a much smaller pull,
+   * since the file moves on to the new period before the yearly one has the old.
+   */
+  rolling?: boolean;
   /** Overrides for this part (sales: the rolling file has no coordinates). */
   loc?: Loc;
   where?: string;
@@ -141,7 +148,7 @@ export const TIER1_SOURCES: PointSource[] = [
   },
   {
     dataset: "nypd", name: "NYPD complaints",
-    parts: [{ id: "qgea-i56i", to: 2025 }, { id: "5uac-w243", from: 2026 }],
+    parts: [{ id: "qgea-i56i" }, { id: "5uac-w243", from: 2026, rolling: true }],
     date: { col: "cmplnt_fr_dt", kind: "date" },
     loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
     cat: "law_cat_cd", catLabels: { FELONY: "Felony", MISDEMEANOR: "Misdemeanor", VIOLATION: "Violation" },
@@ -154,8 +161,8 @@ export const TIER1_SOURCES: PointSource[] = [
     // left out (the precinct set counts them).
     dataset: "crimetypes", name: "NYPD crimes by type",
     parts: [
-      { id: "qgea-i56i", to: 2025, raw: "qgea-i56i-types" },
-      { id: "5uac-w243", from: 2026, raw: "5uac-w243-types" },
+      { id: "qgea-i56i", raw: "qgea-i56i-types" },
+      { id: "5uac-w243", from: 2026, rolling: true, raw: "5uac-w243-types" },
     ],
     date: { col: "cmplnt_fr_dt", kind: "date" },
     loc: { kind: "latlon", lat: "round(latitude * 2000, 0) / 2000", lon: "round(longitude * 2000, 0) / 2000" },
@@ -240,8 +247,8 @@ export const TIER1_SOURCES: PointSource[] = [
   {
     dataset: "sales", name: "Property sales (DOF)",
     parts: [
-      { id: "w2pb-icbu", from: 2016, to: 2025 },
-      { id: "usep-8jbt", from: 2026, loc: { kind: "bbl", boro: "borough", block: "block", lot: "lot" } },
+      { id: "w2pb-icbu", from: 2016 },
+      { id: "usep-8jbt", from: 2026, rolling: true, loc: { kind: "bbl", boro: "borough", block: "block", lot: "lot" } },
     ],
     date: { col: "sale_date", kind: "date" },
     loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
@@ -310,7 +317,7 @@ export const TIER1_SOURCES: PointSource[] = [
   },
   {
     dataset: "arrests", name: "NYPD arrests",
-    parts: [{ id: "8h9b-rp9u", to: 2025 }, { id: "uip8-fykc", from: 2026 }],
+    parts: [{ id: "8h9b-rp9u" }, { id: "uip8-fykc", from: 2026, rolling: true }],
     date: { col: "arrest_date", kind: "date" },
     loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
     cat: "law_cat_cd", catLabels: { F: "Felony", M: "Misdemeanor", V: "Violation", I: "Infraction", "9": "Unknown", "(null)": "Unknown" },

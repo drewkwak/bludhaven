@@ -72,6 +72,14 @@ export class AskLedger extends DurableObject {
     this.sql.exec(`INSERT OR REPLACE INTO human VALUES (?, ?)`, session, now + 86_400_000);
   }
 
+  /**
+   * The daily limits only read today's rows, so who asked is dropped from every earlier row: the
+   * books keep each question's cost and pool units, never a network or a session past its day.
+   */
+  private forget(today: string) {
+    this.sql.exec(`UPDATE spend SET ip = '', session = '' WHERE day < ? AND (ip != '' OR session != '')`, today);
+  }
+
   private one(q: string, ...b: SqlStorageValue[]): Row {
     return (this.sql.exec(q, ...b).toArray()[0] ?? {}) as Row;
   }
@@ -86,6 +94,7 @@ export class AskLedger extends DurableObject {
     const now = Date.now();
     this.sql.exec(`DELETE FROM spend WHERE settled = 0 AND at < ?`, now - 60_000);
     const { month, day, daysLeft } = nyDay(now);
+    this.forget(day);
     const m = Number(this.one(`SELECT COALESCE(SUM(cost),0) s FROM spend WHERE month = ?`, month).s);
     const d = Number(this.one(`SELECT COALESCE(SUM(cost),0) s FROM spend WHERE day = ?`, day).s);
     const s = this.one(`SELECT COALESCE(SUM(cost),0) s, COUNT(*) n FROM spend WHERE day = ? AND session = ? AND pick = 0`, day, session);

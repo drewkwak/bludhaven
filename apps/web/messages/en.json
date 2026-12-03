@@ -1463,8 +1463,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "{n} 311 calls this year",
-        "countPlural=*": "{n} 311 calls this year"
+        "countPlural=one": "One 311 call in 12 months",
+        "countPlural=*": "{n} 311 calls in 12 months"
       }
     }
   ],
@@ -1488,6 +1488,7 @@
       }
     }
   ],
+  "bld_glance_rats_found": "Rats found on {r} of {n} inspections in 3 years",
   "bld_glance_stab": [
     {
       "declarations": [

@@ -78,7 +78,11 @@ export function monthlyIncome(h: Household, kinds?: IncomeKind[]): number | unde
     if (h.totalMonthly === undefined) return undefined;
     if (!kinds) return h.totalMonthly;
     const earnedOnly = kinds.every((k) => EARNED.includes(k));
-    return earnedOnly && h.totalIsEarned ? h.totalMonthly : undefined;
+    if (!earnedOnly) return undefined;
+    // "Is most of it from a job?" No (or no income at all) reads as no earnings, so the rules that
+    // count earnings can still answer; Yes reads the whole total as earned.
+    if (h.totalIsEarned === undefined) return h.totalMonthly === 0 ? 0 : undefined;
+    return h.totalIsEarned ? h.totalMonthly : 0;
   }
   return per
     .flatMap((p) => p.incomes!)
@@ -227,6 +231,17 @@ function medicaid(h: Household): Result {
   return r;
 }
 
+/**
+ * Medicaid counts only the head, a spouse and the children, but the income asked for is the whole
+ * home's. With anyone else living there (a parent, a partner, another adult), the home's total can be
+ * over the line while the family's own is under, so an "unlikely" there is only a "maybe".
+ */
+function medicaidShared(h: Household): Result {
+  const r = medicaid(h);
+  const outside = h.people.length > medicaidSize(h) && h.people.every((p) => p.incomes === undefined);
+  return r.chance === "unlikely" && outside ? maybe(["income"], ...r.why) : r;
+}
+
 /** Child Health Plus covers every child under 19; below the Medicaid line the child gets Medicaid instead. */
 function childHealthPlus(h: Household): Result {
   const gate = ageGate(h, (a) => a <= 18, "child", 0, 18);
@@ -261,7 +276,9 @@ function qualifyingChildren(h: Household): number {
 function eitc(h: Household): Result {
   const earnedMonthly = monthlyIncome(h, EARNED);
   if (earnedMonthly === undefined) return maybe(["income", "earned"]);
-  if (earnedMonthly <= 0) return no({ k: "noone", who: "earner" });
+  // "Most of it isn't from a job" can still leave some earnings, which is all the credit needs.
+  const someEarned = h.totalIsEarned === false && (h.totalMonthly ?? 0) > 0 && h.people.every((p) => p.incomes === undefined);
+  if (earnedMonthly <= 0) return someEarned ? maybe(["earned"]) : no({ k: "noone", who: "earner" });
   const kids = Math.min(qualifyingChildren(h), 3);
   const hd = head(h);
   if (kids === 0) {
@@ -414,7 +431,7 @@ export const PROGRAMS: readonly Program[] = [
   { id: "childTaxCredit", code: "S2R004", src: T.CTC.src, status: "depends", rule: childTaxCredit },
   { id: "careTaxCredit", code: "S2R001", src: src("S2_R001", "2023-03"), status: "depends", rule: careTaxCredit },
   { id: "freeTaxPrep", code: "S2R039", src: T.FREE_TAX_PREP.src, status: "open", rule: freeTaxPrep },
-  { id: "medicaid", code: "S2R038", src: T.MEDICAID_ADULT.src, status: "depends", rule: medicaid },
+  { id: "medicaid", code: "S2R038", src: T.MEDICAID_ADULT.src, status: "depends", rule: medicaidShared },
   { id: "childHealthPlus", code: "S2R057", src: src("S2_R057", "2024-10-21"), status: "open", rule: childHealthPlus },
   { id: "essentialPlan", code: "S2R058", src: T.ESSENTIAL_PLAN.src, status: "depends", rule: essentialPlan },
   { id: "wic", code: "S2R022", src: T.WIC.src, status: "open", rule: wic },
