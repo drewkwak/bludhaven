@@ -76,7 +76,7 @@ export function Donate({ money, facts, thanks }: { money: Money; facts: DonateFa
       </dl>
       <section aria-label={m.donate_form()} {...stylex.props(s.console)}>
         {thanks ? <Thanks every={thanks} /> : null}
-        {money.donate ? <Gift money={money} pool={pool} /> : null}
+        <Gift money={money} pool={pool} />
       </section>
       <section {...stylex.props(s.about)}>
         {ABOUT().map(([h, p]) => (
@@ -125,6 +125,8 @@ function Thanks({ every }: { every: Every }) {
 
 function Gift({ money, pool }: { money: Money; pool: PoolStatus | undefined }) {
   const checkout = money.donate === "checkout";
+  // A fork or a copy with no payment set up shows the console with the button off.
+  const off = !money.donate;
   const [every, setEvery] = useState<Every>("once");
   const [usd, setUsd] = useState<number>(DEFAULT_PRESET);
   const [typed, setTyped] = useState("");
@@ -268,7 +270,7 @@ function Gift({ money, pool }: { money: Money; pool: PoolStatus | undefined }) {
         </div>
       ) : null}
 
-      <button type="submit" disabled={cents === undefined || state === "going"} {...stylex.props(s.go)}>
+      <button type="submit" disabled={off || cents === undefined || state === "going"} {...stylex.props(s.go)}>
         {state === "going"
           ? m.donate_going()
           : !checkout
@@ -281,7 +283,8 @@ function Gift({ money, pool }: { money: Money; pool: PoolStatus | undefined }) {
         {state === "going" ? null : <span aria-hidden="true">&nbsp;→</span>}
       </button>
       {state === "failed" ? <p role="alert" {...stylex.props(s.small, s.warn)}>{m.donate_failed()}</p> : null}
-      {!checkout && cents !== undefined ? <p {...stylex.props(s.small)}>{m.donate_link_note({ usd: label })}</p> : null}
+      {off ? <p {...stylex.props(s.small)}>{m.donate_off()}</p> : null}
+      {!off && !checkout && cents !== undefined ? <p {...stylex.props(s.small)}>{m.donate_link_note({ usd: label })}</p> : null}
       <p {...stylex.props(s.small)}>{m.donate_fine(brand)}</p>
       {monthly ? <p {...stylex.props(s.small)}>{m.donate_cancel()}</p> : null}
     </form>

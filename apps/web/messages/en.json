@@ -3796,6 +3796,7 @@
   "donate_link_go": "Donate {usd} on Stripe",
   "donate_link_note": "Stripe's page asks for the amount: enter {usd}.",
   "donate_month": "Monthly",
+  "donate_off": "Payments aren't set up on this copy of the site.",
   "donate_once": "One time",
   "donate_other": "Other",
   "donate_other_label": "Other amount, in dollars",
