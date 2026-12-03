@@ -5,7 +5,7 @@ import { decodeLayer } from "../../poster/mvt";
 import { prettyAddress } from "../format";
 import { tileBytes } from "../../poster/poster.server";
 import { drawStreetMap, lotRings, lotView, MAP_Z, tileZoom, tilesFor, TILE_Z, type AreaTile, type MapPoint, type StreetTile } from "./streetmap";
-import { footCellKey, type FootCell } from "@bludhaven/schema/footprints";
+import { FOOT_CELL_M, footCellKey, footCellOf, footXY, type FootCell } from "@bludhaven/schema/footprints";
 import { ring } from "./hologram/scene";
 
 const KEEP = 32;
@@ -77,12 +77,8 @@ export async function streetMapResponse(
     const points: MapPoint[] = [{ id: bbl, lon: lot.lon, lat: lot.lat, role: "this", ...(lot.a ? { label: prettyAddress(lot.a) ?? lot.a } : {}) }];
     for (const [k, l] of Object.entries(block!.lots))
       if (k !== bbl && l.lon != null && l.lat != null) points.push({ id: k, lon: l.lon, lat: l.lat, role: "near" });
-    // The lot's own buildings, from the footprints cells: 5 × 5 of them, so a campus of a lot whose point
-    // sits at one edge (a housing development's first address) still shows whole. A missing cell only loses its buildings.
-    const own =
-      cells && readCell
-        ? lotRings((await Promise.all(ring(lot.lon, lot.lat, 0, 2).map((k) => readCell(`${cells}${footCellKey(...k)}.json`).catch(() => undefined)))).filter((c): c is FootCell => !!c), bbl)
-        : [];
+    // The lot's own buildings, from the footprints cells (ownRings). A missing cell only loses its buildings.
+    const own = cells && readCell ? await ownRings(lot.lon, lot.lat, bbl, (k) => readCell(`${cells}${footCellKey(...k)}.json`).catch(() => undefined)) : [];
     // The view is worked out on the page's own picture, so the wide one (s=2) keeps its scale and middle.
     const view = lotView([lot.lon, lot.lat], own, 960, 640);
     const svg = await streetMap(base, view.center, points, 960 * wide, 640 * wide, view.z, own);
@@ -91,6 +87,34 @@ export async function streetMapResponse(
   } catch (e) {
     return new Response(String(e), { status: 502, headers: { "cache-control": "no-store" } });
   }
+}
+
+/** How close to the 3 × 3 cells' edge a lot's building may come before the 5 × 5 are read too. */
+const EDGE_M = FOOT_CELL_M / 2;
+
+/**
+ * A lot's own buildings: the 3 × 3 footprint cells around its point (9 reads), and the 5 × 5 (25) only
+ * when those hold none of the lot's buildings or one comes within EDGE_M of their edge: a campus whose
+ * point sits at one end (a housing development's first address) still shows whole, and a lot of one
+ * or two buildings, almost every lot, waits on 9 reads instead of 25.
+ */
+export async function ownRings(
+  lon: number,
+  lat: number,
+  bbl: string,
+  read: (k: [number, number]) => Promise<FootCell | undefined>,
+): Promise<[number, number][][]> {
+  const got = async (ks: [number, number][]) => (await Promise.all(ks.map(read))).filter((c): c is FootCell => !!c);
+  const near = await got(ring(lon, lat, 0, 1));
+  const own = lotRings(near, bbl);
+  const [ix, iy] = footCellOf(...footXY(lon, lat));
+  const x0 = (ix - 1) * FOOT_CELL_M + EDGE_M, x1 = (ix + 2) * FOOT_CELL_M - EDGE_M;
+  const y0 = (iy - 1) * FOOT_CELL_M + EDGE_M, y1 = (iy + 2) * FOOT_CELL_M - EDGE_M;
+  const out = own.some((r) => r.some(([lo, la]) => {
+    const [x, y] = footXY(lo, la);
+    return x < x0 || x > x1 || y < y0 || y > y1;
+  }));
+  return own.length && !out ? own : lotRings([...near, ...(await got(ring(lon, lat, 2, 2)))], bbl);
 }
 
 const PLACE_Z = { tract: 16, nta: 15, zip: 15 } as const;
