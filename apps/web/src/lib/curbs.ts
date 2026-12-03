@@ -3,7 +3,8 @@
 // in features/park/load. Times are New York's (lib/asp).
 import { aspTileKey, ASP_TILE_M, type AspSide } from "@bludhaven/schema/asp";
 import { footXY } from "@bludhaven/schema/footprints";
-import { addDays, aspVerdict, type AspVerdict, type AspWindow, type NyTime } from "./asp";
+import { m } from "../paraglide/messages.js";
+import { addDays, aspVerdict, clock, dayWord, weekday, type AspVerdict, type AspWindow, type NyTime } from "./asp";
 
 /** The zoom the curbs draw from: closer than this a city block is a few pixels. */
 export const CURB_ZOOM = 15;
@@ -25,6 +26,50 @@ export function curbState(v: AspVerdict, now: NyTime): CurbState {
   return v.next && minsTo(v.next, now) < SOON_H * 60 ? 1 : 2;
 }
 
+/** Looking ahead to a later time, a cleaning within this many hours after it is "soon after". */
+export const AFTER_H = 4;
+
+/** When the car would be left until: now, tonight, tomorrow morning or tomorrow noon. */
+export type Horizon = "now" | "tonight" | "morning" | "noon";
+export interface HorizonAt {
+  id: Horizon;
+  /** "Tonight 8 PM", "Tomorrow 7 AM". */
+  label: string;
+  /** For a phone's narrow buttons: "8 PM", "Tue 7 AM". */
+  short: string;
+  at: NyTime;
+}
+
+const at = (day: string, min: number): NyTime => ({ day, dow: new Date(`${day}T12:00:00Z`).getUTCDay(), min });
+
+/** The times a parked car could be left until, from now (tonight only while it's before 8 PM). */
+export function horizons(now: NyTime): HorizonAt[] {
+  const out: HorizonAt[] = [{ id: "now", label: m.side_park_h_now(), short: m.side_park_h_now(), at: now }];
+  if (now.min < 20 * 60)
+    out.push({ id: "tonight", label: m.side_park_h_tonight({ time: clock(20 * 60) }), short: clock(20 * 60), at: at(now.day, 20 * 60) });
+  // Before 7 AM, "the morning" is this one.
+  const day = now.min < 7 * 60 ? now.day : addDays(now.day, 1);
+  const w = dayWord(day, now.day);
+  const name = w[0]!.toUpperCase() + w.slice(1);
+  const dow = weekday(at(day, 0).dow, "short");
+  for (const [id, min] of [["morning", 7 * 60], ["noon", 12 * 60]] as const)
+    out.push({ id, label: m.side_park_at({ day: name, time: clock(min) }), short: m.side_park_at({ day: dow, time: clock(min) }), at: at(day, min) });
+  return out;
+}
+
+/**
+ * A curb's color for a car parked now and left until `until`: 0 cleaning before then (or now), 1
+ * cleaning within AFTER_H hours after, 2 fine past then. Until now, it's curbState.
+ */
+export function curbStateUntil(v: AspVerdict, now: NyTime, until: NyTime): CurbState {
+  const ahead = daysBetween(now.day, until.day) * 1440 + until.min - now.min;
+  if (ahead <= 0) return curbState(v, now);
+  if (v.kind === "move") return 0;
+  if (!v.next) return 2;
+  const gap = minsTo(v.next, now) - ahead;
+  return gap < 0 ? 0 : gap < AFTER_H * 60 ? 1 : 2;
+}
+
 /** The 1 km tiles covering a box, or none when it would take more than `max`. */
 export function tilesInBox(w: number, s: number, e: number, n: number, max = CURB_MAX_TILES): string[] {
   const [x0, y0] = footXY(w, s);
@@ -39,26 +84,111 @@ export function tilesInBox(w: number, s: number, e: number, n: number, max = CUR
   return out;
 }
 
+const M_X = 84_421;
+const M_Y = 111_035;
+/** Which way each side lies, east and north positive. */
+const COMPASS: Record<string, [number, number]> = { E: [1, 0], W: [-1, 0], N: [0, 1], S: [0, -1] };
+
+/** Each entry's stretch along its block's middle line (lo to hi, metres) and that line's axis. */
+function blockAxes(sides: readonly AspSide[]) {
+  const blocks = new Map<string, number[]>();
+  sides.forEach((sd, i) => {
+    const k = `${sd[1]}|${sd[2]}|${[sd[3], sd[4]].sort().join("|")}`;
+    blocks.set(k, [...(blocks.get(k) ?? []), i]);
+  });
+  const out: { lo: number; hi: number; mx: number; my: number; ux: number; uy: number }[] = [];
+  for (const idx of blocks.values()) {
+    const ps = idx.flatMap((i) => sides[i]![7].map(([lon, lat]) => [lon * M_X, lat * M_Y] as const));
+    const mx = ps.reduce((a, q) => a + q[0], 0) / ps.length;
+    const my = ps.reduce((a, q) => a + q[1], 0) / ps.length;
+    let sxx = 0;
+    let syy = 0;
+    let sxy = 0;
+    for (const [x, y] of ps) {
+      sxx += (x - mx) ** 2;
+      syy += (y - my) ** 2;
+      sxy += (x - mx) * (y - my);
+    }
+    const th = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+    const [ux, uy] = [Math.cos(th), Math.sin(th)];
+    for (const i of idx) {
+      const ts = sides[i]![7].map(([lon, lat]) => (lon * M_X - mx) * ux + (lat * M_Y - my) * uy);
+      let [lo, hi] = [Math.min(...ts), Math.max(...ts)];
+      // One sign: a short stretch around it, so it can be seen and tapped.
+      if (hi - lo < 8) [lo, hi] = [(lo + hi) / 2 - 6, (lo + hi) / 2 + 6];
+      out[i] = { lo, hi, mx, my, ux, uy };
+    }
+  }
+  return out;
+}
+
 /**
- * The curbs as map features: a line through a stretch's signs (a point when it has one sign), with
- * `id` its index in `sides` and `t` its CurbState now.
+ * Where a block's curbs go on a map: the street's middle line (the main axis of every sign on the
+ * block, both sides), each side's stretch along it, and which way to push it off the middle (1 is to
+ * the right of the line's direction, -1 the left), from the side DOT names. DOT's sign positions
+ * can't be trusted for the side: on avenues both sides' signs often sit on the same spot.
  */
-export function curbFeatures(sides: readonly AspSide[], now: NyTime) {
+export function curbGeometry(sides: readonly AspSide[]): { line: [number, number][]; o: 1 | -1 }[] {
+  return blockAxes(sides).map(({ lo, hi, mx, my, ux, uy }, i) => {
+    const at = (t: number): [number, number] => [
+      Math.round(((mx + t * ux) / M_X) * 1e6) / 1e6,
+      Math.round(((my + t * uy) / M_Y) * 1e6) / 1e6,
+    ];
+    // The right of the direction lo → hi is (uy, -ux).
+    const c = COMPASS[sides[i]![5]] ?? [0, 0];
+    const right = uy * c[0] - ux * c[1];
+    return { line: [at(lo), at(hi)], o: right < 0 ? -1 : 1 };
+  });
+}
+
+/**
+ * One entry per stretch of curb: entries for the same side of a block whose stretches overlap would
+ * draw on top of each other, so one couldn't be seen or tapped. They're joined, with every rule of
+ * each (a car there has to follow all the signs around it) and all their signs.
+ */
+export function mergeSides(sides: readonly AspSide[]): AspSide[] {
+  const ax = blockAxes(sides);
+  const groups = new Map<string, number[]>();
+  sides.forEach((sd, i) => {
+    const k = `${sd[1]}|${sd[2]}|${[sd[3], sd[4]].sort().join("|")}|${sd[5]}`;
+    groups.set(k, [...(groups.get(k) ?? []), i]);
+  });
+  const out: AspSide[] = [];
+  for (const idx of groups.values()) {
+    idx.sort((a, b) => ax[a]!.lo - ax[b]!.lo);
+    let cur: { sd: AspSide; hi: number } | null = null;
+    for (const i of idx) {
+      const sd = sides[i]!;
+      if (cur && ax[i]!.lo < cur.hi) {
+        const rules = [...cur.sd[6]];
+        for (const r of sd[6]) if (!rules.some((q) => q.join() === r.join())) rules.push(r);
+        cur.sd = [cur.sd[0], cur.sd[1], cur.sd[2], cur.sd[3], cur.sd[4], cur.sd[5], rules, [...cur.sd[7], ...sd[7]]];
+        cur.hi = Math.max(cur.hi, ax[i]!.hi);
+        out[out.length - 1] = cur.sd;
+      } else {
+        cur = { sd, hi: ax[i]!.hi };
+        out.push(sd);
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * The curbs as map features: a line along the street's middle for each stretch, with `o` the side
+ * to draw it on (RentMap offsets it), `id` its index in `sides` and `t` its CurbState for a car
+ * left there until `until` (now by default).
+ */
+export function curbFeatures(sides: readonly AspSide[], now: NyTime, until: NyTime = now) {
+  const geo = curbGeometry(sides);
   return {
     type: "FeatureCollection" as const,
-    features: sides.map((sd, i) => {
-      const pts = sd[7];
-      const t = curbState(aspVerdict(sd[6], now), now);
-      return {
-        type: "Feature" as const,
-        id: i,
-        properties: { t },
-        geometry:
-          pts.length > 1
-            ? { type: "LineString" as const, coordinates: pts }
-            : { type: "Point" as const, coordinates: pts[0]! },
-      };
-    }),
+    features: sides.map((sd, i) => ({
+      type: "Feature" as const,
+      id: i,
+      properties: { t: curbStateUntil(aspVerdict(sd[6], now), now, until), o: geo[i]!.o },
+      geometry: { type: "LineString" as const, coordinates: geo[i]!.line },
+    })),
   };
 }
 
