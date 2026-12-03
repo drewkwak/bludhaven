@@ -123,3 +123,11 @@ test("a layout shift is reported by what moved and the route it happened on", as
   // Causes go with their metric only.
   expect(parseBeacon({ p: "/", d: "phone", m: [{ ...tap, n: "LCP" }] })).toBeUndefined();
 });
+
+test("a tap whose paint waited while the page was hidden is not counted as a slow tap", async () => {
+  const { hiddenDuring } = await import("../src/features/perf/target");
+  expect(hiddenDuring(1000, 9000, [4000])).toBe(true);
+  expect(hiddenDuring(1000, 1300, [4000])).toBe(false);
+  expect(hiddenDuring(5000, 5200, [4000])).toBe(false);
+  expect(hiddenDuring(1000, 1300, [])).toBe(false);
+});

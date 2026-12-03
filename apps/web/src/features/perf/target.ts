@@ -43,3 +43,7 @@ export function scriptName(url: string | undefined): string | undefined {
   const name = file.replace(/\.m?js$/, "").replace(/-[A-Za-z0-9_]{8}$/, "");
   return /^[A-Za-z0-9_.-]{1,40}$/.test(name) ? name : undefined;
 }
+
+/** True when the page was hidden at some moment between a tap and its next paint. A hidden tab paints
+ * nothing, so that wait is time spent in the background, not time the visitor watched. */
+export const hiddenDuring = (start: number, end: number, hidden: readonly number[]) => hidden.some((t) => t >= start && t <= end);
