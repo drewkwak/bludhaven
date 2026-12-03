@@ -198,7 +198,9 @@ test("a question typed on a building page is about that building", async ({ page
   await expect(box).toBeFocused();
   await box.fill("Are there rats on this block?");
   await box.press("Enter");
-  await expect(page).toHaveURL(/e=lot(?::|%3A)1009720001/);
+  // The question goes through Ask first (ADR 0040); on a loaded CI runner that took over 15 s, as
+  // the answer region does in answerOpens.
+  await expect(page).toHaveURL(/e=lot(?::|%3A)1009720001/, { timeout: 30_000 });
   expect(page.url()).not.toContain("#ask=");
   // The "Searching…" cover is gone with its flag once the answer is up (no flash of home).
   expect(page.url()).not.toContain("via=");

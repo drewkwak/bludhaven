@@ -6,6 +6,7 @@ import { lotSection } from "./lotSection";
 import { m as msg } from "../paraglide/messages.js";
 import { lineAsked } from "./subwayLine";
 import { yearRangeOf } from "./yearRange";
+import { hateAsked, hateQuery } from "./hate";
 import { MAX_SEL, serializeQuery, type EntityRef, type MeasureRef, type Query, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "./boot";
 import { bblOfAddress, boroughsOfAddress, networkOfLot } from "./building";
@@ -341,6 +342,15 @@ export function safetyQuery(q: string): Query | undefined {
       ...(/\b(famil\w*|kids?|child(ren)?|raise|raising)\b/i.test(q) ? [{ dataset: "area", cat: "park" }, { dataset: "schools" }] : [])],
   };
 }
+/** "Anti-Asian hate crimes in Queens": the hate counts, for the borough or neighborhoods named (lib/hate). */
+async function hateLocal(q: string, boot: Boot): Promise<Query | undefined> {
+  if (!hateAsked(q)) return undefined;
+  const geo = await loadManifest(boot.root, boot.datasets, "geo");
+  const p = geo?.files?.places ? parseQuestion(q, await loadPlaces(geo)) : undefined;
+  const pl = p?.place;
+  const at: EntityRef[] = pl?.kind === "borough" ? [{ kind: "borough", id: pl.id }] : pl?.kind === "nta" || pl?.kind === "tract" ? pl.id.split("+").slice(0, 4).map((id) => ({ kind: pl.kind as "nta" | "tract", id })) : [];
+  return hateQuery(q, at);
+}
 /** "Which precincts have the most complaints?": precincts ranked per resident (the precincts set). */
 export function precinctQuery(q: string): Query | undefined {
   if (!/\bprecincts?\b/i.test(q) || !/\b(most|which|worst|highest|top|fewest|least|lowest|safest|rank)/i.test(q) || /\b(this|my|our)\b/i.test(q)) return undefined;
@@ -669,6 +679,7 @@ const GATED: readonly (readonly [datasets: readonly string[], test: (q: string) 
   [["alpr"], (q) => cameraQuery(q, { sel: [], focus: undefined })],
   [["environment"], environmentQuery],
   [["trees"], shareQuery],
+  [["precincts", "acs"], hateAsked],
   [["precincts", "acs"], precinctQuery],
   [["crimetypes"], crimeKindsAsked],
   [["violence"], (q) => !!violenceAsked(q) && !trendQuestion(q)],
@@ -1090,6 +1101,8 @@ async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focu
   if (env) return { kind: "query", query: env };
   const shq = c.boot.root.datasets.trees ? shareQuery(q) : undefined;
   if (shq) return { kind: "query", query: shq };
+  const hq2 = c.boot.root.datasets.precincts && c.boot.root.datasets.acs ? await hateLocal(q, c.boot).catch(() => undefined) : undefined;
+  if (hq2) return { kind: "query", query: hq2 };
   const pq = c.boot.root.datasets.precincts && c.boot.root.datasets.acs ? precinctQuery(q) : undefined;
   if (pq) return { kind: "query", query: pq };
   const crq = await crimeQuery(q, c).catch(() => undefined);

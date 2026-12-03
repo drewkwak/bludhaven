@@ -82,9 +82,9 @@ const LOGIC = `17${typeof __ASK_CODE__ === "string" ? `.${__ASK_CODE__}` : ""}`;
 
 const norm = (q: string) => q.toLowerCase().normalize("NFKD").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 
-function suggestions(cat: AskCatalog, q: string): string[] {
+function suggestions(cat: AskCatalog, q: string, w: AskWords): string[] {
   // None beats three unrelated datasets (QA-163).
-  return namedDatasets(cat, q, 3).map((d) => `Show ${d.noun} on the map (${d.name})`);
+  return namedDatasets(cat, q, 3).map((d) => w.compile.followups.show(d.id, d.noun, d.name));
 }
 
 
@@ -204,7 +204,8 @@ const sessionCookie = (sid: string) => ({ "set-cookie": `bh_s=${sid}; Path=/; Ht
 async function answerAsk(req: Request, body: AskRequest, q: string, step: (text: string) => void, sidIn?: string): Promise<Answered> {
   const t0 = Date.now();
   const e = env as unknown as AskEnv;
-  const w = askWords(askLocale(req));
+  const loc = askLocale(req);
+  const w = askWords(loc);
   // Never a promise of a list that isn't there (QA-182): with no dataset named, a plain next step.
   const said = (message: string, listed: boolean) => {
     if (listed) return message;
@@ -238,7 +239,7 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
         step(w.steps.checkingFits);
         try {
           const offered = fits.map((f) => f || "An answer that can't be described");
-          const r = await pickFit(async (model, input) => e.AI!.run(model as keyof AiModels, input as never, { gateway: { id: e.AI_GATEWAY || "default" } } as never), q, offered);
+          const r = await pickFit(async (model, input) => e.AI!.run(model as keyof AiModels, input as never, { gateway: { id: e.AI_GATEWAY || "default" } } as never), q, offered, loc);
           const cost = costOf(DECISION_MODEL, r.usage);
           await ledger.settlePick(seat.id!, cost);
           const fit = r.fit !== undefined && fits[r.fit] ? r.fit : undefined;
@@ -252,7 +253,8 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
       }
     }
   }
-  const key = `${LOGIC}${recipes ? "r" : ""}|${deep ? "deep|" : ""}${cat.version}|${previous ?? ""}|${norm(q)}`;
+  // Each language keeps its own answers: everything an answer says is written in the asking page's language.
+  const key = `${LOGIC}${recipes ? "r" : ""}|${deep ? "deep|" : ""}${cat.version}|${previous ?? ""}|${norm(q)}${loc === "en" ? "" : `|${loc}`}`;
   const hit = await ledger?.cached(key);
   if (hit) {
     const a = JSON.parse(hit) as AskAnswer;
@@ -264,7 +266,7 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
   // The model's own refusal wording is English; another language gets the fixed line for its reason.
   const refusalText = (r: NonNullable<AskAnswer["refusal"]>, model?: string) => (model && w === askWords("en") ? model : w.refusal[r]);
   const fallback = (message: string, route: AskAnswer["how"]["route"] = "fallback"): AskAnswer => {
-    const followups = suggestions(cat, q);
+    const followups = suggestions(cat, q, w);
     return { search: {}, headline: "", assumptions: [], followups, message: said(message, followups.length > 0), how: { route, models: [], cost: 0, ms: Date.now() - t0 } };
   };
   if (!e.AI || !ledger) return { answer: fallback(w.off), why: "off" };
@@ -296,7 +298,8 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
   let failed: string | undefined;
   const version = `${LOGIC}|${cat.version}`;
   // "Why is Sunnyside Yards so expensive?": one call over our own facts about the place (ask/explain).
-  const why = deep ? undefined : whyPlace(cat, q, body.context);
+  // Its explanation is the model's own prose, written in English, so other languages take the usual path.
+  const why = deep || loc !== "en" ? undefined : whyPlace(cat, q, body.context);
   if (why) {
     try {
       step(w.steps.readingPlace);
@@ -309,7 +312,7 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
       if (x) cost += costOf(small, x.usage);
       if (x && said) {
         const search: Record<string, string> = why.kind === "tract" ? { sel: `tract:${why.id}` } : { focus: `${why.kind}:${why.id}` };
-        answer = { search, headline: "", message: said, assumptions: ["Explained only from the facts below, all from data published here"], followups: [`Everything about ${x.place.name}`],
+        answer = { search, headline: "", message: said, assumptions: [w.compile.notes.explained], followups: [w.compile.followups.everything(x.place.name)],
           how: { route: "model", models: [...models], cost, ms: Date.now() - t0, steps: x.facts } };
         await ledger.settle(seat.id!, cost);
         await ledger.store(key, JSON.stringify(answer));
@@ -322,7 +325,7 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
   if (deep) {
     try {
       const small = e.ASK_MODEL && PRICES[e.ASK_MODEL] ? e.ASK_MODEL : SMALL_MODEL;
-      const l = await deepLoop(run, cat, q, small);
+      const l = await deepLoop(run, cat, q, small, loc);
       for (const u of l.calls) cost += costOf(small, u);
       const how = { route: "model" as const, models: [...models], cost, ms: Date.now() - t0, steps: l.trace };
       if (l.report) {
@@ -341,7 +344,7 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
     return { answer, headers, why: failed, version };
   }
   try {
-    const d = await decide(run, cat, q, previous, !!recipes);
+    const d = await decide(run, cat, q, previous, !!recipes, loc);
     for (const x of d.trace) step(x);
     cost += costOf(DECISION_MODEL, d.usage);
     if (d.unsure) console.log("ask: decision unsure,", d.unsure);
@@ -355,11 +358,11 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
       // goes to the small model, which may answer it with an analysis instead of a map.
       const analysisLike = !!recipes && !!d.spec && (!!d.spec.join || d.spec.from !== undefined || !!d.spec.rank);
       // A ranking of places never answers "which year": the model loop is held to the same check.
-      const c = d.spec && !analysisLike && !(d.spec.rank && timeAsked(q)) ? compile(cat, d.spec, q) : undefined;
+      const c = d.spec && !analysisLike && !(d.spec.rank && timeAsked(q)) ? compile(cat, d.spec, q, loc) : undefined;
       if (c?.ok) answer = { search: c.search, headline: c.headline, assumptions: c.assumptions, followups: c.followups, how: { route: "decision", ...how() } };
       else {
         const small = e.ASK_MODEL && PRICES[e.ASK_MODEL] ? e.ASK_MODEL : SMALL_MODEL;
-        const l = await modelLoop(run, cat, q, previous, small, recipes);
+        const l = await modelLoop(run, cat, q, previous, small, recipes, loc);
         if (l.error) console.log("ask: model loop,", l.error);
         steps = [...steps, ...(l.trace ?? [])];
         for (const u of l.calls) cost += costOf(small, u);

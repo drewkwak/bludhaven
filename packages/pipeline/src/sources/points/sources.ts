@@ -172,30 +172,35 @@ export const TIER1_SOURCES: PointSource[] = [
     measures: { crimes: "count" }, from: 2014, grain: "year",
   },
   {
-    // 23M rows since 2020: pulled by year on a ~50 m grid, which is fine for tracts and keeps it to
-    // a few hundred thousand rows a year.
+    // 23M rows since 2020 and 23M more from 2010 to 2019: pulled by year on a ~50 m grid, which is
+    // fine for tracts and keeps it to a few hundred thousand rows a year. NYC publishes 311 in two
+    // tables with the same columns (2010 to 2019, and 2020 on). The 2010 table's own raw folder is
+    // taken by a generated set with another query, so this pull keeps its own.
     dataset: "311x", name: "311 service requests by type",
-    parts: [{ id: "erm2-nwe9" }],
+    // The 2020 table stays first: the warehouse keys this set's rows by its first part.
+    parts: [{ id: "erm2-nwe9", from: 2020 }, { id: "76ig-c548", raw: "76ig-c548-311x", from: 2010, to: 2019 }],
     date: { col: "created_date", kind: "date" },
     loc: { kind: "latlon", lat: "round(latitude * 2000, 0) / 2000", lon: "round(longitude * 2000, 0) / 2000" },
-    cat: "complaint_type", topK: 15, from: 2020, grain: "year",
+    cat: "complaint_type", topK: 15, from: 2010, grain: "year",
     // Time to close: closed requests and their summed whole days open (negative spans count as 0),
     // so average days to close = days_open / closed for any place, year and type.
     measures: { requests: "count", closed: "count:closed_date", days_open: "sum:case(closed_date >= created_date, date_diff_d(closed_date, created_date), true, 0)" },
     units: { days_open: "days" },
     // 311 splits noise into five types (residential, street, vehicle, commercial, helicopter); people ask for "noise".
-    catGroups: [{ match: "noise", label: "Noise" }],
+    // Until 2014, 311 filed heat complaints as "HEATING"; since then as "HEAT/HOT WATER". One group,
+    // under the label (and so the key) the newer type always had, keeps the heat line continuous.
+    catGroups: [{ match: "noise", label: "Noise" }, { match: "heat", label: "Heat/hot water" }],
   },
   {
     // Noise complaints by month and time of day: night is 10 pm to 7 am. A request stamped exactly
     // midnight usually has no time recorded, so it counts as unknown rather than night.
     dataset: "noise311", name: "311 noise complaints, day and night",
-    parts: [{ id: "erm2-nwe9", raw: "erm2-nwe9-noise" }],
+    parts: [{ id: "erm2-nwe9", raw: "erm2-nwe9-noise", from: 2020 }, { id: "76ig-c548", raw: "76ig-c548-noise", from: 2010, to: 2019 }],
     date: { col: "created_date", kind: "date" },
     loc: { kind: "latlon", lat: "round(latitude * 2000, 0) / 2000", lon: "round(longitude * 2000, 0) / 2000" },
     where: "starts_with(upper(complaint_type), 'NOISE')",
     cat: "case(created_date = date_trunc_ymd(created_date), 'Unknown', date_extract_hh(created_date) >= 22 OR date_extract_hh(created_date) < 7, 'Night', true, 'Day')",
-    measures: { complaints: "count" }, from: 2020,
+    measures: { complaints: "count" }, from: 2010,
   },
   {
     dataset: "collisions", name: "Motor vehicle collisions",

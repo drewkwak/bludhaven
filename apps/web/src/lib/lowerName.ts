@@ -1,6 +1,9 @@
 // A dataset or category name lowered to sit inside a sentence ("differ most on DOB ECB violations"),
 // without lowering what must stay capitalized: agency acronyms, codes like 311 or PM2.5, and the
 // proper names of places. A name written all in capitals keeps only the acronyms it knows.
+import { getLocale, type Locale } from "./i18n";
+import { measureWords } from "./measureWords";
+
 const ACRONYMS = new Set(
   "NYC NYS NYPD NYCHA HPD DOB ECB DOT DEP DSNY DOHMH FDNY OATH MTA SBS DCA DCWP TLC LPC DPR DOE DOF ACS HRA DHS DCP CUNY SUNY US USPS ADA LLC ZIP BBL BIN AQI EMS HIV AIDS COVID SNAP WIC ID UHF NTA PLUTO ACRIS LIRR PATH SCA EPA FEMA HUD".split(
     " ",
@@ -51,8 +54,4 @@ export function sentenceCase(x: string | null): string | null {
 }
 
 /** What a ranked count counts, in words: "noise requests" for `requests.noise`, not "requests noise". */
-export function countWords(ev: { unit: string; cat?: string; catLabel?: string }): string {
-  const [base, ...rest] = ev.unit.split(/[._]/);
-  const kind = (ev.catLabel ?? rest.join(" ")).replace(/[-_]+/g, " ").trim().toLowerCase();
-  return kind && base && !kind.includes(base) ? `${kind} ${base}` : (base ?? ev.unit);
-}
+export const countWords = (ev: { unit: string; cat?: string; catLabel?: string }, l: Locale = getLocale()): string => measureWords(ev, l);
