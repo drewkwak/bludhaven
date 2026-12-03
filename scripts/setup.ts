@@ -138,6 +138,9 @@ export function hostname(v: string | undefined): string | undefined {
 /** The tile Worker's name for a deployment; the app Worker binds to it. */
 export const tilesName = (base: Record<string, unknown>, d: Deployment) => `${nameOf(base)}${d.suffix}`;
 
+/** The Ask switches (ADR 0039, 0040): production (no suffix) and staging. */
+const askOn = (suffix: string | undefined) => (!suffix || suffix === "-staging" ? "on" : "");
+
 export function webConfig(base: Record<string, unknown>, tilesBase: Record<string, unknown>, d: Deployment) {
   return {
     ...base,
@@ -163,12 +166,11 @@ export function webConfig(base: Record<string, unknown>, tilesBase: Record<strin
       INSURANCE_NAME: d.money?.insuranceName ?? "",
       INSURANCE_URL: d.money?.insuranceUrl ?? "",
       ASK_MONTH_CAP: d.monthCap ?? "",
-      // Ask's analysis recipes (ADR 0039) run on staging; production follows once a held-out set of
-      // wordings passes there.
-      ASK_RECIPES: d.suffix === "-staging" ? "on" : "",
-      // Typed questions go to Ask, which picks among the built-in answers first (ADR 0040): PR
-      // previews and staging; production follows when it is switched on there.
-      ASK_PICK: d.suffix === "-staging" ? "on" : "",
+      // Ask's analysis recipes (ADR 0039) and typed questions going to Ask, which picks among the
+      // built-in answers first (ADR 0040): on in production and staging (and PR previews), off in
+      // any other deployment until it is switched on there.
+      ASK_RECIPES: askOn(d.suffix),
+      ASK_PICK: askOn(d.suffix),
       ACCESS_TEAM_DOMAIN: d.accessTeam ?? "",
       ACCESS_AUD: d.accessAud ?? "",
     },

@@ -2,7 +2,7 @@
 
 Status: Accepted. `ASK_PICK` is on in PR previews and staging, after the questions in
 `apps/web/evals/ask/fits.ts` and its held-out list passed on a preview (apart from sets missing from
-the test data). Production follows when it is switched on there.
+the test data), and in production since 2026-12-03.
 Date: 2026-12-02
 
 ## Context
