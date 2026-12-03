@@ -32,7 +32,8 @@ export const LARGE_PARK_ACRES = 10;
 /** What the sources' own totals make believable (checked before upload). */
 export const LOTFACT_EXPECT: Expectations = {
   lots: { range: [700_000, 900_000], why: "PLUTO has about 857,000 tax lots" },
-  stations: { range: [380, 520], why: "the subway has about 420 station complexes" },
+  stations: { range: [420, 560], why: "the subway has about 496 GTFS stops (about 420 station complexes)" },
+  stray_entrances: { range: [0, 20], why: "a few entrances filed under the wrong stop; more means the source changed its ids" },
   fema_1pct: { range: [15_000, 150_000], why: "FEMA's 1% zones hold tens of thousands of NYC lots" },
   storm_any: { range: [10_000, 400_000], why: "DEP's stormwater maps flood tens of thousands of lots in the extreme scenario" },
   sandy: { range: [30_000, 150_000], why: "Sandy's surge reached tens of thousands of NYC lots (about 88,700 buildings, per the city)" },
@@ -102,6 +103,45 @@ export const MAX_DISTANCE = 5000;
 
 /** The columns of each lot row, in order. Zone values are ids in index.zones; station and park ids are keys in index.stations / index.parks. */
 export const LOTFACT_FIELDS = ["es", "ms", "hs", "station", "station_m", "park", "park_m", "large_park", "large_park_m", "fema", "storm", "sandy"] as const;
+
+/** One subway entrance (MTA i9wp-a4ja): the GTFS stop it enters, its complex, name and routes. */
+export interface Entrance { stop: string | null; complex: string; name: string; routes: string | null; lon: number; lat: number }
+/** No one station's entrance lies this far from the middle of its others (metres); Times Sq's reach about 300 m. */
+export const STATION_SPREAD_M = 600;
+const median = (xs: number[]) => {
+  const v = [...xs].sort((a, b) => a - b);
+  return v.length % 2 ? v[(v.length - 1) / 2]! : (v[v.length / 2 - 1]! + v[v.length / 2]!) / 2;
+};
+/**
+ * Stations by the GTFS stop each entrance enters, not by complex: the source files some entrances
+ * under the wrong complex (a 34 St-Herald Sq stair under 14 St-Union Sq's id, Union Sq stairs under
+ * Herald Sq's), and a complex keyed by its first row took that row's name for the whole. Each
+ * station is [name, daytime routes, lon, lat]: the name most of its entrances carry, every route
+ * they list, and their median point. An entrance farther from that point than any station's reach
+ * is filed under the wrong stop too: it is left out (`kept` holds the rest) and named in `stray`.
+ */
+export function stationsOf(ents: readonly Entrance[]) {
+  const keyOf = (e: Entrance) => e.stop?.trim() || `c${e.complex}`;
+  const by = new Map<string, Entrance[]>();
+  for (const e of ents) by.set(keyOf(e), [...(by.get(keyOf(e)) ?? []), e]);
+  const stations: Record<string, [string, string, number, number]> = {};
+  const kept: Entrance[] = [];
+  const stray: string[] = [];
+  for (const [k, all] of by) {
+    const [cx, cy] = toXY(median(all.map((e) => e.lon)), median(all.map((e) => e.lat)));
+    const off = (e: Entrance) => { const [x, y] = toXY(e.lon, e.lat); return Math.hypot(x - cx, y - cy); };
+    const es = all.filter((e) => off(e) <= STATION_SPREAD_M);
+    for (const e of all) if (off(e) > STATION_SPREAD_M) stray.push(`${k} ${e.name} (${Math.round(off(e))} m off)`);
+    if (!es.length) continue;
+    const names = new Map<string, number>();
+    for (const e of es) names.set(e.name, (names.get(e.name) ?? 0) + 1);
+    const name = [...names].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]![0];
+    const routes = [...new Set(es.flatMap((e) => (e.routes ?? "").split(" ")).filter(Boolean))].sort().join(" ");
+    stations[k] = [name, routes, Math.round(median(es.map((e) => e.lon)) * 1e5) / 1e5, Math.round(median(es.map((e) => e.lat)) * 1e5) / 1e5];
+    kept.push(...es);
+  }
+  return { stations, keyOf, kept, stray };
+}
 
 // ── nearest-point search on a grid (metres on a local plane; fine at city scale) ───────────────────
 const KX = 111_320 * Math.cos((40.7 * Math.PI) / 180), KY = 110_950;
@@ -248,18 +288,16 @@ export async function buildLotFacts(opts: { accept?: boolean } = {}) {
     if ((p.acres ?? 0) >= LARGE_PARK_ACRES) nearLarge.add(x, y, p.id);
   }
 
-  // Subway: entrances that let people in, by station complex.
-  const ents = await d.all<{ complex: string; name: string; routes: string | null; lon: number; lat: number }>(`
-    SELECT complex_id complex, stop_name name, daytime_routes routes, TRY_CAST(entrance_longitude AS DOUBLE) lon, TRY_CAST(entrance_latitude AS DOUBLE) lat
+  // Subway: entrances that let people in, by the station each one enters.
+  const ents = await d.all<Entrance>(`
+    SELECT gtfs_stop_id stop, complex_id complex, stop_name name, daytime_routes routes, TRY_CAST(entrance_longitude AS DOUBLE) lon, TRY_CAST(entrance_latitude AS DOUBLE) lat
     FROM ST_Read(${q(src.subway.file)}) WHERE upper(entry_allowed) = 'YES' AND TRY_CAST(entrance_latitude AS DOUBLE) IS NOT NULL`);
-  const stations: Record<string, [string, string, number, number]> = {};
+  const { stations, keyOf, kept, stray } = stationsOf(ents);
+  if (stray.length) log(`lotfacts: ${stray.length} subway entrances left out, over ${STATION_SPREAD_M} m from their stop's others: ${stray.join("; ")}`);
   const subway = new Grid<string>(250);
-  for (const e of ents) {
-    const s = stations[e.complex];
-    const routes = [...new Set([...(s?.[1] ?? "").split(" "), ...(e.routes ?? "").split(" ")].filter(Boolean))].sort().join(" ");
-    stations[e.complex] = [s?.[0] ?? e.name, routes, s?.[2] ?? Math.round(e.lon * 1e5) / 1e5, s?.[3] ?? Math.round(e.lat * 1e5) / 1e5];
+  for (const e of kept) {
     const [x, y] = toXY(e.lon, e.lat);
-    subway.add(x, y, e.complex);
+    subway.add(x, y, keyOf(e));
   }
 
   // Flood: FEMA's worst zone at the lot's point, and the stormwater category in each scenario.
@@ -337,6 +375,7 @@ export async function buildLotFacts(opts: { accept?: boolean } = {}) {
   assertExpected("lotfacts", {
     lots: lots.length,
     stations: Object.keys(stations).length,
+    stray_entrances: stray.length,
     fema_1pct: femaVals.filter((c) => c !== "0.2%").length,
     storm_any: stormOf.size,
     storm_missing: stormMissing.length,
@@ -358,7 +397,7 @@ export async function buildLotFacts(opts: { accept?: boolean } = {}) {
     as_of: { ...Object.fromEntries(Object.entries(src).map(([k, s]) => [LOTFACT_SOURCES[k as keyof typeof LOTFACT_SOURCES].id, s.stamp])), fema_nfhl: fema.stamp, [STORMWATER_ID]: storm.stamp },
     /** Zone id -> [DBN or DBNs (comma-separated), DOE's remark]. */
     zones,
-    /** Station complex id -> [name, daytime routes, lon, lat]. */
+    /** Station (GTFS stop id) -> [name, daytime routes, lon, lat]. */
     stations,
     /** Park property number -> [name, acres, kind, lon, lat]. */
     parks: parkIndex,
