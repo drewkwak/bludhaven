@@ -3,6 +3,7 @@
 // locations NYPD publishes, which it generalizes to mid-block or the nearest intersection (the
 // violence set). Pure: the question tests, the place's incidents and the dots.
 import { m as msg } from "../paraglide/messages.js";
+import { intlLocale } from "./i18n";
 import type { EntityRef } from "@bludhaven/schema";
 import type { Places } from "./data";
 import { pinPoints, type PinView } from "./kinds";
@@ -64,16 +65,33 @@ export function perYear(rows: readonly Incident[], from: number, last: number) {
   return out;
 }
 
-const MONTH = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
-/** "2025-07" → "July 2025". */
-export const monthOf = (m: string) => (/^\d{4}-\d{2}$/.test(m) ? MONTH.format(new Date(`${m}-15T00:00:00Z`)) : m);
+const MONTH = new Map<string, Intl.DateTimeFormat>();
+/** "2025-07" → "July 2025" ("julio de 2025"), in the page's language. */
+export const monthOf = (m: string) => {
+  if (!/^\d{4}-\d{2}$/.test(m)) return m;
+  const tag = intlLocale();
+  let f = MONTH.get(tag);
+  if (!f) MONTH.set(tag, (f = new Intl.DateTimeFormat(tag, { month: "long", year: "numeric", timeZone: "UTC" })));
+  return f.format(new Date(`${m}-15T00:00:00Z`));
+};
 
 /** Where an incident happened, in words: "Street, outside". */
 export const placeOf = (r: Incident) => [r.w, r.io].filter(Boolean).join(", ") || msg.tpl_crime_place_unknown();
 
-export const WORDS: Record<Violence, { one: string; many: string; title: string }> = {
-  murder: { one: "murder", many: "murders", title: "Murders" },
-  shooting: { one: "shooting", many: "shootings", title: "Shootings" },
+/** Each kind's words, in the page's language. */
+const WORDS: Record<Violence, { title: () => string; caption: (year?: string) => string; note: (from: number) => string; card: (month: string) => string }> = {
+  murder: {
+    title: msg.tpl_crime_murders,
+    caption: (year) => (year ? msg.tpl_crime_murder_caption_year({ year }) : msg.tpl_crime_murder_caption()),
+    note: (from) => msg.tpl_crime_murder_note({ from: String(from) }),
+    card: (month) => msg.tpl_crime_murder_card({ month }),
+  },
+  shooting: {
+    title: msg.tpl_crime_shootings,
+    caption: (year) => (year ? msg.tpl_crime_shooting_caption_year({ year }) : msg.tpl_crime_shooting_caption()),
+    note: (from) => msg.tpl_crime_shooting_note({ from: String(from) }),
+    card: (month) => msg.tpl_crime_shooting_card({ month }),
+  },
 };
 
 /** Incidents as dots, the latest year bright. */
@@ -82,28 +100,28 @@ export function violencePins(rows: readonly Incident[], t: Violence, where: stri
   const recent = rows.filter((r) => r.m.startsWith(latest)).length;
   const w = WORDS[t];
   return {
-    label: w.title,
-    caption: `${w.title}: one dot per ${w.one}, at the spot NYPD publishes${latest && Number(latest) > from ? `, bright for ${latest}` : ""}. Click one for its card.`,
+    label: w.title(),
+    caption: w.caption(latest && Number(latest) > from ? latest : undefined),
     where,
     n: rows.length,
     legend: latest
       ? [
-          { label: `In ${latest}`, n: recent, on: true },
+          { label: msg.tpl_crime_in_year({ year: latest }), n: recent, on: true },
           ...(Number(latest) > from
-            ? [{ label: `${from} to ${Number(latest) - 1}`, n: rows.length - recent, on: false }]
+            ? [{ label: msg.tpl_crime_years({ from: String(from), to: String(Number(latest) - 1) }), n: rows.length - recent, on: false }]
             : []),
         ]
       : [],
-    note: `Every ${w.one} NYPD recorded since ${from}, at NYPD's published location (mid-block or nearest corner).`,
+    note: w.note(from),
     points: pinPoints(rows.map((r) => ({ lon: r.x, lat: r.y, on: r.m.startsWith(latest) }))),
     card: (i) => {
       const r = rows[i];
       if (!r) return undefined;
       const extra =
         t === "shooting"
-          ? [r.f ? "Fatal" : "Not fatal", r.v && r.v > 1 ? `${r.v} people shot` : ""].filter(Boolean).join(" · ")
+          ? [r.f ? msg.tpl_crime_fatal() : msg.tpl_crime_not_fatal(), r.v && r.v > 1 ? msg.tpl_crime_people_shot({ n: String(r.v) }) : ""].filter(Boolean).join(" · ")
           : "";
-      return { title: `${w.title.slice(0, -1)}, ${monthOf(r.m)}`, lines: [placeOf(r), ...(extra ? [extra] : [])] };
+      return { title: w.card(monthOf(r.m)), lines: [placeOf(r), ...(extra ? [extra] : [])] };
     },
   };
 }

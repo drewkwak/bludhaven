@@ -60,7 +60,8 @@ import { areaName, bodyData, boroughOf, layoutOf, localAnswer, modelFollowups, n
 import { recordStep } from "../../lib/casefile";
 import { measuresOf, profileQuery } from "../../lib/profileRef";
 import { useRouter } from "@tanstack/react-router";
-import { isLeaving, pageLoad } from "../../lib/pageLoad";
+import { isLeaving } from "../../lib/pageLoad";
+import { openPage } from "../../lib/instantLinks";
 import { withSimple } from "../../lib/viewState";
 
 // The profile loads only when asked for (ADR 0015, "Profile").
@@ -396,6 +397,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   const subwayOnly = search.layers.includes("subwaymap") && !search.layers.includes("rent") && !evFrame && !paint && !search.steps.length;
   const restroomsOnly = helpOn(search.layers) && !search.layers.some((l) => l === "rent" || l === "alpr" || l === "trafficcams" || l === "asp" || l === "subwaymap") && !evFrame && !paint && !search.steps.length && !!(boot.root.datasets.restrooms || boot.root.datasets.help);
   // Street cleaning curbs (ADR 0033): the curbs are the question, so the areas under them stay plain.
+  // The time parking's buttons color the curbs for, in words ("" for now): the caption and legend follow it.
+  const later = useHorizon();
   const aspOnly = search.layers.includes("asp") && !search.layers.includes("rent") && !evFrame && !paint && !search.steps.length && !!boot.root.datasets.asp;
   // License-plate readers: a layer of pins, not areas, so it draws over whatever the map shows.
   const camOn = search.layers.includes("alpr") && !!boot.root.datasets.alpr;
@@ -544,7 +547,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     : restroomsOnly
       ? m.app_cap_help()
     : aspOnly
-      ? m.app_cap_asp()
+      ? later ? m.app_cap_asp_until({ when: later[0]!.toLowerCase() + later.slice(1) }) : m.app_cap_asp()
     : liveOnly && !camOnly
       ? m.app_cap_live()
     : camOnly
@@ -631,8 +634,10 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     };
     // Only when building pages are published, so the page never says "not built yet".
     if (!boot.root.datasets.buildings || !("/b/$bbl" in routes)) return toTract();
+    // "Searching…" stays up while the lot is looked up and its page opens in place.
+    sent.hold();
     // The address as picked goes along: the page names the building by it when the lot is listed under another.
-    const open = (bbl: string | undefined) => (bbl ? pageLoad(`/b/${bbl}?a=${encodeURIComponent(p.name)}#home-report`, handing.current) : toTract());
+    const open = (bbl: string | undefined) => (bbl ? openPage(`/b/${bbl}?a=${encodeURIComponent(p.name)}#home-report`, handing.current) : toTract());
     if (p.bbl) return open(p.bbl);
     // Returned, so a handed-over search keeps "Searching…" up until the building page is on its way.
     if (p.bin) return bblForBin(boot, p.bin).then(open, toTract);
@@ -870,7 +875,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         const { viewOfQuery } = await qv;
         if (signal.aborted) return;
         navUrl({ ...viewOfQuery(r.query, boot.root.datasets), query: r.query, q }, { push: false, fresh: true });
-      } else pageLoad(keepSimple ? withSimple(r.href) : r.href, handed0);
+      } else { sent.hold(); openPage(keepSimple ? withSimple(r.href) : r.href, handed0); }
     }
   }, [navUrl, search, building, here, askModel, routes, addressFallback, boot, places, askFlags]);
   useEffect(() => {
@@ -994,7 +999,6 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   const [around, setAround] = useState<AroundAt | null>(null);
   useEffect(() => { if (building && search.q !== (building.q ?? building.label)) setBuilding(null); }, [search.q]);
   const [sheetFull, setSheetFull] = useState(false);
-  const horizon = useHorizon();
   // A panel that moves the map to a spot (parking's Find, Free help's places) lowers a phone's sheet
   // and closes its keyboard, so the spot it went to is in view (QA-372).
   const lowerSheet = () => {
@@ -1120,6 +1124,12 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     setTrail(trail.slice(0, i));
     nav(it.search, { push: true, fresh: true });
   }, [trail, nav]);
+  // The follow-up box's code is fetched as soon as there is a question, not when its answer arrives,
+  // so the box is there with the answer instead of a few seconds after it on a slow phone.
+  const wantsFollow = !!search.q || !!ask;
+  useEffect(() => {
+    if (wantsFollow) void import("../ask/FollowUp");
+  }, [wantsFollow]);
   const followBox = search.q && (!ask || ask.status === "done" || ask.status === "error")
     ? <Suspense fallback={null}><FollowUpBox about={about} reply={reply} onAsk={(x) => { void followUp(x); }} onOffer={(x) => { setReply(undefined); dispatchEvent(new CustomEvent(RUN_EVENT, { detail: x })); }} /></Suspense> : null;
   const shut = false;
@@ -1195,7 +1205,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       {around ? <Suspense fallback={null}><AroundMenu at={around} boot={boot} places={places} nav={nav} search={search} onClose={() => setAround(null)} /></Suspense> : null}
       {legendOff ? null : <section {...stylex.props(s.lanes, !keyOpen && s.lanesFold, noLanes && s.lanesOne, restroomsOnly && s.lanesPhoneOff)} aria-label={m.app_legend_label()}>
         <Legend fold={!keyOpen} r={r} fr={fr} search={search} nav={nav} rent={rent} keys={several && stack ? [] : keys} eventFrame={several && stack ? undefined : evFrame}
-          neutral={neutralView || camOnly || liveOnly || aspOnly || restroomsOnly || subwayOnly || !!(several && stack) || !!evPending} neutralText={several && stack ? { title: m.app_stack_title({ n: String(stack.measures.length) }), sub: m.app_stack_sub({ span: stack.span }) } : evPending ? { title: evPending, sub: m.app_loading_counts() } : camOnly ? CAM_TEXT() : aspOnly ? ASP_TEXT(horizon !== "now") : restroomsOnly ? RESTROOM_TEXT() : liveOnly ? LIVE_TEXT() : subwayOnly ? SUBWAY_TEXT() : netView ? NET_TEXT() : undefined} paint={several && stack ? undefined : paint} encoding={encoding} simple={simple}
+          neutral={neutralView || camOnly || liveOnly || aspOnly || restroomsOnly || subwayOnly || !!(several && stack) || !!evPending} neutralText={several && stack ? { title: m.app_stack_title({ n: String(stack.measures.length) }), sub: m.app_stack_sub({ span: stack.span }) } : evPending ? { title: evPending, sub: m.app_loading_counts() } : camOnly ? CAM_TEXT() : aspOnly ? ASP_TEXT(!!later) : restroomsOnly ? RESTROOM_TEXT() : liveOnly ? LIVE_TEXT() : subwayOnly ? SUBWAY_TEXT() : netView ? NET_TEXT() : undefined} paint={several && stack ? undefined : paint} encoding={encoding} simple={simple}
           stack={several && stack ? stack.measures : undefined}
           corner={<button type="button" aria-expanded={keyOpen} onClick={() => setKeyOpen(!keyOpen)} {...stylex.props(s.keyBtn)}>{keyOpen ? m.app_key_less() : m.app_key_more()}</button>} />
         {noLanes ? null : <div {...stylex.props(s.lanesWrap, !keyOpen && s.lanesWrapFold)}><Lanes r={r} rent={rent} search={search} nav={nav} clock={evFrame && primaryDs ? { years: evFrame.fullYears.length ? evFrame.fullYears : evFrame.years, year: evFrame.year, label: (y) => (y === evFrame.year ? evFrame.period : String(y)) } : undefined} maxEvents={keys.length ? 1 : 3} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}

@@ -2,6 +2,7 @@
 // this view already draws. The server never sends a number to show; this is where numbers come from.
 import { ASK_STREAM, count, parseSearch, pct, usd, whereStep, type AskAnswer, type AskEvent, type AskVia, type Slot, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "./boot";
+import { getLocale } from "./i18n";
 import { loadCube, loadIds, loadManifest, type Places } from "./data";
 import { eventFrame, type EventFrame } from "./eventFrame";
 import { median, metricOf, parseFocus, tractsIn } from "./stats";
@@ -15,7 +16,7 @@ import { corrWords, joinStats, loadSecond, withinAt, type JoinStats, type Series
  */
 export async function askQuestion(q: string, context: Record<string, string | number>, signal?: AbortSignal, deep = false, onStep?: (text: string) => void, turnstile?: string, via?: AskVia, fits?: string[]): Promise<AskAnswer & { q: string }> {
   const r = await fetch("/api/v1/ask", {
-    method: "POST", headers: { "content-type": "application/json", accept: `${ASK_STREAM}, application/json`, ...(turnstile ? { "x-turnstile": turnstile } : {}) },
+    method: "POST", headers: { "content-type": "application/json", accept: `${ASK_STREAM}, application/json`, "x-page-lang": getLocale(), ...(turnstile ? { "x-turnstile": turnstile } : {}) },
     body: JSON.stringify({ q, context, ...(deep ? { deep: true } : {}), ...(via ? { via } : {}), ...(fits?.length ? { fits } : {}) }), signal,
   });
   if (!r.ok) {

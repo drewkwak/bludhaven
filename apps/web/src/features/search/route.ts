@@ -39,6 +39,7 @@ import { benefitsAsked } from "../../lib/benefits/asked";
 import { studyAsked } from "../studies/asked";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import { m } from "../../paraglide/messages.js";
+import { andList } from "../../lib/andList";
 
 /** A suggestion row: an address from our index or the city's geocoder, or a page to open. */
 export interface AddressHit {
@@ -117,8 +118,6 @@ export function refName(r: { dataset: string; cat?: string }) {
   const name = (LAYER_INFO[r.dataset as LayerId]?.name ?? r.dataset).toLowerCase();
   return r.cat ? `${name} (${r.cat.replace(/-/g, " ")})` : name;
 }
-export const listOf = (xs: string[]) =>
-  xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;
 
 /**
  * What a typed search does. `text` is the search as sent (a follow-up already read back). The steps
@@ -214,7 +213,7 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
     (helpKinds.length || anyHelp) &&
     (helpOn || (boot.root.datasets.restrooms && helpKinds.every((k) => k === "restrooms")))
   ) {
-    progress(nearMe(text) ? "Finding where you are…" : "Finding help nearby…");
+    progress(nearMe(text) ? m.app_progress_where_you_are() : m.app_progress_help_nearby());
     // A neighborhood, ZIP or borough the question names, at its middle.
     const areaAt = (t: string) => {
       const pl = places ? parseQuestion(t, places).place : undefined;
@@ -255,7 +254,7 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
     };
   }
   if (boot.root.datasets.asp && parkingQuestion(text)) {
-    progress("Finding the spot…");
+    progress(m.app_progress_spot());
     return {
       rule: "parking",
       do: "page",
@@ -453,7 +452,7 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
     // one's borough, so it is never a silent guess. The borough question below is for an Enter that
     // came before the list did.
     if (shown) return { rule: "address-picked", do: "hit", hit: shown };
-    progress("Finding the address…");
+    progress(m.app_progress_address());
     // Our own address index first (the suggestion on screen, or one fetched when Enter came first).
     const own = await fetch(`/api/v1/search?v=3&q=${encodeURIComponent(text)}`)
       .then((r) => (r.ok ? (r.json() as Promise<{ data?: AddressHit[] }>) : { data: [] }))
@@ -540,7 +539,7 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
   // five-year estimate, so there is no year-by-year change in who lives there to draw.
   const timed = Object.keys(p.patch).length > 0 && Object.entries(p.patch).every(([k, v]) => k === "from" || k === "to" || (k === "lens" && v === "change"));
   const sinceNote = timed
-    ? "Census race and income here are one five-year estimate, so there is no year-by-year change to show. This is the latest."
+    ? m.app_note_census_one_estimate()
     : undefined;
   if (CENSUS_RE.test(text) && (!Object.keys(p.patch).length || timed)) {
     const named =
@@ -556,7 +555,7 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
       return {
         rule: "people-which",
         do: "say",
-        note: `Which place? Pick one on the map, or type a neighborhood, like "who lives in Astoria".`,
+        note: m.app_note_people_which(),
       };
     const track: Track = { kind: "parse", text };
     // A neighborhood of several NTAs ("Astoria") is a focus, not one selection (QA-159).
@@ -717,7 +716,7 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
       patch: { query: relateQuery(stacked.refs), focus: stacked.focus, sel: [], q: text, rank: undefined },
       ...(stacked.dropped
         ? {
-            note: `Four at most: ${listOf(stacked.dropped.map(refName))} ${stacked.dropped.length === 1 ? "isn't" : "aren't"} on.`,
+            note: m.app_note_four_max_dropped({ count: stacked.dropped.length, list: andList(stacked.dropped.map(refName)) }),
           }
         : {}),
     };

@@ -149,6 +149,7 @@ export const CASES: Case[] = [
   measure("how many people live in astoria", "place|area|verdict", undefined, "astoria"),
   measure("income in bed stuy", "area|verdict|place|compare", "income|acs|people", "bed stuy"),
   measure("noise at night in bushwick", "area|verdict|compare|trend", "noise", "bushwick"),
+  measure("noise complaints in astoria in the morning", "area|verdict|compare|trend", "noise", "astoria", "QA-374"),
   measure("rats, noise and heat in bed-stuy", "area|verdict|compare", undefined, "bed-stuy"),
   measure("citi bike in williamsburg", "area|dots|verdict|compare", "citibike", "williamsburg"),
   measure("energy use in midtown", "area|verdict|compare", "energy", "midtown"),

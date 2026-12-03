@@ -27,6 +27,8 @@ export interface Pending {
   step: (text: string | null) => void;
   /** The search went to Ask: it is done when Ask's answer (or its error) is on screen, not before. */
   toAsk: () => void;
+  /** The search opens another page in place: the cover stays until that page replaces this one. */
+  hold: () => void;
   /** The search has decided. Unless Ask took it, its answer is on screen. */
   settle: () => void;
   /** The answer is on screen. */
@@ -71,6 +73,9 @@ export function usePending(): Pending {
       },
       step: (text) => setCover((c) => (c && !c.leaving ? { q: c.q, ...(text ? { step: text } : {}) } : c)),
       toAsk: () => {
+        if (live.current) asking.current = true;
+      },
+      hold: () => {
         if (live.current) asking.current = true;
       },
       settle: () => {

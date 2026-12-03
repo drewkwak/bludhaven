@@ -18,7 +18,7 @@ import { loadManifest, loadPlaces } from "./data";
 import type { Category } from "./eventFrame";
 import { DATASET_WORDS, geocodeAll, parseQuestion, trailingPlace, type Parsed } from "./parse";
 import { findLeading, findName, loadNames, lotOfName, namedLotOf, namedPlaceOf, nearestTract, tractOfName } from "./namedPlaces";
-import { canopyQuestion, hotspotAsked, nightNoiseQuestion, responseAsked, restaurantAsk, trendQuestion } from "./questions";
+import { canopyQuestion, hotspotAsked, hourNoiseQuestion, noiseHourAsked, responseAsked, restaurantAsk, trendQuestion } from "./questions";
 import { pubJson } from "./pub";
 import { blockOf, type BlockFile } from "@bludhaven/schema/building";
 import { commonAsked, MEASURE_TOPIC, measureTopic, PLACE_TOPICS, placeTopicOf, placeVerdictOf, topicsNamed } from "./placeVerdict";
@@ -181,7 +181,7 @@ export const verdictQuery = (bbl: string): Query => ({ op: "records", entities: 
 export const heatQuery = (bbl: string): Query => ({ op: "records", entities: [{ kind: "lot", id: bbl }], time: { kind: "series" }, norm: { kind: "raw" }, measures: [{ dataset: "buildings", cat: "heat" }] });
 
 /** "How noisy is this block at night?": 311 noise between 10 pm and 7 am (features/place/NightNoise). */
-export const nightNoiseQuery = (es: EntityRef[]): Query => ({ op: "trend", entities: es.slice(0, 4), time: { kind: "series" }, norm: { kind: "per", denominator: "residents" }, measures: [{ dataset: "noise311", cat: "night" }] });
+export const nightNoiseQuery = (es: EntityRef[], hour: "night" | "day" = "night"): Query => ({ op: "trend", entities: es.slice(0, 4), time: { kind: "series" }, norm: { kind: "per", denominator: "residents" }, measures: [{ dataset: "noise311", cat: hour }] });
 /** A neighborhood or tract named in a night-noise question; a building's comes through the lot plan. */
 /**
  * The places on screen: the one selected, or else the places the answer on screen is about
@@ -204,17 +204,17 @@ export function placesHere(s: Pick<ViewSearch, "sel" | "focus" | "query">): Enti
   return es.length && es.length <= 4 && (kind === "nta" || kind === "tract") && es.every((e) => e.kind === kind) ? es : [];
 }
 export async function nightNoisePlace(q: string, boot: Boot, search?: Pick<ViewSearch, "sel" | "focus" | "query">): Promise<Query | undefined> {
-  if (!nightNoiseQuestion(q)) return undefined;
+  if (!hourNoiseQuestion(q)) return undefined;
   const geo = await loadManifest(boot.root, boot.datasets, "geo");
   if (!geo?.files?.places) return undefined;
   const p = parseQuestion(q, await loadPlaces(geo));
-  if (p.place && (p.place.kind === "nta" || p.place.kind === "tract")) return nightNoiseQuery(p.place.id.split("+").map((id) => ({ kind: p.place!.kind as "nta" | "tract", id })));
+  if (p.place && (p.place.kind === "nta" || p.place.kind === "tract")) return nightNoiseQuery(p.place.id.split("+").map((id) => ({ kind: p.place!.kind as "nta" | "tract", id })), noiseHourAsked(q));
   // "Is my street noisy at night?" with a neighborhood or tract on screen: that place (QA-127).
   const here = search && (asksStreetNoise(q) || asksPlaceHere(q)) ? placesHere(search).filter((e) => e.kind === "nta" || e.kind === "tract") : [];
-  return here.length ? nightNoiseQuery(here) : undefined;
+  return here.length ? nightNoiseQuery(here, noiseHourAsked(q)) : undefined;
 }
 /** "Is my street noisy at night?": a street or block is a place for night noise, not a building to name (QA-127). */
-export const asksStreetNoise = (q: string) => nightNoiseQuestion(q) && /\b(?:my|our) (?:street|block)\b/i.test(q);
+export const asksStreetNoise = (q: string) => hourNoiseQuestion(q) && /\b(?:my|our) (?:street|block)\b/i.test(q);
 
 /** "Everything about Bushwick", "what's unusual about Astoria right now": the profile of the one place named. */
 export async function namedProfileQuery(q: string, boot: Boot): Promise<Query | undefined> {
@@ -718,7 +718,7 @@ export function contextNeed(q: string, c: { search: Pick<ViewSearch, "sel" | "fo
   // have. Ask for its address rather than open the citywide map (QA-84).
   if (verdictQuestion(q) && /\b(building|apartment|apt|landlord)\b/i.test(q)) return "building";
   // Night noise reads the places the answer on screen is about too ("my street" after Bushwick, QA-127).
-  if (nightNoiseQuestion(q) && (asksPlaceHere(q) || asksStreetNoise(q))) return placesHere(c.search).length ? undefined : "place";
+  if (hourNoiseQuestion(q) && (asksPlaceHere(q) || asksStreetNoise(q))) return placesHere(c.search).length ? undefined : "place";
   if (asksPlaceHere(q) && !profileEntity(c.search)) return "place";
   return undefined;
 }
@@ -1189,7 +1189,7 @@ async function lotRoute(q: string, c: LocalCtx): Promise<{ kind: "query"; query:
   const bbls = picked ? [picked] : "bbls" in plan ? plan.bbls : await Promise.all(plan.addresses.map((a) => bblOfAddress(c.boot, inBoroughNamed(a, q), c.signal).catch(() => undefined)));
   // An address the city's address points don't have: say so and ask again, never a model's guess.
   if (bbls.some((b) => !b)) return "addresses" in plan && plan.addresses.length === 1 ? { kind: "query", query: needQuery("unfound") } : undefined;
-  if (bbls.length === 1 && c.boot.root.datasets.noise311 && nightNoiseQuestion(q)) return { kind: "query", query: nightNoiseQuery([{ kind: "lot", id: bbls[0]! }]) };
+  if (bbls.length === 1 && c.boot.root.datasets.noise311 && hourNoiseQuestion(q)) return { kind: "query", query: nightNoiseQuery([{ kind: "lot", id: bbls[0]! }], noiseHourAsked(q)) };
   if (bbls.length === 1 && heatQuestion(q)) return { kind: "query", query: heatQuery(bbls[0]!) };
   if (bbls.length === 1 && verdictQuestion(q) && !laneAsked(q)) return { kind: "query", query: verdictQuery(bbls[0]!) };
   const lane = bbls.length === 1 && laneAsked(q) ? laneOf(q) : undefined;

@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import { m } from "../paraglide/messages.js";
 
 /**
  * The first view when the published data can't be read. A deployed site says so calmly and keeps
@@ -10,8 +11,8 @@ export function BootError({ error, missing = false }: { error: string; missing?:
   if (!import.meta.env.DEV)
     return (
       <main {...stylex.props(s.box)} role="status">
-        <h1 {...stylex.props(s.h)}>{missing ? "The data is on its way." : "The data couldn't be loaded just now."}</h1>
-        <p>{missing ? "New York City's datasets are being published. Check back shortly." : "Try again in a moment."}</p>
+        <h1 {...stylex.props(s.h)}>{missing ? m.app_boot_missing_title() : m.app_boot_error_title()}</h1>
+        <p>{missing ? m.app_boot_missing_body() : m.app_boot_error_body()}</p>
       </main>
     );
   return (

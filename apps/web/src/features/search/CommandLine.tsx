@@ -12,6 +12,7 @@ import { inSeveralBoroughs, manhattanFirst } from "../../lib/addressTail";
 import { measuresOf } from "../../lib/profileRef";
 import * as stylex from "@stylexjs/stylex";
 import { Logo } from "../brand/Logo";
+import { LanguageLink } from "../shell/LanguageLink";
 import type { Here } from "../../lib/handoff";
 import { lazy, startTransition, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -39,7 +40,7 @@ const Examples = lazy(() => import("./Examples").then((m) => ({ default: m.Examp
 const BusinessSuggest = lazy(() => import("./BusinessList").then((m) => ({ default: m.BusinessSuggest })));
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
-import { pageLoad } from "../../lib/pageLoad";
+import { openPage } from "../../lib/instantLinks";
 import { routeSearch, type AddressHit, type Decision } from "./route";
 import type { Pending } from "../../lib/pending";
 import { warmSearch } from "../../lib/warmSearch";
@@ -90,7 +91,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
    */
   onAsk: (q: string, deep?: boolean, box?: BuiltIn, about?: boolean) => void; asking: boolean; ev?: EventFrame;
   /** A search on its way (lib/pending): told on Enter, before the search has read a word. */
-  pending?: Pick<Pending, "busy" | "start" | "step" | "settle">;
+  pending?: Pick<Pending, "busy" | "start" | "step" | "settle" | "hold">;
   /** The place a page handed over (lib/handoff): questions about "this" mean it. */
   here?: Here;
   /** A question typed on another page, run once when the places are read. */
@@ -124,11 +125,20 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   }, []);
   // Text the answer put in the box (a typo read as the word meant, a follow-up as typed) was not
   // typed here: no suggestions open over the answer until the next keystroke.
+  // Back and Forward put the address's question back too, even when it is the one already in the
+  // address: Back while another page is still opening (a picked address on its way to its building)
+  // returns to this view as it was, and the box would keep the words picked for the page left behind.
+  const [popped, setPopped] = useState(0);
+  useEffect(() => {
+    const onPop = () => setPopped((n) => n + 1);
+    addEventListener("popstate", onPop);
+    return () => removeEventListener("popstate", onPop);
+  }, []);
   useEffect(() => {
     const shown = typedAs(search.q)?.typed ?? search.q ?? "";
     picked.current = shown;
     setText(shown);
-  }, [search.q]);
+  }, [search.q, popped]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -202,7 +212,9 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   // Places the text names or is on its way to naming ("bedford-stuy", "uws"): rows above businesses.
   const placeRows = useMemo(() => (!focused || typed.trim().length < 2 || looksLikeAddress(typed) ? [] : placesTyped(typed, places)), [typed, places, focused]);
   const bizFiles = { manifest: () => loadManifest(boot.root, boot.datasets, "businesses"), read: pubJson };
-  const openBiz = (id: string) => { picked.current = q; trackQuestion("parse", q); pageLoad(`/biz/${encodeURIComponent(id)}`); };
+  const openBiz = (id: string) => { picked.current = q; trackQuestion("parse", q); go(`/biz/${encodeURIComponent(id)}`); };
+  // Another page opens in place (lib/instantLinks); "Searching…" stays over this one until it does.
+  const go = (href: string) => { pending?.hold(); openPage(href); };
   const pages = [
     { href: "/compare", label: m.app_ex_page_compare() },
     ...(boot.root.datasets.findings ? [{ href: "/findings", label: m.app_seo_findings() }] : []),
@@ -228,7 +240,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     setHits([]);
     setText(h.label);
     setNote(null);
-    if (h.href) return pageLoad(h.href);
+    if (h.href) return go(h.href);
     return onPlace(h.place ?? { kind: "address", id: h.tract ?? "", name: h.label, center: [h.lon, h.lat], ...(h.bin ? { bin: h.bin } : {}) }, { q: h.label });
   };
 
@@ -237,11 +249,12 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     picked.current = h.label;
     setHits([]);
     const bbl = h.bin ? await import("../../routes/compare").then((m) => m.lotOfBin({ data: h.bin! })).catch(() => null) : null;
-    pageLoad(bbl ? `/compare?e=${encodeURIComponent(`lot:${bbl}`)}` : "/compare");
+    go(bbl ? `/compare?e=${encodeURIComponent(`lot:${bbl}`)}` : "/compare");
   };
 
   // Enter shows it was taken on the same frame: the working line and the cover start before the
   // search reads a word, and stop once it has decided (or, for Ask, once Ask has answered).
+  const lensWait = !!asking && !drawn && search.layers.includes("rent");
   const parkOnly = !!boot.root.datasets.asp && search.layers.includes("asp") && !search.layers.includes("rent") && !search.steps.length && !search.query;
   const submit = (typed: string, forceAsk = false) => {
     if (!typed.trim()) return Promise.resolve();
@@ -303,7 +316,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     if (d.track) trackQuestion(d.track.kind, d.track.text, d.track.ref);
     setNote(d.note ?? null);
     switch (d.do) {
-      case "page": return pageLoad(withAsked(d.href, text));
+      case "page": return go(withAsked(d.href, text));
       case "ask": return onAsk(d.text, false, undefined, d.about);
       case "place": return onPlace(d.place, d.patch);
       case "nav":
@@ -454,11 +467,18 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
         {note ? <div {...stylex.props(s.parse)} aria-live="polite"><span {...stylex.props(s.note)}><NoteText note={note} /></span></div>
           // The street cleaning map alone: its own buttons set it, and the query chips would be about another map.
           : parkOnly ? null
-          : simple ? (stackOn ? <div role="group" aria-label={m.search_on_map()} {...stylex.props(s.stack)}><StackChips refs={stackOn} nav={nav} /></div> : null) : <LensBar search={search} r={r} nav={nav} places={places} live={Object.keys(boot.root.datasets)} ev={ev} inputRef={input} here={here} drawn={drawn} />}
+          : simple ? (stackOn ? <div role="group" aria-label={m.search_on_map()} {...stylex.props(s.stack)}><StackChips refs={stackOn} nav={nav} /></div> : null) : (
+            // While an answer is on its way the address still holds the default rent view, so the chips
+            // would name rent for a moment before the answer's own measure: they hold their place, unseen.
+            <div {...stylex.props(s.lens, lensWait && s.lensWait)} aria-hidden={lensWait || undefined}>
+              <LensBar search={search} r={r} nav={nav} places={places} live={Object.keys(boot.root.datasets)} ev={ev} inputRef={input} here={here} drawn={drawn} />
+            </div>
+          )}
       </div>
       <div {...stylex.props(s.phoneBtns)}>
         <TextButton sx={s.loc} aria-label={m.search_my_area_label()} onClick={() => locate(places, onPlace, setNote, input)}>{m.search_my_area()}</TextButton>
         {chip}
+        <LanguageLink sx={s.chip} />
       </div>
       <div {...stylex.props(s.meta)}>
         <span {...stylex.props(s.fresh)}>
@@ -466,6 +486,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
         </span>
         <span {...stylex.props(s.acts)}>
           {chip}
+          <LanguageLink sx={s.chip} />
           <Link onClick={() => {
             navigator.clipboard?.writeText(location.href).catch(() => {});
             setCopied(true);
@@ -480,7 +501,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
 /** "Use my location": the nearest tract centroid, computed in the browser. Coordinates never leave it. */
 function locate(places: Places | undefined, onPlace: (p: NonNullable<Parsed["place"]>, question?: Partial<ViewSearch>) => void, setNote: (s: string | null) => void, input: React.RefObject<HTMLInputElement | null>) {
   const off = () => {
-    setNote("Location is off. Type an address or neighborhood.");
+    setNote(m.search_location_off());
     input.current?.focus();
   };
   if (!places) return off();
@@ -538,6 +559,9 @@ const s = stylex.create({
   note: { color: color.fg2 },
   askBtn: { flex: "none", borderWidth: 0, backgroundColor: "transparent", padding: 0, fontSize: t.sm, color: { default: color.fg3, ":hover": color.fg }, cursor: "pointer",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, display: { default: "inline", [media.noHover]: "none" } },
+  lens: { display: "contents" },
+  // Inherited through display: contents, so the row keeps its layout.
+  lensWait: { visibility: "hidden" },
   stack: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", marginTop: "4px", fontSize: t.sm },
   listNote: { paddingInline: "12px", paddingBlock: "6px", fontSize: t.sm, color: color.fg2 },
   list: { position: "fixed", zIndex: 50, margin: 0, padding: "4px 0", listStyle: "none", backgroundColor: color.panel, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,

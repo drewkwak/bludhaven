@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { answered, answerYesNo, readAge, readAmount } from "../src/lib/benefits/answer";
 import { nextQuestion, screen } from "../src/lib/benefits/engine";
 import type { Household } from "../src/lib/benefits/facts";
-import { APPLY } from "../src/lib/benefits/links";
+import { APPLY, applyLink } from "../src/lib/benefits/links";
 import { PROGRAMS } from "../src/lib/benefits/rules";
 
 const family: Household = {
@@ -91,6 +91,12 @@ test("apply links point only at the city's benefits site", () => {
     expect(ids.has(id as never)).toBe(true);
     expect(url).toMatch(/^https:\/\/access\.nyc\.gov\/programs\/[a-z0-9-]+\/$/);
   }
+});
+
+test("a Spanish page links ACCESS NYC's Spanish copy of each program page", () => {
+  expect(applyLink("medicaid", "es")).toBe("https://access.nyc.gov/es/programs/medicaid/");
+  expect(applyLink("medicaid", "en")).toBe("https://access.nyc.gov/programs/medicaid/");
+  expect(applyLink("eitc", "es")).toBeUndefined();
 });
 
 test("the earned income credit's limit is sized by children, and says so", () => {
