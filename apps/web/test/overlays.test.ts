@@ -29,8 +29,14 @@ describe("withOverlay", () => {
     expect("cat" in v).toBe(false);
   });
 
-  test("the subway keeps the rent map under it", () => {
-    expect(withOverlay({ layers: ["rent", "boro"] }, "subwaymap").layers).toEqual(["rent", "subwaymap", "boro"]);
+  test("the subway over plain rent takes the stage, so the subway map isn't read as a rent map", () => {
+    const v = withOverlay({ layers: ["rent", "boro"] }, "subwaymap");
+    expect(v.layers).toEqual(["subwaymap", "boro"]);
+    expect(v.steps).toEqual([]);
+  });
+
+  test("the subway over a measure someone chose draws on top and keeps it", () => {
+    expect(withOverlay({ layers: ["311x", "boro"] }, "subwaymap").layers).toEqual(["311x", "subwaymap", "boro"]);
   });
 
   test("cameras over plain rent take the stage and clear the rent-only settings", () => {
