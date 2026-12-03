@@ -42,6 +42,7 @@ const unread = c("unread");
 export const FOLLOW_CASES: FollowCase[] = [
   // A turn replaces the last one of its kind, and the place stays.
   ask("noise complaints in astoria, at night", "what about in the morning", "area|compare|verdict|trend|place", "311x|noise", "astoria"),
+  ask("how noisy is astoria at night", "what about in the morning", "area|compare|verdict|trend|place", "311x|noise", "astoria", "QA-374"),
   // The case that started this list: a measure the set doesn't have.
   set(
     "smoke shops in astoria",
