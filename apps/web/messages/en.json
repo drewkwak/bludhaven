@@ -3810,6 +3810,8 @@
   "donate_split_fee": "Stripe's fee",
   "donate_split_h": "Where {usd} goes",
   "donate_split_site": "{brand}: servers and data",
+  "donate_stage_label": "The Statue of Liberty drawn in light, with Lower Manhattan behind her",
+  "donate_stage_note": "Lower Manhattan's towers from the city's building footprints.",
   "donate_stat_datasets": "City datasets",
   "donate_stat_free": "Free",
   "donate_stat_fresh": "Last refresh",

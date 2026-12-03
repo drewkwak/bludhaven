@@ -1,0 +1,104 @@
+// The donate page's hologram stage (features/money/holo): the Statue of Liberty in light, Lower
+// Manhattan behind her from the city's footprints. Her points drift in on first view; then she turns a
+// little back and forth, and the pointer swings the camera around her. With reduced motion she is
+// drawn once, finished. Loaded on its own chunk; the drawing pauses when the stage is off screen.
+import * as stylex from "@stylexjs/stylex";
+import { useEffect, useRef } from "react";
+import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { getSkyline } from "./facts";
+import { drawHolo, holoScene, type HoloInk, type HoloScene } from "./holo";
+import { points, statue, towers } from "./liberty";
+
+/** How far the camera swings, radians: her idle turn and the pointer's reach. */
+const DRIFT = 0.16;
+const REACH = 0.3;
+/** Frames a second while she moves; the eye doesn't need more for slow light. */
+const FPS = 30;
+
+/** A computed CSS color to "r,g,b" for the canvas. */
+const rgbOf = (css: string) => css.match(/\d+(\.\d+)?/g)?.slice(0, 3).join(",") ?? "255,255,255";
+
+export default function LibertyStage({ label }: { label: string }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = ref.current;
+    const ctx = c?.getContext("2d");
+    if (!c || !ctx) return;
+    const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const st = statue();
+    let scene: HoloScene = holoScene(st.figure, st.base, points(st.figure), []);
+    // The tokens' colors, as the canvas needs them: the canvas's own color and border color.
+    const cs = getComputedStyle(c);
+    const ink: HoloInk = { lit: rgbOf(cs.color), dim: rgbOf(cs.borderTopColor) };
+    let w = 0, h = 0;
+    const size = () => {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      w = c.clientWidth;
+      h = c.clientHeight;
+      c.width = Math.round(w * dpr);
+      c.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    size();
+    let yaw = 0, aim = 0, pitch = 0.07, aimPitch = 0.07;
+    const t0 = performance.now();
+    let sky0 = t0, last = 0, id = 0, seen = true;
+    const frame = (now: number) => {
+      id = requestAnimationFrame(frame);
+      if (!seen || now - last < 1000 / FPS - 2) return;
+      last = now;
+      const t = (now - t0) / 1000;
+      yaw += (aim + Math.sin(t / 9) * DRIFT - yaw) * 0.06;
+      pitch += (aimPitch - pitch) * 0.06;
+      drawHolo(ctx, scene, { w, h, yaw, pitch }, ink, t, (now - sky0) / 1000);
+    };
+    const once = () => drawHolo(ctx, scene, { w, h, yaw: 0, pitch }, ink, Infinity);
+    if (still) once();
+    else id = requestAnimationFrame(frame);
+
+    const ro = new ResizeObserver(() => {
+      size();
+      if (still) once();
+    });
+    ro.observe(c);
+    const io = new IntersectionObserver(([e]) => (seen = !!e?.isIntersecting));
+    io.observe(c);
+    const move = (e: PointerEvent) => {
+      const r = c.getBoundingClientRect();
+      aim = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 2 * REACH;
+      aimPitch = 0.07 + Math.max(-0.5, Math.min(0.5, (e.clientY - r.top) / Math.max(1, r.height) - 0.5)) * 0.12;
+    };
+    const leave = () => {
+      aim = 0;
+      aimPitch = 0.07;
+    };
+    if (!still) {
+      c.addEventListener("pointermove", move);
+      c.addEventListener("pointerleave", leave);
+    }
+    // The city behind her arrives after she does; until then the harbor is empty.
+    let live = true;
+    void getSkyline()
+      .then((sky) => {
+        if (!live || !sky.length) return;
+        scene = { ...scene, towers: new Float32Array(towers(sky)) };
+        // Towers that arrive after she has started fade in from their own start.
+        sky0 = Math.max(t0, performance.now() - 600);
+        if (still) once();
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+      cancelAnimationFrame(id);
+      ro.disconnect();
+      io.disconnect();
+      c.removeEventListener("pointermove", move);
+      c.removeEventListener("pointerleave", leave);
+    };
+  }, []);
+  return <canvas ref={ref} role="img" aria-label={label} {...stylex.props(s.canvas)} />;
+}
+
+const s = stylex.create({
+  canvas: { display: "block", width: "100%", height: "100%", color: color.better, borderColor: color.fg3, borderWidth: 0, touchAction: "pan-y" },
+});

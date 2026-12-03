@@ -6,7 +6,7 @@
 // never this one. With only a payment link configured, the button opens that link for the same
 // amount, one time. The words live in messages/*.json under donate_*.
 import * as stylex from "@stylexjs/stylex";
-import { useEffect, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { BRAND_NAME } from "@bludhaven/ui/brand";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
@@ -23,6 +23,8 @@ import type { DonateFacts } from "./facts";
 import { DEFAULT_PRESET, MIN_USD, PRESETS, centsOf, usdLabel, type Every } from "./gift";
 
 const brand = { brand: BRAND_NAME };
+/** The hologram and its geometry load on their own chunk, after the page. */
+const LibertyStage = lazy(() => import("./LibertyStage"));
 /** The slider's top, in dollars; larger amounts are typed. */
 const SLIDE_MAX = 250;
 
@@ -64,6 +66,14 @@ export function Donate({ money, facts, thanks }: { money: Money; facts: DonateFa
   const now = useNow();
   return (
     <div {...stylex.props(s.grid)}>
+      <figure {...stylex.props(s.stage)}>
+        <div {...stylex.props(s.canvasBox)}>
+          <Suspense fallback={null}>
+            <LibertyStage label={m.donate_stage_label()} />
+          </Suspense>
+        </div>
+        <figcaption {...stylex.props(s.caption)}>{m.donate_stage_note()}</figcaption>
+      </figure>
       <header {...stylex.props(s.head)}>
         <h1 {...stylex.props(s.h1)}>{m.donate_h1(brand)}</h1>
         <p {...stylex.props(s.lede)}>{m.donate_lede(brand)}</p>
@@ -314,10 +324,18 @@ const s = stylex.create({
     paddingBlock: { default: `${space.s6} ${space.s8}`, [media.phone]: `${space.s5} ${space.s8}` },
     display: "grid", columnGap: space.s6, rowGap: space.s5,
     gridTemplateColumns: { default: "minmax(0, 7fr) minmax(0, 5fr)", [media.phone]: "minmax(0, 1fr)" },
-    gridTemplateAreas: { default: '"head head" "stats stats" "console about"', [media.phone]: '"head" "stats" "console" "about"' },
+    gridTemplateRows: { default: "auto 1fr auto auto", [media.phone]: "none" },
+    gridTemplateAreas: { default: '"stage head" "stage console" "stats stats" "about about"', [media.phone]: '"head" "stage" "console" "stats" "about"' },
     alignItems: "start",
   },
-  head: { gridArea: "head", maxWidth: "720px" },
+  head: { gridArea: "head", maxWidth: "720px", alignSelf: "end" },
+  stage: { gridArea: "stage", margin: 0, minWidth: 0, display: "flex", flexDirection: "column", gap: space.s2 },
+  canvasBox: {
+    height: { default: "min(74vh, 700px)", [media.phone]: "56vh" }, minHeight: "360px",
+    ...hair, borderColor: color.rule, borderRadius: shape.radius, overflow: "hidden",
+    backgroundImage: `radial-gradient(ellipse at 50% 45%, ${color.panel}, ${color.void} 70%)`,
+  },
+  caption: { fontSize: t.sm, color: color.fg3 },
   h1: { fontSize: t.xl, fontWeight: t.w600, letterSpacing: t.trackTitle, marginBlock: `0 ${space.s2}`, color: color.fg },
   lede: { margin: 0, color: color.fg2, fontSize: t.lg, lineHeight: t.lhLede },
 
@@ -388,8 +406,11 @@ const s = stylex.create({
   thanks: { padding: space.s4, ...hair, borderRadius: shape.radius, backgroundColor: color.betterTint, display: "flex", flexDirection: "column", gap: space.s1 },
   thanksH: { margin: 0, fontSize: t.lg, fontWeight: t.w600, color: color.fg },
 
-  about: { gridArea: "about", minWidth: 0 },
-  item: { paddingBlock: space.s4, borderTopWidth: { default: layout.hairline, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.rule, paddingTop: { default: space.s4, ":first-child": 0 } },
+  about: {
+    gridArea: "about", minWidth: 0, display: "grid", columnGap: space.s6,
+    gridTemplateColumns: { default: "repeat(4, minmax(0, 1fr))", [media.phone]: "minmax(0, 1fr)" },
+  },
+  item: { paddingBlock: space.s4, borderTopWidth: layout.hairline, borderTopStyle: "solid", borderTopColor: color.rule },
   h2: { ...label, marginBlock: `0 ${space.s2}` },
   p: { margin: 0, color: color.fg2, fontSize: t.md, lineHeight: t.lhLede },
   recent: { listStyle: "none", margin: 0, padding: 0, marginBottom: space.s2 },

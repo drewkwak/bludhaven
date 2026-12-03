@@ -111,3 +111,39 @@ describe("what the donate page says about the site", () => {
     expect(f.recent.map((r) => r.name)).toEqual(["311 complaints", "HPD violations"]);
   });
 });
+
+describe("the donate page's hologram", () => {
+  test("the statue stands 93 m from the ground to the torch's flame", async () => {
+    const { statue } = await import("../src/features/money/liberty");
+    const { figure, base } = statue();
+    expect(figure.length % 6).toBe(0);
+    expect(base.length % 6).toBe(0);
+    const zs = (s: number[]) => s.filter((_, i) => i % 3 === 2);
+    expect(Math.max(...zs(figure))).toBeCloseTo(93, 0);
+    expect(Math.min(...zs(base))).toBe(0);
+    expect(Math.max(...zs(base))).toBeCloseTo(47, 5);
+  });
+
+  test("the skyline keeps downtown's towers, tallest first, in metres from the statue", async () => {
+    const { skylineOf, downtownCells, LIBERTY } = await import("../src/features/money/liberty");
+    const { footXY, FOOT_CELL_M, encodeRing } = await import("@bludhaven/schema/footprints");
+    const [ix, iy] = downtownCells()[Math.floor(downtownCells().length / 2)]!;
+    const corner = [ix * FOOT_CELL_M, iy * FOOT_CELL_M];
+    const box = (x: number, y: number, s: number) => encodeRing([[x, y], [x + s, y], [x + s, y + s], [x, y + s]], [ix, iy]);
+    const cell = {
+      v: 1 as const,
+      c: [ix, iy] as [number, number],
+      b: [
+        ["1", 1200, 0, [box(corner[0]! + 10, corner[1]! + 10, 30)]],
+        ["2", 3000, 0, [box(corner[0]! + 100, corner[1]! + 100, 40)]],
+        ["3", 150, 0, [box(corner[0]! + 200, corner[1]! + 200, 20)]],
+      ] as [string, number, number, number[][]][],
+    };
+    const sky = skylineOf([cell]);
+    expect(sky.map((t) => t[0])).toEqual([300, 120]);
+    const [lx, ly] = footXY(LIBERTY.lon, LIBERTY.lat);
+    expect(sky[0]![1]).toBe(Math.round(corner[0]! + 100 - lx));
+    expect(sky[0]![2]).toBe(Math.round(corner[1]! + 100 - ly));
+    expect(sky[0]!.length).toBe(9);
+  });
+});
