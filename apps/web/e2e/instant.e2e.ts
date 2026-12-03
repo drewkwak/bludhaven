@@ -43,6 +43,26 @@ test("a link to another lot starts that building's page fresh", async ({ page })
   expect(errors).toEqual([]);
 });
 
+test("a compare page opened in place draws its map", async ({ page }) => {
+  const errors = await open(page, "/b/1009720001");
+  await page.evaluate(() => ((window as unknown as { __stay: number }).__stay = 1));
+  // The compare map is a server-drawn picture; the page enforces Trusted Types, so it can't be set as markup.
+  await page.evaluate(() => {
+    const a = document.createElement("a");
+    a.href = "/compare?e=lot:1009720001&at=flood&m=home";
+    a.textContent = "compare";
+    a.id = "to-compare";
+    const main = document.querySelector("main")!;
+    main.insertBefore(a, main.firstChild);
+  });
+  await page.locator("#to-compare").click();
+  await expect(page).toHaveURL(/\/compare\?/);
+  await expect(page.locator('img[src^="data:image/svg+xml"]')).toBeVisible();
+  await expect(page.getByText("Something broke")).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { __stay?: number }).__stay)).toBe(1);
+  expect(errors).toEqual([]);
+});
+
 // Every kind of page link on the pages people open most: none may reload the document. One link per
 // destination kind (/b, /n, /t, /z, /o, /places, the map), each from a fresh page.
 for (const from of ["/b/1009720001", "/n/BK0301", "/t/36047026900"]) {
@@ -64,6 +84,8 @@ for (const from of ["/b/1009720001", "/n/BK0301", "/t/36047026900"]) {
     const reloaded: string[] = [];
     for (const href of byKind.values()) {
       await page.goto(from);
+      // Hydrated: the server's page shows before the app takes its links over.
+      await page.waitForLoadState("networkidle");
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await page.evaluate(() => ((window as unknown as { __stay: number }).__stay = 1));
       await page.locator(`a[href="${href}"]`).filter({ visible: true }).first().click();

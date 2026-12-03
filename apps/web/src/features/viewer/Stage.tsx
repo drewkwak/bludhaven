@@ -26,6 +26,7 @@ import { station as stationOf, subwayFeatures, subwayHash, type MapStation, type
 import type { AreaState } from "@bludhaven/map";
 import type { Boot } from "../../lib/boot";
 import { warmOn } from "./warmLayer";
+import { afterPaint } from "../../lib/afterPaint";
 import type { TripFiles } from "../subway/Trip";
 import { headlineCube, loadCube, loadIds, loadLabels, loadManifest, loadPlaces } from "../../lib/data";
 import { LAYER_INFO } from "@bludhaven/catalog";
@@ -46,7 +47,7 @@ import { pickCurbAt } from "../park/store";
 import { pickRestroomAt } from "../help/store";
 // The page already preloads this file for its own text; the map sets street names in it too.
 import interUrl from "../../fonts/inter-sub.woff2?url";
-import { helpOn, withOverlay } from "../../lib/overlays";
+import { helpOn, isMapOverlay, withOverlay } from "../../lib/overlays";
 import { KeyDockContext } from "../shell/KeyDock";
 import { useEscape } from "../shell/useEscape";
 import { locateMe, meLabel, useMe } from "../../lib/myLocation";
@@ -155,7 +156,7 @@ export const Stage = forwardRef<StageApi, {
   useEffect(() => {
     if (ready) mapRef.current?.setMe(me.at ? [me.at.lon, me.at.lat] : null);
   }, [ready, me.at]);
-  const poster = usePoster(boot, r, search, eventFrame, quiet);
+  const poster = usePoster(boot, r, search, eventFrame, quiet || !!plain);
   // Picture first: the live map waits for intent. `want` starts it; `shown` fades it in.
   const pictureFirst = useRef(!!poster).current;
   const [want, setWant] = useState(!poster);
@@ -338,21 +339,25 @@ export const Stage = forwardRef<StageApi, {
   // An answer's own map (paint) takes the stage; the marks of ADR 0019 apply to the view's measure.
   const fade = encoding?.enc === "fade" && !eventFrame && !paint;
   const bi = encoding?.enc === "bivariate" && !paint ? encoding.bi : undefined;
+  // After the press's own frame (lib/afterPaint): repainting every area is the map's heaviest work.
   useEffect(() => {
     const m = mapRef.current;
     if (!m || !ready) return;
-    m.setActive(TILE_KEY[eventFrame?.level ?? pLevel ?? r.info.level] ?? "tract-2020");
-    m.setRamp(pf ? palettes.dark.count : eventFrame ? (eventFrame.change ? palettes.dark.change : palettes.dark.count) : r.lens === "change" ? palettes.dark.change : palettes.dark.amount, dim);
-    m.setFade(fade);
-    m.setBivariate(!!bi);
-    if (!F) return;
-    const next = new Map<string, AreaState>();
-    F.ids.forEach((id, i) => {
-      const a = F.areas[i]!;
-      const wm = !bi && (eventFrame ? !!eventFrame.change : !pf && r.lens === "change") && a.change != null && !a.clear;
-      next.set(id, { k: a.k, wm, tc: a.top, h: eventFrame ? Math.min(420, Math.sqrt(a.value ?? 0) * 12) : pf ? (a.k + 1) * 40 : heightOf(r.lens, a), ...(fade ? { f: fadeOf(a.value, a.moe) } : {}), ...(bi ? { b: bi.classes.get(id) ?? -1 } : {}) });
+    return afterPaint(() => {
+      if (mapRef.current !== m) return;
+      m.setActive(TILE_KEY[eventFrame?.level ?? pLevel ?? r.info.level] ?? "tract-2020");
+      m.setRamp(pf ? palettes.dark.count : eventFrame ? (eventFrame.change ? palettes.dark.change : palettes.dark.count) : r.lens === "change" ? palettes.dark.change : palettes.dark.amount, dim);
+      m.setFade(fade);
+      m.setBivariate(!!bi);
+      if (!F) return;
+      const next = new Map<string, AreaState>();
+      F.ids.forEach((id, i) => {
+        const a = F.areas[i]!;
+        const wm = !bi && (eventFrame ? !!eventFrame.change : !pf && r.lens === "change") && a.change != null && !a.clear;
+        next.set(id, { k: a.k, wm, tc: a.top, h: eventFrame ? Math.min(420, Math.sqrt(a.value ?? 0) * 12) : pf ? (a.k + 1) * 40 : heightOf(r.lens, a), ...(fade ? { f: fadeOf(a.value, a.moe) } : {}), ...(bi ? { b: bi.classes.get(id) ?? -1 } : {}) });
+      });
+      m.setStates(next);
     });
-    m.setStates(next);
   }, [F, ready, r.lens, r.info.level, dim, eventFrame?.level, !!eventFrame?.change, pLevel, fade, bi]);
 
   // License-plate readers: pins and wedges over the map; a new set closes any open card.
@@ -468,20 +473,23 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
   useEffect(() => {
     const m = mapRef.current;
     if (!m || !ready) return;
-    m.setHex(hex ? { fc: hex.fc, breaks: hex.breaks, width: hex.width } : null);
+    // Each repaints the areas under it: after the press's frame, as the recolor above.
+    return afterPaint(() => m.setHex(hex ? { fc: hex.fc, breaks: hex.breaks, width: hex.width } : null));
   }, [hex, ready]);
   // Stacked searches (ADR 0028): the measures in one place on this map, over neutral areas.
   useEffect(() => {
     const m = mapRef.current;
     if (!m || !ready) return;
-    m.setStack(stack ?? null);
+    // Each repaints the areas under it: after the press's frame, as the recolor above.
+    return afterPaint(() => m.setStack(stack ?? null));
   }, [stack, ready]);
   // Dots (ADR 0031): one where each thing happened, for a small located set.
   const dots = encoding?.enc === "dots" && !paint ? encoding.dots : undefined;
   useEffect(() => {
     const m = mapRef.current;
     if (!m || !ready) return;
-    m.setDots(dots ? { fc: dots.fc } : null);
+    // Each repaints the areas under it: after the press's frame, as the recolor above.
+    return afterPaint(() => m.setDots(dots ? { fc: dots.fc } : null));
   }, [dots, ready]);
 
   // An owner network (ADR 0013): its lots as rings sized by homes, framed. It takes the overlay's place.
@@ -970,6 +978,11 @@ interface PosterView {
 }
 
 /** The map picture for this view, or undefined when the picture can't show it as the map would. */
+/**
+ * The quick first picture of the map, drawn by the server, until the live map is ready. `quiet` draws
+ * the areas uncolored: beside the guide, and under an overlay shown alone (parking, cameras, the
+ * subway), so turning one on keeps a city on screen while the map's code loads instead of a blank.
+ */
 function usePoster(boot: Boot, r: Resolved, search: ViewSearch, eventFrame: EventFrame | undefined, quiet: boolean): PosterView | undefined {
   const geo = boot.datasets.geo!;
   const rent = boot.datasets.rent!;
@@ -981,7 +994,7 @@ function usePoster(boot: Boot, r: Resolved, search: ViewSearch, eventFrame: Even
   const base = r.lens === "change" ? r.info.entry.slices[r.from]?.[r.basis] : undefined;
   const z = search.z;
   const plain = search.view === "map" && !search.relief && !search.net && !search.rank && !search.q && !search.sel.length && !search.focus && !search.steps.length && !eventFrame &&
-    search.layers.every((l) => l === "rent" || l === "boro") && !search.bearing && !search.pitch;
+    search.layers.every((l) => l === "rent" || l === "boro" || isMapOverlay(l)) && !search.bearing && !search.pitch;
   const inRange = (zoom: number) => zoom >= POSTER_ZOOM[0] && zoom <= POSTER_ZOOM[1];
   // The same mark the live map will draw (ADR 0019), so the handoff doesn't change a color.
   const fade = encodingOf({ unit: "usd", uncertainty: "moe", hex: false, change: r.lens !== "amount", joined: false, ...(search.enc ? { asked: search.enc } : {}) }) === "fade";
@@ -1016,7 +1029,22 @@ const sharpened = (vars: Record<string, string>) =>
 
 /** The picture, under the live map's box, with the borough names the map would set on it. */
 /** `free`: the Skyline tilts the picture, so it isn't cut to the stage; its edges would show as a box. */
-function Poster({ p, under, wide = false, free = false }: { p: PosterView; under: boolean; wide?: boolean; free?: boolean }) {
+function Poster({ p: next, under, wide = false, free = false }: { p: PosterView; under: boolean; wide?: boolean; free?: boolean }) {
+  // A new picture (an overlay turned on draws the city uncolored) replaces the old one once it has
+  // loaded, so the map never goes blank between the two.
+  const [p, setP] = useState(next);
+  useEffect(() => {
+    if (next.src === p.src && next.phoneSrc === p.phoneSrc) return setP(next);
+    let live = true;
+    const img = new Image();
+    img.src = matchMedia("(max-width: 899.98px)").matches ? next.phoneSrc : next.src;
+    const swap = () => live && setP(next);
+    img.decode().then(swap, swap);
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [next]);
   return (
     <div {...stylex.props(s.map, under ? (wide ? s.mapUnderCapWide : s.mapUnderCaption) : null, free && s.mapFree)} aria-hidden="true">
       <picture>

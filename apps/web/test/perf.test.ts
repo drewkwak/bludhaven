@@ -78,3 +78,48 @@ test("a slow tap is reported by the kind of control and area, never its words or
   expect(parseBeacon({ p: "/", d: "phone", m })?.m[0]?.a?.el).toBe("application>canvas");
   expect(parseBeacon({ p: "/", d: "phone", m: [{ ...m[0], a: { ...m[0]!.a, el: "350 5th Ave" } }] })).toBeUndefined();
 });
+
+test("a layout shift is reported by what moved and the route it happened on", async () => {
+  const { parseBeacon } = await import("../src/features/perf/shape");
+  const { shiftLabel } = await import("../src/features/perf/target");
+  type El = { tagName: string; id?: string; parent?: El };
+  type Like = { tagName: string; id?: string; parentElement: Like | null; getAttribute(n: string): string | null; closest(sel: string): Like | null };
+  // One object per element, so identity checks work as in the DOM.
+  const seen = new Map<El, Like>();
+  const make = (e: El): Like => {
+    const had = seen.get(e);
+    if (had) return had;
+    const like: Like = {
+      tagName: e.tagName.toUpperCase(),
+      id: e.id,
+      get parentElement() {
+        return e.parent ? make(e.parent) : null;
+      },
+      getAttribute: () => null,
+      closest(sel: string) {
+        for (let x: El | undefined = e; x; x = x.parent) if (sel.split(",").includes(x.tagName)) return make(x);
+        return null;
+      },
+    };
+    seen.set(e, like);
+    return like;
+  };
+  const main: El = { tagName: "main" };
+  const img: El = { tagName: "img", parent: { tagName: "section", parent: { tagName: "div", parent: main } } };
+  expect(shiftLabel(make(img))).toBe("main>section>img");
+  expect(shiftLabel(make({ tagName: "div", parent: main }))).toBe("main>div");
+  expect(shiftLabel(make({ tagName: "p", parent: { tagName: "aside", id: "dossier" } }))).toBe("aside#dossier>p");
+  expect(shiftLabel(null)).toBeUndefined();
+
+  const m = [{ n: "CLS", v: 180, r: "needs-improvement", t: "navigate", a: { el: "main>section>img", w: "/n/:id" } }];
+  expect(parseBeacon({ p: "/", d: "phone", m })?.m[0]?.a).toEqual({ el: "main>section>img", w: "/n/:id" });
+  // The route is a shape, never an address; a shift carries no timings.
+  expect(parseBeacon({ p: "/", d: "phone", m: [{ ...m[0], a: { el: "main>div", w: "/n/BK0301" } }] })).toBeUndefined();
+  expect(parseBeacon({ p: "/", d: "phone", m: [{ ...m[0], a: { el: "main>div", i: 1 } }] })).toBeUndefined();
+  // A tap names its route too, and stays valid without one.
+  const tap = { n: "INP", v: 320, r: "poor", t: "navigate", a: { el: "aside#dossier>button", i: 1, p: 2, d: 3 } };
+  expect(parseBeacon({ p: "/b/:id", d: "phone", m: [{ ...tap, a: { ...tap.a, w: "/" } }] })?.m[0]?.a).toMatchObject({ w: "/" });
+  expect(parseBeacon({ p: "/b/:id", d: "phone", m: [tap] })).toBeDefined();
+  // Causes go with their metric only.
+  expect(parseBeacon({ p: "/", d: "phone", m: [{ ...tap, n: "LCP" }] })).toBeUndefined();
+});

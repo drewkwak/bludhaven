@@ -107,12 +107,17 @@ jobs:
           export CHROME_PATH="$(ls -d /ms-playwright/chromium-*/chrome-linux*/chrome | head -1)"
           echo "Chromium: $CHROME_PATH"
           bun scripts/perf/vitals.ts "$URL"
-      # What real visitors got over the last week (features/perf). Informational: it needs a token
-      # with Account Analytics Read, and an empty week is not a failure.
+      # What real visitors got over the last week (features/perf), on staging and on production
+      # (each deployment has its own dataset). Informational: it needs a token with Account
+      # Analytics Read, and an empty week is not a failure. A production route that misses "good"
+      # on LCP, INP or CLS keeps one issue open ("Real visits miss good Core Web Vitals").
       - name: Real-user vitals
         if: always() && steps.latest.outputs.run == 'true'
         continue-on-error: true
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: bun scripts/perf/field.ts "bludhaven-web${{ vars.WORKER_SUFFIX || '-staging' }}"
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          bun scripts/perf/field.ts "bludhaven-web${{ vars.WORKER_SUFFIX || '-staging' }}" || echo "::warning::staging field vitals unavailable"
+          FIELD_ISSUE=1 bun scripts/perf/field.ts bludhaven-web

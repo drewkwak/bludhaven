@@ -1,0 +1,4 @@
+{
+  "reason": "One search box for every page: questions go to Ask and everything else to search, and a plain search with its own answer shows it at once. CI measured /b at 230.8 against 230.7 after merging main; the year panel and Ask's routing stay in lazy chunks.",
+  "routes": { "/b/$bbl": { "total": 1 } }
+}
