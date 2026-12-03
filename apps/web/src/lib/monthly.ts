@@ -3,6 +3,8 @@
 // same months of past years (usefulness Q28, "shootings in the Bronx this year vs last"), and each
 // dataset's latest full month against the same month in earlier years (Q47, "what changed in NYC
 // this month"). Pure: the panels load the files.
+import { NO_VALUE, type Cube } from "@bludhaven/schema";
+
 
 export type Boro = "BX" | "BK" | "MN" | "QN" | "SI";
 export interface MonthlyIndex { v: number; built_at: string; boroughs: Boro[]; datasets: { dataset: string; name: string; primary: string; from: string; to: string; last_full: string; measures: string[] }[] }
@@ -107,4 +109,18 @@ export function fullMonth(lastFull: string, watermark: string | undefined, now =
   if (!open || lastFull < open) return lastFull;
   const d = new Date(Date.UTC(Number(open.slice(0, 4)), Number(open.slice(5, 7)) - 2, 1));
   return d.toISOString().slice(0, 7);
+}
+
+/** Yearly totals from a neighborhood count cube, over the city or one borough's neighborhoods, through `last`. */
+export function cubeYears(c: Pick<Cube, "years">, ids: readonly string[], last: number, scale = 1, boro?: Boro): { year: number; n: number }[] {
+  const keep = ids.map((id) => !boro || id.startsWith(boro));
+  return c.years
+    .filter((y) => y.year <= last)
+    .map((y) => {
+      let n = 0;
+      y.value.forEach((v, i) => {
+        if (keep[i] && v !== NO_VALUE) n += v;
+      });
+      return { year: y.year, n: Math.round(n * scale) };
+    });
 }

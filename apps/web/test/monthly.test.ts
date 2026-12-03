@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { clear, fullMonth, fullYears, measureKey, monthShift, yearToDate, type MonthlyFile } from "../src/lib/monthly";
+import { clear, cubeYears, fullMonth, fullYears, measureKey, monthShift, yearToDate, type MonthlyFile } from "../src/lib/monthly";
 
 const months = ["2024-01", "2024-02", "2024-03", "2024-04", "2025-01", "2025-02", "2025-03", "2025-04"];
 
@@ -59,4 +59,16 @@ test("strict: a category the file doesn't hold has no measure", () => {
   expect(measureKey(f, "noise", true)).toBe("count.noise");
   expect(measureKey(f, "heat", true)).toBeUndefined();
   expect(measureKey(f, undefined, true)).toBe("count");
+});
+
+describe("cubeYears", () => {
+  const y = (year: number, v: number[]) => ({ year, value: Uint16Array.from(v) });
+  const c = { years: [y(2022, [10, 20, 65535]), y(2023, [5, 5, 5]), y(2024, [1, 1, 1])] } as never;
+  const ids = ["BK0101", "MN0201", "BK0102"];
+  test("sums every neighborhood through the last full year, skipping missing values", () => {
+    expect(cubeYears(c, ids, 2023)).toEqual([{ year: 2022, n: 30 }, { year: 2023, n: 15 }]);
+  });
+  test("keeps to one borough and applies the cube's scale", () => {
+    expect(cubeYears(c, ids, 2023, 2, "BK")).toEqual([{ year: 2022, n: 20 }, { year: 2023, n: 20 }]);
+  });
 });
