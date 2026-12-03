@@ -988,6 +988,12 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   const [around, setAround] = useState<AroundAt | null>(null);
   useEffect(() => { if (building && search.q !== (building.q ?? building.label)) setBuilding(null); }, [search.q]);
   const [sheetFull, setSheetFull] = useState(false);
+  // A panel that moves the map to a spot (parking's Find, Free help's places) lowers a phone's sheet
+  // and closes its keyboard, so the spot it went to is in view (QA-372).
+  const lowerSheet = () => {
+    setSheetFull(false);
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  };
   // On a phone the key under the map starts short (title, words, ramp) so the map gets the screen.
   const [keyOpen, setKeyOpen] = useState(false);
   // An answer about one building is read, not looked at: on a phone the sheet opens on it, so the
@@ -1264,13 +1270,13 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         {aspOnly && !search.query && !sel ? (
           // Street cleaning asked about alone: the panel finds the spot and lists the curbs around it.
           <Suspense fallback={null}>
-            <ParkPanel boot={boot} q={search.q} at={search.z && search.z.zoom >= 15 ? [search.z.lon, search.z.lat] : undefined} onGo={(lon, lat) => stage.current?.fly([lon, lat], 17.5, "place")} />
+            <ParkPanel boot={boot} q={search.q} at={search.z && search.z.zoom >= 15 ? [search.z.lon, search.z.lat] : undefined} onGo={(lon, lat) => { lowerSheet(); stage.current?.fly([lon, lat], 17.5, "place"); }} />
           </Suspense>
         ) : null}
         {restroomsOnly && !search.query && !sel ? (
           // Free help asked about alone: the nearest places, not the rent under them.
           <Suspense fallback={null}>
-            <HelpList boot={boot} view={search.z} onGo={(lon, lat) => stage.current?.fly([lon, lat], 16.5, "place")} onFit={(b) => stage.current?.fitBox(b)} />
+            <HelpList boot={boot} view={search.z} onGo={(lon, lat) => { lowerSheet(); stage.current?.fly([lon, lat], 16.5, "place"); }} onFit={(b) => stage.current?.fitBox(b)} />
           </Suspense>
         ) : null}
         {liveOnly && !search.query && !sel ? (
