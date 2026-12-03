@@ -3514,6 +3514,20 @@
   "bld_sun_working": "Working out the sun on each floor…",
   "bld_sunlight": "Sunlight",
   "bld_tax_lot": "Tax lot {bbl}",
+  "bld_then_1940": "1940 ↗",
+  "bld_then_1980": "1980s ↗",
+  "bld_then_air": "The block from the air in {old} and {now}.",
+  "bld_then_credit": "Aerials: NYC OTI",
+  "bld_then_credit_old": "Aerials: NYC OTI · hand-aligned, may sit a few meters off",
+  "bld_then_drag": "Drag to compare",
+  "bld_then_photos": "City tax photos of this lot:",
+  "bld_then_photos_src": "Municipal Archives, by block and lot",
+  "bld_then_see": "Compare from the air",
+  "bld_then_since": "Since {year}",
+  "bld_then_slider": "Divider between {old} and {now}",
+  "bld_then_slider_value": "{pct}%",
+  "bld_then_title": "Through time",
+  "bld_then_years": "Year",
   "bld_this_answer": "This answer",
   "bld_this_building": "This building",
   "bld_this_place": "This place",
@@ -3588,6 +3602,7 @@
   "bld_ut_whole_block": "whole block",
   "bld_ut_wireless": "fixed wireless",
   "bld_view_plan": "Plan",
+  "bld_view_then": "Then",
   "bld_violations": [
     {
       "declarations": [

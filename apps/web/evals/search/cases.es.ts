@@ -18,6 +18,8 @@ const rank = c("rank");
 const compare = c("compare");
 const special = c("special");
 const nothave = c("dont-have");
+/** Typed in the search bar of a building's page (lib/handoff), as cases.ts's onEsb. */
+const onEsb = (q: string, want: string, about?: string): Case => ({ q, want, about, group: "page", from: { ref: "bbl:1009720001", label: "350 5th Avenue" } });
 
 export const CASES_ES: Case[] = [
   // The start page's examples, in Spanish.
@@ -38,6 +40,10 @@ export const CASES_ES: Case[] = [
   building("infracciones en 350 5th Ave", "building"),
   building("quejas de calefacción en 350 5th Ave", "building"),
   building("¿Es 1 Stuyvesant Oval un buen edificio para rentar?", "building"),
+  // The building in the past (the page's Then view).
+  onEsb("¿Cómo se veía este edificio en 1924?", "building", "then"),
+  onEsb("fotos antiguas de este edificio", "building", "then"),
+  onEsb("¿Qué había aquí antes?", "building", "then"),
   building("ratas en 1 Stuyvesant Oval", "building"),
 
   // A place on its own.
