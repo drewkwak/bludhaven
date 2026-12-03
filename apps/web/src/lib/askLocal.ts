@@ -802,6 +802,12 @@ export async function localRoute(q: string, c: LocalCtx): Promise<{ kind: "query
   const dropped = r0?.kind === "query" && (await dropsCompared(q, r0.query, c.boot).catch(() => false));
   const side = dropped && c.boot.root.datasets.around ? await compareQuery(q, c.boot).catch(() => undefined) : undefined;
   const r = side ? { kind: "query" as const, query: side } : dropped ? undefined : r0;
+  // "What schools are near 350 5th Ave": the schools that address is zoned for (the home view led by
+  // them), as for a building named by its name, not every school of one kind in its neighborhood.
+  if (homeViewAt(q) === "schools" && addressesIn(q).length === 1) {
+    const home = await lotRoute(q, c).catch(() => undefined);
+    if (home?.kind === "href") return home;
+  }
   const tractOf = (a: string) => addressTract(a, q, c);
   if (r?.kind === "query" && r.query.op === "records") return { kind: "query", query: await atTheAddress(q, r.query, tractOf) };
   // "Is it safe near 350 5th Ave": a question around an address is the same question in the
