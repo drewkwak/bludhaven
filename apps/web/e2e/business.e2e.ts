@@ -95,6 +95,23 @@ test("a restaurant question on the home page opens the business, not a citywide 
   await expect(page).toHaveURL(/\/biz\/90000001$/);
 });
 
+test("a business name typed in the home page's box lists it there; Enter opens its page", async ({ page }) => {
+  const errors = await open(page, "/");
+  const guide = page.getByRole("region", { name: "Start here" });
+  const box = guide.getByLabel("Type an address, a place or a question");
+  await box.click();
+  await box.pressSequentially("fixture bag");
+  const option = page.getByRole("option", { name: /Oval's Fixture Bagels/ });
+  await expect(option).toBeVisible();
+  // The list sits under the box being typed in, not under the hidden command line.
+  const [list, field] = await Promise.all([option.boundingBox(), box.boundingBox()]);
+  expect(list!.y).toBeGreaterThan(field!.y);
+  await expect(option).toHaveAttribute("aria-selected", "true");
+  await box.press("Enter");
+  await expect(page).toHaveURL(/\/biz\/90000001$/);
+  expect(errors).toEqual([]);
+});
+
 test("a neighborhood typed alone opens the neighborhood, not a business named after it (QA-131)", async ({ page }) => {
   await open(page, "/?explore=1");
   const box = commandLine(page);

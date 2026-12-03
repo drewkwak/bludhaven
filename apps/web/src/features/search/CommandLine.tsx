@@ -208,23 +208,26 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   }, [hits, active]);
   // The examples list: open while the empty query has focus, until Escape or typing.
   const [focused, setFocused] = useState(false);
+  // The home guide's box while it is typed in (QA-149): it drives this box's suggestions, which show under it.
+  const [guideBox, setGuideBox] = useState<HTMLInputElement | null>(null);
+  const driving = focused || !!guideBox;
   const [exClosed, setExClosed] = useState(false);
   const [ex, setEx] = useState(0);
   const showEx = focused && !exClosed && !q.trim() && !hits.length && !!input.current;
   // The place the text names on its own ("Bushwick", "10001"): Enter opens it, never a business with it in its name (QA-131).
-  // Read from the deferred text, and only while this box has focus (they feed its suggestions), so a
-  // keystroke paints before the words are parsed, and typing in the home guide's box never parses here.
+  // Read from the deferred text, and only while this box or the home guide's is typed in (they feed the
+  // suggestions), so a keystroke paints before the words are parsed.
   const typed = useDeferredValue(q);
   const placeTyped = useMemo(() => {
-    if (!focused) return undefined;
+    if (!driving) return undefined;
     const z = zipOnly(typed);
     if (z) return `ZIP ${z}`;
     if (typed.trim().length < 3 || !places) return undefined;
     const p = parseQuestion(typed, places);
     return p.place && p.place.kind !== "address" && !p.compare ? p.place.name : undefined;
-  }, [typed, places, focused]);
+  }, [typed, places, driving]);
   // Places the text names or is on its way to naming ("bedford-stuy", "uws"): rows above businesses.
-  const placeRows = useMemo(() => (!focused || typed.trim().length < 2 || looksLikeAddress(typed) ? [] : placesTyped(typed, places)), [typed, places, focused]);
+  const placeRows = useMemo(() => (!driving || typed.trim().length < 2 || looksLikeAddress(typed) ? [] : placesTyped(typed, places)), [typed, places, driving]);
   const bizFiles = { manifest: () => loadManifest(boot.root, boot.datasets, "businesses"), read: pubJson };
   const openBiz = (id: string) => { picked.current = q; trackQuestion("parse", q); go(`/biz/${encodeURIComponent(id)}`); };
   // Another page opens in place (lib/instantLinks); "Searching…" stays over this one until it does.
@@ -389,6 +392,8 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
       if (typeof q !== "string") return;
       const el = document.activeElement;
       if (el instanceof HTMLInputElement && el !== input.current) away.current = el;
+      // Business names show under that box too, as they do under this one (ADR 0024).
+      setGuideBox(q && el instanceof HTMLInputElement && el !== input.current ? el : null);
       if (!q) return setHits([]);
       // Behind the guide's own keystroke: that box paints first, this one catches up.
       startTransition(() => setText(q));
@@ -426,7 +431,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
       <div {...stylex.props(s.q)}>
         <form role="search" onSubmit={(e) => { e.preventDefault(); void submit(q); }} {...stylex.props(s.form)}>
           <span aria-hidden="true" {...stylex.props(s.prompt)}>⌘K</span>
-          <input ref={input} aria-busy={pending?.busy || undefined} onFocus={() => { away.current = null; setFocused(true); setExClosed(false); warmSearch(); }} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" spellCheck={false}
+          <input ref={input} aria-busy={pending?.busy || undefined} onFocus={() => { away.current = null; setGuideBox(null); setFocused(true); setExClosed(false); warmSearch(); }} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" spellCheck={false}
             role="combobox" aria-expanded={hits.length > 0 || showEx} aria-controls={showEx ? EXAMPLES_ID : "bh-address-list"}
             aria-activedescendant={hits.length ? `bh-addr-${active}` : showEx ? `${EXAMPLES_ID}-${ex}` : undefined}
             onKeyDown={(e) => {
@@ -470,8 +475,8 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
               </li>
             ))}
           </ul>, document.body) : null}
-        {focused && !hits.length && !showEx && q !== picked.current && !looksLikeAddress(q) && input.current
-          ? <Suspense fallback={null}><BusinessSuggest q={q} input={input.current} files={bizFiles} onPick={openBiz} place={typed === q ? placeTyped : undefined}
+        {driving && !hits.length && !showEx && q !== picked.current && !looksLikeAddress(q) && input.current
+          ? <Suspense fallback={null}><BusinessSuggest q={q} input={guideBox?.isConnected ? guideBox : input.current} files={bizFiles} onPick={openBiz} place={typed === q ? placeTyped : undefined}
             places={typed === q ? placeRows : NO_ROWS} onPlace={(go) => { setText(go); void submit(go); }}
             named={(t) => (places && boot.root.datasets.placenames && !looksLikeAddress(t)
               ? import("../../lib/buildingByName").then((m) => m.namesBuilding(t, boot, places), () => false) : Promise.resolve(false))} /></Suspense> : null}
