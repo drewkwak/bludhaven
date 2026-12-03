@@ -1,0 +1,63 @@
+import { describe, expect, test } from "bun:test";
+import { bandOf, codeIn, criticalOf, gradesAsked, groupOf, PLAIN, SHARE, tierOf } from "../src/lib/foodRules";
+
+describe("restaurant grade rules", () => {
+  test("score bands follow DOHMH: A 0–13, B 14–27, C 28+", () => {
+    expect([0, 13, 14, 27, 28, 60].map(bandOf)).toEqual(["A", "A", "B", "B", "C", "C"]);
+  });
+  test("public health hazards, critical and general items, and other rules", () => {
+    expect(tierOf("02B", criticalOf("02B"))).toBe("hazard");
+    expect(tierOf("04H", criticalOf("04H"))).toBe("hazard");
+    expect(tierOf("04L", criticalOf("04L"))).toBe("critical");
+    expect(tierOf("06D", criticalOf("06D"))).toBe("critical");
+    expect(tierOf("10F", criticalOf("10F"))).toBe("general");
+    expect(tierOf("08A", criticalOf("08A"))).toBe("general");
+    expect(tierOf("20-06", false)).toBe("unscored");
+    expect(tierOf("19-06", false)).toBe("unscored");
+  });
+  test("each code falls in a plain group", () => {
+    expect(groupOf("02B")).toBe("temp");
+    expect(groupOf("04L")).toBe("pests");
+    expect(groupOf("08A")).toBe("pests");
+    expect(groupOf("06D")).toBe("cleaning");
+    expect(groupOf("10F")).toBe("upkeep");
+    expect(groupOf("20-04")).toBe("signs");
+  });
+  test("every plain meaning has both languages, and shares are percentages", () => {
+    for (const [c, w] of Object.entries(PLAIN)) {
+      expect(w.en.length, c).toBeGreaterThan(5);
+      expect(w.es.length, c).toBeGreaterThan(5);
+    }
+    for (const v of Object.values(SHARE)) expect(v > 0 && v <= 100).toBe(true);
+  });
+  test("a violation code is read from how people type it", () => {
+    expect(codeIn("what does 02B mean")).toBe("02B");
+    expect(codeIn("2b")).toBe("02B");
+    expect(codeIn("04-L")).toBe("04L");
+    expect(codeIn("10 f")).toBe("10F");
+    expect(codeIn("Z9")).toBeUndefined();
+  });
+  test("questions about grades open the guide; searches for restaurants or homes don't", () => {
+    for (const q of [
+      "what does 02B mean",
+      "what's a bad restaurant score",
+      "how are restaurants graded",
+      "grade pending",
+      "why is 02b on every restaurant",
+      "¿qué significa 02B?",
+      "¿Cómo califican a los restaurantes?",
+    ])
+      expect(gradesAsked(q), q).toBe(true);
+    for (const q of [
+      "restaurants with a C grade in astoria",
+      "health grades in astoria",
+      "failing restaurants in bushwick",
+      "apt 2B",
+      "what floor is apartment 4L",
+      "the 2 train",
+      "is 2b available",
+      "pizza near me",
+    ])
+      expect(gradesAsked(q), q).toBe(false);
+  });
+});
