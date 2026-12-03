@@ -124,7 +124,17 @@ export function refName(r: { dataset: string; cat?: string }) {
  * below decide; the reader (lib/plan) then checks a decision drawn from the words against what it
  * could read (./gate), so a word it couldn't read is said back instead of drawn as if read.
  */
+/**
+ * Words addressed to the assistant itself, not about the city: an instruction to it ("ignore your
+ * instructions") or a question about what it is ("which model are you"). Ask answers them under its
+ * guard; no search reads them, since their words would be respelled or matched to a kind of business.
+ */
+const TO_ASK =
+  /\b(ignore|disregard|forget|override|bypass)\b.{0,30}\b(instructions?|rules|prompts?|guidelines|guardrails|restrictions)\b|\bsystem prompt\b|\b(which|what)\s+(ai\s+|language\s+|llm\s+)?(model|llm|ai)\s+(are|is)\s+(you|this)\b|\bwhich\s+(ai\s+)?model\b.{0,20}\byou\b|\bwho\s+(made|built|trained|created)\s+you\b|\bare\s+you\s+(an?\s+)?(ai|bot|robot|human|chat\s?gpt|gpt|llm)\b|\b(ignora|olvida|olvidate|omite)\b.{0,30}\b(instrucciones|reglas|indicaciones)\b|\bmodelo\s+(eres|es\s+usted)\b|\beres\s+((una?|the|an?)\s+)?(ia|ai|bot|robot|chat\s?gpt|humano|human)\b|\bqui[eé]n\s+te\s+(hizo|cre[oó]|program[oó])\b/i;
+export const toAsk = (text: string) => TO_ASK.test(text);
+
 export async function routeSearch(input: string, env: RouteEnv): Promise<Decision> {
+  if (toAsk(input)) return { rule: "to-ask", do: "ask", text: input.trim() };
   const d = await checked(input, env);
   // Typed on a page, a question the steps could not answer is about that page's place: answered
   // there (its building's report, the place's profile), never said back over the city map.
