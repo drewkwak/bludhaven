@@ -13,5 +13,8 @@ export const hi = stylex.create({
   /** A row that is lit: pointed at, or its mark lit on the map. */
   lit: { backgroundColor: color.raise, boxShadow: bleed(color.raise) },
   /** The same, on hover only. */
-  hover: { backgroundColor: { default: null, ":hover": color.raise }, boxShadow: { default: null, ":hover": bleed(color.raise) } },
+  hover: {
+    backgroundColor: { default: null, ":hover": color.raise },
+    boxShadow: { default: null, ":hover": bleed(color.raise) },
+  },
 });
