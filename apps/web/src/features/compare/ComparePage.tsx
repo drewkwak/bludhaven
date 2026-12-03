@@ -297,7 +297,7 @@ function Dossier({ p, i, letters, lotMonths, remove, at }: { p: Pair; i: number;
           {p.es.length > 1 ? <a href={localHref(remove)} aria-label={msg.side_cmp_remove_named({ name: x.title })} {...stylex.props(s.remove)}>{msg.side_cmp_remove()}</a> : null}
         </div>
         <a href={localHref(x.href)} {...stylex.props(s.title)}>{x.title}</a>
-        {x.listed ? <div {...stylex.props(s.where)}>{x.ref.kind === "lot" ? msg.side_cmp_listed_lot() : msg.side_cmp_listed_area()} {x.listed}</div> : null}
+        {x.listed ? <div {...stylex.props(s.where)}>{x.asked ? `${x.asked} · ` : ""}{x.ref.kind === "lot" ? msg.side_cmp_listed_lot() : msg.side_cmp_listed_area()} {x.listed}</div> : null}
         <div {...stylex.props(s.where)}>{x.where}</div>
         {x.missing ? <div {...stylex.props(s.warn)}>{x.missing}</div> : null}
       </div>
