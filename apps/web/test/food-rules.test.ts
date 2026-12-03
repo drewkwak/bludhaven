@@ -77,7 +77,11 @@ describe("serious findings listed first", () => {
   test("pests at the latest inspection, a recent closure, repeats and a C-range score", async () => {
     const { flagsOf } = await import("../src/features/business/words");
     const { criticalOf } = await import("../src/lib/foodRules");
-    const actions = { 0: "Violations were cited in the following area(s).", 1: "Establishment Closed by DOHMH. Violations were cited in the following area(s) and those requiring immediate action were addressed.", 2: "Establishment re-opened by DOHMH." };
+    const actions = {
+      0: "Violations were cited in the following area(s).",
+      1: "Establishment Closed by DOHMH. Violations were cited in the following area(s) and those requiring immediate action were addressed.",
+      2: "Establishment re-opened by DOHMH.",
+    };
     const flags = flagsOf(
       [
         ["2026-10-01", "Cycle Inspection / Initial Inspection", 41, null, 0, ["04L", "02G", "10F"]],
