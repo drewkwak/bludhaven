@@ -825,13 +825,16 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         // building?") is a question back, not an answer, so it shows at once.
         const need = r?.kind === "query" && r.query.measures.some((x) => "dataset" in x && x.dataset === "ask");
         if (askFlags.pick && !need) {
-          const [{ describeQuery, describeHref, offered, queryOverTime }, { answerFits, timeAsked }, { parseQuestion }] = await Promise.all([import("../../lib/askFits"), import("../../lib/askFit"), import("../../lib/parse")]);
+          const [{ describeQuery, describeHref, offered, overTimeOf, queryOverTime }, { answerFits, timeAsked }, { parseQuestion }] = await Promise.all([import("../../lib/askFits"), import("../../lib/askFit"), import("../../lib/parse")]);
           if (ctl.signal.aborted) return;
+          // "Which year …" found a ranking of places: offered as the same counts year by year instead.
+          const yearly = r?.kind === "query" && timeAsked(q) ? overTimeOf(r.query) : undefined;
+          const loc = yearly ? { kind: "query" as const, query: yearly } : r;
           const read = places ? parseQuestion(q, places).patch.layers?.find((l) => l !== "boro" && l !== "rent") : undefined;
           const name = (e: { kind: string; id: string }) => (e.kind === "nta" ? places?.nta[e.id]?.[0] : undefined);
           const list: BuiltIn[] = offered(q, [
-            ...(r && !(r.kind === "href" && box?.words === describeHref(r.href))
-              ? [{ words: r.kind === "query" ? describeQuery(r.query, name) : describeHref(r.href), ok: r.kind === "query" ? answerFits(q, r.query, read) : !timeAsked(q), overTime: r.kind === "query" && queryOverTime(r.query), show: () => void showLocal(r) }]
+            ...(loc && !(loc.kind === "href" && box?.words === describeHref(loc.href))
+              ? [{ words: loc.kind === "query" ? describeQuery(loc.query, name) : describeHref(loc.href), ok: loc.kind === "query" ? answerFits(q, loc.query, read) : !timeAsked(q), overTime: loc.kind === "query" && queryOverTime(loc.query), show: () => void showLocal(loc) }]
               : []),
             ...(box ? [box] : []),
           ]);

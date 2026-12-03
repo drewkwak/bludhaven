@@ -393,13 +393,19 @@ describe("the analyze tool", () => {
     expect(m.seen).toHaveLength(2);
   });
   test("a ranking of places for a question about which year goes back, and the change recipe runs", async () => {
-    const m = scripted([
-      [{ name: "analyze", args: { recipe: "rate", measure: "hpdviol", mode: "top" } }],
+    // A ranking runs as the same measure year by year, without another model call.
+    const m = scripted([[{ name: "analyze", args: { recipe: "rate", measure: "hpdviol", mode: "top" } }]]);
+    const r = await modelLoop(m.run, cat, "which year had the most violations?", undefined, undefined, recipes);
+    expect(r.analysis?.result).toMatchObject({ kind: "change", measure: "hpdviol" });
+    expect(m.seen).toHaveLength(1);
+    // Building recipes go back with the reason.
+    const b = scripted([
+      [{ name: "analyze", args: { recipe: "profile_buildings", condition: "hpdviol" } }],
       [{ name: "analyze", args: { recipe: "change", measure: "hpdviol" } }],
     ]);
-    const r = await modelLoop(m.run, cat, "which year had the most violations?", undefined, undefined, recipes);
-    expect(r.analysis?.result.kind).toBe("change");
-    expect(JSON.stringify(m.seen[1]!.messages)).toContain("asks which year or when");
+    const rb = await modelLoop(b.run, cat, "which year had the most violations?", undefined, undefined, recipes);
+    expect(rb.analysis?.result.kind).toBe("change");
+    expect(JSON.stringify(b.seen[1]!.messages)).toContain("asks which year or when");
     const w = scripted([[{ name: "answer", args: { dataset: "x", rank: "top", headline: "{top}" } }]]);
     const r2 = await modelLoop(w.run, cat, "which year had the most violations?", undefined, undefined, recipes);
     expect(r2.compiled).toBeUndefined();

@@ -112,6 +112,24 @@ export function describeQuery(x: Query, name: (e: EntityRef) => string | undefin
   }
 }
 
+/**
+ * "Which year had the most noise complaints": the words find a ranking of places, and the same
+ * counts year by year answer it. A ranking of a citywide or borough measure becomes its yearly
+ * series there; one of buildings or landlords has none, so it stays as it is.
+ */
+export function overTimeOf(x: Query): Query | undefined {
+  if (x.op !== "rank") return undefined;
+  if (x.measures.some((m) => "preset" in m || m.dataset === "buildings" || m.dataset === "landlords")) return undefined;
+  const where = x.entities.find((e) => e.kind === "borough" || e.kind === "city");
+  return {
+    op: "trend",
+    entities: [where ?? { kind: "city", id: "nyc" }],
+    time: { kind: "series" },
+    norm: { kind: "raw" },
+    measures: x.measures,
+  };
+}
+
 /** A built-in answer that opens a page or a map view, in plain words. */
 export function describeHref(href: string): string {
   const u = new URL(href, "http://x");
