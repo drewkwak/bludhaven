@@ -264,7 +264,8 @@ export async function modelLoop(run: RunAI, cat: AskCatalog, q: string, previous
           retried = true;
           // A first answer our checks reject on the last step still gets its one repair call.
           if (i === limit - 1) limit++;
-          trace.push(`Our checks sent its first answer back: ${c.error}`);
+          // The reason goes back to the model, not into the steps: it can quote the model's own words.
+          trace.push("Our checks sent its first answer back to be fixed");
           out = { error: c.error };
           break;
         }

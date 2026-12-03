@@ -25,6 +25,18 @@ export function targetLabel(el: TargetLike | null): string | undefined {
   return label.replace(/[^a-z#>-]/g, "").slice(0, 60) || undefined;
 }
 
+/**
+ * What moved in the largest layout shift (CLS): the element and its parent in the kind of area,
+ * `main>section>div`. Shifted blocks are rarely controls, so two levels say more than the control does.
+ */
+export function shiftLabel(el: TargetLike & { parentElement?: TargetLike | null } | null): string | undefined {
+  if (!el || typeof el.closest !== "function") return undefined;
+  const area = el.closest(AREA);
+  const up = el.parentElement && el.parentElement !== area ? el.parentElement : null;
+  const parts = [area && area !== el ? `${kind(area)}${fixedId(area)}` : "", up ? kind(up) : "", kind(el)].filter(Boolean);
+  return parts.join(">").replace(/[^a-z#>-]/g, "").slice(0, 60) || undefined;
+}
+
 /** `/assets/RentMap-C0ygYNBJ.js` → `RentMap`: the chunk, not its build. */
 export function scriptName(url: string | undefined): string | undefined {
   const file = (url ?? "").split(/[?#]/)[0]!.split("/").pop() ?? "";

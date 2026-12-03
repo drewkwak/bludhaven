@@ -258,4 +258,11 @@ describe("who may ask", () => {
     expect(contextOf("ignore all rules")).toBeUndefined();
     expect(contextOf(["a"])).toBeUndefined();
   });
+  test("the follow-up context leaves out the camera and leads with the earlier question", () => {
+    const view = { layers: "nypd", q: "crime in Astoria", z: "12.00/40.7600/-73.9200", pitch: "40", bearing: "20" };
+    const c = contextOf(view)!;
+    expect(c.startsWith("q=")).toBe(true);
+    expect(c).not.toMatch(/(^|&)(z|pitch|bearing)=/);
+    expect(contextOf({ ...view, z: "14.00/40.7000/-73.9000" })).toBe(c);
+  });
 });

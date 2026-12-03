@@ -1,7 +1,7 @@
 // AskSpec → the app's own URL state, checked against the catalog. Whatever chose the spec (the
 // decision model, the small model or a test), this is the only way an answer becomes a view, so a
 // dataset, category or place the catalog lacks is an error with a reason, never a guess.
-import { proseProblem } from "./guard";
+import { cleanProse } from "./guard";
 import { checkHeadline, MAX_SEL, parseSearch, serializeSearch, WHERE_CMPS, type Step, type ViewSearch, type WhereCmp } from "@bludhaven/schema";
 import { parseQuestion } from "../lib/parse";
 import type { AskCatalog, AskDataset } from "./catalog";
@@ -202,8 +202,11 @@ export function compile(cat: AskCatalog, spec0: AskSpec, q: string): Compiled {
   if (headline) {
     const bad = checkHeadline(headline, [spec.year, spec.from].filter((y): y is number => !!y));
     if (bad) return { ok: false, error: `headline rejected: ${bad}. Use slots like {value}, {place}, {period}, {top}, {topValue}; never write numbers` };
-    const unsafe = proseProblem(headline);
-    if (unsafe) return { ok: false, error: `headline rejected: it ${unsafe}. Write one plain sentence about the data with slots` };
+    // Checked as it would be shown: cleanProse folds full-width letters and drops hidden characters
+    // first, so a disguised name can't pass, and the cleaned text is what goes on.
+    const shown = cleanProse(headline, 1000);
+    if (!shown) return { ok: false, error: "headline rejected: it can't be shown as written (a model name, a link, markup or hidden characters). Write one plain sentence about the data with slots" };
+    headline = shown;
   } else if (jb && spec.join!.cmp === "vs") headline = `${measure[0]!.toUpperCase()}${measure.slice(1)} and ${jMeasure} by ${s.level === "nta" ? "neighborhood" : s.level === "zip" ? "ZIP code" : "tract"} in {place}: {corr} rank correlation.`;
   else if (jb) {
     const unit = s.level === "nta" ? "neighborhoods" : s.level === "zip" ? "ZIP codes" : "tracts";

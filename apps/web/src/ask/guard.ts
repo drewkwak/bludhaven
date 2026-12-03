@@ -124,14 +124,17 @@ export function requestProblem(req: Request): Response | undefined {
 
 /**
  * The view a follow-up builds on, as the model will read it: only fields the search contract knows,
- * each checked by parseSearch, without the case steps. The earlier question stays (follow-ups need
- * it); it is the asker's own text, like the question itself, so it can't reach anyone else's answer.
+ * each checked by parseSearch, without the case steps or the camera (where the map happens to be
+ * panned says nothing about the question, and would split the answer cache on every pan). The
+ * earlier question comes first, so the length cap never cuts it; it is the asker's own text, like
+ * the question itself, so it can't reach anyone else's answer.
  */
 export function contextOf(ctx: unknown): string | undefined {
   if (!ctx || typeof ctx !== "object" || Array.isArray(ctx)) return undefined;
   const view = serializeSearch(parseSearch(ctx as Record<string, unknown>));
-  delete view.steps;
-  const out = new URLSearchParams(Object.entries(view).map(([k, v]) => [k, String(v)])).toString().slice(0, 400);
+  for (const k of ["steps", "z", "pitch", "bearing"]) delete view[k];
+  const entries = Object.entries(view).sort(([a], [b]) => (a === "q" ? -1 : b === "q" ? 1 : 0));
+  const out = new URLSearchParams(entries.map(([k, v]) => [k, String(v)])).toString().slice(0, 400);
   return out || undefined;
 }
 

@@ -427,10 +427,14 @@ export function Legend({
               {mark311(k.label)}
             </span>
           ))}
-          <span {...stylex.props(s.nc)}>
-            <i aria-hidden="true" {...stylex.props(s.key, s.kGray)} />
-            {m.legend_tract_uncolored()}
-          </span>
+          {/* An overlay's own map (cameras, parking, the subway) says what it shows; the plain tracts
+              under it need no key. */}
+          {neutralText ? null : (
+            <span {...stylex.props(s.nc)}>
+              <i aria-hidden="true" {...stylex.props(s.key, s.kGray)} />
+              {m.legend_tract_uncolored()}
+            </span>
+          )}
         </div>
       </div>
     );

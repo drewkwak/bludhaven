@@ -15,13 +15,15 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { DossierPage, Empty, Facts, Section, pageStyles as ps } from "../dossier/Page";
 import { NY_DATE, prettyAddress, prettyOwner } from "../dossier/format";
 import type { NetworkView } from "../dossier/types";
-import { portfolioVerdict } from "../dossier/networkRecord";
+import { buildingLine, portfolioVerdict } from "../dossier/networkRecord";
 import { andList, boroName, keyHeads, keyText, linkedBy, networkTitle } from "./words";
 import { localHref } from "../../lib/i18n";
 import { Rich } from "../../lib/rich";
 import { m } from "../../paraglide/messages.js";
 
 const PAGE = 40;
+type Sort = "worst" | "homes" | "az";
+const SORTS: [Sort, () => string][] = [["worst", m.side_owner_sort_worst], ["homes", m.side_owner_sort_homes], ["az", m.side_owner_sort_az]];
 /** Columns in the proof sheet: the keys that hold the most lots. The rest are listed beside it. */
 const COLS = 7;
 /** Where wrong links get reported. The project is open source; corrections are issues. */
@@ -45,6 +47,15 @@ export function OwnerPage({ v }: { v: NetworkView }) {
   const deeds = f.keys.some((k) => k.k === "deed");
   const verdict = v.record ? portfolioVerdict(v.record, f.n) : null;
   const worst = v.record?.worst ?? null;
+  const lv = v.lotViolations ?? null;
+  const [sort, setSort] = useState<Sort>("worst");
+  const sorted = useMemo(() => {
+    const rows = f.lots.map((l) => ({ l, line: lv ? buildingLine(lv[l[0]] ?? 0, l[2] ?? 0, v.record?.median ?? null) : null }));
+    if (!lv || sort === "homes") return rows;
+    if (sort === "az") return [...rows].sort((x, y) => (prettyAddress(x.l[1]) ?? x.l[0]).localeCompare(prettyAddress(y.l[1]) ?? y.l[0]));
+    // Worst first: the highest rate per home, then the most violations; small lots, which have no rate, after.
+    return [...rows].sort((x, y) => (y.line!.rate ?? -1) - (x.line!.rate ?? -1) || (lv[y.l[0]] ?? 0) - (lv[x.l[0]] ?? 0));
+  }, [f.lots, lv, sort, v.record?.median]);
 
   const bold = { b: (c: ReactNode) => <b {...stylex.props(ps.b)}>{c}</b> };
   const lots = count(f.n), homes = count(f.units), names = count(f.orgs.length), places = andList(where);
@@ -90,28 +101,35 @@ export function OwnerPage({ v }: { v: NetworkView }) {
               <div key={k} {...stylex.props(s.stat)}><dt {...stylex.props(s.statK)}>{k}</dt><dd {...stylex.props(s.statN)}>{n}</dd></div>
             ))}
           </dl>
-          {/* On a phone: its buildings as a plain list. The proof sheet needs a wide screen, and the
+          {/* Its buildings, worst first, each with its record in a line: the answer to "which of its
+              buildings should I avoid?". The proof sheet below needs a wide screen; on a phone the
               keys that join the lots are listed under "What links them". */}
-          <div {...stylex.props(s.phoneOnly)}>
-            <Section title={m.side_owner_buildings()} id="buildings" aside={f.lots.length < f.n ? m.side_owner_largest_of({ shown: count(f.lots.length), total: count(f.n) }) : count(f.n)}>
-              <ol {...stylex.props(s.list)}>
-                {f.lots.slice(0, shown).map(([b, a, u, , org]) => (
-                  <li key={b} {...stylex.props(s.item, b === worst?.bbl && s.worstRow)}>
-                    <a href={localHref(`/b/${b}`)} {...stylex.props(s.itemA)}>
-                      <span {...stylex.props(s.itemMain)}>
-                        <span {...stylex.props(s.addr)}>{b === worst?.bbl ? <span {...stylex.props(s.worstTag)}>{m.side_owner_worst_tag()}</span> : null}{prettyAddress(a) ?? formatBbl(b)}</span>
-                        <span {...stylex.props(s.sub)}>{boroName(b[0]!, true)}{org >= 0 ? ` · ${prettyOwner(f.orgs[org]![0])}` : ""}</span>
-                      </span>
-                      <span {...stylex.props(s.itemN)}>{u ? m.side_owner_homes({ count: u, n: count(u) }) : m.side_owner_no_homes()}</span>
-                    </a>
-                  </li>
+          <Section title={m.side_owner_buildings()} id="buildings" aside={f.lots.length < f.n ? m.side_owner_largest_of({ shown: count(f.lots.length), total: count(f.n) }) : count(f.n)}>
+            {lv ? (
+              <div role="group" aria-label={m.side_owner_sort_label()} {...stylex.props(s.sorts)}>
+                {SORTS.map(([k, label]) => (
+                  <button key={k} type="button" aria-pressed={sort === k} onClick={() => setSort(k)} {...stylex.props(s.sortBtn, sort === k && s.sortOn)}>{label()}</button>
                 ))}
-              </ol>
-              {shown < f.lots.length ? (
-                <button type="button" onClick={() => setShown((n) => n + PAGE * 5)} {...stylex.props(s.moreBtn)}>{m.side_owner_more({ n: count(Math.min(PAGE * 5, f.lots.length - shown)) })}</button>
-              ) : null}
-            </Section>
-          </div>
+              </div>
+            ) : null}
+            <ol {...stylex.props(s.list)}>
+              {sorted.slice(0, shown).map(({ l: [b, a, u, , org], line }) => (
+                <li key={b} {...stylex.props(s.item, b === worst?.bbl && s.worstRow)}>
+                  <a href={localHref(`/b/${b}`)} {...stylex.props(s.itemA)}>
+                    <span {...stylex.props(s.itemMain)}>
+                      <span {...stylex.props(s.addr)}>{b === worst?.bbl ? <span {...stylex.props(s.worstTag)}>{m.side_owner_worst_tag()}</span> : null}{prettyAddress(a) ?? formatBbl(b)}</span>
+                      {line ? <span {...stylex.props(s.line, line.tone === "bad" && s.lineBad, line.tone === "good" && s.lineGood)}>{line.text}</span> : null}
+                      <span {...stylex.props(s.sub)}>{boroName(b[0]!, true)}{org >= 0 ? ` · ${prettyOwner(f.orgs[org]![0])}` : ""}</span>
+                    </span>
+                    <span {...stylex.props(s.itemN)}>{u ? m.side_owner_homes({ count: u, n: count(u) }) : m.side_owner_no_homes()}</span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+            {shown < sorted.length ? (
+              <button type="button" onClick={() => setShown((n) => n + PAGE * 5)} {...stylex.props(s.moreBtn)}>{m.side_owner_more({ n: count(Math.min(PAGE * 5, sorted.length - shown)) })}</button>
+            ) : null}
+          </Section>
           <div {...stylex.props(s.wideOnly)}>
           <Section title={m.side_owner_proof()} id="proof"
             aside={f.lots.length < f.n ? m.side_owner_largest_of_lots({ shown: count(f.lots.length), total: count(f.n) }) : m.side_owner_n_lots({ count: f.n, n: count(f.n) })}
@@ -243,7 +261,13 @@ const s = stylex.create({
   vA: { color: color.fg, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
   worstRow: { backgroundColor: color.worseTint },
   worstTag: { color: color.worse },
-  phoneOnly: { display: { default: "none", [media.phone]: "block" } },
+  sorts: { display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "10px" },
+  sortBtn: { backgroundColor: "transparent", color: color.fg2, fontSize: t.sm, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
+    borderRadius: "999px", paddingBlock: "6px", paddingInline: "12px", minHeight: "32px", cursor: "pointer", ":hover": { color: color.fg } },
+  sortOn: { color: color.fg, backgroundColor: color.raise, borderColor: color.fg3 },
+  line: { fontSize: t.sm, color: color.fg2 },
+  lineBad: { color: color.worse },
+  lineGood: { color: color.better },
   wideOnly: { display: { default: "block", [media.phone]: "none" } },
   list: { listStyle: "none", margin: 0, padding: 0 },
   item: { borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },

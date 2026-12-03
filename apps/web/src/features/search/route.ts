@@ -203,7 +203,9 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
   // "Help", "I need help": the Help layer with every kind on (an empty list is all of them).
   // "What benefits do I qualify for", "am I eligible for SNAP": the benefits checkup. Where the help
   // is ("SNAP office near me") stays with the Help layer below.
-  if (benefitsAsked(text)) return { rule: "benefits", do: "page", track: { kind: "parse", text }, href: "/benefits" };
+  // A benefits question can carry immigration status, income or a pregnancy, and the page promises
+  // nothing answered is saved: the log keeps only that one was asked, as addresses keep "[address]".
+  if (benefitsAsked(text)) return { rule: "benefits", do: "page", track: { kind: "parse", text: "[benefits]" }, href: "/benefits" };
   const helpKinds = helpKindsOf(text);
   const anyHelp = !helpKinds.length && helpAlone(text);
   const helpOn = !!boot.root.datasets.help;

@@ -10,11 +10,14 @@ import { openStore, publishDataset, putHashed, PUB } from "../publish/publish";
 
 export const PRECINCTS_ID = "y76i-bdw7";
 
-interface Part { id: string; pct: string; date: string; cat: string | null; from: number; to?: number }
-/** Each measure's sources; a year is pulled from the part whose range holds it. */
+interface Part { id: string; pct: string; date: string; cat: string | null; from: number; to?: number; rolling?: boolean }
+/**
+ * Each measure's sources. A year both parts hold (NYPD's yearly file catches up months after the
+ * year-to-date one moves on, Part.rolling) is counted from the part with more records for it.
+ */
 export const PRECINCT_MEASURES: Record<string, Part[]> = {
-  complaints: [{ id: "qgea-i56i", pct: "addr_pct_cd", date: "cmplnt_fr_dt", cat: "law_cat_cd", from: 2006, to: 2025 }, { id: "5uac-w243", pct: "addr_pct_cd", date: "cmplnt_fr_dt", cat: "law_cat_cd", from: 2026 }],
-  arrests: [{ id: "8h9b-rp9u", pct: "arrest_precinct", date: "arrest_date", cat: "law_cat_cd", from: 2006, to: 2025 }, { id: "uip8-fykc", pct: "arrest_precinct", date: "arrest_date", cat: "law_cat_cd", from: 2026 }],
+  complaints: [{ id: "qgea-i56i", pct: "addr_pct_cd", date: "cmplnt_fr_dt", cat: "law_cat_cd", from: 2006 }, { id: "5uac-w243", pct: "addr_pct_cd", date: "cmplnt_fr_dt", cat: "law_cat_cd", from: 2026, rolling: true }],
+  arrests: [{ id: "8h9b-rp9u", pct: "arrest_precinct", date: "arrest_date", cat: "law_cat_cd", from: 2006 }, { id: "uip8-fykc", pct: "arrest_precinct", date: "arrest_date", cat: "law_cat_cd", from: 2026, rolling: true }],
   shootings: [{ id: "5ucz-vwe8", pct: "precinct", date: "occur_date", cat: null, from: 2006 }],
 };
 /** Law categories as both datasets spell them, to one short key. */
@@ -38,24 +41,32 @@ async function getJson<T>(u: URL): Promise<T> {
   }
 }
 
+type Rows = { p?: string; c?: string; n: string }[];
+const total = (rows: Rows) => rows.reduce((a, r) => a + Number(r.n), 0);
+
 /** Yearly counts by precinct, cached per source and year; past years are pulled once. */
 async function pullCounts(key: string, parts: Part[]) {
   const thisYear = new Date().getFullYear();
   const out: Record<string, Record<string, Record<string, number> | number>> = {};
   for (let y = Math.min(...parts.map((p) => p.from)); y <= thisYear; y++) {
-    const p = parts.find((x) => y >= x.from && y <= (x.to ?? thisYear));
-    if (!p) continue;
+    const holding = parts.filter((x) => y >= x.from && y <= (x.to ?? thisYear));
+    if (!holding.length) continue;
     const dir = paths.raw("precincts", key);
     await mkdir(dir, { recursive: true });
-    const file = `${dir}/${p.id}-${y}.json`;
-    let rows: { p?: string; c?: string; n: string }[];
-    if (y < thisYear - 1 && (await Bun.file(file).exists())) rows = await Bun.file(file).json();
-    else {
+    const pulled: { p: Part; rows: Rows }[] = [];
+    for (const p of holding) {
+      const file = `${dir}/${p.id}-${y}.json`;
+      const cached: Rows | undefined = (await Bun.file(file).exists()) ? await Bun.file(file).json() : undefined;
+      if (cached && y < thisYear - 1) { pulled.push({ p, rows: cached }); continue; }
       const u = new URL(`${config.socrata.domain}/resource/${p.id}.json`);
       for (const [k, v] of Object.entries(precinctQuery(p, y))) u.searchParams.set(k, v);
-      rows = await getJson(u);
-      await Bun.write(file, JSON.stringify(rows));
+      let rows: Rows = await getJson(u);
+      // A year-to-date file empties last year when the new one starts: keep what was pulled before.
+      if (p.rolling && cached && y < thisYear && total(rows) < total(cached) / 2) rows = cached;
+      else await Bun.write(file, JSON.stringify(rows));
+      pulled.push({ p, rows });
     }
+    const { p, rows } = pulled.reduce((a, b) => (total(b.rows) > total(a.rows) ? b : a));
     for (const r of rows) {
       const pct = String(Number(r.p));
       if (!r.p || pct === "NaN") continue;

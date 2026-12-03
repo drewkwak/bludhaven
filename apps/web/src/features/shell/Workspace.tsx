@@ -47,6 +47,7 @@ import { findingPath } from "@bludhaven/schema/finding";
 import type { BusinessIndex, KindRow } from "@bludhaven/schema/businesses";
 import type { FindingCard } from "@bludhaven/schema";
 import { Spark } from "../place/Spark";
+import { useHorizon } from "../park/store";
 import type { StackView } from "../place/stackLayer";
 import { PresentBar } from "../casefile/Present";
 import { askQuestion, slotValues } from "../../lib/ask";
@@ -129,7 +130,8 @@ type Place = NonNullable<Parsed["place"]>;
 /** An owner network's lots (/?net=): the rings are the answer, so rent stays out of the legend (QA-58). */
 // Functions, not constants: the words are read in the page's language when the legend draws.
 const NET_TEXT = () => ({ title: m.app_lots_title(), sub: m.app_lots_sub() });
-const ASP_TEXT = () => ({ title: m.app_asp_title(), sub: m.app_asp_sub() });
+// The colors' meaning follows parking's time buttons: for a later time they mean before or after it.
+const ASP_TEXT = (later: boolean) => ({ title: m.app_asp_title(), sub: later ? m.app_asp_sub_later() : m.app_asp_sub() });
 const RESTROOM_TEXT = () => ({ title: m.app_map_help(), sub: m.app_help_sub() });
 const LIVE_TEXT = () => ({ title: m.app_lens_live_cams(), sub: m.app_live_sub() });
 const SUBWAY_TEXT = () => ({ title: m.app_map_subway(), sub: m.app_subway_sub() });
@@ -825,9 +827,13 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         }
         // Built-in answers found by the question's words are offered to Ask, which shows the one
         // that answers it or answers itself. A request for the building or place meant ("which
-        // building?") is a question back, not an answer, so it shows at once.
+        // building?") is a question back, not an answer, so it shows at once. So does the answer to
+        // a search that isn't phrased as a question ("Williamsburg vs Bushwick"): the words are what
+        // was asked, and there is nothing for Ask to read into them.
         const need = r?.kind === "query" && r.query.measures.some((x) => "dataset" in x && x.dataset === "ask");
-        if (askFlags.pick && !need) {
+        const plain = !!r && !(await import("../../lib/askFit")).questionShaped(q);
+        if (ctl.signal.aborted) return;
+        if (askFlags.pick && !need && !plain) {
           const [{ describeQuery, describeHref, offered, overTimeOf, queryOverTime }, { answerFits, timeAsked }, { parseQuestion }] = await Promise.all([import("../../lib/askFits"), import("../../lib/askFit"), import("../../lib/parse")]);
           if (ctl.signal.aborted) return;
           // "Which year …" found a ranking of places: offered as the same counts year by year instead.
@@ -988,6 +994,13 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   const [around, setAround] = useState<AroundAt | null>(null);
   useEffect(() => { if (building && search.q !== (building.q ?? building.label)) setBuilding(null); }, [search.q]);
   const [sheetFull, setSheetFull] = useState(false);
+  const horizon = useHorizon();
+  // A panel that moves the map to a spot (parking's Find, Free help's places) lowers a phone's sheet
+  // and closes its keyboard, so the spot it went to is in view (QA-372).
+  const lowerSheet = () => {
+    setSheetFull(false);
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  };
   // On a phone the key under the map starts short (title, words, ramp) so the map gets the screen.
   const [keyOpen, setKeyOpen] = useState(false);
   // An answer about one building is read, not looked at: on a phone the sheet opens on it, so the
@@ -1182,7 +1195,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       {around ? <Suspense fallback={null}><AroundMenu at={around} boot={boot} places={places} nav={nav} search={search} onClose={() => setAround(null)} /></Suspense> : null}
       {legendOff ? null : <section {...stylex.props(s.lanes, !keyOpen && s.lanesFold, noLanes && s.lanesOne, restroomsOnly && s.lanesPhoneOff)} aria-label={m.app_legend_label()}>
         <Legend fold={!keyOpen} r={r} fr={fr} search={search} nav={nav} rent={rent} keys={several && stack ? [] : keys} eventFrame={several && stack ? undefined : evFrame}
-          neutral={neutralView || camOnly || liveOnly || aspOnly || restroomsOnly || subwayOnly || !!(several && stack) || !!evPending} neutralText={several && stack ? { title: m.app_stack_title({ n: String(stack.measures.length) }), sub: m.app_stack_sub({ span: stack.span }) } : evPending ? { title: evPending, sub: m.app_loading_counts() } : camOnly ? CAM_TEXT() : aspOnly ? ASP_TEXT() : restroomsOnly ? RESTROOM_TEXT() : liveOnly ? LIVE_TEXT() : subwayOnly ? SUBWAY_TEXT() : netView ? NET_TEXT() : undefined} paint={several && stack ? undefined : paint} encoding={encoding} simple={simple}
+          neutral={neutralView || camOnly || liveOnly || aspOnly || restroomsOnly || subwayOnly || !!(several && stack) || !!evPending} neutralText={several && stack ? { title: m.app_stack_title({ n: String(stack.measures.length) }), sub: m.app_stack_sub({ span: stack.span }) } : evPending ? { title: evPending, sub: m.app_loading_counts() } : camOnly ? CAM_TEXT() : aspOnly ? ASP_TEXT(horizon !== "now") : restroomsOnly ? RESTROOM_TEXT() : liveOnly ? LIVE_TEXT() : subwayOnly ? SUBWAY_TEXT() : netView ? NET_TEXT() : undefined} paint={several && stack ? undefined : paint} encoding={encoding} simple={simple}
           stack={several && stack ? stack.measures : undefined}
           corner={<button type="button" aria-expanded={keyOpen} onClick={() => setKeyOpen(!keyOpen)} {...stylex.props(s.keyBtn)}>{keyOpen ? m.app_key_less() : m.app_key_more()}</button>} />
         {noLanes ? null : <div {...stylex.props(s.lanesWrap, !keyOpen && s.lanesWrapFold)}><Lanes r={r} rent={rent} search={search} nav={nav} clock={evFrame && primaryDs ? { years: evFrame.fullYears.length ? evFrame.fullYears : evFrame.years, year: evFrame.year, label: (y) => (y === evFrame.year ? evFrame.period : String(y)) } : undefined} maxEvents={keys.length ? 1 : 3} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
@@ -1264,13 +1277,13 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         {aspOnly && !search.query && !sel ? (
           // Street cleaning asked about alone: the panel finds the spot and lists the curbs around it.
           <Suspense fallback={null}>
-            <ParkPanel boot={boot} q={search.q} at={search.z && search.z.zoom >= 15 ? [search.z.lon, search.z.lat] : undefined} onGo={(lon, lat) => stage.current?.fly([lon, lat], 17.5, "place")} />
+            <ParkPanel boot={boot} q={search.q} at={search.z && search.z.zoom >= 15 ? [search.z.lon, search.z.lat] : undefined} onGo={(lon, lat) => { lowerSheet(); stage.current?.fly([lon, lat], 17.5, "place"); }} />
           </Suspense>
         ) : null}
         {restroomsOnly && !search.query && !sel ? (
           // Free help asked about alone: the nearest places, not the rent under them.
           <Suspense fallback={null}>
-            <HelpList boot={boot} view={search.z} onGo={(lon, lat) => stage.current?.fly([lon, lat], 16.5, "place")} onFit={(b) => stage.current?.fitBox(b)} />
+            <HelpList boot={boot} view={search.z} onGo={(lon, lat) => { lowerSheet(); stage.current?.fly([lon, lat], 16.5, "place"); }} onFit={(b) => stage.current?.fitBox(b)} />
           </Suspense>
         ) : null}
         {liveOnly && !search.query && !sel ? (

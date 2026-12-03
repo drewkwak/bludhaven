@@ -171,14 +171,19 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
     const files = (await readdir(dir)).filter((f) => (s.date ? (s.whole ? /^all\.csv$/ : /^\d{4,6}\.csv$/) : /^snapshot\.csv$/).test(f)).map((f) => `${dir}/${f}`).sort();
     if (!files.length) continue;
     metas[p.id] = meta;
-    selects.push(partSql(s, files, p.loc ?? s.loc, meta, { from: Math.max(s.from, p.from ?? 0), to: Math.min(thisYear, p.to ?? thisYear) }));
+    selects.push(`SELECT *, ${selects.length} pi FROM (${partSql(s, files, p.loc ?? s.loc, meta, { from: Math.max(s.from, p.from ?? 0), to: Math.min(thisYear, p.to ?? thisYear) })})`);
   }
   if (!selects.length) return log(`${s.dataset}: not pulled yet, skipped`);
   const measures = Object.keys(s.measures);
   const primary = measures[0]!;
   const sums = measures.filter((m) => !s.measures[m]!.startsWith("median:"));
   const meds = measures.filter((m) => s.measures[m]!.startsWith("median:"));
-  await d.run(`CREATE OR REPLACE TEMP TABLE ev0 AS ${selects.join(" UNION ALL BY NAME ")}`);
+  // Parts that share a year (a yearly file and a current-period one, Part.rolling) would count it
+  // twice: each year comes from the part with the most rows for it.
+  await d.run(`CREATE OR REPLACE TEMP TABLE evp AS ${selects.join(" UNION ALL BY NAME ")}`);
+  await d.run(`CREATE OR REPLACE TEMP TABLE ev0 AS SELECT e.* EXCLUDE (pi) FROM evp e
+    JOIN (SELECT y, arg_max(pi, n) pi FROM (SELECT y, pi, count(*) n FROM evp GROUP BY y, pi) GROUP BY y) k ON k.y IS NOT DISTINCT FROM e.y AND k.pi = e.pi`);
+  await d.run(`DROP TABLE evp`);
 
   // Place every distinct location once.
   await d.run(`CREATE OR REPLACE TEMP TABLE pts AS SELECT DISTINCT round(lat, 6) lat, round(lon, 6) lon FROM ev0

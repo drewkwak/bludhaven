@@ -36,5 +36,17 @@ export function useCurbView(): CurbView {
   );
 }
 
+/** Only the time the curbs are colored for: re-renders when that changes, not as curbs load. */
+export function useHorizon(): Horizon {
+  return useSyncExternalStore(
+    (f) => {
+      subs.add(f);
+      return () => subs.delete(f);
+    },
+    () => state.horizon,
+    () => state.horizon,
+  );
+}
+
 /** A tap on the map's curb `i` (its index in `sides`), or a tap that missed. */
 export const pickCurbAt = (i: number | null) => pickCurb(i === null ? null : (state.sides[i] ?? null));

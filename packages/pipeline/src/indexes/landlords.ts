@@ -7,6 +7,7 @@
 //   files.stats  <2 hex>.json: network id -> [homes, lots, ...counts in MEASURES order]
 //   files.dist   measure -> quantiles 0..100 of the rate among networks with MIN_HOMES or more
 //   files.worst  <2 hex>.json: network id -> its worst building on HPD violations per home [bbl, address, homes, violations]
+//   files.lots   <2 hex>.json: network id -> { bbl: HPD violations over the window }, lots with one or more, for its page
 import { decodeDataset, decodeRoot } from "@bludhaven/schema";
 import { blockOf, laneSum, monthIndex, type BlockFile } from "@bludhaven/schema/building";
 import type { NetworkIndex } from "@bludhaven/schema/owners";
@@ -28,7 +29,7 @@ export type TopRow = [id: string, name: string, lots: number, homes: number, cou
 
 export { pool } from "../publish/pool";
 
-export interface NetTotals { name: string; lots: number; homes: number; counts: number[]; worst?: WorstRow }
+export interface NetTotals { name: string; lots: number; homes: number; counts: number[]; worst?: WorstRow; perLot?: Record<string, number> }
 
 /** The network's worst building on HPD violations per home over the window (3 homes or more): [bbl, address, homes, violations]. */
 export type WorstRow = [bbl: string, address: string | null, homes: number, n: number];
@@ -79,7 +80,8 @@ export async function buildLandlords(store: Store = openStore(), now = new Date(
       (byBlock.get(blockOf(bbl)) ?? byBlock.set(blockOf(bbl), []).get(blockOf(bbl))!).push([bbl, id]);
       if (!nets.has(id)) nets.set(id, { name, lots: 0, homes: 0, counts: LANDLORD_MEASURES.map(() => 0) });
     }
-  const to = monthIndex(now.getFullYear(), now.getMonth() + 1), from = to - WINDOW_MONTHS + 1;
+  // The window ends with the last full month: a month two days old would make "to Dec" overstate it.
+  const to = monthIndex(now.getFullYear(), now.getMonth() + 1) - 1, from = to - WINDOW_MONTHS + 1;
   // Each block file is read, summed and dropped, so memory stays flat.
   await pool([...byBlock], async ([block, lots]) => {
     const f = await json<BlockFile>(`${blocks}${block}.json`);
@@ -90,6 +92,7 @@ export async function buildLandlords(store: Store = openStore(), now = new Date(
       t.homes += lot.u ?? 0;
       LANDLORD_MEASURES.forEach((m, i) => (t.counts[i]! += laneSum(lot.e[m], from, to)));
       const n = laneSum(lot.e.hpdviol, from, to), u = lot.u ?? 0;
+      if (n > 0) (t.perLot ??= {})[bbl] = n;
       if (n > 0 && u >= WORST_MIN_HOMES) {
         const row: WorstRow = [bbl, lot.a ?? null, u, n];
         if (worse(t.worst, row)) t.worst = row;
@@ -108,6 +111,9 @@ export async function buildLandlords(store: Store = openStore(), now = new Date(
   const worst = new Map<string, Record<string, WorstRow>>();
   for (const [id, t] of nets) if (t.worst) (worst.get(id.slice(0, 2)) ?? worst.set(id.slice(0, 2), {}).get(id.slice(0, 2))!)[id] = t.worst;
   await pool([...worst], ([sh, rows]) => store.put(`${PUB}${base}worst/${sh}.json`, JSON.stringify(rows), "application/json"));
+  const perLot = new Map<string, Record<string, Record<string, number>>>();
+  for (const [id, t] of nets) if (t.perLot) (perLot.get(id.slice(0, 2)) ?? perLot.set(id.slice(0, 2), {}).get(id.slice(0, 2))!)[id] = t.perLot;
+  await pool([...perLot], ([sh, rows]) => store.put(`${PUB}${base}lots/${sh}.json`, JSON.stringify(rows), "application/json"));
   await store.put(`${PUB}${base}top.json`, JSON.stringify({ v: 1, measures: LANDLORD_MEASURES, min_homes: MIN_HOMES, window_months: WINDOW_MONTHS, from, to, top }), "application/json");
   await store.put(`${PUB}${base}dist.json`, JSON.stringify({ v: 1, min_homes: MIN_HOMES, dist }), "application/json");
   log(`landlords: ${nets.size.toLocaleString()} networks, ${ranked.toLocaleString()} with ${MIN_HOMES}+ homes ranked`);
@@ -120,7 +126,7 @@ export async function buildLandlords(store: Store = openStore(), now = new Date(
     years: {},
     breaks: {},
     cubes: {},
-    files: { top: `${base}top.json`, dist: `${base}dist.json`, stats: `${base}stats/`, worst: `${base}worst/` },
+    files: { top: `${base}top.json`, dist: `${base}dist.json`, stats: `${base}stats/`, worst: `${base}worst/`, lots: `${base}lots/` },
     headline: { networks: nets.size, ranked, measures: [...LANDLORD_MEASURES], min_homes: MIN_HOMES, window_months: WINDOW_MONTHS },
     changes: { kind: "publish", summary: `Landlords ranked: ${ranked.toLocaleString("en-US")} owner networks with ${MIN_HOMES} or more homes, by housing-code record over ${WINDOW_MONTHS} months` },
   } as never);
