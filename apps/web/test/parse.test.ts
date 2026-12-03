@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { parseQuestion, zipTopic } from "../src/lib/parse";
 import { addressesIn } from "../src/lib/addresses";
-import { canopyQuestion, hourNoiseQuestion, trendQuestion } from "../src/lib/questions";
+import { canopyQuestion, hourNoiseQuestion, noiseHourAsked, trendQuestion } from "../src/lib/questions";
 import type { Places } from "../src/lib/data";
 import { topicsNamed } from "../src/lib/placeVerdict";
 
@@ -56,6 +56,13 @@ test("night noise questions", () => {
   expect(hourNoiseQuestion("noise complaints in Astoria")).toBe(false);
   expect(hourNoiseQuestion("noise complaints in Astoria, in the morning")).toBe(true);
   expect(hourNoiseQuestion("noise in Astoria during the day")).toBe(true);
+});
+
+test("the hour a noise question asks about leads its answer", () => {
+  expect(noiseHourAsked("noise complaints in Astoria, in the morning")).toBe("day");
+  expect(noiseHourAsked("noise in Astoria during the day")).toBe("day");
+  expect(noiseHourAsked("how noisy is Bushwick at night")).toBe("night");
+  expect(noiseHourAsked("is it loud from morning until late")).toBe("night");
 });
 
 test("trend questions", () => {
@@ -231,4 +238,10 @@ test("the judgments a question names, in the order typed", () => {
   expect(topicsNamed("Astoria vs Harlem for rent and safety")).toEqual(["rent", "safety"]);
   expect(topicsNamed("is it quieter, with fewer rats and less crime")).toEqual(["noise", "rats", "safety"]);
   expect(topicsNamed("Astoria vs Harlem")).toEqual([]);
+});
+
+test("a day-hours noise question asks for the day count", async () => {
+  const { nightNoiseQuery } = await import("../src/lib/askLocal");
+  expect(nightNoiseQuery([{ kind: "nta", id: "QN0101" }], noiseHourAsked("noise in Astoria in the morning")).measures).toEqual([{ dataset: "noise311", cat: "day" }]);
+  expect(nightNoiseQuery([{ kind: "nta", id: "QN0101" }]).measures).toEqual([{ dataset: "noise311", cat: "night" }]);
 });

@@ -4071,6 +4071,64 @@
     }
   ],
   "pl2_n_of": "{n} of {total}",
+  "pl2_nd_big": [
+    {
+      "declarations": [
+        "input level",
+        "input rate",
+        "input typical"
+      ],
+      "selectors": [
+        "level"
+      ],
+      "match": {
+        "level=nta": "{rate} by day per 1,000 residents · typical neighborhood {typical}",
+        "level=*": "{rate} by day per 1,000 residents · typical census tract {typical}"
+      }
+    }
+  ],
+  "pl2_nd_headline": "{where}: {n} noise complaints by day in {year}.",
+  "pl2_nd_headline_rate": "{call}: {where} had {n} noise complaints by day in {year}, {rate} per 1,000 residents, more than in {p}% of {grain}.",
+  "pl2_nd_kick": [
+    {
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
+      "match": {
+        "level=nta": "Trend · 311 noise, 7 am to 10 pm · neighborhood",
+        "level=tract": "Trend · 311 noise, 7 am to 10 pm · census tract",
+        "level=*": "Trend · 311 noise, 7 am to 10 pm · place"
+      }
+    }
+  ],
+  "pl2_nd_label": "Noise by day",
+  "pl2_nd_lede": [
+    {
+      "declarations": [
+        "input own",
+        "input vs",
+        "input year",
+        "input place",
+        "input n",
+        "input grain"
+      ],
+      "selectors": [
+        "own",
+        "vs"
+      ],
+      "match": {
+        "own=yes, vs=yes": "311 noise complaints, 7 am–10 pm, {year}, {place} (its tract), per 1,000 residents against all {n} {grain}.",
+        "own=yes, vs=*": "311 noise complaints, 7 am–10 pm, {year}, {place} (its tract).",
+        "own=*, vs=yes": "311 noise complaints, 7 am–10 pm, {year}, {place}, per 1,000 residents against all {n} {grain}.",
+        "own=*, vs=*": "311 noise complaints, 7 am–10 pm, {year}, {place}."
+      }
+    }
+  ],
+  "pl2_nd_share": "{share} of its noise complaints with a time came by day, against {city} citywide.",
+  "pl2_nd_split": "311 only splits noise into day (7 am–10 pm) and night, so mornings count as day.",
   "pl2_new_york_city": "New York City",
   "pl2_nh_affordable": "{n} affordable",
   "pl2_nh_gentrifying": "Gentrifying neighborhoods",
@@ -9836,6 +9894,9 @@
     }
   ],
   "tpl_crime_place_unknown": "Kind of place not recorded",
+  "tpl_day_noisier": "Noisier by day than most of the city",
+  "tpl_day_quieter": "Quieter by day than most of the city",
+  "tpl_day_typical": "About typical for the city by day",
   "tpl_fact_felony": "serious crimes reported",
   "tpl_fact_hpd": "housing-code violations",
   "tpl_fact_rats": "inspections that found rats",

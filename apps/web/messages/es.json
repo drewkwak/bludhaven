@@ -4071,6 +4071,64 @@
     }
   ],
   "pl2_n_of": "{n} de {total}",
+  "pl2_nd_big": [
+    {
+      "declarations": [
+        "input level",
+        "input rate",
+        "input typical"
+      ],
+      "selectors": [
+        "level"
+      ],
+      "match": {
+        "level=nta": "{rate} de día por cada 1,000 residentes · barrio típico: {typical}",
+        "level=*": "{rate} de día por cada 1,000 residentes · sector censal típico: {typical}"
+      }
+    }
+  ],
+  "pl2_nd_headline": "{where}: {n} quejas por ruido de día en {year}.",
+  "pl2_nd_headline_rate": "{call}: {where} tuvo {n} quejas por ruido de día en {year}, {rate} por cada 1,000 residentes, más que el {p}% de los {grain}.",
+  "pl2_nd_kick": [
+    {
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
+      "match": {
+        "level=nta": "Tendencia · ruido en el 311, de 7 a. m. a 10 p. m. · barrio",
+        "level=tract": "Tendencia · ruido en el 311, de 7 a. m. a 10 p. m. · sector censal",
+        "level=*": "Tendencia · ruido en el 311, de 7 a. m. a 10 p. m. · lugar"
+      }
+    }
+  ],
+  "pl2_nd_label": "Ruido de día",
+  "pl2_nd_lede": [
+    {
+      "declarations": [
+        "input own",
+        "input vs",
+        "input year",
+        "input place",
+        "input n",
+        "input grain"
+      ],
+      "selectors": [
+        "own",
+        "vs"
+      ],
+      "match": {
+        "own=yes, vs=yes": "Quejas por ruido al 311, de 7 a. m. a 10 p. m., {year}, {place} (su sector censal), por cada 1,000 residentes frente a los {n} {grain}.",
+        "own=yes, vs=*": "Quejas por ruido al 311, de 7 a. m. a 10 p. m., {year}, {place} (su sector censal).",
+        "own=*, vs=yes": "Quejas por ruido al 311, de 7 a. m. a 10 p. m., {year}, {place}, por cada 1,000 residentes frente a los {n} {grain}.",
+        "own=*, vs=*": "Quejas por ruido al 311, de 7 a. m. a 10 p. m., {year}, {place}."
+      }
+    }
+  ],
+  "pl2_nd_share": "El {share} de sus quejas por ruido con hora fueron de día, frente al {city} en toda la ciudad.",
+  "pl2_nd_split": "El 311 solo separa el ruido en día (7 a. m.–10 p. m.) y noche; la mañana cuenta como día.",
   "pl2_new_york_city": "La ciudad de Nueva York",
   "pl2_nh_affordable": "{n} asequibles",
   "pl2_nh_gentrifying": "Barrios en gentrificación",
@@ -9735,6 +9793,9 @@
     }
   ],
   "tpl_crime_place_unknown": "Tipo de lugar sin registrar",
+  "tpl_day_noisier": "De día, más ruidoso que la mayor parte de la ciudad",
+  "tpl_day_quieter": "De día, más tranquilo que la mayor parte de la ciudad",
+  "tpl_day_typical": "De día, dentro de lo normal para la ciudad",
   "tpl_fact_felony": "delitos graves denunciados",
   "tpl_fact_hpd": "infracciones del código de vivienda",
   "tpl_fact_rats": "inspecciones con ratas",
