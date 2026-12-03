@@ -68,14 +68,14 @@ export const TIER1_DATASETS: Record<string, DatasetInfo> = {
     notes: "Complaints by year and NYPD offense type (murder, felony assault, robbery, burglary, grand larceny, car theft and the other largest types), since 2014. Rape and other sex crimes are left out because NYPD publishes them without a location; precinct totals include them. Located on a 0.0005 degree grid (about 50 m). No victim or suspect fields are kept.",
   },
   "311x": {
-    id: "311x", name: "311 service requests by type", source: "NYC 311 (Service Requests from 2020 to Present)",
+    id: "311x", name: "311 service requests by type", source: "NYC 311 (Service Requests from 2010 to 2019, and from 2020 to Present)",
     sourceUrl: NYC("erm2-nwe9"), geography: "Census tracts, NTAs, ZIPs", cadence: "Daily", licence: OPEN, domain: "311",
-    notes: "Requests by year and complaint type (the 15 largest, plus other). Located on a 0.0005 degree grid (about 50 m) before being placed on tracts.",
+    notes: "Requests by year and complaint type (the 15 largest, plus other), since 2010. NYC publishes 2010 to 2019 and 2020 on as two tables with the same fields. Located on a 0.0005 degree grid (about 50 m) before being placed on tracts.",
   },
   noise311: {
-    id: "noise311", name: "311 noise complaints, day and night", source: "NYC 311 (Service Requests from 2020 to Present)",
+    id: "noise311", name: "311 noise complaints, day and night", source: "NYC 311 (Service Requests from 2010 to 2019, and from 2020 to Present)",
     sourceUrl: NYC("erm2-nwe9"), geography: "Census tracts, NTAs, ZIPs", cadence: "Daily", licence: OPEN, domain: "311",
-    notes: "Noise complaints of every type by month, split into night (10 pm to 7 am) and day. Requests stamped exactly midnight have no time and count as unknown.",
+    notes: "Noise complaints of every type by month since 2010, split into night (10 pm to 7 am) and day. Requests stamped exactly midnight have no time and count as unknown.",
   },
   collisions: {
     id: "collisions", name: "Motor vehicle collisions", source: "New York City Police Department (Motor Vehicle Collisions - Crashes)",
