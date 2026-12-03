@@ -7,7 +7,7 @@
 // Loaded lazily by field.ts.
 import type { CLSMetricWithAttribution, INPMetricWithAttribution } from "web-vitals/attribution";
 import { FIELD_METRICS, routeShape, type FieldBeacon, type InpCause, type ShiftCause } from "./shape";
-import { scriptName, shiftLabel, targetLabel, type TargetLike } from "./target";
+import { hiddenDuring, scriptName, shiftLabel, targetLabel, type TargetLike } from "./target";
 
 export function listen(v: typeof import("web-vitals/attribution")) {
   const queue = new Map<string, FieldBeacon["m"][number]>();
@@ -26,8 +26,12 @@ export function listen(v: typeof import("web-vitals/attribution")) {
       ...(a ? { a } : {}),
     });
   };
+  // When the page was hidden, so a tap whose paint waited for the visitor to come back is left out.
+  const hidden: number[] = [];
   const inp = (m: INPMetricWithAttribution) => {
     const x = m.attribution;
+    const start = m.entries[0]?.startTime ?? x.interactionTime;
+    if (start !== undefined && hiddenDuring(start, start + m.value, hidden)) return;
     const el = x.interactionTarget;
     const sc = scriptName(x.longestScript?.entry.sourceURL);
     add(
@@ -65,6 +69,10 @@ export function listen(v: typeof import("web-vitals/attribution")) {
   v.onCLS(cls, { reportAllChanges: true, generateTarget: (n) => shiftLabel(n as unknown as TargetLike | null) ?? "" });
   v.onFCP(add);
   v.onTTFB(add);
-  addEventListener("visibilitychange", () => document.visibilityState === "hidden" && flush());
+  addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "hidden") return;
+    hidden.push(performance.now());
+    flush();
+  });
   addEventListener("pagehide", flush);
 }
