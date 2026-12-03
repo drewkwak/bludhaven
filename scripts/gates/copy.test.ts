@@ -30,3 +30,16 @@ test("code and comments are not copy", () => {
   ].join("\n");
   expect(longStrings(src)).toHaveLength(0);
 });
+
+test("a function signature between two generic types is code, not copy", () => {
+  const src = [
+    "async function one(boot: Boot, dataset: string): Promise<Years | null> {",
+    "  return null;",
+    "}",
+    "",
+    "async function two(boot: Boot, dataset: string, cat: string | undefined, boro: Boro | undefined): Promise<Years | null> {",
+    "  return null;",
+    "}",
+  ].join("\n");
+  expect(longStrings(src)).toHaveLength(0);
+});
