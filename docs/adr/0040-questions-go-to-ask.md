@@ -34,8 +34,9 @@ The box sends anything typed as a question to Ask. Addresses, places, names and 
 - **When Ask can't run** (a limit, an outage), the page shows a built-in answer only if a quick
   word check finds it fits (lib/askFit: a ranking of places never answers "which year"; an index
   never answers a question that counts complaints), and otherwise says so.
-- **A visible switch.** Beside the box, Search and Ask show which one the text will go to; a click
-  sends it to the other.
+- **One box, no switch.** A visible Search/Ask switch shipped first and was removed (2026-12-03):
+  routing stays automatic, and ⌘↵ sends any text to Ask. A question the search can only answer with
+  a note ("Which place?") goes to Ask too, so a question never ends on a note.
 - "Which year had the most …" is answered by the change recipe, which now returns every year it
   holds (four 12-month windows) and leads with the peak year when the question asks when.
 
