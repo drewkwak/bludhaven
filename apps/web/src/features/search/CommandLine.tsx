@@ -254,6 +254,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
 
   // Enter shows it was taken on the same frame: the working line and the cover start before the
   // search reads a word, and stop once it has decided (or, for Ask, once Ask has answered).
+  const lensWait = !!asking && !drawn && search.layers.includes("rent");
   const parkOnly = !!boot.root.datasets.asp && search.layers.includes("asp") && !search.layers.includes("rent") && !search.steps.length && !search.query;
   const submit = (typed: string, forceAsk = false, forceSearch = false) => {
     if (!typed.trim()) return Promise.resolve();
@@ -469,7 +470,13 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
         {note ? <div {...stylex.props(s.parse)} aria-live="polite"><span {...stylex.props(s.note)}><NoteText note={note} /></span></div>
           // The street cleaning map alone: its own buttons set it, and the query chips would be about another map.
           : parkOnly ? null
-          : simple ? (stackOn ? <div role="group" aria-label={m.search_on_map()} {...stylex.props(s.stack)}><StackChips refs={stackOn} nav={nav} /></div> : null) : <LensBar search={search} r={r} nav={nav} places={places} live={Object.keys(boot.root.datasets)} ev={ev} inputRef={input} here={here} drawn={drawn} />}
+          : simple ? (stackOn ? <div role="group" aria-label={m.search_on_map()} {...stylex.props(s.stack)}><StackChips refs={stackOn} nav={nav} /></div> : null) : (
+            // While an answer is on its way the address still holds the default rent view, so the chips
+            // would name rent for a moment before the answer's own measure: they hold their place, unseen.
+            <div {...stylex.props(s.lens, lensWait && s.lensWait)} aria-hidden={lensWait || undefined}>
+              <LensBar search={search} r={r} nav={nav} places={places} live={Object.keys(boot.root.datasets)} ev={ev} inputRef={input} here={here} drawn={drawn} />
+            </div>
+          )}
       </div>
       <div {...stylex.props(s.phoneBtns)}>
         <TextButton sx={s.loc} aria-label={m.search_my_area_label()} onClick={() => locate(places, onPlace, setNote, input)}>{m.search_my_area()}</TextButton>
@@ -557,6 +564,9 @@ const s = stylex.create({
   modeOn: { color: color.fg, fontWeight: t.w500, textDecorationLine: "underline", textUnderlineOffset: space.s1 },
   askBtn: { flex: "none", borderWidth: 0, backgroundColor: "transparent", padding: 0, fontSize: t.sm, color: { default: color.fg3, ":hover": color.fg }, cursor: "pointer",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, display: { default: "inline", [media.noHover]: "none" } },
+  lens: { display: "contents" },
+  // Inherited through display: contents, so the row keeps its layout.
+  lensWait: { visibility: "hidden" },
   stack: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", marginTop: "4px", fontSize: t.sm },
   listNote: { paddingInline: "12px", paddingBlock: "6px", fontSize: t.sm, color: color.fg2 },
   list: { position: "fixed", zIndex: 50, margin: 0, padding: "4px 0", listStyle: "none", backgroundColor: color.panel, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,

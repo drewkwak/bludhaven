@@ -1119,6 +1119,12 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     setTrail(trail.slice(0, i));
     nav(it.search, { push: true, fresh: true });
   }, [trail, nav]);
+  // The follow-up box's code is fetched as soon as there is a question, not when its answer arrives,
+  // so the box is there with the answer instead of a few seconds after it on a slow phone.
+  const wantsFollow = !!search.q || !!ask;
+  useEffect(() => {
+    if (wantsFollow) void import("../ask/FollowUp");
+  }, [wantsFollow]);
   const followBox = search.q && (!ask || ask.status === "done" || ask.status === "error")
     ? <Suspense fallback={null}><FollowUpBox about={about} reply={reply} onAsk={(x) => { void followUp(x); }} onOffer={(x) => { setReply(undefined); dispatchEvent(new CustomEvent(RUN_EVENT, { detail: x })); }} /></Suspense> : null;
   const shut = false;
