@@ -10,6 +10,10 @@ const r = (re: string, to: string): Rule => [new RegExp(` ${re} `, "g"), to];
 const names = ["el barrio", "barrio chino", "loisaida"];
 
 const rules: Rule[] = [
+  // Why-questions, which Ask explains from the place's facts (ask/explain), before "por" and "que" alone.
+  r("por que", "why"),
+  r("como es que", "how come"),
+  r("que (?:hace|es lo que hace) que (.+?) (?:sea|este|tenga|haya)", "what makes $1"),
   // Whole questions whose word order differs from English.
   r(
     "(?:es|esta) (?:bueno|buena|buen lugar|un buen lugar|un buen barrio) (.+?) para vivir",

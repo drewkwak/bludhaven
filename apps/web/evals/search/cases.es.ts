@@ -102,6 +102,11 @@ export const CASES_ES: Case[] = [
   place("Loisaida", "place|area|verdict", undefined, "lower east side"),
   place("barrio chino", "place|area|verdict", undefined, "chinatown"),
 
+  // Why-questions go to Ask, which explains them from the place's own facts in Spanish.
+  special("¿Por qué Astoria es tan caro?", "model"),
+  special("¿Cómo es que Harlem es tan caro?", "model"),
+  special("¿Qué hace que Bushwick sea tan ruidoso?", "model"),
+
   // Trends and comparisons.
   compare("compara Astoria y Long Island City", "compare", undefined, undefined),
   measure("¿Está subiendo el crimen en Harlem?", "trend|area|verdict|compare", "nypd|crime", "harlem"),
