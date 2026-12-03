@@ -9,7 +9,7 @@ on:
       origin: { description: "Origin to measure (default: staging's main hostname)", required: false }
       runs: { description: Runs per page, required: false, default: "3" }
   pull_request:
-    paths: [scripts/perf/phone.ts, scripts/perf/audit.ts, scripts/perf/staging-origin.sh, .github/workflows/phone-vitals.yml]
+    paths: [scripts/perf/phone.ts, scripts/perf/audit.ts, scripts/perf/waits.ts, scripts/perf/staging-origin.sh, .github/workflows/phone-vitals.yml]
 concurrency: { group: "phone-vitals-${{ github.ref }}", cancel-in-progress: true }
 permissions: { contents: read, actions: read }
 jobs:
@@ -41,6 +41,38 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: phone-vitals, path: phone/, retention-days: 7 }
+
+  # How long each press waits for a visible change and for its content (scripts/perf/waits.ts), on a
+  # throttled phone and a desktop: staging, and on a pull request its preview beside it.
+  waits:
+    runs-on: ubuntu-24.04
+    environment: { name: staging, deployment: false }
+    container: { image: "mcr.microsoft.com/playwright:v1.63.0-noble", options: "--ipc=host" }
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: apt-get update -qq && apt-get install -y -qq unzip jq >/dev/null
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: 1.3.8 }
+      - run: scripts/install.sh
+      - name: Measure waits
+        env:
+          ORIGIN: ${{ inputs.origin }}
+          CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          RUNS: ${{ inputs.runs || '3' }}
+        run: |
+          url=$(scripts/perf/staging-origin.sh)
+          preview=""
+          if [ -n "$PR" ]; then
+            # The preview workflow's comment names the PR's own deployment.
+            preview=$(curl -sfL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$REPO/issues/$PR/comments?per_page=100" \
+              | jq -r '[.[] | select(.body | contains("<!-- pr-preview -->"))][-1].body // ""' | grep -oE 'https://[a-z0-9.-]+\.workers\.dev' | head -1 || true)
+          fi
+          echo "Measuring $url ${preview:+and $preview}"
+          bun scripts/perf/waits.ts "$url" $preview --runs 2
 
   # Lighthouse's four scores and every console error, desktop and phone (scripts/perf/audit.ts).
   # Staging (this code's next home) and production (what people get), each form in its own job.

@@ -42,3 +42,35 @@ test("a link to another lot starts that building's page fresh", async ({ page })
   expect(await page.evaluate(() => (window as unknown as { __stay?: number }).__stay)).toBe(1);
   expect(errors).toEqual([]);
 });
+
+// Every kind of page link on the pages people open most: none may reload the document. One link per
+// destination kind (/b, /n, /t, /z, /o, /places, the map), each from a fresh page.
+for (const from of ["/b/1009720001", "/n/BK0301", "/t/36047026900"]) {
+  test(`no page link on ${from} reloads the document`, async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = await open(page, from);
+    const hrefs = await page.$$eval('header a[href^="/"], main a[href^="/"]', (as) =>
+      as
+        .filter((a) => (a as HTMLElement).offsetParent && !a.hasAttribute("download") && !(a as HTMLAnchorElement).target)
+        .map((a) => a.getAttribute("href")!)
+        .filter((h) => !h.includes("#") && !/^\/(api|pub|og|tiles|assets)\/|\.[a-z0-9]+$/i.test(h)),
+    );
+    const byKind = new Map<string, string>();
+    for (const h of hrefs) {
+      const kind = h.split(/[/?]/)[1] || "map";
+      if (!byKind.has(kind)) byKind.set(kind, h);
+    }
+    expect(byKind.size).toBeGreaterThan(1);
+    const reloaded: string[] = [];
+    for (const href of byKind.values()) {
+      await page.goto(from);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await page.evaluate(() => ((window as unknown as { __stay: number }).__stay = 1));
+      await page.locator(`a[href="${href}"]`).filter({ visible: true }).first().click();
+      await expect(page).toHaveURL((u) => u.pathname + u.search !== from);
+      if (!(await page.evaluate(() => (window as unknown as { __stay?: number }).__stay))) reloaded.push(href);
+    }
+    expect(reloaded).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+}
