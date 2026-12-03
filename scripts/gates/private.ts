@@ -40,6 +40,12 @@ export const blocked = (text: string) => tokens(text).some((x) => BLOCKED.has(sh
 
 if (import.meta.main) {
   if (!BLOCKED.size) {
+    // CI on this repository always has the list (PRIVATE_REQUIRED is set there), so an empty one
+    // means the secret went missing and the gate would pass without checking anything.
+    if (process.env.PRIVATE_REQUIRED === "true") {
+      console.log("private: PRIVATE_BLOCKLIST is empty but required here; check the repository secret");
+      process.exit(1);
+    }
     console.log("private: skipped (PRIVATE_BLOCKLIST is not set)");
     process.exit(0);
   }
