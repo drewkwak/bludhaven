@@ -16,3 +16,25 @@ export function failuresByFile(output: string): string[] {
   }
   return out;
 }
+
+/**
+ * What Bun printed about each failure: the lines above a "(fail)" line (its error and stack) and each
+ * unhandled error between tests, which the 25-line tail cuts off. At most `max` lines per failure.
+ */
+export function failureDetails(output: string, max = 30): string[] {
+  const lines = output.split("\n");
+  const out: string[] = [];
+  let start = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!.trim();
+    if (SUMMARY.test(line)) break;
+    if (/^\((pass|skip|todo)\)/.test(line) || FILE.test(lines[i]!)) start = i + 1;
+    else if (/^\(fail\)/.test(line) || /^# Unhandled error/.test(line)) {
+      const from = /^#/.test(line) ? i : Math.max(start, i - max);
+      const to = /^#/.test(line) ? Math.min(lines.length, i + max) : i + 1;
+      out.push(...lines.slice(from, to), "");
+      start = i + 1;
+    }
+  }
+  return out;
+}
