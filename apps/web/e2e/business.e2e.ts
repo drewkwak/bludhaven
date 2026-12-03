@@ -66,7 +66,11 @@ test("the restaurant page shows its grade, inspections, violations, the building
 
 test("a restaurant DOHMH closed says so", async ({ page }) => {
   await open(page, "/biz/90000002");
-  await expect(page.getByRole("main").getByText(/Closed by the Health Department on/)).toBeVisible();
+  const main = page.getByRole("main");
+  // The closure shows twice: in the Serious findings box at the top, and in the inspection history.
+  const findings = main.getByRole("region", { name: "Serious findings" });
+  await expect(findings.getByText(/Closed by the Health Department on/)).toBeVisible();
+  await expect(main.getByText(/Closed by the Health Department on/)).toHaveCount(2);
 });
 
 test("an unknown business id is a clear miss", async ({ page }) => {
