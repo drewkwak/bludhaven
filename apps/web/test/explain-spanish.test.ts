@@ -39,7 +39,7 @@ describe("why-questions on Spanish pages", () => {
     expect(f).toContain("zona no residencial");
     expect(f).toContain("Renta bruta mediana en Sunnyside Yards (North): $3,100 al mes");
     expect(f).toContain("±$2,400");
-    expect(f).toContain("poco fiable");
+    expect(f).toContain("poco confiable");
     expect(f).toContain("Hogares que pagan renta (ACS): 9 ±12");
     expect(f).toContain("El barrio típico de la ciudad: $1,650");
     expect(f).toContain("sector 179.01 $3,100 ±$2,400");
@@ -84,5 +84,6 @@ describe("why-questions on Spanish pages", () => {
     ])
       expect(WHY_Q.test(await readerWords(q, "es")), q).toBe(true);
     expect(WHY_Q.test(await readerWords("renta en Astoria", "es"))).toBe(false);
+    expect(await readerWords("me mudo porque la renta sube", "es")).not.toContain("why");
   });
 });

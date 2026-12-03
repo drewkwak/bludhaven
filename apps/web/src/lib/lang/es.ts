@@ -11,7 +11,10 @@ const names = ["el barrio", "barrio chino", "loisaida"];
 
 const rules: Rule[] = [
   // Why-questions, which Ask explains from the place's facts (ask/explain), before "por" and "que" alone.
+  [/^ porque /g, " why "],
   r("por que", "why"),
+  r("(?:a que se debe(?: que)?|cual es la razon (?:de|por la) que)", "why"),
+  r("que hace a (.+?) tan", "what makes $1 tan"),
   r("como es que", "how come"),
   r("que (?:hace|es lo que hace) que (.+?) (?:sea|este|tenga|haya)", "what makes $1"),
   // Whole questions whose word order differs from English.

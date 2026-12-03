@@ -106,6 +106,8 @@ export const CASES_ES: Case[] = [
   special("¿Por qué Astoria es tan caro?", "model"),
   special("¿Cómo es que Harlem es tan caro?", "model"),
   special("¿Qué hace que Bushwick sea tan ruidoso?", "model"),
+  special("¿Porque Astoria es tan caro?", "model"),
+  special("¿A qué se debe que Harlem sea tan caro?", "model"),
 
   // Trends and comparisons.
   compare("compara Astoria y Long Island City", "compare", undefined, undefined),

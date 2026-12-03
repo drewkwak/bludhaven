@@ -19,7 +19,7 @@ Then give what the facts support, citing their numbers. Never invent causes, pri
  */
 const LANGUAGE: Record<Locale, string> = {
   en: "",
-  es: `Write the explanation in Spanish, the way a New Yorker who speaks Spanish would say it: neutral Latin American Spanish, plain and natural, addressing the reader as tú, never a word-for-word translation. Use renta (never alquiler), barrio, sector censal, código postal, vivienda, dueño, inquilino, queja. Keep place names, agency names and acronyms (ACS, HPD, 311) as written. Some facts may be in English: use what they say, in Spanish.`,
+  es: `Write the explanation in Spanish, the way NYC agencies and tenant groups write Spanish for New Yorkers: neutral Latin American Spanish, plain and natural, addressing the reader as tú, never a word-for-word translation. Use renta (never alquiler), barrio, sector censal, código postal, vivienda, dueño, inquilino, queja. Say poco confiable (not poco fiable), margen de error, el Bronx, and condado for a borough; propietario only in legal wording. Keep place names, agency names and acronyms (ACS, HPD, 311) as written, and every number and dollar amount exactly as the facts write it ($2,150, 45%), never as 2.150 $ or US$. Some facts may be in English: use what they say, in Spanish.`,
 };
 
 /** The system prompt for a page in this language. */
@@ -112,15 +112,15 @@ const FACTS: Record<Locale, FactWords> = {
     area: { nta: "barrio", tract: "sector censal", zip: "código postal" },
     areas: { nta: "barrios", tract: "sectores censales", zip: "códigos postales" },
     nonResidential: (name) =>
-      `Planificación Urbana clasifica ${name} como zona no residencial (un parque, cementerio, aeropuerto, patio ferroviario, cárcel o algo parecido), no como un barrio donde vive la mayoría de la gente.`,
+      `El Departamento de Planificación Urbana clasifica ${name} como zona no residencial (un parque, cementerio, aeropuerto, patio de trenes, cárcel o algo parecido), no como un barrio donde vive la mayoría de la gente.`,
     rent: (name, amount, period, top, margin, pct) =>
-      `Renta bruta mediana en ${name}: ${amount} al mes en ${period}${top ? " (con tope: como mínimo esa cantidad)" : ""}${margin ? `, con un margen de error del 90% de ±${margin}` : ""}${pct != null ? `. Ese margen es el ${pct}% de la estimación, así que la Oficina del Censo la consideraría poco fiable` : ""}.`,
+      `Renta bruta mediana en ${name}: ${amount} al mes en ${period}${top ? " (en el tope de la encuesta: la renta real es esa o más)" : ""}${margin ? `, con un margen de error del 90% de ±${margin}` : ""}${pct != null ? `. Ese margen es el ${pct}% de la estimación, así que la Oficina del Censo la consideraría poco confiable` : ""}.`,
     typical: (area, amount) => `El ${area} típico de la ciudad: ${amount} al mes en el mismo período.`,
     stands: (pct, of, areas, lo, hi) =>
-      `Esa renta supera la del ${pct}% de los ${of} ${areas} de la ciudad con renta publicada; dentro de su margen, entre el ${lo}% y el ${hi}%.`,
+      `Esa renta es más alta que la del ${pct}% de los ${of} ${areas} de la ciudad con renta publicada; con su margen de error, entre el ${lo}% y el ${hi}%.`,
     noRent: (name) => `No hay renta mediana publicada para ${name}.`,
     residents: (n) => `Residentes (ACS): ${n}.`,
-    homes: (n) => `Viviendas (unidades de vivienda de la ACS): ${n}.`,
+    homes: (n) => `Viviendas (ACS): ${n}.`,
     renters: (n) => `Hogares que pagan renta (ACS): ${n}; la renta mediana se calcula con ellos.`,
     income: (amount) => `Ingreso mediano por hogar (ACS): ${amount}.`,
     lots: (lots, homes) => `Lotes con viviendas en el archivo de uso del suelo de la ciudad: ${lots}, con ${homes} viviendas en total.`,
