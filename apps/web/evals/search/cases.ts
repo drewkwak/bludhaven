@@ -308,6 +308,15 @@ export const CASES: Case[] = [
   trend("heat complaints in brooklyn 2019 to 2025", "trend", "heat|311|hpd", "brooklyn"),
   trend("noise complaints in astoria from 2020 to 2024", "trend", "311x|noise", "astoria"),
   trend("collisions since 2019", "trend", "collision"),
+  // Hate crimes by precinct, a motive named or not (lib/hate).
+  rank("asian hate crimes", "rank", "hate"),
+  rank("hate crimes in queens", "rank", "hate", "queens"),
+  rank("which precincts have the most anti-asian hate crimes", "rank", "hate"),
+  rank("antisemitic incidents in brooklyn", "rank", "hate", "brooklyn"),
+  rank("attacks against asians in flushing", "rank", "hate", "flushing"),
+  rank("anti-lgbtq hate crimes", "rank", "hate"),
+  rank("are hate crimes going up", "rank|trend", "hate"),
+  rank("hate crimes", "rank", "hate"),
 
   // Pages and map layers of their own.
   // What help a household can get: the benefits checkup. Where the help is stays with the Help layer.
