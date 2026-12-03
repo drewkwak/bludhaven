@@ -7,7 +7,7 @@ export type Coverage = { searches: string[] } | { internal: string };
 
 export const COVERAGE: Record<string, Coverage> = {
   "311": { searches: ["311 complaints in flushing"] },
-  "311x": { searches: ["illegal parking in astoria", "heat complaints in washington heights"] },
+  "311x": { searches: ["illegal parking in astoria", "heat complaints in washington heights", "are noise complaints going up"] },
   acs: { searches: ["who lives in astoria", "income in bed stuy", "how many people live in astoria"] },
   affordable: { searches: ["affordable housing in east new york"] },
   alpr: { searches: ["license plate readers in brooklyn"] },
