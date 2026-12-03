@@ -1,4 +1,4 @@
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useCallback, useMemo } from "react";
 import { parseSearch, serializeSearch, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "./boot";
@@ -10,9 +10,14 @@ import { VIA } from "./handoff";
 /** Dragging and panning replace history; committing a selection, query, lens or layout pushes. */
 export function WorkspacePage({ boot, raw }: { boot: Boot; raw: Record<string, unknown> }) {
   const navigate = useNavigate();
+  const router = useRouter();
   const search = useMemo(() => parseSearch(raw), [raw]);
   const nav = useCallback(
     (patch: Partial<ViewSearch>, opts?: { push?: boolean; fresh?: boolean }) => {
+      // Once a page has been opened from here (a building's section, a study), the workspace is
+      // leaving: a late view change (the camera settling, a card closing) would rewrite that page's
+      // link with the workspace's fields, dropping its own (the building's ?a=, the address asked).
+      if (router.latestLocation.pathname !== "/") return;
       void navigate({
         to: ".",
         // A new question (fresh) replaces the view; anything else refines it (lib/viewState).
@@ -25,7 +30,7 @@ export function WorkspacePage({ boot, raw }: { boot: Boot; raw: Record<string, u
         resetScroll: false,
       } as never);
     },
-    [navigate],
+    [navigate, router],
   );
   return (
     <BootContext.Provider value={boot}>

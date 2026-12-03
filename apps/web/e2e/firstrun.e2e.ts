@@ -151,6 +151,9 @@ test("the sunlight example opens the building's sunlight on its own, with everyt
   await guide.getByRole("button", { name: /Get the answer/ }).click();
   await expect(page).toHaveURL(/\/b\/1009720001\?.*simple=1.*#sunlight$/);
   await expect(page.getByRole("button", { name: "Sunlight", exact: true })).toHaveAttribute("aria-pressed", "true");
+  // The address asked stays in the page's link once the home view behind it has settled: it names the page.
+  await expect(page).toHaveURL(/[?&]a=1\+Stuyvesant\+Oval\b/);
+  await expect(page).not.toHaveURL(/[?&]z=/);
   await expect(page.locator("#sunlight")).toBeVisible();
   await expect(page.getByRole("complementary", { name: "Connected records" })).toHaveCount(0);
   await expect(page.locator("#card")).toHaveCount(0);
