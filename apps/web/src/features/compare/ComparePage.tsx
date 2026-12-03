@@ -631,7 +631,9 @@ function MapStage({ v, p, letters, two, pick, bar }: { v: CompareView | null; p:
       <div {...stylex.props(s.stage)}>
       {map ? (
         <div {...stylex.props(s.mapFit)} style={{ ["--mw" as string]: map.w, ["--mh" as string]: map.h }}>
-          <div {...stylex.props(s.mapSvg)} dangerouslySetInnerHTML={{ __html: map.svg }} />
+          {/* An image, not inner HTML: the page enforces Trusted Types, which refuses markup set
+              from script, so a compare page opened in place (not loaded) drew nothing but an error. */}
+          <img alt="" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(map.svg)}`} {...stylex.props(s.mapSvg)} />
           {v!.entities.map((x, k) => {
             const pin = map.pins[k];
             if (!pin || !p || p.idx.includes(k) || v!.entities.length < 3) return null;
@@ -937,7 +939,7 @@ const s = stylex.create({
   stage: { position: "relative", overflow: "hidden", containerType: "size", flexGrow: 1, flexShrink: 0, minHeight: { default: "240px", [media.narrow]: "320px", [media.phone]: "280px" } },
   mapFit: { position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)",
     width: "max(100cqw, calc(100cqh * var(--mw) / var(--mh)))", height: "max(100cqh, calc(100cqw * var(--mh) / var(--mw)))" },
-  mapSvg: { position: "absolute", inset: 0, display: "block" },
+  mapSvg: { position: "absolute", inset: 0, display: "block", width: "100%", height: "100%" },
   noMap: { position: "absolute", inset: 0, display: "grid", placeItems: "center", color: color.fg3 },
   pin: { position: "absolute", transform: "translate(-50%, -50%)", display: "grid", justifyItems: "center", gap: "6px", textDecoration: "none", color: color.fg,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
