@@ -1,13 +1,19 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import { clip, graph, seoHead, siteFrom, verifyMetaHtml, verifyTags, type Site } from "../src/features/seo/head";
 import { buildingSeo, placeSeo } from "../src/features/seo/pages";
 import { viewPath, viewSeo } from "../src/features/seo/view";
-import { robotsTxt, sitemapIndex, SITEMAP_MAX, urlset } from "../src/features/seo/crawl";
+import { prefixed, robotsTxt, sitemapIndex, SITEMAP_MAX, urlset } from "../src/features/seo/crawl";
+import { localPath } from "../src/lib/i18n";
+import { getLocale, overwriteGetLocale, type Locale } from "../src/paraglide/runtime.js";
 import { directoryOf } from "../src/features/seo/directory";
 import { blockNeighbors, placeLinks } from "../src/features/dossier/links";
 import { parseSearch, serializeSearch } from "@bludhaven/schema";
 import type { BuildingView, PlaceView } from "../src/features/dossier/types";
 import type { Places } from "../src/lib/data";
+
+const urlLocale = getLocale;
+const as = (l: Locale) => overwriteGetLocale(() => l);
+afterEach(() => overwriteGetLocale(urlLocale));
 
 const prod: Site = { origin: "https://example.org", index: true };
 const staging: Site = { origin: "https://staging.example.org", index: false };
@@ -132,6 +138,49 @@ describe("building pages", () => {
   });
 });
 
+describe("Spanish head tags", () => {
+  test("a building page's title, description and JSON-LD read in Spanish", () => {
+    as("es");
+    const s = buildingSeo(prod, building());
+    expect(s.title).toBe("350 5th Avenue, Brooklyn NY 11216");
+    expect(s.description).toStartWith("350 5th Avenue, en Bedford-Stuyvesant (West), Brooklyn: un edificio de apartamentos sin ascensor de 4 pisos, con 8 viviendas, de 1910.");
+    expect(s.description).toContain("Dueño: Example Oval LLC, con 2 lotes más.");
+    expect(s.description).toContain("5 infracciones de HPD, 5 solicitudes al 311 desde 2010.");
+    expect(s.imageAlt).toBe("350 5th Avenue: registros desde 2010");
+    const g = JSON.parse(s.ld!)["@graph"] as Record<string, any>[];
+    const page = g.find((n) => n["@type"] === "WebPage")!;
+    expect(page.url).toBe("https://example.org/es/b/3018500001");
+    expect(page.inLanguage).toBe("es");
+    const crumbs = g.find((n) => n["@type"] === "BreadcrumbList")!;
+    expect(crumbs.itemListElement.map((i: { name: string }) => i.name)).toEqual(["Ciudad de Nueva York", "Bedford-Stuyvesant (West)", "Sector censal 254", "350 5th Avenue"]);
+    expect(crumbs.itemListElement[0].item).toBe("https://example.org/es/");
+  });
+
+  test("a one-floor home takes the singular and its own article", () => {
+    as("es");
+    const v = building({ o: undefined, oh: "small", u: 1, f: 1, c: "A1", e: {} });
+    v.owner = null;
+    expect(buildingSeo(prod, v).description).toStartWith("350 5th Avenue, en Bedford-Stuyvesant (West), Brooklyn: una casa de una familia de 1 piso, de 1910. Infracciones, quejas");
+  });
+
+  test("place pages and shared map views read in Spanish", () => {
+    as("es");
+    expect(placeSeo(prod, place("tract", "36047025400")).title).toBe("Sector censal 254, Bedford-Stuyvesant (West), Brooklyn: renta y registros");
+    expect(placeSeo(prod, place("nta", "BK0302")).title).toBe("Bedford-Stuyvesant (West), Brooklyn: renta, infracciones y 311");
+    expect(placeSeo(prod, place("nta", "BK0302")).description).toContain("Infracciones del código de vivienda");
+    const v = viewSeo({ lens: "change", year: "2022", level: "nta", focus: "borough:36005" });
+    expect(v.title).toBe("Cambio de renta de 2010 a 2022 por barrio en el Bronx");
+    expect(v.description).toStartWith("Cómo cambió la renta, descontada la inflación, en cada barrio de Nueva York, con foco en el Bronx");
+    expect(viewSeo({ lens: "amount", level: "zip", focus: "zip:11216" }).title).toBe("Renta mediana por código postal en el código postal 11216");
+  });
+
+  test("English stays as it was", () => {
+    as("en");
+    expect(buildingSeo(prod, building()).description).toStartWith("350 5th Avenue in Bedford-Stuyvesant (West), Brooklyn: a 4-floor walk-up apartment building with 8 homes built 1910. Owner: Example Oval LLC, with 2 other lots. 5 HPD violations, 5 requests to 311 since 2010.");
+    expect(viewSeo({ lens: "change", year: "2022", level: "nta", focus: "borough:36005" }).title).toBe("Rent change since 2010 to 2022 by neighborhood in the Bronx");
+  });
+});
+
 describe("place pages", () => {
   test("a tract names its neighborhood and borough", () => {
     const s = placeSeo(prod, place("tract", "36047025400"));
@@ -202,6 +251,16 @@ describe("crawling", () => {
     expect(urlset(prod, [{ path: "/?a=1&b=2", lastmod: "2026-11-28" }])).toContain("<loc>https://example.org/?a=1&amp;b=2</loc><lastmod>2026-11-28</lastmod>");
     expect(sitemapIndex(prod, [{ path: "/sitemaps/pages.xml" }])).toContain("<sitemap><loc>https://example.org/sitemaps/pages.xml</loc></sitemap>");
     expect(() => urlset(prod, Array.from({ length: SITEMAP_MAX + 1 }, () => ({ path: "/" })))).toThrow();
+  });
+
+  test("each language's sitemap lists its own URLs, each with every language's copy", () => {
+    const es = urlset(prod, [{ path: "/b/1008350041" }], "es");
+    expect(es).toContain("<loc>https://example.org/es/b/1008350041</loc>");
+    expect(es).toContain('<xhtml:link rel="alternate" hreflang="en" href="https://example.org/b/1008350041"/>');
+    expect(es).toContain('<xhtml:link rel="alternate" hreflang="es" href="https://example.org/es/b/1008350041"/>');
+    expect(es).toContain('<xhtml:link rel="alternate" hreflang="x-default" href="https://example.org/b/1008350041"/>');
+    expect(urlset(prod, [{ path: "/" }])).toContain("<loc>https://example.org/</loc>");
+    for (const p of ["/", "/b/1", "/?a=1&b=2", "/s/is-greenpoint-toxic"]) for (const l of ["en", "es"] as const) expect(prefixed(l, p)).toBe(localPath(p, l));
   });
 
   test("the directory groups neighborhoods and ZIPs by borough", () => {

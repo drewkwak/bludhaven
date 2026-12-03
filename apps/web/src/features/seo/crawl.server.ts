@@ -5,7 +5,8 @@ import { serverPubFetch } from "../../lib/pub.server";
 import type { Places } from "../../lib/data";
 import type { Site } from "./head";
 import { STUDY_CARDS, studyHref } from "../studies/cards";
-import { day, robotsTxt, sitemapIndex, STATIC_PAGES, urlset, type BuildingShards, type Loc } from "./crawl";
+import { day, robotsTxt, sitemapDir, sitemapIndex, SITEMAP_LOCALES, STATIC_PAGES, urlset, type BuildingShards, type Loc } from "./crawl";
+import type { Locale } from "../../lib/i18n";
 
 async function json<T>(path: string): Promise<T | undefined> {
   const r = await serverPubFetch(path);
@@ -48,14 +49,22 @@ export async function crawlResponse(pathname: string, site: Site): Promise<Respo
 
   if (pathname === "/sitemap.xml") {
     const b = await buildingShards(await ds.one("buildings"));
-    return xml(sitemapIndex(site, [
-      { path: "/sitemaps/pages.xml", lastmod: day(ds.root.generated_at) },
-      { path: "/sitemaps/places.xml", lastmod: placesAt },
-      ...(b?.idx.shards.map((_, i) => ({ path: `/sitemaps/buildings-${i + 1}.xml`, lastmod: buildingsAt })) ?? []),
-    ]));
+    return xml(sitemapIndex(site, SITEMAP_LOCALES.flatMap((l) => {
+      const dir = sitemapDir(l);
+      return [
+        { path: `${dir}pages.xml`, lastmod: day(ds.root.generated_at) },
+        { path: `${dir}places.xml`, lastmod: placesAt },
+        ...(b?.idx.shards.map((_, i) => ({ path: `${dir}buildings-${i + 1}.xml`, lastmod: buildingsAt })) ?? []),
+      ];
+    })));
   }
-  if (pathname === "/sitemaps/pages.xml") return xml(urlset(site, [...STATIC_PAGES, ...STUDY_CARDS.map((c) => studyHref(c.slug))].map((path) => ({ path }))));
-  if (pathname === "/sitemaps/places.xml") {
+  // /sitemaps/pages.xml is English; /sitemaps/es/pages.xml the same pages in Spanish.
+  const lm = /^\/sitemaps\/(?:([a-z]{2})\/)?([a-z0-9-]+\.xml)$/.exec(pathname);
+  const locale = (lm?.[1] ?? "en") as Locale;
+  if (!lm || (lm[1] === "en") || !SITEMAP_LOCALES.includes(locale)) return notFound();
+  const file = lm[2]!;
+  if (file === "pages.xml") return xml(urlset(site, [...STATIC_PAGES, ...STUDY_CARDS.map((c) => studyHref(c.slug))].map((path) => ({ path })), locale));
+  if (file === "places.xml") {
     const p = (await ds.one("geo"))?.files?.places;
     const pl = p ? await json<Places>(p) : undefined;
     if (!pl) return notFound();
@@ -64,9 +73,9 @@ export async function crawlResponse(pathname: string, site: Site): Promise<Respo
       ...Object.keys(pl.zip ?? {}).sort().map((id) => ({ path: `/z/${id}`, lastmod: placesAt })),
       ...Object.keys(pl.tract).sort().map((id) => ({ path: `/t/${id}`, lastmod: placesAt })),
     ];
-    return xml(urlset(site, urls));
+    return xml(urlset(site, urls, locale));
   }
-  const m = /^\/sitemaps\/buildings-(\d{1,3})\.xml$/.exec(pathname);
+  const m = /^buildings-(\d{1,3})\.xml$/.exec(file);
   if (m) {
     const b = await buildingShards(await ds.one("buildings"));
     const name = b?.idx.shards[Number(m[1]) - 1];
@@ -74,7 +83,7 @@ export async function crawlResponse(pathname: string, site: Site): Promise<Respo
     const r = await serverPubFetch(`${b.prefix}${name}`);
     if (!r.ok) return notFound();
     const bbls = (await r.text()).split("\n").filter((x) => /^\d{10}$/.test(x));
-    return xml(urlset(site, bbls.map((bbl) => ({ path: `/b/${bbl}`, lastmod: buildingsAt }))));
+    return xml(urlset(site, bbls.map((bbl) => ({ path: `/b/${bbl}`, lastmod: buildingsAt })), locale));
   }
   return notFound();
 }

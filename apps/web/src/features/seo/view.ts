@@ -7,11 +7,15 @@
 // the schema package. A test checks it agrees with parseSearch/serializeSearch.
 import { homeDescription, homeTitle, type PageSeo } from "./head";
 import { m } from "../../paraglide/messages.js";
+import { getLocale } from "../../paraglide/runtime.js";
 
-const LEVEL_WORD: Record<string, string> = {
-  tract: "census tract", nta: "neighborhood", zip: "ZIP code", borough: "borough", subboro: "community district", se: "neighborhood", bg: "block group",
+const LEVEL_WORD: Record<string, () => string> = {
+  tract: m.seo_v_level_tract, nta: m.seo_v_level_nta, zip: m.seo_v_level_zip, borough: m.seo_v_level_borough,
+  subboro: m.seo_v_level_subboro, se: m.seo_v_level_nta, bg: m.seo_v_level_bg,
 };
-const BOROUGH: Record<string, string> = { "36005": "the Bronx", "36047": "Brooklyn", "36061": "Manhattan", "36081": "Queens", "36085": "Staten Island" };
+/** Borough names as a sentence uses them ("in the Bronx"), per language; other boroughs keep their name. */
+const BOROUGH: Record<string, string> = { "36047": "Brooklyn", "36061": "Manhattan", "36081": "Queens", "36085": "Staten Island" };
+const BRONX: Record<ReturnType<typeof getLocale>, string> = { en: "the Bronx", es: "el Bronx" };
 /** Keys that only move the camera or open a panel; they never change what a view shows. */
 const CAMERA = new Set(["z", "pitch", "bearing", "rail"]);
 /** C7 defaults: a key at its default is the same view as the key left out. */
@@ -34,8 +38,8 @@ export function viewPath(raw: Record<string, unknown>) {
 
 function focusName(f: string | undefined) {
   const [kind, id] = (f ?? "").split(":");
-  if (kind === "borough") return BOROUGH[id ?? ""] ?? null;
-  if (kind === "zip" && /^\d{5}$/.test(id ?? "")) return `ZIP ${id}`;
+  if (kind === "borough") return id === "36005" ? BRONX[getLocale()] : BOROUGH[id ?? ""] ?? null;
+  if (kind === "zip" && /^\d{5}$/.test(id ?? "")) return m.seo_v_zip({ id: id! });
   return null;
 }
 
@@ -50,13 +54,19 @@ export function viewSeo(raw: Record<string, unknown>): PageSeo {
   // A map showing other layers (parking, 311, the subway) is not about rent: it gets the home's words.
   const layers = str(raw.layers);
   if (layers !== undefined && !layers.split(",").includes("rent") && !raw.q) return { title: m.seo_city_map_title(), description: homeDescription(), path };
-  const level = LEVEL_WORD[str(raw.level) ?? "tract"] ?? "census tract";
+  const level = (LEVEL_WORD[str(raw.level) ?? "tract"] ?? m.seo_v_level_tract)();
   const where = focusName(str(raw.focus));
   const y = year(raw.year), from = year(raw.from);
   const q = str(raw.q)?.slice(0, 70);
   const change = (str(raw.lens) ?? "change") === "change";
-  const base = `${change ? `Rent change since ${from ?? 2010}${y ? ` to ${y}` : ""}` : `Median rent${y ? ` in ${y}` : ""}`} by ${level}${where ? ` in ${where}` : ""}`;
-  const description = `${q ? `${base}. ` : ""}${change ? "How rent moved, after inflation," : "What rent is"} in every ${level} of New York City${where ? `, focused on ${where}` : ""}, from Census estimates with every margin of error shown. Open the link to explore the map.`;
+  const what = change
+    ? y ? m.seo_v_change_to({ from: from ?? 2010, year: y, level }) : m.seo_v_change({ from: from ?? 2010, level })
+    : y ? m.seo_v_amount_in({ year: y, level }) : m.seo_v_amount({ level });
+  const base = where ? m.seo_v_where({ what, where }) : what;
+  const rest = change
+    ? where ? m.seo_v_desc_change_where({ level, where }) : m.seo_v_desc_change({ level })
+    : where ? m.seo_v_desc_amount_where({ level, where }) : m.seo_v_desc_amount({ level });
+  const description = q ? m.seo_v_with_q({ base, rest }) : rest;
   // Free-text questions are shared, not indexed: anyone can type one.
   return { title: q ? `“${q}”` : base, description, path, noindex: !!q };
 }

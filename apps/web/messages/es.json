@@ -7574,9 +7574,164 @@
   "search_share": "Compartir vista",
   "search_updated": "Actualizado el {date}",
   "search_which_one": "¿Cuál?",
+  "seo_b_311": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} solicitud al 311",
+        "countPlural=*": "{n} solicitudes al 311"
+      }
+    }
+  ],
+  "seo_b_alt": "{name}: registros desde 2010",
+  "seo_b_built": ", de {year}",
+  "seo_b_dob": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} infracción del DOB y ECB",
+        "countPlural=*": "{n} infracciones del DOB y ECB"
+      }
+    }
+  ],
+  "seo_b_floors": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "de {n} piso",
+        "countPlural=*": "de {n} pisos"
+      }
+    }
+  ],
+  "seo_b_homes": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": ", con {n} vivienda",
+        "countPlural=*": ", con {n} viviendas"
+      }
+    }
+  ],
+  "seo_b_hpd": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} infracción de HPD",
+        "countPlural=*": "{n} infracciones de HPD"
+      }
+    }
+  ],
+  "seo_b_lead": "{name}: {a} {what}.",
+  "seo_b_lead_where": "{name}, en {where}: {a} {what}.",
+  "seo_b_owner": "Dueño: {owner}.",
+  "seo_b_owner_more": [
+    {
+      "declarations": [
+        "input count",
+        "input owner",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Dueño: {owner}, con {n} lote más.",
+        "countPlural=*": "Dueño: {owner}, con {n} lotes más."
+      }
+    }
+  ],
+  "seo_b_records": "{list} desde 2010.",
+  "seo_b_records_none": "Infracciones, quejas, permisos y ventas desde 2010.",
+  "seo_b_rent": "Renta mediana del sector censal: {rent} ({period}).",
+  "seo_b_what": "{kind} {floors} {homes} {built}",
   "seo_city_map_title": "El mapa de Nueva York",
+  "seo_ds_desc": "Renta bruta mediana en {where}, Nueva York, según las estimaciones de 5 años de la Encuesta sobre la Comunidad Estadounidense (ACS), en dólares de {year} descontada la inflación, con el margen de error del 90% de cada estimación, de {from} a {to}.",
+  "seo_ds_desc_nominal": "Renta bruta mediana en {where}, Nueva York, según las estimaciones de 5 años de la Encuesta sobre la Comunidad Estadounidense (ACS), con el margen de error del 90% de cada estimación, de {from} a {to}.",
+  "seo_ds_measure": "Renta bruta mediana (dólares al mes)",
+  "seo_ds_name": "Renta bruta mediana, {where}",
   "seo_home_description": "Busca cualquier dirección, barrio o negocio, o pregunta con tus propias palabras. Infracciones, dueños, renta, delitos, 311, ratas, inundaciones, luz solar, trenes en tiempo real y reglas de estacionamiento, de más de 400 bases de datos de la ciudad.",
   "seo_home_title": "Los registros públicos de Nueva York, en un solo mapa",
+  "seo_nyc": "Ciudad de Nueva York",
+  "seo_pl_alt": "{name}: renta y registros",
+  "seo_pl_hpd": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} infracción de HPD al año.",
+        "countPlural=*": "{n} infracciones de HPD al año."
+      }
+    }
+  ],
+  "seo_pl_lead": "{name}.",
+  "seo_pl_lead_in": "{name}, en {where}.",
+  "seo_pl_lead_where": "{name}, {where}.",
+  "seo_pl_lots": "{lots} lotes y {units} viviendas.",
+  "seo_pl_records": "Infracciones del código de vivienda, DOB, 311, delitos y choques por año, y sus edificios con más registros.",
+  "seo_pl_rent": "Renta bruta mediana: {rent} al mes ({period}).",
+  "seo_pl_rent_trend": "Renta bruta mediana: {rent} al mes ({period}), {pct} desde {from}, descontada la inflación.",
+  "seo_pl_title": "{name}, {where}: renta, infracciones y 311",
+  "seo_pl_title_alone": "{name}: renta, infracciones y 311",
+  "seo_pl_title_tract": "{name}, {where}: renta y registros",
+  "seo_v_amount": "Renta mediana por {level}",
+  "seo_v_amount_in": "Renta mediana en {year} por {level}",
+  "seo_v_change": "Cambio de renta desde {from} por {level}",
+  "seo_v_change_to": "Cambio de renta de {from} a {year} por {level}",
+  "seo_v_desc_amount": "La renta en cada {level} de Nueva York, según estimaciones del Censo con cada margen de error. Abre el enlace para explorar el mapa.",
+  "seo_v_desc_amount_where": "La renta en cada {level} de Nueva York, con foco en {where}, según estimaciones del Censo con cada margen de error. Abre el enlace para explorar el mapa.",
+  "seo_v_desc_change": "Cómo cambió la renta, descontada la inflación, en cada {level} de Nueva York, según estimaciones del Censo con cada margen de error. Abre el enlace para explorar el mapa.",
+  "seo_v_desc_change_where": "Cómo cambió la renta, descontada la inflación, en cada {level} de Nueva York, con foco en {where}, según estimaciones del Censo con cada margen de error. Abre el enlace para explorar el mapa.",
+  "seo_v_level_bg": "grupo de manzanas",
+  "seo_v_level_borough": "condado",
+  "seo_v_level_nta": "barrio",
+  "seo_v_level_subboro": "distrito comunitario",
+  "seo_v_level_tract": "sector censal",
+  "seo_v_level_zip": "código postal",
+  "seo_v_where": "{what} en {where}",
+  "seo_v_with_q": "{base}. {rest}",
+  "seo_v_zip": "el código postal {id}",
   "side_all": "Todos",
   "side_and": "{a} y {b}",
   "side_asp_am": "{t} AM",
