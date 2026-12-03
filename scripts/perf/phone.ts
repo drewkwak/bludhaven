@@ -44,6 +44,8 @@ interface Probe {
   inputs: { type: string; ms: number; el: string; at: number }[];
   tbt: number;
   longest: number;
+  /** Where the main thread went in frames over 50 ms: script source and function, summed, slowest first. */
+  blame: { at: string; ms: number; n: number }[];
   jsKB: number;
   totalKB: number;
 }
@@ -62,7 +64,7 @@ const OBSERVE = () => {
       : "";
     return `${parent}${e.tagName.toLowerCase()}${id}${aria ? `[${aria}]` : ""}${text ? ` "${text}"` : ""}`;
   };
-  const v = (w.__v = { lcp: 0, lcpEl: "", shifts: [] as unknown[], inputs: [] as unknown[], long: [] as number[][] });
+  const v = (w.__v = { lcp: 0, lcpEl: "", shifts: [] as unknown[], inputs: [] as unknown[], long: [] as number[][], blame: {} as Record<string, [number, number]> });
   new PerformanceObserver((l) => {
     for (const e of l.getEntries() as (PerformanceEntry & { element?: Element })[]) {
       v.lcp = e.startTime;
@@ -102,6 +104,23 @@ const OBSERVE = () => {
   new PerformanceObserver((l) => {
     for (const e of l.getEntries()) v.long.push([e.startTime, e.duration]);
   }).observe({ type: "longtask", buffered: true });
+  // Long animation frames name the scripts that ran in them: which chunk and function held the thread.
+  try {
+    new PerformanceObserver((l) => {
+      for (const e of l.getEntries() as (PerformanceEntry & {
+        scripts: { invoker: string; sourceURL: string; sourceFunctionName: string; duration: number; forcedStyleAndLayoutDuration: number }[];
+      })[])
+        for (const sc of e.scripts) {
+          const file = (sc.sourceURL || "").split("/").pop()?.replace(/-[\w-]{8}\.js$/, ".js") || "?";
+          const k = `${file} ${sc.sourceFunctionName || "(anonymous)"} via ${sc.invoker.slice(0, 40)}`;
+          const b = (v.blame[k] ??= [0, 0]);
+          b[0] += sc.duration;
+          b[1]++;
+        }
+    }).observe({ type: "long-animation-frame", buffered: true });
+  } catch {
+    // Not in this browser: the table goes without it.
+  }
 };
 
 const READ = () => {
@@ -113,6 +132,7 @@ const READ = () => {
         shifts: { v: number; at: number; els: string[] }[];
         inputs: { id: number; type: string; ms: number; el: string; at: number }[];
         long: number[][];
+        blame: Record<string, [number, number]>;
       };
     }
   ).__v;
@@ -157,6 +177,10 @@ const READ = () => {
     inputs: inputs.slice(0, 5),
     tbt: Math.round(tbt),
     longest: Math.round(Math.max(0, ...v.long.map(([, d]) => d!))),
+    blame: Object.entries(v.blame)
+      .map(([at, [ms, n]]) => ({ at, ms: Math.round(ms), n }))
+      .sort((a, b) => b.ms - a.ms)
+      .slice(0, 6),
     jsKB: kb(res.filter((r) => r.initiatorType === "script" || /\.m?js(\?|$)/.test(r.name))),
     totalKB: kb(res) + Math.round((nav?.transferSize ?? 0) / 1024),
   };
@@ -318,6 +342,13 @@ for (const pg of PAGES.filter((x) => !ONLY || x.name === ONLY)) {
       worst("inp")
         .inputs.map((i) => `${i.ms} ms ${i.type} on ${i.el}`)
         .join(" · ") || "none over 16 ms"
+    }`,
+  );
+  notes.push(
+    `- main thread (worst TBT run): ${
+      worst("tbt")
+        .blame.map((b) => `${b.ms} ms ${b.at}${b.n > 1 ? ` ×${b.n}` : ""}`)
+        .join(" · ") || "no long frames"
     }`,
   );
   const sh = worst("cls").shifts;
