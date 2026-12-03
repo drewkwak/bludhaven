@@ -1,8 +1,17 @@
 // Which section of a building's page answers a question about the building, by what it asks about.
 // Small and import-free, so a building page's own search bar can open the section in place.
 
+/**
+ * "What did it look like in 1924?", "old photos of 1 Stuyvesant Oval", "this block from the air in
+ * 1951": the building in the past, which the page's Then view (the city's aerials by year) and its
+ * tax photos answer.
+ */
+export const THEN =
+  /\b(look(?:ed)? like (?:in|back in|before|years ago|long ago)|used to (?:look|be)|what (?:was|stood) (?:here|there|on (?:this|the) (?:lot|site|spot)|before)|old (?:photos?|pictures?|aerials?)|historic(?:al)? (?:photos?|pictures?|aerials?|views?)|tax photos?|aerials?(?: photos?| views?| pictures?)?|from (?:the air|above) in|through (?:the )?(?:years|time)|back in (?:the )?(?:day|19\d\d)|in (?:the )?19[0-8]\ds?)\b/i;
+
 /** Sections a building's page shows whole: opened there, the section is the answer. */
 const WHOLE: [RegExp, string][] = [
+  [THEN, "then"],
   [/\b(internet|broadband|fib(?:er|re)|fios|isps?|providers?|cable|energy (?:grade|score|use))\b/, "utilities"],
   [/\b(own|owner|owns|landlord|management|llc)\b/, "network"],
   [/\b(sold|sale|sell|price|paid|worth)\b/, "sales"],

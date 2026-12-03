@@ -96,3 +96,18 @@ for (const from of ["/b/1009720001", "/n/BK0301", "/t/36047026900"]) {
     expect(errors).toEqual([]);
   });
 }
+
+test("searches kept on this device take their place before the first paint", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("bh-recent", JSON.stringify(["rats in bushwick", "Rent in Astoria?", "Is Bushwick safe?"]));
+    const w = window as unknown as { shifts: number };
+    w.shifts = 0;
+    new PerformanceObserver((l) => {
+      for (const e of l.getEntries() as unknown as { value: number; hadRecentInput: boolean }[]) if (!e.hadRecentInput) w.shifts += e.value;
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Rent in Astoria?", exact: true })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect(await page.evaluate(() => (window as unknown as { shifts: number }).shifts)).toBeLessThan(0.001);
+});
