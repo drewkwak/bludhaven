@@ -1,0 +1,4 @@
+{
+  "reason": "Spanish titles, descriptions and JSON-LD for /es building, place and map pages: the map view's head words are now messages, which ship in the shared route code. CI measured /places at 133.2 against 133.1 and /o at 145.7 against 145.6.",
+  "routes": { "/places": { "js": 1, "total": 1 }, "/o/$id": { "js": 1, "total": 1 } }
+}
