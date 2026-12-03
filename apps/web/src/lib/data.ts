@@ -59,7 +59,11 @@ export function loadManifest(root: RootManifest, inline: Record<string, DatasetM
   if (!entry) return Promise.resolve(undefined);
   let p = manifests.get(id);
   if (!p) {
-    p = pubJson<unknown>(entry.manifest).then(asDataset).catch(() => undefined);
+    // A failed read is forgotten, so the next ask (a layer button, a retry) tries again.
+    p = pubJson<unknown>(entry.manifest).then(asDataset).catch(() => {
+      manifests.delete(id);
+      return undefined;
+    });
     manifests.set(id, p);
   }
   return p;
