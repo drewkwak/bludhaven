@@ -61,6 +61,7 @@
   "app_cap_alpr": "License-plate readers, mapped by OpenStreetMap volunteers. Colored by operator.",
   "app_cap_areas": "{what}. Lighter is {high}, darker is {low}; hatched has no value.",
   "app_cap_asp": "Street cleaning by curb, right now.",
+  "app_cap_asp_until": "Street cleaning by curb, for a car left until {when}.",
   "app_cap_bi": "Amber: more {a}. Ice: more {b}. White: both high.",
   "app_cap_bi_corr": "Amber: more {a}. Ice: more {b}. White: both high. Correlation: {corr}.",
   "app_cap_blue": "Darker blue is fewer, lighter is more.",

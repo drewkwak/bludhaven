@@ -108,7 +108,7 @@ export function Curbs({
   useEffect(
     () => () => {
       m.setCurbs(null);
-      setCurbView({ sides: [], picked: null, far: true, loading: false, horizon: "now" });
+      setCurbView({ sides: [], picked: null, far: true, loading: false, horizon: "now", horizonLabel: "" });
     },
     [m],
   );
@@ -164,7 +164,7 @@ function When({ hs, on }: { hs: HorizonAt[]; on: string }) {
             key={h.id}
             type="button"
             aria-pressed={h.id === on}
-            onClick={() => setHorizon(h.id)}
+            onClick={() => setHorizon(h.id, h.label)}
             aria-label={h.label}
             title={h.label}
             {...stylex.props(k.whenBtn, h.id === on && k.whenOn)}
