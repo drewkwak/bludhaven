@@ -74,6 +74,24 @@ export function openPage(path: string, replace = false): void {
   active.navigate({ href, replace }).catch(() => pageLoad(path, replace));
 }
 
+/** Pages fetched early in the last 30 s: the router keeps what it fetched for a short while, so a later intent refreshes it. */
+const fetched = new Set<string>();
+function early(router: LinkRouter, href: string | null): void {
+  if (!href || fetched.has(href)) return;
+  fetched.add(href);
+  setTimeout(() => fetched.delete(href), 30_000);
+  router.preloadRoute({ href }).catch(() => fetched.delete(href));
+}
+
+/**
+ * Fetches an app page's code and data before it is opened from code (openPage), the way a link's
+ * page is fetched while the pointer rests on it. Does nothing when the router can't open it in place.
+ */
+export function preloadPage(path: string): void {
+  if (!active) return;
+  early(active, routeHref(localHref(path), new URL(location.href), active, getLocale()));
+}
+
 /** Installs the click and intent listeners on the document; returns a function that removes them. */
 export function instantLinks(router: LinkRouter): () => void {
   active = router;
@@ -82,14 +100,7 @@ export function instantLinks(router: LinkRouter): () => void {
     const a = linkOf(t);
     return a ? routeHref(a.href, here(), router, getLocale()) : null;
   };
-  const fetched = new Set<string>();
-  const preload = (href: string | null) => {
-    if (!href || fetched.has(href)) return;
-    fetched.add(href);
-    // The router keeps what it fetched for a short while; forget it here too so a later hover refreshes it.
-    setTimeout(() => fetched.delete(href), 30_000);
-    router.preloadRoute({ href }).catch(() => fetched.delete(href));
-  };
+  const preload = (href: string | null) => early(router, href);
 
   let hover: ReturnType<typeof setTimeout> | undefined;
   const onOver = (e: Event) => {

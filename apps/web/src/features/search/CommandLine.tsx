@@ -40,7 +40,8 @@ const Examples = lazy(() => import("./Examples").then((m) => ({ default: m.Examp
 const BusinessSuggest = lazy(() => import("./BusinessList").then((m) => ({ default: m.BusinessSuggest })));
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
-import { openPage } from "../../lib/instantLinks";
+import { openPage, preloadPage } from "../../lib/instantLinks";
+import { bblForBin } from "../../lib/building";
 import { routeSearch, type AddressHit, type Decision } from "./route";
 import type { Pending } from "../../lib/pending";
 import { warmSearch } from "../../lib/warmSearch";
@@ -192,6 +193,19 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     }, 150);
     return () => { clearTimeout(t); ctl.abort(); };
   }, [q]);
+  // The suggestion Enter would open: its building page (code and data) is fetched while the list is
+  // read, so picking it opens a page already there instead of waiting on the lot lookup and the server.
+  useEffect(() => {
+    const h = hits[active];
+    if (!h || h.href || !boot.root.datasets.buildings) return;
+    const name = h.place?.name ?? h.label;
+    let gone = false;
+    const t = setTimeout(() => {
+      const lot = h.place?.bbl ? Promise.resolve(h.place.bbl) : h.bin ? bblForBin(boot, h.bin) : Promise.resolve(undefined);
+      lot.then((bbl) => { if (bbl && !gone) preloadPage(`/b/${bbl}?a=${encodeURIComponent(name)}#home-report`); }, () => {});
+    }, 250);
+    return () => { gone = true; clearTimeout(t); };
+  }, [hits, active]);
   // The examples list: open while the empty query has focus, until Escape or typing.
   const [focused, setFocused] = useState(false);
   const [exClosed, setExClosed] = useState(false);
