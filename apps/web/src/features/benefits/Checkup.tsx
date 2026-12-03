@@ -93,6 +93,7 @@ const HINT: Partial<Record<Fact, () => string>> = {
   medicaid: m.benefits_h_medicaid,
   careCost: m.benefits_h_careCost,
   rentKind: m.benefits_h_rentKind,
+  onLease: m.benefits_h_onLease,
 };
 
 const HOUSING: [Housing, () => string][] = [
@@ -108,6 +109,7 @@ const RENT_KIND: [RentKind, () => string][] = [
   ["controlled", m.benefits_rk_controlled],
   ["mitchellLama", m.benefits_rk_mitchellLama],
   ["market", m.benefits_rk_market],
+  ["unsure", m.benefits_rk_unsure],
 ];
 
 const REL_ADD: [Person["rel"], () => string][] = [
@@ -122,7 +124,7 @@ const YES_NO: [boolean, () => string][] = [
 ];
 
 /** Rows in "Your answers": the facts most rules read, in the order people think of them. */
-const ANSWER_ROWS: Fact[] = ["household", "income", "earned", "housing", "rentKind", "careCost", "pregnant", "disability", "medicaid"];
+const ANSWER_ROWS: Fact[] = ["household", "income", "earned", "housing", "rentKind", "onLease", "careCost", "pregnant", "disability", "medicaid"];
 
 const money = (n: number) =>
   new Intl.NumberFormat(intlLocale(), { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
@@ -155,6 +157,10 @@ function whyText(w: Why): string {
       return m.benefits_why_regulated();
     case "notRegulated":
       return m.benefits_why_not_regulated();
+    case "checkRent":
+      return m.benefits_why_check_rent();
+    case "notOnLease":
+      return m.benefits_why_not_on_lease();
     case "noone":
       return {
         child: m.benefits_why_noone_child,
@@ -191,6 +197,8 @@ function known(h: Household, f: Fact): string | undefined {
       return HOUSING.find(([k]) => k === h.housing)?.[1]();
     case "rentKind":
       return RENT_KIND.find(([k]) => k === h.rentKind)?.[1]();
+    case "onLease":
+      return h.onLease === undefined ? undefined : h.onLease ? m.benefits_yes() : m.benefits_no();
     case "careCost":
       return h.careCost === undefined ? undefined : h.careCost ? money(h.careCost) : m.benefits_none();
     case "pregnant":
