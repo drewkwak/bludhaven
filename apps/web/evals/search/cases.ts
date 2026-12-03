@@ -81,6 +81,11 @@ export const CASES: Case[] = [
   building("is 350 5th ave in a flood zone", "page|building", "compare"),
   building("flood map for 1 stuyvesant oval", "building|page"),
   building("how much sun does 1 stuyvesant oval get", "building"),
+  building("How much sun does 350 5th Ave get?", "building", "sunlight"),
+  building("how much light does 350 5th ave get", "building", "sunlight"),
+  building("how much sun does 350 5th ave get in winter", "building", "sunlight"),
+  building("how much sun does the Empire State Building get", "building", "sunlight"),
+  building("does Stuy Town get much sun", "building", "sunlight"),
   building("nearest subway to 350 5th ave", "building"),
   building("rats at 1 stuyvesant oval", "building"),
   building("noise complaints at 350 5th ave", "building"),
@@ -340,6 +345,10 @@ export const CASES: Case[] = [
   special("help paying my heating bill", "page", "benefits", undefined, "benefits"),
   special("benefits", "page", "benefits", undefined, "benefits"),
   // How restaurant grades work and what a violation code means: the grades guide, at the code's row.
+  // Giving to the site: the donate page. Giving things away is not this.
+  special("donate", "page", "donate"),
+  special("how do i donate to pier", "page", "donate"),
+  special("support this site", "page", "donate"),
   special("what does 02B mean", "page", "restaurant-grades"),
   special("what does 04L mean on a restaurant inspection", "page", "restaurant-grades"),
   special("violation 10F", "page", "restaurant-grades"),

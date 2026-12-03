@@ -3,7 +3,7 @@
 import { describe, expect, test } from "bun:test";
 import { DATASET_INDEX } from "@bludhaven/catalog";
 import { CASES } from "../evals/ask/cases";
-import { findDatasets, namedDatasets, NARROW_WORDS, wordsOf, type AskCatalog, type AskDataset } from "../src/ask/catalog";
+import { findDatasets, namedDatasets, namesOwnWord, NARROW_WORDS, RENT_WORDS, wordsOf, type AskCatalog, type AskDataset } from "../src/ask/catalog";
 import { looksJoined, shortlist } from "../src/ask/decide";
 
 const catalog = (narrow: boolean): AskCatalog => {
@@ -85,4 +85,12 @@ test("bare hits among a long category list name nothing (QA-188)", () => {
 test("smoke shops reach business licenses, not cannabis (QA-166)", () => {
   expect(findDatasets(withWords, "smoke shops in Bed-Stuy", 1).map((d) => d.id)).toEqual(["dcwp"]);
   expect(listed(withWords, "vape shops in astoria")).toContain("dcwp");
+});
+
+test("\"how much\" alone never names rent: a question about sun gets no rent suggestion", () => {
+  const rent = { words: RENT_WORDS } as AskDataset;
+  for (const q of ["How much sun does 350 5th Ave get?", "how much noise is there in Astoria", "how much light does Stuy Town get"])
+    expect([q, namesOwnWord(rent, q)]).toEqual([q, false]);
+  for (const q of ["how much is rent in Astoria", "how much is a 2 bedroom in Bushwick", "what does an apartment cost in Harlem", "is Astoria expensive"])
+    expect([q, namesOwnWord(rent, q)]).toEqual([q, true]);
 });

@@ -6,6 +6,8 @@ import { describe, expect, test } from "bun:test";
 import type { Query } from "@bludhaven/schema";
 import { answerFits, questionShaped, timeAsked } from "../src/lib/askFit";
 import { describeHref, describeQuery, offered, overTimeOf, viewWords } from "../src/lib/askFits";
+import { subwayHref, sunHref, thenHref } from "../src/lib/askLocal";
+import { lotSection } from "../src/lib/lotSection";
 import { gradeFit } from "../evals/ask/fits";
 import { FIT_P, pickFit, type RunAI } from "../src/ask/decide";
 
@@ -93,6 +95,20 @@ describe("descriptions", () => {
     expect(describeQuery(hvi)).toMatch(/^Ranks neighborhoods by .*Heat Vulnerability Index/);
     expect(describeHref("/?layers=asp,boro&focus=nta:MN0603")).toMatch(/alternate side parking/);
     expect(describeHref("/benefits")).toMatch(/benefits/);
+  });
+
+  test("a building page opened at a section says that section and the address asked", () => {
+    expect(describeHref(sunHref("1008350041", "350 5th Ave"))).toMatch(/sunlight.*at 350 5th Ave$/i);
+    expect(describeHref(thenHref("1008350041"))).toMatch(/aerial/);
+    expect(describeHref(subwayHref("1008350041"))).toMatch(/subway/);
+    expect(describeHref("/b/1008350041")).toMatch(/report/);
+    expect(describeHref("/compare?e=x&n=350+5th+Ave&at=flood")).toMatch(/flood.*at 350 5th Ave$/);
+    expect(describeHref("/compare?e=x&n=350+5th+Ave%7C1+Stuyvesant+Oval")).toMatch(/at 350 5th Ave and 1 Stuyvesant Oval$/);
+  });
+
+  test("every section a building question opens is described", () => {
+    for (const q of ["who owns it", "was it sold", "is it rent stabilized", "internet providers", "violations", "the building next door", "what did it look like in 1924"])
+      expect(describeHref(`/b/1008350041#${lotSection(q)}`)).not.toMatch(/report: its problems/);
     expect(viewWords({ layers: ["311x", "boro"], cat: "heat-hot-water", rank: "top" }, undefined)).toMatch(
       /^Ranks neighborhoods by .*heat hot water/,
     );

@@ -8,6 +8,7 @@ import { layout as size } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import type { PoolStatus } from "../../lib/pool";
+import { DONATE_PATH } from "../money/config";
 import { intlLocale, localHref } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
 
@@ -45,7 +46,7 @@ export function PoolMeter({ pool }: { pool: PoolStatus }) {
         <span {...stylex.props(s.fill)} style={{ transform: `scaleX(${share})` }} />
       </span>
       <span {...stylex.props(s.count)}>{m.tpl_ask_pool_left({ count: pool.pool, n: n(pool.pool) })}</span>
-      {pool.support ? <a href={localHref(pool.support)} target="_blank" rel="noopener" {...stylex.props(s.chip)}>{m.tpl_ask_chip_in()}</a> : null}
+      {pool.support ? <a href={localHref(DONATE_PATH)} {...stylex.props(s.chip)}>{m.tpl_ask_chip_in()}</a> : null}
     </div>
   );
 }
@@ -59,7 +60,7 @@ function AllOut({ pool }: { pool: PoolStatus }) {
       <p {...stylex.props(s.outP)}>{m.tpl_ask_all_out_p()}</p>
       {pool.support ? (
         <>
-          <a href={localHref(pool.support)} target="_blank" rel="noopener" {...stylex.props(s.offer)}>
+          <a href={localHref(DONATE_PATH)} {...stylex.props(s.offer)}>
             <span>{m.tpl_ask_chip_in_usd({ usd: usd(x.usd) })}</span>
             <span {...stylex.props(s.offerOf)}>{m.tpl_ask_chip_in_buys({ n: about(x.questions) })}</span>
             <span aria-hidden="true" {...stylex.props(s.offerGo)}>→</span>

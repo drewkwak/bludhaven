@@ -53,7 +53,7 @@ import { browserPosition } from "../../lib/helpAsk";
 import { addRecent, useRecent } from "../../lib/recent";
 import { useMoney } from "../money/useMoney";
 import { useAskFlags } from "../ask/useAskFlags";
-import { donateTitle } from "../money/config";
+import { DONATE_PATH, donateTitle } from "../money/config";
 import { m } from "../../paraglide/messages.js";
 
 import { FILL_EVENT, NOTE_EVENT, NOTE_INLINE } from "../../lib/searchNote";
@@ -420,9 +420,9 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run, places]);
   const refreshed = latestRefresh(boot.root.datasets);
-  // Donations (ADR 0030): one short link in the header, visible on every view once ASK_SUPPORT_URL is set.
-  const chipIn = useMoney().chipIn;
-  const chip = chipIn ? <a href={localHref(chipIn)} target="_blank" rel="noopener" title={donateTitle()} aria-label={donateTitle()} {...stylex.props(s.chip)}>{m.money_donate()}<span aria-hidden="true">&nbsp;↗</span></a> : null;
+  // Donations (ADR 0030): one short link in the header to the donate page, once donations are set up.
+  const donate = useMoney().donate;
+  const chip = donate ? <a href={localHref(DONATE_PATH)} title={donateTitle()} {...stylex.props(s.chip)}>{m.money_donate()}</a> : null;
   return (
     <header {...stylex.props(s.cmd)}>
       <div {...stylex.props(s.brand)}>

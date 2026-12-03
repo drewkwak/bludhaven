@@ -84,9 +84,11 @@ test("sunlight and new-building questions about a building open its Sunlight sec
     "is this apartment sunny",
     "does 1 Stuyvesant Oval get natural light",
     "is 1 stuyvesant oval dark",
+    "how much light does 350 5th Ave get",
+    "does Stuy Town get enough light",
   ])
     expect([q, sunQuestion(q)]).toEqual([q, true]);
-  for (const q of ["who owns 350 5th Ave", "rats in Sunset Park", "is 1 Stuyvesant Oval a good building"])
+  for (const q of ["who owns 350 5th Ave", "rats in Sunset Park", "is 1 Stuyvesant Oval a good building", "light pollution near 350 5th Ave", "is there a street light out on my block"])
     expect([q, sunQuestion(q)]).toEqual([q, false]);
   for (const q of [
     "is anything being built near 350 5th Ave?",
