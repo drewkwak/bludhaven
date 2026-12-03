@@ -13,7 +13,7 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { answered, answerYesNo, readAge, readAmount, type YesNoFact } from "../../lib/benefits/answer";
 import { nextQuestion, screen, type Screened } from "../../lib/benefits/engine";
 import type { Fact, Household, Housing, Person, RentKind } from "../../lib/benefits/facts";
-import { APPLY } from "../../lib/benefits/links";
+import { applyLink } from "../../lib/benefits/links";
 import type { ProgramId, Why } from "../../lib/benefits/rules";
 import { intlLocale, localHref } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
@@ -429,7 +429,7 @@ function Group({ label, tone, rows, onAsk, folded = false }: {
 
 function Row({ r, onAsk }: { r: Screened; onAsk: (f: Fact) => void }) {
   const p = P[r.program.id];
-  const apply = APPLY[r.program.id];
+  const apply = applyLink(r.program.id);
   const need = r.chance === "maybe" ? r.needs[0] : undefined;
   const status = r.program.status === "open" ? m.benefits_any_status() : m.benefits_depends_short();
   return (

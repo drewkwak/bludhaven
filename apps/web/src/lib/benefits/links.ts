@@ -2,8 +2,17 @@
 // documents list and the application link. Only pages seen on access.nyc.gov (Dec 2026) are listed;
 // a program without one shows no link rather than a guessed address.
 import type { ProgramId } from "./rules";
+import { getLocale, type Locale } from "../i18n";
 
 const ACCESS = "https://access.nyc.gov/programs/";
+
+/**
+ * A program's ACCESS NYC page in the page's language. ACCESS NYC keeps each language's copy under its
+ * prefix (/es/programs/…), so a language it publishes gets its own pages; one it doesn't stays English.
+ */
+const ACCESS_PREFIX: Record<Locale, string> = { en: "", es: "es/" };
+export const applyLink = (id: ProgramId, l: Locale = getLocale()): string | undefined =>
+  APPLY[id]?.replace("https://access.nyc.gov/", `https://access.nyc.gov/${ACCESS_PREFIX[l]}`);
 
 export const APPLY: Partial<Record<ProgramId, string>> = {
   snap: `${ACCESS}supplemental-nutrition-assistance-program-snap/`,
