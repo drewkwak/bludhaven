@@ -60,7 +60,8 @@ import { areaName, bodyData, boroughOf, layoutOf, localAnswer, modelFollowups, n
 import { recordStep } from "../../lib/casefile";
 import { measuresOf, profileQuery } from "../../lib/profileRef";
 import { useRouter } from "@tanstack/react-router";
-import { isLeaving, pageLoad } from "../../lib/pageLoad";
+import { isLeaving } from "../../lib/pageLoad";
+import { openPage } from "../../lib/instantLinks";
 import { withSimple } from "../../lib/viewState";
 
 // The profile loads only when asked for (ADR 0015, "Profile").
@@ -633,8 +634,10 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     };
     // Only when building pages are published, so the page never says "not built yet".
     if (!boot.root.datasets.buildings || !("/b/$bbl" in routes)) return toTract();
+    // "Searching…" stays up while the lot is looked up and its page opens in place.
+    sent.hold();
     // The address as picked goes along: the page names the building by it when the lot is listed under another.
-    const open = (bbl: string | undefined) => (bbl ? pageLoad(`/b/${bbl}?a=${encodeURIComponent(p.name)}#home-report`, handing.current) : toTract());
+    const open = (bbl: string | undefined) => (bbl ? openPage(`/b/${bbl}?a=${encodeURIComponent(p.name)}#home-report`, handing.current) : toTract());
     if (p.bbl) return open(p.bbl);
     // Returned, so a handed-over search keeps "Searching…" up until the building page is on its way.
     if (p.bin) return bblForBin(boot, p.bin).then(open, toTract);
@@ -872,7 +875,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         const { viewOfQuery } = await qv;
         if (signal.aborted) return;
         navUrl({ ...viewOfQuery(r.query, boot.root.datasets), query: r.query, q }, { push: false, fresh: true });
-      } else pageLoad(keepSimple ? withSimple(r.href) : r.href, handed0);
+      } else { sent.hold(); openPage(keepSimple ? withSimple(r.href) : r.href, handed0); }
     }
   }, [navUrl, search, building, here, askModel, routes, addressFallback, boot, places, askFlags]);
   useEffect(() => {
@@ -1121,6 +1124,12 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     setTrail(trail.slice(0, i));
     nav(it.search, { push: true, fresh: true });
   }, [trail, nav]);
+  // The follow-up box's code is fetched as soon as there is a question, not when its answer arrives,
+  // so the box is there with the answer instead of a few seconds after it on a slow phone.
+  const wantsFollow = !!search.q || !!ask;
+  useEffect(() => {
+    if (wantsFollow) void import("../ask/FollowUp");
+  }, [wantsFollow]);
   const followBox = search.q && (!ask || ask.status === "done" || ask.status === "error")
     ? <Suspense fallback={null}><FollowUpBox about={about} reply={reply} onAsk={(x) => { void followUp(x); }} onOffer={(x) => { setReply(undefined); dispatchEvent(new CustomEvent(RUN_EVENT, { detail: x })); }} /></Suspense> : null;
   const shut = false;
