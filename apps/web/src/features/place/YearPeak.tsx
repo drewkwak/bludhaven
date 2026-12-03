@@ -79,7 +79,8 @@ export function YearPeak({
       scale: railScale(years.map((x) => x.n)),
     };
   }, [dataset, cat, boro]).data;
-  const what = d ? lowerName(`${d.label ? `${d.label} ` : ""}${d.name}`) : "";
+  // A category leads and the set's own "by type" goes: "noise 311 service requests", not "noise 311 service requests by type".
+  const what = d ? lowerName(d.label ? `${d.label} ${d.name.replace(/\s+by\s+[\p{L}\s]+$/u, "")}` : d.name) : "";
   const place = where === "Bronx" ? msg.pl2_the_bronx() : where;
   const go = (year: number) =>
     nav(
