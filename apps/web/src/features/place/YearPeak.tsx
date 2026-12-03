@@ -3,9 +3,11 @@
 // newest first, the peak strong. A row maps the dataset for that year.
 import * as stylex from "@stylexjs/stylex";
 import { count, type LayerId } from "@bludhaven/schema";
+import { LAYER_INFO } from "@bludhaven/catalog";
 import type { Boot } from "../../lib/boot";
-import { loadManifest, useAsync } from "../../lib/data";
-import { fullMonth, fullYears, measureKey, type Boro, type MonthlyFile } from "../../lib/monthly";
+import { loadCube, loadIds, loadManifest, useAsync } from "../../lib/data";
+import { lastFullYear } from "../../lib/nightNoise";
+import { cubeYears, fullMonth, fullYears, measureKey, type Boro, type MonthlyFile } from "../../lib/monthly";
 import { pubJson } from "../../lib/pub";
 import { railScale } from "../../lib/rail";
 import type { Nav } from "../shell/Workspace";
@@ -16,6 +18,38 @@ import { m as msg } from "../../paraglide/messages.js";
 const SHOWN = 10;
 const COLS = "minmax(0,1fr) 112px";
 const pc = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(Math.round(v))}%`;
+
+type Years = { years: { year: number; n: number }[]; name: string; label: string };
+
+/** Full calendar years from the monthly set, for the datasets it carries. */
+async function fromMonthly(boot: Boot, dataset: string, cat: string | undefined, boro: Boro | undefined): Promise<Years | null> {
+  const m = await loadManifest(boot.root, boot.datasets, "monthly");
+  if (!m?.files?.ds) return null;
+  const f = await pubJson<MonthlyFile>(`${m.files.ds}${dataset}.json`).catch(() => null);
+  const key = f && measureKey(f, cat, true);
+  const meas = key ? f.measures[key] : undefined;
+  const series = meas && (boro ? meas.borough?.[boro] : meas.city);
+  if (!f || !meas || !series) return null;
+  return { years: fullYears(f.months, series, fullMonth(f.last_full, f.watermark)), name: f.name, label: key === f.primary ? "" : meas.label };
+}
+
+/**
+ * Datasets published by year only (311 requests by type) have no monthly file: their neighborhood
+ * count cube, summed over the city or the borough's neighborhoods, gives the same years. A year
+ * still filling in is left out.
+ */
+async function fromCube(boot: Boot, dataset: string, cat: string | undefined, boro: Boro | undefined): Promise<Years | null> {
+  const m = await loadManifest(boot.root, boot.datasets, dataset);
+  const e = m?.cubes[`${dataset}.nta.2020${cat ? `.${cat}` : ""}`];
+  const path = e && e.unit === "count" ? (e.series.nominal ?? Object.values(e.series)[0]) : undefined;
+  if (!e || !path) return null;
+  const [ids, c] = await Promise.all([loadIds(e.ids), loadCube(path)]);
+  const last = lastFullYear(c.years.map((y) => y.year), e.periods);
+  if (last == null) return null;
+  const years = cubeYears(c, ids, last, e.scale ?? 1, boro);
+  const info = (LAYER_INFO as Record<string, { name: string } | undefined>)[dataset];
+  return { years, name: info?.name ?? dataset, label: cat ? ((m?.headline as { categories?: { key: string; label: string }[] } | undefined)?.categories?.find((x) => x.key === cat)?.label ?? cat) : "" };
+}
 
 export function YearPeak({
   dataset,
@@ -33,21 +67,15 @@ export function YearPeak({
   nav: Nav;
 }) {
   const d = useAsync(async () => {
-    const m = await loadManifest(boot.root, boot.datasets, "monthly");
-    if (!m?.files?.ds) return null;
-    const f = await pubJson<MonthlyFile>(`${m.files.ds}${dataset}.json`).catch(() => null);
-    const key = f && measureKey(f, cat, true);
-    const meas = key ? f.measures[key] : undefined;
-    const series = meas && (boro ? meas.borough?.[boro] : meas.city);
-    if (!f || !meas || !series) return null;
-    const years = fullYears(f.months, series, fullMonth(f.last_full, f.watermark));
-    if (!years.length) return null;
+    const got = (await fromMonthly(boot, dataset, cat, boro)) ?? (await fromCube(boot, dataset, cat, boro));
+    if (!got?.years.length) return null;
+    const { years, name, label } = got;
     const peak = years.reduce((a, b) => (b.n > a.n ? b : a));
     return {
       years,
       peak,
-      name: f.name,
-      label: key === f.primary ? "" : meas.label,
+      name,
+      label,
       scale: railScale(years.map((x) => x.n)),
     };
   }, [dataset, cat, boro]).data;
