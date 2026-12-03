@@ -42,7 +42,7 @@ test("the first lotstatus build's shed count would have been stopped; the fixed 
 
 test("a lotfacts build with every stormwater scenario missing is stopped", () => {
   const bad = outOfRange(
-    { lots: 857000, stations: 423, fema_1pct: 60000, storm_any: 0, storm_missing: 4, sandy: 60000, sandy_part: 100 },
+    { lots: 857000, stations: 480, stray_entrances: 2, fema_1pct: 60000, storm_any: 0, storm_missing: 4, sandy: 60000, sandy_part: 100 },
     LOTFACT_EXPECT,
   );
   expect(bad.map((s) => s.split(":")[0])).toEqual(["storm_any", "storm_missing"]);
