@@ -134,11 +134,12 @@ export function QueryPanel({ query, q, boot, places, nav, ask, focus }: { query:
   else if (query.op === "rank" && ds?.dataset === "landlords") el = <LandlordRank key={ds.cat} measure={ds.cat ?? "hpdviol"} boot={boot} ask={ask} />;
   else if (query.op === "rank" && ds?.dataset === "environment") el = <EnvironmentRank key={ds.cat} cat={ds.cat ?? "pm25"} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "rank" && ds?.dataset === "intersections") el = <IntersectionRank key={`${ds.cat}:${query.entities.map((e) => `${e.kind}:${e.id}`).join()}`} by={ds.cat === "cyc" || ds.cat === "ped" ? ds.cat : "severity"} q={q} at={placeAsked(query.entities, q, places)} boot={boot} places={places} nav={nav} ask={ask} />;
-  else if (query.op === "rank" && ds?.dataset === "311x" && ds.cat?.startsWith("days_open")) el = <Response311 key={ds.cat} cat={ds.cat.split(".")[1]} boot={boot} places={places} nav={nav} ask={ask} />;
-  else if (ds?.dataset === "precincts" && (ds.cat === "hate" || ds.cat?.startsWith("hate."))) el = <HateCrimes key={`${ds.cat}:${query.entities.map((e) => `${e.kind}:${e.id}`).join()}`} bias={ds.cat.split(".")[1]} at={query.entities} boot={boot} places={places} ask={ask} />;
+  else if (query.op === "rank" && ds?.dataset === "311x" && ds.cat?.startsWith("days_open")) el = <Response311 key={ds.cat} cat={ds.cat.slice("days_open-".length) || undefined} boot={boot} places={places} nav={nav} ask={ask} />;
+  else if (ds?.dataset === "precincts" && (ds.cat === "hate" || ds.cat?.startsWith("hate_"))) el = <HateCrimes key={`${ds.cat}:${query.entities.map((e) => `${e.kind}:${e.id}`).join()}`} bias={ds.cat.slice(5) || undefined} at={query.entities} boot={boot} places={places} ask={ask} />;
   else if (query.op === "rank" && ds?.dataset === "precincts") {
-    const [measure, cat] = (ds.cat ?? "complaints").split(".");
-    el = <PrecinctRank key={ds.cat} measure={measure!} cat={cat} q={q} boot={boot} ask={ask} />;
+    // "complaints-f": the measure and its law category (F, M, V), as the set keys it.
+    const [measure, cat] = (ds.cat ?? "complaints").split("-");
+    el = <PrecinctRank key={ds.cat} measure={measure!} cat={cat?.toUpperCase()} q={q} boot={boot} ask={ask} />;
   }
   // Any other rank of one count per resident ("illegal parking hotspots", "most ambulance calls"): places by rate, what their records are made of.
   else if (query.op === "rank" && ds && query.measures.length === 1 && query.norm.kind === "per" && query.norm.denominator === "residents" && query.entities.every((e) => e.kind === "city")) el = <CategoryRank key={`${ds.dataset}.${ds.cat}:${q}`} dataset={ds.dataset} cat={ds.cat} q={q} boot={boot} places={places} nav={nav} ask={ask} />;

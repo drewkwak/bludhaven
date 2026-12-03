@@ -7,6 +7,7 @@ import {
   hateQuery,
   hateYears,
   keysOf,
+  motiveLabel,
   precinctsOf,
   rankHate,
 } from "../src/lib/hate";
@@ -48,7 +49,7 @@ describe("hate searches", () => {
     expect(biasAsked("hate crimes in queens")).toBeUndefined();
   });
   test("the query names the motive and the place", () => {
-    expect(hateQuery("asian hate crimes")?.measures).toEqual([{ dataset: "precincts", cat: "hate.asian" }]);
+    expect(hateQuery("asian hate crimes")?.measures).toEqual([{ dataset: "precincts", cat: "hate_asian" }]);
     expect(hateQuery("hate crimes", [{ kind: "borough", id: "36081" }])?.entities).toEqual([
       { kind: "borough", id: "36081" },
     ]);
@@ -79,4 +80,18 @@ describe("hate counts", () => {
   test("a place's precincts by how many of its tracts each holds", () => {
     expect(precinctsOf(set, ["36081000200", "36061000100", "36081000200"])).toEqual(["109", "5"]);
   });
+});
+
+test("a motive's query reads back from its own URL", async () => {
+  const { parseQuery, serializeQuery } = await import("@bludhaven/schema");
+  for (const q of ["anti-Asian hate crimes", "antisemitic incidents", "hate crimes"]) {
+    const query = hateQuery(q)!;
+    expect(parseQuery(serializeQuery(query) as Record<string, unknown>)?.measures).toEqual(query.measures);
+  }
+});
+
+test("NYPD's motive names read as a list label", () => {
+  expect(motiveLabel("Anti-Lgbt (Mixed Group)")).toBe("Anti-LGBT (mixed group)");
+  expect(motiveLabel("60 Yrs And Older")).toBe("60 years and older");
+  expect(motiveLabel("Anti-Asian")).toBe("Anti-Asian");
 });

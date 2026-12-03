@@ -122,6 +122,7 @@ export function buildingNamed(
   text: string,
   index: NameIndex,
   neighborhoods: readonly string[],
+  fuzzy = true,
 ): NamedBuilding | undefined {
   const t = text.trim().replace(/[?.!]+$/, "");
   if (!t || t.split(/\s+/).length > 6) return undefined;
@@ -143,7 +144,7 @@ export function buildingNamed(
   if (!key || neighborhoods.some(slipped)) return undefined;
   const spelled = SHORT.reduce((s, [re, w]) => s.replace(re, w), key);
   // The start of a neighborhood's name ("Upper West", "Bedford") is that neighborhood on its way, never a building's.
-  const leading = !neighborhoods.some((n) => normName(n).startsWith(key));
+  const leading = fuzzy && !neighborhoods.some((n) => normName(n).startsWith(key));
   for (const q of new Set([key, spelled])) {
     const hit = lookUp(q, index, leading);
     if (hit) return hit;
@@ -175,7 +176,7 @@ export function buildingNamed(
   }
   // A slip in a word ("Empire State Bulding", "Barclay Center", "Queensbrige Houses"): the one building
   // whose name is the same words, each within a letter or two, with one word right (round 2, Nov 30).
-  for (const q of new Set([key, spelled])) {
+  for (const q of fuzzy ? new Set([key, spelled]) : []) {
     const hit = nearName(q, index, leading);
     if (hit) return hit;
   }
@@ -276,6 +277,59 @@ async function homesLot(hit: NamedBuilding, boot: Boot): Promise<string | undefi
   const keys = [...new Set(lots.map(blockOf))];
   const files = await Promise.all(keys.map((k) => pubJson<BlockFile>(`${prefix}${k}.json`).catch(() => null)));
   return mostHomes(lots, new Map(keys.map((k, i) => [k, files[i] ?? null])), hit.bbl, !!hit.housing);
+}
+
+/** Words a building's name never starts or ends with in a question: "what did", "look like in". */
+const EDGE =
+  /^(A|AN|AND|ARE|AT|BE|BY|CAN|DID|DO|DOES|FOR|FROM|HAS|HAVE|HOW|IN|IS|IT|ITS|LIKE|LOOK|NEAR|OF|ON|OR|SHOW|THAT|THIS|TO|WAS|WERE|WHAT|WHEN|WHERE|WHICH|WHO|WHY|WITH|ME|MY|OUR|ANY|ALL|ABOUT|AROUND|OUTSIDE|NEXT|CLOSE)$/;
+/** Before a name, the words that make a question about the area around it, not the building ("rent near Barclays Center"). */
+const AROUND = /\b(?:near|around|by|outside|close to|next to|nearby|walking distance (?:of|from|to)|blocks? from|from)\s+(?:the\s+)?$/i;
+
+/**
+ * A building named inside a question ("what did the Empire State Building look like in 1924", "Barclays
+ * Center violations"): the longest run of the typed words that names one, the way a bare name is read
+ * but with no slip allowed (a question's other words are never read as a misspelt name), and `rest`, the
+ * question's other words. Never a name after "near" or "around": that asks about the area around it.
+ */
+export function buildingIn(
+  text: string,
+  index: NameIndex,
+  neighborhoods: readonly string[],
+): (NamedBuilding & { rest: string }) | undefined {
+  const words = text.replace(/[?!.,;:]+/g, " ").trim().split(/\s+/).filter(Boolean);
+  if (words.length < 2) return undefined;
+  const around = new Set<number>();
+  for (let len = Math.min(6, words.length - 1); len >= 1; len--) {
+    for (let i = 0; i + len <= words.length; i++) {
+      const span = words.slice(i, i + len);
+      const first = normName(span[0]!),
+        last = normName(span.at(-1)!);
+      // "The" may lead a name ("the Empire State Building"); no other question word may start or end one.
+      if (!first || EDGE.test(first) || EDGE.test(last) || /^\d+$/.test(last)) continue;
+      // One word is a name only as typed with a capital ("Barclays", "Chrysler"), never "rats".
+      if (len === 1 && (!/^[A-Z]/.test(span[0]!) || span[0]!.length < 5)) continue;
+      if (span.some((_, k) => around.has(i + k))) continue;
+      const before = words.slice(0, i).join(" ");
+      const hit = buildingNamed(span.join(" "), index, neighborhoods, false);
+      // A name after "near" or "around" is the area's, and so is every word of it.
+      if (hit && AROUND.test(`${before} `)) {
+        for (let k = 0; k < len; k++) around.add(i + k);
+        continue;
+      }
+      if (hit) return { ...hit, rest: [...words.slice(0, i), ...words.slice(i + len)].join(" ") };
+    }
+  }
+  return undefined;
+}
+
+/** The building a question names inside it (`buildingIn`), with the lot its page opens. */
+export async function buildingInText(text: string, boot: Boot, places: Places) {
+  const index = await loadNames(boot).catch(() => undefined);
+  const hit = index ? buildingIn(text, index, ownNames(places)) : undefined;
+  if (!hit) return undefined;
+  if (!hit.housing && !hit.lots?.length) return hit;
+  const bbl = await homesLot(hit, boot).catch(() => undefined);
+  return { ...hit, bbl: bbl ?? hit.bbl };
 }
 
 /** Whether the text names a building, read from the names index alone (no lots fetched): for the list as it is typed. */

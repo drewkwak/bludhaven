@@ -13,7 +13,7 @@ import { railScale } from "../../lib/rail";
 import { loadAcs } from "../../lib/rates";
 import { useAnswerMap } from "../../lib/answerPaint";
 import { precinctName, type PrecinctSet } from "../../lib/precincts";
-import { byMotive, cityByYear, hateYears, keysOf, precinctsOf, rankHate } from "../../lib/hate";
+import { byMotive, cityByYear, hateYears, keysOf, motiveLabel, precinctsOf, rankHate } from "../../lib/hate";
 import { Answer, num, Rail, s } from "./Answer";
 import { m as msg } from "../../paraglide/messages.js";
 
@@ -64,13 +64,15 @@ export function HateCrimes({
     const residents = (g: string) => acsValue(acs, acs.tract[g], "population").e;
     const rows = rankHate(set, residents, keys, recent);
     // The place asked about: its precincts, whatever their count.
-    const mine = at.length ? precinctsOf(set, tractsOf(at, set, places)) : [];
-    const local = mine.length ? rankHate(set, residents, keys, recent, 0).filter((r) => mine.includes(r.id)) : [];
+    const near = at.length ? precinctsOf(set, tractsOf(at, set, places)) : [];
+    const local = near.length ? rankHate(set, residents, keys, recent, 0).filter((r) => near.includes(r.id)) : [];
+    // Most first, as the city's list is; a precinct with none is last.
+    const mine = [...local.map((r) => r.id), ...near.filter((id) => !local.some((r) => r.id === id))];
     const motives = bias
       ? []
       : byMotive(set, last)
           .slice(0, 8)
-          .map((x) => ({ ...x, label: labels[x.key] ?? x.key }));
+          .map((x) => ({ ...x, label: motiveLabel(labels[x.key] ?? x.key) }));
     const peak = city.reduce((a, b) => (b.n > a.n ? b : a), city[0]!);
     // The map: each tract in its precinct's count over the recent years.
     const n = new Map(rankHate(set, residents, keys, recent, 1).map((r) => [r.id, r.n]));

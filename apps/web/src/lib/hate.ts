@@ -47,6 +47,15 @@ export const BIAS: readonly { id: string; re: RegExp; keys: readonly string[] }[
 export const HATE_RE =
   /\b(hate[ -]?(crimes?|incidents?|attacks?|violence|cases?|motivated)|bias(ed)?[ -](crimes?|incidents?|attacks?|motivated)|anti-?[a-z]+ (hate|attacks?|crimes?|incidents?|violence|assaults?)|antisemit\w*|anti-?semit\w*|(cr[ií]menes|delitos|ataques|incidentes) de odio|(attacks?|crimes?|violence|incidents?|assaults?) (against|on) (asians?|asian americans|jews|jewish people|black people|muslims|arabs|latinos|hispanics|gay people|lgbtq? people|trans people))\b/i;
 
+/** NYPD's motive as it reads in a list: "Anti-Lgbt (Mixed Group)" is "Anti-LGBT (mixed group)", "60 Yrs And Older" "60 years and older". */
+export function motiveLabel(raw: string): string {
+  return raw
+    .replace(/\b(Lgbt\w*)\b/gi, (w) => w.toUpperCase())
+    .replace(/\bYrs\b/gi, "years")
+    .replace(/(?<=\S) ([A-Z][a-z]+)/g, (_, w: string) => ` ${w.toLowerCase()}`)
+    .replace(/\(([A-Z])/g, (_, c: string) => `(${c.toLowerCase()}`);
+}
+
 /** Whether a search asks about hate crimes. */
 export const hateAsked = (q: string) => HATE_RE.test(q);
 
@@ -64,7 +73,7 @@ export function hateQuery(q: string, entities: EntityRef[] = []): Query | undefi
     entities,
     time: { kind: "latest" },
     norm: { kind: "per", denominator: "residents" },
-    measures: [{ dataset: "precincts", cat: bias ? `hate.${bias}` : "hate" }],
+    measures: [{ dataset: "precincts", cat: bias ? `hate_${bias}` : "hate" }],
   };
 }
 
