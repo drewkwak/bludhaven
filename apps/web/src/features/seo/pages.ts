@@ -5,6 +5,7 @@ import { count, pct, usd } from "@bludhaven/schema/format";
 import { BUILDING_LANES, formatBbl, laneSum, monthIndex, monthOf } from "@bludhaven/schema/building";
 import { buildingClass, prettyAddress, prettyOwner, rentChange } from "../dossier/format";
 import type { BuildingView, PlaceView, RentSeries } from "../dossier/types";
+import { lotName } from "../dossier/meta";
 import { graph, type PageSeo, type Site } from "./head";
 
 const START = monthIndex(2010, 1);
@@ -65,8 +66,9 @@ function lastRecordMonth(v: BuildingView) {
 export function buildingSeo(site: Site | undefined, v: BuildingView): PageSeo {
   const { lot, place } = v;
   const addr = prettyAddress(lot.a);
-  // An official landmark by its name (QA-206); the address stays in the description.
-  const name = v.status?.landmark?.landmark?.trim() || (addr ?? `Tax lot ${formatBbl(v.bbl)}`);
+  // The name the page's heading uses (an official landmark, QA-206, or a complex such as Lefrak City);
+  // the address stays in the description.
+  const name = lotName(v.status) || (addr ?? `Tax lot ${formatBbl(v.bbl)}`);
   const where = [place.ntaName, place.borough].filter(Boolean).join(", ");
   const title = `${name}, ${place.borough}${lot.z ? ` NY ${lot.z}` : ""}`;
   const kind = buildingClass(lot.c);

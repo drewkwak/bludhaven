@@ -98,7 +98,7 @@ export function outcomeOf(a: AskAnswer, why?: string): { outcome: QuestionOutcom
   if (a.refusal) return { outcome: "refused", reason: a.refusal };
   if (why && ["empty", "month", "day", "session", "ip"].includes(why)) return { outcome: "capped", reason: why };
   if (why === "down" || why === "off") return { outcome: "error", reason: why };
-  if (a.report || Object.keys(a.search).length) return { outcome: "answered", reason: "" };
+  if (a.report || a.fit !== undefined || Object.keys(a.search).length) return { outcome: "answered", reason: "" };
   return { outcome: "unanswered", reason: why ?? "no_match" };
 }
 

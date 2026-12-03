@@ -36,9 +36,10 @@ export function contentSecurityPolicy(nonce: string, https: boolean): string {
     "base-uri 'none'",
     "form-action 'self'",
     "frame-ancestors 'none'",
-    // DOM XSS sinks take only Trusted Types; the default policy is lib/trusted-types.ts.
+    // DOM XSS sinks take only Trusted Types; the default policy is lib/trusted-types.ts. No
+    // `trusted-types <names>` allowlist: any such directive makes Apple's link previews
+    // (iMessage, Messages on the Mac) fail outright, so a shared link showed only the bare domain.
     "require-trusted-types-for 'script'",
-    "trusted-types default",
     ...(https ? ["upgrade-insecure-requests"] : []),
   ].join("; ");
 }
@@ -47,7 +48,7 @@ export function contentSecurityPolicy(nonce: string, https: boolean): string {
 export function applySecurityHeaders(h: Headers, { https, nonce }: { https: boolean; nonce?: string }): void {
   h.set("x-content-type-options", "nosniff");
   h.set("referrer-policy", "strict-origin-when-cross-origin");
-  // Geolocation is the only powerful feature the app uses ("Near me").
+  // Geolocation is the only powerful feature the app uses (Near me on the map and in lists, My area in the header).
   h.set("permissions-policy", "geolocation=(self), camera=(), microphone=(), payment=(), usb=(), interest-cohort=(), browsing-topics=()");
   if (https) h.set("strict-transport-security", "max-age=63072000; includeSubDomains");
   // A response that brings its own policy (the ops report) keeps it.
@@ -56,4 +57,7 @@ export function applySecurityHeaders(h: Headers, { https, nonce }: { https: bool
     h.set("cross-origin-opener-policy", "same-origin");
     h.set("x-frame-options", "DENY");
   }
+  // A page names this build's hashed files, which a deploy replaces: the browser must recheck a page
+  // before reusing it, or a reload after a deploy can land on a copy that points at files now gone.
+  if (nonce && !h.has("cache-control")) h.set("cache-control", "no-cache");
 }

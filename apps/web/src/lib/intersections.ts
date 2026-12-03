@@ -20,12 +20,13 @@ const BORO: Record<string, string> = { manhattan: "MANHATTAN", brooklyn: "BROOKL
 /** The borough a question names, as the collisions data spells it. */
 export const boroughIn = (q: string) => Object.entries(BORO).find(([k]) => new RegExp(`\\b${k}\\b`, "i").test(q))?.[1];
 
-/** Worst first: by people killed, then injured, then crashes; or by pedestrians or cyclists injured. */
-export function rankIntersections(rows: readonly XRow[], from: number, by: XBy, boro?: string): XTotal[] {
+/** Worst first: by people killed, then injured, then crashes; or by pedestrians or cyclists injured.
+ *  `boro` keeps one borough's corners; `ntas` keeps the corners inside those neighborhoods. */
+export function rankIntersections(rows: readonly XRow[], from: number, by: XBy, boro?: string, ntas?: ReadonlySet<string>): XTotal[] {
   const key = by === "ped" ? [X.ped, X.killed, X.crashes] : by === "cyc" ? [X.cyc, X.killed, X.crashes] : [X.killed, X.injured, X.crashes];
   return rows
     // An airport's or park's roads (JFK's Rockaway Blvd ramps) are not a neighborhood's corner.
-    .filter((r) => (!boro || r[2].toUpperCase() === boro) && (!r[5] || isResidentialNta(r[5])))
+    .filter((r) => (!boro || r[2].toUpperCase() === boro) && (!ntas || (!!r[5] && ntas.has(r[5]))) && (!r[5] || isResidentialNta(r[5])))
     .map((row) => ({ row, t: sinceOf(row, from) }))
     .filter((x) => x.t[X.crashes]! > 0)
     .sort((p, q) => key.reduce<number>((d, k) => d || q.t[k]! - p.t[k]!, 0));

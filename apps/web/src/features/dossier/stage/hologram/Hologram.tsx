@@ -1,8 +1,9 @@
 // The building lifted out of the street map (ADR 0022): a hidden-line model of the lot's building and
-// its block, which rises once and turns slowly, with callouts for its height and the floors HPD
+// its block, which rises once and turns slowly for an eighth of a turn, with callouts for its height and the floors HPD
 // recorded open violations on. Loaded on its own chunk after the page is idle; the drawing runs in a
 // worker where the browser can hand it the canvas. In the sun view (ADR 0023) it stops turning and
 // shows one moment of a day: walls in direct sun and the shadows on the ground.
+import { ZOOM_STEP } from "../panView";
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useRef, useState } from "react";
 import { hologram } from "@bludhaven/ui/tokens/hologram";
@@ -24,6 +25,10 @@ import { NY_DATE } from "../../format";
 import type { In } from "./loop";
 import type { BriefMsg, Init, SunMsg } from "./worker";
 import type { PlanNear } from "../../types";
+import { localHref } from "../../../../lib/i18n";
+import { m } from "../../../../paraglide/messages.js";
+import { listOf } from "../../i18n";
+import { sideWord } from "../../format";
 
 export interface HologramProps {
   bbl: string;
@@ -52,6 +57,8 @@ export interface HologramProps {
   onTurned?: (turned: boolean) => void;
   /** Bumped by the page's Reset view button. */
   reset?: number;
+  /** The page's + and − buttons: each new `n` zooms by `by`. */
+  zoom?: { n: number; by: number };
   /** A lot pointed at in the page's lists (Most active nearby, On this block): drawn solid while it is. */
   mark?: string | null;
   /** The pointed-at lot's address, shown as a tag over it in the drawing. */
@@ -62,8 +69,10 @@ const PAL: Palette = {
   ...hologram.dark,
   marks: { dash: hologram.planDash, gap: hologram.hatchGap, width: hologram.hatchWidth },
 };
-const CLASS: Record<string, string> = { C: "immediately hazardous", B: "hazardous", A: "non-hazardous", I: "an order" };
+const CLASS: Record<string, () => string> = { C: m.bld_3d_cls_c, B: m.bld_3d_cls_b, A: m.bld_3d_cls_a, I: m.bld_3d_cls_i };
 const TURN_KEY = Math.PI / 12;
+/** How much a wheel notch zooms: the street map's own rate. */
+const WHEEL_ZOOM = 0.002;
 type At = "roof" | "f0" | "f1" | "base" | "plan" | null;
 type Info = { top: number; floors: number; lit: LitFloor[] };
 type Label = { key: string; head: string; sub: string; hot?: "danger" | "sun"; at: At };
@@ -99,6 +108,24 @@ export default function Hologram(p: HologramProps) {
     send.current?.({ t: "reset" });
     setTurned(false);
   }, [p.reset]);
+  const zoomBy = (by: number) => {
+    send.current?.({ t: "zoom", by });
+    setTurned(true);
+  };
+  useEffect(() => {
+    if (p.zoom?.n) zoomBy(p.zoom.by);
+  }, [p.zoom?.n]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The wheel (or a trackpad pinch) zooms; it needs a listener that may cancel the page's scroll.
+  useEffect(() => {
+    const el = cv.current;
+    if (!el || !info) return;
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      zoomBy(Math.exp(-e.deltaY * WHEEL_ZOOM));
+    };
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => el.removeEventListener("wheel", wheel);
+  }, [info]); // eslint-disable-line react-hooks/exhaustive-deps
   const at = useRef<[number, number]>([0, 0]);
   const [tipAt, setTipAt] = useState<[number, number]>([0, 0]);
   const [card, setCard] = useState<number | null>(null);
@@ -399,7 +426,7 @@ export default function Hologram(p: HologramProps) {
     }
     else if (why === "click") {
       if (hit?.k === "plan") setCard(hit.i);
-      else if (hit?.k === "bldg" && !hit.target && hit.bbl) location.assign(`/b/${hit.bbl}`);
+      else if (hit?.k === "bldg" && !hit.target && hit.bbl) location.assign(localHref(`/b/${hit.bbl}`));
       else setCard(null);
     }
   };
@@ -419,15 +446,35 @@ export default function Hologram(p: HologramProps) {
   };
 
   // Drag to turn: a full stage width is half a turn. A press that barely moves is a click.
+  // Two fingers pinch to zoom instead.
   const drag = useRef<{ x: number; moved: number } | null>(null);
+  const touches = useRef(new Map<number, [number, number]>());
+  const spread = useRef(0);
+  const gap = () => {
+    const [a, b] = [...touches.current.values()];
+    return a && b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 0;
+  };
   const onDown = (e: React.PointerEvent) => {
-    drag.current = { x: e.clientX, moved: 0 };
+    touches.current.set(e.pointerId, [e.clientX, e.clientY]);
+    if (touches.current.size === 2) {
+      spread.current = gap();
+      // A pinch is not a click on whatever the first finger landed on.
+      if (drag.current) drag.current.moved = CLICK_SLOP;
+    }
+    drag.current = { x: e.clientX, moved: drag.current?.moved ?? 0 };
     e.currentTarget.setPointerCapture(e.pointerId);
     send.current?.({ t: "hold", on: true });
   };
   const onMove = (e: React.PointerEvent) => {
     if (!drag.current) {
       if (e.pointerType === "mouse") ask(e, "hover");
+      return;
+    }
+    if (touches.current.has(e.pointerId)) touches.current.set(e.pointerId, [e.clientX, e.clientY]);
+    if (touches.current.size >= 2) {
+      const g = gap();
+      if (spread.current && g) zoomBy(g / spread.current);
+      spread.current = g;
       return;
     }
     const dx = e.clientX - drag.current.x;
@@ -437,11 +484,24 @@ export default function Hologram(p: HologramProps) {
     send.current?.({ t: "turn", by: (dx / (box.current?.clientWidth || 1)) * Math.PI });
   };
   const onUp = (e: React.PointerEvent) => {
+    touches.current.delete(e.pointerId);
+    spread.current = 0;
+    if (touches.current.size) {
+      // One finger still down after a pinch: it goes on turning from where it is.
+      const [rest] = [...touches.current.values()];
+      if (drag.current && rest) drag.current.x = rest[0];
+      return;
+    }
     if (drag.current && drag.current.moved < CLICK_SLOP && e.type === "pointerup") ask(e, "click");
     drag.current = null;
     send.current?.({ t: "hold", on: false });
   };
   const onKey = (e: React.KeyboardEvent) => {
+    if (e.key === "+" || e.key === "=" || e.key === "-") {
+      e.preventDefault();
+      zoomBy(e.key === "-" ? 1 / ZOOM_STEP : ZOOM_STEP);
+      return;
+    }
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       e.preventDefault();
       send.current?.({ t: "turn", by: e.key === "ArrowLeft" ? -TURN_KEY : TURN_KEY });
@@ -466,8 +526,8 @@ export default function Hologram(p: HologramProps) {
   const lit = info?.lit.slice(0, 2) ?? [];
   const summary = info
     ? sunOn
-      ? `Sun on ${p.name}: ${labels.map((l) => `${l.head}, ${l.sub}`).join(". ")}.`
-      : `3D model of ${p.name}: ${Math.round(info.top)} metres, ${info.floors} floors${lit.length ? `; open violations recorded on floor ${lit.map((f) => f.floor).join(" and ")}` : ""}. Drag or use the arrow keys to turn it; click a neighboring building to open its page.`
+      ? m.bld_3d_sum_sun({ name: p.name, parts: labels.map((l) => m.bld_3d_sum_part({ head: l.head, sub: l.sub })).join(". ") })
+      : `${(lit.length ? m.bld_3d_sum_model_lit : m.bld_3d_sum_model)({ name: p.name, top: Math.round(info.top), floors: info.floors, lit: listOf(lit.map((f) => String(f.floor))) })} ${m.bld_3d_sum_how()}`
     : "";
 
   return (
@@ -523,7 +583,7 @@ export default function Hologram(p: HologramProps) {
       </ol>
       {clickable && !drag.current ? (
         <span aria-hidden="true" {...stylex.props(s.tip)} style={{ transform: tipAt[0] > width.current / 2 ? `translate(calc(${tipAt[0]}px - 100% - ${CLICK_SLOP * 4}px), ${tipAt[1]}px)` : `translate(${tipAt[0]}px, ${tipAt[1]}px)` }}>
-          {hover?.k === "plan" ? "Planned building: click for details" : "Click to open this building"}
+          {hover?.k === "plan" ? m.bld_3d_tip_plan() : m.bld_3d_tip_open()}
         </span>
       ) : null}
       {p.mark && p.markName ? (
@@ -553,23 +613,23 @@ function PlanCard({ q, day, onClose }: { q: PlanNear; day: DaySummary | null; on
   const loss = day?.kept ? planLoss(rows(day.floors), rows(day.kept)) : null;
   const dob = dobJobUrl(q.job);
   return (
-    <section aria-label="Planned building" {...stylex.props(s.card)}>
+    <section aria-label={m.bld_3d_plan_aria()} {...stylex.props(s.card)}>
       <div {...stylex.props(s.cardHd)}>
-        <b {...stylex.props(s.head)}>Planned: {count(q.stories)} stories, {count(Math.round(q.heightM / FT))} ft</b>
-        <button type="button" aria-label="Close" onClick={onClose} {...stylex.props(s.close)}>×</button>
+        <b {...stylex.props(s.head)}>{planHead(q)}</b>
+        <button type="button" aria-label={m.bld_3d_close()} onClick={onClose} {...stylex.props(s.close)}>×</button>
       </div>
       {q.address ? <span>{titleCase(q.address)}</span> : null}
       <span>
-        {count(q.distM)} m to the {q.side}
+        {m.bld_3d_plan_dist({ m: count(q.distM), side: sideWord(q.side) })}
       </span>
       <span>
-        {q.status === "permitted" ? `Permit issued ${NY_DATE(`${q.since}T12:00:00`)}` : `Plans approved ${NY_DATE(`${q.since}T12:00:00`)}, no permit yet`}
+        {q.status === "permitted" ? m.bld_3d_permit_on({ date: NY_DATE(`${q.since}T12:00:00Z`) }) : m.bld_3d_approved_on({ date: NY_DATE(`${q.since}T12:00:00Z`) })}
       </span>
-      {day ? <span {...stylex.props(loss && s.sun)}>{loss ? `Would cost ${floorWords(loss.floor)} ${lossWords(loss.lost)} of direct sun on this day` : "Takes no direct sun from this building on this day"}</span> : null}
-      <span {...stylex.props(s.cardNote)}>DOB job {q.job}. DOB does not publish a finish date; its record shows the latest filing and the owner on file.</span>
+      {day ? <span {...stylex.props(loss && s.sun)}>{loss ? m.bld_3d_card_loss({ floor: floorWords(loss.floor), loss: lossWords(loss.lost) }) : m.bld_3d_card_noloss()}</span> : null}
+      <span {...stylex.props(s.cardNote)}>{m.bld_3d_job({ job: q.job })} {m.bld_3d_job_note()}</span>
       <span {...stylex.props(s.cardLinks)}>
-        {q.bbl ? <a href={`/b/${q.bbl}`} {...stylex.props(s.a)}>This lot&apos;s page</a> : null}
-        {dob ? <a href={dob} target="_blank" rel="noreferrer" {...stylex.props(s.a)}>DOB record</a> : null}
+        {q.bbl ? <a href={localHref(`/b/${q.bbl}`)} {...stylex.props(s.a)}>{m.bld_3d_lot_page()}</a> : null}
+        {dob ? <a href={localHref(dob)} target="_blank" rel="noreferrer" {...stylex.props(s.a)}>{m.bld_3d_dob_record()}</a> : null}
       </span>
     </section>
   );
@@ -584,8 +644,8 @@ function plainLabels(p: HologramProps, info: Info): Label[] {
       at: "roof",
       head: p.name,
       sub: [
-        `${Math.round(info.top)} m to the roof`,
-        `${count(info.floors)} ${info.floors === 1 ? "floor" : "floors"}`,
+        m.bld_3d_roof({ m: Math.round(info.top) }),
+        m.bld_3d_n_floors({ count: info.floors, n: count(info.floors) }),
         p.year ? String(p.year) : null,
       ]
         .filter(Boolean)
@@ -595,8 +655,8 @@ function plainLabels(p: HologramProps, info: Info): Label[] {
       (f, i): Label => ({
         key: `f${f.floor}`,
         at: i ? "f1" : "f0",
-        head: `Floor ${f.floor}`,
-        sub: `${count(f.n)} open, ${CLASS[f.worst] ?? `class ${f.worst}`}${f.n > 1 ? " at worst" : ""}`,
+        head: m.bld_3d_floor({ f: f.floor }),
+        sub: (f.n > 1 ? m.bld_3d_open_worst : m.bld_3d_open_cls)({ n: count(f.n), cls: CLASS[f.worst]?.() ?? m.bld_3d_cls_other({ c: f.worst }) }),
         ...(f.worst === "C" ? { hot: "danger" as const } : {}),
       }),
     ),
@@ -608,8 +668,8 @@ function plainLabels(p: HologramProps, info: Info): Label[] {
             at: "base" as const,
             head:
               unplaced === p.open
-                ? `${count(p.open)} open ${p.open === 1 ? "violation" : "violations"}`
-                : `${count(unplaced)} more open`,
+                ? m.bld_3d_open_n({ count: p.open, n: count(p.open) })
+                : m.bld_3d_more_open({ n: count(unplaced) }),
             sub: restSub,
           },
         ]
@@ -624,8 +684,8 @@ function planLabels(q: PlanNear, d: DaySummary | null): Label[] {
     {
       key: "plan",
       at: "plan",
-      head: `Planned: ${count(q.stories)} stories, ${count(Math.round(q.heightM / FT))} ft`,
-      sub: [q.address ? titleCase(q.address) : null, q.status === "permitted" ? "permit issued" : "plans approved, no permit yet"]
+      head: planHead(q),
+      sub: [q.address ? titleCase(q.address) : null, q.status === "permitted" ? m.bld_3d_permit() : m.bld_3d_approved()]
         .filter(Boolean)
         .join(" · "),
     },
@@ -635,11 +695,12 @@ function planLabels(q: PlanNear, d: DaySummary | null): Label[] {
   const loss = planLoss(rows(d.floors), rows(d.kept));
   out.push(
     loss
-      ? { key: "plan-loss", at: null, head: `Would cost ${floorWords(loss.floor)} ${lossWords(loss.lost)} of sun`, sub: "on this day; hatched is the sun it takes", hot: "sun" }
-      : { key: "plan-loss", at: null, head: "It takes no direct sun from these walls", sub: "on this day" },
+      ? { key: "plan-loss", at: null, head: m.bld_3d_loss({ floor: floorWords(loss.floor), loss: lossWords(loss.lost) }), sub: m.bld_3d_loss_sub(), hot: "sun" }
+      : { key: "plan-loss", at: null, head: m.bld_3d_noloss(), sub: m.bld_3d_on_day() },
   );
   return out;
 }
+const planHead = (q: PlanNear) => m.bld_3d_planned({ stories: count(q.stories), ft: count(Math.round(q.heightM / FT)) });
 const titleCase = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
 
 function sunLabels(name: string, d: DaySummary, minute: number, lat: number, lon: number): Label[] {
@@ -653,19 +714,19 @@ function sunLabels(name: string, d: DaySummary, minute: number, lat: number, lon
       key: "sun-roof",
       at: "roof",
       head: name,
-      sub: up ? `${clock(minute)} · sun ${Math.round((s.alt * 180) / Math.PI)}° up in the ${where}` : `${clock(minute)} · the sun is down`,
+      sub: up ? m.bld_3d_sun_up({ t: clock(minute), deg: Math.round((s.alt * 180) / Math.PI), where: sideWord(where) }) : m.bld_3d_sun_down({ t: clock(minute) }),
     },
     {
       key: "sun-now",
       at: null,
       head: !up
-        ? "No direct sun"
+        ? m.bld_3d_no_sun()
         : !inSun.length
-          ? "No direct sun on its walls now"
+          ? m.bld_3d_no_sun_now()
           : inSun.length === d.floors.length && d.floors.length > 1
-            ? "Every floor has sun now"
-            : `In sun now: ${floorsText(inSun)}`,
-      sub: up ? "filled walls are in direct sun" : "sunrise to sunset only",
+            ? m.bld_3d_all_sun()
+            : m.bld_3d_in_sun({ floors: floorsText(inSun) }),
+      sub: up ? m.bld_3d_filled() : m.bld_3d_daylight(),
       ...(inSun.length ? { hot: "sun" as const } : {}),
     },
   ];

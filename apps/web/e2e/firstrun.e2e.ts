@@ -1,7 +1,7 @@
 // The first things a new visitor types: the examples under the command line, an address inside a
 // sentence, Enter before the suggestions arrive, and a ZIP code alone.
 import { expect, test, type Locator } from "@playwright/test";
-import { commandLine, open } from "./helpers";
+import { commandLine, open, openGroup } from "./helpers";
 
 const guideBox = (guide: Locator) => guide.getByLabel("Type an address, a place or a question");
 
@@ -89,12 +89,11 @@ test("a first visit opens on the guide: one open box, asked exactly as typed (AD
   await expect(commandLine(page)).toBeHidden();
   await expect(page.getByRole("button", { name: "Table" })).toBeHidden();
   await page.screenshot({ path: "test-results/home-guide.png" });
-  // An example fills the box with its whole question; nothing is picked ahead.
+  // A tap on an example asks its whole question at once (QA-350); the question stays editable.
   await guide.getByRole("button", { name: /^Is Bushwick safe\?/ }).click();
-  await expect(guideBox(guide)).toHaveValue("Is Bushwick safe?");
-  await guide.getByRole("button", { name: /Get the answer/ }).click();
   await expect(page).toHaveURL(/q=Is\+Bushwick\+safe/);
   await expect(guide).toBeHidden();
+  await expect(commandLine(page)).toHaveValue(/Is Bushwick safe\?/i);
 });
 
 test("whatever is typed in the guide is asked as typed, never wrapped in a template", async ({ page }) => {
@@ -142,7 +141,6 @@ test("the sunlight example opens the building's sunlight on its own, with everyt
   await open(page, "/");
   const guide = page.getByRole("region", { name: "Start here" });
   await guide.getByRole("button", { name: /^How much sun does/ }).click();
-  await guideBox(guide).press("Enter");
   await expect(page).toHaveURL(/\/b\/1009720001\?.*simple=1.*#sunlight$/);
   await expect(page.getByRole("button", { name: "Sunlight", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#sunlight")).toBeVisible();
@@ -150,6 +148,7 @@ test("the sunlight example opens the building's sunlight on its own, with everyt
   await expect(page.locator("#card")).toHaveCount(0);
   await page.getByRole("navigation", { name: "This answer" }).getByRole("link", { name: "Everything about this building" }).click();
   await expect(page).not.toHaveURL(/simple=1/);
+  await openGroup(page, "Building");
   await expect(page.locator("#card")).toBeVisible();
 });
 
@@ -175,7 +174,10 @@ test("a returning visitor finds their recent searches on the home page and in th
   await page.addInitScript(() => localStorage.setItem("bh-recent", JSON.stringify(["rats in Bushwick"])));
   await open(page, "/");
   const guide = page.getByRole("region", { name: "Start here" });
-  await expect(guide.getByRole("group", { name: "Your recent searches, on this device" })).toContainText("rats in Bushwick");
+  await expect(guide.getByRole("group", { name: "Recent on this device" })).toContainText("rats in Bushwick");
+  // Each search can be dropped from the list; with none left the list goes away.
+  await guide.getByRole("button", { name: "Remove rats in Bushwick" }).click();
+  await expect(guide.getByRole("group", { name: "Recent on this device" })).toHaveCount(0);
   await open(page, "/?explore=1");
   // The workspace has no sidebar until Layers is asked for.
   await expect(page.getByRole("navigation", { name: "Layers" })).toHaveCount(0);
@@ -215,7 +217,7 @@ test.describe("on a phone", () => {
     const long = "which neighborhoods have the most rat complaints per resident across all five boroughs";
     await page.addInitScript((q) => localStorage.setItem("bh-recent", JSON.stringify([q])), long);
     await open(page, "/");
-    const chip = page.getByRole("group", { name: "Your recent searches, on this device" }).getByRole("button", { name: long });
+    const chip = page.getByRole("group", { name: "Recent on this device" }).getByRole("button", { name: long, exact: true });
     await expect(chip).toBeVisible();
     const box = await chip.boundingBox();
     expect((box?.x ?? 0) + (box?.width ?? 9999)).toBeLessThanOrEqual(390);
@@ -277,3 +279,46 @@ test("the browser's Back to the home page opens the guide, even with the map mov
   await open(page, "/?z=10.20%2F40.7000%2F-73.9400");
   await expect(page.getByRole("region", { name: "Start here" })).toBeVisible();
 });
+
+test("an old changelog link lands on the start page", async ({ page }) => {
+  await page.goto("/changelog");
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test("a note about the typed words sits under the start box and pushes the button down", async ({ page }) => {
+  await open(page, "/");
+  const guide = page.getByRole("region", { name: "Start here" });
+  const box = guideBox(guide);
+  await box.fill("32321");
+  await box.press("Enter");
+  const note = guide.getByRole("status").filter({ hasText: "isn't a New York City ZIP code" });
+  await expect(note).toBeVisible();
+  const go = guide.getByRole("button", { name: /Get the answer/ });
+  const [n, g] = [await note.boundingBox(), await go.boundingBox()];
+  expect(n!.y + n!.height).toBeLessThanOrEqual(g!.y);
+  await page.screenshot({ path: test.info().outputPath("zip-note.png") });
+  await box.fill("3232");
+  await expect(note).toBeHidden();
+});
+
+for (const [w, h] of [[1024, 768], [1024, 600], [1024, 420], [1280, 640], [1440, 900], [390, 844], [320, 568]] as const) {
+  test(`the start page footer sits below the examples, never over them, at ${w}×${h} (QA-352)`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await open(page, "/");
+    const guide = page.getByRole("region", { name: "Start here" });
+    const examples = guide.getByRole("group", { name: "Or start from an example" });
+    const footer = guide.locator("dl").last();
+    await footer.scrollIntoViewIfNeeded();
+    const list = (await examples.boundingBox())!;
+    const foot = (await footer.boundingBox())!;
+    // In the same scroll position, the whole example list ends above the footer's top edge.
+    expect(list.y + list.height).toBeLessThanOrEqual(foot.y + 1);
+    // Every example is whole: none is cut off inside a scrolling box.
+    for (const b of await examples.getByRole("button").all()) {
+      await b.scrollIntoViewIfNeeded();
+      const r = (await b.boundingBox())!;
+      const top = await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.closest("button")?.textContent ?? "", [r.x + r.width / 2, r.y + r.height / 2]);
+      expect(top).toBe(await b.textContent());
+    }
+  });
+}

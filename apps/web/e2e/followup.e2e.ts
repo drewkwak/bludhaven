@@ -75,3 +75,39 @@ test.describe("phone, 390 px", () => {
     expect(last).toBe("Ask a follow-up");
   });
 });
+
+test("while a dataset's counts load, the panel and key wait for it instead of showing rent (QA round 55b)", async ({ page }) => {
+  await open(page, "/?explore=1");
+  // Hold the 311 files back, so the wait is long enough to see.
+  let held = 0;
+  await page.route(/\/pub\/(manifests|cubes)\/311x\//, async (route) => {
+    held += 1;
+    await new Promise((done) => setTimeout(done, 2500));
+    await route.continue();
+  });
+  await commandLine(page).fill("noise in astoria");
+  await commandLine(page).press("Enter");
+  await expect.poll(() => new URL(page.url()).searchParams.get("layers")).toMatch(/^311x/);
+  const legend = page.getByRole("region", { name: "Legend and timeline" });
+  await expect(legend).toContainText("Loading the counts");
+  const panel = page.getByRole("complementary", { name: "Dossier" });
+  await expect(panel).not.toContainText(/Rent in Astoria|median gross rent/i);
+  await expect(legend).not.toContainText(/median rent|rent change/i);
+  // Then the answer arrives, and the wait is over.
+  // The 2.5-second hold, then the counts drawn on a map rendered in software on a busy CI runner.
+  await expect(legend).not.toContainText("Loading the counts", { timeout: 30_000 });
+  expect(held).toBeGreaterThan(0);
+});
+
+test("a place link under the wrong kind or level opens that place, and an unknown code says so instead of loading forever", async ({ page }) => {
+  // A neighborhood code filed as a tract, over a dataset drawn at another level.
+  await open(page, "/?sel=tract:BK0401&layers=311x,boro&cat=noise");
+  await expect.poll(() => new URL(page.url()).searchParams.get("sel")).toBe("nta:BK0401");
+  const panel = page.getByRole("complementary", { name: "Dossier" });
+  await expect(panel).toContainText("Bushwick", { timeout: 15_000 });
+  await expect(panel.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 15_000 });
+  // A tract the data doesn't hold: a message, never a skeleton that stays.
+  await open(page, "/?sel=tract:36005999999");
+  await expect(panel.getByRole("status")).toContainText("No place in the data has the code 36005999999", { timeout: 15_000 });
+  await expect(panel.locator('[aria-busy="true"]')).toHaveCount(0);
+});

@@ -30,6 +30,8 @@ const UA =
 
 interface Probe {
   ttfb: number;
+  /** Server time spent reading published files (Server-Timing pub), ms. */
+  pub: number;
   /** The page's Server-Timing (lib/timing.server.ts). */
   server: string;
   fcp: number;
@@ -139,6 +141,7 @@ const READ = () => {
   const tbt = v.long.filter(([t]) => t! >= fcp).reduce((a, [, d]) => a + Math.max(0, d! - 50), 0);
   return {
     ttfb: Math.round(nav?.responseStart ?? 0),
+    pub: Math.round((nav?.serverTiming ?? []).find((x) => x.name === "pub")?.duration ?? 0),
     server: (nav?.serverTiming ?? [])
       .map(
         (x) => `${x.name}${x.duration ? ` ${Math.round(x.duration)}` : ""}${x.description ? ` ${x.description}` : ""}`,
@@ -182,7 +185,8 @@ async function scroll(p: Page) {
     await settle(p, 500);
   }
 }
-/** Tap the middle of the map, then drag it, then pinch-zoom by wheel. */
+/** Tap the middle of the map (it starts), drag it, pinch-zoom by wheel, then tap two areas to select
+ * them: a selection loads the area's yearly counts, the tap people make most once the map is up. */
 async function panMap(p: Page) {
   const map = p.locator("canvas, [aria-label='Map'], main img").first();
   const b = (await map.boundingBox().catch(() => null)) ?? { x: 0, y: 120, width: PHONE.width, height: 400 };
@@ -197,6 +201,10 @@ async function panMap(p: Page) {
   await settle(p, 2000);
   await p.mouse.wheel(0, -400);
   await settle(p, 3000);
+  for (const [dx, dy] of [[-60, -40], [70, 30]] as const) {
+    await p.touchscreen.tap(cx + dx, cy + dy);
+    await settle(p, 2500);
+  }
 }
 
 const PAGES: { name: string; path: string; act: (p: Page) => Promise<void> }[] = [
@@ -292,13 +300,13 @@ for (const pg of PAGES.filter((x) => !ONLY || x.name === ONLY)) {
   }
   all[pg.name] = runs;
   if (!runs.length) {
-    rows.push(`| ${pg.name} | failed | | | | | | | |`);
+    rows.push(`| ${pg.name} | failed | | | | | | | | |`);
     continue;
   }
   const m = (k: keyof Probe) => median(runs.map((r) => r[k] as number));
   const mark = (v: number, good: number, poor: number) => (v <= good ? "good" : v <= poor ? "needs work" : "poor");
   rows.push(
-    `| ${pg.name} | ${m("ttfb")} | ${m("fcp")} | ${m("lcp")} ${mark(m("lcp"), 2500, 4000)} | ${m("inp")} ${mark(m("inp"), 200, 500)} | ${m("cls").toFixed(3)} ${mark(m("cls"), 0.1, 0.25)} | ${m("tbt")} | ${m("longest")} | ${m("jsKB")} / ${m("totalKB")} |`,
+    `| ${pg.name} | ${m("ttfb")} | ${m("pub")} | ${m("fcp")} | ${m("lcp")} ${mark(m("lcp"), 2500, 4000)} | ${m("inp")} ${mark(m("inp"), 200, 500)} | ${m("cls").toFixed(3)} ${mark(m("cls"), 0.1, 0.25)} | ${m("tbt")} | ${m("longest")} | ${m("jsKB")} / ${m("totalKB")} |`,
   );
   const worst = (k: keyof Probe) => runs.reduce((a, b) => ((b[k] as number) > (a[k] as number) ? b : a));
   notes.push(`**${pg.name}** \`${pg.path}\``);
@@ -320,8 +328,8 @@ for (const pg of PAGES.filter((x) => !ONLY || x.name === ONLY)) {
 const table = [
   `Throttled phone: ${PHONE.width}x${PHONE.height} @${PHONE.dpr}x, ${PHONE.cpu}x CPU, ${PHONE.rttMs} ms RTT, ${Math.round(PHONE.downKbps)} kbps down. Median of ${RUNS}. ms unless noted.`,
   "",
-  "| Page | TTFB | FCP | LCP | INP | CLS | TBT | Longest task | JS / total KB |",
-  "|---|---|---|---|---|---|---|---|---|",
+  "| Page | TTFB | Server reads | FCP | LCP | INP | CLS | TBT | Longest task | JS / total KB |",
+  "|---|---|---|---|---|---|---|---|---|---|",
   ...rows,
   "",
   ...notes,

@@ -161,6 +161,11 @@ const list = (v: unknown): string[] =>
       ? v.split(",")
       : [];
 
+/**
+ * Places a view selects at most. Picking by hand stops at four columns; a comparison of
+ * neighborhoods by name carries every part of each ("Astoria vs Harlem" is six NTAs, ADR 0036).
+ */
+export const MAX_SEL = 8;
 const SEL_RE = /^(tract|nta|zip|borough|bbl|nycha):[A-Za-z0-9]{1,12}$/;
 
 export function parseSel(id: string): { kind: SelKind; id: string } | undefined {
@@ -186,7 +191,7 @@ export function parseSearch(raw: Record<string, unknown>): ViewSearch {
     lens: pick(LENSES, raw.lens, DEFAULT_SEARCH.lens),
     classes: int(raw.classes, 5, 7) === 5 ? 5 : 7,
     view: pick(VIEWS, raw.view, "map"),
-    sel: [...new Set(list(raw.sel).filter((x) => SEL_RE.test(x)))].slice(0, 4),
+    sel: [...new Set(list(raw.sel).filter((x) => SEL_RE.test(x)))].slice(0, MAX_SEL),
     layers:
       raw.layers === undefined
         ? DEFAULT_SEARCH.layers

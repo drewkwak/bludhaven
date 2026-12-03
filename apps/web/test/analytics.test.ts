@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, mock, test } from "bun:test";
 import { QUESTION_BLOBS, QUESTION_DOUBLES, type AskAnswer } from "@bludhaven/schema";
 import { parseEvents } from "../src/features/analytics/shape";
+import { shortLink, sourceOf, withoutMarker } from "../src/features/analytics/from";
 import { buildReport, clusterIndex, reportHtml, reportMarkdown, terms, type QuestionRec } from "../src/features/analytics/report";
 
 // The server module reads its bindings from cloudflare:workers; here they are recorders.
@@ -149,5 +150,39 @@ describe("report", () => {
 
   test("terms drop stop words and tags", () => {
     expect(terms("how many evictions near [address] in 2024")).toEqual(["evictions"]);
+  });
+});
+
+describe("where a visit came from", () => {
+  test("pier.nyc/ig sends to the home page, marked; other paths are left alone", () => {
+    expect(shortLink(new URL("https://pier.nyc/ig"))).toBe("https://pier.nyc/?from=ig");
+    expect(shortLink(new URL("https://pier.nyc/ig/"))).toBe("https://pier.nyc/?from=ig");
+    expect(shortLink(new URL("https://pier.nyc/igloo"))).toBeUndefined();
+    expect(shortLink(new URL("https://pier.nyc/"))).toBeUndefined();
+  });
+
+  test("the marker wins; otherwise the referring host only, never the page", () => {
+    expect(sourceOf("?from=ig", "https://www.google.com/search?q=x", "pier.nyc")).toBe("ig");
+    expect(sourceOf("", "https://www.google.com/search?q=heat", "pier.nyc")).toBe("site:google.com");
+    expect(sourceOf("", "https://l.instagram.com/?u=https%3A%2F%2Fpier.nyc", "pier.nyc")).toBe("site:instagram.com");
+    expect(sourceOf("", "https://lm.facebook.com/l.php", "pier.nyc")).toBe("site:facebook.com");
+  });
+
+  test("direct visits, this site and odd referrers count as nothing", () => {
+    expect(sourceOf("", "", "pier.nyc")).toBeUndefined();
+    expect(sourceOf("", "https://pier.nyc/b/1009720001", "pier.nyc")).toBeUndefined();
+    expect(sourceOf("", "https://www.pier.nyc/", "pier.nyc")).toBeUndefined();
+    expect(sourceOf("", "not a url", "pier.nyc")).toBeUndefined();
+    expect(sourceOf("?from=other", "", "pier.nyc")).toBeUndefined();
+  });
+
+  test("the marker comes off the address bar and nothing else does", () => {
+    expect(withoutMarker("https://pier.nyc/?from=ig")).toBe("/");
+    expect(withoutMarker("https://pier.nyc/?from=ig&q=rats#top")).toBe("/?q=rats#top");
+    expect(withoutMarker("https://pier.nyc/?q=rats")).toBeUndefined();
+  });
+
+  test("the server keeps a from event", () => {
+    expect(parseEvents({ p: "/", d: "phone", e: [{ k: "from", x: "ig" }, { k: "from", x: "site:google.com" }] })?.e.length).toBe(2);
   });
 });

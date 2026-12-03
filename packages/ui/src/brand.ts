@@ -18,18 +18,29 @@ export interface Shapes {
 const n = (v: number) => Math.round(v * 100) / 100;
 const rect = (x: number, y: number, w: number, h: number) => `M${n(x)} ${n(y)}h${n(w)}v${n(h)}h${n(-w)}Z`;
 
+/** A box on the mark's 32-unit square: x, y, width, height. */
+export type Box = readonly [number, number, number, number];
+const PILES: [number, number][] = [
+  [6, 24],
+  [14.2, 26],
+  [22.4, 28],
+];
+/** The mark's pieces one by one, for drawings that move them apart (the searching screen builds the pier). */
+export const MARK_BOXES: { deck: Box; piles: Box[]; water: Box; deep: Box[] } = {
+  deck: [3, 7, 26, 3.6],
+  piles: PILES.map(([x]) => [x, 10.6, 3.6, 8.4] as const),
+  water: [1.5, 19, 29, 2.4],
+  deep: PILES.map(([x, bottom]) => [x, 21.4, 3.6, n(bottom - 21.4)] as const),
+};
+
 /** The mark on a 32-unit square. */
 function markParts(dx = 0, dy = 0, k = 1): Record<Role, string[]> {
-  const r = (x: number, y: number, w: number, h: number) => rect(dx + x * k, dy + y * k, w * k, h * k);
-  const piles: [number, number][] = [
-    [6, 24],
-    [14.2, 26],
-    [22.4, 28],
-  ];
+  const r = ([x, y, w, h]: Box) => rect(dx + x * k, dy + y * k, w * k, h * k);
+  const b = MARK_BOXES;
   return {
-    fg: [r(3, 7, 26, 3.6), ...piles.map(([x]) => r(x, 10.6, 3.6, 8.4))],
-    ice: [r(1.5, 19, 29, 2.4)],
-    deep: piles.map(([x, bottom]) => r(x, 21.4, 3.6, bottom - 21.4)),
+    fg: [r(b.deck), ...b.piles.map(r)],
+    ice: [r(b.water)],
+    deep: b.deep.map(r),
   };
 }
 

@@ -11,8 +11,12 @@ import { loadManifest, useAsync } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
 import { BootContext } from "../timeline/events";
 import { districtRent, type PumsCell, type PumsMeasure, type PumsRentSet } from "./pumsRent";
+import { m as msg } from "../../paraglide/messages.js";
+import { Rich } from "../../lib/rich";
+import type { ReactNode } from "react";
 
-const BEDS: [PumsMeasure, string][] = [["br0", "Studio"], ["br1", "1 bedroom"], ["br2", "2 bedrooms"], ["br3", "3 or more"]];
+const BEDS: [PumsMeasure, () => string][] = [["br0", msg.pl_rent_br0], ["br1", msg.pl_rent_br1], ["br2", msg.pl_rent_br2], ["br3", msg.pl_rent_br3]];
+const withMoe = (c: PumsCell) => (c[1] != null ? `${usd(c[0]!)} (± ${usd(c[1])})` : usd(c[0]!));
 
 export function DistrictRent({ level, id }: { level: "tract" | "nta"; id: string }) {
   const boot = useContext(BootContext);
@@ -30,40 +34,45 @@ export function DistrictRent({ level, id }: { level: "tract" | "nta"; id: string
   const max = Math.max(...beds.flatMap(([k]) => [hi(d.here[k]), hi(d.city[k])]), 1);
   return (
     <div {...stylex.props(s.wrap)}>
-      <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.title)}>Rent in its community district</span><span>{d.year}</span></h3>
+      <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.title)}>{msg.pl_rent_district_title()}</span><span>{d.year}</span></h3>
       <p {...stylex.props(s.lede)}>
-        {leadKey === "recent" ? "Renters who moved in within the last two years pay" : "Renters pay"} a median{" "}
-        <b {...stylex.props(s.b)}>{usd(lead[0]!)}</b> a month{lead[1] != null ? ` (± ${usd(lead[1])})` : ""}
-        {cityLead ? <>, against <b {...stylex.props(s.b)}>{usd(cityLead[0]!)}</b> citywide</> : null}.
-        {leadKey === "recent" && d.here.all ? <> All renters here: {usd(d.here.all[0]!)}{d.here.all[1] != null ? ` (± ${usd(d.here.all[1])})` : ""}.</> : null}
+        {(() => {
+          // The margin, when there is one, follows "a month": "$2,100 a month (± $150)".
+          const amount = usd(lead[0]!);
+          const moe = lead[1] != null ? ` (± ${usd(lead[1])})` : "";
+          if (!cityLead) return <Rich parts={(leadKey === "recent" ? msg.pl_rent_lede_recent : msg.pl_rent_lede_all).parts({ amount, moe })} tags={BOLD} />;
+          const city = usd(cityLead[0]!);
+          return <Rich parts={(leadKey === "recent" ? msg.pl_rent_lede_recent_city : msg.pl_rent_lede_all_city).parts({ amount, moe, city })} tags={BOLD} />;
+        })()}
+        {leadKey === "recent" && d.here.all ? <> {msg.pl_rent_all_here({ amount: withMoe(d.here.all) })}</> : null}
       </p>
       {beds.length ? (
         <table {...stylex.props(s.table)}>
-          <caption {...stylex.props(s.cap)}>By bedrooms, all renters</caption>
+          <caption {...stylex.props(s.cap)}>{msg.pl_rent_by_beds()}</caption>
           <tbody>
             {beds.map(([k, label], n) => {
               const h = d.here[k], c = d.city[k];
               return (
                 <tr key={k} {...stylex.props(n > 0 && s.ruled)}>
                   <td {...stylex.props(s.td)}>
-                    {label}
+                    {label()}
                     <i aria-hidden="true" {...stylex.props(s.track)}>
                       {h ? <i {...stylex.props(s.moe)} style={{ left: `${(lo(h) / max) * 100}%`, width: `${((hi(h) - lo(h)) / max) * 100}%` }} /> : null}
                       {h ? <i {...stylex.props(s.dot)} style={{ left: `${(h[0]! / max) * 100}%` }} /> : null}
                       {c ? <i {...stylex.props(s.city)} style={{ left: `${(c[0]! / max) * 100}%` }} /> : null}
                     </i>
                   </td>
-                  <td {...stylex.props(s.td, s.num, s.strong)}>{h ? usd(h[0]!) : "too few"}</td>
+                  <td {...stylex.props(s.td, s.num, s.strong)}>{h ? usd(h[0]!) : msg.pl_rent_too_few()}</td>
                   <td {...stylex.props(s.td, s.num)}>{c ? usd(c[0]!) : "–"}</td>
                 </tr>
               );
             })}
           </tbody>
-          <tfoot><tr><td /><td {...stylex.props(s.th, s.num)}>Here</td><td {...stylex.props(s.th, s.num)}>City</td></tr></tfoot>
+          <tfoot><tr><td /><td {...stylex.props(s.th, s.num)}>{msg.pl_col_here()}</td><td {...stylex.props(s.th, s.num)}>{msg.pl_col_city()}</td></tr></tfoot>
         </table>
       ) : null}
       <p {...stylex.props(s.mth)}>
-        Gross rent, {d.year} dollars, ACS 1-year microdata (no top cap), by community district. Dot: median. Band: 90% margin. Tick: city.
+        {msg.pl_rent_district_method({ year: String(d.year) })}
       </p>
     </div>
   );
@@ -73,7 +82,7 @@ const lo = (c: PumsCell | null) => (c?.[0] == null ? 0 : Math.max(0, c[0] - (c[1
 const hi = (c: PumsCell | null) => (c?.[0] == null ? 0 : c[0] + (c[1] ?? 0));
 
 const s = stylex.create({
-  wrap: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "14px", borderBottom: `1px solid ${color.rule}` },
+  wrap: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "14px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   h3: { display: "flex", justifyContent: "space-between", marginTop: 0, marginBottom: "8px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3 },
   title: { color: color.fg2 },
   lede: { marginTop: 0, marginBottom: "12px", fontSize: t.lg, lineHeight: t.lhLede, color: color.fg2 },
@@ -84,10 +93,13 @@ const s = stylex.create({
   td: { paddingBlock: "6px", color: color.fg2, verticalAlign: "top" },
   num: { textAlign: "right", fontVariantNumeric: "tabular-nums", paddingLeft: "10px", whiteSpace: "nowrap" },
   strong: { color: color.fg },
-  ruled: { borderTop: `1px solid ${color.rule}` },
+  ruled: { borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   track: { position: "relative", display: "block", height: "8px", marginTop: "6px", backgroundColor: color.rule },
   moe: { position: "absolute", top: "2px", bottom: "2px", backgroundColor: color.rule2 },
   dot: { position: "absolute", top: 0, width: "8px", height: "8px", marginLeft: "-4px", borderRadius: "999px", backgroundColor: color.fg },
   city: { position: "absolute", top: "-3px", bottom: "-3px", width: "2px", marginLeft: "-1px", backgroundColor: color.fg2 },
   mth: { marginTop: "8px", marginBottom: 0, fontSize: t.sm, lineHeight: t.lh, color: color.fg3 },
 });
+
+// Bold spans inside a message ({#b}…{/b}).
+const BOLD = { b: (c: ReactNode) => <b {...stylex.props(s.b)}>{c}</b> };

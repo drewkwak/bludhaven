@@ -15,6 +15,8 @@ import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { TopBar, type Crumb } from "../Page";
+import { mark311 } from "../../../lib/pill311";
+import { m } from "../../../paraglide/messages.js";
 
 export function Workspace({ header, trail, left, leftLabel, mid, midLabel, right, rightLabel, layout: kind = "dossier", midFirst = false }: {
   /** The bar across the top; the dossier trail when absent. */
@@ -41,7 +43,7 @@ export function Workspace({ header, trail, left, leftLabel, mid, midLabel, right
         {leftLabel
           ? <aside aria-label={leftLabel} {...stylex.props(s.col, s.left, pair && s.colPair)}>{left}</aside>
           : <div {...stylex.props(s.col, s.left, pair && s.colPair)}>{left}</div>}
-        <section aria-label={midLabel ?? "Map"} {...stylex.props(s.col, s.mid, pair && s.midPair)}>{mid}</section>
+        <section aria-label={midLabel ?? m.bld_map()} {...stylex.props(s.col, s.mid, pair && s.midPair)}>{mid}</section>
         {simple || one ? null : <aside aria-label={rightLabel} {...stylex.props(s.col, s.right, pair && s.colPair, pair && s.rightPair)}>{right}</aside>}
       </main>
     </div>
@@ -70,9 +72,9 @@ export function PhoneStage({ children }: { children: ReactNode }) {
 export function Panel({ title, aside, caption, children, id }: { title: string; aside?: ReactNode; caption?: ReactNode; children: ReactNode; id?: string }) {
   return (
     <section {...stylex.props(s.blk)} aria-labelledby={id}>
-      <h2 id={id} {...stylex.props(s.h2)}><span {...stylex.props(s.h2L)}>{title}</span>{aside ? <span>{aside}</span> : null}</h2>
-      {children}
-      {caption ? <Caption>{caption}</Caption> : null}
+      <h2 id={id} {...stylex.props(s.h2)}><span {...stylex.props(s.h2L)}>{mark311(title)}</span>{aside ? <span>{mark311(aside)}</span> : null}</h2>
+      {mark311(children)}
+      {caption ? <Caption>{mark311(caption)}</Caption> : null}
     </section>
   );
 }
@@ -109,19 +111,19 @@ const s = stylex.create({
     overflowX: { default: "hidden", [media.narrow]: "clip" }, overscrollBehaviorY: "contain", scrollbarWidth: "thin" },
   colPair: { minHeight: { default: 0, [media.narrow]: "auto", [media.phone]: "auto" }, overflowY: { default: "auto", [media.narrow]: "visible", [media.phone]: "visible" },
     overflowX: { default: "hidden", [media.narrow]: "clip", [media.phone]: "clip" } },
-  left: { gridArea: "left", borderRight: { default: `1px solid ${color.rule}`, [media.phone]: "none" }, display: "flex", flexDirection: "column", backgroundColor: color.panel },
+  left: { gridArea: "left", borderRightWidth: { default: "1px", [media.phone]: 0 }, borderRightStyle: "solid", borderRightColor: color.rule, display: "flex", flexDirection: "column", backgroundColor: color.panel },
   mid: { gridArea: "mid", backgroundColor: color.void },
   // 1fr, not minmax(0, 1fr): the map and the verdict above it keep their height and the column scrolls,
   // rather than the map sliding over the month strip.
   midPair: { position: "relative", display: "grid", gridTemplateRows: "1fr auto", overflowY: { default: "auto", [media.narrow]: "visible", [media.phone]: "visible" },
-    minHeight: { default: 0, [media.narrow]: "auto", [media.phone]: "auto" }, borderBottom: { default: null, [media.narrow]: `1px solid ${color.rule}` } },
-  right: { gridArea: "right", borderLeft: { default: `1px solid ${color.rule}`, [media.narrow]: "none" }, backgroundColor: color.panel },
-  rightPair: { borderLeft: { default: `1px solid ${color.rule}`, [media.phone]: "none" } },
+    minHeight: { default: 0, [media.narrow]: "auto", [media.phone]: "auto" }, borderBottomWidth: { default: 0, [media.narrow]: "1px" }, borderBottomStyle: "solid", borderBottomColor: color.rule },
+  right: { gridArea: "right", borderLeftWidth: { default: "1px", [media.narrow]: 0 }, borderLeftStyle: "solid", borderLeftColor: color.rule, backgroundColor: color.panel },
+  rightPair: { borderLeftWidth: { default: "1px", [media.phone]: 0 }, borderLeftStyle: "solid", borderLeftColor: color.rule },
   deskOnly: { display: { default: null, [media.phone]: "none" } },
   phoneOnly: { display: { default: "none", [media.phone]: "block" } },
-  stage: { position: "relative", overflow: "hidden", height: { default: "clamp(320px, 52vh, 640px)", [media.phone]: "clamp(300px, 52vh, 440px)" }, borderBottom: `1px solid ${color.rule}` },
+  stage: { position: "relative", overflow: "hidden", height: { default: "clamp(320px, 52vh, 640px)", [media.phone]: "clamp(300px, 52vh, 440px)" }, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   below: { backgroundColor: color.panel },
-  blk: { paddingBlock: "16px", paddingInline: "20px", borderBottom: `1px solid ${color.rule}` },
+  blk: { paddingBlock: "16px", paddingInline: "20px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   h2: { marginTop: 0, marginBottom: "10px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3, display: "flex", justifyContent: "space-between", gap: "12px",
     fontVariantNumeric: "tabular-nums",
     // A link to a section (#stabilized) lands with its heading clear of the sticky top bar (QA-281).

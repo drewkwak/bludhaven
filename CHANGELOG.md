@@ -12,6 +12,32 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - Follow-ups under a comparison ask about both places ("what about noise" means both), and a place named alone joins the comparison.
 - The other gaps under a comparison are only what changes living there (child care, crashes, evictions, housing cases, trees and the like), each as a rate per 1,000 homes, the figure its percentile ranks. Energy filings, sales and permits are gone.
 - A comparison with rats notes that inspections follow complaints and the city's rat zones.
+## 2026-11-30 20:40 — Very large complexes fit the street map
+
+- A complex as wide as Co-op City now fits the building page's street map from the first view, instead of cutting towers off on every side.
+
+## 2026-11-30 19:55 — Building stage: view switches reset, campuses show whole
+
+- Going from 3D to Sunlight (or back) resets the zoom and angle, so a close-up in one view no longer leaves the other showing a single wall.
+- The street map fills every building on the lot, and a campus wider than the picture (a housing development of many towers) is drawn further out and centered on its buildings, not on one address in a courtyard.
+
+## 2026-11-30 18:30 — Zoom and expand the building's map, 3D and sun views
+
+- Plan, 3D and Sunlight all zoom: + and − buttons on the stage's left edge, the mouse wheel or a trackpad pinch, two fingers on a phone, and the + and − keys. Reset view undoes it.
+- Expand fills the window with the stage; Close or Escape brings the page back.
+- The 3D view starts closer on a small building.
+
+## 2026-11-30 15:55 — The 3D view fills the stage with the building
+
+- The camera now fits the lot's own buildings to most of the stage, instead of a fixed area of ground three times their size. A big complex like Stuyvesant Town is no longer a small cluster in an empty panel; a single tower and a brownstone keep their street around them.
+- A complex much wider than it is tall is seen from higher up, so its layout reads instead of a wall of facades.
+
+## 2026-11-30 15:40 — The 3D building stops turning on its own
+
+- The building in the 3D view now turns slowly for about 15 seconds after it rises, then stops and draws only when you drag it, so a page left open doesn't keep a phone busy. While it turns, it redraws on every other frame, which looks the same at that speed.
+## 2026-11-30 18:50 — A list's records on the map
+
+- A list of records about a place ("failing restaurants in Bed-Stuy") now frames the place and draws only the listed records, one numbered dot each, instead of a citywide heat map. Pointing at a row lights its dot, picking a row takes the map to it, and pointing at or picking a dot lights its row. "Show all" lists every one. Murders and shootings in a place, and the most dangerous intersections, work the same way.
 
 ## 2026-11-30 18:10 — No ranking by race; a pass past Ask's daily limit
 

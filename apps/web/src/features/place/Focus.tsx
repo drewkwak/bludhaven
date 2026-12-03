@@ -20,8 +20,7 @@ import { useEventLanes } from "../timeline/events";
 import { onActivate } from "../../lib/activate";
 import { StudyLinks } from "../studies/StudyLinks";
 import { studiesFor } from "../studies/cards";
-import { ComparePlace } from "../compare/ComparePlace";
-import { RUN_EVENT } from "../brief/Brief";
+import { m as msg } from "../../paraglide/messages.js";
 
 export interface Linked {
   setHighlight: (ids: Set<string> | null) => void;
@@ -104,13 +103,18 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
   const areaAt = (y: number, i: number) => (own ? (own.get(y) ?? null) : i >= 0 ? series!.area[i]! : null);
   const areaNow = areaAt(r.year, yi);
   const areaThen = areaAt(r.from, y0);
-  const whose = own ? "the neighborhood's median rent" : "the typical tract's rent";
+  const whose = own ? msg.pl_fc_whose_nta() : msg.pl_fc_whose_tract();
   const cityNow = yi >= 0 ? series!.city[yi] : null;
   const tractNow = yi >= 0 ? series!.area[yi] : null;
   const cityThen = y0 >= 0 ? series!.city[y0] : null;
   const areaGrowth = areaNow && areaThen ? (areaNow / areaThen - 1) * 100 : null;
   const cityGrowth = cityNow && cityThen ? (cityNow / cityThen - 1) * 100 : null;
-  const dollars = r.basis === "nominal" ? "in each year's dollars" : `in ${rent.base_year} dollars`;
+  const dollars = r.basis === "nominal" ? msg.pl_fc_dollars_nominal() : msg.pl_fc_dollars_real({ year: String(rent.base_year) });
+  // "12% more than", "about the same as": the comparison inside a takeaway sentence.
+  const versus = (v: number) => {
+    const by = pct(v, 0).replace(/^[+−]/, "");
+    return Math.abs(v) < 3 ? msg.pl_fc_cmp_same() : v > 0 ? msg.pl_fc_cmp_more({ pct: by }) : msg.pl_fc_cmp_less({ pct: by });
+  };
 
   // The census caps rent ($3,500 a month, in its year's dollars): a typical tract at the cap pays
   // "that or more", and places tied at it share a rank (place audit, cause K).
@@ -137,19 +141,33 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
   const lead = own && areaNow != null ? areaNow : med;
   const leadCapped = own ? false : capped;
   if (own && lead != null && cNta != null && amount) {
-    const vsCity = (lead / cNta - 1) * 100;
-    const vs = Math.abs(vsCity) < 3 ? "about the same as" : `${pct(vsCity, 0).replace(/^[+−]/, "")} ${vsCity > 0 ? "more than" : "less than"}`;
-    const boro = bNta == null ? "" : ` and ${Math.abs((lead / bNta - 1) * 100) < 3 ? "in line with" : lead > bNta ? "above" : "below"} ${focus.borough}'s`;
-    takeaways.push(`The neighborhood's median rent is ${usd(lead)} a month (${per(r.year)}), ${vs} the typical neighborhood's${boro}.`);
+    const x = { rent: usd(lead), period: per(r.year), vs: versus((lead / cNta - 1) * 100), borough: focus.borough };
+    takeaways.push(
+      bNta == null
+        ? msg.pl_fc_nta_rent(x)
+        : (Math.abs((lead / bNta - 1) * 100) < 3 ? msg.pl_fc_nta_rent_line : lead > bNta ? msg.pl_fc_nta_rent_above : msg.pl_fc_nta_rent_below)(x),
+    );
   } else if (!own && lead != null && cMed != null && amount) {
-    const vsCity = (lead / cMed - 1) * 100;
-    takeaways.push(`The typical tract here pays ${usd(lead)}${leadCapped ? " or more" : ""} a month (${per(r.year)}), ${leadCapped ? "at the census cap, above" : Math.abs(vsCity) < 3 ? "about the same as" : `${pct(vsCity, 0).replace(/^[+−]/, "")} ${vsCity > 0 ? "more than" : "less than"}`} the city's typical tract${bMed != null && focus.kind === "nta" && !leadCapped ? ` and ${Math.abs((lead / bMed - 1) * 100) < 3 ? "in line with" : (lead > bMed ? "above" : "below")} ${focus.borough}'s` : ""}.`);
+    const x = { rent: usd(lead), period: per(r.year), vs: versus((lead / cMed - 1) * 100), borough: focus.borough };
+    takeaways.push(
+      leadCapped
+        ? msg.pl_fc_tract_rent_cap(x)
+        : bMed != null && focus.kind === "nta"
+          ? (Math.abs((lead / bMed - 1) * 100) < 3 ? msg.pl_fc_tract_rent_line : lead > bMed ? msg.pl_fc_tract_rent_above : msg.pl_fc_tract_rent_below)(x)
+          : msg.pl_fc_tract_rent(x),
+    );
   }
   // One rent change, said the same way in either lens and on the rent panel: the change of the
   // typical tract's rent. "Rose 26.7%" beside "changed +16.4%" (the median of each tract's own
   // change) read as two answers, and St. George's even had opposite signs (place audit, cause L).
   if (areaGrowth != null && cityGrowth != null)
-    takeaways.push(`From ${per(r.from)} to ${per(r.year)} ${whose} ${areaGrowth >= 0 ? "rose" : "fell"} ${pct(areaGrowth).replace(/^[+−]/, "")}${!own && (capped || (areaNow != null && capV != null && areaNow >= capV - 0.5)) ? " or more" : ""} ${dollars}, ${versusCity(areaGrowth, cityGrowth)}.`);
+    takeaways.push(
+      (!own && (capped || (areaNow != null && capV != null && areaNow >= capV - 0.5))
+        ? areaGrowth >= 0 ? msg.pl_fc_rose_more : msg.pl_fc_fell_more
+        : areaGrowth >= 0 ? msg.pl_fc_rose : msg.pl_fc_fell)({
+        from: per(r.from), to: per(r.year), whose, pct: pct(areaGrowth).replace(/^[+−]/, ""), dollars, city: versusCity(areaGrowth, cityGrowth),
+      }),
+    );
   // The neighborhood page quotes the latest five years (2016–20 on, its own lines' first estimate);
   // say that span here too, so "fell 7.9% since 2006–10" and "+5.2% since 2016–20" read as two
   // spans of one story, not two answers (QA-223).
@@ -157,29 +175,35 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
   const area5 = r.from !== r.year - 4 ? areaAt(r.year - 4, y5) : null;
   if (areaNow && area5 && focus.kind === "nta") {
     const g5 = (areaNow / area5 - 1) * 100;
-    takeaways.push(`Over the latest span, ${per(r.year - 4)} to ${per(r.year)}, ${whose} ${g5 >= 0 ? "rose" : "fell"} ${pct(g5).replace(/^[+−]/, "")} ${dollars}.`);
+    takeaways.push((g5 >= 0 ? msg.pl_fc_latest_rose : msg.pl_fc_latest_fell)({ from: per(r.year - 4), to: per(r.year), whose, pct: pct(g5).replace(/^[+−]/, ""), dollars }));
   }
-  if (withChange) takeaways.push(`${clear} of ${withChange} tracts changed by more than their margin of error; ${withChange - clear} are within it, so their change can't be told apart from none.`);
+  if (withChange) takeaways.push(msg.pl_fc_clear({ clear: String(clear), n: String(withChange), count: withChange - clear, rest: String(withChange - clear) }));
   const ownRank = peerVals && peerVals.has(focus.id) ? (() => {
     const mine0 = peerVals.get(focus.id)!;
     const vs = [...peerVals.values()];
     return { at: vs.filter((v) => v > mine0 + (amount ? 0.5 : 0.05)).length + 1, of: vs.length };
   })() : null;
-  if (ownRank) takeaways.push(`By each neighborhood's own median, it ranks ${ordinal(ownRank.at)} of ${ownRank.of} on ${amount ? "rent" : "rent change"}.`);
+  if (ownRank) takeaways.push((amount ? msg.pl_fc_own_rank_rent : msg.pl_fc_own_rank_change)({ ord: msg.pl_ordinal({ n: ownRank.at }), of: String(ownRank.of) }));
   else if (rank?.rank) {
     const mine0 = rank.rows[rank.rank - 1]!.v;
     const tied = rank.rows.filter((x) => Math.abs(x.v - mine0) < 0.5).length - 1;
     const at = rank.rows.filter((x) => x.v > mine0 + 0.5).length + 1;
-    takeaways.push(`Its typical tract ranks ${ordinal(at)} of ${rank.of} neighborhoods on ${amount ? "rent" : "rent change"}${tied > 0 ? `, tied with ${tied} other${tied > 1 ? "s" : ""}${capped ? " at the census cap" : ""}` : ""}.`);
+    const x = { ord: msg.pl_ordinal({ n: at }), of: String(rank.of), count: tied, tied: String(tied) };
+    takeaways.push(
+      (tied > 0
+        ? capped
+          ? amount ? msg.pl_fc_rank_rent_tied_cap : msg.pl_fc_rank_change_tied_cap
+          : amount ? msg.pl_fc_rank_rent_tied : msg.pl_fc_rank_change_tied
+        : amount ? msg.pl_fc_rank_rent : msg.pl_fc_rank_change)(x),
+    );
   }
 
   return (
     <div>
       <div {...stylex.props(d.dh)}>
-        <div {...stylex.props(d.ty)}><span>{focus.kind === "nta" ? (focus.ids.length > 1 ? `Neighborhood, ${focus.ids.length} parts` : "Neighborhood (NTA 2020)") : "Borough"}</span>{focus.ids.length > 1 ? null : <span {...stylex.props(d.id)}>{focus.ids[0]}</span>}</div>
+        <div {...stylex.props(d.ty)}><span>{focus.kind === "nta" ? (focus.ids.length > 1 ? msg.pl_fc_parts({ n: String(focus.ids.length) }) : msg.pl_fc_nta()) : msg.pl_ev_borough()}</span>{focus.ids.length > 1 ? null : <span {...stylex.props(d.id)}>{focus.ids[0]}</span>}</div>
         <h2 {...stylex.props(d.h2)}>{focus.name}</h2>
-        <div {...stylex.props(d.where)}>{focus.kind === "nta" ? `${focus.borough} · ` : ""}{inside.size} tracts · {per(r.year)}</div>
-        {focus.kind === "nta" ? <ComparePlace name={focus.name.replace(/\s*\(.*\)$/, "")} onCompare={(q) => dispatchEvent(new CustomEvent(RUN_EVENT, { detail: q }))} /> : null}
+        <div {...stylex.props(d.where)}>{focus.kind === "nta" ? `${focus.borough} · ` : ""}{msg.pl_fc_tracts_n({ n: String(inside.size) })} · {per(r.year)}</div>
       </div>
       <ul {...stylex.props(d.takeaways)}>
         {takeaways.map((x) => <li key={x} {...stylex.props(d.tk)}>{x}</li>)}
@@ -187,9 +211,9 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
       {focus.kind === "nta" ? <StudyLinks nta={focus.ids.find((id) => studiesFor({ nta: id }).length > 0)} /> : null}
 
       <div {...stylex.props(d.blk)}>
-        <h3 {...stylex.props(d.h3)}><span>{own ? "Rent here" : "Typical tract's rent"}</span>
-          <Segmented label="Dollars" value={r.basis === "nominal" ? "nominal" : "real"} onChange={(v) => nav({ dollars: v }, { push: true })}
-            options={[["real", "After inflation"], ["nominal", "Nominal"]]} />
+        <h3 {...stylex.props(d.h3)}><span>{own ? msg.pl_fc_rent_here() : msg.pl_fc_tract_rent_title()}</span>
+          <Segmented label={msg.pl_fc_dollars()} value={r.basis === "nominal" ? "nominal" : "real"} onChange={(v) => nav({ dollars: v }, { push: true })}
+            options={[["real", msg.pl_fc_after_inflation()], ["nominal", msg.pl_fc_nominal()]]} />
         </h3>
         {series ? (
           <TrendChart
@@ -199,12 +223,12 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
               // change sentences quote) and its typical tract (what the first takeaway quotes). Both
               // are drawn and named, so "rose 5.2%" and a falling line aren't one line telling two
               // stories (QA-259).
-              ...(own ? [{ key: "n", label: "Neighborhood median", values: series.years.map((y) => own.get(y) ?? null), style: "solid" as const, strong: true }] : []),
-              { key: "a", label: own ? "Typical tract here" : focus.kind === "nta" ? "Here" : focus.name, values: series.area, style: "solid", strong: !own },
+              ...(own ? [{ key: "n", label: msg.pl_fc_nta_median(), values: series.years.map((y) => own.get(y) ?? null), style: "solid" as const, strong: true }] : []),
+              { key: "a", label: own ? msg.pl_fc_tract_here() : focus.kind === "nta" ? msg.pl_col_here() : focus.name, values: series.area, style: "solid", strong: !own },
               ...(focus.kind === "nta" ? [{ key: "b", label: focus.borough, values: series.borough, style: "dashed" as const }] : []),
-              { key: "c", label: "City", values: series.city, style: "dotted" },
+              { key: "c", label: msg.pl_col_city(), values: series.city, style: "dotted" },
             ]}
-            band={{ lo: series.lo, hi: series.hi, label: "middle half of tracts here" }}
+            band={{ lo: series.lo, hi: series.hi, label: msg.pl_fc_band() }}
             current={r.year}
             baseline={r.lens === "change" ? r.from : undefined}
             format={(v) => usd(v)}
@@ -212,29 +236,36 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
             onPick={(y) => nav({ year: y })}
             // The line drawn is the typical tract (series.area), so the note quotes that, not the
             // neighborhood-wide median the takeaways use for change (QA-248: "$1,418" above, "Here $1,572" here).
-            summary={`Median gross rent ${dollars}. ${own && areaNow ? `Neighborhood median ${usd(areaNow)}, ` : ""}${tractNow ? `${own ? "typical tract here" : "Here"} ${usd(tractNow)} in ${per(r.year)}` : ""}${cityNow ? `, city ${usd(cityNow)}` : ""}.`}
+            summary={[
+              msg.pl_fc_sum({ dollars }),
+              tractNow
+                ? own && areaNow
+                  ? (cityNow ? msg.pl_fc_sum_own_city : msg.pl_fc_sum_own)({ nta: usd(areaNow), here: usd(tractNow), period: per(r.year), city: cityNow ? usd(cityNow) : "" })
+                  : (cityNow ? msg.pl_fc_sum_here_city : msg.pl_fc_sum_here)({ here: usd(tractNow), period: per(r.year), city: cityNow ? usd(cityNow) : "" })
+                : own && areaNow ? msg.pl_fc_sum_own_only({ nta: usd(areaNow) }) : "",
+            ].filter(Boolean).join(" ")}
           />
         ) : <div {...stylex.props(d.sk)} />}
-        <p {...stylex.props(d.note)}>{r.basis === "nominal" ? "" : `${rent.base_year} dollars (CPI-U NY). `}No tract data 2001–08.</p>
+        <p {...stylex.props(d.note)}>{r.basis === "nominal" ? "" : `${msg.pl_fc_cpi({ year: String(rent.base_year) })} `}{msg.pl_fc_no_tract_data()}</p>
       </div>
 
       <div {...stylex.props(d.blk)}>
-        <h3 {...stylex.props(d.h3)}><span>{amount ? "Rent across its tracts" : "Change across its tracts"}</span><span>{per(r.year)}</span></h3>
+        <h3 {...stylex.props(d.h3)}><span>{amount ? msg.pl_fc_hist_rent() : msg.pl_fc_hist_change()}</span><span>{per(r.year)}</span></h3>
         <Histogram values={mine} cityValues={city} breaks={fr.breaks} format={fmt} brush={brush}
           onBrush={(b) => { setBrush(b); linked.setHighlight(brushIds(b)); }}
           onHoverBin={(b) => { if (!brush) linked.setHighlight(brushIds(b)); }}
           summary={!mine.length && rows.some((x) => x.a.top)
-            ? "Every tract here is at the census rent cap, so its change can't be measured."
-            : `${mine.length} tracts here; the typical one is ${med != null ? `${fmt(med)}${capped ? " or more" : ""}` : "unknown"}, against ${cMed != null ? fmt(cMed) : "unknown"} citywide.`} />
+            ? msg.pl_fc_hist_cap()
+            : (med != null && capped ? msg.pl_fc_hist_sum_more : msg.pl_fc_hist_sum)({ n: String(mine.length), typical: med != null ? fmt(med) : msg.pl_fc_unknown(), city: cMed != null ? fmt(cMed) : msg.pl_fc_unknown() })} />
         <p {...stylex.props(d.note)}>
-          {brush && lit ? <>{lit.size} of {rows.length} tracts between {fmt(brush[0])} and {fmt(brush[1])}, outlined on the map. <button type="button" onClick={() => { setBrush(null); linked.setHighlight(null); }} {...stylex.props(d.inline)}>Clear</button></>
-            : <>Solid: this {focus.kind === "nta" ? "neighborhood" : "borough"}. Outline: city. Drag to select tracts.</>}
+          {brush && lit ? <>{msg.pl_fc_brushed({ lit: String(lit.size), n: String(rows.length), lo: fmt(brush[0]), hi: fmt(brush[1]) })} <button type="button" onClick={() => { setBrush(null); linked.setHighlight(null); }} {...stylex.props(d.inline)}>{msg.pl_cmp_clear()}</button></>
+            : (focus.kind === "nta" ? msg.pl_fc_legend_nta : msg.pl_fc_legend_boro)()}
         </p>
       </div>
 
       {events.length ? (
         <div {...stylex.props(d.blk)}>
-          <h3 {...stylex.props(d.h3)}><span>Across datasets, here</span><span>yearly counts</span></h3>
+          <h3 {...stylex.props(d.h3)}><span>{msg.pl_fc_across()}</span><span>{msg.pl_fc_yearly()}</span></h3>
           <table {...stylex.props(d.table)}>
             <tbody>
               {events.map((e, i) => {
@@ -244,7 +275,7 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
                 const p0 = j > 0 ? e.values[j - 1] : null;
                 return (
                   <tr key={e.id} {...stylex.props(i > 0 && d.ruled)}>
-                    <td {...stylex.props(d.td)}>{e.name}<div {...stylex.props(d.muted)}>{last}{v != null && p0 ? `, ${pct((v / p0 - 1) * 100, 0)} on ${last! - 1}` : ""}</div></td>
+                    <td {...stylex.props(d.td)}>{e.name}<div {...stylex.props(d.muted)}>{v != null && p0 ? msg.pl_fc_on({ year: String(last), pct: pct((v / p0 - 1) * 100, 0), prev: String(last! - 1) }) : last}</div></td>
                     <td {...stylex.props(d.td, d.v)}>{v != null ? count(v) : "–"}</td>
                     <td {...stylex.props(d.td, d.spk)}><Spark values={e.values.slice(0, j + 1)} /></td>
                   </tr>
@@ -252,13 +283,13 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
               })}
             </tbody>
           </table>
-          <p {...stylex.props(d.note)}>Summed over its tracts. 311 is by ZIP, so not split here.</p>
+          <p {...stylex.props(d.note)}>{msg.pl_fc_summed()}</p>
         </div>
       ) : null}
 
       {rank && rank.rank ? (
         <div {...stylex.props(d.blk)}>
-          <h3 {...stylex.props(d.h3)}><span>Among {rank.of} neighborhoods</span><span>{ordinal(rank.rank)}</span></h3>
+          <h3 {...stylex.props(d.h3)}><span>{msg.pl_fc_among({ n: String(rank.of) })}</span><span>{msg.pl_ordinal({ n: rank.rank })}</span></h3>
           <RankStrip values={rank.rows} mine={focus.id} format={fmt} onPick={(id) => onFocus(`nta:${id}`)} />
           <table {...stylex.props(d.table)}>
             <tbody>
@@ -278,7 +309,7 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
       {focus.kind === "nta" ? <People boot={boot} level="nta" id={focus.ids.join("+")} /> : null}
 
       <div {...stylex.props(d.blk)}>
-        <h3 {...stylex.props(d.h3)}><span>Tracts</span><span>{amount ? "rent" : "change"}, {per(r.year)}</span></h3>
+        <h3 {...stylex.props(d.h3)}><span>{msg.pl_fc_tracts()}</span><span>{(amount ? msg.pl_fc_tracts_rent : msg.pl_fc_tracts_change)({ period: per(r.year) })}</span></h3>
         <table {...stylex.props(d.table)}>
           <tbody>
             {rows.slice(0, 40).map((x, i) => (
@@ -295,18 +326,12 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
             ))}
           </tbody>
         </table>
-        {rows.length > 40 ? <p {...stylex.props(d.note)}>Top 40 of {rows.length} shown.</p> : null}
-        {!amount ? <p {...stylex.props(d.note)}>A dot marks a change within its margin of error.</p> : null}
+        {rows.length > 40 ? <p {...stylex.props(d.note)}>{msg.pl_fc_top40({ n: String(rows.length) })}</p> : null}
+        {!amount ? <p {...stylex.props(d.note)}>{msg.pl_fc_dot()}</p> : null}
       </div>
     </div>
   );
 }
-
-const ordinal = (n: number) => {
-  const s = ["th", "st", "nd", "rd"];
-  const v = n % 100;
-  return n + (s[(v - 20) % 10] ?? s[v] ?? s[0]!);
-};
 
 export { Spark };
 
@@ -316,9 +341,9 @@ export const d = stylex.create({
   id: { fontSize: t.xs, fontVariantNumeric: "tabular-nums" },
   h2: { marginTop: "6px", marginBottom: "2px", fontSize: t.xl, lineHeight: t.lhTight, fontWeight: t.w600, letterSpacing: t.trackTitle, textWrap: "balance" },
   where: { color: color.fg2 },
-  takeaways: { listStyle: "none", margin: 0, paddingInline: "20px", paddingBottom: "16px", borderBottom: `1px solid ${color.rule}`, display: "grid", gap: "8px" },
-  tk: { fontSize: t.lg, lineHeight: t.lhLede, color: color.fg2, paddingLeft: "12px", borderLeft: `1px solid ${color.rule2}` },
-  blk: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "12px", borderBottom: `1px solid ${color.rule}` },
+  takeaways: { listStyle: "none", margin: 0, paddingInline: "20px", paddingBottom: "16px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, display: "grid", gap: "8px" },
+  tk: { fontSize: t.lg, lineHeight: t.lhLede, color: color.fg2, paddingLeft: "12px", borderLeftWidth: "1px", borderLeftStyle: "solid", borderLeftColor: color.rule2 },
+  blk: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "12px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   h3: { marginTop: 0, marginBottom: "8px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3, display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px" },
   note: { marginTop: "6px", marginBottom: 0, fontSize: t.sm, color: color.fg3, lineHeight: 1.45 },
   sk: { height: "170px", backgroundColor: color.raise },
@@ -326,7 +351,7 @@ export const d = stylex.create({
   td: { paddingBlock: { default: "6px", [media.phone]: "11px" }, paddingInline: 0, textAlign: "left", verticalAlign: "middle" },
   n: { width: "32px", color: color.fg3, fontVariantNumeric: "tabular-nums" },
   v: { textAlign: "right", fontVariantNumeric: "tabular-nums", paddingLeft: "12px" },
-  ruled: { borderTop: `1px solid ${color.rule}` },
+  ruled: { borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   go: { cursor: "pointer", color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
     backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "-1px" },
@@ -337,7 +362,7 @@ export const d = stylex.create({
   bar: { display: "block", height: "8px", backgroundColor: color.fg3 },
   barOn: { backgroundColor: color.fg },
   gapR: { marginRight: "14px" },
-  pad: { paddingInline: "20px", paddingBlock: "12px", borderBottom: `1px solid ${color.rule}` },
+  pad: { paddingInline: "20px", paddingBlock: "12px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   inline: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg2, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", cursor: "pointer" },
 });
 

@@ -11,6 +11,7 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { RentSeries } from "./types";
 import { ordinal as ord, standSentence, type Stand } from "./stand";
+import { m } from "../../paraglide/messages.js";
 
 const MINUS = "−";
 const W = 600, RUG_T = 18, RUG_H = 16, RAMP_Y = 38, RAMP_H = 4, H = 62;
@@ -45,12 +46,12 @@ export function StandRow({ s: st, title, of, name, stack = false, hideValue = fa
     <div {...stylex.props(s.row, stack && s.stack)}>
       <div {...stylex.props(s.head)}>
         <span {...stylex.props(s.title)}>{title}</span>
-        {hideValue ? null : <span {...stylex.props(s.big)}>{full(st, st.value, (st.hi - st.lo) / 2)}{st.top ? " or more" : ""}</span>}
-        <span {...stylex.props(s.sent)}>{standSentence(st, of)}{within ? " The change itself is within its margin of error." : ""}</span>
+        {hideValue ? null : <span {...stylex.props(s.big)}>{st.top ? m.bld_or_more({ v: full(st, st.value, (st.hi - st.lo) / 2) }) : full(st, st.value, (st.hi - st.lo) / 2)}</span>}
+        <span {...stylex.props(s.sent)}>{standSentence(st, of)}{within ? ` ${m.bld_stand_within()}` : ""}</span>
       </div>
       <div {...stylex.props(s.plot)}>
         <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} preserveAspectRatio="none" role="img" {...stylex.props(s.svg)}
-          aria-label={`${name}: ${full(st, st.value)}, ${ord(Math.min(99, Math.max(1, st.pct)))} percentile of ${st.of} ${of}. Typical: ${full(st, typical)}.`}>
+          aria-label={m.bld_stand_aria({ name, value: full(st, st.value), pct: ord(Math.min(99, Math.max(1, st.pct))), n: st.of, of, typical: full(st, typical) })}>
           {st.q.map((v, i) => (
             <line key={i} x1={X(v)} x2={X(v)} y1={RUG_T} y2={RUG_T + RUG_H} vectorEffect="non-scaling-stroke" {...stylex.props(s.rug, i % 10 === 0 && s.rugDecile)} />
           ))}
@@ -71,7 +72,7 @@ export function StandRow({ s: st, title, of, name, stack = false, hideValue = fa
         </span>
         {/* An axis end gives way to the typical label when they would touch. */}
         {typX >= 16 ? <span {...stylex.props(s.axL)}>{short(st, d0)}</span> : null}
-        <span {...stylex.props(s.typL)} style={{ left: `${typX}%`, transform: `translateX(-${typX}%)` }}>typical {short(st, typical)}</span>
+        <span {...stylex.props(s.typL)} style={{ left: `${typX}%`, transform: `translateX(-${typX}%)` }}>{m.bld_stand_typical({ v: short(st, typical) })}</span>
         {typX <= 84 ? <span {...stylex.props(s.axR)}>{short(st, d1)}</span> : null}
       </div>
     </div>
@@ -82,17 +83,17 @@ export function StandRow({ s: st, title, of, name, stack = false, hideValue = fa
 export function Standing({ stand, period, of, name }: { stand: NonNullable<RentSeries["stand"]>; period: string; of: string; name: string }) {
   return (
     <>
-      {stand.amount ? <StandRow s={stand.amount} title={`Median rent, ${period}`} of={of} name={name} /> : null}
-      {stand.change ? <StandRow s={stand.change} title={`Change since ${stand.basePeriod}, after inflation`} of={of} name={name} /> : null}
+      {stand.amount ? <StandRow s={stand.amount} title={m.bld_stand_median({ period })} of={of} name={name} /> : null}
+      {stand.change ? <StandRow s={stand.change} title={m.bld_stand_change({ base: stand.basePeriod ?? "" })} of={of} name={name} /> : null}
     </>
   );
 }
 
-const ordinal = (p: number) => `${ord(Math.min(99, Math.max(1, p)))} percentile`;
+const ordinal = (p: number) => m.bld_stand_pctile({ n: ord(Math.min(99, Math.max(1, p))) });
 
 const s = stylex.create({
   row: { display: "grid", gridTemplateColumns: { default: "minmax(180px, 220px) minmax(0, 1fr)", [media.phone]: "1fr" }, columnGap: "28px", rowGap: "8px",
-    alignItems: "start", paddingBlock: "12px", borderTop: `1px solid ${color.rule}` },
+    alignItems: "start", paddingBlock: "12px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   stack: { gridTemplateColumns: "minmax(0, 1fr)", rowGap: "14px", borderTop: "none", paddingBlock: 0 },
   head: { display: "flex", flexDirection: "column", gap: "2px", minWidth: 0 },
   title: { fontSize: t.sm, color: color.fg3 },

@@ -161,3 +161,12 @@ export async function stationAsked(text: string, boot: Boot, places: Places) {
     at: [row[3], row[4]] as [number, number],
   }));
 }
+
+/**
+ * "When is the next L train at Bedford Av", "next train from Times Sq": the station named after "at"
+ * or "from" in a question about trains, or nothing.
+ */
+export const stationAfterAt = (text: string): string | undefined =>
+  /\b(?:trains?|subway|next|arriv\w*|depart\w*|station)\b/i.test(text)
+    ? /\b(?:at|from)\s+(?:the\s+)?([^?.!]{3,40}?)(?:\s+station)?\s*[?.!]*$/i.exec(text)?.[1]
+    : undefined;

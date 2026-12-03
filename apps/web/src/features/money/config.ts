@@ -2,6 +2,8 @@
 // renters-insurance referral on building pages. Every piece is off until its value is set (C9), so
 // a fork or a fresh deploy shows none of them. Pure: the server reads it from the Worker's vars and
 // the root loader hands the public part to the page.
+import { BRAND_NAME } from "@bludhaven/ui/brand";
+import { m } from "../../paraglide/messages.js";
 
 /** The public part, hydrated with the page. Nothing here names a visitor. */
 export interface Money {
@@ -85,8 +87,11 @@ export function lineFromDecision(x: unknown): (SponsorLine & { viewUrl?: string 
 /** Why renters insurance matters for this building, from the home report's headlines. */
 export function insuranceReason(items: { key: string; title: string }[]): string {
   if (items.some((h) => /\bfire\b/i.test(h.title)))
-    return "Renters insurance covers your things after a fire, a theft or a burst pipe.";
+    return m.side_money_ins_fire();
   if (items.some((h) => h.key === "flood" || h.key === "storm"))
-    return "Renters insurance covers fire, theft and burst pipes. It doesn't cover floods; that's a separate policy.";
-  return "Renters insurance covers your things after a fire, a theft or a burst pipe, and many leases ask for it.";
+    return m.side_money_ins_flood();
+  return m.side_money_ins();
 }
+
+/** What the Donate link is, for its tooltip and screen readers: a donation, paid on another site. */
+export const donateTitle = () => m.money_donate_title({ brand: BRAND_NAME });

@@ -9,7 +9,8 @@ import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
-import { clampView, coverSize, WIDE, zoomAbout, type View } from "./panView";
+import { clampView, coverSize, WIDE, ZOOM_STEP, zoomAbout, type View } from "./panView";
+import { m } from "../../../paraglide/messages.js";
 
 export function PanMap({
   src,
@@ -18,6 +19,7 @@ export function PanMap({
   active,
   img,
   onError,
+  zoom,
 }: {
   src: string;
   wide: string;
@@ -25,6 +27,8 @@ export function PanMap({
   active: boolean;
   img: RefObject<HTMLImageElement | null>;
   onError: () => void;
+  /** The page's + and − buttons: each new `n` zooms by `by` on the middle of the map. */
+  zoom?: { n: number; by: number };
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
@@ -55,6 +59,9 @@ export function PanMap({
     if (!big) setBig(true);
     setView(clampView(f(base), size.w, size.h));
   };
+  useEffect(() => {
+    if (zoom?.n && active) apply((v) => zoomAbout(v, zoom.by, 0, 0));
+  }, [zoom?.n]); // eslint-disable-line react-hooks/exhaustive-deps
   const local = (e: { clientX: number; clientY: number }) => {
     const r = box.current!.getBoundingClientRect();
     return { x: e.clientX - r.left - r.width / 2, y: e.clientY - r.top - r.height / 2 };
@@ -113,9 +120,9 @@ export function PanMap({
       ArrowRight: (v) => ({ ...v, x: v.x - step }),
       ArrowUp: (v) => ({ ...v, y: v.y + step }),
       ArrowDown: (v) => ({ ...v, y: v.y - step }),
-      "+": (v) => zoomAbout(v, 1.4, 0, 0),
-      "=": (v) => zoomAbout(v, 1.4, 0, 0),
-      "-": (v) => zoomAbout(v, 1 / 1.4, 0, 0),
+      "+": (v) => zoomAbout(v, ZOOM_STEP, 0, 0),
+      "=": (v) => zoomAbout(v, ZOOM_STEP, 0, 0),
+      "-": (v) => zoomAbout(v, 1 / ZOOM_STEP, 0, 0),
     };
     const f = by[e.key];
     if (!f) return;
@@ -150,7 +157,7 @@ export function PanMap({
       onKeyDown={active ? key : undefined}
       tabIndex={active ? 0 : -1}
       aria-label={
-        active ? `${alt}. Drag to move, scroll or pinch to zoom; arrow keys and + and − work too.` : undefined
+        active ? m.bld_panmap_aria({ alt }) : undefined
       }
       {...stylex.props(s.box, active && s.on)}
     >
@@ -172,7 +179,7 @@ export function PanMap({
           onPointerDown={(e) => e.stopPropagation()}
           {...stylex.props(s.recenter)}
         >
-          Recenter
+          {m.bld_map_recenter()}
         </button>
       ) : null}
     </div>

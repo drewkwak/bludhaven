@@ -7,25 +7,26 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { monthLong } from "./format";
 import { SALE_ODDS, type SaleWatch as W } from "./afterSale";
+import { localHref } from "../../lib/i18n";
+import { m } from "../../paraglide/messages.js";
 
 const share = (x: number) => `${Math.round(x * 100)}%`;
-const months = (n: number) => (n < 1 ? "this month" : n === 1 ? "a month ago" : `${n} months ago`);
-const STEPS: { t: string; d: string; href?: string; link?: string }[] = [
+const STEPS: { t: () => string; d: () => string; href?: string; link?: () => string }[] = [
   {
-    t: "Get your apartment's rent history",
-    d: "Free from the state (HCR, form REC-1): stabilized status and every rent on record.",
+    t: m.bld_sold_step1,
+    d: m.bld_sold_step1_d,
     href: "https://hcr.ny.gov/records-access",
-    link: "HCR records",
+    link: m.bld_sold_step1_link,
   },
   {
-    t: "Report work without a permit",
-    d: "Occupied buildings need a permit and a tenant safety plan. Report to DOB online or via 311.",
+    t: m.bld_sold_step2,
+    d: m.bld_sold_step2_d,
     href: "https://www.nyc.gov/site/buildings/dob/file-a-complaint.page",
-    link: "File a complaint",
+    link: m.bld_sold_step2_link,
   },
   {
-    t: "Get advice before you sign anything",
-    d: "Before a buyout, lease or move: 311, Tenant Helpline. Free.",
+    t: m.bld_sold_step3,
+    d: m.bld_sold_step3_d,
   },
 ];
 
@@ -34,55 +35,37 @@ export function SaleWatch({ w }: { w: W }) {
   return (
     <section aria-labelledby="sold" {...stylex.props(s.box)}>
       <h2 id="sold" {...stylex.props(s.kick)}>
-        This building sold {months(w.ago)}
+        {w.ago < 1 ? m.bld_sold_this_month() : m.bld_sold_ago({ count: w.ago, n: w.ago })}
       </h2>
       <p {...stylex.props(s.lead)}>
-        {k == null ? (
-          <>
-            Since the sale in {monthLong(w.sold)}, the Buildings Department has received {count(w.complaints)}{" "}
-            {w.complaints === 1 ? "complaint" : "complaints"} about this building.
-          </>
-        ) : k > 0 ? (
-          <>
-            Since the sale in {monthLong(w.sold)}, the city has received {count(k)}{" "}
-            {k === 1 ? "complaint" : "complaints"} about construction without a permit, after hours or past a stop-work
-            order.
-          </>
-        ) : (
-          <>No complaints about construction without a permit since the sale in {monthLong(w.sold)}.</>
-        )}
+        {k == null
+          ? m.bld_sold_dob({ month: monthLong(w.sold), count: w.complaints, n: count(w.complaints) })
+          : k > 0
+            ? m.bld_sold_work({ month: monthLong(w.sold), count: k, n: count(k) })
+            : m.bld_sold_no_work({ month: monthLong(w.sold) })}
       </p>
       <p {...stylex.props(s.p)}>
-        {k == null ? (
-          <>
-            Among rent-stabilized buildings bought from 2019 to 2022, {share(SALE_ODDS.some)} of those with construction
-            complaints after the sale lost some stabilized apartments within two years, and {share(SALE_ODDS.none)} of
-            those without. Of buildings that hadn't sold, {share(SALE_ODDS.notSold)} did.
-          </>
-        ) : (
-          <>
-            Among rent-stabilized buildings bought from 2019 to 2022, {share(w.odds)} of those with{" "}
-            {k > 0 ? "construction complaints after the sale" : "no such complaints"} lost some stabilized apartments
-            within two years. Of buildings that hadn't sold, {share(SALE_ODDS.notSold)} did.
-          </>
-        )}{" "}
-        On the tax bill here: {count(w.latest.units)} stabilized in {w.latest.year}
-        {w.before && w.before.year !== w.latest.year ? `, ${count(w.before.units)} in ${w.before.year}` : ""}.
+        {k == null
+          ? m.bld_sold_odds({ some: share(SALE_ODDS.some), none: share(SALE_ODDS.none), notSold: share(SALE_ODDS.notSold) })
+          : (k > 0 ? m.bld_sold_odds_with : m.bld_sold_odds_without)({ odds: share(w.odds), notSold: share(SALE_ODDS.notSold) })}{" "}
+        {w.before && w.before.year !== w.latest.year
+          ? m.bld_sold_bill_before({ n: count(w.latest.units), year: w.latest.year, before: count(w.before.units), beforeYear: w.before.year })
+          : m.bld_sold_bill({ n: count(w.latest.units), year: w.latest.year })}
       </p>
-      <h3 {...stylex.props(s.kick2)}>If you rent here</h3>
+      <h3 {...stylex.props(s.kick2)}>{m.bld_sold_if_rent()}</h3>
       <ol {...stylex.props(s.list)}>
         {STEPS.map((x, i) => (
-          <li key={x.t} {...stylex.props(s.item)}>
+          <li key={x.href ?? i} {...stylex.props(s.item)}>
             <span {...stylex.props(s.n)}>{i + 1}</span>
             <span>
-              <span {...stylex.props(s.t)}>{x.t}</span>
+              <span {...stylex.props(s.t)}>{x.t()}</span>
               <span {...stylex.props(s.d)}>
-                {x.d}
+                {x.d()}
                 {x.href ? (
                   <>
                     {" "}
-                    <a href={x.href} target="_blank" rel="noreferrer" {...stylex.props(s.a)}>
-                      {x.link}
+                    <a href={localHref(x.href)} target="_blank" rel="noreferrer" {...stylex.props(s.a)}>
+                      {x.link?.()}
                     </a>
                   </>
                 ) : null}
@@ -92,7 +75,7 @@ export function SaleWatch({ w }: { w: W }) {
         ))}
       </ol>
       <p {...stylex.props(s.cap)}>
-        A pattern across thousands of sales, not a prediction for this one.
+        {m.bld_sold_pattern()}
       </p>
     </section>
   );
@@ -141,7 +124,7 @@ const s = stylex.create({
     gridTemplateColumns: `${space.s4} minmax(0, 1fr)`,
     columnGap: space.s2,
     paddingBlock: space.s2,
-    borderBottom: { default: `1px solid ${color.rule}`, ":last-child": "none" },
+    borderBottomWidth: { default: "1px", ":last-child": 0 }, borderBottomStyle: "solid", borderBottomColor: color.rule,
   },
   n: { color: color.ice, fontWeight: t.w500, fontVariantNumeric: "tabular-nums" },
   t: { display: "block", fontWeight: t.w500, color: color.fg },

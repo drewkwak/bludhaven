@@ -138,20 +138,9 @@ test("a written address is the place, not a neighborhood guessed from one of its
   expect(placeOf("has anyone at 1 Stuyvesant Oval complained about no heat this winter?", places)).toBe("1 Stuyvesant Oval");
 });
 
-describe("a follow-up to a comparison asks of every place in it", () => {
-  const cmp = { q: "Bed-Stuy vs Bushwick", place: placeOf("Bed-Stuy vs Bushwick", places) };
-  test("the comparison's places, each named once", () => {
-    expect(cmp.place).toBe("Bedford-Stuyvesant vs Bushwick");
-  });
-  test("a topic alone is asked of both places", () => {
-    const f = followUp("what about noise?", cmp, places);
-    expect(f.q).toBe("noise in Bedford-Stuyvesant vs Bushwick");
-    expect(f.about).toBe(cmp.place);
-    expect(followUp("which is safer", cmp, places).q).toBe("which is safer in Bedford-Stuyvesant vs Bushwick");
-  });
-  test("a place alone joins the comparison", () => {
-    expect(followUp("and Bushwick?", { q: "rats in Bed-Stuy vs Harlem", place: "Bedford-Stuyvesant vs Harlem" }, places).q).toBe(
-      "rats in Bedford-Stuyvesant vs Harlem vs Bushwick",
-    );
+describe("a written address after 'at' is the place, not a corner (QA-347)", () => {
+  test("a lane follow-up keeps the address alone", () => {
+    expect(placeOf("any evictions at 350 5th ave", places)).toBe("350 5th ave");
+    expect(placeOf("broadway & wall st", places)).toBe("broadway & wall st");
   });
 });

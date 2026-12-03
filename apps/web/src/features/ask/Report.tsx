@@ -11,6 +11,7 @@ import { useAsync, type Places } from "../../lib/data";
 import { valuesFor } from "../../lib/ask";
 import { byKey, recordStep, setPresent, useCase } from "../../lib/casefile";
 import type { Nav } from "../shell/Workspace";
+import { m } from "../../paraglide/messages.js";
 
 type Report = NonNullable<AskAnswer["report"]>;
 
@@ -38,15 +39,15 @@ export function ReportView({ report, how, boot, places, search, nav }: {
               <span {...stylex.props(s.n)}>{i + 1}</span>
               <span>
                 <span {...stylex.props(s.title)}>{x.title}</span>
-                <span {...stylex.props(s.h)}>{values ? fillHeadline(x.headline, values[i] ?? {}) : "Working out the numbers…"}</span>
+                <span {...stylex.props(s.h)}>{values ? fillHeadline(x.headline, values[i] ?? {}) : m.tpl_ask_report_working()}</span>
               </span>
             </button>
           </li>
         ))}
       </ol>
       <div {...stylex.props(s.actions)}>
-        <button type="button" onClick={openCase} {...stylex.props(s.btn)}>Open as case</button>
-        <button type="button" onClick={() => setPresent(openCase())} {...stylex.props(s.btn)}>Present</button>
+        <button type="button" onClick={openCase} {...stylex.props(s.btn)}>{m.tpl_ask_report_case()}</button>
+        <button type="button" onClick={() => setPresent(openCase())} {...stylex.props(s.btn)}>{m.tpl_ask_report_present()}</button>
       </div>
     </div>
   );
@@ -55,7 +56,7 @@ export function ReportView({ report, how, boot, places, search, nav }: {
 const s = stylex.create({
   rep: { marginBottom: "8px" },
   list: { listStyle: "none", margin: "0 0 6px", padding: 0, display: "grid" },
-  sec: { borderTop: `1px solid ${color.rule}`, borderLeft: "2px solid transparent" },
+  sec: { borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, borderLeftWidth: "2px", borderLeftStyle: "solid", borderLeftColor: "transparent" },
   on: { borderLeftColor: color.ice },
   go: { display: "grid", gridTemplateColumns: "20px minmax(0,1fr)", gap: "6px", width: "100%", borderWidth: 0, backgroundColor: "transparent", textAlign: "left",
     paddingBlock: "8px", paddingInline: "6px 0", cursor: "pointer", color: { default: color.fg2, ":hover": color.fg }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },

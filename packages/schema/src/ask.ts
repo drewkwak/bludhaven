@@ -3,6 +3,8 @@
 // the browser fills each {slot} from the data it draws, and a template holding any other number is
 // rejected (Ask plan, "Guardrails and accuracy").
 
+import type { Analysis } from "./askfacts";
+
 export const ASK_MAX_CHARS = 300;
 
 export interface AskRequest {
@@ -13,7 +15,17 @@ export interface AskRequest {
   context?: Record<string, string | number>;
   /** How the question was started, for the question log (C12): typed, a follow-up chip, a starter, a retry. */
   via?: AskVia;
+  /**
+   * Built-in answers the page already has for the question, each described in a few plain words
+   * ("Neighborhoods ranked by the Heat Vulnerability Index"). Ask first checks whether one of them
+   * answers what was asked (`AskAnswer.fit`), and only if none does, answers it itself.
+   */
+  fits?: string[];
 }
+
+/** At most this many built-in answers are offered to Ask, each at most ASK_FIT_CHARS long. */
+export const ASK_MAX_FITS = 4;
+export const ASK_FIT_CHARS = 200;
 
 export const ASK_VIAS = ["typed", "followup", "starter", "retry"] as const;
 export type AskVia = (typeof ASK_VIAS)[number];
@@ -44,6 +56,13 @@ export interface AskAnswer {
   report?: { title: string; sections: { title: string; search: Record<string, string | number>; headline: string }[] };
   /** One sentence for a refusal, naming the nearest data we do have. */
   message?: string;
+  /**
+   * An analysis recipe's result (ADR 0039): numbers our code computed, worded by the page from its
+   * own templates, and the names of the places it names, by id.
+   */
+  analysis?: { result: Analysis; names: Record<string, string> };
+  /** The index in `AskRequest.fits` of the built-in answer that answers the question; the page shows it. */
+  fit?: number;
   how: {
     /** local: a follow-up view the browser opened from an earlier answer, with no model. */
     route: "decision" | "model" | "cache" | "fallback" | "local";

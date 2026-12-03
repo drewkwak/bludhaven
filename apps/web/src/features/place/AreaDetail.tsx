@@ -19,6 +19,7 @@ import { ratioText } from "../dossier/format";
 import { stand } from "../dossier/stand";
 import { StandRow } from "../dossier/Standing";
 import { Spark } from "./Spark";
+import { m as msg } from "../../paraglide/messages.js";
 
 const PINNED_ONLY = { layers: [], sel: [] } as unknown as ViewSearch;
 const NONE = "\u0000";
@@ -28,9 +29,9 @@ export function AreaDetail({ r, fr, places, id, selIndex, nav, period, fromPerio
   period: string; fromPeriod: string; baseYear?: number;
 }) {
   const nta = r.info.level === "nta";
-  const of = nta ? "neighborhoods" : "ZIP codes";
+  const of = nta ? msg.pl_cat_word_nta() : msg.pl_cat_word_zip();
   const nm = nta ? places?.nta[id]?.[0] : undefined;
-  const name = nm && nm.length <= 16 ? nm : nta ? "This neighborhood" : "This ZIP";
+  const name = nm && nm.length <= 16 ? nm : nta ? msg.pl_area_this_nta() : msg.pl_area_this_zip();
   const a = fr.areas[selIndex]!;
 
   // The strip for what the map shows: the amount, or the change since the baseline.
@@ -49,9 +50,9 @@ export function AreaDetail({ r, fr, places, id, selIndex, nav, period, fromPerio
     <>
       {st ? (
         <div {...stylex.props(s.blk)}>
-          <h3 {...stylex.props(s.h3)}><span>Where it stands</span><span>among {count(st.of)} {of}</span></h3>
+          <h3 {...stylex.props(s.h3)}><span>{msg.pl_area_stands()}</span><span>{msg.pl_area_among({ n: count(st.of), of })}</span></h3>
           <StandRow s={st} stack name={name} of={of}
-            title={st.kind === "amount" ? `Median rent, ${period}` : `Change since ${fromPeriod}, after inflation`} />
+            title={st.kind === "amount" ? msg.pl_area_median_rent({ period }) : msg.pl_area_change_since({ from: fromPeriod })} />
         </div>
       ) : null}
       <AreaTrend r={r} id={id} nav={nav} places={places} tractEntry={tractEntry} baseYear={baseYear} />
@@ -90,27 +91,25 @@ function AreaTrend({ r, id, nav, places, tractEntry, baseYear }: {
   }, [id, r.basis, r.info.entry.ids, long?.ids]).data;
   if (st === undefined) return <div {...stylex.props(s.blk)}><div {...stylex.props(s.sk)} /></div>;
   if (!st) return null;
-  const kind = nta ? "neighborhood" : "ZIP code";
   const period = (y: number) => (long?.periods[y] ?? r.info.entry.periods[y] ?? String(y)).replace("-", "–");
   return (
     <div {...stylex.props(s.blk)}>
-      <h3 {...stylex.props(s.h3)}><span>Rent over time</span><span>{r.basis === "nominal" ? "nominal dollars" : `${baseYear ?? ""} dollars`}</span></h3>
+      <h3 {...stylex.props(s.h3)}><span>{msg.pl_area_rent_over_time()}</span><span>{r.basis === "nominal" ? msg.pl_area_nominal() : msg.pl_area_dollars({ year: String(baseYear ?? "") })}</span></h3>
       <TrendChart years={st.years}
         series={[
-          { key: "a", label: nta ? "This neighborhood" : "This ZIP", values: st.v, style: "solid", strong: true },
-          ...(st.area ? [{ key: "t", label: "Its typical tract", values: st.area, style: "dashed" as const }] : []),
-          { key: "c", label: "City", values: st.city, style: "dotted" },
+          { key: "a", label: nta ? msg.pl_area_this_nta() : msg.pl_area_this_zip(), values: st.v, style: "solid", strong: true },
+          ...(st.area ? [{ key: "t", label: msg.pl_area_typical_tract(), values: st.area, style: "dashed" as const }] : []),
+          { key: "c", label: msg.pl_col_city(), values: st.city, style: "dotted" },
         ]}
-        band={{ lo: st.v.map((v, i) => (v != null && st.m[i] != null ? v - st.m[i]! : null)), hi: st.v.map((v, i) => (v != null && st.m[i] != null ? v + st.m[i]! : null)), label: "90% margin" }}
+        band={{ lo: st.v.map((v, i) => (v != null && st.m[i] != null ? v - st.m[i]! : null)), hi: st.v.map((v, i) => (v != null && st.m[i] != null ? v + st.m[i]! : null)), label: msg.pl_area_margin() }}
         current={r.year} baseline={r.lens === "change" ? r.from : undefined} format={(v) => usd(v)}
         onPick={(y) => nav({ year: y })}
-        summary={st.long
-          ? `Median gross rent by year, ±90% margin, vs its tracts and the city.`
-          : `Median gross rent by year, ±90% margin, vs the typical ZIP.`} />
+        summary={st.long ? msg.pl_area_summary_long() : msg.pl_area_summary_zip()} />
       <p {...stylex.props(s.mth)}>
         {st.long
-          ? `Solid: neighborhood median, from ${period(st.years[st.v.findIndex((v) => v != null)] ?? r.year)}. Dashed: its typical tract. Dotted: city.`
-          : `The dotted line is the typical ${kind}, the median of all of them.`} Click to move the map's year.
+          ? msg.pl_area_method_long({ from: period(st.years[st.v.findIndex((v) => v != null)] ?? r.year) })
+          : nta ? msg.pl_area_method_nta() : msg.pl_area_method_zip()}{" "}
+        {msg.pl_area_click_year()}
       </p>
     </div>
   );
@@ -125,7 +124,7 @@ function AreaCounts({ id, places, year: rentYear }: { id: string; places: Places
   const year = lastFullYear(events) ?? rentYear;
   return (
     <div {...stylex.props(s.blk)}>
-      <h3 {...stylex.props(s.h3)}><span>Across datasets</span><span>counts {year}</span></h3>
+      <h3 {...stylex.props(s.h3)}><span>{msg.pl_area_across()}</span><span>{msg.pl_area_counts({ year: String(year) })}</span></h3>
       <table {...stylex.props(s.table)}>
         <tbody>
           {events.map((e, n) => {
@@ -138,26 +137,26 @@ function AreaCounts({ id, places, year: rentYear }: { id: string; places: Places
               <tr key={e.id} {...stylex.props(n > 0 && s.ruled)}>
                 <td {...stylex.props(s.td)}>{e.name}</td>
                 <td {...stylex.props(s.td, s.v)}>{x != null ? count(x) : "–"}</td>
-                <td {...stylex.props(s.td, s.ratio, (shown >= 2 || shown <= 0.5) && s.ratioOn)} title={ty != null ? `Typical neighborhood: ${count(Math.round(ty))}` : undefined}>{rt ?? ""}</td>
+                <td {...stylex.props(s.td, s.ratio, (shown >= 2 || shown <= 0.5) && s.ratioOn)} title={ty != null ? msg.pl_area_typical({ n: count(Math.round(ty)) }) : undefined}>{rt ?? ""}</td>
                 <td {...stylex.props(s.td, s.sp)}><Spark values={e.values} typical={e.typical} at={j} /></td>
               </tr>
             );
           })}
         </tbody>
       </table>
-      <p {...stylex.props(s.mth)}>Summed over the neighborhood's tracts. × is the count against the median neighborhood the same year, which is also the dotted line; 2× or more, or half or less, is brighter. Bigger neighborhoods count more.</p>
+      <p {...stylex.props(s.mth)}>{msg.pl_area_counts_method()}</p>
     </div>
   );
 }
 
 const s = stylex.create({
-  blk: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "12px", borderBottom: `1px solid ${color.rule}` },
+  blk: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "12px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   h3: { marginTop: 0, marginBottom: "10px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3, display: "flex", justifyContent: "space-between" },
   mth: { marginTop: "8px", marginBottom: 0, fontSize: t.sm, color: color.fg3 },
   sk: { height: "170px", backgroundColor: color.raise },
   table: { width: "100%", borderCollapse: "collapse", fontSize: "inherit", color: "inherit" },
   td: { paddingBlock: "6px", paddingInline: 0, textAlign: "left", fontWeight: t.w400, verticalAlign: "middle", color: color.fg2 },
-  ruled: { borderTop: `1px solid ${color.rule}` },
+  ruled: { borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   v: { textAlign: "right", fontVariantNumeric: "tabular-nums", paddingLeft: "12px", color: color.fg },
   ratio: { width: "40px", paddingLeft: "6px", fontSize: t.sm, color: color.fg3, textAlign: "right", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
   ratioOn: { color: color.fg2 },

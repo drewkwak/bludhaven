@@ -8,8 +8,9 @@ import { canonical, defOf, loadPickable, refKey } from "../../lib/measures";
 import { loadMeasures } from "../../lib/measuresLoad";
 import { parseFocus, tractsIn } from "../../lib/stats";
 import { STACK_COLORS, stackLayer, type StackView } from "./stackLayer";
+import { m as msg } from "../../paraglide/messages.js";
 
-const ROLE = ["lighter is more", "bigger dot is more", "outlined where highest"] as const;
+const ROLE = [msg.pl2_stack_role_lighter, msg.pl2_stack_role_dot, msg.pl2_stack_role_outline] as const;
 
 export default function StackFeed({
   boot,
@@ -43,9 +44,9 @@ export default function StackFeed({
         no: i + 1,
         color: STACK_COLORS[i]!,
         // The unit with each name, so a reader knows what "more" counts (per homes or per residents).
-        text: `${defOf(r, pick).label} per 1,000 ${defOf(r, pick).per}: ${series[i] ? ROLE[i] : "no data here"}`,
+        text: msg.pl2_stack_measure({ label: defOf(r, pick).label, per: defOf(r, pick).per, role: series[i] ? ROLE[i]!() : msg.pl2_stack_no_data() }),
       })),
-      span: ((m) => (m ? `${m.from} to ${m.to}` : ""))(series.find((m) => m)),
+      span: ((m) => (m ? msg.pl2_years_span({ from: String(m.from), to: String(m.to) }) : ""))(series.find((m) => m)),
     });
   }, [data, places, pick]);
   useEffect(() => () => onStack(null), []);

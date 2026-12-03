@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { Restaurant } from "../src/features/place/failing";
 import { pestCodes } from "../src/lib/restaurants";
-import { bestByCuisine, bestFirst, closedFirst, closuresSince, cuisineOf, failingNear, nearAsked, ntasNear, restaurantAsk } from "../src/lib/restaurants";
+import { bestByCuisine, bestFirst, gradeFirst, closedFirst, closuresSince, cuisineOf, failingNear, nearAsked, ntasNear, restaurantAsk } from "../src/lib/restaurants";
 
 const r = (camis: string, o: Partial<Restaurant>): Restaurant => ({ camis, name: camis, address: "", cuisine: "", inspected: null, score: null, grade: null, graded: null, last_closed: null, critical: 0, codes: [], failed: 0, ...o });
 
@@ -16,10 +16,22 @@ describe("restaurantAsk", () => {
   test("a restaurant count is not a list", () => {
     expect(restaurantAsk("restaurant inspections in Bushwick")).toBeUndefined();
     expect(restaurantAsk("best neighborhoods for families")).toBeUndefined();
+    expect(restaurantAsk("how many restaurants in Astoria")).toBeUndefined();
+  });
+
+  test("restaurants in a place are the places themselves", () => {
+    expect(restaurantAsk("restaurants in Astoria")).toBe("all");
+    expect(restaurantAsk("cafes near me")).toBe("all");
+    expect(restaurantAsk("restaurant violations in Astoria")).toBe("failing");
   });
 });
 
 describe("ordering", () => {
+  test("all: best grade first, failing and ungraded last", () => {
+    const rs = [r("c", { grade: "C", score: 30, failed: 2 }), r("n", { grade: null, score: null }), r("b", { grade: "B", score: 20 }), r("a", { grade: "A", score: 9 })];
+    expect(gradeFirst(rs).map((x) => x.name)).toEqual(["a", "b", "n", "c"]);
+  });
+
   test("closed: only closed, latest closure first", () => {
     const rs = [r("a", { failed: 1, last_closed: "2026-10-01" }), r("b", { failed: 2 }), r("c", { failed: 1 | 4, last_closed: "2026-11-02" })];
     expect(closedFirst(rs).map((x) => x.camis)).toEqual(["c", "a"]);

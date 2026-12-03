@@ -1,0 +1,4 @@
+{
+  "reason": "ADR 0037: the Spanish area changes (#614, #615, #616) each fit alone but together put / 1.2 KB and /b/$bbl 0.1 KB over. Messages carry both languages on purpose (splitting by language was measured and saves about 3 KB overall).",
+  "routes": { "/": { "js": 2, "total": 2 }, "/b/$bbl": { "js": 1, "total": 1 } }
+}

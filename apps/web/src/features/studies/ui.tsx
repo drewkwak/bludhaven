@@ -5,15 +5,17 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
+import { localHref } from "../../lib/i18n";
+import { m } from "../../paraglide/messages.js";
 
 export function Top({ crumb }: { crumb: string }) {
   return (
     <header {...stylex.props(s.top)}>
-      <a href="/" {...stylex.props(s.brand)}>
+      <a href={localHref("/")} {...stylex.props(s.brand)}>
         <Logo />
       </a>
-      <a href="/findings#studies" {...stylex.props(s.crumb, s.crumbLink)}>
-        Studies
+      <a href={localHref("/findings#studies")} {...stylex.props(s.crumb, s.crumbLink)}>
+        {m.side_study_crumb()}
       </a>
       <span {...stylex.props(s.crumb)}>{crumb}</span>
     </header>
@@ -39,7 +41,7 @@ export const s = stylex.create({
     alignItems: "center",
     gap: "24px",
     paddingInline: "16px",
-    borderBottom: `1px solid ${color.rule}`,
+    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule,
     position: "sticky",
     top: 0,
     zIndex: 1,
@@ -71,7 +73,7 @@ export const s = stylex.create({
     alignSelf: "flex-start",
     fontSize: t.sm,
     color: color.ice,
-    border: `1px solid ${color.rule2}`,
+    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
     paddingBlock: "6px",
     paddingInline: "10px",
   },
@@ -156,7 +158,7 @@ export const s = stylex.create({
     gridTemplateColumns: { default: "repeat(12, minmax(0,1fr))", [media.phone]: "1fr" },
     columnGap: "32px",
     rowGap: "16px",
-    borderTop: `1px solid ${color.rule}`,
+    borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule,
     paddingTop: "32px",
   },
   side: {
@@ -174,7 +176,7 @@ export const s = stylex.create({
     gap: "16px",
     alignItems: "center",
     minHeight: "40px",
-    borderBottom: `1px solid ${color.rule}`,
+    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule,
     fontSize: t.sm,
   },
   dim: { color: color.fg3 },
@@ -186,7 +188,7 @@ export const s = stylex.create({
     display: "grid",
     gridTemplateColumns: { default: "repeat(3, minmax(0,1fr))", [media.phone]: "1fr" },
     gap: "32px",
-    borderTop: `1px solid ${color.rule}`,
+    borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule,
     paddingTop: "32px",
   },
   col: { display: "flex", flexDirection: "column", gap: "12px", alignItems: "flex-start" },

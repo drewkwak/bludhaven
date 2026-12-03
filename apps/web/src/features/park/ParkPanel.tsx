@@ -20,6 +20,7 @@ import {
   streetName,
   type NyTime,
 } from "../../lib/asp";
+import { m as msg } from "../../paraglide/messages.js";
 import { curbState } from "../../lib/curbs";
 import { parkPlace } from "../../lib/parkPlace";
 import type { Boot } from "../../lib/boot";
@@ -67,11 +68,11 @@ export default function ParkPanel({
     if ("spot" in f) return go(f.spot);
     if ("which" in f) {
       setWhich(f.which);
-      return setNote(`There's a ${typed} in more than one borough. Which one?`);
+      return setNote(msg.side_park_many_boros({ place: typed }));
     }
     if ("street" in f)
-      return setNote(`Which part of ${typed}? Add the cross street, like "${typed} & E 17th St", or a house number.`);
-    setNote(`${typed} wasn't found. Try a corner, like "1st Ave & E 17th St", or a house number and street.`);
+      return setNote(msg.side_park_which_part({ place: typed }));
+    setNote(msg.side_park_not_found({ place: typed }));
   };
   // The place in the question typed in the search box, looked up once.
   const asked = useRef(false);
@@ -84,10 +85,10 @@ export default function ParkPanel({
   const blocks = at && !v.far ? blocksNear(v.sides, at[0], at[1], 250, 4) : [];
   const sideOf = (order: string, rules: AspSide[6]) => v.sides.find((sd) => sd[0] === order && sd[6] === rules) ?? null;
   return (
-    <section aria-label="Is my car OK here?" {...stylex.props(p.panel)}>
-      <h2 {...stylex.props(p.h2)}>Is my car OK here?</h2>
+    <section aria-label={msg.side_park_ask()} {...stylex.props(p.panel)}>
+      <h2 {...stylex.props(p.h2)}>{msg.side_park_ask()}</h2>
       <p {...stylex.props(p.lede)}>
-        Street cleaning by curb, right now. Tap your side of the street.
+        {msg.side_park_lede()}
       </p>
       <form
         onSubmit={(e) => {
@@ -97,7 +98,7 @@ export default function ParkPanel({
         {...stylex.props(p.form)}
       >
         <label htmlFor="park-q" {...stylex.props(p.label)}>
-          Corner or address
+          {msg.side_park_input()}
         </label>
         <div {...stylex.props(p.row)}>
           <input
@@ -110,7 +111,7 @@ export default function ParkPanel({
             {...stylex.props(p.input)}
           />
           <button type="submit" disabled={busy || !text.trim()} {...stylex.props(p.button)}>
-            {busy ? "Finding…" : "Find"}
+            {busy ? msg.side_park_finding() : msg.side_park_find()}
           </button>
         </div>
       </form>
@@ -129,19 +130,19 @@ export default function ParkPanel({
         </div>
       ) : null}
       {!at || v.far ? (
-        <p {...stylex.props(p.note)}>Zoom the map in to a street, or use your location in the map's corner.</p>
+        <p {...stylex.props(p.note)}>{msg.side_park_zoom_in()}</p>
       ) : v.loading ? null : !blocks.length ? (
-        <p {...stylex.props(p.note)}>No street cleaning rules near the middle of the map. Check the meters and posted signs.</p>
+        <p {...stylex.props(p.note)}>{msg.side_park_none_middle()}</p>
       ) : (
         <div {...stylex.props(p.blocks)}>
-          <h3 {...stylex.props(p.h3)}>Near the middle of the map</h3>
+          <h3 {...stylex.props(p.h3)}>{msg.side_park_near_middle()}</h3>
           {blocks.map((b) => (
             <div key={`${b.boro}${b.on}${b.from}${b.to}`} {...stylex.props(p.block)}>
               <p {...stylex.props(p.blockName)}>
                 {streetName(b.on)}
                 <span {...stylex.props(p.between)}>
                   {" "}
-                  {streetName(b.from)} to {streetName(b.to)}
+                  {msg.side_park_between({ from: streetName(b.from), to: streetName(b.to) })}
                 </span>
               </p>
               <div {...stylex.props(p.sides)}>
@@ -151,7 +152,7 @@ export default function ParkPanel({
                     return (
                       <div key={sd} {...stylex.props(p.side, p.sideNone)}>
                         <span {...stylex.props(p.sideName)}>{cap(sideWord(sd))}</span>
-                        <span {...stylex.props(p.sideRule)}>No cleaning sign</span>
+                        <span {...stylex.props(p.sideRule)}>{msg.side_park_no_sign()}</span>
                       </div>
                     );
                   // The nearest stretch of this side: the one a car at the middle of the map is on.
@@ -186,10 +187,10 @@ function Now({ rules, now }: { rules: AspSide[6]; now: NyTime }) {
   const st = curbState(v, now);
   const text =
     v.kind === "move"
-      ? `Cleaning now, until ${clock(v.until.end)}`
+      ? msg.side_park_cleaning_until({ time: clock(v.until.end) })
       : v.next
-        ? `OK until ${dayWord(v.next.day, now.day)} ${clock(v.next.start)}`
-        : "No cleaning in two weeks";
+        ? msg.side_park_ok_until({ day: dayWord(v.next.day, now.day), time: clock(v.next.start) })
+        : msg.side_park_none_two_weeks();
   return <span {...stylex.props(p.sideNow, st === 0 ? p.bad : st === 1 ? p.soon : p.good)}>{text}</span>;
 }
 
@@ -216,7 +217,7 @@ const p = stylex.create({
     fontSize: t.touchInput,
     color: color.fg,
     backgroundColor: color.raise,
-    border: `${layout.hairline} solid ${color.rule2}`,
+    borderWidth: layout.hairline, borderStyle: "solid", borderColor: color.rule2,
     borderRadius: 0,
   },
   button: {
@@ -226,7 +227,7 @@ const p = stylex.create({
     fontWeight: t.w500,
     color: color.fg,
     backgroundColor: "transparent",
-    border: `${layout.hairline} solid ${color.rule2}`,
+    borderWidth: layout.hairline, borderStyle: "solid", borderColor: color.rule2,
     cursor: "pointer",
     fontFamily: t.family,
     ":disabled": { opacity: 0.6 },
@@ -248,7 +249,7 @@ const p = stylex.create({
     textAlign: "left",
     color: color.fg,
     backgroundColor: color.raise,
-    border: `${layout.hairline} solid ${color.rule2}`,
+    borderWidth: layout.hairline, borderStyle: "solid", borderColor: color.rule2,
     cursor: "pointer",
     fontFamily: t.family,
   },

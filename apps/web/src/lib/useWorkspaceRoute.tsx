@@ -18,6 +18,10 @@ export function WorkspacePage({ boot, raw }: { boot: Boot; raw: Record<string, u
         // A new question (fresh) replaces the view; anything else refines it (lib/viewState).
         search: (prev: Record<string, unknown>) => serializeSearch(nextSearch(parseSearch(prev), patch, opts?.fresh)),
         replace: !opts?.push,
+        // The hash carries what a shared link shows beside the view (#hk= help kinds, #hn= the named
+        // place): panning or picking keeps it, read from the address bar because it is also set there
+        // directly. A new question starts without it.
+        ...(opts?.fresh ? {} : { hash: () => location.hash.replace(/^#/, "") }),
         resetScroll: false,
       } as never);
     },

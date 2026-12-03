@@ -54,3 +54,14 @@ export function addressWords(raw: string): string {
   });
   return out.join(" ");
 }
+
+/**
+ * An address choice as a reader writes it: the street in words, then the borough, no ZIP code.
+ * "350 5 Ave, Manhattan 10118" and "350 5 AVENUE, Brooklyn" read "350 5th Avenue, Manhattan" and
+ * "350 5th Avenue, Brooklyn", whichever index each came from.
+ */
+export function addressChoice(label: string, borough?: string | null): string {
+  const street = addressWords(label.split(",")[0]!);
+  const boro = borough ?? label.match(/\b(Manhattan|Brooklyn|Queens|Bronx|Staten Island)\b/)?.[1];
+  return boro ? `${street}, ${boro}` : street;
+}

@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import { m } from "../../../paraglide/messages.js";
 
 /**
  * A panel's note on its sources and method: one line until asked: a laptop screen of
@@ -27,7 +28,7 @@ export function Caption({ children }: { children: ReactNode }) {
       </p>
       {long || open ? (
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} {...stylex.props(s.capBtn)}>
-          {open ? "Less" : "More"}
+          {open ? m.bld_cap_less() : m.bld_cap_more()}
         </button>
       ) : null}
     </div>

@@ -65,6 +65,38 @@ export function toRestaurant(r: readonly unknown[], fields: readonly string[]): 
   };
 }
 
+/**
+ * A violation in a few plain words ("flies", "food temperature"), from the Health Department's own
+ * wording, for a row that has room for a few words; the full wording stays on the row's title and in
+ * its report. Pests first: a sentence about flies may also name sewage. Anything else: its first
+ * clause, cut to a few words.
+ */
+const PLAIN_VIOLATION: [RegExp, string][] = [
+  [/\brats?\b|rodent/i, "rats"],
+  [/\bmice\b|\bmouse\b/i, "mice"],
+  [/roach/i, "roaches"],
+  [/\bflies\b/i, "flies"],
+  [/harborage|conducive to (?:vermin|pests)|vermin/i, "conditions for pests"],
+  [/bare hand/i, "bare-hand contact"],
+  [/hand ?wash|washing hands/i, "handwashing"],
+  [/thermometer/i, "no thermometer"],
+  [/temperature|\bhot (?:food|holding)|\bcold (?:food|holding)|°f|degrees/i, "food temperature"],
+  [/contaminat|adulterat|spoiled|unwholesome/i, "contaminated food"],
+  [/food protection certificate|supervisor/i, "no certified supervisor"],
+  [/plumbing|sewage|drain/i, "plumbing"],
+  [/garbage|refuse/i, "garbage"],
+  [/not (?:properly )?(?:washed|cleaned|sanitized)|soiled|wiping cloth|unclean/i, "dirty surfaces"],
+  [/utensil|equipment/i, "equipment"],
+  [/improperly (?:constructed|installed|maintained)|not maintained|disrepair/i, "upkeep"],
+];
+export function plainViolation(text: string | null | undefined): string | undefined {
+  if (!text) return undefined;
+  const hit = PLAIN_VIOLATION.find(([re]) => re.test(text));
+  if (hit) return hit[1];
+  const first = text.split(/[,;(.:]/)[0]!.trim().split(/\s+/);
+  return (first.slice(0, 5).join(" ") + (first.length > 5 ? "…" : "")).toLowerCase();
+}
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 /** "2025-03-14" → "Mar 14, 2025"; anything else as given. */
 export const day = (d: string | null | undefined) => {

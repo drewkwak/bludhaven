@@ -8,15 +8,17 @@ import { parseEntities } from "../features/compare/grammar";
 import { PRESETS } from "@bludhaven/catalog";
 import { bblOfBin, loadCompare } from "../features/compare/data.server";
 import { CompareRoute, type CompareResult } from "../features/compare/routes";
+import { m } from "../paraglide/messages.js";
+import { intlLocale } from "../lib/i18n";
 
 const getCompare = createServerFn({ method: "GET" })
-  .validator((d: { e: string; m: string; n?: string }) => d)
+  .validator((d: { e: string; m: string; n?: string; flood?: boolean }) => d)
   .handler(async ({ data }): Promise<CompareResult> => {
     try {
       const e = parseEntities(data.e);
       if (!e.length) return { ok: true, v: null };
       const preset = PRESETS[data.m] ?? PRESETS.home!;
-      return { ok: true, v: await loadCompare(e, preset, data.n?.split("|")) };
+      return { ok: true, v: await loadCompare(e, preset, data.n?.split("|"), { flood: !!data.flood }) };
     } catch (e) {
       return { ok: false, error: String(e) };
     }
@@ -40,7 +42,8 @@ export const Route = createFileRoute("/compare")({
     ...(typeof raw.n === "string" && raw.n ? { n: raw.n.replace(/[^A-Za-z0-9 .'|-]/g, "").slice(0, 260) } : {}),
     ...(raw.at === "schools" || raw.at === "flood" || raw.at === "noise" || raw.at === "safety" ? { at: raw.at } : {}),
   }),
-  loaderDeps: ({ search }) => ({ e: search.e, m: search.m, ...(search.n ? { n: search.n } : {}) }),
+  // A page led by its flood maps draws them on its map.
+  loaderDeps: ({ search }) => ({ e: search.e, m: search.m, ...(search.n ? { n: search.n } : {}), ...(search.at === "flood" ? { flood: true } : {}) }),
   loader: ({ deps }): Promise<CompareResult> | CompareResult => (deps.e ? getCompare({ data: deps }) : { ok: true, v: null }),
   staleTime: 300_000,
   head: ({ matches, loaderData }) => {
@@ -50,12 +53,12 @@ export const Route = createFileRoute("/compare")({
     // The link carries the homes, so a shared comparison opens on the same homes; its card shows them.
     const e = es.map((x) => `${x.ref.kind}:${x.ref.id}`).join(",");
     return seoHead(siteOf(matches), {
-      title: names.length > 1 ? `${names.join(" vs ")}` : "Compare homes",
+      title: names.length > 1 ? `${names.join(" vs ")}` : m.app_seo_compare(),
       description: names.length > 1
-        ? `${names.join(" and ")}, side by side in the city's own records: the building, landlord, crime, rats and rent.`
-        : "Two New York City homes side by side: building records, the landlord, evictions, crime, crashes, noise, rats and rent, from the city's open data.",
+        ? m.app_seo_compare_these({ homes: new Intl.ListFormat(intlLocale(), { type: "conjunction" }).format(names) })
+        : m.app_seo_compare_desc(),
       path: e ? `/compare?e=${encodeURIComponent(e)}` : "/compare",
-      ...(lots.length >= 2 && lots.length === es.length ? { image: `/og/c/${lots.join("-")}.png`, imageAlt: `${names.join(" and ")} compared` } : {}),
+      ...(lots.length >= 2 && lots.length === es.length ? { image: `/og/c/${lots.join("-")}.png`, imageAlt: m.app_seo_compare_alt({ homes: new Intl.ListFormat(intlLocale(), { type: "conjunction" }).format(names) }) } : {}),
       noindex: true,
     });
   },

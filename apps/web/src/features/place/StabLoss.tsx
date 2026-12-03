@@ -13,6 +13,8 @@ import { boroughOfBbl, type TopLots } from "../../lib/topLots";
 import type { Nav } from "../shell/Workspace";
 import { Answer, Rail, s } from "./Answer";
 import { titleCase } from "./failing";
+import { localHref } from "../../lib/i18n";
+import { m as msg } from "../../paraglide/messages.js";
 
 const SHOWN = 12;
 const BLDGS = 5;
@@ -43,15 +45,15 @@ export function StabLoss({ boot, places, nav, ask }: { boot: Boot; places: Place
   const cityLost = d?.cityFrom != null && d.cityTo != null ? d.cityFrom - d.cityTo : undefined;
   return (
     <Answer
-      label="Disappearing rent-stabilized homes"
-      kick={`Rank · stabilized units lost · neighborhoods${d ? ` · ${d.from}–${d.to}` : ""}`}
-      headline={top && d ? <>{name(top.id)} lost the most rent-stabilized homes on its tax bills from {d.from} to {d.to}: {count(top.lost)}, {pc(top.share)} of the {count(top.first)} it had{cityLost != null && cityLost > 0 ? `. The city lost ${count(cityLost)}` : ""}.</> : "Where rent-stabilized homes are disappearing"}
-      lede={d === undefined ? "Reading stabilized units on tax bills…" : d === null ? "Not published by neighborhood yet. See each building page."
-        : `Stabilized units on tax bills, ${d.from} vs ${d.to}, neighborhoods with 100+. Notch: median.`}
-      note={d ? (d.caveat ?? "Missing bills and a 2018 source change can look like small losses.") : undefined}
+      label={msg.pl2_sl_label()}
+      kick={d ? msg.pl2_sl_kick_years({ from: String(d.from), to: String(d.to) }) : msg.pl2_sl_kick()}
+      headline={top && d ? msg.pl2_sl_headline({ name: name(top.id), from: String(d.from), to: String(d.to), lost: count(top.lost), share: pc(top.share), first: count(top.first), cityLost: cityLost != null && cityLost > 0 ? "yes" : "no", city: count(cityLost ?? 0) }) : msg.pl2_sl_title()}
+      lede={d === undefined ? msg.pl2_sl_reading() : d === null ? msg.pl2_sl_unpublished()
+        : msg.pl2_sl_lede({ from: String(d.from), to: String(d.to) })}
+      note={d ? (d.caveat ?? msg.pl2_sl_note()) : undefined}
       next={top && ask ? [
-        { label: `Map ${name(top.id)}`, go: () => go(top.id) },
-        { label: "Where new apartments are built", go: () => ask("where are new apartments being built") },
+        { label: msg.pl2_map_place({ name: name(top.id) }), go: () => go(top.id) },
+        { label: msg.pl2_nh_label(), go: () => ask("where are new apartments being built") },
       ] : undefined}
     >
       {shown.length && d ? (
@@ -63,11 +65,11 @@ export function StabLoss({ boot, places, nav, ask }: { boot: Boot; places: Place
                   <span {...stylex.props(s.n)}>{i + 1}</span>
                   <span {...stylex.props(s.who)}>
                     <span {...stylex.props(s.name, i === 0 && s.strong)}>{name(r.id)}</span>
-                    <span {...stylex.props(s.sub)}>{count(r.first)} → {count(r.last)} · {pc(r.share)} lost</span>
+                    <span {...stylex.props(s.sub)}>{msg.pl2_sl_row({ first: count(r.first), last: count(r.last), share: pc(r.share) })}</span>
                   </span>
                   <span {...stylex.props(s.cell)}>
                     <span {...stylex.props(s.val, i === 0 && s.strong)}>−{count(r.lost)}</span>
-                    <Rail scale={d.scale} value={r.lost} strong={i === 0} title={`${count(r.lost)} stabilized units lost, ${pc(r.share)} of ${count(r.first)}`} />
+                    <Rail scale={d.scale} value={r.lost} strong={i === 0} title={msg.pl2_sl_rail({ lost: count(r.lost), share: pc(r.share), first: count(r.first) })} />
                   </span>
                 </button>
               </li>
@@ -75,14 +77,14 @@ export function StabLoss({ boot, places, nav, ask }: { boot: Boot; places: Place
           </ol>
           {d.lots.length ? (
             <>
-              <p {...stylex.props(s.kick, st.h)}>Buildings that lost the most</p>
+              <p {...stylex.props(s.kick, st.h)}>{msg.pl2_sl_buildings()}</p>
               <ol {...stylex.props(s.rows)}>
                 {d.lots.map(([bbl, addr, a, b], i) => (
                   <li key={bbl}>
-                    <a href={`/b/${bbl}#stabilized`} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
+                    <a href={localHref(`/b/${bbl}#stabilized`)} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
                       <span {...stylex.props(s.n)}>{i + 1}</span>
                       <span {...stylex.props(s.who)}>
-                        <span {...stylex.props(s.name)}>{addr ? titleCase(addr) : `Lot ${bbl}`}</span>
+                        <span {...stylex.props(s.name)}>{addr ? titleCase(addr) : msg.pl2_lot({ bbl })}</span>
                         <span {...stylex.props(s.sub)}>{boroughOfBbl(bbl).replace(/^the /, "")} · {count(a)} → {count(b)}</span>
                       </span>
                       <span {...stylex.props(s.val)}>−{count(a - b)}</span>

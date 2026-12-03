@@ -122,3 +122,21 @@ test("the peers file counts each verdict lane by borough, size band and year (QA
   expect(f.rows["2:6"]).toBeUndefined();
   expect(f.bands[0]).toBe(3);
 });
+
+test("a condo apartment's sale counts on its billing lot when DOF names one on the same block", async () => {
+  const { billingLot } = await import("../src/buildings/build");
+  const sales = asPointSource(LOT_PULLS.find((s) => s.lane === "sales")!);
+  expect((queryFor(sales, sales.parts[0]!, 2024) as { $group?: string }).$group).toBe("boro,block,lot,bbl,m");
+  const d = await Duck.open();
+  try {
+    const at = async (bill: string | null, unit: string) =>
+      (await d.one<{ b: string }>(`SELECT ${billingLot(bill == null ? "NULL::VARCHAR" : `'${bill}'`, `'${unit}'`)} b`))!.b;
+    expect(await at("4010077501", "4010071013")).toBe("4010077501");
+    expect(await at(null, "5015481039")).toBe("5015481039");
+    expect(await at("", "5015481039")).toBe("5015481039");
+    // A billing lot on another block is a tagging slip.
+    expect(await at("4009737501", "4010071039")).toBe("4010071039");
+  } finally {
+    d.close();
+  }
+});

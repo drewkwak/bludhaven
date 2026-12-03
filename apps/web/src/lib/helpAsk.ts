@@ -7,7 +7,18 @@
 import type { HelpKind } from "@bludhaven/schema/help";
 import type { Boot } from "./boot";
 
-type Words = { kind: HelpKind; re: RegExp; not?: RegExp };
+/**
+ * A kind's set phrases (re), or one of its things (thing) anywhere in a question that also says it
+ * should cost nothing: "where can I see a doctor for free", "a lawyer I don't have to pay for".
+ */
+type Words = { kind: HelpKind; re: RegExp; thing?: RegExp; not?: RegExp };
+
+/** The question asks for it at no or little cost, wherever the words fall. */
+const NO_COST =
+  /\b(free|for free|free of charge|no[- ]cost|at no cost|low[- ]cost|sliding[- ]scale|without (health )?insurance|no (health )?insurance|uninsured|(can'?t|cannot|can not) afford|(don'?t|do not) have to pay)\b/i;
+
+/** "Mental health help", "legal services": one of a kind's things, asked as help. */
+export const HELP_WORD = /\b(help|services|support|assistance)\b/i;
 
 /** A home's own rooms and fittings: "2 bath", "walk-in pantry", "kitchen with a pantry". */
 const HOME =
@@ -17,7 +28,7 @@ const HOME =
  * The words for each kind. Pets come before food, so "pet food pantry" is about pets; an animal
  * shelter is pets, a bus shelter is nothing.
  */
-const WORDS: Words[] = [
+export const HELP_WORDS: readonly Words[] = [
   {
     kind: "pets",
     re: /\b(pet food( pantr(y|ies)| banks?)?|animal shelters?|(low[- ]cost|free) (vets?|veterinar\w*|spay|neuter)|spay|neuter|pet adoptions?|adopt a (dog|cat|pet))\b/i,
@@ -35,6 +46,7 @@ const WORDS: Words[] = [
   {
     kind: "health",
     re: /\b(free (clinics?|doctors?|dentists?|dental|health ?care|vaccines?|flu shots?|std testing|hiv testing|testing)|(low[- ]cost|sliding[- ]scale) (clinics?|doctors?|dental|dentists?|health ?care)|community health cent(er|re)s?|health clinics?|urgent care)\b/i,
+    thing: /\b(doctors?|clinics?|dentists?|dental|health ?care|medical (care|help)|check-?ups?|physicals?|nurses?|vaccines?|vaccinations?|shots?|std|sti|hiv|testing|tests?|prescriptions?|medicines?|mental health|therap(y|ists?)|counseling)\b/i,
   },
   {
     kind: "benefits",
@@ -42,11 +54,12 @@ const WORDS: Words[] = [
   },
   {
     kind: "wifi",
-    re: /\b(free wi-?fi|wi-?fi( hotspots?)?|hotspots?|linknyc|free internet|internet access|(charge|charging) (my )?(phone|station))\b/i,
+    re: /\b(free wi-?fi|wi-?fi( hotspots?)?|(?:free|public|nearest|internet|mobile|a|any) hotspots?|(?<![a-z]{3,} )hotspots?|linknyc|free internet|internet access|(charge|charging) (my )?(phone|station))\b/i,
   },
   {
     kind: "legal",
     re: /\b((free )?legal (aid|help|services|advice)|(free |tenant'?s? |housing |eviction )lawyers?|right to counsel|eviction (help|defense)|housing court help|immigration (lawyers?|legal help))\b/i,
+    thing: /\b(lawyers?|attorneys?|legal)\b/i,
   },
   {
     kind: "restrooms",
@@ -55,20 +68,27 @@ const WORDS: Words[] = [
 ];
 
 /** The kinds the search box knows words for (every Help kind; test/helpAsk checks). */
-export const ASKABLE: readonly HelpKind[] = WORDS.map((w) => w.kind);
+export const ASKABLE: readonly HelpKind[] = HELP_WORDS.map((w) => w.kind);
 
 /** The Help kinds a question asks for, in the layer's order of words; empty when it asks for none. */
 export function helpKindsOf(q: string): HelpKind[] {
   if (HOME.test(q)) return [];
+  // "free help near Union Square": every kind, as the Help button shows them.
+  if (/\bfree help\b/i.test(q)) return [...ASKABLE];
   const out: HelpKind[] = [];
-  for (const w of WORDS) {
-    if (!w.re.test(q)) continue;
+  for (const w of HELP_WORDS) {
+    const asks = (t: string) => w.re.test(t) || (!!w.thing && w.thing.test(t) && (NO_COST.test(t) || HELP_WORD.test(t)));
+    if (!asks(q)) continue;
     // Words that look like this kind but aren't ("pet food pantry", "bus shelter") are taken out first.
-    if (w.not && !w.re.test(q.replace(w.not, " "))) continue;
+    if (w.not && !asks(q.replace(w.not, " "))) continue;
     out.push(w.kind);
   }
   return out;
 }
+
+/** "Help", "I need help", "free help near me": help of any kind, asked with no kind named. */
+export const helpAlone = (q: string) =>
+  /^\s*(?:(?:i|we) (?:need|want) |where (?:can i|to) (?:get|find) |get |find )?(?:some )?(?:free )?(?:help|assistance|services|resources)(?: near (?:me|here)| nearby| around here)?\s*[?.!]*\s*$/i.test(q);
 
 /** "near me", "nearby", "around here", "close to me". */
 export const nearMe = (q: string) =>
@@ -78,8 +98,17 @@ export const nearMe = (q: string) =>
 export const roughly = (v: number) => Math.round(v * 1000) / 1000;
 
 /** The map with the Help layer on for these kinds, at a spot or over the view the map opens on. */
-export const helpMapHref = (kinds: readonly HelpKind[], at?: { lon: number; lat: number; zoom?: number }) =>
-  `/?explore=1&layers=boro,help${at ? `&z=${(at.zoom ?? 15.5).toFixed(2)}/${at.lat.toFixed(4)}/${at.lon.toFixed(4)}` : ""}${kinds.length ? `#hk=${kinds.join(",")}` : ""}`;
+export const helpMapHref = (
+  kinds: readonly HelpKind[],
+  at?: { lon: number; lat: number; zoom?: number; name?: string },
+) => {
+  const hash = [
+    kinds.length && kinds.length < ASKABLE.length ? `hk=${kinds.join(",")}` : "",
+    // The place the question named, so the list can say "Nearest to Flushing".
+    at?.name ? `hn=${encodeURIComponent(at.name)}` : "",
+  ].filter(Boolean);
+  return `/?explore=1&layers=boro,help${at ? `&z=${(at.zoom ?? 15.5).toFixed(2)}/${at.lat.toFixed(4)}/${at.lon.toFixed(4)}` : ""}${hash.length ? `#${hash.join("&")}` : ""}`;
+};
 
 /**
  * Where a Help question goes: the layer at the place it names, else at the reader for "near me",
@@ -94,19 +123,25 @@ export async function helpHref(
   opts: {
     here?: string;
     view?: { zoom: number; lat: number; lon: number };
-    areaAt?: (q: string) => { lon: number; lat: number; zoom: number } | undefined;
+    areaAt?: (q: string) => { lon: number; lat: number; zoom: number; name?: string; holds?: (lon: number, lat: number) => boolean } | undefined;
     /** The reader's position, asked only for "near me". */
     whereAmI?: () => Promise<{ lon: number; lat: number } | undefined>;
   } = {},
 ): Promise<string> {
-  if (boot.root.datasets.placenames) {
-    const names = await import("./namedPlaces");
-    const index = await names.loadNames(boot).catch(() => undefined);
-    const named = index ? names.namedPlaceOf(q, index) : undefined;
-    if (named) return helpMapHref(kinds, { lon: named.place.x, lat: named.place.y, zoom: 15.5 });
-  }
+  // A neighborhood, ZIP or borough first: "in Flushing" is the neighborhood, not a building on
+  // Flushing Avenue from the place-name index.
+  // But a landmark the neighborhood is named after in part, and holds, is the point asked "near"
+  // ("near Union Square" is the park, not the middle of Midtown South-Flatiron-Union Square).
   const area = opts.areaAt?.(q);
-  if (area) return helpMapHref(kinds, area);
+  const named = boot.root.datasets.placenames
+    ? await import("./namedPlaces").then(async (names) => {
+        const index = await names.loadNames(boot).catch(() => undefined);
+        return index ? names.namedPlaceOf(q, index) : undefined;
+      })
+    : undefined;
+  const landmark = !!named && !!area?.name?.includes("-") && /\b(near|by|around|close to|next to|at)\b/i.test(q) && !!area.holds?.(named.place.x, named.place.y);
+  if (area && !landmark) return helpMapHref(kinds, area);
+  if (named) return helpMapHref(kinds, { lon: named.place.x, lat: named.place.y, zoom: 15.5, name: named.name });
   const [{ parkPlace, cornerOf }, { addressAt }] = await Promise.all([import("./parkPlace"), import("./addresses")]);
   const typed = parkPlace(q) ?? addressAt(q);
   const written = typed && (/^\s*\d/.test(typed) || cornerOf(typed)) ? typed : undefined;

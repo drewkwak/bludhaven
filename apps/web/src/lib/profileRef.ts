@@ -17,11 +17,13 @@ export function profiled(q: Query | undefined): { level: ProfileLevel; id: strin
  * A rank over several measures, as the panel draws it: the measures, which end leads ("safest" is
  * the low end, read from the question), and the grain (neighborhoods unless the question names one).
  */
-export function multiRanked(q: Query | undefined, text = ""): { measures: MeasureRef[]; dir: "low" | "high"; level: ProfileLevel } | undefined {
+export function multiRanked(q: Query | undefined, text = ""): { measures: MeasureRef[]; dir: "low" | "high"; level: ProfileLevel; within?: string } | undefined {
   if (q?.op !== "rank" || q.measures.length < 2) return undefined;
   const measures = q.measures.filter((m): m is MeasureRef => "dataset" in m);
   const level = /\btracts?\b/i.test(text) ? "tract" : /\bzip/i.test(text) ? "zip" : "nta";
-  return { measures, dir: /\b(dangerous|least safe|unsafe|worst|most)\b/i.test(text) ? "high" : "low", level };
+  // A borough named in the question ranks only its places.
+  const within = q.entities[0]?.kind === "borough" ? q.entities[0].id : undefined;
+  return { measures, dir: /\b(dangerous|least safe|unsafe|worst|most)\b/i.test(text) ? "high" : "low", level, ...(within ? { within } : {}) };
 }
 
 /** The measures a relate query lines up, when it is one this view draws (not the bike-lane study). */

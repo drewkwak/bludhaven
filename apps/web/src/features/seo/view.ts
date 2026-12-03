@@ -5,7 +5,8 @@
 // No imports beyond ./head on purpose: route head() code ships in the entry chunk and runs on every
 // search change, so this reads the few keys it needs itself (C7 names them) instead of pulling in
 // the schema package. A test checks it agrees with parseSearch/serializeSearch.
-import { HOME_DESCRIPTION, HOME_TITLE, type PageSeo } from "./head";
+import { homeDescription, homeTitle, type PageSeo } from "./head";
+import { m } from "../../paraglide/messages.js";
 
 const LEVEL_WORD: Record<string, string> = {
   tract: "census tract", nta: "neighborhood", zip: "ZIP code", borough: "borough", subboro: "community district", se: "neighborhood", bg: "block group",
@@ -45,10 +46,10 @@ const year = (v: unknown) => {
 
 export function viewSeo(raw: Record<string, unknown>): PageSeo {
   const path = viewPath(raw);
-  if (path === "/") return { title: HOME_TITLE, description: HOME_DESCRIPTION, path };
+  if (path === "/") return { title: homeTitle(), description: homeDescription(), path };
   // A map showing other layers (parking, 311, the subway) is not about rent: it gets the home's words.
   const layers = str(raw.layers);
-  if (layers !== undefined && !layers.split(",").includes("rent") && !raw.q) return { title: "The New York City map", description: HOME_DESCRIPTION, path };
+  if (layers !== undefined && !layers.split(",").includes("rent") && !raw.q) return { title: m.seo_city_map_title(), description: homeDescription(), path };
   const level = LEVEL_WORD[str(raw.level) ?? "tract"] ?? "census tract";
   const where = focusName(str(raw.focus));
   const y = year(raw.year), from = year(raw.from);

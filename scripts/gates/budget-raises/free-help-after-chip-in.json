@@ -1,0 +1,4 @@
+{
+  "reason": "#521 and #513 (the header's Chip in link) merged minutes apart, each measured under its own cap; together / measures 279.1-279.6 against 279. No new first-view code in #528 beyond one menu label.",
+  "routes": { "/": { "js": 1, "total": 1 } }
+}

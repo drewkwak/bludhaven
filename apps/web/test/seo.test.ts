@@ -63,7 +63,13 @@ describe("site config", () => {
 describe("head tags", () => {
   test("canonical, cards and robots", () => {
     const h = seoHead(prod, { title: "A", description: "B", path: "/b/1" });
-    expect(h.links).toEqual([{ rel: "canonical", href: "https://example.org/b/1" }]);
+    expect(h.links[0]).toEqual({ rel: "canonical", href: "https://example.org/b/1" });
+    // Each indexed language's copy of the page, and the English one as the default.
+    expect(h.links.slice(1).map((l) => [l.hrefLang, l.href])).toEqual([
+      ["en", "https://example.org/b/1"],
+      ["es", "https://example.org/es/b/1"],
+      ["x-default", "https://example.org/b/1"],
+    ]);
     expect(meta(h, "og:url")).toBe("https://example.org/b/1");
     expect(meta(h, "og:image")).toBe("https://example.org/og/default.png?v=4");
     expect(meta(h, "twitter:card")).toBe("summary_large_image");
@@ -96,6 +102,13 @@ describe("building pages", () => {
     expect(s.description).toContain("Owner: Example Oval LLC");
     expect(s.path).toBe("/b/3018500001");
     expect(s.image).toBe("/og/b/3018500001.png");
+  });
+
+  test("a housing complex's page is titled by its name, as its heading is", () => {
+    const v = building();
+    v.status = { complex: { name: "Lefrak City" } } as BuildingView["status"];
+    expect(buildingSeo(prod, v).title).toBe("Lefrak City, Brooklyn NY 11216");
+    expect(buildingSeo(prod, v).description).toContain("Lefrak City");
   });
 
   test("a small home's owner is never in the metadata", () => {

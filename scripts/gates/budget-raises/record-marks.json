@@ -1,0 +1,30 @@
+{
+  "reason": "A record list about a place draws its records as numbered marks that light with their rows (answer paint marks, useMarkRow): the lit-row and Show all styles sit in the shared Answer styles, and the marks state in Workspace. CI measured css at 19.0x against 19 on every route and / at 280.5 against 280 JS and 317.3 against 317 total.",
+  "routes": {
+    "/": {
+      "js": 1,
+      "css": 1,
+      "total": 1
+    },
+    "/t/$geoid": {
+      "css": 1,
+      "total": 1
+    },
+    "/b/$bbl": {
+      "css": 1
+    },
+    "/places": {
+      "css": 1
+    },
+    "/catalog": {
+      "css": 1
+    },
+    "/o/$id": {
+      "css": 1
+    },
+    "/compare": {
+      "css": 1,
+      "total": 1
+    }
+  }
+}

@@ -54,6 +54,20 @@ export function nextSearch(prev: ViewSearch, patch: Partial<ViewSearch>, fresh =
 }
 
 /**
+ * A workspace view a question opened (free help, street cleaning, restrooms) keeps the question in
+ * its link, so the search box still shows the words asked and Back returns to them (QA-350).
+ * Pages outside the workspace name their subject in their heading and are left as they are.
+ */
+export function withAsked(href: string, q: string): string {
+  const [path, hash] = href.split("#") as [string, string | undefined];
+  const words = q.trim();
+  if (!words || !(path === "/" || path.startsWith("/?"))) return href;
+  if (new URLSearchParams(path.slice(2)).has("q")) return href;
+  const sep = path.includes("?") ? (path.endsWith("?") ? "" : "&") : "?";
+  return `${path}${sep}${new URLSearchParams({ q: words })}${hash ? `#${hash}` : ""}`;
+}
+
+/**
  * A guide question's answer page, kept simple (ADR 0029): the workspace, and a building's sunlight
  * (QA-116). Other pages have no simple form yet, so they open as they are.
  */

@@ -30,6 +30,11 @@ export const bestFirst = <R extends Restaurant>(rs: readonly R[]) =>
   rs.filter((r) => r.grade === "A" && r.failed === 0 && r.score != null)
     .sort((a, b) => a.score! - b.score! || a.critical - b.critical || Number(!!a.last_closed) - Number(!!b.last_closed) || by(a.graded, b.graded));
 
+const GRADE_ORDER: Record<string, number> = { A: 0, B: 1, C: 2 };
+/** Every restaurant, best grade first, then fewest points, then by name; failing and ungraded last. */
+export const gradeFirst = <R extends Restaurant>(rs: readonly R[]) =>
+  [...rs].sort((a, b) => Number(a.failed > 0) - Number(b.failed > 0) || (GRADE_ORDER[a.grade ?? ""] ?? 3) - (GRADE_ORDER[b.grade ?? ""] ?? 3) || (a.score ?? 99) - (b.score ?? 99) || a.name.localeCompare(b.name));
+
 /** "Near me", "nearby", "around here", "close to": the question asks by distance, not by place. */
 export const nearAsked = (q: string) => /\b(near( me| here| us)?|nearby|nearest|closest|around (me|here|us)|close (to|by)|walking distance)\b/i.test(q);
 

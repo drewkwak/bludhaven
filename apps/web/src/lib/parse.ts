@@ -1,7 +1,7 @@
 // The local parser (UI plan, "Asking in plain words"): places, datasets, years and measure words,
 // with no network. It turns a question into a QuerySpec-shaped patch of URL state; the parse line
 // is then drawn from URL state, never from the question text.
-import type { Lens, Relation, SetId, Step, ViewSearch } from "@bludhaven/schema";
+import { MAX_SEL, type Lens, type Relation, type SetId, type Step, type ViewSearch } from "@bludhaven/schema";
 import type { Places } from "./data";
 import { isResidentialNta } from "./view";
 
@@ -19,6 +19,11 @@ export interface Parsed {
   };
   /** "Astoria vs Long Island City": two or more neighborhoods named with a compare word, as NTAs (at most 4). */
   compare?: { id: string; name: string; center: [number, number] }[];
+  /**
+   * Each neighborhood of a compare whole, as typed: "Astoria" is every NTA the city splits it into,
+   * even when the compare's own entities (at most 4) can carry only each name's first part.
+   */
+  compareWhole?: { name: string; ids: string[] }[];
   /**
    * Every dataset (and category) the question names, in the order the word list ranks them: "rats,
    * noise and heat" names three. patch.layers holds the first; a question naming more stacks them all.
@@ -300,32 +305,41 @@ export function parseQuestion(text: string, places: Places | undefined, here?: P
   if (/ (nycha|public housing|housing projects|the projects|projects) /.test(s)) set = "nycha";
   let rel: Relation | undefined;
   // "Is Bushwick safer than Greenpoint", "more expensive than": a comparative names a compare too.
-  if (/ (compare|compared|vs|versus) | (?:[a-z]+er|more [a-z]+|less [a-z]+) than /.test(s)) rel = "compare";
+  // "Which is safer, Williamsburg or Bushwick": two places joined by "or" under a comparative or a
+  // "which" ask to choose between them; kept a compare only when both are found (below).
+  const either = / or /.test(s) && / (which|whichever|better|worse|more|less|[a-z]{3,}er) /.test(s);
+  const compared = / (compare|compared|vs|versus) | (?:[a-z]+er|more [a-z]+|less [a-z]+) than /.test(s);
+  if (compared || either) rel = "compare";
   else if (/ (outside|away from|far from|not near) /.test(s)) rel = "outside";
   else if (/ (inside|within|in nycha|on nycha) /.test(s) && set) rel = "inside";
   else if (/ (around|near|nearby|next to|surrounding|close to|by) /.test(s)) rel = "around";
   let compare: Parsed["compare"];
+  let compareWhole: Parsed["compareWhole"];
   if (rel === "compare" && places && !set) {
     // Longest names first, each matched once and blanked out so "east harlem" doesn't also read as "harlem".
     let rest = s;
-    const found: { id: string; name: string; center: [number, number]; at: number }[][] = [];
+    const found: { id: string; name: string; center: [number, number]; at: number; part: string }[][] = [];
     for (const n of ntas(places)) {
       const at = rest.indexOf(` ${n.key} `);
       if (at < 0) continue;
       rest = rest.slice(0, at) + " " + "_".repeat(n.key.length) + " " + rest.slice(at + n.key.length + 2);
       const ids = [...new Set(ntas(places).filter((m) => m.key === n.key).map((m) => m.id))].sort();
-      found.push(ids.map((id) => ({ id, name: places.nta[id]![0], center: [places.nta[id]![2], places.nta[id]![3]] as [number, number], at })));
+      found.push(ids.map((id) => ({ id, name: places.nta[id]![0], center: [places.nta[id]![2], places.nta[id]![3]] as [number, number], at, part: n.part })));
     }
     if (found.length >= 2) {
       found.sort((a, b) => a[0]!.at - b[0]!.at);
-      // A neighborhood split into several NTAs brings all its parts while they fit in four columns;
+      // A neighborhood split into several NTAs brings all its parts while they fit in a selection;
       // otherwise each name brings its first part, which its column names exactly.
       const all = found.flat();
-      const pick = all.length <= 4 ? all : found.map((g) => g[0]!).slice(0, 4);
+      const pick = all.length <= MAX_SEL ? all : found.map((g) => g[0]!).slice(0, 4);
       compare = [...new Map(pick.map((x) => [x.id, { id: x.id, name: x.name, center: x.center }])).values()];
       if (compare.length < 2) compare = undefined;
+      else compareWhole = found.slice(0, 4).map((g) => ({ name: g[0]!.part, ids: g.map((x) => x.id) }));
     }
   }
+  // "Rats or mice near Bushwick": an "or" that doesn't join two places is no compare.
+  if (rel === "compare" && !compared && !compare)
+    rel = / (outside|away from|far from|not near) /.test(s) ? "outside" : / (inside|within|in nycha|on nycha) /.test(s) && set ? "inside" : / (around|near|nearby|next to|surrounding|close to|by) /.test(s) ? "around" : undefined;
   const refersBack = / (it|them|there|those|these|that) /.test(s);
   if (set || (rel && refersBack)) understood = true;
   // Words the parser doesn't know ("evicted", "pizza", "landlords") with a place but no measure go to
@@ -350,7 +364,7 @@ export function parseQuestion(text: string, places: Places | undefined, here?: P
   const crimeCat = catWord ? (catWord[1]!.startsWith("fel") ? "felony" : catWord[1]!.startsWith("misd") ? "misdemeanor" : "violation") : undefined;
   for (const m of named) if (m.dataset === "nypd" && !m.cat && crimeCat) m.cat = crimeCat;
   if (compare) understood = true;
-  return { patch, place, compare, understood, set, rel, refersBack, ...(named.length > 1 ? { measures: named } : {}) };
+  return { patch, place, compare, ...(compareWhole ? { compareWhole } : {}), understood, set, rel, refersBack, ...(named.length > 1 ? { measures: named } : {}) };
 }
 
 /** The next question stack: start a new one, or build on the current one. */
@@ -396,4 +410,10 @@ export function trailingPlace(text: string): { name: string; rest: string; by: s
   if (!m || !name || NOT_A_PLACE.test(name) || !/[a-z]{2}/i.test(name)) return undefined;
   const after = m[3]?.trim() ?? "";
   return { name, rest: [t.slice(0, m.index).replace(/[\s,]+$/, ""), after].filter(Boolean).join(", "), by: m[1]!.toLowerCase() };
+}
+
+/** The neighborhoods a compare names, each whole, when they hold every selected NTA; else undefined. */
+export function wholeOf(q: string, places: Places, ids: readonly string[]): { name: string; ids: string[] }[] | undefined {
+  const whole = parseQuestion(q, places).compareWhole;
+  return whole && whole.length >= 2 && ids.every((id) => whole.some((g) => g.ids.includes(id))) ? whole : undefined;
 }

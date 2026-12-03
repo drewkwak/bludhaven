@@ -16,12 +16,15 @@ import { pubJson } from "../../lib/pub";
 import { planTrip, ridesOf, withHomeWalk, type Step, type TripGraph, type TripPlan } from "../../lib/tripPlan";
 import { SUBWAY_LIVE_PATH, type StationArrivals } from "../../lib/gtfsrt";
 import { bulletOf } from "../../lib/subway";
-import { isWork, sameName, stationNamed } from "../../lib/tripWhere";
+import { isWork, middleOf, sameName, stationNamed } from "../../lib/tripWhere";
 import { findLeading, indexNames, type NameIndex, type PlaceName } from "../../lib/namedPlaces";
 import { geocodeAll, parseQuestion } from "../../lib/parse";
 import type { Places } from "../../lib/data";
 import { RouteBullet } from "./RouteBullet";
 import { s as a } from "../place/Answer";
+import { intlLocale } from "../../lib/i18n";
+import { Rich } from "../../lib/rich";
+import { m as msg } from "../../paraglide/messages.js";
 
 export interface TripFiles {
   graph: string;
@@ -90,7 +93,7 @@ async function placeTyped(
   if (!ADDRESS.test(x)) {
     const pl = await places();
     const p = pl ? parseQuestion(x, pl).place : undefined;
-    const hood = p && p.kind !== "address" && !p.loose ? p : undefined;
+    const hood = p && p.kind !== "address" && !p.loose ? { ...p, center: middleOf(p, pl!.nta) } : undefined;
     // A neighborhood by its own whole name before the name index, which also holds businesses named
     // after one; a landmark in a neighborhood's name ("Union Square") is where the index puts it.
     if (hood && sameName(hood.name, x)) return { label: hood.name, at: hood.center };
@@ -217,11 +220,11 @@ export function Trip({ from, files, home }: { from: P; files: TripFiles; home?: 
     setSaved({ recent: [] });
   };
   const chips = [
-    ...(saved.work ? [{ k: "work", text: `Work: ${saved.work.label}`, spot: saved.work }] : []),
+    ...(saved.work ? [{ k: "work", text: msg.side_trip_work_chip({ label: saved.work.label }), spot: saved.work }] : []),
     ...saved.recent.filter((r) => r.label !== saved.work?.label).map((r) => ({ k: r.label, text: r.label, spot: r })),
   ];
   return (
-    <section id="trip" aria-label="Trip from here" {...stylex.props(s.box)}>
+    <section id="trip" aria-label={msg.side_trip_label()} {...stylex.props(s.box)}>
       <form
         {...stylex.props(s.form)}
         onSubmit={(e) => {
@@ -231,7 +234,7 @@ export function Trip({ from, files, home }: { from: P; files: TripFiles; home?: 
       >
         <label {...stylex.props(s.label)}>
           <span {...stylex.props(s.head)}>
-            {st.kind === "askWork" ? "Where's work?" : "How long to work, or anywhere?"}
+            {st.kind === "askWork" ? msg.side_trip_ask_work() : msg.side_trip_ask()}
           </span>
           <input
             ref={input}
@@ -240,12 +243,12 @@ export function Trip({ from, files, home }: { from: P; files: TripFiles; home?: 
             enterKeyHint="go"
             autoComplete="off"
             spellCheck={false}
-            placeholder="Address, place or station"
+            placeholder={msg.side_trip_placeholder()}
             {...stylex.props(s.input)}
           />
         </label>
         <button type="submit" {...stylex.props(a.chip)}>
-          Go
+          {msg.side_trip_go()}
         </button>
       </form>
       {chips.length && st.kind !== "busy" ? (
@@ -257,10 +260,10 @@ export function Trip({ from, files, home }: { from: P; files: TripFiles; home?: 
           ))}
         </div>
       ) : null}
-      {st.kind === "busy" ? <p {...stylex.props(s.note)}>Working out the trip…</p> : null}
-      {st.kind === "askWork" ? <p {...stylex.props(s.note)}>Type it once. It stays on this device.</p> : null}
+      {st.kind === "busy" ? <p {...stylex.props(s.note)}>{msg.side_trip_busy()}</p> : null}
+      {st.kind === "askWork" ? <p {...stylex.props(s.note)}>{msg.side_trip_once()}</p> : null}
       {st.kind === "none" ? (
-        <p {...stylex.props(s.note)}>Couldn't place "{st.q}". Try an address or a station.</p>
+        <p {...stylex.props(s.note)}>{msg.side_trip_none({ q: st.q })}</p>
       ) : null}
       {st.kind === "done" ? (
         <TripView
@@ -272,9 +275,9 @@ export function Trip({ from, files, home }: { from: P; files: TripFiles; home?: 
       ) : null}
       {chips.length ? (
         <p {...stylex.props(s.fine)}>
-          Work and recent places stay on this device only.{" "}
+          {msg.side_trip_local()}{" "}
           <button type="button" onClick={forget} {...stylex.props(s.link)}>
-            Forget them
+            {msg.side_trip_forget()}
           </button>
         </p>
       ) : null}
@@ -302,8 +305,10 @@ function TripView({
   return (
     <div {...stylex.props(s.trip)}>
       <p {...stylex.props(s.total)}>
-        <span {...stylex.props(s.big)}>{mins(plan.minutes)} min</span> to {label}
-        {plan.walkOnly ? ", on foot" : ""}
+        <Rich
+          parts={(plan.walkOnly ? msg.side_trip_total_foot : msg.side_trip_total).parts({ n: String(mins(plan.minutes)), label })}
+          tags={{ big: (c) => <span {...stylex.props(s.big)}>{c}</span> }}
+        />
       </p>
       {plan.walkOnly ? null : (
         <ol {...stylex.props(s.steps)}>
@@ -316,10 +321,10 @@ function TripView({
       )}
       {first ? <Next ride={first} walk={mins(walkToFirst)} /> : null}
       <p {...stylex.props(s.fine)}>
-        Weekday mornings by the MTA schedule, waits included.{" "}
+        {msg.side_trip_schedule()}{" "}
         {work ? null : (
           <button type="button" onClick={onSaveWork} {...stylex.props(s.link)}>
-            Save as work
+            {msg.side_trip_save_work()}
           </button>
         )}
       </p>
@@ -337,19 +342,21 @@ function StepLine({ x, last, label }: { x: Step; last: boolean; label: string })
   if (x.kind === "walk")
     return (
       <>
-        Walk {mins(x.min)} min to {last ? label : x.to}
+        {msg.side_trip_walk({ n: String(mins(x.min)), to: last ? label : x.to })}
       </>
     );
   if (x.kind === "ferry")
     return (
       <>
-        Staten Island Ferry to {x.to}, about {mins(x.min)} min with the wait
+        {msg.side_trip_ferry({ to: x.to, n: String(mins(x.min)) })}
       </>
     );
   return (
     <span {...stylex.props(s.ride)}>
-      <RouteBullet route={x.route} /> toward {x.toward} from {x.board.name}, {x.stops}{" "}
-      {x.stops === 1 ? "stop" : "stops"} to {x.alight.name}
+      <Rich
+        message={msg.side_trip_ride} inputs={{ stops: x.stops, n: String(x.stops), toward: x.toward, from: x.board.name, to: x.alight.name }}
+        tags={{ bullet: () => <RouteBullet route={x.route} /> }}
+      />
     </span>
   );
 }
@@ -389,24 +396,24 @@ function Next({ ride, walk }: { ride: Extract<Step, { kind: "ride" }>; walk: num
   const go = next.find((at) => (at - now) / 60 >= walk);
   return (
     <p {...stylex.props(s.next)} aria-live="polite">
-      <RouteBullet route={ride.route} /> next at {ride.board.name}:{" "}
+      <Rich message={msg.side_trip_next} inputs={{ station: ride.board.name }} tags={{ bullet: () => <RouteBullet route={ride.route} /> }} />{" "}
       {next.map((at, i) => {
         const m = Math.max(0, Math.round((at - now) / 60));
         return (
           <span key={at} {...stylex.props(s.when, m < walk && s.gone)}>
             {i ? ", " : ""}
-            {m === 0 ? "now" : `${m} min`}
+            {m === 0 ? msg.side_sub_now() : msg.side_sub_min({ n: String(m) })}
           </span>
         );
       })}
-      {go ? <span {...stylex.props(s.leave)}>. Leave now for the {clock(go)} train</span> : null}
+      {go ? <span {...stylex.props(s.leave)}>{msg.side_trip_leave({ time: clock(go) })}</span> : null}
     </p>
   );
 }
 
 const clock = (sec: number) =>
   new Date(sec * 1000)
-    .toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })
+    .toLocaleTimeString(intlLocale(), { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })
     .replace(" AM", " am")
     .replace(" PM", " pm");
 

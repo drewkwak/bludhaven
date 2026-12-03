@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { expect, test, type Page } from "@playwright/test";
-import { commandLine, mapReady, open, quiet } from "./helpers";
+import { answerOpens, commandLine, mapReady, open, quiet } from "./helpers";
 import { LOT } from "./fixture/lot";
 
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
@@ -34,12 +34,10 @@ test.describe("axe", () => {
     ["a selected tract", "/?sel=tract:36047023300"],
     ["two tracts compared", "/?sel=tract:36047023300,tract:36061007600"],
     ["a focused neighborhood", "/?focus=nta:BK0302"],
-    ["the Layers drawer open", "/?rail=true"],
     ["the table view", "/?view=table"],
     ["a ranked answer", "/?rank=top"],
     ["rent in dollars, 2015", "/?lens=amount&year=2015"],
     ["the catalog", "/catalog"],
-    ["the changelog", "/changelog"],
     ["the places list", "/places"],
     ["a neighborhood page", "/n/BK0302"],
     ["a 404", "/no/such/page"],
@@ -51,7 +49,7 @@ test.describe("axe", () => {
       if (path.includes("view=table")) await expect(page.getByRole("table", { name: /areas$/ })).toBeVisible();
       // Beside the guide the map is the Skyline picture, which starts no live map.
       else if (path === "/") await expect(page.getByRole("region", { name: "Start here" })).toBeVisible();
-      else if (!path.startsWith("/no/") && !/^\/(catalog|changelog|places|n\/)/.test(path)) await mapReady(page);
+      else if (!path.startsWith("/no/") && !/^\/(catalog|places|n\/)/.test(path)) await mapReady(page);
       expect(await axe(page)).toEqual([]);
     });
 
@@ -61,7 +59,7 @@ test.describe("axe", () => {
     // Not a question ask.e2e.ts asks: Ask caches answers, and that test expects a fresh one.
     await commandLine(page).fill("restaurant inspections in queens");
     await page.getByRole("button", { name: /^Ask/ }).click();
-    await expect(page.getByRole("region", { name: "Answer" })).toBeVisible();
+    await answerOpens(page);
     await quiet(page);
     expect(await axe(page)).toEqual([]);
   });
@@ -197,16 +195,6 @@ test.describe("Escape and names", () => {
     await page.keyboard.press("Escape");
     await expect(legend.getByRole("dialog", { name: "What is this number?" })).toBeHidden();
     await expect(about).toHaveAttribute("aria-expanded", "false");
-  });
-
-  test("the layer switches are named by their layer alone, with its detail as the description", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page, "/?rail=true");
-    const sw = page.getByRole("switch").first();
-    await expect(sw).toHaveAttribute("aria-checked", /true|false/);
-    const [name, sub] = await sw.evaluate((el) => [...el.querySelectorAll("span[id]")].map((x) => x.textContent ?? ""));
-    await expect(sw).toHaveAccessibleName(name!);
-    await expect(sw).toHaveAccessibleDescription(sub!);
   });
 });
 

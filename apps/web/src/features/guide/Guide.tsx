@@ -7,27 +7,49 @@
 // full workspace (explore=1).
 import * as stylex from "@stylexjs/stylex";
 import { Logo } from "../brand/Logo";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { RUN_EVENT } from "../brief/Brief";
-import { useRecent } from "../../lib/recent";
+import { NoteText } from "../search/NoteText";
+import { clearRecent, removeRecent, useRecent } from "../../lib/recent";
 import { useMoney } from "../money/useMoney";
-import { exampleOf, type Goal } from "./goals";
+import { donateTitle } from "../money/config";
+import { m } from "../../paraglide/messages.js";
+import { exampleLabel, exampleOf, type Goal } from "./goals";
+import { NOTE_EVENT, NOTE_INLINE } from "../../lib/searchNote";
+import { localHref } from "../../lib/i18n";
+import { Working } from "../shell/Searching";
+import { warmSearch } from "../../lib/warmSearch";
 
-export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () => void; datasets: number; updated?: string; goals: Goal[] }) {
+export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
+  onExplore: () => void; datasets: number; updated?: string; goals: Goal[];
+  /** A search sent from the box is on its way: the button says so on the keypress itself. */
+  busy?: boolean;
+}) {
   const [text, setText] = useState("");
   // Enter on an empty box asks for something to type (QA-107).
   const [nudge, setNudge] = useState(false);
+  // What the search made of the words ("32321 isn't a New York City ZIP code."), in the flow under
+  // the box so it pushes the button down instead of covering it.
+  const [said, setSaid] = useState<string | null>(null);
+  useEffect(() => {
+    const on = (e: Event) => setSaid((e as CustomEvent<string | null>).detail);
+    addEventListener(NOTE_EVENT, on);
+    return () => removeEventListener(NOTE_EVENT, on);
+  }, []);
   const input = useRef<HTMLInputElement>(null);
   const id = useId();
-  const fill = (q: string) => {
+  // An example runs on a tap: a tap that only filled the box read as a dead button (QA-350). The
+  // question stays in the box, so it can be edited and asked again.
+  const ask = (q: string) => {
     setText(q);
     setNudge(false);
-    input.current?.focus();
+    setSaid(null);
+    dispatchEvent(new CustomEvent(RUN_EVENT, { detail: q }));
   };
   const recent = useRecent();
   const run = () => {
@@ -42,19 +64,19 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
   // Donations (ADR 0030): a footer cell beside sources and freshness, once ASK_SUPPORT_URL is set.
   const chipIn = useMoney().chipIn;
   return (
-    <section aria-label="Start here" {...stylex.props(s.guide)}>
+    <section aria-label={m.side_guide_label()} {...stylex.props(s.guide)}>
       <header {...stylex.props(s.head)}>
         <h1 {...stylex.props(s.brand)}>
-          <Logo /><span {...stylex.props(s.srOnly)}>: New York City public data</span>
+          <Logo /><span {...stylex.props(s.srOnly)}>{m.search_brand_sr()}</span>
         </h1>
         <button type="button" onClick={onExplore} {...stylex.props(s.explore)}>
-          Explore the data
+          {m.side_guide_explore()}
         </button>
       </header>
 
       <div {...stylex.props(s.body)}>
         <p {...stylex.props(s.lede)}>
-          Check any building or neighborhood in New York City against the city&apos;s own records.
+          {m.side_guide_lede()}
         </p>
 
         <form
@@ -62,10 +84,11 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
             e.preventDefault();
             run();
           }}
+          {...{ [NOTE_INLINE]: "" }}
           {...stylex.props(s.form)}
         >
           <label htmlFor={id} {...stylex.props(s.label)}>
-            Type an address, a place or a question
+            {m.side_guide_input()}
           </label>
           <input
             id={id}
@@ -74,57 +97,93 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
             onChange={(e) => {
               setText(e.target.value);
               setNudge(false);
+              setSaid(null);
               // The command line shows its address suggestions under this box (QA-149).
               dispatchEvent(new CustomEvent("bh-type", { detail: e.target.value }));
             }}
+            onFocus={warmSearch}
             onBlur={() => setTimeout(() => dispatchEvent(new CustomEvent("bh-type", { detail: "" })), 150)}
             aria-invalid={nudge || undefined}
             aria-describedby={nudge ? `${id}-nudge` : undefined}
-            placeholder="350 5th Ave, Astoria, or rats in Bushwick"
+            placeholder={m.side_guide_placeholder()}
             autoComplete="off"
             spellCheck={false}
             {...stylex.props(s.field)}
           />
           {nudge ? (
             <p id={`${id}-nudge`} role="status" {...stylex.props(s.preview)}>
-              Type one first, or pick an example below.
+              {m.side_guide_nudge()}
+            </p>
+          ) : said ? (
+            <p role="status" {...stylex.props(s.preview)}>
+              <NoteText note={said} />
             </p>
           ) : null}
-          <button type="submit" {...stylex.props(s.go)}>
-            Get the answer{" "}
+          <button type="submit" aria-busy={busy || undefined} {...stylex.props(s.go)}>
+            {busy ? m.app_searching() : <>{m.side_guide_go()}{" "}
             <span aria-hidden="true" {...stylex.props(s.key)}>
               ↵
-            </span>
+            </span></>}
+            {busy ? <Working /> : null}
           </button>
         </form>
+
+        {/* Benefits checkup: a door of its own, not an example question, since it is a different job
+            (what help a household can get) and answers stay on the page. */}
+        <a href={localHref("/benefits")} {...stylex.props(s.door)}>
+          <span {...stylex.props(s.doorHead)}>
+            <span {...stylex.props(s.label)}>{m.side_guide_benefits_k()}</span>
+            <span {...stylex.props(s.doorGo)}>
+              {m.side_guide_benefits_go()}
+              <span aria-hidden="true">&nbsp;›</span>
+            </span>
+          </span>
+          <span {...stylex.props(s.doorTitle)}>{m.side_guide_benefits()}</span>
+          <span {...stylex.props(s.doorSub)}>{m.side_guide_benefits_sub()}</span>
+        </a>
 
         {/* Hidden while typing: the address choices drop down here (QA-165a). */}
         {recent.length && !text.trim() ? (
           <div role="group" aria-labelledby={`${id}-re`} {...stylex.props(s.set)}>
-            <p id={`${id}-re`} {...stylex.props(s.label)}>
-              Your recent searches, on this device
-            </p>
-            <div {...stylex.props(s.recent)}>
-              {recent.map((q) => (
-                <button key={q} type="button" onClick={() => dispatchEvent(new CustomEvent(RUN_EVENT, { detail: q }))} {...stylex.props(s.again)}>
-                  {q}
-                </button>
-              ))}
+            <div {...stylex.props(s.reHead)}>
+              <p id={`${id}-re`} {...stylex.props(s.label)}>
+                {m.side_guide_recent()}
+              </p>
+              <button type="button" onClick={clearRecent} {...stylex.props(s.clear)}>
+                {m.side_guide_clear()}
+              </button>
             </div>
+            <ul {...stylex.props(s.reList)}>
+              {recent.map((q) => (
+                <li key={q} {...stylex.props(s.reRow)}>
+                  <button type="button" onClick={() => dispatchEvent(new CustomEvent(RUN_EVENT, { detail: q }))} title={q} {...stylex.props(s.again)}>
+                    <svg viewBox="0 0 16 16" aria-hidden="true" {...stylex.props(s.clock)}>
+                      <circle cx="8" cy="8" r="6.25" />
+                      <path d="M8 4.5V8l2.5 1.5" />
+                    </svg>
+                    <span {...stylex.props(s.reText)}>{q}</span>
+                  </button>
+                  <button type="button" onClick={() => removeRecent(q)} aria-label={m.side_guide_remove_q({ q })} title={m.side_guide_remove()} {...stylex.props(s.drop)}>
+                    ×
+                  </button>
+                </li>
+              ))}
+            </ul>
           </div>
         ) : null}
 
-        <div role="group" aria-labelledby={`${id}-ex`} {...stylex.props(s.set)}>
+        <div role="group" aria-labelledby={`${id}-ex`} {...stylex.props(s.set, s.exSet)}>
           <p id={`${id}-ex`} {...stylex.props(s.label)}>
-            Or start from an example
+            {m.side_guide_examples()}
           </p>
-          <div {...stylex.props(s.goals)}>
+          <div {...stylex.props(s.goals, s.goalsScroll)}>
             {goals.map((x) => {
               const q = exampleOf(x);
+              const said = exampleLabel(x);
               return (
-                <button key={x.id} type="button" onClick={() => fill(q)} aria-label={`${q} (puts it in the box)`} {...stylex.props(s.goal, text === q && s.goalOn)}>
+                <button key={x.id} type="button" onClick={() => ask(q)} aria-label={said} {...stylex.props(s.goal, text === q && s.goalOn)}>
                   <span {...stylex.props(s.goalName)}>{x.tab}</span>
-                  <span {...stylex.props(s.goalHint)}>{q}</span>
+                  <span {...stylex.props(s.goalHint)}>{said}</span>
                 </button>
               );
             })}
@@ -134,19 +193,19 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
 
       <dl {...stylex.props(s.meta)}>
         <div {...stylex.props(s.metaCell)}>
-          <dt {...stylex.props(s.label)}>Sources</dt>
+          <dt {...stylex.props(s.label)}>{m.side_guide_sources()}</dt>
           <dd {...stylex.props(s.metaV)}>
-            {datasets > 20 ? `${Math.floor(datasets / 10) * 10}+` : datasets} city datasets
+            {m.side_guide_datasets({ n: datasets > 20 ? `${Math.floor(datasets / 10) * 10}+` : String(datasets) })}
           </dd>
         </div>
         <div {...stylex.props(s.metaCell)}>
-          <dt {...stylex.props(s.label)}>Updated</dt>
-          <dd {...stylex.props(s.metaV)}>{updated ?? "Daily"}</dd>
+          <dt {...stylex.props(s.label)}>{m.side_guide_updated()}</dt>
+          <dd {...stylex.props(s.metaV)}>{updated ?? m.side_guide_daily()}</dd>
         </div>
         {chipIn ? (
           <div {...stylex.props(s.metaCell)}>
-            <dt {...stylex.props(s.label)}>Support</dt>
-            <dd {...stylex.props(s.metaV)}><a href={chipIn} target="_blank" rel="noopener" {...stylex.props(s.chip)}>Chip in</a></dd>
+            <dt {...stylex.props(s.label)}>{m.side_guide_support()}</dt>
+            <dd {...stylex.props(s.metaV)}><a href={localHref(chipIn)} target="_blank" rel="noopener" title={donateTitle()} aria-label={donateTitle()} {...stylex.props(s.chip)}>{m.money_donate()}<span aria-hidden="true">&nbsp;↗</span></a></dd>
           </div>
         ) : null}
       </dl>
@@ -216,8 +275,16 @@ const s = stylex.create({
     transitionProperty: "background-color, color",
     transitionDuration: motion.press,
   },
+  // On wider screens the head, the search, recents and the footer stay put and only the
+  // example list scrolls; on a phone the panel scrolls as one page.
   body: {
-    display: "grid",
+    display: { default: "flex", [media.phone]: "grid" },
+    flexDirection: "column",
+    // The body keeps its full height at every size and the panel scrolls: a body allowed to shrink
+    // let the footer draw over the examples on short windows (QA-352, and on phones before it).
+    // It still grows to fill a tall window, so the footer sits at the bottom there.
+    flex: { default: "1 0 auto", [media.phone]: "none" },
+    minHeight: "auto",
     gap: space.s6,
     paddingInline: { default: space.s6, [media.phone]: space.s4 },
     paddingBlock: { default: space.s8, [media.phone]: space.s5 },
@@ -242,6 +309,12 @@ const s = stylex.create({
     textTransform: "uppercase",
   },
   set: { margin: 0, padding: 0, borderWidth: 0, minWidth: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.s2 },
+  exSet: {
+    gridTemplateRows: "auto auto",
+  },
+  goalsScroll: {
+    alignContent: "start",
+  },
   goals: { display: "grid", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   goal: {
     position: "relative",
@@ -269,19 +342,70 @@ const s = stylex.create({
     transitionProperty: "background-color",
     transitionDuration: motion.press,
   },
-  recent: { display: "flex", flexWrap: "wrap", gap: space.s2 },
+  reHead: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.s3 },
+  clear: {
+    font: "inherit",
+    fontSize: t.xs,
+    color: { default: color.fg3, ":hover": color.fg },
+    backgroundColor: "transparent",
+    borderWidth: 0,
+    padding: 0,
+    cursor: "pointer",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+  },
+  reList: {
+    listStyle: "none",
+    margin: 0,
+    padding: 0,
+    borderTopWidth: "1px",
+    borderTopStyle: "solid",
+    borderTopColor: color.rule,
+  },
+  reRow: {
+    display: "grid",
+    gridTemplateColumns: "minmax(0, 1fr) auto",
+    alignItems: "stretch",
+    borderBottomWidth: "1px",
+    borderBottomStyle: "solid",
+    borderBottomColor: color.rule,
+    backgroundColor: { default: "transparent", ":hover": color.raise },
+    transitionProperty: "background-color",
+    transitionDuration: motion.press,
+  },
   again: {
     font: "inherit",
     fontSize: t.sm,
-    color: { default: color.fg2, ":hover": color.fg },
-    backgroundColor: { default: "transparent", ":hover": color.raise },
-    border: `1px solid ${color.rule2}`,
-    paddingInline: space.s3,
+    color: color.fg2,
+    backgroundColor: "transparent",
+    borderWidth: 0,
+    display: "flex",
+    alignItems: "center",
+    gap: space.s2,
+    minWidth: 0,
     minHeight: layout.touch,
-    maxWidth: "100%",
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
+    paddingInline: space.s3,
+    textAlign: "start",
+    cursor: "pointer",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+  },
+  clock: {
+    flexShrink: 0,
+    width: "1em",
+    height: "1em",
+    fill: "none",
+    stroke: color.fg3,
+    strokeWidth: 1.25,
+    strokeLinecap: "square",
+  },
+  reText: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: color.fg },
+  drop: {
+    font: "inherit",
+    fontSize: t.md,
+    lineHeight: 1,
+    color: { default: color.fg3, ":hover": color.fg },
+    backgroundColor: "transparent",
+    borderWidth: 0,
+    minWidth: layout.touch,
     cursor: "pointer",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
@@ -319,6 +443,8 @@ const s = stylex.create({
     gap: space.s2,
   },
   go: {
+    position: "relative",
+    overflow: "hidden",
     font: "inherit",
     fontSize: t.md,
     fontWeight: t.w600,
@@ -338,12 +464,33 @@ const s = stylex.create({
     transitionDuration: motion.press,
   },
   key: { fontSize: t.sm, opacity: 0.6 },
+  door: {
+    display: "grid",
+    gap: space.s1,
+    paddingBlock: space.s3,
+    paddingInline: space.s4,
+    color: "inherit",
+    textDecoration: "none",
+    backgroundColor: { default: color.raise, ":hover": color.void },
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: { default: color.rule2, ":hover": color.fg3 },
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+    transitionProperty: "background-color, border-color",
+    transitionDuration: motion.press,
+  },
+  doorHead: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.s3 },
+  doorGo: { fontSize: t.sm, fontWeight: t.w600, color: color.fg, whiteSpace: "nowrap" },
+  doorTitle: { fontSize: t.lg, fontWeight: t.w500, color: color.fg, lineHeight: t.lhTight },
+  doorSub: { fontSize: t.sm, color: color.fg2, lineHeight: t.lh },
   meta: {
     margin: 0,
     marginTop: "auto",
     display: "grid",
     gridAutoFlow: "column",
-    gridAutoColumns: "minmax(0,1fr)",
+    // Columns size to their words and share what is left, so a longer label in another language takes
+    // room from a short one ("29 nov") before it wraps.
+    gridAutoColumns: "auto",
     borderTopWidth: "1px",
     borderTopStyle: "solid",
     borderTopColor: color.rule,
@@ -352,7 +499,7 @@ const s = stylex.create({
     display: "grid",
     gap: space.s1,
     paddingBlock: space.s3,
-    paddingInline: { default: space.s6, [media.phone]: space.s4 },
+    paddingInline: space.s4,
     borderRightWidth: "1px",
     borderRightStyle: "solid",
     borderRightColor: color.rule,

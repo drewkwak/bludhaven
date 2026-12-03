@@ -91,3 +91,15 @@ test("kinds in the hash", () => {
   expect(hashWithKinds("#rr=1,2", new Set([RESTROOMS]))).toBe("#rr=1,2&hk=restrooms");
   expect(hashWithKinds("#hk=food", new Set(HELP_KINDS.map((_, i) => i)))).toBe("");
 });
+
+test("the box that takes in a spot and the nearest places", async () => {
+  const { boxAround } = await import("../src/lib/help");
+  expect(boxAround([-73.977, 40.752], [[-73.99, 40.75], [-73.97, 40.76]])).toEqual([-73.99, 40.75, -73.97, 40.76]);
+});
+
+test("the named place from the link", async () => {
+  const { nameFromHash } = await import("../src/lib/helpKinds");
+  expect(nameFromHash("#hk=wifi&hn=Flushing-Willets%20Point")).toBe("Flushing-Willets Point");
+  expect(nameFromHash("#hk=wifi")).toBeUndefined();
+  expect(nameFromHash("#hn=%E0%A4%A")).toBeUndefined();
+});

@@ -4,16 +4,17 @@ import { Missing } from "../dossier/Page";
 import type { NetworkView } from "../dossier/types";
 import type { PageSeo } from "../seo/head";
 import { OwnerPage } from "./OwnerPage";
+import { m } from "../../paraglide/messages.js";
 
 export type NetworkResult = { ok: true; v: NetworkView | { missing: "data" | "network" }; seo?: PageSeo } | { ok: false; error: string };
 
 const o = getRouteApi("/o/$id");
 export function OwnerRoute() {
   const res = o.useLoaderData() as NetworkResult;
-  if (!res.ok) return <Missing title="This owner network could not be read" body={res.error} />;
+  if (!res.ok) return <Missing title={m.side_owner_unreadable()} body={res.error} />;
   if ("missing" in res.v) {
-    if (res.v.missing === "data") return <Missing title="Owner networks are not built yet" body="This server has no owner network files. Run bun pipeline owners:build, then reload." />;
-    return <Missing title="No owner network with this id" body="Networks change with HPD registrations. Open a building to find its current one." />;
+    if (res.v.missing === "data") return <Missing title={m.side_owner_unbuilt()} body={m.side_owner_unbuilt_body()} />;
+    return <Missing title={m.side_owner_missing()} body={m.side_owner_missing_body()} />;
   }
   return <OwnerPage v={res.v} />;
 }

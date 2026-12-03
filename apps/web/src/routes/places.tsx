@@ -6,6 +6,7 @@ import { directoryOf } from "../features/seo/directory";
 import { loadPlacesIndex } from "../features/seo/directory.server";
 import { graph, seoHead, siteOf } from "../features/seo/head";
 import { PlacesRoute } from "../features/seo/PlacesPage";
+import { m } from "../paraglide/messages.js";
 
 const getDirectory = createServerFn({ method: "GET" }).handler(async () => {
   try {
@@ -24,8 +25,8 @@ export const Route = createFileRoute("/places")({
     const site = siteOf(matches);
     const o = site?.origin ?? "";
     return seoHead(site, {
-      title: "Every neighborhood and ZIP code in New York City",
-      description: "Every neighborhood, census tract and ZIP code in New York City, by borough, each with what the city's records say: violations, 311, crime, crashes, flooding and rent.",
+      title: m.app_seo_places(),
+      description: m.app_seo_places_desc(),
       path: "/places",
       ld: graph([{ "@type": "BreadcrumbList", itemListElement: [
         { "@type": "ListItem", position: 1, name: "New York City", item: `${o}/` },

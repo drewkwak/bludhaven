@@ -1,10 +1,13 @@
 // The card a tapped map feature opens (a subway station, a curb, a restroom), shared by every layer.
 // On a desktop it floats in the map's top-left corner, under the Live and Subway buttons. On a phone
+// On a desktop it opens at the top of the side panel (shell/pickSlot), above whatever area the panel
+// was about, so it covers nothing on the map; Back closes it and the area is right under it. With no
+// panel on screen it floats in the map's top-left corner. On a phone
 // it leaves the map's box and slides up from the bottom of the screen as a sheet: a handle to drag it
 // down, Close in reach of the thumb, no taller than half the screen, so the place tapped stays in view.
 // Escape closes it everywhere.
 import * as stylex from "@stylexjs/stylex";
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useEscape } from "./useEscape";
 import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -14,6 +17,8 @@ import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { usePhone } from "./PhoneSheet";
+import { usePickSlot } from "./pickSlot";
+import { m } from "../../paraglide/messages.js";
 
 /** Dragged down this far (px) or flicked down faster than this (px/ms), the sheet closes. */
 const CLOSE_AT = 80;
@@ -33,7 +38,13 @@ export function MapCard({
   children: ReactNode;
 }) {
   const phone = usePhone();
+  const slot = usePickSlot();
+  const inPanel = !phone && !!slot;
   const el = useRef<HTMLDivElement>(null);
+  // Opened in the panel, the card scrolls into view: the panel may be scrolled down a long report.
+  useEffect(() => {
+    if (inPanel) el.current?.scrollIntoView({ block: "nearest" });
+  }, [inPanel, label]);
   const drag = useRef<{ id: number; y0: number; t0: number } | null>(null);
 
   useEscape(true, onClose);
@@ -62,7 +73,7 @@ export function MapCard({
   };
 
   const card = (
-    <div ref={el} role="dialog" aria-label={label} {...stylex.props(s.card)}>
+    <div ref={el} role="dialog" aria-label={label} {...stylex.props(s.card, inPanel && s.inPanel)}>
       <div
         aria-hidden="true"
         {...stylex.props(s.grab)}
@@ -74,13 +85,13 @@ export function MapCard({
       <div {...stylex.props(s.head)}>
         <div {...stylex.props(s.headMain)}>{head}</div>
         <button type="button" onClick={onClose} {...stylex.props(s.close)}>
-          Close
+          {inPanel ? m.app_back() : m.app_close()}
         </button>
       </div>
       {children}
     </div>
   );
-  return phone ? createPortal(card, document.body) : card;
+  return phone ? createPortal(card, document.body) : slot ? createPortal(card, slot) : card;
 }
 
 const rise = stylex.keyframes({ from: { transform: "translateY(100%)" }, to: { transform: "none" } });
@@ -114,6 +125,17 @@ const s = stylex.create({
     transitionProperty: "transform",
     transitionDuration: motion.sheet,
     transitionTimingFunction: motion.easeOut,
+  },
+  // In the side panel: part of the panel's flow, a rule under it to set it off from the area below.
+  inPanel: {
+    position: "static",
+    width: "auto",
+    maxHeight: "none",
+    overflowY: "visible",
+    borderWidth: 0,
+    borderBottomWidth: shape.border,
+    paddingTop: space.s3,
+    paddingBottom: space.s3,
   },
   // The phone sheet's handle: the same bar as the answer sheet's, and the place to drag it down.
   grab: {

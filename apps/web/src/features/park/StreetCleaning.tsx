@@ -14,6 +14,10 @@ import { curbState, minsTo, type CurbState } from "../../lib/curbs";
 import { curbMapHref } from "../../lib/parkAsk";
 import { useNyNow } from "./now";
 import type { AspNear } from "./data.server";
+import { localHref } from "../../lib/i18n";
+import { m as msg } from "../../paraglide/messages.js";
+
+const lower = (x: string) => x.replace(/^./, (l) => l.toLowerCase());
 
 interface CurbLine {
   key: string;
@@ -45,7 +49,7 @@ export default function StreetCleaning({ near, at }: { near: AspNear; at: [numbe
         b.curbs.map((c) => ({
           key: `${b.on}|${b.from}|${b.to}|${c.side}`,
           block: b.on + b.from + b.to,
-          name: `${cap(sideWord(c.side))} of ${streetName(b.on)}`,
+          name: msg.side_park_where({ side: cap(sideWord(c.side)), street: streetName(b.on) }),
           side: c.side,
           street: b.on,
           rules: c.stretches.flatMap((x) => x.rules),
@@ -61,16 +65,16 @@ export default function StreetCleaning({ near, at }: { near: AspNear; at: [numbe
   };
   const pick = curbs.find((c) => c.key === picked);
   return (
-    <Panel title="Street cleaning" aside="out front" id="street-cleaning">
+    <Panel title={msg.side_park_label()} aside={msg.side_park_out_front()} id="street-cleaning">
       <Headline curbs={curbs} now={now} />
       <CurbMap curbs={curbs} at={at} near={near} picked={picked} onPick={(k) => setPicked(k === picked ? null : k)} tone={(c) => state(c)?.s} />
       {pick ? (
         <Detail c={pick} now={now} />
       ) : (
-        <p {...stylex.props(p.hint)}>Tap the side of the street your car is on.</p>
+        <p {...stylex.props(p.hint)}>{msg.side_park_tap_side()}</p>
       )}
-      <a href={curbMapHref(at[0], at[1], 17.5)} {...stylex.props(p.more)}>
-        Every curb around here on the map →
+      <a href={localHref(curbMapHref(at[0], at[1], 17.5))} {...stylex.props(p.more)}>
+        {msg.side_park_every_curb()}
       </a>
     </Panel>
   );
@@ -78,7 +82,7 @@ export default function StreetCleaning({ near, at }: { near: AspNear; at: [numbe
 
 /** "Right now: OK on every curb out front." and "Next cleaning: north side of X St, Thu 11 AM." */
 function Headline({ curbs, now }: { curbs: CurbLine[]; now: NyTime | null }) {
-  if (!now) return <p {...stylex.props(p.now)}>Reading the time…</p>;
+  if (!now) return <p {...stylex.props(p.now)}>{msg.side_park_reading_time()}</p>;
   const vs = curbs.map((c) => ({ c, v: aspVerdict(c.rules, now) }));
   const moving = vs.filter((x) => x.v.kind === "move");
   const next = vs
@@ -87,20 +91,21 @@ function Headline({ curbs, now }: { curbs: CurbLine[]; now: NyTime | null }) {
   return (
     <div {...stylex.props(p.lines)}>
       <p {...stylex.props(p.now, moving.length ? p.bad : p.good)}>
-        Right now:{" "}
         {moving.length
-          ? `cleaning on the ${moving.map((x) => x.c.name.replace(/^./, (l) => l.toLowerCase())).join(" and the ")}, until ${clock((moving[0]!.v as { until: { end: number } }).until.end)}.`
+          ? msg.side_park_now_moving({
+              curbs: moving.map((x) => lower(x.c.name)).reduce((a, b) => msg.side_park_curbs_and({ a, b })),
+              time: clock((moving[0]!.v as { until: { end: number } }).until.end),
+            })
           : curbs.length === 1
-            ? "OK to park out front."
-            : "OK to park on every curb out front."}
+            ? msg.side_park_now_ok_one()
+            : msg.side_park_now_ok_all()}
       </p>
       {next ? (
         <p {...stylex.props(p.next, minsTo(next.w, now) < 18 * 60 && p.soon)}>
-          Next cleaning: {next.c.name.replace(/^./, (l) => l.toLowerCase())}, {dayWord(next.w.day, now.day)}{" "}
-          {clock(next.w.start)}.
+          {msg.side_park_next({ curb: lower(next.c.name), day: dayWord(next.w.day, now.day), time: clock(next.w.start) })}
         </p>
       ) : (
-        <p {...stylex.props(p.next)}>No other cleaning in the next two weeks.</p>
+        <p {...stylex.props(p.next)}>{msg.side_park_no_other()}</p>
       )}
     </div>
   );
@@ -178,7 +183,7 @@ function CurbMap({
     return { key: `${b.on}|${b.from}|${b.to}`, x: X(mx), y: Y(my), deg, name: streetName(b.on) };
   });
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label="The curbs out front, colored for right now" {...stylex.props(p.map)}>
+    <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label={msg.side_park_curbs_label()} {...stylex.props(p.map)}>
       {labels.map((l) => (
         <text
           key={l.key}
@@ -227,13 +232,13 @@ function Detail({ c, now }: { c: CurbLine; now: NyTime | null }) {
       {v && now ? (
         <p {...stylex.props(p.dVerdict, s === 0 ? p.bad : s === 1 ? p.soon : p.good)}>
           {v.kind === "move"
-            ? `Move your car: cleaning until ${clock(v.until.end)}.`
+            ? msg.side_park_move_colon({ time: clock(v.until.end) })
             : v.next
-              ? `OK until ${dayWord(v.next.day, now.day)} ${clock(v.next.start)} (cleaning ${span(v.next.start, v.next.end)}).`
-              : "OK. No cleaning here in the next two weeks."}
+              ? msg.side_park_ok_until_span({ day: dayWord(v.next.day, now.day), time: clock(v.next.start), span: span(v.next.start, v.next.end) })
+              : msg.side_park_ok_no_cleaning()}
         </p>
       ) : null}
-      <p {...stylex.props(p.dSign)}>Sign: {rulesText(c.rules)}</p>
+      <p {...stylex.props(p.dSign)}>{msg.side_park_sign_plain({ rules: rulesText(c.rules) })}</p>
     </div>
   );
 }

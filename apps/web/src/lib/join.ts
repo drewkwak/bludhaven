@@ -7,6 +7,7 @@ import { loadCube, loadIds, loadManifest, type Places } from "./data";
 import { eventFrame } from "./eventFrame";
 import { metricOf } from "./stats";
 import { frame, resolve } from "./view";
+import { m } from "../paraglide/messages.js";
 
 /** Areas in the top (or bottom) fifth of the second dataset count as "where it is highest". */
 export const TOP_SHARE = 0.2;
@@ -178,9 +179,8 @@ export function offPattern<P extends { x: number; y: number }>(points: readonly 
 /** Plain words for a rank correlation, with its number: "moderate, 0.42". */
 export function corrWords(rho: number): string {
   const r = Math.abs(rho);
-  const w = r < 0.1 ? "no clear link" : r < 0.3 ? "weak" : r < 0.5 ? "moderate" : r < 0.7 ? "strong" : "very strong";
-  const dir = r < 0.1 ? "" : rho > 0 ? " positive" : " negative";
-  return `${w}${dir}, ${rho < 0 ? "−" : ""}${r.toFixed(2)}`;
+  const w = r < 0.1 ? "none" : `${r < 0.3 ? "weak" : r < 0.5 ? "mod" : r < 0.7 ? "strong" : "vstrong"}_${rho > 0 ? "pos" : "neg"}`;
+  return m.tpl_corr({ w, r: `${rho < 0 ? "−" : ""}${r.toFixed(2)}` });
 }
 
 /** The second dataset of a where step, as values per area at the level asked. */

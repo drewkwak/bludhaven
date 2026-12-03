@@ -7,6 +7,16 @@
   font-weight: 400 600;
   font-display: swap;
 }
+/* Accented letters (Spanish, and names like Café): a second file the browser fetches only for a
+   page that uses one of these characters, so English pages never pay for it. Same Inter build,
+   weights 400 to 600; see scripts/fonts/README.md. */
+@font-face {
+  font-family: Inter;
+  src: url(./fonts/inter-latin1.woff2) format("woff2");
+  font-weight: 400 600;
+  font-display: swap;
+  unicode-range: U+00A1, U+00AB, U+00BB, U+00BF, U+00C0-00FF;
+}
 @font-face {
   font-family: InterFallback;
   src: local("Arial");

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { open } from "./helpers";
+import { open, openGroup } from "./helpers";
 
 const pages = [
   { path: "/b/1009720001", h1: "1 Stuyvesant Oval", shot: "building.png" },
@@ -67,6 +67,7 @@ test("Sunlight shows which floors get direct sun through a day, and the clock mo
 
 test("the page answers sunlight and the planned building in words, and opens the sun view on the shortest day", async ({ page }) => {
   const errors = await open(page, "/b/1009720001");
+  await openGroup(page, "Building");
   // No clicks: the top and ground floors' winter sun, worked out once the page is idle.
   const box = page.getByRole("region", { name: "Sunlight" });
   await expect(box).toContainText(/^Sunlight.*(Sunny, even in winter|Sunny upstairs in winter, darker lower down|Fair winter sun|Little direct sun in winter|Almost no direct sun in winter)\. Top floor: about \d+½? hours of direct sun, ground floor about \d+½?, of the \d+[¼½¾]? hours the sun is up\./);
@@ -167,14 +168,15 @@ test("an opened record type names its records when they're published", async ({ 
   await box.screenshot({ path: "test-results/lane-records.png" });
 });
 
-test("on a narrower window the building page's columns stack instead of drawing over each other", async ({ page }) => {
+test("on a narrower window the building page keeps its groups beside the map, not over it", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await open(page, "/b/1009720001");
-  const mid = await page.getByRole("region", { name: "Map" }).boundingBox();
-  const right = await page.getByRole("complementary", { name: "Connected records" }).boundingBox();
-  expect(mid && right).toBeTruthy();
-  expect(right!.y).toBeGreaterThanOrEqual(mid!.y + mid!.height - 1);
-  expect(right!.height).toBeGreaterThan(100);
+  const map = await page.getByRole("region", { name: "Map" }).boundingBox();
+  const glance = await page.getByRole("region", { name: "At a glance" }).boundingBox();
+  expect(map && glance).toBeTruthy();
+  expect(glance!.x + glance!.width).toBeLessThanOrEqual(map!.x + 1);
+  // One column of groups and the map: no third column of records.
+  await expect(page.getByRole("complementary", { name: "Connected records" })).toHaveCount(0);
 });
 
 test("a record type on a tract page opens those records on the map, the tract selected", async ({ page }) => {
@@ -184,7 +186,8 @@ test("a record type on a tract page opens those records on the map, the tract se
   // link must land on the map with that dataset drawn and the tract selected.
   const name = (await link.textContent())!;
   await link.click();
-  await expect(page).toHaveURL(/[?&]layers=[^&]+&sel=tract:36047026900/);
+  // In place or by reload, the map's URL names a layer and selects the tract (encoded or not).
+  await expect(page).toHaveURL((u) => !!u.searchParams.get("layers") && u.searchParams.get("sel") === "tract:36047026900");
   await expect(page.getByRole("complementary", { name: "Dossier" })).toContainText(name);
 });
 
@@ -212,6 +215,7 @@ test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
   test("the sun view comes to the top with the floors under it, and its callouts sit clear of the key", async ({ page }) => {
     const errors = await open(page, "/b/1009720001");
+    await openGroup(page, "Building");
     await page.getByRole("region", { name: "Sunlight" }).getByRole("button", { name: "See what it would take" }).click();
     const stage = page.locator("#stage");
     await expect.poll(async () => (await stage.boundingBox())!.y).toBeLessThan(120);
@@ -239,6 +243,27 @@ test("the home report opens with a short winter-sun line, and its link opens the
   await page.mouse.click(go.x + go.width / 2, go.y - 8);
   await expect(page.getByRole("button", { name: "Sunlight", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("button", { name: "Dec 21" })).toHaveAttribute("aria-pressed", "true");
+  expect(errors).toEqual([]);
+});
+
+test("the stage zooms with + and −, and Expand fills the window until Close or Escape", async ({ page }) => {
+  const errors = await open(page, "/b/1009720001");
+  await page.getByRole("button", { name: "3D", exact: true }).click();
+  await expect(page.locator('canvas[role="img"]')).toHaveAttribute("aria-label", /^3D model of /);
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  // Zooming is a change of view: Reset view comes up to undo it.
+  await expect(page.getByRole("button", { name: "Reset view" })).toBeVisible();
+  // Another view starts from its own first framing, not the zoom left in this one.
+  await page.getByRole("button", { name: "Sunlight", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Reset view" })).toHaveCount(0);
+  await page.getByRole("button", { name: "3D", exact: true }).click();
+  await page.getByRole("button", { name: "Expand" }).click();
+  const box = (await page.locator("#stage").boundingBox())!;
+  const vp = page.viewportSize()!;
+  expect(box.width).toBe(vp.width);
+  expect(box.height).toBe(vp.height);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Expand" })).toHaveAttribute("aria-pressed", "false");
   expect(errors).toEqual([]);
 });
 
@@ -271,16 +296,18 @@ test("on a phone, the owner tab leaves the 3D view's notes clear", async ({ page
   expect(errors).toEqual([]);
 });
 
-test("on a phone, the 3D stage comes right after the first two headlines, not under the whole report", async ({ page }) => {
+test("on a phone, the 3D stage comes right after the six squares, before the tabs", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const errors = await open(page, "/b/1009720001");
   await expect(page.locator("#stage")).toHaveCount(1);
-  const report = page.getByRole("region", { name: "What you might not know" });
-  const [stage, second] = await Promise.all([
+  const glance = page.getByRole("region", { name: "At a glance" });
+  const [stage, last, tabs] = await Promise.all([
     page.locator("#stage").boundingBox(),
-    report.locator("ol").first().locator("li").last().boundingBox(),
+    glance.getByRole("button", { name: /^Street · block/ }).boundingBox(),
+    page.getByRole("tablist", { name: "Details" }).boundingBox(),
   ]);
-  expect(stage!.y).toBeGreaterThan(second!.y);
+  expect(stage!.y).toBeGreaterThan(last!.y);
+  expect(stage!.y).toBeLessThan(tabs!.y);
   expect(stage!.y).toBeLessThan(1200);
   expect(errors).toEqual([]);
 });

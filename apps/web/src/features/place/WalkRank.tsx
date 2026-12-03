@@ -15,16 +15,16 @@ import { railScale } from "../../lib/rail";
 import type { Nav } from "../shell/Workspace";
 import { Answer, num, Rail, s } from "./Answer";
 import { lowerName } from "../../lib/lowerName";
+import { m as msg } from "../../paraglide/messages.js";
 
 /** What a walk passes: dataset, category, and the words for it. Change the list, not the panel. */
 const MEASURES = [
-  { dataset: "storefronts", cat: "occupied", label: "Open shops", short: "Shops", unit: "per km²" },
-  { dataset: "mta-subway-entrances-and-exits", cat: undefined, label: "Subway entries", short: "Subway", unit: "per km²" },
-  { dataset: "trees", cat: undefined, label: "Street trees", short: "Trees", unit: "per km²" },
+  { dataset: "storefronts", cat: "occupied", label: msg.pl2_wr_shops, short: msg.pl2_wr_shops_short },
+  { dataset: "mta-subway-entrances-and-exits", cat: undefined, label: msg.pl2_wr_subway, short: msg.pl2_wr_subway_short },
+  { dataset: "trees", cat: undefined, label: msg.pl2_wr_trees, short: msg.pl2_wr_trees_short },
 ] as const;
 const SHOWN = 12;
 const st = stylex.create({ span: { gridColumn: "1 / -1" } });
-const ord = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 export function WalkRank({ boot, places, nav, ask }: { boot: Boot; places: Places | undefined; nav: Nav; ask?: (q: string) => void }) {
@@ -38,10 +38,10 @@ export function WalkRank({ boot, places, nav, ask }: { boot: Boot; places: Place
       const ef = man ? await eventFrame(man, 9999, m.cat, undefined, "nta") : undefined;
       if (!ef || ef.level !== "nta") return null;
       const rows = ef.frame.ids.flatMap((id, i) => { const v = ef.frame.areas[i]!.value; return v == null ? [] : [{ id, v }]; });
-      return { key: m.dataset as string, label: m.label as string, short: m.short as string, period: ef.period, rows: perKm2(rows, areas) };
+      return { key: m.dataset as string, label: m.label() as string, short: m.short() as string, period: ef.period, rows: perKm2(rows, areas) };
     }))).filter((x): x is NonNullable<typeof x> => !!x);
     // Park: the share of the place's land that is park.
-    series.push({ key: "park", label: "Park land", short: "Park", period: "", rows: Object.entries(areas).filter(([, a]) => a[0] >= MIN_KM2).map(([id, a]) => ({ id, v: a[2] })) });
+    series.push({ key: "park", label: msg.pl2_wr_park(), short: msg.pl2_wr_park_short(), period: "", rows: Object.entries(areas).filter(([, a]) => a[0] >= MIN_KM2).map(([id, a]) => ({ id, v: a[2] })) });
     const rows = multiRank(series, "high");
     const kept = new Set(rows.map((r) => r.id));
     return { series, rows, scales: series.map((x) => railScale(x.rows.filter((r) => kept.has(r.id)).map((r) => r.v))) };
@@ -53,13 +53,13 @@ export function WalkRank({ boot, places, nav, ask }: { boot: Boot; places: Place
   const val = (k: number, v: number) => (d?.series[k]!.key === "park" ? pct(v) : num(v));
   return (
     <Answer
-      label="Most walkable neighborhoods with parks"
-      kick={`Rank · ${MEASURES.length + 1} measures · per km² of land`}
-      headline={top && d ? <>{name(top.id)} has the most to walk to: {d.series.map((x, k) => `${val(k, top.vals[k]!)} ${lowerName(x.label)}${x.key === "park" ? "" : " per km²"}`).join(", ")}.</> : "Most walkable neighborhoods with parks"}
-      lede={d === undefined ? "Reading shops, subway entries, trees and park land…" : d === null ? "Land area per neighborhood isn't published yet, so nothing can be counted per km²."
-        : `Average percentile on shops, subway entries, trees per km² and park share, ${d.rows.length} neighborhoods.`}
-      note={d?.rows.length ? `A proxy, not a walk score. Trees: 2015 census. Under 0.25 km²: excluded.` : undefined}
-      next={ask && top ? [{ label: `Everything about ${name(top.id)}`, go: () => nav({ sel: [`nta:${top.id}`], query: { op: "profile", entities: [{ kind: "nta", id: top.id }], measures: [{ preset: "all" }], time: { kind: "latest" }, norm: { kind: "per", denominator: "homes" } } }, { push: true }) }, { label: "Where are the fewest trees?", go: () => ask("where are the fewest trees") }] : undefined}
+      label={msg.pl2_wr_label()}
+      kick={msg.pl2_wr_kick({ n: String(MEASURES.length + 1) })}
+      headline={top && d ? msg.pl2_wr_headline({ name: name(top.id), list: d.series.map((x, k) => msg.pl2_wr_item({ value: val(k, top.vals[k]!), label: lowerName(x.label), park: x.key === "park" ? "yes" : "no" })).join(", ") }) : msg.pl2_wr_label()}
+      lede={d === undefined ? msg.pl2_wr_reading() : d === null ? msg.pl2_wr_unpublished()
+        : msg.pl2_wr_lede({ n: String(d.rows.length) })}
+      note={d?.rows.length ? msg.pl2_wr_note() : undefined}
+      next={ask && top ? [{ label: msg.pl2_everything_about({ name: name(top.id) }), go: () => nav({ sel: [`nta:${top.id}`], query: { op: "profile", entities: [{ kind: "nta", id: top.id }], measures: [{ preset: "all" }], time: { kind: "latest" }, norm: { kind: "per", denominator: "homes" } } }, { push: true }) }, { label: msg.pl2_wr_fewest_trees(), go: () => ask("where are the fewest trees") }] : undefined}
     >
       {d?.rows.length ? (
         <>
@@ -73,13 +73,13 @@ export function WalkRank({ boot, places, nav, ask }: { boot: Boot; places: Place
                 <button type="button" onClick={() => go(r.id)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: cols }}>
                   <span {...stylex.props(s.who, st.span)}>
                     <span {...stylex.props(s.name, i === 0 && s.strong)}>{i + 1}. {name(r.id)}</span>
-                    <span {...stylex.props(s.sub)}>{ord(r.score)} percentile on average</span>
+                    <span {...stylex.props(s.sub)}>{msg.pl2_pctile_avg({ n: r.score })}</span>
                   </span>
                   <span />
                   {r.vals.map((v, k) => (
                     <span key={k} {...stylex.props(s.cell)}>
                       <span {...stylex.props(s.val)}>{val(k, v)}</span>
-                      <Rail scale={d.scales[k]!} value={v} strong={i === 0} title={`${d.series[k]!.label}: ${val(k, v)}, higher than ${r.pcts[k]}% of neighborhoods`} />
+                      <Rail scale={d.scales[k]!} value={v} strong={i === 0} title={msg.pl2_wr_rail({ label: d.series[k]!.label, value: val(k, v), p: String(r.pcts[k]) })} />
                     </span>
                   ))}
                 </button>

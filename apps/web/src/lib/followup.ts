@@ -9,13 +9,20 @@
 // - a topic alone ("what sort of crimes", "what about rent"): that topic in the last place;
 // - a turn of conversation with neither ("why", "where exactly", "last year", "is that normal", "at
 //   night", "more"): the last question again, with that turn added.
-// Anything else keeps the last question beside it, so a reply never loses what it was about.
+// - something asked of the places the answer listed ("which ones failed inspections" after "smoke
+//   shops in Astoria"): checked against what those places have. A measure they don't have is said so,
+//   with what is held instead, never run as a search of the area.
+// A reply is read word by word by the search reader (lib/plan) first: words it can't read are said
+// back, never added to the last question as if they were part of it.
+import type { Query } from "@bludhaven/schema";
 import type { Places } from "./data";
+import type { Plan } from "./plan/read";
 import { ALIASES, parseQuestion, trailingPlace, type Parsed } from "./parse";
 import { crimeKindsAsked, violenceAsked } from "./crime";
 import { addressesIn } from "./addresses";
 import { cornerOf, streetShaped } from "./corner";
-import { placeList } from "./placeNames";
+import { gapWhat } from "./lang/notes";
+import { m } from "../paraglide/messages.js";
 
 /** What the last question was about: its place by name, and the question itself. */
 export interface Context {
@@ -23,10 +30,27 @@ export interface Context {
   place?: string;
   /** The last question as asked. */
   q?: string;
+  /** The last answer as the grammar says it: what it showed, of what, where. */
+  query?: Query;
+  /** The search reader, with the place names and kinds that are published (lib/plan/read). */
+  read?: (text: string) => Plan;
+}
+
+/** What a follow-up asks for: a search to run, or a reply in words with searches to offer instead. */
+export type Follow =
+  | { q: string; about?: string; say?: undefined }
+  | { say: string; offers: string[]; about?: string; join?: Join; q?: undefined };
+
+/** Places of the last answer to look up among inspected restaurants, by name and address. */
+export interface Join {
+  /** The last answer's search, whose places are matched. */
+  q: string;
+  /** The restaurants asked for: failing ones, closed ones, or every inspected one. */
+  cat: Inspect;
 }
 
 /** Leading words that carry no meaning of their own in a reply ("ok so", "and", "but"). */
-const LEAD = /^\s*(?:(?:ok(?:ay)?|so|and|but|also|hmm+|well|then|cool|thanks|great|right|wait|oh)\b[\s,.!]*)+/i;
+const LEAD = /^\s*(?:(?:ok(?:ay)?|so|and|but|also|hmm+|well|then|cool|thanks|great|right|wait|oh|now|instead)\b[\s,.!]*)+/i;
 const ABOUT = /^\s*(?:what|how)\s+about\s+/i;
 /** "Compare to Greenpoint", "how does it compare with Bushwick", "vs Harlem". */
 const COMPARE =
@@ -104,8 +128,11 @@ export function turnOf(text: string): { kind: string; once: boolean; said: strin
 /** The place a question was asked about, by the name a question can name it by. */
 export function placeOf(q: string, places: Places | undefined): string | undefined {
   // A corner ("Broadway & Wall St") is the place, not a neighborhood that shares a street's name (QA-277).
+  // A written address is not a corner's street: "any evictions at 1 Stuyvesant Oval" names the address.
+  const typed = addressesIn(q, 1)[0]?.toLowerCase();
   const corner = cornerOf(q);
-  if (corner && streetShaped(corner)) return `${corner[0].trim()} & ${corner[1].trim()}`;
+  if (corner && streetShaped(corner) && !(typed && corner.some((c) => c.toLowerCase().includes(typed))))
+    return `${corner[0].trim()} & ${corner[1].trim()}`;
   q = notHere(q) || q;
   const parsed = parseQuestion(q, places);
   // A comparison is about all its places ("Williamsburg vs Bushwick"), so a follow-up asks of both.
@@ -177,16 +204,89 @@ function lastParts(q: string): { base: string; kept: { kind: string; said: strin
 }
 const join = (q: string, turns: readonly { said: string }[]) => [q, ...turns.map((t) => t.said)].join(", ");
 
+
+/** What an inspection reply asks for: failing places, closed ones, the best graded, or any graded. */
+export type Inspect = "failing" | "closed" | "best" | "all";
+/**
+ * Words about the Health Department's restaurant inspections: grades, inspections, failing,
+ * violations. Read as one thing, so "health" isn't a health spa and "safety" isn't crime.
+ */
+const INSPECT =
+  /\b(?:fail\w*|inspect\w*|(?:letter\s+)?grades?(?:\s+[abc])?|[abc]\s+grades?|violations?|(?:health|food|sanitary|sanitation)\s+(?:safety|safe|inspections?|inspectors?|grades?|ratings?|scores?|codes?|violations?|department)|(?:closed|shut\s+down)\s+(?:by|for)\s+(?:the\s+)?(?:health|inspect)\w*(?:\s+department)?)\b/i;
+/** Inspection words that name the Health Department's, not a building's or a rat inspection. */
+const HEALTH = /\b(?:health|food|sanitary|sanitation|grades?|graded|dohmh)\b/i;
+/**
+ * What an inspection reply asks for, and whether it names the Health Department's inspections
+ * outright ("health inspections", "C grade") or only in words other answers use too ("violations").
+ */
+export function inspectionAsked(text: string): { cat: Inspect; health: boolean } | undefined {
+  if (!INSPECT.test(text)) return undefined;
+  const s = text.toLowerCase();
+  const health = HEALTH.test(s);
+  if (/\b(closed|shut down)\b/.test(s)) return { cat: "closed", health };
+  if (/\b(best|cleanest|top|highest|good)\b|\b(grade\s+a|a\s+grades?)\b/.test(s)) return { cat: "best", health };
+  if (/\b(fail\w*|worst|dirtiest|violations?|grade\s+c|c\s+grades?)\b/.test(s)) return { cat: "failing", health };
+  return { cat: "all", health };
+}
+const INSPECT_PHRASE: Record<Inspect, (what: string) => string> = {
+  failing: (w) => `failing ${w}`,
+  closed: (w) => `closed ${w}`,
+  best: (w) => `${w} with the best grades`,
+  all: (w) => w,
+};
+
+/** Words that point back at the last answer's places: "that's", "those", "which ones", "any of them". */
+const REFS =
+  /\b(?:that'?s|that\s+is|those(?:\s+ones)?|these(?:\s+ones)?|them|they(?:'re|\s+are)?|it'?s|it|which\s+ones?|any\s+of\s+(?:them|those|these)|(?:of|among)\s+(?:them|those|these)|the\s+ones?|ones?|there)\b/gi;
+const unref = (s: string) => s.replace(REFS, " ").replace(/\s+/g, " ").trim();
+
+/** The last answer's subject: a set of places (shown as dots) or a measure of an area. */
+interface Subject {
+  /** Places listed one by one, each a dot: a kind of business, restaurants, a kind of facility. */
+  set: boolean;
+  /** Restaurants: the places the Health Department inspects and grades. */
+  food: boolean;
+  /** As the question said it ("smoke shops", "rent"). */
+  phrase: string;
+}
+const SETS = new Set(["kinds", "restaurants", "dcwp"]);
+function subjectOf(ctx: Context): Subject | undefined {
+  if (!ctx.q) return undefined;
+  const m = ctx.query?.measures[0];
+  const ds = m && "dataset" in m ? m.dataset : undefined;
+  const plan = ctx.read?.(withoutPlace(ctx.q, ctx.place));
+  const words = plan?.words.filter((w) => w.sense && (w.sense.tag === "subject" || w.sense.tag === "head")).map((w) => w.w);
+  const phrase = words?.length ? words.join(" ") : withoutPlace(ctx.q, ctx.place);
+  const kind = plan?.subjects.find((x) => x.type === "kind");
+  const food = ds === "restaurants" || (!ds && kind?.id === "restaurants");
+  const set = (ds ? SETS.has(ds) : !!kind) || food;
+  return { set, food, phrase };
+}
+const title = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Asked of a set of places that the Health Department doesn't grade: says so, and what is held. */
+function notGraded(sub: Subject, cat: Inspect, ctx: Context, about: { about?: string }): Follow {
+  const place = ctx.place!;
+  const what = INSPECT_PHRASE[cat === "all" ? "all" : cat]("restaurants");
+  return {
+    say: m.tpl_fu_not_graded({ what: title(sub.phrase) }),
+    offers: [`${what} in ${place}`, ctx.q!],
+    join: { q: ctx.q!, cat },
+    ...about,
+  };
+}
+
 /**
  * The question a follow-up asks, and the place it was read for when that place came from the
  * question before ("about Bedford-Stuyvesant"). A follow-up that names its own topic and place is
  * left as typed.
  */
-export function followUp(text: string, ctx: Context, places: Places | undefined): { q: string; about?: string } {
+export function followUp(text: string, ctx: Context, places: Places | undefined): Follow {
   const typed = text.trim();
   if (!ctx.q) return { q: typed };
   const said = typed.replace(LEAD, "").trim() || typed;
   const { base, kept } = lastParts(ctx.q);
+  const about = ctx.place ? { about: ctx.place } : {};
 
   // "Compare to Greenpoint": the last question, for both places.
   const versus = COMPARE.exec(said)?.[1];
@@ -205,7 +305,20 @@ export function followUp(text: string, ctx: Context, places: Places | undefined)
     ) || said.replace(/[?.!\s]+$/, "");
   const p = parseQuestion(bare, places);
   const named = !!p.place || !!p.compare || addressesIn(bare, 1).length > 0 || !!trailingPlace(bare);
-  const topical = topicNamed(bare, p);
+
+  // Inspections, grades, failing: asked of the last answer's places, or of the place when it listed none.
+  const sub = !named && ctx.place ? subjectOf(ctx) : undefined;
+  // Of restaurants, "closed" is closed by the Health Department; of other shops it is opening hours.
+  const shut = sub?.food && /\b(closed|shut(?:\s+down)?|closures?)\b/i.test(bare) ? ({ cat: "closed", health: true } as const) : undefined;
+  const inspect = !named && ctx.place ? (shut ?? inspectionAsked(bare)) : undefined;
+  if (inspect && (inspect.health || sub?.set)) {
+    const cat = inspect.cat;
+    if (sub?.set && !sub.food) return notGraded(sub, cat, ctx, about);
+    const what = sub?.food ? sub.phrase : "restaurants";
+    return { q: join(`${INSPECT_PHRASE[cat](restaurantWord(what))} in ${ctx.place}`, kept), ...about };
+  }
+  // A topic the reader knows names a subject too: a kind of place ("laundromats"), a measure.
+  const topical = topicNamed(bare, p) || !!ctx.read?.(unref(bare)).subjects.length;
   // A place and nothing else ("what about Bushwick", "and Harlem?", "Bushwick?"): the last topic there.
   if (named && !topical && placeAlone(bare, p.place?.name)) {
     const to = bare.replace(/^(?:in|at|near|around|for)\s+/i, "");
@@ -219,18 +332,62 @@ export function followUp(text: string, ctx: Context, places: Places | undefined)
 
   // A turn of conversation: the last question again, with this turn.
   const turn = topical ? undefined : turnOf(said);
-  const about = ctx.place ? { about: ctx.place } : {};
   // "Why" of a yes-or-no question ("is Bushwick safe") asks why the answer is what it is, so it is
   // added after the question: "why is Bushwick safe" would assume the answer was yes.
   if (turn?.kind === "why")
     return { q: YES_NO.test(base) ? join(base, [...kept, turn]) : `why ${join(base, kept)}`, ...about };
   if (turn) return { q: join(base, [...kept.filter((k) => k.kind !== turn.kind), turn]), ...about };
-  // A topic, in the last place, with any time or hour asked before.
-  if (topical) return ctx.place ? { q: join(`${bare} in ${ctx.place}`, kept), ...about } : { q: typed };
+  // A topic, in the last place, with any time or hour asked before. After a comparison it is asked of
+  // every place compared ("which one is safer" after "Williamsburg vs Bushwick"), not the first alone.
+  const where = comparedOf(ctx.q, places) ?? ctx.place;
+  // After one building, a topic named alone ("bedbugs?", "what about rats") asks for that building's
+  // own count of it, answered in the thread, not its page.
+  const lot = ctx.query?.entities.length === 1 && ctx.query.entities[0]!.kind === "lot";
+  if (topical && lot && where && !ctx.read?.(unref(bare)).asks.length)
+    return { q: join(`any ${unref(bare).replace(/^any\s+/i, "")} at ${where}`, kept), ...about };
+  if (topical) return where ? { q: join(`${bare} ${lot ? "at" : "in"} ${where}`, kept), ...about } : { q: typed };
+  // Read word by word: a word the reader can't read is said back, never glued onto the last
+  // question and shown as if read ("that's sus" after a list of smoke shops).
+  const plan = ctx.read?.(unref(bare));
+  if (plan) {
+    const unread = plan.unread;
+    if (unread.length || plan.gaps.length) {
+      const gap = plan.gaps[0];
+      const words = unread.join(" ");
+      return {
+        say: gap
+          ? m.search_followup_gap({ what: gapWhat(gap.id, gap.what) })
+          : ctx.place
+            ? m.search_followup_unread_place({ words, place: ctx.place })
+            : m.search_followup_unread({ words }),
+        offers: [ctx.q],
+        ...about,
+      };
+    }
+    // Asked of the answer itself, with nothing new: how many, which are worst, the same list again.
+    const sub = subjectOf(ctx);
+    if (sub && ctx.place && !plan.subjects.length && !plan.places.length) {
+      if (plan.asks.includes("count")) return { q: join(`how many ${sub.phrase} in ${ctx.place}`, kept), ...about };
+      if (plan.asks.includes("rank") && sub.set)
+        return { q: join(`${unref(bare)} ${sub.phrase} in ${ctx.place}`.replace(/^(?:which|what|where)\s+(?:is|are)?\s*/i, ""), kept), ...about };
+      if (plan.asks.includes("trend") && !sub.set) return { q: join(`is ${sub.phrase} going up in ${ctx.place}`, kept), ...about };
+      return { q: join(base, kept), ...about };
+    }
+  }
   // Words that add to the last question ("which buildings are worst", "for someone walking alone"):
   // asked with it, so whatever answers knows what they add to.
   return { q: join(base, [...kept, { said: bare }]), ...about };
 }
+
+/** The places a comparison named, as one phrase ("Williamsburg vs Bushwick"), when the question was one. */
+function comparedOf(q: string, places: Places | undefined): string | undefined {
+  const whole = parseQuestion(q, places).compareWhole;
+  return whole && whole.length > 1 ? whole.map((w) => w.name).join(" vs ") : undefined;
+}
+
+/** Restaurant words the restaurant list reads ("pizza" is read as restaurants by its kind, not its name). */
+const restaurantWord = (w: string) =>
+  /\b(restaurants?|eater(y|ies)|delis?|bodegas?|cafes?|pizzerias?)\b/i.test(w) ? w : "restaurants";
 
 /** A reply that names what it asks about: a measure ("noise", "rats", "murders") or rent. */
 function topicNamed(text: string, p: Parsed): boolean {

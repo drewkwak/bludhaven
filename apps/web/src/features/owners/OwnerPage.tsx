@@ -7,7 +7,7 @@ import * as stylex from "@stylexjs/stylex";
 import { count } from "@bludhaven/schema/format";
 import { formatBbl } from "@bludhaven/schema/building";
 import { CITY_FRAME, cityXY } from "@bludhaven/schema/owners";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
@@ -16,7 +16,10 @@ import { DossierPage, Empty, Facts, Section, pageStyles as ps } from "../dossier
 import { NY_DATE, prettyAddress, prettyOwner } from "../dossier/format";
 import type { NetworkView } from "../dossier/types";
 import { portfolioVerdict } from "../dossier/networkRecord";
-import { BORO_NAME, keyHeads, keyText, linkedBy, networkTitle } from "./words";
+import { andList, boroName, keyHeads, keyText, linkedBy, networkTitle } from "./words";
+import { localHref } from "../../lib/i18n";
+import { Rich } from "../../lib/rich";
+import { m } from "../../paraglide/messages.js";
 
 const PAGE = 40;
 /** Columns in the proof sheet: the keys that hold the most lots. The rest are listed beside it. */
@@ -31,7 +34,7 @@ export function OwnerPage({ v }: { v: NetworkView }) {
   const [key, setKey] = useState<number | null>(null);
   const title = networkTitle(f.name, !!f.office);
   const boros = Object.entries(f.boroughs).sort((a, b) => b[1] - a[1]);
-  const where = boros.map(([b]) => BORO_NAME[b] ?? b);
+  const where = boros.map(([b]) => boroName(b) ?? b);
   const linked = linkedBy(f.keys);
   const biggest = f.lots[0];
   const heads = useMemo(() => keyHeads(f.keys), [f.keys]);
@@ -43,78 +46,82 @@ export function OwnerPage({ v }: { v: NetworkView }) {
   const verdict = v.record ? portfolioVerdict(v.record, f.n) : null;
   const worst = v.record?.worst ?? null;
 
+  const bold = { b: (c: ReactNode) => <b {...stylex.props(ps.b)}>{c}</b> };
+  const lots = count(f.n), homes = count(f.units), names = count(f.orgs.length), places = andList(where);
+  const first = where.length
+    ? f.orgs.length > 1 ? m.side_owner_lede_in_names.parts({ lots, homes, names, where: places }) : m.side_owner_lede_in.parts({ lots, homes, where: places })
+    : f.orgs.length > 1 ? m.side_owner_lede_names.parts({ lots, homes, names }) : m.side_owner_lede.parts({ lots, homes });
   const lede = (
     <>
-      <b {...stylex.props(ps.b)}>{count(f.n)}</b> tax lots with <b {...stylex.props(ps.b)}>{count(f.units)}</b> homes
-      {where.length ? ` in ${where.length === 1 ? where[0] : `${where.slice(0, -1).join(", ")} and ${where[where.length - 1]}`}` : ""}
-      {f.orgs.length > 1 ? <>, under <b {...stylex.props(ps.b)}>{count(f.orgs.length)}</b> owner names</> : null}.
-      {linked ? ` City records tie them together: ${linked}${deeds ? ", on HPD registrations and ACRIS deeds" : ", on HPD registrations"}.` : ""}
-      {biggest?.[2] ? ` The largest is ${prettyAddress(biggest[1]) ?? formatBbl(biggest[0])}, with ${count(biggest[2])} homes.` : ""}
+      <Rich parts={first} tags={bold} />
+      {linked ? ` ${deeds ? m.side_owner_tie_deeds({ linked }) : m.side_owner_tie({ linked })}` : ""}
+      {biggest?.[2] ? ` ${m.side_owner_largest({ address: prettyAddress(biggest[1]) ?? formatBbl(biggest[0]), homes: count(biggest[2]) })}` : ""}
     </>
   );
 
   return (
     <DossierPage
-      trail={[{ href: "/", label: "New York City" }, { label: "Owner networks" }, { label: title }]}
-      kind="Landlord" id="" title={title}
+      trail={[{ href: "/", label: m.side_city() }, { label: m.side_owner_trail() }, { label: title }]}
+      kind={m.side_owner_kind()} id="" title={title}
       lede={lede}
       actions={<>
-        <a href={`/?net=${f.id}&q=${encodeURIComponent(`Every lot of ${title.replace(/^An /, "an ")}`)}`} {...stylex.props(ps.action)}>Show its lots on the map</a>
-        <a href={CORRECTIONS} {...stylex.props(ps.action)} rel="noopener">Report a wrong link</a>
+        <a href={localHref(`/?net=${f.id}&q=${encodeURIComponent(`Every lot of ${title.replace(/^An /, "an ")}`)}`)} {...stylex.props(ps.action)}>{m.side_owner_show_lots()}</a>
+        <a href={localHref(CORRECTIONS)} {...stylex.props(ps.action)} rel="noopener">{m.side_owner_report()}</a>
       </>}
       main={
         <>
           {verdict ? (
             // Answer first: how this landlord treats its buildings, in words a first-timer reads on a phone.
-            <section aria-label="Its record" {...stylex.props(s.verdict)}>
+            <section aria-label={m.side_owner_record()} {...stylex.props(s.verdict)}>
               <h2 {...stylex.props(s.vHead, verdict.bad === true && s.vBad, verdict.bad === false && s.vGood)}>{verdict.head}</h2>
               <p {...stylex.props(s.vBody)}>{verdict.body}</p>
               {worst ? (
                 <p id="worst" {...stylex.props(s.vBody)}>
-                  Its worst building is <a href={`/b/${worst.bbl}`} {...stylex.props(s.vA)}>{prettyAddress(worst.address) ?? formatBbl(worst.bbl)}</a>:{" "}
-                  {count(worst.violations)} {worst.violations === 1 ? "violation" : "violations"} in 3 years for {count(worst.homes)} {worst.homes === 1 ? "home" : "homes"}.
+                  <Rich message={m.side_owner_worst} inputs={{ violations: worst.violations, homes: worst.homes, v: count(worst.violations), h: count(worst.homes),
+                    address: prettyAddress(worst.address) ?? formatBbl(worst.bbl) }}
+                    tags={{ a: (c) => <a href={localHref(`/b/${worst.bbl}`)} {...stylex.props(s.vA)}>{c}</a> }} />
                 </p>
               ) : null}
             </section>
           ) : null}
           <dl {...stylex.props(s.stats)}>
-            {[[count(f.n), "tax lots"], [count(f.units), "homes"], [String(boros.length), boros.length === 1 ? "borough" : "boroughs"],
-              [count(f.orgs.length), f.orgs.length === 1 ? "owner name" : "owner names"], [count(f.keys.filter((k) => k.n >= 2 || k.k === "deed").length), "links in city records"]].map(([n, k]) => (
+            {[[count(f.n), m.side_owner_stat_lots()], [count(f.units), m.side_owner_stat_homes()], [String(boros.length), m.side_owner_stat_boros({ count: boros.length })],
+              [count(f.orgs.length), m.side_owner_stat_names({ count: f.orgs.length })], [count(f.keys.filter((k) => k.n >= 2 || k.k === "deed").length), m.side_owner_stat_links()]].map(([n, k]) => (
               <div key={k} {...stylex.props(s.stat)}><dt {...stylex.props(s.statK)}>{k}</dt><dd {...stylex.props(s.statN)}>{n}</dd></div>
             ))}
           </dl>
           {/* On a phone: its buildings as a plain list. The proof sheet needs a wide screen, and the
               keys that join the lots are listed under "What links them". */}
           <div {...stylex.props(s.phoneOnly)}>
-            <Section title="Its buildings" id="buildings" aside={f.lots.length < f.n ? `largest ${count(f.lots.length)} of ${count(f.n)}` : count(f.n)}>
+            <Section title={m.side_owner_buildings()} id="buildings" aside={f.lots.length < f.n ? m.side_owner_largest_of({ shown: count(f.lots.length), total: count(f.n) }) : count(f.n)}>
               <ol {...stylex.props(s.list)}>
                 {f.lots.slice(0, shown).map(([b, a, u, , org]) => (
                   <li key={b} {...stylex.props(s.item, b === worst?.bbl && s.worstRow)}>
-                    <a href={`/b/${b}`} {...stylex.props(s.itemA)}>
+                    <a href={localHref(`/b/${b}`)} {...stylex.props(s.itemA)}>
                       <span {...stylex.props(s.itemMain)}>
-                        <span {...stylex.props(s.addr)}>{b === worst?.bbl ? <span {...stylex.props(s.worstTag)}>Worst record · </span> : null}{prettyAddress(a) ?? formatBbl(b)}</span>
-                        <span {...stylex.props(s.sub)}>{BORO_NAME[b[0]!]?.replace(/^the /, "")}{org >= 0 ? ` · ${prettyOwner(f.orgs[org]![0])}` : ""}</span>
+                        <span {...stylex.props(s.addr)}>{b === worst?.bbl ? <span {...stylex.props(s.worstTag)}>{m.side_owner_worst_tag()}</span> : null}{prettyAddress(a) ?? formatBbl(b)}</span>
+                        <span {...stylex.props(s.sub)}>{boroName(b[0]!, true)}{org >= 0 ? ` · ${prettyOwner(f.orgs[org]![0])}` : ""}</span>
                       </span>
-                      <span {...stylex.props(s.itemN)}>{u ? `${count(u)} ${u === 1 ? "home" : "homes"}` : "no homes"}</span>
+                      <span {...stylex.props(s.itemN)}>{u ? m.side_owner_homes({ count: u, n: count(u) }) : m.side_owner_no_homes()}</span>
                     </a>
                   </li>
                 ))}
               </ol>
               {shown < f.lots.length ? (
-                <button type="button" onClick={() => setShown((n) => n + PAGE * 5)} {...stylex.props(s.moreBtn)}>Show {count(Math.min(PAGE * 5, f.lots.length - shown))} more</button>
+                <button type="button" onClick={() => setShown((n) => n + PAGE * 5)} {...stylex.props(s.moreBtn)}>{m.side_owner_more({ n: count(Math.min(PAGE * 5, f.lots.length - shown)) })}</button>
               ) : null}
             </Section>
           </div>
           <div {...stylex.props(s.wideOnly)}>
-          <Section title="Why these lots are one landlord" id="proof"
-            aside={f.lots.length < f.n ? `largest ${count(f.lots.length)} of ${count(f.n)} lots` : `${count(f.n)} lots`}
-            caption={`Rows: lots. Columns: shared keys. Filled: a public record${deeds ? " (HPD registration or ACRIS deed)" : " (HPD registration or PLUTO owner)"}. No personal names or home addresses.`}>
+          <Section title={m.side_owner_proof()} id="proof"
+            aside={f.lots.length < f.n ? m.side_owner_largest_of_lots({ shown: count(f.lots.length), total: count(f.n) }) : m.side_owner_n_lots({ count: f.n, n: count(f.n) })}
+            caption={deeds ? m.side_owner_proof_caption_deeds() : m.side_owner_proof_caption()}>
             <div {...stylex.props(s.sheetWrap)}>
               <table {...stylex.props(s.sheet)} onMouseLeave={() => setKey(null)}>
                 <thead>
                   <tr>
-                    <th scope="col" {...stylex.props(s.th, s.thLot)}>Lot</th>
-                    <th scope="col" {...stylex.props(s.th, s.thNum)}>Homes</th>
+                    <th scope="col" {...stylex.props(s.th, s.thLot)}>{m.side_owner_th_lot()}</th>
+                    <th scope="col" {...stylex.props(s.th, s.thNum)}>{m.side_owner_th_homes()}</th>
                     {cols.map(({ k, i }) => (
                       <th key={i} scope="col" title={keyText(k)} onMouseEnter={() => setKey(i)} onClick={() => setKey(key === i ? null : i)} {...stylex.props(s.th, s.thKey, key === i && s.thOn)}>
                         <span {...stylex.props(s.head)}>{heads[i]}</span>
@@ -127,9 +134,9 @@ export function OwnerPage({ v }: { v: NetworkView }) {
                   {f.lots.slice(0, shown).map(([b, a, u, via, org], r) => (
                     <tr key={b} onMouseEnter={() => setLot(r)} onMouseLeave={() => setLot(null)} {...stylex.props(s.tr, b === worst?.bbl && s.worstRow)}>
                       <th scope="row" {...stylex.props(s.td, s.tdLot)}>
-                        <a href={`/b/${b}`} {...stylex.props(s.lotA)}>
-                          <span {...stylex.props(s.addr)}>{b === worst?.bbl ? <span {...stylex.props(s.worstTag)}>Worst record · </span> : null}{prettyAddress(a) ?? formatBbl(b)}</span>
-                          <span {...stylex.props(s.sub)}>{BORO_NAME[b[0]!]?.replace(/^the /, "")}{org >= 0 ? ` · ${prettyOwner(f.orgs[org]![0])}` : ""}</span>
+                        <a href={localHref(`/b/${b}`)} {...stylex.props(s.lotA)}>
+                          <span {...stylex.props(s.addr)}>{b === worst?.bbl ? <span {...stylex.props(s.worstTag)}>{m.side_owner_worst_tag()}</span> : null}{prettyAddress(a) ?? formatBbl(b)}</span>
+                          <span {...stylex.props(s.sub)}>{boroName(b[0]!, true)}{org >= 0 ? ` · ${prettyOwner(f.orgs[org]![0])}` : ""}</span>
                         </a>
                       </th>
                       <td {...stylex.props(s.td, s.tdNum)}>
@@ -140,7 +147,7 @@ export function OwnerPage({ v }: { v: NetworkView }) {
                         const on = via.includes(i);
                         return (
                           <td key={i} {...stylex.props(s.td, s.cell, key === i && s.cellCol)}>
-                            {on ? <span {...stylex.props(s.on)}><span {...stylex.props(s.sr)}>linked by {heads[i]}</span></span> : <span aria-hidden="true" {...stylex.props(s.off)} />}
+                            {on ? <span {...stylex.props(s.on)}><span {...stylex.props(s.sr)}>{m.side_owner_linked_by({ head: heads[i]! })}</span></span> : <span aria-hidden="true" {...stylex.props(s.off)} />}
                           </td>
                         );
                       })}
@@ -150,7 +157,7 @@ export function OwnerPage({ v }: { v: NetworkView }) {
               </table>
             </div>
             {shown < f.lots.length ? (
-              <button type="button" onClick={() => setShown((n) => n + PAGE * 5)} {...stylex.props(s.moreBtn)}>Show {count(Math.min(PAGE * 5, f.lots.length - shown))} more lots</button>
+              <button type="button" onClick={() => setShown((n) => n + PAGE * 5)} {...stylex.props(s.moreBtn)}>{m.side_owner_more_lots({ n: count(Math.min(PAGE * 5, f.lots.length - shown)) })}</button>
             ) : null}
           </Section>
           </div>
@@ -159,7 +166,7 @@ export function OwnerPage({ v }: { v: NetworkView }) {
       side={
         <>
           <Footprint v={v} lot={lot} keyAt={key} />
-          <Section title="What links them" id="keys" caption="Lots per key. Possible home addresses and people withheld.">
+          <Section title={m.side_owner_keys()} id="keys" caption={m.side_owner_keys_caption()}>
             <ol {...stylex.props(s.keys)}>
               {f.keys.map((k, i) => ({ k, i })).filter(({ k }) => k.n >= 2 || k.k === "deed").slice(0, 10).map(({ k, i }) => (
                 <li key={i} onMouseEnter={() => setKey(i)} onMouseLeave={() => setKey(null)} onClick={() => setKey(key === i ? null : i)} {...stylex.props(s.key)}>
@@ -169,12 +176,20 @@ export function OwnerPage({ v }: { v: NetworkView }) {
               ))}
             </ol>
           </Section>
-          <Section title="Owner names" aside={count(f.orgs.length)} id="orgs" caption="Corporate owners (HPD, PLUTO) by lot count.">
-            {f.orgs.length ? <Facts single rows={f.orgs.slice(0, 12).map(([o, n]) => [prettyOwner(o), count(n)])} /> : <Empty>No organization is named; the lots are linked by addresses and officers.</Empty>}
-            {f.orgs.length > 12 ? <p {...stylex.props(s.more)}>and {count(f.orgs.length - 12)} more</p> : null}
+          <Section title={m.side_owner_names()} aside={count(f.orgs.length)} id="orgs" caption={m.side_owner_names_caption()}>
+            {f.orgs.length ? <Facts single rows={f.orgs.slice(0, 12).map(([o, n]) => [prettyOwner(o), count(n)])} /> : <Empty>{m.side_owner_names_none()}</Empty>}
+            {f.orgs.length > 12 ? <p {...stylex.props(s.more)}>{m.side_owner_and_more({ n: count(f.orgs.length - 12) })}</p> : null}
           </Section>
-          <Section title="Data" id="data" caption={<>HPD multiple dwelling registrations{f.asOf.hpd ? ` through ${NY_DATE(f.asOf.hpd)}` : ""}{f.asOf.acris ? `, ACRIS deeds through ${NY_DATE(f.asOf.acris)}` : ""} and PLUTO{f.asOf.pluto ? ` (${NY_DATE(f.asOf.pluto)})` : ""}. Rebuilt {NY_DATE(v.refreshed)}. Grouping is an inference from public records and can be wrong; one- and two-family homes, co-ops, condominiums and public owners are never included. Method: ADR 0013.</>}>
-            <Facts single rows={[["Networks in the city", v.networks != null ? count(v.networks) : "–"], ["Boroughs", boros.map(([b, n]) => `${BORO_NAME[b]?.replace("the ", "") ?? b} ${count(n)}`).join(", ")]]} />
+          <Section title={m.side_owner_data()} id="data" caption={[
+            m.side_owner_sources({ list: andList([
+              f.asOf.hpd ? m.side_owner_src_hpd_to({ date: NY_DATE(f.asOf.hpd) }) : m.side_owner_src_hpd(),
+              ...(f.asOf.acris ? [m.side_owner_src_acris_to({ date: NY_DATE(f.asOf.acris) })] : []),
+              f.asOf.pluto ? m.side_owner_src_pluto_at({ date: NY_DATE(f.asOf.pluto) }) : m.side_owner_src_pluto(),
+            ]) }),
+            m.side_owner_rebuilt({ date: NY_DATE(v.refreshed) }),
+            m.side_owner_data_note(),
+          ].join(" ")}>
+            <Facts single rows={[[m.side_owner_networks_city(), v.networks != null ? count(v.networks) : "–"], [m.side_owner_boroughs(), boros.map(([b, n]) => `${boroName(b, true) ?? b} ${count(n)}`).join(", ")]]} />
           </Section>
         </>
       }
@@ -206,10 +221,10 @@ function Footprint({ v, lot, keyAt }: { v: NetworkView; lot: number | null; keyA
   const { box } = geom;
   const hi = lot != null ? geom.dots[lot] : undefined;
   return (
-    <Section title="Where" aside={`${count(geom.placed)} lots placed`} id="where" caption="Each ring is a lot, its area by homes; the grey is every tax lot in the city. North is up.">
-      <svg viewBox={`${box.x} ${box.y} ${box.s} ${box.s}`} role="img" aria-label={`Map of the network's ${geom.placed} lots`} {...stylex.props(s.fp)}>
-        {v.ground ? <image href={v.ground} x={0} y={0} width={CITY_FRAME.w} height={CITY_FRAME.h} preserveAspectRatio="none" /> : null}
-        {v.city ? <image href={v.city} x={0} y={0} width={CITY_FRAME.w} height={CITY_FRAME.h} preserveAspectRatio="none" {...stylex.props(s.lots)} /> : null}
+    <Section title={m.side_owner_where()} aside={m.side_owner_placed({ n: count(geom.placed) })} id="where" caption={m.side_owner_where_caption()}>
+      <svg viewBox={`${box.x} ${box.y} ${box.s} ${box.s}`} role="img" aria-label={m.side_owner_map_label({ n: String(geom.placed) })} {...stylex.props(s.fp)}>
+        {v.ground ? <image href={localHref(v.ground)} x={0} y={0} width={CITY_FRAME.w} height={CITY_FRAME.h} preserveAspectRatio="none" /> : null}
+        {v.city ? <image href={localHref(v.city)} x={0} y={0} width={CITY_FRAME.w} height={CITY_FRAME.h} preserveAspectRatio="none" {...stylex.props(s.lots)} /> : null}
         {geom.dots.map((d, i) => (d ? (
           <circle key={i} cx={d.x} cy={d.y} r={d.r} vectorEffect="non-scaling-stroke" {...stylex.props(s.dot, lit && (lit.has(i) ? s.dotLit : s.dotDim))} />
         ) : null))}
@@ -220,7 +235,7 @@ function Footprint({ v, lot, keyAt }: { v: NetworkView; lot: number | null; keyA
 }
 
 const s = stylex.create({
-  verdict: { paddingBlock: "20px", borderBottom: `1px solid ${color.rule}`, display: "flex", flexDirection: "column", gap: "8px" },
+  verdict: { paddingBlock: "20px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, display: "flex", flexDirection: "column", gap: "8px" },
   vHead: { margin: 0, fontSize: t.xl, fontWeight: t.w500, color: color.fg, letterSpacing: t.trackTitle },
   vBad: { color: color.worse },
   vGood: { color: color.better },
@@ -231,13 +246,13 @@ const s = stylex.create({
   phoneOnly: { display: { default: "none", [media.phone]: "block" } },
   wideOnly: { display: { default: "block", [media.phone]: "none" } },
   list: { listStyle: "none", margin: 0, padding: 0 },
-  item: { borderBottom: `1px solid ${color.rule}` },
+  item: { borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   itemA: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", paddingBlock: "10px", minHeight: "44px",
     color: color.fg, textDecoration: "none", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   itemMain: { display: "flex", flexDirection: "column", minWidth: 0 },
   itemN: { flexShrink: 0, fontSize: t.sm, color: color.fg2, fontVariantNumeric: "tabular-nums" },
   stats: { display: "grid", gridTemplateColumns: { default: "repeat(5, minmax(0, 1fr))", [media.phone]: "repeat(2, minmax(0, 1fr))" }, gap: "16px",
-    marginBlock: 0, paddingBlock: "20px", borderBottom: `1px solid ${color.rule}` },
+    marginBlock: 0, paddingBlock: "20px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   stat: { display: "flex", flexDirection: "column-reverse", gap: "2px", minWidth: 0 },
   statN: { margin: 0, fontSize: t.xl, fontWeight: t.w500, color: color.fg, fontVariantNumeric: "tabular-nums", letterSpacing: t.trackTitle },
   statK: { fontSize: t.sm, color: color.fg3 },
@@ -246,7 +261,7 @@ const s = stylex.create({
     // Between phone and wide (about 900 to 1240) the column is narrower than seven keys at full width:
     // the key and Homes columns narrow instead of the table scrolling sideways (QA, Nov 30: 48 px at 900).
     minWidth: { default: "560px", [media.narrow]: 0 } },
-  th: { fontWeight: t.w400, fontSize: t.xs, color: color.fg3, textAlign: "left", paddingBottom: "8px", borderBottom: `1px solid ${color.rule2}`, verticalAlign: "bottom" },
+  th: { fontWeight: t.w400, fontSize: t.xs, color: color.fg3, textAlign: "left", paddingBottom: "8px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule2, verticalAlign: "bottom" },
   thLot: { width: "auto" },
   thNum: { width: { default: "76px", [media.narrow]: "64px" }, textAlign: "right", paddingRight: "14px" },
   thKey: { width: { default: "68px", [media.narrow]: "48px" }, textAlign: "center", cursor: "default", transitionProperty: "color", transitionDuration: motion.fade, transitionTimingFunction: motion.easeOut },
@@ -254,7 +269,7 @@ const s = stylex.create({
   head: { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", lineHeight: t.lhTight, color: color.fg2, overflowWrap: "break-word", hyphens: "manual" },
   headN: { display: "block", marginTop: "2px" },
   tr: { ":hover": { backgroundColor: color.raise } },
-  td: { borderBottom: `1px solid ${color.rule}`, paddingBlock: "7px", verticalAlign: "middle" },
+  td: { borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, paddingBlock: "7px", verticalAlign: "middle" },
   tdLot: { fontWeight: t.w400, textAlign: "left", minWidth: 0, overflow: "hidden" },
   lotA: { display: "flex", flexDirection: "column", minWidth: 0, color: color.fg, textDecoration: "none", paddingLeft: "2px",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
@@ -269,7 +284,7 @@ const s = stylex.create({
   off: { display: "inline-block", width: "3px", height: "3px", borderRadius: "50%", backgroundColor: color.rule2, verticalAlign: "middle" },
   sr: { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
   moreBtn: { marginTop: "12px", backgroundColor: "transparent", borderWidth: 0, borderStyle: "none", padding: 0, color: color.fg2, fontSize: t.sm, cursor: "pointer",
-    borderBottom: `1px solid ${color.rule2}`, ":hover": { color: color.fg } },
+    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule2, ":hover": { color: color.fg } },
   keys: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: "10px" },
   key: { display: "flex", flexDirection: "column", gap: "5px", fontSize: t.sm, color: color.fg2 },
   keyTop: { display: "flex", justifyContent: "space-between", gap: "12px" },

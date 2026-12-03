@@ -9,19 +9,22 @@ import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { railAt, type RailScale } from "../../lib/rail";
+import { mark311 } from "../../lib/pill311";
+import { intlLocale } from "../../lib/i18n";
+import { m } from "../../paraglide/messages.js";
 
 export interface Next { label: string; go: () => void }
 
 export function Answer({ label, kick, headline, lede, note, next, children }: { label: string; kick: string; headline?: ReactNode; lede?: ReactNode; note?: ReactNode; next?: Next[]; children?: ReactNode }) {
   return (
     <section aria-label={label} {...stylex.props(s.panel)}>
-      <p {...stylex.props(s.kick)}>{kick}</p>
-      {headline ? <h2 {...stylex.props(s.headline)}>{headline}</h2> : null}
-      {lede ? <p {...stylex.props(s.lede)}>{lede}</p> : null}
-      {children}
-      {note ? <p {...stylex.props(s.note)}>{note}</p> : null}
+      <p {...stylex.props(s.kick)}>{mark311(kick)}</p>
+      {headline ? <h2 {...stylex.props(s.headline)}>{mark311(headline)}</h2> : null}
+      {lede ? <p {...stylex.props(s.lede)}>{mark311(lede)}</p> : null}
+      {mark311(children)}
+      {note ? <p {...stylex.props(s.note)}>{mark311(note)}</p> : null}
       {next?.length ? (
-        <div role="group" aria-label="Next questions" {...stylex.props(s.next)}>
+        <div role="group" aria-label={m.pl_next_questions()} {...stylex.props(s.next)}>
           {next.map((n) => <button key={n.label} type="button" onClick={n.go} {...stylex.props(s.chip)}>{n.label}</button>)}
         </div>
       ) : null}
@@ -44,12 +47,12 @@ export function Rail({ scale, value, strong, title }: { scale: RailScale; value:
 }
 
 /** Numbers in rows: one decimal under 10, whole and grouped above. */
-export const num = (v: number) => (v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString("en-US"));
+export const num = (v: number) => (v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString(intlLocale()));
 
 const fadeIn = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
 
 export const s = stylex.create({
-  panel: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "12px", borderBottom: `1px solid ${color.rule}`, animationName: fadeIn, animationDuration: motion.fade, animationTimingFunction: motion.easeOut },
+  panel: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "12px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, animationName: fadeIn, animationDuration: motion.fade, animationTimingFunction: motion.easeOut },
   kick: { margin: 0, fontSize: t.sm, color: color.fg3, letterSpacing: "0.04em", textTransform: "uppercase" },
   headline: { margin: "4px 0 6px", fontSize: t.lg, fontWeight: t.w500, lineHeight: t.lhTight, letterSpacing: t.trackTitle, color: color.fg, textWrap: "balance" },
   lede: { margin: "0 0 10px", fontSize: t.sm, lineHeight: t.lh, color: color.fg2, textWrap: "pretty" },
@@ -67,11 +70,18 @@ export const s = stylex.create({
   rows: { listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)" },
   row: {
     display: "grid", columnGap: "10px", alignItems: "center", inlineSize: "100%", textAlign: "start", font: "inherit", color: color.fg2,
-    borderWidth: 0, borderTop: `1px solid ${color.rule}`, backgroundColor: { default: "transparent", ":hover": color.raise },
+    borderWidth: 0, borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, backgroundColor: { default: "transparent", ":hover": color.raise },
     paddingBlock: "7px", paddingInline: "2px", minHeight: layout.hit, transitionProperty: "background-color", transitionDuration: motion.press,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
   button: { cursor: "pointer" },
+  /** A row whose mark is lit on the map (useMarkRow), or that was pointed at. */
+  lit: { backgroundColor: color.raise },
+  nLit: { color: color.ice, fontWeight: t.w500 },
+  /** A listed record opened under its row. */
+  record: { paddingLeft: "30px", paddingTop: "2px", paddingBottom: "10px" },
+  recordLine: { margin: "0 0 4px", fontSize: t.sm, lineHeight: t.lh, color: color.fg2, fontVariantNumeric: "tabular-nums" },
+  more: { marginTop: "6px", padding: 0, borderWidth: 0, backgroundColor: "transparent", fontFamily: "inherit", fontSize: t.sm, color: { default: color.fg2, ":hover": color.ice }, cursor: "pointer", minHeight: layout.hit },
   anchor: { textDecoration: "none" },
   link: { color: "inherit", textDecorationColor: color.rule2, textUnderlineOffset: "3px", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   big: { margin: "0 0 8px", fontSize: t.md, color: color.fg2, fontVariantNumeric: "tabular-nums" },

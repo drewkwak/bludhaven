@@ -1,5 +1,6 @@
 // The legend strip: a ruled line under the stage, not a card. Breaks as numbers, the unit and
 // years, the within-margin swatch with its dot texture, and "What is this number?".
+import type { ReactNode } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -19,28 +20,70 @@ import type { EncodingView } from "../../lib/encoding";
 import { FADE_LABELS, FADE_MIX } from "@bludhaven/schema";
 import { bivariateRamp, hexRamp, mixHex } from "@bludhaven/map/fade";
 import { useEscape } from "../shell/useEscape";
+import { mark311 } from "../../lib/pill311";
+import { intlLocale, localHref } from "../../lib/i18n";
+import { m } from "../../paraglide/messages.js";
 
 const MINUS = "−";
 const grey = (h: string) => {
   const n = parseInt(h.slice(1), 16);
   const l = (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) * 0.3 + 12;
   const v = Math.round(l).toString(16).padStart(2, "0");
-  return "#" + v + v + Math.round(l + 6).toString(16).padStart(2, "0");
+  return (
+    "#" +
+    v +
+    v +
+    Math.round(l + 6)
+      .toString(16)
+      .padStart(2, "0")
+  );
 };
 const DOTS = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect x='1' y='1' width='1' height='1' fill='%23a3afbc'/%3E%3C/svg%3E")`;
 
 /** pending: keeps the key's line while its data loads, unseen. */
-export type LegendKey = { kind: "set" | "gray" | "rings" | "outline" | "lines" | "hatch"; label: string; pending?: boolean };
+export type LegendKey = {
+  kind: "set" | "gray" | "rings" | "outline" | "lines" | "hatch";
+  label: string;
+  pending?: boolean;
+};
 
-const PLAIN: Record<string, string> = { tract: "census tract", ZIP: "ZIP code" };
+/** "per census tract": the unit one count covers, in the page's language. */
+const perUnit = (level: string) =>
+  level === "nta" ? m.legend_per_nta() : level === "zip" ? m.legend_per_zip() : m.legend_per_tract();
 
-export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, neutralText, eventFrame, paint, encoding, simple = false, stack, fold = false }: {
+export function Legend({
+  r,
+  fr,
+  search,
+  nav,
+  rent,
+  keys = [],
+  neutral = false,
+  neutralText,
+  eventFrame,
+  paint,
+  encoding,
+  simple = false,
+  stack,
+  fold = false,
+  corner,
+}: {
+  /** Sits at the end of the title line ("Key details" on a phone); the title wraps beside it in any
+   * language rather than running under it. */
+  corner?: ReactNode;
   /** On a phone, the short key: title, the plain-words line and the ramp, so the map keeps the screen.
    * The category, count or change, source and other keys come back with "Key details". */
   fold?: boolean;
   /** Stacked measures on one map, in chip order: what each look (color, dots, outline) means. */
   stack?: { no: number; text: string; color: string }[];
-  r: Resolved; fr: Frame | undefined; search: ViewSearch; nav: Nav; rent: DatasetManifest; keys?: LegendKey[]; neutral?: boolean; eventFrame?: EventFrame;
+  r: Resolved;
+  fr: Frame | undefined;
+  search: ViewSearch;
+  nav: Nav;
+  rent: DatasetManifest;
+  keys?: LegendKey[];
+  neutral?: boolean;
+  eventFrame?: EventFrame;
   /** A panel answer's own map (lib/answerMap): its title and unit, then its classes or the rings key. */
   paint?: AnswerPaint | null;
   encoding?: EncodingView;
@@ -49,6 +92,12 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
   /** Under a simple answer (ADR 0029): the key only, without the category, count/change or "add rent" controls (QA-119). */
   simple?: boolean;
 }) {
+  const Head = ({ children }: { children: ReactNode }) => (
+    <span {...stylex.props(s.head)}>
+      {children}
+      {corner}
+    </span>
+  );
   const enc = encoding?.enc ?? "areas";
   const hex = enc === "hex" ? encoding?.hex : undefined;
   const dots = enc === "dots" ? encoding?.dots : undefined;
@@ -61,34 +110,48 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
   const cols = (amount ? palettes.dark.amount : palettes.dark.change).map((c) => (dim ? grey(c) : c));
   const br = fr?.breaks ?? [];
   const per = (y: number) => r.info.entry.periods[y] ?? span(y);
-  const dollars = r.basis === "nominal" ? "nominal dollars" : `${rent.base_year} dollars${r.basis === "real-rent" ? " (rent CPI)" : ""}`;
-  let sub = amount
-    ? `$ a month, ${dollars}, ${per(r.year)}`
-    : `${per(r.from)} to ${per(r.year)}${dim ? "" : ". Violet fell, amber rose, dotted is within the margin of error"}`;
+  const dollars =
+    r.basis === "nominal"
+      ? m.legend_dollars_nominal()
+      : r.basis === "real-rent"
+        ? m.legend_dollars_real_rent({ year: String(rent.base_year) })
+        : m.legend_dollars_real({ year: String(rent.base_year) });
+  let sub: string = amount
+    ? m.legend_amount_sub({ dollars, period: per(r.year) })
+    : dim
+      ? m.legend_change_sub({ from: per(r.from), to: per(r.year) })
+      : m.legend_change_sub_colors({ from: per(r.from), to: per(r.year) });
   // Under any other layer the ramp is gray, so the key says so instead of naming colors it no longer shows.
   const ov = search.layers.find((l) => LAYER_INFO[l]?.overlay);
-  if (ov) sub += ". Shown in gray under the rings";
-  else if (dim) sub += ". Shown in gray under the layer on top";
-  if (search.relief) sub += ". Height, same value";
-  if (fade) sub += ". Faded where the survey's margin is wide";
+  if (ov) sub += `. ${m.legend_gray_rings()}`;
+  else if (dim) sub += `. ${m.legend_gray_layer()}`;
+  if (search.relief) sub += `. ${m.legend_relief()}`;
+  if (fade) sub += `. ${m.legend_faded()}`;
 
   const bi = enc === "bivariate" && !paint ? encoding?.bi : undefined;
   if (bi) {
     const level = eventFrame?.level ?? r.info.level;
-    const word = WORD[level as keyof typeof WORD] ?? "areas";
+    const word = (n: number) => areasOf(level, n);
     const n = bi.counts.reduce((x, y) => x + y, 0);
     const bc = bivariateRamp();
     return (
       <div {...stylex.props(s.legend)}>
         <div {...stylex.props(s.t)}>
-          <b {...stylex.props(s.b)}>{bi.a[0]!.toUpperCase()}{bi.a.slice(1)} and {bi.b}</b>
-          <span {...stylex.props(s.sub, fold && s.subFold)}>Each cut into thirds over the {n.toLocaleString("en-US")} {word} with both. Near white is high on both</span>
+          <Head><b {...stylex.props(s.b)}>{cap(m.legend_bi_title({ a: bi.a, b: bi.b }))}</b></Head>
+          <span {...stylex.props(s.sub, fold && s.subFold)}>{m.legend_bi_sub({ areas: word(n) })}</span>
         </div>
-        <div {...stylex.props(s.biRow)} role="img" aria-label={`Three by three key: across, ${bi.a} from low to high; up, ${bi.b} from low to high`}>
+        <div {...stylex.props(s.biRow)} role="img" aria-label={m.legend_bi_label({ a: bi.a, b: bi.b })}>
           <div {...stylex.props(s.biGrid)}>
-            {[2, 1, 0].flatMap((j) => [0, 1, 2].map((i) => (
-              <i key={`${i}${j}`} title={`${bi.counts[i * 3 + j]!.toLocaleString("en-US")} ${word}`} {...stylex.props(s.biCell)} style={{ backgroundColor: bc[i * 3 + j] }} />
-            )))}
+            {[2, 1, 0].flatMap((j) =>
+              [0, 1, 2].map((i) => (
+                <i
+                  key={`${i}${j}`}
+                  title={word(bi.counts[i * 3 + j]!)}
+                  {...stylex.props(s.biCell)}
+                  style={{ backgroundColor: bc[i * 3 + j] }}
+                />
+              )),
+            )}
           </div>
           <span {...stylex.props(s.biAxes)}>
             <span>↑ more {bi.b}</span>
@@ -100,8 +163,17 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
           <div {...stylex.props(s.keys, fold && s.foldFlex)}>
             {keys.map((k) => (
               <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.pending && s.pending)}>
-                <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline)} />
-                {k.label}
+                <i
+                  aria-hidden="true"
+                  {...stylex.props(
+                    s.key,
+                    k.kind === "set" && s.kSet,
+                    k.kind === "gray" && s.kGray,
+                    k.kind === "rings" && s.kRing,
+                    k.kind === "outline" && s.kOutline,
+                  )}
+                />
+                {mark311(k.label)}
               </span>
             ))}
           </div>
@@ -111,42 +183,52 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
   }
 
   if (paint) {
-  const pf = paint.kind === "areas" ? paint : undefined;
-  const pc = pf ? palettes.dark.count.slice(pf.shift) : [];
-  return (
-    <div {...stylex.props(s.legend)}>
-      <div {...stylex.props(s.t)}>
-        <b {...stylex.props(s.b)}>{paint.title}</b>
-        {paint.kind === "points" && paint.points.length === 1 ? null : <span {...stylex.props(s.sub, fold && s.subFold)}>{paint.unit}</span>}
-      </div>
-      {pf ? (
-        <div {...stylex.props(s.ramp)}>
-          <Bars areas={pf.frame.areas.map((a) => ({ k: a.k - pf.shift }))} n={pc.length} word={WORD[pf.level]} />
-          <div {...stylex.props(s.sw)}>
-            {pc.map((c, i) => (
-              <span key={i} {...stylex.props(s.cell)} style={{ backgroundColor: c }} />
+    const pf = paint.kind === "areas" ? paint : undefined;
+    const pc = pf ? palettes.dark.count.slice(pf.shift) : [];
+    return (
+      <div {...stylex.props(s.legend)}>
+        <div {...stylex.props(s.t)}>
+          <Head><b {...stylex.props(s.b)}>{mark311(paint.title)}</b></Head>
+          {paint.kind === "points" && paint.points.length === 1 ? null : (
+            <span {...stylex.props(s.sub, fold && s.subFold)}>{mark311(paint.unit)}</span>
+          )}
+        </div>
+        {pf ? (
+          <div {...stylex.props(s.ramp)}>
+            <Bars areas={pf.frame.areas.map((a) => ({ k: a.k - pf.shift }))} n={pc.length} level={pf.level} />
+            <div {...stylex.props(s.sw)}>
+              {pc.map((c, i) => (
+                <span key={i} {...stylex.props(s.cell)} style={{ backgroundColor: c }} />
+              ))}
+              <span {...stylex.props(s.gapCell)} />
+              <span {...stylex.props(s.cell, s.none)} title={m.legend_no_value()} />
+            </div>
+            <span {...stylex.props(s.tk, s.tkNone)}>{m.legend_none()}</span>
+            {pf.frame.breaks.map((b, i) => (
+              <span
+                key={i}
+                {...stylex.props(s.tk, i % 2 === 1 && s.tkThin)}
+                style={{ left: `${((i + 1) / (pc.length + 1.5)) * 100}%` }}
+              >
+                {b.toFixed(pf.digits ?? 0)}
+              </span>
             ))}
-            <span {...stylex.props(s.gapCell)} />
-            <span {...stylex.props(s.cell, s.none)} title="No value" />
           </div>
-          <span {...stylex.props(s.tk, s.tkNone)}>none</span>
-          {pf.frame.breaks.map((b, i) => (
-            <span key={i} {...stylex.props(s.tk, i % 2 === 1 && s.tkThin)} style={{ left: `${((i + 1) / (pc.length + 1.5)) * 100}%` }}>
-              {b.toFixed(pf.digits ?? 0)}
+        ) : (
+          <div {...stylex.props(s.keys, fold && s.foldFlex)}>
+            <span {...stylex.props(s.nc)}>
+              <i aria-hidden="true" {...stylex.props(s.key, s.kRing)} />
+              {paint.kind === "marks"
+                ? m.legend_numbered()
+                : paint.kind === "points" && paint.points.length === 1
+                  ? paint.unit
+                  : m.legend_sized_by({ unit: paint.unit.split(",")[0]! })}
             </span>
-          ))}
-        </div>
-      ) : (
-        <div {...stylex.props(s.keys, fold && s.foldFlex)}>
-          <span {...stylex.props(s.nc)}>
-            <i aria-hidden="true" {...stylex.props(s.key, s.kRing)} />
-            {paint.kind === "points" && paint.points.length === 1 ? paint.unit : `Sized by ${paint.unit.split(",")[0]}`}
-          </span>
-        </div>
-      )}
-      <div />
-    </div>
-  );
+          </div>
+        )}
+        <div />
+      </div>
+    );
   }
   if (eventFrame) {
     const ch = eventFrame.change;
@@ -158,55 +240,144 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
     // Five years back by default, but never a pandemic year: 2020 and 2021 counts were unusually low.
     const back = eventFrame.year - 5 === 2020 || eventFrame.year - 5 === 2021 ? 2019 : eventFrame.year - 5;
     const base = ch?.from ?? (full.includes(back) ? back : full[0]);
-    const per = eventFrame.level === "nta" ? "neighborhood" : eventFrame.level === "zip" ? "ZIP" : "tract";
     const breaks = hex ? hex.breaks : eventFrame.frame.breaks;
     return (
       <div {...stylex.props(s.legend)}>
         <div {...stylex.props(s.t)}>
-          <span {...stylex.props(s.titleRow)}>
+          <Head><span {...stylex.props(s.titleRow)}>
             {/* With the category picker hidden, the title names the category drawn (QA-262). */}
-            <b {...stylex.props(s.b)}>{(simple || eventFrame.categories.length < 2) && eventFrame.catLabel ? `${eventFrame.catLabel}: ` : ""}{LAYER_INFO[eventFrame.dataset]?.name ?? eventFrame.dataset}</b>
+            <b {...stylex.props(s.b)}>
+              {mark311(
+                `${(simple || eventFrame.categories.length < 2) && eventFrame.catLabel ? `${eventFrame.catLabel}: ` : ""}${LAYER_INFO[eventFrame.dataset]?.name ?? eventFrame.dataset}`,
+              )}
+            </b>
             {eventFrame.categories.length > 1 && !simple ? (
-              <select aria-label="Category" value={eventFrame.cat ?? ""} onChange={(e) => nav({ cat: e.target.value || undefined }, { push: true })} {...stylex.props(s.select, fold && s.foldInline)}>
-                <option value="">All</option>
-                {eventFrame.categories.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+              <select
+                aria-label={m.legend_category()}
+                value={eventFrame.cat ?? ""}
+                onChange={(e) => nav({ cat: e.target.value || undefined }, { push: true })}
+                {...stylex.props(s.select, fold && s.foldInline)}
+              >
+                <option value="">{m.legend_all()}</option>
+                {eventFrame.categories.map((c) => (
+                  <option key={c.key} value={c.key}>
+                    {c.label}
+                  </option>
+                ))}
               </select>
             ) : null}
             {base != null && !simple ? (
-              <span role="group" aria-label="Show" {...stylex.props(s.seg, fold && s.foldInlineFlex)}>
-                <button type="button" aria-pressed={!ch} onClick={() => nav({ from: undefined }, { push: true })} {...stylex.props(s.segBtn, !ch && s.segOn)}>Count</button>
-                <button type="button" aria-pressed={!!ch} onClick={() => nav({ lens: "change", from: base, year: eventFrame.year }, { push: true })} {...stylex.props(s.segBtn, !!ch && s.segOn)}>Change since {base}</button>
+              <span role="group" aria-label={m.legend_show()} {...stylex.props(s.seg, fold && s.foldInlineFlex)}>
+                <button
+                  type="button"
+                  aria-pressed={!ch}
+                  onClick={() => nav({ from: undefined }, { push: true })}
+                  {...stylex.props(s.segBtn, !ch && s.segOn)}
+                >
+                  {m.legend_count()}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={!!ch}
+                  onClick={() => nav({ lens: "change", from: base, year: eventFrame.year }, { push: true })}
+                  {...stylex.props(s.segBtn, !!ch && s.segOn)}
+                >
+                  {m.legend_change_since({ year: base })}
+                </button>
               </span>
             ) : null}
-          </span>
+          </span></Head>
           <span {...stylex.props(s.sub, fold && s.subFold)}>
-            {ch ? `${ch.fromPeriod} to ${eventFrame.period}, per ${per}. Violet fell, amber rose, dotted is within chance`
-              : dots ? `${eventFrame.period}${search.focus ? "" : `, ${count(dots.total)} citywide`}. Bigger dot: several at one address`
-              : hex ? `Count per ${hex.width} m hexagon, ${eventFrame.period}. Lighter is more`
-              : `Count per ${PLAIN[per] ?? per}, ${eventFrame.period}. Lighter is more`}
+            {ch
+              ? m.legend_count_change_sub({
+                  from: ch.fromPeriod,
+                  to: eventFrame.period,
+                  unit:
+                    eventFrame.level === "nta"
+                      ? m.legend_per_nta()
+                      : eventFrame.level === "zip"
+                        ? m.legend_per_short_zip()
+                        : m.legend_per_short_tract(),
+                })
+              : dots
+                ? search.focus
+                  ? m.legend_dots_sub({ period: eventFrame.period })
+                  : m.legend_dots_sub_city({ period: eventFrame.period, total: count(dots.total) })
+                : hex
+                  ? m.legend_hex_sub({ width: hex.width, period: eventFrame.period })
+                  : m.legend_count_sub({ unit: perUnit(eventFrame.level), period: eventFrame.period })}
           </span>
         </div>
-        {dots ? null : <div {...stylex.props(s.ramp)}>
-          <Bars areas={hex ? hex.classes : shift ? eventFrame.frame.areas.map((a) => ({ k: a.k < 0 ? a.k : a.k - shift })) : eventFrame.frame.areas} n={cols.length} word={hex ? "cells" : WORD[eventFrame.level]} />
-          <div {...stylex.props(s.sw)}>
-            {cols.map((c, i) => <span key={i} {...stylex.props(s.cell)} style={{ backgroundColor: c, backgroundImage: ch && i === 3 ? DOTS : undefined }} />)}
-            <span {...stylex.props(s.gapCell)} />
-            <span {...stylex.props(s.cell, s.none)} title={ch ? "None in either year" : "None"} />
+        {dots ? null : (
+          <div {...stylex.props(s.ramp)}>
+            <Bars
+              areas={
+                hex
+                  ? hex.classes
+                  : shift
+                    ? eventFrame.frame.areas.map((a) => ({ k: a.k < 0 ? a.k : a.k - shift }))
+                    : eventFrame.frame.areas
+              }
+              n={cols.length}
+              level={hex ? "cells" : eventFrame.level}
+            />
+            <div {...stylex.props(s.sw)}>
+              {cols.map((c, i) => (
+                <span
+                  key={i}
+                  {...stylex.props(s.cell)}
+                  style={{ backgroundColor: c, backgroundImage: ch && i === 3 ? DOTS : undefined }}
+                />
+              ))}
+              <span {...stylex.props(s.gapCell)} />
+              <span {...stylex.props(s.cell, s.none)} title={ch ? m.legend_none_either() : m.legend_none_title()} />
+            </div>
+            <span {...stylex.props(s.tk, s.tkNone)}>{m.legend_none()}</span>
+            {breaks.map((b, i) => (
+              <span
+                key={i}
+                {...stylex.props(s.tk, i % 2 === 1 && s.tkThin)}
+                style={{ left: `${((i + 1) / (cols.length + 1.5)) * 100}%` }}
+              >
+                {ch
+                  ? `${b > 0 ? "+" : b < 0 ? MINUS : ""}${Math.abs(b)}${i === 0 || i === breaks.length - 1 ? "%" : ""}`
+                  : count(b, true)}
+              </span>
+            ))}
           </div>
-          <span {...stylex.props(s.tk, s.tkNone)}>none</span>
-          {breaks.map((b, i) => (
-            <span key={i} {...stylex.props(s.tk, i % 2 === 1 && s.tkThin)} style={{ left: `${((i + 1) / (cols.length + 1.5)) * 100}%` }}>{ch ? `${b > 0 ? "+" : b < 0 ? MINUS : ""}${Math.abs(b)}${i === 0 || i === breaks.length - 1 ? "%" : ""}` : count(b, true)}</span>
-          ))}
-        </div>}
+        )}
         <div {...stylex.props(s.src, fold && s.foldFlex)}>
-          {info ? <a href={info.sourceUrl} target="_blank" rel="noreferrer" title={info.notes} {...stylex.props(s.about)}>Source: {info.source.split(" (")[0]}</a> : null}
+          {info ? (
+            <a
+              href={localHref(info.sourceUrl)}
+              target="_blank"
+              rel="noreferrer"
+              title={info.notes}
+              {...stylex.props(s.about)}
+            >
+              {m.legend_source({ source: info.source.split(" (")[0]! })}
+            </a>
+          ) : null}
         </div>
         {keys.length ? (
           <div {...stylex.props(s.keys, fold && s.foldFlex)}>
             {keys.map((k) => (
-              <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.label.length > 28 && s.ncLong, k.pending && s.pending)}>
-                <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline)} />
-                {k.label}
+              <span
+                key={k.label}
+                aria-hidden={k.pending || undefined}
+                {...stylex.props(s.nc, k.label.length > 28 && s.ncLong, k.pending && s.pending)}
+              >
+                <i
+                  aria-hidden="true"
+                  {...stylex.props(
+                    s.key,
+                    k.kind === "set" && s.kSet,
+                    k.kind === "gray" && s.kGray,
+                    k.kind === "rings" && s.kRing,
+                    k.kind === "outline" && s.kOutline,
+                  )}
+                />
+                {mark311(k.label)}
               </span>
             ))}
           </div>
@@ -218,110 +389,190 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
     return (
       <div {...stylex.props(s.legend)}>
         <div {...stylex.props(s.t)}>
-          <b {...stylex.props(s.b)}>{neutralText?.title ?? "NYCHA developments"}</b>
-          <span {...stylex.props(s.sub, fold && s.subFold)}>{neutralText?.sub ?? "Tracts are left uncolored until you ask about a measure, such as \"rent around it\""}</span>
+          <Head><b {...stylex.props(s.b)}>{neutralText?.title ?? m.legend_nycha()}</b></Head>
+          <span {...stylex.props(s.sub, fold && s.subFold)}>{neutralText?.sub ?? m.legend_neutral_sub()}</span>
         </div>
         {stack ? (
           <ol {...stylex.props(s.stack)}>
             {stack.map((x) => (
               <li key={x.no} {...stylex.props(s.stackRow)}>
-                <span {...stylex.props(s.stackNo)} style={{ borderColor: x.color }}>{x.no}</span>
+                <span {...stylex.props(s.stackNo)} style={{ borderColor: x.color }}>
+                  {x.no}
+                </span>
                 {x.text}
               </li>
             ))}
           </ol>
-        ) : <div />}
+        ) : (
+          <div />
+        )}
         <div />
         <div {...stylex.props(s.keys, fold && s.foldFlex)}>
           {keys.map((k) => (
-            <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.label.length > 28 && s.ncLong, k.pending && s.pending)}>
-              <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline)} />
-              {k.label}
+            <span
+              key={k.label}
+              aria-hidden={k.pending || undefined}
+              {...stylex.props(s.nc, k.label.length > 28 && s.ncLong, k.pending && s.pending)}
+            >
+              <i
+                aria-hidden="true"
+                {...stylex.props(
+                  s.key,
+                  k.kind === "set" && s.kSet,
+                  k.kind === "gray" && s.kGray,
+                  k.kind === "rings" && s.kRing,
+                  k.kind === "outline" && s.kOutline,
+                )}
+              />
+              {mark311(k.label)}
             </span>
           ))}
-          <span {...stylex.props(s.nc)}><i aria-hidden="true" {...stylex.props(s.key, s.kGray)} />Census tract, not colored</span>
+          <span {...stylex.props(s.nc)}>
+            <i aria-hidden="true" {...stylex.props(s.key, s.kGray)} />
+            {m.legend_tract_uncolored()}
+          </span>
         </div>
       </div>
     );
   return (
     <div {...stylex.props(s.legend)}>
       <div {...stylex.props(s.t)}>
-        <b {...stylex.props(s.b)}>{amount ? "Median gross rent" : "Rent change after inflation"}</b>
+        <Head><b {...stylex.props(s.b)}>{amount ? m.legend_rent_amount() : m.legend_rent_change()}</b></Head>
         <span {...stylex.props(s.sub, fold && s.subFold)}>{sub}</span>
       </div>
-      <div {...stylex.props(s.ramp)} aria-label={`Classes: ${br.map((b) => (amount ? usd(b) : `${b}%`)).join(", ")}`}>
-        {fr ? <Bars areas={fr.areas} n={cols.length} word={WORD[r.info.level as keyof typeof WORD] ?? "areas"} /> : null}
+      <div
+        {...stylex.props(s.ramp)}
+        aria-label={m.legend_classes({ list: br.map((b) => (amount ? usd(b) : `${b}%`)).join(", ") })}
+      >
+        {fr ? <Bars areas={fr.areas} n={cols.length} level={r.info.level} /> : null}
         <div {...stylex.props(s.sw)}>
           {cols.map((c, i) => (
-            <span key={i} {...stylex.props(s.cell)} style={{ backgroundColor: c, backgroundImage: !amount && !dim && i === 3 ? DOTS : undefined }} />
+            <span
+              key={i}
+              {...stylex.props(s.cell)}
+              style={{ backgroundColor: c, backgroundImage: !amount && !dim && i === 3 ? DOTS : undefined }}
+            />
           ))}
           <span {...stylex.props(s.gapCell)} />
-          <span {...stylex.props(s.cell, s.none)} title="No estimate" />
+          <span {...stylex.props(s.cell, s.none)} title={m.legend_no_estimate()} />
         </div>
-        <span {...stylex.props(s.tk, s.tkNone)}>none</span>
+        <span {...stylex.props(s.tk, s.tkNone)}>{m.legend_none()}</span>
         {br.map((b, i) => (
-          <span key={i} {...stylex.props(s.tk, i % 2 === 1 && s.tkThin)} style={{ left: `${((i + 1) / (cols.length + 1.5)) * 100}%` }}>
-            {amount ? (b >= 1000 ? `$${(b / 1000).toFixed(1).replace(/[.]0$/, "")}k` : usd(b)) : `${b > 0 ? "+" : b < 0 ? MINUS : ""}${Math.abs(b)}%`}
+          <span
+            key={i}
+            {...stylex.props(s.tk, i % 2 === 1 && s.tkThin)}
+            style={{ left: `${((i + 1) / (cols.length + 1.5)) * 100}%` }}
+          >
+            {amount
+              ? b >= 1000
+                ? `$${(b / 1000).toFixed(1).replace(/[.]0$/, "")}k`
+                : usd(b)
+              : `${b > 0 ? "+" : b < 0 ? MINUS : ""}${Math.abs(b)}%`}
           </span>
         ))}
       </div>
       <div {...stylex.props(s.src, fold && s.foldFlex)}>
-        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} {...stylex.props(s.about, open && s.aboutOn)}>
-          <span aria-hidden="true" {...stylex.props(s.q)}>?</span>What is this number?
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          {...stylex.props(s.about, open && s.aboutOn)}
+        >
+          <span aria-hidden="true" {...stylex.props(s.q)}>
+            ?
+          </span>
+          {m.legend_what()}
         </button>
       </div>
       {keys.length || fade ? (
         // On a phone the key folds under "What is this number?", so the answer under the map comes up a screen sooner.
-        <div {...stylex.props(s.keys, !open && s.keysFold, fold && s.foldFlex)} aria-label="Also on the map">
+        <div {...stylex.props(s.keys, !open && s.keysFold, fold && s.foldFlex)} aria-label={m.legend_also()}>
           {fade ? (
-            <span {...stylex.props(s.nc)} title="Coefficient of variation (90% MOE ÷ 1.645 ÷ value). Under 12% is reliable.">
+            <span {...stylex.props(s.nc)} title={m.legend_cv_title()}>
               <span aria-hidden="true" {...stylex.props(s.fadeKey)}>
-                {FADE_MIX.map((m, i) => <i key={i} {...stylex.props(s.fadeCell)} style={{ backgroundColor: mixHex(cols[5]!, palettes.dark.neutral, m) }} />)}
+                {FADE_MIX.map((m, i) => (
+                  <i
+                    key={i}
+                    {...stylex.props(s.fadeCell)}
+                    style={{ backgroundColor: mixHex(cols[5]!, palettes.dark.neutral, m) }}
+                  />
+                ))}
               </span>
-              {FADE_LABELS[0]} to {FADE_LABELS[3].toLowerCase()}: faded where the margin is wide
+              {m.legend_fade_key({ from: FADE_LABELS[0], to: FADE_LABELS[3].toLowerCase() })}
             </span>
           ) : null}
           {keys.map((k) => (
-            <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.label.length > 28 && s.ncLong, k.pending && s.pending)}>
-              <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline, k.kind === "lines" && s.lines, k.kind === "hatch" && s.nd)} />
-              {k.label}
+            <span
+              key={k.label}
+              aria-hidden={k.pending || undefined}
+              {...stylex.props(s.nc, k.label.length > 28 && s.ncLong, k.pending && s.pending)}
+            >
+              <i
+                aria-hidden="true"
+                {...stylex.props(
+                  s.key,
+                  k.kind === "set" && s.kSet,
+                  k.kind === "gray" && s.kGray,
+                  k.kind === "rings" && s.kRing,
+                  k.kind === "outline" && s.kOutline,
+                  k.kind === "lines" && s.lines,
+                  k.kind === "hatch" && s.nd,
+                )}
+              />
+              {mark311(k.label)}
             </span>
           ))}
         </div>
       ) : null}
       {open ? (
-        <div {...stylex.props(s.pop)} role="dialog" aria-label="What is this number?">
+        <div {...stylex.props(s.pop)} role="dialog" aria-label={m.legend_what()}>
+          <p {...stylex.props(s.p)}>{m.legend_pop_what({ name: m.legend_rent_amount(), period: per(r.year) })}</p>
           <p {...stylex.props(s.p)}>
-            <b {...stylex.props(s.b)}>Median gross rent</b> is what the middle renter household pays a month: contract rent plus
-            utilities, from the Census Bureau's American Community Survey (table B25064). Each tract value pools five years of
-            interviews, so "{per(r.year)}" is one estimate, not one year.
+            {r.basis === "nominal"
+              ? m.legend_pop_nominal()
+              : m.legend_pop_real({
+                  year: String(rent.base_year),
+                  index: r.basis === "real-rent" ? m.legend_pop_index_rent() : m.legend_pop_index_all(),
+                })}{" "}
+            {m.legend_pop_rules()}
           </p>
-          <p {...stylex.props(s.p)}>
-            {r.basis === "nominal" ? "Values are in the dollars of each estimate's last year." : `Values are adjusted to ${rent.base_year} dollars with the New York area CPI-U (${r.basis === "real-rent" ? "rent of primary residence" : "all items"}).`}{" "}
-            A change counts as clear only when it is larger than its 90% margin of error, the square root of the two estimates'
-            squared margins. Values above the survey's top code ($2,001 to 2014, $3,501 since) are hatched, because the true
-            median is unknown. Before 2020, tracts were drawn on 2010 or 2000 boundaries; those values are moved onto 2020
-            tracts by housing units and labelled.
-          </p>
-          <Link onClick={() => setOpen(false)}>Close</Link>
+          <Link onClick={() => setOpen(false)}>{m.legend_close()}</Link>
         </div>
       ) : null}
     </div>
   );
 }
 
-const WORD = { tract: "tracts", nta: "neighborhoods", zip: "ZIP codes" } as const;
+/** "2,325 tracts": a count of areas at a level, with the plural the page's language needs. */
+function areasOf(level: string, count: number) {
+  const n = count.toLocaleString(intlLocale());
+  const f =
+    level === "tract"
+      ? m.legend_areas_tract
+      : level === "nta"
+        ? m.legend_areas_nta
+        : level === "zip"
+          ? m.legend_areas_zip
+          : level === "cells"
+            ? m.legend_areas_cells
+            : m.legend_areas_other;
+  return f({ count, n });
+}
+const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 /**
  * How many areas fall in each class, as short bars over the swatches: the legend doubles as the
  * distribution, so a class nobody is in reads as empty instead of as a color to hunt for.
  */
-function Bars({ areas, n, word }: { areas: readonly { k: number }[]; n: number; word: string }) {
+function Bars({ areas, n, level }: { areas: readonly { k: number }[]; n: number; level: string }) {
   const c = Array.from({ length: n + 1 }, () => 0);
   for (const a of areas) c[a.k < 0 ? n : Math.min(n - 1, a.k)]!++;
   const top = Math.max(1, ...c);
   const bar = (i: number) => (
-    <span key={i} {...stylex.props(s.cell, s.barCell)} title={`${c[i]!.toLocaleString("en-US")} ${word}`}>
-      <i {...stylex.props(s.bar, i === n && s.barNone)} style={{ height: `${c[i] ? Math.max(1, (c[i]! / top) * 100) : 0}%` }} />
+    <span key={i} {...stylex.props(s.cell, s.barCell)} title={areasOf(level, c[i]!)}>
+      <i
+        {...stylex.props(s.bar, i === n && s.barNone)}
+        style={{ height: `${c[i] ? Math.max(1, (c[i]! / top) * 100) : 0}%` }}
+      />
     </span>
   );
   return (
@@ -339,23 +590,41 @@ const s = stylex.create({
   legend: {
     position: "relative",
     display: "grid",
-    gridTemplateColumns: { default: "minmax(200px,1.4fr) minmax(290px,360px) max-content", [media.phone]: "minmax(0,1fr)" },
+    gridTemplateColumns: {
+      default: "minmax(200px,1.4fr) minmax(290px,360px) max-content",
+      [media.phone]: "minmax(0,1fr)",
+    },
     alignItems: "center",
     gap: { default: "20px", [media.phone]: "4px" },
     paddingInline: "16px",
     paddingBlock: { default: "6px", [media.phone]: "6px 2px" },
     minHeight: { default: "52px", [media.phone]: 0 },
-    borderBottom: { default: `1px solid ${color.rule}`, [media.phone]: 0 },
+    borderBottomWidth: { default: "1px", [media.phone]: 0 },
+    borderBottomStyle: "solid",
+    borderBottomColor: color.rule,
     minWidth: 0,
   },
   t: { minWidth: 0, display: "flex", flexDirection: "column", lineHeight: 1.35 },
-  // On a phone the title leaves room for the "Key details" button in the corner.
-  b: { fontWeight: t.w500, color: color.fg, fontSize: t.lg, paddingRight: { default: 0, [media.phone]: "96px" } },
+  b: { fontWeight: t.w500, color: color.fg, fontSize: t.lg, minWidth: 0, flexGrow: 1 },
+  // The title line: the title wraps, and the corner control keeps its own width, in any language.
+  head: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", columnGap: "8px", minWidth: 0 },
   // On a phone too: this is the line that says in words what the colors mean.
   sub: { color: color.fg2, fontSize: { default: t.md, [media.phone]: t.sm }, display: "block" },
   stack: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: "2px", fontSize: t.sm, color: color.fg2 },
   stackRow: { display: "flex", alignItems: "center", gap: "6px" },
-  stackNo: { display: "inline-grid", placeItems: "center", width: "20px", height: "20px", borderWidth: "2px", borderStyle: "solid", borderRadius: "50%", fontSize: t.xs, color: color.fg, lineHeight: 1, flexShrink: 0 },
+  stackNo: {
+    display: "inline-grid",
+    placeItems: "center",
+    width: "20px",
+    height: "20px",
+    borderWidth: "2px",
+    borderStyle: "solid",
+    borderRadius: "50%",
+    fontSize: t.xs,
+    color: color.fg,
+    lineHeight: 1,
+    flexShrink: 0,
+  },
   ramp: { position: "relative", height: "44px" },
   bars: { display: "flex", height: "12px", alignItems: "flex-end" },
   barCell: { height: "100%", display: "flex", alignItems: "flex-end", paddingInline: "1px" },
@@ -364,63 +633,173 @@ const s = stylex.create({
   sw: { display: "flex", height: "10px", marginTop: "3px" },
   cell: { flex: 1 },
   gapCell: { flex: 0.5 },
-  none: { backgroundColor: color.raise, backgroundImage: `repeating-linear-gradient(-45deg, ${color.rule2} 0 1px, transparent 1px 4px)` },
+  none: {
+    backgroundColor: color.raise,
+    backgroundImage: `repeating-linear-gradient(-45deg, ${color.rule2} 0 1px, transparent 1px 4px)`,
+  },
   // On a phone every other break is left out, so the numbers never run together (QA-265).
   tkThin: { display: { default: null, [media.phone]: "none" } },
   tkNone: { left: "auto", right: 0, transform: "none", color: color.fg3 },
-  tk: { position: "absolute", top: "29px", fontSize: t.sm, fontVariantNumeric: "tabular-nums", color: color.fg2, transform: "translateX(-50%)", whiteSpace: "nowrap" },
+  tk: {
+    position: "absolute",
+    top: "29px",
+    fontSize: t.sm,
+    fontVariantNumeric: "tabular-nums",
+    color: color.fg2,
+    transform: "translateX(-50%)",
+    whiteSpace: "nowrap",
+  },
   src: {
-    fontSize: t.sm, color: color.fg3, display: "flex", flexWrap: "wrap", alignItems: "center",
-    justifyContent: { default: "flex-end", [media.phone]: "flex-start" }, columnGap: "16px", rowGap: 0, minWidth: 0, textAlign: "right",
+    fontSize: t.sm,
+    color: color.fg3,
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: { default: "flex-end", [media.phone]: "flex-start" },
+    columnGap: "16px",
+    rowGap: 0,
+    minWidth: 0,
+    textAlign: "right",
   },
   nc: { display: "inline-flex", alignItems: "center", gap: "6px", whiteSpace: "nowrap", minWidth: 0, maxWidth: "100%" },
   // A long key wraps instead of pushing the page wider on a phone.
   ncLong: { whiteSpace: "normal" },
-  lines: { width: "10px", height: "10px", display: "block", backgroundColor: color.raise, backgroundImage: `repeating-linear-gradient(0deg, ${color.fg3} 0 1px, transparent 1px 4px)` },
-  nd: { width: "10px", height: "10px", display: "block", backgroundColor: color.raise, backgroundImage: `repeating-linear-gradient(-45deg, ${color.rule2} 0 1px, transparent 1px 4px)` },
+  lines: {
+    width: "10px",
+    height: "10px",
+    display: "block",
+    backgroundColor: color.raise,
+    backgroundImage: `repeating-linear-gradient(0deg, ${color.fg3} 0 1px, transparent 1px 4px)`,
+  },
+  nd: {
+    width: "10px",
+    height: "10px",
+    display: "block",
+    backgroundColor: color.raise,
+    backgroundImage: `repeating-linear-gradient(-45deg, ${color.rule2} 0 1px, transparent 1px 4px)`,
+  },
   pending: { visibility: "hidden" },
   // The short key on a phone (fold): these wait behind "Key details".
   // Each keeps its own display off a phone (a null default would clear it there).
   foldFlex: { display: { default: "flex", [media.phone]: "none" } },
   foldInlineFlex: { display: { default: "inline-flex", [media.phone]: "none" } },
   foldInline: { display: { default: "inline-block", [media.phone]: "none" } },
-  subFold: { display: { default: "block", [media.phone]: "-webkit-box" }, WebkitLineClamp: { default: null, [media.phone]: 2 }, WebkitBoxOrient: { default: null, [media.phone]: "vertical" }, overflow: { default: null, [media.phone]: "hidden" } },
+  subFold: {
+    display: { default: "block", [media.phone]: "-webkit-box" },
+    WebkitLineClamp: { default: null, [media.phone]: 2 },
+    WebkitBoxOrient: { default: null, [media.phone]: "vertical" },
+    overflow: { default: null, [media.phone]: "hidden" },
+  },
   keysFold: { display: { default: "flex", [media.phone]: "none" } },
-  keys: { gridColumn: "1 / -1", display: "flex", flexWrap: "wrap", columnGap: "18px", rowGap: "4px", fontSize: t.md, color: color.fg2, paddingBottom: "2px" },
+  keys: {
+    gridColumn: "1 / -1",
+    display: "flex",
+    flexWrap: "wrap",
+    columnGap: "18px",
+    rowGap: "4px",
+    fontSize: t.md,
+    color: color.fg2,
+    paddingBottom: "2px",
+  },
   key: { width: "12px", height: "12px", display: "block", flexShrink: 0 },
-  kSet: { backgroundColor: "rgba(169,220,255,0.4)", border: `1px solid ${color.ice}` }, // tokens-allow: the map's set fill at its alpha
+  kSet: { backgroundColor: "rgba(169,220,255,0.4)", borderWidth: "1px", borderStyle: "solid", borderColor: color.ice }, // tokens-allow: the map's set fill at its alpha
   kGray: { backgroundColor: color.rule2 },
-  kRing: { borderRadius: "999px", border: `1px solid ${color.ice}`, backgroundColor: "rgba(169,220,255,0.22)" }, // tokens-allow: overlay fill alpha
-  kOutline: { border: `1.5px solid ${color.ice}` },
+  kRing: {
+    borderRadius: "999px",
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: color.ice,
+    backgroundColor: "rgba(169,220,255,0.22)", // tokens-allow: overlay fill alpha
+  },
+  kOutline: { borderWidth: "1.5px", borderStyle: "solid", borderColor: color.ice },
   about: {
-    display: "inline-flex", alignItems: "center", gap: "6px", border: `1px solid ${color.rule2}`, paddingInline: "8px 10px", minHeight: "24px",
-    backgroundColor: { default: "transparent", ":hover": color.raise }, color: { default: color.fg2, ":hover": color.fg }, fontSize: t.sm, cursor: "pointer",
-    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "6px",
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: color.rule2,
+    paddingInline: "8px 10px",
+    minHeight: "24px",
+    backgroundColor: { default: "transparent", ":hover": color.raise },
+    color: { default: color.fg2, ":hover": color.fg },
+    fontSize: t.sm,
+    cursor: "pointer",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+    transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
   },
   aboutOn: { backgroundColor: color.raise, color: color.fg },
-  q: { width: "14px", height: "14px", borderRadius: "999px", border: `1px solid ${color.fg3}`, display: "grid", placeItems: "center", fontSize: "10px", fontWeight: t.w600, lineHeight: 1 },
-  seg: { display: "inline-flex", border: `1px solid ${color.rule2}`, flexShrink: 0 },
-  segBtn: {
-    borderWidth: 0, backgroundColor: { default: "transparent", ":hover": color.raise }, paddingInline: "8px", paddingBlock: 0, minHeight: "22px", fontSize: t.sm,
-    color: { default: color.fg2, ":hover": color.fg }, cursor: "pointer", whiteSpace: "nowrap",
-    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
+  q: {
+    width: "14px",
+    height: "14px",
+    borderRadius: "999px",
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: color.fg3,
+    display: "grid",
+    placeItems: "center",
+    fontSize: "10px",
+    fontWeight: t.w600,
+    lineHeight: 1,
   },
-  segOn: { color: { default: color.fg, ":hover": color.fg }, backgroundColor: { default: color.rule2, ":hover": color.rule2 } },
+  seg: { display: "inline-flex", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, flexShrink: 0 },
+  segBtn: {
+    borderWidth: 0,
+    backgroundColor: { default: "transparent", ":hover": color.raise },
+    paddingInline: "8px",
+    paddingBlock: 0,
+    minHeight: "22px",
+    fontSize: t.sm,
+    color: { default: color.fg2, ":hover": color.fg },
+    cursor: "pointer",
+    whiteSpace: "nowrap",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+    transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
+  },
+  segOn: {
+    color: { default: color.fg, ":hover": color.fg },
+    backgroundColor: { default: color.rule2, ":hover": color.rule2 },
+  },
   // Wraps rather than pushing "Change since…" past a phone's edge, where it can't be reached.
-  titleRow: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: "10px", rowGap: "6px", minWidth: 0 },
+  titleRow: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: "10px", rowGap: "6px", minWidth: 0, flexGrow: 1 },
   fadeKey: { display: "inline-flex", gap: "1px" },
   biRow: { display: "flex", alignItems: "center", gap: "12px", minHeight: "38px" },
   biGrid: { display: "grid", gridTemplateColumns: "repeat(3, 14px)", gridAutoRows: "10px", gap: "1px", flexShrink: 0 },
   biCell: { display: "block" },
   biAxes: { display: "grid", fontSize: t.xs, color: color.fg2, lineHeight: 1.35, minWidth: 0 },
   fadeCell: { width: "8px", height: "10px", display: "block" },
-  select: { backgroundColor: color.raise, color: color.fg, border: `1px solid ${color.rule2}`, fontSize: t.sm, paddingBlock: "2px", paddingInline: "6px", minHeight: "24px", maxWidth: "180px",
-    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  select: {
+    backgroundColor: color.raise,
+    color: color.fg,
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: color.rule2,
+    fontSize: t.sm,
+    paddingBlock: "2px",
+    paddingInline: "6px",
+    minHeight: "24px",
+    maxWidth: "180px",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+  },
   pop: {
-    position: "absolute", right: "16px", bottom: "calc(100% + 8px)", width: "min(440px, calc(100vw - 32px))", zIndex: 30,
-    backgroundColor: color.panel, border: `1px solid ${color.rule2}`, paddingBlock: "12px", paddingInline: "16px",
-    color: color.fg2, fontSize: t.md, lineHeight: t.lhLede,
-    transformOrigin: "bottom right", animationName: pop, animationDuration: motion.tooltip, animationTimingFunction: motion.easeOut,
+    position: "absolute",
+    right: "16px",
+    bottom: "calc(100% + 8px)",
+    width: "min(440px, calc(100vw - 32px))",
+    zIndex: 30,
+    backgroundColor: color.panel,
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: color.rule2,
+    paddingBlock: "12px",
+    paddingInline: "16px",
+    color: color.fg2,
+    fontSize: t.md,
+    lineHeight: t.lhLede,
+    transformOrigin: "bottom right",
+    animationName: pop,
+    animationDuration: motion.tooltip,
+    animationTimingFunction: motion.easeOut,
   },
   p: { marginTop: 0, marginBottom: "10px" },
 });

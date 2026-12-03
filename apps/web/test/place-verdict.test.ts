@@ -180,6 +180,11 @@ describe("counts where a rate per resident would mislead (QA-219)", () => {
     expect(countStanding(c)).toBe("fewer than 57% of neighborhoods");
     expect(readCount("rodents", "rats", by, ["QN9999"])).toBeUndefined();
   });
+
+  test("two neighborhoods are set against the typical one by their average, not their sum (QA-330)", () => {
+    const by = new Map<string, number>([["MN0604", 40], ["MN0501", 60], ...Array.from({ length: 20 }, (_, i) => [`BK${String(101 + i).padStart(4, "0")}`, i * 5] as [string, number])]);
+    expect(readCount("nypd.felony", "serious crimes", by, ["MN0604", "MN0501"])!.n).toBe(50);
+  });
 });
 
 describe("renter questions in their own words (Nov 30 audit)", () => {

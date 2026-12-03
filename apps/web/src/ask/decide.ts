@@ -26,6 +26,12 @@ export interface Decision {
   trace: string[];
   usage: { in: number; out: number };
   raw?: unknown;
+  /**
+   * With the analysis recipes on (ADR 0039): the question asks whether something changed, how a
+   * place's rate compares, or whether buildings with one problem have more of another. The small
+   * model then gets it, with the recipes.
+   */
+  analysis?: "change" | "rate" | "compare";
 }
 
 export type RunAI = (model: string, input: Record<string, unknown>) => Promise<unknown>;
@@ -51,7 +57,7 @@ const usageOf = (r: unknown) => {
 export const CONFIDENT = 0.6;
 
 /** Superlatives and ranking words ("most", "cheapest", "top", "worst"). */
-const RANK_WORDS = /\b(most|least|fewest|top|bottom|worst|best|rank\w*|\w{3,}est)\b/i;
+const RANK_WORDS = /(?<![\p{L}])(most|least|fewest|top|bottom|worst|best|rank\w*|\w{3,}est|más|menos|mayor|menor|peor|mejor)(?![\p{L}])/iu;
 
 /** How many narrower (tier 2) datasets join the decision model's list, and how well they must match. */
 const EXTRA = 6;
@@ -129,7 +135,7 @@ export function comparedPlaces(q: string, parsed: ReturnType<typeof parseQuestio
   return boros.length >= 2 ? boros.slice(0, 4) : undefined;
 }
 
-export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: string): Promise<Decision> {
+export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: string, recipes = false): Promise<Decision> {
   if (ONE_UNIT.test(q)) return { refusal: "no_data", usage: { in: 0, out: 0 }, trace: ["It asks about one apartment, and no public data is per apartment"] };
   // A follow-up edits the current view ("show evictions instead"), and the decision model only reads
   // the new words, so it would drop the place. The small model sees the view and edits it.
@@ -167,6 +173,17 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
     },
     view: { type: "choice", instructions: "How is the answer best shown?", criteria: { map: "On a map", chart: "As a trend over time", table: "As a list" } },
   };
+  if (recipes)
+    questions.analysis = {
+      type: "choice",
+      instructions: "Does the question ask for a finding rather than a map?",
+      criteria: {
+        none: "No: it asks where something is, or to show or count something",
+        change: "Whether something is rising, falling, getting worse or better in a place or the city, or which year or time had the most of it",
+        rate: "How a place compares per home, to the city or to other places",
+        compare: "Whether buildings with one problem also have more of another, or are more likely to, or what those buildings are like (how old, how big)",
+      },
+    };
   const state = { question: q, ...(previous ? { previous_view: previous } : {}), recognized_place: parsed.place?.name ?? null, recognized_years: [parsed.patch.from, parsed.patch.year].filter(Boolean) };
   let r: unknown;
   try {
@@ -182,6 +199,11 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
   const P = (p: number) => `${Math.round(p * 100)}%`;
   const KIND: Record<string, string> = { data: "a data question", private_person: "about a private person", advice: "a request for advice or a prediction", outside_nyc: "about somewhere outside NYC", not_data: "not a data question" };
   trace.push(`Ask read it as ${KIND[kind.choice ?? ""] ?? kind.choice} (${P(kind.p)} sure)`);
+  // A finding the recipes can work out goes to the small model, even when "more likely" reads as a
+  // prediction: the small model can still refuse, and a recipe answers from counts, not forecasts.
+  const an = pick(a.analysis);
+  if (recipes && an.choice && an.choice !== "none" && an.p >= 0.5 && (kind.choice === "data" || kind.choice === "advice"))
+    return { unsure: `analysis ${an.choice} at ${an.p.toFixed(2)}`, analysis: an.choice as Decision["analysis"], usage, raw: r, trace: [...trace, `It asks for a finding (${P(an.p)}), so Ask works it out from the data`] };
   // The parser already found an NYC place ("Jamaica" is in Queens), so "outside NYC" is a misread.
   if (kind.choice === "outside_nyc" && parsed.place) return { unsure: "outside_nyc but an NYC place was found", usage, raw: r, trace: [...trace, `${parsed.place.name} is in NYC, so Ask reads it more closely`] };
   if (kind.choice && kind.choice !== "data" && kind.p >= CONFIDENT) return { refusal: kind.choice as Refusal, usage, raw: r, trace };
@@ -243,4 +265,47 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
     if (c.choice && c.choice !== "all" && c.p >= CONFIDENT) { spec.cat = c.choice; trace.push(`Kind: ${d.categories.find((x) => x.key === c.choice)?.label ?? c.choice} (${P(c.p)})`); }
   }
   return { spec, usage, raw: r, trace };
+}
+
+/** A built-in answer counts as the answer past this probability. */
+export const FIT_P = 0.5;
+
+/**
+ * Which of the page's built-in answers, if any, answers the question: about the same thing, and in
+ * the way it was asked (a place, a ranking of places, a time, a comparison, a trend). One decision-model
+ * call. The descriptions come from the page; they are only options to choose among, and the answer is
+ * an index, so nothing in them can change what Ask does beyond picking one of them.
+ */
+export async function pickFit(run: RunAI, q: string, fits: string[]): Promise<{ fit?: number; p: number; usage: { in: number; out: number }; trace: string[] }> {
+  const criteria: Record<string, string> = {};
+  fits.forEach((f, i) => (criteria[`a${i}`] = f));
+  criteria.none =
+    "None of these: each is about something else, or answers it the wrong way (places ranked when it asks for a year or month, or what buildings are like; one year when it asks how it changed; neighborhoods when it asks about individual buildings)";
+  const r = await run(DECISION_MODEL, {
+    model: "clef-flash",
+    state: { question: q },
+    questions: {
+      fits: {
+        type: "choice",
+        instructions: "Which ready-made answer answers this question about New York City? It must be about what the question asks about and answer it the way it asks.",
+        criteria,
+      },
+    },
+  });
+  const a = pick(((r ?? {}) as { answers?: Record<string, unknown> }).answers?.fits);
+  const usage = usageOf(r);
+  // Two built-in answers that both fit split the probability between them, so the gate reads the
+  // built-in answers together against none, then shows the likeliest of them.
+  const shown = a.ranked.filter(([k]) => /^a\d+$/.test(k) && Number(k.slice(1)) < fits.length);
+  const mass = shown.reduce((t, [, p]) => t + p, 0);
+  const none = a.ranked.find(([k]) => k === "none")?.[1] ?? 0;
+  const best = shown[0];
+  const P = `${Math.round(mass * 100)}%`;
+  if (best && mass >= FIT_P && best[1] > none)
+    return { fit: Number(best[0].slice(1)), p: mass, usage, trace: [`A built-in answer fits the question (${P} sure)`] };
+  // Without probabilities, the choice alone decides, held to the same bar.
+  const i = a.choice?.startsWith("a") ? Number(a.choice.slice(1)) : NaN;
+  if (!a.ranked.length && Number.isInteger(i) && i >= 0 && i < fits.length && a.p >= FIT_P)
+    return { fit: i, p: a.p, usage, trace: [`A built-in answer fits the question`] };
+  return { p: mass, usage, trace: ["None of the built-in answers fits, so Ask works it out"] };
 }

@@ -1,7 +1,7 @@
 // NYC DOT's live traffic cameras. DOT is never reached from a test: the site's own /live routes
 // are answered here with two invented cameras by the fixture building and a plain grey still.
 import { expect, test, type Page } from "@playwright/test";
-import { mapReady, NOW, open } from "./helpers";
+import { mapReady, NOW, open, openGroup } from "./helpers";
 import { LOT } from "./fixture/lot";
 // Invented camera ids in DOT's format, built here so no id-shaped literal sits in the source.
 const fake = (n: string) => ["0a1b2c3d", "1111", "4222", "8333", n.padStart(12, "0")].join("-");
@@ -30,7 +30,8 @@ async function stubDot(page: Page) {
 test("a building page shows its nearest traffic camera: one still, live only on Play", async ({ page }) => {
   const stills = await stubDot(page);
   const errors = await open(page, `/b/${LOT.bbl}`);
-  const panel = page.locator("section", { has: page.locator("#trafficcam") });
+  await openGroup(page, "Street · block");
+  const panel = page.getByRole("region", { name: /^Nearest traffic camera/ });
   await expect(panel).toContainText("Nearest traffic camera");
   await expect(panel).toContainText("Test Ave at Fixture St");
   await expect(panel).toContainText(/\d+ m away, about \d+ min on foot/);
@@ -104,4 +105,20 @@ test.describe("a phone", () => {
     await expect(card.getByRole("button", { name: "Close" })).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
+});
+
+// On a desktop a tapped feature's card opens at the top of the side panel, not over the map, and Back
+// returns the panel to what it showed before.
+test("a camera's card opens in the side panel, and Back closes it", async ({ page }) => {
+  await stubDot(page);
+  await open(page, `/?layers=trafficcams,boro&z=16/${LOT.lat}/${LOT.lon}`);
+  await mapReady(page);
+  await tapCam(page);
+  const card = page.getByRole("dialog", { name: "Traffic camera" });
+  await expect(card).toContainText("Test Ave at Fixture St");
+  const map = (await page.locator("canvas.maplibregl-canvas").boundingBox())!;
+  const box = (await card.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(map.x + map.width - 1);
+  await card.getByRole("button", { name: "Back" }).click();
+  await expect(card).toBeHidden();
 });

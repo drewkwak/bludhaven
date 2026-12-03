@@ -7,23 +7,25 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { awayText, camTitle, nearestCams, type TrafficCamsFile } from "../../lib/traffic";
+import { camTitle, nearestCams, type TrafficCamsFile } from "../../lib/traffic";
+import { awayShort } from "../../lib/trafficAway";
 import { LiveStill } from "./LiveStill";
-import { PhoneSheet, usePhone } from "../shell/PhoneSheet";
+import { usePhone } from "../shell/PhoneSheet";
+import { MapCard } from "../shell/MapCard";
 import { Docked } from "../shell/KeyDock";
+import { intlLocale } from "../../lib/i18n";
+import { m as msg } from "../../paraglide/messages.js";
 
 export function TrafficCams({
   file,
   failed,
   cam,
-  under,
   stacked,
   onClose,
 }: {
   file?: TrafficCamsFile;
   failed: boolean;
   cam: { i: number; x: number; y: number } | null;
-  under: boolean;
   /** The plate-reader key is on screen too: this one sits above it. */
   stacked: boolean;
   onClose: () => void;
@@ -34,30 +36,17 @@ export function TrafficCams({
     <>
       <TrafficKey file={file} failed={failed} stacked={stacked} hidden={phone && !!row} />
       {row && cam ? (
-        <PhoneSheet>
-        <div
-          role="dialog"
-          aria-label="Traffic camera"
-          {...stylex.props(k.card)}
-          style={phone ? undefined : { left: cam.x, top: under ? cam.y + 30 : cam.y }}
-        >
-          <div {...stylex.props(k.head)}>
-            <span {...stylex.props(k.title)}>{camTitle(row[2])}</span>
-            <button type="button" aria-label="Close" onClick={onClose} {...stylex.props(k.close)}>
-              Close
-            </button>
-          </div>
-          {row[3] ? <div {...stylex.props(k.sub)}>{row[3]} · NYC DOT traffic camera</div> : null}
+        <MapCard label={msg.side_cam_card()} onClose={onClose} head={<span {...stylex.props(k.title)}>{camTitle(row[2])}</span>}>
+          {row[3] ? <div {...stylex.props(k.sub)}>{msg.side_cam_sub({ area: row[3] })}</div> : null}
           {row[5] ? (
-            <LiveStill key={row[4]} id={row[4]} label={camTitle(row[2])} nearby={nearestCams(file!.cams, [row[0], row[1]], 8, 3000).map(({ cam, m }) => ({ id: cam[4], label: camTitle(cam[2]), away: m < 5 ? "here" : awayText(m).replace(/, about .*$/, "") }))} />
+            <LiveStill key={row[4]} id={row[4]} label={camTitle(row[2])} nearby={nearestCams(file!.cams, [row[0], row[1]], 8, 3000).map(({ cam, m }) => ({ id: cam[4], label: camTitle(cam[2]), away: m < 5 ? msg.side_cam_here() : awayShort(m) }))} />
           ) : (
-            <p {...stylex.props(k.note)}>Camera off.</p>
+            <p {...stylex.props(k.note)}>{msg.side_cam_off()}</p>
           )}
           <p {...stylex.props(k.note)}>
-            NYC DOT · live still, every 2s. Not recorded.
+            {msg.side_cam_card_note()}
           </p>
-        </div>
-        </PhoneSheet>
+        </MapCard>
       ) : null}
     </>
   );
@@ -68,24 +57,24 @@ function TrafficKey({ file, failed, stacked, hidden }: { file?: TrafficCamsFile;
   const on = file ? file.cams.filter((c) => c[5]).length : 0;
   return (
     <Docked>
-    <aside aria-label="Live traffic cameras" hidden={hidden} {...stylex.props(k.key, stacked && k.keyStacked, k.docked)}>
+    <aside aria-label={msg.side_cam_key()} hidden={hidden} {...stylex.props(k.key, stacked && k.keyStacked, k.docked)}>
       <div {...stylex.props(k.head)}>
         <span {...stylex.props(k.title)}>
           <i aria-hidden="true" {...stylex.props(k.ring)} />
-          Live traffic cameras
+          {msg.side_cam_key()}
         </span>
-        {file ? <span {...stylex.props(k.n)}>{on.toLocaleString("en-US")}</span> : null}
+        {file ? <span {...stylex.props(k.n)}>{on.toLocaleString(intlLocale())}</span> : null}
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} {...stylex.props(k.close)}>
-          {open ? "Hide" : "Show"}
+          {open ? msg.side_hide() : msg.side_show()}
         </button>
       </div>
       {failed ? (
-        <p {...stylex.props(k.note)}>NYC DOT not responding. Retry in a minute.</p>
+        <p {...stylex.props(k.note)}>{msg.side_cam_down()}</p>
       ) : !file ? (
-        <p {...stylex.props(k.note, k.wideNote)}>Asking NYC DOT for its cameras…</p>
+        <p {...stylex.props(k.note, k.wideNote)}>{msg.side_cam_asking_list()}</p>
       ) : open ? (
         <p {...stylex.props(k.note, k.wideNote)}>
-          Click a ring to watch. Faint ring: camera off.
+          {msg.side_cam_how()}
         </p>
       ) : null}
     </aside>
@@ -135,7 +124,7 @@ const k = stylex.create({
     maxHeight: { default: null, [media.phone]: "60dvh" },
     overflowY: { default: null, [media.phone]: "auto" },
     backgroundColor: color.panel,
-    border: `1px solid ${color.rule2}`,
+    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
     paddingBlock: "8px",
     paddingInline: "10px",
     width: { default: "340px", [media.phone]: "auto" },
@@ -151,7 +140,7 @@ const k = stylex.create({
     bottom: { default: `calc(${layout.strip} + 12px)`, [media.phone]: `calc(${layout.stripTouch} + 12px)` },
     maxWidth: "260px",
     backgroundColor: color.panel,
-    border: `1px solid ${color.rule2}`,
+    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
     paddingBlock: "8px",
     paddingInline: "10px",
     fontSize: t.sm,

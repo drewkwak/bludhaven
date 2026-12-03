@@ -9,64 +9,18 @@
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { DatasetManifest } from "@bludhaven/schema";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { businessTitle, searchBusinesses, tagText, type BusinessHit } from "../../lib/businessSearch";
 import type { PlaceTyped } from "../../lib/placeTyped";
+import { cached, type BusinessFiles } from "../../lib/businessName";
+import { m } from "../../paraglide/messages.js";
+import { intlLocale } from "../../lib/i18n";
+
+export type { BusinessFiles } from "../../lib/businessName";
 
 export const BUSINESS_LIST_ID = "bh-business-list";
-
-export interface BusinessFiles {
-  manifest: () => Promise<DatasetManifest | undefined>;
-  read: <T>(path: string) => Promise<T>;
-}
-
-// Names files read while typing, kept so Enter doesn't read them again.
-const read = new Map<string, Promise<unknown>>();
-const cached =
-  (files: BusinessFiles) =>
-  <T,>(path: string) => {
-    if (!read.has(path))
-      read.set(
-        path,
-        files.read<T>(path).catch(() => []),
-      );
-    return read.get(path) as Promise<T>;
-  };
-
-/**
- * The business Enter opens without a pick: the best match, when every word typed is in its name.
- * It gets a second at most, so a slow or missing names file never holds up the question.
- */
-/**
- * The business a question names (QA-41): its id when it is one location, or, for a chain named in
- * full ("is joe's pizza clean"), a line asking which one, so the question doesn't fall through to a
- * citywide map. Null when no business is named, or the names don't load within a second.
- */
-/** Text that reads as a question, not a name typed to find. */
-const QUESTION = /^\s*(is|are|was|were|does|do|did|can|could|should|would|will|how|what|whats|what's|where|when|why|who|which|any|tell me|show me)\b/i;
-
-/**
- * `understood`: the map already answers the text as a measure ("311 complaints", "noise complaints"),
- * so only a business named in full, with no words of its name left over, takes it from the map. "311"
- * alone is not a name for 311 Parking Corp. (QA-212).
- */
-export async function nameMatch(q: string, files: BusinessFiles, understood = false): Promise<{ id: string } | { which: string } | null> {
-  const top = searchBusinesses(q, files.manifest, cached(files), 1).then((h) => {
-    const b = h[0];
-    if (!b) return null;
-    // A question ("is it noisy", "where can I eat") opens a business only by its whole name, so a
-    // word of the question that starts a name is not a pick (QA-193).
-    if ((QUESTION.test(q) || understood) && b.rest > 0) return null;
-    if (b.whole) return { id: b.id };
-    return b.named && b.branches > 1
-      ? { which: `${businessTitle(b.name)} has ${b.branches} locations. Pick one from the list, or add a street or borough.` }
-      : null;
-  });
-  return Promise.race([top, new Promise<null>((done) => setTimeout(() => done(null), 2000))]);
-}
 
 export function BusinessSuggest({
   q,
@@ -186,8 +140,8 @@ export function BusinessSuggest({
       style={{ left: anchor.left - 8, top: anchor.bottom + 6, width: Math.min(820, Math.max(620, anchor.width * 0.9)) }}
       onMouseDown={(e) => e.preventDefault()}
     >
-      <ul id={BUSINESS_LIST_ID} role="listbox" aria-label={nPlaces ? "Places and businesses" : "Businesses"} {...stylex.props(s.list)}>
-        {nPlaces ? <li role="presentation" {...stylex.props(s.head)}>Places</li> : null}
+      <ul id={BUSINESS_LIST_ID} role="listbox" aria-label={nPlaces ? m.app_biz_places_and() : m.app_biz_businesses()} {...stylex.props(s.list)}>
+        {nPlaces ? <li role="presentation" {...stylex.props(s.head)}>{m.app_biz_places()}</li> : null}
         {places.slice(0, nPlaces).map((p, i) => (
           <li
             key={p.go}
@@ -206,12 +160,12 @@ export function BusinessSuggest({
         {hits.length ? (
           <li role="presentation" {...stylex.props(s.head, nPlaces > 0 && s.group)}>
             {nPlaces
-              ? "Businesses with those words in their name"
+              ? m.app_biz_with_words()
               : place && active < 0
-                ? `↵ opens ${place}. Businesses with that name:`
+                ? m.app_biz_enter_opens({ place })
                 : hits[0] && hits[0].branches > 1 && !hits[0].whole
-                  ? `${businessTitle(hits[0].name)}: ${hits[0].branches} locations. Add a street or borough to narrow it.`
-                  : "Businesses"}
+                  ? m.app_biz_branches({ name: businessTitle(hits[0].name), count: hits[0].branches, n: hits[0].branches.toLocaleString(intlLocale()) })
+                  : m.app_biz_businesses()}
           </li>
         ) : null}
         {hits.map((h, j) => {
@@ -235,7 +189,7 @@ export function BusinessSuggest({
           );
         })}
       </ul>
-      <p {...stylex.props(s.foot)}>↵ open · ↑↓ choose · Esc close</p>
+      <p {...stylex.props(s.foot)}>{m.app_biz_keys()}</p>
     </div>,
     document.body,
   );
@@ -253,14 +207,14 @@ const s = stylex.create({
     position: "fixed",
     zIndex: 50,
     backgroundColor: color.panel,
-    border: `1px solid ${color.rule2}`,
+    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
     paddingTop: "6px",
     animationName: enter,
     animationDuration: motion.tooltip,
     animationTimingFunction: motion.easeOut,
   },
   head: { margin: 0, paddingInline: "14px", paddingBlock: "4px 6px", fontSize: t.xs, color: color.fg3 },
-  group: { marginTop: "6px", borderTop: `1px solid ${color.rule}`, paddingTop: "8px" },
+  group: { marginTop: "6px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, paddingTop: "8px" },
   list: { listStyle: "none", margin: 0, padding: 0 },
   row: {
     display: "grid",
@@ -281,7 +235,7 @@ const s = stylex.create({
     marginTop: "4px",
     paddingInline: "14px",
     paddingBlock: "8px",
-    borderTop: `1px solid ${color.rule}`,
+    borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule,
     fontSize: t.xs,
     color: color.fg3,
   },

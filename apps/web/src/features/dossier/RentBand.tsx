@@ -9,18 +9,20 @@ import { usd } from "@bludhaven/schema/format";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { niceStep } from "./format";
+import { m } from "../../paraglide/messages.js";
 import type { RentSeries } from "./types";
 
 const W = 600, H = 160, PAD_T = 10, PAD_B = 22, PAD_R = 4;
 const DASH = { parent: "5 3", typical: "1.5 3" } as const;
 
-export function RentBand({ rent, label = "This place" }: { rent: RentSeries; label?: string }) {
+/** `typical` names the typical-place line in the page's language (the series carries it in English). */
+export function RentBand({ rent, label = m.bld_this_place(), typical }: { rent: RentSeries; label?: string; typical?: string }) {
   const pts = rent.points.filter((p) => p.year >= 2009);
   const have = pts.filter((p) => p.v != null);
   const [cur, setCur] = useState<number | null>(null);
   if (have.length < 2) return null;
   const idx = new Map(rent.points.map((p, i) => [p.year, i]));
-  const refs = (rent.compare ?? []).map((c) => ({ ...c, at: (y: number) => c.values[idx.get(y) ?? -1] ?? null }));
+  const refs = (rent.compare ?? []).map((c) => ({ ...c, label: c.key === "typical" && typical ? typical : c.label, at: (y: number) => c.values[idx.get(y) ?? -1] ?? null }));
   const refVals = refs.flatMap((r) => pts.map((p) => r.at(p.year))).filter((v): v is number => v != null);
   // Rent is never below $0, whatever the margin says (a 70-resident tract's band ran to −$5,000).
   const low = (p: { v: number | null; m?: number | null }) => Math.max(0, p.v! - (p.m ?? 0));
@@ -78,10 +80,12 @@ export function RentBand({ rent, label = "This place" }: { rent: RentSeries; lab
     else return;
     e.preventDefault();
   };
+  const lower = label.charAt(0).toLowerCase() + label.slice(1);
   const diff = (v: number | null) => {
     if (v == null || at.v == null) return null;
     const d = (at.v / v - 1) * 100;
-    return Math.abs(d) < 0.5 ? "is about the same" : `is ${Math.abs(d).toFixed(0)}% ${d > 0 ? "higher" : "lower"}`;
+    const p = Math.abs(d).toFixed(0);
+    return Math.abs(d) < 0.5 ? m.bld_band_same({ place: lower }) : d > 0 ? m.bld_band_higher({ place: lower, p }) : m.bld_band_lower({ place: lower, p });
   };
 
   return (
@@ -90,7 +94,7 @@ export function RentBand({ rent, label = "This place" }: { rent: RentSeries; lab
         <span {...stylex.props(s.when)}>{at.period}</span>
         <span {...stylex.props(s.item)}>
           <Swatch />{label}
-          <b {...stylex.props(s.val)}>{usd(at.v!)}{at.top ? " or more" : ""}</b>
+          <b {...stylex.props(s.val)}>{at.top ? m.bld_or_more({ v: usd(at.v!) }) : usd(at.v!)}</b>
           {at.m != null ? <span {...stylex.props(s.dim)}>± {usd(at.m)}</span> : null}
         </span>
         {refs.map((r) => {
@@ -99,7 +103,7 @@ export function RentBand({ rent, label = "This place" }: { rent: RentSeries; lab
             <span key={r.key} {...stylex.props(s.item)}>
               <Swatch dash={DASH[r.key]} />{r.label}
               <b {...stylex.props(s.val, s.valRef)}>{v != null ? usd(v) : "–"}</b>
-              {v != null && diff(v) ? <span {...stylex.props(s.dim)}>{label.charAt(0).toLowerCase() + label.slice(1)} {diff(v)}</span> : null}
+              {v != null && diff(v) ? <span {...stylex.props(s.dim)}>{diff(v)}</span> : null}
             </span>
           );
         })}
@@ -119,9 +123,9 @@ export function RentBand({ rent, label = "This place" }: { rent: RentSeries; lab
           <i key={p.year} {...stylex.props(s.dot, p === at && s.dotOn, p.top && s.dotTop)} style={{ left: `${(X(p.year) / W) * 100}%`, top: `${Y(p.v!)}px` }} />
         ))}
         {yearTicks.map((p) => <span key={p.year} {...stylex.props(s.xl, p.year === yr0 && s.xlFirst, p.year === yr1 && s.xlLast, p.year === at.year && s.xlOn)} style={{ left: `${(X(p.year) / W) * 100}%` }}>{p.period}</span>)}
-        <div {...stylex.props(s.hit)} tabIndex={0} role="slider" aria-label="Rent by five-year estimate"
+        <div {...stylex.props(s.hit)} tabIndex={0} role="slider" aria-label={m.bld_band_slider()}
           aria-valuemin={years[0]} aria-valuemax={years[years.length - 1]} aria-valuenow={at.year}
-          aria-valuetext={`${at.period}: ${usd(at.v!)}${at.m != null ? ` plus or minus ${usd(at.m)}` : ""}`}
+          aria-valuetext={at.m != null ? m.bld_band_value_moe({ period: at.period, v: usd(at.v!), moe: usd(at.m) }) : m.bld_band_value({ period: at.period, v: usd(at.v!) })}
           onPointerMove={move} onPointerDown={move} onPointerLeave={() => setCur(null)} onKeyDown={key} onBlur={() => setCur(null)} />
       </div>
     </figure>

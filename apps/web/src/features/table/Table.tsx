@@ -13,6 +13,8 @@ import type { EventFrame } from "../../lib/eventFrame";
 import type { Places } from "../../lib/data";
 import type { Frame, Resolved } from "../../lib/view";
 import palettes from "@bludhaven/ui/palettes.json";
+import { m } from "../../paraglide/messages.js";
+import { intlLocale } from "../../lib/i18n";
 
 type Key = "name" | "nta" | "value" | "moe" | "change";
 
@@ -70,14 +72,14 @@ export function Table({ r, fr: rentFr, places, inside, selected, onSelect, onHov
     </div>
   );
   return (
-    <div {...stylex.props(s.wrap)} role="table" aria-label={`${rows.length} areas`} aria-rowcount={rows.length}>
+    <div {...stylex.props(s.wrap)} role="table" aria-label={m.app_table_areas({ count: rows.length, n: rows.length.toLocaleString(intlLocale()) })} aria-rowcount={rows.length}>
       <div {...stylex.props(s.row, s.headRow)} role="row">
-        <span role="columnheader"><span {...stylex.props(s.sr)}>Map color</span></span>
-        {head("name", level === "tract" ? "Tract" : level === "zip" ? "ZIP code" : "Neighborhood")}
-        {head("nta", level === "tract" ? "Neighborhood" : "Borough")}
-        {head("value", ev ? `${ev.unit === "count" || !ev.unit ? "Count" : ev.unit}, ${ev.period}` : `Rent, ${per(r.year)}`, true)}
-        {head("moe", ev ? "" : "Margin", true)}
-        {head("change", ev ? (ev.change ? `Since ${ev.change.fromPeriod}` : "") : `Since ${per(r.from)}`, true)}
+        <span role="columnheader"><span {...stylex.props(s.sr)}>{m.app_table_color()}</span></span>
+        {head("name", level === "tract" ? m.app_table_tract() : level === "zip" ? m.app_table_zip() : m.app_table_nta())}
+        {head("nta", level === "tract" ? m.app_table_nta() : m.app_table_borough())}
+        {head("value", ev ? `${ev.unit === "count" || !ev.unit ? m.app_table_count() : ev.unit}, ${ev.period}` : m.app_table_rent({ period: per(r.year) }), true)}
+        {head("moe", ev ? "" : m.app_table_margin(), true)}
+        {head("change", ev ? (ev.change ? m.app_table_since({ since: ev.change.fromPeriod }) : "") : m.app_table_since({ since: per(r.from) }), true)}
         <span role="columnheader" {...stylex.props(s.th, s.axisHead)}>
           <span>{chg ? pct(d0, 0) : fmt(d0)}</span>
           {chg && d0 < 0 ? <span {...stylex.props(s.axisZero)} style={{ left: `${X(0)}%` }}>0</span> : null}
@@ -116,7 +118,7 @@ export function Table({ r, fr: rentFr, places, inside, selected, onSelect, onHov
           })}
         </div>
       </div>
-      <div {...stylex.props(s.foot)}>{rows.length.toLocaleString("en-US")} areas. {ev ? "Record counts. Last column: 1st–99th percentile." : <>Dot: change within margin. Last column: value ±90%, 1st–99th percentile; arrow means off-scale.</>}</div>
+      <div {...stylex.props(s.foot)}>{(ev ? m.app_table_foot_counts : m.app_table_foot_rent)({ count: rows.length, n: rows.length.toLocaleString(intlLocale()) })}</div>
     </div>
   );
 }
@@ -162,8 +164,8 @@ const s = stylex.create({
   scroll: { overflow: "auto", position: "relative" },
   row: { display: "grid", gridTemplateColumns: { default: "8px minmax(70px,0.6fr) minmax(140px,1.4fr) 96px 84px 96px minmax(140px,1.2fr)", [media.phone]: "8px 70px minmax(0,1fr) 84px 0 80px 0" },
     alignItems: "center", columnGap: "12px", paddingInline: "16px", minHeight: "32px", fontSize: t.md },
-  headRow: { borderBottom: `1px solid ${color.rule}`, minHeight: "36px" },
-  body: { position: "absolute", left: 0, right: 0, top: 0, height: "32px", borderBottom: `1px solid ${color.rule}`, cursor: "pointer",
+  headRow: { borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, minHeight: "36px" },
+  body: { position: "absolute", left: 0, right: 0, top: 0, height: "32px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, cursor: "pointer",
     color: color.fg2, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "-1px" },
   sel: { color: color.fg, backgroundColor: color.raise },
@@ -174,5 +176,5 @@ const s = stylex.create({
   td: { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
   num: { textAlign: "right", fontVariantNumeric: "tabular-nums" },
   dim: { color: color.fg3 },
-  foot: { fontSize: t.sm, color: color.fg3, paddingInline: "16px", paddingBlock: "8px", borderTop: `1px solid ${color.rule}` },
+  foot: { fontSize: t.sm, color: color.fg3, paddingInline: "16px", paddingBlock: "8px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
 });

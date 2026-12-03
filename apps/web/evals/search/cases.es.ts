@@ -1,0 +1,95 @@
+// The Spanish golden search list: searches as New Yorkers type them in Spanish on /es pages, each
+// with what it should show, graded like the English list (cases.ts) after the Spanish phrasebook
+// (lib/lang/es) reads them. The grades are the English list's: the same answer kinds, subjects and
+// places. A Spanish search that gets better moves its floor up (baseline.es.json).
+import type { Case } from "./cases";
+
+const c =
+  (group: string) =>
+  (q: string, want: string, about?: string, at?: string, src?: string): Case => ({ q, want, about, at, group, src });
+
+const building = c("building");
+const place = c("place");
+const measure = c("measure");
+const kind = c("kind");
+const help = c("help");
+const verdict = c("verdict");
+const rank = c("rank");
+const compare = c("compare");
+const special = c("special");
+const nothave = c("dont-have");
+
+export const CASES_ES: Case[] = [
+  // The start page's examples, in Spanish.
+  verdict("¿Es seguro Bushwick?", "verdict|area|compare", "nypd|crime|safe", "bushwick", "QA-358"),
+  measure("Renta en Astoria", "place|area|verdict|compare", "rent", "astoria"),
+  building("¿Qué debo saber sobre 1 Stuyvesant Oval, Manhattan?", "building"),
+  building("¿Cuánto sol recibe 1 Stuyvesant Oval, Manhattan?", "building"),
+  compare("Williamsburg vs Bushwick", "compare"),
+  help("Ayuda gratis cerca de Union Square", "help"),
+  measure("Ratas cerca de 350 5th Ave", "area|building", "rodent|311"),
+  special("¿Puedo estacionar en 1st Ave y E 17th St ahora?", "page|area|dont-have", "asp|park"),
+
+  // A building by its address.
+  building("350 5th Ave", "building|choose"),
+  building("¿Quién es el dueño de 350 5th Ave?", "building|say|model"),
+  building("¿Hay chinches en 350 5th Ave?", "building", "lane-bedbug"),
+  building("¿Cuántos desalojos hay en 350 5th Ave?", "building", "lane-evict"),
+  building("infracciones en 350 5th Ave", "building"),
+  building("quejas de calefacción en 350 5th Ave", "building"),
+  building("¿Es 1 Stuyvesant Oval un buen edificio para rentar?", "building"),
+  building("ratas en 1 Stuyvesant Oval", "building"),
+
+  // A place on its own.
+  place("Bushwick", "place", undefined, "bushwick"),
+  place("el Bronx", "place", undefined, "the bronx"),
+  place("háblame de Astoria", "place|verdict", undefined, "astoria"),
+  place("¿Quién vive en Astoria?", "place", "people", "astoria"),
+  place("11211", "place"),
+
+  // A measure in a place.
+  measure("ratas en Bushwick", "area|verdict|compare", "rodent|311", "bushwick"),
+  measure("quejas de ruido en Williamsburg", "area|verdict|compare", "noise|311", "williamsburg"),
+  measure("ruido en el East Village", "area|verdict|compare", "noise|311", "east village"),
+  measure("crimen en Harlem", "area|verdict|compare|dots", "nypd|crime", "harlem"),
+  measure("¿Cuánto cuesta la renta en Park Slope?", "area|verdict|compare|place", "rent", "park slope"),
+  measure("desalojos en el Bronx", "area|verdict|compare", "eviction", "the bronx"),
+  measure("quejas al 311 en Flushing", "area|verdict|compare", "311", "flushing"),
+  measure("chinches en Bed-Stuy", "area|verdict|compare", "bedbug", "bed-stuy"),
+  measure("árboles en Park Slope", "area|verdict|compare|dots", "tree", "park slope"),
+  measure("calidad del aire en el South Bronx", "area|verdict|compare|rank", "ehdp|environment|air|pm", "south bronx"),
+  measure("ingresos en Bed Stuy", "area|verdict|place|compare", "income|acs|people", "bed stuy"),
+  measure("ruido de noche en Bushwick", "area|verdict|compare|trend", "noise", "bushwick"),
+  measure("estacionamiento ilegal en Astoria", "area|verdict|compare", "311", "astoria"),
+
+  // Judgments.
+  verdict("¿Es ruidoso Williamsburg?", "verdict|area|compare", "noise|311", "williamsburg"),
+  verdict("¿Es Harlem peligroso?", "verdict|area|compare", "nypd|crime|safe", "harlem"),
+  verdict("¿Es bueno Astoria para vivir?", "verdict|place|area|compare", undefined, "astoria"),
+
+  // Ranks.
+  rank("barrios más baratos de Brooklyn", "rank|area|place", "rent", "brooklyn"),
+  rank("los barrios más seguros del Bronx", "rank|area|compare|verdict", "nypd|crime|safe", "the bronx"),
+  rank("los barrios más ruidosos", "rank|area", "noise|311"),
+
+  // Kinds of place and help.
+  kind("restaurantes en Astoria", "dots|kind|area|rank", "restaurant", "astoria"),
+  kind("restaurantes limpios en Harlem", "dots|kind|area|rank", "restaurant", "harlem"),
+  special("¿Para qué beneficios califico?", "page", "benefits"),
+  special("¿Califico para cupones de comida?", "page", "benefits"),
+  special("¿Cómo solicito Medicaid?", "page", "benefits"),
+  help("despensas de comida en el Bronx", "help", "food", "the bronx"),
+  help("refugios en Brooklyn", "help", "shelter", "brooklyn"),
+  help("ayuda legal gratis en Harlem", "help", "legal", "harlem"),
+  help("baños públicos cerca de Union Square", "help|page", "restroom"),
+  measure("estaciones del metro en Astoria", "page|area|dots|place", "subway", "astoria"),
+
+  // Trends and comparisons.
+  compare("compara Astoria y Long Island City", "compare", undefined, undefined),
+  measure("¿Está subiendo el crimen en Harlem?", "trend|area|verdict|compare", "nypd|crime", "harlem"),
+
+  // What Pier holds no data for.
+  nothave("¿Está funcionando el tren L?", "dont-have", undefined, undefined, "QA-353"),
+  nothave("el clima en Brooklyn", "dont-have"),
+  nothave("apartamentos en renta en Bushwick", "dont-have|area|place|verdict", "rent"),
+];

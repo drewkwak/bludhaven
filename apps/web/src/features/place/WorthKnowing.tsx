@@ -18,6 +18,8 @@ import { Answer, s as a } from "./Answer";
 import { Spark } from "./Spark";
 import { track } from "../analytics/lazy";
 import type { Nav } from "../shell/Workspace";
+import { localHref } from "../../lib/i18n";
+import { m as msg } from "../../paraglide/messages.js";
 
 /**
  * `skip` leaves out datasets the view already shows; `lead` is the sentence that ties the block
@@ -35,8 +37,8 @@ export function WorthKnowing({ level, id, name, boot, nav, skip, lead }: { level
     nav({ layers: [dataset as LayerId, "boro"], ...(cat ? { cat } : { cat: undefined }), sel: [`${level}:${id}`], level, rank: undefined, steps: [], query: undefined }, { push: true });
   };
   return (
-    <aside aria-label={`Worth knowing about ${name ?? "this place"}`} {...stylex.props(s.box)}>
-      <p {...stylex.props(s.kick)}>Worth knowing</p>
+    <aside aria-label={name ? msg.pl2_wk_about({ name }) : msg.pl2_wk_about_here()} {...stylex.props(s.box)}>
+      <p {...stylex.props(s.kick)}>{msg.pl2_wk_kick()}</p>
       {lead ? <p {...stylex.props(s.lead)}>{lead}</p> : null}
       <ul {...stylex.props(s.list)}>
         {items.map((x) => (
@@ -48,8 +50,8 @@ export function WorthKnowing({ level, id, name, boot, nav, skip, lead }: { level
           </li>
         ))}
       </ul>
-      {a?.breaks.length ? <p {...stylex.props(s.facts)}>Also found here: {a.breaks[0]!.text}</p> : null}
-      <p {...stylex.props(s.note)}>Per home, vs every {level === "nta" ? "neighborhood" : level === "zip" ? "ZIP code" : "tract"} in its borough. Records, not conditions.</p>
+      {a?.breaks.length ? <p {...stylex.props(s.facts)}>{msg.pl2_wk_also({ text: a.breaks[0]!.text })}</p> : null}
+      <p {...stylex.props(s.note)}>{msg.pl2_wk_note({ one: msg.pl2_level_one({ level }) })}</p>
     </aside>
   );
 }
@@ -71,13 +73,13 @@ export function StandoutsTop({ boot, places, nav, ask }: { boot: Boot; places: P
   };
   return (
     <Answer
-      label="The strangest patterns in the data"
-      kick="Worth knowing · every neighborhood × every measure"
-      headline={first ? <>The strangest pattern right now: {name(first.id)} has {first.s.borough === "Bronx" ? "the Bronx" : first.s.borough}'s highest rate of {measureWords(first.s.label)}, {first.s.ratio.toFixed(1)} times the borough's.</> : "The strangest patterns in the data"}
-      lede={top === undefined ? "Reading tonight's scan…" : top === null ? "Tonight's scan isn't published yet."
-        : "Biggest gaps vs the rest of the borough, two years running, beyond chance. One per dataset."}
-      note={top?.length ? "Records, not conditions: more inspections can mean more records." : undefined}
-      next={ask && top ? [{ label: "What changed this month", go: () => ask("what changed this month") }, { label: "Biggest findings", go: () => ask("what's new in the data") }] : undefined}
+      label={msg.pl2_wk_top_label()}
+      kick={msg.pl2_wk_top_kick()}
+      headline={first ? msg.pl2_wk_top_headline({ name: name(first.id), borough: first.s.borough === "Bronx" ? msg.pl2_wk_the_bronx() : first.s.borough, measure: measureWords(first.s.label, first.s.m), ratio: first.s.ratio.toFixed(1) }) : msg.pl2_wk_top_label()}
+      lede={top === undefined ? msg.pl2_wk_top_reading() : top === null ? msg.pl2_wk_top_unpublished()
+        : msg.pl2_wk_top_lede()}
+      note={top?.length ? msg.pl2_wk_top_note() : undefined}
+      next={ask && top ? [{ label: msg.pl2_mc_label(), go: () => ask("what changed this month") }, { label: msg.pl2_wk_findings(), go: () => ask("what's new in the data") }] : undefined}
     >
       {top?.length ? (
         <ol {...stylex.props(a.rows)}>
@@ -97,11 +99,11 @@ export function StandoutsTop({ boot, places, nav, ask }: { boot: Boot; places: P
       ) : null}
       {found.length ? (
         <>
-          <p {...stylex.props(a.kick, s.gap)}>Published findings, strongest first</p>
+          <p {...stylex.props(a.kick, s.gap)}>{msg.pl2_wk_published()}</p>
           <ol {...stylex.props(a.rows)}>
             {found.map((f) => (
               <li key={f.id}>
-                <a href={findingPath(f.id)} {...stylex.props(a.row, a.anchor)} style={{ gridTemplateColumns: "minmax(0,1fr) 64px" }}>
+                <a href={localHref(findingPath(f.id))} {...stylex.props(a.row, a.anchor)} style={{ gridTemplateColumns: "minmax(0,1fr) 64px" }}>
                   <span {...stylex.props(a.who)}>
                     <span {...stylex.props(a.name, a.strong)}>{f.place}</span>
                     <span {...stylex.props(s.text)}>{f.text}</span>
@@ -112,7 +114,7 @@ export function StandoutsTop({ boot, places, nav, ask }: { boot: Boot; places: P
               </li>
             ))}
           </ol>
-          <p {...stylex.props(a.note)}><a href="/findings" {...stylex.props(a.link)}>All findings</a>, each with its evidence and what it does not show.</p>
+          <p {...stylex.props(a.note)}>{(([x, y]) => <>{x}<a href={localHref("/findings")} {...stylex.props(a.link)}>{msg.pl2_wk_all()}</a>{y}</>)(msg.pl2_wk_all_note({ link: MARK }).split(MARK))}</p>
         </>
       ) : null}
     </Answer>
@@ -121,6 +123,8 @@ export function StandoutsTop({ boot, places, nav, ask }: { boot: Boot; places: P
 
 /** Published findings shown under the standouts. */
 const FINDINGS_SHOWN = 3;
+/** Stands in for a link, so its sentence stays one message and splits around it. */
+const MARK = "\u0001";
 
 const fadeIn = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
 
@@ -135,7 +139,7 @@ const s = stylex.create({
   list: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
   item: {
     display: "grid", rowGap: "2px", inlineSize: "100%", textAlign: "start", font: "inherit", cursor: "pointer", color: color.fg,
-    borderWidth: 0, borderTop: `1px solid ${color.rule}`, backgroundColor: { default: "transparent", ":hover": color.raise },
+    borderWidth: 0, borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, backgroundColor: { default: "transparent", ":hover": color.raise },
     paddingBlock: "7px", paddingInline: "2px", minHeight: layout.hit, transitionProperty: "background-color", transitionDuration: motion.press,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },

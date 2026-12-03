@@ -17,12 +17,14 @@ import type { Nav } from "../shell/Workspace";
 import { Answer, num, s } from "./Answer";
 import { Spark } from "./Spark";
 import { lowerName } from "../../lib/lowerName";
+import { intlLocale } from "../../lib/i18n";
+import { m as msg } from "../../paraglide/messages.js";
 
 const COLS = "minmax(0,1fr) 64px 72px";
 // The dataset's name takes the row's width; its numbers, line and change sit beneath.
 const st = stylex.create({ span: { gridColumn: "1 / -1" }, end: { textAlign: "end" } });
 const pc = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(Math.round(v))}%`;
-const usd = (v: number) => `$${Math.round(v).toLocaleString("en-US")}`;
+const usd = (v: number) => `$${Math.round(v).toLocaleString(intlLocale())}`;
 const at = (c: Cube, year: number, i: number) => { const v = c.years.find((y) => y.year === year)?.value[i]; return v == null || v === NO_VALUE ? null : v; };
 
 interface Row extends Moved { place: (number | null)[]; city: (number | null)[]; rent?: boolean; capped?: boolean; placed?: string }
@@ -83,26 +85,25 @@ export function ChangeSince({ id, from, boot, places, nav, ask }: { id: string; 
     return { rows: top, rent, considered: rows.filter(Boolean).length, start, rentFrom: "", rentTo: "" };
   }, [id, from, !!places]).data;
   const name = places?.nta[ids[0]!]?.[0]?.replace(/\s*\(.*\)$/, "") ?? ids[0]!;
-  const dsName = (ds: string) => (ds === "rent" ? "Rent" : LAYER_INFO[ds as LayerId]?.name ?? ds);
+  const dsName = (ds: string) => (ds === "rent" ? msg.pl_change_rent() : LAYER_INFO[ds as LayerId]?.name ?? ds);
   const go = (ds: string) => nav({ layers: [ds as LayerId, "boro"], sel: ids.map((x) => `nta:${x}`), level: "nta", lens: ds === "rent" ? "change" : undefined, rank: undefined, steps: [], query: undefined }, { push: true });
   const lead = d?.rows[0];
   const all = d ? [...(d.rent ? [d.rent] : []), ...d.rows] : [];
   return (
     <Answer
-      label={`${name} since ${d?.start ?? from ?? ""}`}
-      kick={`Trend · ${d ? `${all.length} measures` : "every dataset"} · ${name}`}
-      headline={d && (d.rent || lead) ? (
-        <>
-          {d.rent ? <>In {name}, the typical rent went from {usd(d.rent.p0)} to {usd(d.rent.p1)} in today's dollars ({pc(d.rent.pc)}, against {pc(d.rent.cc)} for the city)</> : <>{name} changed</>}
-          {lead ? <>{d.rent ? "; " : " most on "}{d.rent ? `${lowerName(dsName(lead.ds))} moved most: ` : `${lowerName(dsName(lead.ds))}: `}{num(lead.p0)} a year to {num(lead.p1)} ({pc(lead.pc)}) while the city went {pc(lead.cc)}</> : null}.
-        </>
-      ) : `How ${name} has changed`}
-      lede={d === undefined ? "Reading every yearly dataset for the neighborhood…" : !all.length ? "No yearly dataset has enough records here to say how it changed."
-        : <>{all.filter((x) => x.placed).map((x) => <strong key={x.ds}>{x.placed} </strong>)}Each line is the neighborhood; the dotted line is the city, scaled to start at the same height, so a gap that opens is the neighborhood's own. Each end is the mean of two full years of records. Of {d.considered} yearly counts with enough records, these strayed furthest from the city's change, either way.{d.rent ? ` Rent is the median of the neighborhood's census tracts, ${d.rentFrom} to ${d.rentTo}, after inflation.` : ""}</>}
-      note={d ? "Counts are records: a rise can be more reporting, not more of the thing. Datasets starting mid-span are left out." : undefined}
+      label={msg.pl_change_label({ name, year: String(d?.start ?? from ?? "") })}
+      kick={d ? msg.pl_change_kick({ n: String(all.length), name }) : msg.pl_change_kick_loading({ name })}
+      headline={d && (d.rent || lead) ? (() => {
+        const rent = d.rent ? { name, p0: usd(d.rent.p0), p1: usd(d.rent.p1), pc: pc(d.rent.pc), cc: pc(d.rent.cc) } : undefined;
+        const moved = lead ? { ds: lowerName(dsName(lead.ds)), a: num(lead.p0), b: num(lead.p1), lpc: pc(lead.pc), lcc: pc(lead.cc) } : undefined;
+        return rent && moved ? msg.pl_change_headline_both({ ...rent, ...moved }) : rent ? msg.pl_change_headline_rent(rent) : msg.pl_change_headline_most({ name, ...moved! });
+      })() : msg.pl_change_how({ name })}
+      lede={d === undefined ? msg.pl_change_loading() : !all.length ? msg.pl_change_none()
+        : <>{all.filter((x) => x.placed).map((x) => <strong key={x.ds}>{x.placed} </strong>)}{msg.pl_change_lede({ n: String(d.considered) })}{d.rent ? ` ${msg.pl_change_lede_rent({ from: d.rentFrom, to: d.rentTo })}` : ""}</>}
+      note={d ? msg.pl_change_note() : undefined}
       next={ask ? [
-        { label: `Everything about ${name}`, go: () => nav({ sel: ids.map((x) => `nta:${x}`), query: { op: "profile", entities: [{ kind: "nta", id: ids[0]! }], measures: [{ preset: "all" }], time: { kind: "latest" }, norm: { kind: "per", denominator: "homes" } } }, { push: true }) },
-        { label: "Gentrifying neighborhoods", go: () => ask("which neighborhoods are gentrifying") },
+        { label: msg.pl_change_next_all({ name }), go: () => nav({ sel: ids.map((x) => `nta:${x}`), query: { op: "profile", entities: [{ kind: "nta", id: ids[0]! }], measures: [{ preset: "all" }], time: { kind: "latest" }, norm: { kind: "per", denominator: "homes" } } }, { push: true }) },
+        { label: msg.pl_gent_label(), go: () => ask("which neighborhoods are gentrifying") },
       ] : undefined}
     >
       {all.length ? (
@@ -112,12 +113,12 @@ export function ChangeSince({ id, from, boot, places, nav, ask }: { id: string; 
             return (
               <li key={r.ds}>
                 <button type="button" onClick={() => go(r.ds)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: COLS }}>
-                  <span {...stylex.props(s.name, i === 0 && s.strong, st.span)}>{dsName(r.ds)}{!r.rent && d && r.from !== d.start ? `, from ${r.from}` : ""}</span>
-                  <span {...stylex.props(s.sub)}>{r.rent ? `${usd(r.p0)} → ${usd(r.p1)}${r.capped ? "+ (census cap)" : ""}` : `${num(r.p0)} → ${num(r.p1)} a year`}</span>
+                  <span {...stylex.props(s.name, i === 0 && s.strong, st.span)}>{!r.rent && d && r.from !== d.start ? msg.pl_change_from({ name: dsName(r.ds), year: String(r.from) }) : dsName(r.ds)}</span>
+                  <span {...stylex.props(s.sub)}>{r.rent ? (r.capped ? msg.pl_change_rent_capped({ a: usd(r.p0), b: usd(r.p1) }) : `${usd(r.p0)} → ${usd(r.p1)}`) : msg.pl_change_a_year({ a: num(r.p0), b: num(r.p1) })}</span>
                   <Spark values={r.place} typical={r.city.map((v) => (v == null ? null : v * k))} />
                   <span {...stylex.props(s.cell)}>
                     <span {...stylex.props(s.val, i === 0 && s.strong)}>{pc(r.pc)}</span>
-                    <span {...stylex.props(s.sub, st.end)}>city {pc(r.cc)}</span>
+                    <span {...stylex.props(s.sub, st.end)}>{msg.pl_change_city({ pc: pc(r.cc) })}</span>
                   </span>
                 </button>
               </li>

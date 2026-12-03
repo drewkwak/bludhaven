@@ -63,6 +63,10 @@ then has nothing to copy and says so.
 Code reaches production only when **deploy-production** runs: by hand, when the owner says to
 release. Every merge still deploys to staging.
 
+Before the public launch, production can follow main instead: with the repository variable
+`PROD_FOLLOWS_MAIN=on`, deploy.yml deploys each green staging build to production right after it
+(same commit, same shared data). Unset it to go back to releasing by hand.
+
 An optional daily release exists, off by default. With the repository variable `RELEASE_DAILY=on`,
 the scheduler Worker (apps/cron, deployed with staging) starts **deploy-production** on `main` at
 15:47 UTC, skips the day while the newest finished staging deploy of `main` is red, and never starts

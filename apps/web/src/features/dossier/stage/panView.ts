@@ -33,3 +33,6 @@ export function zoomAbout(v: View, by: number, px: number, py: number): View {
   const f = k / v.k;
   return { k, x: px - (px - v.x) * f, y: py - (py - v.y) * f };
 }
+
+/** One press of + or − on the stage (the street map, the 3D view and the sun view alike). */
+export const ZOOM_STEP = 1.4;

@@ -44,10 +44,23 @@ test("the restaurant page shows its grade, inspections, violations, the building
   await expect(main.getByText("Invented for tests: evidence of mice.")).toBeVisible();
   await expect(main.getByText("31 pts")).toBeVisible();
   await expect(main.getByRole("link", { name: "Open the building" })).toHaveAttribute("href", "/b/1009720001");
+  // The city's own record sits beside the building link, and the CAMIS opens it too.
+  const record = main.getByRole("link", { name: "City inspection record ↗" });
+  await expect(record).toHaveAttribute("href", /ABCEatsRestaurants\/#!\/Search\/90000001$/);
+  await expect(record).toHaveAttribute("target", "_blank");
+  await expect(page.getByRole("link", { name: "90000001" })).toHaveAttribute("href", /Search\/90000001$/);
+  await expect(page.getByRole("link", { name: /DOHMH restaurant inspection results/ })).toHaveAttribute(
+    "href",
+    "https://data.cityofnewyork.us/d/43nn-pn8j",
+  );
   await main.getByRole("link", { name: /Ovals Fixture Bagels Corp/ }).click();
   await expect(page).toHaveURL(/\/biz\/BA-9000001-2024$/);
   await expect(page.getByRole("main").getByText("Invented for tests: overcharge")).toBeVisible();
   await expect(page.getByRole("main").getByText("Tobacco Retail Dealer").first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "City license record ↗" })).toHaveAttribute(
+    "href",
+    /\/resource\/w7w3-xahh\.json\?business_unique_id=BA-9000001-2024$/,
+  );
   expect(errors).toEqual([]);
 });
 

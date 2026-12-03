@@ -1,6 +1,6 @@
-import { expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { HELP_KINDS } from "@bludhaven/schema/help";
-import { ASKABLE, helpKindsOf, helpMapHref, nearMe, roughly } from "../src/lib/helpAsk";
+import { ASKABLE, helpKindsOf, helpMapHref, nearMe, roughly, helpAlone } from "../src/lib/helpAsk";
 import { kindsFromHash } from "../src/lib/help";
 
 test("every Help kind can be asked for, and the link opens on those kinds", () => {
@@ -60,4 +60,42 @@ test("near me, and the layer's link", () => {
   expect(helpMapHref(["food", "shelter"], { lon: -73.9772, lat: 40.7527 })).toBe(
     "/?explore=1&layers=boro,help&z=15.50/40.7527/-73.9772#hk=food,shelter",
   );
+});
+
+describe("help with no kind named", () => {
+  test("bare help asks for every kind", () => {
+    for (const t of ["help", "I need help", "free help near me", "where can I get help?"]) expect(helpAlone(t)).toBe(true);
+    for (const t of ["help me find rent in Astoria", "helpful landlords", "help desk inc"]) expect(helpAlone(t)).toBe(false);
+  });
+});
+
+test("free help asks for every kind, and its link leaves the kinds unfiltered", () => {
+  expect(helpKindsOf("free help near Union Square")).toEqual([...ASKABLE]);
+  expect(helpMapHref([...ASKABLE])).not.toContain("#hk=");
+  expect(helpMapHref(["food"])).toContain("#hk=food");
+});
+
+test("the place a question named rides in the hash", () => {
+  expect(helpMapHref(["wifi"], { lon: -73.8335, lat: 40.7601, zoom: 15, name: "Flushing-Willets Point" })).toBe(
+    "/?explore=1&layers=boro,help&z=15.00/40.7601/-73.8335#hk=wifi&hn=Flushing-Willets%20Point",
+  );
+  expect(helpMapHref([...ASKABLE], { lon: -73.87, lat: 40.86, zoom: 13, name: "Bronx" })).toMatch(/#hn=Bronx$/);
+});
+
+test("a neighborhood the question names wins over the place-name index", async () => {
+  const { helpHref } = await import("../src/lib/helpAsk");
+  const boot = { root: { datasets: { placenames: { version: "x" } } } } as never;
+  const href = await helpHref(boot, "free wifi in Flushing", ["wifi"], {
+    areaAt: () => ({ lon: -73.8335, lat: 40.7601, zoom: 15, name: "Flushing-Willets Point" }),
+  });
+  expect(href).toContain("z=15.00/40.7601/-73.8335");
+});
+
+test("a doctor or lawyer asked for at no cost is free help, however it's worded", () => {
+  expect(helpKindsOf("where can I see a doctor for free in Harlem")).toEqual(["health"]);
+  expect(helpKindsOf("dentist without insurance in Flushing")).toEqual(["health"]);
+  expect(helpKindsOf("I can't afford a lawyer for housing court")).toEqual(["legal"]);
+  // Without a word about cost, a doctor is not a free help question.
+  expect(helpKindsOf("best doctor in Harlem")).toEqual([]);
+  expect(helpKindsOf("carefree clinic hours")).toEqual([]);
 });

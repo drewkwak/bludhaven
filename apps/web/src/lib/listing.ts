@@ -22,6 +22,9 @@ export function boroughOfZip(zip: string): string | undefined {
   return undefined;
 }
 
+/** City names that say New York City but not which borough. */
+const GENERIC = new Set(["new york city", "new york", "nyc", "ny"]);
+
 const BORO: Record<string, string> = {
   "new york city": "Manhattan",
   "new york": "Manhattan",
@@ -48,8 +51,14 @@ export function listingAddress(text: string): string | undefined {
   t = t.replace(STATE, "");
   const named = CITY.exec(t)?.[1]?.toLowerCase();
   // Only the city when it is clearly a listing's (a state or ZIP after it, or a comma before it).
-  const city = named && (state || zip || /,\s*[^,]+$/.test(t)) ? named : undefined;
+  let city = named && (state || zip || /,\s*[^,]+$/.test(t)) ? named : undefined;
   if (city) t = t.replace(CITY, "");
+  // "…, Staten Island, New York": New York there is the state, and the borough before it says where.
+  const inner = city && GENERIC.has(city) ? CITY.exec(t)?.[1]?.toLowerCase() : undefined;
+  if (inner && !GENERIC.has(inner)) {
+    city = inner;
+    t = t.replace(CITY, "");
+  }
   const unit = UNIT.test(t);
   UNIT.lastIndex = 0;
   t = t.replace(UNIT, "");
@@ -60,9 +69,10 @@ export function listingAddress(text: string): string | undefined {
     .map((x) => x.trim())
     .filter(Boolean);
   const street = parts[0]?.replace(/\.$/, "");
-  if (!street || !/^\d[\w-]*\s+\S/.test(street)) return undefined;
+  // A street never ends on a word like "in" or "near": "311 complaints in Flushing" is a question.
+  if (!street || !/^\d[\w-]*\s+\S/.test(street) || /\s(in|near|at|of|for|on|around|by|from|to)$/i.test(street)) return undefined;
   const boro =
-    (city && BORO[city] && !(city.startsWith("new york") || city === "nyc" || city === "ny")
+    (city && BORO[city] && !GENERIC.has(city)
       ? BORO[city]
       : undefined) ??
     (zip ? boroughOfZip(zip) : undefined) ??

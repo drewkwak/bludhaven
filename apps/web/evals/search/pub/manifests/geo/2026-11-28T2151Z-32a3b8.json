@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "dataset": "geo",
+  "version": "2026-11-28T2151Z-32a3b8",
+  "refreshed_at": "2026-11-28T21:51:02.756Z",
+  "source_updated_at": { "tract2020": "2026-11-02", "borough": "2026-11-02" },
+  "watermark": null,
+  "inputs": {
+    "tract2020": "raw/dcp/63ge-mke6/2026-11-02.geojson",
+    "borough": "raw/dcp/gthc-hcne/2026-11-02.geojson",
+    "gpkg": "rent-map/boundaries.gpkg"
+  },
+  "years": {},
+  "breaks": {},
+  "cubes": {},
+  "changes": { "kind": "publish", "summary": "5 boundary layers built" },
+  "tiles": {
+    "tract-2020": {
+      "url": "tiles/tract-2020.bff856e2/{z}/{x}/{y}.mvt",
+      "minzoom": 8,
+      "maxzoom": 14,
+      "bounds": [-74.256, 40.496, -73.7, 40.916]
+    },
+    "nta-2020": {
+      "url": "tiles/nta-2020.3276f9a9/{z}/{x}/{y}.mvt",
+      "minzoom": 8,
+      "maxzoom": 13,
+      "bounds": [-74.256, 40.496, -73.7, 40.916]
+    },
+    "zip-2020": {
+      "url": "tiles/zip-2020.cb001cc8/{z}/{x}/{y}.mvt",
+      "minzoom": 8,
+      "maxzoom": 13,
+      "bounds": [-74.256, 40.496, -73.701, 40.915]
+    },
+    "borough": {
+      "url": "tiles/borough.da6edda4/{z}/{x}/{y}.mvt",
+      "minzoom": 6,
+      "maxzoom": 13,
+      "bounds": [-74.256, 40.496, -73.7, 40.916]
+    },
+    "basemap": { "url": "tiles/basemap.e1faa464/{z}/{x}/{y}.mvt", "minzoom": 0, "maxzoom": 15 }
+  },
+  "ids": {
+    "tract-2020": "geo/tract-2020.ids.9c442a1f.json",
+    "nta-2020": "geo/nta-2020.ids.6692cd84.json",
+    "zip-2020": "geo/zip-2020.ids.7cb9c56f.json",
+    "borough": "geo/borough.ids.32427718.json"
+  },
+  "files": { "places": "geo/places.ef940b4c.json", "labels": "geo/labels.5d23ee11.json" }
+}

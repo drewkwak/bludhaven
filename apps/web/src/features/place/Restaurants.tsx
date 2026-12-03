@@ -10,9 +10,13 @@ import { count } from "@bludhaven/schema";
 import { loadManifest, useAsync, type Places } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
 import { BootContext } from "../timeline/events";
-import { day, FAIL, failing, joinPath, titleCase, toRestaurant, worstFirst, type RestaurantsIndex } from "./failing";
+import { FAIL, failing, joinPath, titleCase, toRestaurant, worstFirst, type RestaurantsIndex } from "./failing";
+import { RestaurantReport } from "./RestaurantReport";
+import { m as msg } from "../../paraglide/messages.js";
 
 const SHOWN = 6;
+/** Stands in for a value that is set in bold, so the sentence stays one message and splits around it. */
+const MARK = "\u0001";
 
 export function Restaurants({ id, level, places }: { id: string; level: "tract" | "nta" | "zip"; places: Places | undefined }) {
   const boot = useContext(BootContext);
@@ -38,11 +42,11 @@ export function Restaurants({ id, level, places }: { id: string; level: "tract" 
   const shown = all ? bad : bad.slice(0, SHOWN);
   return (
     <div {...stylex.props(s.wrap)}>
-      <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.title)}>Failing restaurants</span><span>latest inspection</span></h3>
+      <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.title)}>{msg.pl2_rest_title()}</span><span>{msg.pl2_rest_latest()}</span></h3>
       <p {...stylex.props(s.lede)}>
         {bad.length
-          ? <><b {...stylex.props(s.b)}>{count(bad.length)}</b> of {count(total)} restaurants here are failing on their latest inspection.</>
-          : <>None of the {count(total)} restaurants here is failing on its latest inspection.</>}
+          ? (([a, b]) => <>{a}<b {...stylex.props(s.b)}>{count(bad.length)}</b>{b}</>)(msg.pl2_rest_failing({ count: bad.length, n: MARK, total: count(total) }).split(MARK))
+          : msg.pl2_rest_none({ total: count(total) })}
       </p>
       {shown.length ? (
         <ul {...stylex.props(s.list)}>
@@ -56,43 +60,30 @@ export function Restaurants({ id, level, places }: { id: string; level: "tract" 
                     <span {...stylex.props(s.name)}>{titleCase(r.name)}</span>
                     <span {...stylex.props(s.sub)}>{[r.address && titleCase(r.address), r.cuisine].filter(Boolean).join(" · ")}</span>
                   </span>
-                  <span {...stylex.props(s.score)}>{r.failed & FAIL.closed ? <span {...stylex.props(s.closed)}>Closed</span> : r.score != null ? <>{r.score}<span {...stylex.props(s.pts)}> pts</span></> : null}</span>
+                  <span {...stylex.props(s.score)}>{r.failed & FAIL.closed ? <span {...stylex.props(s.closed)}>{msg.pl2_rest_closed()}</span> : r.score != null ? <>{r.score}<span {...stylex.props(s.pts)}>{msg.pl2_rest_pts()}</span></> : null}</span>
                 </button>
-                {isOpen ? (
-                  <div {...stylex.props(s.detail)}>
-                    <p {...stylex.props(s.dl)}>
-                      Inspected {day(r.inspected)}{r.score != null ? <>, scored {r.score}</> : null}{r.critical ? <>, {count(r.critical)} critical</> : null}.
-                      {r.last_closed ? <> Last closed by the Health Department {day(r.last_closed)}.</> : null}
-                      {r.grade && r.graded ? <> Grade {r.grade} posted {day(r.graded)}.</> : null}
-                    </p>
-                    {r.codes.length ? (
-                      <ul {...stylex.props(s.codes)}>
-                        {r.codes.map((c) => <li key={c} {...stylex.props(s.code)}><span {...stylex.props(s.cc)}>{c}</span>{st.violations[c] ?? ""}</li>)}
-                      </ul>
-                    ) : null}
-                  </div>
-                ) : null}
+                {isOpen ? <RestaurantReport r={r} violations={st.violations} full={!!boot?.root.datasets.businesses} /> : null}
               </li>
             );
           })}
         </ul>
       ) : null}
       {bad.length > SHOWN ? (
-        <button type="button" onClick={() => setAll(!all)} {...stylex.props(s.more)}>{all ? "Show fewer" : `Show all ${count(bad.length)}`}</button>
+        <button type="button" onClick={() => setAll(!all)} {...stylex.props(s.more)}>{all ? msg.pl2_show_fewer() : msg.pl2_show_all({ n: count(bad.length) })}</button>
       ) : null}
-      <p {...stylex.props(s.mth)}>Failing means closed by the Health Department, a latest grade of C, or a latest score of 28 or more (lower scores are better; under 14 is an A). Open one for its violations.</p>
+      <p {...stylex.props(s.mth)}>{msg.pl2_rest_method()}</p>
     </div>
   );
 }
 
 const s = stylex.create({
-  wrap: { marginTop: "16px", paddingTop: "14px", borderTop: `1px solid ${color.rule}` },
+  wrap: { marginTop: "16px", paddingTop: "14px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   h3: { display: "flex", justifyContent: "space-between", marginTop: 0, marginBottom: "8px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3 },
   title: { color: color.fg2 },
   lede: { marginTop: 0, marginBottom: "8px", fontSize: t.md, lineHeight: t.lh, color: color.fg2 },
   b: { color: color.fg, fontWeight: t.w500, fontVariantNumeric: "tabular-nums" },
   list: { listStyle: "none", margin: 0, padding: 0 },
-  ruled: { borderTop: `1px solid ${color.rule}` },
+  ruled: { borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   row: {
     display: "grid", gridTemplateColumns: "22px minmax(0, 1fr) auto", alignItems: "baseline", columnGap: "10px", width: "100%",
     paddingBlock: "7px", paddingInline: 0, borderWidth: 0, backgroundColor: "transparent", textAlign: "left", fontFamily: "inherit", fontSize: "inherit",
@@ -107,11 +98,6 @@ const s = stylex.create({
   score: { fontSize: t.md, color: color.fg, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
   pts: { fontSize: t.sm, color: color.fg3 },
   closed: { fontSize: t.sm, color: color.danger },
-  detail: { paddingLeft: "32px", paddingBottom: "8px" },
-  dl: { marginTop: 0, marginBottom: "6px", fontSize: t.sm, lineHeight: t.lh, color: color.fg2 },
-  codes: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", rowGap: "4px" },
-  code: { display: "grid", gridTemplateColumns: "34px minmax(0, 1fr)", fontSize: t.sm, lineHeight: t.lh, color: color.fg3 },
-  cc: { color: color.fg2, fontVariantNumeric: "tabular-nums" },
   more: { marginTop: "6px", padding: 0, borderWidth: 0, backgroundColor: "transparent", fontFamily: "inherit", fontSize: t.sm, color: { default: color.fg2, ":hover": color.ice }, cursor: "pointer" },
   mth: { marginTop: "8px", marginBottom: 0, fontSize: t.sm, color: color.fg3 },
 });

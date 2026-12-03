@@ -2,13 +2,14 @@
 // (features/place/People). Hispanic is of any race; the race groups are people who are not
 // Hispanic, so the groups sum to everyone.
 import { acsValue, type AcsFieldName, type AcsSet, type AskAnswer } from "@bludhaven/schema";
+import { m as msg } from "../paraglide/messages.js";
 
-export const GROUPS: { label: string; fields: AcsFieldName[] }[] = [
-  { label: "Hispanic or Latino", fields: ["hispanic"] },
-  { label: "White", fields: ["nh_white"] },
-  { label: "Black", fields: ["nh_black"] },
-  { label: "Asian", fields: ["nh_asian"] },
-  { label: "Two or more, or another race", fields: ["nh_two_or_more", "nh_other", "nh_aian", "nh_nhpi"] },
+export const GROUPS: { readonly label: string; fields: AcsFieldName[] }[] = [
+  { get label() { return msg.tpl_people_hispanic(); }, fields: ["hispanic"] },
+  { get label() { return msg.tpl_people_white(); }, fields: ["nh_white"] },
+  { get label() { return msg.tpl_people_black(); }, fields: ["nh_black"] },
+  { get label() { return msg.tpl_people_asian(); }, fields: ["nh_asian"] },
+  { get label() { return msg.tpl_people_other(); }, fields: ["nh_two_or_more", "nh_other", "nh_aian", "nh_nhpi"] },
 ];
 
 export interface Share {
@@ -80,7 +81,7 @@ export function mixLine(
 }
 
 /** "Who lives here", "ethnic makeup": a question the People here block answers, with no map of its own. */
-export const PEOPLE_RE = /\b(who lives|who live|ethnic\w*|ethnicity|race|races|racial|demographic\w*|diversity|hispanic|latino|latinx|people here|who are the people)\b/i;
+export const PEOPLE_RE = /\b(who (?:\w+ ){0,2}lives?|ethnic\w*|ethnicity|race|races|racial|demographic\w*|diversity|hispanic|latino|latinx|people here|who are the people|(?:black|white|asian|african american) (?:people|residents|population|americans|families|households)|(?:percent|percentage|share|proportion) of (?:black|white|asian|african american)\b)\b/i;
 
 /**
  * A question the census block answers: who lives there, or how many people, households, renters,
@@ -113,7 +114,7 @@ export function raceRankAnswer(place?: string): AskAnswer {
   const example = place ?? "Astoria";
   return {
     search: {}, headline: "", assumptions: [],
-    message: `We don't rank or label neighborhoods by race. Each place's census mix (race and Hispanic origin, with margins) is on its page: try "who lives in ${example}".`,
+    message: msg.tpl_people_no_rank({ example }),
     followups: [`who lives in ${example}`, ...(place ? [] : ["who lives in Harlem"])],
     how: { route: "local", models: [], cost: 0, ms: 0 },
   };

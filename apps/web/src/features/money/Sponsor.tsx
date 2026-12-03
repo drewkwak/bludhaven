@@ -9,6 +9,8 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { Money, SponsorLine } from "./config";
+import { localHref } from "../../lib/i18n";
+import { m } from "../../paraglide/messages.js";
 
 export function SponsorFoot({ money }: { money: Money }) {
   const [line, setLine] = useState<SponsorLine | null>(null);
@@ -28,23 +30,23 @@ export function SponsorFoot({ money }: { money: Money }) {
   }, [money.sponsor]);
   if (!line && !money.chipIn) return null;
   return (
-    <aside aria-label="Support this site" {...stylex.props(s.foot)}>
+    <aside aria-label={m.side_money_support()} {...stylex.props(s.foot)}>
       {line ? (
-        <a href={line.url} target="_blank" rel="sponsored noopener noreferrer" {...stylex.props(s.ad)} data-sponsor="">
-          <span {...stylex.props(s.label)}>Sponsor{line.via ? ` · ${line.via}` : ""}</span>
+        <a href={localHref(line.url)} target="_blank" rel="sponsored noopener noreferrer" {...stylex.props(s.ad)} data-sponsor="">
+          <span {...stylex.props(s.label)}>{line.via ? m.side_money_sponsor_via({ via: line.via }) : m.side_money_sponsor()}</span>
           <span {...stylex.props(s.text)}>{line.text}</span>
         </a>
       ) : null}
       <div {...stylex.props(s.row)}>
         {money.chipIn ? (
-          <a href={money.chipIn} target="_blank" rel="noopener" {...stylex.props(s.chip)}>
-            Chip in
+          <a href={localHref(money.chipIn)} target="_blank" rel="noopener" {...stylex.props(s.chip)}>
+            {m.side_money_chip()}
           </a>
         ) : null}
         <span {...stylex.props(s.why)}>
-          {money.chipIn ? "to keep the site free. " : ""}
-          <a href="/privacy#ads" {...stylex.props(s.whyA)}>
-            {line ? "No tracking ads" : "How it's paid for"}
+          {money.chipIn ? m.side_money_keep_free() : ""}
+          <a href={localHref("/privacy#ads")} {...stylex.props(s.whyA)}>
+            {line ? m.side_money_no_tracking() : m.side_money_how_paid()}
           </a>
         </span>
       </div>
@@ -55,7 +57,7 @@ export function SponsorFoot({ money }: { money: Money }) {
 const s = stylex.create({
   foot: {
     marginTop: space.s3,
-    borderTop: `1px solid ${color.rule}`,
+    borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule,
     paddingBlock: space.s3,
     paddingInline: { default: space.s5, [media.narrow]: space.s4 },
     display: "grid",
@@ -76,7 +78,7 @@ const s = stylex.create({
     color: color.fg,
     fontWeight: t.w500,
     textDecoration: "none",
-    borderBottom: `1px solid ${color.rule2}`,
+    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule2,
     ":hover": { borderBottomColor: color.fg2 },
   },
   why: { color: color.fg3 },

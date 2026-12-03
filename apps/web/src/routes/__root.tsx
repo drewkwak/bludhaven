@@ -1,6 +1,6 @@
 import "../lib/trusted-types"; // first: the page enforces Trusted Types
 import * as stylex from "@stylexjs/stylex";
-import { HeadContent, Outlet, Scripts, createRootRoute, useRouterState } from "@tanstack/react-router";
+import { HeadContent, Outlet, Scripts, createRootRoute, useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { Logo } from "../features/brand/Logo";
@@ -12,16 +12,21 @@ import appCss from "../app.css?url";
 import interUrl from "../fonts/inter-sub.woff2?url";
 import { getSite } from "../features/seo/site";
 import { getMoney } from "../features/money/money";
+import { getAskFlags } from "../features/ask/flags";
 import { startFieldVitals } from "../features/perf/field";
-import { trackView } from "../features/analytics/lazy";
-import { HOME_DESCRIPTION, HOME_TITLE, SITE_NAME } from "../features/seo/head";
+import { trackFrom, trackView } from "../features/analytics/lazy";
+import { homeDescription, homeTitle, SITE_NAME } from "../features/seo/head";
 import { isChunkError, reloadOnce, watchStaleChunks } from "../lib/staleChunk";
+import { instantLinks, type LinkRouter } from "../lib/instantLinks";
+import { NavLine } from "../features/shell/NavLine";
+import { getLocale, localHref } from "../lib/i18n";
+import { m } from "../paraglide/messages.js";
 
 export const Route = createRootRoute({
   // The deployment's origin and indexing switch, read once on the server and hydrated with the
   // page; client navigations never refetch it.
   // The money config (ADR 0030) rides along the same way: what is switched on, never per visitor.
-  loader: async () => ({ site: await getSite(), money: await getMoney() }),
+  loader: async () => ({ site: await getSite(), money: await getMoney(), ask: await getAskFlags() }),
   staleTime: Infinity,
   shouldReload: false,
   // Defaults; every route sets its own title, description, canonical and cards (features/seo).
@@ -32,8 +37,8 @@ export const Route = createRootRoute({
       // (server.ts), since some verifiers read only the first meta tag.
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "color-scheme", content: "dark" },
-      { title: `${HOME_TITLE} · ${SITE_NAME}` },
-      { name: "description", content: HOME_DESCRIPTION },
+      { title: `${homeTitle()} · ${SITE_NAME}` },
+      { name: "description", content: homeDescription() },
       { name: "robots", content: loaderData?.site.index ? "index, follow" : "noindex, follow" },
       { property: "og:site_name", content: SITE_NAME },
     ],
@@ -54,17 +59,17 @@ export const Route = createRootRoute({
   // A crash shows what happened and one way out, in the app's own style.
   errorComponent: ({ error }) => (isChunkError(error) && typeof window !== "undefined" && reloadOnce() ? null : (
     <main {...stylex.props(s.nf)}>
-      <a href="/" {...stylex.props(s.home)}><Logo /></a>
-      <h1 {...stylex.props(s.h1)} role="alert">Something broke while drawing this view.</h1>
+      <a href={localHref("/")} {...stylex.props(s.home)}><Logo /></a>
+      <h1 {...stylex.props(s.h1)} role="alert">{m.root_error_title()}</h1>
       <code {...stylex.props(s.code)}>{error instanceof Error ? error.message : String(error)}</code>
-      <button type="button" onClick={() => location.reload()} {...stylex.props(s.btn)}>Reload</button>
+      <button type="button" onClick={() => location.reload()} {...stylex.props(s.btn)}>{m.root_error_reload()}</button>
     </main>
   )),
   notFoundComponent: () => (
     <main {...stylex.props(s.nf)}>
-      <a href="/" {...stylex.props(s.home)}><Logo /></a>
-      <h1 {...stylex.props(s.h1)}>Nothing lives at this address.</h1>
-      <a href="/" {...stylex.props(s.link)}>Back to the city</a>
+      <a href={localHref("/")} {...stylex.props(s.home)}><Logo /></a>
+      <h1 {...stylex.props(s.h1)}>{m.root_not_found_title()}</h1>
+      <a href={localHref("/")} {...stylex.props(s.link)}>{m.root_not_found_back()}</a>
     </main>
   ),
 });
@@ -72,13 +77,17 @@ export const Route = createRootRoute({
 function Doc({ children }: { children: ReactNode }) {
   useEffect(startFieldVitals, []);
   useEffect(watchStaleChunks, []);
+  // Links between pages open in place, fetched while the pointer rests on them (lib/instantLinks).
+  const router = useRouter();
+  // The router takes { href } for these at run time; its types ask for { to }.
+  useEffect(() => instantLinks(router as unknown as LinkRouter), [router]);
   // A page opened at a section stays on it while the rest of the page draws (QA-281).
   useEffect(() => {
     if (!location.hash) return;
     let stop: (() => void) | undefined;
     let gone = false;
-    void import("../lib/hashLanding").then((m) => {
-      if (!gone) stop = m.holdHashTarget();
+    void import("../lib/hashLanding").then((mod) => {
+      if (!gone) stop = mod.holdHashTarget();
     });
     return () => {
       gone = true;
@@ -88,13 +97,16 @@ function Doc({ children }: { children: ReactNode }) {
   // One page view per route (ADR 0017): queued in memory, sent with the page's one beacon when hidden.
   const path = useRouterState({ select: (x) => x.location.pathname });
   useEffect(() => trackView(path), [path]);
+  // Where the visit came from, once (C12 "from"): the pier.nyc/ig link or another site's host.
+  useEffect(() => trackFrom(), []);
   return (
-    <html lang="en" {...stylex.props(s.html)}>
+    <html lang={getLocale()} {...stylex.props(s.html)}>
       <head>
         <HeadContent />
         {import.meta.env.DEV ? <link rel="stylesheet" href="/virtual:stylex.css" /> : null}
       </head>
       <body {...stylex.props(s.body)}>
+        <NavLine />
         {children}
         <Scripts />
       </body>
@@ -110,5 +122,5 @@ const s = stylex.create({
   h1: { margin: 0, fontSize: "inherit", fontWeight: "inherit" },
   link: { color: color.fg },
   code: { color: color.fg3, fontSize: type.xs, maxWidth: "60ch" },
-  btn: { justifySelf: "start", borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg, borderBottom: `1px solid ${color.rule2}`, minHeight: "24px" },
+  btn: { justifySelf: "start", borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule2, minHeight: "24px" },
 });
