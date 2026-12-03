@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { parseQuestion, zipTopic } from "../src/lib/parse";
 import { addressesIn } from "../src/lib/addresses";
-import { canopyQuestion, nightNoiseQuestion, trendQuestion } from "../src/lib/questions";
+import { canopyQuestion, hourNoiseQuestion, trendQuestion } from "../src/lib/questions";
 import type { Places } from "../src/lib/data";
 import { topicsNamed } from "../src/lib/placeVerdict";
 
@@ -51,9 +51,11 @@ test("tree cover questions go to the canopy ranking; street-tree questions stay 
 });
 
 test("night noise questions", () => {
-  expect(nightNoiseQuestion("How noisy is this block at night?")).toBe(true);
-  expect(nightNoiseQuestion("is it quiet enough to sleep in Bushwick")).toBe(true);
-  expect(nightNoiseQuestion("noise complaints in Astoria")).toBe(false);
+  expect(hourNoiseQuestion("How noisy is this block at night?")).toBe(true);
+  expect(hourNoiseQuestion("is it quiet enough to sleep in Bushwick")).toBe(true);
+  expect(hourNoiseQuestion("noise complaints in Astoria")).toBe(false);
+  expect(hourNoiseQuestion("noise complaints in Astoria, in the morning")).toBe(true);
+  expect(hourNoiseQuestion("noise in Astoria during the day")).toBe(true);
 });
 
 test("trend questions", () => {

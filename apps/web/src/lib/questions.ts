@@ -13,8 +13,15 @@ export const canopyQuestion = (q: string) =>
   /\b(trees?|canopy|shade|leafy|greenest)\b/i.test(q) && /\b(fewest|least|most|where|which|lowest|highest|greenest|leafy)\b/i.test(q) &&
   !/\b(street trees?|poor|dead|dying|condition|health|species|planted|pruning|census|this|my|our)\b/i.test(q);
 
-/** "How noisy is this block at night?": 311 noise between 10 pm and 7 am, which Ask reads (noise311 night). */
-export const nightNoiseQuestion = (q: string) => /\b(nois\w*|loud\w*|quiet\w*)\b/i.test(q) && /\b(night\w*|late|overnight|after dark|evenings?|sleep\w*)\b/i.test(q);
+/**
+ * "How noisy is this block at night?", "noise in Astoria in the morning": noise by time of day, which
+ * Ask reads (the noise311 answer sets night, 10 pm to 7 am, against day). The data splits the day in
+ * two, so any hour asked gets that answer rather than the all-hours 311 map, which would drop the
+ * hour without a word (and, after a night answer, stack beside it).
+ */
+export const hourNoiseQuestion = (q: string) =>
+  /\b(nois\w*|loud\w*|quiet\w*)\b/i.test(q) &&
+  /\b(night\w*|late|overnight|after dark|evenings?|sleep\w*|mornings?|afternoons?|daytime|midday|rush hours?|(?:during|in|by) the day|early)\b/i.test(q);
 
 /** "Is crime going up in Crown Heights?": a direction over time, which Ask answers for one place (PlaceTrend). */
 export const trendQuestion = (q: string) => /\b(going up|go(?:ing)? down|rising|on the rise|increas\w*|decreas\w*|falling|dropp\w*|getting (?:worse|better|safer)|trend\w*|over (?:time|the years)|up or down)\b/i.test(q);
@@ -63,8 +70,8 @@ export function asksFirst(text: string, p: Parsed, datasets: Record<string, unkn
     || (/\bthis year\b/i.test(text) && /\b(last year|previous year|vs\.?|versus|compared?)\b/i.test(text))
     // "What changed this month?": every dataset's latest month.
     || (/\bwhat(?:'s| has| have)? (?:changed|new|shifted)\b/i.test(text) && !p.place && !p.patch.layers?.length)
-    // "How noisy is Bushwick at night?": noise by hour, not the all-hours 311 map.
-    || (!!datasets.noise311 && nightNoiseQuestion(text))
+    // "How noisy is Bushwick at night?", "… in the morning": noise by hour, not the all-hours 311 map.
+    || (!!datasets.noise311 && hourNoiseQuestion(text))
     // "Is crime going up in Crown Heights?": a place's yearly direction, not a map of one year.
     || (trendQuestion(text) && !!measured && (p.place?.kind === "nta" || p.place?.kind === "tract" || /\b(my|our|this|here)\b/i.test(text)))
     // "Most walkable areas with parks": a stated rank over shops, subway entries, trees and park land.

@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { claimsLocal } from "../src/lib/askLocal";
 import { CITY_SHAPES, closestShape, isShape, PLACE_SHAPES } from "../src/lib/askShapes";
-import { nightNoiseQuestion } from "../src/lib/questions";
+import { hourNoiseQuestion } from "../src/lib/questions";
 
 /** Answered with no model call: a local route claims it, or night noise opens its own answer. */
-const local = (q: string) => claimsLocal(q) || nightNoiseQuestion(q);
+const local = (q: string) => claimsLocal(q) || hourNoiseQuestion(q);
 
 describe("the question shapes the app answers from its data", () => {
   test("every shape, filled in, is answered without the model", () => {
