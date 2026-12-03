@@ -4,7 +4,7 @@
 import { m as msg } from "../paraglide/messages.js";
 import type { DatasetManifest } from "@bludhaven/schema";
 import { nameWords } from "@bludhaven/schema/businesses";
-import { businessTitle, searchBusinesses } from "./businessSearch";
+import { businessTitle, searchBusinesses, type Near } from "./businessSearch";
 
 export interface BusinessFiles {
   manifest: () => Promise<DatasetManifest | undefined>;
@@ -56,8 +56,10 @@ export async function nameMatch(
   q: string,
   files: BusinessFiles,
   understood = false,
+  /** A neighborhood typed with the name: only businesses in or around it (lib/businessPlace). */
+  near?: Near,
 ): Promise<{ id: string } | { which: string; branches: Branch[] } | null> {
-  const top = searchBusinesses(q, files.manifest, cached(files), LISTED * 2).then((h) => {
+  const top = searchBusinesses(q, files.manifest, cached(files), LISTED * 2, near).then((h) => {
     const b = h[0];
     if (!b) return null;
     // A question ("is it noisy", "where can I eat") opens a business only by its whole name, so a

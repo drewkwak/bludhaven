@@ -15,6 +15,8 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { businessTitle, searchBusinesses, tagText, type BusinessHit } from "../../lib/businessSearch";
 import type { PlaceTyped } from "../../lib/placeTyped";
 import { cached, type BusinessFiles } from "../../lib/businessName";
+import { nearPlace, splitPlace } from "../../lib/businessPlace";
+import type { Places } from "../../lib/data";
 import { m } from "../../paraglide/messages.js";
 import { intlLocale } from "../../lib/i18n";
 
@@ -31,6 +33,7 @@ export function BusinessSuggest({
   places = [],
   onPlace,
   named,
+  areas,
 }: {
   q: string;
   input: HTMLInputElement;
@@ -50,6 +53,8 @@ export function BusinessSuggest({
    * name has the same words.
    */
   named?: (q: string) => Promise<boolean>;
+  /** The city's places: a neighborhood typed with a name ("elder hudson yards") lists the name there. */
+  areas?: Places;
 }) {
   const [hits, setHits] = useState<BusinessHit[]>([]);
   const [active, setActive] = useState(-1);
@@ -75,6 +80,10 @@ export function BusinessSuggest({
     const timer = setTimeout(() => {
       void searchBusinesses(q, files.manifest, cached(files), 6).then(
         async (h) => {
+          if (!live) return;
+          // No name has every word: the words may be a name and its neighborhood.
+          const split = !h.length && areas ? splitPlace(q, areas) : undefined;
+          if (split && areas) h = await searchBusinesses(split.name, files.manifest, cached(files), 6, nearPlace(split.place, areas)).catch(() => []);
           if (!live) return;
           const building = h[0]?.whole && !placeRef.current && named ? await named(q).catch(() => false) : false;
           if (!live) return;

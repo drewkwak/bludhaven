@@ -69,7 +69,12 @@ describe("businesses", () => {
     expect(b.bbl).toBe("3001230045");
     expect(f.violations["04L"]).toEqual(["Evidence of mice", true]);
     expect(f.violations["10F"]![1]).toBe(false);
-    expect(nameEntry(b, f.actions)).toEqual(["50012345", "GREENBERG'S BAGELS", "123 MAIN STREET, Brooklyn", "A"]);
+    const e = nameEntry(b, f.actions);
+    expect(e.slice(0, 4)).toEqual(["50012345", "GREENBERG'S BAGELS", "123 MAIN STREET, Brooklyn", "A"]);
+    // Its place, for a neighborhood typed after the name; none when the record has no point.
+    expect(e.slice(4)).toEqual(b.lon != null && b.lat != null ? [b.lon, b.lat] : []);
+    expect(nameEntry({ ...b, lon: -73.9981234, lat: 40.7574567 }, f.actions).slice(4)).toEqual([-73.99812, 40.75746]);
+    expect(nameEntry({ ...b, lon: null, lat: null }, f.actions)).toHaveLength(4);
   });
 
   test("a closed restaurant is tagged X", () => {
