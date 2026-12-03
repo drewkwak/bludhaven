@@ -345,8 +345,8 @@ export async function kindPlaces(m: KindMatch, boot: Boot): Promise<KindPlace[]>
       sub: r[2].split(", ").map(titleCase).join(", "),
       lon: r[3],
       lat: r[4],
-      lines: [`License ${r[5] ? "active" : "lapsed"}`],
-      link: { href: `/biz/${encodeURIComponent(r[0])}`, label: "Licenses, inspections and complaints" },
+      lines: [r[5] ? msg.app_biz_license_active() : msg.app_biz_license_lapsed()],
+      link: { href: `/biz/${encodeURIComponent(r[0])}`, label: msg.app_biz_records_link() },
     }));
   }
   if (m.source === "facility") {

@@ -12,6 +12,7 @@ import { inSeveralBoroughs, manhattanFirst } from "../../lib/addressTail";
 import { measuresOf } from "../../lib/profileRef";
 import * as stylex from "@stylexjs/stylex";
 import { Logo } from "../brand/Logo";
+import { LanguageLink } from "../shell/LanguageLink";
 import type { Here } from "../../lib/handoff";
 import { lazy, startTransition, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -477,6 +478,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
       <div {...stylex.props(s.phoneBtns)}>
         <TextButton sx={s.loc} aria-label={m.search_my_area_label()} onClick={() => locate(places, onPlace, setNote, input)}>{m.search_my_area()}</TextButton>
         {chip}
+        <LanguageLink sx={s.chip} />
       </div>
       <div {...stylex.props(s.meta)}>
         <span {...stylex.props(s.fresh)}>
@@ -484,6 +486,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
         </span>
         <span {...stylex.props(s.acts)}>
           {chip}
+          <LanguageLink sx={s.chip} />
           <Link onClick={() => {
             navigator.clipboard?.writeText(location.href).catch(() => {});
             setCopied(true);
@@ -498,7 +501,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
 /** "Use my location": the nearest tract centroid, computed in the browser. Coordinates never leave it. */
 function locate(places: Places | undefined, onPlace: (p: NonNullable<Parsed["place"]>, question?: Partial<ViewSearch>) => void, setNote: (s: string | null) => void, input: React.RefObject<HTMLInputElement | null>) {
   const off = () => {
-    setNote("Location is off. Type an address or neighborhood.");
+    setNote(m.search_location_off());
     input.current?.focus();
   };
   if (!places) return off();

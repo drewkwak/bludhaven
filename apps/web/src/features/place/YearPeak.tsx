@@ -16,6 +16,7 @@ import { lowerName } from "../../lib/lowerName";
 import { m as msg } from "../../paraglide/messages.js";
 
 const SHOWN = 10;
+const SHOWN_RANGE = 40;
 const COLS = "minmax(0,1fr) 112px";
 const pc = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(Math.round(v))}%`;
 
@@ -56,6 +57,7 @@ export function YearPeak({
   cat,
   boro,
   where,
+  range,
   boot,
   nav,
 }: {
@@ -63,22 +65,28 @@ export function YearPeak({
   cat?: string;
   boro?: Boro;
   where: string;
+  /** The years asked ("from 2016 to 2025"); every full year on file without it. */
+  range?: { from: number; to?: number };
   boot: Boot;
   nav: Nav;
 }) {
   const d = useAsync(async () => {
     const got = (await fromMonthly(boot, dataset, cat, boro)) ?? (await fromCube(boot, dataset, cat, boro));
     if (!got?.years.length) return null;
-    const { years, name, label } = got;
+    const { name, label } = got;
+    const on = { first: got.years[0]!.year, last: got.years[got.years.length - 1]!.year };
+    const years = range ? got.years.filter((y) => y.year >= range.from && y.year <= (range.to ?? Infinity)) : got.years;
+    if (!years.length) return { years, on, name, label, peak: undefined, scale: railScale([0]) };
     const peak = years.reduce((a, b) => (b.n > a.n ? b : a));
     return {
       years,
+      on,
       peak,
       name,
       label,
       scale: railScale(years.map((x) => x.n)),
     };
-  }, [dataset, cat, boro]).data;
+  }, [dataset, cat, boro, range?.from, range?.to]).data;
   // A category leads and the set's own "by type" goes: "noise 311 service requests", not "noise 311 service requests by type".
   const what = d ? lowerName(d.label ? `${d.label} ${d.name.replace(/\s+by\s+[\p{L}\s]+$/u, "")}` : d.name) : "";
   const place = where === "Bronx" ? msg.pl2_the_bronx() : where;
@@ -87,19 +95,25 @@ export function YearPeak({
       { layers: [dataset as LayerId, "boro"], cat, year, rank: undefined, steps: [], query: undefined },
       { push: true },
     );
-  const rows = d ? [...d.years].reverse().slice(0, SHOWN) : [];
+  const rows = d ? [...d.years].reverse().slice(0, range ? SHOWN_RANGE : SHOWN) : [];
+  const peak = d?.peak;
+  // Years asked before the records begin are said, never silently dropped.
+  const early = d && range && range.from < d.on.first ? msg.pl2_peak_starts({ first: String(d.on.first), from: String(range.from), before: String(d.on.first - 1) }) : "";
+  const lede = d === undefined ? msg.pl2_peak_reading() : d === null ? msg.pl2_peak_none()
+    : !peak ? msg.pl2_peak_out({ from: String(range?.from ?? ""), to: String(range?.to ?? ""), first: String(d.on.first), last: String(d.on.last) })
+      : early ? `${early} ${msg.pl2_peak_lede()}` : msg.pl2_peak_lede();
   return (
     <Answer
-      label={msg.pl2_peak_label({ where })}
+      label={range ? msg.pl2_peak_label_range({ where, from: String(range.from), to: String(range.to ?? "") }) : msg.pl2_peak_label({ where })}
       kick={msg.pl2_peak_kick({ what: what || dataset, where })}
-      headline={d ? msg.pl2_peak_headline({ where: place, what, year: String(d.peak.year), n: count(d.peak.n) }) : ""}
-      lede={d === undefined ? msg.pl2_peak_reading() : d === null ? msg.pl2_peak_none() : msg.pl2_peak_lede()}
-      note={d ? msg.pl2_peak_note() : undefined}
+      headline={peak ? msg.pl2_peak_headline({ where: place, what, year: String(peak.year), n: count(peak.n) }) : ""}
+      lede={lede}
+      note={peak ? msg.pl2_peak_note() : undefined}
     >
-      {rows.length && d ? (
+      {rows.length && peak && d ? (
         <ol {...stylex.props(s.rows)}>
           {rows.map((r) => {
-            const top = r.year === d.peak.year;
+            const top = r.year === peak.year;
             return (
               <li key={r.year}>
                 <button
@@ -113,7 +127,7 @@ export function YearPeak({
                     <span {...stylex.props(s.sub)}>
                       {top
                         ? msg.pl2_peak_most()
-                        : msg.pl2_peak_vs({ pc: pc((r.n / d.peak.n - 1) * 100), year: String(d.peak.year) })}
+                        : msg.pl2_peak_vs({ pc: pc((r.n / peak.n - 1) * 100), year: String(peak.year) })}
                     </span>
                   </span>
                   <span {...stylex.props(s.cell)}>

@@ -17,6 +17,7 @@ import { deepLoop, modelLoop, SMALL_MODEL, text } from "./loop";
 import { askFactsReader, runRecipe, type RecipeArgs } from "./recipes";
 import { ASK_MAX_BODY, cleanFit, cleanProse, cleanWords, proseProblem, contextOf, publicHow, requestProblem } from "./guard";
 import { explain, whyPlace } from "./explain";
+import { askLocale, askWords, LIST_TAILS, type AskWords } from "./words";
 import type { AskLedger } from "./ledger";
 import type { PoolStatus } from "../lib/pool";
 import { grammarOf, logQuestion, newQid, outcomeOf, placeOf, sessionHash } from "../features/analytics/log.server";
@@ -69,13 +70,6 @@ export const CHALLENGE = "urn:bludhaven:ask:challenge";
 const problem = (status: number, title: string, detail?: string) =>
   Response.json({ type: "about:blank", title, status, detail } satisfies Problem, { status, headers: { "content-type": "application/problem+json" } });
 
-const REFUSAL_TEXT: Record<string, string> = {
-  no_data: "None of our datasets covers that yet.",
-  private_person: "Ask covers places, not people, so it can't answer questions about a specific person.",
-  advice: "Ask shows public data, not predictions or advice. These datasets may help.",
-  outside_nyc: "Ask only covers New York City.",
-  not_data: "Ask answers questions about New York City's public data.",
-};
 
 declare const __ASK_CODE__: string | undefined;
 
@@ -95,18 +89,17 @@ function suggestions(cat: AskCatalog, q: string): string[] {
 
 
 /** What a tool call is doing, in plain words, for the streamed steps (no numbers, no ids). */
-function stepsOf(reply: unknown, cat: AskCatalog): string[] {
+function stepsOf(reply: unknown, cat: AskCatalog, w: AskWords): string[] {
   const calls = ((reply ?? {}) as { choices?: { message?: { tool_calls?: { function: { name: string; arguments: string } }[] } }[] }).choices?.[0]?.message?.tool_calls ?? [];
-  const who = "Ask";
   return calls.map((c) => {
     let a: Record<string, unknown> = {};
     try { a = JSON.parse(c.function.arguments || "{}"); } catch { /* shown without its argument */ }
     const words = cleanWords(text(a.words) || text(a.phrase));
-    if (c.function.name === "find_datasets") return `${who} is searching the catalog${words ? ` for "${words}"` : ""}`;
-    if (c.function.name === "describe_dataset") return `${who} is reading the details of ${cat.byId.get(text(a.id))?.name ?? "a dataset"}`;
-    if (c.function.name === "resolve_place") return `${who} is looking up ${words ? `"${words}"` : "the place"}`;
-    if (c.function.name === "report") return `${who} is writing up the views it planned`;
-    return `${who} is filling in the answer form, and our checks are reading it`;
+    if (c.function.name === "find_datasets") return words ? w.steps.searchCatalog(words) : w.steps.searchCatalogAll;
+    if (c.function.name === "describe_dataset") return w.steps.readingDataset(cat.byId.get(text(a.id))?.name ?? text(a.id));
+    if (c.function.name === "resolve_place") return words ? w.steps.lookingUpPlace(words) : w.steps.lookingUpThePlace;
+    if (c.function.name === "report") return w.steps.writingUp;
+    return w.steps.fillingForm;
   });
 }
 
@@ -140,10 +133,10 @@ export async function handleAsk(req: Request): Promise<Response> {
   // The cookie has to be known before the body starts, so the session id is settled above.
   // The first line goes out at once, so the browser knows the stream is live. (no-transform below
   // keeps a compressing proxy from holding the small lines back until the answer.)
-  void send({ type: "step", text: "Reading the question" });
+  void send({ type: "step", text: askWords(askLocale(req)).steps.reading });
   const work = logged(body, q, sid, answerAsk(req, body, q, (text) => void send({ type: "step", text }), sid))
     .then(({ answer }) => send({ type: "answer", answer }))
-    .catch((err: unknown) => { console.error("ask stream failed", String(err)); return send({ type: "error", title: "Ask is unavailable right now" }); })
+    .catch((err: unknown) => { console.error("ask stream failed", String(err)); return send({ type: "error", title: askWords(askLocale(req)).unavailable }); })
     .finally(() => w.close().catch(() => {}));
   void work;
   return new Response(readable, { headers: { "content-type": `${ASK_STREAM}; charset=utf-8`, "cache-control": "no-store, no-transform", ...sessionCookie(sid) } });
@@ -211,6 +204,13 @@ const sessionCookie = (sid: string) => ({ "set-cookie": `bh_s=${sid}; Path=/; Ht
 async function answerAsk(req: Request, body: AskRequest, q: string, step: (text: string) => void, sidIn?: string): Promise<Answered> {
   const t0 = Date.now();
   const e = env as unknown as AskEnv;
+  const w = askWords(askLocale(req));
+  // Never a promise of a list that isn't there (QA-182): with no dataset named, a plain next step.
+  const said = (message: string, listed: boolean) => {
+    if (listed) return message;
+    const tail = LIST_TAILS.find((x) => message.endsWith(x));
+    return tail ? `${message.slice(0, -tail.length).trimEnd()} ${w.noList}` : message;
+  };
   const previous = contextOf(body.context);
 
   // A ranking of places by race is never planned or ranked (lib/people): the same built-in
@@ -231,11 +231,11 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
       why: "fit",
       version: LOGIC,
     });
-    if (cachedFit !== undefined && cachedFit !== "none") return local(Number(cachedFit), Date.now() - t0, ["A built-in answer fits the question"]);
+    if (cachedFit !== undefined && cachedFit !== "none") return local(Number(cachedFit), Date.now() - t0, [w.steps.fitCached]);
     if (cachedFit === undefined) {
       const seat = await ledger.reservePick(sessionOf(req), await ipOf(e, req), (await passOf(e, req.headers.get("cookie")))?.who);
       if (seat.ok) {
-        step("Ask is checking the answers it already has");
+        step(w.steps.checkingFits);
         try {
           const offered = fits.map((f) => f || "An answer that can't be described");
           const r = await pickFit(async (model, input) => e.AI!.run(model as keyof AiModels, input as never, { gateway: { id: e.AI_GATEWAY || "default" } } as never), q, offered);
@@ -256,16 +256,18 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
   const hit = await ledger?.cached(key);
   if (hit) {
     const a = JSON.parse(hit) as AskAnswer;
+    // A refusal's words are picked again in this page's language: the cache holds one copy for all.
+    if (a.refusal && w !== askWords("en")) a.message = said(w.refusal[a.refusal], a.followups.length > 0);
     return { answer: { ...a, how: { ...a.how, route: "cache", cost: 0, ms: Date.now() - t0 } }, version: `${LOGIC}|${cat.version}` };
   }
 
+  // The model's own refusal wording is English; another language gets the fixed line for its reason.
+  const refusalText = (r: NonNullable<AskAnswer["refusal"]>, model?: string) => (model && w === askWords("en") ? model : w.refusal[r]);
   const fallback = (message: string, route: AskAnswer["how"]["route"] = "fallback"): AskAnswer => {
     const followups = suggestions(cat, q);
-    // Never a promise of a list that isn't there (QA-182): with no dataset named, a plain next step.
-    const said = followups.length ? message : message.replace(/\s*(?:Here are the datasets that match your words\.?|Matching datasets:)$/, " Type a neighborhood, like \"Astoria\", or two to compare, like \"Astoria vs Harlem\".");
-    return { search: {}, headline: "", assumptions: [], followups, message: said, how: { route, models: [], cost: 0, ms: Date.now() - t0 } };
+    return { search: {}, headline: "", assumptions: [], followups, message: said(message, followups.length > 0), how: { route, models: [], cost: 0, ms: Date.now() - t0 } };
   };
-  if (!e.AI || !ledger) return { answer: fallback("Ask isn't set up on this server. Try a neighborhood, a dataset or a year."), why: "off" };
+  if (!e.AI || !ledger) return { answer: fallback(w.off), why: "off" };
 
   const sid = sidIn ?? sessionOf(req);
   const ip = await ipOf(e, req);
@@ -273,24 +275,21 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
   const pass = await passOf(e, req.headers.get("cookie"));
   const seat = await ledger.reserve(sid, ip, pass?.who);
   if (!seat.ok) {
-    if (seat.reason === "empty") return { answer: fallback("The shared question pool is empty, so here are the datasets that match your words."), headers, why: "empty" };
+    if (seat.reason === "empty") return { answer: fallback(w.poolEmpty), headers, why: "empty" };
     // The pool meter beside this still shows questions left (QA-129): say which limit this is, so the
     // two don't read as a contradiction, and what still answers without Ask.
-    const why = seat.reason === "month" ? "Ask is out of this month's budget until the 1st"
-      : seat.reason === "day" ? "Today's share of the pool is used up; the rest is for later this month"
-      : seat.reason === "ip" ? "Your network hit today's limit. It resets tomorrow"
-      : "You've hit today's limit for written answers. It resets tomorrow";
-    return { answer: fallback(`${why}. Rent, safety, building and neighborhood questions still answer, and the map and search still work. Matching datasets:`), headers, why: seat.reason };
+    const why = seat.reason === "month" ? w.limit.month : seat.reason === "day" ? w.limit.day : seat.reason === "ip" ? w.limit.ip : w.limit.session;
+    return { answer: fallback(w.limitTail(why)), headers, why: seat.reason };
   }
 
   const models: string[] = [];
   let cost = 0;
   const run: RunAI = async (model, input) => {
-    if (model === DECISION_MODEL) step("Ask is sorting out what the question needs");
-    else if (!models.some((m) => m !== DECISION_MODEL)) step(`Ask is ${deep ? "planning the views" : "looking it up"}`);
+    if (model === DECISION_MODEL) step(w.steps.sorting);
+    else if (!models.some((m) => m !== DECISION_MODEL)) step(deep ? w.steps.planning : w.steps.lookingUp);
     models.push(model);
     const out = await e.AI!.run(model as keyof AiModels, input as never, { gateway: { id: e.AI_GATEWAY || "default" } } as never);
-    if (model !== DECISION_MODEL) for (const x of stepsOf(out, cat)) step(x);
+    if (model !== DECISION_MODEL) for (const x of stepsOf(out, cat, w)) step(x);
     return out;
   };
   let answer: AskAnswer;
@@ -300,7 +299,7 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
   const why = deep ? undefined : whyPlace(cat, q, body.context);
   if (why) {
     try {
-      step("Ask is reading what our data holds about the place");
+      step(w.steps.readingPlace);
       const small = e.ASK_MODEL && PRICES[e.ASK_MODEL] ? e.ASK_MODEL : SMALL_MODEL;
       const x = await explain(run, small, q, why);
       // Its words pass the same gate as every other model sentence (guard.ts); a dropped one still
@@ -330,12 +329,12 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
         const first = l.report.sections[0]!.compiled;
         answer = { search: first.search, headline: first.headline, assumptions: first.assumptions, followups: [], how,
           report: { title: l.report.title, sections: l.report.sections.map((x) => ({ title: x.title, search: x.compiled.search, headline: x.compiled.headline })) } };
-      } else if (l.refusal) answer = { ...fallback(l.message ?? REFUSAL_TEXT[l.refusal]!), refusal: l.refusal, how };
-      else answer = { ...fallback("The analysis couldn't be put together from our data. These datasets come closest."), how };
+      } else if (l.refusal) answer = { ...fallback(refusalText(l.refusal, l.message)), refusal: l.refusal, how };
+      else answer = { ...fallback(w.deepNone), how };
     } catch (err) {
       console.error("ask deep failed", String(err));
       failed = "down";
-      answer = { ...fallback("Deep analysis is unavailable right now."), how: { route: "fallback", models, cost, ms: Date.now() - t0 } };
+      answer = { ...fallback(w.deepDown), how: { route: "fallback", models, cost, ms: Date.now() - t0 } };
     }
     await ledger.settle(seat.id!, cost);
     if (answer.how.route !== "fallback") await ledger.store(key, JSON.stringify(answer));
@@ -350,7 +349,7 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
     let steps = [...d.trace];
     const how = () => ({ models: [...models], cost, ms: Date.now() - t0, steps });
     if (d.refusal) {
-      answer = { ...fallback(REFUSAL_TEXT[d.refusal]!), refusal: d.refusal, how: { route: "decision", ...how() } };
+      answer = { ...fallback(w.refusal[d.refusal]), refusal: d.refusal, how: { route: "decision", ...how() } };
     } else {
       // With the recipes on, a question the decision model reads as a join, a change or a ranking
       // goes to the small model, which may answer it with an analysis instead of a map.
@@ -371,14 +370,14 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
           const search: Record<string, string> = sc.level === "nta" ? { focus: `nta:${sc.id.split("+")[0]}` } : {};
           answer = { search, headline: "", assumptions: [], followups: l.followups ?? [], analysis: l.analysis, how: { route: "model", ...how() } };
         } else if (l.compiled) answer = { ...l.compiled, ...(l.message ? { message: l.message } : {}), how: { route: "model", ...how() } };
-        else if (l.refusal) { const f = fallback(l.message ?? REFUSAL_TEXT[l.refusal]!); answer = { ...f, followups: [...new Set([...(l.followups ?? []), ...f.followups])].slice(0, 3), refusal: l.refusal, how: { route: "model", ...how() } }; }
-        else answer = { ...fallback("I couldn't match that to our data. These datasets come closest."), how: { route: "model", ...how() } };
+        else if (l.refusal) { const f = fallback(refusalText(l.refusal, l.message)); answer = { ...f, followups: [...new Set([...(l.followups ?? []), ...f.followups])].slice(0, 3), refusal: l.refusal, how: { route: "model", ...how() } }; }
+        else answer = { ...fallback(w.noMatch), how: { route: "model", ...how() } };
       }
     }
   } catch (err) {
     console.error("ask failed", String(err));
     failed = "down";
-    answer = { ...fallback("Ask is unavailable right now. These datasets match your words."), how: { route: "fallback", models, cost, ms: Date.now() - t0 } };
+    answer = { ...fallback(w.down), how: { route: "fallback", models, cost, ms: Date.now() - t0 } };
   }
   await ledger.settle(seat.id!, cost);
   if (answer.how.route !== "fallback") await ledger.store(key, JSON.stringify(answer));
