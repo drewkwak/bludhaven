@@ -449,6 +449,10 @@ export const CASES: Case[] = [
   special("Joe's Pizza Carmine St", "building", "biz:40575863"),
   special("famous joe's pizza", "building", "biz:40575863"),
   special("is joe's pizza clean?", "choose", undefined, undefined, "QA-349"),
+  // One permit naming several venues ("INDIENNE / ELDER / APAS BAR"): each venue's name finds it.
+  special("elder", "building", "biz:50184085"),
+  special("indienne", "building", "biz:50184085"),
+  special("apas bar", "building", "biz:50184085"),
   special("Williamsburg vs Bushwick", "compare", undefined, undefined, "start-page"),
   special("Free help near Union Square", "help", undefined, undefined, "start-page"),
   special("Rats near 350 5th Ave?", "area|building", "rodent|311", undefined, "start-page"),

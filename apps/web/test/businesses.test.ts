@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { FoodInspection, NameEntry } from "@bludhaven/schema/businesses";
-import { businessTitle, queryKeys, rankBusinesses } from "../src/lib/businessSearch";
+import { businessTitle, queryKeys, rankBusinesses, venueNames } from "../src/lib/businessSearch";
 import { gradeNow, inspectionWords, scoreBand } from "../src/features/business/words";
 
 const rows: NameEntry[] = [
@@ -53,6 +53,20 @@ describe("business search", () => {
     expect(one[0]!.whole).toBe(true);
     expect(rankBusinesses("joes pizza", chain)[0]).toMatchObject({ id: "j1", whole: true });
     expect(rankBusinesses("joes pizza carmine", chain)[0]?.id).toBe("j1");
+  });
+  test("each venue of a slash-joined name is a whole name", () => {
+    const elder: NameEntry[] = [
+      ["50076950", "ELDER GREENE", "160 FRANKLIN STREET, Brooklyn", "B"],
+      ["d1", "ELDER DELI GROCERY CORP.", "1071 ELDER AVE, Bronx", "Grocery-Retail"],
+      ["50184085", "INDIENNE / ELDER / APAS BAR", "515 WEST 38 STREET, Manhattan", ""],
+    ];
+    expect(rankBusinesses("elder", elder)[0]).toMatchObject({ id: "50184085", whole: true, rest: 0 });
+    expect(rankBusinesses("indienne", elder)[0]?.id).toBe("50184085");
+    expect(rankBusinesses("apas bar", elder)[0]).toMatchObject({ id: "50184085", rest: 0 });
+    expect(rankBusinesses("elder greene", elder)[0]?.id).toBe("50076950");
+    // The full name still matches across the slashes, and a number with a slash stays one name.
+    expect(rankBusinesses("indienne elder", elder)[0]?.id).toBe("50184085");
+    expect(venueNames("24/7 DELI")).toEqual([["24", "7", "deli"]]);
   });
   test("names in capitals read as on a sign", () => {
     expect(businessTitle("GREENBERG'S BAGELS & DELI")).toBe("Greenberg's Bagels & Deli");

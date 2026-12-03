@@ -123,47 +123,79 @@ export function queryWords(q: string): string[] {
   return kept.length ? kept : ws;
 }
 
+interface NameMatch {
+  score: number;
+  named: number;
+  whole: boolean;
+  placed: boolean;
+  rest: number;
+}
+
+/** One name's match to the typed words; null when a word is in neither the name nor the address. */
+function matchName(qs: readonly string[], ws: readonly string[], where: readonly string[]): NameMatch | null {
+  let score = 0,
+    named = 0,
+    whole = true,
+    ok = true,
+    placed = false;
+  const used = new Set<number>();
+  qs.forEach((qw, qi) => {
+    let best = 0,
+      at = -1;
+    ws.forEach((w, wi) => {
+      if (used.has(wi)) return;
+      const s = wordScore(qw, w, qi === qs.length - 1);
+      if (s > best) {
+        best = s;
+        at = wi;
+      }
+    });
+    if (best > 0) {
+      score += best + (at === qi ? 0.25 : 0);
+      named++;
+      used.add(at);
+      if (best < 1.5) whole = false;
+    } else if (where.some((w) => wordScore(qw, w, qi === qs.length - 1) >= 1.5)) {
+      // A street or borough typed after the name picks one branch: "starbucks bedford".
+      score += 1;
+      placed = true;
+    } else if (NAME_STOP.has(qw)) whole = false;
+    else ok = false;
+  });
+  if (!ok || named === 0) return null;
+  // Fewer words left over is a closer name: "Greenberg's Bagels" before "Greenberg's Bagels & Deli Corp".
+  const rest = Math.max(0, ws.filter((w) => !NAME_STOP.has(w)).length - used.size);
+  return { score: score - 0.15 * rest, named, whole, placed, rest };
+}
+
+/**
+ * The names one record goes by. A permit can cover several venues under one slash-joined name
+ * ("INDIENNE / ELDER / APAS BAR" for a hotel's restaurants), and each venue is its own full name:
+ * "elder" is the whole of one, not the second word of a longer one.
+ */
+export function venueNames(name: string): string[][] {
+  const all = nameWords(name);
+  const parts = name
+    .split("/")
+    .map(nameWords)
+    .filter((p) => p.some((w) => /[a-z]/.test(w)));
+  return parts.length > 1 ? [all, ...parts] : [all];
+}
+
 /** Rank the rows of a names file against a query, best first. */
 export function rankBusinesses(q: string, rows: readonly NameEntry[], n = 8): BusinessHit[] {
   const qs = queryWords(q);
   if (!qs.length) return [];
   const out: BusinessHit[] = [];
   for (const [id, name, sub, tag] of rows) {
-    const ws = nameWords(name);
     const where = nameWords(sub);
-    let score = 0,
-      named = 0,
-      whole = true,
-      ok = true,
-      placed = false;
-    const used = new Set<number>();
-    qs.forEach((qw, qi) => {
-      let best = 0,
-        at = -1;
-      ws.forEach((w, wi) => {
-        if (used.has(wi)) return;
-        const s = wordScore(qw, w, qi === qs.length - 1);
-        if (s > best) {
-          best = s;
-          at = wi;
-        }
-      });
-      if (best > 0) {
-        score += best + (at === qi ? 0.25 : 0);
-        named++;
-        used.add(at);
-        if (best < 1.5) whole = false;
-      } else if (where.some((w) => wordScore(qw, w, qi === qs.length - 1) >= 1.5)) {
-        // A street or borough typed after the name picks one branch: "starbucks bedford".
-        score += 1;
-        placed = true;
-      } else if (NAME_STOP.has(qw)) whole = false;
-      else ok = false;
-    });
-    if (!ok || named === 0) continue;
-    // Fewer words left over is a closer name: "Greenberg's Bagels" before "Greenberg's Bagels & Deli Corp".
-    const rest = Math.max(0, ws.filter((w) => !NAME_STOP.has(w)).length - used.size);
-    score -= 0.15 * rest;
+    let m: NameMatch | null = null;
+    for (const ws of venueNames(name)) {
+      const k = matchName(qs, ws, where);
+      if (k && (!m || k.score > m.score)) m = k;
+    }
+    if (!m) continue;
+    const { score, whole, placed, rest } = m;
     out.push({ id, name, sub, tag, score, whole, named: whole, branches: placed ? 1 : 0, rest, placed });
   }
   // A chain (Starbucks, Dunkin'): count the locations under the same name, and open none on Enter
