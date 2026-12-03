@@ -252,7 +252,8 @@ export function aspVerdict(rules: readonly AspRule[], now: NyTime, extra: Record
 }
 
 /** A weekday's name in the page's language: 0 = Sunday. */
-const weekday = (dow: number, width: "long" | "short") =>
+/** A weekday's name in the reader's language: 0 is Sunday. */
+export const weekday = (dow: number, width: "long" | "short") =>
   new Intl.DateTimeFormat(intlLocale(), { weekday: width, timeZone: "UTC" }).format(new Date(Date.UTC(2023, 0, 1 + dow, 12)));
 
 /** "8:30", "10": a time without its half of the day. */

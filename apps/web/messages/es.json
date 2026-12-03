@@ -7580,9 +7580,164 @@
   "search_share": "Compartir vista",
   "search_updated": "Actualizado el {date}",
   "search_which_one": "¿Cuál?",
+  "seo_b_311": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} solicitud al 311",
+        "countPlural=*": "{n} solicitudes al 311"
+      }
+    }
+  ],
+  "seo_b_alt": "{name}: registros desde 2010",
+  "seo_b_built": ", de {year}",
+  "seo_b_dob": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} infracción del DOB y la ECB",
+        "countPlural=*": "{n} infracciones del DOB y la ECB"
+      }
+    }
+  ],
+  "seo_b_floors": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "de un piso",
+        "countPlural=*": "de {n} pisos"
+      }
+    }
+  ],
+  "seo_b_homes": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": ", con {n} vivienda",
+        "countPlural=*": ", con {n} viviendas"
+      }
+    }
+  ],
+  "seo_b_hpd": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} infracción de HPD",
+        "countPlural=*": "{n} infracciones de HPD"
+      }
+    }
+  ],
+  "seo_b_lead": "{name}: {a} {what}.",
+  "seo_b_lead_where": "{name}, en {where}: {a} {what}.",
+  "seo_b_owner": "Dueño: {owner}.",
+  "seo_b_owner_more": [
+    {
+      "declarations": [
+        "input count",
+        "input owner",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Dueño: {owner}, que tiene otro lote.",
+        "countPlural=*": "Dueño: {owner}, que tiene otros {n} lotes."
+      }
+    }
+  ],
+  "seo_b_records": "{list} desde 2010.",
+  "seo_b_records_none": "Infracciones, quejas, permisos y ventas desde 2010.",
+  "seo_b_rent": "Renta mediana del sector censal: {rent} ({period}).",
+  "seo_b_what": "{kind} {floors} {homes} {built}",
   "seo_city_map_title": "El mapa de Nueva York",
+  "seo_ds_desc": "Renta bruta mediana en {where}, Nueva York, según las estimaciones de 5 años de la Encuesta sobre la Comunidad Estadounidense (ACS), en dólares de {year} ajustados por inflación, con el margen de error del 90% de cada estimación, de {from} a {to}.",
+  "seo_ds_desc_nominal": "Renta bruta mediana en {where}, Nueva York, según las estimaciones de 5 años de la Encuesta sobre la Comunidad Estadounidense (ACS), con el margen de error del 90% de cada estimación, de {from} a {to}.",
+  "seo_ds_measure": "Renta bruta mediana (dólares al mes)",
+  "seo_ds_name": "Renta bruta mediana, {where}",
   "seo_home_description": "Busca cualquier dirección, barrio o negocio, o pregunta con tus propias palabras. Infracciones, dueños, renta, delitos, 311, ratas, inundaciones, luz solar, trenes en tiempo real y reglas de estacionamiento, de más de 400 bases de datos de la ciudad.",
   "seo_home_title": "Los registros públicos de Nueva York, en un solo mapa",
+  "seo_nyc": "Ciudad de Nueva York",
+  "seo_pl_alt": "{name}: renta y registros",
+  "seo_pl_hpd": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} infracción de HPD al año.",
+        "countPlural=*": "{n} infracciones de HPD al año."
+      }
+    }
+  ],
+  "seo_pl_lead": "{name}.",
+  "seo_pl_lead_in": "{name}, en {where}.",
+  "seo_pl_lead_where": "{name}, {where}.",
+  "seo_pl_lots": "{lots} lotes y {units} viviendas.",
+  "seo_pl_records": "Infracciones del código de vivienda, registros del DOB, quejas al 311, delitos y choques por año, y los edificios con más registros.",
+  "seo_pl_rent": "Renta bruta mediana: {rent} al mes ({period}).",
+  "seo_pl_rent_trend": "Renta bruta mediana: {rent} al mes ({period}), {pct} desde {from}, ajustado por inflación.",
+  "seo_pl_title": "{name}, {where}: renta, infracciones y 311",
+  "seo_pl_title_alone": "{name}: renta, infracciones y 311",
+  "seo_pl_title_tract": "{name}, {where}: renta y registros",
+  "seo_v_amount": "Renta mediana por {level}",
+  "seo_v_amount_in": "Renta mediana en {year} por {level}",
+  "seo_v_change": "Cambio en la renta desde {from} por {level}",
+  "seo_v_change_to": "Cambio en la renta de {from} a {year} por {level}",
+  "seo_v_desc_amount": "La renta en cada {level} de Nueva York, según estimaciones del Censo con sus márgenes de error. Abre el enlace para explorar el mapa.",
+  "seo_v_desc_amount_where": "La renta en cada {level} de Nueva York, con foco en {where}, según estimaciones del Censo con sus márgenes de error. Abre el enlace para explorar el mapa.",
+  "seo_v_desc_change": "Cómo cambió la renta, ajustada por inflación, en cada {level} de Nueva York, según estimaciones del Censo con sus márgenes de error. Abre el enlace para explorar el mapa.",
+  "seo_v_desc_change_where": "Cómo cambió la renta, ajustada por inflación, en cada {level} de Nueva York, con foco en {where}, según estimaciones del Censo con sus márgenes de error. Abre el enlace para explorar el mapa.",
+  "seo_v_level_bg": "grupo de manzanas",
+  "seo_v_level_borough": "condado",
+  "seo_v_level_nta": "barrio",
+  "seo_v_level_subboro": "distrito comunitario",
+  "seo_v_level_tract": "sector censal",
+  "seo_v_level_zip": "código postal",
+  "seo_v_where": "{what} en {where}",
+  "seo_v_with_q": "{base}. {rest}",
+  "seo_v_zip": "el código postal {id}",
   "side_all": "Todos",
   "side_and": "{a} y {b}",
   "side_asp_am": "{t} AM",
@@ -8778,6 +8933,7 @@
   ],
   "side_owner_worst_tag": "Peor historial · ",
   "side_park_ask": "¿Puedo dejar mi carro aquí?",
+  "side_park_at": "{day}, {time}",
   "side_park_between": "{from} a {to}",
   "side_park_cleaning_until": "Limpieza ahora, hasta {time}",
   "side_park_curbs_and": "{a} y el {b}",
@@ -8807,6 +8963,8 @@
   "side_park_fine": "Según los registros de letreros de limpieza de la ciudad y el calendario de feriados de DOT. No incluye emergencias por nieve: {#a}consulta a DOT{/a}. Siempre manda el letrero del poste.",
   "side_park_fine_asof": "Según los registros de letreros de limpieza de la ciudad ({date}) y el calendario de feriados de DOT. No incluye emergencias por nieve: {#a}consulta a DOT{/a}. Siempre manda el letrero del poste.",
   "side_park_geo_denied": "No se compartió tu ubicación. Escribe la dirección o la esquina en el buscador.",
+  "side_park_h_now": "Ahora",
+  "side_park_h_tonight": "Esta noche, {time}",
   "side_park_hol_unknown": " (aún no se saben los feriados)",
   "side_park_hours": [
     {
@@ -8847,6 +9005,10 @@
   "side_park_key_tap": "Estacionamiento: toca una acera",
   "side_park_key_title": "Limpieza de calles · ¿puedo estacionar aquí?",
   "side_park_label": "Limpieza de calles",
+  "side_park_later_bad": "No hasta {when}: hay limpieza {at}.",
+  "side_park_later_now": "ahora",
+  "side_park_later_ok": "Puedes quedarte más allá de {when}.",
+  "side_park_later_soon": "Puedes hasta {when}, pero la limpieza empieza poco después.",
   "side_park_lede": "Limpieza de calles por acera, ahora mismo. Toca tu lado de la calle.",
   "side_park_many_boros": "{place} está en más de un distrito. ¿Cuál?",
   "side_park_minutes": "{n} minutos",
@@ -8885,13 +9047,20 @@
   "side_park_tap_side": "Toca el lado de la calle donde está tu carro.",
   "side_park_thats_in": "Será en {left}.",
   "side_park_thats_in_skip": "Será en {left}. La limpieza se suspende por {holidays}.",
+  "side_park_tone_after": "Limpieza hasta {h} horas después",
+  "side_park_tone_after_short": "{h} h después",
+  "side_park_tone_before": "Limpieza antes: muévelo primero",
+  "side_park_tone_before_short": "Antes",
   "side_park_tone_move": "Limpieza ahora: mueve el carro",
   "side_park_tone_move_short": "Muévelo ya",
   "side_park_tone_ok": "Sin limpieza en {h}+ horas",
   "side_park_tone_ok_short": "Libre {h}+ h",
+  "side_park_tone_past": "Bien hasta después",
+  "side_park_tone_past_short": "Bien",
   "side_park_tone_soon": "Limpieza en menos de {h} horas",
   "side_park_tone_soon_short": "En menos de {h} h",
   "side_park_use_location": "Usar mi ubicación",
+  "side_park_when": "Si estaciono ahora, hasta",
   "side_park_where": "{side} de {street}",
   "side_park_which_part": "¿Qué parte de {place}? Agrega la calle que cruza, como \"{place} & E 17th St\", o un número de casa.",
   "side_park_zoom_in": "Acerca el mapa a una calle, o usa tu ubicación en la esquina del mapa.",
