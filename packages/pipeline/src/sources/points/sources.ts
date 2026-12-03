@@ -182,6 +182,9 @@ export const TIER1_SOURCES: PointSource[] = [
     date: { col: "created_date", kind: "date" },
     loc: { kind: "latlon", lat: "round(latitude * 2000, 0) / 2000", lon: "round(longitude * 2000, 0) / 2000" },
     cat: "complaint_type", topK: 15, from: 2010, grain: "year",
+    // Abandoned vehicles ranked in the top 15 from 2020 on but fall out once 2010 to 2019 count:
+    // kept, so its cubes and the links and answers that name it keep working.
+    keep: ["abandoned vehicle"],
     // Time to close: closed requests and their summed whole days open (negative spans count as 0),
     // so average days to close = days_open / closed for any place, year and type.
     measures: { requests: "count", closed: "count:closed_date", days_open: "sum:case(closed_date >= created_date, date_diff_d(closed_date, created_date), true, 0)" },
