@@ -1,6 +1,7 @@
 // Map overlays: things drawn over whatever measure the map shows (subway lines, live traffic cameras,
 // street-cleaning curbs, free help with public restrooms among it). Any number can be on at once; turning one on or off leaves the others alone.
 import type { LayerId, ViewSearch } from "@bludhaven/schema";
+import { m } from "../paraglide/messages.js";
 
 /** The overlays, in the order their buttons and keys appear. */
 export const MAP_OVERLAYS = ["subwaymap", "trafficcams", "asp", "help"] as const;
@@ -35,12 +36,12 @@ export function withOverlay(search: Pick<ViewSearch, "layers">, id: MapOverlay):
     : { layers };
 }
 
-const STREET_NAME: Partial<Record<LayerId, string>> = {
-  subwaymap: "subway lines and next trains",
-  trafficcams: "live traffic cameras",
-  asp: "street cleaning",
-  help: "free help",
-  [LEGACY_RESTROOMS]: "public restrooms",
+const STREET_NAME: Partial<Record<LayerId, () => string>> = {
+  subwaymap: m.app_street_subway,
+  trafficcams: m.app_street_cams,
+  asp: m.app_street_asp,
+  help: m.app_street_help,
+  [LEGACY_RESTROOMS]: m.app_street_restrooms,
 };
 
 /**
@@ -52,6 +53,6 @@ export function streetAlone(layers: readonly LayerId[]): string | undefined {
   if (layers.some((l) => l !== "boro" && !isOverlay(l))) return undefined;
   // The subway names the map only when it's the only overlay: with cameras on, the cameras lead.
   const others = layers.filter((l) => l !== "boro" && l !== "subwaymap");
-  const names = (others.length ? others : layers).flatMap((l) => STREET_NAME[l] ?? []);
+  const names = (others.length ? others : layers).flatMap((l) => STREET_NAME[l]?.() ?? []);
   return names.length ? names.join(" + ") : undefined;
 }

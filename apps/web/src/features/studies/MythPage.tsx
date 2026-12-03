@@ -9,25 +9,30 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { Share } from "../findings/Share";
 import type { MythStudy, Verdict } from "./myth.server";
 import { s, Top } from "./ui";
-import { localHref } from "../../lib/i18n";
+import { intlLocale, localHref } from "../../lib/i18n";
+import { m } from "../../paraglide/messages.js";
 
-const VERDICT: Record<Verdict, string> = {
-  myth: "Myth",
-  "mostly myth": "Mostly myth",
-  "partly true": "Partly true",
-  true: "True",
+const VERDICT: Record<Verdict, () => string> = {
+  myth: m.side_myth_v_myth,
+  "mostly myth": m.side_myth_v_mostly,
+  "partly true": m.side_myth_v_partly,
+  true: m.side_myth_v_true,
 };
 
-const fmt = (v: number, unit: string) => (unit === "%" ? `${v.toFixed(v < 1 ? 1 : 0)}%` : v.toFixed(2));
+const fmt = (v: number, unit: string) => {
+  const d = unit === "%" ? (v < 1 ? 1 : 0) : 2;
+  const n = new Intl.NumberFormat(intlLocale(), { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
+  return unit === "%" ? `${n}%` : n;
+};
 
 export function MythPage({ st }: { st: MythStudy }) {
   return (
     <div {...stylex.props(s.page)}>
-      <Top crumb={st.crumb ?? "Myth check"} />
+      <Top crumb={st.crumb ?? m.side_myth_crumb()} />
       <main {...stylex.props(s.wide)}>
         {st.approved ? null : (
           <p role="note" {...stylex.props(s.draft)}>
-            Draft for review. Not listed or indexed until it is approved.
+            {m.side_study_draft()}
           </p>
         )}
         <section {...stylex.props(s.hero)}>
@@ -50,16 +55,16 @@ export function MythPage({ st }: { st: MythStudy }) {
         <section {...stylex.props(s.split)} aria-labelledby="claims">
           <div {...stylex.props(s.side)}>
             <h2 id="claims" {...stylex.props(s.label)}>
-              What people say
+              {m.side_myth_say()}
             </h2>
-            <p {...stylex.props(s.body)}>Each claim against the public record.</p>
+            <p {...stylex.props(s.body)}>{m.side_myth_say_sub()}</p>
           </div>
           <ol {...stylex.props(s.main8, s.list)}>
             {st.claims.map((c) => (
               <li key={c.claim} {...stylex.props(x.claim)}>
                 <div {...stylex.props(x.claimHead)}>
                   <h3 {...stylex.props(s.big)}>“{c.claim}”</h3>
-                  <span {...stylex.props(x.verdict, x[tone(c.verdict)])}>{VERDICT[c.verdict]}</span>
+                  <span {...stylex.props(x.verdict, x[tone(c.verdict)])}>{VERDICT[c.verdict]()}</span>
                 </div>
                 <p {...stylex.props(s.body)}>{c.answer}</p>
                 <p {...stylex.props(s.small3)}>{c.evidence}</p>
@@ -80,8 +85,8 @@ export function MythPage({ st }: { st: MythStudy }) {
           </div>
           <ol {...stylex.props(s.main8, s.list)}>
             <li aria-hidden="true" {...stylex.props(x.measure, x.head)}>
-              <span>{st.measures.rowHead ?? "Measure"}</span>
-              {(st.measures.cols ?? ["Here", "Typical", "Rank"]).map((c) => (
+              <span>{st.measures.rowHead ?? m.side_myth_measure()}</span>
+              {(st.measures.cols ?? [m.side_myth_here(), m.side_myth_typical(), m.side_myth_rank()]).map((c) => (
                 <span key={c} {...stylex.props(s.num)}>
                   {c}
                 </span>
@@ -95,7 +100,7 @@ export function MythPage({ st }: { st: MythStudy }) {
                 </span>
                 <span {...stylex.props(s.num, s.strong)}>{fmt(r.place, r.unit)}</span>
                 <span {...stylex.props(s.num, s.dim)}>{fmt(r.typical, r.unit)}</span>
-                <span {...stylex.props(s.num, s.dim)}>{r.extra ?? (r.rank && r.of ? `${r.rank} of ${r.of}` : "—")}</span>
+                <span {...stylex.props(s.num, s.dim)}>{r.extra ?? (r.rank && r.of ? m.side_myth_rank_of({ rank: r.rank, of: r.of }) : "—")}</span>
               </li>
             ))}
           </ol>
@@ -115,7 +120,7 @@ export function MythPage({ st }: { st: MythStudy }) {
                 </div>
                 <p {...stylex.props(s.body)}>{b.means}</p>
                 <p {...stylex.props(s.small2)}>
-                  <span {...stylex.props(s.strong)}>What to do. </span>
+                  <span {...stylex.props(s.strong)}>{m.side_myth_todo()} </span>
                   {b.todo}
                 </p>
                 {b.see ? (
@@ -146,34 +151,34 @@ export function MythPage({ st }: { st: MythStudy }) {
 
         <section {...stylex.props(s.cols)}>
           <div {...stylex.props(s.col)}>
-            <h2 {...stylex.props(s.label)}>How sure</h2>
+            <h2 {...stylex.props(s.label)}>{m.side_study_sure()}</h2>
             <p {...stylex.props(s.body)}>{st.sure}</p>
           </div>
           <div {...stylex.props(s.col)}>
-            <h2 {...stylex.props(s.label)}>What this does not show</h2>
+            <h2 {...stylex.props(s.label)}>{m.side_study_not_shown()}</h2>
             <p {...stylex.props(s.body)}>{st.notShown}</p>
           </div>
           <div {...stylex.props(s.col)}>
-            <h2 {...stylex.props(s.label)}>Next</h2>
+            <h2 {...stylex.props(s.label)}>{m.side_study_next()}</h2>
             {st.lookup ? (
               <a href={localHref(st.lookup.href)} {...stylex.props(s.primary)}>
                 {st.lookup.label}
               </a>
             ) : null}
             <a href="#method" {...stylex.props(s.primary)}>
-              Read the method
+              {m.side_study_read_method()}
             </a>
             <Share title={st.title} text={st.lede} />
           </div>
         </section>
         <section id="method" {...stylex.props(s.split)}>
           <div {...stylex.props(s.side)}>
-            <h2 {...stylex.props(s.label)}>Method</h2>
+            <h2 {...stylex.props(s.label)}>{m.side_study_method()}</h2>
           </div>
           <div {...stylex.props(s.main8, s.stack)}>
-            {st.method.map((m) => (
-              <p key={m.slice(0, 24)} {...stylex.props(s.body)}>
-                {m}
+            {st.method.map((p) => (
+              <p key={p.slice(0, 24)} {...stylex.props(s.body)}>
+                {p}
               </p>
             ))}
             {st.sources.map((d) => (

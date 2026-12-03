@@ -15,8 +15,8 @@ import { pubJson } from "../../lib/pub";
 import { sales } from "../dossier/card";
 import { monthLong, prettyOwner } from "../dossier/format";
 import { Answer, s } from "./Answer";
-import { localHref } from "../../lib/i18n";
 import { m as msg } from "../../paraglide/messages.js";
+import { openPage } from "../../lib/instantLinks";
 
 export type LotFactKind = "owner" | "sale";
 const BORO = ["", "Manhattan", "Bronx", "Brooklyn", "Queens", "Staten Island"];
@@ -81,7 +81,7 @@ export function LotFact({
         }
         note={msg.pl_fact_owner_note()}
         next={[
-          { label: msg.pl_fact_owner_page(), go: () => window.location.assign(localHref(page)) },
+          { label: msg.pl_fact_owner_page(), go: () => openPage(page) },
           ...(ask && d?.network
             ? [
                 {
@@ -132,7 +132,7 @@ export function LotFact({
             : undefined
       }
       note={msg.pl_fact_sale_note()}
-      next={[{ label: msg.pl_fact_sale_page(), go: () => window.location.assign(localHref(page)) }]}
+      next={[{ label: msg.pl_fact_sale_page(), go: () => openPage(page) }]}
     >
       {sold.length ? (
         <ol {...stylex.props(s.rows)} aria-label={msg.pl_fact_sales_aria()}>

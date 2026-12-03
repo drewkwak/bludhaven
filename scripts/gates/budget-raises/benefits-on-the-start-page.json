@@ -1,0 +1,4 @@
+{
+  "reason": "The start page's Benefits door (a link, its four strings and styles) and the search rule that sends 'what benefits do I qualify for' to /benefits (lib/benefits/asked.ts, about 0.6 KB gzip of patterns). CI measured / at 360.9 total against 360.3; the checkup itself stays in the /benefits route chunk.",
+  "routes": { "/": { "js": 1, "total": 1 } }
+}

@@ -4,7 +4,8 @@
 import { placeList } from "../../lib/placeNames";
 import * as stylex from "@stylexjs/stylex";
 import { helpOn, streetAlone, withOverlay } from "../../lib/overlays";
-import { HELP_KINDS, HELP_LABEL, type HelpKind } from "@bludhaven/schema/help";
+import { HELP_KINDS, type HelpKind } from "@bludhaven/schema/help";
+import { helpKind } from "../../lib/helpWords";
 import { setHelpKinds } from "../help/kinds";
 
 /** Words that name each kind of free help in the Measure menu's search. */
@@ -113,7 +114,7 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
         run: () => { setHelpKinds(HELP_KINDS.map((_, i) => i)); go(on ? {} : withOverlay(search, "help")); } });
       if (f) HELP_KINDS.forEach((kind, i) => {
         if (!HELP_WORDS[kind].some((w) => hit(w) || w.includes(f.toLowerCase()))) return;
-        items.push({ key: `help:${kind}`, label: m.app_lens_help_kind({ kind: HELP_LABEL[kind].toLowerCase() }), sub: HELP_SUB[kind](), on, overlay: true,
+        items.push({ key: `help:${kind}`, label: m.app_lens_help_kind({ kind: helpKind(kind).toLowerCase() }), sub: HELP_SUB[kind](), on, overlay: true,
           run: () => { setHelpKinds([i]); go(on ? {} : withOverlay(search, "help")); } });
       });
       if (items.length) out.push({ title: m.app_biz_places(), items });
@@ -234,7 +235,7 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
   // (QA-137, QA-302). Zoomed in to a few blocks, the map view is the place.
   const street = !primary && !search.steps.length ? streetAlone(search.layers) : undefined;
   const several = street ? undefined : measuresOf(search.query);
-  const liveCams = street === "live traffic cameras";
+  const liveCams = street === m.app_street_cams();
   const measureLabel = street ?? (several
     ? // A count, not names: the measures' own names live in the panel (the presets aren't in the first
       // view), and a dataset's generic name ("bedbug reports") would disagree with them (QA-99).
@@ -417,7 +418,7 @@ const s = stylex.create({
   // screen the button is itself a thumb tall instead, the padding taken back by negative margins so
   // the row keeps its height.
   v: { borderWidth: 0, backgroundColor: "transparent", padding: 0,
-    paddingBlock: { default: 0, [media.noHover]: `calc((${layout.touch} - 1lh) / 2)` }, marginBlock: { default: 0, [media.noHover]: `calc((1lh - ${layout.touch}) / 2)` }, color: color.fg, fontSize: t.sm, maxWidth: "22ch", minWidth: "6ch", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+    paddingBlock: { default: 0, [media.noHover]: `calc((${layout.touch} - 1lh) / 2)` }, marginBlock: { default: 0, [media.noHover]: `calc((1lh - ${layout.touch}) / 2)` }, color: color.fg, fontSize: t.sm, maxWidth: "30ch", minWidth: "6ch", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   vMenu: { cursor: "pointer", "::after": { content: '" ▾"', color: color.fg3 } },
   vOpen: { color: color.ice },

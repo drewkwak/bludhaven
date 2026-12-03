@@ -32,3 +32,9 @@ test("Try suggestions are written back in Spanish", () => {
   expect(inLanguage("noise complaints in Astoria", "es")).toBe("quejas de ruido en Astoria");
   expect(inLanguage("noise complaints in Astoria", "en")).toBe("noise complaints in Astoria");
 });
+
+test("a follow-up's clauses stay apart, so the next turn replaces the last one", async () => {
+  expect(await readerWords("ratas en Bushwick, en 2019", "es")).toBe("rats in bushwick, in 2019");
+  // Read again, as a follow-up fired as a search is, it is unchanged.
+  expect(await readerWords("rats in bushwick, in 2019", "es")).toBe("rats in bushwick, in 2019");
+});

@@ -5,8 +5,8 @@
 /** Words after "311" that make it the service: "311 requests", "311 complaints", "311's data". */
 const AFTER =
   "(?:'s\\b|\\s+(?:[a-z-]+\\s+){0,3}(?:requests?|complaints?|calls?|reports?|records?|data|line|kinds?|types?|categor\\w*|cases?|tickets?|response|map|only|totals?)\\b)";
-/** Words before a bare "311" that make it the service: "to 311", "via 311", "All 311". */
-const BEFORE = "(?:\\b(?:to|via|from|on|in|by|through|with|call|called|all|city|nyc|the)\\s+)";
+/** Words before a bare "311" that make it the service: "to 311", "via 311", "All 311", Spanish "al 311". */
+const BEFORE = "(?:\\b(?:to|via|from|on|in|by|through|with|call|called|all|city|nyc|the|al|del|el)\\s+)";
 /** A street after the number: "to 311 Broadway", "in 311 W 42nd St". */
 const STREET =
   "\\s+(?:\\d|broadway\\b|(?:[ewns]\\.?\\s+)?\\S+\\s+(?:st|street|ave|avenue|blvd|boulevard|rd|road|pl|place|pkwy|parkway|dr|drive|ln|lane|ct|court|ter|terrace|way)\\b)";

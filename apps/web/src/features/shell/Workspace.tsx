@@ -2,6 +2,7 @@
 // the map stage in the middle with its instrument strip, legend and lanes under it, the dossier
 // right. Panels sit flush, divided by hairlines; nothing floats. Below 900 px the dossier becomes
 // a bottom sheet. Layout is chosen by CSS media queries only, so nothing shifts at hydration.
+import { useAskFlags } from "../ask/useAskFlags";
 import { BackButton } from "./BackButton";
 import { PickSlot } from "./pickSlot";
 import { placeList } from "../../lib/placeNames";
@@ -13,7 +14,7 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { TextButton } from "@bludhaven/ui";
-import { fillHeadline, MAX_SEL, NO_VALUE, parseSearch, parseSel, queryOf, restoreSearch, serializeQuery, serializeSearch, whereStep, type AskVia, type ViewSearch } from "@bludhaven/schema";
+import { fillHeadline, MAX_SEL, NO_VALUE, parseSearch, parseSel, queryOf, restoreSearch, serializeQuery, serializeSearch, whereStep, type AskVia, type Query, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, loadPlaces, prefetchNeighbors, useAsync, type Places } from "../../lib/data";
 import { eventFrame, frameFits } from "../../lib/eventFrame";
@@ -49,6 +50,7 @@ import { Spark } from "../place/Spark";
 import type { StackView } from "../place/stackLayer";
 import { PresentBar } from "../casefile/Present";
 import { askQuestion, slotValues } from "../../lib/ask";
+import type { BuiltIn } from "../../lib/askFits";
 import { track, trackQuestion } from "../analytics/lazy";
 import { ChallengeError, loadPool, type PoolStatus } from "../../lib/pool";
 import { CENSUS_RE, mixLine, PEOPLE_RE, raceRankAnswer, ranksByRace } from "../../lib/people";
@@ -86,8 +88,11 @@ import { goalsFor } from "../guide/goals";
 import { readHandoff, VIA, type Here } from "../../lib/handoff";
 import { aboutPage } from "../../lib/aboutPage";
 import { getLocale, intlLocale, localHref } from "../../lib/i18n";
+import { latestRefresh, refreshDay } from "../../lib/freshness";
 import { readerWords } from "../../lib/lang";
 import { m } from "../../paraglide/messages.js";
+import { Searching } from "./Searching";
+import { usePending } from "../../lib/pending";
 const NetLots = lazy(() => import("../owners/NetLots").then((m) => ({ default: m.NetLots })));
 
 /** A finding's last 24 months under its sentence, so the panel shows the jump it claims (QA-66). */
@@ -142,6 +147,21 @@ function readTrail(q: string | undefined): Asked[] {
   }
 }
 
+/**
+ * The level an area id belongs to, read from its shape: a neighborhood code (BK0401), an 11-digit
+ * tract or a 5-digit ZIP. The map can draw one level's shapes while a dataset is read at another,
+ * so the clicked id decides its own kind; a mismatched pair would name a place that doesn't exist.
+ */
+export function idLevel(id: string, drawn: string): string {
+  if (/^[A-Z]{2}\d{4}$/.test(id)) return "nta";
+  if (/^\d{11}$/.test(id)) return "tract";
+  if (/^\d{5}$/.test(id)) return "zip";
+  return drawn;
+}
+
+/** How long a handed-over question keeps "Searching…" up while Ask works, at most. */
+const HANDED_WAIT_MS = 6000;
+
 export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot; search: ViewSearch; nav: Nav; handoff?: boolean }) {
   // A question asked from the guide opens as the answer on its own (simple, ADR 0029). Moving the
   // quiet map behind the guide is not a question, and "Explore the data" says which it wants.
@@ -151,8 +171,13 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   // A question handed over from another page (lib/handoff) answers in place of the hand-off entry,
   // so Back returns to the page it was typed on, not to an empty home page in between.
   const handing = useRef(false);
+  // A search sent from the box, from Enter until its answer is on screen (lib/pending): the box shows
+  // its working line at once, and "Searching…" covers the page while the search decides or Ask reads.
+  const sent = usePending();
   const navUrl = useCallback<Nav>((patch, opts) => {
     const step = Object.keys(patch).some((k) => k !== "z" && k !== "pitch" && k !== "bearing");
+    // A view on its way is the answer to the search sent: the cover goes.
+    if (step) sent.end();
     const o = handing.current && step && opts?.push ? { ...opts, push: false } : opts;
     if (step) handing.current = false;
     navProp(fromGuide(patch) ? { ...patch, simple: true } : patch, o);
@@ -162,6 +187,12 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   // question (askFor): when the URL's question is another, the card goes, and a request still
   // running for it is aborted, so a late answer never lands on a newer question.
   const [ask, setAsk] = useState<AskState | null>(null);
+  // Ask has an answer, a check or an error on screen, or let the question go: the search sent is done.
+  const asked = useRef(false);
+  useEffect(() => {
+    if (ask?.status === "asking") asked.current = true;
+    else if (ask || asked.current) { asked.current = false; sent.end(); }
+  }, [ask?.status]);
   // What a panel answer draws (lib/answerPaint): set by the panel while it shows.
   const [paintRaw, setPaint] = useState<AnswerPaint | null>(null);
   // A list answer's records as numbered marks: which one is lit or picked, shared by the list and the map.
@@ -255,7 +286,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       if (!id) return add ? undefined : nav({ sel: [], ...(search.query?.op === "profile" ? { query: undefined } : {}) }, { push: true });
       // Shift-click: add the area to a comparison (up to four), or take it out again.
       if (add && !id.startsWith("nycha:")) {
-        const key = `${shownLevel.current ?? r?.info.level ?? "tract"}:${id}`;
+        const key = `${idLevel(id, shownLevel.current ?? r?.info.level ?? "tract")}:${id}`;
         const same = search.sel.filter((x) => x.split(":")[0] === key.split(":")[0]);
         return nav({ sel: same.includes(key) ? same.filter((x) => x !== key) : [...same, key].slice(-4) }, { push: true });
       }
@@ -263,7 +294,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       // A searched tract is a new question: the view starts over at the tract level.
       if (question) nav({ ...question, level: "tract", sel: [`tract:${id}`] }, { push: true, fresh: true });
       else {
-        const lv = shownLevel.current ?? r?.info.level ?? "tract";
+        const lv = idLevel(id, shownLevel.current ?? r?.info.level ?? "tract");
         // An open profile follows the selection: "this tract" is whichever tract is picked. Any other
         // panel answered a question about other places, so a click on the map moves the subject to
         // the clicked place and the panel goes with it, rather than describing something else.
@@ -575,6 +606,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   const [pool, setPool] = useState<PoolStatus | undefined>(undefined);
   // The home view (/compare) ships separately; building questions route there once it exists.
   const routes = useRouter().routesByPath as unknown as Record<string, unknown>;
+  const askFlags = useAskFlags();
   // An address lands on its building: the building page when building records are published and the
   // address has a tax lot; otherwise an address card over the tract it sits in, never a bare tract.
   const landAddress = (p: { id: string; name: string; center: [number, number]; bin?: string; bbl?: string }, q?: string) => {
@@ -623,10 +655,14 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   // The model path: the Ask Worker decides, compiles and streams its steps.
   // The view goes with a follow-up, and with "my neighborhood" or "here" when a place is selected,
   // so the model reads which place is meant.
+  // The built-in answers last offered to Ask, kept for a retry after the person check.
+  const builtInsRef = useRef<{ q: string; list: BuiltIn[] } | undefined>(undefined);
   const runAskRef = useRef<((q: string, deep?: boolean, turnstile?: string, via?: AskVia) => void) | null>(null);
   // `kept`: a built-in answer already on screen for a follow-up; when the models can't add to it (the
   // daily limit, no plan, an error), that answer stays, with no card over it, so a follow-up never dead-ends.
-  const askModel = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed", from: ViewSearch = search, kept = false) => {
+  // `builtIns`: the built-in answers found for the question by its words. Ask picks the one that
+  // answers it (AskAnswer.fit), or answers itself when none does.
+  const askModel = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed", from: ViewSearch = search, kept = false, builtIns: BuiltIn[] = []) => {
     askCtl.current?.abort();
     if (deep && !turnstile) track("deep");
     const ctl = (askCtl.current = new AbortController());
@@ -636,9 +672,13 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     setAsk(kept ? null : { status: "asking", q, deep, steps: [] });
     const onStep = (text: string) => { if (!ctl.signal.aborted) setAsk((a) => (a?.status === "asking" && a.q === q ? { ...a, steps: [...a.steps, text] } : a)); };
     // The view the question was asked from goes with a follow-up or a "here", so the model reads which place is meant.
-    askQuestion(q, (from.q || (/\b(my|this|here|our|nearby|near me)\b/i.test(q) && (from.sel.length || from.focus))) && !deep ? serializeSearch(from) : {}, ctl.signal, deep, onStep, turnstile, turnstile ? "retry" : via)
+    askQuestion(q, (from.q || (/\b(my|this|here|our|nearby|near me)\b/i.test(q) && (from.sel.length || from.focus))) && !deep ? serializeSearch(from) : {}, ctl.signal, deep, onStep, turnstile, turnstile ? "retry" : via, builtIns.map((b) => b.words))
       .then((a) => {
         if (ctl.signal.aborted) return;
+        // A built-in answer Ask found to fit: shown as it is, with no model-written view. When Ask
+        // couldn't run (the daily limit, an outage), one the word check finds fits is shown instead.
+        const chosen = a.fit !== undefined ? builtIns[a.fit] : a.how.route === "fallback" && !a.refusal ? builtIns.find((b) => b.ok) : undefined;
+        if (chosen) { askFor.current = undefined; setAsk(null); chosen.show(); return; }
         void loadPool(ctl.signal).then((p) => { if (p) setPool(p); });
         // A built-in answer is on screen: the models may refine it (a year, an hour), never swap in
         // another subject. An answer whose measures differ from it ("critical violations" for a list
@@ -711,15 +751,17 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       })
       .catch((e: unknown) => {
         if (ctl.signal.aborted) return;
+        const fallback = builtIns.find((b) => b.ok);
+        if (fallback && !(e instanceof ChallengeError)) { askFor.current = undefined; setAsk(null); fallback.show(); return; }
         if (kept) { askFor.current = undefined; setAsk(null); }
         else if (e instanceof ChallengeError) setAsk({ status: "checking", q, deep, sitekey: e.sitekey });
         else setAsk({ status: "error", q, error: e instanceof Error ? e.message : m.app_ask_failed() });
       });
   }, [navUrl, search, places]);
-  const runAsk = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed") => {
+  const runAsk = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed", box?: BuiltIn, about = false) => {
     runAskRef.current = runAsk;
     askCtl.current?.abort();
-    if (turnstile) return askModel(q, deep, turnstile, via);
+    if (turnstile) return askModel(q, deep, turnstile, via, search, false, builtInsRef.current?.q === q ? builtInsRef.current.list : []);
     // A ranking of places by race: the built-in answer, with no model and no ranked view (lib/people).
     // A place named in it ("… in Astoria") is the one offered.
     if (ranksByRace(q)) {
@@ -750,14 +792,20 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     // (lib/askLocal, loaded on the first question). Anything else goes to the models.
     // A question about the page it was typed on reads that place as the one on screen.
     const lot = here?.ref.startsWith("bbl:") ? here.ref.slice(4) : undefined;
-    const ctx = here && aboutPage(q, here, places) ? { ...from, sel: [here.ref], focus: undefined } : from;
+    const ctx = here && (about || aboutPage(q, here, places)) ? { ...from, sel: [here.ref], focus: undefined } : from;
     const ctl = (askCtl.current = new AbortController());
     askFor.current = q;
     const onStep = (text: string) => { if (!ctl.signal.aborted) setAsk({ status: "asking", q, deep, steps: [text] }); };
     // The map's reading of a panel answer loads beside the answer (lib/queryView).
     const qv = import("../../lib/queryView");
-    void import("../../lib/askLocal")
-      .then(({ localRoute }) => localRoute(q, { search: ctx, boot, building: building?.bbl ?? (ctx !== from ? lot : undefined), buildingName: building?.bbl ? building.label : ctx !== from && lot ? here?.label : undefined, about: !building?.bbl && ctx !== from && !!lot, routes, signal: ctl.signal, onStep }))
+    // Where Ask's analysis recipes run, a question asking for a finding (a trend, a link between two
+    // things, what buildings with a problem are like) goes to them, not to a built-in map (ADR 0039).
+    // Where Ask picks among the built-in answers, the built-in answer is only offered, so it is
+    // always looked up.
+    const finding = askFlags.recipes && !askFlags.pick ? import("../../lib/questions").then((x) => x.findingAsked(q)).catch(() => false) : Promise.resolve(false);
+    void finding
+      .then((f) => (f ? undefined : import("../../lib/askLocal")))
+      .then((x) => x?.localRoute(q, { search: ctx, boot, building: building?.bbl ?? (ctx !== from ? lot : undefined), buildingName: building?.bbl ? building.label : ctx !== from && lot ? here?.label : undefined, about: !building?.bbl && ctx !== from && !!lot, routes, signal: ctl.signal, onStep }))
       .catch(() => undefined)
       .then(async (r) => {
         if (ctl.signal.aborted) return;
@@ -775,23 +823,50 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
           navUrl({ ...viewOfQuery(r.query, boot.root.datasets), query: r.query, q }, { push: false, fresh: true });
           return askModel(q, deep, turnstile, via, ctx, true);
         }
+        // Built-in answers found by the question's words are offered to Ask, which shows the one
+        // that answers it or answers itself. A request for the building or place meant ("which
+        // building?") is a question back, not an answer, so it shows at once.
+        const need = r?.kind === "query" && r.query.measures.some((x) => "dataset" in x && x.dataset === "ask");
+        if (askFlags.pick && !need) {
+          const [{ describeQuery, describeHref, offered, overTimeOf, queryOverTime }, { answerFits, timeAsked }, { parseQuestion }] = await Promise.all([import("../../lib/askFits"), import("../../lib/askFit"), import("../../lib/parse")]);
+          if (ctl.signal.aborted) return;
+          // "Which year …" found a ranking of places: offered as the same counts year by year instead.
+          const yearly = r?.kind === "query" && timeAsked(q) ? overTimeOf(r.query) : undefined;
+          const loc = yearly ? { kind: "query" as const, query: yearly } : r;
+          const read = places ? parseQuestion(q, places).patch.layers?.find((l) => l !== "boro" && l !== "rent") : undefined;
+          const name = (e: { kind: string; id: string }) => (e.kind === "nta" ? places?.nta[e.id]?.[0] : undefined);
+          const list: BuiltIn[] = offered(q, [
+            ...(loc && !(loc.kind === "href" && box?.words === describeHref(loc.href))
+              ? [{ words: loc.kind === "query" ? describeQuery(loc.query, name) : describeHref(loc.href), ok: loc.kind === "query" ? answerFits(q, loc.query, read) : !timeAsked(q), overTime: loc.kind === "query" && queryOverTime(loc.query), show: () => void showLocal(loc, askCtl.current?.signal) }]
+              : []),
+            ...(box ? [box] : []),
+          ]);
+          builtInsRef.current = { q, list };
+          // With none left that fits, Ask answers itself: the panel's answer isn't shown unchecked.
+          if (list.length || r) return askModel(q, deep, turnstile, via, ctx, false, list);
+        }
         if (!r) {
           if (await addressFallback(q, ctl.signal).catch(() => false)) return;
           if (ctl.signal.aborted) return;
           return askModel(q, deep, turnstile, via, ctx);
         }
-        // Answered here with no model: it still goes in the question log (ADR 0017).
-        trackQuestion("parse", q);
-        askFor.current = undefined;
-        setAsk(null);
-        // The map shows what the panel answers: its places selected, its one dataset drawn.
-        if (r.kind === "query") {
-          const { viewOfQuery } = await qv;
-          if (ctl.signal.aborted) return;
-          navUrl({ ...viewOfQuery(r.query, boot.root.datasets), query: r.query, q }, { push: false, fresh: true });
-        } else pageLoad(keepSimple ? withSimple(r.href) : r.href, handed0);
+        await showLocal(r);
       });
-  }, [navUrl, search, building, here, askModel, routes, addressFallback, boot, places]);
+    // Answered here with no model: it still goes in the question log (ADR 0017).
+    // `signal`: the request it answers. A built-in answer Ask picked is shown from Ask's own request,
+    // which replaced this one (askModel aborts the controller before it), so it is checked against that.
+    async function showLocal(r: { kind: "query"; query: Query } | { kind: "href"; href: string }, signal: AbortSignal = ctl.signal) {
+      trackQuestion("parse", q);
+      askFor.current = undefined;
+      setAsk(null);
+      // The map shows what the panel answers: its places selected, its one dataset drawn.
+      if (r.kind === "query") {
+        const { viewOfQuery } = await qv;
+        if (signal.aborted) return;
+        navUrl({ ...viewOfQuery(r.query, boot.root.datasets), query: r.query, q }, { push: false, fresh: true });
+      } else pageLoad(keepSimple ? withSimple(r.href) : r.href, handed0);
+    }
+  }, [navUrl, search, building, here, askModel, routes, addressFallback, boot, places, askFlags]);
   useEffect(() => {
     // The card belongs to one question. When the URL's question is another (a new search, Back,
     // Forward, a click that moves the subject), the card goes and anything still asking is
@@ -927,6 +1002,16 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     if (search.simple && search.q && !lotAnswer) setSheetFull(false);
   }, [search.simple, search.q]);
   const selIndex = useMemo(() => (sel && fr ? fr.ids.indexOf(sel.id) : -1), [sel?.id, fr]);
+  // A link naming a place at another level than the view's (a neighborhood on a tract view), or
+  // under the wrong kind (tract:BK0401): the view moves to the place's own level, as a click does,
+  // so the panel can read the place.
+  const one = search.sel.length === 1 && sel && (sel.kind === "tract" || sel.kind === "nta" || sel.kind === "zip") ? sel : undefined;
+  useEffect(() => {
+    if (!one || !r) return;
+    const kind = idLevel(one.id, one.kind) as "tract" | "nta" | "zip";
+    if (kind !== one.kind) nav({ sel: [`${kind}:${one.id}`], level: kind });
+    else if (kind !== search.level) nav({ level: kind });
+  }, [one?.kind, one?.id, search.level, !!r]);
 
   // The rail can be hidden for more map: its button, or the \ key anywhere but a text field.
   // The answer on its own (ADR 0029): no rail, no chips, no timeline; the answer first on a phone.
@@ -1034,6 +1119,22 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   const sharedAt = useRef(serial.z && !ownEntry() ? serial.z : undefined);
   // Panning it keeps the workspace; "New question" (a bare "/") goes back to the guide.
   if (!serial.z) sharedAt.current = undefined;
+  // A handed-over question that went to Ask keeps "Searching…" up until Ask has answered: on screen
+  // (a panel, a card, a note) or by opening a page. Lifting it as soon as the question was sent
+  // flashed the home page and the map before a building's answer opened its page again.
+  const askingHanded = useRef(false);
+  const ranHanded = useCallback(() => {
+    if (!askFor.current) return doneWaiting();
+    askingHanded.current = true;
+    // A written answer streams for a while: its card shows rather than "Searching…" all along.
+    setTimeout(doneWaiting, HANDED_WAIT_MS);
+  }, [doneWaiting]);
+  useEffect(() => {
+    if (!waiting || !askingHanded.current) return;
+    if (askFor.current && ask?.status !== "done" && ask?.status !== "error" && ask?.status !== "checking") return;
+    askingHanded.current = false;
+    doneWaiting();
+  }, [waiting, ask, search, doneWaiting]);
   const guide = !waiting && !ask && !sharedAt.current && Object.keys(serial).every((k) => k === "z" || k === "pitch" || k === "bearing");
   // A search handed over from a report opens the way a question from the guide does (ADR 0029),
   // as it did when the guide showed behind it; "Searching…" now covers the page instead.
@@ -1048,14 +1149,17 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
 
   return (
     <div {...stylex.props(s.app, shut ? s.appShut : null, s.norail, level0 ? s.onelane : null, simple ? s.simple : null, guide ? s.guided : null)}>
-      {waiting ? <div role="status" {...stylex.props(s.waiting)}>{handed ? m.app_searching_for({ q: handed }) : m.app_searching()}</div> : null}
-      {guide ? <Guide onExplore={() => nav({ explore: true, lens: "amount" }, { push: true })} datasets={Object.keys(boot.root.datasets).length} goals={goalsFor(boot.root.datasets)}
-        updated={boot.datasets.rent?.refreshed_at ? new Date(boot.datasets.rent.refreshed_at).toLocaleDateString(intlLocale(), { month: "short", day: "numeric", timeZone: "America/New_York" }) : undefined} /> : null}
+      {waiting || sent.cover ? (
+        <Searching q={sent.cover?.q ?? handed} leaving={!waiting && !!sent.cover?.leaving} held={!waiting}
+          step={(ask?.status === "asking" ? ask.steps.at(-1) : undefined) ?? sent.cover?.step ?? m.app_searching_read()} />
+      ) : null}
+      {guide ? <Guide onExplore={() => nav({ explore: true, lens: "amount" }, { push: true })} datasets={Object.keys(boot.root.datasets).length} goals={goalsFor(boot.root.datasets)} busy={sent.busy}
+        updated={((t) => (t ? refreshDay(t) : undefined))(latestRefresh(boot.root.datasets))} /> : null}
       <div {...stylex.props(guide ? s.gone : s.contents)}>
       {/* The first stop for a keyboard: past the command line and the map, straight to the numbers. */}
       <a href="#dossier" {...stylex.props(s.skip)}>{m.app_skip()}</a>
-      <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} simple={simple} onAsk={runAsk} asking={ask?.status === "asking"} ev={evFrame}
-        {...(here ? { here } : {})} {...(handed ? { run: handed, onRan: doneWaiting } : {})} {...(paint?.kind === "areas" ? { drawn: paint.title } : {})}
+      <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} simple={simple} pending={sent} onAsk={(q, deep, box, about) => { sent.toAsk(); runAsk(q, deep, undefined, "typed", box, about); }} asking={ask?.status === "asking"} ev={evFrame}
+        {...(here ? { here } : {})} {...(handed ? { run: handed, onRan: ranHanded } : {})} {...(paint?.kind === "areas" ? { drawn: paint.title } : {})}
         onPlace={(p: Place, question?: Partial<ViewSearch>) => {
           if (p.kind === "address") return landAddress(p, question?.q);
           if (p.kind === "tract") return select(p.id, "search", false, question ?? {});
@@ -1079,8 +1183,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       {legendOff ? null : <section {...stylex.props(s.lanes, !keyOpen && s.lanesFold, noLanes && s.lanesOne, restroomsOnly && s.lanesPhoneOff)} aria-label={m.app_legend_label()}>
         <Legend fold={!keyOpen} r={r} fr={fr} search={search} nav={nav} rent={rent} keys={several && stack ? [] : keys} eventFrame={several && stack ? undefined : evFrame}
           neutral={neutralView || camOnly || liveOnly || aspOnly || restroomsOnly || subwayOnly || !!(several && stack) || !!evPending} neutralText={several && stack ? { title: m.app_stack_title({ n: String(stack.measures.length) }), sub: m.app_stack_sub({ span: stack.span }) } : evPending ? { title: evPending, sub: m.app_loading_counts() } : camOnly ? CAM_TEXT() : aspOnly ? ASP_TEXT() : restroomsOnly ? RESTROOM_TEXT() : liveOnly ? LIVE_TEXT() : subwayOnly ? SUBWAY_TEXT() : netView ? NET_TEXT() : undefined} paint={several && stack ? undefined : paint} encoding={encoding} simple={simple}
-          stack={several && stack ? stack.measures : undefined} />
-        <button type="button" aria-expanded={keyOpen} onClick={() => setKeyOpen(!keyOpen)} {...stylex.props(s.keyBtn)}>{keyOpen ? m.app_key_less() : m.app_key_more()}</button>
+          stack={several && stack ? stack.measures : undefined}
+          corner={<button type="button" aria-expanded={keyOpen} onClick={() => setKeyOpen(!keyOpen)} {...stylex.props(s.keyBtn)}>{keyOpen ? m.app_key_less() : m.app_key_more()}</button>} />
         {noLanes ? null : <div {...stylex.props(s.lanesWrap, !keyOpen && s.lanesWrapFold)}><Lanes r={r} rent={rent} search={search} nav={nav} clock={evFrame && primaryDs ? { years: evFrame.fullYears.length ? evFrame.fullYears : evFrame.years, year: evFrame.year, label: (y) => (y === evFrame.year ? evFrame.period : String(y)) } : undefined} maxEvents={keys.length ? 1 : 3} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
           focus={focus && focusTrend && !sel ? { name: focus.name, trend: focusTrend, inside: inside! } : undefined}
           area={sel && (sel.kind === "nta" || sel.kind === "zip") && r.info.level === sel.kind ? { id: sel.id, kind: sel.kind, inside: selInside } : undefined} /></div>}
@@ -1305,7 +1409,9 @@ const s = stylex.create({
   lanesWrap: { display: { default: "contents", [media.phone]: "block" }, minWidth: 0, minHeight: 0 },
   lanesWrapFold: { display: { default: "contents", [media.phone]: "none" } },
   keyBtn: {
-    display: { default: "none", [media.phone]: "inline-flex" }, alignItems: "center", position: "absolute", top: 0, right: 0, zIndex: 1,
+    // Sits at the end of the legend's title line (Legend's corner), so a longer label wraps the title
+    // instead of covering it.
+    display: { default: "none", [media.phone]: "inline-flex" }, alignItems: "center", flexShrink: 0, marginBlock: "-12px", marginRight: "-12px",
     minHeight: layout.touch, paddingInline: "12px", borderWidth: 0, backgroundColor: "transparent", color: color.fg2, fontSize: t.sm, cursor: "pointer", whiteSpace: "nowrap",
     textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "-4px",
@@ -1328,7 +1434,6 @@ const s = stylex.create({
     transform: { default: "translateY(-200%)", ":focus-visible": "none" },
   },
   empty: { display: "grid", placeContent: "center", height: "100%", color: color.fg2 },
-  waiting: { position: "fixed", inset: 0, zIndex: 40, display: "grid", placeContent: "center", backgroundColor: color.void, color: color.fg2 },
   emptyH: { margin: 0, fontSize: "inherit", fontWeight: "inherit" },
 });
 

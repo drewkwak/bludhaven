@@ -1,6 +1,7 @@
 // Businesses of one DCWP license category as dots (ADR 0030: a list of places draws as dots, not as
 // shading): the kinds file the businesses set publishes, as pins for the map, and what the list
 // can't show. Pure, and loaded only with an answer about a category.
+import { m as msg } from "../paraglide/messages.js";
 import type { KindEntry, KindRow } from "@bludhaven/schema/businesses";
 
 /** What a clicked dot's card says. */
@@ -50,27 +51,22 @@ export const pinPoints = (rows: readonly { lon: number; lat: number; on: boolean
  * the city sell without a license (the Sheriff's and OCM's enforcement sweeps since 2023), so the
  * dots are the licensed ones only.
  */
-const GAPS: [RegExp, string][] = [
-  [
-    /tobacco|cigarette/,
-    "Licensed dealers only. Most smoke shops sell without a license and aren't shown.",
-  ],
-];
+const GAPS: [RegExp, () => string][] = [[/tobacco|cigarette/, () => msg.tpl_kind_gap_tobacco()]];
 
 export function pinView(label: string, rows: KindRow[]): PinView {
   const active = rows.filter((r) => r[5]).length;
   return {
     label,
-    where: "citywide",
+    where: msg.tpl_kind_citywide(),
     n: rows.length,
-    legend: [{ label: "License active", n: active, on: true }, { label: "License lapsed", n: rows.length - active, on: false }],
-    note: "Every DCWP-licensed business in this category.",
+    legend: [{ label: msg.tpl_kind_active(), n: active, on: true }, { label: msg.tpl_kind_lapsed(), n: rows.length - active, on: false }],
+    note: msg.tpl_kind_note(),
     points: pinPoints(rows.map((r) => ({ lon: r[3], lat: r[4], on: !!r[5] }))),
     card: (i) => {
       const r = rows[i];
-      return r ? { title: r[1], lines: r[2] ? [r[2]] : [], dot: { on: !!r[5], label: `${label} license ${r[5] ? "active" : "lapsed"}` }, link: { href: `/biz/${encodeURIComponent(r[0])}`, label: "Licenses, inspections and complaints" } } : undefined;
+      return r ? { title: r[1], lines: r[2] ? [r[2]] : [], dot: { on: !!r[5], label: msg.tpl_kind_dot({ label, on: r[5] ? "yes" : "no" }) }, link: { href: `/biz/${encodeURIComponent(r[0])}`, label: msg.tpl_kind_link() } } : undefined;
     },
-    gap: GAPS.find(([re]) => re.test(label.toLowerCase()))?.[1],
+    gap: GAPS.find(([re]) => re.test(label.toLowerCase()))?.[1](),
   };
 }
 

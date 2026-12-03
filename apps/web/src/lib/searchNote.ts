@@ -3,3 +3,5 @@
 export const NOTE_INLINE = "data-inline-notes";
 /** Sent with the note's text, or null once it is gone. */
 export const NOTE_EVENT = "bh-note";
+/** An example question put into the command line, to be sent from there (features/brief). */
+export const FILL_EVENT = "bh-fill";

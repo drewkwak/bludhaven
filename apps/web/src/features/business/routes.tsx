@@ -3,23 +3,24 @@ import { getRouteApi } from "@tanstack/react-router";
 import { Missing } from "../dossier/Page";
 import { BusinessPage } from "./BusinessPage";
 import type { BusinessResult } from "./types";
+import { m } from "../../paraglide/messages.js";
 
 const r = getRouteApi("/biz/$id");
 export function BusinessRoute() {
   const res = r.useLoaderData() as BusinessResult;
-  if (!res.ok) return <Missing title="This business could not be read" body={res.error} />;
+  if (!res.ok) return <Missing title={m.biz_unread()} body={res.error} />;
   if ("missing" in res.v) {
     if (res.v.missing === "data")
       return (
         <Missing
-          title="Business records are not built yet"
-          body="This server has no business files. Run bun pipeline sets:businesses, then reload."
+          title={m.biz_unbuilt()}
+          body={m.biz_unbuilt_body()}
         />
       );
     return (
       <Missing
-        title="No business with this id"
-        body="It may have closed for good or changed its records. Search for it by name with ⌘K."
+        title={m.biz_missing()}
+        body={m.biz_missing_body()}
       />
     );
   }

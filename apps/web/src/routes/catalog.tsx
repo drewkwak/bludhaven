@@ -5,12 +5,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
-import { LAYER_INFO } from "@bludhaven/catalog";
+import { geoCadence, LAYER_INFO } from "@bludhaven/catalog";
 import { getCatalog, PINNED } from "../lib/boot";
 import { BootError } from "../lib/BootError";
-import { freshText } from "../lib/freshness";
+import { freshText, licenceText } from "../lib/freshness";
 import { graph, seoHead, siteOf } from "../features/seo/head";
-import { intlLocale, localHref } from "../lib/i18n";
+import { getLocale, intlLocale, localHref } from "../lib/i18n";
 import { m } from "../paraglide/messages.js";
 
 export const Route = createFileRoute("/catalog")({
@@ -57,12 +57,14 @@ function Catalog() {
         </div>
         {ds.map((d) => {
           const years = d.years;
+          // The rows carry the publisher's English; another language takes the layer's own name and note.
+          const layer = getLocale() === "en" ? undefined : LAYER_INFO[d.dataset as keyof typeof LAYER_INFO];
           const href = d.dataset === "rent" ? "/" : LAYER_INFO[d.dataset as keyof typeof LAYER_INFO] ? `/?rail=1&layers=rent,${d.dataset},boro` : null;
           return (
             <section key={d.dataset} id={d.dataset} {...stylex.props(s.row)}>
               <div>
-                <h2 {...stylex.props(s.h2)}>{href ? <a href={localHref(href)} {...stylex.props(s.a)}>{d.name}</a> : d.name}</h2>
-                <div {...stylex.props(s.sub)}>{d.geography} · {d.cadence}</div>
+                <h2 {...stylex.props(s.h2)}>{href ? <a href={localHref(href)} {...stylex.props(s.a)}>{layer?.name ?? d.name}</a> : (layer?.name ?? d.name)}</h2>
+                <div {...stylex.props(s.sub)}>{layer?.sub || geoCadence(d.geography ?? "", d.cadence ?? "")}</div>
               </div>
               <div {...stylex.props(s.bar)} role="img" aria-label={m.app_catalog_years({ years: years.join(", ") })}>
                 {years.map((y) => (
@@ -71,7 +73,7 @@ function Catalog() {
               </div>
               <div {...stylex.props(s.src)}>
                 {d.sourceUrl ? <a href={localHref(d.sourceUrl)} target="_blank" rel="noreferrer" {...stylex.props(s.srcA)}>{d.source}</a> : <span>{d.source}</span>}
-                <div {...stylex.props(s.sub)}>{d.licence} · {freshText(d.refreshed_at, d.source_at).text}</div>
+                <div {...stylex.props(s.sub)}>{d.licence ? `${licenceText(d.licence)} · ` : ""}{freshText(d.refreshed_at, d.source_at).text}</div>
               </div>
             </section>
           );

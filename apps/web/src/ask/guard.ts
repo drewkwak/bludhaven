@@ -5,7 +5,7 @@
 // question talked into misbehaving from putting links, markup, its own name or its instructions on
 // screen, where they would read as the site's own words.
 
-import { parseSearch, serializeSearch, type Problem } from "@bludhaven/schema";
+import { ASK_FIT_CHARS, parseSearch, serializeSearch, type Problem } from "@bludhaven/schema";
 
 const problem = (status: number, title: string) =>
   Response.json({ type: "about:blank", title, status } satisfies Problem, {
@@ -68,6 +68,24 @@ export function cleanFollowup(t: unknown): string | undefined {
  * punctuation only, short, and empty when they fail the gate, so a step reads "searching the
  * catalog" rather than repeating an injected sentence.
  */
+/**
+ * A built-in answer's description sent by the page (AskRequest.fits): plain words, digits and light
+ * punctuation only, at most ASK_FIT_CHARS. It is only ever an option to choose among, never read as
+ * instructions, but it is cleaned like any other text that reaches a model.
+ */
+export function cleanFit(t: unknown): string {
+  if (typeof t !== "string") return "";
+  const s = t
+    .normalize("NFKC")
+    .replace(HIDDEN, "")
+    .replace(/[^\p{L}\p{N} '’&,.:()/-]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, ASK_FIT_CHARS)
+    .trim();
+  return s && !proseProblem(s) ? s : "";
+}
+
 export function cleanWords(t: string, max = 40): string {
   const s = t
     .normalize("NFKC")

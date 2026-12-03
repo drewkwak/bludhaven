@@ -67,8 +67,9 @@ describe("block views", () => {
     expect(lastFullYear(["2021", "2025"])).toBe(2025);
   });
   test("the readout's words", () => {
-    expect(moved(200, 316)).toBe("rose 58%");
-    expect(moved(100, 88)).toBe("fell 12%");
+    expect(moved("No-heat complaints", 200, 316, 4)).toBe("No-heat complaints rose 58% in 4 years");
+    expect(moved("Noise complaints", 100, 88, 4)).toBe("Noise complaints fell 12% in 4 years");
+    expect(moved("311 requests", 100, 100, 1)).toBe("311 requests held steady in 1 year");
     expect(leaders([20, 90, 0, 5, 1])).toBe(
       "Cars and parking top 90 blocks, noise 20, building repairs 5 and street and water 1.",
     );

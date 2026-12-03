@@ -1,5 +1,6 @@
 // Named sets (NYCHA developments) and the relations follow-up questions use. Thresholds are stated
 // once here and repeated in the dossier's method note.
+import { m as msg } from "../paraglide/messages.js";
 import type { DatasetManifest, Relation, SetId, Step, WhereCmp } from "@bludhaven/schema";
 import { pubJson } from "./pub";
 
@@ -45,13 +46,12 @@ export const CMP_WORDS: Record<WhereCmp, string> = { top: "most", bottom: "fewes
 export function whereLabel(s: Extract<Step, { kind: "where" }>, name: string): string {
   if (s.dataset === "rent") {
     const ch = s.x !== "amount";
-    return s.cmp === "top" ? (ch ? "where rent rose the most" : "with the highest rent")
-      : s.cmp === "bottom" ? (ch ? "where rent rose the least" : "with the lowest rent")
-        : `compared with ${ch ? "rent change" : "rent"}`;
+    const k = s.cmp === "top" || s.cmp === "bottom" ? s.cmp : "vs";
+    return msg.tpl_where_rent({ k: `${k}_${ch ? "ch" : "amt"}` });
   }
   // The category ("tobacco-retail-dealer") is part of what picks the areas, so it is named too.
   const n = `${name.toLowerCase()}${s.x ? ` (${s.x.replace(/-/g, " ")})` : ""}`;
-  return s.cmp === "top" ? `with the most ${n}` : s.cmp === "bottom" ? `with the fewest ${n}` : s.cmp === "any" ? `with any ${n}` : s.cmp === "none" ? `with no ${n}` : `compared with ${n}`;
+  return msg.tpl_where({ cmp: s.cmp, n });
 }
 
 export function stepLabel(s: Step, steps: Step[]): string {

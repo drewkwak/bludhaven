@@ -20,11 +20,14 @@ test("the empty command line shows working examples, each saying what it opens",
   await expect(list).toBeHidden();
 });
 
-test("an example runs on Enter", async ({ page }) => {
+test("an example fills the box on Enter, and the next Enter sends it", async ({ page }) => {
   await open(page, "/?explore=1");
   await commandLine(page).focus();
   // "10001" is the sixth example.
   for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(commandLine(page)).toHaveValue("10001");
+  await expect(page).not.toHaveURL(/\/z\//);
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/z\/10001$/);
 });
@@ -89,8 +92,12 @@ test("a first visit opens on the guide: one open box, asked exactly as typed (AD
   await expect(commandLine(page)).toBeHidden();
   await expect(page.getByRole("button", { name: "Table" })).toBeHidden();
   await page.screenshot({ path: "test-results/home-guide.png" });
-  // A tap on an example asks its whole question at once (QA-350); the question stays editable.
+  // A tap on an example only fills the box, ready to edit; the button sends it.
   await guide.getByRole("button", { name: /^Is Bushwick safe\?/ }).click();
+  await expect(guideBox(guide)).toHaveValue(/Is Bushwick safe\?/i);
+  await expect(guideBox(guide)).toBeFocused();
+  await expect(page).not.toHaveURL(/q=/);
+  await guide.getByRole("button", { name: /Get the answer/ }).click();
   await expect(page).toHaveURL(/q=Is\+Bushwick\+safe/);
   await expect(guide).toBeHidden();
   await expect(commandLine(page)).toHaveValue(/Is Bushwick safe\?/i);
@@ -141,6 +148,7 @@ test("the sunlight example opens the building's sunlight on its own, with everyt
   await open(page, "/");
   const guide = page.getByRole("region", { name: "Start here" });
   await guide.getByRole("button", { name: /^How much sun does/ }).click();
+  await guide.getByRole("button", { name: /Get the answer/ }).click();
   await expect(page).toHaveURL(/\/b\/1009720001\?.*simple=1.*#sunlight$/);
   await expect(page.getByRole("button", { name: "Sunlight", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#sunlight")).toBeVisible();

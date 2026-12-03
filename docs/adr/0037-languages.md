@@ -25,11 +25,19 @@ rather than with the whole catalog.
   cache of text built for a page must key on the language too.
 - **Indexing.** A language is indexable only when listed in `INDEXED` (`lib/i18n.ts`). Until then
   its pages are noindex and carry no hreflang links. Indexed languages link to each other with
-  hreflang, and the canonical URL keeps the page's own language.
+  hreflang, and the canonical URL keeps the page's own language. Spanish joined after a whole-site
+  pass in the e2e build and on staging found no page left in English (Dec 2026).
 - **Formatting.** Numbers, money and dates go through `Intl` with `intlLocale()`, which uses New
   York conventions in every language (`es-US`: 1,234.5 and $1,234).
 - **Tables keyed by locale.** Every per-language table is a `Record<Locale, …>`, so adding a
   language fails the type check until each table has its entry.
+
+- **Every language in every download, on purpose.** Paraglide compiles each language into each
+  message, so English pages also carry the Spanish text. Measured Dec 2026 with 1,314 messages: an
+  English-only browser build with a lazily loaded Spanish module saved about 3 KB gzip across all
+  chunks and added 1.5 KB to the home page's first view, so it was not adopted. Paraglide's own
+  per-locale build cannot run here anyway (it must own Vite's `buildApp`, as TanStack Start does).
+  Revisit if a language with a different script, such as Chinese, makes the shared text compress badly.
 
 ## Rules for every message (so Chinese and others can follow)
 - One message per sentence or label, never pieces glued together: word order differs by language.
@@ -39,6 +47,11 @@ rather than with the whole catalog.
   never `other`: Spanish puts a million in `many`, and an unmatched message prints its key.
 - No text baked into images, and no layout that assumes English word length: Spanish runs about
   25% longer, Chinese much shorter.
+- Long-form articles (the studies) stay out of messages. Each language keeps a whole copy of an
+  article beside the English (`*.server.es.ts`), picked through a table typed by `Locale`, so a new
+  language fails the type check until it has an entry or falls back to English on purpose. A test
+  holds each copy to the English: the same shape, links and figures, and every number the English
+  states. Unlisted drafts may stay English.
 - Fonts: Latin languages use Inter (a second file for accented letters loads only when needed,
   `scripts/fonts/README.md`). Chinese uses the system fonts; never download a CJK web font.
 

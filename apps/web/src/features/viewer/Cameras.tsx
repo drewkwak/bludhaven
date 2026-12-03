@@ -9,7 +9,8 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { compass, osmUrl, type CameraView } from "../../lib/cameras";
 import { streetLine } from "@bludhaven/map/streets";
-import { awayText, camTitle, nearestCams } from "../../lib/traffic";
+import { camTitle, nearestCams } from "../../lib/traffic";
+import { awayShort } from "../../lib/trafficAway";
 import { loadTrafficCams } from "../traffic/load";
 import { BigView, type Shot } from "../traffic/LiveStill";
 import { MapCard } from "../shell/MapCard";
@@ -150,7 +151,7 @@ function LiveNear({ at }: { at: [number, number] }) {
   useEffect(() => {
     let live = true;
     void loadTrafficCams().then((f) => {
-      if (live && f) setShots(nearestCams(f.cams, at, 4, 400).map(({ cam, m }) => ({ id: cam[4], label: camTitle(cam[2]), away: awayText(m).replace(/, about .*$/, "") })));
+      if (live && f) setShots(nearestCams(f.cams, at, 4, 400).map(({ cam, m }) => ({ id: cam[4], label: camTitle(cam[2]), away: awayShort(m) })));
     });
     return () => {
       live = false;

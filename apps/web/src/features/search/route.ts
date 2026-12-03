@@ -30,11 +30,12 @@ import { measuresAsked, placeOf, shownPlace, stackOnto } from "../../lib/stack";
 import { measuresOf } from "../../lib/profileRef";
 import { CENSUS_RE, ranksByRace } from "../../lib/people";
 import { relateQuery } from "../../lib/measures";
-import { aboutPage } from "../../lib/aboutPage";
+import { aboutPage, pageAsked } from "../../lib/aboutPage";
 import { parkHref, parkingQuestion } from "../../lib/parkAsk";
 import { restroomHref } from "../../lib/restroomAsk";
 import { helpAlone, helpHref, helpKindsOf, nearMe } from "../../lib/helpAsk";
 import { studyHref } from "../studies/cards";
+import { benefitsAsked } from "../../lib/benefits/asked";
 import { studyAsked } from "../studies/asked";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import { m } from "../../paraglide/messages.js";
@@ -67,8 +68,9 @@ export type Decision = { rule: string; track?: Track; note?: string } &
   /** Open a page. */
   (
     | { do: "page"; href: string }
-    /** Hand the words to Ask, which answers from built-in answers or the written-answer model. */
-    | { do: "ask"; text: string }
+    /** Hand the words to Ask, which answers from built-in answers or the written-answer model.
+     * `about`: the question is about the place of the page it was typed on (RouteEnv.here). */
+    | { do: "ask"; text: string; about?: true }
     /** Land on a place, with the question's view. */
     | { do: "place"; place: Place; patch?: Partial<ViewSearch> }
     /** Change the view; `compare` frames these points too. */
@@ -97,6 +99,13 @@ export interface RouteEnv {
   active: number;
   /** ⌘↵: straight to Ask. */
   forceAsk?: boolean;
+  /** Ask's analysis recipes run here (ADR 0039). */
+  recipes?: boolean;
+  /**
+   * The map's own reading of a question that goes to Ask (ADR 0040): the shapes Ask answers first
+   * are skipped, so the map view the words describe comes back, to offer Ask as one more built-in answer.
+   */
+  mapReading?: boolean;
   /** A line under the box while a slow step runs ("Finding the address…"). */
   progress?: (note: string) => void;
   /** The reader's position, for "near me". */
@@ -117,6 +126,25 @@ export const listOf = (xs: string[]) =>
  * could read (./gate), so a word it couldn't read is said back instead of drawn as if read.
  */
 export async function routeSearch(input: string, env: RouteEnv): Promise<Decision> {
+  const d = await checked(input, env);
+  // Typed on a page, a question the steps could not answer is about that page's place: answered
+  // there (its building's report, the place's profile), never said back over the city map.
+  return env.here && strayed(d) && pageAsked(input, env.here, env.places)
+    ? { rule: "about-page", do: "ask", text: input.trim(), about: true }
+    : d;
+}
+
+/** Decisions that answer nothing: words the reader couldn't read, or the city map with no place or measure. */
+function strayed(d: Decision): boolean {
+  if (d.do === "say") return d.rule === "unread" || d.rule === "unread-part";
+  if (d.do === "nav") {
+    const p = d.patch;
+    return !p.sel?.length && !p.focus && !p.query && !(p.layers ?? []).some((l) => l !== "boro" && l !== "rent");
+  }
+  return false;
+}
+
+async function checked(input: string, env: RouteEnv): Promise<Decision> {
   const d = await decide(input, env);
   const { gate, checks } = await import("./gate");
   if (!checks(d)) return d;
@@ -174,6 +202,9 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
   // "Food pantry near me", "soup kitchen in Bushwick", "bathroom near Union Square": the Help layer
   // filtered to what was asked, at the place named, at the reader for "near me", or where the map is.
   // "Help", "I need help": the Help layer with every kind on (an empty list is all of them).
+  // "What benefits do I qualify for", "am I eligible for SNAP": the benefits checkup. Where the help
+  // is ("SNAP office near me") stays with the Help layer below.
+  if (benefitsAsked(text)) return { rule: "benefits", do: "page", track: { kind: "parse", text }, href: "/benefits" };
   const helpKinds = helpKindsOf(text);
   const anyHelp = !helpKinds.length && helpAlone(text);
   const helpOn = !!boot.root.datasets.help;
@@ -233,7 +264,7 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
   // A ranking of places by race gets Ask's built-in answer, never a ranked map (lib/people).
   if (ranksByRace(text)) return { rule: "race-rank", do: "ask", text: text.trim() };
   // "Are there bedbugs at this address?" asked from a building page: about that building.
-  if (aboutPage(text, here, places)) return { rule: "about-page", do: "ask", text: text.trim() };
+  if (aboutPage(text, here, places)) return { rule: "about-page", do: "ask", text: text.trim(), about: true };
   // "Is Greenpoint toxic?": a question a listed study answers opens the study (features/studies/cards).
   const study = looksLikeAddress(text) ? undefined : studyAsked(text);
   if (study) return { rule: "study", do: "page", track: { kind: "parse", text }, href: studyHref(study.slug) };
@@ -570,7 +601,11 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
   // Agent" licenses), so it goes on to Ask's owner answer (QA-210).
   // A question a local answer claims ("worst landlords in the Bronx") is that answer, never a kind
   // of business whose name shares a word ("Landlord or Real Estate Agent" licenses).
-  const first = (await import("../../lib/questions")).asksFirst(text, p, boot.root.datasets);
+  const questions = await import("../../lib/questions");
+  // Where Ask's analysis recipes run, a question asking for a finding (a trend, a link between two
+  // things, what buildings with a problem are like) goes to them before any map (ADR 0039).
+  if (env.recipes && !env.mapReading && questions.findingAsked(text)) return { rule: "finding", do: "ask", text: text.trim() };
+  const first = !env.mapReading && questions.asksFirst(text, p, boot.root.datasets);
   if (!first && !p.understood && !p.compare && boot.root.datasets.businesses && !/^\s*(who|whose)\b/i.test(text)) {
     const kind = await (async () => {
       const f = (await bizFiles.manifest())?.files;

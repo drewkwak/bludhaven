@@ -172,3 +172,45 @@ test("correlation words, renter facts and Ask card text read in Spanish", async 
   expect(m.tpl_ask_earlier({ count: 4, n: "4" })).toBe("4 earlier questions");
   expect(m.tpl_blk_split({ a: "near nycha", b: "away", diff: "$120", dir: "lower" })).toBe("The typical tract near nycha is $120 lower than away.");
 });
+
+test("map labels, follow-up notes, profile standings and holidays read in Spanish", async () => {
+  const { whereLabel } = await import("../src/lib/sets");
+  const { suspendedOn } = await import("../src/lib/asp");
+  const { standingWords, typicalWords } = await import("../src/lib/profile");
+  const { jobKind } = await import("../src/lib/projects");
+  const { GROUPS } = await import("../src/lib/people");
+  const where = (cmp: string, dataset = "rent") => whereLabel({ kind: "where", dataset, cmp } as never, "Evictions");
+  as("es");
+  expect(where("top")).toBe("donde la renta subió más");
+  expect(where("none", "evictions")).toBe("sin evictions");
+  expect(suspendedOn("2026-12-25")).toBe("Navidad");
+  expect(suspendedOn("2026-03-20")).toBe("Eid al-Fitr");
+  expect(standingWords({ pct: 80.4, byRate: true } as never, "nta")).toBe("Más que el 80% de los barrios, por vivienda");
+  expect(typicalWords({ typical: 4.56, byRate: true } as never, "tract")).toBe("Sector censal típico: 4.6 por cada 1,000 viviendas");
+  expect(jobKind("NB").label).toBe("Edificio nuevo");
+  expect(GROUPS[0]!.label).toBe("Hispano o latino");
+  as("en");
+  expect(where("top")).toBe("where rent rose the most");
+  expect(suspendedOn("2026-12-25")).toBe("Christmas Day");
+  expect(standingWords({ pct: 99.7, byRate: false } as never, "zip")).toBe("More than any other ZIP");
+});
+
+test("published category names read in the page's language", async () => {
+  const { catName } = await import("../src/lib/catNames");
+  const { lowerName } = await import("../src/lib/lowerName");
+  as("es");
+  expect(lowerName(catName("Noise"))).toBe("quejas por ruido");
+  expect(catName("Failed for Rat Activity")).toBe("Inspecciones con actividad de ratas");
+  expect(catName("Some new type")).toBe("Some new type");
+  as("en");
+  expect(catName("Noise")).toBe("Noise");
+});
+
+test("a rent change against the city's reads in one language", async () => {
+  const { versusCity } = await import("../src/lib/rentChange");
+  as("es");
+  expect(versusCity(27.4, 19.8)).toBe("más que la del sector censal típico de la ciudad (+19.8%)");
+  as("en");
+  expect(versusCity(27.4, 19.8)).toBe("more than the city's typical tract (+19.8%)");
+  expect(versusCity(-3, 5)).toBe("while the city's typical tract rose 5.0%");
+});

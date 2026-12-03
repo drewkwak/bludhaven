@@ -55,6 +55,8 @@
   "app_biz_places": "Places",
   "app_biz_places_and": "Places and businesses",
   "app_biz_with_words": "Businesses with those words in their name",
+  "app_cam_away": "{d} away",
+  "app_cam_away_walk": "{d} away, about {min} min on foot",
   "app_cap_alpr": "License-plate readers, mapped by OpenStreetMap volunteers. Colored by operator.",
   "app_cap_areas": "{what}. Lighter is {high}, darker is {low}; hatched has no value.",
   "app_cap_asp": "Street cleaning by curb, right now.",
@@ -175,6 +177,26 @@
   "app_every_other_nta": "Every other neighborhood",
   "app_every_other_tract": "Every other tract",
   "app_every_other_zip": "Every other ZIP code",
+  "app_ex_addresses": "Addresses",
+  "app_ex_building": "The building: owner, violations, permits, sales",
+  "app_ex_building_verdict": "The building, read against its block",
+  "app_ex_built_near": "New buildings approved nearby, and the sun they'd take",
+  "app_ex_compare": "Compare",
+  "app_ex_compare_opens": "Side by side on every dataset we rank",
+  "app_ex_evictions": "Where they are, and how 2025 compares",
+  "app_ex_help": "Food pantries and soup kitchens, open now or next",
+  "app_ex_page_asp": "Is my car OK here? (street cleaning)",
+  "app_ex_page_catalog": "All {n} datasets",
+  "app_ex_page_compare": "Compare two homes",
+  "app_ex_page_places": "Every neighborhood and ZIP",
+  "app_ex_place": "The neighborhood: rent, change, every dataset",
+  "app_ex_places": "Places",
+  "app_ex_questions": "Questions",
+  "app_ex_rats": "Mapped by tract, ranked, with the records behind it",
+  "app_ex_recent": "Recent",
+  "app_ex_sun": "Hours of direct sun on each floor, winter and summer",
+  "app_ex_sunlight": "Sunlight",
+  "app_ex_zip": "The ZIP code page",
   "app_examples_head": "Type a place or a question. Each line shows what it opens.",
   "app_examples_keys": "↵ go · ⌘↵ ask the model · Esc close",
   "app_examples_label": "Examples",
@@ -182,6 +204,9 @@
   "app_explore": "Explore the data",
   "app_finding": "Finding",
   "app_finding_more": "The evidence and the test it passed →",
+  "app_fresh_city": "city's last update {date} · {ours}",
+  "app_fresh_ours": "refreshed {date}",
+  "app_fresh_stale": "not updated by the city since {date} · {ours}",
   "app_group_away_nycha": "Away from NYCHA",
   "app_group_inside_nycha": "Inside NYCHA",
   "app_group_lit": "{areas} {where}",
@@ -199,6 +224,11 @@
   "app_lane_estimate": "{period} estimate",
   "app_lane_next": "Next year",
   "app_lane_next_title": "Next year (→)",
+  "app_lane_note_city": "ACS 1-year, citywide",
+  "app_lane_note_nta": "ACS 5-year, this neighborhood",
+  "app_lane_note_tract": "ACS 5-year, this tract",
+  "app_lane_note_typical": "typical tract here",
+  "app_lane_note_zip": "ACS 5-year, this ZIP",
   "app_lane_pause": "Pause",
   "app_lane_play": "Play years",
   "app_lane_play_title": "Play through every year",
@@ -289,6 +319,8 @@
   "app_lens_where_lots": "where its lots are",
   "app_lens_which_tracts": "Which tracts",
   "app_lens_year": "Year",
+  "app_licence_open": "{portal}, attribution requested",
+  "app_licence_public": "Public domain",
   "app_live_sub": "Click a ring to watch it",
   "app_loading_counts": "Loading the counts…",
   "app_lots_go": "One ring per lot, sized by homes. Every lot →",
@@ -339,6 +371,10 @@
   "app_mark_hex_title": "Equal 250 m hexagons: where the events are, whatever an area's size",
   "app_mark_tracts": "Tracts",
   "app_mark_zips": "ZIPs",
+  "app_me_locating": "Locating…",
+  "app_me_near": "Near me",
+  "app_me_off": "Location off",
+  "app_me_outside": "Outside NYC",
   "app_new_question": "New question",
   "app_no_building_records": "No building records here yet. Showing its census tract.",
   "app_no_data": "No rent data is published yet.",
@@ -377,6 +413,7 @@
   "app_privacy_questions_p": "We keep each question typed into the command line, and what became of it, so we can see what people want and what the site can't answer yet. Before anything is stored, email addresses, phone numbers, links, apartment numbers, house numbers with their street, long numbers and people's names are replaced with tags like [address] or [name]. A place is kept only as its census tract, neighborhood, ZIP or borough, never a building.",
   "app_searching": "Searching…",
   "app_searching_for": "Searching for “{q}”…",
+  "app_searching_read": "Reading the search…",
   "app_seo_catalog": "Catalog of New York City datasets",
   "app_seo_catalog_desc": "Every live dataset: rent, housing code violations, building permits, sales, evictions, 311 and crime, with coverage, source, cadence and licence.",
   "app_seo_catalog_desc_n": [
@@ -432,6 +469,11 @@
   "app_step_rent_inside": "Rent, inside NYCHA",
   "app_step_rent_outside": "Rent, outside NYCHA",
   "app_step_side_by_side": "{n} measures side by side",
+  "app_street_asp": "street cleaning",
+  "app_street_cams": "live traffic cameras",
+  "app_street_help": "free help",
+  "app_street_restrooms": "public restrooms",
+  "app_street_subway": "subway lines and next trains",
   "app_subway_sub": "Tap a station for its next trains",
   "app_table_areas": [
     {
@@ -545,6 +587,632 @@
   "app_word_what_period": "{what}, {period}",
   "app_word_with_cat": "{name} ({cat})",
   "app_zip_named": "ZIP {zip}",
+  "ask_an_base": "{scope} overall: {value} per 1,000 homes",
+  "ask_an_bldgs": "{lots} buildings · {homes} homes",
+  "ask_an_boro_head": "By borough, per 100 homes: none vs many",
+  "ask_an_ch_city": "Citywide: {pct}",
+  "ask_an_ch_head": "{place}: {measure}, {pct} in the last 12 months",
+  "ask_an_ch_peak": "{place}: the most {measure} came in {span}, {n} in all",
+  "ask_an_ch_unclear": "{place}: {effort} {pct} in the last 12 months, so the rate can't be compared",
+  "ask_an_city": "NYC",
+  "ask_an_cmp_fewer": "Buildings with the most {condition}: fewer {outcome} per home, {ratio} times the rate",
+  "ask_an_cmp_more": "Buildings with the most {condition}: {ratio} times the {outcome} per home",
+  "ask_an_cmp_outcome": "{outcome} per 100 homes, {span}",
+  "ask_an_cmp_same": "Buildings with the most {condition}: about the same {outcome} per home",
+  "ask_an_cmp_split": "{condition}, {span}",
+  "ask_an_cmp_thin": "Too few {outcome} to compare",
+  "ask_an_cut": "Many: {cut}+ per home",
+  "ask_an_effort": "{effort}: {before} → {after}",
+  "ask_an_g_all": "All buildings",
+  "ask_an_g_many": "Many",
+  "ask_an_g_most": "Most (top tenth)",
+  "ask_an_g_none": "None",
+  "ask_an_g_some": "Some",
+  "ask_an_kick": "Analysis",
+  "ask_an_m_311": "311 requests",
+  "ask_an_m_bedbug_units": "apartments with bedbugs",
+  "ask_an_m_collisions_crashes": "traffic crashes",
+  "ask_an_m_collisions_cyclists": "cyclists hurt in crashes",
+  "ask_an_m_collisions_injured": "people hurt in crashes",
+  "ask_an_m_collisions_pedestrians": "pedestrians hurt in crashes",
+  "ask_an_m_dobcomp": "DOB complaints",
+  "ask_an_m_dobviol": "DOB violations",
+  "ask_an_m_ecb": "ECB violations",
+  "ask_an_m_evict": "evictions",
+  "ask_an_m_hpdcomp": "problems reported to HPD",
+  "ask_an_m_hpdcomp_appliance": "appliance reports",
+  "ask_an_m_hpdcomp_door_window": "door and window reports",
+  "ask_an_m_hpdcomp_electric": "electrical reports",
+  "ask_an_m_hpdcomp_elevator": "elevator reports",
+  "ask_an_m_hpdcomp_flooring_stairs": "floor and stair reports",
+  "ask_an_m_hpdcomp_heat_hot_water": "no-heat or hot-water reports",
+  "ask_an_m_hpdcomp_paint_plaster": "paint and plaster reports",
+  "ask_an_m_hpdcomp_plumbing": "plumbing reports",
+  "ask_an_m_hpdcomp_safety": "safety reports",
+  "ask_an_m_hpdcomp_unsanitary_condition": "pest, mold and garbage reports",
+  "ask_an_m_hpdcomp_water_leak": "water leak reports",
+  "ask_an_m_hpdviol": "HPD violations",
+  "ask_an_m_hpdviol_c": "hazardous HPD violations",
+  "ask_an_m_litig": "housing court cases",
+  "ask_an_m_nypd_complaints": "reported crimes",
+  "ask_an_m_nypd_felony": "reported felonies",
+  "ask_an_m_rodent_active": "rat findings",
+  "ask_an_m_rodents_active": "inspections that found rats",
+  "ask_an_m_rodents_inspections": "rat inspections",
+  "ask_an_m_shootings": "shootings",
+  "ask_an_prof_cap": "Average age by {condition} per home, {span}",
+  "ask_an_prof_head": "Buildings with the most {condition} are {age} years old on average, against {noneAge} for buildings with none",
+  "ask_an_prof_row": "{age} yrs avg · half built by {year}",
+  "ask_an_prof_sub": "{lots} buildings · {old}% before 1940 · {mid}% 1940–79 · {late}% 1980 on · {homes} homes typical",
+  "ask_an_prof_thin": "Too few buildings with {condition} to say how old they are",
+  "ask_an_ranked": "{n} neighborhoods ranked; under 500 homes left out",
+  "ask_an_rate_bottom": "Fewest {measure} per 1,000 homes, {scope}",
+  "ask_an_rate_one": "{place}: {value} {measure} per 1,000 homes",
+  "ask_an_rate_top": "Most {measure} per 1,000 homes, {scope}",
+  "ask_an_share": "Share that found rats: {before} → {after}",
+  "ask_an_source": "Numbers computed from public records",
+  "ask_an_v_down": "Falling faster than the city",
+  "ask_an_v_down_city": "Down beyond normal swings",
+  "ask_an_v_flat": "In line with the city",
+  "ask_an_v_flat_city": "Within normal swings",
+  "ask_an_v_unclear": "Can't tell from these records",
+  "ask_an_v_up": "Rising faster than the city",
+  "ask_an_v_up_city": "Up beyond normal swings",
+  "ask_an_vs": "{none} vs {many}",
+  "ask_an_w_association": "Goes together, not proof one causes the other",
+  "ask_an_w_buildings_only": "Residential buildings with 3+ homes",
+  "ask_an_w_effort_changed": "Inspections moved by more than half, so rates aren't comparable",
+  "ask_an_w_small_base": "Few records: read with care",
+  "ask_an_w_uneven": "Not the same in every borough",
+  "benefits_age": "Age",
+  "benefits_ages_list": "ages {ages}",
+  "benefits_all_asked": "No more questions",
+  "benefits_answers": "Your answers",
+  "benefits_any_status": "Any status",
+  "benefits_apply": "How to apply",
+  "benefits_apply_site": "ACCESS NYC",
+  "benefits_area_all": "All",
+  "benefits_area_food": "Food",
+  "benefits_area_health": "Health",
+  "benefits_area_home": "Home and bills",
+  "benefits_area_kids": "Kids",
+  "benefits_area_money": "Money",
+  "benefits_area_transit": "Getting around",
+  "benefits_back_questions": "Back to questions",
+  "benefits_col_apply": "Apply",
+  "benefits_col_program": "Program",
+  "benefits_col_status": "Status",
+  "benefits_col_what": "What it is",
+  "benefits_col_why": "Why",
+  "benefits_continue": "Continue",
+  "benefits_counts": "{likely} likely · {maybe} maybe",
+  "benefits_d_careTaxCredit": "Tax credit for child care costs",
+  "benefits_d_cashAssistance": "Monthly cash for basic needs",
+  "benefits_d_childCareVoucher": "Help paying for child care",
+  "benefits_d_childHealthPlus": "Health insurance for kids",
+  "benefits_d_childTaxCredit": "Tax credit for each child",
+  "benefits_d_drie": "Rent freeze with a disability",
+  "benefits_d_eitc": "Tax refund for working people",
+  "benefits_d_essentialPlan": "Low-cost health insurance",
+  "benefits_d_fairFares": "Half-price subway and bus",
+  "benefits_d_freeTaxPrep": "Free help filing taxes",
+  "benefits_d_heap": "Help with heating bills",
+  "benefits_d_idnyc": "Free city ID card",
+  "benefits_d_lifeline": "Cheaper phone or internet",
+  "benefits_d_medicaid": "Free health insurance",
+  "benefits_d_mtaReducedFare": "Half fare for 65+ or a disability",
+  "benefits_d_preK": "Free school for 4-year-olds",
+  "benefits_d_scrie": "Rent freeze for 62 and older",
+  "benefits_d_snap": "Money for groceries",
+  "benefits_d_summerEbt": "Summer food money for kids",
+  "benefits_d_threeK": "Free school for 3-year-olds",
+  "benefits_d_wic": "Food for pregnancy and kids under 5",
+  "benefits_depends": "Depends on status",
+  "benefits_depends_short": "Depends",
+  "benefits_desc": "See which NYC help programs your household may get: food, bills, rent, health, kids.",
+  "benefits_done": "Done",
+  "benefits_edit": "Edit",
+  "benefits_estimate": "An estimate from the city's rules. The agency decides.",
+  "benefits_f_ages": "Ages",
+  "benefits_f_careCost": "Child care",
+  "benefits_f_disability": "Disability",
+  "benefits_f_earned": "From work",
+  "benefits_f_household": "Household",
+  "benefits_f_housing": "Housing",
+  "benefits_f_income": "Income",
+  "benefits_f_married": "Married",
+  "benefits_f_medicaid": "Medicaid",
+  "benefits_f_onLease": "On lease",
+  "benefits_f_pregnant": "Pregnancy",
+  "benefits_f_rentKind": "Rent type",
+  "benefits_f_unemployed": "Out of work",
+  "benefits_h_careCost": "Daycare, babysitter or after-school, out of pocket.",
+  "benefits_h_disability": "Any long-term condition that limits work or daily life.",
+  "benefits_h_medicaid": "Including Medicaid managed care plans.",
+  "benefits_h_nycha": "NYCHA",
+  "benefits_h_own": "Own my home",
+  "benefits_h_rent": "Rent an apartment",
+  "benefits_h_rentKind": "It says so on the lease. Buildings of 6+ units built before 1974 often are.",
+  "benefits_h_shelter": "Shelter",
+  "benefits_h_withOthers": "With family or friends",
+  "benefits_lede": "Help you may get: food, bills, rent, health, kids.",
+  "benefits_likely": "Likely",
+  "benefits_likely_group": "Likely · {n}",
+  "benefits_maybe": "Maybe",
+  "benefits_maybe_group": "Maybe · {n}",
+  "benefits_meta_rules": "Rules",
+  "benefits_meta_rules_v": "NYC, Sep 2026",
+  "benefits_meta_saved": "Saved",
+  "benefits_meta_saved_v": "Nothing",
+  "benefits_needs": "Needs: {facts}",
+  "benefits_no": "No",
+  "benefits_no_income": "No income",
+  "benefits_none": "None",
+  "benefits_not_said": "Not said",
+  "benefits_on_device": "stay on this device",
+  "benefits_one_person": "1 person",
+  "benefits_p_careTaxCredit": "Child care tax credit",
+  "benefits_p_cashAssistance": "Cash Assistance",
+  "benefits_p_childCareVoucher": "Child care vouchers",
+  "benefits_p_childHealthPlus": "Child Health Plus",
+  "benefits_p_childTaxCredit": "Child tax credit",
+  "benefits_p_drie": "DRIE",
+  "benefits_p_eitc": "Earned income tax credit",
+  "benefits_p_essentialPlan": "Essential Plan",
+  "benefits_p_fairFares": "Fair Fares",
+  "benefits_p_freeTaxPrep": "NYC Free Tax Prep",
+  "benefits_p_heap": "HEAP",
+  "benefits_p_idnyc": "IDNYC",
+  "benefits_p_lifeline": "Lifeline",
+  "benefits_p_medicaid": "Medicaid",
+  "benefits_p_mtaReducedFare": "MTA reduced fare",
+  "benefits_p_preK": "Pre-K",
+  "benefits_p_scrie": "SCRIE",
+  "benefits_p_snap": "SNAP",
+  "benefits_p_summerEbt": "Summer EBT",
+  "benefits_p_threeK": "3-K",
+  "benefits_p_wic": "WIC",
+  "benefits_people": "{n} people",
+  "benefits_per_month": "a month",
+  "benefits_q_ages": "How old is everyone?",
+  "benefits_q_careCost": "How much do you pay for child care each month?",
+  "benefits_q_disability": "Does anyone have a disability?",
+  "benefits_q_earned": "Is most of it from a job?",
+  "benefits_q_household": "Who lives with you?",
+  "benefits_q_housing": "Where do you live?",
+  "benefits_q_income": "About how much comes in each month, before taxes?",
+  "benefits_q_income_hint": "Everyone in the home, together",
+  "benefits_q_married": "Are you married?",
+  "benefits_q_medicaid": "Does anyone have Medicaid now?",
+  "benefits_q_onLease": "Is your name on the lease?",
+  "benefits_q_pregnant": "Is anyone pregnant?",
+  "benefits_q_rentKind": "Is the apartment rent-stabilized?",
+  "benefits_q_unemployed": "Is anyone out of work?",
+  "benefits_question_n": "Question {n}",
+  "benefits_rel_child": "Child",
+  "benefits_rel_other": "Other adult",
+  "benefits_rel_spouse": "Spouse or partner",
+  "benefits_remove": "Remove",
+  "benefits_rk_controlled": "Rent-controlled",
+  "benefits_rk_market": "No, market rate",
+  "benefits_rk_mitchellLama": "Mitchell-Lama",
+  "benefits_rk_stabilized": "Rent-stabilized",
+  "benefits_rk_unsure": "Not sure",
+  "benefits_rule": "City rule {rule} · {updated}",
+  "benefits_see_list": "See list",
+  "benefits_settles": "settles {n} programs",
+  "benefits_settles_one": "settles 1 program",
+  "benefits_skip": "Skip",
+  "benefits_skipped": "Skipped",
+  "benefits_start_over": "Start over",
+  "benefits_status_help_k": "Status help",
+  "benefits_status_line": "MOIA · 800-354-0365",
+  "benefits_tab_questions": "Questions",
+  "benefits_tab_results": "Results",
+  "benefits_title": "Benefits",
+  "benefits_unlikely": "Unlikely",
+  "benefits_unlikely_group": "Unlikely · {n}",
+  "benefits_why_age_exact": "Child age {n}",
+  "benefits_why_age_max": "Child {max} or under",
+  "benefits_why_age_min": "Someone {min} or older",
+  "benefits_why_age_range": "Someone age {min}–{max}",
+  "benefits_why_gets_cash": "Gets cash assistance",
+  "benefits_why_gets_medicaid": "Has Medicaid",
+  "benefits_why_gets_nycha": "Lives in NYCHA",
+  "benefits_why_gets_ssi": "Gets SSI or veterans benefits",
+  "benefits_why_noone_adult": "No one the right age",
+  "benefits_why_noone_child": "No child the right age",
+  "benefits_why_noone_disabled": "No disability income",
+  "benefits_why_noone_earner": "No income from work",
+  "benefits_why_noone_pregnant_child": "No pregnancy or child under 5",
+  "benefits_why_noone_senior": "No one old enough or with a disability",
+  "benefits_why_not_regulated": "Needs a rent-regulated apartment",
+  "benefits_why_over_kids": "{amount}/yr · over the limit with {size} kids: {limit}",
+  "benefits_why_over_month": "{amount}/mo · over the limit for {size}: {limit}",
+  "benefits_why_over_year": "{amount}/yr · over the limit for {size}: {limit}",
+  "benefits_why_pregnant": "Pregnancy",
+  "benefits_why_regulated": "Regulated apartment",
+  "benefits_why_under_kids": "{amount}/yr · limit with {size} kids: {limit}",
+  "benefits_why_under_month": "{amount}/mo · limit for {size}: {limit}",
+  "benefits_why_under_year": "{amount}/yr · limit for {size}: {limit}",
+  "benefits_yes": "Yes",
+  "benefits_you": "You",
+  "biz_address": "Address",
+  "biz_all": "Show all {n} inspections",
+  "biz_band_a": "an A score",
+  "biz_band_b": "a B score",
+  "biz_band_c": "a C score",
+  "biz_building": "The building",
+  "biz_building_sub": "311, violations, owner",
+  "biz_built": "Built {date}.",
+  "biz_category": "Category",
+  "biz_closures": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "It has been closed once in the last three years.",
+        "countPlural=*": "It has been closed {n} times in the last three years."
+      }
+    }
+  ],
+  "biz_comp_cap": "DCWP complaints and outcomes. A complaint is a claim, not a finding.",
+  "biz_complaints": "Consumer complaints",
+  "biz_critical": "Critical",
+  "biz_critical_one": "Critical",
+  "biz_crumb": "Businesses",
+  "biz_crumb_city": "New York City",
+  "biz_cuisine": "Cuisine",
+  "biz_dcwp_comp": [
+    {
+      "declarations": [
+        "input count",
+        "input date",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{#b}{n}{/b} consumer complaint, the latest on {date}.",
+        "countPlural=*": "{#b}{n}{/b} consumer complaints, the latest on {date}."
+      }
+    }
+  ],
+  "biz_dcwp_insp": [
+    {
+      "declarations": [
+        "input count",
+        "input date",
+        "input n",
+        "input v",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "DCWP inspected it {#b}{n}{/b} time since {date}, {#b}{v}{/b} with violations.",
+        "countPlural=*": "DCWP inspected it {#b}{n}{/b} times since {date}, {#b}{v}{/b} with violations."
+      }
+    }
+  ],
+  "biz_dcwp_insp_cap": "Inspectors check prices, scales, receipts, refund policies and required signs.",
+  "biz_dcwp_insp_clean": [
+    {
+      "declarations": [
+        "input count",
+        "input date",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "DCWP inspected it {#b}{n}{/b} time since {date}, never with a violation.",
+        "countPlural=*": "DCWP inspected it {#b}{n}{/b} times since {date}, never with a violation."
+      }
+    }
+  ],
+  "biz_dcwp_inspections": "DCWP inspections",
+  "biz_dcwp_lic": [
+    {
+      "declarations": [
+        "input count",
+        "input more",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Holds {#b}{n}{/b} active DCWP license{more}.",
+        "countPlural=*": "Holds {#b}{n}{/b} active DCWP licenses{more}."
+      }
+    }
+  ],
+  "biz_dcwp_lic_more": " ({n} more not active)",
+  "biz_dcwp_no_comp": "No consumer complaints in the last six years.",
+  "biz_dcwp_no_lic": "Has no DCWP license on file.",
+  "biz_fewer": "Show fewer",
+  "biz_food_closed": "Closed by the Health Department on {#b}{date}{/b}.",
+  "biz_food_grade": "Its posted grade is {#b}{letter}{/b}, from {date}.",
+  "biz_food_none": "The Health Department lists this restaurant but has not inspected it yet.",
+  "biz_food_pending": "Its grade is pending.",
+  "biz_food_reopened": "Closed by the Health Department on {#b}{date}{/b}, and reopened on {reopened}.",
+  "biz_grade": "Grade",
+  "biz_grade_none": "None",
+  "biz_h_about": "About",
+  "biz_h_complaint": "Complaint",
+  "biz_h_date": "Date",
+  "biz_h_expires": "Expires",
+  "biz_h_filed": "Filed",
+  "biz_h_inspection": "Inspection",
+  "biz_h_issued": "Issued",
+  "biz_h_number": "Number",
+  "biz_h_refund": "Refund",
+  "biz_h_result": "Result",
+  "biz_h_status": "Status",
+  "biz_id_dcwp": "DCWP business ID",
+  "biz_id_food": "Health Department ID",
+  "biz_insp_cap": "Fewer points is better: A 0–13, B 14–27, C 28+. Critical: most likely to make people sick.",
+  "biz_inspections": "Inspections",
+  "biz_kind_food": "Restaurant",
+  "biz_kind_other": "Business",
+  "biz_latest_score": "Latest score",
+  "biz_latest_scored_cited": "The latest inspection, on {#b}{date}{/b}, scored {#b}{score}{/b} {points} ({band}) and cited {#b}{n}{/b} {violations}{critical}.",
+  "biz_latest_scored_clean": "The latest inspection, on {#b}{date}{/b}, scored {#b}{score}{/b} {points} ({band}) with no violations cited.",
+  "biz_latest_unscored_cited": "The latest inspection, on {#b}{date}{/b}, had no score and cited {#b}{n}{/b} {violations}{critical}.",
+  "biz_latest_unscored_clean": "The latest inspection, on {#b}{date}{/b}, had no score with no violations cited.",
+  "biz_legal": "Legal name",
+  "biz_licenses": "Licenses",
+  "biz_lot": "Tax lot",
+  "biz_missing": "No business with this id",
+  "biz_missing_body": "It may have closed for good or changed its records. Search for it by name with ⌘K.",
+  "biz_n_complaints": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} complaint",
+        "countPlural=*": "{n} complaints"
+      }
+    }
+  ],
+  "biz_n_licenses": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} license",
+        "countPlural=*": "{n} licenses"
+      }
+    }
+  ],
+  "biz_no_address": "No address on file",
+  "biz_no_insp6": "No inspections in the last six years.",
+  "biz_no_inspections": "No inspections yet.",
+  "biz_no_license": "No DCWP license. Many businesses don't need one; DCWP still inspects them for prices, refunds and signs.",
+  "biz_on": "{date}",
+  "biz_open_building": "Open the building",
+  "biz_pending": "Pending",
+  "biz_pts": "{score} pts",
+  "biz_rec_complaint": "City complaint record ↗",
+  "biz_rec_inspection": "City inspection record ↗",
+  "biz_rec_license": "City license record ↗",
+  "biz_recently": "recently",
+  "biz_record": "Record",
+  "biz_same_cap": "The same name on the same tax lot in the other agency's records.",
+  "biz_same_dcwp": "Also in DCWP's records",
+  "biz_same_dohmh": "Also in DOHMH's records",
+  "biz_seo_dcwp": "{name}: licenses and complaints",
+  "biz_seo_dcwp_desc": "{name}{where}. DCWP licenses, inspections and consumer complaints.",
+  "biz_seo_food": "{name}: health grade and inspections",
+  "biz_seo_food_desc": "{name}{where}. {grade}{n} DOHMH inspections with every violation cited.",
+  "biz_seo_grade": "Health grade {letter}. ",
+  "biz_seo_missing": "No such business",
+  "biz_seo_missing_desc": "There is no business with this id in the current build.",
+  "biz_set_complaints": "DCWP consumer complaints",
+  "biz_set_food": "DOHMH restaurant inspection results",
+  "biz_set_inspections": "DCWP inspections",
+  "biz_set_licenses": "DCWP issued licenses",
+  "biz_show_map": "Show on the map",
+  "biz_since": "{n} since {date}",
+  "biz_sources": "Sources",
+  "biz_sources_dcwp": "From DCWP issued licenses, inspections and consumer complaints, updated {when}. Inspections and complaints from the last six years. Records can lag the agency's own systems by a few days.",
+  "biz_sources_food": "From DOHMH restaurant inspection results, updated {when}. DOHMH publishes about three years of each restaurant's inspections. Records can lag the agency's own systems by a few days.",
+  "biz_unbuilt": "Business records are not built yet",
+  "biz_unbuilt_body": "This server has no business files. Run bun pipeline sets:businesses, then reload.",
+  "biz_unread": "This business could not be read",
+  "biz_viol_unpublished": "Violation text not published",
+  "biz_violations": "Violations",
+  "biz_w_critical": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": ", {n} critical",
+        "countPlural=*": ", {n} critical"
+      }
+    }
+  ],
+  "biz_w_points": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "point",
+        "countPlural=*": "points"
+      }
+    }
+  ],
+  "biz_w_violations": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "violation",
+        "countPlural=*": "violations"
+      }
+    }
+  ],
+  "bld_3d_all_sun": "Every floor has sun now",
+  "bld_3d_am": "{t} AM",
+  "bld_3d_approved": "plans approved, no permit yet",
+  "bld_3d_approved_on": "Plans approved {date}, no permit yet",
+  "bld_3d_card_loss": "Would cost {floor} {loss} of direct sun on this day",
+  "bld_3d_card_noloss": "Takes no direct sun from this building on this day",
+  "bld_3d_close": "Close",
+  "bld_3d_cls_a": "non-hazardous",
+  "bld_3d_cls_b": "hazardous",
+  "bld_3d_cls_c": "immediately hazardous",
+  "bld_3d_cls_i": "an order",
+  "bld_3d_cls_other": "class {c}",
+  "bld_3d_day": "{label} · sunrise {rise}, sunset {set}",
+  "bld_3d_day_group": "Day",
+  "bld_3d_day_note": "{label}, {note} · sunrise {rise}, sunset {set}",
+  "bld_3d_daylight": "sunrise to sunset only",
+  "bld_3d_direct_sun": "Direct sun",
+  "bld_3d_dob_record": "DOB record",
+  "bld_3d_filled": "filled walls are in direct sun",
+  "bld_3d_floor": "Floor {f}",
+  "bld_3d_floor_col": "Floor",
+  "bld_3d_floor_run": "{a} to {b}",
+  "bld_3d_floors": [
+    {
+      "declarations": [
+        "input count",
+        "input list",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "floor {list}",
+        "countPlural=*": "floors {list}"
+      }
+    }
+  ],
+  "bld_3d_how": "How this is worked out",
+  "bld_3d_how_1": "Worked out from the sun's path over this spot and every building outline and roof height within about 500 m, every {step} minutes.",
+  "bld_3d_how_2": "City records don't say which way an apartment faces, so each side is shown on its own.",
+  "bld_3d_how_3": "Roofs are flat in the data, and trees, awnings and window recesses are not in it, so real direct light is a little less than shown, never more.",
+  "bld_3d_how_plan_1": "The planned building is drawn as a box filling its lot at the height in its filing, so it shows the most sun it could take.",
+  "bld_3d_how_plan_2": "Plans change, and some approved and permitted buildings are never built.",
+  "bld_3d_in_sun": "In sun now: {floors}",
+  "bld_3d_job": "DOB job {job}.",
+  "bld_3d_job_note": "DOB does not publish a finish date; its record shows the latest filing and the owner on file.",
+  "bld_3d_lane": "Floor {f}: {h} of direct sun",
+  "bld_3d_lane_kept": "Floor {f}: {h} of direct sun, {k} with the planned building",
+  "bld_3d_loss": "Would cost {floor} {loss} of sun",
+  "bld_3d_loss_sub": "on this day; hatched is the sun it takes",
+  "bld_3d_lot_page": "This lot's page",
+  "bld_3d_more_open": "{n} more open",
+  "bld_3d_n_floors": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} floor",
+        "countPlural=*": "{n} floors"
+      }
+    }
+  ],
+  "bld_3d_no_sun": "No direct sun",
+  "bld_3d_no_sun_now": "No direct sun on its walls now",
+  "bld_3d_noloss": "It takes no direct sun from these walls",
+  "bld_3d_none": "none",
+  "bld_3d_on_day": "on this day",
+  "bld_3d_open_cls": "{n} open, {cls}",
+  "bld_3d_open_n": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} open violation",
+        "countPlural=*": "{n} open violations"
+      }
+    }
+  ],
+  "bld_3d_open_worst": "{n} open, {cls} at worst",
+  "bld_3d_pause": "Pause",
+  "bld_3d_permit": "permit issued",
+  "bld_3d_permit_on": "Permit issued {date}",
+  "bld_3d_plan_aria": "Planned building",
+  "bld_3d_plan_dist": "{m} m to the {side}",
+  "bld_3d_planned": "Planned: {stories} stories, {ft} ft",
+  "bld_3d_play": "Play the day",
+  "bld_3d_pm": "{t} PM",
+  "bld_3d_rest_mixed": "{a} on other floors, {b} with no floor recorded",
+  "bld_3d_rest_nofloor": "no floor recorded on these",
+  "bld_3d_rest_other": "on other floors",
+  "bld_3d_roof": "{m} m to the roof",
+  "bld_3d_shared_wall": "shared wall",
+  "bld_3d_side": "{side} side",
+  "bld_3d_sum_how": "Drag or use the arrow keys to turn it, and + and − to zoom; click a neighboring building to open its page.",
+  "bld_3d_sum_model": "3D model of {name}: {top} metres, {floors} floors.",
+  "bld_3d_sum_model_lit": "3D model of {name}: {top} metres, {floors} floors; open violations recorded on floor {lit}.",
+  "bld_3d_sum_part": "{head}, {sub}",
+  "bld_3d_sum_sun": "Sun on {name}: {parts}.",
+  "bld_3d_sun_down": "{t} · the sun is down",
+  "bld_3d_sun_up": "{t} · sun {deg}° up in the {where}",
+  "bld_3d_table_cap": "Hours of direct sun on {label}, on the sunniest part of each side",
+  "bld_3d_table_cap_today": "Hours of direct sun on {label}, on the sunniest part of each side, as the street stands today",
+  "bld_3d_time": "Time of day",
+  "bld_3d_tip_open": "Click to open this building",
+  "bld_3d_tip_plan": "Planned building: click for details",
+  "bld_3d_with_plan": "With planned building",
+  "bld_3d_working": "Working out the day…",
   "bld_a_building": "a building",
   "bld_also": "Also {list}",
   "bld_and_more": "and {n} more",
@@ -607,6 +1275,8 @@
   "bld_better_vs_rate": "This building has more violations per home than {pct}% of the {peers} similar buildings within a 10-minute walk.",
   "bld_block": "On this block",
   "bld_block_aside": "block {n}",
+  "bld_cap_less": "Less",
+  "bld_cap_more": "More",
   "bld_card_aside": "public records, this lot",
   "bld_card_title": "Report card",
   "bld_class_a": "Non-hazardous",
@@ -1627,6 +2297,9 @@
       }
     }
   ],
+  "bld_hr_aside": "most important first",
+  "bld_hr_basics": "The basics",
+  "bld_hr_title": "What you might not know",
   "bld_inside": "Inside",
   "bld_issued": "issued {month}",
   "bld_key_drag": "Drag to turn",
@@ -1932,6 +2605,7 @@
   "bld_map_alt": "Street map: {title} and the other lots on its block",
   "bld_map_failed": "The street map could not be drawn.",
   "bld_map_pending": "The street map appears once the basemap is published.",
+  "bld_map_recenter": "Recenter",
   "bld_mark_deed": "deed",
   "bld_n_of": "{a} of {b}",
   "bld_nearest_station": "{station} is the nearest station.",
@@ -2255,6 +2929,128 @@
   "bld_per_home": "{usd} a home",
   "bld_permit_issued": "Permit issued {date}",
   "bld_pests_empty": "No rats, bedbugs or flood risk stand out in the city's records for this building.",
+  "bld_pl_36_months": "36 months",
+  "bld_pl_after_inflation": "After inflation",
+  "bld_pl_after_inflation_vs": "{share}, after inflation",
+  "bld_pl_among": "among {n} {ofs}",
+  "bld_pl_at_cap": "At the census cap, tied with the other top {ofs}",
+  "bld_pl_capped": "Capped where one address books thousands: {list}.",
+  "bld_pl_capped_one": [
+    {
+      "declarations": [
+        "input count",
+        "input label",
+        "input had",
+        "input year",
+        "input kept",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{label}: one spot had {had} in {year}, counted as {kept}",
+        "countPlural=*": "{label}: {n} spots had {had} in {year}, counted as {kept}"
+      }
+    }
+  ],
+  "bld_pl_dollars": "{year} dollars",
+  "bld_pl_homes": "Homes",
+  "bld_pl_in_dollars": "in {year} dollars",
+  "bld_pl_lede_above": "In {year}, {list} ran at least twice the typical {of}.",
+  "bld_pl_lede_lots": "{lots} tax lots hold {homes} homes.",
+  "bld_pl_lede_no_rent": "The Census Bureau publishes no median rent for this {of}.",
+  "bld_pl_lede_rent": "Median gross rent is {#b}{rent}{/b} a month ({detail}).",
+  "bld_pl_lede_rent_change": "Median gross rent is {#b}{rent}{/b} a month ({detail}), {#b}{pct}{/b} since {since} after inflation.",
+  "bld_pl_lede_rent_change_nta": "Median gross rent is {#b}{rent}{/b} a month ({detail}), {#b}{pct}{/b} since {since} after inflation (estimates on the 2020 neighborhood lines start with {since}, so this span is shorter than a tract's).",
+  "bld_pl_lede_rent_unclear": "Median gross rent is {#b}{rent}{/b} a month ({detail}), {pct} since {since}, within the margin of error.",
+  "bld_pl_map_alt": "Map of {title}, its streets inside its boundary",
+  "bld_pl_map_failed": "The map could not be drawn.",
+  "bld_pl_map_pending": "The map appears once the basemap is published.",
+  "bld_pl_median_rent": "Median rent",
+  "bld_pl_most_active": "Most active buildings",
+  "bld_pl_most_active_cap": "Most HPD violations, then most records, last 36 months.",
+  "bld_pl_n_homes": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} homes",
+        "countPlural=*": "{n} homes"
+      }
+    }
+  ],
+  "bld_pl_n_hpd": "{n} HPD",
+  "bld_pl_nearby": "Nearby",
+  "bld_pl_neighborhood": "neighborhood",
+  "bld_pl_no_estimate": "no estimate",
+  "bld_pl_no_records": "No records in the last 36 months.",
+  "bld_pl_none_body": "There is no {what} with this code on the 2020 boundaries the city's data uses.",
+  "bld_pl_none_title": "No {what} {id}",
+  "bld_pl_on_lots": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "On {n} tax lots",
+        "countPlural=*": "On {n} tax lots"
+      }
+    }
+  ],
+  "bld_pl_open_map": "Open on the map",
+  "bld_pl_or_more": "{v} or more",
+  "bld_pl_rent": "Rent",
+  "bld_pl_rent_cap": "Median gross rent, ±90% margin. Dotted: typical {of}. 5-year ACS; hollow is top-coded. {source}.",
+  "bld_pl_rent_cap_tract": "Median gross rent, ±90% margin. Dashed: neighborhood. Dotted: typical {of}. 5-year ACS; hollow is top-coded. {source}.",
+  "bld_pl_right": "Connected places and buildings",
+  "bld_pl_same_neighborhood": "same neighborhood",
+  "bld_pl_share_bottom": "Among the lowest 1% of {n} {ofs}",
+  "bld_pl_share_bottom_speed": "Among the slowest 1% of {n} {ofs}",
+  "bld_pl_share_faster": "Faster than {p}% of {n} {ofs}",
+  "bld_pl_share_higher": "Higher than {p}% of {n} {ofs}",
+  "bld_pl_share_lower": "Lower than {p}% of {n} {ofs}",
+  "bld_pl_share_slower": "Slower than {p}% of {n} {ofs}",
+  "bld_pl_share_top": "Among the highest 1% of {n} {ofs}",
+  "bld_pl_share_top_speed": "Among the fastest 1% of {n} {ofs}",
+  "bld_pl_since": "Since {period}",
+  "bld_pl_source": "Source: NYC Open Data, refreshed {date}.",
+  "bld_pl_stand_cap_bracket": "The bracket is this {of}'s 90% margin of error; the short gray tick is the typical {of}.",
+  "bld_pl_stand_cap_change": "Change compares {a} with {b} in {year} dollars; top-coded places are left out.",
+  "bld_pl_stand_cap_colors": "The colors are the map's.",
+  "bld_pl_stand_cap_ticks": "Each tick above the color bar is one percentile of every {of} in the city, so ticks crowd where most places are.",
+  "bld_pl_stands": "Where it stands",
+  "bld_pl_strip_cap_cols": "The right-hand columns compare {year}, the last full year, with the median {of} in the city; the bar is the ratio on a doubling scale, bright at twice or half typical and beyond.",
+  "bld_pl_strip_cap_cols_nta": "The right-hand columns compare {year}, the last full year, with the median {of} in the city (parks, cemeteries and airports left out); the bar is the ratio on a doubling scale, bright at twice or half typical and beyond.",
+  "bld_pl_strip_cap_hatch": "Hatching is before a source starts; {end} is the year to date.",
+  "bld_pl_strip_cap_line": "The thin line is the typical {of} on the same scale, and the readout gives it after the slash.",
+  "bld_pl_strip_cap_marks": "One mark per year; taller means more, on a square-root scale.",
+  "bld_pl_strip_cap_moved": "Evictions and some permits are moved onto 2020 tracts from older boundaries by housing units.",
+  "bld_pl_strip_label": "Records in this {of} by year",
+  "bld_pl_this": "This {of}",
+  "bld_pl_top_coded": "top-coded",
+  "bld_pl_tracts_aside": "{n} · rent {period}",
+  "bld_pl_tracts_cap": "Latest 5-year median, ±90%. Top-coded: true median is higher.",
+  "bld_pl_tracts_here": "Tracts here",
+  "bld_pl_typical": "Typical",
+  "bld_pl_typical_had": "{n} in {year}; the typical {of} had {t}",
+  "bld_pl_typical_of": "Typical {of}",
+  "bld_pl_unread": "This {what} could not be read",
+  "bld_pl_within_moe": "Within the margin of error",
+  "bld_pl_x_typical": "{x}× typical",
+  "bld_pl_zip_short": "ZIP",
   "bld_plan_approved": "A {stories}-story building has approved plans, {dist} m to the {side}.",
   "bld_plan_height": "{ft} ft.",
   "bld_plan_height_at": "{ft} ft, at {address}.",
@@ -2702,6 +3498,71 @@
   "bld_tract_word": "Tract",
   "bld_tract_word_lower": "tract",
   "bld_tracts": "tracts",
+  "bld_ut_advertised": "Advertised top speeds, by block.",
+  "bld_ut_as_reported": "As providers report it to the FCC.",
+  "bld_ut_as_reported_when": "As providers report it to the FCC, {when}.",
+  "bld_ut_cable": "cable",
+  "bld_ut_cell_best": "{tech} · up to {speed}",
+  "bld_ut_cell_best_block": "best home internet on this block",
+  "bld_ut_cell_best_nearby": "best home internet nearby",
+  "bld_ut_cell_internet": "home internet",
+  "bld_ut_cell_none": "Not on FCC map",
+  "bld_ut_cell_on_block": "home internet on this block",
+  "bld_ut_cell_varies": "Varies by building",
+  "bld_ut_check": "Check your address on the {#a}FCC's map{/a} or with the provider before you sign.",
+  "bld_ut_check_none": "Check the address on the {#a}FCC's map{/a}.",
+  "bld_ut_energy": "Energy grade",
+  "bld_ut_fewer": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} more provider reports service on a small part of the block.",
+        "countPlural=*": "{n} more providers report service on a small part of the block."
+      }
+    }
+  ],
+  "bld_ut_fiber": "fiber",
+  "bld_ut_fiber_ask": "Ask if it reaches this building.",
+  "bld_ut_fiber_most_block": "Fiber is reported across most of this block.",
+  "bld_ut_fiber_most_nearby": "Fiber is reported across most of the nearby blocks.",
+  "bld_ut_fiber_none": "No fiber reported here.",
+  "bld_ut_fiber_some": "Fiber on part of the block.",
+  "bld_ut_grade": "Grade {grade}",
+  "bld_ut_grade_a": "among the most efficient buildings of its kind",
+  "bld_ut_grade_b": "better than most buildings of its kind",
+  "bld_ut_grade_c": "about average for its kind",
+  "bld_ut_grade_d": "among the least efficient buildings of its kind",
+  "bld_ut_grade_line": "Grade {grade}: {line}.",
+  "bld_ut_grade_sub": "city energy grade",
+  "bld_ut_grade_sub_year": "city energy grade, {year} report",
+  "bld_ut_h_block": "Home internet on this block",
+  "bld_ut_h_nearby": "Home internet nearby",
+  "bld_ut_low": "A low grade can mean drafty windows or an old boiler: it matters most if you pay for heat.",
+  "bld_ut_most_block": "most of block",
+  "bld_ut_no_data": "No FCC data for this block.",
+  "bld_ut_no_grade": "No grade: only buildings over 25,000 sq ft report.",
+  "bld_ut_not_bill": "Whole-building data, not your bill.",
+  "bld_ut_nycha": "NYCHA: Big Apple Connect gives residents free internet and basic cable.",
+  "bld_ut_nycha_ask": "Ask management.",
+  "bld_ut_offer": "{tech} {down} / {up}, {share}",
+  "bld_ut_other": "other",
+  "bld_ut_part_block": "part of block",
+  "bld_ut_report": "From the building's energy report to the city (ENERGY STAR score {score} of 100).",
+  "bld_ut_report_shared": "From the building's energy report to the city (ENERGY STAR score {score} of 100), filed for {n} tax lots together.",
+  "bld_ut_report_year": "From the building's {year} energy report to the city (ENERGY STAR score {score} of 100).",
+  "bld_ut_report_year_shared": "From the building's {year} energy report to the city (ENERGY STAR score {score} of 100), filed for {n} tax lots together.",
+  "bld_ut_source": "Source: {#a}NYC energy and water benchmarking (Local Law 84){/a}.",
+  "bld_ut_title": "Internet and energy",
+  "bld_ut_whole": "Whole building, not one apartment.",
+  "bld_ut_whole_block": "whole block",
+  "bld_ut_wireless": "fixed wireless",
   "bld_view_plan": "Plan",
   "bld_violations": [
     {
@@ -3498,6 +4359,7 @@
       }
     }
   ],
+  "pl2_pe_acs_5yr": "ACS {year} 5-year",
   "pl2_pe_city": "City",
   "pl2_pe_group": "Group",
   "pl2_pe_households": "Households",
@@ -3510,6 +4372,16 @@
   "pl2_pe_share": "Share",
   "pl2_pe_small": "Few people live here, so these shares carry wide margins.",
   "pl2_pe_title": "People here",
+  "pl2_peak_headline": "{where}: the most {what} came in {year}, {n} in all",
+  "pl2_peak_kick": "Trend · {what} · {where} · by year",
+  "pl2_peak_label": "{where}: which year had the most",
+  "pl2_peak_lede": "Full calendar years, January to December. The year in progress isn't counted.",
+  "pl2_peak_most": "most",
+  "pl2_peak_none": "Yearly counts for this dataset aren't published yet.",
+  "pl2_peak_note": "Late reports can still add to the latest year.",
+  "pl2_peak_rail": "{n} in {year}",
+  "pl2_peak_reading": "Reading the yearly counts…",
+  "pl2_peak_vs": "{pc} against {year}",
   "pl2_pf_approx": "* Summed from the tracts whose center is in this ZIP.",
   "pl2_pf_found": [
     {
@@ -5690,6 +6562,7 @@
   "pl_dos_unit_nta": "{n} neighborhoods",
   "pl_dos_unit_tract": "{n} tracts",
   "pl_dos_unit_zip": "{n} ZIPs",
+  "pl_dos_unknown_place": "No place in the data has the code {id}. Click the map or search an address.",
   "pl_dos_what_citywide": "{what}, citywide",
   "pl_dos_what_in": "{what} in {place}",
   "pl_dos_with_values": "{n} tracts with values.",
@@ -6352,6 +7225,45 @@
       ]
     }
   ],
+  "pl_places_crumb": "Places",
+  "pl_places_kind": "Directory",
+  "pl_places_lede": "{ntas} neighborhoods, {tracts} census tracts and {zips} ZIP codes, each with its own page: rent with its margin of error, housing code, building, 311 and crime records by year, and its busiest buildings. Tracts are listed on their neighborhood's page.",
+  "pl_places_ntas": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} neighborhood",
+        "countPlural=*": "{n} neighborhoods"
+      }
+    }
+  ],
+  "pl_places_title": "Every place in New York City",
+  "pl_places_tracts": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} tract",
+        "countPlural=*": "{n} tracts"
+      }
+    }
+  ],
+  "pl_places_unread": "The place list could not be read",
+  "pl_places_zip": "ZIP {zip}",
+  "pl_places_zip_head": "ZIP codes, {boro}",
   "pl_rail_note": "Each rail is every district: the notch is the median.",
   "pl_rats_around": "Rats around {here}",
   "pl_rats_away": "{m} m away",
@@ -6736,6 +7648,10 @@
   "search_gap_writing": "writing",
   "search_input_label": "Ask about any place or dataset",
   "search_link_copied": "Link copied",
+  "search_mode_ask": "Ask",
+  "search_mode_label": "Answer with",
+  "search_mode_search": "Search",
+  "search_mode_search_title": "Search for an address, place or name",
   "search_my_area": "My area",
   "search_my_area_label": "Open the report for where I am",
   "search_note_examples": "Try a place (\"Astoria\"), an address, or a question like \"rats in Bushwick\".",
@@ -6751,17 +7667,250 @@
   "search_share": "Share view",
   "search_updated": "Updated {date}",
   "search_which_one": "Which one?",
+  "seo_b_311": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} request to 311",
+        "countPlural=*": "{n} requests to 311"
+      }
+    }
+  ],
+  "seo_b_alt": "{name}: records since 2010",
+  "seo_b_built": "built {year}",
+  "seo_b_dob": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} DOB and ECB violations",
+        "countPlural=*": "{n} DOB and ECB violations"
+      }
+    }
+  ],
+  "seo_b_floors": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n}-floor",
+        "countPlural=*": "{n}-floor"
+      }
+    }
+  ],
+  "seo_b_homes": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "with {n} home",
+        "countPlural=*": "with {n} homes"
+      }
+    }
+  ],
+  "seo_b_hpd": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} HPD violation",
+        "countPlural=*": "{n} HPD violations"
+      }
+    }
+  ],
+  "seo_b_lead": "{name}: {a} {what}.",
+  "seo_b_lead_where": "{name} in {where}: {a} {what}.",
+  "seo_b_owner": "Owner: {owner}.",
+  "seo_b_owner_more": [
+    {
+      "declarations": [
+        "input count",
+        "input owner",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Owner: {owner}, with {n} other lot.",
+        "countPlural=*": "Owner: {owner}, with {n} other lots."
+      }
+    }
+  ],
+  "seo_b_records": "{list} since 2010.",
+  "seo_b_records_none": "Violations, complaints, permits and sales since 2010.",
+  "seo_b_rent": "Tract median rent {rent} ({period}).",
+  "seo_b_what": "{floors} {kind} {homes} {built}",
   "seo_city_map_title": "The New York City map",
+  "seo_ds_desc": "Median gross rent in {where}, New York City, from the American Community Survey 5-year estimates, in {year} dollars after inflation, with the 90% margin of error for every estimate, {from} to {to}.",
+  "seo_ds_desc_nominal": "Median gross rent in {where}, New York City, from the American Community Survey 5-year estimates, with the 90% margin of error for every estimate, {from} to {to}.",
+  "seo_ds_measure": "Median gross rent (USD per month)",
+  "seo_ds_name": "Median gross rent, {where}",
   "seo_home_description": "Look up any address, neighborhood or business, or ask in plain words. Violations, landlords, rent, crime, 311, rats, flooding, sunlight, live trains and parking rules from 400+ city datasets.",
   "seo_home_title": "New York City's public records, on one map",
+  "seo_nyc": "New York City",
+  "seo_pl_alt": "{name}: rent and records",
+  "seo_pl_hpd": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} HPD violations a year.",
+        "countPlural=*": "{n} HPD violations a year."
+      }
+    }
+  ],
+  "seo_pl_lead": "{name}.",
+  "seo_pl_lead_in": "{name} in {where}.",
+  "seo_pl_lead_where": "{name}, {where}.",
+  "seo_pl_lots": "{lots} tax lots and {units} homes.",
+  "seo_pl_records": "Housing code, DOB, 311, crime and crash records by year, and its busiest buildings.",
+  "seo_pl_rent": "Median gross rent {rent} a month ({period}).",
+  "seo_pl_rent_trend": "Median gross rent {rent} a month ({period}), {pct} since {from} after inflation.",
+  "seo_pl_title": "{name}, {where}: rent, violations and 311",
+  "seo_pl_title_alone": "{name}: rent, violations and 311",
+  "seo_pl_title_tract": "{name}, {where}: rent and records",
+  "seo_v_amount": "Median rent by {level}",
+  "seo_v_amount_in": "Median rent in {year} by {level}",
+  "seo_v_change": "Rent change since {from} by {level}",
+  "seo_v_change_to": "Rent change since {from} to {year} by {level}",
+  "seo_v_desc_amount": "What rent is in every {level} of New York City, from Census estimates with every margin of error shown. Open the link to explore the map.",
+  "seo_v_desc_amount_where": "What rent is in every {level} of New York City, focused on {where}, from Census estimates with every margin of error shown. Open the link to explore the map.",
+  "seo_v_desc_change": "How rent moved, after inflation, in every {level} of New York City, from Census estimates with every margin of error shown. Open the link to explore the map.",
+  "seo_v_desc_change_where": "How rent moved, after inflation, in every {level} of New York City, focused on {where}, from Census estimates with every margin of error shown. Open the link to explore the map.",
+  "seo_v_level_bg": "block group",
+  "seo_v_level_borough": "borough",
+  "seo_v_level_nta": "neighborhood",
+  "seo_v_level_subboro": "community district",
+  "seo_v_level_tract": "census tract",
+  "seo_v_level_zip": "ZIP code",
+  "seo_v_where": "{what} in {where}",
+  "seo_v_with_q": "{base}. {rest}",
+  "seo_v_zip": "ZIP {id}",
   "side_all": "All",
   "side_and": "{a} and {b}",
+  "side_asp_am": "{t} AM",
+  "side_asp_and": "{a} & {b}",
+  "side_asp_date": "{weekday} {month} {day}",
+  "side_asp_hol_all_saints": "All Saints' Day",
+  "side_asp_hol_ascension": "Solemnity of the Ascension",
+  "side_asp_hol_ash": "Ash Wednesday",
+  "side_asp_hol_ash_losar": "Ash Wednesday and Losar",
+  "side_asp_hol_assumption": "Feast of the Assumption",
+  "side_asp_hol_christmas": "Christmas Day",
+  "side_asp_hol_christmas_obs": "Christmas Day (observed)",
+  "side_asp_hol_columbus": "Columbus Day",
+  "side_asp_hol_columbus_yom_kippur": "Columbus Day and Yom Kippur",
+  "side_asp_hol_diwali": "Diwali",
+  "side_asp_hol_easter": "Easter",
+  "side_asp_hol_eid_adha": "Eid al-Adha",
+  "side_asp_hol_eid_fitr": "Eid al-Fitr",
+  "side_asp_hol_election": "Election Day",
+  "side_asp_hol_good_fri": "Good Friday",
+  "side_asp_hol_good_fri_passover": "Good Friday and Passover",
+  "side_asp_hol_holy_thu": "Holy Thursday",
+  "side_asp_hol_holy_thu_passover": "Holy Thursday and Passover",
+  "side_asp_hol_immaculate": "Immaculate Conception",
+  "side_asp_hol_independence": "Independence Day",
+  "side_asp_hol_independence_obs": "Independence Day (observed)",
+  "side_asp_hol_juneteenth": "Juneteenth",
+  "side_asp_hol_juneteenth_obs": "Juneteenth (observed)",
+  "side_asp_hol_labor": "Labor Day",
+  "side_asp_hol_lincoln": "Lincoln's Birthday",
+  "side_asp_hol_losar": "Losar",
+  "side_asp_hol_lunar_eve": "Lunar New Year's Eve",
+  "side_asp_hol_lunar_new_year": "Lunar New Year",
+  "side_asp_hol_memorial": "Memorial Day",
+  "side_asp_hol_mlk": "Martin Luther King Jr.'s Birthday",
+  "side_asp_hol_new_year": "New Year's Day",
+  "side_asp_hol_new_year_obs": "New Year's Day (observed)",
+  "side_asp_hol_orth_good_fri": "Orthodox Good Friday",
+  "side_asp_hol_passover": "Passover",
+  "side_asp_hol_passover_7": "Passover (7th day)",
+  "side_asp_hol_passover_8_orth_thu": "Passover (8th day) and Orthodox Holy Thursday",
+  "side_asp_hol_presidents": "Presidents' Day",
+  "side_asp_hol_presidents_lunar_eve": "Presidents' Day and Lunar New Year's Eve",
+  "side_asp_hol_purim": "Purim",
+  "side_asp_hol_rosh_hashanah": "Rosh Hashanah",
+  "side_asp_hol_shavuot": "Shavuot",
+  "side_asp_hol_shemini_atzeret": "Shemini Atzeret",
+  "side_asp_hol_simchat_torah": "Simchat Torah",
+  "side_asp_hol_sukkot": "Sukkot",
+  "side_asp_hol_thanksgiving": "Thanksgiving",
+  "side_asp_hol_three_kings": "Three Kings' Day",
+  "side_asp_hol_tisha_bav": "Tisha B'Av",
+  "side_asp_hol_veterans": "Veterans Day",
+  "side_asp_hol_yom_kippur": "Yom Kippur",
+  "side_asp_pm": "{t} PM",
+  "side_asp_side": "side",
+  "side_asp_side_E": "east side",
+  "side_asp_side_N": "north side",
+  "side_asp_side_S": "south side",
+  "side_asp_side_W": "west side",
+  "side_asp_today": "today",
+  "side_asp_tomorrow": "tomorrow",
   "side_boro_1": "Manhattan",
   "side_boro_2": "the Bronx",
   "side_boro_3": "Brooklyn",
   "side_boro_4": "Queens",
   "side_boro_5": "Staten Island",
   "side_boro_short_2": "Bronx",
+  "side_brief_checked": "· checked every night against the whole city",
+  "side_brief_details": "Details",
+  "side_brief_head": "Every public record about a New York City place, on one map.",
+  "side_brief_intro_more": "Rent, housing violations, 311, crime, schools and more city datasets. Type a place or a question above, or try one:",
+  "side_brief_intro_n": "Rent, housing violations, 311, crime, schools and {n}+ city datasets. Type a place or a question above, or try one:",
+  "side_brief_label": "Brief",
+  "side_brief_new": "New here",
+  "side_brief_patterns": "Patterns we found",
+  "side_brief_try_building": "350 5th Ave, Manhattan",
+  "side_brief_try_building_what": "that building's records",
+  "side_brief_try_help": "free food near Grand Central",
+  "side_brief_try_help_what": "pantries and soup kitchens",
+  "side_brief_try_rats": "rats in Bushwick",
+  "side_brief_try_rats_what": "a map, ranked",
+  "side_brief_try_rent": "is 1 Stuyvesant Oval a good building to rent in?",
+  "side_brief_try_rent_what": "a report card",
+  "side_brief_try_vs": "Williamsburg vs Bushwick",
+  "side_brief_try_vs_what": "side by side",
   "side_cam_alt_now": "NYC DOT traffic camera at {label}, now",
   "side_cam_alt_paused": "NYC DOT traffic camera at {label}, paused",
   "side_cam_asking": "Asking NYC DOT…",
@@ -6799,8 +7948,520 @@
   "side_cam_stills_note": "Live stills, every 2s. Not recorded.",
   "side_cam_sub": "{area} · NYC DOT traffic camera",
   "side_cam_watch": "Watch the street live",
+  "side_card_bldg_line": "2% of the city's apartment buildings drew about 6 in 10 of its heat complaints in 2025, and the same buildings come back year after year. Why a building's record tells you more than a neighborhood's name.",
+  "side_card_bldg_title": "It's mostly the building, not the block",
+  "side_card_gp_flood_line": "A flood simulation over every building: drag the storm tide up or switch to rain, and see when the water reaches your block, with the odds of each storm.",
+  "side_card_gp_flood_title": "When the water comes: Greenpoint",
+  "side_card_lic_flood_line": "A flood simulation over every building in Long Island City and Hunters Point, checked against Sandy: drag the storm tide up or switch to rain.",
+  "side_card_lic_flood_title": "When the water comes: Long Island City",
+  "side_card_rh_flood_line": "A flood simulation over every building in Red Hook, Gowanus, Carroll Gardens and Cobble Hill, checked against Sandy: drag the storm tide up or switch to rain.",
+  "side_card_rh_flood_title": "When the water comes: Red Hook and Gowanus",
+  "side_card_rock_flood_line": "A flood simulation over every building on the peninsula and in Broad Channel, checked against Sandy: drag the storm tide up or switch to rain.",
+  "side_card_rock_flood_title": "When the water comes: the Rockaways",
+  "side_card_stab_line": "Half the apartments in rental buildings built since 2005 are stabilized, mostly in new towers. Where stabilized homes came and went since 2007, and how to check yours.",
+  "side_card_stab_title": "You might be rent-stabilized",
+  "side_card_toxic_line": "The landfill story is mostly a myth and the tap water is fine. The oil spill, the solvent plume and the creek are real, and flooding is the water risk to plan for. What it means on your block.",
+  "side_card_toxic_title": "Is Greenpoint toxic?",
   "side_city": "New York City",
+  "side_city_busiest": "Busiest blocks",
+  "side_city_by_zip": "{noun} by ZIP code",
+  "side_city_cap": "{noun} by ZIP code · {when}",
+  "side_city_cap_rent": "Median rent by ZIP code · {when}",
+  "side_city_card_rent": "Typical ZIP code",
+  "side_city_card_rent_line": "Median rent a month, across {n} ZIP codes.",
+  "side_city_card_total": "City-wide this year",
+  "side_city_card_total_line": "{noun} in {n} ZIP codes. Most:",
+  "side_city_changed_cap": "311 · {from} to {year} · {label}",
+  "side_city_changed_sub": "{a} in {from}, {b} in {year}, city-wide.",
+  "side_city_city_cap": "311 · {year} · every 250 m block",
+  "side_city_city_head": "The busiest block logged {n} requests. The typical one, {typical}.",
+  "side_city_city_sub": "{total} requests on {blocks} blocks. Most of the city is low; a few blocks call all year.",
+  "side_city_hide_panel": "Hide this panel",
+  "side_city_hint": "Drag to turn the city · scroll to zoom · double-click to reset",
+  "side_city_key_changed": "Each dot is a 250 m block: amber rose, violet fell from {from} to {year}. Bigger, more requests.",
+  "side_city_key_city": "One tower for each of the {towers} busiest 250 m blocks. The tallest is {n}.",
+  "side_city_key_each": "One dot for each of the {n} {noun}, grouped by ZIP code.",
+  "side_city_key_every": "One dot for every {per} {noun}, grouped by ZIP code.",
+  "side_city_key_rent": "Brighter tile, higher median rent: {min} to {max} a month.",
+  "side_city_key_signature": "Each dot is a 250 m block, colored by its most common kind of request in {year}.",
+  "side_city_kind_cars": "Cars and parking",
+  "side_city_kind_heat": "No heat",
+  "side_city_kind_noise": "Noise",
+  "side_city_kind_repairs": "Building repairs",
+  "side_city_kind_street": "Street and water",
+  "side_city_lead_end": "{list}.",
+  "side_city_lead_first": "{kind} top {n} blocks",
+  "side_city_lead_rest": "{kind} {n}",
+  "side_city_lens_changed": "What changed",
+  "side_city_lens_city": "Complaint city",
+  "side_city_lens_crime": "Crime",
+  "side_city_lens_rats": "Rats",
+  "side_city_lens_rent": "Rent",
+  "side_city_lens_shootings": "Shootings",
+  "side_city_lens_signature": "Block signature",
+  "side_city_lenses": "What the city shows",
+  "side_city_measure_all": "All 311",
+  "side_city_measure_heat": "No heat",
+  "side_city_measure_noise": "Noise",
+  "side_city_measure_parking": "Parking",
+  "side_city_most_zips": "Most ZIP codes",
+  "side_city_moved_down": [
+    {
+      "declarations": [
+        "input years",
+        "input pct",
+        "input title",
+        "local yearsPlural = years: plural"
+      ],
+      "selectors": [
+        "yearsPlural"
+      ],
+      "match": {
+        "yearsPlural=one": "{title} fell {pct}% in {years} year",
+        "yearsPlural=*": "{title} fell {pct}% in {years} years"
+      }
+    }
+  ],
+  "side_city_moved_flat": [
+    {
+      "declarations": [
+        "input years",
+        "input title",
+        "local yearsPlural = years: plural"
+      ],
+      "selectors": [
+        "yearsPlural"
+      ],
+      "match": {
+        "yearsPlural=one": "{title} held steady in {years} year",
+        "yearsPlural=*": "{title} held steady in {years} years"
+      }
+    }
+  ],
+  "side_city_moved_up": [
+    {
+      "declarations": [
+        "input years",
+        "input pct",
+        "input title",
+        "local yearsPlural = years: plural"
+      ],
+      "selectors": [
+        "yearsPlural"
+      ],
+      "match": {
+        "yearsPlural=one": "{title} rose {pct}% in {years} year",
+        "yearsPlural=*": "{title} rose {pct}% in {years} years"
+      }
+    }
+  ],
+  "side_city_noun_311": "311 requests",
+  "side_city_noun_crime": "crimes reported",
+  "side_city_noun_rats": "inspections that found rats",
+  "side_city_noun_rent": "median rent",
+  "side_city_noun_shootings": "shootings",
+  "side_city_read_rent": "typical median rent a month, across {n} ZIP codes",
+  "side_city_read_total": "city-wide this year, in {n} ZIP codes",
+  "side_city_rent_by_zip": "Median rent by ZIP code",
+  "side_city_sig_cap": "311 · {year} · each block's most common request",
+  "side_city_sig_head": "Every block has a signature",
+  "side_city_sig_kinds": "Show one kind",
+  "side_city_tip_ask": "click to ask",
+  "side_city_tip_busiest": [
+    {
+      "declarations": [
+        "input rank",
+        "input n",
+        "local rankPlural = rank: plural type=ordinal"
+      ],
+      "selectors": [
+        "rankPlural"
+      ],
+      "match": {
+        "rankPlural=one": "{rank}st busiest of {n}",
+        "rankPlural=two": "{rank}nd busiest of {n}",
+        "rankPlural=few": "{rank}rd busiest of {n}",
+        "rankPlural=*": "{rank}th busiest of {n}"
+      }
+    }
+  ],
+  "side_city_tip_capped": "At the census cap, so not ranked",
+  "side_city_tip_changed": "{was} in {from} → {n} in {year}",
+  "side_city_tip_count": "{n} {noun}",
+  "side_city_tip_highest": [
+    {
+      "declarations": [
+        "input rank",
+        "input n",
+        "local rankPlural = rank: plural type=ordinal"
+      ],
+      "selectors": [
+        "rankPlural"
+      ],
+      "match": {
+        "rankPlural=one": "{rank}st highest of {n}",
+        "rankPlural=two": "{rank}nd highest of {n}",
+        "rankPlural=few": "{rank}rd highest of {n}",
+        "rankPlural=*": "{rank}th highest of {n}"
+      }
+    }
+  ],
+  "side_city_tip_highest_zip": "The highest ZIP",
+  "side_city_tip_kind": "{kind}: {top} of {n}",
+  "side_city_tip_most": [
+    {
+      "declarations": [
+        "input rank",
+        "input n",
+        "local rankPlural = rank: plural type=ordinal"
+      ],
+      "selectors": [
+        "rankPlural"
+      ],
+      "match": {
+        "rankPlural=one": "{rank}st most of {n}",
+        "rankPlural=two": "{rank}nd most of {n}",
+        "rankPlural=few": "{rank}rd most of {n}",
+        "rankPlural=*": "{rank}th most of {n}"
+      }
+    }
+  ],
+  "side_city_tip_most_zip": "The most of any ZIP",
+  "side_city_tip_rent": "{money} a month, median rent",
+  "side_city_tip_requests": [
+    {
+      "declarations": [
+        "input n",
+        "input year",
+        "local nPlural = n: plural"
+      ],
+      "selectors": [
+        "nPlural"
+      ],
+      "match": {
+        "nPlural=one": "{n} request in {year}",
+        "nPlural=*": "{n} requests in {year}"
+      }
+    }
+  ],
+  "side_city_title_all": "311 requests",
+  "side_city_title_heat": "No-heat complaints",
+  "side_city_title_noise": "Noise complaints",
+  "side_city_title_parking": "Illegal parking complaints",
+  "side_city_when_census": "census survey {period}",
+  "side_city_when_through": "Jan 1 to {through}, {year}",
   "side_close": "Close",
+  "side_cmp_a_month": "{usd} a month",
+  "side_cmp_add_btn": "+ Add a home",
+  "side_cmp_add_home": "Add a home",
+  "side_cmp_add_letter": "Add home {letter}",
+  "side_cmp_add_second": "Add a second address to compare.",
+  "side_cmp_against_it": ", against it",
+  "side_cmp_ahead": "{#letter/} {title} is ahead on {list}.",
+  "side_cmp_ahead_more": "{#letter/} {title} is ahead on {list} and {n} more.",
+  "side_cmp_all_verdict": "Verdict, all {n} homes",
+  "side_cmp_also_found": "Also found here: {also}",
+  "side_cmp_and_more": " and {n} more",
+  "side_cmp_apart": "{a} to {b} · {d} in a straight line",
+  "side_cmp_areas": "Areas",
+  "side_cmp_areas_v": "their tracts, latest full year",
+  "side_cmp_around_large_park": "Large park",
+  "side_cmp_around_park": "Park",
+  "side_cmp_around_station": "Subway",
+  "side_cmp_at_flood": "flood risk",
+  "side_cmp_at_noise": "noise",
+  "side_cmp_at_safety": "safety",
+  "side_cmp_at_schools": "school zones",
+  "side_cmp_bar": "Homes compared",
+  "side_cmp_beats": "{a} beats {list}",
+  "side_cmp_beats_end": "{list}.",
+  "side_cmp_best_both": "{#name/} reads better than both others.",
+  "side_cmp_best_each": "{#name/} reads better than each of the others.",
+  "side_cmp_better": "Better",
+  "side_cmp_buildings": "Buildings",
+  "side_cmp_built": "built {year}",
+  "side_cmp_busy": "{area}: about {n} jobs for every resident, so counts, not rates per resident",
+  "side_cmp_by_month": "{label} by month, {from} to {to}",
+  "side_cmp_call_large_park": "walk to the large park",
+  "side_cmp_call_park": "walk to the park",
+  "side_cmp_call_station": "walk to the subway",
+  "side_cmp_caveat_building": "But beyond what you asked, {#letter/}’s building stands out against it. {text}",
+  "side_cmp_caveat_nta": "But beyond what you asked, {#letter/}’s neighborhood stands out against it. {text}",
+  "side_cmp_caveat_tract": "But beyond what you asked, {#letter/}’s tract stands out against it. {text}",
+  "side_cmp_cell_key": "Each cell is a month; brighter is more",
+  "side_cmp_compare_with": "Compare with",
+  "side_cmp_comparing": "Comparing",
+  "side_cmp_counts": "{total} measures · {folded} too close to call or shared",
+  "side_cmp_district_all": "Median for all renters.",
+  "side_cmp_district_all_city": "Median for all renters, against {city} citywide.",
+  "side_cmp_district_recent": "Median for renters who moved in within two years.",
+  "side_cmp_district_recent_city": "Median for renters who moved in within two years, against {city} citywide.",
+  "side_cmp_district_rent": "Rent in its community district, {year}",
+  "side_cmp_district_source": "Rent plus utilities, from ACS microdata, with no cap.",
+  "side_cmp_doe_zones": "DOE zones",
+  "side_cmp_doe_zones_year": "DOE zones, {year}",
+  "side_cmp_each_pair": "each pair on the measures that clearly differ",
+  "side_cmp_ela": "ELA",
+  "side_cmp_even": "Even",
+  "side_cmp_finding": "Finding the building…",
+  "side_cmp_first_address": "First address",
+  "side_cmp_first_home": "First home",
+  "side_cmp_flood_fema": "FEMA flood zone",
+  "side_cmp_flood_storm": "Rainfall flooding",
+  "side_cmp_flood_unit": "FEMA and city flood maps",
+  "side_cmp_flood_vs": "{mine}; {other}: {theirs}",
+  "side_cmp_folded": [
+    {
+      "declarations": [
+        "input n",
+        "input count",
+        "local nPlural = n: plural"
+      ],
+      "selectors": [
+        "nPlural"
+      ],
+      "match": {
+        "nPlural=one": "{count} more, too close to call or shared",
+        "nPlural=*": "{count} more, too close to call or shared"
+      }
+    }
+  ],
+  "side_cmp_gone_named": "Couldn't find {names}",
+  "side_cmp_gone_nothing": "The link names nothing, which isn't a tax lot, tract or neighborhood the city lists.",
+  "side_cmp_gone_one": "Couldn't find that home",
+  "side_cmp_gone_raw": "The link names “{raw}”, which isn't a tax lot, tract or neighborhood the city lists.",
+  "side_cmp_gone_search": "Search for the address instead.",
+  "side_cmp_gone_search_left": "Search for the address instead; it was left out of the comparison.",
+  "side_cmp_grad": "4-year graduation",
+  "side_cmp_hl_fewer": "Fewer {what} nearby than at {other}{pair}",
+  "side_cmp_hl_homes": [
+    {
+      "declarations": [
+        "input n",
+        "input count",
+        "local nPlural = n: plural"
+      ],
+      "selectors": [
+        "nPlural"
+      ],
+      "match": {
+        "nPlural=one": " across {count} home",
+        "nPlural=*": " across {count} homes"
+      }
+    }
+  ],
+  "side_cmp_hl_lot": "{a} {what} in the last 12 months{homes}; {other} has {b}{homesB}{per}",
+  "side_cmp_hl_none": "No {what} nearby; {other} has some",
+  "side_cmp_hl_only": "{What} nearby, and none at {other}",
+  "side_cmp_hl_pair": " ({a} against {b})",
+  "side_cmp_hl_pair_homes": " ({a} against {b} per 1,000 homes)",
+  "side_cmp_hl_pair_residents": " ({a} against {b} per 1,000 residents)",
+  "side_cmp_hl_pct": "{pct}% more {what} nearby than at {other}{pair}",
+  "side_cmp_hl_per_pct": ", {pct}% more per home",
+  "side_cmp_hl_per_times": ", {times} times the rate per home",
+  "side_cmp_hl_times": "{times} times as many {what} nearby as at {other}{pair}",
+  "side_cmp_homes": [
+    {
+      "declarations": [
+        "input n",
+        "input count",
+        "local nPlural = n: plural"
+      ],
+      "selectors": [
+        "nPlural"
+      ],
+      "match": {
+        "nPlural=one": "{count} home",
+        "nPlural=*": "{count} homes"
+      }
+    }
+  ],
+  "side_cmp_hs_note": "High school is by application across the city, so most addresses have no zoned high school.",
+  "side_cmp_kind_lot": "Building",
+  "side_cmp_kind_nta": "Neighborhood",
+  "side_cmp_kind_place": "Place",
+  "side_cmp_kind_tract": "Census tract",
+  "side_cmp_kind_zip": "ZIP code",
+  "side_cmp_last_12": "last 12 months",
+  "side_cmp_lead": "Beyond the comparison, what else is true of it:",
+  "side_cmp_lead_bad": "Beyond the comparison, what stands out against it:",
+  "side_cmp_lead_win": "{letter} reads better on what you asked. Also true of it:",
+  "side_cmp_lead_win_bad": "{letter} reads better on what you asked, but not on everything. Beyond the comparison:",
+  "side_cmp_lens": "Lens",
+  "side_cmp_letters": "{#a/} against {#b/}",
+  "side_cmp_level_es": "Elementary",
+  "side_cmp_level_hs": "High school",
+  "side_cmp_level_ms": "Middle",
+  "side_cmp_listed_area": "Shown for",
+  "side_cmp_listed_lot": "Tax lot listed as",
+  "side_cmp_lot_title": "Lot {id}",
+  "side_cmp_m_arrests": "Arrests",
+  "side_cmp_m_bedbugs": "Units reported with bedbugs",
+  "side_cmp_m_childcare": "Child care programs",
+  "side_cmp_m_crashes": "Crashes",
+  "side_cmp_m_dobviol": "DOB violations",
+  "side_cmp_m_ecb": "ECB violations",
+  "side_cmp_m_evict": "Evictions",
+  "side_cmp_m_felony": "Felony complaints",
+  "side_cmp_m_heat": "Heat and hot water problems",
+  "side_cmp_m_hpdcomp": "HPD complaints",
+  "side_cmp_m_hpdviol": "HPD violations",
+  "side_cmp_m_hpdviol_c": "Immediately hazardous (class C)",
+  "side_cmp_m_killed": "People killed in crashes",
+  "side_cmp_m_litig": "Housing court cases (HPD)",
+  "side_cmp_m_noise": "311 noise complaints",
+  "side_cmp_m_nypd": "All crime complaints",
+  "side_cmp_m_peds": "Pedestrians injured",
+  "side_cmp_m_rats": "Failed rat inspections",
+  "side_cmp_m_restaurants": "Critical restaurant violations",
+  "side_cmp_m_sales": "Sales",
+  "side_cmp_m_shootings": "Shootings",
+  "side_cmp_m_trees": "Street trees",
+  "side_cmp_map_verdict": "Map and verdict",
+  "side_cmp_math": "math",
+  "side_cmp_min_walk": "{n} min walk",
+  "side_cmp_missing_data": "Building files are not built on this server, so only area figures can be shown.",
+  "side_cmp_missing_lot": "This tax lot is not in the city's lot file.",
+  "side_cmp_missing_nta": "No neighborhood with this code.",
+  "side_cmp_missing_tract": "No census tract with this code.",
+  "side_cmp_mixed": "Mixed",
+  "side_cmp_month_by_month": "Month by month",
+  "side_cmp_nav": "This page",
+  "side_cmp_nearby": "Nearby, not zoned",
+  "side_cmp_no_best": "No home reads better than every other.",
+  "side_cmp_no_gap": "No clear difference here.",
+  "side_cmp_no_homes": "{#letter/} {title} has no homes in the city's records, so a renter's comparison fits it poorly.",
+  "side_cmp_no_homes_kind": "{#letter/} {title} has no homes in the city's records ({kind}), so a renter's comparison fits it poorly.",
+  "side_cmp_no_map": "No map for these places yet.",
+  "side_cmp_no_word": "No",
+  "side_cmp_no_zone": "This address isn't in a school zone on the DOE's map.",
+  "side_cmp_no_zoned": "No zoned school",
+  "side_cmp_none_5km": "None within 5 km",
+  "side_cmp_none_apart": "No measure clearly separates them.",
+  "side_cmp_none_word": "none",
+  "side_cmp_nothing_apart": "Nothing sets it apart from {other}: every gap is within chance.",
+  "side_cmp_own_records": "· the buildings' own records, {from} to {to}",
+  "side_cmp_owner": "Owner",
+  "side_cmp_owner_group": [
+    {
+      "declarations": [
+        "input n",
+        "input count",
+        "local nPlural = n: plural"
+      ],
+      "selectors": [
+        "nPlural"
+      ],
+      "match": {
+        "nPlural=one": ", a landlord group of {count} building",
+        "nPlural=*": ", a landlord group of {count} buildings"
+      }
+    }
+  ],
+  "side_cmp_owner_part": [
+    {
+      "declarations": [
+        "input n",
+        "input count",
+        "local nPlural = n: plural"
+      ],
+      "selectors": [
+        "nPlural"
+      ],
+      "match": {
+        "nPlural=one": ", part of a {#a}landlord group of {count} building{/a}",
+        "nPlural=*": ", part of a {#a}landlord group of {count} buildings{/a}"
+      }
+    }
+  ],
+  "side_cmp_owner_small": "Not shown for small homes",
+  "side_cmp_pair_even": "even",
+  "side_cmp_pair_none": "no clear gap",
+  "side_cmp_pair_win": "{w} on {by} of {of}",
+  "side_cmp_pctile": [
+    {
+      "declarations": [
+        "input n",
+        "local nPlural = n: plural type=ordinal"
+      ],
+      "selectors": [
+        "nPlural"
+      ],
+      "match": {
+        "nPlural=one": "{n}st percentile",
+        "nPlural=two": "{n}nd percentile",
+        "nPlural=few": "{n}rd percentile",
+        "nPlural=*": "{n}th percentile"
+      }
+    }
+  ],
+  "side_cmp_per_homes": "per 1,000 homes, {area}",
+  "side_cmp_per_residents": "per 1,000 residents, {area}",
+  "side_cmp_pick_two": "Pick two addresses to compare every city record, side by side.",
+  "side_cmp_placeholder": "An address, like 350 5th Ave",
+  "side_cmp_preset_home": "Choosing a home",
+  "side_cmp_reads_better": "{#letter/} {title} reads better on {#b}{win} of the {n}{/b} measures that clearly differ.",
+  "side_cmp_registry": "Sex offender registry",
+  "side_cmp_registry_v": "{#a}Search ZIP {zip} on the state's site{/a}{#soft}. The law limits passing it on, so it isn't copied here.{/soft}",
+  "side_cmp_remove": "Remove",
+  "side_cmp_remove_named": "Remove {name}",
+  "side_cmp_rent_nta": "Median rent in the neighborhood",
+  "side_cmp_rent_tract": "Median rent in the tract",
+  "side_cmp_rent_zip": "Median rent in the ZIP",
+  "side_cmp_row_per_homes": "per 1,000 homes, {area}",
+  "side_cmp_row_per_residents": "per 1,000 residents, {area}",
+  "side_cmp_same_district": "Same district as {other}.",
+  "side_cmp_school_named": "{name} ({level})",
+  "side_cmp_school_named_walk": "{name} ({level}, {n} min walk)",
+  "side_cmp_school_zones": "School zones",
+  "side_cmp_scope_building": "The building",
+  "side_cmp_scope_nta": "Its neighborhood",
+  "side_cmp_scope_tract": "Its tract",
+  "side_cmp_score": "{label} {v}",
+  "side_cmp_score_similar": "{label} {v} (similar schools {w})",
+  "side_cmp_search": "Search the city",
+  "side_cmp_sec_around": "Getting around",
+  "side_cmp_sec_building": "The building",
+  "side_cmp_sec_flood": "Flood risk",
+  "side_cmp_sec_safety": "Safety",
+  "side_cmp_sec_streets": "Streets",
+  "side_cmp_sec_tenancy": "Tenancy",
+  "side_cmp_second_home": "Second home.",
+  "side_cmp_share": "Share",
+  "side_cmp_share_text": "{names}, side by side from the city's records.",
+  "side_cmp_tabs": "Compare A with",
+  "side_cmp_tally": "{#letter/} {wins} of {of}",
+  "side_cmp_tip_area": "{v} in {area}, {window}",
+  "side_cmp_tip_lot": "{v} in the {window}",
+  "side_cmp_title": "Compare {names}",
+  "side_cmp_title_join": " and ",
+  "side_cmp_title_none": "Compare two homes",
+  "side_cmp_top_bracket": "The survey's top bracket: the published figures stop there, so the costliest tracts tie.",
+  "side_cmp_tract_title": "Tract {id}",
+  "side_cmp_unread_flood": "The flood maps couldn't be read for this address just now. Its building page has the rest.",
+  "side_cmp_unread_schools": "The DOE's school zones couldn't be read for this address just now. Its building page has the rest.",
+  "side_cmp_unreadable": "This comparison could not be read",
+  "side_cmp_verdict": "Verdict",
+  "side_cmp_vs": "vs",
+  "side_cmp_walk_large_park": "{a} min walk to the nearest large park, against {b} min from {other}",
+  "side_cmp_walk_park": "{a} min walk to the nearest park, against {b} min from {other}",
+  "side_cmp_walk_station": "{a} min walk to the nearest subway entrance, against {b} min from {other}",
+  "side_cmp_where": "Where it sits",
+  "side_cmp_where_unit": "DOE zones, walks, flood maps",
+  "side_cmp_window": "12 months to {month}",
+  "side_cmp_with_another": "Compare with another home",
+  "side_cmp_worse": "Worse",
+  "side_cmp_worth": "Worth knowing",
+  "side_cmp_worth_about": "Worth knowing about {name}",
+  "side_cmp_worth_building": "The building against buildings of its size and age in its borough.",
+  "side_cmp_worth_note": "Per home. Counts are records, not conditions: more inspections can mean more attention.",
+  "side_cmp_worth_nta": "The neighborhood against every one in its borough.",
+  "side_cmp_worth_tract": "The tract against every one in its borough.",
+  "side_cmp_zip_title": "ZIP {id}",
+  "side_cmp_zone_es": "Elementary zone",
+  "side_cmp_zone_hs": "High school zone",
+  "side_cmp_zone_ms": "Middle zone",
+  "side_cmp_zoned_for": "Zoned for {list}.",
   "side_find_all": "All findings",
   "side_find_also": "Also in {place}",
   "side_find_cap_city": "{label} recorded in the whole city each month.",
@@ -6861,6 +8522,181 @@
   "side_find_times_many": "many ×",
   "side_find_title": "Findings",
   "side_find_usual_line": "Usual share, about {n} a month",
+  "side_flood_100": "100-year floodplain ({zone})",
+  "side_flood_100_sub": "1% chance of flooding in any year; insurance required with a federally backed mortgage",
+  "side_flood_500": "500-year floodplain",
+  "side_flood_500_sandy": "0.2% chance of flooding in any year; no flood insurance requirement. {sandy}",
+  "side_flood_500_sub": "0.2% chance of flooding in any year; no flood insurance requirement",
+  "side_flood_coastal": "Coastal high-hazard zone ({zone})",
+  "side_flood_coastal_sub": "1% chance of flooding in any year, with storm waves; insurance required with a federally backed mortgage",
+  "side_flood_depth_1": "4 in to 1 ft of water",
+  "side_flood_depth_2": "more than 1 ft of water",
+  "side_flood_depth_3": "high-tide flooding",
+  "side_flood_depth_any": "flooding",
+  "side_flood_dry": "No rain flooding on the city's maps",
+  "side_flood_dry_all": "In all four of the city's rainfall scenarios, up to an extreme downpour with 2080 sea levels.",
+  "side_flood_dry_some": "In every rainfall scenario the city's maps cover here, up to an extreme downpour with 2080 sea levels.",
+  "side_flood_floods": "Floods in {storm}",
+  "side_flood_key": "On the map",
+  "side_flood_key_a100": "FEMA 100-year flood zone",
+  "side_flood_key_none": "No flood zone, surge or rain flooding mapped here",
+  "side_flood_key_rain": "Floods in an extreme downpour with 2080 seas",
+  "side_flood_key_rain_deep": "A foot of water or more in that downpour",
+  "side_flood_key_sandy": "Reached by Hurricane Sandy's surge in 2012",
+  "side_flood_key_src": "FEMA {fema} · Sandy map {sandy} · DEP rain maps {storm}",
+  "side_flood_key_x500": "FEMA 500-year floodplain",
+  "side_flood_no_sea": "These maps leave out flooding from the sea.",
+  "side_flood_no_sea_sandy": "These maps leave out the sea: {sandy}.",
+  "side_flood_out": "Outside FEMA's flood zones",
+  "side_flood_out_sandy": "Minimal hazard on FEMA's map, but {sandy}",
+  "side_flood_out_sub": "Minimal flood hazard on FEMA's map",
+  "side_flood_sandy_all": "Hurricane Sandy's storm surge reached this lot in 2012",
+  "side_flood_sandy_part": "Hurricane Sandy's storm surge reached some of its buildings in 2012",
+  "side_flood_storm_0": "a limited downpour today",
+  "side_flood_storm_1": "a moderate downpour today",
+  "side_flood_storm_2": "a moderate downpour with 2050 sea levels",
+  "side_flood_storm_3": "an extreme downpour with 2080 sea levels",
+  "side_flood_unknown": "Not known",
+  "side_flood_unknown_sub": "Part of the city's stormwater flood maps couldn't be read in this build, so this is left blank rather than called dry",
+  "side_flood_worst": "Up to {depth} in the worst scenario",
+  "side_flood_worst_milder": "Up to {depth} in the worst scenario; the map for {mildest} couldn't be read, so it may flood in milder rain too",
+  "side_fsim_above_sea": "{ft} above sea level",
+  "side_fsim_below": "Below-ground space",
+  "side_fsim_below_stair": "Yes, with a stair or ramp down",
+  "side_fsim_by_storm": "Storm by storm",
+  "side_fsim_by_storm_sub": "The marks on the slider, and the city's rain maps, side by side. First floors count only buildings the city surveyed.",
+  "side_fsim_caption": "Each square is a building, sized by its homes. Water enters from {waters} and rises over the ground the city measured; the map has no sea walls, so read high levels as an upper bound.",
+  "side_fsim_close": "Close",
+  "side_fsim_col_below": "Over a below-ground space",
+  "side_fsim_col_buildings": "Buildings",
+  "side_fsim_col_floor": "First floor under",
+  "side_fsim_col_homes": "Homes",
+  "side_fsim_col_storm": "Storm",
+  "side_fsim_crumb": "Flood simulation",
+  "side_fsim_cso": [
+    {
+      "declarations": [
+        "input n",
+        "input place",
+        "local nPlural = n: plural"
+      ],
+      "selectors": [
+        "nPlural"
+      ],
+      "match": {
+        "nPlural=one": "{n} combined sewer overflow pipe opens onto {place}'s shore, shown as a square on the map.",
+        "nPlural=*": "{n} combined sewer overflow pipes open onto {place}'s shore, shown as squares on the map."
+      }
+    }
+  ],
+  "side_fsim_estimated": "Ground height estimated from its neighbors.",
+  "side_fsim_failed": "The map did not load. Reload the page to try again.",
+  "side_fsim_fema": "FEMA",
+  "side_fsim_fema_0": "Outside the flood zones",
+  "side_fsim_fema_1": "500-year zone",
+  "side_fsim_fema_2": "100-year zone",
+  "side_fsim_first": "First reached by: {what}.",
+  "side_fsim_floor_at": "First floor under at",
+  "side_fsim_ft": "{n} ft",
+  "side_fsim_ground": "Feet above sea level (NAVD88). Most ground here stands {lo} to {hi} feet up.",
+  "side_fsim_hint": "Click any building on the map to see when the water reaches it.",
+  "side_fsim_homes": "Homes",
+  "side_fsim_how_likely": "How likely.",
+  "side_fsim_k_at": "Water at the building",
+  "side_fsim_k_cso": "Sewer overflow pipe",
+  "side_fsim_k_deep": "Over a foot outside",
+  "side_fsim_k_dry": "Dry",
+  "side_fsim_k_floor": "Over the first floor",
+  "side_fsim_k_sandy": "Where Sandy's water reached, 2012",
+  "side_fsim_k_shallow": "4 in to 1 ft outside",
+  "side_fsim_k_site": "State cleanup site",
+  "side_fsim_k_subway": "Subway entrance",
+  "side_fsim_k_water": "Floodwater",
+  "side_fsim_kind_aria": "Kind of flood",
+  "side_fsim_level": "Water level",
+  "side_fsim_loading": "Loading the map of every building…",
+  "side_fsim_lot": "Block {block}, lot {lot}",
+  "side_fsim_map_rain": "Map of {place} in the rain scenario {rain}: water stands by {buildings} buildings with {homes} homes.",
+  "side_fsim_map_surge": "Map of {place} with the water at {ft}: it reaches {buildings} buildings with {homes} homes.",
+  "side_fsim_mk_2050": "+ 2050s seas",
+  "side_fsim_mk_2050_bigger": "Today this would take a storm bigger than Sandy. By the 2050s it is the 1%-a-year storm.",
+  "side_fsim_mk_2050_long": "The same storm in the 2050s, with 30 inches more sea",
+  "side_fsim_mk_2050_same": "Today this would take a storm about the size of Sandy. By the 2050s it is the 1%-a-year storm.",
+  "side_fsim_mk_2100": "+ 2100 seas",
+  "side_fsim_mk_2100_long": "The same storm in 2100, with 75 inches more sea",
+  "side_fsim_mk_2100_odds": "Far beyond any storm on record today. With 2100 seas it is the 1%-a-year storm.",
+  "side_fsim_mk_now": "100-year flood",
+  "side_fsim_mk_now_close": "About a 1% chance in any year: roughly 1 in 4 over 30 years. Sandy came close to it in 2012.",
+  "side_fsim_mk_now_long": "A 1-in-100-year storm tide today (FEMA)",
+  "side_fsim_mk_now_topped": "About a 1% chance in any year: roughly 1 in 4 over 30 years. Sandy topped it in 2012.",
+  "side_fsim_mk_tide": "High tide",
+  "side_fsim_mk_tide_long": "An ordinary high tide today",
+  "side_fsim_mk_tide_odds": "Happens almost every day.",
+  "side_fsim_never": "Not even the 2100 storm reaches it",
+  "side_fsim_none_seen": "None seen",
+  "side_fsim_not_surveyed": "Not surveyed",
+  "side_fsim_not_surveyed_lc": "not surveyed",
+  "side_fsim_now_at": "Water at the building",
+  "side_fsim_now_at_sub": "Water at the building, into its below-ground space",
+  "side_fsim_now_dry": "Dry, {ft} to spare",
+  "side_fsim_now_floor": "Water over the first floor",
+  "side_fsim_odds_bfe": "At least 1% a year, about 1 in 4 over 30 years",
+  "side_fsim_odds_rising": "Well under 1% a year today; rising with the sea",
+  "side_fsim_odds_sandy": "Under 1% a year; a Sandy-sized storm would reach it",
+  "side_fsim_odds_tide": "Wet at an ordinary high tide",
+  "side_fsim_odds_today": "Odds today",
+  "side_fsim_of_homes": " of {total} homes",
+  "side_fsim_open": "Open the building",
+  "side_fsim_play": "Play the rise",
+  "side_fsim_r_below": "Homes over a below-ground space",
+  "side_fsim_r_buildings": "Buildings reached",
+  "side_fsim_r_entrances": "Subway entrances in the water",
+  "side_fsim_r_floor": "Homes with water over the first floor",
+  "side_fsim_r_hazmat": "Hazardous-materials (E) lots in the water",
+  "side_fsim_r_sites": "State cleanup sites in the water",
+  "side_fsim_r_street": "Homes on streets with water over a foot",
+  "side_fsim_rain_0": "Dry in this rain",
+  "side_fsim_rain_1": "4 inches to a foot of water outside",
+  "side_fsim_rain_2": "More than a foot of water outside",
+  "side_fsim_rain_2050": "2.13 in an hour, 2050 seas",
+  "side_fsim_rain_2050_short": "Same rain, 2050",
+  "side_fsim_rain_2080": "3.66 in an hour, 2080 seas",
+  "side_fsim_rain_2080_short": "Extreme, 2080",
+  "side_fsim_rain_3": "High-tide flooding",
+  "side_fsim_rain_head": "Rain in an hour",
+  "side_fsim_rain_note": "From the city's stormwater flood maps. Ida dropped 3.15 inches in an hour in Central Park in 2021, between the second and third of these.",
+  "side_fsim_rain_now": "2.13 in an hour, today",
+  "side_fsim_rain_now_short": "Heavy downpour",
+  "side_fsim_rain_row": "Rain: {label}",
+  "side_fsim_rain_row_sub": "City stormwater map; deep water counted as first floor",
+  "side_fsim_reach_sub": "in buildings the water reaches",
+  "side_fsim_reaches_at": "Water reaches it at",
+  "side_fsim_sandy_toggle": "Show where Sandy flooded in 2012",
+  "side_fsim_share": "Share",
+  "side_fsim_sim_aria": "Flood simulator",
+  "side_fsim_sites": [
+    {
+      "declarations": [
+        "input n",
+        "input later",
+        "input now",
+        "local nPlural = n: plural"
+      ],
+      "selectors": [
+        "nPlural"
+      ],
+      "match": {
+        "nPlural=one": "{n} state cleanup site lies inside the neighborhood; {now} of them are under a 100-year storm tide today and {later} by the 2050s.",
+        "nPlural=*": "{n} state cleanup sites lie inside the neighborhood; {now} of them are under a 100-year storm tide today and {later} by the 2050s."
+      }
+    }
+  ],
+  "side_fsim_sources": "Sources, all public: {list}; FEMA's National Flood Hazard Layer; NOAA tide datums for the Battery; the New York City Panel on Climate Change. Built {date}.",
+  "side_fsim_stop": "Stop",
+  "side_fsim_tab_rain": "Rain",
+  "side_fsim_tab_surge": "Storm tide",
+  "side_fsim_table_aria": "What each storm reaches",
+  "side_fsim_yes": "Yes",
   "side_goal_ex_any": "Rats near 350 5th Ave?",
   "side_goal_ex_building": "1 Stuyvesant Oval, Manhattan",
   "side_goal_ex_compare": "Williamsburg vs Bushwick",
@@ -6879,6 +8715,10 @@
   "side_goal_tab_rent": "Rent",
   "side_goal_tab_safe": "Safety",
   "side_goal_tab_sun": "Sunlight",
+  "side_guide_benefits": "See what help you can get",
+  "side_guide_benefits_go": "Start",
+  "side_guide_benefits_k": "Benefits",
+  "side_guide_benefits_sub": "Food, health care, cash, child care and fares. Nothing you answer is saved.",
   "side_guide_clear": "Clear",
   "side_guide_daily": "Daily",
   "side_guide_datasets": "{n} city datasets",
@@ -6940,6 +8780,19 @@
   "side_money_sponsor_via": "Sponsor · {via}",
   "side_money_sponsored": "Sponsored",
   "side_money_support": "Support this site",
+  "side_myth_crumb": "Myth check",
+  "side_myth_here": "Here",
+  "side_myth_measure": "Measure",
+  "side_myth_rank": "Rank",
+  "side_myth_rank_of": "{rank} of {of}",
+  "side_myth_say": "What people say",
+  "side_myth_say_sub": "Each claim against the public record.",
+  "side_myth_todo": "What to do.",
+  "side_myth_typical": "Typical",
+  "side_myth_v_mostly": "Mostly myth",
+  "side_myth_v_myth": "Myth",
+  "side_myth_v_partly": "Partly true",
+  "side_myth_v_true": "True",
   "side_near_middle": "Nearest to the middle of the map",
   "side_near_midtown": "Nearest to Midtown",
   "side_near_place": "Nearest to {place}",
@@ -7178,7 +9031,151 @@
     }
   ],
   "side_owner_worst_tag": "Worst record · ",
+  "side_park_ask": "Is my car OK here?",
+  "side_park_at": "{day} {time}",
+  "side_park_between": "{from} to {to}",
+  "side_park_cleaning_until": "Cleaning now, until {time}",
+  "side_park_curbs_and": "{a} and the {b}",
+  "side_park_curbs_label": "The curbs out front, colored for right now",
+  "side_park_day_hours": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "a day and {n} hour",
+        "countPlural=*": "a day and {n} hours"
+      }
+    }
+  ],
+  "side_park_days": "{n} days",
+  "side_park_done": "{spans} (done)",
+  "side_park_every_curb": "Every curb around here on the map →",
+  "side_park_find": "Find",
+  "side_park_finding": "Finding…",
+  "side_park_finding_you": "Finding you…",
+  "side_park_fine": "From the city's street cleaning sign records and DOT's holiday calendar. Snow emergencies aren't shown: {#a}check DOT{/a}. The sign on the pole is always the rule.",
+  "side_park_fine_asof": "From the city's street cleaning sign records ({date}) and DOT's holiday calendar. Snow emergencies aren't shown: {#a}check DOT{/a}. The sign on the pole is always the rule.",
+  "side_park_geo_denied": "Your location wasn't shared. Type the address or corner in the search box instead.",
+  "side_park_h_now": "Now",
+  "side_park_h_tonight": "Tonight {time}",
+  "side_park_hol_unknown": " (holidays not known yet)",
+  "side_park_hours": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} hour",
+        "countPlural=*": "{n} hours"
+      }
+    }
+  ],
+  "side_park_hours_min": [
+    {
+      "declarations": [
+        "input count",
+        "input min",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} hour {min} min",
+        "countPlural=*": "{n} hours {min} min"
+      }
+    }
+  ],
+  "side_park_input": "Corner or address",
+  "side_park_key_far": "Parking: zoom in to a street",
+  "side_park_key_none": "No street cleaning here · check meters and signs",
+  "side_park_key_tap": "Parking: tap a curb",
+  "side_park_key_title": "Street cleaning · can I park here?",
+  "side_park_label": "Street cleaning",
+  "side_park_later_bad": "Not until {when}: cleaning {at}.",
+  "side_park_later_now": "now",
+  "side_park_later_ok": "OK past {when}.",
+  "side_park_later_soon": "OK until {when}, but cleaning starts soon after.",
+  "side_park_lede": "Street cleaning by curb, right now. Tap your side of the street.",
+  "side_park_many_boros": "There's a {place} in more than one borough. Which one?",
+  "side_park_minutes": "{n} minutes",
+  "side_park_move_colon": "Move your car: cleaning until {time}.",
+  "side_park_move_until": "Move your car. Street cleaning until {time}.",
+  "side_park_near_middle": "Near the middle of the map",
+  "side_park_next": "Next cleaning: {curb}, {day} {time}.",
+  "side_park_next_after": "Next cleaning after that: {day} {span}.",
+  "side_park_no_cleaning": "No cleaning",
+  "side_park_no_cleaning_hol": "No cleaning ({holiday})",
+  "side_park_no_geo": "This browser can't share its location. Type the address in the search box.",
+  "side_park_no_other": "No other cleaning in the next two weeks.",
+  "side_park_no_sign": "No cleaning sign",
+  "side_park_none_middle": "No street cleaning rules near the middle of the map. Check the meters and posted signs.",
+  "side_park_none_two_weeks": "No cleaning in two weeks",
+  "side_park_not_found": "{place} wasn't found. Try a corner, like \"1st Ave & E 17th St\", or a house number and street.",
+  "side_park_note_far": "Zoom in to a street to see each curb, or go to where you are.",
+  "side_park_note_how": "Each line is one side of the street, colored for right now. Tap the side your car is on.",
+  "side_park_note_loading": "Reading the signs on these streets…",
+  "side_park_note_none": "No street cleaning rules on these blocks. Check the meters and posted signs.",
+  "side_park_now_moving": "Right now: cleaning on the {curbs}, until {time}.",
+  "side_park_now_ok_all": "Right now: OK to park on every curb out front.",
+  "side_park_now_ok_one": "Right now: OK to park out front.",
+  "side_park_ok_no_cleaning": "OK. No cleaning here in the next two weeks.",
+  "side_park_ok_two_weeks": "OK. No street cleaning here in the next two weeks.",
+  "side_park_ok_until": "OK until {day} {time}",
+  "side_park_ok_until_span": "OK until {day} {time} (cleaning {span}).",
+  "side_park_other_side": "Other side? Tap its line on the map.",
+  "side_park_out_front": "out front",
+  "side_park_reading_time": "Reading the time…",
+  "side_park_remind": "Remind me an hour before",
+  "side_park_sign": "The sign: {#b}{rules}{/b}",
+  "side_park_sign_plain": "Sign: {rules}",
+  "side_park_skipped": "{holiday} ({day})",
+  "side_park_suspended": "Suspended: {holiday}",
+  "side_park_tap_side": "Tap the side of the street your car is on.",
+  "side_park_thats_in": "That's in {left}.",
+  "side_park_thats_in_skip": "That's in {left}. Cleaning is suspended for {holidays}.",
+  "side_park_tone_after": "Cleaning within {h} hours after",
+  "side_park_tone_after_short": "{h} h after",
+  "side_park_tone_before": "Cleaning before then: move it first",
+  "side_park_tone_before_short": "Before then",
+  "side_park_tone_move": "Cleaning now: move the car",
+  "side_park_tone_move_short": "Move now",
+  "side_park_tone_ok": "No cleaning for {h}+ hours",
+  "side_park_tone_ok_short": "OK {h}+ h",
+  "side_park_tone_past": "OK past then",
+  "side_park_tone_past_short": "OK",
+  "side_park_tone_soon": "Cleaning within {h} hours",
+  "side_park_tone_soon_short": "Within {h} h",
+  "side_park_use_location": "Use my location",
+  "side_park_when": "If I park now, until",
+  "side_park_where": "{side} of {street}",
+  "side_park_which_part": "Which part of {place}? Add the cross street, like \"{place} & E 17th St\", or a house number.",
+  "side_park_zoom_in": "Zoom the map in to a street, or use your location in the map's corner.",
   "side_show": "Show",
+  "side_study_crumb": "Studies",
+  "side_study_draft": "Draft for review. Not listed or indexed until it is approved.",
+  "side_study_links_aria": "Studies about this place",
+  "side_study_links_head": "Study",
+  "side_study_method": "Method",
+  "side_study_next": "Next",
+  "side_study_none": "No such study",
+  "side_study_none_sub": "The link may be wrong.",
+  "side_study_not_found": "Not found",
+  "side_study_not_shown": "What this does not show",
+  "side_study_read_method": "Read the method",
+  "side_study_sure": "How sure",
   "side_sub_all_early": "All of these come before you could walk there ({walk} min).",
   "side_sub_am": "{h} am",
   "side_sub_busiest": "Busiest hour",
@@ -7502,6 +9499,8 @@
   "tpl_ask_working": "Reading the question",
   "tpl_ask_working_deep": "Planning several views and checking each one. This takes 10 to 30 seconds.",
   "tpl_ask_working_label": "Working",
+  "tpl_biz_which": "{name} has {n} locations. Which one?",
+  "tpl_biz_which_more": "{name} has {n} locations. The first {k} are listed; add a street or borough for the rest.",
   "tpl_blk_across": "{link} across {n} {many}",
   "tpl_blk_apart": "Set apart: {items}. Over 5× any other rate: likely repeat reports from one spot.",
   "tpl_blk_apart_item": "{name} ({rate} per 1,000 {of}, {n} in all)",
@@ -7836,14 +9835,30 @@
       }
     }
   ],
+  "tpl_crime_place_unknown": "Kind of place not recorded",
   "tpl_fact_felony": "serious crimes reported",
   "tpl_fact_hpd": "housing-code violations",
   "tpl_fact_rats": "inspections that found rats",
   "tpl_fact_shootings": "shootings",
+  "tpl_fu_not_graded": "{what} aren't graded: the Health Department inspects and grades restaurants, not other shops.",
   "tpl_help_call_ahead": "{state} · call ahead",
   "tpl_help_heat_only": "{state} · heat emergencies only",
   "tpl_help_other": "Other",
   "tpl_help_restroom": "Restroom · {kind}",
+  "tpl_holiday": [
+    {
+      "declarations": [
+        "input h",
+        "input name"
+      ],
+      "selectors": [
+        "h"
+      ],
+      "match": {
+        "h=*": "{name}"
+      }
+    }
+  ],
   "tpl_hours_24": "24 hours",
   "tpl_hours_always": "Open 24 hours",
   "tpl_hours_closed": "Closed now",
@@ -7861,6 +9876,39 @@
   "tpl_hours_seasonal": "Seasonal · may be shut for winter",
   "tpl_hours_to_dusk": "{time}–dusk",
   "tpl_hours_unclear": "Hours unclear",
+  "tpl_job_alt": "Alteration",
+  "tpl_job_demo": "Demolition",
+  "tpl_job_major": "Major alteration",
+  "tpl_job_minor": "Minor alteration",
+  "tpl_job_new": "New building",
+  "tpl_job_other": "Job",
+  "tpl_job_rebuild": "Rebuild keeping parts",
+  "tpl_job_sign": "Sign",
+  "tpl_kind_active": "License active",
+  "tpl_kind_citywide": "citywide",
+  "tpl_kind_dot": [
+    {
+      "declarations": [
+        "input label",
+        "input on"
+      ],
+      "selectors": [
+        "on"
+      ],
+      "match": {
+        "on=yes": "{label} license active",
+        "on=*": "{label} license lapsed"
+      }
+    }
+  ],
+  "tpl_kind_gap_tobacco": "Licensed dealers only. Most smoke shops sell without a license and aren't shown.",
+  "tpl_kind_lapsed": "License lapsed",
+  "tpl_kind_link": "Licenses, inspections and complaints",
+  "tpl_kind_note": "Every DCWP-licensed business in this category.",
+  "tpl_kp_building_records": "Building records",
+  "tpl_kp_lots": "{n} lots",
+  "tpl_measure_bedbug_filed": "Homes in the filings",
+  "tpl_measure_bedbug_units": "Units with bedbugs",
   "tpl_measures_adverb": [
     {
       "declarations": [
@@ -7941,6 +9989,110 @@
   "tpl_night_noisier": "Noisier at night than most of the city",
   "tpl_night_quieter": "Quieter at night than most of the city",
   "tpl_night_typical": "About typical for the city at night",
+  "tpl_people_asian": "Asian",
+  "tpl_people_black": "Black",
+  "tpl_people_hispanic": "Hispanic or Latino",
+  "tpl_people_no_rank": "We don't rank or label neighborhoods by race. Each place's census mix (race and Hispanic origin, with margins) is on its page: try \"who lives in {example}\".",
+  "tpl_people_other": "Two or more, or another race",
+  "tpl_people_white": "White",
+  "tpl_pf_fewer": [
+    {
+      "declarations": [
+        "input one",
+        "input many",
+        "input per",
+        "input pct"
+      ],
+      "selectors": [
+        "per"
+      ],
+      "match": {
+        "per=homes": "Fewer than {pct}% of {many}, for its homes",
+        "per=*": "Fewer than {pct}% of {many}"
+      }
+    }
+  ],
+  "tpl_pf_fewer_any": [
+    {
+      "declarations": [
+        "input one",
+        "input many",
+        "input per"
+      ],
+      "selectors": [
+        "per"
+      ],
+      "match": {
+        "per=homes": "Fewer than any other {one}, for its homes",
+        "per=*": "Fewer than any other {one}"
+      }
+    }
+  ],
+  "tpl_pf_many": [
+    {
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
+      "match": {
+        "level=nta": "neighborhoods",
+        "level=zip": "ZIPs",
+        "level=*": "tracts"
+      }
+    }
+  ],
+  "tpl_pf_more": [
+    {
+      "declarations": [
+        "input one",
+        "input many",
+        "input per",
+        "input pct"
+      ],
+      "selectors": [
+        "per"
+      ],
+      "match": {
+        "per=homes": "More than {pct}% of {many}, for its homes",
+        "per=*": "More than {pct}% of {many}"
+      }
+    }
+  ],
+  "tpl_pf_more_any": [
+    {
+      "declarations": [
+        "input one",
+        "input many",
+        "input per"
+      ],
+      "selectors": [
+        "per"
+      ],
+      "match": {
+        "per=homes": "More than any other {one}, for its homes",
+        "per=*": "More than any other {one}"
+      }
+    }
+  ],
+  "tpl_pf_one": [
+    {
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
+      "match": {
+        "level=nta": "neighborhood",
+        "level=zip": "ZIP",
+        "level=*": "tract"
+      }
+    }
+  ],
+  "tpl_pf_per_homes": "{n} per 1,000 homes",
+  "tpl_pf_typical": "Typical {one}: {v}",
   "tpl_place_call_mixed": "Mixed",
   "tpl_place_call_typical": "Not clearly better or worse than most neighborhoods",
   "tpl_place_common_ask": "Is this common here?",
@@ -8010,6 +10162,25 @@
   "tpl_place_words_rent": "median rent",
   "tpl_place_words_reports": "{what} reports",
   "tpl_place_words_shootings": "shootings",
+  "tpl_rent_vs_city": [
+    {
+      "declarations": [
+        "input k",
+        "input pct",
+        "input abs"
+      ],
+      "selectors": [
+        "k"
+      ],
+      "match": {
+        "k=same": "about the same as the city's typical tract ({pct})",
+        "k=more": "more than the city's typical tract ({pct})",
+        "k=less": "less than the city's typical tract ({pct})",
+        "k=rose": "while the city's typical tract rose {abs}",
+        "k=*": "while the city's typical tract fell {abs}"
+      }
+    }
+  ],
   "tpl_season_cheapest_across": "{lo} is the cheapest month to rent across {where}: asking rents run about {pct}% under {hi}, the priciest.",
   "tpl_season_cheapest_in": "{lo} is the cheapest month to rent in {where}: asking rents run about {pct}% under {hi}, the priciest.",
   "tpl_season_cheapest_winter": "{lo} is the cheapest month to rent in {where}: asking rents in January and February run about {pct}% under July and August.",
@@ -8087,6 +10258,11 @@
   "tpl_standout_size_band": "{lo} to {hi} homes",
   "tpl_standout_size_open": "{lo} or more homes",
   "tpl_standout_times": "{times} times {boro} rate of {what}, higher than {pct}% of {many} in the city.",
+  "tpl_step_address": "Finding the address in the city's address points",
+  "tpl_step_addresses": "Finding the addresses in the city's address points",
+  "tpl_step_building_name": "Finding the building by its name",
+  "tpl_step_building_screen": "Reading the building on screen",
+  "tpl_step_landlords": "Finding the building's landlord network",
   "tpl_time_midnight": "midnight",
   "tpl_time_noon": "noon",
   "tpl_ways_legal_eviction": "Facing eviction: call 311 and ask for the Tenant Helpline",
@@ -8097,5 +10273,41 @@
   "tpl_ways_shelter_families": "Families with children: PATH, 151 E 151st St, Bronx. Open 24 hours",
   "tpl_ways_shelter_men": "Single men: 400-430 E 30th St, Manhattan. Open 24 hours",
   "tpl_ways_shelter_title": "Shelter: where to go tonight",
-  "tpl_ways_shelter_women": "Single women: Franklin Shelter, 1122 Franklin Ave, Bronx. Open 24 hours"
+  "tpl_ways_shelter_women": "Single women: Franklin Shelter, 1122 Franklin Ave, Bronx. Open 24 hours",
+  "tpl_where": [
+    {
+      "declarations": [
+        "input cmp",
+        "input n"
+      ],
+      "selectors": [
+        "cmp"
+      ],
+      "match": {
+        "cmp=top": "with the most {n}",
+        "cmp=bottom": "with the fewest {n}",
+        "cmp=any": "with any {n}",
+        "cmp=none": "with no {n}",
+        "cmp=*": "compared with {n}"
+      }
+    }
+  ],
+  "tpl_where_rent": [
+    {
+      "declarations": [
+        "input k"
+      ],
+      "selectors": [
+        "k"
+      ],
+      "match": {
+        "k=top_ch": "where rent rose the most",
+        "k=top_amt": "with the highest rent",
+        "k=bottom_ch": "where rent rose the least",
+        "k=bottom_amt": "with the lowest rent",
+        "k=vs_ch": "compared with rent change",
+        "k=*": "compared with rent"
+      }
+    }
+  ]
 }

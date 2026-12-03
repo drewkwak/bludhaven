@@ -1,5 +1,6 @@
 // The legend strip: a ruled line under the stage, not a card. Breaks as numbers, the unit and
 // years, the within-margin swatch with its dot texture, and "What is this number?".
+import type { ReactNode } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -65,7 +66,11 @@ export function Legend({
   simple = false,
   stack,
   fold = false,
+  corner,
 }: {
+  /** Sits at the end of the title line ("Key details" on a phone); the title wraps beside it in any
+   * language rather than running under it. */
+  corner?: ReactNode;
   /** On a phone, the short key: title, the plain-words line and the ramp, so the map keeps the screen.
    * The category, count or change, source and other keys come back with "Key details". */
   fold?: boolean;
@@ -87,6 +92,12 @@ export function Legend({
   /** Under a simple answer (ADR 0029): the key only, without the category, count/change or "add rent" controls (QA-119). */
   simple?: boolean;
 }) {
+  const Head = ({ children }: { children: ReactNode }) => (
+    <span {...stylex.props(s.head)}>
+      {children}
+      {corner}
+    </span>
+  );
   const enc = encoding?.enc ?? "areas";
   const hex = enc === "hex" ? encoding?.hex : undefined;
   const dots = enc === "dots" ? encoding?.dots : undefined;
@@ -126,7 +137,7 @@ export function Legend({
     return (
       <div {...stylex.props(s.legend)}>
         <div {...stylex.props(s.t)}>
-          <b {...stylex.props(s.b)}>{cap(m.legend_bi_title({ a: bi.a, b: bi.b }))}</b>
+          <Head><b {...stylex.props(s.b)}>{cap(m.legend_bi_title({ a: bi.a, b: bi.b }))}</b></Head>
           <span {...stylex.props(s.sub, fold && s.subFold)}>{m.legend_bi_sub({ areas: word(n) })}</span>
         </div>
         <div {...stylex.props(s.biRow)} role="img" aria-label={m.legend_bi_label({ a: bi.a, b: bi.b })}>
@@ -177,7 +188,7 @@ export function Legend({
     return (
       <div {...stylex.props(s.legend)}>
         <div {...stylex.props(s.t)}>
-          <b {...stylex.props(s.b)}>{mark311(paint.title)}</b>
+          <Head><b {...stylex.props(s.b)}>{mark311(paint.title)}</b></Head>
           {paint.kind === "points" && paint.points.length === 1 ? null : (
             <span {...stylex.props(s.sub, fold && s.subFold)}>{mark311(paint.unit)}</span>
           )}
@@ -192,7 +203,7 @@ export function Legend({
               <span {...stylex.props(s.gapCell)} />
               <span {...stylex.props(s.cell, s.none)} title={m.legend_no_value()} />
             </div>
-            <span {...stylex.props(s.tk, s.tkNone)}>none</span>
+            <span {...stylex.props(s.tk, s.tkNone)}>{m.legend_none()}</span>
             {pf.frame.breaks.map((b, i) => (
               <span
                 key={i}
@@ -233,7 +244,7 @@ export function Legend({
     return (
       <div {...stylex.props(s.legend)}>
         <div {...stylex.props(s.t)}>
-          <span {...stylex.props(s.titleRow)}>
+          <Head><span {...stylex.props(s.titleRow)}>
             {/* With the category picker hidden, the title names the category drawn (QA-262). */}
             <b {...stylex.props(s.b)}>
               {mark311(
@@ -275,7 +286,7 @@ export function Legend({
                 </button>
               </span>
             ) : null}
-          </span>
+          </span></Head>
           <span {...stylex.props(s.sub, fold && s.subFold)}>
             {ch
               ? m.legend_count_change_sub({
@@ -321,7 +332,7 @@ export function Legend({
               <span {...stylex.props(s.gapCell)} />
               <span {...stylex.props(s.cell, s.none)} title={ch ? m.legend_none_either() : m.legend_none_title()} />
             </div>
-            <span {...stylex.props(s.tk, s.tkNone)}>none</span>
+            <span {...stylex.props(s.tk, s.tkNone)}>{m.legend_none()}</span>
             {breaks.map((b, i) => (
               <span
                 key={i}
@@ -378,7 +389,7 @@ export function Legend({
     return (
       <div {...stylex.props(s.legend)}>
         <div {...stylex.props(s.t)}>
-          <b {...stylex.props(s.b)}>{neutralText?.title ?? m.legend_nycha()}</b>
+          <Head><b {...stylex.props(s.b)}>{neutralText?.title ?? m.legend_nycha()}</b></Head>
           <span {...stylex.props(s.sub, fold && s.subFold)}>{neutralText?.sub ?? m.legend_neutral_sub()}</span>
         </div>
         {stack ? (
@@ -426,7 +437,7 @@ export function Legend({
   return (
     <div {...stylex.props(s.legend)}>
       <div {...stylex.props(s.t)}>
-        <b {...stylex.props(s.b)}>{amount ? m.legend_rent_amount() : m.legend_rent_change()}</b>
+        <Head><b {...stylex.props(s.b)}>{amount ? m.legend_rent_amount() : m.legend_rent_change()}</b></Head>
         <span {...stylex.props(s.sub, fold && s.subFold)}>{sub}</span>
       </div>
       <div
@@ -445,7 +456,7 @@ export function Legend({
           <span {...stylex.props(s.gapCell)} />
           <span {...stylex.props(s.cell, s.none)} title={m.legend_no_estimate()} />
         </div>
-        <span {...stylex.props(s.tk, s.tkNone)}>none</span>
+        <span {...stylex.props(s.tk, s.tkNone)}>{m.legend_none()}</span>
         {br.map((b, i) => (
           <span
             key={i}
@@ -594,8 +605,9 @@ const s = stylex.create({
     minWidth: 0,
   },
   t: { minWidth: 0, display: "flex", flexDirection: "column", lineHeight: 1.35 },
-  // On a phone the title leaves room for the "Key details" button in the corner.
-  b: { fontWeight: t.w500, color: color.fg, fontSize: t.lg, paddingRight: { default: 0, [media.phone]: "96px" } },
+  b: { fontWeight: t.w500, color: color.fg, fontSize: t.lg, minWidth: 0, flexGrow: 1 },
+  // The title line: the title wraps, and the corner control keeps its own width, in any language.
+  head: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", columnGap: "8px", minWidth: 0 },
   // On a phone too: this is the line that says in words what the colors mean.
   sub: { color: color.fg2, fontSize: { default: t.md, [media.phone]: t.sm }, display: "block" },
   stack: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: "2px", fontSize: t.sm, color: color.fg2 },
@@ -749,7 +761,7 @@ const s = stylex.create({
     backgroundColor: { default: color.rule2, ":hover": color.rule2 },
   },
   // Wraps rather than pushing "Change since…" past a phone's edge, where it can't be reached.
-  titleRow: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: "10px", rowGap: "6px", minWidth: 0 },
+  titleRow: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: "10px", rowGap: "6px", minWidth: 0, flexGrow: 1 },
   fadeKey: { display: "inline-flex", gap: "1px" },
   biRow: { display: "flex", alignItems: "center", gap: "12px", minHeight: "38px" },
   biGrid: { display: "grid", gridTemplateColumns: "repeat(3, 14px)", gridAutoRows: "10px", gap: "1px", flexShrink: 0 },

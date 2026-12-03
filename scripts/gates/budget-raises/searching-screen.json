@@ -1,0 +1,4 @@
+{
+  "reason": "The searching screen draws the Pier mark and its animation in CSS so it plays on the server-drawn page before the app loads (PR #640). CI measured total 361.4 / 360.3 on /, 194.8 / 194.7 on /t and 197.9 / 197.7 on /compare; JS stayed under budget.",
+  "routes": { "/": { "total": 1.5 }, "/t/$geoid": { "total": 0.5 }, "/compare": { "total": 0.5 } }
+}

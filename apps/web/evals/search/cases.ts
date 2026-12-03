@@ -16,7 +16,12 @@ export interface Case {
   at?: string;
   group: string;
   src?: string;
+  /** Typed in the search bar of this page (lib/handoff): its place and the name the page shows. */
+  from?: { ref: string; label: string };
 }
+
+/** A case's name in the floor (baseline.json): its words, and the page it was typed on. */
+export const caseKey = (c: Pick<Case, "q" | "from">) => (c.from ? `${c.q} @ ${c.from.ref}` : c.q);
 
 const c =
   (group: string) =>
@@ -35,6 +40,12 @@ const special = c("special");
 const nothave = c("dont-have");
 const unread = c("unread");
 const messy = c("messy");
+/** Typed in the search bar of a page: about that page's place unless it names another or the city. */
+const onPage =
+  (ref: string, label: string) =>
+  (q: string, want: string, about?: string, at?: string, src?: string): Case => ({ q, want, about, at, group: "page", src, from: { ref, label } });
+const onEsb = onPage("bbl:1009720001", "350 5th Avenue");
+const onZip = onPage("zip:10001", "ZIP 10001");
 
 export const CASES: Case[] = [
   // An address or a building by name: its report.
@@ -58,6 +69,8 @@ export const CASES: Case[] = [
   building("heat complaints at 350 5th ave", "building"),
   building("is 1 stuyvesant oval a good building to rent", "building"),
   building("when was the empire state building sold", "building"),
+  building("is 350 5th ave in a flood zone", "page|building", "compare"),
+  building("flood map for 1 stuyvesant oval", "building|page"),
   building("how much sun does 1 stuyvesant oval get", "building"),
   building("nearest subway to 350 5th ave", "building"),
   building("rats at 1 stuyvesant oval", "building"),
@@ -285,6 +298,12 @@ export const CASES: Case[] = [
   trend("what changed this month", "trend|area|rank"),
 
   // Pages and map layers of their own.
+  // What help a household can get: the benefits checkup. Where the help is stays with the Help layer.
+  special("what benefits do i qualify for", "page", "benefits", undefined, "benefits"),
+  special("am i eligible for snap", "page", "benefits", undefined, "benefits"),
+  special("how do i apply for medicaid", "page", "benefits", undefined, "benefits"),
+  special("help paying my heating bill", "page", "benefits", undefined, "benefits"),
+  special("benefits", "page", "benefits", undefined, "benefits"),
   special("alternate side parking", "page", "asp"),
   special("is my car ok on 1st ave and e 17th st", "page", "asp"),
   special("street cleaning near stuyvesant town tomorrow", "page", "asp"),
@@ -370,4 +389,14 @@ export const CASES: Case[] = [
   nothave("subway delays", "dont-have", undefined, undefined, "QA-353"),
   nothave("loud neighbors bushwick", "dont-have", undefined, undefined, "QA-354"),
   building("heat complaints in my building 350 5th ave", "building", undefined, undefined, "QA-356"),
+  // Typed in the search bar of a building's or a place's page: answered there, not over the city map.
+  onEsb("internet?", "building", "utilities", undefined, "QA, Dec 2"),
+  onEsb("what internet can I get", "building", "utilities"),
+  onEsb("is there fiber", "building", "utilities"),
+  onEsb("who owns it", "building", "1009720001"),
+  onEsb("is it noisy", "building|page|verdict"),
+  onEsb("bedbugs", "building", "1009720001"),
+  onEsb("rent in bushwick", "area|verdict|compare|place", "rent", "bushwick"),
+  onEsb("where are the most rats", "rank|area", "rodent|rat|311"),
+  onZip("internet?", "place|area|need|model|dont-have"),
 ];

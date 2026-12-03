@@ -3,11 +3,14 @@
 // wired"); the energy grade from the lotstatus set (Local Law 84 benchmarking, the Local Law 33
 // letter worked out from the ENERGY STAR score). Pure, so the server and the tests share it.
 //
-// Both are held back from the live page until first-time-visitor usability testing passes a round:
-// UTILITIES_LIVE turns them on for everyone; ?preview=utilities shows them for checking.
+// UTILITIES_LIVE shows them on every building page; set it to false to hold them back again, when
+// ?preview=utilities still shows them for checking.
 
-/** Show internet and the energy grade on building pages. Off until first-time-visitor testing passes a round. */
-export const UTILITIES_LIVE = false;
+import { getLocale, intlLocale } from "../../lib/i18n";
+import { m } from "../../paraglide/messages.js";
+
+/** Show internet and the energy grade on building pages. */
+export const UTILITIES_LIVE = true;
 
 /** [brand, FCC technology code, max down Mbps, max up Mbps, percent of the block's residential locations] */
 export type Offer = [brand: string, tech: number, down: number, up: number, pct: number];
@@ -27,6 +30,14 @@ export function techWord(code: number): TechWord {
   if (code >= 70 && code <= 72) return "fixed wireless";
   if (code === 10) return "DSL";
   return "other";
+}
+/** A technology as the page names it, in the page's language. */
+export function techLabel(t: TechWord) {
+  if (t === "fiber") return m.bld_ut_fiber();
+  if (t === "cable") return m.bld_ut_cable();
+  if (t === "fixed wireless") return m.bld_ut_wireless();
+  if (t === "DSL") return "DSL";
+  return m.bld_ut_other();
 }
 /** Better technology first: fiber, then cable, fixed wireless, DSL. */
 const TECH_RANK: Record<TechWord, number> = { fiber: 0, cable: 1, "fixed wireless": 2, DSL: 3, other: 4 };
@@ -132,16 +143,18 @@ const MONTH = [
 ];
 /** "2025-06-30" -> "June 2025". */
 export function asOfWords(d: string | null) {
-  const m = d ? /^(\d{4})-(\d{2})/.exec(d) : null;
-  return m ? `${MONTH[Number(m[2]) - 1]} ${m[1]}` : null;
+  const x = d ? /^(\d{4})-(\d{2})/.exec(d) : null;
+  if (!x) return null;
+  if (getLocale() === "en") return `${MONTH[Number(x[2]) - 1]} ${x[1]}`;
+  return new Date(Date.UTC(Number(x[1]), Number(x[2]) - 1, 15)).toLocaleDateString(intlLocale(), { month: "long", year: "numeric", timeZone: "UTC" });
 }
 
 /** The share of the block's addresses as words a renter reads quickly. */
 /** How much of the block a provider reaches, short enough to sit on one phone line with the speeds. */
 export function shareWords(pct: number) {
-  if (pct >= 95) return "whole block";
-  if (pct >= 50) return "most of block";
-  return "part of block";
+  if (pct >= 95) return m.bld_ut_whole_block();
+  if (pct >= 50) return m.bld_ut_most_block();
+  return m.bld_ut_part_block();
 }
 
 /** A provider's brand without its company suffix ("Starry Inc" reads "Starry"). */
@@ -151,11 +164,11 @@ export function brandWord(brand: string) {
 
 /** The basics cell: the best internet most of the block can get, or a plain no-data line. */
 export function internetCell(v: InternetView | null) {
-  if (!v || !v.rows.length) return { v: "Not on FCC map", sub: "home internet" };
-  if (!v.best) return { v: "Varies by building", sub: "home internet on this block" };
+  if (!v || !v.rows.length) return { v: m.bld_ut_cell_none(), sub: m.bld_ut_cell_internet() };
+  if (!v.best) return { v: m.bld_ut_cell_varies(), sub: m.bld_ut_cell_on_block() };
   return {
-    v: `${v.best.tech === "DSL" ? "DSL" : cap(v.best.tech)} · up to ${speed(v.best.down)}`,
-    sub: v.near ? "best home internet nearby" : "best home internet on this block",
+    v: m.bld_ut_cell_best({ tech: v.best.tech === "DSL" ? "DSL" : cap(techLabel(v.best.tech)), speed: speed(v.best.down) }),
+    sub: v.near ? m.bld_ut_cell_best_nearby() : m.bld_ut_cell_best_block(),
   };
 }
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -178,22 +191,22 @@ export interface EnergyView {
   shared: number | null;
 }
 
-const GRADE_WORDS: Record<EnergyView["grade"], string> = {
-  A: "among the most efficient buildings of its kind",
-  B: "better than most buildings of its kind",
-  C: "about average for its kind",
-  D: "among the least efficient buildings of its kind",
+const GRADE_WORDS: Record<EnergyView["grade"], () => string> = {
+  A: m.bld_ut_grade_a,
+  B: m.bld_ut_grade_b,
+  C: m.bld_ut_grade_c,
+  D: m.bld_ut_grade_d,
 };
 
 /** The energy grade in words, or null without a scored report (most small buildings never file). */
 export function energyView(e: EnergyFact | null | undefined): EnergyView | null {
   const g = e?.grade;
   if (!e || (g !== "A" && g !== "B" && g !== "C" && g !== "D") || e.score == null) return null;
-  return { grade: g, score: e.score, year: e.year ?? null, line: GRADE_WORDS[g], shared: e.shared && e.shared > 1 ? e.shared : null };
+  return { grade: g, score: e.score, year: e.year ?? null, line: GRADE_WORDS[g](), shared: e.shared && e.shared > 1 ? e.shared : null };
 }
 
 export function energyCell(v: EnergyView) {
-  return { v: `Grade ${v.grade}`, sub: v.year ? `city energy grade, ${v.year} report` : "city energy grade" };
+  return { v: m.bld_ut_grade({ grade: v.grade }), sub: v.year ? m.bld_ut_grade_sub_year({ year: v.year }) : m.bld_ut_grade_sub() };
 }
 
 /** The search value that shows internet and energy on a building page before they go live. */

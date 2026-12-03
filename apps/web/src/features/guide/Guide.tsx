@@ -22,8 +22,14 @@ import { m } from "../../paraglide/messages.js";
 import { exampleLabel, exampleOf, type Goal } from "./goals";
 import { NOTE_EVENT, NOTE_INLINE } from "../../lib/searchNote";
 import { localHref } from "../../lib/i18n";
+import { Working } from "../shell/Searching";
+import { warmSearch } from "../../lib/warmSearch";
 
-export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () => void; datasets: number; updated?: string; goals: Goal[] }) {
+export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
+  onExplore: () => void; datasets: number; updated?: string; goals: Goal[];
+  /** A search sent from the box is on its way: the button says so on the keypress itself. */
+  busy?: boolean;
+}) {
   const [text, setText] = useState("");
   // Enter on an empty box asks for something to type (QA-107).
   const [nudge, setNudge] = useState(false);
@@ -37,13 +43,16 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
   }, []);
   const input = useRef<HTMLInputElement>(null);
   const id = useId();
-  // An example runs on a tap: a tap that only filled the box read as a dead button (QA-350). The
-  // question stays in the box, so it can be edited and asked again.
-  const ask = (q: string) => {
+  // An example fills the box, cursor at the end, to be edited or sent with the button: a misplaced
+  // tap never runs a search nobody meant to ask. The chip shows as picked, so the tap reads as done.
+  const fill = (q: string) => {
     setText(q);
     setNudge(false);
     setSaid(null);
-    dispatchEvent(new CustomEvent(RUN_EVENT, { detail: q }));
+    const el = input.current;
+    if (!el) return;
+    el.focus();
+    requestAnimationFrame(() => el.setSelectionRange(q.length, q.length));
   };
   const recent = useRecent();
   const run = () => {
@@ -95,6 +104,7 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
               // The command line shows its address suggestions under this box (QA-149).
               dispatchEvent(new CustomEvent("bh-type", { detail: e.target.value }));
             }}
+            onFocus={warmSearch}
             onBlur={() => setTimeout(() => dispatchEvent(new CustomEvent("bh-type", { detail: "" })), 150)}
             aria-invalid={nudge || undefined}
             aria-describedby={nudge ? `${id}-nudge` : undefined}
@@ -112,13 +122,28 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
               <NoteText note={said} />
             </p>
           ) : null}
-          <button type="submit" {...stylex.props(s.go)}>
-            {m.side_guide_go()}{" "}
+          <button type="submit" aria-busy={busy || undefined} {...stylex.props(s.go)}>
+            {busy ? m.app_searching() : <>{m.side_guide_go()}{" "}
             <span aria-hidden="true" {...stylex.props(s.key)}>
               ↵
-            </span>
+            </span></>}
+            {busy ? <Working /> : null}
           </button>
         </form>
+
+        {/* Benefits checkup: a door of its own, not an example question, since it is a different job
+            (what help a household can get) and answers stay on the page. */}
+        <a href={localHref("/benefits")} {...stylex.props(s.door)}>
+          <span {...stylex.props(s.doorHead)}>
+            <span {...stylex.props(s.label)}>{m.side_guide_benefits_k()}</span>
+            <span {...stylex.props(s.doorGo)}>
+              {m.side_guide_benefits_go()}
+              <span aria-hidden="true">&nbsp;›</span>
+            </span>
+          </span>
+          <span {...stylex.props(s.doorTitle)}>{m.side_guide_benefits()}</span>
+          <span {...stylex.props(s.doorSub)}>{m.side_guide_benefits_sub()}</span>
+        </a>
 
         {/* Hidden while typing: the address choices drop down here (QA-165a). */}
         {recent.length && !text.trim() ? (
@@ -159,7 +184,7 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
               const q = exampleOf(x);
               const said = exampleLabel(x);
               return (
-                <button key={x.id} type="button" onClick={() => ask(q)} aria-label={said} {...stylex.props(s.goal, text === q && s.goalOn)}>
+                <button key={x.id} type="button" onClick={() => fill(q)} aria-label={said} {...stylex.props(s.goal, text === q && s.goalOn)}>
                   <span {...stylex.props(s.goalName)}>{x.tab}</span>
                   <span {...stylex.props(s.goalHint)}>{said}</span>
                 </button>
@@ -421,6 +446,8 @@ const s = stylex.create({
     gap: space.s2,
   },
   go: {
+    position: "relative",
+    overflow: "hidden",
     font: "inherit",
     fontSize: t.md,
     fontWeight: t.w600,
@@ -440,12 +467,33 @@ const s = stylex.create({
     transitionDuration: motion.press,
   },
   key: { fontSize: t.sm, opacity: 0.6 },
+  door: {
+    display: "grid",
+    gap: space.s1,
+    paddingBlock: space.s3,
+    paddingInline: space.s4,
+    color: "inherit",
+    textDecoration: "none",
+    backgroundColor: { default: color.raise, ":hover": color.void },
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: { default: color.rule2, ":hover": color.fg3 },
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+    transitionProperty: "background-color, border-color",
+    transitionDuration: motion.press,
+  },
+  doorHead: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.s3 },
+  doorGo: { fontSize: t.sm, fontWeight: t.w600, color: color.fg, whiteSpace: "nowrap" },
+  doorTitle: { fontSize: t.lg, fontWeight: t.w500, color: color.fg, lineHeight: t.lhTight },
+  doorSub: { fontSize: t.sm, color: color.fg2, lineHeight: t.lh },
   meta: {
     margin: 0,
     marginTop: "auto",
     display: "grid",
     gridAutoFlow: "column",
-    gridAutoColumns: "minmax(0,1fr)",
+    // Columns size to their words and share what is left, so a longer label in another language takes
+    // room from a short one ("29 nov") before it wraps.
+    gridAutoColumns: "auto",
     borderTopWidth: "1px",
     borderTopStyle: "solid",
     borderTopColor: color.rule,
@@ -454,7 +502,7 @@ const s = stylex.create({
     display: "grid",
     gap: space.s1,
     paddingBlock: space.s3,
-    paddingInline: { default: space.s6, [media.phone]: space.s4 },
+    paddingInline: space.s4,
     borderRightWidth: "1px",
     borderRightStyle: "solid",
     borderRightColor: color.rule,

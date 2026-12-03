@@ -6,6 +6,8 @@
 // building survey), so a cell is wet at level h when its fill level is at or under h. A building is
 // reached when the water is at its lowest ground point; its first floor when the water passes that floor.
 
+import { m } from "../../paraglide/messages.js";
+
 export interface FloodPayload {
   cell: number;
   nx: number;
@@ -234,49 +236,74 @@ export interface Mark {
 export function marksFor(bfe = 10): Mark[] {
   const h2050 = Math.round((bfe + 2.5) * 10) / 10;
   return [
-    { h: 2.3, key: "tide", label: "High tide", long: "An ordinary high tide today", odds: "Happens almost every day." },
+    { h: 2.3, key: "tide", label: m.side_fsim_mk_tide(), long: m.side_fsim_mk_tide_long(), odds: m.side_fsim_mk_tide_odds() },
     {
       h: bfe,
       key: "now",
-      label: "100-year flood",
-      long: "A 1-in-100-year storm tide today (FEMA)",
-      odds: `About a 1% chance in any year: roughly 1 in 4 over 30 years. Sandy ${bfe < SANDY_FT ? "topped" : "came close to"} it in 2012.`,
+      label: m.side_fsim_mk_now(),
+      long: m.side_fsim_mk_now_long(),
+      odds: bfe < SANDY_FT ? m.side_fsim_mk_now_topped() : m.side_fsim_mk_now_close(),
     },
     {
       h: h2050,
       key: "2050",
-      label: "+ 2050s seas",
-      long: "The same storm in the 2050s, with 30 inches more sea",
-      odds: `Today this would take a storm ${h2050 > SANDY_FT + 0.5 ? "bigger than" : "about the size of"} Sandy. By the 2050s it is the 1%-a-year storm.`,
+      label: m.side_fsim_mk_2050(),
+      long: m.side_fsim_mk_2050_long(),
+      odds: h2050 > SANDY_FT + 0.5 ? m.side_fsim_mk_2050_bigger() : m.side_fsim_mk_2050_same(),
     },
     {
       h: Math.round((bfe + 6.3) * 10) / 10,
       key: "2100",
-      label: "+ 2100 seas",
-      long: "The same storm in 2100, with 75 inches more sea",
-      odds: "Far beyond any storm on record today. With 2100 seas it is the 1%-a-year storm.",
+      label: m.side_fsim_mk_2100(),
+      long: m.side_fsim_mk_2100_long(),
+      odds: m.side_fsim_mk_2100_odds(),
     },
   ];
 }
 
+/** The city's stormwater flood maps; the words are getters so they follow the page's language. */
 export const RAIN = [
-  { key: "moderate_now", label: "2.13 in an hour, today", short: "Heavy downpour" },
-  { key: "moderate_2050", label: "2.13 in an hour, 2050 seas", short: "Same rain, 2050" },
-  { key: "extreme_2080", label: "3.66 in an hour, 2080 seas", short: "Extreme, 2080" },
+  {
+    key: "moderate_now",
+    get label() {
+      return m.side_fsim_rain_now();
+    },
+    get short() {
+      return m.side_fsim_rain_now_short();
+    },
+  },
+  {
+    key: "moderate_2050",
+    get label() {
+      return m.side_fsim_rain_2050();
+    },
+    get short() {
+      return m.side_fsim_rain_2050_short();
+    },
+  },
+  {
+    key: "extreme_2080",
+    get label() {
+      return m.side_fsim_rain_2080();
+    },
+    get short() {
+      return m.side_fsim_rain_2080_short();
+    },
+  },
 ] as const;
 
 /** In words, how likely the water is to reach a building today, for its card. */
 export function oddsToday(l: Lot, marks: Mark[] = marksFor()): string {
-  if (l.door <= marks[0]!.h) return "Wet at an ordinary high tide";
-  if (l.door <= marks[1]!.h) return "At least 1% a year, about 1 in 4 over 30 years";
-  if (l.door <= SANDY_FT) return "Under 1% a year; a Sandy-sized storm would reach it";
-  return "Well under 1% a year today; rising with the sea";
+  if (l.door <= marks[0]!.h) return m.side_fsim_odds_tide();
+  if (l.door <= marks[1]!.h) return m.side_fsim_odds_bfe();
+  if (l.door <= SANDY_FT) return m.side_fsim_odds_sandy();
+  return m.side_fsim_odds_rising();
 }
 
 /** In words, when the water first reaches a building, for its card. */
 export function firstReached(l: Lot, marks: Mark[] = marksFor()): string {
-  const m = marks.find((m) => l.door <= m.h);
-  return m ? m.long : "Not even the 2100 storm reaches it";
+  const mk = marks.find((x) => l.door <= x.h);
+  return mk ? mk.long : m.side_fsim_never();
 }
 
 /** Combined sewer overflow pipes within about 250 m of the place's buildings. */

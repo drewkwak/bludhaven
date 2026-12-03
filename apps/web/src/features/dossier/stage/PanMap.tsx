@@ -179,7 +179,7 @@ export function PanMap({
           onPointerDown={(e) => e.stopPropagation()}
           {...stylex.props(s.recenter)}
         >
-          Recenter
+          {m.bld_map_recenter()}
         </button>
       ) : null}
     </div>

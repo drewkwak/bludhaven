@@ -16,6 +16,8 @@ import { mark311 } from "../../lib/pill311";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { Boot } from "../../lib/boot";
 import { useAsync, type Places } from "../../lib/data";
+import { intlLocale } from "../../lib/i18n";
+import { m as msg } from "../../paraglide/messages.js";
 import { sideways } from "../../lib/swipe";
 import { RUN_EVENT } from "../brief/Brief";
 import { offsetOf } from "../poster/geometry";
@@ -42,7 +44,9 @@ const TOWERS = 360;
 const REACH = 7;
 const pct = (a: number, b: number) => Math.round((b / a - 1) * 100);
 const signed = (n: number) => (n > 0 ? `+${n}%` : `${n}%`);
-const fmt = (n: number) => n.toLocaleString("en-US");
+const fmt = (n: number) => n.toLocaleString(intlLocale());
+/** A noun opening a sentence: "Shootings in 177 ZIP codes." */
+const cap = (s: string) => `${s[0]?.toUpperCase() ?? ""}${s.slice(1)}`;
 // The census tops rent out at $3,501 ("$3,500 or more").
 const money = (n: number) => (n >= 3501 ? "$3,500+" : `$${fmt(Math.round(n))}`);
 const valueOf = (d: SkylineData, n: number) => (d.lens.money ? money(n) : fmt(n));
@@ -297,7 +301,7 @@ export function Skyline({
   });
   const hotCol = hot ? data?.columns.find((c) => c.zip === hot.zip) : undefined;
   const rank = hotCol && data ? data.columns.indexOf(hotCol) + 1 : 0;
-  const when = !data ? "" : data.period ? `census survey ${data.period}` : data.through ? `Jan 1 to ${data.through}, ${data.year}` : String(data.year);
+  const when = !data ? "" : data.period ? msg.side_city_when_census({ period: data.period }) : data.through ? msg.side_city_when_through({ through: data.through, year: data.year }) : String(data.year);
   const median = data?.columns[Math.floor(data.columns.length / 2)]?.count ?? 0;
 
   const mark = (c: Column) => {
@@ -322,17 +326,17 @@ export function Skyline({
 
   const keyWords = shown
     ? shown.form === "changed"
-      ? `Each dot is a 250 m block: amber rose, violet fell from ${shown.from} to ${shown.year}. Bigger, more requests.`
+      ? msg.side_city_key_changed({ from: shown.from ?? "", year: shown.year })
       : shown.form === "signature"
-        ? `Each dot is a 250 m block, colored by its most common kind of request in ${shown.year}.`
-        : `One tower for each of the ${fmt(TOWERS)} busiest 250 m blocks. The tallest is ${fmt(shown.blocks[0]?.n ?? 0)}.`
+        ? msg.side_city_key_signature({ year: shown.year })
+        : msg.side_city_key_city({ towers: fmt(TOWERS), n: fmt(shown.blocks[0]?.n ?? 0) })
     : !data
     ? ""
     : data.lens.form === "dots"
           ? per === 1
-            ? `One dot for each of the ${fmt(data.total)} ${data.lens.noun}, grouped by ZIP code.`
-            : `One dot for every ${fmt(per)} ${data.lens.noun}, grouped by ZIP code.`
-          : `Brighter tile, higher median rent: ${money(min)} to ${money(max)} a month.`;
+            ? msg.side_city_key_each({ n: fmt(data.total), noun: data.lens.noun })
+            : msg.side_city_key_every({ per: fmt(per), noun: data.lens.noun })
+          : msg.side_city_key_rent({ min: money(min), max: money(max) });
 
   return (
     <div
@@ -398,15 +402,15 @@ export function Skyline({
           </b>
           <span {...stylex.props(s.tipV)}>
             {shown.form === "changed"
-              ? `${fmt(hotB.was ?? 0)} in ${shown.from} → ${fmt(hotB.n)} in ${shown.year}`
+              ? msg.side_city_tip_changed({ was: fmt(hotB.was ?? 0), from: shown.from ?? "", n: fmt(hotB.n), year: shown.year })
               : shown.form === "signature"
-                ? `${KINDS[hotB.kind ?? 0]!.label}: ${fmt(hotB.top ?? 0)} of ${fmt(hotB.n)}`
-                : `${fmt(hotB.n)} requests in ${shown.year}`}
+                ? msg.side_city_tip_kind({ kind: KINDS[hotB.kind ?? 0]!.label, top: fmt(hotB.top ?? 0), n: fmt(hotB.n) })
+                : msg.side_city_tip_requests({ n: hotB.n, year: shown.year })}
           </span>
           <span {...stylex.props(s.tipS)}>
             {shown.form === "changed" && hotB.was ? `${signed(pct(hotB.was, hotB.n))} · ` : ""}
-            {shown.form === "city" ? `${ordinal(hotBlock.i + 1)} busiest of ${fmt(shown.blocks.length)} · ` : ""}
-            click to ask
+            {shown.form === "city" ? `${msg.side_city_tip_busiest({ rank: hotBlock.i + 1, n: fmt(shown.blocks.length) })} · ` : ""}
+            {msg.side_city_tip_ask()}
           </span>
         </p>
       ) : null}
@@ -417,20 +421,28 @@ export function Skyline({
             {hotCol.zip} · {hotCol.near}
           </b>
           <span {...stylex.props(s.tipV)}>
-            {data.lens.money ? `${money(hotCol.count)} a month, median rent` : mark311(`${fmt(hotCol.count)} ${data.lens.noun}`)}
+            {data.lens.money
+              ? msg.side_city_tip_rent({ money: money(hotCol.count) })
+              : mark311(msg.side_city_tip_count({ n: fmt(hotCol.count), noun: data.lens.noun }))}
           </span>
           <span {...stylex.props(s.tipS)}>
             {data.lens.money
-              ? hotCol?.capped ? "At the census cap, so not ranked" : rank === 1 ? "The highest ZIP" : `${ordinal(rank)} highest of ${data.columns.length}`
-              : rank === 1 ? "The most of any ZIP" : `${ordinal(rank)} most of ${data.columns.length}`}{" "}
-            · click to ask
+              ? hotCol?.capped
+                ? msg.side_city_tip_capped()
+                : rank === 1
+                  ? msg.side_city_tip_highest_zip()
+                  : msg.side_city_tip_highest({ rank, n: data.columns.length })
+              : rank === 1
+                ? msg.side_city_tip_most_zip()
+                : msg.side_city_tip_most({ rank, n: data.columns.length })}{" "}
+            · {msg.side_city_tip_ask()}
           </span>
         </p>
       ) : null}
 
       <div data-ui="" {...stylex.props(s.top)}>
         {lenses.length > 1 ? (
-          <div role="radiogroup" aria-label="What the city shows" {...stylex.props(s.lenses)}>
+          <div role="radiogroup" aria-label={msg.side_city_lenses()} {...stylex.props(s.lenses)}>
             {lenses.map((l) => (
               <button
                 key={l.id}
@@ -454,16 +466,20 @@ export function Skyline({
         {shown ? <BlockRead blocks={shown} kindOn={kindOn} setKindOn={setKindOn} setMeasure={setMeasure} topOpen={topOpen} setTopOpen={setTopOpen} places={places} /> : null}
         {data ? (
           <p {...stylex.props(s.cap)}>
-            {data.lens.money ? "Median rent" : mark311(data.lens.noun)} by ZIP code · {when}
+            {data.lens.money
+              ? msg.side_city_cap_rent({ when })
+              : mark311(msg.side_city_cap({ noun: data.lens.noun, when }))}
           </p>
         ) : null}
         {/* The city's figure sits under the switcher as one line, and the top ZIP codes open under it on
             a click: a card in the corner covered the Bronx's columns at laptop widths. */}
         {data && !card ? (
-          <section aria-label={`${data.lens.money ? "Median rent" : data.lens.noun} by ZIP code`} {...stylex.props(s.read)}>
+          <section aria-label={data.lens.money ? msg.side_city_rent_by_zip() : msg.side_city_by_zip({ noun: data.lens.noun })} {...stylex.props(s.read)}>
             <p {...stylex.props(s.readLine)}>
               <span {...stylex.props(s.readV)}>{data.lens.money ? money(median) : fmt(data.total)}</span>{" "}
-              {data.lens.money ? `typical median rent a month, across ${data.columns.length} ZIP codes` : `city-wide this year, in ${data.columns.length} ZIP codes`}
+              {data.lens.money
+                ? msg.side_city_read_rent({ n: data.columns.length })
+                : msg.side_city_read_total({ n: data.columns.length })}
             </p>
             {/* No top list for rent: the census tops out at $3,500, so the highest ZIPs all read the
                 same and their order is unknown. The tiles and the city's figure still say it. */}
@@ -474,7 +490,7 @@ export function Skyline({
                 onClick={() => (roomy ? shutCard(false) : setTopOpen((o) => !o))}
                 {...stylex.props(s.more)}
               >
-                Most ZIP codes <span aria-hidden="true">{topOpen ? "▴" : "▾"}</span>
+                {msg.side_city_most_zips()} <span aria-hidden="true">{topOpen ? "▴" : "▾"}</span>
               </button>
             )}
             {topOpen && !roomy && !data.lens.money ? (
@@ -505,18 +521,18 @@ export function Skyline({
       </div>
 
       {data && card ? (
-        <section data-ui="" aria-label={`${data.lens.money ? "Median rent" : data.lens.noun} by ZIP code`} {...stylex.props(s.card)}>
+        <section data-ui="" aria-label={data.lens.money ? msg.side_city_rent_by_zip() : msg.side_city_by_zip({ noun: data.lens.noun })} {...stylex.props(s.card)}>
           <div {...stylex.props(s.cardHead)}>
-            <h2 {...stylex.props(s.cardK)}>{data.lens.money ? "Typical ZIP code" : "City-wide this year"}</h2>
-            <button type="button" onClick={() => shutCard(true)} aria-label="Hide this panel" {...stylex.props(s.more)}>
-              Hide
+            <h2 {...stylex.props(s.cardK)}>{data.lens.money ? msg.side_city_card_rent() : msg.side_city_card_total()}</h2>
+            <button type="button" onClick={() => shutCard(true)} aria-label={msg.side_city_hide_panel()} {...stylex.props(s.more)}>
+              {msg.side_hide()}
             </button>
           </div>
           <p {...stylex.props(s.cardV)}>{data.lens.money ? money(median) : fmt(data.total)}</p>
           <p {...stylex.props(s.readLine)}>
             {data.lens.money
-              ? `Median rent a month, across ${data.columns.length} ZIP codes.`
-              : mark311(`${data.lens.noun[0]!.toUpperCase()}${data.lens.noun.slice(1)} in ${data.columns.length} ZIP codes. Most:`)}
+              ? msg.side_city_card_rent_line({ n: data.columns.length })
+              : mark311(msg.side_city_card_total_line({ noun: cap(data.lens.noun), n: data.columns.length }))}
           </p>
           {data.lens.money ? null : (
           <ol {...stylex.props(s.cardList)}>
@@ -557,7 +573,7 @@ export function Skyline({
               ) : null}
               <span>{mark311(keyWords)}</span>
             </span>
-            <span {...stylex.props(s.hint)}>Drag to turn the city · scroll to zoom · double-click to reset</span>
+            <span {...stylex.props(s.hint)}>{msg.side_city_hint()}</span>
           </div>
         </>
       ) : null}
@@ -580,10 +596,6 @@ const HOME: View = { tilt: 56, spin: -24, zoom: 0.84, dy: 0, dx: 0 };
 const tiltOf = (v: View) => `translate(${v.dx}px, ${v.dy}px) rotateX(${v.tilt}deg) rotateZ(${v.spin}deg) scale(${v.zoom})`;
 const TILT = tiltOf(HOME);
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
-const ordinal = (n: number) => {
-  const t = n % 100, u = n % 10;
-  return `${n}${t >= 11 && t <= 13 ? "th" : u === 1 ? "st" : u === 2 ? "nd" : u === 3 ? "rd" : "th"}`;
-};
 
 const s = stylex.create({
   scene: {

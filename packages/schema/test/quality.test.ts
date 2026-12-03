@@ -47,4 +47,15 @@ describe("C13 quality", () => {
     expect(m.quality?.measures.permits?.breaks?.[0]?.year).toBe(2019);
     expect(m.quality?.issues).toHaveLength(3);
   });
+  const base = {
+    schema_version: 1, dataset: "dob", version: "v", refreshed_at: "t", source_updated_at: {}, watermark: null, inputs: {},
+    years: {}, breaks: {}, cubes: {}, changes: { kind: "publish", summary: "s" },
+  };
+  test("an issue with a check or severity this code doesn't know is left out, not fatal", () => {
+    const m = decodeDataset({ ...base, quality: { ...q, issues: [...q.issues, { check: "some_new_check", severity: "warn", summary: "new" }, { check: "gap", severity: "loud", summary: "new" }] } });
+    expect(m.quality?.issues).toHaveLength(3);
+  });
+  test("a broken core field still throws", () => {
+    expect(() => decodeDataset({ ...base, cubes: "nope" })).toThrow();
+  });
 });

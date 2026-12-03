@@ -1,0 +1,9 @@
+{
+  "reason": "Spanish for the examples box and page links on the start view (QA-359): the example descriptions now carry both languages. Also /t, /o and /compare: main measured 152.0/152, 180.1/179.7 total and 150.1/150 after the Spanish catalog names and building pages merged, so every PR's G15 was red.",
+  "routes": {
+    "/": { "js": 1, "total": 1 },
+    "/t/$geoid": { "js": 1 },
+    "/o/$id": { "total": 1 },
+    "/compare": { "js": 1 }
+  }
+}

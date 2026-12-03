@@ -26,7 +26,7 @@ import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { EventStrip, type StripLane } from "./EventStrip";
 import { RentBand } from "./RentBand";
 import { Standing } from "./Standing";
-import { buildingClass, buildingWord, kindArticle, landUse, monthLong, monthShort, NY_DATE, prettyAddress, prettyOwner, rentChange, sideWord } from "./format";
+import { buildingClass, buildingWord, kindArticle, landUse, laneGroup, monthLong, monthShort, NY_DATE, prettyAddress, prettyOwner, rentChange, sideWord } from "./format";
 import type { BuildingView } from "./types";
 import { buildingTitle, headerNames, lotName, tractLabel } from "./meta";
 import { lastBedbug, openCounts, partialSale, rodents, sales, stabilized, type openViolations, youngPeak } from "./card";
@@ -48,7 +48,7 @@ import { pickHeadlines, sunHeadline, withSun } from "./headlineSun";
 import { useMoney } from "../money/useMoney";
 import { trackArea } from "../analytics/lazy";
 import { useEscape } from "../shell/useEscape";
-import { getLocale, localHref, type Locale } from "../../lib/i18n";
+import { localHref } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
 import { listOf, rich, slot, upFirst } from "./i18n";
 
@@ -723,12 +723,13 @@ function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; 
       {map ? (
         <PanMap img={img} src={map} wide={`${map}&s=2`} onError={() => setFailed(true)} alt={m.bld_map_alt({ title })} active={!on3d} zoom={zoom} />
       ) : <div {...stylex.props(s.noMap)}>{v.map ? m.bld_map_failed() : m.bld_map_pending()}</div>}
-      {/* In the sun view the card would hide what the sun falls on (and a planned building to the west). */}
-      {(net || own) && mode !== "sun" ? (
+      {/* Only over the flat map: in 3D it covered the building's own floor labels, and in the sun view
+          what the sun falls on. The network is in the lede and the Landlord tab either way. */}
+      {(net || own) && mode !== "sun" && !on3d ? (
         <>
         {/* The card would cover the building (QA-186; on a phone the whole map): it starts as one line to open, with a close. */}
         <button type="button" aria-expanded={false} onClick={() => setCard("open")}
-          {...stylex.props(s.overTab, card === "open" ? s.gone : s.shown, on3d && s.phoneGone)}>
+          {...stylex.props(s.overTab, card === "open" ? s.gone : s.shown)}>
           {net ? m.bld_network() : m.bld_same_owner()} · {lotsText((net ?? own)!.n)} <span aria-hidden="true">▾</span>
         </button>
         <div ref={cardEl} {...stylex.props(s.over, card === "open" ? s.block : s.gone)}>
@@ -988,7 +989,6 @@ const s = stylex.create({
   swThis: { backgroundColor: color.fg },
   swNear: { borderWidth: "1px", borderStyle: "solid", borderColor: color.fg3, boxSizing: "border-box" },
   // On a phone the 3D view's notes take the stage's top left, where the owner tab sits.
-  phoneGone: { display: { default: null, [media.phone]: "none" } },
   swSun: { backgroundColor: color.sun },
   swLost: { backgroundImage: `repeating-linear-gradient(135deg, ${color.sun} 0 1.5px, transparent 1.5px 4px)` },
   swPlan: { borderWidth: "1px", borderStyle: "dashed", borderColor: color.fg2, boxSizing: "border-box" },
@@ -1050,10 +1050,3 @@ function withStation<B extends { station?: { name: string; routes: string; m: nu
   if (!f || !b) return b;
   return { ...b, station: { name: f.home.c.n, routes: f.home.c.r, m: f.home.m, panel: true, trip } };
 }
-
-const GROUP: Record<Locale, Record<string, string>> = {
-  en: {},
-  es: { "Housing code": "Código de vivienda", Pests: "Plagas", Buildings: "Edificios", Ownership: "Propiedad", Street: "Calle" },
-};
-/** A record type's group, as the strip heads it, in the page's language. */
-const laneGroup = (g: string) => GROUP[getLocale()][g] ?? g;

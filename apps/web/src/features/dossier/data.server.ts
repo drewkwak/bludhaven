@@ -33,11 +33,19 @@ import type { FootCell } from "@bludhaven/schema/footprints";
 import { lifeOf, moreLoans, type LotDeeds } from "./life";
 
 const LIVE_MS = 60_000;
-// A place page reads about 25 files (a dataset manifest, ids and a cube for each of a dozen
-// datasets), so the isolate keeps several pages' worth.
-const KEEP = 160;
+// Immutable files are kept by an estimate of the memory they hold, not by count. A building page
+// reads about 57 files and a place page about 35; a count of 160 let three or four pages push out
+// the city-wide sets and manifests every page shares, so a warm isolate read most of them again.
+// JSON is counted at three times its size once parsed; binary cubes at their size.
+const KEEP_BYTES = 48 * 1024 * 1024;
+const KEEP_MAX = 2000;
+/** What an unsized entry (one not read through json() or cube()) is counted as. */
+const UNSIZED = 64 * 1024;
 const live = new Map<string, { at: number; v: Promise<unknown> }>();
-const kept = new Map<string, Promise<unknown>>();
+const kept = new Map<string, { v: Promise<unknown>; bytes: number }>();
+let keptBytes = 0;
+/** The estimated memory of the last read of each path, taken by immutable() when the read settles. */
+const readCost = new Map<string, number>();
 
 /** A file that can change (manifest.json): cached for a minute. */
 function fresh<T>(path: string, f: () => Promise<T>): Promise<T> {
@@ -48,27 +56,50 @@ function fresh<T>(path: string, f: () => Promise<T>): Promise<T> {
   v.catch(() => live.delete(path));
   return v;
 }
-/** An immutable file: kept, least recently used dropped first. */
+/** An immutable file: kept, least recently used dropped first once the estimate passes KEEP_BYTES. */
 export function immutable<T>(path: string, f: () => Promise<T>): Promise<T> {
   const hit = kept.get(path);
   if (hit) {
     keptHit();
     kept.delete(path);
     kept.set(path, hit);
-    return hit as Promise<T>;
+    return hit.v as Promise<T>;
   }
   const v = f();
-  kept.set(path, v);
-  v.catch(() => kept.delete(path));
-  if (kept.size > KEEP) kept.delete(kept.keys().next().value!);
+  const entry = { v: v as Promise<unknown>, bytes: 0 };
+  kept.set(path, entry);
+  v.then(
+    () => {
+      const cost = readCost.get(path) ?? UNSIZED;
+      readCost.delete(path);
+      if (kept.get(path) !== entry) return;
+      entry.bytes = cost;
+      keptBytes += cost;
+      trimKept();
+    },
+    () => {
+      readCost.delete(path);
+      if (kept.get(path) === entry) kept.delete(path);
+    },
+  );
+  trimKept();
   return v;
+}
+function trimKept() {
+  while ((keptBytes > KEEP_BYTES || kept.size > KEEP_MAX) && kept.size > 1) {
+    const [k, e] = kept.entries().next().value!;
+    kept.delete(k);
+    keptBytes -= e.bytes;
+  }
 }
 
 export async function json<T>(path: string): Promise<T | undefined> {
   const r = await serverPubFetch(path);
   if (r.status === 404) return undefined;
   if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
-  return (await r.json()) as T;
+  const text = await r.text();
+  readCost.set(path, text.length * 3);
+  return JSON.parse(text) as T;
 }
 
 export const root = () => fresh("manifest.json", async () => decodeRoot(await json("manifest.json")));
@@ -80,7 +111,9 @@ export const cube = (path: string) =>
   immutable(path, async () => {
     const r = await serverPubFetch(path);
     if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
-    return decodeCube(await r.arrayBuffer());
+    const buf = await r.arrayBuffer();
+    readCost.set(path, buf.byteLength);
+    return decodeCube(buf);
   });
 export const ids = (path: string) => immutable(path, async () => (await json<string[]>(path)) ?? []);
 export async function places() {
