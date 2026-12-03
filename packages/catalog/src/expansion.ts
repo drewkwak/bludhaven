@@ -53,7 +53,7 @@ export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
   precincts: {
     id: "precincts", name: "NYPD by precinct", source: "New York City Police Department",
     sourceUrl: NYC("y76i-bdw7"), geography: "Police precincts", cadence: "Quarterly", licence: OPEN, domain: "safety",
-    notes: "Complaints and arrests by year and law category (felony, misdemeanor, violation), and shooting incidents by year, counted by the precinct NYPD recorded, since 2006. Each census tract is assigned the precinct that holds it, so tract populations can be summed to precincts for rates.",
+    notes: "Complaints and arrests by year and law category (felony, misdemeanor, violation), and shooting incidents by year, counted by the precinct NYPD recorded, since 2006. Hate crimes NYPD's Hate Crime Task Force confirmed, by year and bias motive, since 2019 (NYPD Hate Crimes, bqiq-cu78): counts only, with no victim, suspect or address. Each census tract is assigned the precinct that holds it, so tract populations can be summed to precincts for rates.",
   },
   bikelanes: {
     id: "bikelanes", name: "Bike lanes by install year", source: "NYC Department of Transportation",

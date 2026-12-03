@@ -26,9 +26,15 @@ export const isClosure = (action: string | undefined) =>
 const isReopening = (action: string | undefined) => !!action && /re-?opened/i.test(action);
 
 export interface GradeNow {
-  /** The posted letter (A, B, C) and the inspection it came from. */
+  /** The posted letter (A, B, C), and the date of the inspection the grade or pending card came from. */
   letter: "A" | "B" | "C" | null;
   graded: string | null;
+  /**
+   * A scored inspection newer than that grade that carries no grade of its own. DOHMH grades an
+   * initial inspection only when it scores under 14; at 14 or more the restaurant keeps its posted
+   * grade until a re-inspection, so the latest score and the posted letter can disagree.
+   */
+  ungraded: { date: string; score: number; initial: boolean } | null;
   /** Inspected but the grade is pending (Z), or pending reopening (P), or not yet graded (N). */
   pending: boolean;
   /** The latest closure in the window, and the reopening after it, if any. */
@@ -38,7 +44,10 @@ export interface GradeNow {
 
 /** What a restaurant's window says now. Inspections come newest first. */
 export function gradeNow(ins: readonly FoodInspection[], actions: Record<number, string>): GradeNow {
-  const g = ins.find((i) => i[3]);
+  const gi = ins.findIndex((i) => i[3]);
+  const g = gi >= 0 ? ins[gi] : undefined;
+  const u = (gi >= 0 ? ins.slice(0, gi) : ins).find((i) => i[2] != null);
+  const ungraded = u ? { date: u[0], score: u[2]!, initial: /initial/i.test(u[1]) } : null;
   const letter = g && (g[3] === "A" || g[3] === "B" || g[3] === "C") ? g[3] : null;
   const ci = ins.findIndex((i) => isClosure(actions[i[4]]));
   const closed = ci >= 0 ? ins[ci]![0] : null;
@@ -49,7 +58,7 @@ export function gradeNow(ins: readonly FoodInspection[], actions: Record<number,
           .reverse()
           .find((i) => isReopening(actions[i[4]]))?.[0] ?? null)
       : null;
-  return { letter, graded: letter ? g![0] : null, pending: !!g && !letter, closed, reopened };
+  return { letter, graded: g ? g[0] : null, ungraded, pending: !!g && !letter, closed, reopened };
 }
 
 /** "an A score" for 0–13, "a B score" for 14–27, "a C score" for 28 and up. */

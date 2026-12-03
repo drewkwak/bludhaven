@@ -18,10 +18,10 @@ export const isMapOverlay = (l: LayerId) => (MAP_OVERLAYS as readonly string[]).
 const isPlainRent = (layers: readonly LayerId[]) => layers.every((l) => l === "rent" || l === "boro" || isMapOverlay(l));
 
 /**
- * The view with one overlay switched. Cameras and parking are about the street right now, so over the
- * plain rent map they take the stage (the panel and the chips are then about them, not about rent);
- * over a measure someone chose, they draw on top and the measure stays. The subway always draws on
- * top. Turning the last overlay off over an empty map brings back rent.
+ * The view with one overlay switched. Over the plain rent map an overlay takes the stage (the panel and
+ * the chips are then about it, not about rent, which a subway map read as a rent map otherwise); over a
+ * measure someone chose, it draws on top and the measure stays. Turning the last overlay off over an
+ * empty map brings back rent.
  */
 export function withOverlay(search: Pick<ViewSearch, "layers">, id: MapOverlay): Partial<ViewSearch> {
   const on = id === "help" ? helpOn(search.layers) : search.layers.includes(id);
@@ -29,10 +29,9 @@ export function withOverlay(search: Pick<ViewSearch, "layers">, id: MapOverlay):
     const rest = search.layers.filter((l) => l !== id && !(id === "help" && l === LEGACY_RESTROOMS));
     return { layers: rest.some((l) => l !== "boro") ? rest : ["rent", "boro"] };
   }
-  const base =
-    id !== "subwaymap" && isPlainRent(search.layers) ? search.layers.filter((l) => l !== "rent") : search.layers;
+  const base = isPlainRent(search.layers) ? search.layers.filter((l) => l !== "rent") : search.layers;
   const layers = [...base.filter((l) => l !== "boro"), id, "boro"];
-  return id !== "subwaymap" && base !== search.layers
+  return base !== search.layers
     ? { layers, cat: undefined, steps: [], year: undefined, from: undefined, rank: undefined }
     : { layers };
 }

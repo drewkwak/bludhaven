@@ -53,3 +53,25 @@ export function useRecent(): string[] {
     () => EMPTY,
   );
 }
+
+const never = () => () => {};
+
+/**
+ * False on the server and while the page hydrates, true once this browser's list can be read. Until
+ * then the guide draws placeholder rows that recentSlotScript sizes to this device's list, so the
+ * searches arriving after hydration fill rows already on screen instead of pushing the page down.
+ */
+export function useRecentRead(): boolean {
+  return useSyncExternalStore(never, () => true, () => false);
+}
+
+/** The most rows the placeholder draws: one per search the list can keep. */
+export const RECENT_MAX = MAX;
+
+/**
+ * Run inline right after the placeholder group with that id, before the first paint: shows the group
+ * when this device keeps searches and hides the rows past their count. Reads only the count.
+ */
+export function recentSlotScript(id: string): string {
+  return `try{var l=JSON.parse(localStorage.getItem(${JSON.stringify(KEY)})||"[]"),n=0;if(Array.isArray(l))for(var i=0;i<l.length;i++)if(typeof l[i]=="string")n++;n=Math.min(n,${MAX});var g=document.getElementById(${JSON.stringify(id)});if(g&&n>0){g.style.display="";var r=g.getElementsByTagName("li");for(var j=n;j<r.length;j++)r[j].style.display="none"}}catch(e){}`;
+}

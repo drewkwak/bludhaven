@@ -15,7 +15,8 @@ import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { RUN_EVENT } from "../brief/Brief";
 import { NoteText } from "../search/NoteText";
-import { clearRecent, removeRecent, useRecent } from "../../lib/recent";
+import { clearRecent, RECENT_MAX, recentSlotScript, removeRecent, useRecent, useRecentRead } from "../../lib/recent";
+import { ScriptOnce } from "@tanstack/react-router";
 import { useMoney } from "../money/useMoney";
 import { donateTitle } from "../money/config";
 import { m } from "../../paraglide/messages.js";
@@ -24,6 +25,15 @@ import { NOTE_EVENT, NOTE_INLINE } from "../../lib/searchNote";
 import { localHref } from "../../lib/i18n";
 import { Working } from "../shell/Searching";
 import { warmSearch } from "../../lib/warmSearch";
+
+function Clock() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" {...stylex.props(s.clock)}>
+      <circle cx="8" cy="8" r="6.25" />
+      <path d="M8 4.5V8l2.5 1.5" />
+    </svg>
+  );
+}
 
 export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
   onExplore: () => void; datasets: number; updated?: string; goals: Goal[];
@@ -55,6 +65,7 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
     requestAnimationFrame(() => el.setSelectionRange(q.length, q.length));
   };
   const recent = useRecent();
+  const read = useRecentRead();
   const run = () => {
     const q = text.trim();
     if (!q) {
@@ -146,7 +157,33 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
         </a>
 
         {/* Hidden while typing: the address choices drop down here (QA-165a). */}
-        {recent.length && !text.trim() ? (
+        {!read ? (
+          // Before hydration this device's searches are unknown to the server: placeholder rows of the
+          // same size, shown and trimmed to the device's count by the inline script before first paint.
+          <div id={`${id}-rg`} aria-hidden="true" {...stylex.props(s.set)} style={{ display: "none" }}>
+            <div {...stylex.props(s.reHead)}>
+              <p {...stylex.props(s.label)}>{m.side_guide_recent()}</p>
+              <button type="button" tabIndex={-1} {...stylex.props(s.clear)}>
+                {m.side_guide_clear()}
+              </button>
+            </div>
+            <ul {...stylex.props(s.reList)}>
+              {Array.from({ length: RECENT_MAX }, (_, i) => (
+                <li key={i} {...stylex.props(s.reRow)}>
+                  <button type="button" tabIndex={-1} {...stylex.props(s.again)}>
+                    <Clock />
+                    <span {...stylex.props(s.reText)}>&nbsp;</span>
+                  </button>
+                  <button type="button" tabIndex={-1} {...stylex.props(s.drop)}>
+                    ×
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {/* Server only (the script removes itself), so its text stays out of the browser bundle. */}
+            {import.meta.env.SSR ? <ScriptOnce>{recentSlotScript(`${id}-rg`)}</ScriptOnce> : null}
+          </div>
+        ) : recent.length && !text.trim() ? (
           <div role="group" aria-labelledby={`${id}-re`} {...stylex.props(s.set)}>
             <div {...stylex.props(s.reHead)}>
               <p id={`${id}-re`} {...stylex.props(s.label)}>
@@ -160,10 +197,7 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
               {recent.map((q) => (
                 <li key={q} {...stylex.props(s.reRow)}>
                   <button type="button" onClick={() => dispatchEvent(new CustomEvent(RUN_EVENT, { detail: q }))} title={q} {...stylex.props(s.again)}>
-                    <svg viewBox="0 0 16 16" aria-hidden="true" {...stylex.props(s.clock)}>
-                      <circle cx="8" cy="8" r="6.25" />
-                      <path d="M8 4.5V8l2.5 1.5" />
-                    </svg>
+                    <Clock />
                     <span {...stylex.props(s.reText)}>{q}</span>
                   </button>
                   <button type="button" onClick={() => removeRecent(q)} aria-label={m.side_guide_remove_q({ q })} title={m.side_guide_remove()} {...stylex.props(s.drop)}>
