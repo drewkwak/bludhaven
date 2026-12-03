@@ -5,7 +5,7 @@ below cut into 230 horizontal contour lines by `slice.ts`, simplified to 5 cm an
 centimetres (about 60 KB).
 
 Source: "Statue Of Liberty Bronze Model"
-(https://sketchfab.com/3d-models/statue-of-liberty-bronze-model-5b9aa58d51624f01b9009b52379bf18a)
+(https://sketchfab.com/3d-models/statue-of-liberty-bronze-model-5b9aa58d51624f01b9009b52379bf18a) <!-- secrets-allow: public model id -->
 by jerryfisher (https://sketchfab.com/jerryfisher), licensed under CC BY 4.0
 (http://creativecommons.org/licenses/by/4.0/). The donate page credits it under the hologram.
 The scan is not kept in the repository.

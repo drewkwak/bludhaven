@@ -23,14 +23,6 @@ const brand = { brand: BRAND_NAME };
 /** The hologram and its geometry load on their own chunk, after the page. */
 const LibertyStage = lazy(() => import("./LibertyStage"));
 
-/** The scan her figure is cut from, credited as its license asks. */
-const SCAN = {
-  title: "Statue Of Liberty Bronze Model",
-  author: "jerryfisher",
-  href: "https://sketchfab.com/3d-models/statue-of-liberty-bronze-model-5b9aa58d51624f01b9009b52379bf18a",
-  license: "https://creativecommons.org/licenses/by/4.0/",
-} as const;
-
 /** The reasons, in order. Each is a heading and a paragraph from the messages. */
 const ABOUT = (): [string, string][] => [
   [m.donate_what_h(brand), m.donate_what_p()],
@@ -78,11 +70,14 @@ export function Donate({ money, facts, thanks }: { money: Money; facts: DonateFa
           </div>
           <figcaption {...stylex.props(s.caption)}>
             {m.donate_stage_note()} {m.donate_scan_credit()}{" "}
-            <a href={SCAN.href} {...stylex.props(s.credit)}>
-              {SCAN.title}
+            <a
+              href="https://sketchfab.com/3d-models/statue-of-liberty-bronze-model-5b9aa58d51624f01b9009b52379bf18a" // secrets-allow
+              {...stylex.props(s.credit)}
+            >
+              Statue Of Liberty Bronze Model
             </a>
-            , {SCAN.author},{" "}
-            <a href={SCAN.license} rel="license" {...stylex.props(s.credit)}>
+            , jerryfisher,{" "}
+            <a href="https://creativecommons.org/licenses/by/4.0/" rel="license" {...stylex.props(s.credit)}>
               CC BY 4.0
             </a>
           </figcaption>
