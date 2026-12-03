@@ -96,10 +96,13 @@ export function nameKeys(name: string): string[] {
 }
 
 /**
- * [id, name as shown, "address, borough", tag]. The tag is the latest letter grade for a restaurant
- * ("A", "B", "C", "P" for grade pending, "X" for closed by DOHMH, "" for none) or the DCWP category.
+ * [id, name as shown, "address, borough", tag, lon, lat]. The tag is the latest letter grade for a
+ * restaurant ("A", "B", "C", "P" for grade pending, "X" for closed by DOHMH, "" for none) or the DCWP
+ * category. lon and lat (5 decimals) are there when the business has a place on the map, so a
+ * neighborhood typed after a name ("elder hudson yards") can pick it; files built before they were
+ * added have four items.
  */
-export type NameEntry = [id: string, name: string, sub: string, tag: string];
+export type NameEntry = [id: string, name: string, sub: string, tag: string, lon?: number, lat?: number];
 
 /** [date YYYY-MM-DD, inspection type, score, grade, index into BusinessIndex.actions, violation codes]. */
 export type FoodInspection = [

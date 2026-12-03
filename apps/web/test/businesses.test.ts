@@ -68,6 +68,20 @@ describe("business search", () => {
     expect(rankBusinesses("indienne elder", elder)[0]?.id).toBe("50184085");
     expect(venueNames("24/7 DELI")).toEqual([["24", "7", "deli"]]);
   });
+  test("a place typed with the name keeps the businesses in or around it", () => {
+    const pizza: NameEntry[] = [
+      ["j1", "JOE'S PIZZA", "216 BEDFORD AVENUE, Brooklyn", "A", -73.958, 40.717],
+      ["j2", "JOE'S PIZZA", "483 5 AVENUE, Brooklyn", "A", -73.987, 40.669],
+      ["j3", "JOE'S PIZZA", "1 NOWHERE ST, Queens", "A"],
+    ];
+    const inWburg = (lon: number, lat: number) => (lat > 40.7 ? (lon > -73.96 ? 0 : 300) : undefined);
+    expect(rankBusinesses("joes pizza", pizza, 8, inWburg)).toMatchObject([{ id: "j1", whole: true, branches: 1 }]);
+    // Two locations around the place still ask which; the one inside comes first.
+    const both = (lon: number) => (lon > -73.96 ? 300 : 0);
+    const two = rankBusinesses("joes pizza", pizza, 8, both);
+    expect(two.map((h) => h.id)).toEqual(["j2", "j1"]);
+    expect(two[0]!.whole).toBe(false);
+  });
   test("names in capitals read as on a sign", () => {
     expect(businessTitle("GREENBERG'S BAGELS & DELI")).toBe("Greenberg's Bagels & Deli");
     expect(businessTitle("Joe's Pizza")).toBe("Joe's Pizza");

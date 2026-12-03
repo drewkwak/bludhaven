@@ -182,12 +182,22 @@ export function venueNames(name: string): string[][] {
   return parts.length > 1 ? [all, ...parts] : [all];
 }
 
-/** Rank the rows of a names file against a query, best first. */
-export function rankBusinesses(q: string, rows: readonly NameEntry[], n = 8): BusinessHit[] {
+/**
+ * A neighborhood typed with the name ("elder hudson yards"): how far a business is from it, 0 inside
+ * it, in meters past its edge, or undefined when it is not around there.
+ */
+export type Near = (lon: number, lat: number) => number | undefined;
+
+/**
+ * Rank the rows of a names file against a query, best first. With `near`, only businesses in or
+ * around that place, the closest first among equal names; a row with no place on the map is left out.
+ */
+export function rankBusinesses(q: string, rows: readonly NameEntry[], n = 8, near?: Near): BusinessHit[] {
   const qs = queryWords(q);
   if (!qs.length) return [];
   const out: BusinessHit[] = [];
-  for (const [id, name, sub, tag] of rows) {
+  const dist = new Map<BusinessHit, number>();
+  for (const [id, name, sub, tag, lon, lat] of rows) {
     const where = nameWords(sub);
     let m: NameMatch | null = null;
     for (const ws of venueNames(name)) {
@@ -195,8 +205,18 @@ export function rankBusinesses(q: string, rows: readonly NameEntry[], n = 8): Bu
       if (k && (!m || k.score > m.score)) m = k;
     }
     if (!m) continue;
-    const { score, whole, placed, rest } = m;
-    out.push({ id, name, sub, tag, score, whole, named: whole, branches: placed ? 1 : 0, rest, placed });
+    let d = 0;
+    if (near) {
+      const got = lon != null && lat != null ? near(lon, lat) : undefined;
+      if (got == null) continue;
+      d = got;
+    }
+    const { score, whole, rest } = m;
+    const placed = m.placed || !!near;
+    // Several locations of a chain in the place still ask which; a street typed picks one.
+    const hit: BusinessHit = { id, name, sub, tag, score, whole, named: whole, branches: m.placed ? 1 : 0, rest, placed };
+    dist.set(hit, d);
+    out.push(hit);
   }
   // A chain (Starbucks, Dunkin'): count the locations under the same name, and open none on Enter
   // until a street or borough says which.
@@ -212,6 +232,7 @@ export function rankBusinesses(q: string, rows: readonly NameEntry[], n = 8): Bu
     .sort(
       (a, b) =>
         b.score - a.score ||
+        (dist.get(a) ?? 0) - (dist.get(b) ?? 0) ||
         a.name.length - b.name.length ||
         a.name.localeCompare(b.name) ||
         a.sub.localeCompare(b.sub),
@@ -236,6 +257,7 @@ export async function searchBusinesses(
   manifest: () => Promise<DatasetManifest | undefined>,
   read: <T>(path: string) => Promise<T>,
   n = 8,
+  near?: Near,
 ): Promise<BusinessHit[]> {
   if (q.trim().length < 3) return [];
   const keys = queryKeys(q);
@@ -244,7 +266,7 @@ export async function searchBusinesses(
   if (!prefix) return [];
   for (const key of keys) {
     const rows = await read<NameEntry[]>(`${prefix}${key}.json`).catch(() => [] as NameEntry[]);
-    const hits = rankBusinesses(q, rows, n);
+    const hits = rankBusinesses(q, rows, n, near);
     if (hits.length) return hits;
   }
   return [];

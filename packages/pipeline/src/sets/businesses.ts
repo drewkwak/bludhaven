@@ -391,11 +391,12 @@ export function linkSame(food: Business[], dcwp: Business[]) {
   return n;
 }
 
-/** The search row: [id, name, "address, borough", tag]. */
+/** The search row: [id, name, "address, borough", tag, lon, lat], the place left off when there is none. */
 export function nameEntry(b: Business, actions: string[]): NameEntry {
   const sub = [b.address, b.boro].filter(Boolean).join(", ");
   const tag = b.inspections ? foodTag(b.inspections, actions) : (b.licenses?.[0]?.[1] ?? b.what?.split(", ")[0] ?? "");
-  return [b.id, b.name, sub, tag];
+  const r5 = (x: number) => Math.round(x * 1e5) / 1e5;
+  return b.lon != null && b.lat != null ? [b.id, b.name, sub, tag, r5(b.lon), r5(b.lat)] : [b.id, b.name, sub, tag];
 }
 
 /** Names files: key -> rows, each sorted by name. */
