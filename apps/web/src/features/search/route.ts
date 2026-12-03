@@ -206,6 +206,14 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
   // A benefits question can carry immigration status, income or a pregnancy, and the page promises
   // nothing answered is saved: the log keeps only that one was asked, as addresses keep "[address]".
   if (benefitsAsked(text)) return { rule: "benefits", do: "page", track: { kind: "parse", text: "[benefits]" }, href: "/benefits" };
+  // "What does 02B mean", "what's a bad restaurant score", "how are restaurants graded": the guide to
+  // restaurant grades, at the code's row when one is named. "Restaurants with a C in Astoria" is not this.
+  // Loaded on a search, not with the page: no first view carries it.
+  const { codeIn, gradesAsked } = await import("../../lib/gradesAsked");
+  if (gradesAsked(text)) {
+    const code = codeIn(text);
+    return { rule: "grades", do: "page", track: { kind: "parse", text }, href: `/restaurant-grades${code ? `#${code}` : ""}` };
+  }
   const helpKinds = helpKindsOf(text);
   const anyHelp = !helpKinds.length && helpAlone(text);
   const helpOn = !!boot.root.datasets.help;
@@ -278,6 +286,16 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
     );
     if (named)
       return { rule: "building-name", do: "page", track: { kind: "parse", text }, href: `/b/${named.bbl}#home-report` };
+  }
+  // A building named inside a question ("what did the Empire State Building look like in 1924",
+  // "Barclays Center violations"): a question about that building, answered the way the same question
+  // with its address is (lib/askLocal), never a map of the words around the name.
+  if (!looksLikeAddress(text) && places && boot.root.datasets.placenames && boot.root.datasets.buildings) {
+    const inside = await import("../../lib/buildingByName").then(
+      (m) => m.buildingInText(text, boot, places),
+      () => undefined,
+    );
+    if (inside) return { rule: "building-question", do: "ask", text: text.trim() };
   }
   // A subway station typed by its name ("Flushing Main St", "Atlantic Av", "103 St 6 train"): the
   // station on the Subway map with its next trains. One name at several stations asks which. A

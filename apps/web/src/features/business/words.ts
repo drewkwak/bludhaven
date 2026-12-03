@@ -1,6 +1,7 @@
 // A restaurant's inspections in words (ADR 0024). Pure, so the page and the tests share it.
 import type { FoodInspection } from "@bludhaven/schema/businesses";
 import { m } from "../../paraglide/messages.js";
+import { FLAG_CODES, REPEATS, tierOf } from "../../lib/foodRules";
 import { getLocale } from "../../lib/i18n";
 
 /** DOHMH's inspection types, part by part, in Spanish; a type with a part not listed stays as published. */
@@ -80,4 +81,52 @@ export function inspectionWords(type: string): string {
     .map((p, i) => (i === 0 ? p.charAt(0).toUpperCase() + p.slice(1).toLowerCase() : p.toLowerCase()))
     .join(", ");
   return s.replace(/\bdohmh\b/gi, "DOHMH");
+}
+
+/** One finding the page lists first. Dates are the inspection's. */
+export type Flag =
+  | { kind: "closed"; date: string; reopened: string | null }
+  | { kind: "code"; code: string; date: string }
+  | { kind: "repeat"; code: string; n: number; since: string }
+  | { kind: "score"; score: number; date: string };
+
+/**
+ * The serious findings in a restaurant's window, newest first: a closure in the year before its latest
+ * inspection; pests or unsafe food cited at its latest scored inspection; a hazard or critical code cited
+ * at REPEATS or more inspections; and a latest score in the C range. Inspections come newest first.
+ */
+export function flagsOf(
+  ins: readonly FoodInspection[],
+  actions: Record<number, string>,
+  critical: (code: string) => boolean,
+): Flag[] {
+  if (!ins.length) return [];
+  const out: Flag[] = [];
+  const newest = ins[0]![0];
+  const yearBefore = `${Number(newest.slice(0, 4)) - 1}${newest.slice(4)}`;
+  const ci = ins.findIndex((i) => isClosure(actions[i[4]]));
+  if (ci >= 0 && ins[ci]![0] >= yearBefore) {
+    const reopened = ins.slice(0, ci).reverse().find((i) => isReopening(actions[i[4]]))?.[0] ?? null;
+    out.push({ kind: "closed", date: ins[ci]![0], reopened });
+  }
+  const last = ins.find((i) => i[2] != null);
+  if (last) {
+    for (const c of FLAG_CODES) if (last[5].includes(c)) out.push({ kind: "code", code: c, date: last[0] });
+  }
+  const seen = new Map<string, { n: number; since: string }>();
+  for (const i of ins)
+    for (const c of new Set(i[5])) {
+      const tier = tierOf(c, critical(c));
+      if (tier !== "hazard" && tier !== "critical") continue;
+      const x = seen.get(c) ?? { n: 0, since: i[0] };
+      seen.set(c, { n: x.n + 1, since: i[0] });
+    }
+  const listed = new Set(out.flatMap((f) => (f.kind === "code" ? [f.code] : [])));
+  [...seen]
+    .filter(([c, x]) => x.n >= REPEATS && !listed.has(c))
+    .sort((a, b) => b[1].n - a[1].n || a[0].localeCompare(b[0]))
+    .slice(0, 3)
+    .forEach(([code, x]) => out.push({ kind: "repeat", code, n: x.n, since: x.since }));
+  if (last && last[2]! >= 28) out.push({ kind: "score", score: last[2]!, date: last[0] });
+  return out;
 }

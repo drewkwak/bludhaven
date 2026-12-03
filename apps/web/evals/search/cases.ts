@@ -69,6 +69,15 @@ export const CASES: Case[] = [
   building("heat complaints at 350 5th ave", "building"),
   building("is 1 stuyvesant oval a good building to rent", "building"),
   building("when was the empire state building sold", "building"),
+  // A building's name inside a question is that building, as its address would be (any name, any building question).
+  building("what did the Empire State Building look like in 1924", "building"),
+  building("when was the Chrysler Building built", "building"),
+  building("show me the Flatiron Building in 1940", "building"),
+  building("Barclays Center violations", "building", "strip"),
+  building("is Stuy Town rent stabilized", "building", "stabilized"),
+  building("who owns the Flatiron Building", "building", "owner"),
+  building("rats at Stuyvesant Town", "building", "rat"),
+  place("rent near Barclays Center", "place|area", "rent"),
   building("is 350 5th ave in a flood zone", "page|building", "compare"),
   building("flood map for 1 stuyvesant oval", "building|page"),
   building("how much sun does 1 stuyvesant oval get", "building"),
@@ -317,6 +326,11 @@ export const CASES: Case[] = [
   rank("anti-lgbtq hate crimes", "rank", "hate"),
   rank("are hate crimes going up", "rank|trend", "hate"),
   rank("hate crimes", "rank", "hate"),
+  // Rankings whose measure names a category: each must survive its own URL (evals/search/answer.ofQuery).
+  rank("which precincts have the most felonies", "rank", "complaints-f"),
+  rank("which precincts have the most arrests", "rank", "arrests"),
+  rank("where do noise complaints go unanswered longest", "rank", "days_open"),
+  rank("which neighborhoods wait longest for 311 heat complaints", "rank", "days_open"),
 
   // Pages and map layers of their own.
   // What help a household can get: the benefits checkup. Where the help is stays with the Help layer.
@@ -325,6 +339,17 @@ export const CASES: Case[] = [
   special("how do i apply for medicaid", "page", "benefits", undefined, "benefits"),
   special("help paying my heating bill", "page", "benefits", undefined, "benefits"),
   special("benefits", "page", "benefits", undefined, "benefits"),
+  // How restaurant grades work and what a violation code means: the grades guide, at the code's row.
+  special("what does 02B mean", "page", "restaurant-grades"),
+  special("what does 04L mean on a restaurant inspection", "page", "restaurant-grades"),
+  special("violation 10F", "page", "restaurant-grades"),
+  special("what's a bad restaurant score", "page", "restaurant-grades"),
+  special("what is a good health inspection score", "page", "restaurant-grades"),
+  special("how are restaurants graded", "page", "restaurant-grades"),
+  special("how do restaurant grades work", "page", "restaurant-grades"),
+  special("what does grade pending mean", "page", "restaurant-grades"),
+  special("what is a critical violation", "page", "restaurant-grades"),
+  special("why is 02b on every restaurant", "page", "restaurant-grades"),
   special("alternate side parking", "page", "asp"),
   special("is my car ok on 1st ave and e 17th st", "page", "asp"),
   special("street cleaning near stuyvesant town tomorrow", "page", "asp"),

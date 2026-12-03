@@ -1,5 +1,5 @@
 // One word for what a search ended up showing, so a list of searches can say what each should show.
-import type { Query } from "@bludhaven/schema";
+import { parseQuery, serializeQuery, type Query } from "@bludhaven/schema";
 import { routeSearch, type Decision } from "../../src/features/search/route";
 import type { Env } from "./harness";
 import { freshSearch } from "./harness";
@@ -42,6 +42,9 @@ export interface Got {
 
 const DOTS = new Set(["kinds", "restaurants", "violence", "alpr", "crimetypes"]);
 export function ofQuery(q: Query): Omit<Got, "rule"> {
+  // The answer reaches the screen through the URL: a query its own URL can't read back shows nothing.
+  const back = parseQuery(serializeQuery(q) as Record<string, unknown>);
+  if (!back || JSON.stringify(back.measures) !== JSON.stringify(q.measures)) return { kind: "say", subject: "unreadable-url" };
   const m = q.measures[0];
   const ds = m && "dataset" in m ? m.dataset : undefined;
   const subject = ds ? `${ds}${m && "cat" in m && m.cat ? `:${m.cat}` : ""}` : undefined;
@@ -141,7 +144,7 @@ export async function answerOf(text: string, env: Env, here?: Here): Promise<Got
       const r = await localRoute(d.text, {
         ...onPage,
         boot: env.boot,
-        routes: (here ? { "/compare": 1, "/b/$bbl": 1 } : { "/compare": 1 }) as never,
+        routes: { "/compare": 1, "/b/$bbl": 1 } as never,
         onStep: () => {},
       } as never).catch((e) => {
         return { kind: "error" as const, e: String(e) };
