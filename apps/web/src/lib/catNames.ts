@@ -29,6 +29,36 @@ const NAMES: Record<Locale, Readonly<Record<string, string>>> = {
     Felony: "Delitos graves",
     Misdemeanor: "Delitos menores",
     Violation: "Infracciones",
+    "Infraction": "Faltas",
+    // 311 noise complaints by time of day
+    Night: "Quejas de ruido de noche",
+    Day: "Quejas de ruido de día",
+    Unknown: "Sin dato",
+    // Storefronts
+    Vacant: "Locales vacíos",
+    Occupied: "Locales ocupados",
+    // Citi Bike trips
+    Member: "Viajes de miembros",
+    Casual: "Viajes ocasionales",
+    // Certificates of occupancy
+    "Major alteration (A1)": "Reformas mayores (A1)",
+    "New building": "Edificios nuevos",
+    // Street trees
+    Good: "Árboles en buen estado",
+    Fair: "Árboles en estado regular",
+    Poor: "Árboles en mal estado",
+    // Land use (tax lots)
+    "One and two family": "Casas de una y dos familias",
+    "Multi-family walk-up": "Edificios multifamiliares sin ascensor",
+    "Multi-family elevator": "Edificios multifamiliares con ascensor",
+    "Mixed residential and commercial": "Uso mixto, residencial y comercial",
+    "Commercial and office": "Comercios y oficinas",
+    "Industrial and manufacturing": "Industria y manufactura",
+    "Transportation and utility": "Transporte y servicios públicos",
+    "Public facilities and institutions": "Instalaciones públicas e instituciones",
+    "Open space and outdoor recreation": "Espacios abiertos y recreación al aire libre",
+    Parking: "Estacionamientos",
+    "Vacant land": "Terrenos baldíos",
     // Collisions
     "Pedestrians injured": "Peatones heridos",
     "Cyclists injured": "Ciclistas heridos",

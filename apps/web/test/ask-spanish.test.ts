@@ -10,6 +10,7 @@ import { askWords } from "../src/ask/words";
 import { localAnswer, nextViews, rankHeadline } from "../src/lib/answer";
 import type { EventFrame } from "../src/lib/eventFrame";
 import { measureWords, unitWord } from "../src/lib/measureWords";
+import { catName, isCatName } from "../src/lib/catNames";
 import { overwriteGetLocale, type Locale } from "../src/paraglide/runtime.js";
 
 const rats: AskDataset = {
@@ -63,6 +64,13 @@ describe("what a count counts", () => {
     expect(unitWord("residential_evictions", "es")).toBe("desalojos residenciales");
     expect(unitWord("unknown_unit", "es")).toBe("unknown unit");
   });
+});
+
+test("published category names read in Spanish where the data uses a fixed set", () => {
+  expect(catName("Night", "es")).toBe("Quejas de ruido de noche");
+  expect(catName("Night", "en")).toBe("Night");
+  expect(isCatName("Locales vacíos", "es")).toBe(true);
+  expect(catName("Some publisher's own words", "es")).toBe("Some publisher's own words");
 });
 
 describe("compile", () => {
