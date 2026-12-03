@@ -3,7 +3,9 @@
 // browser fills the numbers. At most five model calls (a join can take a lookup for each dataset), 1,500 output tokens each, low reasoning.
 import { shapesForPrompt } from "../lib/askShapes";
 import { checkHeadline, REFUSALS, WHERE_CMPS, type Refusal } from "@bludhaven/schema";
-import { DATASETS } from "@bludhaven/catalog";
+import { DATASETS, titleOf } from "@bludhaven/catalog";
+import type { Locale } from "../paraglide/runtime.js";
+import { askWords } from "./words";
 import type { AskCatalog } from "./catalog";
 import { findDatasets } from "./catalog";
 import { compile, resolvePlace, yearOutside, type AskSpec, type Compiled } from "./compile";
@@ -142,7 +144,19 @@ export function recipeArgs(cat: AskCatalog, args: Record<string, unknown>): { ar
   return { args: { recipe, measure: text(args.measure) || undefined, condition: text(args.condition) || undefined, outcome: text(args.outcome) || undefined, scope, mode, places }, names: at.names };
 }
 
-export async function modelLoop(run: RunAI, cat: AskCatalog, q: string, previous?: string, model = SMALL_MODEL, recipes?: (a: RecipeArgs) => Promise<RecipeRun>): Promise<LoopResult> {
+/** A dataset's name for a trace line, in the page's language when it has one there. */
+const nameIn = (cat: AskCatalog, id: string, l: Locale, none: string) => {
+  const d = cat.byId.get(id);
+  return !d ? none : l === "en" ? d.name : titleOf(d.id, d.name, l);
+};
+
+/**
+ * `l` is the asking page's language: the trace is in it, and in any language but English the model's
+ * own wording (headline, message, follow-ups) is left out, since the model writes English.
+ */
+export async function modelLoop(run: RunAI, cat: AskCatalog, q: string, previous?: string, model = SMALL_MODEL, recipes?: (a: RecipeArgs) => Promise<RecipeRun>, l: Locale = "en"): Promise<LoopResult> {
+  const t = askWords(l).trace;
+  const en = l === "en";
   const tools = recipes ? [...TOOLS, ANALYZE] : TOOLS;
   const messages: Msg[] = [
     { role: "system", content: recipes ? `${SYSTEM(cat)}\n${RECIPE_PROMPT}` : SYSTEM(cat) },
@@ -170,9 +184,9 @@ export async function modelLoop(run: RunAI, cat: AskCatalog, q: string, previous
       let args: Record<string, unknown> = {};
       try { args = JSON.parse(tc.function.arguments || "{}"); } catch { /* reported below */ }
       let out: unknown;
-      if (tc.function.name === "find_datasets") trace.push(`Ask searched the catalog${cleanWords(text(args.words)) ? ` for "${cleanWords(text(args.words))}"` : ""}`);
-      if (tc.function.name === "describe_dataset") trace.push(`It read the details of ${cat.byId.get(text(args.id))?.name ?? "a dataset"}`);
-      if (tc.function.name === "resolve_place") trace.push(`It looked up ${cleanWords(text(args.phrase)) ? `the place "${cleanWords(text(args.phrase))}"` : "the place"}`);
+      if (tc.function.name === "find_datasets") trace.push(cleanWords(text(args.words)) ? t.searched(cleanWords(text(args.words))) : t.searchedAll);
+      if (tc.function.name === "describe_dataset") trace.push(t.read(nameIn(cat, text(args.id), l, t.aDataset)));
+      if (tc.function.name === "resolve_place") trace.push(cleanWords(text(args.phrase)) ? t.lookedUp(cleanWords(text(args.phrase))) : t.lookedUpPlace);
       switch (tc.function.name) {
         case "find_datasets":
           out = findDatasets(cat, text(args.words)).map((d) => ({ id: d.id, name: d.name, counts: d.noun }));
@@ -199,7 +213,7 @@ export async function modelLoop(run: RunAI, cat: AskCatalog, q: string, previous
               measure: a.args.measure,
               scope: one ? { level: "nta", id: one } : a.args.scope,
             };
-            trace.push("It asks which year, so our checks turned the ranking of places into the same count year by year");
+            trace.push(t.yearly);
           }
           const ran =
             "error" in a
@@ -208,8 +222,8 @@ export async function modelLoop(run: RunAI, cat: AskCatalog, q: string, previous
                 ? { ok: false as const, error: WHEN_SHAPE }
                 : await recipes(a.args);
           if (ran.ok && !("error" in a)) {
-            const ups = Array.isArray(args.followups) ? args.followups.map(cleanFollowup).filter((x): x is string => !!x).slice(0, 3) : [];
-            trace.push(`It ran the ${a.args.recipe.replace("_", " ")} analysis on ${a.args.measure ? MEASURE_WORDS[a.args.measure as keyof typeof MEASURE_WORDS] ?? "a measure" : `${MEASURE_WORDS[a.args.condition as keyof typeof MEASURE_WORDS]} and ${MEASURE_WORDS[a.args.outcome as keyof typeof MEASURE_WORDS]}`}, and our code computed every number`);
+            const ups = en && Array.isArray(args.followups) ? args.followups.map(cleanFollowup).filter((x): x is string => !!x).slice(0, 3) : [];
+            trace.push(t.ran(a.args.recipe.replace("_", " "), a.args.measure ? MEASURE_WORDS[a.args.measure as keyof typeof MEASURE_WORDS] ?? "a measure" : `${MEASURE_WORDS[a.args.condition as keyof typeof MEASURE_WORDS]} and ${MEASURE_WORDS[a.args.outcome as keyof typeof MEASURE_WORDS]}`));
             const names = { ...a.names };
             if (ran.analysis.kind === "rate") for (const p of ran.analysis.places) names[p.id] ??= p.id.split("+").map((x) => cat.places.nta[x]?.[0] ?? x).join(", ");
             return { analysis: { result: ran.analysis, names }, followups: ups, calls, trace };
@@ -218,15 +232,15 @@ export async function modelLoop(run: RunAI, cat: AskCatalog, q: string, previous
           if (retried) return { error: why, calls };
           retried = true;
           if (i === limit - 1) limit++;
-          trace.push(`Our checks sent the analysis back: ${why}`);
+          trace.push(t.sentBackAnalysis(why));
           out = { error: why };
           break;
         }
         case "answer": {
           if (typeof args.refusal === "string" && (REFUSALS as readonly string[]).includes(args.refusal)) {
-            const message = typeof args.message === "string" && !/\d/.test(args.message) ? cleanProse(args.message) : undefined;
-            const followups = Array.isArray(args.followups) ? args.followups.map(cleanFollowup).filter((x): x is string => !!x).slice(0, 3) : [];
-            return { refusal: args.refusal as Refusal, message, followups, calls, trace: [...trace, "It said our data can't answer this"] };
+            const message = en && typeof args.message === "string" && !/\d/.test(args.message) ? cleanProse(args.message) : undefined;
+            const followups = en && Array.isArray(args.followups) ? args.followups.map(cleanFollowup).filter((x): x is string => !!x).slice(0, 3) : [];
+            return { refusal: args.refusal as Refusal, message, followups, calls, trace: [...trace, t.cantAnswer] };
           }
           // A headline about {top} or {bottom} is a ranking, even when the rank field was left out.
           if (!args.rank && typeof args.headline === "string") {
@@ -239,25 +253,25 @@ export async function modelLoop(run: RunAI, cat: AskCatalog, q: string, previous
             if (retried) return { error: WHEN_SHAPE, calls };
             retried = true;
             if (i === limit - 1) limit++;
-            trace.push(`Our checks sent its first answer back: ${WHEN_SHAPE}`);
+            trace.push(t.sentBack(WHEN_SHAPE));
             messages.push({ role: "tool", tool_call_id: tc.id, content: JSON.stringify({ error: WHEN_SHAPE }) });
             continue;
           }
           if (outside) {
             const d = cat.byId.get(text(args.dataset))!;
             const message = /\d/.test(d.name) ? undefined : `${d.name} ${outside < d.years[0] ? "starts after" : "doesn't reach"} the year you asked about.`;
-            return { refusal: "no_data", message, calls, trace: [...trace, `The question names ${outside}, which ${d.name} doesn't cover`] };
+            return { refusal: "no_data", message, calls, trace: [...trace, t.yearOutside(outside, nameIn(cat, d.id, l, d.name))] };
           }
-          const c = compile(cat, args as unknown as AskSpec, q);
+          const c = compile(cat, args as unknown as AskSpec, q, l);
           if (c.ok) {
-            const ups = Array.isArray(args.followups)
+            const ups = en && Array.isArray(args.followups)
               ? args.followups.map(cleanFollowup).filter((x): x is string => !!x)
               : [];
             const message = fixHeldClaim(
-              typeof args.message === "string" && !checkHeadline(args.message) ? cleanProse(args.message) : undefined,
+              en && typeof args.message === "string" && !checkHeadline(args.message) ? cleanProse(args.message) : undefined,
             );
             const j = (args.join ?? undefined) as AskSpec["join"] | undefined;
-            trace.push(`It filled in the answer form with ${cat.byId.get(text(args.dataset))?.name ?? "a dataset"}${j?.dataset ? `, joined to ${cat.byId.get(text(j.dataset))?.name ?? "a second dataset"}` : ""}${cleanWords(text(args.place)) ? `, ${cleanWords(text(args.place))}` : ""}, and our checks accepted it`);
+            trace.push(t.filled(nameIn(cat, text(args.dataset), l, t.aDataset), j?.dataset ? nameIn(cat, text(j.dataset), l, t.aSecondDataset) : undefined, cleanWords(text(args.place)) || undefined));
             return { compiled: ups.length ? { ...c, followups: ups.slice(0, 3) } : c, message, calls, trace };
           }
           if (retried) return { error: c.error, calls };
@@ -265,7 +279,7 @@ export async function modelLoop(run: RunAI, cat: AskCatalog, q: string, previous
           // A first answer our checks reject on the last step still gets its one repair call.
           if (i === limit - 1) limit++;
           // The reason goes back to the model, not into the steps: it can quote the model's own words.
-          trace.push("Our checks sent its first answer back to be fixed");
+          trace.push(t.sentBackFix);
           out = { error: c.error };
           break;
         }
@@ -302,8 +316,11 @@ export interface DeepResult {
 }
 
 /** Deep analysis: the same tools, ending in a report of several checked views. */
-export async function deepLoop(run: RunAI, cat: AskCatalog, q: string, model = SMALL_MODEL): Promise<DeepResult> {
-  if (ONE_UNIT.test(q)) return { refusal: "no_data", calls: [], trace: ["It asks about one apartment, and no public data is per apartment"] };
+export async function deepLoop(run: RunAI, cat: AskCatalog, q: string, model = SMALL_MODEL, l: Locale = "en"): Promise<DeepResult> {
+  const w = askWords(l);
+  const t = w.trace;
+  const en = l === "en";
+  if (ONE_UNIT.test(q)) return { refusal: "no_data", calls: [], trace: [t.oneUnit] };
   const tools = [...TOOLS.slice(0, 3), fn("report", "The finished analysis. Ends the turn.", {
     title: { type: "string" }, sections: { type: "array", items: SECTION, minItems: 1, maxItems: 5 },
     refusal: { type: "string", enum: [...REFUSALS] }, message: { type: "string" },
@@ -329,31 +346,32 @@ export async function deepLoop(run: RunAI, cat: AskCatalog, q: string, model = S
       let out: unknown;
       if (tc.function.name === "report") {
         if (typeof args.refusal === "string" && (REFUSALS as readonly string[]).includes(args.refusal))
-          return { refusal: args.refusal as Refusal, message: typeof args.message === "string" && !/\d/.test(args.message) ? cleanProse(args.message) : undefined, calls, trace };
+          return { refusal: args.refusal as Refusal, message: en && typeof args.message === "string" && !/\d/.test(args.message) ? cleanProse(args.message) : undefined, calls, trace };
         const secs = Array.isArray(args.sections) ? (args.sections as Record<string, unknown>[]) : [];
         const ok: { title: string; compiled: Extract<Compiled, { ok: true }> }[] = [];
         const bad: string[] = [];
         for (const sec of secs.slice(0, 5)) {
-          const c = compile(cat, sec as unknown as AskSpec, q);
-          if (c.ok) ok.push({ title: cleanProse(text(sec.title).replace(/\d+%?/g, ""), 80) || "View", compiled: c });
+          const c = compile(cat, sec as unknown as AskSpec, q, l);
+          // In another language the model's English section title gives way to a numbered one.
+          if (c.ok) ok.push({ title: (en ? cleanProse(text(sec.title).replace(/\d+%?/g, ""), 80) || "View" : `${w.compile.view} ${ok.length + 1}`), compiled: c });
           else bad.push(`${cleanWords(text(sec.title), 60) || "a section"}: ${c.error}`);
         }
-        trace.push(`Ask planned ${secs.length} views; our checks accepted ${ok.length}`);
+        trace.push(t.planned(secs.length, ok.length));
         if (ok.length && (!bad.length || retried))
-          return { report: { title: cleanProse(text(args.title).replace(/\d+%?/g, ""), 100) || cleanProse(q.replace(/\d+%?/g, ""), 100) || "Analysis", sections: ok }, calls, trace };
+          return { report: { title: (en ? cleanProse(text(args.title).replace(/\d+%?/g, ""), 100) : undefined) || cleanProse(q.replace(/\d+%?/g, ""), 100) || w.compile.analysis, sections: ok }, calls, trace };
         if (retried) return { error: bad.join("; ") || "no valid sections", calls, trace };
         retried = true;
         out = { error: `Fix these sections and call report again with all of them: ${bad.join("; ")}` };
       } else if (tc.function.name === "find_datasets") {
-        trace.push(`Searched the catalog${cleanWords(text(args.words)) ? ` for "${cleanWords(text(args.words))}"` : ""}`);
+        trace.push(cleanWords(text(args.words)) ? t.deepSearched(cleanWords(text(args.words))) : t.deepSearchedAll);
         out = findDatasets(cat, text(args.words)).map((d) => ({ id: d.id, name: d.name, counts: d.noun }));
       } else if (tc.function.name === "describe_dataset") {
         const d = cat.byId.get(text(args.id));
-        trace.push(`Read the details of ${d?.name ?? "a dataset"}`);
+        trace.push(t.deepRead(nameIn(cat, text(args.id), l, t.aDataset)));
         out = d ? { id: d.id, name: d.name, counts: d.noun, ...(d.note ? { note: d.note } : {}), years: d.years, levels: d.levels, categories: d.categories } : { error: "unknown id" };
       } else if (tc.function.name === "resolve_place") {
         const p = resolvePlace(cat, text(args.phrase));
-        trace.push(`Looked up ${cleanWords(text(args.phrase)) ? `the place "${cleanWords(text(args.phrase))}"` : "the place"}`);
+        trace.push(cleanWords(text(args.phrase)) ? t.deepLookedUp(cleanWords(text(args.phrase))) : t.deepLookedUpPlace);
         out = p ? { name: p.name, kind: p.kind } : { error: "no NYC place matches" };
       } else out = { error: "unknown tool" };
       messages.push({ role: "tool", tool_call_id: tc.id, content: JSON.stringify(out) });
