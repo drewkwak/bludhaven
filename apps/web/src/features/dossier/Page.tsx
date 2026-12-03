@@ -2,6 +2,7 @@
 // to the city, an identity block, a lede that states the answer in a sentence, and sections, each
 // with its caption and source. A wide main column carries the strip and the rent chart; a narrow
 // column carries the connected things (owner, other buildings, the places it sits inside).
+import { openPage } from "../../lib/instantLinks";
 import * as stylex from "@stylexjs/stylex";
 import { Logo } from "../brand/Logo";
 import { useEffect, useRef, type ReactNode } from "react";
@@ -82,7 +83,9 @@ export function TopBar({ trail, about: here }: { trail: Crumb[]; about?: string 
             else location.hash = sec;
             return;
           }
-          location.assign(localHref(handoffHref(q, ref && here ? { ref, label: here } : undefined)));
+          // In place when the router can (lib/instantLinks): the workspace's "Searching…" covers the
+          // swap, with no document reload in between.
+          openPage(handoffHref(q, ref && here ? { ref, label: here } : undefined));
         }}>
           <span aria-hidden="true" {...stylex.props(s.kbd)}>⌘K</span>
           <input ref={input} type="search" name="q" autoComplete="off" spellCheck={false} aria-label={here ? m.page_search_label_here({ place: here }) : m.page_search()}

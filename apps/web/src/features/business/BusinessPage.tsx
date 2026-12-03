@@ -8,6 +8,7 @@ import { count } from "@bludhaven/schema/format";
 import { formatBbl } from "@bludhaven/schema/building";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
+import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { DossierPage, Empty, Facts, LinkList, Section, pageStyles as ps } from "../dossier/Page";
 import { NY_DATE, prettyAddress } from "../dossier/format";
@@ -179,6 +180,18 @@ function FoodLede({ v, g }: { v: BusinessView; g: GradeNow }) {
         <>{m.biz_food_pending()} </>
       ) : null}
       <Rich parts={latest} tags={bt} />
+      {g.ungraded ? (
+        <>
+          {" "}
+          {g.ungraded.initial && g.ungraded.score >= 14 ? m.biz_food_ungraded_initial() : m.biz_food_ungraded()}
+          {g.letter ? (
+            <>
+              {" "}
+              <Rich message={m.biz_food_ungraded_keep} inputs={{ letter: g.letter }} tags={bt} />
+            </>
+          ) : null}
+        </>
+      ) : null}
       {closures > (g.closed ? 1 : 0) ? <> {m.biz_closures({ count: closures, n: count(closures) })}</> : null}
     </>
   );
@@ -191,18 +204,33 @@ function FoodMain({ v, g }: { v: BusinessView; g: GradeNow }) {
   const cited = ins.reduce((n, i) => n + i[5].length, 0);
   const crit = ins.reduce((n, i) => n + i[5].filter((c) => v.violations[c]?.[1]).length, 0);
   const shown = all ? ins : ins.slice(0, SHOWN);
+  // Closed and not yet reopened outranks any letter; otherwise the tile dates the grade it shows.
+  const shut = !!g.closed && !g.reopened;
+  const gradeSub = shut
+    ? day(g.closed!)
+    : g.graded
+      ? day(g.graded)
+      : g.ungraded?.initial && g.ungraded.score >= 14
+        ? m.biz_reinsp_pending()
+        : null;
   return (
     <>
       <dl {...stylex.props(s.stats)}>
         <div {...stylex.props(s.stat)}>
           <dt {...stylex.props(s.statK)}>{m.biz_grade()}</dt>
-          <dd {...stylex.props(s.statN, s.grade, g.letter === "C" && s.bad)}>
-            {g.letter ?? (g.pending ? m.biz_pending() : m.biz_grade_none())}
+          <dd {...stylex.props(s.statN, s.grade, (shut || g.letter === "C") && s.bad)}>
+            {shut ? m.biz_closed_k() : (g.letter ?? (g.pending ? m.biz_pending() : m.biz_grade_none()))}
           </dd>
+          {gradeSub ? <dd {...stylex.props(s.statSub)}>{gradeSub}</dd> : null}
         </div>
         <div {...stylex.props(s.stat)}>
           <dt {...stylex.props(s.statK)}>{m.biz_latest_score()}</dt>
           <dd {...stylex.props(s.statN, (scored[0]?.[2] ?? 0) >= 28 && s.bad)}>{scored[0]?.[2] ?? "–"}</dd>
+          {scored[0] ? (
+            <dd {...stylex.props(s.statSub)}>
+              {g.ungraded ? `${day(scored[0][0])} · ${m.biz_not_graded()}` : day(scored[0][0])}
+            </dd>
+          ) : null}
         </div>
         <div {...stylex.props(s.stat)}>
           <dt {...stylex.props(s.statK)}>{m.biz_inspections()}</dt>
@@ -408,6 +436,7 @@ const s = stylex.create({
     color: color.fg,
     fontVariantNumeric: "tabular-nums",
   },
+  statSub: { margin: 0, marginTop: space.s1, fontSize: t.sm, color: color.fg3 },
   grade: { fontWeight: t.w600 },
   bad: { color: color.danger },
   list: { listStyle: "none", margin: 0, padding: 0 },

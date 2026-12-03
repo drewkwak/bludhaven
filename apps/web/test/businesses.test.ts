@@ -76,11 +76,25 @@ describe("restaurant words", () => {
     expect(gradeNow(ins, actions)).toEqual({
       letter: "A",
       graded: "2025-05-03",
+      ungraded: null,
       pending: false,
       closed: "2025-05-01",
       reopened: "2025-05-03",
     });
     expect(gradeNow(ins.slice(1), actions)).toMatchObject({ letter: "B", closed: "2025-05-01", reopened: null });
+  });
+  test("a newer initial inspection that scored 14 or more leaves the posted grade standing", () => {
+    const later: FoodInspection[] = [
+      ["2026-06-29", "Cycle Inspection / Initial Inspection", 33, null, 0, ["02B"]],
+      ["2025-03-04", "Cycle Inspection / Re-inspection", 20, "B", 0, ["10F"]],
+    ];
+    expect(gradeNow(later, actions)).toMatchObject({
+      letter: "B",
+      graded: "2025-03-04",
+      ungraded: { date: "2026-06-29", score: 33, initial: true },
+    });
+    const pending: FoodInspection[] = [["2026-06-29", "Cycle Inspection / Re-inspection", 30, "Z", 0, []]];
+    expect(gradeNow(pending, actions)).toMatchObject({ letter: null, pending: true, graded: "2026-06-29", ungraded: null });
   });
   test("bands and types", () => {
     expect([scoreBand(13), scoreBand(14), scoreBand(28)]).toEqual(["an A score", "a B score", "a C score"]);

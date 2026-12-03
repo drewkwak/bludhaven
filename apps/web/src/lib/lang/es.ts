@@ -10,6 +10,11 @@ const r = (re: string, to: string): Rule => [new RegExp(` ${re} `, "g"), to];
 const names = ["el barrio", "barrio chino", "loisaida"];
 
 const rules: Rule[] = [
+  // The building in the past (the page's Then view): "como se veia 350 5th Ave en 1924".
+  r("como (?:se veia|era|lucia) (.+?) en (?:el (?:ano )?)?((?:18|19)\\d\\d)", "what did $1 look like in $2"),
+  r("fotos? (?:antiguas?|viejas?|historicas?|de impuestos) (?:de|del)", "old photos of"),
+  r("(?:vistas?|fotos?) aereas? (?:antiguas?|viejas?|historicas?)?", "aerial photos"),
+  r("que habia (?:aqui|aca|alli|ahi|en este lote) antes", "what was here before"),
   // Whole questions whose word order differs from English.
   r(
     "(?:es|esta) (?:bueno|buena|buen lugar|un buen lugar|un buen barrio) (.+?) para vivir",
