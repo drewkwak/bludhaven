@@ -111,3 +111,36 @@ test("a place link under the wrong kind or level opens that place, and an unknow
   await expect(panel.getByRole("status")).toContainText("No place in the data has the code 36005999999", { timeout: 15_000 });
   await expect(panel.locator('[aria-busy="true"]')).toHaveCount(0);
 });
+
+test.describe("sharing, phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test("nothing reaches the clipboard unless Share is tapped, and a phone's Share opens the share sheet", async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __clip: string[]; __shared: string[] };
+      w.__clip = [];
+      w.__shared = [];
+      const write = (t: string) => (w.__clip.push(t), Promise.resolve());
+      Object.defineProperty(navigator, "clipboard", { value: { writeText: write, write }, configurable: true });
+      Object.defineProperty(navigator, "share", { value: (d: { url: string }) => (w.__shared.push(d.url), Promise.resolve()), configurable: true });
+    });
+    await open(page, "/");
+    const box = page.getByRole("textbox", { name: "Type an address, a place or a question" });
+    await box.fill("noise in astoria");
+    await box.press("Enter");
+    await expect.poll(() => new URL(page.url()).searchParams.get("layers")).toMatch(/^311x/);
+    const sheet = page.getByRole("complementary", { name: "Dossier" });
+    await sheet.getByRole("button", { name: "Expand", exact: true }).tap();
+    await sheet.getByRole("button", { name: "Collapse", exact: true }).tap();
+    const read = () => page.evaluate(() => {
+      const w = window as unknown as { __clip: string[]; __shared: string[] };
+      return { __clip: w.__clip, __shared: w.__shared };
+    });
+    expect((await read()).__clip).toEqual([]);
+    // A page-made click is not a reader's tap.
+    await sheet.getByRole("button", { name: "Share", exact: true }).evaluate((b: HTMLElement) => b.click());
+    expect(await read()).toEqual({ __clip: [], __shared: [] });
+    await sheet.getByRole("button", { name: "Share", exact: true }).tap();
+    await expect.poll(async () => (await read()).__shared.length).toBe(1);
+    expect((await read()).__clip).toEqual([]);
+  });
+});
