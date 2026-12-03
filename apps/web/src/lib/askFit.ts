@@ -30,12 +30,12 @@ export const recordsAsked = (q: string) =>
     q,
   );
 
-/** An answer that is itself about time: a series, a span of years, a season of the year, hours of the night. */
+/** An answer that is itself about time: a series, a span of years, a season of the year, hours of the night or day. */
 export const answersWhen = (x: Query) =>
   x.op === "trend" ||
   x.time.kind === "series" ||
   x.time.kind === "span" ||
-  x.measures.some((m) => "dataset" in m && (m.cat === "season" || (m.dataset === "noise311" && m.cat === "night")));
+  x.measures.some((m) => "dataset" in m && (m.cat === "season" || (m.dataset === "noise311" && (m.cat === "night" || m.cat === "day"))));
 
 /**
  * Whether an answer's measures include the dataset the words name, directly or inside a derived set.

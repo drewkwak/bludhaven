@@ -12,9 +12,10 @@ export const LEGACY_RESTROOMS = "restrooms";
 /** The Help layer is on (by its key, or by the older restrooms key). */
 export const helpOn = (layers: readonly LayerId[]) => layers.includes("help") || layers.includes(LEGACY_RESTROOMS);
 
-const isOverlay = (l: LayerId) => (MAP_OVERLAYS as readonly string[]).includes(l) || l === LEGACY_RESTROOMS;
+/** One of the overlays (or the older restrooms key). */
+export const isMapOverlay = (l: LayerId) => (MAP_OVERLAYS as readonly string[]).includes(l) || l === LEGACY_RESTROOMS;
 /** The default base map: plain rent under borough lines, with nothing asked of it. */
-const isPlainRent = (layers: readonly LayerId[]) => layers.every((l) => l === "rent" || l === "boro" || isOverlay(l));
+const isPlainRent = (layers: readonly LayerId[]) => layers.every((l) => l === "rent" || l === "boro" || isMapOverlay(l));
 
 /**
  * The view with one overlay switched. Cameras and parking are about the street right now, so over the
@@ -50,7 +51,7 @@ const STREET_NAME: Partial<Record<LayerId, () => string>> = {
  * question kept for the panel ("can I park near Grand Central") doesn't make it a rent map.
  */
 export function streetAlone(layers: readonly LayerId[]): string | undefined {
-  if (layers.some((l) => l !== "boro" && !isOverlay(l))) return undefined;
+  if (layers.some((l) => l !== "boro" && !isMapOverlay(l))) return undefined;
   // The subway names the map only when it's the only overlay: with cameras on, the cameras lead.
   const others = layers.filter((l) => l !== "boro" && l !== "subwaymap");
   const names = (others.length ? others : layers).flatMap((l) => STREET_NAME[l]?.() ?? []);

@@ -94,6 +94,7 @@
   "app_cap_alpr": "License-plate readers, mapped by OpenStreetMap volunteers. Colored by operator.",
   "app_cap_areas": "{what}. Lighter is {high}, darker is {low}; hatched has no value.",
   "app_cap_asp": "Street cleaning by curb, right now.",
+  "app_cap_asp_until": "Street cleaning by curb, for a car left until {when}.",
   "app_cap_bi": "Amber: more {a}. Ice: more {b}. White: both high.",
   "app_cap_bi_corr": "Amber: more {a}. Ice: more {b}. White: both high. Correlation: {corr}.",
   "app_cap_blue": "Darker blue is fewer, lighter is more.",
@@ -4165,6 +4166,64 @@
     }
   ],
   "pl2_n_of": "{n} of {total}",
+  "pl2_nd_big": [
+    {
+      "declarations": [
+        "input level",
+        "input rate",
+        "input typical"
+      ],
+      "selectors": [
+        "level"
+      ],
+      "match": {
+        "level=nta": "{rate} by day per 1,000 residents · typical neighborhood {typical}",
+        "level=*": "{rate} by day per 1,000 residents · typical census tract {typical}"
+      }
+    }
+  ],
+  "pl2_nd_headline": "{where}: {n} noise complaints by day in {year}.",
+  "pl2_nd_headline_rate": "{call}: {where} had {n} noise complaints by day in {year}, {rate} per 1,000 residents, more than in {p}% of {grain}.",
+  "pl2_nd_kick": [
+    {
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
+      "match": {
+        "level=nta": "Trend · 311 noise, 7 am to 10 pm · neighborhood",
+        "level=tract": "Trend · 311 noise, 7 am to 10 pm · census tract",
+        "level=*": "Trend · 311 noise, 7 am to 10 pm · place"
+      }
+    }
+  ],
+  "pl2_nd_label": "Noise by day",
+  "pl2_nd_lede": [
+    {
+      "declarations": [
+        "input own",
+        "input vs",
+        "input year",
+        "input place",
+        "input n",
+        "input grain"
+      ],
+      "selectors": [
+        "own",
+        "vs"
+      ],
+      "match": {
+        "own=yes, vs=yes": "311 noise complaints, 7 am–10 pm, {year}, {place} (its tract), per 1,000 residents against all {n} {grain}.",
+        "own=yes, vs=*": "311 noise complaints, 7 am–10 pm, {year}, {place} (its tract).",
+        "own=*, vs=yes": "311 noise complaints, 7 am–10 pm, {year}, {place}, per 1,000 residents against all {n} {grain}.",
+        "own=*, vs=*": "311 noise complaints, 7 am–10 pm, {year}, {place}."
+      }
+    }
+  ],
+  "pl2_nd_share": "{share} of its noise complaints with a time came by day, against {city} citywide.",
+  "pl2_nd_split": "311 only splits noise into day (7 am–10 pm) and night, so mornings count as day.",
   "pl2_new_york_city": "New York City",
   "pl2_nh_affordable": "{n} affordable",
   "pl2_nh_gentrifying": "Gentrifying neighborhoods",
@@ -4240,7 +4299,6 @@
     }
   ],
   "pl2_nn_by_day": "By day",
-  "pl2_nn_city": "city {share}",
   "pl2_nn_day_hours": "7 am to 10 pm",
   "pl2_nn_from": "from {n} in {year}",
   "pl2_nn_grain": [
@@ -9953,6 +10011,9 @@
   "tpl_crime_shooting_note": "Every shooting NYPD recorded since {from}, at NYPD's published location (mid-block or nearest corner).",
   "tpl_crime_shootings": "Shootings",
   "tpl_crime_years": "{from} to {to}",
+  "tpl_day_noisier": "Noisier by day than most of the city",
+  "tpl_day_quieter": "Quieter by day than most of the city",
+  "tpl_day_typical": "About typical for the city by day",
   "tpl_fact_felony": "serious crimes reported",
   "tpl_fact_hpd": "housing-code violations",
   "tpl_fact_rats": "inspections that found rats",

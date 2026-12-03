@@ -47,7 +47,7 @@ import { pickCurbAt } from "../park/store";
 import { pickRestroomAt } from "../help/store";
 // The page already preloads this file for its own text; the map sets street names in it too.
 import interUrl from "../../fonts/inter-sub.woff2?url";
-import { helpOn, withOverlay } from "../../lib/overlays";
+import { helpOn, isMapOverlay, withOverlay } from "../../lib/overlays";
 import { KeyDockContext } from "../shell/KeyDock";
 import { useEscape } from "../shell/useEscape";
 import { locateMe, meLabel, useMe } from "../../lib/myLocation";
@@ -156,7 +156,7 @@ export const Stage = forwardRef<StageApi, {
   useEffect(() => {
     if (ready) mapRef.current?.setMe(me.at ? [me.at.lon, me.at.lat] : null);
   }, [ready, me.at]);
-  const poster = usePoster(boot, r, search, eventFrame, quiet);
+  const poster = usePoster(boot, r, search, eventFrame, quiet || !!plain);
   // Picture first: the live map waits for intent. `want` starts it; `shown` fades it in.
   const pictureFirst = useRef(!!poster).current;
   const [want, setWant] = useState(!poster);
@@ -978,6 +978,11 @@ interface PosterView {
 }
 
 /** The map picture for this view, or undefined when the picture can't show it as the map would. */
+/**
+ * The quick first picture of the map, drawn by the server, until the live map is ready. `quiet` draws
+ * the areas uncolored: beside the guide, and under an overlay shown alone (parking, cameras, the
+ * subway), so turning one on keeps a city on screen while the map's code loads instead of a blank.
+ */
 function usePoster(boot: Boot, r: Resolved, search: ViewSearch, eventFrame: EventFrame | undefined, quiet: boolean): PosterView | undefined {
   const geo = boot.datasets.geo!;
   const rent = boot.datasets.rent!;
@@ -989,7 +994,7 @@ function usePoster(boot: Boot, r: Resolved, search: ViewSearch, eventFrame: Even
   const base = r.lens === "change" ? r.info.entry.slices[r.from]?.[r.basis] : undefined;
   const z = search.z;
   const plain = search.view === "map" && !search.relief && !search.net && !search.rank && !search.q && !search.sel.length && !search.focus && !search.steps.length && !eventFrame &&
-    search.layers.every((l) => l === "rent" || l === "boro") && !search.bearing && !search.pitch;
+    search.layers.every((l) => l === "rent" || l === "boro" || isMapOverlay(l)) && !search.bearing && !search.pitch;
   const inRange = (zoom: number) => zoom >= POSTER_ZOOM[0] && zoom <= POSTER_ZOOM[1];
   // The same mark the live map will draw (ADR 0019), so the handoff doesn't change a color.
   const fade = encodingOf({ unit: "usd", uncertainty: "moe", hex: false, change: r.lens !== "amount", joined: false, ...(search.enc ? { asked: search.enc } : {}) }) === "fade";
@@ -1024,7 +1029,22 @@ const sharpened = (vars: Record<string, string>) =>
 
 /** The picture, under the live map's box, with the borough names the map would set on it. */
 /** `free`: the Skyline tilts the picture, so it isn't cut to the stage; its edges would show as a box. */
-function Poster({ p, under, wide = false, free = false }: { p: PosterView; under: boolean; wide?: boolean; free?: boolean }) {
+function Poster({ p: next, under, wide = false, free = false }: { p: PosterView; under: boolean; wide?: boolean; free?: boolean }) {
+  // A new picture (an overlay turned on draws the city uncolored) replaces the old one once it has
+  // loaded, so the map never goes blank between the two.
+  const [p, setP] = useState(next);
+  useEffect(() => {
+    if (next.src === p.src && next.phoneSrc === p.phoneSrc) return setP(next);
+    let live = true;
+    const img = new Image();
+    img.src = matchMedia("(max-width: 899.98px)").matches ? next.phoneSrc : next.src;
+    const swap = () => live && setP(next);
+    img.decode().then(swap, swap);
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [next]);
   return (
     <div {...stylex.props(s.map, under ? (wide ? s.mapUnderCapWide : s.mapUnderCaption) : null, free && s.mapFree)} aria-hidden="true">
       <picture>
