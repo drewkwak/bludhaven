@@ -84,6 +84,18 @@ export const CASES_ES: Case[] = [
   help("baños públicos cerca de Union Square", "help|page", "restroom"),
   measure("estaciones del metro en Astoria", "page|area|dots|place", "subway", "astoria"),
 
+  // "mí" is "me" though normalizing drops its accent; "seguro" before a kind of insurance is not
+  // "safe"; a ZIP after "en" is a place, not a house number; Spanish place names are read as names.
+  help("ayuda gratis cerca de mí", "help", "help"),
+  help("baños cerca de mí", "help|page", "restroom"),
+  special("¿Califico para seguro médico?", "page", "benefits"),
+  measure("renta en 11211", "place|area|verdict", "rent", "11211"),
+  measure("ratas en 10001", "area|place|verdict", "rodent|311", "10001"),
+  place("El Barrio", "place|area|verdict", undefined, "east harlem"),
+  verdict("¿Es seguro El Barrio?", "verdict|area|compare", "nypd|crime|safe", "east harlem"),
+  place("Loisaida", "place|area|verdict", undefined, "lower east side"),
+  place("barrio chino", "place|area|verdict", undefined, "chinatown"),
+
   // Trends and comparisons.
   compare("compara Astoria y Long Island City", "compare", undefined, undefined),
   measure("¿Está subiendo el crimen en Harlem?", "trend|area|verdict|compare", "nypd|crime", "harlem"),

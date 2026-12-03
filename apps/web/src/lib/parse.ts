@@ -88,6 +88,8 @@ export const ALIASES: Record<string, string> = {
   "park slope": "park slope", "the village": "greenwich village", "east village": "east village", "west village": "west village",
   jfk: "john f kennedy international airport", "jfk airport": "john f kennedy international airport", "kennedy airport": "john f kennedy international airport",
   "midtown east": "east midtown",
+  // Names said in Spanish, on English and Spanish pages alike.
+  "el barrio": "east harlem", "spanish harlem": "east harlem", "barrio chino": "chinatown", loisaida: "lower east side",
   harlem: "harlem", "stuy town": "stuyvesant town", stuytown: "stuyvesant town", bk: "brooklyn", "the bronx": "bronx", "staten": "staten island", si: "staten island",
 };
 

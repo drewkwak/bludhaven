@@ -10,6 +10,11 @@
 export type Rule = readonly [RegExp, string];
 
 export interface Phrasebook {
+  /**
+   * Place names written in this language, read as typed so no word rule takes them apart ("El
+   * Barrio" is a neighborhood, not "the neighborhood"). The reader's own aliases say where they are.
+   */
+  names?: readonly string[];
   /** Applied in order, each over the whole search: longer phrases first. */
   rules: readonly Rule[];
   /**
@@ -45,12 +50,18 @@ export function readIn(text: string, book: Phrasebook): string {
 
 function readClause(text: string, book: Phrasebook): string {
   let s = ` ${normalize(text)} `;
+  // Names are set aside, longest first, as tokens no rule matches, and put back once the rules have run.
+  const kept: string[] = [];
+  for (const name of [...(book.names ?? [])].sort((a, b) => b.length - a.length)) {
+    const re = new RegExp(` ${name} `, "g");
+    for (let i = 0; i < 2; i++) s = s.replace(re, () => ` \u0000${kept.push(name) - 1}\u0000 `);
+  }
   for (const [re, to] of book.rules) {
     // Twice, so two matches sharing a space ("de la") are both rewritten.
     for (let i = 0; i < 2; i++)
       s = s.replace(re, (...g) => ` ${to.replace(/\$(\d)/g, (_, n) => (g[Number(n)] as string | undefined) ?? "")} `);
   }
-  return s.replace(/\s+/g, " ").trim();
+  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => kept[Number(i)]!).replace(/\s+/g, " ").trim();
 }
 
 /** A search in the reader's words, written back in the language for a note to offer. */
