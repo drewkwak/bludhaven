@@ -89,6 +89,14 @@ describe("compile", () => {
   });
 });
 
+test("Spanish joins two measures with e before an i sound", () => {
+  const cw = askWords("es").compile;
+  expect(cw.vs("quejas", "infracciones", "tract")).toStartWith("Quejas e infracciones por sector censal");
+  expect(cw.followups.lineUp("desalojos", "renta mediana")).toBe(
+    "¿Cómo se relacionan desalojos y renta mediana por sector censal?",
+  );
+});
+
 describe("steps", () => {
   test("the decision trace and the built-in answer check follow the page", async () => {
     expect((await decide(async () => ({}), cat, "y en 2019", "layers=rodents", false, "es")).trace).toEqual([
@@ -115,7 +123,7 @@ describe("steps", () => {
     expect(es.compiled?.followups).toEqual([]);
     expect(es.message).toBeUndefined();
     expect(es.trace.at(-1)).toBe(
-      "Llenó el formulario de respuesta con Inspecciones de ratas, y nuestras revisiones lo aceptaron",
+      "Llenó el formulario de respuesta con Inspecciones de ratas, y nuestras verificaciones lo aceptaron",
     );
     const en = await modelLoop(run, cat, "and in 2019", "layers=rodents");
     expect(en.compiled?.headline).toBe("{value} inspections in {place} in {period}");
@@ -146,7 +154,7 @@ describe("the card in the browser", () => {
     expect(rankHeadline("{place}", "top")).toBe("Highest {measure} in {place}: {top}, at {topValue} ({period}).");
     as("es");
     expect(rankHeadline("{place}", "bottom")).toBe(
-      "Menos {measure} en {place}: {bottom}, con {bottomValue} ({period}).",
+      "Valor más bajo de {measure} en {place}: {bottom}, con {bottomValue} ({period}).",
     );
     const prev = {
       search: {},

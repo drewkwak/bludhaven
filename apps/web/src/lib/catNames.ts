@@ -22,9 +22,9 @@ const NAMES: Record<Locale, Readonly<Record<string, string>>> = {
     // Rodent inspections
     "Failed for Rat Activity": "Inspecciones con actividad de ratas",
     Passed: "Inspecciones aprobadas",
-    "Bait applied": "Visitas para poner veneno",
+    "Bait applied": "Visitas con cebo para ratas",
     "Monitoring visit": "Visitas de seguimiento",
-    "Cleanup done": "Limpiezas hechas",
+    "Cleanup done": "Limpiezas realizadas",
     // NYPD complaint levels
     Felony: "Delitos graves",
     Misdemeanor: "Delitos menores",

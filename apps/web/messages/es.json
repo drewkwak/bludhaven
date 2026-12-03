@@ -9411,9 +9411,10 @@
   "tpl_answer_gap_more_clear": "{hi} tiene {by} más que {lo}, muy por encima de la variación normal de un conteo.",
   "tpl_answer_gap_more_unclear": "{hi} tiene {by} más que {lo}, dentro de la variación normal de un conteo, así que no hay una diferencia clara.",
   "tpl_answer_gap_totals": "Son totales, no tasas: un lugar más grande tiene más de casi todo.",
-  "tpl_answer_h_highest": "Más {measure} en {place}: {top}, con {topValue} ({period}).",
-  "tpl_answer_h_lowest": "Menos {measure} en {place}: {bottom}, con {bottomValue} ({period}).",
+  "tpl_answer_h_highest": "Valor más alto de {measure} en {place}: {top}, con {topValue} ({period}).",
+  "tpl_answer_h_lowest": "Valor más bajo de {measure} en {place}: {bottom}, con {bottomValue} ({period}).",
   "tpl_answer_h_value": "{value} {measure} en {place}, {period}.",
+  "tpl_answer_h_value_rent": "{measure} en {place}: {value} ({period}).",
   "tpl_answer_local_step": "Abierto desde las sugerencias de la respuesta anterior: es un cambio a la misma vista, así que no se usó ningún modelo",
   "tpl_answer_points": "{n} puntos",
   "tpl_answer_shift_city": "La ciudad en esos mismos años: {change}.",
@@ -10338,7 +10339,7 @@
   "tpl_slot_ratio": "{ratio} veces la tasa",
   "tpl_slot_rent_change": "cambio de renta",
   "tpl_slot_span": "{from} a {to}",
-  "tpl_slot_tied": "{n} sectores censales empatados en el tope del censo",
+  "tpl_slot_tied": "{n} sectores censales empatados en el máximo que publica el Censo",
   "tpl_slot_tract": "{tract}, {nta}",
   "tpl_standout_boro_of": [
     {

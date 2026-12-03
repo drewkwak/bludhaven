@@ -9515,6 +9515,7 @@
   "tpl_answer_h_highest": "Highest {measure} in {place}: {top}, at {topValue} ({period}).",
   "tpl_answer_h_lowest": "Lowest {measure} in {place}: {bottom}, at {bottomValue} ({period}).",
   "tpl_answer_h_value": "{value} {measure} in {place}, {period}.",
+  "tpl_answer_h_value_rent": "{value} {measure} in {place}, {period}.",
   "tpl_answer_local_step": "Opened from the last answer's follow-ups: a change to the same view, so no model ran",
   "tpl_answer_points": "{n} points",
   "tpl_answer_shift_city": "The city over the same years: {change}.",

@@ -141,6 +141,8 @@ export interface CompileWords {
 }
 
 const cap = (x: string) => `${x[0]!.toUpperCase()}${x.slice(1)}`;
+/** "y" before a word that starts with an i sound is "e": "quejas e infracciones". */
+const y = (next: string) => (/^h?[iíIÍ](?![aeiouáéó])/.test(next) ? "e" : "y");
 const LEVEL_ES: Record<Level, { one: string; many: string }> = {
   tract: { one: "sector censal", many: "sectores censales" },
   nta: { one: "barrio", many: "barrios" },
@@ -363,7 +365,7 @@ const ES: AskWords = {
     lookingUpPlace: (words) => `Ask está buscando “${words}”`,
     lookingUpThePlace: "Ask está buscando el lugar",
     writingUp: "Ask está redactando las vistas que planeó",
-    fillingForm: "Ask está llenando el formulario de respuesta, y nuestras revisiones lo están leyendo",
+    fillingForm: "Ask está llenando el formulario de respuesta, y nuestras verificaciones lo están leyendo",
   },
   trace: {
     oneUnit: "Pregunta por un solo apartamento, y no hay datos públicos por apartamento",
@@ -371,19 +373,20 @@ const ES: AskWords = {
     nonLatin: "No está escrita con letras latinas, así que Ask la lee con más cuidado",
     joinNamed: (n) => `Menciona ${n} conjuntos de datos y los relaciona, así que Ask los combina`,
     firstFailed: "La primera lectura falló, así que Ask la lee con más cuidado",
-    readAs: (kind, p) => `Ask la leyó como ${kind} (${p} de seguridad)`,
+    readAs: (kind, p) => `Ask la leyó como ${kind} (${p} de certeza)`,
     kinds: {
       data: "una pregunta de datos",
       private_person: "una pregunta sobre una persona en particular",
-      advice: "un pedido de consejo o de predicción",
+      advice: "una solicitud de consejo o de pronóstico",
       outside_nyc: "una pregunta sobre un lugar fuera de NYC",
       not_data: "algo que no es una pregunta de datos",
     },
     finding: (p) => `Pide una conclusión (${p}), así que Ask la saca de los datos`,
-    inNyc: (place) => `${place} está en NYC, así que Ask la lee con más cuidado`,
+    inNyc: (place) => `${place} está en NYC, así que Ask lee la pregunta con más cuidado`,
     relates: (p) => `Relaciona dos conjuntos de datos (${p}), así que Ask los combina`,
-    notSure: "No está lo bastante segura, así que Ask la lee con más cuidado",
-    guessLow: (name, p) => `Su mejor opción, ${name}, tenía solo ${p} de seguridad, así que Ask la lee con más cuidado`,
+    notSure: "Sin suficiente certeza, así que Ask lee la pregunta con más cuidado",
+    guessLow: (name, p) =>
+      `El conjunto de datos más probable, ${name}, tenía solo ${p} de certeza, así que Ask lee la pregunta con más cuidado`,
     chose: (name, p) => `Eligió ${name} (${p})`,
     placeOurs: (place) => `El lugar, ${place}, salió de nuestra propia lista de lugares de NYC`,
     sideBySide: (places) => `Compara ${places} lado a lado`,
@@ -391,7 +394,7 @@ const ES: AskWords = {
     nycha: (rel, p) => `NYCHA: ${NYCHA_ES[rel] ?? rel} (${p})`,
     nychaWords: (rel) => `NYCHA: ${NYCHA_ES[rel] ?? rel}, según las palabras de la pregunta`,
     kind: (label, p) => `Tipo: ${catName(label, "es")} (${p})`,
-    fit: (p) => `Una respuesta incorporada sirve para la pregunta (${p} de seguridad)`,
+    fit: (p) => `Una respuesta incorporada sirve para la pregunta (${p} de certeza)`,
     fitPlain: "Una respuesta incorporada sirve para la pregunta",
     noFit: "Ninguna respuesta incorporada sirve, así que Ask la resuelve",
     searched: (words) => `Ask buscó “${words}” en el catálogo`,
@@ -400,7 +403,7 @@ const ES: AskWords = {
     lookedUp: (phrase) => `Buscó el lugar “${phrase}”`,
     lookedUpPlace: "Buscó el lugar",
     yearly:
-      "Pregunta qué año, así que nuestras revisiones cambiaron el ranking de lugares por el mismo conteo año por año",
+      "Pregunta en qué año, así que nuestras verificaciones convirtieron la clasificación de lugares en el mismo conteo, año por año",
     ran: () => "Hizo un análisis con nuestros datos, y nuestro código calculó cada número",
     sentBackAnalysis: () => "Nuestras revisiones le devolvieron el análisis para que lo corrigiera",
     cantAnswer: "Dijo que nuestros datos no pueden responder esto",
@@ -408,8 +411,8 @@ const ES: AskWords = {
     sentBackFix: "Nuestras revisiones le devolvieron su primera respuesta para que la corrigiera",
     yearOutside: (year, name) => `La pregunta menciona ${year}, que ${name} no cubre`,
     filled: (name, join, place) =>
-      `Llenó el formulario de respuesta con ${name}${join ? `, combinado con ${join}` : ""}${place ? `, ${place}` : ""}, y nuestras revisiones lo aceptaron`,
-    planned: (n, ok) => `Ask planeó ${n} ${n === 1 ? "vista" : "vistas"}; nuestras revisiones aceptaron ${ok}`,
+      `Llenó el formulario de respuesta con ${name}${join ? `, combinado con ${join}` : ""}${place ? `, ${place}` : ""}, y nuestras verificaciones lo aceptaron`,
+    planned: (n, ok) => `Ask planeó ${n} ${n === 1 ? "vista" : "vistas"}; nuestras verificaciones aceptaron ${ok}`,
     deepSearched: (words) => `Buscó “${words}” en el catálogo`,
     deepSearchedAll: "Buscó en el catálogo",
     deepRead: (name) => `Leyó los detalles de ${name}`,
@@ -424,7 +427,7 @@ const ES: AskWords = {
         ? measureWords({ unit: noun.replace(/ /g, "_"), catLabel: raw }, "es")
         : unitWord(noun.replace(/ /g, "_"), "es"),
     rent: {
-      change: "cambio de la renta típica",
+      change: "cambio en la renta típica",
       amount: "renta mediana del sector censal típico",
       joinAmount: "renta mediana",
       joinChange: "cambio de renta",
@@ -462,7 +465,7 @@ const ES: AskWords = {
       return `${lead} en {place}: ${slots} ({period}).`;
     },
     vs: (measure, jMeasure, level) =>
-      `${cap(measure)} y ${jMeasure} por ${LEVEL_ES[level].one} en {place}. Correlación de rangos: {corr}.`,
+      `${cap(measure)} ${y(jMeasure)} ${jMeasure} por ${LEVEL_ES[level].one} en {place}. Correlación de rangos: {corr}.`,
     join: (measure, rent, level, phrase) =>
       `${rent ? `{inValue} de ${measure}` : `{inValue} ${measure} por ${LEVEL_ES[level].one}`} en ${LEVEL_ES[level].many} ${phrase}, frente a {outValue} en el resto de {place} ({period}).`,
     sideBySide: (measure) => `${cap(measure)}: comparación ({period}).`,
@@ -480,7 +483,7 @@ const ES: AskWords = {
         `Combinados por ${LEVEL_ES[level].one}: “cerca” quiere decir en el mismo ${LEVEL_ES[level].one}`,
       zipsAround: (place) => `Códigos postales alrededor de ${place}`,
       fifth: (top, level, jMeasure) =>
-        `“${top ? "Más" : "Menos"}” quiere decir el quinto ${top ? "más alto" : "más bajo"} de los ${level === "nta" ? "barrios" : "sectores censales"} según ${jMeasure}`,
+        `“${top ? "Más" : "Menos"}” quiere decir el 20 % ${top ? "más alto" : "más bajo"} de los ${level === "nta" ? "barrios" : "sectores censales"} según ${jMeasure}`,
       spearman:
         "Correlación de rangos (Spearman) entre las zonas que tienen los dos valores; muestra una relación, no una causa",
       byTract: "Respondido por sector censal, no edificio por edificio",
@@ -488,7 +491,7 @@ const ES: AskWords = {
       explained: "Explicado solo con los datos de abajo, todos publicados aquí",
     },
     followups: {
-      lineUp: (measure, jMeasure) => `¿Cómo se relacionan ${measure} y ${jMeasure} por sector censal?`,
+      lineUp: (measure, jMeasure) => `¿Cómo se relacionan ${measure} ${y(jMeasure)} ${jMeasure} por sector censal?`,
       highest: undefined,
       rentSince: undefined,
       only: undefined,

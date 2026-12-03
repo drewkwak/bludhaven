@@ -358,8 +358,8 @@ const SLOT = { value: "{value}", measure: "{measure}", place: "{place}", period:
 /** "Highest {measure} in {place}: {top}, at {topValue} ({period})." in the page's language. */
 const rankTemplate = (dir: "top" | "bottom") => (dir === "bottom" ? m.tpl_answer_h_lowest(SLOT) : m.tpl_answer_h_highest(SLOT));
 
-/** "{value} {measure} in {place}, {period}." in the page's language. */
-export const valueTemplate = () => m.tpl_answer_h_value(SLOT);
+/** "{value} {measure} in {place}, {period}." in the page's language; rent leads with its words there. */
+export const valueTemplate = (rent = false) => (rent ? m.tpl_answer_h_value_rent(SLOT) : m.tpl_answer_h_value(SLOT));
 
 /** A count's words for a body label: English keeps its published order, other languages their own. */
 const evWords = (ev: EventFrame) =>
@@ -557,7 +557,7 @@ export function suggestedLayer(text: string, layers: Record<string, { name: stri
 export function localAnswer(prev: AskAnswer, label: string, next: ViewSearch): AskAnswer & { q: string } {
   const search = serializeSearch({ ...next, q: label });
   const lay = layoutOf({ search });
-  const headline = lay === "podium" ? rankTemplate(next.rank === "bottom" ? "bottom" : "top") : valueTemplate();
+  const headline = lay === "podium" ? rankTemplate(next.rank === "bottom" ? "bottom" : "top") : valueTemplate(next.layers.includes("rent"));
   return {
     q: label, search, headline, assumptions: prev.assumptions, followups: [],
     how: { route: "local", models: [], cost: 0, ms: 0, steps: [m.tpl_answer_local_step()] },
