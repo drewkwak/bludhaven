@@ -7667,9 +7667,164 @@
   "search_share": "Share view",
   "search_updated": "Updated {date}",
   "search_which_one": "Which one?",
+  "seo_b_311": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} request to 311",
+        "countPlural=*": "{n} requests to 311"
+      }
+    }
+  ],
+  "seo_b_alt": "{name}: records since 2010",
+  "seo_b_built": "built {year}",
+  "seo_b_dob": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} DOB and ECB violations",
+        "countPlural=*": "{n} DOB and ECB violations"
+      }
+    }
+  ],
+  "seo_b_floors": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n}-floor",
+        "countPlural=*": "{n}-floor"
+      }
+    }
+  ],
+  "seo_b_homes": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "with {n} home",
+        "countPlural=*": "with {n} homes"
+      }
+    }
+  ],
+  "seo_b_hpd": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} HPD violation",
+        "countPlural=*": "{n} HPD violations"
+      }
+    }
+  ],
+  "seo_b_lead": "{name}: {a} {what}.",
+  "seo_b_lead_where": "{name} in {where}: {a} {what}.",
+  "seo_b_owner": "Owner: {owner}.",
+  "seo_b_owner_more": [
+    {
+      "declarations": [
+        "input count",
+        "input owner",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Owner: {owner}, with {n} other lot.",
+        "countPlural=*": "Owner: {owner}, with {n} other lots."
+      }
+    }
+  ],
+  "seo_b_records": "{list} since 2010.",
+  "seo_b_records_none": "Violations, complaints, permits and sales since 2010.",
+  "seo_b_rent": "Tract median rent {rent} ({period}).",
+  "seo_b_what": "{floors} {kind} {homes} {built}",
   "seo_city_map_title": "The New York City map",
+  "seo_ds_desc": "Median gross rent in {where}, New York City, from the American Community Survey 5-year estimates, in {year} dollars after inflation, with the 90% margin of error for every estimate, {from} to {to}.",
+  "seo_ds_desc_nominal": "Median gross rent in {where}, New York City, from the American Community Survey 5-year estimates, with the 90% margin of error for every estimate, {from} to {to}.",
+  "seo_ds_measure": "Median gross rent (USD per month)",
+  "seo_ds_name": "Median gross rent, {where}",
   "seo_home_description": "Look up any address, neighborhood or business, or ask in plain words. Violations, landlords, rent, crime, 311, rats, flooding, sunlight, live trains and parking rules from 400+ city datasets.",
   "seo_home_title": "New York City's public records, on one map",
+  "seo_nyc": "New York City",
+  "seo_pl_alt": "{name}: rent and records",
+  "seo_pl_hpd": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} HPD violations a year.",
+        "countPlural=*": "{n} HPD violations a year."
+      }
+    }
+  ],
+  "seo_pl_lead": "{name}.",
+  "seo_pl_lead_in": "{name} in {where}.",
+  "seo_pl_lead_where": "{name}, {where}.",
+  "seo_pl_lots": "{lots} tax lots and {units} homes.",
+  "seo_pl_records": "Housing code, DOB, 311, crime and crash records by year, and its busiest buildings.",
+  "seo_pl_rent": "Median gross rent {rent} a month ({period}).",
+  "seo_pl_rent_trend": "Median gross rent {rent} a month ({period}), {pct} since {from} after inflation.",
+  "seo_pl_title": "{name}, {where}: rent, violations and 311",
+  "seo_pl_title_alone": "{name}: rent, violations and 311",
+  "seo_pl_title_tract": "{name}, {where}: rent and records",
+  "seo_v_amount": "Median rent by {level}",
+  "seo_v_amount_in": "Median rent in {year} by {level}",
+  "seo_v_change": "Rent change since {from} by {level}",
+  "seo_v_change_to": "Rent change since {from} to {year} by {level}",
+  "seo_v_desc_amount": "What rent is in every {level} of New York City, from Census estimates with every margin of error shown. Open the link to explore the map.",
+  "seo_v_desc_amount_where": "What rent is in every {level} of New York City, focused on {where}, from Census estimates with every margin of error shown. Open the link to explore the map.",
+  "seo_v_desc_change": "How rent moved, after inflation, in every {level} of New York City, from Census estimates with every margin of error shown. Open the link to explore the map.",
+  "seo_v_desc_change_where": "How rent moved, after inflation, in every {level} of New York City, focused on {where}, from Census estimates with every margin of error shown. Open the link to explore the map.",
+  "seo_v_level_bg": "block group",
+  "seo_v_level_borough": "borough",
+  "seo_v_level_nta": "neighborhood",
+  "seo_v_level_subboro": "community district",
+  "seo_v_level_tract": "census tract",
+  "seo_v_level_zip": "ZIP code",
+  "seo_v_where": "{what} in {where}",
+  "seo_v_with_q": "{base}. {rest}",
+  "seo_v_zip": "ZIP {id}",
   "side_all": "All",
   "side_and": "{a} and {b}",
   "side_asp_am": "{t} AM",
