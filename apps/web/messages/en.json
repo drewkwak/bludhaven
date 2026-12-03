@@ -29,6 +29,7 @@
   "app_areas_zip": "ZIP codes",
   "app_ask_failed": "Ask failed",
   "app_asp_sub": "Green: no cleaning for 18+ hours. Yellow: within 18 hours. Red: cleaning now",
+  "app_asp_sub_later": "Green: OK past then. Yellow: cleaning within 4 hours after. Red: cleaning before then",
   "app_asp_title": "Street cleaning",
   "app_back": "Back",
   "app_back_label": "Back one step",
