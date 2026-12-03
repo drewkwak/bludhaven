@@ -2,6 +2,7 @@
 // a place by NYPD's offense type (the crimetypes set), and murders and shootings as dots at the
 // locations NYPD publishes, which it generalizes to mid-block or the nearest intersection (the
 // violence set). Pure: the question tests, the place's incidents and the dots.
+import { m as msg } from "../paraglide/messages.js";
 import type { EntityRef } from "@bludhaven/schema";
 import type { Places } from "./data";
 import { pinPoints, type PinView } from "./kinds";
@@ -68,7 +69,7 @@ const MONTH = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric",
 export const monthOf = (m: string) => (/^\d{4}-\d{2}$/.test(m) ? MONTH.format(new Date(`${m}-15T00:00:00Z`)) : m);
 
 /** Where an incident happened, in words: "Street, outside". */
-export const placeOf = (r: Incident) => [r.w, r.io].filter(Boolean).join(", ") || "Kind of place not recorded";
+export const placeOf = (r: Incident) => [r.w, r.io].filter(Boolean).join(", ") || msg.tpl_crime_place_unknown();
 
 export const WORDS: Record<Violence, { one: string; many: string; title: string }> = {
   murder: { one: "murder", many: "murders", title: "Murders" },

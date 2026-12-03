@@ -6,6 +6,7 @@ import type { Boot } from "./boot";
 import { loadManifest, type Places } from "./data";
 import { findName, loadNames, looseName, lotOfName, nameTails, normName, type NameIndex, type PlaceName } from "./namedPlaces";
 import { editsBetween } from "./edits";
+import { baseName, nameParts } from "./placeNames";
 import { pubJson } from "./pub";
 
 export { editsBetween };
@@ -46,6 +47,9 @@ const housingFirst = (q: string, index: NameIndex) =>
 /** Words after a name that only say which street it's on: "Wall Street", "on 125th St", "at Broadway". */
 const STREET_AFTER = /^(?:(?:ON|AT|IN) )?(?:[A-Z0-9]+ ){0,2}(?:STREET|ST|AVENUE|AVE|AV|PLACE|PL|BOULEVARD|BLVD|ROAD|RD)$|^(?:(?:ON|AT) )?BROADWAY$/;
 
+/** Near words tried for one typed word at most. */
+const NEAR_TRIED = 8;
+
 /** A single word needs this many letters to stand for the one name that has it. */
 const RARE_MIN = 6;
 
@@ -77,9 +81,11 @@ function leadingName(q: string, index: NameIndex): NamedBuilding | undefined {
 const lookUp = (q: string, index: NameIndex, leading = true): NamedBuilding | undefined =>
   asBuilding(housingFirst(q, index)) ??
   index.get(normName(q))?.map(asBuilding).find(Boolean) ??
+  // A name that starts with the words before a looser reading of them (QA-286: "Trinity Church" is
+  // Trinity Church, never the first church whose name starts with Trinity).
+  (leading ? leadingName(q, index) : undefined) ??
   asBuilding(looseName(q, index)) ??
-  asBuilding(bareName(q, index)) ??
-  (leading ? leadingName(q, index) : undefined);
+  asBuilding(bareName(q, index));
 
 /**
  * Housing names by their bare words: the house number in front and a common last word dropped, so
@@ -119,7 +125,15 @@ export function buildingNamed(
 ): NamedBuilding | undefined {
   const t = text.trim().replace(/[?.!]+$/, "");
   if (!t || t.split(/\s+/).length > 6) return undefined;
+  // A neighborhood the city splits in parts ("Bushwick (West)", "Astoria (Central)") is also its plain
+  // name, so "Bushwick" opens the neighborhood, not Bushwick Houses.
   const key = normName(t);
+  // So is each neighborhood an NTA name joins with a hyphen ("Mott Haven-Port Morris", "Chelsea-Hudson
+  // Yards"), unless a housing complex is called exactly that ("Stuyvesant Town" is the homes). A name read
+  // from energy filings (source ll84) is a guess and never outranks the neighborhood: "Mott Haven" filed
+  // for Mott Haven Houses is still Mott Haven-Port Morris.
+  const home = index.get(key)?.some((p) => p.k === "residential" && p.s !== "ll84" && lotOfName(p));
+  neighborhoods = [...new Set(neighborhoods.flatMap((n) => [n, baseName(n), ...(home ? [] : nameParts(n))]))];
   // A neighborhood's own name, or that name with a slip ("Co-op Cty"), is the neighborhood.
   const flat = key.replace(/ /g, "");
   const slipped = (n: string) => {
@@ -188,15 +202,22 @@ function vocab(index: NameIndex) {
  */
 function nameWord(w: string, words: Map<string, number>, not?: string): string | undefined {
   if (!not && (words.has(w) || /\d/.test(w))) return words.has(w) ? w : undefined;
-  let best: [string, number, number] | undefined;
+  return nameWords(w, words, not)[0];
+}
+
+/** Every name word as near as the nearest, commonest first: "Stat" is Start, State, Star (QA-292). */
+function nameWords(w: string, words: Map<string, number>, not?: string): string[] {
+  let best = Infinity;
+  let near: [string, number][] = [];
   for (const [v, n] of words) {
     const max = slips(v);
     if (!max || v[0] !== w[0] || v === not) continue;
     const d = editsBetween(w, v, max);
-    if (d > max) continue;
-    if (!best || d < best[1] || (d === best[1] && n > best[2])) best = [v, d, n];
+    if (d > max || d > best) continue;
+    if (d < best) [best, near] = [d, []];
+    near.push([v, n]);
   }
-  return best?.[0];
+  return near.sort((a, b) => b[1] - a[1]).map(([v]) => v);
 }
 
 /**
@@ -215,11 +236,12 @@ function nearName(key: string, index: NameIndex, leading = true): NamedBuilding 
   const first = look(fixed.join(" "));
   if (first) return first;
   // A slip that is itself a word ("Barclay" for Barclays): one word at a time, its nearest other word.
-  for (let i = 0; i < fixed.length; i++) {
-    const alt = nameWord(fixed[i]!, words, fixed[i]);
-    const hit = alt ? look([...fixed.slice(0, i), alt, ...fixed.slice(i + 1)].join(" ")) : undefined;
-    if (hit) return hit;
-  }
+  // Every word as near, not only the commonest: "Empire Stat Building" is State, though Start is commoner.
+  for (let i = 0; i < fixed.length; i++)
+    for (const alt of nameWords(fixed[i]!, words, fixed[i]).slice(0, NEAR_TRIED)) {
+      const hit = look([...fixed.slice(0, i), alt, ...fixed.slice(i + 1)].join(" "));
+      if (hit) return hit;
+    }
   return undefined;
 }
 

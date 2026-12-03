@@ -1,6 +1,6 @@
-import { expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { freshText } from "../src/lib/freshness";
-import { sourceAt } from "../src/lib/freshness";
+import { latestRefresh, refreshDay, sourceAt } from "../src/lib/freshness";
 
 const NOW = Date.parse("2026-11-30T18:00:00Z");
 
@@ -25,4 +25,20 @@ test("the source date is the newest parseable one", () => {
 
 test("an unparseable source date falls back to our refresh date", () => {
   expect(freshText("2026-11-30T12:00:00Z", "not a date", NOW).text).toBe("refreshed Nov 30");
+});
+
+describe("when the app's data last changed", () => {
+  test("the newest publish of any dataset, not rent's alone", () => {
+    const at = latestRefresh({
+      rent: { refreshed_at: "2026-11-29T10:00:00Z" },
+      points: { refreshed_at: "2026-12-02T13:00:48Z" },
+      owners: { refreshed_at: "2026-12-02T11:37:00Z" },
+    });
+    expect(at).toBe("2026-12-02T13:00:48.000Z");
+    expect(refreshDay(at!)).toBe("Dec 2");
+  });
+  test("no dates, no claim", () => {
+    expect(latestRefresh({})).toBeUndefined();
+    expect(latestRefresh({ x: { refreshed_at: "soon" } })).toBeUndefined();
+  });
 });

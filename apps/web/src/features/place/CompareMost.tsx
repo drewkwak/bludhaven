@@ -1,9 +1,11 @@
 // "Williamsburg vs Bushwick" (usefulness Q18, QA-103): two to four places side by side, on what a
 // renter weighs first: median rent (ACS 5-year, today's dollars), then serious crime, shootings,
 // housing-code violations and rats per 1,000 residents or homes (lib/placeFacts), each against the
-// city. A place the city splits in parts ("Bushwick (West)", "(East)") is one column, its parts summed.
+// city. A place the city splits in parts ("Bushwick (West)", "(East)") is one column, its parts summed:
+// every part of the name as typed (lib/parse compareWhole), even past the four the link carries.
 // After those, the other datasets the profile index ranks where the places' percentiles differ most.
 // A row maps that dataset with the places selected.
+import { useMemo } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { count, type LayerId, type MeasureRef } from "@bludhaven/schema";
 import { indexEntry, LAYER_INFO } from "@bludhaven/catalog";
@@ -12,21 +14,21 @@ import { compareLead } from "../../lib/compareLead";
 import { loadManifest, useAsync, type Places } from "../../lib/data";
 import { differences } from "../../lib/differences";
 import { factKey, ntaRates, ntaRents, RENTER_FACTS, type FactSpec } from "../../lib/placeFacts";
-import { groupPlaces } from "../../lib/placeNames";
+import { wholeOf } from "../../lib/parse";
+import { groupPlaces, type PlaceGroup } from "../../lib/placeNames";
 import { PLACE_TOPICS, readMeasure, type MeasureRead } from "../../lib/placeVerdict";
 import type { AroundRow, RankCell, RankFile } from "../../lib/profile";
 import { pubJson } from "../../lib/pub";
 import { loadAcs } from "../../lib/rates";
 import type { Nav } from "../shell/Workspace";
 import { Answer, s } from "./Answer";
+import { intlLocale } from "../../lib/i18n";
+import { andList } from "../../lib/andList";
+import { m as msg } from "../../paraglide/messages.js";
 
-const ord = (n: number) => {
-  const r = Math.round(n);
-  return `${r}${r % 100 >= 11 && r % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][r % 10] ?? "th")}`;
-};
-const usd = (v: number) => `$${Math.round(v).toLocaleString("en-US")}`;
+const usd = (v: number) => `$${Math.round(v).toLocaleString(intlLocale())}`;
 const rate = (v: number) =>
-  v === 0 ? "0" : v < 1 ? v.toFixed(2) : v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString("en-US");
+  v === 0 ? "0" : v < 1 ? v.toFixed(2) : v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString(intlLocale());
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 const st = stylex.create({
   v: { display: "grid", rowGap: "1px", textAlign: "end", minWidth: 0 },
@@ -37,17 +39,35 @@ const st = stylex.create({
 });
 /** The datasets the renter rows already show, so the "also differs" list doesn't repeat them. */
 const SHOWN = new Set(["rent", ...RENTER_FACTS.map((f) => f.dataset)]);
-const perOf = (key: string) => (RENTER_FACTS.find((f) => factKey(f) === key)?.per === "homes" ? "home" : "resident");
-/** The judgment a compare was asked about, from its measures: its facts first, and the question it asks of one place. */
+// The unit a rate is read per, in the page's language ("per home", "por vivienda").
+const perOf = (key: string) => (RENTER_FACTS.find((f) => factKey(f) === key)?.per === "homes" ? msg.pl_cmpm_unit_home() : msg.pl_cmpm_unit_resident());
+/**
+ * The judgments a compare was asked about, from its measures in the order asked ("for rent and
+ * safety"): their facts first, and the question each place's link asks. Rent among them keeps the
+ * rent lead; alone it is the models' compare, not this view.
+ */
 function askedTopic(lead: readonly MeasureRef[]) {
-  if (!lead.length) return undefined;
-  const t = Object.values(PLACE_TOPICS).find((x) => x.key !== "rent" && x.measures.some((m) => m.dataset === lead[0]!.dataset && m.cat === lead[0]!.cat));
-  if (!t) return undefined;
-  const facts: FactSpec[] = t.measures
-    .filter((m) => lead.some((l) => l.dataset === m.dataset && l.cat === m.cat))
-    .map((m) => RENTER_FACTS.find((f) => factKey(f) === factKey(m)) ?? { dataset: m.dataset, cat: m.cat, also: m.also, words: m.words, per: "residents" });
-  const ask = t.key === "safety" ? (n: string) => `is ${n} safe` : t.key === "noise" ? (n: string) => `is ${n} noisy` : (n: string) => `rats in ${n}`;
-  return { key: t.key, facts, ask };
+  const topics = Object.values(PLACE_TOPICS)
+    .filter((x) => x.key !== "rent")
+    .map((t) => ({ t, at: lead.findIndex((l) => t.measures.some((m) => m.dataset === l.dataset && m.cat === l.cat)) }))
+    .filter((x) => x.at >= 0)
+    .sort((a, b) => a.at - b.at)
+    .map((x) => x.t);
+  if (!topics.length) return undefined;
+  const facts: FactSpec[] = topics.flatMap((t) =>
+    t.measures
+      .filter((m) => lead.some((l) => l.dataset === m.dataset && l.cat === m.cat))
+      .map((m) => RENTER_FACTS.find((f) => factKey(f) === factKey(m)) ?? { dataset: m.dataset, cat: m.cat, also: m.also, words: m.words, per: "residents" as const }),
+  );
+  const k = topics[0]!.key;
+  const ask = k === "safety" ? (n: string) => `is ${n} safe` : k === "noise" ? (n: string) => `is ${n} noisy` : (n: string) => `rats in ${n}`;
+  // The same question as a chip, in the page's language.
+  const label = k === "safety" ? msg.pl_cmpm_is_safe : k === "noise" ? msg.pl_cmpm_is_noisy : msg.pl_cmpm_rats_in;
+  return { key: topics.map((t) => t.key).join("+"), facts, ask, label, rent: lead.some((l) => l.dataset === "rent") };
+}
+/** The places as named, each whole, when the question names them all; otherwise the ids' own grouping. */
+function placeGroups(ids: readonly string[], name: (id: string) => string, q: string | undefined, places: Places | undefined): PlaceGroup[] {
+  return (q && places ? wholeOf(q, places, ids) : undefined) ?? groupPlaces(ids, name);
 }
 
 export function CompareMost({
@@ -57,8 +77,11 @@ export function CompareMost({
   places,
   nav,
   ask,
+  q,
 }: {
   ids: string[];
+  /** The question as typed, for the places it names each whole. */
+  q?: string;
   /** The measures of a judgment asked of both places ("is A vs B safe"), shown first and led with. */
   lead?: readonly MeasureRef[];
   boot: Boot;
@@ -67,7 +90,10 @@ export function CompareMost({
   ask?: (q: string) => void;
 }) {
   const name = (id: string) => places?.nta[id]?.[0] ?? id;
-  const groups = groupPlaces(ids, name);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the ids' text is their identity
+  const groups = useMemo(() => placeGroups(ids, name, q, places), [ids.join(), q, places]);
+  // Every NTA of every column, for the files read per neighborhood.
+  const all = groups.flatMap((g) => g.ids);
   const topic = askedTopic(asked);
   const factList = topic ? [...topic.facts, ...RENTER_FACTS.filter((f) => !topic.facts.some((t) => factKey(t) === factKey(f)))] : RENTER_FACTS;
   const d = useAsync(async () => {
@@ -100,12 +126,12 @@ export function CompareMost({
     if (around?.profiles) {
       const [rows, ranks] = await Promise.all([
         Promise.all(
-          ids.map((id) => pubJson<AroundRow>(`${around.profiles}nta/${id}.json`).catch(() => ({}) as AroundRow)),
+          all.map((id) => pubJson<AroundRow>(`${around.profiles}nta/${id}.json`).catch(() => ({}) as AroundRow)),
         ),
-        Promise.all(ids.map((id) => pubJson<RankFile>(`${around.profiles}rank/nta/${id}.json`).catch(() => null))),
+        Promise.all(all.map((id) => pubJson<RankFile>(`${around.profiles}rank/nta/${id}.json`).catch(() => null))),
       ]);
       if (ranks.every((r) => r)) {
-        const at = (id: string) => ids.indexOf(id);
+        const at = (id: string) => all.indexOf(id);
         const merged = groups.map((g) => {
           const out: Record<string, RankCell> = {};
           for (const ds of Object.keys(ranks[at(g.ids[0]!)]!.ds)) {
@@ -133,14 +159,14 @@ export function CompareMost({
     }
     const ok = facts.filter((x): x is NonNullable<typeof x> => !!x && x.reads.some((m) => m));
     return { rent, capped, rentPeriod: rents?.period, facts: ok, diffs, counts };
-  }, [ids.join(), !!places, topic?.key]).data;
+  }, [all.join(), !!places, topic?.key]).data;
   const names = groups.map((g) => g.name.split("-")[0]!.trim());
   const shown = names.map((n, i) => (names.some((o, j) => j !== i && o === n) ? groups[i]!.name : n));
   const go = (ds: string, cat?: string) =>
     nav(
       {
         layers: [ds as LayerId, "boro"],
-        sel: ids.map((id) => `nta:${id}`),
+        sel: all.map((id) => `nta:${id}`),
         level: "nta",
         cat,
         rank: undefined,
@@ -155,32 +181,32 @@ export function CompareMost({
   const lead = d
     ? compareLead(
         shown,
-        topic ? undefined : d.rent,
+        topic && !topic.rent ? undefined : d.rent,
         leadFacts!.map((x) => x.reads),
         perOf,
-        topic ? leadFacts!.map((x) => x.f.words).join(", ").replace(/, ([^,]*)$/, " and $1") : undefined,
+        topic ? andList(leadFacts!.map((x) => x.f.words)) : undefined,
       )
     : undefined;
   const period = d?.facts[0]?.period;
   return (
     <Answer
-      label="Side by side"
-      kick={`Compare · ${groups.length} places · rent, safety, upkeep, rats${period ? ` · ${period}` : ""}`}
+      label={msg.pl_cmpm_label()}
+      kick={period ? msg.pl_cmpm_kick_period({ n: String(groups.length), period }) : msg.pl_cmpm_kick({ n: String(groups.length) })}
       headline={lead ?? shown.join(" vs ")}
       lede={
         d === undefined
-          ? "Reading rents, crime, violations and rats for each place…"
-          : `Rent, crime, violations and rats vs the typical neighborhood, latest full year.${d.diffs.length ? " Then the biggest other gaps, by percentile." : ""}`
+          ? msg.pl_cmpm_loading()
+          : d.diffs.length ? `${msg.pl_cmpm_lede()} ${msg.pl_cmpm_lede_gaps()}` : msg.pl_cmpm_lede()
       }
       note={
         d
-          ? `Per resident or per home; visitor-heavy places read high. Rent is the median of all renters; + is the census cap.`
+          ? msg.pl_cmpm_note()
           : undefined
       }
       next={
         ask
           ? groups.map((g, i) => ({
-              label: `${cap((topic?.ask ?? ((n: string) => `is ${n} safe`))(shown[i]!))}?`,
+              label: (topic?.label ?? msg.pl_cmpm_is_safe)({ name: shown[i]! }),
               go: () => ask((topic?.ask ?? ((n: string) => `is ${n} safe`))(g.name)),
             }))
           : undefined
@@ -195,7 +221,7 @@ export function CompareMost({
               </span>
             ))}
           </div>
-          <ol {...stylex.props(s.rows)} aria-label="Side by side">
+          <ol {...stylex.props(s.rows)} aria-label={msg.pl_cmpm_label()}>
             {d.rent && d.rent.some((v) => v != null) ? (
               <li>
                 <button
@@ -205,18 +231,18 @@ export function CompareMost({
                   style={{ gridTemplateColumns: cols }}
                 >
                   <span {...stylex.props(s.who, st.span)}>
-                    <span {...stylex.props(s.name, s.strong)}>Median rent</span>
-                    <span {...stylex.props(s.sub)}>{d.rentPeriod ?? "latest"} · today's dollars</span>
+                    <span {...stylex.props(s.name, s.strong)}>{msg.pl_cmpm_median_rent()}</span>
+                    <span {...stylex.props(s.sub)}>{msg.pl_cmpm_today({ period: d.rentPeriod ?? msg.pl_cmpm_latest() })}</span>
                   </span>
                   {d.rent.map((v, i) => (
                     <span key={i} {...stylex.props(s.val, s.strong)}>
-                      {v == null ? "no estimate" : `${usd(v)}${d.capped[i] ? "+" : ""}`}
+                      {v == null ? msg.pl_ctrend_no_estimate() : `${usd(v)}${d.capped[i] ? "+" : ""}`}
                     </span>
                   ))}
                 </button>
                 {d.rent.some((v) => v == null) ? (
                   <p {...stylex.props(s.sub, st.note)}>
-                    No census median for {shown.filter((_, i) => d.rent![i] == null).join(" and ")}: too few sampled homes, or rents above its top bracket.
+                    {msg.pl_cmpm_no_median({ names: andList(shown.filter((_, i) => d.rent![i] == null)) })}
                   </p>
                 ) : null}
               </li>
@@ -234,12 +260,12 @@ export function CompareMost({
                 >
                   <span {...stylex.props(s.who, st.span)}>
                     <span {...stylex.props(s.name)}>{LAYER_INFO[x.ds as LayerId]?.name ?? x.ds}</span>
-                    <span {...stylex.props(s.sub)}>also differs · {Math.round(x.gap)} percentile points apart</span>
+                    <span {...stylex.props(s.sub)}>{msg.pl_cmpm_differs({ n: String(Math.round(x.gap)) })}</span>
                   </span>
                   {x.pcts.map((p, i) => (
                     <span key={i} {...stylex.props(st.v)}>
                       <span {...stylex.props(s.val, i === x.hi && s.strong)}>{count(d.counts[i]?.[x.ds] ?? 0)}</span>
-                      <span {...stylex.props(s.sub)}>{ord(p)}</span>
+                      <span {...stylex.props(s.sub)}>{msg.pl_cmpm_ord({ n: Math.round(p) })}</span>
                     </span>
                   ))}
                 </button>
@@ -270,7 +296,7 @@ function Fact({
         <span {...stylex.props(s.who, st.span)}>
           <span {...stylex.props(s.name)}>{cap(m0.words)}</span>
           <span {...stylex.props(s.sub)}>
-            per 1,000 {per} · typical {rate(m0.city)}
+            {(per === "homes" ? msg.pl_cmpm_per_homes : msg.pl_cmpm_per_residents)({ typical: rate(m0.city) })}
           </span>
         </span>
         {reads.map((m, i) => (
@@ -279,10 +305,10 @@ function Fact({
             <span {...stylex.props(s.sub)}>
               {m
                 ? m.side === "worse"
-                  ? "above typical"
+                  ? msg.pl_cmpm_above()
                   : m.side === "better"
-                    ? "below typical"
-                    : "near typical"
+                    ? msg.pl_cmpm_below()
+                    : msg.pl_cmpm_near()
                 : ""}
             </span>
           </span>

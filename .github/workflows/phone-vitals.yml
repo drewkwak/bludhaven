@@ -1,0 +1,72 @@
+# Core Web Vitals on a throttled mid-range phone, with taps (scripts/perf/phone.ts), against the
+# deployed staging app: home, a building, a neighborhood, and the map with street cleaning, the
+# subway and traffic cameras on. Reports only. Runs on a PR that changes the script or this file,
+# or from the Actions tab (optionally against another origin).
+name: phone-vitals
+on:
+  workflow_dispatch:
+    inputs:
+      origin: { description: "Origin to measure (default: staging's main hostname)", required: false }
+      runs: { description: Runs per page, required: false, default: "3" }
+  pull_request:
+    paths: [scripts/perf/phone.ts, scripts/perf/audit.ts, scripts/perf/staging-origin.sh, .github/workflows/phone-vitals.yml]
+concurrency: { group: "phone-vitals-${{ github.ref }}", cancel-in-progress: true }
+permissions: { contents: read, actions: read }
+jobs:
+  phone:
+    runs-on: ubuntu-24.04
+    # Staging's hostname (CUSTOM_DOMAIN) lives in its environment; nothing here deploys.
+    environment: { name: staging, deployment: false }
+    container: { image: "mcr.microsoft.com/playwright:v1.63.0-noble", options: "--ipc=host" }
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: apt-get update -qq && apt-get install -y -qq unzip jq >/dev/null
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: 1.3.8 }
+      - run: scripts/install.sh
+      - name: Measure
+        env:
+          ORIGIN: ${{ inputs.origin }}
+          CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUNS: ${{ inputs.runs || '3' }}
+          PHONE_OUT: phone
+        run: |
+          url=$(scripts/perf/staging-origin.sh)
+          echo "Measuring $url"
+          mkdir -p phone
+          bun scripts/perf/phone.ts "$url" --runs "$RUNS"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: phone-vitals, path: phone/, retention-days: 7 }
+
+  # Lighthouse's four scores and every console error, desktop and phone (scripts/perf/audit.ts).
+  # Staging (this code's next home) and production (what people get), each form in its own job.
+  audit:
+    strategy:
+      fail-fast: false
+      matrix: { target: [staging, production], form: [desktop, phone] }
+    name: audit ${{ matrix.target }} ${{ matrix.form }}
+    runs-on: ubuntu-24.04
+    environment: { name: staging, deployment: false }
+    container: { image: "mcr.microsoft.com/playwright:v1.63.0-noble", options: "--ipc=host" }
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: apt-get update -qq && apt-get install -y -qq unzip jq >/dev/null
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: 1.3.8 }
+      - run: scripts/install.sh
+      - name: Lighthouse scores and console errors
+        env:
+          ORIGIN: ${{ inputs.origin }}
+          CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          export CHROME_PATH="$(ls -d /ms-playwright/chromium-*/chrome-linux*/chrome | head -1)"
+          url=$(scripts/perf/staging-origin.sh ${{ matrix.target }})
+          echo "Auditing $url"
+          bun scripts/perf/audit.ts "$url" --form ${{ matrix.form }}

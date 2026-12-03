@@ -11,3 +11,24 @@ export function medianOfGroups(values: ArrayLike<number>, groupOf: readonly (str
   const xs = [...sums.values()].sort((a, b) => a - b);
   return xs.length ? xs[xs.length >> 1]! * scale : null;
 }
+
+/**
+ * The middle value of each year of a cube (upper of the two middles), skipping no-value areas:
+ * the typical area a selected one is read against. Sorted as typed arrays (native numeric sort,
+ * many times faster than a compared array sort) and worked out once per cube, since a tap that
+ * selects an area asks it of every pinned dataset at once.
+ */
+const middles = new WeakMap<object, (number | null)[]>();
+export function middleByYear(cube: { years: { value: Uint16Array }[] }, scale = 1): (number | null)[] {
+  let m = middles.get(cube);
+  if (!m) {
+    m = cube.years.map((y) => {
+      const xs = y.value.slice().sort(); // NO_VALUE (65535) sorts last
+      let n = xs.length;
+      while (n > 0 && xs[n - 1] === NO_VALUE) n--;
+      return n ? xs[n >> 1]! : null;
+    });
+    middles.set(cube, m);
+  }
+  return m.map((v) => (v == null ? null : v * scale));
+}

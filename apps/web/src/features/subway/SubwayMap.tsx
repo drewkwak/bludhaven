@@ -11,14 +11,18 @@ import { bulletOf, distinctLines } from "../../lib/subway";
 import type { MapStation } from "../../lib/subwayMap";
 import { RouteBullet } from "./RouteBullet";
 import { NextTrains } from "./SubwayPanel";
+import { Trip, type TripFiles } from "./Trip";
 import { MapCard } from "../shell/MapCard";
 import { Docked } from "../shell/KeyDock";
+import { intlLocale } from "../../lib/i18n";
+import { m as msg } from "../../paraglide/messages.js";
 
 export function SubwayMap({
   stations,
   open,
   failed,
   walk,
+  trip,
   onLine,
   onClose,
 }: {
@@ -27,6 +31,8 @@ export function SubwayMap({
   /** Minutes on foot to the open station, when a building page linked here (#walk=); else none. */
   walk?: number;
   failed: boolean;
+  /** Where a trip asked about starts (#from=), to plan it from in the card. */
+  trip?: { from: [number, number]; files: TripFiles };
   /** A line group pointed at in the card, to light on the map; null when the pointer leaves. */
   onLine: (group: string | null) => void;
   onClose: () => void;
@@ -34,27 +40,27 @@ export function SubwayMap({
   return (
     <>
       <Docked>
-      <aside aria-label="Subway map" {...stylex.props(k.key, k.docked, !!open && k.keyBehind)}>
+      <aside aria-label={msg.side_sub_map()} {...stylex.props(k.key, k.docked, !!open && k.keyBehind)}>
         <div {...stylex.props(k.head, k.wide)}>
-          <span {...stylex.props(k.title)}>Subway</span>
-          {stations ? <span {...stylex.props(k.n)}>{stations.toLocaleString("en-US")} stations</span> : null}
+          <span {...stylex.props(k.title)}>{msg.side_sub_title()}</span>{" "}
+          {stations ? <span {...stylex.props(k.n)}>{msg.side_sub_stations({ n: stations.toLocaleString(intlLocale()) })}</span> : null}
         </div>
         <p {...stylex.props(k.note)}>
           {failed
-            ? "The subway map didn't load. Try again in a minute."
+            ? msg.side_sub_map_failed()
             : stations == null
-              ? "Drawing the lines…"
+              ? msg.side_sub_drawing()
               : (
                   <>
-                    <span {...stylex.props(k.wide)}>Tap a solid white dot (a station) for its next trains. Lines follow the MTA's routes.</span>
-                    <span {...stylex.props(k.narrow)}>Tap a solid dot for next trains</span>
+                    <span {...stylex.props(k.wide)}>{msg.side_sub_tap_wide()}</span>
+                    <span {...stylex.props(k.narrow)}>{msg.side_sub_tap_narrow()}</span>
                   </>
                 )}
         </p>
       </aside>
       </Docked>
       {open ? (
-        <MapCard label={`Next trains at ${open.n}`} onClose={onClose} head={
+        <MapCard label={msg.side_sub_next_at({ name: open.n })} onClose={onClose} head={
           <span {...stylex.props(k.lines)} onMouseLeave={() => onLine(null)}>
             {distinctLines(open.r.split(" ")).map((r) => (
               <span
@@ -69,6 +75,7 @@ export function SubwayMap({
             ))}
           </span>
         }>
+          {trip ? <Trip from={trip.from} files={trip.files} /> : null}
           <NextTrains key={open.id} c={open} {...(walk ? { walk } : {})} />
         </MapCard>
       ) : null}

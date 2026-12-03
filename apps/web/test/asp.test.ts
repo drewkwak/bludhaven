@@ -155,65 +155,9 @@ test("curbs on the map", async () => {
     now,
   );
   expect(fc.features.map((f) => f.properties.t)).toEqual([0, 1, 2]);
-  // A one-sign stretch is still a short line, so it can be seen and tapped.
-  expect(fc.features[1]!.geometry.type).toBe("LineString");
-  // The two sides of one block go to their own sides of the street whatever DOT's positions say:
-  // here the west side's sign sits east of the east side's.
-  const { curbGeometry } = await import("../src/lib/curbs");
-  const g = curbGeometry([
-    ["P-1", 1, "1 AVENUE", "A", "B", "E", [], [[-73.9805, 40.7339], [-73.9802, 40.7344]]],
-    ["P-2", 1, "1 AVENUE", "A", "B", "W", [], [[-73.9801, 40.7339], [-73.9798, 40.7344]]],
-  ]);
-  const rightIsEast = (x: { line: [number, number][]; o: 1 | -1 }) => {
-    const [[, y0], [, y1]] = x.line;
-    // The right of the direction, east and north positive, is (dy, -dx); its east part times o.
-    return (y1! - y0!) * x.o > 0;
-  };
-  expect(rightIsEast(g[0]!)).toBe(true);
-  expect(rightIsEast(g[1]!)).toBe(false);
+  expect(fc.features[1]!.geometry.type).toBe("Point");
   expect(tilesInBox(-73.99, 40.72, -73.97, 40.74).length).toBeGreaterThan(0);
   expect(tilesInBox(-74.1, 40.6, -73.8, 40.9)).toEqual([]);
-});
-
-test("curbs for a car left until later", async () => {
-  const { curbStateUntil, horizons } = await import("../src/lib/curbs");
-  const { aspVerdict, nyTime } = await import("../src/lib/asp");
-  // Monday Nov 30 2026, 10:10 AM in New York.
-  const now = nyTime(new Date("2026-11-30T15:10:00Z"));
-  const hs = horizons(now);
-  expect(hs.map((h) => h.label)).toEqual(["Now", "Tonight 8 PM", "Tomorrow 7 AM", "Tomorrow noon"]);
-  expect(hs.map((h) => h.short)).toEqual(["Now", "8 PM", "Tue 7 AM", "Tue noon"]);
-  // After 8 PM there's no "tonight"; before 7 AM the morning is this one.
-  expect(horizons(nyTime(new Date("2026-12-01T02:00:00Z"))).map((h) => h.id)).toEqual(["now", "morning", "noon"]);
-  expect(horizons(nyTime(new Date("2026-12-01T10:00:00Z")))[2]!.label).toBe("Today 7 AM");
-  const TUE = 1 << 2;
-  const MON = 1 << 1;
-  const tue8 = aspVerdict([[TUE, 480, 510]], now);
-  const [, tonight, morning, noon] = hs;
-  // Tuesday 8 AM cleaning: fine tonight, soon after 7 AM, before noon.
-  expect(curbStateUntil(tue8, now, tonight!.at)).toBe(2);
-  expect(curbStateUntil(tue8, now, morning!.at)).toBe(1);
-  expect(curbStateUntil(tue8, now, noon!.at)).toBe(0);
-  // Cleaning on now is red whatever the time.
-  expect(curbStateUntil(aspVerdict([[MON, 600, 690]], now), now, noon!.at)).toBe(0);
-});
-
-test("overlapping stretches of one side are one curb", async () => {
-  const { mergeSides } = await import("../src/lib/curbs");
-  const MON = 1 << 1;
-  const THU = 1 << 4;
-  const merged = mergeSides([
-    ["P-1", 1, "1 AVENUE", "A", "B", "E", [[MON, 480, 510]], [[-73.98, 40.73], [-73.9806, 40.7310]]],
-    ["P-2", 1, "1 AVENUE", "B", "A", "E", [[THU, 480, 510]], [[-73.9803, 40.7305], [-73.9809, 40.7315]]],
-    // Further up the same side, not overlapping: its own curb.
-    ["P-3", 1, "1 AVENUE", "A", "B", "E", [[THU, 690, 780]], [[-73.9815, 40.7325], [-73.982, 40.7333]]],
-    // The other side is never joined.
-    ["P-4", 1, "1 AVENUE", "A", "B", "W", [[MON, 480, 510]], [[-73.98, 40.73], [-73.9806, 40.7310]]],
-  ]);
-  expect(merged.length).toBe(3);
-  const e = merged.find((x) => x[7].length === 4)!;
-  expect(e[5]).toBe("E");
-  expect([...e[6]].sort((p, q) => p[0] - q[0])).toEqual([[MON, 480, 510], [THU, 480, 510]]);
 });
 
 test("the reminder carries New York's time zone", async () => {

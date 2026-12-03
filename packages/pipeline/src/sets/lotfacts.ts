@@ -136,7 +136,7 @@ export class Grid<T> {
   }
 }
 
-async function pull(key: keyof typeof LOTFACT_SOURCES) {
+export async function pull(key: keyof typeof LOTFACT_SOURCES) {
   const s = LOTFACT_SOURCES[key];
   const domain = s.domain === "nys" ? config.socrata.nysDomain : config.socrata.domain;
   const headers: Record<string, string> = config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {};

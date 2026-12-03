@@ -10,18 +10,21 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import { mark311 } from "../../lib/pill311";
+import { localHref } from "../../lib/i18n";
+import { m } from "../../paraglide/messages.js";
 
 export interface Crumb { href?: string; label: string }
 
 export function DossierPage({ trail, kind, id, title, where, lede, actions, main, side }: {
-  trail: Crumb[]; kind: string; id: string; title: string; where?: ReactNode; lede: ReactNode; actions?: ReactNode; main: ReactNode; side: ReactNode;
+  trail: Crumb[]; kind: string; id?: string; title: string; where?: ReactNode; lede: ReactNode; actions?: ReactNode; main: ReactNode; side: ReactNode;
 }) {
   return (
     <div {...stylex.props(s.page)}>
       <TopBar trail={trail} />
       <main {...stylex.props(s.main)}>
         <section {...stylex.props(s.ident)}>
-          <div {...stylex.props(s.ty)}><span>{kind}</span><span {...stylex.props(s.id)}>{id}</span></div>
+          <div {...stylex.props(s.ty)}><span>{kind}</span>{id ? <span {...stylex.props(s.id)}>{id}</span> : null}</div>
           <h1 {...stylex.props(s.h1)}>{title}</h1>
           {where ? <div {...stylex.props(s.where)}>{where}</div> : null}
           <p {...stylex.props(s.lede)}>{lede}</p>
@@ -53,29 +56,29 @@ export function TopBar({ trail, about: here }: { trail: Crumb[]; about?: string 
   }, []);
   return (
       <header {...stylex.props(s.top)}>
-        <a href="/" {...stylex.props(s.brand)}><Logo /></a>
-        <nav aria-label="Where this is" {...stylex.props(s.trail)}>
+        <a href={localHref("/")} {...stylex.props(s.brand)}><Logo /></a>
+        <nav aria-label={m.page_trail_label()} {...stylex.props(s.trail)}>
           {trail.map((c, i) => (
             // The page's own name is its heading and the search box's placeholder: in the trail too it only
             // squeezed the crumbs that lead somewhere, so it stays for screen readers only.
-            <span key={`${c.label}-${i}`} {...stylex.props(s.crumb, i < trail.length - 3 && s.crumbFar, i === trail.length - 1 && trail.length > 1 && s.crumbSr)}>
+            <span key={`${c.label}-${i}`} {...stylex.props(s.crumb, i < trail.length - 3 && s.crumbFar, i === trail.length - 2 && s.crumbNear, i === trail.length - 3 && s.crumbMid, i === trail.length - 1 && trail.length > 1 && s.crumbSr)}>
               {i > 0 ? <span aria-hidden="true" {...stylex.props(s.sep)}>/</span> : null}
-              {c.href ? <a href={c.href} {...stylex.props(s.crumbA)}>{c.label}</a> : <span aria-current="page" {...stylex.props(s.crumbHere)}>{c.label}</span>}
+              {c.href ? <a href={localHref(c.href)} {...stylex.props(s.crumbA)}>{c.label}</a> : <span aria-current="page" {...stylex.props(s.crumbHere)}>{c.label}</span>}
             </span>
           ))}
         </nav>
-        <form role="search" action="/" {...stylex.props(s.form)} onSubmit={(e) => {
+        <form role="search" action={localHref("/")} {...stylex.props(s.form)} onSubmit={(e) => {
           e.preventDefault();
           const q = input.current?.value.trim();
           if (!q) return;
           const ref = hereOf(location.pathname);
-          location.assign(handoffHref(q, ref && here ? { ref, label: here } : undefined));
+          location.assign(localHref(handoffHref(q, ref && here ? { ref, label: here } : undefined)));
         }}>
           <span aria-hidden="true" {...stylex.props(s.kbd)}>⌘K</span>
-          <input ref={input} type="search" name="q" autoComplete="off" spellCheck={false} aria-label={here ? `Ask about ${here} or search the city` : "Search the city"}
-            placeholder={here ? `Ask about ${here}, or search the city` : "Search the city"} {...stylex.props(s.input)} />
+          <input ref={input} type="search" name="q" autoComplete="off" spellCheck={false} aria-label={here ? m.page_search_label_here({ place: here }) : m.page_search()}
+            placeholder={here ? m.page_search_here({ place: here }) : m.page_search()} {...stylex.props(s.input)} />
         </form>
-        <a href="/places" {...stylex.props(s.search)}>All places</a>
+        <a href={localHref("/places")} {...stylex.props(s.search)}>{m.page_all_places()}</a>
       </header>
   );
 }
@@ -84,9 +87,9 @@ export function TopBar({ trail, about: here }: { trail: Crumb[]; about?: string 
 export function Section({ title, aside, caption, children, id }: { title: string; aside?: ReactNode; caption?: ReactNode; children: ReactNode; id?: string }) {
   return (
     <section {...stylex.props(s.blk)} aria-labelledby={id}>
-      <h2 id={id} {...stylex.props(s.h2)}><span {...stylex.props(s.h2L)}>{title}</span>{aside ? <span>{aside}</span> : null}</h2>
-      {children}
-      {caption ? <p {...stylex.props(s.cap)}>{caption}</p> : null}
+      <h2 id={id} {...stylex.props(s.h2)}><span {...stylex.props(s.h2L)}>{mark311(title)}</span>{aside ? <span>{mark311(aside)}</span> : null}</h2>
+      {mark311(children)}
+      {caption ? <p {...stylex.props(s.cap)}>{mark311(caption)}</p> : null}
     </section>
   );
 }
@@ -112,9 +115,9 @@ export function LinkList({ rows, onMark }: { rows: { href: string; label: ReactN
     <ol {...stylex.props(s.list)}>
       {rows.map((r, i) => (
         <li key={r.href + i} {...stylex.props(i > 0 && s.ruled)}>
-          <a href={r.href} {...stylex.props(s.row)}
+          <a href={localHref(r.href)} {...stylex.props(s.row)}
             {...(onMark && r.mark ? { onPointerEnter: () => onMark(r.mark!), onPointerLeave: () => onMark(null), onFocus: () => onMark(r.mark!), onBlur: () => onMark(null) } : {})}>
-            <span {...stylex.props(s.rowL)}>{r.label}{r.sub ? <span {...stylex.props(s.sub)}> · {r.sub}</span> : null}</span>
+            <span {...stylex.props(s.rowL)}>{mark311(r.label)}{r.sub ? <span {...stylex.props(s.sub)}> · {r.sub}</span> : null}</span>
             {r.value != null ? <span {...stylex.props(s.rowV)}>{r.value}</span> : null}
           </a>
         </li>
@@ -133,7 +136,7 @@ export function Missing({ title, body }: { title: string; body: ReactNode }) {
       <div {...stylex.props(s.nf)} role="status">
         <p {...stylex.props(s.nfH)}>{title}</p>
         <p {...stylex.props(s.nfP)}>{body}</p>
-        <a href="/" {...stylex.props(s.crumbA)}>Back to the city</a>
+        <a href={localHref("/")} {...stylex.props(s.crumbA)}>{m.page_back_city()}</a>
       </div>
     </div>
   );
@@ -144,37 +147,46 @@ export const pageStyles = stylex.create({
   dim: { color: color.fg3 },
   a: { color: color.fg2, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", ":hover": { color: color.fg } },
   action: { display: "inline-flex", alignItems: "center", minHeight: layout.hit, color: color.fg, textDecoration: "none", fontSize: t.md,
-    borderBottom: `1px solid ${color.rule2}`, ":hover": { borderBottomColor: color.fg2 }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule2, ":hover": { borderBottomColor: color.fg2 }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   tag: { fontSize: t.sm, color: color.fg3 },
 });
 
 const s = stylex.create({
   page: { height: "100%", overflow: "auto", backgroundColor: color.panel, color: color.fg },
-  top: { height: layout.cmd, display: "flex", alignItems: "center", gap: { default: "24px", [media.phone]: "12px" }, paddingInline: "16px", borderBottom: `1px solid ${color.rule}`,
+  top: { height: layout.cmd, display: "flex", alignItems: "center", gap: { default: "24px", [media.phone]: "12px" }, paddingInline: "16px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule,
     position: "sticky", top: 0, zIndex: 2, backgroundColor: color.panel },
   brand: { display: "flex", alignItems: "center", gap: "10px", fontWeight: t.w600, fontSize: "15px", color: color.fg, textDecoration: "none", flexShrink: 0 },
-  trail: { display: "flex", alignItems: "center", minWidth: 0, overflow: "hidden", whiteSpace: "nowrap", fontSize: t.sm, flex: 1 },
+  // As tall as the bar, so a tap just above or below a crumb still reaches it (the bar clips the rest).
+  trail: { display: "flex", alignItems: "center", alignSelf: "stretch", minWidth: 0, overflow: "hidden", whiteSpace: "nowrap", fontSize: t.sm, flex: 1 },
   crumb: { display: "inline-flex", alignItems: "center", minWidth: 0 },
   sep: { color: color.rule2, paddingInline: "8px" },
   // On a phone only the last two steps show, and each shortens with an ellipsis instead of
   // running over the next (QA-70: "Bedford-Stuyvesant (West)", "Tract 269" and the address overlapped).
   // The borough shows only with room to spare; the neighborhood and tract come first.
+  // The nearest step up keeps its width and the one before it gives way: both shrinking left
+  // "Tract 44" three pixels wide on a phone, too thin to read or tap.
+  crumbNear: { flexShrink: 0, maxWidth: "100%" },
+  // On a phone only that nearest step shows.
+  crumbMid: { display: { default: "inline-flex", [media.phone]: "none" } },
   crumbFar: { display: { default: "none", [media.wide]: "inline-flex" } },
   crumbSr: { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
-  crumbA: { color: color.fg3, textDecoration: "none", ":hover": { color: color.fg }, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+  // Its ellipsis needs overflow: hidden, which would clip the touch hit area (app.css), so on a touch
+  // screen padding makes the link itself a thumb tall.
+  crumbA: { color: color.fg3, textDecoration: "none", ":hover": { color: color.fg }, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+    paddingBlock: { default: 0, [media.noHover]: `calc((${layout.touch} - 1lh) / 2)` } },
   crumbHere: { color: color.fg2, overflow: "hidden", textOverflow: "ellipsis" },
   // On a phone: a thumb-sized box with 16 px text, so tapping it doesn't zoom the page (iOS), and no ⌘K.
   // On the narrowest phones (320) the box gives way rather than push the bar wider than the screen.
   form: { display: "flex", alignItems: "center", gap: "10px", flex: { default: "0 1 420px", [media.phone]: "1 1 0" }, minWidth: { default: "180px", [media.phone]: 0 }, paddingInline: "12px", height: { default: "34px", [media.phone]: layout.touch },
-    border: `1px solid ${color.rule2}`, backgroundColor: color.void,
+    borderWidth: "1px", borderStyle: "solid", backgroundColor: color.void,
     borderColor: { default: color.rule2, ":focus-within": color.ice } },
   kbd: { fontSize: t.xs, fontWeight: t.w500, color: color.fg3, flexShrink: 0, display: { default: "inline", [media.noHover]: "none" } },
-  input: { flex: 1, minWidth: 0, borderWidth: 0, backgroundColor: "transparent", outline: "none", color: color.fg, padding: 0, fontSize: { default: t.md, [media.phone]: t.touchInput },
+  input: { flex: 1, minWidth: 0, alignSelf: "stretch", borderWidth: 0, backgroundColor: "transparent", outline: "none", color: color.fg, padding: 0, fontSize: { default: t.md, [media.phone]: t.touchInput },
     "::placeholder": { color: color.fg3 } },
-  search: { color: color.fg2, textDecoration: "none", fontSize: t.sm, flexShrink: 0, borderBottom: `1px solid ${color.rule2}`, ":hover": { color: color.fg },
+  search: { color: color.fg2, textDecoration: "none", fontSize: t.sm, flexShrink: 0, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule2, ":hover": { color: color.fg },
     display: { default: "inline", [media.phone]: "none" } },
   main: { maxWidth: "1180px", marginInline: "auto", paddingInline: { default: "32px", [media.phone]: "16px" }, paddingBottom: "80px" },
-  ident: { paddingTop: { default: "36px", [media.phone]: "20px" }, paddingBottom: "24px", borderBottom: `1px solid ${color.rule}`, maxWidth: "80ch" },
+  ident: { paddingTop: { default: "36px", [media.phone]: "20px" }, paddingBottom: "24px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, maxWidth: "80ch" },
   ty: { fontSize: t.sm, color: color.fg3, display: "flex", gap: "16px" },
   id: { fontSize: t.xs, fontVariantNumeric: "tabular-nums", letterSpacing: "0.04em", alignSelf: "center" },
   h1: { marginTop: "8px", marginBottom: "4px", fontSize: { default: "2rem", [media.phone]: t.xl }, lineHeight: t.lhTight, fontWeight: t.w600,
@@ -186,7 +198,7 @@ const s = stylex.create({
     columnGap: "48px" },
   mainCol: { minWidth: 0 },
   side: { minWidth: 0 },
-  blk: { paddingTop: "22px", paddingBottom: "20px", borderBottom: `1px solid ${color.rule}` },
+  blk: { paddingTop: "22px", paddingBottom: "20px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   h2: { marginTop: 0, marginBottom: "12px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3, display: "flex", justifyContent: "space-between", gap: "12px",
     fontVariantNumeric: "tabular-nums",
     // A link to a section (#stabilized) lands with its heading clear of the sticky top bar (QA-281).
@@ -195,11 +207,11 @@ const s = stylex.create({
   cap: { marginTop: "12px", marginBottom: 0, fontSize: t.sm, color: color.fg3, lineHeight: t.lh, maxWidth: "78ch" },
   dl: { margin: 0, display: "grid", gridTemplateColumns: { default: "1fr 1fr", [media.phone]: "1fr" }, columnGap: "32px" },
   dl1: { gridTemplateColumns: "1fr" },
-  kv: { display: "flex", justifyContent: "space-between", gap: "16px", paddingBlock: "7px", borderTop: `1px solid ${color.rule}` },
+  kv: { display: "flex", justifyContent: "space-between", gap: "16px", paddingBlock: "7px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   k: { color: color.fg3, flexShrink: 0 },
   v: { margin: 0, textAlign: "right", fontVariantNumeric: "tabular-nums", color: color.fg, minWidth: 0, overflowWrap: "anywhere" },
   list: { listStyle: "none", margin: 0, padding: 0 },
-  ruled: { borderTop: `1px solid ${color.rule}` },
+  ruled: { borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   row: { display: "flex", justifyContent: "space-between", gap: "12px", paddingBlock: "7px", minHeight: layout.hit, color: color.fg2, textDecoration: "none",
     ":hover": { color: color.fg }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   rowL: { minWidth: 0, overflowWrap: "anywhere" },

@@ -1,34 +1,40 @@
 // Plain words around a finding: its kind, how sure we are, a short headline for share cards, and
 // the map view that reopens its evidence. Pure, so the pages, the share card and tests agree.
 import { DEFAULT_SEARCH, serializeSearch, type Finding, type LayerId } from "@bludhaven/schema";
+import { intlLocale } from "../../lib/i18n";
+import { m } from "../../paraglide/messages.js";
 
+/** A finding's kind in words, read in the page's language each time. */
 export const KIND_WORDS: Record<Finding["kind"], string> = {
-  anomaly: "Unusual months",
-  changepoint: "A shift",
-  data_change: "A change in the records",
-  network: "A landlord's buildings",
+  get anomaly() { return m.side_find_kind_anomaly(); },
+  get changepoint() { return m.side_find_kind_changepoint(); },
+  get data_change() { return m.side_find_kind_data_change(); },
+  get network() { return m.side_find_kind_network(); },
 };
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-/** "2025-03" -> "Mar 2025". */
-export const shortMonth = (ym: string) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
+/** A "YYYY-MM" month as a date, mid-month UTC, for Intl. */
+const at = (ym: string) => new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1, 15));
+/** "2025-03" -> "Mar 2025" ("mar 2025" in Spanish). */
+export const shortMonth = (ym: string) => new Intl.DateTimeFormat(intlLocale(), { timeZone: "UTC", month: "short", year: "numeric" }).format(at(ym));
+/** "2025-03" -> "Mar". */
+export const monthOnly = (ym: string) => new Intl.DateTimeFormat(intlLocale(), { timeZone: "UTC", month: "short" }).format(at(ym));
 
 /** 2.43 -> "2.4×"; 0.38 -> "0.38×". */
-export const times = (r: number) => (!Number.isFinite(r) ? "many ×" : `${r >= 10 ? Math.round(r) : r >= 1 ? (Math.round(r * 10) / 10).toFixed(1) : (Math.round(r * 100) / 100).toFixed(2)}×`);
+export const times = (r: number) => (!Number.isFinite(r) ? m.side_find_times_many() : m.side_find_times({ x: r >= 10 ? String(Math.round(r)) : r >= 1 ? (Math.round(r * 10) / 10).toFixed(1) : (Math.round(r * 100) / 100).toFixed(2) }));
 
 /** How the finding held up, in one line a reader can trust without the statistics. */
 export function certainty(f: Pick<Finding, "kind" | "p_confirm">) {
-  if (f.kind === "data_change") return "A pattern in the records themselves, not a test result";
-  if (f.kind === "network") return "Found in the latest full year, then held the year before, across several of its buildings";
-  return "Found in alternate months, then held in the other months";
+  if (f.kind === "data_change") return m.side_find_sure_data();
+  if (f.kind === "network") return m.side_find_sure_network();
+  return m.side_find_sure();
 }
 
 /** A short title for a share card or a list: what moved, by how much. */
 export function headline(f: Pick<Finding, "kind" | "label" | "ratio">) {
   const up = f.ratio >= 1;
-  if (f.kind === "data_change") return `${f.label}: a citywide ${up ? "jump" : "drop"} in one month`;
-  if (f.kind === "network") return `${f.label} at ${times(f.ratio)} the rate of buildings like theirs`;
-  return `${f.label} at ${times(f.ratio)} ${f.kind === "anomaly" ? "the usual share" : "the earlier share"}`;
+  if (f.kind === "data_change") return (up ? m.side_find_head_jump : m.side_find_head_drop)({ label: f.label });
+  if (f.kind === "network") return m.side_find_head_network({ label: f.label, times: times(f.ratio) });
+  return (f.kind === "anomaly" ? m.side_find_head_usual : m.side_find_head_earlier)({ label: f.label, times: times(f.ratio) });
 }
 
 /** The map view (as a URL) that shows the finding's data in its place. */

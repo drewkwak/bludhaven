@@ -103,3 +103,44 @@ describe("a corner is the place a follow-up is about (QA-277)", () => {
   });
 });
 
+describe("words that point back at the place asked about", () => {
+  const ctx = { q: "most noise complaints in Bedford-Stuyvesant", place: "Bedford-Stuyvesant" };
+  test("are the last place, not a new one", () => {
+    expect(followUp("by race in these tracts", ctx, places).q).toBe(
+      "most noise complaints in Bedford-Stuyvesant, by race",
+    );
+    expect(followUp("rats there?", ctx, places).q).toBe("rats in Bedford-Stuyvesant");
+    expect(placeOf("by race in these tracts", places)).toBeUndefined();
+  });
+  test("a way to cut the answer after 'in' is not a place", () => {
+    expect(followUp("in ethnic demographic in these tracts", ctx, places).q).toBe(
+      "most noise complaints in Bedford-Stuyvesant, in ethnic demographic",
+    );
+    expect(followUp("in a table", ctx, places).q).toBe("most noise complaints in Bedford-Stuyvesant, in a table");
+  });
+});
+
+test("a place found by one of its words is named as typed (QA re-test 76)", () => {
+  // "Washington" is a word of two neighborhood names, not the name the person typed.
+  const wh = {
+    ...places,
+    nta: {
+      MN1201: ["Washington Heights (South)", "Manhattan", -73.94, 40.84],
+      MN1202: ["Washington Heights (North)", "Manhattan", -73.935, 40.855],
+    },
+  } as unknown as Places;
+  expect(placeOf("Washington Square", wh)).toBe("Washington Square");
+  expect(placeOf("rats near Washington Square", wh)).toBe("Washington Square");
+  expect(placeOf("Washington Heights", wh)).toBe("Washington Heights");
+});
+
+test("a written address is the place, not a neighborhood guessed from one of its words", () => {
+  expect(placeOf("has anyone at 1 Stuyvesant Oval complained about no heat this winter?", places)).toBe("1 Stuyvesant Oval");
+});
+
+describe("a written address after 'at' is the place, not a corner (QA-347)", () => {
+  test("a lane follow-up keeps the address alone", () => {
+    expect(placeOf("any evictions at 350 5th ave", places)).toBe("350 5th ave");
+    expect(placeOf("broadway & wall st", places)).toBe("broadway & wall st");
+  });
+});

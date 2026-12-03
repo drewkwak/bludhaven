@@ -13,12 +13,16 @@ import { railScale } from "../../lib/rail";
 import { useAnswerMap, useRowHover } from "../../lib/answerPaint";
 import type { Nav } from "../shell/Workspace";
 import { Answer, Rail, s } from "./Answer";
+import { m } from "../../paraglide/messages.js";
 
 const SHOWN = 12;
 const COLS = "20px minmax(0,1fr) 112px";
 const W = 3;
 const pc = (v: number) => (Number.isFinite(v) ? `${v >= 0 ? "+" : "−"}${Math.abs(Math.round(v))}%` : "–");
-const pts = (v: number) => `${Math.abs(Math.round(v))} points ${v < 0 ? "better" : "worse"}`;
+const pts = (v: number) => {
+  const n = Math.abs(Math.round(v));
+  return v < 0 ? m.pl_bike_points_better({ count: n, n: String(n) }) : m.pl_bike_points_worse({ count: n, n: String(n) });
+};
 
 export function BikeLaneEffect({ boot, places, nav, ask }: { boot: Boot; places: Places | undefined; nav: Nav; ask?: (q: string) => void }) {
   const d = useAsync(async () => {
@@ -39,8 +43,8 @@ export function BikeLaneEffect({ boot, places, nav, ask }: { boot: Boot; places:
   const hover = useRowHover();
   useAnswerMap(d?.rows.length ? {
     kind: "areas", level: "nta", values: Object.fromEntries(d.rows.map((r) => [r.id, Math.round(r.diff)])),
-    title: "Cyclists injured after a new protected lane",
-    unit: `points against neighborhoods with no new lane, ${d.first}–${d.last}`, high: "worse than the comparison", low: "better",
+    title: m.pl_bike_map_title(),
+    unit: m.pl_bike_map_unit({ first: String(d.first), last: String(d.last) }), high: m.pl_bike_map_high(), low: m.pl_bike_map_low(),
   } : null, [d]);
   const name = (id: string) => places?.nta[id]?.[0] ?? id;
   const go = (id: string) => nav({ layers: ["collisions" as LayerId, "boro"], sel: [`nta:${id}`], level: "nta", cat: "cyclists_injured", rank: undefined, steps: [], query: undefined }, { push: true });
@@ -48,16 +52,17 @@ export function BikeLaneEffect({ boot, places, nav, ask }: { boot: Boot; places:
   const n = d?.rows.length ?? 0;
   return (
     <Answer
-      label="Bike lanes and crashes"
-      kick={`Relate · protected lanes and cyclists injured · neighborhoods${d ? ` · lanes ${d.first}–${d.last}` : ""}`}
-      headline={d && n && Number.isFinite(d.median) ? (
-        <>In the {n} neighborhoods that got a protected bike lane from {d.first} to {d.last}, cyclist injuries over the next {W} years went {d.median < 0 ? "down" : "up"} by a median {Math.abs(Math.round(d.median))} points more than in {d.least ? "the neighborhoods that got the least protected lane" : "neighborhoods that got none"} over the same years; {d.better} of {n} did better than the comparison.</>
-      ) : "Does a new bike lane reduce crashes?"}
-      lede={d === undefined ? "Reading bike lanes and crashes…" : d === null ? "Bike lanes by install year aren't published yet."
-        : !n ? `No fair comparison yet: too few neighborhoods without new protected lanes.`
-        : <>Cyclist injuries {W} years before vs {W} after each neighborhood's biggest protected-lane year (1 km+), against {d.control} neighborhoods with {d.least ? "under 1 km" : "almost none"}.</>}
-      note={d ? "Not a controlled study: lanes go where riders and crashes already are, ridership rises after, and NYPD misses many cyclist injuries. Under 10 prior injuries: excluded." : undefined}
-      next={ask ? [{ label: "Where cyclists get hit most", go: () => ask("where do cyclists get hit most") }] : undefined}
+      label={m.pl_bike_label()}
+      kick={d ? m.pl_bike_kick_years({ first: String(d.first), last: String(d.last) }) : m.pl_bike_kick()}
+      headline={d && n && Number.isFinite(d.median) ? (() => {
+        const v = { n: String(n), first: String(d.first), last: String(d.last), w: String(W), pts: String(Math.abs(Math.round(d.median))), better: String(d.better) };
+        return d.median < 0 ? (d.least ? m.pl_bike_headline_down_least(v) : m.pl_bike_headline_down_none(v)) : d.least ? m.pl_bike_headline_up_least(v) : m.pl_bike_headline_up_none(v);
+      })() : m.pl_bike_question()}
+      lede={d === undefined ? m.pl_bike_loading() : d === null ? m.pl_bike_missing()
+        : !n ? m.pl_bike_no_comparison()
+        : d.least ? m.pl_bike_lede_least({ w: String(W), control: String(d.control) }) : m.pl_bike_lede_none({ w: String(W), control: String(d.control) })}
+      note={d ? m.pl_bike_note() : undefined}
+      next={ask ? [{ label: m.pl_bike_next_hit(), go: () => ask("where do cyclists get hit most") }] : undefined}
     >
       {shown.length && d ? (
         <ol {...stylex.props(s.rows)}>
@@ -67,11 +72,11 @@ export function BikeLaneEffect({ boot, places, nav, ask }: { boot: Boot; places:
                 <span {...stylex.props(s.n)}>{i + 1}</span>
                 <span {...stylex.props(s.who)}>
                   <span {...stylex.props(s.name, i === 0 && s.strong)}>{name(r.id)}</span>
-                  <span {...stylex.props(s.sub)}>{r.km} km protected in {r.year} · {r.pre} → {r.post} hurt ({pc(r.chg)}, elsewhere {pc(r.ctrlChg)})</span>
+                  <span {...stylex.props(s.sub)}>{m.pl_bike_row_sub({ km: String(r.km), year: String(r.year), pre: String(r.pre), post: String(r.post), chg: pc(r.chg), ctrl: pc(r.ctrlChg) })}</span>
                 </span>
                 <span {...stylex.props(s.cell)}>
                   <span {...stylex.props(s.val, i === 0 && s.strong)}>{pts(r.diff)}</span>
-                  <Rail scale={d.scale} value={r.diff} strong={i === 0} title={`Cyclists injured ${pc(r.chg)} against ${pc(r.ctrlChg)} in comparison neighborhoods`} />
+                  <Rail scale={d.scale} value={r.diff} strong={i === 0} title={m.pl_bike_rail_title({ chg: pc(r.chg), ctrl: pc(r.ctrlChg) })} />
                 </span>
               </button>
             </li>

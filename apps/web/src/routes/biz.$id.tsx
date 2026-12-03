@@ -6,6 +6,7 @@ import { businessSeo } from "../features/business/seo";
 import type { BusinessResult } from "../features/business/types";
 import { BusinessRoute } from "../features/business/routes";
 import { seoHead, siteOf } from "../features/seo/head";
+import { m } from "../paraglide/messages.js";
 
 const getBusiness = createServerFn({ method: "GET" })
   .validator((id: string) => id)
@@ -31,8 +32,8 @@ export const Route = createFileRoute("/biz/$id")({
       loaderData?.ok && loaderData.seo
         ? loaderData.seo
         : {
-            title: "No such business",
-            description: "There is no business with this id in the current build.",
+            title: m.app_seo_no_biz(),
+            description: m.app_seo_no_biz_desc(),
             path: `/biz/${params.id}`,
             noindex: true,
           },

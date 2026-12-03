@@ -3,7 +3,8 @@ import { describe, expect, mock, test } from "bun:test";
 // The tile reader takes its bucket from cloudflare:workers; these tests never reach it.
 void mock.module("cloudflare:workers", () => ({ env: {} }));
 import { decodeLayer } from "../src/features/poster/mvt";
-import { drawStreetMap, tilesFor, MAP_Z } from "../src/features/dossier/stage/streetmap";
+import { drawStreetMap, lotRings, lotView, tilesFor, MAP_Z } from "../src/features/dossier/stage/streetmap";
+import { footCellOf, footXY, type FootCell } from "@bludhaven/schema/footprints";
 import { gridTile } from "./helpers/mvt-encode";
 
 // Tile 15/9653/12323 (Bedford-Stuyvesant); the grid is synthetic.
@@ -40,6 +41,29 @@ describe("street map", () => {
     expect(tilesFor(at(2048, 2048), 1200, 800).length).toBe(1);
   });
 
+  test("a campus lot: every one of its buildings is filled, and the view steps out to fit them", () => {
+    const [lon, lat] = at(2048, 2048);
+    // Two buildings of the lot 600 m apart, east and west of its point, and one of another lot.
+    const [x, y] = footXY(lon, lat);
+    const c = footCellOf(x, y);
+    const box = (dx: number) => {
+      const ox = Math.round((x + dx - c[0] * 250) * 10), oy = Math.round((y - c[1] * 250) * 10);
+      return [ox, oy, 300, 0, 0, 300, -300, 0];
+    };
+    const cell: FootCell = { v: 1, c, b: [["1009720001", 300, 0, [box(-300)]], ["1009720001", 300, 0, [box(300)]], ["1009720002", 300, 0, [box(0)]]] };
+    const own = lotRings([cell], "1009720001");
+    expect(own.length).toBe(2);
+    const v = lotView([lon, lat], own, 960, 640);
+    expect(v.z).toBeLessThan(MAP_Z);
+    expect(v.z).toBeGreaterThanOrEqual(14.5);
+    expect(Math.abs(v.center[0] - lon)).toBeLessThan(0.0005);
+    // A small lot keeps the usual close view on its own point.
+    expect(lotView([lon, lat], [own[0]!.map(([a, b]) => [lon + (a - own[0]![0]![0]) / 100, lat + (b - own[0]![0]![1]) / 100] as [number, number])], 960, 640).z).toBe(MAP_Z);
+    const svg = drawStreetMap({ tiles: [tile()], center: v.center, w: 960, h: 640, z: v.z, points: [{ id: "1009720001", lon, lat, role: "this" }], own });
+    expect(svg.match(/fill="#ffffff"/g)?.length).toBeGreaterThanOrEqual(1);
+    expect(svg).toMatch(/<path d="M[^"]*zM[^"]*z" fill="#ffffff"/);
+  });
+
   test("a place: buildings left out further out, the area cut from a dimmed city", () => {
     const t = tile();
     const [lon, lat] = at(2048, 2048);
@@ -56,6 +80,7 @@ describe("map requests", () => {
     const { streetMapResponse, placeMapResponse } = await import("../src/features/dossier/stage/streetmap.server");
     const none = async () => undefined;
     expect((await streetMapResponse(new Request("http://x/streetmap.svg?b=1009720001&t=../secret&l=buildings/a/lots/"), none)).status).toBe(400);
+    expect((await streetMapResponse(new Request("http://x/streetmap.svg?b=1009720001&t=tiles/basemap.ab&l=buildings/a/lots/&f=../secret/"), none)).status).toBe(400);
     expect((await placeMapResponse(new Request("http://x/placemap.svg?k=constructor&id=1&c=1,1&t=tiles/basemap.ab&a=tiles/tract-2020.ab&az=14"))).status).toBe(400);
   });
 });

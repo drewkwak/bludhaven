@@ -9,6 +9,8 @@ import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { stillUrl } from "../../lib/traffic";
+import { intlLocale } from "../../lib/i18n";
+import { m as msg } from "../../paraglide/messages.js";
 
 const EVERY_MS = 2000;
 /** A phone held upright, where a wide picture is small unless it turns. */
@@ -93,17 +95,17 @@ function usePlaying(auto: boolean) {
   return [playing, setPlaying] as const;
 }
 
-const timeOf = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" });
+const timeOf = (d: Date) => d.toLocaleTimeString(intlLocale(), { hour: "numeric", minute: "2-digit", second: "2-digit", timeZone: "America/New_York" });
 
 function Caption({ at, playing, onToggle, overlay = false }: { at?: Date; playing: boolean; onToggle: () => void; overlay?: boolean }) {
   return (
     <figcaption {...stylex.props(s.cap)}>
       <i aria-hidden="true" {...stylex.props(s.dot, !playing && s.dotOff)} />
-      <span>{playing ? "Live" : "Still"}{at ? ` · ${timeOf(at)}` : ""}</span>
+      <span>{playing ? msg.side_cam_live() : msg.side_cam_still()}{at ? ` · ${timeOf(at)}` : ""}</span>
       {/* While the picture shows its own Play live button, a second one here only repeated it. */}
       {playing || !overlay ? (
         <button type="button" aria-pressed={playing} onClick={onToggle} {...stylex.props(s.btn)}>
-          {playing ? "Pause" : "Play live"}
+          {playing ? msg.side_cam_pause() : msg.side_cam_play()}
         </button>
       ) : null}
     </figcaption>
@@ -117,24 +119,24 @@ export function LiveStill({ id, label, nearby }: { id: string; label: string; ne
   const fig = useRef<HTMLElement>(null);
   const onScreen = useOnScreen(fig);
   const { src, state, at } = useLive(id, playing && onScreen && !big);
-  const alt = `NYC DOT traffic camera at ${label}, ${playing ? "now" : "paused"}`;
+  const alt = (playing ? msg.side_cam_alt_now : msg.side_cam_alt_paused)({ label });
   return (
     <figure ref={fig} {...stylex.props(s.fig)}>
       {/* The picture and its Play button share a box, so Play sits on the picture, not on the caption under it (QA-279). */}
       <div {...stylex.props(s.frame)}>
       {state === "off" ? (
-        <div {...stylex.props(s.empty)}>No picture from this camera right now.</div>
+        <div {...stylex.props(s.empty)}>{msg.side_cam_no_picture()}</div>
       ) : state === "loading" ? (
-        <div {...stylex.props(s.empty)}>Loading the picture…</div>
+        <div {...stylex.props(s.empty)}>{msg.side_cam_loading()}</div>
       ) : (
-        <button type="button" onClick={() => setBig(true)} title="Open the picture big" {...stylex.props(s.open)}>
+        <button type="button" onClick={() => setBig(true)} title={msg.side_cam_open_title()} {...stylex.props(s.open)}>
           <img src={src} alt={alt} {...stylex.props(s.img)} />
-          <span {...stylex.props(s.grow)}>Open big</span>
+          <span {...stylex.props(s.grow)}>{msg.side_cam_open()}</span>
         </button>
       )}
       {state === "ok" && !playing ? (
-        <button type="button" onClick={() => setPlaying(true)} aria-label={`Play the camera at ${label} live`} {...stylex.props(s.play)}>
-          <span aria-hidden="true">▶</span> Play live
+        <button type="button" onClick={() => setPlaying(true)} aria-label={msg.side_cam_play_label({ label })} {...stylex.props(s.play)}>
+          <span aria-hidden="true">▶</span> {msg.side_cam_play()}
         </button>
       ) : null}
       </div>
@@ -166,34 +168,34 @@ export function BigView({ shots, start, onClose }: { shots: readonly Shot[]; sta
   }, [shots.length]);
   const many = shots.length > 1;
   return (
-    <dialog ref={ref} aria-label={`Traffic camera at ${shot.label}`} onClose={onClose}
+    <dialog ref={ref} aria-label={msg.side_cam_dialog({ label: shot.label })} onClose={onClose}
       onClick={(e) => { if (e.target === e.currentTarget) ref.current?.close(); }} {...stylex.props(s.dialog)}>
       <div {...stylex.props(s.bigHead)}>
         <span {...stylex.props(s.bigTitle)}>{shot.label}{shot.away ? <span {...stylex.props(s.away)}> · {shot.away}</span> : null}</span>
-        {many ? <span {...stylex.props(s.away)}>{i + 1} of {shots.length}</span> : null}
-        <button type="button" autoFocus onClick={() => ref.current?.close()} {...stylex.props(s.btn)}>Close</button>
+        {many ? <span {...stylex.props(s.away)}>{msg.side_cam_i_of({ i: String(i + 1), n: String(shots.length) })}</span> : null}
+        <button type="button" autoFocus onClick={() => ref.current?.close()} {...stylex.props(s.btn)}>{msg.side_close()}</button>
       </div>
       {state === "off" ? (
-        <div {...stylex.props(s.empty, s.bigEmpty)}>No picture from this camera right now.</div>
+        <div {...stylex.props(s.empty, s.bigEmpty)}>{msg.side_cam_no_picture()}</div>
       ) : state === "loading" ? (
-        <div {...stylex.props(s.empty, s.bigEmpty)}>Loading the picture…</div>
+        <div {...stylex.props(s.empty, s.bigEmpty)}>{msg.side_cam_loading()}</div>
       ) : (
         // On a phone held upright the picture turns sideways to fill the screen (QA-151); turning
         // the phone turns it back.
         <div {...stylex.props(s.bigWrap)}>
-          <img src={src} alt={`NYC DOT traffic camera at ${shot.label}, ${playing ? "now" : "paused"}`} {...stylex.props(s.bigImg)} />
+          <img src={src} alt={(playing ? msg.side_cam_alt_now : msg.side_cam_alt_paused)({ label: shot.label })} {...stylex.props(s.bigImg)} />
         </div>
       )}
       <div {...stylex.props(s.bigFoot)}>
         <Caption at={state === "ok" ? at : undefined} playing={playing} onToggle={() => setPlaying(!playing)} />
         {many ? (
           <span {...stylex.props(s.steps)}>
-            <button type="button" onClick={() => setI((x) => (x - 1 + shots.length) % shots.length)} {...stylex.props(s.btn)}>← Previous camera</button>
-            <button type="button" onClick={() => setI((x) => (x + 1) % shots.length)} {...stylex.props(s.btn)}>Next camera →</button>
+            <button type="button" onClick={() => setI((x) => (x - 1 + shots.length) % shots.length)} {...stylex.props(s.btn)}>{msg.side_cam_prev()}</button>
+            <button type="button" onClick={() => setI((x) => (x + 1) % shots.length)} {...stylex.props(s.btn)}>{msg.side_cam_next()}</button>
           </span>
         ) : null}
       </div>
-      <p {...stylex.props(s.note)}>Live from NYC DOT, a new picture every 2 seconds. DOT publishes stills, not video, and doesn't record them.</p>
+      <p {...stylex.props(s.note)}>{msg.side_cam_big_note()}</p>
     </dialog>
   );
 }

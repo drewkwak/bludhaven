@@ -3,6 +3,9 @@
 // listed gets its catalog name, tidied by friendlyName. The catalog name stays in the index and on the
 // source line, and menus still match it when typed.
 
+import { TITLES_ES } from "./names.es";
+import { language } from "./language";
+
 /** id -> title, sentence case, for the datasets people reach most and those whose names say least. */
 export const TITLES: Record<string, string> = {
   hpd: "HPD violations",
@@ -137,5 +140,8 @@ export function friendlyName(raw: string): string {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : raw;
 }
 
-/** A dataset's human title: listed, else its catalog name tidied. */
-export const titleOf = (id: string, raw: string) => TITLES[id] ?? friendlyName(raw);
+const IN: Record<string, Record<string, string>> = { es: TITLES_ES };
+
+/** A dataset's human title in a language (the page's by default): listed, else its catalog name
+ * tidied. Datasets with no title in that language keep their publisher's English name. */
+export const titleOf = (id: string, raw: string, lang = language()) => IN[lang]?.[id] ?? TITLES[id] ?? friendlyName(raw);

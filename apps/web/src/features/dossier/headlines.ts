@@ -6,9 +6,12 @@
 // Scores are on one scale: what someone should act on now (open hazards, rats this season) above
 // what to know before signing (a flood zone, a tower going up next door, stabilized apartments lost)
 // above good news and curiosities. A tone says which way the fact cuts for someone living there.
-import { CLASS_C_MEANS, STABILIZED_MEANS, taxBreakIs } from "./plain";
+import { classCMeans, stabilizedMeans, taxBreakIs } from "./plain";
+import { m } from "../../paraglide/messages.js";
+import { upFirst } from "./i18n";
 import { count } from "@bludhaven/schema/format";
 import { laneSum, monthIndex, type Lot } from "@bludhaven/schema/building";
+import { getLocale, intlLocale, type Locale } from "../../lib/i18n";
 import { lastBedbug, openCounts, rodents, stabilized, youngPeak } from "./card";
 import { saleWatch } from "./afterSale";
 import { landlordName } from "../owners/words";
@@ -21,7 +24,7 @@ import { pickHeadlines, sunHeadline } from "./headlineSun";
 import { subwayCandidates } from "./headlineSubway";
 import type { SubwayFacts } from "../../lib/subway";
 import { betterNearby, type Better, type BetterVs, type NearbyRow } from "./betterNearby";
-import { coopClass, prettyAddress } from "./format";
+import { coopClass, monthLong, prettyAddress, sideWord } from "./format";
 import { partialSale } from "./card";
 import type { LotDeeds } from "./life";
 export { pickHeadlines, sunHeadline };
@@ -30,13 +33,25 @@ export { pickHeadlines, sunHeadline };
 // view doesn't pull those modules' chunks (G15). Same rules: FEMA tiers worst first (V 0, A 1, 0.2% 2,
 // outside 3); the mildest of DEP's four rainfall scenarios that floods the lot, null when unknown.
 const femaRank = (z: string | null) => (z == null ? 3 : z === "0.2%" ? 2 : z.startsWith("V") ? 0 : 1);
-const STORMS = ["a limited downpour today", "a moderate downpour today"];
+const STORMS = [m.bld_hl_storm_limited, m.bld_hl_storm_moderate];
 function stormRank(st: (number | null)[] | null): number | null {
   if (!st) return 4;
   for (let i = 0; i < st.length; i++) if (st[i] != null && st[i]! > 0) return i;
   return st.length && st[st.length - 1] != null ? 4 : null;
 }
 const HEAT_CAT = "hpdcomp:HEAT/HOT WATER";
+/**
+ * Marshal evictions per 100 homes in three years that few apartment buildings reach. In a citywide sample
+ * (6+ homes, Dec 2023 to Nov 2026) 4 in 5 buildings had none, 1 in 10 had 5 or more and 1 in 20 had 10 or more.
+ */
+const EVICT_MANY = 5;
+/** "An" before a number said with a vowel sound: an 8-story, an 11-story, an 18-story, an 80-story. */
+export const aOrAn = (n: number) => (/^(8|11|18)(\d{3})*$|^8/.test(String(Math.round(n))) ? "An" : "A");
+/**
+ * Heat complaints per 100 homes in one winter that read as "a lot". In a citywide sample of apartment
+ * buildings (6+ homes, winter 2025-26) the median was 0, a quarter had 10 or more, and about 1 in 6 had 20 or more.
+ */
+const HEAT_A_LOT = 20;
 /** The heat season (October to May) a month falls in, named by its starting year; null in summer. */
 const seasonOf = (m: number) => {
   const { year, month } = monthOf(m);
@@ -56,37 +71,70 @@ function seasonCount(packed: readonly number[], season: number, last: number) {
  * HPD; a co-op or condo has owners, not one landlord; a lot with no homes has no home to report on.
  */
 export type HousingKind = "none" | "public" | "coop" | "condo" | "rental";
-const USE: Record<string, string> = {
-  E: "a warehouse",
-  F: "a factory",
-  G: "a garage",
-  H: "a hotel",
-  I: "a hospital or health building",
-  J: "a theater",
-  K: "a store building",
-  L: "a loft building",
-  M: "a religious building",
-  N: "an institution",
-  O: "an office building",
-  P: "a place of assembly or culture",
-  Q: "a park or sports site",
-  T: "a transport site",
-  U: "a utility site",
-  V: "a vacant lot",
-  W: "a school or college",
-  Y: "a government building",
-  Z: "a special-use lot",
+const USE: Record<Locale, Record<string, string>> = {
+  en: {
+    E: "a warehouse",
+    F: "a factory",
+    G: "a garage",
+    H: "a hotel",
+    I: "a hospital or health building",
+    J: "a theater",
+    K: "a store building",
+    L: "a loft building",
+    M: "a religious building",
+    N: "an institution",
+    O: "an office building",
+    P: "a place of assembly or culture",
+    Q: "a park or sports site",
+    T: "a transport site",
+    U: "a utility site",
+    V: "a vacant lot",
+    W: "a school or college",
+    Y: "a government building",
+    Z: "a special-use lot",
+    "": "not an apartment building",
+  },
+  es: {
+    E: "un depósito",
+    F: "una fábrica",
+    G: "un garaje",
+    H: "un hotel",
+    I: "un hospital o edificio de salud",
+    J: "un teatro",
+    K: "un edificio de tiendas",
+    L: "un edificio de lofts",
+    M: "un edificio religioso",
+    N: "una institución",
+    O: "un edificio de oficinas",
+    P: "un lugar de reunión o de cultura",
+    Q: "un parque o lugar deportivo",
+    T: "un lugar de transporte",
+    U: "un lugar de servicios públicos",
+    V: "un terreno vacío",
+    W: "una escuela o universidad",
+    Y: "un edificio del gobierno",
+    Z: "un lote de uso especial",
+    "": "algo que no es un edificio de apartamentos",
+  },
 };
 export function housingKind(lot: Pick<Lot, "o" | "c" | "u">): HousingKind {
   if (/HOUSING AUTHORITY|^NYCHA\b/i.test(lot.o ?? "")) return "public";
   const c = (lot.c ?? "").toUpperCase();
-  if (!(lot.u ?? 0) || USE[c[0] ?? ""] || /^R[5-8BGHKPSTW]/.test(c)) return "none";
+  if (!(lot.u ?? 0) || (c[0] && USE.en[c[0]]) || /^R[5-8BGHKPSTW]/.test(c)) return "none";
   if (coopClass(c)) return "coop";
   if (/^R[0-49DM]/.test(c)) return "condo";
   return "rental";
 }
+/** HPD violations in two years that mark a NYCHA lot as privately managed. */
+const PACT_HPD = 3;
+/**
+ * A NYCHA-owned lot where HPD writes violations: HPD doesn't inspect NYCHA-run buildings, so this is
+ * one handed to a private manager (PACT/RAD), where HPD enforces the housing code (spot-check, Nov 30:
+ * about a quarter of NYCHA's lots).
+ */
+export const privatelyRun = (lot: Pick<Lot, "e">, end: number) => laneSum(lot.e.hpdviol, end - 23, end) >= PACT_HPD;
 /** Who answers for repairs, as the report's sentences say it. */
-const ownerWord = (k: HousingKind) => (k === "public" ? "NYCHA" : k === "coop" || k === "condo" ? "the owner" : "the landlord");
+const ownerWord = (k: HousingKind) => (k === "public" ? m.bld_hl_who_nycha() : k === "coop" || k === "condo" ? m.bld_hl_who_owner() : m.bld_hl_who_landlord());
 /** An open record this many years old is a record nobody closed, not news. */
 export const OLD_RECORD_YEARS = 10;
 /** A stabilized count from a tax bill older than this isn't the building today. */
@@ -97,9 +145,17 @@ const CONDO_SOLD_SHARE = 0.25;
 const NOMINAL_DEED = 1000;
 /** A whole-building sale this recent is a headline. */
 const WHOLE_SALE_YEARS = 10;
+/** A buyer is a "new owner" for this long after the sale. */
+const NEW_OWNER_YEARS = 3;
 /** "$870 million", "$4.1 million", "$650,000". */
 const usdWords = (v: number) =>
-  v >= 1e9 ? `$${+(v / 1e9).toFixed(2)} billion` : v >= 1e6 ? `$${+(v / 1e6).toFixed(v >= 1e8 ? 0 : 1)} million` : `$${count(Math.round(v))}`;
+  v >= 1e9
+    ? m.bld_hl_usd_billion({ n: num(+(v / 1e9).toFixed(2)) })
+    : v >= 1e6
+      ? m.bld_hl_usd_million({ n: num(+(v / 1e6).toFixed(v >= 1e8 ? 0 : 1)) })
+      : `$${count(Math.round(v))}`;
+/** A decimal as the page's language writes it. */
+const num = (v: number) => (getLocale() === "en" ? String(v) : v.toLocaleString(intlLocale()));
 
 export type Tone = "worse" | "typical" | "better";
 
@@ -178,29 +234,17 @@ export interface LotStatus {
   /** DOF's J-51 and 421-a exemptions: [program, code, label, first year, last year, units] and the last benefit year. */
   taxbreak?: { year?: number; programs?: [string, string, string, number | null, number | null, number | null][]; ends?: number | null };
   trees?: { trees?: number; good?: number; fair?: number; poor?: number; dead?: number; species?: string | null; widest?: number | null };
+  /** HPD's yearly registration: the latest end date on the lot. */
+  reg?: { end?: string | null };
 }
 
-const MON = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
-const when = (m: number, end: number) => {
-  const x = monthOf(m);
-  if (m === end) return "this month";
-  if (end - m === 1) return "last month";
-  return `in ${MON[x.month - 1]} ${x.year}`;
+const when = (mo: number, end: number) => {
+  if (mo === end) return m.bld_hl_this_month();
+  if (end - mo === 1) return m.bld_hl_last_month();
+  return m.bld_hl_in_month({ month: monthLong(mo) });
 };
-const plural = (n: number, one: string, many = `${one}s`) => `${count(n)} ${n === 1 ? one : many}`;
+/** Whole sentences, each its own message, in reading order: empty ones drop out. */
+const say = (...xs: (string | false | null | undefined)[]) => xs.filter(Boolean).join(" ");
 /** Walking minutes at 80 m a minute, straight-line distance stretched by a quarter for streets. */
 export const walkMin = (m: number) => Math.max(1, Math.round((m * 1.25) / 80));
 
@@ -218,15 +262,15 @@ function hazardTopic(
 }
 
 const TOPIC = {
-  "hot water": "no hot water",
-  heat: "no heat",
-  fire: "a fire safety hazard",
-  lead: "lead paint",
-  mold: "mold",
+  "hot water": m.bld_hl_topic_hot_water,
+  heat: m.bld_hl_topic_heat,
+  fire: m.bld_hl_topic_fire,
+  lead: m.bld_hl_topic_lead,
+  mold: m.bld_hl_topic_mold,
 } as const;
 
 /** "January 2026" from an ISO day. */
-const monthYear = (d: string) => `${MON[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`;
+const monthYear = (d: string) => monthLong(monthIndex(Number(d.slice(0, 4)), Number(d.slice(5, 7))));
 /** Whole years from an ISO day to the month with data. */
 const yearsTo = (d: string, end: number) => {
   const e = monthOf(end);
@@ -247,13 +291,24 @@ const SRC = {
   landmark: "gpmc-yuvp",
   taxbreak: "muvi-b6kx",
   trees: "uvpi-gqnh",
+  reg: "tesw-yqqr",
 } as const;
 const src = (k: keyof typeof SRC) => `https://data.cityofnewyork.us/d/${SRC[k]}`;
+/**
+ * Years a registration may be past its end before it is news: every registration ends on September 1
+ * and many are renewed weeks late, so only one still lapsed half a year on is said (spot-check, Nov 30).
+ */
+const REG_GRACE_YEARS = 0.5;
 /** Years after leaving HPD's worst-buildings program that it still makes a headline. */
 const AEP_RECENT_YEARS = 5;
 /** Open class C violations per 100 homes at which they lead the report, and the building size below which any do. */
 const HAZARD_DENSE = 2;
 const HAZARD_SMALL = 50;
+/** "Art Deco, built 1930–1931." (English keeps its lowercase "built" when there is no style.) */
+function styleBuilt(style: string | null | undefined, built: string | null | undefined) {
+  const s = `${[style, built ? m.bld_hl_lm_built({ years: built.replace(/\s*-\s*/, "–") }) : null].filter(Boolean).join(", ")}.`;
+  return getLocale() === "en" ? s : upFirst(s);
+}
 /** A city program still running: no discharge date and no closed wording. */
 const running = (p: { status?: string | null; end?: string | null } | undefined) =>
   !!p && !p.end && !/discharg|closed|rescind|complete|inactive|removed/i.test(p.status ?? "");
@@ -267,16 +322,16 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
   const tb = st.taxbreak;
   if (tb?.ends && homes >= 6 && tb.ends >= now - 1 && kind !== "public") {
     const prog = tb.programs?.find((p) => p[4] === tb.ends)?.[0] ?? tb.programs?.[0]?.[0] ?? "tax";
-    const name = prog === "tax" ? "tax break" : `${prog} tax break`;
+    const name = prog === "tax" ? m.bld_hl_tb_generic() : m.bld_hl_tb_named({ prog });
     if (tb.ends <= now + 2)
       out.push({
         key: "taxbreak-end",
         tone: "worse",
         tag: "rent",
-        title: tb.ends < now ? `The building's ${name} ran out in ${tb.ends}.` : `The building's ${name} runs out in ${tb.ends}.`,
-        body: `${taxBreakIs(prog)}Rentals stay stabilized until it ends, then may not. Check your lease rider.`,
+        title: (tb.ends < now ? m.bld_hl_tb_ran_out : m.bld_hl_tb_runs_out)({ name, year: tb.ends }),
+        body: say(taxBreakIs(prog), m.bld_hl_tb_end_body()),
         href: src("taxbreak"),
-        go: "See the tax break records",
+        go: m.bld_hl_go_taxbreak(),
         score: 79,
       });
     else
@@ -284,15 +339,26 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
         key: "taxbreak",
         tone: "better",
         tag: "rent",
-        title: owned
-          ? `A ${name} runs here until ${tb.ends}; rentals it covers must stay rent-stabilized while it does.`
-          : `A ${name} runs here until ${tb.ends}, and the rentals must stay rent-stabilized while it does.`,
-        body: `${taxBreakIs(prog)}In exchange, rents are stabilized. Your lease should have a rider.`,
+        title: (owned ? m.bld_hl_tb_runs_owned : m.bld_hl_tb_runs)({ name, year: tb.ends }),
+        body: say(taxBreakIs(prog), m.bld_hl_tb_run_body()),
         href: src("taxbreak"),
-        go: "See the tax break records",
+        go: m.bld_hl_go_taxbreak(),
         score: 58,
       });
   }
+  // A rental whose landlord let its HPD registration lapse: it can't evict for unpaid rent until it registers.
+  const regEnd = st.reg?.end;
+  if (regEnd && homes >= 3 && kind === "rental" && yearsTo(regEnd, end) >= REG_GRACE_YEARS)
+    out.push({
+      key: "reg",
+      tone: "worse",
+      tag: "landlord",
+      title: m.bld_hl_reg_title({ month: monthYear(regEnd) }),
+      body: m.bld_hl_reg_body(),
+      href: src("reg"),
+      go: m.bld_hl_go_reg(),
+      score: 62,
+    });
   // Street trees (the 2015 census) are no headline: on 6 of 10 phone reports they filled a slot with
   // something nobody needed (home report audit, Nov 30). They stay in the lot's facts.
   const v = st.vacate;
@@ -302,7 +368,8 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
   const open = listed.filter((o) => yearsTo(o[0]!, end) <= OLD_RECORD_YEARS);
   if (v?.open && open.length) {
     const [day, type, reason] = open[0]!;
-    const why = reason ? ` after ${reason.toLowerCase()}` : "";
+    const why = reason ? { reason: reason.toLowerCase() } : null;
+    const vac = { month: monthYear(day!), reason: why?.reason ?? "" };
     const nOpen = open.length === listed.length ? v.open : open.length;
     const units = open.length === listed.length ? (v.open_units ?? 0) : open.reduce((a, o) => a + (o[3] ?? 0), 0);
     // In a big complex a few vacated apartments are someone else's problem; in a small building it's the building.
@@ -312,13 +379,16 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
       tone: "worse",
       tag: few ? "vacate orders" : "right now",
       title: few
-        ? `${units === 1 ? "An apartment here is" : `${count(units)} apartments here are`} under an order to vacate, the latest${why} in ${monthYear(day!)}.`
-        : nOpen === 1
-          ? `An order to vacate${why} is still in force here, from ${monthYear(day!)}.`
-          : `${count(nOpen)} orders to vacate are in force here, the latest${why} in ${monthYear(day!)}.`,
-      body: `The city ordered ${units ? plural(units, "home") : `${(type ?? "part").toLowerCase()} of the building`} emptied as unsafe to live in, and shows no date the ${nOpen === 1 ? "order was" : "orders were"} lifted. ${count(v.total ?? v.open)} on record in all.`,
+        ? (why ? m.bld_hl_vac_few_why : m.bld_hl_vac_few)({ count: units, n: count(units), ...vac })
+        : (why ? m.bld_hl_vac_open_why : m.bld_hl_vac_open)({ count: nOpen, n: count(nOpen), ...vac }),
+      body: say(
+        units
+          ? (nOpen === 1 ? m.bld_hl_vac_units_one : m.bld_hl_vac_units_many)({ count: units, n: count(units) })
+          : (nOpen === 1 ? m.bld_hl_vac_part_one : m.bld_hl_vac_part_many)({ type: (type ?? "part").toLowerCase() }),
+        m.bld_hl_vac_total({ n: count(v.total ?? v.open) }),
+      ),
       href: src("vacate"),
-      go: "See the city's vacate orders",
+      go: m.bld_hl_go_vacate(),
       score: few ? 66 : 90 + Math.min(nOpen, 5),
     });
   }
@@ -329,10 +399,10 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
       key: "aep",
       tone: "worse",
       tag: "worst buildings",
-      title: `The city had this building in its program for the worst-kept buildings until ${monthYear(aepEnd)}.`,
-      body: `The city's housing agency (HPD) listed it for serious violations in ${monthYear(st.aep.start)}, then released it. Check repairs held.`,
+      title: m.bld_hl_aep_until({ month: monthYear(aepEnd) }),
+      body: m.bld_hl_aep_until_body({ month: monthYear(st.aep.start) }),
       href: src("aep"),
-      go: "See the program list",
+      go: m.bld_hl_go_program(),
       score: 70,
     });
   }
@@ -341,10 +411,10 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
       key: "aep",
       tone: "worse",
       tag: "worst buildings",
-      title: `The city put this building in its program for the worst-kept buildings in ${monthYear(st.aep!.start)}.`,
-      body: "The city's housing agency (HPD) picks the worst buildings; it can make repairs and bill the owner.",
+      title: m.bld_hl_aep_in({ month: monthYear(st.aep!.start) }),
+      body: m.bld_hl_aep_in_body(),
       href: src("aep"),
-      go: "See the program list",
+      go: m.bld_hl_go_program(),
       score: 91,
     });
   }
@@ -356,10 +426,10 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
       tag: "facade",
       // The set keeps the lot's latest filing, which in a complex may be another of its buildings, and
       // an unsafe facade is often unsafe the cycle before too (Patterson since 2019).
-      title: `A facade here was filed as unsafe${st.facade!.filed ? ` in ${monthYear(st.facade!.filed)}` : ""}.`,
-      body: `An engineer's inspection found a condition that could hurt someone on the street. ${/unsafe/i.test(st.facade!.prior ?? "") ? "Unsafe at the last inspection too. " : ""}The owner must shed and fix it.`,
+      title: st.facade!.filed ? m.bld_hl_facade_title_when({ month: monthYear(st.facade!.filed) }) : m.bld_hl_facade_title(),
+      body: say(m.bld_hl_facade_found(), /unsafe/i.test(st.facade!.prior ?? "") && m.bld_hl_facade_prior(), m.bld_hl_facade_must()),
       href: src("facade"),
-      go: "See the facade filings",
+      go: m.bld_hl_go_facade(),
       score: 86,
     });
   }
@@ -369,13 +439,10 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
       key: "lead",
       tone: "worse",
       tag: "water",
-      title:
-        ld === "lead"
-          ? "The water pipe from the street into this building is lead."
-          : "The water pipe into this building is galvanized steel, which can carry lead.",
-      body: "From the city's map of service lines. Run the tap cold for a minute before drinking, and ask 311 for a free lead test kit.",
+      title: ld === "lead" ? m.bld_hl_lead_lead() : m.bld_hl_lead_galv(),
+      body: m.bld_hl_lead_body(),
       href: src("lead"),
-      go: "See the service line map",
+      go: m.bld_hl_go_lead(),
       score: ld === "lead" ? 80 : 62,
     });
   }
@@ -384,10 +451,10 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
       key: "heat-sensor",
       tone: "worse",
       tag: "winter heat",
-      title: `The owner had to put heat sensors in apartments here in ${monthYear(st.heat!.start)}.`,
-      body: "The city's housing agency (HPD) orders sensors after repeated no-heat complaints, and they're still required.",
+      title: m.bld_hl_sensor_title({ month: monthYear(st.heat!.start) }),
+      body: m.bld_hl_sensor_body(),
       href: src("heat"),
-      go: "See the program list",
+      go: m.bld_hl_go_program(),
       score: 78,
     });
   }
@@ -396,10 +463,10 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
       key: "ucp",
       tone: "worse",
       tag: "leaks and mold",
-      title: `The city ordered the owner to fix the cause of leaks or mold here in ${monthYear(st.ucp!.issued)}.`,
-      body: "The city's housing agency (HPD) ordered a root-cause repair after patches failed. Still open.",
+      title: m.bld_hl_ucp_title({ month: monthYear(st.ucp!.issued) }),
+      body: m.bld_hl_ucp_body(),
       href: src("ucp"),
-      go: "See the program list",
+      go: m.bld_hl_go_program(),
       score: 76,
     });
   }
@@ -409,13 +476,13 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
       key: "watch",
       tone: "typical",
       tag: "new owner",
-      title: `The city put this building on its Speculation Watch List after a sale in ${monthYear(w.deed!)}.`,
+      title: m.bld_hl_watch_title({ month: monthYear(w.deed!) }),
       body:
         w.cap_rate != null && w.boro_cap_rate != null
-          ? `The price implied a ${w.cap_rate}% return against ${w.boro_cap_rate}% for the borough: a buyer paying that much expects rents to rise.`
-          : "The price suggested the buyer expects rents to rise. The list flags buildings where tenants may be pushed out.",
+          ? m.bld_hl_watch_cap({ cap: num(w.cap_rate), boro: num(w.boro_cap_rate) })
+          : m.bld_hl_watch_body(),
       href: src("watch"),
-      go: "See the watch list",
+      go: m.bld_hl_go_watch(),
       score: 72,
     });
   }
@@ -424,10 +491,10 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
       key: "conh",
       tone: "typical",
       tag: "landlord",
-      title: "Before major work here, the owner has to prove it didn't harass tenants.",
-      body: `The city's housing agency (HPD) listed it in ${monthYear(st.conh.added)} : before demolishing or rebuilding, the owner must prove it didn't push tenants out.`,
+      title: m.bld_hl_conh_title(),
+      body: m.bld_hl_conh_body({ month: monthYear(st.conh.added) }),
       href: src("conh"),
-      go: "See the program list",
+      go: m.bld_hl_go_program(),
       score: 58,
     });
   }
@@ -439,11 +506,11 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
       tag: "winter heat",
       title:
         (b.boilers ?? 1) > 1
-          ? `${count(b.defects!)} of ${count(b.boilers!)} boilers had defects at their last inspection.`
-          : "The boiler had defects at its last inspection.",
-      body: `Boilers are inspected every year${b.latest ? `; the newest report is from ${monthYear(b.latest)}` : ""}.`,
+          ? m.bld_hl_boiler_some({ count: b.defects!, n: count(b.defects!), of: count(b.boilers!) })
+          : m.bld_hl_boiler_one(),
+      body: b.latest ? m.bld_hl_boiler_body_when({ month: monthYear(b.latest) }) : m.bld_hl_boiler_body(),
       href: src("boiler"),
-      go: "See the boiler inspections",
+      go: m.bld_hl_go_boiler(),
       score: 54,
     });
   }
@@ -454,10 +521,10 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
       key: "shed",
       tone: "typical",
       tag: "sidewalk shed",
-      title: `A sidewalk shed has been up here since ${monthYear(since)}.`,
-      body: `${y >= 2 ? `About ${y} years. ` : ""}Sheds often stay because renting one costs less than the repair.`,
+      title: m.bld_hl_shed_title({ month: monthYear(since) }),
+      body: say(y >= 2 && m.bld_hl_shed_years({ n: y }), m.bld_hl_shed_body()),
       href: src("shed"),
-      go: "See the shed permits",
+      go: m.bld_hl_go_shed(),
       score: 44 + Math.min(y, 8),
     });
   }
@@ -467,10 +534,13 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
       key: "landmark",
       tone: "typical",
       tag: "history",
-      title: `This is an official city landmark: ${lm.landmark}.`,
-      body: `${[lm.style, lm.built ? `built ${lm.built.replace(/\s*-\s*/, "–")}` : null].filter(Boolean).join(", ")}${lm.style || lm.built ? ". " : ""}Exterior changes need Landmarks approval.`,
+      title: m.bld_hl_lm_title({ name: lm.landmark }),
+      body: say(
+        lm.style || lm.built ? styleBuilt(lm.style, lm.built) : null,
+        m.bld_hl_lm_body(),
+      ),
       href: src("landmark"),
-      go: "See the landmark record",
+      go: m.bld_hl_go_landmark(),
       score: 46,
     });
   } else if (lm?.district && !/individual landmark/i.test(lm.district)) {
@@ -478,10 +548,13 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
       key: "landmark",
       tone: "typical",
       tag: "history",
-      title: `This building is in the ${lm.district.replace(/\s+historic district$/i, "")} Historic District.`,
-      body: `${lm.style ? `${lm.style}${lm.built ? `, built ${lm.built.replace(/\s*-\s*/, "–")}` : ""}. ` : ""}Exterior changes need Landmarks approval.`,
+      title: m.bld_hl_lm_district({ name: lm.district.replace(/\s+historic district$/i, "") }),
+      body: say(
+        lm.style ? styleBuilt(lm.style, lm.built) : null,
+        m.bld_hl_lm_body(),
+      ),
       href: src("landmark"),
-      go: "See the landmark record",
+      go: m.bld_hl_go_landmark(),
       score: 42,
     });
   }
@@ -509,28 +582,40 @@ export function candidates(f: HomeFacts): Headline[] {
 
   // What kind of place this is, when it changes how to read everything below.
   if (kind === "none") {
-    const use = USE[(lot.c ?? "").toUpperCase()[0] ?? ""] ?? "not an apartment building";
+    const words = USE[getLocale()];
+    const use = words[(lot.c ?? "").toUpperCase()[0] ?? ""] ?? words[""]!;
     out.push({
       key: "kind",
       tone: "typical",
       tag: "this lot",
       title: homes
-        ? `This lot is mainly ${use.replace(/^not /, "")}, with ${plural(homes, "home")}.`
-        : `No one lives here: the city lists this lot as ${use}.`,
-      body: "So the facts below are about this lot and the streets around it. To check an apartment, search its own address.",
+        ? m.bld_hl_kind_mainly({ count: homes, n: count(homes), use: use.replace(/^not /, "") })
+        : m.bld_hl_kind_nobody({ use }),
+      body: m.bld_hl_kind_body(),
       href: b("#facts"),
-      go: "See the tax lot facts",
+      go: m.bld_hl_go_facts(),
       score: 99,
+    });
+  } else if (kind === "public" && privatelyRun(lot, end)) {
+    out.push({
+      key: "kind",
+      tone: "typical",
+      tag: "public housing",
+      title: m.bld_hl_pact_title(),
+      body: m.bld_hl_pact_body(),
+      href: "https://www.nyc.gov/site/nycha/about/pact.page",
+      go: m.bld_hl_go_pact(),
+      score: 95,
     });
   } else if (kind === "public") {
     out.push({
       key: "kind",
       tone: "typical",
       tag: "public housing",
-      title: "This is public housing, run by the city's Housing Authority (NYCHA).",
-      body: "Rent is about 30% of income; apply through NYCHA. Repairs go to NYCHA (718-707-7771), so city records here are partial.",
+      title: m.bld_hl_nycha_title(),
+      body: m.bld_hl_nycha_body(),
       href: "https://www.nyc.gov/site/nycha/residents/mynycha.page",
-      go: "See NYCHA's repair line",
+      go: m.bld_hl_go_nycha(),
       score: 95,
     });
   } else if (kind === "coop" && homes >= 6) {
@@ -538,10 +623,10 @@ export function candidates(f: HomeFacts): Headline[] {
       key: "kind",
       tone: "typical",
       tag: "ownership",
-      title: "This is a co-op: residents own shares, not apartments.",
-      body: "Renting here means subletting from a shareholder, and the co-op board has to approve it, often for only a year or two at a time.",
+      title: m.bld_hl_coop_title(),
+      body: m.bld_hl_coop_body(),
       href: b("#facts"),
-      go: "See the tax lot facts",
+      go: m.bld_hl_go_facts(),
       score: 52,
     });
   } else if (kind === "condo" && homes >= 6 && !(homes >= 20 && f.deeds?.units?.sold != null && f.deeds.units.sold < homes * CONDO_SOLD_SHARE)) {
@@ -551,10 +636,10 @@ export function candidates(f: HomeFacts): Headline[] {
       key: "kind",
       tone: "typical",
       tag: "ownership",
-      title: "The apartments here are condos, each owned on its own.",
-      body: "Renting one means a lease with that apartment's owner. The condo board sets house rules, but not your rent.",
+      title: m.bld_hl_condo_title(),
+      body: m.bld_hl_condo_body(),
       href: b("#facts"),
-      go: "See the tax lot facts",
+      go: m.bld_hl_go_facts(),
       score: 50,
     });
   }
@@ -580,21 +665,22 @@ export function candidates(f: HomeFacts): Headline[] {
     // there is elsewhere; one in a small building, or many for the size, leads.
     const per100 = homes ? (c * 100) / homes : HAZARD_DENSE;
     const dense = homes < HAZARD_SMALL || per100 >= HAZARD_DENSE;
+    const across = few || complex;
     const what = topic
-      ? c === 1
-        ? `An immediately hazardous violation is open here: ${TOPIC[topic]}`
-        : `${count(c)} immediately hazardous violations are open here, including ${TOPIC[topic]}`
-      : `${plural(c, "immediately hazardous violation")} ${c === 1 ? "is" : "are"} still open here`;
+      ? (across ? m.bld_hl_hz_topic_across : m.bld_hl_hz_topic)({ count: c, n: count(c), topic: TOPIC[topic](), homes: count(homes) })
+      : (across ? m.bld_hl_hz_plain_across : m.bld_hl_hz_plain)({ count: c, n: count(c), homes: count(homes) });
+    const openAll = m.bld_hl_open_in_all({ count: f.open!.all, n: count(f.open!.all) });
+    const goOpen = m.bld_hl_go_open({ count: f.open!.all, n: count(f.open!.all) });
     const lo = Math.min(...years), hi = Math.max(...years);
     if (stale)
       out.push({
         key: "hazard",
         tone: "typical",
         tag: "old records",
-        title: `${c === 1 ? "An immediately hazardous violation" : `${count(c)} immediately hazardous violations`} from ${lo === hi ? lo : `${lo} to ${hi}`} ${c === 1 ? "is" : "are"} still open on paper.`,
-        body: `The city's housing agency (HPD) never closed ${c === 1 ? "it" : "them"}. Often fixed but never reinspected; ask ${who}. ${count(f.open!.all)} open in all.`,
+        title: m.bld_hl_hz_stale({ count: c, n: count(c), range: lo === hi ? String(lo) : m.bld_hl_years_range({ a: lo, b: hi }) }),
+        body: say(m.bld_hl_hz_never_closed({ count: c }), m.bld_hl_hz_ask({ who }), openAll),
         href: b("#card"),
-        go: `See the ${count(f.open!.all)} open violations`,
+        go: goOpen,
         score: 48,
       });
     else
@@ -602,10 +688,18 @@ export function candidates(f: HomeFacts): Headline[] {
         key: "hazard",
         tone: "worse",
         tag: "right now",
-        title: few || complex ? `${what}, across ${count(homes)} homes.` : `${what}.`,
-        body: `Open: ${who} hasn't fixed ${c === 1 ? "it" : "them"} yet${recent ? `; ${count(recent)} in the last two months` : ""}. ${few ? `That's about 1 for every ${count(Math.round(homes / c))} homes. ` : complex ? `Counted across every building on this lot, about 1 for every ${count(Math.max(1, Math.round(homes / c)))} homes. ` : `${CLASS_C_MEANS} `}${count(f.open!.all)} open in all.`,
+        title: what,
+        body: say(
+          recent ? m.bld_hl_hz_unfixed_recent({ count: c, who, recent: count(recent) }) : m.bld_hl_hz_unfixed({ count: c, who }),
+          few
+            ? m.bld_hl_hz_few({ n: count(Math.round(homes / c)) })
+            : complex
+              ? m.bld_hl_hz_complex({ n: count(Math.max(1, Math.round(homes / c))) })
+              : classCMeans(),
+          openAll,
+        ),
         href: b("#card"),
-        go: `See the ${count(f.open!.all)} open violations`,
+        go: goOpen,
         score: few ? 70 + Math.min(c, 10) : dense ? 92 + Math.min(c, 10) + (topic ? 4 : 0) : 78 + (topic ? 4 : 0),
       });
   }
@@ -623,11 +717,40 @@ export function candidates(f: HomeFacts): Headline[] {
         key: "heat",
         tone: "worse",
         tag: "winter heat",
-        title: `Tenants made ${plural(n, "heat or hot-water complaint")} last winter.`,
-        body: `${per100 >= 20 ? "That's a lot for a building this size" : "About one for every " + Math.max(2, Math.round(100 / per100)) + " homes"}${nowN ? `, and ${count(nowN)} so far this winter` : ""}. Required: 68°F by day, Oct–May.`,
+        title: m.bld_hl_heat_title({ count: n, n: count(n) }),
+        body: say(
+          per100 >= HEAT_A_LOT
+            ? nowN
+              ? m.bld_hl_heat_lot_now({ count: nowN, now: count(nowN) })
+              : m.bld_hl_heat_lot()
+            : (nowN ? m.bld_hl_heat_one_in_now : m.bld_hl_heat_one_in)({ count: nowN, x: String(Math.max(2, Math.round(100 / per100))), now: count(nowN) }),
+          m.bld_hl_heat_rule(),
+        ),
         href: b("#lane-hpdcomp"),
-        go: "See the complaints by month",
-        score: 70 + Math.min(per100, 40) / 2,
+        go: m.bld_hl_go_heat(),
+        // Below HEAT_A_LOT it is true but not news, so it ranks under the building's other facts.
+        score: per100 >= HEAT_A_LOT ? 70 + Math.min(per100, 40) / 2 : 52 + per100,
+      });
+    }
+  }
+
+  // Evictions: city marshals' executed residential evictions here in the last three years, per home.
+  const ev = lot.e.evict;
+  if (ev?.length && homes >= 3 && kind !== "none") {
+    const n = laneSum(ev, end - 35, end);
+    const per100 = (n * 100) / homes;
+    let last = -Infinity;
+    for (let i = 0; i < ev.length; i += 2) if (ev[i + 1]! > 0 && ev[i]! <= end) last = Math.max(last, ev[i]!);
+    if (n >= 2 && per100 >= EVICT_MANY) {
+      out.push({
+        key: "evict",
+        tone: "worse",
+        tag: "evictions",
+        title: m.bld_hl_evict_title({ count: n, n: count(n), when: when(last, end) }),
+        body: say(per100 >= EVICT_MANY * 2 ? m.bld_hl_evict_19() : m.bld_hl_evict_9(), m.bld_hl_evict_lawyer()),
+        href: b("#lane-evict"),
+        go: m.bld_hl_go_evict(),
+        score: per100 >= EVICT_MANY * 2 ? 82 : 72,
       });
     }
   }
@@ -641,12 +764,10 @@ export function candidates(f: HomeFacts): Headline[] {
       key: "rats",
       tone: "worse",
       tag: "pests",
-      title: `Rats were found on ${count(f.rat.rats)} of the last ${plural(f.rat.n, "inspection")}, most recently ${when(f.rat.lastRats, end)}.`,
-      body: f.bed?.units
-        ? `And ${plural(f.bed.units, "apartment")} reported bedbugs in the owner's last yearly filing.`
-        : "From the Health Department's inspections of this lot over three years.",
+      title: m.bld_hl_rats_title({ count: f.rat.n, n: count(f.rat.n), rats: count(f.rat.rats), when: when(f.rat.lastRats, end) }),
+      body: f.bed?.units ? m.bld_hl_rats_bed({ count: f.bed.units, n: count(f.bed.units) }) : m.bld_hl_rats_body(),
       href: b("#lane-rodent"),
-      go: "See the inspections",
+      go: m.bld_hl_go_rats(),
       score: ago <= 6 ? 84 : ago <= 18 ? 64 : 48,
     });
   } else if (f.bed && f.bed.units > 0 && homes) {
@@ -655,10 +776,10 @@ export function candidates(f: HomeFacts): Headline[] {
       key: "bedbugs",
       tone: "worse",
       tag: "pests",
-      title: `${plural(f.bed.units, "apartment")} reported bedbugs in the owner's last yearly filing.`,
-      body: `Owners must report bedbugs to the city every year; this filing was ${when(f.bed.m, end)}.`,
+      title: m.bld_hl_bed_title({ count: f.bed.units, n: count(f.bed.units) }),
+      body: m.bld_hl_bed_body({ when: when(f.bed.m, end) }),
       href: b("#lane-bedbug"),
-      go: "See the filings",
+      go: m.bld_hl_go_bed(),
       score: 50 + Math.min(share * 200, 20),
     });
   }
@@ -677,10 +798,10 @@ export function candidates(f: HomeFacts): Headline[] {
         key: "stab-lost",
         tone: "typical",
         tag: "rent",
-        title: `${plural(Math.min(last.units, homes || last.units), "apartment")} here ${last.units === 1 ? "is" : "are"} rent-stabilized on the ${last.year} tax bill, down from ${count(peak.units)} on its first bills in ${peak.year}.`,
-        body: `${STABILIZED_MEANS} New buildings' first bills can miscount; get your free rent history.`,
+        title: m.bld_hl_stab_young({ count: Math.min(last.units, homes || last.units), n: count(Math.min(last.units, homes || last.units)), year: last.year, peak: count(peak.units), first: peak.year }),
+        body: say(stabilizedMeans(), m.bld_hl_stab_young_body()),
         href: b("#stabilized"),
-        go: "See it year by year",
+        go: m.bld_hl_go_stab_years(),
         score: 62,
       });
     } else if (lost >= 5 && last.units <= peak.units * 0.8) {
@@ -690,11 +811,11 @@ export function candidates(f: HomeFacts): Headline[] {
         tag: "rent",
         title:
           last.units === 0
-            ? `This building had ${plural(peak.units, "rent-stabilized apartment")} in ${peak.year}. The latest tax bill lists none.`
-            : `This building has lost ${plural(lost, "rent-stabilized apartment")} since ${peak.year}.`,
-        body: `${count(peak.units)} on the ${peak.year} tax bill, ${count(last.units)} on the ${last.year} bill. Yours may still be stabilized; get your free rent history.`,
+            ? m.bld_hl_stab_none_now({ count: peak.units, n: count(peak.units), year: peak.year })
+            : m.bld_hl_stab_lost({ count: lost, n: count(lost), year: peak.year }),
+        body: m.bld_hl_stab_lost_body({ peak: count(peak.units), first: peak.year, last: count(last.units), year: last.year }),
         href: b("#stabilized"),
-        go: "See it year by year",
+        go: m.bld_hl_go_stab_years(),
         score: 80 + Math.min(lost / Math.max(peak.units, 1), 1) * 10,
       });
     } else if (last.units > 0 && homes >= 6) {
@@ -705,15 +826,15 @@ export function candidates(f: HomeFacts): Headline[] {
         tag: "rent",
         title:
           shown >= homes
-            ? "Every apartment here is rent-stabilized."
+            ? m.bld_hl_stab_all()
             : most
-              ? "Nearly every apartment here is rent-stabilized."
+              ? m.bld_hl_stab_nearly()
               : shown >= homes / 2
-                ? "Most apartments here are rent-stabilized."
-                : `${plural(shown, "apartment")} here ${shown === 1 ? "is" : "are"} rent-stabilized.`,
-        body: `${count(shown)} of ${count(homes)} homes on the ${last.year} tax bill. ${STABILIZED_MEANS}`,
+                ? m.bld_hl_stab_most()
+                : m.bld_hl_stab_some({ count: shown, n: count(shown) }),
+        body: say(m.bld_hl_stab_of({ n: count(shown), homes: count(homes), year: last.year }), stabilizedMeans()),
         href: b("#stabilized"),
-        go: "How to check yours",
+        go: m.bld_hl_go_stab_check(),
         score: 56 + (shown / homes) * 10,
       });
     }
@@ -725,31 +846,39 @@ export function candidates(f: HomeFacts): Headline[] {
       key: "sale",
       tone: "typical",
       tag: "new owner",
-      title: `The building sold ${f.sale.ago <= 1 ? "last month" : `${f.sale.ago} months ago`}.`,
-      body: `About ${Math.round(f.sale.odds * 10)} in 10 similar stabilized buildings lost stabilized units within two years of a sale${f.sale.construction ? `; ${plural(f.sale.construction, "construction complaint")} came in since this one sold` : ""}.`,
+      title: f.sale.ago <= 1 ? m.bld_hl_sale_last_month() : m.bld_hl_sale_months({ n: f.sale.ago }),
+      body: f.sale.construction
+        ? m.bld_hl_sale_odds_built({ count: f.sale.construction, n: count(f.sale.construction), x: Math.round(f.sale.odds * 10) })
+        : m.bld_hl_sale_odds({ x: Math.round(f.sale.odds * 10) }),
       href: b("#sold"),
-      go: "What to watch for",
+      go: m.bld_hl_go_sale(),
       score: 74,
     });
   }
 
   // The whole building sold in the last ten years (Starrett City in 2018, with 14 other lots): a new owner
   // a renter may not know about. Not for a co-op or condo, where deeds are apartments.
+  // Only where renters live (three homes or more): a one-family house's sale is its owner's own.
   const whole =
-    f.sale || kind === "public" || kind === "coop" || kind === "condo"
+    f.sale || kind === "public" || kind === "coop" || kind === "condo" || homes < 3
       ? undefined
       : f.deeds?.sales?.find(([d, usd, , pct]) => (pct == null || pct >= 100) && usd > NOMINAL_DEED && !partialSale(usd, homes) && yearsTo(d, end) <= WHOLE_SALE_YEARS);
   if (whole) {
     const [d, usd, lots] = whole;
     const recent = yearsTo(d, end) <= WHOLE_SALE_YEARS / 2;
+    // Past about three years the buyer is no longer new: the sale says who owns it, not what may change.
+    const fresh = yearsTo(d, end) <= NEW_OWNER_YEARS;
     out.push({
       key: "sold",
       tone: "typical",
-      tag: "new owner",
-      title: `This building sold in ${monthYear(d)} for ${usdWords(usd)}${lots > 1 ? `, together with ${count(lots - 1)} other ${lots === 2 ? "property" : "properties"}` : ""}.`,
-      body: "A new owner can bring new plans for rents and repairs. The deed and any loans since are in the building's timeline.",
+      tag: fresh ? "new owner" : "owner",
+      title:
+        lots > 1
+          ? m.bld_hl_sold_for_with({ count: lots - 1, n: count(lots - 1), month: monthYear(d), usd: usdWords(usd) })
+          : m.bld_hl_sold_for({ month: monthYear(d), usd: usdWords(usd) }),
+      body: say(fresh && m.bld_hl_sold_new(), m.bld_hl_sold_timeline()),
       href: b("#life"),
-      go: "See the deeds and loans",
+      go: m.bld_hl_go_deeds(),
       score: recent ? 66 : 58,
     });
   }
@@ -759,20 +888,27 @@ export function candidates(f: HomeFacts): Headline[] {
     const p = f.planned;
     const lower = lot.f != null && p.stories <= lot.f;
     // "lower than this building's 6" for a 6-story plan read wrong (spot-check, Nov 30).
-    const than = lot.f != null && p.stories === lot.f ? `the same height as this building` : `lower than this building's ${count(lot.f ?? 0)}`;
+    const sameHeight = lot.f != null && p.stories === lot.f;
     out.push({
       key: "planned",
       tone: "typical",
       tag: "next door",
-      title: `A ${count(p.stories)}-story building is ${p.status === "permitted" ? "permitted" : "approved"} ${count(p.distM)} m to the ${p.side}.`,
+      title: (p.status === "permitted" ? m.bld_hl_plan_permitted : m.bld_hl_plan_approved)({
+        a: aOrAn(p.stories),
+        stories: count(p.stories),
+        dist: count(p.distM),
+        side: sideWord(p.side),
+      }),
       body:
         kind === "none"
-          ? "Expect construction nearby."
+          ? m.bld_hl_plan_nearby()
           : lower
-            ? `Expect construction nearby. At ${count(p.stories)} stories it's ${than}, so it's the noise more than the light.`
-            : "Expect construction nearby, and check what it would do to your light.",
+            ? sameHeight
+              ? m.bld_hl_plan_same({ stories: count(p.stories) })
+              : m.bld_hl_plan_lower({ stories: count(p.stories), floors: count(lot.f ?? 0) })
+            : m.bld_hl_plan_light(),
       href: b("#sunlight"),
-      go: "See what it would take",
+      go: m.bld_hl_go_planned(),
       // No taller than this building: construction noise, not lost light (Lefrak's 4 stories next to its 16).
       score: 86 - p.distM / 10 - (lower ? 25 : 0),
     });
@@ -790,13 +926,13 @@ export function candidates(f: HomeFacts): Headline[] {
         key: "flood",
         tone: "worse",
         tag: "flood",
-        title:
-          r === 0
-            ? "This building is in FEMA's coastal high-hazard flood zone."
-            : "This building is in the 100-year floodplain.",
-        body: `A 1% chance of flooding in any year${sandy ? part ? ", and Hurricane Sandy's water reached some of its buildings in 2012" : ", and Hurricane Sandy's water reached it in 2012" : ""}. Renters' insurance excludes floods.`,
+        title: r === 0 ? m.bld_hl_flood_v() : m.bld_hl_flood_a(),
+        body: say(
+          sandy ? (part ? m.bld_hl_flood_odds_sandy_part() : m.bld_hl_flood_odds_sandy()) : m.bld_hl_flood_odds(),
+          m.bld_hl_flood_insurance(),
+        ),
         href: `/compare?e=lot:${bbl}&at=flood`,
-        go: "See the flood maps",
+        go: m.bld_hl_go_flood(),
         score: sandy ? 84 : 82,
       });
     } else if (sandy) {
@@ -804,10 +940,19 @@ export function candidates(f: HomeFacts): Headline[] {
         key: "sandy",
         tone: "worse",
         tag: "flood",
-        title: part ? "Hurricane Sandy's flood water reached part of this complex in 2012." : "Hurricane Sandy's flood water reached this lot in 2012.",
-        body: `${r === 2 ? "It's in the 500-year floodplain" : "FEMA's flood map leaves it out"}, but the surge came ${part ? "to some of its buildings" : "here"} anyway. Renters' insurance excludes floods.`,
+        title: part ? m.bld_hl_sandy_part() : m.bld_hl_sandy_lot(),
+        body: say(
+          r === 2
+            ? part
+              ? m.bld_hl_sandy_500_part()
+              : m.bld_hl_sandy_500()
+            : part
+              ? m.bld_hl_sandy_out_part()
+              : m.bld_hl_sandy_out(),
+          m.bld_hl_flood_insurance(),
+        ),
         href: `/compare?e=lot:${bbl}&at=flood`,
-        go: "See the flood maps",
+        go: m.bld_hl_go_flood(),
         score: 80,
       });
     } else if (sr != null && sr <= 1) {
@@ -815,10 +960,10 @@ export function candidates(f: HomeFacts): Headline[] {
         key: "storm",
         tone: "worse",
         tag: "flood",
-        title: `The street here floods in ${STORMS[sr]}.`,
-        body: `${r === 2 ? "It's also in the 500-year floodplain. " : "FEMA maps the sea, not rain. "}Low floors flood first.`,
+        title: STORMS[sr]!(),
+        body: say(r === 2 ? m.bld_hl_storm_500() : m.bld_hl_storm_sea(), m.bld_hl_storm_low()),
         href: `/compare?e=lot:${bbl}&at=flood`,
-        go: "See the flood maps",
+        go: m.bld_hl_go_flood(),
         score: 72,
       });
     }
@@ -835,10 +980,10 @@ export function candidates(f: HomeFacts): Headline[] {
         key: "landlord",
         tone: "worse",
         tag: "landlord",
-        title: `The landlord's ${count(f.network!.n)} buildings get more violations than ${rec.pct}% of big landlords'.`,
-        body: `${count(rec.violations)} housing-code violations across ${count(rec.homes)} homes in three years.`,
+        title: m.bld_hl_landlord_worse({ n: count(f.network!.n), pct: rec.pct }),
+        body: m.bld_hl_landlord_worse_body({ v: count(rec.violations), homes: count(rec.homes) }),
         href: b("#network"),
-        go: "See the landlord's buildings",
+        go: m.bld_hl_go_landlord(),
         score: 60 + (rec.pct - 80) / 2,
       });
     else if (rec.pct <= 15)
@@ -846,10 +991,10 @@ export function candidates(f: HomeFacts): Headline[] {
         key: "landlord",
         tone: "better",
         tag: "landlord",
-        title: `The landlord's buildings get fewer violations than ${100 - rec.pct}% of big landlords'.`,
-        body: `${count(f.network!.n)} buildings and ${count(f.network!.units)} homes under one network of owners.`,
+        title: m.bld_hl_landlord_better({ pct: 100 - rec.pct }),
+        body: m.bld_hl_landlord_better_body({ n: count(f.network!.n), homes: count(f.network!.units) }),
         href: b("#network"),
-        go: "See the landlord's buildings",
+        go: m.bld_hl_go_landlord(),
         score: 38,
       });
   }
@@ -864,10 +1009,10 @@ export function candidates(f: HomeFacts): Headline[] {
         key: "school",
         tone: up ? "better" : "typical",
         tag: "school",
-        title: `Zoned for ${s.name}, ${up ? "above" : "below"} similar schools in reading and math.`,
-        body: "From the Department of Education's latest School Quality Report, against schools that serve similar students.",
+        title: (up ? m.bld_hl_school_above : m.bld_hl_school_below)({ name: s.name }),
+        body: m.bld_hl_school_body(),
         href: `/compare?e=lot:${bbl}&at=schools`,
-        go: "See the school zones",
+        go: m.bld_hl_go_school(),
         score: up ? 36 : 40,
       });
   }
@@ -881,13 +1026,10 @@ export function candidates(f: HomeFacts): Headline[] {
       key: "age",
       tone: "typical",
       tag: "history",
-      title:
-        lot.y < 1898
-          ? `Built in ${lot.y}, before the five boroughs were one city.`
-          : `Built in ${lot.y}, before the first subway opened.`,
-      body: `${monthOf(end).year - lot.y} years old. Ask about lead paint and wiring.`,
+      title: (lot.y < 1898 ? m.bld_hl_age_city : m.bld_hl_age_subway)({ year: lot.y }),
+      body: m.bld_hl_age_body({ n: monthOf(end).year - lot.y }),
       href: b("#facts"),
-      go: "See the tax lot facts",
+      go: m.bld_hl_go_facts(),
       score: 34,
     });
   }
@@ -902,10 +1044,10 @@ export function candidates(f: HomeFacts): Headline[] {
       key: "quiet",
       tone: "better",
       tag: "record",
-      title: "No housing complaints or violations here in the last year.",
-      body: "No housing or buildings filings, nothing open. Still, ask current tenants.",
+      title: m.bld_hl_quiet_title(),
+      body: m.bld_hl_quiet_body(),
       href: b("#strip"),
-      go: "See every record",
+      go: m.bld_hl_go_quiet(),
       score: 44,
     });
   }
@@ -969,7 +1111,8 @@ export function homeOf(
     subway: v.subway ?? null,
     deeds,
   });
-  const pool = bestFirst(all).slice(0, 12);
+  // Enough for every group on the page to find its own headlines (glance.ts), not only the top few.
+  const pool = bestFirst(all).slice(0, 24);
   const diff =
     es?.m.ela && es.m.math && es.m.ela[1] != null && es.m.math[1] != null
       ? es.m.ela[0] - es.m.ela[1] + (es.m.math[0] - es.m.math[1])
@@ -1008,7 +1151,7 @@ export function homeOf(
             // This lot's own owner of record first (audit M), the network only for the group's size.
             name: landlordName(lot.o, v.network) ?? "",
             href: `/o/${v.network.id}`,
-            sub: `landlord · part of a group of ${count(v.network.n)} buildings, ${count(v.network.units)} homes`,
+            sub: m.bld_hl_landlord_sub({ n: count(v.network.n), homes: count(v.network.units) }),
           }
         : null,
     },

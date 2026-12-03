@@ -2,6 +2,7 @@
 // first view carries none of it), and the word tests Ask's local routes share (lib/askLocal).
 import type { Parsed } from "./parse";
 import { claimsLocal } from "./askLocal";
+import { topicsNamed } from "./placeVerdict";
 
 /**
  * "Where are the fewest trees?" asks about cover, which the Health Department measures as tree canopy
@@ -18,23 +19,33 @@ export const nightNoiseQuestion = (q: string) => /\b(nois\w*|loud\w*|quiet\w*)\b
 /** "Is crime going up in Crown Heights?": a direction over time, which Ask answers for one place (PlaceTrend). */
 export const trendQuestion = (q: string) => /\b(going up|go(?:ing)? down|rising|on the rise|increas\w*|decreas\w*|falling|dropp\w*|getting (?:worse|better|safer)|trend\w*|over (?:time|the years)|up or down)\b/i.test(q);
 
-export type RestaurantAsk = "closed" | "failing" | "best" | "pests";
-/** The kind of restaurant question, or undefined when it isn't one. */
-export function restaurantAsk(q: string): RestaurantAsk | undefined {
-  const s = q.toLowerCase();
-  if (!/\b(restaurants?|eater(y|ies)|food (safety|grades?|inspections?)|places to eat|delis?|bodegas?|cafes?|pizzerias?)\b/.test(s)) return undefined;
-  if (/\b(closed|shut( down)?|closures?|padlocked)\b/.test(s)) return "closed";
-  if (/\b(best|cleanest|safest|top|good|highest)( [a-z]+){0,3} (grades?|scores?|inspections?|rated)\b|\bgrade a\b|\bcleanest\b/.test(s)) return "best";
-  // "Restaurants with rats": those cited for the pest asked about, failing or not (Ask audit, Nov 30).
-  if (/\b(rats?|mice|mouse|rodents?|vermin|roach\w*|cockroach\w*|pests?|flies)\b/.test(s)) return "pests";
-  if (/\b(fail\w*|worst|dirtiest|violations?|grade c|bad (grades?|inspections?))\b/.test(s)) return "failing";
-  return undefined;
-}
+export { restaurantAsk, type RestaurantAsk } from "./restaurantAsk";
+import { restaurantAsk } from "./restaurantAsk";
 
 /** "Where is the most …", "hotspots", "which areas have the most …": a rank across places. */
 export const hotspotAsked = (q: string) => /\b(hot ?spots?|most|highest|worst|top|leading)\b/i.test(q) && !/\b(this|my|our|here)\b/i.test(q);
 /** "Where do 311 complaints go unanswered longest?": time to close, which Ask answers; not a count map. */
 export const responseAsked = (q: string) => /\b(311|complaints?|requests?)\b/i.test(q) && /\b(unanswered|ignored|longest|slowest|fastest|response time|to close|closed|wait)/i.test(q) && !/\b(this|my|our)\b/i.test(q);
+
+/**
+ * A finding about buildings rather than a place to show: how old the buildings with the most heat
+ * complaints are, whether buildings with one problem have more of another. Ask's analysis recipes
+ * work these out from every building (ADR 0039); a map of one measure can't answer them.
+ */
+export const buildingFinding = (q: string) =>
+  /\b(buildings|edificios)\b/i.test(q) &&
+  /\b(average|typical|median|how old|older|newer|ages?|year built|built|more|fewer|less|too|likely|tend to|correlat\w*|link(?:ed)?|relationship|related|also|promedio|edad|viejos?|antiguos?|construid[oa]s?|también|relación|más|menos)\b/i.test(q);
+
+/**
+ * A question that asks for a finding rather than a view: what buildings with a problem are like,
+ * whether two things go together, whether something is rising or falling, how a place compares
+ * per home. Where Ask's analysis recipes run (ADR 0039), these go to them before any built-in
+ * answer, which would show one measure's map or yearly counts instead of the comparison asked for.
+ */
+export const findingAsked = (q: string) =>
+  buildingFinding(q) ||
+  trendQuestion(q) ||
+  /\b(more likely|less likely|tend to|correlat\w*|link(?:ed)? (?:to|between|with)|relationship|related to|go together|per (?:home|household|apartment|unit)|compared? (?:to|with) the (?:city|rest)|than the (?:city|rest)|vs\.? the city|empeor\w*|mejor\w*|subiendo|bajando|aumentando|disminuyendo|relación|por vivienda|que la ciudad)\b/i.test(q);
 
 /**
  * Whether a typed question goes to Ask instead of opening a map: shapes the map can't show (a year
@@ -69,6 +80,8 @@ export function asksFirst(text: string, p: Parsed, datasets: Record<string, unkn
     || !!restaurantAsk(text) || responseAsked(text)
     // "Where are the fewest trees?": tree canopy by neighborhood, not the street tree map.
     || (!!datasets.ehdp && !p.place && canopyQuestion(text))
+    // "Astoria vs Harlem for rent and safety": places side by side on each judgment named, not a map of one.
+    || (!!p.compare && topicsNamed(text).length >= 2)
     || (noMeasure && (!!p.compare || (p.place?.kind === "nta" && /\b(chang\w*|evolv\w*|transform\w*)\b/i.test(text))))
   );
 }

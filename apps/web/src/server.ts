@@ -7,14 +7,17 @@ import { env } from "cloudflare:workers";
 import { tileResponse } from "../../tiles/src/handler";
 import { makeApp, type Db } from "../../api/src/app";
 import { askStatus, handleAsk, handleStripe } from "./ask/handler";
+import { PASS_PATH, passResponse, type PassEnv } from "./ask/pass";
 import { crawlResponse } from "./features/seo/crawl.server";
 import { siteFor } from "./features/seo/site.server";
+import { verifyMetaHtml, verifyTags } from "./features/seo/head";
 import { posterResponse } from "./features/poster/poster.server";
 import { placeMapResponse, streetMapResponse } from "./features/dossier/stage/streetmap.server";
 import { groundResponse } from "./features/owners/ground.server";
-import { blockFile } from "./features/dossier/data.server";
+import { blockFile, footCellFile } from "./features/dossier/data.server";
 import { vitalsResponse } from "./features/perf/field.server";
 import { withTiming } from "./lib/timing.server";
+import { immutablePub, setPubOrigin } from "./lib/pub.server";
 import { eventsResponse } from "./features/analytics/log.server";
 import { opsGate } from "./features/analytics/access.server";
 import { reportHtml, type Report } from "./features/analytics/report";
@@ -25,6 +28,9 @@ import { subwayResponse } from "./features/subway/live.server";
 import { SUBWAY_LIVE_PATH } from "./lib/gtfsrt";
 import { sponsorResponse } from "./features/money/money.server";
 import { toSiteOrigin } from "./lib/siteOrigin";
+import { shortLink } from "./features/analytics/from";
+import { paraglideMiddleware } from "./paraglide/server.js";
+import "./lib/serverFnLocale";
 
 export { AskLedger } from "./ask/ledger";
 
@@ -54,7 +60,7 @@ async function servePub(req: Request, path: string): Promise<Response | undefine
   if (tile) return tile;
   const obj = await b.get(`pub/${path}`);
   if (!obj) return new Response("not found", { status: 404 });
-  const hashed = /\.[0-9a-f]{8}\.[a-z]+$/.test(path) || path.startsWith("manifests/") || path.startsWith("profiles/") || path.startsWith("buildings/") || path.startsWith("owners/");
+  const hashed = immutablePub(path);
   return new Response(obj.body, {
     headers: {
       "content-type": pubType(path, obj.httpMetadata?.contentType),
@@ -90,8 +96,12 @@ async function opsResponse(req: Request, md: boolean): Promise<Response> {
 export default createServerEntry({
   async fetch(req) {
     const url = new URL(req.url);
+    setPubOrigin(url.origin);
     const moved = toSiteOrigin(url, (env as { SITE_ORIGIN?: string }).SITE_ORIGIN);
     if (moved) return Response.redirect(moved, 301);
+    // pier.nyc/ig, the Instagram bio link: the home page, marked so its first view counts as Instagram.
+    const short = shortLink(url);
+    if (short) return new Response(null, { status: 302, headers: { location: short, "cache-control": "no-store" } });
     const nonce = makeNonce();
     const res = await route(req, url, nonce);
     // Development runs Vite's own inline scripts, so the policy applies to built Workers only.
@@ -99,7 +109,9 @@ export default createServerEntry({
     const page = (res.headers.get("content-type") ?? "").startsWith("text/html");
     const out = new Response(res.body, res);
     applySecurityHeaders(out.headers, { https: url.protocol === "https:", ...(page ? { nonce } : {}) });
-    return out;
+    const verify = page ? verifyMetaHtml(verifyTags((env as { SITE_VERIFY?: string }).SITE_VERIFY)) : "";
+    if (!verify) return out;
+    return new HTMLRewriter().on("head", { element: (head) => void head.prepend(verify, { html: true }) }).transform(out);
   },
 });
 
@@ -107,6 +119,7 @@ async function route(req: Request, url: URL, nonce: string): Promise<Response> {
   {
     if (url.pathname === "/api/v1/ask" && req.method === "POST") return handleAsk(req);
     if (url.pathname === "/api/v1/ask/status") return askStatus();
+    if (url.pathname === PASS_PATH) return passResponse(req, url, env as PassEnv);
     if (url.pathname === "/api/v1/vitals" && req.method === "POST") return vitalsResponse(req);
     if (url.pathname === "/api/v1/events" && req.method === "POST") return eventsResponse(req);
     if (url.pathname === "/api/v1/sponsor" && req.method === "GET") return sponsorResponse();
@@ -124,7 +137,7 @@ async function route(req: Request, url: URL, nonce: string): Promise<Response> {
       if (r) return r;
     }
     if (url.pathname === "/poster.svg") return posterResponse(req);
-    if (url.pathname === "/streetmap.svg") return streetMapResponse(req, blockFile);
+    if (url.pathname === "/streetmap.svg") return streetMapResponse(req, blockFile, footCellFile);
     if (url.pathname === "/placemap.svg") return placeMapResponse(req);
     if (url.pathname === "/ground.svg") return groundResponse(req);
     const site = siteFor(req.url);
@@ -139,7 +152,10 @@ async function route(req: Request, url: URL, nonce: string): Promise<Response> {
     // client-sent x-bh-nonce is always replaced.
     const headers = new Headers(req.headers);
     headers.set("x-bh-nonce", nonce);
-    const res = await withTiming(() => start(new Request(req, { headers })));
+    // The page's language comes from its URL (/es/…); the middleware scopes it to this request so
+    // concurrent requests never see each other's language (ADR 0037).
+    const page = new Request(req, { headers });
+    const res = await withTiming(() => paraglideMiddleware(page, () => start(page)));
     if (site.index) return res;
     // Staging and previews: nothing here is for search engines, whatever a page's tags say.
     const out = new Response(res.body, res);

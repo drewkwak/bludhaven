@@ -1,38 +1,38 @@
 // The command line: ask in plain words, see how the question was understood as one editable line.
 // The parse line is drawn from URL state, never from the question text, so changing the year,
 // lens or layers rewrites it at once. ⌘K focuses the query from anywhere.
-import { boroughOfZip, listingAddress } from "../../lib/listing";
+import { latestRefresh, refreshDay } from "../../lib/freshness";
+import { locateMe } from "../../lib/myLocation";
+import { keepTyped, typedAs } from "../../lib/typed";
+import { phrasebookFor, readerWords } from "../../lib/lang";
+import { withAsked } from "../../lib/viewState";
+import { listingAddress } from "../../lib/listing";
 import { placesTyped } from "../../lib/placeTyped";
-import { addressInPlace, inSeveralBoroughs } from "../../lib/addressTail";
-import { measuresAsked, placeOf, shownPlace, stackOnto } from "../../lib/stack";
+import { inSeveralBoroughs } from "../../lib/addressTail";
 import { measuresOf } from "../../lib/profileRef";
-import { PEOPLE_RE } from "../../lib/people";
-import { relateQuery } from "../../lib/measures";
 import * as stylex from "@stylexjs/stylex";
 import { Logo } from "../brand/Logo";
 import type { Here } from "../../lib/handoff";
-import { aboutPage } from "../../lib/aboutPage";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, startTransition, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
-import { layout } from "@bludhaven/ui/tokens/space.stylex";
+import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { Link, TextButton } from "@bludhaven/ui";
-import type { LayerId, ViewSearch } from "@bludhaven/schema";
-import type { BusinessIndex } from "@bludhaven/schema/businesses";
-import { LAYER_INFO } from "@bludhaven/catalog";
+import type { ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadManifest, type Places } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
-import { geocodeAll, looksLikeAddress, nextSteps, parseQuestion, trailingPlace, unknownPlace, zipOnly, zipTopic, type Parsed } from "../../lib/parse";
-import { boroughList, boroughNamed, perBorough, sameAddress } from "../../lib/addressMatch";
-import { addressesIn, asksAboutAddress, namedBuilding, nearAddress, ownerOfName } from "../../lib/addresses";
+import { geocodeAll, looksLikeAddress, parseQuestion, zipOnly, zipTopic, type Parsed } from "../../lib/parse";
+import { boroughNamed, perBorough, sameAddress } from "../../lib/addressMatch";
+import { addressesIn } from "../../lib/addresses";
+import { addressChoice } from "../../lib/addressWords";
 import { trackQuestion } from "../analytics/lazy";
 import type { EventFrame } from "../../lib/eventFrame";
 import { LensBar, StackChips } from "./LensBar";
-import { EXAMPLES, EXAMPLES_ID } from "../../lib/examples";
+import { EXAMPLES_ID, exampleRows } from "../../lib/examples";
 // Shown only once the empty query has focus, so it loads then (the home view's G15 budget).
 const Examples = lazy(() => import("./Examples").then((m) => ({ default: m.Examples })));
 // Businesses by name (ADR 0024): the list, its keys and the search load once a name is typed.
@@ -40,19 +40,25 @@ const BusinessSuggest = lazy(() => import("./BusinessList").then((m) => ({ defau
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { pageLoad } from "../../lib/pageLoad";
-import { startLocating } from "../../lib/me";
-import { curbMapHref, parkHref, parkingQuestion, CURB_MAP_HREF } from "../../lib/parkAsk";
-import { studyHref } from "../studies/cards";
-import { studyAsked } from "../studies/asked";
+import { routeSearch, type AddressHit, type Decision } from "./route";
+import type { Pending } from "../../lib/pending";
+import { warmSearch } from "../../lib/warmSearch";
+import { Working } from "../shell/Searching";
+import { questionShaped } from "../../lib/askFit";
+import type { BuiltIn } from "../../lib/askFits";
+import { CURB_MAP_HREF } from "../../lib/parkAsk";
+import { browserPosition } from "../../lib/helpAsk";
 import { addRecent, useRecent } from "../../lib/recent";
+import { useMoney } from "../money/useMoney";
+import { useAskFlags } from "../ask/useAskFlags";
+import { donateTitle } from "../money/config";
+import { m } from "../../paraglide/messages.js";
 
-interface AddressHit { id: number; label: string; lon: number; lat: number; tract: string | null; nta: string | null; bin?: string | null;
-  /** A geocoder candidate offered when an address is in several boroughs: opens as itself. */
-  place?: NonNullable<Parsed["place"]>;
-  /** A suggestion from the city's geocoder while typing, not a "which one" pick. */
-  city?: true }
+import { NOTE_EVENT, NOTE_INLINE } from "../../lib/searchNote";
+import { NoteText } from "./NoteText";
+import { getLocale, localHref } from "../../lib/i18n";
 
-const BORO_LABEL: Record<number, string> = { 1: "Manhattan", 2: "Bronx", 3: "Brooklyn", 4: "Queens", 5: "Staten Island" };
+
 const titled = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
 /** The geocoder's candidates that are the typed address, one per borough, as suggestions: "341 8 Avenue, Manhattan". */
 const cityHits = (typed: string, geo: Awaited<ReturnType<typeof geocodeAll>>): AddressHit[] => {
@@ -66,16 +72,21 @@ const cityHits = (typed: string, geo: Awaited<ReturnType<typeof geocodeAll>>): A
 const pop = stylex.keyframes({ from: { opacity: 0, transform: "scale(0.95)" }, to: { opacity: 1, transform: "none" } });
 
 
-export function CommandLine({ boot, search, r, nav, places, level0, simple, onPlace, onCompare, onAsk, asking, ev, here, run, onRan, drawn }: {
-  boot: Boot; search: ViewSearch; r: Resolved; nav: Nav; places: Places | undefined; level0: boolean;
-  /** The answer on its own (ADR 0029): no question chips and no Layers. */
+export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onCompare, onAsk, asking, ev, here, run, onRan, drawn, pending }: {
+  boot: Boot; search: ViewSearch; r: Resolved; nav: Nav; places: Places | undefined;
+  /** The answer on its own (ADR 0029): no question chips. */
   simple?: boolean;
   /** A place to land on. With `question`, it is a new question: the view starts over (lib/viewState). */
   onPlace: (p: NonNullable<Parsed["place"]>, question?: Partial<ViewSearch>) => void;
   /** Named neighborhoods to compare: the map frames them all. */
   onCompare: (centers: [number, number][]) => void;
-  /** Send the question to Ask (the server): used when the local parser can't read it, or on ⌘↵. */
-  onAsk: (q: string, deep?: boolean) => void; asking: boolean; ev?: EventFrame;
+  /**
+   * Send the question to Ask (the server): used when the local parser can't read it, or on ⌘↵.
+   * `box` is the answer the search itself found, which Ask may pick (lib/askFits).
+   */
+  onAsk: (q: string, deep?: boolean, box?: BuiltIn) => void; asking: boolean; ev?: EventFrame;
+  /** A search on its way (lib/pending): told on Enter, before the search has read a word. */
+  pending?: Pick<Pending, "busy" | "start" | "step" | "settle">;
   /** The place a page handed over (lib/handoff): questions about "this" mean it. */
   here?: Here;
   /** A question typed on another page, run once when the places are read. */
@@ -88,11 +99,33 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
   const input = useRef<HTMLInputElement>(null);
   // The last searches on this device first, then one example of each kind.
   const recent = useRecent();
-  const rows = useMemo(() => [...recent.map((q, i) => ({ group: i ? "" : "Recent", q, opens: "" })), ...EXAMPLES], [recent]);
+  const askFlags = useAskFlags();
+  const rows = useMemo(
+    () => [...recent.map((q, i) => ({ group: i ? "" : m.app_ex_recent(), q, opens: "" })), ...exampleRows(boot.root.datasets)],
+    [recent, boot.root.datasets],
+  );
   const [q, setQ] = useState(search.q ?? "");
+  // Search or Ask: picked from how the text reads (a question goes to Ask), shown in the box, and
+  // switched by a click until the box is emptied.
+  const [mode, setMode] = useState<"auto" | "search" | "ask">("auto");
+  const modeOf = (text: string) => (mode !== "auto" ? mode : questionShaped(text) ? "ask" : "search");
+  const picked = useRef<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  useEffect(() => { pending?.step(note); }, [note]);
   const [copied, setCopied] = useState(false);
-  useEffect(() => setQ(search.q ?? ""), [search.q]);
+  // A follow-up shows as typed; the question it was read as stays in the address (lib/typed).
+  // A page in another language loads its phrasebook after the first view, so a search opened from a
+  // link offers its "Try" searches in that language too.
+  useEffect(() => {
+    void phrasebookFor(getLocale());
+  }, []);
+  // Text the answer put in the box (a typo read as the word meant, a follow-up as typed) was not
+  // typed here: no suggestions open over the answer until the next keystroke.
+  useEffect(() => {
+    const shown = typedAs(search.q)?.typed ?? search.q ?? "";
+    picked.current = shown;
+    setQ(shown);
+  }, [search.q]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -105,9 +138,12 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       const tag = (document.activeElement?.tagName ?? "").toLowerCase();
       if (e.key === "Escape" && tag !== "input" && !e.defaultPrevented) {
         if (search.sel.length) nav({ sel: [] }, { push: true });
-        // Measures side by side only mean something in a place: leaving the place leaves them too,
-        // rather than a half-drawn view over the whole city (QA-120).
-        else if (search.focus) nav({ focus: undefined, ...(search.query?.op === "relate" ? { query: undefined } : {}) }, { push: true });
+        // Measures side by side step back to the first of them in the same place, which is where
+        // the reader came from; a second Escape leaves the place (QA-120).
+        else if (search.query?.op === "relate" && search.focus) {
+          const first = search.query.measures.find((m) => "dataset" in m);
+          nav(first && "dataset" in first ? { query: undefined, layers: [first.dataset as never, "boro"], cat: first.cat } : { query: undefined, focus: undefined }, { push: true });
+        } else if (search.focus) nav({ focus: undefined }, { push: true });
       }
     };
     addEventListener("keydown", onKey);
@@ -117,18 +153,18 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
   // Address typeahead from our own index (/api/v1/search), debounced 150 ms.
   const [hits, setHits] = useState<AddressHit[]>([]);
   const [active, setActive] = useState(0);
-  const picked = useRef<string | null>(null);
   useEffect(() => {
     if (q === picked.current || !looksLikeAddress(q) || q.trim().length < 4 || addressesIn(q, 2).length > 1 || zipTopic(q, places?.zip, (t) => addressesIn(t).length > 0)) return setHits([]);
     const ctl = new AbortController();
     const t = setTimeout(() => {
-      fetch(`/api/v1/search?v=2&q=${encodeURIComponent(listingAddress(q) ?? q)}`, { signal: ctl.signal })
+      fetch(`/api/v1/search?v=3&q=${encodeURIComponent(listingAddress(q) ?? q)}`, { signal: ctl.signal })
         .then((r) => (r.ok ? (r.json() as Promise<{ data: AddressHit[] }>) : { data: [] as AddressHit[] }))
         // Not in our address points (a number inside a building's range, like "341 8th Ave", or "1000
         // Richmond Terrace" whose points are 1000A to 1000V): the city's geocoder, this very address only (QA-198).
         .then(async (j: { data: AddressHit[] }) => j.data?.length ? j.data : cityHits(q, await geocodeAll(q).catch(() => [])))
         // The same address in two boroughs: nothing highlighted, so Enter asks which instead of
         // opening the first (89 E 42nd St is Grand Central in Manhattan and a house in Brooklyn).
+        .then((h) => h.map((x) => ({ ...x, label: addressChoice(x.label) })))
         .then((h) => { if (!ctl.signal.aborted) { setHits(h); setActive(inSeveralBoroughs(h.map((x) => x.label)) ? -1 : 0); } })
         .catch(() => {});
     }, 150);
@@ -140,27 +176,29 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
   const [ex, setEx] = useState(0);
   const showEx = focused && !exClosed && !q.trim() && !hits.length && !!input.current;
   // The place the text names on its own ("Bushwick", "10001"): Enter opens it, never a business with it in its name (QA-131).
+  // Read from the deferred text, and only while this box has focus (they feed its suggestions), so a
+  // keystroke paints before the words are parsed, and typing in the home guide's box never parses here.
+  const typed = useDeferredValue(q);
   const placeTyped = useMemo(() => {
-    const z = zipOnly(q);
+    if (!focused) return undefined;
+    const z = zipOnly(typed);
     if (z) return `ZIP ${z}`;
-    if (q.trim().length < 3 || !places) return undefined;
-    const p = parseQuestion(q, places);
+    if (typed.trim().length < 3 || !places) return undefined;
+    const p = parseQuestion(typed, places);
     return p.place && p.place.kind !== "address" && !p.compare ? p.place.name : undefined;
-  }, [q, places]);
+  }, [typed, places, focused]);
   // Places the text names or is on its way to naming ("bedford-stuy", "uws"): rows above businesses.
-  const placeRows = useMemo(() => (q.trim().length < 2 || looksLikeAddress(q) ? [] : placesTyped(q, places)), [q, places]);
+  const placeRows = useMemo(() => (!focused || typed.trim().length < 2 || looksLikeAddress(typed) ? [] : placesTyped(typed, places)), [typed, places, focused]);
   const bizFiles = { manifest: () => loadManifest(boot.root, boot.datasets, "businesses"), read: pubJson };
   const openBiz = (id: string) => { picked.current = q; trackQuestion("parse", q); pageLoad(`/biz/${encodeURIComponent(id)}`); };
   const pages = [
-    { href: "/compare", label: "Compare two homes" },
-    ...(boot.root.datasets.findings ? [{ href: "/findings", label: "Findings" }] : []),
-    ...(boot.root.datasets.asp ? [{ href: CURB_MAP_HREF, label: "Is my car OK here? (street cleaning)" }] : []),
-    { href: "/places", label: "Every neighborhood and ZIP" },
-    { href: "/catalog", label: `All ${Object.keys(boot.root.datasets).length} datasets` },
+    { href: "/compare", label: m.app_ex_page_compare() },
+    ...(boot.root.datasets.findings ? [{ href: "/findings", label: m.app_seo_findings() }] : []),
+    ...(boot.root.datasets.asp ? [{ href: CURB_MAP_HREF, label: m.app_ex_page_asp() }] : []),
+    { href: "/places", label: m.app_ex_page_places() },
+    { href: "/catalog", label: m.app_ex_page_catalog({ n: String(Object.keys(boot.root.datasets).length) }) },
   ];
   const runExample = (text: string) => { setQ(text); setExClosed(true); void submit(text); };
-  // The street cleaning map alone: the box takes where the car is, and the rent chips stay off.
-  const parkView = !!boot.root.datasets.asp && search.layers.includes("asp") && !search.layers.includes("rent");
   const pick = (h: AddressHit) => {
     picked.current = h.label;
     // The question log keeps an address search only as its tract (ADR 0017).
@@ -168,304 +206,90 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     setHits([]);
     setQ(h.label);
     setNote(null);
-    if (parkView) return pageLoad(curbMapHref(h.lon, h.lat));
+    if (h.href) return pageLoad(h.href);
     return onPlace(h.place ?? { kind: "address", id: h.tract ?? "", name: h.label, center: [h.lon, h.lat], ...(h.bin ? { bin: h.bin } : {}) }, { q: h.label });
   };
 
-  const submit = async (text: string, forceAsk = false) => {
-    if (!text.trim()) return;
+  // "Compare" on an address: the comparison opens on that home, its box waiting for the second.
+  const compareHit = async (h: AddressHit) => {
+    picked.current = h.label;
+    setHits([]);
+    const bbl = h.bin ? await import("../../routes/compare").then((m) => m.lotOfBin({ data: h.bin! })).catch(() => null) : null;
+    pageLoad(bbl ? `/compare?e=${encodeURIComponent(`lot:${bbl}`)}` : "/compare");
+  };
+
+  // Enter shows it was taken on the same frame: the working line and the cover start before the
+  // search reads a word, and stop once it has decided (or, for Ask, once Ask has answered).
+  const submit = (typed: string, forceAsk = false, forceSearch = false) => {
+    if (!typed.trim()) return Promise.resolve();
+    pending?.start(typed.trim());
+    return send(typed, forceAsk, forceSearch).finally(() => pending?.settle());
+  };
+  const send = async (typed: string, forceAsk = false, forceSearch = false) => {
+    if (!typed.trim()) return;
+    // Sent again unchanged, a follow-up shown as typed is the question it was read as.
+    const sent = search.q && typedAs(search.q)?.typed === typed.trim() ? search.q : typed;
+    // A search typed in the page's language is read in the reader's words (lib/lang); the box and the
+    // recents keep it as typed (lib/typed).
+    const text = await readerWords(sent, getLocale());
+    if (text !== sent.trim() && !typedAs(text)) keepTyped(text, sent);
     // A question sent closes the business suggestions under it until the next keystroke (QA-153).
     picked.current = text;
-    addRecent(text);
-    // "Is my car OK on 1st Ave & E 17th St?", "alternate side parking", "can I leave my car near
-    // Stuyvesant Town tomorrow": the street cleaning map at that spot (ADR 0033), before any business
-    // or address reading of the words (QA-240, QA-243). From a building page, at that building (QA-244).
-    // On the parking map, a corner or an address typed is where the car is.
-    if (boot.root.datasets.asp && (parkingQuestion(text) || (parkView && (CORNER_RE.test(text) || looksLikeAddress(text))))) {
-      trackQuestion("parse", text);
-      setNote("Finding the spot…");
-      return pageLoad(await parkHref(boot, text, here?.ref.startsWith("bbl:") ? here.label : undefined, search.z));
-    }
-    // "Are there bedbugs at this address?" asked from a building page: about that building.
-    if (aboutPage(text, here, places)) { setNote(null); return onAsk(text.trim()); }
-    // "Is Greenpoint toxic?": a question a listed study answers opens the study (features/studies/cards).
-    const study = looksLikeAddress(text) ? undefined : studyAsked(text);
-    if (study) { trackQuestion("parse", text); setNote(null); return pageLoad(studyHref(study.slug)); }
-    // A building typed by its name alone ("Empire State Building", "Stuy Town", "Barclays"): its home
-    // report, before a business with the same words in its name (QA-233) or the neighborhood around it.
-    if (!looksLikeAddress(text) && places && boot.root.datasets.placenames) {
-      const named = await import("../../lib/buildingByName").then((m) => m.buildingTyped(text, boot, places), () => undefined);
-      if (named) { trackQuestion("parse", text); setNote(null); return pageLoad(`/b/${named.bbl}#home-report`); }
-    }
-    // A place typed part way or in a spelling the parser doesn't know ("bedford-stuy"), sent before its
-    // row was chosen: that place, the row the list puts first.
-    if (places && !looksLikeAddress(text) && !parseQuestion(text, places).place) {
-      const row = placesTyped(text, places)[0];
-      if (row) text = row.go;
-    }
-    // A corner ("1st and 17th", "Atlantic and Flatbush"): the map around it, from the corner table.
-    // Never two places ("Williamsburg and Bushwick") or a question with a measure in it.
-    // Short on both sides and not a question, so "is it safe at night" never reads as a corner.
-    const two = !looksLikeAddress(text) && places && !/[?]|^\s*(is|are|can|how|what|where|which|who|why|when|show|compare)\b/i.test(text)
-      ? (await import("../../lib/corner")).cornerOf(text)?.filter((x) => x.trim().split(/\s+/).length <= 4) : undefined;
-    if (two?.length === 2 && places && !two.every((x) => parseQuestion(x, places).place) && !parseQuestion(text, places).patch.layers) {
-      const m = await import("../../lib/corner").catch(() => undefined);
-      const c = m ? await m.cornerTyped(boot, text).catch(() => undefined) : undefined;
-      const { nearestTract } = await import("../../lib/namedPlaces");
-      // The corner as a pin on the map, in the tract around it (QA-260's partial: centered on the corner).
-      const at = (label: string, lon: number, lat: number) => {
-        const id = nearestTract([lon, lat], places);
-        return { kind: "address" as const, id: id ?? "", name: label, center: [lon, lat] as [number, number] };
-      };
-      if (c && "which" in c) {
-        // The same corner in two boroughs: pick one, as for an address in two boroughs (89 E 42nd St).
-        setHits(c.which.map((w, i) => ({ id: -1 - i, label: `${c.label}, ${w.boro}`, lon: w.lon, lat: w.lat, tract: null, nta: null, place: at(`${c.label}, ${w.boro}`, w.lon, w.lat) })));
-        setActive(-1);
-        return setNote(`${c.label} is in ${boroughList(c.which.map((w) => w.boro))}. Which one?`);
+    addRecent(sent);
+    // What the search does is decided in features/search/route, where the golden search list checks it.
+    // A question goes to Ask, which picks among the built-in answers: the search's own answer is
+    // offered to it, never shown on the strength of its words alone. Choices and notes under the
+    // box (which address, which station) stay with the search.
+    if (askFlags.pick && !forceSearch && (forceAsk || modeOf(sent) === "ask")) {
+      const env = { boot, search, places, here, hits, active, recipes: askFlags.recipes, progress: setNote, whereAmI: browserPosition };
+      const d = await routeSearch(text, env);
+      if (d.do === "ask") {
+        // The map's reading of the words is offered too: a ranking by the measure named, a map of it.
+        const map = d.rule === "asks-first" || d.rule === "finding" ? await routeSearch(text, { ...env, mapReading: true }).catch(() => undefined) : undefined;
+        if (map && (map.do === "place" || map.do === "nav")) {
+          const { describeDecision } = await import("../../lib/askFits");
+          onAsk(d.text, false, { ...describeDecision(map, text), reading: true, show: () => apply({ ...map, track: undefined }, text) });
+          return;
+        }
+        onAsk(d.text);
+        return;
       }
-      if (c) {
-        const p = at(`${c.spot.label}, ${BORO_LABEL[c.spot.boro] ?? ""}`.replace(/, $/, ""), c.spot.lon, c.spot.lat);
-        trackQuestion("parse", text, p.id ? `tract:${p.id}` : undefined);
-        setNote(null);
-        return onPlace(p, { q: text });
-      }
-      // Shaped like two streets but not a corner the city lists: say so, never send it to Ask,
-      // whose daily limit would greet a first search (QA round 68c).
-      if (m?.streetShaped(two)) return setNote(`We couldn't find the corner of ${two[0]!.trim()} and ${two[1]!.trim()}. Check both street names, or add the borough.`);
-    }
-    // A measure around an address ("rat complaints near 350 5th Ave"): the measure, for the census
-    // tract the address is in, selected the same as a picked address (QA-198). The text stays as typed.
-    // A list or a shape the map can't show ("failing restaurants near …") goes on to Ask, which keeps
-    // the address too (lib/askLocal), and so does an address in two boroughs, which Ask asks about.
-    const around = places ? nearAddress(text) : undefined;
-    const listed = around && places ? (await import("../../lib/questions")).asksFirst(around.rest, parseQuestion(around.rest, places), boot.root.datasets) : false;
-    if (around && places && !listed) {
-      const spot = await tractAt(around.address, text, places).catch(() => undefined);
-      if (spot === "which") { setNote(null); return onAsk(text.trim()); }
-      const p = spot ? parseQuestion(around.rest, places, spot) : undefined;
-      if (spot && p?.understood && !p.compare && !measuresAsked(p)) {
-        trackQuestion("parse", text, `tract:${spot.id}`);
-        setNote(null);
-        return onPlace(placeOf(p, spot) ?? spot, { ...p.patch, q: text });
-      }
-    }
-    // A question about addresses ("compare 350 5th Ave with 1 Stuyvesant Oval", "who owns 1 Broadway")
-    // goes to Ask, which finds the buildings (lib/askLocal): not the address search, not the map parse.
-    // So does the owner of a building asked by its name ("who is the landlord of Stuyvesant Town", QA-210).
-    // An address with its neighborhood after it ("8911 Merrick Blvd Jamaica") is just the address, in that borough.
-    // A listing's address ("30 Rockefeller Plaza, Unit 5, New York NY 10020"): the street and its borough.
-    const listing = listingAddress(text);
-    if (listing) text = listing;
-    const inPlace = places ? addressInPlace(text, places) : undefined;
-    if (inPlace) text = inPlace;
-    if ((forceAsk && !looksLikeAddress(text)) || asksAboutAddress(text) || namedBuilding(text) || ownerOfName(text)) { setNote(null); return onAsk(text.trim()); }
-    // A ZIP code alone ("10001", "zip 10001") opens its page.
-    const zip = zipOnly(text);
-    if (zip) {
-      // A ZIP for one building or for post office boxes (10118 is the Empire State Building's) has no area of its own.
-      if (places?.zip && !places.zip[zip] && boroughOfZip(zip))
-        return setNote(`${zip} is a single-building or PO box ZIP. Type the street address.`);
-      if (places?.zip && !places.zip[zip]) return setNote(`${zip} isn't a New York City ZIP code.`);
-      trackQuestion("parse", text, `zip:${zip}`);
-      setNote(null);
-      return pageLoad(`/z/${zip}`);
-    }
-    // A ZIP code with a topic ("11211 rent", "rent in 11211"): that ZIP, with that topic. Without this,
-    // "11211 rent" read as a Queens house number (112-11) and opened a building there.
-    const zt = zipTopic(text, places?.zip, (t) => addressesIn(t).length > 0);
-    if (zt) {
-      const p = parseQuestion(zt.rest, places);
-      setNote(null);
-      if (!p.understood || p.place || p.compare) return onAsk(text.trim());
-      trackQuestion("parse", text, `zip:${zt.zip}`);
-      nav({ ...p.patch, q: text, level: "zip", sel: [`zip:${zt.zip}`] }, { push: true, fresh: true });
-      const c = places?.zip?.[zt.zip];
-      return c ? onCompare([c as [number, number]]) : undefined;
-    }
-    if (looksLikeAddress(text)) {
-      const shown = hits[active];
-      // Enter on the highlighted suggestion opens it, as in any typeahead (QA-125): the list names each
-      // one's borough, so it is never a silent guess. The borough question below is for an Enter that
-      // came before the list did.
-      if (shown) return pick(shown);
-      setNote("Finding the address…");
-      // Our own address index first (the suggestion on screen, or one fetched when Enter came first).
-      const own = shown ?? await fetch(`/api/v1/search?v=2&q=${encodeURIComponent(text)}`)
-        .then((r) => (r.ok ? (r.json() as Promise<{ data?: AddressHit[] }>) : { data: [] }))
-        .then((j) => j.data?.[0], () => undefined);
-      const boro = boroughNamed(text);
-      const geo = own && boro ? [] : await geocodeAll(text).catch(() => []);
-      const found = perBorough(geo.filter((c) => sameAddress(text, c.house, c.street) && (!boro || c.borough === boro)));
-      // Our index holds one borough's "1 Main St"; the city's geocoder may know the same address in another.
-      const elsewhere = own ? found.filter((c) => c.borough && !own.label.includes(c.borough)) : [];
-      if (own && !elsewhere.length) return pick(own);
-      // The city's geocoder always answers, with the nearest street it knows: keep only the typed
-      // number on the typed street, in the typed borough if one is named.
-      trackQuestion("address", "[address]");
-      const typed = text.split(",")[0]!.trim();
-      // "311 complaints" reads as house 311 on a street called Complaints. With no such address and a
-      // measure the parse knows, it goes on as a question below instead of a dead end.
-      const asked = !own && !found.length && parseQuestion(text, places, shownPlace(search, places)).understood;
-      if (!own && !found.length && !asked) {
-        // A slip in the street ("350 Fith Ave"): the closest addresses to pick from, never opened as if found.
-        const near = await fetch(`/api/v1/search?v=2&fuzzy=1&q=${encodeURIComponent(text)}`)
-          .then((r) => (r.ok ? (r.json() as Promise<{ data?: AddressHit[] }>) : { data: [] }))
-          .then((j) => j.data ?? [], () => [] as AddressHit[]);
-        if (near.length) { setHits(near); setActive(-1); return setNote(`We couldn't find ${typed} exactly. Did you mean one of these?`); }
-        return setNote(`No match for ${typed}. Check the number and street, or add the borough.`);
-      }
-      if (asked) setNote(null);
-      else if (own || found.length > 1) {
-        // The same address in several boroughs: ask which, with each one to pick.
-        // Manhattan's first: of two "89 E 42nd St", the one people mean is usually Grand Central (QA re-test 61).
-        const first = (l: string) => (/\b(Manhattan|New York)\b/.test(l) ? 0 : 1);
-        setHits([...(own ? [own] : []), ...(own ? elsewhere : found).map((c, i) => ({ id: -1 - i, label: `${c.place.name.replace(/, NY, USA$/, "").replace(/\b[A-Z]{2,}\b/g, (w) => w[0] + w.slice(1).toLowerCase())}${c.borough && !c.place.name.includes(c.borough) ? ` (${c.borough})` : ""}`,
-          lon: c.place.center[0], lat: c.place.center[1], tract: null, nta: null, place: c.place }))].sort((a, b) => first(a.label) - first(b.label)));
-        setActive(0);
-        const ownBoro = own?.label.match(/, (Manhattan|Brooklyn|Queens|Bronx|Staten Island)\b/)?.[1];
-        const boros = own ? [ownBoro ?? "one borough", ...elsewhere.map((c) => c.borough ?? "")] : found.map((c) => c.borough ?? "");
-        return setNote(`There's a ${typed} in ${boroughList([...boros].sort((a, b) => first(a) - first(b)))}. Which one?`);
-      } else {
-        const a = found[0]!.place;
-        setNote(null);
-        return onPlace(a, { q: a.name });
-      }
-    }
-    // The place on screen, for "here" and "my block" (QA-146) and a measure typed alone (QA-156).
-    const shown = shownPlace(search, places);
-    const p = parseQuestion(text, places, shown);
-    // "Who lives here", "ethnic makeup": the place's People here block (census race and origin).
-    if (PEOPLE_RE.test(text) && !Object.keys(p.patch).length) {
-      const named = p.place && p.place.kind !== "address" && p.place.kind !== "borough" ? `${p.place.kind}:${p.place.id}` : undefined;
-      const open = named ?? (search.sel.length === 1 ? search.sel[0] : search.focus?.startsWith("nta:") && !search.focus.includes("+") && !measuresOf(search.query) ? search.focus : undefined);
-      if (!named && !open && !measuresOf(search.query)) return setNote(`Which place? Pick one on the map, or type a neighborhood, like "who lives in Astoria".`);
-      trackQuestion("parse", text);
-      setNote(null);
-      // A neighborhood of several NTAs ("Astoria") is a focus, not one selection (QA-159).
-      if (named?.startsWith("nta:") && named.includes("+")) onPlace(p.place!, { q: text });
-      else if (open && (named || !search.sel.length)) {
-        const [kind] = open.split(":") as [string];
-        nav({ sel: [open], level: kind === "nta" ? "nta" : kind === "zip" ? "zip" : "tract", q: text }, { push: true, fresh: true });
-      }
-      return showPeople();
-    }
-    // A kind of business ("smoke shops in Bed-Stuy", "laundromats"): its licensed businesses as dots,
-    // from the businesses index with no model call, so it answers at Ask's daily limit too (QA-187).
-    // "Who is the landlord of …" asks who, not for a kind of business ("Landlord or Real Estate
-    // Agent" licenses), so it goes on to Ask's owner answer (QA-210).
-    // A question a local answer claims ("worst landlords in the Bronx") is that answer, never a kind
-    // of business whose name shares a word ("Landlord or Real Estate Agent" licenses).
-    const first = (await import("../../lib/questions")).asksFirst(text, p, boot.root.datasets);
-    if (!first && !p.understood && !p.compare && boot.root.datasets.businesses && !/^\s*(who|whose)\b/i.test(text)) {
-      const kind = await (async () => {
-        const f = (await bizFiles.manifest())?.files;
-        if (!f?.index || !f.kinds) return undefined;
-        const [{ kindAsked }, index, names] = await Promise.all([import("../../lib/kinds"), pubJson<BusinessIndex>(f.index), import("../../lib/namedPlaces")]);
-        // A place's name beats a kind word inside it: "Queensbridge Houses" is never auction houses (QA-228).
-        const nameIndex = await names.loadNames(boot).catch(() => undefined);
-        return kindAsked(nameIndex ? names.withoutNames(text, nameIndex) : text, index.kinds);
-      })().catch(() => undefined);
-      if (kind) {
-        trackQuestion("parse", text);
-        setNote(null);
-        const patch = { layers: ["dcwp", "boro"] as LayerId[], cat: kind[0], q: text };
-        if (p.place) return onPlace(p.place, patch);
-        return nav(patch, { push: true, fresh: true });
-      }
-    }
-    // A business named in full ("greenberg's bagels", "joe's pizza health grade") opens its page,
-    // before restaurant questions go to Ask. A place name wins: "harlem" is the neighborhood.
-    // A name the place-name index knows in full opens that place, with no written answer: "Empire State
-    // Building" its building page, "Breukelen Houses" the map around it (QA-233, QA-237). Never a business
-    // whose name starts with it ("Empire State Building And Home Repairs", a Bronx contractor).
-    const whole = !p.place && !p.compare && places ? await import("../../lib/namedPlaces").then((m) => m.wholeName(text, boot)).catch(() => undefined) : undefined;
-    if (whole) {
-      trackQuestion("parse", text);
-      setNote(null);
-      if (whole.b != null) return pageLoad(`/b/${whole.b}`);
-      const found = await namedSpot(text, boot, places!).catch(() => undefined);
-      if (found) return onPlace(found.spot, { q: text });
-    }
-    if (!p.place && !p.compare) {
-      const biz = await import("./BusinessList").then((m) => m.nameMatch(text, bizFiles, p.understood), () => null);
-      if (biz && "id" in biz) return openBiz(biz.id);
-      // "Which of its locations?" only when the words aren't a question the map answers: "noise complaints"
-      // is the 311 measure, not a pick among Noise NYC Inc.'s two shops.
-      if (biz && !p.understood) return setNote(biz.which);
-    }
-    // Shapes the map can't show (a year to date, a trend in one place, named restaurants…) go to Ask (lib/questions).
-    if (first) { setNote(null); return onAsk(text.trim()); }
-    if (p.compare) {
-      trackQuestion("compare", text);
-      // "Astoria vs Long Island City": the neighborhoods side by side, the same as shift-clicking them.
-      setNote(null);
-      nav({ ...p.patch, q: text, level: "nta", sel: p.compare.map((x) => `nta:${x.id}`) }, { push: true, fresh: true });
-      return onCompare(p.compare.map((x) => x.center));
-    }
-    // Another measure for the place on the map is added beside the one there (lib/stack).
-    const stacked = stackOnto(search, p, (t) => places?.tract[t]?.[1]);
-    if (stacked && "full" in stacked) return setNote(`Four searches is the most at once. Take one off with its ×, or Start over.`);
-    if (stacked) {
-      trackQuestion("parse", text);
-      setNote(null);
-      // The box empties for the next search; the chips under it now name each one.
-      setQ("");
-      input.current?.blur();
-      nav({ query: relateQuery(stacked.refs), focus: stacked.focus, sel: [], q: text, rank: undefined }, { push: true });
-      // Never dropped without a word: past the cap, say which ones aren't on.
-      if (stacked.dropped) setNote(`Four at most: ${listOf(stacked.dropped.map(refName))} ${stacked.dropped.length === 1 ? "isn't" : "aren't"} on.`);
+      if (d.do === "choose" || d.do === "hit" || d.do === "biz" || d.do === "say") return apply(d, text);
+      const { describeDecision } = await import("../../lib/askFits");
+      if (d.track) trackQuestion(d.track.kind, d.track.text, d.track.ref);
+      onAsk(text.trim(), false, { ...describeDecision(d, text), show: () => apply({ ...d, track: undefined }, text) });
       return;
     }
-    const steps = nextSteps(p, search.steps, /\b(rent|rents|price|prices|cost|change|rose)\b/i.test(text));
-    if (steps) {
-      trackQuestion("steps", text);
-      setNote(null);
-      // A step builds on the questions before it, so it keeps the steps and starts the rest over.
-      return nav({ steps, q: text, ...(p.patch.lens ? { lens: p.patch.lens } : { lens: "amount" as const }),
-        ...(p.patch.dollars ? { dollars: p.patch.dollars } : {}), level: "tract" }, { push: true, fresh: true });
+    const d = await routeSearch(text, { boot, search, places, here, hits, active, forceAsk: forceAsk && !askFlags.pick, recipes: askFlags.recipes, progress: setNote, whereAmI: browserPosition });
+    apply(d, text);
+  };
+  const apply = (d: Decision, text: string): void => {
+    if (d.track) trackQuestion(d.track.kind, d.track.text, d.track.ref);
+    setNote(d.note ?? null);
+    switch (d.do) {
+      case "page": return pageLoad(withAsked(d.href, text));
+      case "ask": return onAsk(d.text);
+      case "place": return onPlace(d.place, d.patch);
+      case "nav":
+        nav(d.patch, { push: true, fresh: true });
+        if (d.compare) onCompare(d.compare);
+        return;
+      case "stack":
+        // The box empties for the next search; the chips under it now name each one.
+        setQ("");
+        input.current?.blur();
+        return nav(d.patch, { push: true });
+      case "choose":
+        setHits(d.hits);
+        setActive(d.active);
+        return;
+      case "hit": return pick(d.hit);
+      case "biz": return openBiz(d.id);
+      case "people":
+        if (d.landing) apply({ ...d.landing, track: undefined, note: d.note }, text);
+        return showPeople();
+      case "say": return;
     }
-    if (!p.understood) {
-      setNote(null);
-      return onAsk(text.trim());
-    }
-    setNote(null);
-    trackQuestion("parse", text, p.place && ["tract", "nta", "zip", "borough"].includes(p.place.kind) ? `${p.place.kind}:${p.place.id}` : undefined);
-    // A new question replaces the view: nothing from an earlier question lingers (lib/viewState).
-    // With a place, the question and the place are one step in history.
-    // Several measures with no neighborhood to line them up in (a borough, the city): the first is on
-    // the map, and the note says so and how to see them all, so none is dropped silently.
-    // "Rats near Grand Central", "noise in Stuy Town": a place known by its name (lib/namedPlaces), as
-    // the census tract it is in, named by the place asked around (QA-132). The text stays as typed.
-    const named = places && (!p.place || p.place.loose) && !p.compare ? trailingPlace(text) : undefined;
-    const found = named && places ? await namedSpot(named.name, boot, places).catch(() => undefined) : undefined;
-    const spot = found?.spot;
-    // Words after the name ("at night") are still the question's (QA-229).
-    const there = found ? parseQuestion(`${named!.rest} ${found.extra}`.trim(), places, found.spot) : undefined;
-    // Asked about the area around the name ("is it safe near the Empire State Building"), the question
-    // Ask answers for a neighborhood goes to Ask, which reads it for the name's neighborhood (QA-220/222),
-    // rather than a tract's profile under a map of complaints.
-    const hood = spot && named!.by !== "in" ? places!.nta[places!.tract[spot.id]?.[1] ?? ""]?.[0] : undefined;
-    if (hood) {
-      const asked = `${named!.rest} ${found!.extra}`.replace(/[?.!\s]+$/, "").trim();
-      const qs = await import("../../lib/questions");
-      const inHood = `${asked} in ${hood}`;
-      if (asked && qs.asksFirst(inHood, parseQuestion(inHood, places), boot.root.datasets)) { setNote(null); return onAsk(text.trim()); }
-    }
-    if (spot && there?.understood && !there.compare && !measuresAsked(there)) {
-      trackQuestion("parse", text, `tract:${spot.id}`);
-      setNote(null);
-      return onPlace(placeOf(there, spot) ?? spot, { ...there.patch, q: text });
-    }
-    const several = measuresAsked(p);
-    // A measure asked with no place named is about the place on screen (QA-156): "rats" with Astoria
-    // selected is Astoria's rats, so the next measure stacks there instead of the city starting over.
-    const at = placeOf(p, shown);
-    if (at) onPlace(at, { ...p.patch, q: text });
-    else nav({ ...p.patch, q: text }, { push: true, fresh: true });
-    // "Rats in JFK" with no place found: the whole city, said plainly, never a silent fallback.
-    const lost = at ? undefined : unknownPlace(text, p);
-    if (lost && !several) setNote(`Unknown place "${lost}". Showing the whole city.`);
-    if (several) setNote(`Showing ${refName(several[0]!)} only. For several, name one place: "${several.map(refName).join(", ")} in Astoria".`);
   };
 
   // A "try one" example elsewhere on the page (features/brief) runs here, as if typed.
@@ -494,7 +318,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       const el = document.activeElement;
       if (el instanceof HTMLInputElement && el !== input.current) away.current = el;
       if (!q) return setHits([]);
-      setQ(q);
+      // Behind the guide's own keystroke: that box paints first, this one catches up.
+      startTransition(() => setQ(q));
     };
     addEventListener("bh-type", type);
     return () => {
@@ -502,6 +327,12 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       removeEventListener("bh-type", type);
     };
   }, []);
+  // A box that shows our notes in its own layout (the home guide) gets them as an event, so a note
+  // takes its place in that layout and never floats over the controls under the box.
+  useEffect(() => {
+    const box = away.current;
+    if (box?.isConnected && box.closest(`[${NOTE_INLINE}]`)) dispatchEvent(new CustomEvent(NOTE_EVENT, { detail: note && !hits.length ? note : null }));
+  }, [note, hits.length]);
   const ran = useRef(false);
   useEffect(() => {
     if (!run || !places || ran.current) return;
@@ -510,17 +341,19 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     void submit(run).finally(() => onRan?.());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run, places]);
-  const refreshed = boot.datasets.rent?.refreshed_at;
+  const refreshed = latestRefresh(boot.root.datasets);
+  // Donations (ADR 0030): one short link in the header, visible on every view once ASK_SUPPORT_URL is set.
+  const chipIn = useMoney().chipIn;
+  const chip = chipIn ? <a href={localHref(chipIn)} target="_blank" rel="noopener" title={donateTitle()} aria-label={donateTitle()} {...stylex.props(s.chip)}>{m.money_donate()}<span aria-hidden="true">&nbsp;↗</span></a> : null;
   return (
     <header {...stylex.props(s.cmd)}>
       <div {...stylex.props(s.brand)}>
-        <h1 {...stylex.props(s.h1)}><a href="/" {...stylex.props(s.name)}><Logo /><span {...stylex.props(s.srOnly)}>: New York City public data</span></a></h1>
-        {level0 ? <Link sx={s.lyr} onClick={() => nav({ rail: true }, { push: true })}>Layers</Link> : null}
+        <h1 {...stylex.props(s.h1)}><a href={localHref("/")} {...stylex.props(s.name)}><Logo /><span {...stylex.props(s.srOnly)}>{m.search_brand_sr()}</span></a></h1>
       </div>
       <div {...stylex.props(s.q)}>
         <form role="search" onSubmit={(e) => { e.preventDefault(); void submit(q); }} {...stylex.props(s.form)}>
           <span aria-hidden="true" {...stylex.props(s.prompt)}>⌘K</span>
-          <input ref={input} onFocus={() => { away.current = null; setFocused(true); setExClosed(false); void import("../../lib/questions"); }} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" spellCheck={false}
+          <input ref={input} aria-busy={pending?.busy || undefined} onFocus={() => { away.current = null; setFocused(true); setExClosed(false); warmSearch(); }} value={q} onChange={(e) => { setQ(e.target.value); if (!e.target.value.trim()) setMode("auto"); }} autoComplete="off" spellCheck={false}
             role="combobox" aria-expanded={hits.length > 0 || showEx} aria-controls={showEx ? EXAMPLES_ID : "bh-address-list"}
             aria-activedescendant={hits.length ? `bh-addr-${active}` : showEx ? `${EXAMPLES_ID}-${ex}` : undefined}
             onKeyDown={(e) => {
@@ -538,24 +371,38 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
               if (e.key === "Escape") setHits([]);
             }}
             onBlur={() => { setFocused(false); setTimeout(() => setHits([]), 120); }}
-            aria-label="Ask about any place or dataset" placeholder={parkView ? "Where you parked: a corner like 1st Ave & E 17th St, or an address" : here ? `Ask about ${here.label}, or type a place or a question` : "Type an address, a neighborhood or a ZIP, or ask: how much sunlight does my building get?"} {...stylex.props(s.input)} />
-          {q.trim() && !hits.length ? (
+            aria-label={m.search_input_label()} placeholder={here ? m.search_placeholder_here({ place: here.label }) : m.search_placeholder()} {...stylex.props(s.input)} />
+          {q.trim() && !hits.length && askFlags.pick ? (
+            <span role="group" aria-label={m.search_mode_label()} {...stylex.props(s.modes)}>
+              {(["search", "ask"] as const).map((x) => (
+                <button key={x} type="button" aria-pressed={modeOf(q) === x} disabled={asking}
+                  onClick={() => { setMode(x); void submit(q, x === "ask", x === "search"); }}
+                  title={x === "ask" ? m.search_ask_title() : m.search_mode_search_title()} {...stylex.props(s.mode, modeOf(q) === x && s.modeOn)}>
+                  {x === "ask" ? (asking || (pending?.busy && x === modeOf(q)) ? m.search_asking() : m.search_mode_ask()) : m.search_mode_search()}
+                </button>
+              ))}
+              {simple ? null : <button type="button" onClick={() => onAsk(q.trim(), true)} disabled={asking} {...stylex.props(s.askBtn)} title={m.search_deep_title()}>{m.search_deep()}</button>}
+            </span>
+          ) : q.trim() && !hits.length ? (
             <>
-              <button type="button" onClick={() => void submit(q, true)} disabled={asking} {...stylex.props(s.askBtn)} title="Ask (⌘↵)">{asking ? "Asking…" : "Ask ⌘↵"}</button>
-              {simple ? null : <button type="button" onClick={() => onAsk(q.trim(), true)} disabled={asking} {...stylex.props(s.askBtn)} title="Deep analysis: several views as a report, 10 to 30 seconds (⌘⇧↵)">Deep</button>}
+              <button type="button" onClick={() => void submit(q, true)} disabled={asking} {...stylex.props(s.askBtn)} title={m.search_ask_title()}>{asking ? m.search_asking() : m.search_ask()}</button>
+              {simple ? null : <button type="button" onClick={() => onAsk(q.trim(), true)} disabled={asking} {...stylex.props(s.askBtn)} title={m.search_deep_title()}>{m.search_deep()}</button>}
             </>
           ) : null}
+          {pending?.busy ? <Working /> : null}
         </form>
         {hits.length && input.current ? createPortal(
           <ul id="bh-address-list" role="listbox" aria-label={away.current && note ? note : undefined} {...stylex.props(s.list)}
             style={listAt(away.current?.isConnected ? away.current : input.current, !!away.current?.isConnected)}>
             {away.current?.isConnected && note ? <li role="presentation" {...stylex.props(s.listNote)}>{note}</li>
-              : hits.some((h) => h.id < 0 && !h.city) ? <li role="presentation" {...stylex.props(s.optSub, s.which)}>Which one?</li> : null}
+              : hits.some((h) => h.id < 0 && !h.city) ? <li role="presentation" {...stylex.props(s.optSub, s.which)}>{m.search_which_one()}</li> : null}
             {hits.map((h, i) => (
               <li key={h.id} id={`bh-addr-${i}`} role="option" aria-selected={i === active} {...stylex.props(s.opt, i === active && s.optOn)}
                 onMouseDown={(e) => { e.preventDefault(); pick(h); }} onMouseEnter={() => setActive(i)}>
                 <span {...stylex.props(s.optMain)}>{h.label}</span>
-                <span {...stylex.props(s.optSub)}>{h.nta && places?.nta[h.nta] ? places.nta[h.nta]![0] : ""}</span>
+                <span {...stylex.props(s.optSub, !!h.bin && s.optSubCmp)}>{h.nta && places?.nta[h.nta] ? places.nta[h.nta]![0] : ""}</span>
+                {h.bin ? <button type="button" tabIndex={-1} aria-label={m.search_compare_label({ address: h.label })}
+                  onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); void compareHit(h); }} {...stylex.props(s.optCmp)}>{m.search_compare()}</button> : null}
               </li>
             ))}
           </ul>, document.body) : null}
@@ -565,58 +412,43 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
             named={(t) => (places && boot.root.datasets.placenames && !looksLikeAddress(t)
               ? import("../../lib/buildingByName").then((m) => m.namesBuilding(t, boot, places), () => false) : Promise.resolve(false))} /></Suspense> : null}
         {showEx ? <Suspense fallback={null}><Examples rows={rows} anchor={input.current!.getBoundingClientRect()} active={ex} onPick={runExample} onHover={setEx} pages={pages} /></Suspense> : null}
-        {note && !hits.length && away.current?.isConnected ? createPortal(
-          <p role="status" {...stylex.props(s.list, s.listNote)} style={listAt(away.current, true)}>{note}</p>, document.body) : null}
-        {note ? <div {...stylex.props(s.parse)} aria-live="polite"><span {...stylex.props(s.note)}>{note}</span></div>
-          // Parking: the map's own buttons set it; the rent query's chips would be about another map.
-          : parkView ? null
-          : simple ? (stackOn ? <div role="group" aria-label="On the map" {...stylex.props(s.stack)}><StackChips refs={stackOn} nav={nav} /></div> : null) : <LensBar search={search} r={r} nav={nav} places={places} live={Object.keys(boot.root.datasets)} ev={ev} inputRef={input} here={here} drawn={drawn} />}
+        {note && !hits.length && away.current?.isConnected && !away.current.closest(`[${NOTE_INLINE}]`) ? createPortal(
+          <p role="status" {...stylex.props(s.list, s.listNote)} style={listAt(away.current, true)}><NoteText note={note} /></p>, document.body) : null}
+        {note ? <div {...stylex.props(s.parse)} aria-live="polite"><span {...stylex.props(s.note)}><NoteText note={note} /></span></div>
+          : simple ? (stackOn ? <div role="group" aria-label={m.search_on_map()} {...stylex.props(s.stack)}><StackChips refs={stackOn} nav={nav} /></div> : null) : <LensBar search={search} r={r} nav={nav} places={places} live={Object.keys(boot.root.datasets)} ev={ev} inputRef={input} here={here} drawn={drawn} />}
       </div>
       <div {...stylex.props(s.phoneBtns)}>
-        {simple ? null : <TextButton sx={s.loc} onClick={() => nav({ rail: true }, { push: true })}>Layers</TextButton>}
-        <TextButton sx={s.loc} aria-label="Use my location" onClick={() => (parkView ? locateCurbs(setNote) : locate(places, onPlace, setNote, input))}>Near me</TextButton>
+        <TextButton sx={s.loc} aria-label={m.search_my_area_label()} onClick={() => locate(places, onPlace, setNote, input)}>{m.search_my_area()}</TextButton>
+        {chip}
       </div>
       <div {...stylex.props(s.meta)}>
         <span {...stylex.props(s.fresh)}>
-          {refreshed ? <>Updated {new Date(refreshed).toLocaleDateString("en-US", { month: "short", day: "numeric" })}<br /><a href="/changelog" {...stylex.props(s.chg)}>What changed</a> · <a href="/privacy" {...stylex.props(s.chg)}>Privacy</a></> : null}
+          {refreshed ? <>{m.search_updated({ date: refreshDay(refreshed) })}<br /><a href={localHref("/privacy")} {...stylex.props(s.chg)}>{m.search_privacy()}</a></> : null}
         </span>
-        <Link onClick={() => {
-          navigator.clipboard?.writeText(location.href).catch(() => {});
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1400);
-        }}>{copied ? "Link copied" : "Share view"}</Link>
+        <span {...stylex.props(s.acts)}>
+          {chip}
+          <Link onClick={() => {
+            navigator.clipboard?.writeText(location.href).catch(() => {});
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1400);
+          }}>{copied ? m.search_link_copied() : m.search_share()}</Link>
+        </span>
       </div>
     </header>
   );
 }
 
 /** "Use my location": the nearest tract centroid, computed in the browser. Coordinates never leave it. */
-/** "Near me" on the parking map: the curbs where the phone is. */
-function locateCurbs(setNote: (s: string | null) => void) {
-  if (!navigator.geolocation) return setNote("This browser can't share its location. Type the corner or address.");
-  setNote("Finding you…");
-  navigator.geolocation.getCurrentPosition(
-    (pos) => {
-      startLocating({ lon: pos.coords.longitude, lat: pos.coords.latitude, acc: pos.coords.accuracy });
-      pageLoad(curbMapHref(pos.coords.longitude, pos.coords.latitude));
-    },
-    () => setNote("Your location wasn't shared. Type the corner or address where you parked."),
-    { enableHighAccuracy: true, timeout: 15_000, maximumAge: 30_000 },
-  );
-}
-
-/** "1st Ave & E 17th St", "Bedford and Fulton": two streets. */
-const CORNER_RE = /\S\s*(?:&|\/|\band\b|\bat\b)\s*\S/i;
-
 function locate(places: Places | undefined, onPlace: (p: NonNullable<Parsed["place"]>, question?: Partial<ViewSearch>) => void, setNote: (s: string | null) => void, input: React.RefObject<HTMLInputElement | null>) {
   const off = () => {
     setNote("Location is off. Type an address or neighborhood.");
     input.current?.focus();
   };
-  if (!navigator.geolocation || !places) return off();
-  navigator.geolocation.getCurrentPosition((pos) => {
-    const { longitude: x, latitude: y } = pos.coords;
-    startLocating({ lon: x, lat: y, acc: pos.coords.accuracy });
+  if (!places) return off();
+  // Through the shared store, so the map marks the reader with the same dot as its own Near me.
+  void locateMe().then((at) => {
+    if (!at) return off();
+    const { lon: x, lat: y } = at;
     let best: [string, number] | undefined;
     for (const [id, t] of Object.entries(places.tract)) {
       const d = (t[3] - x) ** 2 * 0.58 + (t[4] - y) ** 2;
@@ -626,7 +458,7 @@ function locate(places: Places | undefined, onPlace: (p: NonNullable<Parsed["pla
     const t = places.tract[best[0]]!;
     setNote(null);
     onPlace({ kind: "tract", id: best[0], name: t[0], center: [t[3], t[4]] }, {});
-  }, off, { maximumAge: 600_000, timeout: 8000 });
+  });
 }
 
 const s = stylex.create({
@@ -634,17 +466,17 @@ const s = stylex.create({
     gridArea: "cmd", display: "grid", position: "relative", zIndex: 6, overflow: { default: "hidden", [media.phone]: "visible" },
     gridTemplateColumns: { default: `${layout.rail} minmax(0,1fr) ${layout.dossier}`, [media.narrow]: `${layout.railNarrow} minmax(0,1fr) ${layout.dossierNarrow}`, [media.phone]: "minmax(0,1fr) auto" },
     gridTemplateRows: { default: "1fr", [media.phone]: "44px auto" },
-    alignItems: "stretch", borderBottom: `1px solid ${color.rule}`, backgroundColor: color.panel,
+    alignItems: "stretch", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, backgroundColor: color.panel,
     paddingTop: { default: 0, [media.phone]: "env(safe-area-inset-top, 0px)" },
   },
-  brand: { display: "flex", alignItems: "center", gap: "10px", paddingInline: "16px", borderRight: { default: `1px solid ${color.rule}`, [media.phone]: 0 } },
+  brand: { display: "flex", alignItems: "center", gap: "10px", paddingInline: "16px", borderRightWidth: { default: "1px", [media.phone]: 0 }, borderRightStyle: "solid", borderRightColor: color.rule },
   h1: { margin: 0, fontSize: "inherit", fontWeight: "inherit", lineHeight: "inherit" },
   srOnly: { position: "absolute", width: "1px", height: "1px", margin: "-1px", padding: 0, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", borderWidth: 0 },
   name: { display: "flex", alignItems: "center", fontWeight: t.w600, fontSize: "15px", letterSpacing: "-0.01em", color: color.fg, textDecoration: "none" },
   lyr: { marginLeft: "auto", display: { default: "inline-block", [media.phone]: "none" } },
   q: { display: "flex", flexDirection: "column", justifyContent: "center", paddingInline: { default: "18px", [media.phone]: "16px" }, paddingBottom: { default: 0, [media.phone]: "4px" },
     minWidth: 0, gridColumn: { default: "auto", [media.phone]: "1 / -1" } },
-  form: { display: "flex", alignItems: "center", gap: "10px", minWidth: 0 },
+  form: { display: "flex", alignItems: "center", gap: "10px", minWidth: 0, position: "relative" },
   prompt: { fontWeight: t.w500, fontSize: t.sm, color: color.fg3, display: { default: "inline", [media.noHover]: "none" } },
   input: {
     flex: 1, minWidth: 0, borderWidth: 0, backgroundColor: "transparent", outline: "none", color: color.fg, padding: 0,
@@ -661,20 +493,28 @@ const s = stylex.create({
   k: { color: color.fg3, marginRight: "5px", display: { default: "inline", [media.phone]: "none" } },
   pv: {
     borderWidth: 0, backgroundColor: "transparent", paddingBlock: "3px 2px", paddingInline: 0, minHeight: { default: layout.hit, [media.phone]: 0 }, color: color.fg,
-    borderBottom: `1px dotted ${color.fg3}`, borderBottomColor: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.ice } },
+    borderBottomWidth: "1px", borderBottomStyle: "dotted", borderBottomColor: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.ice } },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, textAlign: "left",
   },
   note: { color: color.fg2 },
+  modes: { flex: "none", display: "inline-flex", alignItems: "center", gap: space.s3 },
+  mode: { borderWidth: 0, backgroundColor: "transparent", padding: 0, fontSize: t.sm, color: { default: color.fg3, ":hover": color.fg }, cursor: "pointer",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  modeOn: { color: color.fg, fontWeight: t.w500, textDecorationLine: "underline", textUnderlineOffset: space.s1 },
   askBtn: { flex: "none", borderWidth: 0, backgroundColor: "transparent", padding: 0, fontSize: t.sm, color: { default: color.fg3, ":hover": color.fg }, cursor: "pointer",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, display: { default: "inline", [media.noHover]: "none" } },
   stack: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", marginTop: "4px", fontSize: t.sm },
   listNote: { paddingInline: "12px", paddingBlock: "6px", fontSize: t.sm, color: color.fg2 },
-  list: { position: "fixed", zIndex: 50, margin: 0, padding: "4px 0", listStyle: "none", backgroundColor: color.panel, border: `1px solid ${color.rule2}`,
+  list: { position: "fixed", zIndex: 50, margin: 0, padding: "4px 0", listStyle: "none", backgroundColor: color.panel, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
     transformOrigin: "top left", animationName: pop, animationDuration: motion.tooltip, animationTimingFunction: motion.easeOut },
   opt: { display: "flex", justifyContent: "space-between", gap: "16px", paddingInline: "12px", minHeight: "32px", alignItems: "center", fontSize: t.md, color: color.fg2, cursor: "pointer" },
   optOn: { backgroundColor: color.raise, color: color.fg },
   // One line each: a long address shortens instead of wrapping its ZIP onto a line of its own (QA-165a).
   optMain: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+  optCmp: { appearance: "none", flexShrink: 0, font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, cursor: "pointer", minHeight: "28px", paddingInline: "10px",
+    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: { default: color.raise, ":hover": color.instrument } },
+  // On a phone the address needs the room more than its neighborhood does, next to Compare.
+  optSubCmp: { display: { default: null, [media.phone]: "none" } },
   optSub: { fontSize: t.sm, color: color.fg3, whiteSpace: "nowrap", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", flexShrink: 3 },
   which: { display: "block", paddingInline: "12px", paddingBlock: "6px" },
   steps: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexWrap: "wrap", alignItems: "center", fontSize: t.sm, color: color.fg3,
@@ -687,12 +527,17 @@ const s = stylex.create({
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   parseHidden: { display: "none" },
   caption: { margin: 0, fontSize: t.sm, color: color.fg2, paddingLeft: { default: "32px", [media.noHover]: 0 }, lineHeight: 1.35, paddingBottom: "4px" },
-  phoneBtns: { display: { default: "none", [media.phone]: "flex" }, gap: "8px", gridRow: "1", gridColumn: "2", alignSelf: "center", marginRight: "16px" },
-  loc: { display: "block", border: `1px solid ${color.rule2}`,
-    paddingInline: "12px", minHeight: layout.touch, fontSize: t.md, color: color.fg },
+  phoneBtns: { display: { default: "none", [media.phone]: "flex" }, gap: "16px", gridRow: "1", gridColumn: "2", alignSelf: "center", marginRight: "16px" },
+  // No box: the top of a phone screen stays calm, and a box would read as a second search field.
+  // Underlined text like "Chip in": the button's own bottom rule sat a finger's height below the word.
+  loc: { display: "block", borderWidth: 0, borderBottomWidth: 0, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px",
+    paddingInline: 0, minHeight: layout.touch, fontSize: t.md, color: color.fg },
   meta: { whiteSpace: "nowrap", display: { default: "flex", [media.phone]: "none" }, alignItems: "center", justifyContent: "space-between", gap: "12px", paddingInline: "16px",
-    borderLeft: `1px solid ${color.rule}`, fontSize: t.sm, color: color.fg3 },
+    borderLeftWidth: "1px", borderLeftStyle: "solid", borderLeftColor: color.rule, fontSize: t.sm, color: color.fg3 },
   fresh: { lineHeight: 1.35, whiteSpace: "normal" },
+  acts: { display: "flex", alignItems: "center", gap: "16px" },
+  chip: { display: "inline-flex", alignItems: "center", minHeight: layout.touch, fontSize: { default: t.sm, [media.phone]: t.md }, color: { default: color.fg2, ":hover": color.fg },
+    textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
   chg: { color: color.fg3, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", ":hover": { color: color.fg2 } },
 });
 
@@ -705,12 +550,6 @@ function listAt(el: HTMLElement, own: boolean): { left: number; top: number; wid
 
 
 /** Scrolls to the People here block once it is drawn (it reads the census file first). */
-/** "rat inspections", "311 service requests (noise)": a measure in a few words, for notes. */
-function refName(r: { dataset: string; cat?: string }) {
-  const name = (LAYER_INFO[r.dataset as LayerId]?.name ?? r.dataset).toLowerCase();
-  return r.cat ? `${name} (${r.cat.replace(/-/g, " ")})` : name;
-}
-const listOf = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 
 function showPeople() {
   let n = 0;
@@ -722,28 +561,3 @@ function showPeople() {
   setTimeout(look, 50);
 }
 
-/** The census tract a place known by its name is in, as a place the map selects, named by that place. */
-async function namedSpot(name: string, boot: Boot, places: Places): Promise<{ spot: NonNullable<Parsed["place"]>; extra: string } | undefined> {
-  const m = await import("../../lib/namedPlaces");
-  const index = await m.loadNames(boot);
-  const lead = index ? m.findLeading(name, index) : undefined;
-  const p = lead?.place;
-  const tract = p ? await m.tractOfName(p, boot, places) : undefined;
-  const t = tract ? places.tract[tract] : undefined;
-  return p && tract && t ? { spot: { kind: "tract", id: tract, name: `${t[0]}, ${t[2]} (around ${p.n})`, center: [t[3], t[4]] }, extra: lead!.extra } : undefined;
-}
-
-/**
- * The census tract an address is in, as a place the map selects, in the borough the text names.
- * "which" when no borough is named and the address is in two (QA-200): never a silent pick.
- */
-async function tractAt(address: string, text: string, places: Places): Promise<NonNullable<Parsed["place"]> | "which" | undefined> {
-  const boro = boroughNamed(text.slice(text.toLowerCase().indexOf(address.toLowerCase())));
-  if (!boro && (await (await import("../../lib/building")).boroughsOfAddress(address).catch(() => [])).length > 1) return "which";
-  const r = await fetch(`/api/v1/search?v=2&q=${encodeURIComponent(boro ? `${address}, ${boro}` : address)}`);
-  if (!r.ok) return undefined;
-  const hit = ((await r.json()) as { data?: { tract?: string | null; label?: string }[] }).data?.[0];
-  const t = hit?.tract ? places.tract[hit.tract] : undefined;
-  // Named by the address it was asked around, so the answer says which one it read (QA-200).
-  return hit?.tract && t ? { kind: "tract", id: hit.tract, name: `${t[0]}, ${t[2]} (around ${hit.label ?? address})`, center: [t[3], t[4]] } : undefined;
-}

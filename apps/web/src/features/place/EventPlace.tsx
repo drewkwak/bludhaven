@@ -24,13 +24,18 @@ import { ratioText } from "../dossier/format";
 import { stand } from "../dossier/stand";
 import { StandRow } from "../dossier/Standing";
 import { Restaurants } from "./Restaurants";
-import { lowerName } from "../../lib/lowerName";
+import { countNoun } from "../../lib/countNoun";
 import { LAYER_LANE, layerLaneHref } from "../dossier/links";
 import { titleCase } from "./failing";
+import { localHref } from "../../lib/i18n";
+import { m as msg } from "../../paraglide/messages.js";
+import { Rich } from "../../lib/rich";
+import type { ReactNode } from "react";
 
 const NONE = "\u0000";
-const OF = { tract: "tracts", nta: "neighborhoods", zip: "ZIP codes" } as const;
-const ONE = { tract: "tract", nta: "neighborhood", zip: "ZIP code" } as const;
+const OF = { tract: msg.pl_ev_of_tract, nta: msg.pl_cat_word_nta, zip: msg.pl_cat_word_zip } as const;
+const ONE = { tract: msg.pl_ev_one_tract, nta: msg.pl_ev_one_nta, zip: msg.pl_ev_one_zip } as const;
+const THIS = { tract: msg.pl_ev_this_tract, nta: msg.pl_area_this_nta, zip: msg.pl_ev_this_zip } as const;
 /** Categories read from their own cubes: the largest few, so a 16-way split doesn't load 16 files. */
 const MAX_CATS = 4;
 
@@ -39,7 +44,6 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
   const boot = useContext(BootContext);
   const details = useDetails();
   const name = LAYER_INFO[ev.dataset]?.name ?? ev.dataset;
-  const lower = lowerName(name);
   const lvl = level;
   const nta = lvl === "tract" ? places?.tract[id]?.[1] : undefined;
   const ntaName = nta ? places?.nta[nta]?.[0] : undefined;
@@ -96,43 +100,62 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
   const ch = v != null && prev != null ? countChange(prev, v) : null;
   const partial = ev.partial === ev.year;
   const use = placeUse(lvl, id, places);
-  const what = ev.catLabel ? `${lower} (${lowerName(ev.catLabel)})` : lower;
+  const what = countNoun(name, ev.catLabel);
 
   return (
     <div {...stylex.props(s.blk, s.lead)}>
       <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.title)}>{name}{ev.catLabel ? ` · ${ev.catLabel}` : ""}</span><span>{ev.period}</span></h3>
       <p {...stylex.props(s.lede)}>
-        {v == null ? <>No {what} recorded here in {ev.period}.</> : (
+        {v == null ? msg.pl_ev_none({ what, period: ev.period }) : (
           <>
-            <b {...stylex.props(s.b)}>{count(v)}</b> {what} {partial ? `so far in ${ev.year}` : `in ${ev.year}`}
-            {rt && rt !== "same" && rt !== "none" ? <>, <b {...stylex.props(s.b)}>{rt}</b> the typical {ONE[lvl]}</> : rt === "same" ? <>, about the same as the typical {ONE[lvl]}</> : null}
-            {ch && !partial ? (
-              <>. {prev === v ? `The same as in ${ev.year - 1}.` : <>{Number.isFinite(ch.pct) ? `${ch.pct >= 0 ? "Up" : "Down"} ${pct(Math.abs(ch.pct), 0).replace(/^[+−-]/, "")} on ${ev.year - 1}` : `Up from none in ${ev.year - 1}`}{ch.clear ? ", more than chance alone would give." : ", within what chance alone would give."}</>}</>
-            ) : "."}
-            {st?.rate ? <> That is <b {...stylex.props(s.b)}>{rateText(st.rate.here)}</b> per 1,000 {st.rate.per}{st.rate.city != null ? <>, against {rateText(st.rate.city)} citywide</> : null}.</> : null}
-            {use ? <> Few or no people live here (it's {use}), so these are visitors and workers.</> : null}
+            {(() => {
+              // The count, then how it sits against the typical place: "2.1×", "about the same", or nothing to say.
+              const n = count(v);
+              const year = String(ev.year);
+              if (rt && rt !== "same" && rt !== "none") {
+                const x = { n, what, year, ratio: rt, one: ONE[lvl]() };
+                return <Rich parts={(partial ? msg.pl_ev_count_partial_ratio : msg.pl_ev_count_ratio).parts(x)} tags={BOLD} />;
+              }
+              if (rt === "same") return <Rich parts={(partial ? msg.pl_ev_count_partial_same : msg.pl_ev_count_same).parts({ n, what, year, one: ONE[lvl]() })} tags={BOLD} />;
+              return <Rich parts={(partial ? msg.pl_ev_count_partial : msg.pl_ev_count).parts({ n, what, year })} tags={BOLD} />;
+            })()}
+            {ch && !partial ? (() => {
+              const was = String(ev.year - 1);
+              if (prev === v) return ` ${msg.pl_ev_same_as({ year: was })}`;
+              const by = Number.isFinite(ch.pct) ? pct(Math.abs(ch.pct), 0).replace(/^[+−-]/, "") : "";
+              const line = !Number.isFinite(ch.pct)
+                ? (ch.clear ? msg.pl_ev_from_none_clear : msg.pl_ev_from_none_chance)({ year: was })
+                : ch.pct >= 0
+                  ? (ch.clear ? msg.pl_ev_up_clear : msg.pl_ev_up_chance)({ by, year: was })
+                  : (ch.clear ? msg.pl_ev_down_clear : msg.pl_ev_down_chance)({ by, year: was });
+              return ` ${line}`;
+            })() : null}
+            {st?.rate ? <> {<Rich parts={(st.rate.per === "homes"
+                ? st.rate.city != null ? msg.pl_ev_rate_homes_city : msg.pl_ev_rate_homes
+                : st.rate.city != null ? msg.pl_ev_rate_residents_city : msg.pl_ev_rate_residents).parts({ rate: rateText(st.rate.here), city: st.rate.city != null ? rateText(st.rate.city) : "" })} tags={BOLD} />}</> : null}
+            {use ? <> {msg.pl_ev_few_live({ use })}</> : null}
           </>
         )}
       </p>
-      {sd ? <div {...stylex.props(s.stand)}><StandRow s={sd} stack hideValue name={`This ${ONE[lvl]}`} of={OF[lvl]} title={`Among ${count(sd.of)} ${OF[lvl]}`} /></div> : null}
+      {sd ? <div {...stylex.props(s.stand)}><StandRow s={sd} stack hideValue name={THIS[lvl]()} of={OF[lvl]()} title={msg.pl_ev_among({ n: count(sd.of), of: OF[lvl]() })} /></div> : null}
       {st ? (
         <>
           <TrendChart years={st.years} height={130}
             series={[
-              { key: "h", label: `This ${ONE[lvl]}`, values: st.own, style: "solid", strong: true },
-              ...(st.near.some((x) => x != null) && lvl !== "zip" ? [{ key: "n", label: lvl === "tract" ? (ntaName && ntaName.length <= 22 ? ntaName : "Neighborhood") : "Borough", values: st.near, style: "dashed" as const }] : []),
-              { key: "c", label: "City", values: st.city, style: "dotted" },
+              { key: "h", label: THIS[lvl](), values: st.own, style: "solid", strong: true },
+              ...(st.near.some((x) => x != null) && lvl !== "zip" ? [{ key: "n", label: lvl === "tract" ? (ntaName && ntaName.length <= 22 ? ntaName : msg.pl_ev_neighborhood()) : msg.pl_ev_borough(), values: st.near, style: "dashed" as const }] : []),
+              { key: "c", label: msg.pl_col_city(), values: st.city, style: "dotted" },
             ]}
             current={ev.year} format={(x) => count(Math.round(x))} onPick={(y) => nav({ year: y })}
-            summary={`${name} in this ${ONE[lvl]} by year, against the typical ${ONE[lvl]}${lvl === "tract" ? " in its neighborhood and" : ""} in the city.`} />
+            summary={(lvl === "tract" ? msg.pl_ev_summary_tract : lvl === "nta" ? msg.pl_ev_summary_nta : msg.pl_ev_summary_zip)({ name })} />
           <p {...stylex.props(s.mth)}>
-            The other lines are the typical {ONE[lvl]}: the median {lvl === "tract" ? "tract in the neighborhood and in the city" : lvl === "nta" ? "neighborhood in the borough and in the city" : "ZIP code in the city"}.
-            {ev.partial ? ` ${ev.partial} is to date.` : ""}
+            {(lvl === "tract" ? msg.pl_ev_lines_tract : lvl === "nta" ? msg.pl_ev_lines_nta : msg.pl_ev_lines_zip)()}
+            {ev.partial ? ` ${msg.pl_ev_to_date({ year: String(ev.partial) })}` : ""}
           </p>
           {st.mix.length && v ? (
             <table {...stylex.props(s.table)}>
               <thead>
-                <tr><th {...stylex.props(s.th)}>Of these</th><th {...stylex.props(s.th, s.num)}>Here</th><th {...stylex.props(s.th, s.num)}>Share</th><th {...stylex.props(s.th, s.num)}>City</th></tr>
+                <tr><th {...stylex.props(s.th)}>{msg.pl_ev_of_these()}</th><th {...stylex.props(s.th, s.num)}>{msg.pl_col_here()}</th><th {...stylex.props(s.th, s.num)}>{msg.pl_ev_share()}</th><th {...stylex.props(s.th, s.num)}>{msg.pl_col_city()}</th></tr>
               </thead>
               <tbody>
                 {st.mix.map((c) => {
@@ -153,7 +176,7 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
               </tbody>
             </table>
           ) : null}
-          {st.mix.length && v ? <p {...stylex.props(s.mth)}>The bar is each kind's share here; the tick is its share citywide. Click one to map it alone.</p> : null}
+          {st.mix.length && v ? <p {...stylex.props(s.mth)}>{msg.pl_ev_mix_note()}</p> : null}
         </>
       ) : <div {...stylex.props(s.sk)} />}
       {details?.[ev.dataset]?.notes ? <p {...stylex.props(s.mth)}>{details[ev.dataset]!.notes}</p> : null}
@@ -164,8 +187,8 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
           publisher's own table is one click away, rather than a number with nothing behind it. */}
       {!BUILDING_RECORDS.has(ev.dataset) && ev.dataset !== "restaurants" && details?.[ev.dataset]?.sourceUrl ? (
         <p {...stylex.props(s.mth)}>
-          <a href={details[ev.dataset]!.sourceUrl} target="_blank" rel="noreferrer" {...stylex.props(s.bldg)}>See every record in the city's own table →</a>{" "}
-          {details[ev.dataset]!.source.split(" (")[0]} publishes each one; this count adds up the ones that fall in this {lvl === "zip" ? "ZIP code" : lvl === "nta" ? "neighborhood" : "census tract"}.
+          <a href={localHref(details[ev.dataset]!.sourceUrl)} target="_blank" rel="noreferrer" {...stylex.props(s.bldg)}>{msg.pl_ev_every_record()}</a>{" "}
+          {(lvl === "zip" ? msg.pl_ev_publishes_zip : lvl === "nta" ? msg.pl_ev_publishes_nta : msg.pl_ev_publishes_tract)({ source: details[ev.dataset]!.source.split(" (")[0]! })}
         </p>
       ) : null}
     </div>
@@ -203,14 +226,14 @@ function Buildings({ id, level, dataset }: { id: string; level: "tract" | "zip";
   const top = rows[0]![k];
   return (
     <div {...stylex.props(s.grades)}>
-      <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.title)}>{hpd ? "Buildings with the most HPD violations" : "Busiest buildings"}</span><span>last 36 months</span></h3>
+      <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.title)}>{hpd ? msg.pl_ev_bldg_hpd() : msg.pl_ev_bldg_busiest()}</span><span>{msg.pl_ev_last36()}</span></h3>
       <table {...stylex.props(s.table, s.tableTight)}>
         <tbody>
           {rows.map((r, n) => (
             <tr key={r[0]} {...stylex.props(n > 0 && s.ruled)}>
               <td {...stylex.props(s.td)}>
-                <a href={layerLaneHref(r[0], dataset)} {...stylex.props(s.bldg)}>{r[1] ? titleCase(r[1]) : `Lot ${r[0]}`}</a>
-                <span {...stylex.props(s.units)}>{r[2] ? `${count(r[2])} homes` : ""}</span>
+                <a href={localHref(layerLaneHref(r[0], dataset))} {...stylex.props(s.bldg)}>{r[1] ? titleCase(r[1]) : msg.pl_lot_title({ bbl: r[0] })}</a>
+                <span {...stylex.props(s.units)}>{r[2] ? msg.pl_ev_homes({ n: count(r[2]) }) : ""}</span>
                 <i aria-hidden="true" {...stylex.props(s.bar)}><i {...stylex.props(s.barIn)} style={{ width: `${(r[k] / top) * 100}%` }} /></i>
               </td>
               <td {...stylex.props(s.td, s.num, s.strong)}>{count(r[k])}</td>
@@ -218,7 +241,7 @@ function Buildings({ id, level, dataset }: { id: string; level: "tract" | "zip";
           ))}
         </tbody>
       </table>
-      <p {...stylex.props(s.mth)}>{hpd ? "HPD violations" : "Every record on a building's page (violations, complaints, filings, sales, evictions, cases, 311)"} filed against each building here in the last 36 months. Open one for {LAYER_LANE[dataset] ? "its records of this kind, each by name" : "its full history"}.</p>
+      <p {...stylex.props(s.mth)}>{(hpd ? (LAYER_LANE[dataset] ? msg.pl_ev_bldg_note_hpd_lane : msg.pl_ev_bldg_note_hpd) : LAYER_LANE[dataset] ? msg.pl_ev_bldg_note_all_lane : msg.pl_ev_bldg_note_all)()}</p>
     </div>
   );
 }
@@ -270,16 +293,18 @@ function Grades({ dataset, id, level, year }: { dataset: string; id: string; lev
   );
   return (
     <div {...stylex.props(s.grades)}>
-      <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.title)}>Letter grades</span><span>{st.year}</span></h3>
+      <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.title)}>{msg.pl_ev_grades()}</span><span>{st.year}</span></h3>
       <p {...stylex.props(s.gradeLede)}>
-        {total === 0 ? <>No grades were posted here in {st.year}.</>
-          : thin ? <>{st.rows.filter((r) => r.here).map((r) => `${count(r.here)} ${r.label}`).join(", ")}: too few graded inspections in {st.year} for a share to mean much.</>
-          : <><b {...stylex.props(s.b)}>{Math.round(shareA ?? 0)}%</b> of {count(total)} graded inspections here got an A{cityA != null ? <>, against <b {...stylex.props(s.b)}>{Math.round(cityA)}%</b> citywide</> : null}.</>}
+        {total === 0 ? msg.pl_ev_no_grades({ year: String(st.year) })
+          : thin ? msg.pl_ev_thin({ list: st.rows.filter((r) => r.here).map((r) => `${count(r.here)} ${r.label}`).join(", "), year: String(st.year) })
+          : cityA != null
+            ? <Rich parts={(msg.pl_ev_share_a_city).parts({ share: `${Math.round(shareA ?? 0)}%`, n: count(total), city: `${Math.round(cityA)}%` })} tags={BOLD} />
+            : <Rich parts={(msg.pl_ev_share_a).parts({ share: `${Math.round(shareA ?? 0)}%`, n: count(total) })} tags={BOLD} />}
       </p>
       {total ? (
         <div {...stylex.props(s.gradeBars)}>
-          <span {...stylex.props(s.gk)}>Here</span>{bar(st.rows.map((r) => r.here), total)}
-          <span {...stylex.props(s.gk)}>City</span>{bar(st.rows.map((r) => r.city), cityTotal)}
+          <span {...stylex.props(s.gk)}>{msg.pl_col_here()}</span>{bar(st.rows.map((r) => r.here), total)}
+          <span {...stylex.props(s.gk)}>{msg.pl_col_city()}</span>{bar(st.rows.map((r) => r.city), cityTotal)}
         </div>
       ) : null}
       <p {...stylex.props(s.mth)}>{st.rows.map((r, k) => <span key={r.key} {...stylex.props(s.legendItem)}><i {...stylex.props(s.legendSw)} style={{ opacity: SEG_OPACITY[Math.min(k, SEG_OPACITY.length - 1)] }} />{r.label}</span>)}</p>
@@ -294,7 +319,7 @@ const s = stylex.create({
   tableTight: { marginTop: "4px" },
   bldg: { color: { default: color.fg, ":hover": color.ice }, textDecoration: "none" },
   units: { marginLeft: "8px", fontSize: t.sm, color: color.fg3 },
-  grades: { marginTop: "16px", paddingTop: "14px", borderTop: `1px solid ${color.rule}` },
+  grades: { marginTop: "16px", paddingTop: "14px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   gradeLede: { marginTop: 0, marginBottom: "10px", fontSize: t.md, lineHeight: t.lh, color: color.fg2 },
   gradeBars: { display: "grid", gridTemplateColumns: "40px minmax(0, 1fr)", alignItems: "center", rowGap: "6px" },
   gk: { fontSize: t.sm, color: color.fg3 },
@@ -302,7 +327,7 @@ const s = stylex.create({
   seg: { display: "block", height: "100%", backgroundColor: color.fg },
   legendItem: { display: "inline-flex", alignItems: "center", gap: "5px", marginRight: "12px" },
   legendSw: { display: "inline-block", width: "8px", height: "8px", backgroundColor: color.fg },
-  blk: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "14px", borderBottom: `1px solid ${color.rule}` },
+  blk: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "14px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   lead: { backgroundColor: color.raise },
   h3: { marginTop: 0, marginBottom: "6px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3, display: "flex", justifyContent: "space-between", gap: "12px" },
   title: { color: color.fg2 },
@@ -316,9 +341,12 @@ const s = stylex.create({
   num: { textAlign: "right", fontVariantNumeric: "tabular-nums", paddingLeft: "10px", whiteSpace: "nowrap" },
   strong: { color: color.fg },
   td: { paddingBlock: "6px", color: color.fg2, verticalAlign: "top" },
-  ruled: { borderTop: `1px solid ${color.rule}` },
+  ruled: { borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   cat: { borderWidth: 0, backgroundColor: "transparent", padding: 0, textAlign: "left", fontSize: "inherit", color: { default: color.fg2, ":hover": color.fg }, cursor: "pointer" },
   bar: { position: "relative", display: "block", height: "3px", marginTop: "5px", backgroundColor: color.rule },
   barIn: { position: "absolute", left: 0, top: 0, bottom: 0, backgroundColor: color.fg2 },
   barCity: { position: "absolute", top: "-3px", bottom: "-3px", width: "1px", backgroundColor: color.fg },
 });
+
+// Bold spans inside a message ({#b}…{/b}).
+const BOLD = { b: (c: ReactNode) => <b {...stylex.props(s.b)}>{c}</b> };

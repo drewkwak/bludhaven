@@ -11,6 +11,7 @@ import { createHash } from "node:crypto";
 import { config, paths } from "../config";
 import { log } from "../log";
 import { hash8, openStore, publishDataset, PUB } from "../publish/publish";
+import { ok, patiently } from "../sources/socrata/meta";
 
 export const DOB_NOW_JOBS = "w9ak-ipjd";
 export const BIS_JOBS = "ic3t-wcy2";
@@ -101,18 +102,33 @@ const text = (v: unknown, max = 200) => {
 };
 
 const headers = (): Record<string, string> => (config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {});
-async function getJson<T>(u: URL | string): Promise<T> {
-  for (let attempt = 0; ; attempt++) {
-    const res = await fetch(u, { headers: headers(), signal: AbortSignal.timeout(600_000) }).catch((e) => e as Error);
-    if (!(res instanceof Error) && res.ok) return (await res.json()) as T;
-    if (attempt >= 4) throw new Error(`${String(u).slice(0, 200)}: ${res instanceof Error ? res.message : res.status}`);
-    await Bun.sleep(3000 * 2 ** attempt);
-  }
+/**
+ * A JSON request with the body read under the same timeout, retried with a logged reason. A silent
+ * ten-minute timeout per try once used a sets run's whole hour with no line in the log (hpdopen,
+ * Nov 30); now each slow or failed page says so, and a stalled one gives up after five minutes.
+ */
+function getJson<T>(u: URL | string): Promise<T> {
+  return patiently(String(u).slice(0, 160), 300_000, async (signal) => (await ok(await fetch(u, { headers: headers(), signal })).json()) as T);
+}
+
+const PAGE = 50_000;
+
+/**
+ * One page of a pull: the chosen columns aliased f_<key> (some field names, like desc, type and
+ * status, are SoQL words), plus :id to page by, rows after `after` in :id order.
+ */
+export function pageUrl(domain: string, id: string, cols: Record<string, string>, where: string, after?: string): URL {
+  const u = new URL(`${domain}/resource/${id}.json`);
+  u.searchParams.set("$select", [":id", ...Object.entries(cols).map(([k, c]) => `${c} AS f_${k}`)].join(", "));
+  u.searchParams.set("$where", after === undefined ? where : `(${where}) AND :id > '${after.replace(/'/g, "''")}'`);
+  u.searchParams.set("$order", ":id");
+  u.searchParams.set("$limit", String(PAGE));
+  return u;
 }
 
 /** Every matching row of the chosen columns, cached by day under raw/projects/<id>/. */
-export async function pull(id: string, want: Want, where: (cols: Record<string, string>) => string) {
-  const meta = await getJson<{ rowsUpdatedAt: number; columns: { fieldName: string }[] }>(`${config.socrata.domain}/api/views/${id}.json`);
+export async function pull(id: string, want: Want, where: (cols: Record<string, string>) => string, domain = config.socrata.domain) {
+  const meta = await getJson<{ rowsUpdatedAt: number; columns: { fieldName: string }[] }>(`${domain}/api/views/${id}.json`);
   const cols = pick(want, meta.columns.map((c) => c.fieldName));
   const stamp = new Date(meta.rowsUpdatedAt * 1000).toISOString().slice(0, 10);
   const dir = paths.raw("projects", id);
@@ -121,17 +137,15 @@ export async function pull(id: string, want: Want, where: (cols: Record<string, 
   const file = `${dir}/${stamp}-${sig}.json`;
   if (await Bun.file(file).exists()) return { rows: (await Bun.file(file).json()) as Record<string, unknown>[], stamp, cols };
   const rows: Record<string, unknown>[] = [];
-  for (let offset = 0; ; offset += 50000) {
-    const u = new URL(`${config.socrata.domain}/resource/${id}.json`);
-    // Aliases carry a prefix: some field names (desc, type, status) are SoQL words.
-    u.searchParams.set("$select", Object.entries(cols).map(([k, c]) => `${c} AS f_${k}`).join(", "));
-    u.searchParams.set("$where", where(cols));
-    u.searchParams.set("$order", ":id");
-    u.searchParams.set("$limit", "50000");
-    u.searchParams.set("$offset", String(offset));
-    const page = await getJson<Record<string, unknown>[]>(u);
-    rows.push(...page.map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k.replace(/^f_/, ""), v]))));
-    if (page.length < 50000) break;
+  // Keyset paging: each page asks for rows past the last :id seen. Offset paging slowed with depth
+  // (2 s at offset 0, 12 s at 500,000 on wvxf-dwi5), so ~60 pages of open violations used the hour.
+  for (let after: string | undefined; ; ) {
+    const page = await getJson<Record<string, unknown>[]>(pageUrl(domain, id, cols, where(cols), after));
+    for (const r of page) rows.push(Object.fromEntries(Object.entries(r).flatMap(([k, v]) => (k.startsWith("f_") ? [[k.slice(2), v]] : []))));
+    log(`projects: ${id} ${rows.length.toLocaleString()} rows so far`);
+    if (page.length < PAGE) break;
+    after = str(page.at(-1)?.[":id"]);
+    if (!after) throw new Error(`${id}: a full page came back without :id, so the next page can't start after it`);
   }
   await Bun.write(file, JSON.stringify(rows));
   log(`projects: ${id} ${rows.length.toLocaleString()} rows (${Object.keys(cols).join(", ")})`);

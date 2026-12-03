@@ -31,12 +31,24 @@ export type PaintInput =
       points: [number, number, number][];
       title: string;
       unit: string;
+    }
+  | {
+      /**
+       * The records a list answer names, one numbered mark each in the list's order: the map frames
+       * them and shows nothing else, and the list and the marks light each other (useMarkRow).
+       */
+      kind: "marks";
+      /** In the list's order; null for a row with no location (it keeps its number, with no mark). */
+      marks: ({ lon: number; lat: number } | null)[];
+      title: string;
+      unit: string;
     };
 
 /** A paint as the map draws it: areas with their classes, points with their bounds. */
 export type AnswerPaint =
   | (Extract<PaintInput, { kind: "areas" }> & { frame: Frame; shift: number })
-  | (Extract<PaintInput, { kind: "points" }> & { box?: [number, number, number, number] });
+  | (Extract<PaintInput, { kind: "points" }> & { box?: [number, number, number, number] })
+  | (Extract<PaintInput, { kind: "marks" }> & { box?: [number, number, number, number] });
 
 /** The workspace's setter; panels outside it (a building page) paint nothing. */
 export const AnswerMap = createContext<(p: AnswerPaint | null) => void>(() => {});
@@ -44,5 +56,18 @@ export const AnswerMap = createContext<(p: AnswerPaint | null) => void>(() => {}
 /** The workspace's list-hover setter: a panel row outlines its place on the map while pointed at. */
 export const AnswerHover = createContext<(id: string | null) => void>(() => {});
 
-/** Whether a panel's paint replaces the dataset's own map: only areas the panel marks `over`. */
-export const paintOverDataset = (asked: boolean, p: AnswerPaint | null): boolean => asked && p?.kind === "areas" && !!p.over;
+/** Whether a panel's paint replaces the dataset's own map: a list's marks, or areas the panel marks `over`. */
+export const paintOverDataset = (asked: boolean, p: AnswerPaint | null): boolean => asked && (p?.kind === "marks" || (p?.kind === "areas" && !!p.over));
+
+/**
+ * The lit record of a marks answer, shared by its list and the map: `lit` is the row pointed at or
+ * picked on either side; `picked` changes on each pick, with where it came from, so the map flies to
+ * a row picked in the list and the list scrolls to a mark picked on the map.
+ */
+export interface MarkLight {
+  lit: number | null;
+  picked: { i: number; from: "list" | "map"; at: number } | null;
+  light: (i: number | null) => void;
+  pick: (i: number, from: "list" | "map") => void;
+}
+export const AnswerMarks = createContext<MarkLight>({ lit: null, picked: null, light: () => {}, pick: () => {} });

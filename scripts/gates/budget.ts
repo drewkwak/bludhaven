@@ -47,7 +47,17 @@ const { tsrStartManifest } = (await import(`${process.cwd()}/${WEB}/server/${man
 };
 const routes = tsrStartManifest().routes;
 const css = [...new Glob("assets/app-*.css").scanSync(`${WEB}/client`)].map((f) => `/${f}`);
-const fonts = [...new Glob("assets/*.woff2").scanSync(`${WEB}/client`)].map((f) => `/${f}`);
+// A face with a unicode-range (accented letters, ADR 0037) is fetched only by a page that uses one
+// of its characters, so it is not part of an English first view.
+const ranged = new Set<string>();
+for (const f of css) {
+  const sheet = await Bun.file(`${WEB}/client${f}`).text();
+  for (const face of sheet.match(/@font-face\s*{[^}]*}/g) ?? [])
+    if (/unicode-range/.test(face)) for (const u of face.matchAll(/url\(["']?([^"')]+\.woff2)/g)) ranged.add(u[1]!.split("/").pop()!);
+}
+const fonts = [...new Glob("assets/*.woff2").scanSync(`${WEB}/client`)]
+  .filter((f) => !ranged.has(f.split("/").pop()!))
+  .map((f) => `/${f}`);
 
 const rows: string[] = [];
 let failed = 0;

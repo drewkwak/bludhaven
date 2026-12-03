@@ -1,24 +1,71 @@
 // Server-side reads of published files: the R2 binding in production, or PUB_ORIGIN (the dev
 // server, which serves the local bucket) in development.
-import { env } from "cloudflare:workers";
-import { timedRead } from "./timing.server";
+import * as workers from "cloudflare:workers";
+import { edgeHit, timedRead } from "./timing.server";
+
+/**
+ * A published path whose content never changes: hashed file names and the versioned folders.
+ * Browsers keep these for a year (server.ts servePub); the server keeps them in this data center's cache.
+ */
+export function immutablePub(path: string) {
+  return /\.[0-9a-f]{8}\.[a-z]+$/.test(path) || /^(manifests|profiles|buildings|owners)\//.test(path);
+}
+/** Also kept by the server for a day: files under a set's hashed folder (hpdopen/bf41058a/…). */
+const keepable = (path: string) => immutablePub(path) || /^[a-z]+\/[0-9a-f]{8,}\//.test(path);
+
+/** This deployment's own origin, for cache keys (the data center cache is per zone). Set per request. */
+let origin = "";
+export function setPubOrigin(o: string) {
+  origin = o;
+}
+// Outside the public paths, so a cached file is never answered for a real URL.
+const cacheKey = (path: string) => `${origin}/__pub-cache/${path}`;
+// A day: long enough to cover a day's cold starts, short enough to drop old versions.
+const KEEP = "public, max-age=86400";
+
+/**
+ * An immutable file from this data center's cache, else R2 (then cached). A cold isolate reads
+ * dozens of files for one building page, and at most six reads wait on a first byte at once, so
+ * each R2 round trip it skips shortens the queue.
+ */
+async function edgeOrR2(bucket: R2Bucket, path: string): Promise<(ArrayBuffer & { size: number }) | null> {
+  const cache = origin && typeof caches !== "undefined" ? (caches as unknown as { default?: Cache }).default : undefined;
+  if (cache && keepable(path)) {
+    const hit = await cache.match(cacheKey(path)).catch(() => undefined);
+    if (hit) {
+      const b = await hit.arrayBuffer();
+      edgeHit();
+      return Object.assign(b, { size: b.byteLength });
+    }
+  }
+  const o = await bucket.get(`pub/${path}`);
+  if (!o) return null;
+  const b = Object.assign(await o.arrayBuffer(), { size: o.size });
+  if (cache && keepable(path)) {
+    const put = cache.put(cacheKey(path), new Response(b.slice(0), { headers: { "cache-control": KEEP } })).catch(() => {});
+    // Read off the module: outside a request (a test, a script) there is no waitUntil to hand it to.
+    try {
+      (workers as { waitUntil?: (p: Promise<unknown>) => void }).waitUntil?.(put);
+    } catch {
+      // No request context: the put finishes on its own or not at all.
+    }
+  }
+  return b;
+}
 
 export async function serverPubFetch(path: string): Promise<Response> {
-  const e = env as { PUB?: R2Bucket; PUB_ORIGIN?: string };
+  const e = workers.env as { PUB?: R2Bucket; PUB_ORIGIN?: string };
   if (e.PUB) {
     // Read whole, so the timing covers the transfer and not only the first byte. Callers read
     // every file whole anyway.
-    const body = await timedRead(async () => {
-      const o = await e.PUB!.get(`pub/${path}`);
-      return o ? Object.assign(await o.arrayBuffer(), { size: o.size }) : null;
-    });
+    const body = await timedRead(() => edgeOrR2(e.PUB!, path), path);
     return body ? new Response(body) : new Response(null, { status: 404 });
   }
   return timedRead(async () => {
     const r = await fetch(`${e.PUB_ORIGIN || "http://localhost:5180"}/pub/${path}`);
     const b = await r.arrayBuffer();
     return Object.assign(new Response(b, r), { size: b.byteLength });
-  });
+  }, path);
 }
 
 /** Thrown when a published file is not there yet (an empty bucket before the first publish). */

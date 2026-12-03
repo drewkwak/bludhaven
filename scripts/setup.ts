@@ -40,6 +40,8 @@ export function parseJsonc(text: string): Record<string, unknown> {
 
 export interface Deployment {
   accountId?: string;
+  /** The scheduler also deploys main to production once a day (RELEASE_DAILY=on). Staging only. */
+  releaseDaily?: boolean;
   bucket: string;
   suffix: string;
   d1?: { id: string; name: string };
@@ -47,6 +49,8 @@ export interface Deployment {
   /** The public origin canonical URLs use, and whether search engines may index (both off on staging). */
   siteOrigin?: string;
   indexing?: string;
+  /** SITE_VERIFY: ownership-check meta tags (name=token pairs). */
+  siteVerify?: string;
   /** Bind the share-image Worker (apps/og). On unless OG_WORKER=off. */
   og?: boolean;
   /** A hostname on a zone in this Cloudflare account (example.org or www.example.org). The app
@@ -89,6 +93,7 @@ export function deploymentFromEnv(): Deployment | undefined {
     aiGateway: env("AI_GATEWAY"),
     siteOrigin: env("SITE_ORIGIN"),
     indexing: env("INDEXING"),
+    siteVerify: env("SITE_VERIFY"),
     og: env("OG_WORKER") !== "off",
     ...domains(env("CUSTOM_DOMAIN")),
     turnstileSiteKey: env("TURNSTILE_SITE_KEY"),
@@ -105,6 +110,7 @@ export function deploymentFromEnv(): Deployment | undefined {
     accessTeam: env("ACCESS_TEAM_DOMAIN"),
     accessAud: env("ACCESS_AUD"),
     repo: env("REFRESH_REPO") ?? env("GITHUB_REPOSITORY"),
+    releaseDaily: /^(1|on|true|yes)$/i.test(env("RELEASE_DAILY") ?? ""),
   };
 }
 
@@ -147,6 +153,7 @@ export function webConfig(base: Record<string, unknown>, tilesBase: Record<strin
       AI_GATEWAY: d.aiGateway ?? "",
       SITE_ORIGIN: d.siteOrigin ?? "",
       INDEXING: d.indexing ?? "",
+      SITE_VERIFY: d.siteVerify ?? "",
       TURNSTILE_SITE_KEY: d.turnstileSiteKey ?? "",
       ASK_SUPPORT_URL: d.supportUrl ?? "",
       SPONSOR_TEXT: d.money?.sponsorText ?? "",
@@ -156,6 +163,12 @@ export function webConfig(base: Record<string, unknown>, tilesBase: Record<strin
       INSURANCE_NAME: d.money?.insuranceName ?? "",
       INSURANCE_URL: d.money?.insuranceUrl ?? "",
       ASK_MONTH_CAP: d.monthCap ?? "",
+      // Ask's analysis recipes (ADR 0039) run on staging; production follows once a held-out set of
+      // wordings passes there.
+      ASK_RECIPES: d.suffix === "-staging" ? "on" : "",
+      // Typed questions go to Ask, which picks among the built-in answers first (ADR 0040): PR
+      // previews and staging; production follows when it is switched on there.
+      ASK_PICK: d.suffix === "-staging" ? "on" : "",
       ACCESS_TEAM_DOMAIN: d.accessTeam ?? "",
       ACCESS_AUD: d.accessAud ?? "",
     },
@@ -201,14 +214,15 @@ export function tilesConfig(base: Record<string, unknown>, d: Deployment) {
   };
 }
 
-/** The refresh scheduler (apps/cron): its Cron Triggers start refresh.yml in `repo`. Staging only. */
+/** The scheduler (apps/cron): its Cron Triggers start refresh.yml in `repo` and, with
+ * RELEASE_DAILY=on, the daily production release. Staging only. */
 export function cronConfig(base: Record<string, unknown>, d: Deployment) {
   return {
     ...base,
     name: `${nameOf(base)}${d.suffix}`,
     ...(d.accountId ? { account_id: d.accountId } : {}),
     workers_dev: false,
-    vars: { ...(base.vars as object), REFRESH_REPO: d.repo ?? "" },
+    vars: { ...(base.vars as object), REFRESH_REPO: d.repo ?? "", ...(d.releaseDaily ? { RELEASE_WORKFLOW: "deploy-production.yml" } : {}) },
   };
 }
 

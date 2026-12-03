@@ -4,7 +4,9 @@ import { blockOf, type BlockFile } from "@bludhaven/schema/building";
 import { decodeLayer } from "../../poster/mvt";
 import { prettyAddress } from "../format";
 import { tileBytes } from "../../poster/poster.server";
-import { drawStreetMap, tileZoom, tilesFor, TILE_Z, type AreaTile, type MapPoint, type StreetTile } from "./streetmap";
+import { drawStreetMap, lotRings, lotView, MAP_Z, tileZoom, tilesFor, TILE_Z, type AreaTile, type MapPoint, type StreetTile } from "./streetmap";
+import { footCellKey, type FootCell } from "@bludhaven/schema/footprints";
+import { ring } from "./hologram/scene";
 
 const KEEP = 32;
 const kept = new Map<string, Promise<string | null>>();
@@ -19,8 +21,8 @@ async function streetTile(base: string, x: number, y: number, z = TILE_Z): Promi
 }
 
 /** The street map around a point, or null when the basemap is not published. `base` is the basemap's tile path (tiles/basemap.<hash>). */
-export function streetMap(base: string, center: readonly [number, number], points: MapPoint[], w = 960, h = 640): Promise<string | null> {
-  const key = `${base}|${center[0].toFixed(5)},${center[1].toFixed(5)}|${w}x${h}|${points.map((p) => `${p.id}:${p.role}`).join(",")}`;
+export function streetMap(base: string, center: readonly [number, number], points: MapPoint[], w = 960, h = 640, z = MAP_Z, own?: [number, number][][]): Promise<string | null> {
+  const key = `${base}|${center[0].toFixed(5)},${center[1].toFixed(5)}|${w}x${h}|z${z}|own${own?.length ?? 0}|${points.map((p) => `${p.id}:${p.role}`).join(",")}`;
   const hit = kept.get(key);
   if (hit) {
     kept.delete(key);
@@ -28,8 +30,8 @@ export function streetMap(base: string, center: readonly [number, number], point
     return hit;
   }
   const v = (async () => {
-    const tiles = (await Promise.all(tilesFor(center, w, h).map(([x, y]) => streetTile(base, x, y)))).filter((t): t is StreetTile => t != null);
-    return tiles.length ? drawStreetMap({ tiles, center, w, h, points }) : null;
+    const tiles = (await Promise.all(tilesFor(center, w, h, z).map(([x, y]) => streetTile(base, x, y)))).filter((t): t is StreetTile => t != null);
+    return tiles.length ? drawStreetMap({ tiles, center, w, h, points, z, own }) : null;
   })();
   kept.set(key, v);
   v.catch(() => kept.delete(key));
@@ -44,9 +46,10 @@ const svgHeaders = { "content-type": "image/svg+xml", "cache-control": "public, 
  * `v` is the drawing's own version, raised when the picture's code changes (2: "St James" reads Saint,
  * not Street), so a year-long cache doesn't keep the old picture.
  */
-const DRAWING = "2";
-export const streetMapSrc = (bbl: string, tiles: string, lots: string) =>
-  `/streetmap.svg?${new URLSearchParams({ b: bbl, t: tiles, l: lots, v: DRAWING })}`;
+const DRAWING = "4";
+/** `cells`: the footprints set's folder, so the picture fills every building on the lot and fits a wide one (3; 4 fits wider campuses). */
+export const streetMapSrc = (bbl: string, tiles: string, lots: string, cells?: string | null) =>
+  `/streetmap.svg?${new URLSearchParams({ b: bbl, t: tiles, l: lots, ...(cells ? { f: cells } : {}), v: DRAWING })}`;
 
 /** The basemap's tile path from the geo manifest's URL template (tiles/basemap.<hash>/{z}/{x}/{y}.mvt). */
 export const basemapBase = (url: string | undefined) => url?.replace(/\/\{z\}.*$/, "") ?? null;
@@ -55,13 +58,18 @@ export const basemapBase = (url: string | undefined) => url?.replace(/\/\{z\}.*$
  * /streetmap.svg?b=<bbl>&t=<basemap path>&l=<lots prefix>: the lot's footprint, filled, with the
  * other lots on its tax block outlined, on the streets around it.
  */
-export async function streetMapResponse(req: Request, readBlock: (path: string) => Promise<BlockFile | undefined>): Promise<Response> {
+export async function streetMapResponse(
+  req: Request,
+  readBlock: (path: string) => Promise<BlockFile | undefined>,
+  readCell?: (path: string) => Promise<FootCell | undefined>,
+): Promise<Response> {
   const q = new URL(req.url).searchParams;
-  const bbl = q.get("b") ?? "", base = q.get("t") ?? "", lots = q.get("l") ?? "";
+  const bbl = q.get("b") ?? "", base = q.get("t") ?? "", lots = q.get("l") ?? "", cells = q.get("f") ?? "";
   // s=2: twice the width and height around the lot, for the map once someone moves it (PanMap).
   const wide = q.get("s") === "2" ? 2 : 1;
   if (!/^[1-5]\d{9}$/.test(bbl) || !/^tiles\/basemap\.[0-9a-z]+$/.test(base) || !/^buildings\/[\w.-]+\/lots\/$/.test(lots))
     return new Response("bad street map request", { status: 400 });
+  if (cells && !/^footprints\/[\w.-]+\/(cells\/)?$/.test(cells)) return new Response("bad street map request", { status: 400 });
   try {
     const block = await readBlock(`${lots}${blockOf(bbl)}.json`);
     const lot = block?.lots[bbl];
@@ -69,7 +77,15 @@ export async function streetMapResponse(req: Request, readBlock: (path: string) 
     const points: MapPoint[] = [{ id: bbl, lon: lot.lon, lat: lot.lat, role: "this", ...(lot.a ? { label: prettyAddress(lot.a) ?? lot.a } : {}) }];
     for (const [k, l] of Object.entries(block!.lots))
       if (k !== bbl && l.lon != null && l.lat != null) points.push({ id: k, lon: l.lon, lat: l.lat, role: "near" });
-    const svg = await streetMap(base, [lot.lon, lot.lat], points, 960 * wide, 640 * wide);
+    // The lot's own buildings, from the footprints cells: 5 × 5 of them, so a campus of a lot whose point
+    // sits at one edge (a housing development's first address) still shows whole. A missing cell only loses its buildings.
+    const own =
+      cells && readCell
+        ? lotRings((await Promise.all(ring(lot.lon, lot.lat, 0, 2).map((k) => readCell(`${cells}${footCellKey(...k)}.json`).catch(() => undefined)))).filter((c): c is FootCell => !!c), bbl)
+        : [];
+    // The view is worked out on the page's own picture, so the wide one (s=2) keeps its scale and middle.
+    const view = lotView([lot.lon, lot.lat], own, 960, 640);
+    const svg = await streetMap(base, view.center, points, 960 * wide, 640 * wide, view.z, own);
     if (!svg) throw new Error("no basemap tiles for this view");
     return new Response(svg, { headers: svgHeaders });
   } catch (e) {

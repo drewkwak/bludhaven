@@ -5,11 +5,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
-import { LAYER_INFO } from "@bludhaven/catalog";
+import { geoCadence, LAYER_INFO } from "@bludhaven/catalog";
 import { getCatalog, PINNED } from "../lib/boot";
 import { BootError } from "../lib/BootError";
-import { freshText } from "../lib/freshness";
+import { freshText, licenceText } from "../lib/freshness";
 import { graph, seoHead, siteOf } from "../features/seo/head";
+import { getLocale, intlLocale, localHref } from "../lib/i18n";
+import { m } from "../paraglide/messages.js";
 
 export const Route = createFileRoute("/catalog")({
   loader: () => getCatalog(),
@@ -18,8 +20,8 @@ export const Route = createFileRoute("/catalog")({
     const o = site?.origin ?? "";
     const n = loaderData?.ok ? loaderData.rows.length : 0;
     return seoHead(site, {
-      title: "Catalog of New York City datasets",
-      description: `${n ? `${n} live datasets` : "Every live dataset"}: rent, housing code violations, building permits, sales, evictions, 311 and crime, with coverage, source, cadence and licence.`,
+      title: m.app_seo_catalog(),
+      description: n ? m.app_seo_catalog_desc_n({ count: n, n: n.toLocaleString(intlLocale()) }) : m.app_seo_catalog_desc(),
       path: "/catalog",
       ld: graph([{ "@type": "DataCatalog", "@id": `${o}/catalog`, name: "Pier catalog", url: `${o}/catalog`, description: "New York City public datasets with their coverage by year, source, refresh cadence and licence." }]),
     });
@@ -39,12 +41,12 @@ function Catalog() {
   return (
     <div {...stylex.props(s.page)}>
       <header {...stylex.props(s.top)}>
-        <a href="/" {...stylex.props(s.brand)}><Logo /></a>
-        <span {...stylex.props(s.crumb)}>Catalog</span>
+        <a href={localHref("/")} {...stylex.props(s.brand)}><Logo /></a>
+        <span {...stylex.props(s.crumb)}>{m.app_catalog()}</span>
       </header>
       <main {...stylex.props(s.main)}>
-        <h1 {...stylex.props(s.h1)}>Catalog</h1>
-        <p {...stylex.props(s.lede)}>{ds.length} live datasets. Each bar shows the years with data; the current year is partial.</p>
+        <h1 {...stylex.props(s.h1)}>{m.app_catalog()}</h1>
+        <p {...stylex.props(s.lede)}>{m.app_catalog_lede({ count: ds.length, n: ds.length.toLocaleString(intlLocale()) })}</p>
         <div {...stylex.props(s.axis)} aria-hidden="true">
           <span />
           <div {...stylex.props(s.ticks)}>
@@ -55,21 +57,23 @@ function Catalog() {
         </div>
         {ds.map((d) => {
           const years = d.years;
+          // The rows carry the publisher's English; another language takes the layer's own name and note.
+          const layer = getLocale() === "en" ? undefined : LAYER_INFO[d.dataset as keyof typeof LAYER_INFO];
           const href = d.dataset === "rent" ? "/" : LAYER_INFO[d.dataset as keyof typeof LAYER_INFO] ? `/?rail=1&layers=rent,${d.dataset},boro` : null;
           return (
             <section key={d.dataset} id={d.dataset} {...stylex.props(s.row)}>
               <div>
-                <h2 {...stylex.props(s.h2)}>{href ? <a href={href} {...stylex.props(s.a)}>{d.name}</a> : d.name}</h2>
-                <div {...stylex.props(s.sub)}>{d.geography} · {d.cadence}</div>
+                <h2 {...stylex.props(s.h2)}>{href ? <a href={localHref(href)} {...stylex.props(s.a)}>{layer?.name ?? d.name}</a> : (layer?.name ?? d.name)}</h2>
+                <div {...stylex.props(s.sub)}>{layer?.sub || geoCadence(d.geography ?? "", d.cadence ?? "")}</div>
               </div>
-              <div {...stylex.props(s.bar)} role="img" aria-label={`Years with data: ${years.join(", ")}`}>
+              <div {...stylex.props(s.bar)} role="img" aria-label={m.app_catalog_years({ years: years.join(", ") })}>
                 {years.map((y) => (
                   <span key={y} {...stylex.props(s.yr, y === NOW && s.partial)} style={{ left: `${((y - AXIS0) / (NOW - AXIS0 + 1)) * 100}%`, width: `${100 / (NOW - AXIS0 + 1)}%` }} />
                 ))}
               </div>
               <div {...stylex.props(s.src)}>
-                {d.sourceUrl ? <a href={d.sourceUrl} target="_blank" rel="noreferrer" {...stylex.props(s.srcA)}>{d.source}</a> : <span>{d.source}</span>}
-                <div {...stylex.props(s.sub)}>{d.licence} · {freshText(d.refreshed_at, d.source_at).text}</div>
+                {d.sourceUrl ? <a href={localHref(d.sourceUrl)} target="_blank" rel="noreferrer" {...stylex.props(s.srcA)}>{d.source}</a> : <span>{d.source}</span>}
+                <div {...stylex.props(s.sub)}>{d.licence ? `${licenceText(d.licence)} · ` : ""}{freshText(d.refreshed_at, d.source_at).text}</div>
               </div>
             </section>
           );
@@ -81,7 +85,7 @@ function Catalog() {
 
 const s = stylex.create({
   page: { height: "100%", overflow: "auto", backgroundColor: color.panel },
-  top: { height: "62px", display: "flex", alignItems: "center", gap: "24px", paddingInline: "16px", borderBottom: `1px solid ${color.rule}`, position: "sticky", top: 0, backgroundColor: color.panel, zIndex: 1 },
+  top: { height: "62px", display: "flex", alignItems: "center", gap: "24px", paddingInline: "16px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, position: "sticky", top: 0, backgroundColor: color.panel, zIndex: 1 },
   brand: { display: "flex", alignItems: "center", gap: "10px", fontWeight: t.w600, fontSize: "15px", color: color.fg, textDecoration: "none" },
   crumb: { color: color.fg3, fontSize: t.sm },
   main: { maxWidth: "1040px", marginInline: "auto", paddingInline: "20px", paddingBlock: "32px 64px" },
@@ -91,12 +95,12 @@ const s = stylex.create({
   ticks: { position: "relative", fontSize: t.sm, color: color.fg3, fontVariantNumeric: "tabular-nums" },
   tick: { position: "absolute", transform: "translateX(-50%)" },
   row: { display: "grid", gridTemplateColumns: { default: "260px minmax(0,1fr) 300px", [media.phone]: "1fr" }, gap: { default: "24px", [media.phone]: "8px" },
-    alignItems: "center", paddingBlock: "16px", borderTop: `1px solid ${color.rule}` },
+    alignItems: "center", paddingBlock: "16px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   h2: { fontSize: t.lg, fontWeight: t.w500, margin: 0 },
   sub: { fontSize: t.sm, color: color.fg3, marginTop: "2px" },
   a: { color: color.fg, textDecoration: "none", ":hover": { textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" } },
   bar: { position: "relative", height: "8px", backgroundColor: color.raise },
-  yr: { position: "absolute", top: 0, bottom: 0, backgroundColor: color.fg2, borderRight: `1px solid ${color.panel}` },
+  yr: { position: "absolute", top: 0, bottom: 0, backgroundColor: color.fg2, borderRightWidth: "1px", borderRightStyle: "solid", borderRightColor: color.panel },
   partial: { backgroundColor: "transparent", backgroundImage: `repeating-linear-gradient(-45deg, ${color.fg3} 0 1px, transparent 1px 4px)` },
   src: { fontSize: t.md, color: color.fg2 },
   // Set in running text, so it carries a quiet underline, not color alone (WCAG 1.4.1).

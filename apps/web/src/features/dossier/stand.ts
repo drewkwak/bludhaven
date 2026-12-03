@@ -1,6 +1,8 @@
 // Where one place stands among every place of its kind: its percentile, and the range of
 // percentiles its 90% margin of error allows. Pure, so the server computes it once and the tests
 // can check it without data. The page gets a 101-point quantile summary, not every value.
+import { getLocale, intlLocale } from "../../lib/i18n";
+import { m } from "../../paraglide/messages.js";
 
 export interface Stand {
   /** "amount": dollars a month. "change": percent after inflation. "count": records in a year. */
@@ -41,11 +43,15 @@ export function percentileOf(sorted: readonly number[], v: number) {
  * 1%"; below the middle it is said from the other side ("lower than 80%").
  */
 export function shareText(pct: number, of: number, plural: string, up = "Higher", down = "Lower") {
-  const n = of.toLocaleString("en-US");
-  if (pct >= 99) return `Among the ${up === "Higher" ? "highest" : "fastest"} 1% of ${n} ${plural}`;
-  if (pct < 1) return `Among the ${down === "Lower" ? "lowest" : "slowest"} 1% of ${n} ${plural}`;
-  // Rounded like standSentence, so "At a glance" and "Where it stands" give the same number (spot-check, Nov 30).
-  return pct >= 50 ? `${up} than ${Math.round(pct)}% of ${n} ${plural}` : `${down} than ${Math.round(100 - pct)}% of ${n} ${plural}`;
+  const n = of.toLocaleString(intlLocale());
+  // "Faster"/"Slower" is the change in rent; the default is the rent itself.
+  const speed = up !== "Higher" || down !== "Lower";
+  const at = { n, ofs: plural };
+  if (pct >= 99) return (speed ? m.bld_pl_share_top_speed : m.bld_pl_share_top)(at);
+  if (pct < 1) return (speed ? m.bld_pl_share_bottom_speed : m.bld_pl_share_bottom)(at);
+  // Rounded like standSentence, so "At a glance" and "Where it stands" give the same number.
+  if (pct >= 50) return (speed ? m.bld_pl_share_faster : m.bld_pl_share_higher)({ ...at, p: Math.round(pct) });
+  return (speed ? m.bld_pl_share_slower : m.bld_pl_share_lower)({ ...at, p: Math.round(100 - pct) });
 }
 
 /** Quantiles 0..100 by linear interpolation. */
@@ -77,9 +83,10 @@ export function median(xs: readonly (number | null)[]) {
   return v.length % 2 ? v[h]! : (v[h - 1]! + v[h]!) / 2;
 }
 
-/** "62nd". */
+/** "62nd"; in Spanish the number alone, as "el percentil 62" says it. */
 export function ordinal(n: number) {
   const r = Math.round(n), t = r % 100;
+  if (getLocale() === "es") return String(r);
   return r + (t >= 11 && t <= 13 ? "th" : r % 10 === 1 ? "st" : r % 10 === 2 ? "nd" : r % 10 === 3 ? "rd" : "th");
 }
 
@@ -90,9 +97,9 @@ export function ordinal(n: number) {
 export function standSentence(s: Stand, of: string) {
   const c = (p: number) => Math.min(99, Math.max(1, p));
   const p = c(s.pct);
-  const where = `Higher than ${Math.round(p)}% of ${of}`;
   const lo = c(s.pctLo), hi = c(s.pctHi);
-  if (s.top) return `${where}, and likely higher: the estimate is at the survey's ceiling.`;
-  if (hi - lo < 10) return `${where}.`;
-  return `${where}. Within its margin of error it could sit anywhere from the ${ordinal(lo)} to the ${ordinal(hi)} percentile.`;
+  const at = { p: Math.round(p), of };
+  if (s.top) return m.bld_stand_top(at);
+  if (hi - lo < 10) return m.bld_stand(at);
+  return m.bld_stand_range({ ...at, lo: ordinal(lo), hi: ordinal(hi) });
 }

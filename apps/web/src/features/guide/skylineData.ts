@@ -4,8 +4,10 @@
 // numbers read best: counts of requests rise as columns, crime, shootings and rats are dots (a glow
 // would hide where incidents actually are), and rent lies flat as a surface of tiles.
 import type { DatasetManifest, RootManifest } from "@bludhaven/schema";
-import { NO_VALUE } from "@bludhaven/schema";
+import { CubeFlag, NO_VALUE } from "@bludhaven/schema";
 import { loadCube, loadIds, loadManifest, type Places } from "../../lib/data";
+import { intlLocale } from "../../lib/i18n";
+import { m as msg } from "../../paraglide/messages.js";
 
 export interface Column {
   zip: string;
@@ -14,10 +16,16 @@ export interface Column {
   lat: number;
   /** The nearest neighborhood's name, so a ZIP reads as a place. */
   near: string;
+  /** At the source's top value ("$3,500 or more"): its true value is unknown, so it is never ranked. */
+  capped?: true;
 }
 
-/** How a lens draws: rising columns, dots, or flat tiles. */
-export type Form = "columns" | "dots" | "tiles";
+/**
+ * How a lens draws: rising columns, dots, or flat tiles by ZIP code, or one of the block views
+ * (blocks.ts), which draw 250 m cells instead of ZIP codes.
+ */
+export type Form = "columns" | "dots" | "tiles" | "changed" | "signature" | "city";
+export const isBlockForm = (f: Form): f is "changed" | "signature" | "city" => f === "changed" || f === "signature" || f === "city";
 
 export interface Lens {
   id: string;
@@ -36,13 +44,15 @@ export interface Lens {
 }
 
 export const LENSES: readonly Lens[] = [
-  { id: "311", label: "All complaints", dataset: "311", cube: "311.zip.2020", form: "columns", noun: "311 requests", one: "request", ask: (z) => `311 complaints in ${z}` },
-  { id: "noise", label: "Noise", dataset: "311x", cube: "311x.zip.2020.noise", form: "columns", noun: "noise complaints", one: "complaint", ask: (z) => `noise complaints in ${z}` },
-  { id: "heat", label: "No heat", dataset: "hpdcomplaints", cube: "hpdcomplaints.zip.2020.heat-hot-water", form: "columns", noun: "heat and hot-water complaints", one: "complaint", ask: (z) => `heat complaints in ${z}` },
-  { id: "crime", label: "Crime", dataset: "nypd", cube: "nypd.zip.2020", form: "dots", noun: "crimes reported", one: "crime", ask: (z) => `crime in ${z}` },
-  { id: "shootings", label: "Shootings", dataset: "shootings", cube: "shootings.zip.2020", form: "dots", noun: "shootings", one: "shooting", ask: (z) => `shootings in ${z}` },
-  { id: "rats", label: "Rats", dataset: "rodents", cube: "rodents.zip.2020.failed-for-rat-activity", form: "dots", noun: "inspections that found rats", one: "inspection that found rats", ask: (z) => `rat inspections in ${z}` },
-  { id: "rent", label: "Rent", dataset: "rent", cube: "acs5.zip.2020", form: "tiles", noun: "median rent", one: "ZIP", money: true, ask: (z) => `median rent in ${z}` },
+  // 311 at the grain of the city (250 m cells, blocks.ts): what rose and fell, what each block
+  // calls about, and how few blocks carry the load. They replace counts per ZIP code, which hid all three.
+  { id: "changed", get label() { return msg.side_city_lens_changed(); }, dataset: "311x", cube: "", form: "changed", get noun() { return msg.side_city_noun_311(); }, one: "request", ask: (z) => `311 complaints in ${z}` },
+  { id: "signature", get label() { return msg.side_city_lens_signature(); }, dataset: "311x", cube: "", form: "signature", get noun() { return msg.side_city_noun_311(); }, one: "request", ask: (z) => `311 complaints in ${z}` },
+  { id: "city", get label() { return msg.side_city_lens_city(); }, dataset: "311x", cube: "", form: "city", get noun() { return msg.side_city_noun_311(); }, one: "request", ask: (z) => `311 complaints in ${z}` },
+  { id: "crime", get label() { return msg.side_city_lens_crime(); }, dataset: "nypd", cube: "nypd.zip.2020", form: "dots", get noun() { return msg.side_city_noun_crime(); }, one: "crime", ask: (z) => `crime in ${z}` },
+  { id: "shootings", get label() { return msg.side_city_lens_shootings(); }, dataset: "shootings", cube: "shootings.zip.2020", form: "dots", get noun() { return msg.side_city_noun_shootings(); }, one: "shooting", ask: (z) => `shootings in ${z}` },
+  { id: "rats", get label() { return msg.side_city_lens_rats(); }, dataset: "rodents", cube: "rodents.zip.2020.failed-for-rat-activity", form: "dots", get noun() { return msg.side_city_noun_rats(); }, one: "inspection that found rats", ask: (z) => `rat inspections in ${z}` },
+  { id: "rent", get label() { return msg.side_city_lens_rent(); }, dataset: "rent", cube: "acs5.zip.2020", form: "tiles", get noun() { return msg.side_city_noun_rent(); }, one: "ZIP", money: true, ask: (z) => `median rent in ${z}` },
 ];
 
 /** Dots drawn at most, city-wide: past it one dot stands for several. */
@@ -83,13 +93,14 @@ export function nearest(nta: Places["nta"], lon: number, lat: number): string {
 }
 
 /** Turns one year's cube values into columns: real counts (value × scale), busiest first. */
-export function columnsOf(ids: string[], values: ArrayLike<number>, scale: number, places: Places): Column[] {
+export function columnsOf(ids: string[], values: ArrayLike<number>, scale: number, places: Places, flags?: ArrayLike<number>): Column[] {
   const out: Column[] = [];
   ids.forEach((zip, i) => {
     const v = values[i];
     const at = places.zip?.[zip];
     if (v === undefined || v === NO_VALUE || v <= 0 || !at) return;
-    out.push({ zip, count: v * scale, lon: at[0], lat: at[1], near: nearest(places.nta, at[0], at[1]) });
+    const capped = ((flags?.[i] ?? 0) & CubeFlag.topCoded) !== 0;
+    out.push({ zip, count: v * scale, lon: at[0], lat: at[1], near: nearest(places.nta, at[0], at[1]), ...(capped ? { capped: true as const } : {}) });
   });
   return out.sort((a, b) => b.count - a.count);
 }
@@ -116,11 +127,12 @@ export async function loadSkyline(
   const values = at?.value;
   if (!at || !values) return undefined;
   year = at.year;
-  const columns = columnsOf(ids, values, c.scale ?? 1, places);
+  const columns = columnsOf(ids, values, c.scale ?? 1, places, at.flags);
   const w = m.watermark ? new Date(m.watermark) : undefined;
   const through =
     !lens.money && w && w.getUTCFullYear() === year
-      ? w.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
+      ? // Spanish reads the month whole ("1 de diciembre"); English keeps "Dec 1".
+        w.toLocaleDateString(intlLocale(), { month: intlLocale() === "en-US" ? "short" : "long", day: "numeric", timeZone: "UTC" })
       : undefined;
   const period = lens.money ? c.periods?.[year] : undefined;
   return { lens, year, through, ...(period ? { period } : {}), total: columns.reduce((a, x) => a + x.count, 0), columns };

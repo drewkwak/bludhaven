@@ -3,6 +3,7 @@
 // area brings its own counts. Each measure resolves at the finest grain it is published at, and the
 // cubes are read once per request however many entities share them.
 import { dropGone, nameEntities } from "./names";
+import { m as msg } from "../../paraglide/messages.js";
 import { NO_VALUE, type Cube } from "@bludhaven/schema";
 import { acsValue, type AcsSet } from "@bludhaven/schema/sets";
 import {
@@ -141,6 +142,8 @@ export interface CompareView {
   groups: { title: string; rows: CompareRow[] }[];
   /** "12 months to Oct 2026": the window every lot lane uses. */
   lotWindow: string | null;
+  /** The window's last month: "Oct 2026". */
+  lotTo?: string | null;
   buildings: boolean;
   /** Month names across the lot window, oldest first ("Dec", "Jan", …). */
   lotMonths: string[];
@@ -398,14 +401,12 @@ async function entityOf(
       return {
         e: {
           ...blank,
-          title: `Lot ${ref.id}`,
+          title: msg.side_cmp_lot_title({ id: ref.id }),
           where: BOROUGH[ref.id[0]!] ?? "",
           href: `/b/${ref.id}`,
           gone: b.missing !== "data",
           missing:
-            b.missing === "data"
-              ? "Building files are not built on this server, so only area figures can be shown."
-              : "This tax lot is not in the city's lot file.",
+            b.missing === "data" ? msg.side_cmp_missing_data() : msg.side_cmp_missing_lot(),
         },
       };
     }
@@ -460,10 +461,10 @@ async function entityOf(
       return {
         e: {
           ...blank,
-          title: `Tract ${ref.id}`,
+          title: msg.side_cmp_tract_title({ id: ref.id }),
           where: "",
           href: `/t/${ref.id}`,
-          missing: "No census tract with this code.",
+          missing: msg.side_cmp_missing_tract(),
           gone: !!pl,
         },
       };
@@ -490,7 +491,7 @@ async function entityOf(
           title: ref.id,
           where: "",
           href: `/n/${ref.id}`,
-          missing: "No neighborhood with this code.",
+          missing: msg.side_cmp_missing_nta(),
           gone: !!pl,
         },
       };
@@ -508,7 +509,7 @@ async function entityOf(
   return {
     e: {
       ...blank,
-      title: `ZIP ${ref.id}`,
+      title: msg.side_cmp_zip_title({ id: ref.id }),
       where: "",
       href: `/z/${ref.id}`,
       zip: ref.id,
@@ -544,6 +545,8 @@ export async function loadCompare(
   preset: Preset,
   /** The addresses asked for, one per ref (?n=): each home is named by its own (names.ts). */
   names?: string[],
+  /** Draw the flood map shapes on the map (a page led by its flood maps). */
+  opts: { flood?: boolean } = {},
 ): Promise<CompareView> {
   const all = await Promise.all(refs.map(entityOf));
   // Homes the city's files don't have are named once and left out, so nothing is compared against an empty dossier.
@@ -557,7 +560,7 @@ export async function loadCompare(
         { lanes?: { key: string; last: number | null }[] } | undefined
     )?.lanes ?? [];
   const end = Math.max(0, ...lanesMeta.map((l) => l.last ?? 0));
-  const lotWindow = end ? `12 months to ${monthShort(end)}` : null;
+  const lotWindow = end ? msg.side_cmp_window({ month: monthShort(end) }) : null;
   const known = new Set(BUILDING_LANES.map((l) => l.key as string));
 
   const cubes = new Map<string, Promise<AreaCube | null>>();
@@ -675,13 +678,16 @@ export async function loadCompare(
   );
 
   await Promise.all([districts(entities), worthOf(entities, preset)]);
-  const map = await compareMap(entities.map((e) => ({ at: e.at, tract: e.tract?.id ?? (e.ref.kind === "tract" ? e.ref.id : null) }))).catch(() => null);
+  const places = entities.map((e) => ({ at: e.at, tract: e.tract?.id ?? (e.ref.kind === "tract" ? e.ref.id : null) }));
+  // Led by its flood maps, one home's map is taller: it fills the pane the verdict would share.
+  const map = await (opts.flood ? compareMap(places, 760, 620, { flood: true }) : compareMap(places)).catch(() => null);
   return {
     preset: { id: preset.id, title: preset.title, notYet: preset.notYet ?? [] },
     entities,
     notFound,
     groups: groups.filter((g) => g.rows.length),
     lotWindow,
+    lotTo: end ? monthShort(end) : null,
     lotMonths: end ? Array.from({ length: 12 }, (_, k) => monthShort(end - 11 + k).split(" ")[0]!) : [],
     buildings,
     map,

@@ -15,3 +15,4 @@ export * from "./quality";
 export * from "./encoding";
 export * from "./hex";
 export * from "./dots";
+export * from "./askfacts";

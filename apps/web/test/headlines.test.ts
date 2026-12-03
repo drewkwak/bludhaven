@@ -242,8 +242,14 @@ describe("wrong facts on the building page", () => {
     expect(partialSale(600_000, 2)).toBe(false);
   });
   test("L.L.C. stays in capitals", () => {
-    expect(prettyOwner("ESRT EMPIRE STATE BUILDING, L.L.C.")).toBe("Esrt Empire State Building, L.L.C.");
+    expect(prettyOwner("ESRT EMPIRE STATE BUILDING, L.L.C.")).toBe("ESRT Empire State Building, L.L.C.");
     expect(prettyOwner("RED HOOK STORES,")).toBe("Red Hook Stores");
+  });
+  test("initials led by a vowel stay in capitals, words that end in a sayable sound don't (QA-333)", () => {
+    expect(prettyOwner("AHRC NYC")).toBe("AHRC NYC");
+    expect(prettyOwner("IBM CORP")).toBe("IBM Corp");
+    for (const w of ["ARTS", "ELKS", "OWN", "INCH", "ALL", "OLD", "EAST", "ACT", "END"])
+      expect(prettyOwner(`${w} HOLDINGS`)).toBe(`${w.charAt(0)}${w.slice(1).toLowerCase()} Holdings`);
   });
 });
 
@@ -352,4 +358,26 @@ test("open hazards on a lot that is a whole complex say they are for every build
   const h = candidates(base({ lot: lot({ u: 3857 }), open: { all: 3160, c: 1026 } })).find((x) => x.key === "hazard")!;
   expect(h.title).toContain("across 3,857 homes");
   expect(h.body).toContain("every building on this lot, about 1 for every 4 homes");
+});
+
+test("a whole-building sale is news only where renters live, and only while the owner is new (spot-check, Nov 30)", () => {
+  const sold = (u: number, d: string) =>
+    candidates(base({ lot: lot({ c: u < 3 ? "A1" : "C1", u, ut: u }), deeds: { sales: [[d, 900_000, 1, null]] } } as unknown as Partial<HomeFacts>)).find((x) => x.key === "sold");
+  expect(sold(1, "2025-03-01")).toBeUndefined();
+  expect(sold(2, "2025-03-01")).toBeUndefined();
+  const fresh = sold(8, "2025-03-01")!;
+  expect(fresh.tag).toBe("new owner");
+  expect(fresh.body).toContain("A new owner");
+  const old = sold(8, "2019-02-01")!;
+  expect(old.tag).toBe("owner");
+  expect(old.body).not.toContain("new owner");
+});
+
+test("a NYCHA lot where HPD writes violations is public housing under private management (PACT)", () => {
+  const kind = (e: Lot["e"]) => candidates(base({ lot: lot({ o: "NYC HOUSING AUTHORITY", e }) })).find((x) => x.key === "kind")!;
+  expect(kind({}).title).toContain("run by the city's Housing Authority");
+  expect(kind({ hpdviol: [END - 30, 9] }).title).toContain("run by the city's Housing Authority");
+  const pact = kind({ hpdviol: [END - 3, 2, END - 1, 4] });
+  expect(pact.title).toContain("PACT");
+  expect(pact.body).toContain("HPD");
 });

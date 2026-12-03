@@ -6,6 +6,8 @@
 import { domainOfId, LAYER_INFO } from "@bludhaven/catalog";
 import type { Preset, PresetMeasure } from "@bludhaven/catalog/presets";
 import type { LayerId, MeasureRef, Query } from "@bludhaven/schema";
+import { m } from "../paraglide/messages.js";
+import { intlLocale } from "./i18n";
 import { rhoInterval, spearman } from "./join";
 
 /** Years pooled for the tract rates: one year of a rare record is mostly noise. */
@@ -153,10 +155,13 @@ export interface Pair {
   points: { id: string; x: number; y: number }[];
 }
 
-const strength = (r: number) => {
+type Strength = "slight" | "moderate" | "strong" | "very_strong";
+const strengthOf = (r: number): Strength => {
   const a = Math.abs(r);
-  return a < 0.3 ? "slight" : a < 0.5 ? "moderate" : a < 0.7 ? "strong" : "very strong";
+  return a < 0.3 ? "slight" : a < 0.5 ? "moderate" : a < 0.7 ? "strong" : "very_strong";
 };
+/** The link's strength as a label: "strong". */
+const strength = (r: number) => m.tpl_measures_strength({ s: strengthOf(r) });
 
 /** Two measures compared tract by tract, in words a first-time visitor can read. */
 export function comparePair(a: MeasureSeries, b: MeasureSeries, place: string): Pair {
@@ -170,12 +175,13 @@ export function comparePair(a: MeasureSeries, b: MeasureSeries, place: string): 
   const thin = a.few ? a : b.few ? b : undefined;
   if (thin) {
     const other = thin === a ? B : A;
-    const yrs = `${thin.to - thin.from + 1} years`;
+    const v = { label: thin.def.label, place, years: thin.to - thin.from + 1, total: thin.total.toLocaleString(intlLocale()), other };
+    const spread = { ...v, zeros: thin.zeros, tracts: thin.tracts.length };
     const words =
       thin.total < MIN_RECORDS
-        ? `${thin.def.label}: only ${thin.total.toLocaleString("en-US")} in ${place} over ${yrs}. That is too few to line up against ${other}.`
-        : `${thin.def.label} are spread too thin here: ${thin.zeros} of ${place}'s ${thin.tracts.length} tracts had ${thin.coarse ? "almost none" : "none"} over ${yrs} (${thin.total.toLocaleString("en-US")} in all). That is too few to line up tract by tract against ${other}.`;
-    return { a, b, kind: "few", rho: null, n, points, tag: "Too few to tell", words };
+        ? m.tpl_measures_thin_total(v)
+        : thin.coarse ? m.tpl_measures_thin_almost(spread) : m.tpl_measures_thin_none(spread);
+    return { a, b, kind: "few", rho: null, n, points, tag: m.tpl_measures_tag_few(), words };
   }
   const rho = spearman(
     points.map((p) => p.x),
@@ -189,20 +195,21 @@ export function comparePair(a: MeasureSeries, b: MeasureSeries, place: string): 
       rho: null,
       n,
       points,
-      tag: "Too few to tell",
-      words: `${place} has too few tracts with both numbers to compare them.`,
+      tag: m.tpl_measures_tag_few(),
+      words: m.tpl_measures_few_tracts({ place }),
     };
   const interval = rhoInterval(rho, n);
   // Clear only when the interval stays off zero by a margin: an edge case reads as "maybe".
   const clear = !!interval && (interval[0] > CLEAR_MARGIN || interval[1] < -CLEAR_MARGIN);
   const up = rho > 0;
-  const tend = `Tracts with more ${A} ${up ? "also tend to have more" : "tend to have fewer"} ${B}`;
+  const ab = { a: A, b: B, n };
   const wide = wider(a, b);
   // The borough said on its own terms: "the same holds" would contradict a place with no pattern (QA-274).
+  // Its own sentence, after the place's.
   const also = wide
-    ? Math.abs(wide.rho) < 0.1
-      ? ` Across all of ${wide.name} there is no clear pattern.`
-      : ` Across all of ${wide.name}, tracts with more ${A} ${wide.rho > 0 ? "also tend to have more" : "tend to have fewer"} ${B}, ${adverb(wide.rho)}.`
+    ? ` ${Math.abs(wide.rho) < 0.1
+      ? m.tpl_measures_wide_none({ name: wide.name })
+      : (wide.rho > 0 ? m.tpl_measures_wide_up : m.tpl_measures_wide_down)({ name: wide.name, a: A, b: B, adv: adverb(wide.rho) })}`
     : "";
   // Not one causing the other is said once, in the panel's lede, not after every pair.
   if (clear)
@@ -214,8 +221,8 @@ export function comparePair(a: MeasureSeries, b: MeasureSeries, place: string): 
       interval,
       n,
       points,
-      tag: up ? `Often in the same tracts (${strength(rho)})` : `Rarely in the same tracts (${strength(rho)})`,
-      words: `${tend}, ${adverb(rho)}, over ${n} tracts.${also}`,
+      tag: up ? m.tpl_measures_tag_often({ s: strength(rho) }) : m.tpl_measures_tag_rarely({ s: strength(rho) }),
+      words: `${(up ? m.tpl_measures_link_up : m.tpl_measures_link_down)({ ...ab, adv: adverb(rho) })}${also}`,
     };
   if (Math.abs(rho) >= 0.1)
     return {
@@ -226,8 +233,8 @@ export function comparePair(a: MeasureSeries, b: MeasureSeries, place: string): 
       interval,
       n,
       points,
-      tag: "Maybe in the same tracts",
-      words: `${tend}, but with ${n} tracts this could still be chance.${also}`,
+      tag: m.tpl_measures_tag_maybe(),
+      words: `${(up ? m.tpl_measures_maybe_up : m.tpl_measures_maybe_down)(ab)}${also}`,
     };
   return {
     a,
@@ -237,15 +244,13 @@ export function comparePair(a: MeasureSeries, b: MeasureSeries, place: string): 
     interval,
     n,
     points,
-    tag: "No clear pattern",
-    words: `Tracts with more ${A} don't have clearly more or fewer ${B}, over ${n} tracts.${also}`,
+    tag: m.tpl_measures_tag_none(),
+    words: `${m.tpl_measures_none(ab)}${also}`,
   };
 }
 
-const adverb = (r: number) => {
-  const w = strength(r);
-  return w === "slight" ? "slightly" : w === "moderate" ? "moderately" : w === "strong" ? "strongly" : "very strongly";
-};
+/** The link's strength inside a sentence: "strongly". */
+const adverb = (r: number) => m.tpl_measures_adverb({ s: strengthOf(r) });
 
 /** How far off zero a rank interval must stay to call the link clear. */
 export const CLEAR_MARGIN = 0.05;
@@ -313,11 +318,12 @@ export function indexed(ms: readonly MeasureSeries[]): {
 /** How a line moved from its base year to the last: "rose about 1.4 times", "about level". */
 export function moved(values: readonly (number | null)[]): string {
   const xs = values.filter((v): v is number => v != null);
-  if (xs.length < 2) return "too few years to say";
+  if (xs.length < 2) return m.tpl_measures_moved_few();
   const r = xs[xs.length - 1]! / 100;
-  if (r >= 1.25) return `rose about ${r >= 2 ? `${Math.round(r * 10) / 10} times` : `${Math.round((r - 1) * 100)}%`}`;
-  if (r <= 0.8) return `fell about ${Math.round((1 - r) * 100)}%`;
-  return "stayed about level";
+  if (r >= 2) return m.tpl_measures_moved_times({ times: Math.round(r * 10) / 10 });
+  if (r >= 1.25) return m.tpl_measures_moved_up({ pct: Math.round((r - 1) * 100) });
+  if (r <= 0.8) return m.tpl_measures_moved_down({ pct: Math.round((1 - r) * 100) });
+  return m.tpl_measures_moved_level();
 }
 
 /**
@@ -339,7 +345,9 @@ export function vsCity(here: number, city: number): string {
   if (!(city > 0)) return "";
   // One format, so the measures read side by side (QA-273): 6.6× the city, 1.0× the city, 0.8× the city.
   const r = here / city;
-  if (r === 0) return "none, against the city's";
-  if (r < 0.1) return "under 0.1× the city";
-  return `${r >= 10 ? Math.round(r) : (Math.round(r * 10) / 10).toFixed(1)}× the city`;
+  if (r === 0) return m.tpl_measures_city_none();
+  if (r < 0.1) return m.tpl_measures_city_under();
+  // What rounds to 1.0× reads as words: "the same as the city" is plainer than a multiplier.
+  if (Math.round(r * 10) === 10) return m.tpl_measures_city_same();
+  return m.tpl_measures_city_times({ times: r >= 10 ? String(Math.round(r)) : (Math.round(r * 10) / 10).toFixed(1) });
 }

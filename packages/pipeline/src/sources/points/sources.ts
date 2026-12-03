@@ -10,7 +10,14 @@ export type Loc =
   /** Latitude and longitude columns. */
   | { kind: "latlon"; lat: string; lon: string }
   /** Borough, block and lot columns; placed through PLUTO's lot centroids. */
-  | { kind: "bbl"; boro: string; block: string; lot: string }
+  | {
+      kind: "bbl"; boro: string; block: string; lot: string;
+      /**
+       * A 10-digit column naming the building's own lot where the row's lot is a part of it: DOF's sales
+       * list gives a condo apartment's unit lot (75xx billing lots never sell), with the billing lot here.
+       */
+      billing?: string;
+    }
   /** A BIN column; placed through building footprints (BIN -> BBL) and PLUTO. */
   | { kind: "bin"; bin: string }
   /** A ZIP column only (no tract or NTA). */

@@ -2,6 +2,14 @@
 // (West)", "Bushwick (East)") reads as the place it is, "Bushwick", not a comparison (QA-93, QA-103).
 export const baseName = (n: string) => n.replace(/\s*\(.*\)$/, "");
 
+/**
+ * The neighborhoods an NTA name joins with hyphens, each without its side: "Mott Haven-Port Morris"
+ * is Mott Haven and Port Morris, "Chelsea-Hudson Yards" Chelsea and Hudson Yards. The search reads
+ * each part as the neighborhood (lib/parse), so a building or station never takes a part's name.
+ */
+export const nameParts = (n: string): string[] =>
+  n.split(/-(?=[A-Z])/).map((x) => baseName(x).trim()).filter((x) => x.length > 2 && x !== n);
+
 /** "Bushwick" for its parts; "Astoria vs Sunnyside" for different places, each part named once. */
 export function placeList(names: readonly string[]): string {
   return [...new Set(names.map(baseName))].join(" vs ");

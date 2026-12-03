@@ -20,7 +20,8 @@ and `packages/ui/palettes.json` · C7 `packages/schema/src/search.ts` · C8 `doc
 Each folder has one owning task per wave (docs/briefs). Do not edit outside your brief's Owns.
 
 ## Definition of done
-Gates green, tests for new code, no files outside scope, no new dependencies unless allowed,
+Gates green, tests for new code, searches for every new dataset (its lines in
+`apps/web/evals/search/cases.ts` and `coverage.ts`, enforced by G19), no files outside scope, no new dependencies unless allowed,
 a PR description with Scope globs, the brief's checks ticked, and a How to check line.
 
 ## Changing a contract

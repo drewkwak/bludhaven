@@ -7,6 +7,16 @@
   font-weight: 400 600;
   font-display: swap;
 }
+/* Accented letters (Spanish, and names like Café): a second file the browser fetches only for a
+   page that uses one of these characters, so English pages never pay for it. Same Inter build,
+   weights 400 to 600; see scripts/fonts/README.md. */
+@font-face {
+  font-family: Inter;
+  src: url(./fonts/inter-latin1.woff2) format("woff2");
+  font-weight: 400 600;
+  font-display: swap;
+  unicode-range: U+00A1, U+00AB, U+00BB, U+00BF, U+00C0-00FF;
+}
 @font-face {
   font-family: InterFallback;
   src: local("Arial");
@@ -24,6 +34,22 @@
   body { overflow: hidden; font-feature-settings: "cv11", "ss01", "tnum"; }
   button, input { font: inherit; color: inherit; }
   button { cursor: pointer; }
+  /* On a touch screen every control answers a tap anywhere in a box at least --bh-touch (44 px)
+     square, centered on it, however small it is drawn: an invisible ::before grows the hit area
+     without moving anything on screen. Links inside running text are left alone (WCAG 2.5.8
+     exempts them, and a grown link would catch taps meant for the words around it). Components'
+     own styles sit in higher layers, so one that sets its position or its ::before wins. */
+  @media (pointer: coarse) {
+    :where(button, a[href], select, [role=button], [role=tab], [role=switch], [role=checkbox], [role=radio], [role=option], [role=menuitem], [role=menuitemradio]):not(:where(p a)) {
+      position: relative;
+    }
+    :where(button, a[href], [role=button], [role=tab], [role=switch], [role=checkbox], [role=radio], [role=option], [role=menuitem], [role=menuitemradio]):not(:where(p a))::before {
+      content: "";
+      position: absolute;
+      inset-block: min(0px, calc((100% - var(--bh-touch)) / 2));
+      inset-inline: min(0px, calc((100% - var(--bh-touch)) / 2));
+    }
+  }
 }
 [hidden] { display: none !important; }
 .maplibregl-map { overflow: hidden; -webkit-tap-highlight-color: transparent; }

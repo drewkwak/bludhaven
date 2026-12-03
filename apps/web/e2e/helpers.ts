@@ -57,6 +57,9 @@ export async function open(page: Page, path: string) {
   await page.clock.setFixedTime(NOW);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
+  // A request the last page left open (an answer still streaming when the test moves on) is cut off by
+  // this navigation, and Playwright doesn't always report it finished or failed. Count from here on.
+  inflight.get(page)?.clear();
   await page.goto(path);
   await quiet(page);
   return errors;
@@ -67,11 +70,26 @@ export async function open(page: Page, path: string) {
 export async function mapReady(page: Page) {
   const stage = page.getByRole("application", { name: /^Map of New York City/ });
   await stage.hover();
-  await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible();
+  // MapLibre builds its canvas and first frame in one long task. On a CI runner drawing WebGL in
+  // software beside a second browser, that task has outlasted the 15-second default (the canvas was
+  // there in the trace's final snapshot, the page blocked until then), so the map gets 30 seconds.
+  await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible({ timeout: 30_000 });
   await quiet(page);
 }
 
 export const commandLine = (page: Page) => page.getByRole("combobox", { name: "Ask about any place or dataset" });
 
+/** The Answer card opens once the search has read the question and handed it to Ask. That reading
+ * loads parts of the app on first use, and on a busy CI runner (software WebGL drawing the map on
+ * the same cores) it has taken over 15 seconds; the card did open, just late. */
+export async function answerOpens(page: Page) {
+  await expect(page.getByRole("region", { name: "Answer" })).toBeVisible({ timeout: 30_000 });
+}
+
 /** Masks for text that changes from run to run (the times casefile steps were taken). */
 export const volatile = (page: Page) => [page.getByRole("navigation", { name: "Layers" })];
+
+/** Opens one group of a building page (Building, Rent, Street · block…): the page shows one at a time. */
+export async function openGroup(page: Page, name: string) {
+  await page.getByRole("tab", { name, exact: true }).click();
+}

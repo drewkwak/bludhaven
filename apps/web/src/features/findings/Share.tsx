@@ -1,12 +1,14 @@
-// Share a finding: the system share sheet where there is one, else the link to the clipboard. The
+// Share this page (a finding, a comparison, a home): the system share sheet where there is one, else the link to the clipboard. The
 // label says what happened, and a polite live region reads it out.
 import * as stylex from "@stylexjs/stylex";
+import type { StyleXStyles } from "@stylexjs/stylex";
 import { useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import { m } from "../../paraglide/messages.js";
 
-export function Share({ title, text }: { title: string; text: string }) {
+export function Share({ title, text, label, style }: { title: string; text: string; label?: string; style?: StyleXStyles }) {
   const [said, setSaid] = useState("");
   const go = async () => {
     const url = location.href;
@@ -16,15 +18,15 @@ export function Share({ title, text }: { title: string; text: string }) {
         return;
       }
       await navigator.clipboard.writeText(url);
-      setSaid("Link copied");
+      setSaid(m.side_find_copied());
     } catch {
-      setSaid("Copy the address bar to share");
+      setSaid(m.side_find_copy_bar());
     }
     setTimeout(() => setSaid(""), 2400);
   };
   return (
-    <button type="button" onClick={go} {...stylex.props(s.b)}>
-      <span aria-live="polite">{said || "Share this finding"}</span>
+    <button type="button" onClick={go} {...stylex.props(style ?? s.b)}>
+      <span aria-live="polite">{said || (label ?? m.side_find_share())}</span>
     </button>
   );
 }

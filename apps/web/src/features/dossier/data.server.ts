@@ -29,6 +29,7 @@ import { homeOf, housingKind, type LotStatus } from "./headlines";
 import { energyCell, energyView, internetCell, internetView, utilitiesOn, type BlockInternet, type Offer } from "./utilityWords";
 import { subwayFacts, type SubwayFacts, type SubwayIndex } from "../../lib/subway";
 import { cellsAround, type NearbyRow } from "./betterNearby";
+import type { FootCell } from "@bludhaven/schema/footprints";
 import { lifeOf, moreLoans, type LotDeeds } from "./life";
 
 const LIVE_MS = 60_000;
@@ -214,8 +215,13 @@ async function eventsFor(level: "tract" | "nta" | "zip", id: string): Promise<Pl
     const here = seriesAt(cb, i, scale);
     // The median area, so a count reads against a typical place of the same kind.
     const typical = typicalOf(cb, scale, "middle", level === "nta" ? list : undefined);
-    const h = m.headline as { partialYear?: number | null; throughDate?: string | null } | undefined;
+    const h = m.headline as {
+      partialYear?: number | null; throughDate?: string | null;
+      floods?: { cells?: { year: number; count: number; counted: number; tract?: string; nta?: string; zip?: string }[] };
+    } | undefined;
+    const capped = (h?.floods?.cells ?? []).filter((f) => f[level] === id).map(({ year, count, counted }) => ({ year, count, counted }));
     return {
+      ...(capped.length ? { capped } : {}),
       ds, label: label ?? indexEntry(ds)?.name ?? ds, unit: c.measure,
       years: here.map((p) => p.year), values: here.map((p) => p.v), typical,
       partialYear: h?.partialYear ?? null, through: h?.throughDate ?? null,
@@ -256,6 +262,8 @@ async function worthOfLot(bbl: string): Promise<Worth | null> {
 
 /** One block file (hashed, so kept). */
 export const blockFile = (path: string) => immutable(path, () => json<BlockFile>(path));
+/** One footprints cell (the street map fills a lot's own buildings from it). */
+export const footCellFile = (path: string) => immutable(path, () => json<FootCell>(path));
 
 /** The lot on the same block that the city lists under the asked address, when this lot isn't listed under it. */
 export async function listedElsewhere(bbl: string, asked: string): Promise<string | undefined> {
@@ -270,35 +278,45 @@ export async function loadBuilding(bbl: string, opts: { preview?: string } = {})
   const block = await blockFile(`${b.lots}${blockOf(bbl)}.json`);
   const lot = block?.lots[bbl];
   if (!lot) return { missing: "lot" };
-  const [pl, geo] = await Promise.all([places(), manifest("geo")]);
-  const tiles = basemapBase(geo?.tiles?.basemap?.url);
-  const t0 = lot.t ? pl?.tract[lot.t] : undefined;
-  const [rent, owner, around, network, worth, worthLot, openViol, foot] = await Promise.all([
-    lot.t ? rentFor("tract", lot.t, t0 ? { id: t0[1], name: pl?.nta[t0[1]]?.[0] ?? t0[1] } : undefined) : Promise.resolve(null),
+  const at: [number, number] | null = lot.lon != null && lot.lat != null ? [lot.lon, lot.lat] : null;
+  // Every read below starts at once; the few that need another's answer wait on just that one.
+  // (In waves, each wave's slowest read held up the next, which was most of the page's server time.)
+  const plP = places();
+  const footP = manifest("footprints").catch(() => undefined);
+  const nearP = import("../compare/data.server").then((m) => m.lotNear(bbl, at)).catch(() => null);
+  // lotfacts for the home report; imported here, not at the top, since compare's loader imports this file.
+  const showUtil = utilitiesOn(opts.preview);
+  const [pl, geo, rent, owner, around, network, worth, worthLot, openViol, foot, planned, near, status, nearby, deeds, internet, sun, subway, asp, transit, placenames, restroom] = await Promise.all([
+    plP,
+    manifest("geo"),
+    lot.t
+      ? plP.then((pl) => {
+          const t0 = pl?.tract[lot.t!];
+          return rentFor("tract", lot.t!, t0 ? { id: t0[1], name: pl?.nta[t0[1]]?.[0] ?? t0[1] } : undefined);
+        })
+      : Promise.resolve(null),
     ownerOf(lot.o, b.owners),
     lot.t && b.places ? json<PlaceLots>(`${b.places}tract/${lot.t}.json`) : Promise.resolve(undefined),
     networkOf(bbl).catch(() => null),
     lot.t ? worthOf("tract", lot.t).catch(() => null) : Promise.resolve(null),
     (lot.u ?? 0) >= STANDOUT_MIN_HOMES ? worthOfLot(bbl).catch(() => null) : Promise.resolve(null),
     openViolationsAt(bbl).catch(() => null),
-    manifest("footprints").catch(() => undefined),
-  ]);
-  const at: [number, number] | null = lot.lon != null && lot.lat != null ? [lot.lon, lot.lat] : null;
-  // lotfacts for the home report; imported here, not at the top, since compare's loader imports this file.
-  const showUtil = utilitiesOn(opts.preview);
-  const [planned, near, status, nearby, deeds, internet, sun] = await Promise.all([
-    at && foot ? plannedNear(bbl, at[0], at[1]).catch(() => null) : Promise.resolve(null),
-    import("../compare/data.server").then((m) => m.lotNear(bbl, at)).catch(() => null),
+    footP,
+    at ? footP.then((f) => (f ? plannedNear(bbl, at[0], at[1]) : null)).catch(() => null) : Promise.resolve(null),
+    nearP,
     lotStatus(bbl).catch(() => null),
     at && (lot.u ?? 0) >= 6 ? nearbyRows(b.m.files?.nearby, at).catch(() => null) : Promise.resolve(null),
     lotDeeds(bbl).catch(() => null),
     showUtil ? lotInternet(bbl).catch(() => null) : Promise.resolve(null),
-    at && foot ? lotSun(bbl).catch(() => null) : Promise.resolve(null),
-  ]);
-  const [subway, asp] = await Promise.all([
-    at ? subwayAt(at, near?.station?.id, near?.station?.m).catch(() => null) : null,
+    at ? footP.then((f) => (f ? lotSun(bbl) : null)).catch(() => null) : Promise.resolve(null),
+    at ? nearP.then((n) => subwayAt(at, n?.station?.id, n?.station?.m)).catch(() => null) : null,
     at ? import("../park/data.server").then((m) => m.aspNear(at[0], at[1], 2)).catch(() => null) : null,
+    at ? manifest("transit").catch(() => undefined) : undefined,
+    at ? manifest("placenames").catch(() => undefined) : undefined,
+    at ? import("../restrooms/data.server").then((m) => m.restroomNear(at[0], at[1])).catch(() => null) : null,
   ]);
+  const tiles = basemapBase(geo?.tiles?.basemap?.url);
+  const geoM = at ? geo : undefined;
   const tr = lot.t ? pl?.tract[lot.t] : undefined;
   const h = b.m.headline as BuildingView["meta"];
   const view: BuildingView = {
@@ -320,13 +338,16 @@ export async function loadBuilding(bbl: string, opts: { preview?: string } = {})
     near,
     status,
     subway,
+    // Published file paths only: a destination is placed in the browser, so it never reaches the server.
+    trip: subway && transit?.files?.graph ? { graph: transit.files.graph, names: placenames?.files?.index ?? null, places: geoM?.files?.places ?? null } : null,
     asp,
+    restroom,
     utilities: showUtil
       ? { internet: internet ? internetView(internet) : null, energy: energyView(status?.energy), nycha: housingKind(lot) === "public", homes: housingKind(lot) !== "none" }
       : null,
     housing: housingKind(lot),
     sun,
-    map: tiles && lot.lon != null && lot.lat != null ? streetMapSrc(bbl, tiles, b.lots) : null,
+    map: tiles && lot.lon != null && lot.lat != null ? streetMapSrc(bbl, tiles, b.lots, foot?.files?.cells) : null,
     meta: { ...h, refreshed: b.m.refreshed_at },
   };
   // "Now" is the year the building files were built.
@@ -339,7 +360,8 @@ export async function loadBuilding(bbl: string, opts: { preview?: string } = {})
   const u = view.utilities;
   if (u) {
     // The basics row names the best internet on the block and the energy grade; #utilities has the rest.
-    const net = u.internet && u.homes ? internetCell(u.internet) : null;
+    // Where people live, the internet cell always shows: a plain no-data line rather than a gap.
+    const net = u.homes ? internetCell(u.internet) : null;
     home.basics = { ...home.basics, ...(net ? { internet: net } : {}), ...(u.energy ? { energy: energyCell(u.energy) } : {}) };
   }
   return { ...view, home, life, lastDeed };
@@ -452,12 +474,13 @@ async function plannedNear(bbl: string, lon: number, lat: number): Promise<PlanN
   return out.sort((a, b) => a.distM - b.distM).slice(0, PLAN_MAX);
 }
 
-/** The lot's open HPD violations by name: files.lots + the BBL's first four digits (hpdopen). */
+/** The lot's open HPD violations by name (hpdopen): files.lots5 + the BBL's first five digits, or
+ * files.lots + its first four in sets published before the smaller shards. */
 async function openViolationsAt(bbl: string): Promise<BuildingView["openViol"]> {
   const m = await manifest("hpdopen").catch(() => undefined);
-  const p = m?.files?.lots;
+  const [p, n] = m?.files?.lots5 ? [m.files.lots5, 5] : [m?.files?.lots, 4];
   if (!p) return null;
-  const path = `${p}${bbl.slice(0, 4)}.json`;
+  const path = `${p}${bbl.slice(0, n)}.json`;
   const f = (await immutable(path, () => json<Record<string, OpenViolationsLot>>(path)).catch(() => undefined))?.[bbl];
   if (!f) return null;
   const onFloors = openViolationsOf(f, 10).flatMap((x) => (x.story != null ? [{ cls: x.cls, story: x.story }] : []));
@@ -538,6 +561,37 @@ export async function loadNetwork(id: string): Promise<NetworkView | { missing: 
 // it, does no work.
 const views = new Map<string, PlaceView>();
 
+declare const __PLACE_VIEW_CODE__: string | undefined;
+/** The hash of the code that builds a place view (viewcode.ts), set by the app's build. */
+const VIEW_CODE = typeof __PLACE_VIEW_CODE__ === "string" ? __PLACE_VIEW_CODE__ : undefined;
+
+/** Every published dataset a place view reads. The precomputed views record each one's version. */
+export const PLACE_VIEW_INPUTS = ["rent", "geo", "buildings", "standouts", ...PLACE_EVENTS.map((e) => e.ds)];
+
+/** What the placeviews manifest carries (bun pipeline placeviews). */
+export interface PlaceViewsHeadline {
+  code: string;
+  /** Each input dataset's version when the views were built; null when it was not published. */
+  inputs: Record<string, string | null>;
+  counts: Record<string, number>;
+}
+
+/**
+ * The nightly build's view of a place: one small file instead of a dozen cubes, used only when it
+ * was built by this code from exactly the data published now. Anything else is undefined, and the
+ * page is built here as before.
+ */
+export async function precomputedPlace(kind: PlaceKind, id: string, code = VIEW_CODE): Promise<PlaceView | undefined> {
+  if (!code || !/^[0-9A-Z]{5,11}$/.test(id)) return undefined;
+  const r = await root();
+  if (!r.datasets.placeviews) return undefined;
+  const m = (await manifest("placeviews").catch(() => undefined)) as (DatasetManifest & { profiles?: string }) | undefined;
+  const h = m?.headline as PlaceViewsHeadline | undefined;
+  if (!m?.profiles || h?.code !== code) return undefined;
+  if (PLACE_VIEW_INPUTS.some((ds) => (r.datasets[ds]?.version ?? null) !== (h.inputs[ds] ?? null))) return undefined;
+  return json<PlaceView>(`${m.profiles}${kind}/${id}.json`).catch(() => undefined);
+}
+
 export async function loadPlace(kind: PlaceKind, id: string): Promise<PlaceView | { missing: true }> {
   const version = (await root()).generated_at;
   const key = `${version} ${kind} ${id}`;
@@ -547,7 +601,7 @@ export async function loadPlace(kind: PlaceKind, id: string): Promise<PlaceView 
     views.set(key, done);
     return done;
   }
-  const v = await buildPlace(kind, id);
+  const v = (await precomputedPlace(kind, id)) ?? (await buildPlace(kind, id));
   if (!("missing" in v)) {
     views.set(key, v);
     if (views.size > 64) views.delete(views.keys().next().value!);
@@ -555,7 +609,7 @@ export async function loadPlace(kind: PlaceKind, id: string): Promise<PlaceView 
   return v;
 }
 
-async function buildPlace(kind: PlaceKind, id: string): Promise<PlaceView | { missing: true }> {
+export async function buildPlace(kind: PlaceKind, id: string): Promise<PlaceView | { missing: true }> {
   // Everything that does not need the place's name starts now, beside the places file: the reads
   // run side by side rather than one after another. The tract's neighborhood comes from places.
   const plP = places();

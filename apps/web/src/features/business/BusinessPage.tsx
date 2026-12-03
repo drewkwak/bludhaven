@@ -12,8 +12,12 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { DossierPage, Empty, Facts, LinkList, Section, pageStyles as ps } from "../dossier/Page";
 import { NY_DATE, prettyAddress } from "../dossier/format";
 import { businessTitle } from "../../lib/businessSearch";
+import { cityRecord, sourceSets } from "./records";
 import type { BusinessView } from "./types";
 import { gradeNow, inspectionWords, isClosure, scoreBand, type GradeNow } from "./words";
+import { intlLocale, localHref } from "../../lib/i18n";
+import { Rich } from "../../lib/rich";
+import { m } from "../../paraglide/messages.js";
 
 const NearestCam = lazy(() => import("../traffic/NearestCam"));
 
@@ -26,19 +30,25 @@ export function BusinessPage({ v }: { v: BusinessView }) {
   const title = businessTitle(b.name);
   const address = [prettyAddress(b.address), b.boro, b.zip].filter(Boolean).join(", ");
   const g = food ? gradeNow(b.inspections!, v.actions) : null;
-  const sources = food
-    ? "DOHMH restaurant inspection results"
-    : "DCWP issued licenses, inspections and consumer complaints";
+  const record = cityRecord(b);
+  const idCell = record ? (
+    <a href={localHref(record.href)} target="_blank" rel="noreferrer" {...stylex.props(ps.a)}>
+      {b.id}
+    </a>
+  ) : (
+    b.id
+  );
+  const latest = Object.values(v.as_of).sort().slice(-1)[0];
+  const when = latest ? m.biz_on({ date: day(latest) }) : m.biz_recently();
 
   return (
     <DossierPage
-      trail={[{ href: "/", label: "New York City" }, { label: "Businesses" }, { label: title }]}
-      kind={food ? "Restaurant" : "Business"}
-      id={food ? `CAMIS ${b.id}` : `DCWP ${b.id}`}
+      trail={[{ href: "/", label: m.biz_crumb_city() }, { label: m.biz_crumb() }, { label: title }]}
+      kind={food ? m.biz_kind_food() : m.biz_kind_other()}
       title={title}
       where={
         <>
-          {address || "No address on file"}
+          {address || m.biz_no_address()}
           {b.what ? <span {...stylex.props(ps.dim)}> · {b.what}</span> : null}
         </>
       }
@@ -46,13 +56,18 @@ export function BusinessPage({ v }: { v: BusinessView }) {
       actions={
         <>
           {b.bbl ? (
-            <a href={`/b/${b.bbl}`} {...stylex.props(ps.action)}>
-              Open the building
+            <a href={localHref(`/b/${b.bbl}`)} {...stylex.props(ps.action)}>
+              {m.biz_open_building()}
             </a>
           ) : null}
           {b.lon != null && b.lat != null ? (
-            <a href={`/?z=17/${b.lat}/${b.lon}`} {...stylex.props(ps.action)}>
-              Show on the map
+            <a href={localHref(`/?z=17/${b.lat}/${b.lon}`)} {...stylex.props(ps.action)}>
+              {m.biz_show_map()}
+            </a>
+          ) : null}
+          {record ? (
+            <a href={localHref(record.href)} target="_blank" rel="noreferrer" {...stylex.props(ps.action)}>
+              {record.label}
             </a>
           ) : null}
         </>
@@ -60,32 +75,35 @@ export function BusinessPage({ v }: { v: BusinessView }) {
       main={food ? <FoodMain v={v} g={g!} /> : <DcwpMain v={v} />}
       side={
         <>
-          <Section title="Record" id="record">
+          <Section title={m.biz_record()} id="record">
             <Facts
               single
               rows={[
-                ...(address ? [["Address", address] as [string, string]] : []),
-                ...(b.what ? [[food ? "Cuisine" : "Category", b.what] as [string, string]] : []),
-                ...(b.legal ? [["Legal name", b.legal] as [string, string]] : []),
+                ...(address ? [[m.biz_address(), address] as [string, string]] : []),
+                ...(b.what ? [[food ? m.biz_cuisine() : m.biz_category(), b.what] as [string, string]] : []),
+                ...(b.legal ? [[m.biz_legal(), b.legal] as [string, string]] : []),
                 ...(b.bbl
                   ? [
                       [
-                        "Tax lot",
-                        <a key="l" href={`/b/${b.bbl}`} {...stylex.props(ps.a)}>
+                        m.biz_lot(),
+                        <a key="l" href={localHref(`/b/${b.bbl}`)} {...stylex.props(ps.a)}>
                           {formatBbl(b.bbl)}
                         </a>,
                       ] as [string, React.ReactNode],
                     ]
                   : []),
-                [food ? "DOHMH CAMIS" : "DCWP business id", b.id],
+                [
+                  food ? m.biz_id_food() : m.biz_id_dcwp(),
+                  idCell,
+                ] as [string, React.ReactNode],
               ]}
             />
           </Section>
           {v.same.length ? (
             <Section
-              title={food ? "Also in DCWP's records" : "Also in DOHMH's records"}
+              title={food ? m.biz_same_dcwp() : m.biz_same_dohmh()}
               id="same"
-              caption="The same name on the same tax lot in the other agency's records."
+              caption={m.biz_same_cap()}
             >
               <LinkList
                 rows={v.same.map((s) => ({
@@ -93,22 +111,22 @@ export function BusinessPage({ v }: { v: BusinessView }) {
                   label: businessTitle(s.name),
                   sub: s.what ?? undefined,
                   value: s.complaints
-                    ? `${count(s.complaints)} complaint${s.complaints === 1 ? "" : "s"}`
+                    ? m.biz_n_complaints({ count: s.complaints, n: count(s.complaints) })
                     : s.licenses
-                      ? `${count(s.licenses)} license${s.licenses === 1 ? "" : "s"}`
+                      ? m.biz_n_licenses({ count: s.licenses, n: count(s.licenses) })
                       : undefined,
                 }))}
               />
             </Section>
           ) : null}
           {b.bbl ? (
-            <Section title="The building" id="building">
+            <Section title={m.biz_building()} id="building">
               <LinkList
                 rows={[
                   {
                     href: `/b/${b.bbl}`,
                     label: prettyAddress(b.address) ?? formatBbl(b.bbl),
-                    sub: "311, violations, owner",
+                    sub: m.biz_building_sub(),
                   },
                 ]}
               />
@@ -116,23 +134,12 @@ export function BusinessPage({ v }: { v: BusinessView }) {
           ) : null}
           {b.lon != null && b.lat != null ? <Suspense fallback={null}><NearestCam lon={b.lon} lat={b.lat} within={800} Box={Section} /></Suspense> : null}
           <Section
-            title="Sources"
+            title={m.biz_sources()}
             id="sources"
-            caption={
-              <>
-                From {sources}, updated{" "}
-                {Object.values(v.as_of).sort().slice(-1)[0]
-                  ? day(Object.values(v.as_of).sort().slice(-1)[0]!)
-                  : "recently"}
-                .{" "}
-                {food
-                  ? "DOHMH publishes about three years of each restaurant's inspections."
-                  : "Inspections and complaints from the last six years."}{" "}
-                Records can lag the agency's own systems by a few days.
-              </>
-            }
+            caption={food ? m.biz_sources_food({ when }) : m.biz_sources_dcwp({ when })}
           >
-            <Empty>Built {NY_DATE(v.refreshed)}.</Empty>
+            <LinkList rows={sourceSets(food).map((r) => ({ ...r, value: "↗" }))} />
+            <Empty>{m.biz_built({ date: NY_DATE(v.refreshed) })}</Empty>
           </Section>
         </>
       }
@@ -143,42 +150,36 @@ export function BusinessPage({ v }: { v: BusinessView }) {
 function FoodLede({ v, g }: { v: BusinessView; g: GradeNow }) {
   const ins = v.b.inspections!;
   const last = ins.find((i) => i[2] != null) ?? ins[0];
-  if (!last) return <>The Health Department lists this restaurant but has not inspected it yet.</>;
+  if (!last) return <>{m.biz_food_none()}</>;
   const crit = last[5].filter((c) => v.violations[c]?.[1]).length;
   const closures = ins.filter((i) => isClosure(v.actions[i[4]])).length;
+  const bt = { b: (c: React.ReactNode) => <b {...stylex.props(ps.b)}>{c}</b> };
+  const n = last[5].length;
+  const cited = { n: count(n), violations: m.biz_w_violations({ count: n }), critical: crit ? m.biz_w_critical({ count: crit, n: count(crit) }) : "" };
+  const latest =
+    last[2] != null
+      ? n
+        ? m.biz_latest_scored_cited.parts({ date: day(last[0]), score: String(last[2]), points: m.biz_w_points({ count: last[2] }), band: scoreBand(last[2]), ...cited })
+        : m.biz_latest_scored_clean.parts({ date: day(last[0]), score: String(last[2]), points: m.biz_w_points({ count: last[2] }), band: scoreBand(last[2]) })
+      : n
+        ? m.biz_latest_unscored_cited.parts({ date: day(last[0]), ...cited })
+        : m.biz_latest_unscored_clean.parts({ date: day(last[0]) });
   return (
     <>
       {g.closed ? (
         <>
-          Closed by the Health Department on <b {...stylex.props(ps.b)}>{day(g.closed)}</b>
-          {g.reopened ? <>, and reopened on {day(g.reopened)}</> : null}.{" "}
+          {g.reopened ? <Rich message={m.biz_food_reopened} inputs={{ date: day(g.closed), reopened: day(g.reopened) }} tags={bt} /> : <Rich message={m.biz_food_closed} inputs={{ date: day(g.closed) }} tags={bt} />}{" "}
         </>
       ) : null}
       {g.letter ? (
         <>
-          Its posted grade is <b {...stylex.props(ps.b)}>{g.letter}</b>, from {day(g.graded!)}.{" "}
+          <Rich message={m.biz_food_grade} inputs={{ letter: g.letter, date: day(g.graded!) }} tags={bt} />{" "}
         </>
       ) : g.pending ? (
-        <>Its grade is pending. </>
+        <>{m.biz_food_pending()} </>
       ) : null}
-      The latest inspection, on <b {...stylex.props(ps.b)}>{day(last[0])}</b>,{" "}
-      {last[2] != null ? (
-        <>
-          scored <b {...stylex.props(ps.b)}>{last[2]}</b> {last[2] === 1 ? "point" : "points"} ({scoreBand(last[2])})
-        </>
-      ) : (
-        "had no score"
-      )}
-      {last[5].length ? (
-        <>
-          {" "}
-          and cited <b {...stylex.props(ps.b)}>{last[5].length}</b> {last[5].length === 1 ? "violation" : "violations"}
-          {crit ? <>, {crit} critical</> : null}
-        </>
-      ) : (
-        <> with no violations cited</>
-      )}
-      .{closures > (g.closed ? 1 : 0) ? <> It has been closed {closures} times in the last three years.</> : null}
+      <Rich parts={latest} tags={bt} />
+      {closures > (g.closed ? 1 : 0) ? <> {m.biz_closures({ count: closures, n: count(closures) })}</> : null}
     </>
   );
 }
@@ -194,33 +195,33 @@ function FoodMain({ v, g }: { v: BusinessView; g: GradeNow }) {
     <>
       <dl {...stylex.props(s.stats)}>
         <div {...stylex.props(s.stat)}>
-          <dt {...stylex.props(s.statK)}>Grade</dt>
+          <dt {...stylex.props(s.statK)}>{m.biz_grade()}</dt>
           <dd {...stylex.props(s.statN, s.grade, g.letter === "C" && s.bad)}>
-            {g.letter ?? (g.pending ? "Pending" : "None")}
+            {g.letter ?? (g.pending ? m.biz_pending() : m.biz_grade_none())}
           </dd>
         </div>
         <div {...stylex.props(s.stat)}>
-          <dt {...stylex.props(s.statK)}>Latest score</dt>
+          <dt {...stylex.props(s.statK)}>{m.biz_latest_score()}</dt>
           <dd {...stylex.props(s.statN, (scored[0]?.[2] ?? 0) >= 28 && s.bad)}>{scored[0]?.[2] ?? "–"}</dd>
         </div>
         <div {...stylex.props(s.stat)}>
-          <dt {...stylex.props(s.statK)}>Inspections</dt>
+          <dt {...stylex.props(s.statK)}>{m.biz_inspections()}</dt>
           <dd {...stylex.props(s.statN)}>{count(ins.length)}</dd>
         </div>
         <div {...stylex.props(s.stat)}>
-          <dt {...stylex.props(s.statK)}>Violations</dt>
+          <dt {...stylex.props(s.statK)}>{m.biz_violations()}</dt>
           <dd {...stylex.props(s.statN)}>{count(cited)}</dd>
         </div>
         <div {...stylex.props(s.stat)}>
-          <dt {...stylex.props(s.statK)}>Critical</dt>
+          <dt {...stylex.props(s.statK)}>{m.biz_critical()}</dt>
           <dd {...stylex.props(s.statN, crit > 0 && s.bad)}>{count(crit)}</dd>
         </div>
       </dl>
       <Section
-        title="Inspections"
+        title={m.biz_inspections()}
         id="inspections"
-        aside={`${count(ins.length)} since ${ins.length ? day(ins[ins.length - 1]![0]) : "–"}`}
-        caption="Fewer points is better: A 0–13, B 14–27, C 28+. Critical: most likely to make people sick."
+        aside={m.biz_since({ n: count(ins.length), date: ins.length ? day(ins[ins.length - 1]![0]) : "–" })}
+        caption={m.biz_insp_cap()}
       >
         {ins.length ? (
           <ol {...stylex.props(s.list)}>
@@ -232,7 +233,7 @@ function FoodMain({ v, g }: { v: BusinessView; g: GradeNow }) {
                     <span {...stylex.props(s.date)}>{day(i[0])}</span>
                     <span {...stylex.props(s.inspType)}>{inspectionWords(i[1])}</span>
                     <span {...stylex.props(s.inspScore, (i[2] ?? 0) >= 28 && s.bad)}>
-                      {i[2] != null ? `${i[2]} pts` : ""}
+                      {i[2] != null ? m.biz_pts({ score: String(i[2]) }) : ""}
                       {i[3] ? ` · ${i[3]}` : ""}
                     </span>
                   </div>
@@ -247,8 +248,8 @@ function FoodMain({ v, g }: { v: BusinessView; g: GradeNow }) {
                           <li key={c} {...stylex.props(s.vRow)}>
                             <span {...stylex.props(s.code, x?.[1] && s.bad)}>{c}</span>
                             <span>
-                              {x?.[0] ?? "Violation text not published"}
-                              {x?.[1] ? <span {...stylex.props(s.crit)}> Critical</span> : null}
+                              {x?.[0] ?? m.biz_viol_unpublished()}
+                              {x?.[1] ? <span {...stylex.props(s.crit)}> {m.biz_critical_one()}</span> : null}
                             </span>
                           </li>
                         );
@@ -260,11 +261,11 @@ function FoodMain({ v, g }: { v: BusinessView; g: GradeNow }) {
             })}
           </ol>
         ) : (
-          <Empty>No inspections yet.</Empty>
+          <Empty>{m.biz_no_inspections()}</Empty>
         )}
         {ins.length > SHOWN ? (
           <button type="button" onClick={() => setAll(!all)} {...stylex.props(s.more)}>
-            {all ? "Show fewer" : `Show all ${count(ins.length)} inspections`}
+            {all ? m.biz_fewer() : m.biz_all({ n: count(ins.length) })}
           </button>
         ) : null}
       </Section>
@@ -279,38 +280,31 @@ function DcwpLede({ v }: { v: BusinessView }) {
   const comp = b.complaints ?? [];
   const insp = b.dcwp_inspections ?? [];
   const viol = insp.filter((i) => /violation/i.test(i[2]) && !/no violation/i.test(i[2]));
+  const bt = { b: (c: React.ReactNode) => <b {...stylex.props(ps.b)}>{c}</b> };
+  const more = lic.length > active.length ? m.biz_dcwp_lic_more({ n: count(lic.length - active.length) }) : "";
+  const since = insp.length ? day(insp[insp.length - 1]![0]) : "";
   return (
     <>
       {lic.length ? (
         <>
-          Holds <b {...stylex.props(ps.b)}>{count(active.length)}</b> active DCWP{" "}
-          {active.length === 1 ? "license" : "licenses"}
-          {lic.length > active.length ? <> ({count(lic.length - active.length)} more not active)</> : null}.{" "}
+          <Rich message={m.biz_dcwp_lic} inputs={{ count: active.length, n: count(active.length), more }} tags={bt} />{" "}
         </>
       ) : (
-        <>Has no DCWP license on file. </>
+        <>{m.biz_dcwp_no_lic()} </>
       )}
       {insp.length ? (
         <>
-          DCWP inspected it <b {...stylex.props(ps.b)}>{count(insp.length)}</b> {insp.length === 1 ? "time" : "times"}{" "}
-          since {day(insp[insp.length - 1]![0])}
           {viol.length ? (
-            <>
-              , <b {...stylex.props(ps.b)}>{count(viol.length)}</b> with violations
-            </>
+            <Rich message={m.biz_dcwp_insp} inputs={{ count: insp.length, n: count(insp.length), date: since, v: count(viol.length) }} tags={bt} />
           ) : (
-            <>, never with a violation</>
-          )}
-          .{" "}
+            <Rich message={m.biz_dcwp_insp_clean} inputs={{ count: insp.length, n: count(insp.length), date: since }} tags={bt} />
+          )}{" "}
         </>
       ) : null}
       {comp.length ? (
-        <>
-          <b {...stylex.props(ps.b)}>{count(comp.length)}</b> consumer {comp.length === 1 ? "complaint" : "complaints"},
-          the latest on {day(comp[0]![0])}.
-        </>
+        <Rich message={m.biz_dcwp_comp} inputs={{ count: comp.length, n: count(comp.length), date: day(comp[0]![0]) }} tags={bt} />
       ) : (
-        <>No consumer complaints in the last six years.</>
+        <>{m.biz_dcwp_no_comp()}</>
       )}
     </>
   );
@@ -347,49 +341,47 @@ function Table({ head, rows }: { head: string[]; rows: (string | number | null)[
 
 function DcwpMain({ v }: { v: BusinessView }) {
   const b = v.b;
-  const money = (n: number | null) => (n ? `$${n.toLocaleString("en-US")}` : null);
+  const money = (n: number | null) => (n ? `$${n.toLocaleString(intlLocale())}` : null);
   return (
     <>
-      <Section title="Licenses" id="licenses" aside={b.licenses?.length ? count(b.licenses.length) : undefined}>
+      <Section title={m.biz_licenses()} id="licenses" aside={b.licenses?.length ? count(b.licenses.length) : undefined}>
         {b.licenses?.length ? (
           <Table
-            head={["Issued", "Category", "Status", "Expires", "Number"]}
+            head={[m.biz_h_issued(), m.biz_category(), m.biz_h_status(), m.biz_h_expires(), m.biz_h_number()]}
             rows={b.licenses.map((l) => [l[3] ? day(l[3]) : null, l[1], l[2], l[4] ? day(l[4]) : null, l[0]])}
           />
         ) : (
-          <Empty>
-            No DCWP license. Many businesses don't need one; DCWP still inspects them for prices, refunds and signs.
-          </Empty>
+          <Empty>{m.biz_no_license()}</Empty>
         )}
       </Section>
       <Section
-        title="DCWP inspections"
+        title={m.biz_dcwp_inspections()}
         id="dcwp-inspections"
         aside={b.dcwp_inspections?.length ? count(b.dcwp_inspections.length) : undefined}
-        caption="Inspectors check prices, scales, receipts, refund policies and required signs."
+        caption={m.biz_dcwp_insp_cap()}
       >
         {b.dcwp_inspections?.length ? (
           <Table
-            head={["Date", "Inspection", "Result"]}
+            head={[m.biz_h_date(), m.biz_h_inspection(), m.biz_h_result()]}
             rows={b.dcwp_inspections.map((i) => [day(i[0]), i[1], i[2]])}
           />
         ) : (
-          <Empty>No inspections in the last six years.</Empty>
+          <Empty>{m.biz_no_insp6()}</Empty>
         )}
       </Section>
       <Section
-        title="Consumer complaints"
+        title={m.biz_complaints()}
         id="complaints"
         aside={b.complaints?.length ? count(b.complaints.length) : undefined}
-        caption="DCWP complaints and outcomes. A complaint is a claim, not a finding."
+        caption={m.biz_comp_cap()}
       >
         {b.complaints?.length ? (
           <Table
-            head={["Filed", "About", "Complaint", "Result", "Refund"]}
+            head={[m.biz_h_filed(), m.biz_h_about(), m.biz_h_complaint(), m.biz_h_result(), m.biz_h_refund()]}
             rows={b.complaints.map((c) => [day(c[0]), c[1], c[2], c[3], money(c[4])])}
           />
         ) : (
-          <Empty>No consumer complaints in the last six years.</Empty>
+          <Empty>{m.biz_dcwp_no_comp()}</Empty>
         )}
       </Section>
     </>
@@ -404,7 +396,7 @@ const s = stylex.create({
     margin: 0,
     marginTop: "20px",
     backgroundColor: color.rule,
-    border: `1px solid ${color.rule}`,
+    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule,
   },
   stat: { backgroundColor: color.panel, paddingBlock: "10px", paddingInline: "12px", minWidth: 0 },
   statK: { fontSize: t.sm, color: color.fg3 },
@@ -419,7 +411,7 @@ const s = stylex.create({
   grade: { fontWeight: t.w600 },
   bad: { color: color.danger },
   list: { listStyle: "none", margin: 0, padding: 0 },
-  insp: { paddingBlock: "10px", borderTop: `1px solid ${color.rule}` },
+  insp: { paddingBlock: "10px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   inspHead: { display: "flex", gap: "16px", alignItems: "baseline", flexWrap: "wrap" },
   date: { color: color.fg, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", minWidth: "96px" },
   inspType: { color: color.fg2, flex: 1, minWidth: 0 },
@@ -458,13 +450,13 @@ const s = stylex.create({
     color: color.fg3,
     paddingBlock: "6px",
     paddingInline: "0 12px",
-    borderBottom: `1px solid ${color.rule}`,
+    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule,
   },
   td: {
     paddingBlock: "7px",
     paddingInline: "0 12px",
     color: color.fg2,
-    borderTop: `1px solid ${color.rule}`,
+    borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule,
     verticalAlign: "top",
   },
 });

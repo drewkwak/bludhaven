@@ -9,22 +9,23 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { compass, osmUrl, type CameraView } from "../../lib/cameras";
 import { streetLine } from "@bludhaven/map/streets";
-import { awayText, camTitle, nearestCams } from "../../lib/traffic";
+import { camTitle, nearestCams } from "../../lib/traffic";
+import { awayShort } from "../../lib/trafficAway";
 import { loadTrafficCams } from "../traffic/load";
 import { BigView, type Shot } from "../traffic/LiveStill";
-import { PhoneSheet, usePhone } from "../shell/PhoneSheet";
+import { MapCard } from "../shell/MapCard";
+import { intlLocale, localHref } from "../../lib/i18n";
+import { m } from "../../paraglide/messages.js";
 
 export function Cameras({
   v,
   cam,
-  under,
   focus = [],
   onClose,
   onStreet,
 }: {
   v: CameraView;
   cam: { i: number; x: number; y: number; streets?: string[] } | null;
-  under: boolean;
   /** Makers the question names, drawn bright while the rest dim. */
   focus?: readonly number[];
   onClose: () => void;
@@ -35,7 +36,7 @@ export function Cameras({
     <>
       <CameraKey v={v} focus={focus} />
       {cam && v.set.cameras[cam.i] ? (
-        <CameraCard v={v} i={cam.i} x={cam.x} y={cam.y} streets={cam.streets ?? []} under={under} onClose={onClose} onStreet={onStreet} />
+        <CameraCard v={v} i={cam.i} streets={cam.streets ?? []} onClose={onClose} onStreet={onStreet} />
       ) : null}
     </>
   );
@@ -49,22 +50,22 @@ function CameraKey({ v, focus }: { v: CameraView; focus: readonly number[] }) {
   // Folds to its first line so it doesn't cover the map (QA-110); the credit stays on that line.
   const [open, setOpen] = useState(true);
   return (
-    <aside aria-label="License-plate readers" {...stylex.props(c.camKey)}>
+    <aside aria-label={m.app_alpr_title()} {...stylex.props(c.camKey)}>
       <div {...stylex.props(c.head, c.headRow)}>
-        <span {...stylex.props(c.title)}>License-plate readers</span>
-        <span {...stylex.props(c.camN)} title="Readers mapped citywide">{total.toLocaleString("en-US")}</span>
+        <span {...stylex.props(c.title)}>{m.app_alpr_title()}</span>
+        <span {...stylex.props(c.camN)} title={m.app_alpr_count_title()}>{total.toLocaleString(intlLocale())}</span>
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} {...stylex.props(c.close, c.fold)}>
-          {open ? "Hide" : "Show"}
+          {open ? m.app_hide() : m.app_show()}
         </button>
       </div>
       {focus.length ? (
         <p {...stylex.props(c.camNote, c.lit)}>
-          Bright: {lit.toLocaleString("en-US")} made by {litName}. Dimmed: the other {(total - lit).toLocaleString("en-US")}.
+          {m.app_alpr_lit({ lit: lit.toLocaleString(intlLocale()), maker: litName, rest: (total - lit).toLocaleString(intlLocale()) })}
         </p>
       ) : null}
       {open ? null : (
         <p {...stylex.props(c.camNote)}>
-          Not complete · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" {...stylex.props(c.a)}>
+          {m.app_alpr_not_complete()} · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" {...stylex.props(c.a)}>
             {v.set.attribution}
           </a>
         </p>
@@ -77,19 +78,19 @@ function CameraKey({ v, focus }: { v: CameraView; focus: readonly number[] }) {
             <li key={o} {...stylex.props(c.camOp)}>
               <i aria-hidden="true" {...stylex.props(c.camDot)} style={{ backgroundColor: v.colors[i] }} />
               {o}
-              <span {...stylex.props(c.camN)}>{v.byOperator[i]!.toLocaleString("en-US")}</span>
+              <span {...stylex.props(c.camN)}>{v.byOperator[i]!.toLocaleString(intlLocale())}</span>
             </li>
           ) : null,
         )}
       </ul>
       <p {...stylex.props(c.camNote)}>
-        Community-mapped, not complete: a place with none may have readers nobody has mapped.
+        {m.app_alpr_note()}
       </p>
       <p {...stylex.props(c.camNote)}>
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" {...stylex.props(c.a)}>
           {v.set.attribution}
         </a>
-        , {v.set.licence}, as of {v.set.as_of.openstreetmap}
+        , {m.app_alpr_licence({ licence: v.set.licence, date: v.set.as_of.openstreetmap })}
       </p>
       </>
       ) : null}
@@ -101,10 +102,7 @@ function CameraKey({ v, focus }: { v: CameraView; focus: readonly number[] }) {
 function CameraCard({
   v,
   i,
-  x,
-  y,
   streets,
-  under,
   onClose,
   onStreet,
 }: {
@@ -112,54 +110,37 @@ function CameraCard({
   i: number;
   /** The street it is on and the cross street, from the map (may be empty). */
   streets: readonly string[];
-  x: number;
-  y: number;
-  under: boolean;
   onClose: () => void;
   onStreet: (i: number) => void;
 }) {
   const row = v.set.cameras[i]!;
-  const maker = v.set.makers[row[4]] ?? "Not recorded";
-  const phone = usePhone();
+  const maker = v.set.makers[row[4]] ?? "Not recorded"; // the data's own word for a missing maker
   return (
-    <PhoneSheet>
-    <div
-      role="dialog"
-      aria-label="License-plate reader"
-      {...stylex.props(c.card)}
-      style={phone ? undefined : { left: x, top: under ? y + 30 : y }}
-    >
-      <div {...stylex.props(c.camHead)}>
-        <span {...stylex.props(c.head)}>License-plate reader</span>
-        <button type="button" aria-label="Close" onClick={onClose} {...stylex.props(c.close)}>
-          Close
-        </button>
-      </div>
+    <MapCard label={m.app_alpr_one()} onClose={onClose} head={<span {...stylex.props(c.head)}>{m.app_alpr_one()}</span>}>
       {streets.length > 1 ? (
         <div {...stylex.props(c.line, c.where)}>{streetLine(streets)}</div>
       ) : (
         <button type="button" onClick={() => onStreet(i)} {...stylex.props(c.line, c.a, c.streetBtn)}>
-          {streets.length ? `${streetLine(streets)} · ` : ""}Zoom to the street
+          {streets.length ? `${streetLine(streets)} · ` : ""}{m.app_alpr_zoom()}
         </button>
       )}
       <div {...stylex.props(c.line)}>
         <i aria-hidden="true" {...stylex.props(c.camDot)} style={{ backgroundColor: v.colors[row[3]] }} />
-        Run by {v.set.operators[row[3]] === "Not recorded" ? "an operator not recorded" : v.set.operators[row[3]]}
+        {v.set.operators[row[3]] === "Not recorded" ? m.app_alpr_run_by_unknown() : m.app_alpr_run_by({ operator: v.set.operators[row[3]] ?? "" })}
       </div>
       <div {...stylex.props(c.line)}>
-        Made by {maker === "Not recorded" || maker === "unknown" ? "a maker not recorded" : maker}
+        {maker === "Not recorded" || maker === "unknown" ? m.app_alpr_made_by_unknown() : m.app_alpr_made_by({ maker })}
       </div>
       <div {...stylex.props(c.line)}>
-        {row[2] == null ? "The way it faces isn't recorded" : `Faces ${compass(row[2])} (${row[2]}°)`}
+        {row[2] == null ? m.app_alpr_faces_unknown() : m.app_alpr_faces({ dir: compass(row[2]), deg: row[2] })}
       </div>
-      {row[6] ? <div {...stylex.props(c.line)}>Last edited on OpenStreetMap {row[6]}</div> : null}
-      <a href={osmUrl(row[5])} target="_blank" rel="noreferrer" {...stylex.props(c.line, c.a, c.camLink)}>
-        Check or fix on OpenStreetMap
+      {row[6] ? <div {...stylex.props(c.line)}>{m.app_alpr_edited({ date: row[6] })}</div> : null}
+      <a href={localHref(osmUrl(row[5]))} target="_blank" rel="noreferrer" {...stylex.props(c.line, c.a, c.camLink)}>
+        {m.app_alpr_fix()}
       </a>
       <LiveNear at={[row[0], row[1]]} />
-      <div {...stylex.props(c.camNote)}>{v.set.attribution} · community-mapped, not complete</div>
-    </div>
-    </PhoneSheet>
+      <div {...stylex.props(c.camNote)}>{v.set.attribution} · {m.app_alpr_community()}</div>
+    </MapCard>
   );
 }
 
@@ -170,7 +151,7 @@ function LiveNear({ at }: { at: [number, number] }) {
   useEffect(() => {
     let live = true;
     void loadTrafficCams().then((f) => {
-      if (live && f) setShots(nearestCams(f.cams, at, 4, 400).map(({ cam, m }) => ({ id: cam[4], label: camTitle(cam[2]), away: awayText(m).replace(/, about .*$/, "") })));
+      if (live && f) setShots(nearestCams(f.cams, at, 4, 400).map(({ cam, m }) => ({ id: cam[4], label: camTitle(cam[2]), away: awayShort(m) })));
     });
     return () => {
       live = false;
@@ -180,7 +161,7 @@ function LiveNear({ at }: { at: [number, number] }) {
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} {...stylex.props(c.line, c.a, c.streetBtn)}>
-        Watch NYC DOT's live camera at {shots[0]!.label} ({shots[0]!.away})
+        {m.app_alpr_watch({ place: shots[0]!.label, away: shots[0]!.away ?? "" })}
       </button>
       {open ? <BigView shots={shots} start={0} onClose={() => setOpen(false)} /> : null}
     </>
@@ -226,7 +207,7 @@ const c = stylex.create({
     maxHeight: { default: null, [media.phone]: "60dvh" },
     overflowY: { default: null, [media.phone]: "auto" },
     backgroundColor: color.panel,
-    border: `1px solid ${color.rule2}`,
+    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
     paddingBlock: "8px",
     paddingInline: "10px",
     minWidth: { default: "220px", [media.phone]: 0 },
@@ -243,7 +224,7 @@ const c = stylex.create({
     bottom: { default: `calc(${layout.strip} + 12px)`, [media.phone]: `calc(${layout.stripTouch} + 12px)` },
     maxWidth: "290px",
     backgroundColor: color.panel,
-    border: `1px solid ${color.rule2}`,
+    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
     paddingBlock: "8px",
     paddingInline: "10px",
     fontSize: t.sm,

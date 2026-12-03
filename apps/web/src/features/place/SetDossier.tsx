@@ -13,6 +13,7 @@ import { d } from "./Focus";
 import { title } from "../../lib/titleCase";
 import type { Linked } from "./Focus";
 import { onActivate } from "../../lib/activate";
+import { m as msg } from "../../paraglide/messages.js";
 
 const BORO: Record<string, string> = { Manhattan: "36061", Bronx: "36005", Brooklyn: "36047", Queens: "36081", "Staten Island": "36085" };
 
@@ -44,22 +45,22 @@ export function SetOnly({ set, rent, r, fr, nav, onSelect }: { set: SetFile; ren
   return (
     <div>
       <div {...stylex.props(d.dh)}>
-        <div {...stylex.props(d.ty)}><span>Set</span><span {...stylex.props(d.id)}>NYCHA Development Data Book, {set.as_of}</span></div>
-        <h2 {...stylex.props(d.h2)}>NYCHA developments</h2>
-        <div {...stylex.props(d.where)}>{items.length} mapped developments · {count(apts)} apartments · {count(pop)} people</div>
+        <div {...stylex.props(d.ty)}><span>{msg.pl2_sd_set()}</span><span {...stylex.props(d.id)}>{msg.pl2_sd_book({ date: set.as_of ?? "" })}</span></div>
+        <h2 {...stylex.props(d.h2)}>{msg.pl2_sd_title()}</h2>
+        <div {...stylex.props(d.where)}>{msg.pl2_sd_where({ c: items.length, n: count(items.length), apts: count(apts), pop: count(pop) })}</div>
       </div>
       <ul {...stylex.props(d.takeaways)}>
-        <li {...stylex.props(d.tk)}>NYCHA tenants pay {usd(nychaRent)}/mo on average (income-based), vs {cityTypical ? usd(cityTypical) : "–"} for the city's typical tract ({per}{r.basis === "nominal" ? "" : `, ${rent.base_year} dollars`}).</li>
-        {set.book ? <li {...stylex.props(d.tk)}>The Data Book lists {set.book.n} developments with {count(set.book.apts)} apartments; {count(set.book.apts - apts)} of those apartments are in developments NYCHA's map has no shape for, so they are not on the map.</li> : null}
-        {aroundTypical ? <li {...stylex.props(d.tk)}>Typical tract within {AROUND_M} m: {usd(aroundTypical)}.</li> : null}
+        <li {...stylex.props(d.tk)}>{msg.pl2_sd_rent({ rent: usd(nychaRent), city: cityTypical ? usd(cityTypical) : "–", per, nominal: r.basis === "nominal" ? "yes" : "no", base: String(rent.base_year) })}</li>
+        {set.book ? <li {...stylex.props(d.tk)}>{msg.pl2_sd_book_note({ n: count(set.book.n), apts: count(set.book.apts), missing: count(set.book.apts - apts) })}</li> : null}
+        {aroundTypical ? <li {...stylex.props(d.tk)}>{msg.pl2_sd_around({ m: String(AROUND_M), rent: usd(aroundTypical) })}</li> : null}
       </ul>
       <div {...stylex.props(d.blk)}>
-        <h3 {...stylex.props(d.h3)}><span>By borough</span><span>apartments · NYCHA avg rent</span></h3>
+        <h3 {...stylex.props(d.h3)}><span>{msg.pl2_sd_by_borough()}</span><span>{msg.pl2_sd_by_borough_cols()}</span></h3>
         <table {...stylex.props(d.table)}>
           <tbody>
             {[...byBoro.entries()].sort((a, b) => b[1].apts - a[1].apts).map(([b, x], i) => (
               <tr key={b} {...stylex.props(i > 0 && d.ruled)}>
-                <td {...stylex.props(d.td)}>{b}<div {...stylex.props(d.muted)}>{x.n} developments</div></td>
+                <td {...stylex.props(d.td)}>{b}<div {...stylex.props(d.muted)}>{msg.pl2_sd_devs({ c: x.n, n: count(x.n) })}</div></td>
                 <td {...stylex.props(d.td, d.v)}>{count(x.apts)}</td>
                 <td {...stylex.props(d.td, d.v)}>{x.rents.length ? usd(wavg(x.rents, x.w)) : "–"}</td>
               </tr>
@@ -68,25 +69,25 @@ export function SetOnly({ set, rent, r, fr, nav, onSelect }: { set: SetFile; ren
         </table>
       </div>
       <div {...stylex.props(d.blk)}>
-        <h3 {...stylex.props(d.h3)}><span>Developments</span>
-          <Segmented label="Sort" value={sort} onChange={setSort} options={[["apts", "Largest"], ["rent", "Rent"], ["name", "A–Z"]]} />
+        <h3 {...stylex.props(d.h3)}><span>{msg.pl2_sd_developments()}</span>
+          <Segmented label={msg.pl2_sd_sort()} value={sort} onChange={setSort} options={[["apts", msg.pl2_sd_largest()], ["rent", msg.pl2_sd_rent_col()], ["name", "A–Z"]]} />
         </h3>
         <table {...stylex.props(d.table)}>
           <tbody>
             {list.slice(0, 30).map(([id, it], i) => (
               <tr key={id} tabIndex={0} {...stylex.props(d.go, i > 0 && d.ruled)} onClick={() => onSelect(`nycha:${id}`)} onKeyDown={onActivate(() => onSelect(`nycha:${id}`))}>
-                <td {...stylex.props(d.td)}>{title(it[0])}<div {...stylex.props(d.muted)}>{it[1]}{it[5] ? `, built ${it[5]}` : ""}</div></td>
+                <td {...stylex.props(d.td)}>{title(it[0])}<div {...stylex.props(d.muted)}>{it[1]}{it[5] ? `, ${msg.pl2_sd_built({ year: String(it[5]) })}` : ""}</div></td>
                 <td {...stylex.props(d.td, d.v)}>{it[2] != null ? count(it[2]) : "–"}</td>
                 <td {...stylex.props(d.td, d.v)}>{it[4] != null ? usd(it[4]) : "–"}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        <p {...stylex.props(d.note)}>Apartments and NYCHA's average gross rent from the Data Book; shapes from NYCHA's development map. Click one, or a shape on the map, for its dossier. {items.length > 30 ? `Top 30 of ${items.length}.` : ""}</p>
+        <p {...stylex.props(d.note)}>{[msg.pl2_sd_list_note(), ...(items.length > 30 ? [msg.pl2_sd_top({ n: count(items.length) })] : [])].join(" ")}</p>
       </div>
       <div {...stylex.props(d.blk)}>
         <button type="button" {...stylex.props(d.inline)} onClick={() => nav({ steps: [{ kind: "set", set: "nycha" }, { kind: "measure", measure: "rent", rel: "around", ref: 0 }], q: "rent around nycha" }, { push: true })}>
-          Next: rent around these developments
+          {msg.pl2_sd_next()}
         </button>
       </div>
     </div>
@@ -127,46 +128,48 @@ export function SetMeasure({ set, step, steps, r, fr, nav, linked }: {
   });
   const [brush, setBrush] = useState<[number, number] | null>(null);
   const lit = (b: [number, number] | null) => (b ? new Set(fr.ids.filter((id, i) => main.has(id) && ((amount ? fr.areas[i]!.value : fr.areas[i]!.change) ?? NaN) >= b[0] && ((amount ? fr.areas[i]!.value : fr.areas[i]!.change) ?? NaN) < b[1])) : null);
-  const label = step.rel === "inside" ? "NYCHA tracts" : step.rel === "outside" ? `Tracts over ${OUTSIDE_M} m from NYCHA` : `Tracts within ${AROUND_M} m of NYCHA`;
-  /** "3% less than", "about the same as", "+4.2 points against". */
-  const diff = (a: number | null, b: number | null) => {
-    if (a == null || b == null) return "unlike";
-    if (!amount) return `${a - b >= 0 ? "+" : "\u2212"}${Math.abs(a - b).toFixed(1)} points against`;
+  const dist = { around: String(AROUND_M), out: String(OUTSIDE_M) };
+  const label = msg.pl2_sd_label({ rel: step.rel, ...dist });
+  /** How a sits against b, for a sentence: "3% less than", "about the same as", "+4.2 points against". */
+  const diff = (a: number | null, b: number | null): { diff: "unlike" | "points" | "same" | "more" | "less"; d: string } => {
+    if (a == null || b == null) return { diff: "unlike", d: "" };
+    if (!amount) return { diff: "points", d: `${a - b >= 0 ? "+" : "\u2212"}${Math.abs(a - b).toFixed(1)}` };
     const p = (a / b - 1) * 100;
-    if (Math.abs(p) < 1.5) return "about the same as";
-    return `${Math.abs(p).toFixed(0)}% ${p > 0 ? "more than" : "less than"}`;
+    if (Math.abs(p) < 1.5) return { diff: "same", d: "" };
+    return { diff: p > 0 ? "more" : "less", d: Math.abs(p).toFixed(0) };
   };
+  const yn = amount ? "yes" : "no";
   const rows: [string, number | null, number][] = [
-    [`Within ${AROUND_M} m of NYCHA`, med.around, groups.around.size],
-    ["Mostly NYCHA land", med.inside, groups.inside.size],
-    [`Over ${OUTSIDE_M} m away`, med.outside, groups.outside.size],
-    ["Whole city", med.city, city.length],
+    [msg.pl2_sd_row_around({ m: dist.around }), med.around, groups.around.size],
+    [msg.pl2_sd_row_inside(), med.inside, groups.inside.size],
+    [msg.pl2_sd_row_outside({ m: dist.out }), med.outside, groups.outside.size],
+    [msg.pl2_sd_row_city(), med.city, city.length],
   ];
   return (
     <div>
       <div {...stylex.props(d.dh)}>
-        <div {...stylex.props(d.ty)}><span>Step {steps.length}: {amount ? "rent" : "rent change"} {step.rel === "compare" ? "around vs away from" : step.rel} step {step.ref + 1}</span><span {...stylex.props(d.id)}>{main.size} tracts</span></div>
-        <h2 {...stylex.props(d.h2)}>{amount ? "Rent" : "Rent change"} {step.rel === "inside" ? "in NYCHA tracts" : step.rel === "outside" ? "away from NYCHA" : "around NYCHA"}</h2>
+        <div {...stylex.props(d.ty)}><span>{msg.pl2_sd_step({ n: String(steps.length), amount: yn, rel: step.rel, ref: String(step.ref + 1) })}</span><span {...stylex.props(d.id)}>{msg.pl2_sd_tracts({ c: main.size, n: count(main.size) })}</span></div>
+        <h2 {...stylex.props(d.h2)}>{msg.pl2_sd_h2({ amount: yn, rel: step.rel })}</h2>
         <div {...stylex.props(d.where)}>{label} · {per(r.year)}</div>
       </div>
       <ul {...stylex.props(d.takeaways)}>
         {mainMed != null && med.city != null ? (
-          <li {...stylex.props(d.tk)}>The typical tract {step.rel === "inside" ? "that is mostly NYCHA land" : step.rel === "outside" ? `over ${OUTSIDE_M} m from any development` : `within ${AROUND_M} m of a development`} {amount ? "pays" : "changed"} {fmt(mainMed)}{amount ? " a month" : " after inflation"}, {diff(mainMed, med.city)} the city's typical tract.</li>
+          <li {...stylex.props(d.tk)}>{msg.pl2_sd_main({ rel: step.rel, amount: yn, value: fmt(mainMed), ...diff(mainMed, med.city), ...dist })}</li>
         ) : null}
         {step.rel !== "outside" && med.around != null && med.outside != null ? (
-          <li {...stylex.props(d.tk)}>Tracts near NYCHA {amount ? "pay" : "changed"} {diff(med.around, med.outside)} tracts more than {OUTSIDE_M} m away ({fmt(med.outside)}).</li>
+          <li {...stylex.props(d.tk)}>{msg.pl2_sd_near({ amount: yn, value: fmt(med.outside), ...diff(med.around, med.outside), out: dist.out })}</li>
         ) : null}
-        <li {...stylex.props(d.tk)}>Mostly-NYCHA tracts are excluded from "around".</li>
+        <li {...stylex.props(d.tk)}>{msg.pl2_sd_excluded()}</li>
       </ul>
       <div {...stylex.props(d.blk)}>
-        <h3 {...stylex.props(d.h3)}><span>Typical tract, by distance from NYCHA</span><span>{per(r.year)}</span></h3>
+        <h3 {...stylex.props(d.h3)}><span>{msg.pl2_sd_by_distance()}</span><span>{per(r.year)}</span></h3>
         <table {...stylex.props(d.table)}>
           <tbody>
             {rows.map(([name, v, n], i) => {
               const max = Math.max(...rows.map((x) => x[1] ?? 0));
               return (
                 <tr key={name} {...stylex.props(i > 0 && d.ruled)}>
-                  <td {...stylex.props(d.td)}>{name}<div {...stylex.props(d.muted)}>{count(n)} tracts</div></td>
+                  <td {...stylex.props(d.td)}>{name}<div {...stylex.props(d.muted)}>{msg.pl2_sd_tracts({ c: n, n: count(n) })}</div></td>
                   <td {...stylex.props(d.td, d.barCell)}>
                     <span {...stylex.props(d.bar, i === 0 && d.barOn)} style={{ width: `${v != null && max ? Math.max(2, (Math.abs(v) / Math.abs(max)) * 100) : 0}%` }} />
                   </td>
@@ -178,24 +181,24 @@ export function SetMeasure({ set, step, steps, r, fr, nav, linked }: {
         </table>
       </div>
       <div {...stylex.props(d.blk)}>
-        <h3 {...stylex.props(d.h3)}><span>Typical tract's rent over time</span>
-          <Segmented label="Dollars" value={r.basis === "nominal" ? "nominal" : "real"} onChange={(v) => nav({ dollars: v }, { push: true })} options={[["real", "After inflation"], ["nominal", "Nominal"]]} />
+        <h3 {...stylex.props(d.h3)}><span>{msg.pl2_sd_over_time()}</span>
+          <Segmented label={msg.pl2_sd_dollars()} value={r.basis === "nominal" ? "nominal" : "real"} onChange={(v) => nav({ dollars: v }, { push: true })} options={[["real", msg.pl2_sd_real()], ["nominal", msg.pl2_sd_nominal()]]} />
         </h3>
         {series ? (
           <TrendChart years={series.years} format={(v) => usd(v)} current={r.year} gaps={[[2000, 2009]]} onPick={(y) => nav({ year: y })}
-            series={[{ key: "a", label: `Within ${AROUND_M} m`, values: series.around, style: "solid", strong: true },
-              { key: "o", label: `Over ${OUTSIDE_M} m`, values: series.outside, style: "dashed" },
-              { key: "c", label: "City", values: series.city, style: "dotted" }]}
-            summary="Typical tract's median gross rent near NYCHA, away from NYCHA, and citywide." />
+            series={[{ key: "a", label: msg.pl2_sd_within({ m: dist.around }), values: series.around, style: "solid", strong: true },
+              { key: "o", label: msg.pl2_sd_over({ m: dist.out }), values: series.outside, style: "dashed" },
+              { key: "c", label: msg.pl2_pe_city(), values: series.city, style: "dotted" }]}
+            summary={msg.pl2_sd_chart()} />
         ) : <div {...stylex.props(d.sk)} />}
       </div>
       <div {...stylex.props(d.blk)}>
-        <h3 {...stylex.props(d.h3)}><span>By borough</span><span>near · away</span></h3>
+        <h3 {...stylex.props(d.h3)}><span>{msg.pl2_sd_by_borough()}</span><span>{msg.pl2_sd_near_away()}</span></h3>
         <table {...stylex.props(d.table)}>
           <tbody>
             {byBoro.map((b, i) => (
               <tr key={b.name} {...stylex.props(i > 0 && d.ruled)}>
-                <td {...stylex.props(d.td)}>{b.name}<div {...stylex.props(d.muted)}>{b.n} tracts near NYCHA</div></td>
+                <td {...stylex.props(d.td)}>{b.name}<div {...stylex.props(d.muted)}>{msg.pl2_sd_tracts_near({ c: b.n, n: count(b.n) })}</div></td>
                 <td {...stylex.props(d.td, d.v)}>{b.around != null ? fmt(b.around) : "–"}</td>
                 <td {...stylex.props(d.td, d.v, d.muted)}>{b.outside != null ? fmt(b.outside) : "–"}</td>
               </tr>
@@ -204,22 +207,20 @@ export function SetMeasure({ set, step, steps, r, fr, nav, linked }: {
         </table>
       </div>
       <div {...stylex.props(d.blk)}>
-        <h3 {...stylex.props(d.h3)}><span>Across these tracts</span><span>outlines: whole city</span></h3>
+        <h3 {...stylex.props(d.h3)}><span>{msg.pl2_sd_across()}</span><span>{msg.pl2_sd_outlines()}</span></h3>
         <Histogram values={mainVals} cityValues={city} breaks={fr.breaks} format={fmt} brush={brush}
-          onBrush={(b) => { setBrush(b); linked.setHighlight(lit(b)); }} summary={`${mainVals.length} tracts`} />
-        <p {...stylex.props(d.note)}>Drag across the bars to outline those tracts on the map.</p>
+          onBrush={(b) => { setBrush(b); linked.setHighlight(lit(b)); }} summary={msg.pl2_sd_tracts({ c: mainVals.length, n: count(mainVals.length) })} />
+        <p {...stylex.props(d.note)}>{msg.pl2_sd_drag()}</p>
       </div>
       <p {...stylex.props(d.note, d.pad)}>
-        Method: a tract is "mostly NYCHA" when at least {INSIDE_SHARE * 100}% of its land is a development; "within {AROUND_M} m" is every other tract whose
-        edge is that close to one; "away" is over {OUTSIDE_M} m. Distances are measured between shapes in New York State Plane feet. Typical tract
-        means the median of tract medians.
+        {msg.pl2_sd_method({ share: String(INSIDE_SHARE * 100), ...dist })}
       </p>
       <div {...stylex.props(d.blk)}>
-        <span {...stylex.props(d.muted)}>Try next: </span>
+        <span {...stylex.props(d.muted)}>{msg.pl2_sd_try()}</span>
         {(["inside", "outside", "compare"] as const).filter((x) => x !== step.rel).map((x) => (
           <button key={x} type="button" {...stylex.props(d.inline, d.gapR)}
             onClick={() => nav({ steps: [...steps.slice(0, step.ref + 1), { kind: "measure", measure: "rent", rel: x, ref: step.ref }] }, { push: true })}>
-            {x === "inside" ? "rent inside NYCHA" : x === "outside" ? "rent away from NYCHA" : "compare near and away"}
+            {x === "inside" ? msg.pl2_sd_try_inside() : x === "outside" ? msg.pl2_sd_try_outside() : msg.pl2_sd_try_compare()}
           </button>
         ))}
       </div>
@@ -237,31 +238,31 @@ export function DevDossier({ id, set, fr, places, r, onSelect }: { id: string; s
   return (
     <div>
       <div {...stylex.props(d.dh)}>
-        <div {...stylex.props(d.ty)}><span>NYCHA development</span><span {...stylex.props(d.id)}>TDS {id}</span></div>
+        <div {...stylex.props(d.ty)}><span>{msg.pl2_sd_dev()}</span><span {...stylex.props(d.id)}>TDS {id}</span></div>
         <h2 {...stylex.props(d.h2)}>{title(it[0])}</h2>
-        <div {...stylex.props(d.where)}>{it[1]}{it[5] ? ` · built ${it[5]}` : ""}</div>
+        <div {...stylex.props(d.where)}>{it[1]}{it[5] ? ` · ${msg.pl2_sd_built({ year: String(it[5]) })}` : ""}</div>
       </div>
       <ul {...stylex.props(d.takeaways)}>
-        {it[4] != null ? <li {...stylex.props(d.tk)}>Tenants here pay {usd(it[4])} a month on average, set by income.</li> : null}
-        {m != null ? <li {...stylex.props(d.tk)}>The typical tract within {AROUND_M} m pays {usd(m)} ({span(r.year)}){it[4] != null ? `, ${usd(m - it[4])} more` : ""}.</li> : null}
+        {it[4] != null ? <li {...stylex.props(d.tk)}>{msg.pl2_sd_dev_rent({ rent: usd(it[4]) })}</li> : null}
+        {m != null ? <li {...stylex.props(d.tk)}>{msg.pl2_sd_dev_near({ m: String(AROUND_M), rent: usd(m), per: span(r.year), more: it[4] != null ? "yes" : "no", diff: it[4] != null ? usd(m - it[4]) : "" })}</li> : null}
       </ul>
       <div {...stylex.props(d.blk)}>
         <table {...stylex.props(d.table)}>
           <tbody>
-            <tr><td {...stylex.props(d.td)}>Apartments</td><td {...stylex.props(d.td, d.v)}>{it[2] != null ? count(it[2]) : "–"}</td></tr>
-            <tr {...stylex.props(d.ruled)}><td {...stylex.props(d.td)}>Residents</td><td {...stylex.props(d.td, d.v)}>{it[3] != null ? count(it[3]) : "–"}</td></tr>
-            <tr {...stylex.props(d.ruled)}><td {...stylex.props(d.td)}>NYCHA average gross rent</td><td {...stylex.props(d.td, d.v)}>{it[4] != null ? usd(it[4]) : "–"}</td></tr>
+            <tr><td {...stylex.props(d.td)}>{msg.pl2_sd_apartments()}</td><td {...stylex.props(d.td, d.v)}>{it[2] != null ? count(it[2]) : "–"}</td></tr>
+            <tr {...stylex.props(d.ruled)}><td {...stylex.props(d.td)}>{msg.pl2_pe_residents()}</td><td {...stylex.props(d.td, d.v)}>{it[3] != null ? count(it[3]) : "–"}</td></tr>
+            <tr {...stylex.props(d.ruled)}><td {...stylex.props(d.td)}>{msg.pl2_sd_avg_rent()}</td><td {...stylex.props(d.td, d.v)}>{it[4] != null ? usd(it[4]) : "–"}</td></tr>
           </tbody>
         </table>
       </div>
       <div {...stylex.props(d.blk)}>
-        <h3 {...stylex.props(d.h3)}><span>Tracts nearest to it</span><span>rent, {span(r.year)}</span></h3>
+        <h3 {...stylex.props(d.h3)}><span>{msg.pl2_sd_nearest()}</span><span>{msg.pl2_sd_rent_per({ per: span(r.year) })}</span></h3>
         <table {...stylex.props(d.table)}>
           <tbody>
             {near.sort((a, b) => a.t![1] - b.t![1]).slice(0, 12).map((x, i) => (
               <tr key={x.tid} tabIndex={0} {...stylex.props(d.go, i > 0 && d.ruled)} onClick={() => onSelect(x.tid)} onKeyDown={onActivate(() => onSelect(x.tid))}>
-                <td {...stylex.props(d.td)}>{places.tract[x.tid]?.[0].replace("Census tract", "Tract") ?? x.tid}
-                  <div {...stylex.props(d.muted)}>{x.t![0] >= INSIDE_SHARE ? "mostly NYCHA land" : x.t![1] === 0 ? "touches it" : `${x.t![1]} m away`}</div></td>
+                <td {...stylex.props(d.td)}>{places.tract[x.tid]?.[0].replace("Census tract", msg.pl2_tract_word()) ?? x.tid}
+                  <div {...stylex.props(d.muted)}>{x.t![0] >= INSIDE_SHARE ? msg.pl2_sd_mostly() : x.t![1] === 0 ? msg.pl2_sd_touches() : msg.pl2_sd_away({ m: String(x.t![1]) })}</div></td>
                 <td {...stylex.props(d.td, d.v)}>{x.a.value != null ? usd(x.a.value, x.a.moe) : "–"}</td>
               </tr>
             ))}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "dataset": "binbbl",
+  "version": "2026-11-29T1349Z-1e3233",
+  "refreshed_at": "2026-11-29T13:49:39.529Z",
+  "source_updated_at": {},
+  "watermark": null,
+  "inputs": {},
+  "years": {},
+  "breaks": {},
+  "cubes": {},
+  "profiles": "profiles/binbbl/v-2026-11-29-mx1wbj0a/",
+  "changes": { "kind": "publish", "summary": "Building (BIN) to tax lot (BBL) for 1082907 buildings" }
+}

@@ -11,6 +11,8 @@ interface Row { [k: string]: SqlStorageValue }
  *  (2: Nov 29 2026, answers that named a private address used in examples). */
 const ANSWERS_EPOCH = 2;
 const DAY_MS = 86_400_000;
+/** Picks among built-in answers a network may make in a day: generous, since each is one short call. */
+const PICKS_PER_DAY = 400;
 
 export class AskLedger extends DurableObject {
   private sql: SqlStorage;
@@ -30,7 +32,11 @@ export class AskLedger extends DurableObject {
     // each spend row). What is left is their difference, so it is never a second number to keep in step.
     this.sql.exec(`CREATE TABLE IF NOT EXISTS credits (id TEXT PRIMARY KEY, kind TEXT, cents INTEGER, questions INTEGER, at INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS human (session TEXT PRIMARY KEY, until INTEGER)`);
-    if (!this.sql.exec(`PRAGMA table_info(spend)`).toArray().some((c) => c.name === "units")) this.sql.exec(`ALTER TABLE spend ADD COLUMN units INTEGER NOT NULL DEFAULT 0`);
+    const cols = this.sql.exec(`PRAGMA table_info(spend)`).toArray();
+    if (!cols.some((c) => c.name === "units")) this.sql.exec(`ALTER TABLE spend ADD COLUMN units INTEGER NOT NULL DEFAULT 0`);
+    // A pick (Ask choosing among the built-in answers) is booked as spend, so the month cap stays
+    // exact, but is never counted as a written answer against anyone's daily limit.
+    if (!cols.some((c) => c.name === "pick")) this.sql.exec(`ALTER TABLE spend ADD COLUMN pick INTEGER NOT NULL DEFAULT 0`);
     this.limits = { ...LIMITS, monthCap: Number((env as { ASK_MONTH_CAP?: string }).ASK_MONTH_CAP) || LIMITS.monthCap };
     const start = Number((env as { ASK_POOL_START?: string }).ASK_POOL_START) || POOL.start;
     this.sql.exec(`INSERT OR IGNORE INTO credits VALUES ('start', 'start', 0, ?, ?)`, start, Date.now());
@@ -70,21 +76,48 @@ export class AskLedger extends DurableObject {
     return (this.sql.exec(q, ...b).toArray()[0] ?? {}) as Row;
   }
 
-  /** Reserve the worst case for one question. Unsettled reservations older than a minute are dropped. */
-  reserve(session: string, ip: string): Verdict & { id?: string } {
+  /**
+   * Reserve the worst case for one question. Unsettled reservations older than a minute are dropped.
+   * A pass holder's questions are booked under the pass, not the network, so they never use up
+   * the limit of others on the same network.
+   */
+  reserve(session: string, ipIn: string, pass?: string): Verdict & { id?: string } {
+    const ip = pass ? `pass:${pass}` : ipIn;
     const now = Date.now();
     this.sql.exec(`DELETE FROM spend WHERE settled = 0 AND at < ?`, now - 60_000);
     const { month, day, daysLeft } = nyDay(now);
     const m = Number(this.one(`SELECT COALESCE(SUM(cost),0) s FROM spend WHERE month = ?`, month).s);
     const d = Number(this.one(`SELECT COALESCE(SUM(cost),0) s FROM spend WHERE day = ?`, day).s);
-    const s = this.one(`SELECT COALESCE(SUM(cost),0) s, COUNT(*) n FROM spend WHERE day = ? AND session = ?`, day, session);
-    const i = this.one(`SELECT COALESCE(SUM(cost),0) s, COUNT(*) n FROM spend WHERE day = ? AND ip = ?`, day, ip);
-    const v = admit(this.limits, { month: m, monthBeforeToday: m - d, day: d, session: { spent: Number(s.s), questions: Number(s.n) }, ip: { spent: Number(i.s), questions: Number(i.n) }, pool: this.left() }, daysLeft);
+    const s = this.one(`SELECT COALESCE(SUM(cost),0) s, COUNT(*) n FROM spend WHERE day = ? AND session = ? AND pick = 0`, day, session);
+    const i = this.one(`SELECT COALESCE(SUM(cost),0) s, COUNT(*) n FROM spend WHERE day = ? AND ip = ? AND pick = 0`, day, ip);
+    const v = admit(this.limits, { month: m, monthBeforeToday: m - d, day: d, session: { spent: Number(s.s), questions: Number(s.n) }, ip: { spent: Number(i.s), questions: Number(i.n) }, pool: this.left() }, daysLeft, this.limits.ceiling, !!pass);
     if (!v.ok) return v;
     const id = crypto.randomUUID();
     // One question is held from the pool while the models run; settling sets what it really drew.
     this.sql.exec(`INSERT INTO spend (id, month, day, session, ip, cost, settled, at, units) VALUES (?, ?, ?, ?, ?, ?, 0, ?, 1)`, id, month, day, session, ip, this.limits.ceiling, now);
     return { ok: true, id };
+  }
+
+  /**
+   * Reserve one pick: Ask choosing which built-in answer fits a question, one short decision-model
+   * call. It counts toward the month's spend but not toward the daily written-answer limits, and has
+   * its own, higher daily limit per network.
+   */
+  reservePick(session: string, ipIn: string, pass?: string): { ok: boolean; id?: string } {
+    const ip = pass ? `pass:${pass}` : ipIn;
+    const now = Date.now();
+    const { month, day } = nyDay(now);
+    const m = Number(this.one(`SELECT COALESCE(SUM(cost),0) s FROM spend WHERE month = ?`, month).s);
+    const n = Number(this.one(`SELECT COUNT(*) n FROM spend WHERE day = ? AND ip = ? AND pick = 1`, day, ip).n);
+    if (m >= this.limits.monthCap || n >= PICKS_PER_DAY) return { ok: false };
+    const id = crypto.randomUUID();
+    this.sql.exec(`INSERT INTO spend (id, month, day, session, ip, cost, settled, at, units, pick) VALUES (?, ?, ?, ?, ?, ?, 0, ?, 0, 1)`, id, month, day, session, ip, this.limits.ceiling, now);
+    return { ok: true, id };
+  }
+
+  /** Settle a pick to its real cost. It draws nothing from the question pool. */
+  settlePick(id: string, cost: number) {
+    this.sql.exec(`UPDATE spend SET cost = ?, settled = 1, units = 0 WHERE id = ? AND pick = 1`, cost, id);
   }
 
   /** Settle a reservation to its real cost, and draw the pool questions that cost covers. */
@@ -99,7 +132,7 @@ export class AskLedger extends DurableObject {
     return {
       month: Number(this.one(`SELECT COALESCE(SUM(cost),0) s FROM spend WHERE month = ?`, month).s),
       today: Number(this.one(`SELECT COALESCE(SUM(cost),0) s FROM spend WHERE day = ?`, day).s),
-      questions: Number(this.one(`SELECT COUNT(*) n FROM spend WHERE month = ?`, month).n),
+      questions: Number(this.one(`SELECT COUNT(*) n FROM spend WHERE month = ? AND pick = 0`, month).n),
       cap: this.limits.monthCap,
       pool: this.left(),
       contributed: Number(this.one(`SELECT COALESCE(SUM(cents),0) c FROM credits WHERE kind = 'stripe'`).c) / 100,

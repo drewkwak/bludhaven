@@ -5,6 +5,7 @@ import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { Share } from "../findings/Share";
 import type { Cut, EventStudy, Study } from "./data.server";
+import { m } from "../../paraglide/messages.js";
 import { MythPage } from "./MythPage";
 import { SeasonPage } from "./SeasonPage";
 import { FloodPage } from "./FloodPage";
@@ -139,10 +140,10 @@ export function StudyPage({ st }: { st: Study | null }) {
   if (!st) {
     return (
       <div {...stylex.props(s.page)}>
-        <Top crumb="Not found" />
+        <Top crumb={m.side_study_not_found()} />
         <main {...stylex.props(s.wide)}>
-          <h1 {...stylex.props(s.claim)}>No such study</h1>
-          <p {...stylex.props(s.lede)}>The link may be wrong.</p>
+          <h1 {...stylex.props(s.claim)}>{m.side_study_none()}</h1>
+          <p {...stylex.props(s.lede)}>{m.side_study_none_sub()}</p>
         </main>
       </div>
     );
@@ -251,9 +252,9 @@ export function StudyPage({ st }: { st: Study | null }) {
             <h2 {...stylex.props(s.label)}>Method</h2>
           </div>
           <div {...stylex.props(s.main8, s.stack)}>
-            {st.method.map((m) => (
-              <p key={m.slice(0, 24)} {...stylex.props(s.body)}>
-                {m}
+            {st.method.map((p) => (
+              <p key={p.slice(0, 24)} {...stylex.props(s.body)}>
+                {p}
               </p>
             ))}
             <p {...stylex.props(s.small3)}>

@@ -53,6 +53,43 @@ copy would only double the load work. Give production its own if you ever write 
 6. Check: canonical links, `og:url` and `/sitemap.xml` all use `SITE_ORIGIN`; `/robots.txt` still
    disallows everything; responses carry `x-robots-tag: noindex`.
 
+## Shared data and the daily release
+
+Production can serve staging's published data instead of a copy: set `SHARED_DATA=on` and
+`R2_BUCKET` to the staging bucket in the `production` environment. The Workers only read `pub/`, so
+the daily refresh and every data upload reach production at once, with no copy step. A **data** run
+then has nothing to copy and says so.
+
+Code reaches production only when **deploy-production** runs: by hand, when the owner says to
+release. Every merge still deploys to staging.
+
+Before the public launch, production can follow main instead: with the repository variable
+`PROD_FOLLOWS_MAIN=on`, deploy.yml deploys each green staging build to production right after it
+(same commit, same shared data). Unset it to go back to releasing by hand.
+
+An optional daily release exists, off by default. With the repository variable `RELEASE_DAILY=on`,
+the scheduler Worker (apps/cron, deployed with staging) starts **deploy-production** on `main` at
+15:47 UTC, skips the day while the newest finished staging deploy of `main` is red, and never starts
+a second run on a day that already has one. It needs a `production` environment with no required
+reviewers. Unset `RELEASE_DAILY` to turn it off again (the next staging deploy updates the scheduler).
+
+
+## Moving a custom domain from staging to production
+
+A hostname can point at one Worker at a time. To move it:
+
+1. Copy the site's variables to the `production` environment first, so nothing drops out during the
+   switch: `SITE_ORIGIN`, `CUSTOM_DOMAIN`, and every page variable set on staging
+   (`SITE_VERIFY`, `ASK_SUPPORT_URL`, `TURNSTILE_SITE_KEY`, the sponsor and insurance variables,
+   `ASK_MONTH_CAP`, `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`).
+2. Remove `CUSTOM_DOMAIN` and `SITE_ORIGIN` from staging. Staging keeps its workers.dev address and
+   stays noindex.
+3. Run **deploy-production**. Wrangler re-points the Custom Domains from the staging Worker to the
+   production one. If it refuses because the domain belongs to another Worker, remove the domain
+   under *Workers & Pages → the staging app Worker → Settings → Domains & Routes* and run again.
+4. Check that `https://<domain>/` answers from production: `/robots.txt` and the `x-robots-tag`
+   header follow production's `INDEXING`.
+
 ## Launch (turn indexing on)
 
 Only after the site is ready to be found:

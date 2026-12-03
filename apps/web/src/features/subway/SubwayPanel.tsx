@@ -10,14 +10,21 @@ import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { Panel } from "../dossier/stage/Workspace";
-import { bulletOf, hourName, STEP_FREE_EXTRA_MIN, walkMinutes, type SubwayFacts } from "../../lib/subway";
+import { bulletOf, STEP_FREE_EXTRA_MIN, walkMinutes, type SubwayFacts } from "../../lib/subway";
 import { MAX_ALERTS, SUBWAY_LIVE_PATH, type StationArrivals } from "../../lib/gtfsrt";
 import { RouteBullet, RouteBullets } from "./RouteBullet";
+import { Trip } from "./Trip";
+import { intlLocale, localHref } from "../../lib/i18n";
+import { Rich } from "../../lib/rich";
+import { m as msg } from "../../paraglide/messages.js";
 
 const REFRESH_MS = 30_000;
 const TICK_MS = 5_000;
-const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const month = (iso: string) => `${MON[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
+/** "2025-03-01" -> "Mar 2025". */
+const month = (iso: string) =>
+  new Intl.DateTimeFormat(intlLocale(), { timeZone: "UTC", month: "short", year: "numeric" }).format(new Date(Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, 15)));
+/** An hour of the day: "midnight", "9 am", "noon", "5 pm". */
+const hourName = (h: number) => (h === 0 ? msg.side_sub_midnight() : h === 12 ? msg.side_sub_noon() : h < 12 ? msg.side_sub_am({ h: String(h) }) : msg.side_sub_pm({ h: String(h - 12) }));
 const tens = (v: number) => (v >= 100 ? Math.round(v / 10) * 10 : v);
 
 /** The next trains at each of the station's platforms, by direction, refreshed every 30 seconds. */
@@ -70,9 +77,9 @@ export function NextTrains({ c, walk = 0 }: { c: BoardStation; walk?: number }) 
     };
   }, [c.g.join(","), c.r, c.lr]);
   return (
-    <section ref={box} aria-label={`Next trains at ${c.n}`} {...stylex.props(s.live)}>
+    <section ref={box} aria-label={msg.side_sub_next_at({ name: c.n })} {...stylex.props(s.live)}>
       <div {...stylex.props(s.liveHead)}>
-        <h3 {...stylex.props(s.liveTitle)}>Next trains at {c.n}</h3>
+        <h3 {...stylex.props(s.liveTitle)}>{msg.side_sub_next_at({ name: c.n })}</h3>
         {live ? <span {...stylex.props(s.fresh)}>{freshness(live, now)}</span> : null}
       </div>
       {live ? <Changes rows={live.rows} /> : null}
@@ -92,7 +99,7 @@ function Changes({ rows }: { rows: StationArrivals[] }) {
   if (!all.length) return null;
   return (
     <div {...stylex.props(s.changes)}>
-      <h4 {...stylex.props(s.changesHead)}>Service changes now</h4>
+      <h4 {...stylex.props(s.changesHead)}>{msg.side_sub_changes()}</h4>
       <ul {...stylex.props(s.changeList)}>
         {all.map((a) => (
           <li key={a.text} {...stylex.props(s.change)}>
@@ -120,12 +127,12 @@ function withBullets(text: string): ReactNode[] {
 function freshness(live: { at: number; rows: StationArrivals[] }, now: number) {
   const feed = Math.min(...live.rows.map((r) => (r.asOf ? r.asOf * 1000 : live.at)));
   const ago = Math.max(0, Math.round((now - Math.min(feed, now)) / 1000));
-  return `Live · updated ${ago < 60 ? `${ago} s` : `${Math.round(ago / 60)} min`} ago`;
+  return ago < 60 ? msg.side_sub_fresh_s({ n: String(ago) }) : msg.side_sub_fresh_min({ n: String(Math.round(ago / 60)) });
 }
 
 const clock = (sec: number) =>
   new Date(sec * 1000)
-    .toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })
+    .toLocaleTimeString(intlLocale(), { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })
     .replace(" AM", " am")
     .replace(" PM", " pm");
 
@@ -136,17 +143,17 @@ function board(
   nowMs: number,
   walk: number,
 ) {
-  if (failed && !live) return <p {...stylex.props(s.note)}>The MTA's live arrivals aren't answering right now.</p>;
-  if (!live) return <p {...stylex.props(s.note)}>Reading the next trains…</p>;
+  if (failed && !live) return <p {...stylex.props(s.note)}>{msg.side_sub_failed()}</p>;
+  if (!live) return <p {...stylex.props(s.note)}>{msg.side_sub_reading()}</p>;
   const now = nowMs / 1000;
   const boards = live.rows
     .flatMap((a) => {
       const i = c.g.indexOf(a.station);
-      const [north, south] = c.dl[i] ?? ["Northbound", "Southbound"];
+      const [north, south] = c.dl[i] ?? [msg.side_sub_north(), msg.side_sub_south()];
       return (["N", "S"] as const).map((d) => {
         // Trains already gone since the last read are dropped, not shown as "now".
         const all = a.next.filter((x) => x.dir === d && x.at - now > -30).sort((x, y) => x.at - y.at);
-        const dir = (d === "N" ? north : south) || (d === "N" ? "Northbound" : "Southbound");
+        const dir = (d === "N" ? north : south) || (d === "N" ? msg.side_sub_north() : msg.side_sub_south());
         // A complex has one platform per line group, so its lines go beside the direction: two bare
         // "Uptown" headers can't be told apart.
         // Three trains, starting just before the first you could still catch after the walk, so that
@@ -157,7 +164,7 @@ function board(
       });
     })
     .filter((b) => b.trains.length);
-  if (!boards.length) return <p {...stylex.props(s.note)}>No trains are due here in the next hour.</p>;
+  if (!boards.length) return <p {...stylex.props(s.note)}>{msg.side_sub_none_due()}</p>;
   let early = false;
   const out = (
     <ul {...stylex.props(s.boards)} aria-live="polite">
@@ -179,11 +186,11 @@ function board(
                   <span
                     key={i}
                     {...stylex.props(s.train, soon && s.gone)}
-                    title={soon ? `Due before you could walk there (${walk} min)` : undefined}
+                    title={soon ? msg.side_sub_too_soon({ walk: String(walk) }) : undefined}
                   >
                     <RouteBullet route={x.route} big />
                     <span {...stylex.props(s.when)}>
-                      <span {...stylex.props(s.min)}>{m === 0 ? "now" : `${m} min`}</span>
+                      <span {...stylex.props(s.min)}>{m === 0 ? msg.side_sub_now() : msg.side_sub_min({ n: String(m) })}</span>
                       <span {...stylex.props(s.at)}>{clock(x.at)}</span>
                     </span>
                   </span>
@@ -193,8 +200,8 @@ function board(
             {walk > 0 ? (
               <span {...stylex.props(s.catch)}>
                 {catchable >= 0
-                  ? `Leave now and you'd catch the ${bulletOf(b.trains[catchable]!.route).text} at ${clock(b.trains[catchable]!.at)}.`
-                  : `All of these come before you could walk there (${walk} min).`}
+                  ? msg.side_sub_catch({ train: bulletOf(b.trains[catchable]!.route).text, time: clock(b.trains[catchable]!.at) })
+                  : msg.side_sub_all_early({ walk: String(walk) })}
               </span>
             ) : null}
           </li>
@@ -206,14 +213,14 @@ function board(
     <>
       {out}
       <p {...stylex.props(s.fine)}>
-        Minutes from now, with the time each train pulls in.
-        {early ? ` Faded ones come before the ${walk}-minute walk would get you there.` : ""}
+        {msg.side_sub_fine()}
+        {early ? ` ${msg.side_sub_fine_faded({ walk: String(walk) })}` : ""}
       </p>
     </>
   );
 }
 
-export default function SubwayPanel({ f, at }: { f: SubwayFacts; at?: [number, number] }) {
+export default function SubwayPanel({ f, at, trip }: { f: SubwayFacts; at?: [number, number]; trip?: { graph: string; names: string | null; places: string | null } | null }) {
   const c = f.home.c;
   // The panel loads after the page, so a link that lands on #subway (Ask, the home report) is
   // scrolled here once it's in, and again whenever the hash is set to it. The right column scrolls
@@ -232,45 +239,41 @@ export default function SubwayPanel({ f, at }: { f: SubwayFacts; at?: [number, n
   const own = c.r.split(" ").filter(Boolean);
   rows.push({
     k: "station",
-    label: "Station",
-    v: (
-      <>
-        {c.n} <RouteBullets routes={own} />, a {walkMinutes(f.home.m)}-minute walk
-      </>
-    ),
+    label: msg.side_sub_station(),
+    v: <Rich message={msg.side_sub_station_v} inputs={{ name: c.n, n: String(walkMinutes(f.home.m)) }} tags={{ bullets: () => <RouteBullets routes={own} /> }} />,
   });
   if (f.track)
     rows.push({
       k: "track",
-      label: "Trains outside",
+      label: msg.side_sub_track(),
       v: (
-        <>
-          <RouteBullets routes={f.track.routes} />{" "}
-          {f.track.structure === "Elevated" || f.track.structure === "Viaduct" ? "On an elevated line" : "In the open"} about{" "}
-          {count(Math.max(10, Math.round(f.track.m / 10) * 10))} m away: {count(tens(f.track.trains))} trains a weekday,{" "}
-          {count(tens(f.track.night))} between 11 pm and 6 am
-        </>
+        <Rich
+          parts={(f.track.structure === "Elevated" || f.track.structure === "Viaduct" ? msg.side_sub_track_elevated : msg.side_sub_track_open).parts({
+            m: count(Math.max(10, Math.round(f.track.m / 10) * 10)), trains: count(tens(f.track.trains)), night: count(tens(f.track.night)),
+          })}
+          tags={{ bullets: () => <RouteBullets routes={f.track!.routes} /> }}
+        />
       ),
     });
   rows.push({
     k: "elevator",
-    label: "Elevator",
+    label: msg.side_sub_elevator(),
     v:
       c.ada === 1
         ? c.el
-          ? `Step-free. ${c.el.n === 1 ? "Its elevator worked" : `Its ${c.el.n} elevators worked`} ${Math.round(c.el.avail * 1000) / 10}% of the time over the last year`
-          : "Step-free"
-        : `${c.ada === 2 ? "Only some platforms are step-free" : "Stairs only"}${f.stepFree ? `. Nearest step-free: ${f.stepFree.c.n}${f.stepFree.c.ada === 2 ? " (some platforms)" : ""}, ${walkMinutes(f.stepFree.m) - walkMinutes(f.home.m) < STEP_FREE_EXTRA_MIN ? "about as far as this one" : `a ${walkMinutes(f.stepFree.m)}-minute walk`}` : ""}`,
+          ? msg.side_sub_step_free_worked({ count: c.el.n, n: String(c.el.n), pct: String(Math.round(c.el.avail * 1000) / 10) })
+          : msg.side_sub_step_free()
+        : `${c.ada === 2 ? msg.side_sub_some_step_free() : msg.side_sub_stairs()}${f.stepFree ? `. ${nearestStepFree(f.stepFree, walkMinutes(f.home.m))}` : ""}`,
   });
   if (f.delays.length)
     rows.push({
       k: "delays",
-      label: `Rush-hour delays: time a weekday commuter loses in a year (rank of ${f.delays[0]!.of} lines, worst first)`,
+      label: msg.side_sub_delays({ n: String(f.delays[0]!.of) }),
       v: (
         <span {...stylex.props(s.lines)}>
           {f.delays.map((d) => (
             <span key={d.route} {...stylex.props(s.line)}>
-              <RouteBullet route={d.route} /> about {count(Math.round(d.d.hours))} hours ({ordinal(d.rank)})
+              <Rich message={msg.side_sub_delay_v} inputs={{ rank: d.rank, h: count(Math.round(d.d.hours)) }} tags={{ bullet: () => <RouteBullet route={d.route} /> }} />
             </span>
           ))}
         </span>
@@ -279,7 +282,7 @@ export default function SubwayPanel({ f, at }: { f: SubwayFacts; at?: [number, n
   const lateLines = c.lr.split(" ").filter(Boolean);
   rows.push({
     k: "late",
-    label: "1 to 5 am, weeknights",
+    label: msg.side_sub_late(),
     v: (
       <>
         {c.late ? (
@@ -289,15 +292,18 @@ export default function SubwayPanel({ f, at }: { f: SubwayFacts; at?: [number, n
                 <RouteBullets routes={lateLines} />{" "}
               </>
             ) : null}
-            {c.nw != null ? `A train about every ${count(c.nw)} minutes each way` : `${count(c.late)} trains stop`}
+            {c.nw != null ? msg.side_sub_late_every({ n: count(c.nw) }) : msg.side_sub_late_stops({ count: c.late, n: count(c.late) })}
           </>
         ) : (
-          "No trains stop"
+          msg.side_sub_late_none()
         )}
         {f.nightAlt?.c.nw != null ? (
           <>
-            . {f.nightAlt.c.n} <RouteBullets routes={(f.nightAlt.c.lr || f.nightAlt.c.r).split(" ")} />, a{" "}
-            {walkMinutes(f.nightAlt.m)}-minute walk, has one about every {count(f.nightAlt.c.nw)}
+            .{" "}
+            <Rich
+              message={msg.side_sub_night_alt} inputs={{ name: f.nightAlt.c.n, n: String(walkMinutes(f.nightAlt.m)), every: count(f.nightAlt.c.nw) }}
+              tags={{ bullets: () => <RouteBullets routes={(f.nightAlt!.c.lr || f.nightAlt!.c.r).split(" ")} /> }}
+            />
           </>
         ) : null}
       </>
@@ -306,24 +312,25 @@ export default function SubwayPanel({ f, at }: { f: SubwayFacts; at?: [number, n
   if (f.crowd)
     rows.push({
       k: "crowd",
-      label: "Busiest hour",
-      v: `${hourName(f.crowd.peakHour)}: ${count(tens(f.crowd.peak))} people come in. ${count(tens(f.crowd.day))} on a weekday, ${ordinal(f.crowd.rank)} busiest of ${count(f.crowd.of)} stations`,
+      label: msg.side_sub_busiest(),
+      v: msg.side_sub_crowd_v({ rank: f.crowd.rank, hour: hourName(f.crowd.peakHour), peak: count(tens(f.crowd.peak)), day: count(tens(f.crowd.day)), of: count(f.crowd.of) }),
     });
   const a = f.asOf;
   return (
     <Panel
-      title="Subway"
-      aside={`${walkMinutes(f.home.m)} min walk`}
+      title={msg.side_sub_title()}
+      aside={msg.side_sub_walk_aside({ n: String(walkMinutes(f.home.m)) })}
       id="subway"
-      caption={`From the MTA. Elevators to ${month(`${a.elevators}-01`)}. Delays (extra time waiting and riding, for 500 rush-hour trips a year) to ${month(`${a.delays}-01`)}. Riders ${a.ridership[0]} to ${a.ridership[1]}. Trains from the weekday schedule.`}
+      caption={msg.side_sub_caption({ elevators: month(`${a.elevators}-01`), delays: month(`${a.delays}-01`), from: String(a.ridership[0]), to: String(a.ridership[1]) })}
     >
+      {at && trip ? <Trip from={at} files={trip} home={{ name: c.n, min: walkMinutes(f.home.m) }} /> : null}
       <NextTrains c={c} walk={walkMinutes(f.home.m)} />
       {at ? (
         <a
-          href={`/?explore=1&layers=subwaymap,boro&z=15/${c.y}/${c.x}#st=${encodeURIComponent(f.home.id)}&from=${at[0]},${at[1]}&walk=${walkMinutes(f.home.m)}`}
+          href={localHref(`/?explore=1&layers=subwaymap,boro&z=15/${c.y}/${c.x}#st=${encodeURIComponent(f.home.id)}&from=${at[0]},${at[1]}&walk=${walkMinutes(f.home.m)}`)}
           {...stylex.props(s.map)}
         >
-          See the walk and the lines on the subway map →
+          {msg.side_sub_see_map()}
         </a>
       ) : null}
       <dl {...stylex.props(s.facts)}>
@@ -341,8 +348,11 @@ export default function SubwayPanel({ f, at }: { f: SubwayFacts; at?: [number, n
   );
 }
 
-const ordinal = (n: number) =>
-  `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
+/** The nearest step-free station, said after this one's own access. */
+function nearestStepFree(sf: NonNullable<SubwayFacts["stepFree"]>, homeMin: number) {
+  const name = sf.c.ada === 2 ? msg.side_sub_some_platforms({ name: sf.c.n }) : sf.c.n;
+  return walkMinutes(sf.m) - homeMin < STEP_FREE_EXTRA_MIN ? msg.side_sub_nearest_same({ name }) : msg.side_sub_nearest_walk({ name, n: String(walkMinutes(sf.m)) });
+}
 
 const s = stylex.create({
   live: { display: "grid", gap: space.s2 },

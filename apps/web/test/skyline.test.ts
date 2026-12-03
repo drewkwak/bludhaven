@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { NO_VALUE } from "@bludhaven/schema";
 import { columnsOf, nearest } from "../src/features/guide/skylineData";
+import { CubeFlag } from "@bludhaven/schema";
 import type { Places } from "../src/lib/data";
 
 const places: Places = {
@@ -27,7 +28,7 @@ test("columns are real counts (value × scale), busiest first, with no-value, ze
 
 test("each measure has its own form and question, and a dot stands for a round number of records", async () => {
   const { LENSES, perDot, MAX_DOTS } = await import("../src/features/guide/skylineData");
-  expect(new Set(LENSES.map((l) => l.form))).toEqual(new Set(["columns", "dots", "tiles"]));
+  expect(new Set(LENSES.map((l) => l.form))).toEqual(new Set(["changed", "signature", "city", "dots", "tiles"]));
   // Crime is dots, not a glow or heatmap, so a visitor sees where incidents cluster.
   expect(LENSES.find((l) => l.id === "crime")!.form).toBe("dots");
   expect(LENSES.find((l) => l.id === "rent")!.money).toBe(true);
@@ -36,4 +37,11 @@ test("each measure has its own form and question, and a dot stands for a round n
   expect(perDot(MAX_DOTS * 3)).toBe(5);
   expect(perDot(30_000)).toBe(20);
   expect(30_000 / perDot(30_000)).toBeLessThanOrEqual(MAX_DOTS);
+});
+
+test("a ZIP at the census's top value is marked, so it is never ranked", () => {
+  const T = CubeFlag.topCoded;
+  const cols = columnsOf(["10004", "10005", "11216"], [3501, 3501, 2400], 1, places, [T, T, 0]);
+  expect(cols.filter((c) => c.capped).map((c) => c.zip)).toEqual(["10004", "10005"]);
+  expect(cols.find((c) => c.zip === "11216")!.capped).toBeUndefined();
 });

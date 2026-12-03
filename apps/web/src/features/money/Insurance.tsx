@@ -7,23 +7,25 @@ import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { insuranceReason } from "./config";
 import { useMoney } from "./useMoney";
+import { localHref } from "../../lib/i18n";
+import { m } from "../../paraglide/messages.js";
 
 export function InsuranceLine({ items }: { items: { key: string; title: string }[] }) {
   const ins = useMoney().insurance;
   if (!ins) return null;
   return (
-    <aside aria-label="Sponsored" {...stylex.props(s.wrap)} data-insurance="">
-      <span {...stylex.props(s.label)}>Sponsored</span>
+    <aside aria-label={m.side_money_sponsored()} {...stylex.props(s.wrap)} data-insurance="">
+      <span {...stylex.props(s.label)}>{m.side_money_sponsored()}</span>
       <p {...stylex.props(s.p)}>
         {insuranceReason(items)}{" "}
-        <a href={ins.url} target="_blank" rel="sponsored noopener noreferrer" {...stylex.props(s.a)}>
-          Get a quote from {ins.name} →
+        <a href={localHref(ins.url)} target="_blank" rel="sponsored noopener noreferrer" {...stylex.props(s.a)}>
+          {m.side_money_quote({ name: ins.name })}
         </a>
       </p>
       <span {...stylex.props(s.note)}>
-        We earn a fee if you sign up.{" "}
-        <a href="/privacy#ads" {...stylex.props(s.noteA)}>
-          How ads work here
+        {m.side_money_fee()}{" "}
+        <a href={localHref("/privacy#ads")} {...stylex.props(s.noteA)}>
+          {m.side_money_how_ads()}
         </a>
       </span>
     </aside>
@@ -36,7 +38,7 @@ const s = stylex.create({
     marginBottom: space.s3,
     paddingBlock: space.s2,
     paddingInline: space.s3,
-    border: `1px solid ${color.rule}`,
+    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule,
     display: "grid",
     gap: space.s0,
   },

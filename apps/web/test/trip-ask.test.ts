@@ -36,3 +36,11 @@ describe("tripOf", () => {
     expect(subwayMapHref(-73.97, 40.73)).toBe("/?explore=1&layers=subwaymap,boro&z=15.00/40.7300/-73.9700");
   });
 });
+
+test("a question judging the way is not a trip (QA-303)", () => {
+  expect(tripOf("is it safe to walk from Grand Central to the Empire State Building at night?")).toBeUndefined();
+  expect(tripOf("how long to walk from Grand Central to the Empire State Building")).toEqual({
+    from: "Grand Central",
+    to: "the Empire State Building",
+  });
+});

@@ -5,7 +5,7 @@
 // question talked into misbehaving from putting links, markup, its own name or its instructions on
 // screen, where they would read as the site's own words.
 
-import { parseSearch, serializeSearch, type Problem } from "@bludhaven/schema";
+import { ASK_FIT_CHARS, parseSearch, serializeSearch, type Problem } from "@bludhaven/schema";
 
 const problem = (status: number, title: string) =>
   Response.json({ type: "about:blank", title, status } satisfies Problem, {
@@ -68,6 +68,24 @@ export function cleanFollowup(t: unknown): string | undefined {
  * punctuation only, short, and empty when they fail the gate, so a step reads "searching the
  * catalog" rather than repeating an injected sentence.
  */
+/**
+ * A built-in answer's description sent by the page (AskRequest.fits): plain words, digits and light
+ * punctuation only, at most ASK_FIT_CHARS. It is only ever an option to choose among, never read as
+ * instructions, but it is cleaned like any other text that reaches a model.
+ */
+export function cleanFit(t: unknown): string {
+  if (typeof t !== "string") return "";
+  const s = t
+    .normalize("NFKC")
+    .replace(HIDDEN, "")
+    .replace(/[^\p{L}\p{N} '’&,.:()/-]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, ASK_FIT_CHARS)
+    .trim();
+  return s && !proseProblem(s) ? s : "";
+}
+
 export function cleanWords(t: string, max = 40): string {
   const s = t
     .normalize("NFKC")
@@ -115,4 +133,29 @@ export function contextOf(ctx: unknown): string | undefined {
   delete view.steps;
   const out = new URLSearchParams(Object.entries(view).map(([k, v]) => [k, String(v)])).toString().slice(0, 400);
   return out || undefined;
+}
+
+/**
+ * What the app holds for every place whatever the dataset asked (the census set behind every rate
+ * and every place panel), and the true thing to say about it. A model that says one of these is
+ * "not available" is wrong, so that sentence is replaced (Ask must never claim we lack data we have).
+ */
+const HELD: { re: RegExp; says: string }[] = [
+  {
+    re: /\b(ethnic\w*|race|races|racial|demographic\w*|hispanic|latino|latinx|white|black|asian|diversity|who lives)\b/i,
+    says: "Who lives in each place (census race and Hispanic origin, with margins) is shown beside it.",
+  },
+  {
+    re: /\b(population|residents|households?|income|renters?|owners?|vacan\w*|housing units)\b/i,
+    says: "Each place's census figures (population, households, income, renters and owners) are on its panel.",
+  },
+];
+const ABSENT =
+  /\b(not (?:available|included|in (?:the|our) data|part of (?:the|our) data|tracked|recorded)|unavailable|no (?:data|information|breakdown)|(?:doesn't|does not|don't|do not|can't|cannot) (?:have|include|show|break)|isn't (?:available|in)|lacks?|missing)\b/i;
+
+/** A model message with any false "not in the data" about what the app holds put right. */
+export function fixHeldClaim(message: string | undefined): string | undefined {
+  if (!message || !ABSENT.test(message)) return message;
+  const held = HELD.find((h) => h.re.test(message));
+  return held ? held.says : message;
 }

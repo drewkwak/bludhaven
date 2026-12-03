@@ -5,6 +5,7 @@
 import { EVENTS_PER_BEACON, type BeaconEvent, type EventKind, type LocalPath } from "@bludhaven/schema";
 import { routeShape } from "../perf/shape";
 import { detailOf } from "./shape";
+import { sourceOf, withoutMarker } from "./from";
 
 const queue: BeaconEvent[] = [];
 let listening = false;
@@ -35,6 +36,17 @@ export function track(k: EventKind, x?: string, qid?: string) {
 
 /** A page view, by the route's shape (/t/:id), never the place. */
 export const trackView = (path: string) => track("view", routeShape(path));
+
+/** Where this visit came from, once per page load: the short link or the referring site's host. */
+let fromSent = false;
+export function trackFrom() {
+  if (fromSent || typeof window === "undefined") return;
+  fromSent = true;
+  const src = sourceOf(location.search, document.referrer, location.hostname);
+  if (src) track("from", src);
+  const clean = withoutMarker(location.href);
+  if (clean) history.replaceState(history.state, "", clean);
+}
 
 /** A visit to a place, by its neighborhood (NTA) only, for counts by neighborhood (ADR 0030). */
 export const trackArea = (nta: string) => { if (NTA.test(nta)) track("area", `nta:${nta}`); };

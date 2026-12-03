@@ -14,28 +14,29 @@ import { boroughsOfAddress } from "../../lib/building";
 import type { Places } from "../../lib/data";
 import { isResidentialNta } from "../../lib/rates";
 import { Answer, s as a } from "./Answer";
+import { m as msg } from "../../paraglide/messages.js";
 
 /** Plain names for the sets local routes read, for "isn't published yet". */
-const SET_NAME: Record<string, string> = {
-  buildings: "building records (violations, complaints, sales and evictions by building)",
-  landlords: "landlord networks",
-  owners: "building owners",
-  standouts: "standout patterns",
-  rentstab: "rent-stabilized unit counts from tax bills",
-  "housing-database-project-level": "City Planning's Housing Database",
-  bikelanes: "bike lanes",
-  collisions: "crash reports",
-  intersections: "intersection crash counts",
-  environment: "air quality",
-  trees: "the street tree census",
-  precincts: "precinct boundaries",
-  acs: "the census (residents per place)",
-  nypd: "NYPD complaints",
-  rent: "rent estimates",
-  dobbisjobs: "DOB building jobs",
-  sales: "property sales",
-  area: "parks and walkability",
-  ehdp: "the Health Department's neighborhood indicators",
+const SET_NAME: Record<string, () => string> = {
+  buildings: msg.pl2_np_set_buildings,
+  landlords: msg.pl2_np_set_landlords,
+  owners: msg.pl2_np_set_owners,
+  standouts: msg.pl2_np_set_standouts,
+  rentstab: msg.pl2_np_set_rentstab,
+  "housing-database-project-level": msg.pl2_np_set_hdb,
+  bikelanes: msg.pl2_np_set_bikelanes,
+  collisions: msg.pl2_np_set_collisions,
+  intersections: msg.pl2_np_set_intersections,
+  environment: msg.pl2_np_set_environment,
+  trees: msg.pl2_np_set_trees,
+  precincts: msg.pl2_np_set_precincts,
+  acs: msg.pl2_np_set_acs,
+  nypd: msg.pl2_np_set_nypd,
+  rent: msg.pl2_np_set_rent,
+  dobbisjobs: msg.pl2_np_set_dobbisjobs,
+  sales: msg.pl2_np_set_sales,
+  area: msg.pl2_np_set_area,
+  ehdp: msg.pl2_np_set_ehdp,
 };
 
 export function NeedPanel({
@@ -54,26 +55,23 @@ export function NeedPanel({
     const ds = need.slice("missing-".length);
     return (
       <Answer
-        label="Not published yet"
-        kick="Ask · data not published"
-        headline={
-          <>
-            Needs {SET_NAME[ds] ?? ds}, not published yet.
-          </>
-        }
+        label={msg.pl2_np_missing_label()}
+        kick={msg.pl2_np_missing_kick()}
+        headline={msg.pl2_np_missing({ set: SET_NAME[ds]?.() ?? ds })}
       />
     );
   }
   if (need === "unfound") {
-    const typed = addressesIn(question, 1)[0] ?? namedBuilding(question) ?? "that address";
+    const found = addressesIn(question, 1)[0] ?? namedBuilding(question);
+    const typed = found ?? "that address";
     return (
       <Answer
-        label="Address not found"
-        kick="Ask · address not found"
-        headline={<>We couldn't find {typed} in the city's address points.</>}
+        label={msg.pl2_np_unfound_label()}
+        kick={msg.pl2_np_unfound_kick()}
+        headline={msg.pl2_np_unfound({ typed: found ?? msg.pl2_np_that_address() })}
         lede={BORO_WORD.test(question)
-          ? "Check the number and street spelling."
-          : "Check the number and street, or add the borough."}
+          ? msg.pl2_np_check_street()
+          : msg.pl2_np_check_boro()}
       >
         <DidYouMean typed={typed} question={question} ask={ask} />
         <Ask kind="building" question={question} ask={ask} />
@@ -82,13 +80,14 @@ export function NeedPanel({
   }
   if (need === "which") {
     // "near 100 Broadway" with no suffix is the address too (QA-200).
-    const typed = addressesIn(question, 1)[0] ?? addressAt(question) ?? "That address";
+    const found = addressesIn(question, 1)[0] ?? addressAt(question);
+    const typed = found ?? "That address";
     return (
       <Answer
-        label="Which borough?"
-        kick="Ask · which borough"
-        headline={<>Which {typed}?</>}
-        lede={<>In more than one borough.</>}
+        label={msg.pl2_np_which_label()}
+        kick={msg.pl2_np_which_kick()}
+        headline={msg.pl2_np_which({ typed: found ?? msg.pl2_np_which_that() })}
+        lede={msg.pl2_np_which_lede()}
       >
         <DidYouMean typed={typed} question={question} ask={ask} exact />
       </Answer>
@@ -97,10 +96,10 @@ export function NeedPanel({
   if (need === "building") {
     return (
       <Answer
-        label="Which building?"
-        kick="Ask · needs a building"
-        headline="Which building?"
-        lede="Type its street address."
+        label={msg.pl2_np_building()}
+        kick={msg.pl2_np_building_kick()}
+        headline={msg.pl2_np_building()}
+        lede={msg.pl2_np_building_lede()}
       >
         <Ask kind="building" question={question} ask={ask} />
       </Answer>
@@ -109,12 +108,12 @@ export function NeedPanel({
   const near = NEAR.test(question);
   return (
     <Answer
-      label="Which neighborhood?"
-      kick="Ask · needs a place"
-      headline="Which neighborhood?"
+      label={msg.pl2_np_place()}
+      kick={msg.pl2_np_place_kick()}
+      headline={msg.pl2_np_place()}
       lede={near
-        ? "Use your location (stays in your browser) or pick one."
-        : "Pick a neighborhood."}
+        ? msg.pl2_np_near_lede()
+        : msg.pl2_np_pick()}
     >
       {near ? <NearMe question={question} places={places} ask={ask} /> : null}
       <Ask kind="place" question={question} ask={ask} places={places} />
@@ -129,8 +128,8 @@ const NEAR = /\b(near( me| here| us)?|nearby|around (me|here|us)|close by)\b/i;
 function NearMe({ question, places, ask }: { question: string; places: Places | undefined; ask: (q: string) => void }) {
   const [note, setNote] = useState<string | null>(null);
   const go = () => {
-    if (!navigator.geolocation || !places) return setNote("Location is off. Pick a neighborhood below.");
-    setNote("Finding where you are…");
+    if (!navigator.geolocation || !places) return setNote(msg.pl2_np_loc_off());
+    setNote(msg.pl2_np_finding());
     navigator.geolocation.getCurrentPosition((pos) => {
       const { longitude: x, latitude: y } = pos.coords;
       let best: [string, number] | undefined;
@@ -139,14 +138,14 @@ function NearMe({ question, places, ask }: { question: string; places: Places | 
         const d = (p[2] - x) ** 2 * 0.58 + (p[3] - y) ** 2;
         if (!best || d < best[1]) best = [id, d];
       }
-      if (!best || best[1] > 0.002) return setNote("You're outside New York City. Pick a neighborhood below.");
+      if (!best || best[1] > 0.002) return setNote(msg.pl2_np_outside());
       setNote(null);
       ask(withPlace(question, places.nta[best[0]]![0]));
-    }, () => setNote("Location is off. Pick a neighborhood below."), { maximumAge: 600_000, timeout: 8000 });
+    }, () => setNote(msg.pl2_np_loc_off()), { maximumAge: 600_000, timeout: 8000 });
   };
   return (
     <div {...stylex.props(s.mean)}>
-      <button type="button" onClick={go} {...stylex.props(a.chip)}>Use my location</button>
+      <button type="button" onClick={go} {...stylex.props(a.chip)}>{msg.pl2_np_use_loc()}</button>
       {note ? <span {...stylex.props(s.label)}>{note}</span> : null}
     </div>
   );
@@ -179,7 +178,7 @@ function DidYouMean({ typed, question, ask, exact }: { typed: string; question: 
     // exact: the same number and street in each borough that has it (one per borough), not a guess.
     type H = { label: string; house: string; street: string; boro: number };
     const pick = (d: H[]) => (exact ? d.filter((h, i) => h.house === d[0]!.house && h.street === d[0]!.street && d.findIndex((x) => x.boro === h.boro) === i) : d);
-    fetch(`/api/v1/search?v=2&${exact ? "" : "fuzzy=1&"}q=${encodeURIComponent(`${typed} ${boro}`.trim())}`, { signal: ctl.signal })
+    fetch(`/api/v1/search?v=3&${exact ? "" : "fuzzy=1&"}q=${encodeURIComponent(`${typed} ${boro}`.trim())}`, { signal: ctl.signal })
       .then((r) => (r.ok ? (r.json() as Promise<{ data?: H[] }>) : { data: [] }))
       .then((j: { data?: H[] }) => setHits([...new Set(pick(j.data ?? []).map((h) => h.label))].slice(0, exact ? 5 : 4)))
       .catch(() => {});
@@ -187,8 +186,8 @@ function DidYouMean({ typed, question, ask, exact }: { typed: string; question: 
   }, [typed, question, exact]);
   if (!hits.length) return null;
   return (
-    <div role="group" aria-label={exact ? "Which one" : "Did you mean"} {...stylex.props(s.mean)}>
-      <span {...stylex.props(s.meanLabel)}>{exact ? "Which one" : "Did you mean"}</span>
+    <div role="group" aria-label={exact ? msg.pl2_np_which_one() : msg.pl2_np_did_you_mean()} {...stylex.props(s.mean)}>
+      <span {...stylex.props(s.meanLabel)}>{exact ? msg.pl2_np_which_one() : msg.pl2_np_did_you_mean()}</span>
       {hits.map((h) => (
         <button key={h} type="button" onClick={() => ask(question.includes(typed) ? swapAddress(question, typed, h) : withAddress(question, h))} {...stylex.props(a.chip)}>
           {h}
@@ -218,7 +217,7 @@ function Ask({
           .map(([, p]) => p[0])
           .sort()
       : [];
-  const label = kind === "building" ? "Address" : "Neighborhood";
+  const label = kind === "building" ? msg.pl2_np_address() : msg.pl2_np_neighborhood();
   return (
     <form
       {...stylex.props(s.form)}
@@ -249,7 +248,7 @@ function Ask({
         </datalist>
       ) : null}
       <button type="submit" {...stylex.props(a.chip)}>
-        Ask
+        {msg.pl2_np_ask()}
       </button>
     </form>
   );

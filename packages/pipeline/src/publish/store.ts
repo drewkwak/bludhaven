@@ -44,23 +44,53 @@ export class LocalStore implements Store {
   }
 }
 
+/**
+ * R2's "reduce your concurrent request rate" (two publishes writing the root at once), 5xx, or a dropped
+ * or refused connection. A refused connection on a read failed two refresh steps on Nov 30 (run 46477292479);
+ * on Dec 1 (run 46634936647) Bun's S3 client reported a closed connection as ConnectionClosed and another
+ * drop as UnknownError, both with the same generic message.
+ */
+export function transient(e: unknown): boolean {
+  const o = e as { code?: string; name?: string; message?: string };
+  const text = `${o?.code ?? ""} ${o?.name ?? ""} ${o?.message ?? String(e)}`;
+  return /ServiceUnavailable|SlowDown|InternalError|ECONNRESET|ECONNREFUSED|ConnectionRefused|ConnectionClosed|UnknownError|socket connection was closed|\b50[0-4]\b|concurrent request rate/i.test(text);
+}
+
+/**
+ * Runs fn, trying again on a transient error with growing waits. broadband's publish failed on
+ * Nov 30 (run 46500777502) when a refresh was writing the same root manifest.
+ */
+export async function retryTransient<T>(fn: () => Promise<T>, what: string, waits = [1000, 3000, 9000, 20000], sleep = Bun.sleep): Promise<T> {
+  for (let i = 0; ; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (i >= waits.length || !transient(e)) throw e;
+      console.error(`${what}: ${e instanceof Error ? e.message : String(e)}; trying again`);
+      await sleep(waits[i]!);
+    }
+  }
+}
+
 export class R2Store implements Store {
   private s3: S3Client;
   constructor(o: { endpoint: string; accessKeyId: string; secretAccessKey: string; bucket: string }) {
     this.s3 = new S3Client(o);
   }
   async put(key: string, body: Uint8Array | string, contentType?: string) {
-    await this.s3.write(key, body, contentType ? { type: contentType } : {});
+    await retryTransient(() => this.s3.write(key, body, contentType ? { type: contentType } : {}), key);
   }
   async get(key: string) {
-    const f = this.s3.file(key);
-    return (await f.exists()) ? new Uint8Array(await f.arrayBuffer()) : undefined;
+    return retryTransient(async () => {
+      const f = this.s3.file(key);
+      return (await f.exists()) ? new Uint8Array(await f.arrayBuffer()) : undefined;
+    }, key);
   }
   exists(key: string) {
-    return this.s3.file(key).exists();
+    return retryTransient(() => this.s3.file(key).exists(), key);
   }
   async list(prefix: string) {
-    const r = await this.s3.list({ prefix });
+    const r = await retryTransient(() => this.s3.list({ prefix }), prefix);
     return (r.contents ?? []).map((c) => c.key);
   }
   async delete(key: string) {

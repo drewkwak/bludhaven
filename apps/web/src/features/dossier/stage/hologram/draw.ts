@@ -44,6 +44,8 @@ export interface Camera {
   pitch: number;
   w: number;
   h: number;
+  /** Zoom on the fitted view: 1 fits the lot's buildings to the stage (+/−, the wheel, a pinch). */
+  zoom?: number;
 }
 /** Screen points the callouts hang from: the roof's middle, each lit floor, the base's front corner, and the nearest planned building's roof. */
 export interface Anchors {
@@ -83,15 +85,22 @@ function hatchOf(ctx: Ctx, pal: Palette) {
 /** The camera's frame for a scene: pixels per metre, and the screen offset that centres the building. */
 export function fit(scene: Scene, cam: Camera) {
   const cp = Math.cos(cam.pitch);
+  // The framed disc of ground at any turn, and the height standing on it, fill most of the stage.
+  const R = scene.frame ?? scene.view;
   const scale = Math.min(
-    cam.w / (2 * scene.view),
-    (0.62 * cam.h) / Math.max(1, (scene.frameTop ?? scene.top) * cp + scene.view * 0.35 * Math.sin(cam.pitch)),
+    (0.92 * cam.w) / (2 * R),
+    (0.86 * cam.h) / Math.max(1, (scene.frameTop ?? scene.top) * cp + 2 * R * Math.sin(cam.pitch)),
   );
-  return { scale, oy: ((scene.frameTop ?? scene.top) * cp * scale) / 2 };
+  const k = scale * (cam.zoom ?? 1);
+  return { scale: k, oy: ((scene.frameTop ?? scene.top) * cp * k) / 2 };
 }
 
-/** A pitch that shows a low building's roof and a tower's height. */
-export const pitchFor = (top: number) => (top > 60 ? 0.42 : top > 25 ? 0.52 : 0.6);
+/**
+ * A pitch that shows a low building's roof and a tower's height; a complex much wider than it is tall
+ * is seen from higher up, so its layout reads instead of a wall of facades.
+ */
+export const pitchFor = (top: number, frame = 0) =>
+  frame > 3 * top ? 0.8 : top > 60 ? 0.42 : top > 25 ? 0.52 : 0.6;
 
 /** The camera's projection: scene metres to screen pixels and a depth (larger is farther), and which walls face the viewer. */
 function projector(scene: Scene, cam: Camera) {

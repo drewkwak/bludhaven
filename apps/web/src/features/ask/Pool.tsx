@@ -8,6 +8,8 @@ import { layout as size } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import type { PoolStatus } from "../../lib/pool";
+import { intlLocale, localHref } from "../../lib/i18n";
+import { m } from "../../paraglide/messages.js";
 
 interface Turnstile {
   render: (el: HTMLElement, o: { sitekey: string; appearance?: string; theme?: string; callback: (t: string) => void; "error-callback"?: () => void }) => string;
@@ -28,7 +30,7 @@ function loadTurnstile(): Promise<Turnstile> {
   }));
 }
 
-const n = (v: number) => v.toLocaleString("en-US");
+const n = (v: number) => v.toLocaleString(intlLocale());
 const usd = (v: number) => `$${Number.isInteger(v) ? v : v.toFixed(2)}`;
 /** Round a question count the way people say it: 6,832 is "about 6,800". */
 const about = (v: number) => (v >= 1000 ? n(Math.round(v / 100) * 100) : n(v));
@@ -38,12 +40,12 @@ export function PoolMeter({ pool }: { pool: PoolStatus }) {
   const share = Math.min(1, pool.pool / Math.max(pool.start, pool.pool));
   return (
     <div {...stylex.props(s.meter)}>
-      <span {...stylex.props(s.label)}>Shared pool</span>
-      <span {...stylex.props(s.track)} role="meter" aria-valuemin={0} aria-valuemax={Math.max(pool.start, pool.pool)} aria-valuenow={pool.pool} aria-label="Questions left in the shared pool">
+      <span {...stylex.props(s.label)}>{m.tpl_ask_pool()}</span>
+      <span {...stylex.props(s.track)} role="meter" aria-valuemin={0} aria-valuemax={Math.max(pool.start, pool.pool)} aria-valuenow={pool.pool} aria-label={m.tpl_ask_pool_label()}>
         <span {...stylex.props(s.fill)} style={{ transform: `scaleX(${share})` }} />
       </span>
-      <span {...stylex.props(s.count)}>{n(pool.pool)} questions left</span>
-      {pool.support ? <a href={pool.support} target="_blank" rel="noopener" {...stylex.props(s.chip)}>Chip in</a> : null}
+      <span {...stylex.props(s.count)}>{m.tpl_ask_pool_left({ count: pool.pool, n: n(pool.pool) })}</span>
+      {pool.support ? <a href={localHref(pool.support)} target="_blank" rel="noopener" {...stylex.props(s.chip)}>{m.tpl_ask_chip_in()}</a> : null}
     </div>
   );
 }
@@ -52,24 +54,22 @@ function AllOut({ pool }: { pool: PoolStatus }) {
   const x = pool.example;
   return (
     <div {...stylex.props(s.out)}>
-      <span {...stylex.props(s.label)}>All out</span>
-      <p {...stylex.props(s.outH)}>Ask has answered every question in the shared pool.</p>
-      <p {...stylex.props(s.outP)}>
-        One shared pool, funded by visitors. Everything else still works.
-      </p>
+      <span {...stylex.props(s.label)}>{m.tpl_ask_all_out()}</span>
+      <p {...stylex.props(s.outH)}>{m.tpl_ask_all_out_h()}</p>
+      <p {...stylex.props(s.outP)}>{m.tpl_ask_all_out_p()}</p>
       {pool.support ? (
         <>
-          <a href={pool.support} target="_blank" rel="noopener" {...stylex.props(s.offer)}>
-            <span>Chip in {usd(x.usd)}</span>
-            <span {...stylex.props(s.offerOf)}>about {about(x.questions)} more questions for everyone</span>
+          <a href={localHref(pool.support)} target="_blank" rel="noopener" {...stylex.props(s.offer)}>
+            <span>{m.tpl_ask_chip_in_usd({ usd: usd(x.usd) })}</span>
+            <span {...stylex.props(s.offerOf)}>{m.tpl_ask_chip_in_buys({ n: about(x.questions) })}</span>
             <span aria-hidden="true" {...stylex.props(s.offerGo)}>→</span>
           </a>
           <p {...stylex.props(s.split)}>
-            Of {usd(x.usd)}: {usd(x.fee)} card fee · {usd(x.site)} ({Math.round(pool.terms.margin * 100)}%) keeps the site running · {usd(x.questionsUsd)} buys questions.
-            Any amount works. This supports the site; it isn't a charitable donation and isn't tax-deductible.
+            {m.tpl_ask_chip_in_split({ usd: usd(x.usd), fee: usd(x.fee), site: usd(x.site), pct: Math.round(pool.terms.margin * 100), questions: usd(x.questionsUsd) })}{" "}
+            {m.tpl_ask_chip_in_terms()}
           </p>
         </>
-      ) : <p {...stylex.props(s.split)}>Contributions aren't set up on this server.</p>}
+      ) : <p {...stylex.props(s.split)}>{m.tpl_ask_chip_in_off()}</p>}
     </div>
   );
 }
@@ -89,14 +89,14 @@ export function HumanCheck({ sitekey, onToken, onFail }: { sitekey: string; onTo
   }, [sitekey]);
   return (
     <div {...stylex.props(s.check)}>
-      <p {...stylex.props(s.outP)}>{err ? "The check didn't load. Try again in a moment; the map and building pages still work." : "One quick check that you're a person, then Ask carries on."}</p>
+      <p {...stylex.props(s.outP)}>{err ? m.tpl_ask_check_failed() : m.tpl_ask_check()}</p>
       <div ref={box} />
     </div>
   );
 }
 
 const s = stylex.create({
-  meter: { display: "flex", alignItems: "center", gap: "8px", marginTop: "10px", paddingTop: "8px", borderTop: `1px solid ${color.rule}`, fontSize: t.xs, color: color.fg3, fontVariantNumeric: "tabular-nums" },
+  meter: { display: "flex", alignItems: "center", gap: "8px", marginTop: "10px", paddingTop: "8px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, fontSize: t.xs, color: color.fg3, fontVariantNumeric: "tabular-nums" },
   label: { fontSize: t.xs, color: color.fg3, letterSpacing: "0.02em" },
   track: { position: "relative", width: "56px", height: size.hairline, backgroundColor: color.rule2, overflow: "hidden" },
   fill: { position: "absolute", inset: 0, backgroundColor: color.fg2, transformOrigin: "left center",
@@ -104,7 +104,7 @@ const s = stylex.create({
   count: { color: color.fg3 },
   chip: { marginLeft: "auto", color: { default: color.fg2, ":hover": color.fg }, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  out: { display: "grid", gap: "6px", marginTop: "10px", paddingTop: "10px", borderTop: `1px solid ${color.rule}` },
+  out: { display: "grid", gap: "6px", marginTop: "10px", paddingTop: "10px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   outH: { margin: 0, fontSize: t.md, color: color.fg, fontWeight: t.w500, textWrap: "pretty" },
   outP: { margin: 0, fontSize: t.sm, lineHeight: t.lh, color: color.fg2, textWrap: "pretty" },
   offer: { display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", alignItems: "center", gap: "8px", minHeight: size.hit, marginTop: "4px",

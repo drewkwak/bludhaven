@@ -640,6 +640,24 @@ export const STATUS_SOURCES: StatusSource[] = [
     },
   },
   {
+    // HPD registration: owners of buildings with 3 or more homes must register every year, and an owner
+    // who hasn't can't evict for unpaid rent (Housing Maintenance Code 27-2107). Only the latest
+    // end date is kept; no names.
+    key: "reg",
+    id: "tesw-yqqr",
+    name: "HPD Multiple Dwelling Registrations",
+    want: { boro: ["boroid"], block: ["block"], lotno: ["lot"], end: ["registrationenddate"] },
+    reduce: (rows) => {
+      const end = rows
+        .map((r) => day(r.end))
+        .filter((d): d is string => !!d)
+        .sort()
+        .at(-1);
+      return end ? { end } : null;
+    },
+    fields: { end: "the latest registration's end date (any building on the lot)" },
+  },
+  {
     key: "taxbreak",
     id: "muvi-b6kx",
     name: "DOF Property Exemption Detail (J-51 and 421-a)",

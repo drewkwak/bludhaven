@@ -42,7 +42,8 @@ export const LOT_PULLS: LotSource[] = [
     where: "residential_commercial_ind = 'Residential'" },
   { lane: "permits", id: "ipu4-2q9a", date: { col: "issuance_date", kind: "mdy" }, loc: { kind: "bbl", boro: "borough", block: "block", lot: "lot" }, from: 2000 },
   { lane: "permits", id: "rbx6-tga4", date: { col: "issued_date", kind: "date" }, loc: { kind: "bbl", boro: "borough", block: "block", lot: "lot" }, from: 2016 },
-  { lane: "sales", id: "w2pb-icbu", date: { col: "sale_date", kind: "date" }, loc: { kind: "bbl", boro: "borough", block: "block", lot: "lot" }, from: 2016, to: 2025,
+  // A condo apartment sells as its unit lot; `bbl` (text) is the condo's billing lot, where its page is.
+  { lane: "sales", id: "w2pb-icbu", date: { col: "sale_date", kind: "date" }, loc: { kind: "bbl", boro: "borough", block: "block", lot: "lot", billing: "bbl" }, from: 2016, to: 2025,
     where: "sale_price > 10000", sums: { usd: "sum:sale_price" } },
   // One filing per building a year (periods run November to October).
   { lane: "bedbug", id: "wz6d-d3jb", date: { col: "filing_date", kind: "date" }, loc: { kind: "bblcol", bbl: "bbl" }, from: 2018,

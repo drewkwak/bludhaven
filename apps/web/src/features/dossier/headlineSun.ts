@@ -2,6 +2,7 @@
 // headline, which needs the 3D worker's numbers, and the pick of which headlines to show.
 import type { Headline } from "./headlines";
 import { acrossWords, daylightHours, sunLevel } from "./stage/hologram/days";
+import { m } from "../../paraglide/messages.js";
 
 const half = (h: number) => {
   const r = Math.round(h * 2) / 2;
@@ -16,17 +17,17 @@ export function sunHeadline(_bbl: string, sun: { top: number; ground: number; up
   const href = "#sunlight";
   const level = sunLevel(top, ground, up);
   const across = acrossWords(sun.buildings ?? 1);
-  const at = across ? ` Measured at ${across}.` : "";
+  const at = across ? ` ${m.bld_hl_sun_measured({ across })}` : "";
   if (level === "sunny" || level === "upper")
     return {
       key: "sun",
       tone: "better",
       tag: "sun",
       // When the street level is much darker, say it's the upper floors, so the Sunlight box below agrees (QA-140).
-      title: level === "sunny" ? "Sunny even on the shortest day of the year." : "The upper floors get sun even on the shortest day of the year.",
-      body: `About ${half(top)} hours of direct sun on the top floor on December 21${ground < top - 0.5 ? `, ${half(ground)} on the ground floor` : ""}, of ${daylightHours(up)} hours of daylight.${at}`,
+      title: level === "sunny" ? m.bld_hl_sun_sunny() : m.bld_hl_sun_upper(),
+      body: `${(ground < top - 0.5 ? m.bld_hl_sun_good_ground : m.bld_hl_sun_good)({ top: half(top), ground: half(ground), up: daylightHours(up) })}${at}`,
       href,
-      go: "See the sun hour by hour",
+      go: m.bld_hl_go_sun(),
       score: 46,
     };
   if (level === "none" || level === "little")
@@ -34,13 +35,10 @@ export function sunHeadline(_bbl: string, sun: { top: number; ground: number; up
       key: "sun",
       tone: "worse",
       tag: "sun",
-      title:
-        level === "none"
-          ? "Almost no direct sun reaches this building in winter."
-          : `Under ${top < 1 ? "an hour" : "2 hours"} of direct sun in winter, even on the top floor.`,
-      body: `On December 21 the buildings around it block the sun for most of the ${half(up)} hours it's up.${at}`,
+      title: level === "none" ? m.bld_hl_sun_none() : top < 1 ? m.bld_hl_sun_under_hour() : m.bld_hl_sun_under_two(),
+      body: `${m.bld_hl_sun_blocked({ up: half(up) })}${at}`,
       href,
-      go: "See the sun hour by hour",
+      go: m.bld_hl_go_sun(),
       score: 66,
     };
   // Neither: still worth one plain line, low in the ranking, so most homes say something about sun.
@@ -48,10 +46,10 @@ export function sunHeadline(_bbl: string, sun: { top: number; ground: number; up
     key: "sun",
     tone: "typical",
     tag: "sun",
-    title: `About ${half(top)} hours of direct sun in winter on the top floor${ground < top - 0.5 ? `, ${half(ground)} on the ground floor` : ""}.`,
-    body: `On December 21, the shortest day, of ${daylightHours(up)} hours of daylight. Lower floors facing a street or a tall neighbor get less.${at}`,
+    title: (ground < top - 0.5 ? m.bld_hl_sun_typical_ground : m.bld_hl_sun_typical)({ top: half(top), ground: half(ground) }),
+    body: `${m.bld_hl_sun_typical_body({ up: daylightHours(up) })}${at}`,
     href,
-    go: "See the sun hour by hour",
+    go: m.bld_hl_go_sun(),
     score: 30,
   };
 }

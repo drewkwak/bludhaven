@@ -2,6 +2,7 @@
 // ZIP, led by what is unusual there. Every dataset in the Around index takes part with no
 // per-dataset code: the pipeline ranks each count, and each rate per 1,000 homes, among every area
 // of the same kind (packages/pipeline/src/indexes/around.ts), and this file only sorts and words it.
+import { m as msg } from "../paraglide/messages.js";
 import { count, type EntityRef, type Query, type ViewSearch } from "@bludhaven/schema";
 import { profileQuery, type ProfileLevel } from "./profileRef";
 export { profileQuery, profiled, type ProfileLevel } from "./profileRef";
@@ -92,24 +93,22 @@ export function buildProfile(row: AroundRow, rank: RankFile | null, cat: Profile
   return { standouts, groups, homes: rank?.homes ?? null, areas: rank?.areas ?? 0 };
 }
 
-const WORD: Record<ProfileLevel, [string, string]> = { tract: ["tract", "tracts"], nta: ["neighborhood", "neighborhoods"], zip: ["ZIP", "ZIPs"] };
-const pctWord = (p: number) => (p >= 99.5 ? "more than any other" : p <= 0.5 ? "fewer than any other" : null);
+const upper = (x: string) => x.replace(/^\p{L}/u, (c) => c.toUpperCase());
 
 /** "More than 97% of tracts, per home" / "Fewer than 96% of tracts". */
 export function standingWords(x: ProfileItem, level: ProfileLevel): string {
   if (x.pct === null) return "";
-  const [one, many] = WORD[level];
-  const per = x.byRate ? ", for its homes" : "";
-  const edge = pctWord(x.pct);
-  if (edge) return `${edge.replace(/^\w/, (c) => c.toUpperCase())} ${one}${per}`;
-  return x.pct >= 50 ? `More than ${Math.floor(x.pct)}% of ${many}${per}` : `Fewer than ${Math.floor(100 - x.pct)}% of ${many}${per}`;
+  const v = { one: msg.tpl_pf_one({ level }), many: msg.tpl_pf_many({ level }), per: x.byRate ? "homes" : "all" };
+  if (x.pct >= 99.5) return msg.tpl_pf_more_any(v);
+  if (x.pct <= 0.5) return msg.tpl_pf_fewer_any(v);
+  return x.pct >= 50 ? msg.tpl_pf_more({ ...v, pct: String(Math.floor(x.pct)) }) : msg.tpl_pf_fewer({ ...v, pct: String(Math.floor(100 - x.pct)) });
 }
 
 /** "Typical tract: 12" or "Typical tract: 8.4 per 1,000 homes". */
 export function typicalWords(x: ProfileItem, level: ProfileLevel): string {
   if (x.typical === null) return "";
-  const v = x.byRate ? `${x.typical >= 10 ? count(Math.round(x.typical)) : x.typical.toFixed(1)} per 1,000 homes` : count(Math.round(x.typical));
-  return `Typical ${WORD[level][0]}: ${v}`;
+  const v = x.byRate ? msg.tpl_pf_per_homes({ n: x.typical >= 10 ? count(Math.round(x.typical)) : x.typical.toFixed(1) }) : count(Math.round(x.typical));
+  return upper(msg.tpl_pf_typical({ one: msg.tpl_pf_one({ level }), v }));
 }
 
 const PROFILE_Q = /\b(everything|all you (?:know|have)|tell me about|what(?:'s| is) (?:here|going on|unusual|notable|special)|profile|stand ?out)\b/i;

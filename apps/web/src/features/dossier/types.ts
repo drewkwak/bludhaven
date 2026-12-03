@@ -55,6 +55,8 @@ export interface BuildingView {
   } | null;
   /** The footprints set's cell folder (ADR 0022), when published: the 3D view reads the cells around the lot. */
   footprints?: string | null;
+  /** The transit set's trip graph, when published: the Subway panel plans trips from the building. */
+  trip?: { graph: string; names: string | null; places: string | null } | null;
   /** Approved or permitted new buildings that could shade this one (the planned set, ADR 0025), nearest first. */
   planned?: PlanNear[] | null;
   /** Where the lot sits (lotfacts): zoned schools, nearest subway, parks and flood maps, for the home report. */
@@ -67,6 +69,8 @@ export interface BuildingView {
   subway?: import("../../lib/subway").SubwayFacts | null;
   /** Street cleaning on the curbs out front (asp set): the nearest blocks' sides and their signs. */
   asp?: import("../park/data.server").AspNear | null;
+  /** The nearest public restroom the city lists as open (restrooms set), within a walk. */
+  restroom?: import("../restrooms/data.server").RestroomNear | null;
   /** Internet on the lot's census block (broadband set) and the energy grade, in words (utilityWords.ts); only while shown. */
   utilities?: {
     internet: import("./utilityWords").InternetView | null;
@@ -113,6 +117,8 @@ export interface PlaceEvents {
   crosswalked: boolean;
   refreshed: string;
   source: string;
+  /** Spots in this place whose yearly count was capped (one address booking thousands): what they had, and what counts. */
+  capped?: { year: number; count: number; counted: number }[];
 }
 
 export interface PlaceView {

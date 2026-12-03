@@ -2,8 +2,9 @@
 // a building named by its address, "this building" when one is on screen, and two addresses to
 // compare. Each becomes a query on lot entities (`op=profile&e=lot:…&m=@home`, or `op=compare`).
 // One building opens its own page at the section that answers, or the home view for its surroundings.
+import { m as msg } from "../paraglide/messages.js";
 import { lineAsked } from "./subwayLine";
-import { serializeQuery, type EntityRef, type Query, type ViewSearch } from "@bludhaven/schema";
+import { MAX_SEL, serializeQuery, type EntityRef, type MeasureRef, type Query, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "./boot";
 import { bblOfAddress, boroughsOfAddress, networkOfLot } from "./building";
 import { asksProfile, profileEntity, profileQuery, profileQuestion } from "./profile";
@@ -13,11 +14,11 @@ import { laneAsked, laneOf } from "./lotLane";
 import { loadManifest, loadPlaces } from "./data";
 import type { Category } from "./eventFrame";
 import { DATASET_WORDS, geocodeAll, parseQuestion, trailingPlace, type Parsed } from "./parse";
-import { findLeading, findName, loadNames, lotOfName, namedLotOf, namedPlaceOf, tractOfName } from "./namedPlaces";
+import { findLeading, findName, loadNames, lotOfName, namedLotOf, namedPlaceOf, nearestTract, tractOfName } from "./namedPlaces";
 import { canopyQuestion, hotspotAsked, nightNoiseQuestion, responseAsked, restaurantAsk, trendQuestion } from "./questions";
 import { pubJson } from "./pub";
 import { blockOf, type BlockFile } from "@bludhaven/schema/building";
-import { commonAsked, MEASURE_TOPIC, measureTopic, PLACE_TOPICS, placeTopicOf, placeVerdictOf } from "./placeVerdict";
+import { commonAsked, MEASURE_TOPIC, measureTopic, PLACE_TOPICS, placeTopicOf, placeVerdictOf, topicsNamed } from "./placeVerdict";
 import { turnOf } from "./followup";
 import { seasonQuestion } from "./rentSeasons";
 import { crimeKindsAsked, violenceAsked } from "./crime";
@@ -25,7 +26,9 @@ import { crimeKindsAsked, violenceAsked } from "./crime";
 const BORO_FIPS: Record<string, string> = { manhattan: "36061", brooklyn: "36047", queens: "36081", bronx: "36005", "staten island": "36085" };
 import { addressAt, addressesIn, namedBuilding, nearAddress, ownerOfName } from "./addresses";
 import { parkHref, parkingQuestion } from "./parkAsk";
-import { fromHere, SUBWAY_MAP_HREF, subwayMapHref, tripOf, type Trip } from "./tripAsk";
+import { restroomHref, restroomQuestion } from "./restroomAsk";
+import { middleOf, sameName } from "./tripWhere";
+import { fromHere, judgesTrip, SUBWAY_MAP_HREF, subwayMapHref, tripEnds, tripOf, tripToOf, type Trip } from "./tripAsk";
 import { namesParam } from "./asked";
 import { pickIndicator, pickMeasure, type EhdpIndex } from "./health";
 
@@ -157,7 +160,10 @@ export const subwayQuestion = (q: string) => /\b(subway|train|station|metro)s?\b
 export const subwayDetailQuestion = (q: string) =>
   /\b(subway|trains?|stations?|metro|mta)\b/i.test(q) &&
   /\b(elevators?|escalators?|lifts?|broken|out of service|step[- ]free|accessible|wheelchair|strollers?|stairs|delays?|late|reliab\w*|on time|crowd\w*|busy|packed|rush hour|how bad|next trains?|arrivals?|elevated|el train|overhead|noisy|loud|1 am|2 am|3 am|4 am|overnight|late night)\b/i.test(q);
-export const subwayHref = (bbl: string, asked?: string) => `/b/${bbl}${asked ? `?${new URLSearchParams({ a: asked })}` : ""}#subway`;
+export const subwayHref = (bbl: string, asked?: string, to?: string) => {
+  const p = new URLSearchParams({ ...(asked ? { a: asked } : {}), ...(to ? { to } : {}) }).toString();
+  return `/b/${bbl}${p ? `?${p}` : ""}#subway`;
+};
 
 export const subwayQuery = (bbl: string): Query => ({ op: "records", entities: [{ kind: "lot", id: bbl }], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "transit", cat: "near" }] });
 
@@ -329,8 +335,10 @@ const SAFETY_Q = /\b(safest|safe|most dangerous|dangerous|least safe|unsafe)\b.*
 /** "Safest neighborhoods for families": felonies, shootings and pedestrians hurt, per resident. */
 export function safetyQuery(q: string): Query | undefined {
   if (!SAFETY_Q.test(q) || /\b(this|my|our)\b/i.test(q)) return undefined;
+  // "Safest neighborhood in Brooklyn": ranked among that borough's places.
+  const boro = Object.entries(BORO_FIPS).find(([w]) => new RegExp(`\\b${w}\\b`, "i").test(q))?.[1];
   return {
-    op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" },
+    op: "rank", entities: boro ? [{ kind: "borough", id: boro }] : [], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" },
     measures: [{ dataset: "nypd", cat: "felony" }, { dataset: "shootings" }, { dataset: "collisions", cat: "pedestrians_injured" },
       // "For families", "for kids": parks and schools ride beside the order (features/place/MultiRank).
       ...(/\b(famil\w*|kids?|child(ren)?|raise|raising)\b/i.test(q) ? [{ dataset: "area", cat: "park" }, { dataset: "schools" }] : [])],
@@ -410,6 +418,25 @@ export function restaurantQuery(q: string, s: Pick<ViewSearch, "sel" | "focus">)
   const e = /\b(near me|nearby|around me|here|this (place|area|neighbou?rhood|tract)|my (area|neighbou?rhood|block))\b/i.test(q) ? profileEntity(s) : undefined;
   return { op: "records", entities: [e ?? { kind: "city", id: "nyc" }], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "restaurants", cat }] };
 }
+/**
+ * "Laundromats in Astoria", "libraries near Grand Central": a kind of place in an area, as numbered
+ * dots (features/place/KindPlaces). The area is the neighborhood, borough or tract named, the one on
+ * screen for "near me", or a spot the panel reads from the question.
+ */
+export async function kindPlacesQuery(q: string, c: { search: Pick<ViewSearch, "sel" | "focus">; boot: Boot }): Promise<Query | undefined> {
+  const { kindMatch } = await import("./kindPlaces");
+  const m = await kindMatch(q, c.boot);
+  if (!m) return undefined;
+  const geo = await loadManifest(c.boot.root, c.boot.datasets, "geo");
+  const p = geo?.files?.places ? parseQuestion(q, await loadPlaces(geo)).place : undefined;
+  const here = !p && /\b(near me|nearby|around me|around here|here|my (area|neighbou?rhood|block))\b/i.test(q) ? profileEntity(c.search) : undefined;
+  // A records query holds one entity: a neighborhood of several parts ("Astoria") is its first part
+  // here, and the panel reads the whole of it back from the question (features/place/KindPlaces).
+  const entities: EntityRef[] = p?.kind === "nta" ? [{ kind: "nta", id: p.id.split("+")[0]! }]
+    : p?.kind === "borough" || p?.kind === "tract" ? [{ kind: p.kind, id: p.id }]
+    : here ? [here] : [{ kind: "city", id: "nyc" }];
+  return { op: "records", entities, time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "kinds", cat: `${m.source}-${m.key}`.slice(0, 48) }] };
+}
 /** "Buildings with the most open violations": the buildings set's citywide top lots, by count or per home. */
 export const topLotsQuery = (q: string): Query | undefined => (topLotsAsked(q)
   ? { op: "rank", entities: [], time: { kind: "latest" }, norm: perHomeAsked(q) ? { kind: "per", denominator: "homes" } : { kind: "raw" }, measures: [{ dataset: "buildings", cat: "open" }] }
@@ -485,19 +512,35 @@ export const newHomesQuery = (q: string): Query | undefined => (/\b(new|newly bu
  * A vs B") stays with the models' compare layout, which is about that one measure.
  */
 export async function compareQuery(q: string, boot: Boot): Promise<Query | undefined> {
-  if (!/\b(vs\.?|versus|compare|compared)\b|\b(?:[a-z]+er|more [a-z]+|less [a-z]+) than\b/i.test(q) || /\b(rent|rents)\b/i.test(q)) return undefined;
+  // Two or more judgments named ("for rent and safety") are each a row; rent alone is the models' compare.
+  const named = topicsNamed(q);
+  const several = named.length >= 2;
+  if (!/\b(vs\.?|versus|compare|compared)\b|\b(?:[a-z]+er|more [a-z]+|less [a-z]+) than\b/i.test(q) || (!several && /\b(rent|rents)\b/i.test(q))) return undefined;
   const geo = await loadManifest(boot.root, boot.datasets, "geo");
   if (!geo?.files?.places) return undefined;
   const p = parseQuestion(q, await loadPlaces(geo));
-  if (!p.compare || p.compare.length < 2) return undefined;
+  // "Crime in the Bronx vs Brooklyn": two boroughs side by side, as two neighborhoods would be.
+  const boros = p.compare ? [] : Object.entries(BORO_FIPS)
+    .map(([w, id]) => ({ id, at: q.search(new RegExp(`\\b${w}\\b`, "i")) }))
+    .filter((b) => b.at >= 0).sort((a, b) => a.at - b.at).map((b) => b.id);
+  if ((!p.compare || p.compare.length < 2) && boros.length < 2) return undefined;
+  const entities: EntityRef[] = p.compare ? p.compare.slice(0, MAX_SEL).map((x) => ({ kind: "nta", id: x.id })) : boros.slice(0, 4).map((id) => ({ kind: "borough", id }));
+  if (several) {
+    const measures = named
+      .flatMap((k): MeasureRef[] => (k === "rent" ? [{ dataset: "rent" }] : PLACE_TOPICS[k]!.measures.map(({ dataset, cat }) => (cat ? { dataset, cat } : { dataset }))))
+      .filter((m) => boot.root.datasets[m.dataset]);
+    if (measures.some((m) => m.dataset !== "rent")) return { op: "compare", entities, time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures };
+  }
   const comparative = /\bthan\b/i.test(q) && !/\b(vs\.?|versus|compared?)\b/i.test(q);
-  const t = p.patch.layers?.length || comparative ? compareTopic(q, p) : undefined;
+  // "Is Greenpoint cheaper than Williamsburg": a comparative on price is the side by side, which leads with rent.
+  const price = comparative && /\b(cheaper|pricier|costlier|more (?:expensive|affordable)|less (?:expensive|affordable))\b/i.test(q);
+  const t = (p.patch.layers?.length || comparative) && !price ? compareTopic(q, p) : undefined;
   // "Is Harlem bigger than Astoria": a comparative with no judgment it can read is the models'.
-  if (comparative && !t) return undefined;
+  if (comparative && !t && !price) return undefined;
   if (p.patch.layers?.length && !t) return undefined;
   const measures = t ? t.measures.filter((m) => boot.root.datasets[m.dataset]).map(({ dataset, cat }) => (cat ? { dataset, cat } : { dataset })) : [];
   if (t && !measures.length) return undefined;
-  return { op: "compare", entities: p.compare.slice(0, 4).map((x) => ({ kind: "nta", id: x.id })), time: { kind: "latest" }, norm: { kind: "per", denominator: t ? "residents" : "homes" }, measures: t ? measures : [{ preset: "all" }] };
+  return { op: "compare", entities, time: { kind: "latest" }, norm: { kind: "per", denominator: t ? "residents" : "homes" }, measures: t ? measures : [{ preset: "all" }] };
 }
 /** The neighborhood judgment a compare asks: by its words, or by the one dataset it names ("crime in A vs B"). */
 function compareTopic(q: string, p: Parsed) {
@@ -604,7 +647,14 @@ export { parkingQuestion };
  * route's own word test. The bar sends them to Ask whether or not the data is there, so a missing
  * set says so instead of opening a loosely related map.
  */
+/** "Is Bushwick safer than Greenpoint", "crime in A vs B": a neighborhood judgment asked of places side by side. */
+export const judgedCompare = (q: string) =>
+  /\b(vs\.?|versus|compared?)\b|\b(?:[a-z]+er|more [a-z]+|less [a-z]+) than\b/i.test(q) &&
+  /\b(safe\w*|dangerous|crime|crimes|shootings?|rats?|rodents?|nois\w*|loud\w*|quiet\w*)\b/i.test(q) &&
+  !/\b(rents?)\b/i.test(q) &&
+  !trendQuestion(q);
 const GATED: readonly (readonly [datasets: readonly string[], test: (q: string) => unknown])[] = [
+  [["around", "acs"], judgedCompare],
   [["standouts"], strangeQuery],
   [["landlords"], landlordMeasure],
   [["rentstab"], stabQuery],
@@ -612,6 +662,7 @@ const GATED: readonly (readonly [datasets: readonly string[], test: (q: string) 
   [["buildings"], topLotsQuery],
   [["buildings"], ownHomeProblem],
   [["asp"], parkingQuestion],
+  [["restrooms"], restroomQuestion],
   [["subwayfacts"], tripOf],
   [["acs"], commonAsked],
   [["buildings"], (q) => (blockWorkQuestion(q) || plannedQuestion(q)) && !!trailingPlace(q)],
@@ -627,6 +678,8 @@ const GATED: readonly (readonly [datasets: readonly string[], test: (q: string) 
   [["rent", "dobbisjobs", "sales"], gentrifyQuery],
   [["rent", "nypd"], affordableQuery],
   [["acs", "nypd"], safetyQuery],
+  // "Is it safe to walk from A to B": judged for the neighborhoods at either end (QA-303), with no model.
+  [["acs"], (q) => judgesTrip(q) && !!tripEnds(q)],
   [["acs", "nypd"], (q) => placeVerdictQuestion(q)?.key === "safety"],
   [["acs", "311x"], (q) => placeVerdictQuestion(q)?.key === "noise"],
   [["acs", "rodents"], (q) => placeVerdictQuestion(q)?.key === "rats"],
@@ -717,11 +770,12 @@ async function dropsCompared(q: string, query: Query, boot: Boot): Promise<boole
 async function whereInPlace(q: string, c: LocalCtx): Promise<string | undefined> {
   const i = q.lastIndexOf(", ");
   if (i < 0 || turnOf(q.slice(i + 2))?.kind !== "where") return undefined;
-  const r = await routeLocal(q.slice(0, i), c).catch(() => undefined);
-  const pv = r?.kind === "query" ? placeVerdictOf(r.query) : undefined;
+  const r = await localRoute(q.slice(0, i), c).catch(() => undefined);
+  // A judgment on one place (its neighborhoods and the city), or on several side by side.
+  const ids = r?.kind === "query" && r.query.op === "compare" ? (placeVerdictOf(r.query)?.ids ?? (r.query.entities.every((e) => e.kind === "nta") ? r.query.entities.map((e) => e.id) : [])) : [];
   const m = r?.kind === "query" ? r.query.measures[0] : undefined;
-  if (!pv?.ids.length || !m || !("dataset" in m) || m.dataset === "rent" || !c.boot.root.datasets[m.dataset]) return undefined;
-  const view = new URLSearchParams({ q, focus: `nta:${pv.ids.join("+")}`, level: "tract", layers: `${m.dataset},boro`, lens: "amount", ...(m.cat ? { cat: m.cat } : {}) });
+  if (!ids.length || !m || !("dataset" in m) || m.dataset === "rent" || !c.boot.root.datasets[m.dataset]) return undefined;
+  const view = new URLSearchParams({ q, focus: `nta:${ids.join("+")}`, level: "tract", layers: `${m.dataset},boro`, lens: "amount", ...(m.cat ? { cat: m.cat } : {}) });
   return `/?${view}`;
 }
 export async function localRoute(q: string, c: LocalCtx): Promise<{ kind: "query"; query: Query } | { kind: "href"; href: string } | undefined> {
@@ -783,19 +837,70 @@ async function tripHref(trip: Trip, c: { boot: Boot; building?: string; building
   const bbl =
     here ??
     (addressAt(trip.from) ? await bblOfAddress(c.boot, trip.from, c.signal).catch(() => undefined) : await bblOfName(trip.from, c.boot).catch(() => undefined));
-  if (bbl && "/b/$bbl" in c.routes) return subwayHref(bbl, here ? (c.buildingName ? namesParam([c.buildingName]) : undefined) : namesParam([trip.from]));
+  // From the building, the trip box on its Subway panel plans the trip to the place asked about.
+  if (bbl && "/b/$bbl" in c.routes) return subwayHref(bbl, here ? (c.buildingName ? namesParam([c.buildingName]) : undefined) : namesParam([trip.from]), trip.to);
+  const at = await tripStart(trip.from, c.boot);
+  if (!at) return SUBWAY_MAP_HREF;
+  // The nearest station opens with its next trains and the walk to it drawn, and its card plans the
+  // trip to the place asked about.
+  const st = await nearestFrom(c.boot, at).catch(() => null);
+  const to = trip.to && !fromHere(trip.to) ? `&to=${encodeURIComponent(trip.to)}` : "";
+  return `${subwayMapHref(at[0], at[1])}${st ? `#st=${encodeURIComponent(st.id)}&from=${at[0].toFixed(5)},${at[1].toFixed(5)}&walk=${st.walk}${to}` : ""}`;
+}
+/** Where a trip asked about starts: a place known by its name, a neighborhood ("Park Slope", whose
+ * name the address search would match to some street elsewhere), or an address. */
+async function tripStart(from: string, boot: Boot): Promise<[number, number] | undefined> {
+  const geo = await loadManifest(boot.root, boot.datasets, "geo").catch(() => undefined);
+  const pl = geo?.files?.places && !addressAt(from) ? await loadPlaces(geo) : undefined;
+  const p = pl ? parseQuestion(from, pl).place : undefined;
+  const hood = p && p.kind !== "address" && !p.loose && p.center ? { ...p, center: middleOf(p, pl!.nta) } : undefined;
+  // A neighborhood by its own whole name first: the name index also holds businesses named after one
+  // ("Park Slope" something, in Maspeth). A landmark in a neighborhood's name ("Union Square") is
+  // where the name index puts it, not the neighborhood's middle.
+  if (hood && sameName(hood.name, from)) return [hood.center[0], hood.center[1]];
+  const index = await loadNames(boot).catch(() => undefined);
+  const lead = index && !addressAt(from) ? findLeading(from, index) : undefined;
+  if (lead && !lead.extra.replace(/[^a-z0-9]+/gi, "")) return [lead.place.x, lead.place.y];
+  if (hood) return [hood.center[0], hood.center[1]];
   const { findSpot } = await import("../features/park/load");
-  const f = await findSpot(c.boot, trip.from).catch(() => undefined);
-  if (!f || !("spot" in f)) return SUBWAY_MAP_HREF;
-  // The nearest station opens with its next trains and the walk to it drawn.
-  const st = await nearestFrom(c.boot, [f.spot.lon, f.spot.lat]).catch(() => null);
-  return `${subwayMapHref(f.spot.lon, f.spot.lat)}${st ? `#st=${encodeURIComponent(st.id)}&from=${f.spot.lon.toFixed(5)},${f.spot.lat.toFixed(5)}&walk=${st.walk}` : ""}`;
+  const f = await findSpot(boot, from).catch(() => undefined);
+  return f && "spot" in f ? [f.spot.lon, f.spot.lat] : undefined;
 }
 async function nearestFrom(boot: Boot, at: [number, number]) {
   const m = await loadManifest(boot.root, boot.datasets, "subwayfacts");
   if (!m?.files?.map) return null;
   const [{ nearestStation }, file] = await Promise.all([import("./subwayMap"), pubJson<import("./subwayMap").SubwayMapFile>(m.files.map)]);
   return nearestStation(at, file.stations);
+}
+
+/**
+ * A judgment of the way between two places ("is it safe to walk from A to B"): the same judgment
+ * asked of the neighborhoods at either end, one when they share it, side by side when not.
+ */
+async function judgedWay(q: string, way: Trip, c: LocalCtx): Promise<{ kind: "query"; query: Query } | undefined> {
+  const geo = await loadManifest(c.boot.root, c.boot.datasets, "geo");
+  if (!geo?.files?.places) return undefined;
+  const places = await loadPlaces(geo);
+  const ends = [way.from, way.to].filter((x) => !fromHere(x));
+  const ntas: string[] = [];
+  for (const end of ends) {
+    const at = await tripStart(end, c.boot);
+    const tract = at ? nearestTract(at, places) : undefined;
+    const nta = tract ? places.tract[tract]?.[1] : undefined;
+    if (nta && !ntas.includes(nta)) ntas.push(nta);
+  }
+  if (!ntas.length) return undefined;
+  // The judgment itself, built straight from the neighborhoods: rewording it as "is A vs B safe" and
+  // reading that back lost the places for long official names (QA-303).
+  const t = placeVerdictQuestion(q) ?? placeVerdictQuestion("is it safe");
+  if (!t || (t.key !== "rent" && !c.boot.root.datasets.acs) || !t.measures.some((m) => c.boot.root.datasets[m.dataset])) return undefined;
+  return {
+    kind: "query",
+    query: {
+      op: "compare", entities: [...ntas.slice(0, 4).map((id): EntityRef => ({ kind: "nta", id })), { kind: "city", id: "nyc" }],
+      time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures: t.measures.map(({ dataset, cat }) => (cat ? { dataset, cat } : { dataset })),
+    },
+  };
 }
 
 /** The neighborhood a place known by its name is in ("Grand Central" is in Midtown). */
@@ -872,8 +977,21 @@ async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focu
   Promise<{ kind: "query"; query: Query } | { kind: "href"; href: string } | undefined> {
   // "Is my car OK on 1st Ave & E 17th St?", "alternate side parking tomorrow": the street cleaning
   // map (ADR 0033), at the place asked about (or the building on screen) when there is one.
-  if (c.boot.root.datasets.asp && parkingQuestion(q)) return { kind: "href", href: await parkHref(c.boot, q, c.buildingName) };
-  const trip = c.boot.root.datasets.subwayfacts ? tripOf(q) : undefined;
+  if (c.boot.root.datasets.asp && parkingQuestion(q))
+    return { kind: "href", href: await parkHref(c.boot, q, c.buildingName) };
+  // "Is there a public bathroom near Grand Central": the restrooms layer there, from the follow-up box
+  // and Ask as from the search box (QA-275).
+  if (c.boot.root.datasets.restrooms && restroomQuestion(q))
+    return { kind: "href", href: await restroomHref(c.boot, q, c.buildingName) };
+  // "Is it safe to walk from Grand Central to the Empire State Building at night": the judgment for
+  // the neighborhoods the way runs through, never a trip plan (QA-303).
+  const way = judgesTrip(q) ? tripEnds(q) : undefined;
+  if (way) {
+    const along = await judgedWay(q, way, c).catch(() => undefined);
+    if (along) return along;
+  }
+  const toOnly = c.building && !judgesTrip(q) ? tripToOf(q) : undefined;
+  const trip = c.boot.root.datasets.subwayfacts ? (tripOf(q) ?? (toOnly ? { from: "here", to: toOnly } : undefined)) : undefined;
   if (trip) return { kind: "href", href: await tripHref(trip, c) };
   // Two addresses are two homes to compare, before any reading of the words around them as a map
   // ("compare 350 5th Ave with 1 Stuyvesant Oval" names no measure, and isn't a rent map).
@@ -922,7 +1040,7 @@ async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focu
   // answered as "who owns 1 Stuyvesant Oval" is, not a map of the neighborhood's business licenses (QA-210).
   const ownerName = c.boot.root.datasets.buildings && !c.building ? ownerOfName(q) : undefined;
   if (ownerName) {
-    c.onStep("Finding the building by its name");
+    c.onStep(msg.tpl_step_building_name());
     const bbl = await bblOfName(ownerName, c.boot).catch(() => undefined);
     // A name it doesn't know as one building ("Parkchester" is a neighborhood of many): ask for the address.
     return { kind: "query", query: bbl ? lotFactQuery(bbl, "owner") : needQuery("building") };
@@ -935,6 +1053,8 @@ async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focu
   if (tl) return { kind: "query", query: tl };
   const food = c.boot.root.datasets.restaurants ? restaurantQuery(q, c.search) : undefined;
   if (food) return { kind: "query", query: food };
+  const kinds = await kindPlacesQuery(q, c).catch(() => undefined);
+  if (kinds) return { kind: "query", query: kinds };
   const rq = c.boot.root.datasets["311x"] && responseAsked(q) ? responseQuery(q, await categoriesOf(c.boot, "311x").catch(() => [])) : undefined;
   if (rq) return { kind: "query", query: rq };
   const rel = c.boot.root.datasets.rent && c.boot.root.datasets.pluto ? relateRentQuery(q) : undefined;
@@ -951,7 +1071,13 @@ async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focu
     return { kind: "query", query: e ? { ...camQ, entities: [e] } : camQ };
   }
   const xq = c.boot.root.datasets.intersections ? intersectionQuery(q) : undefined;
-  if (xq) return { kind: "query", query: xq };
+  if (xq) {
+    // A named neighborhood ("in Bushwick") becomes the answer's place, as with crime records.
+    const geo = xq.entities.length ? undefined : await loadManifest(c.boot.root, c.boot.datasets, "geo").catch(() => undefined);
+    const p = geo?.files?.places ? parseQuestion(q, await loadPlaces(geo)).place : undefined;
+    const hood: EntityRef[] = p?.kind === "nta" ? p.id.split("+").slice(0, 4).map((id) => ({ kind: "nta" as const, id })) : [];
+    return { kind: "query", query: hood.length ? { ...xq, entities: hood } : xq };
+  }
   // "Hottest neighborhoods" is a temperature question; the environment set has only heat vulnerability.
   const hot = c.boot.root.datasets.ehdp && /\b(hottest|hotter|coolest|cooler|surface temp\w*)\b/i.test(q) ? await healthQuery(q, c.boot).catch(() => undefined) : undefined;
   if (hot) return { kind: "query", query: hot };
@@ -992,7 +1118,7 @@ async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focu
   if (cq) return { kind: "query", query: cq };
   const tm = c.building && c.boot.root.datasets.landlords && c.boot.root.datasets.owners ? thisLandlordMeasure(q) : undefined;
   if (tm) {
-    c.onStep("Finding the building's landlord network");
+    c.onStep(msg.tpl_step_landlords());
     const net = await networkOfLot(c.boot, c.building!).catch(() => undefined);
     if (net) return { kind: "query", query: networkQuery(net.id, tm) };
   }
@@ -1001,7 +1127,7 @@ async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focu
 
 /** The census tract (2020 GEOID) at an address, through the address index (/api/v1/search). */
 async function tractOfAddress(address: string, signal?: AbortSignal): Promise<string | undefined> {
-  const r = await fetch(`/api/v1/search?v=2&q=${encodeURIComponent(address)}`, { signal });
+  const r = await fetch(`/api/v1/search?v=3&q=${encodeURIComponent(address)}`, { signal });
   if (!r.ok) return undefined;
   return ((await r.json()) as { data?: { tract?: string | null }[] }).data?.[0]?.tract ?? undefined;
 }
@@ -1015,7 +1141,7 @@ async function lotRoute(q: string, c: LocalCtx): Promise<{ kind: "query"; query:
   // census tract, which /compare reads from the area sets, the same as adding a home there would.
   const many = addressesIn(q, 4);
   if (many.length >= 2 && "/compare" in c.routes && !c.boot.root.datasets.buildings) {
-    c.onStep("Finding the addresses in the city's address points");
+    c.onStep(msg.tpl_step_addresses());
     const tracts = await Promise.all(many.map((a) => tractOfAddress(a, c.signal).catch(() => undefined)));
     if (tracts.some((t) => !t)) return undefined;
     const sq = serializeQuery({ ...lotQuery([]), op: "compare", entities: tracts.map((id): EntityRef => ({ kind: "tract", id: id! })) });
@@ -1026,14 +1152,14 @@ async function lotRoute(q: string, c: LocalCtx): Promise<{ kind: "query"; query:
   // A problem in the asker's own home with no address: the home by its name, else ask for the address (QA-232).
   if (!plan && !gone && "/compare" in c.routes && c.boot.root.datasets.buildings && ownHomeProblem(q)) {
     const name = homeNameIn(q);
-    if (name) c.onStep("Finding the building by its name");
+    if (name) c.onStep(msg.tpl_step_building_name());
     // No name: the building on screen is the asker's, as "this building" would be.
     const bbl = name ? ((await bblOfName(name, c.boot).catch(() => undefined)) ?? (await namedLotIn(q, c.boot).catch(() => undefined))?.bbl) : c.building;
     if (!bbl) return { kind: "query", query: needQuery("building") };
     plan = { bbls: [bbl] };
   }
   if (!plan) return gone ? { kind: "query", query: needQuery(gone) } : undefined;
-  c.onStep("addresses" in plan ? "Finding the address in the city's address points" : "Reading the building on screen");
+  c.onStep("addresses" in plan ? msg.tpl_step_address() : msg.tpl_step_building_screen());
   let picked: string | undefined;
   // One address, no borough or ZIP, and that number on that street in two boroughs: ask which (QA-85).
   if ("addresses" in plan && plan.addresses.length === 1 && !PLACE_HINT.test(q)) {

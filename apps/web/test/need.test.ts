@@ -60,6 +60,9 @@ describe("what Ask needs before it can answer", () => {
       expect(claimed, q(n)).toContain(n);
     // A plain map question stays a map.
     expect(claimsLocal("rent in Astoria")).toBe(false);
+    // A way judged between two places is answered for the neighborhoods at its ends (QA-303), not a citywide map.
+    expect(claimsLocal("is it safe to walk from Grand Central to the Empire State Building at night?")).toBe(true);
+    expect(claimsLocal("crime from 2020 to 2024")).toBe(false);
     expect(claimsLocal("film permits in brooklyn")).toBe(false);
   });
 
