@@ -80,7 +80,8 @@ export async function buildLandlords(store: Store = openStore(), now = new Date(
       (byBlock.get(blockOf(bbl)) ?? byBlock.set(blockOf(bbl), []).get(blockOf(bbl))!).push([bbl, id]);
       if (!nets.has(id)) nets.set(id, { name, lots: 0, homes: 0, counts: LANDLORD_MEASURES.map(() => 0) });
     }
-  const to = monthIndex(now.getFullYear(), now.getMonth() + 1), from = to - WINDOW_MONTHS + 1;
+  // The window ends with the last full month: a month two days old would make "to Dec" overstate it.
+  const to = monthIndex(now.getFullYear(), now.getMonth() + 1) - 1, from = to - WINDOW_MONTHS + 1;
   // Each block file is read, summed and dropped, so memory stays flat.
   await pool([...byBlock], async ([block, lots]) => {
     const f = await json<BlockFile>(`${blocks}${block}.json`);

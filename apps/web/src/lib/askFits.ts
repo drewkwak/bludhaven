@@ -96,6 +96,8 @@ export function describeQuery(x: Query, name: (e: EntityRef) => string | undefin
         : `Ranks neighborhoods${scope} by ${what}, latest year (which places have the most; not years, not individual buildings)`;
     }
     case "compare":
+      if (x.measures.some((m) => "preset" in m))
+        return `${places.join(" against ") || "Places"} side by side on everything we hold: rent, safety, upkeep, rats, noise`;
       return `${places.join(" against ") || "Places"} side by side on ${what}${x.entities.some((e) => e.kind === "city") ? ", against the city" : ""}`;
     case "trend":
       return x.time.kind === "span" && x.time.to === (x.time.from ?? 0) + 1
