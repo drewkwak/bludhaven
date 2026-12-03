@@ -919,6 +919,7 @@
   "biz_building_sub": "311, violations, owner",
   "biz_built": "Built {date}.",
   "biz_category": "Category",
+  "biz_closed_k": "Closed",
   "biz_closures": [
     {
       "declarations": [
@@ -1022,6 +1023,9 @@
   "biz_food_none": "The Health Department lists this restaurant but has not inspected it yet.",
   "biz_food_pending": "Its grade is pending.",
   "biz_food_reopened": "Closed by the Health Department on {#b}{date}{/b}, and reopened on {reopened}.",
+  "biz_food_ungraded": "That inspection has no grade yet.",
+  "biz_food_ungraded_initial": "That inspection is not graded: an initial inspection that scores 14 or more is graded at a re-inspection, still to come.",
+  "biz_food_ungraded_keep": "Until then the restaurant keeps its {#b}{letter}{/b}.",
   "biz_grade": "Grade",
   "biz_grade_none": "None",
   "biz_h_about": "About",
@@ -1087,6 +1091,7 @@
   "biz_no_insp6": "No inspections in the last six years.",
   "biz_no_inspections": "No inspections yet.",
   "biz_no_license": "No DCWP license. Many businesses don't need one; DCWP still inspects them for prices, refunds and signs.",
+  "biz_not_graded": "not graded",
   "biz_on": "{date}",
   "biz_open_building": "Open the building",
   "biz_pending": "Pending",
@@ -1096,6 +1101,7 @@
   "biz_rec_license": "City license record ↗",
   "biz_recently": "recently",
   "biz_record": "Record",
+  "biz_reinsp_pending": "Re-inspection pending",
   "biz_same_cap": "The same name on the same tax lot in the other agency's records.",
   "biz_same_dcwp": "Also in DCWP's records",
   "biz_same_dohmh": "Also in DOHMH's records",
