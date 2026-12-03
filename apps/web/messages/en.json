@@ -9800,7 +9800,7 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "{n} steps · how we got this",
+        "countPlural=one": "{n} step · how we got this",
         "countPlural=*": "{n} steps · how we got this"
       }
     }
