@@ -467,7 +467,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
 /** "Use my location": the nearest tract centroid, computed in the browser. Coordinates never leave it. */
 function locate(places: Places | undefined, onPlace: (p: NonNullable<Parsed["place"]>, question?: Partial<ViewSearch>) => void, setNote: (s: string | null) => void, input: React.RefObject<HTMLInputElement | null>) {
   const off = () => {
-    setNote("Location is off. Type an address or neighborhood.");
+    setNote(m.search_location_off());
     input.current?.focus();
   };
   if (!places) return off();

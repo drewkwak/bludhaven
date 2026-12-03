@@ -9,6 +9,7 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { restoreSearch } from "@bludhaven/schema";
 import { setPresent, useCase } from "../../lib/casefile";
 import type { Nav } from "../shell/Workspace";
+import { m } from "../../paraglide/messages.js";
 
 export function PresentBar({ nav }: { nav: Nav }) {
   const { steps, present } = useCase();
@@ -31,14 +32,14 @@ export function PresentBar({ nav }: { nav: Nav }) {
   }, [present]);
   if (present == null || !st) return null;
   return (
-    <div role="region" aria-label="Presenting the case" {...stylex.props(s.bar)}>
+    <div role="region" aria-label={m.app_present_region()} {...stylex.props(s.bar)}>
       <span {...stylex.props(s.n)}>{present + 1} / {steps.length}</span>
       <div {...stylex.props(s.text)}>
         {st.q ? <div {...stylex.props(s.q)}>{st.q}</div> : null}
         <div {...stylex.props(s.label)}>{st.label}</div>
       </div>
-      <button type="button" disabled={present === 0} onClick={() => setPresent(present - 1)} aria-label="Previous step" {...stylex.props(s.btn)}>←</button>
-      <button type="button" disabled={present === steps.length - 1} onClick={() => setPresent(present + 1)} aria-label="Next step" {...stylex.props(s.btn)}>→</button>
+      <button type="button" disabled={present === 0} onClick={() => setPresent(present - 1)} aria-label={m.app_present_prev()} {...stylex.props(s.btn)}>←</button>
+      <button type="button" disabled={present === steps.length - 1} onClick={() => setPresent(present + 1)} aria-label={m.app_present_next()} {...stylex.props(s.btn)}>→</button>
       <button type="button" onClick={() => setPresent(null)} {...stylex.props(s.btn, s.done)}>Done</button>
     </div>
   );
