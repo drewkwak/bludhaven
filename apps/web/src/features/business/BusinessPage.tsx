@@ -15,10 +15,10 @@ import { NY_DATE, prettyAddress } from "../dossier/format";
 import { businessTitle } from "../../lib/businessSearch";
 import { cityRecord, sourceSets } from "./records";
 import type { BusinessView } from "./types";
-import { gradeNow, inspectionWords, isClosure, scoreBand, type GradeNow } from "./words";
+import { flagsOf, gradeNow, inspectionWords, isClosure, scoreBand, type Flag, type GradeNow } from "./words";
 import { getLocale, intlLocale, localHref } from "../../lib/i18n";
 import { Rich } from "../../lib/rich";
-import { groupOf, plainOf, SHARE, tierOf, uncommonSerious, type Group, type Tier } from "../../lib/foodRules";
+import { criticalOf, groupOf, plainOf, SHARE, tierOf, uncommonSerious, type Group, type Tier } from "../../lib/foodRules";
 import { ScoreScale } from "./ScoreScale";
 import { m } from "../../paraglide/messages.js";
 
@@ -241,8 +241,10 @@ function FoodMain({ v, g }: { v: BusinessView; g: GradeNow }) {
       : g.ungraded?.initial && g.ungraded.score >= 14
         ? m.biz_reinsp_pending()
         : null;
+  const flags = flagsOf(ins, v.actions, (c) => v.violations[c]?.[1] ?? criticalOf(c));
   return (
     <>
+      {flags.length ? <Flags flags={flags} v={v} /> : null}
       <dl {...stylex.props(s.stats)}>
         <div {...stylex.props(s.stat)}>
           <dt {...stylex.props(s.statK)}>{m.biz_grade()}</dt>
@@ -362,6 +364,58 @@ function FoodMain({ v, g }: { v: BusinessView; g: GradeNow }) {
         ) : null}
       </Section>
     </>
+  );
+}
+
+/** The serious findings, first: each the city's finding with its date, the code linked to the guide. */
+function Flags({ flags, v }: { flags: Flag[]; v: BusinessView }) {
+  const es = getLocale() === "es";
+  const what = (c: string) => plainOf(c, es) ?? v.violations[c]?.[0] ?? c;
+  const code = (c: string) => (
+    <a href={localHref(`/restaurant-grades#${c}`)} {...stylex.props(s.flagCode)}>
+      {c}
+    </a>
+  );
+  const share = (c: string) =>
+    SHARE[c] ? m.biz_share({ pct: pctOf(SHARE[c]) }) : m.biz_share_rare_serious({ pct: pctOf(1) });
+  return (
+    <section {...stylex.props(s.flags)} aria-labelledby="flags-h">
+      <h2 id="flags-h" {...stylex.props(s.flagsH)}>
+        {m.biz_flags_h()}
+      </h2>
+      <ul {...stylex.props(s.flagList)}>
+        {flags.map((f) => (
+          <li key={`${f.kind}-${"code" in f ? f.code : f.date}`} {...stylex.props(s.flag)}>
+            {f.kind === "closed" ? (
+              <span>
+                {f.reopened
+                  ? m.biz_flag_closed_reopened({ date: day(f.date), reopened: day(f.reopened) })
+                  : m.biz_flag_closed({ date: day(f.date) })}
+              </span>
+            ) : f.kind === "score" ? (
+              <span>{m.biz_flag_score({ score: String(f.score), date: day(f.date) })}</span>
+            ) : f.kind === "code" ? (
+              <span>
+                {code(f.code)} {what(f.code)}
+                <span {...stylex.props(s.flagMeta)}>
+                  {" · "}
+                  {day(f.date)} · {share(f.code)}
+                </span>
+              </span>
+            ) : (
+              <span>
+                {code(f.code)} {what(f.code)}
+                <span {...stylex.props(s.flagMeta)}>
+                  {" · "}
+                  {m.biz_flag_repeat({ count: f.n, n: count(f.n), since: day(f.since) })}
+                </span>
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p {...stylex.props(s.flagsCap)}>{m.biz_flags_cap()}</p>
+    </section>
   );
 }
 
@@ -529,6 +583,29 @@ const s = stylex.create({
   },
   crit: { color: color.danger },
   tierQuiet: { color: color.fg2 },
+  flags: {
+    marginTop: space.s5,
+    paddingBlock: space.s3,
+    paddingInline: space.s4,
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: color.rule,
+    borderInlineStartWidth: space.s0,
+    borderInlineStartColor: color.danger,
+    backgroundColor: color.panel,
+  },
+  flagsH: { margin: 0, fontSize: t.md, fontWeight: t.w600, color: color.danger },
+  flagList: { listStyle: "none", margin: 0, marginTop: space.s2, padding: 0, display: "grid", gap: space.s1, fontSize: t.md, color: color.fg, lineHeight: t.lh },
+  flag: { minWidth: 0 },
+  flagCode: {
+    color: color.danger,
+    fontVariantNumeric: "tabular-nums",
+    textDecoration: "underline",
+    textDecorationColor: color.rule2,
+    textUnderlineOffset: "3px",
+  },
+  flagMeta: { color: color.fg3, fontSize: t.sm },
+  flagsCap: { margin: 0, marginTop: space.s2, fontSize: t.sm, color: color.fg3 },
   vBody: { display: "grid", gap: space.s0, minWidth: 0 },
   plain: { color: color.fg },
   meta: { color: color.fg3 },

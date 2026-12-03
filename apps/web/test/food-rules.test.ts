@@ -72,3 +72,40 @@ describe("serious and uncommon citations", () => {
     expect(uncommonSerious("09A", "general")).toBe(false);
   });
 });
+
+describe("serious findings listed first", () => {
+  test("pests at the latest inspection, a recent closure, repeats and a C-range score", async () => {
+    const { flagsOf } = await import("../src/features/business/words");
+    const { criticalOf } = await import("../src/lib/foodRules");
+    const actions = { 0: "Violations were cited in the following area(s).", 1: "Establishment Closed by DOHMH. Violations were cited in the following area(s) and those requiring immediate action were addressed.", 2: "Establishment re-opened by DOHMH." };
+    const flags = flagsOf(
+      [
+        ["2026-10-01", "Cycle Inspection / Initial Inspection", 41, null, 0, ["04L", "02G", "10F"]],
+        ["2026-03-02", "Cycle Inspection / Reopening Inspection", 0, null, 2, []],
+        ["2026-03-01", "Cycle Inspection / Initial Inspection", 60, null, 1, ["02G", "04K"]],
+        ["2025-01-10", "Cycle Inspection / Initial Inspection", 20, "B", 0, ["02G"]],
+        ["2023-01-10", "Cycle Inspection / Initial Inspection", 9, "A", 0, ["10F"]],
+      ],
+      actions,
+      criticalOf,
+    );
+    expect(flags.map((f) => f.kind)).toEqual(["closed", "code", "repeat", "score"]);
+    expect(flags[0]).toEqual({ kind: "closed", date: "2026-03-01", reopened: "2026-03-02" });
+    expect(flags[1]).toEqual({ kind: "code", code: "04L", date: "2026-10-01" });
+    expect(flags[2]).toEqual({ kind: "repeat", code: "02G", n: 3, since: "2025-01-10" });
+  });
+  test("a clean latest inspection and an old closure list nothing", async () => {
+    const { flagsOf } = await import("../src/features/business/words");
+    const { criticalOf } = await import("../src/lib/foodRules");
+    expect(
+      flagsOf(
+        [
+          ["2026-10-01", "Cycle Inspection / Initial Inspection", 9, "A", 0, ["10F"]],
+          ["2024-03-01", "Cycle Inspection / Initial Inspection", 60, null, 1, ["04K"]],
+        ],
+        { 0: "Violations were cited.", 1: "Establishment Closed by DOHMH." },
+        criticalOf,
+      ),
+    ).toEqual([]);
+  });
+});

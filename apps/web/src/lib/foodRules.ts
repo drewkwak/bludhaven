@@ -190,6 +190,16 @@ export const UNCOMMON = 10;
 export const uncommonSerious = (code: string, tier: Tier) =>
   (tier === "hazard" || tier === "critical") && (SHARE[code] ?? 0) <= UNCOMMON;
 
+/**
+ * Findings a restaurant page lists first when its latest inspection has them: pests seen (rats, mice,
+ * live roaches, flies), and food or water made unsafe (contaminated or spoiled food, bare hands on
+ * ready-to-eat food, sewage, toxic chemicals, a sick worker, food from an unknown source, unsafe water).
+ * Codes and words as DOHMH publishes them.
+ */
+export const FLAG_CODES = ["04K", "04L", "04M", "04N", "04H", "04C", "04F", "04E", "04B", "03A", "03E"] as const;
+/** A serious code cited at this many inspections in the window is listed as repeated. */
+export const REPEATS = 3;
+
 type Words = { en: string; es: string };
 
 /** What a common code means, in a few plain words. Codes not listed keep DOHMH's own text. */
@@ -199,12 +209,22 @@ export const PLAIN: Record<string, Words> = {
   "02C": { en: "Leftovers not reheated to 165°F before serving", es: "Sobras servidas sin recalentar a 165 °F" },
   "02G": { en: "Cold food not kept at 41°F or below", es: "Comida fría por encima de 41 °F" },
   "02H": { en: "Cooked food not cooled down fast enough", es: "Comida cocinada que no se enfrió a tiempo" },
+  "03E": { en: "Unsafe or unapproved water or ice", es: "Agua o hielo no aprobados o no potables" },
   "03A": { en: "Food from an unapproved or unknown source", es: "Comida de origen no aprobado o desconocido" },
   "04A": {
     en: "No manager with a food safety certificate",
     es: "Ningún encargado con certificado de manejo de alimentos",
   },
   "04C": { en: "Bare hands on ready-to-eat food", es: "Manos sin guantes en comida lista para comer" },
+  "04B": { en: "A sick worker handling food", es: "Un empleado enfermo manejando comida" },
+  "04E": {
+    en: "Toxic chemicals stored where they could get in food",
+    es: "Químicos tóxicos guardados donde pueden contaminar la comida",
+  },
+  "04F": {
+    en: "Sewage or waste contaminating a food or work area",
+    es: "Aguas negras o desechos contaminando un área de comida o de trabajo",
+  },
   "04H": { en: "Spoiled or contaminated food", es: "Comida dañada o contaminada" },
   "04J": { en: "No food thermometer at hand", es: "Sin termómetro para la comida" },
   "04K": { en: "Rats or rat droppings", es: "Ratas o excremento de ratas" },

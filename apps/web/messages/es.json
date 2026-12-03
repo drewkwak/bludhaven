@@ -1021,6 +1021,28 @@
   "biz_dcwp_no_comp": "Ninguna queja de consumidores en los últimos seis años.",
   "biz_dcwp_no_lic": "No tiene licencia del DCWP registrada.",
   "biz_fewer": "Ver menos",
+  "biz_flag_closed": "Cerrado por el Departamento de Salud el {date}",
+  "biz_flag_closed_reopened": "Cerrado por el Departamento de Salud el {date}; reabrió el {reopened}",
+  "biz_flag_repeat": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input since",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "citada en {n} inspección desde el {since}",
+        "countPlural=*": "citada en {n} inspecciones desde el {since}"
+      }
+    }
+  ],
+  "biz_flag_score": "Último puntaje {score}, en el rango de la C (28+) · {date}",
+  "biz_flags_cap": "Lo que encontró el Departamento de Salud: plagas o comida insegura en la última inspección, cierres en el último año y citaciones graves repetidas.",
+  "biz_flags_h": "Hallazgos graves",
   "biz_food_closed": "El Departamento de Salud lo cerró el {#b}{date}{/b}.",
   "biz_food_grade": "Su calificación publicada es {#b}{letter}{/b}, del {date}.",
   "biz_food_none": "El Departamento de Salud tiene este restaurante en su lista, pero todavía no lo ha inspeccionado.",

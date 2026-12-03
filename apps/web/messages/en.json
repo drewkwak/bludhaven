@@ -1021,6 +1021,28 @@
   "biz_dcwp_no_comp": "No consumer complaints in the last six years.",
   "biz_dcwp_no_lic": "Has no DCWP license on file.",
   "biz_fewer": "Show fewer",
+  "biz_flag_closed": "Closed by the Health Department on {date}",
+  "biz_flag_closed_reopened": "Closed by the Health Department on {date}, reopened {reopened}",
+  "biz_flag_repeat": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input since",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "cited at {n} inspection since {since}",
+        "countPlural=*": "cited at {n} inspections since {since}"
+      }
+    }
+  ],
+  "biz_flag_score": "Latest score {score}, in the C range (28+) · {date}",
+  "biz_flags_cap": "The Health Department's findings: pests or unsafe food at the latest inspection, closures in the past year, repeated serious citations.",
+  "biz_flags_h": "Serious findings",
   "biz_food_closed": "Closed by the Health Department on {#b}{date}{/b}.",
   "biz_food_grade": "Its posted grade is {#b}{letter}{/b}, from {date}.",
   "biz_food_none": "The Health Department lists this restaurant but has not inspected it yet.",
