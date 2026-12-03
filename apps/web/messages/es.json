@@ -3638,6 +3638,19 @@
   "bld_sun_working": "Calculando el sol en cada piso…",
   "bld_sunlight": "Luz solar",
   "bld_tax_lot": "Lote {bbl}",
+  "bld_then_1940": "1940 ↗",
+  "bld_then_1980": "Años 80 ↗",
+  "bld_then_air": "La cuadra vista desde el aire en {old} y en {now}.",
+  "bld_then_credit": "Fotos aéreas: NYC OTI",
+  "bld_then_credit_old": "Fotos aéreas: NYC OTI · alineadas a mano",
+  "bld_then_photos": "Fotos que la ciudad tomó de este lote para impuestos:",
+  "bld_then_photos_src": "Archivo Municipal, por manzana y lote",
+  "bld_then_see": "Comparar desde el aire",
+  "bld_then_since": "Desde {year}",
+  "bld_then_slider": "Divisor entre {old} y {now}",
+  "bld_then_slider_value": "{pct}%",
+  "bld_then_title": "Antes y ahora",
+  "bld_then_years": "Año",
   "bld_this_answer": "Esta respuesta",
   "bld_this_building": "Este edificio",
   "bld_this_place": "Este lugar",
@@ -3712,6 +3725,7 @@
   "bld_ut_whole_block": "toda la cuadra",
   "bld_ut_wireless": "inalámbrico fijo",
   "bld_view_plan": "Plano",
+  "bld_view_then": "Antes",
   "bld_violations": [
     {
       "declarations": [

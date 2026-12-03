@@ -426,6 +426,12 @@ export const CASES: Case[] = [
   onEsb("what internet can I get", "building", "utilities"),
   onEsb("is there fiber", "building", "utilities"),
   onEsb("who owns it", "building", "1009720001"),
+  // The building in the past: the page's Then view (aerials by year) and its tax photos.
+  onEsb("what did this building look like in 1924", "building", "then"),
+  onEsb("what did it look like in 1940", "building", "then"),
+  onEsb("old photos of this building", "building", "then"),
+  onEsb("what was here before", "building", "then"),
+  onEsb("show me the block from the air in 1951", "building", "then"),
   onEsb("is it noisy", "building|page|verdict"),
   onEsb("bedbugs", "building", "1009720001"),
   onEsb("rent in bushwick", "area|verdict|compare|place", "rent", "bushwick"),

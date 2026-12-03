@@ -49,6 +49,7 @@ import { useMoney } from "../money/useMoney";
 import { trackArea } from "../analytics/lazy";
 import { useEscape } from "../shell/useEscape";
 import { localHref } from "../../lib/i18n";
+import { AERIAL_NOW, AERIAL_YEARS, taxPhotoLinks } from "../../lib/aerial";
 import { m } from "../../paraglide/messages.js";
 import { listOf, rich, slot, upFirst } from "./i18n";
 
@@ -66,6 +67,8 @@ const NearestCam = lazy(() => import("../traffic/NearestCam"));
 const SubwayPanel = lazy(() => import("../subway/SubwayPanel"));
 const StreetCleaning = lazy(() => import("../park/StreetCleaning"));
 const RestroomLine = lazy(() => import("../restrooms/RestroomLine"));
+// The Then view (aerials by year): its own chunk, fetched when Then is chosen.
+const ThenView = lazy(() => import("./stage/ThenView"));
 
 
 
@@ -295,6 +298,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
         <ReportCard title={m.bld_card_title()} aside={m.bld_card_aside()} rows={card} id="card" />
         <p {...stylex.props(s.lede)}>{lede}</p>
         <Sunlight v={v} sun={sun} />
+        <ThenBox v={v} sun={sun} />
         {school ? <div {...stylex.props(s.pad)}><Facts single rows={[[m.bld_school(), <>{school.name}{school.above == null ? null : <span {...stylex.props(ps.dim)}> · {school.above ? m.bld_school_above() : m.bld_school_below()}</span>}</>]]} /></div> : null}
         {v.utilities ? <Suspense fallback={null}><Utilities {...v.utilities} /></Suspense> : null}
         {v.home?.better?.list.length ? <div {...stylex.props(s.pad)}><BetterNearby better={v.home.better} /></div> : null}
@@ -584,6 +588,44 @@ function Sunlight({ v, sun }: { v: BuildingView; sun: SunState }) {
 }
 
 /**
+ * The lot through time: the city's aerial photographs from 1924 on (the stage's Then view) and its tax
+ * photographs at the Municipal Archives, 1940s and 1980s, linked by block and lot.
+ */
+function ThenBox({ v, sun }: { v: BuildingView; sun: SunState }) {
+  const air = v.lot.lon != null && v.lot.lat != null;
+  const photos = taxPhotoLinks(v.bbl);
+  if (!air && !photos) return null;
+  return (
+    <section id="then" aria-labelledby="then-h" {...stylex.props(s.plan)}>
+      <div {...stylex.props(s.planHd)}>
+        <h2 id="then-h" {...stylex.props(s.planH)}>{m.bld_then_title()}</h2>
+        <span {...stylex.props(s.planWhen)}>{m.bld_then_since({ year: AERIAL_YEARS[0]! })}</span>
+      </div>
+      {air ? (
+        <div {...stylex.props(s.planRow)}>
+          <span aria-hidden="true" {...stylex.props(s.planMark, s.thenMark)}>◩</span>
+          <p {...stylex.props(s.planP)}>
+            {m.bld_then_air({ old: AERIAL_YEARS[0]!, now: AERIAL_NOW })}{" "}
+            <button type="button" onClick={sun.openThen} {...stylex.props(s.planBtn)}>{m.bld_then_see()}</button>
+          </p>
+        </div>
+      ) : null}
+      {photos ? (
+        <div {...stylex.props(s.planRow, air && s.planNext)}>
+          <span aria-hidden="true" {...stylex.props(s.planMark, s.thenMark)}>▣</span>
+          <p {...stylex.props(s.planP)}>
+            {m.bld_then_photos()}{" "}
+            <a href={localHref(photos.y1940)} target="_blank" rel="noopener noreferrer" {...stylex.props(s.planBtn)}>{m.bld_then_1940()}</a>{" · "}
+            <a href={localHref(photos.y1980)} target="_blank" rel="noopener noreferrer" {...stylex.props(s.planBtn)}>{m.bld_then_1980()}</a>{" "}
+            <span {...stylex.props(s.planWhen)}>{m.bld_then_photos_src()}</span>
+          </p>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/**
  * The stage's view and the sun view's day (ADR 0023): held by the page, since the stage draws the sun
  * and the panel under it sets the day and the clock.
  */
@@ -591,7 +633,7 @@ function Sunlight({ v, sun }: { v: BuildingView; sun: SunState }) {
 const PHONE_Q = "(max-width: 899.98px)";
 
 function useSun(stored?: BuildingView["sun"]) {
-  const [mode, setMode] = useState<"3d" | "plan" | "sun">("3d");
+  const [mode, setMode] = useState<"3d" | "plan" | "sun" | "then">("3d");
   const [days] = useState(() => sunDays());
   const [key, setKey] = useState<SunKey>("today");
   const [minute, setMinute] = useState(() => nyMinuteNow());
@@ -625,8 +667,18 @@ function useSun(stored?: BuildingView["sun"]) {
     // On a phone the stage goes to the top, so the floors' sun under it shows too.
     document.getElementById("stage")?.scrollIntoView({ block: matchMedia(PHONE_Q).matches ? "start" : "nearest" });
   };
+  // A question about the past ("what did it look like in 1924") lands here with #then: the Then view.
+  const openThen = () => {
+    setMode("then");
+    document.getElementById("stage")?.scrollIntoView({ block: matchMedia(PHONE_Q).matches ? "start" : "nearest" });
+  };
   // A question about sunlight lands here with #sunlight: the sun view opens on the shortest day.
   useEffect(() => {
+    // The stage, not the Through time box the browser jumps to: on a phone the stage is above it.
+    if (location.hash === "#then") {
+      setMode("then");
+      requestAnimationFrame(() => document.getElementById("stage")?.scrollIntoView({ block: matchMedia(PHONE_Q).matches ? "start" : "nearest" }));
+    }
     if (location.hash === "#sunlight") {
       setMode("sun");
       setKey("dec");
@@ -635,11 +687,12 @@ function useSun(stored?: BuildingView["sun"]) {
     // And a link to #sunlight on the page itself (the report's sun line) opens it too, not just the box.
     const go = () => {
       if (location.hash === "#sunlight") open(false);
+      if (location.hash === "#then") openThen();
     };
     addEventListener("hashchange", go);
     return () => removeEventListener("hashchange", go);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  return { mode, setMode, days, key, setKey, minute, setMinute, day, d, onDay: setGot, plans, setPlans, brief, setBrief, briefDay, summerDay, open };
+  return { mode, setMode, days, key, setKey, minute, setMinute, day, d, onDay: setGot, plans, setPlans, brief, setBrief, briefDay, summerDay, open, openThen };
 }
 type SunState = ReturnType<typeof useSun>;
 
@@ -686,8 +739,11 @@ function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; 
     else window.addEventListener("load", go, { once: true });
     return () => { window.removeEventListener("load", go); if (idle) cancelIdleCallback(id); else clearTimeout(id); };
   }, [can3d]);
-  const show3d = want && ok3d !== false && mode !== "plan";
-  const on3d = ok3d === true && mode !== "plan";
+  const then = mode === "then" && lot.lon != null && lot.lat != null;
+  const show3d = want && ok3d !== false && mode !== "plan" && !then;
+  const on3d = ok3d === true && mode !== "plan" && !then;
+  // Offered before the 3D view has drawn when the page came in on the Then view: choosing it loads it.
+  const views3d = ok3d === true || (ok3d === null && can3d && then);
   // "Tap" on a touch screen, "Click" with a mouse; worked out after the first paint so the server's page matches.
   const [tapWord, setTapWord] = useState("Click");
   const [turned, setTurned] = useState(false);
@@ -732,7 +788,8 @@ function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; 
       ) : <div {...stylex.props(s.noMap)}>{v.map ? m.bld_map_failed() : m.bld_map_pending()}</div>}
       {/* Only over the flat map: in 3D it covered the building's own floor labels, and in the sun view
           what the sun falls on. The network is in the lede and the Landlord tab either way. */}
-      {(net || own) && mode !== "sun" && !on3d ? (
+      {then ? <Suspense fallback={null}><ThenView lon={lot.lon!} lat={lot.lat!} zoom={zoom} reset={reset} /></Suspense> : null}
+      {(net || own) && mode !== "sun" && !on3d && !then ? (
         <>
         {/* The card would cover the building (QA-186; on a phone the whole map): it starts as one line to open, with a close. */}
         <button type="button" aria-expanded={false} onClick={() => setCard("open")}
@@ -787,24 +844,27 @@ function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; 
             {...(v.planned?.length ? { planned: v.planned } : {})} />
         </Suspense>
       ) : null}
-      {ok3d ? (
+      {/* 3D and Sunlight stay offered while the Then view holds the stage (the 3D view loads when chosen). */}
+      {ok3d || (lot.lon != null && lot.lat != null) ? (
         <div {...stylex.props(s.viewsRow)}>
         {on3d && turned ? <button type="button" onClick={() => setReset((n) => n + 1)} {...stylex.props(s.reset)}>{m.bld_reset_view()}</button> : null}
-        <button type="button" aria-pressed={full} onClick={() => setFull((f) => !f)} {...stylex.props(s.reset)}>{full ? m.bld_close() : m.bld_expand()}</button>
+        {ok3d || then ? <button type="button" aria-pressed={full} onClick={() => setFull((f) => !f)} {...stylex.props(s.reset)}>{full ? m.bld_close() : m.bld_expand()}</button> : null}
         <div role="group" aria-label={m.bld_stage_view()} {...stylex.props(s.views)}>
-          <button type="button" aria-pressed={mode === "plan"} onClick={() => setMode("plan")} {...stylex.props(s.view, mode === "plan" && s.viewOn)}>{m.bld_view_plan()}</button>
-          <button type="button" aria-pressed={mode === "3d"} onClick={() => setMode("3d")} {...stylex.props(s.view, mode === "3d" && s.viewOn)}>3D</button>
-          <button type="button" aria-pressed={mode === "sun"} onClick={() => setMode("sun")} {...stylex.props(s.view, mode === "sun" && s.viewOn, s.viewSun)}>{m.bld_sunlight()}</button>
+          {/* Without the 3D view the flat map is the one view, shown under Plan. */}
+          <button type="button" aria-pressed={!views3d ? !then : mode === "plan"} onClick={() => setMode(views3d ? "plan" : "3d")} {...stylex.props(s.view, (!views3d ? !then : mode === "plan") && s.viewOn)}>{m.bld_view_plan()}</button>
+          {views3d ? <button type="button" aria-pressed={mode === "3d"} onClick={() => setMode("3d")} {...stylex.props(s.view, mode === "3d" && s.viewOn)}>3D</button> : null}
+          {views3d ? <button type="button" aria-pressed={mode === "sun"} onClick={() => setMode("sun")} {...stylex.props(s.view, mode === "sun" && s.viewOn, s.viewSun)}>{m.bld_sunlight()}</button> : null}
+          <button type="button" aria-pressed={then} onClick={() => setMode("then")} {...stylex.props(s.view, then && s.viewOn)}>{m.bld_view_then()}</button>
         </div>
         </div>
       ) : null}
-      {map || ok3d ? (
+      {map || ok3d || then ? (
         <div role="group" aria-label={m.bld_zoom()} {...stylex.props(s.zoom)}>
           <button type="button" aria-label={m.bld_zoom_in()} onClick={zoomIn} {...stylex.props(s.zoomBtn)}>+</button>
           <button type="button" aria-label={m.bld_zoom_out()} onClick={zoomOut} {...stylex.props(s.zoomBtn)}>−</button>
         </div>
       ) : null}
-      {on3d && mode === "sun" ? (
+      {then ? null : on3d && mode === "sun" ? (
         <div {...stylex.props(s.legend)} aria-hidden="true">
           <span><i {...stylex.props(s.sw, s.swThis)} />{m.bld_this_building()}</span>
           <span><i {...stylex.props(s.sw, s.swSun)} />{m.bld_key_wall_sun()}</span>
@@ -1007,6 +1067,7 @@ const s = stylex.create({
   planMark: { color: color.sun, fontSize: t.sm, lineHeight: t.lh },
   planP: { margin: 0, fontSize: t.sm, color: color.fg2, lineHeight: t.lh },
   planWhen: { color: color.fg3 },
+  thenMark: { color: color.fg2 },
   planBtn: { appearance: "none", backgroundColor: "transparent", borderWidth: 0, borderBottomWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
     padding: 0, font: "inherit", fontSize: t.sm, color: color.fg, cursor: "pointer", textAlign: "start",
     ":hover": { borderColor: color.fg2 }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
