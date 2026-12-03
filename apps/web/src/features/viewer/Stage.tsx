@@ -26,6 +26,7 @@ import { station as stationOf, subwayFeatures, subwayHash, type MapStation, type
 import type { AreaState } from "@bludhaven/map";
 import type { Boot } from "../../lib/boot";
 import { warmOn } from "./warmLayer";
+import { afterPaint } from "../../lib/afterPaint";
 import type { TripFiles } from "../subway/Trip";
 import { headlineCube, loadCube, loadIds, loadLabels, loadManifest, loadPlaces } from "../../lib/data";
 import { LAYER_INFO } from "@bludhaven/catalog";
@@ -336,21 +337,25 @@ export const Stage = forwardRef<StageApi, {
   // An answer's own map (paint) takes the stage; the marks of ADR 0019 apply to the view's measure.
   const fade = encoding?.enc === "fade" && !eventFrame && !paint;
   const bi = encoding?.enc === "bivariate" && !paint ? encoding.bi : undefined;
+  // After the press's own frame (lib/afterPaint): repainting every area is the map's heaviest work.
   useEffect(() => {
     const m = mapRef.current;
     if (!m || !ready) return;
-    m.setActive(TILE_KEY[eventFrame?.level ?? pLevel ?? r.info.level] ?? "tract-2020");
-    m.setRamp(pf ? palettes.dark.count : eventFrame ? (eventFrame.change ? palettes.dark.change : palettes.dark.count) : r.lens === "change" ? palettes.dark.change : palettes.dark.amount, dim);
-    m.setFade(fade);
-    m.setBivariate(!!bi);
-    if (!F) return;
-    const next = new Map<string, AreaState>();
-    F.ids.forEach((id, i) => {
-      const a = F.areas[i]!;
-      const wm = !bi && (eventFrame ? !!eventFrame.change : !pf && r.lens === "change") && a.change != null && !a.clear;
-      next.set(id, { k: a.k, wm, tc: a.top, h: eventFrame ? Math.min(420, Math.sqrt(a.value ?? 0) * 12) : pf ? (a.k + 1) * 40 : heightOf(r.lens, a), ...(fade ? { f: fadeOf(a.value, a.moe) } : {}), ...(bi ? { b: bi.classes.get(id) ?? -1 } : {}) });
+    return afterPaint(() => {
+      if (mapRef.current !== m) return;
+      m.setActive(TILE_KEY[eventFrame?.level ?? pLevel ?? r.info.level] ?? "tract-2020");
+      m.setRamp(pf ? palettes.dark.count : eventFrame ? (eventFrame.change ? palettes.dark.change : palettes.dark.count) : r.lens === "change" ? palettes.dark.change : palettes.dark.amount, dim);
+      m.setFade(fade);
+      m.setBivariate(!!bi);
+      if (!F) return;
+      const next = new Map<string, AreaState>();
+      F.ids.forEach((id, i) => {
+        const a = F.areas[i]!;
+        const wm = !bi && (eventFrame ? !!eventFrame.change : !pf && r.lens === "change") && a.change != null && !a.clear;
+        next.set(id, { k: a.k, wm, tc: a.top, h: eventFrame ? Math.min(420, Math.sqrt(a.value ?? 0) * 12) : pf ? (a.k + 1) * 40 : heightOf(r.lens, a), ...(fade ? { f: fadeOf(a.value, a.moe) } : {}), ...(bi ? { b: bi.classes.get(id) ?? -1 } : {}) });
+      });
+      m.setStates(next);
     });
-    m.setStates(next);
   }, [F, ready, r.lens, r.info.level, dim, eventFrame?.level, !!eventFrame?.change, pLevel, fade, bi]);
 
   // License-plate readers: pins and wedges over the map; a new set closes any open card.
@@ -466,20 +471,23 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
   useEffect(() => {
     const m = mapRef.current;
     if (!m || !ready) return;
-    m.setHex(hex ? { fc: hex.fc, breaks: hex.breaks, width: hex.width } : null);
+    // Each repaints the areas under it: after the press's frame, as the recolor above.
+    return afterPaint(() => m.setHex(hex ? { fc: hex.fc, breaks: hex.breaks, width: hex.width } : null));
   }, [hex, ready]);
   // Stacked searches (ADR 0028): the measures in one place on this map, over neutral areas.
   useEffect(() => {
     const m = mapRef.current;
     if (!m || !ready) return;
-    m.setStack(stack ?? null);
+    // Each repaints the areas under it: after the press's frame, as the recolor above.
+    return afterPaint(() => m.setStack(stack ?? null));
   }, [stack, ready]);
   // Dots (ADR 0031): one where each thing happened, for a small located set.
   const dots = encoding?.enc === "dots" && !paint ? encoding.dots : undefined;
   useEffect(() => {
     const m = mapRef.current;
     if (!m || !ready) return;
-    m.setDots(dots ? { fc: dots.fc } : null);
+    // Each repaints the areas under it: after the press's frame, as the recolor above.
+    return afterPaint(() => m.setDots(dots ? { fc: dots.fc } : null));
   }, [dots, ready]);
 
   // An owner network (ADR 0013): its lots as rings sized by homes, framed. It takes the overlay's place.
