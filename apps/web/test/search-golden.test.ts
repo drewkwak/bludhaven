@@ -9,7 +9,7 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { CASES } from "../evals/search/cases";
+import { CASES, caseKey } from "../evals/search/cases";
 import { CASES_ES } from "../evals/search/cases.es";
 import floorEn from "../evals/search/baseline.json";
 import floorEs from "../evals/search/baseline.es.json";
@@ -59,7 +59,7 @@ for (const { lang, readAs, cases, floor } of LISTS) {
     });
 
     test("every search on the list has a floor", () => {
-      expect(cases.filter((c) => !(c.q in was)).map((c) => c.q)).toEqual([]);
+      expect(cases.map(caseKey).filter((k) => !(k in was))).toEqual([]);
     });
   });
 }

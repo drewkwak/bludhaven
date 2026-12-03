@@ -79,9 +79,14 @@ export async function buildAskFacts() {
     await d.run(`UPDATE lots SET nta = x.nta FROM (SELECT substr(bbl, 1, 6) blk, mode(nta) nta FROM lots WHERE nta IS NOT NULL GROUP BY 1) x
       WHERE lots.nta IS NULL AND substr(lots.bbl, 1, 6) = x.blk`);
     await d.run(`CREATE TEMP TABLE idx AS SELECT bbl, (row_number() OVER (ORDER BY bbl) - 1)::INT i FROM lots`);
-    const rows = await d.all<{ bbl: string; boro: number; homes: number; era: number; built: number; nta: string | null }>(
-      `SELECT bbl, boro, homes, era, built, nta FROM lots ORDER BY bbl`,
-    );
+    const rows = await d.all<{
+      bbl: string;
+      boro: number;
+      homes: number;
+      era: number;
+      built: number;
+      nta: string | null;
+    }>(`SELECT bbl, boro, homes, era, built, nta FROM lots ORDER BY bbl`);
     const n = rows.length;
     const ntas = [...new Set(rows.map((r) => r.nta).filter((x): x is string => !!x))].sort();
     const ntaIx = new Map(ntas.map((x, i) => [x, i]));

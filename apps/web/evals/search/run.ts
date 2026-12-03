@@ -1,7 +1,7 @@
 // bun apps/web/evals/search/run.ts [--all] — grades the golden search list against published files
 // in PUB_DIR (a full local build or the committed fixture) and prints the scorecard and the misses.
 import { writeFileSync } from "node:fs";
-import { CASES as EN } from "./cases";
+import { CASES as EN, caseKey } from "./cases";
 import { CASES_ES } from "./cases.es";
 import { readerWords } from "../../src/lib/lang";
 import { answerOf } from "./answer";
@@ -18,7 +18,7 @@ const out: Graded[] = [];
 const lang = process.env.LANG_LIST === "es" ? "es" : "en";
 const CASES = lang === "es" ? CASES_ES : EN;
 for (const c of CASES) {
-  const got = await answerOf(await readerWords(c.q, (process.env.READ_AS as "en" | "es" | undefined) ?? lang), env).catch((e) => ({ kind: "say" as const, rule: `threw ${e}` }));
+  const got = await answerOf(await readerWords(c.q, (process.env.READ_AS as "en" | "es" | undefined) ?? lang), env, c.from).catch((e) => ({ kind: "say" as const, rule: `threw ${e}` }));
   out.push(grade(c, got, env));
 }
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
@@ -48,7 +48,7 @@ for (const grp of new Set(out.map((g) => g.c.group)))
   );
 if (process.argv.includes("--all"))
   for (const g of out.filter((g) => g.outcome !== "right" && g.outcome !== "honest"))
-    console.log(`${g.outcome.padEnd(6)} ${JSON.stringify(g.c.q).padEnd(60)} ${g.why} [${g.got.rule}]`);
+    console.log(`${g.outcome.padEnd(6)} ${JSON.stringify(caseKey(g.c)).padEnd(60)} ${g.why} [${g.got.rule}]`);
 import { used } from "./harness";
 if (process.env.USED) writeFileSync(process.env.USED, [...used].join("\n"));
 if (missing.size) console.log("MISSING", [...missing].join(" "));
@@ -56,14 +56,14 @@ if (process.env.OUT)
   writeFileSync(
     process.env.OUT,
     JSON.stringify(
-      out.map((g) => ({ q: g.c.q, group: g.c.group, half: g.half, outcome: g.outcome, why: g.why, got: g.got })),
+      out.map((g) => ({ q: caseKey(g.c), group: g.c.group, half: g.half, outcome: g.outcome, why: g.why, got: g.got })),
       null,
       1,
     ),
   );
 // --baseline: write what each search does now as the floor CI holds every PR to (test/search-golden).
 if (process.argv.includes("--baseline")) {
-  const floor = Object.fromEntries(out.map((g) => [g.c.q, g.outcome]));
+  const floor = Object.fromEntries(out.map((g) => [caseKey(g.c), g.outcome]));
   writeFileSync(new URL(lang === "es" ? "./baseline.es.json" : "./baseline.json", import.meta.url), `${JSON.stringify(floor, null, 1)}\n`);
   console.log("baseline written");
 }

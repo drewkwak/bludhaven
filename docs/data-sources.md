@@ -1,6 +1,45 @@
 # Data sources and licences
 
-The published files are not covered by the code licence. Each source keeps its own terms.
+The code is MIT; the data is not. Each source keeps its own terms, and the files published under
+`pub/` carry them. Every dataset's source, link and licence are also recorded in its catalog entry
+(`packages/catalog`) and shown on `/catalog`. Licences for code, fonts and the basemap are in
+[licences.md](licences.md).
+
+## Terms at a glance
+
+| Terms | Sources | What they ask |
+| --- | --- | --- |
+| U.S. government works (public domain) | Census Bureau (ACS, decennial, PUMS, TIGER/Line, LODES), BLS CPI, CDC, FEMA flood maps, FCC broadband data | Nothing; sources are cited anyway |
+| [NYC Open Data Terms of Use](https://opendata.cityofnewyork.us/overview/#termsofuse) | City agencies on data.cityofnewyork.us and City ArcGIS services | Free reuse, provided as is, no implied City endorsement |
+| NY State Open Data Terms of Use | State agencies and the MTA on data.ny.gov and health.data.ny.gov | Free reuse, provided as is, no implied endorsement |
+| MTA data feed terms | Subway GTFS | Free use; no MTA marks and no implied endorsement |
+| Apache-2.0 | NYC Environment and Health Data Portal (EHDP) data | Keep the licence and credit with what is republished |
+| [Citi Bike Data License Agreement](https://ride.citibikenyc.com/data-sharing-policy) | Citi Bike trip archives | Use in a product is allowed; no re-hosting or selling the trips as a stand-alone dataset, no linking trips to riders, no implied endorsement, no Citi Bike marks. Only counts by area are published |
+| [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) | OpenStreetMap (the basemap, and community-mapped license-plate readers) | Credit "© OpenStreetMap contributors"; published extracts stay ODbL |
+| CC BY-SA 4.0 | taxbills.nyc rent-stabilized unit counts | Credit, and the counts in published building files are shared alike |
+
+Sources whose terms don't cover republishing (NYU Furman Center CoreData, Zillow ZORI, StreetEasy)
+may sit in the warehouse as cross-checks but never reach `pub/`.
+
+## Catalog datasets by terms
+
+From the catalog's hand-written entries (tier 1 and the expansion sets):
+
+| Terms | Datasets |
+| --- | --- |
+| NYC Open Data | 311, HPD violations and complaints, evictions, affordable housing, DOB permits, filings, violations and complaints, ECB violations, certificates of occupancy, PLUTO, sales, NYPD complaints, arrests and shootings, collisions, restaurant inspections and grades, rodents, bedbugs, housing litigation, storefronts, street trees, DCWP licenses and inspections, child care, energy and water, FDNY, EMS, schools, environment, precincts and more (50 entries) |
+| NY State Open Data | Cannabis licenses, liquor licenses, subway ridership |
+| Public domain | Rent (ACS, Census 2000), ACS profiles, PUMS rent, boundaries (with DCP attribution) |
+| MTA data feed terms | Transit and subway station facts |
+| Apache-2.0 | EHDP health indicators |
+| Citi Bike Data License Agreement | Citi Bike trips |
+| ODbL 1.0 | License-plate readers (community-mapped) |
+
+The roughly 400 tier 2 datasets all come from data.cityofnewyork.us, data.ny.gov or
+health.data.ny.gov under those portals' terms; each one's link is in
+`packages/catalog/src/tier2.details.gen.json`.
+
+## Sources with particular terms or handling
 
 | Source | Used for | Licence and attribution |
 | --- | --- | --- |
@@ -20,4 +59,15 @@ The published files are not covered by the code licence. Each source keeps its o
 | JustFix nyc-doffer rent-stabilized unit counts, 2018 on (from DOF statements of account) | Rent-stabilized units on building pages | No licence stated; counts are facts from public tax bills; credited on every page that shows them |
 | NYU Furman Center CoreData | Comparison line (in the warehouse, not republished) | Own terms; not in bulk downloads until confirmed |
 | Zillow ZORI, StreetEasy | Asking rents (in the warehouse, not republished) | Own terms; not in bulk downloads until confirmed |
-| Inter (font) | UI type | SIL Open Font License 1.1 |
+
+## People in the data
+
+Several sources name people: owners of record, registration contacts, litigation respondents.
+bludhaven never names the owner of a one- or two-family home in a page, card, title or structured
+data (ADR 0011), uses registration contacts' names only as hashed keys (ADR 0013), and publishes
+evictions and complaints as counts.
+
+## Adding a source
+
+Record its licence in the catalog entry and here before it is published. If its terms don't allow
+republishing, it may be used as a warehouse cross-check only.

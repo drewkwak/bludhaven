@@ -284,8 +284,9 @@ test("the 3D view says what it shows, and a Reset view button brings it back aft
   expect(errors).toEqual([]);
 });
 
-test("on a phone, the owner tab leaves the 3D view's notes clear", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+for (const [name, size] of [["on a phone", { width: 390, height: 844 }], ["on a laptop", { width: 1440, height: 900 }]] as const)
+test(`${name}, the owner tab leaves the 3D view's notes clear`, async ({ page }) => {
+  await page.setViewportSize(size);
   const errors = await open(page, "/b/1009720001");
   const tab = page.getByRole("button", { name: /^Same owner · / });
   await page.getByRole("button", { name: "Plan", exact: true }).click();

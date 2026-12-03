@@ -172,7 +172,12 @@ export const HELD_OUT_CASES: RecipeCase[] = [
   {
     q: "is there a link between mold complaints and evictions in a building",
     lang: "en",
-    expect: { recipe: "compare_buildings", condition: ["hpdcomp.unsanitary-condition"], outcome: ["evict"], scope: "city" },
+    expect: {
+      recipe: "compare_buildings",
+      condition: ["hpdcomp.unsanitary-condition"],
+      outcome: ["evict"],
+      scope: "city",
+    },
   },
   {
     q: "buildings that get a lot of 311 calls, do they rack up more dob violations too?",
@@ -182,7 +187,12 @@ export const HELD_OUT_CASES: RecipeCase[] = [
   {
     q: "in the bronx are landlords taken to housing court also the ones with bedbugs",
     lang: "en",
-    expect: { recipe: "compare_buildings", condition: ["litig", "bedbug.units"], outcome: ["bedbug.units", "litig"], scope: "2" },
+    expect: {
+      recipe: "compare_buildings",
+      condition: ["litig", "bedbug.units"],
+      outcome: ["bedbug.units", "litig"],
+      scope: "2",
+    },
   },
   {
     q: "have shootings dropped in brooklyn since last year",
@@ -212,7 +222,12 @@ export const HELD_OUT_CASES: RecipeCase[] = [
   {
     q: "¿hay relación entre las goteras y las quejas de moho en los edificios?",
     lang: "es",
-    expect: { recipe: "compare_buildings", condition: ["hpdcomp.water-leak"], outcome: ["hpdcomp.unsanitary-condition"], scope: "city" },
+    expect: {
+      recipe: "compare_buildings",
+      condition: ["hpdcomp.water-leak"],
+      outcome: ["hpdcomp.unsanitary-condition"],
+      scope: "city",
+    },
   },
   {
     q: "¿han bajado los choques de tráfico en brooklyn?",

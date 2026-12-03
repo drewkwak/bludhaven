@@ -37,7 +37,10 @@ export async function pullRefs() {
       ? `SELECT DISTINCT ON (bbl) CAST(TRY_CAST(bbl AS DOUBLE) AS BIGINT)::VARCHAR bbl, TRY_CAST(latitude AS DOUBLE) lat, TRY_CAST(longitude AS DOUBLE) lon
            FROM read_csv(${q(file)}, all_varchar=true) WHERE TRY_CAST(latitude AS DOUBLE) IS NOT NULL`
       : `SELECT DISTINCT ON (bin) bin, CAST(TRY_CAST(coalesce(mappluto_bbl, base_bbl) AS DOUBLE) AS BIGINT)::VARCHAR bbl
-           FROM read_csv(${q(file)}, all_varchar=true) WHERE bin IS NOT NULL`;
+           FROM read_csv(${q(file)}, all_varchar=true)
+           -- Borough placeholder BINs (1000000, 2000000, ...) stand for "no BIN assigned" and are
+           -- shared by thousands of unrelated buildings, so they must not place rows on any lot.
+           WHERE bin IS NOT NULL AND TRY_CAST(bin AS BIGINT) % 1000000 <> 0`;
     await d.run(`COPY (${sql}) TO ${q(refPath(k))} (FORMAT parquet)`);
     const n = await d.one<{ n: number }>(`SELECT count(*)::INT n FROM read_parquet(${q(refPath(k))})`);
     log(`ref ${k}: ${n?.n} rows (source updated ${stamp})`);

@@ -723,12 +723,13 @@ function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; 
       {map ? (
         <PanMap img={img} src={map} wide={`${map}&s=2`} onError={() => setFailed(true)} alt={m.bld_map_alt({ title })} active={!on3d} zoom={zoom} />
       ) : <div {...stylex.props(s.noMap)}>{v.map ? m.bld_map_failed() : m.bld_map_pending()}</div>}
-      {/* In the sun view the card would hide what the sun falls on (and a planned building to the west). */}
-      {(net || own) && mode !== "sun" ? (
+      {/* Only over the flat map: in 3D it covered the building's own floor labels, and in the sun view
+          what the sun falls on. The network is in the lede and the Landlord tab either way. */}
+      {(net || own) && mode !== "sun" && !on3d ? (
         <>
         {/* The card would cover the building (QA-186; on a phone the whole map): it starts as one line to open, with a close. */}
         <button type="button" aria-expanded={false} onClick={() => setCard("open")}
-          {...stylex.props(s.overTab, card === "open" ? s.gone : s.shown, on3d && s.phoneGone)}>
+          {...stylex.props(s.overTab, card === "open" ? s.gone : s.shown)}>
           {net ? m.bld_network() : m.bld_same_owner()} · {lotsText((net ?? own)!.n)} <span aria-hidden="true">▾</span>
         </button>
         <div ref={cardEl} {...stylex.props(s.over, card === "open" ? s.block : s.gone)}>
@@ -988,7 +989,6 @@ const s = stylex.create({
   swThis: { backgroundColor: color.fg },
   swNear: { borderWidth: "1px", borderStyle: "solid", borderColor: color.fg3, boxSizing: "border-box" },
   // On a phone the 3D view's notes take the stage's top left, where the owner tab sits.
-  phoneGone: { display: { default: null, [media.phone]: "none" } },
   swSun: { backgroundColor: color.sun },
   swLost: { backgroundImage: `repeating-linear-gradient(135deg, ${color.sun} 0 1.5px, transparent 1.5px 4px)` },
   swPlan: { borderWidth: "1px", borderStyle: "dashed", borderColor: color.fg2, boxSizing: "border-box" },
