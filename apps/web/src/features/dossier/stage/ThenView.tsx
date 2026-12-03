@@ -184,8 +184,8 @@ const s = stylex.create({
   years: {
     position: "absolute",
     left: { default: space.s4, [media.phone]: space.s2 },
-    top: { default: space.s3, [media.phone]: null },
-    bottom: { default: null, [media.phone]: layout.touch },
+    top: { default: space.s3, [media.phone]: "auto" },
+    bottom: { default: "auto", [media.phone]: layout.touch },
     zIndex: 1,
     display: "flex",
     borderWidth: layout.hairline,
