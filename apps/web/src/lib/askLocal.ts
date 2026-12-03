@@ -2,7 +2,7 @@
 // a building named by its address, "this building" when one is on screen, and two addresses to
 // compare. Each becomes a query on lot entities (`op=profile&e=lot:…&m=@home`, or `op=compare`).
 // One building opens its own page at the section that answers, or the home view for its surroundings.
-import { lotSection } from "./lotSection";
+import { THEN, lotSection } from "./lotSection";
 import { m as msg } from "../paraglide/messages.js";
 import { lineAsked } from "./subwayLine";
 import { yearRangeOf } from "./yearRange";
@@ -141,6 +141,8 @@ export const sunQuestion = (q: string) =>
 export const plannedQuestion = (q: string) =>
   /\b(being built|getting built|will be built|(?:building|tower|anything|something)s? (?:is |are )?going up|new (?:buildings?|towers?|developments?|construction)|towers?|high[- ]rises?)\b/i.test(q) &&
   /\b(next door|next to|nearby|near|beside|around|across|behind|adjacent|block|street|me|us|here|this)\b/i.test(q);
+/** A question about the building in the past opens the page's Then view (lib/lotSection THEN). */
+export const thenHref = (bbl: string, asked?: string) => `/b/${bbl}${asked ? `?${new URLSearchParams({ a: asked })}` : ""}#then`;
 /** A building question about sunlight or a new building going up opens the page's Sunlight section and the sun view. */
 export const sunHref = (bbl: string, asked?: string) => `/b/${bbl}${asked ? `?${new URLSearchParams({ a: asked })}` : ""}#sunlight`;
 
@@ -1198,6 +1200,7 @@ async function lotRoute(q: string, c: LocalCtx): Promise<{ kind: "query"; query:
   // The building on screen goes by the name its page showed, not the tax lot's address (QA-88 note:
   // "350 5th Avenue", not "338 5th Avenue").
   const asked = "addresses" in plan ? namesParam(plan.addresses) : c.buildingName ? namesParam([c.buildingName]) : undefined;
+  if (bbls.length === 1 && "/b/$bbl" in c.routes && THEN.test(q)) return { kind: "href", href: thenHref(bbls[0]!, asked) };
   if (bbls.length === 1 && "/b/$bbl" in c.routes && (sunQuestion(q) || (c.boot.root.datasets.planned && plannedQuestion(q))))
     return { kind: "href", href: sunHref(bbls[0]!, asked) };
   if (bbls.length === 1 && blockWorkQuestion(q)) return { kind: "query", query: blockWorkQuery(bbls[0]!) };
