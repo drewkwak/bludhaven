@@ -220,6 +220,10 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
   // restaurant grades, at the code's row when one is named. "Restaurants with a C in Astoria" is not this.
   // Loaded on a search, not with the page: no first view carries it.
   const { codeIn, gradesAsked } = await import("../../lib/gradesAsked");
+  // "Donate", "how do I donate to Pier", "donar": the donate page. Giving things away stays with
+  // search. Loaded on a search, like the grades words, so no page's first view carries it.
+  const { donateAsked } = await import("../../lib/donateAsked");
+  if (donateAsked(text)) return { rule: "donate", do: "page", track: { kind: "parse", text }, href: "/donate" };
   if (gradesAsked(text)) {
     const code = codeIn(text);
     return { rule: "grades", do: "page", track: { kind: "parse", text }, href: `/restaurant-grades${code ? `#${code}` : ""}` };

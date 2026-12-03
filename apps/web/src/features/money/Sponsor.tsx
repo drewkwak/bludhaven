@@ -8,7 +8,7 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import type { Money, SponsorLine } from "./config";
+import { DONATE_PATH, type Money, type SponsorLine } from "./config";
 import { localHref } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
 
@@ -28,7 +28,7 @@ export function SponsorFoot({ money }: { money: Money }) {
       live = false;
     };
   }, [money.sponsor]);
-  if (!line && !money.chipIn) return null;
+  if (!line && !money.donate) return null;
   return (
     <aside aria-label={m.side_money_support()} {...stylex.props(s.foot)}>
       {line ? (
@@ -38,13 +38,13 @@ export function SponsorFoot({ money }: { money: Money }) {
         </a>
       ) : null}
       <div {...stylex.props(s.row)}>
-        {money.chipIn ? (
-          <a href={localHref(money.chipIn)} target="_blank" rel="noopener" {...stylex.props(s.chip)}>
+        {money.donate ? (
+          <a href={localHref(DONATE_PATH)} {...stylex.props(s.chip)}>
             {m.side_money_chip()}
           </a>
         ) : null}
         <span {...stylex.props(s.why)}>
-          {money.chipIn ? m.side_money_keep_free() : ""}
+          {money.donate ? m.side_money_keep_free() : ""}
           <a href={localHref("/privacy#ads")} {...stylex.props(s.whyA)}>
             {line ? m.side_money_no_tracking() : m.side_money_how_paid()}
           </a>

@@ -29,6 +29,7 @@ import { LIVE_PATH } from "./lib/traffic";
 import { subwayResponse } from "./features/subway/live.server";
 import { SUBWAY_LIVE_PATH } from "./lib/gtfsrt";
 import { sponsorResponse } from "./features/money/money.server";
+import { donateResponse } from "./features/money/donate.server";
 import { toSiteOrigin } from "./lib/siteOrigin";
 import { shortLink } from "./features/analytics/from";
 import { paraglideMiddleware } from "./paraglide/server.js";
@@ -125,6 +126,7 @@ async function route(req: Request, url: URL, nonce: string): Promise<Response> {
     if (url.pathname === "/api/v1/vitals" && req.method === "POST") return vitalsResponse(req);
     if (url.pathname === "/api/v1/events" && req.method === "POST") return eventsResponse(req);
     if (url.pathname === "/api/v1/sponsor" && req.method === "GET") return sponsorResponse();
+    if (url.pathname === "/api/v1/donate" && req.method === "POST") return donateResponse(req, url);
     if (url.pathname === "/ops/questions" || url.pathname === "/ops/questions.md") return opsResponse(req, url.pathname.endsWith(".md"));
     if (url.pathname === "/api/v1/ask/pool/stripe" && req.method === "POST") return handleStripe(req);
     if ((url.pathname === LIVE_PATH || url.pathname.startsWith(`${LIVE_PATH}/`)) && req.method === "GET") return trafficResponse(url.pathname.slice(LIVE_PATH.length));

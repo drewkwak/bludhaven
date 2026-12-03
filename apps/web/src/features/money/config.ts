@@ -11,6 +11,11 @@ export interface Money {
   sponsor?: { kind: "direct"; text: string; url: string } | { kind: "network" };
   /** Where "Chip in" goes (a payment link). */
   chipIn?: string;
+  /**
+   * How the donate page takes a gift: "checkout" when the Worker holds a Stripe key (the page picks
+   * the amount, Stripe's Checkout takes the card), "link" when only the payment link is set.
+   */
+  donate?: "checkout" | "link";
   /** The renters-insurance referral on building pages: the insurer's name and the referral link. */
   insurance?: { name: string; url: string };
 }
@@ -20,6 +25,8 @@ export interface MoneyEnv {
   SPONSOR_URL?: string;
   ETHICALADS_PUBLISHER?: string;
   ASK_SUPPORT_URL?: string;
+  /** A Worker secret. Only whether it is set reaches the page. */
+  STRIPE_SECRET_KEY?: string;
   INSURANCE_NAME?: string;
   INSURANCE_URL?: string;
 }
@@ -48,6 +55,8 @@ export function moneyFrom(e: MoneyEnv): Money {
   else if (publisherOk(e.ETHICALADS_PUBLISHER)) out.sponsor = { kind: "network" };
   const chip = httpsLink(e.ASK_SUPPORT_URL);
   if (chip) out.chipIn = chip;
+  if ((e.STRIPE_SECRET_KEY ?? "").trim()) out.donate = "checkout";
+  else if (chip) out.donate = "link";
   const name = plainText(e.INSURANCE_NAME, 40);
   const ins = httpsLink(e.INSURANCE_URL);
   if (name && ins) out.insurance = { name, url: ins };
@@ -93,5 +102,8 @@ export function insuranceReason(items: { key: string; title: string }[]): string
   return m.side_money_ins();
 }
 
-/** What the Donate link is, for its tooltip and screen readers: a donation, paid on another site. */
+/** What the Donate link is, for its tooltip and screen readers. */
 export const donateTitle = () => m.money_donate_title({ brand: BRAND_NAME });
+
+/** The site's own donate page, which every Donate and Chip in link opens. */
+export const DONATE_PATH = "/donate";

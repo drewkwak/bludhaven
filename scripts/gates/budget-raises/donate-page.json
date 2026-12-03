@@ -1,0 +1,4 @@
+{
+  "reason": "The /donate route in the shared route tree (its search validation and head; the page itself is its own lazy chunk) and the donate words in search (lazy, like the grades words). CI measured /b at 195.8 against 195.6.",
+  "routes": { "/b/$bbl": { "js": 1, "total": 1 } }
+}
