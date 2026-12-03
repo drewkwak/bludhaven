@@ -1273,6 +1273,27 @@
   "bld_better_stab": "rent-stabilized",
   "bld_better_vs_hazards": "This building has more open hazardous violations than {pct}% of the {peers} similar buildings within a 10-minute walk.",
   "bld_better_vs_rate": "This building has more violations per home than {pct}% of the {peers} similar buildings within a 10-minute walk.",
+  "bld_bl_below": "{what} · below the typical rate",
+  "bld_bl_count": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} violation in 3 years",
+        "countPlural=*": "{n} violations in 3 years"
+      }
+    }
+  ],
+  "bld_bl_none": "No violations in 3 years",
+  "bld_bl_per100": "{what} · {rate} per 100 homes",
+  "bld_bl_times": "{what} · {x}× the typical rate",
+  "bld_bl_typical": "{what} · about the typical rate",
   "bld_block": "On this block",
   "bld_block_aside": "block {n}",
   "bld_cap_less": "Less",
@@ -8957,6 +8978,10 @@
   "side_owner_seo_missing_desc": "There is no owner network with this id in the current build.",
   "side_owner_seo_title": "{name}: {n} lots",
   "side_owner_show_lots": "Show its lots on the map",
+  "side_owner_sort_az": "A to Z",
+  "side_owner_sort_homes": "Most homes",
+  "side_owner_sort_label": "Sort its buildings",
+  "side_owner_sort_worst": "Worst first",
   "side_owner_sources": "{list}.",
   "side_owner_src_acris_to": "ACRIS deeds through {date}",
   "side_owner_src_hpd": "HPD multiple dwelling registrations",

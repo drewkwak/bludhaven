@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { landlordSub, networkRecordText, portfolioVerdict } from "../src/features/dossier/networkRecord";
+import { buildingLine, landlordSub, networkRecordText, portfolioVerdict } from "../src/features/dossier/networkRecord";
 import type { NetworkRecord } from "../src/features/dossier/types";
 
 const m = (y: number, mo: number) => (y - 2000) * 12 + mo - 1;
@@ -83,5 +83,17 @@ describe("portfolioVerdict", () => {
       body: "HPD issued no housing-code violations from Dec 2023 to Nov 2026.",
       bad: false,
     });
+  });
+});
+
+describe("buildingLine", () => {
+  test("a building's violations against the typical landlord's rate", () => {
+    expect(buildingLine(48, 63, 20)).toEqual({ text: "48 violations in 3 years · 3.8× the typical rate", tone: "bad", rate: (48 / 63) * 100 });
+    expect(buildingLine(10, 50, 20).text).toBe("10 violations in 3 years · about the typical rate");
+    expect(buildingLine(2, 100, 20)).toMatchObject({ text: "2 violations in 3 years · below the typical rate", tone: "good" });
+  });
+  test("none is good news, and a small lot gets no rate", () => {
+    expect(buildingLine(0, 40, 20)).toEqual({ text: "No violations in 3 years", tone: "good", rate: 0 });
+    expect(buildingLine(1, 2, 20)).toEqual({ text: "1 violation in 3 years", tone: null, rate: null });
   });
 });

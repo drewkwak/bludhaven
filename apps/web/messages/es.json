@@ -1273,6 +1273,27 @@
   "bld_better_stab": "de renta estabilizada",
   "bld_better_vs_hazards": "Este edificio tiene más infracciones peligrosas abiertas que el {pct}% de los {peers} edificios similares a menos de 10 minutos a pie.",
   "bld_better_vs_rate": "Este edificio tiene más infracciones por vivienda que el {pct}% de los {peers} edificios similares a menos de 10 minutos a pie.",
+  "bld_bl_below": "{what} · por debajo de la tasa típica",
+  "bld_bl_count": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} infracción en 3 años",
+        "countPlural=*": "{n} infracciones en 3 años"
+      }
+    }
+  ],
+  "bld_bl_none": "Ninguna infracción en 3 años",
+  "bld_bl_per100": "{what} · {rate} por cada 100 viviendas",
+  "bld_bl_times": "{what} · {x} veces la tasa típica",
+  "bld_bl_typical": "{what} · cerca de la tasa típica",
   "bld_block": "En esta manzana",
   "bld_block_aside": "manzana {n}",
   "bld_cap_less": "Menos",
@@ -8862,6 +8883,10 @@
   "side_owner_seo_missing_desc": "No hay ninguna red de dueños con este id en la versión actual.",
   "side_owner_seo_title": "{name}: {n} lotes",
   "side_owner_show_lots": "Ver sus lotes en el mapa",
+  "side_owner_sort_az": "De la A a la Z",
+  "side_owner_sort_homes": "Más viviendas",
+  "side_owner_sort_label": "Ordenar sus edificios",
+  "side_owner_sort_worst": "Peor primero",
   "side_owner_sources": "{list}.",
   "side_owner_src_acris_to": "escrituras de ACRIS hasta el {date}",
   "side_owner_src_hpd": "Registros de edificios multifamiliares de HPD",
