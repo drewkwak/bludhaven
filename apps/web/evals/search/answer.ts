@@ -141,7 +141,7 @@ export async function answerOf(text: string, env: Env, here?: Here): Promise<Got
       const r = await localRoute(d.text, {
         ...onPage,
         boot: env.boot,
-        routes: (here ? { "/compare": 1, "/b/$bbl": 1 } : { "/compare": 1 }) as never,
+        routes: { "/compare": 1, "/b/$bbl": 1 } as never,
         onStep: () => {},
       } as never).catch((e) => {
         return { kind: "error" as const, e: String(e) };

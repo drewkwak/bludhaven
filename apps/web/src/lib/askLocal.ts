@@ -351,6 +351,13 @@ async function hateLocal(q: string, boot: Boot): Promise<Query | undefined> {
   const at: EntityRef[] = pl?.kind === "borough" ? [{ kind: "borough", id: pl.id }] : pl?.kind === "nta" || pl?.kind === "tract" ? pl.id.split("+").slice(0, 4).map((id) => ({ kind: pl.kind as "nta" | "tract", id })) : [];
   return hateQuery(q, at);
 }
+/** The building a question names inside it (lib/buildingByName), read with the places' own names. */
+async function namedInside(q: string, boot: Boot): Promise<{ bbl: string; name: string } | undefined> {
+  const geo = await loadManifest(boot.root, boot.datasets, "geo");
+  if (!geo?.files?.places) return undefined;
+  const [places, { buildingInText }] = await Promise.all([loadPlaces(geo), import("./buildingByName")]);
+  return buildingInText(q, boot, places);
+}
 /** "Which precincts have the most complaints?": precincts ranked per resident (the precincts set). */
 export function precinctQuery(q: string): Query | undefined {
   if (!/\bprecincts?\b/i.test(q) || !/\b(most|which|worst|highest|top|fewest|least|lowest|safest|rank)/i.test(q) || /\b(this|my|our)\b/i.test(q)) return undefined;
@@ -1004,6 +1011,12 @@ async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focu
   // Two addresses are two homes to compare, before any reading of the words around them as a map
   // ("compare 350 5th Ave with 1 Stuyvesant Oval" names no measure, and isn't a rent map).
   if (addressesIn(q).length >= 2) return lotRoute(q, c);
+  // A building named inside the question ("what did the Empire State Building look like in 1924"):
+  // that building, answered as the question with its address would be.
+  if (!c.about && !addressesIn(q).length && c.boot.root.datasets.buildings && c.boot.root.datasets.placenames) {
+    const inside = await namedInside(q, c.boot).catch(() => undefined);
+    if (inside) return lotRoute(q, { ...c, building: inside.bbl, buildingName: inside.name, about: true });
+  }
   const prof = profileQuestion(q, c.search);
   if (prof) return { kind: "query", query: prof };
   let ctx = contextNeed(q, c);

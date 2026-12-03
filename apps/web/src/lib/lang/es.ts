@@ -189,6 +189,8 @@ const rules: Rule[] = [
   r("(?:duenos?|duenas?|propietarios?|caseros?|arrendadores?|landlord)", "landlord"),
   r("inquilinos?", "tenants"),
   r("edificios", "buildings"),
+  // A building's own name puts the kind first in Spanish ("el Edificio Chrysler"): English order, so the name reads as one.
+  r("edificio (?!(?:de|del|en|con|que|sin|para|por|este|ese|mi|su|donde)\\b)([a-z]{4,})\\b", "$1 building"),
   r("edificio", "building"),
   r("(?:apartamentos?|departamentos?|aptos?|viviendas?)", "apartments"),
   r("(?:rentas?|alquileres|alquiler|arriendos?)", "rent"),

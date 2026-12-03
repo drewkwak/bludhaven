@@ -279,6 +279,16 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
     if (named)
       return { rule: "building-name", do: "page", track: { kind: "parse", text }, href: `/b/${named.bbl}#home-report` };
   }
+  // A building named inside a question ("what did the Empire State Building look like in 1924",
+  // "Barclays Center violations"): a question about that building, answered the way the same question
+  // with its address is (lib/askLocal), never a map of the words around the name.
+  if (!looksLikeAddress(text) && places && boot.root.datasets.placenames && boot.root.datasets.buildings) {
+    const inside = await import("../../lib/buildingByName").then(
+      (m) => m.buildingInText(text, boot, places),
+      () => undefined,
+    );
+    if (inside) return { rule: "building-question", do: "ask", text: text.trim() };
+  }
   // A subway station typed by its name ("Flushing Main St", "Atlantic Av", "103 St 6 train"): the
   // station on the Subway map with its next trains. One name at several stations asks which. A
   // neighborhood of the same name ("Forest Hills") stays the neighborhood; a measure stays a question.
