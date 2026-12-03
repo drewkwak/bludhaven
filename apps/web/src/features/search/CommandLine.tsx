@@ -231,6 +231,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
 
   // Enter shows it was taken on the same frame: the working line and the cover start before the
   // search reads a word, and stop once it has decided (or, for Ask, once Ask has answered).
+  const parkOnly = !!boot.root.datasets.asp && search.layers.includes("asp") && !search.layers.includes("rent") && !search.steps.length && !search.query;
   const submit = (typed: string, forceAsk = false, forceSearch = false) => {
     if (!typed.trim()) return Promise.resolve();
     pending?.start(typed.trim());
@@ -435,6 +436,8 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
         {note && !hits.length && away.current?.isConnected && !away.current.closest(`[${NOTE_INLINE}]`) ? createPortal(
           <p role="status" {...stylex.props(s.list, s.listNote)} style={listAt(away.current, true)}><NoteText note={note} /></p>, document.body) : null}
         {note ? <div {...stylex.props(s.parse)} aria-live="polite"><span {...stylex.props(s.note)}><NoteText note={note} /></span></div>
+          // The street cleaning map alone: its own buttons set it, and the query chips would be about another map.
+          : parkOnly ? null
           : simple ? (stackOn ? <div role="group" aria-label={m.search_on_map()} {...stylex.props(s.stack)}><StackChips refs={stackOn} nav={nav} /></div> : null) : <LensBar search={search} r={r} nav={nav} places={places} live={Object.keys(boot.root.datasets)} ev={ev} inputRef={input} here={here} drawn={drawn} />}
       </div>
       <div {...stylex.props(s.phoneBtns)}>
