@@ -614,7 +614,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   const askFlags = useAskFlags();
   // An address lands on its building: the building page when building records are published and the
   // address has a tax lot; otherwise an address card over the tract it sits in, never a bare tract.
-  const landAddress = (p: { id: string; name: string; center: [number, number]; bin?: string; bbl?: string }, q?: string) => {
+  const landAddress = (p: { id: string; name: string; center: [number, number]; bin?: string; bbl?: string }, q?: string, at = "home-report") => {
     const toTract = () => {
       // One step in history: the question, the address and its tract, as a fresh view.
       const asked = q ?? p.name;
@@ -637,7 +637,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     // "Searching…" stays up while the lot is looked up and its page opens in place.
     sent.hold();
     // The address as picked goes along: the page names the building by it when the lot is listed under another.
-    const open = (bbl: string | undefined) => (bbl ? openPage(`/b/${bbl}?a=${encodeURIComponent(p.name)}#home-report`, handing.current) : toTract());
+    const open = (bbl: string | undefined) => (bbl ? openPage(`/b/${bbl}?a=${encodeURIComponent(p.name)}#${at}`, handing.current) : toTract());
     if (p.bbl) return open(p.bbl);
     // Returned, so a handed-over search keeps "Searching…" up until the building page is on its way.
     if (p.bin) return bblForBin(boot, p.bin).then(open, toTract);
@@ -1187,8 +1187,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       <a href="#dossier" {...stylex.props(s.skip)}>{m.app_skip()}</a>
       <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} simple={simple} pending={sent} onAsk={(q, deep, box, about) => { sent.toAsk(); runAsk(q, deep, undefined, "typed", box, about); }} asking={ask?.status === "asking"} ev={evFrame}
         {...(here ? { here } : {})} {...(handed ? { run: handed, onRan: ranHanded } : {})} {...(paint?.kind === "areas" ? { drawn: paint.title } : {})}
-        onPlace={(p: Place, question?: Partial<ViewSearch>) => {
-          if (p.kind === "address") return landAddress(p, question?.q);
+        onPlace={(p: Place, question?: Partial<ViewSearch>, at?: string) => {
+          if (p.kind === "address") return landAddress(p, question?.q, at);
           if (p.kind === "tract") return select(p.id, "search", false, question ?? {});
           setFocus(`${p.kind}:${p.id}`, "search", question ?? {});
         }}

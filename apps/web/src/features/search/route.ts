@@ -54,6 +54,8 @@ export interface AddressHit {
   place?: NonNullable<Parsed["place"]>;
   /** A suggestion from the city's geocoder while typing, not a "which one" pick. */
   city?: true;
+  /** The section of the building's page the words asked for ("violations at …": its records), not its top. */
+  at?: string;
   /** A page to open instead (a subway station on the Subway map). */
   href?: string;
 }
@@ -348,7 +350,9 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
   }
   // A place typed part way or in a spelling the parser doesn't know ("bedford-stuy"), sent before its
   // row was chosen: that place, the row the list puts first.
-  if (places && !looksLikeAddress(text) && !parseQuestion(text, places).place) {
+  // A question with an address in it ("violations at 350 5th Ave") is about that address, read by the
+  // address rules below: never swapped for a typeahead row, which drops the words asked.
+  if (places && !looksLikeAddress(text) && !addressesIn(text).length && !parseQuestion(text, places).place) {
     const row = placesTyped(text, places)[0];
     if (row) text = row.go;
   }

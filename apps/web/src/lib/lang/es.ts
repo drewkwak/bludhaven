@@ -208,6 +208,11 @@ const rules: Rule[] = [
   r("idiomas?", "languages"),
   r("(?:arboles?)", "trees"),
   r("(?:inundaciones?|inundacion|inundable)", "flooding"),
+  // The verb as asked of a place ("¿se inunda 350 5th Ave?").
+  r("(?:se )?(?:inunda|inundan|inundara|inundaria|inundarse|inundar)", "flood"),
+  r("(?:zona|distrito) escolar", "school zone"),
+  // A sale asked of a building ("¿cuánto se vendió?", "¿cuándo se vendió?").
+  r("(?:se )?(?:vendio|vendieron|vende|venden|vendido|vendida)", "sold"),
   r("(?:escuelas?|colegios?)", "schools"),
   r("parques?", "parks"),
   r("(?:obras?|construccion(?:es)?)", "construction"),
@@ -238,6 +243,8 @@ const rules: Rule[] = [
   // "mayor" alone is also English ("the mayor"): read only in a Spanish frame.
   r("(?:el|la|los|las) mayor", "the most"),
   r("mayor (?:numero|cantidad) de", "most"),
+  // "El metro más cercano": the nearest, before "más" alone reads as "most".
+  r("(?:mas|lo mas) (?:cercano|cercana|cercanos|cercanas|proximo|proxima)", "nearest"),
   r("mas", "most"),
   r("(?:menos|menor)", "least"),
   r("(?:tendencia|tendencias)", "trend"),
@@ -251,6 +258,7 @@ const rules: Rule[] = [
   r("(?:cuantos|cuantas) (\\S+(?: \\S+)?) hay", "how many $1"),
   r("(?:cuantos|cuantas)", "how many"),
   r("cuanto", "how much"),
+  r("cuando", "when"),
   r("(?:donde|adonde)", "where"),
   r("(?:cual|cuales)", "which"),
   r("(?:muestrame|muestra|mostrar|ensename|ver|buscar|busca)", "show me"),

@@ -73,7 +73,9 @@ export function ofHref(href: string): Omit<Got, "rule"> {
   if (/\basp\b/.test(layers) || /subway|trafficcams/.test(layers)) return { kind: "page", subject: layers };
   const focus = u.searchParams.get("focus") ?? undefined;
   if (layers) return { kind: "area", subject: layers.split(",")[0], place: focus };
-  return { kind: "page", subject: href.split("?")[0] };
+  // The home view names the part it leads with (`at=flood`), which says what the page answers.
+  const at = u.searchParams.get("at");
+  return { kind: "page", subject: `${href.split("?")[0]}${at ? `#${at}` : ""}` };
 }
 
 const placeRef = (p: { kind: string; id: string }) => `${p.kind}:${p.id}`;
@@ -86,7 +88,7 @@ export async function answerOf(text: string, env: Env, here?: Here): Promise<Got
     case "page":
       return { rule, ...ofHref(d.href) };
     case "hit":
-      return { rule, kind: d.hit.href ? "page" : "building" };
+      return { rule, kind: d.hit.href ? "page" : "building", ...(d.hit.at ? { subject: d.hit.at } : {}) };
     case "biz":
       return { rule, kind: "building", subject: `biz:${d.id}` };
     case "choose":
