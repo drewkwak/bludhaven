@@ -1083,7 +1083,10 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   useEffect(() => {
     let live = true;
     if (!search.q) { setAbout(undefined); return; }
-    void import("../../lib/followup").then(({ placeOf }) => { if (live) setAbout(placeOf(search.q!, places) ?? aboutAt); });
+    // A comparison names every place it compares ("About Williamsburg and Bushwick."): a follow-up asks of all of them.
+    void import("../../lib/followup").then(({ comparedOf, placeOf }) => {
+      if (live) setAbout(comparedOf(search.q!, places) ?? placeOf(search.q!, places) ?? aboutAt);
+    });
     return () => { live = false; };
   }, [search.q, places, aboutAt]);
   // A follow-up that answers in words (a measure the listed places don't have, words it couldn't

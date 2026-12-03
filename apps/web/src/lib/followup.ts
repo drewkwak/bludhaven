@@ -372,7 +372,7 @@ export function followUp(text: string, ctx: Context, places: Places | undefined)
 }
 
 /** The places a comparison named, as one phrase ("Williamsburg vs Bushwick"), when the question was one. */
-function comparedOf(q: string, places: Places | undefined): string | undefined {
+export function comparedOf(q: string, places: Places | undefined): string | undefined {
   const whole = parseQuestion(q, places).compareWhole;
   return whole && whole.length > 1 ? whole.map((w) => w.name).join(" vs ") : undefined;
 }
