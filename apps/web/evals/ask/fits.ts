@@ -10,7 +10,7 @@
 import type { AskAnswer } from "@bludhaven/schema";
 import { readerWords } from "../../src/lib/lang";
 import { routeSearch } from "../../src/features/search/route";
-import { describeDecision, describeHref, describeQuery, offered, queryOverTime } from "../../src/lib/askFits";
+import { describeDecision, describeHref, describeQuery, offered, overTimeOf, queryOverTime } from "../../src/lib/askFits";
 import { answerFits, timeAsked } from "../../src/lib/askFit";
 import { mintPass, PASS_COOKIE } from "../../src/ask/pass";
 import { freshSearch, loadEnv, stubFetch, type Addresses, type Env } from "../search/harness";
@@ -117,12 +117,15 @@ export async function builtInsOf(text: string, env: Env): Promise<string[]> {
   const box =
     map && (map.do === "place" || map.do === "nav") ? [{ ...describeDecision(map, text), reading: true }] : [];
   const { localRoute } = await import("../../src/lib/askLocal");
-  const r = await localRoute(d.text, {
+  let r = await localRoute(d.text, {
     search,
     boot: env.boot,
     routes: { "/compare": 1 } as never,
     onStep: () => {},
   } as never).catch(() => undefined);
+  // As the box does: "which year …" offers the ranking's counts year by year.
+  const yearly = r?.kind === "query" && timeAsked(text) ? overTimeOf(r.query) : undefined;
+  if (yearly) r = { kind: "query", query: yearly };
   const need = r?.kind === "query" && r.query.measures.some((m) => "dataset" in m && m.dataset === "ask");
   // The dataset the reader finds in the words, as the answer panel reads it for the word check.
   const { parseQuestion } = await import("../../src/lib/parse");

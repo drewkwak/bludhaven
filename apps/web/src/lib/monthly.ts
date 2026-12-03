@@ -16,12 +16,14 @@ export const BORO_OF_FIPS: Record<string, Boro> = { "36005": "BX", "36047": "BK"
 const slug = (s: string) => s.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 /** The measure key for a dataset and an optional category ("felony" meets "complaints.felony"), else the primary. */
-export function measureKey(f: MonthlyFile, cat?: string): string | undefined {
+export function measureKey(f: MonthlyFile, cat?: string, strict = false): string | undefined {
   const keys = Object.keys(f.measures);
   if (cat) {
     const c = slug(cat);
     const hit = keys.find((k) => k.includes(".") && slug(k.slice(k.indexOf(".") + 1)) === c) ?? keys.find((k) => slug(f.measures[k]!.label) === c);
     if (hit) return hit;
+    // Strict: a category the file doesn't hold is never answered with the whole set's count.
+    if (strict) return undefined;
   }
   return f.measures[f.primary] ? f.primary : keys[0];
 }
@@ -50,6 +52,27 @@ export function yearToDate(months: readonly string[], series: readonly number[],
   if (now == null || last == null) return undefined;
   const mm = Array.from({ length: m }, (_, i) => { const k = String(i + 1).padStart(2, "0"); return { m: i + 1, now: at.get(`${y}-${k}`) ?? 0, last: at.get(`${y - 1}-${k}`) ?? 0 }; });
   return { through: m, year: y, years, months: mm, now, last, pct: last ? (now / last - 1) * 100 : 0, clear: clear(now, last) };
+}
+
+/**
+ * Every full calendar year on file (all twelve months published, December no later than the last
+ * full month), oldest first. The year in progress is left out, so a part year never "wins".
+ */
+export function fullYears(months: readonly string[], series: readonly number[], lastFull: string): { year: number; n: number }[] {
+  const at = new Map(months.map((k, i) => [k, series[i] ?? 0]));
+  const out: { year: number; n: number }[] = [];
+  if (!months.length) return out;
+  for (let yr = Number(months[0]!.slice(0, 4)); `${yr}-12` <= lastFull; yr++) {
+    let n = 0;
+    let all = true;
+    for (let k = 1; k <= 12 && all; k++) {
+      const v = at.get(`${yr}-${String(k).padStart(2, "0")}`);
+      if (v == null) all = false;
+      else n += v;
+    }
+    if (all) out.push({ year: yr, n });
+  }
+  return out;
 }
 
 export interface MonthShift { key: string; month: string; n: number; typical: number; ratio: number; z: number; recent: number[] }

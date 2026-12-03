@@ -5,7 +5,7 @@
 import { describe, expect, test } from "bun:test";
 import type { Query } from "@bludhaven/schema";
 import { answerFits, questionShaped, timeAsked } from "../src/lib/askFit";
-import { describeHref, describeQuery, offered, viewWords } from "../src/lib/askFits";
+import { describeHref, describeQuery, offered, overTimeOf, viewWords } from "../src/lib/askFits";
 import { gradeFit } from "../evals/ask/fits";
 import { FIT_P, pickFit, type RunAI } from "../src/ask/decide";
 
@@ -181,5 +181,16 @@ describe("gradeFit", () => {
     expect(gradeFit(c, ["Ranks by heat hot water"], { fit: 0, search: {} })).toBeUndefined();
     expect(gradeFit(c, [], { search: { layers: "311x,boro", cat: "heat-hot-water" } })).toBeUndefined();
     expect(gradeFit(c, [], { search: {} })).toMatch(/no built-in/);
+  });
+});
+
+describe("overTimeOf", () => {
+  test("a ranking of places becomes the same counts year by year, citywide or in its borough", () => {
+    const rank: Query = { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "noise311" }] };
+    expect(overTimeOf(rank)).toMatchObject({ op: "trend", entities: [{ kind: "city" }], time: { kind: "series" }, measures: [{ dataset: "noise311" }] });
+    expect(overTimeOf({ ...rank, entities: [{ kind: "borough", id: "3" }] })?.entities).toEqual([{ kind: "borough", id: "3" }]);
+    expect(overTimeOf({ ...rank, measures: [{ dataset: "buildings", cat: "open" }] })).toBeUndefined();
+    expect(overTimeOf({ ...rank, op: "trend" })).toBeUndefined();
+    expect(describeQuery(overTimeOf(rank)!)).toMatch(/year by year/);
   });
 });

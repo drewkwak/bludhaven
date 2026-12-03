@@ -4372,6 +4372,16 @@
   "pl2_pe_share": "Share",
   "pl2_pe_small": "Few people live here, so these shares carry wide margins.",
   "pl2_pe_title": "People here",
+  "pl2_peak_headline": "{where}: the most {what} came in {year}, {n} in all",
+  "pl2_peak_kick": "Trend · {what} · {where} · by year",
+  "pl2_peak_label": "{where}: which year had the most",
+  "pl2_peak_lede": "Full calendar years, January to December. The year in progress isn't counted.",
+  "pl2_peak_most": "most",
+  "pl2_peak_none": "Yearly counts for this dataset aren't published yet.",
+  "pl2_peak_note": "Late reports can still add to the latest year.",
+  "pl2_peak_rail": "{n} in {year}",
+  "pl2_peak_reading": "Reading the yearly counts…",
+  "pl2_peak_vs": "{pc} against {year}",
   "pl2_pf_approx": "* Summed from the tracts whose center is in this ZIP.",
   "pl2_pf_found": [
     {
