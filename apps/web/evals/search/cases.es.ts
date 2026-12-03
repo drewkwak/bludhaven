@@ -49,6 +49,12 @@ export const CASES_ES: Case[] = [
 
   // A measure in a place.
   measure("ratas en Bushwick", "area|verdict|compare", "rodent|311", "bushwick"),
+  // Times of day, seasons and dates (QA-377).
+  measure("ruido en Astoria por la mañana", "area|verdict|compare|trend", "noise", "astoria", "QA-377"),
+  measure("ruido en Astoria de día", "area|verdict|compare|trend", "noise", "astoria", "QA-377"),
+  measure("quejas de ruido en Astoria por las noches", "area|verdict|compare|trend", "noise", "astoria"),
+  measure("ratas en Bushwick desde 2019", "area|verdict|compare|trend|place", "rodent|311", "bushwick"),
+  measure("quejas de calefacción en el Bronx en invierno", "area|verdict|compare|trend|place", "heat|hpd|311", "bronx"),
   measure("quejas de ruido en Williamsburg", "area|verdict|compare", "noise|311", "williamsburg"),
   measure("ruido en el East Village", "area|verdict|compare", "noise|311", "east village"),
   measure("crimen en Harlem", "area|verdict|compare|dots", "nypd|crime", "harlem"),

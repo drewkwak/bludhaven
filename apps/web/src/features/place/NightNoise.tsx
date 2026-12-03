@@ -109,7 +109,8 @@ export function NightNoise({ at, hour = "night", boot, places, nav, ask }: { at:
             </>
           ) : null}
           <ol {...stylex.props(s.rows)}>
-            {/* The hour asked first, with its trend; the other half of the day under it. */}
+            {/* The hour asked first, with its trend; the other half of the day under it. Each row's
+                share is its own; the city's share for the hour asked is in the lede. */}
             {(day ? (["day", "night"] as const) : (["night", "day"] as const)).map((h, i) => {
               const lead = i === 0;
               const n = h === "day" ? d.day : d.night;
@@ -123,7 +124,7 @@ export function NightNoise({ at, hour = "night", boot, places, nav, ask }: { at:
                     {lead ? <Spark values={d.series} typical={d.citySeries.map((v) => v * k)} /> : <span />}
                     <span {...stylex.props(s.cell)}>
                       <span {...stylex.props(s.val, lead && s.strong)}>{count(n)}</span>
-                      <span {...stylex.props(s.sub, st.end)}>{lead ? (share != null ? msg.pl2_nn_of_timed({ share: pc(share) }) : "") : cityShare != null ? msg.pl2_nn_city({ share: pc(cityShare) }) : ""}</span>
+                      <span {...stylex.props(s.sub, st.end)}>{share != null ? msg.pl2_nn_of_timed({ share: pc(lead ? share : 1 - share) }) : ""}</span>
                     </span>
                   </button>
                 </li>
