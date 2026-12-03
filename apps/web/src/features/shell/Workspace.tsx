@@ -839,13 +839,15 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         const plain = !!r && !(await import("../../lib/askFit")).questionShaped(q);
         if (ctl.signal.aborted) return;
         if (askFlags.pick && !need && !plain) {
-          const [{ describeQuery, describeHref, offered, overTimeOf, queryOverTime }, { answerFits, timeAsked }, { parseQuestion }] = await Promise.all([import("../../lib/askFits"), import("../../lib/askFit"), import("../../lib/parse")]);
+          const [{ describeQuery, describeHref, offered, overTimeOf, queryOverTime }, { answerFits, timeAsked }, { parseQuestion }, { addressesIn }] = await Promise.all([import("../../lib/askFits"), import("../../lib/askFit"), import("../../lib/parse"), import("../../lib/addresses")]);
           if (ctl.signal.aborted) return;
           // "Which year …" found a ranking of places: offered as the same counts year by year instead.
           const yearly = r?.kind === "query" && timeAsked(q) ? overTimeOf(r.query) : undefined;
           const loc = yearly ? { kind: "query" as const, query: yearly } : r;
           const read = places ? parseQuestion(q, places).patch.layers?.find((l) => l !== "boro" && l !== "rent") : undefined;
-          const name = (e: { kind: string; id: string }) => (e.kind === "nta" ? places?.nta[e.id]?.[0] : undefined);
+          // A building is named by the address asked, else as its page names it, so Ask sees the answer is about it.
+          const lotName = addressesIn(q)[0] ?? (building?.bbl ? building.label : lot ? here?.label : undefined);
+          const name = (e: { kind: string; id: string }) => (e.kind === "nta" ? places?.nta[e.id]?.[0] : e.kind === "lot" ? lotName : undefined);
           const list: BuiltIn[] = offered(q, [
             ...(loc && !(loc.kind === "href" && box?.words === describeHref(loc.href))
               ? [{ words: loc.kind === "query" ? describeQuery(loc.query, name) : describeHref(loc.href), ok: loc.kind === "query" ? answerFits(q, loc.query, read) : !timeAsked(q), overTime: loc.kind === "query" && queryOverTime(loc.query), show: () => void showLocal(loc, askCtl.current?.signal) }]

@@ -3,7 +3,7 @@
 // word check used when Ask can't run, the plain-words descriptions Ask chooses among, and the pick
 // itself with a scripted decision model.
 import { describe, expect, test } from "bun:test";
-import type { Query } from "@bludhaven/schema";
+import type { EntityRef, Query } from "@bludhaven/schema";
 import { answerFits, questionShaped, timeAsked } from "../src/lib/askFit";
 import { describeHref, describeQuery, offered, overTimeOf, viewWords } from "../src/lib/askFits";
 import { subwayHref, sunHref, thenHref } from "../src/lib/askLocal";
@@ -104,6 +104,20 @@ describe("descriptions", () => {
     expect(describeHref("/b/1008350041")).toMatch(/report/);
     expect(describeHref("/compare?e=x&n=350+5th+Ave&at=flood")).toMatch(/flood.*at 350 5th Ave$/);
     expect(describeHref("/compare?e=x&n=350+5th+Ave%7C1+Stuyvesant+Oval")).toMatch(/at 350 5th Ave and 1 Stuyvesant Oval$/);
+  });
+
+  test("one building's own answers say what they show and name the address asked", () => {
+    const lotQ = (cat: string): Query => ({ op: "records", entities: [{ kind: "lot", id: "1008350041" }], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "buildings", cat }] });
+    const at = (e: EntityRef) => (e.kind === "lot" ? "350 5th Ave" : undefined);
+    expect(describeQuery(lotQ("rats"), at)).toMatch(/^Rat inspections on one building's block.* at 350 5th Ave$/);
+    expect(describeQuery(lotQ("lane-hpdviol"), at)).toMatch(/HPD violations, year by year/);
+    expect(describeQuery(lotQ("owner"), at)).toMatch(/^Who owns one building at 350 5th Ave$/);
+    for (const cat of ["rats", "work", "heat", "verdict", "owner", "sale", "open", "lane-litig"]) expect(describeQuery(lotQ(cat))).not.toMatch(/records in a building/);
+  });
+
+  test("a place against the city says it answers whether it is more or less than typical", () => {
+    const q: Query = { op: "compare", entities: [{ kind: "nta", id: "MN0501" }, { kind: "city", id: "nyc" }], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures: [{ dataset: "311x", cat: "noise" }] };
+    expect(describeQuery(q, () => "Midtown South")).toMatch(/^How Midtown South compares with the city on .*noise.*more or less than typical per resident$/);
   });
 
   test("every section a building question opens is described", () => {

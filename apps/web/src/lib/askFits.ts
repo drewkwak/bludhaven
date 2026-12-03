@@ -3,6 +3,7 @@
 // answers what was asked, so a word shared with another subject ("heat") never decides the answer.
 import { DATASET_INDEX, LAYER_INFO } from "@bludhaven/catalog";
 import type { EntityRef, Query } from "@bludhaven/schema";
+import { BUILDING_LANES } from "@bludhaven/schema/building";
 import type { Decision } from "../features/search/route";
 import { answersWhen, timeAsked } from "./askFit";
 
@@ -81,6 +82,25 @@ const KIND: Record<string, string> = {
 /** Whether a built-in answer of the panel kind shows counts over time. */
 export const queryOverTime = (x: Query) => answersWhen(x);
 
+/** What one building's own answers show (features/place/QueryPanel), by their set and category. */
+function lotRecordWords(dataset: string, cat: string | undefined): string | undefined {
+  if (dataset === "transit" && cat === "near") return "The nearest subway to one building: entrance, stations on foot and lines";
+  if (dataset !== "buildings" || !cat) return undefined;
+  if (cat.startsWith("lane-")) {
+    const lane = BUILDING_LANES.find((l) => l.key === cat.slice(5));
+    return `One building's ${lane ? lane.label : cat.slice(5)}, year by year, against its block`;
+  }
+  return {
+    rats: "Rat inspections on one building's block: the building's own and its neighbors', where rats were found",
+    work: "Construction filings and permits on one building's block",
+    heat: "Heat and hot water complaints at one building, by heat season",
+    verdict: "A verdict on one building: whether it is a good building to live in, and its red flags",
+    owner: "Who owns one building",
+    sale: "When one building last sold, and for how much",
+    open: "One building's open housing violations",
+  }[cat];
+}
+
 export function describeQuery(x: Query, name: (e: EntityRef) => string | undefined = () => undefined): string {
   const ms = x.measures.map((m) => ("preset" in m ? "every dataset" : measureWords(m.dataset, m.cat)));
   const what = ms.join(" and ");
@@ -99,15 +119,23 @@ export function describeQuery(x: Query, name: (e: EntityRef) => string | undefin
     case "compare":
       if (x.measures.some((m) => "preset" in m))
         return `${places.join(" against ") || "Places"} side by side on everything we hold: rent, safety, upkeep, rats, noise`;
-      return `${places.join(" against ") || "Places"} side by side on ${what}${x.entities.some((e) => e.kind === "city") ? ", against the city" : ""}`;
+      return x.entities.some((e) => e.kind === "city")
+        ? `How ${places.join(" and ") || "a place"} compares with the city on ${what}: more or less than typical${x.norm.kind === "per" && x.norm.denominator !== "none" ? ` per ${x.norm.denominator.replace(/s$/, "")}` : ""}`
+        : `${places.join(" against ") || "Places"} side by side on ${what}`;
     case "trend":
       return x.time.kind === "span" && x.time.to === (x.time.from ?? 0) + 1
         ? `${what} this year to date against last year${where}`
         : `${what} year by year${where}`;
     case "profile":
       return `Everything known about ${places[0] ?? "a place"}: a profile across datasets`;
-    case "records":
+    case "records": {
+      // One building's own answer says what it answers, at the address asked, as its panel does.
+      const m = x.measures[0];
+      const lot = x.entities.length === 1 && x.entities[0]!.kind === "lot" ? x.entities[0]! : undefined;
+      const said = lot && m && "dataset" in m ? lotRecordWords(m.dataset, m.cat) : undefined;
+      if (said) return `${said}${name(lot!) ? ` at ${name(lot!)}` : ""}`;
       return `A list of ${what} records${where}`;
+    }
     case "relate":
       return `${what} set against each other, place by place`;
     default:
