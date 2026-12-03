@@ -54,14 +54,14 @@ function readClause(text: string, book: Phrasebook): string {
   const kept: string[] = [];
   for (const name of [...(book.names ?? [])].sort((a, b) => b.length - a.length)) {
     const re = new RegExp(` ${name} `, "g");
-    for (let i = 0; i < 2; i++) s = s.replace(re, () => ` \u0000${kept.push(name) - 1}\u0000 `);
+    for (let i = 0; i < 2; i++) s = s.replace(re, () => ` \uE000${kept.push(name) - 1}\uE000 `);
   }
   for (const [re, to] of book.rules) {
     // Twice, so two matches sharing a space ("de la") are both rewritten.
     for (let i = 0; i < 2; i++)
       s = s.replace(re, (...g) => ` ${to.replace(/\$(\d)/g, (_, n) => (g[Number(n)] as string | undefined) ?? "")} `);
   }
-  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => kept[Number(i)]!).replace(/\s+/g, " ").trim();
+  return s.replace(/\uE000(\d+)\uE000/g, (_, i) => kept[Number(i)]!).replace(/\s+/g, " ").trim();
 }
 
 /** A search in the reader's words, written back in the language for a note to offer. */
