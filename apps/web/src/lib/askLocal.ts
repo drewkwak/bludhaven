@@ -5,6 +5,7 @@
 import { lotSection } from "./lotSection";
 import { m as msg } from "../paraglide/messages.js";
 import { lineAsked } from "./subwayLine";
+import { yearRangeOf } from "./yearRange";
 import { MAX_SEL, serializeQuery, type EntityRef, type MeasureRef, type Query, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "./boot";
 import { bblOfAddress, boroughsOfAddress, networkOfLot } from "./building";
@@ -1030,6 +1031,9 @@ async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focu
   if (c.boot.root.datasets.findings && "/findings" in c.routes && changedQuestion(q)) return { kind: "href", href: "/findings" };
   const ytd = c.boot.root.datasets.monthly ? await ytdQuery(q, c.boot).catch(() => undefined) : undefined;
   if (ytd) return { kind: "query", query: ytd };
+  // "How many noise complaints from 2016 to 2025": that count year by year over the years named.
+  const yr = await yearRangeOf(q, c.boot).catch(() => undefined);
+  if (yr) return { kind: "query", query: yr };
   const lm = c.boot.root.datasets.landlords ? landlordMeasure(q) : undefined;
   if (lm) return { kind: "query", query: landlordQuery(lm) };
   // "Who is the landlord of Stuyvesant Town": the building the city's geocoder knows by that name,

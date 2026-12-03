@@ -296,6 +296,16 @@ export const CASES: Case[] = [
   trend("is noise getting worse in the east village", "trend", "noise|311", "east village"),
   trend("rent change in harlem", "trend|area|place", "rent", "harlem"),
   trend("what changed this month", "trend|area|rank"),
+  // A year range on one count: that count year by year over the years named (lib/yearRange).
+  trend("show me the noise complaints from 2016 to 2025", "trend", "311x|noise"),
+  trend("noise complaints 2016-2025", "trend", "311x|noise"),
+  trend("noise complaints from 2018 through 2024", "trend", "311x|noise"),
+  trend("rats between 2018 and 2022", "trend", "rodent"),
+  trend("evictions in the bronx from 2017 to 2024", "trend", "eviction", "the bronx"),
+  trend("shootings from 2015 to 2023", "trend", "shoot|violence"),
+  trend("heat complaints in brooklyn 2019 to 2025", "trend", "heat|311|hpd", "brooklyn"),
+  trend("noise complaints in astoria from 2020 to 2024", "trend", "311x|noise", "astoria"),
+  trend("collisions since 2019", "trend", "collision"),
 
   // Pages and map layers of their own.
   // What help a household can get: the benefits checkup. Where the help is stays with the Help layer.

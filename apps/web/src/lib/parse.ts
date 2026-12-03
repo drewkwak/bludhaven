@@ -221,7 +221,9 @@ export function parseQuestion(text: string, places: Places | undefined, here?: P
   const years = [...s.matchAll(/ (19|20)(\d{2})\b/g)].map((m) => Number(m[1]! + m[2]!));
   if (years.length) {
     understood = true;
-    if (/ since | from /.test(s) || patch.lens === "change") {
+    // A span names its start: "since 2016", "from 2016 to 2025", "between 2016 and 2025", "2016-2025" (the dash is a space by now).
+    const span = / since | from | between /.test(s) || / (19|20)\d{2} (?:(?:to|through|thru|until|and) )?(19|20)\d{2} /.test(s);
+    if (span || patch.lens === "change") {
       patch.from = Math.min(...years);
       if (years.length > 1) patch.year = Math.max(...years);
     } else patch.year = years[years.length - 1]!;
