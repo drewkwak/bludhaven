@@ -298,13 +298,13 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
   let failed: string | undefined;
   const version = `${LOGIC}|${cat.version}`;
   // "Why is Sunnyside Yards so expensive?": one call over our own facts about the place (ask/explain).
-  // Its explanation is the model's own prose, written in English, so other languages take the usual path.
-  const why = deep || loc !== "en" ? undefined : whyPlace(cat, q, body.context);
+  // The model writes it in the page's language (ask/explain); the answer cache is kept per language.
+  const why = deep ? undefined : whyPlace(cat, q, body.context);
   if (why) {
     try {
       step(w.steps.readingPlace);
       const small = e.ASK_MODEL && PRICES[e.ASK_MODEL] ? e.ASK_MODEL : SMALL_MODEL;
-      const x = await explain(run, small, q, why);
+      const x = await explain(run, small, q, why, loc);
       // Its words pass the same gate as every other model sentence (guard.ts); a dropped one still
       // costs what it cost, and the question goes on to the usual path.
       const said = x ? cleanProse(x.text, 900) : undefined;

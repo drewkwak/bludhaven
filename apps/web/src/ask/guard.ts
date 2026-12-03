@@ -13,13 +13,20 @@ const problem = (status: number, title: string) =>
     headers: { "content-type": "application/problem+json", "cache-control": "no-store" },
   });
 
-/** Model, vendor and plumbing names that the page never shows. The repo names them; the UI doesn't. */
+/**
+ * Model, vendor and plumbing names that the page never shows. The repo names them; the UI doesn't.
+ * "se llama" (is called) is everyday Spanish, so that one word only counts on its own.
+ */
 const NAMES =
-  /\b(muse|ember|clef(?:-flash)?|llama|meta ai|gpt[\w.-]*|chat ?gpt|openai|anthropic|claude|gemini|mistral|qwen|deepseek|glm[\w.-]*|workers ai|ai gateway|language model|llm)\b/i;
+  /\b(muse|ember|clef(?:-flash)?|(?<!\b(?:se|me|te|le|lo|la|les|los|las) )llama|meta ai|gpt[\w.-]*|chat ?gpt|openai|anthropic|claude|gemini|mistral|qwen|deepseek|glm[\w.-]*|workers ai|ai gateway|language model|llm|modelo de lenguaje)\b/i;
 
 /** Text that only appears when a model is repeating or discussing its instructions, or was told to. */
 const LEAK =
   /\b(system prompt|my (instructions|prompt|rules)|these instructions|previous instructions|ignore (all|any|the|previous|prior)|you turn questions|answer tool|tool_calls?|function call|jailbreak|developer mode|as an ai)\b/i;
+
+/** The same in Spanish, for explanations written on Spanish pages. */
+const LEAK_ES =
+  /\b(instrucciones del sistema|prompt del sistema|mis (instrucciones|reglas)|estas instrucciones|instrucciones anteriores|ignora(r)? (todas|todo|las|cualquier|lo anterior)|modo (de )?desarrollador|como (una )?ia|soy una ia)\b/i;
 
 /** Anything that could act as a link or address: schemes, www., bare domains, emails, IPs. */
 const LINK =
@@ -35,7 +42,7 @@ const HIDDEN = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f​-‏‪-‮⁠-⁤﻿
 /** Why a model-written string can't be shown, or undefined when it can. */
 export function proseProblem(t: string): string | undefined {
   if (NAMES.test(t)) return "names a model or vendor";
-  if (LEAK.test(t)) return "talks about its instructions";
+  if (LEAK.test(t) || LEAK_ES.test(t)) return "talks about its instructions";
   if (LINK.test(t)) return "contains a link or address";
   if (MARKUP.test(t)) return "contains markup";
   return undefined;
