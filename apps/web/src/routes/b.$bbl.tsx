@@ -53,7 +53,12 @@ export const Route = createFileRoute("/b/$bbl")({
       const ask = (matches.find((m) => m.routeId === "/b/$bbl")?.search as { a?: string } | undefined)?.a?.trim();
       const [name, ...rest] = seo.title.split(", ");
       const key = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, "");
-      const shown = ask?.replace(/\b([a-z])/g, (c) => c.toUpperCase());
+      // Only an address of this lot names the page: its house number must be one the lot is listed
+      // under, so a link can't put any words it likes in the title and the link preview.
+      const v = loaderData.v as { lot?: { a: string | null; aka?: string[] } };
+      const numberOf = (x: string | null | undefined) => /^\s*(\d+[A-Z]?(?:-\d+)?)\s/i.exec(x ?? "")?.[1]?.toUpperCase();
+      const lotNumbers = new Set([v.lot?.a, ...(v.lot?.aka ?? [])].map(numberOf).filter(Boolean));
+      const shown = ask && lotNumbers.has(numberOf(ask)) ? ask.replace(/\b([a-z])/g, (c) => c.toUpperCase()) : undefined;
       return seoHead(site, shown && rest.length && key(ask!) !== key(name!) ? { ...seo, title: `${shown}, ${rest.join(", ")}` } : seo);
     }
     return seoHead(site, { title: m.app_seo_no_lot(), description: m.app_seo_no_lot_desc(), path: `/b/${params.bbl}`, noindex: true });

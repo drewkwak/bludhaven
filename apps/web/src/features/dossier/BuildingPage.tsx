@@ -4,7 +4,7 @@
 import type { SubwayFacts } from "../../lib/subway";
 import { BackButton } from "../shell/BackButton";
 import { Share } from "../findings/Share";
-import { cleanAsked } from "../../lib/asked";
+import { askedOnLot, cleanAsked } from "../../lib/asked";
 import { askedTitle, sameAddress } from "../../lib/askedName";
 import * as stylex from "@stylexjs/stylex";
 import { count, moeUsd, pct, usd } from "@bludhaven/schema/format";
@@ -128,7 +128,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
   // Named by the address the person searched when PLUTO lists the lot under another (lib/asked).
   const listedAs = buildingTitle(v);
   const ask = cleanAsked(asked);
-  const typed = ask && !(v.lot.a && sameAddress(ask, v.lot.a)) ? askedTitle(ask) : undefined;
+  const typed = ask && askedOnLot(ask, v.lot) && !(v.lot.a && sameAddress(ask, v.lot.a)) ? askedTitle(ask) : undefined;
   // An official landmark goes by its name ("Empire State Building"), not its tax-lot address (QA-206);
   // the address the person typed, or the lot's, sits under it.
   const named = lotName(v.status);
@@ -278,7 +278,8 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
     ? stabShown(stab.last.units, lot.u ?? null) : 0;
   const groups = glanceGroups(pool, {
     building: [lot.y ? m.bld_glance_built({ year: lot.y }) : null, lot.f ? m.bld_floors({ count: lot.f, n: lot.f }) : null, lot.u ? homesText(lot.u) : null].filter(Boolean).join(" · ") || null,
-    pests: rat.n && !rat.rats ? m.bld_glance_no_rats({ count: rat.n, n: count(rat.n) }) : null,
+    // Rats found too rarely or long ago for a headline are still said, as the report card says them.
+    pests: !rat.n ? null : rat.rats ? m.bld_glance_rats_found({ r: count(rat.rats), n: count(rat.n) }) : m.bld_glance_no_rats({ count: rat.n, n: count(rat.n) }),
     rent: glanceStab ? m.bld_glance_stab({ count: glanceStab, n: count(glanceStab) }) : latest && v.housing === "rental" ? m.bld_glance_area_rent({ usd: usd(latest.v!) }) : null,
     landlord: v.network ? m.bld_glance_network({ buildings: count(v.network.n), homes: count(v.network.units) }) : lot.o ? prettyOwner(lot.o) : null,
     transit: station ? (station.routes ? m.bld_walk_to_routes({ min: walkMin(station.m), station: station.name, routes: station.routes }) : m.bld_walk_to({ min: walkMin(station.m), station: station.name })) : null,
@@ -328,7 +329,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
     pests: (
       <>
         <HeadlineList items={inGroup("pests")} />
-        {inGroup("pests").length ? null : <Empty>{m.bld_pests_empty()}</Empty>}
+        {inGroup("pests").length ? null : rat.rats ? <Empty>{m.bld_glance_rats_found({ r: count(rat.rats), n: count(rat.n) })}</Empty> : <Empty>{m.bld_pests_empty()}</Empty>}
         {money.insurance ? <Suspense fallback={null}><InsuranceLine items={report.items} /></Suspense> : null}
       </>
     ),

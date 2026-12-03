@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { askedNames, cleanAsked, namesParam } from "../src/lib/asked";
+import { askedNames, askedOnLot, cleanAsked, namesParam } from "../src/lib/asked";
 import { askedTitle, sameAddress } from "../src/lib/askedName";
 import { dropGone, nameEntities } from "../src/features/compare/names";
 import type { EntityRef } from "../src/features/compare/grammar";
@@ -67,5 +67,17 @@ describe("dropGone (a compare link naming a home the city's files don't have)", 
     expect(r.kept).toHaveLength(2);
     expect(r.names).toBeUndefined();
     expect(r.notFound).toEqual([]);
+  });
+});
+
+describe("askedOnLot", () => {
+  const lot = { a: "338 5 AVENUE", aka: ["350 5 AVENUE", "1 WEST 33 STREET"] };
+  test("takes an address the lot is listed under", () => {
+    expect(askedOnLot("350 5th Ave", lot)).toBe(true);
+    expect(askedOnLot("1 W 33rd St", lot)).toBe(true);
+  });
+  test("refuses words that aren't one of its addresses", () => {
+    expect(askedOnLot("Condemned Avoid This Building", lot)).toBe(false);
+    expect(askedOnLot("999 Fake St", lot)).toBe(false);
   });
 });
