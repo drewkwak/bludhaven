@@ -173,5 +173,25 @@ export type ChangelogEntry = typeof ChangelogEntry.Type;
 export const Changelog = Schema.Array(ChangelogEntry);
 
 export const decodeRoot = Schema.decodeUnknownSync(RootManifest);
-export const decodeDataset = Schema.decodeUnknownSync(DatasetManifest);
+const decodeDatasetStrict = Schema.decodeUnknownSync(DatasetManifest);
+const CHECKS = new Set<unknown>(QUALITY_CHECKS);
+const SEVERITIES = new Set<unknown>(QUALITY_SEVERITIES);
+const isObject = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
+
+/**
+ * Decodes a dataset manifest. Production reads the same bucket as staging, so it can meet a
+ * manifest written by newer pipeline code. Quality issues are advisory notes: one whose check or
+ * severity this code doesn't know yet is left out instead of failing the whole dataset (and every
+ * page that reads it). Everything else stays strict; a new value elsewhere, such as a measure's
+ * unit, changes what the data means and needs a schema_version bump.
+ */
+export function decodeDataset(u: unknown): DatasetManifest {
+  return decodeDatasetStrict(withKnownIssues(u));
+}
+
+function withKnownIssues(u: unknown): unknown {
+  if (!isObject(u) || !isObject(u.quality) || !Array.isArray(u.quality.issues)) return u;
+  const issues = u.quality.issues.filter((i) => isObject(i) && CHECKS.has(i.check) && SEVERITIES.has(i.severity));
+  return issues.length === u.quality.issues.length ? u : { ...u, quality: { ...u.quality, issues } };
+}
 export const decodeChangelog = Schema.decodeUnknownSync(Changelog);
