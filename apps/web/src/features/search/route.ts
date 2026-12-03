@@ -36,7 +36,6 @@ import { restroomHref } from "../../lib/restroomAsk";
 import { helpAlone, helpHref, helpKindsOf, nearMe } from "../../lib/helpAsk";
 import { studyHref } from "../studies/cards";
 import { benefitsAsked } from "../../lib/benefits/asked";
-import { codeIn, gradesAsked } from "../../lib/foodRules";
 import { studyAsked } from "../studies/asked";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import { m } from "../../paraglide/messages.js";
@@ -209,6 +208,8 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
   if (benefitsAsked(text)) return { rule: "benefits", do: "page", track: { kind: "parse", text: "[benefits]" }, href: "/benefits" };
   // "What does 02B mean", "what's a bad restaurant score", "how are restaurants graded": the guide to
   // restaurant grades, at the code's row when one is named. "Restaurants with a C in Astoria" is not this.
+  // Loaded on a search, not with the page: no first view carries it.
+  const { codeIn, gradesAsked } = await import("../../lib/gradesAsked");
   if (gradesAsked(text)) {
     const code = codeIn(text);
     return { rule: "grades", do: "page", track: { kind: "parse", text }, href: `/restaurant-grades${code ? `#${code}` : ""}` };
