@@ -86,6 +86,8 @@ export const CASES: Case[] = [
   building("how much sun does 350 5th ave get in winter", "building", "sunlight"),
   building("how much sun does the Empire State Building get", "building", "sunlight"),
   building("does Stuy Town get much sun", "building", "sunlight"),
+  building("is it noisy around 350 5th Ave", "compare|area|building", "noise"),
+  building("is it noisy near the Empire State Building", "compare|area|building", "noise"),
   building("nearest subway to 350 5th ave", "building"),
   building("rats at 1 stuyvesant oval", "building"),
   building("noise complaints at 350 5th ave", "building"),
