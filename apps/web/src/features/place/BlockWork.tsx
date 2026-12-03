@@ -16,9 +16,9 @@ import { Answer, s } from "./Answer";
 import { titleCase } from "./failing";
 import { laneHref } from "../dossier/links";
 import { useLotRing } from "./lotRing";
-import { pageLoad } from "../../lib/pageLoad";
 import { localHref } from "../../lib/i18n";
 import { m as msg } from "../../paraglide/messages.js";
+import { openPage } from "../../lib/instantLinks";
 
 const MONTHS = 24;
 const NEXT_DOOR = 40;
@@ -76,7 +76,7 @@ export function BlockWork({ bbl, q, boot, ask }: { bbl: string; q?: string; boot
       note={d ? (jobs ? `${msg.pl_work_note()} ${msg.pl_work_note_jobs()}` : msg.pl_work_note()) : undefined}
       next={ask ? [
         // New buildings approved nearby, drawn in the building's sun view with the sun they would take (ADR 0025).
-        ...(boot.root.datasets.planned ? [{ label: msg.pl_work_next_sun(), go: () => pageLoad(`/b/${bbl}#sunlight`) }] : []),
+        ...(boot.root.datasets.planned ? [{ label: msg.pl_work_next_sun(), go: () => openPage(`/b/${bbl}#sunlight`) }] : []),
         { label: msg.pl_rats_label(), go: () => ask("are there rats on this street") },
         { label: msg.pl_next_good_building(), go: () => ask("is this a good building to rent in") },
       ] : undefined}
