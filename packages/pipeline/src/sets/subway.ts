@@ -15,6 +15,7 @@ import { mkdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { config, paths } from "../config";
 import { log } from "../log";
+import { subwayAreas } from "./areas.split";
 import { hash8, openStore, publishDataset, PUB } from "../publish/publish";
 import { parseCsv, secs, type Table } from "./transit";
 import { routeLines } from "./subwayMap";
@@ -720,7 +721,7 @@ export async function buildSubway() {
     years: {},
     breaks: {},
     cubes: {},
-    files: { index: rel, map: mapRel },
+    files: { index: rel, map: mapRel, ...(await subwayAreas(store, index)) },
     headline: { complexes: Object.keys(complexes).length, track_cells: cells, weekday_riders: riders },
     changes: {
       kind: "publish",

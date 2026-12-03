@@ -3,6 +3,7 @@
 // and series cubes. Hashed files never change, so they are kept in the isolate between requests.
 import { openViolationsOf, type OpenViolationsLot } from "./openviol";
 import { CubeFlag, decodeCube, decodeDataset, decodeRoot, NO_VALUE, type Cube, type DatasetManifest } from "@bludhaven/schema";
+import { areaKey, type AreaFile, AREA_REACH, SUBWAY_CORE } from "@bludhaven/schema/areas";
 import { blockOf, ownerKey, ownerShard, type BlockFile, type OwnerFile, type PlaceLots } from "@bludhaven/schema/building";
 import { isNetworkId, networkShard, type NetworkFile, type NetworkIndex } from "@bludhaven/schema/owners";
 import { indexEntry } from "@bludhaven/catalog";
@@ -115,6 +116,18 @@ export const cube = (path: string) =>
     readCost.set(path, buf.byteLength);
     return decodeCube(buf);
   });
+/**
+ * The rows of a split set's area file for the cell [lon, lat] falls in (kept like any immutable
+ * file); [] when the cell has no file (nothing in reach). Null when the set has no area files or
+ * they reach less than `reach`: the caller reads the whole set instead.
+ */
+export async function areaRows<T>(dir: string | undefined, lon: number, lat: number, reach: number): Promise<T[] | null> {
+  if (!dir) return null;
+  const path = `${dir}${areaKey(lon, lat)}.json`;
+  const f = await immutable(path, () => json<AreaFile<T>>(path));
+  if (!f) return [];
+  return f.reach >= reach ? f.rows : null;
+}
 export const ids = (path: string) => immutable(path, async () => (await json<string[]>(path)) ?? []);
 export async function places() {
   const geo = await manifest("geo");
@@ -436,9 +449,18 @@ async function nearbyRows(dir: string | undefined, at: [number, number]): Promis
   return cells.flatMap((c) => c?.b ?? []);
 }
 
-/** The subway from this address (the subway set: one index file, kept), or null when the set isn't there. */
+/**
+ * The subway from this address, or null when the set isn't there. Reads the index without its track
+ * cells plus the cells of this address's area when the set has them, else the whole index.
+ */
 async function subwayAt(at: [number, number], homeId?: string, homeM?: number): Promise<SubwayFacts | null> {
-  const path = (await manifest("subwayfacts").catch(() => undefined))?.files?.index;
+  const files = (await manifest("subwayfacts").catch(() => undefined))?.files;
+  const core = files?.[SUBWAY_CORE];
+  if (core && files?.track) {
+    const [ix, cells] = await Promise.all([immutable(core, () => json<SubwayIndex>(core)), areaRows<SubwayIndex["track"]["cells"][number]>(files.track, at[0], at[1], AREA_REACH.track)]);
+    if (ix && cells) return subwayFacts({ ...ix, track: { cell_m: ix.track.cell_m, cells } }, at, homeId, homeM);
+  }
+  const path = files?.index;
   if (!path) return null;
   const ix = await immutable(path, () => json<SubwayIndex>(path));
   return ix ? subwayFacts(ix, at, homeId, homeM) : null;

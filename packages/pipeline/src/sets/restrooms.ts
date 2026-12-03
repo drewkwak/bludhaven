@@ -5,6 +5,7 @@
 // (@bludhaven/schema/restrooms); the text is kept for the rest. Restrooms the list marks "Future"
 // aren't built yet and are left out; ones marked closed stay, marked, so the map can say so.
 import { log } from "../log";
+import { restroomAreas } from "./areas.split";
 import { openStore, publishDataset, putHashed } from "../publish/publish";
 import {
   parseHours,
@@ -126,7 +127,7 @@ export async function buildRestrooms(opts: { json?: string; asOf?: string } = {}
     years: {},
     breaks: {},
     cubes: {},
-    files: { set: rel },
+    files: { set: rel, ...(await restroomAreas(store, rows)) },
     headline: { restrooms: rows.length, operational: open, hours_read: read },
     changes: {
       kind: "publish",

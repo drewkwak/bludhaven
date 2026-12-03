@@ -11,6 +11,7 @@ import { createHash } from "node:crypto";
 import { config, paths } from "../config";
 import { Duck, q } from "../duck";
 import { log } from "../log";
+import { schoolAreas } from "./areas.split";
 import { openStore, publishDataset, putHashed, PUB } from "../publish/publish";
 import { viewMeta } from "../sources/socrata/meta";
 
@@ -115,7 +116,7 @@ export async function buildSchools() {
     years: {},
     breaks: {},
     cubes: {},
-    files: { set: rel },
+    files: { set: rel, ...(await schoolAreas(store, schools)) },
     headline: { schools: n, placed },
     changes: { kind: "publish", summary: root.datasets.schools ? "School measures refreshed" : `${n.toLocaleString("en-US")} public schools with their School Quality Report measures` },
   });

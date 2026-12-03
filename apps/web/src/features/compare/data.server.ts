@@ -6,6 +6,7 @@ import { dropGone, nameEntities } from "./names";
 import { m as msg } from "../../paraglide/messages.js";
 import { NO_VALUE, type Cube } from "@bludhaven/schema";
 import { acsValue, type AcsSet } from "@bludhaven/schema/sets";
+import { AREA_REACH } from "@bludhaven/schema/areas";
 import {
   blockOf,
   BUILDING_LANES,
@@ -15,6 +16,7 @@ import {
 import {
   BOROUGH,
   buildingsFiles,
+  areaRows,
   cube,
   ids,
   immutable,
@@ -258,6 +260,21 @@ async function schoolsSet(): Promise<SchoolsSet | undefined> {
   const p = m?.files?.set;
   return p ? immutable(p, () => json<SchoolsSet>(p)) : undefined;
 }
+/**
+ * The schools a lot's report names: those within reach of `at` from its area file, when every zoned
+ * DBN is among them; otherwise (no area files, no point, or a zoned school farther off) the whole set.
+ */
+async function schoolsFor(at: [number, number] | null, zoned: readonly string[]): Promise<SchoolsSet | undefined> {
+  if (at) {
+    const m = await manifest("schools").catch(() => undefined);
+    const rows = await areaRows<[string, SchoolRow]>(m?.files?.areas, at[0], at[1], AREA_REACH.schools);
+    if (rows) {
+      const schools = Object.fromEntries(rows);
+      if (zoned.every((d) => schools[d])) return { schools };
+    }
+  }
+  return schoolsSet();
+}
 
 type LotFactsIndex = {
   fields: string[];
@@ -323,7 +340,7 @@ export async function lotNear(bbl: string, at: [number, number] | null = null): 
       info: [] as SchoolInfo[],
     };
   });
-  const sch = await schoolsSet().catch(() => undefined);
+  const sch = await schoolsFor(at, schools.flatMap((z) => z.dbns)).catch(() => undefined);
   const info = (dbns: string[]): SchoolInfo[] =>
     dbns.flatMap((dbn) => {
       const r = sch?.schools[dbn];
