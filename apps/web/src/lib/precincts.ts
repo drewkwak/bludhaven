@@ -6,6 +6,8 @@ export interface PrecinctSet {
   precincts: Record<string, [lon: number, lat: number, bbox: number[]]>;
   counts: Record<string, Record<string, Record<string, number | Record<string, number>>>>;
   tract_pct: Record<string, string>;
+  /** hate: motive key -> NYPD's words ("asian" -> "Anti-Asian"). */
+  cat_labels?: Record<string, Record<string, string>>;
 }
 export interface PrecinctRow { id: string; n: number; residents: number; per1000: number }
 

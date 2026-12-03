@@ -7,7 +7,7 @@ export type Coverage = { searches: string[] } | { internal: string };
 
 export const COVERAGE: Record<string, Coverage> = {
   "311": { searches: ["311 complaints in flushing"] },
-  "311x": { searches: ["illegal parking in astoria", "heat complaints in washington heights"] },
+  "311x": { searches: ["illegal parking in astoria", "heat complaints in washington heights", "are noise complaints going up"] },
   acs: { searches: ["who lives in astoria", "income in bed stuy", "how many people live in astoria"] },
   affordable: { searches: ["affordable housing in east new york"] },
   alpr: { searches: ["license plate readers in brooklyn"] },
@@ -44,6 +44,7 @@ export const COVERAGE: Record<string, Coverage> = {
   owners: { searches: ["who owns 350 5th ave", "who is the landlord of stuyvesant town"] },
   placenames: { searches: ["grand central", "Barclays Center", "libraries near grand central"] },
   planned: { searches: ["where is new housing being built"] },
+  precincts: { searches: ["asian hate crimes", "hate crimes in queens", "which precincts have the most anti-asian hate crimes"] },
   rent: { searches: ["rent in astoria", "cheapest neighborhood in queens"] },
   rentstab: { searches: ["where are rent stabilized apartments disappearing"] },
   restaurants: { searches: ["restaurants in Astoria", "restaurants that failed inspection in astoria"] },
@@ -98,7 +99,6 @@ export const GRANDFATHERED = [
   "lotrecords",
   "lotstatus",
   "nycha",
-  "precincts",
   "projects",
   "storefronts",
   "transit",

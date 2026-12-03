@@ -295,6 +295,7 @@ export const CASES: Case[] = [
   trend("how has williamsburg changed since 2010", "trend|compare|area|place", undefined, "williamsburg"),
   trend("shootings in the bronx this year vs last", "trend|area|compare", "shoot|violence"),
   trend("is noise getting worse in the east village", "trend", "noise|311", "east village"),
+  trend("are noise complaints going up", "trend", "noise|311"),
   trend("rent change in harlem", "trend|area|place", "rent", "harlem"),
   trend("what changed this month", "trend|area|rank"),
   // A year range on one count: that count year by year over the years named (lib/yearRange).
@@ -307,6 +308,15 @@ export const CASES: Case[] = [
   trend("heat complaints in brooklyn 2019 to 2025", "trend", "heat|311|hpd", "brooklyn"),
   trend("noise complaints in astoria from 2020 to 2024", "trend", "311x|noise", "astoria"),
   trend("collisions since 2019", "trend", "collision"),
+  // Hate crimes by precinct, a motive named or not (lib/hate).
+  rank("asian hate crimes", "rank", "hate"),
+  rank("hate crimes in queens", "rank", "hate", "queens"),
+  rank("which precincts have the most anti-asian hate crimes", "rank", "hate"),
+  rank("antisemitic incidents in brooklyn", "rank", "hate", "brooklyn"),
+  rank("attacks against asians in flushing", "rank", "hate", "flushing"),
+  rank("anti-lgbtq hate crimes", "rank", "hate"),
+  rank("are hate crimes going up", "rank|trend", "hate"),
+  rank("hate crimes", "rank", "hate"),
 
   // Pages and map layers of their own.
   // What help a household can get: the benefits checkup. Where the help is stays with the Help layer.

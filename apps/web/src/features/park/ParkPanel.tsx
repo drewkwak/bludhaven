@@ -88,7 +88,9 @@ export default function ParkPanel({
     <section aria-label={msg.side_park_ask()} {...stylex.props(p.panel)}>
       <h2 {...stylex.props(p.h2)}>{msg.side_park_ask()}</h2>
       <p {...stylex.props(p.lede)}>
-        {msg.side_park_lede()}
+        {v.horizonLabel
+          ? msg.side_park_lede_until({ when: v.horizonLabel[0]!.toLowerCase() + v.horizonLabel.slice(1) })
+          : msg.side_park_lede()}
       </p>
       <form
         onSubmit={(e) => {

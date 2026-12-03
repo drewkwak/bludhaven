@@ -803,9 +803,10 @@
   "benefits_h_disability": "Any long-term condition that limits work or daily life.",
   "benefits_h_medicaid": "Including Medicaid managed care plans.",
   "benefits_h_nycha": "NYCHA",
+  "benefits_h_onLease": "SCRIE and DRIE go to the tenant named on the lease or rent order, or one with succession rights. A roommate, subtenant or relative who isn't on it can't apply, but the leaseholder can.",
   "benefits_h_own": "Own my home",
   "benefits_h_rent": "Rent an apartment",
-  "benefits_h_rentKind": "It says so on the lease. Buildings of 6+ units built before 1974 often are.",
+  "benefits_h_rentKind": "It's on the lease or renewal, and it's the same for everyone in the apartment, roommates too. Not sure? Ask whoever holds the lease, or request the apartment's rent history from DHCR (free). Your building's Pier page shows how many of its units are stabilized.",
   "benefits_h_shelter": "Shelter",
   "benefits_h_withOthers": "With family or friends",
   "benefits_lede": "Help you may get: food, bills, rent, health, kids.",
@@ -870,7 +871,7 @@
   "benefits_rk_market": "No, market rate",
   "benefits_rk_mitchellLama": "Mitchell-Lama",
   "benefits_rk_stabilized": "Rent-stabilized",
-  "benefits_rk_unsure": "Not sure",
+  "benefits_rk_unsure": "I'm not sure",
   "benefits_rule": "City rule {rule} · {updated}",
   "benefits_see_list": "See list",
   "benefits_settles": "settles {n} programs",
@@ -889,6 +890,7 @@
   "benefits_why_age_max": "Child {max} or under",
   "benefits_why_age_min": "Someone {min} or older",
   "benefits_why_age_range": "Someone age {min}–{max}",
+  "benefits_why_check_rent": "Check the rent type: ask DHCR for the rent history",
   "benefits_why_gets_cash": "Gets cash assistance",
   "benefits_why_gets_medicaid": "Has Medicaid",
   "benefits_why_gets_nycha": "Lives in NYCHA",
@@ -899,6 +901,7 @@
   "benefits_why_noone_earner": "No income from work",
   "benefits_why_noone_pregnant_child": "No pregnancy or child under 5",
   "benefits_why_noone_senior": "No one old enough or with a disability",
+  "benefits_why_not_on_lease": "Needs the applicant on the lease or rent order",
   "benefits_why_not_regulated": "Needs a rent-regulated apartment",
   "benefits_why_over_kids": "{amount}/yr · over the limit with {size} kids: {limit}",
   "benefits_why_over_month": "{amount}/mo · over the limit for {size}: {limit}",
@@ -919,6 +922,7 @@
   "biz_building_sub": "311, violations, owner",
   "biz_built": "Built {date}.",
   "biz_category": "Category",
+  "biz_closed_k": "Closed",
   "biz_closures": [
     {
       "declarations": [
@@ -1022,6 +1026,9 @@
   "biz_food_none": "The Health Department lists this restaurant but has not inspected it yet.",
   "biz_food_pending": "Its grade is pending.",
   "biz_food_reopened": "Closed by the Health Department on {#b}{date}{/b}, and reopened on {reopened}.",
+  "biz_food_ungraded": "That inspection has no grade yet.",
+  "biz_food_ungraded_initial": "That inspection is not graded: an initial inspection that scores 14 or more is graded at a re-inspection, still to come.",
+  "biz_food_ungraded_keep": "Until then the restaurant keeps its {#b}{letter}{/b}.",
   "biz_grade": "Grade",
   "biz_grade_none": "None",
   "biz_h_about": "About",
@@ -1087,6 +1094,7 @@
   "biz_no_insp6": "No inspections in the last six years.",
   "biz_no_inspections": "No inspections yet.",
   "biz_no_license": "No DCWP license. Many businesses don't need one; DCWP still inspects them for prices, refunds and signs.",
+  "biz_not_graded": "not graded",
   "biz_on": "{date}",
   "biz_open_building": "Open the building",
   "biz_pending": "Pending",
@@ -1096,6 +1104,7 @@
   "biz_rec_license": "City license record ↗",
   "biz_recently": "recently",
   "biz_record": "Record",
+  "biz_reinsp_pending": "Re-inspection pending",
   "biz_same_cap": "The same name on the same tax lot in the other agency's records.",
   "biz_same_dcwp": "Also in DCWP's records",
   "biz_same_dohmh": "Also in DOHMH's records",
@@ -3710,6 +3719,75 @@
   "bld_zoom": "Zoom",
   "bld_zoom_in": "Zoom in",
   "bld_zoom_out": "Zoom out",
+  "hate_all": "hate crimes",
+  "hate_asian": "Anti-Asian",
+  "hate_bias": [
+    {
+      "declarations": [
+        "input bias"
+      ],
+      "selectors": [
+        "bias"
+      ],
+      "match": {
+        "bias=asian": "anti-Asian hate crimes",
+        "bias=jewish": "antisemitic hate crimes",
+        "bias=black": "anti-Black hate crimes",
+        "bias=hispanic": "anti-Hispanic hate crimes",
+        "bias=muslim": "anti-Muslim hate crimes",
+        "bias=arab": "anti-Arab hate crimes",
+        "bias=white": "anti-white hate crimes",
+        "bias=lgbtq": "anti-LGBTQ hate crimes",
+        "bias=religion": "anti-religious hate crimes",
+        "bias=*": "hate crimes"
+      }
+    }
+  ],
+  "hate_city_years": "Citywide by year",
+  "hate_every_motive": "Every motive",
+  "hate_full_years": "full years",
+  "hate_headline": [
+    {
+      "declarations": [
+        "input dir",
+        "input n",
+        "input what",
+        "input year",
+        "input prev",
+        "input prevYear",
+        "input peak",
+        "input peakYear"
+      ],
+      "selectors": [
+        "dir"
+      ],
+      "match": {
+        "dir=up": "{n} {what} in {year}, up from {prev} in {prevYear}. Most on file: {peak} in {peakYear}.",
+        "dir=down": "{n} {what} in {year}, down from {prev} in {prevYear}. Most on file: {peak} in {peakYear}.",
+        "dir=*": "{n} {what} in {year}. Most on file: {peak} in {peakYear}."
+      }
+    }
+  ],
+  "hate_here": "{place}: its precincts",
+  "hate_jewish": "Antisemitic",
+  "hate_kick": "NYPD · {what} · by precinct",
+  "hate_label": "Hate crimes by precinct",
+  "hate_lede": "Full calendar years.",
+  "hate_map_high": "more",
+  "hate_map_title": "{what} by precinct",
+  "hate_map_unit": "{span}, each tract shows its precinct's count",
+  "hate_motives": "By motive",
+  "hate_no_motive": "No {what} on file.",
+  "hate_none_here": "none in these years",
+  "hate_note": "Hate crimes NYPD's Hate Crime Task Force confirmed, counted in the precinct where they were reported. Reports, not convictions, and many hate crimes are never reported. Counts only: no victims, suspects or addresses. Rates are per 100,000 residents a year; precincts with few residents and many visitors read high. Precincts with under 3 in the three years aren't listed.",
+  "hate_partial": "{year} so far: {n}.",
+  "hate_precincts": "Precincts with the most",
+  "hate_rail": "{n} in {year}",
+  "hate_rail_precinct": "{n} in {span}",
+  "hate_reading": "Reading NYPD's hate crime counts…",
+  "hate_row_rate": "{rate} per 100,000 residents a year",
+  "hate_the_place": "This place",
+  "hate_unpublished": "Hate crime counts by precinct aren't published yet.",
   "legend_all": "All",
   "legend_also": "Also on the map",
   "legend_amount_sub": "$ a month, {dollars}, {period}",
@@ -9272,6 +9350,7 @@
   "side_park_later_ok": "OK past {when}.",
   "side_park_later_soon": "OK until {when}, but cleaning starts soon after.",
   "side_park_lede": "Street cleaning by curb, right now. Tap your side of the street.",
+  "side_park_lede_until": "Street cleaning by curb, for a car left until {when}. Tap your side of the street.",
   "side_park_many_boros": "There's a {place} in more than one borough. Which one?",
   "side_park_minutes": "{n} minutes",
   "side_park_move_colon": "Move your car: cleaning until {time}.",
@@ -9500,9 +9579,13 @@
   "tpl_answer_area_nta": "Neighborhoods",
   "tpl_answer_area_tract": "Tracts",
   "tpl_answer_area_zip": "ZIPs",
+  "tpl_answer_areas_nta": "neighborhoods",
+  "tpl_answer_areas_tract": "tracts",
+  "tpl_answer_areas_zip": "ZIP codes",
   "tpl_answer_below": "{pct}% below",
   "tpl_answer_city": "City",
   "tpl_answer_figure_change": "typical tract's rent change",
+  "tpl_answer_figure_count": "{what}, {period}",
   "tpl_answer_figure_rent": "typical tract's median rent",
   "tpl_answer_gap_higher": "{hi} is {by} higher than {lo}.",
   "tpl_answer_gap_higher_clear": "{hi} is {by} higher than {lo}, more than the combined margin of error.",
@@ -9511,6 +9594,10 @@
   "tpl_answer_gap_more_clear": "{hi} has {by} more than {lo}, well beyond counting noise.",
   "tpl_answer_gap_more_unclear": "{hi} has {by} more than {lo}, within counting noise, so no clear difference.",
   "tpl_answer_gap_totals": "These are totals, not rates: a bigger place has more of most things.",
+  "tpl_answer_h_highest": "Highest {measure} in {place}: {top}, at {topValue} ({period}).",
+  "tpl_answer_h_lowest": "Lowest {measure} in {place}: {bottom}, at {bottomValue} ({period}).",
+  "tpl_answer_h_value": "{value} {measure} in {place}, {period}.",
+  "tpl_answer_h_value_rent": "{value} {measure} in {place}, {period}.",
   "tpl_answer_local_step": "Opened from the last answer's follow-ups: a change to the same view, so no model ran",
   "tpl_answer_points": "{n} points",
   "tpl_answer_shift_city": "The city over the same years: {change}.",
@@ -9521,7 +9608,9 @@
   "tpl_answer_shift_recorded": "A jump across a whole dataset can also be a change in how it is recorded.",
   "tpl_answer_shift_rose_back": "No lasting change in level: it rose to {n} in {year}, then came back near where it started.",
   "tpl_answer_shift_up": "From {year} on, {after} a year on average, {times} times the {before} a year before.",
+  "tpl_answer_the_city": "The city",
   "tpl_answer_times": "{times} times",
+  "tpl_answer_zip": "ZIP {zip}",
   "tpl_ask_about": "About {place}.",
   "tpl_ask_all_out": "All out",
   "tpl_ask_all_out_h": "Ask has answered every question in the shared pool.",
@@ -10176,6 +10265,20 @@
   "tpl_people_no_rank": "We don't rank or label neighborhoods by race. Each place's census mix (race and Hispanic origin, with margins) is on its page: try \"who lives in {example}\".",
   "tpl_people_other": "Two or more, or another race",
   "tpl_people_white": "White",
+  "tpl_per_of": [
+    {
+      "declarations": [
+        "input per"
+      ],
+      "selectors": [
+        "per"
+      ],
+      "match": {
+        "per=homes": "homes",
+        "per=*": "residents"
+      }
+    }
+  ],
   "tpl_pf_fewer": [
     {
       "declarations": [
@@ -10367,6 +10470,16 @@
   "tpl_season_cheapest_winter": "{lo} is the cheapest month to rent in {where}: asking rents in January and February run about {pct}% under July and August.",
   "tpl_season_winter_above": "Winter isn't reliably cheaper in {where}: asking rents in January and February run about {pct}% above July and August.",
   "tpl_season_winter_level": "Winter isn't reliably cheaper in {where}: asking rents in January and February run about level with July and August.",
+  "tpl_slot_apart": "{diff} apart",
+  "tpl_slot_city": "the city",
+  "tpl_slot_median_rent": "median rent",
+  "tpl_slot_per_thousand": "{v} per 1,000 {per}",
+  "tpl_slot_points_apart": "{diff} points apart",
+  "tpl_slot_ratio": "{ratio}× the rate",
+  "tpl_slot_rent_change": "rent change",
+  "tpl_slot_span": "{from} to {to}",
+  "tpl_slot_tied": "{n} tracts tied at the Census cap",
+  "tpl_slot_tract": "{tract}, {nta}",
   "tpl_standout_boro_of": [
     {
       "declarations": [
