@@ -13,8 +13,8 @@ import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { getLocale, intlLocale, localHref } from "../../lib/i18n";
-import { loadPool, type PoolStatus } from "../../lib/pool";
 import { m } from "../../paraglide/messages.js";
+import { Logo } from "../brand/Logo";
 import type { Money } from "./config";
 import type { DonateFacts } from "./facts";
 import { DEFAULT_PRESET, PRESETS, centsOf, usdLabel, type Every } from "./gift";
@@ -52,12 +52,6 @@ function useNow(): number {
 }
 
 export function Donate({ money, facts, thanks }: { money: Money; facts: DonateFacts; thanks?: Every }) {
-  const [pool, setPool] = useState<PoolStatus | undefined>();
-  useEffect(() => {
-    const c = new AbortController();
-    void loadPool(c.signal).then((p) => p && setPool(p));
-    return () => c.abort();
-  }, []);
   const now = useNow();
   return (
     <div {...stylex.props(s.page)}>
@@ -68,29 +62,17 @@ export function Donate({ money, facts, thanks }: { money: Money; facts: DonateFa
               <LibertyStage label={m.donate_stage_label()} />
             </Suspense>
           </div>
-          <figcaption {...stylex.props(s.caption)}>
-            {m.donate_scan_credit()}{" "}
-            <a
-              href="https://sketchfab.com/3d-models/statue-of-liberty-bronze-model-5b9aa58d51624f01b9009b52379bf18a" // secrets-allow
-              {...stylex.props(s.credit)}
-            >
-              Statue Of Liberty Bronze Model
-            </a>
-            , jerryfisher,{" "}
-            <a href="https://creativecommons.org/licenses/by/4.0/" rel="license" {...stylex.props(s.credit)}>
-              CC BY 4.0
-            </a>
-          </figcaption>
         </figure>
         <div {...stylex.props(s.left)}>
           <header {...stylex.props(s.head)}>
-            <h1 {...stylex.props(s.h1)}>{m.donate_h1(brand)}</h1>
+            <h1 {...stylex.props(s.h1)}>
+              <Headline />
+            </h1>
             <p {...stylex.props(s.lede)}>{m.donate_lede(brand)}</p>
           </header>
           <dl {...stylex.props(s.stats)}>
             <Stat k={m.donate_stat_datasets()} v={facts.datasets ? num(facts.datasets) : "—"} />
             <Stat k={m.donate_stat_fresh()} v={facts.latest ? ago(facts.latest, now) : "—"} />
-            <Stat k={m.donate_stat_pool()} v={pool ? num(pool.pool) : "—"} />
             <Stat k={m.donate_stat_price()} v={m.donate_stat_free()} />
           </dl>
         </div>
@@ -108,6 +90,18 @@ export function Donate({ money, facts, thanks }: { money: Money; facts: DonateFa
         ))}
       </section>
     </div>
+  );
+}
+
+/** The headline with the logo in place of the site's name, in whatever order the language puts it. */
+function Headline() {
+  const [before, after] = m.donate_h1({ brand: "\u0000" }).split("\u0000");
+  return (
+    <>
+      {before}
+      <Logo style={s.h1Logo} />
+      {after}
+    </>
   );
 }
 
@@ -289,27 +283,24 @@ const s = stylex.create({
     borderWidth: { default: 0, [media.phone]: shape.border }, borderStyle: "solid", borderColor: color.rule, overflow: "hidden",
     backgroundImage: { default: "none", [media.phone]: `radial-gradient(ellipse at 50% 45%, ${color.panel}, ${color.void} 70%)` },
   },
-  caption: {
-    fontSize: t.xs, color: color.fg3,
-    position: { default: "absolute", [media.phone]: "static" }, insetInline: 0, bottom: space.s3, textAlign: { default: "center", [media.phone]: "start" },
-  },
-  credit: { color: "inherit", textDecorationColor: color.rule2, ...focus },
   left: {
     position: "relative", minWidth: 0, gridColumn: 1,
     display: { default: "flex", [media.phone]: "contents" }, flexDirection: "column", gap: space.s8,
   },
   head: { order: { default: 0, [media.phone]: 0 } },
   h1: {
-    fontSize: { default: "clamp(2.5rem, 3.6vw, 3.75rem)", [media.phone]: "2.25rem" }, lineHeight: 1.02,
+    fontSize: { default: "clamp(2.25rem, 3.1vw, 3.25rem)", [media.phone]: "2.25rem" }, lineHeight: 1.05,
     fontWeight: t.w600, letterSpacing: "-0.035em", marginBlock: `0 ${space.s4}`, color: color.fg,
   },
+  // The logo set into the headline at its cap height, sitting on the baseline.
+  h1Logo: { display: "inline-block", height: "1.05em", marginInline: "0.22em", verticalAlign: "-0.16em" },
   lede: { margin: 0, color: color.fg2, fontSize: t.lg, lineHeight: t.lhLede, maxWidth: "34ch" },
 
   // Cells on a 1px gap over the rule color: every inner line lands right whatever the column count.
   stats: {
     margin: 0, display: "grid", gap: layout.hairline, ...hair, borderRadius: shape.radius, overflow: "hidden", backgroundColor: color.rule,
     flex: "none", order: { default: 0, [media.phone]: 4 },
-    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+    gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
   },
   stat: { paddingBlock: space.s2, paddingInline: space.s3, minWidth: 0, backgroundColor: color.panel },
   statV: { margin: 0, marginTop: space.s1, fontSize: t.lg, fontWeight: t.w600, color: color.fg, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },

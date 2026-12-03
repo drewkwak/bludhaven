@@ -150,6 +150,7 @@
       }
     }
   ],
+  "app_catalog_scan_credit": "The statue on the donate page is drawn from",
   "app_catalog_years": "Years with data: {years}",
   "app_chip_areas": "Areas",
   "app_chip_measure": "Measure",
@@ -3798,12 +3799,10 @@
   "donate_other": "Other",
   "donate_other_label": "Other amount, in dollars",
   "donate_per_month": "a month",
-  "donate_scan_credit": "Statue from a 3D scan:",
   "donate_stage_label": "The Statue of Liberty drawn in light, turning slowly",
   "donate_stat_datasets": "City datasets",
   "donate_stat_free": "Free",
   "donate_stat_fresh": "Last refresh",
-  "donate_stat_pool": "Ask questions left",
   "donate_stat_price": "Price to use",
   "donate_thanks_h": "Thank you.",
   "donate_thanks_month": "Your monthly donation is set up. Stripe emailed you a receipt.",

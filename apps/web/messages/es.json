@@ -150,6 +150,7 @@
       }
     }
   ],
+  "app_catalog_scan_credit": "La estatua de la página de donaciones viene de",
   "app_catalog_years": "Años con datos: {years}",
   "app_chip_areas": "Áreas",
   "app_chip_measure": "Medida",
@@ -3798,12 +3799,10 @@
   "donate_other": "Otra",
   "donate_other_label": "Otra cantidad, en dólares",
   "donate_per_month": "al mes",
-  "donate_scan_credit": "Estatua de un escaneo 3D:",
   "donate_stage_label": "La Estatua de la Libertad dibujada con luz, girando despacio",
   "donate_stat_datasets": "Datos de la ciudad",
   "donate_stat_free": "Gratis",
   "donate_stat_fresh": "Última actualización",
-  "donate_stat_pool": "Preguntas disponibles",
   "donate_stat_price": "Precio de uso",
   "donate_thanks_h": "Gracias.",
   "donate_thanks_month": "Tu donación mensual quedó lista. Stripe te envió un recibo por correo.",
