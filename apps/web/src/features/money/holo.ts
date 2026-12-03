@@ -18,6 +18,8 @@ export interface HoloCam {
   h: number;
   /** Radians around the statue; 0 looks from the south-west, toward Manhattan. */
   yaw: number;
+  /** The way the skyline lies from the statue, radians from east, so the camera looks across her at it. */
+  toward?: number;
   /** Radians above the water. */
   pitch: number;
 }
@@ -30,7 +32,7 @@ export interface HoloInk {
 
 /** The camera's aim and distance, metres. */
 const TARGET = [0, 0, 50] as const;
-const DIST = 520;
+const DIST = 300;
 /** The way Manhattan lies from the statue (east-north-east), as an angle from east. */
 const TOWARD = Math.atan2(2087, 2744);
 
@@ -69,7 +71,7 @@ export function holoScene(statue: Segs, base: Segs, points: number[], towers: Se
 
 /** World to screen: [x, y, depth], depth below 1 is behind the camera. */
 function projector(cam: HoloCam) {
-  const yaw = TOWARD + Math.PI + cam.yaw;
+  const yaw = (cam.toward ?? TOWARD) + Math.PI + cam.yaw;
   const cp = Math.cos(cam.pitch),
     sp = Math.sin(cam.pitch);
   const ex = TARGET[0] + Math.cos(yaw) * cp * DIST,
@@ -92,7 +94,7 @@ function projector(cam: HoloCam) {
     uy = -rx * fz,
     uz = rx * fy - ry * fx;
   // Fits the statue's 93 m to most of the stage's height, whatever its shape.
-  const f = Math.min(cam.h * 3.5, cam.w * 4.6);
+  const f = Math.min(cam.h * 2.3, cam.w * 3);
   const cx = cam.w / 2,
     cy = cam.h * 0.47;
   return (x: number, y: number, z: number, o: number[], at: number) => {
@@ -163,7 +165,7 @@ export function drawHolo(ctx: Ctx, sc: HoloScene, cam: HoloCam, ink: HoloInk, t:
   ctx.globalCompositeOperation = "lighter";
   const up = ease((skyT - 0.6) / 1.6);
   // Downtown behind her.
-  ctx.strokeStyle = `rgba(${ink.dim},${0.3 * up})`;
+  ctx.strokeStyle = `rgba(${ink.dim},${0.17 * up})`;
   ctx.lineWidth = 0.8;
   lines(ctx, P, sc.towers);
 

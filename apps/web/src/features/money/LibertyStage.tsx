@@ -7,7 +7,7 @@ import { useEffect, useRef } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { getSkyline } from "./facts";
 import { drawHolo, holoScene, type HoloInk, type HoloScene } from "./holo";
-import { points, statue, towers } from "./liberty";
+import { points, statue, towardOf, towers } from "./liberty";
 
 /** How far the camera swings, radians: her idle turn and the pointer's reach. */
 const DRIFT = 0.16;
@@ -50,6 +50,9 @@ export default function LibertyStage({ label }: { label: string }) {
       pitch = 0.07,
       aimPitch = 0.07;
     const t0 = performance.now();
+    // Where the camera looks across her: toward Lower Manhattan, then its towers' own centre once they arrive.
+    let dir = Math.atan2(2087, 2744),
+      aimDir = dir;
     let sky0 = t0,
       last = 0,
       id = 0,
@@ -61,9 +64,10 @@ export default function LibertyStage({ label }: { label: string }) {
       const t = (now - t0) / 1000;
       yaw += (aim + Math.sin(t / 9) * DRIFT - yaw) * 0.06;
       pitch += (aimPitch - pitch) * 0.06;
-      drawHolo(ctx, scene, { w, h, yaw, pitch }, ink, t, (now - sky0) / 1000);
+      dir += (aimDir - dir) * 0.06;
+      drawHolo(ctx, scene, { w, h, yaw, pitch, toward: dir }, ink, t, (now - sky0) / 1000);
     };
-    const once = () => drawHolo(ctx, scene, { w, h, yaw: 0, pitch }, ink, Infinity);
+    const once = () => drawHolo(ctx, scene, { w, h, yaw: 0, pitch, toward: aimDir }, ink, Infinity);
     if (still) once();
     else id = requestAnimationFrame(frame);
 
@@ -93,6 +97,7 @@ export default function LibertyStage({ label }: { label: string }) {
       .then((sky) => {
         if (!live || !sky.length) return;
         scene = { ...scene, towers: new Float32Array(towers(sky)) };
+        aimDir = towardOf(sky) ?? aimDir;
         // Towers that arrive after she has started fade in from their own start.
         sky0 = Math.max(t0, performance.now() - 600);
         if (still) once();

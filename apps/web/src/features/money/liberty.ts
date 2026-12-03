@@ -301,7 +301,7 @@ export function skylineOf(cells: readonly FootCell[]): number[][] {
 }
 
 /** The towers as segments: the roof outline, a band every `band` metres, and the corners down to the water. */
-export function towers(sky: readonly number[][], band = 30): Segs {
+export function towers(sky: readonly number[][], band = 60): Segs {
   const s: Segs = [];
   for (const t of sky) {
     const h = t[0]!;
@@ -319,4 +319,15 @@ export function towers(sky: readonly number[][], band = 30): Segs {
     for (const [x, y] of r) s.push(x, y, 0, x, y, h);
   }
   return s;
+}
+
+/** The way the skyline lies from the statue, radians from east: its centre, weighted by height. */
+export function towardOf(sky: readonly number[][]): number | undefined {
+  let x = 0,
+    y = 0;
+  for (const t of sky) {
+    x += t[1]! * t[0]!;
+    y += t[2]! * t[0]!;
+  }
+  return x || y ? Math.atan2(y, x) : undefined;
 }
