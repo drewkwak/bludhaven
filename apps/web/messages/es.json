@@ -7603,8 +7603,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "{n} infracción del DOB y ECB",
-        "countPlural=*": "{n} infracciones del DOB y ECB"
+        "countPlural=one": "{n} infracción del DOB y la ECB",
+        "countPlural=*": "{n} infracciones del DOB y la ECB"
       }
     }
   ],
@@ -7619,7 +7619,7 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "de {n} piso",
+        "countPlural=one": "de un piso",
         "countPlural=*": "de {n} pisos"
       }
     }
@@ -7671,8 +7671,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "Dueño: {owner}, con {n} lote más.",
-        "countPlural=*": "Dueño: {owner}, con {n} lotes más."
+        "countPlural=one": "Dueño: {owner}, que tiene otro lote.",
+        "countPlural=*": "Dueño: {owner}, que tiene otros {n} lotes."
       }
     }
   ],
@@ -7681,7 +7681,7 @@
   "seo_b_rent": "Renta mediana del sector censal: {rent} ({period}).",
   "seo_b_what": "{kind} {floors} {homes} {built}",
   "seo_city_map_title": "El mapa de Nueva York",
-  "seo_ds_desc": "Renta bruta mediana en {where}, Nueva York, según las estimaciones de 5 años de la Encuesta sobre la Comunidad Estadounidense (ACS), en dólares de {year} descontada la inflación, con el margen de error del 90% de cada estimación, de {from} a {to}.",
+  "seo_ds_desc": "Renta bruta mediana en {where}, Nueva York, según las estimaciones de 5 años de la Encuesta sobre la Comunidad Estadounidense (ACS), en dólares de {year} ajustados por inflación, con el margen de error del 90% de cada estimación, de {from} a {to}.",
   "seo_ds_desc_nominal": "Renta bruta mediana en {where}, Nueva York, según las estimaciones de 5 años de la Encuesta sobre la Comunidad Estadounidense (ACS), con el margen de error del 90% de cada estimación, de {from} a {to}.",
   "seo_ds_measure": "Renta bruta mediana (dólares al mes)",
   "seo_ds_name": "Renta bruta mediana, {where}",
@@ -7709,20 +7709,20 @@
   "seo_pl_lead_in": "{name}, en {where}.",
   "seo_pl_lead_where": "{name}, {where}.",
   "seo_pl_lots": "{lots} lotes y {units} viviendas.",
-  "seo_pl_records": "Infracciones del código de vivienda, DOB, 311, delitos y choques por año, y sus edificios con más registros.",
+  "seo_pl_records": "Infracciones del código de vivienda, registros del DOB, quejas al 311, delitos y choques por año, y los edificios con más registros.",
   "seo_pl_rent": "Renta bruta mediana: {rent} al mes ({period}).",
-  "seo_pl_rent_trend": "Renta bruta mediana: {rent} al mes ({period}), {pct} desde {from}, descontada la inflación.",
+  "seo_pl_rent_trend": "Renta bruta mediana: {rent} al mes ({period}), {pct} desde {from}, ajustado por inflación.",
   "seo_pl_title": "{name}, {where}: renta, infracciones y 311",
   "seo_pl_title_alone": "{name}: renta, infracciones y 311",
   "seo_pl_title_tract": "{name}, {where}: renta y registros",
   "seo_v_amount": "Renta mediana por {level}",
   "seo_v_amount_in": "Renta mediana en {year} por {level}",
-  "seo_v_change": "Cambio de renta desde {from} por {level}",
-  "seo_v_change_to": "Cambio de renta de {from} a {year} por {level}",
-  "seo_v_desc_amount": "La renta en cada {level} de Nueva York, según estimaciones del Censo con cada margen de error. Abre el enlace para explorar el mapa.",
-  "seo_v_desc_amount_where": "La renta en cada {level} de Nueva York, con foco en {where}, según estimaciones del Censo con cada margen de error. Abre el enlace para explorar el mapa.",
-  "seo_v_desc_change": "Cómo cambió la renta, descontada la inflación, en cada {level} de Nueva York, según estimaciones del Censo con cada margen de error. Abre el enlace para explorar el mapa.",
-  "seo_v_desc_change_where": "Cómo cambió la renta, descontada la inflación, en cada {level} de Nueva York, con foco en {where}, según estimaciones del Censo con cada margen de error. Abre el enlace para explorar el mapa.",
+  "seo_v_change": "Cambio en la renta desde {from} por {level}",
+  "seo_v_change_to": "Cambio en la renta de {from} a {year} por {level}",
+  "seo_v_desc_amount": "La renta en cada {level} de Nueva York, según estimaciones del Censo con sus márgenes de error. Abre el enlace para explorar el mapa.",
+  "seo_v_desc_amount_where": "La renta en cada {level} de Nueva York, con foco en {where}, según estimaciones del Censo con sus márgenes de error. Abre el enlace para explorar el mapa.",
+  "seo_v_desc_change": "Cómo cambió la renta, ajustada por inflación, en cada {level} de Nueva York, según estimaciones del Censo con sus márgenes de error. Abre el enlace para explorar el mapa.",
+  "seo_v_desc_change_where": "Cómo cambió la renta, ajustada por inflación, en cada {level} de Nueva York, con foco en {where}, según estimaciones del Censo con sus márgenes de error. Abre el enlace para explorar el mapa.",
   "seo_v_level_bg": "grupo de manzanas",
   "seo_v_level_borough": "condado",
   "seo_v_level_nta": "barrio",

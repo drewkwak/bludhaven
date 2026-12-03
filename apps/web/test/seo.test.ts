@@ -144,7 +144,7 @@ describe("Spanish head tags", () => {
     const s = buildingSeo(prod, building());
     expect(s.title).toBe("350 5th Avenue, Brooklyn NY 11216");
     expect(s.description).toStartWith("350 5th Avenue, en Bedford-Stuyvesant (West), Brooklyn: un edificio de apartamentos sin ascensor de 4 pisos, con 8 viviendas, de 1910.");
-    expect(s.description).toContain("Dueño: Example Oval LLC, con 2 lotes más.");
+    expect(s.description).toContain("Dueño: Example Oval LLC, que tiene otros 2 lotes.");
     expect(s.description).toContain("5 infracciones de HPD, 5 solicitudes al 311 desde 2010.");
     expect(s.imageAlt).toBe("350 5th Avenue: registros desde 2010");
     const g = JSON.parse(s.ld!)["@graph"] as Record<string, any>[];
@@ -160,7 +160,7 @@ describe("Spanish head tags", () => {
     as("es");
     const v = building({ o: undefined, oh: "small", u: 1, f: 1, c: "A1", e: {} });
     v.owner = null;
-    expect(buildingSeo(prod, v).description).toStartWith("350 5th Avenue, en Bedford-Stuyvesant (West), Brooklyn: una casa de una familia de 1 piso, de 1910. Infracciones, quejas");
+    expect(buildingSeo(prod, v).description).toStartWith("350 5th Avenue, en Bedford-Stuyvesant (West), Brooklyn: una casa de una familia de un piso, de 1910. Infracciones, quejas");
   });
 
   test("place pages and shared map views read in Spanish", () => {
@@ -169,8 +169,8 @@ describe("Spanish head tags", () => {
     expect(placeSeo(prod, place("nta", "BK0302")).title).toBe("Bedford-Stuyvesant (West), Brooklyn: renta, infracciones y 311");
     expect(placeSeo(prod, place("nta", "BK0302")).description).toContain("Infracciones del código de vivienda");
     const v = viewSeo({ lens: "change", year: "2022", level: "nta", focus: "borough:36005" });
-    expect(v.title).toBe("Cambio de renta de 2010 a 2022 por barrio en el Bronx");
-    expect(v.description).toStartWith("Cómo cambió la renta, descontada la inflación, en cada barrio de Nueva York, con foco en el Bronx");
+    expect(v.title).toBe("Cambio en la renta de 2010 a 2022 por barrio en el Bronx");
+    expect(v.description).toStartWith("Cómo cambió la renta, ajustada por inflación, en cada barrio de Nueva York, con foco en el Bronx");
     expect(viewSeo({ lens: "amount", level: "zip", focus: "zip:11216" }).title).toBe("Renta mediana por código postal en el código postal 11216");
   });
 
