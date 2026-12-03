@@ -3166,7 +3166,9 @@
     }
   ],
   "bld_pv_higher": "That rate is higher than {pct}% of landlords with {min} or more homes.",
+  "bld_pv_highest": "That is the highest rate of any landlord with {min} or more homes.",
   "bld_pv_lower": "That rate is lower than {pct}% of landlords with {min} or more homes.",
+  "bld_pv_lowest": "That is the lowest rate of any landlord with {min} or more homes.",
   "bld_pv_none_head": "No housing-code violations",
   "bld_pv_record_head": "Its housing-code record",
   "bld_pv_worse_head": "Worse than most landlords",

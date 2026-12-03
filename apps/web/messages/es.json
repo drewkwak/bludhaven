@@ -3166,7 +3166,9 @@
     }
   ],
   "bld_pv_higher": "Esa tasa es más alta que la del {pct}% de los dueños con {min} viviendas o más.",
+  "bld_pv_highest": "Es la tasa más alta de todos los dueños con {min} viviendas o más.",
   "bld_pv_lower": "Esa tasa es más baja que la del {pct}% de los dueños con {min} viviendas o más.",
+  "bld_pv_lowest": "Es la tasa más baja de todos los dueños con {min} viviendas o más.",
   "bld_pv_none_head": "Ninguna infracción del código de vivienda",
   "bld_pv_record_head": "Su historial en el código de vivienda",
   "bld_pv_worse_head": "Peor que la mayoría de los dueños",

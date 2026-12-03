@@ -5,7 +5,10 @@ import { monthShort } from "./format";
 import type { NetworkRecord } from "./types";
 import { m } from "../../paraglide/messages.js";
 
-const per = (v: number) => (v >= 10 ? Math.round(v).toString() : String(Number(v.toFixed(1))));
+const per = (v: number) => (v >= 10 ? count(Math.round(v)) : String(Number(v.toFixed(1))));
+
+/** "Higher than 100% of landlords" reads oddly: at either end, say it is the highest or the lowest. */
+const extreme = (pct: number, min: string) => (pct >= 100 ? m.bld_pv_highest({ min }) : pct <= 0 ? m.bld_pv_lowest({ min }) : null);
 
 /** "Across this building and its 41 others" / "In this building": where the count is from, opening the sentence. */
 const whereWords = (lots: number) =>
@@ -18,6 +21,8 @@ export function networkRecordText(r: NetworkRecord): string {
   const all = { ...say, count: r.violations, n: count(r.violations), rate: per(r.per100), min: count(r.minHomes) };
   if (!(r.homes > 0)) return m.bld_nr_base(all);
   if (!r.ranked || r.pct == null) return m.bld_nr_rate(all);
+  const ends = extreme(r.pct, all.min);
+  if (ends) return `${m.bld_nr_rate(all)} ${ends}`;
   return r.pct >= 50 ? m.bld_nr_higher({ ...all, pct: r.pct }) : m.bld_nr_lower({ ...all, pct: 100 - r.pct });
 }
 
@@ -56,8 +61,9 @@ export function portfolioVerdict(r: NetworkRecord, buildings: number): { head: s
   const body = (rated ? (across ? m.bld_pv_body_across_rate : m.bld_pv_body_rate) : across ? m.bld_pv_body_across : m.bld_pv_body)(all);
   if (!r.ranked || r.pct == null || !rated) return { head: m.bld_pv_record_head(), body, bad: null };
   const vs = { min: count(r.minHomes) };
-  const higher = `${body} ${m.bld_pv_higher({ ...vs, pct: r.pct })}`;
-  const lower = `${body} ${m.bld_pv_lower({ ...vs, pct: 100 - r.pct })}`;
+  const ends = extreme(r.pct, vs.min);
+  const higher = `${body} ${ends ?? m.bld_pv_higher({ ...vs, pct: r.pct })}`;
+  const lower = `${body} ${ends ?? m.bld_pv_lower({ ...vs, pct: 100 - r.pct })}`;
   if (r.pct >= 75) return { head: m.bld_pv_worse_head(), body: higher, bad: true };
   if (r.pct >= 50) return { head: m.bld_pv_bit_worse_head(), body: higher, bad: null };
   if (r.pct > 25) return { head: m.bld_pv_bit_better_head(), body: lower, bad: null };
