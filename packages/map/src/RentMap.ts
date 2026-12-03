@@ -413,9 +413,13 @@ export class RentMap {
   }
 
   private colorExpr() {
-    if (this.neutral || this.stackOn) return P.neutral;
+    // A flat color stays a feature-state expression: the area tiles were bucketed with a data-driven
+    // color, and swapping in a constant while feature state is being set makes MapLibre evaluate the
+    // constant as an expression (TypeError: this.expression.evaluate is not a function).
+    const flat = (c: string) => ["case", ["boolean", ["feature-state", "wm"], false], c, c];
+    if (this.neutral || this.stackOn) return flat(P.neutral);
     // Hex bins carry the measure; the areas under them become land, still there to hover and click.
-    if (this.overAreas) return P.land;
+    if (this.overAreas) return flat(P.land);
     const ramp = this.dimmed ? this.ramp.map(grey) : this.ramp;
     const neutral = this.dimmed ? grey(P.neutral) : P.neutral;
     let expr: unknown[] = ["match", ["coalesce", ["feature-state", "k"], -1]];
