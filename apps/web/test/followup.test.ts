@@ -144,3 +144,10 @@ describe("a written address after 'at' is the place, not a corner (QA-347)", () 
     expect(placeOf("broadway & wall st", places)).toBe("broadway & wall st");
   });
 });
+
+test("a turn of the conversation keeps the place and replaces the last turn of its kind", () => {
+  const astoria = { ...places, nta: { ...places.nta, QN0101: ["Astoria", "Queens", -73.9, 40.77] } } as unknown as Places;
+  expect(followUp("what about in the morning", { q: "noise complaints in Astoria, at night", place: "Astoria" }, astoria).q).toBe(
+    "noise complaints in Astoria, in the morning",
+  );
+});
