@@ -16,3 +16,24 @@ export function failuresByFile(output: string): string[] {
   }
   return out;
 }
+
+/** The error text Bun prints above each failure, and each error it caught between tests, which the
+ * tail of a long run cuts off. At most `max` lines per block. */
+export function failureDetails(output: string, max = 30): string[] {
+  const lines = output.split("\n");
+  const out: string[] = [];
+  let start = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!.trim();
+    if (SUMMARY.test(line)) break;
+    if (/^\(pass\)|^\(skip\)|^\(todo\)/.test(line) || FILE.test(lines[i]!)) start = i + 1;
+    else if (/^\(fail\)/.test(line)) {
+      out.push(...lines.slice(Math.max(start, i - max), i + 1), "");
+      start = i + 1;
+    } else if (/^# Unhandled error/.test(line)) {
+      const end = lines.findIndex((l, j) => j > i + 1 && /^-{10,}/.test(l.trim()));
+      out.push(...lines.slice(i, Math.min(end === -1 ? i + max : end + 1, i + max)), "");
+    }
+  }
+  return out;
+}
