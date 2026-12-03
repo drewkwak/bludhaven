@@ -53,7 +53,8 @@ export interface Person {
 
 /** Regulated rentals the rent-freeze programs (SCRIE/DRIE) accept. */
 export const REGULATED = ["stabilized", "controlled", "mitchellLama", "hdfc", "section213", "regulatedHotel"] as const;
-export type RentKind = (typeof REGULATED)[number] | "market" | "nycha" | "familyHome" | "condo" | "other";
+/** "unsure": the person does not know; the apartment's status is the same for everyone living in it. */
+export type RentKind = (typeof REGULATED)[number] | "market" | "nycha" | "familyHome" | "condo" | "other" | "unsure";
 
 export type Housing = "rent" | "nycha" | "own" | "shelter" | "withOthers" | "hotel";
 

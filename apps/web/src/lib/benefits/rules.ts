@@ -17,6 +17,10 @@ export type Why =
   | { k: "pregnant" }
   | { k: "regulated" }
   | { k: "notRegulated" }
+  /** The rent type is unknown: a rent history from DHCR, or the building's stabilized count, settles it. */
+  | { k: "checkRent" }
+  /** SCRIE and DRIE go to the tenant named on the lease or rent order, or one with succession rights. */
+  | { k: "notOnLease" }
   | { k: "noone"; who: "child" | "adult" | "senior" | "earner" | "pregnantOrChild" | "disabled" };
 
 export interface Result {
@@ -376,8 +380,20 @@ function lifeline(h: Household): Result {
   return incomeTest(h, T.LIFELINE, monthlyIncome(h));
 }
 
-/** SCRIE (62+) and DRIE (disability income) share the regulated-rental and $50,000 tests. */
-function rentFreeze(h: Household, who: (p: Person) => boolean | undefined, need: Fact): Result {
+/**
+ * SCRIE (62+) and DRIE (disability income) share the regulated-rental, lease and $50,000 tests
+ * (guide S2_R015 and S2_R005). The applicant must be named on the lease or rent order, or hold
+ * succession rights, so a roommate, subtenant or relative living with the leaseholder is asked
+ * about the lease only once the apartment could qualify. SCRIE leaves gifts out of income; DRIE
+ * counts everything, and its list of apartment types has no rent-regulated hotel units.
+ */
+function rentFreeze(
+  h: Household,
+  who: (p: Person) => boolean | undefined,
+  need: Fact,
+  kinds: readonly string[],
+  skip: IncomeKind[],
+): Result {
   const hd = head(h);
   const qualifies = hd ? who(hd) : undefined;
   if (qualifies === false) return no({ k: "noone", who: need === "ages" ? "senior" : "disabled" });
@@ -385,13 +401,18 @@ function rentFreeze(h: Household, who: (p: Person) => boolean | undefined, need:
   if (qualifies === undefined) open.push(need);
   if (h.housing === undefined) open.push("housing");
   else if (h.housing !== "rent") return no({ k: "notRegulated" });
+  const unsure = h.rentKind === "unsure";
   if (h.rentKind === undefined) open.push("rentKind");
-  else if (!(REGULATED as readonly string[]).includes(h.rentKind)) return no({ k: "notRegulated" });
+  else if (!unsure && !kinds.includes(h.rentKind)) return no({ k: "notRegulated" });
+  if (h.rentKind !== undefined) {
+    if (h.onLease === false) return no({ k: "notOnLease" });
+    if (h.onLease === undefined) open.push("onLease");
+  }
   const m = monthlyIncome(h, undefined);
-  const gifts = monthlyIncome(h, ["gifts"]) ?? 0;
+  const left = skip.length ? (monthlyIncome(h, skip) ?? 0) : 0;
   if (m === undefined) open.push("income");
-  if (open.length) return maybe(open);
-  const annual = (m! - gifts) * 12;
+  if (open.length) return maybe(open, ...(unsure ? [{ k: "checkRent" } as const] : []));
+  const annual = (m! - left) * 12;
   const why: Why = {
     k: annual <= T.RENT_FREEZE.limit ? "under" : "over",
     amount: Math.round(annual),
@@ -399,12 +420,16 @@ function rentFreeze(h: Household, who: (p: Person) => boolean | undefined, need:
     per: "year",
     size: size(h),
   };
-  return annual <= T.RENT_FREEZE.limit ? ok({ k: "regulated" }, why) : no(why);
+  if (annual > T.RENT_FREEZE.limit) return no(why);
+  return unsure ? maybe([], { k: "checkRent" }, why) : ok({ k: "regulated" }, why);
 }
+
+/** DRIE's apartment types (guide S2_R005): SCRIE's without rent-regulated hotel units. */
+const DRIE_KINDS = REGULATED.filter((k) => k !== "regulatedHotel");
 
 const DISABILITY_INCOME: IncomeKind[] = ["ssi", "ssDisability", "veteran"];
 const scrie = (h: Household) =>
-  rentFreeze(h, (p) => (p.age === undefined ? undefined : p.age >= T.RENT_FREEZE.seniorAge), "ages");
+  rentFreeze(h, (p) => (p.age === undefined ? undefined : p.age >= T.RENT_FREEZE.seniorAge), "ages", REGULATED, ["gifts"]);
 const drie = (h: Household) =>
   rentFreeze(
     h,
@@ -413,6 +438,8 @@ const drie = (h: Household) =>
         ? undefined
         : (p.incomes ?? []).some((i) => DISABILITY_INCOME.includes(i.kind)) || p.disabilityMedicaid === true,
     "disability",
+    DRIE_KINDS,
+    [],
   );
 
 const idnyc = (h: Household): Result =>
