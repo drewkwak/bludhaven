@@ -7,7 +7,8 @@ import { serverPubFetch } from "../lib/pub.server";
 import { askCatalog, namedDatasets, type AskCatalog } from "./catalog";
 import { compile } from "./compile";
 import { decide, DECISION_MODEL, pickFit, type RunAI } from "./decide";
-import { costOf, POOL, PRICES, split } from "./budget";
+import { costOf, nyDay, POOL, PRICES, split } from "./budget";
+import { networkKey } from "./network";
 import { paidOf, verify } from "./stripe";
 import { passOf, type PassEnv } from "./pass";
 import { raceRankAnswer, ranksByRace } from "../lib/people";
@@ -28,6 +29,8 @@ interface AskEnv extends PassEnv {
   /** Turnstile (ADR 0016): the public site key, and the secret that checks a token. Both or neither. */
   TURNSTILE_SITE_KEY?: string;
   TURNSTILE_SECRET?: string;
+  /** Salts the stored network keys, as it salts the analytics session hash. */
+  ANALYTICS_SALT?: string;
   /** Where "Chip in" goes: a Stripe Payment Link (public). Empty hides the offer. */
   ASK_SUPPORT_URL?: string;
   /** Signs the Stripe webhook that tops up the pool. */
@@ -194,13 +197,13 @@ async function humanCheck(req: Request, sid: string): Promise<Response | undefin
       .then((x) => x.json() as Promise<{ success?: boolean }>).catch(() => ({ success: false }));
     if (r.success) { await ledger.passed(sid); return undefined; }
   }
-  if (!(await ledger.needsCheck(sid, ipOf(req)))) return undefined;
+  if (!(await ledger.needsCheck(sid, await ipOf(e, req)))) return undefined;
   return Response.json({ type: CHALLENGE, title: "A quick check that you're a person", status: 403, detail: e.TURNSTILE_SITE_KEY } satisfies Problem,
     { status: 403, headers: { "content-type": "application/problem+json", "cache-control": "no-store", ...sessionCookie(sid) } });
 }
 
-/** IPv6 visitors are counted by their /64, since one household holds the whole block. */
-const ipOf = (req: Request) => req.headers.get("cf-connecting-ip")?.replace(/^([0-9a-f]*:[0-9a-f]*:[0-9a-f]*:[0-9a-f]*):.*$/i, "$1::/64") ?? "local";
+/** The visitor's network as the books store it: a salted daily hash, never the address (ask/network.ts). */
+const ipOf = (e: AskEnv, req: Request) => networkKey(req.headers.get("cf-connecting-ip"), nyDay(Date.now()).day, e.ANALYTICS_SALT);
 
 const sessionOf = (req: Request) => /(?:^|;\s*)bh_s=([a-f0-9-]{36})/.exec(req.headers.get("cookie") ?? "")?.[1] ?? crypto.randomUUID();
 const sessionCookie = (sid: string) => ({ "set-cookie": `bh_s=${sid}; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400; Secure` });
@@ -230,7 +233,7 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
     });
     if (cachedFit !== undefined && cachedFit !== "none") return local(Number(cachedFit), Date.now() - t0, ["A built-in answer fits the question"]);
     if (cachedFit === undefined) {
-      const seat = await ledger.reservePick(sessionOf(req), ipOf(req), (await passOf(e, req.headers.get("cookie")))?.who);
+      const seat = await ledger.reservePick(sessionOf(req), await ipOf(e, req), (await passOf(e, req.headers.get("cookie")))?.who);
       if (seat.ok) {
         step("Ask is checking the answers it already has");
         try {
@@ -265,7 +268,7 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
   if (!e.AI || !ledger) return { answer: fallback("Ask isn't set up on this server. Try a neighborhood, a dataset or a year."), why: "off" };
 
   const sid = sidIn ?? sessionOf(req);
-  const ip = ipOf(req);
+  const ip = await ipOf(e, req);
   const headers = sessionCookie(sid);
   const pass = await passOf(e, req.headers.get("cookie"));
   const seat = await ledger.reserve(sid, ip, pass?.who);
