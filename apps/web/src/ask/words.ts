@@ -405,10 +405,10 @@ const ES: AskWords = {
     yearly:
       "Pregunta en qué año, así que nuestras verificaciones convirtieron la clasificación de lugares en el mismo conteo, año por año",
     ran: () => "Hizo un análisis con nuestros datos, y nuestro código calculó cada número",
-    sentBackAnalysis: () => "Nuestras revisiones le devolvieron el análisis para que lo corrigiera",
+    sentBackAnalysis: () => "Nuestras verificaciones le devolvieron el análisis para que lo corrigiera",
     cantAnswer: "Dijo que nuestros datos no pueden responder esto",
-    sentBack: () => "Nuestras revisiones le devolvieron su primera respuesta para que la corrigiera",
-    sentBackFix: "Nuestras revisiones le devolvieron su primera respuesta para que la corrigiera",
+    sentBack: () => "Nuestras verificaciones le devolvieron su primera respuesta para que la corrigiera",
+    sentBackFix: "Nuestras verificaciones le devolvieron su primera respuesta para que la corrigiera",
     yearOutside: (year, name) => `La pregunta menciona ${year}, que ${name} no cubre`,
     filled: (name, join, place) =>
       `Llenó el formulario de respuesta con ${name}${join ? `, combinado con ${join}` : ""}${place ? `, ${place}` : ""}, y nuestras verificaciones lo aceptaron`,
