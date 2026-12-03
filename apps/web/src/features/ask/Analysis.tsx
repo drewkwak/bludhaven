@@ -222,8 +222,12 @@ function ChangeView({ r, names }: { r: Change; names: Record<string, string> }) 
   const place = scopeName(r.scope, names);
   const measure = measureLabel(r.measure);
   const city = r.scope.level === "city";
-  const head =
-    r.verdict === "unclear" && r.effort
+  // "Which year had the most": every year held, the peak first in the headline and marked.
+  const years = r.years && r.years.length > 2 ? r.years : undefined;
+  const peak = years?.reduce((best, y) => (y.n > best.n ? y : best), years[0]!);
+  const head = r.asked === "when" && peak
+    ? m.ask_an_ch_peak({ place, measure, span: spanText(peak.span), n: num(peak.n) })
+    : r.verdict === "unclear" && r.effort
       ? m.ask_an_ch_unclear({
           place,
           effort: measureLabel(r.effort.measure),
@@ -253,10 +257,14 @@ function ChangeView({ r, names }: { r: Change; names: Record<string, string> }) 
       </p>
       <Bars
         unit={(v) => num(v)}
-        rows={[
-          { label: spanText(r.before.span), value: r.before.n },
-          { label: spanText(r.after.span), value: r.after.n, strong: true },
-        ]}
+        rows={
+          years
+            ? [...years].reverse().map((y) => ({ label: spanText(y.span), value: y.n, strong: r.asked === "when" ? y === peak : y === years[0] }))
+            : [
+                { label: spanText(r.before.span), value: r.before.n },
+                { label: spanText(r.after.span), value: r.after.n, strong: true },
+              ]
+        }
       />
       {r.effort ? (
         <>

@@ -209,6 +209,13 @@ describe("change", () => {
     expect(r.verdict).toBe("flat");
     expect(r.warnings).toContain("small_base");
   });
+  test("every year held comes back, newest first, for which year had the most", () => {
+    const lots2 = lotsOf([[1, "MN0101", 10]]);
+    const r = change({ lots: lots2, areas: noAreas }, "evict", measureOf([[9, 1]]), { level: "city" });
+    expect(r.years?.map((y) => y.span)).toEqual(W);
+    expect(r.years?.[0]?.n).toBe(r.after.n);
+    expect(r.years?.[1]?.n).toBe(r.before.n);
+  });
   test("the tests' z scores", () => {
     expect(changeZ(100, 100, 1)).toBe(0);
     expect(changeZ(100, 200, 1)).toBeGreaterThan(5);
@@ -384,6 +391,19 @@ describe("the analyze tool", () => {
     expect(r.analysis).toBeUndefined();
     expect(r.error).toBe("condition and outcome must differ");
     expect(m.seen).toHaveLength(2);
+  });
+  test("a ranking of places for a question about which year goes back, and the change recipe runs", async () => {
+    const m = scripted([
+      [{ name: "analyze", args: { recipe: "rate", measure: "hpdviol", mode: "top" } }],
+      [{ name: "analyze", args: { recipe: "change", measure: "hpdviol" } }],
+    ]);
+    const r = await modelLoop(m.run, cat, "which year had the most violations?", undefined, undefined, recipes);
+    expect(r.analysis?.result.kind).toBe("change");
+    expect(JSON.stringify(m.seen[1]!.messages)).toContain("asks which year or when");
+    const w = scripted([[{ name: "answer", args: { dataset: "x", rank: "top", headline: "{top}" } }]]);
+    const r2 = await modelLoop(w.run, cat, "which year had the most violations?", undefined, undefined, recipes);
+    expect(r2.compiled).toBeUndefined();
+    expect(r2.error).toContain("asks which year or when");
   });
   test("places resolve to scopes; a borough's own rate is its ranking", () => {
     expect(recipeArgs(cat, { recipe: "rate", measure: "shootings", place: "brooklyn", mode: "one" })).toMatchObject({

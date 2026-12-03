@@ -14,7 +14,7 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { TextButton } from "@bludhaven/ui";
-import { fillHeadline, MAX_SEL, NO_VALUE, parseSearch, parseSel, queryOf, restoreSearch, serializeQuery, serializeSearch, whereStep, type AskVia, type ViewSearch } from "@bludhaven/schema";
+import { fillHeadline, MAX_SEL, NO_VALUE, parseSearch, parseSel, queryOf, restoreSearch, serializeQuery, serializeSearch, whereStep, type AskVia, type Query, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, loadPlaces, prefetchNeighbors, useAsync, type Places } from "../../lib/data";
 import { eventFrame, frameFits } from "../../lib/eventFrame";
@@ -50,6 +50,7 @@ import { Spark } from "../place/Spark";
 import type { StackView } from "../place/stackLayer";
 import { PresentBar } from "../casefile/Present";
 import { askQuestion, slotValues } from "../../lib/ask";
+import type { BuiltIn } from "../../lib/askFits";
 import { track, trackQuestion } from "../analytics/lazy";
 import { ChallengeError, loadPool, type PoolStatus } from "../../lib/pool";
 import { CENSUS_RE, mixLine, PEOPLE_RE, raceRankAnswer, ranksByRace } from "../../lib/people";
@@ -91,6 +92,7 @@ import { latestRefresh, refreshDay } from "../../lib/freshness";
 import { readerWords } from "../../lib/lang";
 import { m } from "../../paraglide/messages.js";
 import { Searching } from "./Searching";
+import { usePending } from "../../lib/pending";
 const NetLots = lazy(() => import("../owners/NetLots").then((m) => ({ default: m.NetLots })));
 
 /** A finding's last 24 months under its sentence, so the panel shows the jump it claims (QA-66). */
@@ -166,8 +168,13 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   // A question handed over from another page (lib/handoff) answers in place of the hand-off entry,
   // so Back returns to the page it was typed on, not to an empty home page in between.
   const handing = useRef(false);
+  // A search sent from the box, from Enter until its answer is on screen (lib/pending): the box shows
+  // its working line at once, and "Searching…" covers the page while the search decides or Ask reads.
+  const sent = usePending();
   const navUrl = useCallback<Nav>((patch, opts) => {
     const step = Object.keys(patch).some((k) => k !== "z" && k !== "pitch" && k !== "bearing");
+    // A view on its way is the answer to the search sent: the cover goes.
+    if (step) sent.end();
     const o = handing.current && step && opts?.push ? { ...opts, push: false } : opts;
     if (step) handing.current = false;
     navProp(fromGuide(patch) ? { ...patch, simple: true } : patch, o);
@@ -177,6 +184,12 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   // question (askFor): when the URL's question is another, the card goes, and a request still
   // running for it is aborted, so a late answer never lands on a newer question.
   const [ask, setAsk] = useState<AskState | null>(null);
+  // Ask has an answer, a check or an error on screen, or let the question go: the search sent is done.
+  const asked = useRef(false);
+  useEffect(() => {
+    if (ask?.status === "asking") asked.current = true;
+    else if (ask || asked.current) { asked.current = false; sent.end(); }
+  }, [ask?.status]);
   // What a panel answer draws (lib/answerPaint): set by the panel while it shows.
   const [paintRaw, setPaint] = useState<AnswerPaint | null>(null);
   // A list answer's records as numbered marks: which one is lit or picked, shared by the list and the map.
@@ -639,10 +652,14 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   // The model path: the Ask Worker decides, compiles and streams its steps.
   // The view goes with a follow-up, and with "my neighborhood" or "here" when a place is selected,
   // so the model reads which place is meant.
+  // The built-in answers last offered to Ask, kept for a retry after the person check.
+  const builtInsRef = useRef<{ q: string; list: BuiltIn[] } | undefined>(undefined);
   const runAskRef = useRef<((q: string, deep?: boolean, turnstile?: string, via?: AskVia) => void) | null>(null);
   // `kept`: a built-in answer already on screen for a follow-up; when the models can't add to it (the
   // daily limit, no plan, an error), that answer stays, with no card over it, so a follow-up never dead-ends.
-  const askModel = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed", from: ViewSearch = search, kept = false) => {
+  // `builtIns`: the built-in answers found for the question by its words. Ask picks the one that
+  // answers it (AskAnswer.fit), or answers itself when none does.
+  const askModel = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed", from: ViewSearch = search, kept = false, builtIns: BuiltIn[] = []) => {
     askCtl.current?.abort();
     if (deep && !turnstile) track("deep");
     const ctl = (askCtl.current = new AbortController());
@@ -652,9 +669,13 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     setAsk(kept ? null : { status: "asking", q, deep, steps: [] });
     const onStep = (text: string) => { if (!ctl.signal.aborted) setAsk((a) => (a?.status === "asking" && a.q === q ? { ...a, steps: [...a.steps, text] } : a)); };
     // The view the question was asked from goes with a follow-up or a "here", so the model reads which place is meant.
-    askQuestion(q, (from.q || (/\b(my|this|here|our|nearby|near me)\b/i.test(q) && (from.sel.length || from.focus))) && !deep ? serializeSearch(from) : {}, ctl.signal, deep, onStep, turnstile, turnstile ? "retry" : via)
+    askQuestion(q, (from.q || (/\b(my|this|here|our|nearby|near me)\b/i.test(q) && (from.sel.length || from.focus))) && !deep ? serializeSearch(from) : {}, ctl.signal, deep, onStep, turnstile, turnstile ? "retry" : via, builtIns.map((b) => b.words))
       .then((a) => {
         if (ctl.signal.aborted) return;
+        // A built-in answer Ask found to fit: shown as it is, with no model-written view. When Ask
+        // couldn't run (the daily limit, an outage), one the word check finds fits is shown instead.
+        const chosen = a.fit !== undefined ? builtIns[a.fit] : a.how.route === "fallback" && !a.refusal ? builtIns.find((b) => b.ok) : undefined;
+        if (chosen) { askFor.current = undefined; setAsk(null); chosen.show(); return; }
         void loadPool(ctl.signal).then((p) => { if (p) setPool(p); });
         // A built-in answer is on screen: the models may refine it (a year, an hour), never swap in
         // another subject. An answer whose measures differ from it ("critical violations" for a list
@@ -727,15 +748,17 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       })
       .catch((e: unknown) => {
         if (ctl.signal.aborted) return;
+        const fallback = builtIns.find((b) => b.ok);
+        if (fallback && !(e instanceof ChallengeError)) { askFor.current = undefined; setAsk(null); fallback.show(); return; }
         if (kept) { askFor.current = undefined; setAsk(null); }
         else if (e instanceof ChallengeError) setAsk({ status: "checking", q, deep, sitekey: e.sitekey });
         else setAsk({ status: "error", q, error: e instanceof Error ? e.message : m.app_ask_failed() });
       });
   }, [navUrl, search, places]);
-  const runAsk = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed") => {
+  const runAsk = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed", box?: BuiltIn) => {
     runAskRef.current = runAsk;
     askCtl.current?.abort();
-    if (turnstile) return askModel(q, deep, turnstile, via);
+    if (turnstile) return askModel(q, deep, turnstile, via, search, false, builtInsRef.current?.q === q ? builtInsRef.current.list : []);
     // A ranking of places by race: the built-in answer, with no model and no ranked view (lib/people).
     // A place named in it ("… in Astoria") is the one offered.
     if (ranksByRace(q)) {
@@ -774,7 +797,9 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     const qv = import("../../lib/queryView");
     // Where Ask's analysis recipes run, a question asking for a finding (a trend, a link between two
     // things, what buildings with a problem are like) goes to them, not to a built-in map (ADR 0039).
-    const finding = askFlags.recipes ? import("../../lib/questions").then((x) => x.findingAsked(q)).catch(() => false) : Promise.resolve(false);
+    // Where Ask picks among the built-in answers, the built-in answer is only offered, so it is
+    // always looked up.
+    const finding = askFlags.recipes && !askFlags.pick ? import("../../lib/questions").then((x) => x.findingAsked(q)).catch(() => false) : Promise.resolve(false);
     void finding
       .then((f) => (f ? undefined : import("../../lib/askLocal")))
       .then((x) => x?.localRoute(q, { search: ctx, boot, building: building?.bbl ?? (ctx !== from ? lot : undefined), buildingName: building?.bbl ? building.label : ctx !== from && lot ? here?.label : undefined, about: !building?.bbl && ctx !== from && !!lot, routes, signal: ctl.signal, onStep }))
@@ -795,23 +820,45 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
           navUrl({ ...viewOfQuery(r.query, boot.root.datasets), query: r.query, q }, { push: false, fresh: true });
           return askModel(q, deep, turnstile, via, ctx, true);
         }
+        // Built-in answers found by the question's words are offered to Ask, which shows the one
+        // that answers it or answers itself. A request for the building or place meant ("which
+        // building?") is a question back, not an answer, so it shows at once.
+        const need = r?.kind === "query" && r.query.measures.some((x) => "dataset" in x && x.dataset === "ask");
+        if (askFlags.pick && !need) {
+          const [{ describeQuery, describeHref, offered, queryOverTime }, { answerFits, timeAsked }, { parseQuestion }] = await Promise.all([import("../../lib/askFits"), import("../../lib/askFit"), import("../../lib/parse")]);
+          if (ctl.signal.aborted) return;
+          const read = places ? parseQuestion(q, places).patch.layers?.find((l) => l !== "boro" && l !== "rent") : undefined;
+          const name = (e: { kind: string; id: string }) => (e.kind === "nta" ? places?.nta[e.id]?.[0] : undefined);
+          const list: BuiltIn[] = offered(q, [
+            ...(r && !(r.kind === "href" && box?.words === describeHref(r.href))
+              ? [{ words: r.kind === "query" ? describeQuery(r.query, name) : describeHref(r.href), ok: r.kind === "query" ? answerFits(q, r.query, read) : !timeAsked(q), overTime: r.kind === "query" && queryOverTime(r.query), show: () => void showLocal(r) }]
+              : []),
+            ...(box ? [box] : []),
+          ]);
+          builtInsRef.current = { q, list };
+          // With none left that fits, Ask answers itself: the panel's answer isn't shown unchecked.
+          if (list.length || r) return askModel(q, deep, turnstile, via, ctx, false, list);
+        }
         if (!r) {
           if (await addressFallback(q, ctl.signal).catch(() => false)) return;
           if (ctl.signal.aborted) return;
           return askModel(q, deep, turnstile, via, ctx);
         }
-        // Answered here with no model: it still goes in the question log (ADR 0017).
-        trackQuestion("parse", q);
-        askFor.current = undefined;
-        setAsk(null);
-        // The map shows what the panel answers: its places selected, its one dataset drawn.
-        if (r.kind === "query") {
-          const { viewOfQuery } = await qv;
-          if (ctl.signal.aborted) return;
-          navUrl({ ...viewOfQuery(r.query, boot.root.datasets), query: r.query, q }, { push: false, fresh: true });
-        } else pageLoad(keepSimple ? withSimple(r.href) : r.href, handed0);
+        await showLocal(r);
       });
-  }, [navUrl, search, building, here, askModel, routes, addressFallback, boot, places]);
+    // Answered here with no model: it still goes in the question log (ADR 0017).
+    async function showLocal(r: { kind: "query"; query: Query } | { kind: "href"; href: string }) {
+      trackQuestion("parse", q);
+      askFor.current = undefined;
+      setAsk(null);
+      // The map shows what the panel answers: its places selected, its one dataset drawn.
+      if (r.kind === "query") {
+        const { viewOfQuery } = await qv;
+        if (ctl.signal.aborted) return;
+        navUrl({ ...viewOfQuery(r.query, boot.root.datasets), query: r.query, q }, { push: false, fresh: true });
+      } else pageLoad(keepSimple ? withSimple(r.href) : r.href, handed0);
+    }
+  }, [navUrl, search, building, here, askModel, routes, addressFallback, boot, places, askFlags]);
   useEffect(() => {
     // The card belongs to one question. When the URL's question is another (a new search, Back,
     // Forward, a click that moves the subject), the card goes and anything still asking is
@@ -1078,13 +1125,16 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
 
   return (
     <div {...stylex.props(s.app, shut ? s.appShut : null, s.norail, level0 ? s.onelane : null, simple ? s.simple : null, guide ? s.guided : null)}>
-      {waiting ? <Searching q={handed} step={ask?.status === "asking" ? ask.steps.at(-1) : undefined} /> : null}
-      {guide ? <Guide onExplore={() => nav({ explore: true, lens: "amount" }, { push: true })} datasets={Object.keys(boot.root.datasets).length} goals={goalsFor(boot.root.datasets)}
+      {waiting || sent.cover ? (
+        <Searching q={sent.cover?.q ?? handed} leaving={!waiting && !!sent.cover?.leaving} held={!waiting}
+          step={(ask?.status === "asking" ? ask.steps.at(-1) : undefined) ?? sent.cover?.step ?? m.app_searching_read()} />
+      ) : null}
+      {guide ? <Guide onExplore={() => nav({ explore: true, lens: "amount" }, { push: true })} datasets={Object.keys(boot.root.datasets).length} goals={goalsFor(boot.root.datasets)} busy={sent.busy}
         updated={((t) => (t ? refreshDay(t) : undefined))(latestRefresh(boot.root.datasets))} /> : null}
       <div {...stylex.props(guide ? s.gone : s.contents)}>
       {/* The first stop for a keyboard: past the command line and the map, straight to the numbers. */}
       <a href="#dossier" {...stylex.props(s.skip)}>{m.app_skip()}</a>
-      <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} simple={simple} onAsk={runAsk} asking={ask?.status === "asking"} ev={evFrame}
+      <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} simple={simple} pending={sent} onAsk={(q, deep, box) => { sent.toAsk(); runAsk(q, deep, undefined, "typed", box); }} asking={ask?.status === "asking"} ev={evFrame}
         {...(here ? { here } : {})} {...(handed ? { run: handed, onRan: doneWaiting } : {})} {...(paint?.kind === "areas" ? { drawn: paint.title } : {})}
         onPlace={(p: Place, question?: Partial<ViewSearch>) => {
           if (p.kind === "address") return landAddress(p, question?.q);

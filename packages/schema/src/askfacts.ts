@@ -259,6 +259,10 @@ export interface Change {
   /** The place's change as a ratio (after ÷ before), and the city's. */
   ratio: number | null;
   cityRatio: number | null;
+  /** Every 12-month window held, newest first (four years), for "which year had the most". */
+  years?: { span: [number, number]; n: number }[];
+  /** The question asked when (which year had the most), so the page leads with the peak year. */
+  asked?: "when";
   warnings: RecipeWarning[];
 }
 
