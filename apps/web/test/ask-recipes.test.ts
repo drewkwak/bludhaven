@@ -465,7 +465,9 @@ describe("the decision model's analysis question", () => {
     const run: RunAI = async (_m, input) => {
       seen.push(Object.keys((input as { questions: object }).questions));
       return {
-        answers: Object.fromEntries(Object.entries(answers).map(([k, c]) => [k, { choice: c, probabilities: { [c]: 0.9 } }])),
+        answers: Object.fromEntries(
+          Object.entries(answers).map(([k, c]) => [k, { choice: c, probabilities: { [c]: 0.9 } }]),
+        ),
       };
     };
     return { run, seen };
@@ -488,7 +490,9 @@ describe("the decision model's analysis question", () => {
   });
   test("still refuses advice when the recipes are off or no finding is asked", async () => {
     expect((await decide(clef({ kind: "advice", analysis: "compare" }).run, cat, Q)).refusal).toBe("advice");
-    expect((await decide(clef({ kind: "advice", analysis: "none" }).run, cat, Q, undefined, true)).refusal).toBe("advice");
+    expect((await decide(clef({ kind: "advice", analysis: "none" }).run, cat, Q, undefined, true)).refusal).toBe(
+      "advice",
+    );
   });
 });
 
@@ -521,7 +525,11 @@ describe("profile_buildings", () => {
   test("runs from a tool call, and says so when the years aren't published", async () => {
     const lots = lotsOf(rows);
     const f: AskFacts = { lots, areas: noAreas, measure: async () => cond };
-    const ok = await runRecipe(f, { recipe: "profile_buildings", condition: "hpdcomp.heat-hot-water", scope: { level: "city" } });
+    const ok = await runRecipe(f, {
+      recipe: "profile_buildings",
+      condition: "hpdcomp.heat-hot-water",
+      scope: { level: "city" },
+    });
     expect(ok.ok && ok.analysis.kind).toBe("profile_buildings");
     const v1 = { ...f, lots: { ...lots, header: { ...lots.header, v: 1 as const } } };
     expect(await runRecipe(v1, { recipe: "profile_buildings", condition: "evict", scope: { level: "city" } })).toEqual({

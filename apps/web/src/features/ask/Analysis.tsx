@@ -169,9 +169,7 @@ function Compare({ r }: { r: CompareBuildings; names: Record<string, string> }) 
             {r.boroughs.map((b) => (
               <li key={b.boro} {...stylex.props(s.boro)}>
                 <span>{BORO[b.boro]}</span>
-                <span {...stylex.props(s.value)}>
-                  {m.ask_an_vs({ none: num(b.none, 1), many: num(b.many, 1) })}
-                </span>
+                <span {...stylex.props(s.value)}>{m.ask_an_vs({ none: num(b.none, 1), many: num(b.many, 1) })}</span>
               </li>
             ))}
           </ul>
@@ -225,15 +223,16 @@ function ChangeView({ r, names }: { r: Change; names: Record<string, string> }) 
   // "Which year had the most": every year held, the peak first in the headline and marked.
   const years = r.years && r.years.length > 2 ? r.years : undefined;
   const peak = years?.reduce((best, y) => (y.n > best.n ? y : best), years[0]!);
-  const head = r.asked === "when" && peak
-    ? m.ask_an_ch_peak({ place, measure, span: spanText(peak.span), n: num(peak.n) })
-    : r.verdict === "unclear" && r.effort
-      ? m.ask_an_ch_unclear({
-          place,
-          effort: measureLabel(r.effort.measure),
-          pct: pct(r.effort.before ? r.effort.after / r.effort.before : null),
-        })
-      : m.ask_an_ch_head({ place, measure, pct: pct(r.ratio) });
+  const head =
+    r.asked === "when" && peak
+      ? m.ask_an_ch_peak({ place, measure, span: spanText(peak.span), n: num(peak.n) })
+      : r.verdict === "unclear" && r.effort
+        ? m.ask_an_ch_unclear({
+            place,
+            effort: measureLabel(r.effort.measure),
+            pct: pct(r.effort.before ? r.effort.after / r.effort.before : null),
+          })
+        : m.ask_an_ch_head({ place, measure, pct: pct(r.ratio) });
   const verdict =
     r.verdict === "unclear"
       ? m.ask_an_v_unclear()
@@ -259,7 +258,13 @@ function ChangeView({ r, names }: { r: Change; names: Record<string, string> }) 
         unit={(v) => num(v)}
         rows={
           years
-            ? [...years].reverse().map((y) => ({ label: spanText(y.span), value: y.n, strong: r.asked === "when" ? y === peak : y === years[0] }))
+            ? [...years]
+                .reverse()
+                .map((y) => ({
+                  label: spanText(y.span),
+                  value: y.n,
+                  strong: r.asked === "when" ? y === peak : y === years[0],
+                }))
             : [
                 { label: spanText(r.before.span), value: r.before.n },
                 { label: spanText(r.after.span), value: r.after.n, strong: true },

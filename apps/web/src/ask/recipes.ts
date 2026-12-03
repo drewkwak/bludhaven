@@ -234,7 +234,8 @@ export function profileBuildings(
   const n = lots.header.n;
   const rates: number[] = [];
   for (let i = 0; i < n; i++)
-    if (lots.homes[i]! >= COMPARE_MIN_HOMES && inScope(i) && cond[0]![i]! > 0) rates.push(cond[0]![i]! / lots.homes[i]!);
+    if (lots.homes[i]! >= COMPARE_MIN_HOMES && inScope(i) && cond[0]![i]! > 0)
+      rates.push(cond[0]![i]! / lots.homes[i]!);
   rates.sort((x, y) => x - y);
   const cut = rates.length ? rates[Math.floor(rates.length / 2)]! : Infinity;
   const top = rates.length ? rates[Math.floor(rates.length * 0.9)]! : Infinity;
@@ -279,7 +280,15 @@ export function profileBuildings(
   const groups = { none: out(g.none), some: out(g.some), many: out(g.many), most: out(g.most), all: out(g.all) };
   const warnings: RecipeWarning[] = ["association", "buildings_only"];
   if (groups.most.homes < SMALL_HOMES || groups.most.known < MIN_RECORDS) warnings.push("small_base");
-  return { kind: "profile_buildings", scope: a.scope, condition: a.condition, window: lots.header.windows[a.condition][0]!, groups, year, warnings };
+  return {
+    kind: "profile_buildings",
+    scope: a.scope,
+    condition: a.condition,
+    window: lots.header.windows[a.condition][0]!,
+    groups,
+    year,
+    warnings,
+  };
 }
 
 // ── change ───────────────────────────────────────────────────────────────────────────────────────
@@ -499,7 +508,10 @@ export async function runRecipe(f: AskFacts, a: RecipeArgs): Promise<RecipeRun> 
   if (a.recipe === "profile_buildings") {
     if (!a.condition || !isLotMeasure(a.condition)) return { ok: false, error: "condition must be a building measure" };
     if (!f.lots.header.v || f.lots.header.v < 2) return { ok: false, error: "building years are not published yet" };
-    return { ok: true, analysis: profileBuildings(f.lots, await f.measure(a.condition), { condition: a.condition, scope: a.scope }) };
+    return {
+      ok: true,
+      analysis: profileBuildings(f.lots, await f.measure(a.condition), { condition: a.condition, scope: a.scope }),
+    };
   }
   if (!known(a.measure)) return { ok: false, error: "unknown measure" };
   const ws = isLotMeasure(a.measure) ? await f.measure(a.measure) : undefined;

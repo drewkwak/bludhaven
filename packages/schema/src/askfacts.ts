@@ -312,7 +312,13 @@ export interface ProfileBuildings {
    * none: no records; some / many: below or at the median per-home rate among buildings with any;
    * most: the top tenth by per-home rate; all: every building in scope.
    */
-  groups: { none: BuildingProfile; some: BuildingProfile; many: BuildingProfile; most: BuildingProfile; all: BuildingProfile };
+  groups: {
+    none: BuildingProfile;
+    some: BuildingProfile;
+    many: BuildingProfile;
+    most: BuildingProfile;
+    all: BuildingProfile;
+  };
   /** The year the ages count from. */
   year: number;
   warnings: RecipeWarning[];
