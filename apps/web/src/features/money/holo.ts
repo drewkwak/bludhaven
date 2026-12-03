@@ -109,6 +109,12 @@ function projector(cam: HoloCam) {
   };
 }
 
+/**
+ * Towers drawn at this share of their height: framed this close on her, the real heights tower over
+ * her head, and the city should sit behind her, not over her.
+ */
+const SKY_SQUASH = 0.55;
+
 /** The near plane, metres in front of the camera. */
 const NEAR = 5;
 
@@ -166,7 +172,7 @@ function skyline(
       x1 = -Infinity,
       y = Infinity;
     for (let i = 1; i + 1 < t.length; i += 2) {
-      P(t[i]!, t[i + 1]!, h, o, 0);
+      P(t[i]!, t[i + 1]!, h * SKY_SQUASH, o, 0);
       if (o[2]! < NEAR) continue;
       x0 = Math.min(x0, o[0]!);
       x1 = Math.max(x1, o[0]!);
@@ -189,12 +195,12 @@ function skyline(
   ctx.save();
   ctx.clip();
   const g = ctx.createLinearGradient(0, Math.min(...top.filter(Number.isFinite)), 0, water);
-  g.addColorStop(0, `rgba(${ink.lit},${0.07 * up})`);
-  g.addColorStop(1, `rgba(${ink.lit},${0.02 * up})`);
+  g.addColorStop(0, `rgba(${ink.lit},${0.045 * up})`);
+  g.addColorStop(1, `rgba(${ink.lit},${0.015 * up})`);
   ctx.fillStyle = g;
   ctx.fillRect(a, 0, b - a, water);
   // Scan lines across the towers, like a projected image.
-  ctx.strokeStyle = `rgba(${ink.lit},${0.05 * up})`;
+  ctx.strokeStyle = `rgba(${ink.lit},${0.035 * up})`;
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (let y = water; y > 0; y -= 3) {
@@ -210,8 +216,8 @@ function skyline(
     if (x === a) ctx.moveTo(x, y);
     else ctx.lineTo(x, y);
   }
-  ctx.strokeStyle = `rgba(${ink.lit},${0.45 * up})`;
-  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = `rgba(${ink.lit},${0.28 * up})`;
+  ctx.lineWidth = 1;
   ctx.stroke();
   ctx.beginPath();
   ctx.moveTo(a, water + 0.5);
