@@ -10,6 +10,7 @@ import {
   type DatasetManifest,
   type RootManifest,
 } from "@bludhaven/schema";
+import { splitAreas } from "@bludhaven/schema/areas";
 import { config, paths } from "../config";
 import { driftAccepted, headlineDrift } from "../quality/expect";
 import { pool } from "./pool";
@@ -30,6 +31,23 @@ export async function putHashed(store: Store, dir: string, name: string, ext: st
   return rel;
 }
 
+/**
+ * Upload a point set split into area files (see @bludhaven/schema/areas); returns the directory
+ * relative to pub/, named by the content so a rebuild with other rows lands on a new path.
+ */
+export async function putAreas<T>(store: Store, dir: string, rows: readonly T[], at: (row: T) => readonly [number, number] | null, reach: number) {
+  const files = splitAreas(rows, at, reach);
+  const bodies = [...files].map(([k, f]) => [k, JSON.stringify(f)] as const).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  const base = `${dir}/areas.${hash8(bodies.map((b) => b.join("\n")).join("\n"))}/`;
+  await Promise.all(Array.from({ length: 16 }, async (_, w) => {
+    for (let i = w; i < bodies.length; i += 16) {
+      const [k, body] = bodies[i]!;
+      if (!(await store.exists(PUB + base + k + ".json"))) await store.put(`${PUB}${base}${k}.json`, body, "application/json");
+    }
+  }));
+  return base;
+}
+
 export const newVersion = (body: string) => {
   const t = new Date().toISOString().slice(0, 16).replace(/:/g, "") + "Z";
   return `${t}-${hash8(body).slice(0, 6)}`;
@@ -42,7 +60,7 @@ interface Control {
 }
 
 const controlKey = (dataset: string) => `control/${dataset}.json`;
-const manifestRel = (dataset: string, version: string) => `manifests/${dataset}/${version}.json`;
+export const manifestRel = (dataset: string, version: string) => `manifests/${dataset}/${version}.json`;
 const enc = (o: unknown) => JSON.stringify(o);
 const dec = <T>(b: Uint8Array | undefined): T | undefined =>
   b ? (JSON.parse(new TextDecoder().decode(b)) as T) : undefined;
@@ -107,7 +125,7 @@ const UNLISTED = new Set(["placeviews"]);
 
 /** The root and the changelog are rebuilt from every dataset manifest, so a cancelled rebuild is fixed by the next. */
 const seen = new WeakMap<Store, Map<string, DatasetManifest>>();
-async function manifestAt(store: Store, rel: string) {
+export async function manifestAt(store: Store, rel: string) {
   let memo = seen.get(store);
   if (!memo) seen.set(store, (memo = new Map()));
   const hit = memo.get(rel);
@@ -132,9 +150,10 @@ export async function rebuildRoot(store: Store) {
       if (!m) continue;
       if (v === c.current)
         datasets[dataset] = { version: v, manifest: manifestRel(dataset, v), refreshed_at: m.refreshed_at, ...(c.paused ? { paused: true } : {}) };
-      // Quality corrections (ADR 0019) only add flags and metadata; they are not news.
+      // Quality corrections (ADR 0019) only add flags and metadata, and file corrections only change
+      // how the same data is stored; neither is news.
       if (UNLISTED.has(dataset)) continue;
-      if (m.changes.kind === "correction" && m.changes.summary.startsWith("Quality:")) continue;
+      if (m.changes.kind === "correction" && /^(Quality|Files):/.test(m.changes.summary)) continue;
       log.push({
         at: m.refreshed_at,
         kind: "data",
