@@ -111,3 +111,35 @@ describe("what the donate page says about the site", () => {
     expect(f.recent.map((r) => r.name)).toEqual(["311 complaints", "HPD violations"]);
   });
 });
+
+describe("the city as dots", () => {
+  test("one cell per grid square, named by neighborhood, nearest the Battery first", async () => {
+    const { cityDots } = await import("../src/features/money/gift");
+    const d = cityDots(
+      {
+        a: ["1", "MN01", "Manhattan", -74.013, 40.704],
+        b: ["2", "MN01", "Manhattan", -74.0131, 40.7041], // same square as a
+        c: ["3", "BK09", "Brooklyn", -73.95, 40.68],
+        bad: ["4", "BK09", "Brooklyn", "x", 40.6],
+      },
+      { MN01: ["Financial District"], BK09: ["Crown Heights"] },
+    );
+    const cells = d.cells.split(" ");
+    expect(cells).toHaveLength(2);
+    expect(d.ntas).toEqual(["Financial District", "Crown Heights"]);
+    expect(cells[0]!.endsWith(".0")).toBe(true);
+    expect(cells[1]!.endsWith(".1")).toBe(true);
+    const [c, r] = cells[1]!.split(".").map(Number);
+    expect(d.w).toBeGreaterThan(c!);
+    expect(d.h).toBeGreaterThan(r!);
+  });
+
+  test("the lit share grows with the amount and stops at all of it", async () => {
+    const { litShare } = await import("../src/features/money/gift");
+    expect(litShare(0)).toBe(0);
+    expect(litShare(500)).toBeGreaterThan(0.2);
+    expect(litShare(2500)).toBe(0.5);
+    expect(litShare(10000)).toBe(1);
+    expect(litShare(500000)).toBe(1);
+  });
+});

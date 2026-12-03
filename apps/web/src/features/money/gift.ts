@@ -90,6 +90,8 @@ export const stripeCheckoutUrl = (u: unknown): string | undefined =>
 /** What the donate page says about the site: live datasets, the newest refresh, the latest few. */
 export interface DonateFacts {
   datasets: number;
+  /** The city as dots, when the geo files are published. */
+  dots?: CityDots;
   /** ISO time of the newest refresh, if any. */
   latest?: string;
   /** The most recently refreshed datasets, newest first. */
@@ -111,3 +113,59 @@ export function factsOf(datasets: Readonly<Record<string, { refreshed_at: string
     recent: live.slice(0, n).map(({ name, at }) => ({ name, at })),
   };
 }
+
+/** The city as a dot matrix for the donate page: one cell per grid square holding a census tract. */
+export interface CityDots {
+  /** Grid width and height in cells. */
+  w: number;
+  h: number;
+  /** "col.row.nta" for each lit cell, space separated, nearest Lower Manhattan first. */
+  cells: string;
+  /** Neighborhood names, indexed by the third number of a cell. */
+  ntas: string[];
+}
+
+/** Grid step in degrees of longitude scaled to the city's latitude (about 380 m). */
+const STEP = 0.0045;
+const WEST = -74.26;
+const NORTH = 40.92;
+const COS = Math.cos((40.7 * Math.PI) / 180);
+/** Where the light starts as the amount grows: the Battery. */
+const START = [-74.014, 40.703] as const;
+
+/**
+ * Tract centroids (places file: id -> [name, nta code, borough, lon, lat]) to grid cells, one per
+ * square, each named by the neighborhood of the first tract in it, ordered by distance from START.
+ */
+export function cityDots(tracts: Record<string, readonly unknown[]>, ntaNames: Record<string, readonly unknown[]>): CityDots {
+  const at = (lon: number, lat: number) => [Math.round(((lon - WEST) * COS) / STEP), Math.round((NORTH - lat) / STEP)] as const;
+  const [sc, sr] = at(START[0], START[1]);
+  const seen = new Map<string, { c: number; r: number; nta: string }>();
+  for (const v of Object.values(tracts)) {
+    const lon = v[3], lat = v[4], nta = v[1];
+    if (typeof lon !== "number" || typeof lat !== "number" || typeof nta !== "string") continue;
+    const [c, r] = at(lon, lat);
+    const k = `${c}.${r}`;
+    if (!seen.has(k)) seen.set(k, { c, r, nta });
+  }
+  const list = [...seen.values()].sort((a, b) => Math.hypot(a.c - sc, a.r - sr) - Math.hypot(b.c - sc, b.r - sr));
+  const ntas: string[] = [];
+  const idx = new Map<string, number>();
+  const cells = list.map(({ c, r, nta }) => {
+    if (!idx.has(nta)) {
+      idx.set(nta, ntas.length);
+      const n = ntaNames[nta]?.[0];
+      ntas.push(typeof n === "string" ? n : nta);
+    }
+    return `${c}.${r}.${idx.get(nta)}`;
+  });
+  return {
+    w: list.reduce((m, x) => Math.max(m, x.c), 0) + 1,
+    h: list.reduce((m, x) => Math.max(m, x.r), 0) + 1,
+    cells: cells.join(" "),
+    ntas,
+  };
+}
+
+/** How much of the city lights up for an amount: a square root, so $5 already shows. */
+export const litShare = (cents: number) => Math.min(1, Math.sqrt(Math.max(0, cents) / 10000));

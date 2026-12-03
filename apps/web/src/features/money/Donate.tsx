@@ -1,30 +1,28 @@
-// The donate page (ADR 0030). A console, not a form: the amount is a big live readout with a slider
-// and presets, and as it moves the page shows where that money goes (Stripe's fee, the site, Ask's
-// question pool, by the pool's own terms in ask/budget) and what it adds to Ask's live pool. Beside
-// it, what the site is, what it costs and why it matters, with the datasets refreshed lately.
+// The donate page (ADR 0030). A poster, not a form: a giant headline over the city drawn as dots,
+// one per stretch of the city the site covers, which light up from the Battery outward as the amount
+// grows (decoration: the light is the amount's size, not where the money goes). Under it, chunky
+// amounts and one big button, a ticker of live facts about the site, and three numbered reasons.
 // POST /api/v1/donate answers with a Stripe Checkout link, so the card is typed on Stripe's page,
 // never this one. With only a payment link configured, the button opens that link for the same
 // amount, one time. The words live in messages/*.json under donate_*.
 import * as stylex from "@stylexjs/stylex";
-import { useEffect, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from "react";
 import { BRAND_NAME } from "@bludhaven/ui/brand";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
-import { motion } from "@bludhaven/ui/tokens/motion.stylex";
+import { MOTION_MS, motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { split } from "../../ask/budget";
 import { getLocale, intlLocale, localHref } from "../../lib/i18n";
 import { loadPool, type PoolStatus } from "../../lib/pool";
 import { m } from "../../paraglide/messages.js";
 import type { Money } from "./config";
 import type { DonateFacts } from "./facts";
-import { DEFAULT_PRESET, MIN_USD, PRESETS, centsOf, usdLabel, type Every } from "./gift";
+import { DEFAULT_PRESET, PRESETS, centsOf, litShare, usdLabel, type CityDots, type Every } from "./gift";
 
 const brand = { brand: BRAND_NAME };
-/** The slider's top, in dollars; larger amounts are typed. */
-const SLIDE_MAX = 250;
+const REDUCED = "@media (prefers-reduced-motion: reduce)";
 
 /** The reasons, in order. Each is a heading and a paragraph from the messages. */
 const ABOUT = (): [string, string][] => [
@@ -62,54 +60,170 @@ export function Donate({ money, facts, thanks }: { money: Money; facts: DonateFa
     return () => c.abort();
   }, []);
   const now = useNow();
+  const [cents, setCents] = useState<number | undefined>(DEFAULT_PRESET * 100);
+
+  const ticks = [
+    facts.datasets ? m.donate_tick_datasets({ n: num(facts.datasets) }) : undefined,
+    facts.latest ? m.donate_tick_fresh({ ago: ago(facts.latest, now) }) : undefined,
+    pool ? m.donate_tick_pool({ n: num(pool.pool) }) : undefined,
+    m.donate_tick_free(),
+    m.donate_tick_account(),
+    m.donate_tick_ads(),
+    m.donate_tick_open(),
+    ...facts.recent.map((r) => `${r.name} · ${ago(r.at, now)}`),
+  ].filter((x): x is string => !!x);
+
   return (
-    <div {...stylex.props(s.grid)}>
-      <header {...stylex.props(s.head)}>
-        <h1 {...stylex.props(s.h1)}>{m.donate_h1(brand)}</h1>
-        <p {...stylex.props(s.lede)}>{m.donate_lede(brand)}</p>
-      </header>
-      <dl {...stylex.props(s.stats)}>
-        <Stat k={m.donate_stat_datasets()} v={facts.datasets ? num(facts.datasets) : "—"} />
-        <Stat k={m.donate_stat_fresh()} v={facts.latest ? ago(facts.latest, now) : "—"} />
-        <Stat k={m.donate_stat_pool()} v={pool ? num(pool.pool) : "—"} />
-        <Stat k={m.donate_stat_price()} v={m.donate_stat_free()} />
-      </dl>
-      <section aria-label={m.donate_form()} {...stylex.props(s.console)}>
-        {thanks ? <Thanks every={thanks} /> : null}
-        <Gift money={money} pool={pool} />
+    <div {...stylex.props(s.page)}>
+      {thanks ? <Thanks every={thanks} /> : null}
+      <section {...stylex.props(s.hero)}>
+        <div {...stylex.props(s.heroText)}>
+          <h1 {...stylex.props(s.h1)}>
+            <Headline />
+          </h1>
+          <p {...stylex.props(s.lede)}>{m.donate_lede(brand)}</p>
+        </div>
+        {facts.dots ? <City dots={facts.dots} cents={cents} /> : null}
       </section>
-      <section {...stylex.props(s.about)}>
-        {ABOUT().map(([h, p]) => (
-          <section key={h} {...stylex.props(s.item)}>
+
+      <section aria-label={m.donate_form()} {...stylex.props(s.band)}>
+        <Gift money={money} onAmount={setCents} />
+      </section>
+
+      <Ticker items={ticks} />
+
+      <section {...stylex.props(s.reasons)}>
+        {ABOUT().map(([h, p], i) => (
+          <section key={h} {...stylex.props(s.reason)}>
+            <p aria-hidden="true" {...stylex.props(s.index)}>
+              {String(i + 1).padStart(2, "0")}
+            </p>
             <h2 {...stylex.props(s.h2)}>{h}</h2>
             <p {...stylex.props(s.p)}>{p}</p>
           </section>
         ))}
-        {facts.recent.length ? (
-          <section {...stylex.props(s.item)}>
-            <h2 {...stylex.props(s.h2)}>{m.donate_recent_h()}</h2>
-            <ul {...stylex.props(s.recent)}>
-              {facts.recent.map((r) => (
-                <li key={r.name} {...stylex.props(s.recentRow)}>
-                  <span aria-hidden="true" {...stylex.props(s.dot)} />
-                  <span {...stylex.props(s.recentName)}>{r.name}</span>
-                  <span {...stylex.props(s.recentAt)}>{ago(r.at, now)}</span>
-                </li>
-              ))}
-            </ul>
-            <p {...stylex.props(s.small)}>{m.donate_recent_note()}</p>
-          </section>
-        ) : null}
       </section>
     </div>
   );
 }
 
-function Stat({ k, v }: { k: string; v: string }) {
+/** The headline with the site's name drawn in outline, wherever the language puts it. */
+function Headline() {
+  const words = m.donate_h1(brand).split(BRAND_NAME);
   return (
-    <div {...stylex.props(s.stat)}>
-      <dt {...stylex.props(s.label)}>{k}</dt>
-      <dd {...stylex.props(s.statV)}>{v}</dd>
+    <>
+      {words.map((w, i) => (
+        <Fragment key={i}>
+          {i ? <span {...stylex.props(s.outline)}>{BRAND_NAME}</span> : null}
+          {w}
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+/** Grid spacing and dot size, in the drawing's own units. */
+const CELL = 10;
+const R = 3.1;
+/** Dots at the edge of the light, drawn brighter. */
+const EDGE = 40;
+
+/** One dot as path commands: two arcs, so thousands of dots are three path elements. */
+const dotPath = (c: number, r: number) => `M${c * CELL + CELL / 2 - R} ${r * CELL + CELL / 2}a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0`;
+
+function City({ dots, cents }: { dots: CityDots; cents: number | undefined }) {
+  const cells = useMemo(() => dots.cells.split(" ").map((x) => x.split(".").map(Number) as [number, number, number]), [dots.cells]);
+  const paths = useMemo(() => cells.map(([c, r]) => dotPath(c, r)), [cells]);
+  const at = useMemo(() => new Map(cells.map(([c, r, n]) => [`${c}.${r}`, n])), [cells]);
+  const target = Math.round(litShare(cents ?? 0) * cells.length);
+  // The lit count runs toward the target, so the light spreads instead of jumping.
+  const [lit, setLit] = useState(0);
+  const litRef = useRef(0);
+  useEffect(() => {
+    const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const from = litRef.current;
+    if (still || from === target) {
+      litRef.current = target;
+      setLit(target);
+      return;
+    }
+    const t0 = performance.now();
+    let id = 0;
+    const step = (t: number) => {
+      const k = Math.min(1, (t - t0) / MOTION_MS.rise);
+      const e = 1 - Math.pow(1 - k, 3);
+      litRef.current = Math.round(from + (target - from) * e);
+      setLit(litRef.current);
+      if (k < 1) id = requestAnimationFrame(step);
+    };
+    id = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(id);
+  }, [target]);
+
+  const [hover, setHover] = useState<{ c: number; r: number; n: number } | undefined>();
+  const svgRef = useRef<SVGSVGElement>(null);
+  function move(e: PointerEvent<SVGSVGElement>) {
+    const svg = svgRef.current;
+    const ctm = svg?.getScreenCTM();
+    if (!svg || !ctm) return;
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
+    const c0 = Math.floor(p.x / CELL), r0 = Math.floor(p.y / CELL);
+    let best: { c: number; r: number; n: number } | undefined;
+    let d = Infinity;
+    for (let dc = -1; dc <= 1; dc++)
+      for (let dr = -1; dr <= 1; dr++) {
+        const c = c0 + dc, r = r0 + dr;
+        const n = at.get(`${c}.${r}`);
+        if (n === undefined) continue;
+        const dd = Math.hypot(c * CELL + CELL / 2 - p.x, r * CELL + CELL / 2 - p.y);
+        if (dd < d) [d, best] = [dd, { c, r, n }];
+      }
+    setHover(best);
+  }
+
+  const pct = Math.round((lit / Math.max(1, cells.length)) * 100);
+  return (
+    <figure {...stylex.props(s.city)}>
+      <svg
+        ref={svgRef}
+        viewBox={`0 0 ${dots.w * CELL} ${dots.h * CELL}`}
+        aria-hidden="true"
+        onPointerMove={move}
+        onPointerLeave={() => setHover(undefined)}
+        {...stylex.props(s.svg)}
+      >
+        <path d={paths.slice(lit).join("")} {...stylex.props(s.off)} />
+        <path d={paths.slice(0, Math.max(0, lit - EDGE)).join("")} {...stylex.props(s.on)} />
+        <path d={paths.slice(Math.max(0, lit - EDGE), lit).join("")} {...stylex.props(s.edge)} />
+        {hover ? <circle cx={hover.c * CELL + CELL / 2} cy={hover.r * CELL + CELL / 2} r={R * 2.4} {...stylex.props(s.ring)} /> : null}
+      </svg>
+      <figcaption {...stylex.props(s.caption)}>
+        <span aria-hidden="true" {...stylex.props(s.where)}>
+          {hover ? dots.ntas[hover.n] : `${pct}%`}
+        </span>
+        <span>{m.donate_map_note(brand)}</span>
+      </figcaption>
+    </figure>
+  );
+}
+
+function Ticker({ items }: { items: string[] }) {
+  const row = (hide: boolean) => (
+    <ul aria-hidden={hide || undefined} {...stylex.props(s.tickRow)}>
+      {items.map((x, i) => (
+        <li key={i} {...stylex.props(s.tick)}>
+          <span aria-hidden="true" {...stylex.props(s.tickDot)} />
+          {x}
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <div {...stylex.props(s.ticker)}>
+      <div {...stylex.props(s.tickTrack)}>
+        {row(false)}
+        {row(true)}
+      </div>
     </div>
   );
 }
@@ -118,14 +232,14 @@ function Thanks({ every }: { every: Every }) {
   return (
     <div role="status" {...stylex.props(s.thanks)}>
       <p {...stylex.props(s.thanksH)}>{m.donate_thanks_h()}</p>
-      <p {...stylex.props(s.small)}>{every === "month" ? m.donate_thanks_month() : m.donate_thanks_once()}</p>
+      <p {...stylex.props(s.thanksP)}>{every === "month" ? m.donate_thanks_month() : m.donate_thanks_once()}</p>
     </div>
   );
 }
 
-function Gift({ money, pool }: { money: Money; pool: PoolStatus | undefined }) {
+function Gift({ money, onAmount }: { money: Money; onAmount: (cents: number | undefined) => void }) {
   const checkout = money.donate === "checkout";
-  // A fork or a copy with no payment set up shows the console with the button off.
+  // A fork or a copy with no payment set up shows the amounts with the button off.
   const off = !money.donate;
   const [every, setEvery] = useState<Every>("once");
   const [usd, setUsd] = useState<number>(DEFAULT_PRESET);
@@ -136,13 +250,7 @@ function Gift({ money, pool }: { money: Money; pool: PoolStatus | undefined }) {
   const cents = typed.trim() ? typedCents : usd * 100;
   const monthly = checkout && every === "month";
   const label = cents === undefined ? "—" : usdLabel(cents);
-  const sp = split((cents ?? 0) / 100);
-  const parts = [
-    { k: "fee", name: m.donate_split_fee(), v: sp.fee },
-    { k: "site", name: m.donate_split_site(brand), v: sp.site },
-    { k: "ask", name: m.donate_split_ask(), v: sp.questionsUsd },
-  ] as const;
-  const total = Math.max(0.01, sp.fee + sp.site + sp.questionsUsd);
+  useEffect(() => onAmount(cents), [cents, onAmount]);
 
   function pick(d: number) {
     setUsd(d);
@@ -175,14 +283,9 @@ function Gift({ money, pool }: { money: Money; pool: PoolStatus | undefined }) {
     setState("failed");
   }
 
-  // Ask's pool before and after this gift, on one scale.
-  const added = cents === undefined ? 0 : sp.questions;
-  const scale = pool ? Math.max(pool.start, pool.pool + added) : 1;
-
   return (
     <form onSubmit={submit} {...stylex.props(s.form)}>
-      <div {...stylex.props(s.formTop)}>
-        <p {...stylex.props(s.label)}>{m.donate_form()}</p>
+      <div {...stylex.props(s.pickSide)}>
         {checkout ? (
           <div role="group" aria-label={m.donate_every()} {...stylex.props(s.seg)}>
             {(["once", "month"] as const).map((v) => (
@@ -192,101 +295,49 @@ function Gift({ money, pool }: { money: Money; pool: PoolStatus | undefined }) {
             ))}
           </div>
         ) : null}
-      </div>
-
-      <output aria-live="polite" {...stylex.props(s.readout)}>
-        <span {...stylex.props(s.big)}>{label}</span>
-        {monthly && cents !== undefined ? <span {...stylex.props(s.per)}>{m.donate_per_month()}</span> : null}
-        {monthly && cents !== undefined ? <span {...stylex.props(s.year)}>{m.donate_year({ usd: usdLabel(cents * 12) })}</span> : null}
-      </output>
-
-      <input
-        type="range"
-        min={MIN_USD}
-        max={SLIDE_MAX}
-        step={1}
-        value={Math.min(SLIDE_MAX, Math.max(MIN_USD, Math.round((cents ?? usd * 100) / 100)))}
-        onChange={(e) => pick(Number(e.target.value))}
-        aria-label={m.donate_slider_label()}
-        {...stylex.props(s.range)}
-      />
-
-      <div {...stylex.props(s.amounts)}>
-        {PRESETS.map((d) => {
-          const on = !typed.trim() && usd === d;
-          return (
-            <button key={d} type="button" aria-pressed={on} onClick={() => pick(d)} {...stylex.props(s.amt, on && s.amtOn)}>
-              ${d}
-            </button>
-          );
-        })}
-        <label {...stylex.props(s.amt, s.custom, typed.trim() !== "" && s.amtOn)}>
-          <span aria-hidden="true" {...stylex.props(s.customSign)}>$</span>
-          <input
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder={m.donate_other()}
-            aria-label={m.donate_other_label()}
-            aria-invalid={bad || undefined}
-            value={typed}
-            onChange={(e) => setTyped(e.target.value)}
-            {...stylex.props(s.customIn)}
-          />
-        </label>
-      </div>
-      {bad ? <p role="alert" {...stylex.props(s.small, s.warn)}>{m.donate_bad_amount()}</p> : null}
-
-      <div {...stylex.props(s.block)}>
-        <p {...stylex.props(s.label)}>{m.donate_split_h({ usd: label })}</p>
-        <div aria-hidden="true" {...stylex.props(s.bar)}>
-          {parts.map((p) => (
-            <span key={p.k} style={{ flexGrow: p.v / total }} {...stylex.props(s.seg_, p.k === "fee" ? s.cFee : p.k === "site" ? s.cSite : s.cAsk)} />
-          ))}
+        <div {...stylex.props(s.amounts)}>
+          {PRESETS.map((d) => {
+            const on = !typed.trim() && usd === d;
+            return (
+              <button key={d} type="button" aria-pressed={on} onClick={() => pick(d)} {...stylex.props(s.amt, on && s.amtOn)}>
+                ${d}
+              </button>
+            );
+          })}
+          <label {...stylex.props(s.amt, s.custom, typed.trim() !== "" && s.amtOn)}>
+            <span aria-hidden="true" {...stylex.props(s.customSign)}>$</span>
+            <input
+              inputMode="decimal"
+              autoComplete="off"
+              placeholder={m.donate_other()}
+              aria-label={m.donate_other_label()}
+              aria-invalid={bad || undefined}
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              {...stylex.props(s.customIn)}
+            />
+          </label>
         </div>
-        <dl {...stylex.props(s.legend)}>
-          {parts.map((p) => (
-            <div key={p.k} {...stylex.props(s.legendRow)}>
-              <dt {...stylex.props(s.legendK)}>
-                <span aria-hidden="true" {...stylex.props(s.swatch, p.k === "fee" ? s.cFee : p.k === "site" ? s.cSite : s.cAsk)} />
-                {p.name}
-              </dt>
-              <dd {...stylex.props(s.legendV)}>{usdLabel(Math.round(p.v * 100))}</dd>
-            </div>
-          ))}
-        </dl>
+        {bad ? <p role="alert" {...stylex.props(s.small, s.warn)}>{m.donate_bad_amount()}</p> : null}
       </div>
 
-      {pool ? (
-        <div {...stylex.props(s.block)}>
-          <p {...stylex.props(s.label)}>{m.donate_pool_h()}</p>
-          <div aria-hidden="true" {...stylex.props(s.track)}>
-            <span style={{ width: `${(pool.pool / scale) * 100}%` }} {...stylex.props(s.fillNow)} />
-            <span style={{ width: `${(added / scale) * 100}%` }} {...stylex.props(s.fillAdd)} />
-          </div>
-          <p {...stylex.props(s.poolLine)}>
-            <span>{m.donate_pool_now({ n: num(pool.pool) })}</span>
-            {added ? <span {...stylex.props(s.poolAdd)}>{m.donate_pool_add({ n: num(added) })}</span> : null}
-          </p>
-        </div>
-      ) : null}
-
-      <button type="submit" disabled={off || cents === undefined || state === "going"} {...stylex.props(s.go)}>
-        {state === "going"
-          ? m.donate_going()
-          : !checkout
-            ? m.donate_link_go({ usd: label })
-            : cents === undefined
-              ? m.donate_title()
-              : monthly
-                ? m.donate_go_month({ usd: label })
-                : m.donate_go({ usd: label })}
-        {state === "going" ? null : <span aria-hidden="true">&nbsp;→</span>}
-      </button>
-      {state === "failed" ? <p role="alert" {...stylex.props(s.small, s.warn)}>{m.donate_failed()}</p> : null}
-      {off ? <p {...stylex.props(s.small)}>{m.donate_off()}</p> : null}
-      {!off && !checkout && cents !== undefined ? <p {...stylex.props(s.small)}>{m.donate_link_note({ usd: label })}</p> : null}
-      <p {...stylex.props(s.small)}>{m.donate_fine(brand)}</p>
-      {monthly ? <p {...stylex.props(s.small)}>{m.donate_cancel()}</p> : null}
+      <div {...stylex.props(s.goSide)}>
+        <button type="submit" disabled={off || cents === undefined || state === "going"} {...stylex.props(s.go)}>
+          <span {...stylex.props(s.goAmt)}>
+            {label}
+            {monthly && cents !== undefined ? <span {...stylex.props(s.per)}>{m.donate_per_month()}</span> : null}
+          </span>
+          <span {...stylex.props(s.goWord)}>
+            {state === "going" ? m.donate_going() : !checkout ? m.donate_link_word() : m.donate_title()}
+            {state === "going" ? null : <span aria-hidden="true">&nbsp;→</span>}
+          </span>
+        </button>
+        {state === "failed" ? <p role="alert" {...stylex.props(s.small, s.warn)}>{m.donate_failed()}</p> : null}
+        {off ? <p {...stylex.props(s.small)}>{m.donate_off()}</p> : null}
+        {!off && !checkout && cents !== undefined ? <p {...stylex.props(s.small)}>{m.donate_link_note({ usd: label })}</p> : null}
+        <p {...stylex.props(s.small)}>{m.donate_fine(brand)}</p>
+        {monthly ? <p {...stylex.props(s.small)}>{m.donate_cancel()}</p> : null}
+      </div>
     </form>
   );
 }
@@ -294,99 +345,105 @@ function Gift({ money, pool }: { money: Money; pool: PoolStatus | undefined }) {
 const focus = { outline: { default: "none", ":focus-visible": `${shape.focus} solid ${color.ice}` }, outlineOffset: shape.focusOffset } as const;
 const bare = { borderWidth: 0, backgroundColor: "transparent", fontFamily: t.family, cursor: "pointer", ...focus } as const;
 const hair = { borderWidth: shape.border, borderStyle: "solid", borderColor: color.rule2 } as const;
-const label = { margin: 0, fontSize: t.xs, fontWeight: t.w500, letterSpacing: "0.08em", textTransform: "uppercase", color: color.fg3 } as const;
-const grow = { transitionProperty: "flex-grow, width", transitionDuration: motion.sheet, transitionTimingFunction: motion.easeOut } as const;
+const label = { margin: 0, fontSize: t.xs, fontWeight: t.w500, letterSpacing: "0.12em", textTransform: "uppercase", color: color.fg3 } as const;
+const gutter = { paddingInline: { default: space.s8, [media.phone]: space.s4 } } as const;
+const rule = { borderTopWidth: layout.hairline, borderTopStyle: "solid", borderTopColor: color.rule } as const;
+
+const crawl = stylex.keyframes({ from: { transform: "translateX(0)" }, to: { transform: "translateX(-50%)" } });
+const glow = stylex.keyframes({ "0%, 100%": { opacity: 1 }, "50%": { opacity: 0.55 } });
 
 const s = stylex.create({
-  grid: {
-    maxWidth: "1120px", marginInline: "auto", paddingInline: { default: space.s6, [media.phone]: space.s4 },
-    paddingBlock: { default: `${space.s6} ${space.s8}`, [media.phone]: `${space.s5} ${space.s8}` },
-    display: "grid", columnGap: space.s6, rowGap: space.s5,
-    gridTemplateColumns: { default: "minmax(0, 7fr) minmax(0, 5fr)", [media.phone]: "minmax(0, 1fr)" },
-    gridTemplateAreas: { default: '"head head" "stats stats" "console about"', [media.phone]: '"head" "stats" "console" "about"' },
-    alignItems: "start",
+  page: { backgroundColor: color.void, color: color.fg, overflowX: "clip" },
+
+  hero: {
+    ...gutter,
+    display: "grid", alignItems: "center", columnGap: space.s8, rowGap: space.s5,
+    gridTemplateColumns: { default: "minmax(0, 6fr) minmax(0, 5fr)", [media.phone]: "minmax(0, 1fr)" },
+    paddingBlock: { default: space.s6, [media.phone]: space.s5 },
   },
-  head: { gridArea: "head", maxWidth: "720px" },
-  h1: { fontSize: t.xl, fontWeight: t.w600, letterSpacing: t.trackTitle, marginBlock: `0 ${space.s2}`, color: color.fg },
-  lede: { margin: 0, color: color.fg2, fontSize: t.lg, lineHeight: t.lhLede },
-
-  // Cells on a 1px gap over the rule color: every inner line lands right whatever the column count.
-  stats: {
-    gridArea: "stats", margin: 0, display: "grid", gap: layout.hairline, ...hair, borderRadius: shape.radius, overflow: "hidden", backgroundColor: color.rule,
-    gridTemplateColumns: { default: "repeat(4, minmax(0, 1fr))", [media.phone]: "repeat(2, minmax(0, 1fr))" },
+  heroText: { minWidth: 0, display: "flex", flexDirection: "column", gap: space.s5 },
+  h1: {
+    margin: 0, fontSize: "clamp(3.25rem, 9.5vw, 9.5rem)", lineHeight: 0.86, fontWeight: t.w600,
+    letterSpacing: "-0.055em", textTransform: "uppercase", color: color.fg, overflowWrap: "anywhere",
   },
-  stat: { paddingBlock: space.s3, paddingInline: space.s4, minWidth: 0, backgroundColor: color.panel },
-  statV: { margin: 0, marginTop: space.s1, fontSize: t.lg, fontWeight: t.w600, color: color.fg, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
-  label,
+  outline: { color: "transparent", WebkitTextStrokeWidth: "0.025em", WebkitTextStrokeColor: color.better },
+  lede: { margin: 0, maxWidth: "34em", color: color.fg2, fontSize: t.lg, lineHeight: t.lhLede },
 
-  console: { gridArea: "console", minWidth: 0, display: "flex", flexDirection: "column", gap: space.s3 },
-  form: { display: "flex", flexDirection: "column", gap: space.s4, padding: { default: space.s5, [media.phone]: space.s4 }, ...hair, borderRadius: shape.radius, backgroundColor: color.panel },
-  formTop: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.s3, flexWrap: "wrap" },
-  seg: { display: "inline-grid", gridTemplateColumns: "1fr 1fr", ...hair, borderRadius: shape.radius, overflow: "hidden" },
-  segBtn: { ...bare, minHeight: layout.touch, paddingInline: space.s4, fontSize: t.sm, color: color.fg2, whiteSpace: "nowrap" },
-  segOn: { backgroundColor: color.fg, color: color.panel, fontWeight: t.w600 },
+  city: { margin: 0, minWidth: 0, display: "flex", flexDirection: "column", gap: space.s2 },
+  svg: { display: "block", width: "100%", height: "auto", maxHeight: { default: "56vh", [media.phone]: "44vh" }, touchAction: "manipulation" },
+  off: { fill: color.rule2 },
+  on: { fill: color.better },
+  edge: { fill: color.fg, animationName: glow, animationDuration: motion.working, animationIterationCount: "infinite", animationTimingFunction: motion.easeInOut },
+  ring: { fill: "none", stroke: color.ice, strokeWidth: 1.5 },
+  caption: { display: "flex", alignItems: "baseline", gap: space.s3, flexWrap: "wrap", fontSize: t.sm, color: color.fg3, ...rule, paddingTop: space.s2 },
+  where: { ...label, color: color.better, fontVariantNumeric: "tabular-nums", minWidth: "6em" },
 
-  readout: { display: "flex", alignItems: "baseline", gap: space.s2, flexWrap: "wrap", minHeight: "64px" },
-  big: { fontSize: "56px", lineHeight: 1, fontWeight: t.w600, letterSpacing: "-0.02em", color: color.fg, fontVariantNumeric: "tabular-nums" },
-  per: { fontSize: t.lg, color: color.fg2 },
-  year: { fontSize: t.sm, color: color.fg3, marginInlineStart: "auto", fontVariantNumeric: "tabular-nums" },
+  band: { ...gutter, ...rule, paddingBlock: { default: space.s6, [media.phone]: space.s5 }, backgroundColor: color.panel },
+  form: {
+    display: "grid", columnGap: space.s8, rowGap: space.s5, alignItems: "start",
+    gridTemplateColumns: { default: "minmax(0, 6fr) minmax(0, 5fr)", [media.phone]: "minmax(0, 1fr)" },
+  },
+  pickSide: { minWidth: 0, display: "flex", flexDirection: "column", gap: space.s3 },
+  seg: { display: "inline-grid", gridTemplateColumns: "1fr 1fr", justifySelf: "start", alignSelf: "start", ...hair, borderRadius: shape.radius, overflow: "hidden" },
+  segBtn: { ...bare, minHeight: layout.touch, paddingInline: space.s5, fontSize: t.md, color: color.fg2, whiteSpace: "nowrap", textTransform: "uppercase", letterSpacing: "0.08em" },
+  segOn: { backgroundColor: color.fg, color: color.void, fontWeight: t.w600 },
 
-  range: { width: "100%", margin: 0, accentColor: color.fg, cursor: "pointer", minHeight: layout.touch, ...focus },
-
-  amounts: { display: "grid", gridTemplateColumns: { default: "repeat(6, minmax(0, 1fr))", [media.phone]: "repeat(3, minmax(0, 1fr))" }, gap: space.s2 },
+  amounts: { display: "grid", gridTemplateColumns: { default: "repeat(3, minmax(0, 1fr))", [media.phone]: "repeat(3, minmax(0, 1fr))" }, gap: space.s2 },
   amt: {
-    ...bare, ...hair, display: "flex", alignItems: "center", justifyContent: "center", minHeight: layout.touch, borderRadius: shape.radius,
-    fontSize: t.md, color: color.fg2, fontVariantNumeric: "tabular-nums",
+    ...bare, ...hair, display: "flex", alignItems: "center", justifyContent: "center", minHeight: { default: "72px", [media.phone]: "60px" }, borderRadius: shape.radius,
+    fontSize: "clamp(1.375rem, 2.4vw, 2rem)", fontWeight: t.w600, letterSpacing: "-0.02em", color: color.fg2, fontVariantNumeric: "tabular-nums",
     borderColor: { default: color.rule2, ":hover": color.fg3 },
-  },
-  amtOn: { backgroundColor: color.raise, color: color.fg, borderColor: color.fg },
-  custom: { gap: space.s1, paddingInline: space.s2, cursor: "text" },
-  customSign: { color: color.fg3 },
-  customIn: {
-    width: "100%", minWidth: 0, borderWidth: 0, padding: 0, backgroundColor: "transparent", color: color.fg,
-    fontFamily: t.family, fontSize: t.touchInput, fontVariantNumeric: "tabular-nums", outline: "none",
-    "::placeholder": { color: color.fg3 },
-  },
-
-  block: { display: "flex", flexDirection: "column", gap: space.s2, paddingTop: space.s4, borderTopWidth: layout.hairline, borderTopStyle: "solid", borderTopColor: color.rule },
-  bar: { display: "flex", height: "14px", gap: "2px", borderRadius: shape.radius, overflow: "hidden" },
-  seg_: { flexBasis: 0, minWidth: "2px", ...grow },
-  cFee: { backgroundColor: color.rule2 },
-  cSite: { backgroundColor: color.fg2 },
-  cAsk: { backgroundColor: color.better },
-  legend: { margin: 0, display: "flex", flexDirection: "column", gap: space.s1 },
-  legendRow: { display: "flex", justifyContent: "space-between", gap: space.s3, fontSize: t.sm },
-  legendK: { display: "flex", alignItems: "center", gap: space.s2, color: color.fg2 },
-  legendV: { margin: 0, color: color.fg, fontVariantNumeric: "tabular-nums" },
-  swatch: { width: "10px", height: "10px", borderRadius: "2px", flex: "none" },
-
-  track: { display: "flex", height: "14px", borderRadius: shape.radius, overflow: "hidden", backgroundColor: color.raise },
-  fillNow: { backgroundColor: color.betterTint, ...grow, borderInlineEndWidth: "2px", borderInlineEndStyle: "solid", borderInlineEndColor: color.panel },
-  fillAdd: { backgroundColor: color.better, ...grow },
-  poolLine: { margin: 0, display: "flex", justifyContent: "space-between", gap: space.s3, flexWrap: "wrap", fontSize: t.sm, color: color.fg2, fontVariantNumeric: "tabular-nums" },
-  poolAdd: { color: color.better, fontWeight: t.w600 },
-
-  go: {
-    ...bare, display: "flex", alignItems: "center", justifyContent: "center", minHeight: "52px", paddingInline: space.s4,
-    backgroundColor: color.fg, color: color.panel, fontSize: t.lg, fontWeight: t.w600, textDecoration: "none", borderRadius: shape.radius,
-    opacity: { default: 1, ":disabled": 0.35 }, cursor: { default: "pointer", ":disabled": "default" },
     transform: { default: null, ":active": `scale(${motion.pressScale})` }, transitionProperty: "transform", transitionDuration: motion.press,
   },
+  amtOn: { backgroundColor: color.better, color: color.void, borderColor: color.better },
+  custom: { gap: space.s1, paddingInline: space.s3, cursor: "text" },
+  customSign: { opacity: 0.7 },
+  customIn: {
+    width: "100%", minWidth: 0, borderWidth: 0, padding: 0, backgroundColor: "transparent", color: "inherit",
+    fontFamily: t.family, fontSize: "inherit", fontWeight: "inherit", letterSpacing: "inherit", fontVariantNumeric: "tabular-nums", outline: "none",
+    "::placeholder": { color: color.fg3, fontWeight: t.w400 },
+  },
 
-  thanks: { padding: space.s4, ...hair, borderRadius: shape.radius, backgroundColor: color.betterTint, display: "flex", flexDirection: "column", gap: space.s1 },
-  thanksH: { margin: 0, fontSize: t.lg, fontWeight: t.w600, color: color.fg },
+  goSide: { minWidth: 0, display: "flex", flexDirection: "column", gap: space.s2 },
+  go: {
+    ...bare, display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "space-between", gap: space.s2,
+    minHeight: { default: "152px", [media.phone]: "120px" }, padding: { default: space.s5, [media.phone]: space.s4 }, textAlign: "start",
+    backgroundColor: { default: color.fg, ":hover": color.better }, color: color.void, borderRadius: shape.radius,
+    opacity: { default: 1, ":disabled": 0.35 }, cursor: { default: "pointer", ":disabled": "default" },
+    transform: { default: null, ":active": `scale(${motion.pressScale})` }, transitionProperty: "transform, background-color", transitionDuration: motion.press,
+  },
+  goAmt: { display: "flex", alignItems: "baseline", gap: space.s2, fontSize: "clamp(2.75rem, 5.5vw, 4.5rem)", lineHeight: 0.9, fontWeight: t.w600, letterSpacing: "-0.045em", fontVariantNumeric: "tabular-nums" },
+  per: { fontSize: t.lg, letterSpacing: 0, fontWeight: t.w500 },
+  goWord: { fontSize: t.lg, fontWeight: t.w600, textTransform: "uppercase", letterSpacing: "0.1em" },
 
-  about: { gridArea: "about", minWidth: 0 },
-  item: { paddingBlock: space.s4, borderTopWidth: { default: layout.hairline, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.rule, paddingTop: { default: space.s4, ":first-child": 0 } },
-  h2: { ...label, marginBlock: `0 ${space.s2}` },
+  ticker: { overflow: "hidden", ...rule, borderBottomWidth: layout.hairline, borderBottomStyle: "solid", borderBottomColor: color.rule, backgroundColor: color.void },
+  tickTrack: {
+    display: "flex", width: "max-content",
+    animationName: { default: crawl, [REDUCED]: "none" }, animationDuration: "60s", animationTimingFunction: "linear", animationIterationCount: "infinite",
+    ":hover": { animationPlayState: "paused" },
+  },
+  tickRow: { display: "flex", listStyle: "none", margin: 0, padding: 0 },
+  tick: { ...label, color: color.fg2, display: "flex", alignItems: "center", gap: space.s3, paddingBlock: space.s3, paddingInline: space.s4, whiteSpace: "nowrap" },
+  tickDot: { width: "6px", height: "6px", borderRadius: shape.round, backgroundColor: color.better, flex: "none" },
+
+  reasons: {
+    ...gutter, paddingBlock: { default: space.s8, [media.phone]: space.s6 },
+    display: "grid", gap: { default: space.s8, [media.phone]: space.s6 },
+    gridTemplateColumns: { default: "repeat(3, minmax(0, 1fr))", [media.phone]: "minmax(0, 1fr)" },
+  },
+  reason: { minWidth: 0, display: "flex", flexDirection: "column", gap: space.s2 },
+  index: {
+    margin: 0, fontSize: "clamp(3rem, 6vw, 5rem)", lineHeight: 0.9, fontWeight: t.w600, letterSpacing: "-0.05em",
+    color: "transparent", WebkitTextStrokeWidth: "1.5px", WebkitTextStrokeColor: color.fg3, fontVariantNumeric: "tabular-nums",
+  },
+  h2: { margin: 0, fontSize: t.xl, fontWeight: t.w600, letterSpacing: t.trackTitle, color: color.fg },
   p: { margin: 0, color: color.fg2, fontSize: t.md, lineHeight: t.lhLede },
-  recent: { listStyle: "none", margin: 0, padding: 0, marginBottom: space.s2 },
-  recentRow: { display: "flex", alignItems: "center", gap: space.s2, paddingBlock: space.s1, fontSize: t.sm, borderBottomWidth: layout.hairline, borderBottomStyle: "solid", borderBottomColor: color.rule },
-  dot: { width: "6px", height: "6px", borderRadius: shape.round, backgroundColor: color.better, flex: "none" },
-  recentName: { color: color.fg2, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-  recentAt: { color: color.fg3, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+
+  thanks: { ...gutter, paddingBlock: space.s4, backgroundColor: color.better, color: color.void, display: "flex", flexDirection: "column", gap: space.s1 },
+  thanksH: { margin: 0, fontSize: t.xl, fontWeight: t.w600, letterSpacing: t.trackTitle, textTransform: "uppercase" },
+
+  thanksP: { margin: 0, fontSize: t.md, lineHeight: t.lh },
 
   small: { margin: 0, fontSize: t.sm, color: color.fg3, lineHeight: t.lh },
   warn: { color: color.worse },
 });
-
