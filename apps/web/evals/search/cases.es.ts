@@ -50,6 +50,10 @@ export const CASES_ES: Case[] = [
   // A measure in a place.
   measure("ratas en Bushwick", "area|verdict|compare", "rodent|311", "bushwick"),
   measure("quejas de ruido en Williamsburg", "area|verdict|compare", "noise|311", "williamsburg"),
+  rank("crímenes de odio contra asiáticos", "rank", "hate"),
+  rank("crímenes de odio en Queens", "rank", "hate", "queens"),
+  rank("delitos de odio antisemitas en Brooklyn", "rank", "hate", "brooklyn"),
+  rank("ataques contra la comunidad asiática en Flushing", "rank", "hate", "flushing"),
   measure("ruido en el East Village", "area|verdict|compare", "noise|311", "east village"),
   measure("crimen en Harlem", "area|verdict|compare|dots", "nypd|crime", "harlem"),
   measure("¿Cuánto cuesta la renta en Park Slope?", "area|verdict|compare|place", "rent", "park slope"),

@@ -32,6 +32,7 @@ const StabLoss = lazy(() => import("./StabLoss").then((m) => ({ default: m.StabL
 const NewHomes = lazy(() => import("./NewHomes").then((m) => ({ default: m.NewHomes })));
 const MonthChanged = lazy(() => import("./MonthChanged").then((m) => ({ default: m.MonthChanged })));
 const YearToDate = lazy(() => import("./YearToDate").then((m) => ({ default: m.YearToDate })));
+const HateCrimes = lazy(() => import("./HateCrimes").then((m) => ({ default: m.HateCrimes })));
 const YearPeak = lazy(() => import("./YearPeak").then((m) => ({ default: m.YearPeak })));
 const ChangeSince = lazy(() => import("./ChangeSince").then((m) => ({ default: m.ChangeSince })));
 const NightNoise = lazy(() => import("./NightNoise").then((m) => ({ default: m.NightNoise })));
@@ -134,6 +135,7 @@ export function QueryPanel({ query, q, boot, places, nav, ask, focus }: { query:
   else if (query.op === "rank" && ds?.dataset === "environment") el = <EnvironmentRank key={ds.cat} cat={ds.cat ?? "pm25"} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "rank" && ds?.dataset === "intersections") el = <IntersectionRank key={`${ds.cat}:${query.entities.map((e) => `${e.kind}:${e.id}`).join()}`} by={ds.cat === "cyc" || ds.cat === "ped" ? ds.cat : "severity"} q={q} at={placeAsked(query.entities, q, places)} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "rank" && ds?.dataset === "311x" && ds.cat?.startsWith("days_open")) el = <Response311 key={ds.cat} cat={ds.cat.split(".")[1]} boot={boot} places={places} nav={nav} ask={ask} />;
+  else if (ds?.dataset === "precincts" && (ds.cat === "hate" || ds.cat?.startsWith("hate."))) el = <HateCrimes key={`${ds.cat}:${query.entities.map((e) => `${e.kind}:${e.id}`).join()}`} bias={ds.cat.split(".")[1]} at={query.entities} boot={boot} places={places} ask={ask} />;
   else if (query.op === "rank" && ds?.dataset === "precincts") {
     const [measure, cat] = (ds.cat ?? "complaints").split(".");
     el = <PrecinctRank key={ds.cat} measure={measure!} cat={cat} q={q} boot={boot} ask={ask} />;

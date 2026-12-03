@@ -3638,6 +3638,75 @@
   "bld_zoom": "Zoom",
   "bld_zoom_in": "Acercar",
   "bld_zoom_out": "Alejar",
+  "hate_all": "crímenes de odio",
+  "hate_asian": "Contra asiáticos",
+  "hate_bias": [
+    {
+      "declarations": [
+        "input bias"
+      ],
+      "selectors": [
+        "bias"
+      ],
+      "match": {
+        "bias=asian": "crímenes de odio contra asiáticos",
+        "bias=jewish": "crímenes de odio antisemitas",
+        "bias=black": "crímenes de odio contra personas negras",
+        "bias=hispanic": "crímenes de odio contra hispanos",
+        "bias=muslim": "crímenes de odio contra musulmanes",
+        "bias=arab": "crímenes de odio contra árabes",
+        "bias=white": "crímenes de odio contra personas blancas",
+        "bias=lgbtq": "crímenes de odio contra personas LGBTQ",
+        "bias=religion": "crímenes de odio por religión",
+        "bias=*": "crímenes de odio"
+      }
+    }
+  ],
+  "hate_city_years": "Toda la ciudad, por año",
+  "hate_every_motive": "Todos los motivos",
+  "hate_full_years": "años completos",
+  "hate_headline": [
+    {
+      "declarations": [
+        "input dir",
+        "input n",
+        "input what",
+        "input year",
+        "input prev",
+        "input prevYear",
+        "input peak",
+        "input peakYear"
+      ],
+      "selectors": [
+        "dir"
+      ],
+      "match": {
+        "dir=up": "{n} {what} en {year}, más que los {prev} de {prevYear}. El año con más: {peakYear}, con {peak}.",
+        "dir=down": "{n} {what} en {year}, menos que los {prev} de {prevYear}. El año con más: {peakYear}, con {peak}.",
+        "dir=*": "{n} {what} en {year}. El año con más: {peakYear}, con {peak}."
+      }
+    }
+  ],
+  "hate_here": "{place}: sus precintos",
+  "hate_jewish": "Antisemitas",
+  "hate_kick": "NYPD · {what} · por precinto",
+  "hate_label": "Crímenes de odio por precinto",
+  "hate_lede": "Años completos, de enero a diciembre.",
+  "hate_map_high": "más",
+  "hate_map_title": "{what} por precinto",
+  "hate_map_unit": "{span}; cada zona muestra el conteo de su precinto",
+  "hate_motives": "Por motivo",
+  "hate_no_motive": "No hay {what} registrados.",
+  "hate_none_here": "ninguno en estos años",
+  "hate_note": "Crímenes de odio confirmados por la unidad de crímenes de odio del NYPD, contados en el precinto donde se denunciaron. Son denuncias, no condenas, y muchos crímenes de odio nunca se denuncian. Solo conteos: sin víctimas, sospechosos ni direcciones. Las tasas son por cada 100,000 residentes al año; los precintos con pocos residentes y muchos visitantes salen altos. No se listan los precintos con menos de 3 en esos tres años.",
+  "hate_partial": "En lo que va de {year}: {n}.",
+  "hate_precincts": "Precintos con más",
+  "hate_rail": "{n} en {year}",
+  "hate_rail_precinct": "{n} en {span}",
+  "hate_reading": "Leyendo los conteos de crímenes de odio del NYPD…",
+  "hate_row_rate": "{rate} por cada 100,000 residentes al año",
+  "hate_the_place": "Este lugar",
+  "hate_unpublished": "Los conteos de crímenes de odio por precinto aún no están publicados.",
   "legend_all": "Todas",
   "legend_also": "También en el mapa",
   "legend_amount_sub": "$ al mes, {dollars}, {period}",

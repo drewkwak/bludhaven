@@ -206,6 +206,12 @@ export function measureLines(): Line[] {
     / (crime|crimes|criminal|safe|safer|safest|unsafe|safety|dangerous|danger|sketchy|murders?|homicides?|robbery|robberies|burglar\w*|assaults?|theft|thefts|stolen|precincts?) /,
     { tag: "subject", type: "measure", id: "nypd" },
   ]);
+  // Hate crimes by precinct (lib/hate): the crime words with the motive named in front or after.
+  out.push([
+    / (hate crimes?|hate incidents?|hate attacks?|hate violence|bias crimes?|bias incidents?|(anti ?)?(asian|jewish|black|hispanic|latino|muslim|arab|white|gay|lgbtq?|trans|transgender|religious) (hate crimes?|attacks?|crimes?|incidents?|violence)|(attacks?|crimes?|incidents?|violence) against (asians?|asian americans|jews|jewish people|black people|muslims|arabs|latinos|hispanics|gay people|lgbtq? people|trans people)) /,
+    { tag: "subject", type: "measure", id: "precincts", cat: "hate" },
+  ]);
+  out.push([/ (antisemit\w*|anti semit\w*|homophob\w*|transphob\w*|islamophob\w*|xenophob\w*) /, { tag: "subject", type: "measure", id: "precincts", cat: "hate" }]);
   out.push([
     / (noise|noisy|loud|louder|loudest|quiet|quieter|quietest) /,
     { tag: "subject", type: "measure", id: "311x", cat: "noise" },
