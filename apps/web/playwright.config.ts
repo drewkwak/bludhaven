@@ -23,7 +23,11 @@ export default defineConfig({
   timeout: 60_000,
   reporter: CI ? [["github"], ["html", { outputFolder: "../../playwright-report", open: "never" }]] : "list",
   expect: {
-    timeout: 15_000,
+    // A question typed in the search box goes through Ask, and the live map builds its first frame in
+    // one long task. On a CI runner drawing WebGL in software beside a second worker, both have
+    // outlasted 15 s on many tests at once (Did you mean, page-bar questions, Near me, sunlight), so
+    // every wait gets the 30 s the map and answer helpers already had. A test still fails on a wrong value.
+    timeout: 30_000,
     // The map is drawn by software WebGL; anti-aliasing differs by a few pixels between runs.
     toHaveScreenshot: { maxDiffPixelRatio: 0.01, animations: "disabled", caret: "hide", scale: "css" },
   },
