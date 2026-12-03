@@ -674,7 +674,11 @@ function useSun(stored?: BuildingView["sun"]) {
   };
   // A question about sunlight lands here with #sunlight: the sun view opens on the shortest day.
   useEffect(() => {
-    if (location.hash === "#then") setMode("then");
+    // The stage, not the Through time box the browser jumps to: on a phone the stage is above it.
+    if (location.hash === "#then") {
+      setMode("then");
+      requestAnimationFrame(() => document.getElementById("stage")?.scrollIntoView({ block: matchMedia(PHONE_Q).matches ? "start" : "nearest" }));
+    }
     if (location.hash === "#sunlight") {
       setMode("sun");
       setKey("dec");
@@ -738,6 +742,8 @@ function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; 
   const then = mode === "then" && lot.lon != null && lot.lat != null;
   const show3d = want && ok3d !== false && mode !== "plan" && !then;
   const on3d = ok3d === true && mode !== "plan" && !then;
+  // Offered before the 3D view has drawn when the page came in on the Then view: choosing it loads it.
+  const views3d = ok3d === true || (ok3d === null && can3d && then);
   // "Tap" on a touch screen, "Click" with a mouse; worked out after the first paint so the server's page matches.
   const [tapWord, setTapWord] = useState("Click");
   const [turned, setTurned] = useState(false);
@@ -838,15 +844,16 @@ function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; 
             {...(v.planned?.length ? { planned: v.planned } : {})} />
         </Suspense>
       ) : null}
+      {/* 3D and Sunlight stay offered while the Then view holds the stage (the 3D view loads when chosen). */}
       {ok3d || (lot.lon != null && lot.lat != null) ? (
         <div {...stylex.props(s.viewsRow)}>
         {on3d && turned ? <button type="button" onClick={() => setReset((n) => n + 1)} {...stylex.props(s.reset)}>{m.bld_reset_view()}</button> : null}
         {ok3d || then ? <button type="button" aria-pressed={full} onClick={() => setFull((f) => !f)} {...stylex.props(s.reset)}>{full ? m.bld_close() : m.bld_expand()}</button> : null}
         <div role="group" aria-label={m.bld_stage_view()} {...stylex.props(s.views)}>
           {/* Without the 3D view the flat map is the one view, shown under Plan. */}
-          <button type="button" aria-pressed={!ok3d ? !then : mode === "plan"} onClick={() => setMode(ok3d ? "plan" : "3d")} {...stylex.props(s.view, (!ok3d ? !then : mode === "plan") && s.viewOn)}>{m.bld_view_plan()}</button>
-          {ok3d ? <button type="button" aria-pressed={mode === "3d"} onClick={() => setMode("3d")} {...stylex.props(s.view, mode === "3d" && s.viewOn)}>3D</button> : null}
-          {ok3d ? <button type="button" aria-pressed={mode === "sun"} onClick={() => setMode("sun")} {...stylex.props(s.view, mode === "sun" && s.viewOn, s.viewSun)}>{m.bld_sunlight()}</button> : null}
+          <button type="button" aria-pressed={!views3d ? !then : mode === "plan"} onClick={() => setMode(views3d ? "plan" : "3d")} {...stylex.props(s.view, (!views3d ? !then : mode === "plan") && s.viewOn)}>{m.bld_view_plan()}</button>
+          {views3d ? <button type="button" aria-pressed={mode === "3d"} onClick={() => setMode("3d")} {...stylex.props(s.view, mode === "3d" && s.viewOn)}>3D</button> : null}
+          {views3d ? <button type="button" aria-pressed={mode === "sun"} onClick={() => setMode("sun")} {...stylex.props(s.view, mode === "sun" && s.viewOn, s.viewSun)}>{m.bld_sunlight()}</button> : null}
           <button type="button" aria-pressed={then} onClick={() => setMode("then")} {...stylex.props(s.view, then && s.viewOn)}>{m.bld_view_then()}</button>
         </div>
         </div>

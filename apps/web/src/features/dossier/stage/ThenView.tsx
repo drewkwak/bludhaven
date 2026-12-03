@@ -108,7 +108,6 @@ export default function ThenView({ lon, lat, zoom, reset }: ThenProps) {
         {AERIAL_NOW}
       </span>
       <div {...stylex.props(s.legend)}>
-        <span>{m.bld_then_drag()}</span>
         <span {...stylex.props(s.attr)}>{year < 1990 ? m.bld_then_credit_old() : m.bld_then_credit()}</span>
       </div>
     </div>
@@ -135,8 +134,11 @@ const s = stylex.create({
     pointerEvents: "none",
     display: "grid",
     placeItems: "center",
+    // The knob sits low, so the ring on the lot at the center stays in sight.
+    gridTemplateRows: "3fr auto 1fr",
   },
   knob: {
+    gridRow: 2,
     display: "grid",
     placeItems: "center",
     width: layout.hit,
@@ -204,7 +206,7 @@ const s = stylex.create({
   yearOn: { backgroundColor: color.raise, color: color.fg },
   tag: {
     position: "absolute",
-    bottom: { default: layout.touch, [media.phone]: `calc(${layout.touch} + ${space.s5})` },
+    bottom: layout.touch,
     paddingBlock: space.s0,
     paddingInline: space.s2,
     pointerEvents: "none",
