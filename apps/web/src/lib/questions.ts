@@ -19,13 +19,20 @@ export const canopyQuestion = (q: string) =>
  * two, so any hour asked gets that answer rather than the all-hours 311 map, which would drop the
  * hour without a word (and, after a night answer, stack beside it).
  */
-const NIGHT_WORDS = /\b(night\w*|late|overnight|after dark|evenings?|sleep\w*)\b/i;
+const NIGHT_WORDS = "night\\w*|late|overnight|after dark|evenings?|sleep\\w*";
+const DAY_WORDS = "mornings?|afternoons?|daytime|midday|rush hours?|(?:during|in|by) the day|early";
 export const hourNoiseQuestion = (q: string) =>
-  /\b(nois\w*|loud\w*|quiet\w*)\b/i.test(q) &&
-  /\b(night\w*|late|overnight|after dark|evenings?|sleep\w*|mornings?|afternoons?|daytime|midday|rush hours?|(?:during|in|by) the day|early)\b/i.test(q);
+  /\b(nois\w*|loud\w*|quiet\w*)\b/i.test(q) && new RegExp(`\\b(${NIGHT_WORDS}|${DAY_WORDS})\\b`, "i").test(q);
 
-/** The part of the day a noise question asks about: day when it names only day hours ("in the morning"). */
-export const noiseHourAsked = (q: string): "night" | "day" => (NIGHT_WORDS.test(q) || !hourNoiseQuestion(q) ? "night" : "day");
+/**
+ * The part of the day a noise question asks about: the last hour named, so a follow-up turn
+ * ("how noisy is Astoria at night, in the morning") asks about the morning. Night when none is.
+ */
+export function noiseHourAsked(q: string): "night" | "day" {
+  if (!hourNoiseQuestion(q)) return "night";
+  const last = [...q.matchAll(new RegExp(`\\b(?:(${NIGHT_WORDS})|(${DAY_WORDS}))\\b`, "gi"))].at(-1);
+  return last?.[2] ? "day" : "night";
+}
 
 /** "Is crime going up in Crown Heights?": a direction over time, which Ask answers for one place (PlaceTrend). */
 export const trendQuestion = (q: string) => /\b(going up|go(?:ing)? down|rising|on the rise|increas\w*|decreas\w*|falling|dropp\w*|getting (?:worse|better|safer)|trend\w*|over (?:time|the years)|up or down)\b/i.test(q);

@@ -63,6 +63,9 @@ test("the hour a noise question asks about leads its answer", () => {
   expect(noiseHourAsked("noise in Astoria during the day")).toBe("day");
   expect(noiseHourAsked("how noisy is Bushwick at night")).toBe("night");
   expect(noiseHourAsked("is it loud from morning until late")).toBe("night");
+  // A follow-up turn adds its hour after the one asked before: the later one is asked.
+  expect(noiseHourAsked("how noisy is Astoria at night, in the morning")).toBe("day");
+  expect(noiseHourAsked("noise in Astoria in the morning, at night")).toBe("night");
 });
 
 test("trend questions", () => {
