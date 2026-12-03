@@ -18,7 +18,7 @@ import type { BusinessView } from "./types";
 import { gradeNow, inspectionWords, isClosure, scoreBand, type GradeNow } from "./words";
 import { getLocale, intlLocale, localHref } from "../../lib/i18n";
 import { Rich } from "../../lib/rich";
-import { groupOf, plainOf, SHARE, tierOf, type Group, type Tier } from "../../lib/foodRules";
+import { groupOf, plainOf, SHARE, tierOf, uncommonSerious, type Group, type Tier } from "../../lib/foodRules";
 import { ScoreScale } from "./ScoreScale";
 import { m } from "../../paraglide/messages.js";
 
@@ -329,7 +329,17 @@ function FoodMain({ v, g }: { v: BusinessView; g: GradeNow }) {
                                 {" · "}
                                 {GROUP[groupOf(c)]()}
                                 {" · "}
-                                {share ? m.biz_share({ pct: pctOf(share) }) : m.biz_share_rare()}
+                                {uncommonSerious(c, tier) ? (
+                                  <span {...stylex.props(s.crit)}>
+                                    {share
+                                      ? m.biz_share_uncommon({ pct: pctOf(share) })
+                                      : m.biz_share_rare_serious({ pct: pctOf(1) })}
+                                  </span>
+                                ) : share ? (
+                                  m.biz_share({ pct: pctOf(share) })
+                                ) : (
+                                  m.biz_share_rare()
+                                )}
                               </span>
                               <span {...stylex.props(plain ? s.dohmh : s.plain)}>{x?.[0] ?? m.biz_viol_unpublished()}</span>
                             </span>

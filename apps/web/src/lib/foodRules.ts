@@ -182,6 +182,14 @@ export const SHARE: Record<string, number> = {
   "04E": 1,
 };
 
+/**
+ * A serious citation (public health hazard or critical) that few restaurants get: cited at this share
+ * of NYC restaurants or fewer in three years. The page says so, since it sets one apart.
+ */
+export const UNCOMMON = 10;
+export const uncommonSerious = (code: string, tier: Tier) =>
+  (tier === "hazard" || tier === "critical") && (SHARE[code] ?? 0) <= UNCOMMON;
+
 type Words = { en: string; es: string };
 
 /** What a common code means, in a few plain words. Codes not listed keep DOHMH's own text. */

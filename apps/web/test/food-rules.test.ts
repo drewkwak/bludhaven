@@ -61,3 +61,14 @@ describe("restaurant grade rules", () => {
       expect(gradesAsked(q), q).toBe(false);
   });
 });
+
+describe("serious and uncommon citations", () => {
+  test("rats are flagged as uncommon; common hazards and general items are not", async () => {
+    const { uncommonSerious } = await import("../src/lib/foodRules");
+    expect(uncommonSerious("04K", "critical")).toBe(true);
+    expect(uncommonSerious("02A", "hazard")).toBe(true);
+    expect(uncommonSerious("02B", "hazard")).toBe(false);
+    expect(uncommonSerious("10F", "general")).toBe(false);
+    expect(uncommonSerious("09A", "general")).toBe(false);
+  });
+});

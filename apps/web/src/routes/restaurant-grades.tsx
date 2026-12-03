@@ -25,6 +25,7 @@ import {
   criticalOf,
   plainOf,
   tierOf,
+  uncommonSerious,
   type Tier,
 } from "../lib/foodRules";
 import { getLocale, intlLocale, localHref } from "../lib/i18n";
@@ -116,6 +117,7 @@ function Grades() {
           <ul {...stylex.props(s.ul)}>
             <li>{m.grades_look_pests()}</li>
             <li>{m.grades_look_closed()}</li>
+            <li>{m.grades_look_uncommon({ rats: pct(SHARE["04K"]! / 100) })}</li>
             <li>{m.grades_look_repeat()}</li>
             <li>{m.grades_look_latest()}</li>
             <li>{m.grades_look_common({ f: pct(SHARE["10F"]! / 100), a: pct(SHARE["08A"]! / 100) })}</li>
@@ -162,7 +164,9 @@ function Grades() {
                         <span {...stylex.props(s.kindInline)}>{TIER[tier]()}</span>
                       </td>
                       <td {...stylex.props(s.td, s.hideNarrow, serious && s.bad)}>{TIER[tier]()}</td>
-                      <td {...stylex.props(s.td, s.num)}>{SHARE[c] ? pct(SHARE[c] / 100) : "<1%"}</td>
+                      <td {...stylex.props(s.td, s.num, uncommonSerious(c, tier) && s.bad)}>
+                        {SHARE[c] ? pct(SHARE[c] / 100) : "<1%"}
+                      </td>
                     </tr>
                   );
                 })}
