@@ -91,3 +91,23 @@ describe("searches for the donate page", () => {
     "donde donar ropa",
   ])("not %s", (q) => expect(donateAsked(q)).toBe(false));
 });
+
+describe("what the donate page says about the site", () => {
+  test("counts named, live datasets and lists the newest first", async () => {
+    const { factsOf } = await import("../src/features/money/gift");
+    const names: Record<string, string> = { hpd: "HPD violations", "311": "311 complaints", old: "Old one" };
+    const f = factsOf(
+      {
+        hpd: { refreshed_at: "2026-12-03T10:00:00Z" },
+        "311": { refreshed_at: "2026-12-03T12:00:00Z" },
+        old: { refreshed_at: "2026-12-01T12:00:00Z", paused: true },
+        footprints: { refreshed_at: "2026-12-03T13:00:00Z" },
+        geo: { refreshed_at: "2026-12-03T14:00:00Z" },
+      },
+      (id) => names[id],
+    );
+    expect(f.datasets).toBe(2);
+    expect(f.latest).toBe("2026-12-03T12:00:00Z");
+    expect(f.recent.map((r) => r.name)).toEqual(["311 complaints", "HPD violations"]);
+  });
+});

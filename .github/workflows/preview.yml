@@ -29,6 +29,8 @@ jobs:
       D1_DATABASE_NAME: ${{ vars.D1_DATABASE_NAME }}
       AI_GATEWAY: ${{ vars.AI_GATEWAY }}
       OG_WORKER: ${{ vars.OG_WORKER }}
+      # The public payment link, so the donate page's button works on previews as on staging.
+      ASK_SUPPORT_URL: ${{ vars.ASK_SUPPORT_URL }}
       # Staging's tile and share-image Workers; the app Worker is renamed by preview-config.ts.
       WORKER_SUFFIX: ${{ vars.WORKER_SUFFIX || '-staging' }}
     steps:

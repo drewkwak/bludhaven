@@ -8,6 +8,7 @@ import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { Logo } from "../features/brand/Logo";
 import { Donate } from "../features/money/Donate";
+import { getDonateFacts } from "../features/money/facts";
 import { useMoney } from "../features/money/useMoney";
 import { seoHead, siteOf } from "../features/seo/head";
 import { localHref } from "../lib/i18n";
@@ -17,6 +18,7 @@ export const Route = createFileRoute("/donate")({
   // ?thanks=once|month: Stripe sends the visitor back here after paying.
   validateSearch: (raw: Record<string, unknown>): { thanks?: "once" | "month" } =>
     raw.thanks === "once" || raw.thanks === "month" ? { thanks: raw.thanks } : {},
+  loader: () => getDonateFacts(),
   head: ({ matches }) =>
     seoHead(siteOf(matches), {
       title: m.donate_title(),
@@ -29,6 +31,7 @@ export const Route = createFileRoute("/donate")({
 function DonatePage() {
   const { thanks } = Route.useSearch();
   const money = useMoney();
+  const facts = Route.useLoaderData();
   return (
     <div {...stylex.props(s.page)}>
       <header {...stylex.props(s.top)}>
@@ -38,7 +41,7 @@ function DonatePage() {
         <span {...stylex.props(s.crumb)}>{m.donate_title()}</span>
       </header>
       <main>
-        <Donate money={money} {...(thanks ? { thanks } : {})} />
+        <Donate money={money} facts={facts} {...(thanks ? { thanks } : {})} />
       </main>
     </div>
   );

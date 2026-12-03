@@ -1,0 +1,12 @@
+{
+  "reason": "The donate page's console (amount readout, slider, money split and Ask pool meter) adds about 0.2 KB gzip to the one StyleX stylesheet every route loads; its JS stays in the lazy /donate chunk. Totals +1 on routes within 0.5 KB of their cap.",
+  "routes": {
+    "/t/$geoid": { "total": 1 },
+    "/catalog": { "total": 1 },
+    "/places": { "total": 1 },
+    "/o/$id": { "total": 1 },
+    "/compare": { "total": 1 },
+    "/b/$bbl": { "total": 1 },
+    "/": { "total": 1 }
+  }
+}
