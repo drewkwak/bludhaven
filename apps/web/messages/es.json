@@ -9177,6 +9177,7 @@
   "side_park_later_ok": "Puedes quedarte más allá de {when}.",
   "side_park_later_soon": "Puedes hasta {when}, pero la limpieza empieza poco después.",
   "side_park_lede": "Limpieza de calles por acera, ahora mismo. Toca tu lado de la calle.",
+  "side_park_lede_until": "Limpieza de calles por acera, para un carro estacionado hasta {when}. Toca tu lado de la calle.",
   "side_park_many_boros": "{place} está en más de un condado. ¿Cuál?",
   "side_park_minutes": "{n} minutos",
   "side_park_move_colon": "Mueve tu carro: hay limpieza hasta {time}.",
