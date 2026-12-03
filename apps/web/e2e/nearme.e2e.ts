@@ -15,7 +15,9 @@ test.describe("with location allowed", () => {
     const near = page.getByRole("button", { name: "Near me" }).first();
     await near.click();
     await expect(near).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator("[data-me]")).toHaveCount(1);
+    // The dot is drawn on the live map, which starts on this press and only takes the marker once
+    // it is ready: on a CI runner drawing WebGL in software that has outlasted 15 s (see mapReady).
+    await expect(page.locator("[data-me]")).toHaveCount(1, { timeout: 30_000 });
     expect(page.url()).not.toContain("40.7359");
     expect(page.url()).not.toContain("73.9903");
   });
