@@ -5,9 +5,9 @@
 import * as stylex from "@stylexjs/stylex";
 import { count, type LayerId } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
-import { loadManifest, useAsync } from "../../lib/data";
-import { fullMonth, measureKey, yearToDate, type Boro, type MonthlyFile } from "../../lib/monthly";
-import { pubJson } from "../../lib/pub";
+import { useAsync } from "../../lib/data";
+import { fullMonth, measureKey, yearToDate, type Boro } from "../../lib/monthly";
+import { monthlyFile } from "../../lib/monthlyFile";
 import { railScale } from "../../lib/rail";
 import type { Nav } from "../shell/Workspace";
 import { Answer, Rail, s } from "./Answer";
@@ -24,9 +24,7 @@ const pc = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(Math.round(v))}%`;
 
 export function YearToDate({ dataset, cat, boro, where, boot, nav, ask }: { dataset: string; cat?: string; boro?: Boro; where: string; boot: Boot; nav: Nav; ask?: (q: string) => void }) {
   const d = useAsync(async () => {
-    const m = await loadManifest(boot.root, boot.datasets, "monthly");
-    if (!m?.files?.ds) return null;
-    const f = await pubJson<MonthlyFile>(`${m.files.ds}${dataset}.json`).catch(() => null);
+    const f = await monthlyFile(boot, dataset);
     const key = f && measureKey(f, cat);
     const meas = key ? f.measures[key] : undefined;
     const series = meas && (boro ? meas.borough?.[boro] : meas.city);

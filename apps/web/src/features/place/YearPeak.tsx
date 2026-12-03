@@ -7,8 +7,8 @@ import { LAYER_INFO } from "@bludhaven/catalog";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, useAsync } from "../../lib/data";
 import { lastFullYear } from "../../lib/nightNoise";
-import { cubeYears, fullMonth, fullYears, measureKey, type Boro, type MonthlyFile } from "../../lib/monthly";
-import { pubJson } from "../../lib/pub";
+import { cubeYears, fullMonth, fullYears, measureKey, type Boro } from "../../lib/monthly";
+import { monthlyFile } from "../../lib/monthlyFile";
 import { railScale } from "../../lib/rail";
 import type { Nav } from "../shell/Workspace";
 import { Answer, Rail, s } from "./Answer";
@@ -24,9 +24,7 @@ type Years = { years: { year: number; n: number }[]; name: string; label: string
 
 /** Full calendar years from the monthly set, for the datasets it carries. */
 async function fromMonthly(boot: Boot, dataset: string, cat: string | undefined, boro: Boro | undefined): Promise<Years | null> {
-  const m = await loadManifest(boot.root, boot.datasets, "monthly");
-  if (!m?.files?.ds) return null;
-  const f = await pubJson<MonthlyFile>(`${m.files.ds}${dataset}.json`).catch(() => null);
+  const f = await monthlyFile(boot, dataset);
   const key = f && measureKey(f, cat, true);
   const meas = key ? f.measures[key] : undefined;
   const series = meas && (boro ? meas.borough?.[boro] : meas.city);
