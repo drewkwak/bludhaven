@@ -67,6 +67,12 @@ export const AREA_REACH = {
 } as const;
 
 /**
+ * The schools set by community school district (manifest `files.districts`): a DBN's first two
+ * characters. A zoned school outside the address's area file is read from its district's file.
+ */
+export const schoolDistrict = (dbn: string) => dbn.slice(0, 2);
+
+/**
  * The subway index without its track cells (manifest `files.core`); the cells are in the
  * `files.track` area files, and a reader puts the two back together for one address.
  */

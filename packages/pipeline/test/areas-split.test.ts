@@ -6,7 +6,7 @@ import { areaKey, type AreaFile } from "@bludhaven/schema/areas";
 import { metresBetween, nearestRestrooms, type RestroomRow } from "@bludhaven/schema/restrooms";
 import { PUB } from "../src/publish/publish";
 import { LocalStore } from "../src/publish/store";
-import { restroomAreas, subwayAreas } from "../src/sets/areas.split";
+import { restroomAreas, schoolAreas, subwayAreas } from "../src/sets/areas.split";
 
 const dirs: string[] = [];
 afterAll(() => Promise.all(dirs.map((d) => rm(d, { recursive: true, force: true }))));
@@ -55,4 +55,13 @@ test("subway core drops the track cells and the area files hold every cell withi
     const got = await area<(typeof cells)[number]>(st, files.track!, p);
     for (const c of want) expect(got).toContainEqual(c);
   }
+});
+
+test("schools are also written by district", async () => {
+  const st = await store();
+  const schools = { "20K102": ["A", "EMS", 2024, -74.02, 40.63, {}], "20K413": ["B", "EMS", 2024, null, null, {}], "02M001": ["C", "EMS", 2024, -73.99, 40.75, {}] };
+  const files = await schoolAreas(st, schools);
+  const d20 = JSON.parse(new TextDecoder().decode((await st.get(`${PUB}${files.districts}20.json`))!));
+  expect(Object.keys(d20.schools).sort()).toEqual(["20K102", "20K413"]);
+  expect(await st.get(`${PUB}${files.districts}02.json`)).toBeDefined();
 });
