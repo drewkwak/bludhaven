@@ -326,6 +326,11 @@ export const CASES: Case[] = [
   rank("anti-lgbtq hate crimes", "rank", "hate"),
   rank("are hate crimes going up", "rank|trend", "hate"),
   rank("hate crimes", "rank", "hate"),
+  // Rankings whose measure names a category: each must survive its own URL (evals/search/answer.ofQuery).
+  rank("which precincts have the most felonies", "rank", "complaints-f"),
+  rank("which precincts have the most arrests", "rank", "arrests"),
+  rank("where do noise complaints go unanswered longest", "rank", "days_open"),
+  rank("which neighborhoods wait longest for 311 heat complaints", "rank", "days_open"),
 
   // Pages and map layers of their own.
   // What help a household can get: the benefits checkup. Where the help is stays with the Help layer.

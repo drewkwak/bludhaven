@@ -362,8 +362,9 @@ async function namedInside(q: string, boot: Boot): Promise<{ bbl: string; name: 
 export function precinctQuery(q: string): Query | undefined {
   if (!/\bprecincts?\b/i.test(q) || !/\b(most|which|worst|highest|top|fewest|least|lowest|safest|rank)/i.test(q) || /\b(this|my|our)\b/i.test(q)) return undefined;
   const s = q.toLowerCase();
-  const [dataset, cat] = /shoot/.test(s) ? ["shootings"] : /arrest/.test(s) ? ["arrests"] : /felon|violent|serious/.test(s) ? ["complaints", "F"] : ["complaints"];
-  return { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures: [{ dataset: "precincts", cat: cat ? `${dataset}.${cat}` : dataset }] };
+  // The law category after a hyphen ("complaints-f"): a measure's category is one URL-safe word.
+  const cat = /shoot/.test(s) ? "shootings" : /arrest/.test(s) ? "arrests" : /felon|violent|serious/.test(s) ? "complaints-f" : "complaints";
+  return { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures: [{ dataset: "precincts", cat }] };
 }
 /** "Where is air quality worst?", "hottest neighborhoods": the environment set (air survey, heat index). */
 export function environmentQuery(q: string): Query | undefined {
@@ -407,7 +408,7 @@ export function responseQuery(q: string, cats: readonly Category[] = []): Query 
   const s = q.toLowerCase();
   if (!responseAsked(s)) return undefined;
   const cat = catOf(s.replace(/\bloud\b/g, "noise").replace(/\b(311|longest|slowest|fastest|close|closed|unanswered|ignored|response|time|wait)\b/g, " "), cats);
-  return { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "311x", cat: cat ? `days_open.${cat}` : "days_open" }] };
+  return { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "311x", cat: cat ? `days_open-${cat}` : "days_open" }] };
 }
 /**
  * "Where are street trees dying?": a share of a category, ranked (lib/share.ts). The first measure
