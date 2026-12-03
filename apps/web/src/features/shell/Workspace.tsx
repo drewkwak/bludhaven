@@ -825,9 +825,13 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         }
         // Built-in answers found by the question's words are offered to Ask, which shows the one
         // that answers it or answers itself. A request for the building or place meant ("which
-        // building?") is a question back, not an answer, so it shows at once.
+        // building?") is a question back, not an answer, so it shows at once. So does the answer to
+        // a search that isn't phrased as a question ("Williamsburg vs Bushwick"): the words are what
+        // was asked, and there is nothing for Ask to read into them.
         const need = r?.kind === "query" && r.query.measures.some((x) => "dataset" in x && x.dataset === "ask");
-        if (askFlags.pick && !need) {
+        const plain = !!r && !(await import("../../lib/askFit")).questionShaped(q);
+        if (ctl.signal.aborted) return;
+        if (askFlags.pick && !need && !plain) {
           const [{ describeQuery, describeHref, offered, overTimeOf, queryOverTime }, { answerFits, timeAsked }, { parseQuestion }] = await Promise.all([import("../../lib/askFits"), import("../../lib/askFit"), import("../../lib/parse")]);
           if (ctl.signal.aborted) return;
           // "Which year …" found a ranking of places: offered as the same counts year by year instead.
