@@ -29,6 +29,7 @@
   "app_areas_zip": "códigos postales",
   "app_ask_failed": "No se pudo responder",
   "app_asp_sub": "Verde: sin limpieza en 18 horas o más. Amarillo: en menos de 18 horas. Rojo: limpieza ahora",
+  "app_asp_sub_later": "Verde: bien hasta después. Amarillo: limpieza hasta 4 horas después. Rojo: limpieza antes",
   "app_asp_title": "Limpieza de calles",
   "app_back": "Volver",
   "app_back_label": "Volver un paso",
