@@ -78,6 +78,21 @@ function Catalog() {
             </section>
           );
         })}
+        <p {...stylex.props(s.credit)}>
+          {m.app_catalog_scan_credit()}{" "}
+          <a
+            href="https://sketchfab.com/3d-models/statue-of-liberty-bronze-model-5b9aa58d51624f01b9009b52379bf18a" // secrets-allow
+            target="_blank"
+            rel="noreferrer"
+            {...stylex.props(s.srcA)}
+          >
+            Statue Of Liberty Bronze Model
+          </a>{" "}
+          · jerryfisher ·{" "}
+          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="license noreferrer" {...stylex.props(s.srcA)}>
+            CC BY 4.0
+          </a>
+        </p>
       </main>
     </div>
   );
@@ -103,6 +118,7 @@ const s = stylex.create({
   yr: { position: "absolute", top: 0, bottom: 0, backgroundColor: color.fg2, borderRightWidth: "1px", borderRightStyle: "solid", borderRightColor: color.panel },
   partial: { backgroundColor: "transparent", backgroundImage: `repeating-linear-gradient(-45deg, ${color.fg3} 0 1px, transparent 1px 4px)` },
   src: { fontSize: t.md, color: color.fg2 },
+  credit: { fontSize: t.sm, color: color.fg3, marginBlock: "32px 0", paddingTop: "16px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   // Set in running text, so it carries a quiet underline, not color alone (WCAG 1.4.1).
   srcA: { color: color.fg, textDecoration: "underline", textDecorationColor: { default: color.rule2, ":hover": color.fg2 }, textUnderlineOffset: "3px" },
 });

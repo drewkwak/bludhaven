@@ -111,3 +111,21 @@ describe("what the donate page says about the site", () => {
     expect(f.recent.map((r) => r.name)).toEqual(["311 complaints", "HPD violations"]);
   });
 });
+
+describe("the donate page's hologram", () => {
+  test("the statue stands 93 m from the ground to the torch's flame", async () => {
+    const { figureOf, pedestal } = await import("../src/features/money/liberty");
+    const { readFileSync } = await import("node:fs");
+    const bin = readFileSync(new URL("../src/features/money/statue.bin", import.meta.url));
+    const figure = figureOf(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength));
+    const base = pedestal();
+    expect(figure.length % 6).toBe(0);
+    expect(figure.length / 6).toBeGreaterThan(5000);
+    expect(base.length % 6).toBe(0);
+    const zs = (s: number[]) => s.filter((_, i) => i % 3 === 2);
+    expect(Math.max(...zs(figure))).toBeCloseTo(93, 0);
+    expect(Math.min(...zs(figure))).toBeGreaterThanOrEqual(47);
+    expect(Math.min(...zs(base))).toBe(0);
+    expect(Math.max(...zs(base))).toBeCloseTo(47, 5);
+  });
+});
