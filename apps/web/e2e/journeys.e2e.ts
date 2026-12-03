@@ -255,7 +255,9 @@ test("a misspelled address offers the real one, and picking it opens that buildi
   await commandLine(page).fill("is 1 stuyvesnt oval manhattan a good building to rent in");
   await commandLine(page).press("Enter");
   const mean = page.getByRole("group", { name: "Did you mean" });
-  await expect(mean).toBeVisible();
+  // A question goes through Ask first (ADR 0040), which waits on the main thread like the answer
+  // region does in answerOpens: on a loaded CI runner that took over 15 s.
+  await expect(mean).toBeVisible({ timeout: 30_000 });
   await expect(mean.getByRole("button", { name: /1 Stuyvesant Oval/i }).first()).toBeVisible();
   // She typed the borough, so she isn't asked to add it.
   await expect(page.getByText(/add the borough/)).toHaveCount(0);
