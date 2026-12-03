@@ -133,6 +133,28 @@ export function overTimeOf(x: Query): Query | undefined {
   };
 }
 
+/** What each section of a building's page answers (lib/lotSection, lib/askLocal's hrefs). */
+const BUILDING_SECTION = new Map<string, string>([
+  ["home-report", "One building's report: its problems, violations, owner and history"],
+  ["sunlight", "One building's sunlight: hours of direct sun through the year, a 3D sun view, and what new buildings nearby would block"],
+  ["then", "One building through history: city aerial photos by year and old tax photos"],
+  ["subway", "One building's subway: nearest stations, lines, next trains, elevators and delays"],
+  ["utilities", "One building's internet providers and energy grade"],
+  ["network", "Who owns one building, and the owner's other buildings"],
+  ["sales", "One building's sales: when it sold and for how much"],
+  ["stabilized", "Whether one building has rent-stabilized apartments"],
+  ["block", "One building's block: the buildings next door and their problems"],
+  ["strip", "One building's violations, complaints, evictions, permits and court cases"],
+]);
+/** What the home view of one address answers, led by the part asked about (/compare?at=). */
+const HOME_VIEW: Record<string, string> = {
+  "": "What surrounds one address: flood risk, schools, the nearest subway, noise and safety",
+  flood: "One address's flood risk: flood zones, storm surge and sea level rise maps",
+  schools: "One address's zoned public schools",
+  noise: "Noise around one address: 311 noise complaints nearby",
+  safety: "Safety around one address: crime nearby",
+};
+
 /** A built-in answer that opens a page or a map view, in plain words. */
 export function describeHref(href: string): string {
   const u = new URL(href, "http://x");
@@ -142,7 +164,12 @@ export function describeHref(href: string): string {
   if (path.startsWith("/restaurant-grades"))
     return "How NYC grades restaurants: the score bands, when a letter is given, and what violation codes mean";
   if (path.startsWith("/s/")) return `A study: ${path.slice(3).replace(/-/g, " ")}`;
-  if (path.startsWith("/b/")) return "One building's report: its problems, violations, owner and history";
+  // A building page opened at one section answers what that section shows, about the address asked:
+  // "how much sun does 350 5th Ave get" is the Sunlight section, not a list of the building's problems.
+  const asked = u.searchParams.get("a") ?? u.searchParams.get("n") ?? undefined;
+  const at = asked ? ` at ${asked.split("|").filter(Boolean).join(" and ")}` : "";
+  if (path.startsWith("/b/")) return `${BUILDING_SECTION.get(u.hash.slice(1)) ?? BUILDING_SECTION.get("home-report")}${at}`;
+  if (path.startsWith("/compare")) return `${HOME_VIEW[u.searchParams.get("at") ?? ""] ?? HOME_VIEW[""]}${at}`;
   if (path.startsWith("/z/")) return "A ZIP code's page";
   if (path.startsWith("/biz/")) return "A business's page";
   const layers = (u.searchParams.get("layers") ?? "").split(",").filter((l) => l && l !== "boro");

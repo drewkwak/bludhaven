@@ -94,10 +94,13 @@ const wordsFor = (id: string) =>
 /** The plain words for a dataset: the parser's, then its everyday words if it is a narrower set. */
 export const wordsOf = (id: string, narrow = true) => [...wordsFor(id), ...(ASK_WORDS[id] ?? []), ...(narrow ? NARROW_WORDS[id] ?? [] : [])];
 
+/** Rent's plain words. "How much" alone is any amount ("how much sun does it get"), never rent by itself. */
+export const RENT_WORDS = ["rent", "rents", "rental", "how much is", "how much are", "how much would", "how much for", "cost", "expensive", "cheap", "afford"];
+
 function fromManifest(m: DatasetManifest): AskDataset | undefined {
   if (m.dataset === "rent") {
     return { id: "rent", name: "Median gross rent (ACS)", noun: "median rent", kind: "rent", levels: ["tract", "nta", "zip"], years: [2000, 2024], categories: [],
-      words: ["rent", "rents", "rental", "how much", "expensive", "cheap", "afford"], note: NOTES.rent };
+      words: RENT_WORDS, note: NOTES.rent };
   }
   const c = headlineCube(m);
   if (!c || !LAYER_RE.test(m.dataset)) return undefined;

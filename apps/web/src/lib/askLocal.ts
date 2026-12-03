@@ -136,7 +136,9 @@ export const lotFactQuery = (bbl: string, kind: "owner" | "sale"): Query => ({ o
 
 /** "How much sun does 350 5th Ave get?", "is this apartment sunny": the building's sunlight (ADR 0025). */
 export const sunQuestion = (q: string) =>
-  /\b(sun|sunny|sunnier|sunniest|sunlit|sunlight|sunshine|daylight|natural light|south[- ]facing|bright|dark)\b/i.test(q) && !/\b(sunset park|sunnyside|dark ?sky)\b/i.test(q);
+  (/\b(sun|sunny|sunnier|sunniest|sunlit|sunlight|sunshine|daylight|natural light|south[- ]facing|bright|dark)\b/i.test(q) ||
+    /\b(?:how much|enough|good|much|any|direct|more|less) light\b|\bget(?:s|ting)? (?:\w+ )?light\b/i.test(q)) &&
+  !/\b(sunset park|sunnyside|dark ?sky|light (?:pollution|rail)|street ?lights?|traffic lights?)\b/i.test(q);
 /** "Is anything being built next to 350 5th Ave?": approved new buildings nearby and the sun they would take. */
 export const plannedQuestion = (q: string) =>
   /\b(being built|getting built|will be built|(?:building|tower|anything|something)s? (?:is |are )?going up|new (?:buildings?|towers?|developments?|construction)|towers?|high[- ]rises?)\b/i.test(q) &&
