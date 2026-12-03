@@ -5,9 +5,10 @@
 //
 // `sets:areas` adds the area files to the current version of each set without rebuilding it from
 // its sources; the set builders add them on every build.
-import { AREA_REACH } from "@bludhaven/schema/areas";
+import { AREA_REACH, schoolDistrict } from "@bludhaven/schema/areas";
 import { log } from "../log";
 import {
+  hash8,
   manifestAt,
   manifestRel,
   openStore,
@@ -32,7 +33,18 @@ export async function restroomAreas(store: Store, rows: readonly (readonly unkno
 export async function schoolAreas(store: Store, schools: Record<string, readonly unknown[]>): Promise<Files> {
   const at = ([, r]: readonly [string, readonly unknown[]]): Point | null =>
     typeof r[3] === "number" && typeof r[4] === "number" ? [r[3], r[4]] : null;
-  return { areas: await putAreas(store, "sets/schools", Object.entries(schools), at, AREA_REACH.schools) };
+  // The set by district too, for a zoned school outside the address's area file.
+  const byDistrict = new Map<string, Record<string, readonly unknown[]>>();
+  for (const [dbn, r] of Object.entries(schools)) {
+    const d = schoolDistrict(dbn);
+    if (!byDistrict.has(d)) byDistrict.set(d, {});
+    byDistrict.get(d)![dbn] = r;
+  }
+  const bodies = [...byDistrict].map(([d, s]) => [d, JSON.stringify({ v: 1, schools: s })] as const).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  const districts = `sets/schools/districts.${hash8(bodies.map((b) => b.join("\n")).join("\n"))}/`;
+  for (const [d, body] of bodies)
+    if (!(await store.exists(`${PUB}${districts}${d}.json`))) await store.put(`${PUB}${districts}${d}.json`, body, "application/json");
+  return { areas: await putAreas(store, "sets/schools", Object.entries(schools), at, AREA_REACH.schools), districts };
 }
 
 /** The index without its track cells (`core`), and the cells as area files (`track`). */
