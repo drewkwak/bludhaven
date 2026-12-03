@@ -8,6 +8,34 @@ A fork runs on its own Cloudflare account and never touches anyone else's bucket
    `.env`, run `bun run setup` (writes the gitignored Wrangler config), run the pipeline once with the
    R2 values set so it publishes to your bucket, then deploy (below).
 
+## What you need
+
+| | Local | Deployed |
+| --- | --- | --- |
+| [Bun](https://bun.sh) 1.3 or later | yes | yes |
+| `tippecanoe` and `duckdb` on PATH (`brew install tippecanoe duckdb`) | to build data | to build data |
+| A free [NYC Open Data app token](https://data.cityofnewyork.us/profile/edit/developer_settings) (`SOCRATA_APP_TOKEN`) | recommended | recommended |
+| A Cloudflare account on Workers Paid (Durable Objects, higher limits) | | yes |
+| An R2 bucket, R2 S3 credentials and a D1 database | | yes |
+| An AI Gateway, for Ask | | optional |
+
+A full pipeline run keeps a few GB under `.data/` (raw pulls, the warehouse and the local bucket).
+Citi Bike's trip archives are the largest single source.
+
+### Running the pipeline
+
+`bun pipeline` with no argument lists every step; `bun pipeline all` runs the core ones in order.
+Each step reads the previous step's output under `DATA_DIR`, so any step can be re-run alone.
+
+- **Rent.** `rent:import` reads the Parquet export of a separate research workspace
+  (`RENT_MAP_DIR`, default `../rent-map`) that is not public yet. Without it, skip `rent:import`
+  and `rent:cubes`; the other datasets build and the app runs without the rent layer.
+- **Local only.** Bun loads `.env` automatically, so if it holds R2 credentials a plain
+  `bun pipeline <step>` publishes to R2. For a local-only run use
+  `bun --env-file=/dev/null packages/pipeline/src/cli.ts <step>`.
+- **Optional keys.** `CENSUS_API_KEY` and the FCC broadband credentials are read by single sets
+  only; each set says what it skips without them.
+
 ## Deploying
 
 Three Workers: the app (`apps/web`, which also runs the API on D1 and Ask), the tile Worker
@@ -46,12 +74,14 @@ two-family homes never have an owner name in a title, description, card or JSON-
 
 ## Daily refresh
 
-`.github/workflows/refresh.yml` runs `points:pull` and `points:cubes` every day and publishes only
-the datasets whose portal data changed. Runners keep nothing, so the pull state (each source's
-`meta.json` watermarks and current-year pulls, the warehouse, and `work/tiles`) lives under
-`state/` in the bucket. Seed it once from a full local run, for example
-`aws s3 sync .data/raw s3://<bucket>/state/raw` (and the same for `warehouse` and `work/tiles`),
-then set the variable `REFRESH_ENABLED=true`.
+`.github/workflows/refresh.yml` pulls what changed on the portals and publishes only the datasets
+whose data changed. It is started by the scheduler Worker (`apps/cron`, a Cloudflare Cron Trigger)
+rather than GitHub's own schedule, which delays and drops runs at busy times; the workflow file
+lists each job and the steps left out on purpose. Runners keep nothing, so the pull state (each
+source's `meta.json` watermarks and current-year pulls, the warehouse, and `work/tiles`) lives under
+`state/` in the bucket, outside `pub/`, so it is never served. Seed it once from a full local run,
+for example `aws s3 sync .data/raw s3://<bucket>/state/raw --endpoint-url <R2 endpoint>` (and the
+same for `warehouse` and `work/tiles`), then set the variable `REFRESH_ENABLED=true`.
 
 ## Address search (D1)
 
@@ -65,3 +95,32 @@ bun scripts/d1-load.ts --remote <your-d1-database-name>
 
 It remembers progress and refuses a second run in the same UTC day. Until the load finishes, the app
 falls back to NYC GeoSearch for addresses.
+
+## Environment variables
+
+`.env.example` is the reference: copy it to `.env` and fill in what you need. Every value is
+optional for a local copy. `bun run setup` reads `.env` (or the CI environment) and writes the
+gitignored Wrangler configs. Values marked *secret* belong in `.env` locally, in GitHub secrets in
+Actions, or in Worker secrets (`wrangler secret put`), never in a committed file.
+
+| Group | Variables | Purpose |
+| --- | --- | --- |
+| Local data | `DATA_DIR`, `RENT_MAP_DIR`, `PUB_ORIGIN` | Where the pipeline works, where the rent export lives, where the dev server reads published files |
+| Source access | `SOCRATA_APP_TOKEN` (secret), `CENSUS_API_KEY` (secret), `FCC_BDC_USERNAME`, `FCC_BDC_TOKEN` (secret) | Rate limits and keyed APIs for the pipeline |
+| Cloudflare | `CLOUDFLARE_ACCOUNT_ID`, `R2_BUCKET`, `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (secret), `D1_DATABASE_ID`, `D1_DATABASE_NAME` | The bucket the pipeline publishes to and the Workers read, and the address database. All four R2 values together make the pipeline publish to R2 |
+| Deployment | `WORKER_SUFFIX`, `CUSTOM_DOMAIN`, `OG_WORKER` | Worker names (`-staging`), the production hostname, and whether to bind the share-image Worker |
+| Ask | `AI_GATEWAY`, `ASK_MONTH_CAP`, `TURNSTILE_SITE_KEY`, `ASK_SUPPORT_URL` | The gateway model calls go through, the monthly cap, the bot check and the support link (ADR 0016). Worker secrets: `TURNSTILE_SECRET`, `STRIPE_WEBHOOK_SECRET`, `OWNER_KEY`, `QA_KEY` |
+| Funding | `SPONSOR_TEXT`, `SPONSOR_URL`, `ETHICALADS_PUBLISHER`, `ETHICALADS_AD_TYPE`, `INSURANCE_NAME`, `INSURANCE_URL` | Each is off until set (ADR 0030). Worker secret: `ETHICALADS_TOKEN` |
+| Operations | `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` | The private question report at `/ops/questions`, behind Cloudflare Access (ADR 0017). Worker secret: `ANALYTICS_SALT` |
+| Search engines | `SITE_ORIGIN`, `INDEXING`, `SITE_VERIFY` | Canonical origin, the indexing switch, and ownership meta tags |
+| API guards | `CORS_ORIGINS`, `D1_DAILY_READ_BUDGET` | Reserved for the public API's limits; no code reads them yet |
+
+The pipeline also accepts overrides for each upstream URL (`SOCRATA_DOMAIN`, `GTFS_SUBWAY`,
+`OVERPASS_API`, `EHDP_DATA` and others in `packages/pipeline/src/config.ts`), for mirrors or tests.
+
+## Costs
+
+On Workers Paid, a low-traffic copy costs little beyond the plan: R2 storage for a few GB of
+published files, Workers requests, and D1 reads for address search. Ask is the only part that
+spends per question. It keeps its own monthly cap in a Durable Object, and the AI Gateway's spend
+limit is a second stop. The command line's own parser answers most questions without a model.

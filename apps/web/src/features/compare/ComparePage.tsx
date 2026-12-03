@@ -6,7 +6,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { Logo } from "../brand/Logo";
 import { Workspace } from "../dossier/stage/Workspace";
-import { pageLoad } from "../../lib/pageLoad";
 import { askedNames, namesParam } from "../../lib/asked";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { count, usd } from "@bludhaven/schema/format";
@@ -32,6 +31,7 @@ import { Rich } from "../../lib/rich";
 import { m as msg } from "../../paraglide/messages.js";
 import { andList } from "../owners/words";
 import { groupTitle, lowerFirst, measureLabel, presetTitle } from "./words";
+import { openPage } from "../../lib/instantLinks";
 
 const LETTERS = ["A", "B", "C", "D"];
 const REGISTRY = "https://criminaljustice.ny.gov/sex-offender-registry-search";
@@ -778,9 +778,8 @@ function AddHome({
     setHits([]);
     const keep = refs.map((x, i) => [x, names[i]] as const).filter(([x]) => entityStr(x) !== entityStr(ref));
     const es = [...keep, [ref, h.label] as const].slice(0, MAX_ENTITIES);
-    // A full load, not a client route change: /compare is server-rendered, and swapping it in on the
-    // client trips the Trusted Types policy (lib/pageLoad).
-    pageLoad(localHref(compareHref(es.map(([x]) => x), es.map(([, n]) => n), m)));
+    // In place, with the loaded page kept: the new comparison's data is all that is fetched.
+    openPage(compareHref(es.map(([x]) => x), es.map(([, n]) => n), m));
   };
   return (
     <div {...stylex.props(s.add, compact && s.addCompact)}>

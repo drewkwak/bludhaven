@@ -159,6 +159,9 @@ export function idLevel(id: string, drawn: string): string {
   return drawn;
 }
 
+/** How long a handed-over question keeps "Searching…" up while Ask works, at most. */
+const HANDED_WAIT_MS = 6000;
+
 export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot; search: ViewSearch; nav: Nav; handoff?: boolean }) {
   // A question asked from the guide opens as the answer on its own (simple, ADR 0029). Moving the
   // quiet map behind the guide is not a question, and "Explore the data" says which it wants.
@@ -755,7 +758,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         else setAsk({ status: "error", q, error: e instanceof Error ? e.message : m.app_ask_failed() });
       });
   }, [navUrl, search, places]);
-  const runAsk = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed", box?: BuiltIn) => {
+  const runAsk = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed", box?: BuiltIn, about = false) => {
     runAskRef.current = runAsk;
     askCtl.current?.abort();
     if (turnstile) return askModel(q, deep, turnstile, via, search, false, builtInsRef.current?.q === q ? builtInsRef.current.list : []);
@@ -789,7 +792,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     // (lib/askLocal, loaded on the first question). Anything else goes to the models.
     // A question about the page it was typed on reads that place as the one on screen.
     const lot = here?.ref.startsWith("bbl:") ? here.ref.slice(4) : undefined;
-    const ctx = here && aboutPage(q, here, places) ? { ...from, sel: [here.ref], focus: undefined } : from;
+    const ctx = here && (about || aboutPage(q, here, places)) ? { ...from, sel: [here.ref], focus: undefined } : from;
     const ctl = (askCtl.current = new AbortController());
     askFor.current = q;
     const onStep = (text: string) => { if (!ctl.signal.aborted) setAsk({ status: "asking", q, deep, steps: [text] }); };
@@ -825,13 +828,16 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         // building?") is a question back, not an answer, so it shows at once.
         const need = r?.kind === "query" && r.query.measures.some((x) => "dataset" in x && x.dataset === "ask");
         if (askFlags.pick && !need) {
-          const [{ describeQuery, describeHref, offered, queryOverTime }, { answerFits, timeAsked }, { parseQuestion }] = await Promise.all([import("../../lib/askFits"), import("../../lib/askFit"), import("../../lib/parse")]);
+          const [{ describeQuery, describeHref, offered, overTimeOf, queryOverTime }, { answerFits, timeAsked }, { parseQuestion }] = await Promise.all([import("../../lib/askFits"), import("../../lib/askFit"), import("../../lib/parse")]);
           if (ctl.signal.aborted) return;
+          // "Which year …" found a ranking of places: offered as the same counts year by year instead.
+          const yearly = r?.kind === "query" && timeAsked(q) ? overTimeOf(r.query) : undefined;
+          const loc = yearly ? { kind: "query" as const, query: yearly } : r;
           const read = places ? parseQuestion(q, places).patch.layers?.find((l) => l !== "boro" && l !== "rent") : undefined;
           const name = (e: { kind: string; id: string }) => (e.kind === "nta" ? places?.nta[e.id]?.[0] : undefined);
           const list: BuiltIn[] = offered(q, [
-            ...(r && !(r.kind === "href" && box?.words === describeHref(r.href))
-              ? [{ words: r.kind === "query" ? describeQuery(r.query, name) : describeHref(r.href), ok: r.kind === "query" ? answerFits(q, r.query, read) : !timeAsked(q), overTime: r.kind === "query" && queryOverTime(r.query), show: () => void showLocal(r) }]
+            ...(loc && !(loc.kind === "href" && box?.words === describeHref(loc.href))
+              ? [{ words: loc.kind === "query" ? describeQuery(loc.query, name) : describeHref(loc.href), ok: loc.kind === "query" ? answerFits(q, loc.query, read) : !timeAsked(q), overTime: loc.kind === "query" && queryOverTime(loc.query), show: () => void showLocal(loc, askCtl.current?.signal) }]
               : []),
             ...(box ? [box] : []),
           ]);
@@ -847,14 +853,16 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         await showLocal(r);
       });
     // Answered here with no model: it still goes in the question log (ADR 0017).
-    async function showLocal(r: { kind: "query"; query: Query } | { kind: "href"; href: string }) {
+    // `signal`: the request it answers. A built-in answer Ask picked is shown from Ask's own request,
+    // which replaced this one (askModel aborts the controller before it), so it is checked against that.
+    async function showLocal(r: { kind: "query"; query: Query } | { kind: "href"; href: string }, signal: AbortSignal = ctl.signal) {
       trackQuestion("parse", q);
       askFor.current = undefined;
       setAsk(null);
       // The map shows what the panel answers: its places selected, its one dataset drawn.
       if (r.kind === "query") {
         const { viewOfQuery } = await qv;
-        if (ctl.signal.aborted) return;
+        if (signal.aborted) return;
         navUrl({ ...viewOfQuery(r.query, boot.root.datasets), query: r.query, q }, { push: false, fresh: true });
       } else pageLoad(keepSimple ? withSimple(r.href) : r.href, handed0);
     }
@@ -1111,6 +1119,22 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   const sharedAt = useRef(serial.z && !ownEntry() ? serial.z : undefined);
   // Panning it keeps the workspace; "New question" (a bare "/") goes back to the guide.
   if (!serial.z) sharedAt.current = undefined;
+  // A handed-over question that went to Ask keeps "Searching…" up until Ask has answered: on screen
+  // (a panel, a card, a note) or by opening a page. Lifting it as soon as the question was sent
+  // flashed the home page and the map before a building's answer opened its page again.
+  const askingHanded = useRef(false);
+  const ranHanded = useCallback(() => {
+    if (!askFor.current) return doneWaiting();
+    askingHanded.current = true;
+    // A written answer streams for a while: its card shows rather than "Searching…" all along.
+    setTimeout(doneWaiting, HANDED_WAIT_MS);
+  }, [doneWaiting]);
+  useEffect(() => {
+    if (!waiting || !askingHanded.current) return;
+    if (askFor.current && ask?.status !== "done" && ask?.status !== "error" && ask?.status !== "checking") return;
+    askingHanded.current = false;
+    doneWaiting();
+  }, [waiting, ask, search, doneWaiting]);
   const guide = !waiting && !ask && !sharedAt.current && Object.keys(serial).every((k) => k === "z" || k === "pitch" || k === "bearing");
   // A search handed over from a report opens the way a question from the guide does (ADR 0029),
   // as it did when the guide showed behind it; "Searching…" now covers the page instead.
@@ -1134,8 +1158,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       <div {...stylex.props(guide ? s.gone : s.contents)}>
       {/* The first stop for a keyboard: past the command line and the map, straight to the numbers. */}
       <a href="#dossier" {...stylex.props(s.skip)}>{m.app_skip()}</a>
-      <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} simple={simple} pending={sent} onAsk={(q, deep, box) => { sent.toAsk(); runAsk(q, deep, undefined, "typed", box); }} asking={ask?.status === "asking"} ev={evFrame}
-        {...(here ? { here } : {})} {...(handed ? { run: handed, onRan: doneWaiting } : {})} {...(paint?.kind === "areas" ? { drawn: paint.title } : {})}
+      <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} simple={simple} pending={sent} onAsk={(q, deep, box, about) => { sent.toAsk(); runAsk(q, deep, undefined, "typed", box, about); }} asking={ask?.status === "asking"} ev={evFrame}
+        {...(here ? { here } : {})} {...(handed ? { run: handed, onRan: ranHanded } : {})} {...(paint?.kind === "areas" ? { drawn: paint.title } : {})}
         onPlace={(p: Place, question?: Partial<ViewSearch>) => {
           if (p.kind === "address") return landAddress(p, question?.q);
           if (p.kind === "tract") return select(p.id, "search", false, question ?? {});

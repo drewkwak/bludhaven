@@ -30,7 +30,7 @@ import { measuresAsked, placeOf, shownPlace, stackOnto } from "../../lib/stack";
 import { measuresOf } from "../../lib/profileRef";
 import { CENSUS_RE, ranksByRace } from "../../lib/people";
 import { relateQuery } from "../../lib/measures";
-import { aboutPage } from "../../lib/aboutPage";
+import { aboutPage, pageAsked } from "../../lib/aboutPage";
 import { parkHref, parkingQuestion } from "../../lib/parkAsk";
 import { restroomHref } from "../../lib/restroomAsk";
 import { helpAlone, helpHref, helpKindsOf, nearMe } from "../../lib/helpAsk";
@@ -68,8 +68,9 @@ export type Decision = { rule: string; track?: Track; note?: string } &
   /** Open a page. */
   (
     | { do: "page"; href: string }
-    /** Hand the words to Ask, which answers from built-in answers or the written-answer model. */
-    | { do: "ask"; text: string }
+    /** Hand the words to Ask, which answers from built-in answers or the written-answer model.
+     * `about`: the question is about the place of the page it was typed on (RouteEnv.here). */
+    | { do: "ask"; text: string; about?: true }
     /** Land on a place, with the question's view. */
     | { do: "place"; place: Place; patch?: Partial<ViewSearch> }
     /** Change the view; `compare` frames these points too. */
@@ -125,6 +126,25 @@ export const listOf = (xs: string[]) =>
  * could read (./gate), so a word it couldn't read is said back instead of drawn as if read.
  */
 export async function routeSearch(input: string, env: RouteEnv): Promise<Decision> {
+  const d = await checked(input, env);
+  // Typed on a page, a question the steps could not answer is about that page's place: answered
+  // there (its building's report, the place's profile), never said back over the city map.
+  return env.here && strayed(d) && pageAsked(input, env.here, env.places)
+    ? { rule: "about-page", do: "ask", text: input.trim(), about: true }
+    : d;
+}
+
+/** Decisions that answer nothing: words the reader couldn't read, or the city map with no place or measure. */
+function strayed(d: Decision): boolean {
+  if (d.do === "say") return d.rule === "unread" || d.rule === "unread-part";
+  if (d.do === "nav") {
+    const p = d.patch;
+    return !p.sel?.length && !p.focus && !p.query && !(p.layers ?? []).some((l) => l !== "boro" && l !== "rent");
+  }
+  return false;
+}
+
+async function checked(input: string, env: RouteEnv): Promise<Decision> {
   const d = await decide(input, env);
   const { gate, checks } = await import("./gate");
   if (!checks(d)) return d;
@@ -246,7 +266,7 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
   // A ranking of places by race gets Ask's built-in answer, never a ranked map (lib/people).
   if (ranksByRace(text)) return { rule: "race-rank", do: "ask", text: text.trim() };
   // "Are there bedbugs at this address?" asked from a building page: about that building.
-  if (aboutPage(text, here, places)) return { rule: "about-page", do: "ask", text: text.trim() };
+  if (aboutPage(text, here, places)) return { rule: "about-page", do: "ask", text: text.trim(), about: true };
   // "Is Greenpoint toxic?": a question a listed study answers opens the study (features/studies/cards).
   const study = looksLikeAddress(text) ? undefined : studyAsked(text);
   if (study) return { rule: "study", do: "page", track: { kind: "parse", text }, href: studyHref(study.slug) };

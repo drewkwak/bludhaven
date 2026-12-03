@@ -54,7 +54,7 @@ import { useAskFlags } from "../ask/useAskFlags";
 import { donateTitle } from "../money/config";
 import { m } from "../../paraglide/messages.js";
 
-import { NOTE_EVENT, NOTE_INLINE } from "../../lib/searchNote";
+import { FILL_EVENT, NOTE_EVENT, NOTE_INLINE } from "../../lib/searchNote";
 import { NoteText } from "./NoteText";
 import { getLocale, localHref } from "../../lib/i18n";
 
@@ -82,9 +82,10 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   onCompare: (centers: [number, number][]) => void;
   /**
    * Send the question to Ask (the server): used when the local parser can't read it, or on ⌘↵.
-   * `box` is the answer the search itself found, which Ask may pick (lib/askFits).
+   * `box` is the answer the search itself found, which Ask may pick (lib/askFits). `about`: the
+   * question is about the page it was typed on (search route's about-page).
    */
-  onAsk: (q: string, deep?: boolean, box?: BuiltIn) => void; asking: boolean; ev?: EventFrame;
+  onAsk: (q: string, deep?: boolean, box?: BuiltIn, about?: boolean) => void; asking: boolean; ev?: EventFrame;
   /** A search on its way (lib/pending): told on Enter, before the search has read a word. */
   pending?: Pick<Pending, "busy" | "start" | "step" | "settle">;
   /** The place a page handed over (lib/handoff): questions about "this" mean it. */
@@ -198,7 +199,17 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     { href: "/places", label: m.app_ex_page_places() },
     { href: "/catalog", label: m.app_ex_page_catalog({ n: String(Object.keys(boot.root.datasets).length) }) },
   ];
-  const runExample = (text: string) => { setQ(text); setExClosed(true); void submit(text); };
+  // An example fills the box and leaves the cursor at its end: the question is sent with Enter or
+  // the button, so a misplaced tap never runs a search nobody meant to ask.
+  const fillExample = (text: string) => {
+    setQ(text);
+    setExClosed(true);
+    setNote(null);
+    const el = input.current;
+    if (!el) return;
+    el.focus();
+    requestAnimationFrame(() => el.setSelectionRange(text.length, text.length));
+  };
   const pick = (h: AddressHit) => {
     picked.current = h.label;
     // The question log keeps an address search only as its tract (ADR 0017).
@@ -220,6 +231,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
 
   // Enter shows it was taken on the same frame: the working line and the cover start before the
   // search reads a word, and stop once it has decided (or, for Ask, once Ask has answered).
+  const parkOnly = !!boot.root.datasets.asp && search.layers.includes("asp") && !search.layers.includes("rent") && !search.steps.length && !search.query;
   const submit = (typed: string, forceAsk = false, forceSearch = false) => {
     if (!typed.trim()) return Promise.resolve();
     pending?.start(typed.trim());
@@ -268,7 +280,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     setNote(d.note ?? null);
     switch (d.do) {
       case "page": return pageLoad(withAsked(d.href, text));
-      case "ask": return onAsk(d.text);
+      case "ask": return onAsk(d.text, false, undefined, d.about);
       case "place": return onPlace(d.place, d.patch);
       case "nav":
         nav(d.patch, { push: true, fresh: true });
@@ -292,11 +304,13 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     }
   };
 
-  // A "try one" example elsewhere on the page (features/brief) runs here, as if typed.
+  // A question sent from elsewhere on the page (a note's link, a follow-up) runs here, as if typed.
   const stackOn = measuresOf(search.query);
   const submitRef = useRef(submit);
   const away = useRef<HTMLInputElement | null>(null);
   submitRef.current = submit;
+  const fillRef = useRef(fillExample);
+  fillRef.current = fillExample;
   useEffect(() => {
     const run = (e: Event) => {
       const q = (e as CustomEvent<string>).detail;
@@ -310,6 +324,12 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
       void submitRef.current(q);
     };
     addEventListener("bh-run", run);
+    // An example offered elsewhere on the page (features/brief): into this box, to be sent from here.
+    const fill = (e: Event) => {
+      const q = (e as CustomEvent<string>).detail;
+      if (typeof q === "string" && q) fillRef.current(q);
+    };
+    addEventListener(FILL_EVENT, fill);
     // The guide's box typing (QA-149): the same address suggestions, shown under that box. Empty text
     // (the box lost focus or was cleared) closes them.
     const type = (e: Event) => {
@@ -324,6 +344,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     addEventListener("bh-type", type);
     return () => {
       removeEventListener("bh-run", run);
+      removeEventListener(FILL_EVENT, fill);
       removeEventListener("bh-type", type);
     };
   }, []);
@@ -360,7 +381,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
               if (showEx && !e.metaKey && !e.ctrlKey) {
                 if (e.key === "ArrowDown") { e.preventDefault(); return setEx((i) => Math.min(rows.length - 1, i + 1)); }
                 if (e.key === "ArrowUp") { e.preventDefault(); return setEx((i) => Math.max(0, i - 1)); }
-                if (e.key === "Enter") { e.preventDefault(); return runExample(rows[ex]!.q); }
+                if (e.key === "Enter") { e.preventDefault(); return fillExample(rows[ex]!.q); }
                 if (e.key === "Escape") { e.preventDefault(); return setExClosed(true); }
               }
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && e.shiftKey) { e.preventDefault(); if (q.trim()) onAsk(q.trim(), true); return; }
@@ -411,10 +432,12 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
             places={placeRows} onPlace={(go) => { setQ(go); void submit(go); }}
             named={(t) => (places && boot.root.datasets.placenames && !looksLikeAddress(t)
               ? import("../../lib/buildingByName").then((m) => m.namesBuilding(t, boot, places), () => false) : Promise.resolve(false))} /></Suspense> : null}
-        {showEx ? <Suspense fallback={null}><Examples rows={rows} anchor={input.current!.getBoundingClientRect()} active={ex} onPick={runExample} onHover={setEx} pages={pages} /></Suspense> : null}
+        {showEx ? <Suspense fallback={null}><Examples rows={rows} anchor={input.current!.getBoundingClientRect()} active={ex} onPick={fillExample} onHover={setEx} pages={pages} /></Suspense> : null}
         {note && !hits.length && away.current?.isConnected && !away.current.closest(`[${NOTE_INLINE}]`) ? createPortal(
           <p role="status" {...stylex.props(s.list, s.listNote)} style={listAt(away.current, true)}><NoteText note={note} /></p>, document.body) : null}
         {note ? <div {...stylex.props(s.parse)} aria-live="polite"><span {...stylex.props(s.note)}><NoteText note={note} /></span></div>
+          // The street cleaning map alone: its own buttons set it, and the query chips would be about another map.
+          : parkOnly ? null
           : simple ? (stackOn ? <div role="group" aria-label={m.search_on_map()} {...stylex.props(s.stack)}><StackChips refs={stackOn} nav={nav} /></div> : null) : <LensBar search={search} r={r} nav={nav} places={places} live={Object.keys(boot.root.datasets)} ev={ev} inputRef={input} here={here} drawn={drawn} />}
       </div>
       <div {...stylex.props(s.phoneBtns)}>

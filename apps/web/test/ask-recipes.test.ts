@@ -393,13 +393,19 @@ describe("the analyze tool", () => {
     expect(m.seen).toHaveLength(2);
   });
   test("a ranking of places for a question about which year goes back, and the change recipe runs", async () => {
-    const m = scripted([
-      [{ name: "analyze", args: { recipe: "rate", measure: "hpdviol", mode: "top" } }],
+    // A ranking runs as the same measure year by year, without another model call.
+    const m = scripted([[{ name: "analyze", args: { recipe: "rate", measure: "hpdviol", mode: "top" } }]]);
+    const r = await modelLoop(m.run, cat, "which year had the most violations?", undefined, undefined, recipes);
+    expect(r.analysis?.result).toMatchObject({ kind: "change", measure: "hpdviol" });
+    expect(m.seen).toHaveLength(1);
+    // Building recipes go back with the reason.
+    const b = scripted([
+      [{ name: "analyze", args: { recipe: "profile_buildings", condition: "hpdviol" } }],
       [{ name: "analyze", args: { recipe: "change", measure: "hpdviol" } }],
     ]);
-    const r = await modelLoop(m.run, cat, "which year had the most violations?", undefined, undefined, recipes);
-    expect(r.analysis?.result.kind).toBe("change");
-    expect(JSON.stringify(m.seen[1]!.messages)).toContain("asks which year or when");
+    const rb = await modelLoop(b.run, cat, "which year had the most violations?", undefined, undefined, recipes);
+    expect(rb.analysis?.result.kind).toBe("change");
+    expect(JSON.stringify(b.seen[1]!.messages)).toContain("asks which year or when");
     const w = scripted([[{ name: "answer", args: { dataset: "x", rank: "top", headline: "{top}" } }]]);
     const r2 = await modelLoop(w.run, cat, "which year had the most violations?", undefined, undefined, recipes);
     expect(r2.compiled).toBeUndefined();
@@ -465,7 +471,9 @@ describe("the decision model's analysis question", () => {
     const run: RunAI = async (_m, input) => {
       seen.push(Object.keys((input as { questions: object }).questions));
       return {
-        answers: Object.fromEntries(Object.entries(answers).map(([k, c]) => [k, { choice: c, probabilities: { [c]: 0.9 } }])),
+        answers: Object.fromEntries(
+          Object.entries(answers).map(([k, c]) => [k, { choice: c, probabilities: { [c]: 0.9 } }]),
+        ),
       };
     };
     return { run, seen };
@@ -488,7 +496,9 @@ describe("the decision model's analysis question", () => {
   });
   test("still refuses advice when the recipes are off or no finding is asked", async () => {
     expect((await decide(clef({ kind: "advice", analysis: "compare" }).run, cat, Q)).refusal).toBe("advice");
-    expect((await decide(clef({ kind: "advice", analysis: "none" }).run, cat, Q, undefined, true)).refusal).toBe("advice");
+    expect((await decide(clef({ kind: "advice", analysis: "none" }).run, cat, Q, undefined, true)).refusal).toBe(
+      "advice",
+    );
   });
 });
 
@@ -521,7 +531,11 @@ describe("profile_buildings", () => {
   test("runs from a tool call, and says so when the years aren't published", async () => {
     const lots = lotsOf(rows);
     const f: AskFacts = { lots, areas: noAreas, measure: async () => cond };
-    const ok = await runRecipe(f, { recipe: "profile_buildings", condition: "hpdcomp.heat-hot-water", scope: { level: "city" } });
+    const ok = await runRecipe(f, {
+      recipe: "profile_buildings",
+      condition: "hpdcomp.heat-hot-water",
+      scope: { level: "city" },
+    });
     expect(ok.ok && ok.analysis.kind).toBe("profile_buildings");
     const v1 = { ...f, lots: { ...lots, header: { ...lots.header, v: 1 as const } } };
     expect(await runRecipe(v1, { recipe: "profile_buildings", condition: "evict", scope: { level: "city" } })).toEqual({

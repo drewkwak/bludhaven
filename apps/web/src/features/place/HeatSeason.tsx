@@ -9,7 +9,6 @@ import type { Boot } from "../../lib/boot";
 import { loadManifest, useAsync } from "../../lib/data";
 import { HEAT_CAT, heatSeasons, seasonName, seasonOf } from "../../lib/heatSeason";
 import { medianOf } from "../../lib/gentrify";
-import { pageLoad } from "../../lib/pageLoad";
 import { pubJson } from "../../lib/pub";
 import { Answer, s } from "./Answer";
 import { titleCase } from "./failing";
@@ -20,6 +19,7 @@ import { intlLocale, localHref } from "../../lib/i18n";
 import { m as msg } from "../../paraglide/messages.js";
 import { Rich } from "../../lib/rich";
 import type { ReactNode } from "react";
+import { openPage } from "../../lib/instantLinks";
 
 const SEASONS = 7;
 const COLS = "minmax(0,1fr) 72px";
@@ -103,7 +103,7 @@ export function HeatSeason({ bbl, q, boot, ask }: { bbl: string; q?: string; boo
       next={[
         // "Is this common?" for a building with no others on its block to set it against (Stuy Town is one
         // lot on a superblock): the home report ranks its heat complaints among every building (QA-232).
-        { label: msg.pl_heat_next_compare(), go: () => pageLoad(`/compare?${new URLSearchParams({ e: `lot:${bbl}` })}`) },
+        { label: msg.pl_heat_next_compare(), go: () => openPage(`/compare?${new URLSearchParams({ e: `lot:${bbl}` })}`) },
         ...(ask ? [{ label: msg.pl_next_good_building(), go: () => ask("is this a good building to rent in") }, { label: msg.pl_next_who_owns(), go: () => ask("who owns this building") }] : []),
       ]}
     >

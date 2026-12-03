@@ -1,9 +1,17 @@
 # Changelog
 
-What changed in the app, newest first. Data refreshes are listed on the site's /changelog page,
-which also shows these entries (`bun pipeline releases` turns this file into pub/releases.json).
+What changed in the app, newest first. Data refreshes are recorded in each dataset's manifest
+(`changes`) and rolled up with these entries into `pub/changelog.json` by `bun pipeline releases`.
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
+
+## 2026-12-02 19:20 — Documentation for contributors and self-hosters; licence fixes
+
+- New `docs/architecture.md` and `docs/licences.md`; the README, `docs/self-hosting.md` (requirements,
+  the pipeline, every environment variable, costs) and `docs/data-sources.md` (every source's terms)
+  are rewritten.
+- The Furman Center comparison line is no longer written into the published rent files, because its
+  terms don't cover republishing. The Inter licence now ships beside the app's fonts.
 
 ## 2026-11-30 20:40 — Very large complexes fit the street map
 

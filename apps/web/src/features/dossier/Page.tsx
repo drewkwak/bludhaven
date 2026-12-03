@@ -67,11 +67,21 @@ export function TopBar({ trail, about: here }: { trail: Crumb[]; about?: string 
             </span>
           ))}
         </nav>
-        <form role="search" action={localHref("/")} {...stylex.props(s.form)} onSubmit={(e) => {
+        <form role="search" action={localHref("/")} {...stylex.props(s.form)} onSubmit={async (e) => {
           e.preventDefault();
           const q = input.current?.value.trim();
           if (!q) return;
           const ref = hereOf(location.pathname);
+          // A question this building's own page answers in full ("internet?", "who owns it") opens
+          // that section here, with no trip through the workspace and back.
+          // Loaded on the first search, so the pages that share this bar don't carry it up front.
+          const sec = ref?.startsWith("bbl:") ? (await import("../../lib/lotSection")).sectionHere(q) : undefined;
+          if (sec && document.getElementById(sec)) {
+            input.current?.blur();
+            if (location.hash === `#${sec}`) dispatchEvent(new HashChangeEvent("hashchange"));
+            else location.hash = sec;
+            return;
+          }
           location.assign(localHref(handoffHref(q, ref && here ? { ref, label: here } : undefined)));
         }}>
           <span aria-hidden="true" {...stylex.props(s.kbd)}>⌘K</span>

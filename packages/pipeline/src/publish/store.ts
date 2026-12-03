@@ -89,9 +89,17 @@ export class R2Store implements Store {
   exists(key: string) {
     return retryTransient(() => this.s3.file(key).exists(), key);
   }
+  // S3 lists return at most 1,000 keys a page: follow the continuation token to the end, or a set
+  // with more files than that would look partly missing to anything comparing listings.
   async list(prefix: string) {
-    const r = await retryTransient(() => this.s3.list({ prefix }), prefix);
-    return (r.contents ?? []).map((c) => c.key);
+    const keys: string[] = [];
+    let continuationToken: string | undefined;
+    do {
+      const r = await retryTransient(() => this.s3.list({ prefix, ...(continuationToken ? { continuationToken } : {}) }), prefix);
+      for (const c of r.contents ?? []) keys.push(c.key);
+      continuationToken = r.isTruncated ? r.nextContinuationToken : undefined;
+    } while (continuationToken);
+    return keys;
   }
   async delete(key: string) {
     await this.s3.file(key).delete();

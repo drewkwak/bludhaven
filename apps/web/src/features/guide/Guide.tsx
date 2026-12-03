@@ -43,13 +43,16 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
   }, []);
   const input = useRef<HTMLInputElement>(null);
   const id = useId();
-  // An example runs on a tap: a tap that only filled the box read as a dead button (QA-350). The
-  // question stays in the box, so it can be edited and asked again.
-  const ask = (q: string) => {
+  // An example fills the box, cursor at the end, to be edited or sent with the button: a misplaced
+  // tap never runs a search nobody meant to ask. The chip shows as picked, so the tap reads as done.
+  const fill = (q: string) => {
     setText(q);
     setNudge(false);
     setSaid(null);
-    dispatchEvent(new CustomEvent(RUN_EVENT, { detail: q }));
+    const el = input.current;
+    if (!el) return;
+    el.focus();
+    requestAnimationFrame(() => el.setSelectionRange(q.length, q.length));
   };
   const recent = useRecent();
   const run = () => {
@@ -181,7 +184,7 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
               const q = exampleOf(x);
               const said = exampleLabel(x);
               return (
-                <button key={x.id} type="button" onClick={() => ask(q)} aria-label={said} {...stylex.props(s.goal, text === q && s.goalOn)}>
+                <button key={x.id} type="button" onClick={() => fill(q)} aria-label={said} {...stylex.props(s.goal, text === q && s.goalOn)}>
                   <span {...stylex.props(s.goalName)}>{x.tab}</span>
                   <span {...stylex.props(s.goalHint)}>{said}</span>
                 </button>
