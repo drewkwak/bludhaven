@@ -102,6 +102,8 @@ export const CASES_ES: Case[] = [
   special("¿Cómo califican a los restaurantes?", "page", "restaurant-grades"),
   special("¿Qué es un mal puntaje de restaurante?", "page", "restaurant-grades"),
   special("¿Qué significa calificación pendiente?", "page", "restaurant-grades"),
+  special("donar", "page", "donate"),
+  special("¿Cómo puedo donar a Pier?", "page", "donate"),
   special("¿Para qué beneficios califico?", "page", "benefits"),
   special("¿Califico para cupones de comida?", "page", "benefits"),
   special("¿Cómo solicito Medicaid?", "page", "benefits"),

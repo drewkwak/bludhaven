@@ -18,7 +18,7 @@ import { NoteText } from "../search/NoteText";
 import { clearRecent, RECENT_MAX, recentSlotScript, removeRecent, useRecent, useRecentRead } from "../../lib/recent";
 import { ScriptOnce } from "@tanstack/react-router";
 import { useMoney } from "../money/useMoney";
-import { donateTitle } from "../money/config";
+import { DONATE_PATH, donateTitle } from "../money/config";
 import { m } from "../../paraglide/messages.js";
 import { exampleLabel, exampleOf, type Goal } from "./goals";
 import { NOTE_EVENT, NOTE_INLINE } from "../../lib/searchNote";
@@ -76,7 +76,7 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
     dispatchEvent(new CustomEvent(RUN_EVENT, { detail: q }));
   };
   // Donations (ADR 0030): a footer cell beside sources and freshness, once ASK_SUPPORT_URL is set.
-  const chipIn = useMoney().chipIn;
+  const donate = useMoney().donate;
   return (
     <section aria-label={m.side_guide_label()} {...stylex.props(s.guide)}>
       <header {...stylex.props(s.head)}>
@@ -239,10 +239,10 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
           <dt {...stylex.props(s.label)}>{m.side_guide_updated()}</dt>
           <dd {...stylex.props(s.metaV)}>{updated ?? m.side_guide_daily()}</dd>
         </div>
-        {chipIn ? (
+        {donate ? (
           <div {...stylex.props(s.metaCell)}>
             <dt {...stylex.props(s.label)}>{m.side_guide_support()}</dt>
-            <dd {...stylex.props(s.metaV)}><a href={localHref(chipIn)} target="_blank" rel="noopener" title={donateTitle()} aria-label={donateTitle()} {...stylex.props(s.chip)}>{m.money_donate()}<span aria-hidden="true">&nbsp;↗</span></a></dd>
+            <dd {...stylex.props(s.metaV)}><a href={localHref(DONATE_PATH)} title={donateTitle()} {...stylex.props(s.chip)}>{m.money_donate()}</a></dd>
           </div>
         ) : null}
       </dl>

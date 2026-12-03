@@ -12,7 +12,7 @@
 # copied from), for Ask's pool TURNSTILE_SITE_KEY, ASK_SUPPORT_URL and ASK_MONTH_CAP, and for the
 # private question report (ADR 0017) ACCESS_TEAM_DOMAIN and ACCESS_AUD.
 # Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, and optionally TURNSTILE_SECRET,
-# STRIPE_WEBHOOK_SECRET, ANALYTICS_SALT, and OWNER_KEY / QA_KEY (Ask's owner and QA pass, ask/pass.ts), which go up with the app's version and never touch a file in the repo.
+# STRIPE_WEBHOOK_SECRET, STRIPE_SECRET_KEY (the donate page), ANALYTICS_SALT, and OWNER_KEY / QA_KEY (Ask's owner and QA pass, ask/pass.ts), which go up with the app's version and never touch a file in the repo.
 # Staging also deploys the refresh scheduler (apps/cron) when REFRESH_DISPATCH_TOKEN is set; with
 # RELEASE_DAILY=on it also starts deploy-production.yml once a day.
 # Production may serve the staging bucket's data (SHARED_DATA=on): the Workers only read pub/, so
@@ -197,6 +197,7 @@ jobs:
         env:
           TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           ANALYTICS_SALT: ${{ secrets.ANALYTICS_SALT }}
           ETHICALADS_TOKEN: ${{ secrets.ETHICALADS_TOKEN }}
           OWNER_KEY: ${{ secrets.OWNER_KEY }}
@@ -205,7 +206,7 @@ jobs:
           # Ask's pool secrets ride along with the version when they are set; unset ones are left as
           # they are on the Worker. jq builds the JSON so no value is ever echoed.
           secrets=$(mktemp)
-          jq -n 'env | {TURNSTILE_SECRET, STRIPE_WEBHOOK_SECRET, ANALYTICS_SALT, ETHICALADS_TOKEN, OWNER_KEY, QA_KEY} | with_entries(select(.value != null and .value != ""))' > "$secrets"
+          jq -n 'env | {TURNSTILE_SECRET, STRIPE_WEBHOOK_SECRET, STRIPE_SECRET_KEY, ANALYTICS_SALT, ETHICALADS_TOKEN, OWNER_KEY, QA_KEY} | with_entries(select(.value != null and .value != ""))' > "$secrets"
           bunx wrangler deploy -c dist/server/wrangler.json --message "$DEPLOY_SHA" --secrets-file "$secrets" | tee deploy.log
           shred -u "$secrets" 2>/dev/null || true
           # CUSTOM_DOMAIN may list several hostnames; the first is the main one.

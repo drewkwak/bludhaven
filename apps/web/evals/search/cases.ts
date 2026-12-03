@@ -340,6 +340,10 @@ export const CASES: Case[] = [
   special("help paying my heating bill", "page", "benefits", undefined, "benefits"),
   special("benefits", "page", "benefits", undefined, "benefits"),
   // How restaurant grades work and what a violation code means: the grades guide, at the code's row.
+  // Giving to the site: the donate page. Giving things away is not this.
+  special("donate", "page", "donate"),
+  special("how do i donate to pier", "page", "donate"),
+  special("support this site", "page", "donate"),
   special("what does 02B mean", "page", "restaurant-grades"),
   special("what does 04L mean on a restaurant inspection", "page", "restaurant-grades"),
   special("violation 10F", "page", "restaurant-grades"),
