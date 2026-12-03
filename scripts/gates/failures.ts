@@ -29,7 +29,7 @@ export function failureDetails(output: string, max = 30): string[] {
     const line = lines[i]!.trim();
     if (SUMMARY.test(line)) break;
     if (/^\((pass|skip|todo)\)/.test(line) || FILE.test(lines[i]!)) start = i + 1;
-    else if (/^\(fail\)/.test(line) || line.startsWith("# Unhandled error")) {
+    else if (line.startsWith("(fail)") || line.startsWith("# Unhandled error")) {
       const from = line.startsWith("#") ? i : Math.max(start, i - max);
       const to = line.startsWith("#") ? Math.min(lines.length, i + max) : i + 1;
       out.push(...lines.slice(from, to), "");
