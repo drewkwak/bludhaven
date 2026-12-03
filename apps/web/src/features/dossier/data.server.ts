@@ -7,13 +7,13 @@ import { areaKey, type AreaFile, AREA_REACH, SUBWAY_CORE } from "@bludhaven/sche
 import { blockOf, ownerKey, ownerShard, type BlockFile, type OwnerFile, type PlaceLots } from "@bludhaven/schema/building";
 import { isNetworkId, networkShard, type NetworkFile, type NetworkIndex } from "@bludhaven/schema/owners";
 import { indexEntry } from "@bludhaven/catalog";
-import { serverPubFetch } from "../../lib/pub.server";
+import { edgeDrawing, serverPubFetch } from "../../lib/pub.server";
 import { keptHit } from "../../lib/timing.server";
 import type { Places } from "../../lib/data";
 import type { BuildingView, NetworkRecord, NetworkSummary, NetworkView, PlaceEvents, PlaceKind, PlaceView, RentSeries } from "./types";
 import { blockNeighbors, placeLinks } from "./links";
 import { lotListedAt } from "./listedLot";
-import { basemapBase, placeMapSrc, streetMapSrc } from "./stage/streetmap.server";
+import { basemapBase, placeMapSrc, streetMapResponse, streetMapSrc } from "./stage/streetmap.server";
 import { groundSrc } from "../owners/ground.server";
 import { isStandoutArea, isStandoutBlock, STANDOUT_MIN_HOMES, type StandoutLevel } from "@bludhaven/schema";
 import { lotShown, lotStandoutFacts, lotStandoutSentence, shownOf, standoutFacts, standoutSentence } from "../../lib/standouts";
@@ -310,6 +310,12 @@ async function worthOfLot(bbl: string): Promise<Worth | null> {
 export const blockFile = (path: string) => immutable(path, () => json<BlockFile>(path));
 /** One footprints cell (the street map fills a lot's own buildings from it). */
 export const footCellFile = (path: string) => immutable(path, () => json<FootCell>(path));
+/**
+ * A building's street map (/streetmap.svg?…), through edgeDrawing: drawn once per isolate and kept in
+ * this data center's cache. `src` is the path and query, as streetMapSrc writes it.
+ */
+export const streetMapDrawing = (src: string) =>
+  edgeDrawing(src, () => streetMapResponse(new Request(new URL(src, "http://local")), blockFile, footCellFile));
 
 /** The lot on the same block that the city lists under the asked address, when this lot isn't listed under it. */
 export async function listedElsewhere(bbl: string, asked: string): Promise<string | undefined> {
@@ -396,6 +402,9 @@ export async function loadBuilding(bbl: string, opts: { preview?: string } = {})
     map: tiles && lot.lon != null && lot.lat != null ? streetMapSrc(bbl, tiles, b.lots, foot?.files?.cells) : null,
     meta: { ...h, refreshed: b.m.refreshed_at },
   };
+  // The street map is the page's largest picture: start drawing it now, after the page's own reads,
+  // so the browser's ask for it (once the HTML arrives) finds it made or under way.
+  if (view.map) void streetMapDrawing(view.map).catch(() => {});
   // "Now" is the year the building files were built.
   const year = new Date(b.m.refreshed_at).getUTCFullYear();
   const events = lifeOf(lot, status, deeds?.lot, near?.flood?.sandy, year);

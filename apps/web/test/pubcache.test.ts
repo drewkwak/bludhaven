@@ -17,7 +17,7 @@ const stored = new Map<string, Response>();
     put: async (k: string, r: Response) => void stored.set(k, r),
   },
 };
-const { immutablePub, serverPubFetch, setPubOrigin } = await import("../src/lib/pub.server");
+const { edgeDrawing, immutablePub, serverPubFetch, setPubOrigin } = await import("../src/lib/pub.server");
 
 describe("published files on the server", () => {
   test("versioned files are immutable; the root manifest is not", () => {
@@ -43,5 +43,32 @@ describe("published files on the server", () => {
     await new Promise((r) => setTimeout(r, 0));
     await serverPubFetch("manifest.json");
     expect(gets).toBe(2);
+  });
+
+  test("a drawing asked for twice while it is made is made once, then comes from the cache", async () => {
+    setPubOrigin("https://example.test");
+    let made = 0;
+    const make = async () => {
+      made++;
+      await new Promise((r) => setTimeout(r, 5));
+      return new Response("<svg/>", { headers: { "content-type": "image/svg+xml" } });
+    };
+    const key = "streetmap.svg?b=1009720001&v=4";
+    const [a, b] = await Promise.all([edgeDrawing(key, make), edgeDrawing(key, make)]);
+    expect([await a.text(), await b.text()]).toEqual(["<svg/>", "<svg/>"]);
+    expect(a.headers.get("content-type")).toBe("image/svg+xml");
+    await new Promise((r) => setTimeout(r, 0));
+    expect(await (await edgeDrawing(key, make)).text()).toBe("<svg/>");
+    expect(made).toBe(1);
+  });
+
+  test("a failed drawing is not kept", async () => {
+    setPubOrigin("https://example.test");
+    let made = 0;
+    const make = async () => (made++, new Response("no", { status: 502 }));
+    expect((await edgeDrawing("streetmap.svg?b=bad", make)).status).toBe(502);
+    await new Promise((r) => setTimeout(r, 0));
+    expect((await edgeDrawing("streetmap.svg?b=bad", make)).status).toBe(502);
+    expect(made).toBe(2);
   });
 });

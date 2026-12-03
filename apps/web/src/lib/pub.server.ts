@@ -84,3 +84,49 @@ export async function serverPubJson(path: string): Promise<unknown> {
   if (!text.trim()) throw new NotPublished(path);
   return JSON.parse(text);
 }
+
+/** A drawing as bytes: a Response can't be shared between requests, its bytes can. */
+interface Drawn {
+  status: number;
+  headers: [string, string][];
+  body: ArrayBuffer;
+}
+/** Drawings being made in this isolate, by key: a second ask for one waits on the first. */
+const making = new Map<string, Promise<Drawn>>();
+const MAKING_MAX = 64;
+const asResponse = (d: Drawn) => new Response(d.body.slice(0), { status: d.status, headers: d.headers });
+/**
+ * A drawing whose inputs never change (every path in its URL is hashed): from this data center's
+ * cache when there, else made once per isolate (asks that come while it is made share it), then
+ * cached. `key` is the drawing's path and query; only a 200 is kept.
+ */
+export async function edgeDrawing(key: string, make: () => Promise<Response>): Promise<Response> {
+  const cache = origin && typeof caches !== "undefined" ? (caches as unknown as { default?: Cache }).default : undefined;
+  const url = `${origin}/__draw-cache/${key}`;
+  if (cache) {
+    const hit = await cache.match(url).catch(() => undefined);
+    if (hit) {
+      edgeHit();
+      return hit;
+    }
+  }
+  let p = making.get(key);
+  if (!p) {
+    p = make().then(async (r) => ({ status: r.status, headers: [...r.headers], body: await r.arrayBuffer() }));
+    making.set(key, p);
+    if (making.size > MAKING_MAX) making.delete(making.keys().next().value!);
+    const done = p.then(
+      async (d) => {
+        making.delete(key);
+        if (cache && d.status === 200) await cache.put(url, asResponse(d)).catch(() => {});
+      },
+      () => void making.delete(key),
+    );
+    try {
+      (workers as { waitUntil?: (p: Promise<unknown>) => void }).waitUntil?.(done);
+    } catch {
+      // No request context: the put finishes on its own or not at all.
+    }
+  }
+  return asResponse(await p);
+}
