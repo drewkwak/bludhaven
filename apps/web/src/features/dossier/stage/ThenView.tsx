@@ -179,10 +179,13 @@ const s = stylex.create({
     touchAction: "pan-y",
   },
   knobFocus: { outline: `2px solid ${color.ice}` },
+  // On a phone the view switch takes the top's whole width, so the years sit at the bottom left,
+  // above the credit, and stand in for the old picture's tag.
   years: {
     position: "absolute",
-    left: space.s4,
-    top: space.s3,
+    left: { default: space.s4, [media.phone]: space.s2 },
+    top: { default: space.s3, [media.phone]: null },
+    bottom: { default: null, [media.phone]: layout.touch },
     zIndex: 1,
     display: "flex",
     borderWidth: layout.hairline,
@@ -216,8 +219,8 @@ const s = stylex.create({
     fontWeight: t.w500,
     fontVariantNumeric: "tabular-nums",
   },
-  tagL: { left: space.s4 },
-  tagR: { right: space.s4 },
+  tagL: { left: space.s4, display: { default: null, [media.phone]: "none" } },
+  tagR: { right: { default: space.s4, [media.phone]: space.s2 } },
   legend: {
     position: "absolute",
     right: { default: space.s4, [media.phone]: space.s2 },
