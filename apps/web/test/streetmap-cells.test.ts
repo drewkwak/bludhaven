@@ -1,8 +1,5 @@
 import { describe, expect, mock, test } from "bun:test";
 
-// The tile reader takes its bucket from cloudflare:workers; these tests never reach it.
-void mock.module("cloudflare:workers", () => ({ env: {} }));
-import { ownRings } from "../src/features/dossier/stage/streetmap.server";
 import {
   FOOT_CELL_M,
   FOOT_LAT0,
@@ -12,6 +9,12 @@ import {
   footCellOf,
   type FootCell,
 } from "@bludhaven/schema/footprints";
+
+// The tile reader takes its bucket from cloudflare:workers; these tests never reach it. Imported after
+// the mock: a static import is linked before mock.module runs, so on its own (or first in a run, as on
+// CI) the file failed to load with "Cannot find package 'cloudflare:workers'".
+void mock.module("cloudflare:workers", () => ({ env: {} }));
+const { ownRings } = await import("../src/features/dossier/stage/streetmap.server");
 
 const BBL = "1009720001";
 const lonOf = (x: number) => x / FOOT_M_PER_DEG.x + FOOT_LON0;

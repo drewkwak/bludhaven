@@ -7,6 +7,7 @@ import type { Decision } from "./route";
 import { readPart, type Plan } from "../../lib/plan/read";
 import { addressesIn } from "../../lib/addresses";
 import { laneAsked, laneOf } from "../../lib/lotLane";
+import { homeViewAt, lotSection } from "../../lib/lotSection";
 import { subwayMapHref } from "../../lib/tripAsk";
 import { restaurantAsk } from "../../lib/restaurantAsk";
 import { gapWhat, offered, tryNote } from "../../lib/lang/notes";
@@ -75,7 +76,12 @@ export async function gate(text: string, d: Decision, plan: Plan, rerun: Rerun, 
       !head.unread.length &&
       !head.places.length
     ) {
+      // What is around the building (flood, schools, noise, safety) is the home view's, which Ask's
+      // local answer opens; the building's page doesn't lead with it.
+      if (homeViewAt(text) !== null) return d;
       const there = await rerun(at[0]!);
+      // The building's page opens at the section the words asked about, not at its top.
+      if (there.rule === "address" && there.do === "hit") return { ...there, hit: { ...there.hit, at: lotSection(text) } };
       if (there.rule === "address") return there;
     }
     return d;

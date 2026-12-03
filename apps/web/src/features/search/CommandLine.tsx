@@ -83,7 +83,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   /** The answer on its own (ADR 0029): no question chips. */
   simple?: boolean;
   /** A place to land on. With `question`, it is a new question: the view starts over (lib/viewState). */
-  onPlace: (p: NonNullable<Parsed["place"]>, question?: Partial<ViewSearch>) => void;
+  onPlace: (p: NonNullable<Parsed["place"]>, question?: Partial<ViewSearch>, at?: string) => void;
   /** Named neighborhoods to compare: the map frames them all. */
   onCompare: (centers: [number, number][]) => void;
   /**
@@ -259,7 +259,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     setText(h.label);
     setNote(null);
     if (h.href) return go(h.href);
-    return onPlace(h.place ?? { kind: "address", id: h.tract ?? "", name: h.label, center: [h.lon, h.lat], ...(h.bin ? { bin: h.bin } : {}) }, { q: h.label });
+    return onPlace(h.place ?? { kind: "address", id: h.tract ?? "", name: h.label, center: [h.lon, h.lat], ...(h.bin ? { bin: h.bin } : {}) }, { q: h.label }, h.at);
   };
 
   // "Compare" on an address: the comparison opens on that home, its box waiting for the second.

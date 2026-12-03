@@ -124,6 +124,14 @@ describe("descriptions", () => {
     expect(entityNamer("350 5th Ave", undefined, nta)({ kind: "tract", id: "36061007600" })).toBe("the census tract around 350 5th Ave");
   });
 
+  test("a list of places near an address says which places, not its dataset's name", () => {
+    const list = (dataset: string, cat: string): Query => ({ op: "records", entities: [{ kind: "tract", id: "36061007600" }], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset, cat }] });
+    const near = entityNamer("350 5th Ave", undefined, () => undefined);
+    expect(describeQuery(list("kinds", "kind-school"), near)).toBe("Every school (a kind of place) in the census tract around 350 5th Ave, as numbered dots on the map");
+    expect(describeQuery(list("restaurants", "all"), near)).toMatch(/^Restaurants, each with its latest inspection grade in the census tract around 350 5th Ave/);
+    for (const cat of ["closed", "best", "pests", "failing"]) expect(describeQuery(list("restaurants", cat))).not.toMatch(/records/);
+  });
+
   test("a place against the city says it answers whether it is more or less than typical", () => {
     const q: Query = { op: "compare", entities: [{ kind: "nta", id: "MN0501" }, { kind: "city", id: "nyc" }], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures: [{ dataset: "311x", cat: "noise" }] };
     expect(describeQuery(q, () => "Midtown South")).toMatch(/^How Midtown South compares with the city on .*noise.*more or less than typical per resident$/);

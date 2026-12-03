@@ -7,6 +7,7 @@ import { serverPubFetch } from "../lib/pub.server";
 import { askCatalog, namedDatasets, type AskCatalog } from "./catalog";
 import { compile } from "./compile";
 import { decide, DECISION_MODEL, pickFit, type RunAI } from "./decide";
+import { keptCalls } from "./calls";
 import { costOf, nyDay, POOL, PRICES, split } from "./budget";
 import { networkKey } from "./network";
 import { paidOf, verify } from "./stripe";
@@ -286,11 +287,12 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
 
   const models: string[] = [];
   let cost = 0;
+  const calls = keptCalls(ledger, (model, input) => e.AI!.run(model as keyof AiModels, input as never, { gateway: { id: e.AI_GATEWAY || "default" } } as never));
   const run: RunAI = async (model, input) => {
     if (model === DECISION_MODEL) step(w.steps.sorting);
     else if (!models.some((m) => m !== DECISION_MODEL)) step(deep ? w.steps.planning : w.steps.lookingUp);
     models.push(model);
-    const out = await e.AI!.run(model as keyof AiModels, input as never, { gateway: { id: e.AI_GATEWAY || "default" } } as never);
+    const out = await calls.run(model, input);
     if (model !== DECISION_MODEL) for (const x of stepsOf(out, cat, w)) step(x);
     return out;
   };
@@ -316,6 +318,7 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
           how: { route: "model", models: [...models], cost, ms: Date.now() - t0, steps: x.facts } };
         await ledger.settle(seat.id!, cost);
         await ledger.store(key, JSON.stringify(answer));
+        await calls.keep();
         return { answer, headers, version };
       }
     } catch (err) {
@@ -340,7 +343,7 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
       answer = { ...fallback(w.deepDown), how: { route: "fallback", models, cost, ms: Date.now() - t0 } };
     }
     await ledger.settle(seat.id!, cost);
-    if (answer.how.route !== "fallback") await ledger.store(key, JSON.stringify(answer));
+    if (answer.how.route !== "fallback") { await ledger.store(key, JSON.stringify(answer)); await calls.keep(); }
     return { answer, headers, why: failed, version };
   }
   try {
@@ -383,7 +386,7 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
     answer = { ...fallback(w.down), how: { route: "fallback", models, cost, ms: Date.now() - t0 } };
   }
   await ledger.settle(seat.id!, cost);
-  if (answer.how.route !== "fallback") await ledger.store(key, JSON.stringify(answer));
+  if (answer.how.route !== "fallback") { await ledger.store(key, JSON.stringify(answer)); await calls.keep(); }
   return { answer, headers, why: failed, version };
 }
 

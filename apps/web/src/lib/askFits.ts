@@ -117,6 +117,19 @@ function lotRecordWords(dataset: string, cat: string | undefined): string | unde
   }[cat];
 }
 
+/** What a list of places shows (features/place/KindPlaces, the restaurant list), by its set and category. */
+function placeListWords(dataset: string, cat: string | undefined): string | undefined {
+  if (dataset === "kinds" && cat) return `Every ${cat.replace(/^[^-]+-/, "").replace(/[-_]+/g, " ")} (a kind of place)`;
+  if (dataset !== "restaurants") return undefined;
+  return {
+    all: "Restaurants, each with its latest inspection grade",
+    closed: "Restaurants the city closed after an inspection",
+    best: "Restaurants with the best inspection grades",
+    pests: "Restaurants cited for rats, mice or roaches",
+    failing: "Restaurants with failing inspections",
+  }[cat ?? "all"];
+}
+
 export function describeQuery(x: Query, name: (e: EntityRef) => string | undefined = () => undefined): string {
   const ms = x.measures.map((m) => ("preset" in m ? "every dataset" : measureWords(m.dataset, m.cat)));
   const what = ms.join(" and ");
@@ -150,6 +163,8 @@ export function describeQuery(x: Query, name: (e: EntityRef) => string | undefin
       const lot = x.entities.length === 1 && x.entities[0]!.kind === "lot" ? x.entities[0]! : undefined;
       const said = lot && m && "dataset" in m ? lotRecordWords(m.dataset, m.cat) : undefined;
       if (said) return `${said}${name(lot!) ? ` at ${name(lot!)}` : ""}`;
+      const places = m && "dataset" in m ? placeListWords(m.dataset, m.cat) : undefined;
+      if (places) return `${places}${where}, as numbered dots on the map`;
       return `A list of ${what} records${where}`;
     }
     case "relate":
