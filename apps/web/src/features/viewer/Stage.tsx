@@ -96,24 +96,22 @@ const LANDING = { center: [-73.94, 40.7] as [number, number], zoom: 10.2, phoneZ
 const BORO_NTA: Record<string, string> = { "36061": "MN", "36005": "BX", "36047": "BK", "36081": "QN", "36085": "SI" };
 const TILE_KEY: Record<string, string> = { tract: "tract-2020", nta: "nta-2020", zip: "zip-2020" };
 
-function whenQuiet(cb: () => void) {
-  let t: ReturnType<typeof setTimeout>;
-  const arm = () => {
-    clearTimeout(t);
-    t = setTimeout(done, 300);
-  };
-  const evs = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
-  const done = () => {
-    evs.forEach((e) => removeEventListener(e, arm, true));
-    const ric = (globalThis as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
-    if (ric) ric(cb, { timeout: 600 });
-    else cb();
-  };
-  evs.forEach((e) => addEventListener(e, arm, { capture: true, passive: true }));
-  arm();
+/**
+ * Starts the live map once the page's first frame is up and the main thread has a moment: with no
+ * picture to show first (a view the start picture doesn't cover, such as a street-level link), the
+ * map is all there is to see, so it does not wait for the page to go quiet as well.
+ */
+function afterFirstFrame(cb: () => void) {
+  let live = true;
+  const ric = (globalThis as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+  const frame = requestAnimationFrame(() => {
+    if (!live) return;
+    if (ric) ric(() => live && cb(), { timeout: 150 });
+    else setTimeout(() => live && cb(), 0);
+  });
   return () => {
-    clearTimeout(t);
-    evs.forEach((e) => removeEventListener(e, arm, true));
+    live = false;
+    cancelAnimationFrame(frame);
   };
 }
 
@@ -295,7 +293,7 @@ export const Stage = forwardRef<StageApi, {
       if (pendingBox.current) m.fitBox(pendingBox.current);
       else if (!z && focusRef.current?.bbox) m.fitBox(focusRef.current.bbox);
     };
-    const stop = pictureFirst ? (void start(), () => {}) : whenQuiet(start);
+    const stop = pictureFirst ? (void start(), () => {}) : afterFirstFrame(() => void start());
     // [ and ] rotate only while the map has focus, so single-key shortcuts never fire from
     // elsewhere on the page (WCAG 2.1.4).
     const onKey = (e: KeyboardEvent) => {
