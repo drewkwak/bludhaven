@@ -8,6 +8,8 @@ const stack: { current: () => void }[] = [];
 
 function onKey(e: KeyboardEvent) {
   if (e.key !== "Escape" || e.defaultPrevented || !stack.length) return;
+  // An open modal dialog (a camera's big view) closes itself first; the layer behind it waits.
+  if (document.querySelector("dialog[open]")) return;
   e.preventDefault();
   stack[stack.length - 1]!.current();
 }

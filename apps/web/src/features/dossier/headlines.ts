@@ -12,7 +12,7 @@ import { upFirst } from "./i18n";
 import { count } from "@bludhaven/schema/format";
 import { laneSum, monthIndex, type Lot } from "@bludhaven/schema/building";
 import { getLocale, intlLocale, type Locale } from "../../lib/i18n";
-import { lastBedbug, openCounts, rodents, stabilized, youngPeak } from "./card";
+import { lastBedbug, openCounts, rodents, STAB_STALE_YEARS, stabilized, youngPeak } from "./card";
 import { saleWatch } from "./afterSale";
 import { landlordName } from "../owners/words";
 import type { Basics } from "./HomeReport";
@@ -137,8 +137,7 @@ export const privatelyRun = (lot: Pick<Lot, "e">, end: number) => laneSum(lot.e.
 const ownerWord = (k: HousingKind) => (k === "public" ? m.bld_hl_who_nycha() : k === "coop" || k === "condo" ? m.bld_hl_who_owner() : m.bld_hl_who_landlord());
 /** An open record this many years old is a record nobody closed, not news. */
 export const OLD_RECORD_YEARS = 10;
-/** A stabilized count from a tax bill older than this isn't the building today. */
-export const STAB_STALE_YEARS = 5;
+export { STAB_STALE_YEARS } from "./card";
 /** A condo with fewer than this share of its homes ever sold on their own is rented out by an owner. */
 const CONDO_SOLD_SHARE = 0.25;
 /** A deed at or under this is a nominal transfer, not a sale (lotdeeds NOMINAL): "sold for $0" (spot-check, Nov 30). */

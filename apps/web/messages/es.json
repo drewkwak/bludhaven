@@ -29,6 +29,7 @@
   "app_areas_zip": "códigos postales",
   "app_ask_failed": "No se pudo responder",
   "app_asp_sub": "Verde: sin limpieza en 18 horas o más. Amarillo: en menos de 18 horas. Rojo: limpieza ahora",
+  "app_asp_sub_later": "Verde: bien hasta después. Amarillo: limpieza hasta 4 horas después. Rojo: limpieza antes",
   "app_asp_title": "Limpieza de calles",
   "app_back": "Volver",
   "app_back_label": "Volver un paso",
@@ -1273,6 +1274,27 @@
   "bld_better_stab": "de renta estabilizada",
   "bld_better_vs_hazards": "Este edificio tiene más infracciones peligrosas abiertas que el {pct}% de los {peers} edificios similares a menos de 10 minutos a pie.",
   "bld_better_vs_rate": "Este edificio tiene más infracciones por vivienda que el {pct}% de los {peers} edificios similares a menos de 10 minutos a pie.",
+  "bld_bl_below": "{what} · por debajo de la tasa típica",
+  "bld_bl_count": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} infracción en 3 años",
+        "countPlural=*": "{n} infracciones en 3 años"
+      }
+    }
+  ],
+  "bld_bl_none": "Ninguna infracción en 3 años",
+  "bld_bl_per100": "{what} · {rate} por cada 100 viviendas",
+  "bld_bl_times": "{what} · {x} veces la tasa típica",
+  "bld_bl_typical": "{what} · cerca de la tasa típica",
   "bld_block": "En esta manzana",
   "bld_block_aside": "manzana {n}",
   "bld_cap_less": "Menos",
@@ -1442,8 +1464,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "{n} llamada al 311 este año",
-        "countPlural=*": "{n} llamadas al 311 este año"
+        "countPlural=one": "Una llamada al 311 en 12 meses",
+        "countPlural=*": "{n} llamadas al 311 en 12 meses"
       }
     }
   ],
@@ -1467,6 +1489,7 @@
       }
     }
   ],
+  "bld_glance_rats_found": "Ratas en {r} de {n} inspecciones en 3 años",
   "bld_glance_stab": [
     {
       "declarations": [
@@ -6398,6 +6421,7 @@
   "pl_cmpm_above": "por encima de lo típico",
   "pl_cmpm_below": "por debajo de lo típico",
   "pl_cmpm_differs": "también difiere · {n} puntos de percentil de diferencia",
+  "pl_cmpm_differs_homes": "por cada 1.000 viviendas · también difiere",
   "pl_cmpm_is_noisy": "¿{name} es ruidoso?",
   "pl_cmpm_is_safe": "¿{name} es seguro?",
   "pl_cmpm_kick": "Comparar · {n} lugares · renta, seguridad, mantenimiento, ratas",
@@ -6414,6 +6438,7 @@
   "pl_cmpm_ord": "percentil {n}",
   "pl_cmpm_per_homes": "por cada 1,000 viviendas · típico {typical}",
   "pl_cmpm_per_residents": "por cada 1,000 residentes · típico {typical}",
+  "pl_cmpm_rat_note": "Las inspecciones de ratas siguen las quejas y las zonas de ratas de la ciudad.",
   "pl_cmpm_rats_in": "¿Ratas en {name}?",
   "pl_cmpm_today": "{period} · dólares de hoy",
   "pl_cmpm_unit_home": "vivienda",
@@ -8360,6 +8385,11 @@
   "side_cmp_per_homes": "por cada 1,000 viviendas, {area}",
   "side_cmp_per_residents": "por cada 1,000 residentes, {area}",
   "side_cmp_pick_two": "Elige dos direcciones para comparar todos sus registros de la ciudad.",
+  "side_cmp_place_form": "Comparar {name} con otro lugar",
+  "side_cmp_place_go": "Comparar",
+  "side_cmp_place_hint": "un barrio, p. ej. Bushwick",
+  "side_cmp_place_open": "Comparar con otro barrio",
+  "side_cmp_place_with": "Comparar {name} con",
   "side_cmp_placeholder": "Una dirección, como 350 5th Ave",
   "side_cmp_preset_home": "Elegir vivienda",
   "side_cmp_reads_better": "{#letter/} {title} sale mejor en {#b}{win} de las {n}{/b} medidas que difieren con claridad.",
@@ -8919,6 +8949,10 @@
   "side_owner_seo_missing_desc": "No hay ninguna red de dueños con este id en la versión actual.",
   "side_owner_seo_title": "{name}: {n} lotes",
   "side_owner_show_lots": "Ver sus lotes en el mapa",
+  "side_owner_sort_az": "De la A a la Z",
+  "side_owner_sort_homes": "Más viviendas",
+  "side_owner_sort_label": "Ordenar sus edificios",
+  "side_owner_sort_worst": "Peor primero",
   "side_owner_sources": "{list}.",
   "side_owner_src_acris_to": "escrituras de ACRIS hasta el {date}",
   "side_owner_src_hpd": "Registros de edificios multifamiliares de HPD",

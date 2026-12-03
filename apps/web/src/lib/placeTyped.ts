@@ -8,7 +8,7 @@ import { ALIASES } from "./parse";
 export interface PlaceTyped {
   /** What the row says: "Bedford-Stuyvesant". */
   name: string;
-  kind: "Neighborhood" | "Borough";
+  kind: "Neighborhood" | "Borough" | "Compare";
   /** The text Enter submits, which the parser reads as this place. */
   go: string;
 }
@@ -23,6 +23,10 @@ const norm = (s: string) =>
     .trim();
 /** Hyphen, apostrophe and space variants read the same: "bed-stuy", "bed stuy", "bedstuy"; "hells", "hell's". */
 const loose = (s: string) => norm(s).replace(/ /g, "");
+
+/** A compare word between places: "vs", "versus", "compared to", "compare with". */
+const VS_WORD = /\s+(?:vs\.?|versus|compared?\s+(?:to|with))\s+/i;
+const VS = /^(.*\S)\s+(?:vs\.?|versus|compared?\s+(?:to|with))\s+(\S.*)$/i;
 
 /** At least this many letters typed before a prefix counts: "bed" is too little, "bedf" is a start. */
 const MIN_PREFIX = 4;
@@ -73,6 +77,16 @@ function entries(p: Places): Entry[] {
  */
 export function placesTyped(text: string, places: Places | undefined, max = 3): PlaceTyped[] {
   if (!places) return [];
+  // "Williamsburg vs bu": the place after the compare word is completed, the words before it kept.
+  // Nothing yet after the compare word: no row, so a pick can't drop the comparison typed so far.
+  if (/\s(?:vs\.?|versus|compared?\s+(?:to|with))\s*$/i.test(text)) return [];
+  const vs = VS.exec(text);
+  if (vs) {
+    const [, head, tail] = vs;
+    return placesTyped(tail!, places, max)
+      .filter((p) => loose(p.go) !== loose(head!.split(VS_WORD).at(-1)!))
+      .map((p) => ({ name: `${head} vs ${p.name}`, kind: "Compare", go: `${head} vs ${p.go}` }));
+  }
   const t = loose(text);
   if (t.length < 2 || /^\d/.test(t)) return [];
   const found: { e: Entry; rank: number }[] = [];

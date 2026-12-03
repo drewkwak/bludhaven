@@ -111,7 +111,8 @@ export function buildingSeo(site: Site | undefined, v: BuildingView): PageSeo {
       ? (v.owner && v.owner.n > 1 ? m.seo_b_owner_more({ count: v.owner.n - 1, owner, n: count(v.owner.n - 1) }) : m.seo_b_owner({ owner })).replace(/\.\.$/, ".")
       : "",
     records.length ? m.seo_b_records({ list: records.join(", ") }) : m.seo_b_records_none(),
-    rent ? m.seo_b_rent({ rent: usd(rent.v!, rent.m), period: rent.period }) : "",
+    // The tract's rent describes renters nearby, so it is said only for a rental building.
+    rent && v.housing === "rental" ? m.seo_b_rent({ rent: usd(rent.v!, rent.m), period: rent.period }) : "",
   ].filter(Boolean).join(" ");
 
   const path = `/b/${v.bbl}`;

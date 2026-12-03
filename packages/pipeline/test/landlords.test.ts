@@ -49,5 +49,8 @@ describe("landlords index", () => {
     // Both lots have 30 per 100 homes; the one with more violations is the worst.
     const worst = JSON.parse(new TextDecoder().decode(await store.get(PUB + mf.files.worst + "0a.json")));
     expect(worst["0a1b2c3d4e"]).toEqual(["3018350041", null, 100, 30]);
+    // Each lot's violations, for the landlord page's list of its buildings.
+    const lots = JSON.parse(new TextDecoder().decode(await store.get(PUB + mf.files.lots + "0a.json")));
+    expect(lots["0a1b2c3d4e"]["3018350041"]).toBe(30);
   });
 });

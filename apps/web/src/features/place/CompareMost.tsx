@@ -37,6 +37,16 @@ const st = stylex.create({
   // A sentence under a row wraps, so the panel never grows to fit it (QA-191).
   note: { whiteSpace: "normal", margin: 0, paddingBlockEnd: "7px", paddingInline: "2px" },
 });
+/** Where rats are inspected is the city's choice as much as the rats': a gap can be a program's. */
+/**
+ * The other gaps worth a row: what changes living there (evictions, bedbugs, noise, trees, trains,
+ * child care), not paperwork a busy place piles up (energy filings, sales, permits, storefront
+ * registrations), which reads as a difference but tells a person choosing a home nothing.
+ */
+const LIVING = new Set([
+  "evictions", "hpdcomplaints", "litigations", "bedbugs", "noise311", "311x", "collisions", "dobviol",
+  "trees", "childcare", "grades", "subway", "citibike", "affordable", "liquor",
+]);
 /** The datasets the renter rows already show, so the "also differs" list doesn't repeat them. */
 const SHOWN = new Set(["rent", ...RENTER_FACTS.map((f) => f.dataset)]);
 // The unit a rate is read per, in the page's language ("per home", "por vivienda").
@@ -123,6 +133,10 @@ export function CompareMost({
     // Everything else the index ranks: a place's percentile is its parts' average, its count their sum.
     let diffs: ReturnType<typeof differences> = [];
     let counts: Record<string, number>[] = [];
+    // Homes per place, and the datasets ranked per home in every part: those rows show a rate per
+    // 1,000 homes, the figure their percentile ranks, rather than a count a bigger place wins.
+    let homes: (number | null)[] = [];
+    let perHome = new Set<string>();
     if (around?.profiles) {
       const [rows, ranks] = await Promise.all([
         Promise.all(
@@ -142,12 +156,18 @@ export function CompareMost({
           }
           return out;
         });
+        homes = groups.map((g) => {
+          const hs = g.ids.map((id) => ranks[at(id)]!.homes);
+          return hs.every((h) => h != null && h > 0) ? hs.reduce<number>((a, h) => a + (h ?? 0), 0) : null;
+        });
+        perHome = new Set(Object.keys(ranks[0]!.ds).filter((ds) => ranks.every((r) => r!.ds[ds]?.[1] != null)));
         counts = groups.map((g) => {
           const out: Record<string, number> = {};
           for (const id of g.ids) for (const [ds, c] of Object.entries(rows[at(id)]!)) out[ds] = (out[ds] ?? 0) + c[1];
           return out;
         });
         const keep = (ds: string) =>
+          LIVING.has(ds) &&
           !SHOWN.has(ds) &&
           !factList.some((f) => f.dataset === ds) &&
           !!LAYER_INFO[ds as LayerId] &&
@@ -158,7 +178,7 @@ export function CompareMost({
       }
     }
     const ok = facts.filter((x): x is NonNullable<typeof x> => !!x && x.reads.some((m) => m));
-    return { rent, capped, rentPeriod: rents?.period, facts: ok, diffs, counts };
+    return { rent, capped, rentPeriod: rents?.period, facts: ok, diffs, counts, homes, perHome };
   }, [all.join(), !!places, topic?.key]).data;
   const names = groups.map((g) => g.name.split("-")[0]!.trim());
   const shown = names.map((n, i) => (names.some((o, j) => j !== i && o === n) ? groups[i]!.name : n));
@@ -200,7 +220,7 @@ export function CompareMost({
       }
       note={
         d
-          ? msg.pl_cmpm_note()
+          ? `${msg.pl_cmpm_note()}${d.facts.some((x) => x.f.dataset === "rodents") ? ` ${msg.pl_cmpm_rat_note()}` : ""}`
           : undefined
       }
       next={
@@ -250,7 +270,9 @@ export function CompareMost({
             {d.facts.map((x) => (
               <Fact key={factKey(x.f)} reads={x.reads} per={x.f.per} cols={cols} go={() => go(x.f.dataset, x.f.cat)} />
             ))}
-            {d.diffs.map((x) => (
+            {d.diffs.map((x) => {
+              const per = d.perHome.has(x.ds) && d.homes.every((h) => h != null);
+              return (
               <li key={x.ds}>
                 <button
                   type="button"
@@ -260,17 +282,22 @@ export function CompareMost({
                 >
                   <span {...stylex.props(s.who, st.span)}>
                     <span {...stylex.props(s.name)}>{LAYER_INFO[x.ds as LayerId]?.name ?? x.ds}</span>
-                    <span {...stylex.props(s.sub)}>{msg.pl_cmpm_differs({ n: String(Math.round(x.gap)) })}</span>
+                    <span {...stylex.props(s.sub)}>
+                      {per ? msg.pl_cmpm_differs_homes() : msg.pl_cmpm_differs({ n: String(Math.round(x.gap)) })}
+                    </span>
                   </span>
                   {x.pcts.map((p, i) => (
                     <span key={i} {...stylex.props(st.v)}>
-                      <span {...stylex.props(s.val, i === x.hi && s.strong)}>{count(d.counts[i]?.[x.ds] ?? 0)}</span>
+                      <span {...stylex.props(s.val, i === x.hi && s.strong)}>
+                        {per ? rate(((d.counts[i]?.[x.ds] ?? 0) * 1000) / d.homes[i]!) : count(d.counts[i]?.[x.ds] ?? 0)}
+                      </span>
                       <span {...stylex.props(s.sub)}>{msg.pl_cmpm_ord({ n: Math.round(p) })}</span>
                     </span>
                   ))}
                 </button>
               </li>
-            ))}
+              );
+            })}
           </ol>
         </>
       ) : null}
