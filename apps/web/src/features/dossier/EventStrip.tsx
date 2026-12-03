@@ -1,7 +1,8 @@
 // The event strip: one row per record type, one mark per month (or year), height by count on a
 // square-root scale so a single record still shows. Before a source starts, the row is hatched, so
 // "nothing" and "not collected" never look alike. A pointer or the arrow keys move a cursor; the
-// readout above the rows names the period and every count in it. Nothing animates.
+// readout above the rows names the period and every count in it, in a box sized to its busiest period
+// so the rows never move. Nothing animates.
 import * as stylex from "@stylexjs/stylex";
 import { useId, useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { count } from "@bludhaven/schema/format";
