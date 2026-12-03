@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { followUp, placeOf } from "../src/lib/followup";
+import { followUp, placeOf, comparedOf } from "../src/lib/followup";
 import type { Places } from "../src/lib/data";
 
 const places = {
@@ -150,4 +150,9 @@ test("a turn of the conversation keeps the place and replaces the last turn of i
   expect(followUp("what about in the morning", { q: "noise complaints in Astoria, at night", place: "Astoria" }, astoria).q).toBe(
     "noise complaints in Astoria, in the morning",
   );
+});
+
+test("a comparison's follow-up box names every place compared", () => {
+  expect(comparedOf("Bed-Stuy vs Bushwick", places)).toBe("Bedford-Stuyvesant vs Bushwick");
+  expect(comparedOf("rats in Bushwick", places)).toBeUndefined();
 });
