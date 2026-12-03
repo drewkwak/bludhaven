@@ -48,7 +48,8 @@ const CAT_WORDS: Record<string, string> = {
   o3: "ozone",
   walk: "walkability",
   season: "cheapest month of the year to rent",
-  night: "at night, by hour",
+  night: "at night (10 pm to 7 am) against by day, by hour",
+  day: "by day (7 am to 10 pm; mornings and afternoons) against at night, by hour",
   felony: "felonies",
   open: "open HPD housing violations",
 };
