@@ -6,10 +6,34 @@ export const NOW = new Date("2026-11-29T12:00:00-05:00");
 /** The site's live routes (/live/trafficcams, /live/subway) reach NYC DOT and the MTA from the
  * preview server. A test never does: they answer "unavailable" here, so a slow feed can't hold
  * networkidle open (a building page timed out twice in CI on Nov 30). A context route, so a test's
- * own page.route for a live path (traffic.e2e) still wins. */
+ * own page.route for a live path (traffic.e2e) still wins. The same holds for the city's geocoder. */
 export async function offline(page: Page) {
   await page.context().route(/\/live\//, (r) => r.fulfill({ status: 503, body: "" }));
+  // The city's geocoder (GeoSearch) is called from the browser. A test never reaches it: its answers
+  // and its speed change from run to run (a slow spell left questions on "Asking…" past the test's
+  // timeout). A search the tests rely on gets the city's recorded answer (GEOCODER); any other fails
+  // at once, and the app answers from its own address index, as it does whenever the geocoder is down.
+  await page.context().route(/^https:\/\/geosearch\.planninglabs\.nyc\//, (r) => {
+    const text = new URL(r.request().url()).searchParams.get("text")?.toLowerCase() ?? "";
+    const known = GEOCODER[text];
+    if (!known) return r.abort("internetdisconnected");
+    return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ type: "FeatureCollection", features: known }) });
+  });
 }
+
+/** The city geocoder's first answer (trimmed to the fields the app reads), recorded Dec 3, 2026, for a search a test relies on. */
+const GEOCODER: Record<string, object[]> = {
+  "1 city point": [
+    {
+      type: "Feature",
+      geometry: { type: "Point", coordinates: [-73.982967, 40.691793] },
+      properties: {
+        name: "1 CITY POINT", housenumber: "1", street: "CITY POINT", postalcode: "11201", borough: "Brooklyn", layer: "venue",
+        label: "1 CITY POINT, Brooklyn, NY, USA", addendum: { pad: { bbl: "3001497502", bin: "3396962" } },
+      },
+    },
+  ],
+};
 
 /** Requests in flight per page, counted from before the first navigation (see quiet()). */
 const inflight = new WeakMap<Page, Set<Request>>();
