@@ -55,3 +55,17 @@ test("each row's Enter text opens that place", () => {
     expect(p.understood).toBe(true);
   }
 });
+
+test("after a compare word, the next place is completed and the words before it kept", () => {
+  expect(placesTyped("Williamsburg vs bedford-st", places)[0]).toEqual({
+    name: "Williamsburg vs Bedford-Stuyvesant",
+    kind: "Compare",
+    go: "Williamsburg vs Bedford-Stuyvesant",
+  });
+  expect(placesTyped("rats in Hell's Kitchen versus lower east", places)[0]?.go).toBe("rats in Hell's Kitchen vs Lower East Side");
+  // Nothing typed after it yet, or the same place again: no row that would drop the comparison.
+  expect(placesTyped("Williamsburg vs ", places)).toEqual([]);
+  expect(placesTyped("Williamsburg vs williamsb", places)).toEqual([]);
+  const p = parseQuestion(placesTyped("Williamsburg vs bedford-st", places)[0]!.go, places);
+  expect(p.compare?.length).toBeGreaterThan(1);
+});

@@ -122,7 +122,7 @@ export function FollowUpBox({
       <button type="submit" aria-label={m.tpl_ask_send()} disabled={busy || !text.trim()} {...stylex.props(s.go)}>
         {m.tpl_ask_hint()}
       </button>
-      {about ? <p {...stylex.props(s.about)}>{m.tpl_ask_about({ place: about })}</p> : null}
+      {about ? <p {...stylex.props(s.about)}>{m.tpl_ask_about({ place: andList(about.split(" vs ")) })}</p> : null}
       {reply ? (
         <div role="status" {...stylex.props(s.reply)}>
           <p {...stylex.props(s.replyQ)}>{reply.typed}</p>
