@@ -38,6 +38,7 @@ export const BIAS: readonly { id: string; re: RegExp; keys: readonly string[] }[
       "christian",
       "jehovahs",
       "orthodox",
+      "mormon",
     ],
   },
 ];
