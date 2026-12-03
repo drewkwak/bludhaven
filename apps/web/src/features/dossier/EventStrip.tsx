@@ -113,20 +113,33 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
     else return;
     e.preventDefault();
   };
-  const readout = cur == null ? null : lanes.map((l) => ({ label: l.label, v: l.cells.get(cur) ?? 0, s: l.strong?.get(cur) ?? 0, r: l.ref?.get(cur), covered: l.from != null && cur >= l.from })).filter((x) => x.v > 0);
+  const itemsAt = (c: number) => lanes.map((l) => ({ label: l.label, v: l.cells.get(c) ?? 0, s: l.strong?.get(c) ?? 0, r: l.ref?.get(c) })).filter((x) => x.v > 0);
+  // The readout's height must not follow the cursor, or every row below it jumps when a busy
+  // period wraps onto another line. The busiest periods (by text length) are rendered invisibly
+  // in the same grid cell, so the box is always as tall as its tallest state at the current width.
+  const sizers = useMemo(() => {
+    const len = (c: number) => itemsAt(c).reduce((a, x) => a + x.label.length + String(x.v).length + (x.s ? 24 : 0) + (x.r != null ? 6 : 0) + 4, fmt(c).length);
+    const scored: [number, number][] = [];
+    for (let c = start; c <= end; c++) scored.push([c, len(c)]);
+    return scored.sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c]) => c);
+  }, [lanes, start, end, fmt]);
+  const body = (c: number | null) => {
+    if (c == null) return <span {...stylex.props(s.hint)}>{unitWord === "month" ? m.bld_strip_point_month() : m.bld_strip_point_year()}</span>;
+    const items = itemsAt(c);
+    return (
+      <>
+        <b {...stylex.props(s.when)}>{fmt(c)}</b>
+        {items.length ? items.map((x) => (
+          <span key={x.label} {...stylex.props(s.ro)}>{x.label} <b {...stylex.props(s.rov)}>{count(x.v)}</b>{x.s ? <span {...stylex.props(s.dim)}> {m.bld_strip_hazard({ n: count(x.s) })}</span> : null}{x.r != null ? <span {...stylex.props(s.dim)}> / {count(Math.round(x.r))}</span> : null}</span>
+        )) : <span {...stylex.props(s.dim)}>{unitWord === "month" ? m.bld_strip_none_month() : m.bld_strip_none_year()}</span>}
+      </>
+    );
+  };
   return (
     <figure {...stylex.props(s.fig)} aria-label={label}>
-      <div {...stylex.props(s.readout)} aria-live="polite">
-        {cur == null ? (
-          <span {...stylex.props(s.hint)}>{unitWord === "month" ? m.bld_strip_point_month() : m.bld_strip_point_year()}</span>
-        ) : (
-          <>
-            <b {...stylex.props(s.when)}>{fmt(cur)}</b>
-            {readout!.length ? readout!.map((x) => (
-              <span key={x.label} {...stylex.props(s.ro)}>{x.label} <b {...stylex.props(s.rov)}>{count(x.v)}</b>{x.s ? <span {...stylex.props(s.dim)}> {m.bld_strip_hazard({ n: count(x.s) })}</span> : null}{x.r != null ? <span {...stylex.props(s.dim)}> / {count(Math.round(x.r))}</span> : null}</span>
-            )) : <span {...stylex.props(s.dim)}>{unitWord === "month" ? m.bld_strip_none_month() : m.bld_strip_none_year()}</span>}
-          </>
-        )}
+      <div {...stylex.props(s.readoutBox)}>
+        {sizers.map((c) => <div key={c} aria-hidden="true" {...stylex.props(s.readout, s.sizer)}>{body(c)}</div>)}
+        <div {...stylex.props(s.readout)} aria-live="polite">{body(cur)}</div>
       </div>
       <div {...stylex.props(s.grid, ratio && s.gridRatio)}>
         <div {...stylex.props(s.colHead, s.names)} />
@@ -232,7 +245,10 @@ function Row({ head, first, children }: { head?: string; first: boolean; childre
 
 const s = stylex.create({
   fig: { margin: 0 },
-  readout: { minHeight: "38px", display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: "16px", rowGap: "2px", paddingBottom: "10px",
+  // One grid cell holds the live readout and its invisible sizers, stacked.
+  readoutBox: { display: "grid", paddingBottom: "10px" },
+  sizer: { visibility: "hidden", pointerEvents: "none" },
+  readout: { gridArea: "1 / 1", minHeight: "28px", alignContent: "flex-start", display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: "16px", rowGap: "2px",
     fontSize: t.sm, color: color.fg2, fontVariantNumeric: "tabular-nums" },
   hint: { color: color.fg3 },
   when: { color: color.fg, fontWeight: t.w500, minWidth: "88px" },
