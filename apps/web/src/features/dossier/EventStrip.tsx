@@ -1,12 +1,14 @@
 // The event strip: one row per record type, one mark per month (or year), height by count on a
 // square-root scale so a single record still shows. Before a source starts, the row is hatched, so
 // "nothing" and "not collected" never look alike. A pointer or the arrow keys move a cursor; the
-// readout above the rows names the period and every count in it. Nothing animates.
+// readout above the rows names the period and every count in it, in a box sized to its busiest period
+// so the rows never move. Nothing animates.
 import * as stylex from "@stylexjs/stylex";
 import { useId, useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { count } from "@bludhaven/schema/format";
 import { ratioText } from "./format";
 import { labelSides } from "./markLabels";
+import { busiestPeriods, readoutItems } from "./stripReadout";
 import { Caption } from "./stage/Caption";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { data } from "@bludhaven/ui/tokens/data.stylex";
@@ -113,20 +115,28 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
     else return;
     e.preventDefault();
   };
-  const readout = cur == null ? null : lanes.map((l) => ({ label: l.label, v: l.cells.get(cur) ?? 0, s: l.strong?.get(cur) ?? 0, r: l.ref?.get(cur), covered: l.from != null && cur >= l.from })).filter((x) => x.v > 0);
+  const itemsAt = (c: number) => readoutItems(lanes, c);
+  // The readout's height must not follow the cursor, or every row below it jumps when a busy
+  // period wraps onto another line. The busiest periods are rendered invisibly in the same grid
+  // cell, so the box is always as tall as its tallest state at the current width.
+  const sizers = useMemo(() => busiestPeriods(lanes, start, end, fmt), [lanes, start, end, fmt]);
+  const body = (c: number | null) => {
+    if (c == null) return <span {...stylex.props(s.hint)}>{unitWord === "month" ? m.bld_strip_point_month() : m.bld_strip_point_year()}</span>;
+    const items = itemsAt(c);
+    return (
+      <>
+        <b {...stylex.props(s.when)}>{fmt(c)}</b>
+        {items.length ? items.map((x) => (
+          <span key={x.label} {...stylex.props(s.ro)}>{x.label} <b {...stylex.props(s.rov)}>{count(x.v)}</b>{x.s ? <span {...stylex.props(s.dim)}> {m.bld_strip_hazard({ n: count(x.s) })}</span> : null}{x.r != null ? <span {...stylex.props(s.dim)}> / {count(Math.round(x.r))}</span> : null}</span>
+        )) : <span {...stylex.props(s.dim)}>{unitWord === "month" ? m.bld_strip_none_month() : m.bld_strip_none_year()}</span>}
+      </>
+    );
+  };
   return (
     <figure {...stylex.props(s.fig)} aria-label={label}>
-      <div {...stylex.props(s.readout)} aria-live="polite">
-        {cur == null ? (
-          <span {...stylex.props(s.hint)}>{unitWord === "month" ? m.bld_strip_point_month() : m.bld_strip_point_year()}</span>
-        ) : (
-          <>
-            <b {...stylex.props(s.when)}>{fmt(cur)}</b>
-            {readout!.length ? readout!.map((x) => (
-              <span key={x.label} {...stylex.props(s.ro)}>{x.label} <b {...stylex.props(s.rov)}>{count(x.v)}</b>{x.s ? <span {...stylex.props(s.dim)}> {m.bld_strip_hazard({ n: count(x.s) })}</span> : null}{x.r != null ? <span {...stylex.props(s.dim)}> / {count(Math.round(x.r))}</span> : null}</span>
-            )) : <span {...stylex.props(s.dim)}>{unitWord === "month" ? m.bld_strip_none_month() : m.bld_strip_none_year()}</span>}
-          </>
-        )}
+      <div {...stylex.props(s.readoutBox)}>
+        {sizers.map((c) => <div key={c} aria-hidden="true" {...stylex.props(s.readout, s.sizer)}>{body(c)}</div>)}
+        <div {...stylex.props(s.readout)} aria-live="polite">{body(cur)}</div>
       </div>
       <div {...stylex.props(s.grid, ratio && s.gridRatio)}>
         <div {...stylex.props(s.colHead, s.names)} />
@@ -232,7 +242,10 @@ function Row({ head, first, children }: { head?: string; first: boolean; childre
 
 const s = stylex.create({
   fig: { margin: 0 },
-  readout: { minHeight: "38px", display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: "16px", rowGap: "2px", paddingBottom: "10px",
+  // One grid cell holds the live readout and its invisible sizers, stacked.
+  readoutBox: { display: "grid", paddingBottom: "10px" },
+  sizer: { visibility: "hidden", pointerEvents: "none" },
+  readout: { gridArea: "1 / 1", minHeight: "28px", alignContent: "flex-start", display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: "16px", rowGap: "2px",
     fontSize: t.sm, color: color.fg2, fontVariantNumeric: "tabular-nums" },
   hint: { color: color.fg3 },
   when: { color: color.fg, fontWeight: t.w500, minWidth: "88px" },
