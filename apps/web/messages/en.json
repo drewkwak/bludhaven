@@ -278,6 +278,8 @@
   "app_lane_plot_title": "Click a year, drag across years to compare them, or use the arrow keys",
   "app_lane_prev": "Previous year",
   "app_lane_prev_title": "Previous year (←)",
+  "app_lane_release": "Next {when}",
+  "app_lane_release_acs": "Next ACS release {when}",
   "app_lane_rent": "Median rent",
   "app_last_three_years": "last three full years",
   "app_legend_label": "Legend and timeline",

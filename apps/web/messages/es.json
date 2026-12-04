@@ -278,6 +278,8 @@
   "app_lane_plot_title": "Haz clic en un año, arrastra sobre varios para compararlos o usa las flechas",
   "app_lane_prev": "Año anterior",
   "app_lane_prev_title": "Año anterior (←)",
+  "app_lane_release": "Próxima: {when}",
+  "app_lane_release_acs": "Próxima publicación del ACS: {when}",
   "app_lane_rent": "Renta mediana",
   "app_last_three_years": "últimos tres años completos",
   "app_legend_label": "Leyenda y línea de tiempo",
