@@ -7,19 +7,26 @@ import type { Map as MLMap, MapGeoJSONFeature } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 
 maplibregl.setWorkerUrl(new URL(workerUrl, location.href).href);
-import palettes from "@bludhaven/ui/palettes.json";
+import { PALETTES, solid, type Palette, type Scheme } from "@bludhaven/ui/tokens/ink";
 import { EASE_IN_OUT, MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
 import { LABEL_GAP, LABEL_ZOOM, labelStyle } from "./labels";
 import { bivariateRamp, fadeRamp, hexRamp } from "./fade";
 import { crossStreets, type NamedRoad } from "./streets";
-import { curb as CURB } from "@bludhaven/ui/tokens/curb";
-import { help as HELP } from "@bludhaven/ui/tokens/help";
+import { curbs } from "@bludhaven/ui/tokens/curb";
+import { helps } from "@bludhaven/ui/tokens/help";
 
 import { AREA_LAYERS, layersOverAreas } from "./areas";
 
 const ROAD_KINDS = new Set(["highway", "major_road", "medium_road", "minor_road"]);
 
-const P = palettes.dark;
+// The palette for the theme on screen, set when a map is made (MapOptions.scheme). One map draws at
+// a time; the app makes a new one when the theme changes.
+let P: Palette = PALETTES.dark;
+let CURB = curbs.dark;
+let HELP = helps.dark;
+let LIGHT = false;
+/** A color handed in by the app, which may be a light-dark() pair (tokens/ink): MapLibre takes one color. */
+const one = (c: string) => solid(c, LIGHT ? "light" : "dark");
 type GeoJSONData = Parameters<maplibregl.GeoJSONSource["setData"]>[0];
 
 export interface TileLayer {
@@ -117,11 +124,15 @@ export interface MapOptions {
   onStation?: (c: { i: number; x: number; y: number } | null) => void;
   onMoveEnd?: (m: { zoom: number; lat: number; lon: number; bearing: number; pitch: number }) => void;
   reducedMotion?: boolean;
+  /** The page's theme (light or dark); dark when left out. */
+  scheme?: Scheme;
 }
 
+/** A class color drained to gray, dark on the dark map and pale on the light one, keeping its order. */
 const grey = (h: string) => {
   const n = parseInt(h.slice(1), 16);
-  const l = (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) * 0.3 + 12;
+  const y = 0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255);
+  const l = LIGHT ? Math.min(240, y * 0.25 + 178) : y * 0.3 + 12;
   const v = Math.round(l).toString(16).padStart(2, "0");
   return "#" + v + v + Math.round(l + 6).toString(16).padStart(2, "0");
 };
@@ -182,6 +193,12 @@ export class RentMap {
   private ready: Promise<void>;
 
   constructor(private o: MapOptions) {
+    const sc = o.scheme ?? "dark";
+    P = PALETTES[sc];
+    CURB = curbs[sc];
+    HELP = helps[sc];
+    LIGHT = sc === "light";
+    this.ramp = P.change;
     this.active = o.active;
     this.map = new maplibregl.Map({
       container: o.container,
@@ -428,7 +445,7 @@ export class RentMap {
     if (this.bi) {
       // The two-variable color: the class pairs both measures' thirds; areas without both are no data.
       expr = ["match", ["coalesce", ["feature-state", "b"], -1]];
-      bivariateRamp().forEach((c, i) => expr.push(i, c));
+      bivariateRamp(P).forEach((c, i) => expr.push(i, c));
       expr.push(P.noData);
     } else if (this.fade && !this.dimmed) {
       // k × 4 + f: each class at four strengths, mixed toward neutral as the margin widens.
@@ -954,7 +971,7 @@ export class RentMap {
     this.camOnly = !!c && only;
     const empty = { type: "FeatureCollection" as const, features: [] };
     const color: unknown[] = ["match", ["get", "op"]];
-    (c?.colors ?? []).forEach((x, i) => color.push(i, x));
+    (c?.colors ?? []).forEach((x, i) => color.push(i, one(x)));
     color.push(P.mapDot);
     const colorExpr = color as maplibregl.ExpressionSpecification;
     const ws = m.getSource("camw") as maplibregl.GeoJSONSource | undefined;
@@ -1029,7 +1046,7 @@ export class RentMap {
     if (h) {
       const vs = h.fc.features.map((f) => f.properties.v).sort((a, b) => a - b);
       this.hexTop = Math.max(1, vs[Math.floor(0.98 * (vs.length - 1))] ?? 1);
-      const ramp = hexRamp();
+      const ramp = hexRamp(P);
       const color = ["step", ["get", "v"], ramp[0], ...h.breaks.flatMap((b, i) => [b, ramp[Math.min(ramp.length - 1, i + 1)]])];
       const src = m.getSource("hex") as maplibregl.GeoJSONSource | undefined;
       if (src) void src.setData(h.fc as unknown as GeoJSONData);
@@ -1120,7 +1137,7 @@ export class RentMap {
         m.addLayer({ id: "dt", type: "circle", source: "dots",
           paint: {
             "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, ["*", grow, 1.6], 12, ["*", grow, 3], 16, ["*", grow, 6]] as unknown as maplibregl.ExpressionSpecification,
-            "circle-color": hexRamp().at(-1)!,
+            "circle-color": hexRamp(P).at(-1)!,
             "circle-opacity": 0.92,
             "circle-stroke-color": P.land,
             "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 10, 0.5, 14, 1.5] as maplibregl.ExpressionSpecification,
@@ -1152,7 +1169,7 @@ export class RentMap {
     const below = m.getLayer("hov") ? "hov" : undefined;
     const fillIds = Object.keys(st.fill?.colors ?? {});
     if (st.fill && fillIds.length) {
-      const color = ["match", ["get", "geo_id"], ...Object.entries(st.fill.colors).flat(), P.neutral];
+      const color = ["match", ["get", "geo_id"], ...Object.entries(st.fill.colors).flatMap(([k, c]) => [k, one(c)]), P.neutral];
       m.addLayer({ id: "sk-fill", type: "fill", source: st.source, "source-layer": "geo",
         filter: ["in", ["get", "geo_id"], ["literal", fillIds]] as maplibregl.FilterSpecification,
         paint: { "fill-color": color as unknown as maplibregl.ExpressionSpecification, "fill-opacity": 0.92 } }, below);
@@ -1162,7 +1179,7 @@ export class RentMap {
       m.addLayer({ id: "sk-line-under", type: "line", source: st.source, "source-layer": "geo", filter,
         paint: { "line-color": P.water, "line-width": 5, "line-opacity": 0.85 } });
       m.addLayer({ id: "sk-line", type: "line", source: st.source, "source-layer": "geo", filter,
-        paint: { "line-color": st.outline.color, "line-width": 2.5 } });
+        paint: { "line-color": one(st.outline.color), "line-width": 2.5 } });
     }
     if (st.dots?.points.length) {
       const max = Math.max(...st.dots.points.map((p) => p[2]), 0) || 1;
@@ -1174,7 +1191,7 @@ export class RentMap {
       m.addLayer({ id: "sk-dot", type: "circle", source: "sk-dots",
         paint: {
           "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, ["*", ["sqrt", ["get", "v"]], 4], 13, ["*", ["sqrt", ["get", "v"]], 7], 16, ["*", ["sqrt", ["get", "v"]], 14]] as unknown as maplibregl.ExpressionSpecification,
-          "circle-color": st.dots.color, "circle-opacity": 0.95,
+          "circle-color": one(st.dots.color), "circle-opacity": 0.95,
           "circle-stroke-color": P.water, "circle-stroke-width": 1.5,
         } });
     }

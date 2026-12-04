@@ -22,12 +22,14 @@ import { instantLinks, type LinkRouter } from "../lib/instantLinks";
 import { NavLine } from "../features/shell/NavLine";
 import { getLocale, localHref } from "../lib/i18n";
 import { m } from "../paraglide/messages.js";
+import { getThemePick, ThemeProvider, type ThemePick } from "../lib/theme";
 
 export const Route = createRootRoute({
   // The deployment's origin and indexing switch, read once on the server and hydrated with the
   // page; client navigations never refetch it.
   // The money config (ADR 0030) rides along the same way: what is switched on, never per visitor.
-  loader: async () => ({ site: await getSite(), money: await getMoney(), ask: await getAskFlags() }),
+  // The theme pick (lib/theme) too: the cookie is read once, and the switch takes over in the page.
+  loader: async () => ({ site: await getSite(), money: await getMoney(), ask: await getAskFlags(), theme: await getThemePick() }),
   staleTime: Infinity,
   shouldReload: false,
   // Defaults; every route sets its own title, description, canonical and cards (features/seo).
@@ -37,7 +39,7 @@ export const Route = createRootRoute({
       // Ownership-check tags (SITE_VERIFY) are written by the server as the first thing in <head>
       // (server.ts), since some verifiers read only the first meta tag.
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { name: "color-scheme", content: "dark" },
+      { name: "color-scheme", content: loaderData?.theme ?? "light dark" },
       { title: `${homeTitle()} · ${SITE_NAME}` },
       { name: "description", content: homeDescription() },
       { name: "robots", content: loaderData?.site.index ? "index, follow" : "noindex, follow" },
@@ -76,6 +78,11 @@ export const Route = createRootRoute({
 });
 
 function Doc({ children }: { children: ReactNode }) {
+  const theme = Route.useLoaderData({ select: (d) => d.theme });
+  return <ThemeProvider initial={theme ?? null}>{(pick) => <Page pick={pick}>{children}</Page>}</ThemeProvider>;
+}
+
+function Page({ pick, children }: { pick: ThemePick; children: ReactNode }) {
   useEffect(startFieldVitals, []);
   useEffect(watchStaleChunks, []);
   // Links between pages open in place, fetched while the pointer rests on them (lib/instantLinks).
@@ -101,7 +108,7 @@ function Doc({ children }: { children: ReactNode }) {
   // Where the visit came from, once (C12 "from"): the pier.nyc/ig link or another site's host.
   useEffect(() => trackFrom(), []);
   return (
-    <html lang={getLocale()} {...stylex.props(s.html)}>
+    <html lang={getLocale()} data-theme={pick ?? undefined} {...stylex.props(s.html, pick === "light" && s.light, pick === "dark" && s.dark)}>
       <head>
         <HeadContent />
         {import.meta.env.DEV ? <link rel="stylesheet" href="/virtual:stylex.css" /> : null}
@@ -116,7 +123,11 @@ function Doc({ children }: { children: ReactNode }) {
 }
 
 const s = stylex.create({
-  html: { colorScheme: "dark", backgroundColor: color.window, "--bh-focus": color.ice, "--bh-touch": layout.touch, "--bh-radius": shape.radius },
+  // Follows the device unless the reader picked a theme (lib/theme): every color token is a
+  // light-dark() pair resolved by this.
+  html: { colorScheme: "light dark", backgroundColor: color.window, "--bh-focus": color.ice, "--bh-touch": layout.touch, "--bh-radius": shape.radius },
+  light: { colorScheme: "light" },
+  dark: { colorScheme: "dark" },
   body: { backgroundColor: color.window, color: color.fg, fontFamily: type.family, fontSize: type.md, lineHeight: type.lh },
   nf: { display: "grid", placeContent: "center", gap: "12px", height: "100%", color: color.fg2 },
   home: { justifySelf: "start", marginBottom: "12px" },

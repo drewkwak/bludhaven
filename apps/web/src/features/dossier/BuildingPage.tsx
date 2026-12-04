@@ -7,6 +7,7 @@ import { Share } from "../findings/Share";
 import { askedOnLot, cleanAsked } from "../../lib/asked";
 import { askedTitle, sameAddress } from "../../lib/askedName";
 import * as stylex from "@stylexjs/stylex";
+import { themedSrc, useThemePick } from "../../lib/theme";
 import { count, moeUsd, pct, usd } from "@bludhaven/schema/format";
 import { BUILDING_LANES, formatBbl, laneSum, monthIndex, monthOf, RODENT_ACTIVE, unpack } from "@bludhaven/schema/building";
 import { footCellKey, footCellOf, footXY } from "@bludhaven/schema/footprints";
@@ -715,7 +716,9 @@ function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; 
   const img = useRef<HTMLImageElement>(null);
   // An error before hydration has no listener yet; read it off the element.
   useEffect(() => { const el = img.current; if (el?.complete && !el.naturalWidth) setFailed(true); }, []);
-  const map = failed ? null : v.map;
+  // Drawn in the theme the reader picked; with no pick the picture follows the device itself.
+  const pick = useThemePick();
+  const map = failed || !v.map ? null : themedSrc(v.map, pick);
   // The pointed-at row's address, tagged over that building in the 3D view (QA r60).
   const markRow = mark ? (v.around?.top.find((r) => r[0] === mark) ?? v.block?.find((r) => r[0] === mark)) : undefined;
   const markName = markRow ? (prettyAddress(markRow[1]) ?? formatBbl(markRow[0])) : null;

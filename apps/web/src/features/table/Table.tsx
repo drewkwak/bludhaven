@@ -12,7 +12,7 @@ import { count, moeUsd, pct, span, usd } from "@bludhaven/schema";
 import type { EventFrame } from "../../lib/eventFrame";
 import type { Places } from "../../lib/data";
 import type { Frame, Resolved } from "../../lib/view";
-import palettes from "@bludhaven/ui/palettes.json";
+import { ink } from "@bludhaven/ui/tokens/ink";
 import { m } from "../../paraglide/messages.js";
 import { intlLocale } from "../../lib/i18n";
 
@@ -53,7 +53,7 @@ export function Table({ r, fr: rentFr, places, inside, selected, onSelect, onHov
 
   // One shared axis for the interval column: the 1st to 99th percentile of the lens's values, and zero.
   const chg = ev ? evChange : r.lens === "change";
-  const ramp = ev ? (evChange ? palettes.dark.change : palettes.dark.count) : chg ? palettes.dark.change : palettes.dark.amount;
+  const ramp = ev ? (evChange ? ink.change : ink.count) : chg ? ink.change : ink.amount;
   const fmt = (v: number) => (ev ? count(Math.round(v)) : usd(v));
   const [d0, d1] = useMemo(() => {
     const xs = fr.areas.map((a) => (chg ? a.change : a.value)).filter((x): x is number => x != null).sort((a, b) => a - b);

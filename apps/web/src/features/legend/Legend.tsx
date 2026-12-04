@@ -8,7 +8,7 @@ import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import palettes from "@bludhaven/ui/palettes.json";
+import { inkOf, PALETTES, type Palette } from "@bludhaven/ui/tokens/ink";
 import { count, span, usd, type DatasetManifest, type ViewSearch } from "@bludhaven/schema";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import { useDetails } from "../../lib/data";
@@ -38,9 +38,13 @@ function legendTitle(ev: EventFrame, simple: boolean | undefined): string {
   if (!((simple || ev.categories.length < 2) && ev.catLabel)) return layer;
   return getLocale() !== "en" && isCatName(ev.catLabel) ? ev.catLabel : `${ev.catLabel}: ${layer}`;
 }
-const grey = (h: string) => {
+/** A ramp worked out once per theme, as light-dark() pairs (tokens/ink), so the key is right in either. */
+const inkRamp = (f: (P: Palette) => readonly string[]) => f(PALETTES.dark).map((_, i) => inkOf((P) => f(P)[i]!));
+/** The map's gray for a dimmed class (RentMap's grey): dark on the dark map, pale on the light one. */
+const grey = (h: string, P: Palette) => {
   const n = parseInt(h.slice(1), 16);
-  const l = (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) * 0.3 + 12;
+  const y = 0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255);
+  const l = P === PALETTES.light ? Math.min(240, y * 0.25 + 178) : y * 0.3 + 12;
   const v = Math.round(l).toString(16).padStart(2, "0");
   return (
     "#" +
@@ -120,7 +124,7 @@ export function Legend({
   const details = useDetails(!!eventFrame);
   const amount = r.lens === "amount";
   const dim = search.layers.some((l) => l !== "rent" && l !== "boro");
-  const cols = (amount ? palettes.dark.amount : palettes.dark.change).map((c) => (dim ? grey(c) : c));
+  const cols = inkRamp((P) => (amount ? P.amount : P.change).map((c) => (dim ? grey(c, P) : c)));
   const br = fr?.breaks ?? [];
   const per = (y: number) => r.info.entry.periods[y] ?? span(y);
   const dollars =
@@ -146,7 +150,7 @@ export function Legend({
     const level = eventFrame?.level ?? r.info.level;
     const word = (n: number) => areasOf(level, n);
     const n = bi.counts.reduce((x, y) => x + y, 0);
-    const bc = bivariateRamp();
+    const bc = inkRamp(bivariateRamp);
     return (
       <div {...stylex.props(s.legend)}>
         <div {...stylex.props(s.t)}>
@@ -197,7 +201,7 @@ export function Legend({
 
   if (paint) {
     const pf = paint.kind === "areas" ? paint : undefined;
-    const pc = pf ? palettes.dark.count.slice(pf.shift) : [];
+    const pc = pf ? inkRamp((P) => P.count.slice(pf.shift)) : [];
     return (
       <div {...stylex.props(s.legend)}>
         <div {...stylex.props(s.t)}>
@@ -247,7 +251,7 @@ export function Legend({
     const ch = eventFrame.change;
     // Counts use the top of the ramp only (lib/countScale), so the legend shows the colors in use.
     const shift = (eventFrame as { shift?: number }).shift ?? 0;
-    const cols = ch ? palettes.dark.change : hex ? hexRamp() : palettes.dark.count.slice(shift);
+    const cols = inkRamp((P) => (ch ? P.change : hex ? hexRamp(P) : P.count.slice(shift)));
     const info = details?.[eventFrame.dataset];
     const full = eventFrame.fullYears.filter((y) => y < eventFrame.year);
     // Five years back by default, but never a pandemic year: 2020 and 2021 counts were unusually low.
@@ -511,7 +515,7 @@ export function Legend({
                   <i
                     key={i}
                     {...stylex.props(s.fadeCell)}
-                    style={{ backgroundColor: mixHex(cols[5]!, palettes.dark.neutral, m) }}
+                    style={{ backgroundColor: inkOf((P) => mixHex((amount ? P.amount : P.change)[5]!, P.neutral, m)) }}
                   />
                 ))}
               </span>
@@ -719,14 +723,14 @@ const s = stylex.create({
     paddingBottom: "2px",
   },
   key: { width: "12px", height: "12px", display: "block", flexShrink: 0 },
-  kSet: { backgroundColor: "rgba(169,220,255,0.4)", borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.ice }, // tokens-allow: the map's set fill at its alpha
+  kSet: { backgroundColor: "light-dark(rgba(31,95,139,0.32), rgba(169,220,255,0.4))", borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.ice }, // tokens-allow: the map's set fill at its alpha
   kGray: { backgroundColor: color.rule2 },
   kRing: {
     borderRadius: "999px",
     borderWidth: "1px",
     borderStyle: "solid",
     borderColor: color.ice,
-    backgroundColor: "rgba(169,220,255,0.22)", // tokens-allow: overlay fill alpha
+    backgroundColor: "light-dark(rgba(31,95,139,0.18), rgba(169,220,255,0.22))", // tokens-allow: overlay fill alpha
   },
   kOutline: { borderWidth: "1.5px", borderStyle: "solid", borderColor: color.ice },
   about: {

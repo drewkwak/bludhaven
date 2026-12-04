@@ -16,7 +16,8 @@ import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import palettes from "@bludhaven/ui/palettes.json";
+import { PALETTES } from "@bludhaven/ui/tokens/ink";
+import { currentScheme, useScheme, useThemePick } from "../../lib/theme";
 import { count, encodingOf, fadeOf, moeUsd, pct, span, usd, type ViewSearch } from "@bludhaven/schema";
 import type { EncodingView } from "../../lib/encoding";
 import type { CameraView } from "../../lib/cameras";
@@ -150,6 +151,10 @@ export const Stage = forwardRef<StageApi, {
   const stageEl = useRef<HTMLElement>(null);
   const mapRef = useRef<MapInst | null>(null);
   const [ready, setReady] = useState(false);
+  // The map takes plain colors: a theme change makes a new one where the last one was looking.
+  const scheme = useScheme();
+  const P = PALETTES[scheme];
+  const lastCam = useRef<{ center: [number, number]; zoom: number; pitch: number; bearing: number } | null>(null);
   // The reader's spot, once they press Near me here or in a list: a dot on the map.
   const me = useMe();
   useEffect(() => {
@@ -259,7 +264,9 @@ export const Stage = forwardRef<StageApi, {
         active: TILE_KEY[r.info.level] ?? "tract-2020",
         labels,
         font: new URL(fontUrl, location.href).href,
-        camera: pendingFly.current ? pendingFly.current
+        scheme,
+        camera: lastCam.current ? lastCam.current
+          : pendingFly.current ? pendingFly.current
           : z ? { center: [z.lon, z.lat], zoom: z.zoom, pitch: search.pitch ?? 0, bearing: search.bearing ?? 0 }
           : { center: LANDING.center, zoom: phone ? LANDING.phoneZoom : LANDING.zoom },
         reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -280,7 +287,10 @@ export const Stage = forwardRef<StageApi, {
           const b = box.current?.getBoundingClientRect();
           if (b) aroundRef.current?.({ id, x: b.left + x, y: b.top + y });
         },
-        onMove: (mm) => setInst((s) => ({ ...s, ...mm })),
+        onMove: (mm) => {
+          lastCam.current = { center: [mm.lon, mm.lat], zoom: mm.zoom, pitch: mm.pitch, bearing: mm.bearing };
+          setInst((s) => ({ ...s, ...mm }));
+        },
         // Always both keys: a map turned back north or flat clears them, so a reload or a shared link
         // doesn't open rotated, and the quick first picture (no bearing, no pitch) still applies.
         onMoveEnd: (mm) => navRef.current({ z: { zoom: mm.zoom, lat: mm.lat, lon: mm.lon }, bearing: mm.bearing || undefined, pitch: mm.pitch || undefined }),
@@ -308,9 +318,11 @@ export const Stage = forwardRef<StageApi, {
       removeEventListener("keydown", onKey);
       mapRef.current?.destroy();
       mapRef.current = null;
+      // Everything drawn on the map is drawn again on the next one (the effects that wait for `ready`).
+      setReady(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [want]);
+  }, [want, scheme]);
 
   // The camera follows the place in the URL, however it got there (a chip, Back, a saved case):
   // a new focus is framed, and removing it with nothing else open returns to the city. Paths that
@@ -345,7 +357,7 @@ export const Stage = forwardRef<StageApi, {
     return afterPaint(() => {
       if (mapRef.current !== m) return;
       m.setActive(TILE_KEY[eventFrame?.level ?? pLevel ?? r.info.level] ?? "tract-2020");
-      m.setRamp(pf ? palettes.dark.count : eventFrame ? (eventFrame.change ? palettes.dark.change : palettes.dark.count) : r.lens === "change" ? palettes.dark.change : palettes.dark.amount, dim);
+      m.setRamp(pf ? P.count : eventFrame ? (eventFrame.change ? P.change : P.count) : r.lens === "change" ? P.change : P.amount, dim);
       m.setFade(fade);
       m.setBivariate(!!bi);
       if (!F) return;
@@ -795,9 +807,9 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
           <button type="button" aria-label={m.app_map_compass_label()} title={m.app_map_compass_title()} {...stylex.props(s.cmp)}
             onClick={() => mapRef.current?.north()}>
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style={{ transform: `rotate(${-bearing}deg)` }}>
-              <circle cx="8" cy="8" r="7.5" fill="none" stroke={palettes.dark.noDataHatch} />
-              <path d="M8 2 10 8H6z" fill={palettes.dark.hover} />
-              <path d="M8 14 6 8h4z" fill={palettes.dark.noDataHatch} />
+              <circle cx="8" cy="8" r="7.5" fill="none" stroke={P.noDataHatch} />
+              <path d="M8 2 10 8H6z" fill={P.hover} />
+              <path d="M8 14 6 8h4z" fill={P.noDataHatch} />
             </svg>
           </button>
         </div>
@@ -980,6 +992,8 @@ const s = stylex.create({
 interface PosterView {
   src: string;
   phoneSrc: string;
+  /** The same pictures in the light theme's palette. */
+  light: { src: string; phoneSrc: string };
   vars: Record<string, string>;
   labels: { name: string; vars: Record<string, string> }[];
 }
@@ -1008,8 +1022,8 @@ function usePoster(boot: Boot, r: Resolved, search: ViewSearch, eventFrame: Even
   if (!plain || !area || !land || !bounds || bounds.length !== 4 || !cur || (r.lens === "change" && !base) || (z && !inRange(z.zoom))) return undefined;
   const bb = bounds as unknown as [number, number, number, number];
   const center: [number, number] = z ? [z.lon, z.lat] : LANDING.center;
-  const at = (zoom: number) => ({
-    src: posterSrc({ z: zoom, bounds: bb, area: tileSet(area, zoom), land: tileSet(land, zoom), ids: r.info.entry.ids, cur, ...(base ? { base } : {}),
+  const at = (zoom: number, light = false) => ({
+    src: posterSrc({ ...(light ? { light } : {}), z: zoom, bounds: bb, area: tileSet(area, zoom), land: tileSet(land, zoom), ids: r.info.entry.ids, cur, ...(base ? { base } : {}),
       lens: r.lens, breaks: [...breaksOf(rent, r.info.level, r.lens, r.basis)], boro: search.layers.includes("boro"), ...(fade && !quiet ? { fade: true } : {}), ...(quiet ? { neutral: true } : {}) }),
     box: posterBox(bb, zoom),
     zoom,
@@ -1026,7 +1040,8 @@ function usePoster(boot: Boot, r: Resolved, search: ViewSearch, eventFrame: Even
     const [qx, qy] = offsetOf(lon, lat, center, q.zoom);
     return { name, vars: { "--px": px(dx), "--py": px(dy), "--qx": px(qx), "--qy": px(qy) } };
   });
-  return { src: d.src, phoneSrc: q.src, vars: vars(d, q), labels };
+  const dl = at(z ? z.zoom : LANDING.zoom, true), ql = at(z ? z.zoom : LANDING.phoneZoom, true);
+  return { src: d.src, phoneSrc: q.src, light: { src: dl.src, phoneSrc: ql.src }, vars: vars(d, q), labels };
 }
 
 const BOROUGH_LABEL = labelStyle(true);
@@ -1040,11 +1055,14 @@ function Poster({ p: next, under, wide = false, free = false }: { p: PosterView;
   // A new picture (an overlay turned on draws the city uncolored) replaces the old one once it has
   // loaded, so the map never goes blank between the two.
   const [p, setP] = useState(next);
+  // A theme picked with the switch shows that theme's picture; otherwise the device's setting picks.
+  const pick = useThemePick();
   useEffect(() => {
     if (next.src === p.src && next.phoneSrc === p.phoneSrc) return setP(next);
     let live = true;
     const img = new Image();
-    img.src = matchMedia("(max-width: 899.98px)").matches ? next.phoneSrc : next.src;
+    const set = currentScheme() === "light" ? next.light : next;
+    img.src = matchMedia("(max-width: 899.98px)").matches ? set.phoneSrc : set.src;
     const swap = () => live && setP(next);
     img.decode().then(swap, swap);
     return () => {
@@ -1055,8 +1073,10 @@ function Poster({ p: next, under, wide = false, free = false }: { p: PosterView;
   return (
     <div {...stylex.props(s.map, under ? (wide ? s.mapUnderCapWide : s.mapUnderCaption) : null, free && s.mapFree)} aria-hidden="true">
       <picture>
-        <source media="(max-width: 899.98px)" srcSet={p.phoneSrc} />
-        <img src={p.src} alt="" fetchPriority="high" decoding="async" {...stylex.props(s.posterImg)} style={(free ? sharpened(p.vars) : p.vars) as React.CSSProperties} />
+        {pick === null ? <source media="(max-width: 899.98px) and (prefers-color-scheme: light)" srcSet={p.light.phoneSrc} /> : null}
+        <source media="(max-width: 899.98px)" srcSet={pick === "light" ? p.light.phoneSrc : p.phoneSrc} />
+        {pick === null ? <source media="(prefers-color-scheme: light)" srcSet={p.light.src} /> : null}
+        <img src={pick === "light" ? p.light.src : p.src} alt="" fetchPriority="high" decoding="async" {...stylex.props(s.posterImg)} style={(free ? sharpened(p.vars) : p.vars) as React.CSSProperties} />
       </picture>
       {p.labels.map((l) => (
         <span key={l.name} {...stylex.props(s.posterLabel, free && s.posterLabelSharp)} style={(free ? sharpened(l.vars) : l.vars) as React.CSSProperties}>

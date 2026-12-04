@@ -2,7 +2,7 @@
 // small SVG drawn on the server. Only the view's tracts are drawn, simplified to whole pixels, so
 // it costs a few kilobytes and paints with the page. Pins and labels are HTML on top (the page
 // places them from `pins`), so they stay crisp and use the type tokens.
-import palettes from "@bludhaven/ui/palettes.json";
+import { ink, inkOf, svgPaint } from "@bludhaven/ui/tokens/ink";
 import { immutable, json, manifest } from "../dossier/data.server";
 import { worldX, worldY } from "../poster/geometry";
 import { frameOf, meters } from "./mapframe";
@@ -10,7 +10,8 @@ import { decodeLayer, type MvtLayer } from "../poster/mvt";
 import { tileBytes } from "../poster/poster.server";
 import { decodeRing, FLOOD_CELL, FLOOD_KINDS, FLOOD_STEP, floodCellCorner, floodCellsIn, type FloodCell, type FloodIndex, type FloodKind } from "@bludhaven/schema/floodmap";
 
-const P = palettes.dark;
+// Light-dark pairs (tokens/ink): the picture is set into the page, so it follows the page's theme.
+const P = ink;
 
 export interface MapPlace { at: [number, number] | null; tract: string | null }
 export interface CompareMap {
@@ -46,8 +47,8 @@ function over(top: string, base: string, a: number): string {
 }
 /** Blue for rain, violet for FEMA's zones, amber hatch for Sandy's surge: three sources, three hues. */
 export const FLOOD_LOOK: Record<FloodKind, Omit<FloodLook, "kind">> = {
-  rain: { fill: over(P.overlay, P.neutral, 0.3) },
-  rain_deep: { fill: over(P.overlay, P.neutral, 0.62) },
+  rain: { fill: inkOf((p) => over(p.overlay, p.neutral, 0.3)) },
+  rain_deep: { fill: inkOf((p) => over(p.overlay, p.neutral, 0.62)) },
   x500: { fill: P.change[2]! },
   a100: { fill: P.change[0]! },
   sandy: { fill: P.change[6]!, hatch: true },
@@ -174,7 +175,7 @@ export async function compareMap(places: MapPlace[], w = 760, h = 440, opts: { f
     if (hot) hotD.push(`<path clip-path="url(#${c})" d="${hot}"/>`);
   }
   const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>${clips.join("")}</defs>` +
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${svgPaint(null).style}<defs>${clips.join("")}</defs>` +
     `<rect width="${w}" height="${h}" fill="${P.water}"/>` +
     `<g fill="${P.land}" stroke="${P.coast}" stroke-width="1">${landD.join("")}</g>` +
     `<g fill="${P.neutral}" stroke="${P.water}" stroke-width="1">${areaD.join("")}</g>` +

@@ -4,6 +4,7 @@
 // are on the city, how strongly each key holds them, and the names they are owned under. Hovering
 // a column lights the lots that key joins; hovering a row rings its lot. People are never named.
 import * as stylex from "@stylexjs/stylex";
+import { themedSrc, useThemePick } from "../../lib/theme";
 import { count } from "@bludhaven/schema/format";
 import { formatBbl } from "@bludhaven/schema/building";
 import { CITY_FRAME, cityXY } from "@bludhaven/schema/owners";
@@ -235,13 +236,14 @@ function Footprint({ v, lot, keyAt }: { v: NetworkView; lot: number | null; keyA
   }, [f.at]);
   // Lots the hovered key joins, by row: only listed lots carry their keys in the file.
   const lit = useMemo(() => (keyAt == null ? null : new Set(f.lots.flatMap((l, i) => (l[3].includes(keyAt) ? [i] : [])))), [keyAt, f.lots]);
+  const pick = useThemePick();
   if (!geom) return null;
   const { box } = geom;
   const hi = lot != null ? geom.dots[lot] : undefined;
   return (
     <Section title={m.side_owner_where()} aside={m.side_owner_placed({ n: count(geom.placed) })} id="where" caption={m.side_owner_where_caption()}>
       <svg viewBox={`${box.x} ${box.y} ${box.s} ${box.s}`} role="img" aria-label={m.side_owner_map_label({ n: String(geom.placed) })} {...stylex.props(s.fp)}>
-        {v.ground ? <image href={localHref(v.ground)} x={0} y={0} width={CITY_FRAME.w} height={CITY_FRAME.h} preserveAspectRatio="none" /> : null}
+        {v.ground ? <image href={localHref(themedSrc(v.ground, pick))} x={0} y={0} width={CITY_FRAME.w} height={CITY_FRAME.h} preserveAspectRatio="none" /> : null}
         {v.city ? <image href={localHref(v.city)} x={0} y={0} width={CITY_FRAME.w} height={CITY_FRAME.h} preserveAspectRatio="none" {...stylex.props(s.lots)} /> : null}
         {geom.dots.map((d, i) => (d ? (
           <circle key={i} cx={d.x} cy={d.y} r={d.r} vectorEffect="non-scaling-stroke" {...stylex.props(s.dot, lit && (lit.has(i) ? s.dotLit : s.dotDim))} />

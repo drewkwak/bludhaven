@@ -1,14 +1,13 @@
 // Draws the map picture: the same tiles, layers, colors and textures RentMap draws, as one SVG, so
 // the first view shows the map at once and the live map can take over with nothing moving.
 // Pure: tiles and classes in, markup out. The server reads the inputs (poster.server.ts).
-import palettes from "@bludhaven/ui/palettes.json";
+import { PALETTES, type Palette, type Scheme } from "@bludhaven/ui/tokens/ink";
 import { fadeOf } from "@bludhaven/schema/encoding";
 import { fadeRamp } from "@bludhaven/map/fade";
 import type { Frame } from "../../lib/view";
 import { TILE_PX, UNITS, type Box } from "./geometry";
 import type { MvtLayer } from "./mvt";
 
-const P = palettes.dark;
 
 export interface Tile {
   x: number;
@@ -28,6 +27,8 @@ export interface PosterInput {
   fade?: boolean;
   /** Every area in the neutral color with no textures (posterSrc's neutral). */
   neutral?: boolean;
+  /** The theme the picture is drawn for; dark when left out. */
+  scheme?: Scheme;
 }
 
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as [number, number, number];
@@ -37,7 +38,7 @@ const hex = (c: number[]) => "#" + c.map((v) => Math.round(Math.min(1, Math.max(
  * The color MapLibre puts on screen for a flat fill-extrusion top face: its lighting model
  * (fill_extrusion.vertex.glsl) with RentMap's light, at the layer's opacity over the land.
  */
-export function litColor(color: string) {
+export function litColor(color: string, P: Palette = PALETTES.dark) {
   const [r0, , polar] = P.relief.position as [number, number, number];
   const lightZ = r0 * Math.cos((polar * Math.PI) / 180);
   const c = rgb(color);
@@ -90,11 +91,13 @@ interface Group {
 
 export function drawPoster(inp: PosterInput): string {
   const { z, box, frame, lens } = inp;
+  const P = PALETTES[inp.scheme ?? "dark"];
+  const lit = (c: string) => litColor(c, P);
   const ramp = lens === "change" ? P.change : P.amount;
-  const lit = ramp.map(litColor);
-  const litFade = fadeRamp(ramp, P.neutral).map(litColor);
-  const litNeutral = litColor(P.neutral);
-  const litNoData = litColor(P.noData);
+  const litRamp = ramp.map(lit);
+  const litFade = fadeRamp(ramp, P.neutral).map(lit);
+  const litNeutral = lit(P.neutral);
+  const litNoData = lit(P.noData);
   const index = new Map(frame.ids.map((id, i) => [id, i]));
   const U = UNITS;
   const W = box.w * U, H = box.h * U;
@@ -159,7 +162,7 @@ export function drawPoster(inp: PosterInput): string {
       else {
         const wm = lens === "change" && a.change != null && !a.clear;
         const patterns = [wm && "d", a.top && "l", a.k === -1 && "h"].filter((x): x is "d" | "l" | "h" => !!x);
-        const cls = inp.fade && a.k >= 0 ? litFade[a.k * 4 + fadeOf(a.value, a.moe)] : lit[a.k];
+        const cls = inp.fade && a.k >= 0 ? litFade[a.k * 4 + fadeOf(a.value, a.moe)] : litRamp[a.k];
         g = { fill: wm ? litNeutral : a.k < 0 ? litNoData : (cls ?? litNoData), patterns };
       }
       const key = g.fill + g.patterns.join("");

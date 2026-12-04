@@ -25,7 +25,7 @@ describe("street map", () => {
     const t = tile();
     expect(t.roads[0]!.props?.name).toBe("Avenue 0");
     const [lon, lat] = at(40 + 58 * 4 + 20, 30 + 40);
-    const svg = drawStreetMap({ tiles: [t], center: [lon, lat], w: 800, h: 500, points: [{ id: "x", lon, lat, role: "this", label: "1 Stuyvesant Oval" }] });
+    const svg = drawStreetMap({ tiles: [t], center: [lon, lat], w: 800, h: 500, points: [{ id: "x", lon, lat, role: "this", label: "1 Stuyvesant Oval" }], scheme: "dark" });
     expect(svg).toContain("1 Stuyvesant Oval");
     expect(svg.match(/fill="#ffffff"/g)?.length).toBe(1);
     expect(svg).toContain("Avenue");
@@ -59,7 +59,7 @@ describe("street map", () => {
     expect(Math.abs(v.center[0] - lon)).toBeLessThan(0.0005);
     // A small lot keeps the usual close view on its own point.
     expect(lotView([lon, lat], [own[0]!.map(([a, b]) => [lon + (a - own[0]![0]![0]) / 100, lat + (b - own[0]![0]![1]) / 100] as [number, number])], 960, 640).z).toBe(MAP_Z);
-    const svg = drawStreetMap({ tiles: [tile()], center: v.center, w: 960, h: 640, z: v.z, points: [{ id: "1009720001", lon, lat, role: "this" }], own });
+    const svg = drawStreetMap({ tiles: [tile()], center: v.center, w: 960, h: 640, z: v.z, points: [{ id: "1009720001", lon, lat, role: "this" }], own, scheme: "dark" });
     expect(svg.match(/fill="#ffffff"/g)?.length).toBeGreaterThanOrEqual(1);
     expect(svg).toMatch(/<path d="M[^"]*zM[^"]*z" fill="#ffffff"/);
   });

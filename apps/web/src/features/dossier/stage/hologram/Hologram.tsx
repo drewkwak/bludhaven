@@ -30,6 +30,7 @@ import { m } from "../../../../paraglide/messages.js";
 import { listOf } from "../../i18n";
 import { sideWord } from "../../format";
 import { openPage } from "../../../../lib/instantLinks";
+import { useScheme, type Scheme } from "../../../../lib/theme";
 
 export interface HologramProps {
   bbl: string;
@@ -66,10 +67,8 @@ export interface HologramProps {
   markName?: string | null;
 }
 
-const PAL: Palette = {
-  ...hologram.dark,
-  marks: { dash: hologram.planDash, gap: hologram.hatchGap, width: hologram.hatchWidth },
-};
+const MARKS = { dash: hologram.planDash, gap: hologram.hatchGap, width: hologram.hatchWidth };
+const PALS: Record<Scheme, Palette> = { dark: { ...hologram.dark, marks: MARKS }, light: { ...hologram.light, marks: MARKS } };
 const CLASS: Record<string, () => string> = { C: m.bld_3d_cls_c, B: m.bld_3d_cls_b, A: m.bld_3d_cls_a, I: m.bld_3d_cls_i };
 const TURN_KEY = Math.PI / 12;
 /** How much a wheel notch zooms: the street map's own rate. */
@@ -89,6 +88,14 @@ export default function Hologram(p: HologramProps) {
   const lines = useRef<SVGPolylineElement[]>([]);
   const dots = useRef<SVGCircleElement[]>([]);
   const send = useRef<((m: In) => void) | null>(null);
+  // The drawing starts in the theme on screen and is told when it changes (lib/theme).
+  const scheme = useScheme();
+  const schemeAt = useRef(scheme);
+  useEffect(() => {
+    if (schemeAt.current === scheme) return;
+    schemeAt.current = scheme;
+    send.current?.({ t: "pal", pal: PALS[scheme] });
+  }, [scheme]);
   const sunSend = useRef<((m: SunMsg | BriefMsg) => void) | null>(null);
   /** Where the page's brief goes: a worker of its own beside the drawing's, so working it out never freezes the drawing (QA-147). */
   const briefSend = useRef<((m: BriefMsg) => void) | null>(null);
@@ -245,7 +252,7 @@ export default function Hologram(p: HologramProps) {
           t: "init",
           canvas: off,
           cells,
-          pal: PAL,
+          pal: PALS[schemeAt.current],
           w,
           h,
           dpr,
@@ -282,7 +289,7 @@ export default function Hologram(p: HologramProps) {
         const loop = start({
           canvas,
           scene,
-          pal: PAL,
+          pal: PALS[schemeAt.current],
           w,
           h,
           dpr,

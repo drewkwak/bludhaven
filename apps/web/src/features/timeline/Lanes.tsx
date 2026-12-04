@@ -3,12 +3,12 @@
 // instant; each lane starts at its own first year and ends at its own latest data, gaps hatched.
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { usePalette } from "../../lib/theme";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import palettes from "@bludhaven/ui/palettes.json";
 import { count, NO_VALUE, span, usd, type DatasetManifest, type ViewSearch } from "@bludhaven/schema";
 import { loadCube, loadIds, loadProfile, useAsync } from "../../lib/data";
 import type { Resolved } from "../../lib/view";
@@ -21,9 +21,6 @@ import { m } from "../../paraglide/messages.js";
 const AXIS0 = 2000;
 // The axis runs to this year: a year's records start arriving in January.
 const NOW = nyYear();
-const FG = palettes.dark.hover;
-const LANE = palettes.dark.lane;
-const CH = palettes.dark.chart;
 
 interface RentLane {
   name: string;
@@ -46,6 +43,9 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEv
   /** A selected neighborhood or ZIP code: its own median and margin, and (neighborhoods) counts over its tracts. */
   area?: { id: string; kind: "nta" | "zip"; inside?: Set<string> };
 }) {
+  // The canvas takes plain colors: the theme on screen's, redrawn when it changes (lib/theme).
+  const pal = usePalette();
+  const FG = pal.hover, LANE = pal.lane, CH = pal.chart;
   const cv = useRef<HTMLCanvasElement>(null);
   const [playing, setPlaying] = useState(false);
   const prof = useAsync(selId ? () => loadProfile(rent, selId) : null, [selId, rent.version]).data;
