@@ -171,7 +171,7 @@ export const pageStyles = stylex.create({
 const s = stylex.create({
   page: { height: "100%", overflow: "auto", backgroundColor: color.window, color: color.fg },
   // On the window, like the app's own bar: no rule under it, the search box is the one edge.
-  top: { height: layout.cmd, display: "flex", alignItems: "center", gap: { default: "24px", [media.phone]: "12px" }, paddingInline: "16px",
+  top: { height: layout.cmd, display: "flex", alignItems: "center", gap: { default: "24px", [media.phone]: "12px" }, paddingInline: layout.logoInset,
     position: "sticky", top: 0, zIndex: 2, backgroundColor: color.window },
   brand: { display: "flex", alignItems: "center", gap: "10px", fontWeight: t.w600, fontSize: "15px", color: color.fg, textDecoration: "none", flexShrink: 0 },
   // As tall as the bar, so a tap just above or below a crumb still reaches it (the bar clips the rest).

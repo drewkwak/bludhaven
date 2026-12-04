@@ -294,3 +294,22 @@ for (const width of [1150, 1280, 1440, 1920]) {
     expect(cut).toEqual([]);
   });
 }
+
+// The logo once sat 8 to 16 px apart between the home page, the map and the report pages, so it jumped
+// on every move between them. It sits in the same place on every page, on a laptop and on a phone.
+const LOGO_PAGES = ["/", "/?explore=1", "/b/1009720001", "/places", "/catalog", "/privacy", "/compare", "/findings", "/donate", "/benefits", "/restaurant-grades"];
+for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+  test(`the logo sits in the same place on every page at ${size.width} px`, async ({ page }) => {
+    await page.setViewportSize(size);
+    const at: Record<string, string> = {};
+    for (const path of LOGO_PAGES) {
+      await open(page, path);
+      // The logo is the first Pier mark on the page (on the home page it isn't a link: it is already home).
+      const logo = page.getByRole("img", { name: "Pier", exact: true }).first();
+      await expect(logo).toBeVisible();
+      const b = (await logo.boundingBox())!;
+      at[path] = [b.x, b.y, b.width, b.height].map((n) => Math.round(n)).join(",");
+    }
+    expect(new Set(Object.values(at)).size, JSON.stringify(at)).toBe(1);
+  });
+}

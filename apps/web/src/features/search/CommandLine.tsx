@@ -552,12 +552,18 @@ const s = stylex.create({
     // The logo and the links take what they need and the search box takes the rest, so it starts right
     // after the logo rather than at the edge of the side pane below.
     gridTemplateColumns: { default: "auto minmax(0,1fr) auto", [media.phone]: "minmax(0,1fr) auto" },
-    gridTemplateRows: { default: "1fr", [media.phone]: "44px auto" },
+    // A phone's first row is every page's top bar (layout.cmd), so the logo sits where it does elsewhere.
+    gridTemplateRows: { default: "1fr", [media.phone]: `${layout.cmd} auto` },
     // On the window, above the panes: no rules, the search box is the one thing with an edge.
     alignItems: "stretch", backgroundColor: color.window, columnGap: { default: shape.gutter, [media.phone]: 0 },
     paddingTop: { default: 0, [media.phone]: "env(safe-area-inset-top, 0px)" },
   },
-  brand: { display: "flex", alignItems: "center", gap: "10px", paddingInlineStart: "16px", paddingInlineEnd: { default: "8px", [media.phone]: "16px" } },
+  // The logo sits at layout.logoInset from the window's top and left, as on every other page (the bar
+  // starts one gutter in on wide screens); a phone's short bar centres it.
+  brand: { display: "flex", alignItems: { default: "flex-start", [media.phone]: "center" }, gap: "10px",
+    paddingTop: { default: layout.logoTop, [media.phone]: 0 },
+    paddingInlineStart: { default: `calc(${layout.logoInset} - ${shape.gutter})`, [media.phone]: layout.logoInset },
+    paddingInlineEnd: { default: "8px", [media.phone]: "16px" } },
   h1: { margin: 0, fontSize: "inherit", fontWeight: "inherit", lineHeight: "inherit" },
   srOnly: { position: "absolute", width: "1px", height: "1px", margin: "-1px", padding: 0, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", borderWidth: 0 },
   name: { display: "flex", alignItems: "center", fontWeight: t.w600, fontSize: "15px", letterSpacing: "-0.01em", color: color.fg, textDecoration: "none" },

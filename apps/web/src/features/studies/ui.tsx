@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex";
 import { ThemeSwitch } from "../shell/ThemeSwitch";
 import { Logo } from "../brand/Logo";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
@@ -40,7 +41,7 @@ export const s = stylex.create({
     fontVariantNumeric: "tabular-nums",
   },
   top: {
-    height: "62px",
+    height: layout.cmd,
     display: "flex",
     alignItems: "center",
     gap: "24px",

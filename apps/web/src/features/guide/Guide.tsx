@@ -8,7 +8,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { Logo } from "../brand/Logo";
 import { ThemeSwitch } from "../shell/ThemeSwitch";
-import { useGlide } from "@bludhaven/ui";
+import { part, useGlide } from "@bludhaven/ui";
 import { useEffect, useId, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
@@ -254,9 +254,10 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
           <dd {...stylex.props(s.metaV)}>{updated ?? m.side_guide_daily()}</dd>
         </div>
         {donate ? (
-          <div {...stylex.props(s.metaCell)}>
-            <dt {...stylex.props(s.label)}>{m.side_guide_support()}</dt>
-            <dd {...stylex.props(s.metaV)}><a href={localHref(DONATE_PATH)} title={donateTitle()} {...stylex.props(s.chip)}>{m.money_donate()}</a></dd>
+          // A button at the far end, so the row reads as two facts and one action.
+          <div {...stylex.props(s.metaCell, s.metaAct)}>
+            <dt {...stylex.props(s.srOnly)}>{m.side_guide_support()}</dt>
+            <dd {...stylex.props(s.metaV)}><a href={localHref(DONATE_PATH)} title={donateTitle()} {...stylex.props(part.btn, part.raised)}>{m.money_donate()}</a></dd>
           </div>
         ) : null}
       </dl>
@@ -281,8 +282,10 @@ const s = stylex.create({
     alignItems: "center",
     justifyContent: "space-between",
     gap: space.s4,
-    minHeight: layout.cmd,
-    paddingInline: { default: space.s6, [media.phone]: space.s4 },
+    // The guide starts one gutter in from the window, so these put the logo at layout.logoInset from
+    // the window's edges, where every other page has it.
+    minHeight: { default: `calc(${layout.cmd} - 2 * ${shape.gutter})`, [media.phone]: layout.cmd },
+    paddingInline: { default: `calc(${layout.logoInset} - ${shape.gutter})`, [media.phone]: space.s4 },
   },
   brand: {
     margin: 0,
@@ -335,7 +338,8 @@ const s = stylex.create({
     flex: { default: "1 1 auto", [media.phone]: "none" },
     minHeight: "auto",
     gap: space.s6,
-    paddingInline: { default: space.s6, [media.phone]: space.s4 },
+    // Lined up with the logo.
+    paddingInline: { default: `calc(${layout.logoInset} - ${shape.gutter})`, [media.phone]: space.s4 },
     paddingBlock: { default: space.s8, [media.phone]: space.s5 },
   },
   lede: {
@@ -368,9 +372,9 @@ const s = stylex.create({
     contain: { default: "size", [media.phone]: "none" },
     overflowY: { default: "auto", [media.phone]: "visible" },
     overscrollBehavior: "contain",
-    // Room for the rows' highlight, which reaches 10 px past the text on each side.
-    marginInline: "-10px",
-    paddingInline: "10px",
+    // Room for the rows' highlight, which reaches 8 px past the text on each side.
+    marginInline: "-8px",
+    paddingInline: "8px",
   },
   set: { margin: 0, padding: 0, borderWidth: 0, minWidth: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.s2 },
   exSet: {
@@ -379,7 +383,7 @@ const s = stylex.create({
   goalsScroll: {
     alignContent: "start",
   },
-  goals: { display: "grid", gap: "2px", marginInline: "-10px" },
+  goals: { display: "grid", gap: "2px", marginInline: "-8px" },
   goal: {
     position: "relative",
     display: "grid",
@@ -394,7 +398,7 @@ const s = stylex.create({
     columnGap: space.s3,
     cursor: "pointer",
     minHeight: layout.touch,
-    paddingInline: "10px",
+    paddingInline: "8px",
     borderRadius: shape.radius,
     // The list's sliding highlight (useGlide) marks the row under the pointer.
     backgroundColor: "transparent",
@@ -413,7 +417,7 @@ const s = stylex.create({
   reList: {
     listStyle: "none",
     margin: 0,
-    marginInline: "-10px",
+    marginInline: "-8px",
     padding: 0,
     display: "grid",
     gap: "2px",
@@ -436,7 +440,7 @@ const s = stylex.create({
     gap: space.s2,
     minWidth: 0,
     minHeight: layout.touch,
-    paddingInline: "10px",
+    paddingInline: "8px",
     textAlign: "start",
     cursor: "pointer",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
@@ -541,16 +545,14 @@ const s = stylex.create({
   meta: {
     margin: 0,
     marginTop: "auto",
-    display: "grid",
-    gridAutoFlow: "column",
-    // Columns size to their words and share what is left, so a longer label in another language takes
-    // room from a short one ("29 nov") before it wraps.
-    gridAutoColumns: "auto",
-    justifyContent: "start",
+    // Two facts on the left and the Donate button at the right edge, centred on the same line.
+    display: "flex",
+    alignItems: "center",
     columnGap: space.s6,
     paddingBlock: space.s4,
-    paddingInline: { default: space.s6, [media.phone]: space.s4 },
+    paddingInline: { default: `calc(${layout.logoInset} - ${shape.gutter})`, [media.phone]: space.s4 },
   },
+  metaAct: { marginInlineStart: "auto" },
   metaCell: {
     display: "grid",
     gap: "2px",
