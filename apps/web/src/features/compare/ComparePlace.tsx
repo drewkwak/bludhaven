@@ -5,6 +5,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -73,7 +74,7 @@ export function ComparePlace({
 const s = stylex.create({
   row: { display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "14px" },
   form: { alignItems: "flex-end" },
-  btn: {
+  btn: { boxShadow: depth.lift, borderRadius: shape.round, cornerShape: "round",
     appearance: "none",
     display: "inline-flex",
     alignItems: "center",
@@ -87,24 +88,24 @@ const s = stylex.create({
     paddingInline: "12px",
     borderWidth: 1,
     borderStyle: "solid",
-    borderColor: color.rule2,
-    backgroundColor: { default: color.raise, ":hover": color.instrument },
+    borderColor: color.edge2,
+    backgroundColor: { default: color.raise, ":hover": color.select },
     outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` },
   },
-  main: { borderColor: color.fg3 },
+  main: {},
   label: { display: "grid", gap: "4px", flexGrow: 1, flexBasis: "200px", minWidth: 0 },
   lt: { fontSize: t.sm, color: color.fg2 },
   input: {
     font: "inherit",
     fontSize: { default: t.sm, [media.phone]: t.md },
     color: color.fg,
-    backgroundColor: color.raise,
+    backgroundColor: color.well,
     minWidth: 0,
     minHeight: { default: "32px", [media.phone]: layout.hit },
     paddingInline: "10px",
     borderWidth: 1,
     borderStyle: "solid",
-    borderColor: color.rule2,
+    borderColor: color.edge2,
     outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` },
   },
 });

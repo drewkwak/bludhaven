@@ -42,7 +42,11 @@ export const part = stylex.create({
     outlineOffset: shape.focusOffset,
   },
   /** The one main action on a screen. */
-  solid: { backgroundColor: { default: color.solid, ":hover": color.fg }, color: color.onSolid, fontWeight: t.w600 },
+  solid: {
+    backgroundColor: { default: color.solid, ":hover": color.fg },
+    color: color.onSolid,
+    fontWeight: t.w600,
+  },
   /** Every other action. */
   raised: {
     backgroundColor: { default: color.raise, ":hover": color.select },
@@ -151,5 +155,25 @@ export const part = stylex.create({
     borderColor: color.edge,
     backgroundColor: color.well,
     boxShadow: depth.card,
+  },
+
+  /** A document page (study, catalog, privacy): the window behind, its bar on the window with no
+   * rule, and the text on one floating pane a gutter in from every side. Edge to edge on a phone. */
+  docPage: { height: "100%", overflow: "auto", backgroundColor: color.window, color: color.fg },
+  docTop: {
+    position: "sticky",
+    top: 0,
+    zIndex: 1,
+    backgroundColor: color.window,
+    borderBottomWidth: 0,
+    backdropFilter: "none",
+  },
+  doc: {
+    boxSizing: "border-box",
+    width: { default: `calc(100% - 2 * ${shape.gutter})`, [media.phone]: "100%" },
+    marginBlock: { default: `0 ${shape.gutter}`, [media.phone]: 0 },
+    backgroundColor: color.panel,
+    borderRadius: { default: shape.radiusLg, [media.phone]: 0 },
+    boxShadow: { default: depth.pane, [media.phone]: null },
   },
 });

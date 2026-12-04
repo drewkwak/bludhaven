@@ -1,5 +1,7 @@
 // /findings and /f/{id}: what the nightly scan found, with how sure we are and what it does not
 // show. Server-rendered lists with no map; each finding has a page of its own, to link and share.
+import { GlideGroup, part } from "@bludhaven/ui";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Logo } from "../brand/Logo";
 import { findingPath, type Finding } from "@bludhaven/schema/finding";
@@ -19,7 +21,7 @@ import { m } from "../../paraglide/messages.js";
 
 function Top({ crumb }: { crumb: string }) {
   return (
-    <header {...stylex.props(s.top)}>
+    <header {...stylex.props(s.top, part.docTop)}>
       <a href={localHref("/")} {...stylex.props(s.brand)}><Logo /></a>
       <a href={localHref("/findings")} {...stylex.props(s.crumb)}>{m.side_find_title()}</a>
       {crumb ? <span {...stylex.props(s.crumb)}>{crumb}</span> : null}
@@ -38,9 +40,9 @@ export function FindingsPage({ v, error }: { v: PublicFindings | null; error?: s
   const changes = v?.findings.filter((f) => f.status === "published" && f.kind === "data_change") ?? [];
   const retired = v?.findings.filter((f) => f.status === "retired") ?? [];
   return (
-    <div {...stylex.props(s.page)}>
+    <div {...stylex.props(s.page, part.docPage)}>
       <Top crumb="" />
-      <main {...stylex.props(s.wide)}>
+      <main {...stylex.props(part.doc, s.wide)}>
         <section {...stylex.props(s.hero)}>
           <div {...stylex.props(s.heroL)}>
             <p {...stylex.props(s.label)}>{m.side_find_title()}</p>
@@ -57,11 +59,10 @@ export function FindingsPage({ v, error }: { v: PublicFindings | null; error?: s
         {STUDY_CARDS.length ? (
           <section id="studies" {...stylex.props(s.related)}>
             <h2 {...stylex.props(s.label)}>{m.side_find_studies()}</h2>
-            <ol {...stylex.props(s.list)}>
+            <GlideGroup as="ol" sx={[s.list, s.rows]}>
               {STUDY_CARDS.map((c) => (
                 <li key={c.slug}>
-                  <a href={localHref(studyHref(c.slug))} {...stylex.props(s.item)}>
-                    <span {...stylex.props(s.ratio)}>{m.side_find_study()}</span>
+                  <a href={localHref(studyHref(c.slug))} {...stylex.props(s.item, s.itemStudy)}>
                     <span {...stylex.props(s.what)}>
                       <span {...stylex.props(s.text)}>{cardTitle(c)}</span>
                       <span {...stylex.props(s.p)}>{cardLine(c)}</span>
@@ -69,7 +70,7 @@ export function FindingsPage({ v, error }: { v: PublicFindings | null; error?: s
                   </a>
                 </li>
               ))}
-            </ol>
+            </GlideGroup>
           </section>
         ) : null}
         {changes.length ? <section {...stylex.props(s.related)}><h2 {...stylex.props(s.label)}>{m.side_find_changes()}</h2><List items={changes} /></section> : null}
@@ -82,7 +83,7 @@ export function FindingsPage({ v, error }: { v: PublicFindings | null; error?: s
 
 function List({ items }: { items: Finding[] }) {
   return (
-    <ol {...stylex.props(s.list)}>
+    <GlideGroup as="ol" sx={[s.list, s.rows]}>
       {items.map((f) => (
         <li key={f.id}>
           <a href={localHref(findingPath(f.id))} {...stylex.props(s.item)}>
@@ -96,7 +97,7 @@ function List({ items }: { items: Finding[] }) {
           </a>
         </li>
       ))}
-    </ol>
+    </GlideGroup>
   );
 }
 
@@ -108,18 +109,18 @@ type PageData = { f: Finding; related: Finding[]; tested?: number; fdr: number }
 export function FindingPage({ page }: { page: PageData | null }) {
   if (!page) {
     return (
-      <div {...stylex.props(s.page)}>
+      <div {...stylex.props(s.page, part.docPage)}>
         <Top crumb={m.side_find_not_found()} />
-        <main {...stylex.props(s.main)}><h1 {...stylex.props(s.h1)}>{m.side_find_missing()}</h1><p {...stylex.props(s.lede)}>{m.side_find_missing_body()}</p></main>
+        <main {...stylex.props(part.doc, s.main)}><h1 {...stylex.props(s.h1)}>{m.side_find_missing()}</h1><p {...stylex.props(s.lede)}>{m.side_find_missing_body()}</p></main>
       </div>
     );
   }
   const { f, related, tested, fdr } = page;
   const when = f.kind === "changepoint" ? m.side_find_since({ month: shortMonth(f.since ?? f.from) }) : f.kind === "anomaly" ? m.side_find_span({ from: shortMonth(f.from), to: shortMonth(f.to) }) : shortMonth(f.from);
   return (
-    <div {...stylex.props(s.page)}>
+    <div {...stylex.props(s.page, part.docPage)}>
       <Top crumb={f.place} />
-      <main {...stylex.props(s.wide)}>
+      <main {...stylex.props(part.doc, s.wide)}>
         <section {...stylex.props(s.hero)}>
           <div {...stylex.props(s.heroL)}>
             <p {...stylex.props(s.label)}>{KIND_WORDS[f.kind]} · {f.place} · {when}{f.status === "retired" ? m.side_find_retired_tag() : ""}</p>
@@ -177,8 +178,11 @@ const s = stylex.create({
   lede: { color: color.fg2, fontSize: t.lg, lineHeight: t.lhLede, marginBlock: "0 20px" },
   list: { listStyle: "none", padding: 0, margin: 0 },
   item: { display: "grid", gridTemplateColumns: { default: "120px minmax(0,1fr) 120px", [media.phone]: "72px minmax(0,1fr)" }, columnGap: { default: "32px", [media.phone]: "16px" }, alignItems: "center",
-    paddingBlock: "20px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, color: color.fg, textDecoration: "none", backgroundColor: { default: "transparent", ":hover": color.panel },
-    transitionProperty: "background-color", transitionDuration: motion.fade, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+    paddingBlock: "16px", paddingInline: "12px", borderRadius: shape.radiusMd, color: color.fg, textDecoration: "none",
+    outline: { default: null, ":focus-visible": `${shape.focus} solid ${color.ice}` } },
+  // The study list has no figure column: the section's own label already says what they are.
+  itemStudy: { gridTemplateColumns: "minmax(0,1fr)" },
+  rows: { display: "grid", gap: "4px", marginInline: "-12px" },
   ratio: { fontSize: { default: "2.5rem", [media.phone]: "1.5rem" }, fontWeight: 300, letterSpacing: "-0.04em", lineHeight: 1, color: color.fg },
   what: { display: "flex", flexDirection: "column", gap: "6px", minWidth: 0 },
   text: { fontSize: t.lg, lineHeight: t.lhLede, textWrap: "pretty" },
@@ -191,7 +195,7 @@ const s = stylex.create({
   // On a phone the chart keeps its type size and scrolls sideways, opening on the latest months.
   scroll: { overflowX: { default: "visible", [media.phone]: "auto" }, direction: { default: null, [media.phone]: "rtl" } },
   chart: { direction: "ltr", minWidth: { default: 0, [media.phone]: "640px" } },
-  wide: { maxWidth: "1120px", marginInline: "auto", paddingInline: { default: "32px", [media.phone]: "16px" }, paddingBlock: { default: "72px 64px", [media.phone]: "32px 48px" }, display: "flex", flexDirection: "column", gap: { default: "48px", [media.phone]: "32px" } },
+  wide: { maxWidth: "1120px", marginInline: "auto", paddingInline: { default: "32px", [media.phone]: "16px" }, paddingBlock: { default: "40px 48px", [media.phone]: "32px 48px" }, display: "flex", flexDirection: "column", gap: { default: "48px", [media.phone]: "32px" } },
   hero: { display: "grid", gridTemplateColumns: { default: "repeat(12, minmax(0,1fr))", [media.phone]: "1fr" }, columnGap: "32px", rowGap: "16px", alignItems: "end",
     animationName: enter, animationDuration: motion.sheet, animationTimingFunction: motion.easeOut, animationFillMode: "both" },
   heroL: { gridColumn: { default: "span 4", [media.phone]: "auto" }, display: "flex", flexDirection: "column", gap: "8px" },

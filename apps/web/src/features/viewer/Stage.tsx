@@ -934,7 +934,7 @@ const s = stylex.create({
   attrLong: { display: { default: "inline", [STRIP_SHORT_CREDIT]: "none" } },
   compass: { display: { default: "flex", [media.phone]: "none" }, alignItems: "center", gap: "8px", flexShrink: 0 },
   // Instruments read as controls: a 1 px frame, the chosen side filled, labels at body contrast.
-  cmp: { flexShrink: 0, borderRadius: shape.round, cornerShape: "round", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
+  cmp: { flexShrink: 0, borderRadius: shape.round, cornerShape: "round", borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     padding: 0, width: layout.hit, height: layout.hit, display: "grid", placeItems: "center", color: color.fg,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   // A segmented pill: the chosen side a raised capsule inside a sunken track.

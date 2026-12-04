@@ -3,6 +3,7 @@
 // running count kept in a bar under the questions. The question shown is the one that settles the
 // most "maybe" programs (engine.ts). Answers live only in this component's state: nothing is
 // stored, sent or put in the URL.
+import { part } from "@bludhaven/ui";
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useState, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -596,7 +597,7 @@ function People({ h, onDone, onSkip }: { h: Household; onDone: (h: Household) =>
       </div>
       <div {...stylex.props(s.addRow)}>
         {REL_ADD.map(([rel, label]) => (
-          <button key={rel} type="button" onClick={() => setPeople([...people, { rel, text: "" }])} {...stylex.props(s.option, s.add)}>
+          <button key={rel} type="button" onClick={() => setPeople([...people, { rel, text: "" }])} {...stylex.props(part.btn, part.raised, s.add)}>
             <span aria-hidden>+</span>
             {label()}
           </button>
@@ -665,11 +666,11 @@ const s = stylex.create({
   addRow: { display: "flex", flexWrap: "wrap", flexDirection: { default: "row", [media.phone]: "column" }, gap: space.s2, marginTop: space.s3 },
   add: {
     fontSize: t.md, minHeight: layout.touch, width: { default: "auto", [media.phone]: "100%" }, flex: { default: "1 1 auto", [media.phone]: "none" },
-    justifyContent: { default: "center", [media.phone]: "flex-start" }, whiteSpace: "nowrap", gap: space.s2, backgroundColor: "transparent", color: color.fg2,
+    justifyContent: { default: "center", [media.phone]: "flex-start" }, whiteSpace: "nowrap", gap: space.s2, paddingInline: space.s4,
   },
   key: {
     display: { default: "grid", [media.phone]: "none" }, placeItems: "center", width: "20px", height: "20px", flex: "none",
-    borderRadius: shape.radius, borderWidth: shape.border, borderStyle: "solid", borderColor: color.rule2, color: color.fg3, fontSize: t.xs, fontFamily: t.family,
+    borderRadius: shape.radius, borderWidth: shape.border, borderStyle: "solid", borderColor: color.edge2, color: color.fg3, fontSize: t.xs, fontFamily: t.family,
   },
   skip: { marginTop: space.s2, minHeight: layout.touch, paddingInline: 0 },
   textBtn: { ...bare, color: color.fg3, fontSize: t.sm, paddingInline: 0, minHeight: layout.touch },
@@ -694,8 +695,8 @@ const s = stylex.create({
   personName: { display: "flex", alignItems: "center", gap: space.s3, minWidth: 0 },
   person: { display: "grid", gridTemplateColumns: "1fr 88px", alignItems: "center", gap: space.s2, minHeight: "52px", ...hair, color: color.fg, fontSize: t.lg },
   ageInput: {
-    height: "36px", width: "88px", paddingInline: space.s2, borderRadius: shape.radius, borderWidth: shape.border, borderStyle: "solid", borderColor: color.rule2,
-    backgroundColor: color.void, color: color.fg, fontSize: t.touchInput, fontFamily: t.family, textAlign: "right",
+    height: "36px", width: "88px", paddingInline: space.s2, borderRadius: shape.radius, borderWidth: shape.border, borderStyle: "solid", borderColor: color.edge2,
+    backgroundColor: color.well, color: color.fg, fontSize: t.touchInput, fontFamily: t.family, textAlign: "right",
     fontVariantNumeric: "tabular-nums", ...focus,
   },
   remove: { fontSize: t.sm, textDecorationLine: "underline", textUnderlineOffset: "3px" },
@@ -709,7 +710,6 @@ const s = stylex.create({
   },
   footCell: {
     paddingBlock: space.s2, paddingInline: { default: space.s6, [media.phone]: space.s4 },
-    borderLeftWidth: { default: layout.hairline, ":first-child": 0 }, borderLeftStyle: "solid", borderLeftColor: color.rule,
   },
   capsLabel: { fontSize: t.xs, fontWeight: t.w500, color: color.fg3, whiteSpace: "nowrap", "::first-letter": { textTransform: "uppercase" } },
   footValue: { margin: 0, fontSize: t.sm, color: color.fg, whiteSpace: "nowrap" },
@@ -722,7 +722,6 @@ const s = stylex.create({
   strip: { display: { default: "flex", [media.phone]: "none" }, margin: 0, flex: "none", ...hair },
   stat: {
     paddingBlock: space.s3, paddingInline: space.s6, minWidth: "150px",
-    borderRightWidth: layout.hairline, borderRightStyle: "solid", borderRightColor: color.rule,
   },
   statValue: { margin: 0, fontSize: t.xl, fontWeight: t.w600, fontVariantNumeric: "tabular-nums", color: color.fg },
   estimate: { marginBlock: 0, marginLeft: "auto", alignSelf: "center", paddingInline: space.s6, fontSize: t.sm, color: color.fg3 },

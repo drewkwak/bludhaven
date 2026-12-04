@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
-import { shape } from "@bludhaven/ui/tokens/shape.stylex";
+import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { stillUrl } from "../../lib/traffic";
 import { intlLocale } from "../../lib/i18n";
@@ -205,8 +205,8 @@ const s = stylex.create({
   fig: { margin: "8px 0 0", position: "relative" },
   frame: { position: "relative" },
   // Bottom left: DOT burns the time into the top left of every picture, and the button hid it.
-  play: { position: "absolute", left: "6px", bottom: "6px", display: "flex", alignItems: "center", gap: "6px", paddingInline: "10px", paddingBlock: "6px",
-    borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: color.panel, color: color.fg, fontSize: t.sm, cursor: "pointer",
+  play: { boxShadow: depth.lift, position: "absolute", left: "6px", bottom: "6px", display: "flex", alignItems: "center", gap: "6px", paddingInline: "10px", paddingBlock: "6px",
+    borderRadius: shape.round, cornerShape: "round", borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2, backgroundColor: color.panel, color: color.fg, fontSize: t.sm, cursor: "pointer",
     outline: { default: null, ":focus-visible": `2px solid ${color.ice}` } },
   open: { display: "block", position: "relative", width: "100%", padding: 0, borderWidth: 0, borderStyle: "none", backgroundColor: "transparent", cursor: "zoom-in",
     outline: { default: null, ":focus-visible": `2px solid ${color.ice}` } },
@@ -219,7 +219,7 @@ const s = stylex.create({
   btn: { marginInlineStart: "auto", padding: 0, borderWidth: 0, borderStyle: "none", backgroundColor: "transparent", color: color.ice, fontSize: t.xs, cursor: "pointer",
     textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   dialog: { width: { default: "min(960px, 94vw)", [UPRIGHT]: "100vw" }, maxWidth: { default: null, [UPRIGHT]: "100vw" },
-    height: { default: null, [UPRIGHT]: "100dvh" }, maxHeight: { default: "94vh", [UPRIGHT]: "100dvh" }, margin: { default: null, [UPRIGHT]: 0 }, padding: "12px", backgroundColor: color.panel, color: color.fg, borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
+    height: { default: null, [UPRIGHT]: "100dvh" }, maxHeight: { default: "94vh", [UPRIGHT]: "100dvh" }, margin: { default: null, [UPRIGHT]: 0 }, padding: "12px", backgroundColor: color.panel, color: color.fg, borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2,
     "::backdrop": { backgroundColor: color.void, opacity: 0.86 } },
   bigHead: { display: "flex", alignItems: "baseline", gap: "12px", marginBottom: "8px" },
   bigTitle: { fontWeight: t.w500, fontSize: t.md },

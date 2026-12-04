@@ -13,6 +13,7 @@ import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { mark311 } from "../../lib/pill311";
+import { GlideGroup, part } from "@bludhaven/ui";
 import { localHref } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
 
@@ -24,7 +25,7 @@ export function DossierPage({ trail, kind, id, title, where, lede, actions, main
   return (
     <div {...stylex.props(s.page)}>
       <TopBar trail={trail} />
-      <main {...stylex.props(s.main)}>
+      <main {...stylex.props(part.doc, s.main)}>
         <section {...stylex.props(s.ident)}>
           <div {...stylex.props(s.ty)}><span>{kind}</span>{id ? <span {...stylex.props(s.id)}>{id}</span> : null}</div>
           <h1 {...stylex.props(s.h1)}>{title}</h1>
@@ -126,17 +127,17 @@ export function Facts({ rows, single }: { rows: [ReactNode, ReactNode][]; single
 /** `onMark`: told the row's `mark` while it is pointed at or focused, and null after, so a map can light that lot. */
 export function LinkList({ rows, onMark }: { rows: { href: string; label: ReactNode; sub?: ReactNode; value?: ReactNode; mark?: string }[]; onMark?: (k: string | null) => void }) {
   return (
-    <ol {...stylex.props(s.list)}>
+    <GlideGroup as="ol" sx={[s.list, part.rows]}>
       {rows.map((r, i) => (
-        <li key={r.href + i} {...stylex.props(i > 0 && s.ruled)}>
-          <a href={localHref(r.href)} {...stylex.props(s.row)}
+        <li key={r.href + i}>
+          <a href={localHref(r.href)} {...stylex.props(part.row, s.row)}
             {...(onMark && r.mark ? { onPointerEnter: () => onMark(r.mark!), onPointerLeave: () => onMark(null), onFocus: () => onMark(r.mark!), onBlur: () => onMark(null) } : {})}>
             <span {...stylex.props(s.rowL)}>{mark311(r.label)}{r.sub ? <span {...stylex.props(s.sub)}> · {r.sub}</span> : null}</span>
             {r.value != null ? <span {...stylex.props(s.rowV)}>{r.value}</span> : null}
           </a>
         </li>
       ))}
-    </ol>
+    </GlideGroup>
   );
 }
 
@@ -202,7 +203,7 @@ const s = stylex.create({
     backgroundColor: { default: color.raise, ":hover": color.select }, boxShadow: `inset 0 0 0 1px ${color.edge}`, ":hover": { color: color.fg },
     display: { default: "inline", [media.phone]: "none" } },
   main: { maxWidth: "1180px", marginInline: "auto", paddingInline: { default: "32px", [media.phone]: "16px" }, paddingBottom: "80px" },
-  ident: { paddingTop: { default: "36px", [media.phone]: "20px" }, paddingBottom: "24px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, maxWidth: "80ch" },
+  ident: { paddingTop: { default: "36px", [media.phone]: "20px" }, paddingBottom: "24px", maxWidth: "80ch" },
   ty: { fontSize: t.sm, color: color.fg3, display: "flex", gap: "16px" },
   id: { fontSize: t.xs, fontVariantNumeric: "tabular-nums", letterSpacing: "0.04em", alignSelf: "center" },
   h1: { marginTop: "8px", marginBottom: "4px", fontSize: { default: "2rem", [media.phone]: t.xl }, lineHeight: t.lhTight, fontWeight: t.w600,
@@ -227,9 +228,7 @@ const s = stylex.create({
   k: { color: color.fg3, flexShrink: 0 },
   v: { margin: 0, textAlign: "right", fontVariantNumeric: "tabular-nums", color: color.fg, minWidth: 0, overflowWrap: "anywhere" },
   list: { listStyle: "none", margin: 0, padding: 0 },
-  ruled: { borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
-  row: { display: "flex", justifyContent: "space-between", gap: "12px", paddingBlock: "7px", minHeight: layout.hit, color: color.fg2, textDecoration: "none",
-    ":hover": { color: color.fg }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  row: { justifyContent: "space-between", gap: "12px", ":hover": { color: color.fg } },
   rowL: { minWidth: 0, overflowWrap: "anywhere" },
   sub: { color: color.fg3, fontSize: t.sm },
   rowV: { fontVariantNumeric: "tabular-nums", color: color.fg, flexShrink: 0 },

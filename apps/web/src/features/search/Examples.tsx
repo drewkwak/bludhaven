@@ -74,7 +74,7 @@ const s = stylex.create({
     position: "fixed",
     zIndex: 50,
     backgroundColor: color.panel,
-    borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
+    borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2,
     paddingTop: "6px",
     animationName: enter,
     animationDuration: motion.tooltip,

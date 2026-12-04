@@ -191,7 +191,7 @@ const s = stylex.create({
     display: "flex",
     borderRadius: shape.radius, borderWidth: layout.hairline,
     borderStyle: "solid",
-    borderColor: color.rule2,
+    borderColor: color.edge2,
     backgroundColor: color.instrument,
   },
   year: {
@@ -238,7 +238,7 @@ const s = stylex.create({
     paddingInline: space.s3,
     borderRadius: shape.radius, borderWidth: layout.hairline,
     borderStyle: "solid",
-    borderColor: color.rule2,
+    borderColor: color.edge2,
     pointerEvents: "none",
   },
   attr: { color: color.fg3 },

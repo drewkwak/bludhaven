@@ -112,7 +112,7 @@ const s = stylex.create({
     borderWidth: { default: shape.border, [media.phone]: 0 },
     borderTopWidth: shape.border,
     borderStyle: "solid",
-    borderColor: { default: color.rule2, [media.phone]: color.fg3 },
+    borderColor: { default: color.edge2, [media.phone]: color.fg3 },
     paddingTop: { default: space.s2, [media.phone]: 0 },
     paddingBottom: { default: space.s2, [media.phone]: `calc(${space.s3} + env(safe-area-inset-bottom, 0px))` },
     paddingInline: space.s3,

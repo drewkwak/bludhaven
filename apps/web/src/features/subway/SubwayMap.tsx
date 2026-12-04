@@ -110,7 +110,7 @@ const k = stylex.create({
     backgroundColor: color.panel,
     borderRadius: shape.radius, borderWidth: shape.border,
     borderStyle: "solid",
-    borderColor: color.rule2,
+    borderColor: color.edge2,
     paddingBlock: space.s2,
     paddingInline: space.s3,
     fontSize: t.sm,

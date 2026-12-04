@@ -1,6 +1,7 @@
 // /benefits: the benefits checkup (features/benefits). Linked from the start page and search;
 // answers stay in the page and are never sent, stored or put in the URL. The page fills the window
 // and only its panes scroll.
+import { part } from "@bludhaven/ui";
 import * as stylex from "@stylexjs/stylex";
 import { createFileRoute } from "@tanstack/react-router";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -20,8 +21,8 @@ export const Route = createFileRoute("/benefits")({
 
 function Benefits() {
   return (
-    <div {...stylex.props(s.page)}>
-      <header {...stylex.props(s.top)}>
+    <div {...stylex.props(s.page, part.docPage)}>
+      <header {...stylex.props(s.top, part.docTop)}>
         <a href={localHref("/")} {...stylex.props(s.brand)}>
           <Logo />
         </a>

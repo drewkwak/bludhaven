@@ -3,6 +3,8 @@
 // a link to its own page.
 import * as stylex from "@stylexjs/stylex";
 import { useSyncExternalStore } from "react";
+import { GlideGroup } from "@bludhaven/ui";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -47,14 +49,14 @@ function Intro({ datasets, help, alone = false }: { datasets: number; help: bool
       <p {...stylex.props(s.introP)}>
         {datasets > 20 ? m.side_brief_intro_n({ n: Math.floor(datasets / 10) * 10 }) : m.side_brief_intro_more()}
       </p>
-      <ul {...stylex.props(s.list)}>
+      <GlideGroup as="ul" sx={[s.list, s.rows]}>
         {(help ? [...TRY, TRY_HELP] : TRY).map(({ q, label, what }) => (
           <li key={q} {...stylex.props(s.tryRow)}>
             <button type="button" onClick={() => dispatchEvent(new CustomEvent(FILL_EVENT, { detail: q }))} {...stylex.props(s.q, s.tryQ)}>{label()}</button>
             <span {...stylex.props(s.why, s.tryWhat)}>{what()}</span>
           </li>
         ))}
-      </ul>
+      </GlideGroup>
     </section>
   );
 }
@@ -65,7 +67,7 @@ export function Brief({ nav, found = [], datasets = 0, help = false }: { nav: Na
     <section aria-label={m.side_brief_label()} {...stylex.props(s.brief)}>
       <Intro datasets={datasets} help={help} />
       <h2 {...stylex.props(s.h)}>{m.side_brief_patterns()} <span {...stylex.props(s.sub)}>{m.side_brief_checked()}</span> <a href={localHref("/findings")} {...stylex.props(s.all)}>{m.side_find_all()}</a></h2>
-          <ul {...stylex.props(s.list)}>
+          <GlideGroup as="ul" sx={[s.list, s.rows]}>
             {found.map((f) => (
               <li key={f.id} {...stylex.props(s.card)}>
                 <button type="button" onClick={() => nav({ layers: f.go.layers as LayerId[], focus: f.go.focus, cat: f.go.cat, q: f.text }, { push: true, fresh: true })} {...stylex.props(s.q)}>{f.text}</button>
@@ -76,7 +78,7 @@ export function Brief({ nav, found = [], datasets = 0, help = false }: { nav: Na
                 </div>
               </li>
             ))}
-      </ul>
+      </GlideGroup>
     </section>
   );
 }
@@ -88,22 +90,24 @@ const s = stylex.create({
   // One column that never grows past the panel: a long caveat once made the column, and so the
   // whole dossier, wider than the window.
   list: { listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)" },
-  card: { paddingBlock: "10px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "6px", minWidth: 0 },
+  // Rows sit on the panel's text edge; the shared hover highlight reaches 10 px past them.
+  rows: { gap: "2px", marginInline: "-10px" },
+  card: { position: "relative", paddingBlock: "10px", paddingInline: "10px", borderRadius: shape.radius, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "6px", minWidth: 0 },
   q: { width: "100%", whiteSpace: "normal", borderWidth: 0, backgroundColor: "transparent", padding: 0, textAlign: "left", fontSize: t.md, lineHeight: t.lhLede, cursor: "pointer", textWrap: "pretty",
-    color: { default: color.fg, ":hover": color.ice }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+    color: color.fg, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   meta: { display: "flex", alignItems: "baseline", gap: "10px" },
   // Notes wrap rather than hide behind a hover: what a finding does not show is part of it.
   why: { flex: 1, minWidth: 0, fontSize: t.sm, lineHeight: t.lhLede, color: color.fg3, textWrap: "pretty", overflowWrap: "anywhere" },
   link: { borderWidth: 0, backgroundColor: "transparent", padding: 0, minHeight: layout.hit, fontSize: t.sm, cursor: "pointer", color: { default: color.fg3, ":hover": color.fg } },
   all: { marginLeft: space.s2, color: { default: color.fg3, ":hover": color.fg }, textDecoration: "none" },
   more: { display: "inline-flex", alignItems: "center", textDecoration: "none" },
-  intro: { paddingBottom: "14px", marginBottom: "12px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
+  intro: { paddingBottom: "12px", marginBottom: "12px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   // With nothing under it, the panel's own rule closes the section.
   alone: { paddingBottom: 0, marginBottom: 0, borderBottomWidth: 0 },
   introK: { display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: t.sm, color: color.fg3 },
   introH: { margin: "0 0 6px", fontSize: t.lg, fontWeight: t.w600, lineHeight: t.lhTight, color: color.fg, textWrap: "balance" },
   introP: { margin: "0 0 10px", fontSize: t.md, lineHeight: t.lhLede, color: color.fg2, textWrap: "pretty" },
-  tryRow: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: "12px", alignItems: "baseline", paddingBlock: "7px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
+  tryRow: { position: "relative", display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: "12px", alignItems: "baseline", paddingBlock: "8px", paddingInline: "10px", borderRadius: shape.radius },
   tryQ: { fontSize: t.md },
   tryWhat: { flex: "none", whiteSpace: "nowrap" },
 });
