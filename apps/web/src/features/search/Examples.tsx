@@ -26,6 +26,7 @@ export function Examples({
   onRemove,
   onClear,
   pages,
+  onShown,
 }: {
   rows: ExampleRow[];
   /** The search box's text field: the list lines up with the box around it. */
@@ -37,7 +38,13 @@ export function Examples({
   onClear: () => void;
   /** After the rows in arrow-key order: the chosen one is `active - rows.length`. */
   pages: { href: string; label: string }[];
+  /** Told when the rows are on the page and when they leave it. */
+  onShown: (shown: boolean) => void;
 }) {
+  useLayoutEffect(() => {
+    onShown(true);
+    return () => onShown(false);
+  }, [onShown]);
   const list = useRef<HTMLDivElement>(null);
   const mark = useRef<HTMLDivElement>(null);
   const placed = useRef(false);
@@ -45,6 +52,10 @@ export function Examples({
   useLayoutEffect(() => {
     const row = list.current?.querySelector<HTMLElement>(`#${EXAMPLES_ID}-${active}`);
     const h = mark.current;
+    if (h && !row) {
+      h.style.opacity = "0";
+      placed.current = false;
+    }
     if (!row || !h || !list.current) return;
     row.scrollIntoView({ block: "nearest" });
     // A page capsule shows its own chosen look; the row highlight steps aside.
@@ -106,7 +117,7 @@ export function Examples({
       {recent ? (
         <div {...stylex.props(drop.cap, drop.capIcon, s.capClear)}>
           <span aria-hidden="true">{m.app_ex_recent()}</span>
-          <button type="button" tabIndex={-1} onMouseDown={onClear} {...stylex.props(part.btn, part.quiet, s.clear)}>
+          <button type="button" tabIndex={-1} onMouseDown={onClear} {...stylex.props(part.btn, part.chip, s.clear)}>
             {m.side_guide_clear()}
           </button>
         </div>
@@ -257,6 +268,10 @@ const s = stylex.create({
     marginInlineEnd: { default: "-4px", [media.noHover]: "-10px" },
     padding: 0,
     borderWidth: 0,
+    // Above the option's own touch area (app.css grows every option's hit box with a ::before),
+    // so a tap on × forgets the search instead of running it.
+    position: "relative",
+    zIndex: 1,
     borderRadius: shape.round,
     cornerShape: "round",
     backgroundColor: { default: "transparent", ":hover": color.raise },

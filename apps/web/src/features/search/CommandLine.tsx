@@ -213,7 +213,9 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   const [guideBox, setGuideBox] = useState<HTMLInputElement | null>(null);
   const driving = focused || !!guideBox;
   const [exClosed, setExClosed] = useState(false);
-  const [ex, setEx] = useState(0);
+  const [ex, setEx] = useState(-1);
+  // The list's chunk loads on first focus: the box names a row only once the rows are on the page.
+  const [exShown, setExShown] = useState(false);
   const showEx = focused && !exClosed && !q.trim() && !hits.length && !!input.current && rows.length > 0;
   // The place the text names on its own ("Bushwick", "10001"): Enter opens it, never a business with it in its name (QA-131).
   // Read from the deferred text, and only while this box or the home guide's is typed in (they feed the
@@ -243,7 +245,9 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   ];
   // The rows, then the page capsules, in arrow-key order. Forgetting a recent search shortens the
   // list: the chosen row stays inside it.
-  const exAt = Math.min(ex, Math.max(0, rows.length + pages.length - 1));
+  // Nothing is chosen until the arrows or the pointer choose: Enter on the empty box never reruns or
+  // fills a row by itself (QA-107).
+  const exAt = ex < 0 ? -1 : Math.min(ex, rows.length + pages.length - 1);
   // An example fills the box and leaves the cursor at its end: the question is sent with Enter or
   // the button, so a misplaced tap never runs a search nobody meant to ask.
   // A recent search runs again (it is the reader's own); an example only fills the box.
@@ -448,14 +452,14 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
       <div {...stylex.props(s.q)}>
         <form role="search" onSubmit={(e) => { e.preventDefault(); void submit(q); }} {...stylex.props(s.form)}>
           <span aria-hidden="true" {...stylex.props(s.prompt)}>⌘K</span>
-          <input ref={input} aria-busy={pending?.busy || undefined} onFocus={() => { away.current = null; setGuideBox(null); setFocused(true); setExClosed(false); setEx(0); warmSearch(); }} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" spellCheck={false}
+          <input ref={input} aria-busy={pending?.busy || undefined} onFocus={() => { away.current = null; setGuideBox(null); setFocused(true); setExClosed(false); setEx(-1); warmSearch(); }} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" spellCheck={false}
             role="combobox" aria-expanded={hits.length > 0 || showEx} aria-controls={showEx ? EXAMPLES_ID : "bh-address-list"}
-            aria-activedescendant={hits.length ? `bh-addr-${active}` : showEx ? `${EXAMPLES_ID}-${exAt}` : undefined}
+            aria-activedescendant={hits.length ? `bh-addr-${active}` : showEx && exShown && exAt >= 0 ? `${EXAMPLES_ID}-${exAt}` : undefined}
             onKeyDown={(e) => {
               if (showEx && !e.metaKey && !e.ctrlKey) {
                 // The arrows wrap from the last row to the first and back.
                 if (e.key === "ArrowDown") { e.preventDefault(); return setEx((i) => (i + 1) % (rows.length + pages.length)); }
-                if (e.key === "ArrowUp") { e.preventDefault(); return setEx((i) => (i - 1 + rows.length + pages.length) % (rows.length + pages.length)); }
+                if (e.key === "ArrowUp") { e.preventDefault(); return setEx((i) => (i < 0 ? rows.length + pages.length - 1 : (i - 1 + rows.length + pages.length) % (rows.length + pages.length))); }
                 if (e.key === "Enter" && rows[exAt]) { e.preventDefault(); return pickRow(rows[exAt]); }
                 if (e.key === "Enter" && pages[exAt - rows.length]) { e.preventDefault(); return go(localHref(pages[exAt - rows.length]!.href)); }
                 // The box is empty, so Delete has no text to remove: it forgets the chosen recent search.
@@ -503,7 +507,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
             named={(t) => (places && boot.root.datasets.placenames && !looksLikeAddress(t)
               ? import("../../lib/buildingByName").then((m) => m.namesBuilding(t, boot, places), () => false) : Promise.resolve(false))} /></Suspense> : null}
         {showEx ? <Suspense fallback={null}><Examples rows={rows} anchor={input.current!} active={exAt} onPick={pickRow} onHover={setEx}
-          onRemove={removeRecent} onClear={() => { clearRecent(); setEx(0); }} pages={pages} /></Suspense> : null}
+          onRemove={removeRecent} onClear={() => { clearRecent(); setEx(-1); }} pages={pages} onShown={setExShown} /></Suspense> : null}
         {note && !hits.length && away.current?.isConnected && !away.current.closest(`[${NOTE_INLINE}]`) ? createPortal(
           <p role="status" {...stylex.props(drop.box, s.listNote)} style={listAt(away.current, true)}><NoteText note={note} /></p>, document.body) : null}
         {note ? <div {...stylex.props(s.parse)} aria-live="polite"><span {...stylex.props(s.note)}><NoteText note={note} /></span></div>

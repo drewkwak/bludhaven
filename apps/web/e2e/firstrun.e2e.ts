@@ -75,7 +75,11 @@ test("a recent search runs again, and × forgets it", async ({ page }) => {
   await expect(list.getByRole("option", { name: /^Astoria/ })).toHaveCount(1);
   await recent.locator('[data-remove="rats in Bushwick"]').dispatchEvent("mousedown");
   await expect(recent.getByRole("option")).toHaveText(["Astoria"]);
+  // Nothing is chosen on opening: Enter on the empty box runs nothing.
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/explore=1$/);
   // The box is empty, so Delete forgets the chosen recent search.
+  await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Delete");
   await expect(list.getByRole("group", { name: "Recent" })).toHaveCount(0);
 });
