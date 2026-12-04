@@ -192,8 +192,9 @@ export function BusinessSuggest({
             onMouseEnter={() => setActive(i)}
           >
             <KindIcon kind={p.kind === "Compare" ? "compare" : "place"} />
-            <span {...stylex.props(s.name)}>{p.name}</span>
-            <span {...stylex.props(s.where)} />
+            <span {...stylex.props(s.text)}>
+              <span {...stylex.props(s.name)}>{p.name}</span>
+            </span>
             <span {...stylex.props(s.tag)}>{KIND[p.kind]()}</span>
           </li>
         ))}
@@ -223,8 +224,10 @@ export function BusinessSuggest({
               onMouseEnter={() => setActive(i)}
             >
               <KindIcon kind="shop" />
-              <span {...stylex.props(s.name)}>{businessTitle(h.name)}</span>
-              <span {...stylex.props(s.where)}>{where}</span>
+              <span {...stylex.props(s.text)}>
+                <span {...stylex.props(s.name)}>{businessTitle(h.name)}</span>
+                {where ? <span {...stylex.props(s.where)}>{where}</span> : null}
+              </span>
               <span {...stylex.props(s.tag, (h.tag === "C" || h.tag === "X") && s.bad)}>{tagLabel(h.tag)}</span>
             </li>
           );
@@ -239,17 +242,13 @@ export function BusinessSuggest({
 const s = stylex.create({
   group: { marginTop: NUDGE },
   list: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
-  // Name, where, and grade: the name keeps the room, the address gives way first; on a phone the
-  // address drops out and the grade stays beside the name.
-  row: {
-    display: "grid",
-    // Fixed shares, so the addresses start on one line down the list.
-    gridTemplateColumns: { default: "auto minmax(0,1fr) minmax(0,30%) auto", [media.phone]: "auto minmax(0,1fr) auto" },
-    columnGap: INSET,
-  },
-  // The name is what the reader is looking for: it wraps rather than being cut; the address gives way.
-  name: { fontSize: t.md, color: color.fg, overflowWrap: "anywhere" },
-  where: { display: { default: "block", [media.phone]: "none" }, marginInlineStart: NUDGE, fontSize: t.sm, color: color.fg3, overflowWrap: "anywhere" },
+  // Icon, the name with its address under it, and the grade: every name and address starts on the
+  // same edge down the list, and the name has the row's whole width.
+  row: { display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", columnGap: INSET },
+  text: { display: "flex", flexDirection: "column", rowGap: space.s0, minWidth: 0 },
+  // Wraps between words, never inside one.
+  name: { fontSize: t.md, color: color.fg, overflowWrap: "break-word" },
+  where: { fontSize: t.sm, color: color.fg3, overflowWrap: "break-word" },
   tag: { fontSize: t.xs, color: color.fg2, whiteSpace: "nowrap" },
   bad: { color: color.danger },
   // Hidden on touch screens with its only line (key hints), so it leaves no empty strip.

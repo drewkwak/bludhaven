@@ -271,7 +271,7 @@ const s = stylex.create({
   dropIdle: { opacity: { default: 0, [media.noHover]: 1 } },
   // Not on a phone, where the keyboard leaves room for the searches alone.
   pages: { display: { default: "grid", [media.phone]: "none" }, gap: space.s1, marginTop: space.s1, paddingBottom: space.s1 },
-  links: { display: "flex", flexWrap: "wrap", gap: NUDGE, paddingInlineStart: `calc(2 * ${INSET} + ${space.s4})`, paddingInlineEnd: INSET },
+  links: { display: "flex", flexWrap: "wrap", gap: NUDGE, paddingInlineStart: `calc(2 * ${INSET} + ${space.s4})` },
   page: { minHeight: { default: layout.rowCompact, [media.noHover]: layout.touch }, paddingInline: space.s3 },
   touchOnly: { display: { default: "none", [media.noHover]: "inline" }, fontWeight: t.w400 },
 });
