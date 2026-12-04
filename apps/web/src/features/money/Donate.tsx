@@ -11,7 +11,7 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
-import { shape } from "@bludhaven/ui/tokens/shape.stylex";
+import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { getLocale, intlLocale, localHref } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
@@ -299,13 +299,13 @@ const s = stylex.create({
   h1Logo: { display: "inline-block", height: "1.05em", marginInline: "0.22em", verticalAlign: "-0.16em" },
   lede: { margin: 0, color: color.fg2, fontSize: t.lg, lineHeight: t.lhLede, maxWidth: "34ch" },
 
-  // Cells on a 1px gap over the rule color: every inner line lands right whatever the column count.
+  // Separate cards with a gap, like every other row of figures.
   stats: {
-    margin: 0, display: "grid", gap: layout.hairline, ...hair, borderRadius: shape.radius, overflow: "hidden", backgroundColor: color.rule,
+    margin: 0, display: "grid", gap: "6px",
     flex: "none", order: { default: 0, [media.phone]: 4 },
     gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
   },
-  stat: { paddingBlock: space.s2, paddingInline: space.s3, minWidth: 0, backgroundColor: color.panel },
+  stat: { paddingBlock: space.s2, paddingInline: space.s3, minWidth: 0, backgroundColor: color.well, borderRadius: shape.radiusMd, boxShadow: depth.card },
   statV: { margin: 0, marginTop: space.s1, fontSize: t.lg, fontWeight: t.w600, color: color.fg, fontVariantNumeric: "tabular-nums" },
   label,
 
