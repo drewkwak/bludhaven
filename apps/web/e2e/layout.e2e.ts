@@ -337,3 +337,29 @@ for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) 
     await expect(page.getByRole("link", { name: "Privacy" })).toHaveCount(0);
   });
 }
+
+// The legend's "What is this number?" once wrapped to three lines inside its pill on laptop widths,
+// over the color key's "none" swatch. It stays one line, or becomes the round "?" alone, and never
+// overlaps the color key; no pill anywhere on the map grows taller than one line.
+for (const width of [900, 1024, 1280, 1440, 1920]) {
+  test(`the legend's help button stays one line and clear of the color key at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 850 });
+    await open(page, "/?explore=1");
+    const help = page.getByRole("button", { name: "What is this number?" });
+    await expect(help).toBeVisible();
+    const b = (await help.boundingBox())!;
+    expect(b.height, "one line").toBeLessThanOrEqual(32);
+    const ramp = (await page.getByLabel(/^Classes|^Clases/).first().boundingBox()) ?? null;
+    if (ramp) expect(b.x, "right of the color key").toBeGreaterThanOrEqual(ramp.x + ramp.width);
+    const tall = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>("body *")]
+        .filter((e) => {
+          const st = getComputedStyle(e);
+          const r = e.getBoundingClientRect();
+          return parseFloat(st.borderTopLeftRadius) >= 100 && r.width > 0 && r.height > 46;
+        })
+        .map((e) => e.textContent?.trim().slice(0, 30)),
+    );
+    expect(tall).toEqual([]);
+  });
+}
