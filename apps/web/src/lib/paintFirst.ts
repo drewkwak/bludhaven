@@ -23,13 +23,16 @@ export function paintFirstScript(entry: string, preloads: string[], nonce: strin
   return (
     `(()=>{let d=0;const go=()=>{if(d++)return;for(const h of ${list}){const l=document.createElement("link");` +
     `l.rel="modulepreload";l.href=h;l.nonce=${JSON.stringify(nonce)};document.head.append(l)}` +
-    `import(${JSON.stringify(entry)}).then(()=>ready(Date.now()),free)};` +
-    // A form sent before the app has taken over (Enter typed during the first second) is held and sent
-    // again once it has, so its own handler answers it instead of a plain page load.
-    `const held=[];const hold=e=>{if(self.$_TSR&&e.target instanceof HTMLFormElement){e.preventDefault();e.stopPropagation();` +
-    `held.includes(e.target)||held.push(e.target)}};addEventListener("submit",hold,true);` +
-    `const free=()=>{removeEventListener("submit",hold,true);for(const f of held.splice(0))if(f.isConnected)f.requestSubmit()};` +
-    `const ready=t=>{if(self.$_TSR&&Date.now()-t<${HOLD_MAX_MS})return setTimeout(()=>ready(t),50);requestAnimationFrame(free)};` +
+    `import(${JSON.stringify(entry)}).then(()=>{t=Date.now()},()=>{t=1})};` +
+    // A form sent before the app has taken over that form (Enter typed during the first second) is
+    // held, then sent again once React has hydrated it (it carries React's props), so its own handler
+    // answers it instead of a plain page load. After HOLD_MAX_MS from the scripts' arrival, or if
+    // they fail to load, it is sent as a plain form.
+    `let t=0,ti=0;const ok=new WeakSet(),held=[],hyd=f=>Object.keys(f).some(k=>k.startsWith("__reactProps$"));` +
+    `const tick=()=>{ti=0;const late=t>0&&Date.now()-t>${HOLD_MAX_MS};for(const f of held.splice(0)){if(!f.isConnected)continue;` +
+    `if(hyd(f)||late){if(!hyd(f))ok.add(f);requestAnimationFrame(()=>f.requestSubmit())}else held.push(f)}if(held.length)ti=setTimeout(tick,50)};` +
+    `addEventListener("submit",e=>{const f=e.target;if(!(f instanceof HTMLFormElement)||ok.has(f)||hyd(f))return;` +
+    `e.preventDefault();e.stopPropagation();held.includes(f)||held.push(f);ti||(ti=setTimeout(tick,50))},true);` +
     `const w=()=>requestAnimationFrame(()=>setTimeout(go,0));` +
     `const p=()=>{if(performance.getEntriesByName("first-contentful-paint").length)w();` +
     `else try{new PerformanceObserver((l,o)=>{if(l.getEntriesByName("first-contentful-paint").length){o.disconnect();w()}}).observe({type:"paint"})}catch{w()}};` +

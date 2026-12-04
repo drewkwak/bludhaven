@@ -55,7 +55,14 @@ function track(page: Page) {
 
 /** Like networkidle (nothing in flight for 500 ms), except that a worker script left pending for over
  * a second by a terminated worker doesn't count. Falls back to networkidle on an untracked page. */
+/** The app has taken over the server-drawn page. Its scripts start after the first paint (lib/paintFirst),
+ * so a test that moves the mouse or types before this reaches a page that isn't listening yet. */
+export async function hydrated(page: Page) {
+  await page.waitForFunction(() => !("$_TSR" in self), null, { timeout: 30_000 });
+}
+
 export async function quiet(page: Page) {
+  await hydrated(page);
   const live = inflight.get(page);
   if (!live) return page.waitForLoadState("networkidle");
   await page.waitForLoadState("load");
@@ -93,6 +100,7 @@ export async function open(page: Page, path: string) {
  * first and starts the map on intent (or when the page is quiet), so this points at the map. */
 export async function mapReady(page: Page) {
   const stage = page.getByRole("application", { name: /^Map of New York City/ });
+  await hydrated(page);
   await stage.hover();
   // MapLibre builds its canvas and first frame in one long task. On a CI runner drawing WebGL in
   // software beside a second browser, that task has outlasted the 15-second default (the canvas was
