@@ -20,10 +20,10 @@ describe("tier 2 full names and agencies", () => {
     }
   });
 
-  test("the index and the details show the full text", async () => {
+  test("the details show the full text; the index keeps the short one (client bundle)", async () => {
     const details = await loadDatasetDetails();
     for (const [id, name] of Object.entries(TIER2_NAMES)) {
-      expect(DATASET_INDEX.find((d) => d.id === id)?.name).toBe(name);
+      expect(DATASET_INDEX.find((d) => d.id === id)?.name).toBe(gen[id]!.name);
       expect(details[id]?.name).toBe(name);
     }
     for (const [id, source] of Object.entries(TIER2_SOURCES)) expect(details[id]?.source).toBe(source);

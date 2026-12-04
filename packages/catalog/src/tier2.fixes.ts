@@ -1,6 +1,7 @@
 // Publishers' full names and agencies for generated (tier 2) datasets whose inventory rows were cut
 // off (agency at 30 characters, title at 70). Checked against each dataset's Socrata metadata
-// (/api/views/<id>.json: name and attribution). Applied over tier2.*.gen.json, so a regenerate keeps them.
+// (/api/views/<id>.json: name and attribution). Applied over tier2.details.gen.json, so a regenerate keeps
+// them. Only the lazy details chunk carries them: menus keep the short names, /catalog shows these.
 
 /** id -> full dataset name. */
 export const TIER2_NAMES: Record<string, string> = {

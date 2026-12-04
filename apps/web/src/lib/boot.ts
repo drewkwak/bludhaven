@@ -121,7 +121,7 @@ async function catalogRows(): Promise<CatalogRow[]> {
           const m = decodeDataset(await serverPubJson(e.manifest));
           const d = details[k];
           return {
-            dataset: k, name: indexEntry(k)?.name ?? d?.name ?? k, years: [...new Set(Object.values(m.years).flat())].sort((a, b) => a - b), refreshed_at: m.refreshed_at,
+            dataset: k, name: d?.name ?? indexEntry(k)?.name ?? k, years: [...new Set(Object.values(m.years).flat())].sort((a, b) => a - b), refreshed_at: m.refreshed_at,
             ...sourceAt(m.source_updated_at),
             geography: d?.geography, cadence: d?.cadence, source: d?.source, sourceUrl: d?.sourceUrl, licence: d?.licence,
           };
