@@ -50,11 +50,11 @@ export const drop = stylex.create({
       default: `max(${space.s2}, min(var(--drop-left), calc(100vw - ${space.s2} - ${WIDTH})))`,
       [media.phone]: space.s2,
     },
-    top: { default: `calc(var(--drop-top) + ${NUDGE})`, [media.phone]: `calc(var(--drop-top-phone) + ${NUDGE})` },
+    top: { default: `calc(var(--drop-top) + ${NUDGE})`, [media.phone]: "var(--drop-top-phone)" },
     width: { default: WIDTH, [media.phone]: `calc(100vw - 2 * ${space.s2})` },
     maxHeight: {
       default: `calc(100dvh - var(--drop-top) - ${NUDGE} - ${space.s2})`,
-      [media.phone]: `calc(100dvh - var(--drop-top-phone) - ${NUDGE} - ${space.s2})`,
+      [media.phone]: `calc(100dvh - var(--drop-top-phone) - ${space.s2})`,
     },
     boxSizing: "border-box",
     display: "flex",

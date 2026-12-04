@@ -469,6 +469,8 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
             role="combobox" aria-expanded={hits.length > 0 || (showEx && exShown)} aria-controls={hits.length ? "bh-address-list" : showEx && exShown ? EXAMPLES_ID : undefined}
             aria-activedescendant={hits.length ? `bh-addr-${active}` : showEx && exShown && exAt >= 0 ? `${EXAMPLES_ID}-${exAt}` : undefined}
             onKeyDown={(e) => {
+              // Closed with Escape, the empty box's list opens again on the down arrow, as a select does.
+              if (exClosed && !q.trim() && e.key === "ArrowDown") { e.preventDefault(); setExClosed(false); return setEx(-1); }
               if (showEx && !e.metaKey && !e.ctrlKey) {
                 // The arrows wrap from the last row to the first and back.
                 if (e.key === "ArrowDown") { e.preventDefault(); exByKey.current = true; return setEx((i) => (i + 1) % (rows.length + pages.length)); }
@@ -516,8 +518,10 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
               <li key={h.id} id={`bh-addr-${i}`} role="option" aria-selected={i === active} {...stylex.props(drop.row, s.opt, i === active && drop.on)}
                 onMouseDown={(e) => { e.preventDefault(); pick(h); }} onMouseEnter={() => setActive(i)}>
                 <KindIcon kind="address" />
-                <span {...stylex.props(s.optMain)}>{h.label}</span>
-                <span {...stylex.props(s.optSub, !!h.bin && s.optSubCmp)}>{h.nta && places?.nta[h.nta] ? places.nta[h.nta]![0] : ""}</span>
+                <span {...stylex.props(s.optText)}>
+                  <span {...stylex.props(s.optMain)}>{h.label}</span>
+                  <span {...stylex.props(s.optSub, !!h.bin && s.optSubCmp)}>{h.nta && places?.nta[h.nta] ? places.nta[h.nta]![0] : ""}</span>
+                </span>
                 {/* A pointer's shortcut, not a control inside the option (the comparison page is one Enter away there). */}
                 {h.bin ? <span aria-hidden="true" title={m.search_compare_label({ address: h.label })}
                   onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); void compareHit(h); }} {...stylex.props(s.optCmp)}>{m.search_compare()}</span> : null}
@@ -650,11 +654,13 @@ const s = stylex.create({
   goPicked: { display: "inline-flex" },
   // The address takes the room first and wraps between words, never inside one.
   optMain: { flex: "1 1 auto", overflowWrap: "break-word" },
+  // Address and neighborhood on one line when both fit whole; otherwise the neighborhood goes under it.
+  optText: { flex: 1, minWidth: 0, display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", columnGap: space.s4, rowGap: space.s0 },
   optCmp: { appearance: "none", display: "inline-flex", alignItems: "center", position: "relative", zIndex: 1, flexShrink: 0, font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, cursor: "pointer", minHeight: { default: layout.rowCompact, [media.noHover]: layout.touch }, paddingInline: space.s3, marginInlineEnd: `calc(-1 * ${NUDGE})`,
     borderRadius: shape.round, cornerShape: "round", borderWidth: layout.hairline, borderStyle: "solid", borderColor: color.edge2, backgroundColor: { default: color.raise, ":hover": color.select }, boxShadow: depth.lift },
   // On a phone the address needs the room more than its neighborhood does, next to Compare.
   optSubCmp: { display: { default: null, [media.phone]: "none" } },
-  optSub: { fontSize: t.sm, color: color.fg3, minWidth: 0, overflowWrap: "break-word", textAlign: "end", flexShrink: 3 },
+  optSub: { fontSize: t.sm, color: color.fg3, minWidth: 0, overflowWrap: "break-word" },
   which: { display: "block", paddingInline: space.s3, paddingBlock: NUDGE },
   steps: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexWrap: "wrap", alignItems: "center", fontSize: t.sm, color: color.fg3,
     minHeight: layout.hit, marginTop: "2px", paddingLeft: { default: "32px", [media.noHover]: 0 } },

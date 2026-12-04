@@ -18,9 +18,13 @@ test("the empty command line shows working examples, each saying what it opens",
   await page.screenshot({ path: test.info().outputPath("examples.png") });
   await page.keyboard.press("Escape");
   await expect(list).toBeHidden();
+  // The down arrow opens it again, and so does emptying the box after typing.
+  await page.keyboard.press("ArrowDown");
+  await expect(list).toBeVisible();
   await commandLine(page).fill("r");
-  await commandLine(page).fill("");
   await expect(list).toBeHidden();
+  await commandLine(page).fill("");
+  await expect(list).toBeVisible();
 });
 
 test("an example fills the box on Enter, and the next Enter sends it", async ({ page }) => {
