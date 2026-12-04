@@ -873,7 +873,7 @@ const s = stylex.create({
   chipB: { fontWeight: t.w400, color: color.fg2 },
   slash: { fontStyle: "normal", color: color.rule2, display: { default: null, [media.phone]: "none" } },
   topNav: { display: "flex", alignItems: "center", gap: "16px", marginInline: { default: "20px", [media.phone]: "16px" } },
-  topLink: { alignSelf: "center", display: "inline-flex", alignItems: "center", minHeight: "30px", paddingInline: "12px", borderRadius: shape.round, cornerShape: "round", color: color.fg, textDecoration: "none", fontSize: t.md,
+  topLink: { alignSelf: "center", display: "inline-flex", alignItems: "center", minHeight: "32px", paddingInline: "12px", borderRadius: shape.round, cornerShape: "round", color: color.fg, textDecoration: "none", fontSize: t.md,
     borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2, backgroundColor: { default: color.well, ":hover": color.raise }, boxShadow: depth.lift },
 
   addPanel: { padding: "22px", display: "grid", gap: "14px" },
