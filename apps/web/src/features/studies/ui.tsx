@@ -106,6 +106,7 @@ export const s = stylex.create({
     margin: 0,
     fontSize: t.xs,
     fontWeight: t.w500,
+    "::first-letter": { textTransform: "uppercase" },
     color: color.fg3,
   },
   display: {

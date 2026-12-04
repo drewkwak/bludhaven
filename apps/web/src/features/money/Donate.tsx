@@ -250,7 +250,7 @@ function Amounts() {
 const focus = { outline: { default: "none", ":focus-visible": `${shape.focus} solid ${color.ice}` }, outlineOffset: shape.focusOffset } as const;
 const bare = { borderWidth: 0, backgroundColor: "transparent", fontFamily: t.family, cursor: "pointer", ...focus } as const;
 const hair = { borderRadius: shape.radius, borderWidth: shape.border, borderStyle: "solid", borderColor: color.rule2 } as const;
-const label = { margin: 0, fontSize: t.xs, fontWeight: t.w500, color: color.fg3 } as const;
+const label = { margin: 0, fontSize: t.xs, fontWeight: t.w500, color: color.fg3, "::first-letter": { textTransform: "uppercase" } } as const;
 const grow = { transitionProperty: "flex-grow, width", transitionDuration: motion.sheet, transitionTimingFunction: motion.easeOut } as const;
 
 const s = stylex.create({
@@ -375,7 +375,7 @@ const s = stylex.create({
   p: { margin: 0, color: color.fg2, fontSize: t.sm, lineHeight: t.lh },
   recent: { listStyle: "none", margin: 0, padding: 0, marginBottom: space.s2 },
   recentRow: { display: "flex", alignItems: "center", gap: space.s2, paddingBlock: space.s1, fontSize: t.sm, borderBottomWidth: layout.hairline, borderBottomStyle: "solid", borderBottomColor: color.rule },
-  dot: { width: "6px", height: "6px", borderRadius: shape.round, backgroundColor: color.better, flex: "none" },
+  dot: { width: "6px", height: "6px", borderRadius: shape.round, cornerShape: "round", backgroundColor: color.better, flex: "none" },
   recentName: { color: color.fg2, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
   recentAt: { color: color.fg3, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 

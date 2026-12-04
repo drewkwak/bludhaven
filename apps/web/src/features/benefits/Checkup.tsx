@@ -626,7 +626,7 @@ const s = stylex.create({
     gridTemplateRows: { default: "minmax(0, 1fr)", [media.phone]: "auto minmax(0, 1fr)" },
     // Two panes on the window, a gutter apart (edge to edge on a phone).
     gap: { default: shape.gutter, [media.phone]: 0 },
-    padding: { default: `0 ${shape.gutter} ${shape.gutter}`, [media.phone]: 0 },
+    padding: { default: shape.gutter, [media.phone]: 0 },
     backgroundColor: color.window,
   },
   phoneTabs: {
@@ -647,7 +647,7 @@ const s = stylex.create({
   paneIn: { flex: 1, overflowY: "auto", paddingInline: { default: space.s6, [media.phone]: space.s4 }, paddingBlock: `${space.s6} ${space.s4}` },
   label: {
     display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: space.s3, marginBottom: space.s3,
-    fontSize: t.xs, fontWeight: t.w500, color: color.fg3,
+    fontSize: t.xs, fontWeight: t.w500, color: color.fg3, "::first-letter": { textTransform: "uppercase" },
   },
   labelRight: { letterSpacing: 0, textTransform: "none", fontWeight: t.w400, fontSize: t.sm },
   q: { fontSize: t.xl, fontWeight: t.w500, letterSpacing: t.trackTitle, lineHeight: t.lhTight, margin: 0, color: color.fg, textWrap: "balance" },
@@ -684,11 +684,11 @@ const s = stylex.create({
   },
   pair: { display: "flex", gap: space.s2, marginTop: space.s3 },
   primary: {
-    ...bare, flex: 1, minHeight: "44px", paddingInline: space.s4, borderRadius: shape.round, backgroundColor: color.solid, color: color.onSolid,
+    ...bare, flex: 1, minHeight: "44px", paddingInline: space.s4, borderRadius: shape.round, cornerShape: "round", backgroundColor: color.solid, color: color.onSolid,
     fontSize: t.md, fontWeight: t.w600, opacity: { default: 1, ":disabled": 0.35 },
   },
   secondary: {
-    ...bare, flex: 1, minHeight: "44px", paddingInline: space.s4, borderRadius: shape.round, borderWidth: shape.border, borderStyle: "solid", borderColor: color.edge2,
+    ...bare, flex: 1, minHeight: "44px", paddingInline: space.s4, borderRadius: shape.round, cornerShape: "round", borderWidth: shape.border, borderStyle: "solid", borderColor: color.edge2,
     color: color.fg, fontSize: t.md, backgroundColor: hover,
   },
   personName: { display: "flex", alignItems: "center", gap: space.s3, minWidth: 0 },
@@ -711,7 +711,7 @@ const s = stylex.create({
     paddingBlock: space.s2, paddingInline: { default: space.s6, [media.phone]: space.s4 },
     borderLeftWidth: { default: layout.hairline, ":first-child": 0 }, borderLeftStyle: "solid", borderLeftColor: color.rule,
   },
-  capsLabel: { fontSize: t.xs, fontWeight: t.w500, color: color.fg3, whiteSpace: "nowrap" },
+  capsLabel: { fontSize: t.xs, fontWeight: t.w500, color: color.fg3, whiteSpace: "nowrap", "::first-letter": { textTransform: "uppercase" } },
   footValue: { margin: 0, fontSize: t.sm, color: color.fg, whiteSpace: "nowrap" },
   bar: {
     ...bare, display: { default: "none", [media.phone]: "flex" }, justifyContent: "space-between", alignItems: "center", flex: "none",
@@ -736,7 +736,7 @@ const s = stylex.create({
     paddingInline: { default: space.s5, [media.phone]: space.s3 }, paddingBlock: space.s2, ...hair,
   },
   tab: {
-    ...bare, position: "relative", paddingBlock: "5px", paddingInline: "11px", borderRadius: shape.round, whiteSpace: "nowrap", fontSize: t.md,
+    ...bare, position: "relative", paddingBlock: "5px", paddingInline: "11px", borderRadius: shape.round, cornerShape: "round", whiteSpace: "nowrap", fontSize: t.md,
     color: { default: color.fg3, ":hover": color.fg2 }, backgroundColor: hover,
   },
   tabOn: {
@@ -755,7 +755,7 @@ const s = stylex.create({
   cStatus: { width: { default: "12%", [media.phone]: "0" } },
   cApply: { width: { default: "14%", [media.phone]: "132px" } },
   th: {
-    position: "sticky", top: 0, zIndex: 1, backgroundColor: color.panel, textAlign: "left", paddingBlock: space.s2, paddingInline: space.s3,
+    position: "sticky", top: 0, zIndex: 1, backgroundColor: color.panel, textAlign: "left", paddingBlock: space.s2, paddingInline: space.s3, "::first-letter": { textTransform: "uppercase" } ,
     fontSize: t.xs, fontWeight: t.w500, color: color.fg3, whiteSpace: "nowrap", ...hair,
   },
   first: { paddingLeft: { default: space.s6, [media.phone]: space.s4 } },
@@ -765,7 +765,7 @@ const s = stylex.create({
   groupBtn: {
     ...bare, display: "flex", alignItems: "center", gap: space.s2, width: "100%", height: "32px",
     paddingInline: { default: space.s6, [media.phone]: space.s4 }, color: color.fg3,
-    fontSize: t.xs, fontWeight: t.w500,
+    fontSize: t.xs, fontWeight: t.w500, "::first-letter": { textTransform: "uppercase" },
   },
   dot: { width: "8px", height: "8px", flex: "none" },
   tr: {

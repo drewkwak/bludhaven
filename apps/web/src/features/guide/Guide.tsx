@@ -7,6 +7,7 @@
 // full workspace (explore=1).
 import * as stylex from "@stylexjs/stylex";
 import { Logo } from "../brand/Logo";
+import { useGlide } from "@bludhaven/ui";
 import { useEffect, useId, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
@@ -54,6 +55,8 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
   }, []);
   const input = useRef<HTMLInputElement>(null);
   const id = useId();
+  const exGlide = useGlide();
+  const reGlide = useGlide("li");
   // An example fills the box, cursor at the end, to be edited or sent with the button: a misplaced
   // tap never runs a search nobody meant to ask. The chip shows as picked, so the tap reads as done.
   const fill = (q: string) => {
@@ -195,9 +198,10 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
                 {m.side_guide_clear()}
               </button>
             </div>
-            <ul {...stylex.props(s.reList)}>
+            <ul {...reGlide.on} {...stylex.props(s.reList, reGlide.box)}>
+              {reGlide.layer}
               {recent.map((q) => (
-                <li key={q} {...stylex.props(s.reRow)}>
+                <li key={q} data-glide="" {...stylex.props(s.reRow)}>
                   <button type="button" onClick={() => dispatchEvent(new CustomEvent(RUN_EVENT, { detail: q }))} title={q} {...stylex.props(s.again)}>
                     <Clock />
                     <span {...stylex.props(s.reText)}>{q}</span>
@@ -215,12 +219,13 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
           <p id={`${id}-ex`} {...stylex.props(s.label)}>
             {m.side_guide_examples()}
           </p>
-          <div {...stylex.props(s.goals, s.goalsScroll)}>
+          <div {...exGlide.on} {...stylex.props(s.goals, s.goalsScroll, exGlide.box)}>
+            {exGlide.layer}
             {goals.map((x) => {
               const q = exampleOf(x);
               const said = exampleLabel(x);
               return (
-                <button key={x.id} type="button" onClick={() => fill(q)} aria-label={said} {...stylex.props(s.goal, text === q && s.goalOn)}>
+                <button key={x.id} type="button" data-glide="" onClick={() => fill(q)} aria-label={said} {...stylex.props(s.goal, text === q && s.goalOn)}>
                   <span {...stylex.props(s.goalName)}>{x.tab}</span>
                   <span {...stylex.props(s.goalHint)}>{said}</span>
                 </button>
@@ -339,6 +344,7 @@ const s = stylex.create({
     fontSize: t.xs,
     fontWeight: t.w500,
     color: color.fg3,
+    "::first-letter": { textTransform: "uppercase" },
   },
   set: { margin: 0, padding: 0, borderWidth: 0, minWidth: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.s2 },
   exSet: {
@@ -364,9 +370,8 @@ const s = stylex.create({
     minHeight: layout.touch,
     paddingInline: "10px",
     borderRadius: shape.radius,
-    backgroundColor: { default: "transparent", ":hover": color.raise },
-    transitionProperty: "background-color",
-    transitionDuration: motion.press,
+    // The list's sliding highlight (useGlide) marks the row under the pointer.
+    backgroundColor: "transparent",
   },
   reHead: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.s3 },
   clear: {
@@ -392,9 +397,7 @@ const s = stylex.create({
     gridTemplateColumns: "minmax(0, 1fr) auto",
     alignItems: "stretch",
     borderRadius: shape.radius,
-    backgroundColor: { default: "transparent", ":hover": color.raise },
-    transitionProperty: "background-color",
-    transitionDuration: motion.press,
+    position: "relative",
   },
   again: {
     font: "inherit",
@@ -476,7 +479,7 @@ const s = stylex.create({
     backgroundColor: { default: color.solid, ":hover": color.fg2 },
     cursor: "pointer",
     borderWidth: 0,
-    borderRadius: shape.round,
+    borderRadius: shape.round, cornerShape: "round",
     minHeight: layout.touch,
     display: "flex",
     alignItems: "center",

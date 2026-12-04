@@ -43,7 +43,7 @@ const s = stylex.create({
     display: "grid",
     gap: space.s0,
   },
-  label: { fontSize: t.xs, fontWeight: t.w500, color: color.fg3 },
+  label: { fontSize: t.xs, fontWeight: t.w500, color: color.fg3, "::first-letter": { textTransform: "uppercase" } },
   p: { margin: 0, fontSize: t.sm, lineHeight: t.lh, color: color.fg2 },
   a: { color: color.ice, textDecoration: { default: "none", ":hover": "underline" }, whiteSpace: "nowrap" },
   note: { fontSize: t.xs, color: color.fg3 },

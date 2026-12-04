@@ -5,7 +5,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
-import { shape } from "@bludhaven/ui/tokens/shape.stylex";
+import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion, MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
@@ -872,7 +872,7 @@ const x = stylex.create({
     transform: { default: null, ":active": `scale(${motion.pressScale})` },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
-  markOn: { borderColor: color.ice, backgroundColor: color.raise },
+  markOn: { borderColor: color.edge2, backgroundColor: color.select, boxShadow: depth.lift },
   markFt: { color: color.fg3, fontSize: t.xs },
   play: { justifyContent: "center", gridColumn: "1 / -1", alignItems: "center", fontWeight: t.w500 },
   readout: {

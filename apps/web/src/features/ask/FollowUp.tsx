@@ -148,7 +148,7 @@ export function FollowUpBox({
 const s = stylex.create({
   trail: { paddingInline: "20px", paddingTop: "8px", paddingBottom: "4px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   // Said on screen too, so the gray line reads as the question before, not a stray caption (QA re-test 58).
-  cap: { margin: 0, fontSize: t.sm, color: color.fg3, },
+  cap: { margin: 0, fontSize: t.sm, color: color.fg3, "::first-letter": { textTransform: "uppercase" } },
   list: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: "2px" },
   more: { fontSize: t.sm, color: color.fg3, cursor: "pointer", minHeight: size.hit },
   was: { margin: 0 },
