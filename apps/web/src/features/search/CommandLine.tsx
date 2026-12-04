@@ -20,7 +20,7 @@ import { lazy, startTransition, Suspense, useDeferredValue, useEffect, useMemo, 
 import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
-import { layout } from "@bludhaven/ui/tokens/space.stylex";
+import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { part, TextButton } from "@bludhaven/ui";
@@ -114,7 +114,10 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   // The page's place (a building or neighborhood page, or the place in focus on the map) leads the examples.
   const focusNta = search.focus?.startsWith("nta:") ? places?.nta[search.focus.slice(4)]?.[0] : undefined;
   const at = here ? { name: here.label, building: here.ref.startsWith("bbl:") } : focusNta ? { name: focusNta, building: false } : undefined;
-  const rows = useMemo(() => exampleRows(recent, boot.root.datasets, at), [recent, boot.root.datasets, at?.name, at?.building]);
+  // Searches forgotten in this visit: an example that matches one stays away too, instead of reappearing in its place.
+  const [forgot, setForgot] = useState<string[]>([]);
+  const forget = (q: string) => { removeRecent(q); setForgot((f) => [...f, q]); };
+  const rows = useMemo(() => exampleRows(recent, boot.root.datasets, at, forgot), [recent, boot.root.datasets, at?.name, at?.building, forgot]);
   const [q, setQ] = useState(search.q ?? "");
   // One box: a question goes to Ask, anything else to the search (ADR 0040). ⌘↵ sends any text to Ask.
   const setText = setQ;
@@ -458,7 +461,11 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
       <div {...stylex.props(s.q)}>
         <form role="search" onSubmit={(e) => { e.preventDefault(); void submit(q); }} {...stylex.props(s.form)}>
           <span aria-hidden="true" {...stylex.props(s.prompt)}>⌘K</span>
-          <input ref={input} aria-busy={pending?.busy || undefined} onFocus={() => { away.current = null; setGuideBox(null); setFocused(true); setExClosed(false); setEx(-1); warmSearch(); }} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" spellCheck={false}
+          <input ref={input} aria-busy={pending?.busy || undefined} onFocus={() => { away.current = null; setGuideBox(null); setFocused(true); setExClosed(false); setEx(-1); warmSearch(); }} value={q} onChange={(e) => {
+              setQ(e.target.value);
+              // Emptied (a wrong example taken back): the examples come back.
+              if (!e.target.value.trim()) { picked.current = null; setExClosed(false); setEx(-1); }
+            }} autoComplete="off" spellCheck={false}
             role="combobox" aria-expanded={hits.length > 0 || (showEx && exShown)} aria-controls={hits.length ? "bh-address-list" : showEx && exShown ? EXAMPLES_ID : undefined}
             aria-activedescendant={hits.length ? `bh-addr-${active}` : showEx && exShown && exAt >= 0 ? `${EXAMPLES_ID}-${exAt}` : undefined}
             onKeyDown={(e) => {
@@ -470,7 +477,12 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
                 if (e.key === "Enter" && pages[exAt - rows.length]) { e.preventDefault(); return go(localHref(pages[exAt - rows.length]!.href)); }
                 // The box is empty, so Delete has no text to remove: it forgets the chosen recent search.
                 // Only a row the arrows chose: a pointer resting on a row never loses it to a stray key.
-                if ((e.key === "Delete" || e.key === "Backspace") && exByKey.current && rows[exAt]?.kind === "recent") { e.preventDefault(); return removeRecent(rows[exAt].q); }
+                if ((e.key === "Delete" || e.key === "Backspace") && exByKey.current && rows[exAt]?.kind === "recent") {
+                  e.preventDefault();
+                  // Shift forgets them all, as Clear does.
+                  if (e.shiftKey) { setForgot((f) => [...f, ...rows.filter((x) => x.kind === "recent").map((x) => x.q)]); clearRecent(); return setEx(-1); }
+                  return forget(rows[exAt].q);
+                }
                 if (e.key === "Escape") { e.preventDefault(); return setExClosed(true); }
               }
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && e.shiftKey) { e.preventDefault(); if (q.trim()) onAsk(q.trim(), true); return; }
@@ -492,7 +504,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
           ) : null}
           {/* On a touch screen, once an example or a typed search is in the box: the one way to send it
               that a phone shows (the Return key's label varies by keyboard). */}
-          {q.trim() && !hits.length && !pending?.busy ? <button type="submit" {...stylex.props(part.btn, part.solid, s.go)}>{m.search_go()}</button> : null}
+          {q.trim() && !hits.length && !pending?.busy ? <button type="submit" {...stylex.props(part.btn, part.solid, s.go, q === picked.current && s.goPicked)}>{m.search_go()}</button> : null}
           {pending?.busy ? <Working /> : null}
         </form>
         {hits.length && input.current ? createPortal(<div role="region" aria-label={m.app_addr_list()}>
@@ -519,7 +531,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
             named={(t) => (places && boot.root.datasets.placenames && !looksLikeAddress(t)
               ? import("../../lib/buildingByName").then((m) => m.namesBuilding(t, boot, places), () => false) : Promise.resolve(false))} /></Suspense> : null}
         {showEx ? <Suspense fallback={null}><Examples rows={rows} anchor={input.current!} active={exAt} onPick={pickRow} onHover={(i) => { exByKey.current = false; setEx(i); }}
-          onRemove={removeRecent} onClear={() => { clearRecent(); setEx(-1); }} pages={pages} onShown={setExShown} /></Suspense> : null}
+          onRemove={forget} onClear={() => { setForgot((f) => [...f, ...recent]); clearRecent(); setEx(-1); }} pages={pages} onShown={setExShown} /></Suspense> : null}
         {note && !hits.length && away.current?.isConnected && !away.current.closest(`[${NOTE_INLINE}]`) ? createPortal(
           <p role="status" {...stylex.props(drop.box, s.listNote)} style={listAt(away.current, true)}><NoteText note={note} /></p>, document.body) : null}
         {note ? <div {...stylex.props(s.parse)} aria-live="polite"><span {...stylex.props(s.note)}><NoteText note={note} /></span></div>
@@ -577,6 +589,10 @@ function locate(places: Places | undefined, onPlace: (p: NonNullable<Parsed["pla
   });
 }
 
+// Sizes on the space scale for the address list: a row's text inset and the small gap.
+const INSET = `calc(${space.s2} + ${space.s0})`;
+const NUDGE = `calc(${space.s1} + ${space.s0})`;
+
 const s = stylex.create({
   cmd: {
     gridArea: "cmd", display: "grid", position: "relative", zIndex: 6, overflow: { default: "hidden", [media.phone]: "visible" },
@@ -627,17 +643,19 @@ const s = stylex.create({
   // Inherited through display: contents, so the row keeps its layout.
   lensWait: { visibility: "hidden" },
   stack: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", marginTop: "4px", fontSize: t.sm },
-  listNote: { paddingInline: "12px", paddingBlock: "6px", fontSize: t.sm, color: color.fg2 },
-  opt: { justifyContent: "space-between", gap: "10px" },
+  listNote: { paddingInline: space.s3, paddingBlock: NUDGE, fontSize: t.sm, color: color.fg2 },
+  opt: { justifyContent: "space-between", gap: INSET },
   go: { display: { default: "none", [media.noHover]: "inline-flex" }, flexShrink: 0, alignSelf: "center" },
-  // One line each: a long address shortens instead of wrapping its ZIP onto a line of its own (QA-165a).
-  optMain: { flex: 1, minWidth: 0, overflowWrap: "anywhere" },
-  optCmp: { appearance: "none", display: "inline-flex", alignItems: "center", position: "relative", zIndex: 1, flexShrink: 0, font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, cursor: "pointer", minHeight: { default: "28px", [media.noHover]: layout.touch }, paddingInline: "12px", marginInlineEnd: "-6px",
-    borderRadius: shape.round, cornerShape: "round", borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2, backgroundColor: { default: color.raise, ":hover": color.select }, boxShadow: depth.lift },
+  // On a wide screen too once an example filled the box: Return sends it, and so does this.
+  goPicked: { display: "inline-flex" },
+  // The address takes the room first and wraps between words, never inside one.
+  optMain: { flex: "1 1 auto", overflowWrap: "break-word" },
+  optCmp: { appearance: "none", display: "inline-flex", alignItems: "center", position: "relative", zIndex: 1, flexShrink: 0, font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, cursor: "pointer", minHeight: { default: layout.rowCompact, [media.noHover]: layout.touch }, paddingInline: space.s3, marginInlineEnd: `calc(-1 * ${NUDGE})`,
+    borderRadius: shape.round, cornerShape: "round", borderWidth: layout.hairline, borderStyle: "solid", borderColor: color.edge2, backgroundColor: { default: color.raise, ":hover": color.select }, boxShadow: depth.lift },
   // On a phone the address needs the room more than its neighborhood does, next to Compare.
   optSubCmp: { display: { default: null, [media.phone]: "none" } },
-  optSub: { fontSize: t.sm, color: color.fg3, minWidth: 0, textAlign: "end", flexShrink: 3 },
-  which: { display: "block", paddingInline: "12px", paddingBlock: "6px" },
+  optSub: { fontSize: t.sm, color: color.fg3, minWidth: 0, overflowWrap: "break-word", textAlign: "end", flexShrink: 3 },
+  which: { display: "block", paddingInline: space.s3, paddingBlock: NUDGE },
   steps: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexWrap: "wrap", alignItems: "center", fontSize: t.sm, color: color.fg3,
     minHeight: layout.hit, marginTop: "2px", paddingLeft: { default: "32px", [media.noHover]: 0 } },
   step: { display: "inline-flex", alignItems: "center", gap: "6px" },
@@ -663,7 +681,7 @@ const s = stylex.create({
 });
 
 /** Where the address list goes: under the box that asked, as wide as the header's box or the guide's field. */
-const listAt = (el: HTMLElement, own: boolean) => dropAt(el, own ? 280 : 360);
+const listAt = (el: HTMLElement, own: boolean) => dropAt(el, own ? layout.rail : undefined);
 
 
 /** Scrolls to the People here block once it is drawn (it reads the census file first). */

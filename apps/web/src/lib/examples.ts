@@ -46,12 +46,12 @@ const MIN_EXAMPLES = 3;
 
 /**
  * The rows the box shows: up to three recent searches, then examples in the page's language, eight
- * rows at most. An example the reader just searched is not offered again under it.
+ * rows at most. An example the reader just searched, or just forgot (`forgot`), is not offered again under it.
  */
-export function exampleRows(recent: string[], published: Record<string, unknown>, at?: PageAt): ExampleRow[] {
+export function exampleRows(recent: string[], published: Record<string, unknown>, at?: PageAt, forgot: string[] = []): ExampleRow[] {
   const es = getLocale() === "es";
   const mine = recent.slice(0, MAX_RECENT);
-  const seen = new Set(mine.map((q) => q.trim().toLowerCase()));
+  const seen = new Set([...mine, ...forgot].map((q) => q.trim().toLowerCase()));
   const examples = [...(at ? [aboutPage(at)] : []), ...EXAMPLES]
     // The page's own question takes the place of the general example of its kind.
     .filter((x, i, all) => all.findIndex((y) => y.kind === x.kind) === i)

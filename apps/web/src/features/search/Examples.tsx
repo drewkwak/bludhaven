@@ -86,7 +86,7 @@ export function Examples({
       id={`${EXAMPLES_ID}-${i}`}
       role="option"
       aria-selected={i === active}
-      aria-keyshortcuts={x.kind === "recent" ? "Delete" : undefined}
+      aria-keyshortcuts={x.kind === "recent" ? "Delete Shift+Delete" : undefined}
       {...stylex.props(drop.row)}
       onMouseDown={() => onPick(x)}
       onMouseMove={() => i !== active && onHover(i)}
@@ -119,7 +119,7 @@ export function Examples({
   );
 
   return createPortal(
-    <div role="region" aria-label={m.app_examples_region()} {...stylex.props(drop.box)} style={dropAt(anchor, 360)} onMouseDown={(e) => e.preventDefault()}>
+    <div role="region" aria-label={m.app_examples_region()} {...stylex.props(drop.box)} style={dropAt(anchor)} onMouseDown={(e) => e.preventDefault()}>
       {/* Above the list, not in it: a list's rows hold no buttons of their own. */}
       {recent ? (
         <div {...stylex.props(drop.cap, drop.capIcon, s.capClear)}>

@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
-import { space } from "@bludhaven/ui/tokens/space.stylex";
+import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 
 // Sizes on the space scale: a row's text inset (part.row's), the small gap, and the icon column.
@@ -176,7 +176,7 @@ export function BusinessSuggest({
       role="region"
       aria-label={m.app_biz_region()}
       {...stylex.props(drop.box)}
-      style={dropAt(input, input.closest("header") ? 360 : 280)}
+      style={dropAt(input, input.closest("header") ? undefined : layout.rail)}
       onMouseDown={(e) => e.preventDefault()}
     >
       <ul id={BUSINESS_LIST_ID} role="listbox" aria-label={nPlaces ? m.app_biz_places_and() : m.app_biz_businesses()} {...stylex.props(s.list)}>

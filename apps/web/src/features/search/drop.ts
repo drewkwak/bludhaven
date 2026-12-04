@@ -2,6 +2,7 @@
 // businesses): a floating pane as wide as the search box, rows with one rounded highlight, quiet
 // captions on the rows' text edge. On a phone the list spans the screen under the text field.
 import * as stylex from "@stylexjs/stylex";
+import type { CSSProperties } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
@@ -13,25 +14,27 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 const INSET = `calc(${space.s2} + ${space.s0})`;
 const NUDGE = `calc(${space.s1} + ${space.s0})`;
 
-/** The gap kept between a list and the screen's edges. */
-const EDGE = 8;
-/** Below this width a list spans the screen, as the search row does on a phone (media.phone). */
-const PHONE = 900;
-
 /**
- * Where a list goes under the box that asked. The header's box lines the list up with its rounded
- * well; another box (the home guide's) with its own edges. Never wider than the screen, and never
- * taller than the room under the box.
+ * Where a list goes under the box that asked: its edges, measured, handed to the pane's styles as
+ * custom properties. The header's box lines the list up with its rounded well; another box (the
+ * home guide's) with its own edges. The styles keep it on screen, at least `min` wide, never taller
+ * than the room under the box, and across the screen on a phone.
  */
-export function dropAt(input: HTMLElement, min = 360): { left: number; top: number; width: number; maxHeight: number } {
-  const phone = innerWidth < PHONE;
+export function dropAt(input: HTMLElement, min: string = layout.dossier): CSSProperties {
   const well = input.closest("form")?.parentElement?.closest("header") ? input.closest("form")!.parentElement! : input;
-  const r = (phone ? input : well).getBoundingClientRect();
-  const width = phone ? innerWidth - 2 * EDGE : Math.min(innerWidth - 2 * EDGE, Math.max(min, r.width));
-  const left = phone ? EDGE : Math.max(EDGE, Math.min(r.left, innerWidth - width - EDGE));
-  const top = r.bottom + 6;
-  return { left, top, width, maxHeight: Math.max(160, innerHeight - top - EDGE) };
+  const r = well.getBoundingClientRect();
+  const own = input.getBoundingClientRect();
+  return {
+    "--drop-left": `${r.left}px`,
+    "--drop-top": `${r.bottom}px`,
+    "--drop-top-phone": `${own.bottom}px`,
+    "--drop-width": `${r.width}px`,
+    "--drop-min": min,
+  } as CSSProperties;
 }
+
+// The pane's box on a wide screen: as wide as the box (at least --drop-min), never past the screen's gutters.
+const WIDTH = `min(calc(100vw - 2 * ${space.s2}), max(var(--drop-min), var(--drop-width)))`;
 
 const enter = stylex.keyframes({
   from: { transform: `translateY(calc(-1 * ${space.s1}))` },
@@ -43,6 +46,17 @@ export const drop = stylex.create({
   box: {
     position: "fixed",
     zIndex: 50,
+    left: {
+      default: `max(${space.s2}, min(var(--drop-left), calc(100vw - ${space.s2} - ${WIDTH})))`,
+      [media.phone]: space.s2,
+    },
+    top: { default: `calc(var(--drop-top) + ${NUDGE})`, [media.phone]: `calc(var(--drop-top-phone) + ${NUDGE})` },
+    width: { default: WIDTH, [media.phone]: `calc(100vw - 2 * ${space.s2})` },
+    maxHeight: {
+      default: `calc(100dvh - var(--drop-top) - ${NUDGE} - ${space.s2})`,
+      [media.phone]: `calc(100dvh - var(--drop-top-phone) - ${NUDGE} - ${space.s2})`,
+    },
+    boxSizing: "border-box",
     display: "flex",
     flexDirection: "column",
     gap: space.s1,

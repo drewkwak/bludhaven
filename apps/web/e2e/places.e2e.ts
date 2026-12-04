@@ -112,7 +112,7 @@ test("a lot that doesn't exist says so, and isn't indexed", async ({ page }) => 
 
 test("an address picked in the command line opens its building page", async ({ page }) => {
   await open(page, "/?explore=1");
-  const box = page.getByRole("combobox", { name: "Ask about any place or dataset" });
+  const box = page.getByRole("combobox", { name: "Search an address, a place or a question" });
   await box.fill("1 stuyvesant");
   const option = page.getByRole("option", { name: /1 Stuyvesant Oval/ });
   await expect(option).toBeVisible();
@@ -205,7 +205,7 @@ test("a question typed on a building page is about that building", async ({ page
   // The "Searching…" cover is gone with its flag once the answer is up (no flash of home).
   expect(page.url()).not.toContain("via=");
   await expect(page.getByRole("status").filter({ hasText: /^Searching/ })).toHaveCount(0);
-  await expect(page.getByRole("combobox", { name: "Ask about any place or dataset" })).toHaveValue("Are there rats on this block?");
+  await expect(page.getByRole("combobox", { name: "Search an address, a place or a question" })).toHaveValue("Are there rats on this block?");
 });
 
 test("a ZIP page has the command line too", async ({ page }) => {
