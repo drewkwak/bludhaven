@@ -90,7 +90,7 @@ const s = stylex.create({
   // content's height: a 0 minimum let the rows shrink to the window and the columns drew over each other.
   // The columns are panes on the window, a gutter apart (edge to edge on a phone).
   grid: { display: "grid", minHeight: { default: 0, [media.narrow]: "auto" },
-    gap: { default: shape.gutter, [media.phone]: 0 }, paddingInline: { default: shape.gutter, [media.phone]: 0 }, paddingBottom: { default: shape.gutter, [media.phone]: 0 },
+    gap: { default: shape.gutter, [media.phone]: 0 }, paddingInline: { default: shape.gutter, [media.phone]: 0 }, paddingTop: { default: shape.gutter, [media.phone]: 0 }, paddingBottom: { default: shape.gutter, [media.phone]: 0 },
     gridTemplateColumns: { default: `${layout.dossier} minmax(0,1fr) ${layout.dossierNarrow}`, [media.narrow]: `${layout.dossierNarrow} minmax(0,1fr)`, [media.phone]: "minmax(0,1fr)" },
     gridTemplateRows: { default: "minmax(0,1fr)", [media.narrow]: "auto 1fr", [media.phone]: "auto" },
     gridTemplateAreas: { default: '"left mid right"', [media.narrow]: '"left mid" "left right"', [media.phone]: '"left" "mid" "right"' } },

@@ -153,7 +153,7 @@ const s = stylex.create({
   hit: { position: "absolute", inset: `0 0 ${PAD_B}px 0`, cursor: "crosshair", touchAction: "pan-y",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "4px" },
   note: { margin: "8px 0 0", fontSize: t.sm, color: color.fg3, lineHeight: 1.45 },
-  dot: { position: "absolute", width: "5px", height: "5px", marginLeft: "-2.5px", marginTop: "-2.5px", borderRadius: "50%", backgroundColor: color.fg2, pointerEvents: "none" },
+  dot: { position: "absolute", width: "5px", height: "5px", marginLeft: "-2.5px", marginTop: "-2.5px", borderRadius: "50%", cornerShape: "round", backgroundColor: color.fg2, pointerEvents: "none" },
   dotOn: { width: "7px", height: "7px", marginLeft: "-3.5px", marginTop: "-3.5px", backgroundColor: color.fg },
   dotTop: { backgroundColor: color.panel, boxShadow: `inset 0 0 0 1.5px ${color.fg2}` },
   sk: { height: "220px", backgroundColor: color.raise, marginBlock: "10px" },

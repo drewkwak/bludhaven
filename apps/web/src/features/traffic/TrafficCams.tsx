@@ -92,7 +92,7 @@ const k = stylex.create({
     display: "inline-block",
     width: "8px",
     height: "8px",
-    borderRadius: "50%",
+    borderRadius: "50%", cornerShape: "round",
     borderWidth: "2px",
     borderStyle: "solid",
     borderColor: color.fg,

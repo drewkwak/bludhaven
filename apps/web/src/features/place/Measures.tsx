@@ -628,7 +628,7 @@ const s = stylex.create({
     color: color.fg,
     borderWidth: "2px",
     borderStyle: "solid",
-    borderRadius: "50%",
+    borderRadius: "50%", cornerShape: "round",
     flexShrink: 0,
   },
   list: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: space.s1 },

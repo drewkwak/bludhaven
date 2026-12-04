@@ -933,14 +933,14 @@ const s = stylex.create({
   attrLong: { display: { default: "inline", [STRIP_SHORT_CREDIT]: "none" } },
   compass: { display: { default: "flex", [media.phone]: "none" }, alignItems: "center", gap: "8px", flexShrink: 0 },
   // Instruments read as controls: a 1 px frame, the chosen side filled, labels at body contrast.
-  cmp: { flexShrink: 0, borderRadius: shape.round, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
+  cmp: { flexShrink: 0, borderRadius: shape.round, cornerShape: "round", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     padding: 0, width: layout.hit, height: layout.hit, display: "grid", placeItems: "center", color: color.fg,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   // A segmented pill: the chosen side a raised capsule inside a sunken track.
-  mode: { display: "flex", gap: "2px", padding: "2px", borderRadius: shape.round, backgroundColor: color.window, boxShadow: `inset 0 0 0 1px ${color.edge}`, flexShrink: 0 },
+  mode: { display: "flex", gap: "2px", padding: "2px", borderRadius: shape.round, cornerShape: "round", backgroundColor: color.window, boxShadow: `inset 0 0 0 1px ${color.edge}`, flexShrink: 0 },
   modeLab: { fontSize: t.sm, color: color.fg3, flexShrink: 0, display: { default: "inline", [media.phone]: "none" } },
   modeBtn: {
-    borderWidth: 0, borderRadius: shape.round, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
+    borderWidth: 0, borderRadius: shape.round, cornerShape: "round", backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     paddingInline: { default: "10px", [media.phone]: "9px", [STRIP_TIGHT]: "4px" }, paddingBlock: 0, minHeight: { default: "20px", [media.phone]: layout.touch },
     fontSize: t.sm, color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
     transitionProperty: "transform", transitionDuration: motion.press, transitionTimingFunction: motion.easeOut,
@@ -965,7 +965,7 @@ const s = stylex.create({
   liveBtn: { minHeight: { default: "28px", [media.phone]: layout.touch }, whiteSpace: "nowrap", pointerEvents: "auto",
     // Frosted capsules over the map.
     backgroundColor: { default: color.glass, [media.hover]: { default: color.glass, ":hover": color.select } }, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur,
-    borderRadius: shape.round, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, cursor: "pointer", paddingInline: "12px" },
+    borderRadius: shape.round, cornerShape: "round", borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, cursor: "pointer", paddingInline: "12px" },
   // Below the caption bar (30px) when there is one.
   liveBtnUnder: { top: "42px" },
   // A map card (shell/MapCard) opens below the corner buttons, which move down under a caption.

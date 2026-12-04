@@ -519,11 +519,11 @@ const k = stylex.create({
     gap: space.s1,
   },
   chipHead: { display: "flex", alignItems: "center", gap: space.s2, justifyContent: "space-between" },
-  kicker: { fontSize: t.xs, color: color.fg3, minWidth: 0 },
+  kicker: { fontSize: t.xs, color: color.fg3, minWidth: 0, "::first-letter": { textTransform: "uppercase" } },
   chipBig: { margin: 0, fontSize: t.xl, fontWeight: t.w600, lineHeight: t.lhTight },
   chipSub: { margin: 0, fontSize: t.sm, color: color.fg2, lineHeight: t.lh },
   when: { display: "flex", flexDirection: "column", gap: space.s1 },
-  whenLabel: { fontSize: t.xs, color: color.fg3 },
+  whenLabel: { fontSize: t.xs, color: color.fg3, "::first-letter": { textTransform: "uppercase" } },
   whenRow: { display: "grid", gridAutoFlow: "column", gridAutoColumns: "1fr", gap: space.s1 },
   whenBtn: {
     minHeight: layout.touch,

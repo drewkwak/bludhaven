@@ -130,6 +130,7 @@ const s = stylex.create({
     margin: 0,
     fontSize: t.sm,
     fontWeight: t.w500,
+    "::first-letter": { textTransform: "uppercase" },
     color: color.fg3,
   },
   h3: { marginTop: space.s3, marginBottom: 0, fontSize: t.md, fontWeight: t.w600, color: color.fg },

@@ -32,7 +32,7 @@ const HELP_SUB: Record<HelpKind, () => string> = {
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
-import { shape } from "@bludhaven/ui/tokens/shape.stylex";
+import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
@@ -410,8 +410,8 @@ const s = stylex.create({
     containerName: "lens" },
   // Stacked searches take more room than one row: the chips wrap instead of cutting Where to "W" (QA-155).
   barWrap: { flexWrap: { default: "nowrap", [media.phone]: "wrap" }, overflow: { default: "hidden", [media.phone]: "visible" }, rowGap: "4px", paddingBlock: "2px" },
-  chip: { display: "inline-flex", alignItems: "center", flex: "0 1 auto", minWidth: 0, height: "22px", borderWidth: { default: "1px", [media.phone]: 0 }, borderStyle: "solid", borderColor: color.rule2, paddingLeft: "7px", paddingRight: "2px", gap: "5px",
-    backgroundColor: color.panel },
+  chip: { display: "inline-flex", alignItems: "center", flex: "0 1 auto", minWidth: 0, height: "22px", borderWidth: { default: "1px", [media.phone]: 0 }, borderStyle: "solid", borderColor: color.edge2, borderRadius: shape.round, cornerShape: "round", paddingLeft: "9px", paddingRight: "4px", gap: "5px",
+    backgroundColor: color.raise },
   keep: { flexShrink: 0 },
   give: { flexShrink: 6 },
   k: { color: color.fg3, flexShrink: 0 },
@@ -429,16 +429,16 @@ const s = stylex.create({
     textDecoration: "underline", textUnderlineOffset: "3px", minHeight: "22px", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   hint: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg3, fontSize: t.sm, cursor: "text", flex: "none", // On a phone the search box itself says "or ask"; the hint would take a row from the map.
     display: { default: "block", [LENS_NO_HINT]: "none", [media.phone]: "none" } },
-  menu: { position: "fixed", zIndex: 60, width: "320px", backgroundColor: color.panel, borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, display: "grid",
+  menu: { position: "fixed", zIndex: 60, width: "320px", backgroundColor: color.glass, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur, borderRadius: shape.radiusMd, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, overflow: "hidden", display: "grid",
     transformOrigin: "top left", animationName: pop, animationDuration: motion.tooltip, animationTimingFunction: motion.easeOut },
   filter: { borderWidth: 0, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, backgroundColor: "transparent", color: color.fg, fontSize: t.md, padding: "10px 12px", outline: "none",
     "::placeholder": { color: color.fg3 } },
-  scroll: { maxHeight: "min(60vh, 440px)", overflowY: "auto", paddingBlock: "4px" },
+  scroll: { maxHeight: "min(60vh, 440px)", overflowY: "auto", padding: "4px" },
   title: { fontSize: t.md, color: color.fg, fontWeight: t.w500, paddingInline: "12px", paddingTop: "10px", paddingBottom: "6px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   sec: { fontSize: t.xs, color: color.fg3, paddingInline: "12px", paddingTop: "8px", paddingBottom: "2px" },
   item: { display: "flex", alignItems: "center", gap: "8px", width: "100%", borderWidth: 0, backgroundColor: "transparent", textAlign: "left", cursor: "pointer",
-    paddingInline: "12px", minHeight: "28px", fontSize: t.md, color: color.fg2, outline: "none" },
-  itemOn: { backgroundColor: color.raise, color: color.fg },
+    paddingInline: "8px", minHeight: "28px", borderRadius: shape.radiusSm, fontSize: t.md, color: color.fg2, outline: "none" },
+  itemOn: { backgroundColor: color.select, color: color.fg },
   dot: { width: "5px", height: "5px", flex: "none", backgroundColor: "transparent" },
   dotOn: { backgroundColor: color.ice },
   il: { flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
