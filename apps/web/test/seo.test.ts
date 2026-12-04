@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { clip, graph, seoHead, siteFrom, verifyMetaHtml, verifyTags, type Site } from "../src/features/seo/head";
 import { buildingSeo, placeSeo } from "../src/features/seo/pages";
+import { businessSeo } from "../src/features/business/seo";
+import { STATIC_PAGES } from "../src/features/seo/crawl";
 import { viewPath, viewSeo } from "../src/features/seo/view";
 import { prefixed, robotsTxt, sitemapIndex, SITEMAP_MAX, urlset } from "../src/features/seo/crawl";
 import { localPath } from "../src/lib/i18n";
@@ -302,5 +304,30 @@ describe("verifyMetaHtml", () => {
   test("writes one meta per tag with the token in content and value", () => {
     expect(verifyMetaHtml(verifyTags("x-check=abc"))).toBe('<meta name="x-check" content="abc" value="abc">');
     expect(verifyMetaHtml([])).toBe("");
+  });
+});
+
+describe("business pages", () => {
+  const b = { id: "50012345", name: "GREENBERG'S BAGELS", what: "Bagels/Pretzels", address: "123 Main Street", boro: "Manhattan", zip: "10001", bbl: null, lon: -73.99, lat: 40.75 };
+  const view = (extra: object) => ({ b: { ...b, ...extra }, violations: {}, actions: {}, same: [], as_of: {}, refreshed: "2026-12-01T00:00:00Z" });
+
+  test("a restaurant page carries a Restaurant node with its address and position, nothing about grades", () => {
+    const seo = businessSeo("50012345", view({ inspections: [] }), prod);
+    const g = JSON.parse(seo.ld!)["@graph"] as Record<string, unknown>[];
+    const r = g.find((n) => n["@type"] === "Restaurant")!;
+    expect(r).toMatchObject({ url: "https://example.org/biz/50012345", servesCuisine: "Bagels/Pretzels", geo: { latitude: 40.75, longitude: -73.99 } });
+    expect(r.address).toMatchObject({ streetAddress: "123 Main Street", addressLocality: "New York", postalCode: "10001" });
+    expect(JSON.stringify(r)).not.toMatch(/grade|violation|rating/i);
+  });
+
+  test("a DCWP business is a LocalBusiness; a missing one has no structured data", () => {
+    const seo = businessSeo("BA-9-2022", view({ id: "BA-9-2022", what: "Tobacco Retail Dealer" }), prod);
+    expect(JSON.parse(seo.ld!)["@graph"][1]["@type"]).toBe("LocalBusiness");
+    expect(seo.ld).not.toContain("servesCuisine");
+    expect(businessSeo("BA-9-2022", undefined, prod).ld).toBeUndefined();
+  });
+
+  test("the findings list is in the pages sitemap", () => {
+    expect(STATIC_PAGES).toContain("/findings");
   });
 });

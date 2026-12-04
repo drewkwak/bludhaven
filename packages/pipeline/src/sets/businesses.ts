@@ -440,7 +440,10 @@ export function kindFiles(d: readonly Business[]) {
   return { kinds, files: new Map([...by].map(([key, k]) => [key, k.rows])) };
 }
 
-/** Every published file (path under pub/ -> JSON) and the index, from the built businesses. */
+/** Business pages to a sitemap file (a sitemap holds at most 50,000 URLs; buildings use the same). */
+const SITEMAP_SHARD = 45_000;
+
+/** Every published file (path under pub/ -> JSON or a sitemap list) and the index, from the built businesses. */
 export function businessFiles(
   f: ReturnType<typeof foodBusinesses>,
   d: Business[],
@@ -472,6 +475,16 @@ export function businessFiles(
   for (const [k, rows] of kinds.files) files.set(`${base}kinds/${k}.json`, JSON.stringify(rows));
   index.kinds = kinds.kinds;
   files.set(`${base}index.json`, JSON.stringify(index));
+  // Sitemap shards for the /biz pages, as buildings writes them for /b (crawl.server.ts): ids, one a
+  // line, at most SITEMAP_SHARD to a file, listed in sitemap/index.json.
+  const ids = all.map((b) => b.id).sort();
+  const sitemap: string[] = [];
+  for (let i = 0; i < ids.length; i += SITEMAP_SHARD) {
+    const name = `${sitemap.length + 1}.txt`;
+    sitemap.push(name);
+    files.set(`${base}sitemap/${name}`, ids.slice(i, i + SITEMAP_SHARD).join("\n") + "\n");
+  }
+  files.set(`${base}sitemap/index.json`, JSON.stringify({ v: 1, shards: sitemap, lots: ids.length }));
   return { files, index, base, names, shards, biggest, all };
 }
 
@@ -494,7 +507,7 @@ export async function buildBusinesses() {
   const store = openStore();
   const stamp = { [FOOD]: food.stamp, [LICENSES]: lic.stamp, [DCWP_INSPECTIONS]: insp.stamp, [COMPLAINTS]: comp.stamp };
   const out = businessFiles(f, d, linked, stamp);
-  for (const [path, body] of out.files) await store.put(`${PUB}${path}`, body, "application/json");
+  for (const [path, body] of out.files) await store.put(`${PUB}${path}`, body, path.endsWith(".txt") ? "text/plain" : "application/json");
   const { index, base, names, shards, biggest } = out;
   const v = await publishDataset(store, {
     dataset: "businesses",
@@ -505,7 +518,7 @@ export async function buildBusinesses() {
     years: {},
     breaks: {},
     cubes: {},
-    files: { index: `${base}index.json`, names: `${base}names/`, detail: `${base}detail/`, kinds: `${base}kinds/` },
+    files: { index: `${base}index.json`, names: `${base}names/`, detail: `${base}detail/`, kinds: `${base}kinds/`, sitemap: `${base}sitemap/` },
     headline: index.totals,
     changes: {
       kind: "publish",
