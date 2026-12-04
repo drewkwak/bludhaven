@@ -1,14 +1,20 @@
 // One highlight per list that slides from row to row as the pointer or keyboard focus moves, so
-// moving down a list reads as one thing travelling, not rows flicking on and off. Rows opt in with
-// a data-glide attribute; the list spreads `on`, adds `box` to its own styles and renders `layer`
-// as its first child.
+// moving down a list reads as one thing travelling, not rows flicking on and off (design rule 7).
+// Each child of the list is a row. The list spreads `on`, adds `box` to its own styles and renders
+// `layer` as its first child; <GlideGroup> does all three.
 import * as stylex from "@stylexjs/stylex";
-import { createElement, useCallback, useRef, type FocusEvent, type PointerEvent } from "react";
+import {
+  createElement,
+  useCallback,
+  useRef,
+  type FocusEvent,
+  type HTMLAttributes,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 import { color } from "./tokens/color.stylex";
 import { motion } from "./tokens/motion.stylex";
 import { shape } from "./tokens/shape.stylex";
-
-const ROW = "[data-glide]";
 
 export function useGlide(as: "div" | "li" = "div", pill = false) {
   const box = useRef<HTMLElement | null>(null);
@@ -35,9 +41,12 @@ export function useGlide(as: "div" | "li" = "div", pill = false) {
     shown.current = true;
   }, []);
 
+  // The child of the list that holds the target, skipping the highlight itself and disabled rows.
   const rowOf = (t: EventTarget | null): HTMLElement | null => {
-    const el = t instanceof Element ? t.closest<HTMLElement>(ROW) : null;
-    return el && box.current?.contains(el) ? el : null;
+    let el = t instanceof Element ? (t as HTMLElement) : null;
+    while (el && el.parentElement !== box.current) el = el.parentElement;
+    if (!el || el === hl.current || el.matches(":disabled, [aria-disabled=true]")) return null;
+    return el;
   };
 
   const on = {
@@ -93,3 +102,20 @@ const s = stylex.create({
   // Capsule rows (segmented lenses, chips): a pill-shaped highlight.
   pill: { borderRadius: shape.round, cornerShape: "round" },
 });
+
+/** A group whose children share one sliding highlight: a tab strip, a segmented switch or a list. */
+export function GlideGroup({
+  as = "div",
+  pill = false,
+  sx,
+  children,
+  ...rest
+}: Omit<HTMLAttributes<HTMLElement>, "className" | "style"> & {
+  as?: "div" | "ul";
+  pill?: boolean;
+  sx?: stylex.StyleXStyles;
+  children: ReactNode;
+}) {
+  const g = useGlide(as === "ul" ? "li" : "div", pill);
+  return createElement(as, { ...rest, ...g.on, ...stylex.props(g.box, sx) }, g.layer, children);
+}
