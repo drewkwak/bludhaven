@@ -263,3 +263,34 @@ test.describe("phone, 390 px", () => {
     }
   });
 });
+
+// The workspace header once kept the logo in a column as wide as the side pane, leaving a wide gap
+// before the search box, while the question chips and the data date were cut off. The search box
+// starts right after the logo, and no visible text in the header is clipped at laptop widths.
+for (const width of [1150, 1280, 1440, 1920]) {
+  test(`the workspace header wastes no room and cuts no text at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, "/?explore=1");
+    const box = page.getByRole("search").first();
+    await expect(box).toBeVisible();
+    const { gap, cut } = await page.evaluate(() => {
+      const form = document.querySelector('[role="search"]')!;
+      const header = form.closest('[role="banner"], header')!;
+      const logo = header.querySelector('a[href$="/"] svg')!.getBoundingClientRect();
+      // The search well is the form's parent, which holds the box and its chips.
+      const well = form.parentElement!.getBoundingClientRect();
+      const cut = [...header.querySelectorAll<HTMLElement>("*")]
+        .filter((e) => {
+          if (e.children.length || !e.textContent?.trim()) return false;
+          const st = getComputedStyle(e);
+          // Screen-reader-only text is 1 px wide on purpose.
+          if (e.getBoundingClientRect().width <= 1 || st.overflow === "visible") return false;
+          return e.scrollWidth > e.clientWidth + 1;
+        })
+        .map((e) => e.textContent!.trim().slice(0, 40));
+      return { gap: Math.round(well.left - logo.right), cut };
+    });
+    expect(gap, "logo to search box").toBeLessThanOrEqual(18);
+    expect(cut).toEqual([]);
+  });
+}

@@ -510,7 +510,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
       </div>
       <div {...stylex.props(s.meta)}>
         <span {...stylex.props(s.fresh)}>
-          {refreshed ? <>{m.search_updated({ date: refreshDay(refreshed) })} · <a href={localHref("/privacy")} {...stylex.props(s.chg)}>{m.search_privacy()}</a></> : null}
+          {refreshed ? <><span {...stylex.props(s.updated)}>{m.search_updated({ date: refreshDay(refreshed) })} · </span><a href={localHref("/privacy")} {...stylex.props(s.chg)}>{m.search_privacy()}</a></> : null}
         </span>
         <span {...stylex.props(s.acts)}>
           {chip}
@@ -549,20 +549,22 @@ function locate(places: Places | undefined, onPlace: (p: NonNullable<Parsed["pla
 const s = stylex.create({
   cmd: {
     gridArea: "cmd", display: "grid", position: "relative", zIndex: 6, overflow: { default: "hidden", [media.phone]: "visible" },
-    gridTemplateColumns: { default: `${layout.rail} minmax(0,1fr) ${layout.dossier}`, [media.narrow]: `${layout.railNarrow} minmax(0,1fr) ${layout.dossierNarrow}`, [media.phone]: "minmax(0,1fr) auto" },
+    // The logo and the links take what they need and the search box takes the rest, so it starts right
+    // after the logo rather than at the edge of the side pane below.
+    gridTemplateColumns: { default: "auto minmax(0,1fr) auto", [media.phone]: "minmax(0,1fr) auto" },
     gridTemplateRows: { default: "1fr", [media.phone]: "44px auto" },
     // On the window, above the panes: no rules, the search box is the one thing with an edge.
     alignItems: "stretch", backgroundColor: color.window, columnGap: { default: shape.gutter, [media.phone]: 0 },
     paddingTop: { default: 0, [media.phone]: "env(safe-area-inset-top, 0px)" },
   },
-  brand: { display: "flex", alignItems: "center", gap: "10px", paddingInline: "16px" },
+  brand: { display: "flex", alignItems: "center", gap: "10px", paddingInlineStart: "16px", paddingInlineEnd: { default: "8px", [media.phone]: "16px" } },
   h1: { margin: 0, fontSize: "inherit", fontWeight: "inherit", lineHeight: "inherit" },
   srOnly: { position: "absolute", width: "1px", height: "1px", margin: "-1px", padding: 0, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", borderWidth: 0 },
   name: { display: "flex", alignItems: "center", fontWeight: t.w600, fontSize: "15px", letterSpacing: "-0.01em", color: color.fg, textDecoration: "none" },
   lyr: { marginLeft: "auto", display: { default: "inline-block", [media.phone]: "none" } },
   // On wide screens a well with 8 px all round, centred in the bar: one line on its own, two with the chips.
   q: { display: "flex", flexDirection: "column", justifyContent: "center", alignSelf: { default: "center", [media.phone]: "stretch" },
-    paddingInline: { default: "14px", [media.phone]: "16px" }, paddingTop: { default: "8px", [media.phone]: 0 }, paddingBottom: { default: "8px", [media.phone]: "4px" },
+    paddingInline: { default: "12px", [media.phone]: "16px" }, paddingTop: { default: "8px", [media.phone]: 0 }, paddingBottom: { default: "8px", [media.phone]: "4px" },
     minWidth: 0, gridColumn: { default: "auto", [media.phone]: "1 / -1" },
     // A rounded well on wide screens; a phone keeps its own full-width row.
     backgroundColor: { default: color.well, [media.phone]: "transparent" }, borderRadius: shape.radiusMd,
@@ -625,9 +627,11 @@ const s = stylex.create({
   // Underlined text like "Chip in": the button's own bottom rule sat a finger's height below the word.
   loc: { display: "block", borderWidth: 0, borderBottomWidth: 0, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px",
     paddingInline: 0, minHeight: layout.touch, fontSize: t.md, color: color.fg },
-  meta: { whiteSpace: "nowrap", display: { default: "flex", [media.phone]: "none" }, alignItems: "center", justifyContent: "space-between", gap: "12px", paddingInline: "16px",
+  meta: { whiteSpace: "nowrap", display: { default: "flex", [media.phone]: "none" }, alignItems: "center", justifyContent: "space-between", gap: "8px", paddingInlineStart: "8px", paddingInlineEnd: "12px",
     fontSize: t.sm, color: color.fg3 },
-  fresh: { lineHeight: 1.35, overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 },
+  fresh: { lineHeight: 1.35, flexShrink: 0 },
+  // Below 1440 px the search box needs the room more than the data date does (the catalog keeps it).
+  updated: { display: { default: "none", [media.wide]: "inline" } },
   acts: { display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 },
   chip: { display: "inline-flex", alignItems: "center", minHeight: layout.touch, fontSize: { default: t.sm, [media.phone]: t.md }, color: { default: color.fg2, ":hover": color.fg },
     textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
