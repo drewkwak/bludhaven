@@ -7947,6 +7947,8 @@
   "search_on_map": "En el mapa",
   "search_placeholder": "Escribe una dirección, un barrio o un código postal",
   "search_placeholder_here": "Escribe otra dirección, un barrio o un código postal",
+  "search_placeholder_mid": "Escribe una dirección, un barrio o una pregunta",
+  "search_placeholder_short": "Una dirección, un lugar o una pregunta",
   "search_privacy": "Privacidad",
   "search_share": "Compartir",
   "search_updated": "Actualizado el {date}",

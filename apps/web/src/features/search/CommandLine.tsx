@@ -13,6 +13,7 @@ import { measuresOf } from "../../lib/profileRef";
 import * as stylex from "@stylexjs/stylex";
 import { Logo } from "../brand/Logo";
 import { MoreMenu } from "../shell/MoreMenu";
+import { useFitPlaceholder } from "../../lib/fitPlaceholder";
 import { useShareLink } from "../findings/Share";
 import type { Here } from "../../lib/handoff";
 import { lazy, startTransition, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
@@ -424,6 +425,8 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run, places]);
   const refreshed = latestRefresh(boot.root.datasets);
+  // The longest hint the box has room for (a phone or a small laptop gets a shorter one).
+  const hint = useFitPlaceholder(input, here ? [m.search_placeholder_here({ place: here.label }), m.search_placeholder_short()] : [m.search_placeholder(), m.search_placeholder_mid(), m.search_placeholder_short()]);
   // Donations (ADR 0030): one short link in the header to the donate page, once donations are set up.
   const donate = useMoney().donate;
   const Brand = guide ? "div" : "h1";
@@ -455,7 +458,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
               if (e.key === "Escape") setHits([]);
             }}
             onBlur={() => { setFocused(false); setTimeout(() => setHits([]), 120); }}
-            aria-label={m.search_input_label()} placeholder={here ? m.search_placeholder_here({ place: here.label }) : m.search_placeholder()} {...stylex.props(s.input)} />
+            aria-label={m.search_input_label()} placeholder={hint} {...stylex.props(s.input)} />
           {q.trim() && !hits.length && askFlags.pick ? (
             simple ? null : <button type="button" onClick={() => onAsk(q.trim(), true)} disabled={asking} {...stylex.props(s.askBtn)} title={m.search_deep_title()}>{m.search_deep()}</button>
           ) : q.trim() && !hits.length ? (
