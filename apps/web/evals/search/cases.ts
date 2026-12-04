@@ -82,6 +82,8 @@ export const CASES: Case[] = [
   building("flood map for 1 stuyvesant oval", "building|page"),
   building("how much sun does 1 stuyvesant oval get", "building"),
   building("How much sun does 350 5th Ave get?", "building", "sunlight"),
+  // The search list's address example.
+  building("1 Stuyvesant Oval, Manhattan", "building"),
   building("how much light does 350 5th ave get", "building", "sunlight"),
   building("how much sun does 350 5th ave get in winter", "building", "sunlight"),
   building("how much sun does the Empire State Building get", "building", "sunlight"),
@@ -257,6 +259,8 @@ export const CASES: Case[] = [
 
   // A judgment on a place.
   verdict("is williamsburg safe", "verdict|area|compare", "nypd|crime|safe", "williamsburg"),
+  // The search list's example for a neighborhood in view.
+  verdict("Is Greenpoint safe?", "verdict|area|compare", "nypd|crime|safe", "greenpoint"),
   verdict("is bushwick loud at night", "verdict|area|compare|trend", "noise", "bushwick"),
   verdict("is harlem dangerous", "verdict|area|compare", "nypd|crime|safe", "harlem"),
   verdict("is astoria a good place to live", "verdict|place|compare", undefined, "astoria"),

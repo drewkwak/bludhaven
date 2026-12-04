@@ -10,20 +10,46 @@ import * as stylex from "@stylexjs/stylex";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
-import { shape } from "@bludhaven/ui/tokens/shape.stylex";
-import { motion } from "@bludhaven/ui/tokens/motion.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
+import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { businessTitle, searchBusinesses, tagText, type BusinessHit } from "../../lib/businessSearch";
+
+// Sizes on the space scale: a row's text inset (part.row's), the small gap, and the icon column.
+const INSET = `calc(${space.s2} + ${space.s0})`;
+const NUDGE = `calc(${space.s1} + ${space.s0})`;
+import { businessTitle, searchBusinesses, type BusinessHit } from "../../lib/businessSearch";
 import type { PlaceTyped } from "../../lib/placeTyped";
 import { cached, type BusinessFiles } from "../../lib/businessName";
 import { nearPlace, splitPlace } from "../../lib/businessPlace";
 import type { Places } from "../../lib/data";
 import { m } from "../../paraglide/messages.js";
 import { intlLocale } from "../../lib/i18n";
+import { drop, dropAt } from "./drop";
+import { KindIcon } from "./KindIcon";
 
 export type { BusinessFiles } from "../../lib/businessName";
 
 export const BUSINESS_LIST_ID = "bh-business-list";
+
+/**
+ * The tag in the page's language: a restaurant's grade, or the DCWP license category as the city
+ * records it (quoted, like every city record on the site).
+ */
+const tagLabel = (tag: string) =>
+  tag === "A" || tag === "B" || tag === "C"
+    ? m.app_biz_tag_grade({ grade: tag })
+    : tag === "P"
+      ? m.app_biz_tag_pending()
+      : tag === "X"
+        ? m.app_biz_tag_closed()
+        : tag;
+
+/** A place row's kind, in the page's language. */
+const KIND: Record<PlaceTyped["kind"], () => string> = {
+  Neighborhood: m.app_table_nta,
+  Borough: m.app_ex_borough,
+  Compare: m.search_compare,
+};
 
 export function BusinessSuggest({
   q,
@@ -114,10 +140,10 @@ export function BusinessSuggest({
       };
       if (e.key === "ArrowDown") {
         stop();
-        setActive((i) => Math.min(rows - 1, i + 1));
+        setActive((i) => (i + 1) % rows);
       } else if (e.key === "ArrowUp") {
         stop();
-        setActive((i) => Math.max(-1, i - 1));
+        setActive((i) => (i <= 0 ? rows - 1 : i - 1));
       } else if (e.key === "Escape") {
         stop();
         setClosed(true);
@@ -139,36 +165,41 @@ export function BusinessSuggest({
       input.removeEventListener("keydown", onKey);
       input.setAttribute("aria-expanded", "false");
       input.removeAttribute("aria-activedescendant");
+      // The list is gone: the box names no list until another opens.
+      if (input.getAttribute("aria-controls") === BUSINESS_LIST_ID) input.removeAttribute("aria-controls");
     };
   }, [open, hits, active, input, onPick, onPlace, places, nPlaces, rows]);
 
   if (!open) return null;
-  const anchor = input.getBoundingClientRect();
   return createPortal(
     <div
-      {...stylex.props(s.box)}
-      style={{ left: anchor.left - 8, top: anchor.bottom + 6, width: Math.min(820, Math.max(620, anchor.width * 0.9)) }}
+      role="region"
+      aria-label={m.app_biz_region()}
+      {...stylex.props(drop.box)}
+      style={dropAt(input, input.closest("header") ? undefined : layout.rail)}
       onMouseDown={(e) => e.preventDefault()}
     >
       <ul id={BUSINESS_LIST_ID} role="listbox" aria-label={nPlaces ? m.app_biz_places_and() : m.app_biz_businesses()} {...stylex.props(s.list)}>
-        {nPlaces ? <li role="presentation" {...stylex.props(s.head)}>{m.app_biz_places()}</li> : null}
+        {nPlaces ? <li role="presentation" {...stylex.props(drop.cap, drop.capIcon)}>{m.app_biz_places()}</li> : null}
         {places.slice(0, nPlaces).map((p, i) => (
           <li
             key={p.go}
             id={`${BUSINESS_LIST_ID}-${i}`}
             role="option"
             aria-selected={i === active}
-            {...stylex.props(s.row, i === active && s.on)}
+            {...stylex.props(drop.row, s.row, i === active && drop.on)}
             onMouseDown={() => onPlace?.(p.go)}
             onMouseEnter={() => setActive(i)}
           >
-            <span {...stylex.props(s.name)}>{p.name}</span>
-            <span />
-            <span {...stylex.props(s.tag)}>{p.kind}</span>
+            <KindIcon kind={p.kind === "Compare" ? "compare" : "place"} />
+            <span {...stylex.props(s.text)}>
+              <span {...stylex.props(s.name)}>{p.name}</span>
+            </span>
+            <span {...stylex.props(s.tag)}>{KIND[p.kind]()}</span>
           </li>
         ))}
         {hits.length ? (
-          <li role="presentation" {...stylex.props(s.head, nPlaces > 0 && s.group)}>
+          <li role="presentation" {...stylex.props(drop.cap, drop.capIcon, nPlaces > 0 && s.group)}>
             {nPlaces
               ? m.app_biz_with_words()
               : place && active < 0
@@ -188,65 +219,38 @@ export function BusinessSuggest({
               id={`${BUSINESS_LIST_ID}-${i}`}
               role="option"
               aria-selected={i === active}
-              {...stylex.props(s.row, i === active && s.on)}
+              {...stylex.props(drop.row, s.row, i === active && drop.on)}
               onMouseDown={() => onPick(h.id)}
               onMouseEnter={() => setActive(i)}
             >
-              <span {...stylex.props(s.name)}>{businessTitle(h.name)}</span>
-              <span {...stylex.props(s.where)}>{where}</span>
-              <span {...stylex.props(s.tag, (h.tag === "C" || h.tag === "X") && s.bad)}>{tagText(h.tag)}</span>
+              <KindIcon kind="shop" />
+              <span {...stylex.props(s.text)}>
+                <span {...stylex.props(s.name)}>{businessTitle(h.name)}</span>
+                {where ? <span {...stylex.props(s.where)}>{where}</span> : null}
+              </span>
+              <span {...stylex.props(s.tag, (h.tag === "C" || h.tag === "X") && s.bad)}>{tagLabel(h.tag)}</span>
             </li>
           );
         })}
       </ul>
-      <p {...stylex.props(s.foot)}>{m.app_biz_keys()}</p>
+      <p {...stylex.props(drop.cap, s.foot)}><span {...stylex.props(drop.keys)}>{m.app_biz_keys()}</span></p>
     </div>,
     document.body,
   );
 }
 
-// Slides in without fading: the list remounts as results arrive while typing, and a fade caught
-// part way left it see-through over the map caption (QA-164).
-const enter = stylex.keyframes({
-  from: { transform: "translateY(-4px)" },
-  to: { transform: "none" },
-});
-
 const s = stylex.create({
-  box: {
-    position: "fixed",
-    zIndex: 50,
-    backgroundColor: color.panel,
-    borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2,
-    paddingTop: "6px",
-    animationName: enter,
-    animationDuration: motion.tooltip,
-    animationTimingFunction: motion.easeOut,
-  },
-  head: { margin: 0, paddingInline: "14px", paddingBlock: "4px 6px", fontSize: t.xs, color: color.fg3 },
-  group: { marginTop: "6px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, paddingTop: "8px" },
-  list: { listStyle: "none", margin: 0, padding: 0 },
-  row: {
-    display: "grid",
-    gridTemplateColumns: "minmax(0,1.1fr) minmax(0,1fr) auto",
-    gap: "16px",
-    alignItems: "center",
-    minHeight: "34px",
-    paddingInline: "14px",
-    cursor: "pointer",
-  },
-  on: { backgroundColor: color.raise },
-  name: { fontSize: t.md, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-  where: { fontSize: t.sm, color: color.fg3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+  group: { marginTop: NUDGE },
+  list: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
+  // Icon, the name with its address under it, and the grade: every name and address starts on the
+  // same edge down the list, and the name has the row's whole width.
+  row: { display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", columnGap: INSET },
+  text: { display: "flex", flexDirection: "column", rowGap: space.s0, minWidth: 0 },
+  // Wraps between words, never inside one.
+  name: { fontSize: t.md, color: color.fg, overflowWrap: "break-word" },
+  where: { fontSize: t.sm, color: color.fg3, overflowWrap: "break-word" },
   tag: { fontSize: t.xs, color: color.fg2, whiteSpace: "nowrap" },
   bad: { color: color.danger },
-  foot: {
-    margin: 0,
-    marginTop: "4px",
-    paddingInline: "14px",
-    paddingBlock: "8px",
-    borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule,
-    fontSize: t.xs,
-    color: color.fg3,
-  },
+  // Hidden on touch screens with its only line (key hints), so it leaves no empty strip.
+  foot: { display: { default: "flex", [media.noHover]: "none" } },
 });

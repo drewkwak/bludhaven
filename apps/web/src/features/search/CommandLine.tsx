@@ -20,9 +20,8 @@ import { lazy, startTransition, Suspense, useDeferredValue, useEffect, useMemo, 
 import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
-import { layout } from "@bludhaven/ui/tokens/space.stylex";
+import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
-import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { part, TextButton } from "@bludhaven/ui";
 import type { ViewSearch } from "@bludhaven/schema";
@@ -36,7 +35,7 @@ import { addressChoice } from "../../lib/addressWords";
 import { trackQuestion } from "../analytics/lazy";
 import type { EventFrame } from "../../lib/eventFrame";
 import { LensBar, StackChips } from "./LensBar";
-import { EXAMPLES_ID, exampleRows } from "../../lib/examples";
+import { EXAMPLES_ID, exampleRows, type ExampleRow } from "../../lib/examples";
 // Shown only once the empty query has focus, so it loads then (the home view's G15 budget).
 const Examples = lazy(() => import("./Examples").then((m) => ({ default: m.Examples })));
 // Businesses by name (ADR 0024): the list, its keys and the search load once a name is typed.
@@ -53,7 +52,7 @@ import { questionShaped } from "../../lib/askFit";
 import type { BuiltIn } from "../../lib/askFits";
 import { CURB_MAP_HREF } from "../../lib/parkAsk";
 import { browserPosition } from "../../lib/helpAsk";
-import { addRecent, useRecent } from "../../lib/recent";
+import { addRecent, clearRecent, removeRecent, useRecent } from "../../lib/recent";
 import { useMoney } from "../money/useMoney";
 import { useAskFlags } from "../ask/useAskFlags";
 import { DONATE_PATH, donateTitle } from "../money/config";
@@ -61,6 +60,8 @@ import { m } from "../../paraglide/messages.js";
 
 import { FILL_EVENT, NOTE_EVENT, NOTE_INLINE } from "../../lib/searchNote";
 import { NoteText } from "./NoteText";
+import { drop, dropAt } from "./drop";
+import { KindIcon } from "./KindIcon";
 import { getLocale, localHref } from "../../lib/i18n";
 
 
@@ -74,7 +75,6 @@ const cityHits = (typed: string, geo: Awaited<ReturnType<typeof geocodeAll>>): A
   });
 };
 
-const pop = stylex.keyframes({ from: { opacity: 0, transform: "scale(0.95)" }, to: { opacity: 1, transform: "none" } });
 
 
 /** No place rows while the parse catches up with the text (a stable empty list). */
@@ -111,10 +111,13 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   // The last searches on this device first, then one example of each kind.
   const recent = useRecent();
   const askFlags = useAskFlags();
-  const rows = useMemo(
-    () => [...recent.map((q, i) => ({ group: i ? "" : m.app_ex_recent(), q, opens: "" })), ...exampleRows(boot.root.datasets)],
-    [recent, boot.root.datasets],
-  );
+  // The page's place (a building or neighborhood page, or the place in focus on the map) leads the examples.
+  const focusNta = search.focus?.startsWith("nta:") ? places?.nta[search.focus.slice(4)]?.[0] : undefined;
+  const at = here ? { name: here.label, building: here.ref.startsWith("bbl:") } : focusNta ? { name: focusNta, building: false } : undefined;
+  // Searches forgotten in this visit: an example that matches one stays away too, instead of reappearing in its place.
+  const [forgot, setForgot] = useState<string[]>([]);
+  const forget = (q: string) => { removeRecent(q); setForgot((f) => [...f, q]); };
+  const rows = useMemo(() => exampleRows(recent, boot.root.datasets, at, forgot), [recent, boot.root.datasets, at?.name, at?.building, forgot]);
   const [q, setQ] = useState(search.q ?? "");
   // One box: a question goes to Ask, anything else to the search (ADR 0040). ⌘↵ sends any text to Ask.
   const setText = setQ;
@@ -217,8 +220,12 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   const [guideBox, setGuideBox] = useState<HTMLInputElement | null>(null);
   const driving = focused || !!guideBox;
   const [exClosed, setExClosed] = useState(false);
-  const [ex, setEx] = useState(0);
-  const showEx = focused && !exClosed && !q.trim() && !hits.length && !!input.current;
+  const [ex, setEx] = useState(-1);
+  // The list's chunk loads on first focus: the box names a row only once the rows are on the page.
+  const [exShown, setExShown] = useState(false);
+  // Whether the arrow keys (not the pointer) chose the row: Delete forgets only a row chosen that way.
+  const exByKey = useRef(false);
+  const showEx = focused && !exClosed && !q.trim() && !hits.length && !!input.current && rows.length > 0;
   // The place the text names on its own ("Bushwick", "10001"): Enter opens it, never a business with it in its name (QA-131).
   // Read from the deferred text, and only while this box or the home guide's is typed in (they feed the
   // suggestions), so a keystroke paints before the words are parsed.
@@ -229,7 +236,8 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     if (z) return `ZIP ${z}`;
     if (typed.trim().length < 3 || !places) return undefined;
     const p = parseQuestion(typed, places);
-    return p.place && p.place.kind !== "address" && !p.compare ? p.place.name : undefined;
+    // A place with a measure ("rats in Bushwick") is a question: Enter asks it, never opens the place.
+    return p.place && p.place.kind !== "address" && !p.compare && !p.measures?.length ? p.place.name : undefined;
   }, [typed, places, driving]);
   // Places the text names or is on its way to naming ("bedford-stuy", "uws"): rows above businesses.
   const placeRows = useMemo(() => (!driving || typed.trim().length < 2 || looksLikeAddress(typed) ? [] : placesTyped(typed, places)), [typed, places, driving]);
@@ -244,9 +252,24 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     { href: "/places", label: m.app_ex_page_places() },
     { href: "/catalog", label: m.app_ex_page_catalog({ n: String(Object.keys(boot.root.datasets).length) }) },
   ];
+  // The rows, then the page capsules, in arrow-key order. Forgetting a recent search shortens the
+  // list: the chosen row stays inside it.
+  // Nothing is chosen until the arrows or the pointer choose: Enter on the empty box never reruns or
+  // fills a row by itself (QA-107).
+  const exAt = ex < 0 ? -1 : Math.min(ex, rows.length + pages.length - 1);
   // An example fills the box and leaves the cursor at its end: the question is sent with Enter or
   // the button, so a misplaced tap never runs a search nobody meant to ask.
+  // A recent search runs again (it is the reader's own); an example only fills the box.
+  const pickRow = (row: ExampleRow) => {
+    if (row.kind !== "recent") return fillExample(row.q);
+    setQ(row.q);
+    setExClosed(true);
+    setNote(null);
+    void submit(row.q);
+  };
   const fillExample = (text: string) => {
+    // Lists for the words just put in the box wait for the next keystroke: what Enter does is send them.
+    picked.current = text;
     setQ(text);
     setExClosed(true);
     setNote(null);
@@ -440,21 +463,37 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
       <div {...stylex.props(s.q)}>
         <form role="search" onSubmit={(e) => { e.preventDefault(); void submit(q); }} {...stylex.props(s.form)}>
           <span aria-hidden="true" {...stylex.props(s.prompt)}>⌘K</span>
-          <input ref={input} aria-busy={pending?.busy || undefined} onFocus={() => { away.current = null; setGuideBox(null); setFocused(true); setExClosed(false); warmSearch(); }} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" spellCheck={false}
-            role="combobox" aria-expanded={hits.length > 0 || showEx} aria-controls={showEx ? EXAMPLES_ID : "bh-address-list"}
-            aria-activedescendant={hits.length ? `bh-addr-${active}` : showEx ? `${EXAMPLES_ID}-${ex}` : undefined}
+          <input ref={input} aria-busy={pending?.busy || undefined} onFocus={() => { away.current = null; setGuideBox(null); setFocused(true); setExClosed(false); setEx(-1); warmSearch(); }} value={q} onChange={(e) => {
+              setQ(e.target.value);
+              // Emptied (a wrong example taken back): the examples come back.
+              if (!e.target.value.trim()) { picked.current = null; setExClosed(false); setEx(-1); }
+            }} autoComplete="off" spellCheck={false}
+            role="combobox" aria-expanded={hits.length > 0 || (showEx && exShown)} aria-controls={hits.length ? "bh-address-list" : showEx && exShown ? EXAMPLES_ID : undefined}
+            aria-activedescendant={hits.length ? `bh-addr-${active}` : showEx && exShown && exAt >= 0 ? `${EXAMPLES_ID}-${exAt}` : undefined}
             onKeyDown={(e) => {
+              // Closed with Escape, the empty box's list opens again on the down arrow, as a select does.
+              if (exClosed && !q.trim() && e.key === "ArrowDown") { e.preventDefault(); setExClosed(false); return setEx(-1); }
               if (showEx && !e.metaKey && !e.ctrlKey) {
-                if (e.key === "ArrowDown") { e.preventDefault(); return setEx((i) => Math.min(rows.length - 1, i + 1)); }
-                if (e.key === "ArrowUp") { e.preventDefault(); return setEx((i) => Math.max(0, i - 1)); }
-                if (e.key === "Enter") { e.preventDefault(); return fillExample(rows[ex]!.q); }
+                // The arrows wrap from the last row to the first and back.
+                if (e.key === "ArrowDown") { e.preventDefault(); exByKey.current = true; return setEx((i) => (i + 1) % (rows.length + pages.length)); }
+                if (e.key === "ArrowUp") { e.preventDefault(); exByKey.current = true; return setEx((i) => (i < 0 ? rows.length + pages.length - 1 : (i - 1 + rows.length + pages.length) % (rows.length + pages.length))); }
+                if (e.key === "Enter" && rows[exAt]) { e.preventDefault(); return pickRow(rows[exAt]); }
+                if (e.key === "Enter" && pages[exAt - rows.length]) { e.preventDefault(); return go(localHref(pages[exAt - rows.length]!.href)); }
+                // The box is empty, so Delete has no text to remove: it forgets the chosen recent search.
+                // Only a row the arrows chose: a pointer resting on a row never loses it to a stray key.
+                if ((e.key === "Delete" || e.key === "Backspace") && exByKey.current && rows[exAt]?.kind === "recent") {
+                  e.preventDefault();
+                  // Shift forgets them all, as Clear does.
+                  if (e.shiftKey) { setForgot((f) => [...f, ...rows.filter((x) => x.kind === "recent").map((x) => x.q)]); clearRecent(); return setEx(-1); }
+                  return forget(rows[exAt].q);
+                }
                 if (e.key === "Escape") { e.preventDefault(); return setExClosed(true); }
               }
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && e.shiftKey) { e.preventDefault(); if (q.trim()) onAsk(q.trim(), true); return; }
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void submit(q, true); return; }
               if (!hits.length) return;
-              if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.min(hits.length - 1, a + 1)); }
-              if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
+              if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => (a + 1) % hits.length); }
+              if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => (a - 1 + hits.length) % hits.length); }
               if (e.key === "Escape") setHits([]);
             }}
             onBlur={() => { setFocused(false); setTimeout(() => setHits([]), 120); }}
@@ -467,32 +506,40 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
               {simple ? null : <button type="button" onClick={() => onAsk(q.trim(), true)} disabled={asking} {...stylex.props(s.askBtn)} title={m.search_deep_title()}>{m.search_deep()}</button>}
             </>
           ) : null}
+          {/* On a touch screen, once an example or a typed search is in the box: the one way to send it
+              that a phone shows (the Return key's label varies by keyboard). */}
+          {q.trim() && !hits.length && !pending?.busy ? <button type="submit" {...stylex.props(part.btn, part.solid, s.go, q === picked.current && s.goPicked)}>{m.search_go()}</button> : null}
           {pending?.busy ? <Working /> : null}
         </form>
-        {hits.length && input.current ? createPortal(
-          <ul id="bh-address-list" role="listbox" aria-label={away.current && note ? note : undefined} {...stylex.props(s.list)}
+        {hits.length && input.current ? createPortal(<div role="region" aria-label={m.app_addr_list()}>
+          <ul id="bh-address-list" role="listbox" aria-label={away.current && note ? note : m.app_addr_list()} {...stylex.props(drop.box)}
             style={listAt(away.current?.isConnected ? away.current : input.current, !!away.current?.isConnected)}>
             {away.current?.isConnected && note ? <li role="presentation" {...stylex.props(s.listNote)}>{note}</li>
               : hits.some((h) => h.id < 0 && !h.city) ? <li role="presentation" {...stylex.props(s.optSub, s.which)}>{m.search_which_one()}</li> : null}
             {hits.map((h, i) => (
-              <li key={h.id} id={`bh-addr-${i}`} role="option" aria-selected={i === active} {...stylex.props(s.opt, i === active && s.optOn)}
+              <li key={h.id} id={`bh-addr-${i}`} role="option" aria-selected={i === active} {...stylex.props(drop.row, s.opt, i === active && drop.on)}
                 onMouseDown={(e) => { e.preventDefault(); pick(h); }} onMouseEnter={() => setActive(i)}>
-                <span {...stylex.props(s.optMain)}>{h.label}</span>
-                <span {...stylex.props(s.optSub, !!h.bin && s.optSubCmp)}>{h.nta && places?.nta[h.nta] ? places.nta[h.nta]![0] : ""}</span>
-                {h.bin ? <button type="button" tabIndex={-1} aria-label={m.search_compare_label({ address: h.label })}
-                  onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); void compareHit(h); }} {...stylex.props(s.optCmp)}>{m.search_compare()}</button> : null}
+                <KindIcon kind="address" />
+                <span {...stylex.props(s.optText)}>
+                  <span {...stylex.props(s.optMain)}>{h.label}</span>
+                  <span {...stylex.props(s.optSub, !!h.bin && s.optSubCmp)}>{h.nta && places?.nta[h.nta] ? places.nta[h.nta]![0] : ""}</span>
+                </span>
+                {/* A pointer's shortcut, not a control inside the option (the comparison page is one Enter away there). */}
+                {h.bin ? <span aria-hidden="true" title={m.search_compare_label({ address: h.label })}
+                  onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); void compareHit(h); }} {...stylex.props(s.optCmp)}>{m.search_compare()}</span> : null}
               </li>
             ))}
-          </ul>, document.body) : null}
+          </ul></div>, document.body) : null}
         {driving && !hits.length && !showEx && q !== picked.current && !looksLikeAddress(q) && input.current
           ? <Suspense fallback={null}><BusinessSuggest q={q} input={guideBox?.isConnected ? guideBox : input.current} files={bizFiles} onPick={openBiz} place={typed === q ? placeTyped : undefined}
             places={typed === q ? placeRows : NO_ROWS} onPlace={(go) => { setText(go); void submit(go); }}
             areas={places}
             named={(t) => (places && boot.root.datasets.placenames && !looksLikeAddress(t)
               ? import("../../lib/buildingByName").then((m) => m.namesBuilding(t, boot, places), () => false) : Promise.resolve(false))} /></Suspense> : null}
-        {showEx ? <Suspense fallback={null}><Examples rows={rows} anchor={input.current!.getBoundingClientRect()} active={ex} onPick={fillExample} onHover={setEx} pages={pages} /></Suspense> : null}
+        {showEx ? <Suspense fallback={null}><Examples rows={rows} anchor={input.current!} active={exAt} onPick={pickRow} onHover={(i) => { exByKey.current = false; setEx(i); }}
+          onRemove={forget} onClear={() => { setForgot((f) => [...f, ...recent]); clearRecent(); setEx(-1); }} pages={pages} onShown={setExShown} /></Suspense> : null}
         {note && !hits.length && away.current?.isConnected && !away.current.closest(`[${NOTE_INLINE}]`) ? createPortal(
-          <p role="status" {...stylex.props(s.list, s.listNote)} style={listAt(away.current, true)}><NoteText note={note} /></p>, document.body) : null}
+          <p role="status" {...stylex.props(drop.box, s.listNote)} style={listAt(away.current, true)}><NoteText note={note} /></p>, document.body) : null}
         {note ? <div {...stylex.props(s.parse)} aria-live="polite"><span {...stylex.props(s.note)}><NoteText note={note} /></span></div>
           // The street cleaning map alone: its own buttons set it, and the query chips would be about another map.
           : parkOnly ? null
@@ -544,6 +591,10 @@ function locate(places: Places | undefined, onPlace: (p: NonNullable<Parsed["pla
     onPlace({ kind: "tract", id: best[0], name: t[0], center: [t[3], t[4]] }, {});
   });
 }
+
+// Sizes on the space scale for the address list: a row's text inset and the small gap.
+const INSET = `calc(${space.s2} + ${space.s0})`;
+const NUDGE = `calc(${space.s1} + ${space.s0})`;
 
 const s = stylex.create({
   cmd: {
@@ -603,20 +654,21 @@ const s = stylex.create({
   // Inherited through display: contents, so the row keeps its layout.
   lensWait: { visibility: "hidden" },
   stack: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", marginTop: "4px", fontSize: t.sm },
-  listNote: { paddingInline: "12px", paddingBlock: "6px", fontSize: t.sm, color: color.fg2 },
-  list: { position: "fixed", zIndex: 50, margin: 0, padding: "6px", listStyle: "none", backgroundColor: color.glass, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur,
-    borderRadius: shape.radiusMd, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float,
-    transformOrigin: "top left", animationName: pop, animationDuration: motion.tooltip, animationTimingFunction: motion.easeOut },
-  opt: { display: "flex", justifyContent: "space-between", gap: "16px", paddingInline: "14px", paddingBlock: "6px", minHeight: "40px", alignItems: "center", fontSize: t.md, color: color.fg2, cursor: "pointer", borderRadius: shape.radius },
-  optOn: { backgroundColor: color.select, color: color.fg },
-  // One line each: a long address shortens instead of wrapping its ZIP onto a line of its own (QA-165a).
-  optMain: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-  optCmp: { appearance: "none", flexShrink: 0, font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, cursor: "pointer", minHeight: "28px", paddingInline: "12px", marginInlineEnd: "-6px",
-    borderRadius: shape.round, cornerShape: "round", borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2, backgroundColor: { default: color.raise, ":hover": color.select }, boxShadow: depth.lift },
+  listNote: { paddingInline: space.s3, paddingBlock: NUDGE, fontSize: t.sm, color: color.fg2 },
+  opt: { justifyContent: "space-between", gap: INSET },
+  go: { display: { default: "none", [media.noHover]: "inline-flex" }, flexShrink: 0, alignSelf: "center" },
+  // On a wide screen too once an example filled the box: Return sends it, and so does this.
+  goPicked: { display: "inline-flex" },
+  // The address takes the room first and wraps between words, never inside one.
+  optMain: { flex: "1 1 auto", overflowWrap: "break-word" },
+  // Address and neighborhood on one line when both fit whole; otherwise the neighborhood goes under it.
+  optText: { flex: 1, minWidth: 0, display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", columnGap: space.s4, rowGap: space.s0 },
+  optCmp: { appearance: "none", display: "inline-flex", alignItems: "center", position: "relative", zIndex: 1, flexShrink: 0, font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, cursor: "pointer", minHeight: { default: layout.rowCompact, [media.noHover]: layout.touch }, paddingInline: space.s3, marginInlineEnd: `calc(-1 * ${NUDGE})`,
+    borderRadius: shape.round, cornerShape: "round", borderWidth: layout.hairline, borderStyle: "solid", borderColor: color.edge2, backgroundColor: { default: color.raise, ":hover": color.select }, boxShadow: depth.lift },
   // On a phone the address needs the room more than its neighborhood does, next to Compare.
   optSubCmp: { display: { default: null, [media.phone]: "none" } },
-  optSub: { fontSize: t.sm, color: color.fg3, whiteSpace: "nowrap", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", flexShrink: 3 },
-  which: { display: "block", paddingInline: "12px", paddingBlock: "6px" },
+  optSub: { fontSize: t.sm, color: color.fg3, minWidth: 0, overflowWrap: "break-word" },
+  which: { display: "block", paddingInline: space.s3, paddingBlock: NUDGE },
   steps: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexWrap: "wrap", alignItems: "center", fontSize: t.sm, color: color.fg3,
     minHeight: layout.hit, marginTop: "2px", paddingLeft: { default: "32px", [media.noHover]: 0 } },
   step: { display: "inline-flex", alignItems: "center", gap: "6px" },
@@ -636,12 +688,8 @@ const s = stylex.create({
   heart: { width: "14px", height: "14px", fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinejoin: "round" },
 });
 
-/** Where the address list goes: under the box that asked, as wide as it on a phone. */
-function listAt(el: HTMLElement, own: boolean): { left: number; top: number; width: number } {
-  const r = el.getBoundingClientRect();
-  const width = Math.min(innerWidth - 16, own ? Math.max(r.width, 280) : Math.min(640, Math.max(360, r.width * 0.7)));
-  return { left: Math.max(8, Math.min(r.left - (own ? 0 : 8), innerWidth - width - 8)), top: r.bottom + 6, width };
-}
+/** Where the address list goes: under the box that asked, as wide as the header's box or the guide's field. */
+const listAt = (el: HTMLElement, own: boolean) => dropAt(el, own ? layout.rail : undefined);
 
 
 /** Scrolls to the People here block once it is drawn (it reads the census file first). */

@@ -109,7 +109,7 @@ export async function mapReady(page: Page) {
   await quiet(page);
 }
 
-export const commandLine = (page: Page) => page.getByRole("combobox", { name: "Ask about any place or dataset" });
+export const commandLine = (page: Page) => page.getByRole("combobox", { name: "Search an address, a place or a question" });
 
 /** The Answer card opens once the search has read the question and handed it to Ask. That reading
  * loads parts of the app on first use, and on a busy CI runner (software WebGL drawing the map on
