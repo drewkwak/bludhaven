@@ -1,5 +1,6 @@
 // Serves /robots.txt, /sitemap.xml and /sitemaps/*.xml from the published files: tracts,
-// neighborhoods and ZIPs from the place index, buildings from the pipeline's shard lists.
+// neighborhoods and ZIPs from the place index, buildings and businesses from the pipeline's shard lists.
+import { BUSINESS_ID_RE } from "@bludhaven/schema/businesses";
 import { decodeDataset, decodeRoot, type DatasetManifest } from "@bludhaven/schema";
 import { serverPubFetch } from "../../lib/pub.server";
 import type { Places } from "../../lib/data";
@@ -25,7 +26,8 @@ async function datasets() {
   return { root, one };
 }
 
-async function buildingShards(m: DatasetManifest | undefined) {
+/** A dataset's sitemap shard list (`files.sitemap`): buildings for /b pages, businesses for /biz pages. */
+async function sitemapShards(m: DatasetManifest | undefined) {
   const prefix = m?.files?.sitemap;
   if (!prefix) return undefined;
   const idx = await json<BuildingShards>(`${prefix}index.json`);
@@ -46,15 +48,16 @@ export async function crawlResponse(pathname: string, site: Site): Promise<Respo
   const geoAt = day(ds.root.datasets.geo?.refreshed_at);
   const placesAt = day(ds.root.datasets.rent?.refreshed_at) ?? geoAt;
   const buildingsAt = day(ds.root.datasets.buildings?.refreshed_at);
-
+  const bizAt = day(ds.root.datasets.businesses?.refreshed_at);
   if (pathname === "/sitemap.xml") {
-    const b = await buildingShards(await ds.one("buildings"));
+    const [b, z] = await Promise.all([sitemapShards(await ds.one("buildings")), sitemapShards(await ds.one("businesses"))]);
     return xml(sitemapIndex(site, SITEMAP_LOCALES.flatMap((l) => {
       const dir = sitemapDir(l);
       return [
         { path: `${dir}pages.xml`, lastmod: day(ds.root.generated_at) },
         { path: `${dir}places.xml`, lastmod: placesAt },
         ...(b?.idx.shards.map((_, i) => ({ path: `${dir}buildings-${i + 1}.xml`, lastmod: buildingsAt })) ?? []),
+        ...(z?.idx.shards.map((_, i) => ({ path: `${dir}businesses-${i + 1}.xml`, lastmod: bizAt })) ?? []),
       ];
     })));
   }
@@ -75,15 +78,17 @@ export async function crawlResponse(pathname: string, site: Site): Promise<Respo
     ];
     return xml(urlset(site, urls, locale));
   }
-  const m = /^buildings-(\d{1,3})\.xml$/.exec(file);
+  const m = /^(buildings|businesses)-(\d{1,3})\.xml$/.exec(file);
   if (m) {
-    const b = await buildingShards(await ds.one("buildings"));
-    const name = b?.idx.shards[Number(m[1]) - 1];
+    const biz = m[1] === "businesses";
+    const b = await sitemapShards(await ds.one(m[1]!));
+    const name = b?.idx.shards[Number(m[2]) - 1];
     if (!b || !name) return notFound();
     const r = await serverPubFetch(`${b.prefix}${name}`);
     if (!r.ok) return notFound();
-    const bbls = (await r.text()).split("\n").filter((x) => /^\d{10}$/.test(x));
-    return xml(urlset(site, bbls.map((bbl) => ({ path: `/b/${bbl}`, lastmod: buildingsAt })), locale));
+    const ok = biz ? BUSINESS_ID_RE : /^\d{10}$/;
+    const ids = (await r.text()).split("\n").filter((x) => ok.test(x));
+    return xml(urlset(site, ids.map((id) => ({ path: biz ? `/biz/${id}` : `/b/${id}`, lastmod: biz ? bizAt : buildingsAt })), locale));
   }
   return notFound();
 }

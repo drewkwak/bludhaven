@@ -80,18 +80,19 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
   return (
     <section aria-label={m.side_guide_label()} {...stylex.props(s.guide)}>
       <header {...stylex.props(s.head)}>
-        <h1 {...stylex.props(s.brand)}>
+        <div {...stylex.props(s.brand)}>
           <Logo /><span {...stylex.props(s.srOnly)}>{m.search_brand_sr()}</span>
-        </h1>
+        </div>
         <button type="button" onClick={onExplore} {...stylex.props(s.explore)}>
           {m.side_guide_explore()}
         </button>
       </header>
 
       <div {...stylex.props(s.body)}>
-        <p {...stylex.props(s.lede)}>
+        {/* The page's one heading: what the site does, in words a search result can show. */}
+        <h1 {...stylex.props(s.lede)}>
           {m.side_guide_lede()}
-        </p>
+        </h1>
 
         <form
           onSubmit={(e) => {

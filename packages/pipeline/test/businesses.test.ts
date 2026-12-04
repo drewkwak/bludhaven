@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  businessFiles,
   category,
   realDay,
   companyName,
@@ -179,6 +180,20 @@ describe("businesses", () => {
     expect(linkSame(f, d)).toBe(1);
     expect(f[0]!.same).toEqual(["BA-9-2022"]);
     expect(d[0]!.same).toEqual(["50012345"]);
+  });
+
+  test("the sitemap list holds every business page, one id a line", () => {
+    const f = foodBusinesses([v({ date: "2025-01-01", type: "Cycle", action: "x", code: "", score: "5", grade: "A" })]);
+    const d = dcwpBusinesses(
+      [{ uid: "BA-9-2022", name: "GREENBERGS BAGELS CORP", cat: "Tobacco Retail Dealer", bbl: "3001230045", created: "2024-01-01" }],
+      [],
+      [],
+      new Set(),
+      "2020-01-01",
+    );
+    const out = businessFiles(f, d, 0, { x: "1" });
+    expect(JSON.parse(out.files.get(`${out.base}sitemap/index.json`)!)).toEqual({ v: 1, shards: ["1.txt"], lots: 2 });
+    expect(out.files.get(`${out.base}sitemap/1.txt`)).toBe("50012345\nBA-9-2022\n");
   });
 
   test("names files list a business under each word's first two letters", () => {

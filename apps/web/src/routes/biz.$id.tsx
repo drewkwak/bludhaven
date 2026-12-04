@@ -6,6 +6,7 @@ import { businessSeo } from "../features/business/seo";
 import type { BusinessResult } from "../features/business/types";
 import { BusinessRoute } from "../features/business/routes";
 import { seoHead, siteOf } from "../features/seo/head";
+import { currentSite } from "../features/seo/site.server";
 import { m } from "../paraglide/messages.js";
 
 const getBusiness = createServerFn({ method: "GET" })
@@ -13,7 +14,7 @@ const getBusiness = createServerFn({ method: "GET" })
   .handler(async ({ data: id }): Promise<BusinessResult> => {
     try {
       const v = await loadBusiness(id);
-      return { ok: true, v, seo: businessSeo(id, "missing" in v ? undefined : v) };
+      return { ok: true, v, seo: businessSeo(id, "missing" in v ? undefined : v, currentSite()) };
     } catch (e) {
       return { ok: false, error: String(e) };
     }

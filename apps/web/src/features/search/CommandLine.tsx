@@ -78,8 +78,10 @@ const pop = stylex.keyframes({ from: { opacity: 0, transform: "scale(0.95)" }, t
 /** No place rows while the parse catches up with the text (a stable empty list). */
 const NO_ROWS: ReturnType<typeof placesTyped> = [];
 
-export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onCompare, onAsk, asking, ev, here, run, onRan, drawn, pending }: {
+export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onCompare, onAsk, asking, ev, here, run, onRan, drawn, pending, guide }: {
   boot: Boot; search: ViewSearch; r: Resolved; nav: Nav; places: Places | undefined;
+  /** The start panel is open beside it: its lede is the page's h1. */
+  guide?: boolean;
   /** The answer on its own (ADR 0029): no question chips. */
   simple?: boolean;
   /** A place to land on. With `question`, it is a new question: the view starts over (lib/viewState). */
@@ -423,11 +425,13 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   const refreshed = latestRefresh(boot.root.datasets);
   // Donations (ADR 0030): one short link in the header to the donate page, once donations are set up.
   const donate = useMoney().donate;
+  const Brand = guide ? "div" : "h1";
   const chip = donate ? <a href={localHref(DONATE_PATH)} title={donateTitle()} {...stylex.props(s.chip)}>{m.money_donate()}</a> : null;
   return (
     <header {...stylex.props(s.cmd)}>
       <div {...stylex.props(s.brand)}>
-        <h1 {...stylex.props(s.h1)}><a href={localHref("/")} {...stylex.props(s.name)}><Logo /><span {...stylex.props(s.srOnly)}>{m.search_brand_sr()}</span></a></h1>
+        {/* One h1 a page: beside the start panel its lede is the heading, so the name is not. */}
+        <Brand {...stylex.props(s.h1)}><a href={localHref("/")} {...stylex.props(s.name)}><Logo /><span {...stylex.props(s.srOnly)}>{m.search_brand_sr()}</span></a></Brand>
       </div>
       <div {...stylex.props(s.q)}>
         <form role="search" onSubmit={(e) => { e.preventDefault(); void submit(q); }} {...stylex.props(s.form)}>
