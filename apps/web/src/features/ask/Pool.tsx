@@ -110,7 +110,7 @@ const s = stylex.create({
   outH: { margin: 0, fontSize: t.md, color: color.fg, fontWeight: t.w500, textWrap: "pretty" },
   outP: { margin: 0, fontSize: t.sm, lineHeight: t.lh, color: color.fg2, textWrap: "pretty" },
   offer: { display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", alignItems: "center", gap: "8px", minHeight: size.hit, marginTop: "4px",
-    paddingInline: "10px", paddingBlock: "6px", borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: { default: color.rule2, ":hover": color.fg3 },
+    paddingInline: "10px", paddingBlock: "6px", borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: { default: color.edge2, ":hover": color.fg3 },
     fontSize: t.md, textDecoration: "none", color: color.fg, backgroundColor: { default: "transparent", ":hover": color.panel },
     transitionProperty: "background-color, border-color", transitionDuration: motion.press, transitionTimingFunction: motion.easeOut,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },

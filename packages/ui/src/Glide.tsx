@@ -111,11 +111,11 @@ export function GlideGroup({
   children,
   ...rest
 }: Omit<HTMLAttributes<HTMLElement>, "className" | "style"> & {
-  as?: "div" | "ul";
+  as?: "div" | "ul" | "ol";
   pill?: boolean;
   sx?: stylex.StyleXStyles;
   children: ReactNode;
 }) {
-  const g = useGlide(as === "ul" ? "li" : "div", pill);
+  const g = useGlide(as === "div" ? "div" : "li", pill);
   return createElement(as, { ...rest, ...g.on, ...stylex.props(g.box, sx) }, g.layer, children);
 }

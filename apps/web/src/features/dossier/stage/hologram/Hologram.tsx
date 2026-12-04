@@ -746,6 +746,8 @@ const CLICK_SLOP = 5;
 const LABEL_RIGHT = 16;
 const LABEL_W = 240;
 const LABEL_TOP = 56;
+// On a phone the notes sit under the view switch and Expand, which share the stage's top-right corner.
+const LABEL_TOP_PHONE = 88;
 const LABEL_STEP = 62;
 const LABEL_GAP = 24;
 
@@ -785,7 +787,7 @@ const s = stylex.create({
     maxWidth: { default: null, [media.phone]: "62%" },
     left: { default: null, [media.phone]: space.s3 },
     right: { default: `${LABEL_RIGHT}px`, [media.phone]: "auto" },
-    top: { default: `${LABEL_TOP}px`, [media.phone]: space.s3 },
+    top: { default: `${LABEL_TOP}px`, [media.phone]: `${LABEL_TOP_PHONE}px` },
     margin: 0,
     listStyle: "none",
     display: { default: null, [media.phone]: "flex" },
@@ -829,7 +831,7 @@ const s = stylex.create({
     backgroundColor: color.panel,
     borderRadius: shape.radius, borderWidth: shape.border,
     borderStyle: "dashed",
-    borderColor: color.rule2,
+    borderColor: color.edge2,
     fontSize: t.sm,
     lineHeight: t.lh,
     color: color.fg2,

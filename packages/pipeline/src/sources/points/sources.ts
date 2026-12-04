@@ -1,6 +1,9 @@
 import DOB_COMPLAINT_CATEGORIES from "./dob-complaint-categories.json";
 import { EXPANSION_SOURCES, TIER2_OVERRIDES } from "./expansion";
 import TIER2 from "./tier2.points.gen.json";
+import { indexEntry } from "@bludhaven/catalog";
+import { TIER2_NAMES } from "@bludhaven/catalog/tier2-fixes";
+import { periodOf } from "./period";
 
 // Tier 1 datasets that are lists of things at places: complaints, crashes, licenses, inspections.
 // Each is pulled already aggregated by Socrata (per location, category and month), then placed on
@@ -425,7 +428,8 @@ export const TIER1_SOURCES: PointSource[] = [
 export const POINT_SOURCES: PointSource[] = [
   ...TIER1_SOURCES,
   ...EXPANSION_SOURCES,
-  ...(TIER2 as PointSource[]).map((s) => ({ ...s, ...TIER2_OVERRIDES[s.dataset] })),
+  // A title that names its period (the 1995 tree census, 2012-13 school locations) dates the file (period.ts).
+  ...(TIER2 as PointSource[]).map((s) => ({ ...s, ...periodOf(s, TIER2_NAMES[s.dataset] ?? s.name, !!indexEntry(s.dataset)?.archived), ...TIER2_OVERRIDES[s.dataset] })),
 ];
 
 export const pointSource = (dataset: string) => POINT_SOURCES.find((s) => s.dataset === dataset);

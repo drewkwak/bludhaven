@@ -406,7 +406,7 @@ const s = stylex.create({
   // When the chips don't fit, the long values (a place's name, "all five boroughs, by …") shorten
   // with an ellipsis, the hint drops out, and the When chip keeps its full text.
   bar: { display: "flex", alignItems: "center", flexWrap: { default: "nowrap", [media.phone]: "wrap" }, gap: "6px", overflow: { default: "hidden", [media.phone]: "visible" },
-    minHeight: layout.hit, marginTop: "2px", paddingLeft: { default: "32px", [media.noHover]: 0 }, fontSize: t.sm, containerType: { default: "inline-size", [media.phone]: "normal" },
+    minHeight: { default: "22px", [media.phone]: layout.hit }, marginTop: "2px", paddingLeft: { default: "32px", [media.noHover]: 0 }, fontSize: t.sm, containerType: { default: "inline-size", [media.phone]: "normal" },
     containerName: "lens" },
   // Stacked searches take more room than one row: the chips wrap instead of cutting Where to "W" (QA-155).
   barWrap: { flexWrap: { default: "nowrap", [media.phone]: "wrap" }, overflow: { default: "hidden", [media.phone]: "visible" }, rowGap: "4px", paddingBlock: "2px" },

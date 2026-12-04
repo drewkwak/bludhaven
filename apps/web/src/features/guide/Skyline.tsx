@@ -8,10 +8,10 @@
 // pinch-free +/- keys) and reset (double-click); a column names its ZIP on hover and asks on click.
 import * as stylex from "@stylexjs/stylex";
 import { useGlide } from "@bludhaven/ui";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
-import { MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
+import { motion, MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { mark311 } from "../../lib/pill311";
@@ -90,6 +90,14 @@ export function Skyline({
   const data = useAsync(places && !block ? () => loadSkyline(boot.root, boot.datasets, places, lens) : null, [!!places, lens.id]).data;
   const blocks = useAsync(block ? () => loadBlocks(boot.root, boot.datasets, block, measure) : null, [block, measure.cat]).data;
   const shown = blocks && blocks.form === block ? blocks : undefined;
+  // While a tab's figures load, the card keeps its last height and dims the last figures instead of
+  // collapsing to the tab strip and growing back, which read as the whole card blinking.
+  const pending = block ? !shown : !data || data.lens.id !== lens.id;
+  const readBox = useRef<HTMLDivElement>(null);
+  const heldH = useRef(0);
+  useLayoutEffect(() => {
+    if (!pending && readBox.current) heldH.current = readBox.current.offsetHeight;
+  });
   const placed = usePlaced(shown, center, zoom);
   const [hotBlock, setHotBlock] = useState<{ i: number; x: number; y: number; flip: boolean } | null>(null);
   const hotB: Block | undefined = hotBlock ? shown?.blocks[hotBlock.i] : undefined;
@@ -468,8 +476,9 @@ export function Skyline({
             ))}
           </div>
         ) : null}
+        <div ref={readBox} {...stylex.props(s.readBox, pending && s.readWait)} style={pending && heldH.current ? { minHeight: `${heldH.current}px` } : undefined}>
         {shown ? <BlockRead blocks={shown} kindOn={kindOn} setKindOn={setKindOn} setMeasure={setMeasure} topOpen={topOpen} setTopOpen={setTopOpen} places={places} /> : null}
-        {data ? (
+        {data && !block ? (
           <p {...stylex.props(s.cap)}>
             {data.lens.money
               ? msg.side_city_cap_rent({ when })
@@ -478,7 +487,7 @@ export function Skyline({
         ) : null}
         {/* The city's figure sits under the switcher as one line, and the top ZIP codes open under it on
             a click: a card in the corner covered the Bronx's columns at laptop widths. */}
-        {data && !card ? (
+        {data && !block && !card ? (
           <section aria-label={data.lens.money ? msg.side_city_rent_by_zip() : msg.side_city_by_zip({ noun: data.lens.noun })} {...stylex.props(s.read)}>
             <p {...stylex.props(s.readLine)}>
               <span {...stylex.props(s.readV)}>{data.lens.money ? money(median) : fmt(data.total)}</span>{" "}
@@ -523,9 +532,10 @@ export function Skyline({
             ) : null}
           </section>
         ) : null}
+        </div>
       </div>
 
-      {data && card ? (
+      {data && !block && card ? (
         <section data-ui="" aria-label={data.lens.money ? msg.side_city_rent_by_zip() : msg.side_city_by_zip({ noun: data.lens.noun })} {...stylex.props(s.card)}>
           <div {...stylex.props(s.cardHead)}>
             <h2 {...stylex.props(s.cardK)}>{data.lens.money ? msg.side_city_card_rent() : msg.side_city_card_total()}</h2>
@@ -708,7 +718,7 @@ const s = stylex.create({
     backgroundColor: color.panel,
     borderRadius: shape.radius, borderWidth: "1px",
     borderStyle: "solid",
-    borderColor: color.rule2,
+    borderColor: color.edge2,
     whiteSpace: "nowrap",
   },
   tipFlip: { transform: `translate(calc(-100% - ${space.s3}), -50%)` },
@@ -797,16 +807,17 @@ const s = stylex.create({
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
   lensOn: { color: color.fg, backgroundColor: color.select, boxShadow: depth.lift },
-  // Starts where the first tab's word starts (the track's 4px plus the tab's 12px), in sentence case.
+  // On the same left edge as the tab strip and the figures under it, in sentence case.
   cap: {
     margin: 0,
-    paddingInline: { default: "16px", [media.narrow]: "12px" },
     fontSize: t.sm,
     fontWeight: t.w500,
     color: color.fg2,
     "::first-letter": { textTransform: "uppercase" },
   },
   read: { display: "grid", justifyItems: "start", rowGap: space.s1 },
+  readBox: { display: { default: "grid", ":empty": "none" }, rowGap: "inherit", transitionProperty: "opacity", transitionDuration: motion.fade, transitionTimingFunction: motion.easeOut },
+  readWait: { opacity: 0.55 },
   // Bottom right, inside the corner marks, where the ocean is: the columns rise up and to the left of it.
   card: {
     position: "absolute",
@@ -867,7 +878,7 @@ const s = stylex.create({
     backgroundColor: color.panel,
     borderRadius: shape.radius, borderWidth: "1px",
     borderStyle: "solid",
-    borderColor: color.rule2,
+    borderColor: color.edge2,
   },
   row: {
     display: "grid",

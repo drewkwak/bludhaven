@@ -57,7 +57,7 @@ const s = stylex.create({
     backgroundColor: color.raise,
     borderRadius: shape.radius, borderWidth: "1px",
     borderStyle: "solid",
-    borderColor: color.rule2,
+    borderColor: color.edge2,
     verticalAlign: "0.08em",
     whiteSpace: "nowrap",
   },
