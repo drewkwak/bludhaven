@@ -11,7 +11,7 @@ import { useGlide } from "@bludhaven/ui";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
-import { motion, MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
+import { MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { mark311 } from "../../lib/pill311";
@@ -48,6 +48,22 @@ const pct = (a: number, b: number) => Math.round((b / a - 1) * 100);
 const signed = (n: number) => (n > 0 ? `+${n}%` : `${n}%`);
 const fmt = (n: number) => n.toLocaleString(intlLocale());
 /** A noun opening a sentence: "Shootings in 177 ZIP codes." */
+// Figures already read, by lens and by block form and measure, for the life of the page.
+const SKY = new Map<string, SkylineData>();
+const BLOCKS = new Map<string, Awaited<ReturnType<typeof loadBlocks>>>();
+type BootLike = { root: Parameters<typeof loadSkyline>[0]; datasets: Parameters<typeof loadSkyline>[1] };
+const skyRead = (boot: BootLike, places: Parameters<typeof loadSkyline>[2], lens: Lens) =>
+  SKY.has(lens.id) ? Promise.resolve(SKY.get(lens.id)) : loadSkyline(boot.root, boot.datasets, places, lens).then((d) => {
+    if (d) SKY.set(lens.id, d);
+    return d;
+  });
+const blockRead = (boot: BootLike, form: Parameters<typeof loadBlocks>[2], measure: Measure) => {
+  const k = `${form}:${measure.cat}`;
+  return BLOCKS.has(k) ? Promise.resolve(BLOCKS.get(k)) : loadBlocks(boot.root, boot.datasets, form, measure).then((b) => {
+    if (b) BLOCKS.set(k, b);
+    return b;
+  });
+};
 const cap = (s: string) => `${s[0]?.toUpperCase() ?? ""}${s.slice(1)}`;
 // The census tops rent out at $3,501 ("$3,500 or more").
 const money = (n: number) => (n >= 3501 ? "$3,500+" : `$${fmt(Math.round(n))}`);
@@ -87,11 +103,19 @@ export function Skyline({
   const block = isBlockForm(lens.form) ? lens.form : null;
   const [measure, setMeasure] = useState<Measure>(MEASURES[0]!);
   const [kindOn, setKindOn] = useState<number | null>(null);
-  const data = useAsync(places && !block ? () => loadSkyline(boot.root, boot.datasets, places, lens) : null, [!!places, lens.id]).data;
-  const blocks = useAsync(block ? () => loadBlocks(boot.root, boot.datasets, block, measure) : null, [block, measure.cat]).data;
+  // Each tab's figures are kept once read, and a tab starts reading when the pointer or focus reaches
+  // it, so a click swaps the card in one frame instead of showing the old tab and then the new one.
+  const warm = (l: Lens) => {
+    if (isBlockForm(l.form)) void blockRead(boot, l.form, MEASURES[0]!);
+    else if (places) void skyRead(boot, places, l);
+  };
+  const loaded = useAsync(places && !block ? () => skyRead(boot, places, lens) : null, [!!places, lens.id]).data;
+  const data = (!block && SKY.get(lens.id)) || loaded;
+  const loadedB = useAsync(block ? () => blockRead(boot, block, measure) : null, [block, measure.cat]).data;
+  const blocks = (block && BLOCKS.get(`${block}:${measure.cat}`)) || loadedB;
   const shown = blocks && blocks.form === block ? blocks : undefined;
-  // While a tab's figures load, the card keeps its last height and dims the last figures instead of
-  // collapsing to the tab strip and growing back, which read as the whole card blinking.
+  // A tab read for the first time keeps the card at its last height until its figures arrive, rather
+  // than collapsing to the tab strip and growing back.
   const pending = block ? !shown : !data || data.lens.id !== lens.id;
   const readBox = useRef<HTMLDivElement>(null);
   const heldH = useRef(0);
@@ -469,6 +493,8 @@ export function Skyline({
                   setLens(l.id);
                 }}
                 data-glide=""
+                onPointerEnter={() => warm(l)}
+                onFocus={() => warm(l)}
                 {...stylex.props(s.lens, l.id === lens.id && s.lensOn)}
               >
                 {l.label}
@@ -476,7 +502,7 @@ export function Skyline({
             ))}
           </div>
         ) : null}
-        <div ref={readBox} {...stylex.props(s.readBox, pending && s.readWait)} style={pending && heldH.current ? { minHeight: `${heldH.current}px` } : undefined}>
+        <div ref={readBox} {...stylex.props(s.readBox)} style={pending && heldH.current ? { minHeight: `${heldH.current}px` } : undefined}>
         {shown ? <BlockRead blocks={shown} kindOn={kindOn} setKindOn={setKindOn} setMeasure={setMeasure} topOpen={topOpen} setTopOpen={setTopOpen} places={places} /> : null}
         {data && !block ? (
           <p {...stylex.props(s.cap)}>
@@ -817,8 +843,7 @@ const s = stylex.create({
     "::first-letter": { textTransform: "uppercase" },
   },
   read: { display: "grid", justifyItems: "start", rowGap: space.s1 },
-  readBox: { display: { default: "grid", ":empty": "none" }, rowGap: "inherit", transitionProperty: "opacity", transitionDuration: motion.fade, transitionTimingFunction: motion.easeOut },
-  readWait: { opacity: 0.55 },
+  readBox: { display: { default: "grid", ":empty": "none" }, rowGap: "inherit" },
   // Bottom right, inside the corner marks, where the ocean is: the columns rise up and to the left of it.
   card: {
     position: "absolute",
