@@ -10,7 +10,10 @@ test("the empty command line shows working examples, each saying what it opens",
   await commandLine(page).focus();
   const list = page.getByRole("listbox", { name: "Examples" });
   await expect(list).toBeVisible();
-  await expect(list.getByRole("option")).toHaveCount(9);
+  // One example per kind, eight rows at most (fewer without the help dataset).
+  const n = await list.getByRole("option").count();
+  expect(n).toBeGreaterThanOrEqual(5);
+  expect(n).toBeLessThanOrEqual(8);
   await expect(page.getByRole("link", { name: "Compare two homes" })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("examples.png") });
   await page.keyboard.press("Escape");
@@ -23,13 +26,52 @@ test("the empty command line shows working examples, each saying what it opens",
 test("an example fills the box on Enter, and the next Enter sends it", async ({ page }) => {
   await open(page, "/?explore=1");
   await commandLine(page).focus();
-  // "10001" is the sixth example.
-  for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowDown");
+  // The arrows wrap: up from the first row is the last, the comparison.
+  await page.keyboard.press("ArrowUp");
   await page.keyboard.press("Enter");
-  await expect(commandLine(page)).toHaveValue("10001");
-  await expect(page).not.toHaveURL(/\/z\//);
+  await expect(commandLine(page)).toHaveValue("Williamsburg vs Bushwick");
+  await expect(page).toHaveURL(/explore=1$/);
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/z\/10001$/);
+  await expect(page).toHaveURL(/q=Williamsburg/);
+});
+
+test("every row of the examples fits inside the list and the screen, whole", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("bh-recent", JSON.stringify(["is 1 Stuyvesant Oval a good building to rent in, and how much sun does it get in winter?"])));
+  for (const [w, h] of [[390, 700], [1024, 700], [1440, 900]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await open(page, "/?explore=1");
+    await commandLine(page).focus();
+    const list = page.getByRole("listbox", { name: "Examples" });
+    await expect(list).toBeVisible();
+    const bad = await list.evaluate((el) => {
+      const pane = el.parentElement!.getBoundingClientRect();
+      const out: string[] = [];
+      if (pane.left < 0 || pane.right > innerWidth) out.push(`pane ${pane.left}-${pane.right} of ${innerWidth}`);
+      for (const e of el.parentElement!.querySelectorAll<HTMLElement>("[role=option] span, a")) {
+        const r = e.getBoundingClientRect();
+        if (r.right > pane.right + 1 || r.left < pane.left - 1) out.push(`${e.textContent} spills`);
+        if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow === "hidden") out.push(`${e.textContent} cut`);
+      }
+      return out;
+    });
+    expect(bad, `${w}×${h}`).toEqual([]);
+  }
+});
+
+test("a recent search runs again, and × forgets it", async ({ page }) => {
+  await page.addInitScript(() => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("bh-recent", JSON.stringify(["Astoria", "rats in Bushwick"])); } });
+  await open(page, "/?explore=1");
+  await commandLine(page).focus();
+  const list = page.getByRole("listbox", { name: "Examples" });
+  const recent = list.getByRole("group", { name: "Recent" });
+  await expect(recent.getByRole("option")).toHaveText(["Astoria", "rats in Bushwick"]);
+  // An example already in the recent searches is not offered twice.
+  await expect(list.getByRole("option", { name: /^Astoria/ })).toHaveCount(1);
+  await recent.getByRole("button", { name: "Remove rats in Bushwick" }).dispatchEvent("mousedown");
+  await expect(recent.getByRole("option")).toHaveText(["Astoria"]);
+  // The box is empty, so Delete forgets the chosen recent search.
+  await page.keyboard.press("Delete");
+  await expect(list.getByRole("group", { name: "Recent" })).toHaveCount(0);
 });
 
 test("a ZIP code alone opens its page", async ({ page }) => {
@@ -193,7 +235,7 @@ test("a returning visitor finds their recent searches on the home page and in th
   // The workspace has no sidebar until Layers is asked for.
   await expect(page.getByRole("navigation", { name: "Layers" })).toHaveCount(0);
   await commandLine(page).focus();
-  await expect(page.getByRole("listbox", { name: "Examples" }).getByRole("option").first()).toContainText("rats in Bushwick");
+  await expect(page.getByRole("listbox", { name: "Examples" }).getByRole("group", { name: "Recent" }).getByRole("option").first()).toHaveText("rats in Bushwick");
 });
 
 test.describe("on a phone", () => {

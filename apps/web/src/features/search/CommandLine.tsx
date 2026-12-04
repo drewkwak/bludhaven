@@ -22,7 +22,6 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
-import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { part, TextButton } from "@bludhaven/ui";
 import type { ViewSearch } from "@bludhaven/schema";
@@ -36,7 +35,7 @@ import { addressChoice } from "../../lib/addressWords";
 import { trackQuestion } from "../analytics/lazy";
 import type { EventFrame } from "../../lib/eventFrame";
 import { LensBar, StackChips } from "./LensBar";
-import { EXAMPLES_ID, exampleRows } from "../../lib/examples";
+import { EXAMPLES_ID, exampleRows, type ExampleRow } from "../../lib/examples";
 // Shown only once the empty query has focus, so it loads then (the home view's G15 budget).
 const Examples = lazy(() => import("./Examples").then((m) => ({ default: m.Examples })));
 // Businesses by name (ADR 0024): the list, its keys and the search load once a name is typed.
@@ -53,7 +52,7 @@ import { questionShaped } from "../../lib/askFit";
 import type { BuiltIn } from "../../lib/askFits";
 import { CURB_MAP_HREF } from "../../lib/parkAsk";
 import { browserPosition } from "../../lib/helpAsk";
-import { addRecent, useRecent } from "../../lib/recent";
+import { addRecent, clearRecent, removeRecent, useRecent } from "../../lib/recent";
 import { useMoney } from "../money/useMoney";
 import { useAskFlags } from "../ask/useAskFlags";
 import { DONATE_PATH, donateTitle } from "../money/config";
@@ -61,6 +60,7 @@ import { m } from "../../paraglide/messages.js";
 
 import { FILL_EVENT, NOTE_EVENT, NOTE_INLINE } from "../../lib/searchNote";
 import { NoteText } from "./NoteText";
+import { drop, dropAt } from "./drop";
 import { getLocale, localHref } from "../../lib/i18n";
 
 
@@ -74,7 +74,6 @@ const cityHits = (typed: string, geo: Awaited<ReturnType<typeof geocodeAll>>): A
   });
 };
 
-const pop = stylex.keyframes({ from: { opacity: 0, transform: "scale(0.95)" }, to: { opacity: 1, transform: "none" } });
 
 
 /** No place rows while the parse catches up with the text (a stable empty list). */
@@ -111,10 +110,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   // The last searches on this device first, then one example of each kind.
   const recent = useRecent();
   const askFlags = useAskFlags();
-  const rows = useMemo(
-    () => [...recent.map((q, i) => ({ group: i ? "" : m.app_ex_recent(), q, opens: "" })), ...exampleRows(boot.root.datasets)],
-    [recent, boot.root.datasets],
-  );
+  const rows = useMemo(() => exampleRows(recent, boot.root.datasets), [recent, boot.root.datasets]);
   const [q, setQ] = useState(search.q ?? "");
   // One box: a question goes to Ask, anything else to the search (ADR 0040). ⌘↵ sends any text to Ask.
   const setText = setQ;
@@ -218,7 +214,9 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   const driving = focused || !!guideBox;
   const [exClosed, setExClosed] = useState(false);
   const [ex, setEx] = useState(0);
-  const showEx = focused && !exClosed && !q.trim() && !hits.length && !!input.current;
+  const showEx = focused && !exClosed && !q.trim() && !hits.length && !!input.current && rows.length > 0;
+  // Forgetting a recent search shortens the list: the chosen row stays inside it.
+  const exAt = Math.min(ex, Math.max(0, rows.length - 1));
   // The place the text names on its own ("Bushwick", "10001"): Enter opens it, never a business with it in its name (QA-131).
   // Read from the deferred text, and only while this box or the home guide's is typed in (they feed the
   // suggestions), so a keystroke paints before the words are parsed.
@@ -246,6 +244,14 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   ];
   // An example fills the box and leaves the cursor at its end: the question is sent with Enter or
   // the button, so a misplaced tap never runs a search nobody meant to ask.
+  // A recent search runs again (it is the reader's own); an example only fills the box.
+  const pickRow = (row: ExampleRow) => {
+    if (row.kind !== "recent") return fillExample(row.q);
+    setQ(row.q);
+    setExClosed(true);
+    setNote(null);
+    void submit(row.q);
+  };
   const fillExample = (text: string) => {
     setQ(text);
     setExClosed(true);
@@ -438,14 +444,17 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
       <div {...stylex.props(s.q)}>
         <form role="search" onSubmit={(e) => { e.preventDefault(); void submit(q); }} {...stylex.props(s.form)}>
           <span aria-hidden="true" {...stylex.props(s.prompt)}>⌘K</span>
-          <input ref={input} aria-busy={pending?.busy || undefined} onFocus={() => { away.current = null; setGuideBox(null); setFocused(true); setExClosed(false); warmSearch(); }} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" spellCheck={false}
+          <input ref={input} aria-busy={pending?.busy || undefined} onFocus={() => { away.current = null; setGuideBox(null); setFocused(true); setExClosed(false); setEx(0); warmSearch(); }} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" spellCheck={false}
             role="combobox" aria-expanded={hits.length > 0 || showEx} aria-controls={showEx ? EXAMPLES_ID : "bh-address-list"}
-            aria-activedescendant={hits.length ? `bh-addr-${active}` : showEx ? `${EXAMPLES_ID}-${ex}` : undefined}
+            aria-activedescendant={hits.length ? `bh-addr-${active}` : showEx ? `${EXAMPLES_ID}-${exAt}` : undefined}
             onKeyDown={(e) => {
               if (showEx && !e.metaKey && !e.ctrlKey) {
-                if (e.key === "ArrowDown") { e.preventDefault(); return setEx((i) => Math.min(rows.length - 1, i + 1)); }
-                if (e.key === "ArrowUp") { e.preventDefault(); return setEx((i) => Math.max(0, i - 1)); }
-                if (e.key === "Enter") { e.preventDefault(); return fillExample(rows[ex]!.q); }
+                // The arrows wrap from the last row to the first and back.
+                if (e.key === "ArrowDown") { e.preventDefault(); return setEx((i) => (i + 1) % rows.length); }
+                if (e.key === "ArrowUp") { e.preventDefault(); return setEx((i) => (i - 1 + rows.length) % rows.length); }
+                if (e.key === "Enter" && rows[exAt]) { e.preventDefault(); return pickRow(rows[exAt]); }
+                // The box is empty, so Delete has no text to remove: it forgets the chosen recent search.
+                if ((e.key === "Delete" || e.key === "Backspace") && rows[exAt]?.kind === "recent") { e.preventDefault(); return removeRecent(rows[exAt].q); }
                 if (e.key === "Escape") { e.preventDefault(); return setExClosed(true); }
               }
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && e.shiftKey) { e.preventDefault(); if (q.trim()) onAsk(q.trim(), true); return; }
@@ -468,12 +477,12 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
           {pending?.busy ? <Working /> : null}
         </form>
         {hits.length && input.current ? createPortal(
-          <ul id="bh-address-list" role="listbox" aria-label={away.current && note ? note : undefined} {...stylex.props(s.list)}
+          <ul id="bh-address-list" role="listbox" aria-label={away.current && note ? note : undefined} {...stylex.props(drop.box)}
             style={listAt(away.current?.isConnected ? away.current : input.current, !!away.current?.isConnected)}>
             {away.current?.isConnected && note ? <li role="presentation" {...stylex.props(s.listNote)}>{note}</li>
               : hits.some((h) => h.id < 0 && !h.city) ? <li role="presentation" {...stylex.props(s.optSub, s.which)}>{m.search_which_one()}</li> : null}
             {hits.map((h, i) => (
-              <li key={h.id} id={`bh-addr-${i}`} role="option" aria-selected={i === active} {...stylex.props(s.opt, i === active && s.optOn)}
+              <li key={h.id} id={`bh-addr-${i}`} role="option" aria-selected={i === active} {...stylex.props(drop.row, s.opt, i === active && drop.on)}
                 onMouseDown={(e) => { e.preventDefault(); pick(h); }} onMouseEnter={() => setActive(i)}>
                 <span {...stylex.props(s.optMain)}>{h.label}</span>
                 <span {...stylex.props(s.optSub, !!h.bin && s.optSubCmp)}>{h.nta && places?.nta[h.nta] ? places.nta[h.nta]![0] : ""}</span>
@@ -488,9 +497,10 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
             areas={places}
             named={(t) => (places && boot.root.datasets.placenames && !looksLikeAddress(t)
               ? import("../../lib/buildingByName").then((m) => m.namesBuilding(t, boot, places), () => false) : Promise.resolve(false))} /></Suspense> : null}
-        {showEx ? <Suspense fallback={null}><Examples rows={rows} anchor={input.current!.getBoundingClientRect()} active={ex} onPick={fillExample} onHover={setEx} pages={pages} /></Suspense> : null}
+        {showEx ? <Suspense fallback={null}><Examples rows={rows} anchor={input.current!} active={exAt} onPick={pickRow} onHover={setEx}
+          onRemove={removeRecent} onClear={() => { clearRecent(); setEx(0); }} pages={pages} /></Suspense> : null}
         {note && !hits.length && away.current?.isConnected && !away.current.closest(`[${NOTE_INLINE}]`) ? createPortal(
-          <p role="status" {...stylex.props(s.list, s.listNote)} style={listAt(away.current, true)}><NoteText note={note} /></p>, document.body) : null}
+          <p role="status" {...stylex.props(drop.box, s.listNote)} style={listAt(away.current, true)}><NoteText note={note} /></p>, document.body) : null}
         {note ? <div {...stylex.props(s.parse)} aria-live="polite"><span {...stylex.props(s.note)}><NoteText note={note} /></span></div>
           // The street cleaning map alone: its own buttons set it, and the query chips would be about another map.
           : parkOnly ? null
@@ -597,11 +607,7 @@ const s = stylex.create({
   lensWait: { visibility: "hidden" },
   stack: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", marginTop: "4px", fontSize: t.sm },
   listNote: { paddingInline: "12px", paddingBlock: "6px", fontSize: t.sm, color: color.fg2 },
-  list: { position: "fixed", zIndex: 50, margin: 0, padding: "6px", listStyle: "none", backgroundColor: color.glass, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur,
-    borderRadius: shape.radiusMd, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float,
-    transformOrigin: "top left", animationName: pop, animationDuration: motion.tooltip, animationTimingFunction: motion.easeOut },
-  opt: { display: "flex", justifyContent: "space-between", gap: "16px", paddingInline: "14px", paddingBlock: "6px", minHeight: "40px", alignItems: "center", fontSize: t.md, color: color.fg2, cursor: "pointer", borderRadius: shape.radius },
-  optOn: { backgroundColor: color.select, color: color.fg },
+  opt: { justifyContent: "space-between", gap: "16px" },
   // One line each: a long address shortens instead of wrapping its ZIP onto a line of its own (QA-165a).
   optMain: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
   optCmp: { appearance: "none", flexShrink: 0, font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, cursor: "pointer", minHeight: "28px", paddingInline: "12px", marginInlineEnd: "-6px",
@@ -634,12 +640,8 @@ const s = stylex.create({
   chg: { color: color.fg3, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", ":hover": { color: color.fg2 } },
 });
 
-/** Where the address list goes: under the box that asked, as wide as it on a phone. */
-function listAt(el: HTMLElement, own: boolean): { left: number; top: number; width: number } {
-  const r = el.getBoundingClientRect();
-  const width = Math.min(innerWidth - 16, own ? Math.max(r.width, 280) : Math.min(640, Math.max(360, r.width * 0.7)));
-  return { left: Math.max(8, Math.min(r.left - (own ? 0 : 8), innerWidth - width - 8)), top: r.bottom + 6, width };
-}
+/** Where the address list goes: under the box that asked, as wide as the header's box or the guide's field. */
+const listAt = (el: HTMLElement, own: boolean) => dropAt(el, own ? 280 : 480);
 
 
 /** Scrolls to the People here block once it is drawn (it reads the census file first). */

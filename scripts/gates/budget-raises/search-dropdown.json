@@ -1,0 +1,4 @@
+{
+  "reason": "Dec 4: the lists under the search box share one look (features/search/drop.ts: placement under the box, rows, captions) and the box reruns or forgets a recent search; /compare measured 206.0 against 205.8. The examples list itself stays in its lazy chunk.",
+  "routes": { "/compare": { "total": 1 }, "/": { "total": 1 }, "/t/$geoid": { "total": 1 } }
+}

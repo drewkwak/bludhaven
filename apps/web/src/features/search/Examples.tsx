@@ -1,15 +1,21 @@
-// What the command line understands, shown when it is focused and empty: one working example per
-// kind of input, each saying what it opens, and the pages that have no question of their own.
-// Arrow keys move through the examples; Enter runs the highlighted one.
+// What the command line offers when it is focused and empty: this device's last searches (one tap
+// runs one again, × forgets it), then one working example per kind of input, each saying in a few
+// words what it opens, then the pages that have no question of their own. Arrow keys move through
+// the rows and wrap; Enter runs a recent search or puts an example in the box (examples never send).
 import * as stylex from "@stylexjs/stylex";
+import { useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { part } from "@bludhaven/ui";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
+import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { EXAMPLES_ID, type ExampleRow } from "../../lib/examples";
 import { localHref } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
+import { drop, dropAt } from "./drop";
 
 export function Examples({
   rows,
@@ -17,101 +23,226 @@ export function Examples({
   active,
   onPick,
   onHover,
+  onRemove,
+  onClear,
   pages,
 }: {
   rows: ExampleRow[];
-  anchor: DOMRect;
+  /** The search box's text field: the list lines up with the box around it. */
+  anchor: HTMLElement;
   active: number;
-  onPick: (q: string) => void;
+  onPick: (row: ExampleRow) => void;
   onHover: (i: number) => void;
+  onRemove: (q: string) => void;
+  onClear: () => void;
   pages: { href: string; label: string }[];
 }) {
-  return createPortal(
+  const list = useRef<HTMLDivElement>(null);
+  const mark = useRef<HTMLDivElement>(null);
+  const placed = useRef(false);
+  // One highlight that slides to the chosen row, whether the pointer or the arrow keys chose it.
+  useLayoutEffect(() => {
+    const row = list.current?.querySelector<HTMLElement>(`#${EXAMPLES_ID}-${active}`);
+    const h = mark.current;
+    if (!row || !h || !list.current) return;
+    const box = list.current.getBoundingClientRect();
+    const r = row.getBoundingClientRect();
+    h.style.transitionProperty = placed.current ? "" : "none";
+    h.style.transform = `translateY(${r.top - box.top}px)`;
+    h.style.height = `${r.height}px`;
+    h.style.opacity = "1";
+    placed.current = true;
+    row.scrollIntoView({ block: "nearest" });
+  }, [active, rows]);
+
+  const recent = rows.filter((x) => x.kind === "recent").length;
+
+  const option = (x: ExampleRow, i: number) => (
     <div
-      {...stylex.props(s.box)}
-      style={{ left: anchor.left - 8, top: anchor.bottom + 6, width: Math.min(820, Math.max(560, anchor.width)) }}
-      onMouseDown={(e) => e.preventDefault()}
+      key={`${x.kind}:${x.q}`}
+      id={`${EXAMPLES_ID}-${i}`}
+      role="option"
+      aria-selected={i === active}
+      {...stylex.props(drop.row)}
+      onMouseDown={() => onPick(x)}
+      onMouseMove={() => i !== active && onHover(i)}
     >
-      <p {...stylex.props(s.head)}>{m.app_examples_head()}</p>
-      <ul id={EXAMPLES_ID} role="listbox" aria-label={m.app_examples_label()} {...stylex.props(s.list)}>
-        {rows.map((x, i) => (
-          <li
-            key={`${i}:${x.q}`}
-            id={`${EXAMPLES_ID}-${i}`}
-            role="option"
-            aria-selected={i === active}
-            {...stylex.props(s.row, i === active && s.on)}
-            onMouseDown={() => onPick(x.q)}
-            onMouseEnter={() => onHover(i)}
-          >
-            <span {...stylex.props(s.group)}>{x.group}</span>
-            <span {...stylex.props(s.q)}>{x.q}</span>
-            <span {...stylex.props(s.opens)}>{x.opens}</span>
-          </li>
-        ))}
-      </ul>
-      <div {...stylex.props(s.foot)}>
-        <span {...stylex.props(s.group)}>{m.app_examples_pages()}</span>
-        {pages.map((p) => (
-          <a key={p.href} href={localHref(p.href)} {...stylex.props(s.page)}>
-            {p.label}
-          </a>
-        ))}
-        <span {...stylex.props(s.keys)}>{m.app_examples_keys()}</span>
+      <Icon kind={x.kind} />
+      <span {...stylex.props(s.text)}>
+        <span {...stylex.props(s.q, x.kind === "recent" && s.qRecent)}>{x.q}</span>
+        {x.opens ? <span {...stylex.props(s.opens)}>{x.opens}</span> : null}
+      </span>
+      {x.kind === "recent" ? (
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label={m.side_guide_remove_q({ q: x.q })}
+          title={m.side_guide_remove()}
+          onMouseDown={(e) => {
+            e.stopPropagation();
+            onRemove(x.q);
+          }}
+          {...stylex.props(s.drop, i !== active && s.dropIdle)}
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true" {...stylex.props(s.icon)}>
+            <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />
+          </svg>
+        </button>
+      ) : null}
+    </div>
+  );
+
+  return createPortal(
+    <div {...stylex.props(drop.box)} style={dropAt(anchor)} onMouseDown={(e) => e.preventDefault()}>
+      <div ref={list} id={EXAMPLES_ID} role="listbox" aria-label={m.app_examples_label()} {...stylex.props(s.list)}>
+        <div ref={mark} aria-hidden="true" {...stylex.props(s.mark)} />
+        {recent ? (
+          <div role="group" aria-labelledby={`${EXAMPLES_ID}-re`}>
+            <div role="presentation" {...stylex.props(drop.cap, drop.capIcon)}>
+              <span id={`${EXAMPLES_ID}-re`}>{m.app_ex_recent()}</span>
+              <button type="button" tabIndex={-1} onMouseDown={onClear} {...stylex.props(s.clear)}>
+                {m.side_guide_clear()}
+              </button>
+            </div>
+            {rows.slice(0, recent).map(option)}
+          </div>
+        ) : null}
+        <div role="group" aria-labelledby={`${EXAMPLES_ID}-try`} {...stylex.props(recent > 0 && s.after)}>
+          <div role="presentation" {...stylex.props(drop.cap, drop.capIcon)}>
+            <span id={`${EXAMPLES_ID}-try`}>{m.app_examples_try()}</span>
+            <span aria-hidden="true" {...stylex.props(drop.keys)}>
+              {m.app_examples_fills()}
+            </span>
+          </div>
+          {rows.slice(recent).map((x, i) => option(x, recent + i))}
+        </div>
       </div>
+      <nav aria-label={m.app_examples_pages()} {...stylex.props(s.pages)}>
+        <span {...stylex.props(drop.cap, drop.capIcon)}>{m.app_examples_pages()}</span>
+        <span {...stylex.props(s.links)}>
+          {pages.map((p) => (
+            <a key={p.href} href={localHref(p.href)} {...stylex.props(part.btn, part.chip, s.page)}>
+              {p.label}
+            </a>
+          ))}
+        </span>
+      </nav>
     </div>,
     document.body,
   );
 }
 
-const enter = stylex.keyframes({
-  from: { opacity: 0, transform: "translateY(-4px)" },
-  to: { opacity: 1, transform: "none" },
-});
+/** One small line drawing per kind, so the rows can be told apart without reading them. */
+function Icon({ kind }: { kind: ExampleRow["kind"] }) {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" {...stylex.props(s.icon, s.kind)}>
+      {kind === "recent" ? (
+        <>
+          <circle cx="8" cy="8" r="6" />
+          <path d="M8 4.75V8l2.25 1.5" />
+        </>
+      ) : kind === "address" ? (
+        <path d="M3.5 13.5v-9l5-2v11M8.5 6.5l4 1.5v5.5M2 13.5h12M5.5 6.5v.01M5.5 9v.01M5.5 11.5v.01" />
+      ) : kind === "sun" ? (
+        <>
+          <circle cx="8" cy="8" r="2.75" />
+          <path d="M8 1.75v1.5M8 12.75v1.5M1.75 8h1.5M12.75 8h1.5" />
+          <path d="M3.6 3.6l1 1M11.4 11.4l1 1M3.6 12.4l1-1M11.4 4.6l1-1" />
+        </>
+      ) : kind === "place" ? (
+        <>
+          <path d="M8 14s-4.5-4.1-4.5-7.5a4.5 4.5 0 0 1 9 0C12.5 9.9 8 14 8 14z" />
+          <circle cx="8" cy="6.5" r="1.5" />
+        </>
+      ) : kind === "map" ? (
+        <path d="M2 4l4-1.5 4 1.5 4-1.5v9.5l-4 1.5-4-1.5-4 1.5zM6 2.5v9.5M10 4v9.5" />
+      ) : kind === "help" ? (
+        <path d="M8 13.5S2 10 2 6a3 3 0 0 1 6-1 3 3 0 0 1 6 1c0 4-6 7.5-6 7.5z" />
+      ) : (
+        <path d="M2.5 13.5v-6h4v6M9.5 13.5v-11h4v11M1.5 13.5h13" />
+      )}
+    </svg>
+  );
+}
 
 const s = stylex.create({
-  box: {
-    position: "fixed",
-    zIndex: 50,
-    backgroundColor: color.panel,
-    borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2,
-    paddingTop: "6px",
-    animationName: enter,
-    animationDuration: motion.tooltip,
-    animationTimingFunction: motion.easeOut,
+  list: { position: "relative", isolation: "isolate", display: "grid" },
+  mark: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: -1,
+    height: 0,
+    opacity: 0,
+    pointerEvents: "none",
+    borderRadius: shape.radius,
+    backgroundColor: color.select,
+    transitionProperty: "transform, height",
+    transitionDuration: motion.glide,
+    transitionTimingFunction: motion.easeOut,
   },
-  head: { margin: 0, paddingInline: "14px", paddingBlock: "4px 8px", fontSize: t.xs, color: color.fg3 },
-  list: { listStyle: "none", margin: 0, padding: 0 },
-  row: {
-    display: "grid",
-    gridTemplateColumns: "88px minmax(0,1fr) auto",
-    gap: "16px",
-    alignItems: "center",
-    minHeight: "34px",
-    paddingInline: "14px",
+  after: { marginTop: space.s1 },
+  clear: {
+    appearance: "none",
+    flexShrink: 0,
+    whiteSpace: "nowrap",
+    font: "inherit",
+    color: { default: color.fg3, ":hover": color.fg },
+    backgroundColor: "transparent",
+    borderWidth: 0,
+    padding: 0,
+    minHeight: { default: "24px", [media.noHover]: layout.touch },
     cursor: "pointer",
   },
-  on: { backgroundColor: color.raise },
-  group: { fontSize: t.sm, color: color.fg3, whiteSpace: "nowrap" },
-  q: { fontSize: t.md, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-  opens: { fontSize: t.xs, color: color.fg3, whiteSpace: "nowrap" },
-  foot: {
+  icon: {
+    flexShrink: 0,
+    width: "16px",
+    height: "16px",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.25,
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+  },
+  kind: { color: color.fg3 },
+  // The words and what they open: on one line when both fit, what it opens under the words when
+  // not, and always under them on a phone.
+  text: {
+    flex: 1,
+    minWidth: 0,
     display: "flex",
+    flexDirection: { default: "row", [media.phone]: "column" },
+    flexWrap: "wrap",
+    alignItems: { default: "baseline", [media.phone]: "flex-start" },
+    justifyContent: "space-between",
+    columnGap: space.s4,
+    rowGap: space.s0,
+  },
+  q: { fontSize: t.md, color: color.fg, overflowWrap: "anywhere" },
+  qRecent: { color: color.fg2 },
+  opens: { fontSize: t.sm, color: color.fg3 },
+  // The × to forget a search: shown on the chosen row where there is a pointer, on every row on touch.
+  drop: {
+    appearance: "none",
+    flexShrink: 0,
+    display: "inline-flex",
     alignItems: "center",
-    gap: "18px",
-    marginTop: "6px",
-    paddingInline: "14px",
-    paddingBlock: "10px",
-    borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule,
-    whiteSpace: "nowrap",
-    fontSize: t.sm,
+    justifyContent: "center",
+    width: { default: "28px", [media.noHover]: layout.touch },
+    height: { default: "28px", [media.noHover]: layout.touch },
+    marginBlock: "-6px",
+    marginInlineEnd: { default: "-4px", [media.noHover]: "-10px" },
+    padding: 0,
+    borderWidth: 0,
+    borderRadius: shape.round,
+    cornerShape: "round",
+    backgroundColor: { default: "transparent", ":hover": color.raise },
+    color: { default: color.fg3, ":hover": color.fg },
+    cursor: "pointer",
   },
-  page: {
-    color: { default: color.fg2, ":hover": color.fg },
-    textDecoration: "underline",
-    textDecorationColor: color.rule2,
-    textUnderlineOffset: "3px",
-    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
-  },
-  keys: { marginLeft: "auto", fontSize: t.xs, color: color.fg3 },
+  dropIdle: { opacity: { default: 0, [media.noHover]: 1 } },
+  pages: { display: "grid", gap: space.s1, paddingBottom: "4px" },
+  links: { display: "flex", flexWrap: "wrap", gap: "6px", paddingInlineStart: "36px", paddingInlineEnd: "10px" },
+  page: { minHeight: { default: "28px", [media.noHover]: layout.touch }, paddingInline: "12px" },
 });

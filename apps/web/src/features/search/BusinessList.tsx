@@ -10,8 +10,7 @@ import * as stylex from "@stylexjs/stylex";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
-import { shape } from "@bludhaven/ui/tokens/shape.stylex";
-import { motion } from "@bludhaven/ui/tokens/motion.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { businessTitle, searchBusinesses, tagText, type BusinessHit } from "../../lib/businessSearch";
 import type { PlaceTyped } from "../../lib/placeTyped";
@@ -20,6 +19,7 @@ import { nearPlace, splitPlace } from "../../lib/businessPlace";
 import type { Places } from "../../lib/data";
 import { m } from "../../paraglide/messages.js";
 import { intlLocale } from "../../lib/i18n";
+import { drop, dropAt } from "./drop";
 
 export type { BusinessFiles } from "../../lib/businessName";
 
@@ -143,32 +143,31 @@ export function BusinessSuggest({
   }, [open, hits, active, input, onPick, onPlace, places, nPlaces, rows]);
 
   if (!open) return null;
-  const anchor = input.getBoundingClientRect();
   return createPortal(
     <div
-      {...stylex.props(s.box)}
-      style={{ left: anchor.left - 8, top: anchor.bottom + 6, width: Math.min(820, Math.max(620, anchor.width * 0.9)) }}
+      {...stylex.props(drop.box)}
+      style={dropAt(input, input.closest("header") ? 560 : 280)}
       onMouseDown={(e) => e.preventDefault()}
     >
       <ul id={BUSINESS_LIST_ID} role="listbox" aria-label={nPlaces ? m.app_biz_places_and() : m.app_biz_businesses()} {...stylex.props(s.list)}>
-        {nPlaces ? <li role="presentation" {...stylex.props(s.head)}>{m.app_biz_places()}</li> : null}
+        {nPlaces ? <li role="presentation" {...stylex.props(drop.cap)}>{m.app_biz_places()}</li> : null}
         {places.slice(0, nPlaces).map((p, i) => (
           <li
             key={p.go}
             id={`${BUSINESS_LIST_ID}-${i}`}
             role="option"
             aria-selected={i === active}
-            {...stylex.props(s.row, i === active && s.on)}
+            {...stylex.props(drop.row, s.row, i === active && drop.on)}
             onMouseDown={() => onPlace?.(p.go)}
             onMouseEnter={() => setActive(i)}
           >
             <span {...stylex.props(s.name)}>{p.name}</span>
-            <span />
+            <span {...stylex.props(s.where)} />
             <span {...stylex.props(s.tag)}>{p.kind}</span>
           </li>
         ))}
         {hits.length ? (
-          <li role="presentation" {...stylex.props(s.head, nPlaces > 0 && s.group)}>
+          <li role="presentation" {...stylex.props(drop.cap, nPlaces > 0 && s.group)}>
             {nPlaces
               ? m.app_biz_with_words()
               : place && active < 0
@@ -188,7 +187,7 @@ export function BusinessSuggest({
               id={`${BUSINESS_LIST_ID}-${i}`}
               role="option"
               aria-selected={i === active}
-              {...stylex.props(s.row, i === active && s.on)}
+              {...stylex.props(drop.row, s.row, i === active && drop.on)}
               onMouseDown={() => onPick(h.id)}
               onMouseEnter={() => setActive(i)}
             >
@@ -199,54 +198,26 @@ export function BusinessSuggest({
           );
         })}
       </ul>
-      <p {...stylex.props(s.foot)}>{m.app_biz_keys()}</p>
+      <p {...stylex.props(drop.cap, s.foot)}><span {...stylex.props(drop.keys)}>{m.app_biz_keys()}</span></p>
     </div>,
     document.body,
   );
 }
 
-// Slides in without fading: the list remounts as results arrive while typing, and a fade caught
-// part way left it see-through over the map caption (QA-164).
-const enter = stylex.keyframes({
-  from: { transform: "translateY(-4px)" },
-  to: { transform: "none" },
-});
-
 const s = stylex.create({
-  box: {
-    position: "fixed",
-    zIndex: 50,
-    backgroundColor: color.panel,
-    borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2,
-    paddingTop: "6px",
-    animationName: enter,
-    animationDuration: motion.tooltip,
-    animationTimingFunction: motion.easeOut,
-  },
-  head: { margin: 0, paddingInline: "14px", paddingBlock: "4px 6px", fontSize: t.xs, color: color.fg3 },
-  group: { marginTop: "6px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, paddingTop: "8px" },
-  list: { listStyle: "none", margin: 0, padding: 0 },
+  group: { marginTop: "6px" },
+  list: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
+  // Name, where, and grade: the name keeps the room, the address gives way first; on a phone the
+  // address drops out and the grade stays beside the name.
   row: {
     display: "grid",
-    gridTemplateColumns: "minmax(0,1.1fr) minmax(0,1fr) auto",
+    gridTemplateColumns: { default: "minmax(0,1.1fr) minmax(0,1fr) auto", [media.phone]: "minmax(0,1fr) auto" },
     gap: "16px",
-    alignItems: "center",
-    minHeight: "34px",
-    paddingInline: "14px",
-    cursor: "pointer",
   },
-  on: { backgroundColor: color.raise },
   name: { fontSize: t.md, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-  where: { fontSize: t.sm, color: color.fg3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+  where: { display: { default: "block", [media.phone]: "none" }, fontSize: t.sm, color: color.fg3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
   tag: { fontSize: t.xs, color: color.fg2, whiteSpace: "nowrap" },
   bad: { color: color.danger },
-  foot: {
-    margin: 0,
-    marginTop: "4px",
-    paddingInline: "14px",
-    paddingBlock: "8px",
-    borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule,
-    fontSize: t.xs,
-    color: color.fg3,
-  },
+  // Hidden on touch screens with its only line (key hints), so it leaves no empty strip.
+  foot: { display: { default: "flex", [media.noHover]: "none" } },
 });
