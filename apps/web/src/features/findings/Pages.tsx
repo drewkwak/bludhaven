@@ -7,6 +7,7 @@ import { ThemeSwitch } from "../shell/ThemeSwitch";
 import { Logo } from "../brand/Logo";
 import { findingPath, type Finding } from "@bludhaven/schema/finding";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
@@ -172,7 +173,7 @@ export function FindingPage({ page }: { page: PageData | null }) {
 const enter = stylex.keyframes({ from: { opacity: 0, transform: "translateY(6px)" }, to: { opacity: 1, transform: "none" } });
 const s = stylex.create({
   page: { height: "100%", overflow: "auto", backgroundColor: color.void, fontVariantNumeric: "tabular-nums" },
-  top: { height: "62px", display: "flex", alignItems: "center", gap: "24px", paddingInline: "16px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, position: "sticky", top: 0, zIndex: 1, backgroundColor: color.instrument, backdropFilter: "blur(12px)" },
+  top: { height: layout.cmd, display: "flex", alignItems: "center", gap: "24px", paddingInline: "16px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, position: "sticky", top: 0, zIndex: 1, backgroundColor: color.instrument, backdropFilter: "blur(12px)" },
   brand: { display: "flex", alignItems: "center", gap: "10px", fontWeight: t.w600, fontSize: "15px", color: color.fg, textDecoration: "none" },
   crumb: { color: color.fg3, fontSize: t.sm, textDecoration: "none" },
   main: { maxWidth: "760px", marginInline: "auto", paddingInline: "20px", paddingBlock: "32px 64px" },

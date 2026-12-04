@@ -866,7 +866,8 @@ function AddHome({
 const s = stylex.create({
   // On a phone: the name and the way out on one row, the question under them, nothing off the right edge.
   top: { display: "grid", gridTemplateColumns: { default: `${layout.dossier} minmax(0, 1fr) auto`, [media.phone]: "minmax(0, 1fr) auto" }, alignItems: "stretch", backgroundColor: color.window },
-  brand: { display: "flex", alignItems: "center", gap: "10px", paddingInline: "16px", minHeight: layout.touch, fontWeight: t.w600, fontSize: t.lg, color: color.fg, textDecoration: "none" },
+  // The logo at layout.logoInset from the window's top and left, as on every page.
+  brand: { display: "flex", alignItems: "flex-start", gap: "10px", paddingInline: layout.logoInset, paddingTop: layout.logoTop, minHeight: layout.touch, fontWeight: t.w600, fontSize: t.lg, color: color.fg, textDecoration: "none" },
   cmd: { display: "grid", alignContent: "center", gap: "4px", paddingInline: { default: "24px", [media.phone]: "16px" }, paddingBlockEnd: { default: 0, [media.phone]: "10px" }, minWidth: 0, gridColumn: { default: null, [media.phone]: "1 / -1" }, gridRow: { default: null, [media.phone]: 2 } },
   q: { margin: 0, fontSize: t.lg, fontWeight: t.w500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
   // On a phone the lens line wraps instead of being cut mid-word at the edge (QA re-test 57).

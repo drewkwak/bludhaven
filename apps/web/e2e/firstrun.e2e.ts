@@ -320,10 +320,20 @@ for (const [w, h] of [[1024, 768], [1024, 600], [1024, 420], [1280, 640], [1440,
     const examples = guide.getByRole("group", { name: "Or start from an example" });
     const footer = guide.locator("dl").last();
     await footer.scrollIntoViewIfNeeded();
-    const list = (await examples.boundingBox())!;
+    // On a laptop the recent searches and examples scroll in their own box and the footer (with Donate)
+    // stays in view; a phone scrolls the page. Either way the list's visible box ends above the footer.
+    const list = (await examples.evaluate((e) => {
+      let box: Element | null = e;
+      // The nearest scrolling box inside the pane: the lists' own box on a laptop, none on a phone.
+      while (box && getComputedStyle(box).overflowY === "visible" && box.tagName !== "SECTION") box = box.parentElement;
+      if (box?.tagName === "SECTION") box = null;
+      const r = (box ?? e).getBoundingClientRect();
+      return { y: r.y, height: r.height };
+    }))!;
     const foot = (await footer.boundingBox())!;
-    // In the same scroll position, the whole example list ends above the footer's top edge.
     expect(list.y + list.height).toBeLessThanOrEqual(foot.y + 1);
+    // With room for the lists' minimum, the footer is on screen without scrolling the pane.
+    if (w > 900 && h >= 600) expect(foot.y + foot.height).toBeLessThanOrEqual(h + 1);
     // Every example is whole: none is cut off inside a scrolling box.
     for (const b of await examples.getByRole("button").all()) {
       await b.scrollIntoViewIfNeeded();

@@ -10,7 +10,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { count } from "@bludhaven/schema/format";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
-import { space } from "@bludhaven/ui/tokens/space.stylex";
+import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { Logo } from "../features/brand/Logo";
 import { ScoreScale } from "../features/business/ScoreScale";
@@ -205,7 +205,7 @@ const underline = {
 const s = stylex.create({
   page: { height: "100%", overflow: "auto", backgroundColor: color.panel },
   top: {
-    height: "62px",
+    height: layout.cmd,
     display: "flex",
     alignItems: "center",
     gap: space.s6,

@@ -317,6 +317,8 @@ test("a building verdict shows one count per row, its comparison in words, and f
   await page.setViewportSize({ width: 390, height: 844 });
   await offline(page);
   await page.goto("/b/1009720001");
+  // As in QA-94: typed before the app takes over, Enter submits the plain form and loses the building.
+  await hydrated(page);
   const bar = page.getByRole("searchbox", { name: /^Ask about .* or search the city$/ });
   await bar.fill("is this a good building to rent in?");
   await bar.press("Enter");
