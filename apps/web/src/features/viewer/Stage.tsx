@@ -784,7 +784,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
         </div>
       )}
       <div {...stylex.props(s.strip, quiet && s.gone)}>
-        {simple ? null : <GlideGroup pill sx={s.mode} role="group" aria-label={m.app_map_view_as()}>
+        {simple ? null : <GlideGroup pill slide sx={s.mode} role="group" aria-label={m.app_map_view_as()}>
           {(["map", "table"] as const).map((v) => (
             <button key={v} type="button" title={v === "map" ? m.app_map_show_map() : m.app_map_show_table()} aria-pressed={search.view === v || (v === "map" && search.view === "chart")}
               onPointerEnter={v === "table" ? () => void loadTable() : undefined} onFocus={v === "table" ? () => void loadTable() : undefined}
@@ -817,7 +817,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
         {markBest ? (
           <>
           <span {...stylex.props(s.modeLab)} aria-hidden="true">{m.app_map_draw_as()}</span>
-          <GlideGroup pill sx={s.mode} role="group" aria-label={m.app_map_draw_as()}>
+          <GlideGroup pill slide sx={s.mode} role="group" aria-label={m.app_map_draw_as()}>
             {([markBest, "areas"] as const).map((e) => {
               const on = (e === "areas") === (search.enc === "areas");
               return (
@@ -830,7 +830,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
           </GlideGroup>
           </>
         ) : null}
-        <GlideGroup pill sx={s.mode} role="group" aria-label={m.app_map_view()}>
+        <GlideGroup pill slide sx={s.mode} role="group" aria-label={m.app_map_view()}>
           {[false, true].map((rel) => (
             <button key={String(rel)} type="button" aria-pressed={search.relief === rel} title={rel ? m.app_map_3d_title() : m.app_map_flat_title()} onClick={() => nav({ relief: rel }, { push: true })}
               {...stylex.props(s.modeBtn, search.relief === rel && s.modeOn)}>
@@ -990,7 +990,8 @@ const s = stylex.create({
   liveBtnUnderWide: { top: { default: "48px", [media.phone]: "12px" } },
   liveMore: { display: { default: "inline", [media.phone]: "none" } },
   phoneCap: { display: { default: "none", [media.phone]: "inline" } },
-  modeOn: { color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.fg } }, backgroundColor: { default: color.select, [media.hover]: { default: color.select, ":hover": color.select } }, boxShadow: depth.lift },
+  // The chosen mode's fill is the group's slide mark, which travels between the modes.
+  modeOn: { color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.fg } }, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": "transparent" } } },
 });
 
 interface PosterView {

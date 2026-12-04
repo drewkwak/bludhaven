@@ -20,6 +20,7 @@ import { ReportCard, type CardRow } from "./stage/ReportCard";
 import { PanMap } from "./stage/PanMap";
 import { ZOOM_STEP } from "./stage/panView";
 import { Worth } from "./stage/Worth";
+import { SlideGroup } from "@bludhaven/ui";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -855,13 +856,13 @@ function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; 
         <div {...stylex.props(s.viewsRow)}>
         {on3d && turned ? <button type="button" onClick={() => setReset((n) => n + 1)} {...stylex.props(s.reset)}>{m.bld_reset_view()}</button> : null}
         {ok3d || then ? <button type="button" aria-pressed={full} onClick={() => setFull((f) => !f)} {...stylex.props(s.reset)}>{full ? m.bld_close() : m.bld_expand()}</button> : null}
-        <div role="group" aria-label={m.bld_stage_view()} {...stylex.props(s.views)}>
+        <SlideGroup role="group" aria-label={m.bld_stage_view()} sx={s.views}>
           {/* Without the 3D view the flat map is the one view, shown under Plan. */}
           <button type="button" aria-pressed={!views3d ? !then : mode === "plan"} onClick={() => setMode(views3d ? "plan" : "3d")} {...stylex.props(s.view, (!views3d ? !then : mode === "plan") && s.viewOn)}>{m.bld_view_plan()}</button>
           {views3d ? <button type="button" aria-pressed={mode === "3d"} onClick={() => setMode("3d")} {...stylex.props(s.view, mode === "3d" && s.viewOn)}>3D</button> : null}
           {views3d ? <button type="button" aria-pressed={mode === "sun"} onClick={() => setMode("sun")} {...stylex.props(s.view, mode === "sun" && s.viewOn, s.viewSun)}>{m.bld_sunlight()}</button> : null}
           <button type="button" aria-pressed={then} onClick={() => setMode("then")} {...stylex.props(s.view, then && s.viewOn)}>{m.bld_view_then()}</button>
-        </div>
+        </SlideGroup>
         </div>
       ) : null}
       {map || ok3d || then ? (
@@ -1098,7 +1099,8 @@ const s = stylex.create({
   views: { display: "flex", gap: "2px", padding: "2px", backgroundColor: color.glass, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, borderRadius: shape.round, cornerShape: "round" },
   view: { appearance: "none", borderWidth: 0, borderRadius: shape.round, cornerShape: "round", backgroundColor: { default: "transparent", ":hover": color.raise }, color: color.fg3, font: "inherit", fontSize: t.sm, fontWeight: t.w500,
     paddingBlock: "4px", paddingInline: "10px", cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
-  viewOn: { backgroundColor: color.select, color: color.fg, boxShadow: depth.lift },
+  // The chosen view's fill is SlideGroup's mark, which slides between the views.
+  viewOn: { backgroundColor: { default: "transparent", ":hover": "transparent" }, color: color.fg },
   viewSun: { color: color.sun },
   strip: { paddingTop: "12px", paddingBottom: "14px", paddingInline: "20px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, scrollMarginTop: "12px" },
   stand: { marginTop: "20px" },
