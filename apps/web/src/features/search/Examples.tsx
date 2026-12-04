@@ -3,7 +3,7 @@
 // words what it opens, then the pages that have no question of their own. Arrow keys move through
 // the rows and wrap; Enter runs a recent search or puts an example in the box (examples never send).
 import * as stylex from "@stylexjs/stylex";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { part } from "@bludhaven/ui";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -78,6 +78,18 @@ export function Examples({
     placed.current = true;
   }, [active, rows]);
 
+  // One layout for the whole list: once any row's caption has to go under its words, every caption does.
+  const [stacked, setStacked] = useState(false);
+  useLayoutEffect(() => setStacked(false), [rows, anchor]);
+  useLayoutEffect(() => {
+    if (stacked || !list.current) return;
+    const wrapped = [...list.current.querySelectorAll<HTMLElement>("[data-text]")].some(
+      // Under, not beside: the caption starts below the middle of the words (baselines differ by size).
+      (t) => t.children.length > 1 && (t.children[1] as HTMLElement).offsetTop > (t.children[0] as HTMLElement).offsetTop + (t.children[0] as HTMLElement).offsetHeight / 2,
+    );
+    if (wrapped) setStacked(true);
+  });
+
   const recent = rows.filter((x) => x.kind === "recent").length;
 
   const option = (x: ExampleRow, i: number) => (
@@ -92,7 +104,7 @@ export function Examples({
       onMouseMove={() => i !== active && onHover(i)}
     >
       <Icon kind={x.kind} />
-      <span {...stylex.props(s.text)}>
+      <span data-text="" {...stylex.props(s.text, stacked && s.textStacked)}>
         <span {...stylex.props(s.q, x.kind === "recent" && s.qRecent)}>{x.q}</span>
         {x.opens ? <span {...stylex.props(s.opens)}>{x.opens}</span> : null}
       </span>
@@ -228,6 +240,7 @@ const s = stylex.create({
     columnGap: space.s4,
     rowGap: space.s0,
   },
+  textStacked: { flexDirection: "column", alignItems: "flex-start" },
   q: { fontSize: t.md, color: color.fg, overflowWrap: "anywhere" },
   qRecent: { color: color.fg2 },
   opens: { fontSize: t.sm, color: color.fg3 },
@@ -248,7 +261,8 @@ const s = stylex.create({
     // so a tap on × forgets the search instead of running it.
     position: "relative",
     zIndex: 1,
-    borderRadius: shape.round,
+    // Square on touch, where nothing is drawn: a tap in its corner forgets too, instead of running the search.
+    borderRadius: { default: shape.round, [media.noHover]: 0 },
     cornerShape: "round",
     backgroundColor: { default: "transparent", ":hover": color.raise },
     color: { default: color.fg3, ":hover": color.fg },

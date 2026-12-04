@@ -244,7 +244,7 @@ const s = stylex.create({
   row: {
     display: "grid",
     // Fixed shares, so the addresses start on one line down the list.
-    gridTemplateColumns: { default: "auto minmax(0,1fr) minmax(0,38%) auto", [media.phone]: "auto minmax(0,1fr) auto" },
+    gridTemplateColumns: { default: "auto minmax(0,1fr) minmax(0,30%) auto", [media.phone]: "auto minmax(0,1fr) auto" },
     columnGap: INSET,
   },
   // The name is what the reader is looking for: it wraps rather than being cut; the address gives way.

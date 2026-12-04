@@ -115,10 +115,10 @@ test("searches kept on this device take their place before the first paint", asy
 test("the address suggestion Enter would open has its building page fetched while the list shows", async ({ page }) => {
   await open(page, "/?explore=1");
   const early = page.waitForRequest((r) => r.url().includes("/_serverFn/") && decodeURIComponent(r.url()).includes("1009720001"));
-  await page.getByRole("combobox", { name: /Ask about/ }).fill("1 Stuyvesant Oval");
+  await page.getByRole("combobox", { name: /Search an address/ }).fill("1 Stuyvesant Oval");
   await early;
   // Nothing was sent: the page is only fetched, the view stays.
   expect(new URL(page.url()).pathname).toBe("/");
-  await page.getByRole("combobox", { name: /Ask about/ }).press("Enter");
+  await page.getByRole("combobox", { name: /Search an address/ }).press("Enter");
   await expect(page).toHaveURL(/\/b\/1009720001/);
 });

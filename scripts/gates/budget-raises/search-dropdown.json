@@ -1,11 +1,11 @@
 {
-  "reason": "Dec 4: the lists under the search box share one look (features/search/drop.ts: placement under the box, rows, captions) and the box reruns or forgets a recent search; /compare measured 206.0 against 205.8. The examples list itself stays in its lazy chunk. Round 7 named the lists for screen readers and moved their sizes onto the space tokens (calc over tokens); /catalog measured 200.3 against 200.3. Round 8 placed the lists with CSS over measured edges (no pixel constants) and keeps forgotten searches out of the examples; /o/$id measured 191.0 against 190.8.",
+  "reason": "Dec 4: the lists under the search box share one look (features/search/drop.ts: placement under the box, rows, captions) and the box reruns or forgets a recent search; /compare measured 206.0 against 205.8. The examples list itself stays in its lazy chunk. Round 7 named the lists for screen readers and moved their sizes onto the space tokens (calc over tokens); /catalog measured 200.3 against 200.3. Round 8 placed the lists with CSS over measured edges (no pixel constants) and keeps forgotten searches out of the examples; /o/$id measured 191.0 against 190.8. CI measured / at 381.5 against 381.3 after round 9 (address rows wrap the neighborhood under the address).",
   "routes": {
     "/compare": {
       "total": 1
     },
     "/": {
-      "total": 1
+      "total": 2
     },
     "/t/$geoid": {
       "total": 1
