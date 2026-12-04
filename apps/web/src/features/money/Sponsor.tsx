@@ -64,7 +64,7 @@ const s = stylex.create({
     gap: space.s2,
   },
   ad: { display: "grid", gap: space.s0, textDecoration: "none", color: color.fg2, ":hover": { color: color.fg } },
-  label: { fontSize: t.xs, fontWeight: t.w500, letterSpacing: "0.06em", textTransform: "uppercase", color: color.fg3 },
+  label: { fontSize: t.xs, fontWeight: t.w500, color: color.fg3 },
   text: { fontSize: t.sm, lineHeight: t.lh },
   row: {
     display: "flex",

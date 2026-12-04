@@ -198,7 +198,7 @@ export class RentMap {
       pitchWithRotate: true,
       style: {
         version: 8,
-        ...(o.font ? { "font-faces": { Inter: o.font } } : {}),
+        ...(o.font ? { "font-faces": { Hanken: o.font } } : {}),
         sources: {},
         layers: [{ id: "bg", type: "background", paint: { "background-color": P.water } }],
       },
@@ -296,7 +296,7 @@ export class RentMap {
         "symbol-placement": "line",
         "symbol-spacing": 280,
         "text-field": ["get", "name"],
-        "text-font": ["Inter"],
+        "text-font": ["Hanken"],
         "text-size": ["interpolate", ["linear"], ["zoom"], 13, ["case", major, 10, 9], 16, ["case", major, 12.5, 11.5]],
         "text-max-angle": 30,
         "text-padding": 6,
@@ -312,7 +312,7 @@ export class RentMap {
       filter: poiFilter(true),
       layout: {
         "text-field": ["get", "name"],
-        "text-font": ["Inter"],
+        "text-font": ["Hanken"],
         // Station names are what people look for on this map: larger and brighter than the parks and
         // schools, and set beside their point so a station's dot or ring doesn't cover them (QA-271).
         "text-size": ["interpolate", ["linear"], ["zoom"], 14, ["case", station, 10.5, 9.5], 16, ["case", station, 12.5, 11]],
@@ -769,7 +769,7 @@ export class RentMap {
       m.addLayer({ id: "marks-n", type: "symbol", source: "marks",
         layout: {
           "text-field": ["to-string", ["get", "n"]],
-          "text-font": ["Inter"],
+          "text-font": ["Hanken"],
           "text-size": ["interpolate", ["linear"], ["zoom"], 10, 9, 14, 11, 16, 12],
           "text-allow-overlap": true,
           "text-ignore-placement": true,
@@ -882,7 +882,7 @@ export class RentMap {
         m.addLayer({ id: "sub-names", type: "symbol", source: "sub-s", minzoom: 13.5,
           layout: {
             "text-field": ["get", "name"],
-            "text-font": ["Inter"],
+            "text-font": ["Hanken"],
             "text-size": ["interpolate", ["linear"], ["zoom"], 13.5, 10.5, 16, 12.5],
             "text-variable-anchor": ["left", "right", "top", "bottom"],
             "text-radial-offset": 0.9,

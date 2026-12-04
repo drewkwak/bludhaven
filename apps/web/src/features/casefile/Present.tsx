@@ -3,6 +3,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useEffect } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -49,13 +50,13 @@ const rise = stylex.keyframes({ from: { opacity: 0, transform: "translate(-50%, 
 
 const s = stylex.create({
   bar: { position: "fixed", left: "50%", bottom: `calc(${layout.lanes} + 20px)`, transform: "translate(-50%, 0)", zIndex: 30, display: "flex", alignItems: "center", gap: "14px",
-    minWidth: "420px", maxWidth: "min(720px, 90vw)", paddingInline: "16px", paddingBlock: "10px", backgroundColor: color.panel, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
+    minWidth: "420px", maxWidth: "min(720px, 90vw)", paddingInline: "16px", paddingBlock: "10px", backgroundColor: color.panel, borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
     animationName: rise, animationDuration: motion.sheet, animationTimingFunction: motion.easeOut },
   n: { fontSize: t.sm, color: color.fg3, fontVariantNumeric: "tabular-nums", flex: "none" },
   text: { flex: 1, minWidth: 0 },
   q: { fontSize: t.md, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
   label: { fontSize: t.sm, color: color.fg2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-  btn: { flex: "none", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: "transparent", color: { default: color.fg, ":disabled": color.fg3 }, height: "30px", minWidth: "30px",
+  btn: { flex: "none", borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: "transparent", color: { default: color.fg, ":disabled": color.fg3 }, height: "30px", minWidth: "30px",
     paddingInline: "8px", fontSize: t.md, cursor: "pointer", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   done: { paddingInline: "12px" },
 });

@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { clampView, coverSize, WIDE, ZOOM_STEP, zoomAbout, type View } from "./panView";
@@ -208,7 +209,7 @@ const s = stylex.create({
     left: space.s3,
     bottom: space.s3,
     appearance: "none",
-    borderWidth: "1px",
+    borderRadius: shape.radius, borderWidth: "1px",
     borderStyle: "solid",
     borderColor: color.rule2,
     backgroundColor: { default: color.instrument, ":hover": color.raise },

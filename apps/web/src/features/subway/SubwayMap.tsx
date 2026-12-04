@@ -108,7 +108,7 @@ const k = stylex.create({
     },
     maxWidth: { default: layout.rail, [media.phone]: "45%" },
     backgroundColor: color.panel,
-    borderWidth: shape.border,
+    borderRadius: shape.radius, borderWidth: shape.border,
     borderStyle: "solid",
     borderColor: color.rule2,
     paddingBlock: space.s2,

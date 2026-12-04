@@ -7,6 +7,7 @@ import * as stylex from "@stylexjs/stylex";
 import { useEffect, useMemo, useState } from "react";
 import palettes from "@bludhaven/ui/palettes.json";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -660,7 +661,7 @@ const s = stylex.create({
     width: "100%",
     textAlign: "start",
     backgroundColor: { default: "transparent", ":hover": color.raise },
-    borderWidth: "1px",
+    borderRadius: shape.radius, borderWidth: "1px",
     borderStyle: "dashed",
     borderColor: color.rule2,
     paddingBlock: space.s3,
@@ -682,7 +683,7 @@ const s = stylex.create({
   tag: {
     fontSize: t.xs,
     color: color.fg2,
-    borderWidth: "1px",
+    borderRadius: shape.radius, borderWidth: "1px",
     borderStyle: "solid",
     borderColor: color.rule2,
     paddingBlock: space.s0,

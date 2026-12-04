@@ -2,6 +2,7 @@
 // up to 42 points, and a mark at a restaurant's latest score when there is one. Fewer points is better.
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { BAND_A, BAND_B, bandOf } from "../../lib/foodRules";
@@ -48,7 +49,7 @@ const s = stylex.create({
     position: "relative",
     display: "flex",
     height: space.s6,
-    borderWidth: "1px",
+    borderRadius: shape.radius, borderWidth: "1px",
     borderStyle: "solid",
     borderColor: color.rule,
     fontSize: t.sm,

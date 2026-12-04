@@ -11,6 +11,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 import { Caption } from "./Caption";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -83,11 +84,13 @@ const s = stylex.create({
   // One column that can shrink: an implicit auto column grows to its widest child and pushes the page off a phone.
   page: { height: "100%", display: "grid", gridTemplateColumns: "minmax(0,1fr)", gridTemplateRows: { default: `${layout.cmd} minmax(0,1fr)`, [media.narrow]: "auto" },
     // Never sideways: a wide child is clipped, not a reason for the page to scroll left and right.
-    overflowY: { default: "hidden", [media.narrow]: "auto" }, overflowX: "hidden", backgroundColor: color.panel, color: color.fg, fontSize: t.md, lineHeight: t.lh },
+    overflowY: { default: "hidden", [media.narrow]: "auto" }, overflowX: "hidden", backgroundColor: color.window, color: color.fg, fontSize: t.md, lineHeight: t.lh },
   pagePair: { gridTemplateRows: { default: `${layout.cmd} minmax(0,1fr)`, [media.narrow]: "auto", [media.phone]: "auto" }, overflowY: { default: "hidden", [media.narrow]: "auto", [media.phone]: "auto" }, overflowX: "hidden" },
   // Below the wide layout the page scrolls as one column, so the grid and its columns take their
   // content's height: a 0 minimum let the rows shrink to the window and the columns drew over each other.
+  // The columns are panes on the window, a gutter apart (edge to edge on a phone).
   grid: { display: "grid", minHeight: { default: 0, [media.narrow]: "auto" },
+    gap: { default: shape.gutter, [media.phone]: 0 }, paddingInline: { default: shape.gutter, [media.phone]: 0 }, paddingBottom: { default: shape.gutter, [media.phone]: 0 },
     gridTemplateColumns: { default: `${layout.dossier} minmax(0,1fr) ${layout.dossierNarrow}`, [media.narrow]: `${layout.dossierNarrow} minmax(0,1fr)`, [media.phone]: "minmax(0,1fr)" },
     gridTemplateRows: { default: "minmax(0,1fr)", [media.narrow]: "auto 1fr", [media.phone]: "auto" },
     gridTemplateAreas: { default: '"left mid right"', [media.narrow]: '"left mid" "left right"', [media.phone]: '"left" "mid" "right"' } },
@@ -111,14 +114,14 @@ const s = stylex.create({
     overflowX: { default: "hidden", [media.narrow]: "clip" }, overscrollBehaviorY: "contain", scrollbarWidth: "thin" },
   colPair: { minHeight: { default: 0, [media.narrow]: "auto", [media.phone]: "auto" }, overflowY: { default: "auto", [media.narrow]: "visible", [media.phone]: "visible" },
     overflowX: { default: "hidden", [media.narrow]: "clip", [media.phone]: "clip" } },
-  left: { gridArea: "left", borderRightWidth: { default: "1px", [media.phone]: 0 }, borderRightStyle: "solid", borderRightColor: color.rule, display: "flex", flexDirection: "column", backgroundColor: color.panel },
-  mid: { gridArea: "mid", backgroundColor: color.void },
+  left: { gridArea: "left", display: "flex", flexDirection: "column", backgroundColor: color.panel, borderRadius: { default: shape.radiusLg, [media.phone]: 0 }, boxShadow: { default: depth.pane, [media.phone]: null } },
+  mid: { gridArea: "mid", backgroundColor: color.void, borderRadius: { default: shape.radiusLg, [media.phone]: 0 }, boxShadow: { default: depth.pane, [media.phone]: null } },
   // 1fr, not minmax(0, 1fr): the map and the verdict above it keep their height and the column scrolls,
   // rather than the map sliding over the month strip.
   midPair: { position: "relative", display: "grid", gridTemplateRows: "1fr auto", overflowY: { default: "auto", [media.narrow]: "visible", [media.phone]: "visible" },
-    minHeight: { default: 0, [media.narrow]: "auto", [media.phone]: "auto" }, borderBottomWidth: { default: 0, [media.narrow]: "1px" }, borderBottomStyle: "solid", borderBottomColor: color.rule },
-  right: { gridArea: "right", borderLeftWidth: { default: "1px", [media.narrow]: 0 }, borderLeftStyle: "solid", borderLeftColor: color.rule, backgroundColor: color.panel },
-  rightPair: { borderLeftWidth: { default: "1px", [media.phone]: 0 }, borderLeftStyle: "solid", borderLeftColor: color.rule },
+    minHeight: { default: 0, [media.narrow]: "auto", [media.phone]: "auto" } },
+  right: { gridArea: "right", backgroundColor: color.panel, borderRadius: { default: shape.radiusLg, [media.phone]: 0 }, boxShadow: { default: depth.pane, [media.phone]: null } },
+  rightPair: {},
   deskOnly: { display: { default: null, [media.phone]: "none" } },
   phoneOnly: { display: { default: "none", [media.phone]: "block" } },
   stage: { position: "relative", overflow: "hidden", height: { default: "clamp(320px, 52vh, 640px)", [media.phone]: "clamp(300px, 52vh, 440px)" }, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },

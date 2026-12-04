@@ -2,27 +2,28 @@
    from the StyleX tokens; this file has none of its own. */
 @layer reset;
 @font-face {
-  font-family: Inter;
-  src: url(./fonts/inter-sub.woff2) format("woff2");
+  font-family: Hanken;
+  src: url(./fonts/hanken-sub.woff2) format("woff2");
   font-weight: 400 600;
   font-display: swap;
 }
 /* Accented letters (Spanish, and names like Café): a second file the browser fetches only for a
-   page that uses one of these characters, so English pages never pay for it. Same Inter build,
-   weights 400 to 600; see scripts/fonts/README.md. */
+   page that uses one of these characters, so English pages never pay for it. Same Hanken Grotesk
+   build, weights 400 to 600; see scripts/fonts/README.md. */
 @font-face {
-  font-family: Inter;
-  src: url(./fonts/inter-latin1.woff2) format("woff2");
+  font-family: Hanken;
+  src: url(./fonts/hanken-latin1.woff2) format("woff2");
   font-weight: 400 600;
   font-display: swap;
   unicode-range: U+00A1, U+00AB, U+00BB, U+00BF, U+00C0-00FF;
 }
+/* Arial scaled to Hanken Grotesk's width and line box, so the swap moves nothing (no layout shift). */
 @font-face {
-  font-family: InterFallback;
+  font-family: HankenFallback;
   src: local("Arial");
-  size-adjust: 107%;
-  ascent-override: 90%;
-  descent-override: 22%;
+  size-adjust: 100.6%;
+  ascent-override: 99.4%;
+  descent-override: 30.1%;
   line-gap-override: 0%;
 }
 /* The reset sits in the lowest cascade layer. StyleX writes its rules into layers too, and an
@@ -31,9 +32,14 @@
 @layer reset {
   *, *::before, *::after { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
-  body { overflow: hidden; font-feature-settings: "cv11", "ss01", "tnum"; }
+  body { overflow: hidden; font-feature-settings: "kern"; }
   button, input { font: inherit; color: inherit; }
   button { cursor: pointer; }
+  /* Soft corners on every control (shape.radius, handed down as --bh-radius). :where() keeps this at
+     zero specificity in the lowest layer, so a component that sets its own corners wins. */
+  :where(button, input, select, textarea, [role=button], [role=tab], [role=option], [role=menuitem], [role=menuitemradio], [role=switch]) {
+    border-radius: var(--bh-radius);
+  }
   /* On a touch screen every control answers a tap anywhere in a box at least --bh-touch (44 px)
      square, centered on it, however small it is drawn: an invisible ::before grows the hit area
      without moving anything on screen. Links inside running text are left alone (WCAG 2.5.8

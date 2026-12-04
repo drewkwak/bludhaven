@@ -5,6 +5,8 @@
 import * as stylex from "@stylexjs/stylex";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
+import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
@@ -111,18 +113,13 @@ export function GlanceTabs({
 
 const s = stylex.create({
   wrap: { display: "flex", flexDirection: "column" },
-  // Two squares a row in the dossier column; hairlines between them, like the rest of the page.
+  // Two cards a row in the dossier column, each a small raised tile with its status dot.
   grid: {
     display: "grid",
     gridTemplateColumns: "repeat(2, minmax(0,1fr))",
-    gap: "1px",
-    backgroundColor: color.rule,
-    borderTopWidth: "1px",
-    borderTopStyle: "solid",
-    borderTopColor: color.rule,
-    borderBottomWidth: "1px",
-    borderBottomStyle: "solid",
-    borderBottomColor: color.rule,
+    gap: "6px",
+    paddingInline: space.s4,
+    paddingBlock: space.s2,
   },
   sq: {
     display: "flex",
@@ -132,8 +129,14 @@ const s = stylex.create({
     minHeight: layout.touch,
     paddingBlock: space.s2,
     paddingInline: space.s3,
-    borderWidth: 0,
-    backgroundColor: { default: color.panel, ":hover": color.raise },
+    borderRadius: shape.radiusMd,
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: color.edge,
+    boxShadow: depth.card,
+    backgroundColor: { default: color.well, ":hover": color.raise },
+    transitionProperty: "background-color, border-color",
+    transitionDuration: motion.press,
     color: color.fg,
     font: "inherit",
     textAlign: "left",
@@ -143,25 +146,25 @@ const s = stylex.create({
   },
   // An odd square out (a lot with no homes has no Rent square) spans the row, not beside an empty cell.
   sqWide: { gridColumn: "1 / -1" },
-  sqOn: { backgroundColor: color.raise, boxShadow: `inset 0 -2px 0 ${color.fg2}` },
+  sqOn: { backgroundColor: color.select, borderColor: color.edge2, boxShadow: depth.lift },
   k: {
     display: "flex",
     alignItems: "center",
-    gap: space.s1,
     fontSize: t.xs,
-    fontWeight: t.w500,
-    letterSpacing: "0.06em",
-    textTransform: "uppercase",
-    color: color.fg3,
+    fontWeight: t.w600,
+    color: color.fg,
+    gap: "7px",
   },
-  dot: { flex: "none", width: space.s2, height: space.s2, borderRadius: "50%", backgroundColor: color.rule },
+  dot: { flex: "none", width: "7px", height: "7px", borderRadius: "50%", backgroundColor: color.fg3 },
   v: { fontSize: t.sm, lineHeight: t.lh, color: color.fg, overflowWrap: "anywhere" },
   vQuiet: { color: color.fg2 },
   // The tabs wrap to a second row on a narrow phone rather than scroll sideways.
   tabs: {
     display: "flex",
     flexWrap: "wrap",
+    gap: 0,
     paddingInline: space.s3,
+    paddingBlock: space.s2,
     borderBottomWidth: "1px",
     borderBottomStyle: "solid",
     borderBottomColor: color.rule,
@@ -173,13 +176,11 @@ const s = stylex.create({
   },
   tab: {
     flex: "none",
-    minHeight: layout.touch,
-    paddingInline: space.s2,
+    minHeight: "30px",
+    paddingInline: "9px",
     borderWidth: 0,
-    borderBottomWidth: "2px",
-    borderBottomStyle: "solid",
-    borderBottomColor: "transparent",
-    backgroundColor: "transparent",
+    borderRadius: shape.round,
+    backgroundColor: { default: "transparent", ":hover": color.raise },
     font: "inherit",
     fontSize: t.sm,
     color: { default: color.fg3, ":hover": color.fg },
@@ -188,14 +189,14 @@ const s = stylex.create({
     outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` },
     outlineOffset: "-2px",
   },
-  tabOn: { color: color.fg, borderBottomColor: color.fg2, fontWeight: t.w600 },
+  tabOn: { color: color.fg, backgroundColor: { default: color.select, ":hover": color.select }, boxShadow: depth.lift, fontWeight: t.w500 },
   panel: { display: "flex", flexDirection: "column" },
   // The class would otherwise outrank the hidden attribute.
   shut: { display: "none" },
 });
 
 const DOT: Record<Tone, ReturnType<typeof stylex.create>[string]> = stylex.create({
-  worse: { backgroundColor: color.worse },
-  typical: { backgroundColor: color.typical },
-  better: { backgroundColor: color.better },
+  worse: { backgroundColor: color.worse, boxShadow: `0 0 0 3px ${color.worseTint}` },
+  typical: { backgroundColor: color.typical, boxShadow: `0 0 0 3px ${color.typicalTint}` },
+  better: { backgroundColor: color.better, boxShadow: `0 0 0 3px ${color.betterTint}` },
 });

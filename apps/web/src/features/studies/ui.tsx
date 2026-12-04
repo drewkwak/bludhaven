@@ -2,6 +2,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { Logo } from "../brand/Logo";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
@@ -73,7 +74,7 @@ export const s = stylex.create({
     alignSelf: "flex-start",
     fontSize: t.sm,
     color: color.ice,
-    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
+    borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
     paddingBlock: "6px",
     paddingInline: "10px",
   },
@@ -105,8 +106,6 @@ export const s = stylex.create({
     margin: 0,
     fontSize: t.xs,
     fontWeight: t.w500,
-    letterSpacing: "0.14em",
-    textTransform: "uppercase",
     color: color.fg3,
   },
   display: {

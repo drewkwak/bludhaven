@@ -32,6 +32,7 @@ const HELP_SUB: Record<HelpKind, () => string> = {
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
@@ -428,7 +429,7 @@ const s = stylex.create({
     textDecoration: "underline", textUnderlineOffset: "3px", minHeight: "22px", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   hint: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg3, fontSize: t.sm, cursor: "text", flex: "none", // On a phone the search box itself says "or ask"; the hint would take a row from the map.
     display: { default: "block", [LENS_NO_HINT]: "none", [media.phone]: "none" } },
-  menu: { position: "fixed", zIndex: 60, width: "320px", backgroundColor: color.panel, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, display: "grid",
+  menu: { position: "fixed", zIndex: 60, width: "320px", backgroundColor: color.panel, borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, display: "grid",
     transformOrigin: "top left", animationName: pop, animationDuration: motion.tooltip, animationTimingFunction: motion.easeOut },
   filter: { borderWidth: 0, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, backgroundColor: "transparent", color: color.fg, fontSize: t.md, padding: "10px 12px", outline: "none",
     "::placeholder": { color: color.fg3 } },

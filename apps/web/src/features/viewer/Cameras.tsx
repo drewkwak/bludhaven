@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -207,7 +208,7 @@ const c = stylex.create({
     maxHeight: { default: null, [media.phone]: "60dvh" },
     overflowY: { default: null, [media.phone]: "auto" },
     backgroundColor: color.panel,
-    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
+    borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
     paddingBlock: "8px",
     paddingInline: "10px",
     minWidth: { default: "220px", [media.phone]: 0 },
@@ -224,7 +225,7 @@ const c = stylex.create({
     bottom: { default: `calc(${layout.strip} + 12px)`, [media.phone]: `calc(${layout.stripTouch} + 12px)` },
     maxWidth: "290px",
     backgroundColor: color.panel,
-    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
+    borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
     paddingBlock: "8px",
     paddingInline: "10px",
     fontSize: t.sm,

@@ -3,6 +3,7 @@
 // at the top left like the ZIP readout did: a card in a corner covered the Bronx on a laptop.
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import palettes from "@bludhaven/ui/palettes.json";
@@ -174,8 +175,6 @@ const s = stylex.create({
     margin: 0,
     fontSize: t.xs,
     fontWeight: t.w500,
-    letterSpacing: "0.08em",
-    textTransform: "uppercase",
     color: color.fg3,
   },
   head: {
@@ -199,7 +198,7 @@ const s = stylex.create({
     fontSize: t.xs,
     color: { default: color.fg3, ":hover": color.fg },
     backgroundColor: "transparent",
-    borderWidth: "1px",
+    borderRadius: shape.radius, borderWidth: "1px",
     borderStyle: "solid",
     borderColor: color.rule,
     cursor: "pointer",
@@ -220,7 +219,7 @@ const s = stylex.create({
     fontSize: t.sm,
     color: { default: color.fg2, ":hover": color.fg },
     backgroundColor: "transparent",
-    borderWidth: "1px",
+    borderRadius: shape.radius, borderWidth: "1px",
     borderStyle: "solid",
     borderColor: color.rule,
     cursor: "pointer",
@@ -246,7 +245,7 @@ const s = stylex.create({
     padding: space.s2,
     width: "min(20rem, 100%)",
     backgroundColor: color.panel,
-    borderWidth: "1px",
+    borderRadius: shape.radius, borderWidth: "1px",
     borderStyle: "solid",
     borderColor: color.rule2,
   },

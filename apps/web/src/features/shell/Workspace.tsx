@@ -9,6 +9,7 @@ import { placeList } from "../../lib/placeNames";
 import * as stylex from "@stylexjs/stylex";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
@@ -1339,7 +1340,9 @@ const s = stylex.create({
     // On a phone the question comes first and the map waits for an answer.
     gridTemplateRows: { default: "minmax(0,1fr)", [media.phone]: "minmax(0,1fr) 0" },
     gridTemplateAreas: { default: '"guide stage"', [media.phone]: '"guide" "stage"' },
-    paddingBottom: 0,
+    // The guide sits on the window; the map is a pane beside it, with the window showing round it.
+    paddingTop: { default: shape.gutter, [media.phone]: 0 },
+    paddingBottom: { default: shape.gutter, [media.phone]: 0 },
   },
   // The answer on its own: the map and the answer column, a legend under the map, nothing else.
   simple: {
@@ -1365,7 +1368,7 @@ const s = stylex.create({
   bName: { fontSize: t.md, fontWeight: t.w500 },
   bGo: { fontSize: t.sm, color: color.fg3 },
   strip: {
-    gridArea: "rail", backgroundColor: color.panel, borderRightWidth: "1px", borderRightStyle: "solid", borderRightColor: color.rule, paddingTop: "8px",
+    gridArea: "rail", backgroundColor: color.panel, borderRadius: shape.radiusLg, boxShadow: depth.pane, paddingTop: "8px",
     display: { default: "flex", [media.phone]: "none" }, flexDirection: "column", alignItems: "center",
   },
   stripBtn: {
@@ -1402,9 +1405,12 @@ const s = stylex.create({
       default: '"cmd cmd cmd" "rail stage dos" "rail lanes dos"',
       [media.phone]: '"cmd" "stage" "lanes"',
     },
-    paddingLeft: "env(safe-area-inset-left, 0px)",
-    paddingRight: "env(safe-area-inset-right, 0px)",
-    paddingBottom: { default: 0, [media.phone]: PEEK },
+    // Panes float on the window: a gutter between them and round the edge (none on a phone, where
+    // the map runs edge to edge and the sheet rises over it).
+    gap: { default: shape.gutter, [media.phone]: 0 },
+    paddingLeft: { default: shape.gutter, [media.phone]: "env(safe-area-inset-left, 0px)" },
+    paddingRight: { default: shape.gutter, [media.phone]: "env(safe-area-inset-right, 0px)" },
+    paddingBottom: { default: shape.gutter, [media.phone]: PEEK },
   },
   // A hidden rail: its column shrinks to the strip that holds the show button. The command line
   // keeps its own columns, so the name and the search box stay where they were.
@@ -1446,8 +1452,9 @@ const s = stylex.create({
   lanes: {
     gridArea: "lanes",
     backgroundColor: color.panel,
-    // On a phone the strip's own rule already sits right above, and the map keeps the pixel.
-    borderTopWidth: { default: "1px", [media.phone]: 0 }, borderTopStyle: "solid", borderTopColor: color.rule,
+    // A pane of its own under the map; on a phone it runs edge to edge under the strip's rule.
+    borderRadius: { default: shape.radiusLg, [media.phone]: 0 },
+    boxShadow: { default: depth.pane, [media.phone]: null },
     display: "grid",
     gridTemplateRows: { default: "auto minmax(0,1fr)", [media.phone]: "max-content 64px" },
     position: "relative",

@@ -4,6 +4,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout as size } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
@@ -109,7 +110,7 @@ const s = stylex.create({
   outH: { margin: 0, fontSize: t.md, color: color.fg, fontWeight: t.w500, textWrap: "pretty" },
   outP: { margin: 0, fontSize: t.sm, lineHeight: t.lh, color: color.fg2, textWrap: "pretty" },
   offer: { display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", alignItems: "center", gap: "8px", minHeight: size.hit, marginTop: "4px",
-    paddingInline: "10px", paddingBlock: "6px", borderWidth: "1px", borderStyle: "solid", borderColor: { default: color.rule2, ":hover": color.fg3 },
+    paddingInline: "10px", paddingBlock: "6px", borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: { default: color.rule2, ":hover": color.fg3 },
     fontSize: t.md, textDecoration: "none", color: color.fg, backgroundColor: { default: "transparent", ":hover": color.panel },
     transitionProperty: "background-color, border-color", transitionDuration: motion.press, transitionTimingFunction: motion.easeOut,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },

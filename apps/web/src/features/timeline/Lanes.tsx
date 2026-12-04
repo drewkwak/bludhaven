@@ -4,6 +4,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -396,7 +397,7 @@ const s = stylex.create({
   ax: { flex: { default: "0 0 40px", [media.phone]: 1 }, display: "flex", alignItems: "center", gap: { default: "6px", [media.phone]: 0 },
     paddingInline: { default: "16px", [media.phone]: "12px 0" }, color: color.fg3, fontSize: t.md },
   play: {
-    borderWidth: "1px", borderStyle: "solid",
+    borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid",
     backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     width: { default: "30px", [media.phone]: layout.touch }, height: { default: "30px", [media.phone]: layout.touch },
     display: "grid", placeItems: "center", color: color.fg, padding: 0,

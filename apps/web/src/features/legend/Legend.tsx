@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -718,7 +719,7 @@ const s = stylex.create({
     paddingBottom: "2px",
   },
   key: { width: "12px", height: "12px", display: "block", flexShrink: 0 },
-  kSet: { backgroundColor: "rgba(169,220,255,0.4)", borderWidth: "1px", borderStyle: "solid", borderColor: color.ice }, // tokens-allow: the map's set fill at its alpha
+  kSet: { backgroundColor: "rgba(169,220,255,0.4)", borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.ice }, // tokens-allow: the map's set fill at its alpha
   kGray: { backgroundColor: color.rule2 },
   kRing: {
     borderRadius: "999px",
@@ -732,7 +733,7 @@ const s = stylex.create({
     display: "inline-flex",
     alignItems: "center",
     gap: "6px",
-    borderWidth: "1px",
+    borderRadius: shape.radius, borderWidth: "1px",
     borderStyle: "solid",
     borderColor: color.rule2,
     paddingInline: "8px 10px",
@@ -758,7 +759,7 @@ const s = stylex.create({
     fontWeight: t.w600,
     lineHeight: 1,
   },
-  seg: { display: "inline-flex", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, flexShrink: 0 },
+  seg: { display: "inline-flex", borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, flexShrink: 0 },
   segBtn: {
     borderWidth: 0,
     backgroundColor: { default: "transparent", ":hover": color.raise },
@@ -787,7 +788,7 @@ const s = stylex.create({
   select: {
     backgroundColor: color.raise,
     color: color.fg,
-    borderWidth: "1px",
+    borderRadius: shape.radius, borderWidth: "1px",
     borderStyle: "solid",
     borderColor: color.rule2,
     fontSize: t.sm,
@@ -804,7 +805,7 @@ const s = stylex.create({
     width: "min(440px, calc(100vw - 32px))",
     zIndex: 30,
     backgroundColor: color.panel,
-    borderWidth: "1px",
+    borderRadius: shape.radius, borderWidth: "1px",
     borderStyle: "solid",
     borderColor: color.rule2,
     paddingBlock: "12px",

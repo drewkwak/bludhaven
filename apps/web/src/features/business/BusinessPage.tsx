@@ -7,6 +7,7 @@ import { lazy, Suspense, useState } from "react";
 import { count } from "@bludhaven/schema/format";
 import { formatBbl } from "@bludhaven/schema/building";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -542,7 +543,7 @@ const s = stylex.create({
     margin: 0,
     marginTop: "20px",
     backgroundColor: color.rule,
-    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule,
+    borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule,
   },
   stat: { backgroundColor: color.panel, paddingBlock: "10px", paddingInline: "12px", minWidth: 0 },
   statK: { fontSize: t.sm, color: color.fg3 },
@@ -587,7 +588,7 @@ const s = stylex.create({
     marginTop: space.s5,
     paddingBlock: space.s3,
     paddingInline: space.s4,
-    borderWidth: "1px",
+    borderRadius: shape.radius, borderWidth: "1px",
     borderStyle: "solid",
     borderColor: color.rule,
     backgroundColor: color.panel,

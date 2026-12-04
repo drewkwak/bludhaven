@@ -18,6 +18,7 @@ import type { Here } from "../../lib/handoff";
 import { lazy, startTransition, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
@@ -547,22 +548,28 @@ const s = stylex.create({
     gridArea: "cmd", display: "grid", position: "relative", zIndex: 6, overflow: { default: "hidden", [media.phone]: "visible" },
     gridTemplateColumns: { default: `${layout.rail} minmax(0,1fr) ${layout.dossier}`, [media.narrow]: `${layout.railNarrow} minmax(0,1fr) ${layout.dossierNarrow}`, [media.phone]: "minmax(0,1fr) auto" },
     gridTemplateRows: { default: "1fr", [media.phone]: "44px auto" },
-    alignItems: "stretch", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, backgroundColor: color.panel,
+    // On the window, above the panes: no rules, the search box is the one thing with an edge.
+    alignItems: "stretch", backgroundColor: color.window, columnGap: { default: shape.gutter, [media.phone]: 0 },
     paddingTop: { default: 0, [media.phone]: "env(safe-area-inset-top, 0px)" },
   },
-  brand: { display: "flex", alignItems: "center", gap: "10px", paddingInline: "16px", borderRightWidth: { default: "1px", [media.phone]: 0 }, borderRightStyle: "solid", borderRightColor: color.rule },
+  brand: { display: "flex", alignItems: "center", gap: "10px", paddingInline: "16px" },
   h1: { margin: 0, fontSize: "inherit", fontWeight: "inherit", lineHeight: "inherit" },
   srOnly: { position: "absolute", width: "1px", height: "1px", margin: "-1px", padding: 0, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", borderWidth: 0 },
   name: { display: "flex", alignItems: "center", fontWeight: t.w600, fontSize: "15px", letterSpacing: "-0.01em", color: color.fg, textDecoration: "none" },
   lyr: { marginLeft: "auto", display: { default: "inline-block", [media.phone]: "none" } },
-  q: { display: "flex", flexDirection: "column", justifyContent: "center", paddingInline: { default: "18px", [media.phone]: "16px" }, paddingBottom: { default: 0, [media.phone]: "4px" },
-    minWidth: 0, gridColumn: { default: "auto", [media.phone]: "1 / -1" } },
+  q: { display: "flex", flexDirection: "column", justifyContent: "center", paddingInline: { default: "14px", [media.phone]: "16px" }, paddingBottom: { default: 0, [media.phone]: "4px" },
+    minWidth: 0, gridColumn: { default: "auto", [media.phone]: "1 / -1" },
+    // A rounded well on wide screens; a phone keeps its own full-width row.
+    backgroundColor: { default: color.well, [media.phone]: "transparent" }, borderRadius: shape.radiusMd,
+    boxShadow: { default: `inset 0 0 0 1px ${color.edge}`, ":focus-within": `inset 0 0 0 1px ${color.edge2}`, [media.phone]: null },
+    marginBlock: { default: "7px", [media.phone]: 0 } },
   form: { display: "flex", alignItems: "center", gap: "10px", minWidth: 0, position: "relative" },
   prompt: { fontWeight: t.w500, fontSize: t.sm, color: color.fg3, display: { default: "inline", [media.noHover]: "none" } },
   input: {
     flex: 1, minWidth: 0, borderWidth: 0, backgroundColor: "transparent", outline: "none", color: color.fg, padding: 0,
     // The caret alone is too faint a focus indicator: a 1 px ice underline while the query has focus.
     boxShadow: { default: null, ":focus-visible": `inset 0 -1px 0 ${color.ice}` },
+    borderRadius: 0,
     fontSize: { default: t.lg, [media.phone]: t.touchInput }, lineHeight: { default: "24px", [media.phone]: "44px" }, height: { default: "24px", [media.phone]: "44px" },
     "::placeholder": { color: color.fg3 },
   },
@@ -585,14 +592,15 @@ const s = stylex.create({
   lensWait: { visibility: "hidden" },
   stack: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", marginTop: "4px", fontSize: t.sm },
   listNote: { paddingInline: "12px", paddingBlock: "6px", fontSize: t.sm, color: color.fg2 },
-  list: { position: "fixed", zIndex: 50, margin: 0, padding: "4px 0", listStyle: "none", backgroundColor: color.panel, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
+  list: { position: "fixed", zIndex: 50, margin: 0, padding: "4px", listStyle: "none", backgroundColor: color.glass, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur,
+    borderRadius: shape.radiusMd, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float,
     transformOrigin: "top left", animationName: pop, animationDuration: motion.tooltip, animationTimingFunction: motion.easeOut },
-  opt: { display: "flex", justifyContent: "space-between", gap: "16px", paddingInline: "12px", minHeight: "32px", alignItems: "center", fontSize: t.md, color: color.fg2, cursor: "pointer" },
-  optOn: { backgroundColor: color.raise, color: color.fg },
+  opt: { display: "flex", justifyContent: "space-between", gap: "16px", paddingInline: "10px", minHeight: "32px", alignItems: "center", fontSize: t.md, color: color.fg2, cursor: "pointer", borderRadius: shape.radius },
+  optOn: { backgroundColor: color.select, color: color.fg },
   // One line each: a long address shortens instead of wrapping its ZIP onto a line of its own (QA-165a).
   optMain: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
   optCmp: { appearance: "none", flexShrink: 0, font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, cursor: "pointer", minHeight: "28px", paddingInline: "10px",
-    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: { default: color.raise, ":hover": color.instrument } },
+    borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: { default: color.raise, ":hover": color.instrument } },
   // On a phone the address needs the room more than its neighborhood does, next to Compare.
   optSubCmp: { display: { default: null, [media.phone]: "none" } },
   optSub: { fontSize: t.sm, color: color.fg3, whiteSpace: "nowrap", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", flexShrink: 3 },
@@ -613,7 +621,7 @@ const s = stylex.create({
   loc: { display: "block", borderWidth: 0, borderBottomWidth: 0, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px",
     paddingInline: 0, minHeight: layout.touch, fontSize: t.md, color: color.fg },
   meta: { whiteSpace: "nowrap", display: { default: "flex", [media.phone]: "none" }, alignItems: "center", justifyContent: "space-between", gap: "12px", paddingInline: "16px",
-    borderLeftWidth: "1px", borderLeftStyle: "solid", borderLeftColor: color.rule, fontSize: t.sm, color: color.fg3 },
+    fontSize: t.sm, color: color.fg3 },
   fresh: { lineHeight: 1.35, whiteSpace: "normal" },
   acts: { display: "flex", alignItems: "center", gap: "16px" },
   chip: { display: "inline-flex", alignItems: "center", minHeight: layout.touch, fontSize: { default: t.sm, [media.phone]: t.md }, color: { default: color.fg2, ":hover": color.fg },

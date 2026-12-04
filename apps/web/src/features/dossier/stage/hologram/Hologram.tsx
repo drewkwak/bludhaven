@@ -827,7 +827,7 @@ const s = stylex.create({
     gap: space.s1,
     padding: space.s3,
     backgroundColor: color.panel,
-    borderWidth: shape.border,
+    borderRadius: shape.radius, borderWidth: shape.border,
     borderStyle: "dashed",
     borderColor: color.rule2,
     fontSize: t.sm,

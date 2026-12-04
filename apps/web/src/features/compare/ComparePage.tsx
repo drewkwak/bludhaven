@@ -10,6 +10,7 @@ import { askedNames, namesParam } from "../../lib/asked";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { count, usd } from "@bludhaven/schema/format";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
@@ -859,8 +860,8 @@ function AddHome({
 // Legibility: readable text is fg or fg2 at t.md or larger; fg3 is kept for quiet marks.
 const s = stylex.create({
   // On a phone: the name and the way out on one row, the question under them, nothing off the right edge.
-  top: { display: "grid", gridTemplateColumns: { default: `${layout.dossier} minmax(0, 1fr) auto`, [media.phone]: "minmax(0, 1fr) auto" }, alignItems: "stretch", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, backgroundColor: color.panel },
-  brand: { display: "flex", alignItems: "center", gap: "10px", paddingInline: "16px", minHeight: layout.touch, fontWeight: t.w600, fontSize: t.lg, color: color.fg, textDecoration: "none", borderRightWidth: { default: "1px", [media.phone]: 0 }, borderRightStyle: "solid", borderRightColor: color.rule },
+  top: { display: "grid", gridTemplateColumns: { default: `${layout.dossier} minmax(0, 1fr) auto`, [media.phone]: "minmax(0, 1fr) auto" }, alignItems: "stretch", backgroundColor: color.window },
+  brand: { display: "flex", alignItems: "center", gap: "10px", paddingInline: "16px", minHeight: layout.touch, fontWeight: t.w600, fontSize: t.lg, color: color.fg, textDecoration: "none" },
   cmd: { display: "grid", alignContent: "center", gap: "4px", paddingInline: { default: "24px", [media.phone]: "16px" }, paddingBlockEnd: { default: 0, [media.phone]: "10px" }, minWidth: 0, gridColumn: { default: null, [media.phone]: "1 / -1" }, gridRow: { default: null, [media.phone]: 2 } },
   q: { margin: 0, fontSize: t.lg, fontWeight: t.w500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
   // On a phone the lens line wraps instead of being cut mid-word at the edge (QA re-test 57).
@@ -868,13 +869,14 @@ const s = stylex.create({
   chipB: { fontWeight: t.w400, color: color.fg2 },
   slash: { fontStyle: "normal", color: color.rule2, display: { default: null, [media.phone]: "none" } },
   topNav: { display: "flex", alignItems: "center", gap: "16px", marginInline: { default: "20px", [media.phone]: "16px" } },
-  topLink: { alignSelf: "center", color: color.fg2, textDecoration: "none", fontSize: t.md, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule2, ":hover": { color: color.fg } },
+  topLink: { alignSelf: "center", display: "inline-flex", alignItems: "center", minHeight: "30px", paddingInline: "12px", borderRadius: shape.round, color: color.fg, textDecoration: "none", fontSize: t.md,
+    borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2, backgroundColor: { default: color.well, ":hover": color.raise }, boxShadow: depth.lift },
 
   addPanel: { padding: "22px", display: "grid", gap: "14px" },
-  tabs: { display: "flex", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, overflowX: "auto" },
-  tab: { display: "flex", alignItems: "center", gap: "8px", paddingBlock: "10px", paddingInline: "14px", border: 0, borderBottomWidth: "2px", borderBottomStyle: "solid", borderBottomColor: "transparent", backgroundColor: "transparent",
+  tabs: { display: "flex", gap: "2px", padding: "8px 12px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, overflowX: "auto", scrollbarWidth: "none" },
+  tab: { display: "flex", alignItems: "center", gap: "8px", paddingBlock: "5px", paddingInline: "11px", borderWidth: 0, borderRadius: shape.round, backgroundColor: { default: "transparent", ":hover": color.raise },
     color: color.fg2, fontFamily: t.family, fontSize: t.sm, whiteSpace: "nowrap", cursor: "pointer", ":hover": { color: color.fg }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  tabOn: { color: color.fg, borderBottomColor: color.fg },
+  tabOn: { color: color.fg, backgroundColor: { default: color.select, ":hover": color.select }, boxShadow: depth.lift },
 
   dos: { display: "flex", flexDirection: "column" },
   hd: { padding: "20px 22px 18px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
@@ -934,7 +936,7 @@ const s = stylex.create({
 
   letter: { display: "inline-grid", placeItems: "center", minWidth: "20px", height: "20px", paddingInline: "3px", boxSizing: "border-box", fontSize: t.sm,
     fontWeight: t.w600, lineHeight: 1, color: color.panel, backgroundColor: color.fg, verticalAlign: "-3px", flexShrink: 0 },
-  letterGhost: { color: color.fg, backgroundColor: "transparent", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2 },
+  letterGhost: { color: color.fg, backgroundColor: "transparent", borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2 },
 
   stage: { position: "relative", overflow: "hidden", containerType: "size", flexGrow: 1, flexShrink: 0, minHeight: { default: "240px", [media.narrow]: "320px", [media.phone]: "280px" } },
   mapFit: { position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)",
@@ -946,7 +948,7 @@ const s = stylex.create({
   pinDot: { display: "grid", placeItems: "center", width: "28px", height: "28px", borderRadius: "999px", backgroundColor: color.fg, color: color.panel, fontWeight: t.w600, fontSize: t.md,
     boxShadow: `0 0 0 4px ${color.void}` },
   pinGhost: { opacity: { default: 0.75, ":hover": 1 } },
-  pinDotGhost: { width: "22px", height: "22px", fontSize: t.sm, backgroundColor: color.void, color: color.fg, borderWidth: "1px", borderStyle: "solid", borderColor: color.fg2 },
+  pinDotGhost: { width: "22px", height: "22px", fontSize: t.sm, backgroundColor: color.void, color: color.fg, borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.fg2 },
   pinLabel: { position: "absolute", top: "34px", whiteSpace: "nowrap", fontSize: t.sm, fontWeight: t.w500, color: color.fg, backgroundColor: color.instrument, paddingInline: "6px", paddingBlock: "2px" },
   // A column, not a grid of fixed rows: the bar and the verdict are absent on some pages (one home, or an
   // answer led by its flood maps), and a fixed "auto auto 1fr" then put the map in an auto row, a third of the pane.
@@ -956,25 +958,25 @@ const s = stylex.create({
   fkeySw: { display: "inline-block", width: "14px", height: "14px", flexShrink: 0 },
   fkeySrc: { color: color.fg3, marginInlineStart: "auto" },
   mapCol: { display: "flex", flexDirection: "column", minHeight: 0 },
-  verdict: { backgroundColor: color.instrument, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule2, padding: { default: "14px 20px 12px", [media.phone]: "14px 16px 12px" } },
+  verdict: { backgroundColor: color.instrument, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, padding: { default: "14px 20px 12px", [media.phone]: "14px 16px 12px" } },
   bar: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px", padding: { default: "10px 20px", [media.phone]: "10px 16px" }, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, backgroundColor: color.panel },
   barT: { fontSize: t.sm, color: color.fg3, marginInlineEnd: "2px" },
-  chip: { display: "inline-flex", alignItems: "center", gap: "6px", minHeight: "32px", paddingInlineStart: "6px", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: color.raise, maxWidth: "100%", minWidth: 0 },
+  chip: { display: "inline-flex", alignItems: "center", gap: "6px", minHeight: "32px", paddingInlineStart: "6px", borderRadius: shape.round, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2, backgroundColor: color.well, overflow: "hidden", maxWidth: "100%", minWidth: 0 },
   chipA: { fontSize: t.sm, color: color.fg, textDecoration: "none", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   chipX: { display: "grid", placeItems: "center", alignSelf: "stretch", minWidth: "32px", fontSize: t.lg, lineHeight: 1, color: color.fg2, textDecoration: "none", borderInlineStartWidth: "1px", borderInlineStartStyle: "solid", borderInlineStartColor: color.rule2,
     backgroundColor: { default: "transparent", ":hover": color.instrument }, ":hover": { color: color.fg }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   addBtn: { appearance: "none", font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, cursor: "pointer", minHeight: "32px", paddingInline: "12px",
-    borderWidth: "1px", borderStyle: "dashed", borderColor: color.fg3, backgroundColor: { default: "transparent", ":hover": color.raise }, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
+    borderRadius: shape.round, borderWidth: "1px", borderStyle: "dashed", borderColor: color.fg3, backgroundColor: { default: "transparent", ":hover": color.raise }, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
   barAdd: { flexBasis: "100%", maxWidth: "28rem" },
   shareBtn: { appearance: "none", font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, cursor: "pointer", minHeight: "32px", paddingInline: "12px", marginInlineStart: "auto",
-    borderWidth: 1, borderStyle: "solid", borderColor: color.rule2, backgroundColor: { default: color.raise, ":hover": color.instrument }, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
+    borderRadius: shape.round, borderWidth: 1, borderStyle: "solid", borderColor: color.edge2, backgroundColor: { default: color.well, ":hover": color.raise }, boxShadow: depth.lift, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
   all: { paddingBottom: "10px", marginBottom: "10px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule2 },
   vkPair: { marginTop: "2px" },
   // With three or more homes the pair under the ranking reads smaller, so the card leaves the pins in view.
   vpPair: { fontSize: t.md, marginBottom: "10px" },
   pairs: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexWrap: "wrap", gap: "6px" },
-  pairB: { appearance: "none", font: "inherit", fontSize: t.sm, color: color.fg2, cursor: "pointer", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
+  pairB: { appearance: "none", font: "inherit", fontSize: t.sm, color: color.fg2, cursor: "pointer", borderRadius: shape.round, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2,
     backgroundColor: { default: "transparent", ":hover": color.raise }, paddingBlock: "3px", paddingInline: "8px", display: "inline-flex", alignItems: "center", gap: "4px",
     outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
   pairOn: { backgroundColor: color.raise, color: color.fg, borderColor: color.fg3 },
@@ -1008,9 +1010,9 @@ const s = stylex.create({
   addCompact: { gap: "6px" },
   addLabel: { fontSize: t.md, color: color.fg2 },
   input: { width: "100%", boxSizing: "border-box", height: layout.row, paddingInline: "12px", backgroundColor: color.raise, color: color.fg, fontSize: t.lg,
-    fontFamily: t.family, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+    fontFamily: t.family, borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   hits: { position: "absolute", top: "100%", left: 0, right: 0, zIndex: 4, listStyle: "none", margin: 0, marginTop: "4px", padding: "4px 0",
-    backgroundColor: color.raise, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2 },
+    backgroundColor: color.raise, borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2 },
   hit: { paddingBlock: "8px", paddingInline: "12px", cursor: "pointer", color: color.fg2, fontSize: t.md, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
   hitOn: { backgroundColor: color.rule, color: color.fg },
 });

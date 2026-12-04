@@ -241,7 +241,7 @@ export function drawStreetMap({ tiles, center, w, h, points, z = MAP_Z, area, ow
 
   const roadOrder = ["path", "other", "minor_road", "medium_road", "major_road", "highway"];
   const out: string[] = [];
-  out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Street map around the lot" font-family="Inter, system-ui, sans-serif">`);
+  out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Street map around the lot" font-family="Hanken, system-ui, sans-serif">`);
   out.push(`<rect width="${w}" height="${h}" fill="${P.noData}"/>`);
   if (parks.join("")) out.push(`<path d="${parks.join("")}" fill="${P.count[0]}"/>`);
   if (water.join("")) out.push(`<path d="${water.join("")}" fill="${P.water}"/>`);

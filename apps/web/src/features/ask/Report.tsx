@@ -3,6 +3,7 @@
 // on the map, and "Open as case" turns the report into Casefile steps you can present.
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { fillHeadline, restoreSearch, serializeSearch, type AskAnswer, type ViewSearch } from "@bludhaven/schema";
@@ -56,8 +57,9 @@ export function ReportView({ report, how, boot, places, search, nav }: {
 const s = stylex.create({
   rep: { marginBottom: "8px" },
   list: { listStyle: "none", margin: "0 0 6px", padding: 0, display: "grid" },
-  sec: { borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, borderLeftWidth: "2px", borderLeftStyle: "solid", borderLeftColor: "transparent" },
-  on: { borderLeftColor: color.ice },
+  sec: { borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
+  // The open section is a soft raised row, not a colored edge.
+  on: { backgroundColor: color.select, borderRadius: shape.radius, borderTopColor: "transparent" },
   go: { display: "grid", gridTemplateColumns: "20px minmax(0,1fr)", gap: "6px", width: "100%", borderWidth: 0, backgroundColor: "transparent", textAlign: "left",
     paddingBlock: "8px", paddingInline: "6px 0", cursor: "pointer", color: { default: color.fg2, ":hover": color.fg }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   n: { fontSize: t.sm, color: color.fg3, fontVariantNumeric: "tabular-nums" },

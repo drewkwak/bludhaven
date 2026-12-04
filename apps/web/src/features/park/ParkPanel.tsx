@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { AspSide } from "@bludhaven/schema/asp";
@@ -229,7 +230,7 @@ const p = stylex.create({
     fontWeight: t.w500,
     color: color.fg,
     backgroundColor: "transparent",
-    borderWidth: layout.hairline, borderStyle: "solid", borderColor: color.rule2,
+    borderRadius: shape.radius, borderWidth: layout.hairline, borderStyle: "solid", borderColor: color.rule2,
     cursor: "pointer",
     fontFamily: t.family,
     ":disabled": { opacity: 0.6 },
@@ -251,7 +252,7 @@ const p = stylex.create({
     textAlign: "left",
     color: color.fg,
     backgroundColor: color.raise,
-    borderWidth: layout.hairline, borderStyle: "solid", borderColor: color.rule2,
+    borderRadius: shape.radius, borderWidth: layout.hairline, borderStyle: "solid", borderColor: color.rule2,
     cursor: "pointer",
     fontFamily: t.family,
   },

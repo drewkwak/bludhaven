@@ -249,8 +249,8 @@ function Amounts() {
 
 const focus = { outline: { default: "none", ":focus-visible": `${shape.focus} solid ${color.ice}` }, outlineOffset: shape.focusOffset } as const;
 const bare = { borderWidth: 0, backgroundColor: "transparent", fontFamily: t.family, cursor: "pointer", ...focus } as const;
-const hair = { borderWidth: shape.border, borderStyle: "solid", borderColor: color.rule2 } as const;
-const label = { margin: 0, fontSize: t.xs, fontWeight: t.w500, letterSpacing: "0.08em", textTransform: "uppercase", color: color.fg3 } as const;
+const hair = { borderRadius: shape.radius, borderWidth: shape.border, borderStyle: "solid", borderColor: color.rule2 } as const;
+const label = { margin: 0, fontSize: t.xs, fontWeight: t.w500, color: color.fg3 } as const;
 const grow = { transitionProperty: "flex-grow, width", transitionDuration: motion.sheet, transitionTimingFunction: motion.easeOut } as const;
 
 const s = stylex.create({

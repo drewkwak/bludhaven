@@ -1,0 +1,8 @@
+{
+  "reason": "The softer look (rounded panes on the window, glass map overlays, pill tabs and buttons) adds a few StyleX class names to the JS that carries each route's styles: / measured 336.8, /b 196.9 and /catalog 157.8 against caps of 336.8, 196.6 and 157.6. Every route's total drops about 1.8 KB because Hanken Grotesk's subset (12.8 KB) is smaller than the Inter subset it replaces, so the first view is lighter overall.",
+  "routes": {
+    "/": { "js": 1 },
+    "/b/$bbl": { "js": 1 },
+    "/catalog": { "js": 1 }
+  }
+}

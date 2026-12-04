@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 
 export const type = stylex.defineVars({
-  family: '"Inter","InterFallback",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif',
+  family: '"Hanken","HankenFallback",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif',
   xs: "0.75rem", // 12 px: ids and chart ticks, never prose
   sm: "0.8125rem", // 13 px: captions, meta, legends
   md: "0.875rem", // 14 px: UI body, table cells

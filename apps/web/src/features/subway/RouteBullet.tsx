@@ -1,6 +1,6 @@
 // A subway line as people know it from the station signs: a colored circle with the letter or number
 // inside, a diamond for an express run (ADR 0033). Drawn as a small SVG from the line tokens, so the
-// glyph is centered on its cap height (Inter's 0.727 em) rather than on the font's line box, which
+// glyph is centered on its cap height (Hanken Grotesk's 0.697 em) rather than on the font's line box, which
 // sat it low and to one side in CSS.
 import * as stylex from "@stylexjs/stylex";
 import { lines } from "@bludhaven/ui/tokens/lines.stylex";
@@ -11,7 +11,7 @@ import { bulletOf, distinctLines } from "../../lib/subway";
 /** The drawing's units: a 20-unit box, the glyph 12 units tall. */
 const BOX = 20;
 const FONT = 12;
-const CAP = 0.727;
+const CAP = 0.697;
 /** Baseline that puts the middle of a capital or digit of this size on the box's middle. */
 const baseline = (size: number) => BOX / 2 + (CAP * size) / 2;
 
