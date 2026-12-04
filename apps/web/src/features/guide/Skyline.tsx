@@ -815,7 +815,7 @@ const s = stylex.create({
     columnGap: "2px",
     rowGap: "2px",
     padding: "4px",
-    borderRadius: shape.round, cornerShape: "round",
+    borderRadius: shape.radiusTrack, cornerShape: "round",
     backgroundColor: color.window,
     boxShadow: `inset 0 0 0 1px ${color.edge}`,
   },

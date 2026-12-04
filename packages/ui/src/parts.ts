@@ -87,7 +87,7 @@ export const part = stylex.create({
     flexWrap: "wrap",
     gap: "2px",
     padding: "4px",
-    borderRadius: shape.round,
+    borderRadius: shape.radiusTrack,
     cornerShape: "round",
     backgroundColor: color.window,
     boxShadow: `inset 0 0 0 1px ${color.edge}`,

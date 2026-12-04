@@ -1058,7 +1058,7 @@ const s = stylex.create({
   // A solid plate, so a street label drawn under the corner can't run through the legend's words.
   legend: { position: "absolute", right: { default: "14px", [media.phone]: "8px" }, left: { default: null, [media.phone]: "8px" }, bottom: { default: "10px", [media.phone]: "8px" },
     display: "flex", flexWrap: "wrap", gap: { default: "16px", [media.phone]: "4px 12px" }, alignItems: "center", fontSize: t.sm, color: color.fg2,
-    backgroundColor: color.glass, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, paddingBlock: "5px", paddingInline: "12px", borderRadius: shape.round, cornerShape: "round" },
+    backgroundColor: color.glass, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, paddingBlock: "8px", paddingInline: "12px", borderRadius: shape.radiusMd },
   sw: { display: "inline-block", width: "10px", height: "10px", marginRight: "6px", verticalAlign: "-1px" },
   swThis: { backgroundColor: color.fg, borderRadius: "3px" },
   swNear: { borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.fg3, boxSizing: "border-box" },

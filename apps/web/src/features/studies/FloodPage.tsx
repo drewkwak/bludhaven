@@ -862,7 +862,7 @@ const x = stylex.create({
     minHeight: "44px",
     paddingInline: "10px",
     paddingBlock: "6px",
-    borderRadius: shape.round, cornerShape: "round", borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2,
+    borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2,
     backgroundColor: { default: "transparent", ":hover": color.raise },
     color: color.fg,
     fontSize: t.sm,
