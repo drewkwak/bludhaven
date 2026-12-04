@@ -1,12 +1,12 @@
 {
-  "reason": "Light mode: the theme switch in every header, the theme hooks and the light palettes for the map and canvas. CI measured up to 2.7 KB of JS over on these routes.",
+  "reason": "Light mode: the theme switch in every header, the theme hooks and the light palettes for the map and canvas. CI measured up to 4.2 KB of JS over (after merging the shared parts) on these routes.",
   "routes": {
-    "/": { "js": 3 },
-    "/t/$geoid": { "js": 3 },
-    "/b/$bbl": { "js": 3 },
-    "/places": { "js": 3 },
-    "/catalog": { "js": 3 },
-    "/o/$id": { "js": 3 },
-    "/compare": { "js": 3 }
+    "/": { "js": 5, "total": 1 },
+    "/t/$geoid": { "js": 5, "total": 1 },
+    "/b/$bbl": { "js": 5, "total": 1 },
+    "/places": { "js": 5, "total": 1 },
+    "/catalog": { "js": 5, "total": 1 },
+    "/o/$id": { "js": 5, "total": 1 },
+    "/compare": { "js": 5, "total": 1 }
   }
 }
