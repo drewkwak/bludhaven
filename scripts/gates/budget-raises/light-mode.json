@@ -1,0 +1,12 @@
+{
+  "reason": "Light mode: the theme switch in every header, the theme hooks and the light palettes for the map and canvas. CI measured up to 2.7 KB of JS over on these routes.",
+  "routes": {
+    "/": { "js": 3 },
+    "/t/$geoid": { "js": 3 },
+    "/b/$bbl": { "js": 3 },
+    "/places": { "js": 3 },
+    "/catalog": { "js": 3 },
+    "/o/$id": { "js": 3 },
+    "/compare": { "js": 3 }
+  }
+}
