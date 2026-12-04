@@ -6,10 +6,9 @@
 // question ("is my car ok near Stuyvesant Town") arrives as `q` and is looked up once.
 import { useEffect, useRef, useState } from "react";
 import * as stylex from "@stylexjs/stylex";
-import { useGlide } from "@bludhaven/ui";
+import { part, useGlide } from "@bludhaven/ui";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
-import { motion } from "@bludhaven/ui/tokens/motion.stylex";
-import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { AspSide } from "@bludhaven/schema/asp";
@@ -145,9 +144,9 @@ export default function ParkPanel({
           placeholder={msg.side_park_input_hint()}
           autoComplete="off"
           enterKeyHint="search"
-          {...stylex.props(p.input)}
+          {...stylex.props(part.input, p.input)}
         />
-        <button type="submit" disabled={busy || !text.trim()} {...stylex.props(p.button)}>
+        <button type="submit" disabled={busy || !text.trim()} {...stylex.props(part.btn, part.raised, p.button)}>
           {busy ? msg.side_park_finding() : msg.side_park_find()}
         </button>
         <button
@@ -155,7 +154,7 @@ export default function ParkPanel({
           onClick={locate}
           aria-label={msg.side_park_use_location()}
           title={msg.side_park_use_location()}
-          {...stylex.props(p.button, p.iconButton)}
+          {...stylex.props(part.btn, part.raised, p.button, p.iconButton)}
         >
           <svg aria-hidden="true" viewBox="0 0 16 16" {...stylex.props(p.icon)}>
             <circle cx="8" cy="8" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
@@ -172,7 +171,7 @@ export default function ParkPanel({
       {which.length ? (
         <div {...stylex.props(p.which)}>
           {which.map((s) => (
-            <button key={s.label} type="button" onClick={() => go(s)} {...stylex.props(p.button)}>
+            <button key={s.label} type="button" onClick={() => go(s)} {...stylex.props(part.btn, part.raised)}>
               {s.label}
             </button>
           ))}
@@ -182,7 +181,7 @@ export default function ParkPanel({
         <p {...stylex.props(p.note)}>{msg.side_park_zoom_in()}</p>
       ) : v.loading || !now ? (
         // The list's final shape, filling in.
-        <div aria-hidden="true" {...stylex.props(p.card)}>
+        <div aria-hidden="true" {...stylex.props(part.card, p.card)}>
           {SKELETON.map((w) => (
             <span key={w} {...stylex.props(p.skel, SKEL_W[w])} />
           ))}
@@ -190,12 +189,12 @@ export default function ParkPanel({
       ) : !rows.length ? (
         <p {...stylex.props(p.note)}>{msg.side_park_none_middle()}</p>
       ) : (
-        <div {...stylex.props(p.card)}>
+        <div {...stylex.props(part.card, p.card)}>
           <h3 {...stylex.props(p.cardHead)}>{place ? msg.side_park_near({ place }) : msg.side_park_near_middle()}</h3>
-          <ul {...glide.on} {...stylex.props(p.list, glide.box)}>
+          <ul {...glide.on} {...stylex.props(part.rows, p.list, glide.box)}>
             {glide.layer}
             {groups(rows).flatMap((g) => [
-              <li key={g.key} role="presentation" {...stylex.props(p.groupHead, TONE_FG[curbStateUntil(g.rows[0]!.v, now, until ?? now)])}>
+              <li key={g.key} role="presentation" {...stylex.props(part.row, p.groupHead, TONE_FG[curbStateUntil(g.rows[0]!.v, now, until ?? now)])}>
                 {stayWords(g.rows[0]!.v, now)}
               </li>,
               ...g.rows.map((r) => <Row key={r.side[0] + r.side[5] + r.side[7][0]?.join()} r={r} on={v.picked === r.side} />),
@@ -282,7 +281,7 @@ function Today({ now, withCity }: { now: NyTime; withCity: boolean }) {
           {msg.side_park_next_off({ day: dayWord(next.day, now.day), name: next.name })}
         </span>
       ) : null}
-      <a href={localHref(ASP_DOT_URL)} rel="noopener" target="_blank" {...stylex.props(p.quiet)}>
+      <a href={localHref(ASP_DOT_URL)} rel="noopener" target="_blank" {...stylex.props(part.btn, part.quiet)}>
         {msg.side_park_emergency()}
       </a>
     </div>
@@ -310,7 +309,7 @@ function Row({ r, on }: { r: NearCurb; on: boolean }) {
         aria-pressed={on}
         title={rulesText(rules)}
         onClick={() => pickCurb(on ? null : r.side)}
-        {...stylex.props(p.item, on && p.itemOn)}
+        {...stylex.props(part.row, p.item, on && part.on)}
       >
         <span {...stylex.props(p.itemName)}>
           {streetName(street)}
@@ -350,107 +349,33 @@ const p = stylex.create({
   dot: { display: "inline-block", flexShrink: 0, width: space.s2, height: space.s2, borderRadius: shape.round, cornerShape: "round" },
   dotGood: { backgroundColor: color.better },
   dotTypical: { backgroundColor: color.typical },
-  quiet: {
-    display: "inline-flex",
-    alignItems: "center",
-    minHeight: layout.rowCompact,
-    paddingInline: space.s2,
-    fontSize: t.sm,
-    color: { default: color.fg2, ":hover": color.fg },
-    textDecoration: "none",
-    borderRadius: shape.round,
-    cornerShape: "round",
-    backgroundColor: { default: "transparent", ":hover": color.raise },
-    transitionProperty: "transform, background-color",
-    transitionDuration: motion.press,
-    transitionTimingFunction: motion.easeOut,
-    transform: { default: null, ":active:not(:focus-visible)": `scale(${motion.pressScale})` },
-  },
   form: { display: "flex", alignItems: "center", gap: space.s2 },
-  input: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: layout.touch,
-    paddingInline: space.s3,
-    fontSize: t.touchInput,
-    fontFamily: t.family,
-    color: color.fg,
-    backgroundColor: color.well,
-    borderWidth: layout.hairline,
-    borderStyle: "solid",
-    borderColor: color.edge2,
-    borderRadius: shape.radius,
-  },
-  button: {
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: space.s2,
-    minHeight: layout.touch,
-    paddingInline: space.s4,
-    fontSize: t.md,
-    fontWeight: t.w500,
-    fontFamily: t.family,
-    color: color.fg,
-    backgroundColor: { default: color.raise, ":hover": color.select },
-    borderWidth: layout.hairline,
-    borderStyle: "solid",
-    borderColor: color.edge2,
-    borderRadius: shape.round,
-    cornerShape: "round",
-    boxShadow: depth.lift,
-    cursor: "pointer",
-    ":disabled": { opacity: 0.6, cursor: "default" },
-    transitionProperty: "transform, background-color",
-    transitionDuration: motion.press,
-    transitionTimingFunction: motion.easeOut,
-    transform: { default: null, ":active:not(:focus-visible)": `scale(${motion.pressScale})` },
-  },
+  input: { flex: 1, minWidth: 0 },
+  button: { minHeight: layout.touch, paddingInline: space.s4, fontSize: t.md },
   iconButton: { width: layout.touch, paddingInline: 0, flexShrink: 0 },
   icon: { width: space.s4, height: space.s4 },
   which: { display: "flex", flexWrap: "wrap", gap: space.s2 },
-  card: {
-    display: "flex",
-    flexDirection: "column",
-    gap: space.s1,
-    padding: space.s1,
-    backgroundColor: color.well,
-    borderRadius: shape.radiusMd,
-    boxShadow: depth.card,
-  },
-  cardHead: { margin: 0, paddingInline: space.s3, paddingTop: space.s2, fontSize: t.sm, fontWeight: t.w500, color: color.fg3 },
-  skel: { display: "block", height: space.s3, marginBlock: space.s2, marginInline: space.s3, borderRadius: shape.radiusSm, backgroundColor: color.raise },
-  list: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column" },
+  card: { display: "flex", flexDirection: "column", gap: space.s1 },
+  cardHead: { margin: 0, fontSize: t.sm, fontWeight: t.w500, color: color.fg3 },
+  skel: { display: "block", height: space.s3, marginBlock: space.s2, borderRadius: shape.radiusSm, backgroundColor: color.raise },
+  list: { listStyle: "none", margin: 0, padding: 0 },
+  // A row's edges, so the heading lines up with the rows under it; not a target.
   groupHead: {
-    paddingInline: space.s3,
+    minHeight: "auto",
     paddingTop: space.s3,
     paddingBottom: space.s1,
+    cursor: "default",
     fontSize: t.md,
     fontWeight: t.w600,
     fontVariantNumeric: "tabular-nums",
   },
   item: {
-    display: "flex",
-    alignItems: "center",
     justifyContent: "space-between",
-    gap: space.s3,
     width: "100%",
-    minHeight: layout.row,
-    paddingBlock: space.s2,
-    paddingInline: space.s3,
-    textAlign: "left",
+    borderWidth: 0,
     fontFamily: t.family,
     color: color.fg,
-    backgroundColor: "transparent",
-    borderWidth: 0,
-    borderRadius: shape.radius,
-    cursor: "pointer",
-    transitionProperty: "transform",
-    transitionDuration: motion.press,
-    transitionTimingFunction: motion.easeOut,
-    transform: { default: null, ":active:not(:focus-visible)": `scale(${motion.pressScale})` },
   },
-  itemOn: { backgroundColor: color.select, boxShadow: depth.lift },
   itemName: { fontSize: t.md, fontWeight: t.w500, minWidth: 0 },
   itemSide: { fontWeight: t.w400, color: color.fg2 },
   itemSub: { flexShrink: 0, fontSize: t.sm, color: color.fg3 },
