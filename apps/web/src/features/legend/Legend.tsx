@@ -497,12 +497,14 @@ export function Legend({
           type="button"
           aria-expanded={open}
           onClick={() => setOpen(!open)}
+          aria-label={m.legend_what()}
+          title={m.legend_what()}
           {...stylex.props(s.about, open && s.aboutOn)}
         >
           <span aria-hidden="true" {...stylex.props(s.q)}>
             ?
           </span>
-          {m.legend_what()}
+          <span aria-hidden="true" {...stylex.props(s.aboutText)}>{m.legend_what()}</span>
         </button>
       </div>
       {keys.length || fade ? (
@@ -605,6 +607,11 @@ function Bars({ areas, n, level }: { areas: readonly { k: number }[]; n: number;
   );
 }
 
+// Below this the title, the color key and "What is this number?" don't fit side by side.
+const LEGEND_NARROW = "@container legend (max-width: 999.98px)";
+// Below this the color key is too narrow for a number under every break.
+const LEGEND_TIGHT = "@container legend (max-width: 699.98px)";
+
 const pop = stylex.keyframes({ from: { opacity: 0, transform: "scale(0.95)" }, to: { opacity: 1, transform: "none" } });
 
 const s = stylex.create({
@@ -613,8 +620,8 @@ const s = stylex.create({
     display: "grid",
     gridTemplateColumns: {
       // The title, then its color key right beside it (design rule 13: no hole between them), then
-      // the source and help pushed to the far end.
-      default: "minmax(0,max-content) minmax(260px,340px) minmax(0,1fr)",
+      // the help button pushed to the far end, never narrower than itself.
+      default: "minmax(160px,max-content) minmax(260px,340px) minmax(max-content,1fr)",
       [media.phone]: "minmax(0,1fr)",
     },
     alignItems: "center",
@@ -626,6 +633,10 @@ const s = stylex.create({
     borderBottomStyle: "solid",
     borderBottomColor: color.rule,
     minWidth: 0,
+    // The help button drops its words when the legend is narrow (LEGEND_NARROW). Off a phone only:
+    // there the legend is one column and the words always fit.
+    containerType: { default: "inline-size", [media.phone]: "normal" },
+    containerName: "legend",
   },
   t: { minWidth: 0, maxWidth: "460px", display: "flex", flexDirection: "column", lineHeight: 1.35 },
   b: { fontWeight: t.w500, color: color.fg, fontSize: t.lg, minWidth: 0, flexGrow: 1 },
@@ -661,7 +672,8 @@ const s = stylex.create({
     backgroundImage: `repeating-linear-gradient(-45deg, ${color.rule2} 0 1px, transparent 1px 4px)`,
   },
   // On a phone every other break is left out, so the numbers never run together (QA-265).
-  tkThin: { display: { default: null, [media.phone]: "none" } },
+  // On a narrow legend too, where the color key is at its narrowest.
+  tkThin: { display: { default: null, [media.phone]: "none", [LEGEND_TIGHT]: "none" } },
   tkNone: { left: "auto", right: 0, transform: "none", color: color.fg3 },
   tk: {
     position: "absolute",
@@ -716,6 +728,8 @@ const s = stylex.create({
   keysFold: { display: { default: "flex", [media.phone]: "none" } },
   keys: {
     gridColumn: "1 / -1",
+    // Its own width never sizes the columns above (it would widen the help button's column).
+    contain: "inline-size",
     display: "flex",
     flexWrap: "wrap",
     columnGap: "18px",
@@ -735,14 +749,17 @@ const s = stylex.create({
     backgroundColor: "light-dark(rgba(31,95,139,0.18), rgba(169,220,255,0.22))", // tokens-allow: overlay fill alpha
   },
   kOutline: { borderWidth: "1.5px", borderStyle: "solid", borderColor: color.ice },
+  // Never wraps: on a narrow legend it is the round "?" alone, its words kept as its name and hover hint.
   about: {
     display: "inline-flex",
+    whiteSpace: "nowrap",
+    flexShrink: 0,
     alignItems: "center",
     gap: "6px",
     borderRadius: shape.round, cornerShape: "round", borderWidth: "1px",
     borderStyle: "solid",
     borderColor: color.edge2,
-    paddingInline: "8px 10px",
+    paddingInline: { default: "8px 10px", [LEGEND_NARROW]: "4px" },
     minHeight: "24px",
     backgroundColor: { default: "transparent", ":hover": color.raise },
     color: { default: color.fg2, ":hover": color.fg },
@@ -751,6 +768,7 @@ const s = stylex.create({
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
     transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
   },
+  aboutText: { display: { default: "inline", [LEGEND_NARROW]: "none" } },
   aboutOn: { backgroundColor: color.raise, color: color.fg },
   q: {
     width: "14px",
