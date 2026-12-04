@@ -1,65 +1,81 @@
-// The examples under the command line (features/search/Examples): one working example per kind of input.
+// The examples under the command line (features/search/Examples): one working example per kind of
+// input, each saying in a few words what it opens. Each lands on its answer (test/firstRun and the
+// e2e journeys check them); the Spanish wordings are the ones the Spanish golden list grades.
 import { m } from "../paraglide/messages.js";
 import { getLocale } from "./i18n";
 
-export type ExampleGroup = "addresses" | "sunlight" | "places" | "questions" | "compare" | "help";
+export type ExampleKind = "address" | "sun" | "place" | "map" | "help" | "compare";
 
 export interface Example {
-  /** The heading over the first example of each kind; none for the ones after it. */
-  group?: ExampleGroup;
-  /** What runs. The search reader reads English, so a question stays in English. */
+  kind: ExampleKind;
+  /** What fills the box on an English page. */
   q: string;
+  /** The same search as a Spanish page reads it (cases.es.ts); absent when the words read the same. */
+  es?: string;
   opens: () => string;
   /** Shown only once this dataset is published. */
   needs?: string;
-  /** Reads the same in any language (an address, a place, a ZIP code), so other languages show it too. */
-  anyLanguage?: boolean;
 }
-
-export const GROUP_LABEL: Record<ExampleGroup, () => string> = {
-  addresses: m.app_ex_addresses,
-  sunlight: m.app_ex_sunlight,
-  places: m.app_ex_places,
-  questions: m.app_ex_questions,
-  compare: m.app_ex_compare,
-  help: m.app_map_help,
-};
 
 /** Every example must land somewhere useful on a server with only the core datasets (test/firstRun). */
 export const EXAMPLES: Example[] = [
-  { group: "addresses", q: "350 5th Ave, Manhattan", opens: m.app_ex_building, anyLanguage: true },
-  { q: "is 1 Stuyvesant Oval a good building to rent in?", opens: m.app_ex_building_verdict },
-  { group: "sunlight", q: "how much sun does 1 Stuyvesant Oval get?", opens: m.app_ex_sun },
-  { q: "is anything being built near 350 5th Ave?", opens: m.app_ex_built_near },
-  { group: "places", q: "Astoria", opens: m.app_ex_place, anyLanguage: true },
-  { q: "10001", opens: m.app_ex_zip, anyLanguage: true },
-  { group: "questions", q: "rats in Bushwick", opens: m.app_ex_rats },
-  { q: "evictions in the Bronx", opens: m.app_ex_evictions },
-  { group: "compare", q: "Williamsburg vs Bushwick", opens: m.app_ex_compare_opens, anyLanguage: true },
-  { group: "help", q: "free food near Grand Central", opens: m.app_ex_help, needs: "help" },
+  { kind: "address", q: "1 Stuyvesant Oval, Manhattan", opens: m.app_ex_building },
+  { kind: "sun", q: "How much sun does 350 5th Ave get?", es: "¿Cuánto sol recibe 350 5th Ave?", opens: m.app_ex_sun },
+  { kind: "place", q: "Astoria", opens: m.app_ex_place },
+  { kind: "map", q: "Rats in Bushwick", es: "Ratas en Bushwick", opens: m.app_ex_rats },
+  { kind: "help", q: "Free food in the Bronx", es: "Despensas de comida en el Bronx", opens: m.app_ex_help, needs: "help" },
+  { kind: "compare", q: "Williamsburg vs Bushwick", opens: m.app_ex_compare_opens },
 ];
 
-/** A row of the examples box, in the page's language. */
-export interface ExampleRow { group: string; q: string; opens: string }
+/** A row of the box: one of this device's searches, or an example in the page's language. */
+export interface ExampleRow {
+  kind: ExampleKind | "recent";
+  q: string;
+  opens?: string;
+}
 
 /**
- * The examples this page shows. Pages in another language keep only the ones that read the same
- * in it (addresses, places, ZIP codes), since the search reader understands English questions only;
- * each kind's heading moves to the first example of it that is left.
+ * The most rows of searches the box offers; with the page capsules under them (one or two lines on a
+ * desktop, none on a phone) it stays within eight (Baymard: 4 to 8 on a phone, at most 10 on a desktop).
  */
-export function exampleRows(published: Record<string, unknown>): ExampleRow[] {
-  const all = getLocale() !== "en";
-  let kind: ExampleGroup | undefined;
-  const rows: ExampleRow[] = [];
-  let last: ExampleGroup | undefined;
-  for (const x of EXAMPLES) {
-    if (x.group) kind = x.group;
-    if (x.needs && !published[x.needs]) continue;
-    if (all && !x.anyLanguage) continue;
-    rows.push({ group: kind && kind !== last ? GROUP_LABEL[kind]() : "", q: x.q, opens: x.opens() });
-    last = kind;
-  }
-  return rows;
+export const MAX_ROWS = 6;
+/** The searches of this device shown, newest first. */
+export const MAX_RECENT = 3;
+/** Examples always shown, however many recent searches there are. */
+const MIN_EXAMPLES = 3;
+
+/**
+ * The rows the box shows: up to three recent searches, then examples in the page's language, eight
+ * rows at most. An example the reader just searched, or just forgot (`forgot`), is not offered again under it.
+ */
+export function exampleRows(recent: string[], published: Record<string, unknown>, at?: PageAt, forgot: string[] = []): ExampleRow[] {
+  const es = getLocale() === "es";
+  const mine = recent.slice(0, MAX_RECENT);
+  const seen = new Set([...mine, ...forgot].map((q) => q.trim().toLowerCase()));
+  const examples = [...(at ? [aboutPage(at)] : []), ...EXAMPLES]
+    // The page's own question takes the place of the general example of its kind.
+    .filter((x, i, all) => all.findIndex((y) => y.kind === x.kind) === i)
+    .filter((x) => !x.needs || published[x.needs])
+    .map((x): ExampleRow => ({ kind: x.kind, q: (es && x.es) || x.q, opens: x.opens() }))
+    .filter((x) => !seen.has(x.q.toLowerCase()));
+  return [
+    ...mine.map((q): ExampleRow => ({ kind: "recent", q })),
+    ...examples.slice(0, Math.max(MIN_EXAMPLES, MAX_ROWS - mine.length)),
+  ];
+}
+
+/** The place the page is about: its own questions lead the examples. */
+export interface PageAt {
+  name: string;
+  /** A building: its sunlight, the question building pages answer first. */
+  building: boolean;
+}
+
+/** The page's place in the example a reader there is likeliest to ask. */
+function aboutPage(at: PageAt): Example {
+  return at.building
+    ? { kind: "sun", q: `How much sun does ${at.name} get?`, es: `¿Cuánto sol recibe ${at.name}?`, opens: m.app_ex_sun }
+    : { kind: "place", q: `Is ${at.name} safe?`, es: `¿Es seguro ${at.name}?`, opens: m.app_ex_safe };
 }
 
 export const EXAMPLES_ID = "bh-examples";

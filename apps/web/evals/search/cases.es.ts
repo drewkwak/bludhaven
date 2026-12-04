@@ -24,6 +24,7 @@ const onEsb = (q: string, want: string, about?: string): Case => ({ q, want, abo
 export const CASES_ES: Case[] = [
   // The start page's examples, in Spanish.
   verdict("¿Es seguro Bushwick?", "verdict|area|compare", "nypd|crime|safe", "bushwick", "QA-358"),
+  verdict("¿Es seguro Greenpoint?", "verdict|area|compare", "nypd|crime|safe", "greenpoint"),
   measure("Renta en Astoria", "place|area|verdict|compare", "rent", "astoria"),
   building("¿Qué debo saber sobre 1 Stuyvesant Oval, Manhattan?", "building"),
   building("¿Cuánto sol recibe 1 Stuyvesant Oval, Manhattan?", "building"),
