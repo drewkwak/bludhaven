@@ -7,6 +7,9 @@
 /** At most this long before the scripts start when no frame comes (a tab opened in the background). */
 export const PAINT_FIRST_MAX_MS = 500;
 
+/** At most this long after the scripts load that a form sent before the app took over is held. */
+export const HOLD_MAX_MS = 10_000;
+
 /**
  * The inline script that replaces `<script type="module" src>`: once the page's lead picture (the one
  * marked fetchpriority=high) has loaded and the page has painted content, preload the chunks and
@@ -19,7 +22,14 @@ export function paintFirstScript(entry: string, preloads: string[], nonce: strin
   const list = JSON.stringify([...new Set(preloads.filter(ok))]);
   return (
     `(()=>{let d=0;const go=()=>{if(d++)return;for(const h of ${list}){const l=document.createElement("link");` +
-    `l.rel="modulepreload";l.href=h;l.nonce=${JSON.stringify(nonce)};document.head.append(l)}import(${JSON.stringify(entry)})};` +
+    `l.rel="modulepreload";l.href=h;l.nonce=${JSON.stringify(nonce)};document.head.append(l)}` +
+    `import(${JSON.stringify(entry)}).then(()=>ready(Date.now()),free)};` +
+    // A form sent before the app has taken over (Enter typed during the first second) is held and sent
+    // again once it has, so its own handler answers it instead of a plain page load.
+    `const held=[];const hold=e=>{if(self.$_TSR&&e.target instanceof HTMLFormElement){e.preventDefault();e.stopPropagation();` +
+    `held.includes(e.target)||held.push(e.target)}};addEventListener("submit",hold,true);` +
+    `const free=()=>{removeEventListener("submit",hold,true);for(const f of held.splice(0))if(f.isConnected)f.requestSubmit()};` +
+    `const ready=t=>{if(self.$_TSR&&Date.now()-t<${HOLD_MAX_MS})return setTimeout(()=>ready(t),50);requestAnimationFrame(free)};` +
     `const w=()=>requestAnimationFrame(()=>setTimeout(go,0));` +
     `const p=()=>{if(performance.getEntriesByName("first-contentful-paint").length)w();` +
     `else try{new PerformanceObserver((l,o)=>{if(l.getEntriesByName("first-contentful-paint").length){o.disconnect();w()}}).observe({type:"paint"})}catch{w()}};` +

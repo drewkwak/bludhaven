@@ -14,6 +14,9 @@ test("the entry and its chunks are fetched after the lead picture and first pain
   expect(code).toContain("first-contentful-paint");
   expect(code).toContain("img[fetchpriority=high]");
   expect(code).toContain(`setTimeout(go,${PAINT_FIRST_MAX_MS})`);
+  // A form sent before the app takes over is held, then sent again.
+  expect(code).toContain(`addEventListener("submit",hold,true)`);
+  expect(code).toContain("requestSubmit()");
   // It parses as a script.
   expect(() => new Bun.Transpiler({ loader: "js" }).transformSync(code)).not.toThrow();
 });
