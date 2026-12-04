@@ -938,7 +938,7 @@ const s = stylex.create({
     padding: 0, width: layout.hit, height: layout.hit, display: "grid", placeItems: "center", color: color.fg,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   // A segmented pill: the chosen side a raised capsule inside a sunken track.
-  mode: { display: "flex", gap: "2px", padding: "3px", borderRadius: shape.round, cornerShape: "round", backgroundColor: color.window, boxShadow: `inset 0 0 0 1px ${color.edge}`, flexShrink: 0 },
+  mode: { display: "flex", gap: "2px", padding: "2px", borderRadius: shape.round, cornerShape: "round", backgroundColor: color.window, boxShadow: `inset 0 0 0 1px ${color.edge}`, flexShrink: 0 },
   modeLab: { fontSize: t.sm, color: color.fg3, flexShrink: 0, display: { default: "inline", [media.phone]: "none" } },
   modeBtn: {
     position: "relative", borderWidth: 0, borderRadius: shape.round, cornerShape: "round", backgroundColor: "transparent",
