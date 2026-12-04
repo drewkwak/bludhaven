@@ -1085,7 +1085,7 @@ const s = stylex.create({
   zoom: { position: "absolute", left: "14px", top: "50%", transform: "translateY(-50%)", zIndex: 1, display: "flex", flexDirection: "column",
     backgroundColor: color.glass, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, borderRadius: shape.radiusMd, overflow: "hidden" },
   zoomBtn: { appearance: "none", borderWidth: 0, backgroundColor: { default: "transparent", ":hover": color.raise }, color: color.fg, font: "inherit", fontSize: t.xl, lineHeight: 1,
-    width: "36px", height: "36px", cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` },
+    width: { default: "36px", [media.noHover]: layout.touch }, height: { default: "36px", [media.noHover]: layout.touch }, cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` },
     borderRadius: 0, borderBottomWidth: { default: "1px", ":last-child": 0 }, borderBottomStyle: "solid", borderBottomColor: color.glassRule },
   // The view switch, with Reset view beside it (under it on a phone, where the 3D notes take the left).
   viewsRow: { position: "absolute", right: "14px", top: "12px", zIndex: 1, display: "flex", gap: "8px", alignItems: { default: "center", [media.phone]: "flex-end" },
