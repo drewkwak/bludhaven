@@ -8,6 +8,7 @@ import { BusinessRoute } from "../features/business/routes";
 import { seoHead, siteOf } from "../features/seo/head";
 import { currentSite } from "../features/seo/site.server";
 import { m } from "../paraglide/messages.js";
+import { notFoundHeaders } from "../features/seo/status";
 
 const getBusiness = createServerFn({ method: "GET" })
   .validator((id: string) => id)
@@ -27,6 +28,7 @@ export const Route = createFileRoute("/biz/$id")({
       ? getBusiness({ data: params.id })
       : { ok: true, v: { missing: "business" } },
   staleTime: 300_000,
+  headers: ({ loaderData }) => notFoundHeaders(loaderData),
   head: ({ loaderData, matches, params }) =>
     seoHead(
       siteOf(matches),

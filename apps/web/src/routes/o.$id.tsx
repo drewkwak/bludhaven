@@ -9,6 +9,7 @@ import { seoHead, siteOf } from "../features/seo/head";
 import { OwnerRoute, type NetworkResult } from "../features/owners/routes";
 import { networkSeo } from "../features/owners/seo";
 import { m } from "../paraglide/messages.js";
+import { notFoundHeaders } from "../features/seo/status";
 
 const getNetwork = createServerFn({ method: "GET" })
   .validator((id: string) => id)
@@ -25,6 +26,7 @@ export const Route = createFileRoute("/o/$id")({
   loader: ({ params }): Promise<NetworkResult> | NetworkResult =>
     /^[0-9a-f]{10}$/.test(params.id) ? getNetwork({ data: params.id }) : { ok: true, v: { missing: "network" } },
   staleTime: 300_000,
+  headers: ({ loaderData }) => notFoundHeaders(loaderData),
   head: ({ loaderData, matches, params }) =>
     seoHead(siteOf(matches), loaderData?.ok && loaderData.seo ? loaderData.seo
       : { title: m.app_seo_no_network(), description: m.app_seo_no_network_desc(), path: `/o/${params.id}`, noindex: true }),

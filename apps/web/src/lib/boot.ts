@@ -113,13 +113,15 @@ async function catalogRows(): Promise<CatalogRow[]> {
   const details = await loadDatasetDetails();
   const rows = Promise.all(
     Object.entries(root.datasets)
-      .filter(([k, e]) => k !== "geo" && k !== "around" && !e.paused)
+      // Only datasets the catalog describes: derived files (lookups, map tiles, a dropped duplicate)
+      // would otherwise show as bare ids with no source.
+      .filter(([k, e]) => k !== "geo" && k !== "around" && !e.paused && (!!indexEntry(k) || !!details[k]))
       .map(async ([k, e]): Promise<CatalogRow | undefined> => {
         try {
           const m = decodeDataset(await serverPubJson(e.manifest));
           const d = details[k];
           return {
-            dataset: k, name: indexEntry(k)?.name ?? d?.name ?? k, years: [...new Set(Object.values(m.years).flat())].sort((a, b) => a - b), refreshed_at: m.refreshed_at,
+            dataset: k, name: d?.name ?? indexEntry(k)?.name ?? k, years: [...new Set(Object.values(m.years).flat())].sort((a, b) => a - b), refreshed_at: m.refreshed_at,
             ...sourceAt(m.source_updated_at),
             geography: d?.geography, cadence: d?.cadence, source: d?.source, sourceUrl: d?.sourceUrl, licence: d?.licence,
           };

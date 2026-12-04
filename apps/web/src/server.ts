@@ -22,6 +22,7 @@ import { eventsResponse } from "./features/analytics/log.server";
 import { opsGate } from "./features/analytics/access.server";
 import { reportHtml, type Report } from "./features/analytics/report";
 import { applySecurityHeaders, makeNonce } from "./security";
+import { withPageStatus } from "./features/seo/status";
 import { paintFirst } from "./lib/paintFirst";
 import { trafficResponse } from "./features/traffic/live.server";
 import { aerialResponse } from "./features/dossier/aerial.server";
@@ -107,7 +108,8 @@ export default createServerEntry({
     const short = shortLink(url);
     if (short) return new Response(null, { status: 302, headers: { location: short, "cache-control": "no-store" } });
     const nonce = makeNonce();
-    const res = await route(req, url, nonce);
+    // A page for a record that does not exist is a 404 (features/seo/status).
+    const res = withPageStatus(await route(req, url, nonce));
     // Development runs Vite's own inline scripts, so the policy applies to built Workers only.
     if (import.meta.env.DEV) return res;
     const page = (res.headers.get("content-type") ?? "").startsWith("text/html");

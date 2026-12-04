@@ -52,6 +52,10 @@
   }
 }
 [hidden] { display: none !important; }
+/* Headings and panels that take focus from code (a new page's h1, router.tsx; the sheet) are not
+   controls: the screen reader reads them, and no ring is drawn, even after a keyboard Enter. Roving
+   menu items and other controls with tabindex -1 keep their rings. */
+:where(h1, h2, h3, main, aside, section, article, [role=dialog], [role=region])[tabindex="-1"]:focus { outline: none; }
 .maplibregl-map { overflow: hidden; -webkit-tap-highlight-color: transparent; }
 .maplibregl-canvas { position: absolute; left: 0; top: 0; outline: none; }
 /* The map takes keyboard focus (arrows pan, + and - zoom, [ and ] rotate). Its ring is drawn inside the

@@ -5,11 +5,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { getPlace } from "../features/dossier/fns";
 import { placeHead, type PlaceResult } from "../features/dossier/PlaceRoute";
 import { TractRoute } from "../features/dossier/routes";
+import { notFoundHeaders } from "../features/seo/status";
 
 export const Route = createFileRoute("/t/$geoid")({
   loader: ({ params }): Promise<PlaceResult> | PlaceResult =>
     /^\d{11}$/.test(params.geoid) ? getPlace({ data: { kind: "tract", id: params.geoid } }) : { ok: true, v: { missing: true } },
   staleTime: 300_000,
+  headers: ({ loaderData }) => notFoundHeaders(loaderData),
   head: ({ loaderData, matches, params }) => placeHead(loaderData, "tract", matches, `/t/${params.geoid}`),
   component: TractRoute,
 });
