@@ -113,7 +113,9 @@ async function catalogRows(): Promise<CatalogRow[]> {
   const details = await loadDatasetDetails();
   const rows = Promise.all(
     Object.entries(root.datasets)
-      .filter(([k, e]) => k !== "geo" && k !== "around" && !e.paused)
+      // Only datasets the catalog describes: derived files (lookups, map tiles, a dropped duplicate)
+      // would otherwise show as bare ids with no source.
+      .filter(([k, e]) => k !== "geo" && k !== "around" && !e.paused && (!!indexEntry(k) || !!details[k]))
       .map(async ([k, e]): Promise<CatalogRow | undefined> => {
         try {
           const m = decodeDataset(await serverPubJson(e.manifest));

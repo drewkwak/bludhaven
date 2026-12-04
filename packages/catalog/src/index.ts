@@ -3,6 +3,7 @@ import type { LayerId } from "@bludhaven/schema";
 import { TIER1_DATASETS, type DatasetInfo } from "./tier1";
 import { EXPANSION_DATASETS } from "./expansion";
 import TIER2_INDEX from "./tier2.index.gen.json";
+import { TIER2_NAMES } from "./tier2.fixes";
 import { titleOf } from "./names";
 import { language } from "./language";
 import { DOMAINS_ES, NOTES_ES } from "./names.es";
@@ -37,7 +38,7 @@ export interface DatasetIndexEntry {
 /** Every dataset, small enough for the client bundle. Details load with loadDatasetDetails(). */
 export const DATASET_INDEX: DatasetIndexEntry[] = [
   ...[...Object.values(TIER1_DATASETS), ...Object.values(EXPANSION_DATASETS)].map((d) => ({ id: d.id, name: d.name, domain: d.domain ?? BASE_DOMAINS[d.id] ?? "reference", tier: 1 })),
-  ...(TIER2_INDEX as DatasetIndexEntry[]),
+  ...(TIER2_INDEX as DatasetIndexEntry[]).map((d) => (TIER2_NAMES[d.id] ? { ...d, name: TIER2_NAMES[d.id]! } : d)),
 ];
 
 /** Source, link, cadence, licence and notes for every dataset (a separate chunk). */
