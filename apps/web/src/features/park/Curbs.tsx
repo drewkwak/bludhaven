@@ -23,6 +23,7 @@ import {
   windowsOn,
   type AspVerdict,
   ASP_CALENDAR_END,
+  ASP_DOT_URL,
   ASP_HOLIDAYS,
   holidayName,
   type AspWindow,
@@ -66,7 +67,7 @@ export interface CurbMap {
 
 const EMPTY = { type: "FeatureCollection", features: [] };
 
-export const DOT_ASP = "https://www.nyc.gov/html/dot/html/motorist/alternate-side-parking.shtml";
+export const DOT_ASP = ASP_DOT_URL;
 const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1);
 
 export function Curbs({

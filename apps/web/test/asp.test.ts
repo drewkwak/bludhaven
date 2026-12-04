@@ -223,3 +223,37 @@ test("the reminder carries New York's time zone", async () => {
   expect(ics).toContain("DTSTART;TZID=America/New_York:20261203T113000");
   expect(ics).toContain("URL:https://example.test/?layers=asp");
 });
+
+test("curbs near a spot, longest stay first", async () => {
+  const { curbsByStay } = await import("../src/lib/curbs");
+  const { nyTime } = await import("../src/lib/asp");
+  // Monday Nov 30 2026, 9:00 AM in New York.
+  const now = nyTime(new Date("2026-11-30T14:00:00Z"));
+  const MON = 1 << 1;
+  const TUE = 1 << 2;
+  const FRI = 1 << 5;
+  const rows = curbsByStay(
+    [
+      ["P-1", 1, "1 AVENUE", "EAST 16 STREET", "EAST 17 STREET", "E", [[MON, 510, 600]], [[-73.98, 40.73]]],
+      ["P-2", 1, "1 AVENUE", "EAST 16 STREET", "EAST 17 STREET", "W", [[TUE, 0, 90]], [[-73.9802, 40.73]]],
+      ["P-3", 1, "EAST 17 STREET", "1 AVENUE", "2 AVENUE", "N", [[FRI, 510, 600]], [[-73.9805, 40.7302]]],
+      ["P-4", 1, "EAST 17 STREET", "1 AVENUE", "2 AVENUE", "S", [], [[-73.9806, 40.7301]]],
+      // Too far to list.
+      ["P-5", 1, "EAST 30 STREET", "1 AVENUE", "2 AVENUE", "N", [], [[-73.97, 40.74]]],
+    ],
+    -73.98,
+    40.73,
+    now,
+  );
+  // No sign in two weeks, then Friday, then Tuesday, then cleaning now last.
+  expect(rows.map((r) => r.side[0])).toEqual(["P-4", "P-3", "P-2", "P-1"]);
+  expect(rows[3]!.stay).toBe(0);
+});
+
+test("days off from the calendar", async () => {
+  const { daysOff } = await import("../src/lib/asp");
+  const off = daysOff("2026-12-03", 29);
+  expect(off.map((d) => d.day)).toEqual(["2026-12-08", "2026-12-25"]);
+  expect(off[1]!.meters).toBe(true);
+  expect(daysOff("2026-12-25", 1)[0]!.name).toBe("Christmas Day");
+});

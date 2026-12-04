@@ -9312,10 +9312,8 @@
     }
   ],
   "side_owner_worst_tag": "Peor historial · ",
-  "side_park_ask": "¿Puedo dejar mi carro aquí?",
   "side_park_at": "{day}, {time}",
   "side_park_between": "{from} a {to}",
-  "side_park_cleaning_until": "Limpieza ahora, hasta {time}",
   "side_park_curbs_and": "{a} y el {b}",
   "side_park_curbs_label": "Las aceras de enfrente, con el color de este momento",
   "side_park_day_hours": [
@@ -9389,8 +9387,6 @@
   "side_park_later_now": "ahora",
   "side_park_later_ok": "Puedes quedarte más allá de {when}.",
   "side_park_later_soon": "Puedes hasta {when}, pero la limpieza empieza poco después.",
-  "side_park_lede": "Limpieza de calles por acera, ahora mismo. Toca tu lado de la calle.",
-  "side_park_lede_until": "Limpieza de calles por acera, para un carro estacionado hasta {when}. Toca tu lado de la calle.",
   "side_park_many_boros": "{place} está en más de un condado. ¿Cuál?",
   "side_park_minutes": "{n} minutos",
   "side_park_move_colon": "Mueve tu carro: hay limpieza hasta {time}.",
@@ -9402,9 +9398,7 @@
   "side_park_no_cleaning_hol": "Sin limpieza ({holiday})",
   "side_park_no_geo": "Este navegador no puede compartir tu ubicación. Escribe la dirección en el buscador.",
   "side_park_no_other": "No hay otra limpieza en las próximas dos semanas.",
-  "side_park_no_sign": "Sin letrero de limpieza",
   "side_park_none_middle": "No hay reglas de limpieza cerca del centro del mapa. Revisa los parquímetros y los letreros.",
-  "side_park_none_two_weeks": "Sin limpieza en dos semanas",
   "side_park_not_found": "No encontramos {place}. Prueba con una esquina, como \"1st Ave & E 17th St\", o un número y una calle.",
   "side_park_note_far": "Acércate a una calle para ver cada acera, o ve a tu ubicación.",
   "side_park_note_how": "Cada línea es un lado de la calle, con el color de este momento. Toca el lado donde está tu carro.",
@@ -10708,5 +10702,20 @@
         "k=*": "comparados con la renta"
       }
     }
-  ]
+  ],
+  "side_park_title": "Estacionamiento alterno",
+  "side_park_on_today": "Hoy hay limpieza de calles",
+  "side_park_off_today": "Suspendido hoy · {name}",
+  "side_park_sunday": "Los domingos no hay limpieza de calles",
+  "side_park_meters_off": "Parquímetros suspendidos también",
+  "side_park_next_off": "Próximo día libre: {day} · {name}",
+  "side_park_emergency": "¿Nieve o emergencia? DOT ↗",
+  "side_park_input_hint": "Esquina o dirección",
+  "side_park_you": "ti",
+  "side_park_near": "Cerca de {place}",
+  "side_park_move_by": "Muévelo ya · limpieza hasta las {time}",
+  "side_park_two_weeks": "2+ semanas sin limpieza",
+  "side_park_until": "Estaciona hasta: {day}, {time}",
+  "side_park_until_tonight": "Estaciona hasta: esta medianoche",
+  "side_park_until_night": "Estaciona hasta: medianoche ({day} en la noche)"
 }

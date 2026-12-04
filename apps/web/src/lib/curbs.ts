@@ -4,7 +4,7 @@
 import { aspTileKey, ASP_TILE_M, type AspSide } from "@bludhaven/schema/asp";
 import { footXY } from "@bludhaven/schema/footprints";
 import { m } from "../paraglide/messages.js";
-import { addDays, aspVerdict, clock, dayWord, weekday, type AspVerdict, type AspWindow, type NyTime } from "./asp";
+import { addDays, aspVerdict, clock, dayWord, metresTo, weekday, type AspVerdict, type AspWindow, type NyTime } from "./asp";
 
 /** The zoom the curbs draw from: closer than this a city block is a few pixels. */
 export const CURB_ZOOM = 15;
@@ -190,6 +190,36 @@ export function curbFeatures(sides: readonly AspSide[], now: NyTime, until: NyTi
       geometry: { type: "LineString" as const, coordinates: geo[i]!.line },
     })),
   };
+}
+
+/** Minutes a car parked now can stay: 0 while cleaning is on, Infinity with none in two weeks. */
+export function stayMins(v: AspVerdict, now: NyTime): number {
+  if (v.kind === "move") return 0;
+  return v.next ? minsTo(v.next, now) : Infinity;
+}
+
+/** One curb near a spot, with how long a car parked there now can stay. */
+export interface NearCurb {
+  side: AspSide;
+  v: AspVerdict;
+  stay: number;
+  /** Metres from the spot. */
+  m: number;
+}
+
+/**
+ * The curbs within `r` metres of a spot, longest stay first (nearest first among equals), at most
+ * `max`: where to park to leave the car longest, and the move-by time for any one of them.
+ */
+export function curbsByStay(sides: readonly AspSide[], lon: number, lat: number, now: NyTime, r = 200, max = 8): NearCurb[] {
+  const out: NearCurb[] = [];
+  for (const side of sides) {
+    const m = metresTo(lon, lat, side[7]);
+    if (m > r) continue;
+    const v = aspVerdict(side[6], now);
+    out.push({ side, v, stay: stayMins(v, now), m });
+  }
+  return out.sort((a, b) => (a.stay === b.stay ? a.m - b.m : b.stay - a.stay)).slice(0, max);
 }
 
 /** Today and tomorrow, for the card. */

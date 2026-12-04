@@ -9407,10 +9407,8 @@
     }
   ],
   "side_owner_worst_tag": "Worst record · ",
-  "side_park_ask": "Is my car OK here?",
   "side_park_at": "{day} {time}",
   "side_park_between": "{from} to {to}",
-  "side_park_cleaning_until": "Cleaning now, until {time}",
   "side_park_curbs_and": "{a} and the {b}",
   "side_park_curbs_label": "The curbs out front, colored for right now",
   "side_park_day_hours": [
@@ -9484,8 +9482,6 @@
   "side_park_later_now": "now",
   "side_park_later_ok": "OK past {when}.",
   "side_park_later_soon": "OK until {when}, but cleaning starts soon after.",
-  "side_park_lede": "Street cleaning by curb, right now. Tap your side of the street.",
-  "side_park_lede_until": "Street cleaning by curb, for a car left until {when}. Tap your side of the street.",
   "side_park_many_boros": "There's a {place} in more than one borough. Which one?",
   "side_park_minutes": "{n} minutes",
   "side_park_move_colon": "Move your car: cleaning until {time}.",
@@ -9497,9 +9493,7 @@
   "side_park_no_cleaning_hol": "No cleaning ({holiday})",
   "side_park_no_geo": "This browser can't share its location. Type the address in the search box.",
   "side_park_no_other": "No other cleaning in the next two weeks.",
-  "side_park_no_sign": "No cleaning sign",
   "side_park_none_middle": "No street cleaning rules near the middle of the map. Check the meters and posted signs.",
-  "side_park_none_two_weeks": "No cleaning in two weeks",
   "side_park_not_found": "{place} wasn't found. Try a corner, like \"1st Ave & E 17th St\", or a house number and street.",
   "side_park_note_far": "Zoom in to a street to see each curb, or go to where you are.",
   "side_park_note_how": "Each line is one side of the street, colored for right now. Tap the side your car is on.",
@@ -10738,5 +10732,20 @@
         "k=*": "compared with rent"
       }
     }
-  ]
+  ],
+  "side_park_title": "Alternate side parking",
+  "side_park_on_today": "Street cleaning is on today",
+  "side_park_off_today": "Suspended today · {name}",
+  "side_park_sunday": "No street cleaning on Sundays",
+  "side_park_meters_off": "Meters suspended too",
+  "side_park_next_off": "Next day off: {day} · {name}",
+  "side_park_emergency": "Snow or emergency? DOT ↗",
+  "side_park_input_hint": "Corner or address",
+  "side_park_you": "you",
+  "side_park_near": "Near {place}",
+  "side_park_move_by": "Move now · cleaning till {time}",
+  "side_park_two_weeks": "Park 2+ weeks: no cleaning",
+  "side_park_until": "Park until {day} {time}",
+  "side_park_until_tonight": "Park until midnight tonight",
+  "side_park_until_night": "Park until midnight, {day} night"
 }
