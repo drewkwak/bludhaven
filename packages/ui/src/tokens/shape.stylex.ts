@@ -20,6 +20,9 @@ export const shape = stylex.defineVars({
   /** The phone sheet's top corners. */
   radiusSheet: { default: "20px", [SQ]: "30px" },
   round: "999px",
+  /** A segmented track: concentric with its pill tabs (half a 28px tab plus the 4px inset), so a
+   * track that wraps to a second row stays a rounded box instead of stretching into an oval. */
+  radiusTrack: "18px",
   border: "1px",
   focus: "1px",
   focusOffset: "2px",

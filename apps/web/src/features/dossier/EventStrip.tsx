@@ -4,10 +4,11 @@
 // readout above the rows names the period and every count in it, in a box sized to its busiest period
 // so the rows never move. Nothing animates.
 import * as stylex from "@stylexjs/stylex";
-import { useId, useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { count } from "@bludhaven/schema/format";
 import { ratioText } from "./format";
 import { labelSides } from "./markLabels";
+import { thinTicks } from "./thinTicks";
 import { busiestPeriods, readoutItems } from "./stripReadout";
 import { Caption } from "./stage/Caption";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -65,6 +66,16 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
   const n = end - start + 1;
   const shown = (marks ?? []).filter((m) => m.at >= start && m.at <= end).map((m) => ({ ...m, f: (m.at - start + 0.5) / n }));
   const sides = labelSides(shown.map((m) => m.f));
+  // The axis keeps only as many year labels as fit its width, so they never run into each other.
+  const axisRef = useRef<HTMLDivElement>(null);
+  const [axisW, setAxisW] = useState(0);
+  useEffect(() => {
+    const el = axisRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setAxisW(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const hatch = useId().replace(/:/g, "");
   const [cur, setCur] = useState<number | null>(null);
   // Months pack tight; years get a thinner mark so a dozen of them still read as a series.
@@ -172,8 +183,8 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
           </Row>
         ))}
         <div />
-        <div {...stylex.props(s.axis)}>
-          {ticks.map(([p, txt]) => (
+        <div ref={axisRef} {...stylex.props(s.axis)}>
+          {thinTicks(ticks, n, axisW).map(([p, txt]) => (
             <span key={p} {...stylex.props(s.tick)} style={{ left: `${((p - start) / n) * 100}%` }}>{txt}</span>
           ))}
         </div>

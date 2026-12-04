@@ -11,6 +11,7 @@ import { Workspace } from "../dossier/stage/Workspace";
 import { askedNames, namesParam } from "../../lib/asked";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { count, usd } from "@bludhaven/schema/format";
+import { SlideGroup } from "@bludhaven/ui";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
@@ -198,13 +199,13 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
       right={entities.length === 1 && !gone ? null : <>
           {gone && entities.length >= 1 ? <div {...stylex.props(s.addPanel)}><Gone gone={v!.notFound} /></div> : null}
           {entities.length > 2 ? (
-            <div role="tablist" aria-label={msg.side_cmp_tabs()} {...stylex.props(s.tabs)}>
+            <SlideGroup role="tablist" aria-label={msg.side_cmp_tabs()} sx={s.tabs}>
               {entities.slice(1).map((x, k) => (
                 <button key={x.key} role="tab" type="button" aria-selected={vs === k + 1} onClick={() => setOther(k + 1)} {...stylex.props(s.tab, vs === k + 1 && s.tabOn)}>
                   <Letter l={LETTERS[k + 1]!} ghost={vs !== k + 1} /> {x.title}
                 </button>
               ))}
-            </div>
+            </SlideGroup>
           ) : null}
           {two && p ? <Dossier p={p} i={1} letters={letters} lotMonths={v!.lotMonths} remove={remove(vs)} at={at} />
             : entities.length ? <div {...stylex.props(s.addPanel)}><AddHome refs={refs} names={names} m={m} /><p {...stylex.props(s.p)}>{msg.side_cmp_add_second()}</p></div>
@@ -880,7 +881,8 @@ const s = stylex.create({
   tabs: { display: "flex", gap: "2px", padding: "8px 12px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, overflowX: "auto", scrollbarWidth: "none" },
   tab: { display: "flex", alignItems: "center", gap: "8px", paddingBlock: "5px", paddingInline: "11px", borderWidth: 0, borderRadius: shape.round, cornerShape: "round", backgroundColor: { default: "transparent", ":hover": color.raise },
     color: color.fg2, fontFamily: t.family, fontSize: t.sm, whiteSpace: "nowrap", cursor: "pointer", ":hover": { color: color.fg }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  tabOn: { color: color.fg, backgroundColor: { default: color.select, ":hover": color.select }, boxShadow: depth.lift },
+  // The chosen tab's fill is SlideGroup's mark, which travels between the tabs.
+  tabOn: { color: color.fg, backgroundColor: { default: "transparent", ":hover": "transparent" } },
 
   dos: { display: "flex", flexDirection: "column" },
   hd: { padding: "20px 22px 18px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },

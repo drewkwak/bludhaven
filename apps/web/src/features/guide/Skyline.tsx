@@ -7,7 +7,7 @@
 // and each one asks its question. The city can be turned and tilted (drag), zoomed (wheel or
 // pinch-free +/- keys) and reset (double-click); a column names its ZIP on hover and asks on click.
 import * as stylex from "@stylexjs/stylex";
-import { useGlide } from "@bludhaven/ui";
+import { useGlide, useSlide } from "@bludhaven/ui";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
@@ -98,6 +98,7 @@ export function Skyline({
 }) {
   const lenses = LENSES.filter((l) => boot.root.datasets[l.dataset]);
   const lensGlide = useGlide("div", true);
+  const lensSlide = useSlide();
   const [lensId, setLens] = useState(lenses[0]?.id ?? "311");
   const lens: Lens = lenses.find((l) => l.id === lensId) ?? LENSES[0]!;
   const block = isBlockForm(lens.form) ? lens.form : null;
@@ -477,8 +478,9 @@ export function Skyline({
 
       <div data-ui="" {...stylex.props(s.top)}>
         {lenses.length > 1 ? (
-          <div role="radiogroup" aria-label={msg.side_city_lenses()} {...lensGlide.on} {...stylex.props(s.lenses, lensGlide.box)}>
+          <div role="radiogroup" aria-label={msg.side_city_lenses()} {...lensGlide.on} ref={(el) => { lensGlide.on.ref(el); lensSlide.ref(el); }} {...stylex.props(s.lenses, lensGlide.box)}>
             {lensGlide.layer}
+            {lensSlide.mark}
             {lenses.map((l) => (
               <button
                 key={l.id}
@@ -815,7 +817,7 @@ const s = stylex.create({
     columnGap: "2px",
     rowGap: "2px",
     padding: "4px",
-    borderRadius: shape.round, cornerShape: "round",
+    borderRadius: shape.radiusTrack, cornerShape: "round",
     backgroundColor: color.window,
     boxShadow: `inset 0 0 0 1px ${color.edge}`,
   },
@@ -833,7 +835,8 @@ const s = stylex.create({
     cursor: "pointer",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
-  lensOn: { color: color.fg, backgroundColor: color.select, boxShadow: depth.lift },
+  // The chosen lens's fill is the slide mark (useSlide), which travels between the lenses.
+  lensOn: { color: color.fg },
   // On the same left edge as the tab strip and the figures under it, in sentence case.
   cap: {
     margin: 0,

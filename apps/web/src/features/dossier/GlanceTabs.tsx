@@ -4,6 +4,7 @@
 // "#lane-hpdviol") opens that group first and then scrolls to it.
 import * as stylex from "@stylexjs/stylex";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useSlide } from "@bludhaven/ui";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
@@ -28,6 +29,7 @@ export function GlanceTabs({
 }) {
   const [on, setOn] = useState<GroupKey>(first);
   const tabs = useRef<HTMLDivElement>(null);
+  const slide = useSlide();
   const pick = useCallback((k: GroupKey, scroll: boolean) => {
     setOn(k);
     if (scroll) requestAnimationFrame(() => tabs.current?.scrollIntoView({ block: "nearest" }));
@@ -77,7 +79,8 @@ export function GlanceTabs({
         ))}
       </div>
       {slot}
-      <div ref={tabs} role="tablist" aria-label={m.bld_details()} onKeyDown={onKey} {...stylex.props(s.tabs)}>
+      <div ref={(el) => { tabs.current = el; slide.ref(el); }} role="tablist" aria-label={m.bld_details()} onKeyDown={onKey} {...stylex.props(slide.box, s.tabs)}>
+        {slide.mark}
         {groups.map((g) => (
           <button
             key={g.key}
@@ -190,7 +193,8 @@ const s = stylex.create({
     outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` },
     outlineOffset: "-2px",
   },
-  tabOn: { color: color.fg, backgroundColor: { default: color.select, ":hover": color.select }, boxShadow: depth.lift, fontWeight: t.w500 },
+  // The chosen tab's fill is the slide mark (useSlide), which travels from tab to tab.
+  tabOn: { color: color.fg, backgroundColor: { default: "transparent", ":hover": "transparent" }, fontWeight: t.w500 },
   panel: { display: "flex", flexDirection: "column" },
   // The class would otherwise outrank the hidden attribute.
   shut: { display: "none" },
