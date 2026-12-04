@@ -18,6 +18,7 @@ import {
   clock,
   daysOff,
   dayWord,
+  metresTo,
   rulesText,
   sideWord,
   streetName,
@@ -27,7 +28,7 @@ import {
   type NyTime,
 } from "../../lib/asp";
 import { m as msg } from "../../paraglide/messages.js";
-import { curbStateUntil, curbsByStay, horizons, type CurbState, type NearCurb } from "../../lib/curbs";
+import { curbStateUntil, horizons } from "../../lib/curbs";
 import { parkPlace } from "../../lib/parkPlace";
 import { localHref } from "../../lib/i18n";
 import type { Boot } from "../../lib/boot";
@@ -35,10 +36,8 @@ import { findSpot, type Spot } from "./load";
 import { useNyNow } from "./now";
 import { pickCurb, setCurbView, useCurbView } from "./store";
 
-/** How far from the spot a curb is listed, metres: about a block each way. */
+/** How far from the map's middle a curb counts as the block there, metres. */
 const NEAR_M = 200;
-/** Most curbs listed. */
-const MAX_ROWS = 12;
 /** A day off this far ahead or nearer is named. */
 const OFF_DAYS = 62;
 
@@ -113,22 +112,49 @@ export default function ParkPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [first]);
   const near = !!at && !v.far;
-  const rows = near && now ? curbsByStay(v.sides, at[0], at[1], now, NEAR_M, MAX_ROWS) : [];
   // The colors follow the map's, which follow its time buttons.
   const until = now ? (horizons(now).find((h) => h.id === v.horizon)?.at ?? now) : null;
-  // The answer: the curb picked on the map, else the one nearby a car can stay on longest.
-  const lead = v.picked ?? rows[0]?.side ?? null;
+  // One block: the curb picked on the map, else the one nearest the map's middle, and the other side of it.
+  const base = v.picked ?? (near ? nearest(v.sides, at[0], at[1]) : null);
+  const pair = base ? sidesOf(base, v.sides) : [];
   return (
     <section aria-label={msg.side_park_title()} {...stylex.props(p.panel)}>
-      {now && lead ? (
-        <Answer side={lead} best={!v.picked} sides={v.sides} now={now} until={until ?? now} />
-      ) : (
+      {!near ? (
         <div {...stylex.props(p.head)}>
           <span {...stylex.props(p.kicker)}>{msg.side_park_title()}</span>
           <h2 {...stylex.props(p.big)}>{now ? cityWords(now) : msg.side_park_title()}</h2>
+          <p {...stylex.props(p.note)}>{msg.side_park_zoom_in()}</p>
+        </div>
+      ) : v.loading || !now ? (
+        // The answer's final shape, filling in.
+        <div aria-hidden="true" {...stylex.props(p.head)}>
+          {SKELETON.map((w) => (
+            <span key={w} {...stylex.props(p.skel, SKEL_W[w])} />
+          ))}
+        </div>
+      ) : !base ? (
+        <div {...stylex.props(p.head)}>
+          <span {...stylex.props(p.kicker)}>{msg.side_park_title()}</span>
+          <h2 {...stylex.props(p.big)}>{msg.side_park_no_rules()}</h2>
+          <p {...stylex.props(p.note)}>{msg.side_park_none_middle()}</p>
+        </div>
+      ) : (
+        <div {...stylex.props(p.head)}>
+          <span {...stylex.props(p.kicker)}>
+            {place && !v.picked ? msg.side_park_near({ place }) : msg.side_park_this_block()}
+          </span>
+          <h2 {...stylex.props(p.big)}>{streetName(base[2])}</h2>
+          <p {...stylex.props(p.note)}>{msg.side_park_between({ from: streetName(base[3]), to: streetName(base[4]) })}</p>
+          <ul {...glide.on} {...stylex.props(part.rows, p.list, glide.box)}>
+            {glide.layer}
+            {pair.map(([sd, side]) => (
+              <Side key={sd} sd={sd} side={side} now={now} until={until ?? now} on={!!side && v.picked === side} />
+            ))}
+          </ul>
+          <p {...stylex.props(p.hint)}>{msg.side_park_drag()}</p>
         </div>
       )}
-      {now ? <Today now={now} withCity={!!lead} /> : null}
+      {now ? <Today now={now} withCity={near} /> : null}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -177,31 +203,6 @@ export default function ParkPanel({
           ))}
         </div>
       ) : null}
-      {!near ? (
-        <p {...stylex.props(p.note)}>{msg.side_park_zoom_in()}</p>
-      ) : v.loading || !now ? (
-        // The list's final shape, filling in.
-        <div aria-hidden="true" {...stylex.props(part.card, p.card)}>
-          {SKELETON.map((w) => (
-            <span key={w} {...stylex.props(p.skel, SKEL_W[w])} />
-          ))}
-        </div>
-      ) : !rows.length ? (
-        <p {...stylex.props(p.note)}>{msg.side_park_none_middle()}</p>
-      ) : (
-        <div {...stylex.props(part.card, p.card)}>
-          <h3 {...stylex.props(p.cardHead)}>{place ? msg.side_park_near({ place }) : msg.side_park_near_middle()}</h3>
-          <ul {...glide.on} {...stylex.props(part.rows, p.list, glide.box)}>
-            {glide.layer}
-            {groups(rows).flatMap((g) => [
-              <li key={g.key} role="presentation" {...stylex.props(part.row, p.groupHead, TONE_FG[curbStateUntil(g.rows[0]!.v, now, until ?? now)])}>
-                {stayWords(g.rows[0]!.v, now)}
-              </li>,
-              ...g.rows.map((r) => <Row key={r.side[0] + r.side[5] + r.side[7][0]?.join()} r={r} on={v.picked === r.side} />),
-            ])}
-          </ul>
-        </div>
-      )}
     </section>
   );
 }
@@ -239,28 +240,6 @@ function across(side: AspSide, sides: readonly AspSide[]): AspSide | null {
   return sides.find((s) => s[1] === side[1] && s[2] === side[2] && s[5] === want && [s[3], s[4]].sort().join("|") === k) ?? null;
 }
 
-/** The lead answer: how long a car can stay on one curb, and the other side of its block. */
-function Answer({ side, best, sides, now, until }: { side: AspSide; best: boolean; sides: readonly AspSide[]; now: NyTime; until: NyTime }) {
-  const [, , street, from, to, sd, rules] = side;
-  const v = aspVerdict(rules, now);
-  const tone: CurbState = curbStateUntil(v, now, until);
-  const where = `${streetName(street)}, ${sideWord(sd)}`;
-  const other = across(side, sides);
-  const ow = other ? stayWords(aspVerdict(other[6], now), now) : null;
-  return (
-    <div aria-live="polite" {...stylex.props(p.head)}>
-      <span {...stylex.props(p.kicker)}>
-        {best ? msg.side_park_best({ where }) : cap(where)} · {msg.side_park_between({ from: streetName(from), to: streetName(to) })}
-      </span>
-      <h2 {...stylex.props(p.big, TONE_FG[tone])}>{stayWords(v, now)}</h2>
-      <p {...stylex.props(p.note)}>
-        {msg.side_park_sign_plain({ rules: rulesText(rules) })}
-        {ow ? ` · ${msg.side_park_across({ words: ow[0]!.toLowerCase() + ow.slice(1) })}` : ""}
-      </p>
-    </div>
-  );
-}
-
 /** Today across the city: cleaning on or suspended, the next day off, and DOT for snow. */
 function Today({ now, withCity }: { now: NyTime; withCity: boolean }) {
   const off = daysOff(now.day, OFF_DAYS);
@@ -288,34 +267,45 @@ function Today({ now, withCity }: { now: NyTime; withCity: boolean }) {
   );
 }
 
-/** Curbs with the same move-by time, in the order listed. */
-function groups(rows: readonly NearCurb[]): { key: string; rows: NearCurb[] }[] {
-  const out: { key: string; rows: NearCurb[] }[] = [];
-  for (const r of rows) {
-    const key = r.v.kind === "move" ? `m${r.v.until.end}` : r.v.next ? `${r.v.next.day}${r.v.next.start}` : "none";
-    const g = out.find((x) => x.key === key);
-    if (g) g.rows.push(r);
-    else out.push({ key, rows: [r] });
+/** The curb nearest a point. */
+function nearest(sides: readonly AspSide[], lon: number, lat: number): AspSide | null {
+  let best: AspSide | null = null;
+  let bm = NEAR_M;
+  for (const sd of sides) {
+    const m = metresTo(lon, lat, sd[7]);
+    if (m < bm) [best, bm] = [sd, m];
   }
-  return out;
+  return best;
 }
 
-function Row({ r, on }: { r: NearCurb; on: boolean }) {
-  const [, , street, from, to, sd, rules] = r.side;
+/** Both sides of a curb's block, north before south and east before west, with null where no sign is. */
+function sidesOf(side: AspSide, sides: readonly AspSide[]): [string, AspSide | null][] {
+  const other = across(side, sides);
+  const opp: Record<string, string> = { N: "S", S: "N", E: "W", W: "E" };
+  const os = opp[side[5]];
+  const both: [string, AspSide | null][] = os ? [[side[5], side], [os, other]] : [[side[5], side]];
+  return both.sort((a, b) => "NSEW".indexOf(a[0]) - "NSEW".indexOf(b[0]));
+}
+
+/** One side of the block: how long a car can stay there. */
+function Side({ sd, side, now, until, on }: { sd: string; side: AspSide | null; now: NyTime; until: NyTime; on: boolean }) {
+  const name = cap(sideWord(sd));
+  if (!side)
+    return (
+      <li {...stylex.props(part.row, p.side, p.sideNone)}>
+        <span {...stylex.props(p.sideName)}>{name}</span>
+        <span {...stylex.props(p.sideRule)}>{msg.side_park_no_sign_here()}</span>
+      </li>
+    );
+  const v = aspVerdict(side[6], now);
   return (
     <li data-glide="">
-      <button
-        type="button"
-        aria-pressed={on}
-        title={rulesText(rules)}
-        onClick={() => pickCurb(on ? null : r.side)}
-        {...stylex.props(part.row, p.item, on && part.on)}
-      >
-        <span {...stylex.props(p.itemName)}>
-          {streetName(street)}
-          <span {...stylex.props(p.itemSide)}> · {sideWord(sd)}</span>
+      <button type="button" aria-pressed={on} onClick={() => pickCurb(on ? null : side)} {...stylex.props(part.row, p.side, on && part.on)}>
+        <span {...stylex.props(p.sideTop)}>
+          <span {...stylex.props(p.sideName)}>{name}</span>
+          <span {...stylex.props(p.sideWhen, TONE_FG[curbStateUntil(v, now, until)])}>{stayWords(v, now)}</span>
         </span>
-        <span {...stylex.props(p.itemSub)}>{msg.side_park_between({ from: streetName(from), to: streetName(to) })}</span>
+        <span {...stylex.props(p.sideRule)}>{rulesText(side[6])}</span>
       </button>
     </li>
   );
@@ -355,30 +345,15 @@ const p = stylex.create({
   iconButton: { width: layout.touch, paddingInline: 0, flexShrink: 0 },
   icon: { width: space.s4, height: space.s4 },
   which: { display: "flex", flexWrap: "wrap", gap: space.s2 },
-  card: { display: "flex", flexDirection: "column", gap: space.s1 },
-  cardHead: { margin: 0, fontSize: t.sm, fontWeight: t.w500, color: color.fg3 },
-  skel: { display: "block", height: space.s3, marginBlock: space.s2, borderRadius: shape.radiusSm, backgroundColor: color.raise },
-  list: { listStyle: "none", margin: 0, padding: 0 },
-  // A row's edges, so the heading lines up with the rows under it; not a target.
-  groupHead: {
-    minHeight: "auto",
-    paddingTop: space.s3,
-    paddingBottom: space.s1,
-    cursor: "default",
-    fontSize: t.md,
-    fontWeight: t.w600,
-    fontVariantNumeric: "tabular-nums",
-  },
-  item: {
-    justifyContent: "space-between",
-    width: "100%",
-    borderWidth: 0,
-    fontFamily: t.family,
-    color: color.fg,
-  },
-  itemName: { fontSize: t.md, fontWeight: t.w500, minWidth: 0 },
-  itemSide: { fontWeight: t.w400, color: color.fg2 },
-  itemSub: { flexShrink: 0, fontSize: t.sm, color: color.fg3 },
+  skel: { display: "block", height: space.s4, marginBlock: space.s1, borderRadius: shape.radiusSm, backgroundColor: color.raise },
+  list: { listStyle: "none", margin: 0, padding: 0, marginTop: space.s2 },
+  side: { flexDirection: "column", alignItems: "stretch", gap: space.s0, width: "100%", borderWidth: 0, fontFamily: t.family, color: color.fg },
+  sideNone: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", cursor: "default" },
+  sideTop: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.s3 },
+  sideName: { fontSize: t.md, fontWeight: t.w500, color: color.fg },
+  sideRule: { fontSize: t.sm, color: color.fg3 },
+  sideWhen: { flexShrink: 0, textAlign: "end", fontSize: t.md, fontWeight: t.w600 },
+  hint: { margin: 0, marginTop: space.s1, fontSize: t.sm, color: color.fg3 },
 });
 
 const SKEL_W = stylex.create({
