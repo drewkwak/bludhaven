@@ -12,8 +12,8 @@ export const HOLD_MAX_MS = 10_000;
 
 /**
  * The inline script that replaces `<script type="module" src>`: once the page's lead picture (the one
- * marked fetchpriority=high) has loaded and the page has painted content, preload the chunks and
- * import the entry. Never later than PAINT_FIRST_MAX_MS. Only hashed same-site paths are accepted, so nothing a page says can
+ * marked fetchpriority=high) is painted, or with no such picture once the page has painted content,
+ * preload the chunks and import the entry. Never later than PAINT_FIRST_MAX_MS. Only hashed same-site paths are accepted, so nothing a page says can
  * reach it.
  */
 export function paintFirstScript(entry: string, preloads: string[], nonce: string): string | undefined {
@@ -34,7 +34,10 @@ export function paintFirstScript(entry: string, preloads: string[], nonce: strin
     `const p=()=>{if(performance.getEntriesByName("first-contentful-paint").length)w();` +
     `else try{new PerformanceObserver((l,o)=>{if(l.getEntriesByName("first-contentful-paint").length){o.disconnect();w()}}).observe({type:"paint"})}catch{w()}};` +
     `const i=document.querySelector("img[fetchpriority=high]");` +
-    `if(i&&!i.complete){i.addEventListener("load",p,{once:true});i.addEventListener("error",p,{once:true})}else p();` +
+    // The picture counts once it is painted (its largest-contentful-paint entry), not when it arrives:
+    // a large SVG takes a while to draw. Where that entry isn't reported, once it is decoded.
+    `if(!i)p();else try{new PerformanceObserver((l,o)=>{if(l.getEntries().some(x=>x.element===i)){o.disconnect();w()}})` +
+    `.observe({type:"largest-contentful-paint",buffered:true})}catch{i.decode().then(p,p)}` +
     `setTimeout(go,${PAINT_FIRST_MAX_MS})})()`
   );
 }
