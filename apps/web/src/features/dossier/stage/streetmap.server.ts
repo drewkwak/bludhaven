@@ -7,6 +7,7 @@ import { tileBytes } from "../../poster/poster.server";
 import { drawStreetMap, lotRings, lotView, MAP_Z, tileZoom, tilesFor, TILE_Z, type AreaTile, type MapPoint, type StreetTile } from "./streetmap";
 import { FOOT_CELL_M, footCellKey, footCellOf, footXY, type FootCell } from "@bludhaven/schema/footprints";
 import { ring } from "./hologram/scene";
+import { schemeParam, type Scheme } from "@bludhaven/ui/tokens/ink";
 
 const KEEP = 32;
 const kept = new Map<string, Promise<string | null>>();
@@ -21,8 +22,8 @@ async function streetTile(base: string, x: number, y: number, z = TILE_Z): Promi
 }
 
 /** The street map around a point, or null when the basemap is not published. `base` is the basemap's tile path (tiles/basemap.<hash>). */
-export function streetMap(base: string, center: readonly [number, number], points: MapPoint[], w = 960, h = 640, z = MAP_Z, own?: [number, number][][]): Promise<string | null> {
-  const key = `${base}|${center[0].toFixed(5)},${center[1].toFixed(5)}|${w}x${h}|z${z}|own${own?.length ?? 0}|${points.map((p) => `${p.id}:${p.role}`).join(",")}`;
+export function streetMap(base: string, center: readonly [number, number], points: MapPoint[], w = 960, h = 640, z = MAP_Z, own?: [number, number][][], scheme: Scheme | null = null): Promise<string | null> {
+  const key = `${scheme ?? "auto"}|${base}|${center[0].toFixed(5)},${center[1].toFixed(5)}|${w}x${h}|z${z}|own${own?.length ?? 0}|${points.map((p) => `${p.id}:${p.role}`).join(",")}`;
   const hit = kept.get(key);
   if (hit) {
     kept.delete(key);
@@ -31,7 +32,7 @@ export function streetMap(base: string, center: readonly [number, number], point
   }
   const v = (async () => {
     const tiles = (await Promise.all(tilesFor(center, w, h, z).map(([x, y]) => streetTile(base, x, y)))).filter((t): t is StreetTile => t != null);
-    return tiles.length ? drawStreetMap({ tiles, center, w, h, points, z, own }) : null;
+    return tiles.length ? drawStreetMap({ tiles, center, w, h, points, z, own, scheme }) : null;
   })();
   kept.set(key, v);
   v.catch(() => kept.delete(key));
@@ -81,7 +82,7 @@ export async function streetMapResponse(
     const own = cells && readCell ? await ownRings(lot.lon, lot.lat, bbl, (k) => readCell(`${cells}${footCellKey(...k)}.json`).catch(() => undefined)) : [];
     // The view is worked out on the page's own picture, so the wide one (s=2) keeps its scale and middle.
     const view = lotView([lot.lon, lot.lat], own, 960, 640);
-    const svg = await streetMap(base, view.center, points, 960 * wide, 640 * wide, view.z, own);
+    const svg = await streetMap(base, view.center, points, 960 * wide, 640 * wide, view.z, own, schemeParam(q.get("th")));
     if (!svg) throw new Error("no basemap tiles for this view");
     return new Response(svg, { headers: svgHeaders });
   } catch (e) {
@@ -181,7 +182,7 @@ export async function placeMapResponse(req: Request): Promise<Response> {
       areaTiles(area, az, center, w, h, z),
     ]);
     const streets = st.filter((t): t is StreetTile => t != null);
-    return streets.length ? drawStreetMap({ tiles: streets, center, w, h, z, points: [], area: { id, tiles: at } }) : null;
+    return streets.length ? drawStreetMap({ tiles: streets, center, w, h, z, points: [], area: { id, tiles: at }, scheme: schemeParam(q.get("th")) }) : null;
   })();
   if (!hit) {
     kept.set(key, svg);

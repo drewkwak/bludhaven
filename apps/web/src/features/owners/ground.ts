@@ -2,12 +2,11 @@
 // (CITY_FRAME), drawn from the borough tiles the map already publishes. It needs nothing from the
 // owners rebuild, so the footprint always has the city behind it; the tax-lot grey (files.city)
 // goes on top when the owners set ships one. Pure: tiles in, markup out (ground.server.ts reads them).
-import palettes from "@bludhaven/ui/palettes.json";
+import { svgPaint, type Scheme } from "@bludhaven/ui/tokens/ink";
 import { CITY_FRAME, cityXY } from "@bludhaven/schema/owners";
 import { TILE_PX } from "../poster/geometry";
 import type { MvtLayer } from "../poster/mvt";
 
-const P = palettes.dark;
 
 export interface GroundTile {
   x: number;
@@ -39,7 +38,9 @@ function frameXY(t: GroundTile, z: number, px: number, py: number) {
 /** One decimal: the frame is about 1,000 units across, so a tenth is finer than any screen shows it. */
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
-export function drawGround(tiles: GroundTile[], z: number): string {
+/** `scheme`: the theme the reader picked; null draws a picture that follows the device. */
+export function drawGround(tiles: GroundTile[], z: number, scheme: Scheme | null = null): string {
+  const { P, style } = svgPaint(scheme);
   const defs: string[] = [];
   const uses: string[] = [];
   tiles.forEach((t, i) => {
@@ -64,7 +65,7 @@ export function drawGround(tiles: GroundTile[], z: number): string {
     uses.push(`<use href="#b${i}" clip-path="url(#c${i})"/>`);
   });
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CITY_FRAME.w} ${CITY_FRAME.h}" width="${CITY_FRAME.w}" height="${CITY_FRAME.h}">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CITY_FRAME.w} ${CITY_FRAME.h}" width="${CITY_FRAME.w}" height="${CITY_FRAME.h}">${style}` +
     `<defs>${defs.join("")}</defs><rect width="${CITY_FRAME.w}" height="${CITY_FRAME.h}" fill="${P.water}"/>` +
     `<g fill="${P.land}">${uses.join("")}</g>` +
     `<g fill="none" stroke="${P.coast}" stroke-width="0.8" stroke-linejoin="round">${uses.join("")}</g></svg>`

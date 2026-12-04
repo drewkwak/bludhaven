@@ -223,3 +223,11 @@ test("the reminder carries New York's time zone", async () => {
   expect(ics).toContain("DTSTART;TZID=America/New_York:20261203T113000");
   expect(ics).toContain("URL:https://example.test/?layers=asp");
 });
+
+test("days off from the calendar", async () => {
+  const { daysOff } = await import("../src/lib/asp");
+  const off = daysOff("2026-12-03", 29);
+  expect(off.map((d) => d.day)).toEqual(["2026-12-08", "2026-12-25"]);
+  expect(off[1]!.meters).toBe(true);
+  expect(daysOff("2026-12-25", 1)[0]!.name).toBe("Christmas Day");
+});

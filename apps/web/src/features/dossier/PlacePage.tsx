@@ -2,6 +2,7 @@
 // a yearly strip of the same record types against the typical area of the same kind, the busiest
 // buildings, and the places it contains or sits inside.
 import * as stylex from "@stylexjs/stylex";
+import { themedSrc, useThemePick } from "../../lib/theme";
 import { count, moeUsd, pct, usd } from "@bludhaven/schema/format";
 import { formatBbl } from "@bludhaven/schema/building";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -259,7 +260,9 @@ function PlaceStage({ v, title }: { v: PlaceView; title: string }) {
   const [failed, setFailed] = useState(false);
   const img = useRef<HTMLImageElement>(null);
   useEffect(() => { const el = img.current; if (el?.complete && !el.naturalWidth) setFailed(true); }, []);
-  const map = failed ? null : v.map;
+  // Drawn in the theme the reader picked; with no pick the picture follows the device itself.
+  const pick = useThemePick();
+  const map = failed || !v.map ? null : themedSrc(v.map, pick);
   return map ? (
     <>
       <img ref={img} src={map} onError={() => setFailed(true)} alt={m.bld_pl_map_alt({ title })} {...stylex.props(s.map)} decoding="async" fetchPriority="high" />

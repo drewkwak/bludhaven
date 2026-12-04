@@ -6,7 +6,7 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import palettes from "@bludhaven/ui/palettes.json";
+import { ink } from "@bludhaven/ui/tokens/ink";
 import type { Places } from "../../lib/data";
 import { intlLocale } from "../../lib/i18n";
 import { m as msg } from "../../paraglide/messages.js";
@@ -14,7 +14,7 @@ import { RUN_EVENT } from "../brief/Brief";
 import { KIND_COLORS } from "./BlockMarks";
 import { KINDS, leaders, moved, placeOf, type Blocks, type Measure } from "./blocks";
 
-const P = palettes.dark;
+const P = ink;
 const fmt = (n: number) => n.toLocaleString(intlLocale());
 const ROWS = 6;
 

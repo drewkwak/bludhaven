@@ -1,6 +1,7 @@
 // /catalog: every live dataset with its coverage, source, cadence and licence.
 import { part } from "@bludhaven/ui";
 import * as stylex from "@stylexjs/stylex";
+import { ThemeSwitch } from "../features/shell/ThemeSwitch";
 import { Logo } from "../features/brand/Logo";
 import { createFileRoute } from "@tanstack/react-router";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -50,6 +51,7 @@ function Catalog() {
       <header {...stylex.props(s.top, part.docTop)}>
         <a href={localHref("/")} {...stylex.props(s.brand)}><Logo /></a>
         <span {...stylex.props(s.crumb)}>{m.app_catalog()}</span>
+        <ThemeSwitch corner />
       </header>
       <main {...stylex.props(part.doc, s.main)}>
         <h1 {...stylex.props(s.h1)}>{m.app_catalog()}</h1>

@@ -156,6 +156,9 @@ const HOLIDAY_WORDS: Record<string, () => string> = {
   "New Year's Day (observed)": m.side_asp_hol_new_year_obs,
 };
 
+/** DOT's alternate side parking page: the calendar, and snow and emergency suspensions. */
+export const ASP_DOT_URL = "https://www.nyc.gov/html/dot/html/motorist/alternate-side-parking.shtml";
+
 /** The last day the calendar above covers; past it a holiday can't be told, so the page says so. */
 export const ASP_CALENDAR_END = "2027-12-31";
 
@@ -197,6 +200,24 @@ export function suspendedOn(day: string, extra: Record<string, string> = {}): st
   const name = ASP_HOLIDAYS[day]?.[0];
   // The calendar's English name picks the page language's name; one it doesn't list stays as written.
   return name && m.tpl_holiday({ h: name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""), name });
+}
+
+/** A day street cleaning is off citywide, from DOT's calendar: its name and whether meters are off too. */
+export interface DayOff {
+  day: string;
+  name: string;
+  meters: boolean;
+}
+
+/** The days off from `day` on (it included), within `within` days. */
+export function daysOff(day: string, within = 62): DayOff[] {
+  const out: DayOff[] = [];
+  for (let i = 0; i < within; i++) {
+    const d = addDays(day, i);
+    const h = ASP_HOLIDAYS[d];
+    if (h) out.push({ day: d, name: suspendedOn(d)!, meters: h[1] });
+  }
+  return out;
 }
 
 /** One cleaning window on one day. */

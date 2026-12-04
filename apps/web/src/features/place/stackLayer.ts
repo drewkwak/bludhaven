@@ -1,12 +1,13 @@
 // Stacked searches on one map: the first measure colors the place's tracts, the second is a dot at
 // each tract's center sized by its rate, the third outlines the tracts in its top third. Pure, so
 // the map, the legend and the tests read the same layer. A fourth measure stays side by side.
-import palettes from "@bludhaven/ui/palettes.json";
+import { ink } from "@bludhaven/ui/tokens/ink";
 import type { StackLayer } from "@bludhaven/map";
 import type { Places } from "../../lib/data";
 import type { MeasureSeries } from "../../lib/measures";
 
-const P = palettes.dark;
+// Light-dark pairs (tokens/ink); the map takes the side for the theme on screen.
+const P = ink;
 /** The numbered chips' colors (Measures.tsx SERIES), so swatch 2 on a chip is the dots' color. */
 export const STACK_COLORS = [P.overlay, P.change[6]!, P.change[0]!] as const;
 export const STACK_ROLES = ["fill", "dots", "outline"] as const;

@@ -1,7 +1,7 @@
 // License-plate readers (the alpr set): community-mapped cameras from OpenStreetMap, each a pin with
 // a wedge the way it faces, colored by who runs it. Pure, and loaded only when the layer or an
 // answer about cameras is on screen, so none of it is in the map's first view.
-import palettes from "@bludhaven/ui/palettes.json";
+import { ink } from "@bludhaven/ui/tokens/ink";
 import type { Places } from "./data";
 
 /** [lon, lat, direction in degrees or null, operator index, maker index, OpenStreetMap id ("n123"), last edit day]. */
@@ -23,7 +23,8 @@ export interface CameraSet {
   city?: { nyc: number[] };
 }
 
-const P = palettes.dark;
+// Light-dark pairs (tokens/ink): the key is a page element, and the map takes one side.
+const P = ink;
 /**
  * One color per operator, from the palette: the city's traffic department in ice, the police in
  * amber, the MTA in violet, other public agencies in the amount ramp's light end, private in white

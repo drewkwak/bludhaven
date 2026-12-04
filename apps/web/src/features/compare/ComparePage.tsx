@@ -4,6 +4,8 @@
 // the verdict, and under it the buildings' own records month by month. Every row links to the
 // records behind it. Nothing animates on load; links answer hover with a quick fade.
 import * as stylex from "@stylexjs/stylex";
+import { themedSvg, useThemePick } from "../../lib/theme";
+import { ThemeSwitch } from "../shell/ThemeSwitch";
 import { Logo } from "../brand/Logo";
 import { Workspace } from "../dossier/stage/Workspace";
 import { askedNames, namesParam } from "../../lib/asked";
@@ -173,6 +175,7 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
           {/* "← Back" as on every other page (QA-217): on a phone this page has no drawer to close. */}
           <nav aria-label={msg.side_cmp_nav()} {...stylex.props(s.topNav)}>
             <BackButton />
+            <ThemeSwitch />
             <a href={localHref("/")} {...stylex.props(s.topLink)}>{msg.side_cmp_search()}</a>
           </nav>
         </header>
@@ -575,6 +578,7 @@ function SchoolText({ sc, hs, more }: { sc: SchoolInfo; hs: boolean; more: numbe
 /** The homes compared, the verdict, and the map of their tracts with the places pinned. The verdict sits
  * above the map, never over it (Nov 30: on a phone and a 1024 px laptop the card hid the pins). */
 function MapStage({ v, p, letters, two, pick, bar }: { v: CompareView | null; p: Pair | null; letters: string[]; two: boolean; pick: (k: number) => void; bar: ReactNode }) {
+  const themePick = useThemePick();
   const rr = v && v.entities.length > 2 ? roundRobin(v) : null;
   const map = v?.map;
   const cs = two && p ? calls(p) : [];
@@ -634,7 +638,7 @@ function MapStage({ v, p, letters, two, pick, bar }: { v: CompareView | null; p:
         <div {...stylex.props(s.mapFit)} style={{ ["--mw" as string]: map.w, ["--mh" as string]: map.h }}>
           {/* An image, not inner HTML: the page enforces Trusted Types, which refuses markup set
               from script, so a compare page opened in place (not loaded) drew nothing but an error. */}
-          <img alt="" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(map.svg)}`} {...stylex.props(s.mapSvg)} />
+          <img alt="" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(themedSvg(map.svg, themePick))}`} {...stylex.props(s.mapSvg)} />
           {v!.entities.map((x, k) => {
             const pin = map.pins[k];
             if (!pin || !p || p.idx.includes(k) || v!.entities.length < 3) return null;

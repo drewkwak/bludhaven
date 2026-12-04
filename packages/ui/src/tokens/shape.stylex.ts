@@ -29,12 +29,25 @@ export const shape = stylex.defineVars({
 
 /**
  * Depth. A pane sits on the window with a hairline edge, a faint top highlight and a soft shadow;
- * glass floats over the map with a blur of what is under it.
+ * glass floats over the map with a blur of what is under it. Each shadow color is a light-dark()
+ * pair, light first, like the colors in color.stylex.ts: on light, the edge and the shadow are a
+ * cool gray at a third of the strength, and the highlight is white.
  */
+const LD = "@supports (color: light-dark(white, black))";
+
 export const depth = stylex.defineVars({
-  pane: "0 0 0 0.5px rgba(0,0,0,0.5), 0 1px 2px rgba(0,0,0,0.35), 0 12px 32px -8px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.045)",
-  card: "inset 0 1px 0 rgba(255,255,255,0.04)",
-  float: "0 0 0 0.5px rgba(0,0,0,0.45), 0 2px 6px rgba(0,0,0,0.3), 0 10px 24px -6px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.07)",
-  lift: "0 0 0 0.5px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.06)",
+  pane: {
+    default: "0 0 0 0.5px rgba(0,0,0,0.5), 0 1px 2px rgba(0,0,0,0.35), 0 12px 32px -8px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.045)",
+    [LD]: "0 0 0 0.5px light-dark(rgba(16,24,40,0.10), rgba(0,0,0,0.5)), 0 1px 2px light-dark(rgba(16,24,40,0.06), rgba(0,0,0,0.35)), 0 12px 32px -10px light-dark(rgba(16,24,40,0.14), rgba(0,0,0,0.45)), inset 0 1px 0 light-dark(rgba(255,255,255,0.9), rgba(255,255,255,0.045))",
+  },
+  card: { default: "inset 0 1px 0 rgba(255,255,255,0.04)", [LD]: "inset 0 1px 0 light-dark(rgba(255,255,255,0.9), rgba(255,255,255,0.04))" },
+  float: {
+    default: "0 0 0 0.5px rgba(0,0,0,0.45), 0 2px 6px rgba(0,0,0,0.3), 0 10px 24px -6px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.07)",
+    [LD]: "0 0 0 0.5px light-dark(rgba(16,24,40,0.10), rgba(0,0,0,0.45)), 0 2px 6px light-dark(rgba(16,24,40,0.07), rgba(0,0,0,0.3)), 0 10px 24px -6px light-dark(rgba(16,24,40,0.16), rgba(0,0,0,0.4)), inset 0 1px 0 light-dark(rgba(255,255,255,0.9), rgba(255,255,255,0.07))",
+  },
+  lift: {
+    default: "0 0 0 0.5px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.06)",
+    [LD]: "0 0 0 0.5px light-dark(rgba(16,24,40,0.10), rgba(0,0,0,0.4)), 0 1px 2px light-dark(rgba(16,24,40,0.08), rgba(0,0,0,0.3)), inset 0 1px 0 light-dark(rgba(255,255,255,0.9), rgba(255,255,255,0.06))",
+  },
   blur: "blur(18px) saturate(160%)",
 });
