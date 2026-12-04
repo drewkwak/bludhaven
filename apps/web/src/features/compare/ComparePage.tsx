@@ -5,6 +5,7 @@
 // records behind it. Nothing animates on load; links answer hover with a quick fade.
 import * as stylex from "@stylexjs/stylex";
 import { themedSvg, useThemePick } from "../../lib/theme";
+import { ThemeSwitch } from "../shell/ThemeSwitch";
 import { Logo } from "../brand/Logo";
 import { Workspace } from "../dossier/stage/Workspace";
 import { askedNames, namesParam } from "../../lib/asked";
@@ -174,6 +175,7 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
           {/* "← Back" as on every other page (QA-217): on a phone this page has no drawer to close. */}
           <nav aria-label={msg.side_cmp_nav()} {...stylex.props(s.topNav)}>
             <BackButton />
+            <ThemeSwitch sx={[s.topLink, s.topTheme]} compact />
             <a href={localHref("/")} {...stylex.props(s.topLink)}>{msg.side_cmp_search()}</a>
           </nav>
         </header>
@@ -874,6 +876,7 @@ const s = stylex.create({
   topLink: { alignSelf: "center", display: "inline-flex", alignItems: "center", minHeight: "30px", paddingInline: "12px", borderRadius: shape.round, color: color.fg, textDecoration: "none", fontSize: t.md,
     borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2, backgroundColor: { default: color.well, ":hover": color.raise }, boxShadow: depth.lift },
 
+  topTheme: { justifyContent: "center", width: "32px", paddingInline: 0, color: color.fg2 },
   addPanel: { padding: "22px", display: "grid", gap: "14px" },
   tabs: { display: "flex", gap: "2px", padding: "8px 12px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, overflowX: "auto", scrollbarWidth: "none" },
   tab: { display: "flex", alignItems: "center", gap: "8px", paddingBlock: "5px", paddingInline: "11px", borderWidth: 0, borderRadius: shape.round, backgroundColor: { default: "transparent", ":hover": color.raise },

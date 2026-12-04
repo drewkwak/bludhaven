@@ -9,7 +9,7 @@ import * as stylex from "@stylexjs/stylex";
 const LD = "@supports (color: light-dark(white, black))";
 
 export const color = stylex.defineVars({
-  void: { default: "#13181e", [LD]: "light-dark(#dde4eb, #13181e)" }, // water, the space around the city
+  void: { default: "#13181e", [LD]: "light-dark(#d9e1e9, #13181e)" }, // water, the space around the city
   window: { default: "#0e1115", [LD]: "light-dark(#e7eaee, #0e1115)" }, // behind the panes: the gutter between them and the bar above
   well: { default: "#1c2128", [LD]: "light-dark(#f4f6f8, #1c2128)" }, // a card inside a pane (glance tiles, comparison boxes, inputs)
   panel: { default: "#181d24", [LD]: "light-dark(#ffffff, #181d24)" }, // docked panels, one step above the water
@@ -40,5 +40,5 @@ export const color = stylex.defineVars({
   typicalTint: { default: "rgba(244,204,98,0.12)", [LD]: "light-dark(rgba(214,158,20,0.16), rgba(244,204,98,0.12))" },
   better: { default: "#74d9d0", [LD]: "light-dark(#08716a, #74d9d0)" },
   betterTint: { default: "rgba(116,217,208,0.13)", [LD]: "light-dark(rgba(15,133,123,0.11), rgba(116,217,208,0.13))" },
-  sun: { default: "#f1d6a0", [LD]: "light-dark(#d99a2b, #f1d6a0)" }, // direct sunlight in the building 3D view, nothing else
+  sun: { default: "#f1d6a0", [LD]: "light-dark(#985f00, #f1d6a0)" }, // direct sunlight in the building 3D view, nothing else
 });

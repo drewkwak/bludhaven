@@ -1,5 +1,6 @@
 // Shared parts of a study page: the top bar and the styles every study layout uses.
 import * as stylex from "@stylexjs/stylex";
+import { ThemeSwitch } from "../shell/ThemeSwitch";
 import { Logo } from "../brand/Logo";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
@@ -19,6 +20,7 @@ export function Top({ crumb }: { crumb: string }) {
         {m.side_study_crumb()}
       </a>
       <span {...stylex.props(s.crumb)}>{crumb}</span>
+      <ThemeSwitch corner />
     </header>
   );
 }

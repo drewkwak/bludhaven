@@ -1,6 +1,7 @@
 // /donate: what the site is, why donations matter, and the gift itself (features/money/Donate).
 // Stripe's Checkout page takes the card; this page never sees it.
 import * as stylex from "@stylexjs/stylex";
+import { ThemeSwitch } from "../features/shell/ThemeSwitch";
 import { createFileRoute } from "@tanstack/react-router";
 import { BRAND_NAME } from "@bludhaven/ui/brand";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -39,6 +40,7 @@ function DonatePage() {
           <Logo />
         </a>
         <span {...stylex.props(s.crumb)}>{m.donate_title()}</span>
+        <ThemeSwitch corner />
       </header>
       <main>
         <Donate money={money} facts={facts} {...(thanks ? { thanks } : {})} />

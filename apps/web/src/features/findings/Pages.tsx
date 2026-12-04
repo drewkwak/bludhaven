@@ -1,6 +1,7 @@
 // /findings and /f/{id}: what the nightly scan found, with how sure we are and what it does not
 // show. Server-rendered lists with no map; each finding has a page of its own, to link and share.
 import * as stylex from "@stylexjs/stylex";
+import { ThemeSwitch } from "../shell/ThemeSwitch";
 import { Logo } from "../brand/Logo";
 import { findingPath, type Finding } from "@bludhaven/schema/finding";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -23,6 +24,7 @@ function Top({ crumb }: { crumb: string }) {
       <a href={localHref("/")} {...stylex.props(s.brand)}><Logo /></a>
       <a href={localHref("/findings")} {...stylex.props(s.crumb)}>{m.side_find_title()}</a>
       {crumb ? <span {...stylex.props(s.crumb)}>{crumb}</span> : null}
+      <ThemeSwitch corner />
     </header>
   );
 }

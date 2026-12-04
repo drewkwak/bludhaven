@@ -2,11 +2,24 @@
 // follows the device until pressed; the pick is kept for the next visit (lib/theme).
 import * as stylex from "@stylexjs/stylex";
 import type { StyleXStyles } from "@stylexjs/stylex";
+import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { useThemeSwitch } from "../../lib/theme";
 import { m } from "../../paraglide/messages.js";
 
-/** `compact`: the sun or moon alone, for the phone's crowded top row. */
-export function ThemeSwitch({ sx, compact = false }: { sx?: StyleXStyles; compact?: boolean }) {
+/**
+ * `compact`: the sun or moon alone, for a crowded top row. `corner`: a round button of its own at the
+ * end of a page's top bar (the bar is a flex row; it takes the space left).
+ */
+export function ThemeSwitch({
+  sx,
+  compact = false,
+  corner = false,
+}: {
+  sx?: StyleXStyles;
+  compact?: boolean;
+  corner?: boolean;
+}) {
   const { scheme, flip } = useThemeSwitch();
   const toLight = scheme === "dark";
   return (
@@ -16,7 +29,7 @@ export function ThemeSwitch({ sx, compact = false }: { sx?: StyleXStyles; compac
       aria-label={toLight ? m.theme_to_light_label() : m.theme_to_dark_label()}
       {...stylex.props(s.btn, sx)}
     >
-      <svg viewBox="0 0 16 16" aria-hidden="true" {...stylex.props(s.icon, compact && s.iconBig)}>
+      <svg viewBox="0 0 16 16" aria-hidden="true" {...stylex.props(s.icon, (compact || corner) && s.iconBig)}>
         {toLight ? (
           <>
             <circle cx="8" cy="8" r="3" />
@@ -26,7 +39,7 @@ export function ThemeSwitch({ sx, compact = false }: { sx?: StyleXStyles; compac
           <path d="M13.2 9.6A5.5 5.5 0 0 1 6.4 2.8a5.5 5.5 0 1 0 6.8 6.8Z" />
         )}
       </svg>
-      {compact ? null : toLight ? m.theme_light() : m.theme_dark()}
+      {compact || corner ? null : toLight ? m.theme_light() : m.theme_dark()}
     </button>
   );
 }
@@ -41,6 +54,18 @@ const s = stylex.create({
     font: "inherit",
     gap: "5px",
     cursor: "pointer",
+  },
+  corner: {
+    marginInlineStart: "auto",
+    flexShrink: 0,
+    display: "inline-grid",
+    placeItems: "center",
+    width: "30px",
+    height: "30px",
+    borderRadius: shape.round,
+    color: { default: color.fg2, ":hover": color.fg },
+    backgroundColor: { default: color.raise, ":hover": color.select },
+    boxShadow: `inset 0 0 0 1px ${color.edge}`,
   },
   iconBig: { width: "18px", height: "18px" },
   icon: {

@@ -620,14 +620,14 @@ const s = stylex.create({
     width: "200%",
     height: "200%",
     transform: "scale(0.5)",
-    // The neutral picture (drawn with clear water), recolored toward ice.
-    // Lighten keeps only what is brighter than the water around it: the picture's own water,
-    // darkened by the recolor, used to show as a dark halo under the city.
-    filter: "sepia(1) hue-rotate(165deg) saturate(1.4) brightness(0.85)",
+    // The neutral picture (drawn with clear water), recolored toward ice on the dark theme. On the
+    // light one the picture's own pale land stays as it is (--bh-light, app.css).
+    filter: "sepia(calc(1 - var(--bh-light))) hue-rotate(calc(165deg - 165deg * var(--bh-light))) saturate(calc(1.4 - 0.4 * var(--bh-light))) brightness(calc(0.85 + 0.15 * var(--bh-light)))",
   },
   floor: { transformStyle: "flat", pointerEvents: "none" },
   col: { position: "absolute", width: 0, height: 0, transformStyle: "preserve-3d" },
-  hot: { filter: "brightness(1.8)" },
+  // Lit: brighter on the dark theme, deeper on the light one.
+  hot: { filter: "brightness(calc(1.8 - 1.2 * var(--bh-light)))" },
   // A small round target at each ZIP's center for the flat forms.
   hit: {
     position: "absolute",
@@ -658,7 +658,8 @@ const s = stylex.create({
     cursor: "pointer",
     pointerEvents: "auto",
   },
-  dim: { filter: "brightness(0.35)" },
+  // Set back: toward the dark ground, or toward the pale one.
+  dim: { filter: "brightness(calc(0.35 + 1.4 * var(--bh-light))) saturate(calc(1 - 0.6 * var(--bh-light)))" },
   footSmall: { left: "-1.5px", top: "-1.5px", width: "3px", height: "3px", boxShadow: "none" },
   foot: {
     position: "absolute",

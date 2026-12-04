@@ -65,3 +65,9 @@
 .maplibregl-canvas:focus-visible { outline: 1px solid var(--bh-focus); outline-offset: -2px; }
 .maplibregl-canvas-container.maplibregl-interactive { cursor: crosshair; }
 .maplibregl-marker { position: absolute; top: 0; left: 0; will-change: transform; }
+/* 1 while the page is light and 0 while it is dark (lib/theme): the device's setting unless the
+   theme switch pinned one. For the few values that are not colors but differ by theme, such as a
+   filter: calc(… * var(--bh-light)). Colors use light-dark() in the tokens instead. */
+:root { --bh-light: 0; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --bh-light: 1; } }
+:root[data-theme="light"] { --bh-light: 1; }

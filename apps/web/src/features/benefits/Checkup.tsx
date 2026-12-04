@@ -695,7 +695,7 @@ const s = stylex.create({
   person: { display: "grid", gridTemplateColumns: "1fr 88px", alignItems: "center", gap: space.s2, minHeight: "52px", ...hair, color: color.fg, fontSize: t.lg },
   ageInput: {
     height: "36px", width: "88px", paddingInline: space.s2, borderRadius: shape.radius, borderWidth: shape.border, borderStyle: "solid", borderColor: color.rule2,
-    backgroundColor: color.void, color: color.fg, fontSize: t.touchInput, fontFamily: t.family, textAlign: "right",
+    backgroundColor: color.well, color: color.fg, fontSize: t.touchInput, fontFamily: t.family, textAlign: "right",
     fontVariantNumeric: "tabular-nums", ...focus,
   },
   remove: { fontSize: t.sm, textDecorationLine: "underline", textUnderlineOffset: "3px" },

@@ -2,6 +2,7 @@
 // answers stay in the page and are never sent, stored or put in the URL. The page fills the window
 // and only its panes scroll.
 import * as stylex from "@stylexjs/stylex";
+import { ThemeSwitch } from "../features/shell/ThemeSwitch";
 import { createFileRoute } from "@tanstack/react-router";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
@@ -26,6 +27,7 @@ function Benefits() {
           <Logo />
         </a>
         <span {...stylex.props(s.crumb)}>{m.benefits_title()}</span>
+        <ThemeSwitch corner />
       </header>
       <main {...stylex.props(s.main)}>
         <Checkup />

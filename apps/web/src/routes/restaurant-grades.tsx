@@ -4,6 +4,7 @@
 // Every restaurant page links here, each violation code to its row. Static; the shares come from
 // lib/foodRules, computed from DOHMH's open data.
 import * as stylex from "@stylexjs/stylex";
+import { ThemeSwitch } from "../features/shell/ThemeSwitch";
 import { createFileRoute } from "@tanstack/react-router";
 import { count } from "@bludhaven/schema/format";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -72,6 +73,7 @@ function Grades() {
           <Logo />
         </a>
         <span {...stylex.props(s.crumb)}>{m.grades_crumb()}</span>
+        <ThemeSwitch corner />
       </header>
       <main {...stylex.props(s.main)}>
         <h1 {...stylex.props(s.h1)}>{m.grades_title()}</h1>

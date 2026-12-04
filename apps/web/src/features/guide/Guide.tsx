@@ -7,6 +7,7 @@
 // full workspace (explore=1).
 import * as stylex from "@stylexjs/stylex";
 import { Logo } from "../brand/Logo";
+import { ThemeSwitch } from "../shell/ThemeSwitch";
 import { useEffect, useId, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
@@ -84,9 +85,12 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
         <div {...stylex.props(s.brand)}>
           <Logo /><span {...stylex.props(s.srOnly)}>{m.search_brand_sr()}</span>
         </div>
-        <button type="button" onClick={onExplore} {...stylex.props(s.explore)}>
-          {m.side_guide_explore()}
-        </button>
+        <div {...stylex.props(s.headActs)}>
+          <ThemeSwitch sx={[s.explore, s.themeBtn]} compact />
+          <button type="button" onClick={onExplore} {...stylex.props(s.explore)}>
+            {m.side_guide_explore()}
+          </button>
+        </div>
       </header>
 
       <div {...stylex.props(s.body)}>
@@ -293,6 +297,9 @@ const s = stylex.create({
   },
   chip: { color: { default: color.fg, ":hover": color.fg2 },
     textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
+  headActs: { display: "flex", alignItems: "center", gap: space.s2 },
+  // The theme switch beside Explore: the same frame, square, the sun or moon alone.
+  themeBtn: { display: "inline-grid", placeItems: "center", width: "32px", paddingInline: 0, height: "32px" },
   explore: {
     font: "inherit",
     fontSize: t.sm,
