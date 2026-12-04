@@ -22,6 +22,7 @@ import { eventsResponse } from "./features/analytics/log.server";
 import { opsGate } from "./features/analytics/access.server";
 import { reportHtml, type Report } from "./features/analytics/report";
 import { applySecurityHeaders, makeNonce } from "./security";
+import { paintFirst } from "./lib/paintFirst";
 import { trafficResponse } from "./features/traffic/live.server";
 import { aerialResponse } from "./features/dossier/aerial.server";
 import { AERIAL_PATH } from "./lib/aerial";
@@ -112,9 +113,11 @@ export default createServerEntry({
     const page = (res.headers.get("content-type") ?? "").startsWith("text/html");
     const out = new Response(res.body, res);
     applySecurityHeaders(out.headers, { https: url.protocol === "https:", ...(page ? { nonce } : {}) });
-    const verify = page ? verifyMetaHtml(verifyTags((env as { SITE_VERIFY?: string }).SITE_VERIFY)) : "";
-    if (!verify) return out;
-    return new HTMLRewriter().on("head", { element: (head) => void head.prepend(verify, { html: true }) }).transform(out);
+    if (!page) return out;
+    const verify = verifyMetaHtml(verifyTags((env as { SITE_VERIFY?: string }).SITE_VERIFY));
+    const rw = paintFirst(new HTMLRewriter(), nonce);
+    if (verify) rw.on("head", { element: (head) => void head.prepend(verify, { html: true }) });
+    return rw.transform(out);
   },
 });
 
