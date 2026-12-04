@@ -557,12 +557,14 @@ const s = stylex.create({
   srOnly: { position: "absolute", width: "1px", height: "1px", margin: "-1px", padding: 0, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", borderWidth: 0 },
   name: { display: "flex", alignItems: "center", fontWeight: t.w600, fontSize: "15px", letterSpacing: "-0.01em", color: color.fg, textDecoration: "none" },
   lyr: { marginLeft: "auto", display: { default: "inline-block", [media.phone]: "none" } },
-  q: { display: "flex", flexDirection: "column", justifyContent: "center", paddingInline: { default: "14px", [media.phone]: "16px" }, paddingBottom: { default: 0, [media.phone]: "4px" },
+  // On wide screens a well with 8 px all round, centred in the bar: one line on its own, two with the chips.
+  q: { display: "flex", flexDirection: "column", justifyContent: "center", alignSelf: { default: "center", [media.phone]: "stretch" },
+    paddingInline: { default: "14px", [media.phone]: "16px" }, paddingTop: { default: "8px", [media.phone]: 0 }, paddingBottom: { default: "8px", [media.phone]: "4px" },
     minWidth: 0, gridColumn: { default: "auto", [media.phone]: "1 / -1" },
     // A rounded well on wide screens; a phone keeps its own full-width row.
     backgroundColor: { default: color.well, [media.phone]: "transparent" }, borderRadius: shape.radiusMd,
     boxShadow: { default: `inset 0 0 0 1px ${color.edge}`, ":focus-within": `inset 0 0 0 1px ${color.edge2}`, [media.phone]: null },
-    marginBlock: { default: "7px", [media.phone]: 0 } },
+    marginBlock: 0 },
   form: { display: "flex", alignItems: "center", gap: "10px", minWidth: 0, position: "relative" },
   prompt: { fontWeight: t.w500, fontSize: t.sm, color: color.fg3, display: { default: "inline", [media.noHover]: "none" } },
   input: {

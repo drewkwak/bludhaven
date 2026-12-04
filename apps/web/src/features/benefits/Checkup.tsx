@@ -631,8 +631,8 @@ const s = stylex.create({
     backgroundColor: color.window,
   },
   phoneTabs: {
-    display: { default: "none", [media.phone]: "flex" }, alignItems: "center", gap: "18px", paddingInline: space.s4,
-    backgroundColor: color.panel, ...hair,
+    display: { default: "none", [media.phone]: "flex" }, alignItems: "center", gap: "4px", paddingInline: space.s4, paddingBlock: space.s2,
+    backgroundColor: color.panel,
   },
   phoneHidden: { display: { default: null, [media.phone]: "none" } },
   deskOnly: { display: { default: null, [media.phone]: "none" } },

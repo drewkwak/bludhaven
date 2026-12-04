@@ -64,6 +64,6 @@ const s = stylex.create({
     borderBottomColor: color.rule,
     backgroundColor: color.panel,
   },
-  brand: { display: "flex", alignItems: "center", height: "16px", color: color.fg, textDecoration: "none" },
+  brand: { display: "flex", alignItems: "center", height: "20px", color: color.fg, textDecoration: "none" },
   crumb: { color: color.fg3, fontSize: t.sm },
 });
