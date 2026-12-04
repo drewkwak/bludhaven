@@ -14,10 +14,12 @@ import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { useEventLanes, type EventLane } from "./events";
 import type { Trend } from "../../lib/stats";
+import { nyYear, shortMonth } from "../../lib/calendar";
 import { m } from "../../paraglide/messages.js";
 
 const AXIS0 = 2000;
-const NOW = 2026;
+// The axis runs to this year: a year's records start arriving in January.
+const NOW = nyYear();
 const FG = palettes.dark.hover;
 const LANE = palettes.dark.lane;
 const CH = palettes.dark.chart;
@@ -28,6 +30,8 @@ interface RentLane {
   value: (number | null)[];
   moe?: (number | null)[];
   note: string;
+  /** The citywide lane: the 1-year ACS (out each September), not the 5-year (each December). */
+  oneYear?: boolean;
 }
 
 export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEvents = 3, clock }: {
@@ -59,7 +63,7 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEv
     if (selId && prof && prof.id === selId)
       return { name: m.app_lane_rent(), years: prof.years, value: prof.value[r.basis] ?? [], moe: prof.moe[r.basis] ?? [], note: m.app_lane_note_tract() };
     if (focus) return { name: m.app_lane_rent(), years: focus.trend.years, value: focus.trend.area, moe: undefined, note: m.app_lane_note_typical() };
-    if (h?.city) return { name: m.app_lane_rent(), years: h.city.years, value: h.city[r.basis] ?? [], note: m.app_lane_note_city() };
+    if (h?.city) return { name: m.app_lane_rent(), years: h.city.years, value: h.city[r.basis] ?? [], note: m.app_lane_note_city(), oneYear: true };
     return undefined;
   }, [selId, prof, h, r.basis, focus, area, own]);
 
@@ -210,9 +214,17 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEv
         g.fillStyle = CH.fg3;
         const last = pts[pts.length - 1]![0];
         const nx = X(last) + 8;
-        for (const tx of ["Next ACS release Dec 2026", "Next Dec 2026"]) if (g.measureText(tx).width < W - nx - 6) {
-          g.fillText(tx, nx, lh / 2);
-          break;
+        // The next survey release after the last year drawn: the 5-year ending Y comes out in
+        // December of Y+1 and the 1-year in September, so the one after it is a year later. Left
+        // out once that month has come, when the next release is late rather than ahead.
+        const month = lane.oneYear ? 8 : 11, year = last + 2, now = new Date();
+        const nyNow = nyYear(now.getTime());
+        if (year > nyNow || (year === nyNow && month > now.getMonth())) {
+          const when = `${shortMonth(month)} ${year}`;
+          for (const tx of [m.app_lane_release_acs({ when }), m.app_lane_release({ when })]) if (g.measureText(tx).width < W - nx - 6) {
+            g.fillText(tx, nx, lh / 2);
+            break;
+          }
         }
       }
       // Event lanes: neutral bars, the current partial year hatched.

@@ -11,6 +11,7 @@ import { BootError } from "../lib/BootError";
 import { freshText, licenceText } from "../lib/freshness";
 import { graph, seoHead, siteOf } from "../features/seo/head";
 import { getLocale, intlLocale, localHref } from "../lib/i18n";
+import { nyYear } from "../lib/calendar";
 import { m } from "../paraglide/messages.js";
 
 export const Route = createFileRoute("/catalog")({
@@ -29,8 +30,6 @@ export const Route = createFileRoute("/catalog")({
   component: Catalog,
 });
 
-const AXIS0 = 2000;
-const NOW = 2026;
 
 function Catalog() {
   const res = Route.useLoaderData();
@@ -38,6 +37,13 @@ function Catalog() {
   // Rent first, then the datasets people ask about most, then the rest by name.
   const rank = (id: string) => (id === "rent" ? -1 : PINNED.includes(id) ? PINNED.indexOf(id) : PINNED.length);
   const ds = [...res.rows].sort((a, b) => rank(a.dataset) - rank(b.dataset) || a.name.localeCompare(b.name));
+  // The axis ends this year in New York, hatched as partial (read per render: a Worker outlives New Year's).
+  const NOW = nyYear();
+  // The axis starts in 2000, or earlier at a five-year mark when a dataset reaches back further, so
+  // no year is drawn outside its bar.
+  const first = Math.min(...ds.flatMap((d) => d.years.filter((y) => y <= NOW)));
+  const AXIS0 = Math.min(2000, Math.floor((Number.isFinite(first) ? first : 2000) / 5) * 5);
+  const ticks = Array.from({ length: Math.floor((NOW - AXIS0) / 5) + 1 }, (_, i) => AXIS0 + i * 5);
   return (
     <div {...stylex.props(s.page)}>
       <header {...stylex.props(s.top)}>
@@ -50,7 +56,7 @@ function Catalog() {
         <div {...stylex.props(s.axis)} aria-hidden="true">
           <span />
           <div {...stylex.props(s.ticks)}>
-            {[2000, 2005, 2010, 2015, 2020, 2025].map((y) => (
+            {ticks.map((y) => (
               <span key={y} {...stylex.props(s.tick)} style={{ left: `${((y - AXIS0) / (NOW - AXIS0 + 1)) * 100}%` }}>{y}</span>
             ))}
           </div>
@@ -67,7 +73,7 @@ function Catalog() {
                 <div {...stylex.props(s.sub)}>{layer?.sub || geoCadence(d.geography ?? "", d.cadence ?? "")}</div>
               </div>
               <div {...stylex.props(s.bar)} role="img" aria-label={m.app_catalog_years({ years: years.join(", ") })}>
-                {years.map((y) => (
+                {years.filter((y) => y >= AXIS0 && y <= NOW).map((y) => (
                   <span key={y} {...stylex.props(s.yr, y === NOW && s.partial)} style={{ left: `${((y - AXIS0) / (NOW - AXIS0 + 1)) * 100}%`, width: `${100 / (NOW - AXIS0 + 1)}%` }} />
                 ))}
               </div>
