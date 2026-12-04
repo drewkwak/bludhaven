@@ -98,6 +98,8 @@ export function Examples({
           title={m.side_guide_remove()}
           data-remove={x.q}
           onMouseDown={(e) => {
+            // The list stays open and the box keeps focus, ready for the next one.
+            e.preventDefault();
             e.stopPropagation();
             onRemove(x.q);
           }}

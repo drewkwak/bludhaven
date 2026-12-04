@@ -12,7 +12,7 @@ import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { businessTitle, searchBusinesses, tagText, type BusinessHit } from "../../lib/businessSearch";
+import { businessTitle, searchBusinesses, type BusinessHit } from "../../lib/businessSearch";
 import type { PlaceTyped } from "../../lib/placeTyped";
 import { cached, type BusinessFiles } from "../../lib/businessName";
 import { nearPlace, splitPlace } from "../../lib/businessPlace";
@@ -25,10 +25,23 @@ export type { BusinessFiles } from "../../lib/businessName";
 
 export const BUSINESS_LIST_ID = "bh-business-list";
 
+/**
+ * The tag in the page's language: a restaurant's grade, or the DCWP license category as the city
+ * records it (quoted, like every city record on the site).
+ */
+const tagLabel = (tag: string) =>
+  tag === "A" || tag === "B" || tag === "C"
+    ? m.app_biz_tag_grade({ grade: tag })
+    : tag === "P"
+      ? m.app_biz_tag_pending()
+      : tag === "X"
+        ? m.app_biz_tag_closed()
+        : tag;
+
 /** A place row's kind, in the page's language. */
 const KIND: Record<PlaceTyped["kind"], () => string> = {
   Neighborhood: m.app_table_nta,
-  Borough: m.app_table_borough,
+  Borough: m.app_ex_borough,
   Compare: m.search_compare,
 };
 
@@ -121,10 +134,10 @@ export function BusinessSuggest({
       };
       if (e.key === "ArrowDown") {
         stop();
-        setActive((i) => Math.min(rows - 1, i + 1));
+        setActive((i) => (i + 1) % rows);
       } else if (e.key === "ArrowUp") {
         stop();
-        setActive((i) => Math.max(-1, i - 1));
+        setActive((i) => (i <= 0 ? rows - 1 : i - 1));
       } else if (e.key === "Escape") {
         stop();
         setClosed(true);
@@ -200,7 +213,7 @@ export function BusinessSuggest({
             >
               <span {...stylex.props(s.name)}>{businessTitle(h.name)}</span>
               <span {...stylex.props(s.where)}>{where}</span>
-              <span {...stylex.props(s.tag, (h.tag === "C" || h.tag === "X") && s.bad)}>{tagText(h.tag)}</span>
+              <span {...stylex.props(s.tag, (h.tag === "C" || h.tag === "X") && s.bad)}>{tagLabel(h.tag)}</span>
             </li>
           );
         })}

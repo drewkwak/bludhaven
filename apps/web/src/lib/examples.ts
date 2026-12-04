@@ -20,10 +20,10 @@ export interface Example {
 /** Every example must land somewhere useful on a server with only the core datasets (test/firstRun). */
 export const EXAMPLES: Example[] = [
   { kind: "address", q: "350 5th Ave, Manhattan", opens: m.app_ex_building },
-  { kind: "sun", q: "how much sun does 1 Stuyvesant Oval get?", es: "¿Cuánto sol recibe 1 Stuyvesant Oval, Manhattan?", opens: m.app_ex_sun },
+  { kind: "sun", q: "How much sun does 1 Stuyvesant Oval get?", es: "¿Cuánto sol recibe 1 Stuyvesant Oval, Manhattan?", opens: m.app_ex_sun },
   { kind: "place", q: "Astoria", opens: m.app_ex_place },
-  { kind: "map", q: "rats in Bushwick", es: "ratas en Bushwick", opens: m.app_ex_rats },
-  { kind: "help", q: "free food in the Bronx", es: "despensas de comida en el Bronx", opens: m.app_ex_help, needs: "help" },
+  { kind: "map", q: "Rats in Bushwick", es: "Ratas en Bushwick", opens: m.app_ex_rats },
+  { kind: "help", q: "Free food in the Bronx", es: "Despensas de comida en el Bronx", opens: m.app_ex_help, needs: "help" },
   { kind: "compare", q: "Williamsburg vs Bushwick", opens: m.app_ex_compare_opens },
 ];
 
