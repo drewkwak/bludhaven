@@ -16,7 +16,7 @@ export function Logo({ markOnly = false, style }: { markOnly?: boolean; style?: 
 }
 
 const s = stylex.create({
-  svg: { display: "block", height: "20px", width: "auto", flexShrink: 0 },
+  svg: { display: "block", height: "30px", width: "auto", flexShrink: 0 },
   fg: { fill: color.fg },
   ice: { fill: color.ice },
   deep: { fill: color.fg3, fillOpacity: 0.45 },
