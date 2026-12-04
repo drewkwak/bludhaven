@@ -48,17 +48,34 @@ const MIN_EXAMPLES = 3;
  * The rows the box shows: up to three recent searches, then examples in the page's language, eight
  * rows at most. An example the reader just searched is not offered again under it.
  */
-export function exampleRows(recent: string[], published: Record<string, unknown>): ExampleRow[] {
+export function exampleRows(recent: string[], published: Record<string, unknown>, at?: PageAt): ExampleRow[] {
   const es = getLocale() === "es";
   const mine = recent.slice(0, MAX_RECENT);
   const seen = new Set(mine.map((q) => q.trim().toLowerCase()));
-  const examples = EXAMPLES.filter((x) => !x.needs || published[x.needs])
+  const examples = [...(at ? [aboutPage(at)] : []), ...EXAMPLES]
+    // The page's own question takes the place of the general example of its kind.
+    .filter((x, i, all) => all.findIndex((y) => y.kind === x.kind) === i)
+    .filter((x) => !x.needs || published[x.needs])
     .map((x): ExampleRow => ({ kind: x.kind, q: (es && x.es) || x.q, opens: x.opens() }))
     .filter((x) => !seen.has(x.q.toLowerCase()));
   return [
     ...mine.map((q): ExampleRow => ({ kind: "recent", q })),
     ...examples.slice(0, Math.max(MIN_EXAMPLES, MAX_ROWS - mine.length)),
   ];
+}
+
+/** The place the page is about: its own questions lead the examples. */
+export interface PageAt {
+  name: string;
+  /** A building: its sunlight, the question building pages answer first. */
+  building: boolean;
+}
+
+/** The page's place in the example a reader there is likeliest to ask. */
+function aboutPage(at: PageAt): Example {
+  return at.building
+    ? { kind: "sun", q: `How much sun does ${at.name} get?`, es: `¿Cuánto sol recibe ${at.name}?`, opens: m.app_ex_sun }
+    : { kind: "place", q: `Is ${at.name} safe?`, es: `¿Es seguro ${at.name}?`, opens: m.app_ex_safe };
 }
 
 export const EXAMPLES_ID = "bh-examples";

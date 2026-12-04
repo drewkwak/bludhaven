@@ -20,6 +20,7 @@ import type { Places } from "../../lib/data";
 import { m } from "../../paraglide/messages.js";
 import { intlLocale } from "../../lib/i18n";
 import { drop, dropAt } from "./drop";
+import { KindIcon } from "./KindIcon";
 
 export type { BusinessFiles } from "../../lib/businessName";
 
@@ -172,7 +173,7 @@ export function BusinessSuggest({
       onMouseDown={(e) => e.preventDefault()}
     >
       <ul id={BUSINESS_LIST_ID} role="listbox" aria-label={nPlaces ? m.app_biz_places_and() : m.app_biz_businesses()} {...stylex.props(s.list)}>
-        {nPlaces ? <li role="presentation" {...stylex.props(drop.cap)}>{m.app_biz_places()}</li> : null}
+        {nPlaces ? <li role="presentation" {...stylex.props(drop.cap, drop.capIcon)}>{m.app_biz_places()}</li> : null}
         {places.slice(0, nPlaces).map((p, i) => (
           <li
             key={p.go}
@@ -183,13 +184,14 @@ export function BusinessSuggest({
             onMouseDown={() => onPlace?.(p.go)}
             onMouseEnter={() => setActive(i)}
           >
+            <KindIcon kind={p.kind === "Compare" ? "compare" : "place"} />
             <span {...stylex.props(s.name)}>{p.name}</span>
             <span {...stylex.props(s.where)} />
             <span {...stylex.props(s.tag)}>{KIND[p.kind]()}</span>
           </li>
         ))}
         {hits.length ? (
-          <li role="presentation" {...stylex.props(drop.cap, nPlaces > 0 && s.group)}>
+          <li role="presentation" {...stylex.props(drop.cap, drop.capIcon, nPlaces > 0 && s.group)}>
             {nPlaces
               ? m.app_biz_with_words()
               : place && active < 0
@@ -213,6 +215,7 @@ export function BusinessSuggest({
               onMouseDown={() => onPick(h.id)}
               onMouseEnter={() => setActive(i)}
             >
+              <KindIcon kind="shop" />
               <span {...stylex.props(s.name)}>{businessTitle(h.name)}</span>
               <span {...stylex.props(s.where)}>{where}</span>
               <span {...stylex.props(s.tag, (h.tag === "C" || h.tag === "X") && s.bad)}>{tagLabel(h.tag)}</span>
@@ -233,12 +236,13 @@ const s = stylex.create({
   // address drops out and the grade stays beside the name.
   row: {
     display: "grid",
-    gridTemplateColumns: { default: "minmax(0,1.1fr) minmax(0,1fr) auto", [media.phone]: "minmax(0,1fr) auto" },
-    gap: "16px",
+    // Fixed shares, so the addresses start on one line down the list.
+    gridTemplateColumns: { default: "auto minmax(0,1fr) minmax(0,38%) auto", [media.phone]: "auto minmax(0,1fr) auto" },
+    columnGap: "10px",
   },
   // The name is what the reader is looking for: it wraps rather than being cut; the address gives way.
   name: { fontSize: t.md, color: color.fg, overflowWrap: "anywhere" },
-  where: { display: { default: "block", [media.phone]: "none" }, fontSize: t.sm, color: color.fg3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+  where: { display: { default: "block", [media.phone]: "none" }, marginInlineStart: "6px", fontSize: t.sm, color: color.fg3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
   tag: { fontSize: t.xs, color: color.fg2, whiteSpace: "nowrap" },
   bad: { color: color.danger },
   // Hidden on touch screens with its only line (key hints), so it leaves no empty strip.

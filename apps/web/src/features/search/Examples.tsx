@@ -16,6 +16,7 @@ import { EXAMPLES_ID, type ExampleRow } from "../../lib/examples";
 import { localHref } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
 import { drop, dropAt } from "./drop";
+import { KindIcon as Icon } from "./KindIcon";
 
 export function Examples({
   rows,
@@ -170,39 +171,6 @@ export function Examples({
   );
 }
 
-/** One small line drawing per kind, so the rows can be told apart without reading them. */
-function Icon({ kind }: { kind: ExampleRow["kind"] }) {
-  return (
-    <svg viewBox="0 0 16 16" aria-hidden="true" {...stylex.props(s.icon, s.kind)}>
-      {kind === "recent" ? (
-        <>
-          <circle cx="8" cy="8" r="6" />
-          <path d="M8 4.75V8l2.25 1.5" />
-        </>
-      ) : kind === "address" ? (
-        <path d="M3.5 13.5v-9l5-2v11M8.5 6.5l4 1.5v5.5M2 13.5h12M5.5 6.5v.01M5.5 9v.01M5.5 11.5v.01" />
-      ) : kind === "sun" ? (
-        <>
-          <circle cx="8" cy="8" r="2.75" />
-          <path d="M8 1.75v1.5M8 12.75v1.5M1.75 8h1.5M12.75 8h1.5" />
-          <path d="M3.6 3.6l1 1M11.4 11.4l1 1M3.6 12.4l1-1M11.4 4.6l1-1" />
-        </>
-      ) : kind === "place" ? (
-        <>
-          <path d="M8 14s-4.5-4.1-4.5-7.5a4.5 4.5 0 0 1 9 0C12.5 9.9 8 14 8 14z" />
-          <circle cx="8" cy="6.5" r="1.5" />
-        </>
-      ) : kind === "map" ? (
-        <path d="M2 4l4-1.5 4 1.5 4-1.5v9.5l-4 1.5-4-1.5-4 1.5zM6 2.5v9.5M10 4v9.5" />
-      ) : kind === "help" ? (
-        <path d="M8 13.5S2 10 2 6a3 3 0 0 1 6-1 3 3 0 0 1 6 1c0 4-6 7.5-6 7.5z" />
-      ) : (
-        <path d="M2.5 13.5v-6h4v6M9.5 13.5v-11h4v11M1.5 13.5h13" />
-      )}
-    </svg>
-  );
-}
-
 const s = stylex.create({
   list: { position: "relative", isolation: "isolate", display: "grid" },
   mark: {
@@ -240,7 +208,6 @@ const s = stylex.create({
     strokeLinecap: "round",
     strokeLinejoin: "round",
   },
-  kind: { color: color.fg3 },
   // The words and what they open: on one line when both fit, what it opens under the words when
   // not, and always under them on a phone.
   text: {

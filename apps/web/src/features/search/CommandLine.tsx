@@ -61,6 +61,7 @@ import { m } from "../../paraglide/messages.js";
 import { FILL_EVENT, NOTE_EVENT, NOTE_INLINE } from "../../lib/searchNote";
 import { NoteText } from "./NoteText";
 import { drop, dropAt } from "./drop";
+import { KindIcon } from "./KindIcon";
 import { getLocale, localHref } from "../../lib/i18n";
 
 
@@ -110,7 +111,10 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   // The last searches on this device first, then one example of each kind.
   const recent = useRecent();
   const askFlags = useAskFlags();
-  const rows = useMemo(() => exampleRows(recent, boot.root.datasets), [recent, boot.root.datasets]);
+  // The page's place (a building or neighborhood page, or the place in focus on the map) leads the examples.
+  const focusNta = search.focus?.startsWith("nta:") ? places?.nta[search.focus.slice(4)]?.[0] : undefined;
+  const at = here ? { name: here.label, building: here.ref.startsWith("bbl:") } : focusNta ? { name: focusNta, building: false } : undefined;
+  const rows = useMemo(() => exampleRows(recent, boot.root.datasets, at), [recent, boot.root.datasets, at?.name, at?.building]);
   const [q, setQ] = useState(search.q ?? "");
   // One box: a question goes to Ask, anything else to the search (ADR 0040). ⌘↵ sends any text to Ask.
   const setText = setQ;
@@ -486,6 +490,9 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
               {simple ? null : <button type="button" onClick={() => onAsk(q.trim(), true)} disabled={asking} {...stylex.props(s.askBtn)} title={m.search_deep_title()}>{m.search_deep()}</button>}
             </>
           ) : null}
+          {/* On a touch screen, once an example or a typed search is in the box: the one way to send it
+              that a phone shows (the Return key's label varies by keyboard). */}
+          {q.trim() && !hits.length && !pending?.busy ? <button type="submit" {...stylex.props(part.btn, part.solid, s.go)}>{m.search_go()}</button> : null}
           {pending?.busy ? <Working /> : null}
         </form>
         {hits.length && input.current ? createPortal(
@@ -496,6 +503,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
             {hits.map((h, i) => (
               <li key={h.id} id={`bh-addr-${i}`} role="option" aria-selected={i === active} {...stylex.props(drop.row, s.opt, i === active && drop.on)}
                 onMouseDown={(e) => { e.preventDefault(); pick(h); }} onMouseEnter={() => setActive(i)}>
+                <KindIcon kind="address" />
                 <span {...stylex.props(s.optMain)}>{h.label}</span>
                 <span {...stylex.props(s.optSub, !!h.bin && s.optSubCmp)}>{h.nta && places?.nta[h.nta] ? places.nta[h.nta]![0] : ""}</span>
                 {/* A pointer's shortcut, not a control inside the option (the comparison page is one Enter away there). */}
@@ -620,9 +628,10 @@ const s = stylex.create({
   lensWait: { visibility: "hidden" },
   stack: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", marginTop: "4px", fontSize: t.sm },
   listNote: { paddingInline: "12px", paddingBlock: "6px", fontSize: t.sm, color: color.fg2 },
-  opt: { justifyContent: "space-between", gap: "16px" },
+  opt: { justifyContent: "space-between", gap: "10px" },
+  go: { display: { default: "none", [media.noHover]: "inline-flex" }, flexShrink: 0, alignSelf: "center" },
   // One line each: a long address shortens instead of wrapping its ZIP onto a line of its own (QA-165a).
-  optMain: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+  optMain: { flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
   optCmp: { appearance: "none", display: "inline-flex", alignItems: "center", position: "relative", zIndex: 1, flexShrink: 0, font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, cursor: "pointer", minHeight: { default: "28px", [media.noHover]: layout.touch }, paddingInline: "12px", marginInlineEnd: "-6px",
     borderRadius: shape.round, cornerShape: "round", borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2, backgroundColor: { default: color.raise, ":hover": color.select }, boxShadow: depth.lift },
   // On a phone the address needs the room more than its neighborhood does, next to Compare.

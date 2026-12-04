@@ -14,7 +14,7 @@ test("the empty command line shows working examples, each saying what it opens",
   const n = await list.getByRole("group", { name: "Try" }).getByRole("option").count();
   expect(n).toBeGreaterThanOrEqual(4);
   expect(n).toBeLessThanOrEqual(6);
-  await expect(list.getByRole("group", { name: "Pages" }).getByRole("option", { name: "Compare two homes" })).toBeVisible();
+  await expect(list.getByRole("group", { name: "Pages" }).getByRole("option", { name: "Compare homes" })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("examples.png") });
   await page.keyboard.press("Escape");
   await expect(list).toBeHidden();
