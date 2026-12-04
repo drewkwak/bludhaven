@@ -60,4 +60,8 @@ export function applySecurityHeaders(h: Headers, { https, nonce }: { https: bool
   // A page names this build's hashed files, which a deploy replaces: the browser must recheck a page
   // before reusing it, or a reload after a deploy can land on a copy that points at files now gone.
   if (nonce && !h.has("cache-control")) h.set("cache-control", "no-cache");
+  // no-transform keeps the CDN from adding its own analytics script to pages: it was the only
+  // third-party script on the first view, and the app reports its own vitals (features/perf).
+  const cc = h.get("cache-control");
+  if (nonce && cc && !/\bno-transform\b/.test(cc)) h.set("cache-control", `${cc}, no-transform`);
 }

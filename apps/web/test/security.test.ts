@@ -20,13 +20,13 @@ describe("security headers", () => {
     expect(h.get("cross-origin-opener-policy")).toBe("same-origin");
     expect(h.get("permissions-policy")).toContain("geolocation=(self)");
     // Rechecked on every load, so a reload after a deploy never reuses a page naming old files.
-    expect(h.get("cache-control")).toBe("no-cache");
+    expect(h.get("cache-control")).toBe("no-cache, no-transform");
   });
 
-  test("a page that sets its own caching keeps it; files are left alone", () => {
+  test("a page that sets its own caching keeps it, with no-transform; files are left alone", () => {
     const h = new Headers({ "cache-control": "public, max-age=60" });
     applySecurityHeaders(h, { https: true, nonce: "abc" });
-    expect(h.get("cache-control")).toBe("public, max-age=60");
+    expect(h.get("cache-control")).toBe("public, max-age=60, no-transform");
     const f = new Headers();
     applySecurityHeaders(f, { https: true });
     expect(f.get("cache-control")).toBeNull();
