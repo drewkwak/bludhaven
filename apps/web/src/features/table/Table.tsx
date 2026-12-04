@@ -154,7 +154,7 @@ const s = stylex.create({
   ivZero: { position: "absolute", top: "-6px", bottom: "-6px", width: "1px", backgroundColor: color.rule2 },
   ivWhisk: { position: "absolute", top: "4px", height: "2px", backgroundColor: color.fg3 },
   ivDashed: { backgroundColor: "transparent", backgroundImage: `repeating-linear-gradient(90deg, ${color.fg3} 0 3px, transparent 3px 5px)` },
-  ivDot: { position: "absolute", top: "1px", width: "8px", height: "8px", marginLeft: "-4px", borderRadius: "50%", backgroundColor: color.fg2 },
+  ivDot: { position: "absolute", top: "1px", width: "8px", height: "8px", marginLeft: "-4px", borderRadius: "50%", cornerShape: "round", backgroundColor: color.fg2 },
   ivDotOpen: { backgroundColor: color.panel, boxShadow: `inset 0 0 0 1.5px ${color.fg2}` },
   ivArrow: { position: "absolute", top: 0, display: "block" },
   ivArrowL: { left: 0 },

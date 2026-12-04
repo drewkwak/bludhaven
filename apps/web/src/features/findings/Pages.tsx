@@ -198,7 +198,7 @@ const s = stylex.create({
     animationName: enter, animationDuration: motion.sheet, animationTimingFunction: motion.easeOut, animationFillMode: "both" },
   heroL: { gridColumn: { default: "span 4", [media.phone]: "auto" }, display: "flex", flexDirection: "column", gap: "8px" },
   heroR: { gridColumn: { default: "span 8", [media.phone]: "auto" }, display: "flex", flexDirection: "column", gap: "16px", paddingBottom: "8px" },
-  label: { margin: 0, fontSize: t.xs, fontWeight: t.w500, color: color.fg3 },
+  label: { margin: 0, fontSize: t.xs, fontWeight: t.w500, color: color.fg3, "::first-letter": { textTransform: "uppercase" } },
   display: { margin: 0, fontSize: "clamp(4.5rem, 10vw, 7.5rem)", lineHeight: 0.9, fontWeight: 300, letterSpacing: "-0.05em", fontVariantNumeric: "tabular-nums", color: color.fg },
   x: { color: color.fg3 },
   claim: { margin: 0, fontSize: { default: "1.75rem", [media.phone]: "1.375rem" }, lineHeight: 1.25, fontWeight: t.w500, letterSpacing: "-0.02em", textWrap: "balance" },

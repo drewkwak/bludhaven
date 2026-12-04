@@ -506,17 +506,17 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
         <TextButton sx={s.loc} aria-label={m.search_my_area_label()} onClick={() => locate(places, onPlace, setNote, input)}>{m.search_my_area()}</TextButton>
         {chip}
         <LanguageLink sx={s.chip} />
-        <ThemeSwitch sx={s.chip} compact />
+        <ThemeSwitch />
       </div>
       <div {...stylex.props(s.meta)}>
         <span {...stylex.props(s.fresh)}>
-          {refreshed ? <>{m.search_updated({ date: refreshDay(refreshed) })}<br /><a href={localHref("/privacy")} {...stylex.props(s.chg)}>{m.search_privacy()}</a></> : null}
+          {refreshed ? <>{m.search_updated({ date: refreshDay(refreshed) })} · <a href={localHref("/privacy")} {...stylex.props(s.chg)}>{m.search_privacy()}</a></> : null}
         </span>
         <span {...stylex.props(s.acts)}>
           {chip}
-          <LanguageLink sx={s.chip} />
-          <ThemeSwitch sx={s.chip} />
-          <Link onClick={(e) => void share.go(e)}><span aria-live="polite">{share.said || m.search_share()}</span></Link>
+          <LanguageLink sx={s.pill} />
+          <ThemeSwitch />
+          <Link sx={s.pill} onClick={(e) => void share.go(e)}><span aria-live="polite">{share.said || m.search_share()}</span></Link>
         </span>
       </div>
     </header>
@@ -595,15 +595,15 @@ const s = stylex.create({
   lensWait: { visibility: "hidden" },
   stack: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", marginTop: "4px", fontSize: t.sm },
   listNote: { paddingInline: "12px", paddingBlock: "6px", fontSize: t.sm, color: color.fg2 },
-  list: { position: "fixed", zIndex: 50, margin: 0, padding: "4px", listStyle: "none", backgroundColor: color.glass, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur,
+  list: { position: "fixed", zIndex: 50, margin: 0, padding: "6px", listStyle: "none", backgroundColor: color.glass, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur,
     borderRadius: shape.radiusMd, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float,
     transformOrigin: "top left", animationName: pop, animationDuration: motion.tooltip, animationTimingFunction: motion.easeOut },
-  opt: { display: "flex", justifyContent: "space-between", gap: "16px", paddingInline: "10px", minHeight: "32px", alignItems: "center", fontSize: t.md, color: color.fg2, cursor: "pointer", borderRadius: shape.radius },
+  opt: { display: "flex", justifyContent: "space-between", gap: "16px", paddingInline: "14px", paddingBlock: "6px", minHeight: "40px", alignItems: "center", fontSize: t.md, color: color.fg2, cursor: "pointer", borderRadius: shape.radius },
   optOn: { backgroundColor: color.select, color: color.fg },
   // One line each: a long address shortens instead of wrapping its ZIP onto a line of its own (QA-165a).
   optMain: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-  optCmp: { appearance: "none", flexShrink: 0, font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, cursor: "pointer", minHeight: "28px", paddingInline: "10px",
-    borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: { default: color.raise, ":hover": color.instrument } },
+  optCmp: { appearance: "none", flexShrink: 0, font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, cursor: "pointer", minHeight: "28px", paddingInline: "12px", marginInlineEnd: "-6px",
+    borderRadius: shape.round, cornerShape: "round", borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2, backgroundColor: { default: color.raise, ":hover": color.select }, boxShadow: depth.lift },
   // On a phone the address needs the room more than its neighborhood does, next to Compare.
   optSubCmp: { display: { default: null, [media.phone]: "none" } },
   optSub: { fontSize: t.sm, color: color.fg3, whiteSpace: "nowrap", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", flexShrink: 3 },
@@ -625,8 +625,12 @@ const s = stylex.create({
     paddingInline: 0, minHeight: layout.touch, fontSize: t.md, color: color.fg },
   meta: { whiteSpace: "nowrap", display: { default: "flex", [media.phone]: "none" }, alignItems: "center", justifyContent: "space-between", gap: "12px", paddingInline: "16px",
     fontSize: t.sm, color: color.fg3 },
-  fresh: { lineHeight: 1.35, whiteSpace: "normal" },
-  acts: { display: "flex", alignItems: "center", gap: "16px" },
+  fresh: { lineHeight: 1.35, overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 },
+  acts: { display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 },
+  // Header actions on wide screens: small capsules, like the map's chips.
+  pill: { display: "inline-flex", alignItems: "center", minHeight: "28px", paddingBlock: 0, paddingInline: "11px", borderRadius: shape.round, cornerShape: "round", fontSize: t.sm, textDecoration: "none",
+    borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.edge2,
+    backgroundColor: { default: color.raise, ":hover": color.select }, color: { default: color.fg, ":hover": color.fg }, boxShadow: depth.lift },
   chip: { display: "inline-flex", alignItems: "center", minHeight: layout.touch, fontSize: { default: t.sm, [media.phone]: t.md }, color: { default: color.fg2, ":hover": color.fg },
     textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
   chg: { color: color.fg3, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", ":hover": { color: color.fg2 } },
@@ -635,7 +639,7 @@ const s = stylex.create({
 /** Where the address list goes: under the box that asked, as wide as it on a phone. */
 function listAt(el: HTMLElement, own: boolean): { left: number; top: number; width: number } {
   const r = el.getBoundingClientRect();
-  const width = Math.min(innerWidth - 16, own ? Math.max(r.width, 280) : Math.max(360, r.width * 0.7));
+  const width = Math.min(innerWidth - 16, own ? Math.max(r.width, 280) : Math.min(640, Math.max(360, r.width * 0.7)));
   return { left: Math.max(8, Math.min(r.left - (own ? 0 : 8), innerWidth - width - 8)), top: r.bottom + 6, width };
 }
 

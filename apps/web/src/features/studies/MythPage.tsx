@@ -220,6 +220,7 @@ const x = stylex.create({
   verdict: {
     fontSize: t.xs,
     fontWeight: t.w600,
+    "::first-letter": { textTransform: "uppercase" },
     paddingBlock: "4px",
     paddingInline: "8px",
     whiteSpace: "nowrap",

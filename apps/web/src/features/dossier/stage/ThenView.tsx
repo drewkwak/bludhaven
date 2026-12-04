@@ -166,7 +166,7 @@ const s = stylex.create({
     borderWidth: "2px",
     borderStyle: "solid",
     borderColor: color.sun,
-    borderRadius: "50%",
+    borderRadius: "50%", cornerShape: "round",
     boxShadow: `0 0 0 1px ${color.void}`,
   },
   range: {

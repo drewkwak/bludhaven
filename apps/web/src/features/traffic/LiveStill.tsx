@@ -214,7 +214,7 @@ const s = stylex.create({
   grow: { position: "absolute", right: "6px", bottom: "6px", paddingInline: "6px", paddingBlock: "2px", fontSize: t.xs, color: color.fg, backgroundColor: color.panel },
   empty: { display: "grid", placeItems: "center", width: "100%", aspectRatio: "352 / 240", backgroundColor: color.void, color: color.fg3, fontSize: t.xs },
   cap: { display: "flex", alignItems: "center", gap: "6px", marginTop: "4px", fontSize: t.xs, color: color.fg3, fontVariantNumeric: "tabular-nums" },
-  dot: { display: "inline-block", width: "6px", height: "6px", borderRadius: "50%", backgroundColor: color.fg },
+  dot: { display: "inline-block", width: "6px", height: "6px", borderRadius: "50%", cornerShape: "round", backgroundColor: color.fg },
   dotOff: { backgroundColor: color.fg3 },
   btn: { marginInlineStart: "auto", padding: 0, borderWidth: 0, borderStyle: "none", backgroundColor: "transparent", color: color.ice, fontSize: t.xs, cursor: "pointer",
     textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },

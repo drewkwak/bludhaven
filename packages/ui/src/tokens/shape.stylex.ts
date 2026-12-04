@@ -4,17 +4,21 @@ import * as stylex from "@stylexjs/stylex";
  * Soft corners (Dec 2026): panes float on the window with rounded corners, controls are rounded
  * boxes or pills, and anything nested sits one step tighter than what holds it.
  */
+// Continuous corners where the browser can draw them (corner-shape, app.css): a squircle reads
+// tighter than a circular arc of the same radius, so those browsers get radii about 1.5x larger.
+const SQ = "@supports (corner-shape: squircle)";
+
 export const shape = stylex.defineVars({
   /** Controls: buttons, inputs, menus, rows that highlight. */
-  radius: "8px",
+  radius: { default: "8px", [SQ]: "12px" },
   /** Small marks inside a control: swatches, key caps, icon tiles. */
-  radiusSm: "6px",
+  radiusSm: { default: "6px", [SQ]: "9px" },
   /** Cards inside a pane: glance tiles, comparison boxes, floating map panels. */
-  radiusMd: "12px",
+  radiusMd: { default: "12px", [SQ]: "18px" },
   /** Panes: the map, the side panels, the sheet. */
-  radiusLg: "14px",
+  radiusLg: { default: "14px", [SQ]: "22px" },
   /** The phone sheet's top corners. */
-  radiusSheet: "20px",
+  radiusSheet: { default: "20px", [SQ]: "30px" },
   round: "999px",
   border: "1px",
   focus: "1px",

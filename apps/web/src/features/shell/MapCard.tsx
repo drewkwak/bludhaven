@@ -152,7 +152,7 @@ const s = stylex.create({
       backgroundColor: color.fg3,
       marginInline: "auto",
       marginTop: space.s2,
-      borderRadius: "999px",
+      borderRadius: "999px", cornerShape: "round",
     },
   },
   head: { display: "flex", alignItems: "center", gap: space.s2, justifyContent: "space-between", minWidth: 0 },

@@ -7,6 +7,7 @@
 // and each one asks its question. The city can be turned and tilted (drag), zoomed (wheel or
 // pinch-free +/- keys) and reset (double-click); a column names its ZIP on hover and asks on click.
 import * as stylex from "@stylexjs/stylex";
+import { useGlide } from "@bludhaven/ui";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
@@ -80,6 +81,7 @@ export function Skyline({
   children: ReactNode;
 }) {
   const lenses = LENSES.filter((l) => boot.root.datasets[l.dataset]);
+  const lensGlide = useGlide("div", true);
   const [lensId, setLens] = useState(lenses[0]?.id ?? "311");
   const lens: Lens = lenses.find((l) => l.id === lensId) ?? LENSES[0]!;
   const block = isBlockForm(lens.form) ? lens.form : null;
@@ -443,7 +445,8 @@ export function Skyline({
 
       <div data-ui="" {...stylex.props(s.top)}>
         {lenses.length > 1 ? (
-          <div role="radiogroup" aria-label={msg.side_city_lenses()} {...stylex.props(s.lenses)}>
+          <div role="radiogroup" aria-label={msg.side_city_lenses()} {...lensGlide.on} {...stylex.props(s.lenses, lensGlide.box)}>
+            {lensGlide.layer}
             {lenses.map((l) => (
               <button
                 key={l.id}
@@ -457,6 +460,7 @@ export function Skyline({
                   setTopOpen(false);
                   setLens(l.id);
                 }}
+                data-glide=""
                 {...stylex.props(s.lens, l.id === lens.id && s.lensOn)}
               >
                 {l.label}
@@ -635,12 +639,12 @@ const s = stylex.create({
     top: "-9px",
     width: "18px",
     height: "18px",
-    borderRadius: "50%",
+    borderRadius: "50%", cornerShape: "round",
     cursor: "pointer",
     pointerEvents: "auto",
   },
   dots: { position: "absolute", left: 0, top: 0, pointerEvents: "none" },
-  dot: { position: "absolute", width: "2px", height: "2px", marginLeft: "-1px", marginTop: "-1px", borderRadius: "50%" },
+  dot: { position: "absolute", width: "2px", height: "2px", marginLeft: "-1px", marginTop: "-1px", borderRadius: "50%", cornerShape: "round" },
   dotShot: { width: "4px", height: "4px", marginLeft: "-2px", marginTop: "-2px", backgroundColor: color.worse, boxShadow: `0 0 6px ${color.worse}` },
   dotCrime: { width: "3px", height: "3px", marginLeft: "-1.5px", marginTop: "-1.5px", backgroundColor: color.worse },
   dotRat: { width: "3px", height: "3px", marginLeft: "-1.5px", marginTop: "-1.5px", backgroundColor: color.typical },
@@ -667,7 +671,7 @@ const s = stylex.create({
     top: "-3px",
     width: "6px",
     height: "6px",
-    borderRadius: "50%",
+    borderRadius: "50%", cornerShape: "round",
     backgroundColor: color.ice,
     boxShadow: `0 0 8px ${color.ice}`,
   },
@@ -774,30 +778,34 @@ const s = stylex.create({
     justifySelf: "start",
     columnGap: "2px",
     rowGap: "2px",
-    padding: "2px",
-    borderRadius: shape.round,
+    padding: "4px",
+    borderRadius: shape.round, cornerShape: "round",
     backgroundColor: color.window,
     boxShadow: `inset 0 0 0 1px ${color.edge}`,
   },
   lens: {
-    paddingBlock: space.s1,
+    position: "relative",
+    paddingBlock: "5px",
     // Tighter on a small laptop, so all seven stay on one row (at 1024 wide "Rent" wrapped alone).
-    paddingInline: { default: "10px", [media.narrow]: space.s2 },
+    paddingInline: { default: "12px", [media.narrow]: space.s2 },
     font: "inherit",
     fontSize: t.sm,
     fontWeight: t.w500,
-    color: { default: color.fg3, ":hover": color.fg },
+    color: { default: color.fg2, ":hover": color.fg },
     backgroundColor: "transparent",
-    borderRadius: shape.round, borderWidth: 0,
+    borderRadius: shape.round, cornerShape: "round", borderWidth: 0,
     cursor: "pointer",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
   lensOn: { color: color.fg, backgroundColor: color.select, boxShadow: depth.lift },
+  // Starts where the first tab's word starts (the track's 4px plus the tab's 12px), in sentence case.
   cap: {
     margin: 0,
-    fontSize: t.xs,
+    paddingInline: { default: "16px", [media.narrow]: "12px" },
+    fontSize: t.sm,
     fontWeight: t.w500,
-    color: color.fg3,
+    color: color.fg2,
+    "::first-letter": { textTransform: "uppercase" },
   },
   read: { display: "grid", justifyItems: "start", rowGap: space.s1 },
   // Bottom right, inside the corner marks, where the ocean is: the columns rise up and to the left of it.
@@ -825,6 +833,7 @@ const s = stylex.create({
     margin: 0,
     fontSize: t.xs,
     fontWeight: t.w500,
+    "::first-letter": { textTransform: "uppercase" },
     color: color.fg3,
   },
   cardV: { margin: 0, fontSize: t.xl, fontWeight: t.w500, color: color.fg, fontVariantNumeric: "tabular-nums" },

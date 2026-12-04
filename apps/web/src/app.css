@@ -31,6 +31,8 @@
    overrode every component's own button colors and sizes. */
 @layer reset {
   *, *::before, *::after { box-sizing: border-box; }
+  /* Continuous (squircle) corners where supported; circles and pills opt back into round arcs. */
+  @supports (corner-shape: squircle) { *, *::before, *::after { corner-shape: squircle; } }
   html, body { height: 100%; margin: 0; }
   body { overflow: hidden; font-feature-settings: "kern"; }
   button, input { font: inherit; color: inherit; }

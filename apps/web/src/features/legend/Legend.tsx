@@ -640,7 +640,7 @@ const s = stylex.create({
     height: "20px",
     borderWidth: "2px",
     borderStyle: "solid",
-    borderRadius: "50%",
+    borderRadius: "50%", cornerShape: "round",
     fontSize: t.xs,
     color: color.fg,
     lineHeight: 1,
@@ -726,7 +726,7 @@ const s = stylex.create({
   kSet: { backgroundColor: "light-dark(rgba(31,95,139,0.32), rgba(169,220,255,0.4))", borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.ice }, // tokens-allow: the map's set fill at its alpha
   kGray: { backgroundColor: color.rule2 },
   kRing: {
-    borderRadius: "999px",
+    borderRadius: "999px", cornerShape: "round",
     borderWidth: "1px",
     borderStyle: "solid",
     borderColor: color.ice,
@@ -753,7 +753,7 @@ const s = stylex.create({
   q: {
     width: "14px",
     height: "14px",
-    borderRadius: "999px",
+    borderRadius: "999px", cornerShape: "round",
     borderWidth: "1px",
     borderStyle: "solid",
     borderColor: color.fg3,

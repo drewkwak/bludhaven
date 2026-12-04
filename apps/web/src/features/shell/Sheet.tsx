@@ -141,7 +141,7 @@ const s = stylex.create({
     borderWidth: 0,
     padding: 0,
     touchAction: "none",
-    "::after": { content: '""', display: "block", width: layout.touch, height: "4px", backgroundColor: color.fg3, marginInline: "auto", borderRadius: "999px" },
+    "::after": { content: '""', display: "block", width: layout.touch, height: "4px", backgroundColor: color.fg3, marginInline: "auto", borderRadius: "999px", cornerShape: "round" },
   },
   scrim: {
     display: { default: "none", [media.phone]: "block" },

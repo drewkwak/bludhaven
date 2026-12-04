@@ -1,4 +1,4 @@
-// The theme switch, beside the language link: "Light" on a dark page, "Dark" on a light one. It
+// The theme switch, beside the language link: a sun on a dark page, a moon on a light one. It
 // follows the device until pressed; the pick is kept for the next visit (lib/theme).
 //
 // Both faces are drawn, one over the other, and CSS shows the one for the theme on screen
@@ -8,7 +8,9 @@ import * as stylex from "@stylexjs/stylex";
 import type { StyleXStyles } from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
-import { shape } from "@bludhaven/ui/tokens/shape.stylex";
+import { layout } from "@bludhaven/ui/tokens/space.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
+import { part } from "@bludhaven/ui";
 import { useThemeSwitch } from "../../lib/theme";
 import { m } from "../../paraglide/messages.js";
 
@@ -22,75 +24,50 @@ const SUN = (
 const MOON = <path d="M13.2 9.6A5.5 5.5 0 0 1 6.4 2.8a5.5 5.5 0 1 0 6.8 6.8Z" />;
 
 /**
- * `compact`: the sun or moon alone, for a crowded top row. `corner`: a round button of its own at the
- * end of a page's top bar (the bar is a flex row; it takes the space left).
+ * A round icon button in the shared button look (parts.ts: btn + raised), square at the button's
+ * height. `corner`: placed at the end of a page's top bar (the bar is a flex row; it takes the
+ * space left). `sx` adds placement only.
  */
-export function ThemeSwitch({
-  sx,
-  compact = false,
-  corner = false,
-}: {
-  sx?: StyleXStyles;
-  compact?: boolean;
-  corner?: boolean;
-}) {
+export function ThemeSwitch({ sx, corner = false }: { sx?: StyleXStyles; corner?: boolean }) {
   const { scheme, flip } = useThemeSwitch();
-  const bare = compact || corner;
-  const face = (icon: ReactNode, word: string, on: StyleXStyles) => (
-    <span aria-hidden="true" {...stylex.props(s.face, on)}>
-      <svg viewBox="0 0 16 16" {...stylex.props(s.icon, bare && s.iconBig)}>
-        {icon}
-      </svg>
-      {bare ? null : word}
-    </span>
+  const face = (icon: ReactNode, on: StyleXStyles) => (
+    <svg aria-hidden="true" viewBox="0 0 16 16" {...stylex.props(s.icon, on)}>
+      {icon}
+    </svg>
   );
   return (
     <button
       type="button"
       onClick={flip}
       aria-label={scheme === "dark" ? m.theme_to_light_label() : m.theme_to_dark_label()}
-      {...stylex.props(s.btn, corner && s.corner, sx)}
+      title={scheme === "dark" ? m.theme_light() : m.theme_dark()}
+      {...stylex.props(part.btn, part.raised, s.square, corner && s.corner, sx)}
     >
-      <span {...stylex.props(s.stack)}>
-        {face(SUN, m.theme_light(), s.onDark)}
-        {face(MOON, m.theme_dark(), s.onLight)}
-      </span>
+      {face(SUN, s.onDark)}
+      {face(MOON, s.onLight)}
     </button>
   );
 }
 
 const s = stylex.create({
-  // Inherits the chip's look from the caller; a button needs its frame and fill taken off.
-  btn: {
-    appearance: "none",
-    borderWidth: 0,
-    backgroundColor: "transparent",
-    padding: 0,
-    font: "inherit",
-    cursor: "pointer",
-  },
-  corner: {
-    marginInlineStart: "auto",
-    flexShrink: 0,
+  // Icon only: as wide as it is tall, the two faces stacked in one cell.
+  square: {
     display: "inline-grid",
     placeItems: "center",
-    width: "30px",
-    height: "30px",
-    borderRadius: shape.round,
+    flexShrink: 0,
+    paddingInline: 0,
+    width: { default: "32px", [media.noHover]: layout.touch },
+    height: { default: "32px", [media.noHover]: layout.touch },
     color: { default: color.fg2, ":hover": color.fg },
-    backgroundColor: { default: color.raise, ":hover": color.select },
-    boxShadow: `inset 0 0 0 1px ${color.edge}`,
   },
-  stack: { display: "inline-grid", alignItems: "center", justifyItems: "start" },
-  face: { gridArea: "1 / 1", display: "inline-flex", alignItems: "center", gap: "5px" },
-  // The sun ("Light") on a dark page, the moon ("Dark") on a light one.
+  corner: { marginInlineStart: "auto" },
+  // The sun on a dark page, the moon on a light one.
   onDark: { opacity: "calc(1 - var(--bh-light))" },
   onLight: { opacity: "var(--bh-light)" },
-  iconBig: { width: "18px", height: "18px" },
   icon: {
-    width: "1em",
-    height: "1em",
-    flexShrink: 0,
+    gridArea: "1 / 1",
+    width: "17px",
+    height: "17px",
     fill: "none",
     stroke: "currentColor",
     strokeWidth: 1.5,

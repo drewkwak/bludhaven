@@ -8,6 +8,7 @@
 import { letSwipeBack } from "../../lib/swipe";
 import { afterPress } from "../../lib/afterPress";
 import * as stylex from "@stylexjs/stylex";
+import { GlideGroup } from "@bludhaven/ui";
 import { withinAt } from "../../lib/join";
 import { forwardRef, lazy, startTransition, Suspense, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -783,7 +784,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
         </div>
       )}
       <div {...stylex.props(s.strip, quiet && s.gone)}>
-        {simple ? null : <div {...stylex.props(s.mode)} role="group" aria-label={m.app_map_view_as()}>
+        {simple ? null : <GlideGroup pill sx={s.mode} role="group" aria-label={m.app_map_view_as()}>
           {(["map", "table"] as const).map((v) => (
             <button key={v} type="button" title={v === "map" ? m.app_map_show_map() : m.app_map_show_table()} aria-pressed={search.view === v || (v === "map" && search.view === "chart")}
               onPointerEnter={v === "table" ? () => void loadTable() : undefined} onFocus={v === "table" ? () => void loadTable() : undefined}
@@ -791,7 +792,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
               {v === "map" ? m.app_map_map() : m.app_map_table()}
             </button>
           ))}
-        </div>}
+        </GlideGroup>}
         <div {...stylex.props(s.scale)}>
           <div {...stylex.props(s.bar)} style={{ width: Math.round(sc / mpp) }} />
           {sc >= 1000 ? `${sc / 1000} km` : `${sc} m`}
@@ -816,7 +817,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
         {markBest ? (
           <>
           <span {...stylex.props(s.modeLab)} aria-hidden="true">{m.app_map_draw_as()}</span>
-          <div {...stylex.props(s.mode)} role="group" aria-label={m.app_map_draw_as()}>
+          <GlideGroup pill sx={s.mode} role="group" aria-label={m.app_map_draw_as()}>
             {([markBest, "areas"] as const).map((e) => {
               const on = (e === "areas") === (search.enc === "areas");
               return (
@@ -826,17 +827,17 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
                 </button>
               );
             })}
-          </div>
+          </GlideGroup>
           </>
         ) : null}
-        <div {...stylex.props(s.mode)} role="group" aria-label={m.app_map_view()}>
+        <GlideGroup pill sx={s.mode} role="group" aria-label={m.app_map_view()}>
           {[false, true].map((rel) => (
             <button key={String(rel)} type="button" aria-pressed={search.relief === rel} title={rel ? m.app_map_3d_title() : m.app_map_flat_title()} onClick={() => nav({ relief: rel }, { push: true })}
               {...stylex.props(s.modeBtn, search.relief === rel && s.modeOn)}>
               {rel ? "3D" : m.app_map_flat()}
             </button>
           ))}
-        </div>
+        </GlideGroup>
         </>}
       </div>
     </main>
@@ -945,15 +946,15 @@ const s = stylex.create({
   attrLong: { display: { default: "inline", [STRIP_SHORT_CREDIT]: "none" } },
   compass: { display: { default: "flex", [media.phone]: "none" }, alignItems: "center", gap: "8px", flexShrink: 0 },
   // Instruments read as controls: a 1 px frame, the chosen side filled, labels at body contrast.
-  cmp: { flexShrink: 0, borderRadius: shape.round, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
+  cmp: { flexShrink: 0, borderRadius: shape.round, cornerShape: "round", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     padding: 0, width: layout.hit, height: layout.hit, display: "grid", placeItems: "center", color: color.fg,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   // A segmented pill: the chosen side a raised capsule inside a sunken track.
-  mode: { display: "flex", gap: "2px", padding: "2px", borderRadius: shape.round, backgroundColor: color.window, boxShadow: `inset 0 0 0 1px ${color.edge}`, flexShrink: 0 },
+  mode: { display: "flex", gap: "2px", padding: "3px", borderRadius: shape.round, cornerShape: "round", backgroundColor: color.window, boxShadow: `inset 0 0 0 1px ${color.edge}`, flexShrink: 0 },
   modeLab: { fontSize: t.sm, color: color.fg3, flexShrink: 0, display: { default: "inline", [media.phone]: "none" } },
   modeBtn: {
-    borderWidth: 0, borderRadius: shape.round, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
-    paddingInline: { default: "10px", [media.phone]: "9px", [STRIP_TIGHT]: "4px" }, paddingBlock: 0, minHeight: { default: "20px", [media.phone]: layout.touch },
+    position: "relative", borderWidth: 0, borderRadius: shape.round, cornerShape: "round", backgroundColor: "transparent",
+    paddingInline: { default: "11px", [media.phone]: "9px", [STRIP_TIGHT]: "4px" }, paddingBlock: 0, minHeight: { default: "24px", [media.phone]: layout.touch },
     fontSize: t.sm, color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
     transitionProperty: "transform", transitionDuration: motion.press, transitionTimingFunction: motion.easeOut,
     transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
@@ -977,7 +978,7 @@ const s = stylex.create({
   liveBtn: { minHeight: { default: "28px", [media.phone]: layout.touch }, whiteSpace: "nowrap", pointerEvents: "auto",
     // Frosted capsules over the map.
     backgroundColor: { default: color.glass, [media.hover]: { default: color.glass, ":hover": color.select } }, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur,
-    borderRadius: shape.round, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, cursor: "pointer", paddingInline: "12px" },
+    borderRadius: shape.round, cornerShape: "round", borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, cursor: "pointer", paddingInline: "12px" },
   // Below the caption bar (30px) when there is one.
   liveBtnUnder: { top: "42px" },
   // A map card (shell/MapCard) opens below the corner buttons, which move down under a caption.
