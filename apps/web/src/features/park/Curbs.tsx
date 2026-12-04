@@ -23,6 +23,7 @@ import {
   windowsOn,
   type AspVerdict,
   ASP_CALENDAR_END,
+  ASP_DOT_URL,
   ASP_HOLIDAYS,
   holidayName,
   type AspWindow,
@@ -66,7 +67,7 @@ export interface CurbMap {
 
 const EMPTY = { type: "FeatureCollection", features: [] };
 
-export const DOT_ASP = "https://www.nyc.gov/html/dot/html/motorist/alternate-side-parking.shtml";
+export const DOT_ASP = ASP_DOT_URL;
 const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1);
 
 export function Curbs({
@@ -148,7 +149,7 @@ export function Curbs({
   // On a laptop the key and a curb's answer sit in the map's key dock with the other overlays' keys.
   return (
     <>
-      {v.picked && !phone ? <CurbVerdict side={v.picked} now={now} hz={hz} onClose={() => pickCurb(null)} /> : null}
+      {v.picked && !phone && !v.panel ? <CurbVerdict side={v.picked} now={now} hz={hz} onClose={() => pickCurb(null)} /> : null}
       {v.picked && phone ? <PhoneSheet>{box}</PhoneSheet> : <Docked>{box}</Docked>}
     </>
   );
