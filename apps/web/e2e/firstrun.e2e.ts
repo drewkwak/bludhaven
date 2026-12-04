@@ -10,10 +10,10 @@ test("the empty command line shows working examples, each saying what it opens",
   await commandLine(page).focus();
   const list = page.getByRole("listbox", { name: "Examples" });
   await expect(list).toBeVisible();
-  // One example per kind, seven rows at most (fewer without the help dataset), then the pages.
+  // One example per kind, six rows at most (fewer without the help dataset), then the pages.
   const n = await list.getByRole("group", { name: "Try" }).getByRole("option").count();
   expect(n).toBeGreaterThanOrEqual(4);
-  expect(n).toBeLessThanOrEqual(7);
+  expect(n).toBeLessThanOrEqual(6);
   await expect(list.getByRole("group", { name: "Pages" }).getByRole("option", { name: "Compare two homes" })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("examples.png") });
   await page.keyboard.press("Escape");
@@ -55,6 +55,8 @@ test("every row of the examples fits inside the list and the screen, whole", asy
       if (pane.left < 0 || pane.right > innerWidth) out.push(`pane ${pane.left}-${pane.right} of ${innerWidth}`);
       for (const e of el.parentElement!.querySelectorAll<HTMLElement>("[role=option] span, a")) {
         const r = e.getBoundingClientRect();
+        // Not drawn at this width (the pages on a phone).
+        if (!r.width && !r.height) continue;
         if (r.right > pane.right + 1 || r.left < pane.left - 1) out.push(`${e.textContent} spills`);
         if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow === "hidden") out.push(`${e.textContent} cut`);
       }

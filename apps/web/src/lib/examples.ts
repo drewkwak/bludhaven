@@ -1,6 +1,6 @@
 // The examples under the command line (features/search/Examples): one working example per kind of
-// input, each saying in a few words what it opens. Every one is on a golden search list (evals/search),
-// in English and in Spanish, so none leads to a dead end.
+// input, each saying in a few words what it opens. Each lands on its answer (test/firstRun and the
+// e2e journeys check them); the Spanish wordings are the ones the Spanish golden list grades.
 import { m } from "../paraglide/messages.js";
 import { getLocale } from "./i18n";
 
@@ -35,14 +35,14 @@ export interface ExampleRow {
 }
 
 /**
- * The most rows of searches the box offers; the row of page capsules under them makes eight
- * (Baymard: 4 to 8 on a phone, no more than 10 on a desktop).
+ * The most rows of searches the box offers; with the page capsules under them (one or two lines on a
+ * desktop, none on a phone) it stays within eight (Baymard: 4 to 8 on a phone, at most 10 on a desktop).
  */
-export const MAX_ROWS = 7;
+export const MAX_ROWS = 6;
 /** The searches of this device shown, newest first. */
 export const MAX_RECENT = 3;
 /** Examples always shown, however many recent searches there are. */
-const MIN_EXAMPLES = 4;
+const MIN_EXAMPLES = 3;
 
 /**
  * The rows the box shows: up to three recent searches, then examples in the page's language, eight

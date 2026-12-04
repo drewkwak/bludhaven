@@ -281,7 +281,8 @@ const s = stylex.create({
     cursor: "pointer",
   },
   dropIdle: { opacity: { default: 0, [media.noHover]: 1 } },
-  pages: { display: "grid", gap: space.s1, marginTop: space.s1, paddingBottom: "4px" },
+  // Not on a phone, where the keyboard leaves room for the searches alone.
+  pages: { display: { default: "grid", [media.phone]: "none" }, gap: space.s1, marginTop: space.s1, paddingBottom: "4px" },
   links: { display: "flex", flexWrap: "wrap", gap: "6px", paddingInlineStart: "36px", paddingInlineEnd: "10px" },
   page: { minHeight: { default: "28px", [media.noHover]: layout.touch }, paddingInline: "12px" },
 });

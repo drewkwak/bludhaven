@@ -159,6 +159,8 @@ export function BusinessSuggest({
       input.removeEventListener("keydown", onKey);
       input.setAttribute("aria-expanded", "false");
       input.removeAttribute("aria-activedescendant");
+      // The list is gone: the box names no list until another opens.
+      if (input.getAttribute("aria-controls") === BUSINESS_LIST_ID) input.removeAttribute("aria-controls");
     };
   }, [open, hits, active, input, onPick, onPlace, places, nPlaces, rows]);
 
@@ -234,7 +236,8 @@ const s = stylex.create({
     gridTemplateColumns: { default: "minmax(0,1.1fr) minmax(0,1fr) auto", [media.phone]: "minmax(0,1fr) auto" },
     gap: "16px",
   },
-  name: { fontSize: t.md, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+  // The name is what the reader is looking for: it wraps rather than being cut; the address gives way.
+  name: { fontSize: t.md, color: color.fg, overflowWrap: "anywhere" },
   where: { display: { default: "block", [media.phone]: "none" }, fontSize: t.sm, color: color.fg3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
   tag: { fontSize: t.xs, color: color.fg2, whiteSpace: "nowrap" },
   bad: { color: color.danger },

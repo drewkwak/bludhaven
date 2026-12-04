@@ -216,6 +216,8 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   const [ex, setEx] = useState(-1);
   // The list's chunk loads on first focus: the box names a row only once the rows are on the page.
   const [exShown, setExShown] = useState(false);
+  // Whether the arrow keys (not the pointer) chose the row: Delete forgets only a row chosen that way.
+  const exByKey = useRef(false);
   const showEx = focused && !exClosed && !q.trim() && !hits.length && !!input.current && rows.length > 0;
   // The place the text names on its own ("Bushwick", "10001"): Enter opens it, never a business with it in its name (QA-131).
   // Read from the deferred text, and only while this box or the home guide's is typed in (they feed the
@@ -458,12 +460,13 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
             onKeyDown={(e) => {
               if (showEx && !e.metaKey && !e.ctrlKey) {
                 // The arrows wrap from the last row to the first and back.
-                if (e.key === "ArrowDown") { e.preventDefault(); return setEx((i) => (i + 1) % (rows.length + pages.length)); }
-                if (e.key === "ArrowUp") { e.preventDefault(); return setEx((i) => (i < 0 ? rows.length + pages.length - 1 : (i - 1 + rows.length + pages.length) % (rows.length + pages.length))); }
+                if (e.key === "ArrowDown") { e.preventDefault(); exByKey.current = true; return setEx((i) => (i + 1) % (rows.length + pages.length)); }
+                if (e.key === "ArrowUp") { e.preventDefault(); exByKey.current = true; return setEx((i) => (i < 0 ? rows.length + pages.length - 1 : (i - 1 + rows.length + pages.length) % (rows.length + pages.length))); }
                 if (e.key === "Enter" && rows[exAt]) { e.preventDefault(); return pickRow(rows[exAt]); }
                 if (e.key === "Enter" && pages[exAt - rows.length]) { e.preventDefault(); return go(localHref(pages[exAt - rows.length]!.href)); }
                 // The box is empty, so Delete has no text to remove: it forgets the chosen recent search.
-                if ((e.key === "Delete" || e.key === "Backspace") && rows[exAt]?.kind === "recent") { e.preventDefault(); return removeRecent(rows[exAt].q); }
+                // Only a row the arrows chose: a pointer resting on a row never loses it to a stray key.
+                if ((e.key === "Delete" || e.key === "Backspace") && exByKey.current && rows[exAt]?.kind === "recent") { e.preventDefault(); return removeRecent(rows[exAt].q); }
                 if (e.key === "Escape") { e.preventDefault(); return setExClosed(true); }
               }
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && e.shiftKey) { e.preventDefault(); if (q.trim()) onAsk(q.trim(), true); return; }
@@ -507,7 +510,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
             areas={places}
             named={(t) => (places && boot.root.datasets.placenames && !looksLikeAddress(t)
               ? import("../../lib/buildingByName").then((m) => m.namesBuilding(t, boot, places), () => false) : Promise.resolve(false))} /></Suspense> : null}
-        {showEx ? <Suspense fallback={null}><Examples rows={rows} anchor={input.current!} active={exAt} onPick={pickRow} onHover={setEx}
+        {showEx ? <Suspense fallback={null}><Examples rows={rows} anchor={input.current!} active={exAt} onPick={pickRow} onHover={(i) => { exByKey.current = false; setEx(i); }}
           onRemove={removeRecent} onClear={() => { clearRecent(); setEx(-1); }} pages={pages} onShown={setExShown} /></Suspense> : null}
         {note && !hits.length && away.current?.isConnected && !away.current.closest(`[${NOTE_INLINE}]`) ? createPortal(
           <p role="status" {...stylex.props(drop.box, s.listNote)} style={listAt(away.current, true)}><NoteText note={note} /></p>, document.body) : null}
@@ -620,7 +623,7 @@ const s = stylex.create({
   opt: { justifyContent: "space-between", gap: "16px" },
   // One line each: a long address shortens instead of wrapping its ZIP onto a line of its own (QA-165a).
   optMain: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-  optCmp: { appearance: "none", display: "inline-flex", alignItems: "center", position: "relative", zIndex: 1, flexShrink: 0, font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, cursor: "pointer", minHeight: "28px", paddingInline: "12px", marginInlineEnd: "-6px",
+  optCmp: { appearance: "none", display: "inline-flex", alignItems: "center", position: "relative", zIndex: 1, flexShrink: 0, font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, cursor: "pointer", minHeight: { default: "28px", [media.noHover]: layout.touch }, paddingInline: "12px", marginInlineEnd: "-6px",
     borderRadius: shape.round, cornerShape: "round", borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2, backgroundColor: { default: color.raise, ":hover": color.select }, boxShadow: depth.lift },
   // On a phone the address needs the room more than its neighborhood does, next to Compare.
   optSubCmp: { display: { default: null, [media.phone]: "none" } },
