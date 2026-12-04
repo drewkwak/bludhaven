@@ -5,10 +5,12 @@ import { FindingPage } from "../features/findings/Pages";
 import { headline } from "../features/findings/words";
 import { seoHead, siteOf } from "../features/seo/head";
 import { m } from "../paraglide/messages.js";
+import { notFoundHeaders } from "../features/seo/status";
 
 export const Route = createFileRoute("/f/$id")({
   loader: ({ params }) => getFinding({ data: { id: params.id } }),
   staleTime: 300_000,
+  headers: ({ loaderData }) => notFoundHeaders(loaderData, loaderData?.ok ? !loaderData.v?.f : undefined),
   head: ({ loaderData, matches, params }) => {
     const f = loaderData?.ok ? loaderData.v?.f ?? null : null;
     return seoHead(siteOf(matches), f
