@@ -11,6 +11,7 @@ import { buildingSeo } from "../features/seo/pages";
 import { currentSite } from "../features/seo/site.server";
 import { BuildingRoute } from "../features/dossier/buildingRoute";
 import { m } from "../paraglide/messages.js";
+import { notFoundHeaders } from "../features/seo/status";
 
 const getBuilding = createServerFn({ method: "GET" })
   .validator((d: { bbl: string; a?: string; preview?: string }) => d)
@@ -44,6 +45,7 @@ export const Route = createFileRoute("/b/$bbl")({
     return bbl ? getBuilding({ data: { bbl, a: deps.a, ...(deps.preview ? { preview: deps.preview } : {}) } }) : { ok: true, v: { missing: "bad" } };
   },
   staleTime: 300_000,
+  headers: ({ loaderData }) => notFoundHeaders(loaderData),
   head: ({ loaderData, matches, params }) => {
     const site = siteOf(matches);
     if (loaderData?.ok && loaderData.seo) {
