@@ -12,6 +12,10 @@ import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+
+// Sizes on the space scale: a row's text inset (part.row's), the small gap, and the icon column.
+const INSET = `calc(${space.s2} + ${space.s0})`;
+const NUDGE = `calc(${space.s1} + ${space.s0})`;
 import { EXAMPLES_ID, type ExampleRow } from "../../lib/examples";
 import { localHref } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
@@ -115,7 +119,7 @@ export function Examples({
   );
 
   return createPortal(
-    <div {...stylex.props(drop.box)} style={dropAt(anchor, 360)} onMouseDown={(e) => e.preventDefault()}>
+    <div role="region" aria-label={m.app_examples_region()} {...stylex.props(drop.box)} style={dropAt(anchor, 360)} onMouseDown={(e) => e.preventDefault()}>
       {/* Above the list, not in it: a list's rows hold no buttons of their own. */}
       {recent ? (
         <div {...stylex.props(drop.cap, drop.capIcon, s.capClear)}>
@@ -137,6 +141,9 @@ export function Examples({
             <span id={`${EXAMPLES_ID}-try`}>{m.app_examples_try()}</span>
             <span aria-hidden="true" {...stylex.props(drop.keys)}>
               {m.app_examples_fills()}
+            </span>
+            <span aria-hidden="true" {...stylex.props(s.touchOnly)}>
+              {m.app_examples_fills_touch()}
             </span>
           </div>
           {rows.slice(recent).map((x, i) => option(x, recent + i))}
@@ -192,16 +199,16 @@ const s = stylex.create({
   capClear: { marginBottom: `calc(-1 * ${space.s1})` },
   clear: {
     flexShrink: 0,
-    minHeight: { default: "24px", [media.noHover]: layout.touch },
+    minHeight: { default: layout.hit, [media.noHover]: layout.touch },
     minWidth: { default: null, [media.noHover]: layout.touch },
-    paddingInline: "10px",
-    marginInlineEnd: "-6px",
+    paddingInline: INSET,
+    marginInlineEnd: `calc(-1 * ${NUDGE})`,
     fontSize: t.xs,
   },
   icon: {
     flexShrink: 0,
-    width: "16px",
-    height: "16px",
+    width: space.s4,
+    height: space.s4,
     fill: "none",
     stroke: "currentColor",
     strokeWidth: 1.25,
@@ -231,10 +238,10 @@ const s = stylex.create({
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
-    width: { default: "28px", [media.noHover]: layout.touch },
-    height: { default: "28px", [media.noHover]: layout.touch },
-    marginBlock: "-6px",
-    marginInlineEnd: { default: "-4px", [media.noHover]: "-10px" },
+    width: { default: layout.rowCompact, [media.noHover]: layout.touch },
+    height: { default: layout.rowCompact, [media.noHover]: layout.touch },
+    marginBlock: `calc(-1 * ${NUDGE})`,
+    marginInlineEnd: { default: `calc(-1 * ${space.s1})`, [media.noHover]: `calc(-1 * ${INSET})` },
     padding: 0,
     borderWidth: 0,
     // Above the option's own touch area (app.css grows every option's hit box with a ::before),
@@ -249,7 +256,8 @@ const s = stylex.create({
   },
   dropIdle: { opacity: { default: 0, [media.noHover]: 1 } },
   // Not on a phone, where the keyboard leaves room for the searches alone.
-  pages: { display: { default: "grid", [media.phone]: "none" }, gap: space.s1, marginTop: space.s1, paddingBottom: "4px" },
-  links: { display: "flex", flexWrap: "wrap", gap: "6px", paddingInlineStart: "36px", paddingInlineEnd: "10px" },
-  page: { minHeight: { default: "28px", [media.noHover]: layout.touch }, paddingInline: "12px" },
+  pages: { display: { default: "grid", [media.phone]: "none" }, gap: space.s1, marginTop: space.s1, paddingBottom: space.s1 },
+  links: { display: "flex", flexWrap: "wrap", gap: NUDGE, paddingInlineStart: `calc(2 * ${INSET} + ${space.s4})`, paddingInlineEnd: INSET },
+  page: { minHeight: { default: layout.rowCompact, [media.noHover]: layout.touch }, paddingInline: space.s3 },
+  touchOnly: { display: { default: "none", [media.noHover]: "inline" }, fontWeight: t.w400 },
 });

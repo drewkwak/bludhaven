@@ -41,6 +41,16 @@ test("an example fills the box on Enter, and the next Enter sends it", async ({ 
   await expect(page).toHaveURL(/q=Williamsburg/);
 });
 
+test("the address example, filled and sent, opens its building", async ({ page }) => {
+  await open(page, "/?explore=1");
+  await commandLine(page).focus();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(commandLine(page)).toHaveValue("1 Stuyvesant Oval, Manhattan");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/b\/1009720001/, { timeout: 15_000 });
+});
+
 test("every row of the examples fits inside the list and the screen, whole", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("bh-recent", JSON.stringify(["is 1 Stuyvesant Oval a good building to rent in, and how much sun does it get in winter?"])));
   for (const [w, h] of [[390, 700], [1024, 700], [1440, 900]] as const) {

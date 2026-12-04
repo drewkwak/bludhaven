@@ -52,3 +52,20 @@ describe("the examples under the command line", () => {
     expect(exampleRows(["astoria"], all).filter((x) => x.q === "Astoria")).toHaveLength(0);
   });
 });
+
+describe("every example lands", () => {
+  test("each example, in both languages and for a place in view, is on a golden search list and answered right", async () => {
+    const { EXAMPLES, exampleRows } = await import("../src/lib/examples");
+    const en: Record<string, string> = (await import("../evals/search/baseline.json")).default;
+    const es: Record<string, string> = (await import("../evals/search/baseline.es.json")).default;
+    const right = (floor: Record<string, string>, q: string) =>
+      Object.entries(floor).some(([k, v]) => k.toLowerCase() === q.toLowerCase() && v === "right");
+    const missed: string[] = [];
+    const place = exampleRows([], {}, { name: "Greenpoint", building: false })[0]!;
+    for (const x of [...EXAMPLES, { ...place, es: "¿Es seguro Greenpoint?" }]) {
+      if (!right(en, x.q)) missed.push(x.q);
+      if (x.es && !right(es, x.es)) missed.push(x.es);
+    }
+    expect(missed).toEqual([]);
+  });
+});

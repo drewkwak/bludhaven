@@ -9,6 +9,10 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 
+// Sizes on the space scale: a row's text inset (part.row's), the small gap, and the icon column.
+const INSET = `calc(${space.s2} + ${space.s0})`;
+const NUDGE = `calc(${space.s1} + ${space.s0})`;
+
 /** The gap kept between a list and the screen's edges. */
 const EDGE = 8;
 /** Below this width a list spans the screen, as the search row does on a phone (media.phone). */
@@ -30,7 +34,7 @@ export function dropAt(input: HTMLElement, min = 360): { left: number; top: numb
 }
 
 const enter = stylex.keyframes({
-  from: { transform: "translateY(-4px)" },
+  from: { transform: `translateY(calc(-1 * ${space.s1}))` },
   to: { transform: "none" },
 });
 
@@ -43,7 +47,7 @@ export const drop = stylex.create({
     flexDirection: "column",
     gap: space.s1,
     margin: 0,
-    padding: "6px",
+    padding: NUDGE,
     overflowY: "auto",
     overscrollBehavior: "contain",
     listStyle: "none",
@@ -52,7 +56,7 @@ export const drop = stylex.create({
     backdropFilter: depth.blur,
     WebkitBackdropFilter: depth.blur,
     borderRadius: shape.radiusMd,
-    borderWidth: "1px",
+    borderWidth: layout.hairline,
     borderStyle: "solid",
     borderColor: color.glassRule,
     boxShadow: depth.float,
@@ -68,21 +72,21 @@ export const drop = stylex.create({
     justifyContent: "space-between",
     gap: space.s3,
     margin: 0,
-    minHeight: "28px",
-    paddingInline: "10px",
+    minHeight: layout.rowCompact,
+    paddingInline: INSET,
     fontSize: t.xs,
     fontWeight: t.w500,
     color: color.fg3,
   },
   /** A caption over rows that start with an icon: its words line up with theirs. */
-  capIcon: { paddingInlineStart: "36px" },
+  capIcon: { paddingInlineStart: `calc(2 * ${INSET} + ${space.s4})` },
   row: {
     display: "flex",
     alignItems: "center",
-    gap: "10px",
-    minHeight: { default: "40px", [media.noHover]: layout.touch },
-    paddingBlock: "6px",
-    paddingInline: "10px",
+    gap: INSET,
+    minHeight: { default: `calc(${layout.row} + ${space.s1})`, [media.noHover]: layout.touch },
+    paddingBlock: NUDGE,
+    paddingInline: INSET,
     borderRadius: shape.radius,
     fontSize: t.md,
     color: color.fg2,

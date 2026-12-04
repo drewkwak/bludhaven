@@ -11,7 +11,12 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
+import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+
+// Sizes on the space scale: a row's text inset (part.row's), the small gap, and the icon column.
+const INSET = `calc(${space.s2} + ${space.s0})`;
+const NUDGE = `calc(${space.s1} + ${space.s0})`;
 import { businessTitle, searchBusinesses, type BusinessHit } from "../../lib/businessSearch";
 import type { PlaceTyped } from "../../lib/placeTyped";
 import { cached, type BusinessFiles } from "../../lib/businessName";
@@ -168,6 +173,8 @@ export function BusinessSuggest({
   if (!open) return null;
   return createPortal(
     <div
+      role="region"
+      aria-label={m.app_biz_region()}
       {...stylex.props(drop.box)}
       style={dropAt(input, input.closest("header") ? 360 : 280)}
       onMouseDown={(e) => e.preventDefault()}
@@ -230,7 +237,7 @@ export function BusinessSuggest({
 }
 
 const s = stylex.create({
-  group: { marginTop: "6px" },
+  group: { marginTop: NUDGE },
   list: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
   // Name, where, and grade: the name keeps the room, the address gives way first; on a phone the
   // address drops out and the grade stays beside the name.
@@ -238,11 +245,11 @@ const s = stylex.create({
     display: "grid",
     // Fixed shares, so the addresses start on one line down the list.
     gridTemplateColumns: { default: "auto minmax(0,1fr) minmax(0,38%) auto", [media.phone]: "auto minmax(0,1fr) auto" },
-    columnGap: "10px",
+    columnGap: INSET,
   },
   // The name is what the reader is looking for: it wraps rather than being cut; the address gives way.
   name: { fontSize: t.md, color: color.fg, overflowWrap: "anywhere" },
-  where: { display: { default: "block", [media.phone]: "none" }, marginInlineStart: "6px", fontSize: t.sm, color: color.fg3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+  where: { display: { default: "block", [media.phone]: "none" }, marginInlineStart: NUDGE, fontSize: t.sm, color: color.fg3, overflowWrap: "anywhere" },
   tag: { fontSize: t.xs, color: color.fg2, whiteSpace: "nowrap" },
   bad: { color: color.danger },
   // Hidden on touch screens with its only line (key hints), so it leaves no empty strip.

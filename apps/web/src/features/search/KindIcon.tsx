@@ -2,6 +2,7 @@
 // be told apart without reading them.
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { space } from "@bludhaven/ui/tokens/space.stylex";
 
 export type IconKind = "recent" | "address" | "sun" | "place" | "map" | "help" | "compare" | "shop";
 
@@ -43,8 +44,8 @@ export function KindIcon({ kind }: { kind: IconKind }) {
 const s = stylex.create({
   icon: {
     flexShrink: 0,
-    width: "16px",
-    height: "16px",
+    width: space.s4,
+    height: space.s4,
     fill: "none",
     stroke: "currentColor",
     strokeWidth: 1.25,
