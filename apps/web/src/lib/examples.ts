@@ -34,12 +34,15 @@ export interface ExampleRow {
   opens?: string;
 }
 
-/** The most rows the box offers (Baymard: 4 to 8 on a phone, no more than 10 on a desktop). */
-export const MAX_ROWS = 8;
+/**
+ * The most rows of searches the box offers; the row of page capsules under them makes eight
+ * (Baymard: 4 to 8 on a phone, no more than 10 on a desktop).
+ */
+export const MAX_ROWS = 7;
 /** The searches of this device shown, newest first. */
 export const MAX_RECENT = 3;
 /** Examples always shown, however many recent searches there are. */
-const MIN_EXAMPLES = 5;
+const MIN_EXAMPLES = 4;
 
 /**
  * The rows the box shows: up to three recent searches, then examples in the page's language, eight

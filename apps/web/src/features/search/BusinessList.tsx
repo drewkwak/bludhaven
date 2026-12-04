@@ -25,6 +25,13 @@ export type { BusinessFiles } from "../../lib/businessName";
 
 export const BUSINESS_LIST_ID = "bh-business-list";
 
+/** A place row's kind, in the page's language. */
+const KIND: Record<PlaceTyped["kind"], () => string> = {
+  Neighborhood: m.app_table_nta,
+  Borough: m.app_table_borough,
+  Compare: m.search_compare,
+};
+
 export function BusinessSuggest({
   q,
   input,
@@ -146,7 +153,7 @@ export function BusinessSuggest({
   return createPortal(
     <div
       {...stylex.props(drop.box)}
-      style={dropAt(input, input.closest("header") ? 560 : 280)}
+      style={dropAt(input, input.closest("header") ? 360 : 280)}
       onMouseDown={(e) => e.preventDefault()}
     >
       <ul id={BUSINESS_LIST_ID} role="listbox" aria-label={nPlaces ? m.app_biz_places_and() : m.app_biz_businesses()} {...stylex.props(s.list)}>
@@ -163,7 +170,7 @@ export function BusinessSuggest({
           >
             <span {...stylex.props(s.name)}>{p.name}</span>
             <span {...stylex.props(s.where)} />
-            <span {...stylex.props(s.tag)}>{p.kind}</span>
+            <span {...stylex.props(s.tag)}>{KIND[p.kind]()}</span>
           </li>
         ))}
         {hits.length ? (

@@ -215,8 +215,6 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   const [exClosed, setExClosed] = useState(false);
   const [ex, setEx] = useState(0);
   const showEx = focused && !exClosed && !q.trim() && !hits.length && !!input.current && rows.length > 0;
-  // Forgetting a recent search shortens the list: the chosen row stays inside it.
-  const exAt = Math.min(ex, Math.max(0, rows.length - 1));
   // The place the text names on its own ("Bushwick", "10001"): Enter opens it, never a business with it in its name (QA-131).
   // Read from the deferred text, and only while this box or the home guide's is typed in (they feed the
   // suggestions), so a keystroke paints before the words are parsed.
@@ -227,7 +225,8 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     if (z) return `ZIP ${z}`;
     if (typed.trim().length < 3 || !places) return undefined;
     const p = parseQuestion(typed, places);
-    return p.place && p.place.kind !== "address" && !p.compare ? p.place.name : undefined;
+    // A place with a measure ("rats in Bushwick") is a question: Enter asks it, never opens the place.
+    return p.place && p.place.kind !== "address" && !p.compare && !p.measures?.length ? p.place.name : undefined;
   }, [typed, places, driving]);
   // Places the text names or is on its way to naming ("bedford-stuy", "uws"): rows above businesses.
   const placeRows = useMemo(() => (!driving || typed.trim().length < 2 || looksLikeAddress(typed) ? [] : placesTyped(typed, places)), [typed, places, driving]);
@@ -242,6 +241,9 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     { href: "/places", label: m.app_ex_page_places() },
     { href: "/catalog", label: m.app_ex_page_catalog({ n: String(Object.keys(boot.root.datasets).length) }) },
   ];
+  // The rows, then the page capsules, in arrow-key order. Forgetting a recent search shortens the
+  // list: the chosen row stays inside it.
+  const exAt = Math.min(ex, Math.max(0, rows.length + pages.length - 1));
   // An example fills the box and leaves the cursor at its end: the question is sent with Enter or
   // the button, so a misplaced tap never runs a search nobody meant to ask.
   // A recent search runs again (it is the reader's own); an example only fills the box.
@@ -253,6 +255,8 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     void submit(row.q);
   };
   const fillExample = (text: string) => {
+    // Lists for the words just put in the box wait for the next keystroke: what Enter does is send them.
+    picked.current = text;
     setQ(text);
     setExClosed(true);
     setNote(null);
@@ -450,9 +454,10 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
             onKeyDown={(e) => {
               if (showEx && !e.metaKey && !e.ctrlKey) {
                 // The arrows wrap from the last row to the first and back.
-                if (e.key === "ArrowDown") { e.preventDefault(); return setEx((i) => (i + 1) % rows.length); }
-                if (e.key === "ArrowUp") { e.preventDefault(); return setEx((i) => (i - 1 + rows.length) % rows.length); }
+                if (e.key === "ArrowDown") { e.preventDefault(); return setEx((i) => (i + 1) % (rows.length + pages.length)); }
+                if (e.key === "ArrowUp") { e.preventDefault(); return setEx((i) => (i - 1 + rows.length + pages.length) % (rows.length + pages.length)); }
                 if (e.key === "Enter" && rows[exAt]) { e.preventDefault(); return pickRow(rows[exAt]); }
+                if (e.key === "Enter" && pages[exAt - rows.length]) { e.preventDefault(); return go(localHref(pages[exAt - rows.length]!.href)); }
                 // The box is empty, so Delete has no text to remove: it forgets the chosen recent search.
                 if ((e.key === "Delete" || e.key === "Backspace") && rows[exAt]?.kind === "recent") { e.preventDefault(); return removeRecent(rows[exAt].q); }
                 if (e.key === "Escape") { e.preventDefault(); return setExClosed(true); }
@@ -641,7 +646,7 @@ const s = stylex.create({
 });
 
 /** Where the address list goes: under the box that asked, as wide as the header's box or the guide's field. */
-const listAt = (el: HTMLElement, own: boolean) => dropAt(el, own ? 280 : 480);
+const listAt = (el: HTMLElement, own: boolean) => dropAt(el, own ? 280 : 360);
 
 
 /** Scrolls to the People here block once it is drawn (it reads the census file first). */

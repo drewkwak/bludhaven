@@ -10,11 +10,11 @@ test("the empty command line shows working examples, each saying what it opens",
   await commandLine(page).focus();
   const list = page.getByRole("listbox", { name: "Examples" });
   await expect(list).toBeVisible();
-  // One example per kind, eight rows at most (fewer without the help dataset).
-  const n = await list.getByRole("option").count();
-  expect(n).toBeGreaterThanOrEqual(5);
-  expect(n).toBeLessThanOrEqual(8);
-  await expect(page.getByRole("link", { name: "Compare two homes" })).toBeVisible();
+  // One example per kind, seven rows at most (fewer without the help dataset), then the pages.
+  const n = await list.getByRole("group", { name: "Try" }).getByRole("option").count();
+  expect(n).toBeGreaterThanOrEqual(4);
+  expect(n).toBeLessThanOrEqual(7);
+  await expect(list.getByRole("group", { name: "Pages" }).getByRole("option", { name: "Compare two homes" })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("examples.png") });
   await page.keyboard.press("Escape");
   await expect(list).toBeHidden();
@@ -26,8 +26,14 @@ test("the empty command line shows working examples, each saying what it opens",
 test("an example fills the box on Enter, and the next Enter sends it", async ({ page }) => {
   await open(page, "/?explore=1");
   await commandLine(page).focus();
-  // The arrows wrap: up from the first row is the last, the comparison.
+  // The arrows wrap: up from the first row is the last page, and back down is the first row again.
+  const list = page.getByRole("listbox", { name: "Examples" });
   await page.keyboard.press("ArrowUp");
+  await expect(list.getByRole("group", { name: "Pages" }).getByRole("option", { selected: true })).toHaveCount(1);
+  await page.keyboard.press("ArrowDown");
+  await expect(list.getByRole("option").first()).toHaveAttribute("aria-selected", "true");
+  // The comparison is the fifth example.
+  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
   await expect(commandLine(page)).toHaveValue("Williamsburg vs Bushwick");
   await expect(page).toHaveURL(/explore=1$/);
@@ -67,7 +73,7 @@ test("a recent search runs again, and × forgets it", async ({ page }) => {
   await expect(recent.getByRole("option")).toHaveText(["Astoria", "rats in Bushwick"]);
   // An example already in the recent searches is not offered twice.
   await expect(list.getByRole("option", { name: /^Astoria/ })).toHaveCount(1);
-  await recent.getByRole("button", { name: "Remove rats in Bushwick" }).dispatchEvent("mousedown");
+  await recent.locator('[data-remove="rats in Bushwick"]').dispatchEvent("mousedown");
   await expect(recent.getByRole("option")).toHaveText(["Astoria"]);
   // The box is empty, so Delete forgets the chosen recent search.
   await page.keyboard.press("Delete");

@@ -35,6 +35,7 @@ export function Examples({
   onHover: (i: number) => void;
   onRemove: (q: string) => void;
   onClear: () => void;
+  /** After the rows in arrow-key order: the chosen one is `active - rows.length`. */
   pages: { href: string; label: string }[];
 }) {
   const list = useRef<HTMLDivElement>(null);
@@ -45,6 +46,13 @@ export function Examples({
     const row = list.current?.querySelector<HTMLElement>(`#${EXAMPLES_ID}-${active}`);
     const h = mark.current;
     if (!row || !h || !list.current) return;
+    row.scrollIntoView({ block: "nearest" });
+    // A page capsule shows its own chosen look; the row highlight steps aside.
+    if (active >= rows.length) {
+      h.style.opacity = "0";
+      placed.current = false;
+      return;
+    }
     const box = list.current.getBoundingClientRect();
     const r = row.getBoundingClientRect();
     h.style.transitionProperty = placed.current ? "" : "none";
@@ -52,7 +60,6 @@ export function Examples({
     h.style.height = `${r.height}px`;
     h.style.opacity = "1";
     placed.current = true;
-    row.scrollIntoView({ block: "nearest" });
   }, [active, rows]);
 
   const recent = rows.filter((x) => x.kind === "recent").length;
@@ -63,6 +70,7 @@ export function Examples({
       id={`${EXAMPLES_ID}-${i}`}
       role="option"
       aria-selected={i === active}
+      aria-keyshortcuts={x.kind === "recent" ? "Delete" : undefined}
       {...stylex.props(drop.row)}
       onMouseDown={() => onPick(x)}
       onMouseMove={() => i !== active && onHover(i)}
@@ -73,37 +81,40 @@ export function Examples({
         {x.opens ? <span {...stylex.props(s.opens)}>{x.opens}</span> : null}
       </span>
       {x.kind === "recent" ? (
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-label={m.side_guide_remove_q({ q: x.q })}
+        // A pointer's way to forget it, not a control inside the option: the keyboard's is Delete.
+        <span
+          aria-hidden="true"
           title={m.side_guide_remove()}
+          data-remove={x.q}
           onMouseDown={(e) => {
             e.stopPropagation();
             onRemove(x.q);
           }}
           {...stylex.props(s.drop, i !== active && s.dropIdle)}
         >
-          <svg viewBox="0 0 16 16" aria-hidden="true" {...stylex.props(s.icon)}>
+          <svg viewBox="0 0 16 16" {...stylex.props(s.icon)}>
             <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />
           </svg>
-        </button>
+        </span>
       ) : null}
     </div>
   );
 
   return createPortal(
-    <div {...stylex.props(drop.box)} style={dropAt(anchor)} onMouseDown={(e) => e.preventDefault()}>
+    <div {...stylex.props(drop.box)} style={dropAt(anchor, 360)} onMouseDown={(e) => e.preventDefault()}>
+      {/* Above the list, not in it: a list's rows hold no buttons of their own. */}
+      {recent ? (
+        <div {...stylex.props(drop.cap, drop.capIcon, s.capClear)}>
+          <span aria-hidden="true">{m.app_ex_recent()}</span>
+          <button type="button" tabIndex={-1} onMouseDown={onClear} {...stylex.props(part.btn, part.quiet, s.clear)}>
+            {m.side_guide_clear()}
+          </button>
+        </div>
+      ) : null}
       <div ref={list} id={EXAMPLES_ID} role="listbox" aria-label={m.app_examples_label()} {...stylex.props(s.list)}>
         <div ref={mark} aria-hidden="true" {...stylex.props(s.mark)} />
         {recent ? (
-          <div role="group" aria-labelledby={`${EXAMPLES_ID}-re`}>
-            <div role="presentation" {...stylex.props(drop.cap, drop.capIcon)}>
-              <span id={`${EXAMPLES_ID}-re`}>{m.app_ex_recent()}</span>
-              <button type="button" tabIndex={-1} onMouseDown={onClear} {...stylex.props(s.clear)}>
-                {m.side_guide_clear()}
-              </button>
-            </div>
+          <div role="group" aria-label={m.app_ex_recent()}>
             {rows.slice(0, recent).map(option)}
           </div>
         ) : null}
@@ -116,17 +127,31 @@ export function Examples({
           </div>
           {rows.slice(recent).map((x, i) => option(x, recent + i))}
         </div>
+        <div role="group" aria-labelledby={`${EXAMPLES_ID}-pages`} {...stylex.props(s.pages)}>
+          <div role="presentation" id={`${EXAMPLES_ID}-pages`} {...stylex.props(drop.cap, drop.capIcon)}>
+            {m.app_examples_pages()}
+          </div>
+          <div role="presentation" {...stylex.props(s.links)}>
+            {pages.map((p, j) => {
+              const i = rows.length + j;
+              return (
+                <a
+                  key={p.href}
+                  id={`${EXAMPLES_ID}-${i}`}
+                  role="option"
+                  aria-selected={i === active}
+                  tabIndex={-1}
+                  href={localHref(p.href)}
+                  onMouseMove={() => i !== active && onHover(i)}
+                  {...stylex.props(part.btn, part.chip, s.page, i === active && part.on)}
+                >
+                  {p.label}
+                </a>
+              );
+            })}
+          </div>
+        </div>
       </div>
-      <nav aria-label={m.app_examples_pages()} {...stylex.props(s.pages)}>
-        <span {...stylex.props(drop.cap, drop.capIcon)}>{m.app_examples_pages()}</span>
-        <span {...stylex.props(s.links)}>
-          {pages.map((p) => (
-            <a key={p.href} href={localHref(p.href)} {...stylex.props(part.btn, part.chip, s.page)}>
-              {p.label}
-            </a>
-          ))}
-        </span>
-      </nav>
     </div>,
     document.body,
   );
@@ -183,17 +208,14 @@ const s = stylex.create({
     transitionTimingFunction: motion.easeOut,
   },
   after: { marginTop: space.s1 },
+  capClear: { marginBottom: `calc(-1 * ${space.s1})` },
   clear: {
-    appearance: "none",
     flexShrink: 0,
-    whiteSpace: "nowrap",
-    font: "inherit",
-    color: { default: color.fg3, ":hover": color.fg },
-    backgroundColor: "transparent",
-    borderWidth: 0,
-    padding: 0,
     minHeight: { default: "24px", [media.noHover]: layout.touch },
-    cursor: "pointer",
+    minWidth: { default: null, [media.noHover]: layout.touch },
+    paddingInline: "10px",
+    marginInlineEnd: "-6px",
+    fontSize: t.xs,
   },
   icon: {
     flexShrink: 0,
@@ -242,7 +264,7 @@ const s = stylex.create({
     cursor: "pointer",
   },
   dropIdle: { opacity: { default: 0, [media.noHover]: 1 } },
-  pages: { display: "grid", gap: space.s1, paddingBottom: "4px" },
+  pages: { display: "grid", gap: space.s1, marginTop: space.s1, paddingBottom: "4px" },
   links: { display: "flex", flexWrap: "wrap", gap: "6px", paddingInlineStart: "36px", paddingInlineEnd: "10px" },
   page: { minHeight: { default: "28px", [media.noHover]: layout.touch }, paddingInline: "12px" },
 });

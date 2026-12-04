@@ -19,7 +19,7 @@ const PHONE = 900;
  * well; another box (the home guide's) with its own edges. Never wider than the screen, and never
  * taller than the room under the box.
  */
-export function dropAt(input: HTMLElement, min = 480): { left: number; top: number; width: number; maxHeight: number } {
+export function dropAt(input: HTMLElement, min = 360): { left: number; top: number; width: number; maxHeight: number } {
   const phone = innerWidth < PHONE;
   const well = input.closest("form")?.parentElement?.closest("header") ? input.closest("form")!.parentElement! : input;
   const r = (phone ? input : well).getBoundingClientRect();
@@ -47,7 +47,8 @@ export const drop = stylex.create({
     overflowY: "auto",
     overscrollBehavior: "contain",
     listStyle: "none",
-    backgroundColor: `color-mix(in srgb, ${color.panel} 94%, transparent)`,
+    // Solid on a phone, where a list covers the page's own words rather than the map.
+    backgroundColor: { default: `color-mix(in srgb, ${color.panel} 94%, transparent)`, [media.phone]: color.panel },
     backdropFilter: depth.blur,
     WebkitBackdropFilter: depth.blur,
     borderRadius: shape.radiusMd,
