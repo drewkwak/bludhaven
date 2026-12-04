@@ -313,3 +313,27 @@ for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }, 
     expect(new Set(Object.values(at)).size, JSON.stringify(at)).toBe(1);
   });
 }
+
+// The map's top bar keeps Donate and Share in view and puts the rest (the other language, light or
+// dark mode, Privacy) behind one ⋯ button, so the search box keeps the room. The list opens from the
+// keyboard, Escape closes it and gives focus back, and on a phone the button sits inside the bar.
+for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+  test(`the ⋯ menu in the map's top bar opens and closes from the keyboard at ${size.width} px`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await open(page, "/?explore=1");
+    const more = page.getByRole("button", { name: "More", exact: true }).filter({ visible: true });
+    await expect(more).toHaveCount(1);
+    const b = (await more.boundingBox())!;
+    expect(b.y, "inside the top of the screen").toBeGreaterThanOrEqual(0);
+    await more.focus();
+    await page.keyboard.press("Enter");
+    await expect(more).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByRole("link", { name: "Español" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Privacy" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^(Light|Dark) mode$/ })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(more).toHaveAttribute("aria-expanded", "false");
+    await expect(more).toBeFocused();
+    await expect(page.getByRole("link", { name: "Privacy" })).toHaveCount(0);
+  });
+}
