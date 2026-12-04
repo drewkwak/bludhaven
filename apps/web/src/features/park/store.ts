@@ -15,9 +15,11 @@ export interface CurbView {
   horizon: Horizon;
   /** That time in words ("Tomorrow 7 AM"), for the map's caption; "" for now. */
   horizonLabel: string;
+  /** The side panel is open and leads with the picked curb's answer, so the map needn't repeat it. */
+  panel: boolean;
 }
 
-let state: CurbView = { sides: [], picked: null, far: true, loading: false, horizon: "now", horizonLabel: "" };
+let state: CurbView = { sides: [], picked: null, far: true, loading: false, horizon: "now", horizonLabel: "", panel: false };
 const subs = new Set<() => void>();
 
 export function setCurbView(p: Partial<CurbView>) {

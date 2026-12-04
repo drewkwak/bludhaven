@@ -149,7 +149,7 @@ export function Curbs({
   // On a laptop the key and a curb's answer sit in the map's key dock with the other overlays' keys.
   return (
     <>
-      {v.picked && !phone ? <CurbVerdict side={v.picked} now={now} hz={hz} onClose={() => pickCurb(null)} /> : null}
+      {v.picked && !phone && !v.panel ? <CurbVerdict side={v.picked} now={now} hz={hz} onClose={() => pickCurb(null)} /> : null}
       {v.picked && phone ? <PhoneSheet>{box}</PhoneSheet> : <Docked>{box}</Docked>}
     </>
   );
