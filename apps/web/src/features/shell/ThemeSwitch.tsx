@@ -30,6 +30,8 @@ const MOON = <path d="M13.2 9.6A5.5 5.5 0 0 1 6.4 2.8a5.5 5.5 0 1 0 6.8 6.8Z" />
  */
 export function ThemeSwitch({ sx, corner = false }: { sx?: StyleXStyles; corner?: boolean }) {
   const { scheme, flip } = useThemeSwitch();
+  // The hover hint says what a press does, the same words a screen reader hears.
+  const label = scheme === "dark" ? m.theme_to_light_label() : m.theme_to_dark_label();
   const face = (icon: ReactNode, on: StyleXStyles) => (
     <svg aria-hidden="true" viewBox="0 0 16 16" {...stylex.props(s.icon, on)}>
       {icon}
@@ -39,8 +41,8 @@ export function ThemeSwitch({ sx, corner = false }: { sx?: StyleXStyles; corner?
     <button
       type="button"
       onClick={flip}
-      aria-label={scheme === "dark" ? m.theme_to_light_label() : m.theme_to_dark_label()}
-      title={scheme === "dark" ? m.theme_light() : m.theme_dark()}
+      aria-label={label}
+      title={label}
       {...stylex.props(part.btn, part.raised, s.square, corner && s.corner, sx)}
     >
       {face(SUN, s.onDark)}
