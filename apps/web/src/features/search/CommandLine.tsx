@@ -12,8 +12,7 @@ import { inSeveralBoroughs, manhattanFirst } from "../../lib/addressTail";
 import { measuresOf } from "../../lib/profileRef";
 import * as stylex from "@stylexjs/stylex";
 import { Logo } from "../brand/Logo";
-import { LanguageLink } from "../shell/LanguageLink";
-import { ThemeSwitch } from "../shell/ThemeSwitch";
+import { MoreMenu } from "../shell/MoreMenu";
 import { useShareLink } from "../findings/Share";
 import type { Here } from "../../lib/handoff";
 import { lazy, startTransition, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
@@ -428,7 +427,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   // Donations (ADR 0030): one short link in the header to the donate page, once donations are set up.
   const donate = useMoney().donate;
   const Brand = guide ? "div" : "h1";
-  const chip = donate ? <a href={localHref(DONATE_PATH)} title={donateTitle()} {...stylex.props(s.chip)}>{m.money_donate()}</a> : null;
+  const dated = refreshed ? m.search_updated({ date: refreshDay(refreshed) }) : undefined;
   return (
     <header {...stylex.props(s.cmd)}>
       <div {...stylex.props(s.brand)}>
@@ -504,20 +503,17 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
       </div>
       <div {...stylex.props(s.phoneBtns)}>
         <TextButton sx={s.loc} aria-label={m.search_my_area_label()} onClick={() => locate(places, onPlace, setNote, input)}>{m.search_my_area()}</TextButton>
-        {chip}
-        <LanguageLink sx={s.chip} />
-        <ThemeSwitch />
+        <MoreMenu donate={!!donate} note={dated} />
       </div>
       <div {...stylex.props(s.meta)}>
-        <span {...stylex.props(s.fresh)}>
-          {refreshed ? <><span {...stylex.props(s.updated)}>{m.search_updated({ date: refreshDay(refreshed) })} · </span><a href={localHref("/privacy")} {...stylex.props(s.chg)}>{m.search_privacy()}</a></> : null}
-        </span>
-        <span {...stylex.props(s.acts)}>
-          {chip}
-          <LanguageLink sx={[part.btn, part.raised]} />
-          <ThemeSwitch />
-          <button type="button" onClick={(e) => void share.go(e)} {...stylex.props(part.btn, part.raised)}><span aria-live="polite">{share.said || m.search_share()}</span></button>
-        </span>
+        {donate ? (
+          <a href={localHref(DONATE_PATH)} title={donateTitle()} {...stylex.props(part.btn, part.quiet)}>
+            <svg aria-hidden="true" viewBox="0 0 16 16" {...stylex.props(s.heart)}><path d="M8 13.6S2 10.1 2 6.1A3.1 3.1 0 0 1 8 4.6a3.1 3.1 0 0 1 6 1.5c0 4-6 7.5-6 7.5Z" /></svg>
+            {m.money_donate()}
+          </a>
+        ) : null}
+        <button type="button" onClick={(e) => void share.go(e)} {...stylex.props(part.btn, part.raised)}><span aria-live="polite">{share.said || m.search_share()}</span></button>
+        <MoreMenu note={dated} />
       </div>
     </header>
   );
@@ -628,20 +624,13 @@ const s = stylex.create({
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   parseHidden: { display: "none" },
   caption: { margin: 0, fontSize: t.sm, color: color.fg2, paddingLeft: { default: "32px", [media.noHover]: 0 }, lineHeight: 1.35, paddingBottom: "4px" },
-  phoneBtns: { display: { default: "none", [media.phone]: "flex" }, gap: "16px", gridRow: "1", gridColumn: "2", alignSelf: "center", marginRight: "16px" },
+  phoneBtns: { display: { default: "none", [media.phone]: "flex" }, alignItems: "center", gap: "16px", gridRow: "1", gridColumn: "2", alignSelf: "center", marginRight: "16px" },
   // No box: the top of a phone screen stays calm, and a box would read as a second search field.
   // Underlined text like "Chip in": the button's own bottom rule sat a finger's height below the word.
   loc: { display: "block", borderWidth: 0, borderBottomWidth: 0, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px",
     paddingInline: 0, minHeight: layout.touch, fontSize: t.md, color: color.fg },
-  meta: { whiteSpace: "nowrap", display: { default: "flex", [media.phone]: "none" }, alignItems: "center", justifyContent: "space-between", gap: "8px", paddingInlineStart: "8px", paddingInlineEnd: "12px",
-    fontSize: t.sm, color: color.fg3 },
-  fresh: { lineHeight: 1.35, flexShrink: 0 },
-  // Below 1440 px the search box needs the room more than the data date does (the catalog keeps it).
-  updated: { display: { default: "none", [media.wide]: "inline" } },
-  acts: { display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 },
-  chip: { display: "inline-flex", alignItems: "center", minHeight: layout.touch, fontSize: { default: t.sm, [media.phone]: t.md }, color: { default: color.fg2, ":hover": color.fg },
-    textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
-  chg: { color: color.fg3, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", ":hover": { color: color.fg2 } },
+  meta: { whiteSpace: "nowrap", display: { default: "flex", [media.phone]: "none" }, alignItems: "center", gap: "6px", paddingInlineStart: "8px", paddingInlineEnd: "12px" },
+  heart: { width: "14px", height: "14px", fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinejoin: "round" },
 });
 
 /** Where the address list goes: under the box that asked, as wide as it on a phone. */
