@@ -201,9 +201,9 @@ const s = stylex.create({
   kbd: { fontSize: t.xs, fontWeight: t.w500, color: color.fg3, flexShrink: 0, display: { default: "inline", [media.noHover]: "none" } },
   input: { flex: 1, minWidth: 0, alignSelf: "stretch", borderWidth: 0, backgroundColor: "transparent", outline: "none", color: color.fg, padding: 0, fontSize: { default: t.md, [media.phone]: t.touchInput },
     "::placeholder": { color: color.fg3 } },
-  search: { color: color.fg2, textDecoration: "none", fontSize: t.sm, flexShrink: 0, paddingInline: "12px", paddingBlock: "5px", borderRadius: shape.round, cornerShape: "round",
+  search: { color: color.fg2, textDecoration: "none", fontSize: t.sm, flexShrink: 0, paddingInline: "12px", paddingBlock: 0, minHeight: "32px", alignItems: "center", borderRadius: shape.round, cornerShape: "round",
     backgroundColor: { default: color.raise, ":hover": color.select }, boxShadow: `inset 0 0 0 1px ${color.edge}`, ":hover": { color: color.fg },
-    display: { default: "inline", [media.phone]: "none" } },
+    display: { default: "inline-flex", [media.phone]: "none" } },
   // The theme switch: the same pill as All places, round, the sun or moon alone, on phones too.
   main: { maxWidth: "1180px", marginInline: "auto", paddingInline: { default: "32px", [media.phone]: "16px" }, paddingBottom: "80px" },
   ident: { paddingTop: { default: "36px", [media.phone]: "20px" }, paddingBottom: "24px", maxWidth: "80ch" },

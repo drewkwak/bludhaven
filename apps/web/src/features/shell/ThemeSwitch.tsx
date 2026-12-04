@@ -8,8 +8,6 @@ import * as stylex from "@stylexjs/stylex";
 import type { StyleXStyles } from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
-import { layout } from "@bludhaven/ui/tokens/space.stylex";
-import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { part } from "@bludhaven/ui";
 import { useThemeSwitch } from "../../lib/theme";
 import { m } from "../../paraglide/messages.js";
@@ -52,24 +50,28 @@ export function ThemeSwitch({ sx, corner = false }: { sx?: StyleXStyles; corner?
 }
 
 const s = stylex.create({
-  // Icon only: as wide as it is tall, the two faces stacked in one cell.
+  // Icon only: a circle the height of a desktop button (parts.ts btn), on every screen, so it
+  // matches the buttons beside it and never stands taller than them on a phone.
   square: {
     display: "inline-grid",
     placeItems: "center",
     flexShrink: 0,
     paddingInline: 0,
-    width: { default: "32px", [media.noHover]: layout.touch },
-    height: { default: "32px", [media.noHover]: layout.touch },
+    paddingBlock: 0,
+    width: "32px",
+    height: "32px",
+    minHeight: "32px",
     color: { default: color.fg2, ":hover": color.fg },
   },
+  // At the end of a page's top bar.
   corner: { marginInlineStart: "auto" },
   // The sun on a dark page, the moon on a light one.
   onDark: { opacity: "calc(1 - var(--bh-light))" },
   onLight: { opacity: "var(--bh-light)" },
   icon: {
     gridArea: "1 / 1",
-    width: "17px",
-    height: "17px",
+    width: "16px",
+    height: "16px",
     fill: "none",
     stroke: "currentColor",
     strokeWidth: 1.5,
