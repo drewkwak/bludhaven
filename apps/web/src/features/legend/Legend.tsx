@@ -612,7 +612,9 @@ const s = stylex.create({
     position: "relative",
     display: "grid",
     gridTemplateColumns: {
-      default: "minmax(200px,1.4fr) minmax(290px,360px) max-content",
+      // The title, then its color key right beside it (design rule 13: no hole between them), then
+      // the source and help pushed to the far end.
+      default: "minmax(0,max-content) minmax(260px,340px) minmax(0,1fr)",
       [media.phone]: "minmax(0,1fr)",
     },
     alignItems: "center",
@@ -625,7 +627,7 @@ const s = stylex.create({
     borderBottomColor: color.rule,
     minWidth: 0,
   },
-  t: { minWidth: 0, display: "flex", flexDirection: "column", lineHeight: 1.35 },
+  t: { minWidth: 0, maxWidth: "460px", display: "flex", flexDirection: "column", lineHeight: 1.35 },
   b: { fontWeight: t.w500, color: color.fg, fontSize: t.lg, minWidth: 0, flexGrow: 1 },
   // The title line: the title wraps, and the corner control keeps its own width, in any language.
   head: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", columnGap: "8px", minWidth: 0 },
@@ -737,9 +739,9 @@ const s = stylex.create({
     display: "inline-flex",
     alignItems: "center",
     gap: "6px",
-    borderRadius: shape.radius, borderWidth: "1px",
+    borderRadius: shape.round, cornerShape: "round", borderWidth: "1px",
     borderStyle: "solid",
-    borderColor: color.rule2,
+    borderColor: color.edge2,
     paddingInline: "8px 10px",
     minHeight: "24px",
     backgroundColor: { default: "transparent", ":hover": color.raise },
@@ -763,7 +765,7 @@ const s = stylex.create({
     fontWeight: t.w600,
     lineHeight: 1,
   },
-  seg: { display: "inline-flex", borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, flexShrink: 0 },
+  seg: { display: "inline-flex", borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2, flexShrink: 0 },
   segBtn: {
     borderWidth: 0,
     backgroundColor: { default: "transparent", ":hover": color.raise },
@@ -794,7 +796,7 @@ const s = stylex.create({
     color: color.fg,
     borderRadius: shape.radius, borderWidth: "1px",
     borderStyle: "solid",
-    borderColor: color.rule2,
+    borderColor: color.edge2,
     fontSize: t.sm,
     paddingBlock: "2px",
     paddingInline: "6px",
@@ -811,7 +813,7 @@ const s = stylex.create({
     backgroundColor: color.panel,
     borderRadius: shape.radius, borderWidth: "1px",
     borderStyle: "solid",
-    borderColor: color.rule2,
+    borderColor: color.edge2,
     paddingBlock: "12px",
     paddingInline: "16px",
     color: color.fg2,

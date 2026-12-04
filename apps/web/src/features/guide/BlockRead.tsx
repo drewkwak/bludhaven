@@ -248,7 +248,7 @@ const s = stylex.create({
     backgroundColor: color.panel,
     borderRadius: shape.radius, borderWidth: "1px",
     borderStyle: "solid",
-    borderColor: color.rule2,
+    borderColor: color.edge2,
   },
   row: {
     display: "grid",

@@ -7,7 +7,7 @@ import { lazy, Suspense, useState } from "react";
 import { count } from "@bludhaven/schema/format";
 import { formatBbl } from "@bludhaven/schema/building";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
-import { shape } from "@bludhaven/ui/tokens/shape.stylex";
+import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -539,13 +539,13 @@ const s = stylex.create({
   stats: {
     display: "grid",
     gridTemplateColumns: { default: "repeat(5, minmax(0,1fr))", [media.phone]: "repeat(3, minmax(0,1fr))" },
-    gap: "1px",
+    // Separate cards with a gap, not cells on a hairline grid: an empty last cell then leaves no
+    // block of background, and every card keeps its own corners on every browser.
+    gap: "6px",
     margin: 0,
     marginTop: "20px",
-    backgroundColor: color.rule,
-    borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule,
   },
-  stat: { backgroundColor: color.panel, paddingBlock: "10px", paddingInline: "12px", minWidth: 0 },
+  stat: { backgroundColor: color.well, borderRadius: shape.radiusMd, boxShadow: depth.card, paddingBlock: "10px", paddingInline: "12px", minWidth: 0 },
   statK: { fontSize: t.sm, color: color.fg3 },
   statN: {
     margin: 0,

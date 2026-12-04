@@ -24,7 +24,7 @@ import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { Link, TextButton } from "@bludhaven/ui";
+import { part, TextButton } from "@bludhaven/ui";
 import type { ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadManifest, type Places } from "../../lib/data";
@@ -514,9 +514,9 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
         </span>
         <span {...stylex.props(s.acts)}>
           {chip}
-          <LanguageLink sx={s.pill} />
+          <LanguageLink sx={[part.btn, part.raised]} />
           <ThemeSwitch />
-          <Link sx={s.pill} onClick={(e) => void share.go(e)}><span aria-live="polite">{share.said || m.search_share()}</span></Link>
+          <button type="button" onClick={(e) => void share.go(e)} {...stylex.props(part.btn, part.raised)}><span aria-live="polite">{share.said || m.search_share()}</span></button>
         </span>
       </div>
     </header>
@@ -560,12 +560,14 @@ const s = stylex.create({
   srOnly: { position: "absolute", width: "1px", height: "1px", margin: "-1px", padding: 0, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", borderWidth: 0 },
   name: { display: "flex", alignItems: "center", fontWeight: t.w600, fontSize: "15px", letterSpacing: "-0.01em", color: color.fg, textDecoration: "none" },
   lyr: { marginLeft: "auto", display: { default: "inline-block", [media.phone]: "none" } },
-  q: { display: "flex", flexDirection: "column", justifyContent: "center", paddingInline: { default: "14px", [media.phone]: "16px" }, paddingBottom: { default: 0, [media.phone]: "4px" },
+  // On wide screens a well with 8 px all round, centred in the bar: one line on its own, two with the chips.
+  q: { display: "flex", flexDirection: "column", justifyContent: "center", alignSelf: { default: "center", [media.phone]: "stretch" },
+    paddingInline: { default: "14px", [media.phone]: "16px" }, paddingTop: { default: "8px", [media.phone]: 0 }, paddingBottom: { default: "8px", [media.phone]: "4px" },
     minWidth: 0, gridColumn: { default: "auto", [media.phone]: "1 / -1" },
     // A rounded well on wide screens; a phone keeps its own full-width row.
     backgroundColor: { default: color.well, [media.phone]: "transparent" }, borderRadius: shape.radiusMd,
     boxShadow: { default: `inset 0 0 0 1px ${color.edge}`, ":focus-within": `inset 0 0 0 1px ${color.edge2}`, [media.phone]: null },
-    marginBlock: { default: "7px", [media.phone]: 0 } },
+    marginBlock: 0 },
   form: { display: "flex", alignItems: "center", gap: "10px", minWidth: 0, position: "relative" },
   prompt: { fontWeight: t.w500, fontSize: t.sm, color: color.fg3, display: { default: "inline", [media.noHover]: "none" } },
   input: {
@@ -627,10 +629,6 @@ const s = stylex.create({
     fontSize: t.sm, color: color.fg3 },
   fresh: { lineHeight: 1.35, overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 },
   acts: { display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 },
-  // Header actions on wide screens: small capsules, like the map's chips.
-  pill: { display: "inline-flex", alignItems: "center", minHeight: "28px", paddingBlock: 0, paddingInline: "11px", borderRadius: shape.round, cornerShape: "round", fontSize: t.sm, textDecoration: "none",
-    borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.edge2,
-    backgroundColor: { default: color.raise, ":hover": color.select }, color: { default: color.fg, ":hover": color.fg }, boxShadow: depth.lift },
   chip: { display: "inline-flex", alignItems: "center", minHeight: layout.touch, fontSize: { default: t.sm, [media.phone]: t.md }, color: { default: color.fg2, ":hover": color.fg },
     textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
   chg: { color: color.fg3, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", ":hover": { color: color.fg2 } },

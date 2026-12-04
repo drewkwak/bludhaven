@@ -3,6 +3,7 @@
 // for on a restaurant page, and the most cited violation codes with how many restaurants get each.
 // Every restaurant page links here, each violation code to its row. Static; the shares come from
 // lib/foodRules, computed from DOHMH's open data.
+import { part } from "@bludhaven/ui";
 import * as stylex from "@stylexjs/stylex";
 import { ThemeSwitch } from "../features/shell/ThemeSwitch";
 import { createFileRoute } from "@tanstack/react-router";
@@ -67,15 +68,15 @@ function Grades() {
     ["unscored", m.grades_k_none(), m.grades_k_unscored()],
   ];
   return (
-    <div {...stylex.props(s.page)}>
-      <header {...stylex.props(s.top)}>
+    <div {...stylex.props(s.page, part.docPage)}>
+      <header {...stylex.props(s.top, part.docTop)}>
         <a href={localHref("/")} {...stylex.props(s.brand)}>
           <Logo />
         </a>
         <span {...stylex.props(s.crumb)}>{m.grades_crumb()}</span>
         <ThemeSwitch corner />
       </header>
-      <main {...stylex.props(s.main)}>
+      <main {...stylex.props(part.doc, s.main)}>
         <h1 {...stylex.props(s.h1)}>{m.grades_title()}</h1>
         <p {...stylex.props(s.lede)}>{m.grades_lede()}</p>
 

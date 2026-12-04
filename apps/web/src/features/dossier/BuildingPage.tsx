@@ -196,7 +196,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
   const base = rentPts.find((p) => p.year === 2010) ?? rentPts.find((p) => p.year === 2014) ?? rentPts.find((p) => p.year >= 2010);
   const ch = latest && base && base !== latest ? rentChange(base, latest) : null;
 
-  const kindLine = [kind ?? landUse(lot.lu) ?? upFirst(buildingWord()), lot.u != null ? homesText(lot.u) : null].filter(Boolean).join(", ");
+  const kindLine = upFirst([kind ?? landUse(lot.lu) ?? upFirst(buildingWord()), lot.u != null ? homesText(lot.u) : null].filter(Boolean).join(", "));
   const facts: [string, React.ReactNode][] = [
     [m.bld_fact_built(), lot.y ?? "–"], [m.bld_fact_floors(), lot.f ?? "–"], [m.bld_fact_class(), lot.c ?? "–"],
     [m.bld_fact_homes(), lot.u != null ? count(lot.u) : "–"], [m.bld_fact_units(), lot.ut != null ? count(lot.ut) : "–"],
@@ -1075,7 +1075,7 @@ const s = stylex.create({
   planP: { margin: 0, fontSize: t.sm, color: color.fg2, lineHeight: t.lh },
   planWhen: { color: color.fg3 },
   thenMark: { color: color.fg2 },
-  planBtn: { appearance: "none", backgroundColor: "transparent", borderWidth: 0, borderBottomWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
+  planBtn: { appearance: "none", backgroundColor: "transparent", borderWidth: 0, borderBottomWidth: "1px", borderStyle: "solid", borderColor: color.edge2,
     padding: 0, font: "inherit", fontSize: t.sm, color: color.fg, cursor: "pointer", textAlign: "start",
     ":hover": { borderColor: color.fg2 }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   swBlock: { borderWidth: "1.5px", borderStyle: "solid", borderColor: color.fg3 },

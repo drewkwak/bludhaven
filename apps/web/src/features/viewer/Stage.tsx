@@ -883,14 +883,17 @@ const s = stylex.create({
   // stage too: with the live map's bottom strip left out, the land sat half a strip north of the dots.
   mapFree: { overflow: "visible", bottom: { default: 0, [media.phone]: 0 } },
   caption: {
-    position: "absolute", top: 0, left: 0, right: 0, zIndex: 4, margin: 0, height: "30px", lineHeight: "30px",
-    paddingInline: "14px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontSize: t.sm, color: color.fg2, backgroundColor: color.panel, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule,
+    // A frosted capsule in the map's top-left corner, the buttons in a row under it (rule 19).
+    position: "absolute", top: "12px", left: "12px", zIndex: 4, margin: 0, maxWidth: "calc(100% - 24px)", boxSizing: "border-box", height: "28px", lineHeight: "26px",
+    paddingInline: "12px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontSize: t.sm, color: color.fg2,
+    backgroundColor: color.glass, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule,
+    borderRadius: shape.round, cornerShape: "round", boxShadow: depth.float,
   },
-  mapUnderCaption: { top: "30px" },
+  mapUnderCaption: { top: 0 },
   // On a phone the caption repeats the key's title right under the map, so it gives its row to
   // the map (a lots caption stays: it carries "Every lot" and "Clear").
   capWide: { display: { default: "block", [media.phone]: "none" } },
-  mapUnderCapWide: { top: { default: "30px", [media.phone]: 0 } },
+  mapUnderCapWide: { top: 0 },
   capA: { color: color.fg, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
   capB: { backgroundColor: "transparent", borderWidth: 0, borderStyle: "none", padding: 0, color: color.fg, fontSize: "inherit", cursor: "pointer", textDecoration: "underline",
     textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
@@ -925,7 +928,7 @@ const s = stylex.create({
   tipHint: { fontSize: t.xs, color: color.fg3, marginTop: "4px" },
   strip: {
     position: "absolute", left: 0, right: 0, bottom: 0, height: { default: layout.strip, [media.phone]: layout.stripTouch },
-    display: "flex", alignItems: "center", gap: { default: "20px", [media.narrow]: "12px", [media.phone]: "4px", [STRIP_TIGHT]: "2px" }, paddingInline: { default: "14px", [media.phone]: "8px 4px" },
+    display: "flex", alignItems: "center", gap: { default: "20px", [media.narrow]: "12px", [media.phone]: "4px", [STRIP_TIGHT]: "2px" }, paddingInline: { default: "8px", [media.phone]: "8px 4px" },
     borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, backgroundColor: color.panel, fontSize: t.sm, fontVariantNumeric: "tabular-nums",
     color: color.fg2, zIndex: 3, whiteSpace: "nowrap", containerType: "inline-size", containerName: "strip",
   },
@@ -946,7 +949,7 @@ const s = stylex.create({
   attrLong: { display: { default: "inline", [STRIP_SHORT_CREDIT]: "none" } },
   compass: { display: { default: "flex", [media.phone]: "none" }, alignItems: "center", gap: "8px", flexShrink: 0 },
   // Instruments read as controls: a 1 px frame, the chosen side filled, labels at body contrast.
-  cmp: { flexShrink: 0, borderRadius: shape.round, cornerShape: "round", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
+  cmp: { flexShrink: 0, borderRadius: shape.round, cornerShape: "round", borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     padding: 0, width: layout.hit, height: layout.hit, display: "grid", placeItems: "center", color: color.fg,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   // A segmented pill: the chosen side a raised capsule inside a sunken track.
@@ -954,7 +957,7 @@ const s = stylex.create({
   modeLab: { fontSize: t.sm, color: color.fg3, flexShrink: 0, display: { default: "inline", [media.phone]: "none" } },
   modeBtn: {
     position: "relative", borderWidth: 0, borderRadius: shape.round, cornerShape: "round", backgroundColor: "transparent",
-    paddingInline: { default: "11px", [media.phone]: "9px", [STRIP_TIGHT]: "4px" }, paddingBlock: 0, minHeight: { default: "24px", [media.phone]: layout.touch },
+    paddingInline: { default: "11px", [media.phone]: "9px", [STRIP_TIGHT]: "4px" }, paddingBlock: 0, minHeight: { default: "24px", [media.phone]: "32px" },
     fontSize: t.sm, color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
     transitionProperty: "transform", transitionDuration: motion.press, transitionTimingFunction: motion.easeOut,
     transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
@@ -979,12 +982,12 @@ const s = stylex.create({
     // Frosted capsules over the map.
     backgroundColor: { default: color.glass, [media.hover]: { default: color.glass, ":hover": color.select } }, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur,
     borderRadius: shape.round, cornerShape: "round", borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, cursor: "pointer", paddingInline: "12px" },
-  // Below the caption bar (30px) when there is one.
-  liveBtnUnder: { top: "42px" },
+  // Under the caption capsule (12 + 28 + 8) when there is one.
+  liveBtnUnder: { top: "48px" },
   // A map card (shell/MapCard) opens below the corner buttons, which move down under a caption.
-  cardsUnder: { "--map-card-top": "calc(42px + 28px + 8px)" },
-  cardsUnderWide: { "--map-card-top": { default: "calc(42px + 28px + 8px)", [media.phone]: null } },
-  liveBtnUnderWide: { top: { default: "42px", [media.phone]: "12px" } },
+  cardsUnder: { "--map-card-top": "calc(48px + 28px + 8px)" },
+  cardsUnderWide: { "--map-card-top": { default: "calc(48px + 28px + 8px)", [media.phone]: null } },
+  liveBtnUnderWide: { top: { default: "48px", [media.phone]: "12px" } },
   liveMore: { display: { default: "inline", [media.phone]: "none" } },
   phoneCap: { display: { default: "none", [media.phone]: "inline" } },
   modeOn: { color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.fg } }, backgroundColor: { default: color.select, [media.hover]: { default: color.select, ":hover": color.select } }, boxShadow: depth.lift },

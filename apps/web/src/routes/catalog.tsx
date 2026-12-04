@@ -1,4 +1,5 @@
 // /catalog: every live dataset with its coverage, source, cadence and licence.
+import { part } from "@bludhaven/ui";
 import * as stylex from "@stylexjs/stylex";
 import { ThemeSwitch } from "../features/shell/ThemeSwitch";
 import { Logo } from "../features/brand/Logo";
@@ -46,13 +47,13 @@ function Catalog() {
   const AXIS0 = Math.min(2000, Math.floor((Number.isFinite(first) ? first : 2000) / 5) * 5);
   const ticks = Array.from({ length: Math.floor((NOW - AXIS0) / 5) + 1 }, (_, i) => AXIS0 + i * 5);
   return (
-    <div {...stylex.props(s.page)}>
-      <header {...stylex.props(s.top)}>
+    <div {...stylex.props(s.page, part.docPage)}>
+      <header {...stylex.props(s.top, part.docTop)}>
         <a href={localHref("/")} {...stylex.props(s.brand)}><Logo /></a>
         <span {...stylex.props(s.crumb)}>{m.app_catalog()}</span>
         <ThemeSwitch corner />
       </header>
-      <main {...stylex.props(s.main)}>
+      <main {...stylex.props(part.doc, s.main)}>
         <h1 {...stylex.props(s.h1)}>{m.app_catalog()}</h1>
         <p {...stylex.props(s.lede)}>{m.app_catalog_lede({ count: ds.length, n: ds.length.toLocaleString(intlLocale()) })}</p>
         <div {...stylex.props(s.axis)} aria-hidden="true">

@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
-import { shape } from "@bludhaven/ui/tokens/shape.stylex";
+import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -473,7 +473,7 @@ const k = stylex.create({
     maxHeight: { default: "70%", [media.phone]: "60%" },
     overflowY: "auto",
     backgroundColor: color.panel,
-    borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
+    borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2,
     paddingBlock: { default: space.s3, [media.phone]: space.s2 },
     paddingInline: space.s3,
     fontSize: t.sm,
@@ -510,7 +510,7 @@ const k = stylex.create({
     backgroundColor: color.panel,
     borderRadius: shape.radius, borderWidth: "1px",
     borderStyle: "solid",
-    borderColor: color.rule2,
+    borderColor: color.edge2,
     paddingBlock: space.s2,
     paddingInline: space.s3,
     color: color.fg,
@@ -525,7 +525,7 @@ const k = stylex.create({
   when: { display: "flex", flexDirection: "column", gap: space.s1 },
   whenLabel: { fontSize: t.xs, color: color.fg3, "::first-letter": { textTransform: "uppercase" } },
   whenRow: { display: "grid", gridAutoFlow: "column", gridAutoColumns: "1fr", gap: space.s1 },
-  whenBtn: {
+  whenBtn: { boxShadow: depth.lift,
     minHeight: layout.touch,
     paddingInline: space.s1,
     fontSize: t.sm,
@@ -533,9 +533,9 @@ const k = stylex.create({
     fontFamily: t.family,
     color: color.fg2,
     backgroundColor: color.raise,
-    borderRadius: shape.radius, borderWidth: "1px",
+    borderRadius: shape.round, cornerShape: "round", borderWidth: "1px",
     borderStyle: "solid",
-    borderColor: color.rule2,
+    borderColor: color.edge2,
     cursor: "pointer",
     whiteSpace: "nowrap",
   },

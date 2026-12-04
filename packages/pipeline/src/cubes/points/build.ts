@@ -75,10 +75,18 @@ export function cleanLabel(raw: string, style?: PointSource["labelStyle"], label
 }
 const J = (b: Uint8Array | undefined) => JSON.parse(new TextDecoder().decode(b!));
 
+/**
+ * A part's raw CSVs, every column as text. "NULL" reads as null: DuckDB's type_pushdown turns a
+ * TRY_CAST over this scan into a strict cast inside CREATE TABLE AS, so a literal "NULL" latitude
+ * failed the whole build (2019-20 school locations, Dec 4).
+ */
+export const rawCsv = (files: string[]) =>
+  `read_csv([${files.map(q).join(",")}], all_varchar=true, nullstr=['', 'NULL'], union_by_name=true, header=true, strict_mode=false, max_line_size=10000000)`;
+
 /** SQL that turns one part's raw CSVs into ev rows: lat, lon, zip, c, y, mo, n_*, v_*. */
 function partSql(s: PointSource, files: string[], loc: Loc, meta: PartMeta, bounds: { from: number; to: number }) {
   const raw = Object.values(s.measures).some((a) => a.startsWith("median:"));
-  const src = `read_csv([${files.map(q).join(",")}], all_varchar=true, union_by_name=true, header=true, strict_mode=false, max_line_size=10000000)`;
+  const src = rawCsv(files);
   const date = s.date;
   const [y, mo] = !date ? [`${s.snapshotYear ?? meta.snapshotYear}`, "NULL"]
     : date.kind === "date" ? ["TRY_CAST(substr(m, 1, 4) AS INT)", s.grain === "year" ? "NULL" : "TRY_CAST(substr(m, 6, 2) AS INT)"]

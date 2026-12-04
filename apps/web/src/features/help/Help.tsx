@@ -7,7 +7,7 @@ import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
-import { shape } from "@bludhaven/ui/tokens/shape.stylex";
+import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { openState, RESTROOM_KINDS, type RestroomSet } from "@bludhaven/schema/restrooms";
 import { HELP_KINDS, dayIntervals, type HelpSet } from "@bludhaven/schema/help";
@@ -370,9 +370,9 @@ const k = stylex.create({
     gap: space.s1,
     minHeight: layout.hit,
     paddingInline: space.s2,
-    borderRadius: shape.radius, borderWidth: shape.border,
+    borderRadius: shape.round, cornerShape: "round", borderWidth: shape.border,
     borderStyle: "solid",
-    borderColor: color.rule2,
+    borderColor: color.edge2,
     backgroundColor: { default: "transparent", ":hover": color.raise },
     color: color.fg2,
     fontSize: t.xs,
@@ -380,7 +380,7 @@ const k = stylex.create({
     cursor: "pointer",
     outline: { default: null, ":focus-visible": `${shape.focus} solid ${color.ice}` },
   },
-  chipOn: { backgroundColor: color.raise, borderColor: color.fg3, color: color.fg },
+  chipOn: { boxShadow: depth.lift, backgroundColor: color.select, borderColor: color.edge2, color: color.fg },
   chipNone: { color: color.fg3, cursor: "default", opacity: 0.5 },
   swatch: {
     display: "inline-block",
@@ -469,7 +469,7 @@ const k = stylex.create({
     backgroundColor: color.panel,
     borderRadius: shape.radius, borderWidth: shape.border,
     borderStyle: "solid",
-    borderColor: color.rule2,
+    borderColor: color.edge2,
     paddingBlock: space.s2,
     paddingInline: space.s3,
     fontSize: t.sm,

@@ -1,4 +1,5 @@
 // Shared parts of a study page: the top bar and the styles every study layout uses.
+import { part } from "@bludhaven/ui";
 import * as stylex from "@stylexjs/stylex";
 import { ThemeSwitch } from "../shell/ThemeSwitch";
 import { Logo } from "../brand/Logo";
@@ -12,7 +13,7 @@ import { m } from "../../paraglide/messages.js";
 
 export function Top({ crumb }: { crumb: string }) {
   return (
-    <header {...stylex.props(s.top)}>
+    <header {...stylex.props(s.top, part.docTop)}>
       <a href={localHref("/")} {...stylex.props(s.brand)}>
         <Logo />
       </a>
@@ -66,7 +67,7 @@ export const s = stylex.create({
     maxWidth: "1120px",
     marginInline: "auto",
     paddingInline: { default: "32px", [media.phone]: "16px" },
-    paddingBlock: { default: "56px 64px", [media.phone]: "32px 48px" },
+    paddingBlock: { default: "40px 48px", [media.phone]: "32px 48px" },
     display: "flex",
     flexDirection: "column",
     gap: { default: "48px", [media.phone]: "32px" },
@@ -76,7 +77,7 @@ export const s = stylex.create({
     alignSelf: "flex-start",
     fontSize: t.sm,
     color: color.ice,
-    borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
+    borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2,
     paddingBlock: "6px",
     paddingInline: "10px",
   },

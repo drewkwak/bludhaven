@@ -5,6 +5,7 @@
 import type { ReactNode } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -60,7 +61,7 @@ export const s = stylex.create({
   next: { display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "12px" },
   chip: {
     font: "inherit", fontSize: t.sm, color: { default: color.fg2, ":hover": color.fg }, cursor: "pointer", backgroundColor: { default: "transparent", ":hover": color.raise },
-    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, borderRadius: "3px", paddingBlock: "5px", paddingInline: "10px", minHeight: layout.hit,
+    borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2, borderRadius: shape.round, cornerShape: "round", paddingBlock: "5px", paddingInline: "10px", minHeight: layout.hit,
     transitionProperty: "background-color, color, transform", transitionDuration: motion.press, transitionTimingFunction: motion.easeOut,
     transform: { default: null, ":active": `scale(${motion.pressScale})` }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },

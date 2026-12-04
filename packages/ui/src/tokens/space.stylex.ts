@@ -15,13 +15,15 @@ export const space = stylex.defineVars({
 /** Named layout sizes from the UI plan. */
 export const layout = stylex.defineVars({
   cmd: "62px",
+  /** The map workspace's bar: tall enough for the search box with its row of chips and even padding. */
+  cmdMap: "80px",
   rail: "256px",
   railNarrow: "232px",
   /** The rail when hidden: a strip just wide enough for its show button. */
   railShut: "44px",
   dossier: "368px",
   dossierNarrow: "332px",
-  strip: "30px",
+  strip: "44px",
   stripTouch: "44px",
   lanes0: "128px",
   lanes: "184px",

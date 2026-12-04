@@ -1,6 +1,7 @@
 // /s/{slug} for a seasonal study: the gap as the display figure, the claim in a sentence, the year as a
 // curve against its own trend, then the splits, the catch (fewer listings), the neighborhoods, how sure,
 // what it does not show, and how. Same frame and type as the event study.
+import { part } from "@bludhaven/ui";
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -138,9 +139,9 @@ export function SeasonPage({ st }: { st: SeasonStudy }) {
   const top = Math.max(...st.splits.flatMap((g) => g.rows.map((r) => r.gap)));
   const far = Math.max(...st.places.rows.map((r) => Math.abs(r.gap)));
   return (
-    <div {...stylex.props(s.page)}>
+    <div {...stylex.props(s.page, part.docPage)}>
       <Top crumb="Cheapest month to rent" />
-      <main {...stylex.props(s.wide)}>
+      <main {...stylex.props(part.doc, s.wide)}>
         {st.approved ? null : (
           <p role="note" {...stylex.props(s.draft)}>
             Draft for review. Not listed or indexed until it is approved.
