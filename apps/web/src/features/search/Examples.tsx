@@ -211,10 +211,10 @@ const s = stylex.create({
   capClear: { marginBottom: `calc(-1 * ${space.s1})` },
   clear: {
     flexShrink: 0,
-    minHeight: { default: layout.hit, [media.noHover]: layout.touch },
-    minWidth: { default: null, [media.noHover]: layout.touch },
+    // Drawn small everywhere: on touch, app.css grows its tap area to 44 px without growing the capsule.
+    minHeight: layout.hit,
     paddingInline: INSET,
-    marginInlineEnd: `calc(-1 * ${NUDGE})`,
+    marginInlineEnd: { default: `calc(-1 * ${NUDGE})`, [media.noHover]: 0 },
     fontSize: t.xs,
   },
   icon: {
