@@ -5,6 +5,7 @@ import { tileBytes } from "../poster/poster.server";
 import { worldX, worldY } from "../poster/geometry";
 import { decodeLayer } from "../poster/mvt";
 import { drawGround, GROUND_BOUNDS, type GroundTile } from "./ground";
+import { schemeParam } from "@bludhaven/ui/tokens/ink";
 
 /** The ground's URL for the geo manifest's borough tiles, or null when there are none. */
 export function groundSrc(t: { url: string; minzoom: number; maxzoom: number } | undefined): string | null {
@@ -27,7 +28,8 @@ export async function groundResponse(req: Request): Promise<Response> {
   const m = /^(tiles\/[a-z0-9-]+\.[0-9a-z]+)@(\d{1,2})$/.exec(new URL(req.url).searchParams.get("l") ?? "");
   const z = Number(m?.[2]);
   if (!m || z < 6 || z > 12) return new Response("bad ground request", { status: 400 });
-  const key = m[0];
+  const scheme = schemeParam(new URL(req.url).searchParams.get("th"));
+  const key = `${m[0]}|${scheme ?? "auto"}`;
   const hit = kept.get(key);
   if (hit) return svg(hit);
   const [w, s, e, n] = GROUND_BOUNDS;
@@ -46,7 +48,7 @@ export async function groundResponse(req: Request): Promise<Response> {
     const tiles = (await Promise.all(jobs)).filter((t): t is GroundTile => !!t);
     // Never keep a picture of nothing.
     if (!tiles.length) throw new Error("no borough tiles");
-    const body = drawGround(tiles, z);
+    const body = drawGround(tiles, z, scheme);
     kept.set(key, body);
     if (kept.size > 4) kept.delete(kept.keys().next().value!);
     return svg(body);

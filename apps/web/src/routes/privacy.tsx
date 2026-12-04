@@ -1,6 +1,7 @@
 // /privacy: what the site keeps about visits and questions (ADR 0017), in plain words. Static.
 import { part } from "@bludhaven/ui";
 import * as stylex from "@stylexjs/stylex";
+import { ThemeSwitch } from "../features/shell/ThemeSwitch";
 import { Logo } from "../features/brand/Logo";
 import { createFileRoute } from "@tanstack/react-router";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -34,6 +35,7 @@ function Privacy() {
       <header {...stylex.props(s.top, part.docTop)}>
         <a href={localHref("/")} {...stylex.props(s.brand)}><Logo /></a>
         <span {...stylex.props(s.crumb)}>{m.app_privacy()}</span>
+        <ThemeSwitch corner />
       </header>
       <main {...stylex.props(part.doc, s.main)}>
         <h1 {...stylex.props(s.h1)}>{m.app_privacy_h1()}</h1>

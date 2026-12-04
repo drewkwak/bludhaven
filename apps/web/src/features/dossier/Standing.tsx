@@ -5,7 +5,7 @@
 // of percentiles the estimate allows. Nothing animates.
 import * as stylex from "@stylexjs/stylex";
 import { count, pct, usd } from "@bludhaven/schema/format";
-import palettes from "@bludhaven/ui/palettes.json";
+import { ink } from "@bludhaven/ui/tokens/ink";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -34,7 +34,7 @@ export function StandRow({ s: st, title, of, name, stack = false, hideValue = fa
   // A count never reads below zero at the axis's end (QA-196: "-1,031" under a ZIP's 311 strip).
   const d0 = st.kind === "count" && a >= 0 ? Math.max(0, a - pad) : a - pad, d1 = b + pad;
   const X = (v: number) => ((Math.min(d1, Math.max(d0, v)) - d0) / (d1 - d0 || 1)) * W;
-  const ramp = st.kind === "amount" ? palettes.dark.amount : st.kind === "count" ? palettes.dark.count : palettes.dark.change;
+  const ramp = st.kind === "amount" ? ink.amount : st.kind === "count" ? ink.count : ink.change;
   const edges = [d0, ...st.breaks.filter((x) => x > d0 && x < d1), d1];
   // Class k of an edge's left side, so segments line up with the map's classes.
   const classOf = (v: number) => { let k = 0; while (k < st.breaks.length && v >= st.breaks[k]!) k++; return k; };

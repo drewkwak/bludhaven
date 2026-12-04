@@ -13,6 +13,7 @@ import { measuresOf } from "../../lib/profileRef";
 import * as stylex from "@stylexjs/stylex";
 import { Logo } from "../brand/Logo";
 import { LanguageLink } from "../shell/LanguageLink";
+import { ThemeSwitch } from "../shell/ThemeSwitch";
 import { useShareLink } from "../findings/Share";
 import type { Here } from "../../lib/handoff";
 import { lazy, startTransition, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
@@ -505,6 +506,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
         <TextButton sx={s.loc} aria-label={m.search_my_area_label()} onClick={() => locate(places, onPlace, setNote, input)}>{m.search_my_area()}</TextButton>
         {chip}
         <LanguageLink sx={s.chip} />
+        <ThemeSwitch />
       </div>
       <div {...stylex.props(s.meta)}>
         <span {...stylex.props(s.fresh)}>
@@ -513,6 +515,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
         <span {...stylex.props(s.acts)}>
           {chip}
           <LanguageLink sx={[part.btn, part.raised]} />
+          <ThemeSwitch />
           <button type="button" onClick={(e) => void share.go(e)} {...stylex.props(part.btn, part.raised)}><span aria-live="polite">{share.said || m.search_share()}</span></button>
         </span>
       </div>

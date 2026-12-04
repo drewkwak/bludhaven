@@ -23,7 +23,9 @@ export type In =
   /** What is under a stage point: a hover traces it, a click answers with it; x < 0 clears the trace. */
   | { t: "pick"; x: number; y: number; id: number; hover: boolean }
   /** A lot named in the page's lists, drawn like the building itself while its row is pointed at; null clears it. */
-  | { t: "mark"; bbl: string | null };
+  | { t: "mark"; bbl: string | null }
+  /** The theme changed: draw in the other palette. */
+  | { t: "pal"; pal: Palette };
 
 const easeOut = (x: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
 /** The first view: the building's long side toward the viewer, turned a little. */
@@ -51,6 +53,7 @@ export function start(o: {
 }) {
   const ctx = o.canvas.getContext("2d") as Ctx | null;
   if (!ctx) return null;
+  let pal = o.pal;
   let w = o.w,
     h = o.h,
     dpr = o.dpr,
@@ -99,7 +102,7 @@ export function start(o: {
     const skip = !rising && !dirty && tick++ % 2 === 1;
     if ((moving || dirty) && !skip) {
       dirty = false;
-      const a = draw(ctx, o.scene, { yaw, pitch, w: w - right, h: h - top, zoom }, o.pal, rise, layer, hl, mark);
+      const a = draw(ctx, o.scene, { yaw, pitch, w: w - right, h: h - top, zoom }, pal, rise, layer, hl, mark);
       const dn = (p: [number, number]): [number, number] => [p[0], p[1] + top];
       o.onAnchors(top ? { roof: dn(a.roof), floors: a.floors.map(dn), base: dn(a.base), plan: a.plan && dn(a.plan), mark: a.mark && dn(a.mark) } : a);
     }
@@ -120,6 +123,9 @@ export function start(o: {
       top = Math.max(0, Math.min(m.top ?? 0, m.h / 2));
       right = Math.max(0, Math.min(m.right ?? 0, m.w * 0.4));
       size();
+    } else if (m.t === "pal") {
+      pal = m.pal;
+      dirty = true;
     } else if (m.t === "turn") {
       yaw += m.by;
       dirty = true;

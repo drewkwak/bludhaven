@@ -56,6 +56,8 @@ export interface PosterParams {
   fade?: boolean;
   /** Every area in the neutral color, no textures: the plain city beside the guide (ADR 0027). */
   neutral?: boolean;
+  /** Drawn in the light theme's palette. */
+  light?: boolean;
 }
 
 export const tileSet = (t: { url: string; minzoom: number; maxzoom: number }, z: number): TileSet => ({
@@ -86,6 +88,7 @@ export function posterSrc(p: PosterParams): string {
     ...(p.boro ? { bl: "1" } : {}),
     ...(p.fade ? { fd: "1" } : {}),
     ...(p.neutral ? { n: "1" } : {}),
+    ...(p.light ? { t: "light" } : {}),
   });
   return `/poster.svg?${q}`;
 }
@@ -110,5 +113,5 @@ export function parsePoster(q: URLSearchParams): PosterParams | undefined {
   if ((lens !== "amount" && lens !== "change") || breaks.length > 12 || breaks.some((b) => !Number.isFinite(b))) return undefined;
   const [w, s, e, n] = bounds as [number, number, number, number];
   if (!(w < e && s < n && e - w < 2 && n - s < 2)) return undefined;
-  return { z, bounds: [w, s, e, n], area, land, ids, cur, ...(base ? { base } : {}), lens, breaks, boro: q.get("bl") === "1", ...(q.get("fd") === "1" ? { fade: true } : {}), ...(q.get("n") === "1" ? { neutral: true } : {}) };
+  return { z, bounds: [w, s, e, n], area, land, ids, cur, ...(base ? { base } : {}), lens, breaks, boro: q.get("bl") === "1", ...(q.get("fd") === "1" ? { fade: true } : {}), ...(q.get("n") === "1" ? { neutral: true } : {}), ...(q.get("t") === "light" ? { light: true } : {}) };
 }

@@ -3,12 +3,13 @@
 // shape cut out of a dimmed city). Lots are marked
 // by point: a footprint under a lot's point is filled (this lot) or outlined (a linked lot), and a
 // lot with no footprint under it gets a ring. Pure: tiles and points in, markup out.
-import palettes from "@bludhaven/ui/palettes.json";
+import { svgPaint, type Palette, type Scheme } from "@bludhaven/ui/tokens/ink";
 import { worldX, worldY } from "../../poster/geometry";
 import type { MvtFeature } from "../../poster/mvt";
 import { decodeRing, FOOT_LAT0, FOOT_LON0, FOOT_M_PER_DEG, type FootCell } from "@bludhaven/schema/footprints";
 
-const P = palettes.dark;
+// Set for each drawing (StreetMapInput.scheme): the drawing is synchronous, so one at a time.
+let P: Palette;
 /** The zoom a building's picture is drawn at (CSS px = world px), and the basemap zoom it reads. */
 export const MAP_Z = 17;
 export const TILE_Z = 15;
@@ -155,7 +156,9 @@ function clip(ax: number, ay: number, bx: number, by: number, x0: number, y0: nu
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 
-export function drawStreetMap({ tiles, center, w, h, points, z = MAP_Z, area, own }: StreetMapInput): string {
+export function drawStreetMap({ tiles, center, w, h, points, z = MAP_Z, area, own, scheme = null }: StreetMapInput & { scheme?: Scheme | null }): string {
+  const paint = svgPaint(scheme);
+  P = paint.P;
   const x0 = Math.round(worldX(center[0], z) - w / 2), y0 = Math.round(worldY(center[1], z) - h / 2);
   const M = 24;
   const fine = z >= LOT_MIN_Z;
@@ -241,7 +244,7 @@ export function drawStreetMap({ tiles, center, w, h, points, z = MAP_Z, area, ow
 
   const roadOrder = ["path", "other", "minor_road", "medium_road", "major_road", "highway"];
   const out: string[] = [];
-  out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Street map around the lot" font-family="Hanken, system-ui, sans-serif">`);
+  out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Street map around the lot" font-family="Hanken, system-ui, sans-serif">${paint.style}`);
   out.push(`<rect width="${w}" height="${h}" fill="${P.noData}"/>`);
   if (parks.join("")) out.push(`<path d="${parks.join("")}" fill="${P.count[0]}"/>`);
   if (water.join("")) out.push(`<path d="${water.join("")}" fill="${P.water}"/>`);

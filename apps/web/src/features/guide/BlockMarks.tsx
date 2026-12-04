@@ -3,14 +3,16 @@
 // the screen's own resolution, so the dots stay sharp at any zoom or turn. A canvas on the tilted
 // plane is resampled by the browser and goes soft or jagged where the city comes near.
 // Ten thousand cells as elements would be too many for a phone, so one canvas holds them all.
-import palettes from "@bludhaven/ui/palettes.json";
+import { ink, solid } from "@bludhaven/ui/tokens/ink";
+import { useScheme } from "../../lib/theme";
 import { MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { offsetOf } from "../poster/geometry";
 import type { Blocks } from "./blocks";
 import { projector } from "./tiltHit";
 
-const P = palettes.dark;
+// Light-dark pairs (tokens/ink); the canvas draws the side for the theme on screen.
+const P = ink;
 /** Kind colors for the signature, in KINDS order: distinct in hue and lightness on the dark ground.
  * Building repairs are pale cream, not lavender, which read as the same as noise's light blue for
  * many color-blind readers. */
@@ -75,6 +77,7 @@ export function BlockMarks({
   enter: boolean;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const scheme = useScheme();
   // When these marks arrived: the entrance plays once per set of marks, not on every hover.
   const born = useMemo(() => performance.now(), [blocks]);
   // Small first, so a big change is never buried under its neighbors.
@@ -96,6 +99,7 @@ export function BlockMarks({
         : Math.sqrt(Math.max(1, ...list.map((b) => b.n)));
     const cityMax = list[skip]?.n ?? list[0]?.n ?? 1;
 
+    const sc = scheme;
     const paint = () => {
       const plane = stage.plane.current;
       if (!plane) return;
@@ -128,7 +132,7 @@ export function BlockMarks({
         const rr = r * k * grow(rank);
         if (rr <= 0.05) return;
         g.globalAlpha = alpha;
-        g.fillStyle = fill;
+        g.fillStyle = solid(fill, sc);
         g.beginPath();
         g.ellipse(x, y, rr, rr * squash, 0, 0, Math.PI * 2);
         g.fill();
@@ -156,7 +160,7 @@ export function BlockMarks({
       if (hot !== null && placed[hot]) {
         const [x, y] = at(placed[hot].x, placed[hot].y);
         g.globalAlpha = 1;
-        g.strokeStyle = P.selection;
+        g.strokeStyle = solid(P.selection, sc);
         g.lineWidth = 1.25;
         g.beginPath();
         g.arc(x, y, 6, 0, Math.PI * 2);
@@ -183,7 +187,7 @@ export function BlockMarks({
       ro.disconnect();
       if (paintRef.current) paintRef.current = null;
     };
-  }, [blocks, placed, order, kindOn, hot, skip, stage, paintRef, enter, born]);
+  }, [blocks, placed, order, kindOn, hot, skip, stage, paintRef, enter, born, scheme]);
 
   return (
     <canvas

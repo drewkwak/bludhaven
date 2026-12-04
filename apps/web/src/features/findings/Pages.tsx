@@ -3,6 +3,7 @@
 import { GlideGroup, part } from "@bludhaven/ui";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import * as stylex from "@stylexjs/stylex";
+import { ThemeSwitch } from "../shell/ThemeSwitch";
 import { Logo } from "../brand/Logo";
 import { findingPath, type Finding } from "@bludhaven/schema/finding";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -25,6 +26,7 @@ function Top({ crumb }: { crumb: string }) {
       <a href={localHref("/")} {...stylex.props(s.brand)}><Logo /></a>
       <a href={localHref("/findings")} {...stylex.props(s.crumb)}>{m.side_find_title()}</a>
       {crumb ? <span {...stylex.props(s.crumb)}>{crumb}</span> : null}
+      <ThemeSwitch corner />
     </header>
   );
 }

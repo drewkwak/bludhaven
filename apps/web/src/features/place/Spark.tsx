@@ -1,11 +1,11 @@
 // A 60 × 16 neutral sparkline. Gaps break the line; the last point gets a dot. An optional
 // reference series (the typical place) shares the y scale as a faint dotted line, so the gap
 // between them reads as the ratio over time. `at` marks the map's year with a short tick.
-import palettes from "@bludhaven/ui/palettes.json";
+import { ink } from "@bludhaven/ui/tokens/ink";
 
 type Vals = readonly (number | null | undefined)[];
 
-export function Spark({ values, typical, at, w = 60, h = 16, stroke = palettes.dark.lane }: {
+export function Spark({ values, typical, at, w = 60, h = 16, stroke = ink.lane }: {
   values: Vals; typical?: Vals; at?: number; w?: number; h?: number; stroke?: string;
 }) {
   const pts = points(values);

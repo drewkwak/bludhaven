@@ -5,7 +5,7 @@
 // tracts, or that there is too little to tell. Nothing here says one thing causes another.
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useMemo, useState } from "react";
-import palettes from "@bludhaven/ui/palettes.json";
+import { ink } from "@bludhaven/ui/tokens/ink";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
@@ -39,7 +39,8 @@ import { People } from "./People";
 import { intlLocale } from "../../lib/i18n";
 import { m as msg } from "../../paraglide/messages.js";
 
-const P = palettes.dark;
+// Light-dark pairs (tokens/ink): drawn on the server, right in either theme.
+const P = ink;
 /** One color per measure, from the palette's own hues; every line is also labeled by name and number. */
 export const SERIES = [P.overlay, P.change[6]!, P.change[0]!, P.amount[5]!] as const;
 const RAMP = P.count;

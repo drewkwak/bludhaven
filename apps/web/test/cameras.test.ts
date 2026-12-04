@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import palettes from "@bludhaven/ui/palettes.json";
+import { ink } from "@bludhaven/ui/tokens/ink";
 import {
   asksAllCameras,
   asksFlock,
@@ -55,14 +55,14 @@ describe("cameras", () => {
     expect(v.points.features).toHaveLength(3);
     expect(v.wedges.features).toHaveLength(2);
     expect(v.byOperator).toEqual([1, 1, 1]);
-    expect(v.colors).toEqual([palettes.dark.overlay, palettes.dark.change[6]!, palettes.dark.mapDot]);
+    expect(v.colors).toEqual([ink.overlay, ink.change[6]!, ink.mapDot]);
   });
 
   test("operators get palette colors, unknown ones the dot gray", () => {
     expect(operatorColors(["MTA", "MTA Bridges and Tunnels", "Someone"])).toEqual([
-      palettes.dark.change[0]!,
-      palettes.dark.change[0]!,
-      palettes.dark.mapDot,
+      ink.change[0]!,
+      ink.change[0]!,
+      ink.mapDot,
     ]);
   });
 

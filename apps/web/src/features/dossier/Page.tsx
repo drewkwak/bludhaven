@@ -4,6 +4,7 @@
 // column carries the connected things (owner, other buildings, the places it sits inside).
 import { openPage } from "../../lib/instantLinks";
 import * as stylex from "@stylexjs/stylex";
+import { ThemeSwitch } from "../shell/ThemeSwitch";
 import { Logo } from "../brand/Logo";
 import { useEffect, useRef, type ReactNode } from "react";
 import { handoffHref, hereOf } from "../../lib/handoff";
@@ -93,6 +94,7 @@ export function TopBar({ trail, about: here }: { trail: Crumb[]; about?: string 
           <input ref={input} type="search" name="q" autoComplete="off" spellCheck={false} aria-label={here ? m.page_search_label_here({ place: here }) : m.page_search()}
             placeholder={here ? m.page_search_here({ place: here }) : m.page_search()} {...stylex.props(s.input)} />
         </form>
+        <ThemeSwitch />
         <a href={localHref("/places")} {...stylex.props(s.search)}>{m.page_all_places()}</a>
       </header>
   );
@@ -202,6 +204,7 @@ const s = stylex.create({
   search: { color: color.fg2, textDecoration: "none", fontSize: t.sm, flexShrink: 0, paddingInline: "12px", paddingBlock: "5px", borderRadius: shape.round, cornerShape: "round",
     backgroundColor: { default: color.raise, ":hover": color.select }, boxShadow: `inset 0 0 0 1px ${color.edge}`, ":hover": { color: color.fg },
     display: { default: "inline", [media.phone]: "none" } },
+  // The theme switch: the same pill as All places, round, the sun or moon alone, on phones too.
   main: { maxWidth: "1180px", marginInline: "auto", paddingInline: { default: "32px", [media.phone]: "16px" }, paddingBottom: "80px" },
   ident: { paddingTop: { default: "36px", [media.phone]: "20px" }, paddingBottom: "24px", maxWidth: "80ch" },
   ty: { fontSize: t.sm, color: color.fg3, display: "flex", gap: "16px" },
