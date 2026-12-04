@@ -14,6 +14,7 @@ import { addDays, clock, daysOff, dayWord, rulesText, sideWord, streetName, ASP_
 import { m as msg } from "../../paraglide/messages.js";
 import { curbStateUntil, curbsByStay, horizons, type NearCurb } from "../../lib/curbs";
 import { parkPlace } from "../../lib/parkPlace";
+import { localHref } from "../../lib/i18n";
 import type { Boot } from "../../lib/boot";
 import { findSpot, type Spot } from "./load";
 import { useNyNow } from "./now";
@@ -193,7 +194,7 @@ function Today({ now }: { now: NyTime }) {
             {msg.side_park_next_off({ day: dayWord(next.day, now.day), name: next.name })}
           </span>
         ) : null}
-        <a href={ASP_DOT_URL} rel="noopener" target="_blank" {...stylex.props(p.link)}>
+        <a href={localHref(ASP_DOT_URL)} rel="noopener" target="_blank" {...stylex.props(p.link)}>
           {msg.side_park_emergency()}
         </a>
       </div>
