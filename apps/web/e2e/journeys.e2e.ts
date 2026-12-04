@@ -2,7 +2,7 @@
 // After every step the URL, the command line, the chips and the side panel must describe the same
 // question, and nothing from an earlier question may linger (lib/viewState: one source of truth).
 import { expect, test, type Page } from "@playwright/test";
-import { answerOpens, commandLine, mapReady, offline, open, quiet } from "./helpers";
+import { answerOpens, commandLine, hydrated, mapReady, offline, open, quiet } from "./helpers";
 
 const dossier = (page: Page) => page.getByRole("complementary", { name: "Dossier" });
 const chips = (page: Page) => page.getByRole("group", { name: "The question, as chips" });
@@ -302,6 +302,8 @@ test("on a building's page, 'is this a good building to rent in?' answers about 
 }) => {
   await offline(page);
   await page.goto("/b/1009720001");
+  // Typed before the app takes over, Enter submits the plain form and the question loses its building.
+  await hydrated(page);
   const bar = page.getByRole("searchbox", { name: /^Ask about .* or search the city$/ });
   await bar.fill("is this a good building to rent in?");
   await bar.press("Enter");
