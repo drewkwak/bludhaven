@@ -4,6 +4,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { help as HELP_COLOR } from "@bludhaven/ui/tokens/help";
@@ -251,18 +252,21 @@ const s = stylex.create({
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
   name: { fontSize: t.md, fontWeight: t.w500, fontVariantNumeric: "tabular-nums" },
-  dot: { display: "inline-block", width: space.s2, height: space.s2, borderRadius: "50%", flexShrink: 0 },
+  dot: { display: "inline-block", width: space.s2, height: space.s2, borderRadius: "50%", cornerShape: "round", flexShrink: 0 },
   wrap: { paddingBlock: space.s3, paddingInline: space.s6 },
   h: { margin: 0, marginBottom: space.s1, fontSize: t.xs, fontWeight: t.w500, color: color.fg3 },
   list: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: space.s0 },
   btn: {
     display: "grid",
     gap: space.s0,
-    width: "100%",
+    // Text lines up with the heading; the highlight reaches a little past it on both sides.
+    width: `calc(100% + 2 * ${space.s3})`,
+    marginInline: `calc(-1 * ${space.s3})`,
     paddingBlock: space.s2,
-    paddingInline: space.s2,
+    paddingInline: space.s3,
     borderWidth: 0,
     borderStyle: "none",
+    borderRadius: shape.radius,
     textAlign: "start",
     backgroundColor: { default: "transparent", ":hover": color.raise },
     color: color.fg2,
@@ -270,18 +274,20 @@ const s = stylex.create({
     cursor: "pointer",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
-  on: { backgroundColor: color.raise },
+  on: { backgroundColor: color.select, boxShadow: depth.lift },
   row: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: space.s2 },
   me: {
     flexShrink: 0,
     paddingBlock: space.s0,
-    paddingInline: space.s2,
+    paddingInline: space.s3,
     borderWidth: 1,
     borderStyle: "solid",
-    borderColor: color.ice,
-    borderRadius: space.s1,
-    backgroundColor: { default: "transparent", ":hover": color.raise },
-    color: color.ice,
+    borderColor: color.edge2,
+    borderRadius: shape.round,
+    cornerShape: "round",
+    backgroundColor: { default: color.raise, ":hover": color.select },
+    boxShadow: depth.lift,
+    color: color.fg,
     fontSize: t.xs,
     fontWeight: t.w500,
     cursor: "pointer",
@@ -303,6 +309,7 @@ const s = stylex.create({
     marginBlock: space.s2,
     paddingBlock: space.s2,
     paddingInline: space.s3,
+    borderRadius: shape.radiusMd,
     backgroundColor: color.raise,
   },
   waysH: { margin: 0, marginBottom: space.s1, fontSize: t.sm, fontWeight: t.w500, color: color.fg },

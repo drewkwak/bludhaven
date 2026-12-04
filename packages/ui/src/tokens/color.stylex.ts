@@ -4,6 +4,8 @@ import * as stylex from "@stylexjs/stylex";
 
 export const color = stylex.defineVars({
   void: "#13181e", // water, the space around the city
+  window: "#0e1115", // behind the panes: the gutter between them and the bar above
+  well: "#1c2128", // a card inside a pane (glance tiles, comparison boxes, inputs)
   panel: "#181d24", // docked panels, one step above the water
   raise: "#222830", // hover, inputs
   rule: "#2c343e", // hairlines: visible where a panel meets the map
@@ -13,6 +15,13 @@ export const color = stylex.defineVars({
   fg3: "#aeb7c1", // 8:1 on panel: the faintest text, never thinner than 400
   ice: "#a9dcff", // overlays and the focus ring, nothing else
   instrument: "rgba(19,24,30,0.85)",
+  glass: "rgba(22,27,33,0.68)", // panels and chips over the map, blurred
+  glassRule: "rgba(255,255,255,0.09)",
+  edge: "rgba(255,255,255,0.07)", // a card's hairline inside a pane
+  edge2: "rgba(255,255,255,0.11)",
+  select: "#2a3039", // the chosen row, tab or segment
+  solid: "#eef1f4", // the one primary button per screen
+  onSolid: "#12161a",
   danger: "#f2a29a",
   // Verdict tones (ADR 0026): a plain "worse / about normal / better than typical" on every number.
   // Each pairs a text color (9:1 or more on panel) with a faint tint for its pill.

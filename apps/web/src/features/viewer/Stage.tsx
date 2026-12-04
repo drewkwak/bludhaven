@@ -8,9 +8,11 @@
 import { letSwipeBack } from "../../lib/swipe";
 import { afterPress } from "../../lib/afterPress";
 import * as stylex from "@stylexjs/stylex";
+import { GlideGroup } from "@bludhaven/ui";
 import { withinAt } from "../../lib/join";
 import { forwardRef, lazy, startTransition, Suspense, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
@@ -46,7 +48,7 @@ import { countNoun } from "../../lib/countNoun";
 import { pickCurbAt } from "../park/store";
 import { pickRestroomAt } from "../help/store";
 // The page already preloads this file for its own text; the map sets street names in it too.
-import interUrl from "../../fonts/inter-sub.woff2?url";
+import fontUrl from "../../fonts/hanken-sub.woff2?url";
 import { helpOn, isMapOverlay, withOverlay } from "../../lib/overlays";
 import { KeyDockContext } from "../shell/KeyDock";
 import { useEscape } from "../shell/useEscape";
@@ -257,7 +259,7 @@ export const Stage = forwardRef<StageApi, {
         layers: Object.fromEntries(Object.values(TILE_KEY).map((k) => [k, tl(k)])),
         active: TILE_KEY[r.info.level] ?? "tract-2020",
         labels,
-        font: new URL(interUrl, location.href).href,
+        font: new URL(fontUrl, location.href).href,
         camera: pendingFly.current ? pendingFly.current
           : z ? { center: [z.lon, z.lat], zoom: z.zoom, pitch: search.pitch ?? 0, bearing: search.bearing ?? 0 }
           : { center: LANDING.center, zoom: phone ? LANDING.phoneZoom : LANDING.zoom },
@@ -770,7 +772,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
         </div>
       )}
       <div {...stylex.props(s.strip, quiet && s.gone)}>
-        {simple ? null : <div {...stylex.props(s.mode)} role="group" aria-label={m.app_map_view_as()}>
+        {simple ? null : <GlideGroup pill sx={s.mode} role="group" aria-label={m.app_map_view_as()}>
           {(["map", "table"] as const).map((v) => (
             <button key={v} type="button" title={v === "map" ? m.app_map_show_map() : m.app_map_show_table()} aria-pressed={search.view === v || (v === "map" && search.view === "chart")}
               onPointerEnter={v === "table" ? () => void loadTable() : undefined} onFocus={v === "table" ? () => void loadTable() : undefined}
@@ -778,7 +780,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
               {v === "map" ? m.app_map_map() : m.app_map_table()}
             </button>
           ))}
-        </div>}
+        </GlideGroup>}
         <div {...stylex.props(s.scale)}>
           <div {...stylex.props(s.bar)} style={{ width: Math.round(sc / mpp) }} />
           {sc >= 1000 ? `${sc / 1000} km` : `${sc} m`}
@@ -803,7 +805,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
         {markBest ? (
           <>
           <span {...stylex.props(s.modeLab)} aria-hidden="true">{m.app_map_draw_as()}</span>
-          <div {...stylex.props(s.mode)} role="group" aria-label={m.app_map_draw_as()}>
+          <GlideGroup pill sx={s.mode} role="group" aria-label={m.app_map_draw_as()}>
             {([markBest, "areas"] as const).map((e) => {
               const on = (e === "areas") === (search.enc === "areas");
               return (
@@ -813,17 +815,17 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
                 </button>
               );
             })}
-          </div>
+          </GlideGroup>
           </>
         ) : null}
-        <div {...stylex.props(s.mode)} role="group" aria-label={m.app_map_view()}>
+        <GlideGroup pill sx={s.mode} role="group" aria-label={m.app_map_view()}>
           {[false, true].map((rel) => (
             <button key={String(rel)} type="button" aria-pressed={search.relief === rel} title={rel ? m.app_map_3d_title() : m.app_map_flat_title()} onClick={() => nav({ relief: rel }, { push: true })}
               {...stylex.props(s.modeBtn, search.relief === rel && s.modeOn)}>
               {rel ? "3D" : m.app_map_flat()}
             </button>
           ))}
-        </div>
+        </GlideGroup>
         </>}
       </div>
     </main>
@@ -858,20 +860,28 @@ function counted(ev: EventFrame, n: number): string {
 const s = stylex.create({
   gone: { display: "none" },
   // The stage clips everything the map draws, DOM labels included, so nothing ever sits on a panel.
-  stage: { gridArea: "stage", position: "relative", minWidth: 0, minHeight: 0, backgroundColor: color.void, overflow: "hidden", contain: "paint", isolation: "isolate" },
+  stage: {
+    gridArea: "stage", position: "relative", minWidth: 0, minHeight: 0, backgroundColor: color.void, overflow: "hidden", contain: "paint", isolation: "isolate",
+    // The map is a pane: round corners and a soft shadow on the window (edge to edge on a phone).
+    borderRadius: { default: shape.radiusLg, [media.phone]: 0 },
+    boxShadow: { default: depth.pane, [media.phone]: null },
+  },
   map: { overflow: "hidden", position: "absolute", top: 0, left: 0, right: 0, bottom: { default: layout.strip, [media.phone]: layout.stripTouch } },
   // The Skyline places its marks from the center of the whole stage, so its picture fills the whole
   // stage too: with the live map's bottom strip left out, the land sat half a strip north of the dots.
   mapFree: { overflow: "visible", bottom: { default: 0, [media.phone]: 0 } },
   caption: {
-    position: "absolute", top: 0, left: 0, right: 0, zIndex: 4, margin: 0, height: "30px", lineHeight: "30px",
-    paddingInline: "14px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontSize: t.sm, color: color.fg2, backgroundColor: color.panel, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule,
+    // A frosted capsule in the map's top-left corner, the buttons in a row under it (rule 19).
+    position: "absolute", top: "12px", left: "12px", zIndex: 4, margin: 0, maxWidth: "calc(100% - 24px)", boxSizing: "border-box", height: "28px", lineHeight: "26px",
+    paddingInline: "12px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontSize: t.sm, color: color.fg2,
+    backgroundColor: color.glass, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule,
+    borderRadius: shape.round, cornerShape: "round", boxShadow: depth.float,
   },
-  mapUnderCaption: { top: "30px" },
+  mapUnderCaption: { top: 0 },
   // On a phone the caption repeats the key's title right under the map, so it gives its row to
   // the map (a lots caption stays: it carries "Every lot" and "Clear").
   capWide: { display: { default: "block", [media.phone]: "none" } },
-  mapUnderCapWide: { top: { default: "30px", [media.phone]: 0 } },
+  mapUnderCapWide: { top: 0 },
   capA: { color: color.fg, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
   capB: { backgroundColor: "transparent", borderWidth: 0, borderStyle: "none", padding: 0, color: color.fg, fontSize: "inherit", cursor: "pointer", textDecoration: "underline",
     textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
@@ -898,15 +908,15 @@ const s = stylex.create({
     pointerEvents: "none",
   },
   tip: {
-    position: "absolute", zIndex: 5, pointerEvents: "none", transform: "translate(14px,14px)", backgroundColor: color.panel,
-    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, paddingBlock: "7px", paddingInline: "10px", minWidth: "190px", maxWidth: "320px",
+    position: "absolute", zIndex: 5, pointerEvents: "none", transform: "translate(14px,14px)",
+    backgroundColor: color.glass, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, borderRadius: shape.radiusMd, paddingBlock: "8px", paddingInline: "12px", minWidth: "190px", maxWidth: "320px",
   },
   tipA: { fontWeight: t.w500 },
   tipB: { fontSize: t.sm, color: color.fg2, marginTop: "2px", fontVariantNumeric: "tabular-nums" },
   tipHint: { fontSize: t.xs, color: color.fg3, marginTop: "4px" },
   strip: {
     position: "absolute", left: 0, right: 0, bottom: 0, height: { default: layout.strip, [media.phone]: layout.stripTouch },
-    display: "flex", alignItems: "center", gap: { default: "20px", [media.narrow]: "12px", [media.phone]: "4px", [STRIP_TIGHT]: "2px" }, paddingInline: { default: "14px", [media.phone]: "8px 4px" },
+    display: "flex", alignItems: "center", gap: { default: "20px", [media.narrow]: "12px", [media.phone]: "4px", [STRIP_TIGHT]: "2px" }, paddingInline: { default: "8px", [media.phone]: "8px 4px" },
     borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, backgroundColor: color.panel, fontSize: t.sm, fontVariantNumeric: "tabular-nums",
     color: color.fg2, zIndex: 3, whiteSpace: "nowrap", containerType: "inline-size", containerName: "strip",
   },
@@ -914,7 +924,7 @@ const s = stylex.create({
   // readout goes first, then the bearing, then the credit shortens to "© OSM"; the view buttons, the
   // scale and the compass always stay.
   scale: { display: { default: "flex", [media.phone]: "none" }, alignItems: "center", gap: "8px", flexShrink: 0 },
-  bar: { height: "5px", borderWidth: "1px", borderStyle: "solid", borderColor: color.fg3, borderTopWidth: 0 },
+  bar: { height: "5px", borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.fg3, borderTopWidth: 0 },
   ro: { color: color.fg3, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", display: { default: "block", [STRIP_NO_CURSOR]: "none" } },
   brg: { display: { default: "inline", [STRIP_NO_BEARING]: "none" } },
   roM: { display: { default: "block", [STRIP_M_NO_CURSOR]: "none" } },
@@ -927,14 +937,15 @@ const s = stylex.create({
   attrLong: { display: { default: "inline", [STRIP_SHORT_CREDIT]: "none" } },
   compass: { display: { default: "flex", [media.phone]: "none" }, alignItems: "center", gap: "8px", flexShrink: 0 },
   // Instruments read as controls: a 1 px frame, the chosen side filled, labels at body contrast.
-  cmp: { flexShrink: 0, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
+  cmp: { flexShrink: 0, borderRadius: shape.round, cornerShape: "round", borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     padding: 0, width: layout.hit, height: layout.hit, display: "grid", placeItems: "center", color: color.fg,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  mode: { display: "flex", gap: 0, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, flexShrink: 0 },
+  // A segmented pill: the chosen side a raised capsule inside a sunken track.
+  mode: { display: "flex", gap: "2px", padding: "3px", borderRadius: shape.round, cornerShape: "round", backgroundColor: color.window, boxShadow: `inset 0 0 0 1px ${color.edge}`, flexShrink: 0 },
   modeLab: { fontSize: t.sm, color: color.fg3, flexShrink: 0, display: { default: "inline", [media.phone]: "none" } },
   modeBtn: {
-    borderWidth: 0, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
-    paddingInline: { default: "10px", [media.phone]: "9px", [STRIP_TIGHT]: "4px" }, paddingBlock: 0, minHeight: { default: "22px", [media.phone]: layout.touch },
+    position: "relative", borderWidth: 0, borderRadius: shape.round, cornerShape: "round", backgroundColor: "transparent",
+    paddingInline: { default: "11px", [media.phone]: "9px", [STRIP_TIGHT]: "4px" }, paddingBlock: 0, minHeight: { default: "24px", [media.phone]: "32px" },
     fontSize: t.sm, color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
     transitionProperty: "transform", transitionDuration: motion.press, transitionTimingFunction: motion.easeOut,
     transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
@@ -956,16 +967,18 @@ const s = stylex.create({
     overflowY: "auto", pointerEvents: "none",
   },
   liveBtn: { minHeight: { default: "28px", [media.phone]: layout.touch }, whiteSpace: "nowrap", pointerEvents: "auto",
-    backgroundColor: { default: color.panel, [media.hover]: { default: color.panel, ":hover": color.raise } }, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, cursor: "pointer" },
-  // Below the caption bar (30px) when there is one.
-  liveBtnUnder: { top: "42px" },
+    // Frosted capsules over the map.
+    backgroundColor: { default: color.glass, [media.hover]: { default: color.glass, ":hover": color.select } }, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur,
+    borderRadius: shape.round, cornerShape: "round", borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, cursor: "pointer", paddingInline: "12px" },
+  // Under the caption capsule (12 + 28 + 8) when there is one.
+  liveBtnUnder: { top: "48px" },
   // A map card (shell/MapCard) opens below the corner buttons, which move down under a caption.
-  cardsUnder: { "--map-card-top": "calc(42px + 28px + 8px)" },
-  cardsUnderWide: { "--map-card-top": { default: "calc(42px + 28px + 8px)", [media.phone]: null } },
-  liveBtnUnderWide: { top: { default: "42px", [media.phone]: "12px" } },
+  cardsUnder: { "--map-card-top": "calc(48px + 28px + 8px)" },
+  cardsUnderWide: { "--map-card-top": { default: "calc(48px + 28px + 8px)", [media.phone]: null } },
+  liveBtnUnderWide: { top: { default: "48px", [media.phone]: "12px" } },
   liveMore: { display: { default: "inline", [media.phone]: "none" } },
   phoneCap: { display: { default: "none", [media.phone]: "inline" } },
-  modeOn: { color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.fg } }, backgroundColor: { default: color.rule2, [media.hover]: { default: color.rule2, ":hover": color.rule2 } } },
+  modeOn: { color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.fg } }, backgroundColor: { default: color.select, [media.hover]: { default: color.select, ":hover": color.select } }, boxShadow: depth.lift },
 });
 
 interface PosterView {

@@ -3,6 +3,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { count } from "@bludhaven/schema/format";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { monthLong } from "./format";
@@ -86,17 +87,17 @@ const s = stylex.create({
     marginBlock: space.s4,
     marginInline: space.s5,
     padding: space.s4,
-    borderWidth: "1px",
+    borderRadius: shape.radiusMd, borderWidth: "1px",
     borderStyle: "solid",
-    borderColor: color.ice,
+    borderColor: color.edge2,
     backgroundColor: color.raise,
+    boxShadow: depth.card,
   },
   kick: {
     margin: 0,
     fontSize: t.sm,
     fontWeight: t.w500,
-    letterSpacing: "0.08em",
-    textTransform: "uppercase",
+    "::first-letter": { textTransform: "uppercase" },
     color: color.ice,
   },
   kick2: {
@@ -104,8 +105,7 @@ const s = stylex.create({
     marginBottom: 0,
     fontSize: t.sm,
     fontWeight: t.w500,
-    letterSpacing: "0.08em",
-    textTransform: "uppercase",
+    "::first-letter": { textTransform: "uppercase" },
     color: color.fg3,
   },
   lead: {

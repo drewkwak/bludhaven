@@ -131,10 +131,10 @@ const fadeIn = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
 const s = stylex.create({
   gap: { marginTop: "14px", marginBottom: "4px" },
   box: {
-    marginTop: "12px", paddingBlock: "10px", paddingInline: "12px", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, borderRadius: "4px",
+    marginTop: "12px", paddingBlock: "10px", paddingInline: "12px", borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2, borderRadius: "4px",
     display: "grid", rowGap: "6px", animationName: fadeIn, animationDuration: motion.fade, animationTimingFunction: motion.easeOut,
   },
-  kick: { margin: 0, fontSize: t.sm, color: color.fg3, letterSpacing: "0.04em", textTransform: "uppercase" },
+  kick: { margin: 0, fontSize: t.sm, color: color.fg3, "::first-letter": { textTransform: "uppercase" } },
   lead: { margin: 0, fontSize: t.sm, color: color.fg2, lineHeight: t.lh },
   list: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
   item: {

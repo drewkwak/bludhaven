@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { AspSide } from "@bludhaven/schema/asp";
@@ -218,8 +219,8 @@ const p = stylex.create({
     paddingInline: space.s3,
     fontSize: t.touchInput,
     color: color.fg,
-    backgroundColor: color.raise,
-    borderWidth: layout.hairline, borderStyle: "solid", borderColor: color.rule2,
+    backgroundColor: color.well,
+    borderWidth: layout.hairline, borderStyle: "solid", borderColor: color.edge2,
     borderRadius: 0,
   },
   button: {
@@ -229,7 +230,7 @@ const p = stylex.create({
     fontWeight: t.w500,
     color: color.fg,
     backgroundColor: "transparent",
-    borderWidth: layout.hairline, borderStyle: "solid", borderColor: color.rule2,
+    borderRadius: shape.round, cornerShape: "round", borderWidth: layout.hairline, borderStyle: "solid", borderColor: color.edge2,
     cursor: "pointer",
     fontFamily: t.family,
     ":disabled": { opacity: 0.6 },
@@ -241,7 +242,7 @@ const p = stylex.create({
   blockName: { margin: 0, fontSize: t.md, fontWeight: t.w600 },
   between: { fontWeight: t.w400, color: color.fg2 },
   sides: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: space.s2 },
-  side: {
+  side: { boxShadow: depth.lift,
     display: "flex",
     flexDirection: "column",
     alignItems: "flex-start",
@@ -251,7 +252,7 @@ const p = stylex.create({
     textAlign: "left",
     color: color.fg,
     backgroundColor: color.raise,
-    borderWidth: layout.hairline, borderStyle: "solid", borderColor: color.rule2,
+    borderRadius: shape.round, cornerShape: "round", borderWidth: layout.hairline, borderStyle: "solid", borderColor: color.edge2,
     cursor: "pointer",
     fontFamily: t.family,
   },

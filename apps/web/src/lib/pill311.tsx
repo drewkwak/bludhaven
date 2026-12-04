@@ -2,6 +2,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { Children, cloneElement, Fragment, isValidElement, type ReactElement, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { serviceSpans } from "./mark311";
@@ -54,9 +55,9 @@ const s = stylex.create({
     fontVariantNumeric: "tabular-nums",
     color: color.fg,
     backgroundColor: color.raise,
-    borderWidth: "1px",
+    borderRadius: shape.radius, borderWidth: "1px",
     borderStyle: "solid",
-    borderColor: color.rule2,
+    borderColor: color.edge2,
     verticalAlign: "0.08em",
     whiteSpace: "nowrap",
   },

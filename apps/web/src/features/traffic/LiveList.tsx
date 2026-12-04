@@ -88,8 +88,7 @@ const s = stylex.create({
     fontSize: t.xs,
     fontWeight: t.w500,
     color: color.fg3,
-    textTransform: "uppercase",
-    letterSpacing: "0.08em",
+    "::first-letter": { textTransform: "uppercase" },
   },
   list: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: "2px" },
   btn: {

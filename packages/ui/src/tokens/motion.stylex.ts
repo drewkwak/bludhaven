@@ -11,6 +11,8 @@ export const motion = stylex.defineVars({
   fade: "150ms",
   sheet: { default: "240ms", [REDUCED]: "0ms" },
   relief: "240ms",
+  /** The hover highlight sliding from one row to the next (Glide). */
+  glide: { default: "260ms", [REDUCED]: "0ms" },
   tooltipDelay: "400ms",
   /** Between the parts of an answer as they enter, one after another (kept short: 3 parts ≈ 100 ms). */
   stagger: { default: "35ms", [REDUCED]: "0ms" },

@@ -1,6 +1,7 @@
 // /s/{slug}: a study (design direction A, "the month it sells"): the ratio as the display figure,
 // the claim in a sentence, the event-time chart at full width with its notes on it, then the cuts it
 // holds on, what follows the event across other records, how sure, what it does not show, and how.
+import { part } from "@bludhaven/ui";
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { Share } from "../findings/Share";
@@ -139,9 +140,9 @@ function Chain({ rows }: { rows: Cut[] }) {
 export function StudyPage({ st }: { st: Study | null }) {
   if (!st) {
     return (
-      <div {...stylex.props(s.page)}>
+      <div {...stylex.props(s.page, part.docPage)}>
         <Top crumb={m.side_study_not_found()} />
-        <main {...stylex.props(s.wide)}>
+        <main {...stylex.props(part.doc, s.wide)}>
           <h1 {...stylex.props(s.claim)}>{m.side_study_none()}</h1>
           <p {...stylex.props(s.lede)}>{m.side_study_none_sub()}</p>
         </main>
@@ -153,9 +154,9 @@ export function StudyPage({ st }: { st: Study | null }) {
   if (st.kind === "myth") return <MythPage st={st} />;
   const top = Math.max(...st.categories.map((c) => c.sold));
   return (
-    <div {...stylex.props(s.page)}>
+    <div {...stylex.props(s.page, part.docPage)}>
       <Top crumb="Building sales" />
-      <main {...stylex.props(s.wide)}>
+      <main {...stylex.props(part.doc, s.wide)}>
         {st.approved ? null : (
           <p role="note" {...stylex.props(s.draft)}>
             Draft for review. Not listed or indexed until it is approved.

@@ -3,6 +3,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
@@ -277,15 +278,15 @@ const s = stylex.create({
     fontSize: t.sm,
     color: color.fg2,
     backgroundColor: { default: "transparent", ":hover": color.raise },
-    borderWidth: "1px",
+    borderRadius: shape.round, cornerShape: "round", borderWidth: "1px",
     borderStyle: "solid",
-    borderColor: color.rule2,
+    borderColor: color.edge2,
     paddingBlock: "3px",
     paddingInline: "10px",
     cursor: "pointer",
     outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` },
   },
-  chipOn: { backgroundColor: color.raise, color: color.fg, borderColor: color.fg3 },
+  chipOn: { boxShadow: depth.lift, backgroundColor: color.select, color: color.fg, borderColor: color.edge2 },
   grid: {
     display: "grid",
     gridTemplateColumns: "72px minmax(0, 1fr) auto",

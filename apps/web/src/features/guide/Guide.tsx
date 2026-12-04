@@ -7,8 +7,10 @@
 // full workspace (explore=1).
 import * as stylex from "@stylexjs/stylex";
 import { Logo } from "../brand/Logo";
+import { useGlide } from "@bludhaven/ui";
 import { useEffect, useId, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
@@ -53,6 +55,8 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
   }, []);
   const input = useRef<HTMLInputElement>(null);
   const id = useId();
+  const exGlide = useGlide();
+  const reGlide = useGlide("li");
   // An example fills the box, cursor at the end, to be edited or sent with the button: a misplaced
   // tap never runs a search nobody meant to ask. The chip shows as picked, so the tap reads as done.
   const fill = (q: string) => {
@@ -194,9 +198,10 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
                 {m.side_guide_clear()}
               </button>
             </div>
-            <ul {...stylex.props(s.reList)}>
+            <ul {...reGlide.on} {...stylex.props(s.reList, reGlide.box)}>
+              {reGlide.layer}
               {recent.map((q) => (
-                <li key={q} {...stylex.props(s.reRow)}>
+                <li key={q} data-glide="" {...stylex.props(s.reRow)}>
                   <button type="button" onClick={() => dispatchEvent(new CustomEvent(RUN_EVENT, { detail: q }))} title={q} {...stylex.props(s.again)}>
                     <Clock />
                     <span {...stylex.props(s.reText)}>{q}</span>
@@ -214,12 +219,13 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
           <p id={`${id}-ex`} {...stylex.props(s.label)}>
             {m.side_guide_examples()}
           </p>
-          <div {...stylex.props(s.goals, s.goalsScroll)}>
+          <div {...exGlide.on} {...stylex.props(s.goals, s.goalsScroll, exGlide.box)}>
+            {exGlide.layer}
             {goals.map((x) => {
               const q = exampleOf(x);
               const said = exampleLabel(x);
               return (
-                <button key={x.id} type="button" onClick={() => fill(q)} aria-label={said} {...stylex.props(s.goal, text === q && s.goalOn)}>
+                <button key={x.id} type="button" data-glide="" onClick={() => fill(q)} aria-label={said} {...stylex.props(s.goal, text === q && s.goalOn)}>
                   <span {...stylex.props(s.goalName)}>{x.tab}</span>
                   <span {...stylex.props(s.goalHint)}>{said}</span>
                 </button>
@@ -254,10 +260,8 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
 const s = stylex.create({
   guide: {
     gridArea: "guide",
-    backgroundColor: color.panel,
-    borderRightWidth: { default: "1px", [media.phone]: 0 },
-    borderRightStyle: "solid",
-    borderRightColor: color.rule,
+    // On the window, beside the map pane (no pane of its own, so the map reads as the stage).
+    backgroundColor: color.window,
     display: "flex",
     flexDirection: "column",
     overflowY: "auto",
@@ -270,9 +274,6 @@ const s = stylex.create({
     gap: space.s4,
     minHeight: layout.cmd,
     paddingInline: { default: space.s6, [media.phone]: space.s4 },
-    borderBottomWidth: "1px",
-    borderBottomStyle: "solid",
-    borderBottomColor: color.rule,
   },
   brand: {
     margin: 0,
@@ -303,9 +304,9 @@ const s = stylex.create({
     color: { default: color.fg2, ":hover": color.fg },
     backgroundColor: { default: "transparent", ":hover": color.raise },
     cursor: "pointer",
-    borderWidth: "1px",
+    borderRadius: shape.round, cornerShape: "round", borderWidth: "1px",
     borderStyle: "solid",
-    borderColor: color.rule2,
+    borderColor: color.edge2,
     paddingInline: space.s3,
     minHeight: "32px",
     whiteSpace: "nowrap",
@@ -343,8 +344,7 @@ const s = stylex.create({
     fontSize: t.xs,
     fontWeight: t.w500,
     color: color.fg3,
-    letterSpacing: "0.08em",
-    textTransform: "uppercase",
+    "::first-letter": { textTransform: "uppercase" },
   },
   set: { margin: 0, padding: 0, borderWidth: 0, minWidth: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.s2 },
   exSet: {
@@ -353,7 +353,7 @@ const s = stylex.create({
   goalsScroll: {
     alignContent: "start",
   },
-  goals: { display: "grid", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
+  goals: { display: "grid", gap: "2px", marginInline: "-10px" },
   goal: {
     position: "relative",
     display: "grid",
@@ -362,23 +362,16 @@ const s = stylex.create({
     font: "inherit",
     textAlign: "start",
     color: "inherit",
-    borderTopWidth: 0,
-    borderRightWidth: 0,
+    borderWidth: 0,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
     alignItems: "center",
     columnGap: space.s3,
     cursor: "pointer",
     minHeight: layout.touch,
-    paddingInline: space.s3,
-    borderBottomWidth: "1px",
-    borderBottomStyle: "solid",
-    borderBottomColor: color.rule,
-    borderLeftWidth: "2px",
-    borderLeftStyle: "solid",
-    borderLeftColor: "transparent",
-    backgroundColor: { default: "transparent", ":hover": color.raise },
-    transitionProperty: "background-color",
-    transitionDuration: motion.press,
+    paddingInline: "10px",
+    borderRadius: shape.radius,
+    // The list's sliding highlight (useGlide) marks the row under the pointer.
+    backgroundColor: "transparent",
   },
   reHead: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.s3 },
   clear: {
@@ -394,21 +387,17 @@ const s = stylex.create({
   reList: {
     listStyle: "none",
     margin: 0,
+    marginInline: "-10px",
     padding: 0,
-    borderTopWidth: "1px",
-    borderTopStyle: "solid",
-    borderTopColor: color.rule,
+    display: "grid",
+    gap: "2px",
   },
   reRow: {
     display: "grid",
     gridTemplateColumns: "minmax(0, 1fr) auto",
     alignItems: "stretch",
-    borderBottomWidth: "1px",
-    borderBottomStyle: "solid",
-    borderBottomColor: color.rule,
-    backgroundColor: { default: "transparent", ":hover": color.raise },
-    transitionProperty: "background-color",
-    transitionDuration: motion.press,
+    borderRadius: shape.radius,
+    position: "relative",
   },
   again: {
     font: "inherit",
@@ -421,7 +410,7 @@ const s = stylex.create({
     gap: space.s2,
     minWidth: 0,
     minHeight: layout.touch,
-    paddingInline: space.s3,
+    paddingInline: "10px",
     textAlign: "start",
     cursor: "pointer",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
@@ -447,7 +436,7 @@ const s = stylex.create({
     cursor: "pointer",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
-  goalOn: { backgroundColor: color.raise, borderLeftColor: color.fg },
+  goalOn: { backgroundColor: color.select, boxShadow: depth.lift },
   goalName: { fontSize: t.md, fontWeight: t.w500, color: color.fg, whiteSpace: "nowrap" },
   goalHint: {
     fontSize: t.sm,
@@ -462,11 +451,11 @@ const s = stylex.create({
     font: "inherit",
     fontSize: t.touchInput,
     color: color.fg,
-    backgroundColor: color.void,
+    backgroundColor: color.well,
     borderWidth: "1px",
     borderStyle: "solid",
-    borderColor: { default: color.rule2, ":focus": color.fg2 },
-    borderRadius: 0,
+    borderColor: { default: color.edge2, ":focus": color.fg3 },
+    borderRadius: shape.radiusMd,
     paddingInline: space.s3,
     minHeight: layout.touch,
     outline: "none",
@@ -486,10 +475,11 @@ const s = stylex.create({
     font: "inherit",
     fontSize: t.md,
     fontWeight: t.w600,
-    color: color.panel,
-    backgroundColor: { default: color.fg, ":hover": color.fg2 },
+    color: color.onSolid,
+    backgroundColor: { default: color.solid, ":hover": color.fg2 },
     cursor: "pointer",
     borderWidth: 0,
+    borderRadius: shape.round, cornerShape: "round",
     minHeight: layout.touch,
     display: "flex",
     alignItems: "center",
@@ -509,10 +499,11 @@ const s = stylex.create({
     paddingInline: space.s4,
     color: "inherit",
     textDecoration: "none",
-    backgroundColor: { default: color.raise, ":hover": color.void },
-    borderWidth: "1px",
+    backgroundColor: { default: color.panel, ":hover": color.raise },
+    borderRadius: shape.radiusMd, borderWidth: "1px",
     borderStyle: "solid",
-    borderColor: { default: color.rule2, ":hover": color.fg3 },
+    borderColor: { default: color.edge, ":hover": color.edge2 },
+    boxShadow: depth.pane,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
     transitionProperty: "background-color, border-color",
     transitionDuration: motion.press,
@@ -529,18 +520,14 @@ const s = stylex.create({
     // Columns size to their words and share what is left, so a longer label in another language takes
     // room from a short one ("29 nov") before it wraps.
     gridAutoColumns: "auto",
-    borderTopWidth: "1px",
-    borderTopStyle: "solid",
-    borderTopColor: color.rule,
+    justifyContent: "start",
+    columnGap: space.s6,
+    paddingBlock: space.s4,
+    paddingInline: { default: space.s6, [media.phone]: space.s4 },
   },
   metaCell: {
     display: "grid",
-    gap: space.s1,
-    paddingBlock: space.s3,
-    paddingInline: space.s4,
-    borderRightWidth: "1px",
-    borderRightStyle: "solid",
-    borderRightColor: color.rule,
+    gap: "2px",
   },
   metaV: { margin: 0, fontSize: t.sm, color: color.fg2, fontVariantNumeric: "tabular-nums" },
 });

@@ -3,6 +3,7 @@
 // the gift and four live facts. POST /api/v1/donate answers with a Stripe Checkout link, so the card
 // is typed on Stripe's page, never this one. With only a payment link configured there are no
 // amounts, just one button to that link. The words live in messages/*.json under donate_*.
+import { part } from "@bludhaven/ui";
 import * as stylex from "@stylexjs/stylex";
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { BRAND_NAME } from "@bludhaven/ui/brand";
@@ -10,7 +11,7 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
-import { shape } from "@bludhaven/ui/tokens/shape.stylex";
+import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { getLocale, intlLocale, localHref } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
@@ -54,7 +55,7 @@ function useNow(): number {
 export function Donate({ money, facts, thanks }: { money: Money; facts: DonateFacts; thanks?: Every }) {
   const now = useNow();
   return (
-    <div {...stylex.props(s.page)}>
+    <div {...stylex.props(part.doc, s.page)}>
       <div {...stylex.props(s.hero)}>
         <figure {...stylex.props(s.stage)}>
           <div {...stylex.props(s.canvasBox)}>
@@ -249,8 +250,8 @@ function Amounts() {
 
 const focus = { outline: { default: "none", ":focus-visible": `${shape.focus} solid ${color.ice}` }, outlineOffset: shape.focusOffset } as const;
 const bare = { borderWidth: 0, backgroundColor: "transparent", fontFamily: t.family, cursor: "pointer", ...focus } as const;
-const hair = { borderWidth: shape.border, borderStyle: "solid", borderColor: color.rule2 } as const;
-const label = { margin: 0, fontSize: t.xs, fontWeight: t.w500, letterSpacing: "0.08em", textTransform: "uppercase", color: color.fg3 } as const;
+const hair = { borderRadius: shape.radius, borderWidth: shape.border, borderStyle: "solid", borderColor: color.rule2 } as const;
+const label = { margin: 0, fontSize: t.xs, fontWeight: t.w500, color: color.fg3, "::first-letter": { textTransform: "uppercase" } } as const;
 const grow = { transitionProperty: "flex-grow, width", transitionDuration: motion.sheet, transitionTimingFunction: motion.easeOut } as const;
 
 const s = stylex.create({
@@ -258,7 +259,8 @@ const s = stylex.create({
   // her right, the reasons along the bottom. On a phone: the ask, the gift, then her, then the rest.
   page: {
     display: "flex", flexDirection: "column",
-    height: { default: `calc(100dvh - ${layout.cmd})`, [media.phone]: "auto" },
+    height: { default: `calc(100dvh - ${layout.cmd} - ${shape.gutter})`, [media.phone]: "auto" },
+    marginInline: "auto", overflow: "hidden",
     minHeight: { default: "600px", [media.phone]: 0 },
   },
   hero: {
@@ -269,7 +271,7 @@ const s = stylex.create({
     alignItems: { default: "center", [media.phone]: "stretch" },
     paddingInline: { default: "clamp(24px, 4vw, 72px)", [media.phone]: space.s4 },
     paddingBlock: { default: space.s6, [media.phone]: space.s4 },
-    backgroundImage: { default: `radial-gradient(ellipse 60% 70% at 50% 45%, ${color.panel}, ${color.void})`, [media.phone]: "none" },
+    backgroundImage: { default: `radial-gradient(ellipse 60% 70% at 50% 45%, ${color.raise}, ${color.panel})`, [media.phone]: "none" },
   },
   stage: {
     margin: 0, minWidth: 0,
@@ -297,13 +299,13 @@ const s = stylex.create({
   h1Logo: { display: "inline-block", height: "1.05em", marginInline: "0.22em", verticalAlign: "-0.16em" },
   lede: { margin: 0, color: color.fg2, fontSize: t.lg, lineHeight: t.lhLede, maxWidth: "34ch" },
 
-  // Cells on a 1px gap over the rule color: every inner line lands right whatever the column count.
+  // Separate cards with a gap, like every other row of figures.
   stats: {
-    margin: 0, display: "grid", gap: layout.hairline, ...hair, borderRadius: shape.radius, overflow: "hidden", backgroundColor: color.rule,
+    margin: 0, display: "grid", gap: "6px",
     flex: "none", order: { default: 0, [media.phone]: 4 },
     gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
   },
-  stat: { paddingBlock: space.s2, paddingInline: space.s3, minWidth: 0, backgroundColor: color.panel },
+  stat: { paddingBlock: space.s2, paddingInline: space.s3, minWidth: 0, backgroundColor: color.well, borderRadius: shape.radiusMd, boxShadow: depth.card },
   statV: { margin: 0, marginTop: space.s1, fontSize: t.lg, fontWeight: t.w600, color: color.fg, fontVariantNumeric: "tabular-nums" },
   label,
 
@@ -324,7 +326,7 @@ const s = stylex.create({
   amt: {
     ...bare, ...hair, display: "flex", alignItems: "center", justifyContent: "center", minHeight: layout.touch, borderRadius: shape.radius,
     fontSize: t.md, color: color.fg2, fontVariantNumeric: "tabular-nums",
-    borderColor: { default: color.rule2, ":hover": color.fg3 },
+    borderColor: { default: color.edge2, ":hover": color.fg3 },
   },
   amtOn: { backgroundColor: color.raise, color: color.fg, borderColor: color.fg },
   custom: { gap: space.s1, paddingInline: space.s2, cursor: "text" },
@@ -375,7 +377,7 @@ const s = stylex.create({
   p: { margin: 0, color: color.fg2, fontSize: t.sm, lineHeight: t.lh },
   recent: { listStyle: "none", margin: 0, padding: 0, marginBottom: space.s2 },
   recentRow: { display: "flex", alignItems: "center", gap: space.s2, paddingBlock: space.s1, fontSize: t.sm, borderBottomWidth: layout.hairline, borderBottomStyle: "solid", borderBottomColor: color.rule },
-  dot: { width: "6px", height: "6px", borderRadius: shape.round, backgroundColor: color.better, flex: "none" },
+  dot: { width: "6px", height: "6px", borderRadius: shape.round, cornerShape: "round", backgroundColor: color.better, flex: "none" },
   recentName: { color: color.fg2, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
   recentAt: { color: color.fg3, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 

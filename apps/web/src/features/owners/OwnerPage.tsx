@@ -9,6 +9,7 @@ import { formatBbl } from "@bludhaven/schema/building";
 import { CITY_FRAME, cityXY } from "@bludhaven/schema/owners";
 import { useMemo, useState, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -262,9 +263,9 @@ const s = stylex.create({
   worstRow: { backgroundColor: color.worseTint },
   worstTag: { color: color.worse },
   sorts: { display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "10px" },
-  sortBtn: { backgroundColor: "transparent", color: color.fg2, fontSize: t.sm, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
-    borderRadius: "999px", paddingBlock: "6px", paddingInline: "12px", minHeight: "32px", cursor: "pointer", ":hover": { color: color.fg } },
-  sortOn: { color: color.fg, backgroundColor: color.raise, borderColor: color.fg3 },
+  sortBtn: { backgroundColor: "transparent", color: color.fg2, fontSize: t.sm, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2,
+    borderRadius: shape.round, cornerShape: "round", paddingBlock: "6px", paddingInline: "12px", minHeight: "32px", cursor: "pointer", ":hover": { color: color.fg } },
+  sortOn: { boxShadow: depth.lift, color: color.fg, backgroundColor: color.select, borderColor: color.edge2 },
   line: { fontSize: t.sm, color: color.fg2 },
   lineBad: { color: color.worse },
   lineGood: { color: color.better },
@@ -305,7 +306,7 @@ const s = stylex.create({
   cell: { textAlign: "center", transitionProperty: "background-color", transitionDuration: motion.fade, transitionTimingFunction: motion.easeOut },
   cellCol: { backgroundColor: color.raise },
   on: { display: "inline-block", width: "11px", height: "11px", borderRadius: "2px", backgroundColor: color.ice, verticalAlign: "middle" },
-  off: { display: "inline-block", width: "3px", height: "3px", borderRadius: "50%", backgroundColor: color.rule2, verticalAlign: "middle" },
+  off: { display: "inline-block", width: "3px", height: "3px", borderRadius: "50%", cornerShape: "round", backgroundColor: color.rule2, verticalAlign: "middle" },
   sr: { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
   moreBtn: { marginTop: "12px", backgroundColor: "transparent", borderWidth: 0, borderStyle: "none", padding: 0, color: color.fg2, fontSize: t.sm, cursor: "pointer",
     borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule2, ":hover": { color: color.fg } },

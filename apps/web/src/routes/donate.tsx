@@ -1,5 +1,6 @@
 // /donate: what the site is, why donations matter, and the gift itself (features/money/Donate).
 // Stripe's Checkout page takes the card; this page never sees it.
+import { part } from "@bludhaven/ui";
 import * as stylex from "@stylexjs/stylex";
 import { createFileRoute } from "@tanstack/react-router";
 import { BRAND_NAME } from "@bludhaven/ui/brand";
@@ -33,8 +34,8 @@ function DonatePage() {
   const money = useMoney();
   const facts = Route.useLoaderData();
   return (
-    <div {...stylex.props(s.page)}>
-      <header {...stylex.props(s.top)}>
+    <div {...stylex.props(s.page, part.docPage)}>
+      <header {...stylex.props(s.top, part.docTop)}>
         <a href={localHref("/")} {...stylex.props(s.brand)}>
           <Logo />
         </a>
@@ -63,6 +64,6 @@ const s = stylex.create({
     borderBottomColor: color.rule,
     backgroundColor: color.panel,
   },
-  brand: { display: "flex", alignItems: "center", height: "16px", color: color.fg, textDecoration: "none" },
+  brand: { display: "flex", alignItems: "center", height: "20px", color: color.fg, textDecoration: "none" },
   crumb: { color: color.fg3, fontSize: t.sm },
 });

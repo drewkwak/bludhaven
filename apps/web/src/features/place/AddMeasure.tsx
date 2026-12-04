@@ -3,6 +3,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { MeasureRef } from "@bludhaven/schema";
@@ -114,9 +115,9 @@ const s = stylex.create({
     cursor: "pointer",
     textAlign: "start",
     backgroundColor: { default: "transparent", ":hover": color.raise },
-    borderWidth: "1px",
+    borderRadius: shape.round, cornerShape: "round", borderWidth: "1px",
     borderStyle: "dashed",
-    borderColor: color.rule2,
+    borderColor: color.edge2,
     paddingBlock: space.s3,
     paddingInline: space.s3,
     minHeight: layout.touch,

@@ -18,6 +18,8 @@ export function Link({ sx, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { s
 const s = stylex.create({
   btn: {
     borderWidth: 0,
+    // An underline, not a box: square ends.
+    borderRadius: 0,
     backgroundColor: "transparent",
     paddingBlock: "3px 2px",
     paddingInline: 0,

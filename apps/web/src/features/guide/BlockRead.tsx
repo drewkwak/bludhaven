@@ -3,6 +3,7 @@
 // at the top left like the ZIP readout did: a card in a corner covered the Bronx on a laptop.
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import palettes from "@bludhaven/ui/palettes.json";
@@ -174,8 +175,7 @@ const s = stylex.create({
     margin: 0,
     fontSize: t.xs,
     fontWeight: t.w500,
-    letterSpacing: "0.08em",
-    textTransform: "uppercase",
+    "::first-letter": { textTransform: "uppercase" },
     color: color.fg3,
   },
   head: {
@@ -199,14 +199,14 @@ const s = stylex.create({
     fontSize: t.xs,
     color: { default: color.fg3, ":hover": color.fg },
     backgroundColor: "transparent",
-    borderWidth: "1px",
+    borderRadius: shape.radius, borderWidth: "1px",
     borderStyle: "solid",
     borderColor: color.rule,
     cursor: "pointer",
     textAlign: "start",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
-  trendOn: { color: color.fg, borderColor: color.ice, backgroundColor: color.raise },
+  trendOn: { color: color.fg, borderColor: color.edge2, backgroundColor: color.select, boxShadow: depth.lift },
   trendV: { fontSize: t.md, color: color.fg, fontVariantNumeric: "tabular-nums" },
   line: { display: "block", width: "100%", height: "20px" },
   kinds: { display: "flex", flexWrap: "wrap", columnGap: space.s1, rowGap: space.s1, maxWidth: "40rem" },
@@ -220,15 +220,15 @@ const s = stylex.create({
     fontSize: t.sm,
     color: { default: color.fg2, ":hover": color.fg },
     backgroundColor: "transparent",
-    borderWidth: "1px",
+    borderRadius: shape.radius, borderWidth: "1px",
     borderStyle: "solid",
     borderColor: color.rule,
     cursor: "pointer",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
-  kindOn: { color: color.fg, borderColor: color.ice, backgroundColor: color.raise },
+  kindOn: { color: color.fg, borderColor: color.edge2, backgroundColor: color.select, boxShadow: depth.lift },
   kindN: { color: color.fg3, fontVariantNumeric: "tabular-nums" },
-  swatch: { width: "8px", height: "8px", borderRadius: "50%" },
+  swatch: { width: "8px", height: "8px", borderRadius: "50%", cornerShape: "round" },
   more: {
     justifySelf: "start",
     padding: 0,
@@ -246,9 +246,9 @@ const s = stylex.create({
     padding: space.s2,
     width: "min(20rem, 100%)",
     backgroundColor: color.panel,
-    borderWidth: "1px",
+    borderRadius: shape.radius, borderWidth: "1px",
     borderStyle: "solid",
-    borderColor: color.rule2,
+    borderColor: color.edge2,
   },
   row: {
     display: "grid",

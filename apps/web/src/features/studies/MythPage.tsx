@@ -2,6 +2,7 @@
 // with a plain verdict and the record behind it, the place against every neighborhood, what it means on
 // your block (who, what, what to do), how it got this way, how sure, what it does not show, and how.
 // Same frame and type as the other studies.
+import { part } from "@bludhaven/ui";
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -27,9 +28,9 @@ const fmt = (v: number, unit: string) => {
 
 export function MythPage({ st }: { st: MythStudy }) {
   return (
-    <div {...stylex.props(s.page)}>
+    <div {...stylex.props(s.page, part.docPage)}>
       <Top crumb={st.crumb ?? m.side_myth_crumb()} />
-      <main {...stylex.props(s.wide)}>
+      <main {...stylex.props(part.doc, s.wide)}>
         {st.approved ? null : (
           <p role="note" {...stylex.props(s.draft)}>
             {m.side_study_draft()}
@@ -220,8 +221,7 @@ const x = stylex.create({
   verdict: {
     fontSize: t.xs,
     fontWeight: t.w600,
-    letterSpacing: "0.12em",
-    textTransform: "uppercase",
+    "::first-letter": { textTransform: "uppercase" },
     paddingBlock: "4px",
     paddingInline: "8px",
     whiteSpace: "nowrap",

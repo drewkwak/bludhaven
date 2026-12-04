@@ -345,7 +345,7 @@ export const d = stylex.create({
   h2: { marginTop: "6px", marginBottom: "2px", fontSize: t.xl, lineHeight: t.lhTight, fontWeight: t.w600, letterSpacing: t.trackTitle, textWrap: "balance" },
   where: { color: color.fg2 },
   takeaways: { listStyle: "none", margin: 0, paddingInline: "20px", paddingBottom: "16px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, display: "grid", gap: "8px" },
-  tk: { fontSize: t.lg, lineHeight: t.lhLede, color: color.fg2, paddingLeft: "12px", borderLeftWidth: "1px", borderLeftStyle: "solid", borderLeftColor: color.rule2 },
+  tk: { fontSize: t.lg, lineHeight: t.lhLede, color: color.fg2 },
   blk: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "12px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   h3: { marginTop: 0, marginBottom: "8px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3, display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px" },
   note: { marginTop: "6px", marginBottom: 0, fontSize: t.sm, color: color.fg3, lineHeight: 1.45 },

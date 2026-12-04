@@ -10,6 +10,7 @@ import * as stylex from "@stylexjs/stylex";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { businessTitle, searchBusinesses, tagText, type BusinessHit } from "../../lib/businessSearch";
@@ -216,7 +217,7 @@ const s = stylex.create({
     position: "fixed",
     zIndex: 50,
     backgroundColor: color.panel,
-    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
+    borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2,
     paddingTop: "6px",
     animationName: enter,
     animationDuration: motion.tooltip,

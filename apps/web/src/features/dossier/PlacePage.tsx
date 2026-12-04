@@ -285,7 +285,7 @@ const s = stylex.create({
     backgroundColor: color.panel, paddingBlock: "2px", paddingInline: "8px" },
   sw: { display: "inline-block", width: "10px", height: "10px", marginRight: "6px", verticalAlign: "-1px", borderWidth: "1.5px", borderStyle: "solid", borderColor: color.ice },
   attr: { color: color.fg3 },
-  boro: { margin: 0, paddingTop: "7px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: "inherit", opacity: 0.7, fontSize: "0.8125rem" },
+  boro: { margin: 0, paddingTop: "6px", color: color.fg3, fontSize: t.sm },
 });
 
 /**

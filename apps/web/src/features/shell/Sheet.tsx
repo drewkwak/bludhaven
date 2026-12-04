@@ -5,6 +5,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useRef, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
@@ -97,7 +98,9 @@ const s = stylex.create({
     gridArea: "dos",
     // On a phone the sheet is one step lighter than the map and the page, so it reads as a layer.
     backgroundColor: { default: color.panel, [media.phone]: color.raise },
-    borderLeftWidth: { default: "1px", [media.phone]: 0 }, borderLeftStyle: "solid", borderLeftColor: color.rule,
+    // A pane beside the map; on a phone, a sheet with round top corners rising over it.
+    borderRadius: { default: shape.radiusLg, [media.phone]: `${shape.radiusSheet} ${shape.radiusSheet} 0 0` },
+    boxShadow: { default: depth.pane, [media.phone]: depth.float },
     overflow: { default: "auto", [media.phone]: "hidden" },
     // The panel scrolls up and down only; content that is too wide wraps or ends in an ellipsis.
     overflowX: "hidden",
@@ -108,7 +111,6 @@ const s = stylex.create({
     bottom: { default: null, [media.phone]: 0 },
     zIndex: { default: null, [media.phone]: 20 },
     height: { default: null, [media.phone]: FULL },
-    borderTopWidth: { default: 0, [media.phone]: "1px" }, borderTopStyle: "solid", borderTopColor: color.fg3,
     "--peek": PEEK,
     transform: { default: null, [media.phone]: `translateY(calc(${FULL} - ${PEEK}))` },
     transitionProperty: { default: null, [media.phone]: "transform" },
@@ -129,7 +131,6 @@ const s = stylex.create({
     zIndex: 2,
     height: layout.touch,
     backgroundColor: color.raise,
-    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule,
     paddingRight: "8px",
     gap: "4px",
   },
@@ -140,7 +141,7 @@ const s = stylex.create({
     borderWidth: 0,
     padding: 0,
     touchAction: "none",
-    "::after": { content: '""', display: "block", width: layout.touch, height: "4px", backgroundColor: color.fg3, marginInline: "auto", borderRadius: "999px" },
+    "::after": { content: '""', display: "block", width: layout.touch, height: "4px", backgroundColor: color.fg3, marginInline: "auto", borderRadius: "999px", cornerShape: "round" },
   },
   scrim: {
     display: { default: "none", [media.phone]: "block" },

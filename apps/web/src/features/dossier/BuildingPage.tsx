@@ -20,6 +20,7 @@ import { PanMap } from "./stage/PanMap";
 import { ZOOM_STEP } from "./stage/panView";
 import { Worth } from "./stage/Worth";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
@@ -194,7 +195,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
   const base = rentPts.find((p) => p.year === 2010) ?? rentPts.find((p) => p.year === 2014) ?? rentPts.find((p) => p.year >= 2010);
   const ch = latest && base && base !== latest ? rentChange(base, latest) : null;
 
-  const kindLine = [kind ?? landUse(lot.lu) ?? upFirst(buildingWord()), lot.u != null ? homesText(lot.u) : null].filter(Boolean).join(", ");
+  const kindLine = upFirst([kind ?? landUse(lot.lu) ?? upFirst(buildingWord()), lot.u != null ? homesText(lot.u) : null].filter(Boolean).join(", "));
   const facts: [string, React.ReactNode][] = [
     [m.bld_fact_built(), lot.y ?? "–"], [m.bld_fact_floors(), lot.f ?? "–"], [m.bld_fact_class(), lot.c ?? "–"],
     [m.bld_fact_homes(), lot.u != null ? count(lot.u) : "–"], [m.bld_fact_units(), lot.ut != null ? count(lot.ut) : "–"],
@@ -1020,9 +1021,10 @@ const s = stylex.create({
   owner: { marginTop: "10px", fontSize: t.sm, color: color.fg3 },
   doRow: { display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "14px" },
   doBtn: { appearance: "none", display: "inline-flex", alignItems: "center", font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, textDecoration: "none", cursor: "pointer",
-    minHeight: { default: "32px", [media.phone]: layout.hit }, paddingInline: "12px", borderWidth: 1, borderStyle: "solid", borderColor: color.rule2,
-    backgroundColor: { default: color.raise, ":hover": color.instrument }, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
-  doMain: { borderColor: color.fg3 },
+    minHeight: { default: "32px", [media.phone]: layout.hit }, paddingInline: "14px", borderRadius: shape.round, cornerShape: "round", borderWidth: 1, borderStyle: "solid", borderColor: color.edge,
+    backgroundColor: { default: color.raise, ":hover": color.select }, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
+  // The page's one solid button.
+  doMain: { backgroundColor: { default: color.solid, ":hover": color.fg2 }, color: color.onSolid, borderColor: "transparent", fontWeight: t.w600 },
   lede: { margin: 0, paddingBlock: "16px", paddingInline: "24px", fontSize: "0.9375rem", lineHeight: t.lhLede, color: color.fg2, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, textWrap: "pretty" },
   actions: { display: "flex", flexWrap: "wrap", columnGap: "20px", paddingBlock: "8px", paddingInline: "24px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   facts: { marginTop: "auto", marginBottom: 0, paddingTop: "12px", paddingInline: "24px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule,
@@ -1034,14 +1036,14 @@ const s = stylex.create({
   // On a phone, opened, it is a solid sheet across the top of the map (the 3D lines must not show through the words).
   over: { position: "absolute", left: { default: "16px", [media.phone]: "8px" }, right: { default: null, [media.phone]: "8px" }, top: { default: "16px", [media.phone]: "8px" },
     width: { default: "300px", [media.phone]: "auto" }, maxWidth: "calc(100% - 16px)", maxHeight: { default: null, [media.phone]: "calc(100% - 16px)" }, overflowY: "auto",
-    paddingBlock: "12px", paddingInline: "14px", zIndex: 3, backgroundColor: { default: color.instrument, [media.phone]: color.panel }, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backdropFilter: "blur(6px)" },
+    paddingBlock: "12px", paddingInline: "14px", zIndex: 3, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, backgroundColor: { default: color.glass, [media.phone]: color.panel }, borderRadius: shape.radiusMd },
   ownerA: { color: color.fg, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
   overK: { display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: t.sm, color: color.fg3 },
   overR: { display: "inline-flex", alignItems: "center", gap: "8px" },
   overX: { appearance: "none", borderWidth: 0, backgroundColor: "transparent", color: { default: color.fg3, ":hover": color.fg }, font: "inherit", fontSize: t.md,
     cursor: "pointer", minWidth: layout.touch, minHeight: layout.touch, marginBlock: "-12px", marginRight: "-12px", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   overTab: { position: "absolute", left: "12px", top: "12px", zIndex: 2, appearance: "none", font: "inherit", fontSize: t.sm, color: color.fg, cursor: "pointer",
-    minHeight: layout.touch, paddingInline: "12px", backgroundColor: color.instrument, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, alignItems: "center", gap: "6px",
+    minHeight: layout.touch, paddingInline: "14px", backgroundColor: color.glass, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, borderRadius: shape.round, cornerShape: "round", alignItems: "center", gap: "6px",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   shown: { display: "inline-flex" },
   gone: { display: "none" },
@@ -1053,15 +1055,15 @@ const s = stylex.create({
   // A solid plate, so a street label drawn under the corner can't run through the legend's words.
   legend: { position: "absolute", right: { default: "14px", [media.phone]: "8px" }, left: { default: null, [media.phone]: "8px" }, bottom: { default: "10px", [media.phone]: "8px" },
     display: "flex", flexWrap: "wrap", gap: { default: "16px", [media.phone]: "4px 12px" }, alignItems: "center", fontSize: t.sm, color: color.fg2,
-    backgroundColor: color.instrument, paddingBlock: "4px", paddingInline: "10px", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2 },
+    backgroundColor: color.glass, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, paddingBlock: "5px", paddingInline: "12px", borderRadius: shape.round, cornerShape: "round" },
   sw: { display: "inline-block", width: "10px", height: "10px", marginRight: "6px", verticalAlign: "-1px" },
-  swThis: { backgroundColor: color.fg },
-  swNear: { borderWidth: "1px", borderStyle: "solid", borderColor: color.fg3, boxSizing: "border-box" },
+  swThis: { backgroundColor: color.fg, borderRadius: "3px" },
+  swNear: { borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.fg3, boxSizing: "border-box" },
   // On a phone the 3D view's notes take the stage's top left, where the owner tab sits.
   swSun: { backgroundColor: color.sun },
   swLost: { backgroundImage: `repeating-linear-gradient(135deg, ${color.sun} 0 1.5px, transparent 1.5px 4px)` },
-  swPlan: { borderWidth: "1px", borderStyle: "dashed", borderColor: color.fg2, boxSizing: "border-box" },
-  plan: { marginInline: "24px", marginTop: "16px", paddingBlock: "12px", paddingInline: "14px", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2 },
+  swPlan: { borderRadius: shape.radius, borderWidth: "1px", borderStyle: "dashed", borderColor: color.fg2, boxSizing: "border-box" },
+  plan: { marginInline: "24px", marginTop: "16px", paddingBlock: "12px", paddingInline: "14px", borderRadius: shape.radiusMd, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge, backgroundColor: color.well, boxShadow: depth.card },
   planHd: { display: "flex", justifyContent: "space-between", alignItems: "baseline", columnGap: "12px", marginBottom: "6px", fontSize: t.sm },
   planH: { margin: 0, fontSize: t.sm, fontWeight: t.w500, color: color.fg },
   planRow: { display: "flex", columnGap: "10px" },
@@ -1070,7 +1072,7 @@ const s = stylex.create({
   planP: { margin: 0, fontSize: t.sm, color: color.fg2, lineHeight: t.lh },
   planWhen: { color: color.fg3 },
   thenMark: { color: color.fg2 },
-  planBtn: { appearance: "none", backgroundColor: "transparent", borderWidth: 0, borderBottomWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
+  planBtn: { appearance: "none", backgroundColor: "transparent", borderWidth: 0, borderBottomWidth: "1px", borderStyle: "solid", borderColor: color.edge2,
     padding: 0, font: "inherit", fontSize: t.sm, color: color.fg, cursor: "pointer", textAlign: "start",
     ":hover": { borderColor: color.fg2 }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   swBlock: { borderWidth: "1.5px", borderStyle: "solid", borderColor: color.fg3 },
@@ -1081,19 +1083,19 @@ const s = stylex.create({
   full: { position: "fixed", inset: 0, zIndex: 40, backgroundColor: color.void },
   // + and − on the stage's left edge, where neither the callouts (right) nor the owner tab (top) sit.
   zoom: { position: "absolute", left: "14px", top: "50%", transform: "translateY(-50%)", zIndex: 1, display: "flex", flexDirection: "column",
-    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: color.instrument },
+    backgroundColor: color.glass, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, borderRadius: shape.radiusMd, overflow: "hidden" },
   zoomBtn: { appearance: "none", borderWidth: 0, backgroundColor: { default: "transparent", ":hover": color.raise }, color: color.fg, font: "inherit", fontSize: t.xl, lineHeight: 1,
-    width: "36px", height: "36px", cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` },
-    borderBottomWidth: { default: "1px", ":last-child": 0 }, borderBottomStyle: "solid", borderBottomColor: color.rule2 },
+    width: { default: "36px", [media.noHover]: layout.touch }, height: { default: "36px", [media.noHover]: layout.touch }, cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` },
+    borderRadius: 0, borderBottomWidth: { default: "1px", ":last-child": 0 }, borderBottomStyle: "solid", borderBottomColor: color.glassRule },
   // The view switch, with Reset view beside it (under it on a phone, where the 3D notes take the left).
   viewsRow: { position: "absolute", right: "14px", top: "12px", zIndex: 1, display: "flex", gap: "8px", alignItems: { default: "center", [media.phone]: "flex-end" },
     flexDirection: { default: "row", [media.phone]: "column-reverse" } },
-  reset: { appearance: "none", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: { default: color.instrument, ":hover": color.raise }, color: color.fg2,
+  reset: { appearance: "none", backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, borderRadius: shape.round, cornerShape: "round", backgroundColor: { default: color.glass, ":hover": color.select }, color: color.fg2,
     font: "inherit", fontSize: t.sm, paddingBlock: "4px", paddingInline: "10px", cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
-  views: { display: "flex", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: color.instrument },
-  view: { appearance: "none", borderWidth: 0, backgroundColor: { default: "transparent", ":hover": color.raise }, color: color.fg3, font: "inherit", fontSize: t.sm,
+  views: { display: "flex", gap: "2px", padding: "2px", backgroundColor: color.glass, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, borderRadius: shape.round, cornerShape: "round" },
+  view: { appearance: "none", borderWidth: 0, borderRadius: shape.round, cornerShape: "round", backgroundColor: { default: "transparent", ":hover": color.raise }, color: color.fg3, font: "inherit", fontSize: t.sm, fontWeight: t.w500,
     paddingBlock: "4px", paddingInline: "10px", cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
-  viewOn: { backgroundColor: color.raise, color: color.fg },
+  viewOn: { backgroundColor: color.select, color: color.fg, boxShadow: depth.lift },
   viewSun: { color: color.sun },
   strip: { paddingTop: "12px", paddingBottom: "14px", paddingInline: "20px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, scrollMarginTop: "12px" },
   stand: { marginTop: "20px" },

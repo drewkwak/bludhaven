@@ -96,7 +96,7 @@ const s = stylex.create({
   ruled: { borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   track: { position: "relative", display: "block", height: "8px", marginTop: "6px", backgroundColor: color.rule },
   moe: { position: "absolute", top: "2px", bottom: "2px", backgroundColor: color.rule2 },
-  dot: { position: "absolute", top: 0, width: "8px", height: "8px", marginLeft: "-4px", borderRadius: "999px", backgroundColor: color.fg },
+  dot: { position: "absolute", top: 0, width: "8px", height: "8px", marginLeft: "-4px", borderRadius: "999px", cornerShape: "round", backgroundColor: color.fg },
   city: { position: "absolute", top: "-3px", bottom: "-3px", width: "2px", marginLeft: "-1px", backgroundColor: color.fg2 },
   mth: { marginTop: "8px", marginBottom: 0, fontSize: t.sm, lineHeight: t.lh, color: color.fg3 },
 });

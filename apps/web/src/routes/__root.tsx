@@ -6,10 +6,11 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { Logo } from "../features/brand/Logo";
 import { type } from "@bludhaven/ui/tokens/type.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import appCss from "../app.css?url";
 // Content-hashed by Vite, so it is served from /assets/ with immutable caching, and the preload
 // below and the @font-face in app.css name the same URL.
-import interUrl from "../fonts/inter-sub.woff2?url";
+import fontUrl from "../fonts/hanken-sub.woff2?url";
 import { getSite } from "../features/seo/site";
 import { getMoney } from "../features/money/money";
 import { getAskFlags } from "../features/ask/flags";
@@ -48,7 +49,7 @@ export const Route = createRootRoute({
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
       { rel: "manifest", href: "/site.webmanifest" },
-      { rel: "preload", href: interUrl, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
+      { rel: "preload", href: fontUrl, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
     ],
   }),
   component: () => (
@@ -115,8 +116,8 @@ function Doc({ children }: { children: ReactNode }) {
 }
 
 const s = stylex.create({
-  html: { colorScheme: "dark", backgroundColor: color.void, "--bh-focus": color.ice, "--bh-touch": layout.touch },
-  body: { backgroundColor: color.void, color: color.fg, fontFamily: type.family, fontSize: type.md, lineHeight: type.lh },
+  html: { colorScheme: "dark", backgroundColor: color.window, "--bh-focus": color.ice, "--bh-touch": layout.touch, "--bh-radius": shape.radius },
+  body: { backgroundColor: color.window, color: color.fg, fontFamily: type.family, fontSize: type.md, lineHeight: type.lh },
   nf: { display: "grid", placeContent: "center", gap: "12px", height: "100%", color: color.fg2 },
   home: { justifySelf: "start", marginBottom: "12px" },
   h1: { margin: 0, fontSize: "inherit", fontWeight: "inherit" },

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -607,7 +608,9 @@ const s = stylex.create({
     position: "relative",
     display: "grid",
     gridTemplateColumns: {
-      default: "minmax(200px,1.4fr) minmax(290px,360px) max-content",
+      // The title, then its color key right beside it (design rule 13: no hole between them), then
+      // the source and help pushed to the far end.
+      default: "minmax(0,max-content) minmax(260px,340px) minmax(0,1fr)",
       [media.phone]: "minmax(0,1fr)",
     },
     alignItems: "center",
@@ -620,7 +623,7 @@ const s = stylex.create({
     borderBottomColor: color.rule,
     minWidth: 0,
   },
-  t: { minWidth: 0, display: "flex", flexDirection: "column", lineHeight: 1.35 },
+  t: { minWidth: 0, maxWidth: "460px", display: "flex", flexDirection: "column", lineHeight: 1.35 },
   b: { fontWeight: t.w500, color: color.fg, fontSize: t.lg, minWidth: 0, flexGrow: 1 },
   // The title line: the title wraps, and the corner control keeps its own width, in any language.
   head: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", columnGap: "8px", minWidth: 0 },
@@ -635,7 +638,7 @@ const s = stylex.create({
     height: "20px",
     borderWidth: "2px",
     borderStyle: "solid",
-    borderRadius: "50%",
+    borderRadius: "50%", cornerShape: "round",
     fontSize: t.xs,
     color: color.fg,
     lineHeight: 1,
@@ -718,10 +721,10 @@ const s = stylex.create({
     paddingBottom: "2px",
   },
   key: { width: "12px", height: "12px", display: "block", flexShrink: 0 },
-  kSet: { backgroundColor: "rgba(169,220,255,0.4)", borderWidth: "1px", borderStyle: "solid", borderColor: color.ice }, // tokens-allow: the map's set fill at its alpha
+  kSet: { backgroundColor: "rgba(169,220,255,0.4)", borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.ice }, // tokens-allow: the map's set fill at its alpha
   kGray: { backgroundColor: color.rule2 },
   kRing: {
-    borderRadius: "999px",
+    borderRadius: "999px", cornerShape: "round",
     borderWidth: "1px",
     borderStyle: "solid",
     borderColor: color.ice,
@@ -732,9 +735,9 @@ const s = stylex.create({
     display: "inline-flex",
     alignItems: "center",
     gap: "6px",
-    borderWidth: "1px",
+    borderRadius: shape.round, cornerShape: "round", borderWidth: "1px",
     borderStyle: "solid",
-    borderColor: color.rule2,
+    borderColor: color.edge2,
     paddingInline: "8px 10px",
     minHeight: "24px",
     backgroundColor: { default: "transparent", ":hover": color.raise },
@@ -748,7 +751,7 @@ const s = stylex.create({
   q: {
     width: "14px",
     height: "14px",
-    borderRadius: "999px",
+    borderRadius: "999px", cornerShape: "round",
     borderWidth: "1px",
     borderStyle: "solid",
     borderColor: color.fg3,
@@ -758,7 +761,7 @@ const s = stylex.create({
     fontWeight: t.w600,
     lineHeight: 1,
   },
-  seg: { display: "inline-flex", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, flexShrink: 0 },
+  seg: { display: "inline-flex", borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2, flexShrink: 0 },
   segBtn: {
     borderWidth: 0,
     backgroundColor: { default: "transparent", ":hover": color.raise },
@@ -787,9 +790,9 @@ const s = stylex.create({
   select: {
     backgroundColor: color.raise,
     color: color.fg,
-    borderWidth: "1px",
+    borderRadius: shape.radius, borderWidth: "1px",
     borderStyle: "solid",
-    borderColor: color.rule2,
+    borderColor: color.edge2,
     fontSize: t.sm,
     paddingBlock: "2px",
     paddingInline: "6px",
@@ -804,9 +807,9 @@ const s = stylex.create({
     width: "min(440px, calc(100vw - 32px))",
     zIndex: 30,
     backgroundColor: color.panel,
-    borderWidth: "1px",
+    borderRadius: shape.radius, borderWidth: "1px",
     borderStyle: "solid",
-    borderColor: color.rule2,
+    borderColor: color.edge2,
     paddingBlock: "12px",
     paddingInline: "16px",
     color: color.fg2,

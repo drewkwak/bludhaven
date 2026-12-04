@@ -2,9 +2,11 @@
 // water-level slider with the storm marks on it, a rain switch, live counts and a card for the clicked
 // building), the marks side by side, where the water comes from, what it means on your block, how sure,
 // what it does not show, and how. Same frame and type as the other studies.
+import { part } from "@bludhaven/ui";
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion, MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
@@ -62,9 +64,9 @@ export function FloodPage({ st }: { st: FloodStudy }) {
   const { f, failed } = useFlood(st.src);
   const MK = useMemo(() => marksFor(st.bfe), [st.bfe]);
   return (
-    <div {...stylex.props(s.page)}>
+    <div {...stylex.props(s.page, part.docPage)}>
       <Top crumb={m.side_fsim_crumb()} />
-      <main {...stylex.props(s.wide)}>
+      <main {...stylex.props(part.doc, s.wide)}>
         {st.approved ? null : (
           <p role="note" {...stylex.props(s.draft)}>
             {m.side_study_draft()}
@@ -795,7 +797,7 @@ const x = stylex.create({
     paddingTop: "32px",
   },
   mapCol: { minWidth: 0 },
-  frame: { position: "relative", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule, backgroundColor: color.void, lineHeight: 0 },
+  frame: { position: "relative", borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule, backgroundColor: color.void, lineHeight: 0 },
   canvas: { display: "block", width: "100%", height: "auto", touchAction: "manipulation" },
   mapLabel: {
     position: "absolute",
@@ -833,7 +835,7 @@ const x = stylex.create({
     position: { default: "sticky", [media.phone]: "static" },
     top: "80px",
   },
-  tabs: { display: "grid", gridTemplateColumns: "1fr 1fr", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2 },
+  tabs: { display: "grid", gridTemplateColumns: "1fr 1fr", borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2 },
   tab: {
     minHeight: "40px",
     border: "none",
@@ -860,7 +862,7 @@ const x = stylex.create({
     minHeight: "44px",
     paddingInline: "10px",
     paddingBlock: "6px",
-    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
+    borderRadius: shape.round, cornerShape: "round", borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2,
     backgroundColor: { default: "transparent", ":hover": color.raise },
     color: color.fg,
     fontSize: t.sm,
@@ -871,7 +873,7 @@ const x = stylex.create({
     transform: { default: null, ":active": `scale(${motion.pressScale})` },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
-  markOn: { borderColor: color.ice, backgroundColor: color.raise },
+  markOn: { borderColor: color.edge2, backgroundColor: color.select, boxShadow: depth.lift },
   markFt: { color: color.fg3, fontSize: t.xs },
   play: { justifyContent: "center", gridColumn: "1 / -1", alignItems: "center", fontWeight: t.w500 },
   readout: {
@@ -901,7 +903,7 @@ const x = stylex.create({
     alignItems: "center",
     justifyContent: "center",
     minHeight: { default: "560px", [media.phone]: "360px" },
-    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule,
+    borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule,
     color: color.fg3,
   },
   hint: { borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, paddingTop: "16px" },
@@ -909,7 +911,7 @@ const x = stylex.create({
     display: "flex",
     flexDirection: "column",
     gap: "8px",
-    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
+    borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2,
     padding: "14px",
     backgroundColor: color.panel,
   },

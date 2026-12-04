@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useState } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -472,7 +473,7 @@ const k = stylex.create({
     maxHeight: { default: "70%", [media.phone]: "60%" },
     overflowY: "auto",
     backgroundColor: color.panel,
-    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
+    borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2,
     paddingBlock: { default: space.s3, [media.phone]: space.s2 },
     paddingInline: space.s3,
     fontSize: t.sm,
@@ -507,9 +508,9 @@ const k = stylex.create({
     left: space.s3,
     width: `min(calc(1.5 * ${layout.dossierNarrow}), calc(100% - 2 * ${space.s3}))`,
     backgroundColor: color.panel,
-    borderWidth: "1px",
+    borderRadius: shape.radius, borderWidth: "1px",
     borderStyle: "solid",
-    borderColor: color.rule2,
+    borderColor: color.edge2,
     paddingBlock: space.s2,
     paddingInline: space.s3,
     color: color.fg,
@@ -518,13 +519,13 @@ const k = stylex.create({
     gap: space.s1,
   },
   chipHead: { display: "flex", alignItems: "center", gap: space.s2, justifyContent: "space-between" },
-  kicker: { fontSize: t.xs, letterSpacing: "0.06em", textTransform: "uppercase", color: color.fg3, minWidth: 0 },
+  kicker: { fontSize: t.xs, color: color.fg3, minWidth: 0, "::first-letter": { textTransform: "uppercase" } },
   chipBig: { margin: 0, fontSize: t.xl, fontWeight: t.w600, lineHeight: t.lhTight },
   chipSub: { margin: 0, fontSize: t.sm, color: color.fg2, lineHeight: t.lh },
   when: { display: "flex", flexDirection: "column", gap: space.s1 },
-  whenLabel: { fontSize: t.xs, letterSpacing: "0.06em", textTransform: "uppercase", color: color.fg3 },
+  whenLabel: { fontSize: t.xs, color: color.fg3, "::first-letter": { textTransform: "uppercase" } },
   whenRow: { display: "grid", gridAutoFlow: "column", gridAutoColumns: "1fr", gap: space.s1 },
-  whenBtn: {
+  whenBtn: { boxShadow: depth.lift,
     minHeight: layout.touch,
     paddingInline: space.s1,
     fontSize: t.sm,
@@ -532,9 +533,9 @@ const k = stylex.create({
     fontFamily: t.family,
     color: color.fg2,
     backgroundColor: color.raise,
-    borderWidth: "1px",
+    borderRadius: shape.round, cornerShape: "round", borderWidth: "1px",
     borderStyle: "solid",
-    borderColor: color.rule2,
+    borderColor: color.edge2,
     cursor: "pointer",
     whiteSpace: "nowrap",
   },
@@ -573,7 +574,7 @@ const k = stylex.create({
   },
   link: { textDecoration: "none" },
   answer: { display: "flex", flexDirection: "column", gap: space.s2 },
-  verdictBox: { padding: space.s3, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule },
+  verdictBox: { padding: space.s3, borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule },
   boxGood: { backgroundColor: color.betterTint },
   boxSoon: { backgroundColor: color.typicalTint },
   boxBad: { backgroundColor: color.worseTint },

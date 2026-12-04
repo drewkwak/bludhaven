@@ -4,6 +4,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
@@ -147,7 +148,7 @@ const s = stylex.create({
     marginLeft: layout.hairline,
     backgroundColor: color.instrument,
     color: color.fg,
-    borderWidth: layout.hairline,
+    borderRadius: shape.radius, borderWidth: layout.hairline,
     borderStyle: "solid",
     borderColor: color.fg,
     fontSize: t.sm,
@@ -165,7 +166,7 @@ const s = stylex.create({
     borderWidth: "2px",
     borderStyle: "solid",
     borderColor: color.sun,
-    borderRadius: "50%",
+    borderRadius: "50%", cornerShape: "round",
     boxShadow: `0 0 0 1px ${color.void}`,
   },
   range: {
@@ -188,9 +189,9 @@ const s = stylex.create({
     bottom: { default: "auto", [media.phone]: layout.touch },
     zIndex: 1,
     display: "flex",
-    borderWidth: layout.hairline,
+    borderRadius: shape.radius, borderWidth: layout.hairline,
     borderStyle: "solid",
-    borderColor: color.rule2,
+    borderColor: color.edge2,
     backgroundColor: color.instrument,
   },
   year: {
@@ -235,9 +236,9 @@ const s = stylex.create({
     backgroundColor: color.instrument,
     paddingBlock: space.s1,
     paddingInline: space.s3,
-    borderWidth: layout.hairline,
+    borderRadius: shape.radius, borderWidth: layout.hairline,
     borderStyle: "solid",
-    borderColor: color.rule2,
+    borderColor: color.edge2,
     pointerEvents: "none",
   },
   attr: { color: color.fg3 },

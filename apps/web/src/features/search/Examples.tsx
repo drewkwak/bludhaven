@@ -4,6 +4,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { EXAMPLES_ID, type ExampleRow } from "../../lib/examples";
@@ -73,7 +74,7 @@ const s = stylex.create({
     position: "fixed",
     zIndex: 50,
     backgroundColor: color.panel,
-    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
+    borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2,
     paddingTop: "6px",
     animationName: enter,
     animationDuration: motion.tooltip,

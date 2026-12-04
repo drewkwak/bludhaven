@@ -105,7 +105,7 @@ export function CamLink({ lon, lat, within = 1200 }: { lon: number; lat: number;
 const s = stylex.create({
   // Sits in a page column with no padding of its own: it keeps the column's inset (QA-280).
   jump: { margin: "12px 0 0", paddingInline: "24px", fontSize: t.sm, display: "flex", alignItems: "baseline", flexWrap: "wrap", gap: "6px" },
-  dot: { display: "inline-block", width: "8px", height: "8px", borderRadius: "50%", backgroundColor: color.fg, flexShrink: 0, alignSelf: "center" },
+  dot: { display: "inline-block", width: "8px", height: "8px", borderRadius: "50%", cornerShape: "round", backgroundColor: color.fg, flexShrink: 0, alignSelf: "center" },
   name: { margin: 0, color: color.fg, fontSize: t.sm },
   row: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "8px" },
   toggle: { flexShrink: 0, padding: 0, borderWidth: 0, borderStyle: "none", backgroundColor: "transparent", color: color.ice, fontSize: t.sm, cursor: "pointer",

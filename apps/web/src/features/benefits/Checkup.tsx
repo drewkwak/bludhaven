@@ -3,12 +3,13 @@
 // running count kept in a bar under the questions. The question shown is the one that settles the
 // most "maybe" programs (engine.ts). Answers live only in this component's state: nothing is
 // stored, sent or put in the URL.
+import { part } from "@bludhaven/ui";
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useState, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
-import { shape } from "@bludhaven/ui/tokens/shape.stylex";
+import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { answered, answerYesNo, readAge, readAmount, type YesNoFact } from "../../lib/benefits/answer";
 import { nextQuestion, screen, type Screened } from "../../lib/benefits/engine";
@@ -596,7 +597,7 @@ function People({ h, onDone, onSkip }: { h: Household; onDone: (h: Household) =>
       </div>
       <div {...stylex.props(s.addRow)}>
         {REL_ADD.map(([rel, label]) => (
-          <button key={rel} type="button" onClick={() => setPeople([...people, { rel, text: "" }])} {...stylex.props(s.option, s.add)}>
+          <button key={rel} type="button" onClick={() => setPeople([...people, { rel, text: "" }])} {...stylex.props(part.btn, part.raised, s.add)}>
             <span aria-hidden>+</span>
             {label()}
           </button>
@@ -624,10 +625,14 @@ const s = stylex.create({
     display: "grid",
     gridTemplateColumns: { default: `${PANE} minmax(0, 1fr)`, [media.phone]: "minmax(0, 1fr)" },
     gridTemplateRows: { default: "minmax(0, 1fr)", [media.phone]: "auto minmax(0, 1fr)" },
+    // Two panes on the window, a gutter apart (edge to edge on a phone).
+    gap: { default: shape.gutter, [media.phone]: 0 },
+    padding: { default: shape.gutter, [media.phone]: 0 },
+    backgroundColor: color.window,
   },
   phoneTabs: {
-    display: { default: "none", [media.phone]: "flex" }, alignItems: "center", gap: "18px", paddingInline: space.s4,
-    backgroundColor: color.panel, ...hair,
+    display: { default: "none", [media.phone]: "flex" }, alignItems: "center", gap: "4px", paddingInline: space.s4, paddingBlock: space.s2,
+    backgroundColor: color.panel,
   },
   phoneHidden: { display: { default: null, [media.phone]: "none" } },
   deskOnly: { display: { default: null, [media.phone]: "none" } },
@@ -638,12 +643,12 @@ const s = stylex.create({
 
   pane: {
     display: "flex", flexDirection: "column", minHeight: 0, backgroundColor: color.panel,
-    borderRightWidth: { default: layout.hairline, [media.phone]: 0 }, borderRightStyle: "solid", borderRightColor: color.rule,
+    borderRadius: { default: shape.radiusLg, [media.phone]: 0 }, boxShadow: { default: depth.pane, [media.phone]: null }, overflow: "hidden",
   },
   paneIn: { flex: 1, overflowY: "auto", paddingInline: { default: space.s6, [media.phone]: space.s4 }, paddingBlock: `${space.s6} ${space.s4}` },
   label: {
     display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: space.s3, marginBottom: space.s3,
-    fontSize: t.xs, fontWeight: t.w500, letterSpacing: "0.08em", textTransform: "uppercase", color: color.fg3,
+    fontSize: t.xs, fontWeight: t.w500, color: color.fg3, "::first-letter": { textTransform: "uppercase" },
   },
   labelRight: { letterSpacing: 0, textTransform: "none", fontWeight: t.w400, fontSize: t.sm },
   q: { fontSize: t.xl, fontWeight: t.w500, letterSpacing: t.trackTitle, lineHeight: t.lhTight, margin: 0, color: color.fg, textWrap: "balance" },
@@ -652,8 +657,8 @@ const s = stylex.create({
   stack: { display: "flex", flexDirection: "column", gap: space.s2, marginTop: space.s4 },
   option: {
     ...bare, display: "flex", alignItems: "center", gap: space.s3, width: "100%", minHeight: { default: "48px", [media.phone]: "56px" },
-    paddingInline: space.s3, borderWidth: shape.border, borderStyle: "solid", borderColor: { default: color.rule2, ":hover": color.fg3 },
-    backgroundColor: color.raise, color: color.fg, fontSize: t.lg, textAlign: "left",
+    paddingInline: space.s3, borderRadius: shape.radiusMd, borderWidth: shape.border, borderStyle: "solid", borderColor: { default: color.edge, ":hover": color.edge2 },
+    backgroundColor: { default: color.well, ":hover": color.raise }, boxShadow: depth.card, color: color.fg, fontSize: t.lg, textAlign: "left",
     transform: { default: null, ":active": "scale(0.99)" },
   },
   // Each button is as wide as its label and the row wraps, so a long label ("Spouse or partner",
@@ -661,18 +666,18 @@ const s = stylex.create({
   addRow: { display: "flex", flexWrap: "wrap", flexDirection: { default: "row", [media.phone]: "column" }, gap: space.s2, marginTop: space.s3 },
   add: {
     fontSize: t.md, minHeight: layout.touch, width: { default: "auto", [media.phone]: "100%" }, flex: { default: "1 1 auto", [media.phone]: "none" },
-    justifyContent: { default: "center", [media.phone]: "flex-start" }, whiteSpace: "nowrap", gap: space.s2, backgroundColor: "transparent", color: color.fg2,
+    justifyContent: { default: "center", [media.phone]: "flex-start" }, whiteSpace: "nowrap", gap: space.s2, paddingInline: space.s4,
   },
   key: {
     display: { default: "grid", [media.phone]: "none" }, placeItems: "center", width: "20px", height: "20px", flex: "none",
-    borderWidth: shape.border, borderStyle: "solid", borderColor: color.rule2, color: color.fg3, fontSize: t.xs, fontFamily: t.family,
+    borderRadius: shape.radius, borderWidth: shape.border, borderStyle: "solid", borderColor: color.edge2, color: color.fg3, fontSize: t.xs, fontFamily: t.family,
   },
   skip: { marginTop: space.s2, minHeight: layout.touch, paddingInline: 0 },
   textBtn: { ...bare, color: color.fg3, fontSize: t.sm, paddingInline: 0, minHeight: layout.touch },
   underline: { textDecorationLine: "underline", textUnderlineOffset: "3px", minHeight: 0, color: "inherit", textAlign: "left" },
   amount: {
     display: "flex", alignItems: "center", gap: space.s2, marginTop: space.s4, paddingInline: space.s3,
-    borderWidth: shape.border, borderStyle: "solid", borderColor: color.rule2, backgroundColor: color.void,
+    borderRadius: shape.radiusMd, borderWidth: shape.border, borderStyle: "solid", borderColor: color.edge2, backgroundColor: color.well,
   },
   input: {
     flex: 1, minWidth: 0, height: "52px", borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontSize: t.xl,
@@ -680,18 +685,18 @@ const s = stylex.create({
   },
   pair: { display: "flex", gap: space.s2, marginTop: space.s3 },
   primary: {
-    ...bare, flex: 1, minHeight: "44px", paddingInline: space.s4, backgroundColor: color.fg, color: color.panel,
+    ...bare, flex: 1, minHeight: "44px", paddingInline: space.s4, borderRadius: shape.round, cornerShape: "round", backgroundColor: color.solid, color: color.onSolid,
     fontSize: t.md, fontWeight: t.w600, opacity: { default: 1, ":disabled": 0.35 },
   },
   secondary: {
-    ...bare, flex: 1, minHeight: "44px", paddingInline: space.s4, borderWidth: shape.border, borderStyle: "solid", borderColor: color.rule2,
+    ...bare, flex: 1, minHeight: "44px", paddingInline: space.s4, borderRadius: shape.round, cornerShape: "round", borderWidth: shape.border, borderStyle: "solid", borderColor: color.edge2,
     color: color.fg, fontSize: t.md, backgroundColor: hover,
   },
   personName: { display: "flex", alignItems: "center", gap: space.s3, minWidth: 0 },
   person: { display: "grid", gridTemplateColumns: "1fr 88px", alignItems: "center", gap: space.s2, minHeight: "52px", ...hair, color: color.fg, fontSize: t.lg },
   ageInput: {
-    height: "36px", width: "88px", paddingInline: space.s2, borderWidth: shape.border, borderStyle: "solid", borderColor: color.rule2,
-    backgroundColor: color.void, color: color.fg, fontSize: t.touchInput, fontFamily: t.family, textAlign: "right",
+    height: "36px", width: "88px", paddingInline: space.s2, borderRadius: shape.radius, borderWidth: shape.border, borderStyle: "solid", borderColor: color.edge2,
+    backgroundColor: color.well, color: color.fg, fontSize: t.touchInput, fontFamily: t.family, textAlign: "right",
     fontVariantNumeric: "tabular-nums", ...focus,
   },
   remove: { fontSize: t.sm, textDecorationLine: "underline", textUnderlineOffset: "3px" },
@@ -705,20 +710,18 @@ const s = stylex.create({
   },
   footCell: {
     paddingBlock: space.s2, paddingInline: { default: space.s6, [media.phone]: space.s4 },
-    borderLeftWidth: { default: layout.hairline, ":first-child": 0 }, borderLeftStyle: "solid", borderLeftColor: color.rule,
   },
-  capsLabel: { fontSize: t.xs, fontWeight: t.w500, letterSpacing: "0.08em", textTransform: "uppercase", color: color.fg3, whiteSpace: "nowrap" },
+  capsLabel: { fontSize: t.xs, fontWeight: t.w500, color: color.fg3, whiteSpace: "nowrap", "::first-letter": { textTransform: "uppercase" } },
   footValue: { margin: 0, fontSize: t.sm, color: color.fg, whiteSpace: "nowrap" },
   bar: {
     ...bare, display: { default: "none", [media.phone]: "flex" }, justifyContent: "space-between", alignItems: "center", flex: "none",
-    height: "56px", paddingInline: space.s4, backgroundColor: color.fg, color: color.panel, fontSize: t.lg, fontWeight: t.w600,
+    height: "56px", paddingInline: space.s4, backgroundColor: color.solid, color: color.onSolid, fontSize: t.lg, fontWeight: t.w600,
   },
 
-  results: { display: "flex", flexDirection: "column", minWidth: 0, minHeight: 0, backgroundColor: color.void },
+  results: { display: "flex", flexDirection: "column", minWidth: 0, minHeight: 0, backgroundColor: color.panel, borderRadius: { default: shape.radiusLg, [media.phone]: 0 }, boxShadow: { default: depth.pane, [media.phone]: null }, overflow: "hidden" },
   strip: { display: { default: "flex", [media.phone]: "none" }, margin: 0, flex: "none", ...hair },
   stat: {
     paddingBlock: space.s3, paddingInline: space.s6, minWidth: "150px",
-    borderRightWidth: layout.hairline, borderRightStyle: "solid", borderRightColor: color.rule,
   },
   statValue: { margin: 0, fontSize: t.xl, fontWeight: t.w600, fontVariantNumeric: "tabular-nums", color: color.fg },
   estimate: { marginBlock: 0, marginLeft: "auto", alignSelf: "center", paddingInline: space.s6, fontSize: t.sm, color: color.fg3 },
@@ -728,16 +731,16 @@ const s = stylex.create({
   typicalBg: { backgroundColor: color.typical },
   plainBg: { backgroundColor: color.fg3 },
   tabs: {
-    display: "flex", gap: "18px", flex: "none", overflowX: "auto", scrollbarWidth: "none",
-    paddingInline: { default: space.s6, [media.phone]: space.s4 }, ...hair,
+    display: "flex", gap: "2px", flex: "none", overflowX: "auto", scrollbarWidth: "none",
+    paddingInline: { default: space.s5, [media.phone]: space.s3 }, paddingBlock: space.s2, ...hair,
   },
   tab: {
-    ...bare, position: "relative", paddingBlock: "10px", paddingInline: 0, whiteSpace: "nowrap", fontSize: t.md,
-    color: { default: color.fg3, ":hover": color.fg2 },
+    ...bare, position: "relative", paddingBlock: "5px", paddingInline: "11px", borderRadius: shape.round, cornerShape: "round", whiteSpace: "nowrap", fontSize: t.md,
+    color: { default: color.fg3, ":hover": color.fg2 }, backgroundColor: hover,
   },
   tabOn: {
     color: { default: color.fg, ":hover": color.fg },
-    "::after": { content: '""', position: "absolute", left: 0, right: 0, bottom: "-1px", height: "1px", backgroundColor: color.fg },
+    backgroundColor: { default: color.select, ":hover": color.select }, boxShadow: depth.lift,
   },
   tableWrap: { flex: 1, overflowY: "auto", minHeight: 0 },
   table: { width: "100%", borderCollapse: "collapse", fontSize: t.md, tableLayout: "fixed", display: { default: null, [media.phone]: "block" } },
@@ -751,8 +754,8 @@ const s = stylex.create({
   cStatus: { width: { default: "12%", [media.phone]: "0" } },
   cApply: { width: { default: "14%", [media.phone]: "132px" } },
   th: {
-    position: "sticky", top: 0, zIndex: 1, backgroundColor: color.void, textAlign: "left", paddingBlock: space.s2, paddingInline: space.s3,
-    fontSize: t.xs, fontWeight: t.w500, letterSpacing: "0.08em", textTransform: "uppercase", color: color.fg3, whiteSpace: "nowrap", ...hair,
+    position: "sticky", top: 0, zIndex: 1, backgroundColor: color.panel, textAlign: "left", paddingBlock: space.s2, paddingInline: space.s3, "::first-letter": { textTransform: "uppercase" } ,
+    fontSize: t.xs, fontWeight: t.w500, color: color.fg3, whiteSpace: "nowrap", ...hair,
   },
   first: { paddingLeft: { default: space.s6, [media.phone]: space.s4 } },
   last: { paddingRight: { default: space.s6, [media.phone]: space.s4 } },
@@ -761,7 +764,7 @@ const s = stylex.create({
   groupBtn: {
     ...bare, display: "flex", alignItems: "center", gap: space.s2, width: "100%", height: "32px",
     paddingInline: { default: space.s6, [media.phone]: space.s4 }, color: color.fg3,
-    fontSize: t.xs, fontWeight: t.w500, letterSpacing: "0.08em", textTransform: "uppercase",
+    fontSize: t.xs, fontWeight: t.w500, "::first-letter": { textTransform: "uppercase" },
   },
   dot: { width: "8px", height: "8px", flex: "none" },
   tr: {

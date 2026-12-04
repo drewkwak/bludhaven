@@ -43,7 +43,7 @@ What these ask of us:
 
 | Font | Where | Licence |
 | --- | --- | --- |
-| Inter (subsets) | `apps/web/src/fonts/` | SIL Open Font License 1.1, text in `LICENSE-Inter.txt` beside it |
+| Hanken Grotesk (subsets) | `apps/web/src/fonts/` | SIL Open Font License 1.1, text in `LICENSE-HankenGrotesk.txt` beside it |
 | Inter 400 and 600 | `apps/og/fonts/` | SIL Open Font License 1.1, text in `LICENSE-Inter.txt` beside it |
 | IBM Plex Mono 400 and 500 | `apps/og/fonts/` | SIL Open Font License 1.1, text in `LICENSE-IBM-Plex-Mono.txt` beside it |
 

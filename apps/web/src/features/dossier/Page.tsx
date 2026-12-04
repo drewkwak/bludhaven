@@ -8,10 +8,12 @@ import { Logo } from "../brand/Logo";
 import { useEffect, useRef, type ReactNode } from "react";
 import { handoffHref, hereOf } from "../../lib/handoff";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { mark311 } from "../../lib/pill311";
+import { GlideGroup, part } from "@bludhaven/ui";
 import { localHref } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
 
@@ -23,7 +25,7 @@ export function DossierPage({ trail, kind, id, title, where, lede, actions, main
   return (
     <div {...stylex.props(s.page)}>
       <TopBar trail={trail} />
-      <main {...stylex.props(s.main)}>
+      <main {...stylex.props(part.doc, s.main)}>
         <section {...stylex.props(s.ident)}>
           <div {...stylex.props(s.ty)}><span>{kind}</span>{id ? <span {...stylex.props(s.id)}>{id}</span> : null}</div>
           <h1 {...stylex.props(s.h1)}>{title}</h1>
@@ -125,17 +127,17 @@ export function Facts({ rows, single }: { rows: [ReactNode, ReactNode][]; single
 /** `onMark`: told the row's `mark` while it is pointed at or focused, and null after, so a map can light that lot. */
 export function LinkList({ rows, onMark }: { rows: { href: string; label: ReactNode; sub?: ReactNode; value?: ReactNode; mark?: string }[]; onMark?: (k: string | null) => void }) {
   return (
-    <ol {...stylex.props(s.list)}>
+    <GlideGroup as="ol" sx={[s.list, part.rows]}>
       {rows.map((r, i) => (
-        <li key={r.href + i} {...stylex.props(i > 0 && s.ruled)}>
-          <a href={localHref(r.href)} {...stylex.props(s.row)}
+        <li key={r.href + i}>
+          <a href={localHref(r.href)} {...stylex.props(part.row, s.row)}
             {...(onMark && r.mark ? { onPointerEnter: () => onMark(r.mark!), onPointerLeave: () => onMark(null), onFocus: () => onMark(r.mark!), onBlur: () => onMark(null) } : {})}>
             <span {...stylex.props(s.rowL)}>{mark311(r.label)}{r.sub ? <span {...stylex.props(s.sub)}> · {r.sub}</span> : null}</span>
             {r.value != null ? <span {...stylex.props(s.rowV)}>{r.value}</span> : null}
           </a>
         </li>
       ))}
-    </ol>
+    </GlideGroup>
   );
 }
 
@@ -165,9 +167,10 @@ export const pageStyles = stylex.create({
 });
 
 const s = stylex.create({
-  page: { height: "100%", overflow: "auto", backgroundColor: color.panel, color: color.fg },
-  top: { height: layout.cmd, display: "flex", alignItems: "center", gap: { default: "24px", [media.phone]: "12px" }, paddingInline: "16px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule,
-    position: "sticky", top: 0, zIndex: 2, backgroundColor: color.panel },
+  page: { height: "100%", overflow: "auto", backgroundColor: color.window, color: color.fg },
+  // On the window, like the app's own bar: no rule under it, the search box is the one edge.
+  top: { height: layout.cmd, display: "flex", alignItems: "center", gap: { default: "24px", [media.phone]: "12px" }, paddingInline: "16px",
+    position: "sticky", top: 0, zIndex: 2, backgroundColor: color.window },
   brand: { display: "flex", alignItems: "center", gap: "10px", fontWeight: t.w600, fontSize: "15px", color: color.fg, textDecoration: "none", flexShrink: 0 },
   // As tall as the bar, so a tap just above or below a crumb still reaches it (the bar clips the rest).
   trail: { display: "flex", alignItems: "center", alignSelf: "stretch", minWidth: 0, overflow: "hidden", whiteSpace: "nowrap", fontSize: t.sm, flex: 1 },
@@ -191,15 +194,16 @@ const s = stylex.create({
   // On a phone: a thumb-sized box with 16 px text, so tapping it doesn't zoom the page (iOS), and no ⌘K.
   // On the narrowest phones (320) the box gives way rather than push the bar wider than the screen.
   form: { display: "flex", alignItems: "center", gap: "10px", flex: { default: "0 1 420px", [media.phone]: "1 1 0" }, minWidth: { default: "180px", [media.phone]: 0 }, paddingInline: "12px", height: { default: "34px", [media.phone]: layout.touch },
-    borderWidth: "1px", borderStyle: "solid", backgroundColor: color.void,
-    borderColor: { default: color.rule2, ":focus-within": color.ice } },
+    borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", backgroundColor: color.well,
+    borderColor: { default: color.edge2, ":focus-within": color.fg3 } },
   kbd: { fontSize: t.xs, fontWeight: t.w500, color: color.fg3, flexShrink: 0, display: { default: "inline", [media.noHover]: "none" } },
   input: { flex: 1, minWidth: 0, alignSelf: "stretch", borderWidth: 0, backgroundColor: "transparent", outline: "none", color: color.fg, padding: 0, fontSize: { default: t.md, [media.phone]: t.touchInput },
     "::placeholder": { color: color.fg3 } },
-  search: { color: color.fg2, textDecoration: "none", fontSize: t.sm, flexShrink: 0, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule2, ":hover": { color: color.fg },
+  search: { color: color.fg2, textDecoration: "none", fontSize: t.sm, flexShrink: 0, paddingInline: "12px", paddingBlock: "5px", borderRadius: shape.round, cornerShape: "round",
+    backgroundColor: { default: color.raise, ":hover": color.select }, boxShadow: `inset 0 0 0 1px ${color.edge}`, ":hover": { color: color.fg },
     display: { default: "inline", [media.phone]: "none" } },
   main: { maxWidth: "1180px", marginInline: "auto", paddingInline: { default: "32px", [media.phone]: "16px" }, paddingBottom: "80px" },
-  ident: { paddingTop: { default: "36px", [media.phone]: "20px" }, paddingBottom: "24px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, maxWidth: "80ch" },
+  ident: { paddingTop: { default: "36px", [media.phone]: "20px" }, paddingBottom: "24px", maxWidth: "80ch" },
   ty: { fontSize: t.sm, color: color.fg3, display: "flex", gap: "16px" },
   id: { fontSize: t.xs, fontVariantNumeric: "tabular-nums", letterSpacing: "0.04em", alignSelf: "center" },
   h1: { marginTop: "8px", marginBottom: "4px", fontSize: { default: "2rem", [media.phone]: t.xl }, lineHeight: t.lhTight, fontWeight: t.w600,
@@ -224,9 +228,7 @@ const s = stylex.create({
   k: { color: color.fg3, flexShrink: 0 },
   v: { margin: 0, textAlign: "right", fontVariantNumeric: "tabular-nums", color: color.fg, minWidth: 0, overflowWrap: "anywhere" },
   list: { listStyle: "none", margin: 0, padding: 0 },
-  ruled: { borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
-  row: { display: "flex", justifyContent: "space-between", gap: "12px", paddingBlock: "7px", minHeight: layout.hit, color: color.fg2, textDecoration: "none",
-    ":hover": { color: color.fg }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  row: { justifyContent: "space-between", gap: "12px", ":hover": { color: color.fg } },
   rowL: { minWidth: 0, overflowWrap: "anywhere" },
   sub: { color: color.fg3, fontSize: t.sm },
   rowV: { fontVariantNumeric: "tabular-nums", color: color.fg, flexShrink: 0 },

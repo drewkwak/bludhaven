@@ -7,9 +7,11 @@
 // and each one asks its question. The city can be turned and tilted (drag), zoomed (wheel or
 // pinch-free +/- keys) and reset (double-click); a column names its ZIP on hover and asks on click.
 import * as stylex from "@stylexjs/stylex";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useGlide } from "@bludhaven/ui";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
-import { MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
+import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
+import { motion, MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { mark311 } from "../../lib/pill311";
@@ -79,6 +81,7 @@ export function Skyline({
   children: ReactNode;
 }) {
   const lenses = LENSES.filter((l) => boot.root.datasets[l.dataset]);
+  const lensGlide = useGlide("div", true);
   const [lensId, setLens] = useState(lenses[0]?.id ?? "311");
   const lens: Lens = lenses.find((l) => l.id === lensId) ?? LENSES[0]!;
   const block = isBlockForm(lens.form) ? lens.form : null;
@@ -87,6 +90,14 @@ export function Skyline({
   const data = useAsync(places && !block ? () => loadSkyline(boot.root, boot.datasets, places, lens) : null, [!!places, lens.id]).data;
   const blocks = useAsync(block ? () => loadBlocks(boot.root, boot.datasets, block, measure) : null, [block, measure.cat]).data;
   const shown = blocks && blocks.form === block ? blocks : undefined;
+  // While a tab's figures load, the card keeps its last height and dims the last figures instead of
+  // collapsing to the tab strip and growing back, which read as the whole card blinking.
+  const pending = block ? !shown : !data || data.lens.id !== lens.id;
+  const readBox = useRef<HTMLDivElement>(null);
+  const heldH = useRef(0);
+  useLayoutEffect(() => {
+    if (!pending && readBox.current) heldH.current = readBox.current.offsetHeight;
+  });
   const placed = usePlaced(shown, center, zoom);
   const [hotBlock, setHotBlock] = useState<{ i: number; x: number; y: number; flip: boolean } | null>(null);
   const hotB: Block | undefined = hotBlock ? shown?.blocks[hotBlock.i] : undefined;
@@ -442,7 +453,8 @@ export function Skyline({
 
       <div data-ui="" {...stylex.props(s.top)}>
         {lenses.length > 1 ? (
-          <div role="radiogroup" aria-label={msg.side_city_lenses()} {...stylex.props(s.lenses)}>
+          <div role="radiogroup" aria-label={msg.side_city_lenses()} {...lensGlide.on} {...stylex.props(s.lenses, lensGlide.box)}>
+            {lensGlide.layer}
             {lenses.map((l) => (
               <button
                 key={l.id}
@@ -456,6 +468,7 @@ export function Skyline({
                   setTopOpen(false);
                   setLens(l.id);
                 }}
+                data-glide=""
                 {...stylex.props(s.lens, l.id === lens.id && s.lensOn)}
               >
                 {l.label}
@@ -463,8 +476,9 @@ export function Skyline({
             ))}
           </div>
         ) : null}
+        <div ref={readBox} {...stylex.props(s.readBox, pending && s.readWait)} style={pending && heldH.current ? { minHeight: `${heldH.current}px` } : undefined}>
         {shown ? <BlockRead blocks={shown} kindOn={kindOn} setKindOn={setKindOn} setMeasure={setMeasure} topOpen={topOpen} setTopOpen={setTopOpen} places={places} /> : null}
-        {data ? (
+        {data && !block ? (
           <p {...stylex.props(s.cap)}>
             {data.lens.money
               ? msg.side_city_cap_rent({ when })
@@ -473,7 +487,7 @@ export function Skyline({
         ) : null}
         {/* The city's figure sits under the switcher as one line, and the top ZIP codes open under it on
             a click: a card in the corner covered the Bronx's columns at laptop widths. */}
-        {data && !card ? (
+        {data && !block && !card ? (
           <section aria-label={data.lens.money ? msg.side_city_rent_by_zip() : msg.side_city_by_zip({ noun: data.lens.noun })} {...stylex.props(s.read)}>
             <p {...stylex.props(s.readLine)}>
               <span {...stylex.props(s.readV)}>{data.lens.money ? money(median) : fmt(data.total)}</span>{" "}
@@ -518,9 +532,10 @@ export function Skyline({
             ) : null}
           </section>
         ) : null}
+        </div>
       </div>
 
-      {data && card ? (
+      {data && !block && card ? (
         <section data-ui="" aria-label={data.lens.money ? msg.side_city_rent_by_zip() : msg.side_city_by_zip({ noun: data.lens.noun })} {...stylex.props(s.card)}>
           <div {...stylex.props(s.cardHead)}>
             <h2 {...stylex.props(s.cardK)}>{data.lens.money ? msg.side_city_card_rent() : msg.side_city_card_total()}</h2>
@@ -634,12 +649,12 @@ const s = stylex.create({
     top: "-9px",
     width: "18px",
     height: "18px",
-    borderRadius: "50%",
+    borderRadius: "50%", cornerShape: "round",
     cursor: "pointer",
     pointerEvents: "auto",
   },
   dots: { position: "absolute", left: 0, top: 0, pointerEvents: "none" },
-  dot: { position: "absolute", width: "2px", height: "2px", marginLeft: "-1px", marginTop: "-1px", borderRadius: "50%" },
+  dot: { position: "absolute", width: "2px", height: "2px", marginLeft: "-1px", marginTop: "-1px", borderRadius: "50%", cornerShape: "round" },
   dotShot: { width: "4px", height: "4px", marginLeft: "-2px", marginTop: "-2px", backgroundColor: color.worse, boxShadow: `0 0 6px ${color.worse}` },
   dotCrime: { width: "3px", height: "3px", marginLeft: "-1.5px", marginTop: "-1.5px", backgroundColor: color.worse },
   dotRat: { width: "3px", height: "3px", marginLeft: "-1.5px", marginTop: "-1.5px", backgroundColor: color.typical },
@@ -665,7 +680,7 @@ const s = stylex.create({
     top: "-3px",
     width: "6px",
     height: "6px",
-    borderRadius: "50%",
+    borderRadius: "50%", cornerShape: "round",
     backgroundColor: color.ice,
     boxShadow: `0 0 8px ${color.ice}`,
   },
@@ -701,9 +716,9 @@ const s = stylex.create({
     paddingInline: space.s3,
     pointerEvents: "none",
     backgroundColor: color.panel,
-    borderWidth: "1px",
+    borderRadius: shape.radius, borderWidth: "1px",
     borderStyle: "solid",
-    borderColor: color.rule2,
+    borderColor: color.edge2,
     whiteSpace: "nowrap",
   },
   tipFlip: { transform: `translate(calc(-100% - ${space.s3}), -50%)` },
@@ -731,6 +746,7 @@ const s = stylex.create({
   keyLow: { width: "2px", height: "5px", backgroundColor: color.ice, opacity: 0.45, marginInlineEnd: space.s2 },
   hint: { color: color.fg3 },
   br: {
+    display: "none",
     position: "absolute",
     width: "14px",
     height: "14px",
@@ -757,39 +773,51 @@ const s = stylex.create({
     maxWidth: `calc(100% - 2 * (${space.s5} + ${space.s6}))`,
     marginInlineStart: `calc(-1 * ${space.s3})`,
     padding: space.s3,
-    backgroundColor: color.void,
+    // Frosted glass over the city: readable when it is zoomed in underneath, and the city still shows.
+    backgroundColor: color.glass,
+    backdropFilter: depth.blur,
+    WebkitBackdropFilter: depth.blur,
+    borderRadius: shape.radiusMd,
+    boxShadow: depth.float,
     cursor: "default",
   },
   lenses: {
     display: "flex",
     flexWrap: "wrap",
-    columnGap: space.s1,
-    rowGap: space.s1,
+    justifySelf: "start",
+    columnGap: "2px",
+    rowGap: "2px",
+    padding: "4px",
+    borderRadius: shape.round, cornerShape: "round",
+    backgroundColor: color.window,
+    boxShadow: `inset 0 0 0 1px ${color.edge}`,
   },
   lens: {
-    paddingBlock: space.s1,
+    position: "relative",
+    paddingBlock: "5px",
     // Tighter on a small laptop, so all seven stay on one row (at 1024 wide "Rent" wrapped alone).
-    paddingInline: { default: space.s2, [media.narrow]: space.s1 },
+    paddingInline: { default: "12px", [media.narrow]: space.s2 },
     font: "inherit",
     fontSize: t.sm,
-    color: { default: color.fg3, ":hover": color.fg },
+    fontWeight: t.w500,
+    color: { default: color.fg2, ":hover": color.fg },
     backgroundColor: "transparent",
-    borderWidth: "1px",
-    borderStyle: "solid",
-    borderColor: color.rule,
+    borderRadius: shape.round, cornerShape: "round", borderWidth: 0,
     cursor: "pointer",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
-  lensOn: { color: color.fg, borderColor: color.ice, backgroundColor: color.raise },
+  lensOn: { color: color.fg, backgroundColor: color.select, boxShadow: depth.lift },
+  // On the same left edge as the tab strip and the figures under it, in sentence case.
   cap: {
     margin: 0,
-    fontSize: t.xs,
+    fontSize: t.sm,
     fontWeight: t.w500,
-    letterSpacing: "0.08em",
-    textTransform: "uppercase",
-    color: color.fg3,
+    color: color.fg2,
+    "::first-letter": { textTransform: "uppercase" },
   },
   read: { display: "grid", justifyItems: "start", rowGap: space.s1 },
+  readBox: { display: { default: "grid", ":empty": "none" }, rowGap: "inherit", transitionProperty: "opacity", transitionDuration: motion.fade, transitionTimingFunction: motion.easeOut },
+  readWait: { opacity: 0.55 },
   // Bottom right, inside the corner marks, where the ocean is: the columns rise up and to the left of it.
   card: {
     position: "absolute",
@@ -801,10 +829,13 @@ const s = stylex.create({
     rowGap: space.s1,
     paddingBlock: space.s3,
     paddingInline: space.s4,
-    backgroundColor: color.panel,
-    borderWidth: "1px",
+    backgroundColor: color.glass,
+    backdropFilter: depth.blur,
+    WebkitBackdropFilter: depth.blur,
+    borderRadius: shape.radiusMd, borderWidth: "1px",
     borderStyle: "solid",
-    borderColor: color.rule2,
+    borderColor: color.glassRule,
+    boxShadow: depth.float,
     cursor: "default",
   },
   cardHead: { display: "flex", justifyContent: "space-between", alignItems: "baseline", columnGap: space.s3 },
@@ -812,8 +843,7 @@ const s = stylex.create({
     margin: 0,
     fontSize: t.xs,
     fontWeight: t.w500,
-    letterSpacing: "0.08em",
-    textTransform: "uppercase",
+    "::first-letter": { textTransform: "uppercase" },
     color: color.fg3,
   },
   cardV: { margin: 0, fontSize: t.xl, fontWeight: t.w500, color: color.fg, fontVariantNumeric: "tabular-nums" },
@@ -846,9 +876,9 @@ const s = stylex.create({
     padding: space.s2,
     width: "min(20rem, 100%)",
     backgroundColor: color.panel,
-    borderWidth: "1px",
+    borderRadius: shape.radius, borderWidth: "1px",
     borderStyle: "solid",
-    borderColor: color.rule2,
+    borderColor: color.edge2,
   },
   row: {
     display: "grid",

@@ -4,6 +4,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -389,29 +390,29 @@ const s = stylex.create({
     minWidth: 0,
     borderTopWidth: { default: 0, [media.phone]: "1px" }, borderTopStyle: "solid", borderTopColor: color.rule,
   },
-  names: { display: "flex", flexDirection: "column", borderRightWidth: "1px", borderRightStyle: "solid", borderRightColor: color.rule },
+  names: { display: "flex", flexDirection: "column" },
   name: { flex: 1, display: "flex", alignItems: "center", gap: "8px", paddingInline: "16px", fontSize: t.md, color: color.fg, minHeight: "28px" },
   on: { color: color.fg },
   hideOnPhone: { display: { default: "flex", [media.phone]: "none" } },
   ax: { flex: { default: "0 0 40px", [media.phone]: 1 }, display: "flex", alignItems: "center", gap: { default: "6px", [media.phone]: 0 },
     paddingInline: { default: "16px", [media.phone]: "12px 0" }, color: color.fg3, fontSize: t.md },
   play: {
-    borderWidth: "1px", borderStyle: "solid",
-    backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
+    borderRadius: shape.round, cornerShape: "round", borderWidth: "1px", borderStyle: "solid",
+    backgroundColor: { default: color.raise, [media.hover]: { default: color.raise, ":hover": color.select } },
     width: { default: "30px", [media.phone]: layout.touch }, height: { default: "30px", [media.phone]: layout.touch },
     display: "grid", placeItems: "center", color: color.fg, padding: 0,
-    borderColor: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg } },
+    borderColor: color.edge2, boxShadow: depth.lift,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
     transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
   },
-  playMain: { backgroundColor: { default: color.raise, [media.hover]: { default: color.raise, ":hover": color.rule2 } } },
+  playMain: { backgroundColor: { default: color.solid, [media.hover]: { default: color.solid, ":hover": color.fg } }, color: color.onSolid, borderColor: color.solid },
   yb: { fontSize: t.md, lineHeight: 1 },
   yrl: { whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", color: color.fg, fontWeight: t.w500, marginLeft: "4px", display: { default: "inline", [media.phone]: "none" } },
-  brush: { position: "absolute", top: 0, bottom: "26px", backgroundColor: color.raise, borderInlineWidth: "1px", borderInlineStyle: "solid", borderInlineColor: color.ice, pointerEvents: "none", opacity: 0.85 },
+  brush: { position: "absolute", top: 0, bottom: "26px", backgroundColor: color.raise, borderRadius: shape.radiusSm, borderInlineWidth: "1px", borderInlineStyle: "solid", borderInlineColor: color.ice, pointerEvents: "none", opacity: 0.85 },
   brushL: { position: "absolute", top: "4px", left: "6px", fontSize: t.sm, color: color.fg, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
   plot: { position: "relative", touchAction: "pan-y", minWidth: 0, cursor: "crosshair", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "-1px" },
   cv: { position: "absolute", inset: 0, width: "100%", height: "100%", fontFamily: t.family },
-  vals: { display: "flex", flexDirection: "column", borderLeftWidth: "1px", borderLeftStyle: "solid", borderLeftColor: color.rule },
+  vals: { display: "flex", flexDirection: "column" },
   val: { flex: 1, display: "flex", alignItems: "center", justifyContent: "flex-end", paddingInline: { default: "14px", [media.phone]: "10px" },
     fontSize: t.md, color: color.fg, fontVariantNumeric: "tabular-nums" },
   axv: { flex: { default: "0 0 40px", [media.phone]: "0 0 22px" }, color: color.fg3 },

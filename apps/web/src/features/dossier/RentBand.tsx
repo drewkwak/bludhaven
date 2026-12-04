@@ -168,7 +168,7 @@ const s = stylex.create({
   xlFirst: { transform: "none" },
   xlLast: { transform: "translateX(-100%)" },
   xlOn: { color: color.fg },
-  dot: { position: "absolute", width: "5px", height: "5px", marginLeft: "-2.5px", marginTop: "-2.5px", borderRadius: "50%", backgroundColor: color.fg2, pointerEvents: "none" },
+  dot: { position: "absolute", width: "5px", height: "5px", marginLeft: "-2.5px", marginTop: "-2.5px", borderRadius: "50%", cornerShape: "round", backgroundColor: color.fg2, pointerEvents: "none" },
   dotOn: { width: "7px", height: "7px", marginLeft: "-3.5px", marginTop: "-3.5px", backgroundColor: color.fg },
   dotTop: { backgroundColor: color.panel, boxShadow: `inset 0 0 0 1.5px ${color.fg2}` },
   hit: { position: "absolute", inset: `0 0 ${PAD_B}px 0`, cursor: "crosshair", touchAction: "pan-y",

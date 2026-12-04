@@ -4,6 +4,7 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import type { Headline, Tone } from "./headlines";
@@ -460,8 +461,7 @@ const s = stylex.create({
     margin: 0,
     fontSize: t.xs,
     fontWeight: t.w500,
-    letterSpacing: "0.08em",
-    textTransform: "uppercase",
+    "::first-letter": { textTransform: "uppercase" },
     color: color.fg3,
   },
   aside: { fontSize: t.xs, color: color.fg3 },
@@ -485,14 +485,15 @@ const s = stylex.create({
     paddingTop: space.s0,
   },
   body: { minWidth: 0 },
+  // A small tinted capsule; its words are lower case in the messages, so the first letter is raised here.
   tag: {
     display: "inline-block",
     fontSize: t.xs,
     fontWeight: t.w600,
-    letterSpacing: "0.06em",
-    textTransform: "uppercase",
-    paddingInline: space.s1,
-    paddingBlock: space.s0,
+    paddingInline: space.s2,
+    "::first-letter": { textTransform: "uppercase" },
+    paddingBlock: "1px",
+    borderRadius: shape.round, cornerShape: "round",
   },
   title: {
     margin: 0,

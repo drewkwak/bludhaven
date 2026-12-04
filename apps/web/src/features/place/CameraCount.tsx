@@ -39,7 +39,7 @@ const c = stylex.create({
     display: "inline-block",
     width: "8px",
     height: "8px",
-    borderRadius: "50%",
+    borderRadius: "50%", cornerShape: "round",
     marginInlineEnd: "8px",
     flexShrink: 0,
   },

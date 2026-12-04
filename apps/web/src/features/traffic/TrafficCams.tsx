@@ -4,6 +4,7 @@
 import { useState } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -91,7 +92,7 @@ const k = stylex.create({
     display: "inline-block",
     width: "8px",
     height: "8px",
-    borderRadius: "50%",
+    borderRadius: "50%", cornerShape: "round",
     borderWidth: "2px",
     borderStyle: "solid",
     borderColor: color.fg,
@@ -124,7 +125,7 @@ const k = stylex.create({
     maxHeight: { default: null, [media.phone]: "60dvh" },
     overflowY: { default: null, [media.phone]: "auto" },
     backgroundColor: color.panel,
-    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
+    borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2,
     paddingBlock: "8px",
     paddingInline: "10px",
     width: { default: "340px", [media.phone]: "auto" },
@@ -140,7 +141,7 @@ const k = stylex.create({
     bottom: { default: `calc(${layout.strip} + 12px)`, [media.phone]: `calc(${layout.stripTouch} + 12px)` },
     maxWidth: "260px",
     backgroundColor: color.panel,
-    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
+    borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2,
     paddingBlock: "8px",
     paddingInline: "10px",
     fontSize: t.sm,

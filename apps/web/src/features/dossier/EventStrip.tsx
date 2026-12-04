@@ -270,7 +270,7 @@ const s = stylex.create({
   ratioAxis: { justifyContent: "flex-end", paddingTop: "4px", paddingRight: "44px", alignSelf: "start" },
   ratioTick: { fontSize: t.xs, fill: color.fg3, fontVariantNumeric: "tabular-nums" },
   hitRatio: { right: { default: "308px", [media.phone]: "68px" } },
-  group: { gridColumn: "1 / -1", fontSize: t.xs, color: color.fg3, letterSpacing: "0.06em", textTransform: "uppercase", paddingBottom: "2px", paddingTop: "2px" },
+  group: { gridColumn: "1 / -1", fontSize: t.xs, color: color.fg3, paddingBottom: "2px", paddingTop: "2px", "::first-letter": { textTransform: "uppercase" } },
   groupGap: { paddingTop: "12px" },
   // A long name ("Permits issued (DOB NOW)") wraps onto a second line rather than ending in an ellipsis.
   name: { position: "relative", fontSize: t.md, color: color.fg2, overflowWrap: "anywhere", minHeight: "22px", lineHeight: t.lhTight, paddingBlock: "2px", display: "flex", alignItems: "center" },
