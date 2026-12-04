@@ -165,6 +165,8 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
           <span {...stylex.props(s.doorSub)}>{m.side_guide_benefits_sub()}</span>
         </a>
 
+        {/* Recent searches and examples scroll in their own box, so the footer (with Donate) always shows. */}
+        <div {...stylex.props(s.lists)}>
         {/* Hidden while typing: the address choices drop down here (QA-165a). */}
         {!read ? (
           // Before hydration this device's searches are unknown to the server: placeholder rows of the
@@ -237,6 +239,7 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
             })}
           </div>
         </div>
+        </div>
       </div>
 
       <dl {...stylex.props(s.meta)}>
@@ -268,6 +271,8 @@ const s = stylex.create({
     backgroundColor: color.window,
     display: "flex",
     flexDirection: "column",
+    // On a laptop only the lists scroll and the footer stays in view (s.lists); the pane itself scrolls
+    // only on a window too short for the lists' minimum, and on a phone.
     overflowY: "auto",
     minHeight: 0,
   },
@@ -325,10 +330,9 @@ const s = stylex.create({
   body: {
     display: { default: "flex", [media.phone]: "grid" },
     flexDirection: "column",
-    // The body keeps its full height at every size and the panel scrolls: a body allowed to shrink
-    // let the footer draw over the examples on short windows (QA-352, and on phones before it).
-    // It still grows to fill a tall window, so the footer sits at the bottom there.
-    flex: { default: "1 0 auto", [media.phone]: "none" },
+    // On a laptop the body takes the height between the header and the footer, and its lists scroll
+    // inside it (s.lists), so the footer never draws over the examples (QA-352) and never leaves view.
+    flex: { default: "1 1 auto", [media.phone]: "none" },
     minHeight: "auto",
     gap: space.s6,
     paddingInline: { default: space.s6, [media.phone]: space.s4 },
@@ -351,6 +355,22 @@ const s = stylex.create({
     fontWeight: t.w500,
     color: color.fg3,
     "::first-letter": { textTransform: "uppercase" },
+  },
+  lists: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s6,
+    flex: { default: "1 1 auto", [media.phone]: "none" },
+    // Never squeezed below about two rows, so the box still reads as a list on a short window.
+    minHeight: { default: "128px", [media.phone]: "auto" },
+    // Sized by the pane, not by its rows: with size containment the pane's minimum counts only this
+    // box.s 128 px, so the lists fill what is left and scroll, and only a very short window scrolls the pane.
+    contain: { default: "size", [media.phone]: "none" },
+    overflowY: { default: "auto", [media.phone]: "visible" },
+    overscrollBehavior: "contain",
+    // Room for the rows' highlight, which reaches 10 px past the text on each side.
+    marginInline: "-10px",
+    paddingInline: "10px",
   },
   set: { margin: 0, padding: 0, borderWidth: 0, minWidth: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.s2 },
   exSet: {
