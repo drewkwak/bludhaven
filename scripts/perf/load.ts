@@ -24,16 +24,18 @@ const UA = "Mozilla/5.0 (compatible; PierInternal load test)";
 // Pages a visitor from a shared link lands on, and the published files the page then reads. The
 // e2e fixture lot and a few public places; tiles are picked from the manifest when it names them.
 const pages = ["/", "/b/1009720001", "/n/BK0302", "/n/MN0603", "/z/10003", "/benefits", "/restaurant-grades", "/places", "/es/"];
-const extra: string[] = ["/pub/manifest.json", "/robots.txt", "/poster.svg"];
-const manifest = await fetch(`${base}/pub/manifest.json`, { headers: { "user-agent": UA } }).then((r) => r.text()).catch(() => "");
-for (const m of manifest.matchAll(/"(tiles\/[\w.-]+)\/\{z\}\/\{x\}\/\{y\}\.(mvt|pbf)"/g)) {
+const extra: string[] = ["/pub/manifest.json", "/robots.txt"];
+const get = (path: string) => fetch(`${base}${path}`, { headers: { "user-agent": UA } }).then((r) => (r.ok ? r.text() : "")).catch(() => "");
+// The root manifest names each set's manifest; the set manifests name its files and map tiles.
+const root = await get("/pub/manifest.json");
+const sets = [...new Set([...root.matchAll(/"(manifests\/[\w./-]+\.json)"/g)].map((m) => m[1]!))].slice(0, 12);
+for (const m of sets) {
+  extra.push(`/pub/${m}`);
+  const body = await get(`/pub/${m}`);
   // Midtown and downtown Brooklyn at z12–z14.
-  for (const [z, x, y] of [[12, 1206, 1539], [13, 2412, 3079], [14, 4825, 6159], [14, 4827, 6163]]) extra.push(`/pub/${m[1]}/${z}/${x}/${y}.${m[2]}`);
-  if (extra.length > 20) break;
-}
-for (const m of manifest.matchAll(/"([a-z]+\/[0-9a-f]{8,}\/[\w./-]+\.json)"/g)) {
-  extra.push(`/pub/${m[1]}`);
-  if (extra.length > 30) break;
+  for (const t of body.matchAll(/"(tiles\/[\w.-]+)\/\{z\}\/\{x\}\/\{y\}\.(mvt|pbf)"/g)) {
+    if (extra.length < 40) for (const [z, x, y] of [[12, 1206, 1539], [13, 2412, 3079], [14, 4825, 6159], [14, 4827, 6163]]) extra.push(`/pub/${t[1]}/${z}/${x}/${y}.${t[2]}`);
+  }
 }
 const mix = [...pages, ...pages, ...extra];
 console.log(`Origin ${base}; ${pages.length} pages and ${extra.length} files; steps ${steps.join(", ")} visitors, ${seconds} s each\n`);
@@ -41,6 +43,7 @@ console.log(`Origin ${base}; ${pages.length} pages and ${extra.length} files; st
 const pct = (xs: number[], p: number) => (xs.length ? xs[Math.min(xs.length - 1, Math.floor((p / 100) * xs.length))]! : 0);
 for (const users of steps) {
   const lat: number[] = [];
+  let pageBytes = 0;
   const pageLat: number[] = [];
   const codes = new Map<string, number>();
   const slow: [number, string][] = [];
@@ -53,7 +56,8 @@ for (const users of steps) {
       let code = "error";
       try {
         const r = await fetch(`${base}${path}`, { headers: { "user-agent": UA, accept: path.startsWith("/pub/") ? "*/*" : "text/html" }, signal: AbortSignal.timeout(20_000) });
-        await r.arrayBuffer();
+        const size = (await r.arrayBuffer()).byteLength;
+        if (!path.startsWith("/pub/") && !path.includes(".")) pageBytes += size;
         code = String(r.status);
       } catch (e) {
         code = (e as Error).name === "TimeoutError" ? "timeout" : "error";
@@ -74,7 +78,7 @@ for (const users of steps) {
   const bad = [...codes].filter(([k]) => k !== "200");
   console.log(`${String(users).padStart(3)} visitors: ${lat.length} requests, ${(lat.length / took).toFixed(1)}/s; ` +
     `all p50 ${pct(lat, 50).toFixed(0)} ms p95 ${pct(lat, 95).toFixed(0)} ms p99 ${pct(lat, 99).toFixed(0)} ms; ` +
-    `pages p50 ${pct(pageLat, 50).toFixed(0)} ms p95 ${pct(pageLat, 95).toFixed(0)} ms; ` +
+    `pages p50 ${pct(pageLat, 50).toFixed(0)} ms p95 ${pct(pageLat, 95).toFixed(0)} ms, ${Math.round(pageBytes / Math.max(1, pageLat.length) / 1024)} KB each; ` +
     `not 200: ${bad.length ? bad.map(([k, v]) => `${k} ×${v}`).join(", ") : "none"}`);
   const worst = slow.sort((a, b) => b[0] - a[0]).slice(0, 3).map(([d, p]) => `${p} ${d.toFixed(0)} ms`);
   console.log(`      slowest: ${worst.join(", ")}`);
