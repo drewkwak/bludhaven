@@ -385,3 +385,43 @@ for (const size of [{ width: 900, height: 850 }, { width: 1280, height: 800 }, {
       });
       expect(tall).toEqual([]);
     });
+
+// On a phone a page's top bar once squeezed its search box beside a cut-off breadcrumb ("Business…",
+// "Search th"). The bar is the logo, the search box and the theme switch; the box takes nearly
+// half the screen, its hint fits whole, and nothing in the bar or the line under it is cut off.
+const PHONE_BAR_PAGES = ["/biz/90000001", "/b/1009720001", "/n/BK0301", "/t/36047026900", "/z/10001", "/places"];
+for (const width of [390, 360]) {
+  test(`a page's top bar on a ${width} px phone gives the search box the room and cuts nothing`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    const bad: string[] = [];
+    for (const path of PHONE_BAR_PAGES) {
+      await open(page, path);
+      const form = page.getByRole("banner").getByRole("search");
+      await expect(form).toBeVisible();
+      bad.push(
+        ...(await page.evaluate(
+          ({ path, width }) => {
+            const out: string[] = [];
+            const form = document.querySelector<HTMLElement>('header [role="search"]')!;
+            if (form.getBoundingClientRect().width < width * 0.45) out.push(`${path}: search box ${Math.round(form.getBoundingClientRect().width)} px`);
+            const input = form.querySelector("input")!;
+            const st = getComputedStyle(input);
+            const c = document.createElement("canvas").getContext("2d")!;
+            c.font = `${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;
+            if (c.measureText(input.placeholder).width > input.clientWidth) out.push(`${path}: hint "${input.placeholder}" cut off`);
+            const bar = form.closest("header")!;
+            for (const e of [...bar.querySelectorAll<HTMLElement>("*"), ...(bar.nextElementSibling?.tagName === "NAV" ? bar.nextElementSibling.querySelectorAll<HTMLElement>("*") : [])]) {
+              if (e.children.length || !e.textContent?.trim()) continue;
+              const es = getComputedStyle(e);
+              if (e.getBoundingClientRect().width <= 1 || es.overflow === "visible") continue;
+              if (e.scrollWidth > e.clientWidth + 1) out.push(`${path}: "${e.textContent.trim().slice(0, 30)}" cut off`);
+            }
+            return out;
+          },
+          { path, width },
+        )),
+      );
+    }
+    expect(bad).toEqual([]);
+  });
+}

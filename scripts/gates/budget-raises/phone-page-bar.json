@@ -1,0 +1,17 @@
+{
+  "reason": "The page top bar on a phone: the hint that fits the search box (lib/fitPlaceholder) and the line of steps back up under the bar. About 0.3 KB gzip on the pages that share the bar; /b sat just at its total after it.",
+  "routes": {
+    "/b/$bbl": {
+      "total": 0.5
+    },
+    "/t/$geoid": {
+      "total": 0.5
+    },
+    "/o/$id": {
+      "total": 0.5
+    },
+    "/places": {
+      "total": 0.5
+    }
+  }
+}
