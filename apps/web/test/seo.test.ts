@@ -249,6 +249,13 @@ describe("crawling", () => {
     expect(robotsTxt(prod)).not.toMatch(/Disallow: \/\n/);
   });
 
+  test("robots.txt: crawlers skip comparisons and map states in every language", () => {
+    const r = robotsTxt(prod);
+    for (const p of ["/compare", "/?", "/es/compare", "/es/?", "/es?"]) expect(r).toContain(`Disallow: ${p}\n`);
+    // Pages and their Spanish copies stay open.
+    expect(r).not.toMatch(/Disallow: \/es\n|Disallow: \/b\//);
+  });
+
   test("sitemaps escape URLs and refuse more than 50,000", () => {
     expect(urlset(prod, [{ path: "/?a=1&b=2", lastmod: "2026-11-28" }])).toContain("<loc>https://example.org/?a=1&amp;b=2</loc><lastmod>2026-11-28</lastmod>");
     expect(sitemapIndex(prod, [{ path: "/sitemaps/pages.xml" }])).toContain("<sitemap><loc>https://example.org/sitemaps/pages.xml</loc></sitemap>");

@@ -6,10 +6,21 @@ import type { Site } from "./head";
 
 export const SITEMAP_MAX = 50_000;
 
-/** Staging and previews disallow everything; production allows all but the API. */
+/**
+ * Pages crawlers skip in every language. Comparisons are noindex and every pair is a page; the
+ * start page with a query (/?z=, /?sel=, /?net=, /?layers=) is a map state, linked from every
+ * building and business page. Crawling them renders millions of pages that are never indexed.
+ */
+const NOT_CRAWLED = ["/compare", "/?"];
+
+/** Staging and previews disallow everything; production allows all but the API and NOT_CRAWLED. */
 export function robotsTxt(site: Site) {
   if (!site.index) return "# This deployment is not for search engines.\nUser-agent: *\nDisallow: /\n";
-  return `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${site.origin}/sitemap.xml\n`;
+  const prefixes = ["", ...INDEXED.filter((l) => l !== "en").map((l) => `/${l}`)];
+  // A language's start page is both /es and /es/, so its query form is skipped under both.
+  const paths = prefixes.flatMap((pre) => [...NOT_CRAWLED.map((p) => pre + p), ...(pre ? [`${pre}?`] : [])]);
+  const skip = paths.map((p) => `Disallow: ${p}\n`).join("");
+  return `User-agent: *\nAllow: /\nDisallow: /api/\n${skip}\nSitemap: ${site.origin}/sitemap.xml\n`;
 }
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
