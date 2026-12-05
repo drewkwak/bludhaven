@@ -340,7 +340,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) 
 
 // The legend's "What is this number?" once wrapped to three lines inside its pill on laptop widths,
 // over the color key's "none" swatch. It stays one line, or becomes the round "?" alone, and never
-// overlaps the color key; no pill anywhere on the map grows taller than one line.
+// overlaps the color key.
 for (const width of [900, 1024, 1280, 1440, 1920]) {
   test(`the legend's help button stays one line and clear of the color key at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 850 });
@@ -351,15 +351,37 @@ for (const width of [900, 1024, 1280, 1440, 1920]) {
     expect(b.height, "one line").toBeLessThanOrEqual(32);
     const ramp = (await page.getByLabel(/^Classes|^Clases/).first().boundingBox()) ?? null;
     if (ramp) expect(b.x, "right of the color key").toBeGreaterThanOrEqual(ramp.x + ramp.width);
-    const tall = await page.evaluate(() =>
-      [...document.querySelectorAll<HTMLElement>("body *")]
-        .filter((e) => {
-          const st = getComputedStyle(e);
-          const r = e.getBoundingClientRect();
-          return parseFloat(st.borderTopLeftRadius) >= 100 && r.width > 0 && r.height > 46;
-        })
-        .map((e) => e.textContent?.trim().slice(0, 30)),
-    );
+  });
+}
+
+// A pill is only ever one line. "+ Add a measure to <a long neighborhood name>" once wrapped to two
+// inside its pill on a place's panel, which the map-only check above never opened. Every pill on the
+// map, a place with a measure, a place with rent, a building page, compare and places is one line,
+// on laptops and on a phone. The place is the longest neighborhood name in the fixture.
+const PILL_PAGES = ["/?explore=1", "/?explore=1&focus=nta:MN0191&layers=bedbugs,boro", "/?explore=1&focus=nta:MN0191", "/?explore=1&focus=nta:BK0301&layers=bedbugs,boro", "/b/1009720001", "/compare", "/places"];
+for (const size of [{ width: 900, height: 850 }, { width: 1280, height: 800 }, { width: 1920, height: 1080 }, { width: 390, height: 844 }]) {
+  test(`no pill wraps to a second line at ${size.width} px`, async ({ page }) => {
+    await page.setViewportSize(size);
+    const tall: string[] = [];
+    for (const path of PILL_PAGES) {
+      await open(page, path);
+      // Lazy panels (Add a measure, the answer) settle after the first paint.
+      await page.waitForTimeout(800);
+      tall.push(
+        ...(await page.evaluate((path) => {
+          const one = 46;
+          return [...document.querySelectorAll<HTMLElement>("body *")]
+            .filter((e) => {
+              const st = getComputedStyle(e);
+              const r = e.getBoundingClientRect();
+              if (!r.width || st.visibility === "hidden" || parseFloat(st.borderTopLeftRadius) < 100) return false;
+              // A round icon is as tall as it is wide; a pill is wider than tall, one line high.
+              return r.height > one && r.width > r.height;
+            })
+            .map((e) => `${path}: ${e.textContent?.trim().slice(0, 40)} (${Math.round(e.getBoundingClientRect().height)} px)`);
+        }, path)),
+      );
+    }
     expect(tall).toEqual([]);
   });
 }
