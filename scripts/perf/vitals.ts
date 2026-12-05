@@ -13,9 +13,9 @@ import { join } from "node:path";
 import { syncIssue } from "./issue";
 
 const LIGHTHOUSE = "lighthouse@13.6.0";
-// Lighthouse's desktop user agent, marked, so the real-user beacon (features/perf/shape.ts isRobot)
+// Lighthouse's desktop user agent, marked (Chrome-Lighthouse, PierInternal), so the real-user beacon (features/perf/shape.ts isRobot)
 // leaves lab runs out of the field numbers.
-const LAB_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36 Chrome-Lighthouse";
+const LAB_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36 Chrome-Lighthouse PierInternal";
 const origin = (process.argv[2] ?? "").replace(/\/$/, "");
 const reportOnly = process.argv.includes("--report");
 if (!/^https?:\/\//.test(origin)) {

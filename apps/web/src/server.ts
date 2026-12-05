@@ -34,6 +34,7 @@ import { sponsorResponse } from "./features/money/money.server";
 import { donateResponse } from "./features/money/donate.server";
 import { toSiteOrigin } from "./lib/siteOrigin";
 import { shortLink } from "./features/analytics/from";
+import { INTERNAL_PATH, internalResponse, isInternal, markInternalPage } from "./lib/internal.server";
 import { paraglideMiddleware } from "./paraglide/server.js";
 import "./lib/serverFnLocale";
 
@@ -116,6 +117,7 @@ export default createServerEntry({
     const out = new Response(res.body, res);
     applySecurityHeaders(out.headers, { https: url.protocol === "https:", ...(page ? { nonce } : {}) });
     if (!page) return out;
+    if (isInternal(req)) markInternalPage(out.headers);
     const verify = verifyMetaHtml(verifyTags((env as { SITE_VERIFY?: string }).SITE_VERIFY));
     const rw = paintFirst(new HTMLRewriter(), nonce);
     if (verify) rw.on("head", { element: (head) => void head.prepend(verify, { html: true }) });
@@ -128,6 +130,11 @@ async function route(req: Request, url: URL, nonce: string): Promise<Response> {
     if (url.pathname === "/api/v1/ask" && req.method === "POST") return handleAsk(req);
     if (url.pathname === "/api/v1/ask/status") return askStatus();
     if (url.pathname === PASS_PATH) return passResponse(req, url, env as PassEnv);
+    if (url.pathname === INTERNAL_PATH && req.method === "GET") return internalResponse(req, url);
+    // Our own visits never reach the counts (lib/internal.server).
+    if ((url.pathname === "/api/v1/vitals" || url.pathname === "/api/v1/events") && req.method === "POST" && isInternal(req)) {
+      return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
+    }
     if (url.pathname === "/api/v1/vitals" && req.method === "POST") return vitalsResponse(req);
     if (url.pathname === "/api/v1/events" && req.method === "POST") return eventsResponse(req);
     if (url.pathname === "/api/v1/sponsor" && req.method === "GET") return sponsorResponse();

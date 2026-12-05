@@ -32,7 +32,7 @@ if (!origins.length) {
 type Form = "phone" | "desktop";
 const PHONE = { width: 412, height: 823, dpr: 1.75, cpu: 4, rttMs: 150, downKbps: 1638.4, upKbps: 750 };
 const UA_PHONE =
-  "Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36 Chrome-Lighthouse";
+  "Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36 Chrome-Lighthouse PierInternal";
 
 // In every document, before the page's own code: the time of the last press (kept across a reload in
 // sessionStorage, so a press that reloads the page is still timed from the press) and the first
