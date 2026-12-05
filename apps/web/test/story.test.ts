@@ -1,11 +1,20 @@
 // The building-sales story page (features/stories): share tags point back to this site, the page
 // stays out of search engines until it is approved, and it names no address of this site.
 import { describe, expect, test } from "bun:test";
+import { isStory, isStorySpanish } from "../src/features/stories/paths";
 
 const html = await Bun.file(new URL("../src/features/stories/building-sales.html", import.meta.url)).text();
 const dir = new URL("../public/s/building-sales-and-construction/", import.meta.url);
 
 describe("building-sales story", () => {
+  test("the Spanish address is told apart from the story, so it can send readers to the English page", () => {
+    for (const p of ["/es/s/building-sales-and-construction", "/es/s/building-sales-and-construction/"]) {
+      expect(isStorySpanish(p)).toBe(true);
+      expect(isStory(p)).toBe(false);
+    }
+    expect(isStorySpanish("/s/building-sales-and-construction")).toBe(false);
+  });
+
   test("share tags use the origin placeholder and the share image exists", async () => {
     for (const p of ["og:url", "og:image", "twitter:image"])
       expect(html).toMatch(new RegExp(`${p}" content="__ORIGIN__/`));

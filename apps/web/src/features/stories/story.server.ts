@@ -5,7 +5,8 @@
 // style sheet are inline, which the app's nonce policy would block.
 import page from "./building-sales.html?raw";
 
-export const STORY_PATH = "/s/building-sales-and-construction";
+export { STORY_PATH, isStory, isStorySpanish } from "./paths";
+
 
 /** The story's policy: everything from this origin, its own inline script and styles, nothing else. */
 const POLICY = [
@@ -21,9 +22,6 @@ const POLICY = [
   "form-action 'self'",
   "frame-ancestors 'none'",
 ].join("; ");
-
-/** Whether a path is the story (with or without a trailing slash). */
-export const isStory = (path: string) => path === STORY_PATH || path === `${STORY_PATH}/`;
 
 /**
  * The story page. Not indexed until it is approved for publication; `origin` is the site's own
