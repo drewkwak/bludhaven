@@ -7,12 +7,16 @@ businesses/68328797/detail/242.json
 businesses/68328797/detail/351.json
 businesses/68328797/detail/360.json
 businesses/68328797/index.json
+businesses/68328797/kinds/tobacco-retail-dealer.json
+businesses/68328797/lots/100972.json
 businesses/68328797/names/ba.json
 businesses/68328797/names/bu.json
 businesses/68328797/names/du.json
 businesses/68328797/names/fi.json
 businesses/68328797/names/ho.json
 businesses/68328797/names/ov.json
+businesses/68328797/sitemap/1.txt
+businesses/68328797/sitemap/index.json
 changelog.json
 cubes/311x/311x.nta.2020.series.e717ddf3.bin
 cubes/311x/311x.tract.2020.series.682f08f3.bin

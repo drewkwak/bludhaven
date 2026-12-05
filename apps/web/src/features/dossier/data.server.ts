@@ -338,7 +338,7 @@ export async function loadBuilding(bbl: string, opts: { preview?: string } = {})
   const nearP = import("../compare/data.server").then((m) => m.lotNear(bbl, at)).catch(() => null);
   // lotfacts for the home report; imported here, not at the top, since compare's loader imports this file.
   const showUtil = utilitiesOn(opts.preview);
-  const [pl, geo, rent, owner, around, network, worth, worthLot, openViol, foot, planned, near, status, nearby, deeds, internet, sun, subway, asp, transit, placenames, restroom] = await Promise.all([
+  const [pl, geo, rent, owner, around, network, worth, worthLot, openViol, foot, planned, near, status, nearby, deeds, internet, sun, subway, asp, transit, placenames, restroom, businesses] = await Promise.all([
     plP,
     manifest("geo"),
     lot.t
@@ -366,6 +366,7 @@ export async function loadBuilding(bbl: string, opts: { preview?: string } = {})
     at ? manifest("transit").catch(() => undefined) : undefined,
     at ? manifest("placenames").catch(() => undefined) : undefined,
     at ? import("../restrooms/data.server").then((m) => m.restroomNear(at[0], at[1])).catch(() => null) : null,
+    import("../business/lot.server").then((m) => m.lotBusinesses(bbl)).catch(() => null),
   ]);
   const tiles = basemapBase(geo?.tiles?.basemap?.url);
   const geoM = at ? geo : undefined;
@@ -394,6 +395,7 @@ export async function loadBuilding(bbl: string, opts: { preview?: string } = {})
     trip: subway && transit?.files?.graph ? { graph: transit.files.graph, names: placenames?.files?.index ?? null, places: geoM?.files?.places ?? null } : null,
     asp,
     restroom,
+    businesses,
     utilities: showUtil
       ? { internet: internet ? internetView(internet) : null, energy: energyView(status?.energy), nycha: housingKind(lot) === "public", homes: housingKind(lot) !== "none" }
       : null,

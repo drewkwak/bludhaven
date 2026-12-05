@@ -858,14 +858,14 @@ export function condoFolder(plutoLots: Iterable<string>) {
   };
 }
 
-async function condoMap() {
+export async function condoMap() {
   const d = await Duck.open();
   const rows = await d.all<{ bbl: string }>(`SELECT bbl FROM read_parquet(${q(refPath("pluto_bbl"))})`);
   d.close();
   return condoFolder(rows.map((r) => r.bbl));
 }
 
-async function binMap() {
+export async function binMap() {
   if (!(await Bun.file(refPath("bin_bbl")).exists())) {
     log("lotstatus: no BIN lookup (bun pipeline points:refs); BIN-only rows are skipped");
     return new Map<string, string>();

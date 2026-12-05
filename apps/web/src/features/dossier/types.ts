@@ -71,6 +71,8 @@ export interface BuildingView {
   asp?: import("../park/data.server").AspNear | null;
   /** The nearest public restroom the city lists as open (restrooms set), within a walk. */
   restroom?: import("../restrooms/data.server").RestroomNear | null;
+  /** Restaurants and licensed businesses on this lot (businesses set, ADR 0024). */
+  businesses?: import("../business/lot.server").LotBusinesses | null;
   /** Internet on the lot's census block (broadband set) and the energy grade, in words (utilityWords.ts); only while shown. */
   utilities?: {
     internet: import("./utilityWords").InternetView | null;

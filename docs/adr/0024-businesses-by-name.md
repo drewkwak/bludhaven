@@ -23,6 +23,12 @@ Business Unique ID across its three tables). Until now ⌘K found addresses, pla
   inspections and complaints, and a link to the building page by BBL.
 - **The same business in two agencies** (a restaurant that also holds a DCWP license) is linked when
   both records sit on the same lot and their names share most of their words.
+- **Businesses on a building page** (Dec 2026). A `lots` folder, one file per tax block, lists each
+  lot's businesses: every restaurant DOHMH lists (new ones not yet inspected too), with its inspections
+  cut to the critical codes, so the page shows the posted grade and the count of serious findings
+  with the same rules as `/biz`; and DCWP businesses while a license is active, unless the same
+  business is the restaurant already listed. Matched by the records' BBL; a condo unit's lot folds
+  into its building's billing lot, and a record with only a BIN is placed through the BIN lookup.
 - **No people.** DCWP's individual licenses are never read. A DCWP business is kept only when it
   trades under a DBA name or its legal name carries a company word, because a sole proprietor's
   legal name is a person's name. Phone numbers are not kept.

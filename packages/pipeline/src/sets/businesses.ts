@@ -24,11 +24,15 @@ import {
   type FoodInspection,
   type KindEntry,
   type KindRow,
+  type LotBusiness,
+  type LotFile,
   type NameEntry,
 } from "@bludhaven/schema/businesses";
 import { log } from "../log";
 import { hash8, openStore, publishDataset, PUB } from "../publish/publish";
 import { isoDay, pull, str, type Want } from "./projects";
+import { refPath } from "../sources/points/refs";
+import { binMap, condoMap } from "./lotstatus";
 
 export const FOOD = "43nn-pn8j";
 export const LICENSES = "w7w3-xahh";
@@ -56,6 +60,7 @@ const FOOD_WANT: Want = {
   score: ["score"],
   grade: ["grade"],
   bbl: ["bbl"],
+  bin: ["bin"],
   lat: ["latitude"],
   lon: ["longitude"],
 };
@@ -73,6 +78,7 @@ const LICENSE_WANT: Want = {
   zip: ["address_zip"],
   boro: ["address_borough"],
   bbl: ["bbl"],
+  bin: ["bin"],
   lat: ["latitude"],
   lon: ["longitude"],
 };
@@ -89,6 +95,7 @@ const DCWP_INSP_WANT: Want = {
   zip: ["zip_code"],
   boro: ["borough"],
   bbl: ["bbl"],
+  bin: ["bin"],
   lat: ["latitude"],
   lon: ["longitude"],
 };
@@ -105,6 +112,7 @@ const COMPLAINT_WANT: Want = {
   zip: ["postcode"],
   boro: ["borough"],
   bbl: ["bbl"],
+  bin: ["bin"],
   lat: ["latitude"],
   lon: ["longitude"],
 };
@@ -126,6 +134,11 @@ const coord = (v: unknown, lo: number, hi: number) => {
 const bbl10 = (v: unknown) => {
   const s = str(v).replace(/\.0+$/, "").trim();
   return /^[1-5]\d{9}$/.test(s) && !/^[1-5]0{5}/.test(s) ? s : null;
+};
+/** A seven-digit BIN; DOHMH and DCWP write x000000 for a building they couldn't place. */
+const bin7 = (v: unknown) => {
+  const s = str(v).replace(/\.0+$/, "").trim();
+  return /^[1-5]\d{6}$/.test(s) && !/^[1-5]0{6}$/.test(s) ? s : null;
 };
 const BOROS: Record<string, string> = {
   MANHATTAN: "Manhattan",
@@ -279,6 +292,7 @@ export function foodBusinesses(rows: Row[]) {
       boro: boroOf(latest.boro),
       zip: t(latest.zip, 5),
       bbl: bbl10(latest.bbl),
+      ...(!bbl10(latest.bbl) && bin7(latest.bin) ? { bin: bin7(latest.bin)! } : {}),
       lon: coord(latest.lon, -74.3, -73.6),
       lat: coord(latest.lat, 40.4, 41.0),
       inspections: list,
@@ -364,6 +378,7 @@ export function dcwpBusinesses(
       boro: boroOf(p.boro),
       zip: t(p.zip, 5),
       bbl: bbl10(p.bbl),
+      ...(!bbl10(p.bbl) && bin7(p.bin) ? { bin: bin7(p.bin)! } : {}),
       lon: coord(p.lon, -74.3, -73.6),
       lat: coord(p.lat, 40.4, 41.0),
       ...(a.lic.length ? { licenses: newest(a.lic, 3) } : {}),
@@ -440,6 +455,57 @@ export function kindFiles(d: readonly Business[]) {
   return { kinds, files: new Map([...by].map(([key, k]) => [key, k.rows])) };
 }
 
+/** A DCWP license DCWP lists as in force. */
+const activeLicense = (b: Business) => (b.licenses ?? []).some((l) => /^active$/i.test(l[2]));
+
+/**
+ * The tax lot a business's building page lists it on: its own lot, a condo unit's building (`fold`),
+ * or, with no lot named, its BIN's lot (`bins`). Null when none of those place it.
+ */
+export function lotOf(b: Business, fold?: (unit: string) => string | undefined, bins?: Map<string, string>): string | null {
+  const own = b.bbl ?? (b.bin ? (bins?.get(b.bin) ?? null) : null);
+  return own ? (fold?.(own) ?? own) : null;
+}
+
+/**
+ * The lots files (one per tax block, ADR 0024): the businesses on each lot, for its building page.
+ * Every restaurant DOHMH lists, with its inspections cut to what the page's grade and serious
+ * findings read (critical codes only); DCWP businesses only while a license is active, and never
+ * one that is a restaurant on the same lot under the same name (`same`), which the restaurant shows.
+ */
+export function lotFiles(
+  food: Business[],
+  dcwp: Business[],
+  actions: string[],
+  violations: Record<string, [string, boolean]>,
+  lot: (b: Business) => string | null,
+) {
+  const crit = (c: string) => violations[c]?.[1] === true;
+  const by = new Map<string, LotBusiness[]>();
+  const add = (bbl: string, row: LotBusiness) => (by.get(bbl) ?? by.set(bbl, []).get(bbl)!).push(row);
+  const foodIds = new Set(food.map((b) => b.id));
+  for (const b of food) {
+    const at = lot(b);
+    if (!at) continue;
+    const ins = (b.inspections ?? []).map(
+      (i): FoodInspection => [i[0], /initial/i.test(i[1]) ? "Initial" : "", i[2], i[3], i[4], i[5].filter(crit)],
+    );
+    add(at, [b.id, b.name, b.what ?? "", foodTag(b.inspections ?? [], actions), ins]);
+  }
+  for (const b of dcwp) {
+    const at = lot(b);
+    if (!at || !activeLicense(b) || b.same?.some((x) => foodIds.has(x))) continue;
+    add(at, [b.id, b.name, b.licenses?.find((l) => /^active$/i.test(l[2]))?.[1] ?? b.what?.split(", ")[0] ?? "", "", null]);
+  }
+  const files = new Map<string, LotFile>();
+  for (const [bbl, rows] of by) {
+    rows.sort((a, b) => Number(a[4] === null) - Number(b[4] === null) || a[1].localeCompare(b[1]));
+    const block = bbl.slice(0, 6);
+    (files.get(block) ?? files.set(block, { v: 1, lots: {} }).get(block)!).lots[bbl] = rows;
+  }
+  return files;
+}
+
 /** Business pages to a sitemap file (a sitemap holds at most 50,000 URLs; buildings use the same). */
 const SITEMAP_SHARD = 45_000;
 
@@ -449,6 +515,7 @@ export function businessFiles(
   d: Business[],
   linked: number,
   stamp: Record<string, string>,
+  lot: (b: Business) => string | null = (b) => b.bbl,
 ) {
   const all = [...f.list, ...d];
   const base = `businesses/${hash8(JSON.stringify(stamp) + all.length)}/`;
@@ -474,6 +541,8 @@ export function businessFiles(
   const kinds = kindFiles(d);
   for (const [k, rows] of kinds.files) files.set(`${base}kinds/${k}.json`, JSON.stringify(rows));
   index.kinds = kinds.kinds;
+  const lots = lotFiles(f.list, d, f.actions, f.violations, lot);
+  for (const [k, v] of lots) files.set(`${base}lots/${k}.json`, JSON.stringify(v));
   files.set(`${base}index.json`, JSON.stringify(index));
   // Sitemap shards for the /biz pages, as buildings writes them for /b (crawl.server.ts): ids, one a
   // line, at most SITEMAP_SHARD to a file, listed in sitemap/index.json.
@@ -485,12 +554,14 @@ export function businessFiles(
     files.set(`${base}sitemap/${name}`, ids.slice(i, i + SITEMAP_SHARD).join("\n") + "\n");
   }
   files.set(`${base}sitemap/index.json`, JSON.stringify({ v: 1, shards: sitemap, lots: ids.length }));
-  return { files, index, base, names, shards, biggest, all };
+  return { files, index, base, names, shards, biggest, all, lots };
 }
 
 export async function buildBusinesses() {
   const since = `${new Date().getUTCFullYear() - DCWP_YEARS}-01-01`;
-  const food = await pull(FOOD, FOOD_WANT, () => "inspection_date > '1901-01-01'");
+  // Every row, new restaurants not yet inspected (dated 1900-01-01) too: they are on the street, so
+  // their names are searched and their buildings list them.
+  const food = await pull(FOOD, FOOD_WANT, (c) => `${c.camis} IS NOT NULL`);
   // Every license that isn't a person's: the city renamed the business type once (from "Business"),
   // and an equality on the old word pulled nothing, so every business read as unlicensed (QA-195).
   const lic = await pull(LICENSES, LICENSE_WANT, () => "license_type != 'Individual'");
@@ -506,7 +577,10 @@ export async function buildBusinesses() {
 
   const store = openStore();
   const stamp = { [FOOD]: food.stamp, [LICENSES]: lic.stamp, [DCWP_INSPECTIONS]: insp.stamp, [COMPLAINTS]: comp.stamp };
-  const out = businessFiles(f, d, linked, stamp);
+  // Condo units to their building's lot and BINs to lots, when the lot lookups are on hand.
+  const refs = (await Bun.file(refPath("pluto_bbl")).exists()) ? await Promise.all([condoMap(), binMap()]) : null;
+  if (!refs) log("businesses: no lot lookups (bun pipeline points:refs); condo units and BIN-only businesses stay off building pages");
+  const out = businessFiles(f, d, linked, stamp, refs ? (b) => lotOf(b, refs[0], refs[1]) : undefined);
   for (const [path, body] of out.files) await store.put(`${PUB}${path}`, body, path.endsWith(".txt") ? "text/plain" : "application/json");
   const { index, base, names, shards, biggest } = out;
   const v = await publishDataset(store, {
@@ -518,7 +592,7 @@ export async function buildBusinesses() {
     years: {},
     breaks: {},
     cubes: {},
-    files: { index: `${base}index.json`, names: `${base}names/`, detail: `${base}detail/`, kinds: `${base}kinds/`, sitemap: `${base}sitemap/` },
+    files: { index: `${base}index.json`, names: `${base}names/`, detail: `${base}detail/`, kinds: `${base}kinds/`, sitemap: `${base}sitemap/`, lots: `${base}lots/` },
     headline: index.totals,
     changes: {
       kind: "publish",
@@ -526,6 +600,6 @@ export async function buildBusinesses() {
     },
   });
   log(
-    `businesses: ${f.list.length} restaurants, ${d.length} DCWP businesses, ${linked} linked; ${names.size} names files (largest ${(biggest / 1024).toFixed(0)} KB), ${shards.size} detail files, ${index.kinds?.length ?? 0} kinds files; ${v}`,
+    `businesses: ${f.list.length} restaurants, ${d.length} DCWP businesses, ${linked} linked; ${names.size} names files (largest ${(biggest / 1024).toFixed(0)} KB), ${shards.size} detail files, ${index.kinds?.length ?? 0} kinds files, ${out.lots.size} lots files; ${v}`,
   );
 }
