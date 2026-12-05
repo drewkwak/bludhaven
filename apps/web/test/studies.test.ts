@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { STUDY_CARDS, studiesFor } from "../src/features/studies/cards";
+import { ALL_STUDY_CARDS, HIDDEN_STUDIES, STUDY_CARDS, studiesFor } from "../src/features/studies/cards";
 import { studyAsked } from "../src/features/studies/asked";
 import { STUDIES, studyOf, studyPath, type EventStudy, type MythStudy, type SeasonStudy } from "../src/features/studies/data.server";
 
@@ -96,21 +96,30 @@ describe("is Greenpoint toxic", () => {
 });
 
 describe("study cards", () => {
+  test("a hidden study is off the list, its place pages and search", () => {
+    for (const slug of HIDDEN_STUDIES) {
+      const card = ALL_STUDY_CARDS.find((c) => c.slug === slug);
+      expect(card).toBeDefined();
+      expect(STUDY_CARDS.some((c) => c.slug === slug)).toBe(false);
+      for (const nta of card?.nta ?? []) expect(studiesFor({ nta }).map((c) => c.slug)).not.toContain(slug);
+    }
+    if (HIDDEN_STUDIES.has("is-greenpoint-toxic")) expect(studyAsked("is greenpoint toxic")).toBeUndefined();
+  });
   test("every card is an approved study, and every approved study has a card", () => {
-    for (const c of STUDY_CARDS) expect(studyOf(c.slug)?.approved).toBe(true);
-    for (const st of STUDIES) if (st.approved) expect(STUDY_CARDS.some((c) => c.slug === st.slug)).toBe(true);
+    for (const c of ALL_STUDY_CARDS) expect(studyOf(c.slug)?.approved).toBe(true);
+    for (const st of STUDIES) if (st.approved) expect(ALL_STUDY_CARDS.some((c) => c.slug === st.slug)).toBe(true);
   });
   test("Greenpoint's pages, its ZIP and its tracts link the study; other places don't", () => {
-    expect(studiesFor({ nta: "BK0101" }).map((c) => c.slug)).toContain("is-greenpoint-toxic");
-    expect(studiesFor({ zip: "11222" }).map((c) => c.slug)).toContain("is-greenpoint-toxic");
-    expect(studiesFor({ nta: "BK0102", zip: "11211" }).map((c) => c.slug)).not.toContain("is-greenpoint-toxic");
-    expect(studiesFor({ nta: "BK0601" }).map((c) => c.slug)).not.toContain("you-might-be-rent-stabilized");
-    expect(studiesFor({})).toHaveLength(0);
+    expect(studiesFor({ nta: "BK0101" }, ALL_STUDY_CARDS).map((c) => c.slug)).toContain("is-greenpoint-toxic");
+    expect(studiesFor({ zip: "11222" }, ALL_STUDY_CARDS).map((c) => c.slug)).toContain("is-greenpoint-toxic");
+    expect(studiesFor({ nta: "BK0102", zip: "11211" }, ALL_STUDY_CARDS).map((c) => c.slug)).not.toContain("is-greenpoint-toxic");
+    expect(studiesFor({ nta: "BK0601" }, ALL_STUDY_CARDS).map((c) => c.slug)).not.toContain("you-might-be-rent-stabilized");
+    expect(studiesFor({}, ALL_STUDY_CARDS)).toHaveLength(0);
   });
   test("questions about pollution in Greenpoint ask for it; other Greenpoint questions don't", () => {
     for (const q of ["is greenpoint toxic?", "Greenpoint pollution", "was greenpoint built on a landfill", "is the tap water in greenpoint safe", "newtown creek", "oil spill 11222"])
-      expect(studyAsked(q)?.slug).toBe("is-greenpoint-toxic");
-    for (const q of ["greenpoint rent", "rats in greenpoint", "is bushwick toxic", "greenpoint"]) expect(studyAsked(q)).toBeUndefined();
+      expect(studyAsked(q, ALL_STUDY_CARDS)?.slug).toBe("is-greenpoint-toxic");
+    for (const q of ["greenpoint rent", "rats in greenpoint", "is bushwick toxic", "greenpoint"]) expect(studyAsked(q, ALL_STUDY_CARDS)).toBeUndefined();
   });
 });
 
@@ -121,7 +130,7 @@ describe("the renter studies", () => {
       const st = myth(slug);
       expect(st.kind).toBe("myth");
       expect(st.approved).toBe(true);
-      expect(STUDY_CARDS.some((c) => c.slug === slug)).toBe(true);
+      expect(ALL_STUDY_CARDS.some((c) => c.slug === slug)).toBe(true);
       for (const c of st.claims) expect(c.evidence.length).toBeGreaterThan(0);
       for (const b of st.blocks.rows) expect(b.todo.length).toBeGreaterThan(20);
       expect(st.notShown.length).toBeGreaterThan(40);

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { studyOf, STUDIES } from "../src/features/studies/data.server";
-import { STUDY_CARDS, studiesFor } from "../src/features/studies/cards";
+import { ALL_STUDY_CARDS, studiesFor } from "../src/features/studies/cards";
 import { studyAsked } from "../src/features/studies/asked";
 import type { FloodStudy } from "../src/features/studies/flood.server";
 import {
@@ -91,10 +91,10 @@ for (const st of floods) {
     });
     test("is approved, linked from its neighborhood pages, and asked for by a flood question there", () => {
       expect(st.approved).toBe(true);
-      const card = STUDY_CARDS.find((c) => c.slug === st.slug)!;
+      const card = ALL_STUDY_CARDS.find((c) => c.slug === st.slug)!;
       expect(card.nta.length).toBeGreaterThan(0);
-      for (const n of card.nta) expect(studiesFor({ nta: n }).map((c) => c.slug)).toContain(st.slug);
-      expect(studyAsked(`will ${st.place.replace(/^the /, "")} flood`)?.slug).toBe(st.slug);
+      for (const n of card.nta) expect(studiesFor({ nta: n }, ALL_STUDY_CARDS).map((c) => c.slug)).toContain(st.slug);
+      expect(studyAsked(`will ${st.place.replace(/^the /, "")} flood`, ALL_STUDY_CARDS)?.slug).toBe(st.slug);
     });
   });
 }
@@ -109,10 +109,10 @@ describe("marks", () => {
 });
 
 test("place pages link only their own studies, and Greenpoint's toxic question still finds the toxic study", () => {
-  expect(studiesFor({ nta: "QN1402" }).map((c) => c.slug)).toEqual(["rockaways-flood"]);
-  expect(studiesFor({ zip: "11101" }).map((c) => c.slug)).toEqual(["long-island-city-flood"]);
-  expect(studiesFor({ nta: "MN0501" })).toHaveLength(0);
-  expect(studyAsked("is greenpoint toxic")?.slug).toBe("is-greenpoint-toxic");
-  expect(studyAsked("red hook rent")).toBeUndefined();
-  for (const c of STUDY_CARDS) expect(studyOf(c.slug)?.approved).toBe(true);
+  expect(studiesFor({ nta: "QN1402" }, ALL_STUDY_CARDS).map((c) => c.slug)).toEqual(["rockaways-flood"]);
+  expect(studiesFor({ zip: "11101" }, ALL_STUDY_CARDS).map((c) => c.slug)).toEqual(["long-island-city-flood"]);
+  expect(studiesFor({ nta: "MN0501" }, ALL_STUDY_CARDS)).toHaveLength(0);
+  expect(studyAsked("is greenpoint toxic", ALL_STUDY_CARDS)?.slug).toBe("is-greenpoint-toxic");
+  expect(studyAsked("red hook rent", ALL_STUDY_CARDS)).toBeUndefined();
+  for (const c of ALL_STUDY_CARDS) expect(studyOf(c.slug)?.approved).toBe(true);
 });
