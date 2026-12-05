@@ -46,9 +46,9 @@ export function AddMeasure({
   const have = current ? refKey(current) : "";
   return (
     <section aria-label={msg.pl_add_label()} {...stylex.props(s.wrap)}>
-      {/* The panel above already names the place, so the button doesn't: a long name (a combined
-          neighborhood like "The Battery-Governors Island-…") wrapped it to two lines. Its spoken
-          name keeps the place. */}
+      {/* The place goes in the line under the button, which can wrap: in the button a long name (a
+          combined neighborhood like "The Battery-Governors Island-…") wrapped its pill to two
+          lines. Its spoken name keeps the place. */}
       <button ref={toggle} type="button" aria-expanded={open} aria-label={msg.pl_add_to({ place })} onClick={() => setOpen(!open)} {...stylex.props(s.add)}>
         <span aria-hidden="true" {...stylex.props(s.plus)}>
           +
@@ -59,9 +59,10 @@ export function AddMeasure({
         {current ? (
           <Rich parts={(msg.pl_add_see).parts({
             what: label,
+            place,
           })} tags={{ m: () => mark311(label) }} />
         ) : (
-          msg.pl_add_hint()
+          msg.pl_add_hint({ place })
         )}
       </p>
       {open ? (
