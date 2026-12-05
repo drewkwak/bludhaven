@@ -114,6 +114,9 @@ if (zoneId) {
     failed: httpRequestsAdaptiveGroups(limit: 25, filter: {datetime_geq: $since, datetime_leq: $until, edgeResponseStatus_geq: 500}, orderBy: [count_DESC]) { count dimensions { clientRequestHTTPHost clientRequestPath edgeResponseStatus cacheStatus } }
     failedBy: httpRequestsAdaptiveGroups(limit: 10, filter: {datetime_geq: $since, datetime_leq: $until, edgeResponseStatus_geq: 500}, orderBy: [count_DESC]) { count dimensions { userAgent verifiedBotCategory } }
     paths: httpRequestsAdaptiveGroups(limit: 25, filter: {datetime_geq: $since, datetime_leq: $until}, orderBy: [count_DESC]) { count dimensions { clientRequestPath cacheStatus } }
+    lookups: httpRequestsAdaptiveGroups(limit: 20, filter: {datetime_geq: $since, datetime_leq: $until, clientRequestPath_like: "/__%"}, orderBy: [count_DESC]) { count dimensions { cacheStatus edgeResponseStatus } }
+    missColos: httpRequestsAdaptiveGroups(limit: 400, filter: {datetime_geq: $since, datetime_leq: $until, clientRequestPath_like: "/__pub-cache/%", cacheStatus: "miss"}, orderBy: [count_DESC]) { count dimensions { coloCode } }
+    pageColos: httpRequestsAdaptiveGroups(limit: 400, filter: {datetime_geq: $since, datetime_leq: $until, clientRequestPath_like: "/__pub-cache/%"}, orderBy: [count_DESC]) { count dimensions { coloCode } }
     agents: httpRequestsAdaptiveGroups(limit: 10, filter: {datetime_geq: $since, datetime_leq: $until}, orderBy: [count_DESC]) { count dimensions { userAgent verifiedBotCategory } } } } }`;
   const z = await gql(Z, { zone: zoneId, since: vars.since, until: vars.until });
   const zz = z.data?.viewer?.zones?.[0];
@@ -142,6 +145,12 @@ if (zoneId) {
       console.log(`  ${title}:`);
       for (const r of rows ?? []) console.log(`    ${n(r.count).padStart(11)}  ${Object.values(r.dimensions).map((v) => String(v).slice(0, 110)).join("  ")}`);
     };
+    // The app Worker's own cache lookups (lib/pub.server: /__pub-cache, /__draw-cache) are counted
+    // as zone requests too, and a lookup that misses is logged as a 504 with cache "miss": not a
+    // visitor's error.
+    list("the Worker's cache lookups (/__…) by result", zz.lookups);
+    const colos = (rows?: G[]) => (rows ?? []).length;
+    console.log(`  data centers doing cache lookups: ${colos(zz.pageColos)}; with misses: ${colos(zz.missColos)}; top misses by data center: ${(zz.missColos as G[] ?? []).slice(0, 8).map((r) => `${r.dimensions.coloCode} ${n(r.count)}`).join(", ")}`);
     list("by host", zz.hosts);
     list("top paths", zz.paths);
     list("top user agents", zz.agents);
