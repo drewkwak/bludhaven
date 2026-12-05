@@ -22,6 +22,7 @@ import { eventsResponse } from "./features/analytics/log.server";
 import { opsGate } from "./features/analytics/access.server";
 import { reportHtml, type Report } from "./features/analytics/report";
 import { applySecurityHeaders, makeNonce } from "./security";
+import { isStory, storyResponse } from "./features/stories/story.server";
 import { withPageStatus } from "./features/seo/status";
 import { paintFirst } from "./lib/paintFirst";
 import { trafficResponse } from "./features/traffic/live.server";
@@ -158,6 +159,8 @@ async function route(req: Request, url: URL, nonce: string): Promise<Response> {
     if (url.pathname === "/placemap.svg") return placeMapResponse(req);
     if (url.pathname === "/ground.svg") return groundResponse(req);
     const site = siteFor(req.url);
+    // The building-sales story: a hand-built page with its own policy (features/stories).
+    if (isStory(url.pathname) && (req.method === "GET" || req.method === "HEAD")) return storyResponse(site.origin);
     const crawl = await crawlResponse(url.pathname, site);
     if (crawl) return crawl;
     // Share images are drawn by the image Worker (OG, behind Workers Cache); without it, the default card.
