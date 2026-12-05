@@ -25,6 +25,7 @@ import { applySecurityHeaders, makeNonce } from "./security";
 import { isStory, storyResponse } from "./features/stories/story.server";
 import { withPageStatus } from "./features/seo/status";
 import { paintFirst } from "./lib/paintFirst";
+import { unavailable } from "./lib/unavailable";
 import { trafficResponse } from "./features/traffic/live.server";
 import { aerialResponse } from "./features/dossier/aerial.server";
 import { AERIAL_PATH } from "./lib/aerial";
@@ -111,7 +112,7 @@ export default createServerEntry({
     if (short) return new Response(null, { status: 302, headers: { location: short, "cache-control": "no-store" } });
     const nonce = makeNonce();
     // A page for a record that does not exist is a 404 (features/seo/status).
-    const res = withPageStatus(await route(req, url, nonce));
+    const res = withPageStatus(await route(req, url, nonce).catch((err) => unavailable(req, url, err)));
     // Development runs Vite's own inline scripts, so the policy applies to built Workers only.
     if (import.meta.env.DEV) return res;
     const page = (res.headers.get("content-type") ?? "").startsWith("text/html");
