@@ -109,7 +109,12 @@ if (zoneId) {
   const Z = `query($zone: String!, $since: Time!, $until: Time!) { viewer { zones(filter: {zoneTag: $zone}) {
     byStatus: httpRequestsAdaptiveGroups(limit: 200, filter: {datetime_geq: $since, datetime_leq: $until}) { count dimensions { edgeResponseStatus cacheStatus } }
     byHour: httpRequestsAdaptiveGroups(limit: 100, filter: {datetime_geq: $since, datetime_leq: $until}) { count dimensions { datetimeHour } }
-    bots: httpRequestsAdaptiveGroups(limit: 15, filter: {datetime_geq: $since, datetime_leq: $until}, orderBy: [count_DESC]) { count dimensions { verifiedBotCategory } } } } }`;
+    bots: httpRequestsAdaptiveGroups(limit: 15, filter: {datetime_geq: $since, datetime_leq: $until}, orderBy: [count_DESC]) { count dimensions { verifiedBotCategory } }
+    hosts: httpRequestsAdaptiveGroups(limit: 10, filter: {datetime_geq: $since, datetime_leq: $until}, orderBy: [count_DESC]) { count dimensions { clientRequestHTTPHost } }
+    failed: httpRequestsAdaptiveGroups(limit: 25, filter: {datetime_geq: $since, datetime_leq: $until, edgeResponseStatus_geq: 500}, orderBy: [count_DESC]) { count dimensions { clientRequestHTTPHost clientRequestPath edgeResponseStatus cacheStatus } }
+    failedBy: httpRequestsAdaptiveGroups(limit: 10, filter: {datetime_geq: $since, datetime_leq: $until, edgeResponseStatus_geq: 500}, orderBy: [count_DESC]) { count dimensions { userAgent verifiedBotCategory } }
+    paths: httpRequestsAdaptiveGroups(limit: 25, filter: {datetime_geq: $since, datetime_leq: $until}, orderBy: [count_DESC]) { count dimensions { clientRequestPath cacheStatus } }
+    agents: httpRequestsAdaptiveGroups(limit: 10, filter: {datetime_geq: $since, datetime_leq: $until}, orderBy: [count_DESC]) { count dimensions { userAgent verifiedBotCategory } } } } }`;
   const z = await gql(Z, { zone: zoneId, since: vars.since, until: vars.until });
   const zz = z.data?.viewer?.zones?.[0];
   if (!zz) unavailable("Zone analytics", z.errors?.map((e) => e.message).join("; ") ?? "no data");
@@ -132,6 +137,16 @@ if (zoneId) {
     console.log(`  5xx and 429: ${notOk.length ? notOk.sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}: ${n(v)}`).join(", ") : "none"}`);
     const hours = (zz.byHour as { count: number; dimensions: { datetimeHour: string } }[]).sort((a, b) => b.count - a.count).slice(0, 3);
     console.log(`  busiest hours: ${hours.map((h) => `${h.dimensions.datetimeHour} ${n(h.count)} (${(h.count / 3600).toFixed(1)}/s)`).join(", ")}`);
+    type G = { count: number; dimensions: Record<string, string | number> };
+    const list = (title: string, rows: G[] | undefined) => {
+      console.log(`  ${title}:`);
+      for (const r of rows ?? []) console.log(`    ${n(r.count).padStart(11)}  ${Object.values(r.dimensions).map((v) => String(v).slice(0, 110)).join("  ")}`);
+    };
+    list("by host", zz.hosts);
+    list("top paths", zz.paths);
+    list("top user agents", zz.agents);
+    list("5xx by host, path, status, cache", zz.failed);
+    list("5xx by user agent", zz.failedBy);
     console.log(`  by verified bot category: ${(zz.bots as { count: number; dimensions: { verifiedBotCategory: string } }[]).map((b) => `${b.dimensions.verifiedBotCategory || "(none)"} ${n(b.count)}`).join(", ")}`);
   }
   // Rate limiting and custom WAF rules: what's set, by description and action only.
