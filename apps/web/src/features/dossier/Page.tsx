@@ -16,6 +16,7 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { mark311 } from "../../lib/pill311";
 import { GlideGroup, part } from "@bludhaven/ui";
 import { localHref } from "../../lib/i18n";
+import { useFitPlaceholder } from "../../lib/fitPlaceholder";
 import { m } from "../../paraglide/messages.js";
 
 export interface Crumb { href?: string; label: string }
@@ -58,7 +59,11 @@ export function TopBar({ trail, about: here }: { trail: Crumb[]; about?: string 
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
   }, []);
+  const up = trail.slice(0, -1).filter((c) => c.href && c.href !== "/").slice(-2);
+  // The longest hint the box has room for: a phone gets "Ask about {place}" or "Search the city".
+  const hint = useFitPlaceholder(input, here ? [m.page_search_here({ place: here }), m.page_search_short_here({ place: here }), m.page_search()] : [m.page_search()]);
   return (
+    <>
       <header {...stylex.props(s.top)}>
         <a href={localHref("/")} {...stylex.props(s.brand)}><Logo /></a>
         <nav aria-label={m.page_trail_label()} {...stylex.props(s.trail)}>
@@ -92,11 +97,25 @@ export function TopBar({ trail, about: here }: { trail: Crumb[]; about?: string 
         }}>
           <span aria-hidden="true" {...stylex.props(s.kbd)}>⌘K</span>
           <input ref={input} type="search" name="q" autoComplete="off" spellCheck={false} aria-label={here ? m.page_search_label_here({ place: here }) : m.page_search()}
-            placeholder={here ? m.page_search_here({ place: here }) : m.page_search()} {...stylex.props(s.input)} />
+            placeholder={hint} {...stylex.props(s.input)} />
         </form>
         <ThemeSwitch />
         <a href={localHref("/places")} {...stylex.props(s.search)}>{m.page_all_places()}</a>
       </header>
+        {/* On a phone the bar is the logo, the search box and the theme switch, and the steps back up
+            (the neighborhood, the tract) get a line of their own under it. Steps that
+            lead nowhere new (the city, "Businesses") are left out there; the page's heading says them. */}
+        {up.length ? (
+          <nav aria-label={m.page_trail_label()} {...stylex.props(s.upRow)}>
+            {up.map((c, i) => (
+              <span key={`${c.label}-${i}`} {...stylex.props(s.crumb, s.upCrumb)}>
+                {i > 0 ? <span aria-hidden="true" {...stylex.props(s.sep)}>/</span> : null}
+                <a href={localHref(c.href!)} {...stylex.props(s.crumbA)}>{c.label}</a>
+              </span>
+            ))}
+          </nav>
+        ) : null}
+    </>
   );
 }
 
@@ -173,9 +192,12 @@ const s = stylex.create({
   // On the window, like the app's own bar: no rule under it, the search box is the one edge.
   top: { height: layout.cmd, display: "flex", alignItems: "center", gap: { default: "24px", [media.phone]: "12px" }, paddingInline: layout.logoInset,
     position: "sticky", top: 0, zIndex: 2, backgroundColor: color.window },
+  upRow: { display: { default: "none", [media.phone]: "flex" }, alignItems: "center", minWidth: 0, overflow: "hidden", whiteSpace: "nowrap",
+    fontSize: t.sm, minHeight: "28px", paddingInline: layout.logoInset, backgroundColor: color.window },
+  upCrumb: { flexShrink: 1 },
   brand: { display: "flex", alignItems: "center", gap: "10px", fontWeight: t.w600, fontSize: "15px", color: color.fg, textDecoration: "none", flexShrink: 0 },
   // As tall as the bar, so a tap just above or below a crumb still reaches it (the bar clips the rest).
-  trail: { display: "flex", alignItems: "center", alignSelf: "stretch", minWidth: 0, overflow: "hidden", whiteSpace: "nowrap", fontSize: t.sm, flex: 1 },
+  trail: { display: { default: "flex", [media.phone]: "none" }, alignItems: "center", alignSelf: "stretch", minWidth: 0, overflow: "hidden", whiteSpace: "nowrap", fontSize: t.sm, flex: 1 },
   crumb: { display: "inline-flex", alignItems: "center", minWidth: 0 },
   sep: { color: color.rule2, paddingInline: "8px" },
   // On a phone only the last two steps show, and each shortens with an ellipsis instead of

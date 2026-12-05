@@ -4087,6 +4087,7 @@
   "page_search": "Search the city",
   "page_search_here": "Ask about {place}, or search the city",
   "page_search_label_here": "Ask about {place} or search the city",
+  "page_search_short_here": "Ask about {place}",
   "page_trail_label": "Where this is",
   "pl2_also_true_of": "Also true of {name}:",
   "pl2_by_nta": "By neighborhood",
