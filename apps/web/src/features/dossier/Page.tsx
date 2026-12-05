@@ -110,7 +110,7 @@ export function TopBar({ trail, about: here }: { trail: Crumb[]; about?: string 
             {up.map((c, i) => (
               <span key={`${c.label}-${i}`} {...stylex.props(s.crumb, s.upCrumb)}>
                 {i > 0 ? <span aria-hidden="true" {...stylex.props(s.sep)}>/</span> : null}
-                <a href={localHref(c.href!)} {...stylex.props(s.crumbA)}>{c.label}</a>
+                <a href={localHref(c.href!)} {...stylex.props(s.crumbA, s.upA)}>{c.label}</a>
               </span>
             ))}
           </nav>
@@ -193,8 +193,10 @@ const s = stylex.create({
   top: { height: layout.cmd, display: "flex", alignItems: "center", gap: { default: "24px", [media.phone]: "12px" }, paddingInline: layout.logoInset,
     position: "sticky", top: 0, zIndex: 2, backgroundColor: color.window },
   upRow: { display: { default: "none", [media.phone]: "flex" }, alignItems: "center", minWidth: 0, overflow: "hidden", whiteSpace: "nowrap",
-    fontSize: t.sm, minHeight: "28px", paddingInline: layout.logoInset, backgroundColor: color.window },
-  upCrumb: { flexShrink: 1 },
+    fontSize: t.sm, height: { default: "32px", [media.noHover]: layout.touch }, paddingInline: layout.logoInset, backgroundColor: color.window },
+  // Each step is as tall as its line, so the whole line height takes a tap (the line clips the rest).
+  upCrumb: { flexShrink: 1, alignSelf: "stretch" },
+  upA: { display: "flex", alignItems: "center", alignSelf: "stretch", paddingBlock: 0 },
   brand: { display: "flex", alignItems: "center", gap: "10px", fontWeight: t.w600, fontSize: "15px", color: color.fg, textDecoration: "none", flexShrink: 0 },
   // As tall as the bar, so a tap just above or below a crumb still reaches it (the bar clips the rest).
   trail: { display: { default: "flex", [media.phone]: "none" }, alignItems: "center", alignSelf: "stretch", minWidth: 0, overflow: "hidden", whiteSpace: "nowrap", fontSize: t.sm, flex: 1 },
