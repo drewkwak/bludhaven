@@ -14,7 +14,7 @@
 <meta property="og:image" content="__ORIGIN__/s/building-sales-and-construction/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A 3D drawing of 1321 Flatbush Avenue and the dig next door, with the headline">
+<meta property="og:image:alt" content="An aerial photo of Flatbush Avenue at Bedford Avenue, Brooklyn, marking the dig site and 1321 Flatbush Avenue">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="In New York, a building sale is a starting gun">
 <meta name="twitter:description" content="Construction complaints jump the month a New York apartment building sells. Plus what city records showed before the Flatbush collapse.">
@@ -471,7 +471,7 @@ function scrolly(id,fn){
     const w=r.width-L-(M?0:40),h=M?r.height*.56:r.height;const s=Math.min(w,h)/(M?130:150);return {cx:L+w*(r.width<1200&&!M?.4:.5),cy:M?h*.6:h*.56,s,P:.62,W:r.width,H:r.height,L:M?0:L,M}}
   function P3(x,y,z,v){const c=Math.cos(yaw),n=Math.sin(yaw),u=x*c-y*n,w=x*n+y*c;return [v.cx+u*v.s,v.cy-(w*Math.sin(v.P)+z*Math.cos(v.P))*v.s,w*Math.cos(v.P)-z*Math.sin(v.P)]}
   function faces(ring,z0,z1,kind,v,out,tilt){const pts=ring.map(([x,y])=>[x,y]);
-    const at=(x,y,z)=>{if(tilt){const dz=tilt.dz,ax=tilt.ax;z=z+dz+(y-(-9))*ax*-1}return P3(x,y,z,v)};
+    const at=(x,y,z)=>{if(tilt&&z>0){z=Math.max(.6,z+tilt.dz+(y-(-9))*tilt.ax*-1)}return P3(x,y,z,v)};
     for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];const q=[at(a[0],a[1],z0),at(b[0],b[1],z0),at(b[0],b[1],z1),at(a[0],a[1],z1)];out.push({q,d:(q[0][2]+q[1][2]+q[2][2]+q[3][2])/4,kind,wall:1})}
     const top=pts.map(([x,y])=>at(x,y,z1));out.push({q:top,d:top.reduce((s,p)=>s+p[2],0)/top.length-.01,kind,wall:0});}
   function draw(){const d=devicePixelRatio||1,r=cv.getBoundingClientRect();if(!r.width)return;if(cv.width!==Math.round(r.width*d)){cv.width=r.width*d;cv.height=r.height*d}
@@ -480,11 +480,19 @@ function scrolly(id,fn){
     if(gnd.complete&&gnd.naturalWidth){const c=Math.cos(yaw),n=Math.sin(yaw),sp=Math.sin(v.P),ox=690-4/K,oy=430;
       const a=v.s*K*c,cc=v.s*K*n,b=-v.s*sp*K*n,dd=v.s*sp*K*c;ctx.save();ctx.setTransform(d*a,d*b,d*cc,d*dd,d*(v.cx-ox*a-oy*cc),d*(v.cy-ox*b-oy*dd));ctx.globalAlpha=.9;ctx.drawImage(gnd,0,0);ctx.restore();ctx.setTransform(d,0,0,d,0,0);
       ctx.globalAlpha=.5;ctx.fillStyle='#0e1115';ctx.fillRect(0,0,v.W,v.H);ctx.globalAlpha=1}
+    // the dig: a hole, drawn before anything that stands above ground and clipped to its opening
+    if(S.pit>0.05){const ar=q=>q.reduce((s,p,i)=>{const n=q[(i+1)%q.length];return s+p[0]*n[1]-n[0]*p[1]},0);
+      const top=STORE.map(([x,y])=>P3(x,y,0,v)),bot=STORE.map(([x,y])=>P3(x,y,-S.pit,v)),w=Math.sign(ar(top));
+      ctx.save();ctx.beginPath();top.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.clip();
+      ctx.fillStyle='#0c0908';ctx.fill();
+      ctx.beginPath();bot.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle='#1a1512';ctx.fill();
+      for(let i=0;i<top.length;i++){const j=(i+1)%top.length,q=[top[i],top[j],bot[j],bot[i]];if(Math.sign(ar(q))!==w)continue;
+        ctx.beginPath();q.forEach((p,k)=>k?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle='#4a3430';ctx.fill();ctx.strokeStyle='rgba(242,162,154,.5)';ctx.lineWidth=.8;ctx.stroke()}
+      ctx.restore();ctx.beginPath();top.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.strokeStyle='rgba(242,162,154,.9)';ctx.lineWidth=1.4;ctx.stroke()}
     const F=[];
-    if(S.pit>0.05)faces(STORE,-S.pit,0,'pit',v,F);
     B.forEach(b=>{if(b===T)return;faces(b.ring,0,b.z1,'n',v,F)});
     if(S.store>0.05)faces(STORE,0,S.store,'store',v,F);
-    if(S.fall<.999)faces(T.ring,0,T.z1,'t',v,F,S.fall>0?{dz:-S.fall*7,ax:S.fall*.25}:null);
+    faces(T.ring,0,T.z1*(1-.72*S.fall),'t',v,F,S.fall>0?{dz:0,ax:S.fall*.3}:null);
     // the neighbors are painted first, the two buildings in the story always on top of them
     const Fn=F.filter(f=>f.kind==='n').sort((p,q)=>q.d-p.d),Fs=F.filter(f=>f.kind!=='n').sort((p,q)=>q.d-p.d);
     for(const f of Fn.concat(Fs)){ctx.beginPath();f.q.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();
@@ -506,7 +514,7 @@ function scrolly(id,fn){
       const x0=v.L+8,y0=v.M?104:8;
       if(X+w>v.W-12){X=B[0]-w-12;if(X<x0){X=Math.min(v.W-w-8,Math.max(x0,(B[0]+B[1])/2-w/2));Y=up?Math.max(y0,B[2]-h-10):B[3]+10}}
       L.style.transform=`translate3d(${X.toFixed(1)}px,${Y.toFixed(1)}px,0)`;return Y+h};
-    const sb=bb(STORE,Math.max(S.store,S.ghost*28,0)+1),tb=bb(T.ring,T.z1-S.fall*5);
+    const sb=bb(STORE,Math.max(S.store,S.ghost*28,0)+1),tb=bb(T.ring,T.z1*(1-.72*S.fall));
     const yA=put(st===3?'#m3c':'#m3a',sb,sb[2]-4,1);put(st===3?'#m3a':'#m3c',sb,sb[2]-4,1);
     put('#m3b',tb,Math.max(yA+10,(tb[2]+tb[3])/2-$('#m3b').offsetHeight/2),0);
   }
