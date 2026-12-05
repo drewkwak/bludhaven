@@ -5,3 +5,6 @@ packages/ui/src/tokens/data.stylex.ts
 
 # Flood simulation payloads, built offline (studies/greenpoint-flood in the project files) and kept compact.
 apps/web/public/flood/
+
+# The building-sales story (features/stories): its map data, built offline and kept compact.
+apps/web/public/s/

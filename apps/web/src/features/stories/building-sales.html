@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="description" content="Construction complaints jump the month an apartment building sells. In Flatbush, eight people died. A Pier investigation from city records.">
+<link rel="canonical" href="__ORIGIN__/s/building-sales-and-construction">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pier">
+<meta property="og:title" content="In New York, a building sale is a starting gun">
+<meta property="og:description" content="Construction complaints jump the month an apartment building sells. In Flatbush, eight people died. A Pier investigation from city records.">
+<meta property="og:url" content="__ORIGIN__/s/building-sales-and-construction">
+<meta property="og:image" content="__ORIGIN__/s/building-sales-and-construction/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="An aerial photo of Flatbush Avenue at Bedford Avenue, Brooklyn, with the headline">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="In New York, a building sale is a starting gun">
+<meta name="twitter:description" content="Construction complaints jump the month an apartment building sells. In Flatbush, eight people died. A Pier investigation from city records.">
+<meta name="twitter:image" content="__ORIGIN__/s/building-sales-and-construction/og.jpg">
+<meta name="theme-color" content="#0e1115">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>In New York, a building sale is a starting gun</title>
+<style>
+@font-face{font-family:Franklin;src:url(/s/building-sales-and-construction/fonts/libre-franklin-latin-400-normal.woff2) format('woff2');font-weight:400}
+@font-face{font-family:Franklin;src:url(/s/building-sales-and-construction/fonts/libre-franklin-latin-500-normal.woff2) format('woff2');font-weight:500}
+@font-face{font-family:Franklin;src:url(/s/building-sales-and-construction/fonts/libre-franklin-latin-600-normal.woff2) format('woff2');font-weight:600}
+@font-face{font-family:Franklin;src:url(/s/building-sales-and-construction/fonts/libre-franklin-latin-700-normal.woff2) format('woff2');font-weight:700}
+@font-face{font-family:Franklin;src:url(/s/building-sales-and-construction/fonts/libre-franklin-latin-800-normal.woff2) format('woff2');font-weight:800}
+@font-face{font-family:SrcSerif;src:url(/s/building-sales-and-construction/fonts/source-serif-4-latin-400-normal.woff2) format('woff2');font-weight:400}
+@font-face{font-family:SrcSerif;src:url(/s/building-sales-and-construction/fonts/source-serif-4-latin-400-italic.woff2) format('woff2');font-weight:400;font-style:italic}
+@font-face{font-family:SrcSerif;src:url(/s/building-sales-and-construction/fonts/source-serif-4-latin-600-normal.woff2) format('woff2');font-weight:600}
+/* Pier graphite tokens, dark (packages/ui/src/tokens/color.stylex.ts) */
+:root{
+  color-scheme:dark;
+  --window:#0e1115; --panel:#181d24; --raise:#222830; --rule:#2c343e; --rule2:#3a4450;
+  --fg:#f3f5f7; --fg2:#d4dae0; --fg3:#aeb7c1; --ice:#a9dcff; --worse:#f2a29a; --typical:#f4cc62;
+  --water:#13181e; --land:#252d37;
+  --sans:Franklin,ui-sans-serif,system-ui,sans-serif; --serif:SrcSerif,Georgia,serif;
+  --col:640px; --pad:56px;
+}
+*{box-sizing:border-box}
+html{background:var(--window);color:var(--fg);-webkit-text-size-adjust:100%}
+body{margin:0;font-family:var(--serif);font-size:20px;line-height:1.6}
+.n{font-family:var(--sans);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.r{color:var(--worse)}
+b,strong{font-weight:600}
+
+/* ---------- full-bleed stages ---------- */
+.stage{position:relative;height:100svh;overflow:hidden;background:var(--water)}
+.scrim::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(90deg,rgba(14,17,21,.97) 0,rgba(14,17,21,.92) 600px,rgba(14,17,21,0) 860px),linear-gradient(0deg,rgba(14,17,21,.7) 0%,transparent 28%)}
+.bar{position:absolute;left:28px;right:28px;top:24px;z-index:4;display:flex;justify-content:space-between;align-items:center}
+.logo{height:26px;width:auto;display:block}
+.place{font:600 13px var(--sans);color:var(--fg2);text-shadow:0 1px 8px rgba(0,0,0,.6)}
+
+/* aerial photos */
+.aer{position:absolute;inset:0;transform-origin:50% 50%}
+.aer img,.aer svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.aer img{opacity:0;transition:opacity 1.4s ease,filter 1.2s ease}
+#aer1{transform-origin:49.7% 45.6%;transition:transform 1.4s cubic-bezier(.4,0,.2,1)}
+#aer1.dim img{filter:grayscale(.85) brightness(.6)}
+.aer img.on{opacity:1}
+.aer img[data-y="1951"]{filter:grayscale(1) contrast(1.05)}
+.aer.go{animation:push2 26s ease-out forwards}
+.aer.still{transform:scale(1.3) translateX(5%)}
+@keyframes push2{from{transform:scale(1.14) translateX(6%)}to{transform:scale(1.3) translateX(5%)}}
+@media (min-width:761px) and (max-width:1400px){@keyframes push2{from{transform:scale(1.3) translateX(17%)}to{transform:scale(1.42) translateX(16%)}} .aer.still{transform:scale(1.42) translateX(16%)}}
+.ring{fill:none;stroke:#fff;stroke-width:2.5;opacity:0;transition:opacity .5s,fill .6s,stroke .6s}
+.ring.b{stroke:var(--worse)}
+.ring.on{opacity:1}
+.ring.hot{fill:rgba(242,162,154,.55);stroke:var(--worse)}
+.lab{position:absolute;z-index:3;left:0;top:0;max-width:270px;font:500 14px/1.3 var(--sans);color:#fff;text-shadow:0 0 2px #000,0 0 4px rgba(0,0,0,.95),0 1px 8px rgba(0,0,0,.9),0 0 18px rgba(0,0,0,.7);pointer-events:none;opacity:0;transition:opacity .5s}
+.lab.on{opacity:1}
+.lab b{display:block;font-weight:700;font-size:16px;margin-bottom:2px}
+.lab span{display:block}
+.lab::before{content:"";position:absolute;inset:-18px -26px;background:radial-gradient(closest-side,rgba(8,10,13,.62),rgba(8,10,13,.35) 60%,transparent);z-index:-1;pointer-events:none}
+.yr{position:absolute;right:28px;bottom:28px;z-index:3;font:800 56px var(--sans);letter-spacing:-.02em;color:#fff;text-shadow:0 2px 16px rgba(0,0,0,.5);font-variant-numeric:tabular-nums;transition:opacity .4s}
+.credit{position:absolute;right:28px;bottom:8px;z-index:3;margin:0;font:500 11px var(--sans);color:rgba(255,255,255,.7)}
+
+/* opener text */
+.lede{position:absolute;left:var(--pad);bottom:56px;z-index:3;width:min(540px,calc(100% - 112px))}
+.hook{font-family:var(--serif);font-size:clamp(22px,2vw,28px);line-height:1.45;color:var(--fg);margin:0 0 22px;min-height:4.4em;text-shadow:0 1px 12px rgba(0,0,0,.6)}
+.hook .r{font-weight:600}
+.hook .c{display:inline-block;width:2px;height:1em;background:var(--worse);vertical-align:-.12em;margin-left:2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.skip{margin:-12px 0 0;font:500 12px var(--sans);color:var(--fg3);transition:opacity .4s}.skip.gone{opacity:0;height:0;margin:0;overflow:hidden}
+.after{opacity:0;transition:opacity .6s}
+.lede.done .after{opacity:1}
+.kick{font:700 13px var(--sans);letter-spacing:.01em;color:var(--worse);margin:0 0 14px}
+h1{font-family:var(--sans);font-weight:800;font-size:clamp(40px,4.6vw,64px);line-height:1.02;letter-spacing:-.015em;margin:0 0 20px;text-wrap:balance}
+.meta{display:flex;gap:24px;align-items:center;font:500 13px var(--sans);color:var(--fg3)}
+.down{display:flex;align-items:center;gap:6px;color:var(--fg2)}
+.down i{display:block;width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);animation:bob 1.8s ease-in-out infinite}
+@keyframes bob{50%{transform:rotate(45deg) translate(2px,0)}}
+
+/* ---------- scrolly: sticky stage, text steps over it ---------- */
+.scrolly{position:relative}
+.sticky{position:sticky;top:0;height:100svh;z-index:0}
+.steps{position:relative;z-index:2;margin-top:-100svh;padding:40svh 0 40svh;pointer-events:none}
+.step{min-height:90svh;display:flex;align-items:center;padding:0 var(--pad)}
+.step{min-height:150svh}
+.step>div{visibility:hidden;width:min(460px,100%)}
+.cap{position:absolute;z-index:3;left:var(--pad);top:50%;transform:translateY(-50%);width:min(460px,calc(100% - 2*var(--pad)));text-shadow:0 1px 12px rgba(0,0,0,.7);transition:opacity .2s ease}
+.cap.out{opacity:0}
+.cap p{margin:0;font-size:24px;line-height:1.45}.cap p+p{margin-top:12px}
+.step p{margin:0;font-size:24px;line-height:1.45}
+.step p+p{margin-top:12px}
+.when{display:block;font:700 14px var(--sans);letter-spacing:.01em;color:var(--worse);margin-bottom:8px}
+.src{display:block;font:500 12px var(--sans);color:var(--fg3);margin-top:12px}
+.big{display:block;font:800 clamp(64px,8vw,112px)/1 var(--sans);letter-spacing:-.03em;margin-bottom:10px}
+
+/* city canvas */
+canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
+.key{position:absolute;left:var(--pad);bottom:28px;z-index:3;font:500 13px/1.8 var(--sans);color:var(--fg2);text-shadow:0 0 3px #000,0 1px 8px rgba(0,0,0,.9)}
+.key div{display:flex;align-items:center;gap:8px;transition:opacity .4s}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.clock{position:absolute;right:28px;bottom:24px;z-index:3;text-align:right;font-family:var(--sans)}
+.clock b{display:block;font-size:44px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
+.clock span{font-size:13px;color:var(--fg2);font-variant-numeric:tabular-nums}
+
+/* line chart */
+#spikeStage{background:linear-gradient(90deg,rgba(14,17,21,.97) 0,rgba(14,17,21,.9) 40%,rgba(14,17,21,.82)),url(/s/building-sales-and-construction/img/city-z12.jpg) 70% 50%/cover #13181e}
+svg.full{position:absolute;inset:0;width:100%;height:100%;display:block}
+svg text{font-family:var(--sans)}
+
+/* ---------- body copy ---------- */
+.body{max-width:calc(var(--col) + 2*var(--pad));margin:0 auto;padding:96px var(--pad) 40px}
+.body p{margin:0 0 22px;color:var(--fg2);text-wrap:pretty}
+.body p.lead{font-size:24px;line-height:1.45;color:var(--fg)}
+h2{font:800 34px/1.1 var(--sans);letter-spacing:-.015em;color:var(--fg);margin:64px 0 16px;text-wrap:balance}
+.fig{margin:36px 0 44px;font-family:var(--sans)}
+.fig h3{font:700 16px var(--sans);margin:0 0 2px;color:var(--fg)}
+.fig .sub{font-size:14px;color:var(--fg3);margin:0 0 18px;line-height:1.4}
+.fig .note{font-size:12px;color:var(--fg3);margin:12px 0 0}
+.fig svg{width:100%;display:block;overflow:visible}
+.fig svg text{font-size:14px;fill:var(--fg2)}
+.fig svg .v{fill:var(--fg);font-weight:700}
+.fig svg .t{fill:var(--fg3);font-size:12px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.wide{width:min(980px,calc(100vw - 2*var(--pad)));margin-left:50%;transform:translateX(-50%)}
+.look{margin:64px 0 24px}
+.look h2{margin:0 0 8px}
+.look form{display:flex;gap:0;border-bottom:2px solid var(--fg);margin-top:16px}
+.look input{flex:1;min-width:0;height:52px;font:500 20px var(--sans);padding:0;border:0;background:none;color:var(--fg);outline:none}
+.look input::placeholder{color:var(--fg3)}
+.look button{font:700 15px var(--sans);border:0;background:none;color:var(--fg);cursor:pointer;padding:0 0 0 16px}
+.kicker{font:400 30px/1.35 var(--serif);color:var(--fg);margin:96px 0 96px}
+.kicker span{display:block;color:var(--worse);font-weight:600}
+.limits h3{font:700 15px var(--sans);color:var(--fg);margin:28px 0 8px}
+.limits p{font-size:16px;line-height:1.55;color:var(--fg3)}
+footer{display:flex;justify-content:space-between;align-items:center;max-width:calc(var(--col) + 2*var(--pad));margin:0 auto;padding:24px var(--pad) 56px;font:500 13px var(--sans);color:var(--fg3)}
+
+/* chapters after the city */
+#s4stage{background:#0e1115}
+.vis{position:absolute;z-index:2;left:max(560px,40%);right:56px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;opacity:0;transition:opacity .5s ease;pointer-events:none;font-family:var(--sans)}
+.vis.on{opacity:1}
+.vnote{font-size:13px;color:var(--fg3);margin:22px 0 0;max-width:520px}
+.bars .row{margin:0 0 18px}
+.bars .lab2{font-size:15px;color:var(--fg2);margin-bottom:6px}
+.bars .track{display:flex;align-items:center;gap:14px}
+.bars .bx{height:12px;border-radius:6px;background:var(--worse);transform-origin:0 50%;transition:transform .9s cubic-bezier(.3,0,.2,1)}
+.bars .row+.row .bx{opacity:.55}
+.bars .num{font-size:26px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.vis:not(.on) .bx{transform:scaleX(0)}
+.map .bl{position:absolute;transform:translate(-50%,-50%);text-align:center;text-shadow:0 1px 10px rgba(0,0,0,.9)}
+.map .bl b{display:block;font-size:44px;font-weight:800;letter-spacing:-.02em;color:var(--worse);line-height:1}
+.map .bl span{display:block;font-size:14px;font-weight:600;color:#fff;margin-top:4px}
+.map .bl i{display:block;font-style:normal;font-size:12px;color:var(--fg2)}
+.cols{display:flex;align-items:flex-end;gap:4%;height:56vh}
+.cols .c{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
+.cols .c b{font-size:30px;font-weight:800;letter-spacing:-.02em;margin-bottom:8px}
+.cols .pair2{display:flex;align-items:flex-end;gap:6px;width:100%;justify-content:center}
+.cols .bb{width:44%;max-width:56px;border-radius:6px 6px 0 0;background:var(--worse);transform-origin:50% 100%;transition:transform .9s cubic-bezier(.3,0,.2,1)}
+.cols .bb.u{background:#3a4450}
+.vis:not(.on) .bb{transform:scaleY(0)}
+.cols .c span{font-size:15px;color:var(--fg2);margin-top:10px;font-weight:600}
+.giant{font-size:clamp(96px,13vw,200px);font-weight:800;letter-spacing:-.04em;line-height:.9;color:var(--fg)}
+.vsub{font-size:24px;color:var(--fg2);margin:16px 0 0;font-family:var(--serif)}
+.trio div{display:flex;align-items:baseline;gap:22px;margin:0 0 10px}
+.trio b{font-size:clamp(64px,8vw,120px);font-weight:800;letter-spacing:-.03em;line-height:1;min-width:4.4ch}
+.trio span{font-size:18px;color:var(--fg2)}
+#close{height:auto;min-height:100svh;display:flex;align-items:center}
+#close .aer img{filter:brightness(.55) grayscale(.3)}
+#close .closer{position:relative;z-index:3;width:min(620px,calc(100% - 2*var(--pad)));margin-left:var(--pad);padding:96px 0}
+#close .kicker{margin:0 0 72px;font-size:clamp(30px,3vw,44px);line-height:1.2;text-shadow:0 1px 14px rgba(0,0,0,.7)}
+.body.limits{padding-top:56px}
+.filed{list-style:none;margin:28px 0 8px;padding:0;border-left:2px solid var(--rule2)}
+.filed li{display:grid;grid-template-columns:130px 1fr;gap:20px;padding:0 0 26px 22px;position:relative}
+.filed li::before{content:"";position:absolute;left:-6px;top:8px;width:10px;height:10px;border-radius:50%;background:var(--worse)}
+.filed time{font:700 14px/1.5 var(--sans);color:var(--worse);padding-top:3px}
+.filed p{margin:0 0 6px;color:var(--fg)}
+.filed a{font:500 13px var(--sans);color:var(--fg3);text-decoration:none;border-bottom:1px solid var(--rule2)}
+@media (max-width:760px){.filed li{grid-template-columns:1fr;gap:4px}}
+/* the written part */
+.fig svg .gh{font:700 13px var(--sans);fill:var(--fg)}
+.fig svg .rl{font:400 14px var(--sans);fill:var(--fg2)}
+.fig svg .vl{font:600 13px var(--sans);fill:var(--fg);font-variant-numeric:tabular-nums}
+.fig svg .t{font:400 12px var(--sans);fill:var(--fg3);font-variant-numeric:tabular-nums}
+.fig .lg{white-space:nowrap;margin-right:12px}.kd{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:0}.kd.s{background:#f2a29a}.kd.c{background:#8b96a3}
+.fig{border-top:1px solid var(--rule2);padding-top:14px}
+
+.body .fig h3{font-size:17px}
+.trio{margin-top:8px}.fig .trio b{font-size:clamp(48px,6vw,80px)}
+.rows .rw{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:12px;margin:0 0 12px;font-family:var(--sans)}
+.rows .rw>span{font-size:14px;color:var(--fg2)}
+.rows .tr{position:relative;height:24px}
+.rows .tr i{position:absolute;top:9px;height:6px;border-radius:3px;background:var(--worse);left:0}
+.rows .tr u{position:absolute;top:7px;width:2px;height:10px;background:var(--fg3)}
+.rows .tr em{position:absolute;top:0;font-style:normal;font-weight:800;font-size:16px;color:var(--fg);padding-left:10px;line-height:24px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin:32px 0 36px;font-family:var(--sans)}
+.stats b{display:block;font-size:clamp(48px,6vw,76px);font-weight:800;letter-spacing:-.03em;line-height:1}
+.stats span{display:block;font-size:15px;color:var(--fg2);margin-top:8px;line-height:1.35}
+@media (max-width:760px){.stats{gap:16px}.stats b{font-size:40px}.rows .rw{grid-template-columns:80px 1fr}}
+
+@media (max-width:760px){
+  .vis{left:20px;right:20px;top:56px;bottom:46%}
+  .bars .row{margin-bottom:10px}.bars .lab2{font-size:13px;margin-bottom:3px}.bars .num{font-size:18px}.bars .bx{height:8px}
+  .vnote{display:none}
+  .map .bl b{font-size:24px}.map .bl span{font-size:11px}.map .bl i{display:none}
+  .cols{height:30vh}.cols .c b{font-size:18px}.cols .c span{font-size:12px}
+  .giant{font-size:88px}.vsub{font-size:19px}
+  .trio b{font-size:52px}.trio span{font-size:14px}.trio div{gap:12px;margin-bottom:4px}
+  #close .kicker{font-size:28px;margin-bottom:48px}
+}
+
+@media (max-width:760px){
+  :root{--pad:20px}
+  body{font-size:18px}
+  .bar{left:20px;right:20px;top:18px}.logo{height:22px}.place{display:none}
+  .scrim::after{background:linear-gradient(0deg,rgba(14,17,21,.97) 0%,rgba(14,17,21,.92) 42%,rgba(14,17,21,0) 66%)}
+  .lede{left:20px;right:20px;bottom:28px;width:auto}
+  .hook{font-size:20px;min-height:0}
+  .skip{display:none}
+  h1{font-size:36px}
+  @keyframes push2{from{transform:scale(1.15) translateY(-20%)}to{transform:scale(1.3) translateY(-20%)}}
+  .aer.still{transform:scale(1.3) translateY(-20%)}
+  .yr{font-size:36px;right:20px;bottom:auto;top:56px}
+  .credit{right:20px;bottom:4px;font-size:10px}
+  .step{align-items:flex-end;padding-bottom:10svh}
+  .cap{top:auto;bottom:9svh;transform:none}
+  .cap p{font-size:20px}
+  .key{left:20px;bottom:auto;top:16px;font-size:12px}
+  .clock{right:20px;top:80px;bottom:auto}.clock b{font-size:28px}.clock span{display:none}
+  .body{padding-top:64px}
+  .body p.lead{font-size:21px}
+  h2{font-size:28px}
+  .pair{grid-template-columns:1fr;gap:28px}
+  .wide{width:auto;margin-left:0;transform:none}
+  .kicker{font-size:24px;margin:64px 0}
+}
+@media (min-width:761px) and (max-width:1199px){.cap{width:380px}.cap p,.step p{font-size:21px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.hook .ch{color:transparent;text-shadow:none;position:relative}
+.hook .ch.on{color:inherit;text-shadow:inherit}
+.hook .ch.cur::after{content:"";position:absolute;right:-3px;top:.12em;bottom:.08em;width:2px;background:var(--worse);animation:blink 1s steps(1) infinite}
+</style>
+</head>
+<body>
+
+<!-- ================= 1. OPENER: the block from the air ================= -->
+<header class="stage scrim" id="open">
+  <div class="aer" id="aer0">
+    <img src="/s/building-sales-and-construction/img/aerial-1951.jpg" alt="" data-y="1951">
+    <img src="/s/building-sales-and-construction/img/aerial-1996.jpg" alt="" data-y="1996">
+    <img src="/s/building-sales-and-construction/img/aerial-2024.jpg" alt="Aerial photo of Flatbush Avenue at Bedford Avenue, Brooklyn, spring 2024" data-y="2024">
+    <svg viewBox="0 0 1380 860" preserveAspectRatio="xMidYMid slice"><circle class="ring" id="r0a" cx="686" cy="392" r="16"/><circle class="ring b" id="r0b" cx="695" cy="472" r="12"/></svg>
+  </div>
+  <div class="bar"><svg class="logo" viewBox="0 0 103.91 32" role="img" aria-label="Pier"><path d="M3 7h26v3.6h-26ZM6 10.6h3.6v8.4h-3.6ZM14.2 10.6h3.6v8.4h-3.6ZM22.4 10.6h3.6v8.4h-3.6ZM45.24 4.97h3.56v22.07h-3.56ZM48.81 4.97h11v3.56h-11ZM56.24 8.53h3.56v6.11h-3.56ZM48.81 14.64h11v3.56h-11ZM64.05 4.97h3.56v22.07h-3.56ZM71.86 4.97h3.56v22.07h-3.56ZM75.42 4.97h9.68v3.56h-9.68ZM75.42 14.22h7.29v3.56h-7.29ZM75.42 23.47h9.68v3.56h-9.68ZM89.35 4.97h3.56v22.07h-3.56ZM92.91 4.97h11v3.56h-11ZM100.35 8.53h3.56v6.11h-3.56ZM92.91 14.64h11v3.56h-11ZM95.46 18.21H99.56L103.91 27.03H99.81Z" fill="var(--fg)"/><path d="M6 21.4h3.6v2.6h-3.6ZM14.2 21.4h3.6v4.6h-3.6ZM22.4 21.4h3.6v6.6h-3.6Z" fill="var(--fg)" opacity=".5"/><path d="M1.5 19h29v2.4h-29Z" fill="var(--ice)"/></svg><span class="place">Flatbush Ave. at Bedford Ave., Brooklyn</span></div>
+  <div class="lab" id="l0a"><b>2625 Bedford Ave.</b><span>One-story store. Sold June 2024 for $3.99 million</span></div>
+  <div class="lab" id="l0b"><b>1321 Flatbush Ave.</b><span>Three stories, four apartments</span></div>
+  <div class="yr" id="yr0">1951</div>
+  <p class="credit">Aerial photos: NYC Office of Technology and Innovation</p>
+  <div class="lede" id="lede">
+    <p class="hook" id="hook"></p>
+    <p class="skip" id="skip">Click anywhere to skip</p>
+    <div class="after">
+      <p class="kick">A Pier investigation</p>
+      <h1>In New York, a building sale is a starting gun</h1>
+      <div class="meta"><span>Dec. 5, 2026 · Data from NYC Open Data</span><span class="down">Scroll<i></i></span></div>
+    </div>
+  </div>
+</header>
+
+<!-- ================= 2. What happened on the block ================= -->
+<section class="scrolly" id="s1">
+  <div class="sticky"><div class="stage scrim" id="m3stage"><div class="cap"></div>
+    <canvas class="full" id="m3d"></canvas>
+    <div class="lab on" id="m3a"><b>2625 Bedford Ave.</b><span id="m3as">One story. Sold for $3.99 million</span></div>
+    <div class="lab on" id="m3b"><b>1321 Flatbush Ave.</b><span id="m3bs">Three stories, four apartments</span></div>
+    <div class="lab" id="m3c"><b>2625 Bedford Ave.</b><span>The dig, and the nine stories in the owner's filings</span></div>
+    <div class="yr" id="yr1">June 2024</div>
+    <p class="credit">Building outlines and heights: NYC building footprints. Store outline approximate. Ground: 2024 aerial, NYC Office of Technology and Innovation</p>
+  </div></div>
+  <div class="steps">
+    <div class="step" data-s="0"><div>
+      <span class="when">June 2024</span>
+      <p>The one-story store sells for <span class="n">$3.99 million</span>. Next door, four apartments sit over a storefront in a building from 1930.</p>
+      <span class="src">Department of Finance sales</span>
+    </div></div>
+    <div class="step" data-s="1"><div>
+      <span class="when">March 18, 2026</span>
+      <p>A 311 caller says the store is being torn down "with out Permit." The city had issued the demolition permit five days earlier. Two days later, inspectors stop the work: there's no overhead protection for the neighbors.</p>
+      <span class="src">311 request 311-26836808; DOB job B01285846</span>
+    </div></div>
+    <div class="step" data-s="2"><div>
+      <span class="when">April 23, 2026</span>
+      <p>An inspector comes back and writes that the crew "continued to do demolition work while on notice" of the stop-work order. The penalties come to $12,500, both paid. On May 8 the order comes off: "Demo completed."</p>
+      <span class="src">DOB complaints 3A53231, 3A58886; OATH hearings</span>
+    </div></div>
+    <div class="step" data-s="3"><div>
+      <span class="when">Sept. 9, 2026</span>
+      <p>The city permits the dig. The owner's filings ask for nine stories and 64 apartments. The plan the city approved was for three, The New York Times reported.</p>
+      <span class="src">DOB job B01330433</span>
+    </div></div>
+    <div class="step" data-s="4"><div>
+      <span class="when">Nov. 11, just after 4 p.m.</span>
+      <p>1321 Flatbush falls into the pit. <b>Eight people die</b>, two of them children. The next day an inspector writes: "incomplete SOE," the support holding up the dig, at the walls facing the neighbors.</p>
+      <span class="src">DOB violation V111226CCE31703MM</span>
+    </div></div>
+  </div>
+</section>
+
+<!-- ================= 3. The city ================= -->
+<section class="scrolly" id="s2">
+  <div class="sticky"><div class="stage scrim" id="cityStage"><div class="cap"></div>
+    <canvas class="full" id="city"></canvas>
+    <div class="key" id="key">
+      <div id="k1"><i class="dot" style="background:#fff"></i>Apartment building sold, 2018 to 2022</div>
+      <div id="k2"><i class="dot" style="background:var(--worse)"></i>Then a construction complaint within a year</div>
+    </div>
+    <div class="clock" id="clock"><b id="cMonth">&nbsp;</b><span id="cCount">&nbsp;</span></div>
+    <p class="credit">Aerial photos, 2024: NYC Office of Technology and Innovation</p>
+  </div></div>
+  <div class="steps">
+    <div class="step" data-s="0"><div><p>Flatbush is one corner. Pull back, and the apartment buildings around it have been changing hands too.</p></div></div>
+    <div class="step" data-s="1"><div><p>Within a mile of the collapse, <b>391</b> apartment buildings sold from 2018 to 2022. <b class="r">50</b> drew a complaint about illegal construction within a year.</p></div></div>
+    <div class="step" data-s="2"><div><p>So we pulled every sale of a New York apartment building in those five years. Here they are, month by month: <span class="n">21,455</span> sales.</p></div></div>
+    <div class="step" data-s="3"><div><p>Red is a building that drew a complaint about work without a permit, after hours or past a stop-work order in the year after it sold.</p></div></div>
+    <div class="step" data-s="4"><div><p>Of buildings that sold, 2,435 drew one: <b class="r">1&nbsp;in&nbsp;9</b>. Among similar buildings that hadn't sold yet, over the same months, it was <b>1&nbsp;in&nbsp;45</b>.</p></div></div>
+  </div>
+</section>
+
+<!-- ================= 4. The spike ================= -->
+<article class="body">
+  <h2 style="margin-top:0">What was on file before Nov. 11</h2>
+  <p>Several records filed before the collapse mention the building next door. None of these records say anyone expected a collapse. Investigators haven't said what caused it.</p>
+  <ol class="filed">
+    <li><time>Nov. 2025</time><div><p>The site's soil report says the buildings on the lot line "would need underpinning," meaning their foundations would need to be shored up from below.</p><a href="https://hpl.nyc/research/flatbush-building-collapse/">Soil report, via Hunters Point Ledger</a></div></li>
+    <li><time>March 5, 2026</time><div><p>A survey of 1321 Flatbush before construction rates its north wall, the one facing the site, "poor," with cracks.</p><a href="https://hpl.nyc/research/flatbush-building-collapse/">Preconstruction survey, via Hunters Point Ledger</a></div></li>
+    <li><time>March 2026</time><div><p>The Buildings Department tells the excavation engineer to add the neighbors' foundations to the plans. He replies on March 12 that he has. The records don't show how those foundations were checked.</p><a href="https://www.enr.com/articles/64346-updated-brooklyn-collapse-records-reveal-gap-between-plans-and-site-work">DOB plan review, via ENR</a></div></li>
+    <li><time>March 20 to May 8</time><div><p>Demolition is under a stop-work order for missing neighbor protection. An inspector writes that the crew kept working anyway.</p><a href="https://data.cityofnewyork.us/Housing-Development/DOB-Complaints-Received/eabe-havv">DOB complaints 3A53231 and 3A58886</a></div></li>
+    <li><time>Approved plan</time><div><p>The approved excavation plan braces every neighboring building with steel rakers, except 1321 Flatbush, Gothamist reported. The plans show no underpinning there.</p><a href="https://newyorkexplained.com/storylines/flatbush-building-collapse/">Gothamist, via New York Explained</a></div></li>
+    <li><time>October 2026</time><div><p>A tenant says he photographed cracks near the building's entrance and reported them. He says this in a lawsuit, and the claim hasn't been tested in court.</p><a href="https://newyorkexplained.com/storylines/flatbush-building-collapse/">Tenant's lawsuit, via Gothamist</a></div></li>
+    <li><time>Nov. 12, 2026</time><div><p>The day after, an inspector writes "incomplete SOE," the support holding up the dig, at the walls facing the neighbors.</p><a href="https://data.cityofnewyork.us/Housing-Development/DOB-Violations/3h2n-5cm9">DOB violation V111226CCE31703MM</a></div></li>
+  </ol>
+
+  <h2>The pattern</h2>
+  <p class="lead">Flatbush fits a pattern in the city's records. When a New York apartment building sells, complaints about illegal construction jump, starting the month the deed changes hands.</p>
+  <figure class="fig"><h3>Construction complaints in the months around a sale</h3><p class="sub">A month, for every 1,000 buildings</p><svg id="spike"></svg><p class="note">Complaints about work without a permit, after hours, past a stop-work order or without protecting neighbors. Sales of buildings with three or more apartments, 2018 to 2022. Department of Buildings, Department of Finance.</p></figure>
+  <p>Before a sale, these buildings drew about 3 of these complaints a month for every 1,000. Two months after, it was 29. A year on, the rate was still 15. Buildings that sold a few years later, measured over the same months, stayed near 3 the whole time.</p>
+
+  <h2>Crews that don't stop</h2>
+  <p>The biggest jump is the one behind the Flatbush demolition. After a sale, complaints about crews working past a stop-work order rose more than 16 times over. Every kind of complaint rose. Every borough and every year showed it, the pandemic included.</p>
+  <figure class="fig"><h3>How much complaints rose after a sale</h3><p class="sub">Year after a sale compared with the year before. <span class="lg"><i class="kd s"></i>Sold</span> <span class="lg"><i class="kd c"></i>Similar buildings that hadn't sold yet</span></p><svg id="dots"></svg><p class="note">Ratios on a log scale. 1× means no change. By kind of complaint, only buildings that sold are shown.</p></figure>
+
+  <h2>Not one bad landlord</h2>
+  <p>No single owner drives this. The 10 worst buildings account for under 7 percent of the rise. When owners move a building between their own companies for $0, nothing happens. It takes a real sale.</p>
+  <p>Half of these buildings had no building permit that year. The city's main construction checks start when someone files for one.</p>
+
+  <h2>Then the rent-stabilized apartments thin out</h2>
+  <p>Two years after a sale, we checked the tax bills of rent-stabilized buildings for fewer stabilized apartments.</p>
+  <figure class="fig"><h3>Rent-stabilized buildings that lost stabilized apartments within two years</h3><svg id="rs"></svg><p class="note">Department of Finance tax bills. 206 buildings had a complaint spike.</p></figure>
+  <p>The 2019 rent law closed most of the legal ways to take an apartment out of rent stabilization. The losses kept coming at the same pace.</p>
+</article>
+
+<section class="stage scrim" id="close">
+  <div class="aer still"><img class="on" src="/s/building-sales-and-construction/img/fb-z17.jpg" alt="Aerial photo of Flatbush, Brooklyn, 2024"></div>
+  <div class="closer">
+    <p class="kicker">The stop-work order on Bedford Avenue lasted seven weeks.<span>The crew didn't wait for it.</span></p>
+    <div class="look">
+      <h2>Has your building sold?</h2>
+      <p>Type your address. You'll see its sales, permits and complaints, straight from city records.</p>
+      <form id="lk"><input name="q" placeholder="350 5th Ave, Manhattan" autocomplete="street-address" aria-label="Address"><button>Look up →</button></form>
+    </div>
+  </div>
+</section>
+
+<article class="body limits">
+  <h3>What this doesn't show</h3>
+  <p>A complaint isn't proof. About half close with nothing found, no more often than at buildings that didn't sell. The records don't say who called or what a buyer intended.</p>
+  <p>2625 Bedford Ave. was a store, so it isn't in these numbers. Stores and empty lots that sell show the same jump, smaller: about 4.7 times.</p>
+  <h3>How we did this</h3>
+  <p>We matched every paid sale (over $10,000) of a building with three or more apartments from 2018 to 2022 in the Department of Finance's sales records to the Department of Buildings' complaints. Each sale is compared with up to two buildings in the same borough that sold two to four years later, over the same calendar months. The 10 worst buildings account for under 7 percent of the rise. Data: DOF annualized sales, DOB complaints received, PLUTO, DOF tax bills. Aerial photos: NYC Office of Technology and Innovation.</p>
+</article>
+<footer><svg class="logo" viewBox="0 0 103.91 32" role="img" aria-label="Pier"><path d="M3 7h26v3.6h-26ZM6 10.6h3.6v8.4h-3.6ZM14.2 10.6h3.6v8.4h-3.6ZM22.4 10.6h3.6v8.4h-3.6ZM45.24 4.97h3.56v22.07h-3.56ZM48.81 4.97h11v3.56h-11ZM56.24 8.53h3.56v6.11h-3.56ZM48.81 14.64h11v3.56h-11ZM64.05 4.97h3.56v22.07h-3.56ZM71.86 4.97h3.56v22.07h-3.56ZM75.42 4.97h9.68v3.56h-9.68ZM75.42 14.22h7.29v3.56h-7.29ZM75.42 23.47h9.68v3.56h-9.68ZM89.35 4.97h3.56v22.07h-3.56ZM92.91 4.97h11v3.56h-11ZM100.35 8.53h3.56v6.11h-3.56ZM92.91 14.64h11v3.56h-11ZM95.46 18.21H99.56L103.91 27.03H99.81Z" fill="var(--fg)"/><path d="M6 21.4h3.6v2.6h-3.6ZM14.2 21.4h3.6v4.6h-3.6ZM22.4 21.4h3.6v6.6h-3.6Z" fill="var(--fg)" opacity=".5"/><path d="M1.5 19h29v2.4h-29Z" fill="var(--ice)"/></svg><a href="/" style="color:inherit">Pier home</a></footer>
+
+<script>
+const $=s=>document.querySelector(s), NS='http://www.w3.org/2000/svg';
+const el=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+const mob=()=>matchMedia('(max-width:760px)').matches;
+const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- labels that follow a ring and stay on screen ---------- */
+function follow(pairs){ // [ringSel,labelSel,dir(-1 above,1 below)]
+  const W=innerWidth,M=mob();
+  pairs.forEach(([c,l,dir])=>{const r=$(c).getBoundingClientRect(),host=$(l).offsetParent.getBoundingClientRect(),L=$(l);
+    if(!r.width)return;const sp=L.querySelector('span');
+    let x,y;
+    if(M){if(sp)sp.style.display='none';x=r.right+10;y=r.top+r.height/2-L.offsetHeight/2}
+    else{if(sp)sp.style.display='';const lw=Math.min(270,L.offsetWidth);x=r.right+14;if(x+lw>W-16)x=W-16-lw;y=dir<0?r.top-L.offsetHeight-10:r.bottom+10}
+    L.style.transform=`translate(${Math.round(x-host.left)}px,${Math.round(y-host.top)}px)`;});
+}
+const followSets=[[['#r0a','#l0a',-1],['#r0b','#l0b',1]]];
+(function loop(){followSets.forEach(follow);requestAnimationFrame(loop)})();
+
+/* ---------- typewriter ---------- */
+function typeInto(el,parts,done){ // lays out the whole text first, then reveals it in place; "|" pauses
+  el.innerHTML='';const chs=[];
+  parts.forEach(([t,cls])=>{const s=document.createElement('span');if(cls)s.className=cls;
+    for(const ch of t){if(ch==='|'){chs.push(null);continue}const c=document.createElement('span');c.className='ch';c.textContent=ch;s.appendChild(c);chs.push(c)}
+    el.appendChild(s)});
+  if(RM){chs.forEach(c=>c&&c.classList.add('on'));done&&done();return}
+  let i=0,last=null,fin=false,tm=0;
+  const finish=()=>{if(fin)return;fin=true;clearTimeout(tm);chs.forEach(c=>c&&c.classList.add('on'));if(last)last.classList.remove('cur');const l=chs.filter(Boolean).pop();l.classList.add('cur');done&&done()};
+  el._skip=finish;
+  (function step(){
+    if(fin)return;if(i>=chs.length){finish();return}
+    const c=chs[i++];if(!c){tm=setTimeout(step,700);return}
+    c.classList.add('on');if(last)last.classList.remove('cur');c.classList.add('cur');last=c;
+    tm=setTimeout(step,c.textContent===' '?18:26);
+  })();
+}
+
+/* ---------- 1. opener ---------- */
+(function(){
+  const imgs=[...document.querySelectorAll('#aer0 img')],aer=$('#aer0');
+  const show=i=>{imgs.forEach((im,j)=>im.classList.toggle('on',j<=i));$('#yr0').textContent=imgs[i].dataset.y};
+  const T=RM?[0,0,0,0]:[0,1600,3200,4600],tms=[],hook=$('#hook'),lede=$('#lede');
+  const pins=()=>['#r0a','#l0a','#r0b','#l0b'].forEach(s=>$(s).classList.add('on'));
+  const type=()=>typeInto(hook,[["Spring 2024. The store at 2625 Bedford Avenue is about to sell for $3.99 million. "],["| Two and a half years later, the building beside it, 1321 Flatbush, fell into the pit where the store had been. "],["Eight people died.","r"]],()=>{lede.classList.add('done');off()});
+  aer.classList.add('go');show(0);
+  tms.push(setTimeout(()=>show(1),T[1]),setTimeout(()=>show(2),T[2]),setTimeout(()=>{['#r0a','#l0a'].forEach(s=>$(s).classList.add('on'));tms.push(setTimeout(pins,RM?0:500));type()},T[3]));
+  const skip=e=>{if(e&&e.type==='keydown'&&['Tab','Shift','Meta','Control','Alt'].includes(e.key))return;tms.forEach(clearTimeout);show(2);pins();if(!hook._skip)type();hook._skip()};
+  const evs=['click','keydown','wheel','touchmove'];
+  function off(){evs.forEach(t=>removeEventListener(t,skip));$('#skip').classList.add('gone')}
+  evs.forEach(t=>addEventListener(t,skip,{passive:true}));
+})();
+
+/* ---------- scrolly engine ---------- */
+function scrolly(id,fn){
+  const steps=[...document.querySelectorAll(`#${id} .step`)];let cur=-1;
+  const cap=document.querySelector(`#${id} .cap`);let ct=0;
+  let shown=-1,at=0,want=0;const swap=i=>{shown=i;at=performance.now();cap.innerHTML=steps[i].firstElementChild.innerHTML;cap.classList.remove('out')};
+  const say=i=>{want=i;clearTimeout(ct);if(RM||shown<0){swap(i);return}if(i===shown){cap.classList.remove('out');return}const wait=Math.max(0,1400-(performance.now()-at));ct=setTimeout(()=>{cap.classList.add('out');ct=setTimeout(()=>swap(want),200)},wait)};
+  const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){const i=+e.target.dataset.s;if(i!==cur){cur=i;steps.forEach(s=>s.classList.toggle('on',+s.dataset.s===i));say(i);fn(i)}}})},{rootMargin:'-45% 0px -45% 0px'});
+  steps.forEach(s=>io.observe(s));say(0);fn(0);
+}
+
+/* ---------- 2. the block in 3D, step by step ---------- */
+(function(){
+  const B=[["3052110072",9.8,[[10,-16],[9,-11],[6,-11],[-10,-12],[-7,-17]]],["3052240138",13.5,[[-35,-51],[-33,-53],[-48,-62],[-43,-71],[-24,-59],[-26,-46]]],["3052230079",7.8,[[-87,-11],[-86,-11],[-84,-10],[-84,-9],[-83,-8],[-90,3],[-92,2],[-94,5],[-96,4]]],["3052110071",10.1,[[13,-21],[13,-16],[10,-16],[-7,-17],[-3,-22]]],["3052240131",9.9,[[-42,-12],[-46,-7],[-67,-21],[-64,-26],[-56,-21]]],["3052110073",9.8,[[6,-11],[6,-6],[-14,-7],[-10,-12]]],["3052240126",8.5,[[-83,-35],[-84,-34],[-86,-36],[-86,-37],[-88,-38],[-84,-44],[-82,-44],[-80,-48],[-78,-51],[-77,-50],[-75,-49]]],["3052110059",10.1,[[21,-31],[21,-26],[17,-26],[0,-27],[4,-32]]],["3052230080",7.8,[[-87,-11],[-96,4],[-99,2],[-97,-1],[-99,-2],[-91,-14],[-90,-14],[-89,-13],[-88,-12]]],["3052240140",14.1,[[-60,-53],[-67,-58],[-65,-61],[-58,-72],[-59,-73],[-55,-79],[-46,-73],[-45,-73],[-49,-66],[-51,-67]]],["3052240133",10.2,[[-31,-28],[-38,-17],[-53,-26],[-63,-33],[-56,-43],[-45,-36]]],["3052240129",8.5,[[-66,-43],[-62,-41],[-71,-27],[-72,-27],[-73,-27],[-73,-29],[-75,-30]]],["3052240127",8.5,[[-75,-39],[-79,-32],[-80,-33],[-82,-33],[-83,-34],[-83,-35],[-75,-49],[-71,-46],[-76,-39]]],["3052250041",10.3,[[15,-89],[5,-76],[3,-77],[6,-96]]],["3052240135",5.4,[[-54,-46],[-55,-46],[-56,-44],[-61,-47],[-58,-52],[-54,-57],[-52,-62],[-35,-51],[-26,-46],[-28,-37],[-29,-30],[-31,-28],[-45,-36],[-44,-39],[-49,-42]]],["3052230107",8.2,[[-74,1],[-79,-2],[-83,3],[-88,0],[-81,-11],[-56,5],[-60,10]]],["3052240132",9.9,[[-38,-17],[-42,-12],[-56,-21],[-53,-26]]],["3052240125",8.5,[[-84,-44],[-88,-38],[-89,-39],[-90,-38],[-92,-39],[-92,-41],[-84,-54],[-82,-53],[-80,-51],[-81,-49],[-84,-45]]],["3052110070",9.8,[[17,-26],[16,-21],[13,-21],[-3,-22],[0,-27]]],["3052240128",8.5,[[-75,-30],[-76,-29],[-77,-30],[-77,-31],[-79,-32],[-75,-39],[-74,-39],[-70,-46],[-66,-43]]],["3052110052",3.5,[[21,8],[20,14],[15,13],[16,8]]],["3052230102",10.8,[[-74,30],[-78,35],[-93,25],[-101,20],[-98,15]]],["3052110039",13.3,[[9,53],[-19,51],[-18,38],[-9,39],[-9,43],[0,44],[1,40],[10,41]]],["3052110079",13.4,[[8,39],[-6,37],[-6,38],[-18,37],[-17,25],[10,27]]],["3052230101",10.1,[[-78,35],[-81,40],[-96,31],[-93,25]]],["3052230105",10.1,[[-63,15],[-67,20],[-81,11],[-78,6]]],["3052100009",13.5,[[-55,72],[-45,73],[-47,99],[-56,99],[-54,80],[-56,80]]],["3052230103",10.6,[[-71,25],[-74,30],[-98,15],[-99,15],[-97,11],[-93,13],[-92,12]]],["3052230100",10.8,[[-81,40],[-85,45],[-108,30],[-108,29],[-105,25],[-96,31]]],["3052230103",10,[[-67,20],[-71,25],[-92,12],[-89,6],[-81,11]]],["3052100028",4.9,[[-43,47],[-43,51],[-56,50],[-56,49],[-53,46]]],["3052230106",10.1,[[-60,10],[-63,15],[-78,6],[-74,1]]],["3052110064",10.2,[[48,-58],[47,-50],[41,-50],[19,-52],[23,-58]]],["3052110052",13.8,[[43,6],[42,15],[28,14],[28,12],[25,12],[26,4]]],["3052110061",9.5,[[46,-39],[46,-34],[8,-37],[11,-42]]],["3052120073",11.6,[[81,1],[81,3],[66,2],[67,-5],[70,-6],[85,-5],[84,-2],[81,-2]]],["3052110060",9.5,[[46,-34],[46,-29],[21,-31],[4,-32],[8,-37]]],["3052120069",13.5,[[85,-33],[85,-31],[87,-31],[87,-24],[70,-25],[71,-34]]],["3052110063",9.8,[[47,-50],[47,-45],[24,-46],[15,-47],[19,-52],[41,-50]]],["3052120071",11.6,[[82,-11],[69,-12],[68,-14],[70,-16],[71,-16],[71,-20],[83,-19],[83,-16],[82,-16]]],["3052120067",11.4,[[73,-46],[83,-45],[83,-43],[87,-43],[86,-39],[88,-39],[88,-37],[71,-38],[71,-46]]],["3052117501",16.8,[[43,3],[25,1],[26,-10],[30,-10],[32,-25],[33,-25],[33,-30],[46,-29]]],["3052120075",5.2,[[95,5],[94,12],[88,12],[88,4]]],["3052110062",9.9,[[47,-45],[46,-39],[11,-42],[12,-43],[15,-47],[24,-46]]],["3052120077",11.8,[[85,21],[84,29],[66,27],[66,20],[68,19]]],["3052110044",19.4,[[42,55],[33,55],[33,53],[26,53],[26,54],[12,53],[13,40],[15,40],[15,38],[24,39],[24,37],[28,37],[28,33],[14,32],[15,19],[29,20],[29,18],[42,19],[41,32],[35,32],[34,37],[43,38]]],["3052120038",11.8,[[74,59],[69,58],[69,56],[65,56],[65,44],[67,44],[67,39],[75,39]]],["3052120038",3.4,[[72,31],[72,37],[66,36],[67,30]]],["3052120075",13.8,[[74,7],[74,9],[82,10],[82,11],[85,11],[84,19],[66,17],[67,7]]]].map(([bbl,h,r])=>({bbl,z0:0,z1:h,ring:r}));
+  const STORE=[[-14,-7],[6,-6],[10,27],[-17,25]];
+  const T=B.find(b=>b.bbl==='3052110073');
+  const cv=$('#m3d'),ctx=cv.getContext('2d'),gnd=new Image();gnd.src='/s/building-sales-and-construction/img/fb-z17.jpg';gnd.onload=()=>draw();
+  const K=.906; // metres per pixel of the z17 aerial
+  const S={store:4.5,pit:0,ghost:0,fall:0,dem:0};let tgt={...S},st=0,yaw=-.5,yawT=-.5,t0=performance.now(),raf=0;
+  const C=(a,b,p)=>a+(b-a)*p;
+  function view(){const r=cv.getBoundingClientRect(),M=mob();const L=M?0:(r.width<1200?420:Math.max(520,r.width*.38));
+    const w=r.width-L-(M?0:40),h=M?r.height*.56:r.height;const s=Math.min(w,h)/(M?130:150);return {cx:L+w*(r.width<1200&&!M?.4:.5),cy:M?h*.6:h*.56,s,P:.62,W:r.width,H:r.height,L:M?0:L,M}}
+  function P3(x,y,z,v){const c=Math.cos(yaw),n=Math.sin(yaw),u=x*c-y*n,w=x*n+y*c;return [v.cx+u*v.s,v.cy-(w*Math.sin(v.P)+z*Math.cos(v.P))*v.s,w*Math.cos(v.P)-z*Math.sin(v.P)]}
+  function faces(ring,z0,z1,kind,v,out,tilt){const pts=ring.map(([x,y])=>[x,y]);
+    const at=(x,y,z)=>{if(tilt){const dz=tilt.dz,ax=tilt.ax;z=z+dz+(y-(-9))*ax*-1}return P3(x,y,z,v)};
+    for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];const q=[at(a[0],a[1],z0),at(b[0],b[1],z0),at(b[0],b[1],z1),at(a[0],a[1],z1)];out.push({q,d:(q[0][2]+q[1][2]+q[2][2]+q[3][2])/4,kind,wall:1})}
+    const top=pts.map(([x,y])=>at(x,y,z1));out.push({q:top,d:top.reduce((s,p)=>s+p[2],0)/top.length-.01,kind,wall:0});}
+  function draw(){const d=devicePixelRatio||1,r=cv.getBoundingClientRect();if(!r.width)return;if(cv.width!==Math.round(r.width*d)){cv.width=r.width*d;cv.height=r.height*d}
+    const v=view();ctx.setTransform(d,0,0,d,0,0);ctx.fillStyle='#0e1115';ctx.fillRect(0,0,v.W,v.H);
+    // ground: the real 2024 aerial, laid flat under the model (an orthographic view keeps it affine)
+    if(gnd.complete&&gnd.naturalWidth){const c=Math.cos(yaw),n=Math.sin(yaw),sp=Math.sin(v.P),ox=690-4/K,oy=430;
+      const a=v.s*K*c,cc=v.s*K*n,b=-v.s*sp*K*n,dd=v.s*sp*K*c;ctx.save();ctx.setTransform(d*a,d*b,d*cc,d*dd,d*(v.cx-ox*a-oy*cc),d*(v.cy-ox*b-oy*dd));ctx.globalAlpha=.9;ctx.drawImage(gnd,0,0);ctx.restore();ctx.setTransform(d,0,0,d,0,0);
+      ctx.globalAlpha=.5;ctx.fillStyle='#0e1115';ctx.fillRect(0,0,v.W,v.H);ctx.globalAlpha=1}
+    const F=[];
+    if(S.pit>0.05)faces(STORE,-S.pit,0,'pit',v,F);
+    B.forEach(b=>{if(b===T)return;faces(b.ring,0,b.z1,'n',v,F)});
+    if(S.store>0.05)faces(STORE,0,S.store,'store',v,F);
+    if(S.fall<.999)faces(T.ring,0,T.z1,'t',v,F,S.fall>0?{dz:-S.fall*7,ax:S.fall*.25}:null);
+    // the neighbors are painted first, the two buildings in the story always on top of them
+    const Fn=F.filter(f=>f.kind==='n').sort((p,q)=>q.d-p.d),Fs=F.filter(f=>f.kind!=='n').sort((p,q)=>q.d-p.d);
+    for(const f of Fn.concat(Fs)){ctx.beginPath();f.q.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();
+      if(f.kind==='n'){ctx.fillStyle=f.wall?'#1b2129':'#232a33';ctx.fill();ctx.strokeStyle='rgba(174,183,193,.35)';ctx.lineWidth=.8;ctx.stroke()}
+      else if(f.kind==='t'){const hot=st>=4;ctx.globalAlpha=1-S.fall*.6;ctx.fillStyle=hot?(f.wall?'#4a2a28':'#5c3330'):(f.wall?'#2a323c':'#38414c');ctx.fill();ctx.strokeStyle=hot?'#f2a29a':'#f3f5f7';ctx.lineWidth=1.6;ctx.stroke();ctx.globalAlpha=1}
+      else if(f.kind==='store'){ctx.fillStyle=f.wall?'#1d2a35':'#27394a';ctx.fill();ctx.strokeStyle='#a9dcff';ctx.lineWidth=1.6;ctx.stroke()}
+      else if(f.kind==='pit'){ctx.fillStyle=f.wall?'#2b2420':'#1a1512';ctx.fill();ctx.strokeStyle='rgba(242,162,154,.8)';ctx.lineWidth=1.2;ctx.stroke()}}
+    // floors on 1321
+    if(S.fall<.05){ctx.strokeStyle='rgba(243,245,247,.45)';ctx.lineWidth=.8;for(const z of [3.3,6.5]){ctx.beginPath();T.ring.forEach(([x,y],i)=>{const p=P3(x,y,z,v);i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])});ctx.closePath();ctx.stroke()}}
+    // the nine-story plan, dashed
+    if(S.ghost>0.02){const H=S.ghost*28;ctx.save();ctx.setLineDash([5,5]);ctx.strokeStyle='rgba(242,162,154,.9)';ctx.lineWidth=1.3;
+      const top=STORE.map(([x,y])=>P3(x,y,H,v)),bot=STORE.map(([x,y])=>P3(x,y,0,v));ctx.beginPath();top.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.stroke();
+      top.forEach((p,i)=>{ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(bot[i][0],bot[i][1]);ctx.stroke()});
+      ctx.globalAlpha=.4;for(let f=1;f<9;f++){const z=f*H/9;ctx.beginPath();STORE.forEach(([x,y],i)=>{const p=P3(x,y,z,v);i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])});ctx.closePath();ctx.stroke()}ctx.restore()}
+    // labels
+    const pin=(id,x,y,z,dx,dy)=>{const p=P3(x,y,z,v),L=$(id),M=mob();const w=L.offsetWidth;let X=p[0]+(dx||14),Y=p[1]-L.offsetHeight/2+(dy||0);if(X+w>v.W-12)X=p[0]-w-14;X=Math.max(8,X);L.style.transform=`translate3d(${X.toFixed(1)}px,${Y.toFixed(1)}px,0)`};
+    const bb=(ring,z)=>{let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const [x,y] of ring){const p=P3(x,y,z,v);a=Math.min(a,p[0]);b=Math.max(b,p[0]);c=Math.min(c,p[1]);d=Math.max(d,p[1])}return [a,b,c,d]};
+    const put=(id,B,Y0,up)=>{const L=$(id),w=L.offsetWidth,h=L.offsetHeight;let X=B[1]+12,Y=Y0;
+      const x0=v.L+8,y0=v.M?104:8;
+      if(X+w>v.W-12){X=B[0]-w-12;if(X<x0){X=Math.min(v.W-w-8,Math.max(x0,(B[0]+B[1])/2-w/2));Y=up?Math.max(y0,B[2]-h-10):B[3]+10}}
+      L.style.transform=`translate3d(${X.toFixed(1)}px,${Y.toFixed(1)}px,0)`;return Y+h};
+    const sb=bb(STORE,Math.max(S.store,S.ghost*28,0)+1),tb=bb(T.ring,T.z1-S.fall*5);
+    const yA=put(st===3?'#m3c':'#m3a',sb,sb[2]-4,1);put(st===3?'#m3a':'#m3c',sb,sb[2]-4,1);
+    put('#m3b',tb,Math.max(yA+10,(tb[2]+tb[3])/2-$('#m3b').offsetHeight/2),0);
+  }
+  function loop(n){const dt=Math.min(.05,(n-t0)/1000);t0=n;let moving=false;yaw+=(yawT-yaw)*Math.min(1,dt*2);if(Math.abs(yawT-yaw)>.0005)moving=true;    for(const k in tgt){const dv=tgt[k]-S[k];if(Math.abs(dv)>.002){S[k]+=dv*Math.min(1,dt*(k==='fall'?1.6:2.4));moving=true}else S[k]=tgt[k]}
+    draw();raf=requestAnimationFrame(loop)}
+  const io=new IntersectionObserver(es=>es.forEach(e=>{cancelAnimationFrame(raf);if(e.isIntersecting){t0=performance.now();raf=requestAnimationFrame(loop)}}));io.observe($('#m3stage'));
+  scrolly('s1',i=>{st=i;
+    $('#yr1').textContent=['June 2024','March 2026','April 2026','Sept. 2026','Nov. 11, 2026'][i];
+    $('#m3as').textContent=['One story. Sold for $3.99 million','Demolition, then a stop-work order','Work went on during the order','The excavation','The excavation'][i];
+    $('#m3bs').textContent=i===4?'Collapsed. Eight people died.':'Three stories, four apartments';
+    $('#m3c').classList.toggle('on',i===3);$('#m3a').classList.toggle('on',i!==3);
+    tgt={store:i===0?4.5:0,pit:i>=3?5:0,ghost:i===3?1:0,fall:i===4?1:0};yawT=[-.5,-.42,-.42,-.6,-.5][i];if(RM)yaw=yawT;
+    if(RM){Object.assign(S,tgt);draw()}});
+  addEventListener('resize',()=>draw());
+})();
+
+/* ---------- 3. pull back from Flatbush to the city, on real aerials ---------- */
+const MERC=(lon,lat)=>[(lon+180)/360,(1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2];
+const mIdx=s=>{const [y,m]=s.split('-').map(Number);return (y-2018)*12+(m-1)};
+const MON=['Jan.','Feb.','March','April','May','June','July','Aug.','Sept.','Oct.','Nov.','Dec.'];
+let MAP=null;const ready=fetch('/s/building-sales-and-construction/map.json').then(r=>r.json()).then(j=>{MAP=j;
+  MAP.soldP=j.sold.map(([a,b,m])=>[...MERC(a,b),mIdx(m)]).sort((a,b)=>a[2]-b[2]);
+  MAP.hitP=j.hits.map(([a,b,m,k])=>[...MERC(a,b),mIdx(m)+k]).sort((a,b)=>a[2]-b[2]);});
+(function(){
+  const cv=$('#city'),ctx=cv.getContext('2d');
+  const LAY=[[12,307956,393524,'/s/building-sales-and-construction/img/city-z12.jpg'],[14,1234838,1577680,'/s/building-sales-and-construction/img/fb-z14.jpg'],[15,2470366,3155791,'/s/building-sales-and-construction/img/fb-z15.jpg'],[17,9883532,12624453,'/s/building-sales-and-construction/img/fb-z17.jpg']]
+    .map(([z,ox,oy,src])=>{const im=new Image();im.src=src;im.onload=()=>draw();return {z,ox,oy,im}});
+  const FB=MERC(-73.9538,40.63907),CITY=MERC(-73.965,40.700);
+  let cam={x:FB[0],y:FB[1],z:16.6},raf=0,t=72,mode=0,st=-1;
+  const RES=w=>w<1200?440:Math.max(560,w*.4);
+  const fitZ=()=>{const r=cv.getBoundingClientRect(),M=mob(),w=M?r.width*.82:r.width-RES(r.width)-40,h=M?r.height*.47:r.height-60;return 12+Math.log2(Math.min(w/1500,h/1400))};
+  const anchor=()=>{const r=cv.getBoundingClientRect();return mob()?[r.width/2,r.height*.4]:[RES(r.width)+(r.width-RES(r.width))/2,r.height/2]};
+  const TGT=i=>i===0?{x:FB[0],y:FB[1],z:16.6}:i===1?{x:FB[0],y:FB[1],z:14.2}:{x:CITY[0],y:CITY[1],z:fitZ()};
+  function size(){const d=devicePixelRatio||1,r=cv.getBoundingClientRect();cv.width=r.width*d;cv.height=r.height*d;draw()}
+  function draw(){if(!MAP||!cv.width)return;const d=devicePixelRatio||1,W=cv.width,H=cv.height,[ax,ay]=anchor(),S=256*2**cam.z;
+    const sx=u=>(u-cam.x)*S*d+ax*d,sy=v=>(v-cam.y)*S*d+ay*d;
+    ctx.globalAlpha=1;ctx.fillStyle='#13181e';ctx.fillRect(0,0,W,H);
+    for(const L of LAY){if(!L.im.complete||!L.im.naturalWidth)continue;const a=L.z===12?1:Math.max(0,Math.min(1,(cam.z-(L.z-1))/.7));if(a<=0)continue;
+      const k=2**(cam.z-L.z);ctx.globalAlpha=a;ctx.drawImage(L.im,sx(L.ox/(256*2**L.z)),sy(L.oy/(256*2**L.z)),L.im.naturalWidth*k*d,L.im.naturalHeight*k*d)}
+    const dim=Math.max(.3,Math.min(.62,.3+(16.6-cam.z)*.06));ctx.globalAlpha=dim;ctx.fillStyle='#0e1115';ctx.fillRect(0,0,W,H);
+    const zr=Math.max(0,cam.z-11),rs=(1.1+zr*.55)*d,rh=(1.6+zr*.8)*d;let nS=0,nH=0;
+    ctx.fillStyle='#ffffff';
+    for(const [u,v,m] of MAP.soldP){if(m>t)break;nS++;const X=sx(u),Y=sy(v);if(X<-9||Y<-9||X>W+9||Y>H+9)continue;const age=t-m;
+      ctx.globalAlpha=mode===2&&age<2?.95:(cam.z<13?(mode>=3?.3:.5):.8);ctx.beginPath();ctx.arc(X,Y,mode===2&&age<2?rs*2:(cam.z<13?rs*.8:rs),0,7);ctx.fill()}
+    if(mode!==2){ctx.fillStyle='#f2a29a';
+      for(const [u,v,m] of MAP.hitP){if(m>t)break;nH++;const X=sx(u),Y=sy(v);if(X<-9||Y<-9||X>W+9||Y>H+9)continue;const age=t-m;
+        if(mode===3&&age<3){ctx.globalAlpha=.35*(1-age/3);ctx.beginPath();ctx.arc(X,Y,rh*4,0,7);ctx.fill()}
+        ctx.globalAlpha=1;ctx.beginPath();ctx.arc(X,Y,rh,0,7);ctx.fill()}}
+    if(cam.z>13.5){const X=sx(FB[0]),Y=sy(FB[1]);ctx.globalAlpha=1;ctx.strokeStyle='#f2a29a';ctx.lineWidth=2.5*d;ctx.beginPath();ctx.arc(X,Y,(cam.z>15?16:10)*d,0,7);ctx.stroke();
+      if(st===1){ctx.setLineDash([4*d,5*d]);ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1.5*d;ctx.beginPath();ctx.arc(X,Y,1609/(156543.03*Math.cos(40.639*Math.PI/180)/2**cam.z)*d,0,7);ctx.stroke();ctx.setLineDash([])}}
+    ctx.globalAlpha=1;
+    if(mode>=2){const mi=Math.min(59,Math.max(0,Math.floor(t)));$('#cMonth').textContent=MON[mi%12]+' '+(2018+Math.floor(mi/12));$('#cCount').textContent=nS.toLocaleString()+' sold'+(mode>=3?' · '+nH.toLocaleString()+' then a complaint':'')}
+    else{$('#cMonth').innerHTML='&nbsp;';$('#cCount').innerHTML='&nbsp;'}}
+  let craf=0;function fly(to,dur){cancelAnimationFrame(craf);const f={...cam},t0=performance.now(),e=p=>p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;
+    const step=n=>{const p=RM?1:Math.min(1,(n-t0)/dur),q=e(p);cam={x:f.x+(to.x-f.x)*q,y:f.y+(to.y-f.y)*q,z:f.z+(to.z-f.z)*q};draw();if(p<1)craf=requestAnimationFrame(step)};craf=requestAnimationFrame(step)}
+  function run(from,to,dur){cancelAnimationFrame(raf);const t0=performance.now();const f=n=>{const p=RM?1:Math.min(1,(n-t0)/dur);t=from+(to-from)*p;draw();if(p<1)raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
+  function go(i){const prev=st;st=i;$('#key').style.opacity=1;$('#k2').style.opacity=i===2?.45:1;
+    fly(TGT(i),prev<0?0:i>=2&&prev<2?2200:1500);
+    if(i<=1){mode=0;cancelAnimationFrame(raf);t=72;draw()}
+    if(i===2){mode=2;run(0,60,9000)}
+    if(i===3){mode=3;run(0,72,10000)}
+    if(i===4){mode=4;cancelAnimationFrame(raf);t=72;draw()}}
+  ready.then(()=>{size();scrolly('s2',go)});
+  let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{size();if(st>=2)cam.z=fitZ(),draw()},150)});
+})();
+
+/* ---------- 4. the written part: one chart grammar, drawn at the column's width ---------- */
+(function(){
+  const COL={s:'#f2a29a',c:'#8b96a3',g:'#2c343e',t:'#aeb7c1',f:'#f3f5f7'};
+  const G=[['Kind of complaint',[['Working past a stop-work order',16.3,null],['Neighbors not protected',8.4,null],['No permit',7.5,null],['Work after hours',6.6,null],['Tenant safety plan',5.1,null],['Occupied building, no permit',4.4,null]]],
+    ['Borough',[['Brooklyn',9.7,1.1],['Queens',6.6,1.1],['Bronx',6.0,1.0],['Staten Island',5.6,1.8],['Manhattan',3.7,0.8]]],
+    ['Year of sale',[['2018',6.8,1.0],['2019',10.2,1.2],['2020',5.4,0.7],['2021',5.0,1.0],['2022',5.7,0.8]]]];
+  function tx(svg,x,y,t,a={}){const e=el('text',{x,y,...a},svg);e.textContent=t;return e}
+  function dots(){const svg=$('#dots'),W=Math.round(svg.getBoundingClientRect().width),M=W<560,lw=M?0:210,rh=M?40:26,gh=34;
+    let H=24;G.forEach(([,r])=>H+=gh+r.length*rh);svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('height',H);svg.innerHTML='';
+    const x0=lw+8,x1=W-44,lx=v=>x0+Math.log(v/0.5)/Math.log(20/0.5)*(x1-x0);
+    [0.5,1,2,5,10,20].forEach(v=>{el('line',{x1:lx(v),x2:lx(v),y1:18,y2:H,stroke:v===1?'#56616e':COL.g,'stroke-width':1},svg);tx(svg,lx(v),12,v+'×',{'text-anchor':'middle',class:'t'})});
+    let y=24;G.forEach(([name,rows])=>{y+=gh;tx(svg,0,y-10,name,{class:'gh'});
+      rows.forEach(([n,a,c])=>{const yy=y+rh/2+(M?8:0);if(M)tx(svg,0,yy-12,n,{class:'rl'});else tx(svg,lw,yy+4,n,{'text-anchor':'end',class:'rl'});
+        el('line',{x1:lx(c??1),x2:lx(a),y1:yy,y2:yy,stroke:'#56616e','stroke-width':1},svg);
+        if(c!=null)el('circle',{cx:lx(c),cy:yy,r:4,fill:COL.c},svg);el('circle',{cx:lx(a),cy:yy,r:4.5,fill:COL.s},svg);
+        tx(svg,lx(a)+9,yy+4,a.toFixed(1).replace('.0','')+'×',{class:'vl'});y+=rh});});}
+  function rs(){const svg=$('#rs'),W=Math.round(svg.getBoundingClientRect().width),M=W<560,lw=M?0:210,rh=M?44:30,H=3*rh+26;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('height',H);svg.innerHTML='';
+    const x0=lw+8,x1=W-60,lx=v=>x0+v/40*(x1-x0);
+    [0,10,20,30,40].forEach(v=>{el('line',{x1:lx(v),x2:lx(v),y1:16,y2:H,stroke:v?COL.g:'#56616e'},svg);tx(svg,lx(v),10,v+'%',{'text-anchor':'middle',class:'t'})});
+    [['Bought, then a complaint spike',31.6,COL.s],['Bought, no spike',15.8,COL.c],["Hadn't sold yet",9.2,'#56616e']].forEach(([n,v,c],i)=>{const yy=24+i*rh+(M?14:0);
+      if(M)tx(svg,0,yy-4,n,{class:'rl'});else tx(svg,lw,yy+12,n,{'text-anchor':'end',class:'rl'});
+      el('rect',{x:lx(0),y:yy+2,width:lx(v)-lx(0),height:14,fill:c},svg);tx(svg,lx(v)+8,yy+14,v.toFixed(0)+'%',{class:'vl'})});}
+  let S=null;fetch('/s/building-sales-and-construction/series.json').then(r=>r.json()).then(j=>{S=j;spike()});
+  function spike(){if(!S)return;const svg=$('#spike'),W=Math.round(svg.getBoundingClientRect().width),M=W<560,H=M?250:320;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('height',H);svg.innerHTML='';
+    const m={l:26,r:M?8:110,t:14,b:28},x=i=>m.l+(i/24)*(W-m.l-m.r),y=v=>H-m.b-(v/32)*(H-m.t-m.b);
+    [0,10,20,30].forEach(v=>{el('line',{x1:m.l,x2:W-m.r,y1:y(v),y2:y(v),stroke:v?COL.g:'#56616e'},svg);tx(svg,m.l-6,y(v)+4,v,{'text-anchor':'end',class:'t'})});
+    el('line',{x1:x(12),x2:x(12),y1:m.t,y2:H-m.b,stroke:'#56616e'},svg);tx(svg,x(12)+5,m.t+10,'Sale',{class:'t'});
+    [[0,'12 months before','start'],[24,'12 months after','end']].forEach(([i,t,a])=>tx(svg,x(i),H-8,t,{'text-anchor':a,class:'t'}));
+    const path=a=>'M'+a.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('L');
+    el('path',{d:path(S.control),fill:'none',stroke:COL.c,'stroke-width':1.5},svg);
+    el('path',{d:path(S.sold),fill:'none',stroke:COL.s,'stroke-width':2.25},svg);
+    if(!M){tx(svg,x(24)+8,y(S.sold[24])+4,'Sold',{class:'rl',fill:COL.s});tx(svg,x(24)+8,y(S.control[24])+4,'Not sold yet',{class:'rl'})}
+    el('circle',{cx:x(14),cy:y(S.sold[14]),r:3.5,fill:COL.s},svg);tx(svg,x(14)+8,y(S.sold[14])+4,S.sold[14].toFixed(0)+' two months after',{class:'vl'});}
+  const all=()=>{dots();rs();spike()};all();let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(all,150)});
+})();
+$('#lk').onsubmit=e=>{e.preventDefault();const q=e.target.q.value.trim();if(q)location.href='/?q='+encodeURIComponent(q)};
+</script>
+
+</body>
+</html>
