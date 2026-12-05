@@ -30,6 +30,7 @@ import {
 } from "@bludhaven/schema/businesses";
 import { log } from "../log";
 import { hash8, openStore, publishDataset, PUB } from "../publish/publish";
+import { pool } from "../publish/pool";
 import { isoDay, pull, str, type Want } from "./projects";
 import { refPath } from "../sources/points/refs";
 import { binMap, condoMap } from "./lotstatus";
@@ -581,7 +582,9 @@ export async function buildBusinesses() {
   const refs = (await Bun.file(refPath("pluto_bbl")).exists()) ? await Promise.all([condoMap(), binMap()]) : null;
   if (!refs) log("businesses: no lot lookups (bun pipeline points:refs); condo units and BIN-only businesses stay off building pages");
   const out = businessFiles(f, d, linked, stamp, refs ? (b) => lotOf(b, refs[0], refs[1]) : undefined);
-  for (const [path, body] of out.files) await store.put(`${PUB}${path}`, body, path.endsWith(".txt") ? "text/plain" : "application/json");
+  // About 12,000 files since the per-lot lists (lots/): one put at a time outlasted sets.yml's 60
+  // minutes on CI, so they go up 32 at a time.
+  await pool([...out.files], ([path, body]) => store.put(`${PUB}${path}`, body, path.endsWith(".txt") ? "text/plain" : "application/json"));
   const { index, base, names, shards, biggest } = out;
   const v = await publishDataset(store, {
     dataset: "businesses",
