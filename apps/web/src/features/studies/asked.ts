@@ -20,10 +20,10 @@ const WORDS: Record<string, { place: RegExp; topic: RegExp }> = {
 };
 
 /** "Is Greenpoint toxic?", "pollution in greenpoint": the study the question asks for. */
-export const studyAsked = (q: string): StudyCard | undefined =>
+export const studyAsked = (q: string, cards: StudyCard[] = STUDY_CARDS): StudyCard | undefined =>
   q.trim().length < 6
     ? undefined
-    : STUDY_CARDS.find((c) => {
+    : cards.find((c) => {
         const w = WORDS[c.slug];
         return !!w && w.place.test(q) && (w.topic.test(q) || /\bnewtown creek\b/i.test(q));
       });

@@ -1,12 +1,17 @@
 // A listed study shows wherever its place does: the place page and the map's panel for the
-// focused neighborhood (QA-148), and nowhere else.
+// focused neighborhood (QA-148), and nowhere else. A hidden study (HIDDEN_STUDIES) shows nowhere,
+// but its link still opens.
 import { expect, test } from "@playwright/test";
+import { HIDDEN_STUDIES } from "../src/features/studies/cards";
 
 const LINK = 'a[href="/s/is-greenpoint-toxic"]';
 
-test("the map's panel for Greenpoint links its study", async ({ page }) => {
+test("the map's panel for Greenpoint links its study only while it is listed", async ({ page }) => {
   await page.goto("/?explore=1&focus=nta:BK0101");
-  await expect(page.locator(LINK).first()).toBeVisible({ timeout: 20_000 });
+  if (HIDDEN_STUDIES.has("is-greenpoint-toxic")) {
+    await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator(LINK)).toHaveCount(0);
+  } else await expect(page.locator(LINK).first()).toBeVisible({ timeout: 20_000 });
 });
 
 test("a neighborhood without a study shows no study link", async ({ page }) => {

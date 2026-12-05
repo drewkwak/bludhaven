@@ -3,7 +3,7 @@
 import { describe, expect, test } from "bun:test";
 import { STUDIES, studyCopies, studyOf } from "../src/features/studies/data.server";
 import { CARD_WORDS } from "../src/features/studies/cardWords";
-import { STUDY_CARDS } from "../src/features/studies/cards";
+import { ALL_STUDY_CARDS } from "../src/features/studies/cards";
 import { locales } from "../src/paraglide/runtime.js";
 
 /** Strings that are data, not words: they must match the English exactly (numbers always must). */
@@ -69,6 +69,6 @@ describe("study copies", () => {
     expect(out).toEqual(["x.a: lost 1,234", "x.href: changed (/b/2)"]);
   });
   test("every listed card has words in each language", () => {
-    expect(Object.keys(CARD_WORDS).sort()).toEqual(STUDY_CARDS.map((c) => c.slug).sort());
+    expect(Object.keys(CARD_WORDS).sort()).toEqual(ALL_STUDY_CARDS.map((c) => c.slug).sort());
   });
 });

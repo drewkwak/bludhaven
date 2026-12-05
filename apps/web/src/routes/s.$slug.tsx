@@ -1,4 +1,4 @@
-// /s/{slug}: a study written up from the hunt. Static; noindex until the study is approved.
+// /s/{slug}: a study written up from the hunt. Static; noindex until the study is approved, or while it is hidden.
 import { createFileRoute } from "@tanstack/react-router";
 import { getStudy } from "../features/studies/fns";
 import { StudyPage } from "../features/studies/StudyPage";
@@ -16,7 +16,7 @@ export const Route = createFileRoute("/s/$slug")({
     return seoHead(
       siteOf(matches),
       st && seo
-        ? { title: seo.title, description: st.lede, path: seo.path, image: seo.image, imageAlt: st.title, type: "article", noindex: !st.approved, ld: seo.ld }
+        ? { title: seo.title, description: st.lede, path: seo.path, image: seo.image, imageAlt: st.title, type: "article", noindex: !st.approved || seo.hidden, ld: seo.ld }
         : { title: m.app_seo_no_study(), description: m.app_seo_no_study_desc(), path: path(params.slug), noindex: true },
     );
   },

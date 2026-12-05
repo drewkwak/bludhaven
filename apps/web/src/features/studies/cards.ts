@@ -12,7 +12,8 @@ export type StudyCard = {
   zip: string[];
 };
 
-export const STUDY_CARDS: StudyCard[] = [
+/** Every approved study, listed or not. */
+export const ALL_STUDY_CARDS: StudyCard[] = [
   {
     slug: "is-greenpoint-toxic",
     title: "Is Greenpoint toxic?",
@@ -64,8 +65,17 @@ export const STUDY_CARDS: StudyCard[] = [
   },
 ];
 
+/**
+ * Approved studies taken off the site for now: kept at their links, but out of the findings list,
+ * the sitemap, search and place pages, and not indexed.
+ */
+export const HIDDEN_STUDIES: ReadonlySet<string> = new Set(ALL_STUDY_CARDS.map((c) => c.slug));
+
+/** The studies the site lists. */
+export const STUDY_CARDS: StudyCard[] = ALL_STUDY_CARDS.filter((c) => !HIDDEN_STUDIES.has(c.slug));
+
 export const studyHref = (slug: string) => `/s/${slug}`;
 
 /** Studies about a place: its own neighborhood or ZIP, or the neighborhood a tract or building sits in. */
-export const studiesFor = (p: { nta?: string | null; zip?: string | null }): StudyCard[] =>
-  STUDY_CARDS.filter((c) => (p.nta != null && c.nta.includes(p.nta)) || (p.zip != null && c.zip.includes(p.zip)));
+export const studiesFor = (p: { nta?: string | null; zip?: string | null }, cards: StudyCard[] = STUDY_CARDS): StudyCard[] =>
+  cards.filter((c) => (p.nta != null && c.nta.includes(p.nta)) || (p.zip != null && c.zip.includes(p.zip)));
