@@ -14,7 +14,7 @@
 <meta property="og:image" content="__ORIGIN__/s/building-sales-and-construction/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="An aerial photo of Flatbush Avenue at Bedford Avenue, Brooklyn, with the headline">
+<meta property="og:image:alt" content="A 3D drawing of 1321 Flatbush Avenue and the dig next door, with the headline">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="In New York, a building sale is a starting gun">
 <meta name="twitter:description" content="Construction complaints jump the month a New York apartment building sells. Plus what city records showed before the Flatbush collapse.">
@@ -548,13 +548,14 @@ let MAP=null;const ready=fetch('/s/building-sales-and-construction/map.json').th
       const k=2**(cam.z-L.z);ctx.globalAlpha=a;ctx.drawImage(L.im,sx(L.ox/(256*2**L.z)),sy(L.oy/(256*2**L.z)),L.im.naturalWidth*k*d,L.im.naturalHeight*k*d)}
     const dim=Math.max(.3,Math.min(.62,.3+(16.6-cam.z)*.06));ctx.globalAlpha=dim;ctx.fillStyle='#0e1115';ctx.fillRect(0,0,W,H);
     const zr=Math.max(0,cam.z-11),rs=(1.1+zr*.55)*d,rh=(1.6+zr*.8)*d;let nS=0,nH=0;
-    ctx.fillStyle='#ffffff';
-    for(const [u,v,m] of MAP.soldP){if(m>t)break;nS++;const X=sx(u),Y=sy(v);if(X<-9||Y<-9||X>W+9||Y>H+9)continue;const age=t-m;
-      ctx.globalAlpha=mode===2&&age<2?.95:(cam.z<13?(mode>=3?.3:.5):.8);ctx.beginPath();ctx.arc(X,Y,mode===2&&age<2?rs*2:(cam.z<13?rs*.8:rs),0,7);ctx.fill()}
-    if(mode!==2){ctx.fillStyle='#f2a29a';
+    // Close up (the two Flatbush steps) there are no dots: positions are kept to about 100 m.
+    const show=Math.max(0,Math.min(1,(13.4-cam.z)/.8));ctx.fillStyle='#ffffff';
+    if(show>0)for(const [u,v,m] of MAP.soldP){if(m>t)break;nS++;const X=sx(u),Y=sy(v);if(X<-9||Y<-9||X>W+9||Y>H+9)continue;const age=t-m;
+      ctx.globalAlpha=show*(mode===2&&age<2?.95:(cam.z<13?(mode>=3?.3:.5):.8));ctx.beginPath();ctx.arc(X,Y,mode===2&&age<2?rs*2:(cam.z<13?rs*.8:rs),0,7);ctx.fill()}
+    if(mode!==2&&show>0){ctx.fillStyle='#f2a29a';
       for(const [u,v,m] of MAP.hitP){if(m>t)break;nH++;const X=sx(u),Y=sy(v);if(X<-9||Y<-9||X>W+9||Y>H+9)continue;const age=t-m;
-        if(mode===3&&age<3){ctx.globalAlpha=.35*(1-age/3);ctx.beginPath();ctx.arc(X,Y,rh*4,0,7);ctx.fill()}
-        ctx.globalAlpha=1;ctx.beginPath();ctx.arc(X,Y,rh,0,7);ctx.fill()}}
+        if(mode===3&&age<3){ctx.globalAlpha=show*.35*(1-age/3);ctx.beginPath();ctx.arc(X,Y,rh*4,0,7);ctx.fill()}
+        ctx.globalAlpha=show;ctx.beginPath();ctx.arc(X,Y,rh,0,7);ctx.fill()}}
     if(cam.z>13.5){const X=sx(FB[0]),Y=sy(FB[1]);ctx.globalAlpha=1;ctx.strokeStyle='#f2a29a';ctx.lineWidth=2.5*d;ctx.beginPath();ctx.arc(X,Y,(cam.z>15?16:10)*d,0,7);ctx.stroke();
       if(st===1){ctx.setLineDash([4*d,5*d]);ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1.5*d;ctx.beginPath();ctx.arc(X,Y,1609/(156543.03*Math.cos(40.639*Math.PI/180)/2**cam.z)*d,0,7);ctx.stroke();ctx.setLineDash([])}}
     ctx.globalAlpha=1;
@@ -563,7 +564,7 @@ let MAP=null;const ready=fetch('/s/building-sales-and-construction/map.json').th
   let craf=0;function fly(to,dur){cancelAnimationFrame(craf);const f={...cam},t0=performance.now(),e=p=>p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;
     const step=n=>{const p=RM?1:Math.min(1,(n-t0)/dur),q=e(p);cam={x:f.x+(to.x-f.x)*q,y:f.y+(to.y-f.y)*q,z:f.z+(to.z-f.z)*q};draw();if(p<1)craf=requestAnimationFrame(step)};craf=requestAnimationFrame(step)}
   function run(from,to,dur){cancelAnimationFrame(raf);const t0=performance.now();const f=n=>{const p=RM?1:Math.min(1,(n-t0)/dur);t=from+(to-from)*p;draw();if(p<1)raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
-  function go(i){const prev=st;st=i;$('#key').style.opacity=1;$('#k2').style.opacity=i===2?.45:1;
+  function go(i){const prev=st;st=i;$('#key').style.opacity=i>=2?1:0;$('#k2').style.opacity=i===2?.45:1;
     fly(TGT(i),prev<0?0:i>=2&&prev<2?2200:1500);
     if(i<=1){mode=0;cancelAnimationFrame(raf);t=72;draw()}
     if(i===2){mode=2;run(0,60,9000)}
