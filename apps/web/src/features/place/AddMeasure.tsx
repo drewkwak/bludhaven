@@ -46,19 +46,23 @@ export function AddMeasure({
   const have = current ? refKey(current) : "";
   return (
     <section aria-label={msg.pl_add_label()} {...stylex.props(s.wrap)}>
-      <button ref={toggle} type="button" aria-expanded={open} onClick={() => setOpen(!open)} {...stylex.props(s.add)}>
+      {/* The place goes in the line under the button, which can wrap: in the button a long name (a
+          combined neighborhood like "The Battery-Governors Island-…") wrapped its pill to two
+          lines. Its spoken name keeps the place. */}
+      <button ref={toggle} type="button" aria-expanded={open} aria-label={msg.pl_add_to({ place })} onClick={() => setOpen(!open)} {...stylex.props(s.add)}>
         <span aria-hidden="true" {...stylex.props(s.plus)}>
           +
         </span>{" "}
-        {msg.pl_add_to({ place })}
+        {msg.pl_add_label()}
       </button>
       <p {...stylex.props(s.hint)}>
         {current ? (
           <Rich parts={(msg.pl_add_see).parts({
             what: label,
+            place,
           })} tags={{ m: () => mark311(label) }} />
         ) : (
-          msg.pl_add_hint()
+          msg.pl_add_hint({ place })
         )}
       </p>
       {open ? (
@@ -118,7 +122,10 @@ const s = stylex.create({
     borderRadius: shape.round, cornerShape: "round", borderWidth: "1px",
     borderStyle: "dashed",
     borderColor: color.edge2,
-    paddingBlock: space.s3,
+    // One line, as wide as its words (a pill is only ever one line).
+    alignSelf: "flex-start",
+    whiteSpace: "nowrap",
+    paddingBlock: 0,
     paddingInline: space.s3,
     minHeight: layout.touch,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
