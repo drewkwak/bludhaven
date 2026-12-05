@@ -63,7 +63,6 @@ b,strong{font-weight:600}
 #aer1.dim img{filter:grayscale(.85) brightness(.6)}
 .aer img.on{opacity:1}
 .aer img[data-y="1951"]{filter:grayscale(1) contrast(1.05)}
-.aer.go{animation:push2 26s ease-out forwards}
 .aer.still{transform:scale(1.3) translateX(5%)}
 @keyframes push2{from{transform:scale(1.14) translateX(5%)}to{transform:scale(1.3) translateX(5%)}}
 @media (min-width:761px) and (max-width:1400px){@keyframes push2{from{transform:scale(1.3) translateX(10%)}to{transform:scale(1.42) translateX(13%)}} .aer.still{transform:scale(1.42) translateX(13%)}}
@@ -408,12 +407,23 @@ function follow(pairs){ // [ringSel,labelSel,dir(-1 above,1 below)]
   pairs.forEach(([c,l,dir])=>{const r=$(c).getBoundingClientRect(),host=$(l).offsetParent.getBoundingClientRect(),L=$(l);
     if(!r.width)return;const sp=L.querySelector('span');
     let x,y;
-    if(M){if(sp)sp.style.display='none';x=r.right+10;y=r.top+r.height/2-L.offsetHeight/2}
-    else{if(sp)sp.style.display='';const lw=Math.min(270,L.offsetWidth);x=r.right+14;if(x+lw>W-16)x=W-16-lw;y=dir<0?r.top-L.offsetHeight-10:r.bottom+10}
-    L.style.transform=`translate(${Math.round(x-host.left)}px,${Math.round(y-host.top)}px)`;});
+    const d=M?'none':'';if(sp&&sp.style.display!==d)sp.style.display=d;
+    if(M){x=r.right+10;y=r.top+r.height/2-L.offsetHeight/2}
+    else{const lw=Math.min(270,L.offsetWidth);x=r.right+14;if(x+lw>W-16)x=W-16-lw;y=dir<0?r.top-L.offsetHeight-10:r.bottom+10}
+    L.style.transform=`translate3d(${(x-host.left).toFixed(2)}px,${(y-host.top).toFixed(2)}px,0)`;});
 }
 const followSets=[[['#r0a','#l0a',-1],['#r0b','#l0b',1]]];
-(function loop(){followSets.forEach(follow);requestAnimationFrame(loop)})();
+/* the opener's slow push-in runs here, in the same frame as the labels, so they never lag the photo */
+const easeOut=t=>{let lo=0,hi=1;for(let n=0;n<24;n++){const u=(lo+hi)/2;(3*(1-u)*u*u*.58+u**3<t)?lo=u:hi=u}const u=(lo+hi)/2;return 3*(1-u)*u*u+u**3}; // CSS ease-out
+let push0=0;
+function push(now){
+  const a=$('#aer0');if(!a.classList.contains('go'))return;
+  if(!push0)push0=now;const t=RM?1:easeOut(Math.min(1,(now-push0)/26000)),W=innerWidth;
+  const [f,g]=W<=760?[[1.15,0,-20],[1.3,0,-20]]:W<=1400?[[1.3,10,0],[1.42,13,0]]:[[1.14,5,0],[1.3,5,0]];
+  const k=i=>(f[i]+(g[i]-f[i])*t).toFixed(4);
+  a.style.transform=`scale(${k(0)}) translate3d(${k(1)}%,${k(2)}%,0)`;
+}
+(function loop(now){push(now||performance.now());followSets.forEach(follow);requestAnimationFrame(loop)})();
 
 /* ---------- typewriter ---------- */
 function typeInto(el,parts,done){ // lays out the whole text first, then reveals it in place; "|" pauses
