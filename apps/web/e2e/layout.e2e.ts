@@ -300,6 +300,9 @@ for (const width of [1150, 1280, 1440, 1920]) {
 const LOGO_PAGES = ["/", "/?explore=1", "/b/1009720001", "/places", "/catalog", "/privacy", "/compare", "/findings", "/donate", "/benefits", "/restaurant-grades"];
 for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }, { width: 390, height: 844 }]) {
   test(`the logo sits in the same place on every page at ${size.width} px`, async ({ page }) => {
+    // Eleven pages in one test (the check compares them), each waiting for the network to settle on a
+    // CI runner drawing the map in software: 60 s ran out at 1440 px. Ten seconds a page.
+    test.setTimeout(LOGO_PAGES.length * 10_000);
     await page.setViewportSize(size);
     const at: Record<string, string> = {};
     for (const path of LOGO_PAGES) {
@@ -359,29 +362,26 @@ for (const width of [900, 1024, 1280, 1440, 1920]) {
 // map, a place with a measure, a place with rent, a building page, compare and places is one line,
 // on laptops and on a phone. The place is the longest neighborhood name in the fixture.
 const PILL_PAGES = ["/?explore=1", "/?explore=1&focus=nta:MN0191&layers=bedbugs,boro", "/?explore=1&focus=nta:MN0191", "/?explore=1&focus=nta:BK0301&layers=bedbugs,boro", "/b/1009720001", "/compare", "/places"];
-for (const size of [{ width: 900, height: 850 }, { width: 1280, height: 800 }, { width: 1920, height: 1080 }, { width: 390, height: 844 }]) {
-  test(`no pill wraps to a second line at ${size.width} px`, async ({ page }) => {
-    await page.setViewportSize(size);
-    const tall: string[] = [];
-    for (const path of PILL_PAGES) {
+// One test per page and size: seven pages at 1920 px in one test, each waiting for the network to
+// settle on a CI runner drawing the map in software, ran into the 60 s test timeout.
+for (const size of [{ width: 900, height: 850 }, { width: 1280, height: 800 }, { width: 1920, height: 1080 }, { width: 390, height: 844 }])
+  for (const path of PILL_PAGES)
+    test(`no pill wraps to a second line at ${size.width} px on ${path}`, async ({ page }) => {
+      await page.setViewportSize(size);
       await open(page, path);
       // Lazy panels (Add a measure, the answer) settle after the first paint.
       await page.waitForTimeout(800);
-      tall.push(
-        ...(await page.evaluate((path) => {
-          const one = 46;
-          return [...document.querySelectorAll<HTMLElement>("body *")]
-            .filter((e) => {
-              const st = getComputedStyle(e);
-              const r = e.getBoundingClientRect();
-              if (!r.width || st.visibility === "hidden" || parseFloat(st.borderTopLeftRadius) < 100) return false;
-              // A round icon is as tall as it is wide; a pill is wider than tall, one line high.
-              return r.height > one && r.width > r.height;
-            })
-            .map((e) => `${path}: ${e.textContent?.trim().slice(0, 40)} (${Math.round(e.getBoundingClientRect().height)} px)`);
-        }, path)),
-      );
-    }
-    expect(tall).toEqual([]);
-  });
-}
+      const tall = await page.evaluate(() => {
+        const one = 46;
+        return [...document.querySelectorAll<HTMLElement>("body *")]
+          .filter((e) => {
+            const st = getComputedStyle(e);
+            const r = e.getBoundingClientRect();
+            if (!r.width || st.visibility === "hidden" || parseFloat(st.borderTopLeftRadius) < 100) return false;
+            // A round icon is as tall as it is wide; a pill is wider than tall, one line high.
+            return r.height > one && r.width > r.height;
+          })
+          .map((e) => `${e.textContent?.trim().slice(0, 40)} (${Math.round(e.getBoundingClientRect().height)} px)`);
+      });
+      expect(tall).toEqual([]);
+    });
