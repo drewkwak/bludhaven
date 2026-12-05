@@ -50,6 +50,8 @@ function lighthouse(url: string, desktop: boolean) {
       "--output=json",
       `--output-path=${out}`,
       "--quiet",
+      // Marked as our own visit, so it stays out of the visitor counts (apps/web/src/lib/internal.server.ts).
+      `--extra-headers=${JSON.stringify({ Cookie: "bh_internal=1" })}`,
       "--chrome-flags=--headless=new --no-sandbox --disable-dev-shm-usage",
     ],
     // A run that hangs is dropped, not waited on.
@@ -95,6 +97,7 @@ async function browse(path: string, desktop: boolean, run: Run) {
   run.at = "context";
   const ctx = await browser.newContext({ ...(desktop ? { viewport: { width: 1440, height: 900 } } : devices["Pixel 7"]), timezoneId: zoneFor(desktop) });
   run.ctx = ctx;
+  await ctx.addCookies([{ name: "bh_internal", value: "1", url: origin }]);
   try {
     const p: Page = await ctx.newPage();
     p.on("console", (m) => {
