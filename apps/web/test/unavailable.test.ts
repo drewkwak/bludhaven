@@ -5,7 +5,11 @@ const page = (path: string) => new Request(`https://example.test${path}`, { head
 
 describe("unavailable", () => {
   test("a page gets a scriptless 503 page with a retry link and its own policy", async () => {
-    const r = unavailable(page("/b/1009720001?x=1"), new URL("https://example.test/b/1009720001?x=1"), new Error("boom"));
+    const r = unavailable(
+      page("/b/1009720001?x=1"),
+      new URL("https://example.test/b/1009720001?x=1"),
+      new Error("boom"),
+    );
     expect(r.status).toBe(503);
     expect(r.headers.get("retry-after")).toBe("30");
     expect(r.headers.get("cache-control")).toBe("no-store");

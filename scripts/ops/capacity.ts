@@ -22,13 +22,21 @@ async function rest(path: string): Promise<{ ok: boolean; status: number; result
   const j = (await r.json().catch(() => ({}))) as { success?: boolean; result?: unknown; errors?: unknown };
   return { ok: r.ok && j.success !== false, status: r.status, result: j.result, errors: j.errors };
 }
-async function gql(query: string, variables: Record<string, unknown>): Promise<{ data?: any; errors?: { message: string }[] }> {
-  const r = await fetch(`${API}/graphql`, { method: "POST", headers: { ...auth, "content-type": "application/json" }, body: JSON.stringify({ query, variables }) });
+async function gql(
+  query: string,
+  variables: Record<string, unknown>,
+): Promise<{ data?: any; errors?: { message: string }[] }> {
+  const r = await fetch(`${API}/graphql`, {
+    method: "POST",
+    headers: { ...auth, "content-type": "application/json" },
+    body: JSON.stringify({ query, variables }),
+  });
   return (await r.json().catch(() => ({ errors: [{ message: `HTTP ${r.status}` }] }))) as never;
 }
 const n = (x: number) => Math.round(x).toLocaleString("en-US");
 const ms = (us: number) => `${(us / 1000).toFixed(1)} ms`;
-const unavailable = (what: string, why: unknown) => console.log(`${what}: unavailable (${typeof why === "string" ? why : JSON.stringify(why).slice(0, 200)})`);
+const unavailable = (what: string, why: unknown) =>
+  console.log(`${what}: unavailable (${typeof why === "string" ? why : JSON.stringify(why).slice(0, 200)})`);
 
 const until = new Date();
 const since = new Date(until.getTime() - 24 * 3600e3);
@@ -38,7 +46,11 @@ console.log(`Window: last 24 hours to ${until.toISOString()} (UTC)\n`);
 // Plans. Subscriptions need Billing Read; the zone's plan comes with the zone itself.
 const subs = await rest(`/accounts/${account}/subscriptions`);
 if (subs.ok && Array.isArray(subs.result)) {
-  for (const s of subs.result as { rate_plan?: { public_name?: string; id?: string }; product?: { name?: string }; state?: string }[]) {
+  for (const s of subs.result as {
+    rate_plan?: { public_name?: string; id?: string };
+    product?: { name?: string };
+    state?: string;
+  }[]) {
     console.log(`Subscription: ${s.rate_plan?.public_name ?? s.rate_plan?.id ?? "?"} (${s.state ?? "?"})`);
   }
 } else unavailable("Account subscriptions", subs.status);
@@ -49,7 +61,9 @@ else unavailable("Workers account settings", settings.status);
 let zoneId = "";
 if (zoneName) {
   const z = await rest(`/zones?name=${encodeURIComponent(zoneName)}`);
-  const zone = Array.isArray(z.result) ? (z.result[0] as { id: string; plan?: { name?: string } } | undefined) : undefined;
+  const zone = Array.isArray(z.result)
+    ? (z.result[0] as { id: string; plan?: { name?: string } } | undefined)
+    : undefined;
   if (zone) {
     zoneId = zone.id;
     console.log(`Zone ${zoneName}: plan ${zone.plan?.name ?? "?"}`);
@@ -66,36 +80,54 @@ const w = await gql(W, vars);
 const acc = w.data?.viewer?.accounts?.[0];
 if (!acc) unavailable("Workers analytics", w.errors?.map((e) => e.message).join("; ") ?? "no data");
 else {
-  type Row = { sum: { requests: number; errors: number; subrequests: number }; quantiles: Record<string, number>; dimensions: { scriptName: string; status: string } };
+  type Row = {
+    sum: { requests: number; errors: number; subrequests: number };
+    quantiles: { cpuTimeP50: number; cpuTimeP99: number; wallTimeP50: number; wallTimeP99: number };
+    dimensions: { scriptName: string; status: string };
+  };
   const mine = (s: string) => s.startsWith("bludhaven-") && !s.startsWith("bludhaven-spike") && !/-pr-\d+$/.test(s);
-  const rows = (acc.byScript as Row[]).filter((r) => mine(r.dimensions.scriptName)).sort((a, b) => b.sum.requests - a.sum.requests);
+  const rows = (acc.byScript as Row[])
+    .filter((r) => mine(r.dimensions.scriptName))
+    .sort((a, b) => b.sum.requests - a.sum.requests);
   let total = 0;
   console.log("\nWorkers, last 24 h (requests by outcome; CPU and wall time p50/p99):");
   for (const r of rows) {
     total += r.sum.requests;
     const q = r.quantiles;
-    console.log(`  ${r.dimensions.scriptName.padEnd(26)} ${r.dimensions.status.padEnd(22)} ${n(r.sum.requests).padStart(11)} req  ${n(r.sum.errors).padStart(7)} err  ` +
-      `${n(r.sum.subrequests).padStart(9)} subreq  cpu ${ms(q.cpuTimeP50)} / ${ms(q.cpuTimeP99)}  wall ${ms(q.wallTimeP50)} / ${ms(q.wallTimeP99)}`);
+    console.log(
+      `  ${r.dimensions.scriptName.padEnd(26)} ${r.dimensions.status.padEnd(22)} ${n(r.sum.requests).padStart(11)} req  ${n(r.sum.errors).padStart(7)} err  ` +
+        `${n(r.sum.subrequests).padStart(9)} subreq  cpu ${ms(q.cpuTimeP50)} / ${ms(q.cpuTimeP99)}  wall ${ms(q.wallTimeP50)} / ${ms(q.wallTimeP99)}`,
+    );
   }
   const all = (acc.byScript as Row[]).reduce((s, r) => s + r.sum.requests, 0);
   console.log(`  bludhaven Workers: ${n(total)} requests; whole account: ${n(all)} requests in 24 h`);
-  type H = { sum: { requests: number; errors: number }; quantiles: { cpuTimeP99: number }; dimensions: { scriptName: string; datetimeHour: string } };
+  type H = {
+    sum: { requests: number; errors: number };
+    quantiles: { cpuTimeP99: number };
+    dimensions: { scriptName: string; datetimeHour: string };
+  };
   const hours = new Map<string, { req: number; err: number; cpu: number }>();
   for (const h of acc.byHour as H[]) {
     if (!["bludhaven-web", "bludhaven-tiles", "bludhaven-og"].includes(h.dimensions.scriptName)) continue;
     const k = `${h.dimensions.scriptName} ${h.dimensions.datetimeHour}`;
     const x = hours.get(k) ?? { req: 0, err: 0, cpu: 0 };
-    hours.set(k, { req: x.req + h.sum.requests, err: x.err + h.sum.errors, cpu: Math.max(x.cpu, h.quantiles.cpuTimeP99) });
+    hours.set(k, {
+      req: x.req + h.sum.requests,
+      err: x.err + h.sum.errors,
+      cpu: Math.max(x.cpu, h.quantiles.cpuTimeP99),
+    });
   }
   console.log("\nProduction Workers by hour (requests, errors, worst CPU p99):");
-  for (const [k, v] of [...hours].sort((a, b) => a[0].localeCompare(b[0]))) console.log(`  ${k}  ${n(v.req).padStart(9)}  ${n(v.err).padStart(6)} err  cpu p99 ${ms(v.cpu)}`);
+  for (const [k, v] of [...hours].sort((a, b) => a[0].localeCompare(b[0])))
+    console.log(`  ${k}  ${n(v.req).padStart(9)}  ${n(v.err).padStart(6)} err  cpu p99 ${ms(v.cpu)}`);
 }
 
 // R2: operations by action over the day (Class A writes and lists, Class B reads).
 const R = `query($acc: String!, $since: Time!, $until: Time!) { viewer { accounts(filter: {accountTag: $acc}) {
   r2OperationsAdaptiveGroups(limit: 100, filter: {datetime_geq: $since, datetime_leq: $until}) { sum { requests } dimensions { actionType responseStatusCode } } } } }`;
 const r2 = await gql(R, vars);
-const ops = r2.data?.viewer?.accounts?.[0]?.r2OperationsAdaptiveGroups as { sum: { requests: number }; dimensions: { actionType: string; responseStatusCode: number } }[] | undefined;
+const ops = r2.data?.viewer?.accounts?.[0]?.r2OperationsAdaptiveGroups as
+  { sum: { requests: number }; dimensions: { actionType: string; responseStatusCode: number } }[] | undefined;
 if (!ops) unavailable("R2 analytics", r2.errors?.map((e) => e.message).join("; ") ?? "no data");
 else {
   const by = new Map<string, number>();
@@ -126,37 +158,78 @@ if (zoneId) {
     const cache = new Map<string, number>();
     const notOk: [string, number][] = [];
     let all = 0;
-    for (const g of zz.byStatus as { count: number; dimensions: { edgeResponseStatus: number; cacheStatus: string } }[]) {
+    for (const g of zz.byStatus as {
+      count: number;
+      dimensions: { edgeResponseStatus: number; cacheStatus: string };
+    }[]) {
       all += g.count;
       const cls = `${String(g.dimensions.edgeResponseStatus)[0]}xx`;
       status.set(cls, (status.get(cls) ?? 0) + g.count);
       cache.set(g.dimensions.cacheStatus, (cache.get(g.dimensions.cacheStatus) ?? 0) + g.count);
-      if (g.dimensions.edgeResponseStatus >= 500 || g.dimensions.edgeResponseStatus === 429) notOk.push([`${g.dimensions.edgeResponseStatus} ${g.dimensions.cacheStatus}`, g.count]);
+      if (g.dimensions.edgeResponseStatus >= 500 || g.dimensions.edgeResponseStatus === 429)
+        notOk.push([`${g.dimensions.edgeResponseStatus} ${g.dimensions.cacheStatus}`, g.count]);
     }
     const pct = (x: number) => `${((100 * x) / Math.max(1, all)).toFixed(2)}%`;
     console.log(`\nZone ${zoneName}, last 24 h: ${n(all)} requests`);
-    console.log(`  by status: ${[...status].sort().map(([k, v]) => `${k} ${n(v)} (${pct(v)})`).join(", ")}`);
-    console.log(`  by cache: ${[...cache].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${n(v)} (${pct(v)})`).join(", ")}`);
-    console.log(`  5xx and 429: ${notOk.length ? notOk.sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}: ${n(v)}`).join(", ") : "none"}`);
-    const hours = (zz.byHour as { count: number; dimensions: { datetimeHour: string } }[]).sort((a, b) => b.count - a.count).slice(0, 3);
-    console.log(`  busiest hours: ${hours.map((h) => `${h.dimensions.datetimeHour} ${n(h.count)} (${(h.count / 3600).toFixed(1)}/s)`).join(", ")}`);
+    console.log(
+      `  by status: ${[...status]
+        .sort((a, b) => a[0].localeCompare(b[0]))
+        .map(([k, v]) => `${k} ${n(v)} (${pct(v)})`)
+        .join(", ")}`,
+    );
+    console.log(
+      `  by cache: ${[...cache]
+        .sort((a, b) => b[1] - a[1])
+        .map(([k, v]) => `${k} ${n(v)} (${pct(v)})`)
+        .join(", ")}`,
+    );
+    console.log(
+      `  5xx and 429: ${
+        notOk.length
+          ? notOk
+              .sort((a, b) => b[1] - a[1])
+              .map(([k, v]) => `${k}: ${n(v)}`)
+              .join(", ")
+          : "none"
+      }`,
+    );
+    const hours = (zz.byHour as { count: number; dimensions: { datetimeHour: string } }[])
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 3);
+    console.log(
+      `  busiest hours: ${hours.map((h) => `${h.dimensions.datetimeHour} ${n(h.count)} (${(h.count / 3600).toFixed(1)}/s)`).join(", ")}`,
+    );
     type G = { count: number; dimensions: Record<string, string | number> };
     const list = (title: string, rows: G[] | undefined) => {
       console.log(`  ${title}:`);
-      for (const r of rows ?? []) console.log(`    ${n(r.count).padStart(11)}  ${Object.values(r.dimensions).map((v) => String(v).slice(0, 110)).join("  ")}`);
+      for (const r of rows ?? [])
+        console.log(
+          `    ${n(r.count).padStart(11)}  ${Object.values(r.dimensions)
+            .map((v) => String(v).slice(0, 110))
+            .join("  ")}`,
+        );
     };
     // The app Worker's own cache lookups (lib/pub.server: /__pub-cache, /__draw-cache) are counted
     // as zone requests too, and a lookup that misses is logged as a 504 with cache "miss": not a
     // visitor's error.
     list("the Worker's cache lookups (/__…) by result", zz.lookups);
     const colos = (rows?: G[]) => (rows ?? []).length;
-    console.log(`  data centers doing cache lookups: ${colos(zz.pageColos)}; with misses: ${colos(zz.missColos)}; top misses by data center: ${(zz.missColos as G[] ?? []).slice(0, 8).map((r) => `${r.dimensions.coloCode} ${n(r.count)}`).join(", ")}`);
+    console.log(
+      `  data centers doing cache lookups: ${colos(zz.pageColos)}; with misses: ${colos(zz.missColos)}; top misses by data center: ${(
+        (zz.missColos as G[]) ?? []
+      )
+        .slice(0, 8)
+        .map((r) => `${r.dimensions.coloCode} ${n(r.count)}`)
+        .join(", ")}`,
+    );
     list("by host", zz.hosts);
     list("top paths", zz.paths);
     list("top user agents", zz.agents);
     list("5xx by host, path, status, cache", zz.failed);
     list("5xx by user agent", zz.failedBy);
-    console.log(`  by verified bot category: ${(zz.bots as { count: number; dimensions: { verifiedBotCategory: string } }[]).map((b) => `${b.dimensions.verifiedBotCategory || "(none)"} ${n(b.count)}`).join(", ")}`);
+    console.log(
+      `  by verified bot category: ${(zz.bots as { count: number; dimensions: { verifiedBotCategory: string } }[]).map((b) => `${b.dimensions.verifiedBotCategory || "(none)"} ${n(b.count)}`).join(", ")}`,
+    );
   }
   // Rate limiting and custom WAF rules: what's set, by description and action only.
   for (const phase of ["http_ratelimit", "http_request_firewall_custom"]) {
@@ -164,9 +237,14 @@ if (zoneId) {
     if (rs.status === 404) console.log(`${phase}: no rules`);
     else if (!rs.ok) unavailable(phase, rs.status);
     else {
-      const rules = ((rs.result as { rules?: { description?: string; action?: string; enabled?: boolean; ratelimit?: unknown }[] }).rules ?? []);
+      const rules =
+        (rs.result as { rules?: { description?: string; action?: string; enabled?: boolean; ratelimit?: unknown }[] })
+          .rules ?? [];
       console.log(`${phase}: ${rules.length} rule(s)`);
-      for (const r of rules) console.log(`  ${r.enabled === false ? "(off) " : ""}${r.action}: ${r.description ?? ""} ${r.ratelimit ? JSON.stringify(r.ratelimit) : ""}`);
+      for (const r of rules)
+        console.log(
+          `  ${r.enabled === false ? "(off) " : ""}${r.action}: ${r.description ?? ""} ${r.ratelimit ? JSON.stringify(r.ratelimit) : ""}`,
+        );
     }
   }
 }
@@ -177,7 +255,18 @@ if (!gws.ok || !Array.isArray(gws.result)) unavailable("AI Gateway", gws.status)
 else {
   console.log(`\nAI Gateways: ${gws.result.length}`);
   for (const g of gws.result as Record<string, unknown>[]) {
-    const keep = ["rate_limiting_limit", "rate_limiting_interval", "rate_limiting_technique", "cache_ttl", "cache_invalidate_on_update", "collect_logs", "authentication", "log_management"];
+    const keep = [
+      "rate_limiting_limit",
+      "rate_limiting_interval",
+      "rate_limiting_technique",
+      "cache_ttl",
+      "cache_invalidate_on_update",
+      "collect_logs",
+      "authentication",
+      "log_management",
+    ];
     console.log(`  gateway: ${JSON.stringify(Object.fromEntries(keep.filter((k) => k in g).map((k) => [k, g[k]])))}`);
   }
 }
+
+export {};

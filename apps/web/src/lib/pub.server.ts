@@ -22,6 +22,8 @@ export function setPubOrigin(o: string) {
 const cacheKey = (path: string) => `${origin}/__pub-cache/${path}`;
 // A day: long enough to cover a day's cold starts, short enough to drop old versions.
 const KEEP = "public, max-age=86400";
+// An hour for an absence: short, in case an upload is ever read before it finishes.
+const KEEP_MISSING = "public, max-age=3600";
 
 /**
  * An immutable file from this data center's cache, else R2 (then cached). A cold isolate reads
@@ -35,22 +37,31 @@ async function edgeOrR2(bucket: R2Bucket, path: string): Promise<(ArrayBuffer & 
     if (hit) {
       const b = await hit.arrayBuffer();
       edgeHit();
-      return Object.assign(b, { size: b.byteLength });
+      return hit.headers.has(MISSING) ? null : Object.assign(b, { size: b.byteLength });
     }
   }
   const o = await bucket.get(`pub/${path}`);
-  if (!o) return null;
-  const b = Object.assign(await o.arrayBuffer(), { size: o.size });
-  if (cache && keepable(path)) {
-    const put = cache.put(cacheKey(path), new Response(b.slice(0), { headers: { "cache-control": KEEP } })).catch(() => {});
-    // Read off the module: outside a request (a test, a script) there is no waitUntil to hand it to.
-    try {
-      (workers as { waitUntil?: (p: Promise<unknown>) => void }).waitUntil?.(put);
-    } catch {
-      // No request context: the put finishes on its own or not at all.
-    }
+  if (!o) {
+    // A file a versioned folder doesn't have stays missing (a sparse set's empty tiles, which a
+    // building page asks for around every lot), so the absence is kept like a file is.
+    if (cache && keepable(path)) keep(cache.put(cacheKey(path), new Response(null, { headers: { "cache-control": KEEP_MISSING, [MISSING]: "1" } })).catch(() => {}));
+    return null;
   }
+  const b = Object.assign(await o.arrayBuffer(), { size: o.size });
+  if (cache && keepable(path)) keep(cache.put(cacheKey(path), new Response(b.slice(0), { headers: { "cache-control": KEEP } })).catch(() => {}));
   return b;
+}
+
+/** Marks a kept absence: the path's file does not exist in its immutable folder. */
+const MISSING = "x-pub-missing";
+/** Lets a cache write finish after the response. */
+function keep(put: Promise<unknown>) {
+  // Read off the module: outside a request (a test, a script) there is no waitUntil to hand it to.
+  try {
+    (workers as { waitUntil?: (p: Promise<unknown>) => void }).waitUntil?.(put);
+  } catch {
+    // No request context: the put finishes on its own or not at all.
+  }
 }
 
 export async function serverPubFetch(path: string): Promise<Response> {

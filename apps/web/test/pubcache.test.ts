@@ -5,6 +5,7 @@ let gets = 0;
 const bucket = {
   get: async (key: string) => {
     gets++;
+    if (key.includes("/absent/")) return null;
     const body = new TextEncoder().encode(JSON.stringify({ key }));
     return { size: body.byteLength, arrayBuffer: async () => body.buffer };
   },
@@ -35,6 +36,24 @@ describe("published files on the server", () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(await (await serverPubFetch(path)).json()).toEqual({ key: `pub/${path}` });
     expect(gets).toBe(1);
+  });
+
+  test("a file missing from a versioned folder is looked up in R2 once, then known missing", async () => {
+    setPubOrigin("https://example.test");
+    gets = 0;
+    const path = "planned/64e8f5a7/absent/15_9.json";
+    expect((await serverPubFetch(path)).status).toBe(404);
+    await new Promise((r) => setTimeout(r, 0));
+    expect((await serverPubFetch(path)).status).toBe(404);
+    expect(gets).toBe(1);
+  });
+
+  test("a missing root-level file is not kept missing", async () => {
+    gets = 0;
+    await serverPubFetch("absent/changelog.json");
+    await new Promise((r) => setTimeout(r, 0));
+    await serverPubFetch("absent/changelog.json");
+    expect(gets).toBe(2);
   });
 
   test("the root manifest always comes from R2", async () => {

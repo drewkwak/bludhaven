@@ -9,14 +9,28 @@
 export function unavailable(req: Request, url: URL, err: unknown): Response {
   console.error("request failed", url.pathname, String(err));
   const headers: Record<string, string> = { "cache-control": "no-store", "retry-after": "30" };
-  const wantsPage = req.method === "GET" && (req.headers.get("accept") ?? "").includes("text/html") && !url.pathname.startsWith("/api/") && !url.pathname.startsWith("/pub/");
-  if (!wantsPage) return new Response("unavailable, retry shortly", { status: 503, headers: { ...headers, "content-type": "text/plain; charset=utf-8" } });
+  const wantsPage =
+    req.method === "GET" &&
+    (req.headers.get("accept") ?? "").includes("text/html") &&
+    !url.pathname.startsWith("/api/") &&
+    !url.pathname.startsWith("/pub/");
+  if (!wantsPage)
+    return new Response("unavailable, retry shortly", {
+      status: 503,
+      headers: { ...headers, "content-type": "text/plain; charset=utf-8" },
+    });
   const es = url.pathname === "/es" || url.pathname.startsWith("/es/");
   const [title, line, again] = es
     ? ["Pier no carga ahora", "Algo falló de nuestro lado. Vuelve a intentarlo en un minuto.", "Reintentar"]
     : ["Pier didn't load", "Something failed on our side. Try again in a minute.", "Try again"];
   const html = `<!doctype html><html lang="${es ? "es" : "en"}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title}</title><h1>${title}</h1><p>${line}</p><p><a href="${url.pathname}${url.search}">${again}</a></p></html>`;
   // A static page with no script or style: its own policy, so the app's nonce policy is not applied.
-  return new Response(html, { status: 503, headers: { ...headers, "content-type": "text/html; charset=utf-8",
-    "content-security-policy": "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" } });
+  return new Response(html, {
+    status: 503,
+    headers: {
+      ...headers,
+      "content-type": "text/html; charset=utf-8",
+      "content-security-policy": "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    },
+  });
 }
