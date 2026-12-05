@@ -5,7 +5,7 @@
 import type { Headline, Tone } from "./headlines";
 import { m } from "../../paraglide/messages.js";
 
-export type GroupKey = "building" | "pests" | "rent" | "landlord" | "transit" | "street";
+export type GroupKey = "building" | "pests" | "rent" | "landlord" | "transit" | "street" | "biz";
 
 /** The groups in order, each with its label in the page's language. */
 export const GROUPS: readonly { key: GroupKey; label: () => string }[] = [
@@ -15,6 +15,8 @@ export const GROUPS: readonly { key: GroupKey; label: () => string }[] = [
   { key: "landlord", label: m.bld_group_landlord },
   { key: "transit", label: m.bld_group_transit },
   { key: "street", label: m.bld_group_street },
+  // Shown only on a lot with businesses (BuildingPage): restaurants and licensed shops at the address.
+  { key: "biz", label: m.bld_group_biz },
 ];
 
 const BY_KEY: Record<string, GroupKey> = {
@@ -68,11 +70,12 @@ export interface Glance {
 }
 
 /**
- * The six groups for a home, each with its headlines in the order given (most important first) and
+ * The six groups for a home (seven with businesses on the lot), each with its headlines in the order given (most important first) and
  * its line: the first headline's first clause, or `fallback[key]` when the group has none.
  */
 export function glanceGroups(pool: readonly Headline[], fallback: Partial<Record<GroupKey, string | null>>): Glance[] {
-  return GROUPS.map(({ key, label }) => {
+  // Businesses have no headlines: the group is there only when the lot has some to list.
+  return GROUPS.filter(({ key }) => key !== "biz" || !!fallback.biz).map(({ key, label }) => {
     const items = pool.filter((h) => groupOf(h) === key);
     const top = items[0];
     return {

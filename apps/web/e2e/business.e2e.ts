@@ -126,3 +126,18 @@ test("a neighborhood typed alone opens the neighborhood, not a business named af
   await expect(page).not.toHaveURL(/\/biz\//);
   await expect(page).toHaveURL(/BK|bushwick|Bushwick/i);
 });
+
+test("a building page lists the businesses on its lot, each opening its own page", async ({ page }) => {
+  const errors = await open(page, "/b/1009720001");
+  const square = page.getByRole("button", { name: /Businesses/ });
+  await expect(square).toBeVisible();
+  await square.click();
+  const list = page.getByRole("region", { name: "Businesses here" });
+  await expect(list.getByRole("link", { name: /Oval's Fixture Bagels/ })).toContainText("Grade A");
+  await expect(list.getByRole("link", { name: /Fixture Dumpling House/ })).toContainText("Closed by health inspectors");
+  // The same shop's DCWP license is the restaurant already listed, so it isn't listed twice.
+  await expect(list.getByRole("link", { name: /Ovals Fixture Bagels Corp/ })).toHaveCount(0);
+  await list.getByRole("link", { name: /Oval's Fixture Bagels/ }).click();
+  await expect(page).toHaveURL(/\/biz\/90000001$/);
+  expect(errors).toEqual([]);
+});

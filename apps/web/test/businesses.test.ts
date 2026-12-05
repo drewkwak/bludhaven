@@ -28,6 +28,21 @@ describe("business search", () => {
     expect(h.rest).toBeGreaterThan(0);
     expect(rankBusinesses("greenberg's bagel health grade", rows)[0]!.rest).toBe(0);
   });
+  test("words typed together or apart from the name's spacing still find it", () => {
+    const spaced: NameEntry[] = [
+      ["j", "JOE'S PIZZA", "7 CARMINE ST, Manhattan", "A"],
+      ["b", "BLUEBOTTLE COFFEE", "1 X ST, Brooklyn", "A"],
+      ["d", "DIM SUM GO GO", "5 E BROADWAY, Manhattan", "A"],
+      ["c", "CHICK-FIL-A", "1 Y ST, Queens", "A"],
+    ];
+    expect(rankBusinesses("joespizza", spaced)[0]).toMatchObject({ id: "j", whole: true, rest: 0 });
+    expect(rankBusinesses("joespiz", spaced)[0]?.id).toBe("j");
+    expect(rankBusinesses("blue bottle", spaced)[0]).toMatchObject({ id: "b", whole: true });
+    expect(rankBusinesses("dimsum", spaced)[0]?.id).toBe("d");
+    expect(rankBusinesses("chickfila", spaced)[0]).toMatchObject({ id: "c", whole: true, rest: 0 });
+    // A word that is a name word already stays one: "pizza" is not split into anything.
+    expect(rankBusinesses("pizza", spaced)[0]?.id).toBe("j");
+  });
   test("one letter off still finds a long word", () => {
     expect(rankBusinesses("grenbergs bagels", rows)[0]?.id).toBe("1");
     expect(rankBusinesses("grenbergs bagels", rows)[0]?.whole).toBe(false);

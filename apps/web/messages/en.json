@@ -1402,6 +1402,29 @@
   "bld_better_stab": "rent-stabilized",
   "bld_better_vs_hazards": "This building has more open hazardous violations than {pct}% of the {peers} similar buildings within a 10-minute walk.",
   "bld_better_vs_rate": "This building has more violations per home than {pct}% of the {peers} similar buildings within a 10-minute walk.",
+  "bld_biz_all": "Show all {n}",
+  "bld_biz_cap_dcwp": "Other businesses: active DCWP licenses, updated {date}.",
+  "bld_biz_cap_food": "Restaurants: Health Department inspections, updated {date}.",
+  "bld_biz_cap_lot": "Listed by tax lot. A sign's name can differ from the permit's.",
+  "bld_biz_closed": "Closed by health inspectors {date}",
+  "bld_biz_serious": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} serious finding",
+        "countPlural=*": "{n} serious findings"
+      }
+    }
+  ],
+  "bld_biz_title": "Businesses here",
+  "bld_biz_uninspected": "Not yet inspected",
   "bld_bl_below": "{what} · below the typical rate",
   "bld_bl_count": [
     {
@@ -1598,6 +1621,7 @@
     }
   ],
   "bld_glance_area_rent": "Area median {usd} a month",
+  "bld_glance_biz_more": "{name} and {n} more",
   "bld_glance_built": "Built {year}",
   "bld_glance_cleaning": "Street cleaning out front",
   "bld_glance_network": "{buildings} buildings, {homes} homes",
@@ -1634,6 +1658,7 @@
       }
     }
   ],
+  "bld_group_biz": "Businesses",
   "bld_group_building": "Building",
   "bld_group_landlord": "Landlord",
   "bld_group_nothing": "Nothing flagged",

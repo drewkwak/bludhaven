@@ -2,6 +2,7 @@
 // One names file per query: the file of the query's longest word's first two letters. Every word of
 // the query must match a word of the name: as its start ("greenb" finds GREENBERG'S), as the whole
 // word with a plural or possessive more or less ("bagel" finds BAGELS), or one letter off for long words.
+// Spacing is forgiven both ways: "joespizza" finds JOE'S PIZZA and "blue bottle" BLUEBOTTLE.
 import { nameKeys, nameWords, NAME_STOP, type NameEntry } from "@bludhaven/schema/businesses";
 import type { DatasetManifest } from "@bludhaven/schema";
 
@@ -131,8 +132,54 @@ interface NameMatch {
   rest: number;
 }
 
+/**
+ * The typed words cut where the name's words are cut: a word typed as two ("blue bottle" for
+ * BLUEBOTTLE) is joined, and two typed as one ("joespizza" for JOE'S PIZZA, "dimsum" for DIM SUM)
+ * are split. A sign's spacing is not the permit's, so people type either.
+ */
+export function fitWords(qs: readonly string[], ws: readonly string[]): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < qs.length; i++) {
+    const q = qs[i]!;
+    const last = i === qs.length - 1;
+    const next = qs[i + 1];
+    if (next != null) {
+      const glued = q + next;
+      if (ws.some((w) => w === glued || (i + 1 === qs.length - 1 && w.startsWith(glued) && next.length >= 2))) {
+        out.push(glued);
+        i++;
+        continue;
+      }
+    }
+    if (q.length >= 4 && !ws.some((w) => wordScore(q, w, last) > 0)) {
+      const run = splitAt(q, ws, last);
+      if (run) {
+        out.push(...run);
+        continue;
+      }
+    }
+    out.push(q);
+  }
+  return out;
+}
+
+/** The run of two to four name words that `q` spells without spaces (its start, when typed last). */
+function splitAt(q: string, ws: readonly string[], last: boolean): string[] | null {
+  for (let k = 0; k < ws.length - 1; k++) {
+    if (!q.startsWith(ws[k]!)) continue;
+    let glued = ws[k]!;
+    for (let n = k + 1; n < Math.min(ws.length, k + 4); n++) {
+      glued += ws[n]!;
+      if (glued === q) return ws.slice(k, n + 1);
+      if (last && glued.startsWith(q) && q.length > glued.length - ws[n]!.length) return [...ws.slice(k, n), q.slice(glued.length - ws[n]!.length)];
+    }
+  }
+  return null;
+}
+
 /** One name's match to the typed words; null when a word is in neither the name nor the address. */
-function matchName(qs: readonly string[], ws: readonly string[], where: readonly string[]): NameMatch | null {
+function matchName(typed: readonly string[], ws: readonly string[], where: readonly string[]): NameMatch | null {
+  const qs = fitWords(typed, ws);
   let score = 0,
     named = 0,
     whole = true,

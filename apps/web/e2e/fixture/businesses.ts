@@ -138,7 +138,8 @@ export async function inventBusinesses(
   );
   const linked = linkSame(f.list, d);
   const out = businessFiles(f, d, linked, { "43nn-pn8j": "2025-11-27" });
-  for (const [p, body] of out.files) await put(p, JSON.parse(body));
+  // Sitemap lists are plain text; the rest is JSON.
+  for (const [p, body] of out.files) await put(p, p.endsWith(".txt") ? body : JSON.parse(body));
   return {
     schema_version: 1,
     dataset: "businesses",
@@ -151,7 +152,12 @@ export async function inventBusinesses(
     breaks: {},
     cubes: {},
     headline: out.index.totals,
-    files: { index: `${out.base}index.json`, names: `${out.base}names/`, detail: `${out.base}detail/` },
+    files: {
+      index: `${out.base}index.json`,
+      names: `${out.base}names/`,
+      detail: `${out.base}detail/`,
+      lots: `${out.base}lots/`,
+    },
     changes: { kind: "publish", summary: "Test fixture: three invented businesses" },
   };
 }

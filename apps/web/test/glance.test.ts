@@ -52,6 +52,10 @@ describe("glanceGroups", () => {
   test("six groups in a fixed order", () => {
     expect(groups.map((g) => g.key)).toEqual(["building", "pests", "rent", "landlord", "transit", "street"]);
   });
+  test("a seventh, Businesses, only on a lot with businesses", () => {
+    expect(glanceGroups(pool, { biz: "Oval's Bagels and 2 more" }).at(-1)).toMatchObject({ key: "biz", line: "Oval's Bagels and 2 more" });
+    expect(glanceGroups(pool, { biz: null }).map((g) => g.key)).not.toContain("biz");
+  });
   test("a group's line is its most important headline, with its tone", () => {
     expect(groups[1]).toMatchObject({ line: "Rats were found on 4 of the last 19 inspections", tone: "worse" });
     expect(groups[2]).toMatchObject({ tone: "better" });

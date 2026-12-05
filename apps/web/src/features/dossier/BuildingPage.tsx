@@ -45,6 +45,7 @@ import { briefOf } from "./stage/hologram/lotsun";
 import { busiestHref } from "./links";
 import { BetterNearby, HeadlineList, LifeOfBuilding, SunRow, walkMin } from "./HomeReport";
 import { GlanceTabs } from "./GlanceTabs";
+import { BizHere, bizLine } from "../business/BizHere";
 import { firstGroup, glanceGroups, type GroupKey } from "./glance";
 import { StudyLinks } from "../studies/StudyLinks";
 import { pickHeadlines, sunHeadline, withSun } from "./headlineSun";
@@ -290,6 +291,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
     landlord: v.network ? m.bld_glance_network({ buildings: count(v.network.n), homes: count(v.network.units) }) : lot.o ? prettyOwner(lot.o) : null,
     transit: station ? (station.routes ? m.bld_walk_to_routes({ min: walkMin(station.m), station: station.name, routes: station.routes }) : m.bld_walk_to({ min: walkMin(station.m), station: station.name })) : null,
     street: [v.asp?.blocks.length ? m.bld_glance_cleaning() : null, calls311 ? m.bld_glance_311({ count: calls311, n: count(calls311) }) : null].filter(Boolean).join(" · ") || null,
+    biz: v.businesses ? bizLine(v.businesses.rows) : null,
   });
   // A lot nobody lives in (an office tower, a terminal) has no rent to show unless a headline says otherwise.
   const groups = all.filter((g) => !(g.key === "rent" && lot.u === 0 && !g.items.length));
@@ -438,6 +440,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           ) : null}
       </>
     ),
+    biz: v.businesses ? <BizHere biz={v.businesses} /> : null,
   };
   return (
     <Workspace

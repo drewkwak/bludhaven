@@ -8,6 +8,8 @@ import {
   foodBusinesses,
   kindFiles,
   linkSame,
+  lotFiles,
+  lotOf,
   nameEntry,
   nameFiles,
   sameName,
@@ -203,6 +205,60 @@ describe("businesses", () => {
     ]);
     expect([...files.keys()].sort()).toEqual(["ba", "bo", "gr"]);
     expect(files.get("ba")!.map((e) => e[0])).toEqual(["2", "1"]);
+  });
+});
+
+describe("lots files: the businesses a building page lists", () => {
+  const lic = (o: Record<string, unknown>) => ({
+    uid: "BA-9-2022",
+    name: "GREENBERGS BAGELS CORP",
+    cat: "Tobacco Retail Dealer",
+    status: "Active",
+    bbl: "3001230045",
+    created: "2024-01-01",
+    ...o,
+  });
+  const build = (food: Record<string, unknown>[], licenses: Record<string, unknown>[]) => {
+    const f = foodBusinesses(food);
+    const d = dcwpBusinesses(licenses, [], [], new Set(), "2020-01-01");
+    linkSame(f.list, d);
+    return { f, d, files: lotFiles(f.list, d, f.actions, f.violations, (b) => lotOf(b)) };
+  };
+
+  test("a restaurant on its lot, with only critical codes and the inspection type cut to Initial", () => {
+    const { files } = build(
+      [
+        v({ date: "2025-03-01", type: "Cycle Inspection / Initial Inspection", action: "x", code: "04L", desc: "Mice", score: "30" }),
+        v({ date: "2025-03-01", type: "Cycle Inspection / Initial Inspection", action: "x", code: "10F", desc: "Surface", crit: "Not Critical", score: "30" }),
+      ],
+      [],
+    );
+    const rows = files.get("300123")!.lots["3001230045"]!;
+    expect(rows).toEqual([["50012345", "GREENBERG'S BAGELS", "Bagels/Pretzels", "", [["2025-03-01", "Initial", 30, null, 0, ["04L"]]]]]);
+  });
+
+  test("a restaurant not yet inspected is listed with no inspections", () => {
+    const { files } = build([v({ date: "1900-01-01T00:00:00.000", type: "", action: "", code: "", score: "" })], []);
+    expect(files.get("300123")!.lots["3001230045"]![0]![4]).toEqual([]);
+  });
+
+  test("a DCWP business only while licensed, never twice when it is the restaurant there", () => {
+    const food = [v({ date: "2025-01-01", type: "Cycle", action: "x", code: "", score: "5", grade: "A" })];
+    expect(build(food, [lic({})]).files.get("300123")!.lots["3001230045"]!.map((r) => r[0])).toEqual(["50012345"]);
+    const other = lic({ uid: "BA-8-2022", name: "CORNER SMOKE SHOP LLC" });
+    expect(build(food, [other]).files.get("300123")!.lots["3001230045"]!.map((r) => [r[0], r[2], r[4] === null])).toEqual([
+      ["50012345", "Bagels/Pretzels", false],
+      ["BA-8-2022", "Tobacco Retail Dealer", true],
+    ]);
+    expect(build([], [lic({ uid: "BA-7-2022", name: "OLD SHOP LLC", status: "Expired" })]).files.size).toBe(0);
+  });
+
+  test("a condo unit lists on its building's lot; a BIN places a business with no lot", () => {
+    const f = foodBusinesses([v({ date: "2025-01-01", type: "Cycle", action: "x", code: "", score: "5", grade: "A", bbl: "", bin: "3012345" })]).list;
+    expect(f[0]!.bin).toBe("3012345");
+    expect(lotOf(f[0]!, undefined, new Map([["3012345", "3001231001"]]))).toBe("3001231001");
+    expect(lotOf(f[0]!, (u) => (u === "3001231001" ? "3001237501" : undefined), new Map([["3012345", "3001231001"]]))).toBe("3001237501");
+    expect(lotOf({ ...f[0]!, bin: undefined })).toBeNull();
   });
 });
 

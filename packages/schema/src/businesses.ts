@@ -14,6 +14,9 @@
 //   kinds   a folder (ADR 0030): `${kinds}${kindSlug(category)}.json` -> KindRow[], every DCWP
 //           business with a place on the map that holds a license of that category, for the dots
 //           an answer draws ("smoke shops in Bed-Stuy"). BusinessIndex.kinds lists the categories.
+//   lots    a folder: `${lots}${bbl.slice(0, 6)}.json` (one file per tax block) -> LotFile, the
+//           businesses on each lot of the block, for a building page's "Businesses here". Sets built
+//           before it was added have no `lots`.
 //
 // People are never named: DCWP licenses people too (sightseeing guides, home improvement
 // salespeople), and a sole proprietor's legal name is a person's name. A DCWP business is kept only
@@ -138,6 +141,8 @@ export interface Business {
   boro: string | null;
   zip: string | null;
   bbl: string | null;
+  /** The building's BIN, kept only when the record names no lot, so a building page can still list it. */
+  bin?: string;
   lon: number | null;
   lat: number | null;
   /** DOHMH: every inspection in the source's window (about three years), newest first. */
@@ -166,6 +171,24 @@ export const kindSlug = (s: string) =>
 export type KindEntry = [key: string, label: string, n: number, active: number];
 /** [business id, name, "address, borough" or "", lon, lat, 1 if its license of the category is active]. */
 export type KindRow = [id: string, name: string, address: string, lon: number, lat: number, active: 0 | 1];
+
+/**
+ * A restaurant's inspections as a building page reads them: FoodInspection with only the codes
+ * DOHMH marks critical (the ones a serious finding can name) and the type cut to "Initial" or "".
+ */
+export type LotInspection = FoodInspection;
+
+/**
+ * One business on a lot: [id, name, cuisine or DCWP category, tag as NameEntry has it, a restaurant's
+ * inspections (LotInspection, newest first; [] when not yet inspected), or null for a DCWP business].
+ */
+export type LotBusiness = [id: string, name: string, what: string, tag: string, inspections: LotInspection[] | null];
+
+/** A lots file: tax lot (BBL) -> its businesses, restaurants first, then by name. */
+export interface LotFile {
+  v: 1;
+  lots: Record<string, LotBusiness[]>;
+}
 
 export interface BusinessIndex {
   v: 1;

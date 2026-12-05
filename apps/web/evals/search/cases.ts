@@ -459,6 +459,9 @@ export const CASES: Case[] = [
   special("joes pizza", "choose|building"),
   special("Joe's Pizza Carmine St", "building", "biz:40575863"),
   special("famous joe's pizza", "building", "biz:40575863"),
+  // A sign's spacing isn't the permit's: words typed together or apart still find the name.
+  special("famousjoes pizza", "building", "biz:40575863"),
+  special("joespizza carmine st", "building", "biz:40575863"),
   special("is joe's pizza clean?", "choose", undefined, undefined, "QA-349"),
   // One permit naming several venues ("INDIENNE / ELDER / APAS BAR"): each venue's name finds it.
   special("elder", "building", "biz:50184085"),
