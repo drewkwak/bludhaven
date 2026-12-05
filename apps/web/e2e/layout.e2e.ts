@@ -300,6 +300,9 @@ for (const width of [1150, 1280, 1440, 1920]) {
 const LOGO_PAGES = ["/", "/?explore=1", "/b/1009720001", "/places", "/catalog", "/privacy", "/compare", "/findings", "/donate", "/benefits", "/restaurant-grades"];
 for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }, { width: 390, height: 844 }]) {
   test(`the logo sits in the same place on every page at ${size.width} px`, async ({ page }) => {
+    // Eleven pages in one test (the check compares them), each waiting for the network to settle on a
+    // CI runner drawing the map in software: 60 s ran out at 1440 px. Ten seconds a page.
+    test.setTimeout(LOGO_PAGES.length * 10_000);
     await page.setViewportSize(size);
     const at: Record<string, string> = {};
     for (const path of LOGO_PAGES) {
