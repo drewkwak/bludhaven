@@ -1,0 +1,159 @@
+// How the deployment is holding up, read-only, from Cloudflare's APIs: the plans, each Worker's
+// requests, errors and CPU time over the last day (and its busiest hour), R2 operations, the
+// zone's responses by status and cache result, and the zone's rate-limit and AI Gateway settings.
+// Prints counts and plan names only, never an account, zone or gateway id (the logs are public).
+// Needs a token with Account Analytics Read and Zone Analytics Read; anything the token can't
+// read is reported as unavailable, not as a failure.
+//
+//   CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_API_TOKEN=… bun scripts/ops/capacity.ts [zone name]
+const account = process.env.CLOUDFLARE_ACCOUNT_ID;
+const token = process.env.CLOUDFLARE_API_TOKEN;
+const zoneName = process.argv[2] ?? process.env.ZONE_NAME ?? "";
+if (!account || !token) {
+  console.log("usage: CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_API_TOKEN=… bun scripts/ops/capacity.ts [zone name]");
+  process.exit(2);
+}
+const API = "https://api.cloudflare.com/client/v4";
+const auth = { authorization: `Bearer ${token}` };
+
+async function rest(path: string): Promise<{ ok: boolean; status: number; result?: unknown; errors?: unknown }> {
+  const r = await fetch(`${API}${path}`, { headers: auth }).catch(() => undefined);
+  if (!r) return { ok: false, status: 0 };
+  const j = (await r.json().catch(() => ({}))) as { success?: boolean; result?: unknown; errors?: unknown };
+  return { ok: r.ok && j.success !== false, status: r.status, result: j.result, errors: j.errors };
+}
+async function gql(query: string, variables: Record<string, unknown>): Promise<{ data?: any; errors?: { message: string }[] }> {
+  const r = await fetch(`${API}/graphql`, { method: "POST", headers: { ...auth, "content-type": "application/json" }, body: JSON.stringify({ query, variables }) });
+  return (await r.json().catch(() => ({ errors: [{ message: `HTTP ${r.status}` }] }))) as never;
+}
+const n = (x: number) => Math.round(x).toLocaleString("en-US");
+const ms = (us: number) => `${(us / 1000).toFixed(1)} ms`;
+const unavailable = (what: string, why: unknown) => console.log(`${what}: unavailable (${typeof why === "string" ? why : JSON.stringify(why).slice(0, 200)})`);
+
+const until = new Date();
+const since = new Date(until.getTime() - 24 * 3600e3);
+const vars = { acc: account, since: since.toISOString(), until: until.toISOString() };
+console.log(`Window: last 24 hours to ${until.toISOString()} (UTC)\n`);
+
+// Plans. Subscriptions need Billing Read; the zone's plan comes with the zone itself.
+const subs = await rest(`/accounts/${account}/subscriptions`);
+if (subs.ok && Array.isArray(subs.result)) {
+  for (const s of subs.result as { rate_plan?: { public_name?: string; id?: string }; product?: { name?: string }; state?: string }[]) {
+    console.log(`Subscription: ${s.rate_plan?.public_name ?? s.rate_plan?.id ?? "?"} (${s.state ?? "?"})`);
+  }
+} else unavailable("Account subscriptions", subs.status);
+const settings = await rest(`/accounts/${account}/workers/account-settings`);
+if (settings.ok) console.log(`Workers account settings: ${JSON.stringify(settings.result)}`);
+else unavailable("Workers account settings", settings.status);
+
+let zoneId = "";
+if (zoneName) {
+  const z = await rest(`/zones?name=${encodeURIComponent(zoneName)}`);
+  const zone = Array.isArray(z.result) ? (z.result[0] as { id: string; plan?: { name?: string } } | undefined) : undefined;
+  if (zone) {
+    zoneId = zone.id;
+    console.log(`Zone ${zoneName}: plan ${zone.plan?.name ?? "?"}`);
+  } else unavailable(`Zone ${zoneName}`, z.status);
+}
+
+// Workers: the day by Worker and outcome, then the busiest hour of the app Workers.
+const W = `query($acc: String!, $since: Time!, $until: Time!) { viewer { accounts(filter: {accountTag: $acc}) {
+  byScript: workersInvocationsAdaptive(limit: 200, filter: {datetime_geq: $since, datetime_leq: $until}) {
+    sum { requests errors subrequests } quantiles { cpuTimeP50 cpuTimeP99 wallTimeP50 wallTimeP99 } dimensions { scriptName status } }
+  byHour: workersInvocationsAdaptive(limit: 2000, filter: {datetime_geq: $since, datetime_leq: $until}) {
+    sum { requests errors } quantiles { cpuTimeP99 } dimensions { scriptName datetimeHour } } } } }`;
+const w = await gql(W, vars);
+const acc = w.data?.viewer?.accounts?.[0];
+if (!acc) unavailable("Workers analytics", w.errors?.map((e) => e.message).join("; ") ?? "no data");
+else {
+  type Row = { sum: { requests: number; errors: number; subrequests: number }; quantiles: Record<string, number>; dimensions: { scriptName: string; status: string } };
+  const mine = (s: string) => s.startsWith("bludhaven-") && !s.startsWith("bludhaven-spike") && !/-pr-\d+$/.test(s);
+  const rows = (acc.byScript as Row[]).filter((r) => mine(r.dimensions.scriptName)).sort((a, b) => b.sum.requests - a.sum.requests);
+  let total = 0;
+  console.log("\nWorkers, last 24 h (requests by outcome; CPU and wall time p50/p99):");
+  for (const r of rows) {
+    total += r.sum.requests;
+    const q = r.quantiles;
+    console.log(`  ${r.dimensions.scriptName.padEnd(26)} ${r.dimensions.status.padEnd(22)} ${n(r.sum.requests).padStart(11)} req  ${n(r.sum.errors).padStart(7)} err  ` +
+      `${n(r.sum.subrequests).padStart(9)} subreq  cpu ${ms(q.cpuTimeP50)} / ${ms(q.cpuTimeP99)}  wall ${ms(q.wallTimeP50)} / ${ms(q.wallTimeP99)}`);
+  }
+  const all = (acc.byScript as Row[]).reduce((s, r) => s + r.sum.requests, 0);
+  console.log(`  bludhaven Workers: ${n(total)} requests; whole account: ${n(all)} requests in 24 h`);
+  type H = { sum: { requests: number; errors: number }; quantiles: { cpuTimeP99: number }; dimensions: { scriptName: string; datetimeHour: string } };
+  const hours = new Map<string, { req: number; err: number; cpu: number }>();
+  for (const h of acc.byHour as H[]) {
+    if (!["bludhaven-web", "bludhaven-tiles", "bludhaven-og"].includes(h.dimensions.scriptName)) continue;
+    const k = `${h.dimensions.scriptName} ${h.dimensions.datetimeHour}`;
+    const x = hours.get(k) ?? { req: 0, err: 0, cpu: 0 };
+    hours.set(k, { req: x.req + h.sum.requests, err: x.err + h.sum.errors, cpu: Math.max(x.cpu, h.quantiles.cpuTimeP99) });
+  }
+  console.log("\nProduction Workers by hour (requests, errors, worst CPU p99):");
+  for (const [k, v] of [...hours].sort((a, b) => a[0].localeCompare(b[0]))) console.log(`  ${k}  ${n(v.req).padStart(9)}  ${n(v.err).padStart(6)} err  cpu p99 ${ms(v.cpu)}`);
+}
+
+// R2: operations by action over the day (Class A writes and lists, Class B reads).
+const R = `query($acc: String!, $since: Time!, $until: Time!) { viewer { accounts(filter: {accountTag: $acc}) {
+  r2OperationsAdaptiveGroups(limit: 100, filter: {datetime_geq: $since, datetime_leq: $until}) { sum { requests } dimensions { actionType responseStatusCode } } } } }`;
+const r2 = await gql(R, vars);
+const ops = r2.data?.viewer?.accounts?.[0]?.r2OperationsAdaptiveGroups as { sum: { requests: number }; dimensions: { actionType: string; responseStatusCode: number } }[] | undefined;
+if (!ops) unavailable("R2 analytics", r2.errors?.map((e) => e.message).join("; ") ?? "no data");
+else {
+  const by = new Map<string, number>();
+  for (const o of ops) by.set(o.dimensions.actionType, (by.get(o.dimensions.actionType) ?? 0) + o.sum.requests);
+  console.log("\nR2 operations, last 24 h (whole account):");
+  for (const [k, v] of [...by].sort((a, b) => b[1] - a[1])) console.log(`  ${k.padEnd(28)} ${n(v)}`);
+}
+
+// The zone: responses by status class and cache result, and the busiest hours.
+if (zoneId) {
+  const Z = `query($zone: String!, $since: Time!, $until: Time!) { viewer { zones(filter: {zoneTag: $zone}) {
+    byStatus: httpRequestsAdaptiveGroups(limit: 200, filter: {datetime_geq: $since, datetime_leq: $until}) { count dimensions { edgeResponseStatus cacheStatus } }
+    byHour: httpRequestsAdaptiveGroups(limit: 100, filter: {datetime_geq: $since, datetime_leq: $until}) { count dimensions { datetimeHour } }
+    bots: httpRequestsAdaptiveGroups(limit: 15, filter: {datetime_geq: $since, datetime_leq: $until}, orderBy: [count_DESC]) { count dimensions { verifiedBotCategory } } } } }`;
+  const z = await gql(Z, { zone: zoneId, since: vars.since, until: vars.until });
+  const zz = z.data?.viewer?.zones?.[0];
+  if (!zz) unavailable("Zone analytics", z.errors?.map((e) => e.message).join("; ") ?? "no data");
+  else {
+    const status = new Map<string, number>();
+    const cache = new Map<string, number>();
+    const notOk: [string, number][] = [];
+    let all = 0;
+    for (const g of zz.byStatus as { count: number; dimensions: { edgeResponseStatus: number; cacheStatus: string } }[]) {
+      all += g.count;
+      const cls = `${String(g.dimensions.edgeResponseStatus)[0]}xx`;
+      status.set(cls, (status.get(cls) ?? 0) + g.count);
+      cache.set(g.dimensions.cacheStatus, (cache.get(g.dimensions.cacheStatus) ?? 0) + g.count);
+      if (g.dimensions.edgeResponseStatus >= 500 || g.dimensions.edgeResponseStatus === 429) notOk.push([`${g.dimensions.edgeResponseStatus} ${g.dimensions.cacheStatus}`, g.count]);
+    }
+    const pct = (x: number) => `${((100 * x) / Math.max(1, all)).toFixed(2)}%`;
+    console.log(`\nZone ${zoneName}, last 24 h: ${n(all)} requests`);
+    console.log(`  by status: ${[...status].sort().map(([k, v]) => `${k} ${n(v)} (${pct(v)})`).join(", ")}`);
+    console.log(`  by cache: ${[...cache].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${n(v)} (${pct(v)})`).join(", ")}`);
+    console.log(`  5xx and 429: ${notOk.length ? notOk.sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}: ${n(v)}`).join(", ") : "none"}`);
+    const hours = (zz.byHour as { count: number; dimensions: { datetimeHour: string } }[]).sort((a, b) => b.count - a.count).slice(0, 3);
+    console.log(`  busiest hours: ${hours.map((h) => `${h.dimensions.datetimeHour} ${n(h.count)} (${(h.count / 3600).toFixed(1)}/s)`).join(", ")}`);
+    console.log(`  by verified bot category: ${(zz.bots as { count: number; dimensions: { verifiedBotCategory: string } }[]).map((b) => `${b.dimensions.verifiedBotCategory || "(none)"} ${n(b.count)}`).join(", ")}`);
+  }
+  // Rate limiting and custom WAF rules: what's set, by description and action only.
+  for (const phase of ["http_ratelimit", "http_request_firewall_custom"]) {
+    const rs = await rest(`/zones/${zoneId}/rulesets/phases/${phase}/entrypoint`);
+    if (rs.status === 404) console.log(`${phase}: no rules`);
+    else if (!rs.ok) unavailable(phase, rs.status);
+    else {
+      const rules = ((rs.result as { rules?: { description?: string; action?: string; enabled?: boolean; ratelimit?: unknown }[] }).rules ?? []);
+      console.log(`${phase}: ${rules.length} rule(s)`);
+      for (const r of rules) console.log(`  ${r.enabled === false ? "(off) " : ""}${r.action}: ${r.description ?? ""} ${r.ratelimit ? JSON.stringify(r.ratelimit) : ""}`);
+    }
+  }
+}
+
+// AI Gateway: each gateway's own rate limit, cache and log settings (no ids).
+const gws = await rest(`/accounts/${account}/ai-gateway/gateways`);
+if (!gws.ok || !Array.isArray(gws.result)) unavailable("AI Gateway", gws.status);
+else {
+  console.log(`\nAI Gateways: ${gws.result.length}`);
+  for (const g of gws.result as Record<string, unknown>[]) {
+    const keep = ["rate_limiting_limit", "rate_limiting_interval", "rate_limiting_technique", "cache_ttl", "cache_invalidate_on_update", "collect_logs", "authentication", "log_management"];
+    console.log(`  gateway: ${JSON.stringify(Object.fromEntries(keep.filter((k) => k in g).map((k) => [k, g[k]])))}`);
+  }
+}
