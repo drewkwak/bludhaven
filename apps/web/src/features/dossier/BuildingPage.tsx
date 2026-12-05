@@ -45,7 +45,6 @@ import { briefOf } from "./stage/hologram/lotsun";
 import { busiestHref } from "./links";
 import { BetterNearby, HeadlineList, LifeOfBuilding, SunRow, walkMin } from "./HomeReport";
 import { GlanceTabs } from "./GlanceTabs";
-import { BizHere, bizLine } from "../business/BizHere";
 import { firstGroup, glanceGroups, type GroupKey } from "./glance";
 import { StudyLinks } from "../studies/StudyLinks";
 import { pickHeadlines, sunHeadline, withSun } from "./headlineSun";
@@ -71,6 +70,7 @@ const NearestCam = lazy(() => import("../traffic/NearestCam"));
 const SubwayPanel = lazy(() => import("../subway/SubwayPanel"));
 const StreetCleaning = lazy(() => import("../park/StreetCleaning"));
 const RestroomLine = lazy(() => import("../restrooms/RestroomLine"));
+const BizHere = lazy(() => import("../business/BizHere"));
 // The Then view (aerials by year): its own chunk, fetched when Then is chosen.
 const ThenView = lazy(() => import("./stage/ThenView"));
 
@@ -291,7 +291,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
     landlord: v.network ? m.bld_glance_network({ buildings: count(v.network.n), homes: count(v.network.units) }) : lot.o ? prettyOwner(lot.o) : null,
     transit: station ? (station.routes ? m.bld_walk_to_routes({ min: walkMin(station.m), station: station.name, routes: station.routes }) : m.bld_walk_to({ min: walkMin(station.m), station: station.name })) : null,
     street: [v.asp?.blocks.length ? m.bld_glance_cleaning() : null, calls311 ? m.bld_glance_311({ count: calls311, n: count(calls311) }) : null].filter(Boolean).join(" · ") || null,
-    biz: v.businesses ? bizLine(v.businesses.rows) : null,
+    biz: bizLine(v.businesses?.rows),
   });
   // A lot nobody lives in (an office tower, a terminal) has no rent to show unless a headline says otherwise.
   const groups = all.filter((g) => !(g.key === "rent" && lot.u === 0 && !g.items.length));
@@ -440,7 +440,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           ) : null}
       </>
     ),
-    biz: v.businesses ? <BizHere biz={v.businesses} /> : null,
+    biz: v.businesses ? <Suspense fallback={null}><BizHere biz={v.businesses} /></Suspense> : null,
   };
   return (
     <Workspace
@@ -516,6 +516,13 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
       }
     />
   );
+}
+
+/** The Businesses square's line: the first name (already in sign case), and how many more. */
+function bizLine(rows: readonly { name: string }[] | undefined): string | null {
+  const first = rows?.[0];
+  if (!first) return null;
+  return rows.length > 1 ? m.bld_glance_biz_more({ name: first.name, n: count(rows.length - 1) }) : first.name;
 }
 
 const FT = 0.3048;

@@ -2,29 +2,16 @@
 // records place on the lot, each linking to its own page. A restaurant shows its posted grade (or a
 // closure with its date, or that it isn't inspected yet) and how many serious findings its page lists first.
 import * as stylex from "@stylexjs/stylex";
-import { useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
-import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { count } from "@bludhaven/schema/format";
 import { LinkList, pageStyles as ps } from "../dossier/Page";
 import { Panel } from "../dossier/stage/Workspace";
 import { NY_DATE } from "../dossier/format";
-import { businessTitle } from "../../lib/businessSearch";
 import { m } from "../../paraglide/messages.js";
 import type { LotBusinesses } from "./lot.server";
 import type { OnLot } from "./onLot";
 
-/** Rows shown before "Show all": a food hall or a terminal lists dozens. */
-const SHOWN = 12;
 const day = (d: string) => NY_DATE(`${d}T12:00:00Z`);
-
-/** The glance square's line: the first name, and how many more. */
-export function bizLine(rows: readonly OnLot[]): string | null {
-  const first = rows[0];
-  if (!first) return null;
-  const name = businessTitle(first.name);
-  return rows.length > 1 ? m.bld_glance_biz_more({ name, n: count(rows.length - 1) }) : name;
-}
 
 /** The right-hand word: the posted grade, or not inspected yet. A closure is said, dated, under the name. */
 function Grade({ b }: { b: OnLot }) {
@@ -54,9 +41,8 @@ function Sub({ b }: { b: OnLot }) {
   return parts.length ? <>{parts.flatMap((x, i) => (i ? [" · ", x] : [x]))}</> : null;
 }
 
-export function BizHere({ biz }: { biz: LotBusinesses }) {
-  const [all, setAll] = useState(false);
-  const rows = all ? biz.rows : biz.rows.slice(0, SHOWN);
+export default function BizHere({ biz }: { biz: LotBusinesses }) {
+  const rows = biz.rows;
   const food = biz.rows.some((b) => b.food);
   const dcwp = biz.rows.some((b) => !b.food);
   return (
@@ -75,34 +61,15 @@ export function BizHere({ biz }: { biz: LotBusinesses }) {
       <LinkList
         rows={rows.map((b) => ({
           href: `/biz/${encodeURIComponent(b.id)}`,
-          label: businessTitle(b.name),
+          label: b.name,
           sub: b.what || b.closed || b.serious ? <Sub b={b} /> : undefined,
           value: b.food ? <Grade b={b} /> : undefined,
         }))}
       />
-      {biz.rows.length > SHOWN && !all ? (
-        <button type="button" onClick={() => setAll(true)} {...stylex.props(s.more)}>
-          {m.bld_biz_all({ n: count(biz.rows.length) })}
-        </button>
-      ) : null}
     </Panel>
   );
 }
 
 const s = stylex.create({
   bad: { color: color.danger },
-  more: {
-    alignSelf: "flex-start",
-    marginTop: "6px",
-    padding: 0,
-    borderWidth: 0,
-    backgroundColor: "transparent",
-    font: "inherit",
-    fontSize: t.sm,
-    color: { default: color.fg2, ":hover": color.fg },
-    textDecoration: "underline",
-    textDecorationColor: color.rule2,
-    textUnderlineOffset: "3px",
-    cursor: "pointer",
-  },
 });

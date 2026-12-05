@@ -1402,7 +1402,6 @@
   "bld_better_stab": "de renta estabilizada",
   "bld_better_vs_hazards": "Este edificio tiene más infracciones peligrosas abiertas que el {pct}% de los {peers} edificios similares a menos de 10 minutos a pie.",
   "bld_better_vs_rate": "Este edificio tiene más infracciones por vivienda que el {pct}% de los {peers} edificios similares a menos de 10 minutos a pie.",
-  "bld_biz_all": "Ver los {n}",
   "bld_biz_cap_dcwp": "Otros negocios: licencias activas del DCWP, actualizadas el {date}.",
   "bld_biz_cap_food": "Restaurantes: inspecciones del Departamento de Salud, actualizadas el {date}.",
   "bld_biz_cap_lot": "Por lote fiscal. El nombre del letrero puede no ser el del permiso.",

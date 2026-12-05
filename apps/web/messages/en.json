@@ -1402,7 +1402,6 @@
   "bld_better_stab": "rent-stabilized",
   "bld_better_vs_hazards": "This building has more open hazardous violations than {pct}% of the {peers} similar buildings within a 10-minute walk.",
   "bld_better_vs_rate": "This building has more violations per home than {pct}% of the {peers} similar buildings within a 10-minute walk.",
-  "bld_biz_all": "Show all {n}",
   "bld_biz_cap_dcwp": "Other businesses: active DCWP licenses, updated {date}.",
   "bld_biz_cap_food": "Restaurants: Health Department inspections, updated {date}.",
   "bld_biz_cap_lot": "Listed by tax lot. A sign's name can differ from the permit's.",
