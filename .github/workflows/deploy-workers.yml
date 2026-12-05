@@ -218,6 +218,8 @@ jobs:
         env: { URL: "${{ steps.web.outputs.url }}" }
         run: |
           test -n "$URL"
+          # Marked as our own traffic, so it stays out of the visitor counts (lib/internal.server.ts).
+          curl() { command curl -A "PierInternal/1 (deploy smoke test)" "$@"; }
           # A new workers.dev route or Custom Domain (DNS and certificate) can take a few minutes.
           for i in $(seq 1 60); do
             [ "$(curl -s -o /dev/null -w '%{http_code}' "$URL/")" = 200 ] && break

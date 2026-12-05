@@ -21,7 +21,8 @@ import { explain, whyPlace } from "./explain";
 import { askLocale, askWords, LIST_TAILS, type AskWords } from "./words";
 import type { AskLedger } from "./ledger";
 import type { PoolStatus } from "../lib/pool";
-import { grammarOf, logQuestion, newQid, outcomeOf, placeOf, sessionHash } from "../features/analytics/log.server";
+import { grammarOf, logQuestion as logRow, newQid, outcomeOf, placeOf, sessionHash } from "../features/analytics/log.server";
+import { isInternal } from "../lib/internal.server";
 
 interface AskEnv extends PassEnv {
   AI?: Ai;
@@ -124,7 +125,7 @@ export async function handleAsk(req: Request): Promise<Response> {
   const check = await humanCheck(req, sid);
   if (check) return check;
   if (!(req.headers.get("accept") ?? "").includes(ASK_STREAM)) {
-    const { answer, headers } = await logged(body, q, sid, answerAsk(req, body, q, () => {}, sid));
+    const { answer, headers } = await logged(req, body, q, sid, answerAsk(req, body, q, () => {}, sid));
     return Response.json(answer, { headers });
   }
   const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
@@ -135,7 +136,7 @@ export async function handleAsk(req: Request): Promise<Response> {
   // The first line goes out at once, so the browser knows the stream is live. (no-transform below
   // keeps a compressing proxy from holding the small lines back until the answer.)
   void send({ type: "step", text: askWords(askLocale(req)).steps.reading });
-  const work = logged(body, q, sid, answerAsk(req, body, q, (text) => void send({ type: "step", text }), sid))
+  const work = logged(req, body, q, sid, answerAsk(req, body, q, (text) => void send({ type: "step", text }), sid))
     .then(({ answer }) => send({ type: "answer", answer }))
     .catch((err: unknown) => { console.error("ask stream failed", String(err)); return send({ type: "error", title: askWords(askLocale(req)).unavailable }); })
     .finally(() => w.close().catch(() => {}));
@@ -149,10 +150,12 @@ type Answered = { answer: AskAnswer; headers?: Record<string, string>; why?: str
  * Every question goes into the question log (ADR 0017) with what became of it, and its answer
  * carries the row's qid so follow-up and drill-down clicks join back to it. A failure is logged too.
  */
-async function logged(body: AskRequest, q: string, sid: string, work: Promise<Answered>): Promise<Answered> {
+async function logged(req: Request, body: AskRequest, q: string, sid: string, work: Promise<Answered>): Promise<Answered> {
   const qid = newQid();
   const via = body.via && ASK_VIAS.includes(body.via) ? body.via : "";
   const session = await sessionHash(sid);
+  // Our own questions (QA, the owner) stay out of the log people's questions are read from.
+  const logQuestion = isInternal(req) ? () => {} : logRow;
   try {
     const r = await work;
     const a = r.answer;
