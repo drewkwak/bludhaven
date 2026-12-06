@@ -3599,8 +3599,8 @@
   "bld_strip_none": "none",
   "bld_strip_none_month": "No records this month.",
   "bld_strip_none_year": "No records this year.",
-  "bld_strip_point_month": "Point at a month to read it.",
-  "bld_strip_point_year": "Point at a year to read it.",
+  "bld_strip_point_month": "Tap or point at a month to read it.",
+  "bld_strip_point_year": "Tap or point at a year to read it.",
   "bld_strip_recent": "12 months",
   "bld_strip_total": "Since 2010",
   "bld_strip_vs_typical": "Against typical",
@@ -8054,6 +8054,7 @@
   "search_note_unread": "Couldn't read that.",
   "search_note_unread_words": "Couldn't read \"{words}\".",
   "search_on_map": "On the map",
+  "search_outside_nyc": "You're outside New York City, so there is no tract to show.",
   "search_placeholder": "Type an address, a neighborhood or a ZIP, or ask: how much sunlight does my building get?",
   "search_placeholder_here": "Ask about {place}, or type a place or a question",
   "search_placeholder_mid": "Type an address, a neighborhood or a ZIP, or ask a question",
@@ -9320,6 +9321,7 @@
   "side_owner_missing_body": "Networks change with HPD registrations. Open a building to find its current one.",
   "side_owner_more": "Show {n} more",
   "side_owner_more_lots": "Show {n} more lots",
+  "side_owner_most_tag": "Highest rate here · ",
   "side_owner_n_lots": [
     {
       "declarations": [

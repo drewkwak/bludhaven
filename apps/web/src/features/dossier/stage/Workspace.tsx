@@ -85,7 +85,10 @@ const s = stylex.create({
   page: { height: "100%", display: "grid", gridTemplateColumns: "minmax(0,1fr)", gridTemplateRows: { default: `${layout.cmd} minmax(0,1fr)`, [media.narrow]: "auto" },
     // Never sideways: a wide child is clipped, not a reason for the page to scroll left and right.
     overflowY: { default: "hidden", [media.narrow]: "auto" }, overflowX: "hidden", backgroundColor: color.window, color: color.fg, fontSize: t.md, lineHeight: t.lh },
-  pagePair: { gridTemplateRows: { default: `${layout.cmd} minmax(0,1fr)`, [media.narrow]: "auto", [media.phone]: "auto" }, overflowY: { default: "hidden", [media.narrow]: "auto", [media.phone]: "auto" }, overflowX: "hidden" },
+  // Below the wide layout the rows pack to the top: stretched to the window, a short page (compare
+  // with no homes picked yet) gave its bar a third of the screen as empty space.
+  pagePair: { gridTemplateRows: { default: `${layout.cmd} minmax(0,1fr)`, [media.narrow]: "auto", [media.phone]: "auto" }, overflowY: { default: "hidden", [media.narrow]: "auto", [media.phone]: "auto" }, overflowX: "hidden",
+    alignContent: { default: null, [media.narrow]: "start", [media.phone]: "start" } },
   // Below the wide layout the page scrolls as one column, so the grid and its columns take their
   // content's height: a 0 minimum let the rows shrink to the window and the columns drew over each other.
   // The columns are panes on the window, a gutter apart (edge to edge on a phone).

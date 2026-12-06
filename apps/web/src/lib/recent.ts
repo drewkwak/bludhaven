@@ -33,7 +33,9 @@ function save(next: string[]) {
 export function addRecent(text: string) {
   const t = text.trim().replace(/\s+/g, " ");
   if (t.length < 2 || t.length > 200) return;
-  save([t, ...load().filter((x) => x.toLowerCase() !== t.toLowerCase())].slice(0, MAX));
+  // "Is Bushwick safe" and "is bushwick safe?" are one search: case and a closing mark don't make a new one.
+  const key = (x: string) => x.toLowerCase().replace(/[\s?.!¿¡]+$/u, "");
+  save([t, ...load().filter((x) => key(x) !== key(t))].slice(0, MAX));
 }
 
 /** Drops one search from the list. */

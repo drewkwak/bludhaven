@@ -18,4 +18,13 @@ describe("recent searches", () => {
     expect(read()).toEqual([]);
     expect(typeof useRecent).toBe("function");
   });
+
+  test("the same words with a question mark or other case are one search", () => {
+    const read = () => JSON.parse(localStorage.getItem("bh-recent") ?? "[]") as string[];
+    clearRecent();
+    addRecent("Is Bushwick safe?");
+    addRecent("is bushwick safe");
+    expect(read()).toEqual(["is bushwick safe"]);
+    clearRecent();
+  });
 });

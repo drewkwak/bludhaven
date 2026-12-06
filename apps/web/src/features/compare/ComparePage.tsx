@@ -634,7 +634,7 @@ function MapStage({ v, p, letters, two, pick, bar }: { v: CompareView | null; p:
           </div>}
         </div>
       ) : null}
-      <div {...stylex.props(s.stage)}>
+      <div {...stylex.props(s.stage, !map && s.stageEmpty)}>
       {map ? (
         <div {...stylex.props(s.mapFit)} style={{ ["--mw" as string]: map.w, ["--mh" as string]: map.h }}>
           {/* An image, not inner HTML: the page enforces Trusted Types, which refuses markup set
@@ -792,7 +792,7 @@ function AddHome({
   return (
     <div {...stylex.props(s.add, compact && s.addCompact)}>
       {compact ? null : (
-        <div {...stylex.props(s.letter, s.letterGhost)} aria-hidden="true">
+        <div {...stylex.props(s.letter, s.letterGhost, s.letterStart)} aria-hidden="true">
           {LETTERS[refs.length]}
         </div>
       )}
@@ -865,11 +865,15 @@ function AddHome({
 // Legibility: readable text is fg or fg2 at t.md or larger; fg3 is kept for quiet marks.
 const s = stylex.create({
   // On a phone: the name and the way out on one row, the question under them, nothing off the right edge.
-  top: { display: "grid", gridTemplateColumns: { default: `${layout.dossier} minmax(0, 1fr) auto`, [media.phone]: "minmax(0, 1fr) auto" }, alignItems: "stretch", backgroundColor: color.window },
+  // Rows packed to the top on a phone: stretched, the logo's row grew to half the bar and dropped the
+  // theme switch and Search under the logo's line.
+  top: { display: "grid", gridTemplateColumns: { default: `${layout.dossier} minmax(0, 1fr) auto`, [media.phone]: "minmax(0, 1fr) auto" }, alignItems: "stretch",
+    alignContent: { default: null, [media.phone]: "start" }, backgroundColor: color.window },
   // The logo at layout.logoInset from the window's top and left, as on every page.
   brand: { display: "flex", alignItems: "flex-start", gap: "10px", paddingInline: layout.logoInset, paddingTop: layout.logoTop, minHeight: layout.touch, fontWeight: t.w600, fontSize: t.lg, color: color.fg, textDecoration: "none" },
   cmd: { display: "grid", alignContent: "center", gap: "4px", paddingInline: { default: "24px", [media.phone]: "16px" }, paddingBlockEnd: { default: 0, [media.phone]: "10px" }, minWidth: 0, gridColumn: { default: null, [media.phone]: "1 / -1" }, gridRow: { default: null, [media.phone]: 2 } },
-  q: { margin: 0, fontSize: t.lg, fontWeight: t.w500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
+  // On a phone the title wraps: "Compare Empire State Building and Stuyvesant…" hid the second home's name.
+  q: { margin: 0, fontSize: t.lg, fontWeight: t.w500, whiteSpace: { default: "nowrap", [media.phone]: "normal" }, overflow: "hidden", textOverflow: "ellipsis" },
   // On a phone the lens line wraps instead of being cut mid-word at the edge (QA re-test 57).
   chips: { display: "flex", flexWrap: { default: "nowrap", [media.phone]: "wrap" }, gap: { default: "10px", [media.phone]: "2px 10px" }, fontSize: t.sm, color: color.fg3, whiteSpace: "nowrap", overflow: "hidden" },
   chipB: { fontWeight: t.w400, color: color.fg2 },
@@ -946,6 +950,8 @@ const s = stylex.create({
   letterGhost: { color: color.fg, backgroundColor: "transparent", borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2 },
 
   stage: { position: "relative", overflow: "hidden", containerType: "size", flexGrow: 1, flexShrink: 0, minHeight: { default: "240px", [media.narrow]: "320px", [media.phone]: "280px" } },
+  // No homes picked yet, so no map: on a phone the address box comes first instead of an empty dark box.
+  stageEmpty: { minHeight: { default: "240px", [media.narrow]: "320px", [media.phone]: 0 }, flexGrow: { default: 1, [media.phone]: 0 } },
   mapFit: { position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)",
     width: "max(100cqw, calc(100cqh * var(--mw) / var(--mh)))", height: "max(100cqh, calc(100cqw * var(--mh) / var(--mw)))" },
   mapSvg: { position: "absolute", inset: 0, display: "block", width: "100%", height: "100%" },
@@ -1015,6 +1021,8 @@ const s = stylex.create({
   dim: { color: color.fg2 },
   add: { position: "relative", display: "grid", gap: "8px", alignContent: "start" },
   addCompact: { gap: "6px" },
+  // A grid child stretches across the column; the letter is a badge, as wide as its letter.
+  letterStart: { justifySelf: "start" },
   addLabel: { fontSize: t.md, color: color.fg2 },
   input: { width: "100%", boxSizing: "border-box", height: layout.row, paddingInline: "12px", backgroundColor: color.well, color: color.fg, fontSize: t.lg,
     fontFamily: t.family, borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },

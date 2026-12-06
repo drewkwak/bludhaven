@@ -7971,6 +7971,7 @@
   "search_note_unread": "No lo entendimos.",
   "search_note_unread_words": "No entendimos \"{words}\".",
   "search_on_map": "En el mapa",
+  "search_outside_nyc": "Estás fuera de la ciudad de Nueva York, así que no hay un sector censal que mostrar.",
   "search_placeholder": "Escribe una dirección, un barrio o un código postal",
   "search_placeholder_here": "Escribe otra dirección, un barrio o un código postal",
   "search_placeholder_mid": "Escribe una dirección, un barrio o una pregunta",
@@ -9225,6 +9226,7 @@
   "side_owner_missing_body": "Las redes cambian con los registros de HPD. Abre un edificio para ver su red actual.",
   "side_owner_more": "Ver {n} más",
   "side_owner_more_lots": "Ver {n} lotes más",
+  "side_owner_most_tag": "Tasa más alta aquí · ",
   "side_owner_n_lots": [
     {
       "declarations": [

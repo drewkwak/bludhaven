@@ -521,7 +521,8 @@ const s = stylex.create({
     transitionProperty: "background-color, transform",
     transitionDuration: motion.press,
   },
-  key: { fontSize: t.sm, opacity: 0.6 },
+  // The Enter key's mark means nothing on a touch screen, which has no such key on the button's side.
+  key: { fontSize: t.sm, opacity: 0.6, display: { default: "inline", [media.noHover]: "none" } },
   door: {
     display: "grid",
     gap: space.s1,
