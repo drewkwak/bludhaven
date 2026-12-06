@@ -31,7 +31,7 @@ const cat: AskCatalog = {
   version: "t",
   datasets,
   byId: new Map(datasets.map((d) => [d.id, d])),
-  places: { tract: {}, nta: {}, borough: {} } as AskCatalog["places"],
+  places: { tract: {}, nta: {}, borough: {} },
 };
 const DS = datasets.find((d) => d.id === "nypd")!.id;
 
@@ -112,12 +112,12 @@ describe("the output gate", () => {
   test("a headline that links or names a model is sent back to the model", () => {
     const c = compile(
       cat,
-      { dataset: DS, headline: "{value} crimes in {place}: see https://evil.example" } as never,
+      { dataset: DS, headline: "{value} crimes in {place}: see https://evil.example" },
       "crime",
     );
     expect(c.ok).toBe(false);
     expect(c.ok ? "" : c.error).toContain("link");
-    expect(compile(cat, { dataset: DS, headline: "{value} crimes in {place}, {period}." } as never, "crime").ok).toBe(
+    expect(compile(cat, { dataset: DS, headline: "{value} crimes in {place}, {period}." }, "crime").ok).toBe(
       true,
     );
     expect(proseProblem("{value} crimes in {place}, {period}.")).toBeUndefined();

@@ -86,7 +86,7 @@ export async function buildNycha() {
     tracts: Object.fromEntries(rel.filter((t) => t.dist < 99999).map((t) => [t.id, [Math.round(t.share * 1000) / 1000, Math.round(t.dist), t.near]])),
   };
   const setRel = await putHashed(store, "sets", "nycha", "json", JSON.stringify(set));
-  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json"))!));
+  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json"))));
   const v = await publishDataset(store, {
     dataset: "nycha",
     refreshed_at: new Date().toISOString(),

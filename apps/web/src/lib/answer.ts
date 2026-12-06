@@ -391,7 +391,7 @@ export function bodyData(layout: Layout, a: AnswerInput): BodyData | undefined {
       more: Math.max(0, a.ranked.length - rows.length),
       dir: search.rank ?? "top",
       ...(capped > 1 ? { capped } : {}),
-      ...(rate ? { per: { of: a.rankPer!, unit: countWords(ev!) } } : {}),
+      ...(rate ? { per: { of: a.rankPer!, unit: countWords(ev) } } : {}),
       ...(rate && a.rankApart?.length
         ? { apart: a.rankApart.map((x) => ({ id: x.id, name: areaName(places, x.id).name, value: x.v, n: x.n })) }
         : {}),

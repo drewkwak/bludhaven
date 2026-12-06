@@ -70,7 +70,7 @@ export function TrendChart({
           <span key={se.key} {...stylex.props(s.key)}>
             <svg width="18" height="8" aria-hidden="true"><line x1="0" x2="18" y1="4" y2="4" strokeDasharray={DASH[se.style]} style={{ stroke: se.strong ? color.fg : color.fg3 }} strokeWidth={se.strong ? 1.5 : 1.25} /></svg>
             {se.label}
-            {hi >= 0 && se.values[hi] != null ? <b {...stylex.props(s.kv)}>{format(se.values[hi]!)}</b> : null}
+            {hi >= 0 && se.values[hi] != null ? <b {...stylex.props(s.kv)}>{format(se.values[hi])}</b> : null}
           </span>
         ))}
         {band ? <span {...stylex.props(s.key)}><i {...stylex.props(s.bandKey)} />{band.label}</span> : null}

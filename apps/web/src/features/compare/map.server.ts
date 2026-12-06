@@ -74,7 +74,7 @@ async function floodPaths(zoom: number, x0: number, y0: number, w: number, h: nu
   ]);
   const d: Partial<Record<FloodKind, string>> = {};
   cells.forEach((c, n) => {
-    const cell = c as FloodCell | undefined;
+    const cell = c;
     if (!cell) return;
     const [cx, cy] = keys[n]!.split("_").map(Number) as [number, number];
     const corner = floodCellCorner(cx, cy);
@@ -99,7 +99,7 @@ async function floodPaths(zoom: number, x0: number, y0: number, w: number, h: nu
           d[kind] = (d[kind] ?? "") + pts + "Z";
         }
   });
-  return { d, asOf: (ix as FloodIndex | undefined)?.as_of ?? null };
+  return { d, asOf: (ix)?.as_of ?? null };
 }
 
 interface Tile { x: number; y: number; layer: MvtLayer }

@@ -132,7 +132,7 @@ export function subwayFacts(
     const st = nearestWhere(
       ix,
       p,
-      (c) => c.st !== "Subway" && c.st !== "Open Cut" && routes(c.r).some((r) => track!.routes.includes(r)),
+      (c) => c.st !== "Subway" && c.st !== "Open Cut" && routes(c.r).some((r) => track.routes.includes(r)),
     );
     track.structure = st?.c.st ?? "Elevated";
   }

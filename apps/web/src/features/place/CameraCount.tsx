@@ -186,7 +186,7 @@ export function CameraCount({
                   <i aria-hidden="true" {...stylex.props(c.dot)} style={{ backgroundColor: colors[i] }} />
                   {o}
                 </span>
-                <span {...stylex.props(s.n, c.end)}>{fmt(by[i]!)}</span>
+                <span {...stylex.props(s.n, c.end)}>{fmt(by[i])}</span>
               </li>
             ) : null,
           )}
@@ -253,7 +253,7 @@ function nameOf(kind: "tract" | "nta" | "zip" | "borough", id: string, places: P
   const first = id.split("+")[0]!;
   if (kind === "nta") return places?.nta[first]?.[0] ?? id;
   if (kind === "tract")
-    return places?.tract[first] ? `${places.tract[first]![0]}, ${places.tract[first]![2]}` : msg.pl_cam_tract({ id });
+    return places?.tract[first] ? `${places.tract[first][0]}, ${places.tract[first][2]}` : msg.pl_cam_tract({ id });
   if (kind === "borough") return places?.borough[first]?.[0] ?? id;
   return msg.pl_zip({ id });
 }

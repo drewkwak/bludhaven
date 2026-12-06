@@ -65,7 +65,7 @@ function hatchOf(ctx: Ctx, pal: Palette) {
   if (hatches.has(ctx)) return hatches.get(ctx)!;
   const g = pal.marks.gap;
   const tile = typeof OffscreenCanvas === "function" ? new OffscreenCanvas(g, g) : Object.assign(document.createElement("canvas"), { width: g, height: g });
-  const t = tile.getContext("2d") as Ctx | null;
+  const t = tile.getContext("2d");
   let pat: CanvasPattern | null = null;
   if (t) {
     t.strokeStyle = pal.sunLost;

@@ -17,7 +17,7 @@ export function placeTrend(years: readonly number[], here: readonly number[], ci
   for (const back of [1, 3]) {
     const i = at(last - back), j = at(last);
     if (i < 0 || j < 0) continue;
-    steps.push({ from: last - back, to: last, a: h[i]!, b: h[j]!, pct: pctOf(h[i]!, h[j]!), clear: clear(h[i]!, h[j]!), city: c[i] ? pctOf(c[i]!, c[j]!) : null });
+    steps.push({ from: last - back, to: last, a: h[i]!, b: h[j]!, pct: pctOf(h[i]!, h[j]!), clear: clear(h[i]!, h[j]!), city: c[i] ? pctOf(c[i], c[j]!) : null });
   }
   return steps.length ? { years: ys, here: h, city: c, last, steps } : undefined;
 }

@@ -3,7 +3,7 @@
 // that were there, so demolitions count against). Market-rate and affordable alike. Each row has the
 // new homes per 1,000 existing beside. Rows map the neighborhood.
 import * as stylex from "@stylexjs/stylex";
-import { count, NO_VALUE, type Cube, type LayerId } from "@bludhaven/schema";
+import { count, NO_VALUE, type Cube } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, useAsync, type Places } from "../../lib/data";
 import { projectName, projectStage, signed16, type HousingFile, type HousingRow } from "../../lib/projects";
@@ -61,7 +61,7 @@ export function NewHomes({ boot, places, nav, ask }: { boot: Boot; places: Place
   }, [!!d]).data;
   const biggest = (id: string): HousingRow | undefined => hf?.nta[id]?.top.find((p) => (p[5] ?? 0) > 0);
   const name = (id: string) => places?.nta[id]?.[0] ?? id;
-  const go = (id: string) => nav({ layers: [DS as LayerId, "boro"], sel: [`nta:${id}`], level: "nta", rank: undefined, steps: [], query: undefined }, { push: true });
+  const go = (id: string) => nav({ layers: [DS, "boro"], sel: [`nta:${id}`], level: "nta", rank: undefined, steps: [], query: undefined }, { push: true });
   const shown = d?.rows.slice(0, SHOWN) ?? [];
   const top = shown[0];
   const what = msg.pl2_nh_what({ units: d?.units ? "yes" : "no" });

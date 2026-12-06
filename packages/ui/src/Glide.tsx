@@ -61,10 +61,10 @@ export function useGlide(as: "div" | "li" = "div", pill = false) {
       if (e.pointerType === "mouse") move(rowOf(document.activeElement));
     },
     onFocus: (e: FocusEvent) => {
-      if ((e.target as Element).matches?.(":focus-visible")) move(rowOf(e.target));
+      if ((e.target).matches?.(":focus-visible")) move(rowOf(e.target));
     },
     onBlur: (e: FocusEvent) => {
-      if (!box.current?.contains(e.relatedTarget as Node)) move(null);
+      if (!box.current?.contains(e.relatedTarget)) move(null);
     },
   };
 

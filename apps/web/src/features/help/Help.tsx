@@ -130,7 +130,7 @@ export function KindChips({ points }: { points: readonly HelpPoint[] | null }) {
               }}
             />
             {helpKind(kind)}
-            <span {...stylex.props(k.n)}>{counts[i]!.toLocaleString(intlLocale())}</span>
+            <span {...stylex.props(k.n)}>{counts[i].toLocaleString(intlLocale())}</span>
           </button>
         );
       })}

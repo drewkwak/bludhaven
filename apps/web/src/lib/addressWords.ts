@@ -34,7 +34,7 @@ export function addressWords(raw: string): string {
     const lw = w.toLowerCase().replace(/\.$/, "");
     // The house number (and a Queens "12-34") stays as typed.
     if (i === 0 && /^\d/.test(w)) return w;
-    if (i === words.length - 1 && SUFFIX[lw]) return SUFFIX[lw]!;
+    if (i === words.length - 1 && SUFFIX[lw]) return SUFFIX[lw];
     // "St" before a name is Saint: "306 St James Pl" reads "306 Saint James Place".
     if (
       lw === "st" &&
@@ -44,7 +44,7 @@ export function addressWords(raw: string): string {
     )
       return "Saint";
     // "E 14 St": a compass letter before a numbered street.
-    if (DIR[lw] && /^\d+(st|nd|rd|th)?$/i.test(words[i + 1] ?? "")) return DIR[lw]!;
+    if (DIR[lw] && /^\d+(st|nd|rd|th)?$/i.test(words[i + 1] ?? "")) return DIR[lw];
     // A numbered street: "5" or "5TH" before its suffix reads "5th".
     if (/^\d+(st|nd|rd|th)?$/i.test(w) && i > 0) {
       const next = (words[i + 1] ?? "").toLowerCase().replace(/\.$/, "");

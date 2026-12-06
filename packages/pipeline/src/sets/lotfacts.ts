@@ -415,7 +415,7 @@ export async function buildLotFacts(opts: { accept?: boolean } = {}) {
   };
   await store.put(`${PUB}${base}index.json`, JSON.stringify(index), "application/json");
   const zoned = lots.filter((l) => l.es).length;
-  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json"))!)) as { datasets: Record<string, unknown> };
+  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json")))) as { datasets: Record<string, unknown> };
   const v = await publishDataset(store, {
     dataset: "lotfacts",
     refreshed_at: new Date().toISOString(),

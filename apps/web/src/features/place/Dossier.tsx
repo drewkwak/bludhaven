@@ -75,7 +75,7 @@ export function Dossier(p: DossierProps) {
           </button>
         ))}
       </div>
-      {tab === "breakdown" ? <Suspense fallback={null}><Breakdown boot={p.boot} ev={ev!} inside={ev!.level === "tract" ? p.inside : undefined} place={place} search={p.search} nav={p.nav} /></Suspense> : <DossierBody {...p} />}
+      {tab === "breakdown" ? <Suspense fallback={null}><Breakdown boot={p.boot} ev={ev} inside={ev.level === "tract" ? p.inside : undefined} place={place} search={p.search} nav={p.nav} /></Suspense> : <DossierBody {...p} />}
     </>
   );
 }
@@ -170,7 +170,7 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked, no
   const ownCube = !!ev.cat && !ev.categories.some((c) => c.key === ev.cat);
   const rows = ev.frame.ids.map((id, i) => ({ id, v: ev.frame.areas[i]!.value })).filter((x) => x.v != null && (!inside || ev.level !== "tract" || inside.has(x.id)) && rankablePlace(ev.level, x.id, (t) => places.tract[t]?.[1]))
     .sort((a, b) => b.v! - a.v!).slice(0, 8);
-  const label = (id: string) => (ev.level === "tract" ? (places.tract[id]?.[0].replace("Census tract", "Tract") ?? id) + (places.tract[id] ? ` · ${places.nta[places.tract[id]![1]]?.[0] ?? ""}` : "")
+  const label = (id: string) => (ev.level === "tract" ? (places.tract[id]?.[0].replace("Census tract", "Tract") ?? id) + (places.tract[id] ? ` · ${places.nta[places.tract[id][1]]?.[0] ?? ""}` : "")
     : ev.level === "nta" ? (places.nta[id]?.[0] ?? id) : msg.pl_zip({ id }));
   const heading = (what: string) => (focusName ? msg.pl_dos_what_in({ what, place: focusName }) : msg.pl_dos_what_citywide({ what }));
   if (pinned) return (
@@ -377,7 +377,7 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
   const t0 = places?.tract[id];
   const nta = t0 ? places?.nta[t0[1]] : undefined;
   const a = fr && selIndex >= 0 ? fr.areas[selIndex] : undefined;
-  const events = useEventLanes({ ...({} as ViewSearch), layers: [], sel: [] } as unknown as ViewSearch, id).filter((e) => e.scope === "this tract");
+  const events = useEventLanes({ ...({} as ViewSearch), layers: [], sel: [] }, id).filter((e) => e.scope === "this tract");
   const countYear = lastFullYear(events) ?? r.year;
   // A tract with no published rent profile still has a panel: it reads as no rent, never as loading.
   const p = prof?.id === id ? prof : !pa.loading && pa.error ? emptyProfile(id) : undefined;
@@ -500,7 +500,7 @@ function CityExplore({ r, fr, places, onFocus, linked }: { r: Resolved; fr: Fram
   const city = useMemo(() => vals.filter((v): v is number => v != null), [vals]);
   const rank = useMemo(() => (fr && places ? rankNtas(r, fr, places, undefined) : undefined), [fr, places, r.lens]);
   const [brush, setBrush] = useState<[number, number] | null>(null);
-  const ids = (b: [number, number] | null) => (b && fr ? new Set(fr.ids.filter((_, i) => vals[i] != null && vals[i]! >= b[0] && vals[i]! < b[1])) : null);
+  const ids = (b: [number, number] | null) => (b && fr ? new Set(fr.ids.filter((_, i) => vals[i] != null && vals[i] >= b[0] && vals[i] < b[1])) : null);
   const ready = !!fr && !!places;
   const lit = ids(brush);
   const row = (x: { id: string; name: string; v: number }, i: number, n: number) => (
@@ -576,7 +576,7 @@ function TractTrend({ r, id, nta, ntaName, borough, places, prof, nav, baseYear 
           ...(ntaName ? [{ key: "n", label: ntaName.length > 22 ? msg.pl_ev_neighborhood() : ntaName, values: st.area, style: "dashed" as const }] : []),
           { key: "c", label: msg.pl_col_city(), values: st.city, style: "dotted" },
         ]}
-        band={{ lo: vals.map((v, i) => (v != null && moes[i] != null ? v - moes[i]! : null)), hi: vals.map((v, i) => (v != null && moes[i] != null ? v + moes[i]! : null)), label: msg.pl_dos_margin90() }}
+        band={{ lo: vals.map((v, i) => (v != null && moes[i] != null ? v - moes[i] : null)), hi: vals.map((v, i) => (v != null && moes[i] != null ? v + moes[i] : null)), label: msg.pl_dos_margin90() }}
         current={r.year} baseline={r.lens === "change" ? r.from : undefined} format={(v) => usd(v)} gaps={[[2000, 2009]]}
         onPick={(y) => nav({ year: y })}
         summary={ntaName ? msg.pl_dos_tt_summary({ name: ntaName }) : msg.pl_dos_tt_summary_nta()} />
@@ -624,7 +624,7 @@ function Similar({ id, r, places, onSelect }: { id: string; r: Resolved; places:
             {i ? ", " : ""}
             <button type="button" onClick={() => onSelect(x)} {...stylex.props(s.inline)}>
               {places?.tract[x]?.[0].replace("Census tract ", "") ?? x}
-              {places?.tract[x] ? ` ${places.tract[x]![2] === places.tract[id]?.[2] ? "" : `(${places.tract[x]![2]})`}` : ""}
+              {places?.tract[x] ? ` ${places.tract[x][2] === places.tract[id]?.[2] ? "" : `(${places.tract[x][2]})`}` : ""}
             </button>
           </span>
         ))}

@@ -192,7 +192,7 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
             bar={entities.length >= 1 && !(entities.length === 1 && at) ? <HomesBar es={entities} remove={remove} add={entities.length < MAX_ENTITIES ? <AddHome refs={refs} names={names} m={m} compact focus /> : null} /> : null} />
           {two && p ? <Strip p={entities.length > 2 ? pairAll(v!) : p} letters={entities.length > 2 ? LETTERS.slice(0, entities.length) : letters} months={v!.lotMonths} to={v!.lotTo ?? null} /> : null}
       </>}
-      rightLabel={two ? p!.es[1]!.title : entities.length ? msg.side_cmp_with_another() : msg.side_cmp_add_home()}
+      rightLabel={two ? p.es[1]!.title : entities.length ? msg.side_cmp_with_another() : msg.side_cmp_add_home()}
       // An answer led by one part of a home (at=flood, schools, noise, safety) is not a comparison: no
       // second-home column (QA-208). "Compare with another home" stays on the building's own page.
       // One home: the box to add the second sits in the bar over the map, on the first screen of a phone too.
@@ -640,9 +640,9 @@ function MapStage({ v, p, letters, two, pick, bar }: { v: CompareView | null; p:
           {/* An image, not inner HTML: the page enforces Trusted Types, which refuses markup set
               from script, so a compare page opened in place (not loaded) drew nothing but an error. */}
           <img alt="" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(themedSvg(map.svg, themePick))}`} {...stylex.props(s.mapSvg)} />
-          {v!.entities.map((x, k) => {
+          {v.entities.map((x, k) => {
             const pin = map.pins[k];
-            if (!pin || !p || p.idx.includes(k) || v!.entities.length < 3) return null;
+            if (!pin || !p || p.idx.includes(k) || v.entities.length < 3) return null;
             return (
               <a key={x.key} href={localHref(x.href)} {...stylex.props(s.pin, s.pinGhost)} style={{ left: `${(pin[0] / map.w) * 100}%`, top: `${(pin[1] / map.h) * 100}%` }}>
                 <span {...stylex.props(s.pinDot, s.pinDotGhost)}>{LETTERS[k]}</span>
@@ -814,7 +814,7 @@ function AddHome({
         aria-controls={compact ? "add-c-list" : "add-list"}
         role="combobox"
         aria-activedescendant={
-          hits[active] ? `hit-${hits[active]!.id}` : undefined
+          hits[active] ? `hit-${hits[active].id}` : undefined
         }
         onChange={(ev) => setQ(ev.target.value)}
         onKeyDown={(ev) => {
@@ -826,7 +826,7 @@ function AddHome({
             setActive((a) => Math.max(0, a - 1));
           } else if (ev.key === "Enter" && hits[active]) {
             ev.preventDefault();
-            void pick(hits[active]!);
+            void pick(hits[active]);
           } else if (ev.key === "Escape") setHits([]);
         }}
         {...stylex.props(s.input)}

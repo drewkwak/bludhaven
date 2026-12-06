@@ -81,7 +81,7 @@ export class AskLedger extends DurableObject {
   }
 
   private one(q: string, ...b: SqlStorageValue[]): Row {
-    return (this.sql.exec(q, ...b).toArray()[0] ?? {}) as Row;
+    return (this.sql.exec(q, ...b).toArray()[0] ?? {});
   }
 
   /**

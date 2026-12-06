@@ -79,7 +79,7 @@ function CameraKey({ v, focus }: { v: CameraView; focus: readonly number[] }) {
             <li key={o} {...stylex.props(c.camOp)}>
               <i aria-hidden="true" {...stylex.props(c.camDot)} style={{ backgroundColor: v.colors[i] }} />
               {o}
-              <span {...stylex.props(c.camN)}>{v.byOperator[i]!.toLocaleString(intlLocale())}</span>
+              <span {...stylex.props(c.camN)}>{v.byOperator[i].toLocaleString(intlLocale())}</span>
             </li>
           ) : null,
         )}

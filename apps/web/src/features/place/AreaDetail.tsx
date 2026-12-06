@@ -101,7 +101,7 @@ function AreaTrend({ r, id, nav, places, tractEntry, baseYear }: {
           ...(st.area ? [{ key: "t", label: msg.pl_area_typical_tract(), values: st.area, style: "dashed" as const }] : []),
           { key: "c", label: msg.pl_col_city(), values: st.city, style: "dotted" },
         ]}
-        band={{ lo: st.v.map((v, i) => (v != null && st.m[i] != null ? v - st.m[i]! : null)), hi: st.v.map((v, i) => (v != null && st.m[i] != null ? v + st.m[i]! : null)), label: msg.pl_area_margin() }}
+        band={{ lo: st.v.map((v, i) => (v != null && st.m[i] != null ? v - st.m[i] : null)), hi: st.v.map((v, i) => (v != null && st.m[i] != null ? v + st.m[i] : null)), label: msg.pl_area_margin() }}
         current={r.year} baseline={r.lens === "change" ? r.from : undefined} format={(v) => usd(v)}
         onPick={(y) => nav({ year: y })}
         summary={st.long ? msg.pl_area_summary_long() : msg.pl_area_summary_zip()} />

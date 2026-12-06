@@ -60,7 +60,7 @@ export async function inventPlanned(
     files: { tiles: BASE },
     headline: { buildings: 1, permitted: 1, tiles: 1 },
     changes: { kind: "publish", summary: "Test fixture: one invented planned building" },
-  } as DatasetManifest;
+  };
 }
 
 if (import.meta.main && process.argv.includes("--patch")) {

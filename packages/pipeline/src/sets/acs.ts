@@ -275,7 +275,7 @@ export function blockZcta(xwalk: string): Map<string, string> {
   for (let i = 1; i < lines.length; i++) {
     if (!lines[i]) continue;
     const r = cells(lines[i]!);
-    if (r[zi] && r[zi] !== "99999") out.set(r[bi]!.padStart(15, "0"), r[zi]!);
+    if (r[zi] && r[zi] !== "99999") out.set(r[bi]!.padStart(15, "0"), r[zi]);
   }
   return out;
 }
@@ -327,7 +327,7 @@ async function incomeThen() {
 
 export async function buildAcs() {
   const store = openStore();
-  const J = (b: Uint8Array | undefined) => JSON.parse(new TextDecoder().decode(b!));
+  const J = (b: Uint8Array | undefined) => JSON.parse(new TextDecoder().decode(b));
   const root = J(await store.get(PUB + "manifest.json"));
   const geo = J(await store.get(PUB + root.datasets.geo.manifest));
   const zipIds = new Set(J(await store.get(PUB + geo.ids["zip-2020"])) as string[]);

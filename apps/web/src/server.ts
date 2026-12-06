@@ -7,7 +7,7 @@ import { env } from "cloudflare:workers";
 import { tileResponse } from "../../tiles/src/handler";
 import { makeApp, type Db } from "../../api/src/app";
 import { askStatus, handleAsk, handleStripe } from "./ask/handler";
-import { PASS_PATH, passResponse, type PassEnv } from "./ask/pass";
+import { PASS_PATH, passResponse } from "./ask/pass";
 import { crawlResponse } from "./features/seo/crawl.server";
 import { siteFor } from "./features/seo/site.server";
 import { verifyMetaHtml, verifyTags } from "./features/seo/head";
@@ -46,7 +46,7 @@ const start = createStartHandler(defaultStreamHandler);
 const bindings = env as { PUB?: R2Bucket; TILES?: Fetcher; DB?: D1Database; OG?: Fetcher };
 const bucket = () => bindings.PUB;
 const d1 = (): Db => ({
-  all: async <T,>(sql: string, params: unknown[]) => ((await bindings.DB!.prepare(sql).bind(...params).all<T>()).results ?? []) as T[],
+  all: async <T,>(sql: string, params: unknown[]) => ((await bindings.DB!.prepare(sql).bind(...params).all<T>()).results ?? []),
 });
 let api: ReturnType<typeof makeApp> | undefined;
 
@@ -131,7 +131,7 @@ async function route(req: Request, url: URL, nonce: string): Promise<Response> {
   {
     if (url.pathname === "/api/v1/ask" && req.method === "POST") return handleAsk(req);
     if (url.pathname === "/api/v1/ask/status") return askStatus();
-    if (url.pathname === PASS_PATH) return passResponse(req, url, env as PassEnv);
+    if (url.pathname === PASS_PATH) return passResponse(req, url, env);
     if (url.pathname === INTERNAL_PATH && req.method === "GET") return internalResponse(req, url);
     // Our own visits never reach the counts (lib/internal.server).
     if ((url.pathname === "/api/v1/vitals" || url.pathname === "/api/v1/events") && req.method === "POST" && isInternal(req)) {

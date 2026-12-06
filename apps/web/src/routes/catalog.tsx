@@ -68,8 +68,8 @@ function Catalog() {
         {ds.map((d) => {
           const years = d.years;
           // The rows carry the publisher's English; another language takes the layer's own name and note.
-          const layer = getLocale() === "en" ? undefined : LAYER_INFO[d.dataset as keyof typeof LAYER_INFO];
-          const href = d.dataset === "rent" ? "/" : LAYER_INFO[d.dataset as keyof typeof LAYER_INFO] ? `/?rail=1&layers=rent,${d.dataset},boro` : null;
+          const layer = getLocale() === "en" ? undefined : LAYER_INFO[d.dataset];
+          const href = d.dataset === "rent" ? "/" : LAYER_INFO[d.dataset] ? `/?rail=1&layers=rent,${d.dataset},boro` : null;
           return (
             <section key={d.dataset} id={d.dataset} {...stylex.props(s.row)}>
               <div>

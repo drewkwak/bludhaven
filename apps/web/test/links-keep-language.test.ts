@@ -16,7 +16,7 @@ test("every <a href> the app writes goes through localHref, or names another sit
       // The element this attribute belongs to: <link> in the head and router <Link>s are exempt.
       const tag = /^<\s*([A-Za-z][\w.]*)/.exec(src.slice(src.lastIndexOf("<", m.index)))?.[1];
       if (tag === "link" || tag === "Link") continue;
-      const rest = src.slice(m.index! + m[0].length, m.index! + m[0].length + 40);
+      const rest = src.slice(m.index + m[0].length, m.index + m[0].length + 40);
       const ok = m[1] === '"' ? !rest.startsWith("/") : /^local(?:Href|Path)\(|^["'`](#|https?:|mailto:|tel:)/.test(rest);
       if (!ok) bad.push(`${f}:${src.slice(0, m.index).split("\n").length}`);
     }

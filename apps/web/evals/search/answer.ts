@@ -43,7 +43,7 @@ export interface Got {
 const DOTS = new Set(["kinds", "restaurants", "violence", "alpr", "crimetypes"]);
 export function ofQuery(q: Query): Omit<Got, "rule"> {
   // The answer reaches the screen through the URL: a query its own URL can't read back shows nothing.
-  const back = parseQuery(serializeQuery(q) as Record<string, unknown>);
+  const back = parseQuery(serializeQuery(q));
   if (!back || JSON.stringify(back.measures) !== JSON.stringify(q.measures)) return { kind: "say", subject: "unreadable-url" };
   const m = q.measures[0];
   const ds = m && "dataset" in m ? m.dataset : undefined;
@@ -178,7 +178,7 @@ export async function queryAfter(text: string, env: Env): Promise<Query | undefi
   }
   if (d.do === "place" || d.do === "nav") {
     const focus = d.do === "place" ? `${d.place.kind}:${d.place.id}` : undefined;
-    return queryOf({ ...search, ...d.patch, ...(focus ? { focus } : {}) } as never);
+    return queryOf({ ...search, ...d.patch, ...(focus ? { focus } : {}) });
   }
   return undefined;
 }

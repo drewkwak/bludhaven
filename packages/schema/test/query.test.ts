@@ -134,7 +134,7 @@ describe("C7 carries the query", () => {
       measures: [{ preset: "all" }],
     });
     expect(serializeSearch(s)).toMatchObject({ op: "profile", e: "tract:36047042500", m: "@all" });
-    expect(parseSearch(serializeSearch(s)).query).toEqual(s.query!);
+    expect(parseSearch(serializeSearch(s)).query).toEqual(s.query);
     expect(parseSearch({ layers: "rent,boro" }).query).toBeUndefined();
     expect(parseSearch({ op: "nope", m: "@all" }).query).toBeUndefined();
   });

@@ -13,6 +13,10 @@ import { parseSearch, serializeSearch } from "@bludhaven/schema";
 import type { BuildingView, PlaceView } from "../src/features/dossier/types";
 import type { Places } from "../src/lib/data";
 
+/** A JSON-LD node, read loosely: the tests reach into nested schema.org properties. */
+// oxlint-disable-next-line typescript/no-explicit-any
+type LdNode = Record<string, any>;
+
 const urlLocale = getLocale;
 const as = (l: Locale) => overwriteGetLocale(() => l);
 afterEach(() => overwriteGetLocale(urlLocale));
@@ -128,7 +132,7 @@ describe("building pages", () => {
   });
 
   test("schema.org: an apartment complex with an address, coordinates and breadcrumbs", () => {
-    const g = JSON.parse(buildingSeo(prod, building()).ld!)["@graph"] as Record<string, any>[];
+    const g = JSON.parse(buildingSeo(prod, building()).ld!)["@graph"] as LdNode[];
     const node = g.find((n) => n["@type"] === "ApartmentComplex")!;
     expect(node.address).toMatchObject({ streetAddress: "350 5th Avenue", addressLocality: "Brooklyn", postalCode: "11216", addressRegion: "NY" });
     expect(node.geo).toMatchObject({ latitude: 40.68, longitude: -73.94 });
@@ -149,7 +153,7 @@ describe("Spanish head tags", () => {
     expect(s.description).toContain("Dueño: Example Oval LLC, que tiene otros 2 lotes.");
     expect(s.description).toContain("5 infracciones de HPD, 5 solicitudes al 311 desde 2010.");
     expect(s.imageAlt).toBe("350 5th Avenue: registros desde 2010");
-    const g = JSON.parse(s.ld!)["@graph"] as Record<string, any>[];
+    const g = JSON.parse(s.ld!)["@graph"] as LdNode[];
     const page = g.find((n) => n["@type"] === "WebPage")!;
     expect(page.url).toBe("https://example.org/es/b/3018500001");
     expect(page.inLanguage).toBe("es");
@@ -197,7 +201,7 @@ describe("place pages", () => {
 
   test("a tract with rent carries a Dataset", () => {
     const v = { ...place("tract", "36047025400"), rent: building().rent };
-    const g = JSON.parse(placeSeo(prod, v).ld!)["@graph"] as Record<string, any>[];
+    const g = JSON.parse(placeSeo(prod, v).ld!)["@graph"] as LdNode[];
     const ds = g.find((n) => n["@type"] === "Dataset")!;
     expect(ds.description.length).toBeGreaterThan(50);
     expect(ds.temporalCoverage).toBe("2010/2023");
@@ -228,7 +232,7 @@ describe("map views", () => {
 
   test("the canonical keys agree with the schema's serializer", () => {
     const raw = { level: "nta", lens: "amount", year: "2021", focus: "borough:36047", layers: "rent,hpd,boro", sel: "tract:36047025400", z: "11/40.7/-73.9" };
-    const s = serializeSearch(parseSearch(raw)) as Record<string, string | number>;
+    const s = serializeSearch(parseSearch(raw));
     delete s.z;
     expect(viewPath(raw)).toBe(viewPath(s));
     expect(viewPath(raw)).toBe(`/?${Object.keys(s).sort().map((k) => `${k}=${String(s[k])}`).join("&")}`);

@@ -64,7 +64,7 @@ export function RestaurantList({ kind, at: given, q = "", boot, places, ask }: {
     if (centre && places) {
       const raw = (await Promise.all(ntasNear(places.nta, centre, SHARD_KM).map((n) => pubJson<unknown[][]>(joinPath(f.nta!, `${n}.json`)).catch(() => [])))).flat();
       const near = failingNear(read(raw), centre);
-      return { index, rows: near.rows as Row[], scope: at, near: { radius: near.radius, total: near.inRadius } };
+      return { index, rows: near.rows, scope: at, near: { radius: near.radius, total: near.inRadius } };
     }
     // A name can cover several neighborhoods ("Astoria" is QN0103+QN0104): read each one's shard.
     const ids = at.id.split("+");

@@ -42,7 +42,7 @@ export function CompareTrend({ r, ids, names, nav }: { r: Resolved; ids: string[
   const span = years.map((y, j) => [y, j] as const).filter(([y]) => y >= y0 && y <= y1);
   // The scale follows the estimates, with room for typical margins; a very wide band is cut off at
   // the plot's edge rather than squashing every line flat.
-  const vals = lines.flatMap((l) => span.flatMap(([, j]) => (l.v[j] == null ? [] : [l.v[j]!])));
+  const vals = lines.flatMap((l) => span.flatMap(([, j]) => (l.v[j] == null ? [] : [l.v[j]])));
   const room = Math.max(1, (Math.max(...vals) - Math.min(...vals)) * 0.2);
   const lo = Math.max(0, Math.min(...vals) - room), hi = Math.max(...vals) + room;
   const step = niceStep((hi - lo) / 3);
@@ -99,7 +99,7 @@ export function CompareTrend({ r, ids, names, nav }: { r: Resolved; ids: string[
               <line x1="0" x2="18" y1="4" y2="4" strokeDasharray={DASH[k]} {...stylex.props(s.swLine)} />
             </svg>
             <span {...stylex.props(s.name)}>{l.name}</span>
-            <b {...stylex.props(s.val)}>{j >= 0 && l.v[j] != null ? `${usd(l.v[j]!)}${l.top[j] ? "+" : ""}` : "–"}</b>
+            <b {...stylex.props(s.val)}>{j >= 0 && l.v[j] != null ? `${usd(l.v[j])}${l.top[j] ? "+" : ""}` : "–"}</b>
           </span>
         ))}
       </div>
@@ -116,13 +116,13 @@ export function CompareTrend({ r, ids, names, nav }: { r: Resolved; ids: string[
           if (l.v[i] == null) return [];
           const alone = l.v[i - 1] == null && l.v[i + 1] == null;
           if (y !== at && !alone && !l.top[i]) return [];
-          return [<i key={`${l.id}${y}`} {...stylex.props(s.dot, y === at && s.dotOn, l.top[i] && s.dotTop)} style={{ left: `${(X(y) / W) * 100}%`, top: `${Y(l.v[i]!)}px` }} />];
+          return [<i key={`${l.id}${y}`} {...stylex.props(s.dot, y === at && s.dotOn, l.top[i] && s.dotTop)} style={{ left: `${(X(y) / W) * 100}%`, top: `${Y(l.v[i])}px` }} />];
         }))}
         {ticks.map((v) => <span key={v} {...stylex.props(s.yl)} style={{ top: `${Y(v) - 7}px` }}>{usd(v)}</span>)}
         {xTicks.map((y) => <span key={y} {...stylex.props(s.xl, y === at && s.xlOn)} style={{ left: `${(X(y) / W) * 100}%` }}>{y}</span>)}
         <div {...stylex.props(s.hit)} tabIndex={0} role="slider" aria-label={msg.pl_ctrend_year()}
           aria-valuemin={y0} aria-valuemax={y1} aria-valuenow={at}
-          aria-valuetext={`${per(at)}: ${lines.map((l) => `${l.name} ${j >= 0 && l.v[j] != null ? usd(l.v[j]!) : msg.pl_ctrend_no_estimate()}`).join(", ")}`}
+          aria-valuetext={`${per(at)}: ${lines.map((l) => `${l.name} ${j >= 0 && l.v[j] != null ? usd(l.v[j]) : msg.pl_ctrend_no_estimate()}`).join(", ")}`}
           onPointerMove={move} onPointerDown={move} onClick={() => nav({ year: at })} onPointerLeave={() => setCur(null)} onKeyDown={key} onBlur={() => setCur(null)} />
       </div>
       <p {...stylex.props(s.note)}>{msg.pl_ctrend_note()}</p>

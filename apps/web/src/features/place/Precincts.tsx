@@ -45,7 +45,7 @@ export function PrecinctRank({ measure, cat, q, boot, ask }: { measure: string; 
     <Answer
       label={msg.pl2_prec_label()}
       kick={d ? msg.pl2_prec_kick_year({ year: String(d.year) }) : msg.pl2_prec_kick()}
-      headline={top ? msg.pl2_prec_headline({ precinct: precinctName(top.id), dir, unit, rate: num(top.per1000), year: String(d!.year) }) : msg.pl2_prec_fallback({ title })}
+      headline={top ? msg.pl2_prec_headline({ precinct: precinctName(top.id), dir, unit, rate: num(top.per1000), year: String(d.year) }) : msg.pl2_prec_fallback({ title })}
       lede={d === undefined ? msg.pl2_prec_reading() : d === null ? msg.pl2_prec_unpublished()
         : msg.pl2_prec_lede({ n: String(d.rows.length), dir })}
       note={d ? [

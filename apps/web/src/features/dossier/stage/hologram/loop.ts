@@ -5,7 +5,6 @@
 import { draw, pick, pitchFor, type Anchors, type Hit, type Palette, type SunLayer } from "./draw";
 import type { Scene } from "./scene";
 
-type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 export type In =
   /** `top`: pixels kept clear at the top for the notes on a phone, so the model is drawn under them (QA-161). */
   /** `right`: pixels kept clear on the right for the callouts on a wide stage, so the model is drawn
@@ -51,7 +50,7 @@ export function start(o: {
   onAnchors: (a: Anchors) => void;
   onPick?: (id: number, hit: Hit | null) => void;
 }) {
-  const ctx = o.canvas.getContext("2d") as Ctx | null;
+  const ctx = o.canvas.getContext("2d");
   if (!ctx) return null;
   let pal = o.pal;
   let w = o.w,

@@ -3,7 +3,7 @@
 // that offense; murders also open as dots. The neighborhood named, its borough's, or the city's.
 import { groupName } from "../../lib/ntaName";
 import * as stylex from "@stylexjs/stylex";
-import { count, NO_VALUE, type Cube, type EntityRef, type LayerId } from "@bludhaven/schema";
+import { count, NO_VALUE, type Cube, type EntityRef } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, useAsync, type Places } from "../../lib/data";
 import type { Category } from "../../lib/eventFrame";
@@ -115,7 +115,7 @@ export function CrimeKinds({
   const go = (key: string) =>
     nav(
       {
-        layers: ["crimetypes" as LayerId, "boro"],
+        layers: ["crimetypes", "boro"],
         cat: key,
         sel,
         level: "nta",

@@ -8,7 +8,7 @@ import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import type { FindingCard, LayerId } from "@bludhaven/schema";
+import type { FindingCard } from "@bludhaven/schema";
 import { findingPath } from "@bludhaven/schema/finding";
 import { Spark } from "../place/Spark";
 import type { Nav } from "../shell/Workspace";
@@ -70,7 +70,7 @@ export function Brief({ nav, found = [], datasets = 0, help = false }: { nav: Na
           <GlideGroup as="ul" sx={[s.list, s.rows]}>
             {found.map((f) => (
               <li key={f.id} {...stylex.props(s.card)}>
-                <button type="button" onClick={() => nav({ layers: f.go.layers as LayerId[], focus: f.go.focus, cat: f.go.cat, q: f.text }, { push: true, fresh: true })} {...stylex.props(s.q)}>{f.text}</button>
+                <button type="button" onClick={() => nav({ layers: f.go.layers, focus: f.go.focus, cat: f.go.cat, q: f.text }, { push: true, fresh: true })} {...stylex.props(s.q)}>{f.text}</button>
                 <div {...stylex.props(s.meta)}>
                   {f.values.length ? <Spark values={f.values} typical={f.typical} w={56} h={14} /> : null}
                   <span {...stylex.props(s.why)}>{f.caveat}</span>

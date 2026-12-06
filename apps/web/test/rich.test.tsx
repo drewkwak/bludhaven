@@ -50,7 +50,7 @@ describe("Rich", () => {
   test("a standalone tag draws its renderer with no children", () => {
     const parts: MessagePart[] = [
       text("Take the "),
-      { type: "markup-standalone", name: "bullet", options: {}, attributes: {} } as MessagePart,
+      { type: "markup-standalone", name: "bullet", options: {}, attributes: {} },
       text(" train"),
     ];
     expect(renderToStaticMarkup(<Rich parts={parts} tags={{ bullet: () => <i>L</i> }} />)).toBe(

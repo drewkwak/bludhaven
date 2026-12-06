@@ -169,7 +169,7 @@ export async function buildRestaurants() {
   };
   await store.put(`${PUB}${base}index.json`, JSON.stringify(index), "application/json");
 
-  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json"))!)) as { datasets: Record<string, unknown> };
+  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json")))) as { datasets: Record<string, unknown> };
   const v = await publishDataset(store, {
     // Its own id: the points pipeline publishes "restaurants" (the inspection counts), and two
     // producers of one id overwrite each other's manifest (QA-192, as subwayfacts did in #322).

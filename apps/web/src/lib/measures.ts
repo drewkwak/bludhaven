@@ -5,7 +5,7 @@
 // Pure, so the maps, the line chart, the cards and the tests always agree.
 import { domainOfId, LAYER_INFO } from "@bludhaven/catalog";
 import type { Preset, PresetMeasure } from "@bludhaven/catalog/presets";
-import type { LayerId, MeasureRef, Query } from "@bludhaven/schema";
+import type { MeasureRef, Query } from "@bludhaven/schema";
 import { m } from "../paraglide/messages.js";
 import { intlLocale } from "./i18n";
 import { rhoInterval, spearman } from "./join";
@@ -71,7 +71,7 @@ export function defOf(ref: MeasureRef, pickable: readonly MeasureDef[] = []): Me
   const k = refKey(ref);
   const hit = pickable.find((m) => refKey(m.ref) === k);
   if (hit) return hit;
-  const info = LAYER_INFO[ref.dataset as LayerId];
+  const info = LAYER_INFO[ref.dataset];
   const d = domainOfId(ref.dataset);
   const housing = d === "housing" || d === "buildings";
   return {

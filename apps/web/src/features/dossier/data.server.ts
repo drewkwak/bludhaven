@@ -381,7 +381,7 @@ export async function loadBuilding(bbl: string, opts: { preview?: string } = {})
     rent,
     owner: owner ? { name: owner.name, n: owner.n, units: owner.units, lots: owner.lots.filter((l) => l[0] !== bbl).slice(0, 40) } : null,
     around: around ? { lots: around.lots, units: around.units, top: around.top.filter((l) => l[0] !== bbl).slice(0, 8) } : null,
-    block: blockNeighbors(block!, bbl),
+    block: blockNeighbors(block, bbl),
     network,
     worth,
     worthLot,
@@ -687,7 +687,7 @@ export async function buildPlace(kind: PlaceKind, id: string): Promise<PlaceView
   const plP = places();
   const parentP = kind === "tract" ? plP.then((pl) => {
     const t = pl?.tract[id];
-    return t ? { id: t[1], name: pl!.nta[t[1]]?.[0] ?? t[1] } : undefined;
+    return t ? { id: t[1], name: pl.nta[t[1]]?.[0] ?? t[1] } : undefined;
   }) : undefined;
   const bP = buildingsFiles();
   const early = kind === "nta" || !/^[0-9]{5,11}$/.test(id) ? undefined : {

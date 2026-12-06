@@ -22,7 +22,7 @@ const lot = (x: Partial<Lot> = {}): Lot =>
     lat: null,
     e: {},
     ...x,
-  }) as Lot;
+  });
 const base = (x: Partial<HomeFacts> = {}): HomeFacts => ({ bbl: "1005510001", lot: lot(), end: END, ...x });
 const score = (f: HomeFacts, key: string) => candidates(f).find((h) => h.key === key)!.score;
 const h = (key: string, tag: string, s: number): Headline => ({

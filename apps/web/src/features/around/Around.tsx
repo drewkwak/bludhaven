@@ -86,7 +86,7 @@ export function AroundMenu({ at, boot, places, nav, search, onClose }: {
     else if (row) {
       let approx = false;
       const items = Object.entries(row)
-        .filter(([ds]) => LAYER_INFO[ds] && boot.root.datasets[ds] && (!f || LAYER_INFO[ds]!.name.toLowerCase().includes(f.toLowerCase())))
+        .filter(([ds]) => LAYER_INFO[ds] && boot.root.datasets[ds] && (!f || LAYER_INFO[ds].name.toLowerCase().includes(f.toLowerCase())))
         .sort((a, b) => b[1][1] - a[1][1])
         .map(([ds, [y, n, p, a]]) => {
           if (a) approx = true;

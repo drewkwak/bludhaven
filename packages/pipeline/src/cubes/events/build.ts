@@ -115,8 +115,8 @@ async function buildOne(d: Duck, s: EventSource, store: ReturnType<typeof openSt
   const breaks = [1, 2, 3, 4, 5, 6].map((i) => nice(quantile(pool, i / 7)));
   const city = years.map((y) => rows.filter((r) => r.y === y).reduce((a, r) => a + r.n, 0));
   const prev = await (async () => {
-    const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json"))!));
-    return root.datasets[s.dataset] ? JSON.parse(new TextDecoder().decode((await store.get(PUB + root.datasets[s.dataset].manifest))!)) : undefined;
+    const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json"))));
+    return root.datasets[s.dataset] ? JSON.parse(new TextDecoder().decode((await store.get(PUB + root.datasets[s.dataset].manifest)))) : undefined;
   })();
   const v = await publishDataset(store, {
     dataset: s.dataset,
@@ -146,8 +146,8 @@ async function buildOne(d: Duck, s: EventSource, store: ReturnType<typeof openSt
 export async function buildEvents(only: string[] = []) {
   const store = openStore();
   const d = await Duck.open();
-  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json"))!));
-  const geo = JSON.parse(new TextDecoder().decode((await store.get(PUB + root.datasets.geo.manifest))!));
+  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json"))));
+  const geo = JSON.parse(new TextDecoder().decode((await store.get(PUB + root.datasets.geo.manifest))));
   for (const s of EVENT_SOURCES) {
     if (only.length && !only.includes(s.dataset)) continue;
     if (!(await Bun.file(paths.raw("socrata", s.id, "latest.json")).exists())) {

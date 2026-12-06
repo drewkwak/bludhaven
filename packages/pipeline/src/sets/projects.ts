@@ -175,7 +175,7 @@ export async function buildProjects() {
   for (const [src, set] of [["now", nowJobs], ["bis", bisJobs]] as const) {
     for (const r of set.rows) {
       const row = jobRow(r, src);
-      if (!row || row[5]! < `${y0}-01-01`) continue;
+      if (!row || row[5] < `${y0}-01-01`) continue;
       // BIS has a row per document of a job; DOB NOW a row per filing. One row per job and lot.
       const key = `${src}|${row[2]}|${row[0]}`;
       if (seen.has(key)) continue;

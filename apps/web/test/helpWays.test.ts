@@ -10,7 +10,7 @@ test("ways in show when the reader narrows to shelter or legal", () => {
 });
 
 test("every line is a terse label", () => {
-  for (const w of Object.values(WAYS)) for (const l of w!.lines) expect(l.length).toBeLessThanOrEqual(90);
+  for (const w of Object.values(WAYS)) for (const l of w.lines) expect(l.length).toBeLessThanOrEqual(90);
 });
 
 test("far places show a distance, not a walk", () => {

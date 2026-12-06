@@ -92,7 +92,7 @@ export function monthShift(key: string, months: readonly string[], series: reado
   const typical = prior.reduce((a, b) => a + b, 0) / prior.length;
   const n = series[i] ?? 0;
   if (Math.max(typical, n) < min || typical <= 0) return undefined;
-  return { key, month: lastFull, n, typical, ratio: n / typical, z: (n - typical) / Math.sqrt(typical), recent: series.slice(Math.max(0, i - 23), i + 1) as number[] };
+  return { key, month: lastFull, n, typical, ratio: n / typical, z: (n - typical) / Math.sqrt(typical), recent: series.slice(Math.max(0, i - 23), i + 1) };
 }
 
 /**

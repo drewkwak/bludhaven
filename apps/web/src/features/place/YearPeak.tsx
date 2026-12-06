@@ -2,7 +2,7 @@
 // citywide or in a borough, from the monthly set. The headline names the peak year; rows are years,
 // newest first, the peak strong. A row maps the dataset for that year.
 import * as stylex from "@stylexjs/stylex";
-import { count, type LayerId } from "@bludhaven/schema";
+import { count } from "@bludhaven/schema";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, useAsync } from "../../lib/data";
@@ -90,7 +90,7 @@ export function YearPeak({
   const place = where === "Bronx" ? msg.pl2_the_bronx() : where;
   const go = (year: number) =>
     nav(
-      { layers: [dataset as LayerId, "boro"], cat, year, rank: undefined, steps: [], query: undefined },
+      { layers: [dataset, "boro"], cat, year, rank: undefined, steps: [], query: undefined },
       { push: true },
     );
   const rows = d ? [...d.years].reverse().slice(0, range ? SHOWN_RANGE : SHOWN) : [];

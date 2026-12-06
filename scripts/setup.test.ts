@@ -1,6 +1,10 @@
 import { expect, test } from "bun:test";
 import { cronConfig, domains, hostname, httpsUrl, nameOf, parseJsonc, tilesConfig, webConfig, type Deployment } from "./setup";
 
+/** A generated wrangler config, read loosely: the tests reach into whichever bindings it has. */
+// oxlint-disable-next-line typescript/no-explicit-any
+type Wrangler = Record<string, any>;
+
 const web = parseJsonc(await Bun.file(new URL("../apps/web/wrangler.jsonc", import.meta.url)).text());
 const tiles = parseJsonc(await Bun.file(new URL("../apps/tiles/wrangler.jsonc", import.meta.url)).text());
 const d: Deployment = { bucket: "a-bucket", suffix: "-x", d1: { id: "db-id", name: "a-db" }, aiGateway: "gw" };
@@ -10,7 +14,7 @@ test("parseJsonc keeps // inside strings and drops comments and trailing commas"
 });
 
 test("the app config binds the bucket, D1, the suffixed tile Worker and the gateway", () => {
-  const c = webConfig(web, tiles, d) as Record<string, any>;
+  const c = webConfig(web, tiles, d) as Wrangler;
   expect(c.name).toBe(`${nameOf(web)}-x`);
   expect(c.r2_buckets).toEqual([{ binding: "PUB", bucket_name: "a-bucket" }]);
   expect(c.d1_databases[0]).toMatchObject({ binding: "DB", database_id: "db-id" });
@@ -30,29 +34,29 @@ test("without D1 the app config has no database binding", () => {
 });
 
 test("the tile Worker keeps Workers Cache on", () => {
-  const c = tilesConfig(tiles, d) as Record<string, any>;
+  const c = tilesConfig(tiles, d) as Wrangler;
   expect(c.cache).toEqual({ enabled: true });
   expect(c.r2_buckets[0].bucket_name).toBe("a-bucket");
 });
 
 test("the app binds the share-image Worker and passes the search-engine switches", () => {
-  const c = webConfig(web, tiles, { ...d, og: true, siteOrigin: "https://example.org", indexing: "on" }) as Record<string, any>;
+  const c = webConfig(web, tiles, { ...d, og: true, siteOrigin: "https://example.org", indexing: "on" }) as Wrangler;
   expect(c.services).toContainEqual({ binding: "OG", service: "bludhaven-og-x" });
   expect(c.vars).toMatchObject({ SITE_ORIGIN: "https://example.org", INDEXING: "on" });
-  expect((webConfig(web, tiles, d) as Record<string, any>).vars.INDEXING).toBe("");
+  expect((webConfig(web, tiles, d) as Wrangler).vars.INDEXING).toBe("");
 });
 
 test("a custom domain attaches the app and turns production's workers.dev address off", () => {
-  const c = webConfig(web, tiles, { ...d, suffix: "", customDomain: "example.org" }) as Record<string, any>;
+  const c = webConfig(web, tiles, { ...d, suffix: "", customDomain: "example.org" }) as Wrangler;
   expect(c.routes).toEqual([{ pattern: "example.org", custom_domain: true }]);
   expect(c.workers_dev).toBe(false);
-  const plain = webConfig(web, tiles, d) as Record<string, any>;
+  const plain = webConfig(web, tiles, d) as Wrangler;
   expect(plain.routes).toBeUndefined();
   expect(plain.workers_dev).toBe(true);
 });
 
 test("staging keeps workers.dev, and extra hostnames are attached as Custom Domains", () => {
-  const c = webConfig(web, tiles, { ...d, suffix: "-staging", customDomain: "example.org", aliasDomains: ["www.example.org"] }) as Record<string, any>;
+  const c = webConfig(web, tiles, { ...d, suffix: "-staging", customDomain: "example.org", aliasDomains: ["www.example.org"] }) as Wrangler;
   expect(c.workers_dev).toBe(true);
   expect(c.routes).toEqual([
     { pattern: "example.org", custom_domain: true },
@@ -80,7 +84,7 @@ test("ASK_SUPPORT_URL must be an https link, since visitors open it", () => {
 
 test("staging traces every request with query strings dropped; other deploys are untraced", () => {
   const staging = { ...d, suffix: "-staging" };
-  for (const c of [webConfig(web, tiles, staging), tilesConfig(tiles, staging)] as Record<string, any>[]) {
+  for (const c of [webConfig(web, tiles, staging), tilesConfig(tiles, staging)] as Wrangler[]) {
     expect(c.observability).toEqual({ traces: { enabled: true, head_sampling_rate: 1, persist: true }, redact_query_string: true });
   }
   expect((webConfig(web, tiles, d) as Record<string, unknown>).observability).toBeUndefined();
@@ -89,7 +93,7 @@ test("staging traces every request with query strings dropped; other deploys are
 
 test("the refresh scheduler names its deployment and the repository it starts the refresh in", async () => {
   const cron = parseJsonc(await Bun.file(new URL("../apps/cron/wrangler.jsonc", import.meta.url)).text());
-  const c = cronConfig(cron, { bucket: "b", suffix: "-staging", repo: "someone/repo" }) as Record<string, any>;
+  const c = cronConfig(cron, { bucket: "b", suffix: "-staging", repo: "someone/repo" }) as Wrangler;
   expect(c.name).toBe("bludhaven-cron-staging");
   expect(c.workers_dev).toBe(false);
   expect(c.vars).toMatchObject({ REFRESH_REPO: "someone/repo", REFRESH_WORKFLOW: "refresh.yml", REFRESH_REF: "main", RELEASE_WORKFLOW: "" });
@@ -99,14 +103,14 @@ test("the refresh scheduler names its deployment and the repository it starts th
 
 test("RELEASE_DAILY turns on the scheduler's daily production release", async () => {
   const cron = parseJsonc(await Bun.file(new URL("../apps/cron/wrangler.jsonc", import.meta.url)).text());
-  const c = cronConfig(cron, { bucket: "b", suffix: "-staging", repo: "someone/repo", releaseDaily: true }) as Record<string, any>;
+  const c = cronConfig(cron, { bucket: "b", suffix: "-staging", repo: "someone/repo", releaseDaily: true }) as Wrangler;
   expect(c.vars.RELEASE_WORKFLOW).toBe("deploy-production.yml");
   expect(c.vars.RELEASE_AFTER).toBe("deploy.yml");
 });
 
 test("Ask's recipes and its pick of the built-in answers are on in production and staging only", () => {
   for (const flag of ["ASK_RECIPES", "ASK_PICK"]) {
-    const on = (suffix: string) => (webConfig(web, tiles, { ...d, suffix }) as Record<string, any>).vars[flag];
+    const on = (suffix: string) => (webConfig(web, tiles, { ...d, suffix }) as Wrangler).vars[flag];
     expect(on("-staging")).toBe("on");
     expect(on("")).toBe("on");
     expect(on("-x")).toBe("");

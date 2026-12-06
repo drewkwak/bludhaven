@@ -14,6 +14,7 @@ const steps: [string, string[]][] = [
   ["G14 licences", ["bun", "scripts/gates/licences.ts"]],
   ["G17 voice", ["bun", "scripts/gates/voice.ts"]],
   ["G19 search coverage", ["bun", "scripts/gates/search-coverage.ts"]],
+  ["G20 lint ratchet", ["bun", "scripts/gates/ratchet.ts"]],
 ];
 let failed = 0;
 for (const [name, cmd] of steps) {

@@ -6,7 +6,6 @@
 // the answer panel doesn't carry the ACS reader.
 import { acsValue, count, type AcsSet } from "@bludhaven/schema";
 import { DATASET_INDEX, LAYER_INFO } from "@bludhaven/catalog";
-import type { LayerId } from "@bludhaven/schema";
 import { getLocale } from "../../lib/i18n";
 import type { Boot } from "../../lib/boot";
 import type { EventFrame } from "../../lib/eventFrame";
@@ -105,7 +104,7 @@ export function EventTypical({
     const per = perFor(DATASET_INDEX.find((d) => d.id === ev.dataset)?.domain ?? "");
     // The publisher's English name in English; another language uses the layer's own name there.
     const en = getLocale() === "en";
-    const name = ev.catLabel ?? (en ? DATASET_INDEX.find((d) => d.id === ev.dataset)?.name : LAYER_INFO[ev.dataset as LayerId]?.name) ?? ev.dataset;
+    const name = ev.catLabel ?? (en ? DATASET_INDEX.find((d) => d.id === ev.dataset)?.name : LAYER_INFO[ev.dataset]?.name) ?? ev.dataset;
     const words = en ? lowerName(name) : name.charAt(0).toLowerCase() + name.slice(1);
     return typicalLine(acs, ntaCounts(ev, places), ids, per, words);
   }, [ev, ids.join("+")]).data;

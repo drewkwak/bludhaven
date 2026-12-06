@@ -46,7 +46,7 @@ test("subway core drops the track cells and the area files hold every cell withi
     () => [...point(), 100, 5, "A"] as [number, number, number, number, string],
   );
   const files = await subwayAreas(st, { v: 1, complexes: { x: 1 }, track: { cell_m: 30, cells } } as never);
-  const core = JSON.parse(new TextDecoder().decode((await st.get(PUB + files.core))!));
+  const core = JSON.parse(new TextDecoder().decode((await st.get(PUB + files.core))));
   expect(core.track).toEqual({ cell_m: 30, cells: [] });
   expect(core.complexes).toEqual({ x: 1 });
   for (let n = 0; n < 300; n++) {
@@ -61,7 +61,7 @@ test("schools are also written by district", async () => {
   const st = await store();
   const schools = { "20K102": ["A", "EMS", 2024, -74.02, 40.63, {}], "20K413": ["B", "EMS", 2024, null, null, {}], "02M001": ["C", "EMS", 2024, -73.99, 40.75, {}] };
   const files = await schoolAreas(st, schools);
-  const d20 = JSON.parse(new TextDecoder().decode((await st.get(`${PUB}${files.districts}20.json`))!));
+  const d20 = JSON.parse(new TextDecoder().decode((await st.get(`${PUB}${files.districts}20.json`))));
   expect(Object.keys(d20.schools).sort()).toEqual(["20K102", "20K413"]);
   expect(await st.get(`${PUB}${files.districts}02.json`)).toBeDefined();
 });

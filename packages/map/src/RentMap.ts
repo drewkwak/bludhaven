@@ -3,7 +3,7 @@
 // recolors without re-sending geometry. MapLibre itself is imported only by this module, which the
 // app loads on idle after first paint.
 import * as maplibregl from "maplibre-gl";
-import type { Map as MLMap, MapGeoJSONFeature } from "maplibre-gl";
+import type { Map as MLMap } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 
 maplibregl.setWorkerUrl(new URL(workerUrl, location.href).href);
@@ -523,7 +523,7 @@ export class RentMap {
         this.o.onMarkHover?.(mi);
       }
       const cam = mark ?? this.camAt(e.point) ?? this.camAt(e.point, false, "tcam") ?? this.camAt(e.point, false, "pins") ?? this.curbAt(e.point) ?? this.camAt(e.point, false, "sub-st");
-      const f = m.queryRenderedFeatures(e.point, { layers: [this.areaLayer()] })[0] as MapGeoJSONFeature | undefined;
+      const f = m.queryRenderedFeatures(e.point, { layers: [this.areaLayer()] })[0];
       const id = f ? String(f.id ?? f.properties.geo_id) : null;
       const cell = this.overAreas ? m.queryRenderedFeatures(e.point, { layers: [this.hexOn ? "hx" : "dt"] })[0] : undefined;
       // Anything a click opens shows the hand: a pin or camera, or an area (its dossier).
@@ -1049,8 +1049,8 @@ export class RentMap {
       const ramp = hexRamp(P);
       const color = ["step", ["get", "v"], ramp[0], ...h.breaks.flatMap((b, i) => [b, ramp[Math.min(ramp.length - 1, i + 1)]])];
       const src = m.getSource("hex") as maplibregl.GeoJSONSource | undefined;
-      if (src) void src.setData(h.fc as unknown as GeoJSONData);
-      else m.addSource("hex", { type: "geojson", data: h.fc as unknown as GeoJSONData, tolerance: 0, generateId: true });
+      if (src) void src.setData(h.fc);
+      else m.addSource("hex", { type: "geojson", data: h.fc, tolerance: 0, generateId: true });
       if (!m.getLayer("hx"))
         m.addLayer({ id: "hx", type: "fill-extrusion", source: "hex",
           paint: {
@@ -1130,8 +1130,8 @@ export class RentMap {
     this.dotsOn = on;
     if (d) {
       const src = m.getSource("dots") as maplibregl.GeoJSONSource | undefined;
-      if (src) void src.setData(d.fc as unknown as GeoJSONData);
-      else m.addSource("dots", { type: "geojson", data: d.fc as unknown as GeoJSONData });
+      if (src) void src.setData(d.fc);
+      else m.addSource("dots", { type: "geojson", data: d.fc });
       const grow = ["min", ["sqrt", ["get", "v"]], 4];
       if (!m.getLayer("dt"))
         m.addLayer({ id: "dt", type: "circle", source: "dots",

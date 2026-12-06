@@ -139,7 +139,7 @@ export async function handleAsk(req: Request): Promise<Response> {
   const work = logged(req, body, q, sid, answerAsk(req, body, q, (text) => void send({ type: "step", text }), sid))
     .then(({ answer }) => send({ type: "answer", answer }))
     .catch((err: unknown) => { console.error("ask stream failed", String(err)); return send({ type: "error", title: askWords(askLocale(req)).unavailable }); })
-    .finally(() => w.close().catch(() => {}));
+    .finally(() => void w.close().catch(() => {}));
   void work;
   return new Response(readable, { headers: { "content-type": `${ASK_STREAM}; charset=utf-8`, "cache-control": "no-store, no-transform", ...sessionCookie(sid) } });
 }

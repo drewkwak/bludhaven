@@ -7,7 +7,7 @@
 // A row maps that dataset with the places selected.
 import { useMemo } from "react";
 import * as stylex from "@stylexjs/stylex";
-import { count, type LayerId, type MeasureRef } from "@bludhaven/schema";
+import { count, type MeasureRef } from "@bludhaven/schema";
 import { indexEntry, LAYER_INFO } from "@bludhaven/catalog";
 import type { Boot } from "../../lib/boot";
 import { compareLead } from "../../lib/compareLead";
@@ -140,7 +140,7 @@ export function CompareMost({
     if (around?.profiles) {
       const [rows, ranks] = await Promise.all([
         Promise.all(
-          all.map((id) => pubJson<AroundRow>(`${around.profiles}nta/${id}.json`).catch(() => ({}) as AroundRow)),
+          all.map((id) => pubJson<AroundRow>(`${around.profiles}nta/${id}.json`).catch(() => ({}))),
         ),
         Promise.all(all.map((id) => pubJson<RankFile>(`${around.profiles}rank/nta/${id}.json`).catch(() => null))),
       ]);
@@ -170,7 +170,7 @@ export function CompareMost({
           LIVING.has(ds) &&
           !SHOWN.has(ds) &&
           !factList.some((f) => f.dataset === ds) &&
-          !!LAYER_INFO[ds as LayerId] &&
+          !!LAYER_INFO[ds] &&
           !!boot.root.datasets[ds] &&
           !indexEntry(ds)?.archived &&
           (indexEntry(ds)?.tier ?? 1) === 1;
@@ -185,7 +185,7 @@ export function CompareMost({
   const go = (ds: string, cat?: string) =>
     nav(
       {
-        layers: [ds as LayerId, "boro"],
+        layers: [ds, "boro"],
         sel: all.map((id) => `nta:${id}`),
         level: "nta",
         cat,
@@ -281,7 +281,7 @@ export function CompareMost({
                   style={{ gridTemplateColumns: cols }}
                 >
                   <span {...stylex.props(s.who, st.span)}>
-                    <span {...stylex.props(s.name)}>{LAYER_INFO[x.ds as LayerId]?.name ?? x.ds}</span>
+                    <span {...stylex.props(s.name)}>{LAYER_INFO[x.ds]?.name ?? x.ds}</span>
                     <span {...stylex.props(s.sub)}>
                       {per ? msg.pl_cmpm_differs_homes() : msg.pl_cmpm_differs({ n: String(Math.round(x.gap)) })}
                     </span>

@@ -81,8 +81,8 @@ describe("life of the building", () => {
     const orders: [string, string, string, number, string | null][] = [
       ["2026-01-05", "Partial", "Fire damage", 1, null],
     ];
-    expect(texts(null, { vacate: { orders } }, { ...lot, u: 8764 } as Lot).join(" ")).not.toContain("vacate");
-    expect(texts(null, { vacate: { orders } }, { ...lot, u: 12 } as Lot)).toContain(
+    expect(texts(null, { vacate: { orders } }, { ...lot, u: 8764 }).join(" ")).not.toContain("vacate");
+    expect(texts(null, { vacate: { orders } }, { ...lot, u: 12 })).toContain(
       "2026-1 An order to vacate after fire damage.",
     );
   });

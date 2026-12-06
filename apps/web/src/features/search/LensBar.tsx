@@ -37,7 +37,7 @@ import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { LAYER_RE, span, RELATIONS, WHERE_CMPS, type LayerId, type Relation, type Step, type ViewSearch } from "@bludhaven/schema";
+import { LAYER_RE, span, RELATIONS, WHERE_CMPS, type Relation, type Step, type ViewSearch } from "@bludhaven/schema";
 import { CATALOG, DATASETS, domainOfId, indexEntry, LAYER_INFO } from "@bludhaven/catalog";
 import type { Places } from "../../lib/data";
 import { whereLabel } from "../../lib/sets";
@@ -127,7 +127,7 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
       run: () => go({ layers: [id, "boro"], cat: DATASETS[id]?.cat, steps: [], year: undefined, from: undefined, rank: undefined }) });
     const old = (id: string) => !!indexEntry(id)?.archived;
     // Typing matches the title or the publisher's name, so "DOB" still finds building violations.
-    const named = (id: string) => hit(LAYER_INFO[id]!.name) || (!!LAYER_INFO[id]!.official && hit(LAYER_INFO[id]!.official!));
+    const named = (id: string) => hit(LAYER_INFO[id]!.name) || (!!LAYER_INFO[id]!.official && hit(LAYER_INFO[id]!.official));
     // Unfiltered, the menu lists the curated datasets (tier 1: the ones a resident asks about);
     // typing searches every published one, so nothing is hidden, only not pushed at people.
     const curated = (id: string) => (indexEntry(id)?.tier ?? 1) === 1 || primary === id;
@@ -223,7 +223,7 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
   // A panel answer whose measures aren't the map's layer ("safest neighborhood": felonies, shootings,
   // pedestrians hurt) names its own measures, so the chips never claim rent under it.
   const asked = search.query && !primary ? [...new Set(search.query.measures.flatMap((m) => ("dataset" in m ? [m.dataset.split(".")[0]!] : [])))] : [];
-  const askedLabel = drawn && asked.length ? lowerName(drawn) : asked.some((d) => d !== "rent") ? asked.slice(0, 3).map((d) => lowerName(LAYER_INFO[d as keyof typeof LAYER_INFO]?.name ?? NOT_LAYER[d]?.() ?? d)).join(" + ") : undefined;
+  const askedLabel = drawn && asked.length ? lowerName(drawn) : asked.some((d) => d !== "rent") ? asked.slice(0, 3).map((d) => lowerName(LAYER_INFO[d]?.name ?? NOT_LAYER[d]?.() ?? d)).join(" + ") : undefined;
   // A building answer (the verdict, its heat or rat record) is about one lot: the chips name it (QA-86).
   const lotE = search.query?.entities.length === 1 && search.query.entities[0]!.kind === "lot" ? search.query.entities[0]!.id : undefined;
   const typed = lotE ? addressesIn(search.q ?? "", 1)[0] : undefined;
@@ -303,7 +303,7 @@ export function StackChips({ refs, nav }: { refs: MeasureRef[]; nav: Nav }) {
   const off = (i: number) => {
     const next = refs.filter((_, j) => j !== i);
     if (next.length >= 2) return nav({ query: relateQuery(next) }, { push: true });
-    nav({ query: undefined, layers: [next[0]!.dataset as LayerId, "boro"], cat: next[0]!.cat }, { push: true });
+    nav({ query: undefined, layers: [next[0]!.dataset, "boro"], cat: next[0]!.cat }, { push: true });
   };
   return (
     <>

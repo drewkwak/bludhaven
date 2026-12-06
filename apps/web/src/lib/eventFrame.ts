@@ -91,7 +91,7 @@ export async function eventFrame(m: DatasetManifest, wantYear: number, cat?: str
   const unitKey = c.unit;
   const bk = m.breaks[c.level]?.amount ?? {};
   const cubeBreaks = (m.headline as { cubeBreaks?: Record<string, number[]> } | undefined)?.cubeBreaks;
-  const countBreaks = ((catName && cubeBreaks?.[catName]) || bk[unitKey] || Object.values(bk)[0] || []) as readonly number[];
+  const countBreaks = ((catName && cubeBreaks?.[catName]) || bk[unitKey] || Object.values(bk)[0] || []);
   const breaks = yb ? COUNT_CHANGE_BREAKS : countBreaks;
   const scale = c.scale ?? 1;
   const areas: Area[] = ids.map((_, i) => {

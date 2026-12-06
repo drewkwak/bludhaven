@@ -2,7 +2,7 @@
 // from the neighborhood's median rent against the typical neighborhood's (ACS five-year, today's
 // dollars), then how fast it rose against the city's typical rise, and the map of rents.
 import * as stylex from "@stylexjs/stylex";
-import { CubeFlag, NO_VALUE, type LayerId } from "@bludhaven/schema";
+import { CubeFlag, NO_VALUE } from "@bludhaven/schema";
 import { useAnswerMap } from "../../lib/answerPaint";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, useAsync, type Places } from "../../lib/data";
@@ -104,7 +104,7 @@ export function RentVerdict({
   const go = () =>
     nav(
       {
-        layers: ["rent" as LayerId, "boro"],
+        layers: ["rent", "boro"],
         ...(ids.length > 1 ? { focus: `nta:${ids.join("+")}`, sel: [] } : { sel: [`nta:${ids[0]}`] }),
         level: "nta",
         query: undefined,

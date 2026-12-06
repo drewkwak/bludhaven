@@ -13,7 +13,7 @@ export function listen(v: typeof import("web-vitals/attribution")) {
   const queue = new Map<string, FieldBeacon["m"][number]>();
   const landing = routeShape(location.pathname);
   const phone = matchMedia("(max-width: 899.98px)").matches;
-  const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+  const nav = performance.getEntriesByType("navigation")[0];
   const isolate = nav?.serverTiming?.find((t) => t.name === "isolate")?.description;
   const s = isolate === "cold" || isolate === "warm" ? isolate : undefined;
   const add = (m: { name: string; value: number; rating: string; navigationType: string }, a?: InpCause | ShiftCause) => {

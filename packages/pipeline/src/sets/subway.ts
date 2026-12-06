@@ -590,7 +590,7 @@ export async function buildSubway() {
     elUp += v.avail * v.n;
     elAll += v.n;
     if (complexes[cx]) {
-      complexes[cx]!.el = v;
+      complexes[cx].el = v;
       elMatched++;
     }
   }

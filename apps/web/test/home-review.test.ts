@@ -22,7 +22,7 @@ const lot = (x: Partial<Lot> = {}): Lot =>
     lat: null,
     e: {},
     ...x,
-  }) as Lot;
+  });
 const base = (x: Partial<HomeFacts> = {}): HomeFacts => ({ bbl: "2032260053", lot: lot(), end: END, ...x });
 const keys = (f: HomeFacts) => candidates(f).map((h) => h.key);
 
