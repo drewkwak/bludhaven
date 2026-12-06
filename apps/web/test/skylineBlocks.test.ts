@@ -15,7 +15,7 @@ function tiltMatrix(aDeg: number, bDeg: number, s: number) {
   const mul = (A: number[], B: number[]) => {
     const o = Array.from({ length: 16 }, () => 0);
     for (let c = 0; c < 4; c++)
-      for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += A[k * 4 + r]! * B[c * 4 + k]!;
+      for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r]! += A[k * 4 + r]! * B[c * 4 + k]!;
     return o;
   };
   const m = mul(mul(X, Z), S);

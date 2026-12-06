@@ -15,7 +15,7 @@ describe("a subway line named in a question (QA-129)", () => {
   });
 
   test("a place to rent near a line is the cheapest-neighborhoods rank, answered without Ask", () => {
-    expect(affordableQuery("cheap 2 bedroom near the L train")?.measures[0]?.dataset).toBe("rent");
+    expect(affordableQuery("cheap 2 bedroom near the L train")?.measures[0]).toMatchObject({ dataset: "rent" });
     expect(claimsLocal("cheap 2 bedroom near the L train")).toBe(true);
     expect(claimsLocal("cheap apartment near Prospect Park")).toBe(true);
     expect(affordableQuery("is my apartment cheap")).toBeUndefined();

@@ -4,7 +4,7 @@ import { MARK, MARK_BOXES } from "@bludhaven/ui/brand";
 // The searching screen builds the mark from its pieces; they must draw the same mark as the logo.
 describe("MARK_BOXES", () => {
   const n = (v: number) => Math.round(v * 100) / 100;
-  const d = ([x, y, w, h]: readonly number[]) => `M${n(x)} ${n(y)}h${n(w)}v${n(h)}h${n(-w)}Z`;
+  const d = ([x, y, w, h]: readonly [number, number, number, number]) => `M${n(x)} ${n(y)}h${n(w)}v${n(h)}h${n(-w)}Z`;
   test("deck and pilings above the water are the ink", () =>
     expect([MARK_BOXES.deck, ...MARK_BOXES.piles].map(d).join("")).toBe(MARK.paths.fg));
   test("the waterline is the accent", () => expect(d(MARK_BOXES.water)).toBe(MARK.paths.ice));

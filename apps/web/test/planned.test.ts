@@ -191,7 +191,7 @@ test("the sun headline and the Sunlight box grade a home the same way, and a man
 
 test("the sun line, worked out late, goes last and never reorders the report (QA-190)", async () => {
   const { pickHeadlines, sunHeadline, withSun } = await import("../src/features/dossier/headlineSun");
-  const row = (key: string, score: number) => ({ key, tone: "worse" as const, tag: key, title: key, body: "", score });
+  const row = (key: string, score: number) => ({ key, tone: "worse" as const, tag: key, title: key, body: "", score, href: "", go: "" });
   const before = pickHeadlines([row("rats", 90), row("hazards", 80), row("vacate", 70)]);
   const sunny = sunHeadline("1009720001", { top: 9, ground: 8, up: 9.25 })!;
   expect(withSun(before, sunny).map((h) => h.key)).toEqual(["rats", "hazards", "vacate", "sun"]);

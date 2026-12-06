@@ -55,7 +55,7 @@ describe("the count scale fits what is on screen", () => {
     const f = fitCounts(frameOf(vals));
     expect(Math.min(...f.frame.areas.filter((a) => a.k >= 0).map((a) => a.k))).toBeGreaterThanOrEqual(1);
     expect(f.frame.breaks.length).toBeLessThanOrEqual(RAMP - 2);
-    expect([...f.frame.breaks].sort((a, b) => a - b)).toEqual(f.frame.breaks);
+    expect([...f.frame.breaks].sort((a, b) => a - b)).toEqual([...f.frame.breaks]);
   });
   test("no value stays hatched; a zero is plain", () => {
     const f = fitCounts(frameOf([null, 0, 5]));

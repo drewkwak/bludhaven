@@ -16,7 +16,7 @@
     "fmt": "bun scripts/gates/format.ts --write",
     "test": "bun test",
     "e2e": "playwright test -c apps/web",
-    "typecheck": "bun run --cwd apps/web routes && tsc -p tsconfig.json --noEmit && tsc -p apps/web/tsconfig.json --noEmit && tsc -p apps/og/tsconfig.json --noEmit",
+    "typecheck": "bun run --cwd apps/web routes && for p in . apps/web apps/og apps/api apps/cron apps/tiles packages/*; do tsc -p $p --noEmit || exit 1; done",
     "gates": "bun scripts/gates/run.ts",
     "setup": "bun scripts/setup.ts",
     "pipeline": "bun packages/pipeline/src/cli.ts",

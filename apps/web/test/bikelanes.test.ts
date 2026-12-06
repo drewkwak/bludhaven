@@ -30,7 +30,7 @@ test("bike lane questions", () => {
   expect(bikeLaneQuery("Does a new bike lane reduce crashes?")?.op).toBe("relate");
   expect(bikeLaneQuery("are protected lanes safer")).toBeDefined();
   // QA-26: "bike lanes" alone is about bike lanes (where they went), never Citi Bike trips.
-  expect(bikeLaneQuery("bike lanes")?.measures[0]?.dataset).toBe("bikelanes");
+  expect(bikeLaneQuery("bike lanes")?.measures[0]).toMatchObject({ dataset: "bikelanes" });
   expect(bikeLaneQuery("where are the bike lanes")).toBeDefined();
   expect(bikeLaneQuery("bike lanes and rent")).toBeUndefined();
 });

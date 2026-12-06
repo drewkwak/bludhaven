@@ -73,7 +73,7 @@ describe("head tags", () => {
     const h = seoHead(prod, { title: "A", description: "B", path: "/b/1" });
     expect(h.links[0]).toEqual({ rel: "canonical", href: "https://example.org/b/1" });
     // Each indexed language's copy of the page, and the English one as the default.
-    expect(h.links.slice(1).map((l) => [l.hrefLang, l.href])).toEqual([
+    expect(h.links.slice(1).map((l) => ["hrefLang" in l ? l.hrefLang : undefined, l.href])).toEqual([
       ["en", "https://example.org/b/1"],
       ["es", "https://example.org/es/b/1"],
       ["x-default", "https://example.org/b/1"],

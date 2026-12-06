@@ -37,6 +37,8 @@ describe("home headlines", () => {
             status: null,
             rentImpairing: true,
             story: 10,
+            apt: "10E",
+            storyText: "10",
           },
         ],
         stab: { first: { year: 2007, units: 100 }, last: { year: 2024, units: 100 }, peak: { year: 2007, units: 100 } },
@@ -263,6 +265,8 @@ describe("accuracy audit fixes (Nov 30)", () => {
     status: null,
     rentImpairing: false,
     story: null,
+    apt: null,
+    storyText: null,
   });
   test("a lot with no homes says so and drops the school, age and light lines", () => {
     const f = base({

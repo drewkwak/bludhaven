@@ -55,7 +55,7 @@ describe("mapCut", () => {
     );
     const out = await mapCut(gz.buffer as ArrayBuffer, true, 9);
     const raw = new Uint8Array(
-      await new Response(new Blob([out]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(),
+      await new Response(new Blob([out as Uint8Array<ArrayBuffer>]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(),
     );
     expect([...raw]).toEqual([...tile("earth")]);
   });

@@ -9,8 +9,8 @@ import { locales } from "../src/paraglide/runtime.js";
 /** Strings that are data, not words: they must match the English exactly (numbers always must). */
 const SAME = new Set(["kind", "slug", "approved", "date", "href", "unit", "src", "id"]);
 /** "1,234", "4.5", "2005": each number a sentence states, without the words around it. */
-const numbers = (s: string) => s.match(/\d+(?:[.,]\d+)*/g) ?? [];
-const holes = (s: string) => s.match(/\{\w+\}/g) ?? [];
+const numbers = (s: string): string[] => s.match(/\d+(?:[.,]\d+)*/g) ?? [];
+const holes = (s: string): string[] => s.match(/\{\w+\}/g) ?? [];
 
 function same(en: unknown, xx: unknown, path: string, out: string[]) {
   if (typeof en === "string") {

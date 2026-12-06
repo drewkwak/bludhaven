@@ -85,7 +85,7 @@ test("a building's verdict reads in Spanish against its block or buildings its s
 test("comparisons, trends and follow-ups read in Spanish", () => {
   as("es");
   expect(nightCall(2, 1, 90)).toBe("De noche, más ruidoso que la mayor parte de la ciudad");
-  expect(compareLead(["Astoria", "Harlem"], [2450, 1980], [])).toBe(
+  expect(compareLead(["Astoria", "Harlem"], [2450, 1980], [], () => "")).toBe(
     "La renta mediana es $2,450 en Astoria y $1,980 en Harlem.",
   );
   const trend = {

@@ -17,13 +17,13 @@ const holes = (v: unknown): string[] =>
   [...new Set([...JSON.stringify(v).matchAll(/\{(\w+)\}/g)].map((x) => x[1]!))].sort();
 
 test("every configured language has a message file, and the compiled runtime knows them all", () => {
-  expect(
-    readdirSync(DIR)
-      .filter((f) => f.endsWith(".json"))
-      .map((f) => f.slice(0, -5))
-      .sort(),
-  ).toEqual([...settings.locales].sort());
-  expect([...locales].sort()).toEqual([...settings.locales].sort());
+  const want: string[] = [...settings.locales].sort();
+  const files = readdirSync(DIR)
+    .filter((f) => f.endsWith(".json"))
+    .map((f) => f.slice(0, -5))
+    .sort();
+  expect(files).toEqual(want);
+  expect<string[]>([...locales].sort()).toEqual(want);
   expect(baseLocale).toBe("en");
 });
 

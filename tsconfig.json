@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": { "types": ["bun", "@cloudflare/workers-types"] },
-  "include": ["packages/schema", "packages/pipeline", "packages/catalog", "apps/tiles/src", "apps/cron/src", "scripts"]
+  "include": ["scripts"]
 }
