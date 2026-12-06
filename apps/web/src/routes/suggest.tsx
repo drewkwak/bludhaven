@@ -42,39 +42,18 @@ const ERROR: Record<Exclude<Reply, { ok: true }>["reason"], () => string> = {
   off: m.suggest_err_off,
 };
 
-type State = { k: "edit" } | { k: "sending" } | { k: "sent" } | { k: "failed"; reason: keyof typeof ERROR };
+type State = { k: "edit" } | { k: "sending" } | { k: "failed"; reason: keyof typeof ERROR };
+
+const post = async (body: Record<string, unknown>): Promise<Reply> =>
+  replyOf(
+    await fetch(SUGGEST_PATH, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
+      .then((res): Promise<unknown> => res.json())
+      .catch(() => null),
+  );
 
 function Suggest() {
-  const { kind: start = "idea", page: from } = Route.useSearch();
-  const [kind, setKind] = useState<Kind>(start);
-  const [state, setState] = useState<State>({ k: "edit" });
-  const opened = useRef(Date.now());
-
-  async function send(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    setState({ k: "sending" });
-    const body = {
-      kind,
-      text: f.get("text"),
-      contact: f.get("contact"),
-      website: f.get("website"),
-      page: from ?? "",
-      lang: getLocale(),
-      ms: Date.now() - opened.current,
-    };
-    const r = replyOf(
-      await fetch(SUGGEST_PATH, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(body),
-      })
-        .then((res): Promise<unknown> => res.json())
-        .catch(() => null),
-    );
-    setState(r.ok ? { k: "sent" } : { k: "failed", reason: r.reason });
-  }
-
+  const { kind = "idea", page } = Route.useSearch();
+  const [sent, setSent] = useState(false);
   return (
     <div {...stylex.props(part.docPage)}>
       <header {...stylex.props(s.top, part.docTop)}>
@@ -87,64 +66,61 @@ function Suggest() {
       <main {...stylex.props(part.doc, s.main)}>
         <h1 {...stylex.props(s.h1)}>{m.suggest_h1()}</h1>
         <p {...stylex.props(s.lede)}>{m.suggest_lede()}</p>
-        {state.k === "sent" ? (
+        {sent ? (
           <div role="status" {...stylex.props(s.form)}>
             <p {...stylex.props(s.done)}>{m.suggest_sent()}</p>
-            <button
-              type="button"
-              onClick={() => setState({ k: "edit" })}
-              {...stylex.props(part.btn, part.raised, s.self)}
-            >
+            <button type="button" onClick={() => setSent(false)} {...stylex.props(part.btn, part.raised, s.self)}>
               {m.suggest_again()}
             </button>
           </div>
         ) : (
-          <form onSubmit={send} {...stylex.props(s.form)}>
-            <div role="radiogroup" aria-label={m.suggest_kind()} {...stylex.props(s.kinds)}>
-              {KINDS.map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  role="radio"
-                  aria-checked={k === kind}
-                  onClick={() => setKind(k)}
-                  {...stylex.props(part.btn, k === kind ? part.solid : part.raised)}
-                >
-                  {KIND_LABEL[k]()}
-                </button>
-              ))}
-            </div>
-            {from ? <p {...stylex.props(s.from)}>{m.suggest_from({ page: from })}</p> : null}
-            <label {...stylex.props(s.label)}>
-              {m.suggest_text()}
-              <textarea
-                name="text"
-                required
-                minLength={3}
-                maxLength={2000}
-                rows={6}
-                {...stylex.props(part.input, s.area)}
-              />
-            </label>
-            <label {...stylex.props(s.label)}>
-              {m.suggest_contact()}
-              <input name="contact" type="text" autoComplete="email" maxLength={200} {...stylex.props(part.input)} />
-            </label>
-            {/* People never see this field; a bot fills it in. */}
-            <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" {...stylex.props(s.trap)} />
-            {state.k === "failed" ? (
-              <p role="alert" {...stylex.props(s.err)}>
-                {ERROR[state.reason]()}
-              </p>
-            ) : null}
-            <button type="submit" disabled={state.k === "sending"} {...stylex.props(part.btn, part.solid, s.self)}>
-              {state.k === "sending" ? m.suggest_sending() : m.suggest_send()}
-            </button>
-            <p {...stylex.props(s.from)}>{m.suggest_private()}</p>
-          </form>
+          <SuggestForm start={kind} from={page} onSent={() => setSent(true)} />
         )}
       </main>
     </div>
+  );
+}
+
+function SuggestForm({ start, from, onSent }: { start: Kind; from?: string; onSent: () => void }) {
+  const [kind, setKind] = useState<Kind>(start);
+  const [state, setState] = useState<State>({ k: "edit" });
+  const opened = useRef(Date.now());
+
+  async function send(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    setState({ k: "sending" });
+    const r = await post({ kind, text: f.get("text"), contact: f.get("contact"), website: f.get("website"), page: from ?? "", lang: getLocale(), ms: Date.now() - opened.current });
+    if (r.ok) onSent();
+    else setState({ k: "failed", reason: r.reason });
+  }
+
+  return (
+    <form onSubmit={(e) => void send(e)} {...stylex.props(s.form)}>
+      <div role="radiogroup" aria-label={m.suggest_kind()} {...stylex.props(s.kinds)}>
+        {KINDS.map((k) => (
+          <button key={k} type="button" role="radio" aria-checked={k === kind} onClick={() => setKind(k)} {...stylex.props(part.btn, k === kind ? part.solid : part.raised)}>
+            {KIND_LABEL[k]()}
+          </button>
+        ))}
+      </div>
+      {from ? <p {...stylex.props(s.from)}>{m.suggest_from({ page: from })}</p> : null}
+      <label {...stylex.props(s.label)}>
+        {m.suggest_text()}
+        <textarea name="text" required minLength={3} maxLength={2000} rows={6} {...stylex.props(part.input, s.area)} />
+      </label>
+      <label {...stylex.props(s.label)}>
+        {m.suggest_contact()}
+        <input name="contact" type="text" autoComplete="email" maxLength={200} {...stylex.props(part.input)} />
+      </label>
+      {/* People never see this field; a bot fills it in. */}
+      <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" {...stylex.props(s.trap)} />
+      {state.k === "failed" ? <p role="alert" {...stylex.props(s.err)}>{ERROR[state.reason]()}</p> : null}
+      <button type="submit" disabled={state.k === "sending"} {...stylex.props(part.btn, part.solid, s.self)}>
+        {state.k === "sending" ? m.suggest_sending() : m.suggest_send()}
+      </button>
+      <p {...stylex.props(s.from)}>{m.suggest_private()}</p>
+    </form>
   );
 }
 

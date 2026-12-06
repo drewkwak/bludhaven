@@ -95,10 +95,7 @@ export function MoreMenu({ donate = false, note }: { donate?: boolean; note?: Re
           ))}
           <button
             type="button"
-            onClick={() => {
-              flip();
-              close(true);
-            }}
+            onClick={() => (flip(), close(true))}
             {...stylex.props(s.row)}
           >
             {scheme === "dark" ? m.shell_light_mode() : m.shell_dark_mode()}

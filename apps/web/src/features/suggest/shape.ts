@@ -42,22 +42,24 @@ const oneOf = <T extends string>(all: readonly T[], v: unknown, d: T): T => (isO
 export type Checked = { ok: true; draft: Draft } | { ok: false; reason: "bot" | "short" | "long" };
 
 /** `website` is a field people never see; `ms` is how long the form was open. */
-export function check(b: Record<string, unknown>): Checked {
-  if (str(b.website) || (typeof b.ms === "number" && b.ms < MIN_FILL_MS)) return { ok: false, reason: "bot" };
-  const text = clean(b.text);
-  const contact = clean(b.contact);
+export function check(body: unknown): Checked {
+  const field = (k: string): unknown => (typeof body === "object" && body !== null ? Reflect.get(body, k) : undefined);
+  const ms = field("ms");
+  if (str(field("website")) || (typeof ms === "number" && ms < MIN_FILL_MS)) return { ok: false, reason: "bot" };
+  const text = clean(field("text"));
+  const contact = clean(field("contact"));
   if (text.length < 3) return { ok: false, reason: "short" };
   if (text.length > MAX_TEXT || contact.length > MAX_CONTACT) return { ok: false, reason: "long" };
-  const page = str(b.page);
+  const page = str(field("page"));
   return {
     ok: true,
     draft: {
-      kind: oneOf(KINDS, b.kind, "idea"),
+      kind: oneOf(KINDS, field("kind"), "idea"),
       text,
       contact,
       // A same-site path only, never a full address.
       page: /^\/(?!\/)/.test(page) ? page.slice(0, 300) : "",
-      lang: oneOf(["en", "es"], b.lang, "en"),
+      lang: oneOf(["en", "es"], field("lang"), "en"),
     },
   };
 }
