@@ -137,3 +137,18 @@ const hour = (d: string | number | undefined) => String(d ?? "").slice(5, 16);
   if (!html) fail("Recent zone HTML", zr.errors);
   else table("Recent zone HTML, known browsers (UTC, browser, device, pages):", html.map((x) => [fifteen(x.dimensions.datetimeFifteenMinutes), x.dimensions.userAgentBrowser ?? "", x.dimensions.clientDeviceType ?? "", x.count]));
 }
+
+// 5. User agents of the last hour's HTML requests from non-bot clients (agents are not personal).
+{
+  const z = (await (await fetch(`${API}/zones?name=${encodeURIComponent(zoneName)}`, { headers: auth })).json()) as { result?: { id: string }[] };
+  const r = await gql(
+    `query($zone: String!, $since: Time!, $until: Time!) { viewer { zones(filter: {zoneTag: $zone}) {
+      ua: httpRequestsAdaptiveGroups(limit: 40, orderBy: [count_DESC], filter: {datetime_geq: $since, datetime_leq: $until,
+        edgeResponseContentTypeName: "html", verifiedBotCategory: ""}) {
+        count dimensions { userAgent requestSource } } } } }`,
+    { zone: z.result?.[0]?.id, since: new Date(until.getTime() - 3 * 3600e3).toISOString(), until: until.toISOString() },
+  );
+  const ua = r.data?.viewer?.zones?.[0]?.ua;
+  if (!ua) fail("User agents", r.errors);
+  else table("Last 3 hours' HTML by user agent (count, source, agent):", ua.map((x) => [x.count, x.dimensions.requestSource ?? "", String(x.dimensions.userAgent ?? "").slice(0, 150)]));
+}
