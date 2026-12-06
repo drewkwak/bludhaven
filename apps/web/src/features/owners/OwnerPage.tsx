@@ -116,10 +116,13 @@ export function OwnerPage({ v }: { v: NetworkView }) {
             ) : null}
             <ol {...stylex.props(s.list)}>
               {sorted.slice(0, shown).map(({ l: [b, a, u, , org], line }) => (
-                <li key={b} {...stylex.props(s.item, b === worst?.bbl && s.worstRow)}>
+                // A landlord's worst building that still beats the typical rate is named, not painted as bad:
+                // a coral "Worst record" over a mint "below the typical rate" read as a contradiction. It is the
+                // landlord's highest rate of violations per home.
+                <li key={b} {...stylex.props(s.item, b === worst?.bbl && line?.tone !== "good" && s.worstRow)}>
                   <a href={localHref(`/b/${b}`)} {...stylex.props(s.itemA)}>
                     <span {...stylex.props(s.itemMain)}>
-                      <span {...stylex.props(s.addr)}>{b === worst?.bbl ? <span {...stylex.props(s.worstTag)}>{m.side_owner_worst_tag()}</span> : null}{prettyAddress(a) ?? formatBbl(b)}</span>
+                      <span {...stylex.props(s.addr)}>{b === worst?.bbl ? <span {...stylex.props(line?.tone === "good" ? s.mostTag : s.worstTag)}>{line?.tone === "good" ? m.side_owner_most_tag() : m.side_owner_worst_tag()}</span> : null}{prettyAddress(a) ?? formatBbl(b)}</span>
                       {line ? <span {...stylex.props(s.line, line.tone === "bad" && s.lineBad, line.tone === "good" && s.lineGood)}>{line.text}</span> : null}
                       <span {...stylex.props(s.sub)}>{boroName(b[0]!, true)}{org >= 0 ? ` · ${prettyOwner(f.orgs[org]![0])}` : ""}</span>
                     </span>
@@ -264,6 +267,7 @@ const s = stylex.create({
   vA: { color: color.fg, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
   worstRow: { backgroundColor: color.worseTint },
   worstTag: { color: color.worse },
+  mostTag: { color: color.fg2 },
   sorts: { display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "10px" },
   sortBtn: { backgroundColor: "transparent", color: color.fg2, fontSize: t.sm, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2,
     borderRadius: shape.round, cornerShape: "round", paddingBlock: "6px", paddingInline: "12px", minHeight: "32px", cursor: "pointer", ":hover": { color: color.fg } },

@@ -9,6 +9,12 @@ test("a page's place comes from its path", () => {
   expect(hereOf("/compare")).toBeUndefined();
 });
 
+test("a page in another language is the same place", () => {
+  expect(hereOf("/es/b/1009720001")).toBe("bbl:1009720001");
+  expect(hereOf("/es/n/BK0302")).toBe("nta:BK0302");
+  expect(hereOf("/es/compare")).toBeUndefined();
+});
+
 test("a question round-trips through the hash with its place", () => {
   const href = handoffHref("Are there bedbug reports at this address?", {
     ref: "bbl:1009720001",

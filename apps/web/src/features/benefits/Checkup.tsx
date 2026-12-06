@@ -553,7 +553,7 @@ function Amount({ initial, zero, onDone, onSkip }: { initial?: number; zero: str
         <span {...stylex.props(s.faint)}>{m.benefits_per_month()}</span>
       </label>
       <div {...stylex.props(s.pair)}>
-        <button type="submit" disabled={n === undefined} {...stylex.props(s.primary)}>{m.benefits_continue()} ↵</button>
+        <button type="submit" disabled={n === undefined} {...stylex.props(s.primary)}>{m.benefits_continue()}<span aria-hidden="true" {...stylex.props(s.enter)}> ↵</span></button>
         <button type="button" onClick={() => onDone(0)} {...stylex.props(s.secondary)}>{zero}</button>
       </div>
       <Skip onSkip={onSkip} />
@@ -604,7 +604,7 @@ function People({ h, onDone, onSkip }: { h: Household; onDone: (h: Household) =>
         ))}
       </div>
       <div {...stylex.props(s.pair)}>
-        <button type="submit" {...stylex.props(s.primary)}>{m.benefits_continue()} ↵</button>
+        <button type="submit" {...stylex.props(s.primary)}>{m.benefits_continue()}<span aria-hidden="true" {...stylex.props(s.enter)}> ↵</span></button>
       </div>
       <Skip onSkip={onSkip} />
     </form>
@@ -618,6 +618,8 @@ const hover = { default: "transparent", [media.hover]: { default: "transparent",
 const PANE = "460px";
 
 const s = stylex.create({
+  // The Enter key's mark, shown only where there is a keyboard.
+  enter: { display: { default: "inline", [media.noHover]: "none" } },
   // Prose here reads better with proportional figures and hyphens; numbers that line up opt back in.
   root: {
     fontFeatureSettings: '"cv11", "ss01"',

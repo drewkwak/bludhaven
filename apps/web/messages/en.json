@@ -8046,6 +8046,7 @@
   "search_link_copied": "Link copied",
   "search_location_off": "Location is off. Type an address or neighborhood.",
   "search_my_area": "My area",
+  "search_outside_nyc": "You're outside New York City, so there is no tract to show.",
   "search_my_area_label": "Open the report for where I am",
   "search_note_examples": "Try a place (\"Astoria\"), an address, or a question like \"rats in Bushwick\".",
   "search_note_no_data": "Pier has no {what}.",
@@ -9438,6 +9439,7 @@
     }
   ],
   "side_owner_worst_tag": "Worst record · ",
+  "side_owner_most_tag": "Highest rate here · ",
   "side_park_at": "{day} {time}",
   "side_park_between": "{from} to {to}",
   "side_park_curbs_and": "{a} and the {b}",

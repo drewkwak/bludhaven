@@ -8,6 +8,7 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { railAt, type RailScale } from "../../lib/rail";
 import { mark311 } from "../../lib/pill311";
@@ -92,7 +93,9 @@ export const s = stylex.create({
   who: { display: "grid", rowGap: "1px", minWidth: 0 },
   name: { fontSize: t.md, color: color.fg2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
   strong: { color: color.fg, fontWeight: t.w500 },
-  sub: { fontSize: t.sm, color: color.fg3, fontVariantNumeric: "tabular-nums", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+  // A row's second line carries the comparison ("about 1.4 times the typical neighborhood"): on a
+  // phone it wraps rather than being cut at the word that says how it compares.
+  sub: { fontSize: t.sm, color: color.fg3, fontVariantNumeric: "tabular-nums", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: { default: "nowrap", [media.phone]: "normal" } },
   cell: { display: "grid", rowGap: "1px", minWidth: 0 },
   val: { fontSize: t.sm, color: color.fg2, fontVariantNumeric: "tabular-nums", textAlign: "end" },
   rail: { display: "block", inlineSize: "100%", blockSize: "16px", overflow: "visible" },

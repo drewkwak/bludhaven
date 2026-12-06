@@ -225,7 +225,9 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   const [exShown, setExShown] = useState(false);
   // Whether the arrow keys (not the pointer) chose the row: Delete forgets only a row chosen that way.
   const exByKey = useRef(false);
-  const showEx = focused && !exClosed && !q.trim() && !hits.length && !!input.current && rows.length > 0;
+  // A note (My area with location off, a search it couldn't read) is what the reader needs to see: the
+  // list would cover it, and "My area" then looked like it only opened the search box.
+  const showEx = focused && !exClosed && !note && !q.trim() && !hits.length && !!input.current && rows.length > 0;
   // The place the text names on its own ("Bushwick", "10001"): Enter opens it, never a business with it in its name (QA-131).
   // Read from the deferred text, and only while this box or the home guide's is typed in (they feed the
   // suggestions), so a keystroke paints before the words are parsed.
@@ -466,7 +468,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
           <input ref={input} aria-busy={pending?.busy || undefined} onFocus={() => { away.current = null; setGuideBox(null); setFocused(true); setExClosed(false); setEx(-1); warmSearch(); }} value={q} onChange={(e) => {
               setQ(e.target.value);
               // Emptied (a wrong example taken back): the examples come back.
-              if (!e.target.value.trim()) { picked.current = null; setExClosed(false); setEx(-1); }
+              if (!e.target.value.trim()) { picked.current = null; setExClosed(false); setEx(-1); setNote(null); }
             }} autoComplete="off" spellCheck={false}
             role="combobox" aria-expanded={hits.length > 0 || (showEx && exShown)} aria-controls={hits.length ? "bh-address-list" : showEx && exShown ? EXAMPLES_ID : undefined}
             aria-activedescendant={hits.length ? `bh-addr-${active}` : showEx && exShown && exAt >= 0 ? `${EXAMPLES_ID}-${exAt}` : undefined}
@@ -585,7 +587,7 @@ function locate(places: Places | undefined, onPlace: (p: NonNullable<Parsed["pla
       const d = (t[3] - x) ** 2 * 0.58 + (t[4] - y) ** 2;
       if (!best || d < best[1]) best = [id, d];
     }
-    if (!best || best[1] > 0.002) return setNote("You're outside New York City, so there is no tract to show.");
+    if (!best || best[1] > 0.002) return setNote(m.search_outside_nyc());
     const t = places.tract[best[0]]!;
     setNote(null);
     onPlace({ kind: "tract", id: best[0], name: t[0], center: [t[3], t[4]] }, {});
