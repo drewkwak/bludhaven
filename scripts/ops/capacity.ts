@@ -38,6 +38,9 @@ const ms = (us: number) => `${(us / 1000).toFixed(1)} ms`;
 const unavailable = (what: string, why: unknown) =>
   console.log(`${what}: unavailable (${typeof why === "string" ? why : JSON.stringify(why).slice(0, 200)})`);
 
+// For the month's estimate: the day's numbers times 30, at Workers Paid and R2 list prices
+// (Dec 2026), after each allowance. Rough: CPU uses each row's median.
+const day = { requests: 0, cpuMs: 0, r2A: 0, r2B: 0 };
 const until = new Date();
 const since = new Date(until.getTime() - 24 * 3600e3);
 const vars = { acc: account, since: since.toISOString(), until: until.toISOString() };
@@ -94,6 +97,8 @@ else {
   for (const r of rows) {
     total += r.sum.requests;
     const q = r.quantiles;
+    day.requests += r.sum.requests;
+    day.cpuMs += (r.sum.requests * q.cpuTimeP50) / 1000;
     console.log(
       `  ${r.dimensions.scriptName.padEnd(26)} ${r.dimensions.status.padEnd(22)} ${n(r.sum.requests).padStart(11)} req  ${n(r.sum.errors).padStart(7)} err  ` +
         `${n(r.sum.subrequests).padStart(9)} subreq  cpu ${ms(q.cpuTimeP50)} / ${ms(q.cpuTimeP99)}  wall ${ms(q.wallTimeP50)} / ${ms(q.wallTimeP99)}`,
@@ -134,6 +139,23 @@ else {
   for (const o of ops) by.set(o.dimensions.actionType, (by.get(o.dimensions.actionType) ?? 0) + o.sum.requests);
   console.log("\nR2 operations, last 24 h (whole account):");
   for (const [k, v] of [...by].sort((a, b) => b[1] - a[1])) console.log(`  ${k.padEnd(28)} ${n(v)}`);
+  for (const [k, v] of by) {
+    if (/^(GetObject|HeadObject|HeadBucket)$/.test(k)) day.r2B += v;
+    else day.r2A += v;
+  }
+}
+
+{
+  const over = (x: number, free: number) => Math.max(0, x * 30 - free);
+  const cost = {
+    requests: (over(day.requests, 10e6) / 1e6) * 0.3,
+    cpu: (over(day.cpuMs, 30e6) / 1e6) * 0.02,
+    r2Reads: (over(day.r2B, 10e6) / 1e6) * 0.36,
+    r2Writes: (over(day.r2A, 1e6) / 1e6) * 4.5,
+  };
+  const sum = 5 + Object.values(cost).reduce((a, b) => a + b, 0);
+  const parts = Object.entries(cost).map(([k, v]) => `${k} $${v.toFixed(0)}`);
+  console.log(`\nMonth at this day's rate (rough): $${sum.toFixed(0)} = $5 plan + ${parts.join(" + ")}`);
 }
 
 // The zone: responses by status class and cache result, and the busiest hours.
