@@ -76,8 +76,8 @@ async function runSearch(text: string, plain: boolean, here: string | undefined,
 }
 
 /**
- * The bar every dossier page has: the mark home, the trail back up to the city, and the command
- * line. A question typed here is answered in the workspace about this page's place (lib/handoff):
+ * The bar every dossier page has: the mark home and the search box across the page (as on the
+ * map, with the same lists as you type), then a line with the trail back up to the city. A question typed here is answered in the workspace about this page's place (lib/handoff):
  * "are there bedbugs at this address?" on a building page means this building. ⌘K focuses it.
  */
 /** `about`: the name of the place this page is about (a building, a ZIP), for questions about it. */
