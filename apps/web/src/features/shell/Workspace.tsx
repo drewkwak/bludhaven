@@ -1391,7 +1391,8 @@ const s = stylex.create({
       [media.phone]: "minmax(0,1fr)",
     },
     // The legend and timeline row grows past its usual height when the legend needs a second line,
-    // so the year axis and the play buttons are never cut off at the window's bottom.
+    // so the year axis and the play buttons are never cut off at the window's bottom. The header row is
+    // as tall as the search box needs (one row, or two with the Explore chips), with even space around it.
     gridTemplateRows: {
       default: `auto minmax(0,1fr) minmax(${layout.lanes}, auto)`,
       // On a phone the map keeps about a quarter of the screen, so the key and the play controls fit
