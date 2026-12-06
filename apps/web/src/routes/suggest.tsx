@@ -11,7 +11,7 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { Logo } from "../features/brand/Logo";
 import { seoHead, siteOf } from "../features/seo/head";
 import { ThemeSwitch } from "../features/shell/ThemeSwitch";
-import { KINDS, SUGGEST_PATH, type Kind, type Reply } from "../features/suggest/shape";
+import { isKind, KINDS, replyOf, SUGGEST_PATH, type Kind, type Reply } from "../features/suggest/shape";
 import { getLocale, localHref } from "../lib/i18n";
 import { m } from "../paraglide/messages.js";
 
@@ -22,7 +22,7 @@ interface Search {
 
 export const Route = createFileRoute("/suggest")({
   validateSearch: (raw: Record<string, unknown>): Search => ({
-    ...(KINDS.includes(raw.kind as Kind) ? { kind: raw.kind as Kind } : {}),
+    ...(isKind(raw.kind) ? { kind: raw.kind } : {}),
     ...(typeof raw.page === "string" && /^\/(?!\/)/.test(raw.page) ? { page: raw.page.slice(0, 300) } : {}),
   }),
   head: ({ matches }) =>
@@ -63,13 +63,15 @@ function Suggest() {
       lang: getLocale(),
       ms: Date.now() - opened.current,
     };
-    const r = (await fetch(SUGGEST_PATH, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    })
-      .then((res) => res.json())
-      .catch(() => ({ ok: false, reason: "off" }))) as Reply;
+    const r = replyOf(
+      await fetch(SUGGEST_PATH, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      })
+        .then((res): Promise<unknown> => res.json())
+        .catch(() => null),
+    );
     setState(r.ok ? { k: "sent" } : { k: "failed", reason: r.reason });
   }
 

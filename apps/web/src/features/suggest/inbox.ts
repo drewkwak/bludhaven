@@ -27,7 +27,7 @@ export class Inbox {
         who,
       )
       .toArray();
-    if (r!.mine >= PER_NETWORK || r!.all >= PER_DAY) return false;
+    if ((r?.mine ?? 0) >= PER_NETWORK || (r?.all ?? 0) >= PER_DAY) return false;
     this.sql.exec(`INSERT INTO sends VALUES (?, ?, 1) ON CONFLICT (who) DO UPDATE SET n = n + 1`, who, day);
     this.sql.exec(
       `INSERT INTO suggestions VALUES (?, ?, ?, ?, ?, ?, ?, 'new', '')`,

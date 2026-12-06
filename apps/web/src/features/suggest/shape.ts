@@ -36,7 +36,8 @@ const clean = (v: unknown) =>
   str(v)
     .replace(/(?!\n)[\p{Cc}\p{Bidi_Control}]/gu, "")
     .trim();
-const oneOf = <T extends string>(all: readonly T[], v: unknown, d: T): T => (all.includes(v as T) ? (v as T) : d);
+const isOf = <T extends string>(all: readonly T[], v: unknown): v is T => all.some((a) => a === v);
+const oneOf = <T extends string>(all: readonly T[], v: unknown, d: T): T => (isOf(all, v) ? v : d);
 
 export type Checked = { ok: true; draft: Draft } | { ok: false; reason: "bot" | "short" | "long" };
 
@@ -61,4 +62,12 @@ export function check(b: Record<string, unknown>): Checked {
   };
 }
 
-export const isStatus = (v: unknown): v is Status => STATUSES.includes(v as Status);
+export const isStatus = (v: unknown): v is Status => isOf(STATUSES, v);
+export const isKind = (v: unknown): v is Kind => isOf(KINDS, v);
+/** What the endpoint answered, or "off" when it answered nothing readable. */
+export const replyOf = (v: unknown): Reply => {
+  if (typeof v !== "object" || v === null || !("ok" in v)) return { ok: false, reason: "off" };
+  if (v.ok === true) return { ok: true };
+  const reason = "reason" in v ? v.reason : undefined;
+  return { ok: false, reason: reason === "short" || reason === "long" || reason === "limit" ? reason : "off" };
+};

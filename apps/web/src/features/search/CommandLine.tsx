@@ -12,6 +12,7 @@ import { inSeveralBoroughs, manhattanFirst } from "../../lib/addressTail";
 import { measuresOf } from "../../lib/profileRef";
 import * as stylex from "@stylexjs/stylex";
 import { Logo } from "../brand/Logo";
+import { SuggestLink } from "../shell/SuggestLink";
 import { MoreMenu } from "../shell/MoreMenu";
 import { useFitPlaceholder } from "../../lib/fitPlaceholder";
 import { useShareLink } from "../findings/Share";
@@ -589,6 +590,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
             {m.money_donate()}
           </a>
         ) : null}
+        <SuggestLink />
         <button type="button" onClick={(e) => void share.go(e)} {...stylex.props(part.btn, part.raised)}><span aria-live="polite">{share.said || m.search_share()}</span></button>
         <MoreMenu note={dated} />
       </div>
