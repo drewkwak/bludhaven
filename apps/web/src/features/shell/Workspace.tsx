@@ -113,13 +113,14 @@ function FoundMonths({ f }: { f: FindingCard }) {
 interface AddressHit { label: string; lon: number; lat: number; tract: string | null; bin?: string | null }
 
 /** Area words by level, each its own message so every language words and inflects it its own way. */
-const areaOne = (l: string) => (l === "nta" ? m.app_area_nta() : l === "zip" ? m.app_area_zip() : m.app_area_tract());
-const areaMany = (l: string) => (l === "nta" ? m.app_areas_nta() : l === "zip" ? m.app_areas_zip() : m.app_areas_tract());
+const AREA = {
+  nta: { one: m.app_area_nta, many: m.app_areas_nta, count: m.app_count_nta, everyOther: m.app_every_other_nta, unit: m.app_area_nta },
+  zip: { one: m.app_area_zip, many: m.app_areas_zip, count: m.app_count_zip, everyOther: m.app_every_other_zip, unit: m.app_area_zip },
+  tract: { one: m.app_area_tract, many: m.app_areas_tract, count: m.app_count_tract, everyOther: m.app_every_other_tract, unit: m.app_unit_tract },
+};
+const area = (l: string) => AREA[l === "nta" || l === "zip" ? l : "tract"];
 /** "12 neighborhoods". */
-const areaCount = (l: string, n: number) => (l === "nta" ? m.app_count_nta : l === "zip" ? m.app_count_zip : m.app_count_tract)({ count: n, n: n.toLocaleString(intlLocale()) });
-const everyOther = (l: string) => (l === "nta" ? m.app_every_other_nta() : l === "zip" ? m.app_every_other_zip() : m.app_every_other_tract());
-/** What a count is per: "count per census tract". */
-const unitOf = (l: string) => (l === "nta" ? m.app_area_nta() : l === "zip" ? m.app_area_zip() : m.app_unit_tract());
+const areaCount = (l: string, n: number) => area(l).count({ count: n, n: n.toLocaleString(intlLocale()) });
 
 /**
  * Moves the view. `fresh` marks a new question: the view is replaced, not patched (lib/viewState),
@@ -586,8 +587,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       ? join.cmp === "vs" && encoding.bi
         ? `${joined.rho != null ? m.app_cap_bi_corr({ a: encoding.bi.a, b: encoding.bi.b, corr: corrWords(joined.rho) }) : m.app_cap_bi({ a: encoding.bi.a, b: encoding.bi.b })}${grayOut}`
         : join.cmp === "vs"
-        ? `${(joined.rho != null ? m.app_cap_vs_corr : m.app_cap_vs)({ a: primaryWord, b: second?.label ?? lowerName(joinName), level: areaOne(joined.level), corr: joined.rho != null ? corrWords(joined.rho) : "" })}${grayOut}`
-        : `${focus ? m.app_cap_lit_in({ areas: areaCount(joined.level, joined.inN), where: whereLabel(join, joinName), place: focus.name, by: primaryWord }) : m.app_cap_lit({ areas: areaCount(joined.level, joined.inN), where: whereLabel(join, joinName), by: primaryWord })} ${m.app_cap_gray({ what: everyOther(joined.level).toLowerCase() })}`
+        ? `${(joined.rho != null ? m.app_cap_vs_corr : m.app_cap_vs)({ a: primaryWord, b: second?.label ?? lowerName(joinName), level: area(joined.level).one(), corr: joined.rho != null ? corrWords(joined.rho) : "" })}${grayOut}`
+        : `${focus ? m.app_cap_lit_in({ areas: areaCount(joined.level, joined.inN), where: whereLabel(join, joinName), place: focus.name, by: primaryWord }) : m.app_cap_lit({ areas: areaCount(joined.level, joined.inN), where: whereLabel(join, joinName), by: primaryWord })} ${m.app_cap_gray({ what: area(joined.level).everyOther().toLowerCase() })}`
     : measure && stepTracts
       ? (measure.rel === "inside" ? m.app_cap_nycha_inside : measure.rel === "outside" ? m.app_cap_nycha_outside : m.app_cap_nycha_around)({ tracts: areaCount("tract", stepTracts.size), by: primaryWord })
       : evFrame && evName && encoding.dots
@@ -595,8 +596,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       : evFrame && evName
       ? [
           evFrame.change
-            ? m.app_cap_change({ what: evWhat(evName), period: evFrame.period, since: evFrame.change.fromPeriod, unit: encoding.hex ? m.app_unit_hex({ width: String(encoding.hex.width) }) : unitOf(evFrame.level) })
-            : m.app_cap_count({ what: evWhat(evName), period: evFrame.period, unit: encoding.hex ? m.app_unit_hex({ width: String(encoding.hex.width) }) : unitOf(evFrame.level) }),
+            ? m.app_cap_change({ what: evWhat(evName), period: evFrame.period, since: evFrame.change.fromPeriod, unit: encoding.hex ? m.app_unit_hex({ width: String(encoding.hex.width) }) : area(evFrame.level).unit() })
+            : m.app_cap_count({ what: evWhat(evName), period: evFrame.period, unit: encoding.hex ? m.app_unit_hex({ width: String(encoding.hex.width) }) : area(evFrame.level).unit() }),
           ranked ? (search.rank === "top" ? m.app_cap_outlined_most : m.app_cap_outlined_fewest)({ areas: areaCount(evFrame.level, ranked.length) }) : "",
           focus ? m.app_cap_gray_outside({ place: focus.name }) : "",
           evFrame.change ? m.app_cap_violet() : encoding.hex ? m.app_cap_hex() : emptyWords ?? m.app_cap_blue(),
@@ -942,7 +943,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     if (join && joined && join.cmp !== "vs") {
       const ids = (primarySeries?.ids ?? []).filter((id) => !joined.lit.has(id) && (!inside || joined.level !== "tract" || inside.has(id)));
       const l = whereLabel(join, second?.label ?? joinName);
-      return [{ label: m.app_group_lit({ areas: upperFirst(areaMany(joined.level)), where: l }), ids: joined.lit }, { label: everyOther(joined.level), ids: new Set(ids) }];
+      return [{ label: m.app_group_lit({ areas: upperFirst(area(joined.level).many()), where: l }), ids: joined.lit }, { label: area(joined.level).everyOther(), ids: new Set(ids) }];
     }
     if (!measure || !setFile || !fr) return undefined;
     if (measure.rel === "compare") return [{ label: m.app_group_near_nycha(), ids: tractsFor(setFile, "around", fr.ids) }, { label: m.app_group_away_nycha(), ids: tractsFor(setFile, "outside", fr.ids) }];
@@ -1009,7 +1010,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     const relRent = { around: m.app_step_rent_around, inside: m.app_step_rent_inside, outside: m.app_step_rent_outside, compare: m.app_step_rent_compare };
     const what = several ? m.app_step_side_by_side({ n: String(several.length) }) : askedWhat ? askedWhat : (primaryDs ? (search.cat ? m.app_word_with_cat({ name: LAYER_INFO[primaryDs]?.name ?? primaryDs, cat: search.cat.replace(/-/g, " ") }) : LAYER_INFO[primaryDs]?.name ?? primaryDs)
       : search.steps.some((x) => x.kind === "set") ? (measure ? relRent[measure.rel]() : m.app_nycha_developments()) : r.lens === "change" ? m.app_step_rent_change() : m.app_lens_rent())
-      + (join ? `, ${m.app_group_lit({ areas: areaMany(search.level), where: whereLabel(join, joinName) })}` : "");
+      + (join ? `, ${m.app_group_lit({ areas: area(search.level).many(), where: whereLabel(join, joinName) })}` : "");
     const when = several ? m.app_last_three_years() : primaryDs || askedWhat ? (search.year ? String(search.year) : m.app_step_latest_year()) : per;
     const asked = askedRef.current && askedRef.current.q === search.q ? askedRef.current : null;
     const via = asked ? "ask" : search.q && search.q !== lastQ.current ? "typed" : "menu";
