@@ -133,7 +133,7 @@ export default defineConfig(({ command }) => ({
   // The place-view code hash (features/dossier/viewcode.ts): precomputed place pages are served only
   // when they were built by this code.
   // Ask's code hash (ask/askcode.ts): cached answers made by other code are not served.
-  define: { __PLACE_VIEW_CODE__: JSON.stringify(viewCode(__dirname)), __ASK_CODE__: JSON.stringify(askCode(__dirname)) },
+  define: { __PLACE_VIEW_CODE__: JSON.stringify(viewCode(__dirname)), __ASK_CODE__: JSON.stringify(askCode(__dirname)), __E2E__: JSON.stringify(E2E) },
   environments: { ssr: { optimizeDeps: { include: OPTIMIZE.filter((d) => d !== "maplibre-gl" && d !== "react-dom/client" && d !== "web-vitals") } } },
   plugins: [
     localPub(),

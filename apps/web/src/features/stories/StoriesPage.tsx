@@ -12,9 +12,9 @@ import { ThemeSwitch } from "../shell/ThemeSwitch";
 import { Logo } from "../brand/Logo";
 import { getLocale, intlLocale, localHref } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
-import { liveStories, storyDay, type StoryCard } from "./list";
+import { cardDay, shownStories, type StoryCard } from "./list";
 
-export function StoriesPage({ stories = liveStories() }: { stories?: StoryCard[] }) {
+export function StoriesPage({ stories = shownStories() }: { stories?: StoryCard[] }) {
   return (
     <div {...stylex.props(part.docPage)}>
       <header {...stylex.props(s.top, part.docTop)}>
@@ -37,7 +37,7 @@ export function StoriesPage({ stories = liveStories() }: { stories?: StoryCard[]
                 <a href={localHref(st.path)} data-reload="" {...stylex.props(s.card)}>
                   <img src={st.card} alt="" width={1200} height={630} decoding="async" {...stylex.props(s.pic)} />
                   <span {...stylex.props(s.label)}>
-                    {st.place ?? m.stories_citywide()} · {storyDay(st.date, intlLocale())}
+                    {st.place ?? m.stories_citywide()} · {cardDay(st, intlLocale())}
                   </span>
                   <span lang="en" {...stylex.props(s.title)}>
                     {st.title}

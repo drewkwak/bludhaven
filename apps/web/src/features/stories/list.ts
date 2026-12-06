@@ -49,6 +49,21 @@ export const STORIES: StoryCard[] = [
 export const liveStories = (all: StoryCard[] = STORIES): StoryCard[] =>
   all.filter((s) => isStory(s.path)).sort((a, b) => b.date.localeCompare(a.date));
 
+/** True in the end-to-end build (vite.config.ts); undefined under bun test. */
+declare const __E2E__: boolean | undefined;
+const E2E = typeof __E2E__ !== "undefined" && __E2E__;
+
+/**
+ * The stories the pages show. The end-to-end build shows one fixed story, so publishing a story
+ * moves no screenshot.
+ */
+export const shownStories = (): StoryCard[] =>
+  E2E ? STORIES.filter((s) => s.path === "/s/building-sales-and-construction") : liveStories();
+
+/** A card's day; in the end-to-end build it never gains a year as the calendar turns. */
+export const cardDay = (s: StoryCard, locale: string): string =>
+  storyDay(s.date, locale, E2E ? new Date(`${s.date}T12:00:00Z`) : new Date());
+
 /** How many stories the home page lists; the rest are on /stories. */
 export const HOME_STORIES = 3;
 
