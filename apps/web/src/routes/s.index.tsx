@@ -1,8 +1,8 @@
-// /s: there is no separate studies index; the list lives on /findings, so send people there (QA-162).
+// /s: the stories live under /s/{slug}; their list is /stories.
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/s/")({
   loader: () => {
-    throw redirect({ to: "/findings", statusCode: 301 });
+    throw redirect({ to: "/stories", statusCode: 301 });
   },
 });

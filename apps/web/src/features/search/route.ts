@@ -242,7 +242,10 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
   // "Donate", "how do I donate to Pier", "donar": the donate page. Giving things away stays with
   // search. Loaded on a search, like the grades words, so no page's first view carries it.
   const { donateAsked } = await import("../../lib/donateAsked");
+  const { storiesAsked } = await import("../../lib/storiesAsked");
   if (donateAsked(text)) return { rule: "donate", do: "page", track: { kind: "parse", text }, href: "/donate" };
+  // "Stories", "latest stories", "pier articles", "reportajes": the list of stories.
+  if (storiesAsked(text)) return { rule: "stories", do: "page", track: { kind: "parse", text }, href: "/stories" };
   if (gradesAsked(text)) {
     const code = codeIn(text);
     return { rule: "grades", do: "page", track: { kind: "parse", text }, href: `/restaurant-grades${code ? `#${code}` : ""}` };
