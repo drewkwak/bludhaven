@@ -9,6 +9,7 @@
 //
 // With two origins (staging, then a pull request's preview) each step prints both, side by side.
 // Reports only; fails nothing.
+import { readdirSync, readFileSync } from "node:fs";
 import { chromium, type Page } from "@playwright/test";
 
 const args = process.argv.slice(2);
@@ -97,7 +98,10 @@ interface Journey {
 
 /** Press a control the way the form does: a tap on a phone; on desktop, rest on it first. */
 async function press(p: Page, form: Form, loc: ReturnType<Page["locator"]>) {
+  await probe(p);
   const one = loc.filter({ visible: true }).first();
+  // A control that isn't on the page fails here, in 3 seconds, rather than at the 5-second evaluate.
+  await one.waitFor({ timeout: 3000 });
   // To the middle of its scroller, clear of sticky headers and bars at the edges.
   // Then the middle of its first line box: a control that wraps onto two lines (a link in running
   // text) is pressed where its words start, as a finger would, not at the middle of its bounding box.
@@ -142,17 +146,23 @@ const sheetUp = () => {
   return !!d && getComputedStyle(d).transform === "none" && !d.getAnimations().length;
 };
 
+/** The probe on the page now. The init script adds it to each new document, but a document the browser
+ * restores (Back from a reload) or one that loaded while a step was failing can be without it. */
+const probe = (p: Page) => p.evaluate(`window.__press || (${PROBE.toString()})()`);
+
 /** A Back press: the probe's press time is set here, since no event reaches the page. */
 const back = async (p: Page) => {
+  await probe(p);
   await p.evaluate("window.__press()");
   await p.goBack({ waitUntil: "commit" });
 };
-/** Places linked from a building page's header: the neighborhood, then the tract. */
-const headerPlace = 'header nav a[href*="/n/"], header nav a[href*="/t/"]';
+/** Places linked from a building page's "Where this is" line: the neighborhood, then the tract. */
+const headerPlace = 'nav a[href*="/n/"], nav a[href*="/t/"]';
 
 /** Paths default to the published data; `--fixture` uses the e2e fixture's places, for a local preview. */
 const FIX = args.includes("--fixture");
-const LOT = FIX ? "1009720001" : "1008350041";
+// Stuyvesant Town: a rental building, so its page has every tab (a lot without homes has no Rent tab).
+const LOT = "1009720001";
 const TRACT = FIX ? "36047026900" : "36061007600";
 
 const JOURNEYS: Journey[] = [
@@ -203,8 +213,8 @@ const JOURNEYS: Journey[] = [
     steps: [
       {
         name: "+ Child",
-        act: (p, f) => press(p, f, p.getByRole("button", { name: "+ Child" })),
-        ready: () => /Child/.test(document.querySelector("main")?.innerText ?? ""),
+        act: (p, f) => press(p, f, p.getByRole("button", { name: "Child", exact: true })),
+        ready: () => [...document.querySelectorAll("main input")].some((i) => (i.getAttribute("aria-label") ?? "").startsWith("Child")),
       },
       {
         name: "Continue",
@@ -242,8 +252,40 @@ interface Row {
 /** Steps a form takes: the sheet's own controls are a phone's only. */
 const stepsOf = (j: Journey, form: Form) => j.steps.filter((s) => form === "phone" || !s.phoneOnly);
 
+/** Kill the browsers this process started (every process below it; runs are one at a time). Playwright's
+ * Browser doesn't expose its process, and connecting to a launched server fails under Bun 1.3. */
+function killBrowsers() {
+  const parent = new Map<number, number>();
+  for (const d of readdirSync("/proc")) {
+    if (!/^\d+$/.test(d)) continue;
+    try {
+      // The parent's pid is the 4th field, after the command name in parentheses.
+      parent.set(Number(d), Number(readFileSync(`/proc/${d}/stat`, "utf8").split(") ")[1]?.split(" ")[1]));
+    } catch {
+      // Gone already, or not ours to read.
+    }
+  }
+  const below = (pid: number): boolean => {
+    const up = parent.get(pid);
+    return up === process.pid || (up !== undefined && up > 1 && below(up));
+  };
+  for (const pid of parent.keys())
+    if (below(pid))
+      try {
+        process.kill(pid, "SIGKILL");
+      } catch {
+        // Exited between the listing and the kill.
+      }
+}
+
 /** One run of a journey. Rows land in `out` as each step ends, so a run cut short keeps what it measured. */
 async function runJourney(origin: string, j: Journey, form: Form, out: Record<string, Row>, until: number): Promise<void> {
+  // A page that stops answering can hold any await below, and browser.close() with it. A minute past
+  // the run's time the browser is killed: every pending call then fails and the run ends.
+  const watchdog = setTimeout(() => {
+    console.log(`  ${form} ${j.name}: no answer from the page, browser stopped`);
+    killBrowsers();
+  }, Math.max(0, until - Date.now()) + 60_000);
   const browser = await chromium.launch({ args: ["--disable-dev-shm-usage"] });
   try {
     const ctx = await browser.newContext(
@@ -294,9 +336,10 @@ async function runJourney(origin: string, j: Journey, form: Form, out: Record<st
       try {
         await s.act(p, form);
       } catch (e) {
-        console.log(`  ${j.name} / ${s.name}: could not press (${String(e).split("\n").filter((l) => /intercepts|Timeout|not/.test(l)).slice(0, 3).join(" | ").slice(0, 300)})`);
+        console.log(`  ${j.name} / ${s.name}: could not press (${String(e).split("\n").filter((l) => /intercepts|Timeout|not/.test(l)).slice(0, 3).join(" | ").slice(0, 300)}); the rest of this run is skipped`);
         out[s.name] = { ack: null, inp: null, ready: null, reload: false, requests: 0, kb: 0 };
-        continue;
+        // The next steps start from the page this one should have opened, so they would only fail too.
+        break;
       }
       // Poll for the step's content from outside the page, so a reload doesn't lose the wait.
       const limit = Date.now() + (form === "phone" ? 20_000 : 10_000);
@@ -332,7 +375,10 @@ async function runJourney(origin: string, j: Journey, form: Form, out: Record<st
       await p.waitForTimeout(form === "phone" ? 2500 : 1000);
     }
   } finally {
-    await browser.close();
+    clearTimeout(watchdog);
+    // Closing is bounded too; a browser still open after 10 seconds is killed.
+    const closed = await Promise.race([browser.close().then(() => true), new Promise<boolean>((r) => setTimeout(r, 10_000, false))]);
+    if (closed === false) killBrowsers();
   }
 }
 
@@ -342,6 +388,8 @@ const median = (xs: (number | null)[]) => {
 };
 const fmt = (n: number | null) => (n == null ? "–" : n >= 1000 ? `${(n / 1000).toFixed(1)} s` : `${n} ms`);
 
+/** Every run starts within this, so the job reports before its own time limit (40 minutes in CI). */
+const DEADLINE = Date.now() + 25 * 60_000;
 const lines: string[] = [];
 for (const form of FORMS) {
   const head = origins.length > 1 ? origins.map((_, i) => (i ? "after" : "before")) : ["this"];
@@ -360,8 +408,21 @@ for (const form of FORMS) {
           for (let i = 0; i < RUNS; i++) {
             const out: Record<string, Row> = {};
             try {
-              // Each run gets three minutes; a step started in time finishes.
-              await runJourney(o, j, form, out, Date.now() + 180_000);
+              // Each run gets 90 seconds and the whole measure DEADLINE; a step started in time finishes.
+              if (Date.now() > DEADLINE) {
+                console.log(`  ${form} ${j.name} on ${o}: skipped, out of time`);
+                break;
+              }
+              const until = Math.min(DEADLINE, Date.now() + 90_000);
+              // A run that is still waiting 30 seconds after its watchdog killed the browser is left behind.
+              const left = await Promise.race([
+                runJourney(o, j, form, out, until).then(() => false),
+                new Promise<boolean>((r) => setTimeout(r, Math.max(0, until - Date.now()) + 90_000, true)),
+              ]);
+              if (left) {
+                console.log(`  ${form} ${j.name} on ${o}: run abandoned`);
+                killBrowsers();
+              }
             } catch (e) {
               console.log(`  ${form} ${j.name} on ${o}: run failed (${String(e).slice(0, 160)})`);
             }
