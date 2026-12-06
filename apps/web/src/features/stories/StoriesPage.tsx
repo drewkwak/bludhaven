@@ -35,7 +35,7 @@ export function StoriesPage({ stories = liveStories() }: { stories?: StoryCard[]
             {stories.map((st) => (
               <li key={st.path} {...stylex.props(s.cell)}>
                 <a href={localHref(st.path)} data-reload="" {...stylex.props(s.card)}>
-                  <img src={st.card} alt="" width={960} height={540} decoding="async" {...stylex.props(s.pic)} />
+                  <img src={st.card} alt="" width={1200} height={630} decoding="async" {...stylex.props(s.pic)} />
                   <span {...stylex.props(s.label)}>
                     {st.place ?? m.stories_citywide()} · {storyDay(st.date, intlLocale())}
                   </span>
@@ -116,7 +116,7 @@ const s = stylex.create({
     display: "block",
     width: "100%",
     height: "auto",
-    aspectRatio: "16 / 9",
+    aspectRatio: "1200 / 630",
     objectFit: "cover",
     borderRadius: shape.radiusMd,
     backgroundColor: color.well,

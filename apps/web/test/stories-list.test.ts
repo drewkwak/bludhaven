@@ -22,10 +22,9 @@ describe("story cards", () => {
     if (first) expect(liveStories([{ ...first, path: "/s/not-a-story" }])).toEqual([]);
   });
   test("every card's pictures are in public/", () => {
-    for (const s of STORIES) {
-      expect(existsSync(join(pub, s.thumb))).toBe(true);
-      expect(existsSync(join(pub, s.card))).toBe(true);
-    }
+    for (const s of STORIES) expect(existsSync(join(pub, s.thumb))).toBe(true);
+    // The share image comes with the story's page.
+    for (const s of liveStories()) expect(existsSync(join(pub, s.card.split("?")[0] ?? ""))).toBe(true);
   });
   test("the home page lists a few", () => {
     expect(HOME_STORIES).toBeGreaterThanOrEqual(2);
