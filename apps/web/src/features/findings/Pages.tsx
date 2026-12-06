@@ -16,8 +16,6 @@ import { Share } from "./Share";
 import type { PublicFindings } from "./data.server";
 import { byStrength, certainty, headline, KIND_WORDS, mapHref, shortMonth, times } from "./words";
 import { lede, longDate } from "./page-words";
-import { STUDY_CARDS, studyHref } from "../studies/cards";
-import { cardLine, cardTitle } from "../studies/cardWords";
 import { intlLocale, localHref } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
 
@@ -59,23 +57,6 @@ export function FindingsPage({ v, error }: { v: PublicFindings | null; error?: s
         {error ? <p {...stylex.props(s.lede)}>{m.side_find_error({ error })}</p> : null}
         {!error && !live.length ? <p {...stylex.props(s.lede)}>{m.side_find_none()}</p> : null}
         <List items={live} />
-        {STUDY_CARDS.length ? (
-          <section id="studies" {...stylex.props(s.related)}>
-            <h2 {...stylex.props(s.label)}>{m.side_find_studies()}</h2>
-            <GlideGroup as="ol" sx={[s.list, s.rows]}>
-              {STUDY_CARDS.map((c) => (
-                <li key={c.slug}>
-                  <a href={localHref(studyHref(c.slug))} {...stylex.props(s.item, s.itemStudy)}>
-                    <span {...stylex.props(s.what)}>
-                      <span {...stylex.props(s.text)}>{cardTitle(c)}</span>
-                      <span {...stylex.props(s.p)}>{cardLine(c)}</span>
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </GlideGroup>
-          </section>
-        ) : null}
         {changes.length ? <section {...stylex.props(s.related)}><h2 {...stylex.props(s.label)}>{m.side_find_changes()}</h2><List items={changes} /></section> : null}
         {retired.length ? <section {...stylex.props(s.related)}><h2 {...stylex.props(s.label)}>{m.side_find_retired()}</h2><List items={retired} /></section> : null}
         {v ? <Method fdr={v.fdr} /> : null}
@@ -184,7 +165,6 @@ const s = stylex.create({
     paddingBlock: "16px", paddingInline: "12px", borderRadius: shape.radiusMd, color: color.fg, textDecoration: "none",
     outline: { default: null, ":focus-visible": `${shape.focus} solid ${color.ice}` } },
   // The study list has no figure column: the section's own label already says what they are.
-  itemStudy: { gridTemplateColumns: "minmax(0,1fr)" },
   rows: { display: "grid", gap: "4px", marginInline: "-12px" },
   ratio: { fontSize: { default: "2.5rem", [media.phone]: "1.5rem" }, fontWeight: 300, letterSpacing: "-0.04em", lineHeight: 1, color: color.fg },
   what: { display: "flex", flexDirection: "column", gap: "6px", minWidth: 0 },

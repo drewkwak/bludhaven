@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { buildingCard, compareCard, FACT_MAX, line, pickFacts, placeCard, studyCard, type Fact } from "../src/card";
+import { buildingCard, compareCard, FACT_MAX, line, pickFacts, placeCard, type Fact } from "../src/card";
 import { project } from "../src/render";
 import type { BuildingView, PlaceView } from "../../web/src/features/dossier/types";
 
@@ -55,12 +55,6 @@ describe("share cards", () => {
     expect(c.map.nta).toEqual(["MN0501"]);
     const wide = { ...base, rent: { ...base.rent!, stand: undefined, points: base.rent!.points.map((p) => ({ ...p, m: 600 })) } };
     expect(placeCard(wide).facts.map((f) => f.text)).toEqual(["$1,780 median rent."]);
-  });
-
-  test("a study card leads with the first sentence of its line", () => {
-    const c = studyCard({ slug: "s", title: "T", line: "The landfill story is mostly a myth. What it means on your block.", nta: ["BK0101"], zip: [] });
-    expect(c.facts.map((f) => f.text)).toEqual(["The landfill story is mostly a myth.", "What it means on your block."]);
-    expect(c.map.nta).toEqual(["BK0101"]);
   });
 
   test("the sub line keeps whole parts that fit, and the map frame puts Manhattan inside the city", () => {

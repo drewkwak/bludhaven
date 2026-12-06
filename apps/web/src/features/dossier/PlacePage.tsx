@@ -21,7 +21,6 @@ import type { PlaceEvents, PlaceView } from "./types";
 import { placeTitle, tractLabel } from "./meta";
 import { busiestHref } from "./links";
 import { trackArea } from "../analytics/lazy";
-import { StudyLinks } from "../studies/StudyLinks";
 import { getLocale, localHref, type Locale } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
 import { Rich } from "../../lib/rich";
@@ -179,7 +178,6 @@ export function PlacePage({ v }: { v: PlaceView }) {
           </header>
           <p {...stylex.props(s.lede)}>{lede}</p>
           <ReportCard title={m.bld_at_glance()} aside={latest ? latest.period : undefined} rows={glance} id="glance" />
-          <StudyLinks nta={v.kind === "nta" ? v.id : v.parents.find((p) => p.kind === "nta")?.id} zip={v.kind === "zip" ? v.id : undefined} />
           <Worth w={v.worth} name={title} />
           <div {...stylex.props(s.actions)}><a href={localHref(mapHref)} {...stylex.props(ps.action)}>{m.bld_pl_open_map()}</a></div>
         </>

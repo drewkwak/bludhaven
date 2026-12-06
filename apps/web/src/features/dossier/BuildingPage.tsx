@@ -47,7 +47,6 @@ import { BetterNearby, HeadlineList, LifeOfBuilding, SunRow } from "./HomeReport
 import { walkMinutes } from "../../lib/subway";
 import { GlanceTabs } from "./GlanceTabs";
 import { firstGroup, glanceGroups, type GroupKey } from "./glance";
-import { StudyLinks } from "../studies/StudyLinks";
 import { pickHeadlines, sunHeadline, withSun } from "./headlineSun";
 import { useMoney } from "../money/useMoney";
 import { trackArea } from "../analytics/lazy";
@@ -310,7 +309,6 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
         {school ? <div {...stylex.props(s.pad)}><Facts single rows={[[m.bld_school(), <>{school.name}{school.above == null ? null : <span {...stylex.props(ps.dim)}> · {school.above ? m.bld_school_above() : m.bld_school_below()}</span>}</>]]} /></div> : null}
         {v.utilities ? <Suspense fallback={null}><Utilities {...v.utilities} /></Suspense> : null}
         {v.home?.better?.list.length ? <div {...stylex.props(s.pad)}><BetterNearby better={v.home.better} /></div> : null}
-        <StudyLinks nta={place.nta} />
         <Worth w={v.worthLot} id="worth-lot" name={m.bld_this_building()} lead={m.bld_worth_lot_lead()} />
         <Worth w={v.worth} name={place.tractName ? tractLabel(place.tractName) : m.bld_this_tract()} lead={m.bld_worth_tract_lead()} />
           <div {...stylex.props(s.actions)}>

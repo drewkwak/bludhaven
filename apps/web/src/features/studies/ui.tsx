@@ -18,7 +18,7 @@ export function Top({ crumb }: { crumb: string }) {
       <a href={localHref("/")} {...stylex.props(s.brand)}>
         <Logo />
       </a>
-      <a href={localHref("/findings#studies")} {...stylex.props(s.crumb, s.crumbLink)}>
+      <a href={localHref("/findings")} {...stylex.props(s.crumb, s.crumbLink)}>
         {m.side_study_crumb()}
       </a>
       <span {...stylex.props(s.crumb)}>{crumb}</span>
@@ -145,7 +145,6 @@ export const s = stylex.create({
   note: { fontSize: t.xs, paintOrder: "stroke", stroke: color.void, strokeWidth: 4, strokeLinejoin: "round" },
   strong: { fontWeight: t.w500 },
   tick: { fontSize: t.xs },
-  row: { fontSize: t.sm },
   block: { display: "flex", flexDirection: "column", gap: "12px" },
   cuts: {
     display: "grid",
@@ -154,7 +153,6 @@ export const s = stylex.create({
   },
   cut: { display: "flex", flexDirection: "column", gap: "6px" },
   small2: { margin: 0, color: color.fg2, fontSize: t.sm },
-  dd: { marginInlineStart: 0 },
   small3: { margin: 0, color: color.fg3, fontSize: t.sm, lineHeight: t.lhLede },
   big: { margin: 0, fontSize: t.lg, fontWeight: t.w500 },
   split: {

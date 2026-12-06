@@ -3,6 +3,6 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/s/")({
   loader: () => {
-    throw redirect({ to: "/findings", hash: "studies", statusCode: 301 });
+    throw redirect({ to: "/findings", statusCode: 301 });
   },
 });
