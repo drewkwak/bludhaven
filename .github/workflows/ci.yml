@@ -78,9 +78,7 @@ jobs:
         run: scripts/ci/what-to-run.sh
 
   # The suite runs in five shards side by side: on one runner 270 tests took about 15 minutes
-  # (19 at worst), the longest wait on every PR. Shards split by file order and the slow Ask tests
-  # sit early, so three shards ran 11.5, 5.4 and 3.3 minutes (#324); five even that out. Each shard
-  # builds the app itself (about 10 s).
+  # (19 at worst), the longest wait on every PR. Each shard builds the app itself (about 30 s).
   e2e-shard:
     name: e2e shard ${{ matrix.shard }}/5
     runs-on: ubuntu-24.04
@@ -103,8 +101,12 @@ jobs:
       - name: Build the app for the tests
         working-directory: apps/web
         run: bun run routes && E2E=1 bunx vite build
+      # Shards of equal run time (scripts/ci/e2e-shards.ts, from apps/web/e2e/durations.json), not
+      # Playwright's --shard, which splits by count in file order: shard 1 ran 10 min, shard 4 5 min.
+      - name: This shard's tests
+        run: bun scripts/ci/e2e-shards.ts ${{ matrix.shard }} 5 > "$RUNNER_TEMP/e2e-tests.txt"
       - name: Playwright
-        run: E2E_SKIP_BUILD=1 bunx playwright test -c apps/web --shard=${{ matrix.shard }}/5
+        run: E2E_SKIP_BUILD=1 bunx playwright test -c apps/web --test-list "$RUNNER_TEMP/e2e-tests.txt"
       # The page as each failing test left it, in the log: the report artifact can't always be downloaded.
       - name: Show each failure's page snapshot
         if: failure()
