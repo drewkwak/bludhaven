@@ -57,7 +57,7 @@ jobs:
               "completed cancelled"|"completed skipped") echo "::notice::CI on $SHA did not run to the end; the next commit deploys production"; echo "deploy=false" >> "$GITHUB_OUTPUT"; exit 0 ;;
               completed*) echo "::error::CI on $SHA ended '${run#completed }'; production stays on the last good commit"; exit 1 ;;
             esac
-            sleep 30
+            sleep 15
           done
 
   production:
