@@ -102,3 +102,38 @@ const hour = (d: string | number | undefined) => String(d ?? "").slice(5, 16);
     }
   }
 }
+
+// 4. The last few hours in 15-minute steps, for matching a known visit against all three counts.
+{
+  const recent = { since: new Date(until.getTime() - Math.min(hours, 4) * 3600e3).toISOString(), until: until.toISOString() };
+  const fifteen = (d: string | number | undefined) => String(d ?? "").slice(11, 16);
+  const r = await gql(
+    `query($acc: String!, $since: Time!, $until: Time!) { viewer { accounts(filter: {accountTag: $acc}) {
+      rum: rumPageloadEventsAdaptiveGroups(limit: 500, filter: {datetime_geq: $since, datetime_leq: $until, requestHost: "${zoneName}"}, orderBy: [datetimeFifteenMinutes_ASC]) {
+        count sum { visits } dimensions { datetimeFifteenMinutes deviceType userAgentBrowser } } } } }`,
+    { acc: account, ...recent },
+  );
+  const rows = r.data?.viewer?.accounts?.[0]?.rum;
+  if (!rows) fail("Recent Web Analytics", r.errors);
+  else table("Recent Web Analytics (UTC, device, browser, loads, visits):", rows.map((x) => [fifteen(x.dimensions.datetimeFifteenMinutes), x.dimensions.deviceType ?? "", x.dimensions.userAgentBrowser ?? "", x.count, x.sum?.visits ?? 0]));
+
+  const ds = `${worker}_events`.replace(/[^a-z0-9_]/gi, "_");
+  const sql = `SELECT toStartOfFifteenMinutes(timestamp) AS t, blob3 AS device, SUM(_sample_interval) AS views, COUNT(DISTINCT blob6) AS sessions
+    FROM ${ds} WHERE blob1 = 'view' AND timestamp > NOW() - INTERVAL '${Math.min(hours, 4)}' HOUR GROUP BY t, device ORDER BY t`;
+  const e = await fetch(`${API}/accounts/${account}/analytics_engine/sql`, { method: "POST", headers: auth, body: sql });
+  if (!e.ok) fail("Recent app views", e.status);
+  else
+    table("Recent app page views (UTC, device, views, sessions):", ((await e.json()) as { data: { t: string; device: string; views: number; sessions: number }[] }).data.map((x) => [fifteen(x.t.replace(" ", "T")), x.device, x.views, x.sessions]));
+
+  const z = (await (await fetch(`${API}/zones?name=${encodeURIComponent(zoneName)}`, { headers: auth })).json()) as { result?: { id: string }[] };
+  const zr = await gql(
+    `query($zone: String!, $since: Time!, $until: Time!) { viewer { zones(filter: {zoneTag: $zone}) {
+      html: httpRequestsAdaptiveGroups(limit: 500, orderBy: [datetimeFifteenMinutes_ASC], filter: {datetime_geq: $since, datetime_leq: $until,
+        edgeResponseContentTypeName: "html", verifiedBotCategory: "", requestSource: "eyeball", userAgentBrowser_neq: "Unknown"}) {
+        count dimensions { datetimeFifteenMinutes userAgentBrowser clientDeviceType } } } } }`,
+    { zone: z.result?.[0]?.id, ...recent },
+  );
+  const html = zr.data?.viewer?.zones?.[0]?.html;
+  if (!html) fail("Recent zone HTML", zr.errors);
+  else table("Recent zone HTML, known browsers (UTC, browser, device, pages):", html.map((x) => [fifteen(x.dimensions.datetimeFifteenMinutes), x.dimensions.userAgentBrowser ?? "", x.dimensions.clientDeviceType ?? "", x.count]));
+}
