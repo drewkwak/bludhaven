@@ -1,7 +1,8 @@
 // The typing suggestions under a page's search bar (building, place and ZIP pages): the same lists the
 // map's search box shows. An address lists the matching addresses; anything else lists the places the
 // words name and the businesses with that name. The city's places and the businesses index load on the
-// first keystroke, so a page that is only read never fetches them.
+// first keystroke, so a page that is only read never fetches them. A pick opens its page; Enter on
+// text with no pick still asks about the page's own place (Page.tsx run).
 import * as stylex from "@stylexjs/stylex";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
