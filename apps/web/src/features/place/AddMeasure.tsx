@@ -9,7 +9,6 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { MeasureRef } from "@bludhaven/schema";
 import { canonical, defOf, loadPickable, refKey, relateQuery } from "../../lib/measures";
 import { useAsync } from "../../lib/data";
-import type { LayerId } from "@bludhaven/schema";
 import type { Nav } from "../shell/Workspace";
 import { s as as } from "./Answer";
 import { mark311 } from "../../lib/pill311";
@@ -88,7 +87,7 @@ export function AddMeasure({
                   nav(
                     current
                       ? { ...at, query: relateQuery([current, m.ref]) }
-                      : { ...at, layers: [m.ref.dataset as LayerId, "boro"], cat: m.ref.cat, query: undefined },
+                      : { ...at, layers: [m.ref.dataset, "boro"], cat: m.ref.cat, query: undefined },
                     { push: true },
                   )
                 }

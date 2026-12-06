@@ -24,7 +24,7 @@ const POLICY = [
 ].join("; ");
 
 /**
- * The story page. Not indexed until it is approved for publication; `origin` is the site's own
+ * The story page, published and indexable; `origin` is the site's own
  * (SITE_ORIGIN, else the request's), so a shared link's card and image point back here.
  */
 export function storyResponse(origin: string): Response {
@@ -32,7 +32,6 @@ export function storyResponse(origin: string): Response {
     headers: {
       "content-type": "text/html; charset=utf-8",
       "cache-control": "public, max-age=300",
-      "x-robots-tag": "noindex",
       "content-security-policy": POLICY,
     },
   });

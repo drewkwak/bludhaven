@@ -3,7 +3,7 @@
 // cubes, against the city's share. Any dataset with categories works; the words come from
 // lib/share.ts or the category labels. Rows map the place.
 import * as stylex from "@stylexjs/stylex";
-import { count, type LayerId } from "@bludhaven/schema";
+import { count } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadManifest, useAsync, type Places } from "../../lib/data";
 import { eventFrame } from "../../lib/eventFrame";
@@ -42,7 +42,7 @@ export function ShareRank({ dataset, cats, q = "", boot, places, nav, ask }: { d
   const words = SHARE_WORDS[shareKey(dataset, cats)] ?? { what: msg.pl2_sr_what({ dataset }), part: d ? msg.pl2_sr_part({ labels: lowerName(new Intl.ListFormat(intlLocale(), { type: "disjunction" }).format(d.labels)) }) : "" };
   const name = (id: string) => (level === "nta" ? places?.nta[id]?.[0] : level === "zip" ? msg.pl2_zip({ id }) : places?.tract[id]?.[0].replace("Census tract", msg.pl2_tract_word())) ?? id;
   const one = msg.pl2_level_one({ level }), many = msg.pl2_level_many({ level });
-  const go = (id: string) => nav({ layers: [dataset as LayerId, "boro"], sel: [`${level}:${id}`], level, rank: undefined, steps: [], cat: cats[0], query: undefined }, { push: true });
+  const go = (id: string) => nav({ layers: [dataset, "boro"], sel: [`${level}:${id}`], level, rank: undefined, steps: [], cat: cats[0], query: undefined }, { push: true });
   const shown = d?.rows.slice(0, SHOWN) ?? [];
   const top = shown[0];
   const times = top && d?.city ? top.share / d.city : undefined;

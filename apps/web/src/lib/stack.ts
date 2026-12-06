@@ -45,7 +45,7 @@ export function measuresAsked(p: Parsed): MeasureRef[] | undefined {
   const { layers: _l, cat: _c, ...rest } = p.patch;
   if (!p.measures || p.compare || p.set || p.refersBack) return undefined;
   if (Object.keys(rest).some((k) => k !== "lens" && k !== "dollars")) return undefined;
-  const refs = p.measures.filter((m) => m.dataset !== "rent" && LAYER_INFO[m.dataset as LayerId]?.overlay) as MeasureRef[];
+  const refs = p.measures.filter((m) => m.dataset !== "rent" && LAYER_INFO[m.dataset]?.overlay) as MeasureRef[];
   return refs.length > 1 ? refs : undefined;
 }
 

@@ -141,7 +141,7 @@ export async function buildPrecincts() {
   };
   const store = openStore();
   const rel = await putHashed(store, "sets", "precincts", "json", JSON.stringify(set));
-  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json"))!)) as { datasets: Record<string, unknown> };
+  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json")))) as { datasets: Record<string, unknown> };
   const v = await publishDataset(store, {
     dataset: "precincts",
     refreshed_at: new Date().toISOString(),

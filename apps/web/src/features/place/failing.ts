@@ -35,6 +35,9 @@ export const worstFirst = (a: Restaurant, b: Restaurant) =>
 /** A manifest folder path joined to a file name, with or without its trailing slash. */
 export const joinPath = (dir: string, file: string) => (dir.endsWith("/") ? dir + file : `${dir}/${file}`);
 
+/** A string or number cell as text; anything else is empty. */
+const text = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v) : "");
+
 /** One published row, in `fields` order, as a record. */
 export function toRestaurant(r: readonly unknown[], fields: readonly string[]): Restaurant {
   const o: Record<string, unknown> = {};
@@ -46,8 +49,8 @@ export function toRestaurant(r: readonly unknown[], fields: readonly string[]): 
   const stale = !!graded && !!inspected && graded < inspected;
   const failed = Number(o.failed ?? 0);
   return {
-    camis: String(o.camis as string | number),
-    name: o.name == null ? "" : String(o.name as string),
+    camis: text(o.camis),
+    name: text(o.name),
     address: (o.address as string) ?? "",
     cuisine: (o.cuisine as string) ?? "",
     inspected,
@@ -59,7 +62,7 @@ export function toRestaurant(r: readonly unknown[], fields: readonly string[]): 
     codes: Array.isArray(o.codes)
       ? (o.codes as string[])
       : typeof o.codes === "string" && o.codes
-        ? (o.codes as string).split(/[ ,;]+/)
+        ? o.codes.split(/[ ,;]+/)
         : [],
     failed: stale ? failed & ~FAIL.grade_c : failed,
   };

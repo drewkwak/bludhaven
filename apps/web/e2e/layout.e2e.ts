@@ -54,7 +54,7 @@ async function clipped(region: Locator) {
         continue;
       if (n.scrollWidth > n.clientWidth + 1 && n.clientWidth > 2)
         out.push(
-          n.getAttribute("aria-label") ?? n.textContent!.trim().slice(0, 40),
+          n.getAttribute("aria-label") ?? n.textContent.trim().slice(0, 40),
         );
     }
     return out;
@@ -289,7 +289,7 @@ for (const width of [1150, 1280, 1440, 1920]) {
           if (e.getBoundingClientRect().width <= 1 || st.overflow === "visible") return false;
           return e.scrollWidth > e.clientWidth + 1;
         })
-        .map((e) => e.textContent!.trim().slice(0, 40));
+        .map((e) => e.textContent.trim().slice(0, 40));
       return { gap: Math.round(well.left - logo.right), cut };
     });
     expect(gap, "logo to search box").toBeLessThanOrEqual(18);

@@ -127,7 +127,7 @@ describe("lotstatus", () => {
         },
       ],
       bins,
-    )!.get("4098030009")!;
+    ).get("4098030009")!;
     expect(f.open).toBe(1);
     expect(f.open_units).toBe(2);
     expect(f.orders).toEqual([

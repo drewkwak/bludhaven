@@ -86,8 +86,8 @@ export function PlacePage({ v }: { v: PlaceView }) {
     const cells = new Map<number, number>();
     const ref = new Map<number, number>();
     e.years.forEach((y, i) => {
-      if (e.values[i] != null) cells.set(y, e.values[i]!);
-      if (e.typical[i] != null && y !== e.partialYear) ref.set(y, e.typical[i]!);
+      if (e.values[i] != null) cells.set(y, e.values[i]);
+      if (e.typical[i] != null && y !== e.partialYear) ref.set(y, e.typical[i]);
     });
     const last = e.partialYear != null && e.years.includes(e.partialYear) ? e.partialYear - 1 : e.years[e.years.length - 1]!;
     const li = e.years.indexOf(last);

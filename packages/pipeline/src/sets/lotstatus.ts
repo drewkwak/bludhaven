@@ -953,7 +953,7 @@ export async function buildLotStatus(opts: { full?: boolean; accept?: boolean } 
   if (!Object.keys(sources).length) throw new Error("lotstatus: every source failed");
 
   const count = (k: string, f: (x: Fact) => boolean = () => true) =>
-    [...lots.values()].filter((l) => l[k] && f(l[k]!)).length;
+    [...lots.values()].filter((l) => l[k] && f(l[k])).length;
   const headline = {
     lots: lots.size,
     vacate_open: count("vacate", (f) => Number(f.open) > 0),
@@ -1001,7 +1001,7 @@ export async function buildLotStatus(opts: { full?: boolean; accept?: boolean } 
   );
   const index = { v: 1, sources, failed, every_days: STATUS_EVERY_DAYS };
   await store.put(`${PUB}${base}index.json`, JSON.stringify(index), "application/json");
-  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json"))!)) as {
+  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json")))) as {
     datasets: Record<string, unknown>;
   };
   const v = await publishDataset(store, {

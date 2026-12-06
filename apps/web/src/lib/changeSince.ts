@@ -23,7 +23,7 @@ const mean = (xs: (number | null)[]) => { const v = xs.filter((x): x is number =
  */
 export function moved(ds: string, s: Series, from: number, lastFull: number, min = 10): Moved | undefined {
   const ix = (y: number) => s.years.indexOf(y);
-  const first = s.years.find((y, i) => y >= from && s.city[i] != null && s.city[i]! > 0);
+  const first = s.years.find((y, i) => y >= from && s.city[i] != null && s.city[i] > 0);
   if (first == null || first > from + 2 || lastFull - first < 5) return undefined;
   const a = [ix(first), ix(first + 1)], b = [ix(lastFull - 1), ix(lastFull)];
   if ([...a, ...b].some((i) => i < 0)) return undefined;

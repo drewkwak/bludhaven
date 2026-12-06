@@ -4,7 +4,7 @@
 // jobs filed 2010–19 per 1,000 homes (before DOB NOW split the record); sale prices are the median
 // sale in the first two full years on file against the last two.
 import * as stylex from "@stylexjs/stylex";
-import { NO_VALUE, type Cube, type LayerId } from "@bludhaven/schema";
+import { NO_VALUE, type Cube } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, useAsync, type Places } from "../../lib/data";
 import { gentrifying, typicalBy, type GentrifyIn } from "../../lib/gentrify";
@@ -80,7 +80,7 @@ export function GentrifyRank({ boot, places, nav, ask }: { boot: Boot; places: P
     };
   }, [!!places]).data;
   const name = (id: string) => places?.nta[id]?.[0] ?? id;
-  const go = (id: string) => nav({ layers: ["rent" as LayerId, "boro"], sel: [`nta:${id}`], level: "nta", lens: "change", rank: undefined, steps: [], query: undefined }, { push: true });
+  const go = (id: string) => nav({ layers: ["rent", "boro"], sel: [`nta:${id}`], level: "nta", lens: "change", rank: undefined, steps: [], query: undefined }, { push: true });
   const shown = d?.rows.slice(0, SHOWN) ?? [];
   const top = shown[0];
   return (

@@ -20,6 +20,9 @@ export interface MvtLayer {
 const zigzag = (n: number) => (n >>> 1) ^ -(n & 1);
 
 /** Decode one layer of an uncompressed tile. Features without the id property are skipped. */
+/** A tile value: string, number or boolean, or null when its type is not one of those. */
+type MvtValue = string | number | boolean | null;
+
 export function decodeLayer(buf: Uint8Array, layerName: string, idKey = "geo_id", props: readonly string[] = []): MvtLayer | undefined {
   let p = 0;
   const varint = () => {
@@ -55,7 +58,7 @@ export function decodeLayer(buf: Uint8Array, layerName: string, idKey = "geo_id"
     let name = "";
     let extent = 4096;
     const keys: string[] = [];
-    const values: unknown[] = [];
+    const values: MvtValue[] = [];
     const raw: { tags: number[]; geom: number[] }[] = [];
     while (p < end) {
       const t = varint();
@@ -66,7 +69,7 @@ export function decodeLayer(buf: Uint8Array, layerName: string, idKey = "geo_id"
       else if (f === 4) {
         const vl = varint();
         const ve = p + vl;
-        let v: unknown = null;
+        let v: MvtValue = null;
         while (p < ve) {
           const vt = varint();
           const vf = vt >> 3;
@@ -106,7 +109,7 @@ export function decodeLayer(buf: Uint8Array, layerName: string, idKey = "geo_id"
     const want = props.map((k) => keys.indexOf(k));
     const features: MvtFeature[] = [];
     for (const { tags, geom } of raw) {
-      let id: unknown;
+      let id: MvtValue | undefined;
       let got: Record<string, unknown> | undefined;
       for (let i = 0; i < tags.length; i += 2) {
         if (tags[i] === idIx) id = values[tags[i + 1]!];
@@ -114,7 +117,7 @@ export function decodeLayer(buf: Uint8Array, layerName: string, idKey = "geo_id"
         if (w >= 0) (got ??= {})[props[w]!] = values[tags[i + 1]!];
       }
       if (id == null) continue;
-      features.push(got ? { id: String(id as string | number), rings: rings(geom), props: got } : { id: String(id as string | number), rings: rings(geom) });
+      features.push(got ? { id: String(id), rings: rings(geom), props: got } : { id: String(id), rings: rings(geom) });
     }
     return { name, extent, features };
   }

@@ -62,7 +62,7 @@ export async function inventFootprints(
     files: { cells: BASE },
     headline: { buildings: 0, cells: cells.size },
     changes: { kind: "publish", summary: "Test fixture: invented outlines around one block" },
-  } as DatasetManifest;
+  };
 }
 
 if (import.meta.main && process.argv.includes("--patch")) {

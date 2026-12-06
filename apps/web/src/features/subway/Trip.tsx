@@ -384,7 +384,7 @@ function Next({ ride, walk }: { ride: Extract<Step, { kind: "ride" }>; walk: num
           );
         });
     void read();
-    const id = setInterval(read, 30_000);
+    const id = setInterval(() => void read(), 30_000);
     return () => {
       on = false;
       clearInterval(id);

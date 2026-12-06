@@ -5,7 +5,7 @@
 // the city's, and the years before. Rows map the night complaints.
 import { groupName } from "../../lib/ntaName";
 import * as stylex from "@stylexjs/stylex";
-import { acsValue, count, NO_VALUE, type Cube, type LayerId } from "@bludhaven/schema";
+import { acsValue, count, NO_VALUE, type Cube } from "@bludhaven/schema";
 import { blockOf, type BlockFile } from "@bludhaven/schema/building";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, useAsync, type Places } from "../../lib/data";
@@ -84,7 +84,7 @@ export function NightNoise({ at, hour = "night", boot, places, nav, ask }: { at:
     ? { label: msg.pl2_nd_label, kick: msg.pl2_nd_kick, headline: msg.pl2_nd_headline, headlineRate: msg.pl2_nd_headline_rate, lede: msg.pl2_nd_lede, share: msg.pl2_nd_share, big: msg.pl2_nd_big }
     : { label: msg.pl2_nn_label, kick: msg.pl2_nn_kick, headline: msg.pl2_nn_headline, headlineRate: msg.pl2_nn_headline_rate, lede: msg.pl2_nn_lede, share: msg.pl2_nn_share, big: msg.pl2_nn_big };
   const grain = msg.pl2_nn_grain({ level: d?.level ?? "tract" });
-  const go = (cat: NoiseHour) => d && nav({ layers: ["noise311" as LayerId, "boro"], sel: d.ids.map((k) => `${d.level}:${k}`), level: d.level, cat, rank: undefined, steps: [], query: undefined }, { push: true });
+  const go = (cat: NoiseHour) => d && nav({ layers: ["noise311", "boro"], sel: d.ids.map((k) => `${d.level}:${k}`), level: d.level, cat, rank: undefined, steps: [], query: undefined }, { push: true });
   const k = d && d.citySeries.length && d.citySeries[0] ? (d.series[0] ?? 0) / d.citySeries[0] : 0;
   return (
     <Answer
@@ -104,7 +104,7 @@ export function NightNoise({ at, hour = "night", boot, places, nav, ask }: { at:
         <>
           {d.rate != null ? (
             <>
-              <p {...stylex.props(s.big)}>{(([a, b]) => <>{a}<span {...stylex.props(s.bigV)}>{rateText(d.rate!)}</span>{b}</>)(t.big({ level: d.level, rate: MARK, typical: d.typical != null ? rateText(d.typical) : "–" }).split(MARK))}</p>
+              <p {...stylex.props(s.big)}>{(([a, b]) => <>{a}<span {...stylex.props(s.bigV)}>{rateText(d.rate)}</span>{b}</>)(t.big({ level: d.level, rate: MARK, typical: d.typical != null ? rateText(d.typical) : "–" }).split(MARK))}</p>
               <span {...stylex.props(s.railWide)}><Rail scale={d.scale} value={d.rate} strong title={msg.pl2_nn_rail({ rate: rateText(d.rate), pctile: Math.round(d.below ?? 0), grain })} /></span>
             </>
           ) : null}

@@ -179,7 +179,7 @@ export async function buildAlpr() {
   const ctl = await readControl(store, "alpr");
   const last =
     ctl &&
-    (JSON.parse(new TextDecoder().decode((await store.get(`${PUB}manifests/alpr/${ctl.current}.json`))!)) as {
+    (JSON.parse(new TextDecoder().decode((await store.get(`${PUB}manifests/alpr/${ctl.current}.json`)))) as {
       files?: { set?: string };
     });
   if (last?.files?.set === rel) return log(`alpr: unchanged (${cameras.length} cameras)`);

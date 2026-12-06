@@ -3,7 +3,7 @@
 // the gap is (a Poisson z-score). Same month against same month, so seasons don't read as change.
 // Each row has the last two years as a line. A row maps the dataset.
 import * as stylex from "@stylexjs/stylex";
-import { count, type LayerId } from "@bludhaven/schema";
+import { count } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadManifest, useAsync } from "../../lib/data";
 import { fullMonth, monthShift, type MonthlyFile, type MonthlyIndex, type MonthShift } from "../../lib/monthly";
@@ -39,7 +39,7 @@ export function MonthChanged({ boot, nav, ask }: { boot: Boot; nav: Nav; ask?: (
     const months = [...new Set(rows.map((r) => r.month))].sort();
     return { rows: shifted, considered: rows.length, month: months[months.length - 1] };
   }, []).data;
-  const go = (ds: string) => nav({ layers: [ds as LayerId, "boro"], rank: undefined, steps: [], query: undefined }, { push: true });
+  const go = (ds: string) => nav({ layers: [ds, "boro"], rank: undefined, steps: [], query: undefined }, { push: true });
   const shown = d?.rows.slice(0, SHOWN) ?? [];
   const top = shown[0];
   return (

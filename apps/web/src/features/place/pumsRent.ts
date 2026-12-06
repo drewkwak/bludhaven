@@ -31,7 +31,7 @@ export interface DistrictRent {
 }
 
 const pick = (set: PumsRentSet, row: PumsCell[] | undefined): Record<PumsMeasure, PumsCell | null> =>
-  Object.fromEntries(set.measures.map((m, i) => [m, row?.[i] && row[i]![0] != null ? row[i]! : null])) as Record<PumsMeasure, PumsCell | null>;
+  Object.fromEntries(set.measures.map((m, i) => [m, row?.[i] && row[i][0] != null ? row[i] : null])) as Record<PumsMeasure, PumsCell | null>;
 
 /**
  * The latest year's district rent for a tract or a neighborhood, with the city's beside it. Only 2020

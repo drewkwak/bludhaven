@@ -106,7 +106,7 @@ export async function buildSchools() {
   const rel = await putHashed(store, "sets", "schools", "json", JSON.stringify(set));
   const n = Object.keys(schools).length;
   const placed = Object.values(schools).filter((s) => s[3] !== null).length;
-  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json"))!)) as { datasets: Record<string, unknown> };
+  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json")))) as { datasets: Record<string, unknown> };
   const v = await publishDataset(store, {
     dataset: "schools",
     refreshed_at: new Date().toISOString(),

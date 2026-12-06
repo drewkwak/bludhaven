@@ -4,7 +4,6 @@
 // period. Any of the portal's indicators works; lib/health picks the one the question names.
 // A row selects that district's neighborhoods (or its ZIP codes) on the map.
 import * as stylex from "@stylexjs/stylex";
-import type { LayerId } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadManifest, useAsync } from "../../lib/data";
 import { latest, type EhdpData, type EhdpIndex } from "../../lib/health";
@@ -50,7 +49,7 @@ export function HealthRank({ ind, measure, low = false, boot, nav, ask }: { ind:
     const sel = d.geo === "CD"
       ? Object.entries(d.idx.nta_cd).filter(([, cd]) => cd === id).map(([nta]) => `nta:${nta}`)
       : Object.entries(d.idx.zip_uhf).filter(([, u]) => u === id).map(([zip]) => `zip:${zip}`);
-    if (sel.length) nav({ layers: ["boro" as LayerId], sel, level: d.geo === "CD" ? "nta" : "zip", rank: undefined, steps: [], query: undefined }, { push: true });
+    if (sel.length) nav({ layers: ["boro"], sel, level: d.geo === "CD" ? "nta" : "zip", rank: undefined, steps: [], query: undefined }, { push: true });
   };
   // The map shows the indicator (QA-89): each neighborhood (or ZIP code) colored by its district's value.
   useAnswerMap(d ? (() => {

@@ -73,7 +73,7 @@ const GATEWAY = process.env.AI_GATEWAY || "bludhaven";
 async function binding(): Promise<{ ai: Ai; dispose: () => Promise<void> }> {
   const { getPlatformProxy } = await import("wrangler");
   const configPath = ["apps/web/wrangler.local.jsonc", "apps/web/wrangler.jsonc"].map((p) => join(ROOT, p)).find((p) => { try { readFileSync(p); return true; } catch { return false; } })!;
-  const proxy = await getPlatformProxy<{ AI: Ai }>({ configPath, remoteBindings: true } as never);
+  const proxy = await getPlatformProxy<{ AI: Ai }>({ configPath, remoteBindings: true });
   return { ai: proxy.env.AI, dispose: proxy.dispose };
 }
 
@@ -137,7 +137,7 @@ function runner(ai: Ai, calls: Call[], swap: Record<string, string> = {}): RunAI
     const raw = await ai.run(m as keyof AiModels, body as never, { gateway: { id: GATEWAY, skipCache: true, metadata: { eval: "ask-3" } } } as never);
     const r = anthropic ? fromAnthropic(raw as never) : raw;
     const u = ((r ?? {}) as { usage?: Record<string, number | { cached_tokens?: number }> }).usage ?? {};
-    const num = (k: string) => (typeof u[k] === "number" ? (u[k] as number) : 0);
+    const num = (k: string) => (typeof u[k] === "number" ? (u[k]) : 0);
     const call: Call = { model: m, ms: performance.now() - t, in: num("input_tokens") || num("prompt_tokens"), cached: (u.prompt_tokens_details as { cached_tokens?: number } | undefined)?.cached_tokens ?? 0, out: num("output_tokens") || num("completion_tokens") };
     calls.push(call);
     spent += costOf(m, call) || 0;

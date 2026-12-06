@@ -142,7 +142,7 @@ export async function generateTier2(csvPath: string) {
     const from = Math.min(thisYear, Math.max(2000, minYear));
     const key = prevKeys.get(id) ?? keyFor(r.name!, taken);
     const name = cleanName(r.name!);
-    const domainName = domainFor(r.themes ?? "", r.category ?? "", r.name!);
+    const domainName = domainFor(r.themes ?? "", r.category ?? "", r.name);
     const archived = isArchived(r.name!, r.data_updated ?? "");
     sources.push({
       dataset: key, name,

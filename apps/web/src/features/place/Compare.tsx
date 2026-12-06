@@ -43,7 +43,7 @@ export function CompareDossier({ boot, r, fr, places, ids, nav }: {
   // Homes and residents in each area, so records read per 1,000 and a bigger place doesn't look worse (QA-170).
   const [acs, setAcs] = useState<AcsSet | null>(null);
   useEffect(() => { void loadAcs(boot).then(setAcs, () => setAcs(null)); }, []);
-  const perOf = (ds: string) => (["housing", "buildings"].includes(domainOfId(ds) ?? "") ? "homes" : "residents") as "homes" | "residents";
+  const perOf = (ds: string) => (["housing", "buildings"].includes(domainOfId(ds) ?? "") ? "homes" : "residents");
   const denOf = (x: { kind: string; id: string }, per: "homes" | "residents") => {
     const row = acs && (x.kind === "tract" || x.kind === "nta" || x.kind === "zip") ? acs[x.kind][x.id] : undefined;
     const v = acs && row ? acsValue(acs, row, per === "homes" ? "housing_units" : "population").e : null;

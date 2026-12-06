@@ -68,7 +68,7 @@ for (const [route, b] of Object.entries(budgets.routes)) {
     failed++;
     continue;
   }
-  const js = await closure([...(routes.__root__?.preloads ?? []), ...(routes[route]!.preloads ?? [])]);
+  const js = await closure([...(routes.__root__?.preloads ?? []), ...(routes[route].preloads ?? [])]);
   const got = {
     js: (await Promise.all(js.map(size))).reduce((a, n) => a + n, 0),
     css: (await Promise.all(css.map(size))).reduce((a, n) => a + n, 0),

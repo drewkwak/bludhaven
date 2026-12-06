@@ -42,7 +42,7 @@ function gradeExpect(cat: AskCatalog, e: Expect, o: Outcome): Omit<Grade, "unbou
   const why: string[] = [];
   const dropped: string[] = [];
   if (!("search" in o)) return { ok: false, why: ["refusal" in o ? `refused (${o.refusal})` : `no view (${o.error})`], dropped };
-  const s = parseSearch(o.search as Record<string, unknown>);
+  const s = parseSearch(o.search);
   const steps = (s.steps ?? []) as { kind: string; rel?: string; set?: string }[];
   const nycha = steps.find((x) => x.kind === "measure")?.rel ?? (steps.some((x) => x.kind === "set" && x.set === "nycha") ? "only" : undefined);
   const ds = s.layers?.find((l) => l !== "boro");

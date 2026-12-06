@@ -22,10 +22,10 @@ async function rest(path: string): Promise<{ ok: boolean; status: number; result
   const j = (await r.json().catch(() => ({}))) as { success?: boolean; result?: unknown; errors?: unknown };
   return { ok: r.ok && j.success !== false, status: r.status, result: j.result, errors: j.errors };
 }
-async function gql(
+async function gql<T>(
   query: string,
   variables: Record<string, unknown>,
-): Promise<{ data?: any; errors?: { message: string }[] }> {
+): Promise<{ data?: T; errors?: { message: string }[] }> {
   const r = await fetch(`${API}/graphql`, {
     method: "POST",
     headers: { ...auth, "content-type": "application/json" },
@@ -79,17 +79,22 @@ const W = `query($acc: String!, $since: Time!, $until: Time!) { viewer { account
     sum { requests errors subrequests } quantiles { cpuTimeP50 cpuTimeP99 wallTimeP50 wallTimeP99 } dimensions { scriptName status } }
   byHour: workersInvocationsAdaptive(limit: 2000, filter: {datetime_geq: $since, datetime_leq: $until}) {
     sum { requests errors } quantiles { cpuTimeP99 } dimensions { scriptName datetimeHour } } } } }`;
-const w = await gql(W, vars);
+type Row = {
+  sum: { requests: number; errors: number; subrequests: number };
+  quantiles: { cpuTimeP50: number; cpuTimeP99: number; wallTimeP50: number; wallTimeP99: number };
+  dimensions: { scriptName: string; status: string };
+};
+type H = {
+  sum: { requests: number; errors: number };
+  quantiles: { cpuTimeP99: number };
+  dimensions: { scriptName: string; datetimeHour: string };
+};
+const w = await gql<{ viewer?: { accounts?: { byScript: Row[]; byHour: H[] }[] } }>(W, vars);
 const acc = w.data?.viewer?.accounts?.[0];
 if (!acc) unavailable("Workers analytics", w.errors?.map((e) => e.message).join("; ") ?? "no data");
 else {
-  type Row = {
-    sum: { requests: number; errors: number; subrequests: number };
-    quantiles: { cpuTimeP50: number; cpuTimeP99: number; wallTimeP50: number; wallTimeP99: number };
-    dimensions: { scriptName: string; status: string };
-  };
   const mine = (s: string) => s.startsWith("bludhaven-") && !s.startsWith("bludhaven-spike") && !/-pr-\d+$/.test(s);
-  const rows = (acc.byScript as Row[])
+  const rows = acc.byScript
     .filter((r) => mine(r.dimensions.scriptName))
     .sort((a, b) => b.sum.requests - a.sum.requests);
   let total = 0;
@@ -104,15 +109,10 @@ else {
         `${n(r.sum.subrequests).padStart(9)} subreq  cpu ${ms(q.cpuTimeP50)} / ${ms(q.cpuTimeP99)}  wall ${ms(q.wallTimeP50)} / ${ms(q.wallTimeP99)}`,
     );
   }
-  const all = (acc.byScript as Row[]).reduce((s, r) => s + r.sum.requests, 0);
+  const all = acc.byScript.reduce((s, r) => s + r.sum.requests, 0);
   console.log(`  bludhaven Workers: ${n(total)} requests; whole account: ${n(all)} requests in 24 h`);
-  type H = {
-    sum: { requests: number; errors: number };
-    quantiles: { cpuTimeP99: number };
-    dimensions: { scriptName: string; datetimeHour: string };
-  };
   const hours = new Map<string, { req: number; err: number; cpu: number }>();
-  for (const h of acc.byHour as H[]) {
+  for (const h of acc.byHour) {
     if (!["bludhaven-web", "bludhaven-tiles", "bludhaven-og"].includes(h.dimensions.scriptName)) continue;
     const k = `${h.dimensions.scriptName} ${h.dimensions.datetimeHour}`;
     const x = hours.get(k) ?? { req: 0, err: 0, cpu: 0 };
@@ -130,9 +130,9 @@ else {
 // R2: operations by action over the day (Class A writes and lists, Class B reads).
 const R = `query($acc: String!, $since: Time!, $until: Time!) { viewer { accounts(filter: {accountTag: $acc}) {
   r2OperationsAdaptiveGroups(limit: 100, filter: {datetime_geq: $since, datetime_leq: $until}) { sum { requests } dimensions { actionType responseStatusCode } } } } }`;
-const r2 = await gql(R, vars);
-const ops = r2.data?.viewer?.accounts?.[0]?.r2OperationsAdaptiveGroups as
-  { sum: { requests: number }; dimensions: { actionType: string; responseStatusCode: number } }[] | undefined;
+type Op = { sum: { requests: number }; dimensions: { actionType: string; responseStatusCode: number } };
+const r2 = await gql<{ viewer?: { accounts?: { r2OperationsAdaptiveGroups: Op[] }[] } }>(R, vars);
+const ops = r2.data?.viewer?.accounts?.[0]?.r2OperationsAdaptiveGroups;
 if (!ops) unavailable("R2 analytics", r2.errors?.map((e) => e.message).join("; ") ?? "no data");
 else {
   const by = new Map<string, number>();
@@ -172,7 +172,8 @@ if (zoneId) {
     missColos: httpRequestsAdaptiveGroups(limit: 400, filter: {datetime_geq: $since, datetime_leq: $until, clientRequestPath_like: "/__pub-cache/%", cacheStatus: "miss"}, orderBy: [count_DESC]) { count dimensions { coloCode } }
     pageColos: httpRequestsAdaptiveGroups(limit: 400, filter: {datetime_geq: $since, datetime_leq: $until, clientRequestPath_like: "/__pub-cache/%"}, orderBy: [count_DESC]) { count dimensions { coloCode } }
     agents: httpRequestsAdaptiveGroups(limit: 10, filter: {datetime_geq: $since, datetime_leq: $until}, orderBy: [count_DESC]) { count dimensions { userAgent verifiedBotCategory } } } } }`;
-  const z = await gql(Z, { zone: zoneId, since: vars.since, until: vars.until });
+  type G = { count: number; dimensions: Record<string, string | number> };
+  const z = await gql<{ viewer?: { zones?: Record<string, G[]>[] } }>(Z, { zone: zoneId, since: vars.since, until: vars.until });
   const zz = z.data?.viewer?.zones?.[0];
   if (!zz) unavailable("Zone analytics", z.errors?.map((e) => e.message).join("; ") ?? "no data");
   else {
@@ -221,7 +222,6 @@ if (zoneId) {
     console.log(
       `  busiest hours: ${hours.map((h) => `${h.dimensions.datetimeHour} ${n(h.count)} (${(h.count / 3600).toFixed(1)}/s)`).join(", ")}`,
     );
-    type G = { count: number; dimensions: Record<string, string | number> };
     const list = (title: string, rows: G[] | undefined) => {
       console.log(`  ${title}:`);
       for (const r of rows ?? [])

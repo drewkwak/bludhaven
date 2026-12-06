@@ -247,7 +247,7 @@ export async function buildBroadband(opts: { from?: string; accept?: boolean } =
     ],
   };
   await store.put(`${PUB}${base}index.json`, JSON.stringify(index), "application/json");
-  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json"))!)) as {
+  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json")))) as {
     datasets: Record<string, unknown>;
   };
   const v = await publishDataset(store, {

@@ -6,11 +6,11 @@ import { CASES_ES } from "./cases.es";
 import { readerWords } from "../../src/lib/lang";
 import { answerOf } from "./answer";
 import { grade, score, type Graded } from "./grade";
-import { loadEnv, missing, stubFetch, type Addresses } from "./harness";
+import { loadEnv, missing, stubFetch } from "./harness";
 import { ADDRESSES } from "./addresses";
 
 const dir = process.env.PUB_DIR!;
-stubFetch(dir, ADDRESSES as Addresses);
+stubFetch(dir, ADDRESSES);
 const env = await loadEnv(dir);
 const out: Graded[] = [];
 // LANG_LIST=es grades the Spanish list, each search read through its phrasebook first, as the search

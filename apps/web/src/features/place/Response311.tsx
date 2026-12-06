@@ -2,7 +2,7 @@
 // to its closing, by neighborhood, for the latest full year, from the 311x cubes' closed and
 // days-open measures, for every request or one type the question names. Rows select the place.
 import * as stylex from "@stylexjs/stylex";
-import { count, NO_VALUE, type LayerId } from "@bludhaven/schema";
+import { count, NO_VALUE } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, useAsync, type Places } from "../../lib/data";
 import { railScale } from "../../lib/rail";
@@ -33,11 +33,11 @@ export function Response311({ cat, boot, places, nav, ask }: { cat?: string; boo
     const val = (cube: typeof c, scale: number) => Array.from(cube.years.find((y) => y.year === year)?.value ?? [], (v) => (v === NO_VALUE ? null : v * scale));
     const all = responseTimes(ids, val(c, cc.scale ?? 1), val(dd, dc.scale ?? 1));
     const rows = all.filter((r) => isResidentialNta(r.id));
-    const label = (m!.headline as { categories?: { key: string; label: string }[] } | undefined)?.categories?.find((x) => x.key === cat)?.label;
+    const label = (m.headline as { categories?: { key: string; label: string }[] } | undefined)?.categories?.find((x) => x.key === cat)?.label;
     // With no kind asked: each kind's citywide average for the same year, slowest first.
-    const cats = (m!.headline as { categories?: { key: string; label: string }[] } | undefined)?.categories ?? [];
+    const cats = (m.headline as { categories?: { key: string; label: string }[] } | undefined)?.categories ?? [];
     const kinds = cat ? [] : (await Promise.all(cats.map(async (k) => {
-      const kc = m!.cubes[`311x.nta.2020.closed.${k.key}`], kd = m!.cubes[`311x.nta.2020.days_open.${k.key}`];
+      const kc = m.cubes[`311x.nta.2020.closed.${k.key}`], kd = m.cubes[`311x.nta.2020.days_open.${k.key}`];
       if (!kc || !kd) return null;
       const [c1, d1] = await Promise.all([loadCube(kc.series.nominal ?? Object.values(kc.series)[0]!), loadCube(kd.series.nominal ?? Object.values(kd.series)[0]!)]);
       const r = responseTimes(ids, val(c1, kc.scale ?? 1), val(d1, kd.scale ?? 1), 1);
@@ -48,7 +48,7 @@ export function Response311({ cat, boot, places, nav, ask }: { cat?: string; boo
   }, [cat]).data;
   const shown = d?.rows.slice(0, SHOWN) ?? [];
   const name = (id: string) => places?.nta[id]?.[0] ?? id;
-  const go = (id: string) => nav({ layers: ["311x" as LayerId, "boro"], sel: [`nta:${id}`], level: "nta", rank: undefined, steps: [], cat, query: undefined }, { push: true });
+  const go = (id: string) => nav({ layers: ["311x", "boro"], sel: [`nta:${id}`], level: "nta", rank: undefined, steps: [], cat, query: undefined }, { push: true });
   const what = d?.label ? msg.pl2_r311_what_cat({ label: lowerName(d.label) }) : msg.pl2_r311_what();
   const top = shown[0];
   return (

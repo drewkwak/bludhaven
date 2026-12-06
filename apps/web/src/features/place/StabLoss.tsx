@@ -3,7 +3,7 @@
 // had, and the buildings citywide that lost the most (the buildings set's top file). Rows map the
 // neighborhood; buildings open their report card.
 import * as stylex from "@stylexjs/stylex";
-import { count, NO_VALUE, type LayerId } from "@bludhaven/schema";
+import { count, NO_VALUE } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, useAsync, type Places } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
@@ -34,12 +34,12 @@ export function StabLoss({ boot, places, nav, ask }: { boot: Boot; places: Place
     const rows = stabLosses(ids, col(a), col(b));
     const bm = await loadManifest(boot.root, boot.datasets, "buildings");
     const top = bm?.files?.top ? await pubJson<TopLots>(bm.files.top).catch(() => undefined) : undefined;
-    const h = m!.headline as { city?: { years: number[]; values: number[] }; caveat?: string } | undefined;
+    const h = m.headline as { city?: { years: number[]; values: number[] }; caveat?: string } | undefined;
     const cv = h?.city?.values;
     return { rows, from: a.year, to: b.year, cityFrom: cv?.[0], cityTo: cv?.[cv.length - 1], caveat: h?.caveat, lots: top?.stabLost?.slice(0, BLDGS) ?? [], scale: railScale(rows.map((r) => r.lost)) };
   }, []).data;
   const name = (id: string) => places?.nta[id]?.[0] ?? id;
-  const go = (id: string) => nav({ layers: ["rentstab" as LayerId, "boro"], sel: [`nta:${id}`], level: "nta", rank: undefined, steps: [], query: undefined }, { push: true });
+  const go = (id: string) => nav({ layers: ["rentstab", "boro"], sel: [`nta:${id}`], level: "nta", rank: undefined, steps: [], query: undefined }, { push: true });
   const shown = d?.rows.filter((r) => r.lost > 0).slice(0, SHOWN) ?? [];
   const top = shown[0];
   const cityLost = d?.cityFrom != null && d.cityTo != null ? d.cityFrom - d.cityTo : undefined;

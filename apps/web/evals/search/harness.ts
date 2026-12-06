@@ -50,7 +50,7 @@ export async function loadEnv(pubDir: string): Promise<Env> {
   const read = <T>(p: string) => JSON.parse(readFileSync(join(pubDir, p), "utf8")) as T;
   const root = read<Boot["root"]>("manifest.json");
   const datasets: Boot["datasets"] = {};
-  for (const id of ["rent", "geo", "nycha"]) if (root.datasets[id]) datasets[id] = read(root.datasets[id]!.manifest);
+  for (const id of ["rent", "geo", "nycha"]) if (root.datasets[id]) datasets[id] = read(root.datasets[id].manifest);
   const boot = { root, datasets, lanes: {}, sources: {}, found: [], boroughLabels: [] } as unknown as Boot;
   const places = read<Places>(datasets.geo!.files!.places!);
   return { boot, places };

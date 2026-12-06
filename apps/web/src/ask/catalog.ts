@@ -2,7 +2,7 @@
 // from the published manifests, plus the plain words people use for it. The decision model chooses
 // from these lists and the model loop reads them through tools, so nothing it names can be outside
 // what the app can draw.
-import { decodeDataset, decodeRoot, LAYER_RE, type DatasetManifest, type RootManifest } from "@bludhaven/schema";
+import { decodeDataset, decodeRoot, LAYER_RE, type DatasetManifest } from "@bludhaven/schema";
 import { indexEntry } from "@bludhaven/catalog";
 import { DATASET_WORDS } from "../lib/parse";
 import { headlineCube, type Places } from "../lib/data";
@@ -127,12 +127,12 @@ let cached: { at: string; p: Promise<AskCatalog> } | undefined;
 /** Built once per root manifest version. `get` reads a published path ("manifest.json"). */
 export function askCatalog(get: (path: string) => Promise<unknown>): Promise<AskCatalog> {
   const p = (async () => {
-    const root = decodeRoot(await get("manifest.json")) as RootManifest;
+    const root = decodeRoot(await get("manifest.json"));
     if (cached?.at === root.generated_at) return cached.p;
     const build = (async () => {
       const ms = await Promise.all(
         Object.entries(root.datasets).map(async ([, e]) => {
-          try { return decodeDataset(await get(e.manifest)) as DatasetManifest; } catch { return undefined; }
+          try { return decodeDataset(await get(e.manifest)); } catch { return undefined; }
         }),
       );
       const geo = ms.find((m) => m?.dataset === "geo");

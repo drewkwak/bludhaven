@@ -30,7 +30,7 @@ const cat: AskCatalog = {
   version: "t",
   datasets: [rats],
   byId: new Map([[rats.id, rats]]),
-  places: { tract: {}, nta: {}, borough: {} } as AskCatalog["places"],
+  places: { tract: {}, nta: {}, borough: {} },
 };
 
 const as = (l: Locale) => overwriteGetLocale(() => l);
@@ -130,7 +130,7 @@ describe("steps", () => {
     expect(es.compiled?.headline).toBe("{value} inspecciones en {place}, {period}.");
     expect(es.compiled?.followups).toEqual([]);
     expect(es.message).toBeUndefined();
-    expect(es.trace.at(-1)).toBe(
+    expect(es.trace?.at(-1)).toBe(
       "Llenó el formulario de respuesta con Inspecciones de ratas, y nuestras verificaciones lo aceptaron",
     );
     const en = await modelLoop(run, cat, "and in 2019", "layers=rodents");

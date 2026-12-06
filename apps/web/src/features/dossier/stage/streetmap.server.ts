@@ -76,7 +76,7 @@ export async function streetMapResponse(
     const lot = block?.lots[bbl];
     if (!lot || lot.lon == null || lot.lat == null) return new Response("no such lot", { status: 404, headers: { "cache-control": "no-store" } });
     const points: MapPoint[] = [{ id: bbl, lon: lot.lon, lat: lot.lat, role: "this", ...(lot.a ? { label: prettyAddress(lot.a) ?? lot.a } : {}) }];
-    for (const [k, l] of Object.entries(block!.lots))
+    for (const [k, l] of Object.entries(block.lots))
       if (k !== bbl && l.lon != null && l.lat != null) points.push({ id: k, lon: l.lon, lat: l.lat, role: "near" });
     // The lot's own buildings, from the footprints cells (ownRings). A missing cell only loses its buildings.
     const own = cells && readCell ? await ownRings(lot.lon, lot.lat, bbl, (k) => readCell(`${cells}${footCellKey(...k)}.json`).catch(() => undefined)) : [];

@@ -11,7 +11,7 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { answered, answerYesNo, readAge, readAmount, type YesNoFact } from "../../lib/benefits/answer";
+import { answered, answerYesNo, readAge, readAmount } from "../../lib/benefits/answer";
 import { nextQuestion, screen, type Screened } from "../../lib/benefits/engine";
 import type { Fact, Household, Housing, Person, RentKind } from "../../lib/benefits/facts";
 import { applyLink } from "../../lib/benefits/links";
@@ -280,7 +280,7 @@ export function Checkup() {
                 {m.benefits_question_n({ n: String(asked + 1) })}
               </Label>
               <h1 {...stylex.props(s.q)}>{ASK[next]()}</h1>
-              {HINT[next] && <p {...stylex.props(s.hint)}>{HINT[next]!()}</p>}
+              {HINT[next] && <p {...stylex.props(s.hint)}>{HINT[next]()}</p>}
               <Question key={`${next}-${asked}`} fact={next} h={h} onDone={(nh) => finish(next, nh)} onSkip={() => skip(next)} />
             </>
           ) : (
@@ -490,7 +490,7 @@ function Question({ fact, h, onDone, onSkip }: { fact: Fact; h: Household; onDon
     case "rentKind":
       return <Choices options={RENT_KIND} onSkip={onSkip} onPick={(v) => onDone({ ...h, rentKind: v, housing: h.housing ?? "rent" })} />;
     default:
-      return <Choices options={YES_NO} onSkip={onSkip} onPick={(v) => onDone(answerYesNo(h, fact as YesNoFact, v))} />;
+      return <Choices options={YES_NO} onSkip={onSkip} onPick={(v) => onDone(answerYesNo(h, fact, v))} />;
   }
 }
 

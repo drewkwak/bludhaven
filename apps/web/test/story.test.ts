@@ -23,8 +23,8 @@ describe("building-sales story", () => {
     expect(await Bun.file(new URL("og.jpg", dir)).exists()).toBe(true);
   });
 
-  test("is not indexed and names no domain", () => {
-    expect(html).toContain('<meta name="robots" content="noindex">');
+  test("is indexable and names no domain", () => {
+    expect(html).not.toContain('content="noindex"');
     expect(html.toLowerCase()).not.toContain("pier.nyc");
     expect(html).not.toContain("workers.dev");
   });

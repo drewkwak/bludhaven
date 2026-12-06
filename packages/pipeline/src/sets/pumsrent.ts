@@ -213,7 +213,7 @@ export async function buildPumsRent() {
   const relPath = await putHashed(store, "sets", "pumsrent", "json", JSON.stringify(set));
   const lastYear = Math.max(...years);
   const city = out.city.nyc?.[lastYear]?.[0]?.[0] ?? null;
-  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json"))!)) as { datasets: Record<string, unknown> };
+  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json")))) as { datasets: Record<string, unknown> };
   const v = await publishDataset(store, {
     dataset: "pumsrent",
     refreshed_at: new Date().toISOString(),

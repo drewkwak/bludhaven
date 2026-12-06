@@ -117,7 +117,7 @@ export interface RouteEnv {
 
 /** "rat inspections", "311 service requests (noise)": a measure in a few words, for notes. */
 export function refName(r: { dataset: string; cat?: string }) {
-  const name = (LAYER_INFO[r.dataset as LayerId]?.name ?? r.dataset).toLowerCase();
+  const name = (LAYER_INFO[r.dataset]?.name ?? r.dataset).toLowerCase();
   return r.cat ? `${name} (${r.cat.replace(/-/g, " ")})` : name;
 }
 
@@ -336,7 +336,7 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
   // station on the Subway map with its next trains. One name at several stations asks which. A
   // neighborhood of the same name ("Forest Hills") stays the neighborhood; a measure stays a question.
   // Enter on a station picked from that list opens it.
-  if (hits[active]?.href) return { rule: "picked", do: "hit", hit: hits[active]! };
+  if (hits[active]?.href) return { rule: "picked", do: "hit", hit: hits[active] };
   if (places && boot.root.datasets.subwayfacts && text.trim().split(/\s+/).length <= 7) {
     const st = await import("../../lib/stationTyped")
       .then((m) => m.stationAsked(text, boot, places))
@@ -498,7 +498,7 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
       do: "nav",
       track: { kind: "parse", text, ref: `zip:${zt.zip}` },
       patch: { ...p.patch, q: text, level: "zip", sel: [`zip:${zt.zip}`] },
-      ...(c ? { compare: [c as [number, number]] } : {}),
+      ...(c ? { compare: [c] } : {}),
     };
   }
   if (looksLikeAddress(text)) {
@@ -886,7 +886,7 @@ async function namedSpot(
   return p && tract && t
     ? {
         spot: { kind: "tract", id: tract, name: `${t[0]}, ${t[2]} (around ${p.n})`, center: [t[3], t[4]] },
-        extra: lead!.extra,
+        extra: lead.extra,
       }
     : undefined;
 }

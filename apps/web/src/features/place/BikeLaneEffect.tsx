@@ -3,7 +3,7 @@
 // years. Cyclists injured come from NYPD crash reports; lanes from DOT's bike routes, by the year
 // each segment went in. Rows map the neighborhood with its crashes.
 import * as stylex from "@stylexjs/stylex";
-import { NO_VALUE, type LayerId } from "@bludhaven/schema";
+import { NO_VALUE } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { laneEffect, type LaneRows } from "../../lib/bikelanes";
 import { loadCube, loadIds, loadManifest, useAsync, type Places } from "../../lib/data";
@@ -47,7 +47,7 @@ export function BikeLaneEffect({ boot, places, nav, ask }: { boot: Boot; places:
     unit: m.pl_bike_map_unit({ first: String(d.first), last: String(d.last) }), high: m.pl_bike_map_high(), low: m.pl_bike_map_low(),
   } : null, [d]);
   const name = (id: string) => places?.nta[id]?.[0] ?? id;
-  const go = (id: string) => nav({ layers: ["collisions" as LayerId, "boro"], sel: [`nta:${id}`], level: "nta", cat: "cyclists_injured", rank: undefined, steps: [], query: undefined }, { push: true });
+  const go = (id: string) => nav({ layers: ["collisions", "boro"], sel: [`nta:${id}`], level: "nta", cat: "cyclists_injured", rank: undefined, steps: [], query: undefined }, { push: true });
   const shown = d?.rows.slice(0, SHOWN) ?? [];
   const n = d?.rows.length ?? 0;
   return (

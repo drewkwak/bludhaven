@@ -52,7 +52,7 @@ export const Route = createFileRoute("/b/$bbl")({
       // The tab says the address the person searched, as the page's name does (QA-165), when the lot is listed under another.
       const seo = loaderData.seo;
       // Kept import-free: this file is in every page's bundle. validateSearch already cleaned `a`.
-      const ask = (matches.find((m) => m.routeId === "/b/$bbl")?.search as { a?: string } | undefined)?.a?.trim();
+      const ask = (matches.find((m) => m.routeId === "/b/$bbl")?.search)?.a?.trim();
       const [name, ...rest] = seo.title.split(", ");
       const key = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, "");
       // Only an address of this lot names the page: its house number must be one the lot is listed

@@ -19,7 +19,7 @@ const lot = (x: Partial<Lot> = {}): Lot =>
     lat: null,
     e: {},
     ...x,
-  }) as Lot;
+  });
 const heat = (n: number, homes = 55): HomeFacts => ({
   bbl: "4000010001",
   end: END,

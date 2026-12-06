@@ -5,6 +5,7 @@ import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import viteReact from "@vitejs/plugin-react";
 import { appendFile, open, readFile, stat } from "node:fs/promises";
 import { resolve } from "node:path";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { defineConfig, type Plugin, type ViteDevServer } from "vite";
 import { tileResponse } from "../tiles/src/handler";
 import { makeApp } from "../api/src/app";
@@ -34,10 +35,13 @@ function localPub(): Plugin {
     },
   };
   function mount(middlewares: { use: ViteDevServer["middlewares"]["use"] }) {
+    // An async handler whose failure goes to the next error handler instead of going unhandled.
+    const use = (fn: (req: IncomingMessage, res: ServerResponse, next: (err?: unknown) => void) => Promise<unknown>) =>
+      middlewares.use((req, res, next) => void fn(req, res, next).catch(next));
     // The API (C5) over the local address index, the same Hono app the API Worker runs on D1.
     let api: ReturnType<typeof makeApp> | undefined;
     // NYC DOT's live traffic cameras, through the same handler the Worker runs.
-    middlewares.use(async (req, res, next) => {
+    use(async (req, res, next) => {
       const path = (req.url ?? "").split("?")[0]!;
       if (path !== "/live/trafficcams" && !path.startsWith("/live/trafficcams/")) return next();
       // Tests never reach DOT: a test that wants cameras answers these routes itself.
@@ -51,7 +55,7 @@ function localPub(): Plugin {
       res.end(Buffer.from(await r.arrayBuffer()));
     });
     // The MTA's live subway arrivals, through the same handler the Worker runs.
-    middlewares.use(async (req, res, next) => {
+    use(async (req, res, next) => {
       const [path, query] = (req.url ?? "").split("?") as [string, string?];
       if (!path.startsWith("/live/subway/")) return next();
       if (E2E) {
@@ -63,10 +67,10 @@ function localPub(): Plugin {
       r.headers.forEach((v, k) => res.setHeader(k, v));
       res.end(Buffer.from(await r.arrayBuffer()));
     });
-    middlewares.use(async (req, res, next) => {
+    use(async (req, res, next) => {
       // Ask, the sponsor line and donations run in the web Worker itself (bindings, vars, the ledger).
       const u = req.url ?? "";
-      if (!u.startsWith("/api/v1/") || /^\/api\/v1\/(ask|sponsor|donate)\b/.test(u)) return next();
+      if (!u.startsWith("/api/v1/") || /^\/api\/v1\/(ask|sponsor|donate|suggest)\b/.test(u)) return next();
       try {
         api ??= makeApp(() => nodeDb(resolve(DATA, "../work/addresses.sqlite")));
         const r = await api.fetch(new Request(`http://localhost${req.url}`));
@@ -78,7 +82,7 @@ function localPub(): Plugin {
         res.end(JSON.stringify({ type: "about:blank", title: "Address index not built", status: 503, detail: String(e) }));
       }
     });
-    middlewares.use(async (req, res, next) => {
+    use(async (req, res, next) => {
       const url = req.url ?? "";
       if (!url.startsWith("/pub/")) return next();
       const path = decodeURIComponent(url.slice(5).split("?")[0]!);

@@ -40,7 +40,7 @@ describe("mapCut", () => {
   test("by zoom: roads from 10, pois from 13, never land use", async () => {
     const t = tile("earth", "roads", "pois", "landuse");
     const names = async (z: number) => {
-      const out = await mapCut(t.buffer as ArrayBuffer, false, z);
+      const out = await mapCut(t.buffer, false, z);
       return ["earth", "roads", "pois", "landuse"].filter((n) => cutLayers(out, (x) => x !== n).length < out.length);
     };
     expect(await names(9)).toEqual(["earth"]);
@@ -53,9 +53,9 @@ describe("mapCut", () => {
     const gz = new Uint8Array(
       await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer(),
     );
-    const out = await mapCut(gz.buffer as ArrayBuffer, true, 9);
+    const out = await mapCut(gz.buffer, true, 9);
     const raw = new Uint8Array(
-      await new Response(new Blob([out]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(),
+      await new Response(new Blob([out as Uint8Array<ArrayBuffer>]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(),
     );
     expect([...raw]).toEqual([...tile("earth")]);
   });

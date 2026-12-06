@@ -165,9 +165,10 @@ test("curbs on the map", async () => {
     ["P-2", 1, "1 AVENUE", "A", "B", "W", [], [[-73.9801, 40.7339], [-73.9798, 40.7344]]],
   ]);
   const rightIsEast = (x: { line: [number, number][]; o: 1 | -1 }) => {
-    const [[, y0], [, y1]] = x.line;
+    const [, y0] = x.line[0]!;
+    const [, y1] = x.line[1]!;
     // The right of the direction, east and north positive, is (dy, -dx); its east part times o.
-    return (y1! - y0!) * x.o > 0;
+    return (y1 - y0) * x.o > 0;
   };
   expect(rightIsEast(g[0]!)).toBe(true);
   expect(rightIsEast(g[1]!)).toBe(false);

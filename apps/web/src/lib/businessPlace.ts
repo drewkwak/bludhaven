@@ -75,7 +75,7 @@ export function nearPlace(place: Place, places: Places): Near {
   const centers = own.length
     ? own
     : [...ids].flatMap((id) =>
-        places.nta[id] ? [{ inside: true, x: places.nta[id]![2], y: places.nta[id]![3] }] : [],
+        places.nta[id] ? [{ inside: true, x: places.nta[id][2], y: places.nta[id][3] }] : [],
       );
   const dist = (lon: number, lat: number, t: { x: number; y: number }) =>
     Math.hypot((lon - t.x) * M_LON, (lat - t.y) * M_LAT);

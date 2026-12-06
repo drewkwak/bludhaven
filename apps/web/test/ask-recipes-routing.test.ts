@@ -3,12 +3,12 @@
 import { describe, expect, test } from "bun:test";
 import { RECIPE_CASES } from "../evals/ask/recipes";
 import { ADDRESSES } from "../evals/search/addresses";
-import { freshSearch, loadEnv, stubFetch, type Addresses } from "../evals/search/harness";
+import { freshSearch, loadEnv, stubFetch } from "../evals/search/harness";
 import { routeSearch } from "../src/features/search/route";
 import { findingAsked } from "../src/lib/questions";
 
 const PUB = new URL("../evals/search/pub", import.meta.url).pathname;
-stubFetch(PUB, ADDRESSES as Addresses);
+stubFetch(PUB, ADDRESSES);
 const env = await loadEnv(PUB);
 const route = (q: string, recipes: boolean) =>
   routeSearch(q, { boot: env.boot, places: env.places, search: freshSearch(), hits: [], active: 0, recipes });

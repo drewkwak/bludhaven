@@ -22,8 +22,9 @@ describe("a follow-up asked of the places an answer listed", () => {
     for (const t of ["that's failing health safety", "which ones failed inspections", "any of them with a C grade?"]) {
       const f = followUp(t, shops, undefined);
       expect(f.q).toBeUndefined();
+      if (f.say === undefined) throw new Error("expected a reply");
       expect(f.say).toMatch(/^Smoke shops aren't graded/);
-      expect(f.offers?.[0]).toBe("failing restaurants in Astoria");
+      expect(f.offers[0]).toBe("failing restaurants in Astoria");
       expect(f.join).toEqual({ q: "smoke shops in astoria", cat: "failing" });
     }
   });

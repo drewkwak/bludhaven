@@ -12,6 +12,9 @@ const m = (key: string, words: string, n: number, rate: number): MeasureRead => 
   ratio: rate / 10,
   pct: 50,
   among: 180,
+  below: 0,
+  above: 0,
+  ties: 0,
   side: "same",
 });
 const per = (k: string) => (k === "hpd" ? "home" : "resident");

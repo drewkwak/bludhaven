@@ -187,7 +187,7 @@ function Amounts() {
   }
 
   return (
-    <form onSubmit={submit} {...stylex.props(s.form)}>
+    <form onSubmit={(e) => void submit(e)} {...stylex.props(s.form)}>
       <div {...stylex.props(s.formTop)}>
         <p {...stylex.props(s.label)}>{m.donate_form()}</p>
         <div role="group" aria-label={m.donate_every()} {...stylex.props(s.seg)}>

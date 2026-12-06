@@ -107,9 +107,9 @@ export function useEncoding(
           const [file, { dotsFeatures }] = await Promise.all([loadDots(dpath), import("@bludhaven/schema/dots")]);
           const p = file.periods.indexOf(String(year));
           // A dots file keeps the latest years that fit (DOTS_MAX): an older year takes the hexagons.
-          if (p < 0) return { key: dkey, missing: true } as DotsView | { key: string; missing: true };
+          if (p < 0) return { key: dkey, missing: true };
           const fc = dotsFeatures(file, [p]);
-          return { key: dkey, period, fc, total: fc.features.reduce((a, f) => a + f.properties.v, 0) } as DotsView | { key: string; missing: true };
+          return { key: dkey, period, fc, total: fc.features.reduce((a, f) => a + f.properties.v, 0) };
         }
       : null,
     [dpath, year, period],

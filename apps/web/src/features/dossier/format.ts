@@ -76,7 +76,7 @@ export function prettyAddress(a: string | null | undefined) {
     const ab: Record<string, string> = { st: "Street", ave: "Avenue", av: "Avenue", rd: "Road", pl: "Place", blvd: "Boulevard", pkwy: "Parkway", dr: "Drive", ln: "Lane", ct: "Court", ter: "Terrace", hwy: "Highway", sq: "Square", e: "East", w: "West", n: "North", s: "South", bch: "Beach", plz: "Plaza", expy: "Expressway", tpke: "Turnpike" };
     // "ST" before a name is Saint, not Street: "306 ST JAMES PL", "4 ST MARKS PL".
     if (saint(words, i)) return "Saint";
-    const x = ab[w] && i > 0 ? ab[w]! : w;
+    const x = ab[w] && i > 0 ? ab[w] : w;
     return x.charAt(0).toUpperCase() + x.slice(1);
   }).join(" ");
 }

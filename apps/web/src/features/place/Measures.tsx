@@ -11,7 +11,7 @@ import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import type { LayerId, MeasureRef } from "@bludhaven/schema";
+import type { MeasureRef } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { useAsync, type Places } from "../../lib/data";
 import {
@@ -444,7 +444,7 @@ export function MeasurePanel({
     if (next.length >= 2) return nav({ query: relateQuery(next) }, { push: true });
     const one = next[0];
     nav(
-      { query: undefined, layers: one ? [one.dataset as LayerId, "boro"] : ["rent", "boro"], cat: one?.cat },
+      { query: undefined, layers: one ? [one.dataset, "boro"] : ["rent", "boro"], cat: one?.cat },
       { push: true },
     );
   };

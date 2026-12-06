@@ -128,12 +128,12 @@ export function cutLayers(raw: Uint8Array, keep: (name: string) => boolean): Uin
 }
 
 const pipe = async (data: ArrayBuffer | Uint8Array, t: CompressionStream | DecompressionStream) =>
-  new Uint8Array(await new Response(new Blob([data as BlobPart]).stream().pipeThrough(t as unknown as TransformStream<Uint8Array, Uint8Array>)).arrayBuffer());
+  new Uint8Array(await new Response(new Blob([data as BlobPart]).stream().pipeThrough(t)).arrayBuffer());
 
 /** The live map's cut of a basemap tile at zoom `z`, gzipped again when it came gzipped. */
 export async function mapCut(data: ArrayBuffer, gzip: boolean, z: number): Promise<Uint8Array> {
   const raw = gzip ? await pipe(data, new DecompressionStream("gzip")) : new Uint8Array(data);
-  const cut = cutLayers(raw, (name) => MAP_LAYERS[name] !== undefined && z >= MAP_LAYERS[name]!);
+  const cut = cutLayers(raw, (name) => MAP_LAYERS[name] !== undefined && z >= MAP_LAYERS[name]);
   return gzip ? pipe(cut, new CompressionStream("gzip")) : cut;
 }
 
@@ -150,5 +150,5 @@ export async function tileResponse(read: ReadRange, prefix: string, path: string
   if (t.gzip) headers.set("content-encoding", "gzip");
   const m = TILE_PATH.exec(path)!;
   const body = m[5] && m[1]!.startsWith("basemap.") ? await mapCut(t.data, t.gzip, Number(m[2])) : t.data;
-  return new Response(body as BodyInit, { status: 200, headers, encodeBody: "manual" } as ResponseInit);
+  return new Response(body as BodyInit, { status: 200, headers, encodeBody: "manual" });
 }

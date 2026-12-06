@@ -3,7 +3,7 @@
 // names and, when it asks for safety, at or below the city's typical felony rate per resident.
 // Felonies stay beside each row on a rail against every neighborhood. Rows map the place.
 import * as stylex from "@stylexjs/stylex";
-import { NO_VALUE, CubeFlag, type LayerId } from "@bludhaven/schema";
+import { NO_VALUE, CubeFlag } from "@bludhaven/schema";
 import { affordable, radiusKm, type AffordIn } from "../../lib/affordable";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, useAsync, type Places } from "../../lib/data";
@@ -99,10 +99,10 @@ export function AffordableRank({ q = "", boot, places, nav, ask }: { q?: string;
       }
     }
     const out = affordable(rows, crime.size ? crime : new Map(rows.map((r) => [r.id, 0])), { near: near?.center, radius, minutes, within: line ? LINE_WALK_MIN : within, borough, safe: safe && crime.size > 0 });
-    return { ...out, byTransit: !!minutes && !line, byLine: line && lineFound ? line : undefined, change, typicalChange: ch.length ? ch[ch.length >> 1] : undefined, period0: y0 ? e.periods?.[String(y0.year)] ?? String(y0.year) : undefined, shared: y0 ? Math.max(0, 5 - (y.year - y0.year)) : 0, hasCrime: crime.size > 0, period: rent!.cubes["acs5_nta.nta.2020"]!.periods?.[String(y.year)] ?? String(y.year), crimePeriod: ef?.period, scale: railScale([...crime.values()]) };
+    return { ...out, byTransit: !!minutes && !line, byLine: line && lineFound ? line : undefined, change, typicalChange: ch.length ? ch[ch.length >> 1] : undefined, period0: y0 ? e.periods?.[String(y0.year)] ?? String(y0.year) : undefined, shared: y0 ? Math.max(0, 5 - (y.year - y0.year)) : 0, hasCrime: crime.size > 0, period: rent.cubes["acs5_nta.nta.2020"]!.periods?.[String(y.year)] ?? String(y.year), crimePeriod: ef?.period, scale: railScale([...crime.values()]) };
   }, [q, !!places]).data;
   const name = (id: string) => places?.nta[id]?.[0] ?? id;
-  const go = (id: string) => nav({ layers: ["rent" as LayerId, "boro"], sel: [`nta:${id}`], level: "nta", rank: undefined, steps: [], query: undefined }, { push: true });
+  const go = (id: string) => nav({ layers: ["rent", "boro"], sel: [`nta:${id}`], level: "nta", rank: undefined, steps: [], query: undefined }, { push: true });
   const shown = d?.rows.slice(0, SHOWN) ?? [];
   // The map shows the neighborhoods the answer kept, by their rent (QA-89), not citywide rent change.
   const hover = useRowHover();

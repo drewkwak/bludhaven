@@ -12,6 +12,7 @@ import { inSeveralBoroughs, manhattanFirst } from "../../lib/addressTail";
 import { measuresOf } from "../../lib/profileRef";
 import * as stylex from "@stylexjs/stylex";
 import { Logo } from "../brand/Logo";
+import { SuggestLink } from "../shell/SuggestLink";
 import { MoreMenu } from "../shell/MoreMenu";
 import { useFitPlaceholder } from "../../lib/fitPlaceholder";
 import { useShareLink } from "../findings/Share";
@@ -170,7 +171,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
         // the reader came from; a second Escape leaves the place (QA-120).
         else if (search.query?.op === "relate" && search.focus) {
           const first = search.query.measures.find((m) => "dataset" in m);
-          nav(first && "dataset" in first ? { query: undefined, layers: [first.dataset as never, "boro"], cat: first.cat } : { query: undefined, focus: undefined }, { push: true });
+          nav(first && "dataset" in first ? { query: undefined, layers: [first.dataset, "boro"], cat: first.cat } : { query: undefined, focus: undefined }, { push: true });
         } else if (search.focus) nav({ focus: undefined }, { push: true });
       }
     };
@@ -573,7 +574,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
         {note && !hits.length && away.current?.isConnected && !away.current.closest(`[${NOTE_INLINE}]`) ? createPortal(
           <p role="status" {...stylex.props(drop.box, s.listNote)} style={listAt(away.current, true)}><NoteText note={note} /></p>, document.body) : null}
         {floatNote ? createPortal(
-          <p ref={noteEl} role="status" {...stylex.props(drop.box, s.listNote, s.noteFloat)} style={{ ...listAt(input.current!, false), ...noteIndent(input.current!) }}><NoteText note={note!} /></p>, document.body) : null}
+          <p ref={noteEl} role="status" {...stylex.props(drop.box, s.listNote, s.noteFloat)} style={{ ...listAt(input.current!, false), ...noteIndent(input.current!) }}><NoteText note={note} /></p>, document.body) : null}
         {note ? <div {...stylex.props(s.parse)} aria-live="polite"><span {...stylex.props(s.note)}><NoteText note={note} /></span></div> : null}
         {/* A phone shows the note in their place; a wide screen floats it, so the chips stay put. */}
         {chips && note ? <div {...stylex.props(s.wideOnly)}>{chips}</div> : chips}
@@ -589,6 +590,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
             {m.money_donate()}
           </a>
         ) : null}
+        <SuggestLink />
         <button type="button" onClick={(e) => void share.go(e)} {...stylex.props(part.btn, part.raised)}><span aria-live="polite">{share.said || m.search_share()}</span></button>
         <MoreMenu note={dated} />
       </div>

@@ -1,7 +1,7 @@
 // "Do evictions track rent increases?" (usefulness Q40) and any "does X track rent": lib/relate's
 // pairs for every residential neighborhood, drawn with Ask's two-measure scatter (by rank, the rank
 // correlation, its 95% interval and the places off the pattern). Rows select the neighborhood.
-import { NO_VALUE, type Cube, type LayerId } from "@bludhaven/schema";
+import { NO_VALUE, type Cube } from "@bludhaven/schema";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, useAsync, type Places } from "../../lib/data";
@@ -33,7 +33,7 @@ export function RelateRent({
   nav: Nav;
   ask?: (q: string) => void;
 }) {
-  const name = (LAYER_INFO[dataset as LayerId]?.name ?? dataset).toLowerCase();
+  const name = (LAYER_INFO[dataset]?.name ?? dataset).toLowerCase();
   const d = useAsync(async () => {
     if (!places) return undefined;
     const [rent, ev, pluto] = await Promise.all(
@@ -119,8 +119,8 @@ export function RelateRent({
     };
     return {
       scatter,
-      rentFrom: rent!.cubes["acs5.tract.2020"]?.periods?.[String(y0)] ?? String(y0),
-      rentTo: rent!.cubes["acs5.tract.2020"]?.periods?.[String(y1)] ?? String(y1),
+      rentFrom: rent.cubes["acs5.tract.2020"]?.periods?.[String(y0)] ?? String(y0),
+      rentTo: rent.cubes["acs5.tract.2020"]?.periods?.[String(y1)] ?? String(y1),
       first: years[0]!,
       last: years[years.length - 1]!,
     };
@@ -128,7 +128,7 @@ export function RelateRent({
   const pick = (id: string) =>
     nav(
       {
-        layers: [dataset as LayerId, "boro"],
+        layers: [dataset, "boro"],
         sel: [`nta:${id}`],
         level: "nta",
         rank: undefined,

@@ -30,7 +30,7 @@ export function keyHeads(keys: NetworkKey[]) {
   return keys.map((k) => {
     if (k.k === "person") return m.side_owner_head_officer({ letter: String.fromCharCode(65 + Math.min(25, people++)) });
     if (k.k === "addr" && !k.label) return offices++ ? m.side_owner_head_office_n({ n: String(offices) }) : m.side_owner_head_office();
-    if (k.k === "addr") return prettyAddress(k.label!) ?? m.side_owner_head_office();
+    if (k.k === "addr") return prettyAddress(k.label) ?? m.side_owner_head_office();
     if (k.k === "deed") return m.side_owner_head_deed();
     return k.label ? prettyOwner(k.label).replace(/,?\s+(L\.?L\.?C\.?|INC\.?|CORP\.?|LP)$/i, "") : m.side_owner_head_owner();
   });
