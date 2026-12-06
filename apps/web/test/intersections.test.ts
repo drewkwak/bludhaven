@@ -27,9 +27,10 @@ describe("intersections", () => {
   test("bike facility at the corner, when the set has the 8th field", () => {
     expect(bikeAt(a, 25)).toBeUndefined();
     expect(bikeTally([a, b])).toBeUndefined();
-    const p: XRow = [...a.slice(0, 7), ["I", 2019]] as XRow;
-    const n: XRow = [...b.slice(0, 7), null] as XRow;
-    const sh: XRow = [...c.slice(0, 7), ["III", null]] as XRow;
+    const bike = (r: XRow, b: XRow[7]): XRow => [r[0], r[1], r[2], r[3], r[4], r[5], r[6], b];
+    const p = bike(a, ["I", 2019]);
+    const n = bike(b, null);
+    const sh = bike(c, ["III", null]);
     expect(bikeAt(p, 25)).toBe("protected lane within 25 m, since 2019");
     expect(bikeAt(n, 25)).toBe("no bike lane within 25 m");
     expect(bikeAt(sh, 25)).toBe("shared lane within 25 m");

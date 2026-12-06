@@ -91,7 +91,7 @@ test("the 3 × 3 cells around a point", () => {
 });
 
 test("the camera fits a tower in the stage's height and a rowhouse's block in its width", () => {
-  const tower = { prisms: [], top: 227, floors: 57, floorM: 4, view: 250, lit: [] };
+  const tower = { prisms: [], top: 227, floors: 57, floorM: 4, view: 250, lit: [], origin: { x: 0, y: 0, ground: 0 } };
   const cam = { yaw: 0, pitch: pitchFor(227), w: 760, h: 450 };
   const f = fit(tower, cam);
   expect(227 * Math.cos(cam.pitch) * f.scale).toBeLessThan(450 * 0.7);

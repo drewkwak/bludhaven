@@ -53,7 +53,7 @@ function lotsOf(rows: [number, string, number, number?][]): Lots {
   return decodeLots(bytes.slice().buffer);
 }
 /** A measure from per-lot counts: [latest window, the one before]. */
-const measureOf = (counts: [number, number][]) =>
+const measureOf = (counts: readonly (readonly number[])[]) =>
   decodeMeasure(
     encodeMeasure([0, 1, 2, 3].map((w) => Uint16Array.from(counts.map((c) => c[w] ?? 0)))).slice().buffer,
     counts.length,

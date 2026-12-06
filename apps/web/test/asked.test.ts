@@ -27,7 +27,7 @@ describe("the address the person asked for", () => {
 });
 
 describe("compare names each home by the address asked for", () => {
-  const es = [
+  const es: { ref: EntityRef; title: string; listed?: string; asked?: string }[] = [
     { ref: { kind: "lot" as const, id: "1009720001" }, title: "1 Stuyvesant Oval" },
     { ref: { kind: "lot" as const, id: "1008350041" }, title: "338 5th Avenue" },
     { ref: { kind: "tract" as const, id: "36047022700" }, title: "Census tract 227" },
@@ -43,7 +43,7 @@ describe("compare names each home by the address asked for", () => {
     expect(askedNames(out)).toEqual([undefined, "350 5th Avenue", "100 Centre Street"]);
   });
   test("a landmark keeps its name over the address typed (QA-206)", () => {
-    const esb = { ref: { kind: "lot" as const, id: "1008350041" }, title: "Empire State Building", listed: "338 5th Avenue" };
+    const esb: { ref: EntityRef; title: string; listed: string; asked?: string } = { ref: { kind: "lot", id: "1008350041" }, title: "Empire State Building", listed: "338 5th Avenue" };
     expect(nameEntities([esb], [esb.ref], ["350 5 Ave"])[0]).toEqual({ ...esb, asked: "350 5th Avenue" });
     // The tax lot's own address typed says nothing new.
     expect(nameEntities([esb], [esb.ref], ["338 5th Ave"])[0]).toEqual(esb);
