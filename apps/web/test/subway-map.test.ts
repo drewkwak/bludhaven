@@ -43,9 +43,9 @@ test("LINE_HEX matches the line tokens", async () => {
   const hex = src.slice(src.indexOf("LINE_HEX"));
   const LINE_HEX = Object.fromEntries([...hex.matchAll(/(\w+): "(#[0-9a-f]{6})"/g)].map((m) => [m[1], m[2]]));
   expect(Object.keys(LINE_HEX).length).toBe(11);
-  for (const [k, v] of Object.entries(LINE_HEX)) expect(src).toContain(`${k}: "${v}"`);
+  for (const [k, v] of Object.entries(LINE_HEX)) expect(src).toContain(`${k}: "${String(v)}"`);
   const vars = src.slice(0, src.indexOf("LINE_HEX"));
-  for (const [k, v] of Object.entries(LINE_HEX)) expect(vars).toContain(`${k}: "${v}"`);
+  for (const [k, v] of Object.entries(LINE_HEX)) expect(vars).toContain(`${k}: "${String(v)}"`);
 });
 
 test("a building's link carries its walk in minutes", () => {
