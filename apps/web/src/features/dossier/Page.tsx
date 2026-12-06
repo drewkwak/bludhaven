@@ -6,7 +6,9 @@ import { openPage } from "../../lib/instantLinks";
 import * as stylex from "@stylexjs/stylex";
 import { ThemeSwitch } from "../shell/ThemeSwitch";
 import { Logo } from "../brand/Logo";
-import { useEffect, useRef, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { EXAMPLES_ID, exampleRows, type ExampleRow } from "../../lib/examples";
+import { addRecent, clearRecent, removeRecent, useRecent } from "../../lib/recent";
 import { handoffHref, hereOf } from "../../lib/handoff";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
@@ -18,6 +20,10 @@ import { GlideGroup, part } from "@bludhaven/ui";
 import { localHref } from "../../lib/i18n";
 import { useFitPlaceholder } from "../../lib/fitPlaceholder";
 import { m } from "../../paraglide/messages.js";
+
+// The same list as the app's own search box (recent searches, then examples led by this page's place),
+// loaded when the box is first focused.
+const Examples = lazy(() => import("../search/Examples").then((x) => ({ default: x.Examples })));
 
 export interface Crumb { href?: string; label: string }
 
@@ -62,6 +68,50 @@ export function TopBar({ trail, about: here }: { trail: Crumb[]; about?: string 
   const up = trail.slice(0, -1).filter((c) => c.href && c.href !== "/").slice(-2);
   // The longest hint the box has room for: a phone gets "Ask about {place}" or "Search the city".
   const hint = useFitPlaceholder(input, here ? [m.page_search_here({ place: here }), m.page_search_short_here({ place: here }), m.page_search()] : [m.page_search()]);
+  // Focused and empty, the box lists this device's searches and examples, as the map's box does: on a
+  // phone a tap on the box here used to open the keyboard over nothing.
+  const recent = useRecent();
+  const [focused, setFocused] = useState(false);
+  const [empty, setEmpty] = useState(true);
+  const [closed, setClosed] = useState(false);
+  const [ex, setEx] = useState(-1);
+  const [forgot, setForgot] = useState<string[]>([]);
+  const building = typeof location !== "undefined" && !!hereOf(location.pathname)?.startsWith("bbl:");
+  // Free help is published wherever this bar is; the examples need only that flag.
+  const rows = useMemo(() => exampleRows(recent, { help: true }, here ? { name: here, building } : undefined, forgot), [recent, here, building, forgot]);
+  const showEx = focused && empty && !closed && rows.length > 0 && !!input.current;
+  const exAt = ex < 0 ? -1 : Math.min(ex, rows.length - 1);
+  const forget = (q: string) => { removeRecent(q); setForgot((f) => [...f, q]); };
+  const run = async (text: string) => {
+    const q = text.trim();
+    if (!q) return;
+    addRecent(q);
+    const ref = hereOf(location.pathname);
+    // A question this building's own page answers in full ("internet?", "who owns it") opens
+    // that section here, with no trip through the workspace and back.
+    // Loaded on the first search, so the pages that share this bar don't carry it up front.
+    const sec = ref?.startsWith("bbl:") ? (await import("../../lib/lotSection")).sectionHere(q) : undefined;
+    if (sec && document.getElementById(sec)) {
+      input.current?.blur();
+      if (location.hash === `#${sec}`) dispatchEvent(new HashChangeEvent("hashchange"));
+      else location.hash = sec;
+      return;
+    }
+    // In place when the router can (lib/instantLinks): the workspace's "Searching…" covers the
+    // swap, with no document reload in between.
+    openPage(handoffHref(q, ref && here ? { ref, label: here } : undefined));
+  };
+  // A recent search runs again; an example only fills the box (examples never send).
+  const pickRow = (row: ExampleRow) => {
+    const el = input.current;
+    if (!el) return;
+    el.value = row.q;
+    setEmpty(false);
+    setEx(-1);
+    if (row.kind === "recent") return void run(row.q);
+    el.focus();
+    requestAnimationFrame(() => el.setSelectionRange(row.q.length, row.q.length));
+  };
   return (
     <>
       <header {...stylex.props(s.top)}>
@@ -76,29 +126,29 @@ export function TopBar({ trail, about: here }: { trail: Crumb[]; about?: string 
             </span>
           ))}
         </nav>
-        <form role="search" action={localHref("/")} {...stylex.props(s.form)} onSubmit={async (e) => {
+        <form role="search" action={localHref("/")} {...stylex.props(s.form)} onSubmit={(e) => {
           e.preventDefault();
-          const q = input.current?.value.trim();
-          if (!q) return;
-          const ref = hereOf(location.pathname);
-          // A question this building's own page answers in full ("internet?", "who owns it") opens
-          // that section here, with no trip through the workspace and back.
-          // Loaded on the first search, so the pages that share this bar don't carry it up front.
-          const sec = ref?.startsWith("bbl:") ? (await import("../../lib/lotSection")).sectionHere(q) : undefined;
-          if (sec && document.getElementById(sec)) {
-            input.current?.blur();
-            if (location.hash === `#${sec}`) dispatchEvent(new HashChangeEvent("hashchange"));
-            else location.hash = sec;
-            return;
-          }
-          // In place when the router can (lib/instantLinks): the workspace's "Searching…" covers the
-          // swap, with no document reload in between.
-          openPage(handoffHref(q, ref && here ? { ref, label: here } : undefined));
+          void run(input.current?.value ?? "");
         }}>
           <span aria-hidden="true" {...stylex.props(s.kbd)}>⌘K</span>
           <input ref={input} type="search" name="q" autoComplete="off" spellCheck={false} aria-label={here ? m.page_search_label_here({ place: here }) : m.page_search()}
+            aria-controls={showEx ? EXAMPLES_ID : undefined}
+            aria-activedescendant={showEx && exAt >= 0 ? `${EXAMPLES_ID}-${exAt}` : undefined}
+            onFocus={() => { setFocused(true); setClosed(false); }} onBlur={() => { setFocused(false); setEx(-1); }}
+            onInput={(e) => { setEmpty(!e.currentTarget.value.trim()); setEx(-1); }}
+            onKeyDown={(e) => {
+              if (closed && empty && e.key === "ArrowDown") { e.preventDefault(); setClosed(false); return setEx(-1); }
+              if (!showEx || e.metaKey || e.ctrlKey) return;
+              if (e.key === "ArrowDown") { e.preventDefault(); return setEx((i) => (i + 1) % rows.length); }
+              if (e.key === "ArrowUp") { e.preventDefault(); return setEx((i) => (i < 0 ? rows.length - 1 : (i - 1 + rows.length) % rows.length)); }
+              if (e.key === "Enter" && rows[exAt]) { e.preventDefault(); return pickRow(rows[exAt]); }
+              if ((e.key === "Delete" || e.key === "Backspace") && rows[exAt]?.kind === "recent") { e.preventDefault(); return forget(rows[exAt].q); }
+              if (e.key === "Escape") { e.preventDefault(); setClosed(true); }
+            }}
             placeholder={hint} {...stylex.props(s.input)} />
         </form>
+        {showEx ? <Suspense fallback={null}><Examples rows={rows} anchor={input.current!} active={exAt} onPick={pickRow} onHover={setEx}
+          onRemove={forget} onClear={() => { setForgot((f) => [...f, ...recent]); clearRecent(); setEx(-1); }} pages={[]} onShown={noop} /></Suspense> : null}
         <ThemeSwitch />
         <a href={localHref("/places")} {...stylex.props(s.search)}>{m.page_all_places()}</a>
       </header>
@@ -118,6 +168,8 @@ export function TopBar({ trail, about: here }: { trail: Crumb[]; about?: string 
     </>
   );
 }
+
+const noop = () => {};
 
 /** A section: a small header line (title left, period or scope right), the body, then the caption. */
 export function Section({ title, aside, caption, children, id }: { title: string; aside?: ReactNode; caption?: ReactNode; children: ReactNode; id?: string }) {

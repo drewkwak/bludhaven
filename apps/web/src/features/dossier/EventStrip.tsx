@@ -256,19 +256,20 @@ const s = stylex.create({
   fig: { margin: 0 },
   // One grid cell holds the live readout and its invisible sizers, stacked.
   // On a phone a busy period wraps onto five lines, and sizing the box for it left that much empty
-  // space above the rows. There the box is one line tall and a chosen period's readout floats up
-  // from it as a card over what sits above the chart, so the rows being read stay in view and
-  // nothing below moves. A finger lifting keeps the period; tapping elsewhere clears it.
-  readoutBox: { display: "grid", paddingBottom: "10px", position: "relative", minHeight: { default: null, [media.phone]: "38px" } },
-  sizer: { visibility: "hidden", pointerEvents: "none", display: { default: null, [media.phone]: "none" } },
+  // space above the rows. There the box is one line tall, and a chosen period's readout is a card
+  // held at the foot of the screen, under the thumb and clear of the bar at the top, so the rows
+  // being read stay in view and nothing on the page moves. A finger lifting keeps the period;
+  // tapping elsewhere clears it.
+  readoutBox: { display: "grid", paddingBottom: "10px", minHeight: { default: null, [media.phone]: "38px" } },
+  sizer: { visibility: "hidden", pointerEvents: "none", display: { default: "flex", [media.phone]: "none" } },
   readout: { gridArea: "1 / 1", minHeight: "28px", alignContent: "flex-start", display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: "16px", rowGap: "2px",
-    fontSize: t.sm, color: color.fg2, fontVariantNumeric: "tabular-nums",
-    position: { default: null, [media.phone]: "absolute" }, left: { default: null, [media.phone]: 0 }, right: { default: null, [media.phone]: 0 },
-    bottom: { default: null, [media.phone]: "10px" }, zIndex: { default: null, [media.phone]: 2 } },
-  readoutOn: { alignContent: { default: null, [media.phone]: "flex-end" }, paddingBlock: { default: null, [media.phone]: "8px" }, paddingInline: { default: null, [media.phone]: "12px" },
-    marginInline: { default: null, [media.phone]: "-12px" }, borderRadius: { default: null, [media.phone]: shape.radiusMd },
+    fontSize: t.sm, color: color.fg2, fontVariantNumeric: "tabular-nums" },
+  readoutOn: { position: { default: null, [media.phone]: "fixed" }, left: { default: null, [media.phone]: "8px" }, right: { default: null, [media.phone]: "8px" },
+    bottom: { default: null, [media.phone]: "calc(8px + env(safe-area-inset-bottom))" }, zIndex: { default: null, [media.phone]: 3 },
+    paddingBlock: { default: null, [media.phone]: "10px" }, paddingInline: { default: null, [media.phone]: "14px" }, borderRadius: { default: null, [media.phone]: shape.radiusMd },
     backgroundColor: { default: null, [media.phone]: color.glass }, backdropFilter: { default: null, [media.phone]: depth.blur },
-    WebkitBackdropFilter: { default: null, [media.phone]: depth.blur }, boxShadow: { default: null, [media.phone]: depth.float } },
+    WebkitBackdropFilter: { default: null, [media.phone]: depth.blur }, boxShadow: { default: null, [media.phone]: depth.float },
+    borderWidth: { default: null, [media.phone]: "1px" }, borderStyle: { default: null, [media.phone]: "solid" }, borderColor: { default: null, [media.phone]: color.glassRule } },
   hint: { color: color.fg3 },
   when: { color: color.fg, fontWeight: t.w500, minWidth: "88px" },
   ro: { whiteSpace: "nowrap" },

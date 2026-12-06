@@ -1,0 +1,33 @@
+{
+  "reason": "Phone pass (Dec 6): the records timeline's floating readout card on phones, the trail line's ellipsis, the 3D zoom buttons' phone place, and the page bar's list of recent searches and examples (the list itself loads on first focus). StyleX writes one stylesheet, so the CSS lands on every route; about 0.3 KB gzip.",
+  "routes": {
+    "/": {
+      "css": 0.4,
+      "total": 0.9
+    },
+    "/t/$geoid": {
+      "css": 0.4,
+      "total": 0.9
+    },
+    "/b/$bbl": {
+      "css": 0.4,
+      "total": 0.9
+    },
+    "/places": {
+      "css": 0.4,
+      "total": 0.9
+    },
+    "/catalog": {
+      "css": 0.4,
+      "total": 0.9
+    },
+    "/o/$id": {
+      "css": 0.4,
+      "total": 0.9
+    },
+    "/compare": {
+      "css": 0.4,
+      "total": 0.9
+    }
+  }
+}

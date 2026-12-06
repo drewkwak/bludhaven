@@ -755,14 +755,14 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
           onClick={() => nav(withOverlay(search, "trafficcams"), { push: true })} {...warmOn(boot, "trafficcams")}
           aria-label={m.app_map_live_label()} {...stylex.props(s.modeBtn, s.liveBtn, liveLayer && s.modeOn)}>
           {/* On a phone the map is short: the button says "Live" and covers less of it. */}
-          ◎ <span {...stylex.props(s.liveMore)}>{m.app_map_live()}</span><span {...stylex.props(s.phoneCap)}>{m.app_map_live_short()}</span>
+          <span aria-hidden="true" {...stylex.props(s.glyph)}>◎ </span><span {...stylex.props(s.liveMore)}>{m.app_map_live()}</span><span {...stylex.props(s.phoneCap)}>{m.app_map_live_short()}</span>
         </button>
           {/* Street cleaning (ADR 0033): every curb colored for "can I park here now", one press from any map. */}
           {boot.root.datasets.asp ? (
             <button type="button" aria-pressed={aspOn}
               onClick={() => nav(withOverlay(search, "asp"), { push: true })} {...warmOn(boot, "asp")}
               aria-label={m.app_map_parking_label()} {...stylex.props(s.modeBtn, s.liveBtn, aspOn && s.modeOn)}>
-              Ⓟ <span {...stylex.props(s.liveMore)}>{m.app_map_parking()}</span><span {...stylex.props(s.phoneCap)}>{m.app_map_parking_short()}</span>
+              <span aria-hidden="true" {...stylex.props(s.glyph)}>Ⓟ </span><span {...stylex.props(s.liveMore)}>{m.app_map_parking()}</span><span {...stylex.props(s.phoneCap)}>{m.app_map_parking_short()}</span>
             </button>
           ) : null}
           {/* The subway over whatever the map shows. */}
@@ -855,6 +855,7 @@ const STRIP_M_SHORT_CREDIT = "@container strip (max-width: 699.98px)";
 // The smallest phones (320 px): the switch buttons give up most of their side padding so every
 // button stays on screen; the 44 px tap area around each one is unchanged.
 const STRIP_TIGHT = "@container strip (max-width: 339.98px)";
+const NARROW_PHONE = "@media (max-width: 379.98px)";
 
 /** "1,593 in the whole neighborhood": one sentence per level, so each language words it its own way. */
 function wholeArea(level: string, n: string): string {
@@ -964,7 +965,7 @@ const s = stylex.create({
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
   // Whole buttons wrap to a second row if the map is narrower still; a label never breaks inside.
-  corner: { position: "absolute", zIndex: 3, top: "12px", left: "12px", right: "12px", display: "flex", flexWrap: "wrap", gap: "6px", pointerEvents: "none" },
+  corner: { position: "absolute", zIndex: 3, top: "12px", left: "12px", right: "12px", display: "flex", flexWrap: "wrap", gap: { default: "6px", [NARROW_PHONE]: "4px" }, pointerEvents: "none" },
   // The overlays' keys, one column in the map's bottom-right corner, newest on top. It never grows
   // past the map: with several keys it scrolls rather than reaching the buttons in the top corner.
   dock: {
@@ -981,7 +982,11 @@ const s = stylex.create({
   liveBtn: { minHeight: { default: "28px", [media.phone]: layout.touch }, whiteSpace: "nowrap", pointerEvents: "auto",
     // Frosted capsules over the map.
     backgroundColor: { default: color.glass, [media.hover]: { default: color.glass, ":hover": color.select } }, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur,
-    borderRadius: shape.round, cornerShape: "round", borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, cursor: "pointer", paddingInline: "12px" },
+    borderRadius: shape.round, cornerShape: "round", borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, cursor: "pointer",
+    paddingInline: { default: "12px", [NARROW_PHONE]: "9px" } },
+  // On the narrowest phones (360 px) the Spanish words left "Ayuda" alone on a second line over the
+  // map: there the capsules are a little tighter and Live and Parking drop their marks.
+  glyph: { display: { default: "inline", [NARROW_PHONE]: "none" } },
   // Under the caption capsule (12 + 28 + 8) when there is one.
   liveBtnUnder: { top: "48px" },
   // A map card (shell/MapCard) opens below the corner buttons, which move down under a caption.

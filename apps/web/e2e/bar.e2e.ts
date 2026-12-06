@@ -311,3 +311,16 @@ test("'when's the cheapest time to rent in Astoria?' names the month, the gap an
   await expect(v).toContainText("Source: StreetEasy");
   await readsClean(page, "when's the cheapest time to rent in Astoria?");
 });
+
+test("a building page's search box lists recent searches and the building's own example when focused", async ({ page }) => {
+  await open(page, "/b/1009720001");
+  const box = page.getByRole("searchbox", { name: /^Ask about / });
+  await box.click();
+  const list = page.getByRole("region", { name: "Search suggestions" });
+  await expect(list).toBeVisible();
+  // The building's own question leads the examples; picking it fills the box and sends nothing.
+  await list.getByRole("option", { name: /How much sun does/ }).dispatchEvent("mousedown");
+  await expect(box).toHaveValue(/^How much sun does .+ get\?$/);
+  await expect(page).toHaveURL(/\/b\/1009720001/);
+  await expect(list).toHaveCount(0);
+});
