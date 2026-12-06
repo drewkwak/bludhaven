@@ -9,6 +9,7 @@
 //
 // With two origins (staging, then a pull request's preview) each step prints both, side by side.
 // Reports only; fails nothing.
+import { readdirSync, readFileSync } from "node:fs";
 import { chromium, type Page } from "@playwright/test";
 
 const args = process.argv.slice(2);
@@ -251,16 +252,30 @@ interface Row {
 /** Steps a form takes: the sheet's own controls are a phone's only. */
 const stepsOf = (j: Journey, form: Form) => j.steps.filter((s) => form === "phone" || !s.phoneOnly);
 
+/** Kill the browsers this process started (its child processes; runs are one at a time). Playwright's
+ * Browser doesn't expose its process, and connecting to a launched server fails under Bun 1.3. */
+function killBrowsers() {
+  for (const d of readdirSync("/proc")) {
+    if (!/^\d+$/.test(d)) continue;
+    try {
+      // The parent's pid is the 4th field, after the command name in parentheses.
+      const ppid = Number(readFileSync(`/proc/${d}/stat`, "utf8").split(") ")[1]?.split(" ")[1]);
+      if (ppid === process.pid) process.kill(Number(d), "SIGKILL");
+    } catch {
+      // Gone already, or not ours to read.
+    }
+  }
+}
+
 /** One run of a journey. Rows land in `out` as each step ends, so a run cut short keeps what it measured. */
 async function runJourney(origin: string, j: Journey, form: Form, out: Record<string, Row>, until: number): Promise<void> {
-  const server = await chromium.launchServer({ args: ["--disable-dev-shm-usage"] });
-  const browser = await chromium.connect(server.wsEndpoint());
   // A page that stops answering can hold any await below, and browser.close() with it. A minute past
   // the run's time the browser is killed: every pending call then fails and the run ends.
   const watchdog = setTimeout(() => {
     console.log(`  ${form} ${j.name}: no answer from the page, browser stopped`);
-    void server.kill();
+    killBrowsers();
   }, Math.max(0, until - Date.now()) + 60_000);
+  const browser = await chromium.launch({ args: ["--disable-dev-shm-usage"] });
   try {
     const ctx = await browser.newContext(
       form === "phone"
@@ -350,9 +365,9 @@ async function runJourney(origin: string, j: Journey, form: Form, out: Record<st
     }
   } finally {
     clearTimeout(watchdog);
-    // Closing is bounded too; the kill afterwards ends whatever is left of the browser.
-    await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 10_000))]);
-    await server.kill();
+    // Closing is bounded too; a browser still open after 10 seconds is killed.
+    const closed = await Promise.race([browser.close().then(() => true), new Promise<boolean>((r) => setTimeout(r, 10_000, false))]);
+    if (closed === false) killBrowsers();
   }
 }
 
