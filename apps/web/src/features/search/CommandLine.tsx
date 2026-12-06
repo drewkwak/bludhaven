@@ -256,6 +256,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   const go = (href: string) => { pending?.hold(); openPage(href); };
   const pages = [
     { href: "/compare", label: m.app_ex_page_compare() },
+    { href: "/stories", label: m.app_ex_page_stories() },
     ...(boot.root.datasets.findings ? [{ href: "/findings", label: m.app_seo_findings() }] : []),
     ...(boot.root.datasets.asp ? [{ href: CURB_MAP_HREF, label: m.app_ex_page_asp() }] : []),
     { href: "/places", label: m.app_ex_page_places() },

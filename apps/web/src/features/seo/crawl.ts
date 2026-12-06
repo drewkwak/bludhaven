@@ -67,8 +67,8 @@ export const prefixed = (l: Locale, path: string) => (l === "en" ? path : `/${l}
 export const sitemapDir = (l: Locale) => (l === "en" ? "/sitemaps/" : `/sitemaps/${l}/`);
 export const SITEMAP_LOCALES: readonly Locale[] = INDEXED;
 
-/** The pages that are not entities: the map, the directory, the benefits checkup, the restaurant grades guide, the findings list, the catalog and the privacy note. */
-export const STATIC_PAGES = ["/", "/benefits", "/restaurant-grades", "/places", "/findings", "/catalog", "/privacy", "/donate"];
+/** The pages that are not entities: the map, the directory, the benefits checkup, the restaurant grades guide, the stories, the findings list, the catalog and the privacy note. */
+export const STATIC_PAGES = ["/", "/benefits", "/restaurant-grades", "/places", "/stories", "/findings", "/catalog", "/privacy", "/donate"];
 
 /** The pipeline's sitemap shard list for building and business pages (`files.sitemap` + "index.json"). */
 export interface BuildingShards {

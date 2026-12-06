@@ -1,0 +1,65 @@
+// The stories as cards: what the home page and /stories show for each. A story is listed only once
+// the Worker serves its page (paths.ts), so an entry can land before its page without a dead link.
+import { isStory } from "./paths";
+
+export interface StoryCard {
+  path: string;
+  /** The story's headline, as its page has it. The stories are written in English. */
+  title: string;
+  /** One line on what the story covers, for the /stories page. */
+  dek: string;
+  /** The neighborhood it is about; none for a citywide story. */
+  place?: string;
+  /** The day it was published (YYYY-MM-DD). */
+  date: string;
+  /** 240×180 picture for the home page row. */
+  thumb: string;
+  /** 960×540 picture for the /stories page. */
+  card: string;
+  /** Credit for a picture that needs one, with its licence link. */
+  credit?: { text: string; href: string };
+}
+
+/** Every story, newest first. */
+export const STORIES: StoryCard[] = [
+  {
+    path: "/s/assaults-on-asian-new-yorkers",
+    title: "Serious assaults on Asian New Yorkers have doubled",
+    dek: "Felony assaults on Asian New Yorkers per resident, 2015 to 2024, from NYPD complaint records.",
+    date: "2026-12-06",
+    thumb: "/s/assaults-on-asian-new-yorkers/thumb.jpg",
+    card: "/s/assaults-on-asian-new-yorkers/card.jpg",
+    credit: {
+      text: "Photo: Andrew Ratto, CC BY 2.0",
+      href: "https://commons.wikimedia.org/wiki/File:Union_Square_Vigil_(51053904006).jpg",
+    },
+  },
+  {
+    path: "/s/building-sales-and-construction",
+    title: "When a New York building sells, illegal construction complaints jump. Then came Flatbush.",
+    dek: "Construction complaints the month a building sells, and what city records showed before the Flatbush collapse.",
+    place: "Flatbush",
+    date: "2026-12-05",
+    thumb: "/s/building-sales-and-construction/thumb.jpg",
+    card: "/s/building-sales-and-construction/card.jpg",
+  },
+];
+
+/** The stories that are live, newest first. */
+export const liveStories = (all: StoryCard[] = STORIES): StoryCard[] =>
+  all.filter((s) => isStory(s.path)).sort((a, b) => b.date.localeCompare(a.date));
+
+/** How many stories the home page lists; the rest are on /stories. */
+export const HOME_STORIES = 3;
+
+/** A story's day, as "Dec 6" (the year when it is not this year's). */
+export function storyDay(date: string, locale: string, now = new Date()): string {
+  const d = new Date(`${date}T12:00:00Z`);
+  const sameYear = d.getUTCFullYear() === now.getUTCFullYear();
+  return d.toLocaleDateString(locale, {
+    month: "short",
+    day: "numeric",
+    ...(sameYear ? {} : { year: "numeric" }),
+    timeZone: "UTC",
+  });
+}

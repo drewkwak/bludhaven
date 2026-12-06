@@ -369,6 +369,10 @@ export const CASES: Case[] = [
   special("donate", "page", "donate"),
   special("how do i donate to pier", "page", "donate"),
   special("support this site", "page", "donate"),
+  // The stories list. A story-shaped question about data is not this.
+  special("stories", "page", "stories"),
+  special("latest stories", "page", "stories"),
+  special("pier articles", "page", "stories"),
   special("what does 02B mean", "page", "restaurant-grades"),
   special("what does 04L mean on a restaurant inspection", "page", "restaurant-grades"),
   special("violation 10F", "page", "restaurant-grades"),
