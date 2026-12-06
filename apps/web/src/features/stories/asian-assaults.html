@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="NYPD data: felony assaults on Asian New Yorkers per resident doubled from 2015 to 2024. For everyone else they rose by half. Recorded anti-Asian hate assaults fell.">
+<meta name="theme-color" content="#0e1115">
+<link rel="canonical" href="__ORIGIN__/s/assaults-on-asian-new-yorkers">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pier">
+<meta property="og:title" content="Serious assaults on Asian New Yorkers have doubled. For everyone else, they rose by half.">
+<meta property="og:description" content="NYPD data: felony assaults on Asian New Yorkers per resident doubled from 2015 to 2024. For everyone else they rose by half. Recorded anti-Asian hate assaults fell.">
+<meta property="og:url" content="__ORIGIN__/s/assaults-on-asian-new-yorkers">
+<meta property="og:image" content="__ORIGIN__/s/assaults-on-asian-new-yorkers/og.jpg?v=3">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Vigil marchers in masks hold a sign reading We too are American, under the headline about serious assaults doubling">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Serious assaults on Asian New Yorkers have doubled. For everyone else, they rose by half.">
+<meta name="twitter:description" content="NYPD data: felony assaults on Asian New Yorkers per resident doubled from 2015 to 2024. For everyone else they rose by half. Recorded anti-Asian hate assaults fell.">
+<meta name="twitter:image" content="__ORIGIN__/s/assaults-on-asian-new-yorkers/og.jpg?v=3">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+
+<title>Serious assaults on Asian New Yorkers have doubled</title>
+<style>
+@font-face{font-family:Franklin;src:url(/s/assaults-on-asian-new-yorkers/fonts/libre-franklin-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Franklin;src:url(/s/assaults-on-asian-new-yorkers/fonts/libre-franklin-latin-500-normal.woff2) format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:Franklin;src:url(/s/assaults-on-asian-new-yorkers/fonts/libre-franklin-latin-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:Franklin;src:url(/s/assaults-on-asian-new-yorkers/fonts/libre-franklin-latin-700-normal.woff2) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:Franklin;src:url(/s/assaults-on-asian-new-yorkers/fonts/libre-franklin-latin-800-normal.woff2) format('woff2');font-weight:800;font-display:swap}
+@font-face{font-family:SrcSerif;src:url(/s/assaults-on-asian-new-yorkers/fonts/source-serif-4-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:SrcSerif;src:url(/s/assaults-on-asian-new-yorkers/fonts/source-serif-4-latin-400-italic.woff2) format('woff2');font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:SrcSerif;src:url(/s/assaults-on-asian-new-yorkers/fonts/source-serif-4-latin-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
+
+/* Pier graphite tokens, dark (packages/ui/src/tokens/color.stylex.ts) */
+:root{
+  color-scheme:dark;
+  --window:#0e1115; --panel:#181d24; --raise:#222830; --rule:#2c343e; --rule2:#3a4450; --mute:#56616e;
+  --fg:#f3f5f7; --fg2:#d4dae0; --fg3:#aeb7c1; --ice:#a9dcff; --worse:#f2a29a; --gray:#8b96a3;
+  --water:#13181e;
+  --sans:Franklin,ui-sans-serif,system-ui,sans-serif; --serif:SrcSerif,Georgia,serif;
+  --col:640px; --pad:56px;
+}
+*{box-sizing:border-box}
+html{background:var(--window);color:var(--fg);-webkit-text-size-adjust:100%}
+body{margin:0;font-family:var(--serif);font-size:20px;line-height:1.6}
+b,strong{font-weight:600}
+.r{color:var(--worse)}
+a{color:inherit}
+
+/* ---------- opener ---------- */
+.stage{position:relative;height:100svh;overflow:hidden;background:var(--water)}
+.scrim::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(90deg,rgba(14,17,21,.96) 0,rgba(14,17,21,.88) 560px,rgba(14,17,21,0) 900px),linear-gradient(0deg,rgba(14,17,21,.75) 0%,transparent 30%)}
+.bar{position:absolute;left:28px;right:28px;top:24px;z-index:4;display:flex;justify-content:space-between;align-items:center}
+.logo{height:26px;width:auto;display:block}
+.place{font:600 13px var(--sans);color:var(--fg2);text-shadow:0 1px 8px rgba(0,0,0,.7)}
+.photo{position:absolute;inset:0;background:url(/s/assaults-on-asian-new-yorkers/img/vigil.jpg) 72% 40%/cover;animation:push 40s linear both}
+@keyframes push{from{transform:scale(1.02)}to{transform:scale(1.1) translate(-1%,0)}}
+.credit{position:absolute;right:28px;bottom:10px;z-index:3;margin:0;font:500 11px var(--sans);color:rgba(255,255,255,.66)}
+.lede{position:absolute;left:var(--pad);bottom:64px;z-index:3;width:min(560px,calc(100% - 112px))}
+.hook{position:relative;font-family:var(--serif);font-size:clamp(23px,2.1vw,30px);line-height:1.42;color:var(--fg);margin:0 0 26px;text-shadow:0 1px 12px rgba(0,0,0,.6);cursor:pointer}
+.hook .ch{color:transparent;text-shadow:none;position:relative}
+.hook .ch.on{color:inherit;text-shadow:inherit}
+.hook .ch.cur::after{content:"";position:absolute;right:-3px;top:.12em;bottom:.08em;width:2px;background:var(--worse);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.skip{font:500 12px var(--sans);color:var(--fg3);margin:-14px 0 18px;transition:opacity .4s}
+.skip.gone{opacity:0}
+.after{opacity:0;transform:translateY(8px);transition:opacity .7s,transform .7s}
+.lede.done .after{opacity:1;transform:none}
+.kick{font:700 13px var(--sans);color:var(--worse);margin:0 0 12px}
+h1{font-family:var(--sans);font-weight:800;font-size:clamp(32px,3.2vw,46px);line-height:1.06;letter-spacing:-.015em;margin:0 0 18px;text-wrap:balance}
+.meta{display:flex;gap:22px;align-items:center;flex-wrap:wrap;font:500 13px var(--sans);color:var(--fg3)}
+.down{display:flex;align-items:center;gap:6px;color:var(--fg2)}
+.down i{display:block;width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);animation:bob 1.8s ease-in-out infinite}
+@keyframes bob{50%{transform:rotate(45deg) translate(2px,0)}}
+
+/* ---------- scrolly ---------- */
+.scrolly{position:relative}
+.sticky{position:sticky;top:0;height:100svh;overflow:hidden;background:var(--water)}
+.steps{position:relative;z-index:2;margin-top:-100svh;pointer-events:none}
+.step{height:130svh}
+.step:first-child{height:100svh}
+.step:last-child{height:150svh}
+canvas.full,svg.full{position:absolute;inset:0;width:100%;height:100%;display:block}
+#city{transition:opacity .8s}
+#chart{opacity:0;transition:opacity .8s}
+.sticky.chart #chart{opacity:1}
+.sticky.chart #city{opacity:0}
+.sticky.chart .shade{opacity:0}
+.sticky .shade{transition:opacity .8s}
+.sticky .shade{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(14,17,21,.94) 0,rgba(14,17,21,.82) 480px,rgba(14,17,21,0) 760px)}
+.cap{position:absolute;z-index:3;left:var(--pad);top:50%;transform:translateY(-50%);width:min(420px,calc(100% - 2*var(--pad)));text-shadow:0 1px 12px rgba(0,0,0,.8);transition:opacity .25s ease}
+.cap.out{opacity:0}
+.cap p{margin:0;font-size:24px;line-height:1.45}
+.cap p+p{margin-top:12px}
+.cap .src{display:block;font:500 12px var(--sans);color:var(--fg3);margin-top:14px;text-shadow:none}
+.cap .tag{display:block;font:700 13px var(--sans);color:var(--worse);margin-bottom:8px}
+.key{position:absolute;right:28px;bottom:24px;z-index:3;font:500 13px/1.8 var(--sans);color:var(--fg2);text-align:right;text-shadow:0 0 3px #000,0 1px 8px rgba(0,0,0,.9);transition:opacity .4s}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:7px;vertical-align:1px}
+#chart text{font-family:var(--sans)}
+
+/* ---------- body ---------- */
+.body{max-width:calc(var(--col) + 2*var(--pad));margin:0 auto;padding:96px var(--pad) 32px}
+.body p{margin:0 0 22px;color:var(--fg2);text-wrap:pretty}
+.body p.lead{font-size:24px;line-height:1.45;color:var(--fg)}
+h2{font:800 32px/1.12 var(--sans);letter-spacing:-.015em;color:var(--fg);margin:64px 0 16px;text-wrap:balance}
+.fig{margin:34px 0 44px;font-family:var(--sans);border-top:1px solid var(--rule2);padding-top:14px}
+.fig h3{font:700 17px var(--sans);margin:0 0 2px;color:var(--fg)}
+.fig .sub{font-size:14px;color:var(--fg3);margin:0 0 18px;line-height:1.4}
+.fig .note{font-size:12px;color:var(--fg3);margin:12px 0 0;line-height:1.45}
+.fig svg{width:100%;display:block;overflow:visible}
+.fig svg text{font-family:var(--sans)}
+.fig svg .t{font-size:12px;fill:var(--fg3);font-variant-numeric:tabular-nums}
+.fig svg .rl{font-size:14px;fill:var(--fg2)}
+.fig svg .vl{font-size:13px;font-weight:600;fill:var(--fg);font-variant-numeric:tabular-nums}
+.lg{white-space:nowrap;margin-right:14px}
+.kd{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:0}
+table.who{width:100%;border-collapse:collapse;font:400 15px var(--sans);font-variant-numeric:tabular-nums}
+table.who th{font-weight:600;color:var(--fg3);font-size:13px;text-align:right;padding:6px 0 8px 12px;border-bottom:1px solid var(--rule2)}
+table.who th:first-child,table.who td:first-child{text-align:left;padding-left:0}
+table.who td{text-align:right;padding:9px 0 9px 12px;border-bottom:1px solid var(--rule);color:var(--fg2)}
+table.who td.hi{color:var(--fg);font-weight:600}
+.limits h3{font:700 15px var(--sans);color:var(--fg);margin:26px 0 6px}
+.limits p{font-size:16px;line-height:1.55;color:var(--fg3)}
+.look{margin:72px 0 24px}
+.look h2{margin:0 0 6px}
+.look form{display:flex;border-bottom:2px solid var(--fg);margin-top:16px}
+.look input{flex:1;min-width:0;height:52px;font:500 20px var(--sans);padding:0;border:0;background:none;color:var(--fg);outline:none}
+.look input::placeholder{color:var(--fg3)}
+.look button{font:700 15px var(--sans);border:0;background:none;color:var(--fg);cursor:pointer;padding:0 0 0 16px}
+footer{display:flex;justify-content:space-between;align-items:center;max-width:calc(var(--col) + 2*var(--pad));margin:0 auto;padding:24px var(--pad) 56px;font:500 13px var(--sans);color:var(--fg3)}
+
+.fig svg .t{font-size:13px}.fig svg .rl{font-size:15px}.fig svg .vl{font-size:14px}
+.fig h3{font-size:19px;letter-spacing:-.005em}
+.fig .sub{font-size:15px}
+h2{font-size:36px;margin-top:88px}
+.body p.lead::first-line{font-weight:600}
+.inline{margin:72px 0}
+.inline img{display:block;width:100%;height:auto}
+.inline figcaption{font:500 13px/1.45 var(--sans);color:var(--fg3);margin-top:10px}
+table.who td:nth-child(3),table.who th:nth-child(3){background:rgba(242,162,154,.08)}
+table.who td{padding-top:12px;padding-bottom:12px}
+@media (min-width:1100px){.fig,.inline{margin-left:-120px;margin-right:-120px}.fig h3,.fig .sub,.fig .note,.inline figcaption{padding-left:120px;padding-right:120px}}
+@media (max-width:760px){
+  :root{--pad:20px}
+  body{font-size:18px}
+  .bar{left:20px;right:20px;top:18px}.logo{height:22px}.place{display:none}
+  .scrim::after{background:none}
+  .photo{background-image:url(/s/assaults-on-asian-new-yorkers/img/vigil-sm.jpg);background-position:50% 50%;bottom:auto;height:min(100vw,52svh);animation:none}
+  .photo::after{content:"";position:absolute;left:0;right:0;bottom:0;height:30%;background:linear-gradient(0deg,var(--window),transparent)}
+  .stage{background:var(--window)}
+  .lede{left:20px;right:20px;bottom:30px;width:auto}
+  .hook{font-size:21px}
+  .skip{display:none}
+  h1{font-size:29px}
+  .credit{right:20px;bottom:4px;font-size:10px}
+  .sticky .shade{background:linear-gradient(0deg,rgba(14,17,21,.96) 0,rgba(14,17,21,.88) 34%,rgba(14,17,21,0) 54%)}
+  .cap{top:auto;bottom:6svh;transform:none}
+  .cap p{font-size:19px}
+  .key{right:auto;left:20px;bottom:auto;top:18px;text-align:left;font-size:12px}
+  .body{padding-top:64px}
+  .body p.lead{font-size:21px}
+  h2{font-size:26px}
+}
+@media (min-width:761px){
+  .photo{left:36%;animation:none}
+  .scrim::after{background:linear-gradient(90deg,var(--window) 0,var(--window) 36%,rgba(14,17,21,.55) 44%,rgba(14,17,21,0) 62%),linear-gradient(0deg,rgba(14,17,21,.6) 0%,transparent 25%)}
+  .lede{width:min(520px,calc(36% + 80px))}
+}
+.break{margin:0;position:relative}
+.break img{display:block;width:100%;height:min(88svh,900px);object-fit:cover;object-position:50% 60%}
+.break figcaption{max-width:calc(var(--col) + 2*var(--pad));margin:0 auto;padding:12px var(--pad) 0;font:500 13px var(--sans);color:var(--fg3)}
+@media (min-width:761px) and (max-width:1199px){.cap{width:360px}.cap p{font-size:21px}}
+@media (min-width:761px) and (max-height:820px){.hook{font-size:22px;margin-bottom:16px}h1{font-size:34px}.lede{bottom:40px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="stage scrim" id="top">
+  <div class="photo" role="img" aria-label="Protesters at a vigil in Union Square hold a sign reading We too are America"></div>
+  <div class="bar"><svg class="logo" viewBox="0 0 103.91 32" role="img" aria-label="Pier"><path d="M3 7h26v3.6h-26ZM6 10.6h3.6v8.4h-3.6ZM14.2 10.6h3.6v8.4h-3.6ZM22.4 10.6h3.6v8.4h-3.6ZM45.24 4.97h3.56v22.07h-3.56ZM48.81 4.97h11v3.56h-11ZM56.24 8.53h3.56v6.11h-3.56ZM48.81 14.64h11v3.56h-11ZM64.05 4.97h3.56v22.07h-3.56ZM71.86 4.97h3.56v22.07h-3.56ZM75.42 4.97h9.68v3.56h-9.68ZM75.42 14.22h7.29v3.56h-7.29ZM75.42 23.47h9.68v3.56h-9.68ZM89.35 4.97h3.56v22.07h-3.56ZM92.91 4.97h11v3.56h-11ZM100.35 8.53h3.56v6.11h-3.56ZM92.91 14.64h11v3.56h-11ZM95.46 18.21H99.56L103.91 27.03H99.81Z" fill="var(--fg)"/><path d="M6 21.4h3.6v2.6h-3.6ZM14.2 21.4h3.6v4.6h-3.6ZM22.4 21.4h3.6v6.6h-3.6Z" fill="var(--fg)" opacity=".5"/><path d="M1.5 19h29v2.4h-29Z" fill="var(--ice)"/></svg><span class="place">Union Square, Manhattan, March 2021</span></div>
+  <div class="lede" id="lede">
+    <p class="hook" id="hook" title="Click to skip">Last year, the NYPD recorded a serious assault on an Asian New Yorker every <span class="r">3&frac12;&nbsp;hours</span>. Ten years earlier, it was every 7&frac12;.</p>
+    <p class="skip" id="skip">Click to skip</p>
+    <div class="after">
+      <p class="kick">NYPD complaint data, 2015 to 2025</p>
+      <h1>Serious assaults on Asian New Yorkers have doubled. For everyone else, they rose by half.</h1>
+      <div class="meta"><span>Pier · Dec. 2026</span><span class="down"><i></i>Scroll</span></div>
+    </div>
+  </div>
+  <p class="credit">
+    Photo: Andrew Ratto, <a href="https://commons.wikimedia.org/wiki/File:Union_Square_Vigil_(51053904006).jpg">CC BY 2.0</a>
+  </p>
+</header>
+
+<section class="scrolly" id="s1">
+  <div class="sticky" id="stk">
+    <canvas class="full" id="city" aria-hidden="true"></canvas>
+    <svg class="full" id="chart" aria-hidden="true"></svg>
+    <div class="shade"></div>
+    <div class="cap" id="cap"></div>
+    <div class="key" id="key"><span class="dot" style="background:var(--worse)"></span>Assault on an Asian New Yorker, street or subway, 2021–2025</div>
+  </div>
+  <div class="steps" id="steps">
+    <div class="step" data-cap="<p>Each dot is a misdemeanor or felony assault on an Asian New Yorker on a street, a sidewalk or in the subway that police mapped from 2021 to 2025.</p><p>There are 12,263.</p><span class=src>Police record locations to the nearest block or so. Rounded here to about 100 meters.</span>"></div>
+    <div class="step" data-cap="<p>Now zoom out to the whole decade, and to the most serious cases: felony assaults, usually involving a weapon or a real injury.</p><p>In 2015, police recorded <b>97</b> for every 100,000 Asian New Yorkers. In 2024, <b class=r>194</b>.</p>"></div>
+    <div class="step" data-cap="<p>That's double. For everyone else in the city, the rate rose by half.</p><p>Counted by victims, assaults on Asian New Yorkers rose faster than for any other group.</p>"></div>
+    div>
+</section>
+
+<main class="body">
+  <p class="lead">In raw counts, NYPD recorded 1,164 felony assaults on Asian victims in 2015 and 2,538 in 2025. That's up 118%, faster than for any other group. The next fastest, Black Hispanic victims, rose 85%.</p>
+  <p>Asian New Yorkers are still assaulted at a lower rate than the rest of the city (194 per 100,000 in 2024, compared with 346 for everyone else), but that gap is closing fast.</p>
+  <p>We checked the obvious explanations. It isn't population growth: the Census counts the city's Asian population as nearly flat over the decade, about 1.2 million to 1.3 million. It isn't just better record-keeping: even among assaults where police recorded a victim's race, the Asian share climbed from 6.4% to 9.3%. It isn't a shift in how assaults get charged: misdemeanor assaults on Asian victims rose too, 28% against 14% for everyone else, comparing 2017–2019 with 2023–2025. And it isn't one bad year.</p>
+  <p>One thing police data can't settle: it only counts assaults that get reported. It can't separate a rise in attacks from a rise in reporting.</p>
+
+  <h2>Up almost every year</h2>
+  <p>The Asian share of felony assault victims rose from 6.4% in 2015 to 9.3% in 2025. It rose almost every year; 2020 and 2023 were essentially flat.</p>
+  <figure class="fig"><h3>Asian New Yorkers' share of felony assault victims</h3><p class="sub">Victims whose race police recorded</p><svg id="c-share"></svg><p class="note">NYPD Complaint Data Historic, felony assault, by date of incident.</p></figure>
+
+  <h2>Faster than for any other group</h2>
+  <p>Felony assaults rose for every group of New Yorkers over the decade. They rose fastest for Asian victims.</p>
+  <figure class="fig"><h3>Change in felony assault victims, 2015 to 2025</h3><p class="sub">By victim race, as police recorded it</p><svg id="c-groups"></svg><p class="note">Counts, not rates. Census figures for Hispanic New Yorkers aren't split the way NYPD records race, so per-resident rates can't be calculated for each group separately.</p></figure>
+
+  <h2>In every borough</h2>
+  <p>The rise wasn't confined to one neighborhood. Felony assaults on Asian victims rose in all five boroughs. Queens, home to the largest Asian population, still has the most. The Bronx and Staten Island more than tripled, though Staten Island's numbers remain small (18 to 63).</p>
+  <figure class="fig"><h3>Felony assaults on Asian victims by borough</h3><p class="sub"><span class="lg"><i class="kd" style="background:var(--gray)"></i>2015</span><span class="lg"><i class="kd" style="background:var(--worse)"></i>2025</span></p><svg id="c-boro"></svg></figure>
+
+  <h2>At home, on the street, on the train</h2>
+  <p>Viral videos made anti-Asian violence look like a subway and street story. In the police data, about four in ten felony assaults on Asian victims happen at home. Those doubled too. So did assaults on the street and in stores. On subways and buses, they went from 21 to 80.</p>
+  <figure class="fig"><h3>Felony assaults on Asian victims by kind of place</h3><p class="sub"><span class="lg"><i class="kd" style="background:var(--gray)"></i>2015</span><span class="lg"><i class="kd" style="background:var(--worse)"></i>2025</span></p><svg id="c-place"></svg><p class="note">Home includes apartments, houses and public housing. Business includes stores, restaurants and other shops. Elsewhere includes hospitals, parks, homeless shelters, office buildings, hotels and places police listed only as “other.”</p></figure>
+
+  <h2>Who the suspects are</h2>
+  <p>Counting every place, including homes, about half of the people accused of a felony assault on an Asian New Yorker were Asian themselves, a pattern that tracks with the large share of assaults happening at home.</p>
+  <p>On streets, sidewalks, subways and buses, the picture is different. Where police recorded a suspect's race, 44% of the people accused of a felony assault on an Asian New Yorker there in 2025 were Black, up from 31% in 2015. The share who were Asian fell from 43% to 26%. Across all felony assaults on the city's streets and transit, 53% of suspects are Black.</p>
+  <figure class="fig"><h3>Suspects in felony assaults on streets, sidewalks and transit</h3><p class="sub">Where police recorded the suspect's race</p>
+    <table class="who">
+      <thead><tr><th>Suspect</th><th>Asian victims, 2015</th><th>Asian victims, 2025</th><th>All victims, 2025</th></tr></thead>
+      <tbody>
+        <tr><td>Black</td><td>31%</td><td class="hi">44%</td><td>53%</td></tr>
+        <tr><td>Asian</td><td>43%</td><td class="hi">26%</td><td>5%</td></tr>
+        <tr><td>White Hispanic</td><td>17%</td><td class="hi">15%</td><td>25%</td></tr>
+        <tr><td>White</td><td>8%</td><td class="hi">9%</td><td>8%</td></tr>
+        <tr><td>Black Hispanic</td><td>1%</td><td class="hi">5%</td><td>10%</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Counts behind the Asian-victim columns: 241 assaults with a known suspect race in 2015, 601 in 2025. Police recorded no suspect race in about one in four of these assaults in 2015 and one in seven in 2025, so part of the shift may come from more complete records. Race is as police recorded it, often from a victim's description.</p>
+  </figure>
+
+  <figure class="inline"><img src="/s/assaults-on-asian-new-yorkers/img/candles.jpg" alt="Two people hold candles at a vigil, their faces out of frame" loading="lazy"><figcaption>At the Union Square vigil, March 19, 2021.
+    Photo: Andrew Ratto, <a href="https://commons.wikimedia.org/wiki/File:Union_Square_Vigil_(51053175533).jpg">CC BY 2.0</a>
+  </figcaption></figure>
+
+  <h2>The hate crime count went the other way</h2>
+  <p>NYPD counts an attack as a hate crime only when its Hate Crime Task Force finds the attacker chose the victim because of who they are. That number peaked in 2021, at 66 anti-Asian hate assaults, and fell to 16 in 2025, while felony assaults on Asian New Yorkers kept climbing.</p>
+  <figure class="fig"><h3>Felony assaults on Asian victims and recorded anti-Asian hate assaults</h3><p class="sub">2019 to 2025</p><svg id="c-hate"></svg><p class="note">Each chart uses its own vertical scale, both starting at zero. NYPD Hate Crimes data; hate assaults include felony and misdemeanor assaults.</p></figure>
+  <p>A falling hate crime count doesn't mean Asian New Yorkers are safer. It means fewer attacks are proven to be about race. In a 2024 Asian American Foundation survey of 1,000 Asian New Yorkers, 54% said they had faced insults, threats or attacks because of their race the prior year. Fewer than half told anyone.</p>
+
+  <section class="limits">
+    <h2>How we counted</h2>
+    <p>Police data shows who was hurt and where, not why, so it can't say how many of these attacks were hate. Race is as police recorded it; NYPD's Asian / Pacific Islander category covers East, Southeast and South Asian and Pacific Islander New Yorkers. Rates use the Census Bureau's one-year estimates, which skip 2020 and don't cover 2025 yet.</p>
+    <p>Sources: <a href="https://data.cityofnewyork.us/Public-Safety/NYPD-Complaint-Data-Historic/qgea-i56i">NYPD Complaint Data Historic</a>, <a href="https://data.cityofnewyork.us/Public-Safety/NYPD-Hate-Crimes/bqiq-cu78">NYPD Hate Crimes</a>, <a href="https://data.census.gov/table/ACSDT1Y2024.B02001?g=160XX00US3651000">Census ACS</a>, <a href="https://gothamist.com/news/more-than-half-of-asian-new-yorkers-experienced-hateful-acts-in-2023-report-says">The Asian American Foundation via Gothamist</a>. Data pulled Dec. 6, 2026.</p>
+  </section>
+
+  <div class="look">
+    <h2>What's happening on your block?</h2>
+    <p>Pier pulls every public record about a New York address into one place.</p>
+    <form id="lk"><input name="q" placeholder="Address or neighborhood" aria-label="Address or neighborhood"><button type="submit">Look up</button></form>
+  </div>
+</main>
+
+<footer><svg class="logo" viewBox="0 0 103.91 32" role="img" aria-label="Pier"><path d="M3 7h26v3.6h-26ZM6 10.6h3.6v8.4h-3.6ZM14.2 10.6h3.6v8.4h-3.6ZM22.4 10.6h3.6v8.4h-3.6ZM45.24 4.97h3.56v22.07h-3.56ZM48.81 4.97h11v3.56h-11ZM56.24 8.53h3.56v6.11h-3.56ZM48.81 14.64h11v3.56h-11ZM64.05 4.97h3.56v22.07h-3.56ZM71.86 4.97h3.56v22.07h-3.56ZM75.42 4.97h9.68v3.56h-9.68ZM75.42 14.22h7.29v3.56h-7.29ZM75.42 23.47h9.68v3.56h-9.68ZM89.35 4.97h3.56v22.07h-3.56ZM92.91 4.97h11v3.56h-11ZM100.35 8.53h3.56v6.11h-3.56ZM92.91 14.64h11v3.56h-11ZM95.46 18.21H99.56L103.91 27.03H99.81Z" fill="var(--fg)"/><path d="M6 21.4h3.6v2.6h-3.6ZM14.2 21.4h3.6v4.6h-3.6ZM22.4 21.4h3.6v6.6h-3.6Z" fill="var(--fg)" opacity=".5"/><path d="M1.5 19h29v2.4h-29Z" fill="var(--ice)"/></svg></footer>
+
+<script>
+const $=s=>document.querySelector(s);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mob=()=>innerWidth<=760;
+const NS='http://www.w3.org/2000/svg';
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+function tx(p,x,y,s,a={}){const e=el('text',{x,y,...a},p);e.textContent=s;return e}
+const C={worse:'#f2a29a',gray:'#8b96a3',ice:'#a9dcff',rule:'#2c343e',rule2:'#3a4450',mute:'#56616e',fg:'#f3f5f7',fg2:'#d4dae0',fg3:'#aeb7c1'};
+
+/* ---------- 1. opener: typed hook, laid out first so no word jumps lines ---------- */
+(function(){
+  const h=$('#hook'),lede=$('#lede'),skip=$('#skip');
+  const chars=[];
+  (function wrap(node){for(const n of [...node.childNodes]){if(n.nodeType===3){const f=document.createDocumentFragment();for(const c of n.textContent){const s=document.createElement('span');s.className='ch';s.textContent=c;f.appendChild(s);chars.push(s)}n.replaceWith(f)}else wrap(n)}})(h);
+  let i=0,t=0,done=false;
+  function finish(){if(done)return;done=true;clearTimeout(t);chars.forEach(c=>{c.classList.add('on');c.classList.remove('cur')});lede.classList.add('done');skip.classList.add('gone')}
+  function tick(){if(i>0)chars[i-1].classList.remove('cur');if(i>=chars.length){chars[chars.length-1].classList.add('cur');setTimeout(finish,500);return}
+    const c=chars[i];c.classList.add('on','cur');i++;const ch=c.textContent;t=setTimeout(tick,ch==='.'?380:ch===','?160:26)}
+  if(RM)finish();else t=setTimeout(tick,700);
+  h.addEventListener('click',finish);skip.addEventListener('click',finish);
+  addEventListener('scroll',()=>{if(scrollY>40)finish()},{passive:true});
+})();
+
+/* ---------- 2. scrolly: fixed captions that crossfade, the stage changes underneath ---------- */
+const RATE={y:[2015,2016,2017,2018,2019,2021,2022,2023,2024],a:[97,102,101,111,121,142,167,180,194],o:[230,238,228,239,244,270,308,336,346]};
+const FEL={y:[2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],a:[1164,1232,1265,1327,1454,1503,1725,2064,2224,2507,2538]};
+const HATE={y:[2019,2020,2021,2022,2023,2024,2025],h:[1,11,66,49,30,17,16]};
+let PTS=null;
+const ptsReady=fetch('/s/assaults-on-asian-new-yorkers/pts.json').then(r=>r.json()).then(j=>{PTS=j});
+
+const city=(function(){
+  const cv=$('#city'),ctx=cv.getContext('2d');
+  const L=[[0,0,1700,1500,'/s/assaults-on-asian-new-yorkers/img/city-z12.jpg']]
+    .map(([x0,y0,x1,y1,src])=>{const im=new Image();im.src=src;im.onload=()=>draw();return {x0,y0,x1,y1,im}});
+  const FL=[1285.7,541.7];
+  let cam={x:FL[0],y:FL[1],s:28},show=0,craf=0;
+  const W=()=>cv.clientWidth,H=()=>cv.clientHeight;
+  const anchor=()=>mob()?[W()/2,H()*.36]:[W()<1200?380+(W()-380)/2:Math.max(480,W()*.36)+(W()-Math.max(480,W()*.36))/2,H()/2];
+  function fitS(){const M=mob(),w=M?W()*.96:W()-(W()<1200?380:Math.max(480,W()*.36))-40,h=M?H()*.56:H()-60;return Math.min(w/1480,h/1420)}
+  const target=i=>i===0?{x:FL[0],y:FL[1],s:Math.max(W()/40,H()/26)*.5}:{x:880,y:760,s:fitS()};
+  function size(){const d=devicePixelRatio||1;cv.width=W()*d;cv.height=H()*d;draw()}
+  function draw(){const d=devicePixelRatio||1,cw=cv.width,ch=cv.height;if(!cw)return;const [ax,ay]=anchor();
+    const sx=u=>((u-cam.x)*cam.s+ax)*d,sy=v=>((v-cam.y)*cam.s+ay)*d;
+    ctx.globalAlpha=1;ctx.fillStyle='#13181e';ctx.fillRect(0,0,cw,ch);
+    for(const [k,l] of L.entries()){if(!l.im.complete||!l.im.naturalWidth)continue;
+      const px=(l.x1-l.x0)*cam.s;const a=k===0?1:Math.max(0,Math.min(1,(px/W()-(k===1?.55:.9))/.35));if(a<=0)continue;
+      ctx.globalAlpha=a;ctx.drawImage(l.im,sx(l.x0),sy(l.y0),(l.x1-l.x0)*cam.s*d,(l.y1-l.y0)*cam.s*d)}
+    ctx.globalAlpha=Math.max(.25,Math.min(.6,.6-Math.log2(cam.s)*.06));ctx.fillStyle='#0e1115';ctx.fillRect(0,0,cw,ch);
+    if(PTS&&show>0){ctx.fillStyle=C.worse;const r=Math.max(1.1,Math.min(3,cam.s*2.4))*d;
+      for(const [u,v] of PTS){const X=sx(u),Y=sy(v);if(X<-4||Y<-4||X>cw+4||Y>ch+4)continue;ctx.globalAlpha=show*.72;ctx.fillRect(X-r/2,Y-r/2,r,r)}}
+    if(show>0){ctx.globalAlpha=show;ctx.font=`600 ${(mob()?11:14)*d}px Franklin, sans-serif`;ctx.shadowColor='rgba(0,0,0,.9)';ctx.shadowBlur=6*d;ctx.fillStyle='#f3f5f7';
+      for(const [n,u,v,al] of [['Manhattan',862,400,'right'],['Brooklyn',960,1010,'left'],['Queens',1420,640,'left'],['Bronx',1190,150,'left'],['Staten Island',354,1230,'center']]){ctx.textAlign=al;ctx.fillText(n,sx(u),sy(v))}
+      ctx.shadowBlur=0;ctx.textAlign='left'}
+    ctx.globalAlpha=1}
+  function fly(to,dur,showTo){cancelAnimationFrame(craf);const f={...cam},f0=show,t0=performance.now(),e=p=>p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;
+    const step=n=>{const p=RM?1:Math.min(1,(n-t0)/dur),q=e(p);cam={x:f.x+(to.x-f.x)*q,y:f.y+(to.y-f.y)*q,s:Math.exp(Math.log(f.s)+(Math.log(to.s)-Math.log(f.s))*q)};show=f0+(showTo-f0)*Math.max(0,(p-.55)/.45);draw();if(p<1)craf=requestAnimationFrame(step)};craf=requestAnimationFrame(step)}
+  let cur=-1;
+  function go(i){const t=target(Math.min(i,1));if(cur<0){cam=t;show=i>=1?1:0;draw()}else fly(t,i!==cur&&(i<=1||cur<=1)?2400:600,i>=1?1:0);cur=i}
+  let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{size();if(cur>=0){cam=target(Math.min(cur,1));draw()}},120)});
+  return {size,go,draw};
+})();
+
+const chart=(function(){
+  const svg=$('#chart');let st=-1;
+  function frame(){const w=svg.clientWidth,h=svg.clientHeight,M=mob();
+    const left=M?56:(w<1200?470:Math.max(520,w*.4)),right=M?20:40,top=M?70:Math.max(120,h*.2),bot=M?h*.5:Math.max(110,h*.2);
+    return {w,h,x0:left,x1:M?w-right:Math.min(w-right-190,left+860),y0:top,y1:h-bot,M}}
+  function draw(i,anim){svg.innerHTML='';if(i<2)return;const F=frame();svg.setAttribute('viewBox',`0 0 ${F.w} ${F.h}`);
+    const g=el('g',{},svg);
+    if(i===3){ // change since 2015, same starting line
+      const pa=RATE.a.map(v=>100*v/RATE.a[0]-100),po=RATE.o.map(v=>100*v/RATE.o[0]-100);
+      const x=v=>F.x0+(v-2015)/(2024-2015)*(F.x1-F.x0),y=v=>F.y1-(v+10)/120*(F.y1-F.y0);
+      for(const v of [0,25,50,75,100]){el('line',{x1:F.x0,x2:F.x1,y1:y(v),y2:y(v),stroke:v?C.rule:C.mute},g);tx(g,F.x0-8,y(v)+4,(v?'+':'')+v+'%',{'text-anchor':'end','font-size':F.M?12:14,fill:C.fg3})}
+      for(const v of [2015,2019,2024])tx(g,x(v),F.y1+20,v,{'text-anchor':'middle','font-size':F.M?12:14,fill:C.fg3});
+      tx(g,F.x0,F.y0-24,F.M?'Change per resident since 2015':'Change in felony assault victims per resident since 2015',{'font-size':F.M?13:16,'font-weight':600,fill:C.fg2});
+      const path=arr=>arr.map((v,k)=>`${k?'L':'M'}${x(RATE.y[k]).toFixed(1)},${y(v).toFixed(1)}`).join('');
+      const p0=el('path',{d:path(po),fill:'none',stroke:C.gray,'stroke-width':2.25},g);dash(p0,anim);
+      const p1=el('path',{d:path(pa),fill:'none',stroke:C.worse,'stroke-width':3},g);dash(p1,anim);
+      if(F.M){for(const [X,Y,c] of [[x(2024),y(pa[8]),C.worse],[x(2024),y(po[8]),C.gray]])el('circle',{cx:X,cy:Y,r:4,fill:c},g);
+        tx(g,F.x0+4,y(100)+4,'Asian New Yorkers +100%',{'font-size':13,'font-weight':700,fill:C.worse});tx(g,F.x0+4,y(100)+24,'Everyone else +50%',{'font-size':F.M?13:16,'font-weight':600,fill:C.fg2})}
+      else{lab(g,x(2024),y(pa[8]),'Asian New Yorkers','+100%',C.worse,F);lab(g,x(2024),y(po[8]),'Everyone else','+50%',C.gray,F)}
+    } else if(i<=3){ // rates per 100k
+      const yr=[2015,2024],ymax=400,x=v=>F.x0+(v-2015)/(2024-2015)*(F.x1-F.x0),y=v=>F.y1-v/ymax*(F.y1-F.y0);
+      for(const v of [0,100,200,300,400]){el('line',{x1:F.x0,x2:F.x1,y1:y(v),y2:y(v),stroke:v?C.rule:C.mute},g);tx(g,F.x0-8,y(v)+4,v,{'text-anchor':'end','font-size':F.M?12:14,fill:C.fg3})}
+      for(const v of [2015,2019,2024])tx(g,x(v),F.y1+20,v,{'text-anchor':'middle','font-size':F.M?12:14,fill:C.fg3});
+      tx(g,F.x0,F.y0-24,'Felony assault victims per 100,000 residents',{'font-size':F.M?13:16,'font-weight':600,fill:C.fg2});
+      const path=(arr)=>arr.map((v,k)=>`${k?'L':'M'}${x(RATE.y[k]).toFixed(1)},${y(v).toFixed(1)}`).join('');
+      el('line',{x1:x(2020),x2:x(2020),y1:F.y0,y2:F.y1,stroke:C.rule,'stroke-dasharray':'2 4'},g);
+      if(i>=3){const p=el('path',{d:path(RATE.o),fill:'none',stroke:C.gray,'stroke-width':2.25},g);dash(p,anim);
+        lab(g,x(2024),y(346),'Everyone else','346',C.gray,F);lab(g,x(2015),y(230),null,'230',C.gray,F,true)}
+      const p=el('path',{d:path(RATE.a),fill:'none',stroke:C.worse,'stroke-width':3},g);dash(p,anim&&i===2);
+      lab(g,x(2024),y(194),'Asian New Yorkers','194',C.worse,F);lab(g,x(2015),y(97),null,'97',C.worse,F,true);
+      if(!F.M)tx(g,x(2020),F.y1-8,'No 2020 estimate',{'text-anchor':'middle','font-size':11,fill:C.fg3});
+    } else { // hate vs felony, each on its own scale, 2019-2025
+      const x=v=>F.x0+(v-2019)/(2025-2019)*(F.x1-F.x0),ya=v=>F.y1-v/3000*(F.y1-F.y0),yh=v=>F.y1-v/80*(F.y1-F.y0);
+      for(const v of [0,.25,.5,.75,1])el('line',{x1:F.x0,x2:F.x1,y1:F.y1-v*(F.y1-F.y0),y2:F.y1-v*(F.y1-F.y0),stroke:v?C.rule:C.mute},g);
+      for(const v of [2019,2021,2023,2025])tx(g,x(v),F.y1+20,v,{'text-anchor':'middle','font-size':F.M?12:14,fill:C.fg3});
+      tx(g,F.x0,F.y0-24,'Each line on its own scale',{'font-size':F.M?13:16,'font-weight':600,fill:C.fg2});
+      const fa=FEL.y.map((yy,k)=>[yy,FEL.a[k]]).filter(([yy])=>yy>=2019);
+      const p1=el('path',{d:fa.map(([yy,v],k)=>`${k?'L':'M'}${x(yy).toFixed(1)},${ya(v).toFixed(1)}`).join(''),fill:'none',stroke:C.worse,'stroke-width':3},g);dash(p1,anim);
+      const p2=el('path',{d:HATE.y.map((yy,k)=>`${k?'L':'M'}${x(yy).toFixed(1)},${yh(HATE.h[k]).toFixed(1)}`).join(''),fill:'none',stroke:C.ice,'stroke-width':3},g);dash(p2,anim);
+      lab(g,x(2025),ya(2538),'Felony assaults','2,538',C.worse,F);
+      lab(g,x(2025),yh(16),'Hate assaults','16',C.ice,F,false,true);
+      el('circle',{cx:x(2021),cy:yh(66),r:4,fill:C.ice},g);tx(g,x(2021),yh(66)-12,'66 in 2021',{'text-anchor':'middle','font-size':13,'font-weight':600,fill:C.fg});
+    }}
+  function lab(g,X,Y,name,val,col,F,leftSide,below){el('circle',{cx:X,cy:Y,r:4,fill:col},g);
+    if(leftSide){tx(g,X+6,Y-12,val,{'font-size':F.M?13:14,'font-weight':700,fill:C.fg});return}
+    if(F.M){tx(g,X-8,below?Y+22:Y-12,(name?name+' ':'')+val,{'text-anchor':'end','font-size':13,'font-weight':600,fill:C.fg});return}
+    tx(g,X+12,Y+5,val,{'font-size':18,'font-weight':700,fill:C.fg});if(name)tx(g,X+12,Y+23,name,{'font-size':F.M?12:14,fill:col})}
+  function dash(p,anim){if(!anim||RM)return;const L=p.getTotalLength();p.style.strokeDasharray=L;p.style.strokeDashoffset=L;p.getBoundingClientRect();p.style.transition='stroke-dashoffset 1.6s cubic-bezier(.4,0,.2,1)';p.style.strokeDashoffset=0}
+  function go(i){const a=i!==st;st=i;draw(i,a)}
+  addEventListener('resize',()=>{if(st>=2)draw(st,false)});
+  return {go};
+})();
+
+(function(){
+  const stk=$('#stk'),cap=$('#cap'),key=$('#key'),steps=[...document.querySelectorAll('#steps .step')];let cur=-1,swap=0;
+  function set(i){if(i===cur)return;const first=cur<0;cur=i;
+    clearTimeout(swap);cap.classList.add('out');swap=setTimeout(()=>{cap.innerHTML=steps[i].dataset.cap;cap.classList.remove('out')},first?0:250);
+    const j=i+1;stk.classList.toggle('chart',j>=2);key.style.opacity=j===1?1:0;city.go(j);chart.go(j)}
+  function onScroll(){const mid=innerHeight*.55;let i=0;steps.forEach((s,k)=>{if(s.getBoundingClientRect().top<mid)i=k});set(i)}
+  ptsReady.then(()=>{city.size();onScroll();city.draw()});city.size();onScroll();
+  addEventListener('scroll',onScroll,{passive:true});
+})();
+
+/* ---------- 3. the written part: plain charts at the column's width ---------- */
+(function(){
+  function share(){const svg=$('#c-share'),W=Math.round(svg.getBoundingClientRect().width),M=W<560,H=M?220:260;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('height',H);svg.innerHTML='';
+    const S=[6.44,6.60,6.99,7.17,7.70,7.74,8.11,8.62,8.61,9.16,9.26],m={l:34,r:6,t:20,b:26},bw=(W-m.l-m.r)/S.length,y=v=>H-m.b-v/10*(H-m.t-m.b);
+    for(const v of [0,2,4,6,8,10]){el('line',{x1:m.l,x2:W-m.r,y1:y(v),y2:y(v),stroke:v?C.rule:C.mute},svg);tx(svg,m.l-6,y(v)+4,v+'%',{'text-anchor':'end',class:'t'})}
+    S.forEach((v,k)=>{const X=m.l+k*bw+bw*.22,w=bw*.56;el('rect',{x:X,y:y(v),width:w,height:y(0)-y(v),fill:k===S.length-1?C.worse:'#5f6b79'},svg);
+      if(!M||k%2===0||k===S.length-1)tx(svg,X+w/2,H-8,M?"'"+String(2015+k).slice(2):2015+k,{'text-anchor':'middle',class:'t'});
+      if(k===0||k===S.length-1)tx(svg,X+w/2,y(v)-7,v.toFixed(1)+'%',{'text-anchor':'middle',class:'vl'})});
+    if(!M){const X=m.l+3*bw;el('line',{x1:X,x2:m.l+9.5*bw,y1:y(9.9),y2:y(9.9),stroke:C.fg3},svg);tx(svg,X,y(9.9)-8,'Up in 9 of the last 10 years',{class:'t'})}}
+  function groups(){const svg=$('#c-groups'),W=Math.round(svg.getBoundingClientRect().width),M=W<560,lw=M?0:150,rh=M?44:34;
+    const G=[['Asian',118],['Black Hispanic',85],['White Hispanic',55],['White',53],['Black',34]],H=G.length*rh+24;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('height',H);svg.innerHTML='';
+    const x0=lw+(M?0:12),x1=W-56,x=v=>x0+v/125*(x1-x0);
+    for(const v of [0,25,50,75,100,125]){el('line',{x1:x(v),x2:x(v),y1:16,y2:H,stroke:v?C.rule:C.mute},svg);tx(svg,x(v),10,'+'+v+'%',{'text-anchor':'middle',class:'t'})}
+    G.forEach(([n,v],k)=>{const yy=24+k*rh+(M?16:rh/2);if(M)tx(svg,0,yy-10,n,{class:'rl'});else tx(svg,lw,yy+5,n,{'text-anchor':'end',class:'rl'});
+      el('line',{x1:x(0),x2:x(v),y1:yy,y2:yy,stroke:k?'#5f6b79':C.worse,'stroke-width':2},svg);el('circle',{cx:x(v),cy:yy,r:5,fill:k?C.gray:C.worse},svg);tx(svg,x(v)+10,yy+5,'+'+v+'%',{class:'vl'})});}
+  function dumbbell(id,rows,max){const svg=$(id),W=Math.round(svg.getBoundingClientRect().width),M=W<560,lw=M?0:120,rh=M?46:34,H=rows.length*rh+24;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('height',H);svg.innerHTML='';
+    const x0=lw+(M?0:12),x1=W-60,x=v=>x0+v/max*(x1-x0),ticks=max>1000?[0,500,1000,1500]:[0,250,500,750,1000];
+    for(const v of ticks){if(v>max)continue;el('line',{x1:x(v),x2:x(v),y1:16,y2:H,stroke:v?C.rule:C.mute},svg);tx(svg,x(v),10,v.toLocaleString(),{'text-anchor':'middle',class:'t'})}
+    rows.forEach(([n,a,b],k)=>{const yy=24+k*rh+(M?18:rh/2);if(M)tx(svg,0,yy-11,n,{class:'rl'});else tx(svg,lw,yy+5,n,{'text-anchor':'end',class:'rl'});
+      el('line',{x1:x(a),x2:x(b),y1:yy,y2:yy,stroke:'#5f6b79','stroke-width':2},svg);el('circle',{cx:x(a),cy:yy,r:4.5,fill:C.gray},svg);el('circle',{cx:x(b),cy:yy,r:5,fill:C.worse},svg);
+      tx(svg,x(b)+10,yy+5,b.toLocaleString(),{class:'vl'});if(x(b)-x(a)>44)tx(svg,x(a)-8,yy+4,a.toLocaleString(),{'text-anchor':'end',class:'t'})});}
+  function hate(){const svg=$('#c-hate'),W=Math.round(svg.getBoundingClientRect().width),M=W<560,ph=M?120:140,gap=54,H=24+ph+gap+ph+28;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('height',H);svg.innerHTML='';
+    const m={l:44,r:M?44:60},x=v=>m.l+(v-2019)/6*(W-m.l-m.r);
+    const panel=(top,title,max,ticks,ys,vals,col,fmt,marks)=>{const y=v=>top+ph-v/max*ph;
+      tx(svg,0,top-10,title,{class:'rl','font-weight':600,fill:col});
+      for(const v of ticks){el('line',{x1:m.l,x2:W-m.r,y1:y(v),y2:y(v),stroke:v?C.rule:C.mute},svg);tx(svg,m.l-6,y(v)+4,fmt(v),{'text-anchor':'end',class:'t'})}
+      el('path',{d:ys.map((yy,k)=>`${k?'L':'M'}${x(yy)},${y(vals[k])}`).join(''),fill:'none',stroke:col,'stroke-width':2.5},svg);
+      for(const [yy,v] of marks){el('circle',{cx:x(yy),cy:y(v),r:4,fill:col},svg);tx(svg,x(yy)+(yy===2025?8:yy===2019?4:0),y(v)+(yy===2025?5:yy===2019?20:-10),v.toLocaleString(),{class:'vl','text-anchor':yy===2025?'start':yy===2019?'start':'middle'})}};
+    const fa=FEL.y.map((yy,k)=>[yy,FEL.a[k]]).filter(([yy])=>yy>=2019);
+    panel(24,'Felony assaults on Asian victims',3000,[0,1000,2000,3000],fa.map(a=>a[0]),fa.map(a=>a[1]),C.worse,v=>v?(v/1000)+'k':'0',[[2019,1454],[2025,2538]]);
+    panel(24+ph+gap,'Recorded anti-Asian hate assaults',80,[0,40,80],HATE.y,HATE.h,C.ice,v=>String(v),[[2021,66],[2025,16]]);
+    for(const v of [2019,2021,2023,2025])tx(svg,x(v),H-6,v,{'text-anchor':'middle',class:'t'})}
+  const all=()=>{share();groups();dumbbell('#c-boro',[['Queens',616,1091],['Brooklyn',276,637],['Manhattan',178,483],['Bronx',76,264],['Staten Island',18,63]],1250);
+    dumbbell('#c-place',[['Home',521,1084],['Street',301,616],['Business',224,472],['Subway, bus',21,80],['Elsewhere',97,286]],1250);hate()};
+  all();document.fonts&&document.fonts.ready.then(all);let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(all,150)});
+})();
+$('#lk').onsubmit=e=>{e.preventDefault();const q=e.target.q.value.trim();if(q)location.href='/?q='+encodeURIComponent(q)};
+</script>
+</body>
+</html>
