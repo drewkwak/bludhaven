@@ -2,18 +2,18 @@ import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
 import { check } from "../src/features/suggest/shape";
 import { inboxHtml } from "../src/features/suggest/admin";
-import { Inbox } from "../src/features/suggest/inbox";
+import { Inbox, type Sql } from "../src/features/suggest/inbox";
 
 // The inbox runs on a Durable Object's SQLite; here bun:sqlite stands in for it.
 const fresh = () => {
   const db = new Database(":memory:");
-  const sql = {
-    exec: (q: string, ...p: unknown[]) => {
-      const rows = db.query(q).all(...(p as never[]));
+  const sql: Sql = {
+    exec: <T extends Record<string, SqlStorageValue>>(q: string, ...p: SqlStorageValue[]) => {
+      const rows = db.query<T, SqlStorageValue[]>(q).all(...p);
       return { toArray: () => rows };
     },
   };
-  return new Inbox(sql as never);
+  return new Inbox(sql);
 };
 const draft = { kind: "idea", text: "Add school zones", contact: "", page: "/", lang: "en" } as const;
 
@@ -42,11 +42,12 @@ describe("inbox", () => {
     expect(inbox.add(draft, "a")).toBe(true);
     const [row] = inbox.list("open");
     expect(row).toMatchObject({ ...draft, status: "new", note: "" });
-    inbox.update(row!.id, "planned", "next week");
+    const id = row?.id ?? "";
+    inbox.update(id, "planned", "next week");
     expect(inbox.list("planned")[0]).toMatchObject({ status: "planned", note: "next week" });
-    inbox.update(row!.id, "bogus", "kept");
-    expect(inbox.list("planned")[0]!.note).toBe("kept");
-    inbox.update(row!.id, "done", "");
+    inbox.update(id, "bogus", "kept");
+    expect(inbox.list("planned")[0]?.note).toBe("kept");
+    inbox.update(id, "done", "");
     expect(inbox.list("open")).toEqual([]);
     expect(inbox.counts()).toEqual({ done: 1 });
   });

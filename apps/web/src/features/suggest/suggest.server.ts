@@ -40,9 +40,9 @@ export async function suggestResponse(req: Request, e = env as SuggestEnv): Prom
   if (origin && origin !== new URL(req.url).origin) return reply({ ok: false, reason: "off" }, 403);
   const raw = await req.text();
   if (raw.length > 16_384) return reply({ ok: false, reason: "long" }, 413);
-  let body: Record<string, unknown> = {};
+  let body: unknown = null;
   try {
-    body = Object(JSON.parse(raw)) as Record<string, unknown>;
+    body = JSON.parse(raw);
   } catch {}
   const c = check(body);
   if (!c.ok) return c.reason === "bot" ? reply({ ok: true }) : reply({ ok: false, reason: c.reason });

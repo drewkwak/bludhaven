@@ -9,8 +9,13 @@ const PER_DAY = 400;
 
 export const nyDay = (at: number) => new Date(at).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 
+/** The part of a Durable Object's SqlStorage the inbox uses (tests pass bun:sqlite). */
+export interface Sql {
+  exec<T extends Record<string, SqlStorageValue>>(query: string, ...bindings: SqlStorageValue[]): { toArray(): T[] };
+}
+
 export class Inbox {
-  constructor(private sql: SqlStorage) {
+  constructor(private sql: Sql) {
     this.sql.exec(
       `CREATE TABLE IF NOT EXISTS suggestions (id TEXT PRIMARY KEY, at INTEGER, kind TEXT, text TEXT, contact TEXT, page TEXT, lang TEXT, status TEXT, note TEXT)`,
     );
