@@ -22,7 +22,7 @@ import { eventsResponse } from "./features/analytics/log.server";
 import { opsGate } from "./features/analytics/access.server";
 import { reportHtml, type Report } from "./features/analytics/report";
 import { applySecurityHeaders, makeNonce } from "./security";
-import { isStory, isStorySpanish, STORY_PATH, storyResponse } from "./features/stories/story.server";
+import { storyAt, storyResponse, storySpanish } from "./features/stories/story.server";
 import { withPageStatus } from "./features/seo/status";
 import { paintFirst } from "./lib/paintFirst";
 import { unavailable } from "./lib/unavailable";
@@ -164,9 +164,11 @@ async function route(req: Request, url: URL, nonce: string): Promise<Response> {
     if (url.pathname === "/placemap.svg") return placeMapResponse(req);
     if (url.pathname === "/ground.svg") return groundResponse(req);
     const site = siteFor(req.url);
-    // The building-sales story: a hand-built page with its own policy (features/stories).
-    if (isStory(url.pathname) && (req.method === "GET" || req.method === "HEAD")) return storyResponse(site.origin);
-    if (isStorySpanish(url.pathname)) return Response.redirect(`${site.origin}${STORY_PATH}`, 301);
+    // The stories: hand-built pages with their own policy (features/stories).
+    const story = storyAt(url.pathname);
+    if (story && (req.method === "GET" || req.method === "HEAD")) return storyResponse(story, site.origin);
+    const storyEs = storySpanish(url.pathname);
+    if (storyEs) return Response.redirect(`${site.origin}${storyEs}`, 301);
     const crawl = await crawlResponse(url.pathname, site);
     if (crawl) return crawl;
     // Share images are drawn by the image Worker (OG, behind Workers Cache); without it, the default card.
