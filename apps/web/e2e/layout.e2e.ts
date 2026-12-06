@@ -405,7 +405,9 @@ for (const width of [390, 360]) {
           ({ path, width }) => {
             const out: string[] = [];
             const form = document.querySelector<HTMLElement>('header [role="search"]')!;
-            if (form.getBoundingClientRect().width < width * 0.45) out.push(`${path}: search box ${Math.round(form.getBoundingClientRect().width)} px`);
+            // The box people see is the form's well (the form inside it holds the input and its buttons).
+            const box = form.parentElement!.tagName === "HEADER" ? form : form.parentElement!;
+            if (box.getBoundingClientRect().width < width * 0.45) out.push(`${path}: search box ${Math.round(box.getBoundingClientRect().width)} px`);
             const input = form.querySelector("input")!;
             const st = getComputedStyle(input);
             const c = document.createElement("canvas").getContext("2d")!;
