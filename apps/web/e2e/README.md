@@ -61,3 +61,14 @@ ones; review them in the PR's diff. CI keeps the report and the image diffs of a
 
 A test for a bug that is known but not fixed yet is marked `test.fail`, so it passes while the bug
 is there and fails, as a reminder to remove the mark, once it is fixed. None today.
+
+## Shards
+
+CI runs the suite in five shards of about equal run time (`scripts/ci/e2e-shards.ts`), using the
+seconds each test took in `durations.json`. A new test counts as the median until the file is
+refreshed. When the shards drift apart, run the suite with a JSON report and record it:
+
+```sh
+CI=1 PLAYWRIGHT_JSON_OUTPUT_NAME=/tmp/e2e.json bunx playwright test -c apps/web --reporter=json
+bun scripts/ci/e2e-shards.ts --record /tmp/e2e.json
+```

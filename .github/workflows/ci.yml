@@ -8,9 +8,12 @@ on:
 # before, so from 12:00 to 13:30 on Nov 30 not one run on main completed and nothing showed when
 # main broke. A newer push to main waits; GitHub keeps only the latest waiting run.
 concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: "${{ github.event_name == 'pull_request' }}" }
-permissions: { contents: read, pull-requests: read } # gitleaks-action lists the PR's commits (private repo)
+# gitleaks-action lists the PR's commits; app-changed reads earlier CI runs (scripts/ci/what-to-run.sh).
+permissions: { contents: read, pull-requests: read, actions: read }
 jobs:
   gates:
+    needs: app-changed
+    if: needs.app-changed.outputs.gates == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -53,34 +56,29 @@ jobs:
   # G7 end-to-end and visual tests: the production build on workerd, against the fixture bucket
   # (apps/web/e2e/fixture) with a fake model service, in Playwright's own image so screenshots are
   # drawn with the same browser and fonts every run. No secrets and no network.
-  # The web app's server imports apps/api and apps/tiles, and its pages import packages/map and
-  # packages/charts, so those count as app files too.
-  # A PR that touches nothing the browser loads (the data pipeline, docs, workflows' scripts) skips
-  # the e2e shards entirely, so no Playwright container starts for it.
+  # app-changed decides what runs (scripts/ci/what-to-run.sh): a PR that touches nothing the browser
+  # loads skips the e2e shards; on main, code that already passed on its PR is not tested again.
   app-changed:
     runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    outputs: { run: "${{ steps.app.outputs.run }}" }
+    # Up to 20 minutes when main waits for its PR's unfinished run (what-to-run.sh, rule 1).
+    timeout-minutes: 25
+    outputs: { run: "${{ steps.plan.outputs.e2e }}", gates: "${{ steps.plan.outputs.gates }}" }
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - name: Does this PR change the app?
-        id: app
-        run: |
-          # On main every push runs the suite.
-          if [ "${{ github.event_name }}" != pull_request ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          changed=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
-          echo "$changed"
-          if echo "$changed" | grep -qE '^(apps/(web|api|tiles)/|packages/(ui|schema|catalog|map|charts)/|package\.json$|bun\.lock$|bunfig\.toml$|\.github/workflows/ci\.yml$)'; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::No app files changed; Playwright skipped"; echo "run=false" >> "$GITHUB_OUTPUT"
-          fi
+      - name: What does this run need?
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          SHA: ${{ github.sha }}
+          BEFORE: ${{ github.event.before }}
+          BASE_REF: ${{ github.base_ref }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/ci/what-to-run.sh
 
   # The suite runs in five shards side by side: on one runner 270 tests took about 15 minutes
-  # (19 at worst), the longest wait on every PR. Shards split by file order and the slow Ask tests
-  # sit early, so three shards ran 11.5, 5.4 and 3.3 minutes (#324); five even that out. Each shard
-  # builds the app itself (about 10 s).
+  # (19 at worst), the longest wait on every PR. Each shard builds the app itself (about 30 s).
   e2e-shard:
     name: e2e shard ${{ matrix.shard }}/5
     runs-on: ubuntu-24.04
@@ -103,8 +101,12 @@ jobs:
       - name: Build the app for the tests
         working-directory: apps/web
         run: bun run routes && E2E=1 bunx vite build
+      # Shards of equal run time (scripts/ci/e2e-shards.ts, from apps/web/e2e/durations.json), not
+      # Playwright's --shard, which splits by count in file order: shard 1 ran 10 min, shard 4 5 min.
+      - name: This shard's tests
+        run: bun scripts/ci/e2e-shards.ts ${{ matrix.shard }} 5 > "$RUNNER_TEMP/e2e-tests.txt"
       - name: Playwright
-        run: E2E_SKIP_BUILD=1 bunx playwright test -c apps/web --shard=${{ matrix.shard }}/5
+        run: E2E_SKIP_BUILD=1 bunx playwright test -c apps/web --test-list "$RUNNER_TEMP/e2e-tests.txt"
       # The page as each failing test left it, in the log: the report artifact can't always be downloaded.
       - name: Show each failure's page snapshot
         if: failure()

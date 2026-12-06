@@ -28,7 +28,7 @@ import { NOTE_EVENT, NOTE_INLINE } from "../../lib/searchNote";
 import { intlLocale, localHref } from "../../lib/i18n";
 import { Working } from "../shell/Searching";
 import { warmSearch } from "../../lib/warmSearch";
-import { HOME_STORIES, liveStories, storyDay } from "../stories/list";
+import { cardDay, HOME_STORIES, shownStories } from "../stories/list";
 
 function Clock() {
   return (
@@ -60,7 +60,7 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
   const exGlide = useGlide();
   const reGlide = useGlide("li");
   const stGlide = useGlide("li");
-  const stories = liveStories();
+  const stories = shownStories();
   // An example fills the box, cursor at the end, to be edited or sent with the button: a misplaced
   // tap never runs a search nobody meant to ask. The chip shows as picked, so the tap reads as done.
   const fill = (q: string) => {
@@ -189,7 +189,7 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
                     <img src={st.thumb} alt="" width={240} height={180} loading="lazy" decoding="async" {...stylex.props(s.thumb)} />
                     <span {...stylex.props(s.storyText)}>
                       <span lang="en" {...stylex.props(s.storyTitle)}>{st.title}</span>
-                      <span {...stylex.props(s.storyMeta)}>{st.place ?? m.stories_citywide()} · {storyDay(st.date, intlLocale())}</span>
+                      <span {...stylex.props(s.storyMeta)}>{st.place ?? m.stories_citywide()} · {cardDay(st, intlLocale())}</span>
                     </span>
                   </a>
                 </li>
