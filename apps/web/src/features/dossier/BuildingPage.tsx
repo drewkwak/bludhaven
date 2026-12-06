@@ -1096,7 +1096,9 @@ const s = stylex.create({
   // Expanded: the stage takes the whole window over the page, until Close or Escape.
   full: { position: "fixed", inset: 0, zIndex: 40, backgroundColor: color.void },
   // + and − on the stage's left edge, where neither the callouts (right) nor the owner tab (top) sit.
-  zoom: { position: "absolute", left: "14px", top: "50%", transform: "translateY(-50%)", zIndex: 1, display: "flex", flexDirection: "column",
+  // On a phone the 3D view's notes fill the stage's top-left corner and can run down past its middle
+  // (a planned building adds two lines), so there the buttons sit on the right edge, under the view switch.
+  zoom: { position: "absolute", left: { default: "14px", [media.phone]: "auto" }, right: { default: null, [media.phone]: "8px" }, top: "50%", transform: "translateY(-50%)", zIndex: 1, display: "flex", flexDirection: "column",
     backgroundColor: color.glass, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, borderRadius: shape.radiusMd, overflow: "hidden" },
   zoomBtn: { appearance: "none", borderWidth: 0, backgroundColor: { default: "transparent", ":hover": color.raise }, color: color.fg, font: "inherit", fontSize: t.xl, lineHeight: 1,
     width: { default: "36px", [media.noHover]: layout.touch }, height: { default: "36px", [media.noHover]: layout.touch }, cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` },

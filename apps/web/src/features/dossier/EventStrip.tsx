@@ -14,6 +14,7 @@ import { Caption } from "./stage/Caption";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { data } from "@bludhaven/ui/tokens/data.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
+import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { mark311 } from "../../lib/pill311";
@@ -147,7 +148,7 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
     <figure {...stylex.props(s.fig)} aria-label={label}>
       <div {...stylex.props(s.readoutBox)}>
         {sizers.map((c) => <div key={c} aria-hidden="true" {...stylex.props(s.readout, s.sizer)}>{body(c)}</div>)}
-        <div {...stylex.props(s.readout)} aria-live="polite">{body(cur)}</div>
+        <div {...stylex.props(s.readout, cur != null && s.readoutOn)} aria-live="polite">{body(cur)}</div>
       </div>
       <div {...stylex.props(s.grid, ratio && s.gridRatio)}>
         <div {...stylex.props(s.colHead, s.names)} />
@@ -200,7 +201,7 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
         {/* The cursor and the pointer surface sit over the tracks column only. */}
         <div {...stylex.props(s.hit, ratio && s.hitRatio)} tabIndex={0} role="slider" aria-label={unitWord === "month" ? m.bld_strip_choose_month({ label }) : m.bld_strip_choose_year({ label })}
           aria-valuemin={start} aria-valuemax={end} aria-valuenow={cur ?? end} aria-valuetext={cur == null ? m.bld_strip_none() : fmt(cur)}
-          onPointerMove={atX} onPointerDown={atX} onPointerLeave={() => setCur(null)} onKeyDown={onKey} onBlur={() => setCur(null)}>
+          onPointerMove={atX} onPointerDown={atX} onPointerLeave={(e) => { if (e.pointerType === "mouse") setCur(null); }} onKeyDown={onKey} onBlur={() => setCur(null)}>
           {shown.map((m, i) => (
             <i key={m.at} {...stylex.props(s.mk)} style={{ left: `${m.f * 100}%` }} title={m.label}>
               {sides[i] ? <span {...stylex.props(s.mkL, sides[i] === "left" && s.mkLeft)}>{m.label}</span> : null}
@@ -254,10 +255,20 @@ function Row({ head, first, children }: { head?: string; first: boolean; childre
 const s = stylex.create({
   fig: { margin: 0 },
   // One grid cell holds the live readout and its invisible sizers, stacked.
-  readoutBox: { display: "grid", paddingBottom: "10px" },
-  sizer: { visibility: "hidden", pointerEvents: "none" },
+  // On a phone a busy period wraps onto five lines, and sizing the box for it left that much empty
+  // space above the rows. There the box is one line tall and a chosen period's readout floats up
+  // from it as a card over what sits above the chart, so the rows being read stay in view and
+  // nothing below moves. A finger lifting keeps the period; tapping elsewhere clears it.
+  readoutBox: { display: "grid", paddingBottom: "10px", position: "relative", minHeight: { default: null, [media.phone]: "38px" } },
+  sizer: { visibility: "hidden", pointerEvents: "none", display: { default: null, [media.phone]: "none" } },
   readout: { gridArea: "1 / 1", minHeight: "28px", alignContent: "flex-start", display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: "16px", rowGap: "2px",
-    fontSize: t.sm, color: color.fg2, fontVariantNumeric: "tabular-nums" },
+    fontSize: t.sm, color: color.fg2, fontVariantNumeric: "tabular-nums",
+    position: { default: null, [media.phone]: "absolute" }, left: { default: null, [media.phone]: 0 }, right: { default: null, [media.phone]: 0 },
+    bottom: { default: null, [media.phone]: "10px" }, zIndex: { default: null, [media.phone]: 2 } },
+  readoutOn: { alignContent: { default: null, [media.phone]: "flex-end" }, paddingBlock: { default: null, [media.phone]: "8px" }, paddingInline: { default: null, [media.phone]: "12px" },
+    marginInline: { default: null, [media.phone]: "-12px" }, borderRadius: { default: null, [media.phone]: shape.radiusMd },
+    backgroundColor: { default: null, [media.phone]: color.glass }, backdropFilter: { default: null, [media.phone]: depth.blur },
+    WebkitBackdropFilter: { default: null, [media.phone]: depth.blur }, boxShadow: { default: null, [media.phone]: depth.float } },
   hint: { color: color.fg3 },
   when: { color: color.fg, fontWeight: t.w500, minWidth: "88px" },
   ro: { whiteSpace: "nowrap" },

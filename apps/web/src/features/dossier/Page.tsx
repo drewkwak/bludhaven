@@ -108,7 +108,7 @@ export function TopBar({ trail, about: here }: { trail: Crumb[]; about?: string 
         {up.length ? (
           <nav aria-label={m.page_trail_label()} {...stylex.props(s.upRow)}>
             {up.map((c, i) => (
-              <span key={`${c.label}-${i}`} {...stylex.props(s.crumb, s.upCrumb)}>
+              <span key={`${c.label}-${i}`} {...stylex.props(s.crumb, s.upCrumb, i === up.length - 1 && up.length > 1 && s.upLast)}>
                 {i > 0 ? <span aria-hidden="true" {...stylex.props(s.sep)}>/</span> : null}
                 <a href={localHref(c.href!)} {...stylex.props(s.crumbA, s.upA)}>{c.label}</a>
               </span>
@@ -196,7 +196,11 @@ const s = stylex.create({
     fontSize: t.sm, height: { default: "32px", [media.noHover]: layout.touch }, paddingInline: layout.logoInset, backgroundColor: color.window },
   // Each step is as tall as its line, so the whole line height takes a tap (the line clips the rest).
   upCrumb: { flexShrink: 1, alignSelf: "stretch" },
-  upA: { display: "flex", alignItems: "center", alignSelf: "stretch", paddingBlock: 0 },
+  // The nearer step ("Tract 44") keeps its width while it is short; the longer neighborhood name gives way.
+  upLast: { flexShrink: 0, maxWidth: "50%" },
+  // A block as tall as the line, not a flex box: text-overflow only draws its ellipsis on a block's
+  // own text, so a flex link cut "Sector censal 44" off mid-letter.
+  upA: { display: "block", alignSelf: "stretch", paddingBlock: 0, lineHeight: { default: "32px", [media.noHover]: layout.touch } },
   brand: { display: "flex", alignItems: "center", gap: "10px", fontWeight: t.w600, fontSize: "15px", color: color.fg, textDecoration: "none", flexShrink: 0 },
   // As tall as the bar, so a tap just above or below a crumb still reaches it (the bar clips the rest).
   trail: { display: { default: "flex", [media.phone]: "none" }, alignItems: "center", alignSelf: "stretch", minWidth: 0, overflow: "hidden", whiteSpace: "nowrap", fontSize: t.sm, flex: 1 },
