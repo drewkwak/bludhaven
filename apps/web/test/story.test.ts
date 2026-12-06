@@ -6,6 +6,7 @@ import { isStory, isStorySpanish, storyAt, storySpanish } from "../src/features/
 const STORIES = [
   { slug: "building-sales-and-construction", file: "building-sales.html", min: 10 },
   { slug: "assaults-on-asian-new-yorkers", file: "asian-assaults.html", min: 10 },
+  { slug: "a-grade-restaurants", file: "a-grade-restaurants.html", min: 5 },
 ];
 
 describe("story addresses", () => {

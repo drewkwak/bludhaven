@@ -4,9 +4,11 @@
 export const STORY_PATH = "/s/building-sales-and-construction";
 /** The story on felony assaults on Asian New Yorkers. */
 export const ASIAN_ASSAULTS_PATH = "/s/assaults-on-asian-new-yorkers";
+/** The story on A-grade restaurants cited for mice, rats or roaches. */
+export const A_GRADE_PATH = "/s/a-grade-restaurants";
 
 /** Every hand-built story, by address. */
-export const STORY_PATHS = [STORY_PATH, ASIAN_ASSAULTS_PATH] as const;
+export const STORY_PATHS = [STORY_PATH, ASIAN_ASSAULTS_PATH, A_GRADE_PATH] as const;
 export type StoryPath = (typeof STORY_PATHS)[number];
 
 const trim = (path: string) => (path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path);
