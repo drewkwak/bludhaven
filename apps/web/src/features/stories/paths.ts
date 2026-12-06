@@ -1,15 +1,12 @@
 // The stories' addresses, apart from story.server.ts so they can be tested without their pages.
-
-/** The building-sales story. */
-export const STORY_PATH = "/s/building-sales-and-construction";
-/** The story on felony assaults on Asian New Yorkers. */
-export const ASIAN_ASSAULTS_PATH = "/s/assaults-on-asian-new-yorkers";
-/** The story on A-grade restaurants cited for mice, rats or roaches. */
-export const A_GRADE_PATH = "/s/a-grade-restaurants";
+// Every story is one entry in stories.json; its page is stories/<slug>.html and its files are under
+// public/s/<slug>/. Publishing a story touches only those, never code.
+import stories from "./stories.json";
 
 /** Every hand-built story, by address. */
-export const STORY_PATHS = [STORY_PATH, ASIAN_ASSAULTS_PATH, A_GRADE_PATH] as const;
-export type StoryPath = (typeof STORY_PATHS)[number];
+export const STORY_PATHS: readonly string[] = stories.map((s) => s.path);
+/** A story's address, "/s/<slug>". */
+export type StoryPath = string;
 
 const trim = (path: string) => (path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path);
 
