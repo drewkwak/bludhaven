@@ -46,7 +46,7 @@ import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { openPage, preloadPage } from "../../lib/instantLinks";
 import { bblForBin } from "../../lib/building";
-import { routeSearch, type AddressHit, type Decision } from "./route";
+import type { AddressHit, Decision } from "./route";
 import type { Pending } from "../../lib/pending";
 import { warmSearch } from "../../lib/warmSearch";
 import { Working } from "../shell/Searching";
@@ -65,6 +65,10 @@ import { NoteText } from "./NoteText";
 import { drop, dropAt } from "./drop";
 import { KindIcon } from "./KindIcon";
 import { getLocale, localHref } from "../../lib/i18n";
+
+// The search's reading (route.ts and what it reads with) loads with the first search, not the page:
+// warmSearch fetches it when the box takes focus, so it is usually in hand by Enter.
+const routeSearch = async (...a: Parameters<typeof import("./route").routeSearch>) => (await import("./route")).routeSearch(...a);
 
 
 const titled = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
@@ -256,6 +260,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   const go = (href: string) => { pending?.hold(); openPage(href); };
   const pages = [
     { href: "/compare", label: m.app_ex_page_compare() },
+    { href: "/stories", label: m.app_ex_page_stories() },
     ...(boot.root.datasets.findings ? [{ href: "/findings", label: m.app_seo_findings() }] : []),
     ...(boot.root.datasets.asp ? [{ href: CURB_MAP_HREF, label: m.app_ex_page_asp() }] : []),
     { href: "/places", label: m.app_ex_page_places() },
