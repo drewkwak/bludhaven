@@ -538,11 +538,8 @@
     "typescript/no-unsafe-type-assertion": 1
   },
   "apps/web/src/features/dossier/HomeReport.tsx": {
-    "eslint/complexity": 1,
-    "eslint/max-lines": 1,
-    "eslint/max-lines-per-function": 1,
-    "eslint/no-nested-ternary": 3,
-    "typescript/strict-boolean-expressions": 10
+    "eslint/no-nested-ternary": 2,
+    "typescript/strict-boolean-expressions": 4
   },
   "apps/web/src/features/dossier/LaneFocus.tsx": {
     "eslint/complexity": 1,
@@ -891,9 +888,6 @@
   "apps/web/src/features/money/LibertyStage.tsx": {
     "eslint/max-lines-per-function": 2
   },
-  "apps/web/src/features/money/Sponsor.tsx": {
-    "typescript/no-unnecessary-type-assertion": 1
-  },
   "apps/web/src/features/money/config.ts": {
     "eslint/no-nested-ternary": 1,
     "typescript/no-unsafe-type-assertion": 1
@@ -941,7 +935,7 @@
   },
   "apps/web/src/features/owners/words.ts": {
     "eslint/no-nested-ternary": 1,
-    "typescript/no-non-null-assertion": 2
+    "typescript/no-non-null-assertion": 1
   },
   "apps/web/src/features/park/Curbs.tsx": {
     "eslint/complexity": 2,
@@ -1555,15 +1549,6 @@
   "apps/web/src/features/shell/useEscape.ts": {
     "typescript/no-non-null-assertion": 1
   },
-  "apps/web/src/features/studies/FloodPage.tsx": {
-    "eslint/complexity": 1,
-    "eslint/max-lines": 1,
-    "eslint/max-lines-per-function": 4,
-    "eslint/no-nested-ternary": 11,
-    "react-hooks/exhaustive-deps": 1,
-    "typescript/no-non-null-assertion": 26,
-    "typescript/no-unnecessary-type-assertion": 1
-  },
   "apps/web/src/features/studies/MythPage.tsx": {
     "eslint/max-lines-per-function": 1,
     "eslint/no-nested-ternary": 2,
@@ -1577,10 +1562,6 @@
   "apps/web/src/features/studies/StudyPage.tsx": {
     "eslint/max-lines-per-function": 1,
     "typescript/no-non-null-assertion": 6,
-    "typescript/strict-boolean-expressions": 3
-  },
-  "apps/web/src/features/studies/floodSim.ts": {
-    "typescript/no-non-null-assertion": 18,
     "typescript/strict-boolean-expressions": 3
   },
   "apps/web/src/features/subway/RouteBullet.tsx": {
@@ -1825,7 +1806,6 @@
   "apps/web/src/lib/businessSearch.ts": {
     "eslint/complexity": 1,
     "eslint/max-params": 1,
-    "eslint/no-nested-ternary": 2,
     "typescript/no-non-null-assertion": 6,
     "typescript/no-unnecessary-condition": 1
   },
@@ -1917,8 +1897,7 @@
     "typescript/strict-boolean-expressions": 5
   },
   "apps/web/src/lib/foodRules.ts": {
-    "eslint/no-nested-ternary": 2,
-    "typescript/no-non-null-assertion": 3
+    "eslint/no-nested-ternary": 2
   },
   "apps/web/src/lib/gentrify.ts": {
     "eslint/no-nested-ternary": 1,
@@ -1929,7 +1908,6 @@
   },
   "apps/web/src/lib/gtfsrt.ts": {
     "eslint/complexity": 2,
-    "eslint/no-nested-ternary": 3,
     "typescript/no-non-null-assertion": 2
   },
   "apps/web/src/lib/hate.ts": {
@@ -2181,9 +2159,7 @@
     "typescript/no-unsafe-type-assertion": 2
   },
   "apps/web/src/lib/sets.ts": {
-    "eslint/no-nested-ternary": 1,
-    "typescript/no-non-null-assertion": 2,
-    "typescript/no-unnecessary-condition": 1
+    "typescript/no-non-null-assertion": 2
   },
   "apps/web/src/lib/share.ts": {
     "eslint/max-params": 1
@@ -2504,10 +2480,6 @@
   "apps/web/test/firstRun.test.ts": {
     "typescript/no-non-null-assertion": 1
   },
-  "apps/web/test/flood.test.ts": {
-    "typescript/no-non-null-assertion": 12,
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "apps/web/test/followup-golden.test.ts": {
     "typescript/no-unsafe-type-assertion": 1
   },
@@ -2805,9 +2777,8 @@
     "typescript/no-non-null-assertion": 7
   },
   "apps/web/test/studies.test.ts": {
-    "typescript/no-non-null-assertion": 13,
-    "typescript/no-unsafe-type-assertion": 4,
-    "typescript/strict-boolean-expressions": 1
+    "typescript/no-non-null-assertion": 11,
+    "typescript/no-unsafe-type-assertion": 3
   },
   "apps/web/test/studyCopies.test.ts": {
     "eslint/complexity": 1,

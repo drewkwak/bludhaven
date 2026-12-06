@@ -651,7 +651,6 @@ const s = stylex.create({
   h1: { margin: 0, fontSize: "inherit", fontWeight: "inherit", lineHeight: "inherit" },
   srOnly: { position: "absolute", width: "1px", height: "1px", margin: "-1px", padding: 0, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", borderWidth: 0 },
   name: { display: "flex", alignItems: "center", fontWeight: t.w600, fontSize: "15px", letterSpacing: "-0.01em", color: color.fg, textDecoration: "none" },
-  lyr: { marginLeft: "auto", display: { default: "inline-block", [media.phone]: "none" } },
   // On wide screens a well with 4 px around 32 px rows: one row on its own, a second for the chips.
   // Its first row shares the logo's center line, and the Go capsule sits 4 px in from three edges.
   q: { display: "flex", flexDirection: "column", justifyContent: "center", alignSelf: { default: "start", [media.phone]: "stretch" },
@@ -677,14 +676,6 @@ const s = stylex.create({
   // A phone's note line; a wide screen floats the note under the box instead (noteFloat).
   parse: { display: { default: "none", [media.phone]: "block" }, alignItems: "center", flexWrap: { default: "nowrap", [media.phone]: "wrap" }, overflow: { default: "hidden", [media.phone]: "visible" }, whiteSpace: { default: "nowrap", [media.phone]: "normal" }, fontSize: t.sm, lineHeight: "18px", minHeight: layout.hit, color: color.fg3, marginTop: "2px",
     paddingLeft: { default: "32px", [media.noHover]: 0 } },
-  part: { display: { default: "inline-flex", [media.phone]: "inline" }, alignItems: "center" },
-  sep: { marginInline: { default: "10px", [media.phone]: "6px" }, color: color.rule2 },
-  k: { color: color.fg3, marginRight: "5px", display: { default: "inline", [media.phone]: "none" } },
-  pv: {
-    borderWidth: 0, backgroundColor: "transparent", paddingBlock: "3px 2px", paddingInline: 0, minHeight: { default: layout.hit, [media.phone]: 0 }, color: color.fg,
-    borderBottomWidth: "1px", borderBottomStyle: "dotted", borderBottomColor: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.ice } },
-    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, textAlign: "left",
-  },
   note: { color: color.fg2 },
   askBtn: { flex: "none", borderWidth: 0, backgroundColor: "transparent", padding: 0, fontSize: t.sm, color: { default: color.fg3, ":hover": color.fg }, cursor: "pointer",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, display: { default: "inline", [media.noHover]: "none" } },
@@ -710,16 +701,6 @@ const s = stylex.create({
   optSubCmp: { display: { default: null, [media.phone]: "none" } },
   optSub: { fontSize: t.sm, color: color.fg3, minWidth: 0, overflowWrap: "break-word" },
   which: { display: "block", paddingInline: space.s3, paddingBlock: NUDGE },
-  steps: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexWrap: "wrap", alignItems: "center", fontSize: t.sm, color: color.fg3,
-    minHeight: layout.hit, marginTop: "2px", paddingLeft: { default: "32px", [media.noHover]: 0 } },
-  step: { display: "inline-flex", alignItems: "center", gap: "6px" },
-  stepN: { fontVariantNumeric: "tabular-nums", color: color.fg3 },
-  stepT: { color: color.fg2 },
-  stepOn: { color: color.fg },
-  x: { borderWidth: 0, backgroundColor: "transparent", padding: 0, width: "20px", height: layout.hit, color: { default: color.fg3, ":hover": color.fg },
-    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  parseHidden: { display: "none" },
-  caption: { margin: 0, fontSize: t.sm, color: color.fg2, paddingLeft: { default: "32px", [media.noHover]: 0 }, lineHeight: 1.35, paddingBottom: "4px" },
   phoneBtns: { display: { default: "none", [media.phone]: "flex" }, alignItems: "center", gap: "16px", gridRow: "1", gridColumn: "2", alignSelf: "center", marginRight: "16px" },
   // No box: the top of a phone screen stays calm, and a box would read as a second search field.
   // Underlined text like "Chip in": the button's own bottom rule sat a finger's height below the word.

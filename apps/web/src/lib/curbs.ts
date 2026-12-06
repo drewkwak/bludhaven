@@ -191,10 +191,6 @@ export function curbFeatures(sides: readonly AspSide[], now: NyTime, until: NyTi
     })),
   };
 }
-
-/** Today and tomorrow, for the card. */
-export const nextTwoDays = (now: NyTime) => [now.day, addDays(now.day, 1)] as const;
-
 /** A calendar file for the next cleaning, with an alert an hour before (QA-241: with its time zone). */
 export function remindIcs(w: AspWindow, where: string, url: string, stamp: Date): string {
   const d = w.day.replace(/-/g, "");

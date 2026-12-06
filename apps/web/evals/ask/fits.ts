@@ -59,7 +59,6 @@ export const FIT_CASES: FitCase[] = [
   { q: "when are rents cheapest in Astoria", lang: "en", want: { builtin: /cheapest month/ } },
   { q: "how old are the buildings with the most heat complaints", lang: "en", want: { recipe: ["profile_buildings"] } },
   { q: "who lives in Astoria", lang: "en", want: { builtin: /census/ } },
-  { q: "is greenpoint toxic", lang: "en", want: { builtin: /study/ } },
   { q: "how noisy is Bushwick at night", lang: "en", want: { builtin: /night/ } },
   { q: "what's the cheapest neighborhood in brooklyn", lang: "en", want: { builtin: /rent|Ranks/i } },
 ];

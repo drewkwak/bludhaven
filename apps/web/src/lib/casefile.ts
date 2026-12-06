@@ -88,18 +88,7 @@ export function recordStep(s: Omit<CaseStep, "at">) {
   const keep = answered || (last && now - last.at < 2000 && last.via === "menu" && s.via === "menu") ? state.steps.slice(0, -1) : state.steps;
   set({ steps: [...keep, { ...s, at: now }].slice(-MAX_STEPS) });
 }
-
-export const removeStep = (i: number) => set({ steps: state.steps.filter((_, j) => j !== i) });
 export const clearCase = () => set({ steps: [] });
-
-export function saveCase(name: string) {
-  const c: SavedCase = { id: Math.random().toString(36).slice(2, 10), name: name.slice(0, 80), at: Date.now(), steps: state.steps };
-  set({ saved: [c, ...state.saved].slice(0, 50) });
-  return c;
-}
-export const deleteSaved = (id: string) => set({ saved: state.saved.filter((c) => c.id !== id) });
-export const openSaved = (c: SavedCase) => set({ steps: c.steps });
-
 /** Present (interaction model v4): replay the case one step at a time. */
 export const setPresent = (i: number | null) => set({ present: i == null ? null : Math.max(0, Math.min(state.steps.length - 1, i)) });
 /** The steps now, outside React (tests). */

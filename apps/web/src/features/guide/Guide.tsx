@@ -308,8 +308,6 @@ const s = stylex.create({
     whiteSpace: "nowrap",
     borderWidth: 0,
   },
-  chip: { color: { default: color.fg, ":hover": color.fg2 },
-    textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
   headActs: { display: "flex", alignItems: "center", gap: space.s2 },
   // The theme switch beside Explore: the same frame, square, the sun or moon alone.
   explore: {

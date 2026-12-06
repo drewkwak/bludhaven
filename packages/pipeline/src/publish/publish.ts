@@ -114,12 +114,6 @@ export async function rollback(store: Store, dataset: string, version: string) {
   await store.put(controlKey(dataset), enc({ current: rbVersion, history: [...c.history, rbVersion], paused: true }));
   await rebuildRoot(store);
 }
-
-export async function unpause(store: Store, dataset: string) {
-  const c = await readControl(store, dataset);
-  if (c) await store.put(controlKey(dataset), enc({ ...c, paused: false }));
-}
-
 /** Datasets that are the app's own precomputed pages, not data anyone reads: kept off the changelog. */
 const UNLISTED = new Set(["placeviews"]);
 

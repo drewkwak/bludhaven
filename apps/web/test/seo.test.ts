@@ -273,7 +273,7 @@ describe("crawling", () => {
     expect(es).toContain('<xhtml:link rel="alternate" hreflang="es" href="https://example.org/es/b/1008350041"/>');
     expect(es).toContain('<xhtml:link rel="alternate" hreflang="x-default" href="https://example.org/b/1008350041"/>');
     expect(urlset(prod, [{ path: "/" }])).toContain("<loc>https://example.org/</loc>");
-    for (const p of ["/", "/b/1", "/?a=1&b=2", "/s/is-greenpoint-toxic"]) for (const l of ["en", "es"] as const) expect(prefixed(l, p)).toBe(localPath(p, l));
+    for (const p of ["/", "/b/1", "/?a=1&b=2", "/s/you-might-be-rent-stabilized"]) for (const l of ["en", "es"] as const) expect(prefixed(l, p)).toBe(localPath(p, l));
   });
 
   test("the directory groups neighborhoods and ZIPs by borough", () => {

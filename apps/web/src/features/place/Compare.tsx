@@ -251,7 +251,6 @@ const s = stylex.create({
   table: { width: "100%", borderCollapse: "collapse", fontSize: t.md },
   th: { textAlign: "right", verticalAlign: "bottom", fontWeight: t.w400, paddingBlock: "8px", paddingLeft: "10px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule2 },
   rowh: { textAlign: "left", paddingLeft: 0, color: color.fg2 },
-  diffH: { color: color.fg3, fontSize: t.sm },
   name: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: { default: color.fg, ":hover": color.ice }, fontSize: t.md, fontWeight: t.w500, cursor: "pointer", textAlign: "right" },
   sub: { display: "block", fontSize: t.xs, color: color.fg3, fontWeight: t.w400 },
   td: { paddingBlock: "6px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, verticalAlign: "top" },

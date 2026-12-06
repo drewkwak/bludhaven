@@ -34,9 +34,7 @@ import { aboutPage, pageAsked } from "../../lib/aboutPage";
 import { parkHref, parkingQuestion } from "../../lib/parkAsk";
 import { restroomHref } from "../../lib/restroomAsk";
 import { helpAlone, helpHref, helpKindsOf, nearMe } from "../../lib/helpAsk";
-import { studyHref } from "../studies/cards";
 import { benefitsAsked } from "../../lib/benefits/asked";
-import { studyAsked } from "../studies/asked";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import { m } from "../../paraglide/messages.js";
 import { andList } from "../../lib/andList";
@@ -309,9 +307,6 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
   if (ranksByRace(text)) return { rule: "race-rank", do: "ask", text: text.trim() };
   // "Are there bedbugs at this address?" asked from a building page: about that building.
   if (aboutPage(text, here, places)) return { rule: "about-page", do: "ask", text: text.trim(), about: true };
-  // "Is Greenpoint toxic?": a question a listed study answers opens the study (features/studies/cards).
-  const study = looksLikeAddress(text) ? undefined : studyAsked(text);
-  if (study) return { rule: "study", do: "page", track: { kind: "parse", text }, href: studyHref(study.slug) };
   // A building typed by its name alone ("Empire State Building", "Stuy Town", "Barclays"): its home
   // report, before a business with the same words in its name (QA-233) or the neighborhood around it.
   if (!looksLikeAddress(text) && places && boot.root.datasets.placenames) {

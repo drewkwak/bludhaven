@@ -1,7 +1,6 @@
 // Public restrooms (the restrooms set, @bludhaven/schema/restrooms) for the map and the building
 // page: each restroom's state right now in words, and the map's dots.
 import {
-  openState,
   RESTROOM_ACCESS,
   RESTROOM_CHANGING,
   type OpenState,
@@ -47,20 +46,6 @@ export function todayText(r: RestroomRow, at: WallTime): string | null {
 
 export const accessText = (r: RestroomRow) => RESTROOM_ACCESS[r[6]] ?? m.tpl_hours_not_listed();
 export const changingText = (r: RestroomRow) => RESTROOM_CHANGING[r[11]] ?? m.tpl_hours_not_listed();
-
-/** The dots, each with its tone for now; ids are row indexes. */
-export function restroomFeatures(rows: readonly RestroomRow[], at: WallTime) {
-  return {
-    type: "FeatureCollection",
-    features: rows.map((r, i) => ({
-      type: "Feature",
-      id: i,
-      properties: { t: toneOf(openState(r, at)) },
-      geometry: { type: "Point", coordinates: [r[0], r[1]] },
-    })),
-  };
-}
-
 /** The row nearest a point, within a few metres (a link's #rr=lon,lat). */
 export function rowAt(rows: readonly RestroomRow[], lon: number, lat: number): number | null {
   let best: number | null = null;

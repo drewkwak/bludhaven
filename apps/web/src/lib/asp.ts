@@ -448,11 +448,3 @@ export function blocksNear(sides: readonly AspSide[], lon: number, lat: number, 
   }
   return out;
 }
-
-/** The sides of a street a block's curbs could be on: north and south, or east and west. */
-export function bothSides(b: Block): string[] {
-  const have = b.curbs.map((c) => c.side);
-  if (have.some((s) => s === "N" || s === "S")) return ["N", "S"];
-  if (have.some((s) => s === "E" || s === "W")) return ["E", "W"];
-  return have;
-}

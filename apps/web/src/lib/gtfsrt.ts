@@ -123,11 +123,6 @@ export function soonest(all: Arrival[], per = 3): Arrival[] {
       return n < per;
     });
 }
-
-/** The express variants ride under their line's letter ("6X" is a 6 train, "FX" an F). */
-export const routeName = (r: string) =>
-  r === "6X" ? "6" : r === "7X" ? "7" : r === "FX" ? "F" : r === "GS" || r === "FS" || r === "H" ? "S" : r;
-
 export const SUBWAY_LIVE_PATH = "/live/subway";
 /** GTFS parent stop ids: a letter or digit and two more (A27, 127, R16, S31). */
 export const STATION_ID = /^[A-Z0-9][0-9]{2}$/;

@@ -12,15 +12,6 @@ export function keyText(k: NetworkKey) {
     return m.side_owner_key_deed({ from: k.label ? prettyOwner(k.label) : m.side_owner_key_deed_from(), to: k.to ? prettyOwner(k.to) : m.side_owner_key_deed_to() });
   return m.side_owner_key_person();
 }
-
-/** The short form for chips: "Acme 1 LLC", "185 Madison Avenue", "address withheld", "officer". */
-export function keyChip(k: NetworkKey) {
-  if (k.k === "org") return k.label ? prettyOwner(k.label) : m.side_owner_chip_owner();
-  if (k.k === "addr") return k.label ? prettyAddress(k.label)! : m.side_owner_chip_addr();
-  if (k.k === "deed") return k.to ? m.side_owner_chip_deed({ name: prettyOwner(k.to) }) : m.side_owner_chip_nominal();
-  return m.side_owner_chip_person();
-}
-
 /**
  * Column heads for the proof sheet, one per key in order: "Office", "Officer A", "Kew Gardens
  * Hills", "Deed". People and withheld addresses are numbered, never named.

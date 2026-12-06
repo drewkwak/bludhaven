@@ -114,24 +114,6 @@ const k = stylex.create({
   note: { margin: "6px 0 0", fontSize: t.xs, color: color.fg3, lineHeight: t.lh },
   // On a phone the key is one line, so several overlays' keys fit the short map; a failure still shows.
   wideNote: { display: { default: "block", [media.phone]: "none" } },
-  card: {
-    // Beside the ring on a laptop. On a phone the map is too short for it, so it is a sheet over the
-    // bottom half of the screen (QA-269: it ran off the right edge, cutting off Close).
-    position: { default: "absolute", [media.phone]: "fixed" },
-    zIndex: { default: 6, [media.phone]: 40 },
-    left: { default: null, [media.phone]: 0 },
-    right: { default: null, [media.phone]: 0 },
-    bottom: { default: null, [media.phone]: 0 },
-    maxHeight: { default: null, [media.phone]: "60dvh" },
-    overflowY: { default: null, [media.phone]: "auto" },
-    backgroundColor: color.panel,
-    borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2,
-    paddingBlock: "8px",
-    paddingInline: "10px",
-    width: { default: "340px", [media.phone]: "auto" },
-    transform: { default: "translate(12px,-50%)", [media.phone]: "none" },
-    fontSize: t.sm,
-  },
   // In the map's key dock (features/shell/KeyDock), which places it.
   docked: { position: "static", left: "auto", right: "auto", bottom: "auto", maxWidth: "100%", flexShrink: 0, pointerEvents: "auto" },
   key: {
