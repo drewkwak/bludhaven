@@ -252,19 +252,30 @@ interface Row {
 /** Steps a form takes: the sheet's own controls are a phone's only. */
 const stepsOf = (j: Journey, form: Form) => j.steps.filter((s) => form === "phone" || !s.phoneOnly);
 
-/** Kill the browsers this process started (its child processes; runs are one at a time). Playwright's
+/** Kill the browsers this process started (every process below it; runs are one at a time). Playwright's
  * Browser doesn't expose its process, and connecting to a launched server fails under Bun 1.3. */
 function killBrowsers() {
+  const parent = new Map<number, number>();
   for (const d of readdirSync("/proc")) {
     if (!/^\d+$/.test(d)) continue;
     try {
       // The parent's pid is the 4th field, after the command name in parentheses.
-      const ppid = Number(readFileSync(`/proc/${d}/stat`, "utf8").split(") ")[1]?.split(" ")[1]);
-      if (ppid === process.pid) process.kill(Number(d), "SIGKILL");
+      parent.set(Number(d), Number(readFileSync(`/proc/${d}/stat`, "utf8").split(") ")[1]?.split(" ")[1]));
     } catch {
       // Gone already, or not ours to read.
     }
   }
+  const below = (pid: number): boolean => {
+    const up = parent.get(pid);
+    return up === process.pid || (up !== undefined && up > 1 && below(up));
+  };
+  for (const pid of parent.keys())
+    if (below(pid))
+      try {
+        process.kill(pid, "SIGKILL");
+      } catch {
+        // Exited between the listing and the kill.
+      }
 }
 
 /** One run of a journey. Rows land in `out` as each step ends, so a run cut short keeps what it measured. */
@@ -402,7 +413,16 @@ for (const form of FORMS) {
                 console.log(`  ${form} ${j.name} on ${o}: skipped, out of time`);
                 break;
               }
-              await runJourney(o, j, form, out, Math.min(DEADLINE, Date.now() + 90_000));
+              const until = Math.min(DEADLINE, Date.now() + 90_000);
+              // A run that is still waiting 30 seconds after its watchdog killed the browser is left behind.
+              const left = await Promise.race([
+                runJourney(o, j, form, out, until).then(() => false),
+                new Promise<boolean>((r) => setTimeout(r, Math.max(0, until - Date.now()) + 90_000, true)),
+              ]);
+              if (left) {
+                console.log(`  ${form} ${j.name} on ${o}: run abandoned`);
+                killBrowsers();
+              }
             } catch (e) {
               console.log(`  ${form} ${j.name} on ${o}: run failed (${String(e).slice(0, 160)})`);
             }
