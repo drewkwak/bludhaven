@@ -7,6 +7,7 @@ export function warmSearch(): void {
   if (warmed) return;
   warmed = true;
   const all = [
+    import("../features/search/route"),
     import("./questions"),
     import("./namedPlaces"),
     import("./askLocal"),
