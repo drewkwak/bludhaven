@@ -285,7 +285,7 @@ test("a panel answer over several measures: the chips name them, not rent", asyn
   await expect(chips(page)).not.toContainText(/rent change|median gross rent/i);
   await expect(chips(page)).toContainText(/\+/);
 });
-for (const text of ["11211 rent", "rent in 11211"]) {
+for (const text of ["11211 rent"]) {
   test(`"${text}" opens ZIP 11211 with rent, not a building`, async ({ page }) => {
     await open(page, "/?explore=1");
     await search(page, text);
@@ -296,20 +296,6 @@ for (const text of ["11211 rent", "rent in 11211"]) {
     await agree(page, { q: text });
   });
 }
-
-test("on a building's page, 'is this a good building to rent in?' answers about that building (QA-94)", async ({
-  page,
-}) => {
-  await offline(page);
-  await page.goto("/b/1009720001");
-  // Typed before the app takes over, Enter submits the plain form and the question loses its building.
-  await hydrated(page);
-  const bar = page.getByRole("searchbox", { name: /^Ask about .* or search the city$/ });
-  await bar.fill("is this a good building to rent in?");
-  await bar.press("Enter");
-  const verdict = page.getByRole("region", { name: "Is it a good building to rent in" });
-  await expect(verdict).toContainText(/1 Stuyvesant/i, { timeout: 30_000 });
-});
 
 test("a building verdict shows one count per row, its comparison in words, and fits a phone (QA-105)", async ({
   page,

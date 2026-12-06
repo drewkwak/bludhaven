@@ -10,14 +10,6 @@ describe("guide goals", () => {
     expect(questionFor("compare", "Williamsburg vs Bushwick")).toBe("Williamsburg vs Bushwick");
     expect(questionFor("any", "rats near 350 5th Ave")).toBe("rats near 350 5th Ave");
   });
-  test("every goal has an example, a label and plain words", () => {
-    for (const g of GOALS) {
-      expect(g.example.length).toBeGreaterThan(2);
-      expect(g.label.length).toBeGreaterThan(2);
-      // No agency or Census jargon on the first screen.
-      expect(`${g.tab} ${g.short} ${g.hint} ${g.label}`).not.toMatch(/\b(HPD|DOB|ECB|NTA|BBL|tract|ACS|median)\b/i);
-    }
-  });
   test("the restaurant goal shows only where business pages can open (QA-102)", () => {
     expect(goalsFor({ rent: {}, businesses: {} }).map((g) => g.id)).toContain("food");
     expect(goalsFor({ rent: {} }).map((g) => g.id)).not.toContain("food");

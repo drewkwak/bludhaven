@@ -118,9 +118,6 @@ export async function answerOpens(page: Page) {
   await expect(page.getByRole("region", { name: "Answer" })).toBeVisible({ timeout: 30_000 });
 }
 
-/** Masks for text that changes from run to run (the times casefile steps were taken). */
-export const volatile = (page: Page) => [page.getByRole("navigation", { name: "Layers" })];
-
 /** Opens one group of a building page (Building, Rent, Street · block…): the page shows one at a time. */
 export async function openGroup(page: Page, name: string) {
   await page.getByRole("tab", { name, exact: true }).click();

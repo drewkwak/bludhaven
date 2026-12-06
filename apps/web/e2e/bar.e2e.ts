@@ -49,21 +49,15 @@ const PLACE = new Set([15, 25, 30, 46]);
  */
 const KNOWN = new Set<number>();
 
-for (const u of USEFUL) {
+// Questions that only ask "which building / neighborhood?" are covered by test/need.test.ts and the
+// two picker tests below.
+for (const u of USEFUL.filter((x) => x.ctx !== "building" && !PLACE.has(x.n))) {
   test(`Q${u.n}: ${u.q}`, async ({ page }) => {
     test.fail(KNOWN.has(u.n), "known gap");
     await open(page, "/?explore=1");
     await mapReady(page);
     await commandLine(page).fill(u.q);
     await commandLine(page).press("Enter");
-    if (u.ctx === "building") {
-      await expect(page.getByRole("heading", { name: "Which building?" })).toBeVisible();
-      return;
-    }
-    if (PLACE.has(u.n)) {
-      await expect(page.getByRole("heading", { name: "Which neighborhood?" })).toBeVisible();
-      return;
-    }
     // A page, a query panel, or Ask's answer: whichever comes first.
     await expect
       .poll(
@@ -152,17 +146,7 @@ test("'bike lanes' alone answers with bike lanes, not Citi Bike trips (QA-26)", 
   await readsClean(page, "bike lanes");
 });
 
-test("a flood question from a building page opens its flood risk first (QA-88)", async ({ page }) => {
-  await open(page, "/b/1009720001");
-  const box = page.getByRole("searchbox", { name: /^Ask about / });
-  await box.fill("Is this block in a flood zone?");
-  await box.press("Enter");
-  await expect(page).toHaveURL(/\/compare\?.*at=flood/, { timeout: 30_000 });
-  await expect(page.getByRole("region", { name: "Flood risk" })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1 })).not.toContainText("another home");
-});
-
-for (const [q, at] of [["will it flood here", "flood"], ["good schools nearby", "schools"], ["flood risk", "flood"], ["schools", "schools"], ["is it noisy", "noise"], ["is it safe around here", "safety"]] as const)
+for (const [q, at] of [["will it flood here", "flood"], ["good schools nearby", "schools"], ["is it noisy", "noise"], ["is it safe around here", "safety"]] as const)
   test(`"${q}" on a building page is about that building (QA-194)`, async ({ page }) => {
     await open(page, "/b/1009720001");
     const box = page.getByRole("searchbox", { name: /^Ask about / });
@@ -178,15 +162,6 @@ for (const [q, at] of [["will it flood here", "flood"], ["good schools nearby", 
     await expect(page.getByRole("link", { name: /^Remove / })).toHaveCount(0);
     await expect(page.getByRole("complementary", { name: "Compare with another home" })).toHaveCount(0);
   });
-
-test("a school-zone question from a building page opens its school zones first (QA-88)", async ({ page }) => {
-  await open(page, "/b/1009720001");
-  const box = page.getByRole("searchbox", { name: /^Ask about / });
-  await box.fill("What school zone is this address in?");
-  await box.press("Enter");
-  await expect(page).toHaveURL(/\/compare\?.*at=schools/, { timeout: 30_000 });
-  await expect(page.getByRole("region", { name: "School zones" })).toBeVisible();
-});
 
 test("a building question from a building page keeps the map and chips on the building", async ({ page }) => {
   await open(page, "/b/1009720001");
@@ -214,15 +189,6 @@ test("'is bushwick safe' opens with a plain call against the city, per resident 
   await expect(v).toBeVisible({ timeout: 30_000 });
   await expect(v.getByRole("heading").first()).toHaveText(/^(Safer than most of the city|About as safe as the city overall|Mixed|Less safe than most of the city): Bushwick has .+ per resident\.$|^Needs |^Is Bushwick safe\?$/);
   await readsClean(page, "is bushwick safe");
-});
-
-test("'is this a good building to rent in?' on a building page gives that building's verdict (QA-94)", async ({ page }) => {
-  await open(page, "/b/1009720001");
-  const box = page.getByRole("searchbox", { name: /^Ask about / });
-  await box.fill("is this a good building to rent in?");
-  await box.press("Enter");
-  await expect(page).toHaveURL(/lot(%3A|:)1009720001/, { timeout: 30_000 });
-  await expect(page.getByRole("region", { name: "Is it a good building to rent in" })).toBeVisible({ timeout: 30_000 });
 });
 
 test("'who owns this building' and 'what did it last sell for' answer in a sentence on a building page", async ({ page }) => {

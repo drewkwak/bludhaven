@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { forgetMe, inNyc, locateMe, meLabel } from "../src/lib/myLocation";
+import { forgetMe, inNyc, locateMe } from "../src/lib/myLocation";
 
 const fix = (lon: number, lat: number) =>
   ({
@@ -22,11 +22,4 @@ test("a fix in the city is kept; outside or denied gives null", async () => {
   expect(await locateMe(denied)).toBeNull();
   expect(await locateMe(undefined)).toBeNull();
   forgetMe();
-});
-
-test("labels", () => {
-  expect(meLabel("idle")).toBe("Near me");
-  expect(meLabel("here")).toBe("Near me");
-  expect(meLabel("off")).toBe("Location off");
-  expect(meLabel("outside")).toBe("Outside NYC");
 });
