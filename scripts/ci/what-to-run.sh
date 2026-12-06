@@ -3,7 +3,7 @@
 # $GITHUB_OUTPUT (or prints them when it is unset).
 #
 # Pull request: the gates always run. The e2e suite runs when the PR changes a file the browser
-# loads. Content (Markdown, a story's page and its static files under public/s/) never counts:
+# loads. Content (Markdown; a story's page, its static files under public/s/ and its stories.json entry) never counts:
 # no e2e test opens a hand-built story, and the gates still test and build it.
 #
 # Push to main, in order:
@@ -21,7 +21,9 @@ set -euo pipefail
 # Files the browser loads, or that decide how the suite runs.
 APP='^(apps/(web|api|tiles)/|packages/(ui|schema|catalog|map|charts)/|package\.json$|bun\.lock$|bunfig\.toml$|\.github/workflows/ci\.yml$|scripts/ci/)'
 # Files that never change what the e2e suite sees, even inside the app's folders.
-CONTENT='(\.md$|^apps/web/public/s/|^apps/web/src/features/stories/[^/]+\.html$)'
+# A story is its page, its static files and its entry in stories.json; the e2e build shows one fixed
+# story on the home page and /stories (features/stories/list.ts), so publishing one moves no screenshot.
+CONTENT='(\.md$|^apps/web/public/s/|^apps/web/src/features/stories/([^/]+\.html|stories\.json)$)'
 
 app_files() { grep -vE "$CONTENT" | grep -E "$APP" || true; }
 
