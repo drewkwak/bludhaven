@@ -11,7 +11,9 @@ const token = process.env.CLOUDFLARE_API_TOKEN;
 const [zoneName = "", worker = "", hoursArg] = process.argv.slice(2);
 const hours = Math.max(1, Math.min(72, Number(hoursArg ?? 24)));
 if (!account || !token || !zoneName || !worker) {
-  console.log("usage: CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_API_TOKEN=… bun scripts/ops/visits.ts <zone name> <app Worker> [hours]");
+  console.log(
+    "usage: CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_API_TOKEN=… bun scripts/ops/visits.ts <zone name> <app Worker> [hours]",
+  );
   process.exit(2);
 }
 const API = "https://api.cloudflare.com/client/v4";
@@ -55,9 +57,23 @@ const hour = (d: string | number | undefined) => String(d ?? "").slice(5, 16);
   if (!a) fail("Web Analytics", r.errors);
   else {
     const d = (x: Row, k: string) => x.dimensions[k] ?? "";
-    table("Web Analytics by site (host, tag, page loads, visits):", (a.bySite ?? []).map((x) => [d(x, "requestHost"), String(d(x, "siteTag")).slice(0, 6), x.count, x.sum?.visits ?? 0]));
-    table("Web Analytics by hour (hour, host, page loads, visits):", (a.byHour ?? []).map((x) => [hour(d(x, "datetimeHour")), d(x, "requestHost"), x.count, x.sum?.visits ?? 0]));
-    table("Web Analytics by browser:", (a.byBrowser ?? []).map((x) => [d(x, "userAgentBrowser"), d(x, "deviceType"), x.count]));
+    table(
+      "Web Analytics by site (host, tag, page loads, visits):",
+      (a.bySite ?? []).map((x) => [
+        d(x, "requestHost"),
+        String(d(x, "siteTag")).slice(0, 6),
+        x.count,
+        x.sum?.visits ?? 0,
+      ]),
+    );
+    table(
+      "Web Analytics by hour (hour, host, page loads, visits):",
+      (a.byHour ?? []).map((x) => [hour(d(x, "datetimeHour")), d(x, "requestHost"), x.count, x.sum?.visits ?? 0]),
+    );
+    table(
+      "Web Analytics by browser:",
+      (a.byBrowser ?? []).map((x) => [d(x, "userAgentBrowser"), d(x, "deviceType"), x.count]),
+    );
   }
 }
 
@@ -66,11 +82,18 @@ const hour = (d: string | number | undefined) => String(d ?? "").slice(5, 16);
   const ds = `${worker}_events`.replace(/[^a-z0-9_]/gi, "_");
   const sql = `SELECT toStartOfHour(timestamp) AS hour, SUM(_sample_interval) AS views, COUNT(DISTINCT blob6) AS sessions
     FROM ${ds} WHERE blob1 = 'view' AND timestamp > NOW() - INTERVAL '${hours}' HOUR GROUP BY hour ORDER BY hour`;
-  const r = await fetch(`${API}/accounts/${account}/analytics_engine/sql`, { method: "POST", headers: auth, body: sql });
+  const r = await fetch(`${API}/accounts/${account}/analytics_engine/sql`, {
+    method: "POST",
+    headers: auth,
+    body: sql,
+  });
   if (!r.ok) fail("App page views", `${r.status} ${(await r.text()).slice(0, 300)}`);
   else {
     const rows = ((await r.json()) as { data: { hour: string; views: number; sessions: number }[] }).data;
-    table("App page-view events by hour (hour, views, daily sessions):", rows.map((x) => [hour(x.hour), x.views, x.sessions]));
+    table(
+      "App page-view events by hour (hour, views, daily sessions):",
+      rows.map((x) => [hour(x.hour), x.views, x.sessions]),
+    );
   }
 }
 
@@ -96,16 +119,28 @@ const hour = (d: string | number | undefined) => String(d ?? "").slice(5, 16);
     if (!a) fail("Zone HTML", r.errors);
     else {
       const d = (x: Row, k: string) => x.dimensions[k] ?? "";
-      table("Zone HTML to non-bot browsers by hour:", (a.byHour ?? []).map((x) => [hour(d(x, "datetimeHour")), d(x, "clientRequestHTTPHost"), x.count]));
-      table("Zone HTML to non-bot browsers by browser:", (a.byBrowser ?? []).map((x) => [d(x, "userAgentBrowser"), d(x, "clientRequestHTTPHost"), x.count]));
-      table("Beacon reports (/cdn-cgi/rum) by hour and status:", (a.rum ?? []).map((x) => [hour(d(x, "datetimeHour")), d(x, "edgeResponseStatus"), x.count]));
+      table(
+        "Zone HTML to non-bot browsers by hour:",
+        (a.byHour ?? []).map((x) => [hour(d(x, "datetimeHour")), d(x, "clientRequestHTTPHost"), x.count]),
+      );
+      table(
+        "Zone HTML to non-bot browsers by browser:",
+        (a.byBrowser ?? []).map((x) => [d(x, "userAgentBrowser"), d(x, "clientRequestHTTPHost"), x.count]),
+      );
+      table(
+        "Beacon reports (/cdn-cgi/rum) by hour and status:",
+        (a.rum ?? []).map((x) => [hour(d(x, "datetimeHour")), d(x, "edgeResponseStatus"), x.count]),
+      );
     }
   }
 }
 
 // 4. The last few hours in 15-minute steps, for matching a known visit against all three counts.
 {
-  const recent = { since: new Date(until.getTime() - Math.min(hours, 4) * 3600e3).toISOString(), until: until.toISOString() };
+  const recent = {
+    since: new Date(until.getTime() - Math.min(hours, 4) * 3600e3).toISOString(),
+    until: until.toISOString(),
+  };
   const fifteen = (d: string | number | undefined) => String(d ?? "").slice(11, 16);
   const r = await gql(
     `query($acc: String!, $since: Time!, $until: Time!) { viewer { accounts(filter: {accountTag: $acc}) {
@@ -115,17 +150,41 @@ const hour = (d: string | number | undefined) => String(d ?? "").slice(5, 16);
   );
   const rows = r.data?.viewer?.accounts?.[0]?.rum;
   if (!rows) fail("Recent Web Analytics", r.errors);
-  else table("Recent Web Analytics (UTC, device, browser, loads, visits):", rows.map((x) => [fifteen(x.dimensions.datetimeFifteenMinutes), x.dimensions.deviceType ?? "", x.dimensions.userAgentBrowser ?? "", x.count, x.sum?.visits ?? 0]));
+  else
+    table(
+      "Recent Web Analytics (UTC, device, browser, loads, visits):",
+      rows.map((x) => [
+        fifteen(x.dimensions.datetimeFifteenMinutes),
+        x.dimensions.deviceType ?? "",
+        x.dimensions.userAgentBrowser ?? "",
+        x.count,
+        x.sum?.visits ?? 0,
+      ]),
+    );
 
   const ds = `${worker}_events`.replace(/[^a-z0-9_]/gi, "_");
   const sql = `SELECT toStartOfFifteenMinutes(timestamp) AS t, blob3 AS device, SUM(_sample_interval) AS views, COUNT(DISTINCT blob6) AS sessions
     FROM ${ds} WHERE blob1 = 'view' AND timestamp > NOW() - INTERVAL '${Math.min(hours, 4)}' HOUR GROUP BY t, device ORDER BY t`;
-  const e = await fetch(`${API}/accounts/${account}/analytics_engine/sql`, { method: "POST", headers: auth, body: sql });
+  const e = await fetch(`${API}/accounts/${account}/analytics_engine/sql`, {
+    method: "POST",
+    headers: auth,
+    body: sql,
+  });
   if (!e.ok) fail("Recent app views", e.status);
   else
-    table("Recent app page views (UTC, device, views, sessions):", ((await e.json()) as { data: { t: string; device: string; views: number; sessions: number }[] }).data.map((x) => [fifteen(x.t.replace(" ", "T")), x.device, x.views, x.sessions]));
+    table(
+      "Recent app page views (UTC, device, views, sessions):",
+      ((await e.json()) as { data: { t: string; device: string; views: number; sessions: number }[] }).data.map((x) => [
+        fifteen(x.t.replace(" ", "T")),
+        x.device,
+        x.views,
+        x.sessions,
+      ]),
+    );
 
-  const z = (await (await fetch(`${API}/zones?name=${encodeURIComponent(zoneName)}`, { headers: auth })).json()) as { result?: { id: string }[] };
+  const z = (await (await fetch(`${API}/zones?name=${encodeURIComponent(zoneName)}`, { headers: auth })).json()) as {
+    result?: { id: string }[];
+  };
   const zr = await gql(
     `query($zone: String!, $since: Time!, $until: Time!) { viewer { zones(filter: {zoneTag: $zone}) {
       html: httpRequestsAdaptiveGroups(limit: 500, orderBy: [datetimeFifteenMinutes_ASC], filter: {datetime_geq: $since, datetime_leq: $until,
@@ -135,20 +194,40 @@ const hour = (d: string | number | undefined) => String(d ?? "").slice(5, 16);
   );
   const html = zr.data?.viewer?.zones?.[0]?.html;
   if (!html) fail("Recent zone HTML", zr.errors);
-  else table("Recent zone HTML, known browsers (UTC, browser, device, pages):", html.map((x) => [fifteen(x.dimensions.datetimeFifteenMinutes), x.dimensions.userAgentBrowser ?? "", x.dimensions.clientDeviceType ?? "", x.count]));
+  else
+    table(
+      "Recent zone HTML, known browsers (UTC, browser, device, pages):",
+      html.map((x) => [
+        fifteen(x.dimensions.datetimeFifteenMinutes),
+        x.dimensions.userAgentBrowser ?? "",
+        x.dimensions.clientDeviceType ?? "",
+        x.count,
+      ]),
+    );
 }
 
 // 5. User agents of the last hour's HTML requests from non-bot clients (agents are not personal).
 {
-  const z = (await (await fetch(`${API}/zones?name=${encodeURIComponent(zoneName)}`, { headers: auth })).json()) as { result?: { id: string }[] };
+  const z = (await (await fetch(`${API}/zones?name=${encodeURIComponent(zoneName)}`, { headers: auth })).json()) as {
+    result?: { id: string }[];
+  };
   const r = await gql(
     `query($zone: String!, $since: Time!, $until: Time!) { viewer { zones(filter: {zoneTag: $zone}) {
       ua: httpRequestsAdaptiveGroups(limit: 40, orderBy: [count_DESC], filter: {datetime_geq: $since, datetime_leq: $until,
         edgeResponseContentTypeName: "html", verifiedBotCategory: ""}) {
         count dimensions { userAgent requestSource } } } } }`,
-    { zone: z.result?.[0]?.id, since: new Date(until.getTime() - 3 * 3600e3).toISOString(), until: until.toISOString() },
+    {
+      zone: z.result?.[0]?.id,
+      since: new Date(until.getTime() - 3 * 3600e3).toISOString(),
+      until: until.toISOString(),
+    },
   );
   const ua = r.data?.viewer?.zones?.[0]?.ua;
   if (!ua) fail("User agents", r.errors);
-  else table("Last 3 hours' HTML by user agent (count, source, agent):", ua.map((x) => [x.count, x.dimensions.requestSource ?? "", String(x.dimensions.userAgent ?? "").slice(0, 150)]));
+  else
+    table(
+      "Last 3 hours' HTML by user agent (count, source, agent):",
+      ua.map((x) => [x.count, x.dimensions.requestSource ?? "", String(x.dimensions.userAgent ?? "").slice(0, 150)]),
+    );
 }
+export {};
