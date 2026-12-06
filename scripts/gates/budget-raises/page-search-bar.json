@@ -1,0 +1,4 @@
+{
+  "reason": "#781, building and place pages get the main search bar: the page bar's suggestion state and its lazy loader sit in the shared bar module; the lists themselves (PageSuggest, business and address search) stay in their own lazy chunk. / measured 346.6 JS against 345.8 and 384.3 total against 384.2.",
+  "routes": { "/": { "js": 1, "total": 1 } }
+}
