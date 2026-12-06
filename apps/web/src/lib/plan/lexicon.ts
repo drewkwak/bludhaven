@@ -128,6 +128,11 @@ export const ASKS: Line[] = [
 ];
 
 export const TIME: Line[] = [
+  // A span back from today, in any count and unit: "the last 30 days", "past few weeks", "since 2020".
+  [
+    / ((last|past|previous|prior|recent|next|coming|first) ((\d+|a|one|two|three|few|couple|couple of|several|many) )?(hours?|days?|nights?|weeks?|months?|years?|decades?)|(this|last|past|next) (week|weekend)|(\d+|a|one|two|three|few|couple|couple of|several) (hours?|days?|weeks?|months?|years?) ago|since (19|20)\d{2}|year to date|ytd|so far|recently|lately|these days|nowadays|days?|weeks?|hours?) /,
+    { tag: "time" },
+  ],
   [
     / ((19|20)\d{2}s?|this year|last year|previous year|this month|last month|per year|a year|yearly|annual\w*|monthly|today|yesterday|now|current\w*|at night|night\w*|overnight|late|evenings?|mornings?|after dark|weekends?|weekdays?|winter|summer|spring|fall|month|months|year|years|decade|decades) /,
     { tag: "time" },
@@ -159,7 +164,7 @@ export const GREETS: Line[] = [
 /** Plain words for a kind of place that name no kind themselves. */
 export const HEADS: Line[] = [
   [
-    / (shops?|stores?|spots?|sites?|places?|locations?|centers?|centres?|offices?|businesses|venues?|joints?|options?) /,
+    / (shops?|stores?|spots?|sites?|sightings?|places?|locations?|centers?|centres?|offices?|businesses|venues?|joints?|options?) /,
     { tag: "head" },
   ],
 ];

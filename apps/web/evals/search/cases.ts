@@ -175,6 +175,13 @@ export const CASES: Case[] = [
   measure("income in bed stuy", "area|verdict|place|compare", "income|acs|people", "bed stuy"),
   measure("noise at night in bushwick", "area|verdict|compare|trend", "noise", "bushwick"),
   measure("noise complaints in astoria in the morning", "area|verdict|compare|trend", "noise", "astoria", "QA-374"),
+  // A span back from today ("the last 30 days", "lately"): read as a time, never left unread.
+  measure("also 25+ spots that got a 311 noise complaint in the last 30 days", "area|verdict|compare|trend|rank", "noise|311"),
+  measure("noise complaints in the past week", "area|verdict|compare|trend", "noise|311"),
+  measure("heat complaints in the past few weeks", "area|verdict|compare|trend", "heat"),
+  measure("noise complaints lately", "area|verdict|compare|trend", "noise|311"),
+  measure("rat sightings in bushwick", "area|verdict|compare", "rodent|rat", "bushwick"),
+  measure("rat sightings in bushwick recently", "area|verdict|compare", "rodent|rat", "bushwick"),
   measure("rats, noise and heat in bed-stuy", "area|verdict|compare", undefined, "bed-stuy"),
   measure("citi bike in williamsburg", "area|dots|verdict|compare", "citibike", "williamsburg"),
   measure("energy use in midtown", "area|verdict|compare", "energy", "midtown"),

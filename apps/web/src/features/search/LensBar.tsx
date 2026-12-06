@@ -33,7 +33,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
-import { layout } from "@bludhaven/ui/tokens/space.stylex";
+import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -406,7 +406,8 @@ const s = stylex.create({
   // When the chips don't fit, the long values (a place's name, "all five boroughs, by …") shorten
   // with an ellipsis, the hint drops out, and the When chip keeps its full text.
   bar: { display: "flex", alignItems: "center", flexWrap: { default: "nowrap", [media.phone]: "wrap" }, gap: "6px", overflow: { default: "hidden", [media.phone]: "visible" },
-    minHeight: { default: "22px", [media.phone]: layout.hit }, marginTop: "2px", paddingLeft: { default: "32px", [media.noHover]: 0 }, fontSize: t.sm, containerType: { default: "inline-size", [media.phone]: "normal" },
+    // A 32 px row on wide screens, the same as the query's row above it in the header's box.
+    minHeight: { default: space.s8, [media.phone]: layout.hit }, marginTop: { default: 0, [media.phone]: "2px" }, paddingLeft: { default: "32px", [media.noHover]: 0 }, fontSize: t.sm, containerType: { default: "inline-size", [media.phone]: "normal" },
     containerName: "lens" },
   // Stacked searches take more room than one row: the chips wrap instead of cutting Where to "W" (QA-155).
   barWrap: { flexWrap: { default: "nowrap", [media.phone]: "wrap" }, overflow: { default: "hidden", [media.phone]: "visible" }, rowGap: "4px", paddingBlock: "2px" },

@@ -17,6 +17,7 @@ import { useFitPlaceholder } from "../../lib/fitPlaceholder";
 import { useShareLink } from "../findings/Share";
 import type { Here } from "../../lib/handoff";
 import { lazy, startTransition, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
@@ -124,6 +125,11 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   const modeOf = (text: string) => (questionShaped(text) ? "ask" : "search");
   const picked = useRef<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  // On a wide screen the note floats under the box rather than growing it: the bar stays one row.
+  // Typing, Escape or a press anywhere else puts it away; the next note shows again.
+  const [noteShut, setNoteShut] = useState(false);
+  const noteEl = useRef<HTMLParagraphElement | null>(null);
+  useEffect(() => setNoteShut(false), [note]);
   useEffect(() => { pending?.step(note); }, [note]);
   const share = useShareLink();
   // A follow-up shows as typed; the question it was read as stays in the address (lib/typed).
@@ -362,6 +368,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   const apply = (d: Decision, text: string): void => {
     if (d.track) trackQuestion(d.track.kind, d.track.text, d.track.ref);
     setNote(d.note ?? null);
+    setNoteShut(false);
     switch (d.do) {
       case "page": return go(withAsked(d.href, text));
       case "ask": return onAsk(d.text, false, undefined, d.about);
@@ -449,6 +456,27 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     void submit(run).finally(() => onRan?.());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run, places]);
+  const floatNote = !!note && !noteShut && !hits.length && !showEx && !away.current?.isConnected && !!input.current;
+  useEffect(() => {
+    if (!floatNote) return;
+    const down = (e: PointerEvent) => {
+      const at = e.target as Node | null;
+      if (at && (noteEl.current?.contains(at) || input.current?.closest("form")?.contains(at))) return;
+      setNoteShut(true);
+    };
+    addEventListener("pointerdown", down, true);
+    return () => removeEventListener("pointerdown", down, true);
+  }, [floatNote]);
+  // The row under the query: the street cleaning map alone has none (its own buttons set it, and the
+  // query chips would be about another map).
+  const chips = parkOnly ? null
+    : simple ? (stackOn ? <div role="group" aria-label={m.search_on_map()} {...stylex.props(s.stack)}><StackChips refs={stackOn} nav={nav} /></div> : null) : (
+      // While an answer is on its way the address still holds the default rent view, so the chips
+      // would name rent for a moment before the answer's own measure: they hold their place, unseen.
+      <div {...stylex.props(s.lens, lensWait && s.lensWait)} aria-hidden={lensWait || undefined}>
+        <LensBar search={search} r={r} nav={nav} places={places} live={Object.keys(boot.root.datasets)} ev={ev} inputRef={input} here={here} drawn={drawn} />
+      </div>
+    );
   const refreshed = latestRefresh(boot.root.datasets);
   // The longest hint the box has room for (a phone or a small laptop gets a shorter one).
   const hint = useFitPlaceholder(input, here ? [m.search_placeholder_here({ place: here.label }), m.search_placeholder_short()] : [m.search_placeholder(), m.search_placeholder_mid(), m.search_placeholder_short()]);
@@ -467,6 +495,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
           <span aria-hidden="true" {...stylex.props(s.prompt)}>⌘K</span>
           <input ref={input} aria-busy={pending?.busy || undefined} onFocus={() => { away.current = null; setGuideBox(null); setFocused(true); setExClosed(false); setEx(-1); warmSearch(); }} value={q} onChange={(e) => {
               setQ(e.target.value);
+              setNoteShut(true);
               // Emptied (a wrong example taken back): the examples come back.
               if (!e.target.value.trim()) { picked.current = null; setExClosed(false); setEx(-1); setNote(null); }
             }} autoComplete="off" spellCheck={false}
@@ -491,6 +520,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
                 }
                 if (e.key === "Escape") { e.preventDefault(); return setExClosed(true); }
               }
+              if (e.key === "Escape" && floatNote) { e.preventDefault(); return setNoteShut(true); }
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && e.shiftKey) { e.preventDefault(); if (q.trim()) onAsk(q.trim(), true); return; }
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void submit(q, true); return; }
               if (!hits.length) return;
@@ -542,16 +572,11 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
           onRemove={forget} onClear={() => { setForgot((f) => [...f, ...recent]); clearRecent(); setEx(-1); }} pages={pages} onShown={setExShown} /></Suspense> : null}
         {note && !hits.length && away.current?.isConnected && !away.current.closest(`[${NOTE_INLINE}]`) ? createPortal(
           <p role="status" {...stylex.props(drop.box, s.listNote)} style={listAt(away.current, true)}><NoteText note={note} /></p>, document.body) : null}
-        {note ? <div {...stylex.props(s.parse)} aria-live="polite"><span {...stylex.props(s.note)}><NoteText note={note} /></span></div>
-          // The street cleaning map alone: its own buttons set it, and the query chips would be about another map.
-          : parkOnly ? null
-          : simple ? (stackOn ? <div role="group" aria-label={m.search_on_map()} {...stylex.props(s.stack)}><StackChips refs={stackOn} nav={nav} /></div> : null) : (
-            // While an answer is on its way the address still holds the default rent view, so the chips
-            // would name rent for a moment before the answer's own measure: they hold their place, unseen.
-            <div {...stylex.props(s.lens, lensWait && s.lensWait)} aria-hidden={lensWait || undefined}>
-              <LensBar search={search} r={r} nav={nav} places={places} live={Object.keys(boot.root.datasets)} ev={ev} inputRef={input} here={here} drawn={drawn} />
-            </div>
-          )}
+        {floatNote ? createPortal(
+          <p ref={noteEl} role="status" {...stylex.props(drop.box, s.listNote, s.noteFloat)} style={{ ...listAt(input.current!, false), ...noteIndent(input.current!) }}><NoteText note={note!} /></p>, document.body) : null}
+        {note ? <div {...stylex.props(s.parse)} aria-live="polite"><span {...stylex.props(s.note)}><NoteText note={note} /></span></div> : null}
+        {/* A phone shows the note in their place; a wide screen floats it, so the chips stay put. */}
+        {chips && note ? <div {...stylex.props(s.wideOnly)}>{chips}</div> : chips}
       </div>
       <div {...stylex.props(s.phoneBtns)}>
         <TextButton sx={s.loc} aria-label={m.search_my_area_label()} onClick={() => locate(places, onPlace, setNote, input)}>{m.search_my_area()}</TextButton>
@@ -597,6 +622,12 @@ function locate(places: Places | undefined, onPlace: (p: NonNullable<Parsed["pla
 // Sizes on the space scale for the address list: a row's text inset and the small gap.
 const INSET = `calc(${space.s2} + ${space.s0})`;
 const NUDGE = `calc(${space.s1} + ${space.s0})`;
+// The wide-screen bar is one row on the logo's center line: the search box's first row is a 32 px
+// line (the Go capsule's height) with 4 px around it, and the box sits as far from the window's top
+// as its bottom sits from the panes below (the grid's gutter included).
+const LINE = space.s8;
+const BOX = `calc(${LINE} + 2 * ${space.s1})`;
+const ABOVE = `calc((${layout.cmd} - ${BOX}) / 2)`;
 
 const s = stylex.create({
   cmd: {
@@ -607,8 +638,9 @@ const s = stylex.create({
     // A phone's first row is every page's top bar (layout.cmd), so the logo sits where it does elsewhere.
     gridTemplateRows: { default: "1fr", [media.phone]: `${layout.cmd} auto` },
     // On the window, above the panes: no rules, the search box is the one thing with an edge.
-    alignItems: "stretch", backgroundColor: color.window, columnGap: { default: shape.gutter, [media.phone]: 0 },
+    alignItems: { default: "start", [media.phone]: "stretch" }, backgroundColor: color.window, columnGap: { default: shape.gutter, [media.phone]: 0 },
     paddingTop: { default: 0, [media.phone]: "env(safe-area-inset-top, 0px)" },
+    paddingBottom: { default: `calc(${ABOVE} - ${shape.gutter})`, [media.phone]: 0 },
   },
   // The logo sits at layout.logoInset from the window's top and left, as on every other page (the bar
   // starts one gutter in on wide screens); a phone's short bar centres it.
@@ -620,15 +652,18 @@ const s = stylex.create({
   srOnly: { position: "absolute", width: "1px", height: "1px", margin: "-1px", padding: 0, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", borderWidth: 0 },
   name: { display: "flex", alignItems: "center", fontWeight: t.w600, fontSize: "15px", letterSpacing: "-0.01em", color: color.fg, textDecoration: "none" },
   lyr: { marginLeft: "auto", display: { default: "inline-block", [media.phone]: "none" } },
-  // On wide screens a well with 8 px all round, centred in the bar: one line on its own, two with the chips.
-  q: { display: "flex", flexDirection: "column", justifyContent: "center", alignSelf: { default: "center", [media.phone]: "stretch" },
-    paddingInline: { default: "12px", [media.phone]: "16px" }, paddingTop: { default: "8px", [media.phone]: 0 }, paddingBottom: { default: "8px", [media.phone]: "4px" },
+  // On wide screens a well with 4 px around 32 px rows: one row on its own, a second for the chips.
+  // Its first row shares the logo's center line, and the Go capsule sits 4 px in from three edges.
+  q: { display: "flex", flexDirection: "column", justifyContent: "center", alignSelf: { default: "start", [media.phone]: "stretch" },
+    paddingInlineStart: { default: space.s3, [media.phone]: "16px" }, paddingInlineEnd: { default: space.s1, [media.phone]: "16px" },
+    paddingTop: { default: space.s1, [media.phone]: 0 }, paddingBottom: { default: space.s1, [media.phone]: "4px" },
     minWidth: 0, gridColumn: { default: "auto", [media.phone]: "1 / -1" },
     // A rounded well on wide screens; a phone keeps its own full-width row.
     backgroundColor: { default: color.well, [media.phone]: "transparent" }, borderRadius: shape.radiusMd,
     boxShadow: { default: `inset 0 0 0 1px ${color.edge}`, ":focus-within": `inset 0 0 0 1px ${color.edge2}`, [media.phone]: null },
-    marginBlock: 0 },
-  form: { display: "flex", alignItems: "center", gap: "10px", minWidth: 0, position: "relative" },
+    marginBlock: 0, marginTop: { default: ABOVE, [media.phone]: 0 } },
+  form: { display: "flex", alignItems: "center", gap: "10px", minWidth: 0, position: "relative",
+    height: { default: LINE, [media.phone]: "auto" }, paddingInlineEnd: { default: space.s2, [media.phone]: 0 } },
   prompt: { fontWeight: t.w500, fontSize: t.sm, color: color.fg3, display: { default: "inline", [media.noHover]: "none" } },
   input: {
     flex: 1, minWidth: 0, borderWidth: 0, backgroundColor: "transparent", outline: "none", color: color.fg, padding: 0,
@@ -639,7 +674,8 @@ const s = stylex.create({
     "::placeholder": { color: color.fg3 },
   },
   // One line on wide screens (never spilling over the map); it wraps on phones, where the bar grows.
-  parse: { display: { default: "flex", [media.phone]: "block" }, alignItems: "center", flexWrap: { default: "nowrap", [media.phone]: "wrap" }, overflow: { default: "hidden", [media.phone]: "visible" }, whiteSpace: { default: "nowrap", [media.phone]: "normal" }, fontSize: t.sm, lineHeight: "18px", minHeight: layout.hit, color: color.fg3, marginTop: "2px",
+  // A phone's note line; a wide screen floats the note under the box instead (noteFloat).
+  parse: { display: { default: "none", [media.phone]: "block" }, alignItems: "center", flexWrap: { default: "nowrap", [media.phone]: "wrap" }, overflow: { default: "hidden", [media.phone]: "visible" }, whiteSpace: { default: "nowrap", [media.phone]: "normal" }, fontSize: t.sm, lineHeight: "18px", minHeight: layout.hit, color: color.fg3, marginTop: "2px",
     paddingLeft: { default: "32px", [media.noHover]: 0 } },
   part: { display: { default: "inline-flex", [media.phone]: "inline" }, alignItems: "center" },
   sep: { marginInline: { default: "10px", [media.phone]: "6px" }, color: color.rule2 },
@@ -655,10 +691,13 @@ const s = stylex.create({
   lens: { display: "contents" },
   // Inherited through display: contents, so the row keeps its layout.
   lensWait: { visibility: "hidden" },
-  stack: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", marginTop: "4px", fontSize: t.sm },
+  stack: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", marginTop: { default: 0, [media.phone]: "4px" }, minHeight: { default: LINE, [media.phone]: 0 }, fontSize: t.sm },
+  wideOnly: { display: { default: "contents", [media.phone]: "none" } },
+  noteFloat: { display: { default: "block", [media.phone]: "none" }, margin: 0 },
   listNote: { paddingInline: space.s3, paddingBlock: NUDGE, fontSize: t.sm, color: color.fg2 },
   opt: { justifyContent: "space-between", gap: INSET },
-  go: { display: { default: "none", [media.noHover]: "inline-flex" }, flexShrink: 0, alignSelf: "center" },
+  // Pulled out to the box's 4 px inset, so the capsule sits evenly in the well's corner.
+  go: { display: { default: "none", [media.noHover]: "inline-flex" }, flexShrink: 0, alignSelf: "center", marginInlineEnd: { default: `calc(-1 * ${space.s2})`, [media.phone]: 0 } },
   // On a wide screen too once an example filled the box: Return sends it, and so does this.
   goPicked: { display: "inline-flex" },
   // The address takes the room first and wraps between words, never inside one.
@@ -686,9 +725,17 @@ const s = stylex.create({
   // Underlined text like "Chip in": the button's own bottom rule sat a finger's height below the word.
   loc: { display: "block", borderWidth: 0, borderBottomWidth: 0, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px",
     paddingInline: 0, minHeight: layout.touch, fontSize: t.md, color: color.fg },
-  meta: { whiteSpace: "nowrap", display: { default: "flex", [media.phone]: "none" }, alignItems: "center", gap: "6px", paddingInlineStart: "8px", paddingInlineEnd: "12px" },
+  // The box's first row, so Donate, Share and More share its center line.
+  meta: { whiteSpace: "nowrap", display: { default: "flex", [media.phone]: "none" }, alignItems: "center", gap: "6px", paddingInlineStart: "8px", paddingInlineEnd: "12px",
+    height: BOX, marginTop: ABOVE },
   heart: { width: "14px", height: "14px", fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinejoin: "round" },
 });
+
+/** The floating note's text starts where the query's text does (one left edge under the box). */
+const noteIndent = (el: HTMLElement): CSSProperties => {
+  const pane = el.closest("form")?.parentElement;
+  return pane ? { paddingInlineStart: `${Math.max(0, el.getBoundingClientRect().left - pane.getBoundingClientRect().left - 1)}px` } : {};
+};
 
 /** Where the address list goes: under the box that asked, as wide as the header's box or the guide's field. */
 const listAt = (el: HTMLElement, own: boolean) => dropAt(el, own ? layout.rail : undefined);

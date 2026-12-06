@@ -1,0 +1,4 @@
+{
+  "reason": "#773, the desktop header as one balanced row: the search note floats under the box (a portal with its dismiss handling) and the time-span words the search now reads. / measured 382.3 against 382.3 total; JS stays under its cap.",
+  "routes": { "/": { "total": 1 } }
+}
