@@ -37,10 +37,15 @@ import { donateResponse } from "./features/money/donate.server";
 import { toSiteOrigin } from "./lib/siteOrigin";
 import { shortLink } from "./features/analytics/from";
 import { INTERNAL_PATH, internalResponse, isInternal, markInternalPage } from "./lib/internal.server";
+import { suggestResponse } from "./features/suggest/suggest.server";
+import { inboxResponse } from "./features/suggest/admin.server";
+import { INBOX_PATH } from "./features/suggest/admin";
+import { SUGGEST_PATH } from "./features/suggest/shape";
 import { paraglideMiddleware } from "./paraglide/server.js";
 import "./lib/serverFnLocale";
 
 export { AskLedger } from "./ask/ledger";
+export { SuggestionInbox } from "./features/suggest/suggest.server";
 
 const start = createStartHandler(defaultStreamHandler);
 const bindings = env as { PUB?: R2Bucket; TILES?: Fetcher; DB?: D1Database; OG?: Fetcher };
@@ -142,6 +147,8 @@ async function route(req: Request, url: URL, nonce: string): Promise<Response> {
     if (url.pathname === "/api/v1/sponsor" && req.method === "GET") return sponsorResponse();
     if (url.pathname === "/api/v1/donate" && req.method === "POST") return donateResponse(req, url);
     if (url.pathname === "/ops/questions" || url.pathname === "/ops/questions.md") return opsResponse(req, url.pathname.endsWith(".md"));
+    if (url.pathname === SUGGEST_PATH && req.method === "POST") return suggestResponse(req);
+    if (url.pathname === INBOX_PATH) return inboxResponse(req, url);
     if (url.pathname === "/api/v1/ask/pool/stripe" && req.method === "POST") return handleStripe(req);
     if ((url.pathname === LIVE_PATH || url.pathname.startsWith(`${LIVE_PATH}/`)) && req.method === "GET") return trafficResponse(url.pathname.slice(LIVE_PATH.length));
     if (url.pathname.startsWith(`${AERIAL_PATH}/`) && req.method === "GET") return aerialResponse(url.pathname.slice(AERIAL_PATH.length));

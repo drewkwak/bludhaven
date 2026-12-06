@@ -28,8 +28,7 @@ const NearestCam = lazy(() => import("../traffic/NearestCam"));
 const SHOWN = 12;
 
 /** Where a reader reports a wrong or out-of-date record on this page. */
-const correctionHref = (id: string) =>
-  `https://github.com/drewkwak/bludhaven/issues/new?labels=business-correction&title=${encodeURIComponent(`Business record correction: ${id}`)}`;
+const correctionHref = (id: string) => `/suggest?kind=correction&page=${encodeURIComponent(`/biz/${id}`)}`;
 
 const GROUP: Record<Group, () => string> = {
   temp: m.biz_g_temp,
@@ -166,7 +165,7 @@ export function BusinessPage({ v }: { v: BusinessView }) {
             caption={food ? m.biz_sources_food({ when }) : m.biz_sources_dcwp({ when })}
           >
             <LinkList rows={sourceSets(food).map((r) => ({ ...r, value: "↗" }))} />
-            <a href={localHref(correctionHref(b.id))} target="_blank" rel="noreferrer" {...stylex.props(s.report)}>
+            <a href={localHref(correctionHref(b.id))} {...stylex.props(s.report)}>
               {m.biz_report_error()}
             </a>
             <Empty>{m.biz_built({ date: NY_DATE(v.refreshed) })}</Empty>

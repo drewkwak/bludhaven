@@ -12,6 +12,7 @@
   // STRIPE_SECRET_KEY (also a secret) lets the /donate page start Stripe Checkout itself.
   // Ask (C9): Workers AI through AI Gateway, and one Durable Object that keeps the spend cap.
   "ai": { "binding": "AI", "remote": true },
-  "durable_objects": { "bindings": [{ "name": "ASK_LEDGER", "class_name": "AskLedger" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AskLedger"] }]
+  // SUGGESTIONS: visitors' suggestions and the private inbox (features/suggest).
+  "durable_objects": { "bindings": [{ "name": "ASK_LEDGER", "class_name": "AskLedger" }, { "name": "SUGGESTIONS", "class_name": "SuggestionInbox" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AskLedger"] }, { "tag": "v2", "new_sqlite_classes": ["SuggestionInbox"] }]
 }
