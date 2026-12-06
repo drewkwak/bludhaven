@@ -103,6 +103,9 @@ export function MoreMenu({ donate = false, note }: { donate?: boolean; note?: Re
           >
             {scheme === "dark" ? m.shell_light_mode() : m.shell_dark_mode()}
           </button>
+          <a href={localHref(`/suggest?page=${encodeURIComponent(path)}`)} onClick={() => close()} {...stylex.props(s.row)}>
+            {m.suggest_menu()}
+          </a>
           <a href={localHref("/privacy")} onClick={() => close()} {...stylex.props(s.row)}>
             {m.search_privacy()}
           </a>
