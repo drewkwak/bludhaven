@@ -5,6 +5,7 @@
 import { openPage } from "../../lib/instantLinks";
 import * as stylex from "@stylexjs/stylex";
 import { ThemeSwitch } from "../shell/ThemeSwitch";
+import { SuggestLink } from "../shell/SuggestLink";
 import { Logo } from "../brand/Logo";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { EXAMPLES_ID, exampleRows, type ExampleRow } from "../../lib/examples";
@@ -52,6 +53,28 @@ export function DossierPage({ trail, kind, id, title, where, lede, actions, main
   );
 }
 
+// `plain`: a suggestion picked from the list (an address, a place), searched as itself rather than
+// as a question about this page's place.
+async function runSearch(text: string, plain: boolean, here: string | undefined, box: HTMLInputElement | null) {
+  const q = text.trim();
+  if (!q) return;
+  addRecent(q);
+  const ref = plain ? undefined : hereOf(location.pathname);
+  // A question this building's own page answers in full ("internet?", "who owns it") opens
+  // that section here, with no trip through the workspace and back.
+  // Loaded on the first search, so the pages that share this bar don't carry it up front.
+  const sec = ref?.startsWith("bbl:") ? (await import("../../lib/lotSection")).sectionHere(q) : undefined;
+  if (sec && document.getElementById(sec)) {
+    box?.blur();
+    if (location.hash === `#${sec}`) dispatchEvent(new HashChangeEvent("hashchange"));
+    else location.hash = sec;
+    return;
+  }
+  // In place when the router can (lib/instantLinks): the workspace's "Searching…" covers the
+  // swap, with no document reload in between.
+  openPage(handoffHref(q, ref && here ? { ref, label: here } : undefined));
+}
+
 /**
  * The bar every dossier page has: the mark home, the trail back up to the city, and the command
  * line. A question typed here is answered in the workspace about this page's place (lib/handoff):
@@ -87,27 +110,7 @@ export function TopBar({ trail, about: here }: { trail: Crumb[]; about?: string 
   const showEx = focused && empty && !closed && rows.length > 0 && !!input.current;
   const exAt = ex < 0 ? -1 : Math.min(ex, rows.length - 1);
   const forget = (q: string) => { removeRecent(q); setForgot((f) => [...f, q]); };
-  // `plain`: a suggestion picked from the list (an address, a place), searched as itself rather than
-  // as a question about this page's place.
-  const run = async (text: string, plain = false) => {
-    const q = text.trim();
-    if (!q) return;
-    addRecent(q);
-    const ref = plain ? undefined : hereOf(location.pathname);
-    // A question this building's own page answers in full ("internet?", "who owns it") opens
-    // that section here, with no trip through the workspace and back.
-    // Loaded on the first search, so the pages that share this bar don't carry it up front.
-    const sec = ref?.startsWith("bbl:") ? (await import("../../lib/lotSection")).sectionHere(q) : undefined;
-    if (sec && document.getElementById(sec)) {
-      input.current?.blur();
-      if (location.hash === `#${sec}`) dispatchEvent(new HashChangeEvent("hashchange"));
-      else location.hash = sec;
-      return;
-    }
-    // In place when the router can (lib/instantLinks): the workspace's "Searching…" covers the
-    // swap, with no document reload in between.
-    openPage(handoffHref(q, ref && here ? { ref, label: here } : undefined));
-  };
+  const run = (text: string, plain = false) => runSearch(text, plain, here, input.current);
   // A recent search runs again; an example only fills the box (examples never send).
   const pickRow = (row: ExampleRow) => {
     const el = input.current;
@@ -146,10 +149,11 @@ export function TopBar({ trail, about: here }: { trail: Crumb[]; about?: string 
             placeholder={hint} {...stylex.props(s.input)} />
         </form>
         </div>
-        {focused && typed.trim() && input.current ? <Suspense fallback={null}><PageSuggest q={typed} input={input.current}
-          onGo={(go) => { input.current!.value = go; void run(go, true); }} onHref={(href) => { input.current?.blur(); openPage(href); }} /></Suspense> : null}
+        <Typed on={focused} q={typed} input={input.current} run={run} />
         {showEx ? <Suspense fallback={null}><Examples rows={rows} anchor={input.current!} active={exAt} onPick={pickRow} onHover={setEx}
           onRemove={forget} onClear={() => { setForgot((f) => [...f, ...recent]); clearRecent(); setEx(-1); }} pages={[]} onShown={noop} /></Suspense> : null}
+        {/* Phones leave it out: there the search box needs the room (layout.e2e). */}
+        <SuggestLink sx={s.wideOnly} />
         <ThemeSwitch />
         <a href={localHref("/places")} {...stylex.props(s.search)}>{m.page_all_places()}</a>
       </header>
@@ -169,6 +173,20 @@ export function TopBar({ trail, about: here }: { trail: Crumb[]; about?: string 
 }
 
 const noop = () => {};
+
+/** While the box has words in it and focus: the places, businesses and addresses they match. */
+function Typed({ on, q, input, run }: { on: boolean; q: string; input: HTMLInputElement | null; run: (text: string, plain: boolean) => Promise<void> }) {
+  if (!on || !q.trim() || !input) return null;
+  const go = (text: string) => {
+    input.value = text;
+    void run(text, true);
+  };
+  const open = (href: string) => {
+    input.blur();
+    openPage(href);
+  };
+  return <Suspense fallback={null}><PageSuggest q={q} input={input} onGo={go} onHref={open} /></Suspense>;
+}
 
 /** A section: a small header line (title left, period or scope right), the body, then the caption. */
 export function Section({ title, aside, caption, children, id }: { title: string; aside?: ReactNode; caption?: ReactNode; children: ReactNode; id?: string }) {
@@ -239,6 +257,7 @@ export const pageStyles = stylex.create({
 });
 
 const s = stylex.create({
+  wideOnly: { display: { default: "inline-flex", [media.phone]: "none" } },
   page: { height: "100%", overflow: "auto", backgroundColor: color.window, color: color.fg },
   // On the window, like the app's own bar: no rule under it, the search box is the one edge.
   // The logo, the search box across the rest of the bar, then the theme switch and All places, all on

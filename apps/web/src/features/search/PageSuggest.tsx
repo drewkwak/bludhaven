@@ -28,7 +28,7 @@ const ADDRESS_LIST_ID = "bh-page-address-list";
 let root: Promise<RootManifest> | undefined;
 const rootOnce = () =>
   (root ??= pubJson<unknown>("manifest.json")
-    .then((r) => decodeRoot(r) as RootManifest)
+    .then((r): RootManifest => decodeRoot(r))
     .catch((e) => {
       root = undefined;
       throw e;
@@ -79,6 +79,69 @@ export function PageSuggest({
   );
 }
 
+/** The address index's matches for the words, a moment after typing stops. */
+function useAddressHits(q: string): AddressHit[] {
+  const [hits, setHits] = useState<AddressHit[]>([]);
+  useEffect(() => {
+    if (q.trim().length < 4) return setHits([]);
+    const ctl = new AbortController();
+    const timer = setTimeout(() => {
+      fetch(`/api/v1/search?v=3&q=${encodeURIComponent(listingAddress(q) ?? q)}`, { signal: ctl.signal })
+        .then((r): Promise<{ data?: AddressHit[] }> | { data?: AddressHit[] } => (r.ok ? r.json() : { data: [] }))
+        .then((j) => {
+          if (!ctl.signal.aborted) setHits((j.data ?? []).map((x) => ({ ...x, label: addressChoice(x.label) })));
+        })
+        .catch(() => {});
+    }, 150);
+    return () => {
+      clearTimeout(timer);
+      ctl.abort();
+    };
+  }, [q]);
+  return hits;
+}
+
+/** Arrow keys, Enter and Escape on the search box drive the open list; the box says which row is on. */
+type ListKeys = {
+  input: HTMLInputElement;
+  open: boolean;
+  count: number;
+  active: number;
+  setActive: (f: (i: number) => number) => void;
+  onEnter: () => void;
+  onClose: () => void;
+};
+function useListKeys({ input, open, count, active, setActive, onEnter, onClose }: ListKeys) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const keys: Record<string, () => void> = {
+        ArrowDown: () => setActive((i) => (i + 1) % count),
+        ArrowUp: () => setActive((i) => (i - 1 + count) % count),
+        Escape: onClose,
+        Enter: onEnter,
+      };
+      const act = keys[e.key];
+      if (!act) return;
+      e.preventDefault();
+      e.stopPropagation();
+      act();
+    };
+    input.addEventListener("keydown", onKey);
+    input.setAttribute("aria-expanded", "true");
+    input.setAttribute("aria-controls", ADDRESS_LIST_ID);
+    input.setAttribute("aria-activedescendant", `${ADDRESS_LIST_ID}-${active}`);
+    return () => {
+      input.removeEventListener("keydown", onKey);
+      input.setAttribute("aria-expanded", "false");
+      input.removeAttribute("aria-activedescendant");
+      if (input.getAttribute("aria-controls") === ADDRESS_LIST_ID) input.removeAttribute("aria-controls");
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, count, active, input, onEnter]);
+}
+
 /** The addresses the words match, from the address index, Enter opening the chosen one. */
 function Addresses({
   q,
@@ -93,66 +156,27 @@ function Addresses({
   onGo: (text: string) => void;
   onHref: (href: string) => void;
 }) {
-  const [hits, setHits] = useState<AddressHit[]>([]);
+  const hits = useAddressHits(q);
   const [active, setActive] = useState(0);
   const [closed, setClosed] = useState(false);
   useEffect(() => {
     setClosed(false);
-    if (q.trim().length < 4) return setHits([]);
-    const ctl = new AbortController();
-    const timer = setTimeout(() => {
-      fetch(`/api/v1/search?v=3&q=${encodeURIComponent(listingAddress(q) ?? q)}`, { signal: ctl.signal })
-        .then((r) => (r.ok ? (r.json() as Promise<{ data: AddressHit[] }>) : { data: [] as AddressHit[] }))
-        .then((j) => {
-          if (!ctl.signal.aborted) {
-            setHits((j.data ?? []).map((x) => ({ ...x, label: addressChoice(x.label) })));
-            setActive(0);
-          }
-        })
-        .catch(() => {});
-    }, 150);
-    return () => {
-      clearTimeout(timer);
-      ctl.abort();
-    };
-  }, [q]);
+    setActive(0);
+  }, [q, hits]);
   const pick = (h: AddressHit) => (h.href ? onHref(h.href) : onGo(h.label));
   const open = hits.length > 0 && !closed;
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      const stop = () => {
-        e.preventDefault();
-        e.stopPropagation();
-      };
-      if (e.key === "ArrowDown") {
-        stop();
-        setActive((i) => (i + 1) % hits.length);
-      } else if (e.key === "ArrowUp") {
-        stop();
-        setActive((i) => (i - 1 + hits.length) % hits.length);
-      } else if (e.key === "Escape") {
-        stop();
-        setClosed(true);
-      } else if (e.key === "Enter" && hits[active]) {
-        stop();
-        pick(hits[active]!);
-      }
-    };
-    input.addEventListener("keydown", onKey);
-    input.setAttribute("aria-expanded", "true");
-    input.setAttribute("aria-controls", ADDRESS_LIST_ID);
-    input.setAttribute("aria-activedescendant", `${ADDRESS_LIST_ID}-${active}`);
-    return () => {
-      input.removeEventListener("keydown", onKey);
-      input.setAttribute("aria-expanded", "false");
-      input.removeAttribute("aria-activedescendant");
-      if (input.getAttribute("aria-controls") === ADDRESS_LIST_ID) input.removeAttribute("aria-controls");
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, hits, active, input]);
+  const on = hits.at(active);
+  useListKeys({
+    input,
+    open,
+    count: hits.length,
+    active,
+    setActive,
+    onEnter: () => on && pick(on),
+    onClose: () => setClosed(true),
+  });
   if (!open) return null;
+  const nta = (h: AddressHit) => (h.nta ? areas?.nta[h.nta]?.[0] : undefined) ?? "";
   return createPortal(
     <div
       role="region"
@@ -170,12 +194,12 @@ function Addresses({
             aria-selected={i === active}
             {...stylex.props(drop.row, s.row, i === active && drop.on)}
             onMouseDown={() => pick(h)}
-            onMouseEnter={() => setActive(i)}
+            onMouseEnter={() => setActive(() => i)}
           >
             <KindIcon kind="address" />
             <span {...stylex.props(s.text)}>
               <span {...stylex.props(s.main)}>{h.label}</span>
-              <span {...stylex.props(s.sub)}>{h.nta && areas?.nta[h.nta] ? areas.nta[h.nta]![0] : ""}</span>
+              <span {...stylex.props(s.sub)}>{nta(h)}</span>
             </span>
           </li>
         ))}

@@ -99,7 +99,7 @@ function Suggest() {
             </button>
           </div>
         ) : (
-          <form onSubmit={send} {...stylex.props(s.form)}>
+          <form onSubmit={(e) => void send(e)} {...stylex.props(s.form)}>
             <div role="radiogroup" aria-label={m.suggest_kind()} {...stylex.props(s.kinds)}>
               {KINDS.map((k) => (
                 <button

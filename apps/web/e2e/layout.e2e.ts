@@ -406,7 +406,8 @@ for (const width of [390, 360]) {
             const out: string[] = [];
             const form = document.querySelector<HTMLElement>('header [role="search"]')!;
             // The box people see is the form's well (the form inside it holds the input and its buttons).
-            const box = form.parentElement!.tagName === "HEADER" ? form : form.parentElement!;
+            const well = form.parentElement;
+            const box = !well || well.tagName === "HEADER" ? form : well;
             if (box.getBoundingClientRect().width < width * 0.45) out.push(`${path}: search box ${Math.round(box.getBoundingClientRect().width)} px`);
             const input = form.querySelector("input")!;
             const st = getComputedStyle(input);
