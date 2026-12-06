@@ -7,12 +7,12 @@ import { m } from "../paraglide/messages.js";
 
 const path = (slug: string) => `/s/${encodeURIComponent(slug)}`;
 
-/** Studies taken down: their links go to the findings. */
+/** Studies taken down: their links go to the stories. */
 const REMOVED = new Set(["is-greenpoint-toxic", "greenpoint-flood", "red-hook-flood", "long-island-city-flood", "rockaways-flood", "you-might-be-rent-stabilized", "the-building-not-the-block", "building-sales-and-construction"]);
 
 export const Route = createFileRoute("/s/$slug")({
   loader: ({ params }) => {
-    if (REMOVED.has(params.slug)) throw redirect({ to: "/findings", statusCode: 301 });
+    if (REMOVED.has(params.slug)) throw redirect({ to: "/stories", statusCode: 301 });
     return getStudy({ data: { slug: params.slug } });
   },
   staleTime: 300_000,

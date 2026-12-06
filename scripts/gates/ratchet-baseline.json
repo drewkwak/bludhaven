@@ -779,27 +779,6 @@
     "typescript/no-unnecessary-condition": 1,
     "typescript/strict-boolean-expressions": 1
   },
-  "apps/web/src/features/findings/Evidence.tsx": {
-    "eslint/complexity": 1,
-    "eslint/no-nested-ternary": 3,
-    "typescript/no-non-null-assertion": 6
-  },
-  "apps/web/src/features/findings/Pages.tsx": {
-    "eslint/no-nested-ternary": 1,
-    "typescript/strict-boolean-expressions": 1
-  },
-  "apps/web/src/features/findings/Share.tsx": {
-    "typescript/no-unnecessary-condition": 1,
-    "typescript/strict-boolean-expressions": 1
-  },
-  "apps/web/src/features/findings/page-words.ts": {
-    "typescript/no-non-null-assertion": 1
-  },
-  "apps/web/src/features/findings/words.ts": {
-    "eslint/no-nested-ternary": 1,
-    "typescript/no-non-null-assertion": 2,
-    "typescript/strict-boolean-expressions": 1
-  },
   "apps/web/src/features/guide/BlockMarks.tsx": {
     "eslint/max-lines-per-function": 2,
     "eslint/max-params": 1,
@@ -1509,6 +1488,10 @@
     "eslint/no-nested-ternary": 4,
     "typescript/no-non-null-assertion": 1,
     "typescript/strict-boolean-expressions": 3
+  },
+  "apps/web/src/features/share/Share.tsx": {
+    "typescript/no-unnecessary-condition": 1,
+    "typescript/strict-boolean-expressions": 1
   },
   "apps/web/src/features/shell/BackButton.tsx": {
     "typescript/no-unsafe-type-assertion": 1
@@ -2428,9 +2411,6 @@
   },
   "apps/web/test/failing.test.ts": {
     "eslint/max-params": 1
-  },
-  "apps/web/test/findings.test.ts": {
-    "typescript/no-non-null-assertion": 2
   },
   "apps/web/test/firstRun.test.ts": {
     "typescript/no-non-null-assertion": 1

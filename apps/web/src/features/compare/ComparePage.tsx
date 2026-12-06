@@ -29,7 +29,7 @@ import type { CompareMap } from "./map.server";
 import type { FloodKind } from "@bludhaven/schema/floodmap";
 import { walkMinutes } from "../../lib/subway";
 import { BackButton } from "../shell/BackButton";
-import { Share } from "../findings/Share";
+import { Share } from "../share/Share";
 import { localHref } from "../../lib/i18n";
 import { Rich } from "../../lib/rich";
 import { m as msg } from "../../paraglide/messages.js";

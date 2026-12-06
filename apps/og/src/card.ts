@@ -6,8 +6,6 @@ import { count, usd } from "@bludhaven/schema/format";
 import { BUILDING_LANES, formatBbl, laneSum, monthIndex } from "@bludhaven/schema/building";
 import { buildingClass, prettyAddress, rentChange } from "../../web/src/features/dossier/format";
 import type { BuildingView, PlaceView } from "../../web/src/features/dossier/types";
-import type { Finding } from "@bludhaven/schema/finding";
-import { headline, KIND_WORDS, shortMonth, times } from "../../web/src/features/findings/words";
 
 export type Tone = "worse" | "typical" | "better";
 
@@ -218,22 +216,6 @@ export function placeCard(v: PlaceView): Card {
     facts: pickFacts(placeFacts(v)),
     ref: `${REF[v.kind]} ${v.id}`,
     map: { at: v.at ?? null, nta: v.kind === "nta" ? [v.id] : nta ? [nta.id] : [] },
-  };
-}
-
-/** A finding's card: what moved, by how much, where, and that it held on months it was not found in. */
-export function findingCard(f: Finding): Card {
-  const base = f.kind === "anomaly" ? "the usual share of the city" : f.kind === "changepoint" ? "the earlier share of the city" : "the earlier citywide level";
-  const facts: Fact[] = [{ tag: "how much", text: `${times(f.ratio)} ${base}: ${count(f.observed)} records, ${shortMonth(f.from)} to ${shortMonth(f.to)}.`, tone: f.ratio >= 1 ? "worse" : "better" }];
-  if (f.kind !== "data_change") facts.push({ tag: "checked", text: "It held in the months it was not found in.", tone: "typical" });
-  return {
-    // A network finding's place names its owner, which a card never does.
-    kicker: f.kind === "network" ? `Finding · ${KIND_WORDS.network}` : `Finding · ${f.place}`,
-    title: headline(f),
-    sub: `${KIND_WORDS[f.kind]}${f.since ? ` since ${shortMonth(f.since)}` : ""} · what happened, not why`,
-    facts: pickFacts(facts),
-    ref: f.level.toUpperCase(),
-    map: { at: null, nta: f.level === "nta" ? [f.geo_id] : [] },
   };
 }
 

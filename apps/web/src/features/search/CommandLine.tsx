@@ -15,7 +15,7 @@ import { Logo } from "../brand/Logo";
 import { SuggestLink } from "../shell/SuggestLink";
 import { MoreMenu } from "../shell/MoreMenu";
 import { useFitPlaceholder } from "../../lib/fitPlaceholder";
-import { useShareLink } from "../findings/Share";
+import { useShareLink } from "../share/Share";
 import type { Here } from "../../lib/handoff";
 import { lazy, startTransition, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
@@ -257,7 +257,6 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   const pages = [
     { href: "/compare", label: m.app_ex_page_compare() },
     { href: "/stories", label: m.app_ex_page_stories() },
-    ...(boot.root.datasets.findings ? [{ href: "/findings", label: m.app_seo_findings() }] : []),
     ...(boot.root.datasets.asp ? [{ href: CURB_MAP_HREF, label: m.app_ex_page_asp() }] : []),
     { href: "/places", label: m.app_ex_page_places() },
     { href: "/catalog", label: m.app_ex_page_catalog({ n: String(Object.keys(boot.root.datasets).length) }) },

@@ -338,7 +338,8 @@ describe("business pages", () => {
     expect(businessSeo("BA-9-2022", undefined, prod).ld).toBeUndefined();
   });
 
-  test("the findings list is in the pages sitemap", () => {
-    expect(STATIC_PAGES).toContain("/findings");
+  test("the stories list is in the pages sitemap, and the removed findings list is not", () => {
+    expect(STATIC_PAGES).toContain("/stories");
+    expect(STATIC_PAGES).not.toContain("/findings");
   });
 });
