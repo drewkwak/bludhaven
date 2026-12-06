@@ -23,6 +23,14 @@ export interface StoryCard {
 /** Every story, newest first. */
 export const STORIES: StoryCard[] = [
   {
+    path: "/s/a-grade-restaurants",
+    title: "A third of New York's A-grade restaurants were cited for mice, rats or roaches",
+    dek: "City health inspection records: A grades given at inspections that cited pests, by date, borough and score.",
+    date: "2026-12-06",
+    thumb: "/s/a-grade-restaurants/thumb.jpg",
+    card: "/s/a-grade-restaurants/og.jpg?v=1",
+  },
+  {
     path: "/s/assaults-on-asian-new-yorkers",
     title: "Serious assaults on Asian New Yorkers have doubled",
     dek: "Felony assaults on Asian New Yorkers per resident, 2015 to 2024, from NYPD complaint records.",
