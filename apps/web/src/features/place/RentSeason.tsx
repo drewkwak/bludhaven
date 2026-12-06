@@ -8,10 +8,10 @@ import type { Places } from "../../lib/data";
 import { CITY_SEASON, monthName, seasonHeadline, seasonRead } from "../../lib/rentSeasons";
 import { Answer, s } from "./Answer";
 import { m as msg } from "../../paraglide/messages.js";
+import { upperFirst } from "../../lib/titleCase";
 
 const COLS = "minmax(0,1fr) auto";
 const st = stylex.create({ wrap: { whiteSpace: "normal" } });
-const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}%`;
 
 export function RentSeason({
@@ -36,7 +36,7 @@ export function RentSeason({
     {
       label: msg.pl2_rs_cheapest(),
       sub: read.from === "place" ? msg.pl2_rs_avg_place() : msg.pl2_rs_avg_where({ where: read.where }),
-      value: cap(monthName(read.lo)),
+      value: upperFirst(monthName(read.lo)),
     },
     read.hi
       ? { label: msg.pl2_rs_against({ month: monthName(read.hi) }), sub: msg.pl2_rs_priciest(), value: signed(read.gap) }

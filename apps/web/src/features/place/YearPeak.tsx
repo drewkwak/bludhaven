@@ -14,11 +14,11 @@ import type { Nav } from "../shell/Workspace";
 import { Answer, Rail, s } from "./Answer";
 import { lowerName } from "../../lib/lowerName";
 import { m as msg } from "../../paraglide/messages.js";
+import { signedPct } from "../../lib/num";
 
 const SHOWN = 10;
 const SHOWN_RANGE = 40;
 const COLS = "minmax(0,1fr) 112px";
-const pc = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(Math.round(v))}%`;
 
 type Years = { years: { year: number; n: number }[]; name: string; label: string };
 
@@ -125,7 +125,7 @@ export function YearPeak({
                     <span {...stylex.props(s.sub)}>
                       {top
                         ? msg.pl2_peak_most()
-                        : msg.pl2_peak_vs({ pc: pc((r.n / peak.n - 1) * 100), year: String(peak.year) })}
+                        : msg.pl2_peak_vs({ pc: signedPct((r.n / peak.n - 1) * 100), year: String(peak.year) })}
                     </span>
                   </span>
                   <span {...stylex.props(s.cell)}>

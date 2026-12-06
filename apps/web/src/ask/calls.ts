@@ -4,16 +4,16 @@
 // shortlist of dataset descriptions, the same tool results) gives a reply that can be reused: only
 // the answer built from it is made again, from the current data, without a model call.
 import type { RunAI } from "./decide";
+import { sha256 } from "../lib/hash";
 
 export interface CallStore {
   cached(key: string): Promise<string | undefined> | string | undefined;
   store(key: string, body: string): Promise<void> | void;
 }
 
-const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 
 export const callKey = async (model: string, input: Record<string, unknown>) =>
-  `call|${model}|${hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(input))))}`;
+  `call|${model}|${await sha256(JSON.stringify(input))}`;
 
 /**
  * Wraps a model runner so a reply already given to the same input is reused. A reused reply carries

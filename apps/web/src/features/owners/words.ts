@@ -76,3 +76,9 @@ export function boroName(digit: string, short = false): string | undefined {
   }
 }
 
+
+/** Two owner names for the same company, ignoring punctuation and suffixes like LLC or Inc. */
+export const sameOwner = (a: string, b: string) => {
+  const k = (x: string) => x.toUpperCase().replace(/[^A-Z0-9]+/g, " ").replace(/\b(L ?L ?C|INC|CORP|CO|LP|LTD)\b/g, "").trim();
+  return k(a) === k(b);
+};

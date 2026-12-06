@@ -10,21 +10,20 @@ import type { Boot } from "../../lib/boot";
 import { moved, mostMoved, type Moved } from "../../lib/changeSince";
 import { loadCube, loadIds, loadManifest, useAsync, type Places } from "../../lib/data";
 import { placementWords } from "../../lib/placement";
-import { medianOf } from "../../lib/gentrify";
+import { median } from "../../lib/math";
 import type { RankFile } from "../../lib/profile";
 import { pubJson } from "../../lib/pub";
 import type { Nav } from "../shell/Workspace";
 import { Answer, num, s } from "./Answer";
 import { Spark } from "./Spark";
 import { lowerName } from "../../lib/lowerName";
-import { intlLocale } from "../../lib/i18n";
 import { m as msg } from "../../paraglide/messages.js";
+import { signedPct } from "../../lib/num";
+import { usd } from "../../lib/num";
 
 const COLS = "minmax(0,1fr) 64px 72px";
 // The dataset's name takes the row's width; its numbers, line and change sit beneath.
 const st = stylex.create({ span: { gridColumn: "1 / -1" }, end: { textAlign: "end" } });
-const pc = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(Math.round(v))}%`;
-const usd = (v: number) => `$${Math.round(v).toLocaleString(intlLocale())}`;
 const at = (c: Cube, year: number, i: number) => { const v = c.years.find((y) => y.year === year)?.value[i]; return v == null || v === NO_VALUE ? null : v; };
 
 interface Row extends Moved { place: (number | null)[]; city: (number | null)[]; rent?: boolean; capped?: boolean; placed?: string }
@@ -72,8 +71,8 @@ export function ChangeSince({ id, from, boot, places, nav, ask }: { id: string; 
         const all: number[] = [], here: number[] = [];
         const yf = rc.years.find((x) => x.year === y)!.flags;
         tids.forEach((_, i) => { const v = at(rc, y, i); if (v == null) return; all.push(v * (re.scale ?? 1)); if (mine.has(i)) { here.push(v * (re.scale ?? 1)); if (y === ys[ys.length - 1] && yf[i]! & CubeFlag.topCoded) capped++; } });
-        pl.push(here.length ? medianOf(here) : null);
-        ci.push(all.length ? medianOf(all) : null);
+        pl.push(here.length ? median(here) : null);
+        ci.push(all.length ? median(all) : null);
       }
       const p0 = pl[0], p1 = pl[pl.length - 1], c0 = ci[0], c1 = ci[ci.length - 1];
       if (ys.length >= 2 && p0 && p1 && c0 && c1) {
@@ -94,8 +93,8 @@ export function ChangeSince({ id, from, boot, places, nav, ask }: { id: string; 
       label={msg.pl_change_label({ name, year: String(d?.start ?? from ?? "") })}
       kick={d ? msg.pl_change_kick({ n: String(all.length), name }) : msg.pl_change_kick_loading({ name })}
       headline={d && (d.rent || lead) ? (() => {
-        const rent = d.rent ? { name, p0: usd(d.rent.p0), p1: usd(d.rent.p1), pc: pc(d.rent.pc), cc: pc(d.rent.cc) } : undefined;
-        const moved = lead ? { ds: lowerName(dsName(lead.ds)), a: num(lead.p0), b: num(lead.p1), lpc: pc(lead.pc), lcc: pc(lead.cc) } : undefined;
+        const rent = d.rent ? { name, p0: usd(d.rent.p0), p1: usd(d.rent.p1), pc: signedPct(d.rent.pc), cc: signedPct(d.rent.cc) } : undefined;
+        const moved = lead ? { ds: lowerName(dsName(lead.ds)), a: num(lead.p0), b: num(lead.p1), lpc: signedPct(lead.pc), lcc: signedPct(lead.cc) } : undefined;
         return rent && moved ? msg.pl_change_headline_both({ ...rent, ...moved }) : rent ? msg.pl_change_headline_rent(rent) : msg.pl_change_headline_most({ name, ...moved! });
       })() : msg.pl_change_how({ name })}
       lede={d === undefined ? msg.pl_change_loading() : !all.length ? msg.pl_change_none()
@@ -117,8 +116,8 @@ export function ChangeSince({ id, from, boot, places, nav, ask }: { id: string; 
                   <span {...stylex.props(s.sub)}>{r.rent ? (r.capped ? msg.pl_change_rent_capped({ a: usd(r.p0), b: usd(r.p1) }) : `${usd(r.p0)} → ${usd(r.p1)}`) : msg.pl_change_a_year({ a: num(r.p0), b: num(r.p1) })}</span>
                   <Spark values={r.place} typical={r.city.map((v) => (v == null ? null : v * k))} />
                   <span {...stylex.props(s.cell)}>
-                    <span {...stylex.props(s.val, i === 0 && s.strong)}>{pc(r.pc)}</span>
-                    <span {...stylex.props(s.sub, st.end)}>{msg.pl_change_city({ pc: pc(r.cc) })}</span>
+                    <span {...stylex.props(s.val, i === 0 && s.strong)}>{signedPct(r.pc)}</span>
+                    <span {...stylex.props(s.sub, st.end)}>{msg.pl_change_city({ pc: signedPct(r.cc) })}</span>
                   </span>
                 </button>
               </li>

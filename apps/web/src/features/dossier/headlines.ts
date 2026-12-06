@@ -8,7 +8,7 @@
 // above good news and curiosities. A tone says which way the fact cuts for someone living there.
 import { classCMeans, stabilizedMeans, taxBreakIs } from "./plain";
 import { m } from "../../paraglide/messages.js";
-import { upFirst } from "./i18n";
+import { upperFirst } from "../../lib/titleCase";
 import { count } from "@bludhaven/schema/format";
 import { laneSum, monthIndex, type Lot } from "@bludhaven/schema/building";
 import { getLocale, intlLocale, type Locale } from "../../lib/i18n";
@@ -245,7 +245,6 @@ const when = (mo: number, end: number) => {
 /** Whole sentences, each its own message, in reading order: empty ones drop out. */
 const say = (...xs: (string | false | null | undefined)[]) => xs.filter(Boolean).join(" ");
 /** Walking minutes at 80 m a minute, straight-line distance stretched by a quarter for streets. */
-export const walkMin = (m: number) => Math.max(1, Math.round((m * 1.25) / 80));
 
 /** Ordered sentence words for HPD's order text: what the violation is about, for the headline. */
 function hazardTopic(
@@ -306,7 +305,7 @@ const HAZARD_SMALL = 50;
 /** "Art Deco, built 1930–1931." (English keeps its lowercase "built" when there is no style.) */
 function styleBuilt(style: string | null | undefined, built: string | null | undefined) {
   const s = `${[style, built ? m.bld_hl_lm_built({ years: built.replace(/\s*-\s*/, "–") }) : null].filter(Boolean).join(", ")}.`;
-  return getLocale() === "en" ? s : upFirst(s);
+  return getLocale() === "en" ? s : upperFirst(s);
 }
 /** A city program still running: no discharge date and no closed wording. */
 const running = (p: { status?: string | null; end?: string | null } | undefined) =>

@@ -4,6 +4,7 @@
 // month cap and the day's share, so the bill stays fixed. The keys are Worker secrets (OWNER_KEY,
 // QA_KEY), never in the repo; rotating one ends every pass it signed. With neither set, /owner is
 // a plain 404.
+import { hex, sha256 } from "../lib/hash";
 
 export type Holder = "owner" | "qa";
 export interface PassEnv {
@@ -18,7 +19,6 @@ const DAYS = 180;
 const MIN_KEY = 16;
 
 const enc = new TextEncoder();
-const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 
 function keysOf(e: PassEnv): [Holder, string][] {
   const out: [Holder, string][] = [];
@@ -45,10 +45,10 @@ function same(a: string, b: string): boolean {
 /** Which holder a typed key belongs to. Both sides are hashed first, so the compare never leaks the key's length. */
 export async function holderOfKey(e: PassEnv, key: string): Promise<Holder | undefined> {
   if (!key) return undefined;
-  const typed = hex(await crypto.subtle.digest("SHA-256", enc.encode(key)));
+  const typed = await sha256(key);
   let found: Holder | undefined;
   for (const [who, secret] of keysOf(e)) {
-    if (same(typed, hex(await crypto.subtle.digest("SHA-256", enc.encode(secret))))) found ??= who;
+    if (same(typed, await sha256(secret))) found ??= who;
   }
   return found;
 }

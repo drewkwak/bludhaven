@@ -53,6 +53,7 @@ import type { MeasureRef } from "@bludhaven/schema";
 import { mark311 } from "../../lib/pill311";
 import { m } from "../../paraglide/messages.js";
 import { intlLocale } from "../../lib/i18n";
+import { upperFirst } from "../../lib/titleCase";
 
 /** Measures that aren't map layers, as the Measure chip names them. */
 const NOT_LAYER: Record<string, () => string> = { buildings: m.app_lens_building_records };
@@ -60,7 +61,6 @@ const BORO_NAME = ["", "Manhattan", "Bronx", "Brooklyn", "Queens", "Staten Islan
 const LEVEL_WORD: Record<string, () => string> = { tract: m.app_lens_level_tract, nta: m.app_lens_level_nta, zip: m.app_lens_level_zip };
 /** Each relation to NYCHA as one phrase ("within 400 m of NYCHA"), so the words around NYCHA can move. */
 const REL_WORD: Record<Relation, () => string> = { around: m.app_lens_rel_around, inside: m.app_lens_rel_inside, outside: m.app_lens_rel_outside, compare: m.app_lens_rel_compare };
-const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 const BOROUGHS: [string, string][] = [["36061", "Manhattan"], ["36047", "Brooklyn"], ["36081", "Queens"], ["36005", "Bronx"], ["36085", "Staten Island"]];
 
 /** `overlay`: drawn over the measure rather than replacing it (the subway map), so it is a checkbox, not one of the radio choices. */
@@ -286,7 +286,7 @@ function StepChip({ i, step, steps, go }: { i: number; step: Step; steps: Step[]
   }
   return (
     <Chip k={m.app_chip_tracts()} label={REL_WORD[step.rel]()}
-      sections={() => [{ title: m.app_lens_which_tracts(), items: RELATIONS.map((rel) => ({ key: rel, label: cap(REL_WORD[rel]()), on: step.rel === rel,
+      sections={() => [{ title: m.app_lens_which_tracts(), items: RELATIONS.map((rel) => ({ key: rel, label: upperFirst(REL_WORD[rel]()), on: step.rel === rel,
         run: () => go({ steps: steps.map((x, j) => (j === i && x.kind === "measure" ? { ...x, rel } : x)) }) })) }]}
       clear={() => go({ steps: steps.slice(0, i) })} />
   );

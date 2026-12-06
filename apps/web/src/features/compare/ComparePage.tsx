@@ -33,7 +33,7 @@ import { Share } from "../findings/Share";
 import { localHref } from "../../lib/i18n";
 import { Rich } from "../../lib/rich";
 import { m as msg } from "../../paraglide/messages.js";
-import { andList } from "../owners/words";
+import { andList, sameOwner } from "../owners/words";
 import { groupTitle, lowerFirst, measureLabel, presetTitle } from "./words";
 import { openPage } from "../../lib/instantLinks";
 
@@ -52,10 +52,6 @@ const KIND: Record<string, () => string> = { lot: msg.side_cmp_kind_lot, tract: 
  * for streets that don't run straight), so the two pages agree (Nov 30: 3 min here, 4 there). */
 const minutes = walkMinutes;
 /** Two spellings of one owner ("EXAMPLE OWNER LLC" and "Example Owner, L.L.C."), as the building page reads them. */
-const sameOwner = (a: string, b: string) => {
-  const k = (x: string) => x.toUpperCase().replace(/[^A-Z0-9]+/g, " ").replace(/\b(L ?L ?C|INC|CORP|CO|LP|LTD)\b/g, "").trim();
-  return k(a) === k(b);
-};
 const AROUND = [
   { key: "station", label: msg.side_cmp_around_station, call: msg.side_cmp_call_station, walk: msg.side_cmp_walk_station },
   { key: "park", label: msg.side_cmp_around_park, call: msg.side_cmp_call_park, walk: msg.side_cmp_walk_park },

@@ -6,17 +6,12 @@
 import { useContext, useEffect, useState } from "react";
 import { AnswerHover, AnswerMap, AnswerMarks, type AnswerPaint, type PaintInput } from "./answerMap";
 import type { Frame } from "./view";
+import { quantile } from "./math";
 
 export type { AnswerPaint, PaintInput };
 
 const CLASSES = 6;
 
-function quantile(sorted: readonly number[], q: number) {
-  const i = (sorted.length - 1) * q;
-  const lo = Math.floor(i),
-    hi = Math.ceil(i);
-  return sorted[lo]! + (sorted[hi]! - sorted[lo]!) * (i - lo);
-}
 
 /** Up to six classes cut at quantiles, rounded to `digits`; equal cuts merge. */
 export function paintBreaks(values: readonly number[], digits = 0): number[] {

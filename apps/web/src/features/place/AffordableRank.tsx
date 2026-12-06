@@ -18,8 +18,9 @@ import type { Nav } from "../shell/Workspace";
 import { Answer, num, Rail, s } from "./Answer";
 import { WorthKnowing } from "./WorthKnowing";
 import { useAnswerMap, useRowHover } from "../../lib/answerPaint";
-import { intlLocale } from "../../lib/i18n";
 import { m as msg } from "../../paraglide/messages.js";
+import { signedPct } from "../../lib/num";
+import { usd } from "../../lib/num";
 
 const SHOWN = 12;
 const COLS = "20px minmax(0,1fr) 72px 88px";
@@ -28,8 +29,6 @@ const NEAR_KM = 6;
 /** "Near" by subway: a scheduled weekday-morning trip this long or shorter, door to door. */
 const NEAR_MIN = 30;
 const BOROUGHS = ["Manhattan", "Brooklyn", "Queens", "Bronx", "Staten Island"];
-const pcs = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(Math.round(v))}%`;
-const usd = (v: number) => `$${Math.round(v).toLocaleString(intlLocale())}`;
 
 export function AffordableRank({ q = "", boot, places, nav, ask }: { q?: string; boot: Boot; places: Places | undefined; nav: Nav; ask?: (q: string) => void }) {
   const parsed = places ? parseQuestion(q, places).place : undefined;
@@ -125,7 +124,7 @@ export function AffordableRank({ q = "", boot, places, nav, ask }: { q?: string;
       top.min != null ? (d.byLine ? msg.pl_aff_fact_walk : msg.pl_aff_fact_away)({ min: String(Math.round(top.min)) }) : "",
       d.hasCrime ? msg.pl_aff_fact_felonies({ n: num(top.crime) }) : "",
     ].filter(Boolean).join(", ");
-    const change = still && d.change.has(top.id) && d.period0 ? msg.pl_aff_fact_still({ pc: pcs(d.change.get(top.id)!), since: d.period0, typical: pcs(d.typicalChange ?? 0) }) : "";
+    const change = still && d.change.has(top.id) && d.period0 ? msg.pl_aff_fact_still({ pc: signedPct(d.change.get(top.id)!), since: d.period0, typical: signedPct(d.typicalChange ?? 0) }) : "";
     const v = { name: name(top.id), scope, facts: change ? `${facts}; ${change}` : facts };
     return safe && d.hasCrime ? msg.pl_aff_headline_safe(v) : msg.pl_aff_headline(v);
   })() : undefined;
@@ -172,7 +171,7 @@ export function AffordableRank({ q = "", boot, places, nav, ask }: { q?: string;
                   <span {...stylex.props(s.n)}>{i + 1}</span>
                   <span {...stylex.props(s.who)}>
                     <span {...stylex.props(s.name, i === 0 && s.strong)}>{name(r.id)}</span>
-                    <span {...stylex.props(s.sub)}>{[r.borough, r.min != null ? (d.byLine ? msg.pl_aff_row_walk({ min: String(Math.round(r.min)), line: d.byLine }) : msg.pl_aff_row_subway({ min: String(Math.round(r.min)) })) : r.km != null ? `${num(r.km)} km` : null, d.change.has(r.id) && d.period0 ? msg.pl_aff_row_since({ pc: pcs(d.change.get(r.id)!), since: d.period0 }) : null].filter(Boolean).join(" · ")}</span>
+                    <span {...stylex.props(s.sub)}>{[r.borough, r.min != null ? (d.byLine ? msg.pl_aff_row_walk({ min: String(Math.round(r.min)), line: d.byLine }) : msg.pl_aff_row_subway({ min: String(Math.round(r.min)) })) : r.km != null ? `${num(r.km)} km` : null, d.change.has(r.id) && d.period0 ? msg.pl_aff_row_since({ pc: signedPct(d.change.get(r.id)!), since: d.period0 }) : null].filter(Boolean).join(" · ")}</span>
                   </span>
                   <span {...stylex.props(s.val, i === 0 && s.strong)}>{usd(r.rent)}{r.capped ? "+" : ""}</span>
                   {d.hasCrime ? (

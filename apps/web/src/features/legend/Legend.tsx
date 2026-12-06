@@ -25,6 +25,7 @@ import { mark311 } from "../../lib/pill311";
 import { getLocale, intlLocale, localHref } from "../../lib/i18n";
 import { isCatName } from "../../lib/catNames";
 import { m } from "../../paraglide/messages.js";
+import { upperFirst } from "../../lib/titleCase";
 
 const MINUS = "−";
 
@@ -154,7 +155,7 @@ export function Legend({
     return (
       <div {...stylex.props(s.legend)}>
         <div {...stylex.props(s.t)}>
-          <Head><b {...stylex.props(s.b)}>{cap(m.legend_bi_title({ a: bi.a, b: bi.b }))}</b></Head>
+          <Head><b {...stylex.props(s.b)}>{upperFirst(m.legend_bi_title({ a: bi.a, b: bi.b }))}</b></Head>
           <span {...stylex.props(s.sub, fold && s.subFold)}>{m.legend_bi_sub({ areas: word(n) })}</span>
         </div>
         <div {...stylex.props(s.biRow)} role="img" aria-label={m.legend_bi_label({ a: bi.a, b: bi.b })}>
@@ -581,7 +582,6 @@ function areasOf(level: string, count: number) {
             : m.legend_areas_other;
   return f({ count, n });
 }
-const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 /**
  * How many areas fall in each class, as short bars over the swatches: the legend doubles as the
  * distribution, so a class nobody is in reads as empty instead of as a color to hunt for.

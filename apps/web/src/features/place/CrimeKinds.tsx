@@ -13,9 +13,9 @@ import { Answer, s } from "./Answer";
 import { getLocale } from "../../lib/i18n";
 import { andList } from "../../lib/andList";
 import { m as msg } from "../../paraglide/messages.js";
+import { signedPct } from "../../lib/num";
 
 const COLS = "minmax(0,1fr) 72px 56px";
-const pc = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(Math.round(v))}%`;
 const st = stylex.create({ end: { textAlign: "end" } });
 
 /** The neighborhoods a place covers (a borough is its neighborhoods), or undefined for the city. */
@@ -171,7 +171,7 @@ export function CrimeKinds({
               >
                 <span {...stylex.props(s.name)}>{r.label}</span>
                 <span {...stylex.props(s.val)}>{count(r.now)}</span>
-                <span {...stylex.props(s.sub, st.end)}>{r.prev ? pc((r.now / r.prev - 1) * 100) : ""}</span>
+                <span {...stylex.props(s.sub, st.end)}>{r.prev ? signedPct((r.now / r.prev - 1) * 100) : ""}</span>
               </button>
             </li>
           ))}

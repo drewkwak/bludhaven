@@ -19,6 +19,7 @@ import { laneHref } from "../dossier/links";
 import { localHref } from "../../lib/i18n";
 import { intlLocale } from "../../lib/i18n";
 import { m as msg } from "../../paraglide/messages.js";
+import { upperFirst } from "../../lib/titleCase";
 
 const YEARS = 3;
 const COLS = "minmax(0,1fr) 64px 64px";
@@ -40,7 +41,6 @@ const rate = (v: number | null) =>
           ? v.toFixed(1)
           : Math.round(v).toLocaleString(intlLocale());
 const BORO = ["", "Manhattan", "Bronx", "Brooklyn", "Queens", "Staten Island"];
-const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
 export function BuildingVerdict({ bbl, q = "", boot, ask }: { bbl: string; q?: string; boot: Boot; ask?: (q: string) => void }) {
   const d = useAsync(async () => {
@@ -135,7 +135,7 @@ export function BuildingVerdict({ bbl, q = "", boot, ask }: { bbl: string; q?: s
             <ol {...stylex.props(s.rows)} aria-label={msg.pl_bv_per100_aria()}>
               {v.lanes.map((l) => (
                 <li key={l.lane} {...stylex.props(s.row)} style={{ gridTemplateColumns: COLS }}>
-                  <span {...stylex.props(s.name)}>{cap(LANE_WORDS[l.lane])}</span>
+                  <span {...stylex.props(s.name)}>{upperFirst(LANE_WORDS[l.lane])}</span>
                   <span {...stylex.props(s.val)}>{rate(l.per100)}</span>
                   <span {...stylex.props(s.val)}>{rate(l.block100)}</span>
                 </li>
@@ -172,7 +172,7 @@ function LaneRow({
         style={{ gridTemplateColumns: ONE }}
       >
         <span {...stylex.props(s.who)}>
-          <span {...stylex.props(s.name, l.side === "worse" && s.strong)}>{cap(LANE_WORDS[l.lane])}</span>
+          <span {...stylex.props(s.name, l.side === "worse" && s.strong)}>{upperFirst(LANE_WORDS[l.lane])}</span>
           <span {...stylex.props(s.sub, st.wrap)}>{versusWords(l)}</span>
         </span>
         <span {...stylex.props(s.cell)}>

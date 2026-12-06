@@ -3,10 +3,9 @@
 // them ("about 2 times Williamsburg's rate"). Pure, so the panel only loads and lays out.
 import { m } from "../paraglide/messages.js";
 import { andList } from "./andList";
-import { intlLocale } from "./i18n";
 import type { MeasureRead } from "./placeVerdict";
+import { usd } from "./num";
 
-const usd = (v: number) => `$${Math.round(v).toLocaleString(intlLocale())}`;
 const and = andList;
 
 /** A difference this small isn't worth a headline. */

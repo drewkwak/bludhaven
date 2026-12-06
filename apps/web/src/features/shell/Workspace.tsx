@@ -96,6 +96,7 @@ import { readerWords } from "../../lib/lang";
 import { m } from "../../paraglide/messages.js";
 import { Searching } from "./Searching";
 import { usePending } from "../../lib/pending";
+import { upperFirst } from "../../lib/titleCase";
 const NetLots = lazy(() => import("../owners/NetLots").then((m) => ({ default: m.NetLots })));
 
 /** A finding's last 24 months under its sentence, so the panel shows the jump it claims (QA-66). */
@@ -112,14 +113,14 @@ function FoundMonths({ f }: { f: FindingCard }) {
 interface AddressHit { label: string; lon: number; lat: number; tract: string | null; bin?: string | null }
 
 /** Area words by level, each its own message so every language words and inflects it its own way. */
-const areaOne = (l: string) => (l === "nta" ? m.app_area_nta() : l === "zip" ? m.app_area_zip() : m.app_area_tract());
-const areaMany = (l: string) => (l === "nta" ? m.app_areas_nta() : l === "zip" ? m.app_areas_zip() : m.app_areas_tract());
+const AREA = {
+  nta: { one: m.app_area_nta, many: m.app_areas_nta, count: m.app_count_nta, everyOther: m.app_every_other_nta, unit: m.app_area_nta },
+  zip: { one: m.app_area_zip, many: m.app_areas_zip, count: m.app_count_zip, everyOther: m.app_every_other_zip, unit: m.app_area_zip },
+  tract: { one: m.app_area_tract, many: m.app_areas_tract, count: m.app_count_tract, everyOther: m.app_every_other_tract, unit: m.app_unit_tract },
+};
+const area = (l: string) => AREA[l === "nta" || l === "zip" ? l : "tract"];
 /** "12 neighborhoods". */
-const areaCount = (l: string, n: number) => (l === "nta" ? m.app_count_nta : l === "zip" ? m.app_count_zip : m.app_count_tract)({ count: n, n: n.toLocaleString(intlLocale()) });
-const everyOther = (l: string) => (l === "nta" ? m.app_every_other_nta() : l === "zip" ? m.app_every_other_zip() : m.app_every_other_tract());
-/** What a count is per: "count per census tract". */
-const unitOf = (l: string) => (l === "nta" ? m.app_area_nta() : l === "zip" ? m.app_area_zip() : m.app_unit_tract());
-const capFirst = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+const areaCount = (l: string, n: number) => area(l).count({ count: n, n: n.toLocaleString(intlLocale()) });
 
 /**
  * Moves the view. `fresh` marks a new question: the view is replaced, not patched (lib/viewState),
@@ -133,11 +134,44 @@ type Place = NonNullable<Parsed["place"]>;
 // Functions, not constants: the words are read in the page's language when the legend draws.
 const NET_TEXT = () => ({ title: m.app_lots_title(), sub: m.app_lots_sub() });
 // The colors' meaning follows parking's time buttons: for a later time they mean before or after it.
-const ASP_TEXT = (later: boolean) => ({ title: m.app_asp_title(), sub: later ? m.app_asp_sub_later() : m.app_asp_sub() });
-const RESTROOM_TEXT = () => ({ title: m.app_map_help(), sub: m.app_help_sub() });
-const LIVE_TEXT = () => ({ title: m.app_lens_live_cams(), sub: m.app_live_sub() });
-const SUBWAY_TEXT = () => ({ title: m.app_map_subway(), sub: m.app_subway_sub() });
-const CAM_TEXT = () => ({ title: m.app_alpr_title(), sub: m.app_alpr_sub() });
+
+/** A layer that takes the stage when asked about alone, in the order one wins over another. */
+type Solo = "asp" | "live" | "subway" | "cams" | "restrooms";
+
+/** The layer asked about alone, if one is: no rent under it, no counts or answer painted, no steps. */
+function soloLayer(search: ViewSearch, datasets: Boot["root"]["datasets"], painted: boolean): Solo | undefined {
+  const on = (l: string) => search.layers.includes(l);
+  if (on("rent") || painted || search.steps.length) return undefined;
+  if (on("asp") && datasets.asp) return "asp";
+  if (on("trafficcams")) return "live";
+  if (on("subwaymap")) return "subway";
+  if (on("alpr")) return "cams";
+  if (helpOn(search.layers) && (datasets.restrooms || datasets.help)) return "restrooms";
+  return undefined;
+}
+
+/** The legend's words while a solo layer has the stage. */
+const SOLO_TEXT: Record<Solo, (later: boolean) => { title: string; sub: string }> = {
+  asp: (later) => ({ title: m.app_asp_title(), sub: later ? m.app_asp_sub_later() : m.app_asp_sub() }),
+  live: () => ({ title: m.app_lens_live_cams(), sub: m.app_live_sub() }),
+  subway: () => ({ title: m.app_map_subway(), sub: m.app_subway_sub() }),
+  cams: () => ({ title: m.app_alpr_title(), sub: m.app_alpr_sub() }),
+  restrooms: () => ({ title: m.app_map_help(), sub: m.app_help_sub() }),
+};
+
+/** The map's caption while a solo layer other than the subway has the stage. */
+function soloCaption(solo: Exclude<Solo, "subway">, later: string): string {
+  switch (solo) {
+    case "asp":
+      return later ? m.app_cap_asp_until({ when: later[0]!.toLowerCase() + later.slice(1) }) : m.app_cap_asp();
+    case "live":
+      return m.app_cap_live();
+    case "cams":
+      return m.app_cap_alpr();
+    case "restrooms":
+      return m.app_cap_help();
+  }
+}
 
 type Asked = { q: string; typed?: string; said?: string; search: ViewSearch };
 const TRAIL_KEY = "bh-thread";
@@ -392,15 +426,11 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   const biA = evFrame ? `${evFrame.catLabel ? `${evFrame.catLabel.toLowerCase()} ` : ""}${(primaryDs && LAYER_INFO[primaryDs]?.name.toLowerCase()) ?? evFrame.unit}` : primarySeries?.label ?? "";
   const bi = useMemo(() => (joined && join?.cmp === "vs" && primarySeries && second ? bivariate(joined.pairs, biA, second.label) : undefined), [joined, join?.cmp, biA, second?.label]);
   const encoding = useEncoding(boot, search, r, fr, evFrame, bi);
-  // Cameras asked about alone: the tracts stay uncolored under them, as for NYCHA developments.
-  const camOnly = search.layers.includes("alpr") && !search.layers.includes("rent") && !evFrame && !paint && !search.steps.length;
-  const liveOnly = search.layers.includes("trafficcams") && !search.layers.includes("rent") && !evFrame && !paint && !search.steps.length;
-  const subwayOnly = search.layers.includes("subwaymap") && !search.layers.includes("rent") && !evFrame && !paint && !search.steps.length;
-  const restroomsOnly = helpOn(search.layers) && !search.layers.some((l) => l === "rent" || l === "alpr" || l === "trafficcams" || l === "asp" || l === "subwaymap") && !evFrame && !paint && !search.steps.length && !!(boot.root.datasets.restrooms || boot.root.datasets.help);
-  // Street cleaning curbs (ADR 0033): the curbs are the question, so the areas under them stay plain.
+  // A layer asked about alone takes the stage (street cleaning, live cameras, the subway, plate
+  // readers, free help): the areas under it stay plain and the panel is about it.
+  const solo = soloLayer(search, boot.root.datasets, !!evFrame || !!paint);
   // The time parking's buttons color the curbs for, in words ("" for now): the caption and legend follow it.
   const later = useHorizon();
-  const aspOnly = search.layers.includes("asp") && !search.layers.includes("rent") && !evFrame && !paint && !search.steps.length && !!boot.root.datasets.asp;
   // License-plate readers: a layer of pins, not areas, so it draws over whatever the map shows.
   const camOn = search.layers.includes("alpr") && !!boot.root.datasets.alpr;
   const cameras = useAsync(camOn ? async () => {
@@ -545,14 +575,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       ? pins!.caption ?? m.app_cap_pins({ label: pins!.label })
     : several && stack
       ? `${m.app_cap_measures({ n: String(stack.measures.length) })}${grayOut}`
-    : restroomsOnly
-      ? m.app_cap_help()
-    : aspOnly
-      ? later ? m.app_cap_asp_until({ when: later[0]!.toLowerCase() + later.slice(1) }) : m.app_cap_asp()
-    : liveOnly && !camOnly
-      ? m.app_cap_live()
-    : camOnly
-      ? m.app_cap_alpr()
+    : solo && solo !== "subway"
+      ? soloCaption(solo, later)
     : paint
       ? paint.kind === "marks"
         ? m.app_cap_marks({ title: paint.title, unit: paint.unit })
@@ -563,8 +587,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       ? join.cmp === "vs" && encoding.bi
         ? `${joined.rho != null ? m.app_cap_bi_corr({ a: encoding.bi.a, b: encoding.bi.b, corr: corrWords(joined.rho) }) : m.app_cap_bi({ a: encoding.bi.a, b: encoding.bi.b })}${grayOut}`
         : join.cmp === "vs"
-        ? `${(joined.rho != null ? m.app_cap_vs_corr : m.app_cap_vs)({ a: primaryWord, b: second?.label ?? lowerName(joinName), level: areaOne(joined.level), corr: joined.rho != null ? corrWords(joined.rho) : "" })}${grayOut}`
-        : `${focus ? m.app_cap_lit_in({ areas: areaCount(joined.level, joined.inN), where: whereLabel(join, joinName), place: focus.name, by: primaryWord }) : m.app_cap_lit({ areas: areaCount(joined.level, joined.inN), where: whereLabel(join, joinName), by: primaryWord })} ${m.app_cap_gray({ what: everyOther(joined.level).toLowerCase() })}`
+        ? `${(joined.rho != null ? m.app_cap_vs_corr : m.app_cap_vs)({ a: primaryWord, b: second?.label ?? lowerName(joinName), level: area(joined.level).one(), corr: joined.rho != null ? corrWords(joined.rho) : "" })}${grayOut}`
+        : `${focus ? m.app_cap_lit_in({ areas: areaCount(joined.level, joined.inN), where: whereLabel(join, joinName), place: focus.name, by: primaryWord }) : m.app_cap_lit({ areas: areaCount(joined.level, joined.inN), where: whereLabel(join, joinName), by: primaryWord })} ${m.app_cap_gray({ what: area(joined.level).everyOther().toLowerCase() })}`
     : measure && stepTracts
       ? (measure.rel === "inside" ? m.app_cap_nycha_inside : measure.rel === "outside" ? m.app_cap_nycha_outside : m.app_cap_nycha_around)({ tracts: areaCount("tract", stepTracts.size), by: primaryWord })
       : evFrame && evName && encoding.dots
@@ -572,8 +596,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       : evFrame && evName
       ? [
           evFrame.change
-            ? m.app_cap_change({ what: evWhat(evName), period: evFrame.period, since: evFrame.change.fromPeriod, unit: encoding.hex ? m.app_unit_hex({ width: String(encoding.hex.width) }) : unitOf(evFrame.level) })
-            : m.app_cap_count({ what: evWhat(evName), period: evFrame.period, unit: encoding.hex ? m.app_unit_hex({ width: String(encoding.hex.width) }) : unitOf(evFrame.level) }),
+            ? m.app_cap_change({ what: evWhat(evName), period: evFrame.period, since: evFrame.change.fromPeriod, unit: encoding.hex ? m.app_unit_hex({ width: String(encoding.hex.width) }) : area(evFrame.level).unit() })
+            : m.app_cap_count({ what: evWhat(evName), period: evFrame.period, unit: encoding.hex ? m.app_unit_hex({ width: String(encoding.hex.width) }) : area(evFrame.level).unit() }),
           ranked ? (search.rank === "top" ? m.app_cap_outlined_most : m.app_cap_outlined_fewest)({ areas: areaCount(evFrame.level, ranked.length) }) : "",
           focus ? m.app_cap_gray_outside({ place: focus.name }) : "",
           evFrame.change ? m.app_cap_violet() : encoding.hex ? m.app_cap_hex() : emptyWords ?? m.app_cap_blue(),
@@ -919,7 +943,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     if (join && joined && join.cmp !== "vs") {
       const ids = (primarySeries?.ids ?? []).filter((id) => !joined.lit.has(id) && (!inside || joined.level !== "tract" || inside.has(id)));
       const l = whereLabel(join, second?.label ?? joinName);
-      return [{ label: m.app_group_lit({ areas: capFirst(areaMany(joined.level)), where: l }), ids: joined.lit }, { label: everyOther(joined.level), ids: new Set(ids) }];
+      return [{ label: m.app_group_lit({ areas: upperFirst(area(joined.level).many()), where: l }), ids: joined.lit }, { label: area(joined.level).everyOther(), ids: new Set(ids) }];
     }
     if (!measure || !setFile || !fr) return undefined;
     if (measure.rel === "compare") return [{ label: m.app_group_near_nycha(), ids: tractsFor(setFile, "around", fr.ids) }, { label: m.app_group_away_nycha(), ids: tractsFor(setFile, "outside", fr.ids) }];
@@ -986,7 +1010,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     const relRent = { around: m.app_step_rent_around, inside: m.app_step_rent_inside, outside: m.app_step_rent_outside, compare: m.app_step_rent_compare };
     const what = several ? m.app_step_side_by_side({ n: String(several.length) }) : askedWhat ? askedWhat : (primaryDs ? (search.cat ? m.app_word_with_cat({ name: LAYER_INFO[primaryDs]?.name ?? primaryDs, cat: search.cat.replace(/-/g, " ") }) : LAYER_INFO[primaryDs]?.name ?? primaryDs)
       : search.steps.some((x) => x.kind === "set") ? (measure ? relRent[measure.rel]() : m.app_nycha_developments()) : r.lens === "change" ? m.app_step_rent_change() : m.app_lens_rent())
-      + (join ? `, ${m.app_group_lit({ areas: areaMany(search.level), where: whereLabel(join, joinName) })}` : "");
+      + (join ? `, ${m.app_group_lit({ areas: area(search.level).many(), where: whereLabel(join, joinName) })}` : "");
     const when = several ? m.app_last_three_years() : primaryDs || askedWhat ? (search.year ? String(search.year) : m.app_step_latest_year()) : per;
     const asked = askedRef.current && askedRef.current.q === search.q ? askedRef.current : null;
     const via = asked ? "ask" : search.q && search.q !== lastQ.current ? "typed" : "menu";
@@ -997,7 +1021,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
 
   const addHere = !ask && !search.query && focus && primaryDs && !sel ? <Suspense fallback={null}><AddMeasure kinds={(evFrame?.categories.length ?? 0) > 1} current={search.cat ? { dataset: primaryDs, cat: search.cat } : { dataset: primaryDs }} place={focus.name.replace(/\s*\(.*\)$/, "")} nav={nav} /></Suspense> : null;
   // No timeline under the legend: on a phone its row closes up instead of leaving a gap.
-  const noLanes = !!(paint || search.simple || camOnly || liveOnly || aspOnly || restroomsOnly || subwayOnly || netView || (several && stack));
+  const noLanes = !!(paint || search.simple || solo || netView || (several && stack));
   const [around, setAround] = useState<AroundAt | null>(null);
   useEffect(() => { if (building && search.q !== (building.q ?? building.label)) setBuilding(null); }, [search.q]);
   const [sheetFull, setSheetFull] = useState(false);
@@ -1203,7 +1227,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       />
       </div>
       <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel && sel.kind !== "nycha" ? sel.id : null} onSelect={(id, add) => select(id, "map", add)} nav={nav}
-        focus={focus ?? answerAt} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame} paint={paint} marks={markLight} encoding={encoding} cameras={camOn ? cameras : undefined} pins={pinsOn ? { v: pins!, shade: pinShade && !!evRaw, onShade: evRaw ? setPinShade : undefined } : undefined} live={liveOn ? { file: live.data, failed: !!live.error } : undefined} subway={subwayOn ? { file: subwayMap.data, failed: !!subwayMap.error } : undefined} neutral={paint?.kind === "marks" || camOnly || liveOnly || subwayOnly || restroomsOnly || aspOnly || legendOff || !!evPending} stack={several ? stack?.layer : null}
+        focus={focus ?? answerAt} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame} paint={paint} marks={markLight} encoding={encoding} cameras={camOn ? cameras : undefined} pins={pinsOn ? { v: pins!, shade: pinShade && !!evRaw, onShade: evRaw ? setPinShade : undefined } : undefined} live={liveOn ? { file: live.data, failed: !!live.error } : undefined} subway={subwayOn ? { file: subwayMap.data, failed: !!subwayMap.error } : undefined} neutral={paint?.kind === "marks" || !!solo || legendOff || !!evPending} stack={several ? stack?.layer : null}
         onAround={(a) => setAround({ ...a, level: (evFrame?.level ?? r.info.level) as AroundAt["level"] })} quiet={guide} simple={simple} />
       {several && !guide ? <Suspense fallback={null}><StackFeed boot={boot} places={places} focusId={severalAt} refs={several} onStack={setStack} /></Suspense> : null}
       {several && !guide && STACK_SIDE ? <Suspense fallback={null}><MeasureStage boot={boot} places={places} focusId={severalAt} refs={several} /></Suspense> : null}
@@ -1211,9 +1235,9 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
 
       <PresentBar nav={nav} />
       {around ? <Suspense fallback={null}><AroundMenu at={around} boot={boot} places={places} nav={nav} search={search} onClose={() => setAround(null)} /></Suspense> : null}
-      {legendOff ? null : <section {...stylex.props(s.lanes, !keyOpen && s.lanesFold, noLanes && s.lanesOne, restroomsOnly && s.lanesPhoneOff)} aria-label={m.app_legend_label()}>
+      {legendOff ? null : <section {...stylex.props(s.lanes, !keyOpen && s.lanesFold, noLanes && s.lanesOne, solo === "restrooms" && s.lanesPhoneOff)} aria-label={m.app_legend_label()}>
         <Legend fold={!keyOpen} r={r} fr={fr} search={search} nav={nav} rent={rent} keys={several && stack ? [] : keys} eventFrame={several && stack ? undefined : evFrame}
-          neutral={neutralView || camOnly || liveOnly || aspOnly || restroomsOnly || subwayOnly || !!(several && stack) || !!evPending} neutralText={several && stack ? { title: m.app_stack_title({ n: String(stack.measures.length) }), sub: m.app_stack_sub({ span: stack.span }) } : evPending ? { title: evPending, sub: m.app_loading_counts() } : camOnly ? CAM_TEXT() : aspOnly ? ASP_TEXT(!!later) : restroomsOnly ? RESTROOM_TEXT() : liveOnly ? LIVE_TEXT() : subwayOnly ? SUBWAY_TEXT() : netView ? NET_TEXT() : undefined} paint={several && stack ? undefined : paint} encoding={encoding} simple={simple}
+          neutral={neutralView || !!solo || !!(several && stack) || !!evPending} neutralText={several && stack ? { title: m.app_stack_title({ n: String(stack.measures.length) }), sub: m.app_stack_sub({ span: stack.span }) } : evPending ? { title: evPending, sub: m.app_loading_counts() } : solo ? SOLO_TEXT[solo](!!later) : netView ? NET_TEXT() : undefined} paint={several && stack ? undefined : paint} encoding={encoding} simple={simple}
           stack={several && stack ? stack.measures : undefined}
           corner={<button type="button" aria-expanded={keyOpen} onClick={() => setKeyOpen(!keyOpen)} {...stylex.props(s.keyBtn)}>{keyOpen ? m.app_key_less() : m.app_key_more()}</button>} />
         {noLanes ? null : <div {...stylex.props(s.lanesWrap, !keyOpen && s.lanesWrapFold)}><Lanes r={r} rent={rent} search={search} nav={nav} clock={evFrame && primaryDs ? { years: evFrame.fullYears.length ? evFrame.fullYears : evFrame.years, year: evFrame.year, label: (y) => (y === evFrame.year ? evFrame.period : String(y)) } : undefined} maxEvents={keys.length ? 1 : 3} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
@@ -1292,19 +1316,19 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
           </a>
         ) : null}
         {search.net && !sel ? <Suspense fallback={null}><NetLots boot={boot} id={search.net} /></Suspense> : null}
-        {aspOnly && !search.query && !sel ? (
+        {solo === "asp" && !search.query && !sel ? (
           // Street cleaning asked about alone: the panel finds the spot and lists the curbs around it.
           <Suspense fallback={null}>
             <ParkPanel boot={boot} q={search.q} at={search.z && search.z.zoom >= 15 ? [search.z.lon, search.z.lat] : undefined} onGo={(lon, lat) => { lowerSheet(); stage.current?.fly([lon, lat], 17.5, "place"); }} />
           </Suspense>
         ) : null}
-        {restroomsOnly && !search.query && !sel ? (
+        {solo === "restrooms" && !search.query && !sel ? (
           // Free help asked about alone: the nearest places, not the rent under them.
           <Suspense fallback={null}>
             <HelpList boot={boot} view={search.z} onGo={(lon, lat) => { lowerSheet(); stage.current?.fly([lon, lat], 16.5, "place"); }} onFit={(b) => stage.current?.fitBox(b)} />
           </Suspense>
         ) : null}
-        {liveOnly && !search.query && !sel ? (
+        {solo === "live" && !search.query && !sel ? (
           // NYC DOT's live cameras asked about alone: the panel is about them, not the rent under them (QA-137).
           <Suspense fallback={null}>
             <LiveList file={live.data} failed={!!live.error} at={search.z ? [search.z.lon, search.z.lat] : undefined} />
@@ -1312,7 +1336,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         ) : null}
         {/* In simple mode the answer is the whole panel: a dossier under it (rent, a comparison to
             shift-click) answered something nobody asked (QA-128). */}
-        {((search.query || search.net || liveOnly || aspOnly || restroomsOnly || subwayOnly) && !sel && !search.focus) || several || (simple && search.query) || askBlank ? null : <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
+        {((search.query || search.net || (solo && solo !== "cams")) && !sel && !search.focus) || several || (simple && search.query) || askBlank ? null : <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
           <Dossier podium={askBody?.kind === "podium" ? askBody.rows.length : undefined} boot={boot} r={r} fr={fr} places={places} sel={sel} selIndex={selIndex} search={search} nav={nav}
             onSelect={(id) => select(id, "list")} focus={focus} inside={inside} onFocus={(f) => setFocus(f, "list")}
             linked={{ setHighlight, setListHover }} ranked={ranked} mix={peopleMix} setFile={setFile} stepTracts={stepTracts} eventFrame={evFrame} withFrame={withFrame?.dataset === withDs ? withFrame : undefined} finding={!!found && !ask} pending={evPending} />

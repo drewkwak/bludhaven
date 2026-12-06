@@ -1291,7 +1291,7 @@
     "eslint/complexity": 1,
     "eslint/max-lines-per-function": 1,
     "eslint/no-nested-ternary": 6,
-    "typescript/no-non-null-assertion": 7,
+    "typescript/no-non-null-assertion": 4,
     "typescript/strict-boolean-expressions": 1
   },
   "apps/web/src/features/place/Response311.tsx": {
@@ -1537,7 +1537,7 @@
     "eslint/max-lines": 1,
     "eslint/max-lines-per-function": 2,
     "eslint/max-params": 2,
-    "eslint/no-nested-ternary": 59,
+    "eslint/no-nested-ternary": 47,
     "react-hooks/exhaustive-deps": 36,
     "typescript/no-non-null-assertion": 37,
     "typescript/no-unnecessary-condition": 12,
@@ -1689,8 +1689,8 @@
     "typescript/no-unsafe-type-assertion": 1
   },
   "apps/web/src/lib/affordable.ts": {
-    "eslint/no-nested-ternary": 2,
-    "typescript/no-non-null-assertion": 8,
+    "eslint/no-nested-ternary": 1,
+    "typescript/no-non-null-assertion": 5,
     "typescript/strict-boolean-expressions": 1
   },
   "apps/web/src/lib/alsoInspected.ts": {
@@ -1709,7 +1709,7 @@
   },
   "apps/web/src/lib/answerPaint.ts": {
     "react-hooks/exhaustive-deps": 1,
-    "typescript/no-non-null-assertion": 7
+    "typescript/no-non-null-assertion": 4
   },
   "apps/web/src/lib/ask.ts": {
     "eslint/complexity": 3,
@@ -1764,8 +1764,7 @@
   },
   "apps/web/src/lib/bikelanes.ts": {
     "eslint/complexity": 1,
-    "eslint/no-nested-ternary": 1,
-    "typescript/no-non-null-assertion": 7
+    "typescript/no-non-null-assertion": 4
   },
   "apps/web/src/lib/bivariate.ts": {
     "eslint/no-nested-ternary": 1,
@@ -1842,7 +1841,7 @@
   },
   "apps/web/src/lib/countScale.ts": {
     "eslint/no-nested-ternary": 1,
-    "typescript/no-non-null-assertion": 7
+    "typescript/no-non-null-assertion": 4
   },
   "apps/web/src/lib/crime.ts": {
     "typescript/strict-boolean-expressions": 1
@@ -1900,8 +1899,7 @@
     "eslint/no-nested-ternary": 2
   },
   "apps/web/src/lib/gentrify.ts": {
-    "eslint/no-nested-ternary": 1,
-    "typescript/no-non-null-assertion": 8
+    "typescript/no-non-null-assertion": 5
   },
   "apps/web/src/lib/gradesAsked.ts": {
     "typescript/no-non-null-assertion": 1
@@ -2073,7 +2071,7 @@
   "apps/web/src/lib/placeVerdict.ts": {
     "eslint/complexity": 2,
     "eslint/no-nested-ternary": 6,
-    "typescript/no-non-null-assertion": 9,
+    "typescript/no-non-null-assertion": 6,
     "typescript/no-unsafe-type-assertion": 1
   },
   "apps/web/src/lib/plan/read.ts": {
@@ -2127,7 +2125,6 @@
     "typescript/strict-boolean-expressions": 5
   },
   "apps/web/src/lib/rail.ts": {
-    "typescript/no-non-null-assertion": 3,
     "typescript/prefer-nullish-coalescing": 1,
     "typescript/strict-boolean-expressions": 1
   },

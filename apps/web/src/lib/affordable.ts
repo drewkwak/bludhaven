@@ -1,6 +1,7 @@
 // "Cheapest neighborhoods near Midtown with low crime" (usefulness Q17): neighborhoods by median
 // rent, kept to those within reach of a named place and with felonies per resident below the
 // city's typical neighborhood. Pure: the panel loads the rent cube, the crime counts and the ACS.
+import { median } from "./math";
 
 export interface AffordIn { id: string; rent: number; capped: boolean; x: number; y: number; borough: string }
 export interface AffordRow extends AffordIn { crime: number; crimePct: number; km: number | null; min: number | null }
@@ -19,11 +20,6 @@ export function radiusKm(q: string): number | undefined {
 }
 
 /** Median of a list (the middle value, or the mean of the two middle ones). */
-export const median = (xs: readonly number[]) => {
-  const s = [...xs].sort((a, b) => a - b), n = s.length;
-  return n ? (n % 2 ? s[(n - 1) / 2]! : (s[n / 2 - 1]! + s[n / 2]!) / 2) : NaN;
-};
-
 /**
  * Cheapest first among places with both numbers, within `radius` km of `near` when given (or, when
  * `minutes` holds each place's travel time, within `within` minutes of it instead), in

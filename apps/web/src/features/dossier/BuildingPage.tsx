@@ -37,13 +37,14 @@ import { Stabilized } from "./Stabilized";
 import { SaleWatch } from "./SaleWatch";
 import { saleWatch } from "./afterSale";
 import { classWords, whereWords } from "./openviol";
-import { keyText, landlordName, looksLikeAddress, networkTitle } from "../owners/words";
+import { keyText, landlordName, looksLikeAddress, networkTitle, sameOwner } from "../owners/words";
 import { landlordSub, networkRecordText } from "./networkRecord";
 import { acrossWords, daylightHours, winterSunLine, floorWords, lossWords, nyMinuteNow, planLoss, sunDays, sunVerdict, telling, type SunKey } from "./stage/hologram/days";
 import type { DaySummary, SunBrief } from "./stage/hologram/sunwork";
 import { briefOf } from "./stage/hologram/lotsun";
 import { busiestHref } from "./links";
-import { BetterNearby, HeadlineList, LifeOfBuilding, SunRow, walkMin } from "./HomeReport";
+import { BetterNearby, HeadlineList, LifeOfBuilding, SunRow } from "./HomeReport";
+import { walkMinutes } from "../../lib/subway";
 import { GlanceTabs } from "./GlanceTabs";
 import { firstGroup, glanceGroups, type GroupKey } from "./glance";
 import { StudyLinks } from "../studies/StudyLinks";
@@ -54,7 +55,8 @@ import { useEscape } from "../shell/useEscape";
 import { localHref } from "../../lib/i18n";
 import { AERIAL_NOW, AERIAL_YEARS, taxPhotoLinks } from "../../lib/aerial";
 import { m } from "../../paraglide/messages.js";
-import { listOf, rich, slot, upFirst } from "./i18n";
+import { listOf, rich, slot } from "./i18n";
+import { upperFirst } from "../../lib/titleCase";
 
 const START = monthIndex(2010, 1);
 // The 3D view (ADR 0022) is its own chunk, fetched after the page is idle or when the stage is pointed at.
@@ -169,7 +171,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
     const owner = !lot.o ? "" : v.network ? m.bld_lede_owner_network({ owner: slot(1), lots: lotsText(v.network.n) })
       : v.owner && v.owner.n > 1 ? m.bld_lede_owner_more({ owner: slot(1), count: v.owner.n - 1, n: count(v.owner.n - 1) })
       : m.bld_lede_owner({ owner: slot(1) });
-    const text = upFirst(m.bld_lede_lot({
+    const text = upperFirst(m.bld_lede_lot({
       kind: lot.y ? m.bld_lede_built({ year: lot.y, article: kindArticle(kindW), kind: kindW }) : m.bld_lede_kind({ article: kindArticle(kindW), kind: kindW }),
       // "An office building with 0 homes" says nothing (QA r60).
       homes: lot.u ? m.bld_lede_homes({ count: lot.u, n: slot(0) }) : "",
@@ -198,7 +200,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
   const base = rentPts.find((p) => p.year === 2010) ?? rentPts.find((p) => p.year === 2014) ?? rentPts.find((p) => p.year >= 2010);
   const ch = latest && base && base !== latest ? rentChange(base, latest) : null;
 
-  const kindLine = upFirst([kind ?? landUse(lot.lu) ?? upFirst(buildingWord()), lot.u != null ? homesText(lot.u) : null].filter(Boolean).join(", "));
+  const kindLine = upperFirst([kind ?? landUse(lot.lu) ?? upperFirst(buildingWord()), lot.u != null ? homesText(lot.u) : null].filter(Boolean).join(", "));
   const facts: [string, React.ReactNode][] = [
     [m.bld_fact_built(), lot.y ?? "–"], [m.bld_fact_floors(), lot.f ?? "–"], [m.bld_fact_class(), lot.c ?? "–"],
     [m.bld_fact_homes(), lot.u != null ? count(lot.u) : "–"], [m.bld_fact_units(), lot.ut != null ? count(lot.ut) : "–"],
@@ -289,7 +291,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
     pests: !rat.n ? null : rat.rats ? m.bld_glance_rats_found({ r: count(rat.rats), n: count(rat.n) }) : m.bld_glance_no_rats({ count: rat.n, n: count(rat.n) }),
     rent: glanceStab ? m.bld_glance_stab({ count: glanceStab, n: count(glanceStab) }) : latest && v.housing === "rental" ? m.bld_glance_area_rent({ usd: usd(latest.v!) }) : null,
     landlord: v.network ? m.bld_glance_network({ buildings: count(v.network.n), homes: count(v.network.units) }) : lot.o ? prettyOwner(lot.o) : null,
-    transit: station ? (station.routes ? m.bld_walk_to_routes({ min: walkMin(station.m), station: station.name, routes: station.routes }) : m.bld_walk_to({ min: walkMin(station.m), station: station.name })) : null,
+    transit: station ? (station.routes ? m.bld_walk_to_routes({ min: walkMinutes(station.m), station: station.name, routes: station.routes }) : m.bld_walk_to({ min: walkMinutes(station.m), station: station.name })) : null,
     street: [v.asp?.blocks.length ? m.bld_glance_cleaning() : null, calls311 ? m.bld_glance_311({ count: calls311, n: count(calls311) }) : null].filter(Boolean).join(" · ") || null,
     biz: bizLine(v.businesses?.rows),
   });
@@ -715,10 +717,6 @@ const PHONE = "(max-width: 899.98px)";
 
 /** The stage: the street map, the network or owner over it, and the key. */
 /** Two spellings of one owner ("EXAMPLE OWNER LLC" and "Example Owner, L.L.C."). */
-const sameOwner = (a: string, b: string) => {
-  const k = (x: string) => x.toUpperCase().replace(/[^A-Z0-9]+/g, " ").replace(/\b(L ?L ?C|INC|CORP|CO|LP|LTD)\b/g, "").trim();
-  return k(a) === k(b);
-};
 
 function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; sun: SunState; mark: string | null }) {
   const net = v.network, own = !net && v.owner && v.owner.n > 1 ? v.owner : null;

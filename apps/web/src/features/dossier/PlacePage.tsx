@@ -28,6 +28,7 @@ import { Rich } from "../../lib/rich";
 import { listOf } from "./i18n";
 import { ComparePlace } from "../compare/ComparePlace";
 import { handoffHref } from "../../lib/handoff";
+import { upperFirst } from "../../lib/titleCase";
 
 const NearestCam = lazy(() => import("../traffic/NearestCam"));
 
@@ -45,7 +46,6 @@ const OFS_: Record<Locale, Record<Kind, string>> = {
   es: { tract: "sectores censales", nta: "barrios", zip: "códigos postales" },
 };
 /** "tract" in a sentence ("this tract", "the typical tract"), in the page's language. */
-const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 const ofWord = (k: Kind) => OF_[getLocale()][k];
 const ofsWord = (k: Kind) => OFS_[getLocale()][k];
 /** A record type's name, as the place views (built nightly, in English) carry it, in the page's language. */
@@ -213,7 +213,7 @@ export function PlacePage({ v }: { v: PlaceView }) {
           {v.rent && latest ? (
             <Panel title={m.bld_pl_rent()} aside={m.bld_pl_dollars({ year: v.rent.baseYear ?? "" })} id="rent"
               caption={(v.kind === "tract" ? m.bld_pl_rent_cap_tract : m.bld_pl_rent_cap)({ of, source: v.rent.source })}>
-              <RentBand rent={v.rent} label={m.bld_pl_this({ of })} typical={cap(m.bld_pl_typical_of({ of }))} />
+              <RentBand rent={v.rent} label={m.bld_pl_this({ of })} typical={upperFirst(m.bld_pl_typical_of({ of }))} />
             </Panel>
           ) : null}
         </MapColumn>

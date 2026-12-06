@@ -14,13 +14,13 @@ import { Answer, Rail, s } from "./Answer";
 import { lowerName } from "../../lib/lowerName";
 import { intlLocale } from "../../lib/i18n";
 import { m as msg } from "../../paraglide/messages.js";
+import { upperFirst } from "../../lib/titleCase";
+import { signedPct } from "../../lib/num";
 
 const SHOWN = 8;
 const COLS = "minmax(0,1fr) 112px";
 /** A month's name (1–12) in the page's language. */
 const monthName = (n: number) => new Intl.DateTimeFormat(intlLocale(), { month: "long", timeZone: "UTC" }).format(Date.UTC(2000, n - 1, 1));
-const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
-const pc = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(Math.round(v))}%`;
 
 export function YearToDate({ dataset, cat, boro, where, boot, nav, ask }: { dataset: string; cat?: string; boro?: Boro; where: string; boot: Boot; nav: Nav; ask?: (q: string) => void }) {
   const d = useAsync(async () => {
@@ -42,10 +42,10 @@ export function YearToDate({ dataset, cat, boro, where, boot, nav, ask }: { data
     <Answer
       label={msg.pl2_ytd_label({ where })}
       kick={msg.pl2_ytd_kick({ what: what || dataset, where })}
-      headline={d ? msg.pl2_ytd_headline({ where: place, now: count(d.now), what, one, month, year: String(d.year), last: count(d.last), prev: String(d.year - 1), pc: pc(d.pct), call: d.clear ? (d.now > d.last ? "rise" : "drop") : "none" }) : msg.pl2_ytd_title()}
+      headline={d ? msg.pl2_ytd_headline({ where: place, now: count(d.now), what, one, month, year: String(d.year), last: count(d.last), prev: String(d.year - 1), pc: signedPct(d.pct), call: d.clear ? (d.now > d.last ? "rise" : "drop") : "none" }) : msg.pl2_ytd_title()}
       lede={d === undefined ? msg.pl2_ytd_reading() : d === null ? msg.pl2_ytd_none() : msg.pl2_ytd_lede({ one, month })}
       note={d ? msg.pl2_ytd_note() : undefined}
-      next={ask && d ? [{ label: cap(msg.pl2_ytd_next({ month })), go: () => ask("what changed in NYC this month") }] : undefined}
+      next={ask && d ? [{ label: upperFirst(msg.pl2_ytd_next({ month })), go: () => ask("what changed in NYC this month") }] : undefined}
     >
       {rows.length && d ? (
         <ol {...stylex.props(s.rows)}>
@@ -54,7 +54,7 @@ export function YearToDate({ dataset, cat, boro, where, boot, nav, ask }: { data
               <button type="button" onClick={() => go(r.year)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: COLS }}>
                 <span {...stylex.props(s.who)}>
                   <span {...stylex.props(s.name, r.year === d.year && s.strong)}>{r.year}</span>
-                  <span {...stylex.props(s.sub)}>{r.year === d.year ? msg.pl2_ytd_this_year() : msg.pl2_ytd_to_this_year({ pc: pc((d.now / r.n - 1) * 100) })}</span>
+                  <span {...stylex.props(s.sub)}>{r.year === d.year ? msg.pl2_ytd_this_year() : msg.pl2_ytd_to_this_year({ pc: signedPct((d.now / r.n - 1) * 100) })}</span>
                 </span>
                 <span {...stylex.props(s.cell)}>
                   <span {...stylex.props(s.val, r.year === d.year && s.strong)}>{count(r.n)}</span>

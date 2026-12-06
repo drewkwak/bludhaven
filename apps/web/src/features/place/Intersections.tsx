@@ -17,6 +17,7 @@ import { AnswerMarks } from "../../lib/answerMap";
 import { useContext, useEffect, useState } from "react";
 import { placeName } from "./CrimeKinds";
 import { m as msg } from "../../paraglide/messages.js";
+import { upperFirst } from "../../lib/titleCase";
 
 /** Intersections drawn as rings: the worst ones, more than the list shows. */
 const MAPPED = 100;
@@ -28,7 +29,6 @@ const COLS = "20px minmax(0,1fr) auto";
 const TITLE: Record<XBy, () => string> = { severity: msg.pl_x_title_severity, ped: msg.pl_x_title_ped, cyc: msg.pl_x_title_cyc };
 const HEADLINE: Record<XBy, typeof msg.pl_x_headline_severity> = { severity: msg.pl_x_headline_severity, ped: msg.pl_x_headline_ped, cyc: msg.pl_x_headline_cyc };
 const crashes = (n: number) => msg.pl_x_crashes({ count: n, n: count(n) });
-const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 const st = stylex.create({ none: { color: color.fg2 } });
 const title = (b: string) => b.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
 
@@ -97,7 +97,7 @@ export function IntersectionRank({ by, q, at = [], boot, places, ask }: { by: XB
                   <span {...stylex.props(s.sub)}>
                     {row[5] ? `${places?.nta[row[5]]?.[0] ?? row[5]} · ` : ""}{msg.pl_x_row({ crashes: crashes(v[X.crashes]!), ped: count(v[X.ped]!), cyc: count(v[X.cyc]!) })}
                   </span>
-                  {by === "cyc" && bikeAt(row, near) ? <span {...stylex.props(s.sub, !row[7] && st.none)}>{cap(bikeAt(row, near)!)}</span> : null}
+                  {by === "cyc" && bikeAt(row, near) ? <span {...stylex.props(s.sub, !row[7] && st.none)}>{upperFirst(bikeAt(row, near)!)}</span> : null}
                 </span>
                 <span {...stylex.props(s.val, i === 0 && s.strong)}>
                   {head != null ? count(v[head]!) : v[X.killed]! > 0 ? msg.pl_x_killed({ n: count(v[X.killed]!) }) : msg.pl_x_hurt({ n: count(v[X.injured]!) })}
@@ -108,7 +108,7 @@ export function IntersectionRank({ by, q, at = [], boot, places, ask }: { by: XB
                   <p {...stylex.props(s.recordLine)}>
                     {(v[X.killed]! ? msg.pl_x_record_killed : msg.pl_x_record)({ year: String(ix.ranked_from), crashes: crashes(v[X.crashes]!), hurt: count(v[X.injured]!), killed: count(v[X.killed]!), ped: count(v[X.ped]!), cyc: count(v[X.cyc]!) })}
                   </p>
-                  {bikeAt(row, near) ? <p {...stylex.props(s.recordLine)}>{cap(bikeAt(row, near)!)}.</p> : null}
+                  {bikeAt(row, near) ? <p {...stylex.props(s.recordLine)}>{upperFirst(bikeAt(row, near)!)}.</p> : null}
                   <ol aria-label={msg.pl_lane_by_year()} {...stylex.props(s.rows)}>
                     {row[6].filter((y) => y[0]! >= ix.ranked_from).toReversed().map((y) => (
                       <li key={y[0]} {...stylex.props(s.recordLine)}>

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { affordable, km, median, radiusKm } from "../src/lib/affordable";
+import { affordable, km, radiusKm } from "../src/lib/affordable";
+import { median } from "../src/lib/math";
 
 const P = (id: string, rent: number, x: number, y: number, borough = "Manhattan", capped = false) => ({ id, rent, capped, x, y, borough });
 const midtown: [number, number] = [-73.9855, 40.758];

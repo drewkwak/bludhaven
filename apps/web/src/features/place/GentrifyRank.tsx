@@ -12,15 +12,14 @@ import { railScale } from "../../lib/rail";
 import type { Nav } from "../shell/Workspace";
 import { Answer, num, Rail, s } from "./Answer";
 import { WorthKnowing } from "./WorthKnowing";
-import { intlLocale } from "../../lib/i18n";
 import { m as msg } from "../../paraglide/messages.js";
+import { usd } from "../../lib/num";
 
 const SHOWN = 12;
 const COLS = "20px minmax(0,1fr)";
 const g = stylex.create({ parts: { display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", columnGap: "12px", marginTop: "4px" }, cap: { textAlign: "start" } });
 const BUILD = [2010, 2019] as const;
 const MIN_SALES = 20;
-const usd = (v: number) => `$${Math.round(v).toLocaleString(intlLocale())}`;
 const pc = (v: number) => `${v >= 0 ? "+" : ""}${Math.round(v)}%`;
 
 const at = (c: Cube, year: number, i: number, scale = 1) => { const v = c.years.find((y) => y.year === year)?.value[i]; return v == null || v === NO_VALUE ? null : v * scale; };

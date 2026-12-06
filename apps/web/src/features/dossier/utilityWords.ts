@@ -8,6 +8,7 @@
 
 import { getLocale, intlLocale } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
+import { upperFirst } from "../../lib/titleCase";
 
 /** Show internet and the energy grade on building pages. */
 export const UTILITIES_LIVE = true;
@@ -167,11 +168,10 @@ export function internetCell(v: InternetView | null) {
   if (!v || !v.rows.length) return { v: m.bld_ut_cell_none(), sub: m.bld_ut_cell_internet() };
   if (!v.best) return { v: m.bld_ut_cell_varies(), sub: m.bld_ut_cell_on_block() };
   return {
-    v: m.bld_ut_cell_best({ tech: v.best.tech === "DSL" ? "DSL" : cap(techLabel(v.best.tech)), speed: speed(v.best.down) }),
+    v: m.bld_ut_cell_best({ tech: v.best.tech === "DSL" ? "DSL" : upperFirst(techLabel(v.best.tech)), speed: speed(v.best.down) }),
     sub: v.near ? m.bld_ut_cell_best_nearby() : m.bld_ut_cell_best_block(),
   };
 }
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** The energy fact from lotstatus. */
 export interface EnergyFact {

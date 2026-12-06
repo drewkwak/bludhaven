@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { quantile, railAt, railScale } from "../src/lib/rail";
+import { railAt, railScale } from "../src/lib/rail";
+import { quantile } from "../src/lib/math";
 
 describe("rail", () => {
   test("quantile interpolates between neighbors", () => {
