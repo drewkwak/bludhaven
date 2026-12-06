@@ -1,15 +1,20 @@
 // The hand-built stories under /s/: interactive pages outside the app shell (building sales and
-// construction complaints; assaults on Asian New Yorkers). Each one's images, fonts and data are
+// construction complaints; assaults on Asian New Yorkers; A-grade restaurants cited for pests). Each one's images, fonts and data are
 // static files under public/s/<slug>/. The Worker serves the page itself so the share
 // tags carry this site's own origin, and so it can keep a policy of its own: the page's script and
 // style sheet are inline, which the app's nonce policy would block.
+import aGrade from "./a-grade-restaurants.html?raw";
 import asianAssaults from "./asian-assaults.html?raw";
 import buildingSales from "./building-sales.html?raw";
-import { ASIAN_ASSAULTS_PATH, STORY_PATH, type StoryPath } from "./paths";
+import { A_GRADE_PATH, ASIAN_ASSAULTS_PATH, STORY_PATH, type StoryPath } from "./paths";
 
 export { STORY_PATH, isStory, isStorySpanish, storyAt, storySpanish } from "./paths";
 
-const PAGES: Record<StoryPath, string> = { [STORY_PATH]: buildingSales, [ASIAN_ASSAULTS_PATH]: asianAssaults };
+const PAGES: Record<StoryPath, string> = {
+  [STORY_PATH]: buildingSales,
+  [ASIAN_ASSAULTS_PATH]: asianAssaults,
+  [A_GRADE_PATH]: aGrade,
+};
 
 
 /** The story's policy: everything from this origin, its own inline script and styles, nothing else. */
