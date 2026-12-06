@@ -91,7 +91,7 @@ describe("the place a question ends on", () => {
     expect(trailingPlace("noise in Stuy Town")).toEqual({ name: "Stuy Town", rest: "noise", by: "in" });
   });
   test("not words that are no place", () => {
-    for (const q of ["rats in the city", "rent in 2024", "noise in my area", "rats in nyc"])
+    for (const q of ["rats in the city", "rent in 2024", "noise in my area", "rats in nyc", "noise in the last 30 days", "rats in the past few weeks", "heat complaints in recent months"])
       expect(trailingPlace(q)).toBeUndefined();
     expect(unknownPlace("rats in narnia", parseQuestion("rats in narnia", undefined))).toBe("narnia");
   });

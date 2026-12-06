@@ -1351,7 +1351,7 @@ const s = stylex.create({
       [media.narrow]: `minmax(0,1fr) ${layout.dossierNarrow}`,
       [media.phone]: "minmax(0,1fr)",
     },
-    gridTemplateRows: { default: `${layout.cmdMap} minmax(0,1fr) auto`, [media.phone]: "auto minmax(0,1fr) auto" },
+    gridTemplateRows: { default: "auto minmax(0,1fr) auto", [media.phone]: "auto minmax(0,1fr) auto" },
     gridTemplateAreas: { default: '"cmd cmd" "stage dos" "lanes dos"', [media.phone]: '"cmd" "stage" "lanes"' },
   },
   simpleBar: {
@@ -1393,7 +1393,7 @@ const s = stylex.create({
     // The legend and timeline row grows past its usual height when the legend needs a second line,
     // so the year axis and the play buttons are never cut off at the window's bottom.
     gridTemplateRows: {
-      default: `${layout.cmdMap} minmax(0,1fr) minmax(${layout.lanes}, auto)`,
+      default: `auto minmax(0,1fr) minmax(${layout.lanes}, auto)`,
       // On a phone the map keeps about a quarter of the screen, so the key and the play controls fit
       // above the peeking sheet (QA-216); the legend under it scrolls in
       // what is left, instead of squeezing the map to nothing. On short phones (under about 700 px,
@@ -1429,7 +1429,7 @@ const s = stylex.create({
   },
   onelane: {
     gridTemplateRows: {
-      default: `${layout.cmdMap} minmax(0,1fr) minmax(${layout.lanes0}, auto)`,
+      default: `auto minmax(0,1fr) minmax(${layout.lanes0}, auto)`,
       [media.phone]: STAGE_FLOOR,
     },
   },

@@ -388,11 +388,11 @@ export function nextSteps(p: Parsed, current: Step[], mentionsRent: boolean): St
   return undefined;
 }
 
-/** Words after "in" that are not a place: "my area", "the city", "2024", "general". */
+/** Words after "in" that are not a place: "my area", "the city", "2024", "the last 30 days", "general". */
 // After "in", a way to cut or show the answer rather than a place: "in ethnic demographic", "in
 // racial terms", "in percent", "in a table", "in detail", "in order".
 const NOT_A_PLACE =
-  /^(?:my|our|this|that|these|those|here|there|the (?:city|five boroughs|area)|nyc|new york(?: city)?|the past|general|total|all|\d|(?:(?:the|a|an|their|its)\s+)?(?:ethnic\w*|racial\w*|races?|demographic\w*|terms?|percent\w*|proportion\w*|per (?:capita|person|resident)\w*|detail\w*|order|rank\w*|a? ?(?:list|table|chart|graph)s?|numbers?|aggregate|summary|short|brief|plain (?:english|words))\b)/i;
+  /^(?:my|our|this|that|these|those|here|there|the (?:city|five boroughs|area)|nyc|new york(?: city)?|the past|(?:the )?(?:last|past|previous|prior|recent|few|couple)\b|recent\w*|general|total|all|\d|(?:(?:the|a|an|their|its)\s+)?(?:ethnic\w*|racial\w*|races?|demographic\w*|terms?|percent\w*|proportion\w*|per (?:capita|person|resident)\w*|detail\w*|order|rank\w*|a? ?(?:list|table|chart|graph)s?|numbers?|aggregate|summary|short|brief|plain (?:english|words))\b)/i;
 /**
  * The place a question names that no place matched ("rats in Narnia"): the map then shows the whole
  * city, and the note says so rather than falling back silently (place audit I).
