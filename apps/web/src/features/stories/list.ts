@@ -28,7 +28,7 @@ export const STORIES: StoryCard[] = [
     dek: "Felony assaults on Asian New Yorkers per resident, 2015 to 2024, from NYPD complaint records.",
     date: "2026-12-06",
     thumb: "/s/assaults-on-asian-new-yorkers/thumb.jpg",
-    card: "/s/assaults-on-asian-new-yorkers/og.jpg",
+    card: "/s/assaults-on-asian-new-yorkers/og.jpg?v=3",
     credit: {
       text: "Photo: Andrew Ratto, CC BY 2.0",
       href: "https://commons.wikimedia.org/wiki/File:Union_Square_Vigil_(51053904006).jpg",
