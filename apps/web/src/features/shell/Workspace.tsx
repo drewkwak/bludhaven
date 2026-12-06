@@ -1370,16 +1370,6 @@ const s = stylex.create({
   bKick: { fontSize: t.xs, color: color.fg3, fontVariantNumeric: "tabular-nums" },
   bName: { fontSize: t.md, fontWeight: t.w500 },
   bGo: { fontSize: t.sm, color: color.fg3 },
-  strip: {
-    gridArea: "rail", backgroundColor: color.panel, borderRadius: shape.radiusLg, boxShadow: depth.pane, paddingTop: "8px",
-    display: { default: "flex", [media.phone]: "none" }, flexDirection: "column", alignItems: "center",
-  },
-  stripBtn: {
-    display: "grid", placeItems: "center", width: layout.touch, height: layout.touch, padding: 0, borderWidth: 0, cursor: "pointer",
-    backgroundColor: { default: "transparent", ":hover": color.raise }, color: { default: color.fg2, ":hover": color.fg },
-    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "-4px",
-    animationName: fadeIn, animationDuration: motion.fade, animationTimingFunction: motion.easeOut,
-  },
   enter: {
     animationName: fadeIn,
     animationDuration: motion.fade,

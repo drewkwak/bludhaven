@@ -79,33 +79,7 @@ export default function NearestCam({ lon, lat, n = 1, within = 1200, Box, folded
     </Box>
   );
 }
-
-/** One line near the top of a page, when a camera is near: its corner, and a jump to the picture. */
-export function CamLink({ lon, lat, within = 1200 }: { lon: number; lat: number; within?: number }) {
-  const [near, setNear] = useState<{ cam: TrafficCam; m: number } | null>(null);
-  useEffect(() => {
-    let live = true;
-    void loadTrafficCams().then((f) => {
-      if (live && f) setNear(nearestCams(f.cams, [lon, lat], 1, within)[0] ?? null);
-    });
-    return () => {
-      live = false;
-    };
-  }, [lon, lat, within]);
-  if (!near) return null;
-  return (
-    <p {...stylex.props(s.jump)}>
-      <span aria-hidden="true" {...stylex.props(s.dot)} />
-      <a href="#trafficcam" {...stylex.props(s.a)}>{msg.side_cam_watch()}</a>
-      <span {...stylex.props(s.away)}>{msg.side_cam_at({ label: camTitle(near.cam[2]), away: shortAway(near.m) })}</span>
-    </p>
-  );
-}
-
 const s = stylex.create({
-  // Sits in a page column with no padding of its own: it keeps the column's inset (QA-280).
-  jump: { margin: "12px 0 0", paddingInline: "24px", fontSize: t.sm, display: "flex", alignItems: "baseline", flexWrap: "wrap", gap: "6px" },
-  dot: { display: "inline-block", width: "8px", height: "8px", borderRadius: "50%", cornerShape: "round", backgroundColor: color.fg, flexShrink: 0, alignSelf: "center" },
   name: { margin: 0, color: color.fg, fontSize: t.sm },
   row: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "8px" },
   toggle: { flexShrink: 0, padding: 0, borderWidth: 0, borderStyle: "none", backgroundColor: "transparent", color: color.ice, fontSize: t.sm, cursor: "pointer",

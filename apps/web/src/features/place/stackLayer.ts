@@ -10,8 +10,6 @@ import type { MeasureSeries } from "../../lib/measures";
 const P = ink;
 /** The numbered chips' colors (Measures.tsx SERIES), so swatch 2 on a chip is the dots' color. */
 export const STACK_COLORS = [P.overlay, P.change[6]!, P.change[0]!] as const;
-export const STACK_ROLES = ["fill", "dots", "outline"] as const;
-
 /** Rates above zero, split into even shares (zero is its own floor class). */
 function fillOf(m: MeasureSeries): Record<string, string> {
   const ramp = P.count;

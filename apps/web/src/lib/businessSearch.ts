@@ -348,14 +348,3 @@ export function businessTitle(name: string): string {
     })
     .join("");
 }
-
-/** The tag in words: a restaurant's grade, or the DCWP category. */
-export function tagText(tag: string): string {
-  return tag === "A" || tag === "B" || tag === "C"
-    ? `Grade ${tag}`
-    : tag === "P"
-      ? "Grade pending"
-      : tag === "X"
-        ? "Closed by DOHMH"
-        : tag;
-}

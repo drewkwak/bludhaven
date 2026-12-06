@@ -32,5 +32,3 @@ export const pubCube = (path: string) =>
     if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
     return decodeCube(await r.arrayBuffer());
   });
-
-export const peekCube = async (path: string) => (memo.has(path) ? pubCube(path) : undefined);

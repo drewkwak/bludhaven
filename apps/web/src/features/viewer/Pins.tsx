@@ -143,17 +143,4 @@ const c = stylex.create({
     paddingInline: "10px",
     fontSize: t.sm,
   },
-  card: {
-    position: "absolute",
-    zIndex: 6,
-    backgroundColor: color.panel,
-    borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2,
-    paddingBlock: "8px",
-    paddingInline: "10px",
-    minWidth: "220px",
-    maxWidth: "300px",
-    transform: "translate(12px,-50%)",
-    fontSize: t.sm,
-  },
-  cardHead: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px" },
 });

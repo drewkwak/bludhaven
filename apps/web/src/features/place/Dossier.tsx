@@ -726,9 +726,6 @@ function Sources({ ids, boot }: { ids: string[]; boot: Boot }) {
     </div>
   );
 }
-
-export const dossierStyles = stylex.create({});
-
 const s = stylex.create({
   rentBelow: { borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   rentSum: { cursor: "pointer", paddingBlock: "12px", paddingInline: "20px", fontSize: t.sm, color: { default: color.fg3, ":hover": color.fg },

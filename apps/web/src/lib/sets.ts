@@ -1,7 +1,7 @@
 // Named sets (NYCHA developments) and the relations follow-up questions use. Thresholds are stated
 // once here and repeated in the dossier's method note.
 import { m as msg } from "../paraglide/messages.js";
-import type { DatasetManifest, Relation, SetId, Step, WhereCmp } from "@bludhaven/schema";
+import type { DatasetManifest, Relation, SetId, Step } from "@bludhaven/schema";
 import { pubJson } from "./pub";
 
 export interface SetFile {
@@ -37,11 +37,6 @@ export function tractsFor(set: SetFile, rel: Relation, allTracts: string[]): Set
 }
 
 export const SET_NAMES: Record<SetId, string> = { nycha: "NYCHA developments" };
-const REL_WORDS: Record<Relation, string> = { around: "around", inside: "inside", outside: "away from", compare: "around vs away from" };
-
-/** "where it is highest", "with any", for a join step's chip and caption. */
-export const CMP_WORDS: Record<WhereCmp, string> = { top: "most", bottom: "fewest", any: "any", none: "none", vs: "compared with" };
-
 /** A join step in words: "Tracts with the most evictions", "Tracts where rent rose the most". */
 export function whereLabel(s: Extract<Step, { kind: "where" }>, name: string): string {
   if (s.dataset === "rent") {
@@ -53,15 +48,6 @@ export function whereLabel(s: Extract<Step, { kind: "where" }>, name: string): s
   const n = `${name.toLowerCase()}${s.x ? ` (${s.x.replace(/-/g, " ")})` : ""}`;
   return msg.tpl_where({ cmp: s.cmp, n });
 }
-
-export function stepLabel(s: Step, steps: Step[]): string {
-  if (s.kind === "set") return SET_NAMES[s.set];
-  if (s.kind === "where") return `Tracts ${whereLabel(s, s.dataset)}`;
-  const ref = steps[s.ref];
-  const name = ref?.kind === "set" ? (ref.set === "nycha" ? "NYCHA" : SET_NAMES[ref.set]) : "it";
-  return `${s.measure === "rent" ? "Rent" : "Measured"} ${REL_WORDS[s.rel]} ${name}`;
-}
-
 /** The last measure step, and the set it builds on. */
 export function activeMeasure(steps: Step[]) {
   const m = [...steps].reverse().find((s): s is Extract<Step, { kind: "measure" }> => s.kind === "measure");

@@ -1,5 +1,5 @@
 // /s/{slug}: a study written up from the hunt. Static; noindex until the study is approved, or while it is hidden.
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { getStudy } from "../features/studies/fns";
 import { StudyPage } from "../features/studies/StudyPage";
 import { seoHead, siteOf } from "../features/seo/head";
@@ -7,8 +7,14 @@ import { m } from "../paraglide/messages.js";
 
 const path = (slug: string) => `/s/${encodeURIComponent(slug)}`;
 
+/** Studies taken down: their links go to the list of studies. */
+const REMOVED = new Set(["is-greenpoint-toxic", "greenpoint-flood", "red-hook-flood", "long-island-city-flood", "rockaways-flood"]);
+
 export const Route = createFileRoute("/s/$slug")({
-  loader: ({ params }) => getStudy({ data: { slug: params.slug } }),
+  loader: ({ params }) => {
+    if (REMOVED.has(params.slug)) throw redirect({ to: "/findings", hash: "studies", statusCode: 301 });
+    return getStudy({ data: { slug: params.slug } });
+  },
   staleTime: 300_000,
   head: ({ loaderData, matches, params }) => {
     const st = loaderData?.st ?? null;

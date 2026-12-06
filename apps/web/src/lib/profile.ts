@@ -7,7 +7,6 @@ import { count, type EntityRef, type Query, type ViewSearch } from "@bludhaven/s
 import { profileQuery, type ProfileLevel } from "./profileRef";
 export { profileQuery, profiled, type ProfileLevel } from "./profileRef";
 
-
 /** The Around row: dataset -> [year, count, the year before, 1 when summed from tracts]. */
 export type AroundRow = Record<string, [year: number, n: number, prev: number | null, approx?: 1]>;
 /** dataset -> [pct of count, pct of rate, typical count, typical rate, -1 | 0 | 1 clear]. */

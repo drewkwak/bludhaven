@@ -10,9 +10,6 @@ export interface AreaValue { i: number; v: number }
  * are not on the list: summed counts and prices land on 9,999 or $999,999 honestly.
  */
 export const CENSUS_SENTINELS = [-666666666, -999999999, -888888888, -555555555, -333333333, -222222222] as const;
-/** Years that mean "unknown date" (1900-01-01, 1901, 9999-12-31) or are typos far in the future. */
-export const sentinelYear = (y: number, now: number) => y < 1902 || y > now + 1;
-
 /**
  * A cap: at least 3 areas (and 0.5% of them) share the exact maximum, and no other single value
  * is that common near the top. Real distributions of medians and sums almost never tie at their

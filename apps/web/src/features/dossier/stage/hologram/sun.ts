@@ -353,14 +353,6 @@ export const clock = (m: number) => {
 /** Hours of sun said briefly: none, 40 min, 3.5 h (to the half hour). */
 export const hoursText = (h: number) =>
   h <= 0 ? msg.bld_3d_none() : h < 1 ? `${Math.round(h * 60)} min` : `${Math.round(h * 2) / 2} h`;
-
-/** Hours said in words: "about 2 hours", "about 1.5 hours", "about 40 minutes". */
-export const hoursWords = (h: number) => {
-  if (h < 1) return `about ${Math.round(h * 60)} minutes`;
-  const r = Math.round(h * 2) / 2;
-  return `about ${r} ${r === 1 ? "hour" : "hours"}`;
-};
-
 /** "floors 2, 3 and 5" or "floors 1 to 12": a set of floors said briefly. */
 export function floorsText(fl: readonly number[]): string {
   if (!fl.length) return "";

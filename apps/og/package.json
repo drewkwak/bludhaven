@@ -1,4 +1,4 @@
 { "name": "@bludhaven/og", "private": true, "type": "module",
   "scripts": { "dev": "wrangler dev" },
-  "dependencies": { "@bludhaven/catalog": "workspace:*", "@bludhaven/schema": "workspace:*", "@bludhaven/ui": "workspace:*", "@resvg/resvg-wasm": "2.6.2", "satori": "0.32.0" },
+  "dependencies": { "@bludhaven/schema": "workspace:*", "@bludhaven/ui": "workspace:*", "@resvg/resvg-wasm": "2.6.2", "satori": "0.32.0" },
   "devDependencies": { "@cloudflare/workers-types": "5.20261128.1", "wrangler": "^4.169.0" } }

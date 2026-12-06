@@ -18,7 +18,6 @@ import type { Store } from "../publish/store";
 
 /** Building lanes counted, in the order of the stats rows. */
 export const LANDLORD_MEASURES = ["hpdviol", "hpdcomp", "litig", "evict", "dobviol", "ecb"] as const;
-export type LandlordMeasure = (typeof LANDLORD_MEASURES)[number];
 /** Networks smaller than this are ranked by nobody: one bad building is not a pattern. */
 export const MIN_HOMES = 50;
 export const WINDOW_MONTHS = 36;

@@ -22,11 +22,6 @@ export function worldPx(lon: number, lat: number, z: number): [number, number] {
   const r = (lat * Math.PI) / 180;
   return [((lon + 180) / 360) * size, ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * size];
 }
-
-/** Meters one pixel covers at zoom z and this latitude. */
-export const metersPerPx = (lat: number, z: number) =>
-  (40075016.686 * Math.cos((lat * Math.PI) / 180)) / (TILE * 2 ** z);
-
 export interface TileAt {
   x: number;
   y: number;

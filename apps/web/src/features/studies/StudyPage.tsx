@@ -9,7 +9,6 @@ import type { Cut, EventStudy, Study } from "./data.server";
 import { m } from "../../paraglide/messages.js";
 import { MythPage } from "./MythPage";
 import { SeasonPage } from "./SeasonPage";
-import { FloodPage } from "./FloodPage";
 import { s, Top } from "./ui";
 
 const W = 1100,
@@ -150,7 +149,6 @@ export function StudyPage({ st }: { st: Study | null }) {
     );
   }
   if (st.kind === "season") return <SeasonPage st={st} />;
-  if (st.kind === "flood") return <FloodPage st={st} />;
   if (st.kind === "myth") return <MythPage st={st} />;
   const top = Math.max(...st.categories.map((c) => c.sold));
   return (

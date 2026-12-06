@@ -2,13 +2,10 @@
 // numbers. Static data, no fetch. A study stays noindex and unlinked until it is approved
 // (`approved: true`), so a draft can be reviewed on staging by its link alone.
 
-import { MYTH_STUDIES, type MythStudy } from "./myth.server";
+import type { MythStudy } from "./myth.server";
 import { SEASON_STUDIES, type SeasonStudy } from "./season.server";
-import { FLOOD_STUDIES, type FloodStudy } from "./flood.server";
 import { RENTER_STUDIES } from "./renter.server";
-import { MYTH_STUDIES_ES } from "./myth.server.es";
 import { RENTER_STUDIES_ES } from "./renter.server.es";
-import { FLOOD_STUDIES_ES } from "./flood.server.es";
 import type { Locale } from "../../paraglide/runtime.js";
 
 export type Cut = { label: string; sold: number; control?: number };
@@ -50,8 +47,8 @@ export type EventStudy = {
   date: string;
 };
 
-export type Study = EventStudy | SeasonStudy | MythStudy | FloodStudy;
-export type { MythStudy, SeasonStudy, FloodStudy };
+export type Study = EventStudy | SeasonStudy | MythStudy;
+export type { MythStudy, SeasonStudy };
 
 const EVENT_STUDIES: EventStudy[] = [
   {
@@ -171,14 +168,14 @@ const EVENT_STUDIES: EventStudy[] = [
   },
 ];
 
-export const STUDIES: Study[] = [...EVENT_STUDIES, ...SEASON_STUDIES, ...MYTH_STUDIES, ...RENTER_STUDIES, ...FLOOD_STUDIES];
+export const STUDIES: Study[] = [...EVENT_STUDIES, ...SEASON_STUDIES, ...RENTER_STUDIES];
 
 /**
  * Each language's copy of the written studies (ADR 0037). Long-form prose stays out of messages: a
  * language keeps whole studies beside the English, with the same shape and figures. A study with no
  * copy in a language (the unlisted drafts) is shown in English.
  */
-const COPY: Record<Locale, Study[]> = { en: STUDIES, es: [...MYTH_STUDIES_ES, ...RENTER_STUDIES_ES, ...FLOOD_STUDIES_ES] };
+const COPY: Record<Locale, Study[]> = { en: STUDIES, es: RENTER_STUDIES_ES };
 
 export const studyOf = (slug: string, lang: Locale = "en") =>
   COPY[lang].find((s) => s.slug === slug) ?? STUDIES.find((s) => s.slug === slug) ?? null;

@@ -2,7 +2,6 @@
 // ranked, plain headlines about this home (headlines.ts), each with its tag, one sentence and a link to
 // the records behind it, then the basics people check next (subway, school, landlord) in a quiet row.
 import * as stylex from "@stylexjs/stylex";
-import type { ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -74,206 +73,6 @@ export interface Basics {
   internet?: { v: string; sub: string } | null;
   energy?: { v: string; sub: string } | null;
 }
-
-/** Headlines before the phone's stage slot. */
-const CUT = 2;
-
-const half = (h: number) => {
-  const r = Math.round(h * 2) / 2;
-  return r % 1 ? `${Math.floor(r) || ""}½` : String(r);
-};
-
-export function HomeReport({
-  items,
-  basics,
-  better,
-  life,
-  onSun,
-  slot,
-  sunLine,
-}: {
-  items: Headline[];
-  basics: Basics;
-  better?: { here: number; list: Better[]; vs?: BetterVs } | null;
-  life?: Life | null;
-  /** Opens the 3D view on the sun, for the basics row's winter sun. */
-  onSun?: () => void;
-  /** Shown after the first two headlines: the page's 3D stage on a phone, so it isn't three screens down. */
-  slot?: ReactNode;
-  /** Winter sun in one short line (days.ts winterSunLine), first on the report, with the way into the sun view. */
-  sunLine?: string | null;
-}) {
-  const sun = basics.sun;
-  const cells = [
-    sun && !sunLine
-      ? {
-          k: "sun",
-          v:
-            sun.floors > 1
-              ? `${half(sun.top)} h top floor · ${half(sun.ground)} h ground`
-              : `${half(sun.top)} h`,
-          sub:
-            (sun.buildings ?? 1) > 1
-              ? `direct sun in winter (Dec 21), sunniest of ${sun.buildings} buildings`
-              : "direct sun in winter (Dec 21)",
-          ...(onSun ? { on: onSun } : {}),
-        }
-      : null,
-    basics.station
-      ? {
-          k: "subway",
-          v: `${walkMin(basics.station.m)} min · ${basics.station.name}`,
-          // The way to "how long to work from here" starts at the station a person would walk to.
-          sub: basics.station.routes
-            ? `nearest subway (${basics.station.routes})`
-            : "nearest subway",
-          ...(basics.station.panel ? { href: "#subway" } : {}),
-          ...(basics.station.panel && basics.station.trip
-            ? { go: { t: "how long to work? →", href: "#trip" } }
-            : {}),
-        }
-      : null,
-    basics.school
-      ? {
-          k: "school",
-          v: basics.school.name,
-          sub:
-            basics.school.above == null
-              ? "zoned elementary school"
-              : `zoned school, ${basics.school.above ? "above" : "below"} similar schools`,
-        }
-      : null,
-    basics.landlord
-      ? {
-          k: "landlord",
-          v: basics.landlord.name,
-          sub: basics.landlord.sub,
-          href: basics.landlord.href,
-        }
-      : null,
-    basics.internet
-      ? { k: "internet", ...basics.internet, href: "#utilities" }
-      : null,
-    basics.energy
-      ? { k: "energy", ...basics.energy, href: "#utilities" }
-      : null,
-  ].filter(
-    (
-      x,
-    ): x is {
-      k: string;
-      v: string;
-      sub: string;
-      href?: string;
-      go?: { t: string; href: string };
-      on?: () => void;
-    } => !!x,
-  );
-  const list = (part: Headline[], from: number) =>
-    part.length ? (
-      <ol start={from + 1} {...stylex.props(s.list)}>
-        {part.map((h, k) => {
-          const i = from + k;
-          return (
-            <li key={h.key} {...stylex.props(s.item)}>
-              <span aria-hidden="true" {...stylex.props(s.n)}>
-                {i + 1}
-              </span>
-              <div {...stylex.props(s.body)}>
-                <span {...stylex.props(s.tag, TAG[h.tone])}>{tagWord(h.tag)}</span>
-                {h.routes?.length ? (
-                  <>
-                    {" "}
-                    <RouteBullets routes={h.routes} />
-                  </>
-                ) : null}
-                <h3 {...stylex.props(s.title)}>{h.title}</h3>
-                <p {...stylex.props(s.p)}>{h.body}</p>
-                <a
-                  href={localHref(h.href)}
-                  {...(h.href.startsWith("http")
-                    ? { target: "_blank", rel: "noreferrer" }
-                    : {})}
-                  {...stylex.props(s.go)}
-                >
-                  {h.go} →
-                </a>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
-    ) : null;
-  const sunRow = sunLine ? (
-    <SunRow line={sunLine} {...(onSun ? { onSun } : {})} />
-  ) : null;
-  if (!items.length && !cells.length && !sunRow)
-    return slot ? <div {...stylex.props(s.slotAlone)}>{slot}</div> : null;
-  return (
-    <section aria-labelledby="home-report-h" {...stylex.props(s.wrap)}>
-      {sunRow}
-      {items.length ? (
-        <>
-          <div {...stylex.props(s.hd)}>
-            <h2 id="home-report-h" {...stylex.props(s.h)}>
-              {m.bld_hr_title()}
-            </h2>
-            <span {...stylex.props(s.aside)}>{m.bld_hr_aside()}</span>
-          </div>
-          {list(items.slice(0, CUT), 0)}
-          {slot ? <div {...stylex.props(s.slot)}>{slot}</div> : null}
-          {list(items.slice(CUT), CUT)}
-        </>
-      ) : (
-        <h2 id="home-report-h" {...stylex.props(s.h)}>
-          {m.bld_hr_basics()}
-        </h2>
-      )}
-      {cells.length ? (
-        <dl {...stylex.props(s.basics)} aria-label={m.bld_hr_basics()}>
-          {cells.map((c) => (
-            <div key={c.k} {...stylex.props(s.cell, c.on && s.cellOn)}>
-              <dt {...stylex.props(s.cellSub)}>
-                {c.sub}
-                {c.go ? (
-                  <>
-                    {" · "}
-                    <a href={localHref(c.go.href)} {...stylex.props(s.cellGo)}>
-                      {c.go.t}
-                    </a>
-                  </>
-                ) : null}
-              </dt>
-              <dd {...stylex.props(s.cellV)}>
-                {c.on ? (
-                  <button
-                    type="button"
-                    onClick={c.on}
-                    {...stylex.props(s.cellBtn)}
-                  >
-                    {c.v}
-                  </button>
-                ) : c.href ? (
-                  <a href={localHref(c.href)} {...stylex.props(s.cellA)}>
-                    {c.v}
-                  </a>
-                ) : (
-                  c.v
-                )}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      ) : null}
-      {!items.length && slot ? (
-        <div {...stylex.props(s.slot)}>{slot}</div>
-      ) : null}
-      {better?.list.length ? <BetterNearby better={better} /> : null}
-      {life?.events.length ? <LifeOfBuilding life={life} /> : null}
-    </section>
-  );
-}
-
 /** Winter sun in one line, with the way into the sun view. */
 export function SunRow({ line, onSun }: { line: string; onSun?: () => void }) {
   return (
@@ -404,14 +203,7 @@ const keepParts = (line: string) =>
     .map((p) => p.replace(/ /g, "\u00a0"))
     .join(" · ");
 
-
 const s = stylex.create({
-  wrap: {
-    paddingTop: space.s3,
-    paddingBottom: space.s2,
-    paddingInline: space.s6,
-  },
-  slotAlone: { marginBlock: space.s3 },
   // The one line on winter sun: first on the report, in the sun's color, with a visible way into the sun view.
   sun: {
     display: "grid",
@@ -449,14 +241,6 @@ const s = stylex.create({
     textDecoration: { default: "none", ":hover": "underline" },
     outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` },
   },
-  // Edge to edge, like the stage in the middle column.
-  slot: { marginInline: `calc(-1 * ${space.s6})`, marginBlock: space.s3 },
-  hd: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "baseline",
-    gap: space.s3,
-  },
   h: {
     margin: 0,
     fontSize: t.xs,
@@ -464,7 +248,6 @@ const s = stylex.create({
     "::first-letter": { textTransform: "uppercase" },
     color: color.fg3,
   },
-  aside: { fontSize: t.xs, color: color.fg3 },
   list: { listStyle: "none", margin: 0, marginTop: space.s1, padding: 0 },
   // On its own in a group's tab: in line with the page's other sections.
   listPad: { paddingInline: space.s6, marginTop: 0 },
@@ -477,12 +260,6 @@ const s = stylex.create({
     borderTopWidth: "1px",
     borderTopStyle: "solid",
     borderTopColor: color.rule,
-  },
-  n: {
-    fontSize: t.xs,
-    color: color.fg3,
-    fontVariantNumeric: "tabular-nums",
-    paddingTop: space.s0,
   },
   body: { minWidth: 0 },
   // A small tinted capsule; its words are lower case in the messages, so the first letter is raised here.
@@ -525,57 +302,11 @@ const s = stylex.create({
       insetBlock: `calc((100% - ${layout.touch}) / 2)`,
     },
   },
-  basics: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(9rem, 1fr))",
-    margin: 0,
-    marginTop: space.s2,
-    borderTopWidth: "1px",
-    borderTopStyle: "solid",
-    borderTopColor: color.rule,
-  },
-  cell: {
-    display: "flex",
-    flexDirection: "column-reverse",
-    paddingBlock: space.s2,
-    paddingInlineEnd: space.s3,
-    borderBottomWidth: "1px",
-    borderBottomStyle: "solid",
-    borderBottomColor: color.rule,
-    minWidth: 0,
-  },
-  cellV: {
-    margin: 0,
-    fontSize: t.sm,
-    fontWeight: t.w600,
-    color: color.fg,
-    overflowWrap: "anywhere",
-  },
   cellA: {
     color: color.fg,
     textDecoration: { default: "none", ":hover": "underline" },
   },
-  cellBtn: {
-    padding: 0,
-    borderWidth: 0,
-    backgroundColor: "transparent",
-    font: "inherit",
-    color: color.sun,
-    textAlign: "left",
-    cursor: "pointer",
-    textDecoration: { default: "underline dotted", ":hover": "underline" },
-    textUnderlineOffset: space.s0,
-    outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` },
-    // QA-179: the whole cell, label too, is the button's target.
-    "::after": { content: '""', position: "absolute", inset: 0 },
-  },
-  cellOn: { position: "relative" },
   cellSub: { fontSize: t.xs, color: color.fg3, lineHeight: t.lh },
-  cellGo: {
-    color: color.fg2,
-    textDecoration: "underline",
-    textUnderlineOffset: space.s0,
-  },
   better: { marginTop: space.s3 },
   betterList: {
     listStyle: "none",

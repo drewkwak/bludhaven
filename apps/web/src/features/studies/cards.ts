@@ -15,13 +15,6 @@ export type StudyCard = {
 /** Every approved study, listed or not. */
 export const ALL_STUDY_CARDS: StudyCard[] = [
   {
-    slug: "is-greenpoint-toxic",
-    title: "Is Greenpoint toxic?",
-    line: "The landfill story is mostly a myth and the tap water is fine. The oil spill, the solvent plume and the creek are real, and flooding is the water risk to plan for. What it means on your block.",
-    nta: ["BK0101"],
-    zip: ["11222"],
-  },
-  {
     slug: "you-might-be-rent-stabilized",
     title: "You might be rent-stabilized",
     line: "Half the apartments in rental buildings built since 2005 are stabilized, mostly in new towers. Where stabilized homes came and went since 2007, and how to check yours.",
@@ -34,34 +27,6 @@ export const ALL_STUDY_CARDS: StudyCard[] = [
     line: "2% of the city's apartment buildings drew about 6 in 10 of its heat complaints in 2025, and the same buildings come back year after year. Why a building's record tells you more than a neighborhood's name.",
     nta: [],
     zip: [],
-  },
-  {
-    slug: "greenpoint-flood",
-    title: "When the water comes: Greenpoint",
-    line: "A flood simulation over every building: drag the storm tide up or switch to rain, and see when the water reaches your block, with the odds of each storm.",
-    nta: ["BK0101"],
-    zip: ["11222"],
-  },
-  {
-    slug: "red-hook-flood",
-    title: "When the water comes: Red Hook and Gowanus",
-    line: "A flood simulation over every building in Red Hook, Gowanus, Carroll Gardens and Cobble Hill, checked against Sandy: drag the storm tide up or switch to rain.",
-    nta: ["BK0601"],
-    zip: ["11231"],
-  },
-  {
-    slug: "long-island-city-flood",
-    title: "When the water comes: Long Island City",
-    line: "A flood simulation over every building in Long Island City and Hunters Point, checked against Sandy: drag the storm tide up or switch to rain.",
-    nta: ["QN0201"],
-    zip: ["11101", "11109"],
-  },
-  {
-    slug: "rockaways-flood",
-    title: "When the water comes: the Rockaways",
-    line: "A flood simulation over every building on the peninsula and in Broad Channel, checked against Sandy: drag the storm tide up or switch to rain.",
-    nta: ["QN1401", "QN1402", "QN1403"],
-    zip: ["11691", "11692", "11693", "11694", "11697"],
   },
 ];
 

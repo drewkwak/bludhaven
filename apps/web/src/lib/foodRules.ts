@@ -291,10 +291,4 @@ export const plainOf = (code: string, es: boolean): string | undefined => {
   const w = PLAIN[code];
   return w ? (es ? w.es : w.en) : undefined;
 };
-
-/** The codes the guide lists, most cited first. */
-export const COMMON = Object.keys(SHARE)
-  .filter((c) => PLAIN[c] && SHARE[c]! >= 5)
-  .sort((a, b) => SHARE[b]! - SHARE[a]!);
-
 export { codeIn, gradesAsked } from "./gradesAsked";

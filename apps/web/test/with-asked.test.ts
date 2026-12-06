@@ -19,6 +19,6 @@ test("a hash and an existing question are kept as they are", () => {
 
 test("pages outside the workspace and empty words are left alone", () => {
   expect(withAsked("/b/1008350041#home-report", "350 5th Ave")).toBe("/b/1008350041#home-report");
-  expect(withAsked("/s/greenpoint-flood", "is greenpoint going to flood")).toBe("/s/greenpoint-flood");
+  expect(withAsked("/s/the-building-not-the-block", "heat complaints in my building")).toBe("/s/the-building-not-the-block");
   expect(withAsked("/?layers=help", "  ")).toBe("/?layers=help");
 });

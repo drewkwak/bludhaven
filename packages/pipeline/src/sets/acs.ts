@@ -41,7 +41,6 @@ export const ACS_FIELDS = [
   ["nh_other", "B03002", 8],
   ["nh_two_or_more", "B03002", 9],
 ] as const;
-export type AcsField = (typeof ACS_FIELDS)[number][0];
 const TABLES = [...new Set(ACS_FIELDS.map((f) => f[1]))];
 const MEDIAN = ACS_FIELDS.findIndex((f) => f[0] === "median_household_income");
 

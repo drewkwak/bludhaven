@@ -73,8 +73,6 @@ export const KINDS = [
   },
   { id: "street", get label() { return msg.side_city_kind_street(); }, cats: ["street-condition", "water-system", "sewer"] },
 ] as const;
-export type KindId = (typeof KINDS)[number]["id"];
-
 export interface Block {
   lon: number;
   lat: number;
