@@ -10,7 +10,7 @@ import { LAYER_INFO } from "@bludhaven/catalog";
 import { paths } from "../config";
 import { Duck, q } from "../duck";
 import { log } from "../log";
-import { lastFullMonth } from "../discover/scan";
+import { lastFullMonth } from "../stats";
 import { hash8, openStore, publishDataset, PUB } from "../publish/publish";
 import { TIER1_SOURCES } from "../sources/points/sources";
 

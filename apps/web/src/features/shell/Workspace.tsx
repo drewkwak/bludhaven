@@ -43,10 +43,7 @@ import type { Parsed } from "../../lib/parse";
 type AskDone = Extract<AskState, { status: "done" }>;
 import type { AroundAt } from "../around/Around";
 import { Brief, RUN_EVENT } from "../brief/Brief";
-import { findingPath } from "@bludhaven/schema/finding";
 import type { BusinessIndex, KindRow } from "@bludhaven/schema/businesses";
-import type { FindingCard } from "@bludhaven/schema";
-import { Spark } from "../place/Spark";
 import { useHorizon } from "../park/store";
 import type { StackView } from "../place/stackLayer";
 import { PresentBar } from "../casefile/Present";
@@ -96,17 +93,6 @@ import { Searching } from "./Searching";
 import { usePending } from "../../lib/pending";
 import { upperFirst } from "../../lib/titleCase";
 const NetLots = lazy(() => import("../owners/NetLots").then((m) => ({ default: m.NetLots })));
-
-/** A finding's last 24 months under its sentence, so the panel shows the jump it claims (QA-66). */
-function FoundMonths({ f }: { f: FindingCard }) {
-  if (f.values.length < 2) return null;
-  return (
-    <span {...stylex.props(s.bGo)}>
-      <Spark values={f.values} typical={f.typical} w={300} h={36} />
-      Last {f.values.length} months. Solid: recorded. Dotted: expected from its earlier share.
-    </span>
-  );
-}
 
 interface AddressHit { label: string; lon: number; lat: number; tract: string | null; bin?: string | null }
 
@@ -617,7 +603,6 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   if (rentDrawn && (pending || fr.areas.some((a) => a.top))) keys.push({ kind: "lines", label: m.app_key_top_coded(), pending });
   if (rentDrawn && (pending || fr.areas.some((a) => a.k === -1))) keys.push({ kind: "hatch", label: m.app_key_hatched(), pending });
 
-  const found = search.q ? (boot.found ?? []).find((f) => f.text === search.q) : undefined;
   const askedRef = useRef<{ q: string; how: { route: string; models: string[]; cost: number } } | null>(null);
   // The shared question pool, read after each answer (never on the first view).
   const [pool, setPool] = useState<PoolStatus | undefined>(undefined);
@@ -1259,7 +1244,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
             setAsk({ status: "done", answer: a });
           }} onHover={setListHover} onPick={(id) => { track("drill", askLayout, answer?.how.qid); select(id, "list"); }}
           report={(a) => <ReportView report={a.report!} how={a.how} boot={boot} places={places} search={search} nav={nav} />} /></Suspense> : null}
-        {!ask && !search.q && !search.net && !search.focus && !sel && !search.steps.length && search.layers.join() === "rent,boro" ? <Brief nav={nav} found={boot.found ?? []} datasets={Object.keys(boot.root.datasets).length} help={!!boot.root.datasets.help} /> : null}
+        {!ask && !search.q && !search.net && !search.focus && !sel && !search.steps.length && search.layers.join() === "rent,boro" ? <Brief datasets={Object.keys(boot.root.datasets).length} help={!!boot.root.datasets.help} /> : null}
         {building && !ask ? (
           <div {...stylex.props(s.building)}>
             <span {...stylex.props(s.bKick)}>{m.app_address()}</span>
@@ -1268,15 +1253,6 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
               ? m.app_no_lot()
               : m.app_no_building_records()}</span>
           </div>
-        ) : null}
-        {found && !ask ? (
-          // A finding opened from the Brief: its claim, what it does not show, and its own page, above the data behind it.
-          <a href={localHref(findingPath(found.id))} {...stylex.props(s.building)}>
-            <span {...stylex.props(s.bKick)}>{m.app_finding()}</span>
-            <span {...stylex.props(s.bName)}>{found.text}</span>
-            <FoundMonths f={found} />
-            <span {...stylex.props(s.bGo)}>{found.caveat} {m.app_finding_more()}</span>
-          </a>
         ) : null}
         {search.query ? <AnswerMap.Provider value={setPaint}><AnswerHover.Provider value={setListHover}><AnswerMarks.Provider value={markLight}><Suspense fallback={null}><QueryPanel query={search.query} q={search.q} boot={boot} places={places} nav={nav} ask={runAsk} focus={severalAt} /></Suspense></AnswerMarks.Provider></AnswerHover.Provider></AnswerMap.Provider> : null}
         {simple ? null : addHere}
@@ -1320,7 +1296,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         {((search.query || search.net || (solo && solo !== "cams")) && !sel && !search.focus) || several || (simple && search.query) || askBlank ? null : <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
           <Dossier podium={askBody?.kind === "podium" ? askBody.rows.length : undefined} boot={boot} r={r} fr={fr} places={places} sel={sel} selIndex={selIndex} search={search} nav={nav}
             onSelect={(id) => select(id, "list")} focus={focus} inside={inside} onFocus={(f) => setFocus(f, "list")}
-            linked={{ setHighlight, setListHover }} ranked={ranked} mix={peopleMix} setFile={setFile} stepTracts={stepTracts} eventFrame={evFrame} withFrame={withFrame?.dataset === withDs ? withFrame : undefined} finding={!!found && !ask} pending={evPending} />
+            linked={{ setHighlight, setListHover }} ranked={ranked} mix={peopleMix} setFile={setFile} stepTracts={stepTracts} eventFrame={evFrame} withFrame={withFrame?.dataset === withDs ? withFrame : undefined} pending={evPending} />
         </div>}
         {/* Asked from the guide, the answer comes first and stacking another measure follows it: on a
             phone the sheet opens half up, and its first lines must be the answer. */}

@@ -1,6 +1,6 @@
 // Lots and buildings like them (ADR 0020). A lot's peers share its borough, size band and era, so a
 // big old walk-up is compared with big old walk-ups, not with its borough. Used by the lot standouts
-// (standouts/lots.ts) and the owner network test (discover/networks.ts). Reads the lot warehouse
+// (standouts/lots.ts). Reads the lot warehouse
 // that buildings:build writes; nothing here is published as is.
 import { existsSync } from "node:fs";
 import { monthOf } from "@bludhaven/schema/building";

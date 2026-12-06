@@ -1,24 +1,22 @@
 // The profile (ADR 0015): "tell me everything about this tract". The standouts come first: the
 // counts that fall in the top or bottom 5% of every area of the same kind and are clear of chance.
-// Each one shows a percentile rail with the typical area marked. After that come the published
-// findings for the place, and then every other dataset grouped by theme. Clicking any row maps that
+// Each one shows a percentile rail with the typical area marked. After that comes every other
+// dataset grouped by theme. Clicking any row maps that
 // dataset with this place kept. No dataset has code of its own here.
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { count, findingPath, type Finding, type ViewSearch } from "@bludhaven/schema";
+import { count, type ViewSearch } from "@bludhaven/schema";
 import { CATALOG, domainOfId, indexEntry, LAYER_INFO } from "@bludhaven/catalog";
 import type { Boot } from "../../lib/boot";
 import { loadManifest, useAsync, type Places } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
 import { buildProfile, STANDOUT_PCT, standingWords, typicalWords, type AroundRow, type ProfileItem, type ProfileLevel, type RankFile } from "../../lib/profile";
 import { modeYear, yearCandidates, yearMoves } from "../../lib/yearMoves";
-import { getFindings } from "../findings/fns";
 import type { Nav } from "../shell/Workspace";
 import { WorthKnowing } from "./WorthKnowing";
-import { localHref } from "../../lib/i18n";
 import { m as msg } from "../../paraglide/messages.js";
 
 const MINUS = "−";
@@ -35,11 +33,6 @@ export function ProfilePanel({ level, id, boot, places, nav }: { level: ProfileL
     return { row, rank };
   }, [level, id]);
   const nta = level === "tract" ? places?.tract[id]?.[1] : level === "nta" ? id : undefined;
-  const found = useAsync(boot.root.datasets.findings ? async () => {
-    const r = await getFindings();
-    const all: Finding[] = r.ok && r.v ? r.v.findings : [];
-    return all.filter((f) => (f.level === "nta" && f.geo_id === nta) || (f.level === "zip" && level === "zip" && f.geo_id === id)).slice(0, 3);
-  } : null, [nta, level, id]).data ?? [];
 
   const name = level === "tract" ? `${(places?.tract[id]?.[0] ?? msg.pl2_tract({ id })).replace("Census tract", msg.pl2_tract_word())}${nta && places?.nta[nta] ? `, ${places.nta[nta][0]}` : ""}`
     : level === "nta" ? places?.nta[id]?.[0] ?? msg.pl2_pf_name_nta({ id }) : msg.pl2_zip({ id });
@@ -105,20 +98,6 @@ export function ProfilePanel({ level, id, boot, places, nav }: { level: ProfileL
       ) : null}
 
       {p ? <WorthKnowing level={level} id={id} name={name} boot={boot} nav={nav} skip={new Set(p.standouts.map((x) => x.ds))} /> : null}
-
-      {found.length ? (
-        <>
-          <h3 {...stylex.props(s.h)}>{msg.pl2_pf_found({ level })}</h3>
-          <ul {...stylex.props(s.rows)}>
-            {found.map((f) => (
-              <li key={findingPath(f.id)} {...stylex.props(s.finding)}>
-                <a href={localHref(findingPath(f.id))} {...stylex.props(s.fLink)}>{f.text}</a>
-                <span {...stylex.props(s.sub)}>{f.caveat}</span>
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
 
       {p?.groups.map((g) => (
         <details key={g.domain} {...stylex.props(s.group)} open={g.items.length <= 4}>
@@ -186,8 +165,6 @@ const s = stylex.create({
   rail: { gridColumn: "1 / 3", position: "relative", display: "block", height: "8px", marginBlock: "3px 1px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule2 },
   mid: { position: "absolute", insetInlineStart: "50%", bottom: 0, height: "4px", width: "1px", backgroundColor: color.fg3 },
   tick: { position: "absolute", bottom: 0, height: "8px", width: "2px", marginInlineStart: "-1px", backgroundColor: color.fg },
-  finding: { display: "grid", gap: "2px", paddingBlock: "8px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
-  fLink: { fontSize: t.md, color: color.fg, textDecoration: "none" },
   group: { marginTop: "8px" },
   sum: { display: "flex", justifyContent: "space-between", cursor: "pointer", paddingBlock: "6px", fontSize: t.sm, color: color.fg2 },
   note: { margin: "8px 0 0", fontSize: t.sm, color: color.fg3, lineHeight: t.lh },

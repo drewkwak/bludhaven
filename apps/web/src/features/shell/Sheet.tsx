@@ -11,7 +11,7 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { TextButton } from "@bludhaven/ui";
 import { useEscape } from "./useEscape";
-import { useShareLink } from "../findings/Share";
+import { useShareLink } from "../share/Share";
 import { usePhone } from "./PhoneSheet";
 import { m } from "../../paraglide/messages.js";
 
