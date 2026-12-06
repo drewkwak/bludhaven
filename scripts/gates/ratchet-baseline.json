@@ -1537,7 +1537,7 @@
     "eslint/max-lines": 1,
     "eslint/max-lines-per-function": 2,
     "eslint/max-params": 2,
-    "eslint/no-nested-ternary": 59,
+    "eslint/no-nested-ternary": 52,
     "react-hooks/exhaustive-deps": 36,
     "typescript/no-non-null-assertion": 37,
     "typescript/no-unnecessary-condition": 12,
