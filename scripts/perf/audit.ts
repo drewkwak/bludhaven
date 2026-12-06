@@ -22,7 +22,7 @@ const PAGES: [string, string][] = [
   ["home", "/"],
   ["building", "/b/1009720001"],
   ["neighborhood", "/n/BK0302"],
-  ["map", "/?layers=asp,subwaymap,trafficcams,boro"],
+  ["map", "/?layers=asp,subwaymap,boro"],
 ];
 /** The server renders in UTC. A timestamp from 10:00 UTC on is another day at UTC+14 (desktop runs);
  * one before 10:00 is another day at UTC-11 (phone runs). A date that hydrates differently shows (React #418). */

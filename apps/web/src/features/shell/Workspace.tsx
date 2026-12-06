@@ -22,7 +22,6 @@ import { eventFrame, frameFits } from "../../lib/eventFrame";
 import { useEncoding } from "../../lib/encoding";
 import { bivariate } from "../../lib/bivariate";
 import type { CameraSet } from "../../lib/cameras";
-import { LIVE_PATH, type TrafficCamsFile } from "../../lib/traffic";
 import type { SubwayMapFile } from "../../lib/subwayMap";
 import { pubJson } from "../../lib/pub";
 import { frame, inRank, rankablePlace, resolve, type Frame } from "../../lib/view";
@@ -66,7 +65,6 @@ import { openPage } from "../../lib/instantLinks";
 import { withSimple } from "../../lib/viewState";
 
 // The profile loads only when asked for (ADR 0015, "Profile").
-const LiveList = lazy(() => import("../traffic/LiveList"));
 import { helpOn } from "../../lib/overlays";
 const HelpList = lazy(() => import("../help/HelpList"));
 const ParkPanel = lazy(() => import("../park/ParkPanel"));
@@ -136,14 +134,13 @@ const NET_TEXT = () => ({ title: m.app_lots_title(), sub: m.app_lots_sub() });
 // The colors' meaning follows parking's time buttons: for a later time they mean before or after it.
 
 /** A layer that takes the stage when asked about alone, in the order one wins over another. */
-type Solo = "asp" | "live" | "subway" | "cams" | "restrooms";
+type Solo = "asp" | "subway" | "cams" | "restrooms";
 
 /** The layer asked about alone, if one is: no rent under it, no counts or answer painted, no steps. */
 function soloLayer(search: ViewSearch, datasets: Boot["root"]["datasets"], painted: boolean): Solo | undefined {
   const on = (l: string) => search.layers.includes(l);
   if (on("rent") || painted || search.steps.length) return undefined;
   if (on("asp") && datasets.asp) return "asp";
-  if (on("trafficcams")) return "live";
   if (on("subwaymap")) return "subway";
   if (on("alpr")) return "cams";
   if (helpOn(search.layers) && (datasets.restrooms || datasets.help)) return "restrooms";
@@ -153,7 +150,6 @@ function soloLayer(search: ViewSearch, datasets: Boot["root"]["datasets"], paint
 /** The legend's words while a solo layer has the stage. */
 const SOLO_TEXT: Record<Solo, (later: boolean) => { title: string; sub: string }> = {
   asp: (later) => ({ title: m.app_asp_title(), sub: later ? m.app_asp_sub_later() : m.app_asp_sub() }),
-  live: () => ({ title: m.app_lens_live_cams(), sub: m.app_live_sub() }),
   subway: () => ({ title: m.app_map_subway(), sub: m.app_subway_sub() }),
   cams: () => ({ title: m.app_alpr_title(), sub: m.app_alpr_sub() }),
   restrooms: () => ({ title: m.app_map_help(), sub: m.app_help_sub() }),
@@ -164,8 +160,6 @@ function soloCaption(solo: Exclude<Solo, "subway">, later: string): string {
   switch (solo) {
     case "asp":
       return later ? m.app_cap_asp_until({ when: later[0]!.toLowerCase() + later.slice(1) }) : m.app_cap_asp();
-    case "live":
-      return m.app_cap_live();
     case "cams":
       return m.app_cap_alpr();
     case "restrooms":
@@ -426,7 +420,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   const biA = evFrame ? `${evFrame.catLabel ? `${evFrame.catLabel.toLowerCase()} ` : ""}${(primaryDs && LAYER_INFO[primaryDs]?.name.toLowerCase()) ?? evFrame.unit}` : primarySeries?.label ?? "";
   const bi = useMemo(() => (joined && join?.cmp === "vs" && primarySeries && second ? bivariate(joined.pairs, biA, second.label) : undefined), [joined, join?.cmp, biA, second?.label]);
   const encoding = useEncoding(boot, search, r, fr, evFrame, bi);
-  // A layer asked about alone takes the stage (street cleaning, live cameras, the subway, plate
+  // A layer asked about alone takes the stage (street cleaning, the subway, plate
   // readers, free help): the areas under it stay plain and the panel is about it.
   const solo = soloLayer(search, boot.root.datasets, !!evFrame || !!paint);
   // The time parking's buttons color the curbs for, in words ("" for now): the caption and legend follow it.
@@ -453,13 +447,6 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   } : null, [pinCat]).data;
   const pins = pinCat ? pins0 : undefined;
   const pinsOn = !!pinCat && !!pins;
-  // NYC DOT's live traffic cameras: read from DOT through this site when the layer is on.
-  const liveOn = search.layers.includes("trafficcams");
-  const live = useAsync(liveOn ? async () => {
-    const r = await fetch(LIVE_PATH);
-    if (!r.ok) throw new Error("NYC DOT's cameras didn't answer");
-    return (await r.json()) as TrafficCamsFile;
-  } : null, [liveOn]);
   // The Subway layer: the subway set's map file (lines and stations), drawn over whatever the map shows.
   const subwayOn = search.layers.includes("subwaymap");
   const subwayMap = useAsync(subwayOn ? async () => {
@@ -1227,7 +1214,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       />
       </div>
       <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel && sel.kind !== "nycha" ? sel.id : null} onSelect={(id, add) => select(id, "map", add)} nav={nav}
-        focus={focus ?? answerAt} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame} paint={paint} marks={markLight} encoding={encoding} cameras={camOn ? cameras : undefined} pins={pinsOn ? { v: pins!, shade: pinShade && !!evRaw, onShade: evRaw ? setPinShade : undefined } : undefined} live={liveOn ? { file: live.data, failed: !!live.error } : undefined} subway={subwayOn ? { file: subwayMap.data, failed: !!subwayMap.error } : undefined} neutral={paint?.kind === "marks" || !!solo || legendOff || !!evPending} stack={several ? stack?.layer : null}
+        focus={focus ?? answerAt} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame} paint={paint} marks={markLight} encoding={encoding} cameras={camOn ? cameras : undefined} pins={pinsOn ? { v: pins!, shade: pinShade && !!evRaw, onShade: evRaw ? setPinShade : undefined } : undefined} subway={subwayOn ? { file: subwayMap.data, failed: !!subwayMap.error } : undefined} neutral={paint?.kind === "marks" || !!solo || legendOff || !!evPending} stack={several ? stack?.layer : null}
         onAround={(a) => setAround({ ...a, level: (evFrame?.level ?? r.info.level) as AroundAt["level"] })} quiet={guide} simple={simple} />
       {several && !guide ? <Suspense fallback={null}><StackFeed boot={boot} places={places} focusId={severalAt} refs={several} onStack={setStack} /></Suspense> : null}
       {several && !guide && STACK_SIDE ? <Suspense fallback={null}><MeasureStage boot={boot} places={places} focusId={severalAt} refs={several} /></Suspense> : null}
@@ -1326,12 +1313,6 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
           // Free help asked about alone: the nearest places, not the rent under them.
           <Suspense fallback={null}>
             <HelpList boot={boot} view={search.z} onGo={(lon, lat) => { lowerSheet(); stage.current?.fly([lon, lat], 16.5, "place"); }} onFit={(b) => stage.current?.fitBox(b)} />
-          </Suspense>
-        ) : null}
-        {solo === "live" && !search.query && !sel ? (
-          // NYC DOT's live cameras asked about alone: the panel is about them, not the rent under them (QA-137).
-          <Suspense fallback={null}>
-            <LiveList file={live.data} failed={!!live.error} at={search.z ? [search.z.lon, search.z.lat] : undefined} />
           </Suspense>
         ) : null}
         {/* In simple mode the answer is the whole panel: a dossier under it (rent, a comparison to

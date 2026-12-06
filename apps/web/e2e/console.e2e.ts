@@ -10,7 +10,7 @@ const PAGES: [string, string][] = [
   ["home", "/"],
   ["a building", `/b/${LOT.bbl}`],
   ["a neighborhood", "/n/BK0302"],
-  ["the map with street cleaning, the subway and traffic cameras", "/?layers=asp,subwaymap,trafficcams,boro"],
+  ["the map with street cleaning and the subway", "/?layers=asp,subwaymap,boro"],
 ];
 
 /**

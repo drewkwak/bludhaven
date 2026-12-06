@@ -6,12 +6,13 @@ import { nextSearch } from "./viewState";
 import { Workspace } from "../features/shell/Workspace";
 import { BootContext } from "../features/timeline/events";
 import { VIA } from "./handoff";
+import { withoutRetired } from "./overlays";
 
 /** Dragging and panning replace history; committing a selection, query, lens or layout pushes. */
 export function WorkspacePage({ boot, raw }: { boot: Boot; raw: Record<string, unknown> }) {
   const navigate = useNavigate();
   const router = useRouter();
-  const search = useMemo(() => parseSearch(raw), [raw]);
+  const search = useMemo(() => withoutRetired(parseSearch(raw)), [raw]);
   const nav = useCallback(
     (patch: Partial<ViewSearch>, opts?: { push?: boolean; fresh?: boolean }) => {
       // Once a page has been opened from here (a building's section, a study), the workspace is

@@ -7,7 +7,6 @@ import { BUILDING_LANES, formatBbl, laneSum, monthIndex } from "@bludhaven/schem
 import { buildingClass, prettyAddress, rentChange } from "../../web/src/features/dossier/format";
 import type { BuildingView, PlaceView } from "../../web/src/features/dossier/types";
 import type { Finding } from "@bludhaven/schema/finding";
-import type { StudyCard } from "../../web/src/features/studies/cards";
 import { headline, KIND_WORDS, shortMonth, times } from "../../web/src/features/findings/words";
 
 export type Tone = "worse" | "typical" | "better";
@@ -219,20 +218,6 @@ export function placeCard(v: PlaceView): Card {
     facts: pickFacts(placeFacts(v)),
     ref: `${REF[v.kind]} ${v.id}`,
     map: { at: v.at ?? null, nta: v.kind === "nta" ? [v.id] : nta ? [nta.id] : [] },
-  };
-}
-
-/** A study's card: its question and its one-line answer, over the neighborhoods it is about. */
-export function studyCard(s: StudyCard): Card {
-  // Its one line, sentence by sentence: the first is the answer, the second backs it when it fits.
-  const sentences = s.line.match(/[^.!?]+[.!?]+/g)?.map((x) => x.trim()) ?? [s.line];
-  return {
-    kicker: "Study",
-    title: s.title,
-    sub: "From the city's own records",
-    facts: pickFacts(sentences.map((text, i) => ({ tag: i ? "and" : "the short answer", text, tone: "typical" as const })), true),
-    ref: `/s/${s.slug}`.toUpperCase(),
-    map: { at: null, nta: s.nta },
   };
 }
 

@@ -36,8 +36,6 @@ export interface Parsed {
 export const DATASET_WORDS: [RegExp, string, string?][] = [
   // Before police and traffic words: "NYPD license plate readers" and "traffic cameras that read plates" are the cameras.
   [/ (flock|flock cameras?|flock safety|deflock|alpr|alprs|lpr|lprs|license ?plate (readers?|cameras?|scanners?)|plate (readers?|scanners?)|surveillance cameras?) /, "alpr"],
-  // NYC DOT's live traffic cameras (pictures you can watch), not the plate readers above.
-  [/ (traffic (cams?|cameras?|webcams?)|dot (cams?|cameras?)|live (cams?|cameras?|traffic)|webcams?|street cams?|cctv traffic) /, "trafficcams"],
   [/ (shooting|shootings|gun|guns) /, "shootings"],
   [/ (crime|crimes|felony|felonies|nypd|police|complaints? to police) /, "nypd"],
   [/ (arrest|arrests) /, "arrests"],

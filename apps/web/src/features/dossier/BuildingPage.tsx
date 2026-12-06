@@ -47,7 +47,6 @@ import { BetterNearby, HeadlineList, LifeOfBuilding, SunRow } from "./HomeReport
 import { walkMinutes } from "../../lib/subway";
 import { GlanceTabs } from "./GlanceTabs";
 import { firstGroup, glanceGroups, type GroupKey } from "./glance";
-import { StudyLinks } from "../studies/StudyLinks";
 import { pickHeadlines, sunHeadline, withSun } from "./headlineSun";
 import { useMoney } from "../money/useMoney";
 import { trackArea } from "../analytics/lazy";
@@ -68,7 +67,6 @@ const LaneFocus = lazy(() => import("./LaneFocus"));
 // The renters-insurance referral (ADR 0030): its own chunk, loaded only when a referral link is set.
 const Utilities = lazy(() => import("./Utilities").then((m) => ({ default: m.Utilities })));
 const InsuranceLine = lazy(() => import("../money/Insurance").then((m) => ({ default: m.InsuranceLine })));
-const NearestCam = lazy(() => import("../traffic/NearestCam"));
 const SubwayPanel = lazy(() => import("../subway/SubwayPanel"));
 const StreetCleaning = lazy(() => import("../park/StreetCleaning"));
 const RestroomLine = lazy(() => import("../restrooms/RestroomLine"));
@@ -311,7 +309,6 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
         {school ? <div {...stylex.props(s.pad)}><Facts single rows={[[m.bld_school(), <>{school.name}{school.above == null ? null : <span {...stylex.props(ps.dim)}> · {school.above ? m.bld_school_above() : m.bld_school_below()}</span>}</>]]} /></div> : null}
         {v.utilities ? <Suspense fallback={null}><Utilities {...v.utilities} /></Suspense> : null}
         {v.home?.better?.list.length ? <div {...stylex.props(s.pad)}><BetterNearby better={v.home.better} /></div> : null}
-        <StudyLinks nta={place.nta} />
         <Worth w={v.worthLot} id="worth-lot" name={m.bld_this_building()} lead={m.bld_worth_lot_lead()} />
         <Worth w={v.worth} name={place.tractName ? tractLabel(place.tractName) : m.bld_this_tract()} lead={m.bld_worth_tract_lead()} />
           <div {...stylex.props(s.actions)}>
@@ -427,7 +424,6 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
         <HeadlineList items={inGroup("street")} />
         {v.asp?.blocks.length && lot.lon != null && lot.lat != null ? <Suspense fallback={null}><StreetCleaning near={v.asp} at={[lot.lon, lot.lat]} /></Suspense> : null}
         {/* One row until asked: a live picture costs a fetch every few seconds. */}
-        {lot.lon != null && lot.lat != null ? <Suspense fallback={null}><NearestCam lon={lot.lon} lat={lot.lat} Box={Panel} folded /></Suspense> : null}
         {v.restroom ? <Suspense fallback={null}><RestroomLine near={v.restroom} /></Suspense> : null}
           {v.around && v.around.top.length ? (
             <Panel title={m.bld_around()} aside={m.bld_around_aside()} id="around"

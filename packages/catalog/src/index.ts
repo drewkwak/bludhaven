@@ -127,5 +127,4 @@ export const LAYER_INFO: Record<LayerId, LayerInfo> = Object.fromEntries(
 
 export { friendlyName, titleOf, TITLES } from "./names";
 export { setCatalogLanguage } from "./language";
-export { TRAFFIC_CAMS } from "./live";
 export { PRESETS, type Preset, type PresetGroup, type PresetMeasure } from "./presets";

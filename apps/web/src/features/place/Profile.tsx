@@ -18,7 +18,6 @@ import { modeYear, yearCandidates, yearMoves } from "../../lib/yearMoves";
 import { getFindings } from "../findings/fns";
 import type { Nav } from "../shell/Workspace";
 import { WorthKnowing } from "./WorthKnowing";
-import { StudyLinks } from "../studies/StudyLinks";
 import { localHref } from "../../lib/i18n";
 import { m as msg } from "../../paraglide/messages.js";
 
@@ -106,7 +105,6 @@ export function ProfilePanel({ level, id, boot, places, nav }: { level: ProfileL
       ) : null}
 
       {p ? <WorthKnowing level={level} id={id} name={name} boot={boot} nav={nav} skip={new Set(p.standouts.map((x) => x.ds))} /> : null}
-      <StudyLinks nta={nta} zip={level === "zip" ? id : undefined} inset={false} />
 
       {found.length ? (
         <>

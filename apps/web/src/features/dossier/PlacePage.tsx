@@ -5,7 +5,7 @@ import * as stylex from "@stylexjs/stylex";
 import { themedSrc, useThemePick } from "../../lib/theme";
 import { count, moeUsd, pct, usd } from "@bludhaven/schema/format";
 import { formatBbl } from "@bludhaven/schema/building";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Empty, LinkList, pageStyles as ps } from "./Page";
 import { MapColumn, Panel, Workspace } from "./stage/Workspace";
 import { ReportCard, type CardRow } from "./stage/ReportCard";
@@ -21,7 +21,6 @@ import type { PlaceEvents, PlaceView } from "./types";
 import { placeTitle, tractLabel } from "./meta";
 import { busiestHref } from "./links";
 import { trackArea } from "../analytics/lazy";
-import { StudyLinks } from "../studies/StudyLinks";
 import { getLocale, localHref, type Locale } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
 import { Rich } from "../../lib/rich";
@@ -30,7 +29,6 @@ import { ComparePlace } from "../compare/ComparePlace";
 import { handoffHref } from "../../lib/handoff";
 import { upperFirst } from "../../lib/titleCase";
 
-const NearestCam = lazy(() => import("../traffic/NearestCam"));
 
 type Kind = PlaceView["kind"];
 const KIND: Record<Locale, Record<Kind, string>> = {
@@ -180,7 +178,6 @@ export function PlacePage({ v }: { v: PlaceView }) {
           </header>
           <p {...stylex.props(s.lede)}>{lede}</p>
           <ReportCard title={m.bld_at_glance()} aside={latest ? latest.period : undefined} rows={glance} id="glance" />
-          <StudyLinks nta={v.kind === "nta" ? v.id : v.parents.find((p) => p.kind === "nta")?.id} zip={v.kind === "zip" ? v.id : undefined} />
           <Worth w={v.worth} name={title} />
           <div {...stylex.props(s.actions)}><a href={localHref(mapHref)} {...stylex.props(ps.action)}>{m.bld_pl_open_map()}</a></div>
         </>
@@ -248,7 +245,6 @@ export function PlacePage({ v }: { v: PlaceView }) {
           ) : null}
           {/* Last in the rail: the cameras come from DOT after the page is up, so a card placed above
               Inside and Nearby pushed them down when it arrived (a layout shift on tract pages). */}
-          {v.at ? <Suspense fallback={null}><NearestCam lon={v.at[0]} lat={v.at[1]} n={v.kind === "tract" ? 2 : 4} within={v.kind === "tract" ? 1200 : 1800} Box={Panel} /></Suspense> : null}
         </>
       }
     />

@@ -239,7 +239,6 @@ export function describeHref(href: string): string {
   }
   if (layers.includes("restrooms")) return "A map of public restrooms nearby";
   if (layers.some((l) => /subway/.test(l))) return "A subway station with its next trains";
-  if (layers.includes("trafficcams")) return "Live traffic camera stills";
   if (layers.length)
     return viewWords(
       {

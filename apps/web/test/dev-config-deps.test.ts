@@ -6,10 +6,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const CONFIG_LOADS = [
-  "src/lib/traffic.ts",
   "src/lib/gtfsrt.ts",
   "src/features/dossier/viewcode.ts",
-  "src/features/traffic/live.server.ts",
   "src/features/subway/live.server.ts",
 ];
 

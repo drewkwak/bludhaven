@@ -5,7 +5,6 @@ import { decodeDataset, decodeRoot, type DatasetManifest } from "@bludhaven/sche
 import { serverPubFetch } from "../../lib/pub.server";
 import type { Places } from "../../lib/data";
 import type { Site } from "./head";
-import { STUDY_CARDS, studyHref } from "../studies/cards";
 import { day, robotsTxt, sitemapDir, sitemapIndex, SITEMAP_LOCALES, STATIC_PAGES, urlset, type BuildingShards, type Loc } from "./crawl";
 import type { Locale } from "../../lib/i18n";
 
@@ -66,7 +65,7 @@ export async function crawlResponse(pathname: string, site: Site): Promise<Respo
   const locale = (lm?.[1] ?? "en") as Locale;
   if (!lm || (lm[1] === "en") || !SITEMAP_LOCALES.includes(locale)) return notFound();
   const file = lm[2]!;
-  if (file === "pages.xml") return xml(urlset(site, [...STATIC_PAGES, ...STUDY_CARDS.map((c) => studyHref(c.slug))].map((path) => ({ path })), locale));
+  if (file === "pages.xml") return xml(urlset(site, STATIC_PAGES.map((path) => ({ path })), locale));
   if (file === "places.xml") {
     const p = (await ds.one("geo"))?.files?.places;
     const pl = p ? await json<Places>(p) : undefined;

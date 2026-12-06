@@ -37,7 +37,6 @@ import type { Focus } from "../../lib/stats";
 import { onActivate } from "../../lib/activate";
 import { rateText } from "../../lib/per";
 import { countWords, lowerName } from "../../lib/lowerName";
-import { StudyLinks } from "../studies/StudyLinks";
 import { mark311 } from "../../lib/pill311";
 import { intlLocale, localHref } from "../../lib/i18n";
 import { m as msg } from "../../paraglide/messages.js";
@@ -423,7 +422,6 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
         <PageLink href={localHref(`/t/${id}`)} label={msg.pl_dos_open_tract()} />
       </div>
       <People boot={boot} level="tract" id={id} />
-      <StudyLinks nta={t0?.[1]} />
       {ev ? <Suspense fallback={<div {...stylex.props(s.blk)}><div {...stylex.props(s.skChart)} /></div>}><EventPlace ev={ev} id={id} level="tract" places={places} nav={nav} /></Suspense> : rentBlock}
       <div {...stylex.props(s.blk)}>
         <h3 {...stylex.props(s.h3)}><span>{msg.pl_dos_across()}</span><span>{events.length ? msg.pl_dos_rent_counts({ period: per(r, r.year), year: String(countYear) }) : msg.pl_dos_rent_period({ period: per(r, r.year) })}</span></h3>
@@ -647,7 +645,6 @@ function AreaDossier({ boot, r, fr, places, id, selIndex, nav, baseYear, tractEn
         <PageLink href={localHref(`/${r.info.level === "zip" ? "z" : "n"}/${id}`)} label={r.info.level === "zip" ? msg.pl_dos_open_zip() : msg.pl_dos_open_nta()} />
       </div>
       {r.info.level === "nta" || r.info.level === "zip" ? <People boot={boot} level={r.info.level} id={id} /> : null}
-      <StudyLinks nta={r.info.level === "nta" ? id : undefined} zip={r.info.level === "zip" ? id : undefined} />
       {ev ? <><Suspense fallback={<div {...stylex.props(s.blk)}><div {...stylex.props(s.skChart)} /></div>}><EventPlace ev={ev} id={id} level={r.info.level === "zip" ? "zip" : "nta"} places={places} nav={nav} /></Suspense><h3 {...stylex.props(s.h3, s.ctx)}><span>{msg.pl_dos_context()}</span></h3></> : null}
       {r.info.level === "nta" ? <Suspense fallback={null}><DistrictRent level="nta" id={id} /></Suspense> : null}
       <p {...stylex.props(s.lede)}>

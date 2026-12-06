@@ -1,5 +1,5 @@
 // The share-image Worker: /og/b/{BBL}.png, /og/t/{GEOID}.png, /og/n/{NTA}.png, /og/z/{ZIP}.png,
-// /og/c/{BBL}-{BBL}.png for homes compared (two to four), /og/s/{slug}.png for a listed study, and /og/f/{finding id}.png for a published finding.
+// /og/c/{BBL}-{BBL}.png for homes compared (two to four), and /og/f/{finding id}.png for a published finding.
 // It reads the same published files as the page (the web app's loaders, on its own R2 binding),
 // turns them into a Card and draws it. Kept apart from the app Worker so satori and resvg (about
 // 1.8 MB gzipped, most of it wasm) never touch the app's cold start. Workers Cache sits in front (wrangler "cache").
@@ -13,8 +13,7 @@ import { isBbl } from "@bludhaven/schema/building";
 import { isFindingId } from "@bludhaven/schema/finding";
 import { loadFinding } from "../../web/src/features/findings/data.server";
 import { loadBuilding, loadPlace } from "../../web/src/features/dossier/data.server";
-import { STUDY_CARDS } from "../../web/src/features/studies/cards";
-import { buildingCard, compareCard, findingCard, placeCard, studyCard, type Card } from "./card";
+import { buildingCard, compareCard, findingCard, placeCard, type Card } from "./card";
 import { renderPng } from "./render";
 
 const ROUTE = /^\/og\/(b|t|n|z)\/([A-Za-z0-9]{2,11})\.png$/;
@@ -22,13 +21,6 @@ const VALID = { b: isBbl, t: (s: string) => /^\d{11}$/.test(s), n: (s: string) =
 const KIND = { t: "tract", n: "nta", z: "zip" } as const;
 const FINDING = /^\/og\/f\/([^/]{1,200})\.png$/;
 const COMPARE = /^\/og\/c\/(\d{10}(?:-\d{10}){1,3})\.png$/;
-const STUDY = /^\/og\/s\/([a-z0-9-]{1,80})\.png$/;
-
-function studyCardFor(path: string): Card | undefined {
-  const slug = STUDY.exec(path)?.[1];
-  const s = slug ? STUDY_CARDS.find((c) => c.slug === slug) : undefined;
-  return s ? studyCard(s) : undefined;
-}
 
 /** Homes compared: every lot must load, or the default card stands in. */
 async function compareCardFor(path: string): Promise<Card | undefined> {
@@ -62,7 +54,7 @@ export default {
     const m = ROUTE.exec(path);
     const kind = m?.[1] as keyof typeof VALID | undefined;
     const id = m?.[2];
-    const card = kind && id && VALID[kind](id) ? await cardFor(kind, id) : (studyCardFor(path) ?? (await compareCardFor(path)) ?? (await findingCardFor(path)));
+    const card = kind && id && VALID[kind](id) ? await cardFor(kind, id) : ((await compareCardFor(path)) ?? (await findingCardFor(path)));
     // Anything unknown gets the default card, so a share preview never breaks.
     if (!card) return Response.redirect(new URL("/og/default.png", req.url).href, 302);
     const png = await renderPng(card, { layout, resvg, regular, semibold, mono, monoMedium });

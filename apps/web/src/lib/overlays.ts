@@ -1,10 +1,10 @@
-// Map overlays: things drawn over whatever measure the map shows (subway lines, live traffic cameras,
+// Map overlays: things drawn over whatever measure the map shows (subway lines,
 // street-cleaning curbs, free help with public restrooms among it). Any number can be on at once; turning one on or off leaves the others alone.
 import type { LayerId, ViewSearch } from "@bludhaven/schema";
 import { m } from "../paraglide/messages.js";
 
 /** The overlays, in the order their buttons and keys appear. */
-export const MAP_OVERLAYS = ["subwaymap", "trafficcams", "asp", "help"] as const;
+export const MAP_OVERLAYS = ["subwaymap", "asp", "help"] as const;
 export type MapOverlay = (typeof MAP_OVERLAYS)[number];
 
 /** Links from before free help name the restrooms alone: `restrooms` is the Help layer showing restrooms. */
@@ -38,21 +38,28 @@ export function withOverlay(search: Pick<ViewSearch, "layers">, id: MapOverlay):
 
 const STREET_NAME: Partial<Record<LayerId, () => string>> = {
   subwaymap: m.app_street_subway,
-  trafficcams: m.app_street_cams,
   asp: m.app_street_asp,
   help: m.app_street_help,
   [LEGACY_RESTROOMS]: m.app_street_restrooms,
 };
 
 /**
- * What the map shows when street-level overlays (cameras, curbs, free help, the subway alone) are on with no measure
+ * What the map shows when street-level overlays (curbs, free help, the subway alone) are on with no measure
  * under them, so the chips name those instead of the rent the map would otherwise default to. A
  * question kept for the panel ("can I park near Grand Central") doesn't make it a rent map.
  */
 export function streetAlone(layers: readonly LayerId[]): string | undefined {
   if (layers.some((l) => l !== "boro" && !isMapOverlay(l))) return undefined;
-  // The subway names the map only when it's the only overlay: with cameras on, the cameras lead.
+  // The subway names the map only when it's the only overlay: with others on, they lead.
   const others = layers.filter((l) => l !== "boro" && l !== "subwaymap");
   const names = (others.length ? others : layers).flatMap((l) => STREET_NAME[l]?.() ?? []);
   return names.length ? names.join(" + ") : undefined;
+}
+
+/** Layers the site no longer draws; an old link that names one opens the plain rent map instead. */
+const RETIRED = new Set(["trafficcams"]);
+export function withoutRetired(search: ViewSearch): ViewSearch {
+  if (!search.layers.some((l) => RETIRED.has(l))) return search;
+  const layers = search.layers.filter((l) => !RETIRED.has(l));
+  return { ...search, layers: layers.some((l) => l !== "boro") ? layers : ["rent", "boro"] };
 }
