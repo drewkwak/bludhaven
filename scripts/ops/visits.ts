@@ -32,7 +32,7 @@ async function gql(query: string, variables: Record<string, unknown>): Promise<G
     headers: { ...auth, "content-type": "application/json" },
     body: JSON.stringify({ query, variables }),
   });
-  return (await r.json().catch(() => ({ errors: [{ message: `HTTP ${r.status}` }] }))) as Gql;
+  return r.json<Gql>().catch((): Gql => ({ errors: [{ message: `HTTP ${r.status}` }] }));
 }
 const fail = (what: string, e: unknown) => console.log(`${what}: unavailable (${JSON.stringify(e).slice(0, 400)})\n`);
 const table = (title: string, rows: (string | number)[][]) => {
@@ -89,7 +89,7 @@ const hour = (d: string | number | undefined) => String(d ?? "").slice(5, 16);
   });
   if (!r.ok) fail("App page views", `${r.status} ${(await r.text()).slice(0, 300)}`);
   else {
-    const rows = ((await r.json()) as { data: { hour: string; views: number; sessions: number }[] }).data;
+    const rows = (await r.json<{ data: { hour: string; views: number; sessions: number }[] }>()).data;
     table(
       "App page-view events by hour (hour, views, daily sessions):",
       rows.map((x) => [hour(x.hour), x.views, x.sessions]),
@@ -99,9 +99,9 @@ const hour = (d: string | number | undefined) => String(d ?? "").slice(5, 16);
 
 // 3. The zone: HTML answered to browsers that are not verified bots, and the beacon's reports.
 {
-  const z = (await (await fetch(`${API}/zones?name=${encodeURIComponent(zoneName)}`, { headers: auth })).json()) as {
-    result?: { id: string }[];
-  };
+  const z = await (
+    await fetch(`${API}/zones?name=${encodeURIComponent(zoneName)}`, { headers: auth })
+  ).json<{ result?: { id: string }[] }>();
   const zone = z.result?.[0]?.id;
   if (!zone) fail("Zone", "not found");
   else {
@@ -174,7 +174,7 @@ const hour = (d: string | number | undefined) => String(d ?? "").slice(5, 16);
   else
     table(
       "Recent app page views (UTC, device, views, sessions):",
-      ((await e.json()) as { data: { t: string; device: string; views: number; sessions: number }[] }).data.map((x) => [
+      (await e.json<{ data: { t: string; device: string; views: number; sessions: number }[] }>()).data.map((x) => [
         fifteen(x.t.replace(" ", "T")),
         x.device,
         x.views,
@@ -182,9 +182,9 @@ const hour = (d: string | number | undefined) => String(d ?? "").slice(5, 16);
       ]),
     );
 
-  const z = (await (await fetch(`${API}/zones?name=${encodeURIComponent(zoneName)}`, { headers: auth })).json()) as {
-    result?: { id: string }[];
-  };
+  const z = await (
+    await fetch(`${API}/zones?name=${encodeURIComponent(zoneName)}`, { headers: auth })
+  ).json<{ result?: { id: string }[] }>();
   const zr = await gql(
     `query($zone: String!, $since: Time!, $until: Time!) { viewer { zones(filter: {zoneTag: $zone}) {
       html: httpRequestsAdaptiveGroups(limit: 500, orderBy: [datetimeFifteenMinutes_ASC], filter: {datetime_geq: $since, datetime_leq: $until,
@@ -208,9 +208,9 @@ const hour = (d: string | number | undefined) => String(d ?? "").slice(5, 16);
 
 // 5. User agents of the last hour's HTML requests from non-bot clients (agents are not personal).
 {
-  const z = (await (await fetch(`${API}/zones?name=${encodeURIComponent(zoneName)}`, { headers: auth })).json()) as {
-    result?: { id: string }[];
-  };
+  const z = await (
+    await fetch(`${API}/zones?name=${encodeURIComponent(zoneName)}`, { headers: auth })
+  ).json<{ result?: { id: string }[] }>();
   const r = await gql(
     `query($zone: String!, $since: Time!, $until: Time!) { viewer { zones(filter: {zoneTag: $zone}) {
       ua: httpRequestsAdaptiveGroups(limit: 40, orderBy: [count_DESC], filter: {datetime_geq: $since, datetime_leq: $until,
