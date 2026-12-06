@@ -21,7 +21,7 @@ const catalog = (narrow: boolean): AskCatalog => {
     version: narrow ? "with" : "without",
     datasets,
     byId: new Map(datasets.map((d) => [d.id, d])),
-    places: { tract: {}, nta: {}, borough: {} } as AskCatalog["places"],
+    places: { tract: {}, nta: {}, borough: {} },
   };
 };
 const withWords = catalog(true);
@@ -77,7 +77,7 @@ test("bare hits among a long category list name nothing (QA-188)", () => {
   // Business licenses carry dozens of category labels, so "who", "new" and "york" can each hit one.
   const dcwp = withWords.byId.get("dcwp")!;
   const piled = { ...dcwp, categories: [{ label: "Newsstand" }, { label: "New York tours" }, { label: "Who's who" }] } as typeof dcwp;
-  const cat = { ...withWords, datasets: [piled], byId: new Map([["dcwp", piled]]) } as AskCatalog;
+  const cat = { ...withWords, datasets: [piled], byId: new Map([["dcwp", piled]]) };
   expect(namedDatasets(cat, "who is the mayor of new york", 3)).toEqual([]);
   expect(namedDatasets(cat, "smoke shops in bed stuy", 3).map((d) => d.id)).toEqual(["dcwp"]);
 });

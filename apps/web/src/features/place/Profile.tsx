@@ -8,7 +8,7 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { count, findingPath, type Finding, type LayerId, type ViewSearch } from "@bludhaven/schema";
+import { count, findingPath, type Finding, type ViewSearch } from "@bludhaven/schema";
 import { CATALOG, domainOfId, indexEntry, LAYER_INFO } from "@bludhaven/catalog";
 import type { Boot } from "../../lib/boot";
 import { loadManifest, useAsync, type Places } from "../../lib/data";
@@ -30,7 +30,7 @@ export function ProfilePanel({ level, id, boot, places, nav }: { level: ProfileL
     if (!m?.profiles) return null;
     const hasRank = !!(m.headline as { rank?: boolean } | undefined)?.rank;
     const [row, rank] = await Promise.all([
-      pubJson<AroundRow>(`${m.profiles}${level}/${id}.json`).catch(() => ({}) as AroundRow),
+      pubJson<AroundRow>(`${m.profiles}${level}/${id}.json`).catch(() => ({})),
       hasRank ? pubJson<RankFile>(`${m.profiles}rank/${level}/${id}.json`).catch(() => null) : Promise.resolve(null),
     ]);
     return { row, rank };
@@ -42,10 +42,10 @@ export function ProfilePanel({ level, id, boot, places, nav }: { level: ProfileL
     return all.filter((f) => (f.level === "nta" && f.geo_id === nta) || (f.level === "zip" && level === "zip" && f.geo_id === id)).slice(0, 3);
   } : null, [nta, level, id]).data ?? [];
 
-  const name = level === "tract" ? `${(places?.tract[id]?.[0] ?? msg.pl2_tract({ id })).replace("Census tract", msg.pl2_tract_word())}${nta && places?.nta[nta] ? `, ${places.nta[nta]![0]}` : ""}`
+  const name = level === "tract" ? `${(places?.tract[id]?.[0] ?? msg.pl2_tract({ id })).replace("Census tract", msg.pl2_tract_word())}${nta && places?.nta[nta] ? `, ${places.nta[nta][0]}` : ""}`
     : level === "nta" ? places?.nta[id]?.[0] ?? msg.pl2_pf_name_nta({ id }) : msg.pl2_zip({ id });
   const p = data.data ? buildProfile(data.data.row, data.data.rank, {
-    name: (ds) => (LAYER_INFO[ds as LayerId] && boot.root.datasets[ds] ? LAYER_INFO[ds as LayerId]!.name : undefined),
+    name: (ds) => (LAYER_INFO[ds] && boot.root.datasets[ds] ? LAYER_INFO[ds]!.name : undefined),
     domain: domainOfId,
     domains: CATALOG,
     weight: (ds) => { const x = indexEntry(ds); return x?.archived ? 0 : (x?.tier ?? 1) === 1 ? 2 : 1; },
@@ -67,8 +67,8 @@ export function ProfilePanel({ level, id, boot, places, nav }: { level: ProfileL
   const pcs = (v: number) => `${v >= 0 ? "+" : MINUS}${Math.abs(Math.round(v))}%`;
   const here = `${level}:${id}`;
   const show = (ds: string) => (level === "tract"
-    ? nav({ layers: [ds as LayerId, "boro"], sel: [here], level: "tract", rank: undefined, steps: [], cat: undefined, query: undefined }, { push: true })
-    : nav({ layers: [ds as LayerId, "boro"], focus: here, sel: [], level: "tract", rank: undefined, steps: [], cat: undefined, query: undefined }, { push: true }));
+    ? nav({ layers: [ds, "boro"], sel: [here], level: "tract", rank: undefined, steps: [], cat: undefined, query: undefined }, { push: true })
+    : nav({ layers: [ds, "boro"], focus: here, sel: [], level: "tract", rank: undefined, steps: [], cat: undefined, query: undefined }, { push: true }));
 
   return (
     <section aria-label={msg.pl2_everything_about({ name })} {...stylex.props(s.panel)}>
@@ -95,7 +95,7 @@ export function ProfilePanel({ level, id, boot, places, nav }: { level: ProfileL
             {moves.map((x) => (
               <li key={x.ds}>
                 <button type="button" onClick={() => show(x.ds)} {...stylex.props(s.row)}>
-                  <span {...stylex.props(s.name, s.strong)}>{LAYER_INFO[x.ds as LayerId]?.name ?? x.ds}</span>
+                  <span {...stylex.props(s.name, s.strong)}>{LAYER_INFO[x.ds]?.name ?? x.ds}</span>
                   <span {...stylex.props(s.val, s.strong)}>{pcs(x.pct)}</span>
                   <span {...stylex.props(s.sub, s.wide)}>{msg.pl2_pf_move_sub({ prev: count(x.prev), before: String(x.year - 1), n: count(x.n), year: String(x.year), vsCity: x.city != null ? "yes" : "no", pc: x.city != null ? pcs(x.city) : "" })}</span>
                 </button>

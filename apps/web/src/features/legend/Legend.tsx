@@ -594,7 +594,7 @@ function Bars({ areas, n, level }: { areas: readonly { k: number }[]; n: number;
     <span key={i} {...stylex.props(s.cell, s.barCell)} title={areasOf(level, c[i]!)}>
       <i
         {...stylex.props(s.bar, i === n && s.barNone)}
-        style={{ height: `${c[i] ? Math.max(1, (c[i]! / top) * 100) : 0}%` }}
+        style={{ height: `${c[i] ? Math.max(1, (c[i] / top) * 100) : 0}%` }}
       />
     </span>
   );

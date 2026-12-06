@@ -211,7 +211,7 @@ function Trend({ d: all }: { d: TrendData }) {
         </figcaption>
       </figure>
       <p {...stylex.props(s.readout, s.readoutShort)}>
-        {hot != null ? <><b {...stylex.props(s.v)}>{d.years[hot]}</b> · <b {...stylex.props(s.v)}>{count(d.place[hot]!)}</b> {unit}{d.city?.[hot] != null ? <> · {m.tpl_blk_city_n({ n: count(d.city[hot]!) })}</> : null}</>
+        {hot != null ? <><b {...stylex.props(s.v)}>{d.years[hot]}</b> · <b {...stylex.props(s.v)}>{count(d.place[hot]!)}</b> {unit}{d.city?.[hot] != null ? <> · {m.tpl_blk_city_n({ n: count(d.city[hot]) })}</> : null}</>
           : <>{d.change.clear ? m.tpl_blk_change_clear({ year: String(d.from.year) }) : m.tpl_blk_change_chance({ year: String(d.from.year) })}</>}
       </p>
       <p {...stylex.props(s.note)}>{shiftWords(d)}</p>
@@ -258,7 +258,7 @@ function DeltaLine({ d }: { d: DeltaData }) {
       </svg>
       <figcaption {...stylex.props(s.axis)}>
         {hot != null
-          ? <span><b {...stylex.props(s.v)}>{se.years[hot]}</b> · {m.tpl_blk_here_v({ v: usd(se.place[hot]!) })}{se.city[hot] != null ? ` · ${m.tpl_blk_city_n({ n: usd(se.city[hot]!) })}` : ""}</span>
+          ? <span><b {...stylex.props(s.v)}>{se.years[hot]}</b> · {m.tpl_blk_here_v({ v: usd(se.place[hot]!) })}{se.city[hot] != null ? ` · ${m.tpl_blk_city_n({ n: usd(se.city[hot]) })}` : ""}</span>
           : <><span>{se.years[0]}</span><span {...stylex.props(s.axisMid)}>{m.tpl_blk_band({ from: d.from, to: d.to })}</span><span>{se.years[n - 1]}</span></>}
       </figcaption>
     </figure>

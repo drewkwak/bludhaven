@@ -73,7 +73,7 @@ export function cleanLabel(raw: string, style?: PointSource["labelStyle"], label
   else if (style === "afterDash" && v.includes("-")) v = v.slice(v.indexOf("-") + 1);
   return title(v.replace(/[\s–\-/:,]+$/, "").trim()) || "Unknown";
 }
-const J = (b: Uint8Array | undefined) => JSON.parse(new TextDecoder().decode(b!));
+const J = (b: Uint8Array | undefined) => JSON.parse(new TextDecoder().decode(b));
 
 /**
  * A part's raw CSVs, every column as text. "NULL" reads as null: DuckDB's type_pushdown turns a

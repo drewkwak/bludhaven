@@ -5,7 +5,7 @@
 // "Hotspots" are where the reports are (QA-82): ranked by count, with the rate per resident beside,
 // since a tract of offices and few residents reads as many times its neighbors per resident.
 import * as stylex from "@stylexjs/stylex";
-import { count, type LayerId } from "@bludhaven/schema";
+import { count } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { byCountAsked, grainFor, topCategory, type Grain } from "../../lib/categoryRank";
 import { loadManifest, useAsync, type Places } from "../../lib/data";
@@ -60,7 +60,7 @@ export function CategoryRank({ dataset, cat, q = "", boot, places, nav, ask }: {
   const level: Grain = d?.level ?? "nta";
   const name = (id: string) => (level === "nta" ? places?.nta[id]?.[0] : level === "zip" ? msg.pl_zip({ id }) : places?.tract[id] ? `${places.tract[id][0].replace("Census tract", "Tract")} · ${places.nta[places.tract[id][1]]?.[0] ?? ""}` : undefined) ?? id;
   const what = d ? (d.label ? `${lowerName(d.label)} ${d.noun}` : d.noun) : msg.pl_cat_records();
-  const go = (id: string) => nav({ layers: [dataset as LayerId, "boro"], sel: [`${level}:${id}`], level, cat, rank: "top", steps: [], query: undefined }, { push: true });
+  const go = (id: string) => nav({ layers: [dataset, "boro"], sel: [`${level}:${id}`], level, cat, rank: "top", steps: [], query: undefined }, { push: true });
   const share = (id: string) => (d && cat ? (d.rows.find((r) => r.id === id)?.n ?? 0) / Math.max(1, d.total.get(id) ?? 0) : undefined);
   const sub = (id: string) => {
     if (!d) return "";

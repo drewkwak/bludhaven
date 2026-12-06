@@ -36,7 +36,9 @@ const some = async (ks: [number, number][]) =>
 
 const send = (m: WorkOut) => process.send!(m);
 
-process.on("message", async (m: WorkIn) => {
+process.on("message", (m: WorkIn) => void onMessage(m));
+
+async function onMessage(m: WorkIn) {
   if (m.t === "init") {
     init = m;
     return;
@@ -62,4 +64,4 @@ process.on("message", async (m: WorkIn) => {
     send({ t: "block", name, lots, none } satisfies WorkOut);
   }
   send({ t: "done" } satisfies WorkOut);
-});
+}

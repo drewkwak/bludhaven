@@ -88,7 +88,7 @@ export async function syncR2(what = "pub", id?: string) {
     if (!entry) throw new Error(`${id} is not in the local root manifest: build it first`);
     const files = all.filter((i) => mergeKey(i.key, id));
     await upload(r2, files, id);
-    const remote = JSON.parse(new TextDecoder().decode((await r2.get("pub/manifest.json"))!)) as { generated_at: string; datasets: Record<string, unknown> };
+    const remote = JSON.parse(new TextDecoder().decode((await r2.get("pub/manifest.json")))) as { generated_at: string; datasets: Record<string, unknown> };
     const before = Object.keys(remote.datasets).length;
     const next = { ...remote, generated_at: new Date().toISOString(), datasets: { ...remote.datasets, [id]: entry } };
     if (Object.keys(next.datasets).length < before) throw new Error("the merged root would lose datasets");

@@ -45,7 +45,7 @@ export function Table({ r, fr: rentFr, places, inside, selected, onSelect, onHov
       const va = val(a), vb = val(b);
       if (va == null) return 1;
       if (vb == null) return -1;
-      const c = typeof va === "string" ? va.localeCompare(vb as string, "en", { numeric: true }) : (va as number) - (vb as number);
+      const c = typeof va === "string" ? va.localeCompare(vb as string, "en", { numeric: true }) : (va) - (vb as number);
       return sort.desc ? -c : c;
     });
     return out;

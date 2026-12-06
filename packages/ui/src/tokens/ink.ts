@@ -50,7 +50,7 @@ export function solid(c: string, scheme: Scheme): string {
 export function svgPaint(scheme: Scheme | null): { P: Palette; style: string } {
   return scheme
     ? { P: PALETTES[scheme], style: `<style>svg{color-scheme:${scheme}}</style>` }
-    : { P: ink as unknown as Palette, style: "<style>svg{color-scheme:light dark}</style>" };
+    : { P: ink, style: "<style>svg{color-scheme:light dark}</style>" };
 }
 
 /** The theme a picture's URL asks for (`th=light` or `th=dark`); null follows the device. */

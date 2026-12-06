@@ -4,7 +4,7 @@
 // cubes are read once per request however many entities share them.
 import { dropGone, nameEntities } from "./names";
 import { m as msg } from "../../paraglide/messages.js";
-import { NO_VALUE, type Cube } from "@bludhaven/schema";
+import { NO_VALUE } from "@bludhaven/schema";
 import { acsValue, type AcsSet } from "@bludhaven/schema/sets";
 import { AREA_REACH, schoolDistrict } from "@bludhaven/schema/areas";
 import {
@@ -179,7 +179,7 @@ async function areaCube(
   if (!m || !entry || !path) return null;
   const [list, c] = await Promise.all([
     ids(entry.ids),
-    cube(path) as Promise<Cube>,
+    cube(path),
   ]);
   const full = c.years.filter(
     (y) => !(entry.periods[y.year] ?? "").includes("to date"),

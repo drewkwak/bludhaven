@@ -1189,7 +1189,10 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} simple={simple} pending={sent} guide={!!guide} onAsk={(q, deep, box, about) => { sent.toAsk(); runAsk(q, deep, undefined, "typed", box, about); }} asking={ask?.status === "asking"} ev={evFrame}
         {...(here ? { here } : {})} {...(handed ? { run: handed, onRan: ranHanded } : {})} {...(paint?.kind === "areas" ? { drawn: paint.title } : {})}
         onPlace={(p: Place, question?: Partial<ViewSearch>, at?: string) => {
-          if (p.kind === "address") return landAddress(p, question?.q, at);
+          if (p.kind === "address") {
+            void landAddress(p, question?.q, at);
+            return;
+          }
           if (p.kind === "tract") return select(p.id, "search", false, question ?? {});
           setFocus(`${p.kind}:${p.id}`, "search", question ?? {});
         }}

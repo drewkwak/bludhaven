@@ -13,13 +13,13 @@ const building = (over: Partial<BuildingView> = {}): BuildingView => ({
   rent: null, owner: null, around: null,
   meta: { set: "x", plutoAsOf: null, owners: true, lots: 1, lanes: [{ key: "311", sources: [], first: m(2010), last: m(2024, 6), lots: 1 }], refreshed: "2026-11-28T00:00:00Z" },
   ...over,
-} as BuildingView);
+});
 
 const h = (key: string, title: string, tone: Fact["tone"] = "worse") => ({ key, tone, tag: key, title, body: "", href: "", go: "", score: 1 });
 
 describe("share cards", () => {
   test("a landmark is titled by its name, never shows the owner, and falls back to record counts", () => {
-    const c = buildingCard(building({ status: { landmark: { landmark: "Empire State Building", style: "Art Deco" } } } as never));
+    const c = buildingCard(building({ status: { landmark: { landmark: "Empire State Building", style: "Art Deco" } } }));
     expect(c.title).toBe("Empire State Building");
     expect(c.sub).toBe("338 5th Avenue · Art Deco landmark · built 1931");
     expect(c.kicker).toBe("Building · Midtown South");
@@ -30,7 +30,7 @@ describe("share cards", () => {
 
   test("a building card leads with the home report's headlines, skipping one that repeats the title", () => {
     const home = { pool: [h("landmark", "This is an official city landmark: Empire State Building."), h("rats", "Rats were found on 4 of the last 19 inspections."), h("stab", "Every apartment here is rent-stabilized.", "better")], basics: {} };
-    const c = buildingCard(building({ status: { landmark: { landmark: "Empire State Building" } }, home } as never));
+    const c = buildingCard(building({ status: { landmark: { landmark: "Empire State Building" } }, home }));
     expect(c.facts.map((f) => f.tag)).toEqual(["rats", "stab"]);
   });
 
@@ -73,7 +73,7 @@ describe("share cards", () => {
   test("a comparison names both homes, letters each fact, pins both and never shows an owner", () => {
     const a = building({ home: { pool: [h("open", "1 immediately hazardous violation is still open here.")] } } as never);
     const b = building({ bbl: "1009720001", lot: { ...building().lot, a: "1 STUYVESANT OVAL", lon: -73.9776, lat: 40.7317, o: "OTHER OWNER LP" },
-      place: { tract: "1", tractName: null, nta: "MN0603", ntaName: "Stuyvesant Town-Peter Cooper Village", borough: "Manhattan" } } as never);
+      place: { tract: "1", tractName: null, nta: "MN0603", ntaName: "Stuyvesant Town-Peter Cooper Village", borough: "Manhattan" } });
     const c = compareCard([a, b]);
     expect(c.title).toBe("338\u00a05th\u00a0Ave vs 1\u00a0Stuyvesant\u00a0Oval");
     expect(c.sub).toBe("Both in Manhattan · 2.0 km apart");

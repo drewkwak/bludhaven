@@ -934,7 +934,7 @@ async function neighborhoodOfName(name: string, c: LocalCtx): Promise<{ hood: st
   const tract = await tractOfName(p, c.boot, places);
   const nta = tract ? places.tract[tract]?.[1] : undefined;
   const hood = nta ? places.nta[nta]?.[0] : undefined;
-  return hood ? { hood, extra: lead!.extra } : undefined;
+  return hood ? { hood, extra: lead.extra } : undefined;
 }
 
 /** An address with the borough the question names right after it ("350 5th Ave, Manhattan"), when the address doesn't carry one. */

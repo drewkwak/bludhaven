@@ -25,6 +25,6 @@ export async function aspNear(lon: number, lat: number, max = 4): Promise<AspNea
     ixPath ? immutable(ixPath, () => json<AspIndex>(ixPath)).catch(() => undefined) : undefined,
     ...keys.map((k) => immutable(`${dir}${k}.json`, () => json<AspTile>(`${dir}${k}.json`)).catch(() => undefined)),
   ]);
-  const sides = tiles.flatMap((t) => (t as AspTile | undefined)?.sides ?? []);
-  return { blocks: blocksNear(sides, lon, lat, ASP_REACH_M, max), asOf: (ix as AspIndex | undefined)?.as_of ?? null };
+  const sides = tiles.flatMap((t) => (t)?.sides ?? []);
+  return { blocks: blocksNear(sides, lon, lat, ASP_REACH_M, max), asOf: (ix)?.as_of ?? null };
 }

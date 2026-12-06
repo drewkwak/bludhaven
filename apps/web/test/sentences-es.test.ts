@@ -29,7 +29,7 @@ const read = (o: Partial<MeasureRead>): MeasureRead =>
     among: 196,
     side: "worse",
     ...o,
-  }) as MeasureRead;
+  });
 
 test("lists join with each language's rules", () => {
   expect(andList(["a", "b", "c"])).toBe("a, b and c");

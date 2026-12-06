@@ -534,7 +534,7 @@ export async function buildPlaceNames(opts: { accept?: boolean } = {}) {
   const store = openStore();
   const rel = `placenames/${hash8(body)}/index.json`;
   if (!(await store.exists(PUB + rel))) await store.put(PUB + rel, body, "application/json");
-  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json"))!)) as {
+  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json")))) as {
     datasets: Record<string, unknown>;
   };
   const v = await publishDataset(store, {

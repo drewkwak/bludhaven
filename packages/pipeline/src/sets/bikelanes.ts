@@ -77,7 +77,7 @@ export async function buildBikeLanes() {
   const store = openStore();
   const rel = await putHashed(store, "sets", "bikelanes", "json", JSON.stringify(set));
   const total = city.reduce((a, r) => a + r.slice(1).reduce((x, v) => x + v, 0), 0);
-  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json"))!)) as { datasets: Record<string, unknown> };
+  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json")))) as { datasets: Record<string, unknown> };
   const v = await publishDataset(store, {
     dataset: "bikelanes",
     refreshed_at: new Date().toISOString(),

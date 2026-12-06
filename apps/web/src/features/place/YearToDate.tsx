@@ -3,7 +3,7 @@
 // against last year is called clear only when it is beyond twice the Poisson spread of the two counts.
 // Rows are years; the strong one is this year. A row maps the dataset for that year.
 import * as stylex from "@stylexjs/stylex";
-import { count, type LayerId } from "@bludhaven/schema";
+import { count } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { useAsync } from "../../lib/data";
 import { fullMonth, measureKey, yearToDate, type Boro } from "../../lib/monthly";
@@ -36,7 +36,7 @@ export function YearToDate({ dataset, cat, boro, where, boot, nav, ask }: { data
   const one = d?.through === 1 ? "yes" : "no";
   const month = d ? monthName(d.through) : "";
   const place = where === "Bronx" ? msg.pl2_the_bronx() : where;
-  const go = (year: number) => nav({ layers: [dataset as LayerId, "boro"], cat, year, rank: undefined, steps: [], query: undefined }, { push: true });
+  const go = (year: number) => nav({ layers: [dataset, "boro"], cat, year, rank: undefined, steps: [], query: undefined }, { push: true });
   const rows = d ? [...d.years].reverse().slice(0, SHOWN) : [];
   return (
     <Answer

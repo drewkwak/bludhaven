@@ -6,13 +6,13 @@ import { writeFileSync } from "node:fs";
 import { FOLLOW_CASES, type FollowCase } from "./cases";
 import { answerOf, queryAfter, type Got } from "../search/answer";
 import { grade, score, type Graded } from "../search/grade";
-import { loadEnv, stubFetch, type Addresses } from "../search/harness";
+import { loadEnv, stubFetch } from "../search/harness";
 import { ADDRESSES } from "../search/addresses";
 import { followUp, placeOf } from "../../src/lib/followup";
 import { readerFor } from "../../src/features/search/route";
 
 const dir = process.env.PUB_DIR!;
-stubFetch(dir, ADDRESSES as Addresses);
+stubFetch(dir, ADDRESSES);
 const env = await loadEnv(dir);
 const old = process.argv.includes("--old");
 const read = old ? undefined : await readerFor(env);

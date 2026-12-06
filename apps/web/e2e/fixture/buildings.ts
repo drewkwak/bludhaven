@@ -133,7 +133,7 @@ export async function inventBuildings(
     },
     files: { lots: `${BASE}lots/`, owners: `${BASE}owners/`, places: `${BASE}places/` },
     changes: { kind: "publish", summary: "Test fixture: three invented lots" },
-  } as DatasetManifest;
+  };
 }
 
 /** The search box's address index: the fixture building's one address (invented BIN). */

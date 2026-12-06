@@ -1,6 +1,6 @@
 // Plain words around a finding: its kind, how sure we are, a short headline for share cards, and
 // the map view that reopens its evidence. Pure, so the pages, the share card and tests agree.
-import { DEFAULT_SEARCH, serializeSearch, type Finding, type LayerId } from "@bludhaven/schema";
+import { DEFAULT_SEARCH, serializeSearch, type Finding } from "@bludhaven/schema";
 import { intlLocale } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
 
@@ -41,7 +41,7 @@ export function headline(f: Pick<Finding, "kind" | "label" | "ratio">) {
 export function mapHref(f: Pick<Finding, "go" | "level" | "geo_id">) {
   // A network finding opens the network's own page: its lots on the map and what links them.
   if (f.level === "network") return `/o/${encodeURIComponent(f.geo_id)}`;
-  const s = serializeSearch({ ...DEFAULT_SEARCH, layers: f.go.layers as LayerId[], ...(f.go.focus ? { focus: f.go.focus } : {}), ...(f.go.cat ? { cat: f.go.cat } : {}) });
+  const s = serializeSearch({ ...DEFAULT_SEARCH, layers: f.go.layers, ...(f.go.focus ? { focus: f.go.focus } : {}), ...(f.go.cat ? { cat: f.go.cat } : {}) });
   return `/?${new URLSearchParams(Object.entries(s).map(([k, v]) => [k, String(v)]))}`;
 }
 

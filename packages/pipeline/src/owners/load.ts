@@ -1,6 +1,7 @@
 // Reads the owner-network inputs: PLUTO's lot facts and HPD's current registration contacts.
 import { readdir } from "node:fs/promises";
-import { Duck, q } from "../duck";
+import type { Duck} from "../duck";
+import { q } from "../duck";
 import { lotRaw } from "../buildings/pull";
 import { paths } from "../config";
 import { sqlNoOwner } from "./placeholder";

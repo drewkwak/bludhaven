@@ -18,7 +18,7 @@ const lot = (x: Partial<Lot> = {}): Lot =>
     lat: null,
     e: {},
     ...x,
-  }) as Lot;
+  });
 const base = (x: Partial<HomeFacts> = {}): HomeFacts => ({ bbl: "1009720001", lot: lot(), end: END, ...x });
 const keys = (f: HomeFacts) => homeHeadlines(f).map((h) => h.key);
 
@@ -351,7 +351,7 @@ describe("accuracy audit fixes (Nov 30)", () => {
 });
 
 test("rats found on one or two inspections long ago don't lead the report (home report audit, Nov 30)", () => {
-  const rat = (n: number, rats: number, ago: number) => candidates(base({ rat: { n, rats, lastRats: 200 - ago } as HomeFacts["rat"], end: 200 })).some((x) => x.key === "rats");
+  const rat = (n: number, rats: number, ago: number) => candidates(base({ rat: { n, rats, lastRats: 200 - ago }, end: 200 })).some((x) => x.key === "rats");
   expect(rat(1, 1, 23)).toBe(false);
   expect(rat(2, 1, 12)).toBe(false);
   expect(rat(1, 1, 2)).toBe(true);

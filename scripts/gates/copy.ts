@@ -46,13 +46,13 @@ export function longStrings(source: string, max = MAX): Long[] {
     if (/[;=]|\)\s*\{|=>|&&|\|\||\)\s*…|\)\s*:\s*\w|\bfunction\s+\w+\(/.test(t)) continue; // code, not text
     const text = t.replace(/\s+/g, " ").trim();
     if (text.split(" ").length < 5 || text.length <= max) continue;
-    out.push({ line: lineAt(m.index!), length: text.length, text });
+    out.push({ line: lineAt(m.index), length: text.length, text });
   }
   // Double-quoted and template strings that read as sentences.
   for (const m of src.matchAll(/(["`])((?:(?!\1)[^\\\n]|\\.){40,})\1/g)) {
     const text = collapse(m[2]!);
     if (!/^[A-Z←→⌘0-9"'(…]/.test(text) || text.split(" ").length < 6 || text.length <= max) continue;
-    out.push({ line: lineAt(m.index!), length: text.length, text });
+    out.push({ line: lineAt(m.index), length: text.length, text });
   }
   return out;
 }

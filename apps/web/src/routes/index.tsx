@@ -12,7 +12,7 @@ export const Route = createFileRoute("/")({
   staleTime: 60_000,
   head: ({ matches, match }) => {
     const site = siteOf(matches);
-    const seo = viewSeo((match.search ?? {}) as Record<string, unknown>);
+    const seo = viewSeo((match.search ?? {}));
     return seoHead(site, seo.path === "/" ? { ...seo, ld: graph(websiteLd(site)) } : seo);
   },
   component: Home,

@@ -4,7 +4,7 @@
 // city's (lib/changeSince). Each row has the place's line with the city's beside it, scaled to start
 // at the same height, so a gap that opens is the neighborhood's own. A row maps that dataset.
 import * as stylex from "@stylexjs/stylex";
-import { CubeFlag, NO_VALUE, type Cube, type LayerId } from "@bludhaven/schema";
+import { CubeFlag, NO_VALUE, type Cube } from "@bludhaven/schema";
 import { indexEntry, LAYER_INFO } from "@bludhaven/catalog";
 import type { Boot } from "../../lib/boot";
 import { moved, mostMoved, type Moved } from "../../lib/changeSince";
@@ -37,7 +37,7 @@ export function ChangeSince({ id, from, boot, places, nav, ask }: { id: string; 
     const start = from ?? now - 15;
     const am = await loadManifest(boot.root, boot.datasets, "around");
     const rank = am?.profiles ? await pubJson<RankFile>(`${am.profiles}rank/nta/${ids[0]}.json`).catch(() => null) : null;
-    const keep = (ds: string) => !!LAYER_INFO[ds as LayerId] && !!boot.root.datasets[ds] && !indexEntry(ds)?.archived && (indexEntry(ds)?.tier ?? 1) === 1;
+    const keep = (ds: string) => !!LAYER_INFO[ds] && !!boot.root.datasets[ds] && !indexEntry(ds)?.archived && (indexEntry(ds)?.tier ?? 1) === 1;
     const dss = Object.keys(rank?.ds ?? {}).filter(keep);
     const rows = await Promise.all(dss.map(async (ds): Promise<Row | undefined> => {
       const m = await loadManifest(boot.root, boot.datasets, ds).catch(() => undefined);
@@ -55,7 +55,7 @@ export function ChangeSince({ id, from, boot, places, nav, ask }: { id: string; 
       const r = full.length ? moved(ds, { years, place, city }, start, full[full.length - 1]!) : undefined;
       if (!r) return undefined;
       const span = years.map((y, i) => [y, i] as const).filter(([y]) => y >= r.from && y <= r.to);
-      return { ...r, place: span.map(([, i]) => place[i]!), city: span.map(([, i]) => city[i]!), placed: placementWords(m?.quality, r.from, r.to, LAYER_INFO[ds as LayerId]?.name ?? ds) };
+      return { ...r, place: span.map(([, i]) => place[i]!), city: span.map(([, i]) => city[i]!), placed: placementWords(m?.quality, r.from, r.to, LAYER_INFO[ds]?.name ?? ds) };
     }));
     const top = mostMoved(rows) as Row[];
     // Rent: the neighborhood's typical tract against the city's, each year the ACS 5-year has.
@@ -85,8 +85,8 @@ export function ChangeSince({ id, from, boot, places, nav, ask }: { id: string; 
     return { rows: top, rent, considered: rows.filter(Boolean).length, start, rentFrom: "", rentTo: "" };
   }, [id, from, !!places]).data;
   const name = places?.nta[ids[0]!]?.[0]?.replace(/\s*\(.*\)$/, "") ?? ids[0]!;
-  const dsName = (ds: string) => (ds === "rent" ? msg.pl_change_rent() : LAYER_INFO[ds as LayerId]?.name ?? ds);
-  const go = (ds: string) => nav({ layers: [ds as LayerId, "boro"], sel: ids.map((x) => `nta:${x}`), level: "nta", lens: ds === "rent" ? "change" : undefined, rank: undefined, steps: [], query: undefined }, { push: true });
+  const dsName = (ds: string) => (ds === "rent" ? msg.pl_change_rent() : LAYER_INFO[ds]?.name ?? ds);
+  const go = (ds: string) => nav({ layers: [ds, "boro"], sel: ids.map((x) => `nta:${x}`), level: "nta", lens: ds === "rent" ? "change" : undefined, rank: undefined, steps: [], query: undefined }, { push: true });
   const lead = d?.rows[0];
   const all = d ? [...(d.rent ? [d.rent] : []), ...d.rows] : [];
   return (

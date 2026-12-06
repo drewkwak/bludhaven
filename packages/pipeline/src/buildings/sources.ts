@@ -6,7 +6,7 @@
 // Person-name columns are never selected, with one reviewed exception: PLUTO's ownername, which the
 // build publishes only under the owner-display rule in docs/adr/0011-building-owners.md.
 import type { LaneKey } from "@bludhaven/schema/building";
-import type { Agg, DateCol, Loc, PointSource } from "../sources/points/sources";
+import type { DateCol, Loc, PointSource } from "../sources/points/sources";
 
 export interface LotSource {
   lane: LaneKey;
@@ -97,5 +97,5 @@ export const PLUTO_FACTS = {
 export const asPointSource = (s: LotSource): PointSource => ({
   dataset: `lots-${s.lane}`, name: s.id, parts: [{ id: s.id }], date: s.date, loc: s.loc,
   ...(s.cat ? { cat: s.cat } : {}), ...(s.where ? { where: s.where } : {}),
-  measures: { events: "count", ...s.sums } as Record<string, Agg>, from: s.from, ...(s.chunk ? { chunk: s.chunk } : {}),
+  measures: { events: "count", ...s.sums }, from: s.from, ...(s.chunk ? { chunk: s.chunk } : {}),
 });

@@ -24,6 +24,6 @@ export function serviceSpans(text: string): [number, number][] {
     return [[i, i + 3]];
   }
   const out: [number, number][] = [];
-  for (const m of text.matchAll(SERVICE)) out.push([m.index!, m.index! + 3]);
+  for (const m of text.matchAll(SERVICE)) out.push([m.index, m.index + 3]);
   return out;
 }

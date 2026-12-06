@@ -48,7 +48,7 @@ test("dates and times are formatted in a named time zone", () => {
     for (const m of src.matchAll(
       /\.(toLocaleDateString|toLocaleTimeString|toLocaleString)\(|new Intl\.DateTimeFormat\(/g,
     )) {
-      const args = argsAt(src, m.index! + m[0].length - 1);
+      const args = argsAt(src, m.index + m[0].length - 1);
       // toLocaleString on a number (counts, money) has no zone to name.
       if (m[1] === "toLocaleString" && !/\b(month|day|weekday|hour|minute|year|dateStyle|timeStyle)\b/.test(args))
         continue;

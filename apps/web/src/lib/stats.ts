@@ -49,7 +49,7 @@ export function parseFocus(f: string | undefined, places: Places | undefined): F
     const borough = places.nta[ids[0]!]![1];
     return { kind, id, ids, name, borough, boroughId: BORO_FIPS[borough] ?? "", bbox };
   }
-  if (kind === "borough" && places.borough[id]) return { kind, id, ids, name: places.borough[id]![0], borough: places.borough[id]![0], boroughId: id, bbox };
+  if (kind === "borough" && places.borough[id]) return { kind, id, ids, name: places.borough[id][0], borough: places.borough[id][0], boroughId: id, bbox };
   return undefined;
 }
 

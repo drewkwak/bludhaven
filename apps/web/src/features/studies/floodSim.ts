@@ -112,7 +112,7 @@ export function decode(p: FloodPayload): Flood {
     x,
     y: L.y[n]!,
     door: lvl(L.door[n]!),
-    floor: L.floor[n] ? lvl(L.floor[n]!) : null,
+    floor: L.floor[n] ? lvl(L.floor[n]) : null,
     sub: L.sub.charCodeAt(n) - 48,
     units: L.units[n]!,
     rain: Array.from(L.rain[n]!, (ch) => ch.charCodeAt(0) - 48),

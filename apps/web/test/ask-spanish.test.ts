@@ -30,7 +30,7 @@ const cat: AskCatalog = {
   version: "t",
   datasets: [rats],
   byId: new Map([[rats.id, rats]]),
-  places: { tract: {}, nta: {}, borough: {} } as AskCatalog["places"],
+  places: { tract: {}, nta: {}, borough: {} },
 };
 
 const as = (l: Locale) => overwriteGetLocale(() => l);

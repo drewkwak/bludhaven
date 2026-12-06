@@ -413,7 +413,7 @@ export async function buildLotDeeds(opts: { full?: boolean; accept?: boolean; fo
     },
   };
   await store.put(`${PUB}${base}index.json`, JSON.stringify(index), "application/json");
-  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json"))!)) as {
+  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json")))) as {
     datasets: Record<string, unknown>;
   };
   const v = await publishDataset(store, {

@@ -397,7 +397,7 @@ for (const [w, h] of [[1024, 768], [1024, 600], [1024, 420], [1280, 640], [1440,
       if (box?.tagName === "SECTION") box = null;
       const r = (box ?? e).getBoundingClientRect();
       return { y: r.y, height: r.height };
-    }))!;
+    }));
     const foot = (await footer.boundingBox())!;
     expect(list.y + list.height).toBeLessThanOrEqual(foot.y + 1);
     // With room for the lists' minimum, the footer is on screen without scrolling the pane.

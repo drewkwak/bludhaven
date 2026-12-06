@@ -245,7 +245,7 @@ export function profileBuildings(
   const add = (x: ReturnType<typeof acc>, i: number) => {
     x.homes.push(lots.homes[i]!);
     x.h += lots.homes[i]!;
-    if (lots.built[i]) x.years.push(lots.built[i]!);
+    if (lots.built[i]) x.years.push(lots.built[i]);
   };
   for (let i = 0; i < n; i++) {
     const h = lots.homes[i]!;
@@ -306,7 +306,7 @@ function windowCounts(
     for (let i = 0; i < f.lots.header.n; i++) if (inScope(i)) ws!.forEach((w, j) => (sums[j]! += w[i]!));
     return sums;
   }
-  const c = f.areas.counts[k as AreaMeasure];
+  const c = f.areas.counts[k];
   const by = c?.nta ?? {};
   const keep = scopeNtas(scope, Object.keys(by));
   const sums = (c?.windows ?? []).map(() => 0);
@@ -316,7 +316,7 @@ function windowCounts(
 
 /** A measure's windows, newest first. */
 const spansOf = (f: { lots: Lots; areas: AreasFile }, k: RecipeMeasure): [number, number][] =>
-  isLotMeasure(k) ? f.lots.header.windows[k] : (f.areas.counts[k as AreaMeasure]?.windows ?? []);
+  isLotMeasure(k) ? f.lots.header.windows[k] : (f.areas.counts[k]?.windows ?? []);
 
 /** z of `after` against what the city's own change predicts, conditional on the two years' total. */
 export function changeZ(before: number, after: number, cityRatio: number): number {
@@ -429,7 +429,7 @@ export function rate(
       homes.set(id, (homes.get(id) ?? 0) + lots.homes[i]!);
     }
   } else {
-    for (const [id, v] of Object.entries(f.areas.counts[k as AreaMeasure]?.nta ?? {})) n.set(id, v[0] ?? 0);
+    for (const [id, v] of Object.entries(f.areas.counts[k]?.nta ?? {})) n.set(id, v[0] ?? 0);
     for (const [id, h] of Object.entries(f.areas.homes)) homes.set(id, h);
   }
   const all = [...homes.keys()];

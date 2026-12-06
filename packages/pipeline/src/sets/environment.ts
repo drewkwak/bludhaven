@@ -61,7 +61,7 @@ export async function buildEnvironment() {
   const air = await pull(AIR_ID, { $limit: "200000" });
   const hvi = await pull(HVI_ID, { $limit: "10000" });
   const store = openStore();
-  const J = (b: Uint8Array | undefined) => JSON.parse(new TextDecoder().decode(b!));
+  const J = (b: Uint8Array | undefined) => JSON.parse(new TextDecoder().decode(b));
   const root = J(await store.get(PUB + "manifest.json"));
   const geo = J(await store.get(PUB + root.datasets.geo.manifest));
   const ntaIds = J(await store.get(PUB + geo.ids["nta-2020"])) as string[];

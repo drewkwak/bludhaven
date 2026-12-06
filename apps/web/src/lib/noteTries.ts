@@ -13,7 +13,7 @@ export function tryParts(note: string): (string | { q: string })[] {
   let at = 0;
   for (const m of note.matchAll(TRY)) {
     if ((m[1] === "or " || m[1] === "o ") && !LEAD.test(note.slice(0, m.index))) continue;
-    const start = m.index! + m[1]!.length;
+    const start = m.index + m[1]!.length;
     parts.push(note.slice(at, start), { q: m[2]! });
     at = start + m[2]!.length + 2;
   }

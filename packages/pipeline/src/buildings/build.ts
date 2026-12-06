@@ -238,7 +238,7 @@ export async function buildBuildings() {
       if (at) sourceDates[id.replace(/-open$/, "")] = new Date(at * 1000).toISOString();
       used.push(...files);
       (coverage[lane] ??= { rows: 0, ids: [] }).ids.push(id);
-      coverage[lane]!.rows += rows;
+      coverage[lane].rows += rows;
     }
     log(`buildings: ${lane} from ${id}: ${files.length ? `${rows.toLocaleString()} lot-months` : "not pulled, skipped"}`);
   };

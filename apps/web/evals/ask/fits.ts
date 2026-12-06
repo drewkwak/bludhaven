@@ -13,7 +13,7 @@ import { routeSearch } from "../../src/features/search/route";
 import { describeDecision, describeHref, describeQuery, offered, overTimeOf, queryOverTime } from "../../src/lib/askFits";
 import { answerFits, timeAsked } from "../../src/lib/askFit";
 import { mintPass, PASS_COOKIE } from "../../src/ask/pass";
-import { freshSearch, loadEnv, stubFetch, type Addresses, type Env } from "../search/harness";
+import { freshSearch, loadEnv, stubFetch, type Env } from "../search/harness";
 import { ADDRESSES } from "../search/addresses";
 
 export interface FitCase {
@@ -167,7 +167,7 @@ if (import.meta.main) {
   if (!url || !process.env.PUB_DIR)
     throw new Error("usage: PUB_DIR=<published files> bun apps/web/evals/ask/fits.ts <deployment url> [--held-out]");
   const live = globalThis.fetch;
-  stubFetch(process.env.PUB_DIR, ADDRESSES as Addresses);
+  stubFetch(process.env.PUB_DIR, ADDRESSES);
   const env = await loadEnv(process.env.PUB_DIR);
   const cases = process.argv.includes("--held-out") ? HELD_FIT_CASES : FIT_CASES;
   const qaPass = process.env.QA_KEY ? await mintPass({ QA_KEY: process.env.QA_KEY }, "qa") : undefined;

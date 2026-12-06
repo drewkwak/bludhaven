@@ -139,7 +139,7 @@ export function LandlordStanding({ id, measure, boot }: { id: string; measure: s
         ? <Rich parts={standing.parts({ name, unit })} tags={link} />
         : <a href={localHref(`/o/${id}`)} {...stylex.props(s.link)}>{name}</a>}
       lede={d === undefined ? msg.pl_ll_loading() : !st ? (d === null ? msg.pl_ll_missing() : msg.pl_ll_no_record())
-        : msg.pl_ll_standing_lede({ count: st.lots, homes: count(st.homes), lots: count(st.lots), title, from: mon(d!.top.from), to: mon(d!.top.to) })}
+        : msg.pl_ll_standing_lede({ count: st.lots, homes: count(st.homes), lots: count(st.lots), title, from: mon(d.top.from), to: mon(d.top.to) })}
       note={st ? <Rich parts={msg.pl_ll_standing_note.parts({ page: msg.pl_ll_its_page() })} tags={link} /> : undefined}
     >
       {st && d ? (

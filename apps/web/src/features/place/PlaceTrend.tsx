@@ -4,7 +4,7 @@
 // The neighborhood on screen ("my", "here") or the one named; several NTAs ("Bushwick") are summed.
 import { groupName } from "../../lib/ntaName";
 import * as stylex from "@stylexjs/stylex";
-import { count, NO_VALUE, type Cube, type LayerId } from "@bludhaven/schema";
+import { count, NO_VALUE, type Cube } from "@bludhaven/schema";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, useAsync, type Places } from "../../lib/data";
@@ -51,9 +51,9 @@ export function PlaceTrend({ level, ids, dataset, cat, boot, places, nav, ask }:
   }, [level, ids.join(), dataset, cat]).data;
   const ntaName = () => { return groupName(ids.map((k) => places?.nta[k]?.[0] ?? k)); };
   const name = level === "nta" ? ntaName() : level === "zip" ? msg.pl2_zip({ id: ids[0]! }) : places?.tract[ids[0]!]?.[0] ?? msg.pl2_tract({ id: ids[0]! });
-  const what = `${LAYER_INFO[dataset as LayerId]?.name ?? dataset}${cat ? ` (${cat.replace(/[-_]/g, " ")})` : ""}`;
+  const what = `${LAYER_INFO[dataset]?.name ?? dataset}${cat ? ` (${cat.replace(/[-_]/g, " ")})` : ""}`;
   const one = d?.steps[0], three = d?.steps[1];
-  const go = () => nav({ layers: [dataset as LayerId, "boro"], sel: ids.map((k) => `${level}:${k}`), level, cat, rank: undefined, steps: [], query: undefined }, { push: true });
+  const go = () => nav({ layers: [dataset, "boro"], sel: ids.map((k) => `${level}:${k}`), level, cat, rank: undefined, steps: [], query: undefined }, { push: true });
   const rows = d ? d.years.map((y, i) => ({ y, n: d.here[i]!, prev: i ? d.here[i - 1]! : null })).slice(-8).reverse() : [];
   const k = d && d.city[0] ? d.here[0]! / d.city[0] : 0;
   return (

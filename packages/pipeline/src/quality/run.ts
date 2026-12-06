@@ -30,7 +30,7 @@ const MIN_DENOMINATOR = { residents: 500, homes: 200 } as const;
 const HOLD_BITS = CubeFlag.unreliable | CubeFlag.held;
 const MAX_AREAS = 20;
 
-const J = <T>(b: Uint8Array | undefined): T => JSON.parse(new TextDecoder().decode(b!)) as T;
+const J = <T>(b: Uint8Array | undefined): T => JSON.parse(new TextDecoder().decode(b)) as T;
 const firstPath = (r: Record<string, string>) => r.nominal ?? Object.values(r)[0]!;
 
 /** Facts from the warehouse, one scan per check, keyed by dataset. */
@@ -195,7 +195,7 @@ async function rewriteEntry(store: Store, entry: CubeEntry, flags: Map<number, U
   const slices: Record<string, Record<string, string>> = {};
   for (const [y, byBasis] of Object.entries(entry.slices)) {
     slices[y] = {};
-    for (const [b, p] of Object.entries(byBasis)) slices[y]![b] = await redo(p);
+    for (const [b, p] of Object.entries(byBasis)) slices[y][b] = await redo(p);
   }
   return { ...entry, series, slices };
 }

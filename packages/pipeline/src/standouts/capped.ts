@@ -13,7 +13,7 @@ export interface CappedCell {
 
 /** The place ids at a level that had a capped spot in a year. */
 export const cappedPlaces = (cells: readonly CappedCell[] | undefined, level: StandoutLevel, year: number) =>
-  new Set((cells ?? []).flatMap((c) => (c.year === year && c[level] ? [c[level]!] : [])));
+  new Set((cells ?? []).flatMap((c) => (c.year === year && c[level] ? [c[level]] : [])));
 
 /** The values without the places that had a capped spot that year. */
 export function withoutCapped<V>(

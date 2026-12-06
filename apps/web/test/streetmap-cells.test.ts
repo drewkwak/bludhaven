@@ -27,7 +27,7 @@ function building(cells: Map<string, FootCell>, x: number, y: number, bbl = BBL)
   const dx = Math.round((x - c[0] * FOOT_CELL_M) * 10),
     dy = Math.round((y - c[1] * FOOT_CELL_M) * 10);
   cell.b.push([bbl, 300, 0, [[dx, dy, 200, 0, 0, 200, -200, 0]]]);
-  cells.set(k, cell as FootCell);
+  cells.set(k, cell);
 }
 function reader(cells: Map<string, FootCell>) {
   const asked: string[] = [];

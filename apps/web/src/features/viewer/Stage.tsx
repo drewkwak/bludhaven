@@ -544,7 +544,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
   }, [shown, posterOn]);
 
   // Overlay: one event dataset as rings at area centers, for the shown calendar year.
-  const ovLayer = search.layers.find((l) => l !== "alpr" && LAYER_INFO[l]?.overlay && boot.root.datasets[LAYER_INFO[l]!.dataset!]);
+  const ovLayer = search.layers.find((l) => l !== "alpr" && LAYER_INFO[l]?.overlay && boot.root.datasets[LAYER_INFO[l].dataset!]);
   useEffect(() => {
     const m = mapRef.current;
     if (!m || !ready || search.net) return;
@@ -572,8 +572,8 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
       const pts: [number, number, number][] = [];
       ids.forEach((id, i) => {
         const c = entry.level === "zip" ? places.zip?.[id]
-          : entry.level === "nta" ? (places.nta[id] ? ([places.nta[id]![2], places.nta[id]![3]] as [number, number]) : undefined)
-          : places.tract[id] ? ([places.tract[id]![3], places.tract[id]![4]] as [number, number]) : undefined;
+          : entry.level === "nta" ? (places.nta[id] ? ([places.nta[id][2], places.nta[id][3]] as [number, number]) : undefined)
+          : places.tract[id] ? ([places.tract[id][3], places.tract[id][4]] as [number, number]) : undefined;
         if (c && vals[i] !== 65535) pts.push([c[0], c[1], vals[i]! * (entry.scale ?? 1)]);
       });
       m.setOverlay(pts);
@@ -1086,7 +1086,7 @@ function Poster({ p: next, under, wide = false, free = false }: { p: PosterView;
         {pick === null ? <source media="(max-width: 899.98px) and (prefers-color-scheme: light)" srcSet={p.light.phoneSrc} /> : null}
         <source media="(max-width: 899.98px)" srcSet={pick === "light" ? p.light.phoneSrc : p.phoneSrc} />
         {pick === null ? <source media="(prefers-color-scheme: light)" srcSet={p.light.src} /> : null}
-        <img src={pick === "light" ? p.light.src : p.src} alt="" fetchPriority="high" decoding="async" {...stylex.props(s.posterImg)} style={(free ? sharpened(p.vars) : p.vars) as React.CSSProperties} />
+        <img src={pick === "light" ? p.light.src : p.src} alt="" fetchPriority="high" decoding="async" {...stylex.props(s.posterImg)} style={(free ? sharpened(p.vars) : p.vars)} />
       </picture>
       {p.labels.map((l) => (
         <span key={l.name} {...stylex.props(s.posterLabel, free && s.posterLabelSharp)} style={(free ? sharpened(l.vars) : l.vars) as React.CSSProperties}>
