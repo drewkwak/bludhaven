@@ -6,7 +6,7 @@ import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
-import { Share } from "../findings/Share";
+import { Share } from "../share/Share";
 import type { SeasonStudy } from "./season.server";
 import { s, Top } from "./ui";
 

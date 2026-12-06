@@ -2,9 +2,8 @@
 // manifests. Server-rendered into the page, so the first view needs no manifest fetch (C4).
 import { createServerFn } from "@tanstack/react-start";
 import { indexEntry, loadDatasetDetails } from "@bludhaven/catalog";
-import { decodeDataset, decodeRoot, type DatasetManifest, type FindingCard, type RootManifest } from "@bludhaven/schema";
+import { decodeDataset, decodeRoot, type DatasetManifest, type RootManifest } from "@bludhaven/schema";
 import { NotPublished, serverPubJson } from "./pub.server";
-import { plainFinding } from "../features/findings/words";
 import { sourceAt } from "./freshness";
 
 /** An event dataset's citywide yearly counts, as its manifest's headline has them. */
@@ -25,8 +24,6 @@ export interface Boot {
   lanes: Record<string, CityLane | null>;
   /** Source name and link of each inlined dataset, so the Sources list needs no catalog chunk. */
   sources: Record<string, { source: string; sourceUrl: string }>;
-  /** The Brief's top published findings, from the findings manifest's headline (about 1 KB). */
-  found: FindingCard[];
   /** Borough names and where they sit, so the map picture the first view shows carries them. */
   boroughLabels: [string, number, number][];
 }
@@ -63,9 +60,6 @@ async function load(): Promise<Boot> {
     ),
     loadDatasetDetails(),
   ]);
-  const found = root.datasets.findings
-    ? await serverPubJson(root.datasets.findings.manifest).then((m) => ((decodeDataset(m).headline?.top ?? []) as FindingCard[]).slice(0, 3).map(plainFinding)).catch(() => [])
-    : [];
   const sources = Object.fromEntries(
     entries.flatMap(([k]) => (details[k] ? [[k, { source: details[k].source, sourceUrl: details[k].sourceUrl }]] : [])),
   );
@@ -74,7 +68,6 @@ async function load(): Promise<Boot> {
     datasets: Object.fromEntries(entries),
     lanes: Object.fromEntries(lanes),
     sources,
-    found,
     boroughLabels,
   };
   cached = { at: Date.now(), boot };

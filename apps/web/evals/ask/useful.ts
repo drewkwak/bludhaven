@@ -108,9 +108,9 @@ export const USEFUL: UsefulCase[] = [
 
   // ── Neighborhoods ─────────────────────────────────────────────────────────────────────────────
   C(15, "neighborhood", "Tell me everything about this tract", "tract",
-    { op: "profile", entity: "tract", measures: ["@all"], norm: "per.homes", shows: "Standouts first (top or bottom 5%, clear of chance), findings, landlord networks, then every dataset by theme." },
+    { op: "profile", entity: "tract", measures: ["@all"], norm: "per.homes", shows: "Standouts first (top or bottom 5%, clear of chance), landlord networks, then every dataset by theme." },
     ["profile (PR #58)"],
-    e(5, "Profile, no model call: standouts with percentile rails, findings, every dataset by theme.")),
+    e(5, "Profile, no model call: standouts with percentile rails, every dataset by theme.")),
   C(16, "neighborhood", "Where is rent rising fastest?", "none",
     { op: "rank", entity: "tract", measures: ["rent"], shows: "Top ten places by real rent change with margins, only clear rises counted, each named, with the city's change for scale." },
     [],
@@ -242,9 +242,9 @@ export const USEFUL: UsefulCase[] = [
 
   // ── Curious and civic ─────────────────────────────────────────────────────────────────────────
   C(46, "civic", "What's unusual about my neighborhood right now?", "nta",
-    { op: "profile", entity: "nta", measures: ["@all"], norm: "per.homes", shows: "The profile's standouts, then the latest year's biggest clear changes, then findings for the place." },
+    { op: "profile", entity: "nta", measures: ["@all"], norm: "per.homes", shows: "The profile's standouts, then the latest year's biggest clear changes." },
     ["profile (PR #58)", "standouts by change, not only by level"],
-    e(5, "Profile standouts for the neighborhood, then the counts that moved most in the latest year against the city's move in the same dataset, then findings and every dataset by theme.")),
+    e(5, "Profile standouts for the neighborhood, then the counts that moved most in the latest year against the city's move in the same dataset, then every dataset by theme.")),
   C(47, "civic", "What changed in NYC this month?", "none",
     { op: "trend", entity: "city", measures: ["@all"], shows: "Datasets whose latest month is clearly above or below the same month in past years, largest first, from the nightly scan." },
     ["a monthly change scan across datasets (the discovery scan has the parts)"],
@@ -258,9 +258,9 @@ export const USEFUL: UsefulCase[] = [
     ["data: bike lane install dates", "before/after with a comparison group"],
     e(4, "Neighborhoods that got a protected lane, cyclists injured three years before and after, against the same years in neighborhoods with almost none, the median difference and how many did better, with the not-a-study caveats; neighborhood grain, not street segments.")),
   C(50, "civic", "What's the weirdest pattern in the data?", "none",
-    { op: "records", entity: "city", measures: ["findings"], shows: "The strongest published findings, each as its figure card with the caveat, and a link to all." },
-    ["a find_findings tool in Ask"],
-    e(5, "The city's strongest standouts from the nightly scan, each a place against its borough with the ratio and count, selectable on the map, then the top published findings as cards with their sentence, caveat and 24-month line, each opening its finding page, and a link to all findings.")),
+    { op: "rank", entity: "city", measures: ["standouts"], shows: "The strongest standouts, each a place against its borough, with the ratio and count." },
+    ["standouts set"],
+    e(5, "The city's strongest standouts from the nightly scan, each a place against its borough with the ratio and count, selectable on the map.")),
 ];
 
 export const usefulTotal = (cases = USEFUL) => cases.reduce((a, c) => a + c.today.score, 0);

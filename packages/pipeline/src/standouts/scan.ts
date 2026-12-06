@@ -1,7 +1,7 @@
 // The standouts scan for one level (ADR 0018): every measure, every place, against its borough.
 // Pure: run.ts reads the cubes and writes the files.
 import type { Standout } from "@bludhaven/schema";
-import { bh, binomLower, binomUpper, median } from "../discover/stats";
+import { bh, binomLower, binomUpper, median } from "../stats";
 import { dirWeight, type Polarity } from "./relevance";
 
 export interface Place { id: string; borough: string; homes: number }

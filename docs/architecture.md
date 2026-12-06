@@ -49,7 +49,7 @@ can be re-run alone.
    - *Lots and buildings*: per-block files behind the `/b/{BBL}` pages (records, owners, rent
      stabilization, sun and footprints), and sitemap shards.
    - *Indexes*: addresses (SQLite locally, D1 in production), BIN to BBL, Around and search.
-   - *Quality, standouts and findings*: checks on each publish (ADR 0019) and the precomputed
+   - *Quality and standouts*: checks on each publish (ADR 0019) and the precomputed
      "worth knowing" facts (ADR 0018).
 4. **Publish** (C4, `manifest.ts`, ADR 0007). Data files are written under hashed names first, then
    the dataset's manifest, then a small root `manifest.json` pointing at every dataset's current

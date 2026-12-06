@@ -116,12 +116,6 @@ for (const size of SIZES) {
         await open(page, state.path);
         const side = page.getByRole("complementary", { name: "Dossier" });
         await expect(side).toContainText(state.path === "/?explore=1" ? "New York City" : "Census tract 269");
-        // A long finding caveat once made the Brief, and so the whole dossier, wider than the window.
-        // Whatever findings are published, their notes are made long here.
-        await page.evaluate(() => {
-          for (const n of document.querySelectorAll<HTMLElement>('[aria-label="Brief"] li div > span'))
-            n.textContent = "Inspections follow complaints and city programs such as rat mitigation zones, not a survey of rats. ".repeat(3);
-        });
         for (const panel of [side]) {
           if (!(await panel.isVisible())) continue;
           // scrollWidth counts content past the edge even where the panel hides it.
@@ -299,7 +293,7 @@ for (const width of [1150, 1280, 1440, 1920]) {
 
 // The logo once sat 8 to 16 px apart between the home page, the map and the report pages, so it jumped
 // on every move between them. It sits in the same place on every page, on a laptop and on a phone.
-const LOGO_PAGES = ["/", "/?explore=1", "/b/1009720001", "/places", "/catalog", "/privacy", "/compare", "/findings", "/donate", "/benefits", "/restaurant-grades"];
+const LOGO_PAGES = ["/", "/?explore=1", "/b/1009720001", "/places", "/catalog", "/privacy", "/compare", "/stories", "/donate", "/benefits", "/restaurant-grades"];
 for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }, { width: 390, height: 844 }]) {
   test(`the logo sits in the same place on every page at ${size.width} px`, async ({ page }) => {
     // Eleven pages in one test (the check compares them), each waiting for the network to settle on a

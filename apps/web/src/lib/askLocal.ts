@@ -605,7 +605,7 @@ export function strangeQuery(q: string): Query | undefined {
   if (!/\b(weird\w*|strange\w*|odd(est)?|surpris\w*|unusual|anomal\w*|bizarre|outliers?)\b/.test(s) || /\b(this|my|our|here)\b/.test(s)) return undefined;
   return { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "per", denominator: "homes" }, measures: [{ dataset: "standouts" }] };
 }
-/** "What changed in NYC this month?": the findings page, where the nightly scan lists what shifted. */
+/** "What changed in NYC this month?": every dataset's latest month against the one before. */
 export const changedQuestion = (q: string) => /\bwhat(?:'s| has| have)? (?:changed|new|shifted)\b|\b(changes?|shifts?) (?:this|last) (?:month|week|year)\b/i.test(q) && !/\b(this|my|our) (?:building|block|tract|neighbou?rhood)\b/i.test(q);
 
 export const landlordQuery = (cat: string): Query => ({ op: "rank", entities: [], measures: [{ dataset: "landlords", cat }], time: { kind: "latest" }, norm: { kind: "per", denominator: "homes" } });
@@ -1054,10 +1054,8 @@ async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focu
   // The city's standouts only for a question about no place: "unusual about Bed-Stuy" is Bed-Stuy's (QA-158).
   const odd = c.boot.root.datasets.standouts && !(await placeNamed(q, c.boot)) ? strangeQuery(q) : undefined;
   if (odd) return { kind: "query", query: odd };
-  // "What changed this month": every dataset's latest month against the same month before (monthly
-  // set); without it, the nightly scan's findings page.
+  // "What changed this month": every dataset's latest month against the same month before (monthly set).
   if (c.boot.root.datasets.monthly && changedQuestion(q)) return { kind: "query", query: { op: "trend", entities: [{ kind: "city", id: "nyc" }], time: { kind: "series" }, norm: { kind: "raw" }, measures: [{ preset: "all" }] } };
-  if (c.boot.root.datasets.findings && "/findings" in c.routes && changedQuestion(q)) return { kind: "href", href: "/findings" };
   const ytd = c.boot.root.datasets.monthly ? await ytdQuery(q, c.boot).catch(() => undefined) : undefined;
   if (ytd) return { kind: "query", query: ytd };
   // "How many noise complaints from 2016 to 2025": that count year by year over the years named.
