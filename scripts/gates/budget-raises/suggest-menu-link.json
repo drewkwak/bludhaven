@@ -1,4 +1,4 @@
 {
   "reason": "Dec 6: the More menu's 'Suggest a change' link (PR 778) put /, /b/$bbl and /compare 0.1 to 0.2 KB over; the form itself is its own route chunk.",
-  "routes": { "/": { "js": 1 }, "/b/$bbl": { "js": 1 }, "/compare": { "js": 1 } }
+  "routes": { "/": { "js": 1 }, "/b/$bbl": { "js": 1, "total": 1 }, "/compare": { "js": 1, "total": 1 } }
 }
