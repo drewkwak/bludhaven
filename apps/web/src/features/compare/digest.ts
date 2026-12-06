@@ -4,7 +4,8 @@
 import { count } from "@bludhaven/schema/format";
 import { m } from "../../paraglide/messages.js";
 import { better, rowVerdict, type Cell, type Verdict } from "./resolve";
-import { lowerFirst, measureLabel, upperFirst } from "./words";
+import { lowerFirst, measureLabel } from "./words";
+import { upperFirst } from "../../lib/titleCase";
 
 export interface DigestRow {
   def: { id: string; label: string; polarity: "worse" | "better" | "neutral" };

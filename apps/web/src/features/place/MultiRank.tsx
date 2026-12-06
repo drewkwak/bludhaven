@@ -22,6 +22,7 @@ import { WorthKnowing } from "./WorthKnowing";
 import { lowerName } from "../../lib/lowerName";
 import { intlLocale } from "../../lib/i18n";
 import { m as msg } from "../../paraglide/messages.js";
+import { upperFirst } from "../../lib/titleCase";
 
 const LABEL: Record<string, () => string> = {
   "nypd.felony": msg.pl2_mr_felonies, nypd: msg.pl2_mr_crime, shootings: msg.pl2_mr_shootings, collisions: msg.pl2_mr_crashes,
@@ -38,7 +39,6 @@ const SHOWN = 12;
 const WORD = { nta: "neighborhoods", tract: "tracts", zip: "ZIP codes" } as const;
 /** "a, b and c" in the page's language. */
 const list = (xs: string[]) => new Intl.ListFormat(intlLocale(), { type: "conjunction" }).format(xs);
-const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
 /** NTA ids start with the borough's letters; tract ids with its county code. */
 const NTA_OF: Record<string, string> = { "36005": "BX", "36047": "BK", "36061": "MN", "36081": "QN", "36085": "SI" };
@@ -96,7 +96,7 @@ export function MultiRank({ measures, dir, level, within, boot, places, nav, ask
     <Answer
       label={msg.pl2_mr_label()}
       kick={d?.series[0] ? msg.pl2_mr_kick_period({ k: String(measures.filter((m) => !BESIDE.has(m.dataset)).length), period: d.series[0].period }) : msg.pl2_mr_kick({ k: String(measures.filter((m) => !BESIDE.has(m.dataset)).length) })}
-      headline={headline ?? cap(msg.pl2_mr_title({ dir, many, inBoro: boroName ? "yes" : "no", boro: boroName ?? "" }))}
+      headline={headline ?? upperFirst(msg.pl2_mr_title({ dir, many, inBoro: boroName ? "yes" : "no", boro: boroName ?? "" }))}
       lede={d === undefined ? msg.pl2_mr_reading({ n: String(measures.length) })
         : !d || !d.rows.length ? (d === null ? msg.pl2_mr_unpublished() : msg.pl2_mr_empty())
         : msg.pl2_mr_lede({ k: String(words.length), n: String(d.rows.length), many })}

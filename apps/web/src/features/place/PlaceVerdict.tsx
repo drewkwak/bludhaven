@@ -28,12 +28,12 @@ import { loadAcs } from "../../lib/rates";
 import type { Nav } from "../shell/Workspace";
 import { Answer, s } from "./Answer";
 import { m as msg } from "../../paraglide/messages.js";
+import { upperFirst } from "../../lib/titleCase";
 
 const COLS = "minmax(0,1fr) 64px 64px";
 const st = stylex.create({ end: { textAlign: "end" } });
 const rate = (v: number) =>
   v === 0 ? "0" : v < 1 ? v.toFixed(2) : v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString("en-US");
-const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
 /** A time of day or week asked of a judgment ("is Bushwick safe at night"). */
 /** A year asked of a judgment ("last year", "in 2023"): it reads the latest full year, and says which. */
@@ -114,7 +114,7 @@ export function PlaceVerdict({
           kind: "areas",
           level: "nta",
           values: Object.fromEntries(first.rows.map((r) => [r.id, r.v])),
-          title: msg.pl2_pv_map_title({ words: cap(first.read.words) }),
+          title: msg.pl2_pv_map_title({ words: upperFirst(first.read.words) }),
           unit: msg.pl2_pv_map_unit({ period: String(first.period) }),
           high: msg.pl2_more(),
           low: msg.pl2_fewer(),
@@ -125,7 +125,7 @@ export function PlaceVerdict({
             kind: "areas",
             level: "nta",
             values: Object.fromEntries(d.counts[0].by),
-            title: cap(d.counts[0].words),
+            title: upperFirst(d.counts[0].words),
             unit: msg.pl2_pv_map_unit_count({ period: String(d.period) }),
             high: msg.pl2_more(),
             low: msg.pl2_fewer(),
@@ -226,7 +226,7 @@ export function PlaceVerdict({
               <li key={c.key}>
                 <button type="button" onClick={() => goCount(c.key)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: COLS }}>
                   <span {...stylex.props(s.who)}>
-                    <span {...stylex.props(s.name)}>{cap(c.words)}</span>
+                    <span {...stylex.props(s.name)}>{upperFirst(c.words)}</span>
                     <span {...stylex.props(s.sub)}>{countStanding(c)}</span>
                   </span>
                   <span {...stylex.props(s.cell)}>
@@ -250,7 +250,7 @@ function Row({ m, go }: { m: MeasureRead; go: () => void }) {
     <li>
       <button type="button" onClick={go} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: COLS }}>
         <span {...stylex.props(s.who)}>
-          <span {...stylex.props(s.name, m.side === "worse" && s.strong)}>{cap(m.words)}</span>
+          <span {...stylex.props(s.name, m.side === "worse" && s.strong)}>{upperFirst(m.words)}</span>
           <span {...stylex.props(s.sub)}>
             {msg.pl2_pv_row({ n: count(m.n), versus: versusCity(m), standing: standing(m) })}
           </span>

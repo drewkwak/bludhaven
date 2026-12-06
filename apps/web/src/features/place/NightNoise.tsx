@@ -19,12 +19,12 @@ import { Answer, Rail, s } from "./Answer";
 import { addressWords } from "../../lib/addressWords";
 import { Spark } from "./Spark";
 import { m as msg } from "../../paraglide/messages.js";
+import { upperFirst } from "../../lib/titleCase";
 
 /** A building, a tract, or a neighborhood (one or more NTAs, as "Bushwick" is two). */
 export type NoisePlace = { kind: "lot" | "tract" | "nta"; ids: string[] };
 const COLS = "minmax(0,1fr) 64px 84px";
 const pc = (v: number) => `${Math.round(v * 100)}%`;
-const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 /** Stands in for the big number, so its line stays one message and splits around it. */
 const MARK = "\u0001";
 const st = stylex.create({ end: { textAlign: "end" } });
@@ -90,7 +90,7 @@ export function NightNoise({ at, hour = "night", boot, places, nav, ask }: { at:
     <Answer
       label={t.label()}
       kick={t.kick({ level: d?.level ?? "place" })}
-      headline={d ? cap(d.rate != null
+      headline={d ? upperFirst(d.rate != null
         ? t.headlineRate({ call: nightCall(d.rate, d.typical, d.below ?? 0, hour), where, n: count(day ? d.day : d.night), year: String(d.year), rate: rateText(d.rate), p: String(Math.round(d.below ?? 0)), grain })
         : t.headline({ where, n: count(day ? d.day : d.night), year: String(d.year) })) : t.label()}
       lede={d === undefined ? msg.pl2_nn_reading() : d === null ? msg.pl2_nn_unpublished()

@@ -56,10 +56,10 @@ export function metres([x1, y1]: readonly [number, number], [x2, y2]: readonly [
   const k = Math.cos((((y1 + y2) / 2) * Math.PI) / 180);
   return Math.hypot((x2 - x1) * 111_320 * k, (y2 - y1) * 110_540);
 }
-/** Walking minutes: a straight line stretched by a quarter for streets, at 80 m a minute. */
 /** A step-free station only this much farther a walk than the nearest is "about as far": no news. */
 export const STEP_FREE_EXTRA_MIN = 5;
 
+/** Walking minutes: a straight line stretched by a quarter for streets, at 80 m a minute. */
 export const walkMinutes = (m: number) => Math.max(1, Math.round((m * 1.25) / 80));
 
 /** Above-ground track this close counts as "next to" the building. */

@@ -28,4 +28,3 @@ export function listOf(xs: readonly string[]): string {
 }
 
 /** A sentence's first letter in capitals, for a message that may open with a lower-case word. */
-export const upFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

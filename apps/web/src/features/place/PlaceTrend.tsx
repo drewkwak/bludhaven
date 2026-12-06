@@ -15,10 +15,10 @@ import type { Nav } from "../shell/Workspace";
 import { Answer, s } from "./Answer";
 import { Spark } from "./Spark";
 import { m as msg } from "../../paraglide/messages.js";
+import { signedPct } from "../../lib/num";
 
 export type TrendLevel = "tract" | "nta" | "zip";
 const COLS = "48px minmax(0,1fr) 72px 56px";
-const pc = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(Math.round(v))}%`;
 const st = stylex.create({ end: { textAlign: "end" } });
 /** A step said as a clear rise, a clear fall, or about level when the change is within chance. */
 const dirOf = (x: Pick<Step, "pct" | "clear">) => (!x.clear ? "level" : x.pct > 0 ? "up" : "down");
@@ -60,7 +60,7 @@ export function PlaceTrend({ level, ids, dataset, cat, boot, places, nav, ask }:
     <Answer
       label={msg.pl2_pt_label({ what, name })}
       kick={msg.pl2_pt_kick({ what, level })}
-      headline={one ? msg.pl2_pt_headline({ what, name, dir: dirOf(one), to: String(one.to), now: count(one.b), before: count(one.a), pc: pc(one.pct), city: one.city != null ? "yes" : "no", cityPc: one.city != null ? pc(one.city) : "", three: three ? dirOf(three) : "none", pc3: three ? pc(three.pct) : "" }) : msg.pl2_pt_title({ what, name })}
+      headline={one ? msg.pl2_pt_headline({ what, name, dir: dirOf(one), to: String(one.to), now: count(one.b), before: count(one.a), pc: signedPct(one.pct), city: one.city != null ? "yes" : "no", cityPc: one.city != null ? signedPct(one.city) : "", three: three ? dirOf(three) : "none", pc3: three ? signedPct(three.pct) : "" }) : msg.pl2_pt_title({ what, name })}
       lede={d === undefined ? msg.pl2_pt_reading() : d === null ? msg.pl2_pt_none({ what })
         : <>{d.placed ? <><strong>{d.placed}</strong> </> : null}{msg.pl2_pt_lede()}{d.partialLabel && d.partialN != null ? ` ${msg.pl2_pt_partial({ period: d.partialLabel, n: count(d.partialN) })}` : ""}</>}
       note={d ? msg.pl2_pt_note() : undefined}
@@ -76,7 +76,7 @@ export function PlaceTrend({ level, ids, dataset, cat, boot, places, nav, ask }:
                   <span {...stylex.props(s.n)}>{r.y}</span>
                   <span />
                   <span {...stylex.props(s.val, i === 0 && s.strong)}>{count(r.n)}</span>
-                  <span {...stylex.props(s.sub, st.end)}>{r.prev ? pc((r.n / r.prev - 1) * 100) : ""}</span>
+                  <span {...stylex.props(s.sub, st.end)}>{r.prev ? signedPct((r.n / r.prev - 1) * 100) : ""}</span>
                 </button>
               </li>
             ))}

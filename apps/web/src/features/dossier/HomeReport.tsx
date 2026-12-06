@@ -49,7 +49,6 @@ const TAG_WORD: Record<string, () => string> = {
 const tagWord = (tag: string) => TAG_WORD[tag]?.() ?? tag;
 
 /** Walking minutes at 80 m a minute, straight-line distance stretched by a quarter for streets. */
-export const walkMin = (m: number) => Math.max(1, Math.round((m * 1.25) / 80));
 
 export interface Basics {
   /** `panel`: the page has the Subway panel to jump to. */

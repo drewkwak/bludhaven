@@ -4,6 +4,7 @@
 // rule). Server only. Shown only when the difference is real: this building has a poor record, worse than
 // most similar buildings within the walk, and at least three of them have half its violations per home, no
 // open hazards and no rats.
+import { walkMinutes } from "../../lib/subway";
 
 export const NEARBY_DLAT = 0.01;
 export const NEARBY_DLON = 0.013;
@@ -102,7 +103,7 @@ export function betterNearby(
     .map(({ r, d, p }) => ({
       bbl: r[0],
       address: r[1] ?? r[0],
-      walkMin: Math.max(1, Math.round((d * 1.25) / 80)),
+      walkMin: walkMinutes(d),
       homes: r[4],
       per100: Math.round(p),
       stabilized: r[5] > 0,

@@ -13,13 +13,13 @@ import { Answer, Rail, s } from "./Answer";
 import { WorthKnowing } from "./WorthKnowing";
 import { lowerName } from "../../lib/lowerName";
 import { m as msg } from "../../paraglide/messages.js";
+import { upperFirst } from "../../lib/titleCase";
 
 const SHOWN = 12;
 const COLS = "20px minmax(0,1fr) 112px";
 const KINDS = 5;
 const KCOLS = "minmax(0,1fr) 88px";
 const st = stylex.create({ h: { margin: "14px 0 4px" } });
-const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
 export function Response311({ cat, boot, places, nav, ask }: { cat?: string; boot: Boot; places: Places | undefined; nav: Nav; ask?: (q: string) => void }) {
   const d = useAsync(async () => {
@@ -55,7 +55,7 @@ export function Response311({ cat, boot, places, nav, ask }: { cat?: string; boo
     <Answer
       label={msg.pl2_r311_label()}
       kick={d ? msg.pl2_r311_kick_year({ year: String(d.year) }) : msg.pl2_r311_kick()}
-      headline={top && d ? cap(msg.pl2_r311_headline({ what, name: name(top.id), days: top.days.toFixed(1), vsCity: d.city != null ? "yes" : "no", city: String(d.city ?? "") })) : msg.pl2_r311_title({ what })}
+      headline={top && d ? upperFirst(msg.pl2_r311_headline({ what, name: name(top.id), days: top.days.toFixed(1), vsCity: d.city != null ? "yes" : "no", city: String(d.city ?? "") })) : msg.pl2_r311_title({ what })}
       lede={d === undefined ? msg.pl2_r311_reading() : d === null ? msg.pl2_r311_unpublished()
         : msg.pl2_r311_lede({ year: String(d.year) })}
       note={d ? msg.pl2_r311_note() : undefined}

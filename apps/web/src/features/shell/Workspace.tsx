@@ -96,6 +96,7 @@ import { readerWords } from "../../lib/lang";
 import { m } from "../../paraglide/messages.js";
 import { Searching } from "./Searching";
 import { usePending } from "../../lib/pending";
+import { upperFirst } from "../../lib/titleCase";
 const NetLots = lazy(() => import("../owners/NetLots").then((m) => ({ default: m.NetLots })));
 
 /** A finding's last 24 months under its sentence, so the panel shows the jump it claims (QA-66). */
@@ -119,7 +120,6 @@ const areaCount = (l: string, n: number) => (l === "nta" ? m.app_count_nta : l =
 const everyOther = (l: string) => (l === "nta" ? m.app_every_other_nta() : l === "zip" ? m.app_every_other_zip() : m.app_every_other_tract());
 /** What a count is per: "count per census tract". */
 const unitOf = (l: string) => (l === "nta" ? m.app_area_nta() : l === "zip" ? m.app_area_zip() : m.app_unit_tract());
-const capFirst = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
 /**
  * Moves the view. `fresh` marks a new question: the view is replaced, not patched (lib/viewState),
@@ -942,7 +942,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     if (join && joined && join.cmp !== "vs") {
       const ids = (primarySeries?.ids ?? []).filter((id) => !joined.lit.has(id) && (!inside || joined.level !== "tract" || inside.has(id)));
       const l = whereLabel(join, second?.label ?? joinName);
-      return [{ label: m.app_group_lit({ areas: capFirst(areaMany(joined.level)), where: l }), ids: joined.lit }, { label: everyOther(joined.level), ids: new Set(ids) }];
+      return [{ label: m.app_group_lit({ areas: upperFirst(areaMany(joined.level)), where: l }), ids: joined.lit }, { label: everyOther(joined.level), ids: new Set(ids) }];
     }
     if (!measure || !setFile || !fr) return undefined;
     if (measure.rel === "compare") return [{ label: m.app_group_near_nycha(), ids: tractsFor(setFile, "around", fr.ids) }, { label: m.app_group_away_nycha(), ids: tractsFor(setFile, "outside", fr.ids) }];

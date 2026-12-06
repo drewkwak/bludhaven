@@ -11,16 +11,12 @@ import { isResidentialNta } from "../../lib/rates";
 import type { Nav } from "../shell/Workspace";
 import { Answer, s } from "./Answer";
 import { m as msg } from "../../paraglide/messages.js";
+import { median } from "../../lib/math";
 
 const COLS = "minmax(0,1fr) 72px 72px";
 const BACK = 5;
 const st = stylex.create({ end: { textAlign: "end" } });
 const usd = (v: number) => `$${Math.round(v).toLocaleString("en-US")}`;
-const median = (xs: number[]) => {
-  const a = [...xs].sort((x, y) => x - y);
-  const m = a.length >> 1;
-  return a.length % 2 ? a[m]! : (a[m - 1]! + a[m]!) / 2;
-};
 
 export function RentVerdict({
   ids,

@@ -3,11 +3,11 @@
 // made in Stripe's dashboard and the event carries the amount paid. The signature check is
 // Stripe's documented scheme (HMAC-SHA256 over "timestamp.body"), done with WebCrypto so there is
 // no SDK in the bundle.
+import { hex } from "../lib/hash";
 
 /** Stripe's default tolerance for a signed timestamp, in seconds. */
 const TOLERANCE = 300;
 
-const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 
 /** Compare two hex strings in time that does not depend on where they differ. */
 function same(a: string, b: string): boolean {

@@ -23,6 +23,7 @@ import { addressesIn } from "./addresses";
 import { cornerOf, streetShaped } from "./corner";
 import { gapWhat } from "./lang/notes";
 import { m } from "../paraglide/messages.js";
+import { upperFirst } from "./titleCase";
 
 /** What the last question was about: its place by name, and the question itself. */
 export interface Context {
@@ -257,14 +258,13 @@ function subjectOf(ctx: Context): Subject | undefined {
   const set = (ds ? SETS.has(ds) : !!kind) || food;
   return { set, food, phrase };
 }
-const title = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Asked of a set of places that the Health Department doesn't grade: says so, and what is held. */
 function notGraded(sub: Subject, cat: Inspect, ctx: Context, about: { about?: string }): Follow {
   const place = ctx.place!;
   const what = INSPECT_PHRASE[cat === "all" ? "all" : cat]("restaurants");
   return {
-    say: m.tpl_fu_not_graded({ what: title(sub.phrase) }),
+    say: m.tpl_fu_not_graded({ what: upperFirst(sub.phrase) }),
     offers: [`${what} in ${place}`, ctx.q!],
     join: { q: ctx.q!, cat },
     ...about,

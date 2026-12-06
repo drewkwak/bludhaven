@@ -7,6 +7,7 @@ import {
 } from "@bludhaven/schema";
 import { coarsePlace, normalizeQuestion, redact } from "./redact";
 import { kindOf, parseEvents } from "./shape";
+import { sha256 } from "../../lib/hash";
 
 interface LogEnv {
   QUESTIONS?: AnalyticsEngineDataset;
@@ -16,13 +17,12 @@ interface LogEnv {
 }
 const e = () => env as unknown as LogEnv;
 
-const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 
 /** A hash of the Ask session that changes every UTC day (ADR 0017): groups a day, follows no one. */
 export async function sessionHash(sid: string | undefined, now = new Date()): Promise<string> {
   if (!sid) return "";
   const day = now.toISOString().slice(0, 10);
-  return hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${sid}|${day}|${e().ANALYTICS_SALT ?? ""}`))).slice(0, 12);
+  return (await sha256(`${sid}|${day}|${e().ANALYTICS_SALT ?? ""}`)).slice(0, 12);
 }
 
 /** The Ask session id from the request's cookie, if it has one (never set here). */

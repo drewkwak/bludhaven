@@ -8,3 +8,6 @@ export function title(s: string) {
     .join("")
     .replace(/\b(\d+)(St|Nd|Rd|Th)\b/g, (_, n, x) => n + x.toLowerCase());
 }
+
+/** "rent near you" -> "Rent near you". */
+export const upperFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

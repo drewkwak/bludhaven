@@ -5,6 +5,7 @@
 
 import { m } from "../paraglide/messages.js";
 import { longMonth } from "./calendar";
+import { upperFirst } from "./titleCase";
 
 export type Month = "Jan" | "Feb" | "Mar" | "Apr" | "May" | "Jun" | "Jul" | "Aug" | "Sep" | "Oct" | "Nov" | "Dec";
 export type SeasonPlace = {
@@ -150,13 +151,12 @@ export interface SeasonRead {
 export function seasonHeadline(r: SeasonRead): string {
   const v = { where: r.where, pct: Math.max(1, Math.round(Math.abs(r.gap))), lo: monthName(r.lo) };
   // A sentence that opens with a month is capitalized here: Spanish month names are lower case.
-  const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
   if (r.hi) {
     const w = { ...v, hi: monthName(r.hi) };
-    return cap(r.from === "borough" ? m.tpl_season_cheapest_across(w) : m.tpl_season_cheapest_in(w));
+    return upperFirst(r.from === "borough" ? m.tpl_season_cheapest_across(w) : m.tpl_season_cheapest_in(w));
   }
   if (r.gap > -1) return r.gap >= 1 ? m.tpl_season_winter_above(v) : m.tpl_season_winter_level(v);
-  return cap(m.tpl_season_cheapest_winter(v));
+  return upperFirst(m.tpl_season_cheapest_winter(v));
 }
 
 /** The figure for a place: its own when it has enough listings, else its borough's, else the city's. */

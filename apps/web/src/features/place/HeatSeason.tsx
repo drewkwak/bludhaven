@@ -8,7 +8,7 @@ import { blockOf, formatBbl, monthIndex, monthOf, type BlockFile } from "@bludha
 import type { Boot } from "../../lib/boot";
 import { loadManifest, useAsync } from "../../lib/data";
 import { HEAT_CAT, heatSeasons, seasonName, seasonOf } from "../../lib/heatSeason";
-import { medianOf } from "../../lib/gentrify";
+import { median } from "../../lib/math";
 import { pubJson } from "../../lib/pub";
 import { Answer, s } from "./Answer";
 import { titleCase } from "./failing";
@@ -66,7 +66,7 @@ export function HeatSeason({ bbl, q, boot, ask }: { bbl: string; q?: string; boo
         if (others.length >= 3) break;
       }
     }
-    return { ...h, open, categorized, address: lot.a, units: lot.u, full, others: others.length >= 3 ? medianOf(others) : undefined, nOthers: others.length, nearby: !!nearby };
+    return { ...h, open, categorized, address: lot.a, units: lot.u, full, others: others.length >= 3 ? median(others) : undefined, nOthers: others.length, nearby: !!nearby };
   }, [bbl]).data;
   const here = askedBuilding(q) ?? (d?.address ? titleCase(d.address) : msg.pl_lot({ bbl: formatBbl(bbl) }));
   useLotRing(boot, bbl, d !== undefined ? msg.pl_heat_ring({ here }) : undefined);

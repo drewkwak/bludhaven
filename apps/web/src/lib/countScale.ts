@@ -6,6 +6,7 @@
 // and they use the top of the ramp only: the darkest blue is never used, so any count at all
 // stands clear of none. A dataset with a handful of distinct counts gets one class per count.
 import type { EventFrame } from "./eventFrame";
+import { quantile } from "./math";
 
 /** Ramp colors (palettes count) the classes may use; the first sits too close to "none". */
 export const RAMP = 7;
@@ -19,12 +20,6 @@ const nice = (v: number) => {
   return Math.round(v / (p / 2)) * (p / 2);
 };
 
-function quantile(sorted: readonly number[], q: number) {
-  const i = (sorted.length - 1) * q;
-  const lo = Math.floor(i),
-    hi = Math.ceil(i);
-  return sorted[lo]! + (sorted[hi]! - sorted[lo]!) * (i - lo);
-}
 
 /** Breaks for positive counts: each distinct count its own class when there are few, else quantiles. */
 export function countBreaks(values: readonly number[]): number[] {

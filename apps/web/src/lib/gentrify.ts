@@ -3,6 +3,7 @@
 // neighborhoods on what the public data can show of the change: real rent rise, new building and
 // sale prices. Each part is a percentile among all neighborhoods; the score is their mean, and every
 // part stays beside the order. The census's income and education change are not in it yet.
+import { median } from "./math";
 
 export interface GentrifyIn {
   id: string;
@@ -28,18 +29,13 @@ function pcts(xs: readonly { id: string; v: number }[]): Map<string, number> {
   return out;
 }
 
-export const medianOf = (xs: readonly number[]) => {
-  const s = [...xs].sort((a, b) => a - b), n = s.length;
-  return n ? (n % 2 ? s[(n - 1) / 2]! : (s[n / 2 - 1]! + s[n / 2]!) / 2) : NaN;
-};
-
 /**
  * Neighborhoods that started at or below the median starting rent, by the mean percentile of their
  * parts (a missing part is left out of that neighborhood's mean, never counted as zero), highest
  * first. `cityStart` is the median start among all, for the answer to state.
  */
 export function gentrifying(xs: readonly GentrifyIn[]) {
-  const cityStart = medianOf(xs.map((x) => x.start));
+  const cityStart = median(xs.map((x) => x.start));
   const pr = pcts(xs.map((x) => ({ id: x.id, v: x.rent })));
   const pb = pcts(xs.flatMap((x) => (x.build == null ? [] : [{ id: x.id, v: x.build }])));
   const pp = pcts(xs.flatMap((x) => (x.price == null ? [] : [{ id: x.id, v: x.price }])));
@@ -55,5 +51,5 @@ export function gentrifying(xs: readonly GentrifyIn[]) {
 export function typicalBy(tracts: readonly { nta: string; v: number }[]): Map<string, number> {
   const g = new Map<string, number[]>();
   for (const t of tracts) (g.get(t.nta) ?? g.set(t.nta, []).get(t.nta)!).push(t.v);
-  return new Map([...g].map(([k, v]) => [k, medianOf(v)]));
+  return new Map([...g].map(([k, v]) => [k, median(v)]));
 }

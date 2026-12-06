@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { candidates, homeHeadlines, inPage, walkMin, type HomeFacts } from "../src/features/dossier/headlines";
+import { candidates, homeHeadlines, inPage, type HomeFacts } from "../src/features/dossier/headlines";
+import { walkMinutes as walkMin } from "../src/lib/subway";
 import { monthIndex, type Lot } from "@bludhaven/schema/building";
 
 const END = monthIndex(2026, 11);

@@ -46,4 +46,3 @@ export const presetTitle = (p: { id: string; title: string }) => PRESET[p.id]?.(
 
 /** Lowercases the first letter for use mid-sentence; a label that opens with an acronym ("HPD violations") keeps its case. */
 export const lowerFirst = (x: string) => (/^[A-Z0-9]{2,}/.test(x) ? x : x.charAt(0).toLowerCase() + x.slice(1));
-export const upperFirst = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);

@@ -4,6 +4,7 @@
 // over the `w` years before that year are set against the `w` years after, and the change is read
 // against the same years in neighborhoods that got almost no protected lane, so a citywide swing
 // (2020's empty streets, more people cycling) doesn't pass for an effect.
+import { median } from "./math";
 
 /** [[install year (0 = unknown), km of I, II, III, L], ...] for one place. */
 export type LaneRows = (number | string)[][];
@@ -13,7 +14,6 @@ export interface LaneEffectRow { id: string; year: number; km: number; pre: numb
 export const MIN_CONTROL = 5;
 const sum = (m: ReadonlyMap<number, number> | undefined, a: number, b: number) => { let n = 0; for (let y = a; y <= b; y++) n += m?.get(y) ?? 0; return n; };
 const pct = (a: number, b: number) => (a > 0 ? (b / a - 1) * 100 : NaN);
-export const medianOf = (xs: readonly number[]) => { const s = [...xs].sort((a, b) => a - b), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2]! : (s[n / 2 - 1]! + s[n / 2]!) / 2) : NaN; };
 
 export function laneEffect(lanes: Readonly<Record<string, LaneRows>>, injured: ReadonlyMap<string, ReadonlyMap<number, number>>, o: { first: number; last: number; minKm?: number; ctrlKm?: number; w?: number; minPre?: number; keep?: (id: string) => boolean }) {
   const minKm = o.minKm ?? 1, ctrlKm = o.ctrlKm ?? 0.3, w = o.w ?? 3, minPre = o.minPre ?? 10;
@@ -45,5 +45,5 @@ export function laneEffect(lanes: Readonly<Record<string, LaneRows>>, injured: R
   }
   rows.sort((a, b) => b.km - a.km || a.id.localeCompare(b.id));
   const better = rows.filter((r) => r.diff < 0).length;
-  return { rows, control: control.length, least, median: medianOf(rows.map((r) => r.diff)), better };
+  return { rows, control: control.length, least, median: median(rows.map((r) => r.diff)), better };
 }

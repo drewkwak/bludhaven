@@ -25,11 +25,11 @@ import { Answer, s } from "./Answer";
 import { intlLocale } from "../../lib/i18n";
 import { andList } from "../../lib/andList";
 import { m as msg } from "../../paraglide/messages.js";
+import { upperFirst } from "../../lib/titleCase";
+import { usd } from "../../lib/num";
 
-const usd = (v: number) => `$${Math.round(v).toLocaleString(intlLocale())}`;
 const rate = (v: number) =>
   v === 0 ? "0" : v < 1 ? v.toFixed(2) : v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString(intlLocale());
-const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 const st = stylex.create({
   v: { display: "grid", rowGap: "1px", textAlign: "end", minWidth: 0 },
   // The measure's name gets the row's full width; the places' values sit beneath it in equal columns.
@@ -321,7 +321,7 @@ function Fact({
     <li>
       <button type="button" onClick={go} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: cols }}>
         <span {...stylex.props(s.who, st.span)}>
-          <span {...stylex.props(s.name)}>{cap(m0.words)}</span>
+          <span {...stylex.props(s.name)}>{upperFirst(m0.words)}</span>
           <span {...stylex.props(s.sub)}>
             {(per === "homes" ? msg.pl_cmpm_per_homes : msg.pl_cmpm_per_residents)({ typical: rate(m0.city) })}
           </span>

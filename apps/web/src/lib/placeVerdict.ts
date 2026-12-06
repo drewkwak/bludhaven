@@ -11,6 +11,7 @@ import { m } from "../paraglide/messages.js";
 import { andList } from "./andList";
 import { BUSY_RATIO, jobsPerResident, MIN_DENOMINATOR } from "./per";
 import { isResidentialNta } from "./view";
+import { median } from "./math";
 
 export type PlaceCall = "yes" | "typical" | "mixed" | "no";
 export type Side = "worse" | "better" | "same";
@@ -237,11 +238,6 @@ export interface MeasureRead {
 const UP = 1.25;
 const DOWN = 0.8;
 
-const median = (xs: number[]) => {
-  const v = [...xs].sort((a, b) => a - b);
-  const m = v.length >> 1;
-  return v.length % 2 ? v[m]! : (v[m - 1]! + v[m]!) / 2;
-};
 
 /** One measure for the place `ids` (several when a name covers several neighborhoods), against every row. */
 export function readMeasure(
