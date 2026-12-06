@@ -12,9 +12,9 @@ export interface StoryCard {
   place?: string;
   /** The day it was published (YYYY-MM-DD). */
   date: string;
-  /** 240×180 picture for the home page row. */
+  /** 240×180 crop of the share image's picture, for the home page row. */
   thumb: string;
-  /** 960×540 picture for the /stories page. */
+  /** The story's own share image (1200×630), shown on the /stories page. */
   card: string;
   /** Credit for a picture that needs one, with its licence link. */
   credit?: { text: string; href: string };
@@ -28,7 +28,7 @@ export const STORIES: StoryCard[] = [
     dek: "Felony assaults on Asian New Yorkers per resident, 2015 to 2024, from NYPD complaint records.",
     date: "2026-12-06",
     thumb: "/s/assaults-on-asian-new-yorkers/thumb.jpg",
-    card: "/s/assaults-on-asian-new-yorkers/card.jpg",
+    card: "/s/assaults-on-asian-new-yorkers/og.jpg",
     credit: {
       text: "Photo: Andrew Ratto, CC BY 2.0",
       href: "https://commons.wikimedia.org/wiki/File:Union_Square_Vigil_(51053904006).jpg",
@@ -41,7 +41,7 @@ export const STORIES: StoryCard[] = [
     place: "Flatbush",
     date: "2026-12-05",
     thumb: "/s/building-sales-and-construction/thumb.jpg",
-    card: "/s/building-sales-and-construction/card.jpg",
+    card: "/s/building-sales-and-construction/og.jpg?v=2",
   },
 ];
 
