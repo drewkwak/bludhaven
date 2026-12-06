@@ -11,6 +11,7 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { part } from "@bludhaven/ui";
 import { useThemeSwitch } from "../../lib/theme";
 import { m } from "../../paraglide/messages.js";
+import { SuggestLink } from "./SuggestLink";
 
 const SUN = (
   <>
@@ -22,7 +23,8 @@ const SUN = (
 const MOON = <path d="M13.2 9.6A5.5 5.5 0 0 1 6.4 2.8a5.5 5.5 0 1 0 6.8 6.8Z" />;
 
 /**
- * A round icon button in the shared button look (parts.ts: btn + raised), square at the button's
+ * The end of a page's top bar: on a document page (`corner`) the Suggest link, then the theme
+ * switch, a round icon button in the shared button look (parts.ts: btn + raised), square at the button's
  * height. `corner`: placed at the end of a page's top bar (the bar is a flex row; it takes the
  * space left). `sx` adds placement only.
  */
@@ -36,16 +38,13 @@ export function ThemeSwitch({ sx, corner = false }: { sx?: StyleXStyles; corner?
     </svg>
   );
   return (
-    <button
-      type="button"
-      onClick={flip}
-      aria-label={label}
-      title={label}
-      {...stylex.props(part.btn, part.raised, s.square, corner && s.corner, sx)}
-    >
-      {face(SUN, s.onDark)}
-      {face(MOON, s.onLight)}
-    </button>
+    <>
+      {corner ? <SuggestLink sx={s.corner} /> : null}
+      <button type="button" onClick={flip} aria-label={label} title={label} {...stylex.props(part.btn, part.raised, s.square, sx)}>
+        {face(SUN, s.onDark)}
+        {face(MOON, s.onLight)}
+      </button>
+    </>
   );
 }
 
