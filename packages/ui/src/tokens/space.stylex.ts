@@ -14,15 +14,16 @@ export const space = stylex.defineVars({
 
 /** Named layout sizes from the UI plan. */
 export const layout = stylex.defineVars({
-  /** Every page's top bar. A phone's is one touch row, so the map keeps its share of the screen. */
-  cmd: { default: "62px", "@media (max-width: 899.98px)": "44px" },
+  /** Every page's top bar. A phone's holds one touch row (44 px) with 8 px above and below, so its
+   * search box and buttons never touch the bar's edges when the page scrolls under it. */
+  cmd: { default: "62px", "@media (max-width: 899.98px)": "60px" },
   /** The map workspace's bar: tall enough for the search box with its row of chips and even padding. */
   cmdMap: "80px",
   /** The logo's distance from the window's top and left edges, the same on every page, so it never
    * shifts when moving between the home page, the map and the report pages. */
   logoInset: "16px",
-  /** The logo's top edge: centred in the top bar (the 30 px logo in its 62 px, or a phone's 44 px). */
-  logoTop: { default: "16px", "@media (max-width: 899.98px)": "7px" },
+  /** The logo's top edge: centred in the top bar (the 30 px logo in its 62 px, or a phone's 60 px). */
+  logoTop: { default: "16px", "@media (max-width: 899.98px)": "15px" },
   rail: "256px",
   railNarrow: "232px",
   /** The rail when hidden: a strip just wide enough for its show button. */
