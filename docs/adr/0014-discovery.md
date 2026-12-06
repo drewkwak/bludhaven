@@ -1,6 +1,6 @@
 # 0014. Discovery publishes only patterns that repeat on data they were not found in
 
-Status: Proposed
+Status: Superseded (2026-12-06): the nightly scan, its findings pages and the `findings` dataset were removed. The monthly place panel it built is now `bun pipeline sets:panel`.
 Date: 2026-11-29
 
 ## Context

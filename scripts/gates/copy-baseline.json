@@ -8,7 +8,6 @@
   "apps/web/src/features/dossier/SaleWatch.tsx": 4,
   "apps/web/src/features/dossier/stage/hologram/SunPanel.tsx": 1,
   "apps/web/src/features/dossier/Utilities.tsx": 1,
-  "apps/web/src/features/findings/Pages.tsx": 2,
   "apps/web/src/features/legend/Legend.tsx": 1,
   "apps/web/src/features/owners/OwnerPage.tsx": 1,
   "apps/web/src/features/park/Curbs.tsx": 1,
@@ -47,7 +46,6 @@
   "apps/web/src/routes/catalog.tsx": 1,
   "apps/web/src/routes/changelog.tsx": 1,
   "apps/web/src/routes/compare.tsx": 1,
-  "apps/web/src/routes/findings.tsx": 1,
   "apps/web/src/routes/places.tsx": 1,
   "apps/web/src/routes/privacy.tsx": 8
 }

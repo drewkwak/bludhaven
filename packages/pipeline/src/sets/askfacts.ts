@@ -4,7 +4,7 @@
 // have no building lane (rats found by inspectors, crime, crashes, sales).
 //
 // Read from the lot warehouse that buildings:build writes (with each lot's 2020 tract) and the panel
-// that discover writes, so it runs after both. Counts per lot are what the building files already publish, summed by year;
+// that sets:panel writes, so it runs after both. Counts per lot are what the building files already publish, summed by year;
 // no address, owner or person's name is in these files.
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -26,7 +26,7 @@ import { paths } from "../config";
 import { Duck, q } from "../duck";
 import { log } from "../log";
 import { MEASURE_SQL } from "../lots/peers";
-import { lastFullMonth } from "../discover/scan";
+import { lastFullMonth } from "../stats";
 import { openStore, publishDataset, PUB } from "../publish/publish";
 
 const J = <T>(b: Uint8Array | undefined): T | undefined =>
@@ -148,7 +148,7 @@ export async function buildAskFacts() {
       totals[k] = ws[0]!.reduce((s, v) => s + v, 0);
     }
 
-    // Neighborhood counts from the monthly panel, when discover has written it.
+    // Neighborhood counts from the monthly panel, when sets:panel has written it.
     const panel = paths.warehouse("panel", "month.parquet");
     const areas: AreasFile = { v: 1, homes: {}, counts: {}, as_of: "" };
     if (existsSync(panel)) {
@@ -182,7 +182,7 @@ export async function buildAskFacts() {
         }
         areas.counts[key] = { windows: windowsEnding(end), nta };
       }
-    } else log("askfacts: no monthly panel (run discover); neighborhood counts left empty");
+    } else log("askfacts: no monthly panel (run sets:panel); neighborhood counts left empty");
     files.push({ rel: "areas.json", body: JSON.stringify(areas) });
 
     const h = createHash("sha256");

@@ -14,7 +14,7 @@
 # - owners (ADR 0013), in parallel: PLUTO, HPD registrations, ACRIS deeds, the networks. HPD's
 #   contact files name people, so they never go into state/; ACRIS deeds name only companies and
 #   are kept, so later runs read only new deeds.
-# - derived, after both (even if one failed): indexes, findings, worth knowing.
+# - derived, after both (even if one failed): indexes, the monthly panel, worth knowing.
 # - archive, in parallel (ADR 0034): the day's changed rows of the housing records, kept.
 # - records, after derived: the named records behind each building's counts, this year daily and
 #   the years before weekly, uploading only the blocks that changed.
@@ -79,9 +79,6 @@ jobs:
           for d in raw warehouse work/tiles; do
             scripts/r2sync.sh --exclude "owners/*" --exclude "buildings/pluto/*" "s3://$R2_BUCKET/state/$d" "$DATA_DIR/$d"
           done
-          # The owners job's lot-to-network list, for the network findings. The lot warehouse
-          # (warehouse/lots) rides in the sync above once buildings:build has saved it.
-          aws s3 cp --only-show-errors --endpoint-url "$R2_ENDPOINT" "s3://$R2_BUCKET/state/warehouse/owners/networks.json" "$DATA_DIR/warehouse/owners/networks.json" || echo "no owner networks saved yet"
           test -n "$(ls -A "$DATA_DIR/raw" 2>/dev/null)" || { echo "state/ is not seeded yet; nothing to refresh"; exit 1; }
       - name: Pull what changed
         # 80 minutes of pulling, then the cubes and quality, inside the job's 150.
@@ -151,12 +148,6 @@ jobs:
           scripts/r2sync.sh "$DATA_DIR/raw/buildings/pluto" "s3://$R2_BUCKET/state/raw/buildings/pluto"
       - name: Build and publish the networks
         run: bun pipeline owners:build
-      - name: Save the lot-to-network list
-        # The findings job tests each network's lots against buildings like them (ADR 0020).
-        # owners:build writes it only when the set changed; an unchanged set keeps the saved copy.
-        run: |
-          f="$DATA_DIR/warehouse/owners/networks.json"
-          if [ -f "$f" ]; then aws s3 cp --only-show-errors --endpoint-url "$R2_ENDPOINT" "$f" "s3://$R2_BUCKET/state/warehouse/owners/networks.json"; else echo "owners unchanged; the saved network list stays"; fi
 
   archive:
     # ADR 0034: the rows HPD, DOB, ECB, 311 (housing), ACRIS and HPD registrations changed since
@@ -210,9 +201,6 @@ jobs:
           for d in raw warehouse work/tiles; do
             scripts/r2sync.sh --exclude "owners/*" --exclude "buildings/pluto/*" "s3://$R2_BUCKET/state/$d" "$DATA_DIR/$d"
           done
-          # The owners job's lot-to-network list, for the network findings. The lot warehouse
-          # (warehouse/lots) rides in the sync above once buildings:build has saved it.
-          aws s3 cp --only-show-errors --endpoint-url "$R2_ENDPOINT" "s3://$R2_BUCKET/state/warehouse/owners/networks.json" "$DATA_DIR/warehouse/owners/networks.json" || echo "no owner networks saved yet"
       - name: Businesses by name
         # ADR 0024: restaurants and DCWP businesses, for ⌘K and /biz pages. Whole pulls, small.
         if: ${{ !cancelled() }}
@@ -225,13 +213,11 @@ jobs:
       - name: Indexes
         # Rebuilt from what is published: what each area holds and how it ranks (profiles).
         run: bun pipeline index:around
-      - name: Findings
-        # ADR 0014: the nightly scan over the monthly panel. Findings someone approved in
-        # packages/pipeline/src/discover/approved.json publish; the rest wait in review.
-        run: bun pipeline discover
+      - name: Monthly panel
+        # Each place's monthly counts, for Ask's analysis tables (sets:askfacts). Not published.
+        run: bun pipeline sets:panel
       - name: Worth knowing
-        # ADR 0018: every place on every published count against its borough, after the findings
-        # so published ones ride along.
+        # ADR 0018: every place on every published count against its borough.
         if: ${{ !cancelled() }}
         run: bun pipeline standouts
       - name: Place pages
