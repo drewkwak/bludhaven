@@ -108,8 +108,6 @@ export interface MapOptions {
   onMove?: (m: { zoom: number; lat: number; lon: number; bearing: number; pitch: number; cursor?: [number, number] }) => void;
   /** A click on a camera pin (setCameras): its index in the set, and the point in the map box; null when a click misses. */
   onCamera?: (c: { i: number; x: number; y: number; streets?: string[] } | null) => void;
-  /** A click on a live traffic camera (setTrafficCams): its index in the list; null when a click misses. */
-  onTrafficCam?: (c: { i: number; x: number; y: number } | null) => void;
   /** A click on a street cleaning curb (setCurbs): its feature id; null when a click misses. */
   onCurb?: (c: { i: number; x: number; y: number } | null) => void;
   /** A click on a public restroom (setRestrooms): its feature id; null when a click misses. */
@@ -522,12 +520,12 @@ export class RentMap {
         this.markOver = mi;
         this.o.onMarkHover?.(mi);
       }
-      const cam = mark ?? this.camAt(e.point) ?? this.camAt(e.point, false, "tcam") ?? this.camAt(e.point, false, "pins") ?? this.curbAt(e.point) ?? this.camAt(e.point, false, "sub-st");
+      const cam = mark ?? this.camAt(e.point) ?? this.camAt(e.point, false, "pins") ?? this.curbAt(e.point) ?? this.camAt(e.point, false, "sub-st");
       const f = m.queryRenderedFeatures(e.point, { layers: [this.areaLayer()] })[0];
       const id = f ? String(f.id ?? f.properties.geo_id) : null;
       const cell = this.overAreas ? m.queryRenderedFeatures(e.point, { layers: [this.hexOn ? "hx" : "dt"] })[0] : undefined;
       // Anything a click opens shows the hand: a pin or camera, or an area (its dossier).
-      m.getCanvas().style.cursor = dev || cam || (id && !this.camOnly && !this.tcamOnly && !this.pinsOnly && !this.curbsOn) ? "pointer" : "";
+      m.getCanvas().style.cursor = dev || cam || (id && !this.camOnly && !this.pinsOnly && !this.curbsOn) ? "pointer" : "";
       // Over a hexagon, the hexagon is outlined instead of the tract it falls in.
       const hexCell = this.hexOn && cell ? cell.id : undefined;
       if (m.getLayer("hx-hov")) m.setFilter("hx-hov", ["==", ["id"], hexCell ?? -1]);
@@ -569,31 +567,28 @@ export class RentMap {
       // A camera pin opens its card and keeps the selection; any other click closes the card.
       // A finger, or a phone-sized map (a click there is as rough as a tap; QA-291): reach farther.
       const touch = (e.originalEvent as PointerEvent).pointerType === "touch" || COARSE || m.getContainer().clientWidth < NARROW_PX;
-      // Points before lines: a live traffic camera first (its pins are drawn over the plate readers),
-      // then a subway station, then a curb. A tap's slack around a curb line otherwise caught every
+      // Points before lines: a pin first, then a subway station, then a curb. A tap's slack around a curb line otherwise caught every
       // camera or station standing on a street with street cleaning on.
       // A numbered record mark first: it sits over everything and stands for a row of the list beside the map.
       const mark = this.camAt(e.point, touch, "marks");
       if (this.marksOn) this.o.onMark?.(mark ? Number(mark.id) : null);
       if (mark) return;
-      const live = this.camAt(e.point, touch, "tcam");
-      this.o.onTrafficCam?.(live ? { i: Number(live.id), x: e.point.x, y: e.point.y } : null);
       // A restroom next: its dots sit over the areas and the subway.
-      const rr = live ? undefined : this.camAt(e.point, touch, "rr");
+      const rr = this.camAt(e.point, touch, "rr");
       this.o.onRestroom?.(rr ? { i: Number(rr.id), x: e.point.x, y: e.point.y } : null);
       if (rr) return;
-      const pin = live ? undefined : this.camAt(e.point, touch, "pins");
+      const pin = this.camAt(e.point, touch, "pins");
       this.o.onPin?.(pin ? { i: Number(pin.id), x: e.point.x, y: e.point.y } : null);
-      const sta = live || pin ? undefined : this.camAt(e.point, touch, "sub-st");
+      const sta = pin ? undefined : this.camAt(e.point, touch, "sub-st");
       this.o.onStation?.(sta ? { i: Number(sta.id), x: e.point.x, y: e.point.y } : null);
-      const curbHit = live || pin || sta ? undefined : this.curbAt(e.point, touch);
+      const curbHit = pin || sta ? undefined : this.curbAt(e.point, touch);
       this.o.onCurb?.(curbHit !== undefined ? { i: curbHit, x: e.point.x, y: e.point.y } : null);
       if (sta || curbHit !== undefined) return;
-      const cam = live || pin ? undefined : this.camAt(e.point, touch);
+      const cam = pin ? undefined : this.camAt(e.point, touch);
       this.o.onCamera?.(cam ? { i: Number(cam.id), x: e.point.x, y: e.point.y, streets: this.streetsAt((cam.geometry as { coordinates: [number, number] }).coordinates) } : null);
       // With street cleaning on, a click off a curb, camera or station selects nothing: at street level
       // an area's dossier opening would cover what was tapped near.
-      if (live || pin || cam || this.camOnly || this.tcamOnly || this.pinsOnly || this.curbsOn) return;
+      if (pin || cam || this.camOnly || this.pinsOnly || this.curbsOn) return;
       const dev = m.getLayer("set-fill") ? m.queryRenderedFeatures(e.point, { layers: ["set-fill"] })[0] : undefined;
       if (dev) return this.o.onSelect?.(`nycha:${String(dev.properties.geo_id)}`);
       const f = m.queryRenderedFeatures(e.point, { layers: [this.areaLayer()] })[0];
@@ -697,35 +692,6 @@ export class RentMap {
   }
 
   private camOn = false;
-  private tcamOn = false;
-  private tcamOnly = false;
-
-  /**
-   * NYC DOT's live traffic cameras: small ice rings over everything (a camera that is off is
-   * hollow and faint). null removes them. `only`: they are the question, so a missed click keeps it.
-   */
-  setTrafficCams(points: object | null, only = false) {
-    const fc = points ? (points as GeoJSONData) : null;
-    if (!this.booted) return;
-    const m = this.map;
-    this.tcamOn = !!points;
-    this.tcamOnly = !!points && only;
-    const src = m.getSource("tcam") as maplibregl.GeoJSONSource | undefined;
-    if (src && fc) void src.setData(fc);
-    else if (fc) {
-      m.addSource("tcam", { type: "geojson", data: fc });
-      m.addLayer({ id: "tcam", type: "circle", source: "tcam",
-        paint: {
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 2.5, 12, 4.5, 16, 7],
-          "circle-color": P.labelHalo,
-          "circle-stroke-color": P.hover,
-          "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 9, 1, 14, 2],
-          "circle-opacity": ["case", ["==", ["get", "on"], 1], 1, 0.4],
-          "circle-stroke-opacity": ["case", ["==", ["get", "on"], 1], 0.95, 0.35],
-        } });
-    }
-    if (m.getLayer("tcam")) m.setLayoutProperty("tcam", "visibility", fc ? "visible" : "none");
-  }
   /** Cameras are the question on screen (asked about alone): a click that misses a pin selects nothing. */
   private camOnly = false;
   private pinsOn = false;
@@ -752,7 +718,7 @@ export class RentMap {
           "circle-stroke-color": P.labelHalo,
           "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 9, 0.5, 13, 1],
           "circle-opacity": ["case", ["==", ["get", "on"], 1], 1, 0.55],
-        } }, m.getLayer("camw") ? "camw" : m.getLayer("tcam") ? "tcam" : undefined);
+        } }, m.getLayer("camw") ? "camw" : undefined);
     }
     if (m.getLayer("pins")) m.setLayoutProperty("pins", "visibility", fc ? "visible" : "none");
   }
@@ -811,7 +777,7 @@ export class RentMap {
    * Free help (the Help layer, restrooms among it): a dot each, colored by kind `k` (HELP_KINDS
    * order). `t` is the state now: 0 open, 1 can't tell, 2 closed now, 3 listed closed; closed is
    * drawn as a ring of the kind's color. `s` 1 is a small point (LinkNYC kiosks), drawn under the
-   * rest. The `picked` id draws white and larger. Over everything but the live cameras. null removes them.
+   * rest. The `picked` id draws white and larger. Over everything. null removes them.
    */
   setRestrooms(fc: object | null, picked: number | null = null) {
     if (!this.booted) return;
@@ -833,7 +799,7 @@ export class RentMap {
       m.addSource("rr", { type: "geojson", data: fc as GeoJSONData });
       m.addLayer({ id: "rr", type: "circle", source: "rr", layout: { "circle-sort-key": ["case", small, 0, 1] },
         paint: { "circle-radius": radius, "circle-color": fill, "circle-stroke-color": stroke, "circle-stroke-width": width,
-          "circle-opacity": ["case", small, 0.6, 1] } }, m.getLayer("tcam") ? "tcam" : undefined);
+          "circle-opacity": ["case", small, 0.6, 1] } });
     }
     if (fc) {
       m.setPaintProperty("rr", "circle-color", fill);
@@ -854,7 +820,7 @@ export class RentMap {
     if (!this.booted) return;
     const m = this.map;
     this.subOn = !!d;
-    const before = ["pins", "camw", "tcam"].find((l) => m.getLayer(l));
+    const before = ["pins", "camw"].find((l) => m.getLayer(l));
     if (d) {
       const ls = m.getSource("sub-l") as maplibregl.GeoJSONSource | undefined;
       if (ls) {
@@ -939,8 +905,8 @@ export class RentMap {
   }
 
   /** The camera pin nearest a point, within a finger's reach (QA-111: small dots were hard to hit at the neighborhood zoom). */
-  private camAt(pt: maplibregl.Point, touch = false, layer: "camp" | "tcam" | "pins" | "sub-st" | "rr" | "marks" = "camp") {
-    if (!(layer === "camp" ? this.camOn : layer === "tcam" ? this.tcamOn : layer === "sub-st" ? this.subOn : layer === "rr" ? this.rrOn : layer === "marks" ? this.marksOn : this.pinsOn)) return undefined;
+  private camAt(pt: maplibregl.Point, touch = false, layer: "camp" | "pins" | "sub-st" | "rr" | "marks" = "camp") {
+    if (!(layer === "camp" ? this.camOn : layer === "sub-st" ? this.subOn : layer === "rr" ? this.rrOn : layer === "marks" ? this.marksOn : this.pinsOn)) return undefined;
     // A station or restroom on a phone gets a fingertip's reach (about 9 mm): the dots are small and
     // sit close, and a miss used to select the tract under it instead.
     const r = touch ? (layer === "sub-st" || layer === "rr" ? 32 : 22) : 14;

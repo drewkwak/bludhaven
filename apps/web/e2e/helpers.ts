@@ -3,10 +3,10 @@ import { expect, type Page, type Request } from "@playwright/test";
 /** The fixture's data was published on Nov 28, 2026; "latest full year" and similar read the clock. */
 export const NOW = new Date("2026-11-29T12:00:00-05:00");
 
-/** The site's live routes (/live/trafficcams, /live/subway) reach NYC DOT and the MTA from the
+/** The site's live route (/live/subway) reaches the MTA from the
  * preview server. A test never does: they answer "unavailable" here, so a slow feed can't hold
  * networkidle open (a building page timed out twice in CI on Nov 30). A context route, so a test's
- * own page.route for a live path (traffic.e2e) still wins. The same holds for the city's geocoder. */
+ * own page.route for a live path still wins. The same holds for the city's geocoder. */
 export async function offline(page: Page) {
   await page.context().route(/\/live\//, (r) => r.fulfill({ status: 503, body: "" }));
   // The city's geocoder (GeoSearch) is called from the browser. A test never reaches it: its answers

@@ -262,7 +262,7 @@ const PAGES: { name: string; path: string; act: (p: Page) => Promise<void> }[] =
       await ask(p, "crime");
     },
   },
-  { name: "map", path: "/?layers=asp,subwaymap,trafficcams,boro", act: panMap },
+  { name: "map", path: "/?layers=asp,subwaymap,boro", act: panMap },
 ];
 
 async function measure(path: string, act: (p: Page) => Promise<void>, shot?: string): Promise<Probe> {

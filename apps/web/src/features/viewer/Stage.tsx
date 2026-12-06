@@ -23,7 +23,6 @@ import { count, encodingOf, fadeOf, moeUsd, pct, span, usd, type ViewSearch } fr
 import type { EncodingView } from "../../lib/encoding";
 import type { CameraView } from "../../lib/cameras";
 import type { PinView } from "../../lib/kinds";
-import { camPoints, type TrafficCamsFile } from "../../lib/traffic";
 import { LINE_HEX } from "@bludhaven/ui/tokens/lines.stylex";
 import { station as stationOf, subwayFeatures, subwayHash, type MapStation, type SubwayMapFile } from "../../lib/subwayMap";
 import type { AreaState } from "@bludhaven/map";
@@ -71,7 +70,6 @@ const loadTable = () => import("../table/Table");
 const Cameras = lazy(() => import("./Cameras").then((m) => ({ default: m.Cameras })));
 const Pins = lazy(() => import("./Pins").then((m) => ({ default: m.Pins })));
 const Curbs = lazy(() => import("../park/Curbs").then((m) => ({ default: m.Curbs })));
-const TrafficCams = lazy(() => import("../traffic/TrafficCams").then((m) => ({ default: m.TrafficCams })));
 const SubwayMap = lazy(() => import("../subway/SubwayMap").then((m) => ({ default: m.SubwayMap })));
 const Help = lazy(() => import("../help/Help").then((m) => ({ default: m.Help })));
 const Table = lazy(() => loadTable().then((m) => ({ default: m.Table })));
@@ -137,8 +135,6 @@ export const Stage = forwardRef<StageApi, {
   pins?: { v: PinView; shade: boolean; onShade?: (on: boolean) => void };
   /** Stacked searches drawn on this map (features/place/stackLayer): color, dots, outline. */
   stack?: import("@bludhaven/map").StackLayer | null;
-  /** NYC DOT's live traffic cameras (the trafficcams layer): the list, or failed when DOT didn't answer. */
-  live?: { file?: TrafficCamsFile; failed: boolean };
   /** The Subway layer (the subway set's map file): lines in their colors and stations to tap. */
   subway?: { file?: SubwayMapFile; failed: boolean };
   /** Draw the areas uncolored: cameras asked about alone, or an answer that paints nothing of its own over the rent map (QA-106). */
@@ -147,7 +143,7 @@ export const Stage = forwardRef<StageApi, {
   quiet?: boolean;
   /** The answer on its own (ADR 0029): the strip keeps the scale and the credit, not the instruments. */
   simple?: boolean;
-}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, paint, marks, onAround, encoding, cameras, pins, stack, live, subway, neutral: plain, quiet = false, simple = false }, ref) {
+}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, paint, marks, onAround, encoding, cameras, pins, stack, subway, neutral: plain, quiet = false, simple = false }, ref) {
   const box = useRef<HTMLDivElement>(null);
   const stageEl = useRef<HTMLElement>(null);
   const mapRef = useRef<MapInst | null>(null);
@@ -172,7 +168,6 @@ export const Stage = forwardRef<StageApi, {
   const pendingFly = useRef<{ center: [number, number]; zoom: number } | null>(null);
   const [hover, setHover] = useState<{ id: string; name: string; x: number; y: number; cell?: number } | null>(null);
   // The camera card: a clicked pin's index in the set, where it was clicked.
-  const [tcam, setTcam] = useState<{ i: number; x: number; y: number } | null>(null);
   const [sta, setSta] = useState<MapStation | null>(null);
   // The overlays' keys stack here (features/shell/KeyDock), instead of each covering the last.
   const [dock, setDock] = useState<HTMLDivElement | null>(null);
@@ -273,7 +268,6 @@ export const Stage = forwardRef<StageApi, {
         reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
         onHover: setHover,
         onCamera: setCam,
-        onTrafficCam: setTcam,
         onCurb: (c) => pickCurbAt(c ? c.i : null),
         onPin: setPin,
         onMark: (i) => { if (i !== null) marksRef.current?.pick(i, "map"); },
@@ -453,23 +447,12 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
     return () => { live = false; };
   }, [tripFrom, tripFiles, boot, geo]);
   const subwayLayer = search.layers.includes("subwaymap");
-  const liveLayer = search.layers.includes("trafficcams");
   // Street cleaning curbs: drawn and explained by features/park/Curbs, loaded with the layer.
   const aspOn = search.layers.includes("asp") && !!boot.root.datasets.asp;
   // Free help (public restrooms among it): dots over whatever the map shows, drawn and explained by features/help.
   const rrOn = helpOn(search.layers) && !!(boot.root.datasets.restrooms || boot.root.datasets.help);
   // On alone, the side panel carries the key (shell/Workspace restroomsOnly).
-  const rrAlone = rrOn && !!plain && !search.layers.some((l) => l === "rent" || l === "alpr" || l === "trafficcams" || l === "asp" || l === "subwaymap");
-  // Live traffic cameras: rings over everything; a new list closes the open picture.
-  const liveFile = live?.file;
-  const livePoints = useMemo(() => (liveFile ? camPoints(liveFile.cams) : null), [liveFile]);
-  useEffect(() => {
-    const m = mapRef.current;
-    if (!m || !ready) return;
-    m.setTrafficCams(livePoints, !!plain);
-    setTcam(null);
-  }, [livePoints, ready, plain]);
-  useEscape(!!tcam, () => setTcam(null));
+  const rrAlone = rrOn && !!plain && !search.layers.some((l) => l === "rent" || l === "alpr" || l === "asp" || l === "subwaymap");
   // A question that names a maker ("flock cameras") keeps that maker's cameras bright (QA-121).
   const camFocus = useMemo(
     () => (cameras && /\b(de)?flock\b/i.test(search.q ?? "") ? cameras.set.makers.flatMap((mk, i) => (/flock/i.test(mk) ? [i] : [])) : []),
@@ -732,7 +715,6 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
         onLine={(g) => mapRef.current?.setSubwayLine(g)} onClose={() => setSta(null)} /></Suspense> : null}
       {aspOn && ready && mapRef.current ? <Suspense fallback={null}><Curbs boot={boot} m={mapRef.current} view={search.z ? `${search.z.zoom}/${search.z.lat}/${search.z.lon}` : ""} under={!!cap} /></Suspense> : null}
       {rrOn && ready && mapRef.current && search.view !== "table" ? <Suspense fallback={null}><Help boot={boot} m={mapRef.current} keyless={rrAlone} listed={rrAlone && !search.query && search.sel.length === 0} restroomsOnly={search.layers.includes("restrooms") && !search.layers.includes("help")} /></Suspense> : null}
-      {live ? <Suspense fallback={null}><TrafficCams file={live.file} failed={live.failed} cam={tcam} stacked={!!cameras} onClose={() => setTcam(null)} /></Suspense> : null}
       </KeyDockContext.Provider>
       {quiet || search.view === "table" ? null : (
         // Map buttons, so not over the table (they covered its column headers).
@@ -751,12 +733,6 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
               ? <span {...stylex.props(s.liveMore)}>{meLabel(me.status)}</span>
               : meLabel(me.status)}
           </button>
-          <button type="button" aria-pressed={liveLayer}
-          onClick={() => nav(withOverlay(search, "trafficcams"), { push: true })} {...warmOn(boot, "trafficcams")}
-          aria-label={m.app_map_live_label()} {...stylex.props(s.modeBtn, s.liveBtn, liveLayer && s.modeOn)}>
-          {/* On a phone the map is short: the button says "Live" and covers less of it. */}
-          <span aria-hidden="true" {...stylex.props(s.glyph)}>◎ </span><span {...stylex.props(s.liveMore)}>{m.app_map_live()}</span><span {...stylex.props(s.phoneCap)}>{m.app_map_live_short()}</span>
-        </button>
           {/* Street cleaning (ADR 0033): every curb colored for "can I park here now", one press from any map. */}
           {boot.root.datasets.asp ? (
             <button type="button" aria-pressed={aspOn}

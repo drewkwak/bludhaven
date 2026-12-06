@@ -3,7 +3,7 @@
 // words; a DCWP business shows its licenses, inspections and consumer complaints. Both link to the
 // building page, where the lot's 311 complaints, violations and owner are.
 import * as stylex from "@stylexjs/stylex";
-import { lazy, Suspense, useState } from "react";
+import { useState } from "react";
 import { count } from "@bludhaven/schema/format";
 import { formatBbl } from "@bludhaven/schema/building";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -23,7 +23,6 @@ import { criticalOf, groupOf, plainOf, SHARE, tierOf, uncommonSerious, type Grou
 import { ScoreScale } from "./ScoreScale";
 import { m } from "../../paraglide/messages.js";
 
-const NearestCam = lazy(() => import("../traffic/NearestCam"));
 
 const SHOWN = 12;
 
@@ -158,7 +157,6 @@ export function BusinessPage({ v }: { v: BusinessView }) {
               />
             </Section>
           ) : null}
-          {b.lon != null && b.lat != null ? <Suspense fallback={null}><NearestCam lon={b.lon} lat={b.lat} within={800} Box={Section} /></Suspense> : null}
           <Section
             title={m.biz_sources()}
             id="sources"

@@ -12,7 +12,6 @@ import { makeApp } from "../api/src/app";
 import { nodeDb } from "../api/src/node-db";
 import { viewCode } from "./src/features/dossier/viewcode";
 import { askCode } from "./src/ask/askcode";
-import { trafficResponse } from "./src/features/traffic/live.server";
 import { subwayResponse } from "./src/features/subway/live.server";
 
 const E2E = process.env.E2E === "1";
@@ -40,20 +39,6 @@ function localPub(): Plugin {
       middlewares.use((req, res, next) => void fn(req, res, next).catch(next));
     // The API (C5) over the local address index, the same Hono app the API Worker runs on D1.
     let api: ReturnType<typeof makeApp> | undefined;
-    // NYC DOT's live traffic cameras, through the same handler the Worker runs.
-    use(async (req, res, next) => {
-      const path = (req.url ?? "").split("?")[0]!;
-      if (path !== "/live/trafficcams" && !path.startsWith("/live/trafficcams/")) return next();
-      // Tests never reach DOT: a test that wants cameras answers these routes itself.
-      if (E2E) {
-        res.statusCode = 503;
-        return res.end();
-      }
-      const r = await trafficResponse(path.slice("/live/trafficcams".length));
-      res.statusCode = r.status;
-      r.headers.forEach((v, k) => res.setHeader(k, v));
-      res.end(Buffer.from(await r.arrayBuffer()));
-    });
     // The MTA's live subway arrivals, through the same handler the Worker runs.
     use(async (req, res, next) => {
       const [path, query] = (req.url ?? "").split("?") as [string, string?];

@@ -3,29 +3,25 @@ import { helpOn, streetAlone, withOverlay } from "../src/lib/overlays";
 
 describe("withOverlay", () => {
   test("several overlays stay on together", () => {
-    const a = withOverlay({ layers: ["rent", "boro"] }, "trafficcams");
-    expect(a.layers).toEqual(["trafficcams", "boro"]);
+    const a = withOverlay({ layers: ["rent", "boro"] }, "help");
+    expect(a.layers).toEqual(["help", "boro"]);
     const b = withOverlay({ layers: a.layers! }, "subwaymap");
-    expect(b.layers).toEqual(["trafficcams", "subwaymap", "boro"]);
+    expect(b.layers).toEqual(["help", "subwaymap", "boro"]);
     const c = withOverlay({ layers: b.layers! }, "asp");
-    expect(c.layers).toEqual(["trafficcams", "subwaymap", "asp", "boro"]);
+    expect(c.layers).toEqual(["help", "subwaymap", "asp", "boro"]);
   });
 
   test("turning one off leaves the others alone", () => {
-    expect(withOverlay({ layers: ["trafficcams", "subwaymap", "asp", "boro"] }, "subwaymap").layers).toEqual([
-      "trafficcams",
-      "asp",
-      "boro",
-    ]);
+    expect(withOverlay({ layers: ["help", "subwaymap", "asp", "boro"] }, "subwaymap").layers).toEqual(["help", "asp", "boro"]);
   });
 
   test("the last overlay off over an empty map brings back rent", () => {
-    expect(withOverlay({ layers: ["trafficcams", "boro"] }, "trafficcams").layers).toEqual(["rent", "boro"]);
+    expect(withOverlay({ layers: ["asp", "boro"] }, "asp").layers).toEqual(["rent", "boro"]);
   });
 
-  test("over a chosen measure, cameras draw on top and the measure stays", () => {
-    const v = withOverlay({ layers: ["311x", "boro"] }, "trafficcams");
-    expect(v.layers).toEqual(["311x", "trafficcams", "boro"]);
+  test("over a chosen measure, an overlay draws on top and the measure stays", () => {
+    const v = withOverlay({ layers: ["311x", "boro"] }, "asp");
+    expect(v.layers).toEqual(["311x", "asp", "boro"]);
     expect("cat" in v).toBe(false);
   });
 
@@ -39,9 +35,9 @@ describe("withOverlay", () => {
     expect(withOverlay({ layers: ["311x", "boro"] }, "subwaymap").layers).toEqual(["311x", "subwaymap", "boro"]);
   });
 
-  test("cameras over plain rent take the stage and clear the rent-only settings", () => {
-    const v = withOverlay({ layers: ["rent", "subwaymap", "boro"] }, "trafficcams");
-    expect(v.layers).toEqual(["subwaymap", "trafficcams", "boro"]);
+  test("an overlay over plain rent takes the stage and clears the rent-only settings", () => {
+    const v = withOverlay({ layers: ["rent", "subwaymap", "boro"] }, "asp");
+    expect(v.layers).toEqual(["subwaymap", "asp", "boro"]);
     expect(v.steps).toEqual([]);
   });
 
@@ -57,7 +53,7 @@ describe("streetAlone", () => {
   test("names the street overlays shown with no measure under them", () => {
     expect(streetAlone(["asp", "boro"])).toBe("street cleaning");
     expect(streetAlone(["restrooms", "boro"])).toBe("public restrooms");
-    expect(streetAlone(["subwaymap", "trafficcams", "boro"])).toBe("live traffic cameras");
+    expect(streetAlone(["subwaymap", "asp", "boro"])).toBe("street cleaning");
     expect(streetAlone(["asp", "restrooms", "boro"])).toBe("street cleaning + public restrooms");
     expect(streetAlone(["help", "boro"])).toBe("free help");
     // A station opened from search: the subway, not the rent the map would default to.
@@ -67,5 +63,14 @@ describe("streetAlone", () => {
     expect(streetAlone(["rent", "asp", "boro"])).toBeUndefined();
     expect(streetAlone(["alpr", "restrooms", "boro"])).toBeUndefined();
     expect(streetAlone(["boro"])).toBeUndefined();
+  });
+});
+
+describe("withoutRetired", () => {
+  test("an old link to the traffic cameras opens the rent map", async () => {
+    const { withoutRetired } = await import("../src/lib/overlays");
+    const { DEFAULT_SEARCH } = await import("@bludhaven/schema");
+    expect(withoutRetired({ ...DEFAULT_SEARCH, layers: ["trafficcams", "boro"] }).layers).toEqual(["rent", "boro"]);
+    expect(withoutRetired({ ...DEFAULT_SEARCH, layers: ["asp", "trafficcams", "boro"] }).layers).toEqual(["asp", "boro"]);
   });
 });

@@ -7,7 +7,7 @@ import type { Boot } from "../../lib/boot";
 import { loadManifest } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
 
-export type WarmLayer = "trafficcams" | "asp" | "subwaymap" | "help";
+export type WarmLayer = "asp" | "subwaymap" | "help";
 
 const warmed = new Set<WarmLayer>();
 const quiet = (p: Promise<unknown>) => void p.catch(() => undefined);
@@ -15,8 +15,7 @@ const quiet = (p: Promise<unknown>) => void p.catch(() => undefined);
 export function warmLayer(boot: Boot, layer: WarmLayer): void {
   if (warmed.has(layer)) return;
   warmed.add(layer);
-  if (layer === "trafficcams") quiet(import("../traffic/TrafficCams"));
-  else if (layer === "asp") {
+  if (layer === "asp") {
     quiet(import("../park/Curbs"));
     quiet(import("../park/load").then((m) => m.curbsAsOf(boot)));
   } else if (layer === "subwaymap") {

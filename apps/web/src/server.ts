@@ -26,10 +26,8 @@ import { isStory, isStorySpanish, STORY_PATH, storyResponse } from "./features/s
 import { withPageStatus } from "./features/seo/status";
 import { paintFirst } from "./lib/paintFirst";
 import { unavailable } from "./lib/unavailable";
-import { trafficResponse } from "./features/traffic/live.server";
 import { aerialResponse } from "./features/dossier/aerial.server";
 import { AERIAL_PATH } from "./lib/aerial";
-import { LIVE_PATH } from "./lib/traffic";
 import { subwayResponse } from "./features/subway/live.server";
 import { SUBWAY_LIVE_PATH } from "./lib/gtfsrt";
 import { sponsorResponse } from "./features/money/money.server";
@@ -150,7 +148,6 @@ async function route(req: Request, url: URL, nonce: string): Promise<Response> {
     if (url.pathname === SUGGEST_PATH && req.method === "POST") return suggestResponse(req);
     if (url.pathname === INBOX_PATH) return inboxResponse(req, url);
     if (url.pathname === "/api/v1/ask/pool/stripe" && req.method === "POST") return handleStripe(req);
-    if ((url.pathname === LIVE_PATH || url.pathname.startsWith(`${LIVE_PATH}/`)) && req.method === "GET") return trafficResponse(url.pathname.slice(LIVE_PATH.length));
     if (url.pathname.startsWith(`${AERIAL_PATH}/`) && req.method === "GET") return aerialResponse(url.pathname.slice(AERIAL_PATH.length));
     if (url.pathname.startsWith(`${SUBWAY_LIVE_PATH}/`) && req.method === "GET") return subwayResponse(url.pathname.slice(SUBWAY_LIVE_PATH.length), url.searchParams);
     if (url.pathname.startsWith("/api/v1/") && bindings.DB) return (api ??= makeApp(d1)).fetch(req);

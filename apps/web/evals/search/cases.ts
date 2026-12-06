@@ -382,7 +382,7 @@ export const CASES: Case[] = [
   special("alternate side parking", "page", "asp"),
   special("is my car ok on 1st ave and e 17th st", "page", "asp"),
   special("street cleaning near stuyvesant town tomorrow", "page", "asp"),
-  special("traffic cameras", "page|dots|area", "trafficcam"),
+  nothave("live traffic cameras", "dont-have"),
   special("license plate readers in brooklyn", "dots|area|page", "alpr"),
   special("atlantic av station", "page"),
   special("when is the next L train at Bedford Av", "page", undefined, undefined, "QA-331"),

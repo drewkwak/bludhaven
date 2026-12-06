@@ -112,13 +112,11 @@ test.describe("a touch phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const PAGES: [string, string][] = [
     ["the landing workspace", "/?explore=1"],
-    ["the traffic camera layer", "/?layers=trafficcams,boro"],
     ["a building page", `/b/${LOT.bbl}`],
     ["a neighborhood page", "/n/BK0302"],
   ];
   for (const [name, path] of PAGES)
     test(`${name}: every control takes a tap across 44 px`, async ({ page }) => {
-      await page.route("**/live/trafficcams", (r) => r.fulfill({ json: { asOf: "2026-11-30T01:00:00Z", cams: [] } }));
       await open(page, path);
       if (path.startsWith("/?")) await mapReady(page);
       await quiet(page);

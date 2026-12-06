@@ -1,7 +1,7 @@
 // The license-plate reader layer's words on the map (alpr set): who runs the readers and where the
 // map comes from, always on screen with the pins, and the card a clicked pin opens. Loaded only
 // with the layer, so none of it is in the map's first view.
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
@@ -10,10 +10,6 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { compass, osmUrl, type CameraView } from "../../lib/cameras";
 import { streetLine } from "@bludhaven/map/streets";
-import { camTitle, nearestCams } from "../../lib/traffic";
-import { awayShort } from "../../lib/trafficAway";
-import { loadTrafficCams } from "../traffic/load";
-import { BigView, type Shot } from "../traffic/LiveStill";
 import { MapCard } from "../shell/MapCard";
 import { intlLocale, localHref } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
@@ -139,33 +135,8 @@ function CameraCard({
       <a href={localHref(osmUrl(row[5]))} target="_blank" rel="noreferrer" {...stylex.props(c.line, c.a, c.camLink)}>
         {m.app_alpr_fix()}
       </a>
-      <LiveNear at={[row[0], row[1]]} />
       <div {...stylex.props(c.camNote)}>{v.set.attribution} · {m.app_alpr_community()}</div>
     </MapCard>
-  );
-}
-
-/** NYC DOT's live cameras within a block or two of a plate reader: watch the corner it reads. */
-function LiveNear({ at }: { at: [number, number] }) {
-  const [shots, setShots] = useState<Shot[] | null>(null);
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    let live = true;
-    void loadTrafficCams().then((f) => {
-      if (live && f) setShots(nearestCams(f.cams, at, 4, 400).map(({ cam, m }) => ({ id: cam[4], label: camTitle(cam[2]), away: awayShort(m) })));
-    });
-    return () => {
-      live = false;
-    };
-  }, [at[0], at[1]]);
-  if (!shots?.length) return null;
-  return (
-    <>
-      <button type="button" onClick={() => setOpen(true)} {...stylex.props(c.line, c.a, c.streetBtn)}>
-        {m.app_alpr_watch({ place: shots[0]!.label, away: shots[0]!.away ?? "" })}
-      </button>
-      {open ? <BigView shots={shots} start={0} onClose={() => setOpen(false)} /> : null}
-    </>
   );
 }
 

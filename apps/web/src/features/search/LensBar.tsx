@@ -93,11 +93,7 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
       { key: "change", label: m.app_lens_rent_change(), sub: m.app_lens_rent_change_sub(), on: !primary && r.lens === "change", run: () => go({ layers: ["rent", "boro"], lens: "change", cat: undefined }) },
     ].filter((x) => hit(x.label));
     if (rent.length) out.push({ title: m.app_lens_rent(), items: rent });
-    // NYC DOT's live cameras: not a dataset with years, so its own heading.
     const liveItems: Item[] = [];
-    if (hit("live traffic cameras") || hit(m.app_lens_live_cams()))
-      liveItems.push({ key: "trafficcams", label: m.app_lens_live_cams(), sub: "NYC DOT", on: liveCams,
-        run: () => go({ layers: ["trafficcams", "boro"], cat: undefined, steps: [], year: undefined, from: undefined, rank: undefined }) });
     // Street cleaning (ADR 0033): every curb colored for right now.
     if (live.includes("asp") && (hit("street cleaning") || hit("parking") || hit("alternate side") || hit(m.app_lens_asp())))
       liveItems.push({ key: "asp", label: m.app_lens_asp(), sub: m.app_lens_asp_sub(), on: search.layers.includes("asp"),
@@ -236,7 +232,6 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
   // (QA-137, QA-302). Zoomed in to a few blocks, the map view is the place.
   const street = !primary && !search.steps.length ? streetAlone(search.layers) : undefined;
   const several = street ? undefined : measuresOf(search.query);
-  const liveCams = street === m.app_street_cams();
   const measureLabel = street ?? (several
     ? // A count, not names: the measures' own names live in the panel (the presets aren't in the first
       // view), and a dataset's generic name ("bedbug reports") would disagree with them (QA-99).

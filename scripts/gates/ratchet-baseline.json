@@ -151,13 +151,6 @@
     "typescript/no-unsafe-member-access": 1,
     "typescript/no-unsafe-type-assertion": 1
   },
-  "apps/web/e2e/traffic.e2e.ts": {
-    "typescript/no-non-null-assertion": 4,
-    "typescript/no-unsafe-assignment": 2,
-    "typescript/no-unsafe-call": 1,
-    "typescript/no-unsafe-member-access": 1,
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "apps/web/evals/ask/adversarial.ts": {
     "eslint/complexity": 1,
     "typescript/no-unnecessary-type-assertion": 1
@@ -1541,7 +1534,7 @@
     "react-hooks/exhaustive-deps": 36,
     "typescript/no-non-null-assertion": 37,
     "typescript/no-unnecessary-condition": 12,
-    "typescript/no-unnecessary-type-assertion": 10,
+    "typescript/no-unnecessary-type-assertion": 9,
     "typescript/no-unsafe-type-assertion": 9,
     "typescript/prefer-nullish-coalescing": 2,
     "typescript/strict-boolean-expressions": 15
@@ -1623,34 +1616,9 @@
   "apps/web/src/features/timeline/groups.ts": {
     "typescript/no-non-null-assertion": 3
   },
-  "apps/web/src/features/traffic/LiveList.tsx": {
-    "eslint/no-nested-ternary": 1
-  },
-  "apps/web/src/features/traffic/LiveStill.tsx": {
-    "eslint/no-nested-ternary": 2,
-    "typescript/no-non-null-assertion": 1,
-    "typescript/strict-boolean-expressions": 1
-  },
-  "apps/web/src/features/traffic/NearestCam.tsx": {
-    "eslint/complexity": 1,
-    "typescript/no-non-null-assertion": 1,
-    "typescript/strict-boolean-expressions": 1
-  },
-  "apps/web/src/features/traffic/TrafficCams.tsx": {
-    "eslint/no-nested-ternary": 2,
-    "typescript/no-non-null-assertion": 1
-  },
-  "apps/web/src/features/traffic/live.server.ts": {
-    "typescript/no-non-null-assertion": 1,
-    "typescript/no-unsafe-type-assertion": 1
-  },
-  "apps/web/src/features/traffic/load.ts": {
-    "typescript/no-unnecessary-type-assertion": 1
-  },
   "apps/web/src/features/viewer/Cameras.tsx": {
-    "react-hooks/exhaustive-deps": 3,
-    "typescript/no-non-null-assertion": 3,
-    "typescript/strict-boolean-expressions": 2
+    "typescript/no-non-null-assertion": 1,
+    "typescript/strict-boolean-expressions": 1
   },
   "apps/web/src/features/viewer/Stage.tsx": {
     "eslint/complexity": 4,
@@ -2811,10 +2779,6 @@
   "apps/web/test/thinTicks.test.ts": {
     "typescript/no-non-null-assertion": 3
   },
-  "apps/web/test/traffic.test.ts": {
-    "typescript/no-non-null-assertion": 5,
-    "typescript/no-unnecessary-type-assertion": 1
-  },
   "apps/web/test/transit.test.ts": {
     "typescript/no-non-null-assertion": 1
   },
@@ -2832,11 +2796,11 @@
     "eslint/max-lines-per-function": 1
   },
   "apps/web/vite.config.ts": {
-    "eslint/max-lines-per-function": 2,
-    "typescript/no-non-null-assertion": 2,
+    "eslint/max-lines-per-function": 1,
+    "typescript/no-non-null-assertion": 1,
     "typescript/no-unsafe-assignment": 1,
-    "typescript/no-unsafe-call": 6,
-    "typescript/no-unsafe-member-access": 8,
+    "typescript/no-unsafe-call": 5,
+    "typescript/no-unsafe-member-access": 7,
     "typescript/no-unsafe-type-assertion": 2
   },
   "packages/catalog/src/index.ts": {
@@ -2850,16 +2814,16 @@
     "typescript/no-non-null-assertion": 9
   },
   "packages/map/src/RentMap.ts": {
-    "eslint/complexity": 6,
+    "eslint/complexity": 5,
     "eslint/max-lines": 1,
     "eslint/max-lines-per-function": 1,
-    "eslint/no-nested-ternary": 9,
+    "eslint/no-nested-ternary": 7,
     "typescript/no-non-null-assertion": 9,
-    "typescript/no-unnecessary-type-assertion": 12,
-    "typescript/no-unsafe-assignment": 15,
+    "typescript/no-unnecessary-type-assertion": 11,
+    "typescript/no-unsafe-assignment": 13,
     "typescript/no-unsafe-member-access": 8,
-    "typescript/no-unsafe-type-assertion": 34,
-    "typescript/strict-boolean-expressions": 13
+    "typescript/no-unsafe-type-assertion": 33,
+    "typescript/strict-boolean-expressions": 10
   },
   "packages/map/src/fade.ts": {
     "typescript/no-non-null-assertion": 4
