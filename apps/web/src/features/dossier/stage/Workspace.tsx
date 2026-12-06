@@ -82,17 +82,19 @@ export function Panel({ title, aside, caption, children, id }: { title: string; 
 
 const s = stylex.create({
   // One column that can shrink: an implicit auto column grows to its widest child and pushes the page off a phone.
-  page: { height: "100%", display: "grid", gridTemplateColumns: "minmax(0,1fr)", gridTemplateRows: { default: `${layout.cmd} minmax(0,1fr)`, [media.narrow]: "auto" },
+  page: { height: "100%", display: "grid", gridTemplateColumns: "minmax(0,1fr)", gridTemplateRows: { default: `${layout.cmd} auto minmax(0,1fr)`, [media.narrow]: "auto" },
     // Never sideways: a wide child is clipped, not a reason for the page to scroll left and right.
     overflowY: { default: "hidden", [media.narrow]: "auto" }, overflowX: "hidden", backgroundColor: color.window, color: color.fg, fontSize: t.md, lineHeight: t.lh },
   // Below the wide layout the rows pack to the top: stretched to the window, a short page (compare
   // with no homes picked yet) gave its bar a third of the screen as empty space.
-  pagePair: { gridTemplateRows: { default: `${layout.cmd} minmax(0,1fr)`, [media.narrow]: "auto", [media.phone]: "auto" }, overflowY: { default: "hidden", [media.narrow]: "auto", [media.phone]: "auto" }, overflowX: "hidden",
+  pagePair: { gridTemplateRows: { default: `${layout.cmd} auto minmax(0,1fr)`, [media.narrow]: "auto", [media.phone]: "auto" }, overflowY: { default: "hidden", [media.narrow]: "auto", [media.phone]: "auto" }, overflowX: "hidden",
     alignContent: { default: null, [media.narrow]: "start", [media.phone]: "start" } },
   // Below the wide layout the page scrolls as one column, so the grid and its columns take their
   // content's height: a 0 minimum let the rows shrink to the window and the columns drew over each other.
   // The columns are panes on the window, a gutter apart (edge to edge on a phone).
-  grid: { display: "grid", minHeight: { default: 0, [media.narrow]: "auto" },
+  // The last of the page's rows: the trail's line under the bar is empty (0 tall) when a page brings
+  // its own bar (compare).
+  grid: { display: "grid", minHeight: { default: 0, [media.narrow]: "auto" }, gridRow: { default: "3", [media.narrow]: "auto" },
     gap: { default: shape.gutter, [media.phone]: 0 }, paddingInline: { default: shape.gutter, [media.phone]: 0 }, paddingTop: { default: shape.gutter, [media.phone]: 0 }, paddingBottom: { default: shape.gutter, [media.phone]: 0 },
     gridTemplateColumns: { default: `${layout.dossier} minmax(0,1fr) ${layout.dossierNarrow}`, [media.narrow]: `${layout.dossierNarrow} minmax(0,1fr)`, [media.phone]: "minmax(0,1fr)" },
     gridTemplateRows: { default: "minmax(0,1fr)", [media.narrow]: "auto 1fr", [media.phone]: "auto" },
