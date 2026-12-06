@@ -21,9 +21,7 @@ const origins = args
   .map((o) => o.replace(/\/$/, ""));
 const RUNS = Number(arg("--runs") ?? 3);
 const ONLY = arg("--only");
-const FORMS = (
-  arg("--form") ? [arg("--form")!] : ["phone", "desktop"]
-) as Form[];
+const FORMS = (arg("--form") ? [arg("--form")!] : ["phone", "desktop"]) as Form[];
 if (!origins.length) {
   console.log(
     "usage: bun scripts/perf/waits.ts <origin> [<origin2>] [--runs N] [--only journey] [--form phone|desktop]",
@@ -32,15 +30,7 @@ if (!origins.length) {
 }
 
 type Form = "phone" | "desktop";
-const PHONE = {
-  width: 412,
-  height: 823,
-  dpr: 1.75,
-  cpu: 4,
-  rttMs: 150,
-  downKbps: 1638.4,
-  upKbps: 750,
-};
+const PHONE = { width: 412, height: 823, dpr: 1.75, cpu: 4, rttMs: 150, downKbps: 1638.4, upKbps: 750 };
 const UA_PHONE =
   "Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36 Chrome-Lighthouse PierInternal";
 
@@ -48,13 +38,7 @@ const UA_PHONE =
 // sessionStorage, so a press that reloads the page is still timed from the press) and the first
 // change to the body after it.
 const PROBE = () => {
-  const w: {
-    t0: number;
-    ack: number | null;
-    inp: number;
-    path: string;
-    h1: string;
-  } = {
+  const w: { t0: number; ack: number | null; inp: number; path: string; h1: string } = {
     t0: Number(sessionStorage.getItem("__t0")) || 0,
     ack: null,
     inp: 0,
@@ -79,16 +63,9 @@ const PROBE = () => {
     addEventListener(e, press, { capture: true, passive: true });
   // The press's own event timing: input delay, handlers and the next frame (what INP counts).
   new PerformanceObserver((l) => {
-    for (const e of l.getEntries() as (PerformanceEntry & {
-      interactionId?: number;
-    })[])
-      if (e.interactionId && performance.timeOrigin + e.startTime >= w.t0 - 50)
-        w.inp = Math.max(w.inp, e.duration);
-  }).observe({
-    type: "event",
-    buffered: true,
-    durationThreshold: 16,
-  } as PerformanceObserverInit);
+    for (const e of l.getEntries() as (PerformanceEntry & { interactionId?: number })[])
+      if (e.interactionId && performance.timeOrigin + e.startTime >= w.t0 - 50) w.inp = Math.max(w.inp, e.duration);
+  }).observe({ type: "event", buffered: true, durationThreshold: 16 } as PerformanceObserverInit);
   // A reloaded document's first paint is its first change.
   if (w.t0) addEventListener("DOMContentLoaded", () => (w.ack ??= now()));
   new MutationObserver((l) => {
@@ -100,12 +77,7 @@ const PROBE = () => {
         return;
       }
     }
-  }).observe(document, {
-    subtree: true,
-    childList: true,
-    attributes: true,
-    characterData: true,
-  });
+  }).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
 };
 
 interface Step {
@@ -155,11 +127,7 @@ const newPage = (prefix: string) =>
 /** Back on the page before: the path and title changed back. */
 const backAgain = () => {
   const w = (window as unknown as { __w: { path: string; h1: string } }).__w;
-  return (
-    location.pathname !== w.path &&
-    !!document.querySelector("h1") &&
-    document.querySelector("h1")!.textContent !== w.h1
-  );
+  return location.pathname !== w.path && !!document.querySelector("h1") && document.querySelector("h1")!.textContent !== w.h1;
 };
 /** A toggle is on, and nothing was fetched for 300 ms after the last thing that arrived. */
 const onAndSettled = (name: string) =>
@@ -174,15 +142,12 @@ const tabOn = (name: string) =>
 /** The phone's sheet is all the way up and has stopped moving. */
 const sheetUp = () => {
   const d = document.getElementById("dossier");
-  return (
-    !!d && getComputedStyle(d).transform === "none" && !d.getAnimations().length
-  );
+  return !!d && getComputedStyle(d).transform === "none" && !d.getAnimations().length;
 };
 
 /** The probe on the page now. The init script adds it to each new document, but a document the browser
  * restores (Back from a reload) or one that loaded while a step was failing can be without it. */
-const probe = (p: Page) =>
-  p.evaluate(`window.__press || (${PROBE.toString()})()`);
+const probe = (p: Page) => p.evaluate(`window.__press || (${PROBE.toString()})()`);
 
 /** A Back press: the probe's press time is set here, since no event reaches the page. */
 const back = async (p: Page) => {
@@ -204,97 +169,41 @@ const JOURNEYS: Journey[] = [
     name: "building",
     path: `/b/${LOT}`,
     steps: [
-      {
-        name: "tab: Rent",
-        act: (p, f) => press(p, f, p.getByRole("tab", { name: /^Rent/ })),
-        ready: tabOn("Rent"),
-      },
-      {
-        name: "link: place",
-        act: (p, f) => press(p, f, p.locator(headerPlace)),
-        ready: newPage("/"),
-      },
+      { name: "tab: Rent", act: (p, f) => press(p, f, p.getByRole("tab", { name: /^Rent/ })), ready: tabOn("Rent") },
+      { name: "link: place", act: (p, f) => press(p, f, p.locator(headerPlace)), ready: newPage("/") },
       { name: "Back", act: back, ready: backAgain },
-      {
-        name: "link: place again",
-        act: (p, f) => press(p, f, p.locator(headerPlace)),
-        ready: newPage("/"),
-      },
+      { name: "link: place again", act: (p, f) => press(p, f, p.locator(headerPlace)), ready: newPage("/") },
       { name: "Back again", act: back, ready: backAgain },
-      {
-        name: "tab: Landlord",
-        act: (p, f) => press(p, f, p.getByRole("tab", { name: /^Landlord/ })),
-        ready: tabOn("Landlord"),
-      },
+      { name: "tab: Landlord", act: (p, f) => press(p, f, p.getByRole("tab", { name: /^Landlord/ })), ready: tabOn("Landlord") },
     ],
   },
   {
     name: "map",
     path: `/?sel=tract:${TRACT}`,
     steps: [
-      {
-        name: "layer: Subway map",
-        act: (p, f) => press(p, f, p.getByRole("button", { name: /^Subway/ })),
-        ready: onAndSettled("Subway"),
-      },
-      {
-        name: "view: Table",
-        act: (p, f) =>
-          press(p, f, p.getByRole("button", { name: "Table", exact: true })),
-        ready: () => !!document.querySelector("table"),
-      },
-      {
-        name: "view: Map",
-        act: (p, f) =>
-          press(p, f, p.getByRole("button", { name: "Map", exact: true })),
-        ready: () => !document.querySelector("main table"),
-      },
+      { name: "layer: Subway map", act: (p, f) => press(p, f, p.getByRole("button", { name: /^Subway/ })), ready: onAndSettled("Subway") },
+      { name: "view: Table", act: (p, f) => press(p, f, p.getByRole("button", { name: "Table", exact: true })), ready: () => !!document.querySelector("table") },
+      { name: "view: Map", act: (p, f) => press(p, f, p.getByRole("button", { name: "Map", exact: true })), ready: () => !document.querySelector("main table") },
       // On a phone the side panel is a sheet: raising it is its own press (the field's slow
       // aside#dossier>button taps are here).
       {
         name: "panel: Expand",
         phoneOnly: true,
-        act: (p, f) =>
-          press(
-            p,
-            f,
-            p
-              .locator("#dossier")
-              .getByRole("button", { name: "Expand", exact: true }),
-          ),
+        act: (p, f) => press(p, f, p.locator("#dossier").getByRole("button", { name: "Expand", exact: true })),
         ready: sheetUp,
       },
       {
         name: "panel: Nominal dollars",
-        act: (p, f) =>
-          press(
-            p,
-            f,
-            p
-              .locator("#dossier")
-              .getByRole("button", { name: "Nominal", exact: true }),
-          ),
+        act: (p, f) => press(p, f, p.locator("#dossier").getByRole("button", { name: "Nominal", exact: true })),
         ready: () => location.search.includes("dollars=nominal"),
       },
       {
         name: "panel: first listed area",
         act: (p, f) =>
-          press(
-            p,
-            f,
-            p
-              .locator("#dossier button")
-              .filter({
-                hasText: /\((Bronx|Brooklyn|Manhattan|Queens|Staten Island)\)/,
-              }),
-          ),
+          press(p, f, p.locator("#dossier button").filter({ hasText: /\((Bronx|Brooklyn|Manhattan|Queens|Staten Island)\)/ })),
         ready: `!location.search.includes(${JSON.stringify(TRACT)}) && /sel=/.test(location.search)`,
       },
-      {
-        name: "link: tract page",
-        act: (p, f) => press(p, f, p.locator('#dossier a[href*="/t/"]')),
-        ready: newPage("/t/"),
-      },
+      { name: "link: tract page", act: (p, f) => press(p, f, p.locator('#dossier a[href*="/t/"]')), ready: newPage("/t/") },
     ],
   },
   {
@@ -303,17 +212,12 @@ const JOURNEYS: Journey[] = [
     steps: [
       {
         name: "+ Child",
-        act: (p, f) =>
-          press(p, f, p.getByRole("button", { name: "Child", exact: true })),
-        ready: () =>
-          [...document.querySelectorAll("main input")].some((i) =>
-            (i.getAttribute("aria-label") ?? "").startsWith("Child"),
-          ),
+        act: (p, f) => press(p, f, p.getByRole("button", { name: "Child", exact: true })),
+        ready: () => [...document.querySelectorAll("main input")].some((i) => (i.getAttribute("aria-label") ?? "").startsWith("Child")),
       },
       {
         name: "Continue",
-        act: (p, f) =>
-          press(p, f, p.getByRole("button", { name: /^Continue/ })),
+        act: (p, f) => press(p, f, p.getByRole("button", { name: /^Continue/ })),
         ready: () => /Question 2/i.test(document.body.innerText),
       },
     ],
@@ -321,24 +225,14 @@ const JOURNEYS: Journey[] = [
   {
     name: "places",
     path: "/places",
-    steps: [
-      {
-        name: "link: neighborhood",
-        act: (p, f) => press(p, f, p.locator('main a[href*="/n/"]')),
-        ready: newPage("/n/"),
-      },
-    ],
+    steps: [{ name: "link: neighborhood", act: (p, f) => press(p, f, p.locator('main a[href*="/n/"]')), ready: newPage("/n/") }],
   },
   {
     // The Spanish pages: their links stay in Spanish and open in place too.
     name: "spanish",
     path: `/es/b/${LOT}`,
     steps: [
-      {
-        name: "link: place",
-        act: (p, f) => press(p, f, p.locator(headerPlace)),
-        ready: newPage("/"),
-      },
+      { name: "link: place", act: (p, f) => press(p, f, p.locator(headerPlace)), ready: newPage("/") },
       { name: "Back", act: back, ready: backAgain },
     ],
   },
@@ -355,32 +249,18 @@ interface Row {
 }
 
 /** Steps a form takes: the sheet's own controls are a phone's only. */
-const stepsOf = (j: Journey, form: Form) =>
-  j.steps.filter((s) => form === "phone" || !s.phoneOnly);
+const stepsOf = (j: Journey, form: Form) => j.steps.filter((s) => form === "phone" || !s.phoneOnly);
 
 /** One run of a journey. Rows land in `out` as each step ends, so a run cut short keeps what it measured. */
-async function runJourney(
-  origin: string,
-  j: Journey,
-  form: Form,
-  out: Record<string, Row>,
-  until: number,
-): Promise<void> {
-  const server = await chromium.launchServer({
-    args: ["--disable-dev-shm-usage"],
-  });
+async function runJourney(origin: string, j: Journey, form: Form, out: Record<string, Row>, until: number): Promise<void> {
+  const server = await chromium.launchServer({ args: ["--disable-dev-shm-usage"] });
   const browser = await chromium.connect(server.wsEndpoint());
   // A page that stops answering can hold any await below, and browser.close() with it. A minute past
   // the run's time the browser is killed: every pending call then fails and the run ends.
-  const watchdog = setTimeout(
-    () => {
-      console.log(
-        `  ${form} ${j.name}: no answer from the page, browser stopped`,
-      );
-      void server.kill();
-    },
-    Math.max(0, until - Date.now()) + 60_000,
-  );
+  const watchdog = setTimeout(() => {
+    console.log(`  ${form} ${j.name}: no answer from the page, browser stopped`);
+    void server.kill();
+  }, Math.max(0, until - Date.now()) + 60_000);
   try {
     const ctx = await browser.newContext(
       form === "phone"
@@ -424,30 +304,14 @@ async function runJourney(
         console.log(`  ${form} ${j.name}: out of time before ${s.name}`);
         break;
       }
-      const origin0 = await p
-        .evaluate(() => performance.timeOrigin)
-        .catch(() => 0);
+      const origin0 = await p.evaluate(() => performance.timeOrigin).catch(() => 0);
       reqs = 0;
       bytes = 0;
       try {
         await s.act(p, form);
       } catch (e) {
-        console.log(
-          `  ${j.name} / ${s.name}: could not press (${String(e)
-            .split("\n")
-            .filter((l) => /intercepts|Timeout|not/.test(l))
-            .slice(0, 3)
-            .join(" | ")
-            .slice(0, 300)}); the rest of this run is skipped`,
-        );
-        out[s.name] = {
-          ack: null,
-          inp: null,
-          ready: null,
-          reload: false,
-          requests: 0,
-          kb: 0,
-        };
+        console.log(`  ${j.name} / ${s.name}: could not press (${String(e).split("\n").filter((l) => /intercepts|Timeout|not/.test(l)).slice(0, 3).join(" | ").slice(0, 300)}); the rest of this run is skipped`);
+        out[s.name] = { ack: null, inp: null, ready: null, reload: false, requests: 0, kb: 0 };
         // The next steps start from the page this one should have opened, so they would only fail too.
         break;
       }
@@ -456,9 +320,7 @@ async function runJourney(
       let ready: number | null = null;
       while (Date.now() < limit) {
         const r = await p
-          .evaluate<number>(
-            `(() => ((${typeof s.ready === "string" ? s.ready : `(${s.ready.toString()})()`}) ? performance.timeOrigin + performance.now() : 0))()`,
-          )
+          .evaluate<number>(`(() => ((${typeof s.ready === "string" ? s.ready : `(${s.ready.toString()})()`}) ? performance.timeOrigin + performance.now() : 0))()`)
           .catch(() => 0);
         if (r) {
           ready = r;
@@ -468,11 +330,7 @@ async function runJourney(
       }
       const w = await p
         .evaluate(() => ({
-          ...(
-            window as unknown as {
-              __w: { t0: number; ack: number | null; inp: number };
-            }
-          ).__w,
+          ...(window as unknown as { __w: { t0: number; ack: number | null; inp: number } }).__w,
           origin: performance.timeOrigin,
         }))
         .catch(() => ({ t0: 0, ack: null, inp: 0, origin: 0 }));
@@ -493,10 +351,7 @@ async function runJourney(
   } finally {
     clearTimeout(watchdog);
     // Closing is bounded too; the kill afterwards ends whatever is left of the browser.
-    await Promise.race([
-      browser.close(),
-      new Promise((r) => setTimeout(r, 10_000)),
-    ]);
+    await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 10_000))]);
     await server.kill();
   }
 }
@@ -505,17 +360,13 @@ const median = (xs: (number | null)[]) => {
   const v = xs.filter((x): x is number => x != null).sort((a, b) => a - b);
   return v.length ? v[Math.floor(v.length / 2)]! : null;
 };
-const fmt = (n: number | null) =>
-  n == null ? "–" : n >= 1000 ? `${(n / 1000).toFixed(1)} s` : `${n} ms`;
+const fmt = (n: number | null) => (n == null ? "–" : n >= 1000 ? `${(n / 1000).toFixed(1)} s` : `${n} ms`);
 
 /** Every run starts within this, so the job reports before its own time limit (40 minutes in CI). */
 const DEADLINE = Date.now() + 25 * 60_000;
 const lines: string[] = [];
 for (const form of FORMS) {
-  const head =
-    origins.length > 1
-      ? origins.map((_, i) => (i ? "after" : "before"))
-      : ["this"];
+  const head = origins.length > 1 ? origins.map((_, i) => (i ? "after" : "before")) : ["this"];
   lines.push(
     `\n#### ${form === "phone" ? "Phone (4x CPU, slow 4G, taps)" : "Desktop (no throttling, 300 ms hover before each click)"}, median of ${RUNS}\n`,
     `| Journey | Step | ${head.map((h) => `${h}: ack / frame / ready`).join(" | ")} | reload | requests |`,
@@ -533,22 +384,12 @@ for (const form of FORMS) {
             try {
               // Each run gets 90 seconds and the whole measure DEADLINE; a step started in time finishes.
               if (Date.now() > DEADLINE) {
-                console.log(
-                  `  ${form} ${j.name} on ${o}: skipped, out of time`,
-                );
+                console.log(`  ${form} ${j.name} on ${o}: skipped, out of time`);
                 break;
               }
-              await runJourney(
-                o,
-                j,
-                form,
-                out,
-                Math.min(DEADLINE, Date.now() + 90_000),
-              );
+              await runJourney(o, j, form, out, Math.min(DEADLINE, Date.now() + 90_000));
             } catch (e) {
-              console.log(
-                `  ${form} ${j.name} on ${o}: run failed (${String(e).slice(0, 160)})`,
-              );
+              console.log(`  ${form} ${j.name} on ${o}: run failed (${String(e).slice(0, 160)})`);
             }
             runs.push(out);
           }
