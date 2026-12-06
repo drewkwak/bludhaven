@@ -5,9 +5,8 @@
 // People's names are hashed here with a salt drawn for this run and never stored, so the hashes
 // mean nothing outside this process. Only organizations, addresses and lots are written.
 import { createHash, randomBytes } from "node:crypto";
-import { mkdir } from "node:fs/promises";
 import { CITY_FRAME, cityXY, networkShard, NETWORKS_FORMAT, type NetworkFile, type NetworkIndex, type NetworkKey, type NetworkLot } from "@bludhaven/schema/owners";
-import { config, paths } from "../config";
+import { config } from "../config";
 import { Duck } from "../duck";
 import { log } from "../log";
 import { pool } from "../publish/pool";
@@ -123,12 +122,6 @@ export async function buildOwners() {
       m[b] = [f.id, f.name, f.n, f.units];
     }
   }
-  // For the network test (ADR 0020): which lots each network holds, kept in the local warehouse.
-  await mkdir(paths.warehouse("owners"), { recursive: true });
-  await Bun.write(paths.warehouse("owners", "networks.json"), JSON.stringify({
-    networks: Object.fromEntries(files.map((f) => [f.id, [f.name, f.n, f.units, !!f.office]])),
-    lots: Object.fromEntries(r.networks.flatMap((n, i) => n.lots.map((b) => [b, files[i]!.id]))),
-  }));
   if (await store.exists(PUB + done)) log(`owners: set ${set} already written`);
   else {
     // R2 puts are latency-bound: one at a time, 11,880 files took ~50 minutes in Actions.

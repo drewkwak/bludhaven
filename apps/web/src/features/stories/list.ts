@@ -1,6 +1,6 @@
-// The stories as cards: what the home page and /stories show for each. A story is listed only once
-// the Worker serves its page (paths.ts), so an entry can land before its page without a dead link.
+// The stories as cards: what the home page and /stories show for each, from stories.json.
 import { isStory } from "./paths";
+import stories from "./stories.json";
 
 export interface StoryCard {
   path: string;
@@ -20,38 +20,8 @@ export interface StoryCard {
   credit?: { text: string; href: string };
 }
 
-/** Every story, newest first. */
-export const STORIES: StoryCard[] = [
-  {
-    path: "/s/a-grade-restaurants",
-    title: "A third of New York's A-grade restaurants were cited for mice, rats or roaches",
-    dek: "City health inspection records: A grades given at inspections that cited pests, by date, borough and score.",
-    date: "2026-12-06",
-    thumb: "/s/a-grade-restaurants/thumb.jpg",
-    card: "/s/a-grade-restaurants/og.jpg?v=1",
-  },
-  {
-    path: "/s/assaults-on-asian-new-yorkers",
-    title: "Serious assaults on Asian New Yorkers have doubled",
-    dek: "Felony assaults on Asian New Yorkers per resident, 2015 to 2024, from NYPD complaint records.",
-    date: "2026-12-06",
-    thumb: "/s/assaults-on-asian-new-yorkers/thumb.jpg",
-    card: "/s/assaults-on-asian-new-yorkers/og.jpg?v=3",
-    credit: {
-      text: "Photo: Andrew Ratto, CC BY 2.0",
-      href: "https://commons.wikimedia.org/wiki/File:Union_Square_Vigil_(51053904006).jpg",
-    },
-  },
-  {
-    path: "/s/building-sales-and-construction",
-    title: "When a New York building sells, illegal construction complaints jump. Then came Flatbush.",
-    dek: "Construction complaints the month a building sells, and what city records showed before the Flatbush collapse.",
-    place: "Flatbush",
-    date: "2026-12-05",
-    thumb: "/s/building-sales-and-construction/thumb.jpg",
-    card: "/s/building-sales-and-construction/og.jpg?v=2",
-  },
-];
+/** Every story (stories.json, newest first). */
+export const STORIES: StoryCard[] = stories;
 
 /** The stories that are live, newest first. */
 export const liveStories = (all: StoryCard[] = STORIES): StoryCard[] =>

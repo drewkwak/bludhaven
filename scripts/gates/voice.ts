@@ -23,10 +23,10 @@ const credit = (file: string) =>
 
 /** Exact lines that may stay (path, then the line's text). Keep this short. */
 export const ALLOW: [string, string][] = [
-  ["apps/web/src/features/stories/asian-assaults.html", credit("51053904006")],
-  ["apps/web/src/features/stories/asian-assaults.html", credit("51053175533")],
+  ["apps/web/src/features/stories/assaults-on-asian-new-yorkers.html", credit("51053904006")],
+  ["apps/web/src/features/stories/assaults-on-asian-new-yorkers.html", credit("51053175533")],
   // The same photo's credit on the stories list.
-  ["apps/web/src/features/stories/list.ts", 'text: "Photo: ' + "And" + 'rew Ratto, CC BY 2.0",'],
+  ["apps/web/src/features/stories/stories.json", '"text": "Photo: ' + "And" + 'rew Ratto, CC BY 2.0",'],
 ];
 
 export function offences(path: string, text: string): { line: number; text: string }[] {

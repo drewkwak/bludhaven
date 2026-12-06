@@ -1,0 +1,31 @@
+[
+  {
+    "path": "/s/a-grade-restaurants",
+    "title": "A third of New York's A-grade restaurants were cited for mice, rats or roaches",
+    "dek": "City health inspection records: A grades given at inspections that cited pests, by date, borough and score.",
+    "date": "2026-12-06",
+    "thumb": "/s/a-grade-restaurants/thumb.jpg",
+    "card": "/s/a-grade-restaurants/og.jpg?v=1"
+  },
+  {
+    "path": "/s/assaults-on-asian-new-yorkers",
+    "title": "Serious assaults on Asian New Yorkers have doubled",
+    "dek": "Felony assaults on Asian New Yorkers per resident, 2015 to 2024, from NYPD complaint records.",
+    "date": "2026-12-06",
+    "thumb": "/s/assaults-on-asian-new-yorkers/thumb.jpg",
+    "card": "/s/assaults-on-asian-new-yorkers/og.jpg?v=3",
+    "credit": {
+      "text": "Photo: Andrew Ratto, CC BY 2.0",
+      "href": "https://commons.wikimedia.org/wiki/File:Union_Square_Vigil_(51053904006).jpg"
+    }
+  },
+  {
+    "path": "/s/building-sales-and-construction",
+    "title": "When a New York building sells, illegal construction complaints jump. Then came Flatbush.",
+    "dek": "Construction complaints the month a building sells, and what city records showed before the Flatbush collapse.",
+    "place": "Flatbush",
+    "date": "2026-12-05",
+    "thumb": "/s/building-sales-and-construction/thumb.jpg",
+    "card": "/s/building-sales-and-construction/og.jpg?v=2"
+  }
+]

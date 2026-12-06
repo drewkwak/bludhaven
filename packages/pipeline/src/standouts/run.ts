@@ -3,7 +3,6 @@
 // published as the "standouts" dataset. Reads only published files, so it runs after the cubes.
 import { acsValue, decodeCube, decodeDataset, decodeRoot, LAYER_RE, NO_VALUE, STANDOUT_BAR, STANDOUTS_SCHEMA_VERSION, type AcsSet, type Standout, type DatasetManifest, type StandoutArea, type StandoutLevel } from "@bludhaven/schema";
 import { indexEntry, LAYER_INFO } from "@bludhaven/catalog";
-import { readFindings } from "../discover/run";
 import { Duck } from "../duck";
 import { hasLotWarehouse } from "../lots/peers";
 import { log } from "../log";
@@ -117,11 +116,6 @@ export async function buildStandouts() {
     }
   }
 
-  // Published findings ride along as trend breaks; review ones never leave the server (ADR 0014).
-  const breaks = new Map<string, { id: string; text: string }[]>();
-  for (const f of (await readFindings(store)).file?.findings ?? [])
-    if (f.status === "published" && (f.level === "nta" || f.level === "zip")) (breaks.get(`${f.level}:${f.geo_id}`) ?? breaks.set(`${f.level}:${f.geo_id}`, []).get(`${f.level}:${f.geo_id}`)!).push({ id: f.id, text: f.text });
-
   const version = `v-${new Date().toISOString().slice(0, 10)}-${Date.now().toString(36)}`;
   const dir = `profiles/standouts/${version}`;
   const counts: Record<string, number> = {};
@@ -130,9 +124,9 @@ export async function buildStandouts() {
   for (const level of LEVELS) {
     const ps: Place[] = [...homes[level]].flatMap(([id, h]) => { const b = boroughOf[level](id); return b ? [{ id, borough: b, homes: h }] : []; });
     const out = scanLevel(ps, measures[level], MIN_HOMES[level]);
-    const ids = new Set([...out.keys(), ...[...breaks.keys()].filter((k) => k.startsWith(level + ":")).map((k) => k.slice(level.length + 1))]);
-    for (const id of ids) {
-      const f: StandoutArea = { level, id, items: out.get(id) ?? [], breaks: breaks.get(`${level}:${id}`) ?? [] };
+    for (const [id, items] of out) {
+      // `breaks` held the nightly scan's findings, now removed; kept empty for older app versions that read it.
+      const f: StandoutArea = { level, id, items, breaks: [] };
       await store.put(`${PUB}${dir}/${level}/${id}.json`, JSON.stringify(f), "application/json");
     }
     counts[level] = [...out.values()].reduce((a, x) => a + x.length, 0);

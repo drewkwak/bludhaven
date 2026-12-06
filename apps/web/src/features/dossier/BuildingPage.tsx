@@ -3,7 +3,7 @@
 // What: the strip of monthly records is the thing people check first.
 import type { SubwayFacts } from "../../lib/subway";
 import { BackButton } from "../shell/BackButton";
-import { Share } from "../findings/Share";
+import { Share } from "../share/Share";
 import { askedOnLot, cleanAsked } from "../../lib/asked";
 import { askedTitle, sameAddress } from "../../lib/askedName";
 import * as stylex from "@stylexjs/stylex";

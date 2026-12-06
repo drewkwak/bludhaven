@@ -1,4 +1,4 @@
-// Share this page (a finding, a comparison, a home): the system share sheet where there is one, else the link to the clipboard. The
+// Share this page (a story, a comparison, a home): the system share sheet where there is one, else the link to the clipboard. The
 // label says what happened, and a polite live region reads it out.
 import * as stylex from "@stylexjs/stylex";
 import type { StyleXStyles } from "@stylexjs/stylex";

@@ -18,7 +18,7 @@ export function Top({ crumb }: { crumb: string }) {
       <a href={localHref("/")} {...stylex.props(s.brand)}>
         <Logo />
       </a>
-      <a href={localHref("/findings")} {...stylex.props(s.crumb, s.crumbLink)}>
+      <a href={localHref("/stories")} {...stylex.props(s.crumb, s.crumbLink)}>
         {m.side_study_crumb()}
       </a>
       <span {...stylex.props(s.crumb)}>{crumb}</span>

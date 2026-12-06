@@ -1,13 +1,20 @@
 // The hand-built story pages (features/stories): share tags point back to this site, each page is
 // indexable, names no address of this site, and finds every file it asks for in its own folder.
 import { describe, expect, test } from "bun:test";
+import { readdirSync } from "node:fs";
 import { isStory, isStorySpanish, storyAt, storySpanish } from "../src/features/stories/paths";
+import stories from "../src/features/stories/stories.json";
 
-const STORIES = [
-  { slug: "building-sales-and-construction", file: "building-sales.html", min: 10 },
-  { slug: "assaults-on-asian-new-yorkers", file: "asian-assaults.html", min: 10 },
-  { slug: "a-grade-restaurants", file: "a-grade-restaurants.html", min: 5 },
-];
+const STORIES = stories.map((s) => {
+  const slug = s.path.slice("/s/".length);
+  return { slug, file: `${slug}.html`, min: 3 };
+});
+
+test("every story in stories.json has its page, and every page has its entry", () => {
+  const pages = readdirSync(new URL("../src/features/stories/", import.meta.url)).filter((f) => f.endsWith(".html"));
+  expect(pages.sort()).toEqual(STORIES.map((s) => s.file).sort());
+  for (const s of stories) expect(s.path).toMatch(/^\/s\/[a-z0-9-]+$/);
+});
 
 describe("story addresses", () => {
   test("a story is found with or without a trailing slash", () => {

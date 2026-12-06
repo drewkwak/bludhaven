@@ -1,4 +1,4 @@
-// The few distributions discovery needs, written out so the pipeline takes no new dependency.
+// The few distributions the standouts need, written out so the pipeline takes no new dependency.
 // Formulas follow Numerical Recipes (3rd ed.), sections 6.1 to 6.4.
 
 const LANCZOS = [57.15623566586292, -59.59796035547549, 14.136097974741746, -0.4919138160976202,
@@ -94,4 +94,15 @@ export function median(xs: number[]): number {
   const s = [...xs].sort((a, b) => a - b);
   const m = s.length >> 1;
   return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
+}
+
+/** The last month a dataset reports in full: trailing months far below the year before are still filling in. */
+export function lastFullMonth(city: number[]): number {
+  let T = city.length;
+  while (T > 13) {
+    const prev = median(city.slice(T - 13, T - 1));
+    if ((city[T - 1] ?? 0) >= 0.5 * prev) break;
+    T--;
+  }
+  return T - 1;
 }
