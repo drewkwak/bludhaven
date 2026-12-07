@@ -3995,6 +3995,7 @@
   "ch_bars": "Licencias de bares y restaurantes",
   "ch_boro_item": "{boro}: {word}",
   "ch_boros": "Por condado: {list}.",
+  "ch_boros_city": "Se muestra toda la ciudad: se combina un condado a la vez, así que {boros} no se pueden mostrar juntos.",
   "ch_city": "Tasa de la ciudad {v}",
   "ch_city_med": "Mediana de la ciudad {v}",
   "ch_cond": [
