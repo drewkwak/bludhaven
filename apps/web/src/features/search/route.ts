@@ -156,26 +156,27 @@ function strayed(d: Decision): boolean {
 async function checked(input: string, env: RouteEnv): Promise<Decision> {
   const d = await settled(input, env);
   // A level and one measure that nothing else read ("ZIP codes with the most bars") lists the areas by it.
-  if (d.do === "say" && (d.rule === "unread-part" || d.rule === "unread")) {
-    const one = await singleChain(input).catch(() => undefined);
-    if (one) return one;
-    // Stack-like words the reader can't take whole go to Ask, which can answer them.
-    const { looksChained } = await import("../../lib/chainRead");
-    if (looksChained(input)) return { rule: "chain-ask", do: "ask", text: input.trim() };
-  }
-  // A map of one measure for words that name several ("map rats and garbage complaints together")
-  // would drop the rest without a word: Ask answers it instead.
-  // A built-in answer about one measure for words that stack several over areas ("top 20 neighborhoods
-  // for shootings, then …") would drop the rest: Ask takes the whole question.
-  if (d.do === "ask" && d.rule === "asks-first") {
-    const { overAreas } = await import("../../lib/chainRead");
-    if (overAreas(input)) return { rule: "chain-ask", do: "ask", text: input.trim() };
-  }
-  if (d.do === "nav" && !d.patch.query && !d.patch.chain && (d.patch.sel ?? []).length === 0) {
-    const { measuresNamed } = await import("../../lib/chainRead");
-    if (measuresNamed(input) >= 2) return { rule: "chain-ask", do: "ask", text: input.trim() };
-  }
-  return d;
+  const unread = d.do === "say" && (d.rule === "unread-part" || d.rule === "unread");
+  const one = unread ? await singleChain(input).catch(() => undefined) : undefined;
+  if (one) return one;
+  // Stack-like words the other answers would cut down: read past a few words that change nothing,
+  // else Ask takes the whole question.
+  if (!(await dropsStack(input, d))) return d;
+  return (await looseChain(input, env)) ?? { rule: "chain-ask", do: "ask", text: input.trim() };
+}
+
+/**
+ * Whether a decision would drop measures the words stack: a note that the words couldn't be read
+ * ("ZIP codes with lots of bars and asthma"), a built-in answer about one measure for words that
+ * stack several over areas ("top 20 neighborhoods for shootings, then …"), or a map of one measure
+ * for words that name several ("map rats and garbage complaints together").
+ */
+async function dropsStack(input: string, d: Decision): Promise<boolean> {
+  const words = await import("../../lib/chainRead");
+  if (d.do === "say") return (d.rule === "unread-part" || d.rule === "unread") && words.looksChained(input);
+  if (d.do === "ask") return d.rule === "asks-first" && words.overAreas(input);
+  if (d.do !== "nav" || d.patch.query || d.patch.chain || (d.patch.sel ?? []).length > 0) return false;
+  return words.measuresNamed(input) >= 2;
 }
 
 async function settled(input: string, env: RouteEnv): Promise<Decision> {
@@ -284,6 +285,23 @@ function chainOfView(search: ViewSearch): Chain | undefined {
     scope: { kind: "city" },
     steps: [{ measure: { dataset: ds, ...(search.cat ? { cat: search.cat } : {}) }, norm: "d", keep: "show" }],
     sort: 0,
+  };
+}
+
+/**
+ * Two or more measures read past a few words that change nothing, when the words name no
+ * neighborhood, tract or address (a place the chain can't scope would be dropped without a word).
+ */
+async function looseChain(text: string, env: RouteEnv): Promise<Decision | undefined> {
+  const { readChain } = await import("../../lib/chainRead");
+  const got = readChain(text, false, true);
+  if (!got || got.addOnly) return undefined;
+  if (env.places && parseQuestion(text, env.places).place) return undefined;
+  return {
+    rule: "chain-loose",
+    do: "nav",
+    track: { kind: "parse", text },
+    patch: { chain: got.chain, sel: [], steps: [], layers: ["rent", "boro"] },
   };
 }
 

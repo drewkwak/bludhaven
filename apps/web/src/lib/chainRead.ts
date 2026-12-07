@@ -51,11 +51,17 @@ const MEASURES: [RegExp, MeasureRef][] = [
   [/(?:hpd|housing) complaints?|tenant complaints?/, { dataset: "hpdcomplaints" }],
   [/(?:hpd |housing |housing code |code )?violations/, { dataset: "hpd" }],
   [/(?:dob|building) violations/, { dataset: "dobviol" }],
-  [/(?:no heat|heat(?: and hot water)?|hot water)(?: complaints?)?/, { dataset: "311x", cat: "heat-hot-water" }],
-  [/illegal parking(?: complaints?)?/, { dataset: "311x", cat: "illegal-parking" }],
-  [/blocked driveways?(?: complaints?)?/, { dataset: "311x", cat: "blocked-driveway" }],
-  [/(?:street conditions?|potholes?|bad streets?)(?: complaints?)?/, { dataset: "311x", cat: "street-condition" }],
-  [/abandoned (?:vehicles?|cars?)(?: complaints?)?/, { dataset: "311x", cat: "abandoned-vehicle" }],
+  [
+    /(?:311 )?(?:no heat|heat(?: and hot water)?|hot water)(?: complaints?)?/,
+    { dataset: "311x", cat: "heat-hot-water" },
+  ],
+  [/(?:311 )?illegal parking(?: complaints?)?/, { dataset: "311x", cat: "illegal-parking" }],
+  [/(?:311 )?blocked driveways?(?: complaints?)?/, { dataset: "311x", cat: "blocked-driveway" }],
+  [
+    /(?:311 )?(?:street conditions?|potholes?|bad streets?)(?: complaints?)?/,
+    { dataset: "311x", cat: "street-condition" },
+  ],
+  [/(?:311 )?abandoned (?:vehicles?|cars?)(?: complaints?)?/, { dataset: "311x", cat: "abandoned-vehicle" }],
   [/(?:311 )?plumbing(?: complaints?)?/, { dataset: "311x", cat: "plumbing" }],
   [
     /elevator(?: complaints?| outages?| problems?)?/,
@@ -337,8 +343,26 @@ function isChain(
   );
 }
 
-/** The words a chain is read from, each kind taken out in turn; undefined when any is doubled or unknown. */
-function partsOf(t: string) {
+/**
+ * Words a loose reading never passes over: change over time, a negation, a place or a date would
+ * each change what was asked, so a search with one is left to Ask.
+ */
+const RISKY =
+  /^(?:ris\w*|rose|increas\w*|decreas\w*|grew|grow\w*|fell|fall\w*|drop\w*|declin\w*|chang\w*|went|gone|since|before|after|during|years?|months?|weeks?|days?|today|yesterday|last|past|recent\w*|trend\w*|wait\w*|long|longer|longest|fast\w*|slow\w*|quick\w*|time|times|respon\w*|takes?|took|how|not|never|dont|doesnt|isnt|arent|wasnt|without|near|nearby|street|avenue|ave|st|blvd|road|my|our|this|here|why|cause\w*|because|predict\w*|\d\S*)$/;
+
+/** Words a loose reading may pass over: a few, none of them risky, and no measure no chain holds. */
+function looseOk(rest: string): boolean {
+  const s = { v: rest };
+  if (take(s, UNHELD).length > 0) return false;
+  const unknown = s.v.split(" ").filter((w) => w !== "" && !KNOWN.has(w));
+  return unknown.length <= 4 && !unknown.some((w) => RISKY.test(w));
+}
+
+/**
+ * The words a chain is read from, each kind taken out in turn; undefined when any is doubled or
+ * unknown. `loose` passes over a few unknown words that change nothing (see looseOk).
+ */
+function partsOf(t: string, loose: boolean) {
   const s = { v: t };
   // "The 10 ZIP codes with the most shootings": a count before the level.
   const lead = take(s, /(?:the |top )?\d{1,3}(?= (?:zip|postal|neighbou?rhood|nabe|hood|census|tract))/)[0];
@@ -350,19 +374,21 @@ function partsOf(t: string) {
   const ms = measuresIn(s);
   const rules: Rule[] = RULES.flatMap(([re, keep, n]) => take(s, re).map((h) => ({ ...h, keep, value: n?.(h.m) })));
   const norms = NORMS.flatMap(([re, n]) => take(s, re).map((h) => ({ ...h, n })));
-  const unknown = s.v.split(" ").some((w) => w !== "" && !KNOWN.has(w));
+  const unknown = loose ? !looseOk(s.v) : s.v.split(" ").some((w) => w !== "" && !KNOWN.has(w));
   if (unknown || ms.length === 0 || ms.length > MAX_STEPS || grains.size > 1 || boros.size > 1) return undefined;
   return { leadN, grain: [...grains][0], boro: [...boros][0], areas, ms, rules, norms };
 }
 
 /**
  * A chain from a search's words, or undefined when the words ask for something else. `single` takes
- * one measure over a level too, for a search no other rule read.
+ * one measure over a level too, for a search no other rule read. `loose` reads two or more measures
+ * past a few words that change nothing ("neighborhoods that suffer from both rats and evictions"),
+ * for a stack no other rule read: the chips then show what was read.
  */
-export function readChain(text: string, single = false): ChainRead | undefined {
+export function readChain(text: string, single = false, loose = false): ChainRead | undefined {
   const t = norm(text);
-  const p = partsOf(t);
-  if (!p) return undefined;
+  const p = partsOf(t, loose);
+  if (!p || (loose && p.ms.length < 2)) return undefined;
   const steps: ChainStep[] = p.ms.map((f) => ({ measure: f.measure, norm: "d", keep: f.keep ?? "show" }));
   if (!withRules(steps, p.rules, p.ms, t)) return undefined;
   withNorms(steps, p.norms, p.ms);

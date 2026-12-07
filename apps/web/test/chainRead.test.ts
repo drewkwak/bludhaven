@@ -128,4 +128,17 @@ describe("readChain wordings people type", () => {
       "nta city rodents~acs.median_household_income",
     );
   });
+
+  test("a loose reading passes over a few words that change nothing, never a risky one", () => {
+    const loose = (t: string) => {
+      const got = readChain(t, false, true);
+      return got ? serializeChain(got.chain).chain : "none";
+    };
+    expect(read("neighborhoods that suffer from both rats and evictions")).toBe("none");
+    expect(loose("neighborhoods that suffer from both rats and evictions")).toBe("rodents~evictions");
+    expect(loose("neighborhoods where evictions rose and rats are high")).toBe("none");
+    expect(loose("neighborhoods with rats and evictions but not crime")).toBe("none");
+    expect(loose("neighborhoods with high asthma and evictions")).toBe("none");
+    expect(loose("zip codes struggling with bars")).toBe("none");
+  });
 });
