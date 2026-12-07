@@ -36,7 +36,7 @@ export interface Parsed {
 export const DATASET_WORDS: [RegExp, string, string?][] = [
   // Before police and traffic words: "NYPD license plate readers" and "traffic cameras that read plates" are the cameras.
   [/ (flock|flock cameras?|flock safety|deflock|alpr|alprs|lpr|lprs|license ?plate (readers?|cameras?|scanners?)|plate (readers?|scanners?)|surveillance cameras?) /, "alpr"],
-  [/ (shooting|shootings|gun|guns) /, "shootings"],
+  [/ (shooting|shootings|gun|guns|(?:got|were|was|been|get|getting) shot) /, "shootings"],
   [/ (crime|crimes|felony|felonies|nypd|police|complaints? to police) /, "nypd"],
   [/ (arrest|arrests) /, "arrests"],
   [/ (crash|crashes|collision|collisions|traffic deaths?|pedestrian|cyclist) /, "collisions"],
@@ -55,7 +55,7 @@ export const DATASET_WORDS: [RegExp, string, string?][] = [
   // Only the whole licenses set: a kind of business ("smoke shops", "laundromats") is one of DCWP's
   // categories, which Ask matches against the catalog's full list and draws as dots (ADR 0030, QA-166).
   [/ (licen[cs]es?|businesses) /, "dcwp"],
-  [/ (eviction|evictions|marshal) /, "evictions"],
+  [/ (eviction|evictions|evicted|marshal) /, "evictions"],
   // Rent-stabilized homes on tax bills (rentstab), not market rent: "stabilized apartments in the Bronx".
   [/ (rent stabili[sz]ed|stabili[sz]ed|rent regulated|stabili[sz]ation) /, "rentstab"],
   // Affordable housing (the city's subsidized homes) by name only: "most affordable neighborhoods"
