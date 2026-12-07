@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { indicatorName, latest, pickAsked, pickIndicator, pickMeasure, type EhdpIndicator } from "../src/lib/health";
 import { describeQuery } from "../src/lib/askFits";
+import type { Query } from "@bludhaven/schema";
 
 const M = (id: number, type: string, geos = ["CD", "Citywide"]) => ({ id, name: type, type, geos });
 const inds: EhdpIndicator[] = [
@@ -28,8 +29,8 @@ describe("health", () => {
   });
   test("Ask is told which indicator the built-in answer ranks", () => {
     pickAsked("asthma rates by neighborhood", inds);
-    expect(indicatorName(2380)).toBe(inds[0]!.name);
-    const q = { op: "rank" as const, entities: [], time: { kind: "latest" as const }, norm: { kind: "raw" as const }, measures: [{ dataset: "ehdp", cat: "2380-1199" }] };
+    expect(indicatorName(2380)).toBe("Asthma emergency department visits (adults)");
+    const q: Query = { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "ehdp", cat: "2380-1199" }] };
     expect(describeQuery(q)).toContain("Asthma emergency department visits");
   });
   test("age-adjusted rate first, never a count, at a geography we can place", () => {
