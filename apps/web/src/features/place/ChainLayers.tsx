@@ -1,26 +1,23 @@
 // The layers of a stacked search (C14, ADR 0041), drawn as a stack: the areas it starts from, then
 // each layer numbered with its rule and how many areas are left after it, then how many pass every
 // layer and a button to add one. Tapping a layer's name sorts by it; tapping its rule changes it.
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import * as stylex from "@stylexjs/stylex";
 import {
-  addStep,
   count,
   dropStep,
   MAX_STEPS,
   type Chain,
   type ChainStep,
   type Keep,
-  type MeasureRef,
 } from "@bludhaven/schema";
-import { LAYER_INFO } from "@bludhaven/catalog";
+import { AddLayer, nameOf } from "./ChainAdd";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { ChainOut, StepOut } from "../../lib/chain";
-import { chainLabel } from "../../lib/chainLoad";
 import { lowerName } from "../../lib/lowerName";
 import type { Nav } from "../shell/Workspace";
 import { num } from "./Answer";
@@ -41,19 +38,6 @@ export function ruleOf(st: StepOut, value: boolean | undefined): string {
   if (value === true && (st.keep === "above" || st.keep === "below")) return msg.ch_cond_med({ keep: st.keep });
   return msg.ch_cond({ keep: st.keep, v: st.value == null ? "" : whole(st.value) });
 }
-
-/**
- * Measures published only by ZIP code, and those never by ZIP code: a stack can't hold one of each,
- * so "Add a layer" offers only the measures that join what is there (QA-417).
- */
-const ZIP_ONLY = new Set(["liquor", "cannabis", "ems", "fdny"]);
-const NO_ZIP = new Set(["hpd", "evictions", "dob", "affordable"]);
-const joins = (chain: Chain, m: MeasureRef) => {
-  const ds = chain.steps.map((s) => s.measure.dataset);
-  if (ZIP_ONLY.has(m.dataset)) return !ds.some((d) => NO_ZIP.has(d));
-  if (NO_ZIP.has(m.dataset)) return !ds.some((d) => ZIP_ONLY.has(d));
-  return true;
-};
 
 /** What the stack needs of a run chain. */
 export interface Stacked {
@@ -78,24 +62,6 @@ function ruleLine(out: StepOut, value: boolean | undefined, one: string): string
 const NEXT: Partial<Record<Keep, Keep>> = { above: "below", below: "show", show: "above" };
 const nextKeep = (k: Keep): Keep => NEXT[k] ?? "above";
 
-/** Layers offered under "Add a layer": the measures people stack most, each with its usual side. */
-const PICKS: { measure: MeasureRef; keep: Keep }[] = [
-  { measure: { dataset: "rodents" }, keep: "above" },
-  { measure: { dataset: "noise311" }, keep: "above" },
-  { measure: { dataset: "evictions" }, keep: "above" },
-  { measure: { dataset: "hpd" }, keep: "above" },
-  { measure: { dataset: "311x", cat: "heat-hot-water" }, keep: "above" },
-  { measure: { dataset: "nypd" }, keep: "above" },
-  { measure: { dataset: "shootings" }, keep: "above" },
-  { measure: { dataset: "acs", cat: "median_household_income" }, keep: "below" },
-  { measure: { dataset: "rent" }, keep: "above" },
-  { measure: { dataset: "liquor", cat: "food-and-beverage-business" }, keep: "above" },
-  { measure: { dataset: "trees" }, keep: "below" },
-  { measure: { dataset: "collisions" }, keep: "above" },
-];
-
-const same = (a: MeasureRef, b: MeasureRef) => a.dataset === b.dataset && (a.cat ?? "") === (b.cat ?? "");
-const nameOf = (m: MeasureRef) => chainLabel(m) ?? LAYER_INFO[m.dataset]?.name ?? m.dataset;
 
 /** "11 of 180 pass every layer", or, when no layer cuts, that none narrows them yet (QA-436). */
 function passLine(r: Stacked): string {
@@ -262,39 +228,6 @@ function Layer({
   );
 }
 
-function AddLayer({ chain, nav }: { chain: Chain; nav: Nav }) {
-  const [open, setOpen] = useState(false);
-  const picks = PICKS.filter((p) => !chain.steps.some((s) => same(s.measure, p.measure)) && joins(chain, p.measure));
-  const add = (p: (typeof PICKS)[number]) => {
-    setOpen(false);
-    nav({ chain: addStep(chain, { measure: p.measure, norm: "d", keep: p.keep }) }, { push: true });
-  };
-  return (
-    <div {...stylex.props(l.add)}>
-      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} {...stylex.props(l.addBtn)}>
-        {msg.ch_add_layer()}
-      </button>
-      {open ? (
-        <>
-          <div role="group" aria-label={msg.ch_add_layer()} {...stylex.props(l.picks)}>
-            {picks.map((p) => (
-              <button
-                key={`${p.measure.dataset}.${p.measure.cat ?? ""}`}
-                type="button"
-                onClick={() => add(p)}
-                {...stylex.props(l.pick)}
-              >
-                {nameOf(p.measure)}
-              </button>
-            ))}
-          </div>
-          <p {...stylex.props(l.hint)}>{msg.ch_add_hint()}</p>
-        </>
-      ) : null}
-    </div>
-  );
-}
-
 const button = {
   font: "inherit",
   color: "inherit",
@@ -395,34 +328,5 @@ const l = stylex.create({
     borderBottomStyle: "solid",
     borderBottomColor: color.edge,
   },
-  add: { paddingTop: "8px", paddingBottom: "14px" },
-  addBtn: {
-    ...button,
-    backgroundColor: { default: "transparent", ":hover": color.raise },
-    paddingBlock: "5px",
-    paddingInline: "10px",
-    minHeight: layout.hit,
-    borderWidth: "1px",
-    borderStyle: "dashed",
-    borderColor: color.rule2,
-    borderRadius: shape.round,
-    fontSize: t.sm,
-    color: color.fg,
-  },
-  picks: { display: "flex", flexWrap: "wrap", gap: "6px", paddingTop: "8px" },
-  pick: {
-    ...button,
-    backgroundColor: { default: color.panel, ":hover": color.raise },
-    paddingBlock: "4px",
-    paddingInline: "10px",
-    minHeight: layout.hit,
-    borderWidth: "1px",
-    borderStyle: "solid",
-    borderColor: color.edge2,
-    borderRadius: shape.round,
-    fontSize: t.sm,
-    color: color.fg2,
-  },
-  hint: { margin: 0, paddingTop: "6px", fontSize: t.sm, color: color.fg3 },
   small: { fontSize: t.sm, color: color.fg3 },
 });
