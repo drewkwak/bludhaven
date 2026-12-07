@@ -565,10 +565,12 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
     // Enter on the highlighted suggestion opens it, as in any typeahead (QA-125): the list names each
     // one's borough, so it is never a silent guess. The borough question below is for an Enter that
     // came before the list did.
-    if (shown) return { rule: "address-picked", do: "hit", hit: shown };
+    // A suggestion for an address typed with no borough ("200 Broadway") is still checked against the
+    // other boroughs below: our index may list one borough's only, so the list can't offer the other.
+    if (shown && (boroughNamed(text) || !shown.label || shown.place)) return { rule: "address-picked", do: "hit", hit: shown };
     progress(m.app_progress_address());
     // Our own address index first (the suggestion on screen, or one fetched when Enter came first).
-    const own = await fetch(`/api/v1/search?v=3&q=${encodeURIComponent(text)}`)
+    const own = shown ?? await fetch(`/api/v1/search?v=3&q=${encodeURIComponent(text)}`)
       .then((r) => (r.ok ? (r.json() as Promise<{ data?: AddressHit[] }>) : { data: [] }))
       .then(
         (j) => j.data?.[0],
