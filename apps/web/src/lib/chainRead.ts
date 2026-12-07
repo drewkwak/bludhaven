@@ -8,7 +8,7 @@ import { MAX_STEPS } from "@bludhaven/schema";
 import { mend } from "./chainMend";
 import { type Found, type Hit, owner } from "./chainOwner";
 import { shareDown } from "./chainShare";
-import { AREAS, BOROUGHS, GRAINS, KNOWN, MEASURES, NORMS, RISKY, RULED, RULES, UNHELD, VALUES, superlative, CITY_CMP, cityCmp } from "./chainWords";
+import { AREAS, BOROUGHS, GRAINS, KNOWN, MEASURES, NORMS, RISKY, RULED, RULES, UNHELD, VALUES, superlative, CITY_CMP, cityCmp, CHANGE } from "./chainWords";
 
 const norm = (s: string) =>
   mend(
@@ -249,7 +249,7 @@ function passes(unknown: readonly string[], unheld: number, mode: ReadMode): boo
   if (mode === "partial") return true;
   if (unheld > 0) return false;
   if (mode === "strict") return unknown.length === 0;
-  return unknown.length <= 4 && !unknown.some((w) => RISKY.test(w));
+  return unknown.length <= 4 && !unknown.some((w) => w.split(" ").some((x) => RISKY.test(x)));
 }
 
 const EXCLUDE =
@@ -328,6 +328,7 @@ function partsOf(t: string, mode: ReadMode) {
   // are never read as that borough; a partial reading runs citywide and says what it left out (QA-449).
   // "Upper Manhattan", "community districts": parts and levels a stack doesn't hold, said in the note (QA-457).
   const outs = [EXCLUDE, SUBAREA].flatMap((re) => take(s, re).map((h) => h.m[0].trim()));
+  const changes = take(s, CHANGE).map((h) => h.m[0].trim());
   const boroHits = BOROUGHS.flatMap(([re, id]) => take(s, re).map((h) => ({ ...h, id })));
   const boros = new Set(boroHits.map((h) => h.id));
   const ms = measuresIn(s);
@@ -336,7 +337,7 @@ function partsOf(t: string, mode: ReadMode) {
   const norms = NORMS.flatMap(([re, n]) => take(s, re).map((h) => ({ ...h, n })));
   // Two boroughs ("only Brooklyn and Queens") are more than one scope: citywide, with a note.
   const many = boros.size > 1 ? boroHits.map((h) => t.slice(h.from, h.to).trim()) : [];
-  const unknown = [...unknownIn(s.v), ...outs, ...many];
+  const unknown = [...changes, ...unknownIn(s.v), ...outs, ...many];
   if (!passes(unknown, unheld.length, mode) || ms.length === 0 || ms.length > MAX_STEPS) return undefined;
   if (grains.size > 1) return undefined;
   const left = [...unheld, ...unknown];

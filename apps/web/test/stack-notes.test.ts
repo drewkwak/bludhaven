@@ -28,4 +28,8 @@ describe("stack notes", () => {
       "Left out: “rose last year”",
     );
   });
+  test("a change over time is left out as a phrase, never one word of it", async () => {
+    expect(await noteOf("neighborhoods where crime went up and rent is cheap")).toContain("Left out: “went up”");
+    expect(await noteOf("neighborhoods where crime is going up and rent is cheap")).toContain("Left out: “is going up”");
+  });
 });
