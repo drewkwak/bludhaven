@@ -527,6 +527,15 @@ async function looseOne(text: string): Promise<Decision | undefined> {
   };
 }
 
+/** "ZIP codes with the most evictions": one measure shown is cut to the ten highest (or lowest), ranked (demo #15). */
+function topTen(chain: Chain, text: string): Chain {
+  const st = chain.steps[0];
+  const top = /\b(?:most|highest|worst|biggest)\b/i.test(text);
+  if (chain.steps.length !== 1 || st?.keep !== "show" || (!top && !/\b(?:fewest|least|lowest)\b/i.test(text))) return chain;
+  const keep = top ? "top" : "bottom";
+  return { ...chain, steps: [{ ...st, keep, value: 10 }] };
+}
+
 /** One measure over a level that no other rule read ("ZIP codes with the most bars"): a one-step chain. */
 async function singleChain(text: string): Promise<Decision | undefined> {
   const { readChain } = await import("../../lib/chainRead");
@@ -536,7 +545,7 @@ async function singleChain(text: string): Promise<Decision | undefined> {
     rule: "chain-one",
     do: "nav",
     track: { kind: "parse", text },
-    patch: { chain: got.chain, sel: [], steps: [], layers: ["rent", "boro"] },
+    patch: { chain: topTen(got.chain, text), sel: [], steps: [], layers: ["rent", "boro"] },
   };
 }
 
