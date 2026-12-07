@@ -374,6 +374,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               </>}>
               {/* The report's Rent line and the chart's own label already say it. */}
               <Stabilized years={stab.years} homes={lot.u} />
+              <p {...stylex.props(s.more)}><a href={localHref("/rent-stabilized#sure")} {...stylex.props(ps.a)}>{m.bld_stab_how()}</a></p>
             </Panel>
           ) : null}
       </>
@@ -1041,6 +1042,7 @@ function StillOpen({ o, total }: { o: NonNullable<BuildingView["openViol"]>; tot
           </li>
         ))}
       </ol>
+      <p {...stylex.props(s.more)}><a href={localHref("/building-violations#classes")} {...stylex.props(ps.a)}>{m.bld_open_how()}</a></p>
     </section>
   );
 }

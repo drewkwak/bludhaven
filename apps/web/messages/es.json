@@ -3240,6 +3240,7 @@
       }
     }
   ],
+  "bld_open_how": "Qué significan las clases A, B y C",
   "bld_open_tract": "Ver el sector censal en el mapa",
   "bld_or_more": "{v} o más",
   "bld_orders": [
@@ -3717,6 +3718,7 @@
   "bld_stab_cap_dof": "facturas de impuestos del DOF",
   "bld_stab_cap_means": "Renta estabilizada significa que la renta solo puede subir lo que permite cada año la Junta de Normas de Alquiler de la ciudad (Rent Guidelines Board), y el inquilino siempre puede renovar el contrato.",
   "bld_stab_cap_units": "Unidades que el dueño declaró de renta estabilizada en la factura del impuesto a la propiedad del lote, año por año. La línea discontinua marca las viviendas que tiene hoy el lote; un año sin barra no tiene factura registrada.",
+  "bld_stab_how": "Cómo saber si tu apartamento está estabilizado",
   "bld_stab_key_all": "{all} viviendas de renta estabilizada",
   "bld_stab_key_all_n": "Las {n}",
   "bld_stab_key_bill": "Factura de impuestos de {year}",

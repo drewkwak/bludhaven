@@ -3240,6 +3240,7 @@
       }
     }
   ],
+  "bld_open_how": "What classes A, B and C mean",
   "bld_open_tract": "Open the tract on the map",
   "bld_or_more": "{v} or more",
   "bld_orders": [
@@ -3717,6 +3718,7 @@
   "bld_stab_cap_dof": "DOF tax bills",
   "bld_stab_cap_means": "Rent-stabilized means the rent can only rise by what the city's Rent Guidelines Board allows each year, and the tenant can always renew the lease.",
   "bld_stab_cap_units": "Units the owner reported as rent-stabilized on the lot's property tax bill each year. The dashed line is the homes on the lot today; a year with no bar had no bill on file.",
+  "bld_stab_how": "How to know if your apartment is stabilized",
   "bld_stab_key_all": "{all} homes rent-stabilized",
   "bld_stab_key_all_n": "All {n}",
   "bld_stab_key_bill": "{year} tax bill",
