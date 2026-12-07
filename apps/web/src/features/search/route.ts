@@ -224,7 +224,13 @@ async function checked(input: string, env: RouteEnv): Promise<Decision> {
  * else Ask with the whole question. Undefined when the decision drops nothing.
  */
 async function stackTry(input: string, d: Decision, env: RouteEnv): Promise<Decision | undefined> {
-  const unread = d.do === "say" && (d.rule === "unread-part" || d.rule === "unread");
+  // "Excluding the Bronx", "Brooklyn and Queens": citywide, saying which borough words it left out (QA-449).
+  if ((await import("../../lib/chainRead")).scopeLeft(input)) {
+    const part = await looseChain(input, env, "partial");
+    if (part) return part;
+  }
+  // A "don't have" for words the chain reader reads whole is wrong: it holds every measure it reads.
+  const unread = d.do === "say" && (d.rule === "unread-part" || d.rule === "unread" || d.rule === "dont-have");
   const one = unread ? await singleChain(input).catch(() => undefined) : undefined;
   if (one) return one;
   if (!(await dropsStack(input, d))) return softStack(input, d, env);
@@ -456,7 +462,7 @@ async function looseChain(text: string, env: RouteEnv, mode: "loose" | "partial"
   const { readChain } = await import("../../lib/chainRead");
   const got = readChain(text, false, mode);
   if (!got || got.addOnly) return undefined;
-  if (env.places && placeDropped(text, got.chain, env.places)) return undefined;
+  if (env.places && !got.scopeLeft && placeDropped(text, got.chain, env.places)) return undefined;
   // A partial reading says what it left out ("rose", "rent burden"), never drops it quietly.
   const left = got.left?.join(" ");
   return {
@@ -743,7 +749,9 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
   if (listing) text = listing;
   const inPlace = places ? addressInPlace(text, places) : undefined;
   if (inPlace) text = inPlace;
-  if ((forceAsk && !looksLikeAddress(text)) || asksAboutAddress(text) || namedBuilding(text) || ownerOfName(text))
+  // "Top 10 neighborhoods for street trees": a number before a level of areas counts them, never a house number (QA-451).
+  const counted = /\b\d{1,3} (?:zip|postal|neighbou?rhoods?|nabes|hoods|census|tracts?|areas)\b/i.test(text);
+  if ((forceAsk && !looksLikeAddress(text)) || (asksAboutAddress(text) && !counted) || namedBuilding(text) || ownerOfName(text))
     return { rule: forceAsk ? "forced" : "about-address", do: "ask", text: text.trim() };
   // A ZIP code alone ("10001", "zip 10001") opens its page.
   const zip = zipOnly(text);

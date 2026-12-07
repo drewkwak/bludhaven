@@ -4152,7 +4152,7 @@
   "ch_partial": "Stacked the measures named, each as it is now. Left out: “{words}”.",
   "ch_pass": "{c} of {n} {many} pass every layer",
   "ch_rank_axis": "{label}, ranked",
-  "ch_ratio": "The {k} {many} with {rule} have {ratio} times the {b} rate of the rest; {above} of them are above the city rate.",
+  "ch_ratio": "Across all {n} {many}, the {k} with {rule} have {ratio} times the {b} rate of the rest; {above} of them are above the city rate.",
   "ch_ratio_has": [
     {
       "declarations": [

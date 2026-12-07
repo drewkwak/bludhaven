@@ -26,6 +26,7 @@ import type { Nav } from "../shell/Workspace";
 import { Answer, num, s } from "./Answer";
 import { m as msg } from "../../paraglide/messages.js";
 import { upperFirst } from "../../lib/titleCase";
+import { scopeBox } from "../../lib/chainBox";
 
 /** Rows shown before "Show all". */
 const SHOWN = 12;
@@ -134,7 +135,14 @@ function linkLede(r: Ready, link: Link): string {
 function ratioLine(r: Ready, link: Link): string {
   if (link.ratio == null) return "";
   const b = lowerName(r.labels[link.step] ?? "");
-  const vals = { k: count(link.of), ratio: link.ratio.toFixed(1), b, many: r.many, above: count(link.above) };
+  const vals = {
+    n: count(r.out.eligible),
+    k: count(link.of),
+    ratio: link.ratio.toFixed(1),
+    b,
+    many: r.many,
+    above: count(link.above),
+  };
   const rules = r.out.steps.flatMap((st, j) => (j !== link.step && st.keep !== "show" ? [{ st, j }] : []));
   const only = rules.length === 1 ? rules[0] : undefined;
   if (!only) return msg.ch_ratio_others(vals);
@@ -278,23 +286,6 @@ function blankOf(d: ChainData | undefined, r: Ready | undefined, shown: number, 
 }
 
 type Box = [number, number, number, number];
-
-/** The box of the borough or neighborhood a stack is scoped to: the map frames it (QA-424). */
-function scopeBox(chain: Chain, places: Places | undefined): Box | undefined {
-  const boxes = places?.bbox;
-  if (!boxes) return undefined;
-  if (chain.scope.kind !== "city") return boxes[`${chain.scope.kind}:${chain.scope.id}`];
-  // Citywide, the five boroughs: the stack never opens where the last view left the map (QA-437).
-  const all = Object.entries(boxes).flatMap(([k, b]) => (k.startsWith("borough:") ? [b] : []));
-  return all.length
-    ? [
-        Math.min(...all.map((b) => b[0])),
-        Math.min(...all.map((b) => b[1])),
-        Math.max(...all.map((b) => b[2])),
-        Math.max(...all.map((b) => b[3])),
-      ]
-    : undefined;
-}
 
 /** The scatter of the first link, once the stack has run. */
 const scatterFor = (r: Ready | undefined) => (r ? scatterOf(r, r.out.links[0]) : undefined);

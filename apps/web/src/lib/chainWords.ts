@@ -6,6 +6,7 @@ import type { ChainGrain, ChainNorm, Keep, MeasureRef } from "@bludhaven/schema"
 export const INCOME: MeasureRef = { dataset: "acs", cat: "median_household_income" };
 export const RENT: MeasureRef = { dataset: "rent" };
 export const CRIME: MeasureRef = { dataset: "nypd" };
+export const HEAT: MeasureRef = { dataset: "311x", cat: "heat-hot-water" };
 /** Measures that are a value every area has, not a count of things. */
 export const VALUES = new Set(["acs", "rent"]);
 /** Words that carry their own rule with them: "low-income", "wealthy". */
@@ -25,6 +26,12 @@ export const RULED: [RegExp, MeasureRef, Keep][] = [
     "above",
   ],
   [/(?:the )?(?:safest|safer)|(?:the )?most safe|safe|low[- ]crime/, CRIME, "below"],
+  // "Where it's cold inside", "people freezing": no-heat complaints above the city's rate (QA-448).
+  [
+    /(?:it s |is it |it is |its )?(?:cold|freezing)(?: inside| indoors| at home| in (?:the |their )?(?:apartments?|homes?|buildings?))|(?:cold|freezing|unheated) (?:apartments?|homes?|buildings?)|(?:people |tenants |residents )?(?:are |getting |get )?freezing/,
+    HEAT,
+    "above",
+  ],
 ];
 
 export const MEASURES: [RegExp, MeasureRef][] = [
@@ -60,7 +67,7 @@ export const MEASURES: [RegExp, MeasureRef][] = [
   [/(?:hpd |housing |housing code |code )?violations/, { dataset: "hpd" }],
   [/(?:dob|building) violations/, { dataset: "dobviol" }],
   [
-    /(?:311 )?(?:no heat|heat(?: and hot water)?|hot water)(?: complaints?)?|(?:it s |is it |it is |its )?(?:cold|freezing)(?: inside| indoors| at home| in (?:the |their )?(?:apartments?|homes?|buildings?))|(?:cold|freezing|unheated) (?:apartments?|homes?|buildings?)/,
+    /(?:311 )?(?:no heat|heat(?: and hot water)?|hot water)(?: complaints?)?/,
     { dataset: "311x", cat: "heat-hot-water" },
   ],
   [/(?:311 )?illegal parking(?: complaints?)?/, { dataset: "311x", cat: "illegal-parking" }],
@@ -103,7 +110,7 @@ export const MEASURES: [RegExp, MeasureRef][] = [
   [/cyclists? (?:injur(?:ies|ed)|hurt)/, { dataset: "collisions", cat: "cyclists_injured" }],
   [/traffic deaths?|crash deaths?/, { dataset: "collisions", cat: "killed" }],
   [/(?:car |traffic )?(?:crashes|collisions)/, { dataset: "collisions" }],
-  [/evictions?/, { dataset: "evictions" }],
+  [/evictions?|(?:tenants |people |families )?(?:get |getting |got |are |being )?evicted/, { dataset: "evictions" }],
   [/bed ?bugs?(?: reports?)?/, { dataset: "bedbugs", cat: "infested_units" }],
   [/(?:street )?trees/, { dataset: "trees" }],
   [/(?:vacant|empty) (?:storefronts?|stores?)/, { dataset: "storefronts", cat: "vacant" }],
@@ -157,7 +164,7 @@ export const RULES: [RegExp, Keep, ((m: RegExpExecArray) => number)?][] = [
   // "Not many evictions", "hardly any bars": few, before "many" and "any" read alone.
   [/not (?:many|much|a lot of|lots of|high|very high|very many)|hardly any|barely any|very few/, "below"],
   // "Rats worst and incomes lowest": a superlative after its measure, before the next or the end.
-  [/(?:is|are) (?:the )?(?:highest|worst)|(?:highest|worst)(?= $| and | but | in | on )/, "above"],
+  [/(?:is|are) (?:the )?(?:highest|worst)|(?:highest|worst|most)(?= $| and | but | in | on )/, "above"],
   [/(?:is|are) (?:the )?lowest|lowest(?= $| and | but | in | on )/, "below"],
   [new RegExp(String.raw`top ${NUM}|${NUM} (?:most|highest|worst)`), "top", (m) => Number(m[1] ?? m[2])],
   [new RegExp(String.raw`bottom ${NUM}|${NUM} (?:fewest|lowest|least)`), "bottom", (m) => Number(m[1] ?? m[2])],

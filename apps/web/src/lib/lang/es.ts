@@ -65,6 +65,7 @@ const rules: Rule[] = [
   r("licorerias?|tiendas? de (?:licores?|bebidas alcoholicas)", "liquor stores"),
   r("licencias? (?:de|para) (?:alcohol|licor(?:es)?|bebidas alcoholicas)", "liquor licenses"),
   r("bares", "bars"),
+  r("(?:desalojan|desalojaron|desalojando)(?: a (?:la gente|familias|inquilinos))?", "evictions"),
   // "Ratas e ingresos": "y" is written "e" before an i sound.
   r("e (i\\S*)", "and $1"),
   r("(?:de )?(?:bajos|menores|pocos) ingresos|ingresos (?:bajos|menores)", "low income"),
@@ -319,7 +320,8 @@ const rules: Rule[] = [
   r("(?:donde|adonde) hay", "where there are"),
   r("(?:donde|adonde)", "where"),
   r("(?:cual|cuales)", "which"),
-  r("(?:muestrame|muestra|mostrar|ensename|ver|buscar|busca)", "show me"),
+  r("(?:muestrame|muestra|mostrar|ensename|ver|buscar|busca|pon|ponme|dame)", "show me"),
+  r("(?:hay|tienen|tiene) mas", "more"),
   r("hay", "any"),
   r("(?:vivir|vive|viven)", "live"),
   r("(?:bueno|buena|buenos|buenas|buen)", "good"),

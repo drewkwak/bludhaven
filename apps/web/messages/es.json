@@ -4152,7 +4152,7 @@
   "ch_partial": "Se combinaron las medidas nombradas, cada una como está ahora. Se dejó fuera: “{words}”.",
   "ch_pass": "{c} de {n} {many} cumplen todas las capas",
   "ch_rank_axis": "{label}, por posición",
-  "ch_ratio": "Los {k} {many} con {rule} tienen {ratio} veces la tasa de {b} del resto; {above} están por encima de la tasa de la ciudad.",
+  "ch_ratio": "De los {n} {many}, los {k} con {rule} tienen {ratio} veces la tasa de {b} del resto; {above} están por encima de la tasa de la ciudad.",
   "ch_ratio_has": [
     {
       "declarations": [

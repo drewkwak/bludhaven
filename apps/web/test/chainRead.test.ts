@@ -235,7 +235,7 @@ describe("round 75 readings", () => {
     );
     expect(read("zip codes with hihg evictions and rats")).toBe("zip city evictions:d:above~rodents:d:above");
     expect(read("where is it cold inside, and where are the rats?")).toBe(
-      "auto city 311x.heat-hot-water:d:any~rodents:d:any",
+      "auto city 311x.heat-hot-water:d:above~rodents:d:any",
     );
     expect(read("rats + evictions bk")).toBe("auto borough:36047 rodents~evictions");
   });
@@ -254,5 +254,30 @@ describe("edits on an open stack", () => {
   test("remove a borough runs citywide; a new search with a removal is not an edit", () => {
     expect(editChain("then remove manhattan", open)?.scope).toEqual({ kind: "city" });
     expect(editChain("lots of shootings, then remove rats and add felony assaults", open)).toBeNull();
+  });
+});
+
+describe("round 76 readings", () => {
+  test("cold inside keeps its own side beside a trailing 'are low' (QA-448)", () => {
+    expect(read("neighborhoods where it's cold inside and incomes are low")).toBe(
+      "nta city 311x.heat-hot-water:d:above~acs.median_household_income:d:below",
+    );
+  });
+
+  test("a borough left out or a pair of boroughs runs citywide with a note (QA-449)", () => {
+    const out = readChain("neighborhoods with high evictions excluding the bronx", false, "partial");
+    expect(out ? serializeChain(out.chain).chain : "none").toBe("evictions:d:above");
+    expect(out?.chain.scope).toEqual({ kind: "city" });
+    expect(out?.left).toEqual(["excluding the bronx"]);
+    expect(read("neighborhoods with high evictions excluding the bronx")).toBe("none");
+  });
+
+  test("everyday wording for evictions and cold, and a bottom count (QA-450, QA-451)", () => {
+    expect(read("where are people freezing and getting evicted")).toBe(
+      "auto city 311x.heat-hot-water:d:above~evictions:d:any",
+    );
+    const bottom = readChain("show the bottom 10 neighborhoods for street trees", true);
+    expect(bottom ? serializeChain(bottom.chain).chain : "none").toBe("trees:d:bottom:10");
+    expect(read("where are rats and evictions related")).toBe("auto city rodents~evictions");
   });
 });

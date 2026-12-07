@@ -87,6 +87,8 @@ export interface ChainRead {
   chain: Chain;
   /** Steps only, no level: words to add to a chain already open ("and noise"). */
   addOnly: boolean;
+  /** Words named boroughs the stack can't scope to ("excluding the Bronx", "Brooklyn and Queens"). */
+  scopeLeft?: boolean;
   /** Measures the words remove ("then take out rats"): an open chain added to drops them too. */
   gone?: MeasureRef[];
   /** In a partial reading, the words left out (a change over time, a measure Pier doesn't hold). */
@@ -180,7 +182,7 @@ function finish(steps: ChainStep[], ms: readonly Found[], t: string, leadN: numb
   if (first?.keep === "show" && WORST.test(t)) steps[0] = { ...first, keep: "above" };
   const lead = steps[0];
   if (leadN !== undefined && lead?.keep === "show")
-    steps[0] = { ...lead, keep: / (?:fewest|least|lowest) /.test(t) ? "bottom" : "top", value: leadN };
+    steps[0] = { ...lead, keep: / (?:fewest|least|lowest|bottom) /.test(t) ? "bottom" : "top", value: leadN };
   ms.forEach((f, i) => {
     const st = steps[i];
     // A median (income, rent) is had by every area: "with income" only names it.
@@ -199,6 +201,10 @@ function finish(steps: ChainStep[], ms: readonly Found[], t: string, leadN: numb
   if (steps.length > 1) superlatives(steps, ms, t);
 }
 
+/** "Where are rats and evictions related", "where evictions rose": not a question of which places have each. */
+const talksOfLinkOrChange = (t: string) =>
+  / (?:relat|link|correlat|connect|overlap|go together|coincid)/.test(t) || t.split(" ").some((w) => RISKY.test(w));
+
 /**
  * "Where is it cold inside, and where are the rats?": each place asked "where" keeps the areas that
  * have it, which runs as above the city's rate when every area has some.
@@ -212,7 +218,8 @@ function wheres(steps: ChainStep[], ms: readonly Found[], t: string) {
     const asked =
       / where (?:(?:is|are)(?: there)?(?: the| a| lots of| many)?|there (?:is|are)(?: lots of| many)?)$/.test(before) ||
       (before.endsWith(" where") && /^(?:it s|is it|it is|its) /.test(t.slice(f.at.from)));
-    if (asked) steps[i] = { ...st, keep: "any" };
+    // A question that opens with "where" asks for the places that have each thing it names.
+    if ((asked || t.startsWith(" where ")) && !talksOfLinkOrChange(t)) steps[i] = { ...st, keep: "any" };
   });
 }
 
@@ -278,6 +285,9 @@ function passes(unknown: readonly string[], unheld: number, mode: ReadMode): boo
   return unknown.length <= 4 && !unknown.some((w) => RISKY.test(w));
 }
 
+const EXCLUDE =
+  /(?:excluding|exclude|except(?: for)?|but not(?: in)?|not in|outside(?: of)?|apart from|other than|without|leave out|minus) (?:the )?(?:bronx|brooklyn|manhattan|queens|staten island)/;
+
 /** In-search removals: "then remove shootings and add felony assaults", "luego quita los bares". */
 const CUT = /(?:remove|delete|take (?:off|out|away)|get rid of)(?: the| those with| the ones with)?/;
 
@@ -336,28 +346,39 @@ function partsOf(t: string, mode: ReadMode) {
   const cuts = take(s, CUT);
   const sorts = take(s, SORT);
   // "The 10 ZIP codes with the most shootings": a count before the level.
-  const lead = take(s, /(?:the |top )?\d{1,3}(?= (?:zip|postal|neighbou?rhood|nabe|hood|census|tract))/)[0];
+  const lead = take(
+    s,
+    /(?:the |top |bottom |the top |the bottom )?\d{1,3}(?= (?:zip|postal|neighbou?rhood|nabe|hood|census|tract))/,
+  )[0];
   const leadN = lead ? Number(/\d+/.exec(t.slice(lead.from, lead.to))?.[0]) : undefined;
   const grains = new Set(GRAINS.flatMap(([re, g]) => take(s, re).map(() => g)));
   // "Areas", "places", "parts of the city": a level of areas, the finest the measures share.
   const areas = take(s, AREAS).length > 0;
+  // "Excluding the Bronx", "but not in Manhattan": a stack can't leave one borough out, so the words
+  // are never read as that borough; a partial reading runs citywide and says what it left out (QA-449).
+  const outs = take(s, EXCLUDE).map((h) => h.m[0].trim());
   const boroHits = BOROUGHS.flatMap(([re, id]) => take(s, re).map((h) => ({ ...h, id })));
   const boros = new Set(boroHits.map((h) => h.id));
   const ms = measuresIn(s);
   const cutBoro = cuts.some((h) => boroAfter(h, t, boroHits));
   const rules: Rule[] = RULES.flatMap(([re, keep, n]) => take(s, re).map((h) => ({ ...h, keep, value: n?.(h.m) })));
   const norms = NORMS.flatMap(([re, n]) => take(s, re).map((h) => ({ ...h, n })));
-  const unknown = unknownIn(s.v);
+  // Two boroughs ("only Brooklyn and Queens") are more than one scope: citywide, with a note.
+  const many = boros.size > 1 ? boroHits.map((h) => t.slice(h.from, h.to).trim()) : [];
+  const unknown = [...unknownIn(s.v), ...outs, ...many];
   if (!passes(unknown, unheld.length, mode) || ms.length === 0 || ms.length > MAX_STEPS) return undefined;
-  if (grains.size > 1 || boros.size > 1) return undefined;
+  if (grains.size > 1) return undefined;
   const left = [...unheld, ...unknown];
   const edits = { gone: goneOf(ms, cuts), sortBy: nextAfter(ms, sorts[0]) };
-  const boro = cutBoro ? undefined : [...boros][0];
-  return { leadN, grain: [...grains][0], boro, areas, ms, rules, norms, left, unheld: unheld.length, edits };
+  const boro = cutBoro || boros.size > 1 ? undefined : [...boros][0];
+  const scopeLeft = outs.length + many.length > 0;
+  return { leadN, grain: [...grains][0], boro, areas, ms, rules, norms, left, unheld: unheld.length, edits, scopeLeft };
 }
 
-const enough = (p: { ms: readonly Found[]; unheld: number }, mode: ReadMode) =>
-  mode === "strict" || p.ms.length + (mode === "partial" ? p.unheld : 0) >= 2;
+const enough = (p: { ms: readonly Found[]; unheld: number; scopeLeft: boolean }, mode: ReadMode) =>
+  mode === "strict" ||
+  p.ms.length + (mode === "partial" ? p.unheld : 0) >= 2 ||
+  (mode === "partial" && p.scopeLeft && p.ms.length > 0);
 
 /**
  * A chain from a search's words, or undefined when the words ask for something else. `single` takes
@@ -382,7 +403,12 @@ export function readChain(text: string, single = false, mode: ReadMode = "strict
     single: single || mode === "partial",
     partial: mode === "partial",
   });
-  return got && p.edits.gone.length ? { ...got, gone: p.edits.gone } : got;
+  if (!got) return undefined;
+  return {
+    ...got,
+    ...(p.edits.gone.length ? { gone: p.edits.gone } : {}),
+    ...(p.scopeLeft ? { scopeLeft: true } : {}),
+  };
 }
 
 /** The reading once the steps are final: whether it is a chain, and what it adds or leaves out. */
@@ -518,6 +544,13 @@ export function overAreas(text: string): boolean {
   const s = { v: norm(text) };
   const level = GRAINS.some(([re]) => take(s, re).length > 0) || take(s, AREAS).length > 0;
   return level && measuresIn(s).length + take(s, UNHELD).length >= 2;
+}
+
+/** Words that leave a borough out or name several ("rats except Staten Island", "only Brooklyn and Queens"). */
+export function scopeLeft(text: string): boolean {
+  const s = { v: norm(text) };
+  if (take(s, EXCLUDE).length > 0) return true;
+  return new Set(BOROUGHS.flatMap(([re, id]) => take(s, re).map(() => id))).size > 1;
 }
 
 /** Words that ask a stack over a level of areas ("bronx neighborhoods with asthma and trucks"). */
