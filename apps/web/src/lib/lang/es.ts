@@ -40,11 +40,12 @@ const rules: Rule[] = [
   // Chained searches (lib/chainRead): levels, counts, the city average and what a rate divides by,
   // before "más" reads as "most" and "de 40" as an address number.
   r("(?:codigos? postal(?:es)?|zip ?codes?|zips?)", "zip codes"),
+  // "Más ratas que la ciudad": a side against the city, before "tienen más" reads as "have the most" (QA-470).
+  r("(?:mas|mayor cantidad de|mayor numero de) (\\S+(?: \\S+){0,3}?) (?:que|de lo que hay en) (?:(?:el |la )?(?:promedio|media)(?: de la ciudad)?|(?:toda |el resto de )?la ciudad|nueva york)", "$1 above average"),
+  r("(?:menos) (\\S+(?: \\S+){0,3}?) (?:que|de lo que hay en) (?:(?:el |la )?(?:promedio|media)(?: de la ciudad)?|(?:toda |el resto de )?la ciudad|nueva york)", "$1 below average"),
   // "Tienen más quejas": "have the most", as English says it.
   r("(?:tienen|tiene) (?:el |la |los |las )?(?:mas|most)(?! de \\d| que | than )", "have the most"),
   r("(?:secciones?|sectores?|tractos?|distritos?) censales?", "census tracts"),
-  r("(?:mas|mayor cantidad de|mayor numero de) (\\S+(?: \\S+){0,3}?) (?:que|de lo que hay en) (?:el |la )?(?:promedio|media)(?: de la ciudad)?", "$1 above average"),
-  r("(?:menos) (\\S+(?: \\S+){0,3}?) (?:que|de lo que hay en) (?:el |la )?(?:promedio|media)(?: de la ciudad)?", "$1 below average"),
   r("(?:renta|rentas|alquiler|alquileres) (?:alta|altas|alto|altos|elevad[oa]s?|car[oa]s?)", "high rent"),
   r("(?:renta|rentas|alquiler|alquileres) (?:baja|bajas|bajo|bajos|barat[oa]s?)", "low rent"),
   r("(?:relacion(?:es)?|correlacion(?:es)?|vinculo|conexion)", "relationship"),
