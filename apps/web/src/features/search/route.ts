@@ -212,7 +212,9 @@ async function checked(input: string, env: RouteEnv): Promise<Decision> {
   const { d, plan, gated } = await settled(input, env);
   // A stack is tried before the catalog: the gate's "couldn't read that" for stacked words is the
   // chain reader's to take first (lib/chainRead), then Ask's.
-  const chained = await stackTry(input, d, env);
+  // Already a stack or a borough compare (lib/needStack): nothing for the chain reader to add.
+  const settledStack = d.rule === "need-stack" || d.rule === "compare-boroughs";
+  const chained = settledStack ? undefined : await stackTry(input, d, env);
   if (chained) return chained;
   if (!gated) return d;
   // Typed on a page, what the steps couldn't read is about that page's place (routeSearch).
@@ -232,8 +234,6 @@ const COMPARED = /\b(?:compare[sd]?|comparing|comparison|vs\.?|versus|compara[rd
 const compareAsk = (input: string): Decision => ({ rule: "asks-first", do: "ask", text: input.trim() });
 
 async function stackTry(input: string, d: Decision, env: RouteEnv): Promise<Decision | undefined> {
-  // Already a stack or a borough compare (lib/needStack): nothing for the chain reader to add.
-  if (d.rule === "need-stack" || d.rule === "compare-boroughs") return undefined;
   // "Compare the Bronx and Brooklyn on evictions": places set side by side, never a stack (QA-490).
   const words = await import("../../lib/chainRead");
   if (COMPARED.test(input) && words.scopeLeft(input)) return words.measuresNamed(input) > 1 ? compareAsk(input) : undefined;
