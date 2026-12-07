@@ -79,6 +79,7 @@
   "app_biz_businesses": "Negocios",
   "app_biz_enter_opens": "↵ abre {place}",
   "app_biz_keys": "↵ abrir · ↑↓ elegir · Esc cerrar",
+  "app_biz_landlords": "Dueños",
   "app_biz_license_active": "Licencia vigente",
   "app_biz_license_lapsed": "Licencia vencida",
   "app_biz_places": "Lugares",
@@ -8082,6 +8083,22 @@
   "root_error_title": "Algo falló al mostrar esta vista.",
   "root_not_found_back": "Volver a la ciudad",
   "root_not_found_title": "No hay nada en esta dirección.",
+  "search_as_address": "Dirección",
+  "search_as_address_sub": "350 5th Ave",
+  "search_as_auto": "Auto",
+  "search_as_auto_sub": "Lo elegimos por ti",
+  "search_as_business": "Negocio",
+  "search_as_business_sub": "Restaurante, tienda",
+  "search_as_change": "buscar como otra cosa",
+  "search_as_label": "Buscando: {kind}",
+  "search_as_landlord": "Dueño",
+  "search_as_landlord_sub": "Dueño, LLC, administrador",
+  "search_as_none": "No encontramos \"{typed}\" como {kind}. Prueba con Auto.",
+  "search_as_place": "Barrio",
+  "search_as_place_sub": "Bushwick, 11221",
+  "search_as_question": "Pregunta",
+  "search_as_question_sub": "Pregunta con tus palabras",
+  "search_as_reading": "Leído como {kind}",
   "search_ask": "Preguntar ⌘↵",
   "search_ask_title": "Preguntar (⌘↵)",
   "search_asking": "Preguntando…",
@@ -8113,6 +8130,22 @@
   "search_gap_writing": "poemas, cuentos ni chistes",
   "search_go": "Ir",
   "search_input_label": "Busca una dirección, un barrio o un código postal",
+  "search_landlord_buildings": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} edificio",
+        "countPlural=*": "{n} edificios"
+      }
+    }
+  ],
   "search_landlord_row": [
     {
       "declarations": [
