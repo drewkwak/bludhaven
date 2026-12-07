@@ -348,15 +348,17 @@ export function ChainPanel({
   // A row selects its area and keeps the chain: the map stays on the stack and the area's own page opens below.
   const go = (id: string) => nav({ sel: [`${grain}:${id}`], level: grain }, { push: true });
   const scatter = r ? scatterOf(r, r.out.links[0]) : undefined;
+  const lede = ledeOf(d, r, chain);
   return (
     <Answer
       label={msg.ch_label()}
       kick={msg.ch_kick({ level: grain })}
-      headline={r ? headlineOf(r) : undefined}
-      lede={ledeOf(d, r, chain)}
       note={r ? notesOf(r, (f) => places?.borough[f]?.[0] ?? f) : undefined}
     >
+      {/* The steps first: on a phone the sheet's first view shows what was asked, then the finding. */}
       <Chips chain={chain} r={r} nav={nav} />
+      {r ? <h2 {...stylex.props(s.headline)}>{headlineOf(r)}</h2> : null}
+      {lede ? <p {...stylex.props(s.lede)}>{lede}</p> : null}
       {r && sel?.startsWith(`${r.grain}:`) ? <Picked r={r} id={sel.slice(r.grain.length + 1)} nav={nav} /> : null}
       {scatter ? <Body data={scatter} onHover={() => undefined} onPick={go} /> : null}
       {r && rows.length ? <Rows r={r} rows={rows} go={go} /> : null}
