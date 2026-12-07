@@ -77,6 +77,13 @@ const LABEL: Record<string, () => string> = {
   "crimetypes.murder": msg.ch_m_murder,
 };
 
+/** A chain measure's plain name in the page's language, where it has its own (else the catalog's). */
+export function chainLabel(m: MeasureRef): string | undefined {
+  if (m.dataset === "rent") return msg.ch_m_rent();
+  if (m.dataset === "acs") return CENSUS[m.cat ?? ""]?.label();
+  return LABEL[`${m.dataset}.${m.cat ?? ""}`]?.();
+}
+
 const GRAINS: readonly ChainGrain[] = ["tract", "nta", "zip"];
 const key = (r: MeasureRef, g: ChainGrain) => `${r.dataset}.${g}.2020${r.cat ? `.${r.cat}` : ""}`;
 

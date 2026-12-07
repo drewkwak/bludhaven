@@ -5,15 +5,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import * as stylex from "@stylexjs/stylex";
-import { count, dropStep, type Chain, type ChainGrain } from "@bludhaven/schema";
+import { count, type Chain, type ChainGrain } from "@bludhaven/schema";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { useAnswerMap, useRowHover } from "../../lib/answerPaint";
 import type { Boot } from "../../lib/boot";
-import { runChain, type ChainOut, type ChainRow, type Link, type StepOut } from "../../lib/chain";
+import { runChain, type ChainOut, type ChainRow, type Link } from "../../lib/chain";
 import { scatterOf } from "../../lib/chainScatter";
+import { Layers, ruleOf, unitOf } from "./ChainLayers";
 import { loadChain, type ChainData } from "../../lib/chainLoad";
 import { useAsync, type Places } from "../../lib/data";
 import { localHref } from "../../lib/i18n";
@@ -27,20 +28,9 @@ import { upperFirst } from "../../lib/titleCase";
 /** Rows shown before "Show all". */
 const SHOWN = 12;
 
-/** A step's unit: "per 10,000 residents", "count", or "median, $" for a value like rent. */
-const unitOf = (st: StepOut | undefined, value: boolean | undefined) =>
-  msg.ch_unit({ norm: value === true ? "value" : (st?.norm ?? "raw") });
-
 /** The city's figure: its rate for a count, its median for a value. */
 const cityOf = (v: number, value: boolean | undefined) =>
   value === true ? msg.ch_city_med({ v: num(v) }) : msg.ch_city({ v: num(v) });
-
-/** A step's rule in a chip: "40 or more", "top 10", or its unit when it only adds a column. */
-function ruleOf(st: StepOut, value: boolean | undefined): string {
-  if (st.keep === "show") return unitOf(st, value);
-  if (value === true && (st.keep === "above" || st.keep === "below")) return msg.ch_cond_med({ keep: st.keep });
-  return msg.ch_cond({ keep: st.keep, v: st.value == null ? "" : num(st.value) });
-}
 
 interface Ready {
   grain: ChainGrain;
@@ -51,6 +41,8 @@ interface Ready {
   years: number[];
   one: string;
   many: string;
+  /** Areas the chain starts from. */
+  total: number;
   /** The level asked for, when a measure isn't published at it and the chain fell back to another. */
   asked?: string;
 }
@@ -62,6 +54,7 @@ function ready(d: ChainData | undefined, sort: number, want: ChainGrain | undefi
   return {
     ...(asked ? { asked: msg.pl2_level_many({ level: asked }) } : {}),
     grain: d.grain,
+    total: d.areas.length,
     out,
     labels: d.steps.map((x) => x.col.label),
     value: d.steps.map((x) => x.col.unit === "value"),
@@ -150,40 +143,6 @@ function notesOf(r: Ready, boroName: (fips: string) => string): string | undefin
   return (
     [boros, ...upgraded, small ? msg.ch_small({ c: count(small), many }) : "", same].filter(Boolean).join(" ") ||
     undefined
-  );
-}
-
-function Chips({ chain, r, nav }: { chain: Chain; r: Ready | undefined; nav: Nav }) {
-  return (
-    <div role="group" aria-label={msg.ch_label()} {...stylex.props(c.chips)}>
-      {chain.steps.map((st, j) => {
-        const label = r?.labels[j] ?? LAYER_INFO[st.measure.dataset]?.name ?? st.measure.dataset;
-        const out = r?.out.steps[j];
-        const value = r?.value[j];
-        return (
-          <span key={j} {...stylex.props(c.chip, chain.sort === j && c.on)}>
-            <button
-              type="button"
-              onClick={() => nav({ chain: { ...chain, sort: j } })}
-              aria-pressed={chain.sort === j}
-              title={msg.ch_sort({ label: lowerName(label) })}
-              {...stylex.props(c.chipText)}
-            >
-              <span>{label}</span>
-              {out ? <span {...stylex.props(c.cond)}>{` · ${ruleOf(out, value)}`}</span> : null}
-            </button>
-            <button
-              type="button"
-              aria-label={msg.ch_remove({ label: lowerName(label) })}
-              onClick={() => nav({ chain: dropStep(chain, j) }, { push: true })}
-              {...stylex.props(c.x)}
-            >
-              ×
-            </button>
-          </span>
-        );
-      })}
-    </div>
   );
 }
 
@@ -358,7 +317,7 @@ export function ChainPanel({
       note={r ? notesOf(r, (f) => places?.borough[f]?.[0] ?? f) : undefined}
     >
       {/* The steps first: on a phone the sheet's first view shows what was asked, then the finding. */}
-      <Chips chain={chain} r={r} nav={nav} />
+      <Layers chain={chain} r={r} nav={nav} />
       {r ? <h2 {...stylex.props(s.headline)}>{headlineOf(r)}</h2> : null}
       {lede ? <p {...stylex.props(s.lede)}>{lede}</p> : null}
       {r && sel?.startsWith(`${r.grain}:`) ? <Picked r={r} id={sel.slice(r.grain.length + 1)} nav={nav} /> : null}

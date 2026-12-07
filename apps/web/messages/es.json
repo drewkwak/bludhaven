@@ -3814,6 +3814,8 @@
   "bld_zoom_in": "Acercar",
   "bld_zoom_out": "Alejar",
   "ch_311_all": "Todas las solicitudes al 311",
+  "ch_add_hint": "O escríbela en el buscador: “y desalojos por encima del promedio”.",
+  "ch_add_layer": "+ Añadir una capa",
   "ch_bars": "Licencias de bares y restaurantes",
   "ch_boro_item": "{boro}: {word}",
   "ch_boros": "Por condado: {list}.",
@@ -3894,6 +3896,8 @@
     }
   ],
   "ch_label": "Zonas comparadas paso a paso",
+  "ch_layers": "Capas de esta búsqueda",
+  "ch_left": "Quedan {c} {many} después de esta capa",
   "ch_lens": "Búsqueda combinada",
   "ch_level_note": "No todas estas medidas se publican por {asked}, así que aquí van por {many}.",
   "ch_levels": "Estas medidas todavía no se cuentan sobre las mismas zonas: una solo por código postal y la otra solo por sector censal o barrio.",
@@ -3967,16 +3971,19 @@
   "ch_noise_night": "Quejas por ruido de noche",
   "ch_open": "Abrir la página de {name}",
   "ch_partial": "Se combinaron las medidas nombradas, cada una como está ahora. Se dejó fuera: “{words}”.",
+  "ch_pass": "{c} de {n} {many} cumplen todas las capas",
   "ch_rank_axis": "{label}, por posición",
   "ch_ratio": "Los {k} {many} con {rule} tienen {ratio} veces la tasa de {b} del resto; {above} están por encima de la tasa de la ciudad.",
   "ch_ratio_others": "Los {k} {many} que pasan los otros pasos tienen {ratio} veces la tasa de {b} del resto; {above} están por encima de la tasa de la ciudad.",
   "ch_reading": "Leyendo cada zona…",
   "ch_remove": "Quitar {label}",
   "ch_rest": "{c} {many} más no cumplen",
+  "ch_rule_change": "Cambiar: por encima, por debajo o solo mostrar",
   "ch_same": "{a} y {b} salen de los mismos registros, así que parte de la relación son los mismos reportes contados dos veces.",
   "ch_show_all": "Ver los {n}",
   "ch_small": "Se dejan fuera {c} {many} con muy pocos residentes o viviendas para una tasa (sobre todo parques, aeropuertos y zonas de oficinas).",
   "ch_sort": "Ordenar por {label}",
+  "ch_stack_all": "Punto de partida: {many}",
   "ch_unit": [
     {
       "declarations": [

@@ -1,0 +1,299 @@
+// The layers of a stacked search (C14, ADR 0041), drawn as a stack: the areas it starts from, then
+// each layer numbered with its rule and how many areas are left after it, then how many pass every
+// layer and a button to add one. Tapping a layer's name sorts by it; tapping its rule changes it.
+import { useState } from "react";
+import * as stylex from "@stylexjs/stylex";
+import {
+  addStep,
+  count,
+  dropStep,
+  MAX_STEPS,
+  type Chain,
+  type ChainStep,
+  type Keep,
+  type MeasureRef,
+} from "@bludhaven/schema";
+import { LAYER_INFO } from "@bludhaven/catalog";
+import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
+import { layout } from "@bludhaven/ui/tokens/space.stylex";
+import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import type { ChainOut, StepOut } from "../../lib/chain";
+import { chainLabel } from "../../lib/chainLoad";
+import { lowerName } from "../../lib/lowerName";
+import type { Nav } from "../shell/Workspace";
+import { num } from "./Answer";
+import { m as msg } from "../../paraglide/messages.js";
+
+/** A step's unit: "per 10,000 residents", "count", or "median, $" for a value like rent. */
+export const unitOf = (st: StepOut | undefined, value: boolean | undefined) =>
+  msg.ch_unit({ norm: value === true ? "value" : (st?.norm ?? "raw") });
+
+/** A step's rule: "40 or more", "top 10", "above the city rate", or its unit when it only adds a column. */
+export function ruleOf(st: StepOut, value: boolean | undefined): string {
+  if (st.keep === "show") return unitOf(st, value);
+  if (value === true && (st.keep === "above" || st.keep === "below")) return msg.ch_cond_med({ keep: st.keep });
+  return msg.ch_cond({ keep: st.keep, v: st.value == null ? "" : num(st.value) });
+}
+
+/** What the stack needs of a run chain. */
+export interface Stacked {
+  out: ChainOut;
+  labels: string[];
+  value: boolean[];
+  /** Areas the chain starts from. */
+  total: number;
+  many: string;
+}
+
+/** A tap on a layer's rule moves it on: above the city, below it, shown only as a column. */
+const NEXT: Partial<Record<Keep, Keep>> = { above: "below", below: "show", show: "above" };
+const nextKeep = (k: Keep): Keep => NEXT[k] ?? "above";
+
+/** Layers offered under "Add a layer": the measures people stack most, each with its usual side. */
+const PICKS: { measure: MeasureRef; keep: Keep }[] = [
+  { measure: { dataset: "rodents" }, keep: "above" },
+  { measure: { dataset: "noise311" }, keep: "above" },
+  { measure: { dataset: "evictions" }, keep: "above" },
+  { measure: { dataset: "hpd" }, keep: "above" },
+  { measure: { dataset: "311x", cat: "heat-hot-water" }, keep: "above" },
+  { measure: { dataset: "nypd" }, keep: "above" },
+  { measure: { dataset: "shootings" }, keep: "above" },
+  { measure: { dataset: "acs", cat: "median_household_income" }, keep: "below" },
+  { measure: { dataset: "rent" }, keep: "above" },
+  { measure: { dataset: "liquor", cat: "food-and-beverage-business" }, keep: "above" },
+  { measure: { dataset: "trees" }, keep: "below" },
+  { measure: { dataset: "collisions" }, keep: "above" },
+];
+
+const same = (a: MeasureRef, b: MeasureRef) => a.dataset === b.dataset && (a.cat ?? "") === (b.cat ?? "");
+const nameOf = (m: MeasureRef) => chainLabel(m) ?? LAYER_INFO[m.dataset]?.name ?? m.dataset;
+
+export function Layers({ chain, r, nav }: { chain: Chain; r: Stacked | undefined; nav: Nav }) {
+  const total = r?.total ?? 0;
+  return (
+    <section aria-label={msg.ch_layers()} {...stylex.props(l.box)}>
+      {r ? (
+        <p {...stylex.props(l.start)}>
+          <span>{msg.ch_stack_all({ many: r.many })}</span>
+          <span {...stylex.props(l.n)}>{count(total)}</span>
+        </p>
+      ) : null}
+      <ol {...stylex.props(l.list)}>
+        {chain.steps.map((st, j) => (
+          <Layer key={`${j}-${st.measure.dataset}-${st.measure.cat ?? ""}`} chain={chain} j={j} r={r} nav={nav} />
+        ))}
+      </ol>
+      {r ? (
+        <p {...stylex.props(l.pass)}>{msg.ch_pass({ c: count(r.out.kept), n: count(total), many: r.many })}</p>
+      ) : null}
+      {chain.steps.length < MAX_STEPS ? <AddLayer chain={chain} nav={nav} /> : null}
+    </section>
+  );
+}
+
+function Layer({ chain, j, r, nav }: { chain: Chain; j: number; r: Stacked | undefined; nav: Nav }) {
+  const st = chain.steps[j];
+  if (!st) return null;
+  const label = r?.labels.at(j) ?? nameOf(st.measure);
+  const out = r?.out.steps.at(j);
+  const value = r?.value.at(j);
+  const many = r?.many ?? "";
+  const share = out !== undefined && r !== undefined && r.total > 0 ? Math.round((out.left / r.total) * 100) : 0;
+  const swap = () => {
+    const keep = nextKeep(out?.upgraded ?? st.keep);
+    const step: ChainStep = { measure: st.measure, norm: st.norm, keep };
+    nav({ chain: { ...chain, steps: chain.steps.map((x, i) => (i === j ? step : x)) } }, { push: true });
+  };
+  return (
+    <li {...stylex.props(l.row, chain.sort === j && l.on)}>
+      <span aria-hidden="true" {...stylex.props(l.num)}>
+        {j + 1}
+      </span>
+      <div {...stylex.props(l.main)}>
+        <button
+          type="button"
+          onClick={() => nav({ chain: { ...chain, sort: j } })}
+          aria-pressed={chain.sort === j}
+          title={msg.ch_sort({ label: lowerName(label) })}
+          {...stylex.props(l.name)}
+        >
+          {label}
+        </button>
+        {out ? (
+          <button type="button" onClick={swap} title={msg.ch_rule_change()} {...stylex.props(l.rule)}>
+            {ruleOf(out, value)}
+          </button>
+        ) : null}
+        <span aria-hidden="true" {...stylex.props(l.track)}>
+          <span {...stylex.props(l.fill)} style={{ width: `${share}%` }} />
+        </span>
+      </div>
+      <span {...stylex.props(l.n)} title={out ? msg.ch_left({ c: count(out.left), many }) : undefined}>
+        {out ? count(out.left) : ""}
+      </span>
+      <button
+        type="button"
+        aria-label={msg.ch_remove({ label: lowerName(label) })}
+        onClick={() => nav({ chain: dropStep(chain, j) }, { push: true })}
+        {...stylex.props(l.x)}
+      >
+        ×
+      </button>
+    </li>
+  );
+}
+
+function AddLayer({ chain, nav }: { chain: Chain; nav: Nav }) {
+  const [open, setOpen] = useState(false);
+  const picks = PICKS.filter((p) => !chain.steps.some((s) => same(s.measure, p.measure)));
+  const add = (p: (typeof PICKS)[number]) => {
+    setOpen(false);
+    nav({ chain: addStep(chain, { measure: p.measure, norm: "d", keep: p.keep }) }, { push: true });
+  };
+  return (
+    <div {...stylex.props(l.add)}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} {...stylex.props(l.addBtn)}>
+        {msg.ch_add_layer()}
+      </button>
+      {open ? (
+        <>
+          <div role="group" aria-label={msg.ch_add_layer()} {...stylex.props(l.picks)}>
+            {picks.map((p) => (
+              <button
+                key={`${p.measure.dataset}.${p.measure.cat ?? ""}`}
+                type="button"
+                onClick={() => add(p)}
+                {...stylex.props(l.pick)}
+              >
+                {nameOf(p.measure)}
+              </button>
+            ))}
+          </div>
+          <p {...stylex.props(l.hint)}>{msg.ch_add_hint()}</p>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+const button = {
+  font: "inherit",
+  color: "inherit",
+  borderWidth: 0,
+  cursor: "pointer",
+  textAlign: "start",
+  outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+} as const;
+
+const l = stylex.create({
+  box: {
+    marginBottom: "12px",
+    paddingBlock: "10px",
+    paddingInline: "12px",
+    backgroundColor: color.well,
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: color.edge2,
+    borderRadius: shape.radiusMd,
+  },
+  start: {
+    margin: 0,
+    display: "flex",
+    justifyContent: "space-between",
+    gap: "10px",
+    fontSize: t.sm,
+    color: color.fg3,
+    paddingBottom: "6px",
+    borderBottomWidth: "1px",
+    borderBottomStyle: "solid",
+    borderBottomColor: color.edge,
+  },
+  list: { listStyle: "none", margin: 0, padding: 0 },
+  row: {
+    display: "grid",
+    gridTemplateColumns: "auto 1fr auto auto",
+    alignItems: "center",
+    columnGap: "10px",
+    paddingBlock: "8px",
+    borderBottomWidth: "1px",
+    borderBottomStyle: "solid",
+    borderBottomColor: color.edge,
+  },
+  on: { backgroundColor: color.select, marginInline: "-12px", paddingInline: "12px" },
+  num: {
+    display: "inline-grid",
+    placeItems: "center",
+    width: layout.hit,
+    height: layout.hit,
+    borderRadius: shape.round,
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: color.rule2,
+    fontSize: t.sm,
+    fontWeight: t.w600,
+    color: color.fg,
+  },
+  main: { display: "grid", rowGap: "2px", minWidth: 0 },
+  name: { ...button, backgroundColor: "transparent", padding: 0, fontSize: t.md, fontWeight: t.w600, color: color.fg },
+  rule: {
+    ...button,
+    justifySelf: "start",
+    backgroundColor: "transparent",
+    padding: 0,
+    fontSize: t.sm,
+    color: { default: color.fg2, ":hover": color.fg },
+    textDecorationLine: "underline",
+    textDecorationStyle: "dotted",
+    textUnderlineOffset: "3px",
+  },
+  track: {
+    display: "block",
+    height: "4px",
+    marginTop: "4px",
+    borderRadius: shape.round,
+    backgroundColor: color.rule,
+    overflow: "hidden",
+  },
+  fill: { display: "block", height: "100%", backgroundColor: color.fg3 },
+  n: { fontSize: t.md, fontWeight: t.w600, color: color.fg, fontVariantNumeric: "tabular-nums", textAlign: "end" },
+  x: {
+    ...button,
+    color: { default: color.fg3, ":hover": color.fg },
+    backgroundColor: { default: "transparent", ":hover": color.raise },
+    minWidth: layout.hit,
+    minHeight: layout.hit,
+    borderRadius: shape.round,
+    textAlign: "center",
+  },
+  pass: { margin: 0, paddingTop: "8px", fontSize: t.md, fontWeight: t.w600, color: color.fg },
+  add: { paddingTop: "8px" },
+  addBtn: {
+    ...button,
+    backgroundColor: { default: "transparent", ":hover": color.raise },
+    paddingBlock: "5px",
+    paddingInline: "10px",
+    minHeight: layout.hit,
+    borderWidth: "1px",
+    borderStyle: "dashed",
+    borderColor: color.rule2,
+    borderRadius: shape.round,
+    fontSize: t.sm,
+    color: color.fg,
+  },
+  picks: { display: "flex", flexWrap: "wrap", gap: "6px", paddingTop: "8px" },
+  pick: {
+    ...button,
+    backgroundColor: { default: color.panel, ":hover": color.raise },
+    paddingBlock: "4px",
+    paddingInline: "10px",
+    minHeight: layout.hit,
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: color.edge2,
+    borderRadius: shape.round,
+    fontSize: t.sm,
+    color: color.fg2,
+  },
+  hint: { margin: 0, paddingTop: "6px", fontSize: t.sm, color: color.fg3 },
+});

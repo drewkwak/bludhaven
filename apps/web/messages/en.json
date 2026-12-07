@@ -3814,6 +3814,8 @@
   "bld_zoom_in": "Zoom in",
   "bld_zoom_out": "Zoom out",
   "ch_311_all": "All 311 requests",
+  "ch_add_hint": "Or type one in the search box: “and evictions above average”.",
+  "ch_add_layer": "+ Add a layer",
   "ch_bars": "Bar and restaurant licenses",
   "ch_boro_item": "{boro}: {word}",
   "ch_boros": "By borough: {list}.",
@@ -3894,6 +3896,8 @@
     }
   ],
   "ch_label": "Areas compared step by step",
+  "ch_layers": "Layers of this search",
+  "ch_left": "{c} {many} left after this layer",
   "ch_lens": "Stacked search",
   "ch_level_note": "Not every measure here is published by {asked}, so these are {many}.",
   "ch_levels": "These measures aren't counted over the same areas yet: one only by ZIP code, the other only by census tract or neighborhood.",
@@ -3967,16 +3971,19 @@
   "ch_noise_night": "Noise complaints at night",
   "ch_open": "Open {name}'s page",
   "ch_partial": "Stacked the measures named, each as it is now. Left out: “{words}”.",
+  "ch_pass": "{c} of {n} {many} pass every layer",
   "ch_rank_axis": "{label}, ranked",
   "ch_ratio": "The {k} {many} with {rule} have {ratio} times the {b} rate of the rest; {above} of them are above the city rate.",
   "ch_ratio_others": "The {k} {many} that pass the other steps have {ratio} times the {b} rate of the rest; {above} of them are above the city rate.",
   "ch_reading": "Reading every area…",
   "ch_remove": "Remove {label}",
   "ch_rest": "{c} other {many} don't match",
+  "ch_rule_change": "Change: above, below, or just shown",
   "ch_same": "{a} and {b} come from the same records, so part of the link is the same reports counted twice.",
   "ch_show_all": "Show all {n}",
   "ch_small": "{c} {many} with too few residents or homes for a rate (mostly parks, airports and business districts) are left out.",
   "ch_sort": "Sort by {label}",
+  "ch_stack_all": "Start: all {many}",
   "ch_unit": [
     {
       "declarations": [
