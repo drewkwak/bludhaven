@@ -29,7 +29,7 @@ function placeName(at: EntityRef[], places: Places | undefined): string {
     const names = at.map((x) => places?.nta[x.id]?.[0] ?? x.id);
     const base = new Set(names.map((n) => n.replace(/\s*\(.*\)$/, "")));
     const [one] = [...base];
-    return base.size === 1 && one ? one : names.join(", ");
+    return base.size === 1 && names.length > 1 && one ? one : names.join(", ");
   }
   return msg.pl2_sc_city();
 }
