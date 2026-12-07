@@ -68,9 +68,15 @@ const MEASURES: [RegExp, MeasureRef][] = [
   [/(?:vacant|empty) (?:storefronts?|stores?)/, { dataset: "storefronts", cat: "vacant" }],
   [/storefronts?/, { dataset: "storefronts" }],
   [/citi ?bike(?: trips?| rides?)?|bike share(?: trips?)?/, { dataset: "citibike" }],
-  [/ambulance(?: calls?| runs?)?|ems(?: calls?)?/, { dataset: "ems" }],
+  [
+    /(?:ambulance|ems)(?: calls?| runs?| dispatch(?:es)?| incidents?| responses?)?|medical emergenc(?:y|ies)(?: calls?)?/,
+    { dataset: "ems" },
+  ],
   [/(?:building |structural )?fires/, { dataset: "fdny", cat: "structural-fires" }],
-  [/(?:fdny|fire department)(?: calls?| incidents?)?/, { dataset: "fdny" }],
+  [
+    /(?:fdny|fire department|fire)(?: calls?| incidents?| dispatch(?:es)?| runs?| responses?)|fdny/,
+    { dataset: "fdny" },
+  ],
   [/(?:day ?cares?|child ?care)(?: centers?| programs?)?/, { dataset: "childcare" }],
   [/(?:construction|building) permits?|dob permits?|permits/, { dataset: "dob" }],
   [/affordable (?:housing|homes|units|apartments)/, { dataset: "affordable" }],
@@ -331,4 +337,16 @@ export function readChain(text: string, single = false): ChainRead | undefined {
     sort: 0,
   };
   return { chain, addOnly: !p.grain && !p.areas && (adding || steps.length === 1) };
+}
+
+/**
+ * Whether words read like a stacked search even where some are not ones a chain carries ("ZIP codes
+ * with lots of bars and asthma"): a level and a measure, or two measures. Such a search goes to Ask,
+ * never to a note that it couldn't be read.
+ */
+export function looksChained(text: string): boolean {
+  const s = { v: norm(text) };
+  const grains = GRAINS.some(([re]) => take(s, re).length > 0);
+  const n = measuresIn(s).length;
+  return n >= 2 || (grains && n >= 1);
 }

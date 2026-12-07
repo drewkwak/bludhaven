@@ -156,8 +156,13 @@ function strayed(d: Decision): boolean {
 async function checked(input: string, env: RouteEnv): Promise<Decision> {
   const d = await settled(input, env);
   // A level and one measure that nothing else read ("ZIP codes with the most bars") lists the areas by it.
-  if (d.do === "say" && (d.rule === "unread-part" || d.rule === "unread"))
-    return (await singleChain(input).catch(() => undefined)) ?? d;
+  if (d.do === "say" && (d.rule === "unread-part" || d.rule === "unread")) {
+    const one = await singleChain(input).catch(() => undefined);
+    if (one) return one;
+    // Stack-like words the reader can't take whole go to Ask, which can answer them.
+    const { looksChained } = await import("../../lib/chainRead");
+    if (looksChained(input)) return { rule: "chain-ask", do: "ask", text: input.trim() };
+  }
   return d;
 }
 
