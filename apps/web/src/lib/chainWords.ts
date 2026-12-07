@@ -133,6 +133,15 @@ export const BOROUGHS: [RegExp, string][] = [
 const NUM = String.raw`(\d{1,6}(?:\.\d+)?)`;
 /** Rules a step can carry, tried in order; `n` reads the number from the match. */
 export const RULES: [RegExp, Keep, ((m: RegExpExecArray) => number)?][] = [
+  // "Rats and noise both run high": the rule is every measure's (see chainRead shared).
+  [
+    /both (?:run |are |rank |come in |score |go |running |being )?(?:very )?(?:high|higher|heavy)|(?:are|run) both high/,
+    "above",
+  ],
+  [
+    /both (?:run |are |rank |come in |score |go |running |being )?(?:very )?(?:low|lower|light)|(?:are|run) both low/,
+    "below",
+  ],
   // "Not many evictions", "hardly any bars": few, before "many" and "any" read alone.
   [/not (?:many|much|a lot of|lots of|high|very high|very many)|hardly any|barely any|very few/, "below"],
   [/(?:is|are) (?:the )?(?:highest|worst)|(?:highest|worst)(?= $)/, "above"],

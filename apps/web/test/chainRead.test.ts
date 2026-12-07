@@ -58,7 +58,7 @@ describe("readChain", () => {
       "nta city acs.median_household_income:d:below~evictions:d:above",
     );
     expect(read("wealthy zip codes with the most bars")).toBe(
-      "zip city acs.median_household_income:d:above~liquor.food-and-beverage-business",
+      "zip city acs.median_household_income:d:above~liquor.food-and-beverage-business:d:above",
     );
   });
 
@@ -70,7 +70,9 @@ describe("readChain", () => {
 
   test("two measures with no level, or 'areas', leave the level to the data", () => {
     expect(read("bars and noise complaints")).toBe("auto city liquor.food-and-beverage-business~noise311");
-    expect(read("areas with the most heat complaints and evictions")).toBe("auto city 311x.heat-hot-water~evictions");
+    expect(read("areas with the most heat complaints and evictions")).toBe(
+      "auto city 311x.heat-hot-water:d:above~evictions:d:above",
+    );
     expect(read("zip codes with the most bars", true)).toBe("zip city liquor.food-and-beverage-business");
   });
 
@@ -113,6 +115,20 @@ describe("readChain qualifiers and edits", () => {
 });
 
 describe("readChain wordings people type", () => {
+  test("both, the most and fewer cut in a stack (QA-425)", () => {
+    expect(read("where do felony assaults and noise complaints both run high")).toBe(
+      "auto city crimetypes.felony-assault:d:above~noise311:d:above",
+    );
+    expect(read("neighborhoods where rats and evictions are both low")).toBe(
+      "nta city rodents:d:below~evictions:d:below",
+    );
+    expect(read("brooklyn zip codes with the most crashes, then add street trees")).toBe(
+      "zip borough:36047 collisions:d:above~trees:d:any",
+    );
+    expect(read("most shootings and least trees")).toBe("auto city shootings:d:above~trees:d:below");
+    expect(read("the 10 zip codes with the most shootings")).toBe("none");
+  });
+
   test("crime types, 'zip' and 'overlap'", () => {
     expect(read("top 20 neighborhoods for shootings, then add felony assaults")).toBe(
       "nta city shootings:d:top:20~crimetypes.felony-assault:d:any",

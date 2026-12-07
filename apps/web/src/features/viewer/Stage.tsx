@@ -362,9 +362,19 @@ export const Stage = forwardRef<StageApi, {
         const wm = !bi && (eventFrame ? !!eventFrame.change : !pf && r.lens === "change") && a.change != null && !a.clear;
         next.set(id, { k: a.k, wm, tc: a.top, h: eventFrame ? Math.min(420, Math.sqrt(a.value ?? 0) * 12) : pf ? (a.k + 1) * 40 : heightOf(r.lens, a), ...(fade ? { f: fadeOf(a.value, a.moe) } : {}), ...(bi ? { b: bi.classes.get(id) ?? -1 } : {}) });
       });
-      m.setStates(next);
+      m.setStates(next, !!pf);
     });
   }, [F, ready, r.lens, r.info.level, dim, eventFrame?.level, !!eventFrame?.change, pLevel, fade, bi]);
+
+  // A panel's areas about one borough or neighborhood frame it (QA-424).
+  const areaBoxes = useRef<[number, number, number, number] | undefined>(undefined);
+  areaBoxes.current = paint?.kind === "areas" && !eventFrame ? paint.box : undefined;
+  const areaBox = areaBoxes.current?.join();
+  useEffect(() => {
+    const m = mapRef.current;
+    const b = areaBoxes.current;
+    if (m && ready && b) m.fitBox(b);
+  }, [areaBox, ready]);
 
   // License-plate readers: pins and wedges over the map; a new set closes any open card.
   useEffect(() => {

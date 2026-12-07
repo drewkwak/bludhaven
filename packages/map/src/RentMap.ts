@@ -1342,8 +1342,11 @@ export class RentMap {
     if (this.booted) this.recolor();
   }
 
-  /** Recolor through feature-state only. Areas missing from `next` become no data. */
-  setStates(next: Map<string, AreaState>) {
+  /**
+   * Recolor through feature-state only. Areas missing from `next` become no data, or with `blank`
+   * (a panel's set, where missing means not in the set) look as if never painted.
+   */
+  setStates(next: Map<string, AreaState>, blank = false) {
     if (!this.booted) {
       this.states = next;
       return;
@@ -1355,7 +1358,7 @@ export class RentMap {
       if (prev && prev.k === st.k && prev.wm === st.wm && prev.tc === st.tc && prev.h === st.h && prev.f === st.f && prev.b === st.b) continue;
       m.setFeatureState({ source, sourceLayer: "geo", id }, { k: st.k, wm: !!st.wm, tc: !!st.tc, nd: st.k === -1, f: st.f ?? 0, b: st.b ?? -1, h: this.relief && !this.overAreas ? (st.h ?? 0) + (id === this.selected ? 320 : 0) : 0 });
     }
-    for (const id of this.states.keys()) if (!next.has(id)) m.setFeatureState({ source, sourceLayer: "geo", id }, { k: -1, wm: false, tc: false, nd: true, b: -1, h: 0 });
+    for (const id of this.states.keys()) if (!next.has(id)) m.setFeatureState({ source, sourceLayer: "geo", id }, { k: -1, wm: false, tc: false, nd: !blank, b: -1, h: 0 });
     this.states = next;
   }
 

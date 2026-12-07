@@ -349,7 +349,9 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
       if (newer()) return;
       if (d.do === "ask") {
         // The map's reading of the words is offered too: a ranking by the measure named, a map of it.
-        const map = d.rule === "asks-first" || d.rule === "finding" ? await routeSearch(text, { ...env, mapReading: true }).catch(() => undefined) : undefined;
+        // Not for stacked words: one measure's map would answer a stack with half of it (QA-426).
+        const stacked = d.rule === "chain-ask" || (await import("../../lib/chainRead")).looksChained(text);
+        const map = !stacked && (d.rule === "asks-first" || d.rule === "finding") ? await routeSearch(text, { ...env, mapReading: true }).catch(() => undefined) : undefined;
         if (newer()) return;
         if (map && (map.do === "place" || map.do === "nav")) {
           const { describeDecision } = await import("../../lib/askFits");

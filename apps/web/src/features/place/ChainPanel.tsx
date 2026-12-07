@@ -98,9 +98,23 @@ function ledeOf(d: ChainData | undefined, r: Ready | undefined, chain: Chain): s
   return [level, findingOf(r)].filter(Boolean).join(" ") || undefined;
 }
 
+/** Areas left out for a base too small: "1 ZIP code … is", "12 ZIP codes … are". */
+function smallLine(c: number, one: string, many: string): string {
+  if (c === 1) return msg.ch_small_one({ one });
+  return c ? msg.ch_small({ c: count(c), many }) : "";
+}
+
+/** None kept: the layer that emptied the stack, so the reader knows which one to change (QA-427). */
+function emptyLine(r: Ready): string {
+  const at = r.out.steps.findIndex((st) => st.left === 0);
+  const label = r.labels[at];
+  if (at < 0 || label === undefined) return msg.ch_empty({ one: r.one });
+  return msg.ch_empty_at({ one: r.one, n: String(at + 1), label: lowerName(label) });
+}
+
 /** What the run found: none kept, or the link and how much more the set has. */
 function findingOf(r: Ready): string {
-  if (!r.out.kept) return msg.ch_empty({ one: r.one });
+  if (!r.out.kept) return emptyLine(r);
   const link = r.out.links[0];
   return link ? [linkLede(r, link), ratioLine(r, link)].filter(Boolean).join(" ") : "";
 }
@@ -140,10 +154,7 @@ function notesOf(r: Ready, boroName: (fips: string) => string): string | undefin
   );
   const small = Math.max(0, ...out.steps.map((st) => st.small));
   const same = out.sameSource && link ? msg.ch_same({ a: labels[0] ?? "", b: lowerName(labels[link.step] ?? "") }) : "";
-  return (
-    [boros, ...upgraded, small ? msg.ch_small({ c: count(small), many }) : "", same].filter(Boolean).join(" ") ||
-    undefined
-  );
+  return [boros, ...upgraded, smallLine(small, one, many), same].filter(Boolean).join(" ") || undefined;
 }
 
 function Rows({ r, rows, go }: { r: Ready; rows: ChainRow[]; go: (id: string) => void }) {
@@ -212,11 +223,17 @@ interface Blank {
   title: string;
 }
 
-function useChainMap(r: Ready | undefined, rows: ChainRow[], sort: number, blank: Blank | undefined) {
+function useChainMap(
+  r: Ready | undefined,
+  rows: ChainRow[],
+  at: { sort: number; box?: Box },
+  blank: Blank | undefined,
+) {
+  const { sort, box } = at;
   const label = r?.labels[sort];
   const st = r?.out.steps[sort];
   const empty = blank
-    ? ({ kind: "areas", values: {}, unit: "", high: "", low: "", over: true, ...blank } as const)
+    ? ({ kind: "areas", values: {}, unit: msg.ch_map_none(), high: "", low: "", over: true, ...blank } as const)
     : null;
   useAnswerMap(
     r && label && st && rows.length
@@ -236,9 +253,10 @@ function useChainMap(r: Ready | undefined, rows: ChainRow[], sort: number, blank
           digits: st.norm === "raw" || r.value[sort] === true ? 0 : 1,
           money: r.value[sort] === true,
           over: true,
+          ...(box ? { box } : {}),
         }
       : empty,
-    [r, sort, blank?.level, blank?.title],
+    [r, sort, blank?.level, blank?.title, box?.join()],
   );
 }
 
@@ -247,6 +265,14 @@ function blankOf(d: ChainData | undefined, r: Ready | undefined, shown: number, 
   const first = chain.steps[0]?.measure;
   if (d === undefined || shown > 0 || !first) return undefined;
   return { level: r?.grain ?? chain.grain ?? "nta", title: r?.labels[0] ?? chainLabel(first) ?? first.dataset };
+}
+
+type Box = [number, number, number, number];
+
+/** The box of the borough or neighborhood a stack is scoped to: the map frames it (QA-424). */
+function scopeBox(chain: Chain, places: Places | undefined): Box | undefined {
+  if (chain.scope.kind === "city") return undefined;
+  return places?.bbox?.[`${chain.scope.kind}:${chain.scope.id}`];
 }
 
 /** The borough a stack is scoped to, by name. */
@@ -325,7 +351,7 @@ export function ChainPanel({
   const r = useMemo(() => ready(d, chain.sort, want), [d, chain.sort, want]);
   const rows = r ? r.out.rows.filter((row) => row.kept && row.vals[chain.sort] != null) : [];
   const blank = blankOf(d, r, rows.length, chain);
-  useChainMap(r, rows, chain.sort, blank);
+  useChainMap(r, rows, { sort: chain.sort, box: scopeBox(chain, places) }, blank);
   const grain = r?.grain ?? "nta";
   // A row selects its area and keeps the chain: the map stays on the stack and the area's own page opens below.
   const go = (id: string) => nav({ sel: [`${grain}:${id}`], level: grain }, { push: true });

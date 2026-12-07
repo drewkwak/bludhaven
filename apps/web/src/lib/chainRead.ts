@@ -114,6 +114,11 @@ function withRules(steps: ChainStep[], rules: readonly Rule[], ms: readonly Foun
  */
 function shared(steps: ChainStep[], p: { rules: readonly Rule[]; ms: readonly Found[] }, t: string) {
   for (const r of p.rules) {
+    // "Both run high": every measure named without its own rule takes it.
+    if (t.slice(r.from, r.to).startsWith("both ") || / both (?:high|low) /.test(` ${t.slice(r.from, r.to)} `))
+      steps.forEach((st, j) => {
+        if (st.keep === "show") steps[j] = { ...st, keep: r.keep };
+      });
     // Only a loose word ("lots of", "high"): "above-average rats and evictions" stays with the rats.
     if (
       (r.keep !== "above" && r.keep !== "below") ||
@@ -161,6 +166,33 @@ function finish(steps: ChainStep[], ms: readonly Found[], t: string, leadN: numb
       steps[i] = { ...st, keep: "any" };
   });
   for (const st of steps) if ((st.keep === "ge" || st.keep === "le") && st.norm === "d") st.norm = "raw";
+  if (steps.length > 1) superlatives(steps, ms, t);
+}
+
+/**
+ * In a stack, "the most crashes" and "fewer trees" cut against the city's rate (QA-425). One measure
+ * alone stays a ranking ("ZIP codes with the most bars").
+ */
+function superlative(before: string): "above" | "below" | undefined {
+  if (/ (?:the )?(?:most|more)$/.test(before)) return "above";
+  if (/ (?:the )?(?:fewest|least|fewer|less)$/.test(before)) return "below";
+  return undefined;
+}
+
+function superlatives(steps: ChainStep[], ms: readonly Found[], t: string) {
+  ms.forEach((f, i) => {
+    const st = steps[i];
+    if (st?.keep !== "show") return;
+    const before = t.slice(0, f.at.from).trimEnd();
+    const keep = superlative(before);
+    if (!keep) return;
+    steps[i] = { ...st, keep };
+    // "The most rats and HPD violations": the word is both measures'.
+    const next = ms[i + 1],
+      nst = steps[i + 1];
+    if (next && nst?.keep === "show" && t.slice(f.at.to, next.at.from).trim() === "and")
+      steps[i + 1] = { ...nst, keep };
+  });
 }
 
 /**

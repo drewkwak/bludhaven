@@ -95,6 +95,7 @@
   "app_boot_missing_title": "The data is on its way.",
   "app_cap_alpr": "License-plate readers, mapped by OpenStreetMap volunteers. Colored by operator.",
   "app_cap_areas": "{what}. Lighter is {high}, darker is {low}; hatched has no value.",
+  "app_cap_areas_none": "{what}. {why}.",
   "app_cap_asp": "Street cleaning by curb, right now.",
   "app_cap_asp_until": "Street cleaning by curb, for a car left until {when}.",
   "app_cap_bi": "Amber: more {a}. Ice: more {b}. White: both high.",
@@ -3814,7 +3815,7 @@
   "bld_zoom_in": "Zoom in",
   "bld_zoom_out": "Zoom out",
   "ch_311_all": "All 311 requests",
-  "ch_add_hint": "Or type one in the search box: “and evictions above average”.",
+  "ch_add_hint": "Or type one in the search box: “and rats above average”.",
   "ch_add_layer": "+ Add a layer",
   "ch_bars": "Bar and restaurant licenses",
   "ch_boro_item": "{boro}: {word}",
@@ -3858,6 +3859,7 @@
     }
   ],
   "ch_empty": "No {one} matches every step.",
+  "ch_empty_at": "No {one} gets past layer {n} ({label}), so the layers after it have nothing left to narrow. Remove that layer or change its rule.",
   "ch_h_link": [
     {
       "declarations": [
@@ -3946,6 +3948,7 @@
   "ch_m_shootings": "Shootings",
   "ch_m_street": "Street condition complaints",
   "ch_m_trees": "Street trees",
+  "ch_map_none": "Nothing passes every layer",
   "ch_map_unit": "{unit}, {year}, {many} that match",
   "ch_missing": "{label} isn't counted by area yet, so it can't be stacked.",
   "ch_more_less": [
@@ -3982,9 +3985,24 @@
   "ch_same": "{a} and {b} come from the same records, so part of the link is the same reports counted twice.",
   "ch_show_all": "Show all {n}",
   "ch_small": "{c} {many} with too few residents or homes for a rate (mostly parks, airports and business districts) are left out.",
+  "ch_small_one": "1 {one} with too few residents or homes for a rate (a park, airport or business district) is left out.",
   "ch_sort": "Sort by {label}",
   "ch_stack_all": "Start: all {many}",
-  "ch_stack_in": "Start: all {many} in {place}",
+  "ch_stack_in": [
+    {
+      "declarations": [
+        "input many",
+        "input place"
+      ],
+      "selectors": [
+        "place"
+      ],
+      "match": {
+        "place=Bronx": "Start: all {many} in the Bronx",
+        "place=*": "Start: all {many} in {place}"
+      }
+    }
+  ],
   "ch_too_small": "{c} left out first: too few residents or homes for a rate",
   "ch_unit": [
     {

@@ -187,7 +187,10 @@ async function stackTry(input: string, d: Decision, env: RouteEnv): Promise<Deci
  * built-in answer stands.
  */
 async function softStack(input: string, d: Decision, env: RouteEnv): Promise<Decision | undefined> {
-  if (d.do !== "ask" || d.rule !== "asks-first") return undefined;
+  // A finding ("rising rents and high evictions") stacks too, saying what it left out (QA-426).
+  if (d.do !== "ask" || (d.rule !== "asks-first" && d.rule !== "finding")) return undefined;
+  // About buildings or owners, a finding is an analysis over records, never a stack of areas.
+  if (d.rule === "finding" && /\b(?:buildings?|landlords?|owners?|apartments?)\b/i.test(input)) return undefined;
   const { measuresNamed } = await import("../../lib/chainRead");
   if (measuresNamed(input) < 2) return undefined;
   return (await looseChain(input, env, "loose")) ?? looseChain(input, env, "partial");

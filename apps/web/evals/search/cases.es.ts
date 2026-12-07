@@ -153,7 +153,8 @@ export const CASES_ES: Case[] = [
   // Chained searches (lib/chainRead), read through the phrasebook.
   chain("códigos postales con más de 40 bares y quejas de ruido", "chain", "^zip city liquor\\.food-and-beverage-business:raw:ge:41~noise311"),
   chain("códigos postales con 40 o más bares, luego ruido", "chain", "^zip city liquor\\.food-and-beverage-business:raw:ge:40~noise311"),
-  chain("barrios con más ratas y violaciones", "chain", "^nta city rodents~hpd"),
+  chain("barrios con más ratas y violaciones", "chain", "^nta city rodents:d:above~hpd:d:above"),
+  chain("más tiroteos y menos árboles", "chain", "^auto city shootings:d:above~trees:d:below"),
   chain("barrios con ratas por encima del promedio y desalojos", "chain", "^nta city rodents:d:above~evictions"),
   chain("barrios de Brooklyn con tiroteos y arrestos", "chain", "^nta borough:36047 shootings~arrests"),
   chain("los 10 códigos postales con más tiroteos y arrestos", "chain", "^zip city shootings:d:top:10~arrests"),
@@ -163,7 +164,7 @@ export const CASES_ES: Case[] = [
   chain("barrios con renta alta y muchos desalojos", "chain", "^nta city rent:d:above~evictions:d:above"),
   chain("barrios del Bronx con más tiroteos que el promedio", "chain", "^nta borough:36005 shootings:d:above"),
   chain("bares y quejas de ruido", "chain", "^auto city liquor\\.food-and-beverage-business~noise311"),
-  chain("barrios con más quejas de ruido por persona y árboles", "chain", "^nta city noise311:res~trees"),
+  chain("barrios con más quejas de ruido por persona y árboles", "chain", "^nta city noise311:res:above~trees"),
   chain("barrios con robos y desalojos", "chain", "^nta city crimetypes\\.robbery~evictions"),
   chain("barrios con muchos desalojos e ingresos bajos", "chain", "^nta city evictions:d:above~acs\\.median_household_income:d:below"),
   chain("compara desalojos con ingresos por código postal", "chain", "^zip city evictions~acs\\.median_household_income"),

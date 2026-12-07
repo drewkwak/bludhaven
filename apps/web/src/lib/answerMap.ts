@@ -26,6 +26,8 @@ export type PaintInput =
        * dataset's map counts records and would color the places in a different order than the list.
        */
       over?: boolean;
+      /** Where the map frames the answer: the borough or neighborhood it is about. */
+      box?: [number, number, number, number];
     }
   | {
       kind: "points";

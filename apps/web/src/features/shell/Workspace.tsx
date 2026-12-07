@@ -556,6 +556,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         ? m.app_cap_marks({ title: paint.title, unit: paint.unit })
       : paint.kind === "points"
         ? paint.points.length === 1 ? search.simple ? m.app_cap_point_ringed({ title: paint.title }) : m.app_cap_point_one({ title: paint.title, unit: paint.unit }) : m.app_cap_points({ title: paint.title, unit: paint.unit })
+        : paint.frame.ids.length === 0 ? m.app_cap_areas_none({ what: paint.title, why: paint.unit })
         : m.app_cap_areas({ what: [paint.title, ...paint.unit.split(", ").filter((u) => !paint.title.includes(u))].join(", "), high: paint.high, low: paint.low })
     : join && joined
       ? join.cmp === "vs" && encoding.bi

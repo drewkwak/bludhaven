@@ -219,7 +219,7 @@ export function Legend({
           )}
         </div>
         {pf ? (
-          <div {...stylex.props(s.ramp)}>
+          <div {...stylex.props(s.ramp, !pf.frame.ids.length && s.hidden)}>
             <Bars areas={pf.frame.areas.map((a) => ({ k: a.k - pf.shift }))} n={pc.length} level={pf.level} />
             <div {...stylex.props(s.sw)}>
               {pc.map((c, i) => (
@@ -622,6 +622,7 @@ const LEGEND_TIGHT = "@container legend (max-width: 699.98px)";
 const pop = stylex.keyframes({ from: { opacity: 0, transform: "scale(0.95)" }, to: { opacity: 1, transform: "none" } });
 
 const s = stylex.create({
+  hidden: { display: "none" },
   legend: {
     position: "relative",
     display: "grid",

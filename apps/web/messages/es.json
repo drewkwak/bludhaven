@@ -95,6 +95,7 @@
   "app_boot_missing_title": "Los datos están en camino.",
   "app_cap_alpr": "Lectores de placas, mapeados por voluntarios de OpenStreetMap. Color según el operador.",
   "app_cap_areas": "{what}. Más claro: {high}; más oscuro: {low}; rayado: sin valor.",
+  "app_cap_areas_none": "{what}. {why}.",
   "app_cap_asp": "Limpieza de calles por acera, ahora mismo.",
   "app_cap_asp_until": "Limpieza de calles por acera, para un carro estacionado hasta {when}.",
   "app_cap_bi": "Ámbar: más {a}. Celeste: más {b}. Blanco: ambos altos.",
@@ -3814,7 +3815,7 @@
   "bld_zoom_in": "Acercar",
   "bld_zoom_out": "Alejar",
   "ch_311_all": "Todas las solicitudes al 311",
-  "ch_add_hint": "O escríbela en el buscador: “y desalojos por encima del promedio”.",
+  "ch_add_hint": "O escríbela en el buscador: “y ratas por encima del promedio”.",
   "ch_add_layer": "+ Añadir una capa",
   "ch_bars": "Licencias de bares y restaurantes",
   "ch_boro_item": "{boro}: {word}",
@@ -3858,6 +3859,7 @@
     }
   ],
   "ch_empty": "Ningún {one} cumple todos los pasos.",
+  "ch_empty_at": "Ningún {one} pasa la capa {n} ({label}), así que a las capas siguientes no les queda nada que filtrar. Quita esa capa o cambia su regla.",
   "ch_h_link": [
     {
       "declarations": [
@@ -3946,6 +3948,7 @@
   "ch_m_shootings": "Tiroteos",
   "ch_m_street": "Quejas por el estado de las calles",
   "ch_m_trees": "Árboles en la calle",
+  "ch_map_none": "Nada pasa todas las capas",
   "ch_map_unit": "{unit}, {year}, {many} que cumplen",
   "ch_missing": "{label} todavía no se cuenta por zona, así que no se puede apilar.",
   "ch_more_less": [
@@ -3982,9 +3985,24 @@
   "ch_same": "{a} y {b} salen de los mismos registros, así que parte de la relación son los mismos reportes contados dos veces.",
   "ch_show_all": "Ver los {n}",
   "ch_small": "Se dejan fuera {c} {many} con muy pocos residentes o viviendas para una tasa (sobre todo parques, aeropuertos y zonas de oficinas).",
+  "ch_small_one": "Se deja fuera 1 {one} con muy pocos residentes o viviendas para una tasa (un parque, aeropuerto o zona de oficinas).",
   "ch_sort": "Ordenar por {label}",
   "ch_stack_all": "Punto de partida: {many}",
-  "ch_stack_in": "Punto de partida: {many} de {place}",
+  "ch_stack_in": [
+    {
+      "declarations": [
+        "input many",
+        "input place"
+      ],
+      "selectors": [
+        "place"
+      ],
+      "match": {
+        "place=Bronx": "Punto de partida: {many} del Bronx",
+        "place=*": "Punto de partida: {many} de {place}"
+      }
+    }
+  ],
   "ch_too_small": "{c} quedan fuera desde el inicio: muy pocos residentes o viviendas para una tasa",
   "ch_unit": [
     {
