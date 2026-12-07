@@ -33,10 +33,13 @@ export const unitOf = (st: StepOut | undefined, value: boolean | undefined) =>
   msg.ch_unit({ norm: value === true ? "value" : (st?.norm ?? "raw") });
 
 /** A step's rule: "40 or more", "top 10", "above the city rate", or its unit when it only adds a column. */
+/** A rule's number: a count stays whole ("top 5"), a rate keeps its decimal (QA-472). */
+const whole = (v: number) => (Number.isInteger(v) ? count(v) : num(v));
+
 export function ruleOf(st: StepOut, value: boolean | undefined): string {
   if (st.keep === "show") return unitOf(st, value);
   if (value === true && (st.keep === "above" || st.keep === "below")) return msg.ch_cond_med({ keep: st.keep });
-  return msg.ch_cond({ keep: st.keep, v: st.value == null ? "" : num(st.value) });
+  return msg.ch_cond({ keep: st.keep, v: st.value == null ? "" : whole(st.value) });
 }
 
 /**

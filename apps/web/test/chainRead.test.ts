@@ -323,3 +323,19 @@ describe("any as a rule (QA-467)", () => {
     expect(read("neighborhoods without any shootings and rats")).toBe("nta city shootings:d:none~rodents");
   });
 });
+
+describe("round 85: against the city, lists, borough typos", () => {
+  test("more or fewer X than the city cuts against the city's rate (QA-470)", () => {
+    expect(read("brooklyn zips with more heat complaints than the city")).toBe("zip borough:36047 311x.heat-hot-water:d:above");
+    expect(read("neighborhoods with fewer rats than the citywide rate")).toBe("nta city rodents:d:below");
+    expect(read("zip codes with fewer than 5 liquor stores and rats")).toBe("zip city liquor.liquor-store:raw:le:4~rodents");
+  });
+  test("a side before a list is every listed measure's (QA-471)", () => {
+    expect(read("zip codes with lots of heat complaints, rats and evictions")).toBe(
+      "zip city 311x.heat-hot-water:d:above~rodents:d:above~evictions:d:above",
+    );
+  });
+  test("a borough's name with one letter changed (QA-473)", () => {
+    expect(read("brooklin zip codes with rats and evictions")).toBe("zip borough:36047 rodents~evictions");
+  });
+});

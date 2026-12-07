@@ -6,7 +6,8 @@
 import type { Chain, ChainGrain, ChainNorm, ChainStep, Keep, MeasureRef } from "@bludhaven/schema";
 import { MAX_STEPS } from "@bludhaven/schema";
 import { mend } from "./chainMend";
-import { AREAS, BOROUGHS, GRAINS, KNOWN, MEASURES, NORMS, RISKY, RULED, RULES, UNHELD, VALUES, superlative } from "./chainWords";
+import { shareDown } from "./chainShare";
+import { AREAS, BOROUGHS, GRAINS, KNOWN, MEASURES, NORMS, RISKY, RULED, RULES, UNHELD, VALUES, superlative, CITY_CMP, cityCmp } from "./chainWords";
 
 const norm = (s: string) =>
   mend(
@@ -22,7 +23,8 @@ const norm = (s: string) =>
       .replace(/\s+/g, " ")
       .trim()} `
       // "Below-median income": the side after the measure, so "median" isn't read as part of it.
-      .replace(/ (above|below|under|over) median (household )?(incomes?|rents?)(?= )/g, " $2$3 $1 median"),
+      .replace(/ (above|below|under|over) median (household )?(incomes?|rents?)(?= )/g, " $2$3 $1 median")
+      .replace(CITY_CMP, cityCmp),
   );
 
 const JOINS = new Set(["and", "then", "plus", "also", "with", "or", "vs", "versus", "but", "while", "whereas", "yet"]);
@@ -135,11 +137,8 @@ function shared(steps: ChainStep[], p: { rules: readonly Rule[]; ms: readonly Fo
     // "Above-average rats and evictions": the side is both measures' (QA-453); a number stays with its own.
     if (r.keep !== "above" && r.keep !== "below") continue;
     const i = p.ms.findIndex((x) => x.at.from >= r.to);
-    const a = p.ms[i],
-      b = p.ms[i + 1],
-      nb = steps[i + 1];
-    if (!a || !b || !nb || nb.keep !== "show" || owner(r, p.ms, t) !== i) continue;
-    if (/^and(?: in| of| for)?$/.test(t.slice(a.at.to, b.at.from).trim())) steps[i + 1] = { ...nb, keep: r.keep };
+    if (i < 0 || owner(r, p.ms, t) !== i) continue;
+    shareDown(steps, p.ms, t, { from: i, keep: r.keep });
   }
   trailing(steps, p, t);
 }
