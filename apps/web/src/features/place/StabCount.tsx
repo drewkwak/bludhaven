@@ -24,7 +24,13 @@ function placeName(at: EntityRef[], places: Places | undefined): string {
   const e = at[0];
   if (e?.kind === "borough" && e.id === "36005") return msg.pl2_sc_the_bronx();
   if (e?.kind === "borough") return places?.borough[e.id]?.[0] ?? e.id;
-  if (e?.kind === "nta") return at.map((x) => places?.nta[x.id]?.[0] ?? x.id).join(", ");
+  if (e?.kind === "nta") {
+    // "Harlem (North)" and "Harlem (South)" are the Harlem asked for.
+    const names = at.map((x) => places?.nta[x.id]?.[0] ?? x.id);
+    const base = new Set(names.map((n) => n.replace(/\s*\(.*\)$/, "")));
+    const [one] = [...base];
+    return base.size === 1 && one ? one : names.join(", ");
+  }
   return msg.pl2_sc_city();
 }
 
