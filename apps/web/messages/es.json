@@ -8749,7 +8749,7 @@
       }
     }
   ],
-  "seo_b_t_sold": "venta de {year}: {usd}",
+  "seo_b_t_sold": "venta en {year} por {usd}",
   "seo_b_t_stab": [
     {
       "declarations": [
@@ -8761,8 +8761,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "{n} vivienda de renta estabilizada",
-        "countPlural=*": "{n} viviendas de renta estabilizada"
+        "countPlural=one": "{n} vivienda estabilizada",
+        "countPlural=*": "{n} viviendas estabilizadas"
       }
     }
   ],

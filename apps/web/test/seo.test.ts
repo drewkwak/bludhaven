@@ -199,7 +199,7 @@ describe("building page titles", () => {
   test("Spanish titles say the hook in Spanish", () => {
     as("es");
     const v = building({ e: {}, rs: [2024, 8] });
-    expect(buildingSeo(prod, v).title).toBe("350 5th Ave, Brooklyn: 8 viviendas de renta estabilizada");
+    expect(buildingSeo(prod, v).title).toBe("350 5th Avenue, Brooklyn NY 11216: 8 viviendas estabilizadas");
     expect(buildingSeo(prod, v).description).toContain("8 viviendas de renta estabilizada en su factura de impuestos de 2024.");
   });
 });
@@ -396,6 +396,12 @@ describe("business pages", () => {
     expect(JSON.parse(seo.ld!)["@graph"][1]["@type"]).toBe("LocalBusiness");
     expect(seo.ld).not.toContain("servesCuisine");
     expect(businessSeo("BA-9-2022", undefined, prod).ld).toBeUndefined();
+  });
+
+  test("a one-language sitemap lists no other copies", () => {
+    const xml = urlset(prod, [{ path: "/s/a-story", lastmod: "2026-12-06" }], "en", true);
+    expect(xml).toContain("<loc>https://example.org/s/a-story</loc><lastmod>2026-12-06</lastmod></url>");
+    expect(xml).not.toContain("hreflang");
   });
 
   test("the stories list is in the pages sitemap, and the removed findings list is not", () => {
