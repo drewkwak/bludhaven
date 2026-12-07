@@ -35,6 +35,8 @@ export interface Visits {
   days: Day[];
   pages: Row[];
   stories: Row[];
+  /** Business pages, each by name (views carry the business's id since Dec 2026). */
+  businesses: Row[];
   sources: Row[];
   device: { phone: number; desktop: number };
   /** The first day visits were counted (the first "direct" visit), when that is within the 30 days. */
@@ -157,20 +159,33 @@ function tally(into: Map<string, Row>, key: string, make: () => Omit<Row, "n">, 
 }
 
 const isStoryView = (x: string) => /^\/s\/[a-z0-9-]+$/.test(x);
+const isBizView = (x: string) => /^\/biz\/[A-Za-z0-9-]+$/.test(x);
+const bizOf = (x: string, titles: Record<string, string>): Omit<Row, "n"> => ({ key: x, label: titles[x] ?? `Business ${x.slice(5)}`, href: x });
+/** A view's row: a story or a business by name, else its kind of page. */
+const pageOf = (x: string, titles: Record<string, string>) => {
+  if (isStoryView(x)) return storyOf(x, titles);
+  return isBizView(x) ? bizOf(x, titles) : kindOf(x);
+};
 const kindOf = (key: string): Omit<Row, "n"> => ({ key, label: PAGES[key]?.label ?? key, ...(PAGES[key]?.href ? { href: PAGES[key].href } : {}) });
 const storyOf = (x: string, titles: Record<string, string>): Omit<Row, "n"> => ({ key: x, label: titles[x] ?? x.slice(3), href: x });
 
 /** Pages by kind, and each story by name. A story's view is "/s/<slug>"; the app's are route shapes. */
-export function pagesOf(rows: DetailRow[], titles: Record<string, string>): { pages: Row[]; stories: Row[] } {
+export function pagesOf(rows: DetailRow[], titles: Record<string, string>): Pick<Visits, "pages" | "stories" | "businesses"> {
   const pages = new Map<string, Row>();
   const stories = new Map<string, Row>();
+  const businesses = new Map<string, Row>();
   for (const r of rows) {
     const story = isStoryView(r.x);
-    const key = story ? "/s/:id" : r.x;
+    const biz = isBizView(r.x);
+    let key = r.x;
+    if (story) key = "/s/:id";
+    if (biz) key = "/biz";
     tally(pages, key, () => kindOf(key), r.n);
     if (story) tally(stories, r.x, () => storyOf(r.x, titles), r.n);
+    if (biz) tally(businesses, r.x, () => bizOf(r.x, titles), r.n);
   }
-  return { pages: [...pages.values()].sort(byCount), stories: [...stories.values()].sort(byCount) };
+  const sorted = (m: Map<string, Row>) => [...m.values()].sort(byCount);
+  return { pages: sorted(pages), stories: sorted(stories), businesses: sorted(businesses) };
 }
 
 /** Sites that stand for one source, checked in order: the first match names the row. */
@@ -289,7 +304,7 @@ function visitOf(id: string, rows: VisitRow[], titles: Record<string, string>): 
   const pages: Recent["pages"] = [];
   for (const r of sorted) {
     if (r.k !== "view") continue;
-    const page = isStoryView(r.x) ? storyOf(r.x, titles) : kindOf(r.x);
+    const page = pageOf(r.x, titles);
     const prev = pages[pages.length - 1];
     // The same kind of page twice in a row (one building, then another) reads as one step, ×2.
     if (prev?.label === page.label) prev.n += 1;
@@ -303,6 +318,11 @@ function visitOf(id: string, rows: VisitRow[], titles: Record<string, string>): 
     device: sorted.some((r) => r.d === "phone") ? "phone" : "desktop",
     pages,
   };
+}
+
+/** The business ids the views name, for looking up their names. */
+export function bizIds(xs: string[]): string[] {
+  return [...new Set(xs.filter(isBizView).map((x) => x.slice(5)))];
 }
 
 /** The latest visits, newest first, each with its pages in order. */

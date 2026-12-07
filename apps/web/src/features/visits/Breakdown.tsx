@@ -124,6 +124,7 @@ export function Breakdown({ data }: { data: Visits | undefined }) {
       <ListCard title="Pages" unit="views" rows={data?.pages} empty="No page views yet" />
       <ListCard title="Sources" unit="visits" rows={data?.sources} empty="No visits yet" />
       <ListCard title="Stories" unit="views" rows={data?.stories} empty="No story views yet" />
+      <ListCard title="Businesses" unit="views" rows={data?.businesses} empty="No business pages seen yet" />
       <DeviceCard device={data?.device} />
       <Reading rows={data?.reading} />
       <p {...stylex.props(s.foot)}>

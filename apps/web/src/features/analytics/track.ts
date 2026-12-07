@@ -63,8 +63,20 @@ export function visitId(): string {
   return id;
 }
 
-/** A page view, by the route's shape (/t/:id), never the place, with the visit's id. */
-export const trackView = (path: string) => track("view", routeShape(path), visitId());
+/** A business page's own address (/biz/<id>, es pages folded), or undefined for any other page. */
+const BIZ = /^(?:\/es)?\/biz\/(\d{5,10}|BA-\d{1,9}-\d{4})\/?$/;
+
+/**
+ * What a page view names: a business by its public agency id (a business is a public record, never a
+ * home), else the route's shape (/t/:id), never the place.
+ */
+export function viewDetail(path: string): string {
+  const id = BIZ.exec(path)?.[1];
+  return id ? `/biz/${id}` : routeShape(path);
+}
+
+/** A page view, with the visit's id. */
+export const trackView = (path: string) => track("view", viewDetail(path), visitId());
 
 /** Where this visit came from, once per page load: the short link or the referring site's host. */
 let fromSent = false;
