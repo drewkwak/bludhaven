@@ -279,7 +279,7 @@ function passes(unknown: readonly string[], unheld: number, mode: ReadMode): boo
 }
 
 const EXCLUDE =
-  /(?:excluding|exclude|except(?: for)?|but not(?: in)?|not in|outside(?: of)?|apart from|other than|without|leave out|minus) (?:the )?(?:bronx|brooklyn|manhattan|queens|staten island)/;
+  /(?:excluding|exclude|except(?: for)?|but not(?: in)?|not in|outside(?: of)?|apart from|other than|without|leave out|minus) (?:the )?(?:bronx|brooklyn|manhattan|queens|staten island)|(?:excluding|except(?: for)?|apart from|other than) (?:\S+ ){0,2}\S+(?= $)/;
 
 const SUBAREA =
   /(?:upper|lower|northern|southern|eastern|western|central|north|south|east|west|midtown|downtown|uptown)(?= (?:the )?(?:manhattan|brooklyn|bronx|queens|staten island) )|(?:community|council|school|police) (?:districts?|boards?)|(?:police )?precincts?/;

@@ -257,5 +257,5 @@ export function superlative(before: string): "above" | "below" | undefined {
 
 /** "More heat complaints than the city (average)": the measure, then its side against the city (QA-470). */
 export const CITY_CMP =
-  / (more|higher|greater|fewer|less|lower) ((?:\S+ ){1,4}?)than (?:the )?(?:rest of the )?(?:city ?wide|citywide|city|nyc|new york)(?: s)?(?: (?:average|avg|rate|median|norm|typical)s?)?(?= )/g;
+  / (more|higher|greater|fewer|less|lower) ((?:\S+ ){1,4}?)than (?:the )?(?:rest of the )?(?:(?:city ?wide|citywide|city|nyc|new york)(?: s)?(?: (?:average|avg|rate|median|norm|typical)s?)?|(?:average|avg|typical|normal|usual|norm)s?)(?= )/g;
 export const cityCmp = (_: string, w: string, m: string) => ` ${m}${/more|higher|greater/.test(w) ? "above" : "below"} average`;
