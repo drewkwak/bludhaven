@@ -200,3 +200,15 @@ describe("readChain wordings people type", () => {
     expect(readChain("compare evictions and rent burden", false, "loose")).toBeUndefined();
   });
 });
+
+describe("sides said after a measure", () => {
+  test("'is bad', 'add' and 'the worst' keep their sides (QA-435)", () => {
+    expect(read("zip codes in queens where noise is bad, add bars")).toBe(
+      "zip borough:36081 noise311:d:above~liquor.food-and-beverage-business:d:any",
+    );
+    expect(read("the worst neighborhoods for heat complaints that also have lots of evictions")).toBe(
+      "nta city 311x.heat-hot-water:d:above~evictions:d:above",
+    );
+    expect(read("rats where noise is high")).toBe("auto city rodents~noise311:d:above");
+  });
+});

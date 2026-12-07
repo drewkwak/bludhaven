@@ -94,6 +94,12 @@ const PICKS: { measure: MeasureRef; keep: Keep }[] = [
 const same = (a: MeasureRef, b: MeasureRef) => a.dataset === b.dataset && (a.cat ?? "") === (b.cat ?? "");
 const nameOf = (m: MeasureRef) => chainLabel(m) ?? LAYER_INFO[m.dataset]?.name ?? m.dataset;
 
+/** "11 of 180 pass every layer", or, when no layer cuts, that none narrows them yet (QA-436). */
+function passLine(r: Stacked): string {
+  if (r.out.steps.every((st) => st.keep === "show")) return msg.ch_no_cut({ n: count(r.out.eligible), many: r.many });
+  return msg.ch_pass({ c: count(r.out.kept), n: count(r.out.eligible), many: r.many });
+}
+
 /** How an area paints on layer j's plate (-1: the start): still in, just taken out, or neither. */
 function usePaint(r: Stacked | undefined) {
   const by = useMemo(
@@ -131,9 +137,7 @@ export function Layers({
   const n = chain.steps.length;
   return (
     <section aria-label={msg.ch_layers()} {...stylex.props(l.box)}>
-      {r ? (
-        <p {...stylex.props(l.pass)}>{msg.ch_pass({ c: count(r.out.kept), n: count(r.out.eligible), many: r.many })}</p>
-      ) : null}
+      {r ? <p {...stylex.props(l.pass)}>{passLine(r)}</p> : null}
       {n < MAX_STEPS ? <AddLayer chain={chain} nav={nav} /> : null}
       <ol {...stylex.props(l.list)}>
         {chain.steps
@@ -168,7 +172,11 @@ function Start({ r, where, plate }: { r: Stacked | undefined; where?: string; pl
             {where ? msg.ch_stack_in({ many: r.many, place: where }) : msg.ch_stack_all({ many: r.many })}
           </span>
         ) : null}
-        {small > 0 ? <span {...stylex.props(l.small)}>{msg.ch_too_small({ c: count(small) })}</span> : null}
+        {small > 0 ? (
+          <span {...stylex.props(l.small)}>
+            {small === 1 ? msg.ch_too_small_one() : msg.ch_too_small({ c: count(small) })}
+          </span>
+        ) : null}
       </div>
       <span {...stylex.props(l.n)}>{r ? count(total) : ""}</span>
       <span />

@@ -74,7 +74,9 @@ function owner(at: Hit, ms: readonly Found[], text: string): number {
     const words = gap ? gap.split(" ") : [];
     // "Rats above average and evictions": a joining word between says the rule closed the step before.
     const joined = words.some((w) => JOINS.has(w));
-    if (prev < 0 || (words.length <= 2 && !joined)) return next;
+    // "Noise is bad, add bars": a rule said as "is …" tells of the measure before it.
+    const said = /^(?:is|are|gets?|got|runs?|stays?) /.test(text.slice(at.from, at.to));
+    if (prev < 0 || (words.length <= 2 && !joined && !said)) return next;
   }
   return Math.max(prev, 0);
 }
@@ -160,6 +162,9 @@ function withNorms(steps: ChainStep[], norms: readonly (Hit & { n: ChainNorm })[
   }
 }
 
+const WORST =
+  / (?:the )?(?:worst|hardest hit|most affected) (?:zip|postal|neighbou?rhoods?|areas|places|parts|census|tracts?)/;
+
 /**
  * The reading's finishing rules: a count before the level is a top n on the first step; a bare
  * "with noise" after the first step keeps the areas that have any (the first step only names what to
@@ -167,8 +172,11 @@ function withNorms(steps: ChainStep[], norms: readonly (Hit & { n: ChainNorm })[
  */
 function finish(steps: ChainStep[], ms: readonly Found[], t: string, leadN: number | undefined) {
   const first = steps[0];
-  if (leadN !== undefined && first?.keep === "show")
-    steps[0] = { ...first, keep: / (?:fewest|least|lowest) /.test(t) ? "bottom" : "top", value: leadN };
+  // "The worst neighborhoods for heat complaints": the first measure runs above the city (QA-435).
+  if (first?.keep === "show" && WORST.test(t)) steps[0] = { ...first, keep: "above" };
+  const lead = steps[0];
+  if (leadN !== undefined && lead?.keep === "show")
+    steps[0] = { ...lead, keep: / (?:fewest|least|lowest) /.test(t) ? "bottom" : "top", value: leadN };
   ms.forEach((f, i) => {
     const st = steps[i];
     // A median (income, rent) is had by every area: "with income" only names it.
@@ -176,7 +184,7 @@ function finish(steps: ChainStep[], ms: readonly Found[], t: string, leadN: numb
     // "Then noise complaints", "then keep those with noise": a later step after "then" narrows the set,
     // as "with" does (an "any" that keeps every area runs as above the city rate, and says so).
     if (
-      / (?:with|have|having|has|had|that have|then|then add|then keep(?: only)?(?: those| the ones)?(?: with)?) (?:any |some )?$/.test(
+      / (?:with|have|having|has|had|that have|then|then add|add|also add|plus|then keep(?: only)?(?: those| the ones)?(?: with)?) (?:any |some )?$/.test(
         t.slice(0, f.at.from),
       )
     )

@@ -4101,6 +4101,7 @@
       }
     }
   ],
+  "ch_no_cut": "{n} {many} · ninguna capa las filtra aún: toca una regla para fijarla",
   "ch_noise": "Quejas por ruido",
   "ch_noise_day": "Quejas por ruido de día",
   "ch_noise_night": "Quejas por ruido de noche",
@@ -4136,6 +4137,7 @@
     }
   ],
   "ch_too_small": "{c} quedan fuera desde el inicio: muy pocos residentes o viviendas para una tasa",
+  "ch_too_small_one": "1 queda fuera desde el inicio: muy pocos residentes o viviendas para una tasa",
   "ch_unit": [
     {
       "declarations": [

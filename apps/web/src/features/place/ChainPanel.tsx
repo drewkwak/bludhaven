@@ -274,8 +274,19 @@ type Box = [number, number, number, number];
 
 /** The box of the borough or neighborhood a stack is scoped to: the map frames it (QA-424). */
 function scopeBox(chain: Chain, places: Places | undefined): Box | undefined {
-  if (chain.scope.kind === "city") return undefined;
-  return places?.bbox?.[`${chain.scope.kind}:${chain.scope.id}`];
+  const boxes = places?.bbox;
+  if (!boxes) return undefined;
+  if (chain.scope.kind !== "city") return boxes[`${chain.scope.kind}:${chain.scope.id}`];
+  // Citywide, the five boroughs: the stack never opens where the last view left the map (QA-437).
+  const all = Object.entries(boxes).flatMap(([k, b]) => (k.startsWith("borough:") ? [b] : []));
+  return all.length
+    ? [
+        Math.min(...all.map((b) => b[0])),
+        Math.min(...all.map((b) => b[1])),
+        Math.max(...all.map((b) => b[2])),
+        Math.max(...all.map((b) => b[3])),
+      ]
+    : undefined;
 }
 
 /** The scatter of the first link, once the stack has run. */

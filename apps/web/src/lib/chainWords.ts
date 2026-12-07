@@ -187,6 +187,8 @@ export const RULES: [RegExp, Keep, ((m: RegExpExecArray) => number)?][] = [
   [/without(?: any)?|no|zero|none/, "none"],
   // "High crime", "lots of bars", "few trees": against the city's rate, after any number was read.
   [/(?:very |really )?(?:high|heavy|lots of|a lot of|plenty of|tons of|many|so many|is high|are high)/, "above"],
+  // "Where noise is bad": a harm said to be bad runs above the city.
+  [/(?:is|are|gets?|got) (?:really |very |so )?(?:bad|worse|terrible|awful|a problem|rampant)/, "above"],
   [/(?:very |really )?(?:low|few|very few|little|light|is low|are low|are few|is rare|are rare|rare)/, "below"],
 ];
 
