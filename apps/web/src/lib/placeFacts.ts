@@ -28,6 +28,12 @@ export const RENTER_FACTS: readonly FactSpec[] = [
   { dataset: "rodents", cat: "failed-for-rat-activity", also: [RATS_AND_OTHER], get words() { return m.tpl_fact_rats(); }, per: "residents" },
 ];
 
+/** Measures a compare can be asked to lead with beyond the renter's ("Bronx vs Brooklyn evictions"). */
+export const ASKED_FACTS: readonly FactSpec[] = [
+  { dataset: "evictions", get words() { return m.tpl_fact_evictions(); }, per: "homes" },
+  { dataset: "311x", cat: "heat-hot-water", get words() { return m.tpl_fact_heat(); }, per: "homes" },
+];
+
 export const factKey = (f: Pick<FactSpec, "dataset" | "cat">) => (f.cat ? `${f.dataset}.${f.cat}` : f.dataset);
 
 /**

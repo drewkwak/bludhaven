@@ -13,7 +13,7 @@ import type { Boot } from "../../lib/boot";
 import { compareLead } from "../../lib/compareLead";
 import { loadManifest, useAsync, type Places } from "../../lib/data";
 import { differences } from "../../lib/differences";
-import { factKey, ntaRates, ntaRents, RENTER_FACTS, type FactSpec } from "../../lib/placeFacts";
+import { ASKED_FACTS, factKey, ntaRates, ntaRents, RENTER_FACTS, type FactSpec } from "../../lib/placeFacts";
 import { wholeOf } from "../../lib/parse";
 import { groupPlaces, type PlaceGroup } from "../../lib/placeNames";
 import { PLACE_TOPICS, readMeasure, type MeasureRead } from "../../lib/placeVerdict";
@@ -50,7 +50,7 @@ const LIVING = new Set([
 /** The datasets the renter rows already show, so the "also differs" list doesn't repeat them. */
 const SHOWN = new Set(["rent", ...RENTER_FACTS.map((f) => f.dataset)]);
 // The unit a rate is read per, in the page's language ("per home", "por vivienda").
-const perOf = (key: string) => (RENTER_FACTS.find((f) => factKey(f) === key)?.per === "homes" ? msg.pl_cmpm_unit_home() : msg.pl_cmpm_unit_resident());
+const perOf = (key: string) => ([...RENTER_FACTS, ...ASKED_FACTS].find((f) => factKey(f) === key)?.per === "homes" ? msg.pl_cmpm_unit_home() : msg.pl_cmpm_unit_resident());
 /**
  * The judgments a compare was asked about, from its measures in the order asked ("for rent and
  * safety"): their facts first, and the question each place's link asks. Rent among them keeps the
@@ -63,7 +63,7 @@ function askedTopic(lead: readonly MeasureRef[]) {
     .filter((x) => x.at >= 0)
     .sort((a, b) => a.at - b.at)
     .map((x) => x.t);
-  if (!topics.length) return undefined;
+  if (!topics.length) return askedFacts(lead);
   const facts: FactSpec[] = topics.flatMap((t) =>
     t.measures
       .filter((m) => lead.some((l) => l.dataset === m.dataset && l.cat === m.cat))
@@ -74,6 +74,12 @@ function askedTopic(lead: readonly MeasureRef[]) {
   // The same question as a chip, in the page's language.
   const label = k === "safety" ? msg.pl_cmpm_is_safe : k === "noise" ? msg.pl_cmpm_is_noisy : msg.pl_cmpm_rats_in;
   return { key: topics.map((t) => t.key).join("+"), facts, ask, label, rent: lead.some((l) => l.dataset === "rent") };
+}
+/** Measures asked with no judgment of their own ("Bronx vs Brooklyn evictions"): led with as asked. */
+function askedFacts(lead: readonly MeasureRef[]) {
+  const facts = lead.flatMap((l) => [...ASKED_FACTS, ...RENTER_FACTS].filter((f) => f.dataset === l.dataset && (f.cat ?? "") === (l.cat ?? "")).slice(0, 1));
+  if (!facts.length) return undefined;
+  return { key: facts.map(factKey).join("+"), facts, ask: undefined, label: undefined, rent: false };
 }
 /** The places as named, each whole, when the question names them all; otherwise the ids' own grouping. */
 function placeGroups(ids: readonly string[], name: (id: string) => string, q: string | undefined, places: Places | undefined): PlaceGroup[] {
@@ -88,8 +94,11 @@ export function CompareMost({
   nav,
   ask,
   q,
+  sides,
 }: {
   ids: string[];
+  /** Named places each summed whole, such as boroughs as their neighborhoods. */
+  sides?: PlaceGroup[];
   /** The question as typed, for the places it names each whole. */
   q?: string;
   /** The measures of a judgment asked of both places ("is A vs B safe"), shown first and led with. */
@@ -101,7 +110,7 @@ export function CompareMost({
 }) {
   const name = (id: string) => places?.nta[id]?.[0] ?? id;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the ids' text is their identity
-  const groups = useMemo(() => placeGroups(ids, name, q, places), [ids.join(), q, places]);
+  const groups = useMemo(() => sides ?? placeGroups(ids, name, q, places), [ids.join(), q, places, sides]);
   // Every NTA of every column, for the files read per neighborhood.
   const all = groups.flatMap((g) => g.ids);
   const topic = askedTopic(asked);

@@ -60,6 +60,15 @@ const PrecinctRank = lazy(() => import("./Precincts").then((m) => ({ default: m.
 const CrimeKinds = lazy(() => import("./CrimeKinds").then((m) => ({ default: m.CrimeKinds })));
 const Violence = lazy(() => import("./Violence").then((m) => ({ default: m.Violence })));
 
+/** Places side by side: neighborhoods, or boroughs ("Bronx vs Brooklyn evictions") each summed from its neighborhoods. */
+function compareSides(query: Query, places: Places | undefined): { cmp?: string[]; sides?: { name: string; ids: string[] }[] } {
+  if (query.op !== "compare" || query.entities.length < 2) return {};
+  if (query.entities.every((e) => e.kind === "nta")) return { cmp: query.entities.map((e) => e.id) };
+  if (!places || !query.entities.every((e) => e.kind === "borough")) return {};
+  const sides = query.entities.map((e) => ({ name: places.borough[e.id]?.[0] ?? e.id, ids: boroughNtas(e.id, places.nta) }));
+  return { cmp: sides.flatMap((x) => x.ids), sides };
+}
+
 /** `ask` runs a follow-up question the way the command line does. */
 export function QueryPanel({ query, q, boot, places, nav, ask, focus }: { query: Query; q?: string; boot: Boot; places: Places | undefined; nav: Nav; ask: (q: string) => void; focus?: string }) {
   const m0 = query.measures[0];
@@ -71,7 +80,7 @@ export function QueryPanel({ query, q, boot, places, nav, ask, focus }: { query:
   const gentrify = query.op === "rank" && ds?.dataset === "rent" && !!m1 && "dataset" in m1 && m1.dataset === "dobbisjobs";
   const multi = share || afford || gentrify ? undefined : multiRanked(query, q);
   const net = query.op === "profile" && query.entities[0]?.kind === "network" ? query.entities[0].id : undefined;
-  const cmp = query.op === "compare" && query.entities.length >= 2 && query.entities.every((e) => e.kind === "nta") ? query.entities.map((e) => e.id) : undefined;
+  const { cmp, sides: boroSides } = compareSides(query, places);
   const pv = placeVerdictOf(query);
   let el = null;
   const since = query.op === "trend" && query.entities.every((e) => e.kind === "nta") && query.measures.some((m) => "preset" in m && m.preset === "all") ? query.entities.map((e) => e.id).join("+") : undefined;
@@ -101,7 +110,7 @@ export function QueryPanel({ query, q, boot, places, nav, ask, focus }: { query:
   else if (cmp) {
     // A judgment asked of both places leads with its measures ("is Bushwick vs Greenpoint safe").
     const lead = query.measures.flatMap((m) => ("dataset" in m ? [m] : []));
-    el = <CompareMost key={`${cmp.join()}:${lead.map((m) => `${m.dataset}.${m.cat ?? ""}`).join()}`} ids={cmp} lead={lead} q={q} boot={boot} places={places} nav={nav} ask={ask} />;
+    el = <CompareMost key={`${cmp.join()}:${lead.map((m) => `${m.dataset}.${m.cat ?? ""}`).join()}`} ids={cmp} sides={boroSides} lead={lead} q={q} boot={boot} places={places} nav={nav} ask={ask} />;
   }
   else if (query.op === "trend" && ds?.dataset === "noise311" && (ds.cat === "night" || ds.cat === "day") && one && (one.kind === "lot" || one.kind === "tract" || one.kind === "nta")) el = <NightNoise key={`${ds.cat}:${query.entities.map((e) => e.id).join()}`} hour={ds.cat} at={{ kind: one.kind, ids: query.entities.filter((e) => e.kind === one.kind).map((e) => e.id) }} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "trend" && query.time.kind === "series" && ds && one && (one.kind === "tract" || one.kind === "nta" || one.kind === "zip") && query.entities.every((e) => e.kind === one.kind)) el = <PlaceTrend key={`${ds.dataset}.${ds.cat}:${query.entities.map((e) => e.id).join()}`} level={one.kind} ids={query.entities.map((e) => e.id)} dataset={ds.dataset} cat={ds.cat} boot={boot} places={places} nav={nav} ask={ask} />;
