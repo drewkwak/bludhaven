@@ -315,7 +315,11 @@ function Picked({ r, id, nav }: { r: Ready; id: string; nav: Nav }) {
   const row = r.out.rows.find((x) => x.id === id);
   // A tap low in the list opens the card above it: bring the card into view (QA-407).
   const ref = useRef<HTMLElement>(null);
-  useEffect(() => ref.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }), [id]);
+  // In braces: a browser where scrollIntoView returns a promise would hand React a cleanup that is
+  // not a function, and closing the card would crash the view (QA-504).
+  useEffect(() => {
+    ref.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [id]);
   if (!row) return null;
   const name = r.grain === "zip" ? msg.pl2_zip({ id }) : row.name;
   return (
