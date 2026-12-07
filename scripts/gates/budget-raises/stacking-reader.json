@@ -1,4 +1,4 @@
 {
-  "reason": "Typed stacks (PR 804): the Spanish phrasebook's stacking words (removals, sort, cold inside, safety, high/low sides) and the search box's chain hooks sit in the first view; the chain reader, panel, plates and loaders stay in lazy chunks.",
-  "routes": { "/": { "js": 2, "total": 3 }, "/compare": { "total": 1 } }
+  "reason": "Typed stacks (PR 804): the search box's chain hooks (route rules for removals, exclusions and loose one-measure reads, the stack note, the map's refit key) sit in the first view; the chain reader, phrasebook words, panel, plates and loaders stay in lazy chunks.",
+  "routes": { "/": { "js": 3, "total": 3 }, "/compare": { "total": 1 } }
 }
