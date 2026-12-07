@@ -113,6 +113,22 @@
     }
   ],
   "app_cap_areas_none": "{what}. {why}.",
+  "app_cap_areas_short": [
+    {
+      "declarations": [
+        "input light",
+        "input what",
+        "input high"
+      ],
+      "selectors": [
+        "light"
+      ],
+      "match": {
+        "light=yes": "{what}. Darker is {high}.",
+        "light=*": "{what}. Lighter is {high}."
+      }
+    }
+  ],
   "app_cap_asp": "Street cleaning by curb, right now.",
   "app_cap_asp_until": "Street cleaning by curb, for a car left until {when}.",
   "app_cap_bi": "Amber: more {a}. Ice: more {b}. White: both high.",
@@ -10341,6 +10357,7 @@
   "tpl_blk_range_city": "90% of city tracts: {lo}–{hi}. Typical: {mid}.",
   "tpl_blk_range_mine": "Middle half of its tracts: {lo}–{hi}. City typical: {mid}.",
   "tpl_blk_scatter_aria": "{n} {many}: {y} against {x}. {link}.",
+  "tpl_blk_scatter_on": "Blue dots: the {n} that pass every layer.",
   "tpl_blk_scatter_read": "Up: higher {y}. Right: higher {x}. One dot per {one}.",
   "tpl_blk_share": "Share of the city",
   "tpl_blk_split": [

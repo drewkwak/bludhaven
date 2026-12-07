@@ -284,6 +284,17 @@ describe("round 76 readings", () => {
   });
 });
 
+describe("film review readings", () => {
+  test("'both run above the city' cuts every measure named", () => {
+    expect(read("zip codes where heat complaints and rats both run above the city")).toBe(
+      "zip city 311x.heat-hot-water:d:above~rodents:d:above",
+    );
+    expect(read("neighborhoods where rats and evictions both remain below the city average")).toBe(
+      "nta city rodents:d:below~evictions:d:below",
+    );
+  });
+});
+
 describe("round 77 readings", () => {
   test("formal sides: exceed, elevated, above-median, shared above-average (QA-453)", () => {
     expect(read("zip codes where shootings and felony assaults both exceed the citywide rate")).toBe(

@@ -559,7 +559,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       : paint.kind === "points"
         ? paint.points.length === 1 ? search.simple ? m.app_cap_point_ringed({ title: paint.title }) : m.app_cap_point_one({ title: paint.title, unit: paint.unit }) : m.app_cap_points({ title: paint.title, unit: paint.unit })
         : paint.frame.ids.length === 0 ? m.app_cap_areas_none({ what: paint.title, why: paint.unit })
-        : m.app_cap_areas({ light, what: [paint.title, ...paint.unit.split(", ").filter((u) => !paint.title.includes(u))].join(", "), high: paint.high, low: paint.low })
+        // A stack's capsule stays one line: its legend already keys the hatching (film review).
+        : (search.chain ? m.app_cap_areas_short : m.app_cap_areas)({ light, what: [paint.title, ...paint.unit.split(", ").filter((u) => !paint.title.includes(u))].join(", "), high: paint.high, low: paint.low })
     : join && joined
       ? join.cmp === "vs" && encoding.bi
         ? `${joined.rho != null ? m.app_cap_bi_corr({ a: encoding.bi.a, b: encoding.bi.b, corr: corrWords(joined.rho) }) : m.app_cap_bi({ a: encoding.bi.a, b: encoding.bi.b })}${grayOut}`

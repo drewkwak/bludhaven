@@ -113,6 +113,22 @@
     }
   ],
   "app_cap_areas_none": "{what}. {why}.",
+  "app_cap_areas_short": [
+    {
+      "declarations": [
+        "input light",
+        "input what",
+        "input high"
+      ],
+      "selectors": [
+        "light"
+      ],
+      "match": {
+        "light=yes": "{what}. Más oscuro: {high}.",
+        "light=*": "{what}. Más claro: {high}."
+      }
+    }
+  ],
   "app_cap_asp": "Limpieza de calles por acera, ahora mismo.",
   "app_cap_asp_until": "Limpieza de calles por acera, para un carro estacionado hasta {when}.",
   "app_cap_bi": "Ámbar: más {a}. Celeste: más {b}. Blanco: ambos altos.",
@@ -10240,6 +10256,7 @@
   "tpl_blk_range_city": "El 90% de los sectores censales de la ciudad: {lo}–{hi}. Típico: {mid}.",
   "tpl_blk_range_mine": "Mitad central de sus sectores censales: {lo}–{hi}. Típico de la ciudad: {mid}.",
   "tpl_blk_scatter_aria": "{n} {many}: {y} frente a {x}. {link}.",
+  "tpl_blk_scatter_on": "Puntos azules: los {n} que pasan todas las capas.",
   "tpl_blk_scatter_read": "Arriba: más {y}. A la derecha: más {x}. Cada punto es un {one}.",
   "tpl_blk_share": "Porcentaje de la ciudad",
   "tpl_blk_split": [

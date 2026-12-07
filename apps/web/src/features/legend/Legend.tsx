@@ -599,6 +599,9 @@ function Bars({ areas, n, level }: { areas: readonly { k: number }[]; n: number;
   const c = Array.from({ length: n + 1 }, () => 0);
   for (const a of areas) c[a.k < 0 ? n : Math.min(n - 1, a.k)]!++;
   const top = Math.max(1, ...c);
+  // Even classes (quantile breaks) draw a flat gray strip that says nothing: leave it out.
+  const filled = c.slice(0, n).filter((x) => x > 0);
+  if (filled.length > 1 && top <= 1.5 * Math.min(...filled) && c[n] === 0) return null;
   const bar = (i: number) => (
     <span key={i} {...stylex.props(s.cell, s.barCell)} title={areasOf(level, c[i]!)}>
       <i
