@@ -600,7 +600,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
             simple ? null : <button type="button" onClick={() => onAsk(q.trim(), true)} disabled={asking} {...stylex.props(s.askBtn)} title={m.search_deep_title()}>{m.search_deep()}</button>
           ) : q.trim() && !hits.length ? (
             <>
-              <button type="button" onClick={() => void submit(q, true)} disabled={asking} {...stylex.props(s.askBtn)} title={m.search_ask_title()}>{asking ? m.search_asking() : m.search_ask()}</button>
+              <button type="button" onClick={() => void submit(q, true)} disabled={asking} {...stylex.props(s.askBtn)}>{asking ? m.search_asking() : m.search_ask()}</button>
               {simple ? null : <button type="button" onClick={() => onAsk(q.trim(), true)} disabled={asking} {...stylex.props(s.askBtn)} title={m.search_deep_title()}>{m.search_deep()}</button>}
             </>
           ) : null}
