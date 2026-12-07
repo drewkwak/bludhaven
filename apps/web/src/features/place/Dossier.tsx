@@ -257,7 +257,8 @@ function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev, skip = 0
       </table>
       <p {...stylex.props(s.mth)}>
         {[
-          amount ? msg.pl_dos_rank_amount() : "",
+          // The rent caption is for a rent ranking only, never a count of records (which also reads as an amount).
+          amount && !ev ? msg.pl_dos_rank_amount() : "",
           capped.length > 1 ? (unit === "neighborhoods" ? msg.pl_dos_tied_nta : unit === "ZIPs" ? msg.pl_dos_tied_zip : msg.pl_dos_tied_tract)({ n: count(capped.length), cap: fmt(capped[0]!.v!) }) : "",
           from ? msg.pl_dos_above({ n: String(from) }) : "",
           msg.pl_dos_outlined({ places: unitN(String(ranked.length)) }),

@@ -1,5 +1,6 @@
 // The legend strip: a ruled line under the stage, not a card. Breaks as numbers, the unit and
 // years, the within-margin swatch with its dot texture, and "What is this number?".
+import { useScheme } from "../../lib/theme";
 import type { ReactNode } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
@@ -110,6 +111,7 @@ export function Legend({
   /** Under a simple answer (ADR 0029): the key only, without the category, count/change or "add rent" controls (QA-119). */
   simple?: boolean;
 }) {
+  const light = useScheme() === "light" ? "yes" : "no";
   const Head = ({ children }: { children: ReactNode }) => (
     <span {...stylex.props(s.head)}>
       {children}
@@ -322,8 +324,8 @@ export function Legend({
                   ? m.legend_dots_sub({ period: eventFrame.period })
                   : m.legend_dots_sub_city({ period: eventFrame.period, total: count(dots.total) })
                 : hex
-                  ? m.legend_hex_sub({ width: hex.width, period: eventFrame.period })
-                  : m.legend_count_sub({ unit: perUnit(eventFrame.level), period: eventFrame.period })}
+                  ? m.legend_hex_sub({ light, width: hex.width, period: eventFrame.period })
+                  : m.legend_count_sub({ light, unit: perUnit(eventFrame.level), period: eventFrame.period })}
           </span>
         </div>
         {dots ? null : (

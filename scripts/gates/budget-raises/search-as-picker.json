@@ -1,4 +1,4 @@
 {
-  "reason": "Dec 7: / measured 348.0 against 347.8 after the \"searching for\" pill joined the home box (Andrew's pick of the mockup). The pill and its six-row menu render with the box; the landlord rows and the search itself stay in the lazy search chunks.",
+  "reason": "Dec 7: / measured 348.0 against 347.8 after the \"searching for\" pill joined the home box. The pill and its six-row menu render with the box; the landlord rows and the search itself stay in the lazy search chunks.",
   "routes": { "/": { "js": 1, "total": 1 } }
 }

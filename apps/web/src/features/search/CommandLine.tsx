@@ -350,11 +350,11 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     if (text !== sent.trim() && !typedAs(text)) keepTyped(text, sent);
     // A question sent closes the business suggestions under it until the next keystroke (QA-153).
     picked.current = text;
-    addRecent(sent);
     // Picked as one kind of thing: only that kind is looked for, and the box goes back to Auto once found.
     if (as !== "auto") {
       const d = await routeSearch(text, { boot, search, places, here, hits: shown, active, as, progress: setNote, whereAmI: browserPosition });
       if (newer()) return;
+      remember(d, sent);
       if (d.do !== "say") setAs("auto");
       apply(d, text);
       return;
@@ -367,6 +367,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
       const env = { boot, search, places, here, hits: shown, active, recipes: askFlags.recipes, progress: setNote, whereAmI: browserPosition };
       const d = await routeSearch(text, env);
       if (newer()) return;
+      remember(d, sent);
       if (d.do === "ask") {
         // The map's reading of the words is offered too: a ranking by the measure named, a map of it.
         const map = d.rule === "asks-first" || d.rule === "finding" ? await routeSearch(text, { ...env, mapReading: true }).catch(() => undefined) : undefined;
@@ -381,6 +382,9 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
       }
       // A question the search can only answer with a note ("Which place?", a word it doesn't read)
       // goes to Ask, which answers it or says plainly what isn't held: a question never ends on a note.
+      // A note that Pier doesn't hold what was asked in the shape asked (crimes by subway station) stays a
+      // note: Ask would answer it with the nearest shape it does hold, as if that were the answer.
+      if (d.do === "say" && d.rule === "dont-have-grain") return apply(d, text);
       if (d.do === "say") {
         onAsk(text.trim());
         return;
@@ -393,7 +397,17 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     }
     const d = await routeSearch(text, { boot, search, places, here, hits: shown, active, forceAsk: forceAsk && !askFlags.pick, recipes: askFlags.recipes, progress: setNote, whereAmI: browserPosition });
     if (newer()) return;
+    remember(d, sent);
     apply(d, text);
+  };
+  // Recent searches keep what was found: words nothing could read are left out, and a place typed on
+  // its own is kept by its name ("Bushwik" is kept as Bushwick).
+  const remember = (d: Decision, sent: string) => {
+    if (d.rule === "unread") return;
+    const letters = (x: string) => x.toLowerCase().replace(/[^a-z]/g, "");
+    const name = d.do === "place" && d.place.kind !== "address" ? d.place.name.replace(/\s*\(.*\)$/, "") : undefined;
+    const alone = !!name && Math.abs(letters(sent).length - letters(name).length) <= 2 && letters(sent)[0] === letters(name)[0];
+    addRecent(alone && name ? name : sent);
   };
   const apply = (d: Decision, text: string): void => {
     if (d.track) trackQuestion(d.track.kind, d.track.text, d.track.ref);
