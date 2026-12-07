@@ -62,6 +62,9 @@ const rules: Rule[] = [
   r("(?:los |las )?primer[oa]s (\\d+)", "top $1"),
   r("(?:por encima|arriba|encima) (?:del promedio|de la media(?:na)?)|sobre el promedio|mas (?:alt[oa]s?) que el promedio", "above average"),
   r("(?:por debajo|debajo) (?:del promedio|de la media(?:na)?)|bajo el promedio|mas (?:baj[oa]s?) que el promedio", "below average"),
+  // "Los ingresos más bajos", "las rentas más altas": the lowest or highest, a ranking (QA-481).
+  r("mas baj[oa]s?", "lowest"),
+  r("mas alt[oa]s?", "highest"),
   r("(?:superan|supera|superen|exceden|excede|rebasan|rebasa) (?:la tasa|el promedio|la media(?:na)?|el nivel)(?: de (?:la ciudad|nyc|nueva york))?(?: en)?", "exceed the city rate in"),
   r("(?:elevad[oa]s?)", "high"),
   // Only before a borough: "fuera de casa" is not a stack.

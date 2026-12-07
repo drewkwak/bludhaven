@@ -25,5 +25,8 @@ describe("one measure ranked over a named level (QA-443, QA-478)", () => {
     expect(await rankAsked("neighborhoods with the fewest evictions")).toBe(true);
     expect(await rankAsked("census tracts with the most rats")).toBe(false);
     expect(await rankAsked("where are the most rats")).toBe(false);
+    expect(await rankAsked("neighborhoods with the lowest income")).toBe(true);
+    expect(await rankAsked("rank manhattan neighborhoods by evictions")).toBe(true);
+    expect(await rankAsked("most expensive neighborhoods")).toBe(false);
   });
 });
