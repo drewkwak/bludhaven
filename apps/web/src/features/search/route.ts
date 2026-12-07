@@ -225,9 +225,18 @@ async function checked(input: string, env: RouteEnv): Promise<Decision> {
  * ("ZIP codes with the most bars"), or stacked measures read past a few words that change nothing;
  * else Ask with the whole question. Undefined when the decision drops nothing.
  */
+/** Words that set places side by side: a comparison, never a stack. */
+const COMPARED = /\b(?:compare[sd]?|comparing|comparison|vs\.?|versus|compara[rd]?|comparación|comparacion)\b/i;
+
+/** Several measures compared across places: Ask's side-by-side answer, as for two neighborhoods. */
+const compareAsk = (input: string): Decision => ({ rule: "asks-first", do: "ask", text: input.trim() });
+
 async function stackTry(input: string, d: Decision, env: RouteEnv): Promise<Decision | undefined> {
+  // "Compare the Bronx and Brooklyn on evictions": places set side by side, never a stack (QA-490).
+  const words = await import("../../lib/chainRead");
+  if (COMPARED.test(input) && words.scopeLeft(input)) return words.measuresNamed(input) > 1 ? compareAsk(input) : undefined;
   // "Excluding the Bronx", "Brooklyn and Queens": citywide, saying which borough words it left out (QA-449).
-  if ((await import("../../lib/chainRead")).scopeLeft(input)) {
+  if (words.scopeLeft(input)) {
     const part = await looseChain(input, env, "partial");
     if (part) return part;
   }

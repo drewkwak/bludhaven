@@ -322,6 +322,7 @@ export const CASES: Case[] = [
   compare("Astoria vs Harlem for rent and safety", "compare", "rent|nypd|safe", "astoria", "QA-332"),
   compare("astoria vs harlem for rent, noise and rats", "compare", "rent", "astoria"),
   compare("greenpoint vs bushwick on safety and rent", "compare", "nypd|rent", "greenpoint"),
+  compare("compare the Bronx and Brooklyn on evictions and heat", "compare", "evict", "bronx", "QA-490"),
   compare("park slope or prospect heights", "compare|place", undefined, "park slope"),
   compare("rent in astoria vs bushwick", "compare", "rent", "astoria"),
   compare("is bushwick safer than bed stuy", "compare|verdict", "nypd|crime|safe", "bushwick"),
