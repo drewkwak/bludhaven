@@ -20,6 +20,10 @@ export const femaRank = (z: string | null) =>
 
 export function femaText(z: string | null, sandy?: Sandy): { head: string; sub: string } {
   // A lot the surge reached isn't "minimal hazard", whatever the map's line says (QA-207).
+  // A campus is read at one point: the surge reaching some of its buildings says the point can miss
+  // a zone too (Stuy Town's east side is in FEMA's zones while its center is not), so no "outside".
+  if (z == null && sandy === "part")
+    return { head: m.side_flood_out_part(), sub: m.side_flood_out_part_sub({ sandy: sandyLine(sandy) }) };
   if (z == null)
     return {
       head: m.side_flood_out(),

@@ -1,7 +1,7 @@
 // The first things a new visitor types: the examples under the command line, an address inside a
 // sentence, Enter before the suggestions arrive, and a ZIP code alone.
 import { expect, test, type Locator } from "@playwright/test";
-import { commandLine, open, openGroup } from "./helpers";
+import { commandLine, hydrated, offline, open, openGroup } from "./helpers";
 
 const guideBox = (guide: Locator) => guide.getByLabel("Type an address, a place or a question");
 
@@ -392,3 +392,22 @@ for (const [w, h] of [[1024, 600], [1024, 420], [1280, 640], [390, 844], [320, 5
     }
   });
 }
+
+test("words typed before the page finishes loading stay in the box", async ({ page }) => {
+  await offline(page);
+  // Hold the scripts back, as a slow phone connection does, while the server's page is already shown.
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route(/\.m?js(\?|$)/, async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await page.goto("/", { waitUntil: "commit" });
+  const box = guideBox(page.getByRole("region", { name: "Start here" }));
+  await box.fill("rats in Bushwick");
+  release();
+  await hydrated(page);
+  await expect(box).toHaveValue("rats in Bushwick");
+  await box.press("Enter");
+  await expect(page).toHaveURL(/q=rats\+in\+Bushwick/);
+});

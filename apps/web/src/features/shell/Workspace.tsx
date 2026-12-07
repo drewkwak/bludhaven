@@ -572,7 +572,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
             ? m.app_cap_change({ what: evWhat(evName), period: evFrame.period, since: evFrame.change.fromPeriod, unit: encoding.hex ? m.app_unit_hex({ width: String(encoding.hex.width) }) : area(evFrame.level).unit() })
             : m.app_cap_count({ what: evWhat(evName), period: evFrame.period, unit: encoding.hex ? m.app_unit_hex({ width: String(encoding.hex.width) }) : area(evFrame.level).unit() }),
           ranked ? (search.rank === "top" ? m.app_cap_outlined_most : m.app_cap_outlined_fewest)({ areas: areaCount(evFrame.level, ranked.length) }) : "",
-          focus ? m.app_cap_gray_outside({ place: focus.name }) : "",
+          // Hexagons cover the areas, so nothing outside the place turns gray: name the outline instead.
+          focus ? (encoding.hex ? m.app_cap_outlined : m.app_cap_gray_outside)({ place: focus.name }) : "",
           evFrame.change ? m.app_cap_violet() : encoding.hex ? m.app_cap_hex() : emptyWords ?? m.app_cap_blue(),
         ].filter(Boolean).join(" ")
       : search.steps.some((x) => x.kind === "set")
@@ -587,7 +588,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
             : undefined;
   const keys: LegendKey[] = [];
   if (search.steps.some((x) => x.kind === "set")) keys.push({ kind: "set", label: m.app_tip_nycha() });
-  if (working) keys.push({ kind: "gray", label: m.app_key_outside() });
+  if (working && !(evFrame && encoding.hex)) keys.push({ kind: "gray", label: m.app_key_outside() });
   if (ranked) keys.push({ kind: "outline", label: (search.rank === "top" ? m.app_key_highest : m.app_key_lowest)({ n: String(ranked.length) }) });
   // The cameras are pins with their own key on the map, never rings.
   const ov = search.layers.find((l) => l !== "alpr" && LAYER_INFO[l]?.overlay && boot.root.datasets[LAYER_INFO[l]!.dataset!]);
