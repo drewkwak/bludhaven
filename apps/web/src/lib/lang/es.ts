@@ -73,6 +73,9 @@ const rules: Rule[] = [
   r("licencias? (?:de|para) (?:alcohol|licor(?:es)?|bebidas alcoholicas)", "liquor licenses"),
   r("bares", "bars"),
   r("(?:desalojan|desalojaron|desalojando)(?: a (?:la gente|familias|inquilinos))?", "evictions"),
+  // "Al menos un tiroteo", "algún tiroteo": the areas that have some (QA-467).
+  r("al menos (?:un|una|uno)", "at least one"),
+  r("(?:algun|alguna|algunos|algunas)", "any"),
   // "Ratas e ingresos": "y" is written "e" before an i sound.
   r("e (i\\S*)", "and $1"),
   r("(?:de )?(?:bajos|menores|pocos) ingresos|ingresos (?:bajos|menores)", "low income"),

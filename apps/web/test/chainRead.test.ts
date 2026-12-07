@@ -315,3 +315,11 @@ describe("a where-question that says more or less cuts (demo #13)", () => {
     );
   });
 });
+
+describe("any as a rule (QA-467)", () => {
+  test("any, some and at least one keep the areas that have some", () => {
+    expect(read("zip codes with rats and any shootings")).toBe("zip city rodents~shootings:d:any");
+    expect(read("zip codes with high rent and at least one shooting")).toBe("zip city rent:d:above~shootings:d:any");
+    expect(read("neighborhoods without any shootings and rats")).toBe("nta city shootings:d:none~rodents");
+  });
+});

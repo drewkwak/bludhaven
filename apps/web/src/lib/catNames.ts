@@ -9,7 +9,7 @@ const NAMES: Record<Locale, Readonly<Record<string, string>>> = {
     // 311 complaint types (311x)
     Noise: "Quejas por ruido",
     "Illegal Parking": "Quejas por estacionamiento ilegal",
-    "Heat/hot water": "Sin calefacción ni agua caliente",
+    "Heat/hot water": "Quejas por falta de calefacción o agua caliente",
     "Blocked Driveway": "Entradas bloqueadas",
     "Unsanitary condition": "Condiciones insalubres",
     "Request Large Bulky Item Collection": "Recolección de objetos grandes",

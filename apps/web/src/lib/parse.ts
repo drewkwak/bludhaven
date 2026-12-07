@@ -239,6 +239,9 @@ export function parseQuestion(text: string, places: Places | undefined, here?: P
   if (/ (most|more) (affordable|inexpensive|reasonabl\w*) | (least|less) expensive /.test(s)) patch.rank = "bottom";
   else if (/ (most|highest|biggest|largest|fastest|top|priciest|expensive|most expensive|noisiest|loudest|worst|dirtiest|most dangerous) /.test(s)) patch.rank = "top";
   else if (/ (least|fewest|lowest|smallest|slowest|bottom|cheapest|cheap|fell|quietest|safest|cleanest) /.test(s) || / affordable (?!(housing|homes|units|apartments|lotter))/.test(s)) patch.rank = "bottom";
+  // "Where are there less rats": the comparative asks the same ranking as "least" (QA-466).
+  if (!patch.rank && / where (?:are|is) there (?:less|fewer) /.test(s)) patch.rank = "bottom";
+  if (!patch.rank && / where (?:are|is) there more (?!than )/.test(s)) patch.rank = "top";
   // "Falling fastest" ranks the largest falls first.
   if (patch.rank === "top" && FALL.test(s) && !/ (ris(?:e|es|en|ing)|rose|grew|grow\w*|increas\w*) /.test(s)) patch.rank = "bottom";
   if (MOVE.test(s) && / (ris(?:e|es|en|ing)|rose|grew|increas\w*|chang\w*|fell|fall\w*|drop\w*|declin\w*) /.test(s) && patch.rank && !patch.from) patch.lens = "change";
