@@ -242,3 +242,13 @@ export const RISKY =
 /** Measures people stack that no chain holds: they still mark a search as a stack, for Ask. */
 export const UNHELD =
   /asthma|(?:bad |dirty |poor |clean )?air(?: quality| pollution)?|pollution|trucks?(?: traffic)?|garbage|trash|litter|graffiti|schools?|rent burden(?:ed)?|homeless(?:ness)?|shelters?|obesity|diabetes|overdoses?|poverty|unemployment|jobs|(?:near (?:the |a )?)?subway(?: ridership| stations?)?|parks?|heat vulnerability|restaurant violations?/;
+
+/**
+ * In a stack, "the most crashes" and "fewer trees" cut against the city's rate (QA-425). One measure
+ * alone stays a ranking ("ZIP codes with the most rats").
+ */
+export function superlative(before: string): "above" | "below" | undefined {
+  if (/ (?:the )?(?:most|more|highest|higher|worst|worse|biggest|bigger)$/.test(before)) return "above";
+  if (/ (?:the )?(?:fewest|least|fewer|less|lowest|lower|smallest)$/.test(before)) return "below";
+  return undefined;
+}

@@ -4013,7 +4013,7 @@
         "keep=bottom": "los {v} más bajos",
         "keep=above": "por encima de la tasa de la ciudad",
         "keep=below": "por debajo de la tasa de la ciudad",
-        "keep=any": "alguno",
+        "keep=any": "al menos uno",
         "keep=none": "ninguno",
         "keep=*": "a la vista"
       }
