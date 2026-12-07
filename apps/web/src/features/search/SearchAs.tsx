@@ -88,7 +88,7 @@ export function SearchAsPicker({
         {...stylex.props(s.pill, picked && s.picked)}
       >
         {picked ? null : <span aria-hidden="true" {...stylex.props(s.dot)} />}
-        <span>{kindName(as)}</span>
+        <span {...stylex.props(!picked && s.autoName)}>{kindName(as)}</span>
         <svg aria-hidden="true" viewBox="0 0 10 10" {...stylex.props(s.caret)}>
           <path d="M2.5 4l2.5 2.5L7.5 4" />
         </svg>
@@ -188,7 +188,7 @@ const s = stylex.create({
     gap: space.s1,
     flexShrink: 0,
     height: { default: layout.hit, [media.phone]: layout.rowCompact },
-    paddingInline: space.s2,
+    paddingInline: { default: space.s2, [media.phone]: space.s1 },
     borderRadius: shape.round,
     cornerShape: "round",
     borderWidth: layout.hairline,
@@ -203,6 +203,9 @@ const s = stylex.create({
     cursor: "pointer",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
+  // On a phone, Auto is its dot and caret only, so the box keeps its typing width; a kind picked
+  // keeps its name, since the box no longer reads text the usual way. The button's label names it.
+  autoName: { display: { default: null, [media.phone]: "none" } },
   // A kind picked: the pill stands out from the quiet Auto one, so the box plainly isn't on Auto.
   picked: { color: color.fg, borderColor: color.rule2, backgroundColor: color.select },
   dot: { width: space.s1, height: space.s1, borderRadius: shape.round, backgroundColor: color.fg3 },
