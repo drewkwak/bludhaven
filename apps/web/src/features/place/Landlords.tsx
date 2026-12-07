@@ -34,7 +34,7 @@ const WHAT: Record<string, [title: () => string, unit: () => string, ask: string
   evict: [msg.pl_ll_evict, msg.pl_ll_unit_evictions, "which landlords have the most evictions", msg.pl_ll_evict],
   dobviol: [msg.pl_ll_dobviol, msg.pl_ll_unit_violations, "which landlords have the most dob violations", msg.pl_ll_dobviol],
   ecb: [msg.pl_ll_ecb, msg.pl_ll_unit_violations, "which landlords have the most ecb violations", msg.pl_ll_ecb],
-  heat: [msg.pl_ll_heat, msg.pl_ll_unit_complaints, "which landlords have the most heat complaints", msg.pl_ll_heat_short],
+  heat: [msg.pl_ll_heat, msg.pl_ll_unit_heat, "which landlords have the most heat complaints", msg.pl_ll_heat_short],
 };
 /** A borough's FIPS code: its digit in a BBL, which names its file of the borough lists, and "in the Bronx". */
 const BORO: Record<string, [digit: string, scope: () => string]> = {
