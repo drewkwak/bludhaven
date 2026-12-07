@@ -36,7 +36,6 @@ const PICKS: { measure: MeasureRef; keep: Keep }[] = [
   { measure: { dataset: "shootings" }, keep: "above" },
   { measure: { dataset: "acs", cat: "median_household_income" }, keep: "below" },
   { measure: { dataset: "rent" }, keep: "above" },
-  { measure: { dataset: "liquor", cat: "food-and-beverage-business" }, keep: "above" },
   { measure: { dataset: "trees" }, keep: "below" },
   { measure: { dataset: "collisions" }, keep: "above" },
 ];
