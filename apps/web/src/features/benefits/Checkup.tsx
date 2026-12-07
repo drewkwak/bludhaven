@@ -750,11 +750,11 @@ const s = stylex.create({
   colgroup: { display: { default: null, [media.phone]: "none" } },
   tbody: { display: { default: null, [media.phone]: "block" } },
   groupTr: { display: { default: null, [media.phone]: "block" } },
-  cProgram: { width: { default: "21%", [media.phone]: "auto" } },
-  cWhat: { width: { default: "22%", [media.phone]: "0" } },
-  cWhy: { width: { default: "31%", [media.phone]: "0" } },
-  cStatus: { width: { default: "12%", [media.phone]: "0" } },
-  cApply: { width: { default: "14%", [media.phone]: "132px" } },
+  cProgram: { width: { default: "20%", [media.phone]: "auto" } },
+  cWhat: { width: { default: "21%", [media.phone]: "0" } },
+  cWhy: { width: { default: "30%", [media.phone]: "0" } },
+  cStatus: { width: { default: "11%", [media.phone]: "0" } },
+  cApply: { width: { default: "18%", [media.phone]: "132px" } },
   th: {
     position: "sticky", top: 0, zIndex: 1, backgroundColor: color.panel, textAlign: "left", paddingBlock: space.s2, paddingInline: space.s3, "::first-letter": { textTransform: "uppercase" } ,
     fontSize: t.xs, fontWeight: t.w500, color: color.fg3, whiteSpace: "nowrap", ...hair,
@@ -773,10 +773,12 @@ const s = stylex.create({
     backgroundColor: hover,
     display: { default: null, [media.phone]: "grid" }, gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "center", ...hair,
   },
-  td: { height: { default: "40px", [media.phone]: "auto" }, paddingBlock: { default: 0, [media.phone]: space.s3 }, paddingInline: space.s3,
-    borderBottomWidth: { default: layout.hairline, [media.phone]: 0 }, borderBottomStyle: "solid", borderBottomColor: color.rule, whiteSpace: { default: "nowrap", [media.phone]: "normal" }, overflow: "hidden", textOverflow: "ellipsis", color: color.fg },
+  // Cells wrap instead of cutting words off: on a 1280-wide screen the table is narrow, and "Tax refund
+  // for working peo…" or a clipped apply link reads as broken.
+  td: { height: { default: "40px", [media.phone]: "auto" }, paddingBlock: { default: space.s1, [media.phone]: space.s3 }, paddingInline: space.s3,
+    borderBottomWidth: { default: layout.hairline, [media.phone]: 0 }, borderBottomStyle: "solid", borderBottomColor: color.rule, whiteSpace: "normal", overflowWrap: "break-word", color: color.fg },
   name: { fontWeight: t.w500, fontSize: { default: t.md, [media.phone]: t.lg } },
   sub: { fontSize: t.sm, color: color.fg3, marginTop: space.s0 },
   why: { color: color.fg2, fontVariantNumeric: "tabular-nums" },
-  apply: { color: color.fg2, fontSize: t.sm, whiteSpace: "nowrap", display: "inline-flex", alignItems: "center", minHeight: layout.touch },
+  apply: { color: color.fg2, fontSize: t.sm, display: "inline-flex", alignItems: "center", minHeight: layout.touch },
 });
