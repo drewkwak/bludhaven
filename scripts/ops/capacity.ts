@@ -169,7 +169,7 @@ else {
     w: workersInvocationsAdaptive(limit: 2000, filter: {date_geq: $from, date_leq: $to}) { sum { requests cpuTimeUs } dimensions { date scriptName } }
     r: r2OperationsAdaptiveGroups(limit: 2000, filter: {date_geq: $from, date_leq: $to}) { sum { requests } dimensions { date actionType } }
     d: durableObjectsInvocationsAdaptiveGroups(limit: 2000, filter: {date_geq: $from, date_leq: $to}) { sum { requests } dimensions { date } } } } }`;
-  const b = await gql(B, { acc: account, from: iso(start), to: iso(now) });
+  const b = await gql<any>(B, { acc: account, from: iso(start), to: iso(now) });
   const a = b.data?.viewer?.accounts?.[0];
   if (!a) unavailable("Billing period", b.errors?.map((e) => e.message).join("; ") ?? "no data");
   else {
