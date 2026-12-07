@@ -445,7 +445,8 @@ const s = stylex.create({
     alignItems: "center",
     columnGap: space.s3,
     cursor: "pointer",
-    minHeight: layout.touch,
+    // A mouse needs less than a finger: the shorter rows let a laptop show every example.
+    minHeight: { default: layout.touch, [media.hover]: layout.row },
     paddingInline: "8px",
     borderRadius: shape.radius,
     // The list's sliding highlight (useGlide) marks the row under the pointer.

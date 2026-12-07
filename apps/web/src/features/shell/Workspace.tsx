@@ -2,6 +2,7 @@
 // the map stage in the middle with its instrument strip, legend and lanes under it, the dossier
 // right. Panels sit flush, divided by hairlines; nothing floats. Below 900 px the dossier becomes
 // a bottom sheet. Layout is chosen by CSS media queries only, so nothing shifts at hydration.
+import { removeRecent } from "../../lib/recent";
 import { useScheme } from "../../lib/theme";
 import { useAskFlags } from "../ask/useAskFlags";
 import { BackButton } from "./BackButton";
@@ -681,6 +682,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     askQuestion(q, (from.q || (/\b(my|this|here|our|nearby|near me)\b/i.test(q) && (from.sel.length || from.focus))) && !deep ? serializeSearch(from) : {}, ctl.signal, deep, onStep, turnstile, turnstile ? "retry" : via, builtIns.map((b) => b.words))
       .then((a) => {
         if (ctl.signal.aborted) return;
+        // Words that aren't a question about the city (a slip of the keys) don't stay in the recent searches.
+        if (a.refusal === "not_data") removeRecent(q.trim().replace(/\s+/g, " "));
         // A built-in answer Ask found to fit: shown as it is, with no model-written view. When Ask
         // couldn't run (the daily limit, an outage), one the word check finds fits is shown instead.
         const chosen = a.fit !== undefined ? builtIns[a.fit] : a.how.route === "fallback" && !a.refusal ? builtIns.find((b) => b.ok) : undefined;
