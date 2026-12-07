@@ -5,7 +5,7 @@ import { decodeDataset, decodeRoot, type DatasetManifest } from "@bludhaven/sche
 import { serverPubFetch } from "../../lib/pub.server";
 import type { Places } from "../../lib/data";
 import type { Site } from "./head";
-import { day, robotsTxt, sitemapDir, sitemapIndex, SITEMAP_LOCALES, STATIC_PAGES, urlset, type BuildingShards, type Loc } from "./crawl";
+import { day, robotsTxt, shardLocs, sitemapDir, sitemapIndex, SITEMAP_LOCALES, STATIC_PAGES, urlset, type BuildingShards, type Loc } from "./crawl";
 import type { Locale } from "../../lib/i18n";
 import { liveStories } from "../stories/list";
 
@@ -89,9 +89,8 @@ export async function crawlResponse(pathname: string, site: Site): Promise<Respo
     if (!b || !name) return notFound();
     const r = await serverPubFetch(`${b.prefix}${name}`);
     if (!r.ok) return notFound();
-    const ok = biz ? BUSINESS_ID_RE : /^\d{10}$/;
-    const ids = (await r.text()).split("\n").filter((x) => ok.test(x));
-    return xml(urlset(site, ids.map((id) => ({ path: biz ? `/biz/${id}` : `/b/${id}`, lastmod: biz ? bizAt : buildingsAt })), locale));
+    const locs = shardLocs(await r.text(), biz ? BUSINESS_ID_RE : /^\d{10}$/, biz ? "/biz/" : "/b/", biz ? bizAt : buildingsAt);
+    return xml(urlset(site, locs, locale));
   }
   return notFound();
 }

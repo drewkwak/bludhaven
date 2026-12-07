@@ -71,6 +71,21 @@ export const SITEMAP_LOCALES: readonly Locale[] = INDEXED;
 /** The pages that are not entities: the map, the directory, the benefits checkup, the restaurant grades guide, the stories, the catalog and the privacy note. */
 export const STATIC_PAGES = ["/", "/benefits", "/restaurant-grades", "/places", "/stories", "/catalog", "/privacy", "/donate"];
 
+/**
+ * A sitemap shard's pages: one id a line, optionally followed by a tab and that page's last-changed
+ * day (building shards since Dec 2026). A line without one takes the dataset's date.
+ */
+export function shardLocs(text: string, ok: RegExp, prefix: string, fallback: string | undefined): Loc[] {
+  const out: Loc[] = [];
+  for (const line of text.split("\n")) {
+    const [id = "", at] = line.split("\t");
+    if (!ok.test(id)) continue;
+    const lastmod = at && /^\d{4}-\d{2}-\d{2}$/.test(at) ? at : fallback;
+    out.push(lastmod ? { path: `${prefix}${id}`, lastmod } : { path: `${prefix}${id}` });
+  }
+  return out;
+}
+
 /** The pipeline's sitemap shard list for building and business pages (`files.sitemap` + "index.json"). */
 export interface BuildingShards {
   v: 1;
