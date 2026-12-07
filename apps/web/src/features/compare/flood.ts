@@ -62,6 +62,8 @@ export function stormText(st: (number | null)[] | null, sandy?: Sandy): { head: 
     return { head: m.side_flood_unknown(), sub: m.side_flood_unknown_sub() };
   const unread = (st ?? []).some((c) => c == null);
   // Rain maps only: never "stays dry", which a lot Sandy's surge flooded (Stuy Town) is not (QA-207).
+  // A campus the surge reached in part (Stuy Town): the rain maps were read at one point, so say so (QA-396).
+  if (i >= STORMS.length && sandy === "part") return { head: m.side_flood_dry_center(), sub: m.side_flood_dry_center_sub() };
   if (i >= STORMS.length)
     return {
       head: m.side_flood_dry(),

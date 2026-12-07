@@ -247,6 +247,7 @@ describe("wrong facts on the building page", () => {
   test("L.L.C. stays in capitals", () => {
     expect(prettyOwner("ESRT EMPIRE STATE BUILDING, L.L.C.")).toBe("ESRT Empire State Building, L.L.C.");
     expect(prettyOwner("RED HOOK STORES,")).toBe("Red Hook Stores");
+    expect(prettyOwner("EAST 149TH STREET PARTNERS 46-5019263")).toBe("East 149th Street Partners");
   });
   test("initials led by a vowel stay in capitals, words that end in a sayable sound don't (QA-333)", () => {
     expect(prettyOwner("AHRC NYC")).toBe("AHRC NYC");

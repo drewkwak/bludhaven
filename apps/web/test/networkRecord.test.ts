@@ -72,6 +72,13 @@ describe("portfolioVerdict", () => {
     expect(v.bad).toBe(false);
     expect(v.body).toEndWith("That rate is lower than 90% of landlords with 50 or more homes.");
   });
+  test("at either end it says the highest or the lowest, with thousands grouped", () => {
+    expect(portfolioVerdict({ ...base, pct: 100, per100: 3036.4 }, 14).body).toEndWith(
+      ": 3,036 for every 100 homes. That is the highest rate of any landlord with 50 or more homes.",
+    );
+    expect(portfolioVerdict({ ...base, pct: 0 }, 42).body).toEndWith("That is the lowest rate of any landlord with 50 or more homes.");
+    expect(networkRecordText({ ...base, pct: 100 })).toEndWith("That is the highest rate of any landlord with 50 or more homes.");
+  });
   test("the middle is said as a little worse or better, never alarming", () => {
     expect(portfolioVerdict({ ...base, pct: 60 }, 42).head).toBe("A little worse than average");
     expect(portfolioVerdict({ ...base, pct: 40 }, 42).head).toBe("A little better than average");
