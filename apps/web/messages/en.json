@@ -8086,6 +8086,7 @@
   "pl_ll_unit_cases": "cases",
   "pl_ll_unit_complaints": "complaints",
   "pl_ll_unit_evictions": "evictions",
+  "pl_ll_unit_heat": "heat complaints",
   "pl_ll_unit_violations": "violations",
   "pl_ll_worst": "Its worst buildings, per 100 homes",
   "pl_ll_worst_of": "Its worst buildings, per 100 homes · of its {n} largest",
