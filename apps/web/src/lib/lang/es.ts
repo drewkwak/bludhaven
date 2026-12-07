@@ -10,6 +10,8 @@ const r = (re: string, to: string): Rule => [new RegExp(` ${re} `, "g"), to];
 const names = ["el barrio", "barrio chino", "loisaida"];
 
 const rules: Rule[] = [
+  // The silent h left off ("peatones eridos", "omicidios"): put back before any rule reads the word (QA-483).
+  r("(eridos?|eridas?|omicidios?|abitantes?|ogar(?:es)?)", "h$1"),
   // The building in the past (the page's Then view): "como se veia 350 5th Ave en 1924".
   r("como (?:se veia|era|lucia) (.+?) en (?:el (?:ano )?)?((?:18|19)\\d\\d)", "what did $1 look like in $2"),
   r("fotos? (?:antiguas?|viejas?|historicas?|de impuestos) (?:de|del)", "old photos of"),

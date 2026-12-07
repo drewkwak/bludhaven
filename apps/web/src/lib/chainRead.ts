@@ -6,6 +6,7 @@
 import type { Chain, ChainGrain, ChainNorm, ChainStep, Keep, MeasureRef } from "@bludhaven/schema";
 import { MAX_STEPS } from "@bludhaven/schema";
 import { mend } from "./chainMend";
+import { type Found, type Hit, owner } from "./chainOwner";
 import { shareDown } from "./chainShare";
 import { AREAS, BOROUGHS, GRAINS, KNOWN, MEASURES, NORMS, RISKY, RULED, RULES, UNHELD, VALUES, superlative, CITY_CMP, cityCmp } from "./chainWords";
 
@@ -27,12 +28,6 @@ const norm = (s: string) =>
       .replace(CITY_CMP, cityCmp),
   );
 
-const JOINS = new Set(["and", "then", "plus", "also", "with", "or", "vs", "versus", "but", "while", "whereas", "yet"]);
-
-interface Hit {
-  from: number;
-  to: number;
-}
 
 /** Each match of `re` as a whole-word span, first from left; consumed spans are blanked in `s`. */
 function take(s: { v: string }, re: RegExp): (Hit & { m: RegExpExecArray })[] {
@@ -49,11 +44,6 @@ function take(s: { v: string }, re: RegExp): (Hit & { m: RegExpExecArray })[] {
   return out;
 }
 
-interface Found {
-  measure: MeasureRef;
-  at: Hit;
-  keep?: Keep;
-}
 
 /** The measures named, in the order typed. */
 function measuresIn(s: { v: string }): Found[] {
@@ -69,22 +59,6 @@ function measuresIn(s: { v: string }): Found[] {
     return [ruled ? { ...f, keep: ruled.keep } : f];
   });
   return merged.sort((a, b) => a.at.from - b.at.from);
-}
-
-/** The measure a rule or count sits with: the next one when only a word or two lies between, else the one before. */
-function owner(at: Hit, ms: readonly Found[], text: string): number {
-  const next = ms.findIndex((x) => x.at.from >= at.to);
-  const prev = next < 0 ? ms.length - 1 : next - 1;
-  if (next >= 0) {
-    const gap = text.slice(at.to, ms[next]?.at.from).trim();
-    const words = gap ? gap.split(" ") : [];
-    // "Rats above average and evictions": a joining word between says the rule closed the step before.
-    const joined = words.some((w) => JOINS.has(w));
-    // "Heat complaints are bad, add evictions": a rule said as "is …" tells of the measure before it.
-    const said = /^(?:is|are|gets?|got|runs?|stays?) /.test(text.slice(at.from, at.to));
-    if (prev < 0 || (words.length <= 2 && !joined && !said)) return next;
-  }
-  return Math.max(prev, 0);
 }
 
 export interface ChainRead {
@@ -113,7 +87,7 @@ interface Rule extends Hit {
 /** Each rule on the step it sits with; false when a number in one cannot be read. */
 function withRules(steps: ChainStep[], rules: readonly Rule[], ms: readonly Found[], t: string): boolean {
   for (const r of rules) {
-    const i = owner(r, ms, t);
+    const i = owner(r, ms, t, rules);
     const st = steps[i];
     // "No" right before a measure names that measure's absence; anywhere else it is not a rule.
     if (!st || (r.keep === "none" && i !== ms.findIndex((x) => x.at.from >= r.to))) continue;
@@ -137,7 +111,7 @@ function shared(steps: ChainStep[], p: { rules: readonly Rule[]; ms: readonly Fo
     // "Above-average rats and evictions": the side is both measures' (QA-453); a number stays with its own.
     if (r.keep !== "above" && r.keep !== "below") continue;
     const i = p.ms.findIndex((x) => x.at.from >= r.to);
-    if (i < 0 || owner(r, p.ms, t) !== i) continue;
+    if (i < 0 || owner(r, p.ms, t, p.rules) !== i) continue;
     shareDown(steps, p.ms, t, { from: i, keep: r.keep });
   }
   trailing(steps, p, t);

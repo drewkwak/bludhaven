@@ -434,6 +434,8 @@
  "zip codes with the most shootings": "right",
  "neighborhoods with the lowest income": "right",
  "rank manhattan neighborhoods by evictions": "right",
+ "manhattan neighborhoods with more heat complaints than the city, fewer evictions and high rent": "right",
+ "neighborhoods with more rats than the city, more heat complaints than the city and lower income": "right",
  "neighborhoods with the fewest evictions": "right",
  "top 10 neighborhoods for heat complaints in the bronx": "right",
  "zip codes with fewer than 5 liquor stores and crime above average": "right",
