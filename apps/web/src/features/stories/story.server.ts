@@ -4,6 +4,7 @@
 // origin, and so it can keep a policy of its own: the page's script and style sheet are inline,
 // which the app's nonce policy would block.
 import type { StoryPath } from "./paths";
+import { STORY_POLICY } from "../../security";
 
 export { isStory, isStorySpanish, storyAt, storySpanish } from "./paths";
 
@@ -13,21 +14,6 @@ const PAGES: Record<string, string> = Object.fromEntries(
     ([file, html]) => [`/s/${file.slice(2, -".html".length)}`, html],
   ),
 );
-
-/** The story's policy: everything from this origin, its own inline script and styles, nothing else. */
-const POLICY = [
-  "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
-  "script-src-attr 'none'",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:",
-  "font-src 'self'",
-  "connect-src 'self'",
-  "object-src 'none'",
-  "base-uri 'none'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-].join("; ");
 
 /**
  * A story page, published and indexable; `origin` is the site's own
@@ -40,7 +26,7 @@ export function storyResponse(path: StoryPath, origin: string): Response {
     headers: {
       "content-type": "text/html; charset=utf-8",
       "cache-control": "public, max-age=300",
-      "content-security-policy": POLICY,
+      "content-security-policy": STORY_POLICY,
     },
   });
 }
