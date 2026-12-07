@@ -1,7 +1,8 @@
 // The spend cap's arithmetic (Ask plan, "A hard cap keeps the bill fixed"), kept pure so it is
 // tested without a Durable Object. Each day may spend its even share of what is left in the month;
-// one session at most 20% of that share (and 20 questions), one IP at most 30% (and 40). A question
-// reserves its worst case before it runs and settles to its real cost after.
+// one session at most 20% of that share (and 100 questions), one IP at most 30% (and 500, since a
+// whole office shares one network address). A question reserves its worst case before it runs and
+// settles to its real cost after.
 
 export interface Limits {
   monthCap: number;
@@ -13,7 +14,7 @@ export interface Limits {
   ceiling: number;
 }
 
-export const LIMITS: Limits = { monthCap: 15, sessionShare: 0.2, ipShare: 0.3, sessionQuestions: 20, ipQuestions: 40, ceiling: 0.01 };
+export const LIMITS: Limits = { monthCap: 15, sessionShare: 0.2, ipShare: 0.3, sessionQuestions: 100, ipQuestions: 500, ceiling: 0.01 };
 
 export interface Usage {
   month: number;

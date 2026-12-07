@@ -120,6 +120,10 @@ let wordIndex: Map<string, string[]> | undefined;
 let wordIndexOf: Places["nta"] | undefined;
 /** A word in this many NTA names or more is a kind of place ("heights", "park"), not a place. */
 const GENERIC_AT = 5;
+// A word that names a kind of area ("by borough", "which council district") is the grain of the
+// answer, never a place, though "Borough Park" and "Financial District" carry it in their names.
+const AREA_UNIT = /^(borough|district|council|community|precinct|county|tract|division|section|zone|region)s?$/;
+
 function sharedWord(s: string, p: Places): Parsed["place"] {
   if (!wordIndex || wordIndexOf !== p.nta) {
     wordIndex = new Map();
@@ -133,7 +137,7 @@ function sharedWord(s: string, p: Places): Parsed["place"] {
     }
   }
   for (const typed of s.split(" ")) {
-    if (typed.length < 5) continue;
+    if (typed.length < 5 || AREA_UNIT.test(typed)) continue;
     const ids = wordIndex.get(typed) ?? wordIndex.get(typed.replace(/s$/, ""));
     if (!ids || ids.length >= GENERIC_AT) continue;
     const all = [...ids].sort();

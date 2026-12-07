@@ -24,7 +24,7 @@ import {
   type Line,
   type Sense,
 } from "./lexicon";
-import { nearest, norm, stem, tokens, type Token } from "./words";
+import { nearest, norm, slip, stem, tokens, type Token } from "./words";
 
 export interface Word {
   w: string;
@@ -42,6 +42,8 @@ export interface Plan {
   gaps: Extract<Sense, { tag: "gap" }>[];
   /** Words that carry meaning and that the reader couldn't read, as typed. */
   unread: string[];
+  /** Words read only because some place names share them ("senior", "fires"): a kind at best, a guess. */
+  guessed?: string[];
   /** Words read only as greetings, filler and the like: no place, subject, ask or time. */
   empty: boolean;
   /** The search with its typos read as the words they were near, when there were any. */
@@ -219,7 +221,7 @@ export function readPlan(text: string, ctx: ReadContext): Plan {
     if ([...lines, ...TAIL].some(([re]) => new RegExp(re.source).test(` ${t.w} `))) continue;
     if (ctx.names?.has(normName(t.w))) continue;
     const near = nearest(t.w, vocab);
-    if (near) fixes[i] = near;
+    if (near && slip(t.w, near)) fixes[i] = near;
   }
   const fixed = Object.keys(fixes).length ? ts.map((t, i) => fixes[i] ?? t.w).join(" ") : undefined;
   if (fixed) {
@@ -267,7 +269,12 @@ export function readPlan(text: string, ctx: ReadContext): Plan {
   // A word many place names share ("nail", "community", "dog") reads as part of a kind of place, as
   // the place-name kinds do (lib/kindPlaces); a word in none of them ("tattoo") stays unread.
   const common = ctx.names ? nameWords(ctx.names) : undefined;
-  for (const w of words) if (!w.sense && common?.has(w.w)) w.sense = { tag: "head" };
+  const guessed: string[] = [];
+  for (const w of words)
+    if (!w.sense && common?.has(w.w)) {
+      w.sense = { tag: "head" };
+      guessed.push(w.w);
+    }
   const unread = words.filter((w) => !w.sense && !/\d/.test(w.w)).map((w) => w.w);
   const empty =
     !subjects.length &&
@@ -275,7 +282,7 @@ export function readPlan(text: string, ctx: ReadContext): Plan {
     !places.length &&
     !asks.length &&
     words.every((w) => !w.sense || ["greet", "filler", "rel", "head"].includes(w.sense.tag));
-  return { words, subjects, asks, places, gaps, unread, empty, ...(fixed ? { fixed } : {}) };
+  return { words, subjects, asks, places, gaps, unread, guessed, empty, ...(fixed ? { fixed } : {}) };
 }
 
 const NAME_WORDS_MIN = 3;

@@ -494,6 +494,26 @@ export const CASES: Case[] = [
   nothave("subway delays", "dont-have", undefined, undefined, "QA-353"),
   nothave("loud neighbors bushwick", "dont-have", undefined, undefined, "QA-354"),
   building("heat complaints in my building 350 5th ave", "building", undefined, undefined, "QA-356"),
+  // Demo sweep (Dec 7): dataset names, agency acronyms and words the reader doesn't hold go to Ask,
+  // whose catalog lists every dataset, never "couldn't read that".
+  special("fdny dispatch", "model", undefined, undefined, "demo sweep"),
+  special("CCRB complaints by precinct", "model"),
+  special("potholes in staten island", "model"),
+  special("法拉盛的房租", "model"),
+  special("abogado gratis para inmigrantes", "help|model"),
+  // A real word is never respelled into another one ("election" as "eviction", "garbage" as "garage").
+  special("election results by neighborhood", "model|dont-have"),
+  special("missed garbage pickup", "model|dont-have"),
+  special("lead paint violations", "model|area", undefined, undefined),
+  special("fires in the bronx", "model|dont-have"),
+  // The grain of an answer ("by borough", "which council district") is never a place called by it
+  // (Borough Park, the Financial District): the answer is citywide.
+  rank("which borough has the most evictions", "rank|area", "evictions( city:nyc)?\\s*$"),
+  rank("which council district has the most evictions", "rank|area", "evictions( city:nyc)?\\s*$"),
+  measure("murders by borough", "dots|area|rank", "murder( city:nyc)?\\s*$"),
+  // A neighborhood's name in a question is the neighborhood, never a building that shares a word of it.
+  measure("rent stabilized units in washington heights", "area|verdict|compare|place|rank|model"),
+  special("is eric adams corrupt", "model|dont-have|unread"),
   // Typed in the search bar of a building's or a place's page: answered there, not over the city map.
   onEsb("internet?", "building", "utilities", undefined, "QA, Dec 2"),
   onEsb("what internet can I get", "building", "utilities"),

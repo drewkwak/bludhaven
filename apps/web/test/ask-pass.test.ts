@@ -50,8 +50,8 @@ describe("Ask pass", () => {
       month: 0,
       monthBeforeToday: 0,
       day: 0,
-      session: { spent: 0, questions: 20 },
-      ip: { spent: 0, questions: 40 },
+      session: { spent: 0, questions: LIMITS.sessionQuestions },
+      ip: { spent: 0, questions: LIMITS.ipQuestions },
     };
     expect(admit(LIMITS, base, 30).ok).toBe(false);
     expect(admit(LIMITS, base, 30, LIMITS.ceiling, true)).toEqual({ ok: true });
