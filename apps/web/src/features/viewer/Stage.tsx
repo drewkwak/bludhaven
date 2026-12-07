@@ -1000,7 +1000,7 @@ function usePoster(boot: Boot, r: Resolved, search: ViewSearch, eventFrame: Even
   const cur = r.info.entry.slices[r.year]?.[r.basis];
   const base = r.lens === "change" ? r.info.entry.slices[r.from]?.[r.basis] : undefined;
   const z = search.z;
-  const plain = search.view === "map" && !search.relief && !search.net && !search.rank && !search.q && !search.sel.length && !search.focus && !search.steps.length && !eventFrame &&
+  const plain = search.view === "map" && !search.relief && !search.net && !search.rank && !search.q && !search.sel.length && !search.focus && !search.steps.length && !search.chain && !eventFrame &&
     search.layers.every((l) => l === "rent" || l === "boro" || isMapOverlay(l)) && !search.bearing && !search.pitch;
   const inRange = (zoom: number) => zoom >= POSTER_ZOOM[0] && zoom <= POSTER_ZOOM[1];
   // The same mark the live map will draw (ADR 0019), so the handoff doesn't change a color.

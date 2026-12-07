@@ -3,6 +3,7 @@
 // shaded on the map. The link between the first measure and each other one is read over every area
 // of the level, with a check inside each borough, and said in words that never claim a cause.
 import { useMemo, useState } from "react";
+import { LAYER_INFO } from "@bludhaven/catalog";
 import * as stylex from "@stylexjs/stylex";
 import { count, dropStep, type Chain, type ChainGrain } from "@bludhaven/schema";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -62,14 +63,15 @@ function headlineOf(r: Ready): string | undefined {
     const dir = msg.ch_more_less({ dir: (link.rho ?? 0) >= 0 ? "up" : "down" });
     return msg.ch_h_link({ word: link.word, a, b: lowerName(labels[link.step] ?? ""), n: count(link.n), many, dir });
   }
-  return out.kept < out.rows.length ? msg.ch_h_set({ k: count(out.kept), n: count(out.rows.length), many }) : undefined;
+  return out.kept < out.eligible ? msg.ch_h_set({ k: count(out.kept), n: count(out.eligible), many }) : undefined;
 }
 
 function ledeOf(d: ChainData | undefined, r: Ready | undefined, chain: Chain): string | undefined {
   if (d === undefined) return msg.ch_reading();
   if (!d.ok) {
     if (d.why === "levels") return msg.ch_levels();
-    return msg.ch_missing({ label: lowerName(chain.steps[d.step ?? 0]?.measure.dataset ?? "") });
+    const ds = chain.steps[d.step ?? 0]?.measure.dataset ?? "";
+    return msg.ch_missing({ label: lowerName(LAYER_INFO[ds]?.name ?? ds) });
   }
   if (!r) return undefined;
   if (!r.out.kept) return msg.ch_empty({ one: r.one });
@@ -81,7 +83,7 @@ function ledeOf(d: ChainData | undefined, r: Ready | undefined, chain: Chain): s
 function linkLede(r: Ready, link: Link): string {
   if (link.word === "too_few") return "";
   const word = upperFirst(msg.ch_word({ word: link.word }));
-  return r.out.kept < r.out.rows.length
+  return r.out.kept < r.out.eligible
     ? msg.ch_link_lede({ word, n: count(link.n), many: r.many, k: count(r.out.kept) })
     : msg.ch_link_lede_all({ word, n: count(link.n), many: r.many });
 }
@@ -153,7 +155,7 @@ function Chips({ chain, r, nav }: { chain: Chain; r: Ready | undefined; nav: Nav
   return (
     <div role="group" aria-label={msg.ch_label()} {...stylex.props(c.chips)}>
       {chain.steps.map((st, j) => {
-        const label = r?.labels[j] ?? st.measure.dataset;
+        const label = r?.labels[j] ?? LAYER_INFO[st.measure.dataset]?.name ?? st.measure.dataset;
         const out = r?.out.steps[j];
         return (
           <span key={j} {...stylex.props(c.chip, chain.sort === j && c.on)}>
@@ -231,8 +233,8 @@ function Rows({ r, rows, go }: { r: Ready; rows: ChainRow[]; go: (id: string) =>
           {msg.ch_show_all({ n: count(rows.length) })}
         </button>
       ) : null}
-      {out.kept < out.rows.length ? (
-        <p {...stylex.props(s.n)}>{msg.ch_rest({ c: count(out.rows.length - out.kept), many: r.many })}</p>
+      {out.kept < out.eligible ? (
+        <p {...stylex.props(s.n)}>{msg.ch_rest({ c: count(out.eligible - out.kept), many: r.many })}</p>
       ) : null}
     </>
   );
@@ -284,21 +286,8 @@ export function ChainPanel({
   const rows = r ? r.out.rows.filter((row) => row.kept && row.vals[chain.sort] != null) : [];
   useChainMap(r, rows, chain.sort);
   const grain = r?.grain ?? "nta";
-  // A row opens its area on the sort step's own map, not the default rent map.
-  const sorted = chain.steps[chain.sort]?.measure;
-  const go = (id: string) =>
-    nav(
-      {
-        chain: undefined,
-        ...(sorted ? { layers: [sorted.dataset, "boro"], cat: sorted.cat } : {}),
-        sel: [`${grain}:${id}`],
-        level: grain,
-        rank: undefined,
-        steps: [],
-        query: undefined,
-      },
-      { push: true },
-    );
+  // A row selects its area and keeps the chain: the map stays on the stack and the area's own page opens below.
+  const go = (id: string) => nav({ sel: [`${grain}:${id}`], level: grain }, { push: true });
   const scatter = r ? scatterOf(r, r.out.links[0]) : undefined;
   return (
     <Answer

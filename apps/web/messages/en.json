@@ -3781,8 +3781,9 @@
   "bld_zoom": "Zoom",
   "bld_zoom_in": "Zoom in",
   "bld_zoom_out": "Zoom out",
+  "ch_311_all": "All 311 requests",
   "ch_bars": "Bar and restaurant liquor licenses",
-  "ch_boro_item": "{boro} {word}",
+  "ch_boro_item": "{boro}: {word}",
   "ch_boros": "By borough: {list}.",
   "ch_city": "City rate {v}",
   "ch_cond": [
@@ -3845,7 +3846,7 @@
     }
   ],
   "ch_label": "Areas compared step by step",
-  "ch_levels": "These measures aren't counted over the same areas yet: one is by ZIP code only, another by census tract only.",
+  "ch_levels": "These measures aren't counted over the same areas yet: one only by ZIP code, the other only by census tract or neighborhood.",
   "ch_link_lede": "{word}, read over all {n} {many} with enough residents, not only the {k} that match.",
   "ch_link_lede_all": "{word}, read over all {n} {many} with enough residents.",
   "ch_map_unit": "{unit}, {year}, {many} that match",
@@ -3864,6 +3865,9 @@
       }
     }
   ],
+  "ch_noise": "Noise complaints",
+  "ch_noise_day": "Noise complaints by day",
+  "ch_noise_night": "Noise complaints at night",
   "ch_rank_axis": "{label}, ranked",
   "ch_ratio": "The {k} {many} with {rule} have {ratio} times the {b} rate of the rest; {above} of them are above the city rate.",
   "ch_ratio_others": "The {k} {many} that pass the other steps have {ratio} times the {b} rate of the rest; {above} of them are above the city rate.",
@@ -3917,7 +3921,7 @@
         "word"
       ],
       "match": {
-        "word=none": "none",
+        "word=none": "no clear link",
         "word=weak": "weak",
         "word=moderate": "moderate",
         "word=strong": "strong",

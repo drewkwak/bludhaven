@@ -128,6 +128,8 @@ export interface ChainOut {
   /** Every area of the level, sorted by the sort step (set first, highest first). */
   rows: ChainRow[];
   kept: number;
+  /** Areas with a value on every step: what "of n" counts. */
+  eligible: number;
   links: Link[];
   /** Two steps read the same source: a link between them is partly the same records twice. */
   sameSource: boolean;
@@ -255,7 +257,8 @@ export function runChain({ grain, areas, steps, sort = 0 }: ChainIn): ChainOut {
       keep = keep === "any" ? "above" : "below";
       mask = keepMask({ vals: v, raw, keep, city });
     }
-    set = set.map((x, i) => x && mask[i] === true);
+    // An area with no value on a step (too few residents, no records) is never in the set.
+    set = set.map((x, i) => x && mask[i] === true && v[i] != null);
     const small = raw.filter((x, i) => x != null && v[i] == null).length;
     const out: StepOut = {
       norm,
@@ -308,6 +311,7 @@ export function runChain({ grain, areas, steps, sort = 0 }: ChainIn): ChainOut {
     steps: cells.map((c) => c.out),
     rows,
     kept: set.filter(Boolean).length,
+    eligible: areas.filter((_, i) => cells.every((c) => c.v[i] != null)).length,
     links,
     sameSource: new Set(ds).size < ds.length,
   };

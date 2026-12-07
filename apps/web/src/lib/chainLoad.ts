@@ -26,7 +26,13 @@ import { loadAcs } from "./rates";
 import { m as msg } from "../paraglide/messages.js";
 
 /** Measures whose catalog name reads like a form field. */
-const LABEL: Record<string, () => string> = { "liquor.food-and-beverage-business": msg.ch_bars };
+const LABEL: Record<string, () => string> = {
+  "liquor.food-and-beverage-business": msg.ch_bars,
+  "noise311.": msg.ch_noise,
+  "noise311.night": msg.ch_noise_night,
+  "noise311.day": msg.ch_noise_day,
+  "311x.": msg.ch_311_all,
+};
 
 const GRAINS: readonly ChainGrain[] = ["tract", "nta", "zip"];
 const key = (r: MeasureRef, g: ChainGrain) => `${r.dataset}.${g}.2020${r.cat ? `.${r.cat}` : ""}`;
@@ -113,9 +119,14 @@ function areasOf(
 ): ChainArea[] {
   const { acs, area } = sets;
   const km = area?.areas[grain];
+  // A tract's name says only its number: the borough goes with it ("Census tract 249, Brooklyn").
+  const tractName = (id: string) => {
+    const t = places.tract[id];
+    return t ? `${t[0]}, ${places.borough[id.slice(0, 5)]?.[0] ?? ""}`.replace(/, $/, "") : undefined;
+  };
   const names: Record<ChainGrain, (id: string) => string | undefined> = {
     nta: (id) => places.nta[id]?.[0],
-    tract: (id) => places.tract[id]?.[0],
+    tract: tractName,
     zip: (id) => id,
   };
   const sc = chain.scope;

@@ -3781,8 +3781,9 @@
   "bld_zoom": "Zoom",
   "bld_zoom_in": "Acercar",
   "bld_zoom_out": "Alejar",
+  "ch_311_all": "Todas las solicitudes al 311",
   "ch_bars": "Licencias de alcohol de bares y restaurantes",
-  "ch_boro_item": "{boro} {word}",
+  "ch_boro_item": "{boro}: {word}",
   "ch_boros": "Por condado: {list}.",
   "ch_city": "Tasa de la ciudad {v}",
   "ch_cond": [
@@ -3838,14 +3839,14 @@
         "level"
       ],
       "match": {
-        "level=nta": "Búsqueda apilada · por vecindario",
+        "level=nta": "Búsqueda apilada · por barrio",
         "level=zip": "Búsqueda apilada · por código postal",
         "level=*": "Búsqueda apilada · por sector censal"
       }
     }
   ],
   "ch_label": "Zonas comparadas paso a paso",
-  "ch_levels": "Estas medidas todavía no se cuentan sobre las mismas zonas: una va solo por código postal y otra solo por sector censal.",
+  "ch_levels": "Estas medidas todavía no se cuentan sobre las mismas zonas: una solo por código postal y la otra solo por sector censal o barrio.",
   "ch_link_lede": "{word}, medida en los {n} {many} con suficientes residentes, no solo en los {k} que cumplen.",
   "ch_link_lede_all": "{word}, medida en los {n} {many} con suficientes residentes.",
   "ch_map_unit": "{unit}, {year}, {many} que cumplen",
@@ -3864,6 +3865,9 @@
       }
     }
   ],
+  "ch_noise": "Quejas por ruido",
+  "ch_noise_day": "Quejas por ruido de día",
+  "ch_noise_night": "Quejas por ruido de noche",
   "ch_rank_axis": "{label}, por posición",
   "ch_ratio": "Los {k} {many} con {rule} tienen {ratio} veces la tasa de {b} del resto; {above} están por encima de la tasa de la ciudad.",
   "ch_ratio_others": "Los {k} {many} que pasan los otros pasos tienen {ratio} veces la tasa de {b} del resto; {above} están por encima de la tasa de la ciudad.",
@@ -3917,7 +3921,7 @@
         "word"
       ],
       "match": {
-        "word=none": "ninguna",
+        "word=none": "sin relación clara",
         "word=weak": "débil",
         "word=moderate": "moderada",
         "word=strong": "fuerte",
