@@ -425,3 +425,9 @@ export function zipBoro(zip: string): string | undefined {
 /** County FIPS of a neighborhood code's borough. */
 export const ntaBoro = (nta: string) =>
   ({ BX: "36005", BK: "36047", MN: "36061", QN: "36081", SI: "36085" })[nta.slice(0, 2)];
+
+/** The areas listed and mapped: the set, or with one layer that keeps none, every area ranked by it (QA-463). */
+export function shownRows(out: ChainOut, sort: number): ChainRow[] {
+  const all = out.kept === 0 && out.steps.length === 1;
+  return out.rows.filter((row) => (all || row.kept) && row.vals[sort] != null);
+}

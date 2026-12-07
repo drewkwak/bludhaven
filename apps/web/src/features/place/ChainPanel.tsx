@@ -12,7 +12,7 @@ import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { useAnswerMap, useRowHover } from "../../lib/answerPaint";
 import type { Boot } from "../../lib/boot";
-import { runChain, type ChainOut, type ChainRow, type Link } from "../../lib/chain";
+import { runChain, shownRows, type ChainOut, type ChainRow, type Link } from "../../lib/chain";
 import { scatterOf } from "../../lib/chainScatter";
 import { Layers, ruleOf, unitOf } from "./ChainLayers";
 import { usePlateShapes } from "./ChainPlates";
@@ -113,6 +113,8 @@ function emptyLine(r: Ready): string {
   const at = r.out.steps.findIndex((st) => st.left === 0);
   const label = r.labels[at];
   if (at < 0 || label === undefined) return msg.ch_empty({ one: r.one });
+  // One layer that keeps none: every area is listed, ranked by it, rather than an empty map (QA-463).
+  if (r.out.steps.length === 1) return msg.ch_empty_one({ one: r.one, n: count(r.out.eligible), many: r.many, label: lowerName(label) });
   return msg.ch_empty_at({ one: r.one, n: String(at + 1), label: lowerName(label) });
 }
 
@@ -364,7 +366,7 @@ export function ChainPanel({
   // Inside a neighborhood the areas are its tracts by design: no level was refused there.
   const want = chain.scope.kind === "nta" ? undefined : chain.grain;
   const r = useMemo(() => ready(d, chain.sort, want), [d, chain.sort, want]);
-  const rows = r ? r.out.rows.filter((row) => row.kept && row.vals[chain.sort] != null) : [];
+  const rows = r ? shownRows(r.out, chain.sort) : [];
   const blank = blankOf(d, r, rows.length, chain);
   const box = scopeBox(chain, places);
   // A new stack frames its areas again, even where its box is the last one's (QA-447).

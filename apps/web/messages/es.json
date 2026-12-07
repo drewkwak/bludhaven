@@ -4035,6 +4035,7 @@
   ],
   "ch_empty": "Ningún {one} cumple todos los pasos.",
   "ch_empty_at": "Ningún {one} pasa la capa {n} ({label}), así que a las capas siguientes no les queda nada que filtrar. Quita esa capa o cambia su regla.",
+  "ch_empty_one": "Ninguna zona pasa la única capa ({label}). Abajo están los {n} {many}, ordenados por ella.",
   "ch_h_link": [
     {
       "declarations": [
@@ -4144,7 +4145,7 @@
       }
     }
   ],
-  "ch_no_cut": "{n} {many} · ninguna capa las filtra aún: toca una regla para fijarla",
+  "ch_no_cut": "{n} {many} · ninguna capa filtra todavía: toca una regla para fijarla",
   "ch_noise": "Quejas por ruido",
   "ch_noise_day": "Quejas por ruido de día",
   "ch_noise_night": "Quejas por ruido de noche",

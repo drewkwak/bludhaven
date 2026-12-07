@@ -4035,6 +4035,7 @@
   ],
   "ch_empty": "No {one} matches every step.",
   "ch_empty_at": "No {one} gets past layer {n} ({label}), so the layers after it have nothing left to narrow. Remove that layer or change its rule.",
+  "ch_empty_one": "No {one} passes the one layer ({label}). All {n} {many} are listed by it instead.",
   "ch_h_link": [
     {
       "declarations": [
