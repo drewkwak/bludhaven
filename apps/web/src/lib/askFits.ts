@@ -178,7 +178,7 @@ export function describeQuery(x: Query, name: (e: EntityRef) => string | undefin
   const panel = m0 && "dataset" in m0 ? PANEL_WORDS[`${m0.dataset}:${m0.cat ?? ""}`] : undefined;
   if (panel) return panel(where);
   const health = m0 && "dataset" in m0 && m0.dataset === "ehdp" && m0.cat ? indicatorName(Number(m0.cat.split("-")[0])) : undefined;
-  if (health) return `Ranks the city's community districts by ${health} (Health Department), ${m0 && "cat" in m0 && m0.cat?.endsWith("-low") ? "lowest" : "highest"} first, latest year, against the city rate`;
+  if (health) return `Ranks community districts${where} by ${health} (Health Department), ${m0 && "cat" in m0 && m0.cat?.endsWith("-low") ? "lowest" : "highest"} first, latest year, against the city rate`;
   if (m0 && "dataset" in m0 && m0.dataset === "subwaycrime") return subwayCrimeWords(m0.cat);
   switch (x.op) {
     case "rank": {

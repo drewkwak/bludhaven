@@ -7726,6 +7726,8 @@
   "pl_health_down_from": "bajó desde {prev}",
   "pl_health_geo_cd": "distritos comunitarios",
   "pl_health_geo_uhf": "zonas de salud",
+  "pl_health_in_high": "{top} es el más alto {in} en {what}: {value}, frente a {city} en toda la ciudad{times}.",
+  "pl_health_in_low": "{top} es el más bajo {in} en {what}: {value}, frente a {city} en toda la ciudad{times}.",
   "pl_health_kick": "Clasificación · {measure} · {geo} · {period}",
   "pl_health_kick_loading": "Clasificación · salud · distritos",
   "pl_health_label": "Salud por barrio",

@@ -7793,6 +7793,8 @@
   "pl_health_down_from": "down from {prev}",
   "pl_health_geo_cd": "community districts",
   "pl_health_geo_uhf": "health neighborhoods",
+  "pl_health_in_high": "{top} ranks highest {in} on {what}: {value}, against {city} across the city{times}.",
+  "pl_health_in_low": "{top} ranks lowest {in} on {what}: {value}, against {city} across the city{times}.",
   "pl_health_kick": "Rank · {measure} · {geo} · {period}",
   "pl_health_kick_loading": "Rank · health · districts",
   "pl_health_label": "Health by neighborhood",
