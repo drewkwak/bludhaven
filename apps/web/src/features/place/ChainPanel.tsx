@@ -12,7 +12,7 @@ import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { useAnswerMap, useRowHover } from "../../lib/answerPaint";
 import type { Boot } from "../../lib/boot";
-import { runChain, shownRows, type ChainOut, type ChainRow, type Link } from "../../lib/chain";
+import { runChain, shownRows, type ChainOut, type ChainRow, type Link, type StepOut } from "../../lib/chain";
 import { scatterOf } from "../../lib/chainScatter";
 import { Layers, ruleOf, unitOf } from "./ChainLayers";
 import { usePlateShapes } from "./ChainPlates";
@@ -97,7 +97,8 @@ function ledeOf(d: ChainData | undefined, r: Ready | undefined, chain: Chain): s
   }
   if (!r) return undefined;
   // A level the measures don't come by is said first, before any number read at another (QA-416).
-  const level = r.asked ? msg.ch_level_note({ asked: r.asked, many: r.many }) : "";
+  const said = r.out.steps.length === 1 ? msg.ch_level_note_one : msg.ch_level_note;
+  const level = r.asked ? said({ asked: r.asked, many: r.many }) : "";
   // What a partial reading left out is said first, with the stack it opened (QA-429).
   return [chainNote(chain), level, findingOf(r)].filter(Boolean).join(" ") || undefined;
 }
@@ -229,11 +230,17 @@ function Rows({ r, rows, go }: { r: Ready; rows: ChainRow[]; go: (id: string) =>
           {msg.ch_show_all({ n: count(rows.length) })}
         </button>
       ) : null}
-      {out.kept < out.eligible ? (
+      {out.kept > 0 && out.kept < out.eligible ? (
         <p {...stylex.props(s.n)}>{msg.ch_rest({ c: count(out.eligible - out.kept), many: r.many })}</p>
       ) : null}
     </>
   );
+}
+
+/** The map's unit line. With none kept, every area is shown ranked (QA-464): none of them "match". */
+function mapUnit(r: Ready, st: StepOut, sort: number): string {
+  const say = r.out.kept ? msg.ch_map_unit : msg.ch_map_unit_all;
+  return say({ unit: unitOf(st, r.value[sort]), year: String(r.years[sort] ?? ""), many: r.many });
 }
 
 /** The map shades only the areas that pass every step, by the sort step's value. */
@@ -262,11 +269,7 @@ function useChainMap(
           level: r.grain,
           values: Object.fromEntries(rows.map((row) => [row.id, row.vals[sort] ?? 0])),
           title: label,
-          unit: msg.ch_map_unit({
-            unit: unitOf(st, r.value[sort]),
-            year: String(r.years[sort] ?? ""),
-            many: r.many,
-          }),
+          unit: mapUnit(r, st, sort),
           high: msg.pl_map_higher(),
           low: msg.pl_map_lower(),
           // Counts are whole; rates keep a decimal.
