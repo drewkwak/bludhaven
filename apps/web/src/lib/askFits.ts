@@ -112,6 +112,13 @@ const KIND: Record<string, string> = {
 };
 
 /** A built-in answer of the panel kind (lib/askLocal) in plain words. `name` names a place by its ref. */
+/**
+ * Built-in answers that read two things named in one question themselves ("more Japanese
+ * restaurants than pizza"): stacking words don't take the question away from them.
+ */
+const READS_BOTH = new Set(["cuisines"]);
+export const readsBoth = (x: Query) => x.measures.some((m) => "dataset" in m && READS_BOTH.has(m.dataset));
+
 /** Whether a built-in answer of the panel kind shows counts over time. */
 export const queryOverTime = (x: Query) => answersWhen(x);
 
