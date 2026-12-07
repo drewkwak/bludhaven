@@ -32,7 +32,7 @@ export const Route = createFileRoute("/building-violations")({
 });
 
 const openRow = (r: GuideRow) =>
-  r.of === null
+  r.of === null || r.of === 0
     ? m.guide_row_open_bare({ n: count(r.n) })
     : m.guide_row_open({ count: r.of, n: count(r.n), homes: count(r.of) });
 
