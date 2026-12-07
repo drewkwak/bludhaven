@@ -30,6 +30,14 @@ describe("subway crime by station", () => {
     expect(matchComplex("BROADWAY-EAST NEW YORK", [-73.905, 40.679], C)).toBe("3");
     expect(matchComplex("CHAMBERS STREET-WTC", [-74.0095, 40.713], C)).toBe("6");
   });
+  test("a name in full beats a longer name that contains it, even at the longer one's door", () => {
+    const U: ComplexPoint[] = [
+      { id: "u", name: "14 St-Union Sq", routes: "4 5 6 L N Q R W", x: -73.9906, y: 40.7357 },
+      { id: "s", name: "14 St", routes: "1 2 3", x: -74.0002, y: 40.7377 },
+    ];
+    expect(matchComplex("14 STREET", [-73.9906, 40.7357], U)).toBe("s");
+    expect(matchComplex("14 STREET-UNION SQUARE", [-73.9906, 40.7357], U)).toBe("u");
+  });
   test("a name two stations share, with no point to choose by, is neither", () => {
     expect(matchComplex("125 STREET", null, C)).toBeNull();
     expect(matchComplex("TIMES SQUARE-42 STREET", null, C)).toBe("4");

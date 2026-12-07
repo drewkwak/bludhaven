@@ -153,11 +153,15 @@ function byName(
   const scored = complexes
     .map((c) => {
       const d = at ? metres(at, [c.x, c.y]) : 0;
-      return { id: c.id, d, score: d > NAMED_M ? 0 : nameScore(want, tokens.get(c.id)) };
+      const have = tokens.get(c.id);
+      return { id: c.id, d, score: d > NAMED_M ? 0 : nameScore(want, have), exact: have?.size === new Set(want).size };
     })
     .filter((x) => x.score >= 0.5);
   const top = Math.max(0, ...scored.map((x) => x.score));
-  const best = scored.filter((x) => x.score === top).sort((x, y) => x.d - y.d);
+  const tier = scored.filter((x) => x.score === top);
+  // A name that is all of one complex's name and part of another's ("14 STREET": 14 St, and
+  // 14 St-Union Sq) is the one it names in full: NYPD writes "14 STREET-UNION SQUARE" for that one.
+  const best = (tier.some((x) => x.exact) ? tier.filter((x) => x.exact) : tier).sort((x, y) => x.d - y.d);
   // With no point to choose by, a name several complexes share ("14 STREET") is none of them.
   if (!at && best.length > 1) return null;
   return best[0]?.id ?? null;
