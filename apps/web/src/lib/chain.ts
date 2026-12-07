@@ -166,6 +166,18 @@ export function cityRate(
   return d ? (n * PER[norm]) / d : null;
 }
 
+/** The city rate over every area of the level, when the stack runs over a borough's or a neighborhood's. */
+function cityOf(
+  at: { areas: readonly ChainArea[]; cityAreas: readonly ChainArea[]; grain: ChainGrain },
+  col: ChainCol,
+  norm: Exclude<ChainNorm, "d">,
+  v: readonly (number | null)[],
+): number | null {
+  const { areas, cityAreas, grain } = at;
+  if (cityAreas === areas) return cityRate(areas, col, norm, v);
+  return cityRate(cityAreas, col, norm, cityAreas.map((a) => valueOf(a, col.values[a.id], norm, grain)));
+}
+
 interface MaskIn {
   vals: readonly (number | null)[];
   raw: readonly (number | null)[];
@@ -277,10 +289,7 @@ export function runChain({ grain, areas, steps, sort = 0, cityAreas = areas }: C
   const cells: Cell[] = steps.map(({ step: st, col }, j) => {
     const { norm, v } = pre[j] ?? { norm: normOf(st, col), v: [] };
     const raw = areas.map((a) => col.values[a.id] ?? null);
-    const city =
-      cityAreas === areas
-        ? cityRate(areas, col, norm, v)
-        : cityRate(cityAreas, col, norm, cityAreas.map((a) => valueOf(a, col.values[a.id], norm, grain)));
+    const city = cityOf({ areas, cityAreas, grain }, col, norm, v);
     let keep = st.keep,
       upgraded: Keep | undefined;
     let mask = keepMask({ vals: v, raw, keep, value: st.value, city });
