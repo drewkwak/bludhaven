@@ -155,5 +155,7 @@ export const CASES_ES: Case[] = [
   chain("barrios con ratas por encima del promedio y desalojos", "chain", "^nta city rodents:d:above~evictions"),
   chain("barrios de Brooklyn con tiroteos y arrestos", "chain", "^nta borough:36047 shootings~arrests"),
   chain("los 10 códigos postales con más tiroteos y arrestos", "chain", "^zip city shootings:d:top:10~arrests"),
+  chain("barrios de bajos ingresos con muchos desalojos", "chain", "^nta city acs\\.median_household_income:d:below~evictions"),
+  chain("bares y quejas de ruido", "chain", "^auto city liquor\\.food-and-beverage-business~noise311"),
   chain("barrios con más quejas de ruido por persona y árboles", "chain", "^nta city noise311:res~trees"),
 ];

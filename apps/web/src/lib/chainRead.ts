@@ -7,7 +7,15 @@ import type { Chain, ChainGrain, ChainNorm, ChainStep, Keep, MeasureRef } from "
 import { MAX_STEPS } from "@bludhaven/schema";
 
 /** Measures a chain can read, longest phrases first: each has area cubes (see lib/chainLoad). */
+const INCOME: MeasureRef = { dataset: "acs", cat: "median_household_income" };
+/** Words that carry their own rule with them: "low-income", "wealthy". */
+const RULED: [RegExp, MeasureRef, Keep][] = [
+  [/(?:low|lower|lowest|poor|poorer|poorest)[- ]income|poor(?:er|est)?/, INCOME, "below"],
+  [/(?:high|higher|highest)[- ]income|wealthy|wealthier|wealthiest|rich|richer|richest|affluent/, INCOME, "above"],
+];
+
 const MEASURES: [RegExp, MeasureRef][] = [
+  [/(?:median )?(?:household )?incomes?|earnings/, INCOME],
   [
     /(?:night ?time |late ?night |overnight )noise(?: complaints?)?|noise(?: complaints?)? (?:at night|after dark|overnight)/,
     { dataset: "noise311", cat: "night" },
@@ -28,7 +36,10 @@ const MEASURES: [RegExp, MeasureRef][] = [
     { dataset: "cannabis" },
   ],
   [/failed rat inspections?|rat activity/, { dataset: "rodents", cat: "failed-for-rat-activity" }],
-  [/(?:rat|rodent) (?:inspections?|complaints?|sightings?|reports?)|rats|rodents/, { dataset: "rodents" }],
+  [
+    /(?:rat|rodent) (?:inspections?|complaints?|sightings?|reports?|problems?|issues?|infestations?)|rats|rodents/,
+    { dataset: "rodents" },
+  ],
   [/(?:hpd|housing) complaints?|tenant complaints?/, { dataset: "hpdcomplaints" }],
   [/(?:hpd |housing |housing code |code )?violations/, { dataset: "hpd" }],
   [/(?:dob|building) violations/, { dataset: "dobviol" }],
@@ -132,7 +143,9 @@ const KNOWN = new Set(
     "large big number numbers count counts rate rates level levels ranked rank ranking order ordered sorted sort how " +
     "complaints complaint reports report calls call licenses license any some both too as well correlation correlate " +
     "correlated link linked relationship related relate between against along together alongside same filter filtered " +
-    "keep only just add stack stacked layer layered also plus please i want to see like would can could you"
+    "keep only just add stack stacked layer layered also plus please i want to see like would can could you " +
+    "but while yet whereas few little low lower fewer problem problems issue issues rates per where when who " +
+    "about how much versus x each across throughout among within side over time both either"
   ).split(" "),
 );
 
@@ -172,11 +185,13 @@ function take(s: { v: string }, re: RegExp): (Hit & { m: RegExpExecArray })[] {
 interface Found {
   measure: MeasureRef;
   at: Hit;
+  keep?: Keep;
 }
 
 /** The measures named, in the order typed. */
 function measuresIn(s: { v: string }): Found[] {
   const out: Found[] = [];
+  for (const [re, measure, keep] of RULED) for (const h of take(s, re)) out.push({ measure, at: h, keep });
   for (const [re, measure] of MEASURES) for (const h of take(s, re)) out.push({ measure, at: h });
   return out.sort((a, b) => a.at.from - b.at.from);
 }
@@ -246,12 +261,24 @@ function finish(steps: ChainStep[], ms: readonly Found[], t: string, leadN: numb
   for (const st of steps) if ((st.keep === "ge" || st.keep === "le") && st.norm === "d") st.norm = "raw";
 }
 
-/** Whether the words ask for a chain: a level and two measures or a cut, or steps to add. */
-function isChain(steps: readonly ChainStep[], grain: ChainGrain | undefined, adding: boolean, boro: boolean): boolean {
-  if (!grain) return !boro && (adding || steps.some((st) => st.keep !== "show"));
-  // One measure is a chain only with a cut the rankings don't make ("40+ bars", "above average");
-  // "the 10 ZIP codes with the most shootings" stays a ranking.
-  return steps.length > 1 || steps.some((st) => st.keep !== "show" && st.keep !== "top" && st.keep !== "bottom");
+/**
+ * Whether the words ask for a chain: a level and two measures or a cut, or steps to add. One measure
+ * is a chain only with a cut the rankings don't make ("40+ bars", "above average"), or when `single`
+ * says no ranking read it ("ZIP codes with the most bars").
+ */
+function isChain(
+  steps: readonly ChainStep[],
+  p: { grain?: ChainGrain; boro?: string; areas: boolean },
+  adding: boolean,
+  single: boolean,
+): boolean {
+  // Two measures and nothing else ("bars and noise", "rats vs HPD violations in Brooklyn") are a
+  // chain at the finest level both are published at.
+  if (!p.grain && !adding && (p.areas || steps.length > 1)) return true;
+  if (!p.grain) return p.boro === undefined && (adding || steps.some((st) => st.keep !== "show"));
+  return (
+    single || steps.length > 1 || steps.some((st) => st.keep !== "show" && st.keep !== "top" && st.keep !== "bottom")
+  );
 }
 
 /** The words a chain is read from, each kind taken out in turn; undefined when any is doubled or unknown. */
@@ -261,31 +288,38 @@ function partsOf(t: string) {
   const lead = take(s, /(?:the |top )?\d{1,3}(?= (?:zip|postal|neighbou?rhood|nabe|hood|census|tract))/)[0];
   const leadN = lead ? Number(/\d+/.exec(t.slice(lead.from, lead.to))?.[0]) : undefined;
   const grains = new Set(GRAINS.flatMap(([re, g]) => take(s, re).map(() => g)));
+  // "Areas", "places", "parts of the city": a level of areas, the finest the measures share.
+  const areas =
+    take(s, /areas?|places|parts of (?:the )?(?:city|town|nyc)|communities|districts|sections of (?:the )?city/)
+      .length > 0;
   const boros = new Set(BOROUGHS.flatMap(([re, id]) => take(s, re).map(() => id)));
   const ms = measuresIn(s);
   const rules: Rule[] = RULES.flatMap(([re, keep, n]) => take(s, re).map((h) => ({ ...h, keep, value: n?.(h.m) })));
   const norms = NORMS.flatMap(([re, n]) => take(s, re).map((h) => ({ ...h, n })));
   const unknown = s.v.split(" ").some((w) => w !== "" && !KNOWN.has(w));
   if (unknown || ms.length === 0 || ms.length > MAX_STEPS || grains.size > 1 || boros.size > 1) return undefined;
-  return { leadN, grain: [...grains][0], boro: [...boros][0], ms, rules, norms };
+  return { leadN, grain: [...grains][0], boro: [...boros][0], areas, ms, rules, norms };
 }
 
-/** A chain from a search's words, or undefined when the words ask for something else. */
-export function readChain(text: string): ChainRead | undefined {
+/**
+ * A chain from a search's words, or undefined when the words ask for something else. `single` takes
+ * one measure over a level too, for a search no other rule read.
+ */
+export function readChain(text: string, single = false): ChainRead | undefined {
   const t = norm(text);
   const p = partsOf(t);
   if (!p) return undefined;
-  const steps: ChainStep[] = p.ms.map((f) => ({ measure: f.measure, norm: "d", keep: "show" }));
+  const steps: ChainStep[] = p.ms.map((f) => ({ measure: f.measure, norm: "d", keep: f.keep ?? "show" }));
   if (!withRules(steps, p.rules, p.ms, t)) return undefined;
   withNorms(steps, p.norms, p.ms);
   finish(steps, p.ms, t, p.leadN);
   const adding = / (?:add|and|plus|also|then|with)$/.test(t.slice(0, p.ms[0]?.at.from ?? 0).trimEnd());
-  if (!isChain(steps, p.grain, adding, p.boro !== undefined)) return undefined;
+  if (!isChain(steps, p, adding, single)) return undefined;
   const chain: Chain = {
     ...(p.grain ? { grain: p.grain } : {}),
     scope: p.boro === undefined ? { kind: "city" } : { kind: "borough", id: p.boro },
     steps,
     sort: 0,
   };
-  return { chain, addOnly: !p.grain };
+  return { chain, addOnly: !p.grain && !p.areas && (adding || steps.length === 1) };
 }

@@ -175,21 +175,50 @@ function areasOf(
 }
 
 /** The areas, columns and level for a chain, or why it cannot run. */
+/** Census values a chain can use, from the ACS set every area already carries (ADR 0041). */
+const CENSUS: Record<string, { field: Parameters<typeof acsValue>[2]; label: () => string }> = {
+  median_household_income: { field: "median_household_income", label: msg.ch_m_income },
+};
+const censusOf = (s: ChainStep) => (s.measure.dataset === "acs" ? CENSUS[s.measure.cat ?? ""] : undefined);
+
+/** A census value by area, as it stands: a median adds up to nothing, so each level reads its own. */
+function censusCol(s: ChainStep, acs: AcsSet, grain: ChainGrain): ChainCol | null {
+  const c = censusOf(s);
+  if (!c) return null;
+  const values: Record<string, number | null> = {};
+  for (const [id, row] of Object.entries(acs[grain])) values[id] = acsValue(acs, row, c.field).e;
+  return { label: c.label(), unit: "value", base: "raw", dataset: "acs", year: censusYear(acs), values };
+}
+
+/** The last year of the ACS set's five ("2024 5-year" is 2024). */
+const censusYear = (acs: AcsSet) => Number(/\d{4}/.exec(acs.vintage)?.[0] ?? 0);
+
 export async function loadChain(boot: Boot, chain: Chain, places: Places): Promise<ChainData> {
   const [pick, acs, area, ...ms] = await Promise.all([
     loadPickable(),
     loadAcs(boot),
     loadArea(boot),
-    ...chain.steps.map((s) => loadManifest(boot.root, boot.datasets, s.measure.dataset)),
+    ...chain.steps.map((s) =>
+      censusOf(s) ? Promise.resolve(undefined) : loadManifest(boot.root, boot.datasets, s.measure.dataset),
+    ),
   ]);
-  const have = chain.steps.map((s, j) => new Set(GRAINS.filter((g) => ms[j]?.cubes[key(s.measure, g)])));
+  const have = chain.steps.map(
+    (s, j) =>
+      new Set(
+        GRAINS.filter((g) => (censusOf(s) ? acs?.[g] !== undefined : ms[j]?.cubes[key(s.measure, g)] !== undefined)),
+      ),
+  );
   const missing = have.findIndex((h) => !h.size);
   if (missing >= 0) return { ok: false, why: "missing", step: missing };
   // Inside a neighborhood the areas are its tracts.
   const grain = pickGrain(have, chain.scope.kind === "nta" ? "tract" : chain.grain);
   if (!grain || !acs) return { ok: false, why: "levels" };
   const cols = await Promise.all(
-    chain.steps.map((s, j) => colFor(s, { m: ms[j], have: have[j] ?? new Set() }, grain, { places, pick })),
+    chain.steps.map((s, j) =>
+      censusOf(s)
+        ? Promise.resolve(censusCol(s, acs, grain))
+        : colFor(s, { m: ms[j], have: have[j] ?? new Set() }, grain, { places, pick }),
+    ),
   );
   const steps = chain.steps.flatMap((step, j) => {
     const col = cols[j];

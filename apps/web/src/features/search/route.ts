@@ -1,7 +1,7 @@
 // What a typed search does, decided apart from the box that shows it: the search box (CommandLine)
 // carries out the decision, and the golden search list (test/golden) checks it with no browser. Every
 // way a search can go is here, in the order it is tried, so one list of real searches covers them all.
-import { addStep, type LayerId, type ViewSearch } from "@bludhaven/schema";
+import { addStep, CHAIN_GRAINS, type Chain, type LayerId, type ViewSearch } from "@bludhaven/schema";
 import { nameWords, type BusinessIndex } from "@bludhaven/schema/businesses";
 import type { FacilitySet } from "@bludhaven/schema/facilities";
 import type { Boot } from "../../lib/boot";
@@ -154,6 +154,14 @@ function strayed(d: Decision): boolean {
 }
 
 async function checked(input: string, env: RouteEnv): Promise<Decision> {
+  const d = await settled(input, env);
+  // A level and one measure that nothing else read ("ZIP codes with the most bars") lists the areas by it.
+  if (d.do === "say" && (d.rule === "unread-part" || d.rule === "unread"))
+    return (await singleChain(input).catch(() => undefined)) ?? d;
+  return d;
+}
+
+async function settled(input: string, env: RouteEnv): Promise<Decision> {
   const d = await decide(input, env);
   const { gate, checks } = await import("./gate");
   if (!checks(d)) return d;
@@ -231,15 +239,43 @@ async function chainOf(text: string, search: ViewSearch): Promise<Decision | und
   if (!got) return undefined;
   const track: Track = { kind: "parse", text };
   if (got.addOnly) {
-    const open = search.chain;
+    const open = search.chain ?? chainOfView(search);
     if (!open) return undefined;
     const chain = got.chain.steps.reduce(addStep, open);
-    return { rule: "chain-add", do: "stack", track, patch: { chain } };
+    // From a ranking or a map of one measure, the chain takes the stage in its place.
+    const from = search.chain ? {} : { layers: ["rent", "boro"] as LayerId[], rank: undefined, cat: undefined, q: undefined };
+    return { rule: "chain-add", do: "stack", track, patch: { chain, ...from } };
   }
   return {
     rule: "chain",
     do: "nav",
     track,
+    patch: { chain: got.chain, sel: [], steps: [], layers: ["rent", "boro"] },
+  };
+}
+
+/** A ranking or map of one measure by area ("neighborhoods with the most rat inspections") as a chain's first step. */
+function chainOfView(search: ViewSearch): Chain | undefined {
+  const ds = search.layers.find((l) => l !== "boro" && l !== "rent");
+  const grain = CHAIN_GRAINS.find((g) => g === search.level);
+  if (!ds || !grain || search.sel.length || search.focus || search.query) return undefined;
+  return {
+    grain,
+    scope: { kind: "city" },
+    steps: [{ measure: { dataset: ds, ...(search.cat ? { cat: search.cat } : {}) }, norm: "d", keep: "show" }],
+    sort: 0,
+  };
+}
+
+/** One measure over a level that no other rule read ("ZIP codes with the most bars"): a one-step chain. */
+async function singleChain(text: string): Promise<Decision | undefined> {
+  const { readChain } = await import("../../lib/chainRead");
+  const got = readChain(text, true);
+  if (!got || got.addOnly) return undefined;
+  return {
+    rule: "chain-one",
+    do: "nav",
+    track: { kind: "parse", text },
     patch: { chain: got.chain, sel: [], steps: [], layers: ["rent", "boro"] },
   };
 }

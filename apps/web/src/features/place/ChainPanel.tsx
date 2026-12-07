@@ -264,9 +264,10 @@ function useChainMap(r: Ready | undefined, rows: ChainRow[], sort: number) {
             year: String(r.years[sort] ?? ""),
             many: r.many,
           }),
-          high: msg.tpl_blk_higher(),
-          low: msg.tpl_blk_lower(),
-          digits: 1,
+          high: msg.pl_map_higher(),
+          low: msg.pl_map_lower(),
+          // Counts are whole; rates keep a decimal.
+          digits: st.norm === "raw" ? 0 : 1,
           over: true,
         }
       : null,

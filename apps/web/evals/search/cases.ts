@@ -505,6 +505,12 @@ export const CASES: Case[] = [
   chain("the 10 zip codes with the most shootings and arrests", "chain", "^zip city shootings:d:top:10~arrests"),
   chain("census tracts with bed bugs and rats", "chain", "^tract city bedbugs\\.infested_units~rodents"),
   chain("neighborhoods with noise per person and trees", "chain", "^nta city noise311:res~trees"),
+  chain("low income neighborhoods with high evictions", "chain", "^nta city acs\\.median_household_income:d:below~evictions"),
+  chain("wealthy zip codes with the most bars", "chain", "^zip city acs\\.median_household_income:d:above~liquor\\.food-and-beverage-business"),
+  chain("bars and noise complaints", "chain", "^auto city liquor\\.food-and-beverage-business~noise311"),
+  chain("areas with the most heat complaints and evictions", "chain", "^auto city 311x\\.heat-hot-water~evictions"),
+  chain("is there a correlation between rats and housing violations by neighborhood", "chain", "^nta city rodents~hpd"),
+  chain("zip codes with the most bars", "chain", "^zip city liquor\\.food-and-beverage-business"),
   chain("zip codes with fewer than 5 liquor stores and crime above average", "chain", "^zip city liquor\\.liquor-store:raw:le:4~nypd:d:above"),
   // Typed in the search bar of a building's or a place's page: answered there, not over the city map.
   onEsb("internet?", "building", "utilities", undefined, "QA, Dec 2"),

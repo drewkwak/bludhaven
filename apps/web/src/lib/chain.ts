@@ -288,10 +288,13 @@ export function runChain({ grain, areas, steps, sort = 0 }: ChainIn): ChainOut {
     kept: set[i] === true,
   }));
   const s = Math.min(sort, steps.length - 1);
+  // A step that keeps the low end ("low-income", "bottom 10") lists lowest first.
+  const keep = steps[s]?.step.keep;
+  const dir = keep === "below" || keep === "bottom" || keep === "le" ? -1 : 1;
   rows.sort(
     (x, y) =>
       Number(y.kept) - Number(x.kept) ||
-      (y.vals[s] ?? -Infinity) - (x.vals[s] ?? -Infinity) ||
+      dir * ((y.vals[s] ?? -dir * Infinity) - (x.vals[s] ?? -dir * Infinity)) ||
       x.id.localeCompare(y.id),
   );
   const [head, ...rest] = cells;

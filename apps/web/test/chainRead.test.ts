@@ -3,8 +3,8 @@ import { addStep, serializeChain } from "@bludhaven/schema";
 import { readChain } from "../src/lib/chainRead";
 
 /** Level, scope and steps as the URL writes them, or "none" when the words are not a chain. */
-function read(text: string): string {
-  const got = readChain(text);
+function read(text: string, single = false): string {
+  const got = readChain(text, single);
   if (!got) return "none";
   const u = serializeChain(got.chain);
   return [got.addOnly ? "add" : (u.grain ?? "auto"), u.scope ?? "city", u.chain].join(" ");
@@ -51,6 +51,21 @@ describe("readChain", () => {
     expect(read("the 10 neighborhoods with the most shootings")).toBe("none");
     expect(read("neighborhoods with rats and good schools")).toBe("none");
     expect(read("rent in astoria")).toBe("none");
+  });
+
+  test("income words carry their own side of the city", () => {
+    expect(read("low income neighborhoods with high evictions")).toBe(
+      "nta city acs.median_household_income:d:below~evictions",
+    );
+    expect(read("wealthy zip codes with the most bars")).toBe(
+      "zip city acs.median_household_income:d:above~liquor.food-and-beverage-business",
+    );
+  });
+
+  test("two measures with no level, or 'areas', leave the level to the data", () => {
+    expect(read("bars and noise complaints")).toBe("auto city liquor.food-and-beverage-business~noise311");
+    expect(read("areas with the most heat complaints and evictions")).toBe("auto city 311x.heat-hot-water~evictions");
+    expect(read("zip codes with the most bars", true)).toBe("zip city liquor.food-and-beverage-business");
   });
 
   test("steps alone add to a chain already open", () => {
