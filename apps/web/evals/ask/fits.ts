@@ -99,6 +99,8 @@ export const HELD_FIT_CASES: FitCase[] = [
   },
   { q: "¿hay muchas ratas en Bushwick?", lang: "es", want: { builtin: /./ } },
   { q: "who actually lives in Sunset Park", lang: "en", want: { builtin: /census/ } },
+  { q: "asthma in Queens", lang: "en", want: { builtin: /Asthma/ } },
+  { q: "asthma and truck traffic in Queens", lang: "en", want: { builtin: /Asthma/ } },
 ];
 
 /** The built-in answers the box offers Ask for a question, as the box and the answer panel find them. */

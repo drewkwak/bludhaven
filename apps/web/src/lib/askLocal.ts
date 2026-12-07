@@ -507,8 +507,11 @@ export const gentrifyQuery = (q: string): Query | undefined => (/\bgentrif\w*|\b
 /** A question about where something is worse or better, which a health indicator might answer. */
 export const asksWhere = (q: string) => /\b(where|which|rates?|hottest|coolest|by (neighbou?rhoods?|areas?|districts?|zip)|highest|most|worst|lowest|least|fewest)\b/i.test(q) && !/\b(this|my|our)\b/i.test(q);
 /** "Asthma rates by neighborhood": the Health Department portal's indicator the question names, by district. */
+/** A health measure named on its own or in a borough ("asthma in Queens"): its ranking, as if asked where. */
+const HEALTH_NAMED = /\b(asthma\w*|diabet\w*|obes\w*|smok\w*|overdos\w*|hypertension|high blood pressure|heart disease|cancer|air (quality|pollution)|pollut\w*|pm ?2\.?5|truck traffic|traffic density|lead poisoning|hospitali[sz]ations?|emergency (room|department) visits?|life expectancy|infant mortality|premature deaths?)\b/i;
+const healthNamed = (q: string) => HEALTH_NAMED.test(q) && !/\b(this|my|our)\b/i.test(q);
 export async function healthQuery(q: string, boot: Boot): Promise<Query | undefined> {
-  if (!asksWhere(q) || heatComplaint(q)) return undefined;
+  if ((!asksWhere(q) && !healthNamed(q)) || heatComplaint(q)) return undefined;
   const m = await loadManifest(boot.root, boot.datasets, "ehdp");
   if (!m?.files?.index) return undefined;
   const idx = await pubJson<EhdpIndex>(m.files.index);

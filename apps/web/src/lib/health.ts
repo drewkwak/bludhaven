@@ -100,8 +100,11 @@ export const indicatorName = (id: number): string | undefined => NAMES.get(id);
  * trucks" ranks asthma): one ranking at a time, and Ask can still say what else was asked.
  */
 export function pickAsked(q: string, inds: readonly EhdpIndicator[]): EhdpIndicator | undefined {
-  const whole = pickIndicator(q, inds);
-  const parts = whole || OWNED.test(q) ? [] : q.split(/,|;|\band\b|\bplus\b/i).map((x) => pickIndicator(x, inds)).filter((x) => x !== undefined);
+  const split = OWNED.test(q) ? [] : q.split(/,|;|\band\b|\bplus\b/i);
+  // Two things asked ("asthma and truck traffic"): the one named first, never the better word match.
+  const first = split.length > 1 ? pickIndicator(split[0] ?? "", inds) : undefined;
+  const whole = first ?? pickIndicator(q, inds);
+  const parts = whole ? [] : split.map((x) => pickIndicator(x, inds)).filter((x) => x !== undefined);
   const got = whole ?? parts[0];
   if (got) NAMES.set(got.id, got.name);
   return got;
