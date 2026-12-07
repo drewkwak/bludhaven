@@ -40,3 +40,11 @@ export async function loadBusiness(id: string): Promise<BusinessView | { missing
   ).flat();
   return { b, violations, actions, same, as_of: idx.as_of, refreshed: m.refreshed_at };
 }
+
+/** A business's name from its detail file alone, for lists that name many (the visitors report). */
+export async function businessName(id: string): Promise<string | undefined> {
+  const f = (await manifest("businesses"))?.files;
+  if (!f?.detail || !businessKind(id)) return undefined;
+  const file = `${f.detail}${businessShard(id)}.json`;
+  return (await immutable(file, () => json<Detail>(file)))?.[id]?.name;
+}

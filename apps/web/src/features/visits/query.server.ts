@@ -7,9 +7,11 @@ import { env } from "cloudflare:workers";
 import stories from "../stories/stories.json";
 import { queries } from "./sql";
 import { readsOf } from "./reads";
+import { businessName } from "../business/data.server";
 import {
   liveOf,
   nyOf,
+  bizIds,
   pagesOf,
   rangeStart,
   recentOf,
@@ -87,6 +89,18 @@ const minuteRows = (rows: Record<string, unknown>[]): MinuteRow[] =>
 const visitRows = (rows: Record<string, unknown>[]): VisitRow[] =>
   rows.map((r) => ({ v: str(r.v), t: str(r.t), k: str(r.k), x: str(r.x), d: str(r.d), i: num(r.i) }));
 
+/** Story titles, and the names of the businesses the views name (at most 80, each from one file). */
+async function withBusinessNames(xs: string[]): Promise<Record<string, string>> {
+  const ids = bizIds(xs).slice(0, 80);
+  const names = await Promise.all(ids.map((id) => businessName(id).catch(() => undefined)));
+  const out: Record<string, string> = { ...TITLES };
+  for (const [i, id] of ids.entries()) {
+    const name = names[i];
+    if (name) out[`/biz/${id}`] = name;
+  }
+  return out;
+}
+
 /** The report for a range, read now. `host` is the site's own host, for Web Analytics. */
 export async function readVisits(range: Range, host: string, now = Date.now()): Promise<Visits | Missing> {
   const c = configOf();
@@ -111,6 +125,7 @@ export async function readVisits(range: Range, host: string, now = Date.now()): 
     webAnalytics(c, host, start),
   ]);
   const series = seriesOf(hourRows(hours), now);
+  const titles = await withBusinessNames([...pages.map((r) => str(r.x)), ...recent.map((r) => str(r.x))]);
   const src = sourcesOf(detailRows(sources));
   const firstAt = str(first[0]?.t);
   const since =
@@ -120,13 +135,13 @@ export async function readVisits(range: Range, host: string, now = Date.now()): 
     range,
     live: liveOf(minuteRows(minutes), now),
     ...series,
-    ...pagesOf(detailRows(pages), TITLES),
+    ...pagesOf(detailRows(pages), titles),
     sources: src.sources,
     // Before visits were counted, phone and desktop come from page views.
     device: src.device.phone + src.device.desktop > 0 ? src.device : viewDevices(hourRows(hours), start),
     ...(since ? { since } : {}),
     ...(cloudflare ? { cloudflare } : {}),
-    recent: recentOf(visitRows(recent), TITLES),
+    recent: recentOf(visitRows(recent), titles),
     reading: readsOf(detailRows(reads), TITLES),
   };
 }

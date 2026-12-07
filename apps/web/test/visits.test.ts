@@ -2,7 +2,9 @@ import { describe, expect, test } from "bun:test";
 import { storyBeacon } from "../src/features/stories/beacon";
 import { routeShape } from "../src/features/perf/shape";
 import { readsOf, secsText } from "../src/features/visits/reads";
+import { viewDetail } from "../src/features/analytics/track";
 import {
+  bizIds,
   changeOf,
   countText,
   dayBefore,
@@ -165,6 +167,36 @@ describe("what is counted", () => {
     expect(js).toContain("/^www\\./");
     expect(js).toContain('sessionStorage.getItem("bh_v")');
     expect(js).toContain("qid:v");
+  });
+});
+
+describe("business pages by name", () => {
+  test("a business view counts as a business page and by name; recent visits name it", () => {
+    const titles = { "/biz/50001001": "Sample Noodle House" };
+    const { pages, businesses } = pagesOf(
+      [
+        { x: "/biz/50001001", d: "", n: 3 },
+        { x: "/biz/BA-123-2024", d: "", n: 1 },
+        { x: "/biz", d: "", n: 2 },
+      ],
+      titles,
+    );
+    expect(pages.map((p) => [p.label, p.n])).toEqual([["Business pages", 6]]);
+    expect(businesses.map((b) => [b.label, b.n, b.href])).toEqual([
+      ["Sample Noodle House", 3, "/biz/50001001"],
+      ["Business BA-123-2024", 1, "/biz/BA-123-2024"],
+    ]);
+    expect(bizIds(["/biz/50001001", "/", "/biz/50001001", "/biz/BA-123-2024"])).toEqual(["50001001", "BA-123-2024"]);
+    const v = "aaaaaaaaaaaaaaaa";
+    const [one] = recentOf([{ v, t: "2026-12-07 01:00:00", k: "view", x: "/biz/50001001", d: "phone", i: 0 }], titles);
+    expect(one?.pages).toEqual([{ label: "Sample Noodle House", href: "/biz/50001001", n: 1 }]);
+  });
+
+  test("the app's view names a business by its id and nothing else by more than its shape", () => {
+    expect(viewDetail("/biz/50001001")).toBe("/biz/50001001");
+    expect(viewDetail("/es/biz/BA-123-2024")).toBe("/biz/BA-123-2024");
+    expect(viewDetail("/biz/not-an-id")).toBe("/biz");
+    expect(viewDetail("/b/1009720001")).toBe("/b/:id");
   });
 });
 

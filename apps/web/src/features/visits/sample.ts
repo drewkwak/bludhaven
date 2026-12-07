@@ -54,7 +54,9 @@ const PAGE_MIX: [string, number][] = [
   ["/n/:id", 0.08],
   ["/s/assaults-on-asian-new-yorkers", 0.06],
   ["/benefits", 0.05],
-  ["/biz", 0.04],
+  ["/biz/50001001", 0.02],
+  ["/biz/50001002", 0.012],
+  ["/biz/50001003", 0.008],
   ["/z/:id", 0.03],
   ["/s/building-sales-and-construction", 0.025],
   ["/t/:id", 0.02],
@@ -76,7 +78,7 @@ const SOURCE_MIX: [string, number][] = [
 
 const PATHS: string[][] = [
   ["/", "/b/:id", "/b/:id", "/n/:id"],
-  ["/s/a-grade-restaurants", "/restaurant-grades", "/biz", "/biz", "/biz"],
+  ["/s/a-grade-restaurants", "/restaurant-grades", "/biz/50001001", "/biz/50001002", "/biz/50001003"],
   ["/"],
   ["/s/assaults-on-asian-new-yorkers", "/stories", "/s/building-sales-and-construction"],
   ["/benefits", "/benefits"],
@@ -118,6 +120,9 @@ export function sampleVisits(range: Range, now: number): Visits {
     "/s/a-grade-restaurants": "A third of New York's A-grade restaurants were cited for mice, rats or roaches",
     "/s/assaults-on-asian-new-yorkers": "Serious assaults on Asian New Yorkers have doubled",
     "/s/building-sales-and-construction": "Where buildings sell, cranes follow",
+    "/biz/50001001": "Sample Noodle House",
+    "/biz/50001002": "Sample Corner Deli",
+    "/biz/50001003": "Sample Pizza Shop",
   };
   const src = sourcesOf(sources);
   return {
