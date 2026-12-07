@@ -6,6 +6,7 @@
 import { env } from "cloudflare:workers";
 import stories from "../stories/stories.json";
 import { queries } from "./sql";
+import { readsOf } from "./reads";
 import {
   liveOf,
   nyOf,
@@ -92,7 +93,7 @@ export async function readVisits(range: Range, host: string, now = Date.now()): 
   if (typeof c === "string") return c;
   const start = rangeStart(range, now);
   const q = queries(c.ds, start);
-  const [hours, pages, sources, minutes, first, recent, cloudflare] = await Promise.all([
+  const [hours, pages, sources, minutes, first, recent, reads, cloudflare] = await Promise.all([
     sql(c, q.hours),
     sql(c, q.pages),
     sql(c, q.sources),
@@ -101,6 +102,10 @@ export async function readVisits(range: Range, host: string, now = Date.now()): 
     // The recent-visits list is extra: if its query fails, the counts still show.
     sql(c, q.recent).catch((err: unknown) => {
       console.error("visits: recent failed", String(err).slice(0, 200));
+      return [];
+    }),
+    sql(c, q.reads).catch((err: unknown) => {
+      console.error("visits: reads failed", String(err).slice(0, 200));
       return [];
     }),
     webAnalytics(c, host, start),
@@ -122,5 +127,6 @@ export async function readVisits(range: Range, host: string, now = Date.now()): 
     ...(since ? { since } : {}),
     ...(cloudflare ? { cloudflare } : {}),
     recent: recentOf(visitRows(recent), TITLES),
+    reading: readsOf(detailRows(reads), TITLES),
   };
 }

@@ -3,6 +3,7 @@
 // from this site sends one, the way Web Analytics counts visits. A page view is one "view" event.
 // Bots never run the beacon, and internal visits are dropped before they are written. Days and
 // hours are New York's. Free of the Worker, so it is tested in plain bun.
+import type { Reading } from "./reads";
 import { DIRECT } from "../analytics/from";
 
 export const RANGES = ["today", "7d", "30d"] as const;
@@ -42,6 +43,8 @@ export interface Visits {
   cloudflare?: { visits: number; views: number };
   /** The latest visits of the last day, newest first. */
   recent: Recent[];
+  /** How each story was read in the range (absent before the read event, or if its query failed). */
+  reading?: Reading[];
 }
 
 /** One visit: when it started, where from, on what, and its pages in order (kinds, never places). */
