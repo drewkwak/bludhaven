@@ -43,7 +43,7 @@ describe("security headers", () => {
 
   test("every page policy lets the Web Analytics beacon load, so visits are counted", () => {
     // The edge injects the beacon; a policy without its host blocked it on every story.
-    const scriptSrc = (csp: string) => csp.split("; ").find((d) => d.startsWith("script-src "))!;
+    const scriptSrc = (csp: string) => csp.split("; ").find((d) => d.startsWith("script-src ")) ?? "";
     expect(scriptSrc(contentSecurityPolicy("abc", true))).toContain(WEB_ANALYTICS);
     expect(scriptSrc(STORY_POLICY)).toContain(WEB_ANALYTICS);
     expect(STORY_POLICY).toContain("connect-src 'self'");
