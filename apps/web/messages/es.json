@@ -4150,6 +4150,7 @@
   "ch_noise_night": "Quejas por ruido de noche",
   "ch_open": "Abrir la página de {name}",
   "ch_partial": "Se combinaron las medidas nombradas, cada una como está ahora. Se dejó fuera: “{words}”.",
+  "ch_partial_one": "Se muestra como está ahora. Se dejó fuera: “{words}”.",
   "ch_pass": "{c} de {n} {many} cumplen todas las capas",
   "ch_rank_axis": "{label}, por posición",
   "ch_ratio": "De los {n} {many}, los {k} con {rule} tienen {ratio} veces la tasa de {b} del resto; {above} están por encima de la tasa de la ciudad.",

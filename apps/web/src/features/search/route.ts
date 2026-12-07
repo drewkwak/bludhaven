@@ -233,7 +233,8 @@ async function stackTry(input: string, d: Decision, env: RouteEnv): Promise<Deci
   }
   // A "don't have" for words the chain reader reads whole is wrong: it holds every measure it reads.
   const unread = d.do === "say" && (d.rule === "unread-part" || d.rule === "unread" || d.rule === "dont-have");
-  const one = unread ? await singleChain(input).catch(() => undefined) : undefined;
+  const cut = d.rule === "map" && (await cutAsked(input));
+  const one = unread || cut ? await singleChain(input).catch(() => undefined) : undefined;
   if (one) return one;
   if (!(await dropsStack(input, d))) return softStack(input, d, env);
   return (
@@ -473,7 +474,7 @@ async function looseChain(text: string, env: RouteEnv, mode: "loose" | "partial"
     rule: mode === "loose" ? "chain-loose" : "chain-partial",
     do: "nav",
     track: { kind: "parse", text },
-    ...(left ? { note: m.ch_partial({ words: inLanguage(left, getLocale()) }) } : {}),
+    ...(left ? { note: leftNote(left, got.chain.steps.length) } : {}),
     patch: { chain: got.chain, sel: [], steps: [], layers: ["rent", "boro"] },
   };
 }
@@ -490,6 +491,23 @@ function placeDropped(text: string, chain: Chain, places: Places): boolean {
   return !scoped && !/\bcity\b/i.test(text);
 }
 
+/**
+ * One measure cut over a named level ("manhattan neighborhoods with high crime"): a one-layer stack,
+ * not a map of the measure (QA-460). A superlative ("cheapest", "most") stays the other answers' ranking.
+ */
+export async function cutAsked(text: string): Promise<boolean> {
+  if (/\b(?:\w+est|most|least|worst|best|top|bottom)\b/i.test(text)) return false;
+  const chain = (await import("../../lib/chainRead")).readChain(text, true)?.chain;
+  const keep = chain?.steps.length === 1 ? chain.steps[0]?.keep : undefined;
+  return chain?.grain !== undefined && (keep === "above" || keep === "below");
+}
+
+/** The note for words a stack left out: one measure is shown, never "stacked" (QA-461). */
+function leftNote(left: string, steps: number): string {
+  const words = inLanguage(left, getLocale());
+  return steps === 1 ? m.ch_partial_one({ words }) : m.ch_partial({ words });
+}
+
 /** One measure over a level read past a few filler words ("pedestrian injuries concentrated relative to population"). */
 async function looseOne(text: string): Promise<Decision | undefined> {
   const { readChain, scopeLeft } = await import("../../lib/chainRead");
@@ -504,7 +522,7 @@ async function looseOne(text: string): Promise<Decision | undefined> {
     rule: partial ? "chain-partial" : "chain-one",
     do: "nav",
     track: { kind: "parse", text },
-    ...(left ? { note: m.ch_partial({ words: inLanguage(left, getLocale()) }) } : {}),
+    ...(left ? { note: leftNote(left, got.chain.steps.length) } : {}),
     patch: { chain: got.chain, sel: [], steps: [], layers: ["rent", "boro"] },
   };
 }
