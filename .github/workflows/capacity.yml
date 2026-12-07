@@ -3,8 +3,9 @@
 #   responses by status and cache result, rate-limit rules and AI Gateway settings
 #   (scripts/ops/capacity.ts). Prints counts and plan names, never ids.
 # - load: a short load test of staging with rising simultaneous visitors (scripts/perf/load.ts).
-#   Never production.
-# Runs when either script or this file changes on a branch, or from the Actions tab.
+#   Never production. From the Actions tab only: on workers.dev every page read goes to R2 (no
+#   edge cache there), so each run costs bucket reads.
+# usage runs when either script or this file changes on a branch, or from the Actions tab.
 name: capacity
 on:
   workflow_dispatch:
@@ -32,6 +33,7 @@ jobs:
         run: bun scripts/ops/capacity.ts "$(echo "$CUSTOM_DOMAIN" | tr ',' ' ' | awk '{print $1}')"
 
   load:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     environment: { name: staging, deployment: false }
     timeout-minutes: 20
