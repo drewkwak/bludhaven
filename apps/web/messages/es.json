@@ -5582,6 +5582,37 @@
   "pl2_rv_rows": "Aquí y en el barrio típico",
   "pl2_rv_since": "Cambio desde {year}",
   "pl2_rv_unpublished": "Las rentas de {name} aún no están publicadas, así que no hay comparación con la ciudad.",
+  "pl2_sc_city": "La ciudad de Nueva York",
+  "pl2_sc_headline": "{place} tiene {n} apartamentos de renta estabilizada en sus facturas de impuestos de {year}",
+  "pl2_sc_kick": "Conteo · unidades de renta estabilizada en facturas de impuestos · {year}",
+  "pl2_sc_label": "Cuántas viviendas de renta estabilizada",
+  "pl2_sc_lede": [
+    {
+      "declarations": [
+        "input dir",
+        "input change",
+        "input from",
+        "input city",
+        "input share",
+        "input all"
+      ],
+      "selectors": [
+        "dir",
+        "city"
+      ],
+      "match": {
+        "dir=down, city=yes": "{change} menos que en las facturas de {from}.",
+        "dir=up, city=yes": "{change} más que en las facturas de {from}.",
+        "dir=*, city=yes": "Casi igual que en las facturas de {from}.",
+        "dir=down, city=*": "{change} menos que en las facturas de {from}. Es el {share} de las {all} de la ciudad.",
+        "dir=up, city=*": "{change} más que en las facturas de {from}. Es el {share} de las {all} de la ciudad.",
+        "dir=*, city=*": "Casi igual que en las facturas de {from}. Es el {share} de las {all} de la ciudad."
+      }
+    }
+  ],
+  "pl2_sc_most": "Barrios con más",
+  "pl2_sc_rail": "{n} unidades estabilizadas en {year}",
+  "pl2_sc_row": "{first} en {from}",
   "pl2_sd_across": "En estos sectores censales",
   "pl2_sd_apartments": "Apartamentos",
   "pl2_sd_around": "Sector censal típico a menos de {m} m: {rent}.",

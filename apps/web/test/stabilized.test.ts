@@ -22,3 +22,16 @@ test("new apartments, not affordable or this building", () => {
   expect(newHomesQuery("where is affordable housing being built")).toBeUndefined();
   expect(newHomesQuery("is there construction planned next door")).toBeUndefined();
 });
+
+import { stabCountAsked } from "../src/lib/askLocal";
+import { stabScope } from "../src/lib/stabilized";
+test("stabilized counts: how many, for the city, a borough or a neighborhood", () => {
+  expect(stabCountAsked("how many rent stabilized apartments are in the Bronx")).toBe(true);
+  expect(stabCountAsked("number of rent-stabilized units in Harlem")).toBe(true);
+  expect(stabCountAsked("how many rent stabilized apartments were lost")).toBe(false);
+  expect(stabCountAsked("is my apartment rent stabilized")).toBe(false);
+  const ids = ["BX0101", "BX0102", "MN0303", "BK0101"];
+  expect(stabScope(ids, [{ kind: "borough", id: "36005" }])).toEqual(["BX0101", "BX0102"]);
+  expect(stabScope(ids, [{ kind: "nta", id: "MN0303" }])).toEqual(["MN0303"]);
+  expect(stabScope(ids, [{ kind: "city", id: "nyc" }])).toEqual(ids);
+});

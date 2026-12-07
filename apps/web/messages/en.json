@@ -5616,6 +5616,37 @@
   "pl2_rv_rows": "Here and in the typical neighborhood",
   "pl2_rv_since": "Change since {year}",
   "pl2_rv_unpublished": "Rents for {name} aren't published yet, so there's no comparison with the city.",
+  "pl2_sc_city": "New York City",
+  "pl2_sc_headline": "{place} has {n} rent-stabilized apartments on its {year} tax bills",
+  "pl2_sc_kick": "Count · rent-stabilized units on tax bills · {year}",
+  "pl2_sc_label": "How many rent-stabilized homes",
+  "pl2_sc_lede": [
+    {
+      "declarations": [
+        "input dir",
+        "input change",
+        "input from",
+        "input city",
+        "input share",
+        "input all"
+      ],
+      "selectors": [
+        "dir",
+        "city"
+      ],
+      "match": {
+        "dir=down, city=yes": "{change} fewer than on {from} bills.",
+        "dir=up, city=yes": "{change} more than on {from} bills.",
+        "dir=*, city=yes": "About the same as on {from} bills.",
+        "dir=down, city=*": "{change} fewer than on {from} bills. That is {share} of the city's {all}.",
+        "dir=up, city=*": "{change} more than on {from} bills. That is {share} of the city's {all}.",
+        "dir=*, city=*": "About the same as on {from} bills. That is {share} of the city's {all}."
+      }
+    }
+  ],
+  "pl2_sc_most": "Neighborhoods with the most",
+  "pl2_sc_rail": "{n} stabilized units in {year}",
+  "pl2_sc_row": "{first} in {from}",
   "pl2_sd_across": "Across these tracts",
   "pl2_sd_apartments": "Apartments",
   "pl2_sd_around": "Typical tract within {m} m: {rent}.",
