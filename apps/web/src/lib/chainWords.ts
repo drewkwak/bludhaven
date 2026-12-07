@@ -189,11 +189,11 @@ export const RULES: [RegExp, Keep, ((m: RegExpExecArray) => number)?][] = [
     (m) => Math.max(0, Number(m[1] ?? m[2] ?? m[3]) - 1),
   ],
   [
-    /(?:both )?(?:above|over|higher than|more than|worse than|exceeds?|exceeding|exceeded|surpass(?:es|ing)?|outpac(?:e|es|ing)|tops?|beats?) (?:the )?(?:(?:city ?(?:wide )?|citywide |nyc |new york |city s )?(?:average|avg|typical|median|norm|rate)s?(?: rates?)?|(?:city ?wide|citywide|city|nyc|new york)(?: s)?)|above[ -](?:average|median)|higher[ -]than[ -]average|elevated|disproportionately high/,
+    /(?:both (?:run |are |rank |remain |come in |score |go |being |running )?)?(?:above|over|higher than|more than|worse than|exceeds?|exceeding|exceeded|surpass(?:es|ing)?|outpac(?:e|es|ing)|tops?|beats?) (?:the )?(?:(?:city ?(?:wide )?|citywide |nyc |new york |city s )?(?:average|avg|typical|median|norm|rate)s?(?: rates?)?|(?:city ?wide|citywide|city|nyc|new york)(?: s)?)|above[ -](?:average|median)|higher[ -]than[ -]average|elevated|disproportionately high/,
     "above",
   ],
   [
-    /(?:both )?(?:below|under|lower than|less than|fewer than|better than|beneath|trails?|trailing) (?:the )?(?:(?:city ?(?:wide )?|citywide |nyc |new york |city s )?(?:average|avg|typical|median|norm|rate)s?(?: rates?)?|(?:city ?wide|citywide|city|nyc|new york)(?: s)?)|below[ -](?:average|median)|lower[ -]than[ -]average|disproportionately low/,
+    /(?:both (?:run |are |rank |remain |come in |score |go |being |running )?)?(?:below|under|lower than|less than|fewer than|better than|beneath|trails?|trailing) (?:the )?(?:(?:city ?(?:wide )?|citywide |nyc |new york |city s )?(?:average|avg|typical|median|norm|rate)s?(?: rates?)?|(?:city ?wide|citywide|city|nyc|new york)(?: s)?)|below[ -](?:average|median)|lower[ -]than[ -]average|disproportionately low/,
     "below",
   ],
   // "Rent is above the city rate and crime is below": a side said after its measure.

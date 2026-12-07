@@ -100,7 +100,7 @@ export interface SplitData {
 export interface ScatterData {
   kind: "scatter";
   /** Each area placed by its percentile rank on both measures (0 to 1), with its raw values. */
-  points: { id: string; name: string; x: number; y: number; a: number; b: number }[];
+  points: { id: string; name: string; x: number; y: number; a: number; b: number; on?: boolean }[];
   /** y is the primary (it colors the map), x the second dataset. */
   yLabel: string;
   xLabel: string;

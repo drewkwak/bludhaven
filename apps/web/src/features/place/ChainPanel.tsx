@@ -13,7 +13,7 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { useAnswerMap, useRowHover } from "../../lib/answerPaint";
 import type { Boot } from "../../lib/boot";
 import { runChain, shownRows, type ChainOut, type ChainRow, type Link, type StepOut } from "../../lib/chain";
-import { scatterOf } from "../../lib/chainScatter";
+import { mapDigits, scatterOf } from "../../lib/chainScatter";
 import { Layers, ruleOf, unitOf } from "./ChainLayers";
 import { usePlateShapes } from "./ChainPlates";
 import { chainNote } from "../../lib/chainNote";
@@ -279,8 +279,7 @@ function useChainMap(
           unit: mapUnit(r, st, sort),
           high: msg.pl_map_higher(),
           low: msg.pl_map_lower(),
-          // Counts are whole; rates keep a decimal.
-          digits: st.norm === "raw" || r.value[sort] === true ? 0 : 1,
+          digits: mapDigits(st.norm === "raw" || r.value[sort] === true, rows.map((row) => row.vals[sort])),
           money: r.value[sort] === true,
           over: true,
           ...framed,

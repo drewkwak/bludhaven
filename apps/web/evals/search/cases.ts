@@ -533,6 +533,7 @@ export const CASES: Case[] = [
   chain("bars and rats", "chain", "^auto city liquor\\.food-and-beverage-business~rodents"),
   chain("areas with the most heat complaints and evictions", "chain", "^auto city 311x\\.heat-hot-water:d:above~evictions:d:above"),
   chain("where do felony assaults and noise complaints both run high", "chain", "^auto city crimetypes\\.felony-assault:d:above~noise311:d:above"),
+  chain("zip codes where heat complaints and rats both run above the city", "chain", "^zip city 311x\\.heat-hot-water:d:above~rodents:d:above"),
   chain("brooklyn zip codes with the most crashes, then add street trees", "chain", "^zip borough:36047 collisions:d:above~trees:d:any"),
   chain("neighborhoods with rising rents and high evictions", "chain", "^nta city rent~evictions:d:above"),
   chain("is there a correlation between rats and housing violations by neighborhood", "chain", "^nta city rodents~hpd"),

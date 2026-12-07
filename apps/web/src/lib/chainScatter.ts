@@ -23,6 +23,8 @@ export function scatterOf(r: Plotted, link: Link | undefined): ScatterData | und
       y = row.vals[link.step];
     return x == null || y == null ? [] : [{ row, x, y }];
   });
+  // The areas that pass every layer stand out, when the layers cut some and not all.
+  const cut = pts.some((p) => p.row.kept) && pts.some((p) => !p.row.kept);
   const xs = percentRanks(pts.map((p) => p.x)),
     ys = percentRanks(pts.map((p) => p.y));
   return {
@@ -41,6 +43,14 @@ export function scatterOf(r: Plotted, link: Link | undefined): ScatterData | und
       y: ys[i] ?? 0,
       a: Math.round(p.y * 10) / 10,
       b: Math.round(p.x * 10) / 10,
+      ...(cut && p.row.kept ? { on: true } : {}),
     })),
   };
+}
+
+/** Counts are whole, and so are rates mostly in the hundreds ("185", never "185.0"); small rates keep a decimal. */
+export function mapDigits(whole: boolean, vals: readonly (number | null | undefined)[]): number {
+  if (whole) return 0;
+  const big = vals.filter((v) => Math.abs(v ?? 0) >= 100).length;
+  return big * 2 >= vals.length ? 0 : 1;
 }
