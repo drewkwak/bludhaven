@@ -415,7 +415,9 @@ export async function buildBuildings() {
   // Homes first, then by how much the city has recorded there, so the first shards are the pages people
   // look up (and Search Console's per-sitemap counts read as a priority list); each line carries the
   // month of the lot's newest record as its last-changed date.
-  const sitemap = `${base}sitemap/`;
+  // The folder names its line format, so a rebuild of the same inputs (the same set) still writes
+  // shards in a new format instead of keeping the old ones: v2 is "bbl<TAB>YYYY-MM-01", homes first.
+  const sitemap = `${base}sitemap-v2/`;
   if (!(await store.exists(`${PUB}${sitemap}index.json`))) {
     const rows = await d.all<SitemapRow>(`WITH e AS (SELECT bbl, max(m)::INT last, sum(n)::BIGINT n FROM ev GROUP BY bbl)
       SELECT l.bbl, e.last FROM lots l LEFT JOIN e USING (bbl) WHERE l.a IS NOT NULL
