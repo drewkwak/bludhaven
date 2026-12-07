@@ -4013,7 +4013,7 @@
         "keep=bottom": "los {v} más bajos",
         "keep=above": "por encima de la tasa de la ciudad",
         "keep=below": "por debajo de la tasa de la ciudad",
-        "keep=any": "alguno",
+        "keep=any": "al menos uno",
         "keep=none": "ninguno",
         "keep=*": "a la vista"
       }
@@ -4078,6 +4078,7 @@
   "ch_left": "Quedan {c} {many} después de esta capa",
   "ch_lens": "Búsqueda combinada",
   "ch_level_note": "No todas estas medidas se publican por {asked}, así que aquí van por {many}.",
+  "ch_level_note_one": "Esta medida no se publica por {asked}, así que aquí van por {many}.",
   "ch_levels": "Estas medidas todavía no se cuentan sobre las mismas zonas: una solo por código postal y la otra solo por sector censal o barrio.",
   "ch_link_lede": "{word}, medida en los {n} {many} con suficientes residentes, no solo en los {k} que cumplen.",
   "ch_link_lede_all": "{word}, medida en los {n} {many} con suficientes residentes.",
@@ -4126,6 +4127,7 @@
   "ch_m_trees": "Árboles en la calle",
   "ch_map_none": "Nada pasa todas las capas",
   "ch_map_unit": "{unit}, {year}, {many} que cumplen",
+  "ch_map_unit_all": "{unit}, {year}, todos los {many}",
   "ch_missing": "{label} todavía no se cuenta por zona, así que no se puede apilar.",
   "ch_more_less": [
     {

@@ -6,7 +6,7 @@
 import type { Chain, ChainGrain, ChainNorm, ChainStep, Keep, MeasureRef } from "@bludhaven/schema";
 import { MAX_STEPS } from "@bludhaven/schema";
 import { mend } from "./chainMend";
-import { AREAS, BOROUGHS, GRAINS, KNOWN, MEASURES, NORMS, RISKY, RULED, RULES, UNHELD, VALUES } from "./chainWords";
+import { AREAS, BOROUGHS, GRAINS, KNOWN, MEASURES, NORMS, RISKY, RULED, RULES, UNHELD, VALUES, superlative } from "./chainWords";
 
 const norm = (s: string) =>
   mend(
@@ -212,6 +212,10 @@ function wheres(steps: ChainStep[], ms: readonly Found[], t: string) {
     const st = steps[i];
     if (st?.keep !== "show" || VALUES.has(f.measure.dataset)) return;
     const before = t.slice(0, f.at.from).trimEnd();
+    // "Where are there more shootings (and evictions)": a cut, shared with the measure joined to it (demo #13).
+    const prev = ms[i - 1],
+      joined = prev !== undefined && t.slice(prev.at.to, f.at.from).trim() === "and";
+    if (superlative(before) ?? (joined ? superlative(t.slice(0, prev.at.from).trimEnd()) : undefined)) return;
     // "Where are the rats", "where is it cold inside"; never "where evictions rose".
     const asked =
       / where (?:(?:is|are)(?: there)?(?: the| a| lots of| many)?|there (?:is|are)(?: lots of| many)?)$/.test(before) ||
@@ -219,16 +223,6 @@ function wheres(steps: ChainStep[], ms: readonly Found[], t: string) {
     // A question that opens with "where" asks for the places that have each thing it names.
     if ((asked || t.startsWith(" where ")) && !talksOfLinkOrChange(t)) steps[i] = { ...st, keep: "any" };
   });
-}
-
-/**
- * In a stack, "the most crashes" and "fewer trees" cut against the city's rate (QA-425). One measure
- * alone stays a ranking ("ZIP codes with the most bars").
- */
-function superlative(before: string): "above" | "below" | undefined {
-  if (/ (?:the )?(?:most|more|highest|higher|worst|worse|biggest|bigger)$/.test(before)) return "above";
-  if (/ (?:the )?(?:fewest|least|fewer|less|lowest|lower|smallest)$/.test(before)) return "below";
-  return undefined;
 }
 
 function superlatives(steps: ChainStep[], ms: readonly Found[], t: string) {

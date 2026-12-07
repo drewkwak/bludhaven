@@ -303,3 +303,15 @@ describe("round 77 readings", () => {
     expect(up?.chain.scope).toEqual({ kind: "borough", id: "36061" });
   });
 });
+
+describe("a where-question that says more or less cuts (demo #13)", () => {
+  test("more and less against the city's rate; a plain where keeps any", () => {
+    expect(read("where are there more shootings and less income in the bronx")).toBe(
+      "auto borough:36005 shootings:d:above~acs.median_household_income:d:below",
+    );
+    expect(read("where are the most rats and evictions")).toBe("auto city rodents:d:above~evictions:d:above");
+    expect(read("where is it cold inside, and where are the rats?")).toBe(
+      "auto city 311x.heat-hot-water:d:above~rodents:d:any",
+    );
+  });
+});

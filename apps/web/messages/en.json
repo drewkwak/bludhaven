@@ -4078,6 +4078,7 @@
   "ch_left": "{c} {many} left after this layer",
   "ch_lens": "Stacked search",
   "ch_level_note": "Not every measure here is published by {asked}, so these are {many}.",
+  "ch_level_note_one": "This measure isn't published by {asked}, so these are {many}.",
   "ch_levels": "These measures aren't counted over the same areas yet: one only by ZIP code, the other only by census tract or neighborhood.",
   "ch_link_lede": "{word}, read over all {n} {many} with enough residents, not only the {k} that match.",
   "ch_link_lede_all": "{word}, read over all {n} {many} with enough residents.",
@@ -4126,6 +4127,7 @@
   "ch_m_trees": "Street trees",
   "ch_map_none": "Nothing passes every layer",
   "ch_map_unit": "{unit}, {year}, {many} that match",
+  "ch_map_unit_all": "{unit}, {year}, all {many}",
   "ch_missing": "{label} isn't counted by area yet, so it can't be stacked.",
   "ch_more_less": [
     {
