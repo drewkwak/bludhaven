@@ -161,7 +161,8 @@ function notesOf(r: Ready, boroName: (fips: string) => string): string | undefin
   const upgraded = out.steps.map((st, j) =>
     st.upgraded ? msg.ch_upgraded({ one, label: lowerName(labels[j] ?? "") }) : "",
   );
-  const small = Math.max(0, ...out.steps.map((st) => st.small));
+  // The same count the start line gives: every area the stack doesn't start from.
+  const small = Math.max(0, r.total - out.eligible);
   const same = out.sameSource && link ? msg.ch_same({ a: labels[0] ?? "", b: lowerName(labels[link.step] ?? "") }) : "";
   return [boros, ...upgraded, smallLine(small, one, many), same].filter(Boolean).join(" ") || undefined;
 }

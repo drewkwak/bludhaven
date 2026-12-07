@@ -4175,8 +4175,8 @@
   "ch_rule_change": "Change: above, below, or just shown",
   "ch_same": "{a} and {b} come from the same records, so part of the link is the same reports counted twice.",
   "ch_show_all": "Show all {n}",
-  "ch_small": "{c} {many} with too few residents or homes for a rate (mostly parks, airports and business districts) are left out.",
-  "ch_small_one": "1 {one} with too few residents or homes for a rate (a park, airport or business district) is left out.",
+  "ch_small": "{c} {many} with too few residents or homes for a rate, or no published figure (mostly parks, airports and business districts), are left out.",
+  "ch_small_one": "1 {one} with too few residents or homes for a rate, or no published figure (a park, airport or business district), is left out.",
   "ch_sort": "Sort by {label}",
   "ch_stack_all": "Start: all {many}",
   "ch_stack_in": [
@@ -4194,8 +4194,8 @@
       }
     }
   ],
-  "ch_too_small": "{c} left out first: too few residents or homes for a rate",
-  "ch_too_small_one": "1 left out first: too few residents or homes for a rate",
+  "ch_too_small": "{c} left out first: too few residents or homes for a rate, or no published figure",
+  "ch_too_small_one": "1 left out first: too few residents or homes for a rate, or no published figure",
   "ch_unit": [
     {
       "declarations": [

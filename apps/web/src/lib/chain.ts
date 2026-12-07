@@ -325,7 +325,8 @@ export function runChain({ grain, areas, steps, sort = 0 }: ChainIn): ChainOut {
         const j = k + 1;
         const city = c.out.city;
         // The set the other steps make, so a step is never compared with areas it picked itself.
-        const others = areas.map((_, i) => cells.every((o, q) => q === j || o.mask[i] === true));
+        // Only areas the stack starts from: one left out first never counts toward a layer's set.
+        const others = areas.map((_, i) => every[i] === true && cells.every((o, q) => q === j || o.mask[i] === true));
         const of = others.filter(Boolean).length;
         const above = city == null ? 0 : c.v.filter((v, i) => others[i] && v != null && v > city).length;
         return {

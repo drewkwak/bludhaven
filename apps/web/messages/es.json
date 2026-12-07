@@ -4175,8 +4175,8 @@
   "ch_rule_change": "Cambiar: por encima, por debajo o solo mostrar",
   "ch_same": "{a} y {b} salen de los mismos registros, así que parte de la relación son los mismos reportes contados dos veces.",
   "ch_show_all": "Ver los {n}",
-  "ch_small": "Se dejan fuera {c} {many} con muy pocos residentes o viviendas para una tasa (sobre todo parques, aeropuertos y zonas de oficinas).",
-  "ch_small_one": "Se deja fuera 1 {one} con muy pocos residentes o viviendas para una tasa (un parque, aeropuerto o zona de oficinas).",
+  "ch_small": "Se dejan fuera {c} {many} con muy pocos residentes o viviendas para una tasa, o sin cifra publicada (sobre todo parques, aeropuertos y zonas de oficinas).",
+  "ch_small_one": "Se deja fuera 1 {one} con muy pocos residentes o viviendas para una tasa, o sin cifra publicada (un parque, aeropuerto o zona de oficinas).",
   "ch_sort": "Ordenar por {label}",
   "ch_stack_all": "Punto de partida: {many}",
   "ch_stack_in": [
@@ -4194,8 +4194,8 @@
       }
     }
   ],
-  "ch_too_small": "{c} quedan fuera desde el inicio: muy pocos residentes o viviendas para una tasa",
-  "ch_too_small_one": "1 queda fuera desde el inicio: muy pocos residentes o viviendas para una tasa",
+  "ch_too_small": "{c} quedan fuera desde el inicio: muy pocos residentes o viviendas para una tasa, o sin cifra publicada",
+  "ch_too_small_one": "1 queda fuera desde el inicio: muy pocos residentes o viviendas para una tasa, o sin cifra publicada",
   "ch_unit": [
     {
       "declarations": [
