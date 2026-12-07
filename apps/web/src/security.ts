@@ -6,6 +6,12 @@
 const CONNECT = ["https://geosearch.planninglabs.nyc"];
 /** Cloudflare Turnstile, loaded only when Ask's server asks to check a visitor (features/ask/Pool). */
 const TURNSTILE = "https://challenges.cloudflare.com";
+/**
+ * Cloudflare Web Analytics: the edge adds its beacon script to every page (unless the visit is
+ * internal, lib/internal.server), and the beacon reports to this origin's /cdn-cgi/rum. A page
+ * whose policy leaves this host out blocks the beacon, and its visits never reach the dashboard.
+ */
+export const WEB_ANALYTICS = "https://static.cloudflareinsights.com";
 
 /** A fresh nonce per HTML response: 128 random bits, base64. */
 export function makeNonce(): string {
@@ -22,7 +28,7 @@ export function makeNonce(): string {
 export function contentSecurityPolicy(nonce: string, https: boolean): string {
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' ${TURNSTILE}`,
+    `script-src 'self' 'nonce-${nonce}' ${TURNSTILE} ${WEB_ANALYTICS}`,
     "script-src-attr 'none'",
     `style-src 'self' 'nonce-${nonce}'`,
     "style-src-attr 'unsafe-inline'",
@@ -43,6 +49,24 @@ export function contentSecurityPolicy(nonce: string, https: boolean): string {
     ...(https ? ["upgrade-insecure-requests"] : []),
   ].join("; ");
 }
+
+/**
+ * The stories' policy (features/stories): everything from this origin, the page's own inline script
+ * and styles, and the Web Analytics beacon. Without the beacon's host a story is never counted.
+ */
+export const STORY_POLICY = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline' ${WEB_ANALYTICS}`,
+  "script-src-attr 'none'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
 
 /** Sets the hardening headers on a response's (mutable) headers. `nonce` marks an HTML page. */
 export function applySecurityHeaders(h: Headers, { https, nonce }: { https: boolean; nonce?: string }): void {

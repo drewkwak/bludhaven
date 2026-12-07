@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { applySecurityHeaders, contentSecurityPolicy, makeNonce } from "../src/security";
+import { STORY_POLICY, WEB_ANALYTICS, applySecurityHeaders, contentSecurityPolicy, makeNonce } from "../src/security";
 
 describe("security headers", () => {
   test("a page gets a nonce CSP with Trusted Types and framing locked", () => {
@@ -39,6 +39,14 @@ describe("security headers", () => {
     expect(h.get("strict-transport-security")).toBeNull();
     expect(h.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
     expect(contentSecurityPolicy("n", false)).not.toContain("upgrade-insecure-requests");
+  });
+
+  test("every page policy lets the Web Analytics beacon load, so visits are counted", () => {
+    // The edge injects the beacon; a policy without its host blocked it on every story.
+    const scriptSrc = (csp: string) => csp.split("; ").find((d) => d.startsWith("script-src ")) ?? "";
+    expect(scriptSrc(contentSecurityPolicy("abc", true))).toContain(WEB_ANALYTICS);
+    expect(scriptSrc(STORY_POLICY)).toContain(WEB_ANALYTICS);
+    expect(STORY_POLICY).toContain("connect-src 'self'");
   });
 
   test("nonces are fresh and carry 128 bits", () => {
