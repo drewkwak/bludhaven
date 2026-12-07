@@ -57,22 +57,31 @@ const NUM_RE = /^-?\d{1,9}(\.\d{1,4})?$/;
 const BOROUGH_RE = /^360(05|47|61|81|85)$/;
 const NTA_RE = /^[A-Z]{2}\d{4}$/;
 
+/** `v` when it is one of `xs`; `blank` for an empty field; else undefined. */
+function oneOf<T extends string>(xs: readonly T[], v: string, blank: T): T | undefined {
+  if (v === "") return blank;
+  return xs.find((x) => x === v);
+}
+
+/** A keep rule's value: n for top and bottom (1 to 500), any number for a threshold. */
+function valueFor(keep: Keep, v: string | undefined): number | undefined {
+  if (!v || !NUM_RE.test(v)) return undefined;
+  const value = Number(v);
+  const counted = keep === "top" || keep === "bottom";
+  return counted && (!Number.isInteger(value) || value < 1 || value > 500) ? undefined : value;
+}
+
 /** `liquor.food-and-beverage-business:raw:ge:40`. Fields after the measure may be left off. */
 export function parseStep(s: string): ChainStep | undefined {
   const [m, n = "d", k = "show", v, extra] = s.split(":");
   const measure = m ? parseMeasure(m) : undefined;
   if (!measure || "preset" in measure || extra !== undefined) return undefined;
-  const norm = (CHAIN_NORMS as readonly string[]).includes(n) ? (n as ChainNorm) : n === "" ? "d" : undefined;
-  const keep = (KEEPS as readonly string[]).includes(k) ? (k as Keep) : k === "" ? "show" : undefined;
+  const norm = oneOf(CHAIN_NORMS, n, "d");
+  const keep = oneOf(KEEPS, k, "show");
   if (!norm || !keep) return undefined;
-  if (VALUED.includes(keep)) {
-    if (!v || !NUM_RE.test(v)) return undefined;
-    const value = Number(v);
-    if ((keep === "top" || keep === "bottom") && (!Number.isInteger(value) || value < 1 || value > 500))
-      return undefined;
-    return { measure, norm, keep, value };
-  }
-  return v === undefined || v === "" ? { measure, norm, keep } : undefined;
+  if (!VALUED.includes(keep)) return v === undefined || v === "" ? { measure, norm, keep } : undefined;
+  const value = valueFor(keep, v);
+  return value === undefined ? undefined : { measure, norm, keep, value };
 }
 
 /** The inverse of parseStep, with default fields left off so links stay short. */
@@ -109,9 +118,7 @@ export function parseChain(raw: Record<string, unknown>): Chain | undefined {
     if (steps.length === MAX_STEPS) break;
   }
   if (!steps.length) return undefined;
-  const grain = (CHAIN_GRAINS as readonly string[]).includes(raw.grain as string)
-    ? (raw.grain as ChainGrain)
-    : undefined;
+  const grain = CHAIN_GRAINS.find((g) => g === raw.grain);
   const sortN = Number(raw.sort);
   const sort = Number.isInteger(sortN) && sortN >= 0 && sortN < steps.length ? sortN : 0;
   return { ...(grain ? { grain } : {}), scope: parseScope(raw.scope), steps, sort };
@@ -140,6 +147,7 @@ export function addStep(c: Chain | undefined, s: ChainStep): Chain {
 export function dropStep(c: Chain, i: number): Chain | undefined {
   const steps = c.steps.filter((_, j) => j !== i);
   if (!steps.length) return undefined;
-  const sort = c.sort === i ? 0 : c.sort > i ? c.sort - 1 : c.sort;
+  let sort = c.sort > i ? c.sort - 1 : c.sort;
+  if (c.sort === i) sort = 0;
   return { ...c, steps, sort };
 }

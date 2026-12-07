@@ -67,7 +67,8 @@ describe("C14 chains", () => {
     });
     expect(parseChain({ chain: "x:y:z~~~" })).toBeUndefined();
     expect(parseChain({ chain: 42 })).toBeUndefined();
-    const c = parseChain({ chain: "a~b~a~c~d~e", grain: "lot", sort: "9", scope: "nta:bk0101" })!;
+    const c = parseChain({ chain: "a~b~a~c~d~e", grain: "lot", sort: "9", scope: "nta:bk0101" });
+    if (!c) throw new Error("no chain");
     expect(c.steps.map((s) => stepStr(s))).toEqual(["a", "b", "c", "d"]); // repeats drop, four at most
     expect(c.grain).toBeUndefined();
     expect(c.sort).toBe(0);
@@ -86,9 +87,11 @@ describe("C14 chains", () => {
   });
 
   test("dropping a step moves the sort with it", () => {
-    const c = parseChain({ chain: "a~b~c", sort: "2" })!;
+    const c = parseChain({ chain: "a~b~c", sort: "2" });
+    const a = parseChain({ chain: "a" });
+    if (!c || !a) throw new Error("no chain");
     expect(dropStep(c, 0)?.sort).toBe(1);
     expect(dropStep(c, 2)?.sort).toBe(0);
-    expect(dropStep(parseChain({ chain: "a" })!, 0)).toBeUndefined();
+    expect(dropStep(a, 0)).toBeUndefined();
   });
 });
