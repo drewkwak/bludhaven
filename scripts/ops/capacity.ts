@@ -169,22 +169,34 @@ else {
     w: workersInvocationsAdaptive(limit: 2000, filter: {date_geq: $from, date_leq: $to}) { sum { requests cpuTimeUs } dimensions { date scriptName } }
     r: r2OperationsAdaptiveGroups(limit: 2000, filter: {date_geq: $from, date_leq: $to}) { sum { requests } dimensions { date actionType } }
     d: durableObjectsInvocationsAdaptiveGroups(limit: 2000, filter: {date_geq: $from, date_leq: $to}) { sum { requests } dimensions { date } } } } }`;
-  const b = await gql<{ viewer?: { accounts?: { w: unknown[]; r: unknown[]; d?: unknown[] }[] } }>(B, { acc: account, from: iso(start), to: iso(now) });
+  type Sum<D> = { sum: { requests: number; cpuTimeUs: number }; dimensions: D };
+  type Period = {
+    w: Sum<{ date: string }>[];
+    r: Sum<{ date: string; actionType: string }>[];
+    d?: Sum<{ date: string }>[];
+  };
+  const b = await gql<{ viewer?: { accounts?: Period[] } }>(B, { acc: account, from: iso(start), to: iso(now) });
   const a = b.data?.viewer?.accounts?.[0];
   if (!a) unavailable("Billing period", b.errors?.map((e) => e.message).join("; ") ?? "no data");
   else {
     type Day = { req: number; cpuMs: number; r2A: number; r2B: number; doReq: number; crawl: number };
     const days = new Map<string, Day>();
-    const at = (d: string) => days.get(d) ?? (days.set(d, { req: 0, cpuMs: 0, r2A: 0, r2B: 0, doReq: 0, crawl: 0 }), days.get(d)!);
-    for (const w of a.w as { sum: { requests: number; cpuTimeUs: number }; dimensions: { date: string } }[]) {
+    const at = (d: string): Day => {
+      const had = days.get(d);
+      if (had) return had;
+      const fresh = { req: 0, cpuMs: 0, r2A: 0, r2B: 0, doReq: 0, crawl: 0 };
+      days.set(d, fresh);
+      return fresh;
+    };
+    for (const w of a.w) {
       at(w.dimensions.date).req += w.sum.requests;
       at(w.dimensions.date).cpuMs += w.sum.cpuTimeUs / 1000;
     }
-    for (const r of a.r as { sum: { requests: number }; dimensions: { date: string; actionType: string } }[]) {
+    for (const r of a.r) {
       if (/^(GetObject|HeadObject|HeadBucket)$/.test(r.dimensions.actionType)) at(r.dimensions.date).r2B += r.sum.requests;
       else at(r.dimensions.date).r2A += r.sum.requests;
     }
-    for (const d of (a.d ?? []) as { sum: { requests: number }; dimensions: { date: string } }[]) at(d.dimensions.date).doReq += d.sum.requests;
+    for (const d of a.d ?? []) at(d.dimensions.date).doReq += d.sum.requests;
     console.log(`\nBilling period from ${iso(start)}, whole account, by day (Worker requests, CPU, R2 reads, R2 writes, Durable Object requests):`);
     const t = { req: 0, cpuMs: 0, r2A: 0, r2B: 0, doReq: 0 };
     for (const [d, v] of [...days].sort((x, y) => x[0].localeCompare(y[0]))) {
