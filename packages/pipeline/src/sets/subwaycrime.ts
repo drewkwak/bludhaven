@@ -63,6 +63,9 @@ export const RENAMED: Record<string, string> = {
   "eastern parkway": "broadway junction",
   "chambers street-wtc": "world trade center",
   "chambers st-wtc": "world trade center",
+  // NYPD files the Barclays Center complex under its street names.
+  "atlantic avenue": "atlantic av-barclays ctr",
+  "pacific street": "atlantic av-barclays ctr",
 };
 
 /** Words both lists write differently: "STREET" and "St", "AVENUE" and "Av". */
@@ -125,13 +128,15 @@ const metres = (a: [number, number], b: [number, number]) => Math.hypot((a[0] - 
 
 /** How far a named station may be from the complaint's point (the district office can be across a borough). */
 export const NAMED_M = 8_000;
-/** How close the nearest station must be when the name matches none. */
+/** How near a station must be for the complaint's point to decide it. */
 export const NEAREST_M = 350;
 
 /**
- * The complex a complaint was at: the one near its point whose name shares the most of the
- * complaint's station words (all of the numbers among them), nearest first on a tie; else the
- * nearest complex if it is very near; else none.
+ * The complex a complaint was at. Its point decides when a station is very near it: of those within
+ * NEAREST_M, the nearest whose name shares the complaint's station words, else the nearest. With no
+ * station that near, or no usable point (none, or a district office's), the name decides: the
+ * complex that matches it best, nearest first within NAMED_M of a point. A name several complexes
+ * match equally ("14 STREET", "57 STREET") with no point to choose by is none of them.
  */
 export function matchComplex(
   station: string,
@@ -139,10 +144,25 @@ export function matchComplex(
   complexes: ComplexPoint[],
   tokens = complexTokens(complexes),
 ): string | null {
-  return byName(nameTokens(station), at, complexes, tokens) ?? (at ? nearest(at, complexes) : null);
+  const want = nameTokens(station);
+  return (at ? nearby(want, at, complexes, tokens) : null) ?? byName(want, at, complexes, tokens);
 }
 
-/** The complex named, among those within NAMED_M of the point. */
+/** The complex at the point: the nearest within NEAREST_M, preferring one the name matches. */
+function nearby(
+  want: string[],
+  at: [number, number],
+  complexes: ComplexPoint[],
+  tokens: Map<string, Set<string>>,
+): string | null {
+  const near = complexes
+    .map((c) => ({ id: c.id, d: metres(at, [c.x, c.y]), named: nameScore(want, tokens.get(c.id)) >= 0.5 }))
+    .filter((x) => x.d <= NEAREST_M)
+    .sort((x, y) => Number(y.named) - Number(x.named) || x.d - y.d);
+  return near[0]?.id ?? null;
+}
+
+/** The complex named: the best match, nearest first within NAMED_M of a point; with no point, only a sole best. */
 function byName(
   want: string[],
   at: [number, number] | null,
@@ -153,16 +173,11 @@ function byName(
   const scored = complexes
     .map((c) => {
       const d = at ? metres(at, [c.x, c.y]) : 0;
-      const have = tokens.get(c.id);
-      return { id: c.id, d, score: d > NAMED_M ? 0 : nameScore(want, have), exact: have?.size === new Set(want).size };
+      return { id: c.id, d, score: d > NAMED_M ? 0 : nameScore(want, tokens.get(c.id)) };
     })
     .filter((x) => x.score >= 0.5);
   const top = Math.max(0, ...scored.map((x) => x.score));
-  const tier = scored.filter((x) => x.score === top);
-  // A name that is all of one complex's name and part of another's ("14 STREET": 14 St, and
-  // 14 St-Union Sq) is the one it names in full: NYPD writes "14 STREET-UNION SQUARE" for that one.
-  const best = (tier.some((x) => x.exact) ? tier.filter((x) => x.exact) : tier).sort((x, y) => x.d - y.d);
-  // With no point to choose by, a name several complexes share ("14 STREET") is none of them.
+  const best = scored.filter((x) => x.score === top).sort((x, y) => x.d - y.d);
   if (!at && best.length > 1) return null;
   return best[0]?.id ?? null;
 }
@@ -190,16 +205,6 @@ export function officePoints(rows: { station: string; at: [number, number] | nul
   return new Set([...names].filter(([, n]) => n.size >= minNames).map(([k]) => k));
 }
 const pointKey = (at: [number, number]) => `${at[0].toFixed(5)},${at[1].toFixed(5)}`;
-
-/** The nearest complex, if within NEAREST_M. */
-function nearest(at: [number, number], complexes: ComplexPoint[]): string | null {
-  let near: { id: string; d: number } | null = null;
-  for (const c of complexes) {
-    const d = metres(at, [c.x, c.y]);
-    if (d <= NEAREST_M && (!near || d < near.d)) near = { id: c.id, d };
-  }
-  return near?.id ?? null;
-}
 
 export function complexTokens(complexes: ComplexPoint[]) {
   return new Map(complexes.map((c) => [c.id, new Set(nameTokens(c.name))]));
