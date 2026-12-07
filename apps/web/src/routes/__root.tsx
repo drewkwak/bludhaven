@@ -20,6 +20,7 @@ import { homeDescription, homeTitle, SITE_NAME } from "../features/seo/head";
 import { isChunkError, reloadOnce, watchStaleChunks } from "../lib/staleChunk";
 import { instantLinks, type LinkRouter } from "../lib/instantLinks";
 import { NavLine } from "../features/shell/NavLine";
+import { installTips } from "../lib/tips";
 import { getLocale, localHref } from "../lib/i18n";
 import { m } from "../paraglide/messages.js";
 import { getThemePick, ThemeProvider, type ThemePick } from "../lib/theme";
@@ -85,6 +86,8 @@ function Doc({ children }: { children: ReactNode }) {
 function Page({ pick, children }: { pick: ThemePick; children: ReactNode }) {
   useEffect(startFieldVitals, []);
   useEffect(watchStaleChunks, []);
+  // Hover hints stay inside the window (lib/tips): every title on the page is drawn by it.
+  useEffect(installTips, []);
   // Links between pages open in place, fetched while the pointer rests on them (lib/instantLinks).
   const router = useRouter();
   // The router takes { href } for these at run time; its types ask for { to }.

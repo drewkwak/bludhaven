@@ -17,7 +17,6 @@ export function SuggestLink({ sx }: { sx?: StyleXStyles }) {
     <a
       href={localHref(`/suggest?page=${encodeURIComponent(page)}`)}
       aria-label={m.suggest_menu()}
-      title={m.suggest_menu()}
       {...stylex.props(part.btn, part.quiet, s.link, sx)}
     >
       <svg aria-hidden="true" viewBox="0 0 16 16" {...stylex.props(s.icon)}>
