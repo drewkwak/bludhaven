@@ -1158,6 +1158,8 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
   }
   // Shapes the map can't show (a year to date, a trend in one place, named restaurants…) go to Ask (lib/questions).
   if (first) return { rule: "asks-first", do: "ask", text: text.trim() };
+  // "Bronx vs Brooklyn evictions": two boroughs side by side, which Ask's compare lays out (QA-491).
+  if (!p.compare && boroughsCompared(text)) return { rule: "compare-boroughs", do: "ask", text: text.trim() };
   if (p.compare) {
     // "Astoria vs Long Island City": the neighborhoods side by side, the same as shift-clicking them.
     return {
@@ -1310,4 +1312,11 @@ async function tractAt(address: string, text: string, places: Places): Promise<P
   return hit?.tract && t
     ? { kind: "tract", id: hit.tract, name: `${t[0]}, ${t[2]} (around ${hit.label ?? address})`, center: [t[3], t[4]] }
     : undefined;
+}
+
+const BOROUGH_WORDS = /\b(manhattan|(?:the )?bronx|brooklyn|queens|staten island)\b/gi;
+/** Two or more boroughs set against each other ("Bronx vs Brooklyn", "compare Queens and Brooklyn on rent"). */
+export function boroughsCompared(text: string): boolean {
+  const named = new Set([...text.matchAll(BOROUGH_WORDS)].map((x) => x[1]?.toLowerCase().replace(/^the /, "")));
+  return named.size >= 2 && /\b(vs\.?|versus|compare[ds]?|against)\b/i.test(text);
 }
