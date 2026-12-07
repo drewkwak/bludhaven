@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { INTERNAL_COOKIE, internalResponse, isInternal, markInternalPage } from "../src/lib/internal.server";
+import { INTERNAL_COOKIE, internalResponse, isInternal, isRobot, markInternalPage } from "../src/lib/internal.server";
 
 const req = (headers: Record<string, string> = {}) => new Request("https://example.test/", { headers });
 const at = (u: string) => new URL(`https://example.test${u}`);
@@ -12,6 +12,20 @@ describe("internal traffic", () => {
     expect(isInternal(req({ "user-agent": "Mozilla/5.0 Chrome-Lighthouse PierInternal" }))).toBe(true);
     expect(isInternal(req({ cookie: `x${INTERNAL_COOKIE}=1; bh_s=1` }))).toBe(false);
     expect(isInternal(req({ cookie: `${INTERNAL_COOKIE}=0` }))).toBe(false);
+  });
+
+  test("crawlers that run scripts are robots; ordinary browsers are not", () => {
+    const ua = (a: string) => req({ "user-agent": a });
+    const chrome = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36";
+    expect(isRobot(ua(`${chrome} (compatible; meta-externalagent/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler))`))).toBe(true);
+    expect(isRobot(ua("Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.4; +https://openai.com/gptbot)"))).toBe(true);
+    expect(isRobot(ua("Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"))).toBe(true);
+    expect(isRobot(ua("facebookexternalhit/1.1"))).toBe(true);
+    expect(isRobot(ua(chrome))).toBe(false);
+    expect(isRobot(ua("Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1"))).toBe(false);
+    expect(isRobot(ua("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36 Edg/144.0.0.0"))).toBe(false);
+    const verified = Object.assign(ua(chrome), { cf: { verifiedBotCategory: "AI Crawler" } });
+    expect(isRobot(verified)).toBe(true);
   });
 
   test("an internal page asks Cloudflare not to transform it, so no analytics beacon is added", () => {
