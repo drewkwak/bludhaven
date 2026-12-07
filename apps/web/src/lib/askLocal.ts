@@ -312,6 +312,28 @@ export async function seasonQuery(q: string, c: { search: Pick<ViewSearch, "sel"
 export const walkQuery = (q: string): Query | undefined => (/\b(walkab\w*|walk to everything|pedestrian[- ]friendly|most to walk to)\b/i.test(q) && !/\b(this|my|our)\b/i.test(q)
   ? { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "per", denominator: "km2" }, measures: [{ dataset: "area", cat: "walk" }] } : undefined);
 
+/** Subway stations or lines as the things asked about ("which subway station", "safest subway line"). */
+const SUBWAY_GRAIN_Q = /\b(subway|train|metro|mta)\s+(stations?|stops?|lines?)\b|\b(stations?|lines?)\b.{0,30}\b(subway|metro)\b|\bestaci(?:ó|o)n(?:es)? de(?:l)? metro\b|\bl[ií]neas? de(?:l)? metro\b/i;
+/** Crime asked of them. */
+const SUBWAY_CRIME_WORDS = /\b(crimes?|criminal|dangerous|safe|safer|safest|unsafe|felon\w*|assaults?|robber\w*|violent|violence|attacks?|crimen\w*|delitos?|peligros\w*|segur[ao]s?|m[aá]s segur[ao]s?|violen\w*|asaltos?|robos?)\b/i;
+/**
+ * "Which subway station has the most crimes", "safest subway line": NYPD's major felonies in the
+ * subway by station or line (subwaycrime). The category says what is ranked and how:
+ * "station|line" : "count|rate|low" : "major|violent". "Most crimes" counts; "dangerous" and
+ * "safest" are per million rides, so a busy station isn't worst for being busy.
+ */
+export function subwayCrimeQuery(q: string): Query | undefined {
+  if (!SUBWAY_GRAIN_Q.test(q) || !SUBWAY_CRIME_WORDS.test(q)) return undefined;
+  const grain = /\blines?\b|\bl[ií]neas?\b/i.test(q) ? "line" : "station";
+  const low = /\b(safe|safer|safest|least|fewest|lowest|segur\w*|menos)\b/i.test(q);
+  const rate = /\b(dangerous|risk\w*|per (rider|ride|passenger)|chance|peligros\w*)\b/i.test(q) || (grain === "line" && !/\b(most|more|m[aá]s) (crimes?|crimen\w*|delitos?)\b/i.test(q));
+  let order = "count";
+  if (rate) order = "rate";
+  if (low) order = "low";
+  const kind = /\b(violent|violence|assaults?|robber\w*|attacks?|violen\w*|asaltos?|robos?)\b/i.test(q) ? "violent" : "major";
+  return { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "subwaycrime", cat: `${grain}:${order}:${kind}` }] };
+}
+
 const LANDLORD_Q = /\b(worst|bad|most|top|biggest|which)\b.*\b(landlords?|owners?|management compan(?:y|ies)|property managers?)\b/i;
 /** The landlords index's measures, by the words that ask for them. */
 export function landlordMeasure(q: string): string | undefined {
@@ -718,6 +740,7 @@ const GATED: readonly (readonly [datasets: readonly string[], test: (q: string) 
   [["rent"], (q) => placeVerdictQuestion(q)?.key === "rent"],
   [[], seasonQuestion],
   [["area"], walkQuery],
+  [["subwaycrime"], subwayCrimeQuery],
   // lib/questions imports this module and this one imports it back: called late, not read at load.
   [["ehdp"], (q) => canopyQuestion(q)],
 ];
@@ -1079,6 +1102,8 @@ async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focu
   // "How many noise complaints from 2016 to 2025": that count year by year over the years named.
   const yr = await yearRangeOf(q, c.boot).catch(() => undefined);
   if (yr) return { kind: "query", query: yr };
+  const scq = c.boot.root.datasets.subwaycrime ? subwayCrimeQuery(q) : undefined;
+  if (scq) return { kind: "query", query: scq };
   const lm = c.boot.root.datasets.landlords ? landlordMeasure(q) : undefined;
   if (lm) return { kind: "query", query: landlordQuery(lm) };
   // "Who is the landlord of Stuyvesant Town": the building the city's geocoder knows by that name,

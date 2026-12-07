@@ -1,0 +1,57 @@
+import { describe, expect, test } from "bun:test";
+import { countSubwayCrime, matchComplex, nameTokens, type ComplexPoint } from "../src/sets/subwaycrime";
+
+const C: (ComplexPoint & { day?: number; we?: number })[] = [
+  { id: "1", name: "125 St", routes: "4 5 6", x: -73.9376, y: 40.8043, day: 40_000, we: 25_000 },
+  { id: "2", name: "125 St", routes: "A B C D", x: -73.9452, y: 40.8111, day: 30_000, we: 20_000 },
+  { id: "3", name: "Broadway Junction", routes: "A C J Z L", x: -73.9054, y: 40.6788, day: 20_000, we: 10_000 },
+  { id: "4", name: "Times Sq-42 St", routes: "1 2 3 7 N Q R W S", x: -73.9871, y: 40.7553, day: 200_000, we: 150_000 },
+  { id: "5", name: "Chambers St", routes: "1 2 3", x: -74.0093, y: 40.7154, day: 15_000, we: 5_000 },
+  { id: "6", name: "World Trade Center", routes: "E", x: -74.0099, y: 40.7126, day: 25_000, we: 10_000 },
+];
+
+describe("subway crime by station", () => {
+  test("names read alike in both lists", () => {
+    expect(nameTokens("125 STREET")).toEqual(["125", "st"]);
+    expect(nameTokens("125 St")).toEqual(["125", "st"]);
+    expect(nameTokens("TIMES SQUARE-42 STREET")).toEqual(["times", "sq", "42", "st"]);
+    expect(nameTokens("BROADWAY-EAST NEW YORK")).toEqual(["broadway", "jct"]);
+  });
+  test("a name picks the station near the point, and the right one of two with the name", () => {
+    expect(matchComplex("125 STREET", [-73.9378, 40.8045], C)).toBe("1");
+    expect(matchComplex("125 STREET", [-73.945, 40.811], C)).toBe("2");
+    expect(matchComplex("TIMES SQUARE-42 STREET", [-73.99, 40.76], C)).toBe("4");
+  });
+  test("a point at a district office still finds the named station", () => {
+    // About 3 km from Times Square.
+    expect(matchComplex("TIMES SQUARE-42 STREET", [-73.97, 40.78], C)).toBe("4");
+  });
+  test("names NYPD writes differently go to the station they mean", () => {
+    expect(matchComplex("BROADWAY-EAST NEW YORK", [-73.905, 40.679], C)).toBe("3");
+    expect(matchComplex("CHAMBERS STREET-WTC", [-74.0095, 40.713], C)).toBe("6");
+  });
+  test("no name: the nearest station only when very near", () => {
+    expect(matchComplex("", [-73.9054, 40.6789], C)).toBe("3");
+    expect(matchComplex("", [-73.8, 40.6], C)).toBeNull();
+  });
+  test("counts the major felonies, the violent among them, by station and line", () => {
+    const r = countSubwayCrime(
+      [
+        { ofns: "ROBBERY", station: "TIMES SQUARE-42 STREET", at: [-73.987, 40.755] },
+        { ofns: "GRAND LARCENY", station: "TIMES SQUARE-42 STREET", at: [-73.987, 40.755] },
+        { ofns: "FELONY ASSAULT", station: "125 STREET", at: [-73.9378, 40.8045] },
+        { ofns: "PETIT LARCENY", station: "125 STREET", at: [-73.9378, 40.8045] },
+        { ofns: "ROBBERY", station: "NOWHERE", at: null },
+      ],
+      C,
+    );
+    expect(r.headline).toEqual({ major: 4, violent: 3, matched_share: 0.75 });
+    expect(r.stations[0]?.slice(0, 2)).toEqual(["4", "Times Sq-42 St"]);
+    expect(r.stations[0]?.[5]).toBe(2);
+    expect(r.stations[0]?.[6]).toBe(1);
+    // 200,000 × 250 + 150,000 × 115 entries a year.
+    expect(r.stations[0]?.[7]).toBe(67.25);
+    const six = r.lines.find((l) => l[0] === "6");
+    expect(six?.slice(1, 3)).toEqual([1, 1]);
+  });
+});

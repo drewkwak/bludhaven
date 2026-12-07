@@ -143,4 +143,10 @@ export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
     domain: "transit",
     notes: "For each station complex: whether it is step-free and how often each elevator worked over the last year, rush-hour delays on its lines (the MTA's extra platform and train time, peak, weighted by riders), weekday entries by hour from the latest eight weeks, and trains that stop 1 to 5 am. Above-ground track is kept as 30 m cells with weekday trains and those between 11 pm and 6 am.",
   },
+  subwaycrime: {
+    id: "subwaycrime", name: "Crime in the subway, by station and line", source: "NYPD Complaint Data (historic and year to date); MTA hourly ridership",
+    sourceUrl: "https://data.cityofnewyork.us/d/qgea-i56i", geography: "Subway station complexes", cadence: "Yearly", licence: "NYC Open Data terms of use",
+    domain: "safety",
+    notes: "NYPD complaints whose place is the subway, for the last full year: the seven major felonies (and the violent four), each matched to the station complex NYPD names, with rides a year from recent average weekday and weekend entries. Lines add up their stations.",
+  },
 };

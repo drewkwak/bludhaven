@@ -52,7 +52,7 @@ const examples = () => m.search_note_examples();
 
 /** Stations as the thing ranked: "which subway station has the most …", "most dangerous stations". */
 const STATIONS_RANKED =
-  /\b(which|what|top|most|least|fewest|worst|safest|dangerous|highest|lowest|ranked?|ranking)\b.*\b(subway|train|metro) (stations?|stops?)\b|\b(subway|train|metro) (stations?|stops?)\b.*\b(most|least|fewest|worst|safest|dangerous|highest|lowest)\b|\b(which|what) (stations?|stops?)\b|\bestaci(ó|o)n(es)? de metro\b.*\b(m[aá]s|menos)\b|\bqu[eé] estaci(ó|o)n\b/i;
+  /\b(which|what|top|most|least|fewest|worst|safest|dangerous|highest|lowest|ranked?|ranking)\b.*\b(subway|train|metro) (stations?|stops?|lines?)\b|\b(subway|train|metro) (stations?|stops?|lines?)\b.*\b(most|least|fewest|worst|safest|dangerous|highest|lowest)\b|\b(which|what) (stations?|stops?)\b|\b(estaci(ó|o)n(es)?|l[ií]neas?) de metro\b.*\b(m[aá]s|menos)\b|\bqu[eé] estaci(ó|o)n\b/i;
 
 /** A measure in a few words for a note: "NYPD complaints", "311 service requests (noise)". */
 const measureWords = (id: string | undefined, cat?: string) => {

@@ -54,6 +54,7 @@ export const COVERAGE: Record<string, Coverage> = {
   schools: { searches: ["schools in park slope"] },
   shootings: { searches: ["shootings in brownsville"] },
   subway: { searches: ["subway stations in astoria"] },
+  subwaycrime: { searches: ["which subway station has the most crimes", "safest subway line"] },
   subwayfacts: { searches: ["when is the next L train at Bedford Av", "atlantic av station"] },
   trees: { searches: ["trees in park slope"] },
   violence: { searches: ["murders in east new york"] },

@@ -414,6 +414,7 @@ export const CASES: Case[] = [
   nothave("which subway station has the most crimes", "dont-have"),
   nothave("most dangerous subway station", "dont-have"),
   nothave("subway stations with the most crime in brooklyn", "dont-have"),
+  nothave("safest subway line", "dont-have"),
   nothave("apartments for rent in astoria", "dont-have|rank|area", "rent"),
   nothave("gyms in park slope", "dont-have|dots"),
   nothave("airbnbs in williamsburg", "dont-have"),
