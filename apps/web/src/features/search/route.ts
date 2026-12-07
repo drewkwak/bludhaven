@@ -233,8 +233,8 @@ async function stackTry(input: string, d: Decision, env: RouteEnv): Promise<Deci
   }
   // A "don't have" for words the chain reader reads whole is wrong: it holds every measure it reads.
   const unread = d.do === "say" && (d.rule === "unread-part" || d.rule === "unread" || d.rule === "dont-have");
-  const cut = d.rule === "map" && (await cutAsked(input));
-  const one = unread || cut ? await singleChain(input).catch(() => undefined) : undefined;
+  const cut = (unread || CUT_FROM.has(d.rule)) && (await cutAsked(input));
+  const one = unread || cut ? await singleChain(input, cut).catch(() => undefined) : undefined;
   if (one) return one;
   if (!(await dropsStack(input, d))) return softStack(input, d, env);
   return (
@@ -499,8 +499,13 @@ export async function cutAsked(text: string): Promise<boolean> {
   if (/\b(?:\w+est|most|least|worst|best|top|bottom)\b/i.test(text)) return false;
   const chain = (await import("../../lib/chainRead")).readChain(text, true)?.chain;
   const keep = chain?.steps.length === 1 ? chain.steps[0]?.keep : undefined;
-  return chain?.grain !== undefined && (keep === "above" || keep === "below");
+  // With no level, only against the city said outright ("where are rats below average", QA-475).
+  const level = chain?.grain !== undefined || /\b(?:average|avg|median|normal|typical|the city|citywide|city rate)\b/i.test(text);
+  return level && (keep === "above" || keep === "below");
 }
+
+/** Answers a one-measure cut is read before: a map of the measure, a finding, Ask. */
+const CUT_FROM = new Set(["map", "finding", "unread-ask", "asks-first"]);
 
 /** The note for words a stack left out: one measure is shown, never "stacked" (QA-461). */
 function leftNote(left: string, steps: number): string {
@@ -528,10 +533,11 @@ async function looseOne(text: string): Promise<Decision | undefined> {
 }
 
 /** One measure over a level that no other rule read ("ZIP codes with the most bars"): a one-step chain. */
-async function singleChain(text: string): Promise<Decision | undefined> {
+async function singleChain(text: string, cut = false): Promise<Decision | undefined> {
   const { readChain } = await import("../../lib/chainRead");
   const got = readChain(text, true);
-  if (!got || got.addOnly) return undefined;
+  // With no level, a cut against the city ("where are rats below average") opens at the finest one.
+  if (!got || (got.addOnly && !cut)) return undefined;
   return {
     rule: "chain-one",
     do: "nav",

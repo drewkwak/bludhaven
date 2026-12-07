@@ -176,4 +176,5 @@ export const CASES_ES: Case[] = [
   chain("barrios de Manhattan con mucho crimen", "chain", "^nta borough:36061 nypd:d:above"),
   chain("códigos postales con ratas y algún tiroteo", "chain", "^zip city rodents~shootings:d:any"),
   chain("¿qué códigos postales de Queens tienen más ratas que la ciudad?", "chain", "^zip borough:36081 rodents:d:above"),
+  chain("¿en qué códigos postales hay más peatones heridos que el promedio?", "chain", "^zip city collisions\\.pedestrians_injured:d:above"),
 ];

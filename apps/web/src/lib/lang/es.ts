@@ -41,8 +41,8 @@ const rules: Rule[] = [
   // before "más" reads as "most" and "de 40" as an address number.
   r("(?:codigos? postal(?:es)?|zip ?codes?|zips?)", "zip codes"),
   // "Más ratas que la ciudad": a side against the city, before "tienen más" reads as "have the most" (QA-470).
-  r("(?:mas|mayor cantidad de|mayor numero de) (\\S+(?: \\S+){0,3}?) (?:que|de lo que hay en) (?:(?:el |la )?(?:promedio|media)(?: de la ciudad)?|(?:toda |el resto de )?la ciudad|nueva york)", "$1 above average"),
-  r("(?:menos) (\\S+(?: \\S+){0,3}?) (?:que|de lo que hay en) (?:(?:el |la )?(?:promedio|media)(?: de la ciudad)?|(?:toda |el resto de )?la ciudad|nueva york)", "$1 below average"),
+  r("(?:hay )?(?:mas|mayor cantidad de|mayor numero de) (\\S+(?: \\S+){0,3}?) (?:que(?: en)?|de lo que hay en) (?:(?:el |la )?(?:promedio|media)(?: de la ciudad)?|(?:toda |el resto de )?la ciudad|nueva york)", "$1 above average"),
+  r("(?:hay )?(?:menos) (\\S+(?: \\S+){0,3}?) (?:que(?: en)?|de lo que hay en) (?:(?:el |la )?(?:promedio|media)(?: de la ciudad)?|(?:toda |el resto de )?la ciudad|nueva york)", "$1 below average"),
   // "Tienen más quejas": "have the most", as English says it.
   r("(?:tienen|tiene) (?:el |la |los |las )?(?:mas|most)(?! de \\d| que | than )", "have the most"),
   r("(?:secciones?|sectores?|tractos?|distritos?) censales?", "census tracts"),

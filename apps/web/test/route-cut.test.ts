@@ -10,3 +10,11 @@ describe("one measure cut over a named level (QA-460)", () => {
     expect(await cutAsked("high crime in manhattan")).toBe(false);
   });
 });
+
+describe("a cut against the city with no level (QA-475)", () => {
+  test("said outright, it is a cut; a plain where is not", async () => {
+    expect(await cutAsked("where are rats below average")).toBe(true);
+    expect(await cutAsked("where are there fewer rats than the city")).toBe(true);
+    expect(await cutAsked("where is crime high")).toBe(false);
+  });
+});

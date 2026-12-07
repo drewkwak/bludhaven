@@ -339,3 +339,14 @@ describe("round 85: against the city, lists, borough typos", () => {
     expect(read("brooklin zip codes with rats and evictions")).toBe("zip borough:36047 rodents~evictions");
   });
 });
+
+describe("round 86: against average, a place left out", () => {
+  test("more X than average cuts against the city (QA-475)", () => {
+    expect(read("zip codes with more pedestrian injuries than average")).toBe("zip city collisions.pedestrians_injured:d:above");
+  });
+  test("excluding a neighborhood is said in the note, not dropped (QA-477)", () => {
+    const got = readChain("brooklyn neighborhoods with more heat complaints than the city excluding williamsburg", false, "partial");
+    expect(got?.left).toEqual(["excluding williamsburg"]);
+    expect(got?.chain.scope).toEqual({ kind: "borough", id: "36047" });
+  });
+});
