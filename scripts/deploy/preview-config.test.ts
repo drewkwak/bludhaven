@@ -26,3 +26,8 @@ test("a pull request gets its own workers.dev Worker on staging's data, never in
 test("only a number names a preview", () => {
   expect(() => previewConfig(staging, "42; rm")).toThrow();
 });
+
+test("a preview reads back its own events, not staging's", () => {
+  const c = previewConfig({ ...staging, vars: { ...staging.vars, EVENTS_DATASET: "bludhaven_web_staging_events" } }, "42");
+  expect(c.vars).toMatchObject({ EVENTS_DATASET: "bludhaven_web_preview_events" });
+});

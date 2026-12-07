@@ -4,6 +4,8 @@
 // origin, and so it can keep a policy of its own: the page's script and style sheet are inline,
 // which the app's nonce policy would block.
 import type { StoryPath } from "./paths";
+import { STORY_POLICY } from "../../security";
+import { storyBeacon } from "./beacon";
 
 export { isStory, isStorySpanish, storyAt, storySpanish } from "./paths";
 
@@ -14,21 +16,6 @@ const PAGES: Record<string, string> = Object.fromEntries(
   ),
 );
 
-/** The story's policy: everything from this origin, its own inline script and styles, nothing else. */
-const POLICY = [
-  "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
-  "script-src-attr 'none'",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:",
-  "font-src 'self'",
-  "connect-src 'self'",
-  "object-src 'none'",
-  "base-uri 'none'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-].join("; ");
-
 /**
  * A story page, published and indexable; `origin` is the site's own
  * (SITE_ORIGIN, else the request's), so a shared link's card and image point back here.
@@ -36,11 +23,12 @@ const POLICY = [
 export function storyResponse(path: StoryPath, origin: string): Response {
   const page = PAGES[path];
   if (page === undefined) return new Response("Not found", { status: 404 });
-  return new Response(page.replaceAll("__ORIGIN__", origin), {
+  const html = page.replaceAll("__ORIGIN__", origin).replace("</body>", `${storyBeacon(path)}</body>`);
+  return new Response(html, {
     headers: {
       "content-type": "text/html; charset=utf-8",
       "cache-control": "public, max-age=300",
-      "content-security-policy": POLICY,
+      "content-security-policy": STORY_POLICY,
     },
   });
 }

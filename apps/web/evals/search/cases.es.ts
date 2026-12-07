@@ -83,6 +83,8 @@ export const CASES_ES: Case[] = [
   measure("quejas de ruido en Williamsburg", "area|verdict|compare", "noise|311", "williamsburg"),
   rank("crímenes de odio contra asiáticos", "rank", "hate"),
   rank("crímenes de odio en Queens", "rank", "hate", "queens"),
+  rank("¿cuántos apartamentos de renta estabilizada hay en el Bronx?", "rank", "rentstab", "bronx"),
+  measure("apartamentos de renta estabilizada en Harlem", "area|verdict|compare|rank", "rentstab", "harlem"),
   rank("delitos de odio antisemitas en Brooklyn", "rank", "hate", "brooklyn"),
   rank("ataques contra la comunidad asiática en Flushing", "rank", "hate", "flushing"),
   measure("ruido en el East Village", "area|verdict|compare", "noise|311", "east village"),

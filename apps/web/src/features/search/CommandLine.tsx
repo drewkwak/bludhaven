@@ -65,6 +65,7 @@ import { NoteText } from "./NoteText";
 import { drop, dropAt } from "./drop";
 import { KindIcon } from "./KindIcon";
 import { getLocale, localHref } from "../../lib/i18n";
+import { useEarlyTyping } from "../../lib/earlyTyping";
 
 
 const titled = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
@@ -121,6 +122,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   const forget = (q: string) => { removeRecent(q); setForgot((f) => [...f, q]); };
   const rows = useMemo(() => exampleRows(recent, boot.root.datasets, at, forgot), [recent, boot.root.datasets, at?.name, at?.building, forgot]);
   const [q, setQ] = useState(search.q ?? "");
+  useEarlyTyping(input, setQ);
   // One box: a question goes to Ask, anything else to the search (ADR 0040). ⌘↵ sends any text to Ask.
   const setText = setQ;
   const modeOf = (text: string) => (questionShaped(text) ? "ask" : "search");

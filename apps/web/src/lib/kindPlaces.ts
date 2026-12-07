@@ -249,6 +249,8 @@ const ONE = new Set(["a", "an", "the", "any", "nearest", "closest"]);
 let everyday: Set<string> | undefined;
 const isEveryday = (w: string) => (everyday ??= new Set(EVERYDAY_WORDS.flatMap(([, ws]) => ws))).has(w);
 
+const PLAIN_HEAD = /^(shop|store|spot|site|place|location|center|centre|office|business|venue|joint|option)$/;
+
 /** How many places must carry a word in their names before the word reads as a kind ("Library"). */
 const NAME_MIN = 3;
 
@@ -275,7 +277,10 @@ export async function kindMatch(q: string, boot: Boot): Promise<KindMatch | unde
   for (const list of names.values()) for (const p of list) kinds.add(p.k);
   if (kinds.has(head) && head !== "place" && head !== "residential")
     return { source: "kind", key: head, label: plural(head) };
-  // Else a word in places' own names ("libraries": every "… Library").
+  // Else a word in places' own names ("libraries": every "… Library"). A plain word for any kind of
+  // place under a word that names the kind ("tattoo shops", "polling sites") asks for that kind,
+  // not for every place called a shop or a site.
+  if (words.length > 1 && PLAIN_HEAD.test(head)) return undefined;
   if (head.length >= 4 && namedWith(names, head).length >= NAME_MIN)
     return { source: "name", key: head, label: plural(head) };
   return undefined;

@@ -17,7 +17,12 @@ export function previewConfig(c: Record<string, unknown>, pr: string): Record<st
   const { routes: _routes, ...rest } = c;
   const datasets = (c.analytics_engine_datasets as { binding: string; dataset: string }[] | undefined) ?? [];
   // Previews try Ask's analysis recipes (ADR 0039) before staging and production turn them on.
-  const vars = { ...(c.vars as Record<string, string>), SITE_ORIGIN: "", INDEXING: "", ASK_RECIPES: "on", ASK_PICK: "on" };
+  const preview = (ds: string) => ds.replace(/^bludhaven_web_[a-z0-9]+_/, "bludhaven_web_preview_");
+  const base = c.vars as Record<string, string>;
+  const vars = {
+    ...base, SITE_ORIGIN: "", INDEXING: "", ASK_RECIPES: "on", ASK_PICK: "on",
+    ...(base.EVENTS_DATASET ? { EVENTS_DATASET: preview(base.EVENTS_DATASET) } : {}),
+  };
   return {
     ...rest,
     name,
@@ -26,7 +31,7 @@ export function previewConfig(c: Record<string, unknown>, pr: string): Record<st
     // One shared set of datasets for every preview, so previews never count as staging's visitors.
     analytics_engine_datasets: datasets.map((d) => ({
       ...d,
-      dataset: d.dataset.replace(/^bludhaven_web_[a-z0-9]+_/, "bludhaven_web_preview_"),
+      dataset: preview(d.dataset),
     })),
     observability: { enabled: false },
   };

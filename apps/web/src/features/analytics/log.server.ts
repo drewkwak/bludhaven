@@ -120,16 +120,19 @@ export async function eventsResponse(req: Request): Promise<Response> {
   if (beacon.dropped.length) console.warn("events: dropped", beacon.dropped.join(","), "kept", beacon.e.length);
   const session = await sessionHash(sidOf(req));
   const ds = e().EVENTS;
-  for (const ev of beacon.e) {
+  for (const [i, ev] of beacon.e.entries()) {
     if (ev.k === "question") {
       // An address search keeps only its tract (ADR 0017); its words are never stored.
       const q = ev.path === "address" ? "[address]" : ev.q;
       logQuestion({ q, outcome: "answered", route: ev.path, place: ev.place, session, via: "typed" });
       continue;
     }
+    // On view and from events the qid column holds the tab's random visit id (analytics/track.ts).
     // An area visit is a bare count by neighborhood: no session hash, so it joins nothing (ADR 0030).
     const vals: Record<EventBlob, string> = { kind: ev.k, route: beacon.p, device: beacon.d, detail: ev.x ?? "", qid: ev.qid ?? "", session: ev.k === "area" ? "" : session };
-    try { ds?.writeDataPoint({ indexes: [ev.k], blobs: EVENT_BLOBS.map((k) => vals[k]), doubles: [1] }); } catch { /* dropped */ }
+    // double2: the event's place in its beacon, so a visit's page views read in order (they share
+    // the beacon's arrival time).
+    try { ds?.writeDataPoint({ indexes: [ev.k], blobs: EVENT_BLOBS.map((k) => vals[k]), doubles: [1, i] }); } catch { /* dropped */ }
   }
   return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
 }

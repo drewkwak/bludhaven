@@ -20,6 +20,10 @@ export const femaRank = (z: string | null) =>
 
 export function femaText(z: string | null, sandy?: Sandy): { head: string; sub: string } {
   // A lot the surge reached isn't "minimal hazard", whatever the map's line says (QA-207).
+  // A campus is read at one point: the surge reaching some of its buildings says the point can miss
+  // a zone too (Stuy Town's east side is in FEMA's zones while its center is not), so no "outside".
+  if (z == null && sandy === "part")
+    return { head: m.side_flood_out_part(), sub: m.side_flood_out_part_sub({ sandy: sandyLine(sandy) }) };
   if (z == null)
     return {
       head: m.side_flood_out(),
@@ -58,6 +62,8 @@ export function stormText(st: (number | null)[] | null, sandy?: Sandy): { head: 
     return { head: m.side_flood_unknown(), sub: m.side_flood_unknown_sub() };
   const unread = (st ?? []).some((c) => c == null);
   // Rain maps only: never "stays dry", which a lot Sandy's surge flooded (Stuy Town) is not (QA-207).
+  // A campus the surge reached in part (Stuy Town): the rain maps were read at one point, so say so (QA-396).
+  if (i >= STORMS.length && sandy === "part") return { head: m.side_flood_dry_center(), sub: m.side_flood_dry_center_sub() };
   if (i >= STORMS.length)
     return {
       head: m.side_flood_dry(),

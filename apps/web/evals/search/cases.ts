@@ -168,7 +168,8 @@ export const CASES: Case[] = [
   measure("illegal parking in astoria", "area|verdict|compare", "311", "astoria"),
   measure("sales prices in bushwick", "area|verdict|compare", "sale", "bushwick"),
   measure("home prices in harlem", "area|verdict|compare", "sale", "harlem"),
-  measure("rent stabilized apartments in the east village", "area|verdict|compare", "rentstab|stab", "east village"),
+  measure("rent stabilized apartments in the east village", "area|verdict|compare|rank", "rentstab|stab", "east village"),
+  measure("rent-stabilized units in harlem", "area|verdict|compare|rank", "rentstab", "harlem"),
   measure("affordable housing in east new york", "area|verdict|compare|dots", "affordable", "east new york"),
   measure("ambulance calls in brownsville", "area|verdict|compare", "ems", "brownsville"),
   measure("housing court cases in the bronx", "area|verdict|compare", "litigation", "the bronx"),
@@ -300,6 +301,13 @@ export const CASES: Case[] = [
   rank("best neighborhoods for families", "rank|dont-have", undefined),
   rank("where is new housing being built", "rank", "housing|net_units|new"),
   rank("where are rent stabilized apartments disappearing", "rank", "rentstab"),
+  rank("how many rent stabilized apartments are in the bronx", "rank", "rentstab", "bronx"),
+  rank("number of rent-stabilized units in harlem", "rank", "rentstab", "harlem"),
+  rank("how many rent stabilized apartments are there in nyc", "rank", "rentstab"),
+  rank("which buildings have the most heat complaints", "rank", "heat"),
+  rank("where are heat complaints worst", "rank", "heat"),
+  measure("how many people got evicted last year", "area|trend|rank", "eviction"),
+  measure("how many people were evicted in the bronx", "area|trend|rank", "eviction", "the bronx"),
   rank("restaurants with the best grades in the east village", "dots|rank", "restaurant", "east village"),
   rank("restaurants that failed inspection in astoria", "dots", "restaurant", "astoria"),
   rank("most expensive neighborhoods", "rank", "rent|sale"),
@@ -522,6 +530,29 @@ export const CASES: Case[] = [
   chain("is there a link between restaurant c grades and rats", "chain", "^auto city grades\\.c~rodents"),
   chain("neighborhoods that suffer from both rats and evictions", "chain", "^nta city rodents~evictions"),
   chain("which zip codes struggle with noise complaints and bars", "chain", "^zip city noise311~liquor\\.food-and-beverage-business"),
+  // Demo sweep (Dec 7): dataset names, agency acronyms and words the reader doesn't hold go to Ask,
+  // whose catalog lists every dataset, never "couldn't read that".
+  special("fdny dispatch", "model", undefined, undefined, "demo sweep"),
+  special("CCRB complaints by precinct", "model"),
+  special("potholes in staten island", "model"),
+  special("法拉盛的房租", "model"),
+  special("abogado gratis para inmigrantes", "help|model"),
+  // A real word is never respelled into another one ("election" as "eviction", "garbage" as "garage").
+  special("election results by neighborhood", "model|dont-have"),
+  special("missed garbage pickup", "model|dont-have"),
+  special("lead paint violations", "model|area", undefined, undefined),
+  special("fires in the bronx", "model|dont-have"),
+  // The grain of an answer ("by borough", "which council district") is never a place called by it
+  // (Borough Park, the Financial District): the answer is citywide.
+  rank("which borough has the most evictions", "rank|area", "evictions( city:nyc)?\\s*$"),
+  rank("which council district has the most evictions", "rank|area", "evictions( city:nyc)?\\s*$"),
+  measure("murders by borough", "dots|area|rank", "murder( city:nyc)?\\s*$"),
+  // A health indicator answers only when most of the question's words name it ("child care" is never traffic density of cars).
+  special("where is child care most needed", "model|dont-have|rank", "^(?!ehdp)"),
+  special("neighborhoods with the most kids under 5", "model|dont-have|rank|area|place", "^(?!ehdp)"),
+  // A neighborhood's name in a question is the neighborhood, never a building that shares a word of it.
+  measure("rent stabilized units in washington heights", "area|verdict|compare|place|rank|model"),
+  special("is eric adams corrupt", "model|dont-have|unread"),
   // Typed in the search bar of a building's or a place's page: answered there, not over the city map.
   onEsb("internet?", "building", "utilities", undefined, "QA, Dec 2"),
   onEsb("what internet can I get", "building", "utilities"),

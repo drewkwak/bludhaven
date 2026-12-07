@@ -46,7 +46,7 @@ export const COVERAGE: Record<string, Coverage> = {
   planned: { searches: ["where is new housing being built"] },
   precincts: { searches: ["asian hate crimes", "hate crimes in queens", "which precincts have the most anti-asian hate crimes"] },
   rent: { searches: ["rent in astoria", "cheapest neighborhood in queens"] },
-  rentstab: { searches: ["where are rent stabilized apartments disappearing"] },
+  rentstab: { searches: ["where are rent stabilized apartments disappearing", "how many rent stabilized apartments are in the bronx"] },
   restaurants: { searches: ["restaurants in Astoria", "restaurants that failed inspection in astoria"] },
   restrooms: { searches: ["public restrooms in midtown", "bathroom near union square"] },
   rodents: { searches: ["rats in bushwick", "where are the most rats"] },
