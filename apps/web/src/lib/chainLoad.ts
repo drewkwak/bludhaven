@@ -20,6 +20,7 @@ import { pickGrain, ntaBoro, zipBoro, type ChainArea, type ChainCol } from "./ch
 import { loadCube, loadIds, loadManifest, type Places } from "./data";
 import { defOf, loadPickable, type MeasureDef } from "./measures";
 import { lastFullYear } from "./nightNoise";
+import { isBusy } from "./per";
 import { pubJson } from "./pub";
 import { loadAcs } from "./rates";
 import { m as msg } from "../paraglide/messages.js";
@@ -125,7 +126,9 @@ function areasOf(
     const row = acs[grain][id];
     const pop = acsValue(acs, row, "population").e,
       homes = acsValue(acs, row, "housing_units").e;
-    return [{ id, name: names[grain](id) ?? id, boro, pop, homes, km2: km?.[id]?.[0] ?? null }];
+    return [
+      { id, name: names[grain](id) ?? id, boro, pop, homes, km2: km?.[id]?.[0] ?? null, busy: isBusy(acs, grain, id) },
+    ];
   });
 }
 

@@ -57,6 +57,21 @@ describe("chain values", () => {
     expect(valueOf(must(areas[0]), 50, "raw", "zip")).toBe(50);
     expect(valueOf(must(areas[0]), null, "raw", "zip")).toBeNull();
   });
+  test("a business district has no rate per resident", () => {
+    const a = { ...must(areas[1]), busy: true };
+    expect(valueOf(a, 50, "res", "zip")).toBeNull();
+    expect(valueOf(a, 50, "homes", "zip")).not.toBeNull();
+  });
+  test("any and none only read areas that carry a value", () => {
+    const parks = areas.map((a, i) => (i < 3 ? { ...a, pop: 0 } : a));
+    const col: ChainCol = { ...noise, values: Object.fromEntries(areas.map((a, i) => [a.id, i < 5 ? 0 : 10])) };
+    const o = runChain({
+      grain: "zip",
+      areas: parks,
+      steps: [{ step: step({ measure: { dataset: "noise311" }, keep: "none" }), col }],
+    });
+    expect(o.kept).toBe(2);
+  });
   test("the city rate pools records over bases", () => {
     const two = areas.slice(1, 3);
     const col: ChainCol = { ...noise, values: { [must(two[0]).id]: 100, [must(two[1]).id]: 300 } };

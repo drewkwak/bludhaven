@@ -15,6 +15,8 @@ export interface ChainArea {
   pop: number | null;
   homes: number | null;
   km2: number | null;
+  /** A business district (more jobs than twice its residents): a rate per resident there counts commuters. */
+  busy?: boolean;
 }
 
 /** One step's measure, read for every area: a count (records) or a value (a median, a share). */
@@ -73,6 +75,8 @@ export function valueOf(
 ): number | null {
   if (raw == null || !Number.isFinite(raw)) return null;
   if (norm === "raw") return raw;
+  // ADR 0032: per resident, a business district would lead on its commuters and visitors.
+  if (norm === "res" && a.busy) return null;
   const b = baseOf(a, norm);
   if (b == null || b < MIN_BASE[grain][norm]) return null;
   return (raw * PER[norm]) / b;
@@ -176,10 +180,11 @@ function keepMask({ vals, raw, keep, value, city }: MaskIn): boolean[] {
       return vals.map((v) => has(v) && city != null && v > city);
     case "below":
       return vals.map((v) => has(v) && city != null && v < city);
+    // Only areas that carry a value: a park with no complaints is not a quiet place to live.
     case "any":
-      return raw.map((v) => has(v) && v > 0);
+      return raw.map((v, i) => has(v) && has(vals[i]) && v > 0);
     case "none":
-      return raw.map((v) => has(v) && v === 0);
+      return raw.map((v, i) => has(v) && has(vals[i]) && v === 0);
     case "top":
     case "bottom": {
       const sign = keep === "top" ? -1 : 1;
