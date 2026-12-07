@@ -2,6 +2,7 @@
 // code as the real rows. Never shipped: only a development-only import reaches it.
 import {
   liveOf,
+  recentOf,
   pagesOf,
   rangeStart,
   seriesOf,
@@ -10,6 +11,7 @@ import {
   type HourRow,
   type MinuteRow,
   type Range,
+  type VisitRow,
   type Visits,
 } from "./report";
 
@@ -71,6 +73,28 @@ const SOURCE_MIX: [string, number][] = [
   ["site:streeteasy.com", 0.01],
 ];
 
+const PATHS: string[][] = [
+  ["/", "/b/:id", "/b/:id", "/n/:id"],
+  ["/s/a-grade-restaurants", "/restaurant-grades", "/biz", "/biz", "/biz"],
+  ["/"],
+  ["/s/assaults-on-asian-new-yorkers", "/stories", "/s/building-sales-and-construction"],
+  ["/benefits", "/benefits"],
+  ["/", "/z/:id", "/t/:id", "/b/:id", "/o/:id", "/b/:id"],
+];
+const FROM = ["site:t.co", "direct", "site:reddit.com", "site:google.com", "ig", "site:com.reddit.frontpage"];
+
+function visitRows(now: number, r: () => number): VisitRow[] {
+  const out: VisitRow[] = [];
+  for (let n = 0; n < 24; n++) {
+    const v = (0x1000_0000_0000 + n * 7919).toString(16).padStart(16, "a");
+    const start = now - n * 11 * 60_000 - Math.round(r() * 300_000);
+    const d = r() < 0.7 ? "phone" : "desktop";
+    out.push({ v, t: t(start), k: "from", x: FROM[n % FROM.length] ?? "direct", d, i: 1 });
+    (PATHS[n % PATHS.length] ?? []).forEach((x, i) => out.push({ v, t: t(start + i * 40_000), k: "view", x, d, i: 0 }));
+  }
+  return out;
+}
+
 export function sampleVisits(range: Range, now: number): Visits {
   const r = rand(7);
   const hours = hourRows(now, r);
@@ -104,5 +128,6 @@ export function sampleVisits(range: Range, now: number): Visits {
     sources: src.sources,
     device: src.device,
     cloudflare: { visits: Math.round(visits * 0.86), views: Math.round(visits * 2.1) },
+    recent: recentOf(visitRows(now, r), titles),
   };
 }

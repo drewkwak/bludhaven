@@ -49,17 +49,18 @@ test("a building page's beacon names the neighborhood and nothing finer, and pas
   hide();
   expect(sent).toHaveLength(1);
   const body = JSON.parse(sent[0]!);
-  expect(body).toEqual({
-    p: "/b/:id",
-    d: "desktop",
-    e: [
-      { k: "view", x: "/b/:id" },
-      { k: "area", x: "nta:MN0601" },
-    ],
-  });
   expect(sent[0]).not.toContain("1009720001");
   const ok = parseEvents(body);
-  expect(ok?.e).toHaveLength(2);
+  expect(ok?.p).toBe("/b/:id");
+  expect(ok?.d).toBe("desktop");
+  // The view carries the tab's random visit id; the area count carries none, so it joins nothing.
+  const ids = ok?.e.map((e) => ("qid" in e ? e.qid : undefined)) ?? [];
+  expect(ids[0]).toMatch(/^[a-f0-9]{16}$/);
+  expect(ids[1]).toBeUndefined();
+  expect(ok?.e.map((e) => ("qid" in e ? { ...e, qid: "id" } : e))).toEqual([
+    { k: "view", x: "/b/:id", qid: "id" },
+    { k: "area", x: "nta:MN0601" },
+  ]);
   expect(ok?.dropped).toEqual([]);
 });
 

@@ -453,7 +453,7 @@
   "app_present_region": "Presenting the case",
   "app_privacy": "Privacy",
   "app_privacy_cookies": "No tracking cookies, no accounts",
-  "app_privacy_cookies_p": "Ask sets one cookie, for a day, so its fair-use limits work. Questions from that cookie are grouped by a hash that changes every day, so no one can be followed from one day to the next. We don't store IP addresses or browsers. If a link on another site brought you here, we count that site's name, such as google.com, never the page you came from.",
+  "app_privacy_cookies_p": "Ask sets one cookie, for a day, so its fair-use limits work. Questions from that cookie are grouped by a hash that changes every day, so no one can be followed from one day to the next. We don't store IP addresses or browsers. Each visit's pages are grouped by a random number kept in that browser tab, which is gone when the tab closes, so one visit can't be tied to the next. If a link on another site brought you here, we count that site's name, such as google.com, never the page you came from.",
   "app_privacy_counts": "Counts of what happens",
   "app_privacy_counts_p": "Page views by kind of page (a tract page, not which tract), a few clicks on answers (a follow-up, a row opened), and page speed (Core Web Vitals). Visits to place and building pages are also counted by the neighborhood they are in, never the building, with nothing to tie one visit to another, so we can tell a local sponsor how many people look at their area. Nothing about your device beyond whether the screen is phone-sized.",
   "app_privacy_desc": "What Pier keeps about visits and questions: redacted questions and counts, for three months, with no cookies for tracking, no accounts, no third-party trackers and no tracking ads.",

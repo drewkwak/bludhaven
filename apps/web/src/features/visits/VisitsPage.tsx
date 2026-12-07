@@ -15,6 +15,7 @@ import { Logo } from "../brand/Logo";
 import { ThemeSwitch } from "../shell/ThemeSwitch";
 import { Breakdown } from "./Breakdown";
 import { LiveCard, TodayCard, TrendCard } from "./Cards";
+import { RecentVisits } from "./RecentVisits";
 import { RANGES, TZ, type Range, type Visits } from "./report";
 
 const API = "/api/ops/visits";
@@ -113,6 +114,7 @@ export function VisitsPage() {
                 <TodayCard today={data?.today} />
                 <TrendCard days={data?.days} range={range} {...(data?.since ? { since: data.since } : {})} />
               </div>
+              <RecentVisits recent={data?.recent} />
               <div {...stylex.props(s.bar)}>
                 <RangeTabs range={range} onPick={setRange} />
               </div>
