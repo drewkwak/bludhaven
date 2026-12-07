@@ -179,4 +179,6 @@ export const CASES_ES: Case[] = [
   chain("¿en qué códigos postales hay más peatones heridos que el promedio?", "chain", "^zip city collisions\\.pedestrians_injured:d:above"),
   chain("códigos postales de Brooklyn con más tiroteos", "chain", "^zip borough:36047 shootings:d:top:10"),
   chain("barrios con los ingresos más bajos del Bronx", "chain", "^nta borough:36005 acs\\.median_household_income:d:bottom:10"),
+  chain("barrios de Brooklyn con más desalojos que la ciudad, menos ingresos y muchas ratas", "chain", "^nta borough:36047 evictions:d:above~acs\\.median_household_income:d:below~rodents:d:above"),
+  chain("codigos postales del bronx con muchos tiroteos y peatones eridos", "chain", "^zip borough:36005 shootings:d:above~collisions\\.pedestrians_injured:d:above"),
 ];

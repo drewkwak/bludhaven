@@ -349,4 +349,12 @@ describe("round 86: against average, a place left out", () => {
     expect(got?.left).toEqual(["excluding williamsburg"]);
     expect(got?.chain.scope).toEqual({ kind: "borough", id: "36047" });
   });
+
+  test("a side after one measure stays with it in a list of three (QA-482)", () => {
+    const keeps = (q: string) => readChain(q)?.chain.steps.map((s) => s.keep);
+    expect(keeps("manhattan neighborhoods with more heat complaints than the city, fewer evictions and high rent")).toEqual(["above", "below", "above"]);
+    expect(keeps("neighborhoods with more rats than the city, more heat complaints than the city and lower income")).toEqual(["above", "above", "below"]);
+    expect(keeps("neighborhoods with rats above average, least income")).toEqual(["above", "below"]);
+    expect(keeps("zip codes with above average rats and evictions")).toEqual(["above", "above"]);
+  });
 });
