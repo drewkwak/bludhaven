@@ -512,12 +512,15 @@ export function measuresNamed(text: string): number {
 }
 
 /** Two or more measures over a level of areas ("neighborhoods where heat complaints went up and evictions are high"). */
-/** Measures asked over areas that no stack holds ("asthma", "trucks") when none it holds is named. */
+/**
+ * Two or more measures stacked over areas that no stack holds ("asthma", "trucks"), with none it
+ * holds named. One alone stays Ask's, which may hold it another way ("asthma rates by neighborhood").
+ */
 export function unheldOnly(text: string): string[] | undefined {
   const s = { v: norm(text) };
   const level = GRAINS.some(([re]) => take(s, re).length > 0) || take(s, AREAS).length > 0;
   const words = take(s, UNHELD).map((h) => h.m[0].trim());
-  return level && words.length > 0 && measuresIn(s).length === 0 ? words : undefined;
+  return level && new Set(words).size > 1 && measuresIn(s).length === 0 ? words : undefined;
 }
 
 export function overAreas(text: string): boolean {

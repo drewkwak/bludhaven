@@ -414,7 +414,6 @@ export const CASES: Case[] = [
   nothave("weather in brooklyn", "dont-have"),
   nothave("who is the mayor of new york", "dont-have"),
   nothave("neighborhoods in queens with high asthma rates and lots of trucks", "dont-have"),
-  nothave("neighborhoods with rent stabilized apartments", "dont-have"),
   // Stations ranked by a measure Pier counts only by area: never a ranking of tracts in their place.
   nothave("which subway station has the most crimes", "dont-have"),
   nothave("most dangerous subway station", "dont-have"),

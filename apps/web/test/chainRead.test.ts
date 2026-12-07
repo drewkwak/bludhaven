@@ -360,7 +360,7 @@ describe("round 86: against average, a place left out", () => {
 
   test("measures no stack holds are named, never read as one it holds", () => {
     expect(unheldOnly("neighborhoods in queens with high asthma rates and lots of trucks")).toEqual(["asthma", "trucks"]);
-    expect(unheldOnly("neighborhoods with rent stabilized apartments")).toEqual(["rent stabilized apartments"]);
+    expect(unheldOnly("asthma rates by neighborhood")).toBeUndefined();
     expect(unheldOnly("neighborhoods with high asthma and lots of rats")).toBeUndefined();
     expect(readChain("which neighborhoods lost the most rent stabilized apartments and have more evictions")).toBeUndefined();
   });
