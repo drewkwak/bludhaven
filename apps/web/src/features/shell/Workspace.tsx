@@ -74,8 +74,6 @@ const QueryPanel = lazy(() => import("../place/QueryPanel").then((m) => ({ defau
 // beside the question's own request.
 const AnswerCard = lazy(() => import("../ask/AnswerCard").then((m) => ({ default: m.AnswerCard })));
 const Thread = lazy(() => import("../ask/FollowUp").then((m) => ({ default: m.Thread })));
-const FollowUpBox = lazy(() => import("../ask/FollowUp").then((m) => ({ default: m.FollowUpBox })));
-type FollowReply = import("../ask/FollowUp").Reply;
 const ReportView = lazy(() => import("../ask/Report").then((m) => ({ default: m.ReportView })));
 const AroundMenu = lazy(() => import("../around/Around").then((m) => ({ default: m.AroundMenu })));
 import { bblForBin, type Building } from "../../lib/building";
@@ -1088,26 +1086,15 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     });
     return () => { live = false; };
   }, [search.q, places, aboutAt]);
-  // A follow-up that answers in words (a measure the listed places don't have, words it couldn't
-  // read): said under the box, with searches to run instead. Cleared by the next answer.
-  const [reply, setReply] = useState<FollowReply | undefined>(undefined);
-  useEffect(() => setReply(undefined), [search.q]);
   const followUp = useCallback(async (text: string) => {
     if (!search.q) return;
     const [{ followUp: read }, { readerFor }] = await Promise.all([import("../../lib/followup"), import("../search/route")]);
     const reader = await readerFor({ boot, places }).catch(() => undefined);
     // A follow-up typed in the page's language is read in the reader's words (lib/lang), shown as typed.
     const f = read(await readerWords(text, getLocale()), { q: search.q, place: about, query: search.query ?? queryOf(search), read: reader }, places);
+    // Words it can't read as a follow-up go to the search as typed, which hands them to Ask with the answer on screen.
     if (f.say !== undefined) {
-      track("followup", "said", answer?.how.qid);
-      setReply({ typed: text, note: f.say, offers: f.offers });
-      if (f.join && places)
-        void import("../../lib/alsoInspected").then(async ({ alsoInspected, asked }) => {
-          const got = await alsoInspected(f.join!.q, boot, places).catch(() => undefined);
-          if (!got) return;
-          const hits = got.matches.filter((m) => asked(m.restaurant, f.join!.cat));
-          setReply((r) => (r?.note === f.say ? { ...r, also: { list: got.list, inspected: got.matches.length, hits: hits.map((m) => ({ name: m.place.name, grade: m.restaurant.grade, failed: m.restaurant.failed > 0 })) } } : r));
-        });
+      dispatchEvent(new CustomEvent(RUN_EVENT, { detail: text }));
       return;
     }
     const said = ask?.status === "done" && ask.answer.headline ? fillHeadline(ask.answer.headline, askValues) : undefined;
@@ -1126,14 +1113,17 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     setTrail(trail.slice(0, i));
     nav(it.search, { push: true, fresh: true });
   }, [trail, nav]);
-  // The follow-up box's code is fetched as soon as there is a question, not when its answer arrives,
-  // so the box is there with the answer instead of a few seconds after it on a slow phone.
-  const wantsFollow = !!search.q || !!ask;
-  useEffect(() => {
-    if (wantsFollow) void import("../ask/FollowUp");
-  }, [wantsFollow]);
-  const followBox = search.q && (!ask || ask.status === "done" || ask.status === "error")
-    ? <Suspense fallback={null}><FollowUpBox about={about} reply={reply} onAsk={(x) => { void followUp(x); }} onOffer={(x) => { setReply(undefined); dispatchEvent(new CustomEvent(RUN_EVENT, { detail: x })); }} /></Suspense> : null;
+  // The search bar is the one box: a reply that only makes sense after the answer on screen ("what
+  // about Harlem?", "at night?", "compare to Greenpoint") is read with it (lib/followup barTurn).
+  const barFollow = useCallback(async (text: string) => {
+    if (!search.q) return false;
+    const [{ followUp: read, barTurn }, { readerFor }] = await Promise.all([import("../../lib/followup"), import("../search/route")]);
+    const reader = await readerFor({ boot, places }).catch(() => undefined);
+    const words = await readerWords(text, getLocale());
+    if (!barTurn(words, read(words, { q: search.q, place: about, query: search.query ?? queryOf(search), read: reader }, places))) return false;
+    void followUp(text);
+    return true;
+  }, [search, about, places, boot, followUp]);
   const shut = false;
 
   // A bare "/" opens on the guide (ADR 0027): any question, place, setting or explore=1 is the workspace.
@@ -1183,7 +1173,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       <div {...stylex.props(guide ? s.gone : s.contents)}>
       {/* The first stop for a keyboard: past the command line and the map, straight to the numbers. */}
       <a href="#dossier" {...stylex.props(s.skip)}>{m.app_skip()}</a>
-      <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} simple={simple} pending={sent} guide={!!guide} onAsk={(q, deep, box, about) => { sent.toAsk(); runAsk(q, deep, undefined, "typed", box, about); }} asking={ask?.status === "asking"} ev={evFrame}
+      <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} simple={simple} pending={sent} guide={!!guide} follow={barFollow} onAsk={(q, deep, box, about) => { sent.toAsk(); runAsk(q, deep, undefined, "typed", box, about); }} asking={ask?.status === "asking"} ev={evFrame}
         {...(here ? { here } : {})} {...(handed ? { run: handed, onRan: ranHanded } : {})} {...(paint?.kind === "areas" ? { drawn: paint.title } : {})}
         onPlace={(p: Place, question?: Partial<ViewSearch>, at?: string) => {
           if (p.kind === "address") {
@@ -1302,8 +1292,6 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         {/* Asked from the guide, the answer comes first and stacking another measure follows it: on a
             phone the sheet opens half up, and its first lines must be the answer. */}
         {simple ? addHere : null}
-        {/* Last, and held at the sheet's foot as it scrolls: the answer stays the first thing read. */}
-        {followBox}
       </Sheet>
       </div>
     </div>
