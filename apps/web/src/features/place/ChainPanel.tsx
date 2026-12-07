@@ -15,6 +15,7 @@ import type { Boot } from "../../lib/boot";
 import { runChain, type ChainOut, type ChainRow, type Link } from "../../lib/chain";
 import { scatterOf } from "../../lib/chainScatter";
 import { Layers, ruleOf, unitOf } from "./ChainLayers";
+import { usePlateShapes } from "./ChainPlates";
 import { chainLabel, loadChain, type ChainData } from "../../lib/chainLoad";
 import { useAsync, type Places } from "../../lib/data";
 import { localHref } from "../../lib/i18n";
@@ -275,6 +276,9 @@ function scopeBox(chain: Chain, places: Places | undefined): Box | undefined {
   return places?.bbox?.[`${chain.scope.kind}:${chain.scope.id}`];
 }
 
+/** The scatter of the first link, once the stack has run. */
+const scatterFor = (r: Ready | undefined) => (r ? scatterOf(r, r.out.links[0]) : undefined);
+
 /** The borough a stack is scoped to, by name. */
 const scopeName = (chain: Chain, places: Places | undefined) =>
   chain.scope.kind === "borough" ? places?.borough[chain.scope.id]?.[0] : undefined;
@@ -351,11 +355,13 @@ export function ChainPanel({
   const r = useMemo(() => ready(d, chain.sort, want), [d, chain.sort, want]);
   const rows = r ? r.out.rows.filter((row) => row.kept && row.vals[chain.sort] != null) : [];
   const blank = blankOf(d, r, rows.length, chain);
-  useChainMap(r, rows, { sort: chain.sort, box: scopeBox(chain, places) }, blank);
+  const box = scopeBox(chain, places);
+  useChainMap(r, rows, { sort: chain.sort, box }, blank);
+  const shapes = usePlateShapes(boot, r?.out, box);
   const grain = r?.grain ?? "nta";
   // A row selects its area and keeps the chain: the map stays on the stack and the area's own page opens below.
   const go = (id: string) => nav({ sel: [`${grain}:${id}`], level: grain }, { push: true });
-  const scatter = r ? scatterOf(r, r.out.links[0]) : undefined;
+  const scatter = scatterFor(r);
   const lede = ledeOf(d, r, chain);
   return (
     <Answer
@@ -364,7 +370,7 @@ export function ChainPanel({
       note={r ? notesOf(r, (f) => places?.borough[f]?.[0] ?? f) : undefined}
     >
       {/* The steps first: on a phone the sheet's first view shows what was asked, then the finding. */}
-      <Layers chain={chain} r={r} nav={nav} where={scopeName(chain, places)} />
+      <Layers chain={chain} r={r} nav={nav} where={scopeName(chain, places)} shapes={shapes} />
       {r ? <h2 {...stylex.props(s.headline)}>{headlineOf(r)}</h2> : null}
       {lede ? <p {...stylex.props(s.lede)}>{lede}</p> : null}
       {r && sel?.startsWith(`${r.grain}:`) ? <Picked r={r} id={sel.slice(r.grain.length + 1)} nav={nav} /> : null}

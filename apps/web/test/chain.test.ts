@@ -49,6 +49,23 @@ const run = (steps: ChainStep[], cols: ChainCol[]) =>
   runChain({ grain: "zip", areas, steps: steps.map((step, j) => ({ step, col: must(cols[j]) })) });
 const step = (s: Partial<ChainStep> & Pick<ChainStep, "measure">): ChainStep => ({ norm: "d", keep: "show", ...s });
 
+describe("the stack's plates", () => {
+  test("each area says how many steps it got through, in order", () => {
+    const o = run(
+      [
+        step({ measure: { dataset: "liquor" }, norm: "raw", keep: "ge", value: 60 }),
+        step({ measure: { dataset: "noise311" }, keep: "above" }),
+      ],
+      [bars, noise],
+    );
+    const by = new Map(o.rows.map((r) => [r.id, r.through]));
+    expect(by.get("z05")).toBe(0);
+    expect(o.rows.filter((r) => r.through >= 1).length).toBe(must(o.steps[0]).left);
+    expect(o.rows.filter((r) => r.through >= 2).length).toBe(o.kept);
+    expect(o.rows.every((r) => r.kept === (r.through === 2))).toBe(true);
+  });
+});
+
 describe("chain values", () => {
   test("rates need a big enough base", () => {
     expect(valueOf(must(areas[1]), 50, "res", "zip")).toBeCloseTo((50 * 10000) / 10100);

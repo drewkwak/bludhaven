@@ -122,6 +122,8 @@ export interface ChainRow {
   boro: string;
   vals: (number | null)[];
   kept: boolean;
+  /** Steps passed in order: 2 = in the set after steps 1 and 2. */
+  through: number;
 }
 
 export interface ChainOut {
@@ -248,6 +250,12 @@ interface Cell {
   out: StepOut;
 }
 
+/** How many steps area i got through, in order: the stack's plates light what each step left. */
+function throughOf(cells: readonly Cell[], i: number): number {
+  const j = cells.findIndex((c) => c.mask[i] !== true || c.v[i] == null);
+  return j < 0 ? cells.length : j;
+}
+
 /** Runs a chain's steps over every area: values, city rates, the set, and each step's link with the first. */
 export function runChain({ grain, areas, steps, sort = 0 }: ChainIn): ChainOut {
   let set = areas.map(() => true);
@@ -289,6 +297,7 @@ export function runChain({ grain, areas, steps, sort = 0 }: ChainIn): ChainOut {
     boro: a.boro,
     vals: cells.map((c) => c.v[i] ?? null),
     kept: set[i] === true,
+    through: throughOf(cells, i),
   }));
   const s = Math.min(sort, steps.length - 1);
   // A step that keeps the low end ("low-income", "bottom 10") lists lowest first.

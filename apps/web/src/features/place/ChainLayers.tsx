@@ -1,7 +1,7 @@
 // The layers of a stacked search (C14, ADR 0041), drawn as a stack: the areas it starts from, then
 // each layer numbered with its rule and how many areas are left after it, then how many pass every
 // layer and a button to add one. Tapping a layer's name sorts by it; tapping its rule changes it.
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import * as stylex from "@stylexjs/stylex";
 import {
   addStep,
@@ -17,12 +17,15 @@ import { LAYER_INFO } from "@bludhaven/catalog";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { ChainOut, StepOut } from "../../lib/chain";
 import { chainLabel } from "../../lib/chainLoad";
 import { lowerName } from "../../lib/lowerName";
 import type { Nav } from "../shell/Workspace";
 import { num } from "./Answer";
+import { Plate, type PlateCls } from "./ChainPlates";
+import type { Shapes } from "../../lib/placeShapes";
 import { m as msg } from "../../paraglide/messages.js";
 
 /** A step's unit: "per 10,000 residents", "count", or "median, $" for a value like rent. */
@@ -91,29 +94,85 @@ const PICKS: { measure: MeasureRef; keep: Keep }[] = [
 const same = (a: MeasureRef, b: MeasureRef) => a.dataset === b.dataset && (a.cat ?? "") === (b.cat ?? "");
 const nameOf = (m: MeasureRef) => chainLabel(m) ?? LAYER_INFO[m.dataset]?.name ?? m.dataset;
 
-export function Layers({ chain, r, nav, where }: { chain: Chain; r: Stacked | undefined; nav: Nav; where?: string }) {
-  const total = r?.total ?? 0;
-  // Areas with too few residents or homes for a rate are left out before any layer (QA-420).
-  const small = r ? total - r.out.eligible : 0;
+/** How an area paints on layer j's plate (-1: the start): still in, just taken out, or neither. */
+function usePaint(r: Stacked | undefined) {
+  const by = useMemo(
+    () => new Map(r?.out.rows.map((x) => [x.id, { through: x.through, every: x.vals.every((v) => v != null) }])),
+    [r],
+  );
+  return (j: number) =>
+    (id: string): PlateCls => {
+      const a = by.get(id);
+      if (!a) return "off";
+      if (j < 0) return a.every ? "base" : "off";
+      if (a.through > j) return "lit";
+      return j > 0 && a.through === j ? "gone" : "off";
+    };
+}
+
+/**
+ * The stack, newest layer on top: what passes every layer first, then each layer with its plate,
+ * down to the areas it starts from at the base. A new layer drops onto the top.
+ */
+export function Layers({
+  chain,
+  r,
+  nav,
+  where,
+  shapes,
+}: {
+  chain: Chain;
+  r: Stacked | undefined;
+  nav: Nav;
+  where?: string;
+  shapes?: Shapes | null;
+}) {
+  const paint = usePaint(r);
+  const n = chain.steps.length;
   return (
     <section aria-label={msg.ch_layers()} {...stylex.props(l.box)}>
       {r ? (
-        <p {...stylex.props(l.start)}>
-          <span>{where ? msg.ch_stack_in({ many: r.many, place: where }) : msg.ch_stack_all({ many: r.many })}</span>
-          <span {...stylex.props(l.n)}>{count(total)}</span>
-        </p>
-      ) : null}
-      {small > 0 ? <p {...stylex.props(l.small)}>{msg.ch_too_small({ c: count(small) })}</p> : null}
-      <ol {...stylex.props(l.list)}>
-        {chain.steps.map((st, j) => (
-          <Layer key={`${j}-${st.measure.dataset}-${st.measure.cat ?? ""}`} chain={chain} j={j} r={r} nav={nav} />
-        ))}
-      </ol>
-      {r ? (
         <p {...stylex.props(l.pass)}>{msg.ch_pass({ c: count(r.out.kept), n: count(r.out.eligible), many: r.many })}</p>
       ) : null}
-      {chain.steps.length < MAX_STEPS ? <AddLayer chain={chain} nav={nav} /> : null}
+      {n < MAX_STEPS ? <AddLayer chain={chain} nav={nav} /> : null}
+      <ol {...stylex.props(l.list)}>
+        {chain.steps
+          .map((st, j) => (
+            <Layer
+              key={`${j}-${st.measure.dataset}-${st.measure.cat ?? ""}`}
+              chain={chain}
+              j={j}
+              r={r}
+              nav={nav}
+              plate={<Plate shapes={shapes} cls={paint(j)} top={j === n - 1} up={chain.sort === j} k={j + 1} />}
+            />
+          ))
+          .reverse()}
+        <Start r={r} where={where} plate={<Plate shapes={shapes} cls={paint(-1)} top={false} up={false} k={0} />} />
+      </ol>
     </section>
+  );
+}
+
+/** The base of the stack: every area it starts from, less those too small for a rate (QA-420). */
+function Start({ r, where, plate }: { r: Stacked | undefined; where?: string; plate: React.ReactNode }) {
+  const total = r?.total ?? 0;
+  const small = r ? total - r.out.eligible : 0;
+  return (
+    <li {...stylex.props(l.row, l.startRow)}>
+      {plate}
+      <span />
+      <div {...stylex.props(l.main)}>
+        {r ? (
+          <span {...stylex.props(l.start)}>
+            {where ? msg.ch_stack_in({ many: r.many, place: where }) : msg.ch_stack_all({ many: r.many })}
+          </span>
+        ) : null}
+        {small > 0 ? <span {...stylex.props(l.small)}>{msg.ch_too_small({ c: count(small) })}</span> : null}
+      </div>
+      <span {...stylex.props(l.n)}>{r ? count(total) : ""}</span>
+      <span />
+    </li>
   );
 }
 
@@ -131,7 +190,19 @@ function layerOf(r: Stacked | undefined, j: number, st: ChainStep) {
   };
 }
 
-function Layer({ chain, j, r, nav }: { chain: Chain; j: number; r: Stacked | undefined; nav: Nav }) {
+function Layer({
+  chain,
+  j,
+  r,
+  nav,
+  plate,
+}: {
+  chain: Chain;
+  j: number;
+  r: Stacked | undefined;
+  nav: Nav;
+  plate: React.ReactNode;
+}) {
   const st = chain.steps[j];
   if (!st) return null;
   const { label, out, value, many, one, share } = layerOf(r, j, st);
@@ -141,7 +212,8 @@ function Layer({ chain, j, r, nav }: { chain: Chain; j: number; r: Stacked | und
     nav({ chain: { ...chain, steps: chain.steps.map((x, i) => (i === j ? step : x)) } }, { push: true });
   };
   return (
-    <li {...stylex.props(l.row, chain.sort === j && l.on)}>
+    <li {...stylex.props(l.row, chain.sort === j && l.on)} style={{ zIndex: j + 2 }}>
+      {plate}
       <span aria-hidden="true" {...stylex.props(l.num)}>
         {j + 1}
       </span>
@@ -232,24 +304,16 @@ const l = stylex.create({
     borderColor: color.edge2,
     borderRadius: shape.radiusMd,
   },
-  start: {
-    margin: 0,
-    display: "flex",
-    justifyContent: "space-between",
-    gap: "10px",
-    fontSize: t.sm,
-    color: color.fg3,
-    paddingBottom: "6px",
-    borderBottomWidth: "1px",
-    borderBottomStyle: "solid",
-    borderBottomColor: color.edge,
-  },
+  start: { fontSize: t.sm, color: color.fg2 },
+  startRow: { borderBottomWidth: 0, zIndex: 1 },
   list: { listStyle: "none", margin: 0, padding: 0 },
   row: {
     display: "grid",
-    gridTemplateColumns: "auto 1fr auto auto",
+    position: "relative",
+    gridTemplateColumns: "auto auto 1fr auto auto",
     alignItems: "center",
     columnGap: "10px",
+    minHeight: { default: "68px", [media.phone]: "56px" },
     paddingBlock: "8px",
     borderBottomWidth: "1px",
     borderBottomStyle: "solid",
@@ -301,8 +365,17 @@ const l = stylex.create({
     borderRadius: shape.round,
     textAlign: "center",
   },
-  pass: { margin: 0, paddingTop: "8px", fontSize: t.md, fontWeight: t.w600, color: color.fg },
-  add: { paddingTop: "8px" },
+  pass: {
+    margin: 0,
+    paddingBottom: "8px",
+    fontSize: t.md,
+    fontWeight: t.w600,
+    color: color.fg,
+    borderBottomWidth: "1px",
+    borderBottomStyle: "solid",
+    borderBottomColor: color.edge,
+  },
+  add: { paddingTop: "8px", paddingBottom: "14px" },
   addBtn: {
     ...button,
     backgroundColor: { default: "transparent", ":hover": color.raise },
@@ -331,5 +404,5 @@ const l = stylex.create({
     color: color.fg2,
   },
   hint: { margin: 0, paddingTop: "6px", fontSize: t.sm, color: color.fg3 },
-  small: { margin: 0, paddingTop: "4px", fontSize: t.sm, color: color.fg3 },
+  small: { fontSize: t.sm, color: color.fg3 },
 });
