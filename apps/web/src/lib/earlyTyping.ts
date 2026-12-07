@@ -22,7 +22,9 @@ export function useEarlyTyping(ref: RefObject<HTMLInputElement | null>, put: (te
     if (!el) return;
     const text = early.get(el);
     early.delete(el);
-    if (!text || el.value) return;
+    // The box may still show the words here: React writes its own (empty) state into it after this
+    // effect, so the words go into state rather than being trusted to stay in the element.
+    if (!text) return;
     put(text);
     if (document.activeElement === el) requestAnimationFrame(() => el.setSelectionRange(text.length, text.length));
     // Runs once, on mount: `put` is a fresh closure each render.
