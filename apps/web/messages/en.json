@@ -1531,14 +1531,32 @@
       "declarations": [
         "input count",
         "input n",
+        "input year",
         "local countPlural = count: plural"
       ],
       "selectors": [
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "All {n} on file are closed",
-        "countPlural=*": "All {n} on file are closed"
+        "countPlural=one": "The one since {year} is closed",
+        "countPlural=*": "All {n} since {year} are closed"
+      }
+    }
+  ],
+  "bld_fixed_before": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input year",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "At least {n} issued before {year}, when the chart starts",
+        "countPlural=*": "At least {n} issued before {year}, when the chart starts"
       }
     }
   ],
@@ -1548,19 +1566,36 @@
         "input count",
         "input n",
         "input all",
+        "input year",
         "local countPlural = count: plural"
       ],
       "selectors": [
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "{n} of {all} on file are closed",
-        "countPlural=*": "{n} of {all} on file are closed"
+        "countPlural=one": "{n} of {all} since {year} is closed",
+        "countPlural=*": "{n} of {all} since {year} are closed"
+      }
+    }
+  ],
+  "bld_fixed_dob_too": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Building code (DOB), a separate record: {n} violation",
+        "countPlural=*": "Building code (DOB), a separate record: {n} violations"
       }
     }
   ],
   "bld_fixed_how": "The city's housing agency (HPD) closes one when it records the fix",
-  "bld_fixed_none_issued": "None issued in the years this page covers",
+  "bld_fixed_none_issued": "No housing code violations (HPD) since {year}",
   "bld_fixed_none_open": "None open",
   "bld_fixed_not_hpd": "Not in HPD's records",
   "bld_fixed_nycha": "Public housing repairs are NYCHA's; HPD doesn't inspect here",
@@ -1896,6 +1931,9 @@
   "bld_hl_hz_ask": "Often fixed but never reinspected; ask {who}.",
   "bld_hl_hz_complex": "Counted across every building on this lot, about 1 for every {n} homes.",
   "bld_hl_hz_few": "That's about 1 for every {n} homes.",
+  "bld_hl_hz_issued_newest": "the newest issued in {year}",
+  "bld_hl_hz_issued_range": "issued {a} to {b}",
+  "bld_hl_hz_issued_year": "issued in {year}",
   "bld_hl_hz_never_closed": [
     {
       "declarations": [
@@ -1941,6 +1979,43 @@
       "match": {
         "countPlural=one": "{n} immediately hazardous violation is still open here, across {homes} homes.",
         "countPlural=*": "{n} immediately hazardous violations are still open here, across {homes} homes."
+      }
+    }
+  ],
+  "bld_hl_hz_plain_across_dated": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input year",
+        "input when",
+        "input homes",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "An immediately hazardous violation from {year} is still open here, across {homes} homes.",
+        "countPlural=*": "{n} immediately hazardous violations are still open here, across {homes} homes ({when})."
+      }
+    }
+  ],
+  "bld_hl_hz_plain_dated": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input year",
+        "input when",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "An immediately hazardous violation from {year} is still open here.",
+        "countPlural=*": "{n} immediately hazardous violations are still open here ({when})."
       }
     }
   ],
@@ -1993,6 +2068,45 @@
       "match": {
         "countPlural=one": "An immediately hazardous violation is open here: {topic}, across {homes} homes.",
         "countPlural=*": "{n} immediately hazardous violations are open here, including {topic}, across {homes} homes."
+      }
+    }
+  ],
+  "bld_hl_hz_topic_across_dated": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input topic",
+        "input year",
+        "input when",
+        "input homes",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "An immediately hazardous violation from {year} is open here: {topic}, across {homes} homes.",
+        "countPlural=*": "{n} immediately hazardous violations are open here across {homes} homes ({when}), including {topic} from {year}."
+      }
+    }
+  ],
+  "bld_hl_hz_topic_dated": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input topic",
+        "input year",
+        "input when",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "An immediately hazardous violation from {year} is open here: {topic}.",
+        "countPlural=*": "{n} immediately hazardous violations are open here ({when}), including {topic} from {year}."
       }
     }
   ],
@@ -2308,6 +2422,7 @@
   "bld_hl_tag_rent": "rent",
   "bld_hl_tag_school": "school",
   "bld_hl_tag_shed": "sidewalk shed",
+  "bld_hl_tag_still_open": "still open",
   "bld_hl_tag_subway": "subway",
   "bld_hl_tag_sun": "sun",
   "bld_hl_tag_trains": "trains",
@@ -2956,6 +3071,23 @@
       }
     }
   ],
+  "bld_nr_this_one": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input homes",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "This one: {n} in the same 3 years for {homes}.",
+        "countPlural=*": "This one: {n} in the same 3 years for {homes}."
+      }
+    }
+  ],
   "bld_nr_verdict": "{head}: {rate} housing-code violations for every 100 homes in 3 years.",
   "bld_nr_verdict_none": "No housing-code violations in 3 years.",
   "bld_nr_where_here": "In this building",
@@ -2988,8 +3120,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "Its worst: {address}, {n} HPD violation in 3 years for {homes}.",
-        "countPlural=*": "Its worst: {address}, {n} HPD violations in 3 years for {homes}."
+        "countPlural=one": "Its worst per home: {address}, {n} HPD violation in 3 years for {homes}.",
+        "countPlural=*": "Its worst per home: {address}, {n} HPD violations in 3 years for {homes}."
       }
     }
   ],
@@ -3337,7 +3469,7 @@
   "bld_q_apt_sales": "Last apartment sales",
   "bld_q_bedbugs": "Bedbugs?",
   "bld_q_deed": "Last deed",
-  "bld_q_fixed": "Violations fixed?",
+  "bld_q_fixed": "Housing violations fixed?",
   "bld_q_landlord": "Who's the landlord?",
   "bld_q_rats": "Rats?",
   "bld_q_sold": "Last sold",
@@ -6892,7 +7024,6 @@
   "pl_dos_city_paid_moe_real": "Citywide, the median renter household paid {#b}{rent}{/b} a month in {year} ({moe}, ACS 1-year), in {base} dollars.",
   "pl_dos_city_paid_real": "Citywide, the median renter household paid {#b}{rent}{/b} a month in {year}, in {base} dollars.",
   "pl_dos_city_rose": "In the typical tract, rent rose {#b}{pct}{/b} after inflation from {from} to {to} (half of tracts between {lo} and {hi}).",
-  "pl_dos_city_typical": "The typical tract's median was {rent} in {period}.",
   "pl_dos_connected": "Connected",
   "pl_dos_context": "Rent, for context",
   "pl_dos_drag": "Drag across the bars to find those tracts on the map.",
@@ -6925,6 +7056,7 @@
   "pl_dos_moved": "Moved from older tracts",
   "pl_dos_no_data": "No tract data",
   "pl_dos_nominal_dollars": "Nominal dollars.",
+  "pl_dos_nta_by_rent": "Neighborhoods, by median rent",
   "pl_dos_nta_by_tract": "Neighborhoods, by their typical tract",
   "pl_dos_nta_computed": "Neighborhood medians are computed from tract distributions, not published by the Census.",
   "pl_dos_one_dot": "One dot per licensed business, active or lapsed.",
@@ -7725,7 +7857,7 @@
       }
     }
   ],
-  "pl_rats_here_never": "this building · never checked",
+  "pl_rats_here_never": "this building · not checked in {years} years",
   "pl_rats_here_rats": "this building · rats {month}",
   "pl_rats_kick": "Records · Health Department rodent inspections · block {block}",
   "pl_rats_label": "Rats on this block",
@@ -8332,7 +8464,9 @@
   "side_city_cap": "{noun} by ZIP code · {when}",
   "side_city_cap_rent": "Median rent by ZIP code · {when}",
   "side_city_card_rent": "Typical ZIP code",
+  "side_city_card_rent_city": "Citywide",
   "side_city_card_rent_line": "Median rent a month, across {n} ZIP codes.",
+  "side_city_card_rent_line_city": "Median rent a month citywide, {year}. Tiles: each ZIP code's median.",
   "side_city_card_total": "City-wide this year",
   "side_city_card_total_line": "{noun} in {n} ZIP codes. Most:",
   "side_city_changed_cap": "311 · {from} to {year} · {label}",
@@ -8425,6 +8559,7 @@
   "side_city_noun_rent": "median rent",
   "side_city_noun_shootings": "shootings",
   "side_city_read_rent": "typical median rent a month, across {n} ZIP codes",
+  "side_city_read_rent_city": "median rent a month citywide, {year}",
   "side_city_read_total": "city-wide this year, in {n} ZIP codes",
   "side_city_rent_by_zip": "Median rent by ZIP code",
   "side_city_sig_cap": "311 · {year} · each block's most common request",
