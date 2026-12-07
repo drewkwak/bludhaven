@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { parseQuery, serializeQuery } from "@bludhaven/schema";
 import { subwayCrimeQuery } from "../src/lib/askLocal";
+import { viewOfQuery } from "../src/lib/queryView";
 import { rankSubwayCrime, readCat, systemRate, type SubwayCrimeSet } from "../src/lib/subwayCrime";
 
 const cat = (q: string) => {
@@ -9,12 +11,12 @@ const cat = (q: string) => {
 
 describe("crime by subway station or line, as asked", () => {
   test("the questions people type", () => {
-    expect(cat("which subway station has the most crimes")).toBe("station:count:major");
-    expect(cat("most dangerous subway station")).toBe("station:rate:major");
-    expect(cat("safest subway line")).toBe("line:low:major");
-    expect(cat("which subway line has the most crimes")).toBe("line:count:major");
-    expect(cat("subway stations with the most violent crime")).toBe("station:count:violent");
-    expect(cat("¿Qué estación de metro es la más peligrosa?")).toBe("station:rate:major");
+    expect(cat("which subway station has the most crimes")).toBe("station-count-major");
+    expect(cat("most dangerous subway station")).toBe("station-rate-major");
+    expect(cat("safest subway line")).toBe("line-low-major");
+    expect(cat("which subway line has the most crimes")).toBe("line-count-major");
+    expect(cat("subway stations with the most violent crime")).toBe("station-count-violent");
+    expect(cat("¿Qué estación de metro es la más peligrosa?")).toBe("station-rate-major");
   });
   test("not crime, or not stations", () => {
     expect(subwayCrimeQuery("subway stations in astoria")).toBeUndefined();
@@ -59,5 +61,15 @@ describe("ranking stations and lines", () => {
     expect(rankSubwayCrime(SET, { grain: "line", order: "low", kind: "violent" })[0]?.key).toBe("2");
     expect(systemRate(SET, "major")).toBeCloseTo(60 / 52.2);
     expect(readCat("nonsense")).toEqual({ grain: "station", order: "count", kind: "major" });
+  });
+});
+
+describe("the answer's link and map", () => {
+  test("survives the URL and shows the subway, not a layer it has no map for", () => {
+    const q = subwayCrimeQuery("safest subway line");
+    expect(q).toBeDefined();
+    if (!q) return;
+    expect(parseQuery(serializeQuery(q))).toEqual(q);
+    expect(viewOfQuery(q, { subwaycrime: {} }).layers).toEqual(["subwaymap", "boro"]);
   });
 });

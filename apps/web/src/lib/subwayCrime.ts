@@ -27,9 +27,9 @@ export type Grain = "station" | "line";
 export type Order = "count" | "rate" | "low";
 export type Kind = "major" | "violent";
 
-/** "station:rate:violent" read back; anything else is the default. */
+/** "station-rate-violent" read back (the URL keeps only letters, digits, - and _ in a category); anything else is the default. */
 export function readCat(cat: string | undefined): { grain: Grain; order: Order; kind: Kind } {
-  const [g, o, k] = (cat ?? "").split(":");
+  const [g, o, k] = (cat ?? "").split(/[-:]/);
   return {
     grain: g === "line" ? "line" : "station",
     order: o === "rate" || o === "low" ? o : "count",
