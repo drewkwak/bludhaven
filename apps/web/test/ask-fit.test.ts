@@ -91,6 +91,17 @@ describe("answerFits", () => {
 });
 
 describe("descriptions", () => {
+  test("a ranking of precincts or intersections says so", () => {
+    const r = (dataset: string, cat: string): Query => ({ op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures: [{ dataset, cat }] });
+    expect(describeQuery(r("precincts", "shootings"))).toMatch(/^Ranks police precincts .*shooting incidents\) per resident \(per capita\)/);
+    expect(describeQuery(r("intersections", "ped"))).toMatch(/^Ranks street intersections/);
+  });
+  test("a subway crime ranking is by station or line, never by neighborhood", () => {
+    const sc = (cat: string): Query => ({ op: "rank", entities: [{ kind: "city", id: "nyc" }], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "subwaycrime", cat }] });
+    expect(describeQuery(sc("station-count-major"))).toMatch(/^Ranks subway stations .*most first/);
+    expect(describeQuery(sc("line-low-major"))).toMatch(/^Ranks subway lines .*safest/);
+    expect(describeQuery(sc("station-rate-violent"))).not.toMatch(/neighborhood/);
+  });
   test("say what each answer is about and how it answers", () => {
     expect(describeQuery(hvi)).toMatch(/^Ranks neighborhoods by .*Heat Vulnerability Index/);
     expect(describeHref("/?layers=asp,boro&focus=nta:MN0603")).toMatch(/alternate side parking/);

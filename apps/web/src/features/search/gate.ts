@@ -12,6 +12,7 @@ import { subwayMapHref } from "../../lib/tripAsk";
 import { restaurantAsk } from "../../lib/restaurantAsk";
 import { gapWhat, offered, tryNote } from "../../lib/lang/notes";
 import { m } from "../../paraglide/messages.js";
+import { LAYER_INFO } from "@bludhaven/catalog";
 
 /** Decisions the reader checks: those drawn from the question's words, not from a name or address. */
 const READ_FROM_WORDS = new Set([
@@ -48,6 +49,16 @@ export const checks = (d: Decision) => READ_FROM_WORDS.has(d.rule);
 const FIXES = new Set(["not-parsed", "nonsense", "map", "kind-places", "license-kind", "license-kind-places"]);
 
 const examples = () => m.search_note_examples();
+
+/** Stations as the thing ranked: "which subway station has the most …", "most dangerous stations". */
+const STATIONS_RANKED =
+  /\b(which|what|top|most|least|fewest|worst|safest|dangerous|highest|lowest|ranked?|ranking)\b.*\b(subway|train|metro) (stations?|stops?|lines?)\b|\b(subway|train|metro) (stations?|stops?|lines?)\b.*\b(most|least|fewest|worst|safest|dangerous|highest|lowest)\b|\b(which|what) (stations?|stops?)\b|\b(estaci(ó|o)n(es)?|l[ií]neas?) de metro\b.*\b(m[aá]s|menos)\b|\bqu[eé] estaci(ó|o)n\b/i;
+
+/** A measure in a few words for a note: "NYPD complaints", "311 service requests (noise)". */
+const measureWords = (id: string | undefined, cat?: string) => {
+  const name = id ? (LAYER_INFO[id]?.name ?? id) : m.search_note_this_measure();
+  return cat ? `${name} (${cat.replace(/-/g, " ")})` : name;
+};
 
 export type Rerun = (text: string) => Promise<Decision>;
 export type Read = (text: string) => Promise<Plan | undefined>;
@@ -95,6 +106,17 @@ export async function gate(text: string, d: Decision, plan: Plan, rerun: Rerun, 
       rule: "dont-have",
       do: "say",
       note: [m.search_note_no_data({ what: gapWhat(gap.id, gap.what) }), near ? tryNote(near) : ""].filter(Boolean).join(" "),
+    };
+  }
+  // "Which subway station has the most crimes": stations asked for, ranked by a measure Pier counts
+  // only by area. A ranking of census tracts would answer another question as if it were this one.
+  const ranked = (d.do === "place" || d.do === "nav") && d.patch?.rank !== undefined;
+  if (ranked && STATIONS_RANKED.test(text)) {
+    const id = d.patch?.layers?.find((l) => l !== "boro" && l !== "rent");
+    return {
+      rule: "dont-have-grain",
+      do: "say",
+      note: m.search_note_no_station_grain({ what: measureWords(id, d.patch?.cat) }),
     };
   }
   // "Subway stations in Astoria": stations are the subway map's dots, shown around the place.

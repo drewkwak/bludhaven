@@ -1,16 +1,17 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { clip, graph, seoHead, siteFrom, verifyMetaHtml, verifyTags, type Site } from "../src/features/seo/head";
-import { buildingSeo, placeSeo } from "../src/features/seo/pages";
+import { clip, contactFor, graph, seoHead, siteFrom, verifyMetaHtml, verifyTags, type Site } from "../src/features/seo/head";
+import { buildingSeo, buildingTitle, placeSeo, TITLE_MAX } from "../src/features/seo/pages";
 import { businessSeo } from "../src/features/business/seo";
 import { STATIC_PAGES } from "../src/features/seo/crawl";
 import { viewPath, viewSeo } from "../src/features/seo/view";
-import { prefixed, robotsTxt, sitemapIndex, SITEMAP_MAX, urlset } from "../src/features/seo/crawl";
+import { prefixed, robotsTxt, shardLocs, sitemapIndex, SITEMAP_MAX, urlset } from "../src/features/seo/crawl";
 import { localPath } from "../src/lib/i18n";
 import { getLocale, overwriteGetLocale, type Locale } from "../src/paraglide/runtime.js";
 import { directoryOf } from "../src/features/seo/directory";
 import { blockNeighbors, placeLinks } from "../src/features/dossier/links";
 import { parseSearch, serializeSearch } from "@bludhaven/schema";
 import type { BuildingView, PlaceView } from "../src/features/dossier/types";
+import type { Headline } from "../src/features/dossier/headlines";
 import type { Places } from "../src/lib/data";
 
 /** A JSON-LD node, read loosely: the tests reach into nested schema.org properties. */
@@ -65,7 +66,7 @@ const meta = (h: ReturnType<typeof seoHead>, key: string) =>
 
 describe("site config", () => {
   test("indexing needs both the switch and a configured origin", () => {
-    expect(siteFrom({ SITE_ORIGIN: "https://example.org/", INDEXING: "on" }, "https://preview.example.net/x")).toEqual({ origin: "https://example.org", index: true });
+    expect(siteFrom({ SITE_ORIGIN: "https://example.org/", INDEXING: "on" }, "https://preview.example.net/x")).toEqual({ origin: "https://example.org", index: true, contact: "hello@example.org" });
     expect(siteFrom({ INDEXING: "on" }, "https://preview.example.net/x")).toEqual({ origin: "https://preview.example.net", index: false });
     expect(siteFrom({ SITE_ORIGIN: "https://example.org" }, "https://preview.example.net/x").index).toBe(false);
     expect(siteFrom({ SITE_ORIGIN: "not a url", INDEXING: "on" }, "https://preview.example.net/").origin).toBe("https://preview.example.net");
@@ -108,7 +109,7 @@ describe("head tags", () => {
 describe("building pages", () => {
   test("title and description come from the lot", () => {
     const s = buildingSeo(prod, building());
-    expect(s.title).toBe("350 5th Avenue, Brooklyn NY 11216");
+    expect(s.title).toBe("350 5th Avenue, Brooklyn NY 11216: 5 violations since 2010");
     expect(s.description).toContain("4-floor walk-up apartment building with 8 homes built 1910");
     expect(s.description).toContain("5 HPD violations");
     expect(s.description).toContain("Owner: Example Oval LLC");
@@ -119,7 +120,7 @@ describe("building pages", () => {
   test("a housing complex's page is titled by its name, as its heading is", () => {
     const v = building();
     v.status = { complex: { name: "Lefrak City" } } as BuildingView["status"];
-    expect(buildingSeo(prod, v).title).toBe("Lefrak City, Brooklyn NY 11216");
+    expect(buildingSeo(prod, v).title).toBe("Lefrak City, Brooklyn NY 11216: 5 violations since 2010");
     expect(buildingSeo(prod, v).description).toContain("Lefrak City");
   });
 
@@ -144,12 +145,71 @@ describe("building pages", () => {
   });
 });
 
+const headline = (key: string, title: string, tag = ""): Headline => ({ key, tone: "worse", tag, title, body: "", href: "", go: "", score: 90 });
+const report = (...pool: Headline[]): BuildingView["home"] => ({ pool, basics: {} });
+
+describe("building page titles", () => {
+  test("the title leads with the building's most telling record, and fits a search result", () => {
+    const v = building();
+    v.openViol = { open: { C: 1, B: 2, A: 0, I: 4 }, worst: [] };
+    const s = buildingSeo(prod, v);
+    // Class I orders are paperwork, not conditions, as on the page.
+    expect(s.title).toBe("350 5th Avenue, Brooklyn NY 11216: 3 open violations");
+    expect(s.description).toContain("Bedford-Stuyvesant (West): a 4-floor walk-up apartment building with 8 homes built 1910. 3 open HPD violations.");
+    expect(s.title.length).toBeLessThanOrEqual(TITLE_MAX);
+  });
+
+  test("a vacate order in force outranks everything; a long address shortens before the hook drops", () => {
+    const v = building({ a: "1234 NORTHERN BOULEVARD" });
+    v.place = { ...v.place, borough: "Queens" };
+    v.home = report(headline("vacate", "Under a vacate order since May 2026.", "right now"));
+    const s = buildingSeo(prod, v);
+    expect(s.title).toBe("1234 Northern Boulevard, Queens NY 11216: vacate order");
+    expect(buildingTitle("1234 Northern Boulevard", "Queens", "11101", "12 rent-stabilized homes")).toBe("1234 Northern Blvd, Queens 11101: 12 rent-stabilized homes");
+    expect(s.description).toContain("An open vacate order.");
+    expect(buildingTitle("1234 Very Long Avenue Name That Never Ends Street", "Brooklyn", "11216", "vacate order")).toBe("1234 Very Long Avenue Name That Never Ends Street, Brooklyn NY 11216");
+  });
+
+  test("rent-stabilized homes and a recent sale, from the tax bills and deeds the page shows", () => {
+    const v = building({ e: {}, rs: [2023, 6, 2024, 8] });
+    v.lastDeed = { d: "2025-03-14", usd: 2_400_000, lots: 1, part: false };
+    let s = buildingSeo(prod, v);
+    expect(s.title).toBe("350 5th Avenue, Brooklyn NY 11216: 8 rent-stabilized homes");
+    expect(s.description).toContain("8 rent-stabilized homes on its 2024 tax bill. Last sold Mar 2025 for $2.4M.");
+    const sold = building({ e: {} });
+    sold.lastDeed = { d: "2025-03-14", usd: 2_400_000, lots: 1, part: false };
+    s = buildingSeo(prod, sold);
+    expect(s.title).toBe("350 5th Avenue, Brooklyn NY 11216: sold 2025 for $2.4M");
+    // A partial interest or an apartment's deed is not the building's price.
+    sold.lastDeed = { ...sold.lastDeed, part: true };
+    expect(buildingSeo(prod, sold).title).toBe("350 5th Avenue, Brooklyn NY 11216");
+  });
+
+  test("the commute and the school zone stay out of a building's description", () => {
+    const v = building();
+    v.home = report(
+      headline("subway-delays", "Delays on the F cost a weekday commuter about 20 hours a year."),
+      headline("rats", "Rats were found here in October."),
+    );
+    const d = buildingSeo(prod, v).description;
+    expect(d).not.toContain("Delays");
+    expect(d).toContain("Rats were found here in October.");
+  });
+
+  test("Spanish titles say the hook in Spanish", () => {
+    as("es");
+    const v = building({ e: {}, rs: [2024, 8] });
+    expect(buildingSeo(prod, v).title).toBe("350 5th Avenue, Brooklyn NY 11216: 8 viviendas estabilizadas");
+    expect(buildingSeo(prod, v).description).toContain("8 viviendas de renta estabilizada en su factura de impuestos de 2024.");
+  });
+});
+
 describe("Spanish head tags", () => {
   test("a building page's title, description and JSON-LD read in Spanish", () => {
     as("es");
     const s = buildingSeo(prod, building());
-    expect(s.title).toBe("350 5th Avenue, Brooklyn NY 11216");
-    expect(s.description).toStartWith("350 5th Avenue, en Bedford-Stuyvesant (West), Brooklyn: un edificio de apartamentos sin ascensor de 4 pisos, con 8 viviendas, de 1910.");
+    expect(s.title).toBe("350 5th Avenue, Brooklyn NY 11216: 5 infracciones desde 2010");
+    expect(s.description).toStartWith("350 5th Avenue, en Bedford-Stuyvesant (West): un edificio de apartamentos sin ascensor de 4 pisos, con 8 viviendas, de 1910.");
     expect(s.description).toContain("Dueño: Example Oval LLC, que tiene otros 2 lotes.");
     expect(s.description).toContain("5 infracciones de HPD, 5 solicitudes al 311 desde 2010.");
     expect(s.imageAlt).toBe("350 5th Avenue: registros desde 2010");
@@ -166,7 +226,7 @@ describe("Spanish head tags", () => {
     as("es");
     const v = building({ o: undefined, oh: "small", u: 1, f: 1, c: "A1", e: {} });
     v.owner = null;
-    expect(buildingSeo(prod, v).description).toStartWith("350 5th Avenue, en Bedford-Stuyvesant (West), Brooklyn: una casa de una familia de un piso, de 1910. Infracciones, quejas");
+    expect(buildingSeo(prod, v).description).toStartWith("350 5th Avenue, en Bedford-Stuyvesant (West): una casa de una familia de un piso, de 1910. Infracciones, quejas");
   });
 
   test("place pages and shared map views read in Spanish", () => {
@@ -182,7 +242,7 @@ describe("Spanish head tags", () => {
 
   test("English stays as it was", () => {
     as("en");
-    expect(buildingSeo(prod, building()).description).toStartWith("350 5th Avenue in Bedford-Stuyvesant (West), Brooklyn: a 4-floor walk-up apartment building with 8 homes built 1910. Owner: Example Oval LLC, with 2 other lots. 5 HPD violations, 5 requests to 311 since 2010.");
+    expect(buildingSeo(prod, building()).description).toStartWith("350 5th Avenue in Bedford-Stuyvesant (West): a 4-floor walk-up apartment building with 8 homes built 1910. Owner: Example Oval LLC, with 2 other lots. 5 HPD violations, 5 requests to 311 since 2010.");
     expect(viewSeo({ lens: "change", year: "2022", level: "nta", focus: "borough:36005" }).title).toBe("Rent change since 2010 to 2022 by neighborhood in the Bronx");
   });
 });
@@ -311,6 +371,18 @@ describe("verifyTags", () => {
   });
 });
 
+describe("contact address", () => {
+  test("is hello@ at the configured domain, www dropped", () => {
+    expect(siteFrom({ SITE_ORIGIN: "https://www.example.org/" }, "https://example.org/").contact).toBe("hello@example.org");
+    expect(contactFor("https://example.org")).toBe("hello@example.org");
+  });
+  test("is absent without a configured origin, so previews show none", () => {
+    expect("contact" in siteFrom({}, "https://preview.example.net/")).toBe(false);
+    expect(contactFor("http://127.0.0.1:5180")).toBeUndefined();
+    expect(contactFor("http://localhost:5180")).toBeUndefined();
+  });
+});
+
 describe("verifyMetaHtml", () => {
   test("writes one meta per tag with the token in content and value", () => {
     expect(verifyMetaHtml(verifyTags("x-check=abc"))).toBe('<meta name="x-check" content="abc" value="abc">');
@@ -331,11 +403,35 @@ describe("business pages", () => {
     expect(JSON.stringify(r)).not.toMatch(/grade|violation|rating/i);
   });
 
+  test("a restaurant's title quotes its letter grade and the month it was given", () => {
+    const ins = (date: string, grade: string | null, action = 0) => [date, "Cycle Inspection / Re-inspection", 10, grade, action, []] as [string, string, number, string | null, number, string[]];
+    const seo = (inspections: ReturnType<typeof ins>[], actions: Record<number, string> = {}) => businessSeo("50012345", { ...view({ inspections }), actions }, prod).title;
+    expect(businessSeo("50012345", { ...view({ inspections: [ins("2026-10-14", "A")], address: "351 WEST 57 STREET" }), actions: {} }, prod).title).toBe("Greenberg's Bagels, 351 West 57th Street: Grade A (Oct 2026)");
+    expect(seo([ins("2026-10-14", "A")])).toMatch(/^Greenberg.s Bagels, 123 Main Street: Grade A \(Oct 2026\)$/i);
+    // Pending, or closed by the health department after the grade: no letter in the title.
+    expect(seo([ins("2026-10-14", "P")])).toMatch(/: health grade and inspections$/);
+    expect(seo([ins("2026-11-02", null, 1), ins("2026-10-14", "A")], { 1: "Establishment Closed by DOHMH." })).toMatch(/: health grade and inspections$/);
+  });
+
   test("a DCWP business is a LocalBusiness; a missing one has no structured data", () => {
     const seo = businessSeo("BA-9-2022", view({ id: "BA-9-2022", what: "Tobacco Retail Dealer" }), prod);
     expect(JSON.parse(seo.ld!)["@graph"][1]["@type"]).toBe("LocalBusiness");
     expect(seo.ld).not.toContain("servesCuisine");
     expect(businessSeo("BA-9-2022", undefined, prod).ld).toBeUndefined();
+  });
+
+  test("a sitemap shard reads each line's own date, and old shards of bare ids still work", () => {
+    expect(shardLocs("3044540060\t2026-10-01\n1009720001\nnot-an-id\t2026-01-01\n", /^\d{10}$/, "/b/", "2026-12-01")).toEqual([
+      { path: "/b/3044540060", lastmod: "2026-10-01" },
+      { path: "/b/1009720001", lastmod: "2026-12-01" },
+    ]);
+    expect(shardLocs("50012345\n", /^\d{5,10}$/, "/biz/", undefined)).toEqual([{ path: "/biz/50012345" }]);
+  });
+
+  test("a one-language sitemap lists no other copies", () => {
+    const xml = urlset(prod, [{ path: "/s/a-story", lastmod: "2026-12-06" }], "en", true);
+    expect(xml).toContain("<loc>https://example.org/s/a-story</loc><lastmod>2026-12-06</lastmod></url>");
+    expect(xml).not.toContain("hreflang");
   });
 
   test("the stories list is in the pages sitemap, and the removed findings list is not", () => {

@@ -12,6 +12,8 @@ export interface Site {
   index: boolean;
   /** Ownership-check meta tags that partner programs ask for (SITE_VERIFY), on every page. */
   verify?: { name: string; content: string }[];
+  /** The public contact address: hello@ at SITE_ORIGIN's domain. Unset on staging and previews. */
+  contact?: string;
 }
 
 export const SITE_NAME = BRAND_NAME;
@@ -25,7 +27,19 @@ export function siteFrom(e: { SITE_ORIGIN?: string; INDEXING?: string; SITE_VERI
   const origin = /^https?:\/\/[^/\s]+$/.test(set) ? set : new URL(requestUrl).origin;
   // Indexing needs both the switch and a configured origin, so a preview URL is never indexed.
   const verify = verifyTags(e.SITE_VERIFY);
-  return { origin, index: !!set && /^(1|on|true|yes)$/i.test((e.INDEXING ?? "").trim()), ...(verify.length ? { verify } : {}) };
+  const contact = contactFor(origin === set ? set : "");
+  return {
+    origin,
+    index: !!set && /^(1|on|true|yes)$/i.test((e.INDEXING ?? "").trim()),
+    ...(verify.length ? { verify } : {}),
+    ...(contact ? { contact } : {}),
+  };
+}
+
+/** hello@ at a configured origin's domain (a leading www. dropped), or undefined for none or an IP. */
+export function contactFor(origin: string): string | undefined {
+  const host = /^https?:\/\/([^/:\s]+)$/.exec(origin)?.[1]?.toLowerCase().replace(/^www\./, "");
+  return host && /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host) && !/^[\d.]+$/.test(host) ? `hello@${host}` : undefined;
 }
 
 /**

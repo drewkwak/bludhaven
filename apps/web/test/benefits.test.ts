@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { Household } from "../src/lib/benefits/facts";
+import type { Fact, Household } from "../src/lib/benefits/facts";
 import { nextQuestion, screen } from "../src/lib/benefits/engine";
 import { monthlyIncome, PROGRAMS, type ProgramId } from "../src/lib/benefits/rules";
 import { limitFor, SNAP_150 } from "../src/lib/benefits/tables";
@@ -59,12 +59,11 @@ describe("benefits rules (city screening guide 1.47.0)", () => {
     expect(chances(at(1996)).snap).toBe("unlikely");
   });
 
-  test("over the earner line but under 200%: maybe, until care costs and disability are known", () => {
+  test("over the earner line but under 200%: maybe, until a disability is known (no one to pay care for)", () => {
     const h: Household = { people: [{ rel: "self", age: 30, incomes: [{ kind: "wages", monthly: 2500 }] }] };
     const snap = screen(h).find((r) => r.program.id === "snap")!;
     expect(snap.chance).toBe("maybe");
-    expect(snap.needs).toEqual(["careCost", "disability"]);
-    expect(chances({ ...h, careCost: 300 }).snap).toBe("likely");
+    expect(snap.needs).toEqual(["disability"]);
   });
 
   test("an older renter in a stabilized apartment: rent freeze, SNAP, reduced fare", () => {
@@ -200,4 +199,17 @@ describe("one income total, as the checkup asks it", () => {
     const alone = chances({ people: [{ rel: "self", age: 30 }, { rel: "child", age: 5 }], totalMonthly: 8000, totalIsEarned: true });
     expect(alone.medicaid).toBe("unlikely");
   });
+});
+
+test("one adult living alone is never asked about child care", () => {
+  for (const monthly of [500, 1500, 2500, 3500, 5000]) {
+    const h: Household = { people: [{ rel: "self", age: 30, incomes: [{ kind: "wages", monthly }] }] };
+    const asked: Fact[] = [];
+    for (let i = 0; i < 12; i++) {
+      const f = nextQuestion(screen(h), asked);
+      if (!f) break;
+      asked.push(f);
+    }
+    expect(asked).not.toContain("careCost");
+  }
 });

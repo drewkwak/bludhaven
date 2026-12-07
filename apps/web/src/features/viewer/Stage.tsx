@@ -362,9 +362,19 @@ export const Stage = forwardRef<StageApi, {
         const wm = !bi && (eventFrame ? !!eventFrame.change : !pf && r.lens === "change") && a.change != null && !a.clear;
         next.set(id, { k: a.k, wm, tc: a.top, h: eventFrame ? Math.min(420, Math.sqrt(a.value ?? 0) * 12) : pf ? (a.k + 1) * 40 : heightOf(r.lens, a), ...(fade ? { f: fadeOf(a.value, a.moe) } : {}), ...(bi ? { b: bi.classes.get(id) ?? -1 } : {}) });
       });
-      m.setStates(next);
+      m.setStates(next, !!pf);
     });
   }, [F, ready, r.lens, r.info.level, dim, eventFrame?.level, !!eventFrame?.change, pLevel, fade, bi]);
+
+  // A panel's areas about one borough or neighborhood frame it (QA-424).
+  const areaBoxes = useRef<[number, number, number, number] | undefined>(undefined);
+  areaBoxes.current = paint?.kind === "areas" && !eventFrame ? paint.box : undefined;
+  const areaBox = `${areaBoxes.current?.join() ?? ""}|${paint?.kind === "areas" ? (paint.fitKey ?? "") : ""}`;
+  useEffect(() => {
+    const m = mapRef.current;
+    const b = areaBoxes.current;
+    if (m && ready && b) m.fitBox(b);
+  }, [areaBox, ready]);
 
   // License-plate readers: pins and wedges over the map; a new set closes any open card.
   useEffect(() => {
@@ -1000,7 +1010,7 @@ function usePoster(boot: Boot, r: Resolved, search: ViewSearch, eventFrame: Even
   const cur = r.info.entry.slices[r.year]?.[r.basis];
   const base = r.lens === "change" ? r.info.entry.slices[r.from]?.[r.basis] : undefined;
   const z = search.z;
-  const plain = search.view === "map" && !search.relief && !search.net && !search.rank && !search.q && !search.sel.length && !search.focus && !search.steps.length && !eventFrame &&
+  const plain = search.view === "map" && !search.relief && !search.net && !search.rank && !search.q && !search.sel.length && !search.focus && !search.steps.length && !search.chain && !eventFrame &&
     search.layers.every((l) => l === "rent" || l === "boro" || isMapOverlay(l)) && !search.bearing && !search.pitch;
   const inRange = (zoom: number) => zoom >= POSTER_ZOOM[0] && zoom <= POSTER_ZOOM[1];
   // The same mark the live map will draw (ADR 0019), so the handoff doesn't change a color.

@@ -34,6 +34,15 @@ const WHAT: Record<string, [title: () => string, unit: () => string, ask: string
   evict: [msg.pl_ll_evict, msg.pl_ll_unit_evictions, "which landlords have the most evictions", msg.pl_ll_evict],
   dobviol: [msg.pl_ll_dobviol, msg.pl_ll_unit_violations, "which landlords have the most dob violations", msg.pl_ll_dobviol],
   ecb: [msg.pl_ll_ecb, msg.pl_ll_unit_violations, "which landlords have the most ecb violations", msg.pl_ll_ecb],
+  heat: [msg.pl_ll_heat, msg.pl_ll_unit_heat, "which landlords have the most heat complaints", msg.pl_ll_heat_short],
+};
+/** A borough's FIPS code: its digit in a BBL, which names its file of the borough lists, and "in the Bronx". */
+const BORO: Record<string, [digit: string, scope: () => string]> = {
+  "36061": ["1", msg.pl_ll_in_1],
+  "36005": ["2", msg.pl_ll_in_2],
+  "36047": ["3", msg.pl_ll_in_3],
+  "36081": ["4", msg.pl_ll_in_4],
+  "36085": ["5", msg.pl_ll_in_5],
 };
 /** The measure's title and unit in the page's language; an unknown measure keeps its key. */
 const what = (measure: string): [string, string] => { const w = WHAT[measure]; return w ? [w[0](), w[1]()] : [measure, msg.pl_cat_records()]; };
@@ -49,52 +58,91 @@ const WORST_SHOWN = 5;
 const WORST_COLS = "minmax(0,1fr) 64px";
 const st2 = stylex.create({ h: { margin: "14px 0 4px" } });
 
-export function LandlordRank({ measure, boot, ask }: { measure: string; boot: Boot; ask?: (q: string) => void }) {
-  const f = useAsync(async () => {
-    const m = await loadManifest(boot.root, boot.datasets, "landlords");
-    if (!m?.files?.top) return null;
-    const [top, dist] = await Promise.all([pubJson<TopFile>(m.files.top), m.files.dist ? pubJson<Dist>(m.files.dist).catch(() => null) : null]);
-    return { ...top, q: dist?.dist[measure] };
-  }, [measure]).data;
+/** The ranking file, and a borough's own lists in place of the city's when it has them. */
+async function loadRank(boot: Boot, measure: string, digit: string | undefined) {
+  const m = await loadManifest(boot.root, boot.datasets, "landlords");
+  if (!m?.files?.top) return null;
+  const boros = m.files.boros;
+  const [top, dist, own] = await Promise.all([
+    pubJson<TopFile>(m.files.top),
+    m.files.dist ? pubJson<Dist>(m.files.dist).catch(() => null) : null,
+    digit !== undefined && boros !== undefined ? pubJson<Pick<TopFile, "top">>(`${boros}${digit}.json`).catch(() => null) : null,
+  ]);
+  return { ...top, top: own?.top ?? top.top, inBoro: !!own, q: dist?.dist[measure] };
+}
+
+/** The ranking as asked: the file, the borough's words when its own list was read, the rows and their rail. */
+function useRank(boot: Boot, measure: string, boro: string | undefined) {
+  const place = boro !== undefined ? BORO[boro] : undefined;
+  const digit = place?.[0];
+  const f = useAsync(() => loadRank(boot, measure, digit), [measure, digit]).data;
+  const scope = f?.inBoro === true && place ? place[1]() : undefined;
   const rows = f?.top[measure] ?? [];
+  return { f, scope, cityOnly: !!place && !scope, rows, scale: railScale(f?.q ?? rows.map((r) => r[5])) };
+}
+
+export function LandlordRank({ measure, boro, boot, ask }: { measure: string; boro?: string; boot: Boot; ask?: (q: string) => void }) {
+  const { f, scope, cityOnly, rows, scale } = useRank(boot, measure, boro);
   const [title, unit] = what(measure);
-  const scale = railScale(f?.q ?? rows.map((r) => r[5]));
   const top = rows[0];
   return (
     <Answer
       label={msg.pl_ll_label()}
       kick={f ? msg.pl_ll_kick_period({ from: mon(f.from), to: mon(f.to) }) : msg.pl_ll_kick()}
-      headline={top && f ? (() => {
-        // Over 100 per 100 homes reads better per home too: "3,036 per 100 homes, about 30 a home".
-        const v = { name: networkTitle(top[1], top[6] === 1), unit, rate: per(top[5]), home: count(Math.round(top[5] / 100)) };
-        return top[5] >= 200 ? msg.pl_ll_headline_home(v) : msg.pl_ll_headline(v);
-      })() : msg.pl_ll_per100({ title })}
-      lede={f ? msg.pl_ll_lede({ title, n: count(f.min_homes) })
-        : f === null ? msg.pl_ll_missing() : msg.pl_ll_loading()}
-      note={f ? msg.pl_ll_note() : undefined}
-      next={f && ask ? Object.entries(WHAT).filter(([k]) => k !== measure && f.measures.includes(k)).slice(0, 3).map(([, [, , q, short]]) => ({ label: short(), go: () => ask(q) })) : undefined}
+      headline={top && f ? headlineOf(top, unit, scope) : msg.pl_ll_per100({ title })}
+      lede={ledeOf(f, title, scope)}
+      note={f ? noteOf(cityOnly) : undefined}
+      next={f && ask ? nextOf(measure, f.measures, ask) : undefined}
     >
-      {rows.length ? (
-        <ol {...stylex.props(s.rows)}>
-          {rows.slice(0, SHOWN).map((r, i) => (
-            <li key={r[0]}>
-              <a href={localHref(`/o/${r[0]}`)} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
-                <span {...stylex.props(s.n)}>{i + 1}</span>
-                <span {...stylex.props(s.who)}>
-                  <span {...stylex.props(s.name, i === 0 && s.strong)}>{networkTitle(r[1], r[6] === 1)}</span>
-                  <span {...stylex.props(s.sub)}>{msg.pl_ll_row({ count: r[2], n: count(r[4]), unit, homes: count(r[3]), buildings: count(r[2]) })}</span>
-                </span>
-                <span {...stylex.props(s.cell)}>
-                  <span {...stylex.props(s.val, i === 0 && s.strong)}>{per(r[5])}</span>
-                  <Rail scale={scale} value={r[5]} strong={i === 0} title={msg.pl_ll_rail({ rate: per(r[5]), unit })} />
-                </span>
-              </a>
-            </li>
-          ))}
-        </ol>
-      ) : null}
+      {rows.length ? <RankRows rows={rows} unit={unit} scale={scale} /> : null}
     </Answer>
   );
+}
+
+/** The top row in words. Over 100 per 100 homes reads better per home too: "3,036 per 100 homes, about 30 a home". */
+function headlineOf(top: Row, unit: string, scope: string | undefined) {
+  const v = { name: networkTitle(top[1], top[6] === 1), unit, rate: per(top[5]), home: count(Math.round(top[5] / 100)) };
+  const perHome = top[5] >= 200;
+  if (scope) return perHome ? msg.pl_ll_headline_home_in({ ...v, scope }) : msg.pl_ll_headline_in({ ...v, scope });
+  return perHome ? msg.pl_ll_headline_home(v) : msg.pl_ll_headline(v);
+}
+
+/** The other measures to rank by, as chips. */
+const nextOf = (measure: string, measures: string[], ask: (q: string) => void) =>
+  Object.entries(WHAT).filter(([k]) => k !== measure && measures.includes(k)).slice(0, 3).map(([, [, , q, short]]) => ({ label: short(), go: () => ask(q) }));
+
+/** The ranked networks: name, size and count, the rate on a rail; each opens its page. */
+function RankRows({ rows, unit, scale }: { rows: Row[]; unit: string; scale: ReturnType<typeof railScale> }) {
+  return (
+    <ol {...stylex.props(s.rows)}>
+      {rows.slice(0, SHOWN).map((r, i) => (
+        <li key={r[0]}>
+          <a href={localHref(`/o/${r[0]}`)} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
+            <span {...stylex.props(s.n)}>{i + 1}</span>
+            <span {...stylex.props(s.who)}>
+              <span {...stylex.props(s.name, i === 0 && s.strong)}>{networkTitle(r[1], r[6] === 1)}</span>
+              <span {...stylex.props(s.sub)}>{msg.pl_ll_row({ count: r[2], n: count(r[4]), unit, homes: count(r[3]), buildings: count(r[2]) })}</span>
+            </span>
+            <span {...stylex.props(s.cell)}>
+              <span {...stylex.props(s.val, i === 0 && s.strong)}>{per(r[5])}</span>
+              <Rail scale={scale} value={r[5]} strong={i === 0} title={msg.pl_ll_rail({ rate: per(r[5]), unit })} />
+            </span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** The note, saying so when a borough was asked and only the city's list is published. */
+const noteOf = (cityOnly: boolean) => (cityOnly ? `${msg.pl_ll_no_boro()} ${msg.pl_ll_note()}` : msg.pl_ll_note());
+
+/** What the ranking counts, and where: the whole city, or a borough's buildings alone. */
+function ledeOf(f: { min_homes: number } | null | undefined, title: string, scope: string | undefined) {
+  if (f === null) return msg.pl_ll_missing();
+  if (f === undefined) return msg.pl_ll_loading();
+  const n = count(f.min_homes);
+  return scope ? msg.pl_ll_lede_in({ title, n, scope }) : msg.pl_ll_lede({ title, n });
 }
 
 /**

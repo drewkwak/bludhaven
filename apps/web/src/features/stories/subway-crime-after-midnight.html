@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Three years of NYPD complaints set against MTA ridership: when, where and what kind of violent crime happens in New York's subway.">
+<link rel="canonical" href="__ORIGIN__/s/subway-crime-after-midnight">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pier">
+<meta property="og:title" content="A quarter of violent subway crime happens between midnight and 5 a.m., when 2 in 100 rides are taken">
+<meta property="og:description" content="Three years of NYPD complaints set against MTA ridership: when, where and what kind of violent crime happens in New York's subway.">
+<meta property="og:url" content="__ORIGIN__/s/subway-crime-after-midnight">
+<meta property="og:image" content="__ORIGIN__/s/subway-crime-after-midnight/og.jpg?v=3">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The elevated 176 St station on the 4 line in the Bronx after midnight, with the headline">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="A quarter of violent subway crime happens between midnight and 5 a.m., when 2 in 100 rides are taken">
+<meta name="twitter:description" content="Three years of NYPD complaints set against MTA ridership: when, where and what kind of violent crime happens in New York's subway.">
+<meta name="twitter:image" content="__ORIGIN__/s/subway-crime-after-midnight/og.jpg?v=3">
+<meta name="theme-color" content="#0b0e13">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" as="image" href="/s/subway-crime-after-midnight/platform-wide.jpg?v=2" media="(min-width: 761px)">
+<title>A quarter of violent subway crime happens between midnight and 5 a.m., when 2 in 100 rides are taken</title>
+<style>
+@font-face{font-family:Cond;src:url(/s/subway-crime-after-midnight/fonts/ibm-plex-sans-condensed-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Cond;src:url(/s/subway-crime-after-midnight/fonts/ibm-plex-sans-condensed-latin-500-normal.woff2) format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:Cond;src:url(/s/subway-crime-after-midnight/fonts/ibm-plex-sans-condensed-latin-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:Plex;src:url(/s/subway-crime-after-midnight/fonts/ibm-plex-serif-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Plex;src:url(/s/subway-crime-after-midnight/fonts/ibm-plex-serif-latin-400-italic.woff2) format('woff2');font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:Plex;src:url(/s/subway-crime-after-midnight/fonts/ibm-plex-serif-latin-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
+:root{
+  color-scheme:dark;
+  --night:#0b0e13; --ink:#eef1f4; --ink2:#c9d0d8; --ink3:#8d97a3; --rule:#262d37;
+  --land:#151a21; --track:#2c3541; --rides:#5d6b7c; --amber:#ffb547; --amber2:rgba(255,181,71,.16);
+  --cond:Cond,"Arial Narrow",ui-sans-serif,system-ui,sans-serif; --serif:Plex,Georgia,serif;
+  --col:660px;
+}
+*{box-sizing:border-box}
+html{background:var(--night);color:var(--ink);-webkit-text-size-adjust:100%}
+body{margin:0;font:18px/1.62 var(--serif)}
+a{color:inherit;text-decoration-color:var(--ink3);text-underline-offset:3px}
+a:hover{text-decoration-color:var(--amber)}
+b,strong{font-weight:600}
+.am{color:var(--amber)}
+.num{font-family:var(--cond);font-weight:600;font-variant-numeric:tabular-nums}
+
+/* opener: the photo is the page's first screen; the headline sits in its own dark band */
+.open{position:relative;background:var(--night)}
+.open picture,.open img{display:block;width:100%;height:auto}
+.ph,.pic{position:relative}
+.mast{position:absolute;z-index:2;left:clamp(20px,3vw,44px);top:clamp(16px,2.2vw,30px);display:flex;align-items:center;gap:14px}
+.mast a{display:block}
+.logo{height:24px;width:auto;display:block}
+.hd{position:absolute;z-index:2;left:clamp(20px,3vw,44px);right:clamp(20px,3vw,44px);top:27%;margin:0}
+.hd h1{margin:0;font:400 clamp(30px,3.5vw,54px)/1.12 var(--serif);color:#ece6da;letter-spacing:-.01em;text-wrap:balance;max-width:17em}
+.hd h1 em{font-style:italic;color:var(--amber)}
+.tag{position:absolute;z-index:2;left:52.3%;top:59.4%;transform:translateY(-100%);font:500 clamp(16px,1.35vw,20px)/1.25 var(--cond);color:#fff;white-space:nowrap;padding:0 0 clamp(40px,4.3vw,64px) 0}
+.tag b{color:var(--amber);font-weight:600}
+.credit{margin:0;padding:8px clamp(20px,3vw,44px) 0;font:400 12px var(--cond);color:var(--ink3);text-align:right}
+.credit a{text-decoration:none}
+
+.dekrow{max-width:var(--col);margin:34px auto 0;padding:0 22px}
+.dek{margin:0;font:400 27px/1.36 var(--serif);color:var(--ink);letter-spacing:-.005em}
+.by{margin:20px 0 0;font:500 13px/1.5 var(--cond);color:var(--ink3);letter-spacing:.01em}
+.by b{color:var(--ink);font-weight:600}
+
+article{max-width:var(--col);margin:0 auto;padding:40px 22px 40px}
+article p{margin:0 0 1.1em}
+h2{margin:56px 0 14px;font:600 28px/1.15 var(--cond);letter-spacing:-.005em}
+
+/* figures */
+figure{margin:34px 0 38px}
+.wide{width:min(980px,calc(100vw - 32px));margin-left:50%;transform:translateX(-50%)}
+.ft{margin:0 0 4px;font:600 17px/1.3 var(--cond)}
+.fs{margin:0 0 12px;font:400 14px/1.45 var(--cond);color:var(--ink3)}
+.fs .k{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin:0 4px 0 0;border-radius:2px}
+.chart{position:relative;width:100%}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.src{margin:8px 0 0;font:400 12px/1.4 var(--cond);color:var(--ink3)}
+svg text{font-family:var(--cond);fill:var(--ink3);font-size:13px}
+svg .lab{fill:var(--ink);font-weight:600}
+svg .lab-a{fill:var(--amber);font-weight:600}
+svg .lab-r{fill:#a9b6c6;font-weight:600}
+svg .tick{stroke:var(--rule)}
+svg .base{stroke:var(--ink3)}
+
+.clocks{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:auto auto auto;gap:0 26px}
+.clock{display:grid;grid-row:span 3;grid-template-rows:subgrid}
+.clock h3{margin:0 0 2px;font:600 15px/1.25 var(--cond)}
+.clock p{margin:0 0 8px;font:400 13px/1.4 var(--cond);color:var(--ink3)}
+
+/* map */
+.mapwrap{position:relative;max-width:760px;margin:0 auto}
+.mapwrap svg{display:block;width:100%;height:auto}
+.map svg{overflow:hidden;display:block}
+.map .land{fill:var(--land);stroke:#1f2630;stroke-width:1}
+.map .lines{fill:none;stroke:var(--track);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.map circle{stroke-width:1.2}
+.map .lo{fill:rgba(141,151,163,.18);stroke:#7b8693}
+.map .hi{fill:var(--amber);stroke:var(--night);fill-opacity:.92}
+.map circle.sel{stroke:#fff;stroke-width:2.4}
+.map text{font-size:15px;fill:var(--ink);font-weight:500;paint-order:stroke;stroke:var(--night);stroke-width:4px;stroke-linejoin:round}
+.map text.bx{font-size:26px;fill:var(--ink3);font-weight:600;letter-spacing:.06em;stroke:none}
+.key{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0 0 12px;font:400 14px var(--cond);color:var(--ink3)}
+.key svg{vertical-align:middle;margin-right:4px}
+
+/* table */
+table{width:100%;border-collapse:collapse;font:400 15px/1.35 var(--cond);font-variant-numeric:tabular-nums}
+th{font-weight:500;color:var(--ink3);text-align:right;padding:6px 8px;border-bottom:1px solid var(--rule);vertical-align:bottom}
+td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--rule)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td:last-child,th:last-child{padding-right:0}
+td.r{color:var(--amber);font-weight:600}
+.bul{display:inline-flex;gap:2px;margin-left:6px;vertical-align:1px}
+.bul i{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;font:600 10.5px/1 var(--cond);font-style:normal;color:#fff}
+.bul i.y{color:#111}
+
+/* station finder */
+.find{margin:28px 0 0;padding:20px;border:1px solid #2a323d;border-radius:10px;position:relative}
+.find label{display:block;font:600 17px/1.3 var(--cond);margin:0 0 8px}
+.find input{width:100%;font:400 18px var(--cond);color:var(--ink);background:#121720;border:1px solid #333d4a;border-radius:8px;padding:12px 14px;outline:none}
+.find input:focus{border-color:var(--amber)}
+.sug{list-style:none;margin:4px 0 0;padding:4px 0;position:absolute;left:0;right:0;z-index:5;background:#121720;border:1px solid #333d4a;border-radius:8px;max-height:300px;overflow:auto}
+.sug[hidden]{display:none}
+.sug li{padding:9px 14px;cursor:pointer;font:400 16px var(--cond)}
+.sug li[aria-selected="true"],.sug li:hover{background:#1c2430}
+.res{margin:14px 0 0;font:400 17px/1.5 var(--serif);min-height:1.5em}
+.res:empty{display:none}
+.res b{font-family:var(--cond);font-weight:600}
+
+.note{font-size:16px;color:var(--ink2)}
+.method{margin-top:60px;padding-top:6px;border-top:1px solid var(--rule);font:400 15px/1.55 var(--serif);color:var(--ink2)}
+.method h2{font-size:20px;margin:22px 0 10px}
+footer{max-width:var(--col);margin:0 auto;padding:26px 22px 60px;display:flex;align-items:center;justify-content:space-between;gap:16px;border-top:1px solid var(--rule);font:500 14px var(--cond);color:var(--ink3)}
+footer a{text-decoration:none}
+
+@media (max-width:760px){
+  body{font-size:17px}
+  .hd{position:static;padding:26px 20px 0;background:var(--night)}
+  .hd h1{font-size:33px;max-width:none}
+  .tag{left:41.8%;top:60%;font-size:15px;padding:0 0 48px 0}
+  .mast{top:14px;left:16px}
+  .logo{height:21px}
+  .dekrow{margin-top:14px;padding:0 20px}
+  .dek{font-size:22px}
+  article{padding:30px 20px 36px}
+  h2{font-size:25px;margin-top:46px}
+  .clocks{grid-template-columns:1fr;grid-template-rows:none;gap:22px}
+  .clock{display:block;grid-row:auto}
+  .credit{text-align:left;padding:8px 20px 0}
+  .map text{font-size:22px}
+  table{font-size:14px}
+  .hide-s{display:none}
+}
+@media (min-width:761px) and (max-width:1100px){.hd{top:26.5%}.hd h1{font-size:clamp(28px,3.5vw,40px)}}
+</style>
+</head>
+<body>
+<header class="open">
+  <div class="mast"><a href="/" aria-label="Pier home"><svg class="logo" viewBox="0 0 103.91 32" role="img" aria-label="Pier"><path d="M3 7h26v3.6h-26ZM6 10.6h3.6v8.4h-3.6ZM14.2 10.6h3.6v8.4h-3.6ZM22.4 10.6h3.6v8.4h-3.6ZM45.24 4.97h3.56v22.07h-3.56ZM48.81 4.97h11v3.56h-11ZM56.24 8.53h3.56v6.11h-3.56ZM48.81 14.64h11v3.56h-11ZM64.05 4.97h3.56v22.07h-3.56ZM71.86 4.97h3.56v22.07h-3.56ZM75.42 4.97h9.68v3.56h-9.68ZM75.42 14.22h7.29v3.56h-7.29ZM75.42 23.47h9.68v3.56h-9.68ZM89.35 4.97h3.56v22.07h-3.56ZM92.91 4.97h11v3.56h-11ZM100.35 8.53h3.56v6.11h-3.56ZM92.91 14.64h11v3.56h-11ZM95.46 18.21H99.56L103.91 27.03H99.81Z" fill="#eef1f4"/><path d="M6 21.4h3.6v2.6h-3.6ZM14.2 21.4h3.6v4.6h-3.6ZM22.4 21.4h3.6v6.6h-3.6Z" fill="#eef1f4" opacity=".5"/><path d="M1.5 19h29v2.4h-29Z" fill="#a9dcff"/></svg></a></div>
+  <div class="ph">
+  <div class="pic">
+  <picture>
+    <source media="(max-width:760px)" srcset="/s/subway-crime-after-midnight/platform-narrow.jpg?v=2" width="900" height="1098">
+    <img src="/s/subway-crime-after-midnight/platform-wide.jpg?v=2" width="2000" height="1125" alt="The elevated 176 St station on the 4 line in the Bronx, nearly empty, with a sign reading Late nights via local">
+  </picture>
+  <div class="tag">The Bronx, <b>1:15 a.m.</b></div>
+  </div>
+  <div class="hd"><h1>A quarter of violent subway crime happens <em>between midnight and 5&nbsp;a.m.</em>, when 2 in 100 rides are taken</h1></div>
+  </div>
+  <p class="credit">Photo: Michael Thuemmler, <a href="https://commons.wikimedia.org/wiki/File:176_Street_vc.jpg">CC BY 2.0</a>, faces blurred</p>
+</header>
+
+<div class="dekrow">
+  <p class="dek">Three years of NYPD complaints, set against every swipe and tap at the turnstiles: when, where and what kind of violence happens on New York's subway.</p>
+  <p class="by"><b>Pier</b> · Dec. 7, 2026 · NYPD complaint records, 2023 to 2025, and MTA ridership, 2025</p>
+</div>
+
+<article>
+<p>When a violent crime in the subway makes the news, the first question most riders ask is where it happened. The city's own records say the better question is when.</p>
+<p>From 2023 through 2025, the NYPD recorded <b class="num">3,086</b> robberies, felony assaults and rapes in the subway, about 1,030 a year, edging down each year from 1,088 in 2023 to 989 in 2025. That is roughly one for every 1.3 million rides. But they are not spread across the day the way riders are.</p>
+
+<figure class="wide">
+  <p class="ft">Each hour's share of the day's rides and of its violent felonies</p>
+  <div class="chart" id="c-day" role="img" aria-label="Rides peak at 8 a.m. and 5 p.m. Violent felonies stay near 5 percent an hour through the night, when rides fall below half a percent."></div>
+  <p class="src">Violent felonies, 2023 to 2025, by the hour the crime began, as reported to the NYPD. Rides, 2025, are entries at the turnstiles.</p>
+</figure>
+
+<p>Between midnight and 5 a.m., the subway carries <b class="num">2.2%</b> of its rides and sees <b class="num am">25.7%</b> of its violent felonies. Compare the worst hour to the morning rush and the gap is more than 50 times: at 2 a.m., about one violent felony for every 56,000 rides; at 8 a.m., one for every 3.2 million. Part of that gap comes from how riders are counted. The turnstiles count people coming in, not people already on a train, and not everyone in a station at 3 a.m. paid a fare. Neither comes close to closing it.</p>
+
+<h2>It's the hour, not the weekend</h2>
+<p>Friday and Saturday nights don't stand out. Between midnight and 5 a.m., Saturday and Sunday mornings had <b class="num">9.4</b> violent felonies per million rides; weekday mornings had <b class="num">8.9</b>. Sunday has the highest rate of any day, 1.3 per million rides against about 0.7 on weekdays, because more of its riding happens late.</p>
+
+<h2>One in four felony assaults is on a police officer</h2>
+<p>The NYPD files <b class="num">423</b> of the subway's <b class="num">1,695</b> felony assaults as assaults on a police or peace officer, and <b class="num">119</b> more as assaults on other public service employees. Together that is about one in three. They count in every total in this story, as the NYPD counts them.</p>
+
+<h2>Each crime keeps its own clock</h2>
+<p>The late-night spike isn't every crime. Look closer and the subway runs on three different clocks, each drawn here on its own scale:</p>
+<figure class="wide">
+  <div class="clocks">
+    <div class="clock"><h3>Theft from a sleeping rider</h3><p>Grand larceny from a person asleep or passed out, 1,055 complaints. Two in three were between midnight and 6&nbsp;a.m.</p><div class="chart" id="k-lush"></div></div>
+    <div class="clock"><h3>Groping and other sexual abuse</h3><p>1,077 complaints. They follow the crowds: the peaks are the rush hours.</p><div class="chart" id="k-sex"></div></div>
+    <div class="clock"><h3>Felony assault</h3><p>1,153 complaints, not counting assaults on police or other public workers. Highest in the 3 and 4&nbsp;p.m. hours.</p><div class="chart" id="k-fa"></div></div>
+  </div>
+</figure>
+
+<h2>Where: the busiest stations, and the Bronx</h2>
+<p>Times Sq-42 St had more violent felonies than any other station, <b class="num">62</b> in three years. It also has more riders than any other, so per ride it comes in below the subway's average: 0.4 per million rides against 0.8. Jackson Hts-Roosevelt Av (53) and 14 St-Union Sq (41) come next by count.</p>
+<p>Per ride, the risk sits in smaller stations, and many of them are in the Bronx. Bronx stations take <b class="num">7%</b> of the subway's rides and saw <b class="num am">18%</b> of its violent felonies, <b class="num">2.1</b> per million rides against <b class="num">0.7</b> everywhere else. Look up your own stop below the map.</p>
+
+<figure class="wide">
+  <p class="ft">Violent felonies at each station, 2023 to 2025</p>
+  <div class="key" id="key"></div>
+  <div class="mapwrap"><div class="chart map" id="map" role="img" aria-label="Map of subway stations. The largest circles are in Midtown Manhattan. Most stations above twice the average rate per ride are in the Bronx, Harlem and eastern Brooklyn and Queens."></div></div>
+</figure>
+
+<div class="find">
+  <label for="q">See where your stop lands</label>
+  <input id="q" type="search" autocomplete="off" placeholder="Station name, like Fordham Rd" role="combobox" aria-expanded="false" aria-controls="sug" aria-autocomplete="list">
+  <ul class="sug" id="sug" role="listbox" hidden></ul>
+  <p class="res" id="res" aria-live="polite"></p>
+</div>
+
+<p class="ft" style="margin-top:36px">Highest rate per ride, stations with at least 15 violent felonies</p>
+<table id="tbl"><thead><tr><th>Station</th><th>Violent felonies<br>2023 to 2025</th><th class="hide-s">Rides a year</th><th>Per million rides</th></tr></thead><tbody></tbody></table>
+<p class="src">The subway as a whole: 0.8 per million rides.</p>
+
+
+<p>No line stands out much once ridership is counted. Stations on the 1 and the W had 0.5 violent felonies per million rides; stations on the J and the 5, 0.9. Where a line runs matters more than which line it is.</p>
+
+<h2>No summer spike</h2>
+<p>On the street, violence rises with the heat. Across the city, felony assaults run about 27% higher from June through August than from December through February. In the subway, they don't: summer and winter come within 2% of each other, day for day.</p>
+<figure>
+  <p class="ft">Felony assaults by month, against each series' own average</p>
+  <div class="chart" id="c-season" role="img" aria-label="Citywide felony assaults rise to 18 percent above average in June. Subway felony assaults stay close to average all year."></div>
+  <p class="src">Daily average for each month, 2023 to 2025. 100 is each series' average day.</p>
+</figure>
+<p>Subway violence doesn't rise in summer or on weekends. It rises late at night, when trains run nearly empty and each rider's odds are highest.</p>
+
+<div class="method">
+<h2>How we counted</h2>
+<p>Complaints are from the NYPD's public complaint file, every record whose place is the subway (premise "TRANSIT - NYC SUBWAY") with an occurrence date from Jan. 1, 2023, to Dec. 31, 2025. Violent felonies are the NYPD's own four: murder, rape, robbery and felony assault. The public file lists no murders at the subway premise for these years: about half of the roughly 1,000 killings it lists for 2023 to 2025 have no premise at all, and none is marked as the subway. Killings in the subway are therefore not in these counts. The hour is the hour the crime began, as the victim reported it.</p>
+<p>Each complaint is matched to the station complex at its point when the point is a station; about one in eight records carries the point of the transit district office that took the report, and those are matched by the station name instead. 3,056 of 3,086 violent felonies matched a station. Rides are 2025 entries from the MTA's hourly ridership file; a station's rate is its yearly average of violent felonies over its 2025 rides. A station on several lines counts for each line. The Staten Island Railway is left out.</p>
+<p>Records name no victims or suspects, and this story reads no fields about them.</p>
+<p>Sources: <a href="https://data.cityofnewyork.us/Public-Safety/NYPD-Complaint-Data-Historic/qgea-i56i">NYPD Complaint Data Historic</a>, <a href="https://data.ny.gov/Transportation/MTA-Subway-Hourly-Ridership-Beginning-2025/5wq4-mkjj">MTA Subway Hourly Ridership</a>, <a href="https://new.mta.info/developers">MTA subway schedule (GTFS)</a>, <a href="https://data.cityofnewyork.us/City-Government/Borough-Boundaries/gthc-hcne">Borough Boundaries</a>.</p>
+</div>
+</article>
+
+<footer><a href="/" aria-label="Pier home"><svg class="logo" viewBox="0 0 103.91 32" role="img" aria-label="Pier"><path d="M3 7h26v3.6h-26ZM6 10.6h3.6v8.4h-3.6ZM14.2 10.6h3.6v8.4h-3.6ZM22.4 10.6h3.6v8.4h-3.6ZM45.24 4.97h3.56v22.07h-3.56ZM48.81 4.97h11v3.56h-11ZM56.24 8.53h3.56v6.11h-3.56ZM48.81 14.64h11v3.56h-11ZM64.05 4.97h3.56v22.07h-3.56ZM71.86 4.97h3.56v22.07h-3.56ZM75.42 4.97h9.68v3.56h-9.68ZM75.42 14.22h7.29v3.56h-7.29ZM75.42 23.47h9.68v3.56h-9.68ZM89.35 4.97h3.56v22.07h-3.56ZM92.91 4.97h11v3.56h-11ZM100.35 8.53h3.56v6.11h-3.56ZM92.91 14.64h11v3.56h-11ZM95.46 18.21H99.56L103.91 27.03H99.81Z" fill="#eef1f4"/><path d="M6 21.4h3.6v2.6h-3.6ZM14.2 21.4h3.6v4.6h-3.6ZM22.4 21.4h3.6v6.6h-3.6Z" fill="#eef1f4" opacity=".5"/><path d="M1.5 19h29v2.4h-29Z" fill="#a9dcff"/></svg></a><a href="/stories" data-reload>All stories</a></footer>
+
+<script>
+(() => {
+const D = {"hours":{"rides":[0.89,0.4,0.24,0.23,0.49,1.52,3.33,6.35,8.04,5.65,4.32,4.27,4.64,5.16,6.06,7.26,8.18,9.47,7.32,4.98,3.77,3.18,2.61,1.64],"violent":[5.35,6.03,5.35,4.93,4.08,3.34,2.11,2.27,3.18,2.66,3.47,3.11,2.66,3.11,4.05,6.22,5.77,4.5,4.47,4.18,3.99,5.48,4.47,5.25],"rate":[4.74,12.05,17.77,17.08,6.58,1.74,0.5,0.28,0.31,0.37,0.64,0.58,0.45,0.48,0.53,0.68,0.56,0.38,0.48,0.66,0.84,1.37,1.36,2.54]},"clocks":{"lush":[65,121,136,150,139,89,59,32,23,11,3,12,5,7,8,5,7,11,9,16,20,28,45,54],"sex":[36,23,22,18,16,16,22,57,92,59,23,20,34,26,41,100,110,101,76,48,35,42,33,27],"fa":[70,52,51,41,32,28,32,28,40,32,41,33,40,40,52,81,82,57,58,42,45,63,48,65]},"months":{"city":[86.5,88.4,94.7,101.2,107.0,117.5,111.9,104.3,105.9,99.0,95.4,88.2],"subway":[102.9,96.1,114.0,86.3,109.2,104.9,91.8,96.0,101.3,98.0,102.0,97.3]},"system":0.792};
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs, parent, text) => {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (text != null) n.textContent = text;
+  if (parent) parent.appendChild(n);
+  return n;
+};
+const hourLabel = (h) => h === 0 ? "12 a.m." : h === 12 ? "noon" : h < 12 ? h + " a.m." : (h - 12) + " p.m.";
+const shortHour = (h) => h === 0 ? "12a" : h === 12 ? "noon" : h < 12 ? h + "a" : (h - 12) + "p";
+
+function frame(id, h) {
+  const box = document.getElementById(id);
+  const w = Math.max(280, Math.round(box.clientWidth));
+  box.textContent = "";
+  const svg = el("svg", { viewBox: `0 0 ${w} ${h}`, width: w, height: h, "aria-hidden": "true" }, box);
+  return { svg, w, h };
+}
+
+function hourAxis(svg, x, y0, w, narrow) {
+  for (let h = 0; h < 24; h += narrow ? 6 : 3) {
+    el("text", { x: x(h), y: y0 + 18, "text-anchor": "middle" }, svg, narrow ? shortHour(h) : hourLabel(h));
+  }
+}
+
+function dayChart() {
+  const { svg, w } = frame("c-day", 300);
+  const narrow = w < 560;
+  const m = { l: 34, r: 8, t: 16, b: 30 }, H = 300 - m.t - m.b, W = w - m.l - m.r;
+  const max = 10, bw = W / 24;
+  const x = (h) => m.l + bw * h + bw / 2, y = (v) => m.t + H - (v / max) * H;
+  el("rect", { x: m.l, y: m.t, width: bw * 5, height: H, fill: "var(--amber2)" }, svg);
+  for (const v of [0, 5, 10]) {
+    el("line", { x1: m.l, x2: w - m.r, y1: y(v), y2: y(v), class: v ? "tick" : "base" }, svg);
+    el("text", { x: m.l - 6, y: y(v) + 4, "text-anchor": "end" }, svg, v + "%");
+  }
+  D.hours.rides.forEach((v, h) => el("rect", { x: m.l + bw * h + 1.5, y: y(v), width: bw - 3, height: y(0) - y(v), fill: "var(--rides)" }, svg));
+  const pts = D.hours.violent.map((v, h) => `${x(h).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  el("polyline", { points: pts, fill: "none", stroke: "var(--amber)", "stroke-width": 2.6, "stroke-linejoin": "round" }, svg);
+  D.hours.violent.forEach((v, h) => el("circle", { cx: x(h), cy: y(v), r: 3.2, fill: "var(--amber)" }, svg));
+  hourAxis(svg, x, y(0), w, narrow);
+  const bandMid = m.l + bw * 2.5;
+  el("text", { x: bandMid, y: m.t + 16, "text-anchor": "middle", class: "lab-a" }, svg, narrow ? "Midnight-5 a.m." : "Midnight to 5 a.m.");
+  el("text", { x: bandMid, y: m.t + 34, "text-anchor": "middle", class: "lab" }, svg, "26% of violence");
+  el("text", { x: bandMid, y: m.t + 51, "text-anchor": "middle", class: "lab-r" }, svg, "2% of rides");
+  el("text", { x: x(17), y: y(9.47) - 8, "text-anchor": "middle", class: "lab-r" }, svg, "Rides");
+  el("text", { x: x(21), y: y(5.48) - 12, "text-anchor": "middle", class: "lab-a" }, svg, "Violent felonies");
+}
+
+function clock(id, data) {
+  const { svg, w } = frame(id, 120);
+  const m = { l: 2, r: 2, t: 18, b: 22 }, H = 120 - m.t - m.b, W = w - m.l - m.r, bw = W / 24;
+  const max = Math.max(...data), peak = data.indexOf(max);
+  const y = (v) => m.t + H - (v / max) * H;
+  data.forEach((v, h) => el("rect", { x: m.l + bw * h + 1, y: y(v), width: bw - 2, height: y(0) - y(v), fill: h === peak ? "var(--amber)" : "#8a6a3a" }, svg));
+  el("line", { x1: m.l, x2: w - m.r, y1: y(0), y2: y(0), class: "base" }, svg);
+  for (const h of [0, 6, 12, 18]) el("text", { x: m.l + bw * h + bw / 2, y: y(0) + 16, "text-anchor": "middle" }, svg, shortHour(h));
+  const px = Math.min(Math.max(m.l + bw * peak + bw / 2, 30), w - 30);
+  el("text", { x: px, y: y(max) - 5, "text-anchor": "middle", class: "lab-a" }, svg, hourLabel(peak));
+}
+
+function seasonChart() {
+  const { svg, w } = frame("c-season", 230);
+  const m = { l: 34, r: 92, t: 14, b: 28 }, H = 230 - m.t - m.b, W = w - m.l - m.r;
+  const lo = 75, hi = 125, x = (i) => m.l + (W / 11) * i, y = (v) => m.t + H - ((v - lo) / (hi - lo)) * H;
+  for (const v of [80, 100, 120]) {
+    el("line", { x1: m.l, x2: m.l + W, y1: y(v), y2: y(v), class: v === 100 ? "base" : "tick" }, svg);
+    el("text", { x: m.l - 6, y: y(v) + 4, "text-anchor": "end" }, svg, v);
+  }
+  const mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  mon.forEach((s, i) => { if (w > 520 || i % 2 === 0) el("text", { x: x(i), y: y(lo) + 18, "text-anchor": "middle" }, svg, s); });
+  const line = (arr, color, wid) => el("polyline", { points: arr.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" "), fill: "none", stroke: color, "stroke-width": wid, "stroke-linejoin": "round" }, svg);
+  line(D.months.city, "#a9b6c6", 2.2);
+  line(D.months.subway, "var(--amber)", 2.6);
+  el("text", { x: x(11) + 8, y: y(D.months.city[11]) + 16, class: "lab-r" }, svg, "Citywide");
+  el("text", { x: x(11) + 8, y: y(D.months.subway[11]) - 4, class: "lab-a" }, svg, "Subway");
+  el("text", { x: x(5), y: y(117.5) - 8, "text-anchor": "middle", class: "lab-r" }, svg, "June, +18%");
+}
+
+/* route bullets, in the MTA's line colors */
+const LINE = { ace: "#0062cf", bdfm: "#eb6800", g: "#799534", jz: "#8e5c33", l: "#a7a9ac", nqrw: "#f6bc26", one: "#d82233", four: "#009952", seven: "#9a38a1", s: "#7c858c" };
+const lineOf = (r) => "ACE".includes(r) ? "ace" : "BDFM".includes(r) ? "bdfm" : r === "G" ? "g" : "JZ".includes(r) ? "jz" : r === "L" ? "l" : "NQRW".includes(r) ? "nqrw" : "123".includes(r) ? "one" : "456".includes(r) ? "four" : r === "7" ? "seven" : "s";
+const bullets = (routes) => `<span class="bul">${routes.split(" ").map((r) => `<i style="background:${LINE[lineOf(r)]}"${lineOf(r) === "nqrw" ? ' class="y"' : ""}>${r}</i>`).join("")}</span>`;
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const fmt = (n, d = 1) => n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+
+let MAP = null;
+const LABELS = { "611": [1, "end", -10, -8], "616": [1, "start", 12, 4], "602": [1, "end", -12, 10], "604": [1, "start", 12, -2], "434": [1, "start", 11, 12], "603": [1, "end", -11, 4], "621": [1, "start", 12, 5], "257": [1, "start", 11, 4], "212": [1, "start", 11, 4], "58": [1, "start", 12, 4] };
+const SHORT = { "611": "Times Sq", "616": "Jackson Hts-Roosevelt Av", "602": "Union Sq", "604": "161 St-Yankee Stadium", "434": "3 Av-149 St", "603": "149 St-Hostos", "621": "Broadway Junction", "257": "Sutphin Blvd (F)", "212": "Kingsbridge Rd", "58": "Coney Island" };
+const rate = (s) => s[5] > 0 ? s[6] / 3 / s[5] : 0;
+const hot = (s) => s[6] >= 3 && rate(s) >= 2 * D.system;
+const rad = (v, k) => (1.4 + 1.9 * Math.sqrt(v)) * k;
+
+function mapChart(sel) {
+  if (!MAP) return;
+  const box = document.getElementById("map");
+  box.textContent = "";
+  const k = box.clientWidth < 500 ? 1.45 : 1;
+  const svg = el("svg", { viewBox: `0 0 ${MAP.w} ${MAP.h}`, "aria-hidden": "true" }, box);
+  for (const n in MAP.boros) el("path", { d: MAP.boros[n], class: "land" }, svg);
+  el("path", { d: MAP.lines, class: "lines" }, svg);
+  el("text", { x: 640, y: 26, class: "bx" }, svg, "THE BRONX");
+  el("text", { x: 20, y: 470, class: "bx" }, svg, "MANHATTAN");
+  el("text", { x: 780, y: 700, class: "bx" }, svg, "QUEENS");
+  el("text", { x: 560, y: 1150, class: "bx" }, svg, "BROOKLYN");
+  const st = MAP.stations.filter((s) => s[6] > 0).sort((a, b) => b[6] - a[6]);
+  for (const s of st) el("circle", { cx: s[3], cy: s[4], r: rad(s[6], k), class: (hot(s) ? "hi" : "lo") + (s[0] === sel ? " sel" : "") }, svg);
+  for (const s of st) {
+    const L = LABELS[s[0]];
+    if (!L) continue;
+    el("text", { x: s[3] + L[2] * k, y: s[4] + L[3] * k, "text-anchor": L[1] }, svg, `${SHORT[s[0]]} ${s[6]}`);
+  }
+  if (sel && !LABELS[sel]) {
+    const s = MAP.stations.find((t) => t[0] === sel);
+    if (s) el("text", { x: s[3] + 12 * k, y: s[4] + 5 * k }, svg, s[1]);
+  }
+}
+
+function keyAndTable() {
+  const key = document.getElementById("key");
+  const c = (cls, r) => `<svg width="${2 * r + 4}" height="${2 * r + 4}"><circle cx="${r + 2}" cy="${r + 2}" r="${r}" style="${cls === "hi" ? "fill:var(--amber)" : "fill:rgba(141,151,163,.18);stroke:#7b8693"}"/></svg>`;
+  key.innerHTML = `<span>${c("lo", 3)}${c("lo", 6)}${c("lo", 10)}Circle size: 1, 10, 60 violent felonies</span><span>${c("hi", 6)}More than twice the subway's rate per ride</span>`;
+  const rows = MAP.stations.filter((s) => s[6] >= 15).sort((a, b) => rate(b) - rate(a)).slice(0, 10);
+  document.querySelector("#tbl tbody").innerHTML = rows.map((s) => `<tr><td>${esc(s[1])}${bullets(s[2])}</td><td>${s[6]}</td><td class="hide-s">${fmt(s[5])} million</td><td class="r">${fmt(rate(s))}</td></tr>`).join("");
+}
+
+/* station finder */
+function finder() {
+  const q = document.getElementById("q"), sug = document.getElementById("sug"), res = document.getElementById("res");
+  const all = MAP.stations.slice().sort((a, b) => a[1].localeCompare(b[1]));
+  let items = [], idx = -1;
+  const norm = (s) => s.toLowerCase().replace(/\bstreet\b/g, "st").replace(/\bavenue\b/g, "av").replace(/[^a-z0-9]+/g, " ").trim();
+  const show = (s) => {
+    const r = rate(s), x = r / D.system;
+    const cmp = s[6] === 0 ? "none recorded" : x >= 1.15 ? `${fmt(x)} times the subway's rate` : x <= 0.87 ? `below the subway's rate of ${fmt(D.system)}` : "about the subway's rate";
+    sel = s[0];
+    res.innerHTML = `<b>${esc(s[1])}</b>${bullets(s[2])}: <b class="am">${s[6]}</b> violent felon${s[6] === 1 ? "y" : "ies"} in 2023 to 2025, ${s[8]} of them between midnight and 6 a.m. About ${fmt(s[5])} million rides a year, so <b>${fmt(r, 2)}</b> per million rides, ${cmp}.`;
+    mapChart(s[0]);
+  };
+  const close = () => { sug.hidden = true; q.setAttribute("aria-expanded", "false"); idx = -1; };
+  const render = () => {
+    const t = norm(q.value);
+    if (!t) { close(); return; }
+    items = all.filter((s) => norm(s[1]).includes(t)).slice(0, 8);
+    if (!items.length) { close(); return; }
+    sug.innerHTML = items.map((s, i) => `<li role="option" id="o${i}" aria-selected="${i === idx}">${esc(s[1])}${bullets(s[2])}</li>`).join("");
+    sug.hidden = false; q.setAttribute("aria-expanded", "true");
+  };
+  const pick = (i) => { const s = items[i]; if (!s) return; q.value = s[1]; close(); show(s); };
+  q.addEventListener("input", () => { idx = -1; render(); });
+  q.addEventListener("keydown", (e) => {
+    if (sug.hidden) return;
+    if (e.key === "ArrowDown") { idx = Math.min(items.length - 1, idx + 1); render(); e.preventDefault(); }
+    else if (e.key === "ArrowUp") { idx = Math.max(0, idx - 1); render(); e.preventDefault(); }
+    else if (e.key === "Enter") { pick(idx < 0 ? 0 : idx); e.preventDefault(); }
+    else if (e.key === "Escape") close();
+  });
+  sug.addEventListener("mousedown", (e) => { const li = e.target.closest("li"); if (li) { e.preventDefault(); pick(+li.id.slice(1)); } });
+  q.addEventListener("blur", () => setTimeout(close, 120));
+}
+
+let lastW = 0, sel = null;
+function drawAll() {
+  const w = document.documentElement.clientWidth;
+  if (w === lastW) return;
+  lastW = w;
+  dayChart(); seasonChart();
+  clock("k-lush", D.clocks.lush); clock("k-sex", D.clocks.sex); clock("k-fa", D.clocks.fa);
+  mapChart(sel);
+}
+drawAll();
+let t = 0;
+addEventListener("resize", () => { clearTimeout(t); t = setTimeout(drawAll, 150); });
+fetch("/s/subway-crime-after-midnight/map.json").then((r) => r.json()).then((m) => {
+  MAP = m; keyAndTable(); finder(); mapChart(null);
+});
+})();
+</script>
+</body>
+</html>

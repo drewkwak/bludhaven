@@ -31,6 +31,11 @@ describe("landlord questions", () => {
     expect(landlordMeasure("Which landlords file the most evictions?")).toBe("evict");
     expect(landlordMeasure("Which landlords are sued most in housing court?")).toBe("litig");
     expect(landlordMeasure("Does this landlord have a lot of violations?")).toBeUndefined();
+    // Heat complaints are their own measure, and a borough named keeps the ranking there.
+    expect(landlordMeasure("worst landlords in the bronx with the most heat complaints")).toBe("heat");
+    const { landlordBorough, landlordQuery } = await import("../src/lib/askLocal");
+    expect(landlordQuery("heat", landlordBorough("worst landlords in the bronx with the most heat complaints")).entities).toEqual([{ kind: "borough", id: "36005" }]);
+    expect(landlordBorough("worst landlords in NYC")).toBeUndefined();
     expect(landlordMeasure("Where is rent rising fastest?")).toBeUndefined();
   });
 });

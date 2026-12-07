@@ -257,7 +257,8 @@ function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev, skip = 0
       </table>
       <p {...stylex.props(s.mth)}>
         {[
-          amount ? msg.pl_dos_rank_amount() : "",
+          // The rent caption is for a rent ranking only, never a count of records (which also reads as an amount).
+          amount && !ev ? msg.pl_dos_rank_amount() : "",
           capped.length > 1 ? (unit === "neighborhoods" ? msg.pl_dos_tied_nta : unit === "ZIPs" ? msg.pl_dos_tied_zip : msg.pl_dos_tied_tract)({ n: count(capped.length), cap: fmt(capped[0]!.v!) }) : "",
           from ? msg.pl_dos_above({ n: String(from) }) : "",
           msg.pl_dos_outlined({ places: unitN(String(ranked.length)) }),
@@ -299,8 +300,8 @@ function CityDossier({ boot, r, fr, places, search, onSelect, onFocus, linked }:
           <>
             {<Rich parts={(cityM != null
                 ? r.basis === "nominal" ? msg.pl_dos_city_paid_moe : msg.pl_dos_city_paid_moe_real
-                : r.basis === "nominal" ? msg.pl_dos_city_paid : msg.pl_dos_city_paid_real).parts({ rent: cityV != null ? usd(cityV) : "–", year: String(h.latest), moe: cityM != null ? moeUsd(cityM) : "", base: String(rent.base_year) })} tags={BOLD} />}{" "}
-            {msg.pl_dos_city_typical({ rent: usd(h.medianAmount), period: latestPer })}
+                : r.basis === "nominal" ? msg.pl_dos_city_paid : msg.pl_dos_city_paid_real).parts({ rent: cityV != null ? usd(cityV) : "–", year: String(h.latest), moe: cityM != null ? moeUsd(cityM) : "", base: String(rent.base_year) })} tags={BOLD} />}
+            {/* One citywide rent figure: the typical tract's median beside it read as a second, different "typical rent" (Dec 7). */}
           </>
         ) : (
           <>
@@ -354,7 +355,7 @@ function CityDossier({ boot, r, fr, places, search, onSelect, onFocus, linked }:
         </table>
         <p {...stylex.props(s.mth)}>{(r.basis === "nominal" ? msg.pl_dos_boro_note_nominal : msg.pl_dos_boro_note_real)({ year: String(h.baseline) })}</p>
       </details>
-      {r.info.level === "tract" ? <CityExplore r={r} fr={fr} places={places} onFocus={onFocus} linked={linked} /> : null}
+      {r.info.level === "tract" ? <CityExplore boot={boot} r={r} fr={fr} places={places} onFocus={onFocus} linked={linked} /> : null}
       <Sources ids={["rent", "geo", ...Object.keys(boot.datasets).filter((d) => d !== "rent" && d !== "geo")]} boot={boot} />
     </div>
   );
@@ -482,26 +483,65 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
   );
 }
 
+type CityRow = { id: string; name: string; v: number; n: number; capped?: boolean };
+
+/**
+ * Neighborhoods ranked citywide. Rent: each by its own census estimate, the figure its page quotes, so
+ * the list and the page can't disagree (LIC read $3,619 here, the tract cap, and $3,954 on its page;
+ * Dec 7); top-coded ones say "+" and share a rank. Change, and spans before the neighborhood series,
+ * stay by the typical tract. Undefined while the estimates load.
+ */
+function cityRank(
+  r: Resolved, fr: Frame | undefined, places: Places | undefined,
+  own: { by: Map<string, number>; capped: Set<string> } | null | undefined,
+): { of: number; rows: CityRow[]; own: boolean } | undefined {
+  if (places == null || own === undefined) return undefined;
+  if (own != null) {
+    const rows: CityRow[] = [];
+    for (const [id, v] of own.by) {
+      const nta = places.nta[id];
+      if (nta != null && rankablePlace("nta", id)) rows.push({ id, name: nta[0], v, n: 0, capped: own.capped.has(id) });
+    }
+    rows.sort((a, b) => b.v - a.v);
+    return { of: rows.length, rows, own: true };
+  }
+  const tracts = fr ? rankNtas(r, fr, places, undefined) : undefined;
+  return tracts ? { of: tracts.of, rows: tracts.rows, own: false } : undefined;
+}
+
+/** Under the neighborhood list: the tie at the census cap, or which neighborhoods are left out. */
+function rankNote(own: boolean, tied: number, cap: string) {
+  if (!own) return msg.pl_dos_under3();
+  return tied > 1 ? msg.pl_dos_tied_nta({ n: count(tied), cap }) : "";
+}
+
 /**
  * Citywide: brush the distribution of every tract, and the neighborhoods at each end. Until the
  * frame and places load it renders the same blocks empty, at the same height, so nothing below
  * it moves when they arrive (CLS).
  */
-function CityExplore({ r, fr, places, onFocus, linked }: { r: Resolved; fr: Frame | undefined; places: Places | undefined; onFocus: (f: string) => void; linked: Linked }) {
+function CityExplore({ boot, r, fr, places, onFocus, linked }: { boot: Boot; r: Resolved; fr: Frame | undefined; places: Places | undefined; onFocus: (f: string) => void; linked: Linked }) {
   const amount = r.lens === "amount";
   const fmt = (v: number) => (amount ? usd(v) : pct(v, 0));
   const vals = useMemo(() => (fr ? fr.ids.map((_, i) => metricOf(r, fr, i)) : []), [fr, r.lens]);
   const city = useMemo(() => vals.filter((v): v is number => v != null), [vals]);
-  const rank = useMemo(() => (fr && places ? rankNtas(r, fr, places, undefined) : undefined), [fr, places, r.lens]);
+  // Rent: each neighborhood by its own census estimate, the figure its page quotes, so the list and
+  // the page can't disagree (LIC read $3,619 here, the tract cap, and $3,954 on its page; Dec 7).
+  // Top-coded ones say "+" and share a rank. Change, and spans before the neighborhood series, stay
+  // by the typical tract.
+  const own = useAsync(amount ? async () => (await import("../../lib/placeFacts")).ntaRentsAt(boot, r.basis, r.year) : null, [amount, r.basis, r.year]).data;
+  const rank = useMemo(() => cityRank(r, fr, places, amount ? own : null), [fr, places, r.lens, own]);
   const [brush, setBrush] = useState<[number, number] | null>(null);
   const ids = (b: [number, number] | null) => (b && fr ? new Set(fr.ids.filter((_, i) => vals[i] != null && vals[i] >= b[0] && vals[i] < b[1])) : null);
   const ready = !!fr && !!places;
   const lit = ids(brush);
-  const row = (x: { id: string; name: string; v: number }, i: number, n: number) => (
+  const capRow = rank?.rows.find((x) => x.capped);
+  const tied = rank?.rows.filter((x) => x.capped).length ?? 0;
+  const row = (x: { id: string; name: string; v: number; capped?: boolean }, i: number, n: number) => (
     <tr key={x.id} {...stylex.props(s.go, i > 0 && s.ruled)} tabIndex={0} onClick={() => onFocus(`nta:${x.id}`)} onKeyDown={onActivate(() => onFocus(`nta:${x.id}`))}>
-      <td {...stylex.props(s.td, s.rk)}>{n}</td>
+      <td {...stylex.props(s.td, s.rk)} title={x.capped && tied > 1 ? msg.pl_dos_tied_cap() : undefined}>{x.capped && tied > 1 ? "=1" : n}</td>
       <td {...stylex.props(s.td)}>{x.name}<span {...stylex.props(s.dimText)}> · {places?.nta[x.id]?.[1]}</span></td>
-      <td {...stylex.props(s.td, s.v)}>{fmt(x.v)}</td>
+      <td {...stylex.props(s.td, s.v)}>{fmt(x.v)}{x.capped ? "+" : ""}</td>
     </tr>
   );
   return (
@@ -518,7 +558,7 @@ function CityExplore({ r, fr, places, onFocus, linked }: { r: Resolved; fr: Fram
       </div>
       {rank || !ready ? (
         <div {...stylex.props(s.blk)} aria-busy={!ready}>
-          <h3 {...stylex.props(s.h3)}><span>{msg.pl_dos_nta_by_tract()}</span><span>{rank?.of ?? "\u00a0"}</span></h3>
+          <h3 {...stylex.props(s.h3)}><span>{rank?.own ? msg.pl_dos_nta_by_rent() : msg.pl_dos_nta_by_tract()}</span><span>{rank?.of ?? "\u00a0"}</span></h3>
           <RankStrip values={rank?.rows ?? []} format={fmt} onPick={(id) => onFocus(`nta:${id}`)} />
           <table {...stylex.props(s.table)}>
             <tbody>
@@ -534,7 +574,7 @@ function CityExplore({ r, fr, places, onFocus, linked }: { r: Resolved; fr: Fram
               )}
             </tbody>
           </table>
-          <p {...stylex.props(s.mth)}>{msg.pl_dos_under3()}</p>
+          <p {...stylex.props(s.mth)}>{rankNote(rank?.own === true, tied, capRow ? fmt(capRow.v) : "")}</p>
         </div>
       ) : null}
     </>

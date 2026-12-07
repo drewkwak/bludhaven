@@ -79,6 +79,7 @@
   "app_biz_businesses": "Businesses",
   "app_biz_enter_opens": "↵ opens {place}",
   "app_biz_keys": "↵ open · ↑↓ choose · Esc close",
+  "app_biz_landlords": "Landlords",
   "app_biz_license_active": "License active",
   "app_biz_license_lapsed": "License lapsed",
   "app_biz_places": "Places",
@@ -94,12 +95,58 @@
   "app_boot_missing_body": "New York City's datasets are being published. Check back shortly.",
   "app_boot_missing_title": "The data is on its way.",
   "app_cap_alpr": "License-plate readers, mapped by OpenStreetMap volunteers. Colored by operator.",
-  "app_cap_areas": "{what}. Lighter is {high}, darker is {low}; hatched has no value.",
+  "app_cap_areas": [
+    {
+      "declarations": [
+        "input light",
+        "input what",
+        "input high",
+        "input low"
+      ],
+      "selectors": [
+        "light"
+      ],
+      "match": {
+        "light=yes": "{what}. Darker is {high}, lighter is {low}; hatched has no value.",
+        "light=*": "{what}. Lighter is {high}, darker is {low}; hatched has no value."
+      }
+    }
+  ],
+  "app_cap_areas_none": "{what}. {why}.",
+  "app_cap_areas_short": [
+    {
+      "declarations": [
+        "input light",
+        "input what",
+        "input high"
+      ],
+      "selectors": [
+        "light"
+      ],
+      "match": {
+        "light=yes": "{what}. Darker is {high}.",
+        "light=*": "{what}. Lighter is {high}."
+      }
+    }
+  ],
   "app_cap_asp": "Street cleaning by curb, right now.",
   "app_cap_asp_until": "Street cleaning by curb, for a car left until {when}.",
   "app_cap_bi": "Amber: more {a}. Ice: more {b}. White: both high.",
   "app_cap_bi_corr": "Amber: more {a}. Ice: more {b}. White: both high. Correlation: {corr}.",
-  "app_cap_blue": "Darker blue is fewer, lighter is more.",
+  "app_cap_blue": [
+    {
+      "declarations": [
+        "input light"
+      ],
+      "selectors": [
+        "light"
+      ],
+      "match": {
+        "light=yes": "Lighter blue is fewer, darker is more.",
+        "light=*": "Darker blue is fewer, lighter is more."
+      }
+    }
+  ],
   "app_cap_change": "{what}, {period}: change since {since} per {unit}.",
   "app_cap_count": "{what}, {period}: count per {unit}.",
   "app_cap_dots": "{what}, {period}: one dot where each one is. Bigger dot: several at one address.",
@@ -108,7 +155,20 @@
   "app_cap_gray": "Gray: {what}.",
   "app_cap_gray_outside": "Gray: outside {place}.",
   "app_cap_help": "Free places near you. Tap a kind to show only it.",
-  "app_cap_hex": "Equal hexagons: brighter is more.",
+  "app_cap_hex": [
+    {
+      "declarations": [
+        "input light"
+      ],
+      "selectors": [
+        "light"
+      ],
+      "match": {
+        "light=yes": "Equal hexagons: darker is more.",
+        "light=*": "Equal hexagons: brighter is more."
+      }
+    }
+  ],
   "app_cap_lit": "Lit: {areas} {where}, colored by {by}.",
   "app_cap_lit_in": "Lit: {areas} {where} in {place}, colored by {by}.",
   "app_cap_marks": "{title}: {unit}, numbered as in the list.",
@@ -452,6 +512,8 @@
   "app_present_prev": "Previous step",
   "app_present_region": "Presenting the case",
   "app_privacy": "Privacy",
+  "app_privacy_contact": "Contact",
+  "app_privacy_contact_p": "Questions about your data or this page:",
   "app_privacy_cookies": "No tracking cookies, no accounts",
   "app_privacy_cookies_p": "Ask sets one cookie, for a day, so its fair-use limits work. Questions from that cookie are grouped by a hash that changes every day, so no one can be followed from one day to the next. We don't store IP addresses or browsers. Each visit's pages are grouped by a random number kept in that browser tab, which is gone when the tab closes, so one visit can't be tied to the next. If a link on another site brought you here, we count that site's name, such as google.com, never the page you came from.",
   "app_privacy_counts": "Counts of what happens",
@@ -1161,6 +1223,8 @@
   "biz_seo_dcwp_desc": "{name}{where}. DCWP licenses, inspections and consumer complaints.",
   "biz_seo_food": "{name}: health grade and inspections",
   "biz_seo_food_desc": "{name}{where}. {grade}{n} DOHMH inspections with every violation cited.",
+  "biz_seo_food_grade": "{name}, {where}: Grade {letter} ({month})",
+  "biz_seo_food_grade_short": "{name}: Grade {letter} ({month})",
   "biz_seo_grade": "Health grade {letter}. ",
   "biz_seo_missing": "No such business",
   "biz_seo_missing_desc": "There is no business with this id in the current build.",
@@ -1531,14 +1595,32 @@
       "declarations": [
         "input count",
         "input n",
+        "input year",
         "local countPlural = count: plural"
       ],
       "selectors": [
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "All {n} on file are closed",
-        "countPlural=*": "All {n} on file are closed"
+        "countPlural=one": "The one since {year} is closed",
+        "countPlural=*": "All {n} since {year} are closed"
+      }
+    }
+  ],
+  "bld_fixed_before": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input year",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "At least {n} issued before {year}, when the chart starts",
+        "countPlural=*": "At least {n} issued before {year}, when the chart starts"
       }
     }
   ],
@@ -1548,19 +1630,36 @@
         "input count",
         "input n",
         "input all",
+        "input year",
         "local countPlural = count: plural"
       ],
       "selectors": [
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "{n} of {all} on file are closed",
-        "countPlural=*": "{n} of {all} on file are closed"
+        "countPlural=one": "{n} of {all} since {year} is closed",
+        "countPlural=*": "{n} of {all} since {year} are closed"
+      }
+    }
+  ],
+  "bld_fixed_dob_too": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Building code (DOB), a separate record: {n} violation",
+        "countPlural=*": "Building code (DOB), a separate record: {n} violations"
       }
     }
   ],
   "bld_fixed_how": "The city's housing agency (HPD) closes one when it records the fix",
-  "bld_fixed_none_issued": "None issued in the years this page covers",
+  "bld_fixed_none_issued": "No housing code violations (HPD) since {year}",
   "bld_fixed_none_open": "None open",
   "bld_fixed_not_hpd": "Not in HPD's records",
   "bld_fixed_nycha": "Public housing repairs are NYCHA's; HPD doesn't inspect here",
@@ -1896,6 +1995,9 @@
   "bld_hl_hz_ask": "Often fixed but never reinspected; ask {who}.",
   "bld_hl_hz_complex": "Counted across every building on this lot, about 1 for every {n} homes.",
   "bld_hl_hz_few": "That's about 1 for every {n} homes.",
+  "bld_hl_hz_issued_newest": "the newest issued in {year}",
+  "bld_hl_hz_issued_range": "issued {a} to {b}",
+  "bld_hl_hz_issued_year": "issued in {year}",
   "bld_hl_hz_never_closed": [
     {
       "declarations": [
@@ -1941,6 +2043,43 @@
       "match": {
         "countPlural=one": "{n} immediately hazardous violation is still open here, across {homes} homes.",
         "countPlural=*": "{n} immediately hazardous violations are still open here, across {homes} homes."
+      }
+    }
+  ],
+  "bld_hl_hz_plain_across_dated": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input year",
+        "input when",
+        "input homes",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "An immediately hazardous violation from {year} is still open here, across {homes} homes.",
+        "countPlural=*": "{n} immediately hazardous violations are still open here, across {homes} homes ({when})."
+      }
+    }
+  ],
+  "bld_hl_hz_plain_dated": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input year",
+        "input when",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "An immediately hazardous violation from {year} is still open here.",
+        "countPlural=*": "{n} immediately hazardous violations are still open here ({when})."
       }
     }
   ],
@@ -1993,6 +2132,45 @@
       "match": {
         "countPlural=one": "An immediately hazardous violation is open here: {topic}, across {homes} homes.",
         "countPlural=*": "{n} immediately hazardous violations are open here, including {topic}, across {homes} homes."
+      }
+    }
+  ],
+  "bld_hl_hz_topic_across_dated": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input topic",
+        "input year",
+        "input when",
+        "input homes",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "An immediately hazardous violation from {year} is open here: {topic}, across {homes} homes.",
+        "countPlural=*": "{n} immediately hazardous violations are open here across {homes} homes ({when}), including {topic} from {year}."
+      }
+    }
+  ],
+  "bld_hl_hz_topic_dated": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input topic",
+        "input year",
+        "input when",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "An immediately hazardous violation from {year} is open here: {topic}.",
+        "countPlural=*": "{n} immediately hazardous violations are open here ({when}), including {topic} from {year}."
       }
     }
   ],
@@ -2308,6 +2486,7 @@
   "bld_hl_tag_rent": "rent",
   "bld_hl_tag_school": "school",
   "bld_hl_tag_shed": "sidewalk shed",
+  "bld_hl_tag_still_open": "still open",
   "bld_hl_tag_subway": "subway",
   "bld_hl_tag_sun": "sun",
   "bld_hl_tag_trains": "trains",
@@ -2956,6 +3135,23 @@
       }
     }
   ],
+  "bld_nr_this_one": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input homes",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "This one: {n} in the same 3 years for {homes}.",
+        "countPlural=*": "This one: {n} in the same 3 years for {homes}."
+      }
+    }
+  ],
   "bld_nr_verdict": "{head}: {rate} housing-code violations for every 100 homes in 3 years.",
   "bld_nr_verdict_none": "No housing-code violations in 3 years.",
   "bld_nr_where_here": "In this building",
@@ -2988,8 +3184,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "Its worst: {address}, {n} HPD violation in 3 years for {homes}.",
-        "countPlural=*": "Its worst: {address}, {n} HPD violations in 3 years for {homes}."
+        "countPlural=one": "Its worst per home: {address}, {n} HPD violation in 3 years for {homes}.",
+        "countPlural=*": "Its worst per home: {address}, {n} HPD violations in 3 years for {homes}."
       }
     }
   ],
@@ -3046,6 +3242,7 @@
       }
     }
   ],
+  "bld_open_how": "What classes A, B and C mean",
   "bld_open_tract": "Open the tract on the map",
   "bld_or_more": "{v} or more",
   "bld_orders": [
@@ -3337,7 +3534,7 @@
   "bld_q_apt_sales": "Last apartment sales",
   "bld_q_bedbugs": "Bedbugs?",
   "bld_q_deed": "Last deed",
-  "bld_q_fixed": "Violations fixed?",
+  "bld_q_fixed": "Housing violations fixed?",
   "bld_q_landlord": "Who's the landlord?",
   "bld_q_rats": "Rats?",
   "bld_q_sold": "Last sold",
@@ -3523,6 +3720,7 @@
   "bld_stab_cap_dof": "DOF tax bills",
   "bld_stab_cap_means": "Rent-stabilized means the rent can only rise by what the city's Rent Guidelines Board allows each year, and the tenant can always renew the lease.",
   "bld_stab_cap_units": "Units the owner reported as rent-stabilized on the lot's property tax bill each year. The dashed line is the homes on the lot today; a year with no bar had no bill on file.",
+  "bld_stab_how": "How to know if your apartment is stabilized",
   "bld_stab_key_all": "{all} homes rent-stabilized",
   "bld_stab_key_all_n": "All {n}",
   "bld_stab_key_bill": "{year} tax bill",
@@ -3813,8 +4011,307 @@
   "bld_zoom": "Zoom",
   "bld_zoom_in": "Zoom in",
   "bld_zoom_out": "Zoom out",
+  "ch_311_all": "All 311 requests",
+  "ch_add_hint": "Or type one in the search box: “and rats above average”.",
+  "ch_add_layer": "+ Add a layer",
+  "ch_bars": "Bar and restaurant licenses",
+  "ch_boro_item": "{boro}: {word}",
+  "ch_boros": "By borough: {list}.",
+  "ch_boros_city": "Shown for the whole city: a stack covers one borough at a time, so {boros} can't be shown together.",
+  "ch_city": "City rate {v}",
+  "ch_city_med": "City median {v}",
+  "ch_cond": [
+    {
+      "declarations": [
+        "input keep",
+        "input v"
+      ],
+      "selectors": [
+        "keep"
+      ],
+      "match": {
+        "keep=ge": "{v} or more",
+        "keep=le": "{v} or fewer",
+        "keep=top": "top {v}",
+        "keep=bottom": "bottom {v}",
+        "keep=above": "above the city rate",
+        "keep=below": "below the city rate",
+        "keep=any": "any",
+        "keep=none": "none",
+        "keep=*": "shown"
+      }
+    }
+  ],
+  "ch_cond_med": [
+    {
+      "declarations": [
+        "input keep"
+      ],
+      "selectors": [
+        "keep"
+      ],
+      "match": {
+        "keep=above": "above the city median",
+        "keep=*": "below the city median"
+      }
+    }
+  ],
+  "ch_empty": "No {one} matches every step.",
+  "ch_empty_at": "No {one} gets past layer {n} ({label}), so the layers after it have nothing left to narrow. Remove that layer or change its rule.",
+  "ch_empty_one": "No {one} passes the one layer ({label}). All {n} {many} are listed by it instead.",
+  "ch_h_link": [
+    {
+      "declarations": [
+        "input word",
+        "input a",
+        "input b",
+        "input n",
+        "input many",
+        "input dir",
+        "input up"
+      ],
+      "selectors": [
+        "word"
+      ],
+      "match": {
+        "word=none": "Across {n} {many}, {a} and {b} show no clear link",
+        "word=too_few": "Too few {many} to tell whether {a} and {b} go together",
+        "word=*": "Across {n} {many}, those with {up} {a} tend to have {dir} {b}"
+      }
+    }
+  ],
+  "ch_h_set": "{k} of {n} {many} match",
+  "ch_kick": [
+    {
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
+      "match": {
+        "level=nta": "Stacked search · by neighborhood",
+        "level=zip": "Stacked search · by ZIP code",
+        "level=*": "Stacked search · by census tract"
+      }
+    }
+  ],
+  "ch_kick_fell": "{kick} · none published by {asked}",
+  "ch_label": "Areas compared step by step",
+  "ch_layers": "Layers of this search",
+  "ch_left": "{c} {many} left after this layer",
+  "ch_lens": "Stacked search",
+  "ch_level_note": "Not every measure here is published by {asked}, so these are {many}.",
+  "ch_level_note_one": "This measure isn't published by {asked}, so these are {many}.",
+  "ch_levels": "These measures aren't counted over the same areas yet: one only by ZIP code, the other only by census tract or neighborhood.",
+  "ch_link_lede": "{word}, read over all {n} {many} with enough residents, not only the {k} that match.",
+  "ch_link_lede_all": "{word}, read over all {n} {many} with enough residents.",
+  "ch_m_abandoned": "Abandoned vehicle complaints",
+  "ch_m_afterhours": "After-hours construction complaints",
+  "ch_m_arrests": "Arrests",
+  "ch_m_bedbugs": "Homes with bedbugs",
+  "ch_m_burglary": "Burglaries",
+  "ch_m_cartheft": "Car thefts",
+  "ch_m_collisions": "Crashes",
+  "ch_m_conversion": "Illegal conversion complaints",
+  "ch_m_crimetypes": "Crimes by type",
+  "ch_m_cyclists": "Cyclists hurt",
+  "ch_m_dobcomplaints": "Building complaints to DOB",
+  "ch_m_dobviol": "DOB violations",
+  "ch_m_driveway": "Blocked driveway complaints",
+  "ch_m_elevator": "Elevator complaints",
+  "ch_m_ems": "Ambulance calls",
+  "ch_m_evictions": "Evictions",
+  "ch_m_fassault": "Felony assaults",
+  "ch_m_felony": "Felonies",
+  "ch_m_fires": "Building fires",
+  "ch_m_grades": "Graded restaurants",
+  "ch_m_grades_c": "Restaurants graded C",
+  "ch_m_heat": "Heat and hot water complaints",
+  "ch_m_hpd": "Housing code violations",
+  "ch_m_hpdcomplaints": "Housing complaints to HPD",
+  "ch_m_hurt": "People hurt in crashes",
+  "ch_m_income": "Median household income",
+  "ch_m_killed": "Traffic deaths",
+  "ch_m_liquor": "Liquor licenses",
+  "ch_m_liquor_store": "Liquor stores",
+  "ch_m_litigations": "Housing court cases",
+  "ch_m_misdemeanor": "Misdemeanors",
+  "ch_m_murder": "Murders",
+  "ch_m_nypd": "Crime complaints",
+  "ch_m_parking": "Illegal parking complaints",
+  "ch_m_peds": "Pedestrians hurt",
+  "ch_m_plumbing": "Plumbing complaints",
+  "ch_m_rats_failed": "Failed rat inspections",
+  "ch_m_rent": "Median rent",
+  "ch_m_robbery": "Robberies",
+  "ch_m_rodents": "Rat inspections",
+  "ch_m_shootings": "Shootings",
+  "ch_m_street": "Street condition complaints",
+  "ch_m_trees": "Street trees",
+  "ch_map_none": "Nothing passes every layer",
+  "ch_map_unit": "{unit}, {year}, {many} that match",
+  "ch_map_unit_all": "{unit}, {year}, all {many}",
+  "ch_missing": "{label} isn't counted by area yet, so it can't be stacked.",
+  "ch_more_less": [
+    {
+      "declarations": [
+        "input dir",
+        "input kind"
+      ],
+      "selectors": [
+        "kind",
+        "dir"
+      ],
+      "match": {
+        "kind=value, dir=up": "higher",
+        "kind=value, dir=*": "lower",
+        "kind=*, dir=up": "more",
+        "kind=*, dir=*": "fewer"
+      }
+    }
+  ],
+  "ch_need": "No single number says who is struggling. This starts with low income, evictions and housing code violations together: change or remove any layer.",
+  "ch_no_cut": "{n} {many} · no layer narrows them yet: tap a rule to set one",
+  "ch_noise": "Noise complaints",
+  "ch_noise_day": "Noise complaints by day",
+  "ch_noise_night": "Noise complaints at night",
+  "ch_open": "Open {name}'s page",
+  "ch_partial": "Stacked the measures named, each as it is now. Left out: “{words}”.",
+  "ch_partial_one": "Shown as it is now. Left out: “{words}”.",
+  "ch_pass": "{c} of {n} {many} pass every layer",
+  "ch_rank_axis": "{label}, ranked",
+  "ch_ratio": "Across all {n} {many}, the {k} with {rule} have {ratio} times the {b} rate of the rest; {above} of them are above the city rate.",
+  "ch_ratio_has": [
+    {
+      "declarations": [
+        "input keep",
+        "input label"
+      ],
+      "selectors": [
+        "keep"
+      ],
+      "match": {
+        "keep=none": "no {label}",
+        "keep=*": "{label}"
+      }
+    }
+  ],
+  "ch_ratio_others": "The {k} {many} that pass the other steps have {ratio} times the {b} rate of the rest; {above} of them are above the city rate.",
+  "ch_reading": "Reading every area…",
+  "ch_remove": "Remove {label}",
+  "ch_rest": "{c} other {many} don't match",
+  "ch_rule_change": "Change: above, below, or just shown",
+  "ch_same": "{a} and {b} come from the same records, so part of the link is the same reports counted twice.",
+  "ch_show_all": "Show all {n}",
+  "ch_small": "{c} {many} with too few residents or homes for a rate, or no published figure (mostly parks, airports and business districts), are left out.",
+  "ch_small_one": "1 {one} with too few residents or homes for a rate, or no published figure (a park, airport or business district), is left out.",
+  "ch_sort": "Sort by {label}",
+  "ch_stack_all": "Start: all {many}",
+  "ch_stack_in": [
+    {
+      "declarations": [
+        "input many",
+        "input place"
+      ],
+      "selectors": [
+        "place"
+      ],
+      "match": {
+        "place=Bronx": "Start: all {many} in the Bronx",
+        "place=*": "Start: all {many} in {place}"
+      }
+    }
+  ],
+  "ch_too_small": "{c} left out first: too few residents or homes for a rate, or no published figure",
+  "ch_too_small_one": "1 left out first: too few residents or homes for a rate, or no published figure",
+  "ch_unit": [
+    {
+      "declarations": [
+        "input norm"
+      ],
+      "selectors": [
+        "norm"
+      ],
+      "match": {
+        "norm=res": "per 10,000 residents",
+        "norm=homes": "per 1,000 homes",
+        "norm=km2": "per km² of land",
+        "norm=value": "median, $",
+        "norm=*": "count"
+      }
+    }
+  ],
+  "ch_upgraded": "Every {one} had some {label}, so that step keeps the ones above the city rate instead.",
+  "ch_upgraded_rule": "{rule} (every {one} had some)",
+  "ch_word": [
+    {
+      "declarations": [
+        "input word"
+      ],
+      "selectors": [
+        "word"
+      ],
+      "match": {
+        "word=none": "no clear link",
+        "word=weak": "a weak link",
+        "word=moderate": "a moderate link",
+        "word=strong": "a strong link",
+        "word=*": "too few to tell"
+      }
+    }
+  ],
+  "ch_word_short": [
+    {
+      "declarations": [
+        "input word"
+      ],
+      "selectors": [
+        "word"
+      ],
+      "match": {
+        "word=none": "no clear link",
+        "word=weak": "weak",
+        "word=moderate": "moderate",
+        "word=strong": "strong",
+        "word=*": "too few"
+      }
+    }
+  ],
+  "contact_for": "Press, partnerships, ads and business",
+  "contact_label": "Contact",
+  "cu_col_all": "All restaurants",
+  "cu_col_n": "Restaurants",
+  "cu_headline_fewest": "{name} has the fewest {cuisine} restaurants: {n}.",
+  "cu_headline_most": "{name} has the most {cuisine} restaurants: {n}.",
+  "cu_headline_vs": "{a} restaurants outnumber {b} restaurants in {n} of {m} {units}. The biggest gap is in {name}: {x} to {y}.",
+  "cu_headline_vs_none": "{a} restaurants outnumber {b} restaurants in none of {m} {units}.",
+  "cu_kick": "Health department inspections · open restaurants",
+  "cu_label": "Restaurants by cuisine",
+  "cu_lede": "Each open restaurant counts once, under the cuisine the health department lists for it. Citywide: {n} {cuisine} restaurants.",
+  "cu_lede_vs": "Each open restaurant counts once, under the cuisine the health department lists for it. Citywide: {x} {a} and {y} {b} restaurants.",
+  "cu_map_high": "more",
+  "cu_map_high_vs": "more {a}",
+  "cu_map_low": "fewer",
+  "cu_map_low_vs": "more {b}",
+  "cu_map_title": "{a} restaurants",
+  "cu_map_title_vs": "{a} restaurants as a share of {a} and {b}",
+  "cu_map_unit": "Open restaurants, by {one}",
+  "cu_map_unit_vs": "% of the two, by {one}",
+  "cu_next_flip": "Where {b} outnumbers {a}",
+  "cu_next_most": "Most {a} restaurants",
+  "cu_note": "Open means inspected since {since}. Places with fewer than {min} restaurants are left out of the fewest. Source: DOHMH restaurant inspection results.",
+  "cu_one_nta": "neighborhood",
+  "cu_one_zip": "ZIP code",
+  "cu_reading": "Reading the city's restaurant inspections…",
+  "cu_units_borough": "boroughs",
+  "cu_units_nta": "neighborhoods",
+  "cu_units_zip": "ZIP codes",
+  "cu_unpublished": "Restaurants by cuisine aren't published yet.",
+  "cu_zip": "ZIP {zip}",
   "donate_bad_amount": "Enter an amount from $1 to $5,000.",
   "donate_cancel": "Cancel a monthly gift anytime from the link in Stripe's receipt.",
+  "donate_contact": "Sponsorships and partnerships:",
   "donate_cost_h": "What it costs",
   "donate_cost_p": "Servers, map tiles and storage for millions of city records, a daily refresh of every dataset, and the AI that answers questions in Ask. No paywall, no accounts, and nothing about you is sold.",
   "donate_desc": "Keep {brand} free: what it is, what it costs to run, and where a donation goes.",
@@ -3887,6 +4384,29 @@
   "grades_when_1": "A first inspection that scores 0 to 13 earns an A. One that scores 14 or more gets no grade yet: the inspector comes back unannounced, usually within a month, and the grade comes from that re-inspection.",
   "grades_when_2": "So the posted grade can be better than the latest score: it comes from the last graded inspection, not the most recent one.",
   "grades_when_3": "Grade Pending: after a B or C, the restaurant may post a Grade Pending card instead until its hearing at the city's administrative court (OATH).",
+  "guide_h_sources": "Sources",
+  "guide_lookup_go": "Check",
+  "guide_lookup_h": "Check a building",
+  "guide_lookup_ph": "Your address, like 350 5th Ave, Manhattan",
+  "guide_row_lost": "−{n} of {of}",
+  "guide_row_open": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input homes",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} open · {homes} home",
+        "countPlural=*": "{n} open · {homes} homes"
+      }
+    }
+  ],
+  "guide_row_open_bare": "{n} open",
   "hate_all": "hate crimes",
   "hate_asian": "Anti-Asian",
   "hate_bias": [
@@ -4050,7 +4570,22 @@
   "legend_close": "Close",
   "legend_count": "Count",
   "legend_count_change_sub": "{from} to {to}, per {unit}. Violet fell, amber rose, dotted is within chance",
-  "legend_count_sub": "Count per {unit}, {period}. Lighter is more",
+  "legend_count_sub": [
+    {
+      "declarations": [
+        "input light",
+        "input unit",
+        "input period"
+      ],
+      "selectors": [
+        "light"
+      ],
+      "match": {
+        "light=yes": "Count per {unit}, {period}. Darker is more",
+        "light=*": "Count per {unit}, {period}. Lighter is more"
+      }
+    }
+  ],
   "legend_cv_title": "Coefficient of variation (90% MOE ÷ 1.645 ÷ value). Under 12% is reliable.",
   "legend_dollars_nominal": "nominal dollars",
   "legend_dollars_real": "{year} dollars",
@@ -4061,7 +4596,22 @@
   "legend_faded": "Faded where the survey's margin is wide",
   "legend_gray_layer": "Shown in gray under the layer on top",
   "legend_gray_rings": "Shown in gray under the rings",
-  "legend_hex_sub": "Count per {width} m hexagon, {period}. Lighter is more",
+  "legend_hex_sub": [
+    {
+      "declarations": [
+        "input light",
+        "input width",
+        "input period"
+      ],
+      "selectors": [
+        "light"
+      ],
+      "match": {
+        "light=yes": "Count per {width} m hexagon, {period}. Darker is more",
+        "light=*": "Count per {width} m hexagon, {period}. Lighter is more"
+      }
+    }
+  ],
   "legend_neutral_sub": "Tracts are left uncolored until you ask about a measure, such as \"rent around it\"",
   "legend_no_estimate": "No estimate",
   "legend_no_value": "No value",
@@ -6892,7 +7442,6 @@
   "pl_dos_city_paid_moe_real": "Citywide, the median renter household paid {#b}{rent}{/b} a month in {year} ({moe}, ACS 1-year), in {base} dollars.",
   "pl_dos_city_paid_real": "Citywide, the median renter household paid {#b}{rent}{/b} a month in {year}, in {base} dollars.",
   "pl_dos_city_rose": "In the typical tract, rent rose {#b}{pct}{/b} after inflation from {from} to {to} (half of tracts between {lo} and {hi}).",
-  "pl_dos_city_typical": "The typical tract's median was {rent} in {period}.",
   "pl_dos_connected": "Connected",
   "pl_dos_context": "Rent, for context",
   "pl_dos_drag": "Drag across the bars to find those tracts on the map.",
@@ -6925,6 +7474,7 @@
   "pl_dos_moved": "Moved from older tracts",
   "pl_dos_no_data": "No tract data",
   "pl_dos_nominal_dollars": "Nominal dollars.",
+  "pl_dos_nta_by_rent": "Neighborhoods, by median rent",
   "pl_dos_nta_by_tract": "Neighborhoods, by their typical tract",
   "pl_dos_nta_computed": "Neighborhood medians are computed from tract distributions, not published by the Census.",
   "pl_dos_one_dot": "One dot per licensed business, active or lapsed.",
@@ -7322,6 +7872,8 @@
   "pl_health_down_from": "down from {prev}",
   "pl_health_geo_cd": "community districts",
   "pl_health_geo_uhf": "health neighborhoods",
+  "pl_health_in_high": "{top} ranks highest {in} on {what}: {value}, against {city} across the city{times}.",
+  "pl_health_in_low": "{top} ranks lowest {in} on {what}: {value}, against {city} across the city{times}.",
   "pl_health_kick": "Rank · {measure} · {geo} · {period}",
   "pl_health_kick_loading": "Rank · health · districts",
   "pl_health_label": "Health by neighborhood",
@@ -7539,19 +8091,30 @@
   "pl_ll_evict": "Executed evictions",
   "pl_ll_headline": "{name} has the most {unit} per home of any large landlord: {rate} per 100 homes.",
   "pl_ll_headline_home": "{name} has the most {unit} per home of any large landlord: {rate} per 100 homes, about {home} a home.",
+  "pl_ll_headline_home_in": "{name} has the most {unit} per home of any large landlord {scope}: {rate} per 100 homes, about {home} a home.",
+  "pl_ll_headline_in": "{name} has the most {unit} per home of any large landlord {scope}: {rate} per 100 homes.",
+  "pl_ll_heat": "Heat and hot water complaints from tenants",
+  "pl_ll_heat_short": "Heat complaints",
   "pl_ll_higher_than": "Higher than {pct}% of landlord networks with {n} or more homes. The typical one has {median} per 100 homes.",
   "pl_ll_hpdcomp": "HPD complaints from tenants",
   "pl_ll_hpdcomp_short": "HPD complaints",
   "pl_ll_hpdviol": "HPD housing code violations",
+  "pl_ll_in_1": "in Manhattan",
+  "pl_ll_in_2": "in the Bronx",
+  "pl_ll_in_3": "in Brooklyn",
+  "pl_ll_in_4": "in Queens",
+  "pl_ll_in_5": "on Staten Island",
   "pl_ll_its_page": "its page",
   "pl_ll_kick": "Rank · landlord networks · per 100 homes",
   "pl_ll_kick_period": "Rank · landlord networks · per 100 homes · {from} to {to}",
   "pl_ll_label": "Landlords ranked",
   "pl_ll_lede": "{title} per 100 homes, for owner networks with {n}+ homes, linked via HPD filings. Notch: median.",
+  "pl_ll_lede_in": "{title} per 100 homes {scope}, for owner networks with {n}+ homes there, counting only their buildings there. Notch: citywide median.",
   "pl_ll_litig": "Housing court cases brought by tenants or HPD",
   "pl_ll_litig_short": "Housing court cases",
   "pl_ll_loading": "Reading the landlords index…",
   "pl_ll_missing": "The landlords index isn't published yet.",
+  "pl_ll_no_boro": "The list by borough isn't published yet, so this is the whole city.",
   "pl_ll_no_record": "This network has no record in the landlords index.",
   "pl_ll_not_ranked": "Networks with fewer than {n} homes are not ranked: a few buildings can't show a pattern.",
   "pl_ll_note": "Public records, not findings of fault. Per-home rates adjust for size.",
@@ -7609,6 +8172,7 @@
   "pl_ll_unit_cases": "cases",
   "pl_ll_unit_complaints": "complaints",
   "pl_ll_unit_evictions": "evictions",
+  "pl_ll_unit_heat": "heat complaints",
   "pl_ll_unit_violations": "violations",
   "pl_ll_worst": "Its worst buildings, per 100 homes",
   "pl_ll_worst_of": "Its worst buildings, per 100 homes · of its {n} largest",
@@ -7725,7 +8289,7 @@
       }
     }
   ],
-  "pl_rats_here_never": "this building · never checked",
+  "pl_rats_here_never": "this building · not checked in {years} years",
   "pl_rats_here_rats": "this building · rats {month}",
   "pl_rats_kick": "Records · Health Department rodent inspections · block {block}",
   "pl_rats_label": "Rats on this block",
@@ -8033,6 +8597,68 @@
   "root_error_title": "Something broke while drawing this view.",
   "root_not_found_back": "Back to the city",
   "root_not_found_title": "Nothing lives at this address.",
+  "rs_crumb": "Rent-stabilized?",
+  "rs_gives_pref": "A preferential rent below the legal rent stays yours while you live there (leases since June 14, 2019).",
+  "rs_gives_renew": "A one- or two-year renewal lease, on the same terms.",
+  "rs_gives_rgb": "Increases capped by the Rent Guidelines Board: 0% for one- and two-year leases starting Oct 1, 2026 through Sep 30, 2027.",
+  "rs_gives_succ": "Some family members can take over the lease.",
+  "rs_h_gives": "What it gives you",
+  "rs_h_lost": "Buildings that lost the most stabilized homes",
+  "rs_h_sure": "How to know for sure",
+  "rs_h_which": "Which apartments",
+  "rs_lede": "About half of New York's rental apartments are rent-stabilized. The landlord can raise the rent only as much as the Rent Guidelines Board allows, and you can renew your lease.",
+  "rs_lookup_note": "Pier shows how many stabilized homes the building's tax bills list, {first} to {last}, and whether that number fell.",
+  "rs_lookup_note_bare": "Pier shows how many stabilized homes the building's tax bills list, and whether that number fell.",
+  "rs_lost_cap": "Stabilized homes on the {first} tax bill, minus those on the {last} bill.",
+  "rs_note": "The city's and state's rules, summarized. Not legal advice.",
+  "rs_seo_desc": "Type an address to see how many rent-stabilized homes its tax bills list. What stabilization gives you, how to get your rent history, and the buildings that lost the most.",
+  "rs_seo_title": "Is my NYC apartment rent-stabilized? Check any address",
+  "rs_src_city": "NYC: Rent stabilization",
+  "rs_src_hcr": "HCR: Records access (rent history)",
+  "rs_src_rgb": "Rent Guidelines Board: rent increases",
+  "rs_sure_1": "A tax bill says how many homes in a building are stabilized, not which ones. Your rent history from New York State's housing agency (HCR) does.",
+  "rs_sure_2": "Ask for it online, by email to rentinfo@nyshcr.org with your full address and apartment number, or by phone at 833-499-0343. If the apartment is stabilized, the history comes by mail. If it isn't, nothing comes.",
+  "rs_sure_3": "For help, call 311 and ask for the Tenant Helpline.",
+  "rs_sure_link": "Request your rent history (HCR)",
+  "rs_title": "Is my apartment rent-stabilized?",
+  "rs_which": "Most are in buildings with six or more homes built before 1974. Some newer buildings are stabilized for a set time in exchange for a tax break, such as 421-a or J-51.",
+  "sc_any_line": "any line",
+  "sc_any_station": "any station",
+  "sc_col_n": "Felonies",
+  "sc_col_rate": "Per million rides",
+  "sc_headline_count": "{name}: {n} {what} in {year}, the most of {any}.",
+  "sc_headline_low": "{name}: {rate} {what} per million rides in {year}, the lowest of {any}.",
+  "sc_headline_rate": "{name}: {rate} {what} per million rides in {year}, the highest of {any}.",
+  "sc_kick": "NYPD complaints in the subway · {year}",
+  "sc_label": "Crime in the subway",
+  "sc_lede": "NYPD's major felonies recorded in the subway (murder, rape, robbery, felony assault, burglary and grand larceny), each matched to the station NYPD names. Across the system: {rate} per million rides.",
+  "sc_line_name": "{route} line",
+  "sc_major": "major felonies",
+  "sc_next_count": "Most in total",
+  "sc_next_lines": "By line",
+  "sc_next_rate": "Per rider instead",
+  "sc_next_safest": "Safest per rider",
+  "sc_next_stations": "By station",
+  "sc_note": "Rides are a year of entries, estimated from recent average weekdays and weekend days. Stations with fewer than 1 million rides a year are left out of the per-ride order. A station on several lines counts for each of them. Source: NYPD Complaint Data.",
+  "sc_reading": "Reading NYPD's subway complaints…",
+  "sc_unpublished": "Crime by subway station isn't published yet.",
+  "sc_violent": "violent felonies",
+  "search_as_address": "Address",
+  "search_as_address_sub": "350 5th Ave",
+  "search_as_auto": "Auto",
+  "search_as_auto_sub": "We pick for you",
+  "search_as_business": "Business",
+  "search_as_business_sub": "Restaurant, shop",
+  "search_as_change": "search as something else",
+  "search_as_label": "Searching for: {kind}",
+  "search_as_landlord": "Landlord",
+  "search_as_landlord_sub": "Owner, LLC, manager",
+  "search_as_none": "No {kind} found for \"{typed}\". Try Auto.",
+  "search_as_place": "Neighborhood",
+  "search_as_place_sub": "Bushwick, 11221",
+  "search_as_question": "Question",
+  "search_as_question_sub": "Ask in your words",
+  "search_as_reading": "Reading as {kind}",
   "search_ask": "Ask ⌘↵",
   "search_ask_title": "Ask (⌘↵)",
   "search_asking": "Asking…",
@@ -8064,12 +8690,47 @@
   "search_gap_writing": "writing",
   "search_go": "Go",
   "search_input_label": "Search an address, a place or a question",
+  "search_landlord_buildings": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} building",
+        "countPlural=*": "{n} buildings"
+      }
+    }
+  ],
+  "search_landlord_row": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input name",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{name}, {n} building",
+        "countPlural=*": "{name}, {n} buildings"
+      }
+    }
+  ],
   "search_location_off": "Location is off. Type an address or neighborhood.",
   "search_my_area": "My area",
   "search_my_area_label": "Open the report for where I am",
   "search_note_examples": "Try a place (\"Astoria\"), an address, or a question like \"rats in Bushwick\".",
   "search_note_no_data": "Pier has no {what}.",
+  "search_note_no_station_grain": "Pier doesn't count {what} by subway station or line yet, only by area.",
   "search_note_read_as": "Read as \"{q}\".",
+  "search_note_this_measure": "that",
   "search_note_try": "Try \"{q}\".",
   "search_note_unread": "Couldn't read that.",
   "search_note_unread_words": "Couldn't read \"{words}\".",
@@ -8082,6 +8743,7 @@
   "search_privacy": "Privacy",
   "search_share": "Share",
   "search_updated": "Updated {date}",
+  "search_which_landlord": "Which landlord?",
   "search_which_one": "Which one?",
   "seo_b_311": [
     {
@@ -8117,6 +8779,41 @@
       }
     }
   ],
+  "seo_b_f_open": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} open HPD violation",
+        "countPlural=*": "{n} open HPD violations"
+      }
+    }
+  ],
+  "seo_b_f_sold": "last sold {month} for {usd}",
+  "seo_b_f_stab": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} rent-stabilized home on its {year} tax bill",
+        "countPlural=*": "{n} rent-stabilized homes on its {year} tax bill"
+      }
+    }
+  ],
+  "seo_b_f_vacate": "an open vacate order",
+  "seo_b_facts": "{list}.",
   "seo_b_floors": [
     {
       "declarations": [
@@ -8188,6 +8885,73 @@
   "seo_b_records": "{list} since 2010.",
   "seo_b_records_none": "Violations, complaints, permits and sales since 2010.",
   "seo_b_rent": "Tract median rent {rent} ({period}).",
+  "seo_b_t_311": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} 311 complaint",
+        "countPlural=*": "{n} 311 complaints"
+      }
+    }
+  ],
+  "seo_b_t_landmark": "NYC landmark",
+  "seo_b_t_open": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} open violation",
+        "countPlural=*": "{n} open violations"
+      }
+    }
+  ],
+  "seo_b_t_sold": "sold {year} for {usd}",
+  "seo_b_t_stab": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} rent-stabilized home",
+        "countPlural=*": "{n} rent-stabilized homes"
+      }
+    }
+  ],
+  "seo_b_t_vacate": "vacate order",
+  "seo_b_t_viol": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} violation since 2010",
+        "countPlural=*": "{n} violations since 2010"
+      }
+    }
+  ],
   "seo_b_what": "{floors} {kind} {homes} {built}",
   "seo_city_map_title": "The New York City map",
   "seo_ds_desc": "Median gross rent in {where}, New York City, from the American Community Survey 5-year estimates, in {year} dollars after inflation, with the 90% margin of error for every estimate, {from} to {to}.",
@@ -8332,7 +9096,9 @@
   "side_city_cap": "{noun} by ZIP code · {when}",
   "side_city_cap_rent": "Median rent by ZIP code · {when}",
   "side_city_card_rent": "Typical ZIP code",
+  "side_city_card_rent_city": "Citywide",
   "side_city_card_rent_line": "Median rent a month, across {n} ZIP codes.",
+  "side_city_card_rent_line_city": "Median rent a month citywide, {year}. Tiles: each ZIP code's median.",
   "side_city_card_total": "City-wide this year",
   "side_city_card_total_line": "{noun} in {n} ZIP codes. Most:",
   "side_city_changed_cap": "311 · {from} to {year} · {label}",
@@ -8346,7 +9112,7 @@
   "side_city_key_city": "One tower for each of the {towers} busiest 250 m blocks. The tallest is {n}.",
   "side_city_key_each": "One dot for each of the {n} {noun}, grouped by ZIP code.",
   "side_city_key_every": "One dot for every {per} {noun}, grouped by ZIP code.",
-  "side_city_key_rent": "Brighter tile, higher median rent: {min} to {max} a month.",
+  "side_city_key_rent": "Stronger tile, higher median rent: {min} to {max} a month.",
   "side_city_key_signature": "Each dot is a 250 m block, colored by its most common kind of request in {year}.",
   "side_city_kind_cars": "Cars and parking",
   "side_city_kind_heat": "No heat",
@@ -8425,6 +9191,7 @@
   "side_city_noun_rent": "median rent",
   "side_city_noun_shootings": "shootings",
   "side_city_read_rent": "typical median rent a month, across {n} ZIP codes",
+  "side_city_read_rent_city": "median rent a month citywide, {year}",
   "side_city_read_total": "city-wide this year, in {n} ZIP codes",
   "side_city_rent_by_zip": "Median rent by ZIP code",
   "side_city_sig_cap": "311 · {year} · each block's most common request",
@@ -8897,7 +9664,7 @@
   "side_guide_benefits": "See what help you can get",
   "side_guide_benefits_go": "Start",
   "side_guide_benefits_k": "Benefits",
-  "side_guide_benefits_sub": "Food, health care, cash, child care and fares. Nothing you answer is saved.",
+  "side_guide_benefits_sub": "Food, health care, cash, child care and fares. Your answers stay on this device.",
   "side_guide_clear": "Clear",
   "side_guide_daily": "Daily",
   "side_guide_datasets": "{n} city datasets",
@@ -9504,6 +10271,7 @@
   "stories_in_english": "Stories are in English.",
   "stories_none": "No stories yet.",
   "suggest_again": "Send another",
+  "suggest_business": "Press, partnerships or ads:",
   "suggest_contact": "Email, if you want a reply (optional)",
   "suggest_desc": "Tell Pier what to add, fix or change.",
   "suggest_err_limit": "Too many today. Try again tomorrow.",
@@ -9778,6 +10546,7 @@
   "tpl_blk_range_city": "90% of city tracts: {lo}–{hi}. Typical: {mid}.",
   "tpl_blk_range_mine": "Middle half of its tracts: {lo}–{hi}. City typical: {mid}.",
   "tpl_blk_scatter_aria": "{n} {many}: {y} against {x}. {link}.",
+  "tpl_blk_scatter_on": "Blue dots: the {n} that pass every layer.",
   "tpl_blk_scatter_read": "Up: higher {y}. Right: higher {x}. One dot per {one}.",
   "tpl_blk_share": "Share of the city",
   "tpl_blk_split": [
@@ -10056,7 +10825,9 @@
   "tpl_day_noisier": "Noisier by day than most of the city",
   "tpl_day_quieter": "Quieter by day than most of the city",
   "tpl_day_typical": "About typical for the city by day",
+  "tpl_fact_evictions": "evictions",
   "tpl_fact_felony": "serious crimes reported",
+  "tpl_fact_heat": "heat and hot water complaints",
   "tpl_fact_hpd": "housing-code violations",
   "tpl_fact_rats": "inspections that found rats",
   "tpl_fact_shootings": "shootings",
@@ -10553,5 +11324,31 @@
         "k=*": "compared with rent"
       }
     }
-  ]
+  ],
+  "vi_a": "Non-hazardous",
+  "vi_a_fix": "90 days to fix.",
+  "vi_b": "Hazardous",
+  "vi_b_fix": "30 days to fix.",
+  "vi_c": "Immediately hazardous",
+  "vi_c_fix": "24 hours to fix. Lead paint, window guards, mold, mice, roaches and rats: 21 days. Self-closing doors: 14 days. Heat and hot water: no time.",
+  "vi_crumb": "Building violations",
+  "vi_h_classes": "Three classes",
+  "vi_h_most": "Buildings with the most open violations",
+  "vi_h_read": "Reading a building's record",
+  "vi_lede": "HPD, the city's housing agency, cites landlords for conditions that break the housing code. A violation stays open until the landlord certifies the fix.",
+  "vi_lookup_note": "Pier shows the building's open violations by name, every violation since 2010, 311 complaints and building-code (DOB) records.",
+  "vi_most_cap": "Open HPD violations as of {date}.",
+  "vi_most_cap_bare": "Open HPD violations.",
+  "vi_note": "The city's records, summarized. Pier does not inspect buildings.",
+  "vi_read_c": "Class C counts most: HPD found the condition immediately hazardous.",
+  "vi_read_open": "Open violations are conditions not yet certified as fixed. They are what the building is like now.",
+  "vi_read_report": "To report a condition, call 311 or file online. HPD may inspect and issue a violation.",
+  "vi_read_size": "Weigh by size: 20 open in a 200-home building is not 20 in a 4-home building.",
+  "vi_report_link": "Report a problem to HPD",
+  "vi_seo_desc": "Type an address to see its open HPD violations by name. What classes A, B and C mean, how long a landlord has to fix each, and the buildings with the most open.",
+  "vi_seo_title": "NYC building violations: check any address",
+  "vi_src_clear": "HPD: Clear violations (correction periods)",
+  "vi_src_data": "NYC Open Data: HPD housing maintenance code violations",
+  "vi_src_report": "HPD: Report a quality or safety issue",
+  "vi_title": "Check a NYC building's violations"
 }

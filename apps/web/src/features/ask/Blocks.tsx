@@ -319,6 +319,10 @@ function Split({ d }: { d: SplitData }) {
 const lower = (x: string) => x.replace(/^\w/, (c) => c.toLowerCase());
 const upper = (x: string) => x.replace(/^\p{L}/u, (c) => c.toUpperCase());
 
+/** "Not that one causes the other", only after a link the words call clear (QA-423). */
+const causeNote = (rho: number | null | undefined, ci: [number, number] | undefined) =>
+  ci && Math.abs(rho ?? 0) >= 0.2 && (ci[0] > 0 || ci[1] < 0) ? ` ${m.tpl_blk_cause()}` : "";
+
 /**
  * Two measures area by area, each placed by its rank (so a few extreme areas don't flatten the
  * rest), which is what the rank correlation measures. Hover finds the nearest area on the map.
@@ -334,10 +338,11 @@ function Scatter({ d, onHover, onPick }: { d: ScatterData; onHover: (id: string 
     return e < 144 ? best : null;
   };
   const one = m.tpl_blk_area_one({ level: d.level }), many = m.tpl_blk_area_many({ level: d.level });
-  const link = d.rho == null ? m.tpl_blk_link_few() : upper(m.tpl_blk_link({ corr: corrWords(d.rho) }));
+  const link = d.link ?? (d.rho == null ? m.tpl_blk_link_few() : upper(m.tpl_blk_link({ corr: corrWords(d.rho) })));
   const set = (p: typeof hot) => { setHot(p); onHover(p?.id ?? null); };
   const ci = d.rho == null ? undefined : rhoInterval(d.rho, d.points.length);
   const off = offPattern(d.points, 2);
+  const on = d.points.filter((p) => p.on === true);
   return (
     <div {...stylex.props(s.block)}>
       <figure {...stylex.props(s.fig)}>
@@ -348,7 +353,8 @@ function Scatter({ d, onHover, onPick }: { d: ScatterData; onHover: (id: string 
           <rect x={pad} y={pad} width={Math.max(0, w - 2 * pad)} height={H - 2 * pad} style={{ fill: "none", stroke: color.rule }} />
           <line x1={x(0.5)} x2={x(0.5)} y1={pad} y2={H - pad} style={{ stroke: color.rule }} />
           <line x1={pad} x2={w - pad} y1={y(0.5)} y2={y(0.5)} style={{ stroke: color.rule }} />
-          {d.points.map((p) => <circle key={p.id} cx={x(p.x)} cy={y(p.y)} r={1.6} style={{ fill: color.fg2 }} opacity={0.45} />)}
+          {d.points.filter((p) => p.on !== true).map((p) => <circle key={p.id} cx={x(p.x)} cy={y(p.y)} r={1.6} style={{ fill: color.fg2 }} opacity={on.length > 0 ? 0.3 : 0.45} />)}
+          {on.map((p) => <circle key={p.id} cx={x(p.x)} cy={y(p.y)} r={2.4} style={{ fill: color.ice }} opacity={0.95} />)}
           {hot ? <circle cx={x(hot.x)} cy={y(hot.y)} r={3.5} style={{ fill: color.fg, stroke: color.panel }} strokeWidth={1.5} /> : null}
         </svg>
         <figcaption {...stylex.props(s.axis)}>
@@ -358,8 +364,9 @@ function Scatter({ d, onHover, onPick }: { d: ScatterData; onHover: (id: string 
       <p {...stylex.props(s.readout)}>
         {hot ? <><span {...stylex.props(s.name, s.first)}>{hot.name}</span> · <b {...stylex.props(s.v)}>{fmt(d.yUnit, hot.a)}</b> {d.yLabel} · <b {...stylex.props(s.v)}>{fmt(d.xUnit, hot.b)}</b> {d.xLabel}</>
           : m.tpl_blk_scatter_read({ y: d.yLabel, x: d.xLabel, one })}
+        {on.length > 0 && !hot ? <> <span {...stylex.props(s.onKey)}>{m.tpl_blk_scatter_on({ n: count(on.length) })}</span></> : null}
       </p>
-      <p {...stylex.props(s.note)}>{m.tpl_blk_across({ link, n: count(d.points.length), many })}{ci ? ` ${(ci[0] < 0 && ci[1] > 0 ? m.tpl_blk_ci_zero : m.tpl_blk_ci)({ lo: ci[0].toFixed(2), hi: ci[1].toFixed(2) })}` : ""}.{d.rho != null && Math.abs(d.rho) >= 0.1 ? ` ${m.tpl_blk_cause()}` : ""}</p>
+      <p {...stylex.props(s.note)}>{m.tpl_blk_across({ link, n: count(d.points.length), many })}{ci ? ` ${(ci[0] < 0 && ci[1] > 0 ? m.tpl_blk_ci_zero : m.tpl_blk_ci)({ lo: ci[0].toFixed(2), hi: ci[1].toFixed(2) })}` : ""}.{causeNote(d.rho, ci)}</p>
       {off.upLeft.length || off.downRight.length ? (
         <p {...stylex.props(s.note)}>
           {m.tpl_blk_off()}{" "}
@@ -418,6 +425,7 @@ const s = stylex.create({
   barFirst: { backgroundColor: color.fg },
   note: { margin: "6px 0 0", fontSize: t.sm, color: color.fg3, lineHeight: t.lh },
   scatter: { cursor: "crosshair", touchAction: "none" },
+  onKey: { color: color.ice },
   readoutShort: { minHeight: "1.45em" },
   readout: { margin: "4px 0 0", minHeight: "2.9em", fontSize: t.sm, lineHeight: t.lh, color: color.fg3, fontVariantNumeric: "tabular-nums" },
   slopeLabel: { fontSize: t.sm, fill: color.fg3, fontVariantNumeric: "tabular-nums" },

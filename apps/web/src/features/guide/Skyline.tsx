@@ -66,6 +66,16 @@ const blockRead = (boot: BootLike, form: Parameters<typeof loadBlocks>[2], measu
 };
 const cap = (s: string) => `${s[0]?.toUpperCase() ?? ""}${s.slice(1)}`;
 // The census tops rent out at $3,501 ("$3,500 or more").
+/**
+ * One citywide rent: the census median for all renter households, the figure Explore and the city
+ * summary quote, not the middle ZIP code's median (three "typical rents" on three screens; Dec 7).
+ */
+function cityRentOf(boot: Pick<Boot, "datasets">): { v: number; year: number } | null {
+  const h = boot.datasets.rent?.headline as { latest?: number; city?: { years: number[]; "real-all"?: number[] } } | undefined;
+  if (h?.city == null || h.latest == null) return null;
+  const v = h.city["real-all"]?.[h.city.years.indexOf(h.latest)];
+  return v != null && v > 0 ? { v, year: h.latest } : null;
+}
 const money = (n: number) => (n >= 3501 ? "$3,500+" : `$${fmt(Math.round(n))}`);
 const valueOf = (d: SkylineData, n: number) => (d.lens.money ? money(n) : fmt(n));
 /** A neighborhood's first name of the ones the city joins with hyphens, so the list reads whole: "Financial District". */
@@ -339,6 +349,12 @@ export function Skyline({
   const rank = hotCol && data ? data.columns.indexOf(hotCol) + 1 : 0;
   const when = !data ? "" : data.period ? msg.side_city_when_census({ period: data.period }) : data.through ? msg.side_city_when_through({ through: data.through, year: data.year }) : String(data.year);
   const median = data?.columns[Math.floor(data.columns.length / 2)]?.count ?? 0;
+  const cityRent = cityRentOf(boot);
+  const zipN = data?.columns.length ?? 0;
+  const rentV = money(cityRent?.v ?? median);
+  const rentRead = cityRent ? msg.side_city_read_rent_city({ year: String(cityRent.year) }) : msg.side_city_read_rent({ n: zipN });
+  const rentCardHead = cityRent ? msg.side_city_card_rent_city() : msg.side_city_card_rent();
+  const rentCardLine = cityRent ? msg.side_city_card_rent_line_city({ year: String(cityRent.year) }) : msg.side_city_card_rent_line({ n: zipN });
 
   const mark = (c: Column) => {
     const m = hot ? (hot.zip === c.zip ? s.hot : s.dim) : null;
@@ -518,9 +534,9 @@ export function Skyline({
         {data && !block && !card ? (
           <section aria-label={data.lens.money ? msg.side_city_rent_by_zip() : msg.side_city_by_zip({ noun: data.lens.noun })} {...stylex.props(s.read)}>
             <p {...stylex.props(s.readLine)}>
-              <span {...stylex.props(s.readV)}>{data.lens.money ? money(median) : fmt(data.total)}</span>{" "}
+              <span {...stylex.props(s.readV)}>{data.lens.money ? rentV : fmt(data.total)}</span>{" "}
               {data.lens.money
-                ? msg.side_city_read_rent({ n: data.columns.length })
+                ? rentRead
                 : msg.side_city_read_total({ n: data.columns.length })}
             </p>
             {/* No top list for rent: the census tops out at $3,500, so the highest ZIPs all read the
@@ -566,15 +582,15 @@ export function Skyline({
       {data && !block && card ? (
         <section data-ui="" aria-label={data.lens.money ? msg.side_city_rent_by_zip() : msg.side_city_by_zip({ noun: data.lens.noun })} {...stylex.props(s.card)}>
           <div {...stylex.props(s.cardHead)}>
-            <h2 {...stylex.props(s.cardK)}>{data.lens.money ? msg.side_city_card_rent() : msg.side_city_card_total()}</h2>
+            <h2 {...stylex.props(s.cardK)}>{data.lens.money ? rentCardHead : msg.side_city_card_total()}</h2>
             <button type="button" onClick={() => shutCard(true)} aria-label={msg.side_city_hide_panel()} {...stylex.props(s.more)}>
               {msg.side_hide()}
             </button>
           </div>
-          <p {...stylex.props(s.cardV)}>{data.lens.money ? money(median) : fmt(data.total)}</p>
+          <p {...stylex.props(s.cardV)}>{data.lens.money ? rentV : fmt(data.total)}</p>
           <p {...stylex.props(s.readLine)}>
             {data.lens.money
-              ? msg.side_city_card_rent_line({ n: data.columns.length })
+              ? rentCardLine
               : mark311(msg.side_city_card_total_line({ noun: cap(data.lens.noun), n: data.columns.length }))}
           </p>
           {data.lens.money ? null : (

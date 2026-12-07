@@ -5,8 +5,9 @@ import { decodeDataset, decodeRoot, type DatasetManifest } from "@bludhaven/sche
 import { serverPubFetch } from "../../lib/pub.server";
 import type { Places } from "../../lib/data";
 import type { Site } from "./head";
-import { day, robotsTxt, sitemapDir, sitemapIndex, SITEMAP_LOCALES, STATIC_PAGES, urlset, type BuildingShards, type Loc } from "./crawl";
+import { day, robotsTxt, shardLocs, sitemapDir, sitemapIndex, SITEMAP_LOCALES, STATIC_PAGES, urlset, type BuildingShards, type Loc } from "./crawl";
 import type { Locale } from "../../lib/i18n";
+import { liveStories } from "../stories/list";
 
 async function json<T>(path: string): Promise<T | undefined> {
   const r = await serverPubFetch(path);
@@ -55,6 +56,8 @@ export async function crawlResponse(pathname: string, site: Site): Promise<Respo
       return [
         { path: `${dir}pages.xml`, lastmod: day(ds.root.generated_at) },
         { path: `${dir}places.xml`, lastmod: placesAt },
+        // The stories are written in English only (a Spanish address redirects to the English one).
+        ...(l === "en" ? [{ path: `${dir}stories.xml`, lastmod: liveStories()[0]?.date }] : []),
         ...(b?.idx.shards.map((_, i) => ({ path: `${dir}buildings-${i + 1}.xml`, lastmod: buildingsAt })) ?? []),
         ...(z?.idx.shards.map((_, i) => ({ path: `${dir}businesses-${i + 1}.xml`, lastmod: bizAt })) ?? []),
       ];
@@ -66,6 +69,7 @@ export async function crawlResponse(pathname: string, site: Site): Promise<Respo
   if (!lm || (lm[1] === "en") || !SITEMAP_LOCALES.includes(locale)) return notFound();
   const file = lm[2]!;
   if (file === "pages.xml") return xml(urlset(site, STATIC_PAGES.map((path) => ({ path })), locale));
+  if (file === "stories.xml") return locale === "en" ? xml(urlset(site, liveStories().map((st) => ({ path: st.path, lastmod: st.date })), "en", true)) : notFound();
   if (file === "places.xml") {
     const p = (await ds.one("geo"))?.files?.places;
     const pl = p ? await json<Places>(p) : undefined;
@@ -85,9 +89,8 @@ export async function crawlResponse(pathname: string, site: Site): Promise<Respo
     if (!b || !name) return notFound();
     const r = await serverPubFetch(`${b.prefix}${name}`);
     if (!r.ok) return notFound();
-    const ok = biz ? BUSINESS_ID_RE : /^\d{10}$/;
-    const ids = (await r.text()).split("\n").filter((x) => ok.test(x));
-    return xml(urlset(site, ids.map((id) => ({ path: biz ? `/biz/${id}` : `/b/${id}`, lastmod: biz ? bizAt : buildingsAt })), locale));
+    const locs = shardLocs(await r.text(), biz ? BUSINESS_ID_RE : /^\d{10}$/, biz ? "/biz/" : "/b/", biz ? bizAt : buildingsAt);
+    return xml(urlset(site, locs, locale));
   }
   return notFound();
 }

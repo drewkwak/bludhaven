@@ -10,6 +10,7 @@ import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { Logo } from "../features/brand/Logo";
 import { seoHead, siteOf } from "../features/seo/head";
+import { ContactLink, useContact } from "../features/shell/Contact";
 import { ThemeSwitch } from "../features/shell/ThemeSwitch";
 import { isKind, KINDS, replyOf, SUGGEST_PATH, type Kind, type Reply } from "../features/suggest/shape";
 import { getLocale, localHref } from "../lib/i18n";
@@ -46,7 +47,11 @@ type State = { k: "edit" } | { k: "sending" } | { k: "failed"; reason: keyof typ
 
 const post = async (body: Record<string, unknown>): Promise<Reply> =>
   replyOf(
-    await fetch(SUGGEST_PATH, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
+    await fetch(SUGGEST_PATH, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    })
       .then((res): Promise<unknown> => res.json())
       .catch(() => null),
   );
@@ -54,6 +59,7 @@ const post = async (body: Record<string, unknown>): Promise<Reply> =>
 function Suggest() {
   const { kind = "idea", page } = Route.useSearch();
   const [sent, setSent] = useState(false);
+  const contact = useContact();
   return (
     <div {...stylex.props(part.docPage)}>
       <header {...stylex.props(s.top, part.docTop)}>
@@ -66,6 +72,11 @@ function Suggest() {
       <main {...stylex.props(part.doc, s.main)}>
         <h1 {...stylex.props(s.h1)}>{m.suggest_h1()}</h1>
         <p {...stylex.props(s.lede)}>{m.suggest_lede()}</p>
+        {contact ? (
+          <p {...stylex.props(s.biz)}>
+            {m.suggest_business()} <ContactLink {...stylex.props(s.link)} />
+          </p>
+        ) : null}
         {sent ? (
           <div role="status" {...stylex.props(s.form)}>
             <p {...stylex.props(s.done)}>{m.suggest_sent()}</p>
@@ -90,7 +101,15 @@ function SuggestForm({ start, from, onSent }: { start: Kind; from?: string; onSe
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     setState({ k: "sending" });
-    const r = await post({ kind, text: f.get("text"), contact: f.get("contact"), website: f.get("website"), page: from ?? "", lang: getLocale(), ms: Date.now() - opened.current });
+    const r = await post({
+      kind,
+      text: f.get("text"),
+      contact: f.get("contact"),
+      website: f.get("website"),
+      page: from ?? "",
+      lang: getLocale(),
+      ms: Date.now() - opened.current,
+    });
     if (r.ok) onSent();
     else setState({ k: "failed", reason: r.reason });
   }
@@ -99,7 +118,14 @@ function SuggestForm({ start, from, onSent }: { start: Kind; from?: string; onSe
     <form onSubmit={(e) => void send(e)} {...stylex.props(s.form)}>
       <div role="radiogroup" aria-label={m.suggest_kind()} {...stylex.props(s.kinds)}>
         {KINDS.map((k) => (
-          <button key={k} type="button" role="radio" aria-checked={k === kind} onClick={() => setKind(k)} {...stylex.props(part.btn, k === kind ? part.solid : part.raised)}>
+          <button
+            key={k}
+            type="button"
+            role="radio"
+            aria-checked={k === kind}
+            onClick={() => setKind(k)}
+            {...stylex.props(part.btn, k === kind ? part.solid : part.raised)}
+          >
             {KIND_LABEL[k]()}
           </button>
         ))}
@@ -115,7 +141,11 @@ function SuggestForm({ start, from, onSent }: { start: Kind; from?: string; onSe
       </label>
       {/* People never see this field; a bot fills it in. */}
       <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" {...stylex.props(s.trap)} />
-      {state.k === "failed" ? <p role="alert" {...stylex.props(s.err)}>{ERROR[state.reason]()}</p> : null}
+      {state.k === "failed" ? (
+        <p role="alert" {...stylex.props(s.err)}>
+          {ERROR[state.reason]()}
+        </p>
+      ) : null}
       <button type="submit" disabled={state.k === "sending"} {...stylex.props(part.btn, part.solid, s.self)}>
         {state.k === "sending" ? m.suggest_sending() : m.suggest_send()}
       </button>
@@ -130,7 +160,9 @@ const s = stylex.create({
   crumb: { color: color.fg3, fontSize: t.sm },
   main: { maxWidth: "680px", marginInline: "auto", paddingInline: "20px", paddingBlock: "32px 64px" },
   h1: { fontSize: t.xl, fontWeight: t.w600, letterSpacing: t.trackTitle, marginBlock: "0 6px" },
-  lede: { color: color.fg2, fontSize: t.lg, lineHeight: t.lhLede, marginBlock: "0 24px" },
+  lede: { color: color.fg2, fontSize: t.lg, lineHeight: t.lhLede, marginBlock: "0 8px" },
+  biz: { color: color.fg3, fontSize: t.sm, marginBlock: "0 24px" },
+  link: { color: color.fg, overflowWrap: "anywhere" },
   form: { display: "flex", flexDirection: "column", gap: "16px" },
   kinds: { display: "flex", flexWrap: "wrap", gap: "8px" },
   label: { display: "flex", flexDirection: "column", gap: "6px", fontSize: t.sm, color: color.fg2 },

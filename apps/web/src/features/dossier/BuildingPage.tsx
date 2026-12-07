@@ -5,7 +5,7 @@ import type { SubwayFacts } from "../../lib/subway";
 import { BackButton } from "../shell/BackButton";
 import { Share } from "../share/Share";
 import { askedOnLot, cleanAsked } from "../../lib/asked";
-import { askedTitle, sameAddress } from "../../lib/askedName";
+import { askedOnBlock, askedTitle, sameAddress } from "../../lib/askedName";
 import * as stylex from "@stylexjs/stylex";
 import { themedSrc, useThemePick } from "../../lib/theme";
 import { count, moeUsd, pct, usd } from "@bludhaven/schema/format";
@@ -29,7 +29,7 @@ import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { EventStrip, type StripLane } from "./EventStrip";
 import { RentBand } from "./RentBand";
 import { Standing } from "./Standing";
-import { buildingClass, buildingWord, kindArticle, landUse, laneGroup, monthLong, monthShort, NY_DATE, prettyAddress, prettyOwner, rentChange, sideWord } from "./format";
+import { buildingClass, buildingWord, kindArticle, landUse, laneGroup, monthLong, monthShort, NY_DATE, prettyAddress, prettyOwner, rentChange, sideWord, usdShort } from "./format";
 import type { BuildingView } from "./types";
 import { buildingTitle, headerNames, lotName, tractLabel } from "./meta";
 import { lastBedbug, openCounts, partialSale, rodents, sales, STAB_STALE_YEARS, stabilized, stabShown, type openViolations, youngPeak } from "./card";
@@ -135,7 +135,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
   // Named by the address the person searched when PLUTO lists the lot under another (lib/asked).
   const listedAs = buildingTitle(v);
   const ask = cleanAsked(asked);
-  const typed = ask && askedOnLot(ask, v.lot) && !(v.lot.a && sameAddress(ask, v.lot.a)) ? askedTitle(ask) : undefined;
+  const typed = typedTitle(ask, v);
   // An official landmark goes by its name ("Empire State Building"), not its tax-lot address (QA-206);
   // the address the person typed, or the lot's, sits under it.
   const named = lotName(v.status);
@@ -374,6 +374,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               </>}>
               {/* The report's Rent line and the chart's own label already say it. */}
               <Stabilized years={stab.years} homes={lot.u} />
+              <p {...stylex.props(s.more)}><a href={localHref("/rent-stabilized#sure")} {...stylex.props(ps.a)}>{m.bld_stab_how()}</a></p>
             </Panel>
           ) : null}
       </>
@@ -902,6 +903,37 @@ function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; 
   );
 }
 
+/**
+ * The page's title from the address the person searched, when it names this lot under another address.
+ * A side street's address on a corner lot counts too ("35 Hope St" is 94 Havemeyer St), when its street
+ * and number are on this block; never another lot's own address, which is that lot's page.
+ */
+function typedTitle(ask: string | undefined, v: BuildingView): string | undefined {
+  if (ask == null) return undefined;
+  const block = v.block ?? [];
+  if (block.some(([b, a]) => b !== v.bbl && a != null && sameAddress(ask, a))) return undefined;
+  if (!askedOnLot(ask, v.lot) && !askedOnBlock(ask, [v.lot.a, ...(v.lot.aka ?? []), ...block.map((x) => x[1])])) return undefined;
+  if (v.lot.a != null && sameAddress(ask, v.lot.a)) return undefined;
+  return askedTitle(ask);
+}
+
+/** This lot's HPD violations over a landlord record's months, and its homes. */
+function hereRecord(lot: BuildingView["lot"], r: { from: number; to: number } | null | undefined) {
+  if (r == null || lot.u == null || lot.u <= 0) return undefined;
+  return { violations: laneSum(lot.e.hpdviol, r.from, r.to), homes: lot.u };
+}
+
+/**
+ * Under an open count, its window: at least how many were issued before the chart starts, else how many
+ * of those since then are closed.
+ */
+function openSub(all: number, issued: number, year: number) {
+  const before = all - issued;
+  if (before > 0) return m.bld_fixed_before({ count: before, n: count(before), year });
+  if (issued > 0) return m.bld_fixed_closed_of({ count: issued - all, n: count(issued - all), all: count(issued), year });
+  return m.bld_fixed_how();
+}
+
 /** The five questions people ask first, answered from this lot's records; a question whose data is not in the build is left out. */
 function reportCard({ v, open, openLoaded, bed, rat, sold, stab, salesLoaded }: {
   v: BuildingView; open: ReturnType<typeof openViolations>; openLoaded: boolean; bed: ReturnType<typeof lastBedbug>;
@@ -913,18 +945,27 @@ function reportCard({ v, open, openLoaded, bed, rat, sold, stab, salesLoaded }: 
   const net = v.network;
   if (net)
     out.push({ q: m.bld_q_landlord(), a: <a href={localHref(`/o/${net.id}${net.record?.worst ? "#worst" : ""}`)} {...stylex.props(ps.a)}>{landlordName(lot.o, net)}</a>,
-      sub: landlordSub(net, v.bbl, (a) => prettyAddress(a) ?? m.bld_a_building()), bad: (net.record?.pct ?? 0) >= 75 });
+      sub: landlordSub(net, v.bbl, (a) => prettyAddress(a) ?? m.bld_a_building(),
+        hereRecord(lot, net.record)), bad: (net.record?.pct ?? 0) >= 75 });
   else if (lot.o && v.owner && v.owner.n > 1)
     out.push({ q: m.bld_q_landlord(), a: prettyOwner(lot.o), sub: m.bld_owner_owns({ lots: count(v.owner.n), homes: count(v.owner.units) }) });
   if (openLoaded) {
-    const issued = laneSum(lot.e.hpdviol);
+    // Every count says its window: the chart's (START on), so "27 open" and "12 since 2010" can't read
+    // as a contradiction when most open ones are older than the chart (35 Hope St, Dec 7).
+    const year = monthOf(START).year;
+    const issued = laneSum(lot.e.hpdviol, START);
+    // The building code record (DOB, ECB) is a separate one: an office tower's "none issued" sat beside
+    // 247 building code violations on its own chart (Empire State Building, Dec 7).
+    const dob = laneSum(lot.e.dobviol, START);
     // HPD doesn't enforce the housing code in NYCHA buildings, so an empty HPD record there is not a clean one.
     if (v.housing === "public" && !open.all && !issued)
       out.push({ q: m.bld_q_fixed(), a: m.bld_fixed_not_hpd(), dim: true, sub: m.bld_fixed_nycha() });
     else out.push(open.all
       ? { q: m.bld_q_fixed(), a: open.c ? m.bld_open_hazard({ count: open.all, n: count(open.all), c: count(open.c) }) : m.bld_open({ count: open.all, n: count(open.all) }), bad: open.c > 0,
-          sub: issued >= open.all ? m.bld_fixed_closed_of({ count: issued - open.all, n: count(issued - open.all), all: count(issued) }) : m.bld_fixed_how() }
-      : { q: m.bld_q_fixed(), a: m.bld_fixed_none_open(), sub: issued ? m.bld_fixed_all_closed({ count: issued, n: count(issued) }) : m.bld_fixed_none_issued() });
+          sub: openSub(open.all, issued, year) }
+      : { q: m.bld_q_fixed(), a: m.bld_fixed_none_open(),
+          sub: [issued > 0 ? m.bld_fixed_all_closed({ count: issued, n: count(issued), year }) : m.bld_fixed_none_issued({ year }),
+            dob > 0 ? m.bld_fixed_dob_too({ count: dob, n: count(dob) }) : null].filter(Boolean).join("; ") });
   }
   // A one- or two-family house never files a bedbug report and has no stabilized homes to count:
   // an empty answer there reads as a gap. Its cards show only what the city did record.
@@ -1001,17 +1042,9 @@ function StillOpen({ o, total }: { o: NonNullable<BuildingView["openViol"]>; tot
           </li>
         ))}
       </ol>
+      <p {...stylex.props(s.more)}><a href={localHref("/building-violations#classes")} {...stylex.props(ps.a)}>{m.bld_open_how()}</a></p>
     </section>
   );
-}
-
-/** $4.11B, $3.85M, $610k, $9,500. */
-function usdShort(v: number) {
-  if (v >= 1e9) return `$${(v / 1e9).toFixed(2).replace(/\.?0+$/, "")}B`;
-  // $999,999 is "$1M", not "$1000k" (spot-check, Nov 30).
-  if (v >= 1e6 || Math.round(v / 1e3) >= 1000) return `$${(v / 1e6).toFixed(v >= 1e7 ? 1 : 2).replace(/\.?0+$/, "")}M`;
-  if (v >= 1e4) return `$${Math.round(v / 1e3)}k`;
-  return usd(v);
 }
 
 const s = stylex.create({

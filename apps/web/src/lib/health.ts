@@ -21,7 +21,8 @@ export type EhdpData = Record<string, Record<string, Record<string, [string, num
 const STOP = new Set(("the a an of in on by for to and or with what where which who how is are was were do does my our this that " +
   "rates rate highest lowest most least worst best neighborhood neighborhoods neighbourhood area areas nyc city new york place places " +
   "number percent people show me map rank ranked top bottom per visits visit emergency department hospital adults adult " +
-  "have has had get got need needed needs there any many much more less than under over with without from into about").split(" "));
+  "have has had get got need needed needs there any many much more less than under over with without from into about " +
+  "high higher low lower lots lot level levels bad worse manhattan bronx brooklyn queens staten island").split(" "));
 /** Asked about elsewhere: rent, crime, 311, trees, air (the environment answer), evictions. */
 const OWNED = /\b(rent|rents|crime|felon\w*|shoot\w*|311|noise|trees?|air quality|pollution|pm2\.?5|evict\w*|landlords?|violations?)\b/i;
 const CHILD = /\b(child\w*|kids?|youth|teen\w*|students?|age 5|5 to 17)\b/i;
@@ -89,3 +90,23 @@ export function latest(series: Record<string, [string, number | null][]> | undef
   }
   return { period, rows: rows.sort((a, b) => b.v - a.v || a.id.localeCompare(b.id)) };
 }
+
+const NAMES = new Map<number, string>();
+/** An indicator's name, once a question has picked it: what Ask is told the built-in answer shows. */
+export const indicatorName = (id: number): string | undefined => NAMES.get(id);
+
+/**
+ * The indicator the question names, or the first one a part of it names ("asthma rates and lots of
+ * trucks" ranks asthma): one ranking at a time, and Ask can still say what else was asked.
+ */
+export function pickAsked(q: string, inds: readonly EhdpIndicator[]): EhdpIndicator | undefined {
+  const split = OWNED.test(q) ? [] : q.split(/,|;|\band\b|\bplus\b/i);
+  // Two things asked ("asthma and truck traffic"): the one named first, never the better word match.
+  const first = split.length > 1 ? pickIndicator(split[0] ?? "", inds) : undefined;
+  const whole = first ?? pickIndicator(q, inds);
+  const parts = whole ? [] : split.map((x) => pickIndicator(x, inds)).filter((x) => x !== undefined);
+  const got = whole ?? parts[0];
+  if (got) NAMES.set(got.id, got.name);
+  return got;
+}
+

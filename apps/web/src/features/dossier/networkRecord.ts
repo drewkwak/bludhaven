@@ -31,7 +31,13 @@ export function networkRecordText(r: NetworkRecord): string {
 }
 
 /** The network's size and worst building, for the report card's "Who's the landlord?" row. People's names are never shown. */
-export function landlordSub(net: { n: number; units: number; orgs: number; record?: NetworkRecord | null }, bbl: string, address: (a: string | null) => string): string {
+export function landlordSub(
+  net: { n: number; units: number; orgs: number; record?: NetworkRecord | null },
+  bbl: string,
+  address: (a: string | null) => string,
+  /** This building's HPD violations over the record's months, and its homes: said beside the landlord's worst building. */
+  here?: { violations: number; homes: number },
+): string {
   const r = net.record;
   // Answer "is this landlord bad?" first, in one line, when the landlord is big enough to rank.
   const verdict = r && r.ranked && r.pct != null && r.homes > 0 && r.violations > 0
@@ -48,7 +54,16 @@ export function landlordSub(net: { n: number; units: number; orgs: number; recor
         homes: m.bld_nr_homes({ count: w.homes, n: count(w.homes) }),
         address: w.bbl === bbl ? "" : address(w.address),
       });
-  return [verdict, size, worst].filter(Boolean).join(" ");
+  return [verdict, size, worst, thisOne(w?.bbl, bbl, here)].filter(Boolean).join(" ");
+}
+
+/**
+ * Beside the landlord's worst building (by violations per home over 3 years), this building over the
+ * same months, so "worst: 5" doesn't read against this page's open count, which goes back decades.
+ */
+function thisOne(worstBbl: string | undefined, bbl: string, here: { violations: number; homes: number } | undefined) {
+  if (worstBbl == null || worstBbl === bbl || here == null || here.homes <= 0) return null;
+  return m.bld_nr_this_one({ count: here.violations, n: count(here.violations), homes: m.bld_nr_homes({ count: here.homes, n: count(here.homes) }) });
 }
 
 /**

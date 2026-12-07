@@ -6,7 +6,7 @@ import type { Got } from "./answer";
 import type { Env } from "./harness";
 
 /** Answers that claim to know: showing one of these for the wrong thing is the worst outcome. */
-const CLAIMS = new Set(["building", "place", "area", "dots", "help", "rank", "compare", "trend", "verdict", "page"]);
+const CLAIMS = new Set(["chain", "building", "place", "area", "dots", "help", "rank", "compare", "trend", "verdict", "page"]);
 /** Honest answers that don't claim: they say what's missing or ask. */
 const HONEST = new Set(["unread", "dont-have", "need", "choose"]);
 

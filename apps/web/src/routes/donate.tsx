@@ -2,6 +2,7 @@
 // Stripe's Checkout page takes the card; this page never sees it.
 import { part } from "@bludhaven/ui";
 import * as stylex from "@stylexjs/stylex";
+import { ContactLink, useContact } from "../features/shell/Contact";
 import { ThemeSwitch } from "../features/shell/ThemeSwitch";
 import { createFileRoute } from "@tanstack/react-router";
 import { BRAND_NAME } from "@bludhaven/ui/brand";
@@ -34,6 +35,7 @@ function DonatePage() {
   const { thanks } = Route.useSearch();
   const money = useMoney();
   const facts = Route.useLoaderData();
+  const contact = useContact();
   return (
     <div {...stylex.props(s.page, part.docPage)}>
       <header {...stylex.props(s.top, part.docTop)}>
@@ -45,6 +47,11 @@ function DonatePage() {
       </header>
       <main>
         <Donate money={money} facts={facts} {...(thanks ? { thanks } : {})} />
+        {contact ? (
+          <p {...stylex.props(s.contact)}>
+            {m.donate_contact()} <ContactLink {...stylex.props(s.link)} />
+          </p>
+        ) : null}
       </main>
     </div>
   );
@@ -68,4 +75,6 @@ const s = stylex.create({
   },
   brand: { display: "flex", alignItems: "center", height: "30px", color: color.fg, textDecoration: "none" },
   crumb: { color: color.fg3, fontSize: t.sm },
+  contact: { margin: 0, paddingBlock: space.s6, paddingInline: space.s4, textAlign: "center", color: color.fg3, fontSize: t.sm },
+  link: { color: color.fg2, overflowWrap: "anywhere" },
 });

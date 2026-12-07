@@ -66,7 +66,7 @@ export function BlockRats({ bbl, q = "", boot, ask }: { bbl: string; q?: string;
         <>
           {d.here ? (
             <a href={localHref(laneHref(bbl, "rodent"))} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
-              <span {...stylex.props(s.who)}><span {...stylex.props(s.name, s.strong)}>{here}</span><span {...stylex.props(s.sub)}>{d.here.lastRats >= 0 ? msg.pl_rats_here_rats({ month: monthName(d.here.lastRats) }) : d.here.last >= 0 ? msg.pl_rats_checked({ month: monthName(d.here.last) }) : msg.pl_rats_here_never()}</span></span>
+              <span {...stylex.props(s.who)}><span {...stylex.props(s.name, s.strong)}>{here}</span><span {...stylex.props(s.sub)}>{d.here.lastRats >= 0 ? msg.pl_rats_here_rats({ month: monthName(d.here.lastRats) }) : d.here.last >= 0 ? msg.pl_rats_checked({ month: monthName(d.here.last) }) : msg.pl_rats_here_never({ years: String(MONTHS / 12) })}</span></span>
               <span {...stylex.props(s.cell)}><span {...stylex.props(s.val)}>{count(d.here.inspections)}</span><span {...stylex.props(s.sub, st.end)}>{msg.pl_rats_col_checks()}</span></span>
               <span {...stylex.props(s.cell)}><span {...stylex.props(s.val, d.here.rats > 0 && s.strong)}>{count(d.here.rats)}</span><span {...stylex.props(s.sub, st.end)}>{msg.pl_rats_col_rats()}</span></span>
             </a>

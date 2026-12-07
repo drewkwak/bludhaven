@@ -4,10 +4,18 @@ import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 
-export type IconKind = "recent" | "address" | "sun" | "place" | "map" | "help" | "compare" | "shop";
+export type IconKind = "recent" | "address" | "sun" | "place" | "map" | "help" | "compare" | "shop" | "landlord";
 
 /** The drawing for one kind of row. */
 export function KindIcon({ kind }: { kind: IconKind }) {
+  // A key: the landlord's.
+  if (kind === "landlord")
+    return (
+      <svg viewBox="0 0 16 16" aria-hidden="true" {...stylex.props(s.icon)}>
+        <circle cx="5.5" cy="8" r="2.75" />
+        <path d="M8.25 8h6M12 8v2.25M14.25 8v1.75" />
+      </svg>
+    );
   return (
     <svg viewBox="0 0 16 16" aria-hidden="true" {...stylex.props(s.icon)}>
       {kind === "recent" ? (

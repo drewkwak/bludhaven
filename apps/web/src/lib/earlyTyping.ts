@@ -31,3 +31,12 @@ export function useEarlyTyping(ref: RefObject<HTMLInputElement | null>, put: (te
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 }
+
+/**
+ * Inline script for the server's page: until the page's code takes over the box, a tap on an example
+ * (a button with data-q) puts its question in the box with id `box`, as the example does once it runs,
+ * and sending the box waits for the code instead of reloading the page (the box's `data-go`).
+ */
+export function earlyExampleScript(box: string): string {
+  return `(function(){var b=document.getElementById(${JSON.stringify(box)});if(!b)return;function live(){for(var k in b)if(k.indexOf("__react")===0)return true;return false}function on(e){if(live()){document.removeEventListener("click",on,true);return}var t=e.target&&e.target.closest?e.target.closest("[data-q]"):null;if(!t)return;b.value=t.getAttribute("data-q")||"";b.dispatchEvent(new Event("input",{bubbles:true}));b.focus()}function go(e){if(live()){document.removeEventListener("submit",go,true);return}if(e.target!==b.form||!b.value.trim())return;e.preventDefault();b.setAttribute("data-go","1");b.dispatchEvent(new Event("input",{bubbles:true}))}document.addEventListener("click",on,true);document.addEventListener("submit",go,true)})()`;
+}

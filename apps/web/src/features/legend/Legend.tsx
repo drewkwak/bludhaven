@@ -1,5 +1,6 @@
 // The legend strip: a ruled line under the stage, not a card. Breaks as numbers, the unit and
 // years, the within-margin swatch with its dot texture, and "What is this number?".
+import { useScheme } from "../../lib/theme";
 import type { ReactNode } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
@@ -26,6 +27,13 @@ import { getLocale, intlLocale, localHref } from "../../lib/i18n";
 import { isCatName } from "../../lib/catNames";
 import { m } from "../../paraglide/messages.js";
 import { upperFirst } from "../../lib/titleCase";
+
+/** Dollars in a legend tick: "$38.4k" past ten thousand, else "$850". */
+const dollars = (b: number) => (b >= 10000 ? `$${(b / 1000).toFixed(1).replace(/[.]0$/, "")}k` : usd(b));
+
+/** A class break as the legend writes it: dollars, or "1,250" and "3.5" with the page's separators. */
+const tick = (b: number, digits: number, money: boolean) =>
+  money ? dollars(b) : b.toLocaleString(intlLocale(), { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 const MINUS = "−";
 
@@ -110,6 +118,7 @@ export function Legend({
   /** Under a simple answer (ADR 0029): the key only, without the category, count/change or "add rent" controls (QA-119). */
   simple?: boolean;
 }) {
+  const light = useScheme() === "light" ? "yes" : "no";
   const Head = ({ children }: { children: ReactNode }) => (
     <span {...stylex.props(s.head)}>
       {children}
@@ -212,7 +221,7 @@ export function Legend({
           )}
         </div>
         {pf ? (
-          <div {...stylex.props(s.ramp)}>
+          <div {...stylex.props(s.ramp, !pf.frame.ids.length && s.hidden)}>
             <Bars areas={pf.frame.areas.map((a) => ({ k: a.k - pf.shift }))} n={pc.length} level={pf.level} />
             <div {...stylex.props(s.sw)}>
               {pc.map((c, i) => (
@@ -228,7 +237,7 @@ export function Legend({
                 {...stylex.props(s.tk, i % 2 === 1 && s.tkThin)}
                 style={{ left: `${((i + 1) / (pc.length + 1.5)) * 100}%` }}
               >
-                {b.toFixed(pf.digits ?? 0)}
+                {tick(b, pf.digits ?? 0, pf.money === true)}
               </span>
             ))}
           </div>
@@ -322,8 +331,8 @@ export function Legend({
                   ? m.legend_dots_sub({ period: eventFrame.period })
                   : m.legend_dots_sub_city({ period: eventFrame.period, total: count(dots.total) })
                 : hex
-                  ? m.legend_hex_sub({ width: hex.width, period: eventFrame.period })
-                  : m.legend_count_sub({ unit: perUnit(eventFrame.level), period: eventFrame.period })}
+                  ? m.legend_hex_sub({ light, width: hex.width, period: eventFrame.period })
+                  : m.legend_count_sub({ light, unit: perUnit(eventFrame.level), period: eventFrame.period })}
           </span>
         </div>
         {dots ? null : (
@@ -590,6 +599,9 @@ function Bars({ areas, n, level }: { areas: readonly { k: number }[]; n: number;
   const c = Array.from({ length: n + 1 }, () => 0);
   for (const a of areas) c[a.k < 0 ? n : Math.min(n - 1, a.k)]!++;
   const top = Math.max(1, ...c);
+  // Even classes (quantile breaks) draw a flat gray strip that says nothing: leave it out.
+  const filled = c.slice(0, n).filter((x) => x > 0);
+  if (filled.length > 1 && top <= 1.5 * Math.min(...filled) && c[n] === 0) return null;
   const bar = (i: number) => (
     <span key={i} {...stylex.props(s.cell, s.barCell)} title={areasOf(level, c[i]!)}>
       <i
@@ -615,6 +627,7 @@ const LEGEND_TIGHT = "@container legend (max-width: 699.98px)";
 const pop = stylex.keyframes({ from: { opacity: 0, transform: "scale(0.95)" }, to: { opacity: 1, transform: "none" } });
 
 const s = stylex.create({
+  hidden: { display: "none" },
   legend: {
     position: "relative",
     display: "grid",

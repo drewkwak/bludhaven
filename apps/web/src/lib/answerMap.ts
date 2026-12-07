@@ -19,11 +19,17 @@ export type PaintInput =
       high: string;
       low: string;
       digits?: number;
+      /** The values are dollars (median income, rent): the legend writes "$38.4k", not "38403". */
+      money?: boolean;
       /**
        * Draw this over the dataset's own map. A panel that ranks per resident sets it, since the
        * dataset's map counts records and would color the places in a different order than the list.
        */
       over?: boolean;
+      /** Where the map frames the answer: the borough or neighborhood it is about. */
+      box?: [number, number, number, number];
+      /** Changes when the answer does: the map frames the box again even when it is the same box. */
+      fitKey?: string;
     }
   | {
       kind: "points";

@@ -10,6 +10,8 @@ const r = (re: string, to: string): Rule => [new RegExp(` ${re} `, "g"), to];
 const names = ["el barrio", "barrio chino", "loisaida"];
 
 const rules: Rule[] = [
+  // The silent h left off ("peatones eridos", "omicidios"): put back before any rule reads the word (QA-483).
+  r("(eridos?|eridas?|omicidios?|abitantes?|ogar(?:es)?)", "h$1"),
   // The building in the past (the page's Then view): "como se veia 350 5th Ave en 1924".
   r("como (?:se veia|era|lucia) (.+?) en (?:el (?:ano )?)?((?:18|19)\\d\\d)", "what did $1 look like in $2"),
   r("fotos? (?:antiguas?|viejas?|historicas?|de impuestos) (?:de|del)", "old photos of"),
@@ -37,6 +39,68 @@ const rules: Rule[] = [
   ),
   r("de quien es", "who owns"),
   r("quien(?:es)? vive(?:n)?", "who lives"),
+  // Chained searches (lib/chainRead): levels, counts, the city average and what a rate divides by,
+  // before "más" reads as "most" and "de 40" as an address number.
+  r("(?:codigos? postal(?:es)?|zip ?codes?|zips?)", "zip codes"),
+  // "Más ratas que la ciudad": a side against the city, before "tienen más" reads as "have the most" (QA-470).
+  r("(?:hay )?(?:mas|mayor cantidad de|mayor numero de) (\\S+(?: \\S+){0,3}?) (?:que(?: en)?|de lo que hay en) (?:(?:el |la )?(?:promedio|media)(?: de la ciudad)?|(?:toda |el resto de )?la ciudad|nueva york)", "$1 above average"),
+  r("(?:hay )?(?:menos) (\\S+(?: \\S+){0,3}?) (?:que(?: en)?|de lo que hay en) (?:(?:el |la )?(?:promedio|media)(?: de la ciudad)?|(?:toda |el resto de )?la ciudad|nueva york)", "$1 below average"),
+  // "Tiene más restaurantes japoneses que pizzerías": one thing against another, "more … than".
+  r("(?:tienen|tiene|hay) (?:mas) (\\S+(?: \\S+){0,3}?) que(?! (?:el|la|los|las|en) )", "have more $1 than"),
+  // "Tienen más quejas": "have the most", as English says it.
+  r("(?:tienen|tiene) (?:el |la |los |las )?(?:mas|most)(?! de \\d| que | than )", "have the most"),
+  r("(?:secciones?|sectores?|tractos?|distritos?) censales?", "census tracts"),
+  r("(?:renta|rentas|alquiler|alquileres) (?:alta|altas|alto|altos|elevad[oa]s?|car[oa]s?)", "high rent"),
+  r("(?:renta|rentas|alquiler|alquileres) (?:baja|bajas|bajo|bajos|barat[oa]s?)", "low rent"),
+  r("(?:relacion(?:es)?|correlacion(?:es)?|vinculo|conexion)", "relationship"),
+  r("entre(?! semana)", "between"),
+  r("(?:quita|quitar|quitale|elimina|eliminar|borra|borrar|saca|sacar)", "remove"),
+  r("(?:ordena|ordenar|ordenalo|ordenalos|clasifica)(?: por)?", "sort by"),
+  r("(?:solo|solamente|nada mas)", "only"),
+  r("(?:en vez|en lugar)(?: de eso)?", "instead"),
+  r("(?:mas de|mas que|sobre|encima de) (\\d+)", "more than $1"),
+  r("(\\d+) (?:o|y) mas", "$1 or more"),
+  r("(?:al menos|por lo menos|como minimo|minimo) (\\d+)", "at least $1"),
+  r("(?:menos de|menos que|debajo de) (\\d+)", "fewer than $1"),
+  r("(?:los |las )?(\\d+) (?:primer[oa]s|principales)", "top $1"),
+  r("(?:los |las )?primer[oa]s (\\d+)", "top $1"),
+  r("(?:por encima|arriba|encima) (?:del promedio|de la media(?:na)?)|sobre el promedio|mas (?:alt[oa]s?) que el promedio", "above average"),
+  r("(?:por debajo|debajo) (?:del promedio|de la media(?:na)?)|bajo el promedio|mas (?:baj[oa]s?) que el promedio", "below average"),
+  // "Los ingresos más bajos", "las rentas más altas": the lowest or highest, a ranking (QA-481).
+  r("mas baj[oa]s?", "lowest"),
+  r("mas alt[oa]s?", "highest"),
+  r("(?:superan|supera|superen|exceden|excede|rebasan|rebasa) (?:la tasa|el promedio|la media(?:na)?|el nivel)(?: de (?:la ciudad|nyc|nueva york))?(?: en)?", "exceed the city rate in"),
+  r("(?:elevad[oa]s?)", "high"),
+  // Only before a borough: "fuera de casa" is not a stack.
+  r("(?:excepto|salvo|fuera de|sin contar|sin incluir|que no sean? de)(?= (?:el |la )?(?:bronx|brooklyn|manhattan|queens|staten island))", "excluding"),
+  r("(?:atropellos|atropellad[oa]s|peatones (?:heridos|lesionados|atropellados)|(?:lesiones|heridas|heridos|lesionados) (?:de|a) peatones)", "pedestrian injuries"),
+  r("por (?:persona|habitante|residente|cada (?:\\d+ )?(?:personas|habitantes|residentes))|per capita", "per person"),
+  r("por (?:vivienda|apartamento|unidad|hogar)", "per home"),
+  r("en total", "in total"),
+  r("licorerias?|tiendas? de (?:licores?|bebidas alcoholicas)", "liquor stores"),
+  r("licencias? (?:de|para) (?:alcohol|licor(?:es)?|bebidas alcoholicas)", "liquor licenses"),
+  r("bares", "bars"),
+  r("(?:desalojan|desalojaron|desalojando)(?: a (?:la gente|familias|inquilinos))?", "evictions"),
+  // "Al menos un tiroteo", "algún tiroteo": the areas that have some (QA-467).
+  // "Y hay muchos desalojos": "there are many", the side its own word says, never "any" (QA-505).
+  r("hay ((?:much|bastant|demasiad|poc|tant)[a-z]*)", "$1"),
+  r("al menos (?:un|una|uno)", "at least one"),
+  r("(?:algun|alguna|algunos|algunas)", "any"),
+  // "Ratas e ingresos": "y" is written "e" before an i sound.
+  r("e (i\\S*)", "and $1"),
+  r("(?:de )?(?:bajos|menores|pocos) ingresos|ingresos (?:bajos|menores)", "low income"),
+  r("(?:de )?(?:altos|mayores) ingresos|ingresos (?:altos|mayores)", "high income"),
+  r("(?:coinciden|coincide|se superponen|se cruzan|se juntan)", "overlap"),
+  r("sus", "their"),
+  r("(?:pobres|humildes)", "poor"),
+  r("(?:ricos|ricas|adinerad[oa]s)", "wealthy"),
+  r("(?:muchos|muchas|mucho|mucha)", "lots of"),
+  r("(?:pocos|pocas|poco|poca)", "few"),
+  r("inspecciones? de (?:ratas|roedores)", "rat inspections"),
+  r("(?:arrestos?|detenciones?)", "arrests"),
+  r("(?:choques|accidentes|colisiones)(?: de (?:transito|trafico|autos?|carros?))?", "crashes"),
+  r("(?:agrega|agregale|agregar|anade|anadir|suma|sumar|incluye|incluir)", "add"),
+  r("(?:luego|despues|entonces)", "then"),
   r("(?:puedo|se puede) (?:estacionar(?:me)?|parquear(?:me)?|aparcar|dejar el carro|dejar mi carro)", "can i park"),
   r("cuanto sol (?:recibe|tiene|le da a|le da|entra en|entra a) (.+)", "how much sun does $1 get"),
   // "mí" (me) and "mi" (my) differ only by the accent normalize drops; a possessive always has its
@@ -59,6 +123,17 @@ const rules: Rule[] = [
   // "de Brooklyn", "del Bronx": in the borough.
   r("(?:de|del|en) (?:el )?(manhattan|brooklyn|queens|bronx|staten island)", "in $1"),
   // Measures and things, multi-word first (Spanish puts the kind before what it's of).
+  // Stacked searches' measures (lib/chainRead), before their single words read alone.
+  r("(?:violaciones|infracciones) (?:de |del )?(?:la )?hpd", "hpd violations"),
+  r("(?:violaciones|infracciones) (?:de |en )?(?:la )?(?:vivienda|viviendas|edificios)", "housing violations"),
+  r("licencias? (?:de|para) (?:bares|alcohol|licores|bebidas)", "bar licenses"),
+  r("llamadas? (?:de|a|por) (?:ambulancias?|emergencias medicas|ems)", "ems calls"),
+  r("ambulancias?", "ems calls"),
+  r("(?:incendios?|fuegos)", "fires"),
+  r("accidentes? (?:de|del) (?:trafico|transito|autos?|coches?|carros?)|choques", "crashes"),
+  r("bajo (?:el )?promedio", "below average"),
+  r("(?:alto|alta|altos|altas|elevad[oa]s?)", "high"),
+  r("(?:bajos|bajas|bajo)", "low"),
   r("quejas? (?:de|por) ruido", "noise complaints"),
   // Hate crimes (lib/hate): the crime and its motive, before "crimen" alone reads as crime.
   r("(?:crimenes|crimen|delitos?|ataques?|incidentes?|agresiones?) (?:de|por) odio", "hate crimes"),
@@ -74,6 +149,8 @@ const rules: Rule[] = [
   r("quejas? (?:al|del|de) 311", "311 complaints"),
   r("quejas? (?:de|por) (?:calefaccion|calor)", "heat complaints"),
   r("(?:sin|falta de) (?:calefaccion|calor)", "no heat"),
+  r("(?:hace|hay) frio (?:adentro|dentro|en (?:casa|las casas|los apartamentos|los edificios))", "it is cold inside"),
+  r("(?:apartamentos|casas|edificios) (?:frios|frias|helad[oa]s)", "cold apartments"),
   r("agua caliente", "hot water"),
   r(
     "(edificios?|apartamentos?|departamentos?|viviendas?) (?:de|con) (?:renta|alquiler) (?:estabilizada|estabilizado|regulada|regulado)",
@@ -191,6 +268,9 @@ const rules: Rule[] = [
   r("(?:calefaccion|calor)", "heat"),
   r("(?:desalojos?|desahucios?|lanzamientos?)", "evictions"),
   r("(?:infracciones|infraccion|violaciones|violacion)", "violations"),
+  // "¿Qué caseros…?" asks which of them, as "which landlords" does in English.
+  r("(?:que|cuales)(?= (?:duenos|duenas|propietarios|caseros|arrendadores|landlords) )", "which"),
+  r("(?:duenos|duenas|propietarios|caseros|arrendadores|landlords)", "landlords"),
   r("(?:duenos?|duenas?|propietarios?|caseros?|arrendadores?|landlord)", "landlord"),
   r("inquilinos?", "tenants"),
   r("edificios", "buildings"),
@@ -218,6 +298,10 @@ const rules: Rule[] = [
   r("(?:obras?|construccion(?:es)?)", "construction"),
   r("permisos?", "permits"),
   r("basura", "trash"),
+  // Measures people stack that Pier holds no numbers for by area: read, so the box says so plainly.
+  r("asma", "asthma"),
+  r("(?:trafico de )?camion(?:es)?", "trucks"),
+  r("contaminacion(?: del aire)?|calidad del aire", "air pollution"),
   r("grafitis?", "graffiti"),
   r("(?:estacionamiento|parqueo|estacionar|parquear|aparcar)", "parking"),
   r("(?:sol|luz solar|luz del sol|luz natural)", "sunlight"),
@@ -250,6 +334,8 @@ const rules: Rule[] = [
   r("(?:menos|menor)", "least"),
   r("(?:tendencia|tendencias)", "trend"),
   r("(?:subiendo|aumentando|aumento|aumentos|sube|suben)", "going up"),
+  // "La renta subió": a change over time, which a stack leaves out (QA-505).
+  r("(?:subio|subieron|aumentaron|crecio|crecieron|empeoro|empeoraron)", "rose"),
   r("(?:bajando|disminuyendo|baja|bajan)", "going down"),
   r("(?:ahora|ahorita|actualmente)", "now"),
   r("hoy", "today"),
@@ -260,9 +346,11 @@ const rules: Rule[] = [
   r("(?:cuantos|cuantas)", "how many"),
   r("cuanto", "how much"),
   r("cuando", "when"),
+  r("(?:donde|adonde) hay", "where there are"),
   r("(?:donde|adonde)", "where"),
   r("(?:cual|cuales)", "which"),
-  r("(?:muestrame|muestra|mostrar|ensename|ver|buscar|busca)", "show me"),
+  r("(?:muestrame|muestra|mostrar|ensename|ver|buscar|busca|pon|ponme|dame)", "show me"),
+  r("hay mas", "more"),
   r("hay", "any"),
   r("(?:vivir|vive|viven)", "live"),
   r("(?:bueno|buena|buenos|buenas|buen)", "good"),
@@ -273,7 +361,13 @@ const rules: Rule[] = [
   r("(?:para|por)", "for"),
   r("(?:el|la|los|las|un|una|unos|unas|lo)", "the"),
   r("(?:mi|mis)", "my"),
+  r("pero", "but"),
+  r("(?:tienen|tiene)", "have"),
   r("y", "and"),
+  // After "sin calefacción" reads as no heat.
+  r("con", "with"),
+  r("sin", "without"),
+  r("promedio", "average"),
   r("(?:o|u)", "or"),
   r("(?:que|como|por que)", "what"),
   r("(?:hola|buenas|gracias)", "hi"),
@@ -282,6 +376,12 @@ const rules: Rule[] = [
 // The reader's phrases written back, for a note's "Try …": longest first.
 const back: [string, string][] = (
   [
+    ["excluding", "excepto"],
+    ["community districts", "distritos comunitarios"],
+    ["police precincts", "precintos policiales"],
+    ["precincts", "precintos"],
+    ["last year", "el año pasado"],
+    ["rose", "subió"],
     ["noise complaints", "quejas de ruido"],
     ["heat complaints", "quejas de calefacción"],
     ["311 complaints", "quejas al 311"],

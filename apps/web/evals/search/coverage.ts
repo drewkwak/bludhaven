@@ -34,7 +34,7 @@ export const COVERAGE: Record<string, Coverage> = {
   help: { searches: ["food pantry near me", "free clinic in harlem", "free wifi in queens"] },
   hpd: { searches: ["hpd violations in crown heights"] },
   intersections: { searches: ["most dangerous intersections in brooklyn"] },
-  landlords: { searches: ["worst landlords in the bronx", "is the landlord of stuy town bad"] },
+  landlords: { searches: ["worst landlords in the bronx", "is the landlord of stuy town bad", "worst landlords in the bronx with the most heat complaints"] },
   liquor: { searches: ["bars in the east village"] },
   litigations: { searches: ["housing court cases in the bronx"] },
   lotdeeds: { searches: ["when was the empire state building sold"] },
@@ -54,6 +54,7 @@ export const COVERAGE: Record<string, Coverage> = {
   schools: { searches: ["schools in park slope"] },
   shootings: { searches: ["shootings in brownsville"] },
   subway: { searches: ["subway stations in astoria"] },
+  subwaycrime: { searches: ["which subway station has the most crimes", "safest subway line"] },
   subwayfacts: { searches: ["when is the next L train at Bedford Av", "atlantic av station"] },
   trees: { searches: ["trees in park slope"] },
   violence: { searches: ["murders in east new york"] },
@@ -71,7 +72,7 @@ export const COVERAGE: Record<string, Coverage> = {
   standouts: { internal: "what stands out about a place, shown on its page" },
   around: { internal: "per-place summaries behind compare answers" },
   pumsrent: { internal: "rent distribution behind verdicts" },
-  restaurantlists: { internal: "restaurant lists behind restaurant answers" },
+  restaurantlists: { searches: ["which zipcode has more japanese restaurants than pizza?", "which neighborhood has the most pizza places"] },
 };
 
 /**

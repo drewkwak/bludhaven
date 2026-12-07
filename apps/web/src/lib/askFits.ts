@@ -6,6 +6,9 @@ import type { EntityRef, Query } from "@bludhaven/schema";
 import { BUILDING_LANES } from "@bludhaven/schema/building";
 import type { Decision } from "../features/search/route";
 import { answersWhen, timeAsked } from "./askFit";
+import { readCat } from "./subwayCrime";
+import { cuisineOf, readCuisineCat } from "./cuisines";
+import { indicatorName } from "./health";
 
 /**
  * A built-in answer offered to Ask: its description, whether the quick word check (lib/askFit)
@@ -52,6 +55,10 @@ const CAT_WORDS: Record<string, string> = {
   night: "at night (10 pm to 7 am) against by day, by hour",
   day: "by day (7 am to 10 pm; mornings and afternoons) against at night, by hour",
   felony: "felonies",
+  shootings: "shooting incidents",
+  arrests: "arrests",
+  "complaints-f": "felony complaints",
+  heat: "heat and hot water complaints",
   open: "open HPD housing violations",
 };
 
@@ -74,6 +81,26 @@ const PANEL_WORDS: Record<string, (where: string) => string> = {
   "rentstab:lost": () => "Where rent-stabilized apartments are disappearing: neighborhoods and buildings by stabilized units lost on tax bills since the first year on file",
 };
 
+/** The subway crime ranking (lib/subwayCrime): by station complex or by line, never by neighborhood. */
+function subwayCrimeWords(cat: string | undefined): string {
+  const { grain, order, kind } = readCat(cat);
+  const what = kind === "violent" ? "violent felonies (murder, rape, robbery, felony assault)" : "NYPD's seven major felonies";
+  const units = grain === "line" ? "subway lines (each line's stations together)" : "subway stations (station complexes)";
+  const how = { count: "most first, by count", rate: "highest first, per million rides", low: "fewest first, per million rides (safest)" }[order];
+  return `Ranks ${units} by ${what} reported in the subway, latest full year, ${how}`;
+}
+
+/** Restaurants by cuisine (lib/cuisines): areas by how many serve a cuisine, or where one outnumbers another. */
+function cuisineWords(cat: string | undefined, where: string): string {
+  const x = readCuisineCat(cat);
+  if (!x) return "Restaurants by cuisine";
+  const units = { zip: "ZIP codes", nta: "neighborhoods", borough: "boroughs" }[x.grain];
+  const a = cuisineOf(x.a)?.en ?? x.a;
+  const src = "open restaurants by the cuisine the health department lists for each, one per restaurant";
+  if (x.order === "vs") return `Lists ${units}${where} where ${a} restaurants outnumber ${cuisineOf(x.b)?.en ?? x.b} restaurants, biggest gap first, with both counts (${src})`;
+  return `Ranks ${units}${where} by how many ${a} restaurants they have, ${x.order === "fewest" ? "fewest" : "most"} first (${src})`;
+}
+
 const KIND: Record<string, string> = {
   nta: "neighborhoods",
   tract: "census tracts",
@@ -85,6 +112,13 @@ const KIND: Record<string, string> = {
 };
 
 /** A built-in answer of the panel kind (lib/askLocal) in plain words. `name` names a place by its ref. */
+/**
+ * Built-in answers that read two things named in one question themselves ("more Japanese
+ * restaurants than pizza"): stacking words don't take the question away from them.
+ */
+const READS_BOTH = new Set(["cuisines"]);
+export const readsBoth = (x: Query) => x.measures.some((m) => "dataset" in m && READS_BOTH.has(m.dataset));
+
 /** Whether a built-in answer of the panel kind shows counts over time. */
 export const queryOverTime = (x: Query) => answersWhen(x);
 
@@ -100,9 +134,25 @@ export function entityNamer(typed: string | undefined, onScreen: string | undefi
     const n = e.kind === "nta" ? ntaName(e.id) : undefined;
     if (n) return around(n);
     if (e.kind === "tract" && typed) return `the census tract around ${typed}`;
+    if (e.kind === "borough") return BOROUGHS[e.id];
     return undefined;
   };
 }
+
+/** "per resident (per capita)": a rate's denominator, so a question asking per person sees the answer is one. */
+function perWords(x: Query): string {
+  if (x.norm.kind !== "per" || x.norm.denominator === "none") return "";
+  const d = x.norm.denominator.replace(/s$/, "");
+  return d === "resident" ? " per resident (per capita)" : ` per ${d}`;
+}
+
+/** Rankings whose rows aren't neighborhoods: what each one ranks, so Ask offers it for the unit asked. */
+const RANKED_UNITS: Record<string, string> = {
+  precincts: "police precincts (NYPD precincts)",
+  intersections: "street intersections",
+};
+
+const BOROUGHS: Record<string, string> = { "36061": "Manhattan", "36005": "the Bronx", "36047": "Brooklyn", "36081": "Queens", "36085": "Staten Island" };
 
 /** What one building's own answers show (features/place/QueryPanel), by their set and category. */
 function lotRecordWords(dataset: string, cat: string | undefined): string | undefined {
@@ -146,13 +196,17 @@ export function describeQuery(x: Query, name: (e: EntityRef) => string | undefin
   const m0 = x.measures[0];
   const panel = m0 && "dataset" in m0 ? PANEL_WORDS[`${m0.dataset}:${m0.cat ?? ""}`] : undefined;
   if (panel) return panel(where);
+  const health = m0 && "dataset" in m0 && m0.dataset === "ehdp" && m0.cat ? indicatorName(Number(m0.cat.split("-")[0])) : undefined;
+  if (health) return `Ranks community districts${where} by ${health} (Health Department), ${m0 && "cat" in m0 && m0.cat?.endsWith("-low") ? "lowest" : "highest"} first, latest year, against the city rate`;
+  if (m0 && "dataset" in m0 && m0.dataset === "subwaycrime") return subwayCrimeWords(m0.cat);
+  if (m0 && "dataset" in m0 && m0.dataset === "cuisines") return cuisineWords(m0.cat, places.length ? ` in ${places.join(", ")}` : "");
   switch (x.op) {
     case "rank": {
       const lots = x.measures.some((m) => "dataset" in m && (m.dataset === "landlords" || m.dataset === "buildings"));
       const scope = places.length ? ` in ${places.join(", ")}` : "";
       return lots
         ? `Lists individual buildings or landlords${scope} with the most ${what}, latest year`
-        : `Ranks neighborhoods${scope} by ${what}, latest year (which places have the most; not years, not individual buildings)`;
+        : `Ranks ${RANKED_UNITS[m0 && "dataset" in m0 ? m0.dataset : ""] ?? "neighborhoods"}${scope} by ${what}${perWords(x)}, latest year (which places have the most; not years, not individual buildings)`;
     }
     case "compare":
       if (x.measures.some((m) => "preset" in m))

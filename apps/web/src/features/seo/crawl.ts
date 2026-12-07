@@ -42,10 +42,11 @@ export function sitemapIndex(site: Site, maps: Loc[]) {
  * (hreflang, the same links the page's head carries), so search engines pair the copies even before
  * they crawl them. A language's sitemaps hold the same pages as English's, under its own prefix.
  */
-export function urlset(site: Site, urls: Loc[], locale: Locale = "en") {
+export function urlset(site: Site, urls: Loc[], locale: Locale = "en", oneLanguage = false) {
   if (urls.length > SITEMAP_MAX) throw new Error(`a sitemap holds at most ${SITEMAP_MAX} URLs, got ${urls.length}`);
   const origin = esc(site.origin);
-  const langs = SITEMAP_LOCALES.length > 1 ? [...SITEMAP_LOCALES.map((l) => [l, l] as const), ["x-default", "en"] as const] : [];
+  // A page in one language only (a story) lists no other copies.
+  const langs = SITEMAP_LOCALES.length > 1 && !oneLanguage ? [...SITEMAP_LOCALES.map((l) => [l, l] as const), ["x-default", "en"] as const] : [];
   const body = urls
     .map((u) => {
       const p = /[&<>"]/.test(u.path) ? esc(u.path) : u.path;
@@ -68,7 +69,22 @@ export const sitemapDir = (l: Locale) => (l === "en" ? "/sitemaps/" : `/sitemaps
 export const SITEMAP_LOCALES: readonly Locale[] = INDEXED;
 
 /** The pages that are not entities: the map, the directory, the benefits checkup, the restaurant grades guide, the stories, the catalog and the privacy note. */
-export const STATIC_PAGES = ["/", "/benefits", "/restaurant-grades", "/places", "/stories", "/catalog", "/privacy", "/donate"];
+export const STATIC_PAGES = ["/", "/benefits", "/restaurant-grades", "/rent-stabilized", "/building-violations", "/places", "/stories", "/catalog", "/privacy", "/donate"];
+
+/**
+ * A sitemap shard's pages: one id a line, optionally followed by a tab and that page's last-changed
+ * day (building shards since Dec 2026). A line without one takes the dataset's date.
+ */
+export function shardLocs(text: string, ok: RegExp, prefix: string, fallback: string | undefined): Loc[] {
+  const out: Loc[] = [];
+  for (const line of text.split("\n")) {
+    const [id = "", at] = line.split("\t");
+    if (!ok.test(id)) continue;
+    const lastmod = at && /^\d{4}-\d{2}-\d{2}$/.test(at) ? at : fallback;
+    out.push(lastmod ? { path: `${prefix}${id}`, lastmod } : { path: `${prefix}${id}` });
+  }
+  return out;
+}
 
 /** The pipeline's sitemap shard list for building and business pages (`files.sitemap` + "index.json"). */
 export interface BuildingShards {

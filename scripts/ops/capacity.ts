@@ -158,6 +158,59 @@ else {
   console.log(`\nMonth at this day's rate (rough): $${sum.toFixed(0)} = $5 plan + ${parts.join(" + ")}`);
 }
 
+// The billing period so far, day by day (Cloudflare bills from the 23rd; BILLING_DAY overrides),
+// and what it comes to at list prices: the allowances apply to the period, not to a day.
+{
+  const billDay = Number(process.env.BILLING_DAY ?? 23);
+  const now = new Date();
+  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (now.getUTCDate() >= billDay ? 0 : 1), billDay));
+  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  const B = `query($acc: String!, $from: Date!, $to: Date!) { viewer { accounts(filter: {accountTag: $acc}) {
+    w: workersInvocationsAdaptive(limit: 2000, filter: {date_geq: $from, date_leq: $to}) { sum { requests cpuTimeUs } dimensions { date scriptName } }
+    r: r2OperationsAdaptiveGroups(limit: 2000, filter: {date_geq: $from, date_leq: $to}) { sum { requests } dimensions { date actionType } }
+    d: durableObjectsInvocationsAdaptiveGroups(limit: 2000, filter: {date_geq: $from, date_leq: $to}) { sum { requests } dimensions { date } } } } }`;
+  type Sum<D> = { sum: { requests: number; cpuTimeUs: number }; dimensions: D };
+  type Period = {
+    w: Sum<{ date: string }>[];
+    r: Sum<{ date: string; actionType: string }>[];
+    d?: Sum<{ date: string }>[];
+  };
+  const b = await gql<{ viewer?: { accounts?: Period[] } }>(B, { acc: account, from: iso(start), to: iso(now) });
+  const a = b.data?.viewer?.accounts?.[0];
+  if (!a) unavailable("Billing period", b.errors?.map((e) => e.message).join("; ") ?? "no data");
+  else {
+    type Day = { req: number; cpuMs: number; r2A: number; r2B: number; doReq: number; crawl: number };
+    const days = new Map<string, Day>();
+    const at = (d: string): Day => {
+      const had = days.get(d);
+      if (had) return had;
+      const fresh = { req: 0, cpuMs: 0, r2A: 0, r2B: 0, doReq: 0, crawl: 0 };
+      days.set(d, fresh);
+      return fresh;
+    };
+    for (const w of a.w) {
+      at(w.dimensions.date).req += w.sum.requests;
+      at(w.dimensions.date).cpuMs += w.sum.cpuTimeUs / 1000;
+    }
+    for (const r of a.r) {
+      if (/^(GetObject|HeadObject|HeadBucket)$/.test(r.dimensions.actionType)) at(r.dimensions.date).r2B += r.sum.requests;
+      else at(r.dimensions.date).r2A += r.sum.requests;
+    }
+    for (const d of a.d ?? []) at(d.dimensions.date).doReq += d.sum.requests;
+    console.log(`\nBilling period from ${iso(start)}, whole account, by day (Worker requests, CPU, R2 reads, R2 writes, Durable Object requests):`);
+    const t = { req: 0, cpuMs: 0, r2A: 0, r2B: 0, doReq: 0 };
+    for (const [d, v] of [...days].sort((x, y) => x[0].localeCompare(y[0]))) {
+      t.req += v.req; t.cpuMs += v.cpuMs; t.r2A += v.r2A; t.r2B += v.r2B; t.doReq += v.doReq;
+      console.log(`  ${d}  ${n(v.req).padStart(11)} req  ${n(v.cpuMs / 1000).padStart(9)} cpu-s  ${n(v.r2B).padStart(11)} r2 reads  ${n(v.r2A).padStart(9)} r2 writes  ${n(v.doReq).padStart(8)} DO`);
+    }
+    const over = (x: number, free: number) => Math.max(0, x - free) / 1e6;
+    const cost = { requests: over(t.req, 10e6) * 0.3, cpu: over(t.cpuMs, 30e6) * 0.02, r2Reads: over(t.r2B, 10e6) * 0.36, r2Writes: over(t.r2A, 1e6) * 4.5, durableObjects: over(t.doReq, 1e6) * 0.15 };
+    const metered = Object.values(cost).reduce((x, y) => x + y, 0);
+    console.log(`  period so far: ${n(t.req)} req, ${n(t.cpuMs / 1000)} cpu-s, ${n(t.r2B)} R2 reads, ${n(t.r2A)} R2 writes, ${n(t.doReq)} DO requests`);
+    console.log(`  metered so far at list prices (rough, excludes the $5 plan and storage): $${metered.toFixed(2)} = ${Object.entries(cost).map(([k, v]) => `${k} $${v.toFixed(2)}`).join(" + ")}`);
+  }
+}
+
 // The zone: responses by status class and cache result, and the busiest hours.
 if (zoneId) {
   const Z = `query($zone: String!, $since: Time!, $until: Time!) { viewer { zones(filter: {zoneTag: $zone}) {

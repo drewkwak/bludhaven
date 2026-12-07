@@ -36,8 +36,9 @@ body{margin:0;color:var(--ink);font-family:Arch,system-ui,sans-serif;font-varian
 .stage{position:sticky;top:0;height:100vh;height:100svh;display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto}
 .head{margin:10px 40px 0;font-size:13px;font-stretch:80%;font-weight:600;display:flex;justify-content:space-between;padding-bottom:6px;border-bottom:1px solid var(--hair)}
 .head span:last-child{font-weight:450;color:var(--ink2)}
-.box{position:relative;margin:0 40px;min-height:0}
-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.box{position:relative;margin:0 40px;min-height:0;overflow:hidden}
+.box img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;will-change:transform;visibility:hidden}
+.box img.hi{visibility:visible;opacity:0}
 .bot{display:grid;margin:0 40px;border-top:2px solid var(--rule);padding:18px 0 28px}
 .bot>*{grid-area:1/1;opacity:0;transition:opacity .12s ease-out;margin:0}
 .bot>.on{opacity:1;transition:opacity .2s cubic-bezier(.22,1,.36,1) .12s}
@@ -99,7 +100,7 @@ svg text{font-family:Arch,system-ui,sans-serif;font-stretch:87%}
     <div class="mast"><svg class="logo" viewBox="0 0 103.91 32" role="img" aria-label="Pier"><path d="M3 7h26v3.6h-26ZM6 10.6h3.6v8.4h-3.6ZM14.2 10.6h3.6v8.4h-3.6ZM22.4 10.6h3.6v8.4h-3.6ZM45.24 4.97h3.56v22.07h-3.56ZM48.81 4.97h11v3.56h-11ZM56.24 8.53h3.56v6.11h-3.56ZM48.81 14.64h11v3.56h-11ZM64.05 4.97h3.56v22.07h-3.56ZM71.86 4.97h3.56v22.07h-3.56ZM75.42 4.97h9.68v3.56h-9.68ZM75.42 14.22h7.29v3.56h-7.29ZM75.42 23.47h9.68v3.56h-9.68ZM89.35 4.97h3.56v22.07h-3.56ZM92.91 4.97h11v3.56h-11ZM100.35 8.53h3.56v6.11h-3.56ZM92.91 14.64h11v3.56h-11ZM95.46 18.21H99.56L103.91 27.03H99.81Z" fill="#15171b"/><path d="M6 21.4h3.6v2.6h-3.6ZM14.2 21.4h3.6v4.6h-3.6ZM22.4 21.4h3.6v6.6h-3.6Z" fill="#15171b" opacity=".5"/><path d="M1.5 19h29v2.4h-29Z" fill="#1f3b9c"/></svg><span>Dec. 2026</span></div>
     <div class="rule2"></div>
     <div class="head"><span>A grades given at an inspection that cited pests, newest first</span><span>1,625 records</span></div>
-    <div class="box"><canvas id="cv"></canvas></div>
+    <div class="box"></div>
     <div class="bot">
       <div class="title cap on" data-i="0">
         <h1>A third of New York's <span style="white-space:nowrap">A-grade</span> restaurants were cited for mice, rats or roaches</h1>
@@ -157,127 +158,49 @@ svg text{font-family:Arch,system-ui,sans-serif;font-stretch:87%}
 </article>
 <div class="foot"><span>Pier · Dec. 2026</span><span>See something wrong? <a href="__ORIGIN__/suggest" style="color:inherit">Tell us</a>.</span></div>
 <script>
-const MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
-const SM=["Jan.","Feb.","March","April","May","June","July","Aug.","Sept.","Oct.","Nov.","Dec."];
-const cv=document.getElementById("cv"),ctx=cv.getContext("2d"),sec=document.getElementById("s");
+const sec=document.getElementById("s"),box=document.querySelector(".box");
 const caps=[...document.querySelectorAll(".bot>[data-i]")];
 const BLUE="#1f3b9c",INK="#15171b",INK2="#4b505a",HAIR="#c9ccd2";
-let D,W,H,dpr,phone,items,C,z0,colStep,colW,lh,Fr,pad,fw,fh;
-const F=(w,s,st)=>`${w} ${st} ${s}px Arch`;
-async function init(){
-  D=await (await fetch("/s/a-grade-restaurants/records.json")).json();
-  await document.fonts.ready;
-  size();addEventListener("resize",size);addEventListener("scroll",()=>requestAnimationFrame(draw),{passive:true});
+// The records wall is drawn ahead of time into a few images, one per zoom level
+// (each sharp down to half its size). Scrolling only moves and scales one image, so
+// the phone's compositor does the work and no text is laid out or drawn while scrolling.
+const WALL={"p":{"W":350,"H":486.12,"z0":13,"q":2,"L":[[1,1400,1977],[0.5,1400,1977],[0.25,1400,1977],[0.125,1138,1580],[0.076923,748,973]]},"t-a":{"W":944,"H":327.34,"z0":8.25,"q":2,"L":[[1,3776,1342],[0.5,3776,1342],[0.25,3776,1342],[0.125,1947,676],[0.121212,1932,655]]},"t-b":{"W":944,"H":709.34,"z0":5.75,"q":2,"L":[[1,3776,2870],[0.5,3776,2870],[0.25,2714,2040],[0.173913,1932,1419]]},"d-a":{"W":1360,"H":358.59,"z0":7,"q":1.5,"L":[[1,4080,1100],[0.5,4080,1100],[0.25,3570,942],[0.142857,2073,538]]},"d-b":{"W":1360,"H":578.59,"z0":5.4,"q":1.5,"L":[[1,4080,1760],[0.5,4080,1760],[0.25,2754,1172],[0.185185,2073,868]]},"d-c":{"W":1360,"H":848.59,"z0":4.6,"q":1.5,"L":[[1,4080,2570],[0.5,4080,2570],[0.25,2346,1464],[0.217391,2073,1273]]},"w-a":{"W":1840,"H":670.94,"z0":4.4,"q":1.5,"L":[[1,5520,2037],[0.5,5520,2037],[0.25,3036,1108],[0.227273,2793,1007]]},"w-b":{"W":1840,"H":940.94,"z0":3.8,"q":1.5,"L":[[1,5520,2847],[0.5,5244,2682],[0.263158,2793,1412]]},"w-c":{"W":1840,"H":1290.94,"z0":3.2,"q":1.5,"L":[[1,5520,3897],[0.5,4416,3099],[0.3125,2793,1937]]}};
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let T,imgs=[],hi,bw=0,bh=0,cur=null,raf=0;
+function setup(){
+  // a few layouts per width class, each shaped for a different screen height; take the closest
+  const w=box.clientWidth,h=box.clientHeight-8,c=w<700?"p":w<1200?"t":w<1650?"d":"w";
+  let k=null;for(const n in WALL)if(n[0]===c&&(!k||Math.abs(Math.log(WALL[n].H/WALL[n].W*w/h))<Math.abs(Math.log(WALL[k].H/WALL[k].W*w/h))))k=n;
+  T=WALL[k];
+  const add=(src,w,h,first)=>{const i=new Image();i.alt="";i.decoding="async";if(first)i.fetchPriority="high";i.src=src;
+    i.style.width=w/T.q+"px";i.style.height=h/T.q+"px";box.appendChild(i);i.addEventListener("load",()=>{i.ok=1;tick()});return i};
+  const base="/s/a-grade-restaurants/wall/"+k;
+  imgs=[add(base+"0.webp",T.L[0][1],T.L[0][2],1)];
+  imgs[0].addEventListener("load",()=>{T.L.slice(1).forEach((l,j)=>imgs.push(add(base+(j+1)+".webp",l[1],l[2])));const f=T.L[T.L.length-1];hi=add(base+"h.webp",f[1],f[2]);hi.classList.add("hi")},{once:true});
+  measure();addEventListener("resize",measure);addEventListener("scroll",tick,{passive:true});
 }
-// lay out entries as justified agate paragraphs at reading size (screen px at zoom z0)
-function size(){levels=[];cur=null;
-  dpr=devicePixelRatio||1;const r=cv.getBoundingClientRect();W=r.width;H=r.height;
-  cv.width=W*dpr;cv.height=H*dpr;phone=W<700;
-  pad=0;fw=W;fh=H-14;
-  const vis=phone?1:(W<1200?4:5),gap=phone?24:22;
-  Fr=phone?14:12.5;lh=Fr*1.32;
-  colStep=(fw+gap)/vis;colW=colStep-gap;
-  const ind=Fr*1.05;
-  const st=phone?"normal":"condensed";
-  ctx.font=F(400,Fr,"semi-condensed");
-  items=[];let month="";
-  D.recs.forEach((e,i)=>{
-    const [y,m,d]=e[0].split("-");const mk=y+m;
-    if(mk!==month){month=mk;items.push({k:"h",t:`${MON[+m-1]} ${y}`});}
-    const words=[{t:`${SM[+m-1]} ${+d}`,b:1},{t:e[1]+",",b:0},{t:"score",b:0},{t:e[2]+".",b:2}];
-    e[4].forEach(k=>D.desc[k].split(" ").forEach(w=>words.push({t:w,b:0})));
-    // measure
-    words.forEach(w=>{ctx.font=w.b===1?F(700,Fr,"semi-condensed"):F(400,Fr,"semi-condensed");w.w=ctx.measureText(w.t).width});
-    ctx.font=F(400,Fr,"semi-condensed");const sp=ctx.measureText(" ").width;
-    const lines=[];let cur=[],cw=0,first=true;
-    const avail=()=>colW-ind;
-    words.forEach(w=>{const need=cw+(cur.length?sp:0)+w.w;if(need>avail()&&cur.length){lines.push({w:cur,len:cw});cur=[];cw=0}cw+=(cur.length?sp:0)+w.w;cur.push(w)});
-    lines.push({w:cur,len:cw,last:1});
-    items.push({k:"e",i,lines,sp,s:e[2]});
-  });
-  // total lines → number of columns so everything fits one screen at zoom 1
-  const tot=items.reduce((a,it)=>a+(it.k==="h"?2.2:it.lines.length+.25),0);
-  C=Math.max(vis+1,Math.ceil(Math.sqrt(vis*lh*tot/fh)));
-  z0=C/vis;
-  const Hc=fh*z0; // column height in reading-size px
-  let c=0,y=0;
-  items.forEach(it=>{
-    const h=it.k==="h"?(y?2.2:1.6)*lh:(it.lines.length+.25)*lh;
-    if(y+h>Hc&&y>0){c++;y=0}
-    if(it.k==="h"&&y===0){it.c=c;it.y=0;y=1.6*lh;return}
-    it.c=c;it.y=it.k==="h"?y+.6*lh:y;y+=h;
-  });
-  draw();
-}
+function measure(){bw=box.clientWidth;bh=box.clientHeight;tick()}
+function tick(){if(!raf)raf=requestAnimationFrame(draw)}
 function prog(){const r=sec.getBoundingClientRect();return Math.min(1,Math.max(0,-r.top/(r.height-innerHeight)))}
 const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
-// Paint the whole layout once per zoom level into offscreen bitmaps, then zoom by scaling
-// those bitmaps. Text is never re-rasterized while scrolling, so it doesn't shimmer.
-function paint(g,s,fade,xMax,yMax){
-  g.save();g.scale(s,s);
-  const ind=Fr*1.05;
-  g.strokeStyle=HAIR;g.lineWidth=1/s;
-  if(!phone)for(let c=1;c<C;c++){const x=c*colStep-(colStep-colW)/2;if(x>xMax)break;g.beginPath();g.moveTo(x,0);g.lineTo(x,fh*z0);g.stroke()}
-  g.textBaseline="alphabetic";
-  const small=Fr*s<4.5;
-  for(const it of items){
-    const x=it.c*colStep;if(x>xMax)break;if(it.y>yMax)continue;
-    if(it.k==="h"){g.globalAlpha=1-.75*fade;g.fillStyle=INK;g.font=F(800,Fr*1.08,"condensed");g.fillText(it.t,x,it.y+Fr);continue}
-    const keep=it.s>=12;g.globalAlpha=keep?1:1-.55*fade;
-    if(keep&&fade>0){g.fillStyle=`rgba(255,221,64,${.85*fade})`;it.lines.forEach((ln,j)=>g.fillRect(x+ind-1.5,it.y+j*lh+1,ln.len+3,lh-1));}
-    g.font=F(800,Fr,"semi-condensed");g.fillStyle=BLUE;g.fillText("A",x,it.y+Fr);
-    g.fillStyle=INK;
-    it.lines.forEach((ln,j)=>{
-      const yy=it.y+Fr+j*lh;let xx=x+ind;
-      for(const w of ln.w){
-        g.font=w.b===1?F(700,Fr,"semi-condensed"):F(400,Fr,"semi-condensed");
-        g.fillText(w.t,xx,yy);
-        if(small&&w.b===0){g.strokeStyle="rgba(21,23,27,.35)";g.lineWidth=.5/s;g.strokeText(w.t,xx,yy)}
-        xx+=w.w+it.sp;
-      }
-    });
-  }
-  g.restore();
-}
-let levels=[],hiLevel=null,cur=null,raf=0;
-function mk(w,h){const c=document.createElement("canvas");c.width=Math.ceil(w);c.height=Math.ceil(h);return c}
-function buildLevels(){
-  const q=Math.min(dpr,2),sMin=1/z0,totW=C*colStep,totH=fh*z0;
-  levels=[];
-  for(let r=1;r>sMin*1.001;r/=2){
-    const lo=Math.max(r/2,sMin);
-    const regW=Math.min(totW,fw/lo),regH=Math.min(totH,(fh+8)/lo);
-    const cv2=mk(regW*r*q,regH*r*q),g=cv2.getContext("2d");
-    g.scale(q,q);paint(g,r,0,regW,regH);
-    levels.push({c:cv2,r,q});
-  }
-  // exact final level and its highlighted twin
-  const regW=totW,regH=totH;
-  const f=mk(regW*sMin*q,regH*sMin*q);f.getContext("2d").scale(q,q);paint(f.getContext("2d"),sMin,0,regW,regH);
-  levels.push({c:f,r:sMin,q});
-  hiLevel=mk(regW*sMin*q,regH*sMin*q);hiLevel.getContext("2d").scale(q,q);paint(hiLevel.getContext("2d"),sMin,1,regW,regH);
-}
-const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
-function target(){const p=prog();return {p,s:(z0+(1-z0)*ease(Math.min(1,Math.max(0,(p-.04)/.36))))/z0}}
 function draw(){
-  if(!items)return;
-  if(!levels.length)buildLevels();
-  const t=target();
-  if(cur===null||reduce)cur=t.s;else cur+=(t.s-cur)*.22;
-  if(Math.abs(cur-t.s)<1e-4)cur=t.s;
-  const s=cur,p=t.p,fade=p>.68?Math.min(1,(p-.68)/.06):0;
-  // pick the smallest level that is still at least as sharp as needed
-  let L=levels[0];for(const l of levels){if(l.r>=s-1e-6)L=l}
-  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
-  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
-  const k=s/L.r/L.q;
-  ctx.drawImage(L.c,0,8,L.c.width*k,L.c.height*k);
-  if(fade>0&&L===levels[levels.length-1]){ctx.globalAlpha=fade;ctx.drawImage(hiLevel,0,8,hiLevel.width*k,hiLevel.height*k);ctx.globalAlpha=1}
+  raf=0;const p=prog(),zt=ease(Math.min(1,Math.max(0,(p-.04)/.36)));
+  const goal=(T.z0+(1-T.z0)*zt)/T.z0;
+  if(cur===null||reduce)cur=goal;else cur+=(goal-cur)*.22;
+  if(Math.abs(cur-goal)<1e-4)cur=goal;
+  // u: reference layout px to screen px; at the end the whole wall must fit the box
+  const u0=Math.max(bw/T.W,(bh-8)/T.H),u1=Math.min(bw/T.W,(bh-8)/T.H),s=cur,u=u0+(u1-u0)*(1-(s*T.z0-1)/(T.z0-1)),S=s*u;
+  let pick=null;imgs.forEach((im,j)=>{if(im.ok&&T.L[j][0]>=S/1.0001&&(!pick||T.L[j][0]<T.L[pick.j][0]))pick={im,j}});
+  if(!pick)imgs.forEach((im,j)=>{if(im.ok&&(!pick||T.L[j][0]>T.L[pick.j][0]))pick={im,j}});
+  const ox=Math.max(0,(bw-T.W*u)/2);
+  imgs.forEach(im=>{if(pick&&im===pick.im){im.style.transform=`translate(${ox}px,8px) scale(${S/T.L[pick.j][0]})`;im.style.visibility="visible"}else im.style.visibility="hidden"});
+  const fade=p>.68?Math.min(1,(p-.68)/.06):0,last=T.L.length-1;
+  if(hi&&hi.ok){hi.style.transform=`translate(${ox}px,8px) scale(${S/T.L[last][0]})`;hi.style.opacity=pick&&pick.j===last?fade:0}
   const kk=p<.42?0:p<.68?1:2;
   caps.forEach((c,j)=>c.classList.toggle("on",j===kk));
-  if(cur!==t.s){cancelAnimationFrame(raf);raf=requestAnimationFrame(draw)}
+  if(cur!==goal)tick();
 }
-init();
+setup();
 
 // ---- body charts: plain bars, labels on the data
 const NS="http://www.w3.org/2000/svg";

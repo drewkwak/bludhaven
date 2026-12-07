@@ -79,6 +79,7 @@
   "app_biz_businesses": "Negocios",
   "app_biz_enter_opens": "↵ abre {place}",
   "app_biz_keys": "↵ abrir · ↑↓ elegir · Esc cerrar",
+  "app_biz_landlords": "Dueños",
   "app_biz_license_active": "Licencia vigente",
   "app_biz_license_lapsed": "Licencia vencida",
   "app_biz_places": "Lugares",
@@ -94,12 +95,58 @@
   "app_boot_missing_body": "Se están publicando los datos de la ciudad de Nueva York. Vuelve en un rato.",
   "app_boot_missing_title": "Los datos están en camino.",
   "app_cap_alpr": "Lectores de placas, mapeados por voluntarios de OpenStreetMap. Color según el operador.",
-  "app_cap_areas": "{what}. Más claro: {high}; más oscuro: {low}; rayado: sin valor.",
+  "app_cap_areas": [
+    {
+      "declarations": [
+        "input light",
+        "input what",
+        "input high",
+        "input low"
+      ],
+      "selectors": [
+        "light"
+      ],
+      "match": {
+        "light=yes": "{what}. Más oscuro: {high}; más claro: {low}; rayado: sin valor.",
+        "light=*": "{what}. Más claro: {high}; más oscuro: {low}; rayado: sin valor."
+      }
+    }
+  ],
+  "app_cap_areas_none": "{what}. {why}.",
+  "app_cap_areas_short": [
+    {
+      "declarations": [
+        "input light",
+        "input what",
+        "input high"
+      ],
+      "selectors": [
+        "light"
+      ],
+      "match": {
+        "light=yes": "{what}. Más oscuro: {high}.",
+        "light=*": "{what}. Más claro: {high}."
+      }
+    }
+  ],
   "app_cap_asp": "Limpieza de calles por acera, ahora mismo.",
   "app_cap_asp_until": "Limpieza de calles por acera, para un carro estacionado hasta {when}.",
   "app_cap_bi": "Ámbar: más {a}. Celeste: más {b}. Blanco: ambos altos.",
   "app_cap_bi_corr": "Ámbar: más {a}. Celeste: más {b}. Blanco: ambos altos. Correlación: {corr}.",
-  "app_cap_blue": "Azul más oscuro: menos; más claro: más.",
+  "app_cap_blue": [
+    {
+      "declarations": [
+        "input light"
+      ],
+      "selectors": [
+        "light"
+      ],
+      "match": {
+        "light=yes": "Azul más claro: menos; más oscuro: más.",
+        "light=*": "Azul más oscuro: menos; más claro: más."
+      }
+    }
+  ],
   "app_cap_change": "{what}, {period}: cambio desde {since} por {unit}.",
   "app_cap_count": "{what}, {period}: cantidad por {unit}.",
   "app_cap_dots": "{what}, {period}: un punto donde está cada uno. Punto más grande: varios en la misma dirección.",
@@ -108,7 +155,20 @@
   "app_cap_gray": "Gris: {what}.",
   "app_cap_gray_outside": "Gris: fuera de {place}.",
   "app_cap_help": "Ayuda gratis cerca de ti. Toca un tipo para ver solo ese.",
-  "app_cap_hex": "Hexágonos iguales: cuanto más claro, más.",
+  "app_cap_hex": [
+    {
+      "declarations": [
+        "input light"
+      ],
+      "selectors": [
+        "light"
+      ],
+      "match": {
+        "light=yes": "Hexágonos iguales: cuanto más oscuro, más.",
+        "light=*": "Hexágonos iguales: cuanto más claro, más."
+      }
+    }
+  ],
   "app_cap_lit": "Resaltados: {areas} {where}, coloreados según {by}.",
   "app_cap_lit_in": "Resaltados: {areas} {where} en {place}, coloreados según {by}.",
   "app_cap_marks": "{title}: {unit}, numerados como en la lista.",
@@ -452,6 +512,8 @@
   "app_present_prev": "Paso anterior",
   "app_present_region": "Presentación del caso",
   "app_privacy": "Privacidad",
+  "app_privacy_contact": "Contacto",
+  "app_privacy_contact_p": "Preguntas sobre tus datos o esta página:",
   "app_privacy_cookies": "Sin cookies de rastreo, sin cuentas",
   "app_privacy_cookies_p": "Preguntar guarda una cookie por un día, para que funcionen sus límites de uso justo. Las preguntas de esa cookie se agrupan con un código que cambia cada día, así que no se puede seguir a nadie de un día a otro. No guardamos direcciones IP ni datos del navegador. Las páginas de cada visita se agrupan con un número al azar que se guarda en esa pestaña del navegador y se borra cuando la cierras, así que no se puede conectar una visita con la siguiente. Si llegaste por un enlace en otro sitio, contamos el nombre de ese sitio, como google.com, nunca la página de donde viniste.",
   "app_privacy_counts": "Conteos de lo que pasa",
@@ -1161,6 +1223,8 @@
   "biz_seo_dcwp_desc": "{name}{where}. Licencias, inspecciones y quejas de consumidores del DCWP.",
   "biz_seo_food": "{name}: calificación sanitaria e inspecciones",
   "biz_seo_food_desc": "{name}{where}. {grade}{n} inspecciones del DOHMH con cada infracción citada.",
+  "biz_seo_food_grade": "{name}, {where}: calificación {letter} ({month})",
+  "biz_seo_food_grade_short": "{name}: calificación {letter} ({month})",
   "biz_seo_grade": "Calificación sanitaria {letter}. ",
   "biz_seo_missing": "Ese negocio no existe",
   "biz_seo_missing_desc": "No hay ningún negocio con este ID en los datos actuales.",
@@ -1531,14 +1595,32 @@
       "declarations": [
         "input count",
         "input n",
+        "input year",
         "local countPlural = count: plural"
       ],
       "selectors": [
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "La única registrada está cerrada",
-        "countPlural=*": "Las {n} registradas están cerradas"
+        "countPlural=one": "La única desde {year} está cerrada",
+        "countPlural=*": "Las {n} desde {year} están cerradas"
+      }
+    }
+  ],
+  "bld_fixed_before": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input year",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Al menos {n} emitida antes de {year}, cuando empieza el gráfico",
+        "countPlural=*": "Al menos {n} emitidas antes de {year}, cuando empieza el gráfico"
       }
     }
   ],
@@ -1548,19 +1630,36 @@
         "input count",
         "input n",
         "input all",
+        "input year",
         "local countPlural = count: plural"
       ],
       "selectors": [
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "{n} de {all} registradas está cerrada",
-        "countPlural=*": "{n} de {all} registradas están cerradas"
+        "countPlural=one": "{n} de {all} desde {year} está cerrada",
+        "countPlural=*": "{n} de {all} desde {year} están cerradas"
+      }
+    }
+  ],
+  "bld_fixed_dob_too": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Código de construcción (DOB), registro aparte: {n} infracción",
+        "countPlural=*": "Código de construcción (DOB), registro aparte: {n} infracciones"
       }
     }
   ],
   "bld_fixed_how": "La agencia de vivienda de la ciudad (HPD) la cierra cuando registra la reparación",
-  "bld_fixed_none_issued": "Ninguna emitida en los años que cubre esta página",
+  "bld_fixed_none_issued": "Ninguna infracción del código de vivienda (HPD) desde {year}",
   "bld_fixed_none_open": "Ninguna abierta",
   "bld_fixed_not_hpd": "No aparece en los registros de HPD",
   "bld_fixed_nycha": "En vivienda pública, las reparaciones le corresponden a NYCHA; HPD no inspecciona aquí",
@@ -1896,6 +1995,9 @@
   "bld_hl_hz_ask": "Muchas veces el problema ya se arregló, pero nadie volvió a inspeccionarlo; consulta con {who}.",
   "bld_hl_hz_complex": "Contando todos los edificios de este lote, cerca de 1 por cada {n} viviendas.",
   "bld_hl_hz_few": "Es cerca de 1 por cada {n} viviendas.",
+  "bld_hl_hz_issued_newest": "la más reciente emitida en {year}",
+  "bld_hl_hz_issued_range": "emitidas de {a} a {b}",
+  "bld_hl_hz_issued_year": "emitidas en {year}",
   "bld_hl_hz_never_closed": [
     {
       "declarations": [
@@ -1941,6 +2043,43 @@
       "match": {
         "countPlural=one": "Sigue abierta {n} infracción de peligro inmediato en las {homes} viviendas de aquí.",
         "countPlural=*": "Siguen abiertas {n} infracciones de peligro inmediato en las {homes} viviendas de aquí."
+      }
+    }
+  ],
+  "bld_hl_hz_plain_across_dated": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input year",
+        "input when",
+        "input homes",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Sigue abierta una infracción de peligro inmediato de {year} en las {homes} viviendas de aquí.",
+        "countPlural=*": "Siguen abiertas {n} infracciones de peligro inmediato en las {homes} viviendas de aquí ({when})."
+      }
+    }
+  ],
+  "bld_hl_hz_plain_dated": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input year",
+        "input when",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Sigue abierta aquí una infracción de peligro inmediato de {year}.",
+        "countPlural=*": "Siguen abiertas aquí {n} infracciones de peligro inmediato ({when})."
       }
     }
   ],
@@ -1993,6 +2132,45 @@
       "match": {
         "countPlural=one": "Hay una infracción de peligro inmediato abierta en las {homes} viviendas de aquí: {topic}.",
         "countPlural=*": "Hay {n} infracciones de peligro inmediato abiertas en las {homes} viviendas de aquí, entre ellas {topic}."
+      }
+    }
+  ],
+  "bld_hl_hz_topic_across_dated": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input topic",
+        "input year",
+        "input when",
+        "input homes",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Hay una infracción de peligro inmediato de {year} abierta en las {homes} viviendas de aquí: {topic}.",
+        "countPlural=*": "Hay {n} infracciones de peligro inmediato abiertas en las {homes} viviendas de aquí ({when}), entre ellas {topic}, de {year}."
+      }
+    }
+  ],
+  "bld_hl_hz_topic_dated": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input topic",
+        "input year",
+        "input when",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Hay una infracción de peligro inmediato de {year} abierta aquí: {topic}.",
+        "countPlural=*": "Hay {n} infracciones de peligro inmediato abiertas aquí ({when}), entre ellas {topic}, de {year}."
       }
     }
   ],
@@ -2308,6 +2486,7 @@
   "bld_hl_tag_rent": "renta",
   "bld_hl_tag_school": "escuela",
   "bld_hl_tag_shed": "andamio",
+  "bld_hl_tag_still_open": "sin resolver",
   "bld_hl_tag_subway": "metro",
   "bld_hl_tag_sun": "sol",
   "bld_hl_tag_trains": "trenes",
@@ -2956,6 +3135,23 @@
       }
     }
   ],
+  "bld_nr_this_one": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input homes",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Este: {n} en los mismos 3 años para {homes}.",
+        "countPlural=*": "Este: {n} en los mismos 3 años para {homes}."
+      }
+    }
+  ],
   "bld_nr_verdict": "{head}: {rate} infracciones del código de vivienda por cada 100 viviendas en 3 años.",
   "bld_nr_verdict_none": "Ninguna infracción del código de vivienda en 3 años.",
   "bld_nr_where_here": "En este edificio",
@@ -2988,8 +3184,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "Su peor edificio: {address}, {n} infracción de HPD en 3 años para {homes}.",
-        "countPlural=*": "Su peor edificio: {address}, {n} infracciones de HPD en 3 años para {homes}."
+        "countPlural=one": "Su peor edificio por vivienda: {address}, {n} infracción de HPD en 3 años para {homes}.",
+        "countPlural=*": "Su peor edificio por vivienda: {address}, {n} infracciones de HPD en 3 años para {homes}."
       }
     }
   ],
@@ -3046,6 +3242,7 @@
       }
     }
   ],
+  "bld_open_how": "Qué significan las clases A, B y C",
   "bld_open_tract": "Ver el sector censal en el mapa",
   "bld_or_more": "{v} o más",
   "bld_orders": [
@@ -3337,7 +3534,7 @@
   "bld_q_apt_sales": "Últimas ventas de apartamentos",
   "bld_q_bedbugs": "¿Chinches?",
   "bld_q_deed": "Última escritura",
-  "bld_q_fixed": "¿Infracciones corregidas?",
+  "bld_q_fixed": "¿Infracciones de vivienda corregidas?",
   "bld_q_landlord": "¿Quién es el dueño?",
   "bld_q_rats": "¿Ratas?",
   "bld_q_sold": "Última venta",
@@ -3523,6 +3720,7 @@
   "bld_stab_cap_dof": "facturas de impuestos del DOF",
   "bld_stab_cap_means": "Renta estabilizada significa que la renta solo puede subir lo que permite cada año la Junta de Normas de Alquiler de la ciudad (Rent Guidelines Board), y el inquilino siempre puede renovar el contrato.",
   "bld_stab_cap_units": "Unidades que el dueño declaró de renta estabilizada en la factura del impuesto a la propiedad del lote, año por año. La línea discontinua marca las viviendas que tiene hoy el lote; un año sin barra no tiene factura registrada.",
+  "bld_stab_how": "Cómo saber si tu apartamento está estabilizado",
   "bld_stab_key_all": "{all} viviendas de renta estabilizada",
   "bld_stab_key_all_n": "Las {n}",
   "bld_stab_key_bill": "Factura de impuestos de {year}",
@@ -3813,8 +4011,307 @@
   "bld_zoom": "Zoom",
   "bld_zoom_in": "Acercar",
   "bld_zoom_out": "Alejar",
+  "ch_311_all": "Todas las solicitudes al 311",
+  "ch_add_hint": "O escríbela en el buscador: “y ratas por encima del promedio”.",
+  "ch_add_layer": "+ Añadir una capa",
+  "ch_bars": "Licencias de bares y restaurantes",
+  "ch_boro_item": "{boro}: {word}",
+  "ch_boros": "Por condado: {list}.",
+  "ch_boros_city": "Se muestra toda la ciudad: cada búsqueda apilada cubre un condado a la vez, así que {boros} no se pueden mostrar juntos.",
+  "ch_city": "Tasa de la ciudad {v}",
+  "ch_city_med": "Mediana de la ciudad {v}",
+  "ch_cond": [
+    {
+      "declarations": [
+        "input keep",
+        "input v"
+      ],
+      "selectors": [
+        "keep"
+      ],
+      "match": {
+        "keep=ge": "{v} o más",
+        "keep=le": "{v} o menos",
+        "keep=top": "los {v} más altos",
+        "keep=bottom": "los {v} más bajos",
+        "keep=above": "por encima de la tasa de la ciudad",
+        "keep=below": "por debajo de la tasa de la ciudad",
+        "keep=any": "al menos uno",
+        "keep=none": "ninguno",
+        "keep=*": "a la vista"
+      }
+    }
+  ],
+  "ch_cond_med": [
+    {
+      "declarations": [
+        "input keep"
+      ],
+      "selectors": [
+        "keep"
+      ],
+      "match": {
+        "keep=above": "por encima de la mediana de la ciudad",
+        "keep=*": "por debajo de la mediana de la ciudad"
+      }
+    }
+  ],
+  "ch_empty": "Ningún {one} cumple todos los pasos.",
+  "ch_empty_at": "Ningún {one} pasa la capa {n} ({label}), así que a las capas siguientes no les queda nada que filtrar. Quita esa capa o cambia su regla.",
+  "ch_empty_one": "Ninguna zona pasa la única capa ({label}). Abajo están los {n} {many}, ordenados por ella.",
+  "ch_h_link": [
+    {
+      "declarations": [
+        "input word",
+        "input a",
+        "input b",
+        "input n",
+        "input many",
+        "input dir",
+        "input up"
+      ],
+      "selectors": [
+        "word"
+      ],
+      "match": {
+        "word=none": "En {n} {many}, {a} y {b} no muestran una relación clara",
+        "word=too_few": "Hay muy pocos {many} para saber si {a} y {b} van juntos",
+        "word=*": "En {n} {many}, los que tienen {up} {a} suelen tener {dir} {b}"
+      }
+    }
+  ],
+  "ch_h_set": "{k} de {n} {many} cumplen",
+  "ch_kick": [
+    {
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
+      "match": {
+        "level=nta": "Búsqueda apilada · por barrio",
+        "level=zip": "Búsqueda apilada · por código postal",
+        "level=*": "Búsqueda apilada · por sector censal"
+      }
+    }
+  ],
+  "ch_kick_fell": "{kick} · no hay cifras por {asked}",
+  "ch_label": "Zonas comparadas paso a paso",
+  "ch_layers": "Capas de esta búsqueda",
+  "ch_left": "Quedan {c} {many} después de esta capa",
+  "ch_lens": "Búsqueda combinada",
+  "ch_level_note": "No todas estas medidas se publican por {asked}, así que aquí van por {many}.",
+  "ch_level_note_one": "Esta medida no se publica por {asked}, así que aquí van por {many}.",
+  "ch_levels": "Estas medidas todavía no se cuentan sobre las mismas zonas: una solo por código postal y la otra solo por sector censal o barrio.",
+  "ch_link_lede": "{word}, medida en los {n} {many} con suficientes residentes, no solo en los {k} que cumplen.",
+  "ch_link_lede_all": "{word}, medida en los {n} {many} con suficientes residentes.",
+  "ch_m_abandoned": "Quejas de vehículos abandonados",
+  "ch_m_afterhours": "Quejas de obras fuera de horario",
+  "ch_m_arrests": "Arrestos",
+  "ch_m_bedbugs": "Viviendas con chinches",
+  "ch_m_burglary": "Robos en viviendas y locales",
+  "ch_m_cartheft": "Robos de carros",
+  "ch_m_collisions": "Choques",
+  "ch_m_conversion": "Quejas de conversiones ilegales",
+  "ch_m_crimetypes": "Delitos por tipo",
+  "ch_m_cyclists": "Ciclistas heridos",
+  "ch_m_dobcomplaints": "Quejas de edificios al DOB",
+  "ch_m_dobviol": "Infracciones del DOB",
+  "ch_m_driveway": "Quejas de entradas bloqueadas",
+  "ch_m_elevator": "Quejas de ascensores",
+  "ch_m_ems": "Llamadas de ambulancia",
+  "ch_m_evictions": "Desalojos",
+  "ch_m_fassault": "Agresiones graves",
+  "ch_m_felony": "Delitos graves",
+  "ch_m_fires": "Incendios en edificios",
+  "ch_m_grades": "Restaurantes con calificación",
+  "ch_m_grades_c": "Restaurantes con C",
+  "ch_m_heat": "Quejas de calefacción y agua caliente",
+  "ch_m_hpd": "Infracciones del código de vivienda",
+  "ch_m_hpdcomplaints": "Quejas de vivienda a HPD",
+  "ch_m_hurt": "Heridos en choques",
+  "ch_m_income": "Ingreso mediano del hogar",
+  "ch_m_killed": "Muertes de tránsito",
+  "ch_m_liquor": "Licencias de alcohol",
+  "ch_m_liquor_store": "Licorerías",
+  "ch_m_litigations": "Casos en la corte de vivienda",
+  "ch_m_misdemeanor": "Delitos menores",
+  "ch_m_murder": "Asesinatos",
+  "ch_m_nypd": "Denuncias de delitos",
+  "ch_m_parking": "Quejas de estacionamiento ilegal",
+  "ch_m_peds": "Peatones heridos",
+  "ch_m_plumbing": "Quejas de plomería",
+  "ch_m_rats_failed": "Inspecciones con ratas activas",
+  "ch_m_rent": "Renta mediana",
+  "ch_m_robbery": "Robos con violencia",
+  "ch_m_rodents": "Inspecciones de ratas",
+  "ch_m_shootings": "Tiroteos",
+  "ch_m_street": "Quejas por el estado de las calles",
+  "ch_m_trees": "Árboles en la calle",
+  "ch_map_none": "Nada pasa todas las capas",
+  "ch_map_unit": "{unit}, {year}, {many} que cumplen",
+  "ch_map_unit_all": "{unit}, {year}, todos los {many}",
+  "ch_missing": "{label} todavía no se cuenta por zona, así que no se puede apilar.",
+  "ch_more_less": [
+    {
+      "declarations": [
+        "input dir",
+        "input kind"
+      ],
+      "selectors": [
+        "kind",
+        "dir"
+      ],
+      "match": {
+        "kind=value, dir=up": "mayor",
+        "kind=value, dir=*": "menor",
+        "kind=*, dir=up": "más",
+        "kind=*, dir=*": "menos"
+      }
+    }
+  ],
+  "ch_need": "Ningún número solo dice quién está peor. Esto empieza con ingresos bajos, desalojos y violaciones del código de vivienda juntos: cambia o quita cualquier capa.",
+  "ch_no_cut": "{n} {many} · ninguna capa filtra todavía: toca una regla para fijarla",
+  "ch_noise": "Quejas por ruido",
+  "ch_noise_day": "Quejas por ruido de día",
+  "ch_noise_night": "Quejas por ruido de noche",
+  "ch_open": "Abrir la página de {name}",
+  "ch_partial": "Se combinaron las medidas nombradas, cada una como está ahora. Se dejó fuera: “{words}”.",
+  "ch_partial_one": "Se muestra como está ahora. Se dejó fuera: “{words}”.",
+  "ch_pass": "{c} de {n} {many} cumplen todas las capas",
+  "ch_rank_axis": "{label}, por posición",
+  "ch_ratio": "De los {n} {many}, los {k} con {rule} tienen {ratio} veces la tasa de {b} del resto; {above} están por encima de la tasa de la ciudad.",
+  "ch_ratio_has": [
+    {
+      "declarations": [
+        "input keep",
+        "input label"
+      ],
+      "selectors": [
+        "keep"
+      ],
+      "match": {
+        "keep=none": "cero {label}",
+        "keep=*": "{label}"
+      }
+    }
+  ],
+  "ch_ratio_others": "Los {k} {many} que pasan los otros pasos tienen {ratio} veces la tasa de {b} del resto; {above} están por encima de la tasa de la ciudad.",
+  "ch_reading": "Leyendo cada zona…",
+  "ch_remove": "Quitar {label}",
+  "ch_rest": "{c} {many} más no cumplen",
+  "ch_rule_change": "Cambiar: por encima, por debajo o solo mostrar",
+  "ch_same": "{a} y {b} salen de los mismos registros, así que parte de la relación son los mismos reportes contados dos veces.",
+  "ch_show_all": "Ver los {n}",
+  "ch_small": "Se dejan fuera {c} {many} con muy pocos residentes o viviendas para una tasa, o sin cifra publicada (sobre todo parques, aeropuertos y zonas de oficinas).",
+  "ch_small_one": "Se deja fuera 1 {one} con muy pocos residentes o viviendas para una tasa, o sin cifra publicada (un parque, aeropuerto o zona de oficinas).",
+  "ch_sort": "Ordenar por {label}",
+  "ch_stack_all": "Punto de partida: {many}",
+  "ch_stack_in": [
+    {
+      "declarations": [
+        "input many",
+        "input place"
+      ],
+      "selectors": [
+        "place"
+      ],
+      "match": {
+        "place=Bronx": "Punto de partida: {many} del Bronx",
+        "place=*": "Punto de partida: {many} de {place}"
+      }
+    }
+  ],
+  "ch_too_small": "{c} quedan fuera desde el inicio: muy pocos residentes o viviendas para una tasa, o sin cifra publicada",
+  "ch_too_small_one": "1 queda fuera desde el inicio: muy pocos residentes o viviendas para una tasa, o sin cifra publicada",
+  "ch_unit": [
+    {
+      "declarations": [
+        "input norm"
+      ],
+      "selectors": [
+        "norm"
+      ],
+      "match": {
+        "norm=res": "por cada 10,000 residentes",
+        "norm=homes": "por cada 1,000 viviendas",
+        "norm=km2": "por km² de terreno",
+        "norm=value": "mediana, $",
+        "norm=*": "total"
+      }
+    }
+  ],
+  "ch_upgraded": "Todos los {one} tenían algo de {label}, así que ese paso se queda con los que están por encima de la tasa de la ciudad.",
+  "ch_upgraded_rule": "{rule} (todos tenían algo)",
+  "ch_word": [
+    {
+      "declarations": [
+        "input word"
+      ],
+      "selectors": [
+        "word"
+      ],
+      "match": {
+        "word=none": "sin relación clara",
+        "word=weak": "una relación débil",
+        "word=moderate": "una relación moderada",
+        "word=strong": "una relación fuerte",
+        "word=*": "muy pocos para saber"
+      }
+    }
+  ],
+  "ch_word_short": [
+    {
+      "declarations": [
+        "input word"
+      ],
+      "selectors": [
+        "word"
+      ],
+      "match": {
+        "word=none": "sin relación clara",
+        "word=weak": "débil",
+        "word=moderate": "moderada",
+        "word=strong": "fuerte",
+        "word=*": "muy pocos"
+      }
+    }
+  ],
+  "contact_for": "Prensa, alianzas, anuncios y negocios",
+  "contact_label": "Contacto",
+  "cu_col_all": "Todos los restaurantes",
+  "cu_col_n": "Restaurantes",
+  "cu_headline_fewest": "{name} tiene la menor cantidad de restaurantes de comida {cuisine}: {n}.",
+  "cu_headline_most": "{name} tiene la mayor cantidad de restaurantes de comida {cuisine}: {n}.",
+  "cu_headline_vs": "Hay más restaurantes de comida {a} que de {b} en {n} de {m} {units}. La mayor diferencia está en {name}: {x} contra {y}.",
+  "cu_headline_vs_none": "En ninguno de los {m} {units} hay más restaurantes de comida {a} que de {b}.",
+  "cu_kick": "Inspecciones de Sanidad · restaurantes abiertos",
+  "cu_label": "Restaurantes por tipo de comida",
+  "cu_lede": "Cada restaurante abierto cuenta una vez, con el tipo de comida que le asigna el Departamento de Salud. En toda la ciudad: {n} restaurantes de comida {cuisine}.",
+  "cu_lede_vs": "Cada restaurante abierto cuenta una vez, con el tipo de comida que le asigna el Departamento de Salud. En toda la ciudad: {x} de comida {a} y {y} de {b}.",
+  "cu_map_high": "más",
+  "cu_map_high_vs": "más de {a}",
+  "cu_map_low": "menos",
+  "cu_map_low_vs": "más de {b}",
+  "cu_map_title": "Restaurantes de comida {a}",
+  "cu_map_title_vs": "Comida {a} como parte de {a} y {b}",
+  "cu_map_unit": "Restaurantes abiertos, por {one}",
+  "cu_map_unit_vs": "% de los dos, por {one}",
+  "cu_next_flip": "Dónde hay más de {b} que de {a}",
+  "cu_next_most": "Más restaurantes de comida {a}",
+  "cu_note": "Abierto quiere decir inspeccionado desde {since}. Los lugares con menos de {min} restaurantes no entran en los de menor cantidad. Fuente: resultados de inspecciones de restaurantes del DOHMH.",
+  "cu_one_nta": "barrio",
+  "cu_one_zip": "código postal",
+  "cu_reading": "Leyendo las inspecciones de restaurantes de la ciudad…",
+  "cu_units_borough": "condados",
+  "cu_units_nta": "barrios",
+  "cu_units_zip": "códigos postales",
+  "cu_unpublished": "Los restaurantes por tipo de comida aún no están publicados.",
+  "cu_zip": "Código postal {zip}",
   "donate_bad_amount": "Escribe una cantidad de $1 a $5,000.",
   "donate_cancel": "Cancela una donación mensual cuando quieras desde el enlace del recibo de Stripe.",
+  "donate_contact": "Patrocinios y alianzas:",
   "donate_cost_h": "Cuánto cuesta",
   "donate_cost_p": "Servidores, mapas y almacenamiento para millones de registros de la ciudad, una actualización diaria de cada conjunto de datos y la IA que contesta preguntas en Preguntar. Sin muro de pago, sin cuentas y no se vende nada sobre ti.",
   "donate_desc": "Ayuda a que {brand} siga gratis: qué es, cuánto cuesta mantenerlo y a dónde va tu donación.",
@@ -3887,6 +4384,29 @@
   "grades_when_1": "Si la primera inspección saca de 0 a 13, el restaurante recibe una A. Si saca 14 o más, todavía no recibe letra: el inspector vuelve sin avisar, por lo general antes de un mes, y la letra sale de esa reinspección.",
   "grades_when_2": "Por eso la letra puesta puede ser mejor que el último puntaje: sale de la última inspección con letra, no de la más reciente.",
   "grades_when_3": "«Grade Pending» (calificación pendiente): después de una B o una C, el restaurante puede poner ese aviso en vez de la letra hasta su audiencia en el tribunal administrativo de la ciudad (OATH).",
+  "guide_h_sources": "Fuentes",
+  "guide_lookup_go": "Revisar",
+  "guide_lookup_h": "Revisa un edificio",
+  "guide_lookup_ph": "Tu dirección, como 350 5th Ave, Manhattan",
+  "guide_row_lost": "−{n} de {of}",
+  "guide_row_open": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input homes",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} abiertas · {homes} vivienda",
+        "countPlural=*": "{n} abiertas · {homes} viviendas"
+      }
+    }
+  ],
+  "guide_row_open_bare": "{n} abiertas",
   "hate_all": "crímenes de odio",
   "hate_asian": "Contra asiáticos",
   "hate_bias": [
@@ -4050,7 +4570,22 @@
   "legend_close": "Cerrar",
   "legend_count": "Cantidad",
   "legend_count_change_sub": "De {from} a {to}, por {unit}. Violeta: bajó; ámbar: subió; punteado: puede deberse al azar",
-  "legend_count_sub": "Cantidad por {unit}, {period}. Cuanto más claro, más",
+  "legend_count_sub": [
+    {
+      "declarations": [
+        "input light",
+        "input unit",
+        "input period"
+      ],
+      "selectors": [
+        "light"
+      ],
+      "match": {
+        "light=yes": "Cantidad por {unit}, {period}. Cuanto más oscuro, más",
+        "light=*": "Cantidad por {unit}, {period}. Cuanto más claro, más"
+      }
+    }
+  ],
   "legend_cv_title": "Coeficiente de variación (margen de error del 90% ÷ 1.645 ÷ valor). Por debajo del 12%, es confiable.",
   "legend_dollars_nominal": "dólares nominales",
   "legend_dollars_real": "dólares de {year}",
@@ -4061,7 +4596,22 @@
   "legend_faded": "Más tenue donde el margen de la encuesta es amplio",
   "legend_gray_layer": "En gris bajo la capa de arriba",
   "legend_gray_rings": "En gris bajo los anillos",
-  "legend_hex_sub": "Cantidad por hexágono de {width} m, {period}. Cuanto más claro, más",
+  "legend_hex_sub": [
+    {
+      "declarations": [
+        "input light",
+        "input width",
+        "input period"
+      ],
+      "selectors": [
+        "light"
+      ],
+      "match": {
+        "light=yes": "Cantidad por hexágono de {width} m, {period}. Cuanto más oscuro, más",
+        "light=*": "Cantidad por hexágono de {width} m, {period}. Cuanto más claro, más"
+      }
+    }
+  ],
   "legend_neutral_sub": "Los sectores censales quedan sin color hasta que elijas una medida, como la renta",
   "legend_no_estimate": "Sin estimación",
   "legend_no_value": "Sin valor",
@@ -6842,7 +7392,6 @@
   "pl_dos_city_paid_moe_real": "En toda la ciudad, el hogar inquilino mediano pagó {#b}{rent}{/b} al mes en {year} ({moe}, ACS a 1 año), en dólares de {base}.",
   "pl_dos_city_paid_real": "En toda la ciudad, el hogar inquilino mediano pagó {#b}{rent}{/b} al mes en {year}, en dólares de {base}.",
   "pl_dos_city_rose": "En el sector censal típico, la renta subió {#b}{pct}{/b} ajustada por inflación de {from} a {to} (la mitad de los sectores, entre {lo} y {hi}).",
-  "pl_dos_city_typical": "La mediana del sector censal típico fue {rent} en {period}.",
   "pl_dos_connected": "Relacionado",
   "pl_dos_context": "Renta, como contexto",
   "pl_dos_drag": "Arrastra sobre las barras para ver esos sectores en el mapa.",
@@ -6875,6 +7424,7 @@
   "pl_dos_moved": "Traspasados de sectores anteriores",
   "pl_dos_no_data": "Sin datos por sector",
   "pl_dos_nominal_dollars": "Dólares nominales.",
+  "pl_dos_nta_by_rent": "Barrios, según su renta mediana",
   "pl_dos_nta_by_tract": "Barrios, según su sector censal típico",
   "pl_dos_nta_computed": "Las medianas por barrio se calculan a partir de los sectores censales; el Censo no las publica.",
   "pl_dos_one_dot": "Un punto por cada negocio con licencia, vigente o vencida.",
@@ -7255,6 +7805,8 @@
   "pl_health_down_from": "bajó desde {prev}",
   "pl_health_geo_cd": "distritos comunitarios",
   "pl_health_geo_uhf": "zonas de salud",
+  "pl_health_in_high": "{top} es el más alto {in} en {what}: {value}, frente a {city} en toda la ciudad{times}.",
+  "pl_health_in_low": "{top} es el más bajo {in} en {what}: {value}, frente a {city} en toda la ciudad{times}.",
   "pl_health_kick": "Clasificación · {measure} · {geo} · {period}",
   "pl_health_kick_loading": "Clasificación · salud · distritos",
   "pl_health_label": "Salud por barrio",
@@ -7472,19 +8024,30 @@
   "pl_ll_evict": "Desalojos ejecutados",
   "pl_ll_headline": "{name} tiene más {unit} por vivienda que cualquier otro dueño grande: {rate} por cada 100 viviendas.",
   "pl_ll_headline_home": "{name} tiene más {unit} por vivienda que cualquier otro dueño grande: {rate} por cada 100 viviendas, cerca de {home} por vivienda.",
+  "pl_ll_headline_home_in": "{name} tiene más {unit} por vivienda que cualquier otro dueño grande {scope}: {rate} por cada 100 viviendas, cerca de {home} por vivienda.",
+  "pl_ll_headline_in": "{name} tiene más {unit} por vivienda que cualquier otro dueño grande {scope}: {rate} por cada 100 viviendas.",
+  "pl_ll_heat": "Quejas de inquilinos por calefacción y agua caliente",
+  "pl_ll_heat_short": "Quejas por calefacción",
   "pl_ll_higher_than": "Más que el {pct}% de las redes de dueños con {n} viviendas o más. La típica tiene {median} por cada 100 viviendas.",
   "pl_ll_hpdcomp": "Quejas de inquilinos a HPD",
   "pl_ll_hpdcomp_short": "Quejas a HPD",
   "pl_ll_hpdviol": "Infracciones del código de vivienda de HPD",
+  "pl_ll_in_1": "en Manhattan",
+  "pl_ll_in_2": "en el Bronx",
+  "pl_ll_in_3": "en Brooklyn",
+  "pl_ll_in_4": "en Queens",
+  "pl_ll_in_5": "en Staten Island",
   "pl_ll_its_page": "su página",
   "pl_ll_kick": "Clasificación · redes de dueños · por cada 100 viviendas",
   "pl_ll_kick_period": "Clasificación · redes de dueños · por cada 100 viviendas · de {from} a {to}",
   "pl_ll_label": "Clasificación de dueños",
   "pl_ll_lede": "{title} por cada 100 viviendas, para redes de dueños con {n} viviendas o más, vinculadas por sus registros en HPD. Muesca: mediana.",
+  "pl_ll_lede_in": "{title} por cada 100 viviendas {scope}, para redes de dueños con {n} viviendas o más allí, contando solo sus edificios allí. Muesca: mediana de la ciudad.",
   "pl_ll_litig": "Casos en la corte de vivienda presentados por inquilinos o HPD",
   "pl_ll_litig_short": "Casos en la corte de vivienda",
   "pl_ll_loading": "Leyendo el índice de dueños…",
   "pl_ll_missing": "El índice de dueños aún no está publicado.",
+  "pl_ll_no_boro": "La lista por condado aún no está publicada, así que esto es toda la ciudad.",
   "pl_ll_no_record": "Esta red no tiene registro en el índice de dueños.",
   "pl_ll_not_ranked": "Las redes con menos de {n} viviendas no se clasifican: unos pocos edificios no muestran un patrón.",
   "pl_ll_note": "Son registros públicos, no pruebas de culpa. La tasa por vivienda corrige por tamaño.",
@@ -7542,6 +8105,7 @@
   "pl_ll_unit_cases": "casos",
   "pl_ll_unit_complaints": "quejas",
   "pl_ll_unit_evictions": "desalojos",
+  "pl_ll_unit_heat": "quejas por calefacción",
   "pl_ll_unit_violations": "infracciones",
   "pl_ll_worst": "Sus peores edificios, por cada 100 viviendas",
   "pl_ll_worst_of": "Sus peores edificios, por cada 100 viviendas · de sus {n} más grandes",
@@ -7642,7 +8206,7 @@
       }
     }
   ],
-  "pl_rats_here_never": "este edificio · nunca revisado",
+  "pl_rats_here_never": "este edificio · sin revisión en {years} años",
   "pl_rats_here_rats": "este edificio · ratas {month}",
   "pl_rats_kick": "Registros · inspecciones de roedores del Departamento de Salud · manzana {block}",
   "pl_rats_label": "Ratas en esta manzana",
@@ -7950,6 +8514,68 @@
   "root_error_title": "Algo falló al mostrar esta vista.",
   "root_not_found_back": "Volver a la ciudad",
   "root_not_found_title": "No hay nada en esta dirección.",
+  "rs_crumb": "¿Renta estabilizada?",
+  "rs_gives_pref": "Una renta preferencial, más baja que la renta legal, se queda contigo mientras vivas ahí (contratos desde el 14 de junio de 2019).",
+  "rs_gives_renew": "Una renovación de contrato de uno o dos años, con las mismas condiciones.",
+  "rs_gives_rgb": "Aumentos limitados por la Junta de Pautas de Alquiler: 0% para contratos de uno y dos años que empiecen entre el 1 de octubre de 2026 y el 30 de septiembre de 2027.",
+  "rs_gives_succ": "Algunos familiares pueden quedarse con el contrato.",
+  "rs_h_gives": "Qué te da",
+  "rs_h_lost": "Edificios que más viviendas estabilizadas perdieron",
+  "rs_h_sure": "Cómo saberlo con certeza",
+  "rs_h_which": "Qué apartamentos",
+  "rs_lede": "Cerca de la mitad de los apartamentos de alquiler de Nueva York son de renta estabilizada. El dueño solo puede subir la renta lo que permite la Junta de Pautas de Alquiler (Rent Guidelines Board), y tú puedes renovar tu contrato.",
+  "rs_lookup_note": "Pier muestra cuántas viviendas estabilizadas aparecen en las facturas de impuestos del edificio, de {first} a {last}, y si ese número bajó.",
+  "rs_lookup_note_bare": "Pier muestra cuántas viviendas estabilizadas aparecen en las facturas de impuestos del edificio, y si ese número bajó.",
+  "rs_lost_cap": "Viviendas estabilizadas en la factura de impuestos de {first}, menos las de la factura de {last}.",
+  "rs_note": "Las reglas de la ciudad y del estado, resumidas. No es asesoría legal.",
+  "rs_seo_desc": "Escribe una dirección y ve cuántas viviendas de renta estabilizada aparecen en sus facturas de impuestos. Qué te da la estabilización, cómo pedir tu historial de renta y los edificios que más perdieron.",
+  "rs_seo_title": "¿Tu apartamento en NYC es de renta estabilizada? Revisa cualquier dirección",
+  "rs_src_city": "NYC: Estabilización de renta",
+  "rs_src_hcr": "HCR: Acceso a registros (historial de renta)",
+  "rs_src_rgb": "Junta de Pautas de Alquiler: aumentos de renta",
+  "rs_sure_1": "La factura de impuestos dice cuántas viviendas de un edificio están estabilizadas, no cuáles. Tu historial de renta de la agencia de vivienda del estado (HCR) sí lo dice.",
+  "rs_sure_2": "Pídelo en línea, por correo a rentinfo@nyshcr.org con tu dirección completa y número de apartamento, o por teléfono al 833-499-0343. Si el apartamento está estabilizado, el historial te llega por correo. Si no, no llega nada.",
+  "rs_sure_3": "Para ayuda, llama al 311 y pide la Línea de Ayuda para Inquilinos (Tenant Helpline).",
+  "rs_sure_link": "Pide tu historial de renta (HCR)",
+  "rs_title": "¿Mi apartamento es de renta estabilizada?",
+  "rs_which": "La mayoría están en edificios de seis viviendas o más construidos antes de 1974. Algunos edificios más nuevos quedan estabilizados por un tiempo a cambio de una exención de impuestos, como 421-a o J-51.",
+  "sc_any_line": "todas las líneas",
+  "sc_any_station": "todas las estaciones",
+  "sc_col_n": "Delitos",
+  "sc_col_rate": "Por millón de viajes",
+  "sc_headline_count": "{name}: {n} {what} en {year}, la cifra más alta de {any}.",
+  "sc_headline_low": "{name}: {rate} {what} por millón de viajes en {year}, la tasa más baja de {any}.",
+  "sc_headline_rate": "{name}: {rate} {what} por millón de viajes en {year}, la tasa más alta de {any}.",
+  "sc_kick": "Denuncias de la NYPD en el metro · {year}",
+  "sc_label": "Delitos en el metro",
+  "sc_lede": "Los delitos graves que la NYPD registró en el metro (homicidio, violación, robo, agresión grave, robo con allanamiento y hurto mayor), cada uno asignado a la estación que nombra la NYPD. En todo el sistema: {rate} por millón de viajes.",
+  "sc_line_name": "línea {route}",
+  "sc_major": "delitos graves",
+  "sc_next_count": "Más en total",
+  "sc_next_lines": "Por línea",
+  "sc_next_rate": "Por pasajero",
+  "sc_next_safest": "Más seguras por pasajero",
+  "sc_next_stations": "Por estación",
+  "sc_note": "Los viajes son un año de entradas, estimado con el promedio reciente de días laborables y de fin de semana. Las estaciones con menos de 1 millón de viajes al año no entran en el orden por viaje. Una estación con varias líneas cuenta para cada una. Fuente: datos de denuncias de la NYPD.",
+  "sc_reading": "Leyendo las denuncias de la NYPD en el metro…",
+  "sc_unpublished": "Los delitos por estación de metro aún no están publicados.",
+  "sc_violent": "delitos graves violentos",
+  "search_as_address": "Dirección",
+  "search_as_address_sub": "350 5th Ave",
+  "search_as_auto": "Auto",
+  "search_as_auto_sub": "Lo elegimos por ti",
+  "search_as_business": "Negocio",
+  "search_as_business_sub": "Restaurante, tienda",
+  "search_as_change": "buscar como otra cosa",
+  "search_as_label": "Buscando: {kind}",
+  "search_as_landlord": "Dueño",
+  "search_as_landlord_sub": "Dueño, LLC, administrador",
+  "search_as_none": "No encontramos \"{typed}\" como {kind}. Prueba con Auto.",
+  "search_as_place": "Barrio",
+  "search_as_place_sub": "Bushwick, 11221",
+  "search_as_question": "Pregunta",
+  "search_as_question_sub": "Pregunta con tus palabras",
+  "search_as_reading": "Leído como {kind}",
   "search_ask": "Preguntar ⌘↵",
   "search_ask_title": "Preguntar (⌘↵)",
   "search_asking": "Preguntando…",
@@ -7981,12 +8607,47 @@
   "search_gap_writing": "poemas, cuentos ni chistes",
   "search_go": "Ir",
   "search_input_label": "Busca una dirección, un barrio o un código postal",
+  "search_landlord_buildings": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} edificio",
+        "countPlural=*": "{n} edificios"
+      }
+    }
+  ],
+  "search_landlord_row": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input name",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{name}, {n} edificio",
+        "countPlural=*": "{name}, {n} edificios"
+      }
+    }
+  ],
   "search_location_off": "La ubicación está desactivada. Escribe una dirección o un barrio.",
   "search_my_area": "Mi zona",
   "search_my_area_label": "Abrir el informe de mi ubicación",
   "search_note_examples": "Prueba un lugar (\"Astoria\"), una dirección o una pregunta como \"ratas en Bushwick\".",
   "search_note_no_data": "Pier no tiene {what}.",
+  "search_note_no_station_grain": "Pier todavía no cuenta {what} por estación o línea de metro, solo por zona.",
   "search_note_read_as": "Lo entendimos como \"{q}\".",
+  "search_note_this_measure": "eso",
   "search_note_try": "Prueba \"{q}\".",
   "search_note_unread": "No lo entendimos.",
   "search_note_unread_words": "No entendimos \"{words}\".",
@@ -7999,6 +8660,7 @@
   "search_privacy": "Privacidad",
   "search_share": "Compartir",
   "search_updated": "Actualizado el {date}",
+  "search_which_landlord": "¿Qué dueño?",
   "search_which_one": "¿Cuál?",
   "seo_b_311": [
     {
@@ -8034,6 +8696,41 @@
       }
     }
   ],
+  "seo_b_f_open": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} infracción de HPD abierta",
+        "countPlural=*": "{n} infracciones de HPD abiertas"
+      }
+    }
+  ],
+  "seo_b_f_sold": "última venta: {month}, por {usd}",
+  "seo_b_f_stab": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} vivienda de renta estabilizada en su factura de impuestos de {year}",
+        "countPlural=*": "{n} viviendas de renta estabilizada en su factura de impuestos de {year}"
+      }
+    }
+  ],
+  "seo_b_f_vacate": "una orden de desalojo vigente",
+  "seo_b_facts": "{list}.",
   "seo_b_floors": [
     {
       "declarations": [
@@ -8105,6 +8802,73 @@
   "seo_b_records": "{list} desde 2010.",
   "seo_b_records_none": "Infracciones, quejas, permisos y ventas desde 2010.",
   "seo_b_rent": "Renta mediana del sector censal: {rent} ({period}).",
+  "seo_b_t_311": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} queja al 311",
+        "countPlural=*": "{n} quejas al 311"
+      }
+    }
+  ],
+  "seo_b_t_landmark": "monumento histórico de NYC",
+  "seo_b_t_open": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} infracción abierta",
+        "countPlural=*": "{n} infracciones abiertas"
+      }
+    }
+  ],
+  "seo_b_t_sold": "venta en {year} por {usd}",
+  "seo_b_t_stab": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} vivienda estabilizada",
+        "countPlural=*": "{n} viviendas estabilizadas"
+      }
+    }
+  ],
+  "seo_b_t_vacate": "orden de desalojo",
+  "seo_b_t_viol": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} infracción desde 2010",
+        "countPlural=*": "{n} infracciones desde 2010"
+      }
+    }
+  ],
   "seo_b_what": "{kind} {floors} {homes} {built}",
   "seo_city_map_title": "El mapa de Nueva York",
   "seo_ds_desc": "Renta bruta mediana en {where}, Nueva York, según las estimaciones de 5 años de la Encuesta sobre la Comunidad Estadounidense (ACS), en dólares de {year} ajustados por inflación, con el margen de error del 90% de cada estimación, de {from} a {to}.",
@@ -8249,7 +9013,9 @@
   "side_city_cap": "{noun} por código postal · {when}",
   "side_city_cap_rent": "Renta mediana por código postal · {when}",
   "side_city_card_rent": "Código postal típico",
+  "side_city_card_rent_city": "Toda la ciudad",
   "side_city_card_rent_line": "Renta mediana al mes, en {n} códigos postales.",
+  "side_city_card_rent_line_city": "Renta mediana al mes en toda la ciudad, {year}. Cuadros: la mediana de cada código postal.",
   "side_city_card_total": "En toda la ciudad este año",
   "side_city_card_total_line": "{noun} en {n} códigos postales. Los que más:",
   "side_city_changed_cap": "311 · {from} a {year} · {label}",
@@ -8263,7 +9029,7 @@
   "side_city_key_city": "Una torre por cada una de las {towers} cuadras de 250 m con más solicitudes. La más alta tiene {n}.",
   "side_city_key_each": "Un punto por caso ({n} {noun}), por código postal.",
   "side_city_key_every": "Un punto por cada {per} {noun}, por código postal.",
-  "side_city_key_rent": "Más brillo, más renta mediana: de {min} a {max} al mes.",
+  "side_city_key_rent": "Más intenso el color, más alta la renta mediana: de {min} a {max} al mes.",
   "side_city_key_signature": "Cada punto es una cuadra de 250 m, con el color de su tipo de solicitud más común en {year}.",
   "side_city_kind_cars": "Autos y estacionamiento",
   "side_city_kind_heat": "Sin calefacción",
@@ -8342,6 +9108,7 @@
   "side_city_noun_rent": "renta mediana",
   "side_city_noun_shootings": "tiroteos",
   "side_city_read_rent": "renta mediana típica al mes, en {n} códigos postales",
+  "side_city_read_rent_city": "renta mediana al mes en toda la ciudad, {year}",
   "side_city_read_total": "en toda la ciudad este año, en {n} códigos postales",
   "side_city_rent_by_zip": "Renta mediana por código postal",
   "side_city_sig_cap": "311 · {year} · la solicitud más común de cada cuadra",
@@ -8802,7 +9569,7 @@
   "side_guide_benefits": "Mira qué ayuda puedes recibir",
   "side_guide_benefits_go": "Empezar",
   "side_guide_benefits_k": "Beneficios",
-  "side_guide_benefits_sub": "Comida, salud, dinero en efectivo, cuidado de niños y pasajes. Lo que respondas no se guarda.",
+  "side_guide_benefits_sub": "Comida, salud, dinero en efectivo, cuidado de niños y pasajes. Tus respuestas se quedan en este aparato.",
   "side_guide_clear": "Borrar",
   "side_guide_daily": "A diario",
   "side_guide_datasets": "{n} bases de datos",
@@ -9403,6 +10170,7 @@
   "stories_in_english": "Los reportajes están en inglés.",
   "stories_none": "Todavía no hay reportajes.",
   "suggest_again": "Enviar otro",
+  "suggest_business": "¿Prensa, alianzas o anuncios?",
   "suggest_contact": "Correo, si quieres respuesta (opcional)",
   "suggest_desc": "Dile a Pier qué agregar, arreglar o cambiar.",
   "suggest_err_limit": "Demasiados por hoy. Intenta mañana.",
@@ -9677,6 +10445,7 @@
   "tpl_blk_range_city": "El 90% de los sectores censales de la ciudad: {lo}–{hi}. Típico: {mid}.",
   "tpl_blk_range_mine": "Mitad central de sus sectores censales: {lo}–{hi}. Típico de la ciudad: {mid}.",
   "tpl_blk_scatter_aria": "{n} {many}: {y} frente a {x}. {link}.",
+  "tpl_blk_scatter_on": "Puntos azules: los {n} que pasan todas las capas.",
   "tpl_blk_scatter_read": "Arriba: más {y}. A la derecha: más {x}. Cada punto es un {one}.",
   "tpl_blk_share": "Porcentaje de la ciudad",
   "tpl_blk_split": [
@@ -9955,7 +10724,9 @@
   "tpl_day_noisier": "De día, más ruidoso que la mayor parte de la ciudad",
   "tpl_day_quieter": "De día, más tranquilo que la mayor parte de la ciudad",
   "tpl_day_typical": "De día, dentro de lo normal para la ciudad",
+  "tpl_fact_evictions": "desalojos",
   "tpl_fact_felony": "delitos graves denunciados",
+  "tpl_fact_heat": "quejas por falta de calefacción o agua caliente",
   "tpl_fact_hpd": "infracciones del código de vivienda",
   "tpl_fact_rats": "inspecciones con ratas",
   "tpl_fact_shootings": "tiroteos",
@@ -10523,5 +11294,31 @@
         "k=*": "comparados con la renta"
       }
     }
-  ]
+  ],
+  "vi_a": "No peligrosa",
+  "vi_a_fix": "90 días para arreglarla.",
+  "vi_b": "Peligrosa",
+  "vi_b_fix": "30 días para arreglarla.",
+  "vi_c": "Peligro inmediato",
+  "vi_c_fix": "24 horas para arreglarla. Pintura con plomo, protectores de ventana, moho, ratones, cucarachas y ratas: 21 días. Puertas de cierre automático: 14 días. Calefacción y agua caliente: de inmediato.",
+  "vi_crumb": "Infracciones de edificios",
+  "vi_h_classes": "Tres clases",
+  "vi_h_most": "Edificios con más infracciones abiertas",
+  "vi_h_read": "Cómo leer el historial de un edificio",
+  "vi_lede": "HPD, la agencia de vivienda de la ciudad, cita a los dueños por condiciones que violan el código de vivienda. Una infracción sigue abierta hasta que el dueño certifica que la arregló.",
+  "vi_lookup_note": "Pier muestra las infracciones abiertas del edificio una por una, todas las infracciones desde 2010, las quejas al 311 y los registros del código de construcción (DOB).",
+  "vi_most_cap": "Infracciones de HPD abiertas al {date}.",
+  "vi_most_cap_bare": "Infracciones de HPD abiertas.",
+  "vi_note": "Los registros de la ciudad, resumidos. Pier no inspecciona edificios.",
+  "vi_read_c": "La clase C es la que más pesa: HPD encontró un peligro inmediato.",
+  "vi_read_open": "Las infracciones abiertas son condiciones que el dueño aún no ha certificado como arregladas. Muestran cómo está el edificio hoy.",
+  "vi_read_report": "Para reportar una condición, llama al 311 o hazlo en línea. HPD puede inspeccionar y emitir una infracción.",
+  "vi_read_size": "Toma en cuenta el tamaño: 20 abiertas en un edificio de 200 viviendas no es lo mismo que 20 en uno de 4.",
+  "vi_report_link": "Reporta un problema a HPD",
+  "vi_seo_desc": "Escribe una dirección y ve sus infracciones de HPD abiertas, una por una. Qué significan las clases A, B y C, cuánto tiempo tiene el dueño para arreglar cada una y los edificios con más abiertas.",
+  "vi_seo_title": "Infracciones de edificios en NYC: revisa cualquier dirección",
+  "vi_src_clear": "HPD: Cómo cerrar infracciones (plazos)",
+  "vi_src_data": "NYC Open Data: infracciones del código de mantenimiento de vivienda de HPD",
+  "vi_src_report": "HPD: Reporta un problema de calidad o seguridad",
+  "vi_title": "Revisa las infracciones de un edificio en NYC"
 }
