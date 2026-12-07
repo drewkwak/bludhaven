@@ -72,7 +72,7 @@ export const COVERAGE: Record<string, Coverage> = {
   standouts: { internal: "what stands out about a place, shown on its page" },
   around: { internal: "per-place summaries behind compare answers" },
   pumsrent: { internal: "rent distribution behind verdicts" },
-  restaurantlists: { internal: "restaurant lists behind restaurant answers" },
+  restaurantlists: { searches: ["which zipcode has more japanese restaurants than pizza?", "which neighborhood has the most pizza places"] },
 };
 
 /**

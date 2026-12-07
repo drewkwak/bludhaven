@@ -7,6 +7,7 @@ import { m as msg } from "../paraglide/messages.js";
 import { lineAsked } from "./subwayLine";
 import { yearRangeOf } from "./yearRange";
 import { hateAsked, hateQuery } from "./hate";
+import { cuisineAsk, cuisineCat } from "./cuisines";
 import { MAX_SEL, serializeQuery, type EntityRef, type MeasureRef, type Query, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "./boot";
 import { bblOfAddress, boroughsOfAddress, networkOfLot } from "./building";
@@ -332,6 +333,17 @@ export function subwayCrimeQuery(q: string): Query | undefined {
   if (low) order = "low";
   const kind = /\b(violent|violence|assaults?|robber\w*|attacks?|violen\w*|asaltos?|robos?)\b/i.test(q) ? "violent" : "major";
   return { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "subwaycrime", cat: `${grain}-${order}-${kind}` }] };
+}
+
+/**
+ * "Which ZIP code has more Japanese restaurants than pizza places", "neighborhoods with the most
+ * taquerías": areas ranked by restaurants of a cuisine (lib/cuisines), within a borough when one is named.
+ */
+export function cuisineQuery(q: string): Query | undefined {
+  const x = cuisineAsk(q);
+  if (!x) return undefined;
+  const boro = x.grain === "borough" ? undefined : landlordBorough(q);
+  return { op: "rank", entities: boro ? [{ kind: "borough", id: boro }] : [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "cuisines", cat: cuisineCat(x) }] };
 }
 
 const LANDLORD_Q = /\b(worst|bad|most|top|biggest|which)\b.*\b(landlords?|owners?|management compan(?:y|ies)|property managers?)\b/i;
@@ -762,6 +774,7 @@ const GATED: readonly (readonly [datasets: readonly string[], test: (q: string) 
   [[], seasonQuestion],
   [["area"], walkQuery],
   [["subwaycrime"], subwayCrimeQuery],
+  [["restaurantlists"], cuisineAsk],
   // lib/questions imports this module and this one imports it back: called late, not read at load.
   [["ehdp"], (q) => canopyQuestion(q)],
 ];
@@ -1144,6 +1157,8 @@ async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focu
   if (nh) return { kind: "query", query: nh };
   const tl = c.boot.root.datasets.buildings ? topLotsQuery(q) : undefined;
   if (tl) return { kind: "query", query: tl };
+  const cuisine = c.boot.root.datasets.restaurantlists ? cuisineQuery(q) : undefined;
+  if (cuisine) return { kind: "query", query: cuisine };
   const food = c.boot.root.datasets.restaurants ? restaurantQuery(q, c.search) : undefined;
   if (food) return { kind: "query", query: food };
   const kinds = await kindPlacesQuery(q, c).catch(() => undefined);

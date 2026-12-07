@@ -40,6 +40,7 @@ const NightNoise = lazy(() => import("./NightNoise").then((m) => ({ default: m.N
 const HeatSeason = lazy(() => import("./HeatSeason").then((m) => ({ default: m.HeatSeason })));
 const PlaceTrend = lazy(() => import("./PlaceTrend").then((m) => ({ default: m.PlaceTrend })));
 const WalkRank = lazy(() => import("./WalkRank").then((m) => ({ default: m.WalkRank })));
+const CuisineRank = lazy(() => import("./CuisineRank").then((m) => ({ default: m.CuisineRank })));
 const SubwayCrime = lazy(() => import("./SubwayCrime").then((m) => ({ default: m.SubwayCrime })));
 const NearestSubway = lazy(() => import("./NearestSubway").then((m) => ({ default: m.NearestSubway })));
 const BlockWork = lazy(() => import("./BlockWork").then((m) => ({ default: m.BlockWork })));
@@ -143,7 +144,7 @@ export function QueryPanel({ query, q, boot, places, nav, ask, focus }: { query:
   else if (query.op === "rank" && ds?.dataset === "housing-database-project-level" && ds.cat === "net_units") el = <NewHomes boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "rank" && ((ds?.dataset === "area" && ds.cat === "walk") || ds?.dataset === "subwaycrime")) el = ds.dataset === "subwaycrime" ? <SubwayCrime key={ds.cat} cat={ds.cat} boot={boot} ask={ask} /> : <WalkRank boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "rank" && ds?.dataset === "standouts") el = <StandoutsTop boot={boot} places={places} nav={nav} ask={ask} />;
-  else if (query.op === "rank" && ds?.dataset === "landlords") el = <LandlordRank key={`${ds.cat}${query.entities[0]?.id ?? ""}`} measure={ds.cat ?? "hpdviol"} boro={query.entities.find((e) => e.kind === "borough")?.id} boot={boot} ask={ask} />;
+  else if (query.op === "rank" && (ds?.dataset === "landlords" || ds?.dataset === "cuisines")) el = ds.dataset === "cuisines" ? <CuisineRank key={`${ds.cat}${query.entities[0]?.id ?? ""}`} cat={ds.cat} borough={query.entities.find((e) => e.kind === "borough")?.id} boot={boot} places={places} nav={nav} ask={ask} /> : <LandlordRank key={`${ds.cat}${query.entities[0]?.id ?? ""}`} measure={ds.cat ?? "hpdviol"} boro={query.entities.find((e) => e.kind === "borough")?.id} boot={boot} ask={ask} />;
   else if (query.op === "rank" && ds?.dataset === "environment") el = <EnvironmentRank key={ds.cat} cat={ds.cat ?? "pm25"} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "rank" && ds?.dataset === "intersections") el = <IntersectionRank key={`${ds.cat}:${query.entities.map((e) => `${e.kind}:${e.id}`).join()}`} by={ds.cat === "cyc" || ds.cat === "ped" ? ds.cat : "severity"} q={q} at={placeAsked(query.entities, q, places)} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "rank" && ds?.dataset === "311x" && ds.cat?.startsWith("days_open")) el = <Response311 key={ds.cat} cat={ds.cat.slice("days_open-".length) || undefined} boot={boot} places={places} nav={nav} ask={ask} />;
