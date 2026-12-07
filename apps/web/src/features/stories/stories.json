@@ -1,5 +1,18 @@
 [
   {
+    "path": "/s/subway-crime-after-midnight",
+    "title": "A quarter of violent subway crime happens between midnight and 5 a.m., when 2 in 100 rides are taken",
+    "dek": "NYPD complaint records set against MTA ridership: when, where and what kind of violence happens on the subway.",
+    "place": "Subway",
+    "date": "2026-12-07",
+    "thumb": "/s/subway-crime-after-midnight/thumb.jpg",
+    "card": "/s/subway-crime-after-midnight/og.jpg?v=3",
+    "credit": {
+      "text": "Photo: Michael Thuemmler, CC BY 2.0",
+      "href": "https://commons.wikimedia.org/wiki/File:176_Street_vc.jpg"
+    }
+  },
+  {
     "path": "/s/a-grade-restaurants",
     "title": "A third of New York's A-grade restaurants were cited for mice, rats or roaches",
     "dek": "City health inspection records: A grades given at inspections that cited pests, by date, borough and score.",
@@ -26,6 +39,6 @@
     "place": "Flatbush",
     "date": "2026-12-05",
     "thumb": "/s/building-sales-and-construction/thumb.jpg",
-    "card": "/s/building-sales-and-construction/og.jpg?v=2"
+    "card": "/s/building-sales-and-construction/og.jpg?v=3"
   }
 ]
