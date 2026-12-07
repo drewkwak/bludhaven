@@ -34,7 +34,7 @@ import { sponsorResponse } from "./features/money/money.server";
 import { donateResponse } from "./features/money/donate.server";
 import { toSiteOrigin } from "./lib/siteOrigin";
 import { shortLink } from "./features/analytics/from";
-import { INTERNAL_PATH, internalResponse, isInternal, markInternalPage } from "./lib/internal.server";
+import { INTERNAL_PATH, internalResponse, isInternal, isRobot, markInternalPage } from "./lib/internal.server";
 import { suggestResponse } from "./features/suggest/suggest.server";
 import { inboxResponse } from "./features/suggest/admin.server";
 import { VISITS_API, isVisitsPage, visitsApiResponse, visitsPageGate } from "./features/visits/visits.server";
@@ -137,8 +137,8 @@ async function route(req: Request, url: URL, nonce: string): Promise<Response> {
     if (url.pathname === "/api/v1/ask/status") return askStatus();
     if (url.pathname === PASS_PATH) return passResponse(req, url, env);
     if (url.pathname === INTERNAL_PATH && req.method === "GET") return internalResponse(req, url);
-    // Our own visits never reach the counts (lib/internal.server).
-    if ((url.pathname === "/api/v1/vitals" || url.pathname === "/api/v1/events") && req.method === "POST" && isInternal(req)) {
+    // Our own visits and crawlers that run scripts never reach the counts (lib/internal.server).
+    if ((url.pathname === "/api/v1/vitals" || url.pathname === "/api/v1/events") && req.method === "POST" && (isInternal(req) || isRobot(req))) {
       return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
     }
     if (url.pathname === "/api/v1/vitals" && req.method === "POST") return vitalsResponse(req);

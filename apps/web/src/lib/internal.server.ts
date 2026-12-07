@@ -19,6 +19,19 @@ export function isInternal(req: Request): boolean {
 }
 
 /**
+ * Crawlers that run the page's scripts (Meta's meta-externalagent, GPTBot, Googlebot's renderer)
+ * send the same view beacons a person's browser does. Cloudflare names verified bots in
+ * `cf.verifiedBotCategory`; the agent pattern catches the rest and any request without that field.
+ */
+const ROBOT_UA = /bot\b|bot\/|crawl|spider|slurp|externalagent|externalhit|headlesschrome|lighthouse|google-inspectiontool|googleother/i;
+
+export function isRobot(req: Request): boolean {
+  const cf = (req as { cf?: { verifiedBotCategory?: unknown } }).cf;
+  if (typeof cf?.verifiedBotCategory === "string" && cf.verifiedBotCategory !== "") return true;
+  return ROBOT_UA.test(req.headers.get("user-agent") ?? "");
+}
+
+/**
  * A page for an internal visit: `no-transform` stops Cloudflare from injecting the Web Analytics
  * beacon, so the visit never reaches that dashboard.
  */
