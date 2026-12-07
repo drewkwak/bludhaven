@@ -56,12 +56,17 @@ export interface Stacked {
   value: boolean[];
   /** Areas the chain starts from. */
   total: number;
+  one: string;
   many: string;
 }
 
 /** A layer that only adds a column says so: "shown · per 10,000 residents". */
-const ruleLine = (out: StepOut, value: boolean | undefined) =>
-  out.keep === "show" ? `${msg.ch_cond({ keep: "show", v: "" })} · ${unitOf(out, value)}` : ruleOf(out, value);
+function ruleLine(out: StepOut, value: boolean | undefined, one: string): string {
+  if (out.keep === "show") return `${msg.ch_cond({ keep: "show", v: "" })} · ${unitOf(out, value)}`;
+  // "Any noise" would keep every area: the layer says it kept those above the city rate instead.
+  if (out.upgraded !== undefined) return msg.ch_upgraded_rule({ one, rule: ruleOf(out, value) });
+  return ruleOf(out, value);
+}
 
 /** A tap on a layer's rule moves it on: above the city, below it, shown only as a column. */
 const NEXT: Partial<Record<Keep, Keep>> = { above: "below", below: "show", show: "above" };
@@ -112,14 +117,24 @@ export function Layers({ chain, r, nav, where }: { chain: Chain; r: Stacked | un
   );
 }
 
+/** A layer's name, its run, and the share of the starting areas left after it. */
+function layerOf(r: Stacked | undefined, j: number, st: ChainStep) {
+  const out = r?.out.steps.at(j);
+  const total = r?.total ?? 0;
+  return {
+    label: r?.labels.at(j) ?? nameOf(st.measure),
+    out,
+    value: r?.value.at(j),
+    many: r?.many ?? "",
+    one: r?.one ?? "",
+    share: out !== undefined && total > 0 ? Math.round((out.left / total) * 100) : 0,
+  };
+}
+
 function Layer({ chain, j, r, nav }: { chain: Chain; j: number; r: Stacked | undefined; nav: Nav }) {
   const st = chain.steps[j];
   if (!st) return null;
-  const label = r?.labels.at(j) ?? nameOf(st.measure);
-  const out = r?.out.steps.at(j);
-  const value = r?.value.at(j);
-  const many = r?.many ?? "";
-  const share = out !== undefined && r !== undefined && r.total > 0 ? Math.round((out.left / r.total) * 100) : 0;
+  const { label, out, value, many, one, share } = layerOf(r, j, st);
   const swap = () => {
     const keep = nextKeep(out?.upgraded ?? st.keep);
     const step: ChainStep = { measure: st.measure, norm: st.norm, keep };
@@ -142,7 +157,7 @@ function Layer({ chain, j, r, nav }: { chain: Chain; j: number; r: Stacked | und
         </button>
         {out ? (
           <button type="button" onClick={swap} title={msg.ch_rule_change()} {...stylex.props(l.rule)}>
-            {ruleLine(out, value)}
+            {ruleLine(out, value, one)}
           </button>
         ) : null}
         <span aria-hidden="true" {...stylex.props(l.track)}>

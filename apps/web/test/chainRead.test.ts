@@ -13,7 +13,7 @@ function read(text: string, single = false): string {
 describe("readChain", () => {
   test("a count before a measure cuts it, as a count of things", () => {
     expect(read("ZIP codes with 40+ bars, then noise complaints")).toBe(
-      "zip city liquor.food-and-beverage-business:raw:ge:40~noise311",
+      "zip city liquor.food-and-beverage-business:raw:ge:40~noise311:d:any",
     );
     expect(read("zip codes with at least 40 bars and noise")).toBe(
       "zip city liquor.food-and-beverage-business:raw:ge:40~noise311",
@@ -81,7 +81,7 @@ describe("readChain", () => {
     const more = readChain("add rats");
     if (!open || !more) throw new Error("not read");
     const merged = more.chain.steps.reduce(addStep, open.chain);
-    expect(serializeChain(merged).chain).toBe("liquor.food-and-beverage-business:raw:ge:40~noise311~rodents");
+    expect(serializeChain(merged).chain).toBe("liquor.food-and-beverage-business:raw:ge:40~noise311:d:any~rodents");
   });
 });
 
@@ -115,7 +115,7 @@ describe("readChain qualifiers and edits", () => {
 describe("readChain wordings people type", () => {
   test("crime types, 'zip' and 'overlap'", () => {
     expect(read("top 20 neighborhoods for shootings, then add felony assaults")).toBe(
-      "nta city shootings:d:top:20~crimetypes.felony-assault",
+      "nta city shootings:d:top:20~crimetypes.felony-assault:d:any",
     );
     expect(read("rats vs income by zip")).toBe("zip city rodents~acs.median_household_income");
     expect(read("where do evictions and hpd violations overlap")).toBe("auto city evictions~hpd");

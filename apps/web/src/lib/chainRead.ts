@@ -151,7 +151,13 @@ function finish(steps: ChainStep[], ms: readonly Found[], t: string, leadN: numb
     const st = steps[i];
     // A median (income, rent) is had by every area: "with income" only names it.
     if (i === 0 || st?.keep !== "show" || VALUES.has(f.measure.dataset)) return;
-    if (/ (?:with|have|having|has|had|that have) (?:any |some )?$/.test(t.slice(0, f.at.from)))
+    // "Then noise complaints", "then keep those with noise": a later step after "then" narrows the set,
+    // as "with" does (an "any" that keeps every area runs as above the city rate, and says so).
+    if (
+      / (?:with|have|having|has|had|that have|then|then add|then keep(?: only)?(?: those| the ones)?(?: with)?) (?:any |some )?$/.test(
+        t.slice(0, f.at.from),
+      )
+    )
       steps[i] = { ...st, keep: "any" };
   });
   for (const st of steps) if ((st.keep === "ge" || st.keep === "le") && st.norm === "d") st.norm = "raw";

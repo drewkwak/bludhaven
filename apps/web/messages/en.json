@@ -4004,6 +4004,7 @@
     }
   ],
   "ch_upgraded": "Every {one} had some {label}, so that step keeps the ones above the city rate instead.",
+  "ch_upgraded_rule": "{rule} (every {one} had some)",
   "ch_word": [
     {
       "declarations": [

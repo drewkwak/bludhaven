@@ -4004,6 +4004,7 @@
     }
   ],
   "ch_upgraded": "Todos los {one} tenían algo de {label}, así que ese paso se queda con los que están por encima de la tasa de la ciudad.",
+  "ch_upgraded_rule": "{rule} (todos tenían algo)",
   "ch_word": [
     {
       "declarations": [
