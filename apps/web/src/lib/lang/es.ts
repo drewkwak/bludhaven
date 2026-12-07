@@ -40,6 +40,8 @@ const rules: Rule[] = [
   // Chained searches (lib/chainRead): levels, counts, the city average and what a rate divides by,
   // before "más" reads as "most" and "de 40" as an address number.
   r("(?:codigos? postal(?:es)?|zip ?codes?|zips?)", "zip codes"),
+  // "Tienen más quejas": "have the most", as English says it.
+  r("(?:tienen|tiene) (?:el |la |los |las )?(?:mas|most)(?! de \\d| que | than )", "have the most"),
   r("(?:secciones?|sectores?|tractos?|distritos?) censales?", "census tracts"),
   r("(?:mas|mayor cantidad de|mayor numero de) (\\S+(?: \\S+){0,3}?) (?:que|de lo que hay en) (?:el |la )?(?:promedio|media)(?: de la ciudad)?", "$1 above average"),
   r("(?:menos) (\\S+(?: \\S+){0,3}?) (?:que|de lo que hay en) (?:el |la )?(?:promedio|media)(?: de la ciudad)?", "$1 below average"),
@@ -253,6 +255,9 @@ const rules: Rule[] = [
   r("(?:calefaccion|calor)", "heat"),
   r("(?:desalojos?|desahucios?|lanzamientos?)", "evictions"),
   r("(?:infracciones|infraccion|violaciones|violacion)", "violations"),
+  // "¿Qué caseros…?" asks which of them, as "which landlords" does in English.
+  r("(?:que|cuales)(?= (?:duenos|duenas|propietarios|caseros|arrendadores|landlords) )", "which"),
+  r("(?:duenos|duenas|propietarios|caseros|arrendadores|landlords)", "landlords"),
   r("(?:duenos?|duenas?|propietarios?|caseros?|arrendadores?|landlord)", "landlord"),
   r("inquilinos?", "tenants"),
   r("edificios", "buildings"),
@@ -326,7 +331,7 @@ const rules: Rule[] = [
   r("(?:donde|adonde)", "where"),
   r("(?:cual|cuales)", "which"),
   r("(?:muestrame|muestra|mostrar|ensename|ver|buscar|busca|pon|ponme|dame)", "show me"),
-  r("(?:hay|tienen|tiene) mas", "more"),
+  r("hay mas", "more"),
   r("hay", "any"),
   r("(?:vivir|vive|viven)", "live"),
   r("(?:bueno|buena|buenos|buenas|buen)", "good"),
