@@ -173,3 +173,23 @@ describe("words and levels", () => {
     expect(ntaBoro("QN0101")).toBe("36081");
   });
 });
+
+describe("a borough's stack against the city", () => {
+  test("above the city median reads the whole city, not the borough's own areas", () => {
+    const rent: ChainCol = {
+      label: "Rent",
+      unit: "value",
+      base: "raw",
+      year: 2024,
+      dataset: "rent",
+      values: Object.fromEntries(areas.map((a, i) => [a.id, i < 20 ? 1000 + i * 10 : 3000 + i * 10])),
+    };
+    const second = areas.filter((a) => a.boro === "36061");
+    const steps = [{ step: step({ measure: { dataset: "rent" }, keep: "above" }), col: rent }];
+    const own = runChain({ grain: "zip", areas: second, steps });
+    const city = runChain({ grain: "zip", areas: second, steps, cityAreas: areas });
+    // Against its own median half the borough is "above"; against the city all of it is.
+    expect(own.kept).toBe(10);
+    expect(city.kept).toBe(20);
+  });
+});

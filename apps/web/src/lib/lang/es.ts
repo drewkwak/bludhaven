@@ -65,7 +65,7 @@ const rules: Rule[] = [
   r("(?:elevad[oa]s?)", "high"),
   // Only before a borough: "fuera de casa" is not a stack.
   r("(?:excepto|salvo|fuera de|sin contar|sin incluir|que no sean? de)(?= (?:el |la )?(?:bronx|brooklyn|manhattan|queens|staten island))", "excluding"),
-  r("(?:atropellos|atropellad[oa]s|peatones (?:heridos|lesionados|atropellados))", "pedestrian injuries"),
+  r("(?:atropellos|atropellad[oa]s|peatones (?:heridos|lesionados|atropellados)|(?:lesiones|heridas|heridos|lesionados) (?:de|a) peatones)", "pedestrian injuries"),
   r("por (?:persona|habitante|residente|cada (?:\\d+ )?(?:personas|habitantes|residentes))|per capita", "per person"),
   r("por (?:vivienda|apartamento|unidad|hogar)", "per home"),
   r("en total", "in total"),
@@ -357,6 +357,12 @@ const rules: Rule[] = [
 // The reader's phrases written back, for a note's "Try …": longest first.
 const back: [string, string][] = (
   [
+    ["excluding", "excepto"],
+    ["community districts", "distritos comunitarios"],
+    ["police precincts", "precintos policiales"],
+    ["precincts", "precintos"],
+    ["last year", "el año pasado"],
+    ["rose", "subió"],
     ["noise complaints", "quejas de ruido"],
     ["heat complaints", "quejas de calefacción"],
     ["311 complaints", "quejas al 311"],

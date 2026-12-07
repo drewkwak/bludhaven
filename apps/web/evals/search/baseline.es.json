@@ -49,7 +49,7 @@
  "quejas de ruido en Williamsburg": "right",
  "crímenes de odio contra asiáticos": "right",
  "crímenes de odio en Queens": "right",
- "¿qué caseros del Bronx tienen más quejas por calefacción?": "model",
+ "¿qué caseros del Bronx tienen más quejas por calefacción?": "right",
  "¿cuántos apartamentos de renta estabilizada hay en el Bronx?": "right",
  "apartamentos de renta estabilizada en Harlem": "right",
  "delitos de odio antisemitas en Brooklyn": "right",
@@ -122,6 +122,7 @@
  "barrios con robos y desalojos": "right",
  "barrios con muchos desalojos e ingresos bajos": "right",
  "compara desalojos con ingresos por código postal": "right",
+ "¿dónde hay más lesiones de peatones por habitante?": "right",
  "donde hace frío adentro y donde hay ratas": "right",
  "los barrios más peligrosos con alquiler barato": "right"
 }

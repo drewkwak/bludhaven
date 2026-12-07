@@ -264,6 +264,8 @@ function isChain(
   // Two measures and nothing else ("rats and evictions", "rats vs HPD violations in Brooklyn") are a
   // chain at the finest level both are published at.
   if (!p.grain && !adding && (p.areas || steps.length > 1)) return true;
+  // "Where are pedestrian injuries concentrated relative to population": a rate asked of one measure.
+  if (!p.grain && single && steps.length === 1 && steps[0]?.norm !== "d") return true;
   if (!p.grain) return p.boro === undefined && (adding || steps.some((st) => st.keep !== "show"));
   return (
     single ||

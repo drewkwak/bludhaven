@@ -38,6 +38,8 @@ import { helpAlone, helpHref, helpKindsOf, nearMe } from "../../lib/helpAsk";
 import { benefitsAsked } from "../../lib/benefits/asked";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import { m } from "../../paraglide/messages.js";
+import { getLocale } from "../../lib/i18n";
+import { inLanguage } from "../../lib/lang";
 import { andList } from "../../lib/andList";
 
 /** A suggestion row: an address from our index or the city's geocoder, or a page to open. */
@@ -252,7 +254,8 @@ async function softStack(input: string, d: Decision, env: RouteEnv): Promise<Dec
   // About buildings or owners, a finding is an analysis over records, never a stack of areas.
   if (d.rule === "finding" && /\b(?:buildings?|landlords?|owners?|apartments?)\b/i.test(input)) return undefined;
   const { measuresNamed } = await import("../../lib/chainRead");
-  if (measuresNamed(input) < 2) return undefined;
+  // One measure asked as a rate ("relative to population") is a one-layer stack per resident (QA-456).
+  if (measuresNamed(input) < 2) return d.rule === "asks-first" ? looseOne(input) : undefined;
   return (await looseChain(input, env, "loose")) ?? looseChain(input, env, "partial");
 }
 
@@ -470,7 +473,7 @@ async function looseChain(text: string, env: RouteEnv, mode: "loose" | "partial"
     rule: mode === "loose" ? "chain-loose" : "chain-partial",
     do: "nav",
     track: { kind: "parse", text },
-    ...(left ? { note: m.ch_partial({ words: left }) } : {}),
+    ...(left ? { note: m.ch_partial({ words: inLanguage(left, getLocale()) }) } : {}),
     patch: { chain: got.chain, sel: [], steps: [], layers: ["rent", "boro"] },
   };
 }
@@ -489,11 +492,21 @@ function placeDropped(text: string, chain: Chain, places: Places): boolean {
 
 /** One measure over a level read past a few filler words ("pedestrian injuries concentrated relative to population"). */
 async function looseOne(text: string): Promise<Decision | undefined> {
-  const { readChain } = await import("../../lib/chainRead");
-  const got = readChain(text, true, "loose");
+  const { readChain, scopeLeft } = await import("../../lib/chainRead");
+  // "Which police precincts…": areas a stack doesn't hold are said in the note (QA-457, QA-459).
+  const partial = scopeLeft(text);
+  const got = readChain(text, true, partial ? "partial" : "loose");
   // Only with a count asked for ("relative to population"): "safest neighborhoods" stays Ask's ranking.
-  if (!got || got.addOnly || got.chain.steps.length !== 1 || got.chain.steps[0]?.norm === "d") return undefined;
-  return { rule: "chain-one", do: "nav", track: { kind: "parse", text }, patch: { chain: got.chain, sel: [], steps: [], layers: ["rent", "boro"] } };
+  // A lone measure with no level still reads as a stack here: there is no open chain to add it to.
+  if (!got || got.chain.steps.length !== 1 || got.chain.steps[0]?.norm === "d") return undefined;
+  const left = partial ? got.left?.join(" ") : undefined;
+  return {
+    rule: partial ? "chain-partial" : "chain-one",
+    do: "nav",
+    track: { kind: "parse", text },
+    ...(left ? { note: m.ch_partial({ words: inLanguage(left, getLocale()) }) } : {}),
+    patch: { chain: got.chain, sel: [], steps: [], layers: ["rent", "boro"] },
+  };
 }
 
 /** One measure over a level that no other rule read ("ZIP codes with the most bars"): a one-step chain. */
