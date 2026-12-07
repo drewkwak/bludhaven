@@ -20,7 +20,8 @@ export type EhdpData = Record<string, Record<string, Record<string, [string, num
 /** Words that say nothing about which indicator, or that another answer owns. */
 const STOP = new Set(("the a an of in on by for to and or with what where which who how is are was were do does my our this that " +
   "rates rate highest lowest most least worst best neighborhood neighborhoods neighbourhood area areas nyc city new york place places " +
-  "number percent people show me map rank ranked top bottom per visits visit emergency department hospital adults adult").split(" "));
+  "number percent people show me map rank ranked top bottom per visits visit emergency department hospital adults adult " +
+  "have has had get got need needed needs there any many much more less than under over with without from into about").split(" "));
 /** Asked about elsewhere: rent, crime, 311, trees, air (the environment answer), evictions. */
 const OWNED = /\b(rent|rents|crime|felon\w*|shoot\w*|311|noise|trees?|air quality|pollution|pm2\.?5|evict\w*|landlords?|violations?)\b/i;
 const CHILD = /\b(child\w*|kids?|youth|teen\w*|students?|age 5|5 to 17)\b/i;
@@ -33,8 +34,8 @@ const stem = (w: string) => w.replace(/(izations?|ization|ized|izes?|ings?|ies|e
 const later = (a: number[], b: number[]) => { const k = a.findIndex((v, j) => v !== b[j]); return k >= 0 && a[k]! > b[k]!; };
 
 /**
- * The indicator a question asks about, or undefined when none clearly does: at least half of the
- * question's distinctive words must be in its name. Ties go to the indicator that matches children to
+ * The indicator a question asks about, or undefined when none clearly does: most of the question's
+ * distinctive words must be in its name. Ties go to the indicator that matches children to
  * children, then to one we can place on the map, then to the shorter name. A best match that exists
  * only citywide picks nothing, so the question goes on to the models instead of a weaker indicator.
  */
@@ -48,7 +49,11 @@ export function pickIndicator(q: string, inds: readonly EhdpIndicator[]): EhdpIn
   for (const i of inds) {
     const ns = new Set(words(i.name).map(stem));
     const hit = qs.filter((w) => ns.has(w)).length;
-    if (!hit || hit / qs.length < 0.5) continue;
+    // Most of the question's words, so one shared word ("care" in "child care", "school" in
+    // "graduation rates by school") never stands for the indicator; and a word of four letters or
+    // more, since crude stems meet by chance ("care" and "cars" are both "car").
+    if (hit * 2 <= qs.length) continue;
+    if (!qs.some((w) => ns.has(w) && w.length >= 4)) continue;
     const kids = CHILD.test(i.name) || /\b(age 4|under|infants?)\b/i.test(i.name);
     const placeable = i.measures.some((m) => m.geos.includes("CD") || m.geos.includes("UHF42"));
     const key = [hit, kids === kidsAsked ? 1 : 0, placeable ? 1 : 0, /\bby NTA\b/i.test(i.name) ? 0 : 1, -ns.size];

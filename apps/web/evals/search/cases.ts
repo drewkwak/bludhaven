@@ -511,6 +511,9 @@ export const CASES: Case[] = [
   rank("which borough has the most evictions", "rank|area", "evictions( city:nyc)?\\s*$"),
   rank("which council district has the most evictions", "rank|area", "evictions( city:nyc)?\\s*$"),
   measure("murders by borough", "dots|area|rank", "murder( city:nyc)?\\s*$"),
+  // A health indicator answers only when most of the question's words name it ("child care" is never traffic density of cars).
+  special("where is child care most needed", "model|dont-have|rank", "^(?!ehdp)"),
+  special("neighborhoods with the most kids under 5", "model|dont-have|rank|area|place", "^(?!ehdp)"),
   // A neighborhood's name in a question is the neighborhood, never a building that shares a word of it.
   measure("rent stabilized units in washington heights", "area|verdict|compare|place|rank|model"),
   special("is eric adams corrupt", "model|dont-have|unread"),
