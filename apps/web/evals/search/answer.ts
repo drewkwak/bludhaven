@@ -103,7 +103,7 @@ export async function answerOf(text: string, env: Env, here?: Here): Promise<Got
       };
     }
     case "say":
-      return { rule, kind: rule === "nonsense" || rule === "unread" ? "unread" : rule === "dont-have" || rule === "unread-part" ? "dont-have" : "say" };
+      return { rule, kind: rule === "nonsense" || rule === "unread" ? "unread" : rule.startsWith("dont-have") || rule === "unread-part" ? "dont-have" : "say" };
     case "stack":
       return { rule, kind: "area", place: d.patch.focus };
     case "place":

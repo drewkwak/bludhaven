@@ -410,6 +410,10 @@ export const CASES: Case[] = [
   // What Pier holds no data for: say so, and offer the nearest real thing.
   nothave("weather in brooklyn", "dont-have"),
   nothave("who is the mayor of new york", "dont-have"),
+  // Stations ranked by a measure Pier counts only by area: never a ranking of tracts in their place.
+  nothave("which subway station has the most crimes", "dont-have"),
+  nothave("most dangerous subway station", "dont-have"),
+  nothave("subway stations with the most crime in brooklyn", "dont-have"),
   nothave("apartments for rent in astoria", "dont-have|rank|area", "rent"),
   nothave("gyms in park slope", "dont-have|dots"),
   nothave("airbnbs in williamsburg", "dont-have"),
