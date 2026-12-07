@@ -119,6 +119,31 @@ export function typeGuard(cat: AskCatalog, spec: AskSpec, q: string): AskSpec {
  * follow-ups) is in it. A model's own headline is kept only in English, the language the model writes;
  * another language gets the template, which says the same for a single map view.
  */
+const CATCH_ALL = /^(other|others|misc\w*|all|general)\b/i;
+const LATIN_ONLY = /^[\p{Script=Latin}\P{L}]*$/u;
+
+/**
+ * A dataset of many kinds answered as a whole, or by its catch-all kind, when the question names
+ * something none of its words cover: "fires in the Bronx" as every 311 request in the Bronx,
+ * "fireworks complaints" as 311's "other". That is a wrong number, not a close dataset, so the model
+ * is told to pick the kind the question names or to say what's nearest.
+ */
+export function wholeForPart(ds: AskDataset, spec: Pick<AskSpec, "cat">, q: string): string | undefined {
+  // Five or more: kinds of a thing, not a split such as day and night.
+  if (ds.categories.length < 5 || !LATIN_ONLY.test(q)) return undefined;
+  const c = spec.cat === undefined ? undefined : ds.categories.find((k) => k.key === spec.cat);
+  if (c && CATCH_ALL.test(c.label) && !/\bother\b/i.test(q))
+    return `"${c.label}" is a catch-all, not what the question names; use the category it names, or refuse naming the nearest data`;
+  if (spec.cat !== undefined && spec.cat !== "") return undefined;
+  const one = (w: string) => w.replace(/(ies|es|s)$/, "");
+  const own = new Set(([ds.name, ds.noun, ...ds.words].join(" ").toLowerCase().match(/[a-z0-9]{3,}/g) ?? []).map(one));
+  const asked = q.toLowerCase().match(/[a-z0-9]{3,}/g) ?? [];
+  // A word of the dataset's, or one that starts like it ("complain" and "complaints").
+  const covered = (w: string) => own.has(one(w)) || (w.length >= 5 && [...own].some((o) => o.length >= 5 && (o.startsWith(w) || w.startsWith(o))));
+  if (asked.length === 0 || asked.some(covered)) return undefined;
+  return `${ds.id} with no category counts every kind of ${ds.noun}, and the question names none of them; use the category it names, or refuse naming the nearest data`;
+}
+
 export function compile(cat: AskCatalog, spec0: AskSpec, q: string, l: Locale = "en"): Compiled {
   const cw = askWords(l).compile;
   const spec = typeGuard(cat, cat.byId.has("rent") ? rentGuard(spec0, q) : spec0, q);

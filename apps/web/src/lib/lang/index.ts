@@ -22,9 +22,27 @@ export async function phrasebookFor(lang: Locale): Promise<Phrasebook | null> {
   return book;
 }
 
-/** A search in the reader's words: as typed in English, read through the phrasebook otherwise. */
+/**
+ * Words only Spanish uses, among those people type in a search: two of them, or a Spanish mark (¿, ¡,
+ * an accent, ñ), say the search is Spanish whatever page it was typed on. English place names that
+ * share one ("El Barrio", "La Guardia") have only that one.
+ */
+const SPANISH_WORDS =
+  /^(de|del|el|la|los|las|en|es|para|con|hay|que|como|cuanto|cuantos|cuantas|donde|quien|cual|mas|cerca|tal|barrio|barrios|alquiler|renta|ayuda|gratis|seguro|segura|ratas|ruido|desalojos?|quejas?|edificios?|escuelas?|refugios?|tiroteos?|delitos?|crimen|despensas?|comida|abogados?|inmigrantes|beneficios|calefaccion|duenos?|caseros?|peores|mejor|barato|barata|zonas?|inundacion|metro|parada|asma|odio|violaciones|estabilizado|cupones|solicito|grado)$/;
+/** Whether a search is written in Spanish. */
+export function looksSpanish(text: string): boolean {
+  if (/[¿¡ñÑáéíóúÁÉÍÓÚ]/.test(text)) return true;
+  const ws = text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").match(/[a-z]+/g) ?? [];
+  return ws.filter((w) => SPANISH_WORDS.test(w)).length >= 2;
+}
+
+/**
+ * A search in the reader's words: as typed in English, read through the phrasebook otherwise. A
+ * Spanish search typed on an English page is read as Spanish too: the page's language is the
+ * visitor's setting, not the language of every question.
+ */
 export async function readerWords(text: string, lang: Locale): Promise<string> {
-  const book = await phrasebookFor(lang);
+  const book = await phrasebookFor(lang === "en" && looksSpanish(text) ? "es" : lang);
   return book ? readIn(text, book) : text;
 }
 

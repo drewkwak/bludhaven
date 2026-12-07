@@ -72,3 +72,16 @@ export function nearest(w: string, known: Iterable<string>): string | undefined 
   }
   return best && !tie && bestD <= max ? best : undefined;
 }
+
+/**
+ * Whether a typed word reads as a slip of the fingers on the way to `known`: a letter left out
+ * ("bushwik"), letters in the wrong order ("evicitons", "restaraunt") or a key held twice ("safee").
+ * A changed or added letter is how one real word becomes another ("election" and "eviction",
+ * "garbage" and "garage", "paint" and "point"), so those are left unread for Ask to understand.
+ */
+export function slip(typed: string, known: string): boolean {
+  if (typed.length < known.length) return true;
+  const sorted = (w: string) => w.split("").sort().join("");
+  if (typed.length === known.length) return sorted(typed) === sorted(known);
+  return typed.replace(/(.)\1+/g, "$1") === known.replace(/(.)\1+/g, "$1");
+}
