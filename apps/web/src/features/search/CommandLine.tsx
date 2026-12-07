@@ -46,8 +46,9 @@ import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { openPage, preloadPage } from "../../lib/instantLinks";
 import { bblForBin } from "../../lib/building";
-import { routeSearch, type AddressHit, type Decision, type SearchAs } from "./route";
+import { routeSearch, type AddressHit, type Decision } from "./route";
 import { SearchAsPicker } from "./SearchAs";
+import { useSearchAs } from "../../lib/searchAs";
 import type { LandlordRow } from "../../lib/landlordName";
 import type { Pending } from "../../lib/pending";
 import { warmSearch } from "../../lib/warmSearch";
@@ -127,7 +128,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   const rows = useMemo(() => exampleRows(recent, boot.root.datasets, at, forgot), [recent, boot.root.datasets, at?.name, at?.building, forgot]);
   const [q, setQ] = useState(search.q ?? "");
   // What the next search is for, picked in the box's menu; Auto lets the search decide.
-  const [as, setAs] = useState<SearchAs>("auto");
+  const [as, setAs] = useSearchAs();
   useEarlyTyping(input, setQ);
   // One box: a question goes to Ask, anything else to the search (ADR 0040). ⌘↵ sends any text to Ask.
   const setText = setQ;

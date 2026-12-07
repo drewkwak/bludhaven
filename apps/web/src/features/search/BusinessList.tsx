@@ -226,7 +226,7 @@ export function BusinessSuggest({
       {reading ? (
         <p {...stylex.props(drop.cap, s.reading)}>
           <span>{m.search_as_reading({ kind: kindName(reading) })}</span>
-          <button type="button" onClick={() => dispatchEvent(new Event(OPEN_AS_EVENT))} {...stylex.props(s.change)}>
+          <button type="button" onClick={() => dispatchEvent(new CustomEvent(OPEN_AS_EVENT, { detail: input }))} {...stylex.props(s.change)}>
             {m.search_as_change()}
           </button>
         </p>

@@ -5,6 +5,8 @@
 // the box when picked (nothing is chosen ahead: a picked "kind of question" once wrapped "noise
 // complaints" into "is noise complaints a good building to rent in?"). "Explore the data" opens the
 // full workspace (explore=1).
+import { SearchAsPicker } from "../search/SearchAs";
+import { useSearchAs } from "../../lib/searchAs";
 import * as stylex from "@stylexjs/stylex";
 import { Logo } from "../brand/Logo";
 import { ThemeSwitch } from "../shell/ThemeSwitch";
@@ -57,6 +59,8 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
     return () => removeEventListener(NOTE_EVENT, on);
   }, []);
   const input = useRef<HTMLInputElement>(null);
+  // What the search is for: Auto unless picked in the box's menu (the header's search reads the same pick).
+  const [as, setAs] = useSearchAs();
   useEarlyTyping(input, (typed) => {
     setText(typed);
     dispatchEvent(new CustomEvent("bh-type", { detail: typed }));
@@ -121,6 +125,8 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
           <label htmlFor={id} {...stylex.props(s.label)}>
             {m.side_guide_input()}
           </label>
+          <div {...stylex.props(s.fieldRow)}>
+          <SearchAsPicker as={as} onPick={setAs} input={input.current} />
           <input
             id={id}
             ref={input}
@@ -141,6 +147,7 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
             spellCheck={false}
             {...stylex.props(s.field)}
           />
+          </div>
           {nudge ? (
             <p id={`${id}-nudge`} role="status" {...stylex.props(s.preview)}>
               {m.side_guide_nudge()}
@@ -510,16 +517,29 @@ const s = stylex.create({
     whiteSpace: "nowrap",
   },
   form: { display: "grid", gap: space.s2 },
-  field: {
-    font: "inherit",
-    fontSize: t.touchInput,
-    color: color.fg,
+  // The box: the "searching for" pill, then the text field, in one bordered well.
+  fieldRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s2,
     backgroundColor: color.well,
     borderWidth: "1px",
     borderStyle: "solid",
-    borderColor: { default: color.edge2, ":focus": color.fg3 },
+    borderColor: { default: color.edge2, ":focus-within": color.fg3 },
     borderRadius: shape.radiusMd,
-    paddingInline: space.s3,
+    paddingInlineStart: space.s2,
+    paddingInlineEnd: space.s3,
+    minHeight: layout.touch,
+  },
+  field: {
+    flex: 1,
+    minWidth: 0,
+    font: "inherit",
+    fontSize: t.touchInput,
+    color: color.fg,
+    backgroundColor: "transparent",
+    borderWidth: 0,
+    padding: 0,
     minHeight: layout.touch,
     outline: "none",
     "::placeholder": { color: color.fg3 },

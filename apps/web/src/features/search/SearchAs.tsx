@@ -44,13 +44,15 @@ export function SearchAsPicker({
   const btn = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLUListElement>(null);
   useEffect(() => {
-    const show = () => {
+    // Opened from the list under this box only: the home box and the header's box each have a picker.
+    const show = (e: Event) => {
+      if (e instanceof CustomEvent && e.detail !== input) return;
       setAt(KINDS.findIndex((k) => k.as === as));
       setOpen(true);
     };
     addEventListener(OPEN_AS_EVENT, show);
     return () => removeEventListener(OPEN_AS_EVENT, show);
-  }, [as]);
+  }, [as, input]);
   useEffect(() => {
     if (!open) return;
     menu.current?.focus();
@@ -65,9 +67,11 @@ export function SearchAsPicker({
   const choose = (k: SearchAs) => {
     onPick(k);
     setOpen(false);
-    input?.focus();
+    (input ?? btn.current?.parentElement?.querySelector("input"))?.focus();
   };
   const picked = as !== "auto";
+  // The box's own field, found beside the pill when the box hadn't drawn it yet on the first render.
+  const field = input ?? btn.current?.parentElement?.querySelector("input") ?? null;
   return (
     <>
       <button
@@ -89,12 +93,12 @@ export function SearchAsPicker({
           <path d="M2.5 4l2.5 2.5L7.5 4" />
         </svg>
       </button>
-      {open && input ? (
+      {open && field ? (
         <KindMenu
           as={as}
           at={at}
           setAt={setAt}
-          input={input}
+          input={field}
           menu={menu}
           choose={choose}
           close={() => {
