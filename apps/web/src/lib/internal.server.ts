@@ -26,8 +26,9 @@ export function isInternal(req: Request): boolean {
 const ROBOT_UA = /bot\b|bot\/|crawl|spider|slurp|externalagent|externalhit|headlesschrome|lighthouse|google-inspectiontool|googleother/i;
 
 export function isRobot(req: Request): boolean {
-  const cf = (req as { cf?: { verifiedBotCategory?: unknown } }).cf;
-  if (typeof cf?.verifiedBotCategory === "string" && cf.verifiedBotCategory !== "") return true;
+  const cf: unknown = Reflect.get(req, "cf");
+  const category: unknown = typeof cf === "object" && cf !== null ? Reflect.get(cf, "verifiedBotCategory") : undefined;
+  if (typeof category === "string" && category !== "") return true;
   return ROBOT_UA.test(req.headers.get("user-agent") ?? "");
 }
 
