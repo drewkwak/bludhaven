@@ -357,4 +357,8 @@ describe("round 86: against average, a place left out", () => {
     expect(keeps("neighborhoods with rats above average, least income")).toEqual(["above", "below"]);
     expect(keeps("zip codes with above average rats and evictions")).toEqual(["above", "above"]);
   });
+
+  test("rent stabilized is never read as median rent (demo #16)", () => {
+    expect(readChain("which neighborhoods lost the most rent stabilized apartments and have more evictions")).toBeUndefined();
+  });
 });

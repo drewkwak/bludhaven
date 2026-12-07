@@ -237,6 +237,11 @@ async function stackTry(input: string, d: Decision, env: RouteEnv): Promise<Deci
   const one = unread || cut ? await singleChain(input, cut).catch(() => undefined) : undefined;
   if (one) return one;
   if (!(await dropsStack(input, d))) return softStack(input, d, env);
+  return lastStack(input, env);
+}
+
+/** A stack read loosely, then partly, then one measure; else Ask. */
+async function lastStack(input: string, env: RouteEnv): Promise<Decision> {
   return (
     (await looseChain(input, env, "loose")) ??
     (await looseChain(input, env, "partial")) ??
@@ -266,9 +271,18 @@ async function softStack(input: string, d: Decision, env: RouteEnv): Promise<Dec
  * stack several over areas ("top 20 neighborhoods for shootings, then …"), or a map of one measure
  * for words that name several ("map rats and garbage complaints together").
  */
+/**
+ * A "couldn't read" or "don't have" that drops a stack. "Neighborhoods with good schools and low
+ * rent": a "don't have" for one of several measures over areas (QA-486).
+ */
+function saidStack(input: string, rule: string, words: typeof import("../../lib/chainRead")): boolean {
+  if (rule === "dont-have") return words.overAreas(input) && words.measuresNamed(input) > words.unheldNamed(input);
+  return (rule === "unread-part" || rule === "unread") && words.looksChained(input);
+}
+
 async function dropsStack(input: string, d: Decision): Promise<boolean> {
   const words = await import("../../lib/chainRead");
-  if (d.do === "say") return (d.rule === "unread-part" || d.rule === "unread") && words.looksChained(input);
+  if (d.do === "say") return saidStack(input, d.rule, words);
   if (d.do === "ask")
     return (d.rule === "asks-first" || d.rule === "not-parsed") && (words.overAreas(input) || words.stackAsked(input));
   // A page named among stacked measures ("rats and restaurants with bad grades by zip") is not the answer.

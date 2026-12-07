@@ -239,11 +239,11 @@ export const KNOWN = new Set(
  * each change what was asked, so a search with one is left to Ask.
  */
 export const RISKY =
-  /^(?:ris\w*|rose|increas\w*|decreas\w*|grew|grow\w*|fell|fall\w*|drop\w*|declin\w*|chang\w*|went|gone|since|before|after|during|years?|months?|weeks?|days?|today|yesterday|last|past|recent\w*|trend\w*|wait\w*|long|longer|longest|fast\w*|slow\w*|quick\w*|time|times|respon\w*|takes?|took|how|not|never|dont|doesnt|isnt|arent|wasnt|without|near|nearby|street|avenue|ave|st|blvd|road|my|our|this|here|why|cause\w*|because|predict\w*|\d\S*)$/;
+  /^(?:ris\w*|rose|lost|los(?:e|es|ing)|gain\w*|increas\w*|decreas\w*|grew|grow\w*|fell|fall\w*|drop\w*|declin\w*|chang\w*|went|gone|since|before|after|during|years?|months?|weeks?|days?|today|yesterday|last|past|recent\w*|trend\w*|wait\w*|long|longer|longest|fast\w*|slow\w*|quick\w*|time|times|respon\w*|takes?|took|how|not|never|dont|doesnt|isnt|arent|wasnt|without|near|nearby|street|avenue|ave|st|blvd|road|my|our|this|here|why|cause\w*|because|predict\w*|\d\S*)$/;
 
 /** Measures people stack that no chain holds: they still mark a search as a stack, for Ask. */
 export const UNHELD =
-  /asthma|(?:bad |dirty |poor |clean )?air(?: quality| pollution)?|pollution|trucks?(?: traffic)?|garbage|trash|litter|graffiti|schools?|rent burden(?:ed)?|homeless(?:ness)?|shelters?|obesity|diabetes|overdoses?|poverty|unemployment|jobs|(?:near (?:the |a )?)?subway(?: ridership| stations?)?|parks?|heat vulnerability|restaurant violations?/;
+  /rent[- ]?(?:stabiliz|regulat)\w*(?: apartments?| units?| homes?| housing)?|(?:stabiliz|regulat)\w*(?: apartments?| units?| homes?| housing)?|asthma|(?:bad |dirty |poor |clean )?air(?: quality| pollution)?|pollution|trucks?(?: traffic)?|garbage|trash|litter|graffiti|schools?|rent burden(?:ed)?|homeless(?:ness)?|shelters?|obesity|diabetes|overdoses?|poverty|unemployment|jobs|(?:near (?:the |a )?)?subway(?: ridership| stations?)?|parks?|heat vulnerability|restaurant violations?/;
 
 /**
  * In a stack, "the most crashes" and "fewer trees" cut against the city's rate (QA-425). One measure

@@ -294,6 +294,10 @@ const rules: Rule[] = [
   r("(?:obras?|construccion(?:es)?)", "construction"),
   r("permisos?", "permits"),
   r("basura", "trash"),
+  // Measures people stack that Pier holds no numbers for by area: read, so the box says so plainly.
+  r("asma", "asthma"),
+  r("(?:trafico de )?camion(?:es)?", "trucks"),
+  r("contaminacion(?: del aire)?|calidad del aire", "air pollution"),
   r("grafitis?", "graffiti"),
   r("(?:estacionamiento|parqueo|estacionar|parquear|aparcar)", "parking"),
   r("(?:sol|luz solar|luz del sol|luz natural)", "sunlight"),

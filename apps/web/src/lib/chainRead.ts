@@ -512,6 +512,11 @@ export function measuresNamed(text: string): number {
 }
 
 /** Two or more measures over a level of areas ("neighborhoods where heat complaints went up and evictions are high"). */
+/** How many measures named are ones no stack holds ("schools", "asthma"). */
+export function unheldNamed(text: string): number {
+  return take({ v: norm(text) }, UNHELD).length;
+}
+
 export function overAreas(text: string): boolean {
   const s = { v: norm(text) };
   const level = GRAINS.some(([re]) => take(s, re).length > 0) || take(s, AREAS).length > 0;
