@@ -32,10 +32,12 @@ const SET: SubwayCrimeSet = {
     ["a", "Big", "1 2", 0, 0, 40, 20, 50],
     ["b", "Small", "1", 0, 0, 15, 8, 2],
     ["c", "Tiny", "2", 0, 0, 5, 2, 0.2],
+    ["s", "St George", "SIR", 0, 0, 0, 0, 3],
   ],
   lines: [
     ["1", 55, 28, 52, 2],
     ["2", 45, 22, 50.2, 2],
+    ["SIR", 0, 0, 3, 1],
   ],
 };
 
@@ -56,6 +58,10 @@ describe("ranking stations and lines", () => {
       "a",
       "b",
     ]);
+  });
+  test("leaves out the Staten Island Railway, whose crimes NYPD files elsewhere", () => {
+    expect(rankSubwayCrime(SET, { grain: "line", order: "low", kind: "major" }).map((r) => r.key)).not.toContain("SIR");
+    expect(rankSubwayCrime(SET, { grain: "station", order: "low", kind: "major" }).map((r) => r.key)).not.toContain("s");
   });
   test("lines and the system rate", () => {
     expect(rankSubwayCrime(SET, { grain: "line", order: "low", kind: "violent" })[0]?.key).toBe("2");
