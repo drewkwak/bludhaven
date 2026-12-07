@@ -69,7 +69,7 @@ export const sitemapDir = (l: Locale) => (l === "en" ? "/sitemaps/" : `/sitemaps
 export const SITEMAP_LOCALES: readonly Locale[] = INDEXED;
 
 /** The pages that are not entities: the map, the directory, the benefits checkup, the restaurant grades guide, the stories, the catalog and the privacy note. */
-export const STATIC_PAGES = ["/", "/benefits", "/restaurant-grades", "/places", "/stories", "/catalog", "/privacy", "/donate"];
+export const STATIC_PAGES = ["/", "/benefits", "/restaurant-grades", "/rent-stabilized", "/building-violations", "/places", "/stories", "/catalog", "/privacy", "/donate"];
 
 /**
  * A sitemap shard's pages: one id a line, optionally followed by a tab and that page's last-changed

@@ -4348,6 +4348,29 @@
   "grades_when_1": "A first inspection that scores 0 to 13 earns an A. One that scores 14 or more gets no grade yet: the inspector comes back unannounced, usually within a month, and the grade comes from that re-inspection.",
   "grades_when_2": "So the posted grade can be better than the latest score: it comes from the last graded inspection, not the most recent one.",
   "grades_when_3": "Grade Pending: after a B or C, the restaurant may post a Grade Pending card instead until its hearing at the city's administrative court (OATH).",
+  "guide_h_sources": "Sources",
+  "guide_lookup_go": "Check",
+  "guide_lookup_h": "Check a building",
+  "guide_lookup_ph": "Your address, like 350 5th Ave, Manhattan",
+  "guide_row_lost": "−{n} of {of}",
+  "guide_row_open": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input homes",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} open · {homes} home",
+        "countPlural=*": "{n} open · {homes} homes"
+      }
+    }
+  ],
+  "guide_row_open_bare": "{n} open",
   "hate_all": "hate crimes",
   "hate_asian": "Anti-Asian",
   "hate_bias": [
@@ -8538,6 +8561,31 @@
   "root_error_title": "Something broke while drawing this view.",
   "root_not_found_back": "Back to the city",
   "root_not_found_title": "Nothing lives at this address.",
+  "rs_crumb": "Rent-stabilized?",
+  "rs_gives_pref": "A preferential rent below the legal rent stays yours while you live there (leases since June 14, 2019).",
+  "rs_gives_renew": "A one- or two-year renewal lease, on the same terms.",
+  "rs_gives_rgb": "Increases capped by the Rent Guidelines Board: 0% for one- and two-year leases starting Oct 1, 2026 through Sep 30, 2027.",
+  "rs_gives_succ": "Some family members can take over the lease.",
+  "rs_h_gives": "What it gives you",
+  "rs_h_lost": "Buildings that lost the most stabilized homes",
+  "rs_h_sure": "How to know for sure",
+  "rs_h_which": "Which apartments",
+  "rs_lede": "About half of New York's rental apartments are rent-stabilized. The landlord can raise the rent only as much as the Rent Guidelines Board allows, and you can renew your lease.",
+  "rs_lookup_note": "Pier shows how many stabilized homes the building's tax bills list, {first} to {last}, and whether that number fell.",
+  "rs_lookup_note_bare": "Pier shows how many stabilized homes the building's tax bills list, and whether that number fell.",
+  "rs_lost_cap": "Stabilized homes on the {first} tax bill, minus those on the {last} bill.",
+  "rs_note": "The city's and state's rules, summarized. Not legal advice.",
+  "rs_seo_desc": "Type an address to see how many rent-stabilized homes its tax bills list. What stabilization gives you, how to get your rent history, and the buildings that lost the most.",
+  "rs_seo_title": "Is my NYC apartment rent-stabilized? Check any address",
+  "rs_src_city": "NYC: Rent stabilization",
+  "rs_src_hcr": "HCR: Records access (rent history)",
+  "rs_src_rgb": "Rent Guidelines Board: rent increases",
+  "rs_sure_1": "A tax bill says how many homes in a building are stabilized, not which ones. Your rent history from New York State's housing agency (HCR) does.",
+  "rs_sure_2": "Ask for it online, by email to rentinfo@nyshcr.org with your full address and apartment number, or by phone at 833-499-0343. If the apartment is stabilized, the history comes by mail. If it isn't, nothing comes.",
+  "rs_sure_3": "For help, call 311 and ask for the Tenant Helpline.",
+  "rs_sure_link": "Request your rent history (HCR)",
+  "rs_title": "Is my apartment rent-stabilized?",
+  "rs_which": "Most are in buildings with six or more homes built before 1974. Some newer buildings are stabilized for a set time in exchange for a tax break, such as 421-a or J-51.",
   "sc_any_line": "any line",
   "sc_any_station": "any station",
   "sc_col_n": "Felonies",
@@ -11239,5 +11287,31 @@
         "k=*": "compared with rent"
       }
     }
-  ]
+  ],
+  "vi_a": "Non-hazardous",
+  "vi_a_fix": "90 days to fix.",
+  "vi_b": "Hazardous",
+  "vi_b_fix": "30 days to fix.",
+  "vi_c": "Immediately hazardous",
+  "vi_c_fix": "24 hours to fix. Lead paint, window guards, mold, mice, roaches and rats: 21 days. Self-closing doors: 14 days. Heat and hot water: no time.",
+  "vi_crumb": "Building violations",
+  "vi_h_classes": "Three classes",
+  "vi_h_most": "Buildings with the most open violations",
+  "vi_h_read": "Reading a building's record",
+  "vi_lede": "HPD, the city's housing agency, cites landlords for conditions that break the housing code. A violation stays open until the landlord certifies the fix.",
+  "vi_lookup_note": "Pier shows the building's open violations by name, every violation since 2010, 311 complaints and building-code (DOB) records.",
+  "vi_most_cap": "Open HPD violations as of {date}.",
+  "vi_most_cap_bare": "Open HPD violations.",
+  "vi_note": "The city's records, summarized. Pier does not inspect buildings.",
+  "vi_read_c": "Class C counts most: HPD found the condition immediately hazardous.",
+  "vi_read_open": "Open violations are conditions not yet certified as fixed. They are what the building is like now.",
+  "vi_read_report": "To report a condition, call 311 or file online. HPD may inspect and issue a violation.",
+  "vi_read_size": "Weigh by size: 20 open in a 200-home building is not 20 in a 4-home building.",
+  "vi_report_link": "Report a problem to HPD",
+  "vi_seo_desc": "Type an address to see its open HPD violations by name. What classes A, B and C mean, how long a landlord has to fix each, and the buildings with the most open.",
+  "vi_seo_title": "NYC building violations: check any address",
+  "vi_src_clear": "HPD: Clear violations (correction periods)",
+  "vi_src_data": "NYC Open Data: HPD housing maintenance code violations",
+  "vi_src_report": "HPD: Report a quality or safety issue",
+  "vi_title": "Check a NYC building's violations"
 }
