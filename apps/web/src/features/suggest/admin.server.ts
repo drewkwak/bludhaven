@@ -2,18 +2,10 @@
 // (opsGate) or the owner's pass cookie (ask/pass) lets a browser in; the QA pass works on staging
 // and previews only. Anyone else gets a plain 404.
 import { env } from "cloudflare:workers";
-import { passOf } from "../../ask/pass";
-import { opsGate } from "../analytics/access.server";
-import { siteFor } from "../seo/site.server";
+import { ownerAllowed } from "../analytics/access.server";
 import { inboxHtml, INBOX_PATH, type View } from "./admin";
 import { isStatus } from "./shape";
 import { inboxOf } from "./suggest.server";
-
-async function allowed(req: Request): Promise<boolean> {
-  if (!(await opsGate(req))) return true;
-  const pass = await passOf(env, req.headers.get("cookie"));
-  return pass?.who === "owner" || (pass?.who === "qa" && !siteFor(req.url).index);
-}
 
 const HEADERS = {
   "cache-control": "private, no-store",
@@ -26,7 +18,7 @@ const HEADERS = {
 
 export async function inboxResponse(req: Request, url: URL): Promise<Response> {
   const inbox = inboxOf(env);
-  if (!inbox || !(await allowed(req)))
+  if (!inbox || !(await ownerAllowed(req)))
     return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
   const s = url.searchParams.get("s");
   const view: View = isStatus(s) ? s : "open";

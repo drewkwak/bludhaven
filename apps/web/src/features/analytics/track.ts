@@ -1,6 +1,6 @@
 // Product events and typed questions the browser answered itself (C12, ADR 0017). A queue in
-// memory, sent as one sendBeacon when the page is hidden (or when it fills), so tracking never
-// costs a request while someone is using the page. No cookies, no ids: the server adds only a
+// memory, sent as one sendBeacon when the page is hidden (or when it fills), plus once a few seconds
+// after a visit starts. No cookies, no ids: the server adds only a
 // daily hash of Ask's own session, when there is one.
 import { EVENTS_PER_BEACON, type BeaconEvent, type EventKind, type LocalPath } from "@bludhaven/schema";
 import { routeShape } from "../perf/shape";
@@ -44,6 +44,9 @@ export function trackFrom() {
   fromSent = true;
   const src = sourceOf(location.search, document.referrer, location.hostname);
   if (src) track("from", src);
+  // The first page view and the visit go out a few seconds after load instead of when the page is
+  // hidden, so the owner's "last 30 minutes" counts people while they are still here.
+  if (src) setTimeout(flush, 3000);
   const clean = withoutMarker(location.href);
   if (clean) history.replaceState(history.state, "", clean);
 }

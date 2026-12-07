@@ -168,12 +168,12 @@ describe("where a visit came from", () => {
     expect(sourceOf("", "https://lm.facebook.com/l.php", "pier.nyc")).toBe("site:facebook.com");
   });
 
-  test("direct visits, this site and odd referrers count as nothing", () => {
-    expect(sourceOf("", "", "pier.nyc")).toBeUndefined();
+  test("no referrer is a direct visit; this site and odd referrers count as nothing", () => {
+    expect(sourceOf("", "", "pier.nyc")).toBe("direct");
     expect(sourceOf("", "https://pier.nyc/b/1009720001", "pier.nyc")).toBeUndefined();
     expect(sourceOf("", "https://www.pier.nyc/", "pier.nyc")).toBeUndefined();
     expect(sourceOf("", "not a url", "pier.nyc")).toBeUndefined();
-    expect(sourceOf("?from=other", "", "pier.nyc")).toBeUndefined();
+    expect(sourceOf("?from=other", "", "pier.nyc")).toBe("direct");
   });
 
   test("the marker comes off the address bar and nothing else does", () => {

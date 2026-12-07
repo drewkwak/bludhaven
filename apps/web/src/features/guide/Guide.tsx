@@ -27,6 +27,7 @@ import { exampleLabel, exampleOf, type Goal } from "./goals";
 import { NOTE_EVENT, NOTE_INLINE } from "../../lib/searchNote";
 import { intlLocale, localHref } from "../../lib/i18n";
 import { Working } from "../shell/Searching";
+import { useEarlyTyping } from "../../lib/earlyTyping";
 import { warmSearch } from "../../lib/warmSearch";
 import { cardDay, HOME_STORIES, shownStories } from "../stories/list";
 
@@ -56,6 +57,10 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
     return () => removeEventListener(NOTE_EVENT, on);
   }, []);
   const input = useRef<HTMLInputElement>(null);
+  useEarlyTyping(input, (typed) => {
+    setText(typed);
+    dispatchEvent(new CustomEvent("bh-type", { detail: typed }));
+  });
   const id = useId();
   const exGlide = useGlide();
   const reGlide = useGlide("li");
