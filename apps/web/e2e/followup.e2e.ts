@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { commandLine, mapReady, open } from "./helpers";
 
 // A chain of follow-ups typed in the search bar, the one box: "rats in bed stuy", then "what about
-// Bushwick?", then "and Astoria?", each read with the answer before without losing it.
+// Bushwick?", then "at night?", each read with the answer before without losing it.
 test("a follow-up typed in the search bar keeps the question before it", async ({ page }) => {
   await open(page, "/?explore=1");
   await mapReady(page);
@@ -16,12 +16,12 @@ test("a follow-up typed in the search bar keeps the question before it", async (
   await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("rats in Bushwick");
   const before = page.getByRole("list", { name: "Asked before" });
   await expect(before).toContainText("rats in bed stuy");
-  await commandLine(page).fill("and Astoria?");
+  await commandLine(page).fill("at night?");
   await commandLine(page).press("Enter");
-  await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("rats in Astoria");
+  await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("rats in Bushwick, at night");
   // The last question shows as typed; the ones before it fold to one line, so the answer stays first.
   await expect(before).toContainText("what about Bushwick?");
-  await expect(commandLine(page)).toHaveValue("and Astoria?");
+  await expect(commandLine(page)).toHaveValue("at night?");
   await page.getByText("1 earlier question").click();
   // An earlier question opens again, and the thread after it goes.
   await page.getByRole("list", { name: "Asked earlier" }).getByRole("button", { name: /rats in bed stuy/ }).click();
