@@ -3995,6 +3995,7 @@
   "ch_bars": "Bar and restaurant licenses",
   "ch_boro_item": "{boro}: {word}",
   "ch_boros": "By borough: {list}.",
+  "ch_boros_city": "Shown for the whole city: a stack covers one borough at a time, so {boros} can't be shown together.",
   "ch_city": "City rate {v}",
   "ch_city_med": "City median {v}",
   "ch_cond": [

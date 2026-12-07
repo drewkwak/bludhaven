@@ -225,11 +225,20 @@ async function checked(input: string, env: RouteEnv): Promise<Decision> {
  * ("ZIP codes with the most bars"), or stacked measures read past a few words that change nothing;
  * else Ask with the whole question. Undefined when the decision drops nothing.
  */
+/** Words that set places side by side: a comparison, never a stack. */
+const COMPARED = /\b(?:compare[sd]?|comparing|comparison|vs\.?|versus|compara[rd]?|comparación|comparacion)\b/i;
+
+/** Several measures compared across places: Ask's side-by-side answer, as for two neighborhoods. */
+const compareAsk = (input: string): Decision => ({ rule: "asks-first", do: "ask", text: input.trim() });
+
 async function stackTry(input: string, d: Decision, env: RouteEnv): Promise<Decision | undefined> {
   // Already a stack or a borough compare (lib/needStack): nothing for the chain reader to add.
   if (d.rule === "need-stack" || d.rule === "compare-boroughs") return undefined;
+  // "Compare the Bronx and Brooklyn on evictions": places set side by side, never a stack (QA-490).
+  const words = await import("../../lib/chainRead");
+  if (COMPARED.test(input) && words.scopeLeft(input)) return words.measuresNamed(input) > 1 ? compareAsk(input) : undefined;
   // "Excluding the Bronx", "Brooklyn and Queens": citywide, saying which borough words it left out (QA-449).
-  if ((await import("../../lib/chainRead")).scopeLeft(input)) {
+  if (words.scopeLeft(input)) {
     const part = await looseChain(input, env, "partial");
     if (part) return part;
   }
@@ -487,7 +496,7 @@ async function looseChain(text: string, env: RouteEnv, mode: "loose" | "partial"
   if (!got || got.addOnly) return undefined;
   if (env.places && !got.scopeLeft && placeDropped(text, got.chain, env.places)) return undefined;
   // A partial reading says what it left out ("rose", "rent burden"), never drops it quietly.
-  const left = got.left?.join(" ");
+  const left = (got.left ?? []).length > 0 ? got.left : undefined;
   return {
     rule: mode === "loose" ? "chain-loose" : "chain-partial",
     do: "nav",
@@ -541,11 +550,23 @@ const oneCut = async (text: string) => (await cutAsked(text)) || (await rankAske
 /** Answers a one-measure cut is read before: a map of the measure, a finding, Ask. */
 const CUT_FROM = new Set(["map", "finding", "unread-ask", "asks-first", "not-parsed"]);
 
-/** The note for words a stack left out: one measure is shown, never "stacked" (QA-461). */
-function leftNote(left: string, steps: number): string {
-  const words = inLanguage(left, getLocale());
-  return steps === 1 ? m.ch_partial_one({ words }) : m.ch_partial({ words });
+/**
+ * The note for words a stack left out: one measure is shown, never "stacked" (QA-461). Two boroughs
+ * named are said as the reason it shows the whole city, never as words left out (QA-495).
+ */
+function leftNote(left: readonly string[], steps: number): string {
+  const boros = left.filter((w) => BORO_WORD.test(w));
+  const rest = left.filter((w) => !BORO_WORD.test(w));
+  const words = inLanguage(rest.join(" "), getLocale());
+  let said = "";
+  if (rest.length > 0) said = steps === 1 ? m.ch_partial_one({ words }) : m.ch_partial({ words });
+  if (boros.length < 2) return said;
+  const named = inLanguage(boros.join(" + "), getLocale()).replace(/\b\p{L}/gu, (c) => c.toUpperCase());
+  const city = m.ch_boros_city({ boros: named });
+  return said ? `${city} ${said}` : city;
 }
+
+const BORO_WORD = /^(?:the )?(?:bronx|brooklyn|queens|manhattan|staten island)$/i;
 
 /** One measure over a level read past a few filler words ("pedestrian injuries concentrated relative to population"). */
 async function looseOne(text: string): Promise<Decision | undefined> {
@@ -556,7 +577,7 @@ async function looseOne(text: string): Promise<Decision | undefined> {
   // Only with a count asked for ("relative to population"): "safest neighborhoods" stays Ask's ranking.
   // A lone measure with no level still reads as a stack here: there is no open chain to add it to.
   if (!got || got.chain.steps.length !== 1 || got.chain.steps[0]?.norm === "d") return undefined;
-  const left = partial ? got.left?.join(" ") : undefined;
+  const left = partial && (got.left ?? []).length > 0 ? got.left : undefined;
   return {
     rule: partial ? "chain-partial" : "chain-one",
     do: "nav",
