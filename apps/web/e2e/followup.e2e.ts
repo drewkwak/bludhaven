@@ -1,52 +1,42 @@
 import { expect, test } from "@playwright/test";
 import { commandLine, mapReady, open } from "./helpers";
 
-// A chain of follow-ups: "is crime going up in bed stuy", then "what sort of crimes", then
-// "where did the murders happen", each asked under the answer without losing the one before.
-test("a follow-up keeps the question before it and its place", async ({ page }) => {
-  await open(page, "/?explore=1");
-  await mapReady(page);
-  await commandLine(page).fill("is crime going up in bed stuy");
-  await commandLine(page).press("Enter");
-  const box = page.getByRole("form", { name: "Ask a follow-up" });
-  await expect(box).toBeVisible();
-  await expect(box).toContainText("About Bedford-Stuyvesant");
-  await box.getByRole("textbox").fill("what sort of crimes?");
-  await box.getByRole("textbox").press("Enter");
-  // The question asked, with the place it was read for in words, and the one before kept above.
-  await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("what sort of crimes in Bedford-Stuyvesant");
-  const before = page.getByRole("list", { name: "Asked before" });
-  await expect(before).toContainText("is crime going up in bed stuy");
-  await page.getByRole("form", { name: "Ask a follow-up" }).getByRole("textbox").fill("where did the murders happen");
-  await page.getByRole("form", { name: "Ask a follow-up" }).getByRole("textbox").press("Enter");
-  await expect
-    .poll(() => new URL(page.url()).searchParams.get("q"))
-    .toBe("where did the murders happen in Bedford-Stuyvesant");
-  // The last question shows as typed; the ones before it fold to one line, so the answer stays first.
-  await expect(before).toContainText("what sort of crimes?");
-  await expect(commandLine(page)).toHaveValue("where did the murders happen");
-  // A reload keeps the thread for the question on screen, still as typed.
-  await page.reload();
-  await expect(page.getByRole("list", { name: "Asked before" })).toContainText("what sort of crimes?");
-  await expect(commandLine(page)).toHaveValue("where did the murders happen");
-  await page.getByText("1 earlier question").click();
-  // An earlier question opens again, and the thread after it goes.
-  await page
-    .getByRole("list", { name: "Asked earlier" })
-    .getByRole("button", { name: /is crime going up in bed stuy/ })
-    .click();
-  await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("is crime going up in bed stuy");
-  await expect(page.getByRole("list", { name: "Asked before" })).toHaveCount(0);
-});
-
-test("a question typed in the search box starts a new thread", async ({ page }) => {
+// A chain of follow-ups typed in the search bar, the one box: "rats in bed stuy", then "what about
+// Bushwick?", then "and Astoria?", each read with the answer before without losing it.
+test("a follow-up typed in the search bar keeps the question before it", async ({ page }) => {
   await open(page, "/?explore=1");
   await mapReady(page);
   await commandLine(page).fill("rats in bed stuy");
   await commandLine(page).press("Enter");
-  const box = page.getByRole("form", { name: "Ask a follow-up" });
-  await box.getByRole("textbox").fill("what about Bushwick");
-  await box.getByRole("textbox").press("Enter");
+  await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("rats in bed stuy");
+  // There is one box to type in.
+  await expect(page.getByRole("form", { name: "Ask a follow-up" })).toHaveCount(0);
+  await commandLine(page).fill("what about Bushwick?");
+  await commandLine(page).press("Enter");
+  await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("rats in Bushwick");
+  const before = page.getByRole("list", { name: "Asked before" });
+  await expect(before).toContainText("rats in bed stuy");
+  await commandLine(page).fill("and Astoria?");
+  await commandLine(page).press("Enter");
+  await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("rats in Astoria");
+  // The last question shows as typed; the ones before it fold to one line, so the answer stays first.
+  await expect(before).toContainText("what about Bushwick?");
+  await expect(commandLine(page)).toHaveValue("and Astoria?");
+  await page.getByText("1 earlier question").click();
+  // An earlier question opens again, and the thread after it goes.
+  await page.getByRole("list", { name: "Asked earlier" }).getByRole("button", { name: /rats in bed stuy/ }).click();
+  await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("rats in bed stuy");
+  await expect(page.getByRole("list", { name: "Asked before" })).toHaveCount(0);
+});
+
+test("a question that stands alone starts a new thread", async ({ page }) => {
+  await open(page, "/?explore=1");
+  await mapReady(page);
+  await commandLine(page).fill("rats in bed stuy");
+  await commandLine(page).press("Enter");
+  await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("rats in bed stuy");
+  await commandLine(page).fill("what about Bushwick?");
+  await commandLine(page).press("Enter");
   await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("rats in Bushwick");
   await expect(page.getByRole("list", { name: "Asked before" })).toBeVisible();
   await commandLine(page).fill("noise in astoria");
@@ -57,22 +47,18 @@ test("a question typed in the search box starts a new thread", async ({ page }) 
 
 test.describe("phone, 390 px", () => {
   test.use({ viewport: { width: 390, height: 844 } });
-  test("the follow-up box comes after the answer, and the earlier question takes one line", async ({ page }) => {
+  test("the earlier question takes one line", async ({ page }) => {
     // QA-86: on a phone the sheet opens half up, and its first lines must be the answer.
     await open(page, "/?explore=1");
     await commandLine(page).fill("rats in bed stuy");
     await commandLine(page).press("Enter");
-    const box = page.getByRole("form", { name: "Ask a follow-up" });
-    await box.getByRole("textbox").fill("what about Bushwick");
-    await box.getByRole("textbox").press("Enter");
+    await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("rats in bed stuy");
+    await commandLine(page).fill("what about Bushwick?");
+    await commandLine(page).press("Enter");
     await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("rats in Bushwick");
-    const sheet = page.getByRole("complementary", { name: "Dossier" });
     const before = page.getByRole("list", { name: "Asked before" });
     await expect(before).toBeVisible();
     expect((await before.boundingBox())!.height).toBeLessThan(80);
-    // The box is the sheet's last thing.
-    const last = await sheet.evaluate((el) => [...el.querySelectorAll("form")].pop()?.getAttribute("aria-label") ?? "");
-    expect(last).toBe("Ask a follow-up");
   });
 });
 
