@@ -99,7 +99,14 @@ const BORO: Record<ChainGrain, (id: string) => string | undefined> = {
 };
 
 export type ChainData =
-  | { ok: true; grain: ChainGrain; areas: ChainArea[]; steps: { step: ChainStep; col: ChainCol }[] }
+  | {
+      ok: true;
+      grain: ChainGrain;
+      areas: ChainArea[];
+      /** Every area of the level citywide, for the city rate and median (QA: a borough's own median misled). */
+      cityAreas: ChainArea[];
+      steps: { step: ChainStep; col: ChainCol }[];
+    }
   /** A step with no area counts, or two steps no one level holds. */
   | { ok: false; why: "missing" | "levels"; step?: number };
 
@@ -277,5 +284,7 @@ export async function loadChain(boot: Boot, chain: Chain, places: Places): Promi
     return col ? [{ step, col }] : [];
   });
   if (steps.length < chain.steps.length) return { ok: false, why: "missing", step: cols.findIndex((c) => !c) };
-  return { ok: true, grain, areas: areasOf(grain, chain, places, { acs, area }), steps };
+  const areas = areasOf(grain, chain, places, { acs, area });
+  const cityAreas = chain.scope.kind === "city" ? areas : areasOf(grain, { ...chain, scope: { kind: "city" } }, places, { acs, area });
+  return { ok: true, grain, areas, cityAreas, steps };
 }

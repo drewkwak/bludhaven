@@ -52,7 +52,7 @@ interface Ready {
 
 function ready(d: ChainData | undefined, sort: number, want: ChainGrain | undefined): Ready | undefined {
   if (!d?.ok) return undefined;
-  const out = runChain({ grain: d.grain, areas: d.areas, steps: d.steps, sort });
+  const out = runChain({ grain: d.grain, areas: d.areas, steps: d.steps, sort, cityAreas: d.cityAreas });
   const asked = want !== undefined && want !== d.grain ? want : undefined;
   return {
     ...(asked ? { asked: msg.pl2_level_many({ level: asked }) } : {}),

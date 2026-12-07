@@ -241,6 +241,11 @@ export interface ChainIn {
   steps: readonly { step: ChainStep; col: ChainCol }[];
   /** The step whose column orders the list. */
   sort?: number;
+  /**
+   * Every area of the level citywide: "the city rate" and "the city median" are read over these, never
+   * over a borough's or a neighborhood's own areas. Defaults to `areas`.
+   */
+  cityAreas?: readonly ChainArea[];
 }
 
 interface Cell {
@@ -264,7 +269,7 @@ const valuesOf = (grain: ChainGrain, areas: readonly ChainArea[], steps: ChainIn
   });
 
 /** Runs a chain's steps over every area: values, city rates, the set, and each step's link with the first. */
-export function runChain({ grain, areas, steps, sort = 0 }: ChainIn): ChainOut {
+export function runChain({ grain, areas, steps, sort = 0, cityAreas = areas }: ChainIn): ChainOut {
   const pre = valuesOf(grain, areas, steps);
   // The stack starts from the areas with a value on every step: a layer never holds more areas
   // than the start line says (an area too small for one step's rate is out from the start).
@@ -272,7 +277,10 @@ export function runChain({ grain, areas, steps, sort = 0 }: ChainIn): ChainOut {
   const cells: Cell[] = steps.map(({ step: st, col }, j) => {
     const { norm, v } = pre[j] ?? { norm: normOf(st, col), v: [] };
     const raw = areas.map((a) => col.values[a.id] ?? null);
-    const city = cityRate(areas, col, norm, v);
+    const city =
+      cityAreas === areas
+        ? cityRate(areas, col, norm, v)
+        : cityRate(cityAreas, col, norm, cityAreas.map((a) => valueOf(a, col.values[a.id], norm, grain)));
     let keep = st.keep,
       upgraded: Keep | undefined;
     let mask = keepMask({ vals: v, raw, keep, value: st.value, city });
