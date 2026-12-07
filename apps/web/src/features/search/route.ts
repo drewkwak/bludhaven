@@ -774,7 +774,10 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
   // Where Ask's analysis recipes run, a question asking for a finding (a trend, a link between two
   // things, what buildings with a problem are like) goes to them before any map (ADR 0039).
   if (env.recipes && !env.mapReading && questions.findingAsked(text)) return { rule: "finding", do: "ask", text: text.trim() };
-  const first = !env.mapReading && questions.asksFirst(text, p, boot.root.datasets);
+  // Crime by subway station before its set is published: not Ask's, whose nearest answer ranks areas;
+  // the reader says plainly that it isn't held (./gate).
+  const stationsUnheld = !boot.root.datasets.subwaycrime && (await import("../../lib/askLocal")).subwayCrimeQuery(text) !== undefined;
+  const first = !env.mapReading && !stationsUnheld && questions.asksFirst(text, p, boot.root.datasets);
   if (!first && !p.understood && !p.compare && boot.root.datasets.businesses && !/^\s*(who|whose)\b/i.test(text)) {
     const kind = await (async () => {
       const f = (await bizFiles.manifest())?.files;

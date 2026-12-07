@@ -40,6 +40,7 @@ const NightNoise = lazy(() => import("./NightNoise").then((m) => ({ default: m.N
 const HeatSeason = lazy(() => import("./HeatSeason").then((m) => ({ default: m.HeatSeason })));
 const PlaceTrend = lazy(() => import("./PlaceTrend").then((m) => ({ default: m.PlaceTrend })));
 const WalkRank = lazy(() => import("./WalkRank").then((m) => ({ default: m.WalkRank })));
+const SubwayCrime = lazy(() => import("./SubwayCrime").then((m) => ({ default: m.SubwayCrime })));
 const NearestSubway = lazy(() => import("./NearestSubway").then((m) => ({ default: m.NearestSubway })));
 const BlockWork = lazy(() => import("./BlockWork").then((m) => ({ default: m.BlockWork })));
 const CompareMost = lazy(() => import("./CompareMost").then((m) => ({ default: m.CompareMost })));
@@ -131,7 +132,7 @@ export function QueryPanel({ query, q, boot, places, nav, ask, focus }: { query:
   else if (query.op === "rank" && ds?.dataset === "rentstab" && ds.cat === "units") el = <StabCount key={query.entities.map((e) => `${e.kind}:${e.id}`).join()} at={placeAsked(query.entities, q, places)} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "rank" && ds?.dataset === "rentstab" && ds.cat === "lost") el = <StabLoss boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "rank" && ds?.dataset === "housing-database-project-level" && ds.cat === "net_units") el = <NewHomes boot={boot} places={places} nav={nav} ask={ask} />;
-  else if (query.op === "rank" && ds?.dataset === "area" && ds.cat === "walk") el = <WalkRank boot={boot} places={places} nav={nav} ask={ask} />;
+  else if (query.op === "rank" && ((ds?.dataset === "area" && ds.cat === "walk") || ds?.dataset === "subwaycrime")) el = ds.dataset === "subwaycrime" ? <SubwayCrime key={ds.cat} cat={ds.cat} boot={boot} ask={ask} /> : <WalkRank boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "rank" && ds?.dataset === "standouts") el = <StandoutsTop boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "rank" && ds?.dataset === "landlords") el = <LandlordRank key={ds.cat} measure={ds.cat ?? "hpdviol"} boot={boot} ask={ask} />;
   else if (query.op === "rank" && ds?.dataset === "environment") el = <EnvironmentRank key={ds.cat} cat={ds.cat ?? "pm25"} boot={boot} places={places} nav={nav} ask={ask} />;
