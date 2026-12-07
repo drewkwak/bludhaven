@@ -85,7 +85,8 @@ svg .lab-r{fill:#a9b6c6;font-weight:600}
 svg .tick{stroke:var(--rule)}
 svg .base{stroke:var(--ink3)}
 
-.clocks{display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
+.clocks{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:auto auto auto;gap:0 26px}
+.clock{display:grid;grid-row:span 3;grid-template-rows:subgrid}
 .clock h3{margin:0 0 2px;font:600 15px/1.25 var(--cond)}
 .clock p{margin:0 0 8px;font:400 13px/1.4 var(--cond);color:var(--ink3)}
 
@@ -144,7 +145,8 @@ footer a{text-decoration:none}
   .dek{font-size:19px}
   article{padding:4px 20px 30px}
   h2{font-size:25px;margin-top:46px}
-  .clocks{grid-template-columns:1fr;gap:22px}
+  .clocks{grid-template-columns:1fr;grid-template-rows:none;gap:22px}
+  .clock{display:block;grid-row:auto}
   .credit{text-align:left;padding:8px 20px 0}
   .map text{font-size:22px}
   table{font-size:14px}
@@ -200,9 +202,9 @@ footer a{text-decoration:none}
 <p>The violent felonies above aren't the only crimes with a schedule. Three kinds of complaints, each drawn on its own scale:</p>
 <figure class="wide">
   <div class="clocks">
-    <div class="clock"><h3>Theft from a sleeping rider</h3><p>Grand larceny from a person asleep or passed out, 1,055 complaints. Two in three were between midnight and 6 a.m.</p><div class="chart" id="k-lush"></div></div>
+    <div class="clock"><h3>Theft from a sleeping rider</h3><p>Grand larceny from a person asleep or passed out, 1,055 complaints. Two in three were between midnight and 6&nbsp;a.m.</p><div class="chart" id="k-lush"></div></div>
     <div class="clock"><h3>Groping and other sexual abuse</h3><p>1,077 complaints. They follow the crowds: the peaks are the rush hours.</p><div class="chart" id="k-sex"></div></div>
-    <div class="clock"><h3>Felony assault</h3><p>1,153 complaints, not counting assaults on police or other public workers. Highest from 3 to 5 p.m.</p><div class="chart" id="k-fa"></div></div>
+    <div class="clock"><h3>Felony assault</h3><p>1,153 complaints, not counting assaults on police or other public workers. Highest from 3 to 5&nbsp;p.m.</p><div class="chart" id="k-fa"></div></div>
   </div>
 </figure>
 <p>Assaults on police officers are a large share of subway violence: <b class="num">423</b> of the <b class="num">1,695</b> felony assaults, one in four. They are left out of the chart above and kept in every total, as the NYPD counts them.</p>
