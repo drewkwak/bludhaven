@@ -80,6 +80,8 @@ const rules: Rule[] = [
   r("bares", "bars"),
   r("(?:desalojan|desalojaron|desalojando)(?: a (?:la gente|familias|inquilinos))?", "evictions"),
   // "Al menos un tiroteo", "algún tiroteo": the areas that have some (QA-467).
+  // "Y hay muchos desalojos": "there are many", the side its own word says, never "any" (QA-505).
+  r("hay ((?:much|bastant|demasiad|poc|tant)[a-z]*)", "$1"),
   r("al menos (?:un|una|uno)", "at least one"),
   r("(?:algun|alguna|algunos|algunas)", "any"),
   // "Ratas e ingresos": "y" is written "e" before an i sound.
@@ -330,6 +332,8 @@ const rules: Rule[] = [
   r("(?:menos|menor)", "least"),
   r("(?:tendencia|tendencias)", "trend"),
   r("(?:subiendo|aumentando|aumento|aumentos|sube|suben)", "going up"),
+  // "La renta subió": a change over time, which a stack leaves out (QA-505).
+  r("(?:subio|subieron|aumentaron|crecio|crecieron|empeoro|empeoraron)", "rose"),
   r("(?:bajando|disminuyendo|baja|bajan)", "going down"),
   r("(?:ahora|ahorita|actualmente)", "now"),
   r("hoy", "today"),
