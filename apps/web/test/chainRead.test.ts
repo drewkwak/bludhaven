@@ -1,0 +1,65 @@
+import { describe, expect, test } from "bun:test";
+import { addStep, serializeChain } from "@bludhaven/schema";
+import { readChain } from "../src/lib/chainRead";
+
+/** Level, scope and steps as the URL writes them, or "none" when the words are not a chain. */
+function read(text: string): string {
+  const got = readChain(text);
+  if (!got) return "none";
+  const u = serializeChain(got.chain);
+  return [got.addOnly ? "add" : (u.grain ?? "auto"), u.scope ?? "city", u.chain].join(" ");
+}
+
+describe("readChain", () => {
+  test("a count before a measure cuts it, as a count of things", () => {
+    expect(read("ZIP codes with 40+ bars, then noise complaints")).toBe(
+      "zip city liquor.food-and-beverage-business:raw:ge:40~noise311",
+    );
+    expect(read("zip codes with at least 40 bars and noise")).toBe(
+      "zip city liquor.food-and-beverage-business:raw:ge:40~noise311",
+    );
+    expect(read("zip codes with more than 40 bars and noise")).toBe(
+      "zip city liquor.food-and-beverage-business:raw:ge:41~noise311",
+    );
+    expect(read("zip codes with fewer than 5 liquor stores and crime")).toBe(
+      "zip city liquor.liquor-store:raw:le:4~nypd",
+    );
+  });
+
+  test("a rule after a measure stays with it across 'and'", () => {
+    expect(read("neighborhoods with rats above average and evictions")).toBe("nta city rodents:d:above~evictions");
+    expect(read("neighborhoods with above-average rats and evictions")).toBe("nta city rodents:d:above~evictions");
+    expect(read("zip codes with 40+ bars then noise complaints above average")).toBe(
+      "zip city liquor.food-and-beverage-business:raw:ge:40~noise311:d:above",
+    );
+  });
+
+  test("'per' goes with the measure before it", () => {
+    expect(read("neighborhoods with noise per person and trees")).toBe("nta city noise311:res~trees");
+    expect(read("neighborhoods with rats and HPD violations per home")).toBe("nta city rodents~hpd:homes");
+  });
+
+  test("a borough scopes the chain; a count before the level is a top n", () => {
+    expect(read("brooklyn neighborhoods with shootings and arrests")).toBe("nta borough:36047 shootings~arrests");
+    expect(read("the 10 zip codes with the most shootings and arrests")).toBe("zip city shootings:d:top:10~arrests");
+  });
+
+  test("searches that are not chains go on to the other readers", () => {
+    expect(read("noise complaints")).toBe("none");
+    expect(read("rats in bushwick")).toBe("none");
+    expect(read("zip codes with bars")).toBe("none");
+    expect(read("the 10 neighborhoods with the most shootings")).toBe("none");
+    expect(read("neighborhoods with rats and good schools")).toBe("none");
+    expect(read("rent in astoria")).toBe("none");
+  });
+
+  test("steps alone add to a chain already open", () => {
+    expect(read("add noise")).toBe("add city noise311");
+    expect(read("and rats above average")).toBe("add city rodents:d:above");
+    const open = readChain("ZIP codes with 40+ bars, then noise complaints");
+    const more = readChain("add rats");
+    if (!open || !more) throw new Error("not read");
+    const merged = more.chain.steps.reduce(addStep, open.chain);
+    expect(serializeChain(merged).chain).toBe("liquor.food-and-beverage-business:raw:ge:40~noise311~rodents");
+  });
+});

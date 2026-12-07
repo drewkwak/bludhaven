@@ -32,6 +32,33 @@ const LABEL: Record<string, () => string> = {
   "noise311.night": msg.ch_noise_night,
   "noise311.day": msg.ch_noise_day,
   "311x.": msg.ch_311_all,
+  // Names in the page's language: the catalog's names are English only (QA-394).
+  "hpd.": msg.ch_m_hpd,
+  "hpdcomplaints.": msg.ch_m_hpdcomplaints,
+  "rodents.": msg.ch_m_rodents,
+  "rodents.failed-for-rat-activity": msg.ch_m_rats_failed,
+  "evictions.": msg.ch_m_evictions,
+  "nypd.": msg.ch_m_nypd,
+  "nypd.felony": msg.ch_m_felony,
+  "nypd.misdemeanor": msg.ch_m_misdemeanor,
+  "shootings.": msg.ch_m_shootings,
+  "arrests.": msg.ch_m_arrests,
+  "collisions.": msg.ch_m_collisions,
+  "collisions.injured": msg.ch_m_hurt,
+  "collisions.killed": msg.ch_m_killed,
+  "collisions.pedestrians_injured": msg.ch_m_peds,
+  "collisions.cyclists_injured": msg.ch_m_cyclists,
+  "bedbugs.infested_units": msg.ch_m_bedbugs,
+  "trees.": msg.ch_m_trees,
+  "ems.": msg.ch_m_ems,
+  "fdny.structural-fires": msg.ch_m_fires,
+  "dobviol.": msg.ch_m_dobviol,
+  "litigations.": msg.ch_m_litigations,
+  "311x.heat-hot-water": msg.ch_m_heat,
+  "311x.illegal-parking": msg.ch_m_parking,
+  "311x.blocked-driveway": msg.ch_m_driveway,
+  "liquor.": msg.ch_m_liquor,
+  "liquor.liquor-store": msg.ch_m_liquor_store,
 };
 
 const GRAINS: readonly ChainGrain[] = ["tract", "nta", "zip"];
@@ -134,6 +161,10 @@ function areasOf(
     const boro = BORO[grain](id);
     if (!boro || (sc.kind === "borough" && boro !== sc.id) || (sc.kind === "nta" && places.tract[id]?.[1] !== sc.id))
       return [];
+    // Parks, cemeteries, airports, rail yards and islands are neighborhoods only on the map: a code's
+    // fifth character past 0 marks one (Randall's Island, Central Park), and its few residents make
+    // any rate a fluke (QA-395).
+    if (grain === "nta" && id[4] !== "0") return [];
     const row = acs[grain][id];
     const pop = acsValue(acs, row, "population").e,
       homes = acsValue(acs, row, "housing_units").e;

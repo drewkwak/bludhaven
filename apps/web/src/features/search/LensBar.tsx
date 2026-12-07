@@ -242,6 +242,14 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
   const whenLabel = street ? m.app_lens_right_now() : search.net && !search.query ? m.app_lens_latest_registrations() : several ? m.app_last_three_years() : verdict ? m.app_lens_last_3_years() : primary || askedLabel ? (ev?.period ?? m.app_lens_latest_year()) : r.lens === "change" ? m.app_lens_from_to({ from: per(r.from), to: per(r.year) }) : per(r.year);
   const rankLabel = search.rank ? (search.rank === "top" ? m.app_lens_highest_first().toLowerCase() : m.app_lens_lowest_first().toLowerCase()) : undefined;
 
+  // A stacked search's measures, level and years are in its panel's chips: the bar says only that it
+  // is one, and × goes back to the map (QA-393).
+  if (search.chain)
+    return (
+      <div {...stylex.props(s.bar)} role="group" aria-label={m.app_lens_label()}>
+        <Chip k={m.app_chip_measure()} label={m.ch_lens()} sections={() => []} clear={() => go({ chain: undefined, sel: [] })} />
+      </div>
+    );
   return (
     <div {...stylex.props(s.bar, several && s.barWrap)} role="group" aria-label={m.app_lens_label()}>
       {several ? <StackChips refs={several} nav={nav} />

@@ -16,6 +16,7 @@ import type { Boot } from "../../lib/boot";
 import { runChain, type ChainOut, type ChainRow, type Link, type StepOut } from "../../lib/chain";
 import { loadChain, type ChainData } from "../../lib/chainLoad";
 import { useAsync, type Places } from "../../lib/data";
+import { localHref } from "../../lib/i18n";
 import { lowerName } from "../../lib/lowerName";
 import { percentRanks } from "../../lib/relate";
 import { Body } from "../ask/Blocks";
@@ -187,13 +188,18 @@ function Chips({ chain, r, nav }: { chain: Chain; r: Ready | undefined; nav: Nav
 function Rows({ r, rows, go }: { r: Ready; rows: ChainRow[]; go: (id: string) => void }) {
   const [all, setAll] = useState(false);
   const hover = useRowHover();
-  const grid = `minmax(0, 1fr) repeat(${r.labels.length}, minmax(64px, auto))`;
+  // With three or more measures the name takes its own line and the values share the width below it,
+  // so no name is cut to "…" (QA-392); with one or two, values sit beside the name in narrow columns.
+  const wide = r.labels.length >= 3;
+  const grid = wide
+    ? `repeat(${r.labels.length}, minmax(0, 1fr))`
+    : `minmax(0, 1fr) repeat(${r.labels.length}, minmax(56px, 88px))`;
   const name = (row: ChainRow) => (r.grain === "zip" ? msg.pl2_zip({ id: row.id }) : row.name);
   const { out } = r;
   return (
     <>
       <div {...stylex.props(s.head)} aria-hidden="true" style={{ gridTemplateColumns: grid }}>
-        <span />
+        {wide ? null : <span />}
         {r.labels.map((label, j) => (
           <span
             key={j}
@@ -211,7 +217,9 @@ function Rows({ r, rows, go }: { r: Ready; rows: ChainRow[]; go: (id: string) =>
               {...stylex.props(s.row, s.button)}
               style={{ gridTemplateColumns: grid }}
             >
-              <span {...stylex.props(s.name, i === 0 && s.strong)}>{`${i + 1}. ${name(row)}`}</span>
+              <span
+                {...stylex.props(s.name, c.wrap, i === 0 && s.strong, wide && c.span)}
+              >{`${i + 1}. ${name(row)}`}</span>
               {row.vals.map((v, j) => {
                 const city = out.steps[j]?.city;
                 return (
@@ -266,16 +274,66 @@ function useChainMap(r: Ready | undefined, rows: ChainRow[], sort: number) {
   );
 }
 
+const PAGE: Record<string, string> = { zip: "/z/", nta: "/n/", tract: "/t/" };
+
+/**
+ * The area picked from the list or the map: its value on each step beside the city's, and a link to
+ * its own page. The stack stays on screen around it (QA-393).
+ */
+function Picked({ r, id, nav }: { r: Ready; id: string; nav: Nav }) {
+  const row = r.out.rows.find((x) => x.id === id);
+  if (!row) return null;
+  const name = r.grain === "zip" ? msg.pl2_zip({ id }) : row.name;
+  return (
+    <section {...stylex.props(c.pick)} aria-label={name}>
+      <div {...stylex.props(c.pickHead)}>
+        <strong {...stylex.props(s.strong)}>{name}</strong>
+        <button
+          type="button"
+          onClick={() => nav({ sel: [] }, { push: true })}
+          {...stylex.props(c.x)}
+          aria-label={msg.app_close()}
+        >
+          ×
+        </button>
+      </div>
+      <dl {...stylex.props(c.pickList)}>
+        {r.labels.map((label, j) => {
+          const st = r.out.steps[j];
+          const v = row.vals[j];
+          return (
+            <div key={j} {...stylex.props(c.pickRow)}>
+              <dt>{`${label} · ${msg.ch_unit({ norm: st?.norm ?? "raw" })}`}</dt>
+              <dd {...stylex.props(s.val)}>
+                {v == null ? "–" : num(v)}
+                {st?.city == null ? null : (
+                  <span {...stylex.props(c.cond)}>{` · ${msg.ch_city({ v: num(st.city) })}`}</span>
+                )}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+      <a href={localHref(`${PAGE[r.grain] ?? "/n/"}${id}`)} {...stylex.props(s.more)}>
+        {msg.ch_open({ name })}
+      </a>
+    </section>
+  );
+}
+
 export function ChainPanel({
   chain,
   boot,
   places,
   nav,
+  sel,
 }: {
   chain: Chain;
   boot: Boot;
   places: Places | undefined;
   nav: Nav;
+  /** The area picked, as the URL's sel writes it ("zip:10002"). */
+  sel?: string;
 }) {
   const d = useAsync(
     async () => (places ? loadChain(boot, chain, places) : undefined),
@@ -298,6 +356,7 @@ export function ChainPanel({
       note={r ? notesOf(r, (f) => places?.borough[f]?.[0] ?? f) : undefined}
     >
       <Chips chain={chain} r={r} nav={nav} />
+      {r && sel?.startsWith(`${r.grain}:`) ? <Picked r={r} id={sel.slice(r.grain.length + 1)} nav={nav} /> : null}
       {scatter ? <Body data={scatter} onHover={() => undefined} onPick={go} /> : null}
       {r && rows.length ? <Rows r={r} rows={rows} go={go} /> : null}
     </Answer>
@@ -344,4 +403,17 @@ const c = stylex.create({
   },
   end: { textAlign: "end" },
   wrap: { whiteSpace: "normal", overflow: "visible", textWrap: "balance" },
+  span: { gridColumn: "1 / -1" },
+  pick: {
+    marginBottom: "12px",
+    paddingBlock: "8px",
+    paddingInline: "10px",
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: color.ice,
+    borderRadius: shape.radius,
+  },
+  pickHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" },
+  pickList: { margin: 0, display: "grid", rowGap: "4px", fontSize: t.sm, color: color.fg2 },
+  pickRow: { display: "flex", justifyContent: "space-between", gap: "10px", margin: 0 },
 });

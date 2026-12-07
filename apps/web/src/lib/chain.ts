@@ -198,13 +198,21 @@ function keepMask({ vals, raw, keep, value, city }: MaskIn): boolean[] {
   }
 }
 
-/** The link between two columns over the areas with both, citywide and in each borough. */
-function linkOf(areas: readonly ChainArea[], a: readonly (number | null)[], b: readonly (number | null)[]) {
+/**
+ * The link between two columns over the areas with a value on every step, citywide and in each
+ * borough: one count of areas for the whole panel (QA-395).
+ */
+function linkOf(
+  areas: readonly ChainArea[],
+  a: readonly (number | null)[],
+  b: readonly (number | null)[],
+  every: readonly boolean[],
+) {
   const pairs: { boro: string; a: number; b: number }[] = [];
   areas.forEach((x, i) => {
     const p = a[i],
       q = b[i];
-    if (p != null && q != null) pairs.push({ boro: x.boro, a: p, b: q });
+    if (p != null && q != null && every[i] === true) pairs.push({ boro: x.boro, a: p, b: q });
   });
   const rhoOf = (ps: typeof pairs) =>
     spearman(
@@ -287,6 +295,7 @@ export function runChain({ grain, areas, steps, sort = 0 }: ChainIn): ChainOut {
       x.id.localeCompare(y.id),
   );
   const [head, ...rest] = cells;
+  const every = areas.map((_, i) => cells.every((c) => c.v[i] != null));
   const links: Link[] = head
     ? rest.map((c, k) => {
         const j = k + 1;
@@ -297,7 +306,7 @@ export function runChain({ grain, areas, steps, sort = 0 }: ChainIn): ChainOut {
         const above = city == null ? 0 : c.v.filter((v, i) => others[i] && v != null && v > city).length;
         return {
           step: j,
-          ...linkOf(areas, head.v, c.v),
+          ...linkOf(areas, head.v, c.v, every),
           of,
           above,
           ratio:
@@ -311,7 +320,7 @@ export function runChain({ grain, areas, steps, sort = 0 }: ChainIn): ChainOut {
     steps: cells.map((c) => c.out),
     rows,
     kept: set.filter(Boolean).length,
-    eligible: areas.filter((_, i) => cells.every((c) => c.v[i] != null)).length,
+    eligible: every.filter(Boolean).length,
     links,
     sameSource: new Set(ds).size < ds.length,
   };

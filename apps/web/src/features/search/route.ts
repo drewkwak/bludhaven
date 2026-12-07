@@ -1,7 +1,7 @@
 // What a typed search does, decided apart from the box that shows it: the search box (CommandLine)
 // carries out the decision, and the golden search list (test/golden) checks it with no browser. Every
 // way a search can go is here, in the order it is tried, so one list of real searches covers them all.
-import type { LayerId, ViewSearch } from "@bludhaven/schema";
+import { addStep, type LayerId, type ViewSearch } from "@bludhaven/schema";
 import { nameWords, type BusinessIndex } from "@bludhaven/schema/businesses";
 import type { FacilitySet } from "@bludhaven/schema/facilities";
 import type { Boot } from "../../lib/boot";
@@ -220,6 +220,30 @@ function businessWhich(biz: { which: string; branches: { id: string; label: stri
   };
 }
 
+/**
+ * "ZIP codes with 40+ bars, then noise complaints": a chain of measures over a level of areas (C14,
+ * lib/chainRead). With a chain open, "add noise" or "and rats above average" adds its steps. Read only
+ * when every word is one a chain carries, so any other search goes on to the rules below.
+ */
+async function chainOf(text: string, search: ViewSearch): Promise<Decision | undefined> {
+  const { readChain } = await import("../../lib/chainRead");
+  const got = readChain(text);
+  if (!got) return undefined;
+  const track: Track = { kind: "parse", text };
+  if (got.addOnly) {
+    const open = search.chain;
+    if (!open) return undefined;
+    const chain = got.chain.steps.reduce(addStep, open);
+    return { rule: "chain-add", do: "stack", track, patch: { chain } };
+  }
+  return {
+    rule: "chain",
+    do: "nav",
+    track,
+    patch: { chain: got.chain, sel: [], steps: [], layers: ["rent", "boro"] },
+  };
+}
+
 async function decide(input: string, env: RouteEnv): Promise<Decision> {
   const { boot, search, places, here, hits, active, forceAsk, progress = () => {} } = env;
   let text = input;
@@ -234,6 +258,8 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
   // is ("SNAP office near me") stays with the Help layer below.
   // A benefits question can carry immigration status, income or a pregnancy, and the page promises
   // nothing answered is saved: the log keeps only that one was asked, as addresses keep "[address]".
+  const chained = await chainOf(text, search);
+  if (chained) return chained;
   if (benefitsAsked(text)) return { rule: "benefits", do: "page", track: { kind: "parse", text: "[benefits]" }, href: "/benefits" };
   // "What does 02B mean", "what's a bad restaurant score", "how are restaurants graded": the guide to
   // restaurant grades, at the code's row when one is named. "Restaurants with a C in Astoria" is not this.

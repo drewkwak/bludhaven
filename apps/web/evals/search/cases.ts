@@ -40,6 +40,7 @@ const special = c("special");
 const nothave = c("dont-have");
 const unread = c("unread");
 const messy = c("messy");
+const chain = c("chain");
 /** Typed in the search bar of a page: about that page's place unless it names another or the city. */
 const onPage =
   (ref: string, label: string) =>
@@ -494,6 +495,17 @@ export const CASES: Case[] = [
   nothave("subway delays", "dont-have", undefined, undefined, "QA-353"),
   nothave("loud neighbors bushwick", "dont-have", undefined, undefined, "QA-354"),
   building("heat complaints in my building 350 5th ave", "building", undefined, undefined, "QA-356"),
+  // Measures chained over a level of areas (C14, lib/chainRead): the chain's level, scope and steps.
+  chain("ZIP codes with 40+ bars, then noise complaints", "chain", "^zip city liquor\\.food-and-beverage-business:raw:ge:40~noise311"),
+  chain("zip codes with more than 40 bar licenses and noise complaints", "chain", "^zip city liquor\\.food-and-beverage-business:raw:ge:41~noise311"),
+  chain("neighborhoods with the most rat inspections and HPD violations", "chain", "^nta city rodents~hpd"),
+  chain("neighborhoods with above-average rats and HPD violations per home", "chain", "^nta city rodents:d:above~hpd:homes"),
+  chain("zip codes with 40+ bars then noise complaints above average", "chain", "~noise311:d:above"),
+  chain("brooklyn neighborhoods with more than 100 evictions and crime", "chain", "^nta borough:36047 evictions:raw:ge:101~nypd"),
+  chain("the 10 zip codes with the most shootings and arrests", "chain", "^zip city shootings:d:top:10~arrests"),
+  chain("census tracts with bed bugs and rats", "chain", "^tract city bedbugs\\.infested_units~rodents"),
+  chain("neighborhoods with noise per person and trees", "chain", "^nta city noise311:res~trees"),
+  chain("zip codes with fewer than 5 liquor stores and crime above average", "chain", "^zip city liquor\\.liquor-store:raw:le:4~nypd:d:above"),
   // Typed in the search bar of a building's or a place's page: answered there, not over the city map.
   onEsb("internet?", "building", "utilities", undefined, "QA, Dec 2"),
   onEsb("what internet can I get", "building", "utilities"),

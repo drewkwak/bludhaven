@@ -18,6 +18,7 @@ const rank = c("rank");
 const compare = c("compare");
 const special = c("special");
 const nothave = c("dont-have");
+const chain = c("chain");
 /** Typed in the search bar of a building's page (lib/handoff), as cases.ts's onEsb. */
 const onEsb = (q: string, want: string, about?: string): Case => ({ q, want, about, group: "page", from: { ref: "bbl:1009720001", label: "350 5th Avenue" } });
 
@@ -147,4 +148,12 @@ export const CASES_ES: Case[] = [
   nothave("¿Está funcionando el tren L?", "dont-have", undefined, undefined, "QA-353"),
   nothave("el clima en Brooklyn", "dont-have"),
   nothave("apartamentos en renta en Bushwick", "dont-have|area|place|verdict", "rent"),
+  // Chained searches (lib/chainRead), read through the phrasebook.
+  chain("códigos postales con más de 40 bares y quejas de ruido", "chain", "^zip city liquor\\.food-and-beverage-business:raw:ge:41~noise311"),
+  chain("códigos postales con 40 o más bares, luego ruido", "chain", "^zip city liquor\\.food-and-beverage-business:raw:ge:40~noise311"),
+  chain("barrios con más ratas y violaciones", "chain", "^nta city rodents~hpd"),
+  chain("barrios con ratas por encima del promedio y desalojos", "chain", "^nta city rodents:d:above~evictions"),
+  chain("barrios de Brooklyn con tiroteos y arrestos", "chain", "^nta borough:36047 shootings~arrests"),
+  chain("los 10 códigos postales con más tiroteos y arrestos", "chain", "^zip city shootings:d:top:10~arrests"),
+  chain("barrios con más quejas de ruido por persona y árboles", "chain", "^nta city noise311:res~trees"),
 ];

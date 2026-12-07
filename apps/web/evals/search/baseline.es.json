@@ -100,5 +100,12 @@
  "¿Está subiendo el crimen en Harlem?": "right",
  "¿Está funcionando el tren L?": "honest",
  "el clima en Brooklyn": "honest",
- "apartamentos en renta en Bushwick": "honest"
+ "apartamentos en renta en Bushwick": "honest",
+ "códigos postales con más de 40 bares y quejas de ruido": "right",
+ "códigos postales con 40 o más bares, luego ruido": "right",
+ "barrios con más ratas y violaciones": "right",
+ "barrios con ratas por encima del promedio y desalojos": "right",
+ "barrios de Brooklyn con tiroteos y arrestos": "right",
+ "los 10 códigos postales con más tiroteos y arrestos": "right",
+ "barrios con más quejas de ruido por persona y árboles": "right"
 }

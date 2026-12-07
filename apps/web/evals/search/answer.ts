@@ -1,5 +1,5 @@
 // One word for what a search ended up showing, so a list of searches can say what each should show.
-import { parseQuery, serializeQuery, type Query } from "@bludhaven/schema";
+import { parseQuery, serializeChain, serializeQuery, type Chain, type Query } from "@bludhaven/schema";
 import { routeSearch, type Decision } from "../../src/features/search/route";
 import type { Env } from "./harness";
 import { freshSearch } from "./harness";
@@ -13,6 +13,7 @@ import type { Here } from "../../src/lib/handoff";
  * page: another page (a study, the parking map, a station) · choose: "which one?" with choices ·
  * unread: "couldn't read that" · dont-have: says what isn't held and offers the nearest thing ·
  * need: asks for the building or place it needs · model: left to the written-answer model ·
+ * chain: measures chained over a level of areas (C14), its steps as the URL writes them ·
  * say: any other line under the box.
  */
 export type Kind =
@@ -31,6 +32,7 @@ export type Kind =
   | "dont-have"
   | "need"
   | "model"
+  | "chain"
   | "say";
 export interface Got {
   kind: Kind;
@@ -78,6 +80,12 @@ export function ofHref(href: string): Omit<Got, "rule"> {
   return { kind: "page", subject: `${href.split("?")[0]}${at ? `#${at}` : ""}` };
 }
 
+/** "zip city liquor.food-and-beverage-business:raw:ge:40~noise311:d:show": level, scope and steps. */
+function chainSubject(c: Chain): string {
+  const u = serializeChain(c);
+  return [u.grain ?? "auto", u.scope ?? "city", u.chain].join(" ");
+}
+
 const placeRef = (p: { kind: string; id: string }) => `${p.kind}:${p.id}`;
 /** `here`: the page the search was typed on (lib/handoff), as its search bar hands it over. */
 export async function answerOf(text: string, env: Env, here?: Here): Promise<Got> {
@@ -105,10 +113,12 @@ export async function answerOf(text: string, env: Env, here?: Here): Promise<Got
     case "say":
       return { rule, kind: rule === "nonsense" || rule === "unread" ? "unread" : rule === "dont-have" || rule === "unread-part" ? "dont-have" : "say" };
     case "stack":
+      if (d.patch.chain) return { rule, kind: "chain", subject: chainSubject(d.patch.chain) };
       return { rule, kind: "area", place: d.patch.focus };
     case "place":
     case "nav": {
       const patch = d.patch ?? {};
+      if (patch.chain) return { rule, kind: "chain", subject: chainSubject(patch.chain) };
       const layers = (patch.layers ?? []).filter((l) => l !== "boro");
       const place = d.do === "place" ? placeRef(d.place) : patch.sel?.join("|");
       // "are evictions rising": the map's change lens is the trend.
