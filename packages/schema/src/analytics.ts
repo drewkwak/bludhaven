@@ -70,6 +70,12 @@ export const EVENT_KINDS = [
   "area",
   /** Where a visit came from, once per page load: "ig" for the pier.nyc/ig link, or "site:<host>" for another site's link (host only, never the page). */
   "from",
+  /**
+   * How a story page was read, sent once when the reader leaves it: "<path>:<seconds>:<depth>", the
+   * story's path, whole seconds the page was in view (at most 1800) and the farthest point scrolled
+   * as a percent of the page, in steps of 10 (/s/a-grade-restaurants:42:70). qid: the visit id.
+   */
+  "read",
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
