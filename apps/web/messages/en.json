@@ -8693,6 +8693,41 @@
       }
     }
   ],
+  "seo_b_f_open": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} open HPD violation",
+        "countPlural=*": "{n} open HPD violations"
+      }
+    }
+  ],
+  "seo_b_f_sold": "last sold {month} for {usd}",
+  "seo_b_f_stab": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} rent-stabilized home on its {year} tax bill",
+        "countPlural=*": "{n} rent-stabilized homes on its {year} tax bill"
+      }
+    }
+  ],
+  "seo_b_f_vacate": "an open vacate order",
+  "seo_b_facts": "{list}.",
   "seo_b_floors": [
     {
       "declarations": [
@@ -8764,6 +8799,73 @@
   "seo_b_records": "{list} since 2010.",
   "seo_b_records_none": "Violations, complaints, permits and sales since 2010.",
   "seo_b_rent": "Tract median rent {rent} ({period}).",
+  "seo_b_t_311": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} 311 complaint",
+        "countPlural=*": "{n} 311 complaints"
+      }
+    }
+  ],
+  "seo_b_t_landmark": "NYC landmark",
+  "seo_b_t_open": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} open violation",
+        "countPlural=*": "{n} open violations"
+      }
+    }
+  ],
+  "seo_b_t_sold": "sold {year} for {usd}",
+  "seo_b_t_stab": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} rent-stabilized home",
+        "countPlural=*": "{n} rent-stabilized homes"
+      }
+    }
+  ],
+  "seo_b_t_vacate": "vacate order",
+  "seo_b_t_viol": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} violation since 2010",
+        "countPlural=*": "{n} violations since 2010"
+      }
+    }
+  ],
   "seo_b_what": "{floors} {kind} {homes} {built}",
   "seo_city_map_title": "The New York City map",
   "seo_ds_desc": "Median gross rent in {where}, New York City, from the American Community Survey 5-year estimates, in {year} dollars after inflation, with the 90% margin of error for every estimate, {from} to {to}.",

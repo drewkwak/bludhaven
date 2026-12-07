@@ -1,5 +1,6 @@
 // Labels for PLUTO codes and months, shared by the building and place pages.
 import { monthOf } from "@bludhaven/schema/building";
+import { usd } from "@bludhaven/schema/format";
 import { article } from "../../lib/article";
 import { getLocale, intlLocale, type Locale } from "../../lib/i18n";
 
@@ -136,3 +137,12 @@ const GROUP: Record<Locale, Record<string, string>> = {
 };
 /** A record type's group, as the strip heads it, in the page's language. */
 export const laneGroup = (g: string) => GROUP[getLocale()][g] ?? g;
+
+/** $4.11B, $3.85M, $610k, $9,500. */
+export function usdShort(v: number) {
+  if (v >= 1e9) return `$${(v / 1e9).toFixed(2).replace(/\.?0+$/, "")}B`;
+  // $999,999 is "$1M", not "$1000k" (spot-check, Nov 30).
+  if (v >= 1e6 || Math.round(v / 1e3) >= 1000) return `$${(v / 1e6).toFixed(v >= 1e7 ? 1 : 2).replace(/\.?0+$/, "")}M`;
+  if (v >= 1e4) return `$${Math.round(v / 1e3)}k`;
+  return usd(v);
+}

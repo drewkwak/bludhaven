@@ -29,7 +29,7 @@ import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { EventStrip, type StripLane } from "./EventStrip";
 import { RentBand } from "./RentBand";
 import { Standing } from "./Standing";
-import { buildingClass, buildingWord, kindArticle, landUse, laneGroup, monthLong, monthShort, NY_DATE, prettyAddress, prettyOwner, rentChange, sideWord } from "./format";
+import { buildingClass, buildingWord, kindArticle, landUse, laneGroup, monthLong, monthShort, NY_DATE, prettyAddress, prettyOwner, rentChange, sideWord, usdShort } from "./format";
 import type { BuildingView } from "./types";
 import { buildingTitle, headerNames, lotName, tractLabel } from "./meta";
 import { lastBedbug, openCounts, partialSale, rodents, sales, STAB_STALE_YEARS, stabilized, stabShown, type openViolations, youngPeak } from "./card";
@@ -1043,15 +1043,6 @@ function StillOpen({ o, total }: { o: NonNullable<BuildingView["openViol"]>; tot
       </ol>
     </section>
   );
-}
-
-/** $4.11B, $3.85M, $610k, $9,500. */
-function usdShort(v: number) {
-  if (v >= 1e9) return `$${(v / 1e9).toFixed(2).replace(/\.?0+$/, "")}B`;
-  // $999,999 is "$1M", not "$1000k" (spot-check, Nov 30).
-  if (v >= 1e6 || Math.round(v / 1e3) >= 1000) return `$${(v / 1e6).toFixed(v >= 1e7 ? 1 : 2).replace(/\.?0+$/, "")}M`;
-  if (v >= 1e4) return `$${Math.round(v / 1e3)}k`;
-  return usd(v);
 }
 
 const s = stylex.create({
