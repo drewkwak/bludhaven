@@ -32,6 +32,8 @@ export function viewOfQuery(q: Query, published: Record<string, unknown>): Parti
     // Crime in the subway is a ranking of stations and lines with no map file of its own: the map
     // shows the subway, where each listed station opens.
     if (ds === "subwaycrime") out.layers = ["subwaymap", "boro"];
+    // Restaurants by cuisine is a ranking with no map file of its own: the map shows the boroughs.
+    else if (ds === "cuisines") out.layers = ["boro"];
     else if (ds !== "rent" && LAYER_INFO[ds]?.overlay && published[ds]) {
       out.layers = [ds, "boro"];
       out.lens = "amount";

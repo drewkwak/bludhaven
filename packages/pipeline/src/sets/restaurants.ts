@@ -18,6 +18,7 @@ import { Duck, q } from "../duck";
 import { log } from "../log";
 import { hash8, openStore, publishDataset, PUB } from "../publish/publish";
 import { viewMeta } from "../sources/socrata/meta";
+import { cuisineCounts } from "./cuisines";
 
 export const INSPECTIONS_ID = "43nn-pn8j";
 export { RESTAURANT_FIELDS };
@@ -168,6 +169,8 @@ export async function buildRestaurants() {
     zip_ntas: zipNtas,
   };
   await store.put(`${PUB}${base}index.json`, JSON.stringify(index), "application/json");
+  const cuisines = cuisineCounts(rows, src.stamp);
+  await store.put(`${PUB}${base}cuisines.json`, JSON.stringify(cuisines), "application/json");
 
   const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json")))) as { datasets: Record<string, unknown> };
   const v = await publishDataset(store, {
@@ -181,9 +184,9 @@ export async function buildRestaurants() {
     years: {},
     breaks: {},
     cubes: {},
-    files: { index: `${base}index.json`, failed: `${base}failed.json`, nta: `${base}nta/`, closures: `${base}closures.json` },
+    files: { index: `${base}index.json`, failed: `${base}failed.json`, nta: `${base}nta/`, closures: `${base}closures.json`, cuisines: `${base}cuisines.json` },
     headline: totals,
     changes: { kind: "publish", summary: root.datasets.restaurantlists ? `Restaurant inspections refreshed (${src.stamp})` : `${totals.restaurants.toLocaleString("en-US")} restaurants' latest inspections, ${totals.failing.toLocaleString("en-US")} failing` },
   });
-  log(`restaurants: ${totals.restaurants} restaurants, ${totals.failing} failing (${totals.closed} closed, ${totals.grade_c} graded C, ${totals.score_28} scored 28+), ${totals.unplaced} unplaced; ${v}`);
+  log(`restaurants: ${totals.restaurants} restaurants, ${totals.failing} failing (${totals.closed} closed, ${totals.grade_c} graded C, ${totals.score_28} scored 28+), ${totals.unplaced} unplaced, ${cuisines.cuisines.length} cuisines; ${v}`);
 }

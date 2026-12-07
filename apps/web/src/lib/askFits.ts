@@ -7,6 +7,7 @@ import { BUILDING_LANES } from "@bludhaven/schema/building";
 import type { Decision } from "../features/search/route";
 import { answersWhen, timeAsked } from "./askFit";
 import { readCat } from "./subwayCrime";
+import { cuisineOf, readCuisineCat } from "./cuisines";
 import { indicatorName } from "./health";
 
 /**
@@ -87,6 +88,17 @@ function subwayCrimeWords(cat: string | undefined): string {
   const units = grain === "line" ? "subway lines (each line's stations together)" : "subway stations (station complexes)";
   const how = { count: "most first, by count", rate: "highest first, per million rides", low: "fewest first, per million rides (safest)" }[order];
   return `Ranks ${units} by ${what} reported in the subway, latest full year, ${how}`;
+}
+
+/** Restaurants by cuisine (lib/cuisines): areas by how many serve a cuisine, or where one outnumbers another. */
+function cuisineWords(cat: string | undefined, where: string): string {
+  const x = readCuisineCat(cat);
+  if (!x) return "Restaurants by cuisine";
+  const units = { zip: "ZIP codes", nta: "neighborhoods", borough: "boroughs" }[x.grain];
+  const a = cuisineOf(x.a)?.en ?? x.a;
+  const src = "open restaurants by the cuisine the health department lists for each, one per restaurant";
+  if (x.order === "vs") return `Lists ${units}${where} where ${a} restaurants outnumber ${cuisineOf(x.b)?.en ?? x.b} restaurants, biggest gap first, with both counts (${src})`;
+  return `Ranks ${units}${where} by how many ${a} restaurants they have, ${x.order === "fewest" ? "fewest" : "most"} first (${src})`;
 }
 
 const KIND: Record<string, string> = {
@@ -180,6 +192,7 @@ export function describeQuery(x: Query, name: (e: EntityRef) => string | undefin
   const health = m0 && "dataset" in m0 && m0.dataset === "ehdp" && m0.cat ? indicatorName(Number(m0.cat.split("-")[0])) : undefined;
   if (health) return `Ranks community districts${where} by ${health} (Health Department), ${m0 && "cat" in m0 && m0.cat?.endsWith("-low") ? "lowest" : "highest"} first, latest year, against the city rate`;
   if (m0 && "dataset" in m0 && m0.dataset === "subwaycrime") return subwayCrimeWords(m0.cat);
+  if (m0 && "dataset" in m0 && m0.dataset === "cuisines") return cuisineWords(m0.cat, places.length ? ` in ${places.join(", ")}` : "");
   switch (x.op) {
     case "rank": {
       const lots = x.measures.some((m) => "dataset" in m && (m.dataset === "landlords" || m.dataset === "buildings"));

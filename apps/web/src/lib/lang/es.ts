@@ -45,6 +45,8 @@ const rules: Rule[] = [
   // "Más ratas que la ciudad": a side against the city, before "tienen más" reads as "have the most" (QA-470).
   r("(?:hay )?(?:mas|mayor cantidad de|mayor numero de) (\\S+(?: \\S+){0,3}?) (?:que(?: en)?|de lo que hay en) (?:(?:el |la )?(?:promedio|media)(?: de la ciudad)?|(?:toda |el resto de )?la ciudad|nueva york)", "$1 above average"),
   r("(?:hay )?(?:menos) (\\S+(?: \\S+){0,3}?) (?:que(?: en)?|de lo que hay en) (?:(?:el |la )?(?:promedio|media)(?: de la ciudad)?|(?:toda |el resto de )?la ciudad|nueva york)", "$1 below average"),
+  // "Tiene más restaurantes japoneses que pizzerías": one thing against another, "more … than".
+  r("(?:tienen|tiene|hay) (?:mas) (\\S+(?: \\S+){0,3}?) que(?! (?:el|la|los|las|en) )", "have more $1 than"),
   // "Tienen más quejas": "have the most", as English says it.
   r("(?:tienen|tiene) (?:el |la |los |las )?(?:mas|most)(?! de \\d| que | than )", "have the most"),
   r("(?:secciones?|sectores?|tractos?|distritos?) censales?", "census tracts"),

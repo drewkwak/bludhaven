@@ -84,6 +84,8 @@ export const CASES_ES: Case[] = [
   rank("crímenes de odio contra asiáticos", "rank", "hate"),
   rank("crímenes de odio en Queens", "rank", "hate", "queens"),
   rank("¿qué caseros del Bronx tienen más quejas por calefacción?", "rank", "landlords:heat", "bronx"),
+  rank("¿qué código postal tiene más restaurantes japoneses que pizzerías?", "rank", "cuisines:zip-vs-japanese-pizza"),
+  rank("¿qué barrios tienen más taquerías?", "rank", "cuisines:nta-most-mexican"),
   rank("¿cuántos apartamentos de renta estabilizada hay en el Bronx?", "rank", "rentstab", "bronx"),
   measure("apartamentos de renta estabilizada en Harlem", "area|verdict|compare|rank", "rentstab", "harlem"),
   rank("delitos de odio antisemitas en Brooklyn", "rank", "hate", "brooklyn"),
