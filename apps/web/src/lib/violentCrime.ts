@@ -111,16 +111,22 @@ const RECORD =
 export const violentAsked = (q: string) =>
   (VIOLENT.test(q) || RECORD.test(q)) && !BOROUGH.test(q) && !PLACE_ELSEWHERE.test(q.replace(VIOLENT, " "));
 
+/**
+ * The answer's own measure id: not a published set, so the map draws no layer for it (a precinct
+ * layer would read as the answer and has no violent-crime category).
+ */
+export const VIOLENT_SET = "violentcrime";
+
 /** The query the answer reads from (features/place/ViolentCrime): NYPD's counts, year by year. */
 export const violentQuery = (): Query => ({
   op: "trend",
   entities: [{ kind: "city", id: "nyc" }],
   time: { kind: "series" },
   norm: { kind: "raw" },
-  measures: [{ dataset: "precincts", cat: "violent" }],
+  measures: [{ dataset: VIOLENT_SET }],
 });
 
 export const isViolentQuery = (x: Query) => {
   const m = x.measures[0];
-  return x.op === "trend" && !!m && "dataset" in m && m.dataset === "precincts" && m.cat === "violent";
+  return x.op === "trend" && !!m && "dataset" in m && m.dataset === VIOLENT_SET;
 };

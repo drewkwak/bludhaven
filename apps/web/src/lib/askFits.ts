@@ -71,7 +71,7 @@ export function measureWords(dataset: string, cat?: string): string {
 /** Built-in answers whose panel says more than a ranking: what each one shows, in the words people ask with. */
 const PANEL_WORDS: Record<string, (where: string) => string> = {
   "rentstab:units": (where) => `How many rent-stabilized apartments are on tax bills${where}: the count, its change since the first year on file, and the neighborhoods with the most`,
-  "precincts:violent": () => "Violent crime citywide (murder, rape, robbery, felony assault) year by year since 2000 from NYPD's own published counts, this year to date against last year, each crime's change since 2019 and 2000, and whether it is at a record high or low",
+  "violentcrime:": () => "Violent crime citywide (murder, rape, robbery, felony assault) year by year since 2000 from NYPD's own published counts, this year to date against last year, each crime's change since 2019 and 2000, and whether it is at a record high or low",
   "rentstab:lost": () => "Where rent-stabilized apartments are disappearing: neighborhoods and buildings by stabilized units lost on tax bills since the first year on file",
 };
 

@@ -10556,10 +10556,10 @@
   ],
   "vc_assault": "Felony assault",
   "vc_col_crime": "Crime",
-  "vc_col_vs": "{a} vs {b}",
-  "vc_col_ytd": "{year} so far",
+  "vc_col_ytd": "{year} vs {prev}",
   "vc_crime_sub": "{n} in {year}",
-  "vc_headline": "{now} violent crimes in New York City in {year} through {date}: {pc} against the same weeks of {prev}.",
+  "vc_crime_vs": "{pb} vs {b} · {pa} vs {a}",
+  "vc_headline": "{now} violent crimes in New York City this year through {date}: {pc} against the same weeks of {prev}.",
   "vc_kick": "Trend · violent crime · New York City · NYPD counts",
   "vc_label": "Violent crime in New York City, year by year",
   "vc_lede": "Murder, rape, robbery and felony assault, as NYPD counts them.",
@@ -10573,7 +10573,8 @@
   "vc_robbery": "Robbery",
   "vc_source_week": "CompStat, week ending {date}",
   "vc_source_years": "NYPD, 2000 to 2025",
-  "vc_year_sub": "Murder {m} · rape {r} · robbery {b} · felony assault {a}",
+  "vc_year_sub": "Murder {m} · rape {r}",
+  "vc_year_sub2": "Robbery {b} · felony assault {a}",
   "vc_years_head": "Every full year, all four crimes",
   "vc_ytd_title": "{now} this year, {last} by this week of {prev}"
 }

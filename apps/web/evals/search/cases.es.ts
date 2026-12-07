@@ -23,8 +23,8 @@ const onEsb = (q: string, want: string, about?: string): Case => ({ q, want, abo
 
 export const CASES_ES: Case[] = [
   // Delitos violentos en toda la ciudad: las cifras publicadas por el NYPD (lib/violentCrime).
-  special("delitos violentos en nueva york por año", "trend", "precincts:violent"),
-  special("¿está el crimen violento en su mínimo histórico?", "trend", "precincts:violent"),
+  special("delitos violentos en nueva york por año", "trend", "violentcrime"),
+  special("¿está el crimen violento en su mínimo histórico?", "trend", "violentcrime"),
   // The start page's examples, in Spanish.
   verdict("¿Es seguro Bushwick?", "verdict|area|compare", "nypd|crime|safe", "bushwick", "QA-358"),
   verdict("¿Es seguro Greenpoint?", "verdict|area|compare", "nypd|crime|safe", "greenpoint"),
