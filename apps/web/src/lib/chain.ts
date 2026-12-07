@@ -337,6 +337,7 @@ export function runChain({ grain, areas, steps, sort = 0, cityAreas = areas }: C
   );
   const [head, ...rest] = cells;
   const every = areas.map((_, i) => cells.every((c) => c.v[i] != null));
+  const eligible = every.filter(Boolean).length;
   const links: Link[] = head
     ? rest.map((c, k) => {
         const j = k + 1;
@@ -351,8 +352,10 @@ export function runChain({ grain, areas, steps, sort = 0, cityAreas = areas }: C
           ...linkOf(areas, head.v, c.v, every),
           of,
           above,
+          // The rest is only areas the stack starts from; with none left over there is nothing to compare (QA-498).
           ratio:
-            of < areas.length ? pooledRatio({ areas, col: c.col, norm: c.out.norm, vals: c.v, set: others }) : null,
+            of < eligible
+              ? pooledRatio({ areas, col: c.col, norm: c.out.norm, vals: c.v.map((v, i) => (every[i] ? v : null)), set: others }) : null,
         };
       })
     : [];
@@ -362,7 +365,7 @@ export function runChain({ grain, areas, steps, sort = 0, cityAreas = areas }: C
     steps: cells.map((c) => c.out),
     rows,
     kept: set.filter(Boolean).length,
-    eligible: every.filter(Boolean).length,
+    eligible,
     links,
     sameSource: new Set(ds).size < ds.length,
   };

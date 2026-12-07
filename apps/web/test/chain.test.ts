@@ -142,6 +142,13 @@ describe("runChain", () => {
     expect(must(o.links[0]).of).toBe(10);
     expect(must(o.links[0]).ratio).toBeGreaterThan(1);
   });
+  test("with no rule set there is no rest to compare, so no ratio (QA-498)", () => {
+    // One area has no rat number: out from the start, it never counts as the rest.
+    const gap: ChainCol = { ...rats, values: { ...rats.values, z39: null } };
+    const o = run([step({ measure: { dataset: "rodents" } }), step({ measure: { dataset: "hpd" } })], [gap, heat]);
+    expect(must(o.links[0]).of).toBe(o.eligible);
+    expect(must(o.links[0]).ratio).toBeNull();
+  });
   test("same source is flagged", () => {
     const o = run([must(steps[1]), step({ measure: { dataset: "hpd", cat: "heat" } })], [heat, heat]);
     expect(o.sameSource).toBe(true);
