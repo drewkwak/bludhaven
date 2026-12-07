@@ -331,16 +331,22 @@ export function subwayCrimeQuery(q: string): Query | undefined {
   if (rate) order = "rate";
   if (low) order = "low";
   const kind = /\b(violent|violence|assaults?|robber\w*|attacks?|violen\w*|asaltos?|robos?)\b/i.test(q) ? "violent" : "major";
-  return { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "subwaycrime", cat: `${grain}:${order}:${kind}` }] };
+  return { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "subwaycrime", cat: `${grain}-${order}-${kind}` }] };
 }
 
 const LANDLORD_Q = /\b(worst|bad|most|top|biggest|which)\b.*\b(landlords?|owners?|management compan(?:y|ies)|property managers?)\b/i;
+/** "¿Qué caseros del Bronx tienen más quejas?", "los peores dueños de edificios". */
+const LANDLORD_Q_ES = /(?:^|[\s¿])(?:peor\w*|m[aá]s|qu[eé]|cu[aá]les)\s.*\b(?:caseros?|dueños?|propietarios?|arrendadores?)\b|\b(?:caseros?|dueños?|propietarios?)\b.*(?:\bpeor\w*|\bm[aá]s(?:\s|$))/i;
 /** The landlords index's measures, by the words that ask for them. */
 export function landlordMeasure(q: string): string | undefined {
-  if (!LANDLORD_Q.test(q) || /\b(this|my|our)\b/i.test(q)) return undefined;
+  if (!(LANDLORD_Q.test(q) || LANDLORD_Q_ES.test(q)) || /\b(this|my|our|mi|mis|este|nuestro)\b/i.test(q)) return undefined;
   const s = q.toLowerCase();
-  return /evict/.test(s) ? "evict" : /court|litigat|harass|su(e|ed|ing)\b/.test(s) ? "litig" : /complain/.test(s) ? "hpdcomp" : /\bdob\b/.test(s) ? "dobviol" : /\becb\b/.test(s) ? "ecb" : "hpdviol";
+  // "Most heat complaints", "no heat or hot water": HPD's heat complaints, not every complaint.
+  if (/\b(heat|heating|hot water|calefacci[oó]n|agua caliente)\b/.test(s)) return "heat";
+  return /evict|desaloj/.test(s) ? "evict" : /court|litigat|harass|su(e|ed|ing)\b|corte|demand|acoso/.test(s) ? "litig" : /complain|queja/.test(s) ? "hpdcomp" : /\bdob\b/.test(s) ? "dobviol" : /\becb\b/.test(s) ? "ecb" : "hpdviol";
 }
+/** "Worst landlords in the Bronx": the borough named, ranked over each network's buildings there. */
+export const landlordBorough = (q: string) => Object.entries(BORO_FIPS).find(([w]) => new RegExp(`\\b${w}\\b`, "i").test(q))?.[1];
 /** "Does this landlord have a lot of violations?": a building's landlord against all landlords. */
 const THIS_LANDLORD_Q = /\b(landlord|owner|management|llc)s?\b.*\b(violation|complain|evict|court|su(e|ed|ing)|harass|bad|good|record|problem)|\b(violation|complain|evict|court|record)s?\b.*\b(landlord|owner)\b/i;
 export function thisLandlordMeasure(q: string): string | undefined {
@@ -647,7 +653,7 @@ export function strangeQuery(q: string): Query | undefined {
 /** "What changed in NYC this month?": every dataset's latest month against the one before. */
 export const changedQuestion = (q: string) => /\bwhat(?:'s| has| have)? (?:changed|new|shifted)\b|\b(changes?|shifts?) (?:this|last) (?:month|week|year)\b/i.test(q) && !/\b(this|my|our) (?:building|block|tract|neighbou?rhood)\b/i.test(q);
 
-export const landlordQuery = (cat: string): Query => ({ op: "rank", entities: [], measures: [{ dataset: "landlords", cat }], time: { kind: "latest" }, norm: { kind: "per", denominator: "homes" } });
+export const landlordQuery = (cat: string, borough?: string): Query => ({ op: "rank", entities: borough ? [{ kind: "borough", id: borough }] : [], measures: [{ dataset: "landlords", cat }], time: { kind: "latest" }, norm: { kind: "per", denominator: "homes" } });
 
 /** "This building", "my apartment", "next door", "the nearest subway": about one building, which must be on screen or named. */
 const LOT_HERE_RE = /\b(this|that|my|our) (building|address|apartment|apt|block|street|landlord|owner)\b|\bnext door\b|\bnearest (subway|train|station|school)\b|\bwho owns (it|this)\b|\b(is|was) (this|it) (a|an) (good|bad|decent|okay|ok|safe|nice|well-run)?\s*(building|apartment|apt|place|landlord)\b|\bshould i (rent|live|move|sign|take) (here|this|it)\b/i;
@@ -1105,7 +1111,7 @@ async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focu
   const scq = c.boot.root.datasets.subwaycrime ? subwayCrimeQuery(q) : undefined;
   if (scq) return { kind: "query", query: scq };
   const lm = c.boot.root.datasets.landlords ? landlordMeasure(q) : undefined;
-  if (lm) return { kind: "query", query: landlordQuery(lm) };
+  if (lm) return { kind: "query", query: landlordQuery(lm, landlordBorough(q)) };
   // "Who is the landlord of Stuyvesant Town": the building the city's geocoder knows by that name,
   // answered as "who owns 1 Stuyvesant Oval" is, not a map of the neighborhood's business licenses (QA-210).
   const ownerName = c.boot.root.datasets.buildings && !c.building ? ownerOfName(q) : undefined;

@@ -29,7 +29,10 @@ export function viewOfQuery(q: Query, published: Record<string, unknown>): Parti
   const ms = q.measures.filter((m): m is { dataset: string; cat?: string } => "dataset" in m);
   if (ms.length === 1 && q.measures.length === 1) {
     const [ds, sub] = ms[0]!.dataset.split(".") as [string, string | undefined];
-    if (ds !== "rent" && LAYER_INFO[ds]?.overlay && published[ds]) {
+    // Crime in the subway is a ranking of stations and lines with no map file of its own: the map
+    // shows the subway, where each listed station opens.
+    if (ds === "subwaycrime") out.layers = ["subwaymap", "boro"];
+    else if (ds !== "rent" && LAYER_INFO[ds]?.overlay && published[ds]) {
       out.layers = [ds, "boro"];
       out.lens = "amount";
       // The measure's category (`311x.noise`, or an explicit cat): the map draws it when the dataset has it.

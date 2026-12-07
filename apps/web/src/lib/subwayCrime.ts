@@ -27,9 +27,9 @@ export type Grain = "station" | "line";
 export type Order = "count" | "rate" | "low";
 export type Kind = "major" | "violent";
 
-/** "station:rate:violent" read back; anything else is the default. */
+/** "station-rate-violent" read back (the URL keeps only letters, digits, - and _ in a category); anything else is the default. */
 export function readCat(cat: string | undefined): { grain: Grain; order: Order; kind: Kind } {
-  const [g, o, k] = (cat ?? "").split(":");
+  const [g, o, k] = (cat ?? "").split(/[-:]/);
   return {
     grain: g === "line" ? "line" : "station",
     order: o === "rate" || o === "low" ? o : "count",
@@ -57,6 +57,12 @@ const ORDER: Record<Order, (a: Ranked, b: Ranked) => number> = {
   low: (a, b) => a.rate - b.rate || b.ridesM - a.ridesM,
 };
 
+/**
+ * The Staten Island Railway: NYPD records its crimes under another place type than the subway, so
+ * its stations show none here. Left out rather than ranked "safest".
+ */
+const onlySir = (routes: string) => routes.split(/\s+/).every((r) => r === "SIR");
+
 /** The rows in the order asked, the first `max`. */
 export function rankSubwayCrime(
   set: SubwayCrimeSet,
@@ -76,8 +82,9 @@ export function rankSubwayCrime(
           ridesM: s[7],
           rate: 0,
         }));
-  for (const r of rows) r.rate = r.ridesM > 0 ? r.n / r.ridesM : 0;
-  const rated = order === "count" ? rows : rows.filter((r) => r.ridesM >= (grain === "line" ? 0.001 : MIN_RIDES_M));
+  const subway = rows.filter((r) => !onlySir(r.routes));
+  for (const r of subway) r.rate = r.ridesM > 0 ? r.n / r.ridesM : 0;
+  const rated = order === "count" ? subway : subway.filter((r) => r.ridesM >= (grain === "line" ? 0.001 : MIN_RIDES_M));
   return [...rated].sort(ORDER[order]).slice(0, max);
 }
 
@@ -86,6 +93,7 @@ export function systemRate(set: SubwayCrimeSet, kind: Kind) {
   let n = 0,
     rides = 0;
   for (const s of set.stations) {
+    if (onlySir(s[2])) continue;
     n += kind === "violent" ? s[6] : s[5];
     rides += s[7];
   }

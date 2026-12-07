@@ -34,7 +34,7 @@ export const COVERAGE: Record<string, Coverage> = {
   help: { searches: ["food pantry near me", "free clinic in harlem", "free wifi in queens"] },
   hpd: { searches: ["hpd violations in crown heights"] },
   intersections: { searches: ["most dangerous intersections in brooklyn"] },
-  landlords: { searches: ["worst landlords in the bronx", "is the landlord of stuy town bad"] },
+  landlords: { searches: ["worst landlords in the bronx", "is the landlord of stuy town bad", "worst landlords in the bronx with the most heat complaints"] },
   liquor: { searches: ["bars in the east village"] },
   litigations: { searches: ["housing court cases in the bronx"] },
   lotdeeds: { searches: ["when was the empire state building sold"] },
