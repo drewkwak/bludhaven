@@ -236,7 +236,8 @@ async function stackTry(input: string, d: Decision, env: RouteEnv): Promise<Deci
   if (!(await dropsStack(input, d))) return softStack(input, d, env);
   return (
     (await looseChain(input, env, "loose")) ??
-    (await looseChain(input, env, "partial")) ?? { rule: "chain-ask", do: "ask", text: input.trim() }
+    (await looseChain(input, env, "partial")) ??
+    (await looseOne(input)) ?? { rule: "chain-ask", do: "ask", text: input.trim() }
   );
 }
 
@@ -484,6 +485,15 @@ function placeDropped(text: string, chain: Chain, places: Places): boolean {
   if (place.kind !== "borough") return true;
   const scoped = chain.scope.kind === "borough" && chain.scope.id === place.id;
   return !scoped && !/\bcity\b/i.test(text);
+}
+
+/** One measure over a level read past a few filler words ("pedestrian injuries concentrated relative to population"). */
+async function looseOne(text: string): Promise<Decision | undefined> {
+  const { readChain } = await import("../../lib/chainRead");
+  const got = readChain(text, true, "loose");
+  // Only with a count asked for ("relative to population"): "safest neighborhoods" stays Ask's ranking.
+  if (!got || got.addOnly || got.chain.steps.length !== 1 || got.chain.steps[0]?.norm === "d") return undefined;
+  return { rule: "chain-one", do: "nav", track: { kind: "parse", text }, patch: { chain: got.chain, sel: [], steps: [], layers: ["rent", "boro"] } };
 }
 
 /** One measure over a level that no other rule read ("ZIP codes with the most bars"): a one-step chain. */

@@ -20,7 +20,9 @@ const norm = (s: string) =>
       .replace(/ \+ /g, " and ")
       .replace(/[^a-z0-9+. ]+/g, " ")
       .replace(/\s+/g, " ")
-      .trim()} `,
+      .trim()} `
+      // "Below-median income": the side after the measure, so "median" isn't read as part of it.
+      .replace(/ (above|below|under|over) median (household )?(incomes?|rents?)(?= )/g, " $2$3 $1 median"),
   );
 
 const JOINS = new Set(["and", "then", "plus", "also", "with", "or", "vs", "versus", "but", "while", "whereas", "yet"]);
@@ -130,18 +132,14 @@ function shared(steps: ChainStep[], p: { rules: readonly Rule[]; ms: readonly Fo
       steps.forEach((st, j) => {
         if (st.keep === "show") steps[j] = { ...st, keep: r.keep };
       });
-    // Only a loose word ("lots of", "high"): "above-average rats and evictions" stays with the rats.
-    if (
-      (r.keep !== "above" && r.keep !== "below") ||
-      /average|avg|median|rate|norm|typical/.test(t.slice(r.from, r.to))
-    )
-      continue;
+    // "Above-average rats and evictions": the side is both measures' (QA-453); a number stays with its own.
+    if (r.keep !== "above" && r.keep !== "below") continue;
     const i = p.ms.findIndex((x) => x.at.from >= r.to);
     const a = p.ms[i],
       b = p.ms[i + 1],
       nb = steps[i + 1];
     if (!a || !b || !nb || nb.keep !== "show" || owner(r, p.ms, t) !== i) continue;
-    if (t.slice(a.at.to, b.at.from).trim() === "and") steps[i + 1] = { ...nb, keep: r.keep };
+    if (/^and(?: in| of| for)?$/.test(t.slice(a.at.to, b.at.from).trim())) steps[i + 1] = { ...nb, keep: r.keep };
   }
   trailing(steps, p, t);
 }
@@ -288,6 +286,9 @@ function passes(unknown: readonly string[], unheld: number, mode: ReadMode): boo
 const EXCLUDE =
   /(?:excluding|exclude|except(?: for)?|but not(?: in)?|not in|outside(?: of)?|apart from|other than|without|leave out|minus) (?:the )?(?:bronx|brooklyn|manhattan|queens|staten island)/;
 
+const SUBAREA =
+  /(?:upper|lower|northern|southern|eastern|western|central|north|south|east|west|midtown|downtown|uptown)(?= (?:the )?(?:manhattan|brooklyn|bronx|queens|staten island) )|(?:community|council|school|police) (?:districts?|boards?)|(?:police )?precincts?/;
+
 /** In-search removals: "then remove shootings and add felony assaults", "luego quita los bares". */
 const CUT = /(?:remove|delete|take (?:off|out|away)|get rid of)(?: the| those with| the ones with)?/;
 
@@ -356,7 +357,8 @@ function partsOf(t: string, mode: ReadMode) {
   const areas = take(s, AREAS).length > 0;
   // "Excluding the Bronx", "but not in Manhattan": a stack can't leave one borough out, so the words
   // are never read as that borough; a partial reading runs citywide and says what it left out (QA-449).
-  const outs = take(s, EXCLUDE).map((h) => h.m[0].trim());
+  // "Upper Manhattan", "community districts": parts and levels a stack doesn't hold, said in the note (QA-457).
+  const outs = [EXCLUDE, SUBAREA].flatMap((re) => take(s, re).map((h) => h.m[0].trim()));
   const boroHits = BOROUGHS.flatMap(([re, id]) => take(s, re).map((h) => ({ ...h, id })));
   const boros = new Set(boroHits.map((h) => h.id));
   const ms = measuresIn(s);
@@ -391,7 +393,8 @@ export function readChain(text: string, single = false, mode: ReadMode = "strict
   const p = partsOf(t, mode);
   // A loose or partial reading needs two measures named; one held beside one we don't hold ("poor
   // neighborhoods with bad air") opens as a partial stack that says what it left out.
-  if (!p || !enough(p, mode)) return undefined;
+  // One measure read loose only when asked for (`single`): "pedestrian injuries relative to population".
+  if (!p || !(enough(p, mode) || (single && mode === "loose" && p.ms.length === 1))) return undefined;
   const steps: ChainStep[] = p.ms.map((f) => ({ measure: f.measure, norm: "d", keep: f.keep ?? "show" }));
   if (!withRules(steps, p.rules, p.ms, t)) return undefined;
   withNorms(steps, p.norms, p.ms);
@@ -549,7 +552,7 @@ export function overAreas(text: string): boolean {
 /** Words that leave a borough out or name several ("rats except Staten Island", "only Brooklyn and Queens"). */
 export function scopeLeft(text: string): boolean {
   const s = { v: norm(text) };
-  if (take(s, EXCLUDE).length > 0) return true;
+  if (take(s, EXCLUDE).length > 0 || take(s, SUBAREA).length > 0) return true;
   return new Set(BOROUGHS.flatMap(([re, id]) => take(s, re).map(() => id))).size > 1;
 }
 

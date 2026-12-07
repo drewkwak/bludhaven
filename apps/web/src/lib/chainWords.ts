@@ -189,11 +189,11 @@ export const RULES: [RegExp, Keep, ((m: RegExpExecArray) => number)?][] = [
     (m) => Math.max(0, Number(m[1] ?? m[2] ?? m[3]) - 1),
   ],
   [
-    /(?:above|over|higher than|more than|worse than) (?:the )?(?:city ?(?:wide )?|nyc |new york )?(?:average|avg|typical|median|norm|rate)|above[ -]average|higher[ -]than[ -]average/,
+    /(?:both )?(?:above|over|higher than|more than|worse than|exceeds?|exceeding|exceeded|surpass(?:es|ing)?|outpac(?:e|es|ing)|tops?|beats?) (?:the )?(?:(?:city ?(?:wide )?|citywide |nyc |new york |city s )?(?:average|avg|typical|median|norm|rate)s?(?: rates?)?|(?:city ?wide|citywide|city|nyc|new york)(?: s)?)|above[ -](?:average|median)|higher[ -]than[ -]average|elevated|disproportionately high/,
     "above",
   ],
   [
-    /(?:below|under|lower than|less than|fewer than|better than) (?:the )?(?:city ?(?:wide )?|nyc |new york )?(?:average|avg|typical|median|norm|rate)|below[ -]average|lower[ -]than[ -]average/,
+    /(?:both )?(?:below|under|lower than|less than|fewer than|better than|beneath|trails?|trailing) (?:the )?(?:(?:city ?(?:wide )?|citywide |nyc |new york |city s )?(?:average|avg|typical|median|norm|rate)s?(?: rates?)?|(?:city ?wide|citywide|city|nyc|new york)(?: s)?)|below[ -](?:average|median)|lower[ -]than[ -]average|disproportionately low/,
     "below",
   ],
   // "Rent is above the city rate and crime is below": a side said after its measure.
@@ -209,7 +209,7 @@ export const RULES: [RegExp, Keep, ((m: RegExpExecArray) => number)?][] = [
 
 export const NORMS: [RegExp, Exclude<ChainNorm, "d">][] = [
   [
-    /per (?:person|people|resident|residents|capita|head|1 ?000 (?:people|residents)|10 ?000(?: (?:people|residents))?)|by population|population adjusted/,
+    /per (?:person|people|resident|residents|capita|head|1 ?000 (?:people|residents)|10 ?000(?: (?:people|residents))?)|by population|population adjusted|(?:relative|compared) to (?:the )?population|adjusted for population|for (?:their|its|the) population/,
     "res",
   ],
   [/per (?:home|homes|apartment|apartments|unit|units|household|households|1 ?000 homes)/, "homes"],

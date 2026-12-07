@@ -12,14 +12,14 @@ function read(text: string, single = false): string {
 
 describe("readChain", () => {
   test("a count before a measure cuts it, as a count of things", () => {
-    expect(read("ZIP codes with 40+ bars, then noise complaints")).toBe(
-      "zip city liquor.food-and-beverage-business:raw:ge:40~noise311:d:any",
+    expect(read("ZIP codes with 40+ bars, then rats")).toBe(
+      "zip city liquor.food-and-beverage-business:raw:ge:40~rodents:d:any",
     );
-    expect(read("zip codes with at least 40 bars and noise")).toBe(
-      "zip city liquor.food-and-beverage-business:raw:ge:40~noise311",
+    expect(read("zip codes with at least 40 bars and rats")).toBe(
+      "zip city liquor.food-and-beverage-business:raw:ge:40~rodents",
     );
-    expect(read("zip codes with more than 40 bars and noise")).toBe(
-      "zip city liquor.food-and-beverage-business:raw:ge:41~noise311",
+    expect(read("zip codes with more than 40 bars and rats")).toBe(
+      "zip city liquor.food-and-beverage-business:raw:ge:41~rodents",
     );
     expect(read("zip codes with fewer than 5 liquor stores and crime")).toBe(
       "zip city liquor.liquor-store:raw:le:4~nypd",
@@ -28,9 +28,11 @@ describe("readChain", () => {
 
   test("a rule after a measure stays with it across 'and'", () => {
     expect(read("neighborhoods with rats above average and evictions")).toBe("nta city rodents:d:above~evictions");
-    expect(read("neighborhoods with above-average rats and evictions")).toBe("nta city rodents:d:above~evictions");
-    expect(read("zip codes with 40+ bars then noise complaints above average")).toBe(
-      "zip city liquor.food-and-beverage-business:raw:ge:40~noise311:d:above",
+    expect(read("neighborhoods with above-average rats and evictions")).toBe(
+      "nta city rodents:d:above~evictions:d:above",
+    );
+    expect(read("zip codes with 40+ bars then rats above average")).toBe(
+      "zip city liquor.food-and-beverage-business:raw:ge:40~rodents:d:above",
     );
   });
 
@@ -69,7 +71,7 @@ describe("readChain", () => {
   });
 
   test("two measures with no level, or 'areas', leave the level to the data", () => {
-    expect(read("bars and noise complaints")).toBe("auto city liquor.food-and-beverage-business~noise311");
+    expect(read("bars and rats")).toBe("auto city liquor.food-and-beverage-business~rodents");
     expect(read("areas with the most heat complaints and evictions")).toBe(
       "auto city 311x.heat-hot-water:d:above~evictions:d:above",
     );
@@ -79,18 +81,18 @@ describe("readChain", () => {
   test("steps alone add to a chain already open", () => {
     expect(read("add noise")).toBe("add city noise311");
     expect(read("and rats above average")).toBe("add city rodents:d:above");
-    const open = readChain("ZIP codes with 40+ bars, then noise complaints");
-    const more = readChain("add rats");
+    const open = readChain("ZIP codes with 40+ bars, then rats");
+    const more = readChain("add evictions");
     if (!open || !more) throw new Error("not read");
     const merged = more.chain.steps.reduce(addStep, open.chain);
-    expect(serializeChain(merged).chain).toBe("liquor.food-and-beverage-business:raw:ge:40~noise311:d:any~rodents");
+    expect(serializeChain(merged).chain).toBe("liquor.food-and-beverage-business:raw:ge:40~rodents:d:any~evictions");
   });
 });
 
 describe("readChain qualifiers and edits", () => {
   test("high, low and few weigh against the city", () => {
-    expect(read("neighborhoods with noise high but bars are few")).toBe(
-      "nta city noise311:d:above~liquor.food-and-beverage-business:d:below",
+    expect(read("neighborhoods with rats high but bars are few")).toBe(
+      "nta city rodents:d:above~liquor.food-and-beverage-business:d:below",
     );
     expect(read("cheap zip codes with low crime")).toBe("zip city rent:d:below~nypd:d:below");
   });
@@ -279,5 +281,25 @@ describe("round 76 readings", () => {
     const bottom = readChain("show the bottom 10 neighborhoods for street trees", true);
     expect(bottom ? serializeChain(bottom.chain).chain : "none").toBe("trees:d:bottom:10");
     expect(read("where are rats and evictions related")).toBe("auto city rodents~evictions");
+  });
+});
+
+describe("round 77 readings", () => {
+  test("formal sides: exceed, elevated, above-median, shared above-average (QA-453)", () => {
+    expect(read("zip codes where shootings and felony assaults both exceed the citywide rate")).toBe(
+      "zip city shootings:d:above~crimetypes.felony-assault:d:above",
+    );
+    expect(read("neighborhoods with elevated pedestrian injuries and below-median income")).toBe(
+      "nta city collisions.pedestrians_injured:d:above~acs.median_household_income:d:below",
+    );
+    expect(read("neighborhoods with above-average heat complaints and HPD violations")).toBe(
+      "nta city 311x.heat-hot-water:d:above~hpd:d:above",
+    );
+  });
+
+  test("a part of a borough or a level a stack doesn't hold is said in the note (QA-457)", () => {
+    const up = readChain("upper manhattan neighborhoods with rats and evictions", false, "partial");
+    expect(up?.left).toEqual(["upper"]);
+    expect(up?.chain.scope).toEqual({ kind: "borough", id: "36061" });
   });
 });
