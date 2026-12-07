@@ -1,11 +1,11 @@
-// A chain of stacked searches (C14, ADR 0041): "ZIP codes with 40+ bars, then noise complaints".
+// A chain of stacked searches (C14, ADR 0041): "low-income neighborhoods with lots of rats, then HPD violations".
 // Each step is a chip; the areas that pass every step are the set, listed first and the only ones
 // shaded on the map. The link between the first measure and each other one is read over every area
 // of the level, with a check inside each borough, and said in words that never claim a cause.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import * as stylex from "@stylexjs/stylex";
-import { count, type Chain, type ChainGrain } from "@bludhaven/schema";
+import { count, serializeChain, type Chain, type ChainGrain } from "@bludhaven/schema";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
@@ -138,7 +138,13 @@ function ratioLine(r: Ready, link: Link): string {
   const rules = r.out.steps.flatMap((st, j) => (j !== link.step && st.keep !== "show" ? [{ st, j }] : []));
   const only = rules.length === 1 ? rules[0] : undefined;
   if (!only) return msg.ch_ratio_others(vals);
-  return msg.ch_ratio({ ...vals, rule: `${lowerName(r.labels[only.j] ?? "")} ${ruleOf(only.st, r.value[only.j])}` });
+  return msg.ch_ratio({ ...vals, rule: ratioRule(only.st, lowerName(r.labels[only.j] ?? ""), r.value[only.j]) });
+}
+
+/** "evictions above the city rate", "no evictions", or the label alone for "any" (QA-446). */
+function ratioRule(st: Ready["out"]["steps"][number], label: string, value: boolean | undefined): string {
+  if (st.keep === "none" || st.keep === "any") return msg.ch_ratio_has({ keep: st.keep, label });
+  return `${label} ${ruleOf(st, value)}`;
 }
 
 function notesOf(r: Ready, boroName: (fips: string) => string): string | undefined {
@@ -229,10 +235,10 @@ interface Blank {
 function useChainMap(
   r: Ready | undefined,
   rows: ChainRow[],
-  at: { sort: number; box?: Box },
+  at: { sort: number; box?: Box; frame: string },
   blank: Blank | undefined,
 ) {
-  const { sort, box } = at;
+  const { sort, box, frame } = at;
   const label = r?.labels[sort];
   const st = r?.out.steps[sort];
   const empty = blank
@@ -256,10 +262,10 @@ function useChainMap(
           digits: st.norm === "raw" || r.value[sort] === true ? 0 : 1,
           money: r.value[sort] === true,
           over: true,
-          ...(box ? { box } : {}),
+          ...(box ? { box, fitKey: frame } : {}),
         }
       : empty,
-    [r, sort, blank?.level, blank?.title, box?.join()],
+    [r, sort, blank?.level, blank?.title, box?.join(), frame],
   );
 }
 
@@ -369,7 +375,9 @@ export function ChainPanel({
   const rows = r ? r.out.rows.filter((row) => row.kept && row.vals[chain.sort] != null) : [];
   const blank = blankOf(d, r, rows.length, chain);
   const box = scopeBox(chain, places);
-  useChainMap(r, rows, { sort: chain.sort, box }, blank);
+  // A new stack frames its areas again, even where its box is the last one's (QA-447).
+  const frame = JSON.stringify({ ...serializeChain(chain), sort: 0 });
+  useChainMap(r, rows, { sort: chain.sort, box, frame }, blank);
   const shapes = usePlateShapes(boot, r?.out, box);
   const grain = r?.grain ?? "nta";
   // A row selects its area and keeps the chain: the map stays on the stack and the area's own page opens below.

@@ -128,6 +128,8 @@ const rules: Rule[] = [
   r("quejas? (?:al|del|de) 311", "311 complaints"),
   r("quejas? (?:de|por) (?:calefaccion|calor)", "heat complaints"),
   r("(?:sin|falta de) (?:calefaccion|calor)", "no heat"),
+  r("(?:hace|hay) frio (?:adentro|dentro|en (?:casa|las casas|los apartamentos|los edificios))", "it is cold inside"),
+  r("(?:apartamentos|casas|edificios) (?:frios|frias|helad[oa]s)", "cold apartments"),
   r("agua caliente", "hot water"),
   r(
     "(edificios?|apartamentos?|departamentos?|viviendas?) (?:de|con) (?:renta|alquiler) (?:estabilizada|estabilizado|regulada|regulado)",

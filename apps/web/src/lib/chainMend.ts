@@ -52,7 +52,15 @@ function known(w: string): boolean {
 function fixWord(w: string): string {
   if (known(w)) return w;
   const near = nearest(w, words());
-  return near !== undefined && slip(w, near) ? near : w;
+  if (near !== undefined && slip(w, near)) return near;
+  // Two letters swapped in a short word ("hihg"), which the nearest-word distance counts as two slips.
+  const swaps = new Set(
+    Array.from({ length: Math.max(0, w.length - 1) }, (_, i) => i).flatMap((i) => {
+      const x = w.slice(0, i) + (w[i + 1] ?? "") + (w[i] ?? "") + w.slice(i + 2);
+      return x !== w && words().has(x) ? [x] : [];
+    }),
+  );
+  return swaps.size === 1 ? ([...swaps][0] ?? w) : w;
 }
 
 /** A letter typed across a space: "ric hneighborhoods" → "rich neighborhoods". */

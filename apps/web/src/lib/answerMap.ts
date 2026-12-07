@@ -28,6 +28,8 @@ export type PaintInput =
       over?: boolean;
       /** Where the map frames the answer: the borough or neighborhood it is about. */
       box?: [number, number, number, number];
+      /** Changes when the answer does: the map frames the box again even when it is the same box. */
+      fitKey?: string;
     }
   | {
       kind: "points";

@@ -4110,6 +4110,21 @@
   "ch_pass": "{c} of {n} {many} pass every layer",
   "ch_rank_axis": "{label}, ranked",
   "ch_ratio": "The {k} {many} with {rule} have {ratio} times the {b} rate of the rest; {above} of them are above the city rate.",
+  "ch_ratio_has": [
+    {
+      "declarations": [
+        "input keep",
+        "input label"
+      ],
+      "selectors": [
+        "keep"
+      ],
+      "match": {
+        "keep=none": "no {label}",
+        "keep=*": "{label}"
+      }
+    }
+  ],
   "ch_ratio_others": "The {k} {many} that pass the other steps have {ratio} times the {b} rate of the rest; {above} of them are above the city rate.",
   "ch_reading": "Reading every area…",
   "ch_remove": "Remove {label}",

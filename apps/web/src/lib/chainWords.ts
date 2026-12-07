@@ -5,6 +5,7 @@ import type { ChainGrain, ChainNorm, Keep, MeasureRef } from "@bludhaven/schema"
 /** Measures a chain can read, longest phrases first: each has area cubes (see lib/chainLoad). */
 export const INCOME: MeasureRef = { dataset: "acs", cat: "median_household_income" };
 export const RENT: MeasureRef = { dataset: "rent" };
+export const CRIME: MeasureRef = { dataset: "nypd" };
 /** Measures that are a value every area has, not a count of things. */
 export const VALUES = new Set(["acs", "rent"]);
 /** Words that carry their own rule with them: "low-income", "wealthy". */
@@ -17,6 +18,13 @@ export const RULED: [RegExp, MeasureRef, Keep][] = [
   ],
   [/(?:high|higher|highest)[- ]rents?|expensive|pricey|pricier/, RENT, "above"],
   [/(?:low|lower|lowest|cheap|cheaper)[- ]rents?|cheap|cheaper|cheapest|inexpensive/, RENT, "below"],
+  // "Least safe", "most dangerous": crime reported to the NYPD, above the city's rate (QA-439).
+  [
+    /(?:the )?(?:least|less) safe|unsafe|(?:the )?(?:most |more )?dangerous|high[- ]crime|crime[- ]ridden|sketch(?:y|ier|iest)/,
+    CRIME,
+    "above",
+  ],
+  [/(?:the )?(?:safest|safer)|(?:the )?most safe|safe|low[- ]crime/, CRIME, "below"],
 ];
 
 export const MEASURES: [RegExp, MeasureRef][] = [
@@ -52,7 +60,7 @@ export const MEASURES: [RegExp, MeasureRef][] = [
   [/(?:hpd |housing |housing code |code )?violations/, { dataset: "hpd" }],
   [/(?:dob|building) violations/, { dataset: "dobviol" }],
   [
-    /(?:311 )?(?:no heat|heat(?: and hot water)?|hot water)(?: complaints?)?/,
+    /(?:311 )?(?:no heat|heat(?: and hot water)?|hot water)(?: complaints?)?|(?:it s |is it |it is |its )?(?:cold|freezing)(?: inside| indoors| at home| in (?:the |their )?(?:apartments?|homes?|buildings?))|(?:cold|freezing|unheated) (?:apartments?|homes?|buildings?)/,
     { dataset: "311x", cat: "heat-hot-water" },
   ],
   [/(?:311 )?illegal parking(?: complaints?)?/, { dataset: "311x", cat: "illegal-parking" }],
@@ -127,8 +135,8 @@ export const AREAS =
   /areas?|places|parts of (?:the )?(?:city|town|nyc)|communities|districts|sections of (?:the )?city/;
 
 export const BOROUGHS: [RegExp, string][] = [
-  [/(?:the )?bronx/, "36005"],
-  [/brooklyn/, "36047"],
+  [/(?:the )?bronx|(?:the )?bx/, "36005"],
+  [/brooklyn|bklyn|bk/, "36047"],
   [/manhattan/, "36061"],
   [/queens/, "36081"],
   [/staten island/, "36085"],

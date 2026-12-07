@@ -203,12 +203,56 @@ describe("readChain wordings people type", () => {
 
 describe("sides said after a measure", () => {
   test("'is bad', 'add' and 'the worst' keep their sides (QA-435)", () => {
-    expect(read("zip codes in queens where noise is bad, add bars")).toBe(
-      "zip borough:36081 noise311:d:above~liquor.food-and-beverage-business:d:any",
+    expect(read("zip codes in queens where rats are bad, add evictions")).toBe(
+      "zip borough:36081 rodents:d:above~evictions:d:any",
     );
     expect(read("the worst neighborhoods for heat complaints that also have lots of evictions")).toBe(
       "nta city 311x.heat-hot-water:d:above~evictions:d:above",
     );
     expect(read("rats where noise is high")).toBe("auto city rodents~noise311:d:above");
+  });
+});
+
+describe("round 75 readings", () => {
+  test("safety words are crime on its side (QA-439)", () => {
+    expect(read("least safe neighborhoods with the cheapest rent")).toBe("nta city nypd:d:above~rent:d:below");
+    expect(read("safest neighborhoods with high incomes")).toBe(
+      "nta city nypd:d:below~acs.median_household_income:d:above",
+    );
+  });
+
+  test("a removal inside the search drops that step; sort by orders by it (QA-440, QA-444)", () => {
+    const cut = readChain("zip codes with rats and evictions, then remove the rats", true);
+    expect(cut ? serializeChain(cut.chain).chain : "none").toBe("evictions");
+    const sorted = readChain("neighborhoods with rats and evictions, sort by evictions");
+    expect(sorted?.chain.sort).toBe(1);
+    expect(sorted?.chain.steps.length).toBe(2);
+  });
+
+  test("lowest, worse, a swapped short word and 'where' keep their sides (QA-442)", () => {
+    expect(read("neighborhoods with the highest rents but the lowest incomes")).toBe(
+      "nta city rent:d:above~acs.median_household_income:d:below",
+    );
+    expect(read("zip codes with hihg evictions and rats")).toBe("zip city evictions:d:above~rodents:d:above");
+    expect(read("where is it cold inside, and where are the rats?")).toBe(
+      "auto city 311x.heat-hot-water:d:any~rodents:d:any",
+    );
+    expect(read("rats + evictions bk")).toBe("auto borough:36047 rodents~evictions");
+  });
+});
+
+describe("edits on an open stack", () => {
+  const open = {
+    grain: "nta" as const,
+    scope: { kind: "borough" as const, id: "36061" },
+    steps: [
+      { measure: { dataset: "rodents" }, norm: "d" as const, keep: "above" as const },
+      { measure: { dataset: "evictions" }, norm: "d" as const, keep: "above" as const },
+    ],
+    sort: 0,
+  };
+  test("remove a borough runs citywide; a new search with a removal is not an edit", () => {
+    expect(editChain("then remove manhattan", open)?.scope).toEqual({ kind: "city" });
+    expect(editChain("lots of shootings, then remove rats and add felony assaults", open)).toBeNull();
   });
 });

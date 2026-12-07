@@ -1,7 +1,7 @@
 // What a typed search does, decided apart from the box that shows it: the search box (CommandLine)
 // carries out the decision, and the golden search list (test/golden) checks it with no browser. Every
 // way a search can go is here, in the order it is tried, so one list of real searches covers them all.
-import { addStep, CHAIN_GRAINS, type Chain, type ChainStep, type LayerId, type ViewSearch } from "@bludhaven/schema";
+import { addStep, CHAIN_GRAINS, type Chain, type ChainStep, type LayerId, type MeasureRef, type ViewSearch } from "@bludhaven/schema";
 import { nameWords, type BusinessIndex } from "@bludhaven/schema/businesses";
 import type { FacilitySet } from "@bludhaven/schema/facilities";
 import type { Boot } from "../../lib/boot";
@@ -310,7 +310,7 @@ function businessWhich(biz: { which: string; branches: { id: string; label: stri
 }
 
 /**
- * "ZIP codes with 40+ bars, then noise complaints": a chain of measures over a level of areas (C14,
+ * "Low-income neighborhoods with lots of rats, then HPD violations": a chain of measures over a level of areas (C14,
  * lib/chainRead). With a chain open, "add noise" or "and rats above average" adds its steps. Read only
  * when every word is one a chain carries, so any other search goes on to the rules below.
  */
@@ -328,7 +328,7 @@ async function chainOf(text: string, search: ViewSearch): Promise<Decision | und
     // A layer added with no side of its own narrows the stack, as "then" does: "any" runs as
     // above the city rate when every area has some, and says so.
     const added = got.chain.steps.map((st) => (st.keep === "show" ? { ...st, keep: "any" as const } : st));
-    const chain = added.reduce(addStep, open);
+    const chain = added.reduce(addStep, without(open, got.gone));
     // From a ranking or a map of one measure, the chain takes the stage in its place.
     const from = search.chain ? {} : { layers: ["rent", "boro"] as LayerId[], rank: undefined, cat: undefined, q: undefined };
     return { rule: "chain-add", do: "stack", track, patch: { chain, ...from } };
@@ -339,6 +339,13 @@ async function chainOf(text: string, search: ViewSearch): Promise<Decision | und
     track,
     patch: { chain: got.chain, sel: [], steps: [], layers: ["rent", "boro"] },
   };
+}
+
+/** The open chain without the measures a search removed ("then take out rats"). */
+function without(open: Chain, gone: readonly MeasureRef[] | undefined): Chain {
+  if (gone === undefined || gone.length === 0) return open;
+  const steps = open.steps.filter((st) => !gone.some((g) => g.dataset === st.measure.dataset && g.cat === st.measure.cat));
+  return steps.length ? { ...open, steps, sort: Math.min(open.sort, steps.length - 1) } : open;
 }
 
 const rankKeep = (rank: ViewSearch["rank"]): Pick<ChainStep, "keep" | "value"> =>

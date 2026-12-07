@@ -369,7 +369,7 @@ export const Stage = forwardRef<StageApi, {
   // A panel's areas about one borough or neighborhood frame it (QA-424).
   const areaBoxes = useRef<[number, number, number, number] | undefined>(undefined);
   areaBoxes.current = paint?.kind === "areas" && !eventFrame ? paint.box : undefined;
-  const areaBox = areaBoxes.current?.join();
+  const areaBox = `${areaBoxes.current?.join() ?? ""}|${paint?.kind === "areas" ? (paint.fitKey ?? "") : ""}`;
   useEffect(() => {
     const m = mapRef.current;
     const b = areaBoxes.current;

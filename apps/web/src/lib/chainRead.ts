@@ -1,5 +1,5 @@
-// Typed searches that ask for a chain (C14, ADR 0041): "ZIP codes with 40+ bars, then noise
-// complaints", "neighborhoods with above-average rats and HPD violations per home". Read only when
+// Typed searches that ask for a chain (C14, ADR 0041): "low-income neighborhoods with lots of
+// rats, then HPD violations", "neighborhoods with above-average rats and HPD violations per home". Read only when
 // the words name a level of areas and either two measures or one measure with a number or "above
 // average", and every other word is one this reader knows: anything else goes on to the other
 // readers. Reads the reader's words (English; Spanish arrives through the phrasebook). Pure.
@@ -16,6 +16,8 @@ const norm = (s: string) =>
       .replace(/[̀-ͯ]/g, "")
       .replace(/(\d),(\d{3})/g, "$1$2")
       .replace(/(\d)\s*\+/g, "$1+")
+      // "rats + evictions": a plus between words joins them.
+      .replace(/ \+ /g, " and ")
       .replace(/[^a-z0-9+. ]+/g, " ")
       .replace(/\s+/g, " ")
       .trim()} `,
@@ -74,7 +76,7 @@ function owner(at: Hit, ms: readonly Found[], text: string): number {
     const words = gap ? gap.split(" ") : [];
     // "Rats above average and evictions": a joining word between says the rule closed the step before.
     const joined = words.some((w) => JOINS.has(w));
-    // "Noise is bad, add bars": a rule said as "is …" tells of the measure before it.
+    // "Heat complaints are bad, add evictions": a rule said as "is …" tells of the measure before it.
     const said = /^(?:is|are|gets?|got|runs?|stays?) /.test(text.slice(at.from, at.to));
     if (prev < 0 || (words.length <= 2 && !joined && !said)) return next;
   }
@@ -85,6 +87,8 @@ export interface ChainRead {
   chain: Chain;
   /** Steps only, no level: words to add to a chain already open ("and noise"). */
   addOnly: boolean;
+  /** Measures the words remove ("then take out rats"): an open chain added to drops them too. */
+  gone?: MeasureRef[];
   /** In a partial reading, the words left out (a change over time, a measure Pier doesn't hold). */
   left?: string[];
 }
@@ -190,8 +194,26 @@ function finish(steps: ChainStep[], ms: readonly Found[], t: string, leadN: numb
     )
       steps[i] = { ...st, keep: "any" };
   });
+  if (steps.length > 1) wheres(steps, ms, t);
   for (const st of steps) if ((st.keep === "ge" || st.keep === "le") && st.norm === "d") st.norm = "raw";
   if (steps.length > 1) superlatives(steps, ms, t);
+}
+
+/**
+ * "Where is it cold inside, and where are the rats?": each place asked "where" keeps the areas that
+ * have it, which runs as above the city's rate when every area has some.
+ */
+function wheres(steps: ChainStep[], ms: readonly Found[], t: string) {
+  ms.forEach((f, i) => {
+    const st = steps[i];
+    if (st?.keep !== "show" || VALUES.has(f.measure.dataset)) return;
+    const before = t.slice(0, f.at.from).trimEnd();
+    // "Where are the rats", "where is it cold inside"; never "where evictions rose".
+    const asked =
+      / where (?:(?:is|are)(?: there)?(?: the| a| lots of| many)?|there (?:is|are)(?: lots of| many)?)$/.test(before) ||
+      (before.endsWith(" where") && /^(?:it s|is it|it is|its) /.test(t.slice(f.at.from)));
+    if (asked) steps[i] = { ...st, keep: "any" };
+  });
 }
 
 /**
@@ -199,8 +221,8 @@ function finish(steps: ChainStep[], ms: readonly Found[], t: string, leadN: numb
  * alone stays a ranking ("ZIP codes with the most bars").
  */
 function superlative(before: string): "above" | "below" | undefined {
-  if (/ (?:the )?(?:most|more)$/.test(before)) return "above";
-  if (/ (?:the )?(?:fewest|least|fewer|less)$/.test(before)) return "below";
+  if (/ (?:the )?(?:most|more|highest|higher|worst|worse|biggest|bigger)$/.test(before)) return "above";
+  if (/ (?:the )?(?:fewest|least|fewer|less|lowest|lower|smallest)$/.test(before)) return "below";
   return undefined;
 }
 
@@ -234,7 +256,7 @@ function isChain(
   // A word's own side ("cheap", "low-income") is no cut by itself: "the most expensive neighborhoods"
   // stays a ranking.
   const typed = (st: ChainStep, i: number) => p.ms[i]?.keep !== st.keep;
-  // Two measures and nothing else ("bars and noise", "rats vs HPD violations in Brooklyn") are a
+  // Two measures and nothing else ("rats and evictions", "rats vs HPD violations in Brooklyn") are a
   // chain at the finest level both are published at.
   if (!p.grain && !adding && (p.areas || steps.length > 1)) return true;
   if (!p.grain) return p.boro === undefined && (adding || steps.some((st) => st.keep !== "show"));
@@ -256,6 +278,52 @@ function passes(unknown: readonly string[], unheld: number, mode: ReadMode): boo
   return unknown.length <= 4 && !unknown.some((w) => RISKY.test(w));
 }
 
+/** In-search removals: "then remove shootings and add felony assaults", "luego quita los bares". */
+const CUT = /(?:remove|delete|take (?:off|out|away)|get rid of)(?: the| those with| the ones with)?/;
+
+const sameRef = (a: MeasureRef, b: MeasureRef) => a.dataset === b.dataset && a.cat === b.cat;
+
+/** The measure named right after a word ("remove rats", "sort by income"). */
+function nextAfter(ms: readonly Found[], h: Hit | undefined): MeasureRef | undefined {
+  if (!h) return undefined;
+  return ms.find((x) => x.at.from >= h.to)?.measure;
+}
+
+/** The measures a removal names: every step of them goes. */
+function goneOf(ms: readonly Found[], cuts: readonly Hit[]): MeasureRef[] {
+  return cuts.flatMap((h) => {
+    const m = nextAfter(ms, h);
+    return m ? [m] : [];
+  });
+}
+
+/** Whether a removal names a borough ("luego quita manhattan"): the stack then runs citywide. */
+const boroAfter = (h: Hit, t: string, boros: readonly Hit[]) =>
+  boros.some((b) => b.from >= h.to && t.slice(h.to, b.from).trim() === "");
+
+/**
+ * The steps left once removals go, with the step a "sort by" names as the sort; a measure named again
+ * after "sort by" is the same step. Undefined when no step is left.
+ */
+function edited(steps: readonly ChainStep[], ms: readonly Found[], e: { gone: MeasureRef[]; sortBy?: MeasureRef }) {
+  const seen: MeasureRef[] = [];
+  const keep = ms.flatMap((f, i) => {
+    const st = steps[i];
+    if (!st || e.gone.some((g) => sameRef(g, f.measure)) || seen.some((x) => sameRef(x, f.measure))) return [];
+    seen.push(f.measure);
+    return [{ f, st }];
+  });
+  if (!keep.length) return undefined;
+  const { sortBy } = e;
+  const sort = sortBy
+    ? Math.max(
+        0,
+        keep.findIndex((k) => sameRef(k.f.measure, sortBy)),
+      )
+    : 0;
+  return { steps: keep.map((k) => k.st), ms: keep.map((k) => k.f), sort };
+}
+
 /**
  * The words a chain is read from, each kind taken out in turn; undefined when any is doubled or
  * unknown. `loose` passes over a few unknown words that change nothing (see looseOk).
@@ -264,21 +332,28 @@ function partsOf(t: string, mode: ReadMode) {
   const s = { v: t };
   // "Rent burden" and "asthma" are measures no chain holds: taken first, so "rent" isn't read in one.
   const unheld = take(s, UNHELD).map((h) => h.m[0].trim());
+  // "Then remove shootings", "sort by income": said inside the search, they edit the steps it names.
+  const cuts = take(s, CUT);
+  const sorts = take(s, SORT);
   // "The 10 ZIP codes with the most shootings": a count before the level.
   const lead = take(s, /(?:the |top )?\d{1,3}(?= (?:zip|postal|neighbou?rhood|nabe|hood|census|tract))/)[0];
   const leadN = lead ? Number(/\d+/.exec(t.slice(lead.from, lead.to))?.[0]) : undefined;
   const grains = new Set(GRAINS.flatMap(([re, g]) => take(s, re).map(() => g)));
   // "Areas", "places", "parts of the city": a level of areas, the finest the measures share.
   const areas = take(s, AREAS).length > 0;
-  const boros = new Set(BOROUGHS.flatMap(([re, id]) => take(s, re).map(() => id)));
+  const boroHits = BOROUGHS.flatMap(([re, id]) => take(s, re).map((h) => ({ ...h, id })));
+  const boros = new Set(boroHits.map((h) => h.id));
   const ms = measuresIn(s);
+  const cutBoro = cuts.some((h) => boroAfter(h, t, boroHits));
   const rules: Rule[] = RULES.flatMap(([re, keep, n]) => take(s, re).map((h) => ({ ...h, keep, value: n?.(h.m) })));
   const norms = NORMS.flatMap(([re, n]) => take(s, re).map((h) => ({ ...h, n })));
   const unknown = unknownIn(s.v);
   if (!passes(unknown, unheld.length, mode) || ms.length === 0 || ms.length > MAX_STEPS) return undefined;
   if (grains.size > 1 || boros.size > 1) return undefined;
   const left = [...unheld, ...unknown];
-  return { leadN, grain: [...grains][0], boro: [...boros][0], areas, ms, rules, norms, left, unheld: unheld.length };
+  const edits = { gone: goneOf(ms, cuts), sortBy: nextAfter(ms, sorts[0]) };
+  const boro = cutBoro ? undefined : [...boros][0];
+  return { leadN, grain: [...grains][0], boro, areas, ms, rules, norms, left, unheld: unheld.length, edits };
 }
 
 const enough = (p: { ms: readonly Found[]; unheld: number }, mode: ReadMode) =>
@@ -301,11 +376,34 @@ export function readChain(text: string, single = false, mode: ReadMode = "strict
   withNorms(steps, p.norms, p.ms);
   shared(steps, p, t);
   finish(steps, p.ms, t, p.leadN);
-  const adding = / (?:add|and|plus|also|then|with)$/.test(t.slice(0, p.ms[0]?.at.from ?? 0).trimEnd());
-  if (!isChain(steps, p, adding, single || mode === "partial")) return undefined;
-  const addOnly = !p.grain && !p.areas && (adding || steps.length === 1);
-  return { chain: chainOf(steps, p), addOnly, ...(mode === "partial" && p.left.length > 0 ? { left: p.left } : {}) };
+  const kept = edited(steps, p.ms, p.edits);
+  if (!kept) return undefined;
+  const got = made(kept, { ...p, ms: kept.ms }, t, {
+    single: single || mode === "partial",
+    partial: mode === "partial",
+  });
+  return got && p.edits.gone.length ? { ...got, gone: p.edits.gone } : got;
 }
+
+/** The reading once the steps are final: whether it is a chain, and what it adds or leaves out. */
+function made(
+  kept: { steps: ChainStep[]; sort: number },
+  p: Parts,
+  t: string,
+  o: { single: boolean; partial: boolean },
+): ChainRead | undefined {
+  const { steps } = kept;
+  const adding = / (?:add|and|plus|also|then|with)$/.test(t.slice(0, p.ms[0]?.at.from ?? 0).trimEnd());
+  if (!isChain(steps, p, adding, o.single)) return undefined;
+  const addOnly = !p.grain && !p.areas && (adding || steps.length === 1);
+  return {
+    chain: { ...chainOf(steps, p), sort: kept.sort },
+    addOnly,
+    ...(o.partial && p.left.length > 0 ? { left: p.left } : {}),
+  };
+}
+
+type Parts = NonNullable<ReturnType<typeof partsOf>>;
 
 /** The chain the steps make at the level and borough read. */
 const chainOf = (steps: ChainStep[], p: { grain?: ChainGrain; boro?: string }): Chain => ({
@@ -358,8 +456,17 @@ const CITY =
 
 /** "remove rats", "drop the noise step": the chain without those steps; undefined when none is left. */
 function removing(s: { v: string }, chain: Chain): Chain | undefined | null {
-  if (!take(s, REMOVE).length) return null;
-  const idx = stepsNamed(chain, measuresIn(s));
+  const [cut] = take(s, REMOVE);
+  if (!cut) return null;
+  // "Remove Manhattan": the same steps over the whole city.
+  const boro = BOROUGHS.some(
+    ([re, id]) => chain.scope.kind === "borough" && chain.scope.id === id && take(s, re).length > 0,
+  );
+  if (boro && allKnown(s.v) && !measuresIn({ ...s }).length) return { ...chain, scope: { kind: "city" } };
+  const named = measuresIn(s);
+  // "Lots of shootings, then remove shootings and add assaults" is a new search, not an edit.
+  if (named.some((f) => f.at.from < cut.from || !stepsNamed(chain, [f]).length)) return null;
+  const idx = stepsNamed(chain, named);
   if (!idx.length || !allKnown(s.v)) return null;
   const steps = chain.steps.filter((_, i) => !idx.includes(i));
   return steps.length ? { ...chain, steps, sort: Math.min(chain.sort, steps.length - 1) } : undefined;
