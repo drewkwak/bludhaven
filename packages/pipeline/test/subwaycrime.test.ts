@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { countSubwayCrime, matchComplex, nameTokens, type ComplexPoint } from "../src/sets/subwaycrime";
+import { countSubwayCrime, matchComplex, nameTokens, officePoints, type ComplexPoint } from "../src/sets/subwaycrime";
 
 const C: (ComplexPoint & { day?: number; we?: number })[] = [
   { id: "1", name: "125 St", routes: "4 5 6", x: -73.9376, y: 40.8043, day: 40_000, we: 25_000 },
@@ -29,6 +29,36 @@ describe("subway crime by station", () => {
   test("names NYPD writes differently go to the station they mean", () => {
     expect(matchComplex("BROADWAY-EAST NEW YORK", [-73.905, 40.679], C)).toBe("3");
     expect(matchComplex("CHAMBERS STREET-WTC", [-74.0095, 40.713], C)).toBe("6");
+  });
+  test("a point at a station decides it, whatever name it shares with others", () => {
+    const U: ComplexPoint[] = [
+      { id: "u", name: "14 St-Union Sq", routes: "4 5 6 L N Q R W", x: -73.9906, y: 40.7357 },
+      { id: "s", name: "14 St", routes: "1 2 3", x: -74.0002, y: 40.7377 },
+      { id: "a", name: "Atlantic Av-Barclays Ctr", routes: "2 3 4 5 B D N Q R", x: -73.9785, y: 40.6837 },
+      { id: "l", name: "Atlantic Av", routes: "L", x: -73.9032, y: 40.6757 },
+    ];
+    expect(matchComplex("14 STREET", [-74.0001, 40.7378], U)).toBe("s");
+    expect(matchComplex("14 STREET", [-73.9905, 40.7358], U)).toBe("u");
+    // With no point, a name two complexes share is neither; one NYPD uses for a complex is that one.
+    expect(matchComplex("14 STREET", null, U)).toBeNull();
+    expect(matchComplex("14 STREET-UNION SQUARE", null, U)).toBe("u");
+    expect(matchComplex("ATLANTIC AVENUE", null, U)).toBe("a");
+    expect(matchComplex("PACIFIC STREET", null, U)).toBe("a");
+    expect(matchComplex("ATLANTIC AVENUE", [-73.9031, 40.6758], U)).toBe("l");
+  });
+  test("a name two stations share, with no point to choose by, is neither", () => {
+    expect(matchComplex("125 STREET", null, C)).toBeNull();
+    expect(matchComplex("TIMES SQUARE-42 STREET", null, C)).toBe("4");
+  });
+  test("a point carrying complaints for many stations is an office: those go by name alone", () => {
+    const office: [number, number] = [-73.9375, 40.8042];
+    const rows = ["125 STREET", "TIMES SQUARE-42 STREET", "CHAMBERS STREET"].map((station) => ({ ofns: "ROBBERY", station, at: office }));
+    expect(officePoints(rows).size).toBe(1);
+    const r = countSubwayCrime(rows, C);
+    // The office sits on top of one 125 St: the shared name is left unmatched, not counted there.
+    expect(r.stations.find((x) => x[0] === "1")?.[5]).toBe(0);
+    expect(r.stations.find((x) => x[0] === "4")?.[5]).toBe(1);
+    expect(r.headline.matched_share).toBeCloseTo(2 / 3, 2);
   });
   test("no name: the nearest station only when very near", () => {
     expect(matchComplex("", [-73.9054, 40.6789], C)).toBe("3");

@@ -8610,6 +8610,41 @@
       }
     }
   ],
+  "seo_b_f_open": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} infracción de HPD abierta",
+        "countPlural=*": "{n} infracciones de HPD abiertas"
+      }
+    }
+  ],
+  "seo_b_f_sold": "última venta: {month}, por {usd}",
+  "seo_b_f_stab": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} vivienda de renta estabilizada en su factura de impuestos de {year}",
+        "countPlural=*": "{n} viviendas de renta estabilizada en su factura de impuestos de {year}"
+      }
+    }
+  ],
+  "seo_b_f_vacate": "una orden de desalojo vigente",
+  "seo_b_facts": "{list}.",
   "seo_b_floors": [
     {
       "declarations": [
@@ -8681,6 +8716,73 @@
   "seo_b_records": "{list} desde 2010.",
   "seo_b_records_none": "Infracciones, quejas, permisos y ventas desde 2010.",
   "seo_b_rent": "Renta mediana del sector censal: {rent} ({period}).",
+  "seo_b_t_311": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} queja al 311",
+        "countPlural=*": "{n} quejas al 311"
+      }
+    }
+  ],
+  "seo_b_t_landmark": "monumento histórico de NYC",
+  "seo_b_t_open": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} infracción abierta",
+        "countPlural=*": "{n} infracciones abiertas"
+      }
+    }
+  ],
+  "seo_b_t_sold": "venta en {year} por {usd}",
+  "seo_b_t_stab": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} vivienda estabilizada",
+        "countPlural=*": "{n} viviendas estabilizadas"
+      }
+    }
+  ],
+  "seo_b_t_vacate": "orden de desalojo",
+  "seo_b_t_viol": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} infracción desde 2010",
+        "countPlural=*": "{n} infracciones desde 2010"
+      }
+    }
+  ],
   "seo_b_what": "{kind} {floors} {homes} {built}",
   "seo_city_map_title": "El mapa de Nueva York",
   "seo_ds_desc": "Renta bruta mediana en {where}, Nueva York, según las estimaciones de 5 años de la Encuesta sobre la Comunidad Estadounidense (ACS), en dólares de {year} ajustados por inflación, con el margen de error del 90% de cada estimación, de {from} a {to}.",

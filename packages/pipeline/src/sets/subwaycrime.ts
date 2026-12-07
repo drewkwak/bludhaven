@@ -5,7 +5,10 @@
 // NYPD records the station by name (station_name), and its point is the station's, except for about
 // one in eight whose point is the transit district office that took the report. So a complaint is
 // matched by its station name first, among complexes near its point, and by distance only when the
-// name says nothing. A few names NYPD writes differently from the MTA are listed in RENAMED.
+// name says nothing. A point shared by complaints naming many stations is a transit district office,
+// so those complaints go by name alone, and a name several complexes share ("14 STREET") by itself
+// is left unmatched rather than given to one of them. A few names NYPD writes differently from the
+// MTA are listed in RENAMED.
 //
 // Counted: the seven major felonies NYPD's own transit totals count (murder, rape, robbery, felony
 // assault, burglary, grand larceny, grand larceny of a car), and of them the violent four. The build
@@ -60,6 +63,9 @@ export const RENAMED: Record<string, string> = {
   "eastern parkway": "broadway junction",
   "chambers street-wtc": "world trade center",
   "chambers st-wtc": "world trade center",
+  // NYPD files the Barclays Center complex under its street names.
+  "atlantic avenue": "atlantic av-barclays ctr",
+  "pacific street": "atlantic av-barclays ctr",
 };
 
 /** Words both lists write differently: "STREET" and "St", "AVENUE" and "Av". */
@@ -122,13 +128,15 @@ const metres = (a: [number, number], b: [number, number]) => Math.hypot((a[0] - 
 
 /** How far a named station may be from the complaint's point (the district office can be across a borough). */
 export const NAMED_M = 8_000;
-/** How close the nearest station must be when the name matches none. */
+/** How near a station must be for the complaint's point to decide it. */
 export const NEAREST_M = 350;
 
 /**
- * The complex a complaint was at: the one near its point whose name shares the most of the
- * complaint's station words (all of the numbers among them), nearest first on a tie; else the
- * nearest complex if it is very near; else none.
+ * The complex a complaint was at. Its point decides when a station is very near it: of those within
+ * NEAREST_M, the nearest whose name shares the complaint's station words, else the nearest. With no
+ * station that near, or no usable point (none, or a district office's), the name decides: the
+ * complex that matches it best, nearest first within NAMED_M of a point. A name several complexes
+ * match equally ("14 STREET", "57 STREET") with no point to choose by is none of them.
  */
 export function matchComplex(
   station: string,
@@ -136,10 +144,25 @@ export function matchComplex(
   complexes: ComplexPoint[],
   tokens = complexTokens(complexes),
 ): string | null {
-  return byName(nameTokens(station), at, complexes, tokens) ?? (at ? nearest(at, complexes) : null);
+  const want = nameTokens(station);
+  return (at ? nearby(want, at, complexes, tokens) : null) ?? byName(want, at, complexes, tokens);
 }
 
-/** The complex named, among those within NAMED_M of the point. */
+/** The complex at the point: the nearest within NEAREST_M, preferring one the name matches. */
+function nearby(
+  want: string[],
+  at: [number, number],
+  complexes: ComplexPoint[],
+  tokens: Map<string, Set<string>>,
+): string | null {
+  const near = complexes
+    .map((c) => ({ id: c.id, d: metres(at, [c.x, c.y]), named: nameScore(want, tokens.get(c.id)) >= 0.5 }))
+    .filter((x) => x.d <= NEAREST_M)
+    .sort((x, y) => Number(y.named) - Number(x.named) || x.d - y.d);
+  return near[0]?.id ?? null;
+}
+
+/** The complex named: the best match, nearest first within NAMED_M of a point; with no point, only a sole best. */
 function byName(
   want: string[],
   at: [number, number] | null,
@@ -147,28 +170,41 @@ function byName(
   tokens: Map<string, Set<string>>,
 ): string | null {
   if (!want.length) return null;
-  const nums = want.filter((w) => /^\d+$/.test(w));
-  let best: { id: string; score: number; d: number } | null = null;
-  for (const c of complexes) {
-    const d = at ? metres(at, [c.x, c.y]) : 0;
-    const have = tokens.get(c.id) ?? new Set<string>();
-    const score =
-      d > NAMED_M || nums.some((n) => !have.has(n)) ? 0 : want.filter((w) => have.has(w)).length / want.length;
-    if (score < 0.5) continue;
-    if (!best || score > best.score || (score === best.score && d < best.d)) best = { id: c.id, score, d };
-  }
-  return best?.id ?? null;
+  const scored = complexes
+    .map((c) => {
+      const d = at ? metres(at, [c.x, c.y]) : 0;
+      return { id: c.id, d, score: d > NAMED_M ? 0 : nameScore(want, tokens.get(c.id)) };
+    })
+    .filter((x) => x.score >= 0.5);
+  const top = Math.max(0, ...scored.map((x) => x.score));
+  const best = scored.filter((x) => x.score === top).sort((x, y) => x.d - y.d);
+  if (!at && best.length > 1) return null;
+  return best[0]?.id ?? null;
 }
 
-/** The nearest complex, if within NEAREST_M. */
-function nearest(at: [number, number], complexes: ComplexPoint[]): string | null {
-  let near: { id: string; d: number } | null = null;
-  for (const c of complexes) {
-    const d = metres(at, [c.x, c.y]);
-    if (d <= NEAREST_M && (!near || d < near.d)) near = { id: c.id, d };
-  }
-  return near?.id ?? null;
+/** The share of the complaint's station words a complex's name has: none unless it has all the numbers. */
+function nameScore(want: string[], have = new Set<string>()): number {
+  if (want.some((w) => /^\d+$/.test(w) && !have.has(w))) return 0;
+  return want.filter((w) => have.has(w)).length / want.length;
 }
+
+/**
+ * Points that stand for an office, not a platform: about one in eight complaints is placed at its
+ * transit district's office, so one point carries complaints naming many stations. Those complaints
+ * are matched by their name alone, never by that point.
+ */
+export function officePoints(rows: { station: string; at: [number, number] | null }[], minNames = 3): Set<string> {
+  const names = new Map<string, Set<string>>();
+  for (const r of rows) {
+    if (!r.at) continue;
+    const k = pointKey(r.at);
+    const set = names.get(k) ?? new Set<string>();
+    set.add(r.station.trim().toUpperCase());
+    names.set(k, set);
+  }
+  return new Set([...names].filter(([, n]) => n.size >= minNames).map(([k]) => k));
+}
+const pointKey = (at: [number, number]) => `${at[0].toFixed(5)},${at[1].toFixed(5)}`;
 
 export function complexTokens(complexes: ComplexPoint[]) {
   return new Map(complexes.map((c) => [c.id, new Set(nameTokens(c.name))]));
@@ -199,6 +235,7 @@ type Tally = { major: number; violent: number };
 /** Counts by complex and by line, from the year's subway complaints. */
 export function countSubwayCrime(rows: CrimeRow[], complexes: (ComplexPoint & { day?: number; we?: number })[]) {
   const tokens = complexTokens(complexes);
+  const offices = officePoints(rows);
   const by = new Map<string, Tally>();
   const all: Tally = { major: 0, violent: 0 };
   let matched = 0;
@@ -207,7 +244,8 @@ export function countSubwayCrime(rows: CrimeRow[], complexes: (ComplexPoint & { 
     const v = VIOLENT.has(r.ofns) ? 1 : 0;
     all.major++;
     all.violent += v;
-    const id = matchComplex(r.station, r.at, complexes, tokens);
+    const at = r.at && !offices.has(pointKey(r.at)) ? r.at : null;
+    const id = matchComplex(r.station, at, complexes, tokens);
     if (!id) continue;
     matched++;
     const c = by.get(id) ?? { major: 0, violent: 0 };

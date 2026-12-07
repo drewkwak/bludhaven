@@ -3,7 +3,8 @@
 // buildings with three or more homes and for companies and agencies, never for small homes.
 import { count, pct, usd } from "@bludhaven/schema/format";
 import { BUILDING_LANES, formatBbl, laneSum, monthIndex, monthOf } from "@bludhaven/schema/building";
-import { buildingClass, buildingWord, kindArticle, prettyAddress, prettyOwner, rentChange } from "../dossier/format";
+import { buildingClass, buildingWord, kindArticle, monthShort, prettyAddress, prettyOwner, rentChange, usdShort } from "../dossier/format";
+import { openCounts, partialSale, STAB_STALE_YEARS, stabilized, stabShown } from "../dossier/card";
 import type { BuildingView, PlaceView, RentSeries } from "../dossier/types";
 import { lotName, tractLabel } from "../dossier/meta";
 import { getLocale, localPath } from "../../lib/i18n";
@@ -72,14 +73,90 @@ function lastRecordMonth(v: BuildingView) {
   return monthOf(Math.max(...v.meta.lanes.map((l) => l.last ?? 0), START));
 }
 
+/**
+ * Room for a building page's title: search results show about 60 characters, and past that they cut
+ * the end, so " · Pier" goes first and the hook stays.
+ */
+export const TITLE_MAX = 60;
+/** A sale this recent leads the title. */
+const SALE_TITLE_YEARS = 3;
+/** A recorded price under this is a nominal or partial transfer, not a sale to show. */
+const SALE_MIN_USD = 10_000;
+/** Headlines the description leaves out: already said in its facts, or about the neighborhood, not the building. */
+const NOT_IN_DESCRIPTION = /^(subway-|school$|vacate$|stab$|sold$|sale$)/;
+const STREET_SHORT: [RegExp, string][] = [
+  [/ Street\b/, " St"], [/ Avenue\b/, " Ave"], [/ Boulevard\b/, " Blvd"], [/ Place\b/, " Pl"],
+  [/ Road\b/, " Rd"], [/ Parkway\b/, " Pkwy"], [/ Drive\b/, " Dr"],
+];
+const cap = (s: string) => s.charAt(0).toLocaleUpperCase(getLocale()) + s.slice(1);
+
+/**
+ * "447 Milford Street, Brooklyn NY 11208: 3 open violations". The address leads, since it is what
+ * people search; the hook is the building's most telling public record, said only when it fits.
+ * Past the budget the street word shortens, then "NY", then the ZIP; past that the hook is left out.
+ */
+export function buildingTitle(name: string, borough: string, zip: string | null, hook: string | null) {
+  const full = `${name}, ${borough}${zip ? ` NY ${zip}` : ""}`;
+  if (!hook) return full;
+  const short = STREET_SHORT.reduce((a, [re, to]) => a.replace(re, to), name);
+  const tries = [full, `${short}, ${borough}${zip ? ` NY ${zip}` : ""}`, ...(zip ? [`${short}, ${borough} ${zip}`] : []), `${short}, ${borough}`];
+  const fit = tries.map((t) => `${t}: ${hook}`).find((t) => t.length <= TITLE_MAX);
+  return fit ?? full;
+}
+
+/** The records about this building a searcher would most want to know, worst first, each said once. */
+function buildingFacts(v: BuildingView, end: number) {
+  const { lot } = v;
+  const year = Number(v.meta.refreshed.slice(0, 4)) || monthOf(end).year;
+  const open = openCounts(lot, v.openViol?.open).all;
+  // As the home report says it: an order in force on the building, not a few apartments in a big complex.
+  const vacate = !!v.home?.pool.some((h) => h.key === "vacate" && h.tag === "right now");
+  const st = stabilized(lot);
+  const stab = st && st.last.units > 0 && year - st.last.year <= STAB_STALE_YEARS ? { n: stabShown(st.last.units, lot.u), year: st.last.year } : null;
+  const landmark = !!v.status?.landmark?.landmark;
+  return { open, vacate, stab, sold: saleOf(v), landmark, year };
+}
+
+/** The last deed with a real price for the whole building. A co-op's or condo's deeds are apartments, and a partial interest is not the building's price. */
+function saleOf(v: BuildingView) {
+  const d = v.lastDeed;
+  if (!d || d.part || d.lots !== 1 || d.usd < SALE_MIN_USD || partialSale(d.usd, v.lot.u)) return null;
+  if (v.housing === "coop" || v.housing === "condo") return null;
+  const year = Number(d.d.slice(0, 4));
+  return { usd: d.usd, year, month: monthIndex(year, Number(d.d.slice(5, 7))) };
+}
+
+type Facts = ReturnType<typeof buildingFacts>;
+
+/** The title's hook: the first of these the building has. */
+function titleHook(f: Facts, viol: number, r311: number): string | null {
+  if (f.vacate) return m.seo_b_t_vacate();
+  if (f.open) return m.seo_b_t_open({ count: f.open, n: count(f.open) });
+  if (f.stab) return m.seo_b_t_stab({ count: f.stab.n, n: count(f.stab.n) });
+  if (f.sold && f.year - f.sold.year <= SALE_TITLE_YEARS) return m.seo_b_t_sold({ year: f.sold.year, usd: usdShort(f.sold.usd) });
+  if (f.landmark) return m.seo_b_t_landmark();
+  if (viol) return m.seo_b_t_viol({ count: viol, n: count(viol) });
+  if (r311) return m.seo_b_t_311({ count: r311, n: count(r311) });
+  return null;
+}
+
+/** The facts as the description's sentences, right after the lead. */
+const factSentences = (f: Facts) =>
+  [
+    f.vacate ? m.seo_b_f_vacate() : "",
+    f.open ? m.seo_b_f_open({ count: f.open, n: count(f.open) }) : "",
+    f.stab ? m.seo_b_f_stab({ count: f.stab.n, n: count(f.stab.n), year: f.stab.year }) : "",
+    f.sold ? m.seo_b_f_sold({ month: monthShort(f.sold.month), usd: usdShort(f.sold.usd) }) : "",
+  ].filter(Boolean).map((x) => m.seo_b_facts({ list: cap(x) }));
+
 export function buildingSeo(site: Site | undefined, v: BuildingView): PageSeo {
   const { lot, place } = v;
   const addr = prettyAddress(lot.a);
   // The name the page's heading uses (an official landmark, QA-206, or a complex such as Lefrak City);
   // the address stays in the description.
   const name = lotName(v.status) || (addr ?? `Tax lot ${formatBbl(v.bbl)}`);
-  const where = [place.ntaName, place.borough].filter(Boolean).join(", ");
-  const title = `${name}, ${place.borough}${lot.z ? ` NY ${lot.z}` : ""}`;
+  // The title names the borough, so the description's lead names the neighborhood.
+  const where = place.ntaName ?? place.borough;
   const kind = buildingClass(lot.c);
   const end = monthIndex(lastRecordMonth(v).year, lastRecordMonth(v).month);
   const counts = BUILDING_LANES.map((l) => ({ l, n: laneSum(lot.e[l.key], START, end) })).filter((x) => x.n > 0);
@@ -87,6 +164,10 @@ export function buildingSeo(site: Site | undefined, v: BuildingView): PageSeo {
   const dob = (counts.find((x) => x.l.key === "dobviol")?.n ?? 0) + (counts.find((x) => x.l.key === "ecb")?.n ?? 0);
   const r311 = counts.find((x) => x.l.key === "311")?.n ?? 0;
   const rent = latestRent(v.rent);
+  const f = buildingFacts(v, end);
+
+  const hook = titleHook(f, hpd + dob, r311);
+  const title = buildingTitle(name, place.borough, lot.z, hook);
 
   const noun = kind ?? buildingWord();
   const what = tidy(m.seo_b_what({
@@ -101,12 +182,15 @@ export function buildingSeo(site: Site | undefined, v: BuildingView): PageSeo {
     dob ? m.seo_b_dob({ count: dob, n: count(dob) }) : "",
     r311 ? m.seo_b_311({ count: r311, n: count(r311) }) : "",
   ].filter(Boolean);
+  const facts = factSentences(f);
+  // The home report's top headline about the building itself (not the commute or the school zone).
+  const headline = v.home?.pool.find((h) => !NOT_IN_DESCRIPTION.test(h.key))?.title ?? "";
   const a = getLocale() === "en" ? article(what) : kindArticle(noun);
   const owner = lot.o ? prettyOwner(lot.o) : "";
   const description = [
     where ? m.seo_b_lead_where({ name, where, a, what }) : m.seo_b_lead({ name, a, what }),
-    // The home report's top headline: the most telling thing the page says about this building.
-    v.home?.pool[0]?.title ?? "",
+    ...facts,
+    headline,
     owner
       ? (v.owner && v.owner.n > 1 ? m.seo_b_owner_more({ count: v.owner.n - 1, owner, n: count(v.owner.n - 1) }) : m.seo_b_owner({ owner })).replace(/\.\.$/, ".")
       : "",
@@ -116,6 +200,22 @@ export function buildingSeo(site: Site | undefined, v: BuildingView): PageSeo {
   ].filter(Boolean).join(" ");
 
   const path = `/b/${v.bbl}`;
+  const ld = buildingLd(site, v, { name, addr, title, path });
+  return { title, description, path, image: ogPath("b", v.bbl), imageAlt: m.seo_b_alt({ name }), type: "article", ld };
+}
+
+/** City, neighborhood, tract, building. */
+const buildingCrumbs = (place: BuildingView["place"], name: string, path: string) => [
+  { name: m.seo_nyc(), path: "/" },
+  ...(place.nta ? [{ name: place.ntaName ?? place.nta, path: `/n/${place.nta}` }] : []),
+  ...(place.tract ? [{ name: tractLabel(place.tractName ?? place.tract), path: `/t/${place.tract}` }] : []),
+  { name, path },
+];
+
+/** The building page's schema.org graph: the page, the place with its address, and breadcrumbs. */
+function buildingLd(site: Site | undefined, v: BuildingView, page: { name: string; addr: string | null; title: string; path: string }) {
+  const { lot, place } = v;
+  const { name, addr, title, path } = page;
   const id = `${url(site, path)}#place`;
   const residential = lot.u != null && lot.u > 0;
   const type = residential ? (lot.u! >= 3 ? "ApartmentComplex" : "SingleFamilyResidence") : "Place";
@@ -139,18 +239,12 @@ export function buildingSeo(site: Site | undefined, v: BuildingView): PageSeo {
   // Units are only claimed for an apartment complex (schema.org numberOfAccommodationUnits).
   if (type === "ApartmentComplex") node.numberOfAccommodationUnits = { "@type": "QuantitativeValue", value: lot.u };
   if (lot.aka && lot.aka.length > 1) node.alternateName = lot.aka.filter((a) => a !== lot.a).map((a) => prettyAddress(a));
-  const crumbs = [
-    { name: m.seo_nyc(), path: "/" },
-    ...(place.nta ? [{ name: place.ntaName ?? place.nta, path: `/n/${place.nta}` }] : []),
-    ...(place.tract ? [{ name: tractLabel(place.tractName ?? place.tract), path: `/t/${place.tract}` }] : []),
-    { name, path },
-  ];
   const ld: Record<string, unknown>[] = [
     { "@type": "WebPage", "@id": url(site, path), url: url(site, path), name: title, inLanguage: getLocale(), about: { "@id": id }, dateModified: v.meta.refreshed },
     node,
-    breadcrumbs(site, crumbs),
+    breadcrumbs(site, buildingCrumbs(place, name, path)),
   ];
-  return { title, description, path, image: ogPath("b", v.bbl), imageAlt: m.seo_b_alt({ name }), type: "article", ld: graph(ld) };
+  return graph(ld);
 }
 
 const KIND_PATH = { tract: "t", nta: "n", zip: "z" } as const;
