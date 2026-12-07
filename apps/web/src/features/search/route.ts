@@ -9,6 +9,7 @@ import type { Here } from "../../lib/handoff";
 import type { Plan } from "../../lib/plan/read";
 import { loadManifest, type Places } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
+import { landlordAsked, type LandlordRow } from "../../lib/landlordName";
 import {
   geocodeAll,
   looksLikeAddress,
@@ -230,6 +231,35 @@ export async function readerFor(env: Pick<RouteEnv, "boot" | "places">): Promise
   const facKinds = fac?.set ? (await pubJson<FacilitySet>(fac.set).catch(() => undefined))?.kinds : undefined;
   const kinds = allKinds(biz, facKinds);
   return (text) => readPlan(text, { places: env.places, names, kinds });
+}
+
+/** The landlord a search names: its network's page for one, a pick under the box for several. */
+async function landlordDecision(text: string, boot: Boot): Promise<Decision | undefined> {
+  if (!boot.root.datasets.landlords) return undefined;
+  const { landlordsNamed } = await import("../../lib/landlordName");
+  const files = {
+    dir: async () => (await loadManifest(boot.root, boot.datasets, "landlords"))?.files?.names,
+    rows: (path: string) => pubJson<LandlordRow[]>(path),
+  };
+  const hits = await landlordsNamed(text, files).catch(() => []);
+  const [one] = hits;
+  if (!one) return undefined;
+  if (hits.length === 1) return { rule: "landlord-name", do: "page", track: { kind: "parse", text }, href: `/o/${one.id}` };
+  return {
+    rule: "landlord-which",
+    do: "choose",
+    active: -1,
+    note: m.search_which_landlord(),
+    hits: hits.map((h, i) => ({
+      id: -1 - i,
+      label: m.search_landlord_row({ name: h.name, n: h.lots.toLocaleString(), count: h.lots }),
+      lon: 0,
+      lat: 0,
+      tract: null,
+      nta: null,
+      href: `/o/${h.id}`,
+    })),
+  };
 }
 
 /** "Which of its locations?": the line, and each location under the box opening its page. */
@@ -755,6 +785,13 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
       if (biz && "which" in biz) return businessWhich(biz);
     }
   }
+  // A landlord asked for by name ("Pinnacle landlord", "Acme Management"): its owner network's page,
+  // before a business that shares the name.
+  const landlordFirst = !p.place && !p.compare && !p.patch.rank && landlordAsked(text);
+  if (landlordFirst) {
+    const ll = await landlordDecision(text, boot);
+    if (ll) return ll;
+  }
   if (!p.place && !p.compare) {
     const biz = await import("../../lib/businessName").then(
       (m) => m.nameMatch(text, bizFiles, p.understood),
@@ -773,6 +810,11 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
     };
     if (biz && "which" in biz && (!p.understood || (biz.branches[0] && (await nameLeft(biz.branches[0])))))
       return businessWhich(biz);
+    // A name the map doesn't read and no business carries ("Pinnacle Group"): a landlord's, if one has it.
+    if (!landlordFirst && !p.understood && !p.patch.rank) {
+      const ll = await landlordDecision(text, boot);
+      if (ll) return ll;
+    }
   }
   // "Noise complaints from 2016 to 2025": the years named, year by year, beside the map (lib/yearRange),
   // whatever else the words could open. A place known only by a landmark's name is left to the map's reading.

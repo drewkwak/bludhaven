@@ -8,9 +8,13 @@
 //   files.dist   measure -> quantiles 0..100 of the rate among networks with MIN_HOMES or more
 //   files.worst  <2 hex>.json: network id -> its worst building on HPD violations per home [bbl, address, homes, violations]
 //   files.lots   <2 hex>.json: network id -> { bbl: HPD violations over the window }, lots with one or more, for its page
+//   files.names  <name key>.json: NameRow[] for every network's name and the organizations it links,
+//                filed under the first two letters of each name word (as businesses' names are), so
+//                typing "Pinnacle" or "Acme Management" reads one small file and lands on the network
 import { decodeDataset, decodeRoot } from "@bludhaven/schema";
 import { blockOf, laneSum, monthIndex, type BlockFile } from "@bludhaven/schema/building";
-import type { NetworkIndex } from "@bludhaven/schema/owners";
+import type { NetworkFile, NetworkIndex } from "@bludhaven/schema/owners";
+import { nameKeys } from "@bludhaven/schema/businesses";
 import { log } from "../log";
 import { openStore, publishDataset, PUB } from "../publish/publish";
 import { pool } from "../publish/pool";
@@ -27,6 +31,31 @@ export const TOP_N = 100;
 export type TopRow = [id: string, name: string, lots: number, homes: number, count: number, per100: number, office?: 1];
 
 export { pool } from "../publish/pool";
+
+/** [name as shown, network id, lots, homes, 1 when the name is an organization the network links, not its own]. */
+export type NameRow = [name: string, id: string, lots: number, homes: number, org?: 1];
+
+/**
+ * The names files: each network under its own name, and under each organization on its lots (a
+ * landlord is often searched by one of its LLCs or its management company). An office network's own
+ * name is a business address, which names nobody, so only its organizations are filed.
+ */
+export function nameFiles(nets: Map<string, NetTotals>, orgs: Map<string, string[]>, office: Set<string>) {
+  const files = new Map<string, NameRow[]>();
+  const put = (row: NameRow) => {
+    for (const k of nameKeys(row[0])) {
+      const list = files.get(k);
+      if (list) list.push(row);
+      else files.set(k, [row]);
+    }
+  };
+  for (const [id, t] of nets) {
+    if (!office.has(id)) put([t.name, id, t.lots, t.homes]);
+    for (const o of orgs.get(id) ?? []) if (o !== t.name) put([o, id, t.lots, t.homes, 1]);
+  }
+  for (const list of files.values()) list.sort((a, b) => b[3] - a[3] || a[0].localeCompare(b[0]));
+  return files;
+}
 
 export interface NetTotals { name: string; lots: number; homes: number; counts: number[]; worst?: WorstRow; perLot?: Record<string, number> }
 
@@ -103,7 +132,19 @@ export async function buildLandlords(store: Store = openStore(), now = new Date(
   const ids = [...new Set(Object.values(top).flat().map((r) => r[0]))];
   const office = new Set((await pool(ids, async (id) => ((await json<{ office?: boolean }>(`${owners.files!.networks}${id}.json`))?.office ? id : null))).filter(Boolean));
   for (const rows of Object.values(top)) for (const r of rows) if (office.has(r[0])) r[6] = 1;
+  // Every organization of a network of two or more lots, from its own file, and whether an office names it.
+  const networksDir = owners.files.networks ?? "";
+  const multi = [...nets].filter(([, t]) => t.lots >= 2).map(([id]) => id);
+  const orgs = new Map<string, string[]>();
+  const offices = new Set<string>();
+  await pool(multi, async (id) => {
+    const f = await json<Pick<NetworkFile, "orgs" | "office">>(`${networksDir}${id}.json`);
+    if (f?.office === true) offices.add(id);
+    if (f !== undefined && f.orgs.length > 0) orgs.set(id, f.orgs.map(([o]) => o));
+  });
   const base = `landlords/v-${now.toISOString().slice(0, 10)}-${Date.now().toString(36)}/`;
+  const names = nameFiles(nets, orgs, offices);
+  await pool([...names], ([k, rows]) => store.put(`${PUB}${base}names/${k}.json`, JSON.stringify(rows), "application/json"));
   const shards = new Map<string, Record<string, number[]>>();
   for (const [id, t] of nets) (shards.get(id.slice(0, 2)) ?? shards.set(id.slice(0, 2), {}).get(id.slice(0, 2))!)[id] = [t.homes, t.lots, ...t.counts];
   for (const [sh, rows] of shards) await store.put(`${PUB}${base}stats/${sh}.json`, JSON.stringify(rows), "application/json");
@@ -115,7 +156,7 @@ export async function buildLandlords(store: Store = openStore(), now = new Date(
   await pool([...perLot], ([sh, rows]) => store.put(`${PUB}${base}lots/${sh}.json`, JSON.stringify(rows), "application/json"));
   await store.put(`${PUB}${base}top.json`, JSON.stringify({ v: 1, measures: LANDLORD_MEASURES, min_homes: MIN_HOMES, window_months: WINDOW_MONTHS, from, to, top }), "application/json");
   await store.put(`${PUB}${base}dist.json`, JSON.stringify({ v: 1, min_homes: MIN_HOMES, dist }), "application/json");
-  log(`landlords: ${nets.size.toLocaleString()} networks, ${ranked.toLocaleString()} with ${MIN_HOMES}+ homes ranked`);
+  log(`landlords: ${nets.size.toLocaleString()} networks, ${ranked.toLocaleString()} with ${MIN_HOMES}+ homes ranked, ${names.size} names files`);
   await publishDataset(store, {
     dataset: "landlords",
     refreshed_at: now.toISOString(),
@@ -125,7 +166,7 @@ export async function buildLandlords(store: Store = openStore(), now = new Date(
     years: {},
     breaks: {},
     cubes: {},
-    files: { top: `${base}top.json`, dist: `${base}dist.json`, stats: `${base}stats/`, worst: `${base}worst/`, lots: `${base}lots/` },
+    files: { top: `${base}top.json`, dist: `${base}dist.json`, stats: `${base}stats/`, worst: `${base}worst/`, lots: `${base}lots/`, names: `${base}names/` },
     headline: { networks: nets.size, ranked, measures: [...LANDLORD_MEASURES], min_homes: MIN_HOMES, window_months: WINDOW_MONTHS },
     changes: { kind: "publish", summary: `Landlords ranked: ${ranked.toLocaleString("en-US")} owner networks with ${MIN_HOMES} or more homes, by housing-code record over ${WINDOW_MONTHS} months` },
   } as never);
