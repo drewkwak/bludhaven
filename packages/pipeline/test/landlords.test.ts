@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { decodeDataset, decodeRoot } from "@bludhaven/schema";
 import { monthIndex } from "@bludhaven/schema/building";
 import { LocalStore } from "../src/publish/store";
 import { PUB } from "../src/publish/publish";
@@ -15,7 +16,7 @@ describe("landlords index", () => {
   });
 
   test("ranks by rate per 100 homes, only networks of MIN_HOMES or more", () => {
-    const t = (homes: number, hpd: number): NetTotals => ({ name: "x", lots: 1, homes, counts: [hpd, 0, 0, 0, 0, 0] });
+    const t = (homes: number, hpd: number): NetTotals => ({ name: "x", lots: 1, homes, counts: [hpd, 0, 0, 0, 0, 0, 0] });
     const nets = new Map([["a", t(100, 50)], ["b", t(1000, 100)], ["c", t(MIN_HOMES - 1, 500)]]);
     const r = rankNetworks(nets);
     expect(r.ranked).toBe(2);
@@ -36,7 +37,7 @@ describe("landlords index", () => {
       owners: { version: "v1", manifest: "manifests/owners/v1.json", refreshed_at: "t" },
       buildings: { version: "v1", manifest: "manifests/buildings/v1.json", refreshed_at: "t" } } });
     await put("owners/lots/3018.json", { "3018350041": ["0a1b2c3d4e", "Acme LLC", 2, 120], "3018350042": ["0a1b2c3d4e", "Acme LLC", 2, 120] });
-    const lot = (u: number, hpd: number) => ({ a: null, z: null, t: null, u, ut: null, y: null, f: null, c: null, lu: null, lon: null, lat: null, e: { hpdviol: [m, hpd, m - 60, 99] } });
+    const lot = (u: number, hpd: number) => ({ a: null, z: null, t: null, u, ut: null, y: null, f: null, c: null, lu: null, lon: null, lat: null, e: { hpdviol: [m, hpd, m - 60, 99], hpdcomp: [m, hpd > 10 ? 7 : 0], "hpdcomp:HEAT/HOT WATER": [m, hpd > 10 ? 4 : 0], "hpdcomp:HEATING": [m, hpd > 10 ? 1 : 0] } });
     await put("owners/n/0a1b2c3d4e.json", { orgs: [["Acme LLC", 2], ["Roadrunner Realty Corp", 1]] });
     await put("buildings/lots/301835.json", { v: 1, lots: { "3018350041": lot(100, 30), "3018350042": lot(20, 6) } });
     await buildLandlords(store, now);
@@ -48,7 +49,11 @@ describe("landlords index", () => {
     // Run on Nov 15, the window is the 36 full months to October.
     expect([top.from, top.to]).toEqual([monthIndex(2023, 11), monthIndex(2026, 10)]);
     const stats = JSON.parse(new TextDecoder().decode(await store.get(PUB + mf.files.stats + "0a.json")));
-    expect(stats["0a1b2c3d4e"]).toEqual([120, 2, 36, 0, 0, 0, 0, 0]);
+    expect(stats["0a1b2c3d4e"]).toEqual([120, 2, 36, 7, 0, 0, 0, 0, 5]);
+    // Its Brooklyn list: the same network, counted over its Brooklyn lots.
+    const typed = decodeRoot(JSON.parse(new TextDecoder().decode(await store.get(PUB + "manifest.json"))));
+    const lm = decodeDataset(JSON.parse(new TextDecoder().decode(await store.get(PUB + (typed.datasets.landlords?.manifest ?? "")))));
+    expect(JSON.parse(new TextDecoder().decode(await store.get(`${PUB}${lm.files?.boros ?? ""}3.json`)))).toMatchObject({ top: { heat: [["0a1b2c3d4e", "Acme LLC", 2, 120, 5, 4.17]] } });
     // Both lots have 30 per 100 homes; the one with more violations is the worst.
     const worst = JSON.parse(new TextDecoder().decode(await store.get(PUB + mf.files.worst + "0a.json")));
     expect(worst["0a1b2c3d4e"]).toEqual(["3018350041", null, 100, 30]);

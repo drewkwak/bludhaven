@@ -4,6 +4,8 @@
 // Derived only from published files (owners lot shards and building block files).
 //
 //   files.top    measure -> the 100 networks with the highest rate per 100 homes (MIN_HOMES or more)
+//   files.boros  <borough digit>.json: { top } as files.top, over each network's lots in that borough
+//                alone ("worst landlords in the Bronx" counts their Bronx homes and records)
 //   files.stats  <2 hex>.json: network id -> [homes, lots, ...counts in MEASURES order]
 //   files.dist   measure -> quantiles 0..100 of the rate among networks with MIN_HOMES or more
 //   files.worst  <2 hex>.json: network id -> its worst building on HPD violations per home [bbl, address, homes, violations]
@@ -21,7 +23,21 @@ import { pool } from "../publish/pool";
 import type { Store } from "../publish/store";
 
 /** Building lanes counted, in the order of the stats rows. */
-export const LANDLORD_MEASURES = ["hpdviol", "hpdcomp", "litig", "evict", "dobviol", "ecb"] as const;
+export const LANDLORD_MEASURES = ["hpdviol", "hpdcomp", "litig", "evict", "dobviol", "ecb", "heat"] as const;
+type Measure = (typeof LANDLORD_MEASURES)[number];
+/** The building lanes each measure sums: heat is HPD's heat complaints under both of its category names. */
+const LANES: Record<Measure, string[]> = {
+  hpdviol: ["hpdviol"],
+  hpdcomp: ["hpdcomp"],
+  litig: ["litig"],
+  evict: ["evict"],
+  dobviol: ["dobviol"],
+  ecb: ["ecb"],
+  heat: ["hpdcomp:HEAT/HOT WATER", "hpdcomp:HEATING"],
+};
+/** A lot's count on one measure over the window. */
+export const measureSum = (e: Record<string, number[] | undefined>, m: Measure, from: number, to: number) =>
+  LANES[m].reduce((n, k) => n + laneSum(e[k], from, to), 0);
 /** Networks smaller than this are ranked by nobody: one bad building is not a pattern. */
 export const MIN_HOMES = 50;
 export const WINDOW_MONTHS = 36;
@@ -77,6 +93,37 @@ export function quantiles(sorted: readonly number[]): number[] {
   });
 }
 
+/** A network's totals in one borough, made on first use. */
+function boroTotals(byBoro: Map<string, Map<string, NetTotals>>, boro: string, id: string, name: string): NetTotals {
+  let m = byBoro.get(boro);
+  if (!m) byBoro.set(boro, (m = new Map<string, NetTotals>()));
+  let t = m.get(id);
+  if (!t) m.set(id, (t = { name, lots: 0, homes: 0, counts: LANDLORD_MEASURES.map(() => 0) }));
+  return t;
+}
+
+/** Adds one lot's homes and counts to a network's totals. */
+function addLot(t: NetTotals, homes: number, counts: number[]) {
+  t.homes += homes;
+  t.counts = t.counts.map((n, i) => n + (counts[i] ?? 0));
+}
+
+/** One lot into its network's totals, citywide and in its borough, with its HPD violations for the network's page. */
+function tallyLot([t, b]: [city: NetTotals, boro: NetTotals], bbl: string, lot: BlockFile["lots"][string] | undefined, { from, to }: { from: number; to: number }) {
+  t.lots++;
+  b.lots++;
+  if (!lot) return;
+  const counts = LANDLORD_MEASURES.map((m) => measureSum(lot.e, m, from, to));
+  addLot(t, lot.u ?? 0, counts);
+  addLot(b, lot.u ?? 0, counts);
+  const n = laneSum(lot.e.hpdviol, from, to), u = lot.u ?? 0;
+  if (n > 0) (t.perLot ??= {})[bbl] = n;
+  if (n > 0 && u >= WORST_MIN_HOMES) {
+    const row: WorstRow = [bbl, lot.a ?? null, u, n];
+    if (worse(t.worst, row)) t.worst = row;
+  }
+}
+
 /** Top lists and distributions from per-network totals. */
 export function rankNetworks(nets: Map<string, NetTotals>) {
   const big = [...nets].filter(([, t]) => t.homes >= MIN_HOMES);
@@ -108,30 +155,24 @@ export async function buildLandlords(store: Store = openStore(), now = new Date(
       (byBlock.get(blockOf(bbl)) ?? byBlock.set(blockOf(bbl), []).get(blockOf(bbl))!).push([bbl, id]);
       if (!nets.has(id)) nets.set(id, { name, lots: 0, homes: 0, counts: LANDLORD_MEASURES.map(() => 0) });
     }
+  const byBoro = new Map<string, Map<string, NetTotals>>();
   // The window ends with the last full month: a month two days old would make "to Dec" overstate it.
   const to = monthIndex(now.getFullYear(), now.getMonth() + 1) - 1, from = to - WINDOW_MONTHS + 1;
   // Each block file is read, summed and dropped, so memory stays flat.
   await pool([...byBlock], async ([block, lots]) => {
     const f = await json<BlockFile>(`${blocks}${block}.json`);
     for (const [bbl, id] of lots) {
-      const lot = f?.lots[bbl], t = nets.get(id)!;
-      t.lots++;
-      if (!lot) continue;
-      t.homes += lot.u ?? 0;
-      LANDLORD_MEASURES.forEach((m, i) => (t.counts[i]! += laneSum(lot.e[m], from, to)));
-      const n = laneSum(lot.e.hpdviol, from, to), u = lot.u ?? 0;
-      if (n > 0) (t.perLot ??= {})[bbl] = n;
-      if (n > 0 && u >= WORST_MIN_HOMES) {
-        const row: WorstRow = [bbl, lot.a ?? null, u, n];
-        if (worse(t.worst, row)) t.worst = row;
-      }
+      const t = nets.get(id)!;
+      tallyLot([t, boroTotals(byBoro, bbl[0] ?? "", id, t.name)], bbl, f?.lots[bbl], { from, to });
     }
   });
   const { top, dist, ranked } = rankNetworks(nets);
+  const boroTop = new Map([...byBoro].map(([b, m]) => [b, rankNetworks(m).top]));
   // Name a network the way its page does: an office network by its address.
-  const ids = [...new Set(Object.values(top).flat().map((r) => r[0]))];
+  const tops = [top, ...boroTop.values()];
+  const ids = [...new Set(tops.flatMap((x) => Object.values(x).flat().map((r) => r[0])))];
   const office = new Set((await pool(ids, async (id) => ((await json<{ office?: boolean }>(`${owners.files!.networks}${id}.json`))?.office ? id : null))).filter(Boolean));
-  for (const rows of Object.values(top)) for (const r of rows) if (office.has(r[0])) r[6] = 1;
+  for (const x of tops) for (const rows of Object.values(x)) for (const r of rows) if (office.has(r[0])) r[6] = 1;
   // Every organization of a network of two or more lots, from its own file, and whether an office names it.
   const networksDir = owners.files.networks ?? "";
   const multi = [...nets].filter(([, t]) => t.lots >= 2).map(([id]) => id);
@@ -155,6 +196,7 @@ export async function buildLandlords(store: Store = openStore(), now = new Date(
   for (const [id, t] of nets) if (t.perLot) (perLot.get(id.slice(0, 2)) ?? perLot.set(id.slice(0, 2), {}).get(id.slice(0, 2))!)[id] = t.perLot;
   await pool([...perLot], ([sh, rows]) => store.put(`${PUB}${base}lots/${sh}.json`, JSON.stringify(rows), "application/json"));
   await store.put(`${PUB}${base}top.json`, JSON.stringify({ v: 1, measures: LANDLORD_MEASURES, min_homes: MIN_HOMES, window_months: WINDOW_MONTHS, from, to, top }), "application/json");
+  for (const [b, t] of boroTop) await store.put(`${PUB}${base}boro/${b}.json`, JSON.stringify({ v: 1, top: t }), "application/json");
   await store.put(`${PUB}${base}dist.json`, JSON.stringify({ v: 1, min_homes: MIN_HOMES, dist }), "application/json");
   log(`landlords: ${nets.size.toLocaleString()} networks, ${ranked.toLocaleString()} with ${MIN_HOMES}+ homes ranked, ${names.size} names files`);
   await publishDataset(store, {
@@ -166,7 +208,7 @@ export async function buildLandlords(store: Store = openStore(), now = new Date(
     years: {},
     breaks: {},
     cubes: {},
-    files: { top: `${base}top.json`, dist: `${base}dist.json`, stats: `${base}stats/`, worst: `${base}worst/`, lots: `${base}lots/`, names: `${base}names/` },
+    files: { top: `${base}top.json`, dist: `${base}dist.json`, stats: `${base}stats/`, worst: `${base}worst/`, lots: `${base}lots/`, names: `${base}names/`, boros: `${base}boro/` },
     headline: { networks: nets.size, ranked, measures: [...LANDLORD_MEASURES], min_homes: MIN_HOMES, window_months: WINDOW_MONTHS },
     changes: { kind: "publish", summary: `Landlords ranked: ${ranked.toLocaleString("en-US")} owner networks with ${MIN_HOMES} or more homes, by housing-code record over ${WINDOW_MONTHS} months` },
   } as never);

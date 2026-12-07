@@ -52,6 +52,7 @@ const CAT_WORDS: Record<string, string> = {
   night: "at night (10 pm to 7 am) against by day, by hour",
   day: "by day (7 am to 10 pm; mornings and afternoons) against at night, by hour",
   felony: "felonies",
+  heat: "heat and hot water complaints",
   open: "open HPD housing violations",
 };
 
@@ -100,9 +101,12 @@ export function entityNamer(typed: string | undefined, onScreen: string | undefi
     const n = e.kind === "nta" ? ntaName(e.id) : undefined;
     if (n) return around(n);
     if (e.kind === "tract" && typed) return `the census tract around ${typed}`;
+    if (e.kind === "borough") return BOROUGHS[e.id];
     return undefined;
   };
 }
+
+const BOROUGHS: Record<string, string> = { "36061": "Manhattan", "36005": "the Bronx", "36047": "Brooklyn", "36081": "Queens", "36085": "Staten Island" };
 
 /** What one building's own answers show (features/place/QueryPanel), by their set and category. */
 function lotRecordWords(dataset: string, cat: string | undefined): string | undefined {
