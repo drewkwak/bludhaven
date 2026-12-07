@@ -1,0 +1,4 @@
+{
+  "reason": "Stacks (PR 845): the plain \"no numbers by area\" answer for measures no stack holds is a route rule and one message in the first view.",
+  "routes": { "/": { "js": 1, "total": 1 } }
+}
