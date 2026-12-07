@@ -112,6 +112,7 @@
       }
     }
   ],
+  "app_cap_areas_none": "{what}. {why}.",
   "app_cap_asp": "Street cleaning by curb, right now.",
   "app_cap_asp_until": "Street cleaning by curb, for a car left until {when}.",
   "app_cap_bi": "Amber: more {a}. Ice: more {b}. White: both high.",
@@ -3988,6 +3989,266 @@
   "bld_zoom": "Zoom",
   "bld_zoom_in": "Zoom in",
   "bld_zoom_out": "Zoom out",
+  "ch_311_all": "All 311 requests",
+  "ch_add_hint": "Or type one in the search box: “and rats above average”.",
+  "ch_add_layer": "+ Add a layer",
+  "ch_bars": "Bar and restaurant licenses",
+  "ch_boro_item": "{boro}: {word}",
+  "ch_boros": "By borough: {list}.",
+  "ch_city": "City rate {v}",
+  "ch_city_med": "City median {v}",
+  "ch_cond": [
+    {
+      "declarations": [
+        "input keep",
+        "input v"
+      ],
+      "selectors": [
+        "keep"
+      ],
+      "match": {
+        "keep=ge": "{v} or more",
+        "keep=le": "{v} or fewer",
+        "keep=top": "top {v}",
+        "keep=bottom": "bottom {v}",
+        "keep=above": "above the city rate",
+        "keep=below": "below the city rate",
+        "keep=any": "any",
+        "keep=none": "none",
+        "keep=*": "shown"
+      }
+    }
+  ],
+  "ch_cond_med": [
+    {
+      "declarations": [
+        "input keep"
+      ],
+      "selectors": [
+        "keep"
+      ],
+      "match": {
+        "keep=above": "above the city median",
+        "keep=*": "below the city median"
+      }
+    }
+  ],
+  "ch_empty": "No {one} matches every step.",
+  "ch_empty_at": "No {one} gets past layer {n} ({label}), so the layers after it have nothing left to narrow. Remove that layer or change its rule.",
+  "ch_h_link": [
+    {
+      "declarations": [
+        "input word",
+        "input a",
+        "input b",
+        "input n",
+        "input many",
+        "input dir",
+        "input up"
+      ],
+      "selectors": [
+        "word"
+      ],
+      "match": {
+        "word=none": "Across {n} {many}, {a} and {b} show no clear link",
+        "word=too_few": "Too few {many} to tell whether {a} and {b} go together",
+        "word=*": "Across {n} {many}, those with {up} {a} tend to have {dir} {b}"
+      }
+    }
+  ],
+  "ch_h_set": "{k} of {n} {many} match",
+  "ch_kick": [
+    {
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
+      "match": {
+        "level=nta": "Stacked search · by neighborhood",
+        "level=zip": "Stacked search · by ZIP code",
+        "level=*": "Stacked search · by census tract"
+      }
+    }
+  ],
+  "ch_label": "Areas compared step by step",
+  "ch_layers": "Layers of this search",
+  "ch_left": "{c} {many} left after this layer",
+  "ch_lens": "Stacked search",
+  "ch_level_note": "Not every measure here is published by {asked}, so these are {many}.",
+  "ch_levels": "These measures aren't counted over the same areas yet: one only by ZIP code, the other only by census tract or neighborhood.",
+  "ch_link_lede": "{word}, read over all {n} {many} with enough residents, not only the {k} that match.",
+  "ch_link_lede_all": "{word}, read over all {n} {many} with enough residents.",
+  "ch_m_abandoned": "Abandoned vehicle complaints",
+  "ch_m_afterhours": "After-hours construction complaints",
+  "ch_m_arrests": "Arrests",
+  "ch_m_bedbugs": "Homes with bedbugs",
+  "ch_m_burglary": "Burglaries",
+  "ch_m_cartheft": "Car thefts",
+  "ch_m_collisions": "Crashes",
+  "ch_m_conversion": "Illegal conversion complaints",
+  "ch_m_crimetypes": "Crimes by type",
+  "ch_m_cyclists": "Cyclists hurt",
+  "ch_m_dobcomplaints": "Building complaints to DOB",
+  "ch_m_dobviol": "DOB violations",
+  "ch_m_driveway": "Blocked driveway complaints",
+  "ch_m_elevator": "Elevator complaints",
+  "ch_m_ems": "Ambulance calls",
+  "ch_m_evictions": "Evictions",
+  "ch_m_fassault": "Felony assaults",
+  "ch_m_felony": "Felonies",
+  "ch_m_fires": "Building fires",
+  "ch_m_grades": "Graded restaurants",
+  "ch_m_grades_c": "Restaurants graded C",
+  "ch_m_heat": "Heat and hot water complaints",
+  "ch_m_hpd": "Housing code violations",
+  "ch_m_hpdcomplaints": "Housing complaints to HPD",
+  "ch_m_hurt": "People hurt in crashes",
+  "ch_m_income": "Median household income",
+  "ch_m_killed": "Traffic deaths",
+  "ch_m_liquor": "Liquor licenses",
+  "ch_m_liquor_store": "Liquor stores",
+  "ch_m_litigations": "Housing court cases",
+  "ch_m_misdemeanor": "Misdemeanors",
+  "ch_m_murder": "Murders",
+  "ch_m_nypd": "Crime complaints",
+  "ch_m_parking": "Illegal parking complaints",
+  "ch_m_peds": "Pedestrians hurt",
+  "ch_m_plumbing": "Plumbing complaints",
+  "ch_m_rats_failed": "Failed rat inspections",
+  "ch_m_rent": "Median rent",
+  "ch_m_robbery": "Robberies",
+  "ch_m_rodents": "Rat inspections",
+  "ch_m_shootings": "Shootings",
+  "ch_m_street": "Street condition complaints",
+  "ch_m_trees": "Street trees",
+  "ch_map_none": "Nothing passes every layer",
+  "ch_map_unit": "{unit}, {year}, {many} that match",
+  "ch_missing": "{label} isn't counted by area yet, so it can't be stacked.",
+  "ch_more_less": [
+    {
+      "declarations": [
+        "input dir",
+        "input kind"
+      ],
+      "selectors": [
+        "kind",
+        "dir"
+      ],
+      "match": {
+        "kind=value, dir=up": "higher",
+        "kind=value, dir=*": "lower",
+        "kind=*, dir=up": "more",
+        "kind=*, dir=*": "fewer"
+      }
+    }
+  ],
+  "ch_no_cut": "{n} {many} · no layer narrows them yet: tap a rule to set one",
+  "ch_noise": "Noise complaints",
+  "ch_noise_day": "Noise complaints by day",
+  "ch_noise_night": "Noise complaints at night",
+  "ch_open": "Open {name}'s page",
+  "ch_partial": "Stacked the measures named, each as it is now. Left out: “{words}”.",
+  "ch_pass": "{c} of {n} {many} pass every layer",
+  "ch_rank_axis": "{label}, ranked",
+  "ch_ratio": "Across all {n} {many}, the {k} with {rule} have {ratio} times the {b} rate of the rest; {above} of them are above the city rate.",
+  "ch_ratio_has": [
+    {
+      "declarations": [
+        "input keep",
+        "input label"
+      ],
+      "selectors": [
+        "keep"
+      ],
+      "match": {
+        "keep=none": "no {label}",
+        "keep=*": "{label}"
+      }
+    }
+  ],
+  "ch_ratio_others": "The {k} {many} that pass the other steps have {ratio} times the {b} rate of the rest; {above} of them are above the city rate.",
+  "ch_reading": "Reading every area…",
+  "ch_remove": "Remove {label}",
+  "ch_rest": "{c} other {many} don't match",
+  "ch_rule_change": "Change: above, below, or just shown",
+  "ch_same": "{a} and {b} come from the same records, so part of the link is the same reports counted twice.",
+  "ch_show_all": "Show all {n}",
+  "ch_small": "{c} {many} with too few residents or homes for a rate, or no published figure (mostly parks, airports and business districts), are left out.",
+  "ch_small_one": "1 {one} with too few residents or homes for a rate, or no published figure (a park, airport or business district), is left out.",
+  "ch_sort": "Sort by {label}",
+  "ch_stack_all": "Start: all {many}",
+  "ch_stack_in": [
+    {
+      "declarations": [
+        "input many",
+        "input place"
+      ],
+      "selectors": [
+        "place"
+      ],
+      "match": {
+        "place=Bronx": "Start: all {many} in the Bronx",
+        "place=*": "Start: all {many} in {place}"
+      }
+    }
+  ],
+  "ch_too_small": "{c} left out first: too few residents or homes for a rate, or no published figure",
+  "ch_too_small_one": "1 left out first: too few residents or homes for a rate, or no published figure",
+  "ch_unit": [
+    {
+      "declarations": [
+        "input norm"
+      ],
+      "selectors": [
+        "norm"
+      ],
+      "match": {
+        "norm=res": "per 10,000 residents",
+        "norm=homes": "per 1,000 homes",
+        "norm=km2": "per km² of land",
+        "norm=value": "median, $",
+        "norm=*": "count"
+      }
+    }
+  ],
+  "ch_upgraded": "Every {one} had some {label}, so that step keeps the ones above the city rate instead.",
+  "ch_upgraded_rule": "{rule} (every {one} had some)",
+  "ch_word": [
+    {
+      "declarations": [
+        "input word"
+      ],
+      "selectors": [
+        "word"
+      ],
+      "match": {
+        "word=none": "no clear link",
+        "word=weak": "a weak link",
+        "word=moderate": "a moderate link",
+        "word=strong": "a strong link",
+        "word=*": "too few to tell"
+      }
+    }
+  ],
+  "ch_word_short": [
+    {
+      "declarations": [
+        "input word"
+      ],
+      "selectors": [
+        "word"
+      ],
+      "match": {
+        "word=none": "no clear link",
+        "word=weak": "weak",
+        "word=moderate": "moderate",
+        "word=strong": "strong",
+        "word=*": "too few"
+      }
+    }
+  ],
   "donate_bad_amount": "Enter an amount from $1 to $5,000.",
   "donate_cancel": "Cancel a monthly gift anytime from the link in Stripe's receipt.",
   "donate_cost_h": "What it costs",

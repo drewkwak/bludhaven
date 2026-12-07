@@ -40,6 +40,7 @@ const special = c("special");
 const nothave = c("dont-have");
 const unread = c("unread");
 const messy = c("messy");
+const chain = c("chain");
 /** Typed in the search bar of a page: about that page's place unless it names another or the city. */
 const onPage =
   (ref: string, label: string) =>
@@ -508,6 +509,42 @@ export const CASES: Case[] = [
   nothave("subway delays", "dont-have", undefined, undefined, "QA-353"),
   nothave("loud neighbors bushwick", "dont-have", undefined, undefined, "QA-354"),
   building("heat complaints in my building 350 5th ave", "building", undefined, undefined, "QA-356"),
+  // Measures chained over a level of areas (C14, lib/chainRead): the chain's level, scope and steps.
+  chain("ZIP codes with 40+ bars, then rats", "chain", "^zip city liquor\\.food-and-beverage-business:raw:ge:40~rodents"),
+  chain("zip codes with more than 40 bar licenses and rats", "chain", "^zip city liquor\\.food-and-beverage-business:raw:ge:41~rodents"),
+  chain("neighborhoods with the most rat inspections and HPD violations", "chain", "^nta city rodents:d:above~hpd:d:above"),
+  chain("neighborhoods with above-average rats and HPD violations per home", "chain", "^nta city rodents:d:above~hpd:homes"),
+  chain("zip codes with 40+ bars then rats above average", "chain", "~rodents:d:above"),
+  chain("brooklyn neighborhoods with more than 100 evictions and crime", "chain", "^nta borough:36047 evictions:raw:ge:101~nypd"),
+  chain("the 10 zip codes with the most shootings and arrests", "chain", "^zip city shootings:d:top:10~arrests"),
+  chain("census tracts with bed bugs and rats", "chain", "^tract city bedbugs\\.infested_units~rodents"),
+  chain("neighborhoods with noise per person and trees", "chain", "^nta city noise311:res~trees"),
+  chain("low income neighborhoods with high evictions", "chain", "^nta city acs\\.median_household_income:d:below~evictions"),
+  chain("wealthy zip codes with the most bars", "chain", "^zip city acs\\.median_household_income:d:above~liquor\\.food-and-beverage-business"),
+  chain("neighborhoods with high rent and evictions", "chain", "^nta city rent:d:above~evictions"),
+  chain("rent vs income by zip code", "chain", "^zip city rent~acs\\.median_household_income"),
+  chain("neighborhoods with rats high but bars are few", "chain", "^nta city rodents:d:above~liquor\\.food-and-beverage-business:d:below"),
+  chain("which zip codes have the most fdny dispatches and ems calls", "chain", "^zip city fdny:d:above~ems:d:above"),
+  chain("bars and rats", "chain", "^auto city liquor\\.food-and-beverage-business~rodents"),
+  chain("areas with the most heat complaints and evictions", "chain", "^auto city 311x\\.heat-hot-water:d:above~evictions:d:above"),
+  chain("where do felony assaults and noise complaints both run high", "chain", "^auto city crimetypes\\.felony-assault:d:above~noise311:d:above"),
+  chain("brooklyn zip codes with the most crashes, then add street trees", "chain", "^zip borough:36047 collisions:d:above~trees:d:any"),
+  chain("neighborhoods with rising rents and high evictions", "chain", "^nta city rent~evictions:d:above"),
+  chain("is there a correlation between rats and housing violations by neighborhood", "chain", "^nta city rodents~hpd"),
+  chain("zip codes with the most bars", "chain", "^zip city liquor\\.food-and-beverage-business"),
+  chain("zip codes with fewer than 5 liquor stores and crime above average", "chain", "^zip city liquor\\.liquor-store:raw:le:4~nypd:d:above"),
+  chain("top 20 neighborhoods for shootings, then add felony assaults", "chain", "^nta city shootings:d:top:20~crimetypes\\.felony-assault"),
+  chain("rats vs income by zip", "chain", "^zip city rodents~acs\\.median_household_income"),
+  chain("places where rents are cheap but crime is high", "chain", "^auto city rent:d:below~nypd:d:above"),
+  chain("is there a link between restaurant c grades and rats", "chain", "^auto city grades\\.c~rodents"),
+  chain("neighborhoods that suffer from both rats and evictions", "chain", "^nta city rodents~evictions"),
+  chain("which zip codes struggle with rats and bars", "chain", "^zip city rodents~liquor\\.food-and-beverage-business"),
+  chain("where evictions rose and rats are high", "chain", "^auto city evictions~rodents:d:above"),
+  chain("high rents but not many evictions", "chain", "^auto city rent:d:above~evictions:d:below"),
+  chain("parts of the city dealing with the worst heat complaints and housing violations", "chain", "^auto city 311x\\.heat-hot-water:d:above~hpd:d:above"),
+  chain("least safe neighborhoods with the cheapest rent", "chain", "^nta city nypd:d:above~rent:d:below"),
+  chain("where is it cold inside, and where are the rats?", "chain", "^auto city 311x\\.heat-hot-water:d:above~rodents:d:any"),
+  chain("zip codes with rats and evictions, sort by evictions", "chain", "^zip city rodents~evictions"),
   // Demo sweep (Dec 7): dataset names, agency acronyms and words the reader doesn't hold go to Ask,
   // whose catalog lists every dataset, never "couldn't read that".
   special("fdny dispatch", "model", undefined, undefined, "demo sweep"),

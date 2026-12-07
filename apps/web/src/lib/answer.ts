@@ -108,6 +108,8 @@ export interface ScatterData {
   xUnit: "usd" | "pct" | "count";
   rho: number | null;
   level: "tract" | "nta" | "zip";
+  /** The link in the answer's own words, when it already said it ("A moderate link"). */
+  link?: string;
 }
 
 export interface Shift {

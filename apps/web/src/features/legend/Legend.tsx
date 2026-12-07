@@ -28,6 +28,13 @@ import { isCatName } from "../../lib/catNames";
 import { m } from "../../paraglide/messages.js";
 import { upperFirst } from "../../lib/titleCase";
 
+/** Dollars in a legend tick: "$38.4k" past ten thousand, else "$850". */
+const dollars = (b: number) => (b >= 10000 ? `$${(b / 1000).toFixed(1).replace(/[.]0$/, "")}k` : usd(b));
+
+/** A class break as the legend writes it: dollars, or "1,250" and "3.5" with the page's separators. */
+const tick = (b: number, digits: number, money: boolean) =>
+  money ? dollars(b) : b.toLocaleString(intlLocale(), { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
 const MINUS = "−";
 
 /**
@@ -214,7 +221,7 @@ export function Legend({
           )}
         </div>
         {pf ? (
-          <div {...stylex.props(s.ramp)}>
+          <div {...stylex.props(s.ramp, !pf.frame.ids.length && s.hidden)}>
             <Bars areas={pf.frame.areas.map((a) => ({ k: a.k - pf.shift }))} n={pc.length} level={pf.level} />
             <div {...stylex.props(s.sw)}>
               {pc.map((c, i) => (
@@ -230,7 +237,7 @@ export function Legend({
                 {...stylex.props(s.tk, i % 2 === 1 && s.tkThin)}
                 style={{ left: `${((i + 1) / (pc.length + 1.5)) * 100}%` }}
               >
-                {b.toFixed(pf.digits ?? 0)}
+                {tick(b, pf.digits ?? 0, pf.money === true)}
               </span>
             ))}
           </div>
@@ -617,6 +624,7 @@ const LEGEND_TIGHT = "@container legend (max-width: 699.98px)";
 const pop = stylex.keyframes({ from: { opacity: 0, transform: "scale(0.95)" }, to: { opacity: 1, transform: "none" } });
 
 const s = stylex.create({
+  hidden: { display: "none" },
   legend: {
     position: "relative",
     display: "grid",

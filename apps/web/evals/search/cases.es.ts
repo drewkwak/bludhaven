@@ -18,6 +18,7 @@ const rank = c("rank");
 const compare = c("compare");
 const special = c("special");
 const nothave = c("dont-have");
+const chain = c("chain");
 /** Typed in the search bar of a building's page (lib/handoff), as cases.ts's onEsb. */
 const onEsb = (q: string, want: string, about?: string): Case => ({ q, want, about, group: "page", from: { ref: "bbl:1009720001", label: "350 5th Avenue" } });
 
@@ -151,4 +152,24 @@ export const CASES_ES: Case[] = [
   nothave("el clima en Brooklyn", "dont-have"),
   nothave("¿Qué estación de metro tiene más crímenes?", "dont-have"),
   nothave("apartamentos en renta en Bushwick", "dont-have|area|place|verdict", "rent"),
+  // Chained searches (lib/chainRead), read through the phrasebook.
+  chain("códigos postales con más de 40 bares y ratas", "chain", "^zip city liquor\\.food-and-beverage-business:raw:ge:41~rodents"),
+  chain("códigos postales con 40 o más bares, luego ratas", "chain", "^zip city liquor\\.food-and-beverage-business:raw:ge:40~rodents"),
+  chain("barrios con más ratas y violaciones", "chain", "^nta city rodents:d:above~hpd:d:above"),
+  chain("más tiroteos y menos árboles", "chain", "^auto city shootings:d:above~trees:d:below"),
+  chain("barrios con ratas por encima del promedio y desalojos", "chain", "^nta city rodents:d:above~evictions"),
+  chain("barrios de Brooklyn con tiroteos y arrestos", "chain", "^nta borough:36047 shootings~arrests"),
+  chain("los 10 códigos postales con más tiroteos y arrestos", "chain", "^zip city shootings:d:top:10~arrests"),
+  chain("barrios de bajos ingresos con muchos desalojos", "chain", "^nta city acs\\.median_household_income:d:below~evictions"),
+  chain("barrios caros con muchas ratas", "chain", "^nta city rent:d:above~rodents"),
+  chain("¿hay relación entre el ruido y las ratas?", "chain", "^auto city noise311~rodents"),
+  chain("barrios con renta alta y muchos desalojos", "chain", "^nta city rent:d:above~evictions:d:above"),
+  chain("barrios del Bronx con más tiroteos que el promedio", "chain", "^nta borough:36005 shootings:d:above"),
+  chain("bares y ratas", "chain", "^auto city liquor\\.food-and-beverage-business~rodents"),
+  chain("barrios con más quejas de ruido por persona y árboles", "chain", "^nta city noise311:res:above~trees"),
+  chain("barrios con robos y desalojos", "chain", "^nta city crimetypes\\.robbery~evictions"),
+  chain("barrios con muchos desalojos e ingresos bajos", "chain", "^nta city evictions:d:above~acs\\.median_household_income:d:below"),
+  chain("compara desalojos con ingresos por código postal", "chain", "^zip city evictions~acs\\.median_household_income"),
+  chain("donde hace frío adentro y donde hay ratas", "chain", "^auto city 311x\\.heat-hot-water:d:above~rodents:d:any"),
+  chain("los barrios más peligrosos con alquiler barato", "chain", "^nta city nypd:d:above~rent:d:below"),
 ];

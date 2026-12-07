@@ -32,8 +32,8 @@ async function outcome(page: Page) {
   const ask = page.getByRole("region", { name: "Answer" });
   return {
     path: url.pathname,
-    // A query panel, or the dossier's ranked list ("where is rent rising fastest").
-    query: url.searchParams.has("op") || url.searchParams.has("rank"),
+    // A query panel, the dossier's ranked list ("where is rent rising fastest"), or a stacked search.
+    query: url.searchParams.has("op") || url.searchParams.has("rank") || url.searchParams.has("chain"),
     // Short reads: a card that goes between the count and the read (Ask's card giving way to the
     // ranked list) must not hold the poll until it times out.
     panel: (await panel.count()) > 0 ? await panel.first().getAttribute("aria-label", { timeout: 1000 }).catch(() => null) : null,

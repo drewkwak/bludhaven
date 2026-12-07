@@ -112,6 +112,7 @@
       }
     }
   ],
+  "app_cap_areas_none": "{what}. {why}.",
   "app_cap_asp": "Limpieza de calles por acera, ahora mismo.",
   "app_cap_asp_until": "Limpieza de calles por acera, para un carro estacionado hasta {when}.",
   "app_cap_bi": "Ámbar: más {a}. Celeste: más {b}. Blanco: ambos altos.",
@@ -3988,6 +3989,266 @@
   "bld_zoom": "Zoom",
   "bld_zoom_in": "Acercar",
   "bld_zoom_out": "Alejar",
+  "ch_311_all": "Todas las solicitudes al 311",
+  "ch_add_hint": "O escríbela en el buscador: “y ratas por encima del promedio”.",
+  "ch_add_layer": "+ Añadir una capa",
+  "ch_bars": "Licencias de bares y restaurantes",
+  "ch_boro_item": "{boro}: {word}",
+  "ch_boros": "Por condado: {list}.",
+  "ch_city": "Tasa de la ciudad {v}",
+  "ch_city_med": "Mediana de la ciudad {v}",
+  "ch_cond": [
+    {
+      "declarations": [
+        "input keep",
+        "input v"
+      ],
+      "selectors": [
+        "keep"
+      ],
+      "match": {
+        "keep=ge": "{v} o más",
+        "keep=le": "{v} o menos",
+        "keep=top": "los {v} más altos",
+        "keep=bottom": "los {v} más bajos",
+        "keep=above": "por encima de la tasa de la ciudad",
+        "keep=below": "por debajo de la tasa de la ciudad",
+        "keep=any": "alguno",
+        "keep=none": "ninguno",
+        "keep=*": "a la vista"
+      }
+    }
+  ],
+  "ch_cond_med": [
+    {
+      "declarations": [
+        "input keep"
+      ],
+      "selectors": [
+        "keep"
+      ],
+      "match": {
+        "keep=above": "por encima de la mediana de la ciudad",
+        "keep=*": "por debajo de la mediana de la ciudad"
+      }
+    }
+  ],
+  "ch_empty": "Ningún {one} cumple todos los pasos.",
+  "ch_empty_at": "Ningún {one} pasa la capa {n} ({label}), así que a las capas siguientes no les queda nada que filtrar. Quita esa capa o cambia su regla.",
+  "ch_h_link": [
+    {
+      "declarations": [
+        "input word",
+        "input a",
+        "input b",
+        "input n",
+        "input many",
+        "input dir",
+        "input up"
+      ],
+      "selectors": [
+        "word"
+      ],
+      "match": {
+        "word=none": "En {n} {many}, {a} y {b} no muestran una relación clara",
+        "word=too_few": "Hay muy pocos {many} para saber si {a} y {b} van juntos",
+        "word=*": "En {n} {many}, los que tienen {up} {a} suelen tener {dir} {b}"
+      }
+    }
+  ],
+  "ch_h_set": "{k} de {n} {many} cumplen",
+  "ch_kick": [
+    {
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
+      "match": {
+        "level=nta": "Búsqueda apilada · por barrio",
+        "level=zip": "Búsqueda apilada · por código postal",
+        "level=*": "Búsqueda apilada · por sector censal"
+      }
+    }
+  ],
+  "ch_label": "Zonas comparadas paso a paso",
+  "ch_layers": "Capas de esta búsqueda",
+  "ch_left": "Quedan {c} {many} después de esta capa",
+  "ch_lens": "Búsqueda combinada",
+  "ch_level_note": "No todas estas medidas se publican por {asked}, así que aquí van por {many}.",
+  "ch_levels": "Estas medidas todavía no se cuentan sobre las mismas zonas: una solo por código postal y la otra solo por sector censal o barrio.",
+  "ch_link_lede": "{word}, medida en los {n} {many} con suficientes residentes, no solo en los {k} que cumplen.",
+  "ch_link_lede_all": "{word}, medida en los {n} {many} con suficientes residentes.",
+  "ch_m_abandoned": "Quejas de vehículos abandonados",
+  "ch_m_afterhours": "Quejas de obras fuera de horario",
+  "ch_m_arrests": "Arrestos",
+  "ch_m_bedbugs": "Viviendas con chinches",
+  "ch_m_burglary": "Robos en viviendas y locales",
+  "ch_m_cartheft": "Robos de carros",
+  "ch_m_collisions": "Choques",
+  "ch_m_conversion": "Quejas de conversiones ilegales",
+  "ch_m_crimetypes": "Delitos por tipo",
+  "ch_m_cyclists": "Ciclistas heridos",
+  "ch_m_dobcomplaints": "Quejas de edificios al DOB",
+  "ch_m_dobviol": "Infracciones del DOB",
+  "ch_m_driveway": "Quejas de entradas bloqueadas",
+  "ch_m_elevator": "Quejas de ascensores",
+  "ch_m_ems": "Llamadas de ambulancia",
+  "ch_m_evictions": "Desalojos",
+  "ch_m_fassault": "Agresiones graves",
+  "ch_m_felony": "Delitos graves",
+  "ch_m_fires": "Incendios en edificios",
+  "ch_m_grades": "Restaurantes con calificación",
+  "ch_m_grades_c": "Restaurantes con C",
+  "ch_m_heat": "Quejas de calefacción y agua caliente",
+  "ch_m_hpd": "Infracciones del código de vivienda",
+  "ch_m_hpdcomplaints": "Quejas de vivienda a HPD",
+  "ch_m_hurt": "Heridos en choques",
+  "ch_m_income": "Ingreso mediano del hogar",
+  "ch_m_killed": "Muertes de tránsito",
+  "ch_m_liquor": "Licencias de alcohol",
+  "ch_m_liquor_store": "Licorerías",
+  "ch_m_litigations": "Casos en la corte de vivienda",
+  "ch_m_misdemeanor": "Delitos menores",
+  "ch_m_murder": "Asesinatos",
+  "ch_m_nypd": "Denuncias de delitos",
+  "ch_m_parking": "Quejas de estacionamiento ilegal",
+  "ch_m_peds": "Peatones heridos",
+  "ch_m_plumbing": "Quejas de plomería",
+  "ch_m_rats_failed": "Inspecciones con ratas activas",
+  "ch_m_rent": "Renta mediana",
+  "ch_m_robbery": "Robos con violencia",
+  "ch_m_rodents": "Inspecciones de ratas",
+  "ch_m_shootings": "Tiroteos",
+  "ch_m_street": "Quejas por el estado de las calles",
+  "ch_m_trees": "Árboles en la calle",
+  "ch_map_none": "Nada pasa todas las capas",
+  "ch_map_unit": "{unit}, {year}, {many} que cumplen",
+  "ch_missing": "{label} todavía no se cuenta por zona, así que no se puede apilar.",
+  "ch_more_less": [
+    {
+      "declarations": [
+        "input dir",
+        "input kind"
+      ],
+      "selectors": [
+        "kind",
+        "dir"
+      ],
+      "match": {
+        "kind=value, dir=up": "mayor",
+        "kind=value, dir=*": "menor",
+        "kind=*, dir=up": "más",
+        "kind=*, dir=*": "menos"
+      }
+    }
+  ],
+  "ch_no_cut": "{n} {many} · ninguna capa las filtra aún: toca una regla para fijarla",
+  "ch_noise": "Quejas por ruido",
+  "ch_noise_day": "Quejas por ruido de día",
+  "ch_noise_night": "Quejas por ruido de noche",
+  "ch_open": "Abrir la página de {name}",
+  "ch_partial": "Se combinaron las medidas nombradas, cada una como está ahora. Se dejó fuera: “{words}”.",
+  "ch_pass": "{c} de {n} {many} cumplen todas las capas",
+  "ch_rank_axis": "{label}, por posición",
+  "ch_ratio": "De los {n} {many}, los {k} con {rule} tienen {ratio} veces la tasa de {b} del resto; {above} están por encima de la tasa de la ciudad.",
+  "ch_ratio_has": [
+    {
+      "declarations": [
+        "input keep",
+        "input label"
+      ],
+      "selectors": [
+        "keep"
+      ],
+      "match": {
+        "keep=none": "cero {label}",
+        "keep=*": "{label}"
+      }
+    }
+  ],
+  "ch_ratio_others": "Los {k} {many} que pasan los otros pasos tienen {ratio} veces la tasa de {b} del resto; {above} están por encima de la tasa de la ciudad.",
+  "ch_reading": "Leyendo cada zona…",
+  "ch_remove": "Quitar {label}",
+  "ch_rest": "{c} {many} más no cumplen",
+  "ch_rule_change": "Cambiar: por encima, por debajo o solo mostrar",
+  "ch_same": "{a} y {b} salen de los mismos registros, así que parte de la relación son los mismos reportes contados dos veces.",
+  "ch_show_all": "Ver los {n}",
+  "ch_small": "Se dejan fuera {c} {many} con muy pocos residentes o viviendas para una tasa, o sin cifra publicada (sobre todo parques, aeropuertos y zonas de oficinas).",
+  "ch_small_one": "Se deja fuera 1 {one} con muy pocos residentes o viviendas para una tasa, o sin cifra publicada (un parque, aeropuerto o zona de oficinas).",
+  "ch_sort": "Ordenar por {label}",
+  "ch_stack_all": "Punto de partida: {many}",
+  "ch_stack_in": [
+    {
+      "declarations": [
+        "input many",
+        "input place"
+      ],
+      "selectors": [
+        "place"
+      ],
+      "match": {
+        "place=Bronx": "Punto de partida: {many} del Bronx",
+        "place=*": "Punto de partida: {many} de {place}"
+      }
+    }
+  ],
+  "ch_too_small": "{c} quedan fuera desde el inicio: muy pocos residentes o viviendas para una tasa, o sin cifra publicada",
+  "ch_too_small_one": "1 queda fuera desde el inicio: muy pocos residentes o viviendas para una tasa, o sin cifra publicada",
+  "ch_unit": [
+    {
+      "declarations": [
+        "input norm"
+      ],
+      "selectors": [
+        "norm"
+      ],
+      "match": {
+        "norm=res": "por cada 10,000 residentes",
+        "norm=homes": "por cada 1,000 viviendas",
+        "norm=km2": "por km² de terreno",
+        "norm=value": "mediana, $",
+        "norm=*": "total"
+      }
+    }
+  ],
+  "ch_upgraded": "Todos los {one} tenían algo de {label}, así que ese paso se queda con los que están por encima de la tasa de la ciudad.",
+  "ch_upgraded_rule": "{rule} (todos tenían algo)",
+  "ch_word": [
+    {
+      "declarations": [
+        "input word"
+      ],
+      "selectors": [
+        "word"
+      ],
+      "match": {
+        "word=none": "sin relación clara",
+        "word=weak": "una relación débil",
+        "word=moderate": "una relación moderada",
+        "word=strong": "una relación fuerte",
+        "word=*": "muy pocos para saber"
+      }
+    }
+  ],
+  "ch_word_short": [
+    {
+      "declarations": [
+        "input word"
+      ],
+      "selectors": [
+        "word"
+      ],
+      "match": {
+        "word=none": "sin relación clara",
+        "word=weak": "débil",
+        "word=moderate": "moderada",
+        "word=strong": "fuerte",
+        "word=*": "muy pocos"
+      }
+    }
+  ],
   "donate_bad_amount": "Escribe una cantidad de $1 a $5,000.",
   "donate_cancel": "Cancela una donación mensual cuando quieras desde el enlace del recibo de Stripe.",
   "donate_cost_h": "Cuánto cuesta",

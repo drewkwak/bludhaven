@@ -26,7 +26,7 @@ import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { part, TextButton } from "@bludhaven/ui";
-import type { ViewSearch } from "@bludhaven/schema";
+import type { Chain, ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadManifest, type Places } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
@@ -85,6 +85,10 @@ const cityHits = (typed: string, geo: Awaited<ReturnType<typeof geocodeAll>>): A
 
 /** No place rows while the parse catches up with the text (a stable empty list). */
 const NO_ROWS: ReturnType<typeof placesTyped> = [];
+
+
+/** A partial stack's note goes with it to its panel (lib/chainNote). */
+const keepNote = (chain: Chain, note: string) => void import("../../lib/chainNote").then((x) => x.keepChainNote(chain, note));
 
 export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onCompare, onAsk, asking, ev, here, run, onRan, drawn, pending, guide, follow }: {
   boot: Boot; search: ViewSearch; r: Resolved; nav: Nav; places: Places | undefined;
@@ -248,17 +252,24 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   // Read from the deferred text, and only while this box or the home guide's is typed in (they feed the
   // suggestions), so a keystroke paints before the words are parsed.
   const typed = useDeferredValue(q);
+  // With a stack open, words that edit it ("citywide", "only in Queens") are no place to open: the
+  // place lists stay shut so Enter edits the stack (QA-408). The reader loads once a stack is open.
+  const [chainRead, setChainRead] = useState<typeof import("../../lib/chainRead")>();
+  useEffect(() => {
+    if (search.chain && !chainRead) void import("../../lib/chainRead").then(setChainRead, () => {});
+  }, [search.chain, chainRead]);
+  const editing = !!search.chain && !!chainRead && chainRead.editChain(typed, search.chain) !== null;
   const placeTyped = useMemo(() => {
-    if (!driving) return undefined;
+    if (!driving || editing) return undefined;
     const z = zipOnly(typed);
     if (z) return `ZIP ${z}`;
     if (typed.trim().length < 3 || !places) return undefined;
     const p = parseQuestion(typed, places);
     // A place with a measure ("rats in Bushwick") is a question: Enter asks it, never opens the place.
     return p.place && p.place.kind !== "address" && !p.compare && !p.measures?.length ? p.place.name : undefined;
-  }, [typed, places, driving]);
+  }, [typed, places, driving, editing]);
   // Places the text names or is on its way to naming ("bedford-stuy", "uws"): rows above businesses.
-  const placeRows = useMemo(() => (!driving || typed.trim().length < 2 || looksLikeAddress(typed) ? [] : placesTyped(typed, places)), [typed, places, driving]);
+  const placeRows = useMemo(() => (!driving || editing || typed.trim().length < 2 || looksLikeAddress(typed) ? [] : placesTyped(typed, places)), [typed, places, driving, editing]);
   const bizFiles = { manifest: () => loadManifest(boot.root, boot.datasets, "businesses"), read: pubJson };
   const openBiz = (id: string) => { picked.current = q; trackQuestion("parse", q); setAs("auto"); go(`/biz/${encodeURIComponent(id)}`); };
   // Landlords by name, from the landlords index's names files, for the rows under the box.
@@ -370,7 +381,9 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
       remember(d, sent);
       if (d.do === "ask") {
         // The map's reading of the words is offered too: a ranking by the measure named, a map of it.
-        const map = d.rule === "asks-first" || d.rule === "finding" ? await routeSearch(text, { ...env, mapReading: true }).catch(() => undefined) : undefined;
+        // Not for stacked words: one measure's map would answer a stack with half of it (QA-426).
+        const stacked = d.rule === "chain-ask" || (await import("../../lib/chainRead")).stackAsked(text);
+        const map = !stacked && (d.rule === "asks-first" || d.rule === "finding") ? await routeSearch(text, { ...env, mapReading: true }).catch(() => undefined) : undefined;
         if (newer()) return;
         if (map && (map.do === "place" || map.do === "nav")) {
           const { describeDecision } = await import("../../lib/askFits");
@@ -389,7 +402,8 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
         onAsk(text.trim());
         return;
       }
-      if (d.do === "choose" || d.do === "hit" || d.do === "biz") return apply(d, text);
+      // A chain is read only when every word is one it carries (lib/chainRead): it opens as asked.
+      if (d.do === "choose" || d.do === "hit" || d.do === "biz" || d.rule === "chain" || d.rule === "chain-loose" || d.rule === "chain-partial" || d.rule === "chain-add" || d.rule === "chain-edit") return apply(d, text);
       const { describeDecision } = await import("../../lib/askFits");
       if (d.track) trackQuestion(d.track.kind, d.track.text, d.track.ref);
       onAsk(text.trim(), false, { ...describeDecision(d, text), show: () => apply({ ...d, track: undefined }, text) });
@@ -418,6 +432,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
       case "ask": return onAsk(d.text, false, undefined, d.about);
       case "place": return onPlace(d.place, d.patch);
       case "nav":
+        if (d.rule === "chain-partial" && d.note && d.patch.chain) keepNote(d.patch.chain, d.note);
         nav(d.patch, { push: true, fresh: true });
         if (d.compare) onCompare(d.compare);
         return;
@@ -606,7 +621,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
               </li>
             ))}
           </ul></div>, document.body) : null}
-        {driving && !hits.length && !showEx && q !== picked.current && !looksLikeAddress(q) && input.current && as !== "address" && as !== "question"
+        {driving && !editing && !hits.length && !showEx && q !== picked.current && !looksLikeAddress(q) && input.current && as !== "address" && as !== "question"
           ? <Suspense fallback={null}><BusinessSuggest q={q} input={guideBox?.isConnected ? guideBox : input.current} files={bizFiles} onPick={openBiz} place={typed === q ? placeTyped : undefined}
             places={typed === q ? placeRows : NO_ROWS} onPlace={(go) => { setText(go); void submit(go); }}
             areas={places} as={as} landlords={boot.root.datasets.landlords ? landlords : undefined} onLandlord={openLandlord}

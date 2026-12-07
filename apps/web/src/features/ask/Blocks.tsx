@@ -319,6 +319,10 @@ function Split({ d }: { d: SplitData }) {
 const lower = (x: string) => x.replace(/^\w/, (c) => c.toLowerCase());
 const upper = (x: string) => x.replace(/^\p{L}/u, (c) => c.toUpperCase());
 
+/** "Not that one causes the other", only after a link the words call clear (QA-423). */
+const causeNote = (rho: number | null | undefined, ci: [number, number] | undefined) =>
+  ci && Math.abs(rho ?? 0) >= 0.2 && (ci[0] > 0 || ci[1] < 0) ? ` ${m.tpl_blk_cause()}` : "";
+
 /**
  * Two measures area by area, each placed by its rank (so a few extreme areas don't flatten the
  * rest), which is what the rank correlation measures. Hover finds the nearest area on the map.
@@ -334,7 +338,7 @@ function Scatter({ d, onHover, onPick }: { d: ScatterData; onHover: (id: string 
     return e < 144 ? best : null;
   };
   const one = m.tpl_blk_area_one({ level: d.level }), many = m.tpl_blk_area_many({ level: d.level });
-  const link = d.rho == null ? m.tpl_blk_link_few() : upper(m.tpl_blk_link({ corr: corrWords(d.rho) }));
+  const link = d.link ?? (d.rho == null ? m.tpl_blk_link_few() : upper(m.tpl_blk_link({ corr: corrWords(d.rho) })));
   const set = (p: typeof hot) => { setHot(p); onHover(p?.id ?? null); };
   const ci = d.rho == null ? undefined : rhoInterval(d.rho, d.points.length);
   const off = offPattern(d.points, 2);
@@ -359,7 +363,7 @@ function Scatter({ d, onHover, onPick }: { d: ScatterData; onHover: (id: string 
         {hot ? <><span {...stylex.props(s.name, s.first)}>{hot.name}</span> · <b {...stylex.props(s.v)}>{fmt(d.yUnit, hot.a)}</b> {d.yLabel} · <b {...stylex.props(s.v)}>{fmt(d.xUnit, hot.b)}</b> {d.xLabel}</>
           : m.tpl_blk_scatter_read({ y: d.yLabel, x: d.xLabel, one })}
       </p>
-      <p {...stylex.props(s.note)}>{m.tpl_blk_across({ link, n: count(d.points.length), many })}{ci ? ` ${(ci[0] < 0 && ci[1] > 0 ? m.tpl_blk_ci_zero : m.tpl_blk_ci)({ lo: ci[0].toFixed(2), hi: ci[1].toFixed(2) })}` : ""}.{d.rho != null && Math.abs(d.rho) >= 0.1 ? ` ${m.tpl_blk_cause()}` : ""}</p>
+      <p {...stylex.props(s.note)}>{m.tpl_blk_across({ link, n: count(d.points.length), many })}{ci ? ` ${(ci[0] < 0 && ci[1] > 0 ? m.tpl_blk_ci_zero : m.tpl_blk_ci)({ lo: ci[0].toFixed(2), hi: ci[1].toFixed(2) })}` : ""}.{causeNote(d.rho, ci)}</p>
       {off.upLeft.length || off.downRight.length ? (
         <p {...stylex.props(s.note)}>
           {m.tpl_blk_off()}{" "}

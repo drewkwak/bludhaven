@@ -26,6 +26,8 @@ export type Places = {
   nta: Record<string, [name: string, borough: string, x: number, y: number]>;
   borough: Record<string, [name: string, x: number, y: number]>;
   zip?: Record<string, [x: number, y: number]>;
+  /** Bounds by "borough:36081", "nta:BK0101". */
+  bbox?: Record<string, [w: number, s: number, e: number, n: number]>;
 };
 
 export const loadPlaces = (geo: DatasetManifest) => pubJson<Places>(geo.files!.places!);
