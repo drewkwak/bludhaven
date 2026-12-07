@@ -1,7 +1,7 @@
 // What a typed search does, decided apart from the box that shows it: the search box (CommandLine)
 // carries out the decision, and the golden search list (test/golden) checks it with no browser. Every
 // way a search can go is here, in the order it is tried, so one list of real searches covers them all.
-import { addStep, CHAIN_GRAINS, type Chain, type LayerId, type ViewSearch } from "@bludhaven/schema";
+import { addStep, CHAIN_GRAINS, type Chain, type ChainStep, type LayerId, type ViewSearch } from "@bludhaven/schema";
 import { nameWords, type BusinessIndex } from "@bludhaven/schema/businesses";
 import type { FacilitySet } from "@bludhaven/schema/facilities";
 import type { Boot } from "../../lib/boot";
@@ -322,7 +322,10 @@ async function chainOf(text: string, search: ViewSearch): Promise<Decision | und
   if (got.addOnly) {
     const open = search.chain ?? chainOfView(search);
     if (!open) return undefined;
-    const chain = got.chain.steps.reduce(addStep, open);
+    // A layer added with no side of its own narrows the stack, as "then" does: "any" runs as
+    // above the city rate when every area has some, and says so.
+    const added = got.chain.steps.map((st) => (st.keep === "show" ? { ...st, keep: "any" as const } : st));
+    const chain = added.reduce(addStep, open);
     // From a ranking or a map of one measure, the chain takes the stage in its place.
     const from = search.chain ? {} : { layers: ["rent", "boro"] as LayerId[], rank: undefined, cat: undefined, q: undefined };
     return { rule: "chain-add", do: "stack", track, patch: { chain, ...from } };
@@ -335,6 +338,9 @@ async function chainOf(text: string, search: ViewSearch): Promise<Decision | und
   };
 }
 
+const rankKeep = (rank: ViewSearch["rank"]): Pick<ChainStep, "keep" | "value"> =>
+  rank ? { keep: rank, value: 10 } : { keep: "show" };
+
 /** A ranking or map of one measure by area ("neighborhoods with the most rat inspections") as a chain's first step. */
 function chainOfView(search: ViewSearch): Chain | undefined {
   const ds = search.layers.find((l) => l !== "boro" && l !== "rent");
@@ -343,7 +349,8 @@ function chainOfView(search: ViewSearch): Chain | undefined {
   return {
     grain,
     scope: { kind: "city" },
-    steps: [{ measure: { dataset: ds, ...(search.cat ? { cat: search.cat } : {}) }, norm: "d", keep: "show" }],
+    // A ranking keeps the ten it lit, so the stack starts from what was on screen.
+    steps: [{ measure: { dataset: ds, ...(search.cat ? { cat: search.cat } : {}) }, norm: "d", ...rankKeep(search.rank) }],
     sort: 0,
   };
 }

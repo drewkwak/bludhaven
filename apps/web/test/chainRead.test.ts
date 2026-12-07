@@ -115,6 +115,23 @@ describe("readChain qualifiers and edits", () => {
 });
 
 describe("readChain wordings people type", () => {
+  test("slips, 'many', a side said after its measure, and plural sides", () => {
+    expect(read("low inocme neighborhoods with lots of bars")).toBe(
+      "nta city acs.median_household_income:d:below~liquor.food-and-beverage-business:d:above",
+    );
+    expect(read("ric hneighborhoods with hardly any bars")).toBe(
+      "nta city acs.median_household_income:d:above~liquor.food-and-beverage-business:d:below",
+    );
+    expect(read("zip codes with many rats and few trees")).toBe("zip city rodents:d:above~trees:d:below");
+    expect(read("neighborhoods where rent is above the city rate and crime is below")).toBe(
+      "nta city rent:d:above~nypd:d:below",
+    );
+    expect(read("census tracts with rats and noise high")).toBe("tract city rodents:d:above~noise311:d:above");
+    expect(read("where are rats worst and incomes lowest in brooklyn")).toBe(
+      "auto borough:36047 rodents:d:above~acs.median_household_income:d:below",
+    );
+  });
+
   test("both, the most and fewer cut in a stack (QA-425)", () => {
     expect(read("where do felony assaults and noise complaints both run high")).toBe(
       "auto city crimetypes.felony-assault:d:above~noise311:d:above",

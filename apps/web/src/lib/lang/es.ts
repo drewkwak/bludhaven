@@ -102,6 +102,17 @@ const rules: Rule[] = [
   // "de Brooklyn", "del Bronx": in the borough.
   r("(?:de|del|en) (?:el )?(manhattan|brooklyn|queens|bronx|staten island)", "in $1"),
   // Measures and things, multi-word first (Spanish puts the kind before what it's of).
+  // Stacked searches' measures (lib/chainRead), before their single words read alone.
+  r("(?:violaciones|infracciones) (?:de |del )?(?:la )?hpd", "hpd violations"),
+  r("(?:violaciones|infracciones) (?:de |en )?(?:la )?(?:vivienda|viviendas|edificios)", "housing violations"),
+  r("licencias? (?:de|para) (?:bares|alcohol|licores|bebidas)", "bar licenses"),
+  r("llamadas? (?:de|a|por) (?:ambulancias?|emergencias medicas|ems)", "ems calls"),
+  r("ambulancias?", "ems calls"),
+  r("(?:incendios?|fuegos)", "fires"),
+  r("accidentes? (?:de|del) (?:trafico|transito|autos?|coches?|carros?)|choques", "crashes"),
+  r("bajo (?:el )?promedio", "below average"),
+  r("(?:alto|alta|altos|altas|elevad[oa]s?)", "high"),
+  r("(?:bajos|bajas|bajo)", "low"),
   r("quejas? (?:de|por) ruido", "noise complaints"),
   // Hate crimes (lib/hate): the crime and its motive, before "crimen" alone reads as crime.
   r("(?:crimenes|crimen|delitos?|ataques?|incidentes?|agresiones?) (?:de|por) odio", "hate crimes"),
@@ -303,6 +314,7 @@ const rules: Rule[] = [
   r("(?:cuantos|cuantas)", "how many"),
   r("cuanto", "how much"),
   r("cuando", "when"),
+  r("(?:donde|adonde) hay", "where there are"),
   r("(?:donde|adonde)", "where"),
   r("(?:cual|cuales)", "which"),
   r("(?:muestrame|muestra|mostrar|ensename|ver|buscar|busca)", "show me"),
@@ -316,6 +328,8 @@ const rules: Rule[] = [
   r("(?:para|por)", "for"),
   r("(?:el|la|los|las|un|una|unos|unas|lo)", "the"),
   r("(?:mi|mis)", "my"),
+  r("pero", "but"),
+  r("(?:tienen|tiene)", "have"),
   r("y", "and"),
   // After "sin calefacción" reads as no heat.
   r("con", "with"),

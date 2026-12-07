@@ -256,13 +256,22 @@ function throughOf(cells: readonly Cell[], i: number): number {
   return j < 0 ? cells.length : j;
 }
 
+/** Each step's norm and its value in every area. */
+const valuesOf = (grain: ChainGrain, areas: readonly ChainArea[], steps: ChainIn["steps"]) =>
+  steps.map(({ step: st, col }) => {
+    const norm = normOf(st, col);
+    return { norm, v: areas.map((a) => valueOf(a, col.values[a.id], norm, grain)) };
+  });
+
 /** Runs a chain's steps over every area: values, city rates, the set, and each step's link with the first. */
 export function runChain({ grain, areas, steps, sort = 0 }: ChainIn): ChainOut {
-  let set = areas.map(() => true);
-  const cells: Cell[] = steps.map(({ step: st, col }) => {
-    const norm = normOf(st, col);
+  const pre = valuesOf(grain, areas, steps);
+  // The stack starts from the areas with a value on every step: a layer never holds more areas
+  // than the start line says (an area too small for one step's rate is out from the start).
+  let set = areas.map((_, i) => pre.every((p) => p.v[i] != null));
+  const cells: Cell[] = steps.map(({ step: st, col }, j) => {
+    const { norm, v } = pre[j] ?? { norm: normOf(st, col), v: [] };
     const raw = areas.map((a) => col.values[a.id] ?? null);
-    const v = areas.map((a) => valueOf(a, col.values[a.id], norm, grain));
     const city = cityRate(areas, col, norm, v);
     let keep = st.keep,
       upgraded: Keep | undefined;

@@ -144,8 +144,9 @@ export const RULES: [RegExp, Keep, ((m: RegExpExecArray) => number)?][] = [
   ],
   // "Not many evictions", "hardly any bars": few, before "many" and "any" read alone.
   [/not (?:many|much|a lot of|lots of|high|very high|very many)|hardly any|barely any|very few/, "below"],
-  [/(?:is|are) (?:the )?(?:highest|worst)|(?:highest|worst)(?= $)/, "above"],
-  [/(?:is|are) (?:the )?lowest|lowest(?= $)/, "below"],
+  // "Rats worst and incomes lowest": a superlative after its measure, before the next or the end.
+  [/(?:is|are) (?:the )?(?:highest|worst)|(?:highest|worst)(?= $| and | but | in | on )/, "above"],
+  [/(?:is|are) (?:the )?lowest|lowest(?= $| and | but | in | on )/, "below"],
   [new RegExp(String.raw`top ${NUM}|${NUM} (?:most|highest|worst)`), "top", (m) => Number(m[1] ?? m[2])],
   [new RegExp(String.raw`bottom ${NUM}|${NUM} (?:fewest|lowest|least)`), "bottom", (m) => Number(m[1] ?? m[2])],
   [
@@ -176,9 +177,12 @@ export const RULES: [RegExp, Keep, ((m: RegExpExecArray) => number)?][] = [
     /(?:below|under|lower than|less than|fewer than|better than) (?:the )?(?:city ?(?:wide )?|nyc |new york )?(?:average|avg|typical|median|norm|rate)|below[ -]average|lower[ -]than[ -]average/,
     "below",
   ],
+  // "Rent is above the city rate and crime is below": a side said after its measure.
+  [/(?:is|are|runs?|stays?) (?:above|over|higher)/, "above"],
+  [/(?:is|are|runs?|stays?) (?:below|under|lower)/, "below"],
   [/without(?: any)?|no|zero|none/, "none"],
   // "High crime", "lots of bars", "few trees": against the city's rate, after any number was read.
-  [/(?:very |really )?(?:high|heavy|lots of|a lot of|plenty of|tons of|is high|are high)/, "above"],
+  [/(?:very |really )?(?:high|heavy|lots of|a lot of|plenty of|tons of|many|so many|is high|are high)/, "above"],
   [/(?:very |really )?(?:low|few|very few|little|light|is low|are low|are few|is rare|are rare|rare)/, "below"],
 ];
 

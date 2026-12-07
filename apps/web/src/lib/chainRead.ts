@@ -5,18 +5,21 @@
 // readers. Reads the reader's words (English; Spanish arrives through the phrasebook). Pure.
 import type { Chain, ChainGrain, ChainNorm, ChainStep, Keep, MeasureRef } from "@bludhaven/schema";
 import { MAX_STEPS } from "@bludhaven/schema";
+import { mend } from "./chainMend";
 import { AREAS, BOROUGHS, GRAINS, KNOWN, MEASURES, NORMS, RISKY, RULED, RULES, UNHELD, VALUES } from "./chainWords";
 
 const norm = (s: string) =>
-  ` ${s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/(\d),(\d{3})/g, "$1$2")
-    .replace(/(\d)\s*\+/g, "$1+")
-    .replace(/[^a-z0-9+. ]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()} `;
+  mend(
+    ` ${s
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[̀-ͯ]/g, "")
+      .replace(/(\d),(\d{3})/g, "$1$2")
+      .replace(/(\d)\s*\+/g, "$1+")
+      .replace(/[^a-z0-9+. ]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()} `,
+  );
 
 const JOINS = new Set(["and", "then", "plus", "also", "with", "or", "vs", "versus", "but", "while", "whereas", "yet"]);
 
@@ -131,6 +134,20 @@ function shared(steps: ChainStep[], p: { rules: readonly Rule[]; ms: readonly Fo
       nb = steps[i + 1];
     if (!a || !b || !nb || nb.keep !== "show" || owner(r, p.ms, t) !== i) continue;
     if (t.slice(a.at.to, b.at.from).trim() === "and") steps[i + 1] = { ...nb, keep: r.keep };
+  }
+  trailing(steps, p, t);
+}
+
+/** "Rats and noise high", "bares y robos son altos": a side said after a pair is both measures'. */
+function trailing(steps: ChainStep[], p: { rules: readonly Rule[]; ms: readonly Found[] }, t: string) {
+  for (const r of p.rules) {
+    if (!/^(?:is |are )?(?:very |really )?(?:high|low|heavy|light)$/.test(t.slice(r.from, r.to))) continue;
+    const j = p.ms.findLastIndex((x) => x.at.to <= r.from);
+    const a = p.ms[j - 1],
+      b = p.ms[j],
+      sa = steps[j - 1];
+    if (!a || !b || sa?.keep !== "show" || !/^(?:are|is)?$/.test(t.slice(b.at.to, r.from).trim())) continue;
+    if (t.slice(a.at.to, b.at.from).trim() === "and") steps[j - 1] = { ...sa, keep: r.keep };
   }
 }
 
