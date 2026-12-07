@@ -68,6 +68,12 @@ export function measureWords(dataset: string, cat?: string): string {
   return words ? `${base} (${words})` : base;
 }
 
+/** Built-in answers whose panel says more than a ranking: what each one shows, in the words people ask with. */
+const PANEL_WORDS: Record<string, (where: string) => string> = {
+  "rentstab:units": (where) => `How many rent-stabilized apartments are on tax bills${where}: the count, its change since the first year on file, and the neighborhoods with the most`,
+  "rentstab:lost": () => "Where rent-stabilized apartments are disappearing: neighborhoods and buildings by stabilized units lost on tax bills since the first year on file",
+};
+
 const KIND: Record<string, string> = {
   nta: "neighborhoods",
   tract: "census tracts",
@@ -137,6 +143,9 @@ export function describeQuery(x: Query, name: (e: EntityRef) => string | undefin
     .filter((e) => e.kind !== "city")
     .map((e) => name(e) ?? `a ${KIND[e.kind]?.replace(/s$/, "") ?? e.kind}`);
   const where = places.length ? ` in ${places.join(", ")}` : " across the city";
+  const m0 = x.measures[0];
+  const panel = m0 && "dataset" in m0 ? PANEL_WORDS[`${m0.dataset}:${m0.cat ?? ""}`] : undefined;
+  if (panel) return panel(where);
   switch (x.op) {
     case "rank": {
       const lots = x.measures.some((m) => "dataset" in m && (m.dataset === "landlords" || m.dataset === "buildings"));
