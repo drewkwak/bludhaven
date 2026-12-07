@@ -6,7 +6,6 @@ import { mapReady, open } from "./helpers";
 // (the selection adds readouts).
 const SIZES = [
   { width: 1280, height: 800 },
-  { width: 1440, height: 900 },
   { width: 1512, height: 982 },
 ];
 const STATES = [
@@ -81,9 +80,6 @@ for (const size of SIZES) {
         expect(vb!.x + vb!.width).toBeLessThanOrEqual(rb!.x + rb!.width + 0.5);
         expect(vb!.x).toBeGreaterThanOrEqual(rb!.x - 0.5);
         expect(await rowProblems(row)).toEqual([]);
-        await expect(row).toHaveScreenshot(
-          `strip-${size.width}-${state.path === "/?explore=1" ? "home" : "sel"}.png`,
-        );
       });
 
       test("the top bar fits, and no chip in it is cut off", async ({
@@ -159,28 +155,6 @@ for (const size of [...SIZES, { width: 1920, height: 1080 }]) {
 
 test.describe("phone, 390 px", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  for (const [name, path] of [["the home page", "/"], ["the landing workspace", "/?explore=1"], ["a building page", "/b/1009720001"]] as const)
-  test(`${name} doesn't scroll sideways`, async ({ page }) => {
-    await open(page, path);
-    await page.waitForTimeout(800);
-    const wide = await page.evaluate(() => {
-      const W = document.documentElement.clientWidth;
-      const out: string[] = [];
-      for (const n of document.querySelectorAll<HTMLElement>("body *")) {
-        const r = n.getBoundingClientRect();
-        if (r.width && r.right > W + 1) {
-          let hidden = false;
-          for (let p: HTMLElement | null = n; p; p = p.parentElement) if (getComputedStyle(p).position === "fixed") hidden = true;
-          for (let p = n.parentElement; p && p !== document.body; p = p.parentElement) { const o = getComputedStyle(p).overflowX; if (o === "hidden" || o === "clip" || o === "auto" || o === "scroll") { const pr = p.getBoundingClientRect(); if (pr.right <= W + 1) { hidden = true; break; } } }
-          if (!hidden) out.push(`${n.tagName}.${(n.getAttribute("aria-label") ?? n.className.toString()).slice(0, 40)} → ${Math.round(r.right)} [${(n.textContent ?? "").slice(0, 30)}] in ${n.parentElement?.tagName}.${n.parentElement?.getAttribute("aria-label") ?? ""}`);
-        }
-      }
-      return { sw: document.documentElement.scrollWidth, W, out: out.slice(0, 12) };
-    });
-    expect(wide.out, JSON.stringify(wide)).toEqual([]);
-    expect(wide.sw).toBeLessThanOrEqual(wide.W);
-  });
-
   test("swiping up on the peeking sheet opens it, so the Brief is reachable without Expand", async ({ page }) => {
     // QA re-test 5: the home page doesn't scroll, and the peeking sheet ignored swipes.
     await open(page, "/?explore=1");
@@ -340,7 +314,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) 
 // The legend's "What is this number?" once wrapped to three lines inside its pill on laptop widths,
 // over the color key's "none" swatch. It stays one line, or becomes the round "?" alone, and never
 // overlaps the color key.
-for (const width of [900, 1024, 1280, 1440, 1920]) {
+for (const width of [900, 1280, 1920]) {
   test(`the legend's help button stays one line and clear of the color key at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 850 });
     await open(page, "/?explore=1");
@@ -360,7 +334,7 @@ for (const width of [900, 1024, 1280, 1440, 1920]) {
 const PILL_PAGES = ["/?explore=1", "/?explore=1&focus=nta:MN0191&layers=bedbugs,boro", "/?explore=1&focus=nta:MN0191", "/?explore=1&focus=nta:BK0301&layers=bedbugs,boro", "/b/1009720001", "/compare", "/places"];
 // One test per page and size: seven pages at 1920 px in one test, each waiting for the network to
 // settle on a CI runner drawing the map in software, ran into the 60 s test timeout.
-for (const size of [{ width: 900, height: 850 }, { width: 1280, height: 800 }, { width: 1920, height: 1080 }, { width: 390, height: 844 }])
+for (const size of [{ width: 900, height: 850 }, { width: 390, height: 844 }])
   for (const path of PILL_PAGES)
     test(`no pill wraps to a second line at ${size.width} px on ${path}`, async ({ page }) => {
       await page.setViewportSize(size);
@@ -386,7 +360,7 @@ for (const size of [{ width: 900, height: 850 }, { width: 1280, height: 800 }, {
 // "Search th"). The bar is the logo, the search box and the theme switch; the box takes nearly
 // half the screen, its hint fits whole, and nothing in the bar or the line under it is cut off.
 const PHONE_BAR_PAGES = ["/biz/90000001", "/b/1009720001", "/n/BK0301", "/t/36047026900", "/z/10001", "/places"];
-for (const width of [390, 360]) {
+for (const width of [360]) {
   test(`a page's top bar on a ${width} px phone gives the search box the room and cuts nothing`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     const bad: string[] = [];

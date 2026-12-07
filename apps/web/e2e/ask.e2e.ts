@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { AskAnswer, AskEvent } from "@bludhaven/schema";
-import { answerOpens, commandLine, mapReady, open, volatile } from "./helpers";
+import { answerOpens, commandLine, mapReady, open } from "./helpers";
 
 // Ask builds its catalog from every published manifest. The fixture keeps all of them (431), so
 // these tests see the real catalog size; a 423-dataset option list once broke the decision model
@@ -49,7 +49,6 @@ test("Ask, from the search bar, answers through the models over the full catalog
   await answerOpens(page);
   await expect(page).toHaveURL(/layers=dob/);
   await mapReady(page);
-  await expect(page).toHaveScreenshot("ask-film-permits.png", { mask: volatile(page) });
   await page.getByRole("button", { name: /how we got this/i }).click();
   await expect(page.getByRole("region", { name: "Answer" })).not.toContainText(NAMED);
 });

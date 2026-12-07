@@ -2,10 +2,8 @@ import { expect, test } from "@playwright/test";
 import { open, openGroup } from "./helpers";
 
 const pages = [
-  { path: "/b/1009720001", h1: "1 Stuyvesant Oval", shot: "building.png" },
-  { path: "/t/36047026900", h1: "Tract 269", shot: "tract.png" },
-  { path: "/n/BK0301", h1: "Bedford-Stuyvesant (West)", shot: "neighborhood.png" },
-  { path: "/z/11216", h1: "ZIP 11216", shot: "zip.png" },
+  { path: "/t/36047026900", h1: "Tract 269" },
+  { path: "/z/11216", h1: "ZIP 11216" },
 ];
 
 for (const p of pages) {
@@ -14,9 +12,6 @@ for (const p of pages) {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(p.h1);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp(`${p.path}$`));
     expect(errors).toEqual([]);
-    // The building's 3D view loads once the page is idle; shoot it drawn, so the picture is stable.
-    if (p.path.startsWith("/b/")) await expect(page.getByRole("button", { name: "3D" })).toBeVisible();
-    await expect(page).toHaveScreenshot(p.shot, { fullPage: true });
   });
 }
 

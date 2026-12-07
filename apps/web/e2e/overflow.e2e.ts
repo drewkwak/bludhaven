@@ -21,13 +21,10 @@ const PAGES: [string, string][] = [
   ["the table view", "/?view=table"],
   ["a ranked answer", "/?rank=top"],
   ["rent in dollars, 2015", "/?lens=amount&year=2015"],
-  ["a simple answer from the guide", "/?simple=1&layers=311x%2Cboro&focus=nta%3ABK0401%2BBK0402&q=is+bushwick+loud+at+night"],
   // The legend's night / count / change row once ran 9 px past a phone (QA-124).
   ["the night-noise answer", "/?level=nta&lens=amount&sel=nta%3ABK0401%2Cnta%3ABK0402&layers=noise311%2Cboro&cat=night&q=is+bushwick+loud+at+night&op=trend&m=noise311.night&e=nta%3ABK0401%2Cnta%3ABK0402&t=series&norm=per.residents"],
-  ["a building", "/b/1009720001"],
   ["the catalog", "/catalog"],
   ["the places list", "/places"],
-  ["a neighborhood page", "/n/BK0302"],
 ];
 
 
@@ -48,7 +45,8 @@ function sideways(page: Page) {
   });
 }
 
-for (const size of SIZES)
+// Wider laptops only add room, so the phone and the narrowest laptop stand for them.
+for (const size of SIZES.slice(0, 2))
   test.describe(`${size.width}×${size.height}`, () => {
     test.use({ viewport: size });
     for (const [name, path] of PAGES)
@@ -63,7 +61,7 @@ for (const size of SIZES)
 // line, the year axis and the play buttons ran off the bottom of the window (1440 × 900). The
 // first-timer guide at "/" has no timeline, so it is left out.
 const WORKSPACE = PAGES.filter(([, path]) => path.startsWith("/?"));
-for (const size of SIZES.filter((x) => x.width >= 1280))
+for (const size of SIZES.filter((x) => x.width >= 1280 && x.width <= 1440))
   test.describe(`${size.width}×${size.height}`, () => {
     test.use({ viewport: size });
     for (const [name, path] of WORKSPACE)

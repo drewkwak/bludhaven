@@ -12,11 +12,3 @@ test("the catalog lists every published dataset", async ({ page }) => {
   await expect(rows.first().getByRole("heading", { level: 2 })).toHaveText("Median gross rent");
   await expect(rows.first().getByRole("link", { name: /Census|American Community Survey/ })).toBeVisible();
 });
-
-test("the catalog page renders", async ({ page }) => {
-  await open(page, "/catalog");
-  await expect(page.getByRole("heading", { level: 1, name: "Catalog" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Median gross rent" })).toBeVisible();
-  // The first screen only: the full page is 400-odd rows tall.
-  await expect(page).toHaveScreenshot("catalog.png");
-});

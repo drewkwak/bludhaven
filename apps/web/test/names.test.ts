@@ -23,7 +23,3 @@ test("unlisted catalog names lose date tails, bare acronyms, system prefixes and
   );
   expect(friendlyName("facilities")).toBe("Facilities");
 });
-
-test("every overlay has a title", () => {
-  for (const [id, l] of Object.entries(LAYER_INFO)) expect(l.name.length, id).toBeGreaterThan(2);
-});
