@@ -18,6 +18,8 @@ const RULED: [RegExp, MeasureRef, Keep][] = [
 ];
 
 const MEASURES: [RegExp, MeasureRef][] = [
+  // "311 complaints about noise" is noise, not 311 and noise.
+  [/(?:311 )?(?:complaints?|calls?|reports?) (?:about|for|over|of) noise(?: at night)?/, { dataset: "noise311" }],
   [/(?:median )?(?:household )?incomes?|earnings/, INCOME],
   [/(?:median )?(?:gross )?rents?(?: prices?| costs?| levels?)?|housing costs?/, RENT],
   [
