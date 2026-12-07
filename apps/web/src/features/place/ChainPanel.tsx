@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import * as stylex from "@stylexjs/stylex";
-import { count, serializeChain, type Chain, type ChainGrain } from "@bludhaven/schema";
+import { count, type Chain, type ChainGrain } from "@bludhaven/schema";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
@@ -26,7 +26,7 @@ import type { Nav } from "../shell/Workspace";
 import { Answer, num, s } from "./Answer";
 import { m as msg } from "../../paraglide/messages.js";
 import { upperFirst } from "../../lib/titleCase";
-import { scopeBox } from "../../lib/chainBox";
+import { chainFrame, scopeBox } from "../../lib/chainBox";
 
 /** Rows shown before "Show all". */
 const SHOWN = 12;
@@ -265,9 +265,10 @@ function useChainMap(
   const { sort, box, frame } = at;
   const label = r?.labels[sort];
   const st = r?.out.steps[sort];
-  const empty = blank
-    ? ({ kind: "areas", values: {}, unit: msg.ch_map_none(), high: "", low: "", over: true, ...blank } as const)
-    : null;
+  // An empty stack stays framed on its scope ("the Bronx"), never the whole city (QA-501).
+  const framed = box ? { box, fitKey: frame } : {};
+  const none = { values: {}, unit: msg.ch_map_none(), high: "", low: "", over: true };
+  const empty = blank ? ({ kind: "areas", ...none, ...blank, ...framed } as const) : null;
   useAnswerMap(
     r && label && st && rows.length
       ? {
@@ -282,7 +283,7 @@ function useChainMap(
           digits: st.norm === "raw" || r.value[sort] === true ? 0 : 1,
           money: r.value[sort] === true,
           over: true,
-          ...(box ? { box, fitKey: frame } : {}),
+          ...framed,
         }
       : empty,
     [r, sort, blank?.level, blank?.title, box?.join(), frame],
@@ -382,11 +383,10 @@ export function ChainPanel({
   const rows = r ? shownRows(r.out, chain.sort) : [];
   const blank = blankOf(d, r, rows.length, chain);
   const box = scopeBox(chain, places);
-  // A new stack frames its areas again, even where its box is the last one's (QA-447).
-  const frame = JSON.stringify({ ...serializeChain(chain), sort: 0 });
-  useChainMap(r, rows, { sort: chain.sort, box, frame }, blank);
-  const shapes = usePlateShapes(boot, r?.out, box);
   const grain = r?.grain ?? "nta";
+  const { view, frame } = chainFrame({ chain, box, places, ready: r, grain, sel });
+  useChainMap(r, rows, { sort: chain.sort, box: view, frame }, blank);
+  const shapes = usePlateShapes(boot, r?.out, box);
   // A row selects its area and keeps the chain: the map stays on the stack and the area's own page opens below.
   const go = (id: string) => nav({ sel: [`${grain}:${id}`], level: grain }, { push: true });
   const scatter = scatterFor(r);
