@@ -3240,6 +3240,7 @@
       }
     }
   ],
+  "bld_open_how": "Qué significan las clases A, B y C",
   "bld_open_tract": "Ver el sector censal en el mapa",
   "bld_or_more": "{v} o más",
   "bld_orders": [
@@ -3717,6 +3718,7 @@
   "bld_stab_cap_dof": "facturas de impuestos del DOF",
   "bld_stab_cap_means": "Renta estabilizada significa que la renta solo puede subir lo que permite cada año la Junta de Normas de Alquiler de la ciudad (Rent Guidelines Board), y el inquilino siempre puede renovar el contrato.",
   "bld_stab_cap_units": "Unidades que el dueño declaró de renta estabilizada en la factura del impuesto a la propiedad del lote, año por año. La línea discontinua marca las viviendas que tiene hoy el lote; un año sin barra no tiene factura registrada.",
+  "bld_stab_how": "Cómo saber si tu apartamento está estabilizado",
   "bld_stab_key_all": "{all} viviendas de renta estabilizada",
   "bld_stab_key_all_n": "Las {n}",
   "bld_stab_key_bill": "Factura de impuestos de {year}",
@@ -4367,6 +4369,29 @@
   "grades_when_1": "Si la primera inspección saca de 0 a 13, el restaurante recibe una A. Si saca 14 o más, todavía no recibe letra: el inspector vuelve sin avisar, por lo general antes de un mes, y la letra sale de esa reinspección.",
   "grades_when_2": "Por eso la letra puesta puede ser mejor que el último puntaje: sale de la última inspección con letra, no de la más reciente.",
   "grades_when_3": "«Grade Pending» (calificación pendiente): después de una B o una C, el restaurante puede poner ese aviso en vez de la letra hasta su audiencia en el tribunal administrativo de la ciudad (OATH).",
+  "guide_h_sources": "Fuentes",
+  "guide_lookup_go": "Revisar",
+  "guide_lookup_h": "Revisa un edificio",
+  "guide_lookup_ph": "Tu dirección, como 350 5th Ave, Manhattan",
+  "guide_row_lost": "−{n} de {of}",
+  "guide_row_open": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input homes",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} abiertas · {homes} vivienda",
+        "countPlural=*": "{n} abiertas · {homes} viviendas"
+      }
+    }
+  ],
+  "guide_row_open_bare": "{n} abiertas",
   "hate_all": "crímenes de odio",
   "hate_asian": "Contra asiáticos",
   "hate_bias": [
@@ -8474,6 +8499,31 @@
   "root_error_title": "Algo falló al mostrar esta vista.",
   "root_not_found_back": "Volver a la ciudad",
   "root_not_found_title": "No hay nada en esta dirección.",
+  "rs_crumb": "¿Renta estabilizada?",
+  "rs_gives_pref": "Una renta preferencial, más baja que la renta legal, se queda contigo mientras vivas ahí (contratos desde el 14 de junio de 2019).",
+  "rs_gives_renew": "Una renovación de contrato de uno o dos años, con las mismas condiciones.",
+  "rs_gives_rgb": "Aumentos limitados por la Junta de Pautas de Alquiler: 0% para contratos de uno y dos años que empiecen entre el 1 de octubre de 2026 y el 30 de septiembre de 2027.",
+  "rs_gives_succ": "Algunos familiares pueden quedarse con el contrato.",
+  "rs_h_gives": "Qué te da",
+  "rs_h_lost": "Edificios que más viviendas estabilizadas perdieron",
+  "rs_h_sure": "Cómo saberlo con certeza",
+  "rs_h_which": "Qué apartamentos",
+  "rs_lede": "Cerca de la mitad de los apartamentos de alquiler de Nueva York son de renta estabilizada. El dueño solo puede subir la renta lo que permite la Junta de Pautas de Alquiler (Rent Guidelines Board), y tú puedes renovar tu contrato.",
+  "rs_lookup_note": "Pier muestra cuántas viviendas estabilizadas aparecen en las facturas de impuestos del edificio, de {first} a {last}, y si ese número bajó.",
+  "rs_lookup_note_bare": "Pier muestra cuántas viviendas estabilizadas aparecen en las facturas de impuestos del edificio, y si ese número bajó.",
+  "rs_lost_cap": "Viviendas estabilizadas en la factura de impuestos de {first}, menos las de la factura de {last}.",
+  "rs_note": "Las reglas de la ciudad y del estado, resumidas. No es asesoría legal.",
+  "rs_seo_desc": "Escribe una dirección y ve cuántas viviendas de renta estabilizada aparecen en sus facturas de impuestos. Qué te da la estabilización, cómo pedir tu historial de renta y los edificios que más perdieron.",
+  "rs_seo_title": "¿Tu apartamento en NYC es de renta estabilizada? Revisa cualquier dirección",
+  "rs_src_city": "NYC: Estabilización de renta",
+  "rs_src_hcr": "HCR: Acceso a registros (historial de renta)",
+  "rs_src_rgb": "Junta de Pautas de Alquiler: aumentos de renta",
+  "rs_sure_1": "La factura de impuestos dice cuántas viviendas de un edificio están estabilizadas, no cuáles. Tu historial de renta de la agencia de vivienda del estado (HCR) sí lo dice.",
+  "rs_sure_2": "Pídelo en línea, por correo a rentinfo@nyshcr.org con tu dirección completa y número de apartamento, o por teléfono al 833-499-0343. Si el apartamento está estabilizado, el historial te llega por correo. Si no, no llega nada.",
+  "rs_sure_3": "Para ayuda, llama al 311 y pide la Línea de Ayuda para Inquilinos (Tenant Helpline).",
+  "rs_sure_link": "Pide tu historial de renta (HCR)",
+  "rs_title": "¿Mi apartamento es de renta estabilizada?",
+  "rs_which": "La mayoría están en edificios de seis viviendas o más construidos antes de 1974. Algunos edificios más nuevos quedan estabilizados por un tiempo a cambio de una exención de impuestos, como 421-a o J-51.",
   "sc_any_line": "todas las líneas",
   "sc_any_station": "todas las estaciones",
   "sc_col_n": "Delitos",
@@ -11228,5 +11278,31 @@
         "k=*": "comparados con la renta"
       }
     }
-  ]
+  ],
+  "vi_a": "No peligrosa",
+  "vi_a_fix": "90 días para arreglarla.",
+  "vi_b": "Peligrosa",
+  "vi_b_fix": "30 días para arreglarla.",
+  "vi_c": "Peligro inmediato",
+  "vi_c_fix": "24 horas para arreglarla. Pintura con plomo, protectores de ventana, moho, ratones, cucarachas y ratas: 21 días. Puertas de cierre automático: 14 días. Calefacción y agua caliente: de inmediato.",
+  "vi_crumb": "Infracciones de edificios",
+  "vi_h_classes": "Tres clases",
+  "vi_h_most": "Edificios con más infracciones abiertas",
+  "vi_h_read": "Cómo leer el historial de un edificio",
+  "vi_lede": "HPD, la agencia de vivienda de la ciudad, cita a los dueños por condiciones que violan el código de vivienda. Una infracción sigue abierta hasta que el dueño certifica que la arregló.",
+  "vi_lookup_note": "Pier muestra las infracciones abiertas del edificio una por una, todas las infracciones desde 2010, las quejas al 311 y los registros del código de construcción (DOB).",
+  "vi_most_cap": "Infracciones de HPD abiertas al {date}.",
+  "vi_most_cap_bare": "Infracciones de HPD abiertas.",
+  "vi_note": "Los registros de la ciudad, resumidos. Pier no inspecciona edificios.",
+  "vi_read_c": "La clase C es la que más pesa: HPD encontró un peligro inmediato.",
+  "vi_read_open": "Las infracciones abiertas son condiciones que el dueño aún no ha certificado como arregladas. Muestran cómo está el edificio hoy.",
+  "vi_read_report": "Para reportar una condición, llama al 311 o hazlo en línea. HPD puede inspeccionar y emitir una infracción.",
+  "vi_read_size": "Toma en cuenta el tamaño: 20 abiertas en un edificio de 200 viviendas no es lo mismo que 20 en uno de 4.",
+  "vi_report_link": "Reporta un problema a HPD",
+  "vi_seo_desc": "Escribe una dirección y ve sus infracciones de HPD abiertas, una por una. Qué significan las clases A, B y C, cuánto tiempo tiene el dueño para arreglar cada una y los edificios con más abiertas.",
+  "vi_seo_title": "Infracciones de edificios en NYC: revisa cualquier dirección",
+  "vi_src_clear": "HPD: Cómo cerrar infracciones (plazos)",
+  "vi_src_data": "NYC Open Data: infracciones del código de mantenimiento de vivienda de HPD",
+  "vi_src_report": "HPD: Reporta un problema de calidad o seguridad",
+  "vi_title": "Revisa las infracciones de un edificio en NYC"
 }
