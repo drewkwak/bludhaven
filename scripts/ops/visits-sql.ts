@@ -18,13 +18,12 @@ for (const [name, sql] of Object.entries(queries(ds, Date.now() - 86_400_000))) 
     headers: { authorization: `Bearer ${token}` },
     body: sql,
   });
-  const text = await r.text();
   if (r.ok) {
-    const rows = (JSON.parse(text) as { rows?: number }).rows;
+    const { rows } = await r.json<{ rows?: number }>();
     console.log(`${name}: ok, ${rows ?? "?"} rows`);
   } else {
     bad++;
-    console.log(`${name}: HTTP ${r.status} ${text.slice(0, 400)}`);
+    console.log(`${name}: HTTP ${r.status} ${(await r.text()).slice(0, 400)}`);
   }
 }
 process.exit(bad ? 1 : 0);

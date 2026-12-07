@@ -52,7 +52,8 @@ async function sql(c: Cfg, query: string): Promise<Record<string, unknown>[]> {
     headers: { authorization: `Bearer ${c.token}` },
     body: query,
   });
-  if (!r.ok) throw new Error(`analytics sql ${r.status}`);
+  // The API's reason (e.g. a column it can't type) goes to the log; it names no visitor.
+  if (!r.ok) throw new Error(`analytics sql ${r.status} ${(await r.text()).slice(0, 200)}`);
   const body = await r.json<{ data?: Record<string, unknown>[] }>();
   return body.data ?? [];
 }
@@ -97,7 +98,11 @@ export async function readVisits(range: Range, host: string, now = Date.now()): 
     sql(c, q.sources),
     sql(c, q.minutes),
     sql(c, q.first),
-    sql(c, q.recent),
+    // The recent-visits list is extra: if its query fails, the counts still show.
+    sql(c, q.recent).catch((err: unknown) => {
+      console.error("visits: recent failed", String(err).slice(0, 200));
+      return [];
+    }),
     webAnalytics(c, host, start),
   ]);
   const series = seriesOf(hourRows(hours), now);
