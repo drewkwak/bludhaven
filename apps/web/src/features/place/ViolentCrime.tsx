@@ -92,9 +92,7 @@ function BySplit() {
     <>
       <div {...stylex.props(s.head)} style={{ gridTemplateColumns: SPLIT }}>
         <span {...stylex.props(s.hcol)}>{msg.vc_col_crime()}</span>
-        <span {...stylex.props(s.hcol, s.val)}>
-          {msg.vc_col_ytd({ year: String(YTD.year), prev: String(YTD.year - 1) })}
-        </span>
+        <span {...stylex.props(s.hcol, s.val)}>{msg.vc_col_ytd({ prev: String(YTD.year - 1) })}</span>
       </div>
       <ul {...stylex.props(s.rows)}>
         {CRIMES.map((c) => (
@@ -136,7 +134,8 @@ function ByYear() {
             <span {...stylex.props(s.who)}>
               <span {...stylex.props(s.name, y.year === LAST.year && s.strong)}>{y.year}</span>
               <span {...stylex.props(s.sub)}>{msg.vc_year_sub({ m: count(y.c.murder), r: count(y.c.rape) })}</span>
-              <span {...stylex.props(s.sub)}>{msg.vc_year_sub2({ b: count(y.c.robbery), a: count(y.c.assault) })}</span>
+              <span {...stylex.props(s.sub)}>{msg.vc_year_sub2({ b: count(y.c.robbery) })}</span>
+              <span {...stylex.props(s.sub)}>{msg.vc_year_sub3({ a: count(y.c.assault) })}</span>
             </span>
             <span {...stylex.props(s.cell)}>
               <span {...stylex.props(s.val, y.year === LAST.year && s.strong)}>{count(total(y.c))}</span>

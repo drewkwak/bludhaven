@@ -10526,7 +10526,7 @@
   ],
   "vc_assault": "Agresión grave",
   "vc_col_crime": "Delito",
-  "vc_col_ytd": "{year} vs {prev}",
+  "vc_col_ytd": "vs {prev}",
   "vc_crime_sub": "{n} en {year}",
   "vc_crime_vs": "{pb} vs {b} · {pa} vs {a}",
   "vc_headline": "{now} delitos violentos en la ciudad de Nueva York este año hasta el {date}: {pc} frente a las mismas semanas de {prev}.",
@@ -10544,7 +10544,8 @@
   "vc_source_week": "CompStat, semana hasta el {date}",
   "vc_source_years": "NYPD, 2000 a 2025",
   "vc_year_sub": "Asesinato {m} · violación {r}",
-  "vc_year_sub2": "Robo {b} · agresión grave {a}",
+  "vc_year_sub2": "Robo {b}",
+  "vc_year_sub3": "Agresión grave {a}",
   "vc_years_head": "Cada año completo, los cuatro delitos",
   "vc_ytd_title": "{now} este año, {last} a esta semana de {prev}"
 }
