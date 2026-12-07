@@ -1,0 +1,108 @@
+// Made-up numbers for drawing /ops/visits in local development (?sample=1), run through the same
+// code as the real rows. Never shipped: only a development-only import reaches it.
+import {
+  liveOf,
+  pagesOf,
+  rangeStart,
+  seriesOf,
+  sourcesOf,
+  type DetailRow,
+  type HourRow,
+  type MinuteRow,
+  type Range,
+  type Visits,
+} from "./report";
+
+/** A repeatable noise source, so a refresh draws the same picture. */
+function rand(seed: number) {
+  let x = seed;
+  return () => {
+    x = (x * 1_103_515_245 + 12_345) % 2_147_483_648;
+    return x / 2_147_483_648;
+  };
+}
+
+const t = (ms: number) => new Date(ms).toISOString().slice(0, 19).replace("T", " ");
+/** Visits in an hour of New York's day: quiet overnight, busy at lunch and in the evening. */
+const CURVE = [2, 1, 1, 0, 0, 1, 2, 4, 7, 9, 10, 11, 13, 12, 11, 11, 12, 14, 16, 18, 17, 14, 9, 5];
+
+function hourRows(now: number, r: () => number): HourRow[] {
+  const out: HourRow[] = [];
+  const top = Math.floor(now / 3_600_000) * 3_600_000;
+  for (let h = 0; h < 31 * 24; h++) {
+    const at = top - h * 3_600_000;
+    const nyHour = (new Date(at).getUTCHours() + 19) % 24;
+    const grow = 1 + (31 * 24 - h) / (31 * 24);
+    const spike = h > 50 && h < 70 ? 3 : 1;
+    const visits = Math.round((CURVE[nyHour] ?? 0) * grow * spike * (0.6 + r() * 0.8));
+    for (const d of ["phone", "desktop"]) {
+      const share = d === "phone" ? 0.68 : 0.32;
+      out.push({ t: t(at), k: "from", d, n: Math.round(visits * share) });
+      out.push({ t: t(at), k: "view", d, n: Math.round(visits * share * (2.2 + r())) });
+    }
+  }
+  return out;
+}
+
+const PAGE_MIX: [string, number][] = [
+  ["/", 0.31],
+  ["/b/:id", 0.22],
+  ["/s/a-grade-restaurants", 0.14],
+  ["/n/:id", 0.08],
+  ["/s/assaults-on-asian-new-yorkers", 0.06],
+  ["/benefits", 0.05],
+  ["/biz", 0.04],
+  ["/z/:id", 0.03],
+  ["/s/building-sales-and-construction", 0.025],
+  ["/t/:id", 0.02],
+  ["/stories", 0.015],
+  ["/restaurant-grades", 0.01],
+  ["other", 0.01],
+];
+const SOURCE_MIX: [string, number][] = [
+  ["direct", 0.38],
+  ["site:t.co", 0.21],
+  ["site:reddit.com", 0.14],
+  ["site:google.com", 0.11],
+  ["ig", 0.06],
+  ["site:com.reddit.frontpage", 0.03],
+  ["site:bing.com", 0.02],
+  ["site:chatgpt.com", 0.015],
+  ["site:streeteasy.com", 0.01],
+];
+
+export function sampleVisits(range: Range, now: number): Visits {
+  const r = rand(7);
+  const hours = hourRows(now, r);
+  const start = rangeStart(range, now);
+  const visits = hours
+    .filter((h) => h.k === "from" && Date.parse(`${h.t.replace(" ", "T")}Z`) >= start)
+    .reduce((a, h) => a + h.n, 0);
+  const pages: DetailRow[] = PAGE_MIX.map(([x, s]) => ({ x, d: "", n: Math.round(visits * 2.6 * s) }));
+  const sources: DetailRow[] = SOURCE_MIX.flatMap(([x, s]) => [
+    { x, d: "phone", n: Math.round(visits * s * 0.7) },
+    { x, d: "desktop", n: Math.round(visits * s * 0.3) },
+  ]);
+  const minutes: MinuteRow[] = Array.from({ length: 30 }, (_, i) => ({
+    t: t(Math.floor(now / 60_000) * 60_000 - i * 60_000),
+    k: "view",
+    n: Math.round(r() * r() * 5),
+  }));
+  minutes.push({ t: t(now - 4 * 60_000), k: "from", n: 7 });
+  const titles = {
+    "/s/a-grade-restaurants": "A third of New York's A-grade restaurants were cited for mice, rats or roaches",
+    "/s/assaults-on-asian-new-yorkers": "Serious assaults on Asian New Yorkers have doubled",
+    "/s/building-sales-and-construction": "Where buildings sell, cranes follow",
+  };
+  const src = sourcesOf(sources);
+  return {
+    at: now,
+    range,
+    live: liveOf(minutes, now),
+    ...seriesOf(hours, now),
+    ...pagesOf(pages, titles),
+    sources: src.sources,
+    device: src.device,
+    cloudflare: { visits: Math.round(visits * 0.86), views: Math.round(visits * 2.1) },
+  };
+}

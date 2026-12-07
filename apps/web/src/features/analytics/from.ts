@@ -15,13 +15,17 @@ export function shortLink(url: URL): string | undefined {
 /** Link-redirect hosts that stand for their site (Instagram and Facebook wrap outbound links). */
 const SHIM = /^(?:l|lm|m)\.(instagram|facebook)\.com$/;
 
+/** The "from" detail of a visit with no referrer: typed, bookmarked, or opened from an app. */
+export const DIRECT = "direct";
+
 /**
  * The "from" detail for this page load: "ig" for the short link, "site:<host>" for another site,
- * or undefined for a direct visit or one from this site.
+ * "direct" when there is no referrer, or undefined for a page reached from this site (not a new
+ * visit). Each "from" event is one visit, the way Web Analytics counts them.
  */
 export function sourceOf(search: string, referrer: string, host: string): string | undefined {
   if (new URLSearchParams(search).get(IG_PARAM) === "ig") return "ig";
-  if (!referrer) return undefined;
+  if (!referrer) return DIRECT;
   let h: string;
   try {
     h = new URL(referrer).hostname.toLowerCase();

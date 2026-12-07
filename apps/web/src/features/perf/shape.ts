@@ -38,12 +38,18 @@ export interface ShiftCause {
 /** Lighthouse and other headless browsers: CI's lab runs, which are not visitors. */
 export const isRobot = (ua: string) => /Chrome-Lighthouse|HeadlessChrome|PTST|Googlebot|bot\b/i.test(ua);
 
-const KNOWN = new Set(["/", "/places", "/catalog", "/compare", "/stories", "/privacy", "/park", "/restaurant-grades"]);
+const KNOWN = new Set([
+  "/", "/places", "/catalog", "/compare", "/stories", "/privacy", "/park", "/restaurant-grades",
+  "/benefits", "/donate", "/suggest",
+]);
 
+/** The route's shape: the Spanish site's pages count as their English page; a business page is /biz. */
 export function routeShape(path: string): string {
-  const m = /^\/(t|b|n|z|d|f|o)\/[^/]+\/?$/.exec(path);
+  const en = path.replace(/^\/es(?=\/|$)/, "") || "/";
+  const m = /^\/(t|b|n|z|d|f|o|s)\/[^/]+\/?$/.exec(en);
   if (m) return `/${m[1]}/:id`;
-  const p = path.replace(/\/+$/, "") || "/";
+  if (/^\/biz\/[^/]+\/?$/.test(en)) return "/biz";
+  const p = en.replace(/\/+$/, "") || "/";
   return KNOWN.has(p) ? p : "other";
 }
 

@@ -173,6 +173,8 @@ export function webConfig(base: Record<string, unknown>, tilesBase: Record<strin
       ASK_PICK: askOn(d.suffix),
       ACCESS_TEAM_DOMAIN: d.accessTeam ?? "",
       ACCESS_AUD: d.accessAud ?? "",
+      // The product-events dataset, so /ops/visits can read it back (features/visits).
+      EVENTS_DATASET: analyticsDataset(base, d, "events"),
     },
     r2_buckets: [{ binding: "PUB", bucket_name: d.bucket }],
     ...(d.d1 ? { d1_databases: [{ binding: "DB", database_name: d.d1.name, database_id: d.d1.id }] } : {}),
