@@ -206,6 +206,8 @@ export const RULES: [RegExp, Keep, ((m: RegExpExecArray) => number)?][] = [
   [/(?:very |really )?(?:high|heavy|lots of|a lot of|plenty of|tons of|many|so many|is high|are high)/, "above"],
   // "Where noise is bad": a harm said to be bad runs above the city.
   [/(?:is|are|gets?|got) (?:really |very |so )?(?:bad|worse|terrible|awful|a problem|rampant)/, "above"],
+  // "Bad heat problems", "serious rat problems": after "is bad", so a harm said to be bad stays with its own measure.
+  [/(?:really |very )?(?:bad|serious|severe|major|big)/, "above"],
   [/(?:very |really )?(?:low|few|very few|little|light|is low|are low|are few|is rare|are rare|rare)/, "below"],
 ];
 
@@ -239,7 +241,14 @@ export const KNOWN = new Set(
  * each change what was asked, so a search with one is left to Ask.
  */
 export const RISKY =
-  /^(?:ris\w*|rose|lost|los(?:e|es|ing)|gain\w*|increas\w*|decreas\w*|grew|grow\w*|fell|fall\w*|drop\w*|declin\w*|chang\w*|went|gone|since|before|after|during|years?|months?|weeks?|days?|today|yesterday|last|past|recent\w*|trend\w*|wait\w*|long|longer|longest|fast\w*|slow\w*|quick\w*|time|times|respon\w*|takes?|took|how|not|never|dont|doesnt|isnt|arent|wasnt|without|near|nearby|street|avenue|ave|st|blvd|road|my|our|this|here|why|cause\w*|because|predict\w*|\d\S*)$/;
+  /^(?:ris\w*|rose|lost|go(?:es|ing)|climb\w*|spik\w*|jump\w*|los(?:e|es|ing)|gain\w*|increas\w*|decreas\w*|grew|grow\w*|fell|fall\w*|drop\w*|declin\w*|chang\w*|went|gone|since|before|after|during|years?|months?|weeks?|days?|today|yesterday|last|past|recent\w*|trend\w*|wait\w*|long|longer|longest|fast\w*|slow\w*|quick\w*|time|times|respon\w*|takes?|took|how|not|never|dont|doesnt|isnt|arent|wasnt|without|near|nearby|street|avenue|ave|st|blvd|road|my|our|this|here|why|cause\w*|because|predict\w*|\d\S*)$/;
+
+/**
+ * A change over time ("went up", "is going down", "rose sharply"): a stack holds no change, so the
+ * whole phrase is said as left out, never one word of it (demo round 8).
+ */
+export const CHANGE =
+  /(?:has |have |is |are )?(?:went|go(?:es|ing)?|gone) (?:up|down)|(?:rose|risen|rising|rises|rise|increas\w*|decreas\w*|declin\w*|dropp\w*|fell|falling|grew|growing|climb\w*|spik\w*|jump\w*)(?: (?:up|sharply|a lot|fast|quickly))?/;
 
 /** Measures people stack that no chain holds: they still mark a search as a stack, for Ask. */
 export const UNHELD =

@@ -544,6 +544,8 @@ export const CASES: Case[] = [
   chain("which neighborhoods lost the most rent stabilized apartments and have more evictions", "chain", "^nta city evictions"),
   chain("brooklyn neighborhoods with good schools and low rent", "chain", "^nta borough:36047 rent:d:below"),
   chain("brooklyn and queens neighborhoods with rats and evictions", "chain", "^nta city rodents~evictions"),
+  chain("show me places with bad heat problems and low income in brooklyn", "chain", "borough:36047 311x\\.heat-hot-water:d:above~acs\\.median_household_income:d:below"),
+  chain("neighborhoods where crime went up and rent is cheap", "chain", "^nta city nypd~rent:d:below"),
   chain("manhattan neighborhoods with more heat complaints than the city, fewer evictions and high rent", "chain", "^nta borough:36061 311x\\.heat-hot-water:d:above~evictions:d:below~rent:d:above"),
   chain("neighborhoods with more rats than the city, more heat complaints than the city and lower income", "chain", "^nta city rodents:d:above~311x\\.heat-hot-water:d:above~acs\\.median_household_income:d:below"),
   chain("neighborhoods with the fewest evictions", "chain", "^nta city evictions:d:bottom:10"),

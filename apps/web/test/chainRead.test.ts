@@ -361,4 +361,9 @@ describe("round 86: against average, a place left out", () => {
   test("rent stabilized is never read as median rent (demo #16)", () => {
     expect(readChain("which neighborhoods lost the most rent stabilized apartments and have more evictions")).toBeUndefined();
   });
+  test("bad or serious problems cut above the city", () => {
+    const keeps = (q: string) => readChain(q)?.chain.steps.map((st) => st.keep);
+    expect(keeps("show me places with bad heat problems and low income in brooklyn")).toEqual(["above", "below"]);
+    expect(keeps("zip codes with serious rat problems and high rent")).toEqual(["above", "above"]);
+  });
 });
