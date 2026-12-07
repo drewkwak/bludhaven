@@ -10,6 +10,7 @@ import {
   nyOf,
   pagesOf,
   rangeStart,
+  recentOf,
   seriesOf,
   sourceKey,
   sourcesOf,
@@ -116,6 +117,36 @@ describe("the report", () => {
   });
 });
 
+describe("recent visits", () => {
+  test("a visit's pages read in order, repeats folded, newest visit first", () => {
+    const a = "0123456789abcdef";
+    const b = "fedcba9876543210";
+    const recent = recentOf(
+      [
+        { v: a, t: "2026-12-07 01:00:05", k: "view", x: "/b/:id", d: "phone", i: 1 },
+        { v: a, t: "2026-12-07 01:00:05", k: "view", x: "/b/:id", d: "phone", i: 2 },
+        { v: a, t: "2026-12-07 01:00:05", k: "from", x: "site:t.co", d: "phone", i: 0 },
+        { v: a, t: "2026-12-07 01:00:00", k: "view", x: "/", d: "phone", i: 0 },
+        { v: a, t: "2026-12-07 01:04:00", k: "view", x: "/s/a-grade-restaurants", d: "phone", i: 0 },
+        { v: b, t: "2026-12-07 01:20:00", k: "view", x: "/benefits", d: "desktop", i: 0 },
+        { v: "not-an-id", t: "2026-12-07 01:30:00", k: "view", x: "/", d: "desktop", i: 0 },
+      ],
+      { "/s/a-grade-restaurants": "A-grade restaurants" },
+    );
+    expect(recent.map((v) => v.id)).toEqual([b, a]);
+    const [, first] = recent;
+    expect(first?.source).toBe("X");
+    expect(first?.device).toBe("phone");
+    expect(first?.pages).toEqual([
+      { label: "Map and search", href: "/", n: 1 },
+      { label: "Building pages", n: 2 },
+      { label: "A-grade restaurants", href: "/s/a-grade-restaurants", n: 1 },
+    ]);
+    expect((first?.last ?? 0) - (first?.at ?? 0)).toBe(4 * 60_000);
+    expect(recent[0]?.source).toBeUndefined();
+  });
+});
+
 describe("what is counted", () => {
   test("Spanish pages count as their English page; stories and businesses have a shape", () => {
     expect(routeShape("/es/b/1000010001")).toBe("/b/:id");
@@ -131,5 +162,7 @@ describe("what is counted", () => {
     expect(js).toContain('p:"/s/:id"');
     expect(js).toContain('f="direct"');
     expect(js).toContain("/^www\\./");
+    expect(js).toContain('sessionStorage.getItem("bh_v")');
+    expect(js).toContain("qid:v");
   });
 });

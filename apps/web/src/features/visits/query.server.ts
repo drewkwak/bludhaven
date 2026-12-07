@@ -10,12 +10,14 @@ import {
   nyOf,
   pagesOf,
   rangeStart,
+  recentOf,
   seriesOf,
   sourcesOf,
   viewDevices,
   type DetailRow,
   type HourRow,
   type MinuteRow,
+  type VisitRow,
   type Range,
   type Visits,
 } from "./report";
@@ -85,6 +87,9 @@ function queries(ds: string, start: number) {
       WHERE blob1 = 'from' AND timestamp >= toDateTime('${sqlTime(start)}') GROUP BY x, d`,
     minutes: `SELECT toStartOfInterval(timestamp, INTERVAL '1' MINUTE) AS t, blob1 AS k, SUM(_sample_interval) AS n FROM ${ds}
       WHERE ${kinds} AND timestamp > NOW() - INTERVAL '31' MINUTE GROUP BY t, k`,
+    // The last day's events that carry a visit id, newest first: enough rows for the latest visits.
+    recent: `SELECT blob5 AS v, timestamp AS t, blob1 AS k, blob4 AS x, blob3 AS d, double2 AS i FROM ${ds}
+      WHERE ${kinds} AND blob5 != '' AND timestamp > NOW() - INTERVAL '1' DAY ORDER BY timestamp DESC LIMIT 3000`,
     first: `SELECT MIN(timestamp) AS t FROM ${ds} WHERE blob1 = 'from' AND blob4 = 'direct' AND timestamp > NOW() - INTERVAL '31' DAY`,
   };
 }
@@ -95,6 +100,8 @@ const detailRows = (rows: Record<string, unknown>[]): DetailRow[] =>
   rows.map((r) => ({ x: str(r.x), d: str(r.d), n: num(r.n) }));
 const minuteRows = (rows: Record<string, unknown>[]): MinuteRow[] =>
   rows.map((r) => ({ t: str(r.t), k: str(r.k), n: num(r.n) }));
+const visitRows = (rows: Record<string, unknown>[]): VisitRow[] =>
+  rows.map((r) => ({ v: str(r.v), t: str(r.t), k: str(r.k), x: str(r.x), d: str(r.d), i: num(r.i) }));
 
 /** The report for a range, read now. `host` is the site's own host, for Web Analytics. */
 export async function readVisits(range: Range, host: string, now = Date.now()): Promise<Visits | Missing> {
@@ -102,12 +109,13 @@ export async function readVisits(range: Range, host: string, now = Date.now()): 
   if (typeof c === "string") return c;
   const start = rangeStart(range, now);
   const q = queries(c.ds, start);
-  const [hours, pages, sources, minutes, first, cloudflare] = await Promise.all([
+  const [hours, pages, sources, minutes, first, recent, cloudflare] = await Promise.all([
     sql(c, q.hours),
     sql(c, q.pages),
     sql(c, q.sources),
     sql(c, q.minutes),
     sql(c, q.first),
+    sql(c, q.recent),
     webAnalytics(c, host, start),
   ]);
   const series = seriesOf(hourRows(hours), now);
@@ -126,5 +134,6 @@ export async function readVisits(range: Range, host: string, now = Date.now()): 
     device: src.device.phone + src.device.desktop > 0 ? src.device : viewDevices(hourRows(hours), start),
     ...(since ? { since } : {}),
     ...(cloudflare ? { cloudflare } : {}),
+    recent: recentOf(visitRows(recent), TITLES),
   };
 }

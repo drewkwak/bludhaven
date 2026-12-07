@@ -453,7 +453,7 @@
   "app_present_region": "Presentación del caso",
   "app_privacy": "Privacidad",
   "app_privacy_cookies": "Sin cookies de rastreo, sin cuentas",
-  "app_privacy_cookies_p": "Preguntar guarda una cookie por un día, para que funcionen sus límites de uso justo. Las preguntas de esa cookie se agrupan con un código que cambia cada día, así que no se puede seguir a nadie de un día a otro. No guardamos direcciones IP ni datos del navegador. Si llegaste por un enlace en otro sitio, contamos el nombre de ese sitio, como google.com, nunca la página de donde viniste.",
+  "app_privacy_cookies_p": "Preguntar guarda una cookie por un día, para que funcionen sus límites de uso justo. Las preguntas de esa cookie se agrupan con un código que cambia cada día, así que no se puede seguir a nadie de un día a otro. No guardamos direcciones IP ni datos del navegador. Las páginas de cada visita se agrupan con un número al azar que se guarda en esa pestaña del navegador y se borra cuando la cierras, así que no se puede conectar una visita con la siguiente. Si llegaste por un enlace en otro sitio, contamos el nombre de ese sitio, como google.com, nunca la página de donde viniste.",
   "app_privacy_counts": "Conteos de lo que pasa",
   "app_privacy_counts_p": "Visitas por tipo de página (una página de sector censal, no cuál), algunos clics en las respuestas (una pregunta de seguimiento, una fila abierta) y la velocidad de la página (Core Web Vitals). Las visitas a páginas de lugares y edificios también se cuentan por el barrio donde están, nunca por el edificio, sin nada que conecte una visita con otra, para poder decirle a un patrocinador local cuánta gente mira su zona. De tu dispositivo, solo si la pantalla es del tamaño de un teléfono.",
   "app_privacy_desc": "Lo que Pier guarda de las visitas y las preguntas: preguntas sin datos personales y conteos, por tres meses, sin cookies de rastreo, sin cuentas, sin rastreadores de terceros y sin anuncios que te rastreen.",
@@ -887,12 +887,42 @@
   "benefits_why_noone_senior": "Nadie con la edad o discapacidad requerida",
   "benefits_why_not_on_lease": "Requiere estar en el contrato o la orden de renta",
   "benefits_why_not_regulated": "Requiere un apartamento de renta regulada",
-  "benefits_why_over_kids": "{amount} al año · pasa el límite con {size} hijos: {limit}",
+  "benefits_why_over_kids": [
+    {
+      "declarations": [
+        "input amount",
+        "input size",
+        "input limit"
+      ],
+      "selectors": [
+        "size"
+      ],
+      "match": {
+        "size=1": "{amount} al año · pasa el límite con 1 hijo: {limit}",
+        "size=*": "{amount} al año · pasa el límite con {size} hijos: {limit}"
+      }
+    }
+  ],
   "benefits_why_over_month": "{amount} al mes · pasa el límite para {size}: {limit}",
   "benefits_why_over_year": "{amount} al año · pasa el límite para {size}: {limit}",
   "benefits_why_pregnant": "Embarazo",
   "benefits_why_regulated": "Apartamento regulado",
-  "benefits_why_under_kids": "{amount} al año · límite con {size} hijos: {limit}",
+  "benefits_why_under_kids": [
+    {
+      "declarations": [
+        "input amount",
+        "input size",
+        "input limit"
+      ],
+      "selectors": [
+        "size"
+      ],
+      "match": {
+        "size=1": "{amount} al año · límite con 1 hijo: {limit}",
+        "size=*": "{amount} al año · límite con {size} hijos: {limit}"
+      }
+    }
+  ],
   "benefits_why_under_month": "{amount} al mes · límite para {size}: {limit}",
   "benefits_why_under_year": "{amount} al año · límite para {size}: {limit}",
   "benefits_yes": "Sí",
@@ -3295,7 +3325,9 @@
     }
   ],
   "bld_pv_higher": "Esa tasa es más alta que la del {pct}% de los dueños con {min} viviendas o más.",
+  "bld_pv_highest": "Es la tasa más alta de todos los dueños con {min} viviendas o más.",
   "bld_pv_lower": "Esa tasa es más baja que la del {pct}% de los dueños con {min} viviendas o más.",
+  "bld_pv_lowest": "Es la tasa más baja de todos los dueños con {min} viviendas o más.",
   "bld_pv_none_head": "Ninguna infracción del código de vivienda",
   "bld_pv_record_head": "Su historial en el código de vivienda",
   "bld_pv_worse_head": "Peor que la mayoría de los dueños",
@@ -4978,7 +5010,7 @@
   "pl2_pv_avg": "{name}: un promedio de {n} {words} por barrio en {period}, {standing}.",
   "pl2_pv_count_rows": "Cantidades, aquí y en el barrio típico",
   "pl2_pv_counts": "Así que estas son cantidades, comparadas con las de todos los barrios en el mismo año.",
-  "pl2_pv_each_avg": "Cada uno, prom.",
+  "pl2_pv_each_avg": "Media",
   "pl2_pv_had": "{name}: {n} {words} en {period}, {standing}.",
   "pl2_pv_headline": [
     {
@@ -5029,7 +5061,7 @@
   "pl2_pv_row": "{n} aquí · {versus} · {standing}",
   "pl2_pv_rows": "Por cada 1,000 residentes, aquí y en el barrio típico",
   "pl2_pv_unpublished": "Los datos de población aún no están publicados; no hay comparación por residente.",
-  "pl2_pv_walk": "Recórrelo a las horas en que sales.",
+  "pl2_pv_walk": "Date una vuelta a las horas en que sueles salir.",
   "pl2_r311_closed": [
     {
       "declarations": [
@@ -5582,6 +5614,38 @@
   "pl2_rv_rows": "Aquí y en el barrio típico",
   "pl2_rv_since": "Cambio desde {year}",
   "pl2_rv_unpublished": "Las rentas de {name} aún no están publicadas, así que no hay comparación con la ciudad.",
+  "pl2_sc_city": "La ciudad de Nueva York",
+  "pl2_sc_headline": "{place} tiene {n} apartamentos de renta estabilizada en sus facturas de impuestos de {year}",
+  "pl2_sc_kick": "Conteo · unidades de renta estabilizada en facturas de impuestos · {year}",
+  "pl2_sc_label": "Cuántas viviendas de renta estabilizada",
+  "pl2_sc_lede": [
+    {
+      "declarations": [
+        "input dir",
+        "input change",
+        "input from",
+        "input city",
+        "input share",
+        "input all"
+      ],
+      "selectors": [
+        "dir",
+        "city"
+      ],
+      "match": {
+        "dir=down, city=yes": "{change} menos que en las facturas de {from}.",
+        "dir=up, city=yes": "{change} más que en las facturas de {from}.",
+        "dir=*, city=yes": "Casi igual que en las facturas de {from}.",
+        "dir=down, city=*": "{change} menos que en las facturas de {from}. Es el {share} de las {all} de la ciudad.",
+        "dir=up, city=*": "{change} más que en las facturas de {from}. Es el {share} de las {all} de la ciudad.",
+        "dir=*, city=*": "Casi igual que en las facturas de {from}. Es el {share} de las {all} de la ciudad."
+      }
+    }
+  ],
+  "pl2_sc_most": "Barrios con más",
+  "pl2_sc_rail": "{n} unidades estabilizadas en {year}",
+  "pl2_sc_row": "{first} en {from}",
+  "pl2_sc_the_bronx": "El Bronx",
   "pl2_sd_across": "En estos sectores censales",
   "pl2_sd_apartments": "Apartamentos",
   "pl2_sd_around": "Sector censal típico a menos de {m} m: {rent}.",
@@ -7423,7 +7487,7 @@
   "pl_ll_missing": "El índice de dueños aún no está publicado.",
   "pl_ll_no_record": "Esta red no tiene registro en el índice de dueños.",
   "pl_ll_not_ranked": "Las redes con menos de {n} viviendas no se clasifican: unos pocos edificios no muestran un patrón.",
-  "pl_ll_note": "Son registros, no pruebas de culpa: los casos se presentan, no se deciden. La tasa por vivienda corrige por tamaño.",
+  "pl_ll_note": "Son registros públicos, no pruebas de culpa. La tasa por vivienda corrige por tamaño.",
   "pl_ll_number": "Ocupa el puesto {rank} de todas.",
   "pl_ll_per100": "{title} por cada 100 viviendas",
   "pl_ll_rail": "{rate} {unit} por cada 100 viviendas",
@@ -8688,6 +8752,8 @@
   "side_flood_depth_any": "inundación",
   "side_flood_dry": "Sin inundación por lluvia en los mapas de la ciudad",
   "side_flood_dry_all": "En los cuatro escenarios de lluvia de la ciudad, hasta un aguacero extremo con el nivel del mar de 2080.",
+  "side_flood_dry_center": "Sin inundación por lluvia en su centro según los mapas de la ciudad",
+  "side_flood_dry_center_sub": "Este terreno tiene muchos edificios y los mapas de lluvia se leyeron en su centro. El mapa muestra dónde se acumula la lluvia en todo el terreno.",
   "side_flood_dry_some": "En cada escenario de lluvia que cubren aquí los mapas de la ciudad, hasta un aguacero extremo con el nivel del mar de 2080.",
   "side_flood_floods": "Se inunda con {storm}",
   "side_flood_key": "En el mapa",

@@ -36,7 +36,7 @@ export interface Parsed {
 export const DATASET_WORDS: [RegExp, string, string?][] = [
   // Before police and traffic words: "NYPD license plate readers" and "traffic cameras that read plates" are the cameras.
   [/ (flock|flock cameras?|flock safety|deflock|alpr|alprs|lpr|lprs|license ?plate (readers?|cameras?|scanners?)|plate (readers?|scanners?)|surveillance cameras?) /, "alpr"],
-  [/ (shooting|shootings|gun|guns) /, "shootings"],
+  [/ (shooting|shootings|gun|guns|(?:got|were|was|been|get|getting) shot) /, "shootings"],
   [/ (crime|crimes|felony|felonies|nypd|police|complaints? to police) /, "nypd"],
   [/ (arrest|arrests) /, "arrests"],
   [/ (crash|crashes|collision|collisions|traffic deaths?|pedestrian|cyclist) /, "collisions"],
@@ -55,7 +55,7 @@ export const DATASET_WORDS: [RegExp, string, string?][] = [
   // Only the whole licenses set: a kind of business ("smoke shops", "laundromats") is one of DCWP's
   // categories, which Ask matches against the catalog's full list and draws as dots (ADR 0030, QA-166).
   [/ (licen[cs]es?|businesses) /, "dcwp"],
-  [/ (eviction|evictions|marshal) /, "evictions"],
+  [/ (eviction|evictions|evicted|marshal) /, "evictions"],
   // Affordable housing (the city's subsidized homes) by name only: "most affordable neighborhoods"
   // asks where rent is lowest, not where subsidized homes were built (Ask audit, Nov 30).
   [/ (affordable (housing|homes|units|apartments|lotter(y|ies))|housing new york|subsidi[sz]ed( housing| homes| units)?|income restricted) /, "affordable"],
@@ -246,7 +246,7 @@ export function parseQuestion(text: string, places: Places | undefined, here?: P
   else if (/ (flat|2d) /.test(s)) patch.relief = false;
   // Dataset words: the first match turns that dataset on as an overlay.
   // Asked with rent, the dataset rides as rings over rent; asked alone, it colors the map itself.
-  const withRent = / (rent|rents|rental) /.test(s);
+  const withRent = / (rent|rents|rental) (?!stabili|regulated )/.test(s);
   for (const [re, ds, cat] of DATASET_WORDS)
     if (re.test(s)) { patch.layers = withRent ? ["rent", ds, "boro"] : [ds, "boro"]; if (cat) patch.cat = cat; understood = true; break; }
   // Every measure named, each word read once: "noise complaints" is 311's noise, not also all of 311.

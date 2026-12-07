@@ -40,6 +40,20 @@ export interface Visits {
   since?: string;
   /** Cloudflare Web Analytics' own count for the same range, when the token can read it. */
   cloudflare?: { visits: number; views: number };
+  /** The latest visits of the last day, newest first. */
+  recent: Recent[];
+}
+
+/** One visit: when it started, where from, on what, and its pages in order (kinds, never places). */
+export interface Recent {
+  id: string;
+  /** First and last event, ms. */
+  at: number;
+  last: number;
+  /** The source's name, or undefined when the visit's start wasn't seen. */
+  source?: string;
+  device: "phone" | "desktop";
+  pages: { label: string; href?: string; n: number }[];
 }
 
 /** Raw rows as the queries return them (Analytics Engine, UTC). */
@@ -58,6 +72,15 @@ export interface MinuteRow {
   t: string;
   k: string;
   n: number;
+}
+/** One event of a visit: v the visit id, i its place in its beacon. */
+export interface VisitRow {
+  v: string;
+  t: string;
+  k: string;
+  x: string;
+  d: string;
+  i: number;
 }
 
 export const TZ = "America/New_York";
@@ -130,20 +153,19 @@ function tally(into: Map<string, Row>, key: string, make: () => Omit<Row, "n">, 
   into.set(key, row);
 }
 
+const isStoryView = (x: string) => /^\/s\/[a-z0-9-]+$/.test(x);
+const kindOf = (key: string): Omit<Row, "n"> => ({ key, label: PAGES[key]?.label ?? key, ...(PAGES[key]?.href ? { href: PAGES[key].href } : {}) });
+const storyOf = (x: string, titles: Record<string, string>): Omit<Row, "n"> => ({ key: x, label: titles[x] ?? x.slice(3), href: x });
+
 /** Pages by kind, and each story by name. A story's view is "/s/<slug>"; the app's are route shapes. */
 export function pagesOf(rows: DetailRow[], titles: Record<string, string>): { pages: Row[]; stories: Row[] } {
   const pages = new Map<string, Row>();
   const stories = new Map<string, Row>();
   for (const r of rows) {
-    const story = /^\/s\/[a-z0-9-]+$/.test(r.x);
+    const story = isStoryView(r.x);
     const key = story ? "/s/:id" : r.x;
-    tally(
-      pages,
-      key,
-      () => ({ key, label: PAGES[key]?.label ?? key, ...(PAGES[key]?.href ? { href: PAGES[key].href } : {}) }),
-      r.n,
-    );
-    if (story) tally(stories, r.x, () => ({ key: r.x, label: titles[r.x] ?? r.x.slice(3), href: r.x }), r.n);
+    tally(pages, key, () => kindOf(key), r.n);
+    if (story) tally(stories, r.x, () => storyOf(r.x, titles), r.n);
   }
   return { pages: [...pages.values()].sort(byCount), stories: [...stories.values()].sort(byCount) };
 }
@@ -253,4 +275,44 @@ export function changeOf(now: number, before: number): number | undefined {
 export function countText(n: number): string {
   if (n < 10_000) return n.toLocaleString("en-US");
   return `${(n / 1000).toFixed(n < 100_000 ? 1 : 0)}k`;
+}
+
+/** A visit's events in the order they happened: by arrival, then place in the beacon. */
+const inOrder = (a: VisitRow, b: VisitRow) => utcMs(a.t) - utcMs(b.t) || a.i - b.i;
+
+function visitOf(id: string, rows: VisitRow[], titles: Record<string, string>): Recent {
+  const sorted = [...rows].sort(inOrder);
+  const from = sorted.find((r) => r.k === "from");
+  const pages: Recent["pages"] = [];
+  for (const r of sorted) {
+    if (r.k !== "view") continue;
+    const page = isStoryView(r.x) ? storyOf(r.x, titles) : kindOf(r.x);
+    const prev = pages[pages.length - 1];
+    // The same kind of page twice in a row (one building, then another) reads as one step, ×2.
+    if (prev?.label === page.label) prev.n += 1;
+    else pages.push({ label: page.label, ...(page.href ? { href: page.href } : {}), n: 1 });
+  }
+  return {
+    id,
+    at: utcMs(sorted[0]?.t ?? ""),
+    last: utcMs(sorted[sorted.length - 1]?.t ?? ""),
+    ...(from ? { source: sourceKey(from.x) } : {}),
+    device: sorted.some((r) => r.d === "phone") ? "phone" : "desktop",
+    pages,
+  };
+}
+
+/** The latest visits, newest first, each with its pages in order. */
+export function recentOf(rows: VisitRow[], titles: Record<string, string>, limit = 30): Recent[] {
+  const by = new Map<string, VisitRow[]>();
+  for (const r of rows) {
+    if (!/^[a-f0-9]{16}$/.test(r.v)) continue;
+    const list = by.get(r.v) ?? [];
+    list.push(r);
+    by.set(r.v, list);
+  }
+  return [...by.entries()]
+    .map(([id, rs]) => visitOf(id, rs, titles))
+    .sort((a, b) => b.last - a.last)
+    .slice(0, limit);
 }
