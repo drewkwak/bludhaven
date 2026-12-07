@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { parseQuery, serializeQuery } from "@bludhaven/schema";
 import { cuisineQuery } from "../src/lib/askLocal";
-import { describeQuery } from "../src/lib/askFits";
+import { describeQuery, readsBoth } from "../src/lib/askFits";
+import { stackAsked } from "../src/lib/chainRead";
 import { viewOfQuery } from "../src/lib/queryView";
 import { cuisineAsk, cuisinesAsked, rankCuisines, readCuisineCat, type CuisinesFile } from "../src/lib/cuisines";
 
@@ -51,6 +52,9 @@ describe("restaurants by cuisine, as asked", () => {
     expect(m && "dataset" in m ? m.cat : undefined).toBe("zip-vs-japanese-pizza");
     expect(describeQuery(q)).toMatch(/ZIP codes where Japanese restaurants outnumber pizza restaurants/);
     expect(viewOfQuery(q, {}).layers).toEqual(["boro"]);
+    // Two things and an area read as a stack; this answer reads both itself, so Ask is still offered it.
+    expect(stackAsked("which zipcode has more japanese restaurants than pizza?")).toBe(true);
+    expect(readsBoth(q)).toBe(true);
   });
   test("ranks: most, fewest among places with enough restaurants, and where one outnumbers another", () => {
     const vs = rankCuisines(FILE, { grain: "zip", order: "vs", a: "japanese", b: "pizza" });

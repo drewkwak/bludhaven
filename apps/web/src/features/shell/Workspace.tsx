@@ -844,12 +844,12 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         const plain = !!r && !(await import("../../lib/askFit")).questionShaped(q);
         if (ctl.signal.aborted) return;
         if (askFlags.pick && !need && !plain) {
-          const [{ describeQuery, describeHref, entityNamer, offered, overTimeOf, queryOverTime }, { answerFits, timeAsked }, { parseQuestion }, { addressesIn }] = await Promise.all([import("../../lib/askFits"), import("../../lib/askFit"), import("../../lib/parse"), import("../../lib/addresses")]);
+          const [{ describeQuery, describeHref, entityNamer, offered, overTimeOf, queryOverTime, readsBoth }, { answerFits, timeAsked }, { parseQuestion }, { addressesIn }] = await Promise.all([import("../../lib/askFits"), import("../../lib/askFit"), import("../../lib/parse"), import("../../lib/addresses")]);
           if (ctl.signal.aborted) return;
           // "Which year …" found a ranking of places: offered as the same counts year by year instead.
           const yearly = r?.kind === "query" && timeAsked(q) ? overTimeOf(r.query) : undefined;
           // Words that stack measures ("asthma and lots of trucks") are never offered one measure's answer (QA-429).
-          const stacked = (await import("../../lib/chainRead")).stackAsked(q);
+          const stacked = !(r?.kind === "query" && readsBoth(r.query)) && (await import("../../lib/chainRead")).stackAsked(q);
           const one = yearly ? { kind: "query" as const, query: yearly } : r;
           const loc = stacked ? undefined : one;
           const read = places ? parseQuestion(q, places).patch.layers?.find((l) => l !== "boro" && l !== "rent") : undefined;
