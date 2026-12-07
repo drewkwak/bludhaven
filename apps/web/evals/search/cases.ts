@@ -340,6 +340,11 @@ export const CASES: Case[] = [
   trend("are noise complaints going up", "trend", "noise|311"),
   trend("rent change in harlem", "trend|area|place", "rent", "harlem"),
   trend("what changed this month", "trend|area|rank"),
+  // Violent crime citywide: NYPD's published counts year by year (lib/violentCrime).
+  trend("violent crime in nyc by year", "trend", "violentcrime"),
+  trend("is violent crime at an all-time low", "trend", "violentcrime"),
+  trend("is violent crime going up in new york city", "trend", "violentcrime"),
+  trend("violent crime", "trend", "violentcrime"),
   // A year range on one count: that count year by year over the years named (lib/yearRange).
   trend("show me the noise complaints from 2016 to 2025", "trend", "311x|noise"),
   trend("noise complaints 2016-2025", "trend", "311x|noise"),

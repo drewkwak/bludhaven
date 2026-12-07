@@ -37,6 +37,7 @@ export function noiseHourAsked(q: string): "night" | "day" {
 /** "Is crime going up in Crown Heights?": a direction over time, which Ask answers for one place (PlaceTrend). */
 export const trendQuestion = (q: string) => /\b(going up|go(?:ing)? down|rising|on the rise|increas\w*|decreas\w*|falling|dropp\w*|getting (?:worse|better|safer)|trend\w*|over (?:time|the years)|up or down)\b/i.test(q);
 
+import { violentAsked } from "./violentCrime";
 export { restaurantAsk, type RestaurantAsk } from "./restaurantAsk";
 import { restaurantAsk } from "./restaurantAsk";
 
@@ -61,9 +62,10 @@ export const buildingFinding = (q: string) =>
  * answer, which would show one measure's map or yearly counts instead of the comparison asked for.
  */
 export const findingAsked = (q: string) =>
-  buildingFinding(q) ||
+  // Violent crime citywide has its own answer from NYPD's published counts, trend words or not.
+  !violentAsked(q) && (buildingFinding(q) ||
   trendQuestion(q) ||
-  /\b(more likely|less likely|tend to|correlat\w*|link(?:ed)? (?:to|between|with)|relationship|related to|go together|per (?:home|household|apartment|unit)|compared? (?:to|with) the (?:city|rest)|than the (?:city|rest)|vs\.? the city|empeor\w*|mejor\w*|subiendo|bajando|aumentando|disminuyendo|relación|por vivienda|que la ciudad)\b/i.test(q);
+  /\b(more likely|less likely|tend to|correlat\w*|link(?:ed)? (?:to|between|with)|relationship|related to|go together|per (?:home|household|apartment|unit)|compared? (?:to|with) the (?:city|rest)|than the (?:city|rest)|vs\.? the city|empeor\w*|mejor\w*|subiendo|bajando|aumentando|disminuyendo|relación|por vivienda|que la ciudad)\b/i.test(q));
 
 /**
  * Whether a typed question goes to Ask instead of opening a map: shapes the map can't show (a year

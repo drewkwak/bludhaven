@@ -62,6 +62,7 @@ const rules: Rule[] = [
   r("quejas? (?:de|por) ruido", "noise complaints"),
   // Hate crimes (lib/hate): the crime and its motive, before "crimen" alone reads as crime.
   r("(?:crimenes|crimen|delitos?|ataques?|incidentes?|agresiones?) (?:de|por) odio", "hate crimes"),
+  r("(?:crimenes|crimen|delitos?|delincuencia) violent[oa]s?", "violent crime"),
   r("antisemitas?", "antisemitic"),
   r("contra (?:los |las |la )?(?:comunidad )?asiatic[oa]s?", "against asians"),
   r("contra (?:los |las |la )?(?:comunidad )?judi[oa]s?", "against jews"),
