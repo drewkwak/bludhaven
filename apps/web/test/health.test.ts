@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { latest, pickIndicator, pickMeasure, type EhdpIndicator } from "../src/lib/health";
+import { indicatorName, latest, pickAsked, pickIndicator, pickMeasure, type EhdpIndicator } from "../src/lib/health";
+import { describeQuery } from "../src/lib/askFits";
 
 const M = (id: number, type: string, geos = ["CD", "Citywide"]) => ({ id, name: type, type, geos });
 const inds: EhdpIndicator[] = [
@@ -19,6 +20,17 @@ describe("health", () => {
   test("rent and crime belong to other answers; vague questions pick nothing", () => {
     expect(pickIndicator("where is rent burden highest", inds)).toBeUndefined();
     expect(pickIndicator("which neighborhoods are worst", inds)).toBeUndefined();
+  });
+  test("a borough or 'high' named, or a second measure, still finds the indicator", () => {
+    expect(pickIndicator("neighborhoods in queens with high asthma rates", inds)?.id).toBe(2380);
+    expect(pickAsked("neighborhoods in queens with high asthma rates and lots of trucks", inds)?.id).toBe(2380);
+    expect(pickAsked("asthma rates and rent", inds)).toBeUndefined();
+  });
+  test("Ask is told which indicator the built-in answer ranks", () => {
+    pickAsked("asthma rates by neighborhood", inds);
+    expect(indicatorName(2380)).toBe(inds[0]!.name);
+    const q = { op: "rank" as const, entities: [], time: { kind: "latest" as const }, norm: { kind: "raw" as const }, measures: [{ dataset: "ehdp", cat: "2380-1199" }] };
+    expect(describeQuery(q)).toContain("Asthma emergency department visits");
   });
   test("age-adjusted rate first, never a count, at a geography we can place", () => {
     expect(pickMeasure(inds[0]!)).toEqual({ m: inds[0]!.measures[2]!, geo: "CD" });
