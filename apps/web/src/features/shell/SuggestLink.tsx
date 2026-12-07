@@ -17,7 +17,6 @@ export function SuggestLink({ sx }: { sx?: StyleXStyles }) {
     <a
       href={localHref(`/suggest?page=${encodeURIComponent(page)}`)}
       aria-label={m.suggest_menu()}
-      title={m.suggest_menu()}
       {...stylex.props(part.btn, part.quiet, s.link, sx)}
     >
       <svg aria-hidden="true" viewBox="0 0 16 16" {...stylex.props(s.icon)}>
@@ -33,7 +32,9 @@ const s = stylex.create({
     flexShrink: 0,
     gap: "6px",
     color: { default: color.fg2, ":hover": color.fg },
-    paddingInline: { default: null, [media.phone]: "8px" },
+    // A conditional value replaces the whole property, so `default: null` here would drop the
+    // shared button's padding (parts.ts btn) and the hover fill would end at the label's edge.
+    paddingInline: { default: "14px", [media.phone]: "8px" },
   },
   icon: {
     width: "16px",
