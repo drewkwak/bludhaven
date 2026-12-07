@@ -117,7 +117,7 @@ td.r{color:var(--amber);font-weight:600}
 .bul i.y{color:#111}
 
 /* station finder */
-.find{margin:18px 0 0;position:relative}
+.find{margin:28px 0 0;padding:20px;border:1px solid #2a323d;border-radius:10px;position:relative}
 .find label{display:block;font:600 17px/1.3 var(--cond);margin:0 0 8px}
 .find input{width:100%;font:400 18px var(--cond);color:var(--ink);background:#121720;border:1px solid #333d4a;border-radius:8px;padding:12px 14px;outline:none}
 .find input:focus{border-color:var(--amber)}
@@ -126,6 +126,7 @@ td.r{color:var(--amber);font-weight:600}
 .sug li{padding:9px 14px;cursor:pointer;font:400 16px var(--cond)}
 .sug li[aria-selected="true"],.sug li:hover{background:#1c2430}
 .res{margin:14px 0 0;font:400 17px/1.5 var(--serif);min-height:1.5em}
+.res:empty{display:none}
 .res b{font-family:var(--cond);font-weight:600}
 
 .note{font-size:16px;color:var(--ink2)}
@@ -178,7 +179,7 @@ footer a{text-decoration:none}
 
 <article>
 <p>When a violent crime in the subway makes the news, the first question most riders ask is where it happened. The city's own records say the better question is when.</p>
-<p>From 2023 through 2025, the NYPD recorded <b class="num">3,086</b> robberies, felony assaults and rapes in the subway, about 1,030 a year. That is roughly one for every 1.3 million rides. But they are not spread across the day the way riders are.</p>
+<p>From 2023 through 2025, the NYPD recorded <b class="num">3,086</b> robberies, felony assaults and rapes in the subway, about 1,030 a year, edging down each year from 1,088 in 2023 to 989 in 2025. That is roughly one for every 1.3 million rides. But they are not spread across the day the way riders are.</p>
 
 <figure class="wide">
   <p class="ft">Each hour's share of the day's rides and of its violent felonies</p>
@@ -186,32 +187,27 @@ footer a{text-decoration:none}
   <p class="src">Violent felonies, 2023 to 2025, by the hour the crime began, as reported to the NYPD. Rides, 2025, are entries at the turnstiles.</p>
 </figure>
 
-<p>Between midnight and 5 a.m., the subway carries <b class="num">2.2%</b> of its rides and sees <b class="num am">25.7%</b> of its violent felonies. At 2 a.m., there was about one violent felony for every 56,000 rides. At 8 a.m., there was one for every 3.2 million.</p>
-
-<figure>
-  <p class="ft">Violent felonies per million rides, by hour</p>
-  <div class="chart" id="c-rate" role="img" aria-label="About 18 per million rides at 2 and 3 a.m., under 1 from 6 a.m. to 8 p.m."></div>
-</figure>
-
-<p>Part of that gap comes from how riders are counted. The turnstiles count people coming in, not people already on a train, and not everyone in a station at 3 a.m. paid a fare. Neither comes close to closing a gap of more than 50 times.</p>
+<p>Between midnight and 5 a.m., the subway carries <b class="num">2.2%</b> of its rides and sees <b class="num am">25.7%</b> of its violent felonies. Per ride, that is a gap of more than 50 times: at 2 a.m., about one violent felony for every 56,000 rides; at 8 a.m., one for every 3.2 million. Part of that gap comes from how riders are counted. The turnstiles count people coming in, not people already on a train, and not everyone in a station at 3 a.m. paid a fare. Neither comes close to closing it.</p>
 
 <h2>It's the hour, not the weekend</h2>
 <p>Friday and Saturday nights don't stand out. Between midnight and 5 a.m., Saturday and Sunday mornings had <b class="num">9.4</b> violent felonies per million rides; weekday mornings had <b class="num">8.9</b>. Sunday has the highest rate of any day, 1.3 per million rides against about 0.7 on weekdays, because more of its riding happens late.</p>
 
+<h2>One in four felony assaults is on a police officer</h2>
+<p>The NYPD files <b class="num">423</b> of the subway's <b class="num">1,695</b> felony assaults as assaults on a police or peace officer, and <b class="num">119</b> more as assaults on other public service employees. Together that is about one in three. They count in every total in this story, as the NYPD counts them.</p>
+
 <h2>Each crime keeps its own clock</h2>
-<p>The violent felonies above aren't the only crimes with a schedule. Three kinds of complaints, each drawn on its own scale:</p>
+<p>The late-night spike isn't every crime. Look closer and the subway runs on three different clocks, each drawn here on its own scale:</p>
 <figure class="wide">
   <div class="clocks">
     <div class="clock"><h3>Theft from a sleeping rider</h3><p>Grand larceny from a person asleep or passed out, 1,055 complaints. Two in three were between midnight and 6&nbsp;a.m.</p><div class="chart" id="k-lush"></div></div>
     <div class="clock"><h3>Groping and other sexual abuse</h3><p>1,077 complaints. They follow the crowds: the peaks are the rush hours.</p><div class="chart" id="k-sex"></div></div>
-    <div class="clock"><h3>Felony assault</h3><p>1,153 complaints, not counting assaults on police or other public workers. Highest from 3 to 5&nbsp;p.m.</p><div class="chart" id="k-fa"></div></div>
+    <div class="clock"><h3>Felony assault</h3><p>1,153 complaints, not counting assaults on police or other public workers. Highest in the 3 and 4&nbsp;p.m. hours.</p><div class="chart" id="k-fa"></div></div>
   </div>
 </figure>
-<p>Assaults on police officers are a large share of subway violence: <b class="num">423</b> of the <b class="num">1,695</b> felony assaults, one in four. They are left out of the chart above and kept in every total, as the NYPD counts them.</p>
 
 <h2>Where: the busiest stations, and the Bronx</h2>
 <p>Times Sq-42 St had more violent felonies than any other station, <b class="num">62</b> in three years. It also has more riders than any other, so per ride it comes in below the subway's average: 0.4 per million rides against 0.8. Jackson Hts-Roosevelt Av (53) and 14 St-Union Sq (41) come next by count.</p>
-<p>Per ride, the risk sits in smaller stations, and many of them are in the Bronx. Bronx stations take <b class="num">7%</b> of the subway's rides and saw <b class="num am">18%</b> of its violent felonies, <b class="num">2.1</b> per million rides against <b class="num">0.7</b> everywhere else.</p>
+<p>Per ride, the risk sits in smaller stations, and many of them are in the Bronx. Bronx stations take <b class="num">7%</b> of the subway's rides and saw <b class="num am">18%</b> of its violent felonies, <b class="num">2.1</b> per million rides against <b class="num">0.7</b> everywhere else. Look up your own stop below the map.</p>
 
 <figure class="wide">
   <p class="ft">Violent felonies at each station, 2023 to 2025</p>
@@ -219,18 +215,19 @@ footer a{text-decoration:none}
   <div class="mapwrap"><div class="chart map" id="map" role="img" aria-label="Map of subway stations. The largest circles are in Midtown Manhattan. Most stations above twice the average rate per ride are in the Bronx, Harlem and eastern Brooklyn and Queens."></div></div>
 </figure>
 
-<p class="ft" style="margin-top:8px">Highest rate per ride, stations with at least 15 violent felonies</p>
-<table id="tbl"><thead><tr><th>Station</th><th>Violent felonies<br>2023 to 2025</th><th class="hide-s">Rides a year</th><th>Per million rides</th></tr></thead><tbody></tbody></table>
-<p class="src">The subway as a whole: 0.8 per million rides.</p>
-
 <div class="find">
-  <label for="q">Look up a station</label>
+  <label for="q">See where your stop lands</label>
   <input id="q" type="search" autocomplete="off" placeholder="Station name, like Fordham Rd" role="combobox" aria-expanded="false" aria-controls="sug" aria-autocomplete="list">
   <ul class="sug" id="sug" role="listbox" hidden></ul>
   <p class="res" id="res" aria-live="polite"></p>
 </div>
 
-<p style="margin-top:30px">No line stands out much once ridership is counted. Stations on the 1 and the W had 0.5 violent felonies per million rides; stations on the J and the 5, 0.9. Where a line runs matters more than which line it is.</p>
+<p class="ft" style="margin-top:36px">Highest rate per ride, stations with at least 15 violent felonies</p>
+<table id="tbl"><thead><tr><th>Station</th><th>Violent felonies<br>2023 to 2025</th><th class="hide-s">Rides a year</th><th>Per million rides</th></tr></thead><tbody></tbody></table>
+<p class="src">The subway as a whole: 0.8 per million rides.</p>
+
+
+<p>No line stands out much once ridership is counted. Stations on the 1 and the W had 0.5 violent felonies per million rides; stations on the J and the 5, 0.9. Where a line runs matters more than which line it is.</p>
 
 <h2>No summer spike</h2>
 <p>On the street, violence rises with the heat. Across the city, felony assaults run about 27% higher from June through August than from December through February. In the subway, they don't: summer and winter come within 2% of each other, day for day.</p>
@@ -239,10 +236,11 @@ footer a{text-decoration:none}
   <div class="chart" id="c-season" role="img" aria-label="Citywide felony assaults rise to 18 percent above average in June. Subway felony assaults stay close to average all year."></div>
   <p class="src">Daily average for each month, 2023 to 2025. 100 is each series' average day.</p>
 </figure>
+<p>The subway doesn't keep the city's seasons, and it doesn't keep its weekends. It keeps the hours when the trains run nearly empty: the fewer riders there are, the higher each one's odds.</p>
 
 <div class="method">
 <h2>How we counted</h2>
-<p>Complaints are from the NYPD's public complaint file, every record whose place is the subway (premise "TRANSIT - NYC SUBWAY") with an occurrence date from Jan. 1, 2023, to Dec. 31, 2025. Violent felonies are the NYPD's own four: murder, rape, robbery and felony assault. The public file lists no murders at the subway premise for these years, so killings in the subway are not in these counts. The hour is the hour the crime began, as the victim reported it.</p>
+<p>Complaints are from the NYPD's public complaint file, every record whose place is the subway (premise "TRANSIT - NYC SUBWAY") with an occurrence date from Jan. 1, 2023, to Dec. 31, 2025. Violent felonies are the NYPD's own four: murder, rape, robbery and felony assault. The public file lists no murders at the subway premise for these years: about half of the roughly 1,000 killings it lists for 2023 to 2025 have no premise at all, and none is marked as the subway. Killings in the subway are therefore not in these counts. The hour is the hour the crime began, as the victim reported it.</p>
 <p>Each complaint is matched to the station complex at its point when the point is a station; about one in eight records carries the point of the transit district office that took the report, and those are matched by the station name instead. 3,056 of 3,086 violent felonies matched a station. Rides are 2025 entries from the MTA's hourly ridership file; a station's rate is its yearly average of violent felonies over its 2025 rides. A station on several lines counts for each line. The Staten Island Railway is left out.</p>
 <p>Records name no victims or suspects, and this story reads no fields about them.</p>
 <p>Sources: <a href="https://data.cityofnewyork.us/Public-Safety/NYPD-Complaint-Data-Historic/qgea-i56i">NYPD Complaint Data Historic</a>, <a href="https://data.ny.gov/Transportation/MTA-Subway-Hourly-Ridership-Beginning-2025/5wq4-mkjj">MTA Subway Hourly Ridership</a>, <a href="https://new.mta.info/developers">MTA subway schedule (GTFS)</a>, <a href="https://data.cityofnewyork.us/City-Government/Borough-Boundaries/gthc-hcne">Borough Boundaries</a>.</p>
@@ -301,22 +299,6 @@ function dayChart() {
   el("text", { x: bandMid, y: m.t + 51, "text-anchor": "middle", class: "lab-r" }, svg, "2% of rides");
   el("text", { x: x(17), y: y(9.47) - 8, "text-anchor": "middle", class: "lab-r" }, svg, "Rides");
   el("text", { x: x(21), y: y(5.48) - 12, "text-anchor": "middle", class: "lab-a" }, svg, "Violent felonies");
-}
-
-function rateChart() {
-  const { svg, w } = frame("c-rate", 250);
-  const narrow = w < 560;
-  const m = { l: 30, r: 8, t: 26, b: 30 }, H = 250 - m.t - m.b, W = w - m.l - m.r;
-  const max = 20, bw = W / 24;
-  const x = (h) => m.l + bw * h + bw / 2, y = (v) => m.t + H - (v / max) * H;
-  for (const v of [0, 10, 20]) {
-    el("line", { x1: m.l, x2: w - m.r, y1: y(v), y2: y(v), class: v ? "tick" : "base" }, svg);
-    el("text", { x: m.l - 6, y: y(v) + 4, "text-anchor": "end" }, svg, v);
-  }
-  D.hours.rate.forEach((v, h) => el("rect", { x: m.l + bw * h + 1.5, y: y(v), width: bw - 3, height: Math.max(1, y(0) - y(v)), fill: v > 3 ? "var(--amber)" : "#8a6a3a" }, svg));
-  hourAxis(svg, x, y(0), w, narrow);
-  el("text", { x: x(2) + bw * 0.6, y: y(17.77) - 8, "text-anchor": "start", class: "lab-a" }, svg, "17.8 at 2 a.m.");
-  el("text", { x: x(8), y: y(0.31) - 10, "text-anchor": "middle", class: "lab" }, svg, "0.3 at 8 a.m.");
 }
 
 function clock(id, data) {
@@ -436,7 +418,7 @@ function drawAll() {
   const w = document.documentElement.clientWidth;
   if (w === lastW) return;
   lastW = w;
-  dayChart(); rateChart(); seasonChart();
+  dayChart(); seasonChart();
   clock("k-lush", D.clocks.lush); clock("k-sex", D.clocks.sex); clock("k-fa", D.clocks.fa);
   mapChart(sel);
 }
