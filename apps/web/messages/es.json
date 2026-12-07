@@ -4073,6 +4073,7 @@
       }
     }
   ],
+  "ch_kick_fell": "{kick} · no hay cifras por {asked}",
   "ch_label": "Zonas comparadas paso a paso",
   "ch_layers": "Capas de esta búsqueda",
   "ch_left": "Quedan {c} {many} después de esta capa",

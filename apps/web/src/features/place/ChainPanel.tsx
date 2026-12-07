@@ -88,6 +88,12 @@ function headlineOf(r: Ready): string | undefined {
   return out.kept < out.eligible ? msg.ch_h_set({ k: count(out.kept), n: count(out.eligible), many }) : undefined;
 }
 
+/** The card's header: the level, and why it isn't the one asked for (demo #15). */
+function kickOf(r: Ready | undefined, grain: ChainGrain): string {
+  const kick = msg.ch_kick({ level: grain });
+  return r?.asked ? msg.ch_kick_fell({ kick, asked: r.asked }) : kick;
+}
+
 function ledeOf(d: ChainData | undefined, r: Ready | undefined, chain: Chain): string | undefined {
   if (d === undefined) return msg.ch_reading();
   if (!d.ok) {
@@ -384,7 +390,7 @@ export function ChainPanel({
   return (
     <Answer
       label={msg.ch_label()}
-      kick={msg.ch_kick({ level: grain })}
+      kick={kickOf(r, grain)}
       note={r ? notesOf(r, (f) => places?.borough[f]?.[0] ?? f) : undefined}
     >
       {/* The steps first: on a phone the sheet's first view shows what was asked, then the finding. */}

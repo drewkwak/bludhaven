@@ -4073,6 +4073,7 @@
       }
     }
   ],
+  "ch_kick_fell": "{kick} · none published by {asked}",
   "ch_label": "Areas compared step by step",
   "ch_layers": "Layers of this search",
   "ch_left": "{c} {many} left after this layer",
