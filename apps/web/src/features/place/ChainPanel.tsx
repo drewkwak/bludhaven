@@ -16,6 +16,7 @@ import { runChain, type ChainOut, type ChainRow, type Link } from "../../lib/cha
 import { scatterOf } from "../../lib/chainScatter";
 import { Layers, ruleOf, unitOf } from "./ChainLayers";
 import { usePlateShapes } from "./ChainPlates";
+import { chainNote } from "../../lib/chainNote";
 import { chainLabel, loadChain, type ChainData } from "../../lib/chainLoad";
 import { useAsync, type Places } from "../../lib/data";
 import { localHref } from "../../lib/i18n";
@@ -96,7 +97,8 @@ function ledeOf(d: ChainData | undefined, r: Ready | undefined, chain: Chain): s
   if (!r) return undefined;
   // A level the measures don't come by is said first, before any number read at another (QA-416).
   const level = r.asked ? msg.ch_level_note({ asked: r.asked, many: r.many }) : "";
-  return [level, findingOf(r)].filter(Boolean).join(" ") || undefined;
+  // What a partial reading left out is said first, with the stack it opened (QA-429).
+  return [chainNote(chain), level, findingOf(r)].filter(Boolean).join(" ") || undefined;
 }
 
 /** Areas left out for a base too small: "1 ZIP code … is", "12 ZIP codes … are". */

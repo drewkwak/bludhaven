@@ -843,7 +843,10 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
           if (ctl.signal.aborted) return;
           // "Which year …" found a ranking of places: offered as the same counts year by year instead.
           const yearly = r?.kind === "query" && timeAsked(q) ? overTimeOf(r.query) : undefined;
-          const loc = yearly ? { kind: "query" as const, query: yearly } : r;
+          // Words that stack measures ("asthma and lots of trucks") are never offered one measure's answer (QA-429).
+          const stacked = (await import("../../lib/chainRead")).stackAsked(q);
+          const one = yearly ? { kind: "query" as const, query: yearly } : r;
+          const loc = stacked ? undefined : one;
           const read = places ? parseQuestion(q, places).patch.layers?.find((l) => l !== "boro" && l !== "rent") : undefined;
           // A building is named by the address asked, else as its page names it, so Ask sees the answer is about it.
           const name = entityNamer(addressesIn(q)[0], building?.bbl ? building.label : lot ? here?.label : undefined, (id) => places?.nta[id]?.[0]);

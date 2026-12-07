@@ -9,8 +9,12 @@ export const RENT: MeasureRef = { dataset: "rent" };
 export const VALUES = new Set(["acs", "rent"]);
 /** Words that carry their own rule with them: "low-income", "wealthy". */
 export const RULED: [RegExp, MeasureRef, Keep][] = [
-  [/(?:low|lower|lowest|poor|poorer|poorest)[- ]income|poor(?:er|est)?/, INCOME, "below"],
-  [/(?:high|higher|highest)[- ]income|wealthy|wealthier|wealthiest|rich|richer|richest|affluent/, INCOME, "above"],
+  [/(?:low|lower|lowest|poor|poorer|poorest)[- ]income|poor(?:er|est)?|working[- ]class|low[- ]wage/, INCOME, "below"],
+  [
+    /(?:high|higher|highest)[- ]income|wealthy|wealthier|wealthiest|rich|richer|richest|affluent|well[- ]off|well[- ]to[- ]do/,
+    INCOME,
+    "above",
+  ],
   [/(?:high|higher|highest)[- ]rents?|expensive|pricey|pricier/, RENT, "above"],
   [/(?:low|lower|lowest|cheap|cheaper)[- ]rents?|cheap|cheaper|cheapest|inexpensive/, RENT, "below"],
 ];
@@ -70,7 +74,7 @@ export const MEASURES: [RegExp, MeasureRef][] = [
   ],
   [/(?:dob|building|construction) complaints?/, { dataset: "dobcomplaints" }],
   [
-    /(?:restaurants? (?:with )?(?:an? )?)?c grades?|c graded restaurants?|restaurants? graded c/,
+    /(?:restaurants? (?:with )?(?:an? )?)?(?:c|bad|low|failing|poor) grades?|c graded restaurants?|restaurants? graded c/,
     { dataset: "grades", cat: "c" },
   ],
   [/(?:graded )?restaurants?(?: grades?| inspections?)?/, { dataset: "grades" }],
@@ -220,4 +224,4 @@ export const RISKY =
 
 /** Measures people stack that no chain holds: they still mark a search as a stack, for Ask. */
 export const UNHELD =
-  /asthma|air (?:quality|pollution)|pollution|garbage|trash|litter|graffiti|schools?|rent burden(?:ed)?|homeless(?:ness)?|shelters?|obesity|diabetes|overdoses?|poverty|unemployment|jobs|subway (?:ridership|stations?)|parks?|heat vulnerability|restaurant violations?/;
+  /asthma|(?:bad |dirty |poor |clean )?air(?: quality| pollution)?|pollution|trucks?(?: traffic)?|garbage|trash|litter|graffiti|schools?|rent burden(?:ed)?|homeless(?:ness)?|shelters?|obesity|diabetes|overdoses?|poverty|unemployment|jobs|(?:near (?:the |a )?)?subway(?: ridership| stations?)?|parks?|heat vulnerability|restaurant violations?/;

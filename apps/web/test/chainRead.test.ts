@@ -132,6 +132,13 @@ describe("readChain wordings people type", () => {
     );
   });
 
+  test("one held measure beside one not held opens a partial stack that names what it left out", () => {
+    const got = readChain("show me neighborhoods that are poor and have bad air", false, "partial");
+    expect(got?.chain.steps.map((st) => `${st.measure.dataset}:${st.keep}`)).toEqual(["acs:below"]);
+    expect(got?.left).toEqual(["bad air"]);
+    expect(read("compare rats and restaurants with bad grades by zip")).toBe("zip city rodents~grades.c");
+  });
+
   test("both, the most and fewer cut in a stack (QA-425)", () => {
     expect(read("where do felony assaults and noise complaints both run high")).toBe(
       "auto city crimetypes.felony-assault:d:above~noise311:d:above",

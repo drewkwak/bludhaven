@@ -205,7 +205,10 @@ async function softStack(input: string, d: Decision, env: RouteEnv): Promise<Dec
 async function dropsStack(input: string, d: Decision): Promise<boolean> {
   const words = await import("../../lib/chainRead");
   if (d.do === "say") return (d.rule === "unread-part" || d.rule === "unread") && words.looksChained(input);
-  if (d.do === "ask") return d.rule === "asks-first" && words.overAreas(input);
+  if (d.do === "ask")
+    return (d.rule === "asks-first" || d.rule === "not-parsed") && (words.overAreas(input) || words.stackAsked(input));
+  // A page named among stacked measures ("rats and restaurants with bad grades by zip") is not the answer.
+  if (d.do === "page") return words.stackAsked(input) && words.measuresNamed(input) >= 2;
   if (d.do !== "nav" || d.patch.query || d.patch.chain || (d.patch.sel ?? []).length > 0) return false;
   return words.measuresNamed(input) >= 2;
 }

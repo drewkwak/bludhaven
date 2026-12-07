@@ -115,8 +115,8 @@ const p = stylex.create({
     position: "relative",
     display: "block",
     alignSelf: "stretch",
-    width: { default: "150px", [media.phone]: "92px" },
-    "--ps": { default: "104px", [media.phone]: "64px" },
+    width: { default: "164px", [media.phone]: "96px" },
+    "--ps": { default: "116px", [media.phone]: "68px" },
   },
   plate: {
     position: "absolute",

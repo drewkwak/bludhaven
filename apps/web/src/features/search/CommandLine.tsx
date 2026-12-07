@@ -26,7 +26,7 @@ import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { part, TextButton } from "@bludhaven/ui";
-import type { ViewSearch } from "@bludhaven/schema";
+import type { Chain, ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadManifest, type Places } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
@@ -82,6 +82,10 @@ const cityHits = (typed: string, geo: Awaited<ReturnType<typeof geocodeAll>>): A
 
 /** No place rows while the parse catches up with the text (a stable empty list). */
 const NO_ROWS: ReturnType<typeof placesTyped> = [];
+
+
+/** A partial stack's note goes with it to its panel (lib/chainNote). */
+const keepNote = (chain: Chain, note: string) => void import("../../lib/chainNote").then((x) => x.keepChainNote(chain, note));
 
 export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onCompare, onAsk, asking, ev, here, run, onRan, drawn, pending, guide }: {
   boot: Boot; search: ViewSearch; r: Resolved; nav: Nav; places: Places | undefined;
@@ -350,7 +354,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
       if (d.do === "ask") {
         // The map's reading of the words is offered too: a ranking by the measure named, a map of it.
         // Not for stacked words: one measure's map would answer a stack with half of it (QA-426).
-        const stacked = d.rule === "chain-ask" || (await import("../../lib/chainRead")).looksChained(text);
+        const stacked = d.rule === "chain-ask" || (await import("../../lib/chainRead")).stackAsked(text);
         const map = !stacked && (d.rule === "asks-first" || d.rule === "finding") ? await routeSearch(text, { ...env, mapReading: true }).catch(() => undefined) : undefined;
         if (newer()) return;
         if (map && (map.do === "place" || map.do === "nav")) {
@@ -387,6 +391,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
       case "ask": return onAsk(d.text, false, undefined, d.about);
       case "place": return onPlace(d.place, d.patch);
       case "nav":
+        if (d.rule === "chain-partial" && d.note && d.patch.chain) keepNote(d.patch.chain, d.note);
         nav(d.patch, { push: true, fresh: true });
         if (d.compare) onCompare(d.compare);
         return;

@@ -212,9 +212,9 @@ function Layer({
     nav({ chain: { ...chain, steps: chain.steps.map((x, i) => (i === j ? step : x)) } }, { push: true });
   };
   return (
-    <li {...stylex.props(l.row, chain.sort === j && l.on)} style={{ zIndex: j + 2 }}>
+    <li {...stylex.props(l.row)} style={{ zIndex: j + 2 }}>
       {plate}
-      <span aria-hidden="true" {...stylex.props(l.num)}>
+      <span aria-hidden="true" {...stylex.props(l.num, chain.sort === j && l.on)}>
         {j + 1}
       </span>
       <div {...stylex.props(l.main)}>
@@ -305,7 +305,7 @@ const l = stylex.create({
     borderRadius: shape.radiusMd,
   },
   start: { fontSize: t.sm, color: color.fg2 },
-  startRow: { borderBottomWidth: 0, zIndex: 1 },
+  startRow: { zIndex: 1 },
   list: { listStyle: "none", margin: 0, padding: 0 },
   row: {
     display: "grid",
@@ -313,13 +313,11 @@ const l = stylex.create({
     gridTemplateColumns: "auto auto 1fr auto auto",
     alignItems: "center",
     columnGap: "10px",
-    minHeight: { default: "68px", [media.phone]: "56px" },
-    paddingBlock: "8px",
-    borderBottomWidth: "1px",
-    borderBottomStyle: "solid",
-    borderBottomColor: color.edge,
+    minHeight: { default: "64px", [media.phone]: "54px" },
+    paddingBlock: "6px",
   },
-  on: { backgroundColor: color.select, marginInline: "-12px", paddingInline: "12px" },
+  // The layer the list sorts by: its number filled, its plate lifted.
+  on: { backgroundColor: color.solid, borderColor: color.solid, color: color.onSolid },
   num: {
     display: "inline-grid",
     placeItems: "center",

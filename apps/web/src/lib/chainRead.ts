@@ -270,8 +270,11 @@ function partsOf(t: string, mode: ReadMode) {
   if (!passes(unknown, unheld.length, mode) || ms.length === 0 || ms.length > MAX_STEPS) return undefined;
   if (grains.size > 1 || boros.size > 1) return undefined;
   const left = [...unheld, ...unknown];
-  return { leadN, grain: [...grains][0], boro: [...boros][0], areas, ms, rules, norms, left };
+  return { leadN, grain: [...grains][0], boro: [...boros][0], areas, ms, rules, norms, left, unheld: unheld.length };
 }
+
+const enough = (p: { ms: readonly Found[]; unheld: number }, mode: ReadMode) =>
+  mode === "strict" || p.ms.length + (mode === "partial" ? p.unheld : 0) >= 2;
 
 /**
  * A chain from a search's words, or undefined when the words ask for something else. `single` takes
@@ -282,14 +285,16 @@ function partsOf(t: string, mode: ReadMode) {
 export function readChain(text: string, single = false, mode: ReadMode = "strict"): ChainRead | undefined {
   const t = norm(text);
   const p = partsOf(t, mode);
-  if (!p || (mode !== "strict" && p.ms.length < 2)) return undefined;
+  // A loose or partial reading needs two measures named; one held beside one we don't hold ("poor
+  // neighborhoods with bad air") opens as a partial stack that says what it left out.
+  if (!p || !enough(p, mode)) return undefined;
   const steps: ChainStep[] = p.ms.map((f) => ({ measure: f.measure, norm: "d", keep: f.keep ?? "show" }));
   if (!withRules(steps, p.rules, p.ms, t)) return undefined;
   withNorms(steps, p.norms, p.ms);
   shared(steps, p, t);
   finish(steps, p.ms, t, p.leadN);
   const adding = / (?:add|and|plus|also|then|with)$/.test(t.slice(0, p.ms[0]?.at.from ?? 0).trimEnd());
-  if (!isChain(steps, p, adding, single)) return undefined;
+  if (!isChain(steps, p, adding, single || mode === "partial")) return undefined;
   const addOnly = !p.grain && !p.areas && (adding || steps.length === 1);
   return { chain: chainOf(steps, p), addOnly, ...(mode === "partial" && p.left.length > 0 ? { left: p.left } : {}) };
 }
@@ -398,4 +403,11 @@ export function overAreas(text: string): boolean {
   const s = { v: norm(text) };
   const level = GRAINS.some(([re]) => take(s, re).length > 0) || take(s, AREAS).length > 0;
   return level && measuresIn(s).length + take(s, UNHELD).length >= 2;
+}
+
+/** Words that ask a stack over a level of areas ("bronx neighborhoods with asthma and trucks"). */
+export function stackAsked(text: string): boolean {
+  const s = { v: norm(text) };
+  const level = GRAINS.some(([re]) => take(s, re).length > 0) || take(s, AREAS).length > 0;
+  return level && looksChained(text);
 }
