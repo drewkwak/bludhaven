@@ -233,7 +233,7 @@ async function stackTry(input: string, d: Decision, env: RouteEnv): Promise<Deci
   }
   // A "don't have" for words the chain reader reads whole is wrong: it holds every measure it reads.
   const unread = d.do === "say" && (d.rule === "unread-part" || d.rule === "unread" || d.rule === "dont-have");
-  const cut = (unread || CUT_FROM.has(d.rule)) && (await cutAsked(input));
+  const cut = (unread || CUT_FROM.has(d.rule)) && (await oneCut(input));
   const one = unread || cut ? await singleChain(input, cut).catch(() => undefined) : undefined;
   if (one) return one;
   if (!(await dropsStack(input, d))) return softStack(input, d, env);
@@ -503,6 +503,22 @@ export async function cutAsked(text: string): Promise<boolean> {
   const level = chain?.grain !== undefined || /\b(?:average|avg|median|normal|typical|the city|citywide|city rate)\b/i.test(text);
   return level && (keep === "above" || keep === "below");
 }
+
+/**
+ * One measure ranked over a named level ("neighborhoods with the fewest evictions", "top 10 ZIP codes
+ * for shootings"): a one-layer stack of the top or bottom ten at that level, never a tract list or a
+ * list of records (QA-443, QA-478).
+ */
+export async function rankAsked(text: string): Promise<boolean> {
+  const chain = (await import("../../lib/chainRead")).readChain(text, true)?.chain;
+  const st = chain?.steps.length === 1 ? chain.steps[0] : undefined;
+  // A rate asked outright ("per home") is the rate recipe's, answered by Ask.
+  if (chain?.grain === undefined || chain.grain === "tract" || st === undefined || st.norm !== "d") return false;
+  return st.keep === "top" || st.keep === "bottom" || (st.keep === "show" && /\b(?:most|highest|worst|biggest|fewest|least|lowest)\b/i.test(text));
+}
+
+/** One measure cut or ranked over a level, read as a one-layer stack. */
+const oneCut = async (text: string) => (await cutAsked(text)) || (await rankAsked(text));
 
 /** Answers a one-measure cut is read before: a map of the measure, a finding, Ask. */
 const CUT_FROM = new Set(["map", "finding", "unread-ask", "asks-first"]);
