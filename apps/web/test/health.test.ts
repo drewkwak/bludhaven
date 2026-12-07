@@ -52,3 +52,12 @@ test("a where question, not one about this place", () => {
   expect(asksWhere("tell me about asthma")).toBe(false);
 });
 test("hottest is a where question", () => expect(asksWhere("Hottest neighborhoods in summer")).toBe(true));
+
+test("two things asked: the indicator named first", () => {
+  const two = [
+    { id: 2380, name: "Asthma emergency department visits (adults)", measures: [M(1198, "Estimated annual rate", ["CD"])] },
+    { id: 2114, name: "Traffic density (trucks)", measures: [M(645, "Truck traffic, Million miles", ["CD"])] },
+  ];
+  expect(pickAsked("asthma and truck traffic in Queens", two)?.id).toBe(2380);
+  expect(pickAsked("truck traffic and asthma", two)?.id).toBe(2114);
+});
