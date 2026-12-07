@@ -387,3 +387,25 @@ test("a NYCHA lot where HPD writes violations is public housing under private ma
   expect(pact.title).toContain("PACT");
   expect(pact.body).toContain("HPD");
 });
+
+describe("open hazards say when they were issued (35 Hope St, Dec 7)", () => {
+  const v = (issued: string, text = "Repair the broken door") => ({
+    id: issued, cls: "C", text, where: null, issued, status: null, rentImpairing: false, story: null, apt: null, storyText: null,
+  });
+  test("an old no-hot-water order is dated, and a set whose newest is two years old isn't 'right now'", () => {
+    const h = candidates(
+      base({ lot: lot({ u: 29 }), open: { all: 27, c: 5 }, worst: [v("2024-09-12"), v("2020-03-01"), v("2008-06-02", "Provide hot water at all hot water fixtures"), v("2008-06-02"), v("2008-06-02")] }),
+    ).find((x) => x.key === "hazard");
+    expect(h?.title).toBe("5 immediately hazardous violations are open here (issued 2008 to 2024), including no hot water from 2008.");
+    expect(h?.tag).toBe("still open");
+  });
+  test("one issued this year stays 'right now'", () => {
+    const h = candidates(base({ open: { all: 3, c: 2 }, worst: [v("2026-10-01"), v("2026-09-01")] })).find((x) => x.key === "hazard");
+    expect(h?.title).toBe("2 immediately hazardous violations are still open here (issued in 2026).");
+    expect(h?.tag).toBe("right now");
+  });
+  test("a capped list names only the newest year", () => {
+    const h = candidates(base({ open: { all: 300, c: 40 }, worst: [v("2026-10-01"), v("2025-09-01")] })).find((x) => x.key === "hazard");
+    expect(h?.title).toContain("(the newest issued in 2026)");
+  });
+});
