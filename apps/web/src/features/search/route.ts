@@ -158,8 +158,8 @@ async function checked(input: string, env: RouteEnv): Promise<Decision> {
   const { gate, checks } = await import("./gate");
   if (!checks(d)) return d;
   const plan = await planOf(input, env).catch(() => undefined);
-  return plan
-    ? gate(
+  const out = plan
+    ? await gate(
         input,
         d,
         plan,
@@ -167,7 +167,38 @@ async function checked(input: string, env: RouteEnv): Promise<Decision> {
         (t) => planOf(t, env).catch(() => undefined),
       )
     : d;
+  // Typed on a page, what the steps couldn't read is about that page's place (routeSearch).
+  if (env.here !== undefined && pageAsked(input, env.here, env.places)) return out;
+  return (await toCatalog(input, out, plan)) ?? out;
 }
+
+/** Letters of a script the reader doesn't read (Chinese, Bengali, Arabic…): Ask reads them. */
+const OTHER_SCRIPT = /[^\p{Script=Latin}\P{L}]/u;
+
+/**
+ * Words the reader couldn't read but that are words ("fdny dispatch", "potholes", "CCRB complaints",
+ * a question in Chinese): Ask, whose catalog lists every dataset Pier holds in its own words and
+ * whose answer is a built-in view of one or what's nearest. Never for keyboard mash ("asdf"), a
+ * greeting, or the part of a search that was read and offered back.
+ */
+async function toCatalog(input: string, d: Decision, plan: Plan | undefined): Promise<Decision | undefined> {
+  const ask: Decision = { rule: "unread-ask", do: "ask", text: input.trim() };
+  if (plan !== undefined && guessedOnly(plan) && (strayed(d) || rentOnly(d))) return ask;
+  if (d.do !== "say" || (d.rule !== "unread" && d.rule !== "unread-part")) return undefined;
+  const { isNonsense } = await import("../../lib/nonsense");
+  const words = (plan?.unread.length ?? 0) > 0 && !isNonsense(input);
+  return words || OTHER_SCRIPT.test(input) ? ask : undefined;
+}
+
+/**
+ * "fires in the Bronx", "senior centers": read only as words some place names share, with no
+ * measure, so the map would fall back to the place's rent, which nobody asked about.
+ */
+const guessedOnly = (plan: Plan) =>
+  (plan.guessed?.length ?? 0) > 0 && plan.subjects.length === 0 && plan.gaps.length === 0 && plan.asks.length === 0;
+
+/** A place shown with nothing on it but rent. */
+const rentOnly = (d: Decision) => d.do === "place" && !(d.patch?.layers ?? []).some((l) => l !== "boro" && l !== "rent");
 
 /** Business and facility kinds as one list, the same list each time so the reader's lines are built once. */
 let kindsMemo: { biz?: readonly unknown[]; fac?: readonly unknown[]; all?: BusinessIndex["kinds"] } = {};

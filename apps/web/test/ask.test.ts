@@ -23,7 +23,7 @@ describe("spend cap", () => {
     expect(admit(LIMITS, { ...base, month: 14.995 }, 3)).toEqual({ ok: false, reason: "month" });
   });
   test("one session cannot take the day", () => {
-    expect(admit(LIMITS, { ...base, session: { spent: 0, questions: 20 } }, 30)).toEqual({ ok: false, reason: "session" });
+    expect(admit(LIMITS, { ...base, session: { spent: 0, questions: LIMITS.sessionQuestions } }, 30)).toEqual({ ok: false, reason: "session" });
     expect(admit(LIMITS, { ...base, ip: { spent: 0.2, questions: 3 } }, 30)).toEqual({ ok: false, reason: "ip" });
     expect(admit(LIMITS, base, 30)).toEqual({ ok: true });
   });

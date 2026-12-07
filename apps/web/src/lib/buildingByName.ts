@@ -143,6 +143,9 @@ export function buildingNamed(
   };
   if (!key || neighborhoods.some(slipped)) return undefined;
   const spelled = SHORT.reduce((s, [re, w]) => s.replace(re, w), key);
+  // Words that aren't a name as typed may still be one read loosely (the start of a longer name, its
+  // bare words, a slip), but only when one of them is a word few names share.
+  if (!index.has(key) && !index.has(spelled) && !distinctive(key, index)) return undefined;
   // The start of a neighborhood's name ("Upper West", "Bedford") is that neighborhood on its way, never a building's.
   const leading = fuzzy && !neighborhoods.some((n) => normName(n).startsWith(key));
   for (const q of new Set([key, spelled])) {
@@ -195,6 +198,25 @@ function vocab(index: NameIndex) {
     vocabOf = { index, words };
   }
   return vocabOf.words;
+}
+
+/** Names a word may share and still pick out a building: "Vanderbilt" names a few, "New" or "Senior" hundreds. */
+const COMMON_IN_NAMES = 100;
+/** A word used in so many names that it picks out none: "New", "Senior", "Center", and their plurals ("centers"). */
+function common(w: string, words: Map<string, number>): boolean {
+  const n = (x: string) => words.get(x) ?? 0;
+  return n(w) > COMMON_IN_NAMES || (w.endsWith("S") && n(w.slice(0, -1)) > COMMON_IN_NAMES);
+}
+/**
+ * Whether typed words can stand for one building when they aren't its whole name: at least one of them
+ * must be a word few names share. "Senior centers" or "new apartments" are kinds of place in hundreds of
+ * names, never the one building whose name happens to start or end with them.
+ */
+export function distinctive(key: string, index: NameIndex): boolean {
+  const words = vocab(index);
+  // The last word that ends many names ("Apartments", "Houses") says what a place is, never which one.
+  const tails = nameTails(index);
+  return key.split(" ").some((w) => w.length >= 3 && !/^\d/.test(w) && !tails.has(w) && !tails.has(w.replace(/S$/, "")) && !common(w, words));
 }
 
 /**
@@ -299,6 +321,31 @@ export function buildingIn(
   const words = text.replace(/[?!.,;:]+/g, " ").trim().split(/\s+/).filter(Boolean);
   if (words.length < 2) return undefined;
   const around = new Set<number>();
+  // Words of a neighborhood's or borough's name are that place's ("rent in Washington Heights" is never
+  // Washington Apartments), longest name first.
+  const kept = new Set<number>();
+  const placeKeys = new Set(neighborhoods.flatMap((n) => [n, baseName(n), ...nameParts(n)]).map((n) => normName(n)));
+  for (let len = Math.min(4, words.length); len >= 1; len--)
+    for (let i = 0; i + len <= words.length; i++) {
+      if (words.slice(i, i + len).some((_, k) => around.has(i + k) || kept.has(i + k))) continue;
+      // Unless the place's name runs on into a building's ("Queensbridge Houses", "Bushwick Houses").
+      const next = words[i + len];
+      if (next !== undefined && BUILDING_WORD.test(` ${normName(next)}`)) continue;
+      // Unless a housing complex is called exactly that ("Stuyvesant Town" is the homes), as buildingNamed reads it.
+      const key = normName(words.slice(i, i + len).join(" "));
+      if (index.get(key)?.some((p) => p.k === "residential" && p.s !== "ll84" && lotOfName(p) !== undefined) === true) {
+        // and none of its words is a shorter place's ("Stuyvesant" of Bedford-Stuyvesant).
+        for (let k = 0; k < len; k++) kept.add(i + k);
+        continue;
+      }
+      if (placeKeys.has(key)) for (let k = 0; k < len; k++) around.add(i + k);
+    }
+  // A capitalized word beside the span that isn't the question's first word: the span is part of a
+  // longer proper name no building has ("is Eric Adams corrupt" is never Adams Houses).
+  const proper = (j: number) => {
+    const w = j > 0 ? words[j] : undefined;
+    return w !== undefined && /^[A-Z][a-z]/.test(w) && !EDGE.test(normName(w)) && !around.has(j);
+  };
   for (let len = Math.min(6, words.length - 1); len >= 1; len--) {
     for (let i = 0; i + len <= words.length; i++) {
       const span = words.slice(i, i + len);
@@ -309,6 +356,7 @@ export function buildingIn(
       // One word is a name only as typed with a capital ("Barclays", "Chrysler"), never "rats".
       if (len === 1 && (!/^[A-Z]/.test(span[0]!) || span[0]!.length < 5)) continue;
       if (span.some((_, k) => around.has(i + k))) continue;
+      if (proper(i - 1) || proper(i + len)) continue;
       const before = words.slice(0, i).join(" ");
       const hit = buildingNamed(span.join(" "), index, neighborhoods, false);
       // A name after "near" or "around" is the area's, and so is every word of it.
