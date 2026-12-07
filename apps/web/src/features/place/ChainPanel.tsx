@@ -261,6 +261,7 @@ function useChainMap(r: Ready | undefined, rows: ChainRow[], sort: number) {
           low: msg.pl_map_lower(),
           // Counts are whole; rates keep a decimal.
           digits: st.norm === "raw" || r.value[sort] === true ? 0 : 1,
+          money: r.value[sort] === true,
           over: true,
         }
       : null,

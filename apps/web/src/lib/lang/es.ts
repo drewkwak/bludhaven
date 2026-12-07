@@ -39,7 +39,7 @@ const rules: Rule[] = [
   r("quien(?:es)? vive(?:n)?", "who lives"),
   // Chained searches (lib/chainRead): levels, counts, the city average and what a rate divides by,
   // before "más" reads as "most" and "de 40" as an address number.
-  r("(?:codigos? postales?|zip ?codes?|zips?)", "zip codes"),
+  r("(?:codigos? postal(?:es)?|zip ?codes?|zips?)", "zip codes"),
   r("(?:secciones?|sectores?|tractos?|distritos?) censales?", "census tracts"),
   r("(?:mas|mayor cantidad de|mayor numero de) (\\S+(?: \\S+){0,3}?) (?:que|de lo que hay en) (?:el |la )?(?:promedio|media)(?: de la ciudad)?", "$1 above average"),
   r("(?:menos) (\\S+(?: \\S+){0,3}?) (?:que|de lo que hay en) (?:el |la )?(?:promedio|media)(?: de la ciudad)?", "$1 below average"),
@@ -65,8 +65,12 @@ const rules: Rule[] = [
   r("licorerias?|tiendas? de (?:licores?|bebidas alcoholicas)", "liquor stores"),
   r("licencias? (?:de|para) (?:alcohol|licor(?:es)?|bebidas alcoholicas)", "liquor licenses"),
   r("bares", "bars"),
-  r("(?:de )?(?:bajos|menores|pocos) ingresos", "low income"),
-  r("(?:de )?(?:altos|mayores) ingresos", "high income"),
+  // "Ratas e ingresos": "y" is written "e" before an i sound.
+  r("e (i\\S*)", "and $1"),
+  r("(?:de )?(?:bajos|menores|pocos) ingresos|ingresos (?:bajos|menores)", "low income"),
+  r("(?:de )?(?:altos|mayores) ingresos|ingresos (?:altos|mayores)", "high income"),
+  r("(?:coinciden|coincide|se superponen|se cruzan|se juntan)", "overlap"),
+  r("sus", "their"),
   r("(?:pobres|humildes)", "poor"),
   r("(?:ricos|ricas|adinerad[oa]s)", "wealthy"),
   r("(?:muchos|muchas|mucho|mucha)", "lots of"),

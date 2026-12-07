@@ -19,6 +19,8 @@ export type PaintInput =
       high: string;
       low: string;
       digits?: number;
+      /** The values are dollars (median income, rent): the legend writes "$38.4k", not "38403". */
+      money?: boolean;
       /**
        * Draw this over the dataset's own map. A panel that ranks per resident sets it, since the
        * dataset's map counts records and would color the places in a different order than the list.

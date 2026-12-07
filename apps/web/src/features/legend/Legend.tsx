@@ -27,6 +27,13 @@ import { isCatName } from "../../lib/catNames";
 import { m } from "../../paraglide/messages.js";
 import { upperFirst } from "../../lib/titleCase";
 
+/** Dollars in a legend tick: "$38.4k" past ten thousand, else "$850". */
+const dollars = (b: number) => (b >= 10000 ? `$${(b / 1000).toFixed(1).replace(/[.]0$/, "")}k` : usd(b));
+
+/** A class break as the legend writes it: dollars, or "1,250" and "3.5" with the page's separators. */
+const tick = (b: number, digits: number, money: boolean) =>
+  money ? dollars(b) : b.toLocaleString(intlLocale(), { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
 const MINUS = "−";
 
 /**
@@ -228,7 +235,7 @@ export function Legend({
                 {...stylex.props(s.tk, i % 2 === 1 && s.tkThin)}
                 style={{ left: `${((i + 1) / (pc.length + 1.5)) * 100}%` }}
               >
-                {b.toFixed(pf.digits ?? 0)}
+                {tick(b, pf.digits ?? 0, pf.money === true)}
               </span>
             ))}
           </div>

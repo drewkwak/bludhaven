@@ -519,6 +519,7 @@ export const CASES: Case[] = [
   chain("top 20 neighborhoods for shootings, then add felony assaults", "chain", "^nta city shootings:d:top:20~crimetypes\\.felony-assault"),
   chain("rats vs income by zip", "chain", "^zip city rodents~acs\\.median_household_income"),
   chain("places where rents are cheap but crime is high", "chain", "^auto city rent:d:below~nypd:d:above"),
+  chain("is there a link between restaurant c grades and rats", "chain", "^auto city grades\\.c~rodents"),
   // Typed in the search bar of a building's or a place's page: answered there, not over the city map.
   onEsb("internet?", "building", "utilities", undefined, "QA, Dec 2"),
   onEsb("what internet can I get", "building", "utilities"),

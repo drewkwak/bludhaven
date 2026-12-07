@@ -67,7 +67,10 @@ const MEASURES: [RegExp, MeasureRef][] = [
     { dataset: "dobcomplaints", cat: "after-hours-work-illegal" },
   ],
   [/(?:dob|building|construction) complaints?/, { dataset: "dobcomplaints" }],
-  [/c grades?|restaurants? with (?:a )?c grades?|c graded restaurants?/, { dataset: "grades", cat: "c" }],
+  [
+    /(?:restaurants? (?:with )?(?:an? )?)?c grades?|c graded restaurants?|restaurants? graded c/,
+    { dataset: "grades", cat: "c" },
+  ],
   [/(?:graded )?restaurants?(?: grades?| inspections?)?/, { dataset: "grades" }],
   [/311(?: complaints?| calls?| requests?| reports?)?/, { dataset: "311x" }],
   [/(?:felony )?assaults?/, { dataset: "crimetypes", cat: "felony-assault" }],
