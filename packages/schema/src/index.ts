@@ -9,6 +9,7 @@ export * from "./ask";
 export * from "./finding";
 export * from "./sets";
 export * from "./query";
+export * from "./chain";
 export * from "./analytics";
 export * from "./standout";
 export * from "./quality";

@@ -4,6 +4,7 @@
 import { LEVELS, type Level } from "./geo-codes";
 import { parseQuery, serializeQuery, type Query } from "./query";
 import { ENCODINGS, type Encoding } from "./encoding";
+import { parseChain, serializeChain, type Chain } from "./chain";
 
 export const LENSES = ["amount", "change"] as const;
 export type Lens = (typeof LENSES)[number];
@@ -125,6 +126,11 @@ export interface ViewSearch {
    * Absent on older links, whose query the app derives with queryOf.
    */
   query?: Query;
+  /**
+   * A chain of stacked searches over one level of areas (C14, ADR 0041): `grain`, `scope`, `chain`
+   * and `sort` in the URL. Absent on links without one.
+   */
+  chain?: Chain;
 }
 
 export const DEFAULT_SEARCH: ViewSearch = {
@@ -180,7 +186,7 @@ export function parseSel(id: string): { kind: SelKind; id: string } | undefined 
  * The camera is left alone.
  */
 export function restoreSearch(raw: Record<string, unknown>): Partial<ViewSearch> {
-  return { year: undefined, from: undefined, focus: undefined, rank: undefined, q: undefined, cat: undefined, net: undefined, enc: undefined, ...parseSearch(raw) };
+  return { year: undefined, from: undefined, focus: undefined, rank: undefined, q: undefined, cat: undefined, net: undefined, enc: undefined, chain: undefined, ...parseSearch(raw) };
 }
 
 export function parseSearch(raw: Record<string, unknown>): ViewSearch {
@@ -226,6 +232,8 @@ export function parseSearch(raw: Record<string, unknown>): ViewSearch {
   if (typeof raw.enc === "string" && (ENCODINGS as readonly string[]).includes(raw.enc)) s.enc = raw.enc as Encoding;
   const query = parseQuery(raw);
   if (query) s.query = query;
+  const chain = parseChain(raw);
+  if (chain) s.chain = chain;
   return s;
 }
 
@@ -258,5 +266,6 @@ export function serializeSearch(s: ViewSearch): Record<string, string | number> 
   if (s.enc) out.enc = s.enc;
   if (s.steps.length) out.steps = serializeSteps(s.steps);
   if (s.query) Object.assign(out, serializeQuery(s.query));
+  if (s.chain) Object.assign(out, serializeChain(s.chain));
   return out;
 }
