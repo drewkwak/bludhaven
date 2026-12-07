@@ -361,6 +361,9 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
       }
       // A question the search can only answer with a note ("Which place?", a word it doesn't read)
       // goes to Ask, which answers it or says plainly what isn't held: a question never ends on a note.
+      // A note that Pier doesn't hold what was asked in the shape asked (crimes by subway station) stays a
+      // note: Ask would answer it with the nearest shape it does hold, as if that were the answer.
+      if (d.do === "say" && d.rule === "dont-have-grain") return apply(d, text);
       if (d.do === "say") {
         onAsk(text.trim());
         return;
