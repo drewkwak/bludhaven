@@ -394,6 +394,7 @@ describe("business pages", () => {
   test("a restaurant's title quotes its letter grade and the month it was given", () => {
     const ins = (date: string, grade: string | null, action = 0) => [date, "Cycle Inspection / Re-inspection", 10, grade, action, []] as [string, string, number, string | null, number, string[]];
     const seo = (inspections: ReturnType<typeof ins>[], actions: Record<number, string> = {}) => businessSeo("50012345", { ...view({ inspections }), actions }, prod).title;
+    expect(businessSeo("50012345", { ...view({ inspections: [ins("2026-10-14", "A")], address: "351 WEST 57 STREET" }), actions: {} }, prod).title).toBe("Greenberg's Bagels, 351 West 57th Street: Grade A (Oct 2026)");
     expect(seo([ins("2026-10-14", "A")])).toMatch(/^Greenberg.s Bagels, 123 Main Street: Grade A \(Oct 2026\)$/i);
     // Pending, or closed by the health department after the grade: no letter in the title.
     expect(seo([ins("2026-10-14", "P")])).toMatch(/: health grade and inspections$/);

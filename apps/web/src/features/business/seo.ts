@@ -5,7 +5,7 @@ import { businessTitle } from "../../lib/businessSearch";
 import type { BusinessView } from "./types";
 import { gradeNow } from "./words";
 import { m } from "../../paraglide/messages.js";
-import { monthShort } from "../dossier/format";
+import { monthShort, prettyAddress } from "../dossier/format";
 import { monthIndex } from "@bludhaven/schema/building";
 
 /** Room for a title before the site name: search results show about 60 characters. */
@@ -44,7 +44,7 @@ function businessLd(site: Site | undefined, path: string, title: string, b: Busi
       ...(food && b.what ? { servesCuisine: b.what } : {}),
       address: {
         "@type": "PostalAddress",
-        ...(b.address ? { streetAddress: b.address } : {}),
+        ...(b.address ? { streetAddress: prettyAddress(b.address) ?? b.address } : {}),
         ...(boro ? { addressLocality: boro === "Manhattan" ? "New York" : boro } : {}),
         addressRegion: "NY",
         ...(b.zip ? { postalCode: b.zip } : {}),
@@ -65,10 +65,12 @@ export function businessSeo(id: string, v: BusinessView | undefined, site?: Site
     };
   const b = v.b;
   const name = businessTitle(b.name);
-  const where = [b.address, b.boro].filter(Boolean).join(", ");
+  // The city's records spell addresses in capitals ("351 WEST 57 STREET"); the page and its head say them as the page does.
+  const street = prettyAddress(b.address);
+  const where = [street, b.boro].filter(Boolean).join(", ");
   if (b.inspections) {
     const g = gradeNow(b.inspections, v.actions);
-    const title = foodTitle(name, b.address ?? null, g);
+    const title = foodTitle(name, street, g);
     return {
       title,
       path: `/biz/${id}`,
