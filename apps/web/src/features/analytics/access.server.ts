@@ -3,6 +3,8 @@
 // issuer and expiry) so a request that somehow skips Access still gets nothing. With either var
 // unset the private pages don't exist.
 import { env } from "cloudflare:workers";
+import { passOf } from "../../ask/pass";
+import { siteFor } from "../seo/site.server";
 
 interface AccessEnv {
   /** The Zero Trust team domain, e.g. your-team.cloudflareaccess.com. */
@@ -56,4 +58,14 @@ export async function opsGate(req: Request): Promise<Response | undefined> {
   if (!team || !e.ACCESS_AUD) return new Response("not found", { status: 404 });
   if (await verifyAccess(req.headers.get("cf-access-jwt-assertion"), team, e.ACCESS_AUD)) return undefined;
   return new Response("Sign in through Cloudflare Access to see this page.", { status: 403, headers: { "cache-control": "no-store" } });
+}
+
+/**
+ * True when the request may see an owner-only page (the suggestion inbox, visitors): Cloudflare
+ * Access, or the owner's pass cookie (/owner?key=…). The QA pass counts only off production.
+ */
+export async function ownerAllowed(req: Request): Promise<boolean> {
+  if (!(await opsGate(req))) return true;
+  const pass = await passOf(env, req.headers.get("cookie"));
+  return pass?.who === "owner" || (pass?.who === "qa" && !siteFor(req.url).index);
 }

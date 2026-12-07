@@ -191,11 +191,14 @@ jobs:
           ETHICALADS_TOKEN: ${{ secrets.ETHICALADS_TOKEN }}
           OWNER_KEY: ${{ secrets.OWNER_KEY }}
           QA_KEY: ${{ secrets.QA_KEY }}
+          # /ops/visits reads the events back with a read-only token (Account Analytics Read).
+          ANALYTICS_READ_TOKEN: ${{ secrets.ANALYTICS_READ_TOKEN }}
+          ANALYTICS_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           # Ask's pool secrets ride along with the version when they are set; unset ones are left as
           # they are on the Worker. jq builds the JSON so no value is ever echoed.
           secrets=$(mktemp)
-          jq -n 'env | {TURNSTILE_SECRET, STRIPE_WEBHOOK_SECRET, STRIPE_SECRET_KEY, ANALYTICS_SALT, ETHICALADS_TOKEN, OWNER_KEY, QA_KEY} | with_entries(select(.value != null and .value != ""))' > "$secrets"
+          jq -n 'env | {TURNSTILE_SECRET, STRIPE_WEBHOOK_SECRET, STRIPE_SECRET_KEY, ANALYTICS_SALT, ETHICALADS_TOKEN, OWNER_KEY, QA_KEY, ANALYTICS_READ_TOKEN, ANALYTICS_ACCOUNT} | with_entries(select(.value != null and .value != ""))' > "$secrets"
           bunx wrangler deploy -c dist/server/wrangler.json --message "$DEPLOY_SHA" --secrets-file "$secrets" | tee deploy.log
           shred -u "$secrets" 2>/dev/null || true
           # CUSTOM_DOMAIN may list several hostnames; the first is the main one.
