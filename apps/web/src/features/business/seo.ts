@@ -5,6 +5,25 @@ import { businessTitle } from "../../lib/businessSearch";
 import type { BusinessView } from "./types";
 import { gradeNow } from "./words";
 import { m } from "../../paraglide/messages.js";
+import { monthShort } from "../dossier/format";
+import { monthIndex } from "@bludhaven/schema/building";
+
+/** Room for a title before the site name: search results show about 60 characters. */
+const TITLE_MAX = 60;
+
+/**
+ * "Example Café, 123 Main Street: Grade A (Oct 2026)": the letter the city gave, with the month it was
+ * given, as people search a restaurant's grade by its name. The street goes when it doesn't fit; no
+ * letter in force (pending, or closed by the health department since) keeps the plain title.
+ */
+export function foodTitle(name: string, street: string | null, g: ReturnType<typeof gradeNow>): string {
+  const graded = g.graded;
+  if (g.letter == null || graded == null) return m.biz_seo_food({ name });
+  if (g.closed != null && g.closed >= graded && g.reopened == null) return m.biz_seo_food({ name });
+  const month = monthShort(monthIndex(Number(graded.slice(0, 4)), Number(graded.slice(5, 7))));
+  const full = street == null || street === "" ? "" : m.biz_seo_food_grade({ name, where: street, letter: g.letter, month });
+  return full !== "" && full.length <= TITLE_MAX ? full : m.biz_seo_food_grade_short({ name, letter: g.letter, month });
+}
 
 /**
  * schema.org for a business page: a WebPage about a Restaurant (DOHMH) or LocalBusiness (DCWP) with
@@ -49,7 +68,7 @@ export function businessSeo(id: string, v: BusinessView | undefined, site?: Site
   const where = [b.address, b.boro].filter(Boolean).join(", ");
   if (b.inspections) {
     const g = gradeNow(b.inspections, v.actions);
-    const title = m.biz_seo_food({ name });
+    const title = foodTitle(name, b.address ?? null, g);
     return {
       title,
       path: `/biz/${id}`,

@@ -5,7 +5,7 @@
 import { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
 import { mkdir, readdir, rm } from "node:fs/promises";
-import { BUILDINGS_FORMAT, BUILDING_LANES, LANE_MEASURES, monthIndex, ownerKey, ownerShard, type OwnerFile } from "@bludhaven/schema/building";
+import { BUILDINGS_FORMAT, BUILDING_LANES, LANE_MEASURES, monthIndex, monthOf, ownerKey, ownerShard, type OwnerFile } from "@bludhaven/schema/building";
 import { config, paths } from "../config";
 import { Duck, q } from "../duck";
 import { log } from "../log";
@@ -26,6 +26,17 @@ const PLACE_TOP = 25;
 const CITY_TOP = 100;
 const CITY_MIN_UNITS = 6;
 const SITEMAP_SHARD = 45_000;
+
+export interface SitemapRow { bbl: string; last: number | null }
+/**
+ * One lot a line: "bbl" or "bbl<TAB>YYYY-MM-01", the first day of its newest record's month, never
+ * later than this month (a date in the future reads as wrong to a crawler).
+ */
+export const sitemapLines = (rows: SitemapRow[], now = new Date()) => {
+  const cap = monthIndex(now.getUTCFullYear(), now.getUTCMonth() + 1);
+  return rows.map((r) => (r.last == null ? r.bbl : `${r.bbl}\t${monthDay(Math.min(r.last, cap))}`)).join("\n") + "\n";
+};
+const monthDay = (m: number) => { const x = monthOf(m); return `${x.year}-${String(x.month).padStart(2, "0")}-01`; };
 
 /** Owners that read as an organization. Words like TRUST and ESTATE are left out: on a small home they are usually a person. */
 export const ORG_RE = String.raw`\b(LLC|L L C|INC|CORP|CORPORATION|COMPANY|CO|LP|L P|LLP|LTD|ASSOC|ASSOCIATES|ASSOCIATION|AUTHORITY|CITY OF|NYC|DEPT|DEPARTMENT|HOUSING|REALTY|PROPERTIES|PROPERTY|HOLDINGS|PARTNERS|PARTNERSHIP|FUND|BANK|CHURCH|SCHOOL|UNIVERSITY|COLLEGE|HOSPITAL|COOP|CO-OP|CONDO|CONDOMINIUM|OWNERS|MANAGEMENT|MGMT|DEVELOPMENT|STATE OF|UNITED STATES|AMERICA|FEDERAL|COUNTY|CONGREGATION|TEMPLE|SOCIETY|FOUNDATION|INSTITUTE|CENTER|COUNCIL|DISTRICT|TRANSIT|RAILROAD|UTILITY|EDISON|VENTURES|GROUP|ENTERPRISES|INVESTORS|EQUITIES|CAPITAL)\b`;
@@ -401,13 +412,18 @@ export async function buildBuildings() {
 
   // Sitemap shards for the building pages: every lot with an address, 45,000 to a file (a sitemap
   // holds at most 50,000 URLs). The web Worker turns each list into /sitemaps/buildings-N.xml.
+  // Homes first, then by how much the city has recorded there, so the first shards are the pages people
+  // look up (and Search Console's per-sitemap counts read as a priority list); each line carries the
+  // month of the lot's newest record as its last-changed date.
   const sitemap = `${base}sitemap/`;
   if (!(await store.exists(`${PUB}${sitemap}index.json`))) {
-    const rows = await d.all<{ bbl: string }>(`SELECT bbl FROM lots WHERE a IS NOT NULL ORDER BY bbl`);
+    const rows = await d.all<SitemapRow>(`WITH e AS (SELECT bbl, max(m)::INT last, sum(n)::BIGINT n FROM ev GROUP BY bbl)
+      SELECT l.bbl, e.last FROM lots l LEFT JOIN e USING (bbl) WHERE l.a IS NOT NULL
+      ORDER BY coalesce(l.u, 0) >= 3 DESC, coalesce(l.u, 0) > 0 DESC, coalesce(e.n, 0) DESC, l.bbl`);
     const shards: string[] = [];
     for (let i = 0; i < rows.length; i += SITEMAP_SHARD) {
       const name = `${shards.length + 1}.txt`;
-      await store.put(`${PUB}${sitemap}${name}`, rows.slice(i, i + SITEMAP_SHARD).map((r) => r.bbl).join("\n") + "\n", "text/plain");
+      await store.put(`${PUB}${sitemap}${name}`, sitemapLines(rows.slice(i, i + SITEMAP_SHARD)), "text/plain");
       shards.push(name);
     }
     await store.put(`${PUB}${sitemap}index.json`, JSON.stringify({ v: 1, shards, lots: rows.length }), "application/json");

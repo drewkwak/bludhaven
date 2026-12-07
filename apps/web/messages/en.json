@@ -1221,6 +1221,8 @@
   "biz_seo_dcwp_desc": "{name}{where}. DCWP licenses, inspections and consumer complaints.",
   "biz_seo_food": "{name}: health grade and inspections",
   "biz_seo_food_desc": "{name}{where}. {grade}{n} DOHMH inspections with every violation cited.",
+  "biz_seo_food_grade": "{name}, {where}: Grade {letter} ({month})",
+  "biz_seo_food_grade_short": "{name}: Grade {letter} ({month})",
   "biz_seo_grade": "Health grade {letter}. ",
   "biz_seo_missing": "No such business",
   "biz_seo_missing_desc": "There is no business with this id in the current build.",

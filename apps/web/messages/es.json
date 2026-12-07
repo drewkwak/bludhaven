@@ -1221,6 +1221,8 @@
   "biz_seo_dcwp_desc": "{name}{where}. Licencias, inspecciones y quejas de consumidores del DCWP.",
   "biz_seo_food": "{name}: calificación sanitaria e inspecciones",
   "biz_seo_food_desc": "{name}{where}. {grade}{n} inspecciones del DOHMH con cada infracción citada.",
+  "biz_seo_food_grade": "{name}, {where}: calificación {letter} ({month})",
+  "biz_seo_food_grade_short": "{name}: calificación {letter} ({month})",
   "biz_seo_grade": "Calificación sanitaria {letter}. ",
   "biz_seo_missing": "Ese negocio no existe",
   "biz_seo_missing_desc": "No hay ningún negocio con este ID en los datos actuales.",

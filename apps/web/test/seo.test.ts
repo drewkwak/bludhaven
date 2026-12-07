@@ -4,7 +4,7 @@ import { buildingSeo, buildingTitle, placeSeo, TITLE_MAX } from "../src/features
 import { businessSeo } from "../src/features/business/seo";
 import { STATIC_PAGES } from "../src/features/seo/crawl";
 import { viewPath, viewSeo } from "../src/features/seo/view";
-import { prefixed, robotsTxt, sitemapIndex, SITEMAP_MAX, urlset } from "../src/features/seo/crawl";
+import { prefixed, robotsTxt, shardLocs, sitemapIndex, SITEMAP_MAX, urlset } from "../src/features/seo/crawl";
 import { localPath } from "../src/lib/i18n";
 import { getLocale, overwriteGetLocale, type Locale } from "../src/paraglide/runtime.js";
 import { directoryOf } from "../src/features/seo/directory";
@@ -391,11 +391,28 @@ describe("business pages", () => {
     expect(JSON.stringify(r)).not.toMatch(/grade|violation|rating/i);
   });
 
+  test("a restaurant's title quotes its letter grade and the month it was given", () => {
+    const ins = (date: string, grade: string | null, action = 0) => [date, "Cycle Inspection / Re-inspection", 10, grade, action, []] as [string, string, number, string | null, number, string[]];
+    const seo = (inspections: ReturnType<typeof ins>[], actions: Record<number, string> = {}) => businessSeo("50012345", { ...view({ inspections }), actions }, prod).title;
+    expect(seo([ins("2026-10-14", "A")])).toMatch(/^Greenberg.s Bagels, 123 Main Street: Grade A \(Oct 2026\)$/i);
+    // Pending, or closed by the health department after the grade: no letter in the title.
+    expect(seo([ins("2026-10-14", "P")])).toMatch(/: health grade and inspections$/);
+    expect(seo([ins("2026-11-02", null, 1), ins("2026-10-14", "A")], { 1: "Establishment Closed by DOHMH." })).toMatch(/: health grade and inspections$/);
+  });
+
   test("a DCWP business is a LocalBusiness; a missing one has no structured data", () => {
     const seo = businessSeo("BA-9-2022", view({ id: "BA-9-2022", what: "Tobacco Retail Dealer" }), prod);
     expect(JSON.parse(seo.ld!)["@graph"][1]["@type"]).toBe("LocalBusiness");
     expect(seo.ld).not.toContain("servesCuisine");
     expect(businessSeo("BA-9-2022", undefined, prod).ld).toBeUndefined();
+  });
+
+  test("a sitemap shard reads each line's own date, and old shards of bare ids still work", () => {
+    expect(shardLocs("3044540060\t2026-10-01\n1009720001\nnot-an-id\t2026-01-01\n", /^\d{10}$/, "/b/", "2026-12-01")).toEqual([
+      { path: "/b/3044540060", lastmod: "2026-10-01" },
+      { path: "/b/1009720001", lastmod: "2026-12-01" },
+    ]);
+    expect(shardLocs("50012345\n", /^\d{5,10}$/, "/biz/", undefined)).toEqual([{ path: "/biz/50012345" }]);
   });
 
   test("a one-language sitemap lists no other copies", () => {
