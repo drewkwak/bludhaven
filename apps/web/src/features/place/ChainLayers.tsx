@@ -343,7 +343,17 @@ const l = stylex.create({
     color: color.fg,
   },
   main: { display: "grid", rowGap: "2px", minWidth: 0 },
-  name: { ...button, backgroundColor: "transparent", padding: 0, fontSize: t.md, fontWeight: t.w600, color: color.fg },
+  // On a touch screen each control's hit area grows to 44 px (app.css). The name and the rule below it
+  // grow away from each other, so a tap on the name never changes the rule (QA-502).
+  name: {
+    ...button,
+    backgroundColor: "transparent",
+    padding: 0,
+    fontSize: t.md,
+    fontWeight: t.w600,
+    color: color.fg,
+    "::before": { insetBlockEnd: 0 },
+  },
   rule: {
     ...button,
     justifySelf: "start",
@@ -354,6 +364,7 @@ const l = stylex.create({
     textDecorationLine: "underline",
     textDecorationStyle: "dotted",
     textUnderlineOffset: "3px",
+    "::before": { insetBlockStart: 0 },
   },
   track: {
     display: "block",
