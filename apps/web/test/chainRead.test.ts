@@ -131,7 +131,7 @@ describe("readChain wordings people type", () => {
 
   test("a loose reading passes over a few words that change nothing, never a risky one", () => {
     const loose = (t: string) => {
-      const got = readChain(t, false, true);
+      const got = readChain(t, false, "loose");
       return got ? serializeChain(got.chain).chain : "none";
     };
     expect(read("neighborhoods that suffer from both rats and evictions")).toBe("none");
@@ -140,5 +140,23 @@ describe("readChain wordings people type", () => {
     expect(loose("neighborhoods with rats and evictions but not crime")).toBe("none");
     expect(loose("neighborhoods with high asthma and evictions")).toBe("none");
     expect(loose("zip codes struggling with bars")).toBe("none");
+  });
+
+  test("'not many', 'is highest' and a side shared by two measures (QA-415)", () => {
+    expect(read("high rents but not many evictions")).toBe("auto city rent:d:above~evictions:d:below");
+    expect(read("neighborhoods where evictions are highest and incomes lowest")).toBe(
+      "nta city evictions:d:above~acs.median_household_income:d:below",
+    );
+    expect(read("neighborhoods with lots of robberies and burglaries")).toBe(
+      "nta city crimetypes.robbery:d:above~crimetypes.burglary:d:above",
+    );
+  });
+
+  test("a partial reading keeps the measures and lists what it left out (QA-412, QA-414)", () => {
+    const part = readChain("where evictions rose and rats are high", false, "partial");
+    expect(part?.left).toEqual(["rose"]);
+    expect(part ? serializeChain(part.chain).chain : "none").toBe("evictions~rodents:d:above");
+    expect(read("compare evictions and rent burden")).toBe("none");
+    expect(readChain("compare evictions and rent burden", false, "loose")).toBeUndefined();
   });
 });

@@ -366,7 +366,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
         return;
       }
       // A chain is read only when every word is one it carries (lib/chainRead): it opens as asked.
-      if (d.do === "choose" || d.do === "hit" || d.do === "biz" || d.rule === "chain" || d.rule === "chain-loose" || d.rule === "chain-add" || d.rule === "chain-edit") return apply(d, text);
+      if (d.do === "choose" || d.do === "hit" || d.do === "biz" || d.rule === "chain" || d.rule === "chain-loose" || d.rule === "chain-partial" || d.rule === "chain-add" || d.rule === "chain-edit") return apply(d, text);
       const { describeDecision } = await import("../../lib/askFits");
       if (d.track) trackQuestion(d.track.kind, d.track.text, d.track.ref);
       onAsk(text.trim(), false, { ...describeDecision(d, text), show: () => apply({ ...d, track: undefined }, text) });

@@ -530,6 +530,9 @@ export const CASES: Case[] = [
   chain("is there a link between restaurant c grades and rats", "chain", "^auto city grades\\.c~rodents"),
   chain("neighborhoods that suffer from both rats and evictions", "chain", "^nta city rodents~evictions"),
   chain("which zip codes struggle with noise complaints and bars", "chain", "^zip city noise311~liquor\\.food-and-beverage-business"),
+  chain("where evictions rose and rats are high", "chain", "^auto city evictions~rodents:d:above"),
+  chain("high rents but not many evictions", "chain", "^auto city rent:d:above~evictions:d:below"),
+  chain("parts of the city dealing with the worst heat complaints and housing violations", "chain", "^auto city 311x\\.heat-hot-water~hpd"),
   // Demo sweep (Dec 7): dataset names, agency acronyms and words the reader doesn't hold go to Ask,
   // whose catalog lists every dataset, never "couldn't read that".
   special("fdny dispatch", "model", undefined, undefined, "demo sweep"),

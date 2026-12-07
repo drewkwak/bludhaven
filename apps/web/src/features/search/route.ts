@@ -174,8 +174,23 @@ async function stackTry(input: string, d: Decision, env: RouteEnv): Promise<Deci
   const unread = d.do === "say" && (d.rule === "unread-part" || d.rule === "unread");
   const one = unread ? await singleChain(input).catch(() => undefined) : undefined;
   if (one) return one;
-  if (!(await dropsStack(input, d))) return undefined;
-  return (await looseChain(input, env)) ?? { rule: "chain-ask", do: "ask", text: input.trim() };
+  if (!(await dropsStack(input, d))) return softStack(input, d, env);
+  return (
+    (await looseChain(input, env, "loose")) ??
+    (await looseChain(input, env, "partial")) ?? { rule: "chain-ask", do: "ask", text: input.trim() }
+  );
+}
+
+/**
+ * A built-in answer for words that name two or more measures with no level ("more evictions than
+ * last year and high crime"): a stack of them when one reads, saying what it left out; otherwise the
+ * built-in answer stands.
+ */
+async function softStack(input: string, d: Decision, env: RouteEnv): Promise<Decision | undefined> {
+  if (d.do !== "ask" || d.rule !== "asks-first") return undefined;
+  const { measuresNamed } = await import("../../lib/chainRead");
+  if (measuresNamed(input) < 2) return undefined;
+  return (await looseChain(input, env, "loose")) ?? looseChain(input, env, "partial");
 }
 
 /**
@@ -331,20 +346,36 @@ function chainOfView(search: ViewSearch): Chain | undefined {
 }
 
 /**
- * Two or more measures read past a few words that change nothing, when the words name no
+ * Two or more measures read past a few words that change nothing (or, `partial`, past any words,
+ * saying which were left out), when the words name no
  * neighborhood, tract or address (a place the chain can't scope would be dropped without a word).
  */
-async function looseChain(text: string, env: RouteEnv): Promise<Decision | undefined> {
+async function looseChain(text: string, env: RouteEnv, mode: "loose" | "partial"): Promise<Decision | undefined> {
   const { readChain } = await import("../../lib/chainRead");
-  const got = readChain(text, false, true);
+  const got = readChain(text, false, mode);
   if (!got || got.addOnly) return undefined;
-  if (env.places && parseQuestion(text, env.places).place) return undefined;
+  if (env.places && placeDropped(text, got.chain, env.places)) return undefined;
+  // A partial reading says what it left out ("rose", "rent burden"), never drops it quietly.
+  const left = got.left?.join(" ");
   return {
-    rule: "chain-loose",
+    rule: mode === "loose" ? "chain-loose" : "chain-partial",
     do: "nav",
     track: { kind: "parse", text },
+    ...(left ? { note: m.ch_partial({ words: left }) } : {}),
     patch: { chain: got.chain, sel: [], steps: [], layers: ["rent", "boro"] },
   };
+}
+
+/**
+ * Whether the words name a place the chain would drop: a neighborhood, tract or address, or a borough
+ * the chain isn't scoped to ("the city" is read as Manhattan, and here means all of it).
+ */
+function placeDropped(text: string, chain: Chain, places: Places): boolean {
+  const place = parseQuestion(text, places).place;
+  if (!place) return false;
+  if (place.kind !== "borough") return true;
+  const scoped = chain.scope.kind === "borough" && chain.scope.id === place.id;
+  return !scoped && !/\bcity\b/i.test(text);
 }
 
 /** One measure over a level that no other rule read ("ZIP codes with the most bars"): a one-step chain. */

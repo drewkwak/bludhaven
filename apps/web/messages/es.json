@@ -3966,6 +3966,7 @@
   "ch_noise_day": "Quejas por ruido de día",
   "ch_noise_night": "Quejas por ruido de noche",
   "ch_open": "Abrir la página de {name}",
+  "ch_partial": "Se combinaron las medidas nombradas, cada una como está ahora. Se dejó fuera: “{words}”.",
   "ch_rank_axis": "{label}, por posición",
   "ch_ratio": "Los {k} {many} con {rule} tienen {ratio} veces la tasa de {b} del resto; {above} están por encima de la tasa de la ciudad.",
   "ch_ratio_others": "Los {k} {many} que pasan los otros pasos tienen {ratio} veces la tasa de {b} del resto; {above} están por encima de la tasa de la ciudad.",

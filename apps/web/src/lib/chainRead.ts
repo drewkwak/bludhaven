@@ -5,197 +5,7 @@
 // readers. Reads the reader's words (English; Spanish arrives through the phrasebook). Pure.
 import type { Chain, ChainGrain, ChainNorm, ChainStep, Keep, MeasureRef } from "@bludhaven/schema";
 import { MAX_STEPS } from "@bludhaven/schema";
-
-/** Measures a chain can read, longest phrases first: each has area cubes (see lib/chainLoad). */
-const INCOME: MeasureRef = { dataset: "acs", cat: "median_household_income" };
-const RENT: MeasureRef = { dataset: "rent" };
-/** Measures that are a value every area has, not a count of things. */
-const VALUES = new Set(["acs", "rent"]);
-/** Words that carry their own rule with them: "low-income", "wealthy". */
-const RULED: [RegExp, MeasureRef, Keep][] = [
-  [/(?:low|lower|lowest|poor|poorer|poorest)[- ]income|poor(?:er|est)?/, INCOME, "below"],
-  [/(?:high|higher|highest)[- ]income|wealthy|wealthier|wealthiest|rich|richer|richest|affluent/, INCOME, "above"],
-  [/(?:high|higher|highest)[- ]rents?|expensive|pricey|pricier/, RENT, "above"],
-  [/(?:low|lower|lowest|cheap|cheaper)[- ]rents?|cheap|cheaper|cheapest|inexpensive/, RENT, "below"],
-];
-
-const MEASURES: [RegExp, MeasureRef][] = [
-  // "311 complaints about noise" is noise, not 311 and noise.
-  [/(?:311 )?(?:complaints?|calls?|reports?) (?:about|for|over|of) noise(?: at night)?/, { dataset: "noise311" }],
-  [/(?:median )?(?:household )?incomes?|earnings/, INCOME],
-  [/(?:median )?(?:gross )?rents?(?: prices?| costs?| levels?)?|housing costs?/, RENT],
-  [
-    /(?:night ?time |late ?night |overnight )noise(?: complaints?)?|noise(?: complaints?)? (?:at night|after dark|overnight)/,
-    { dataset: "noise311", cat: "night" },
-  ],
-  [
-    /(?:daytime |day ?time )noise(?: complaints?)?|noise(?: complaints?)? (?:during the day|by day)/,
-    { dataset: "noise311", cat: "day" },
-  ],
-  [/(?:311 )?noise(?: complaints?| reports?| calls?)?|noisy/, { dataset: "noise311" }],
-  [/liquor stores?/, { dataset: "liquor", cat: "liquor-store" }],
-  [/(?:liquor|alcohol) licen[cs]es?/, { dataset: "liquor" }],
-  [
-    /bars?(?: and restaurants?)?(?: licen[cs]es?| liquor licen[cs]es?)?|bar licen[cs]es?|nightlife/,
-    { dataset: "liquor", cat: "food-and-beverage-business" },
-  ],
-  [
-    /(?:cannabis|weed|marijuana) (?:dispensar(?:y|ies)|shops?|stores?)|dispensar(?:y|ies)|cannabis(?: licen[cs]es?)?/,
-    { dataset: "cannabis" },
-  ],
-  [/failed rat inspections?|rat activity/, { dataset: "rodents", cat: "failed-for-rat-activity" }],
-  [
-    /(?:rat|rodent) (?:inspections?|complaints?|sightings?|reports?|problems?|issues?|infestations?)|rats|rodents/,
-    { dataset: "rodents" },
-  ],
-  [/(?:hpd|housing) complaints?|tenant complaints?/, { dataset: "hpdcomplaints" }],
-  [/(?:hpd |housing |housing code |code )?violations/, { dataset: "hpd" }],
-  [/(?:dob|building) violations/, { dataset: "dobviol" }],
-  [
-    /(?:311 )?(?:no heat|heat(?: and hot water)?|hot water)(?: complaints?)?/,
-    { dataset: "311x", cat: "heat-hot-water" },
-  ],
-  [/(?:311 )?illegal parking(?: complaints?)?/, { dataset: "311x", cat: "illegal-parking" }],
-  [/(?:311 )?blocked driveways?(?: complaints?)?/, { dataset: "311x", cat: "blocked-driveway" }],
-  [
-    /(?:311 )?(?:street conditions?|potholes?|bad streets?)(?: complaints?)?/,
-    { dataset: "311x", cat: "street-condition" },
-  ],
-  [/(?:311 )?abandoned (?:vehicles?|cars?)(?: complaints?)?/, { dataset: "311x", cat: "abandoned-vehicle" }],
-  [/(?:311 )?plumbing(?: complaints?)?/, { dataset: "311x", cat: "plumbing" }],
-  [
-    /elevator(?: complaints?| outages?| problems?)?/,
-    { dataset: "dobcomplaints", cat: "elevator-defective-inoperative" },
-  ],
-  [/illegal (?:conversions?|apartments?|units?)/, { dataset: "dobcomplaints", cat: "illegal-conversion" }],
-  [
-    /after ?hours (?:construction|work)(?: complaints?)?/,
-    { dataset: "dobcomplaints", cat: "after-hours-work-illegal" },
-  ],
-  [/(?:dob|building|construction) complaints?/, { dataset: "dobcomplaints" }],
-  [
-    /(?:restaurants? (?:with )?(?:an? )?)?c grades?|c graded restaurants?|restaurants? graded c/,
-    { dataset: "grades", cat: "c" },
-  ],
-  [/(?:graded )?restaurants?(?: grades?| inspections?)?/, { dataset: "grades" }],
-  [/311(?: complaints?| calls?| requests?| reports?)?/, { dataset: "311x" }],
-  [/(?:felony )?assaults?/, { dataset: "crimetypes", cat: "felony-assault" }],
-  [/robber(?:y|ies)|muggings?/, { dataset: "crimetypes", cat: "robbery" }],
-  [/burglar(?:y|ies)|break ?ins?/, { dataset: "crimetypes", cat: "burglary" }],
-  [/car thefts?|stolen cars?|auto thefts?|vehicle thefts?/, { dataset: "crimetypes", cat: "car-theft" }],
-  [/murders?|homicides?/, { dataset: "crimetypes", cat: "murder" }],
-  [/felon(?:y|ies)(?: complaints?)?/, { dataset: "nypd", cat: "felony" }],
-  [/crimes?|crime complaints?|(?:nypd|police) complaints?/, { dataset: "nypd" }],
-  [/shootings?/, { dataset: "shootings" }],
-  [/arrests?/, { dataset: "arrests" }],
-  [
-    /pedestrians? (?:injur(?:ies|ed)|hurt)|pedestrian injur(?:y|ies)/,
-    { dataset: "collisions", cat: "pedestrians_injured" },
-  ],
-  [/cyclists? (?:injur(?:ies|ed)|hurt)/, { dataset: "collisions", cat: "cyclists_injured" }],
-  [/traffic deaths?|crash deaths?/, { dataset: "collisions", cat: "killed" }],
-  [/(?:car |traffic )?(?:crashes|collisions)/, { dataset: "collisions" }],
-  [/evictions?/, { dataset: "evictions" }],
-  [/bed ?bugs?(?: reports?)?/, { dataset: "bedbugs", cat: "infested_units" }],
-  [/(?:street )?trees/, { dataset: "trees" }],
-  [/(?:vacant|empty) (?:storefronts?|stores?)/, { dataset: "storefronts", cat: "vacant" }],
-  [/storefronts?/, { dataset: "storefronts" }],
-  [/citi ?bike(?: trips?| rides?)?|bike share(?: trips?)?/, { dataset: "citibike" }],
-  [
-    /(?:ambulance|ems)(?: calls?| runs?| dispatch(?:es)?| incidents?| responses?)?|medical emergenc(?:y|ies)(?: calls?)?/,
-    { dataset: "ems" },
-  ],
-  [/(?:building |structural )?fires/, { dataset: "fdny", cat: "structural-fires" }],
-  [
-    /(?:fdny|fire department|fire)(?: calls?| incidents?| dispatch(?:es)?| runs?| responses?)|fdny/,
-    { dataset: "fdny" },
-  ],
-  [/(?:day ?cares?|child ?care)(?: centers?| programs?)?/, { dataset: "childcare" }],
-  [/(?:construction|building) permits?|dob permits?|permits/, { dataset: "dob" }],
-  [/affordable (?:housing|homes|units|apartments)/, { dataset: "affordable" }],
-  [/(?:home |property )?sales/, { dataset: "sales" }],
-  [/housing court(?: cases?)?|(?:hpd )?litigations?/, { dataset: "litigations" }],
-];
-
-const GRAINS: [RegExp, ChainGrain][] = [
-  [/zip ?codes?|zips?|zipcodes?|postal codes?/, "zip"],
-  [/census tracts?|tracts?/, "tract"],
-  [/neighbou?rhoods?|nabes|hoods/, "nta"],
-];
-
-const AREAS = /areas?|places|parts of (?:the )?(?:city|town|nyc)|communities|districts|sections of (?:the )?city/;
-
-const BOROUGHS: [RegExp, string][] = [
-  [/(?:the )?bronx/, "36005"],
-  [/brooklyn/, "36047"],
-  [/manhattan/, "36061"],
-  [/queens/, "36081"],
-  [/staten island/, "36085"],
-];
-
-const NUM = String.raw`(\d{1,6}(?:\.\d+)?)`;
-/** Rules a step can carry, tried in order; `n` reads the number from the match. */
-const RULES: [RegExp, Keep, ((m: RegExpExecArray) => number)?][] = [
-  [new RegExp(String.raw`top ${NUM}|${NUM} (?:most|highest|worst)`), "top", (m) => Number(m[1] ?? m[2])],
-  [new RegExp(String.raw`bottom ${NUM}|${NUM} (?:fewest|lowest|least)`), "bottom", (m) => Number(m[1] ?? m[2])],
-  [
-    new RegExp(String.raw`${NUM} ?\+|${NUM} or more|${NUM} and (?:up|over|above)|at least ${NUM}`),
-    "ge",
-    (m) => Number(m[1] ?? m[2] ?? m[3] ?? m[4]),
-  ],
-  [
-    new RegExp(String.raw`(?:more|greater) than ${NUM}|over ${NUM}|above ${NUM}`),
-    "ge",
-    (m) => Number(m[1] ?? m[2] ?? m[3]) + 1,
-  ],
-  [
-    new RegExp(String.raw`${NUM} or (?:fewer|less)|at most ${NUM}|no more than ${NUM}`),
-    "le",
-    (m) => Number(m[1] ?? m[2] ?? m[3]),
-  ],
-  [
-    new RegExp(String.raw`(?:fewer|less) than ${NUM}|under ${NUM}|below ${NUM}`),
-    "le",
-    (m) => Math.max(0, Number(m[1] ?? m[2] ?? m[3]) - 1),
-  ],
-  [
-    /(?:above|over|higher than|more than|worse than) (?:the )?(?:city ?(?:wide )?|nyc |new york )?(?:average|avg|typical|median|norm|rate)|above[ -]average|higher[ -]than[ -]average/,
-    "above",
-  ],
-  [
-    /(?:below|under|lower than|less than|fewer than|better than) (?:the )?(?:city ?(?:wide )?|nyc |new york )?(?:average|avg|typical|median|norm|rate)|below[ -]average|lower[ -]than[ -]average/,
-    "below",
-  ],
-  [/without(?: any)?|no|zero|none/, "none"],
-  // "High crime", "lots of bars", "few trees": against the city's rate, after any number was read.
-  [/(?:very |really )?(?:high|heavy|lots of|a lot of|plenty of|tons of|is high|are high)/, "above"],
-  [/(?:very |really )?(?:low|few|very few|little|light|is low|are low|are few|is rare|are rare|rare)/, "below"],
-];
-
-const NORMS: [RegExp, Exclude<ChainNorm, "d">][] = [
-  [
-    /per (?:person|people|resident|residents|capita|head|1 ?000 (?:people|residents)|10 ?000(?: (?:people|residents))?)|by population|population adjusted/,
-    "res",
-  ],
-  [/per (?:home|homes|apartment|apartments|unit|units|household|households|1 ?000 homes)/, "homes"],
-  [/per (?:square (?:mile|kilometer|km)|sq ?(?:mi|km)|km2|acre)|density/, "km2"],
-  [/in total|total|raw count|overall count/, "raw"],
-];
-
-/** Words a chain search may carry beside its measures, rules, level and borough. */
-const KNOWN = new Set(
-  (
-    "a an the and or with that have has having had also plus then than which what where whats show me list find map " +
-    "see give get compare comparing vs versus are is were be do does there their them those these of in for by on to at " +
-    "all every each city nyc new york citywide wide across most many more lots lot high highest higher heavy fewest fewer least lowest lower less " +
-    "large big number numbers count counts rate rates level levels ranked rank ranking order ordered sorted sort how " +
-    "complaints complaint reports report calls call licenses license any some both too as well correlation correlate " +
-    "correlated link linked relationship related relate between overlap overlaps overlapping intersect coincide line up lines go together match matches against along together alongside same filter filtered " +
-    "keep only just add stack stacked layer layered also plus please i want to see like would can could you " +
-    "but while yet whereas few little low lower fewer problem problems issue issues rates per where when who " +
-    "about how much versus x each across throughout among within side over time both either hpd dob nypd fdny"
-  ).split(" "),
-);
+import { AREAS, BOROUGHS, GRAINS, KNOWN, MEASURES, NORMS, RISKY, RULED, RULES, UNHELD, VALUES } from "./chainWords";
 
 const norm = (s: string) =>
   ` ${s
@@ -270,7 +80,15 @@ export interface ChainRead {
   chain: Chain;
   /** Steps only, no level: words to add to a chain already open ("and noise"). */
   addOnly: boolean;
+  /** In a partial reading, the words left out (a change over time, a measure Pier doesn't hold). */
+  left?: string[];
 }
+
+/**
+ * How strictly words are read: every word known; a few unknown words that change nothing; or the
+ * measures named, whatever else the words say, with the words left out listed for a note.
+ */
+export type ReadMode = "strict" | "loose" | "partial";
 
 interface Rule extends Hit {
   keep: Keep;
@@ -288,6 +106,27 @@ function withRules(steps: ChainStep[], rules: readonly Rule[], ms: readonly Foun
     steps[i] = { ...st, keep: r.keep, ...(r.value === undefined ? {} : { value: r.value }) };
   }
   return true;
+}
+
+/**
+ * "Lots of robberies and burglaries": a side typed before a measure and its "and" partner goes with
+ * both, when the partner has no rule of its own.
+ */
+function shared(steps: ChainStep[], p: { rules: readonly Rule[]; ms: readonly Found[] }, t: string) {
+  for (const r of p.rules) {
+    // Only a loose word ("lots of", "high"): "above-average rats and evictions" stays with the rats.
+    if (
+      (r.keep !== "above" && r.keep !== "below") ||
+      /average|avg|median|rate|norm|typical/.test(t.slice(r.from, r.to))
+    )
+      continue;
+    const i = p.ms.findIndex((x) => x.at.from >= r.to);
+    const a = p.ms[i],
+      b = p.ms[i + 1],
+      nb = steps[i + 1];
+    if (!a || !b || !nb || nb.keep !== "show" || owner(r, p.ms, t) !== i) continue;
+    if (t.slice(a.at.to, b.at.from).trim() === "and") steps[i + 1] = { ...nb, keep: r.keep };
+  }
 }
 
 /** "Per home" follows what it divides: it goes with the measure before it. */
@@ -343,18 +182,14 @@ function isChain(
   );
 }
 
-/**
- * Words a loose reading never passes over: change over time, a negation, a place or a date would
- * each change what was asked, so a search with one is left to Ask.
- */
-const RISKY =
-  /^(?:ris\w*|rose|increas\w*|decreas\w*|grew|grow\w*|fell|fall\w*|drop\w*|declin\w*|chang\w*|went|gone|since|before|after|during|years?|months?|weeks?|days?|today|yesterday|last|past|recent\w*|trend\w*|wait\w*|long|longer|longest|fast\w*|slow\w*|quick\w*|time|times|respon\w*|takes?|took|how|not|never|dont|doesnt|isnt|arent|wasnt|without|near|nearby|street|avenue|ave|st|blvd|road|my|our|this|here|why|cause\w*|because|predict\w*|\d\S*)$/;
+/** The words no rule read, in the order typed. */
+const unknownIn = (rest: string) => rest.split(" ").filter((w) => w !== "" && !KNOWN.has(w));
 
-/** Words a loose reading may pass over: a few, none of them risky, and no measure no chain holds. */
-function looseOk(rest: string): boolean {
-  const s = { v: rest };
-  if (take(s, UNHELD).length > 0) return false;
-  const unknown = s.v.split(" ").filter((w) => w !== "" && !KNOWN.has(w));
+/** Whether the words left over pass for the mode: none, a few that change nothing, or any. */
+function passes(unknown: readonly string[], unheld: number, mode: ReadMode): boolean {
+  if (mode === "partial") return true;
+  if (unheld > 0) return false;
+  if (mode === "strict") return unknown.length === 0;
   return unknown.length <= 4 && !unknown.some((w) => RISKY.test(w));
 }
 
@@ -362,8 +197,10 @@ function looseOk(rest: string): boolean {
  * The words a chain is read from, each kind taken out in turn; undefined when any is doubled or
  * unknown. `loose` passes over a few unknown words that change nothing (see looseOk).
  */
-function partsOf(t: string, loose: boolean) {
+function partsOf(t: string, mode: ReadMode) {
   const s = { v: t };
+  // "Rent burden" and "asthma" are measures no chain holds: taken first, so "rent" isn't read in one.
+  const unheld = take(s, UNHELD).map((h) => h.m[0].trim());
   // "The 10 ZIP codes with the most shootings": a count before the level.
   const lead = take(s, /(?:the |top )?\d{1,3}(?= (?:zip|postal|neighbou?rhood|nabe|hood|census|tract))/)[0];
   const leadN = lead ? Number(/\d+/.exec(t.slice(lead.from, lead.to))?.[0]) : undefined;
@@ -374,9 +211,11 @@ function partsOf(t: string, loose: boolean) {
   const ms = measuresIn(s);
   const rules: Rule[] = RULES.flatMap(([re, keep, n]) => take(s, re).map((h) => ({ ...h, keep, value: n?.(h.m) })));
   const norms = NORMS.flatMap(([re, n]) => take(s, re).map((h) => ({ ...h, n })));
-  const unknown = loose ? !looseOk(s.v) : s.v.split(" ").some((w) => w !== "" && !KNOWN.has(w));
-  if (unknown || ms.length === 0 || ms.length > MAX_STEPS || grains.size > 1 || boros.size > 1) return undefined;
-  return { leadN, grain: [...grains][0], boro: [...boros][0], areas, ms, rules, norms };
+  const unknown = unknownIn(s.v);
+  if (!passes(unknown, unheld.length, mode) || ms.length === 0 || ms.length > MAX_STEPS) return undefined;
+  if (grains.size > 1 || boros.size > 1) return undefined;
+  const left = [...unheld, ...unknown];
+  return { leadN, grain: [...grains][0], boro: [...boros][0], areas, ms, rules, norms, left };
 }
 
 /**
@@ -385,28 +224,28 @@ function partsOf(t: string, loose: boolean) {
  * past a few words that change nothing ("neighborhoods that suffer from both rats and evictions"),
  * for a stack no other rule read: the chips then show what was read.
  */
-export function readChain(text: string, single = false, loose = false): ChainRead | undefined {
+export function readChain(text: string, single = false, mode: ReadMode = "strict"): ChainRead | undefined {
   const t = norm(text);
-  const p = partsOf(t, loose);
-  if (!p || (loose && p.ms.length < 2)) return undefined;
+  const p = partsOf(t, mode);
+  if (!p || (mode !== "strict" && p.ms.length < 2)) return undefined;
   const steps: ChainStep[] = p.ms.map((f) => ({ measure: f.measure, norm: "d", keep: f.keep ?? "show" }));
   if (!withRules(steps, p.rules, p.ms, t)) return undefined;
   withNorms(steps, p.norms, p.ms);
+  shared(steps, p, t);
   finish(steps, p.ms, t, p.leadN);
   const adding = / (?:add|and|plus|also|then|with)$/.test(t.slice(0, p.ms[0]?.at.from ?? 0).trimEnd());
   if (!isChain(steps, p, adding, single)) return undefined;
-  const chain: Chain = {
-    ...(p.grain ? { grain: p.grain } : {}),
-    scope: p.boro === undefined ? { kind: "city" } : { kind: "borough", id: p.boro },
-    steps,
-    sort: 0,
-  };
-  return { chain, addOnly: !p.grain && !p.areas && (adding || steps.length === 1) };
+  const addOnly = !p.grain && !p.areas && (adding || steps.length === 1);
+  return { chain: chainOf(steps, p), addOnly, ...(mode === "partial" && p.left.length > 0 ? { left: p.left } : {}) };
 }
 
-/** Measures people stack that no chain holds: they still mark a search as a stack, for Ask. */
-const UNHELD =
-  /asthma|air (?:quality|pollution)|pollution|garbage|trash|litter|graffiti|schools?|rent burden(?:ed)?|homeless(?:ness)?|shelters?|obesity|diabetes|overdoses?|poverty|unemployment|jobs|subway (?:ridership|stations?)|parks?|heat vulnerability|restaurant violations?/;
+/** The chain the steps make at the level and borough read. */
+const chainOf = (steps: ChainStep[], p: { grain?: ChainGrain; boro?: string }): Chain => ({
+  ...(p.grain ? { grain: p.grain } : {}),
+  scope: p.boro === undefined ? { kind: "city" } : { kind: "borough", id: p.boro },
+  steps,
+  sort: 0,
+});
 
 /**
  * Whether words read like a stacked search even where some are not ones a chain carries ("ZIP codes

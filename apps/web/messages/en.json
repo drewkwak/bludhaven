@@ -3966,6 +3966,7 @@
   "ch_noise_day": "Noise complaints by day",
   "ch_noise_night": "Noise complaints at night",
   "ch_open": "Open {name}'s page",
+  "ch_partial": "Stacked the measures named, each as it is now. Left out: “{words}”.",
   "ch_rank_axis": "{label}, ranked",
   "ch_ratio": "The {k} {many} with {rule} have {ratio} times the {b} rate of the rest; {above} of them are above the city rate.",
   "ch_ratio_others": "The {k} {many} that pass the other steps have {ratio} times the {b} rate of the rest; {above} of them are above the city rate.",

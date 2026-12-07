@@ -100,10 +100,16 @@ function ledeOf(d: ChainData | undefined, r: Ready | undefined, chain: Chain): s
     return msg.ch_missing({ label: lowerName(LAYER_INFO[ds]?.name ?? ds) });
   }
   if (!r) return undefined;
+  // A level the measures don't come by is said first, before any number read at another (QA-416).
+  const level = r.asked ? msg.ch_level_note({ asked: r.asked, many: r.many }) : "";
+  return [level, findingOf(r)].filter(Boolean).join(" ") || undefined;
+}
+
+/** What the run found: none kept, or the link and how much more the set has. */
+function findingOf(r: Ready): string {
   if (!r.out.kept) return msg.ch_empty({ one: r.one });
   const link = r.out.links[0];
-  if (!link) return undefined;
-  return [linkLede(r, link), ratioLine(r, link)].filter(Boolean).join(" ") || undefined;
+  return link ? [linkLede(r, link), ratioLine(r, link)].filter(Boolean).join(" ") : "";
 }
 
 function linkLede(r: Ready, link: Link): string {
@@ -136,14 +142,13 @@ function notesOf(r: Ready, boroName: (fips: string) => string): string | undefin
             .join(", "),
         })
       : "";
-  const level = r.asked ? msg.ch_level_note({ asked: r.asked, many }) : "";
   const upgraded = out.steps.map((st, j) =>
     st.upgraded ? msg.ch_upgraded({ one, label: lowerName(labels[j] ?? "") }) : "",
   );
   const small = Math.max(0, ...out.steps.map((st) => st.small));
   const same = out.sameSource && link ? msg.ch_same({ a: labels[0] ?? "", b: lowerName(labels[link.step] ?? "") }) : "";
   return (
-    [level, boros, ...upgraded, small ? msg.ch_small({ c: count(small), many }) : "", same].filter(Boolean).join(" ") ||
+    [boros, ...upgraded, small ? msg.ch_small({ c: count(small), many }) : "", same].filter(Boolean).join(" ") ||
     undefined
   );
 }
