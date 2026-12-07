@@ -88,8 +88,11 @@ export function CompareMost({
   nav,
   ask,
   q,
+  sides,
 }: {
   ids: string[];
+  /** Named places each summed whole, such as boroughs as their neighborhoods. */
+  sides?: PlaceGroup[];
   /** The question as typed, for the places it names each whole. */
   q?: string;
   /** The measures of a judgment asked of both places ("is A vs B safe"), shown first and led with. */
@@ -101,7 +104,7 @@ export function CompareMost({
 }) {
   const name = (id: string) => places?.nta[id]?.[0] ?? id;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the ids' text is their identity
-  const groups = useMemo(() => placeGroups(ids, name, q, places), [ids.join(), q, places]);
+  const groups = useMemo(() => sides ?? placeGroups(ids, name, q, places), [ids.join(), q, places, sides]);
   // Every NTA of every column, for the files read per neighborhood.
   const all = groups.flatMap((g) => g.ids);
   const topic = askedTopic(asked);

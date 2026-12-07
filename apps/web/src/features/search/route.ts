@@ -226,6 +226,8 @@ async function checked(input: string, env: RouteEnv): Promise<Decision> {
  * else Ask with the whole question. Undefined when the decision drops nothing.
  */
 async function stackTry(input: string, d: Decision, env: RouteEnv): Promise<Decision | undefined> {
+  // Already a stack or a borough compare (lib/needStack): nothing for the chain reader to add.
+  if (d.rule === "need-stack" || d.rule === "compare-boroughs") return undefined;
   // "Excluding the Bronx", "Brooklyn and Queens": citywide, saying which borough words it left out (QA-449).
   if ((await import("../../lib/chainRead")).scopeLeft(input)) {
     const part = await looseChain(input, env, "partial");
