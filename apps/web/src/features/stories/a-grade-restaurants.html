@@ -164,11 +164,14 @@ const BLUE="#1f3b9c",INK="#15171b",INK2="#4b505a",HAIR="#c9ccd2";
 // The records wall is drawn ahead of time into a few images, one per zoom level
 // (each sharp down to half its size). Scrolling only moves and scales one image, so
 // the phone's compositor does the work and no text is laid out or drawn while scrolling.
-const WALL={"p":{"W":350,"H":486.12,"z0":13,"q":2,"L":[[1,1400,1977],[0.5,1400,1977],[0.25,1400,1977],[0.125,1138,1580],[0.076923,748,973]]},"t":{"W":944,"H":327.34,"z0":8.25,"q":2,"L":[[1,3776,1342],[0.5,3776,1342],[0.25,3776,1342],[0.125,1947,676],[0.121212,1932,655]]},"d":{"W":1360,"H":398.59,"z0":6.6,"q":2,"L":[[1,5440,1627],[0.5,5440,1627],[0.25,4488,1316],[0.151515,2764,798]]}};
+const WALL={"p":{"W":350,"H":486.12,"z0":13,"q":2,"L":[[1,1400,1977],[0.5,1400,1977],[0.25,1400,1977],[0.125,1138,1580],[0.076923,748,973]]},"t-a":{"W":944,"H":327.34,"z0":8.25,"q":2,"L":[[1,3776,1342],[0.5,3776,1342],[0.25,3776,1342],[0.125,1947,676],[0.121212,1932,655]]},"t-b":{"W":944,"H":709.34,"z0":5.75,"q":2,"L":[[1,3776,2870],[0.5,3776,2870],[0.25,2714,2040],[0.173913,1932,1419]]},"d-a":{"W":1360,"H":358.59,"z0":7,"q":1.5,"L":[[1,4080,1100],[0.5,4080,1100],[0.25,3570,942],[0.142857,2073,538]]},"d-b":{"W":1360,"H":578.59,"z0":5.4,"q":1.5,"L":[[1,4080,1760],[0.5,4080,1760],[0.25,2754,1172],[0.185185,2073,868]]},"d-c":{"W":1360,"H":848.59,"z0":4.6,"q":1.5,"L":[[1,4080,2570],[0.5,4080,2570],[0.25,2346,1464],[0.217391,2073,1273]]},"w-a":{"W":1840,"H":670.94,"z0":4.4,"q":1.5,"L":[[1,5520,2037],[0.5,5520,2037],[0.25,3036,1108],[0.227273,2793,1007]]},"w-b":{"W":1840,"H":940.94,"z0":3.8,"q":1.5,"L":[[1,5520,2847],[0.5,5244,2682],[0.263158,2793,1412]]},"w-c":{"W":1840,"H":1290.94,"z0":3.2,"q":1.5,"L":[[1,5520,3897],[0.5,4416,3099],[0.3125,2793,1937]]}};
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 let T,imgs=[],hi,bw=0,bh=0,cur=null,raf=0;
 function setup(){
-  const w=box.clientWidth;T=WALL[w<700?"p":w<1200?"t":"d"];const k=w<700?"p":w<1200?"t":"d";
+  // a few layouts per width class, each shaped for a different screen height; take the closest
+  const w=box.clientWidth,h=box.clientHeight-8,c=w<700?"p":w<1200?"t":w<1650?"d":"w";
+  let k=null;for(const n in WALL)if(n[0]===c&&(!k||Math.abs(Math.log(WALL[n].H/WALL[n].W*w/h))<Math.abs(Math.log(WALL[k].H/WALL[k].W*w/h))))k=n;
+  T=WALL[k];
   const add=(src,w,h,first)=>{const i=new Image();i.alt="";i.decoding="async";if(first)i.fetchPriority="high";i.src=src;
     i.style.width=w/T.q+"px";i.style.height=h/T.q+"px";box.appendChild(i);i.addEventListener("load",()=>{i.ok=1;tick()});return i};
   const base="/s/a-grade-restaurants/wall/"+k;
@@ -186,7 +189,7 @@ function draw(){
   if(cur===null||reduce)cur=goal;else cur+=(goal-cur)*.22;
   if(Math.abs(cur-goal)<1e-4)cur=goal;
   // u: reference layout px to screen px; at the end the whole wall must fit the box
-  const u0=bw/T.W,u1=Math.min(u0,(bh-8)/T.H),s=cur,u=u0+(u1-u0)*(1-(s*T.z0-1)/(T.z0-1)),S=s*u;
+  const u0=Math.max(bw/T.W,(bh-8)/T.H),u1=Math.min(bw/T.W,(bh-8)/T.H),s=cur,u=u0+(u1-u0)*(1-(s*T.z0-1)/(T.z0-1)),S=s*u;
   let pick=null;imgs.forEach((im,j)=>{if(im.ok&&T.L[j][0]>=S/1.0001&&(!pick||T.L[j][0]<T.L[pick.j][0]))pick={im,j}});
   if(!pick)imgs.forEach((im,j)=>{if(im.ok&&(!pick||T.L[j][0]>T.L[pick.j][0]))pick={im,j}});
   const ox=Math.max(0,(bw-T.W*u)/2);
