@@ -3781,6 +3781,149 @@
   "bld_zoom": "Zoom",
   "bld_zoom_in": "Acercar",
   "bld_zoom_out": "Alejar",
+  "ch_bars": "Licencias de alcohol de bares y restaurantes",
+  "ch_boro_item": "{boro} {word}",
+  "ch_boros": "Por condado: {list}.",
+  "ch_city": "Tasa de la ciudad {v}",
+  "ch_cond": [
+    {
+      "declarations": [
+        "input keep",
+        "input v"
+      ],
+      "selectors": [
+        "keep"
+      ],
+      "match": {
+        "keep=ge": "{v} o más",
+        "keep=le": "{v} o menos",
+        "keep=top": "los {v} más altos",
+        "keep=bottom": "los {v} más bajos",
+        "keep=above": "por encima de la ciudad",
+        "keep=below": "por debajo de la ciudad",
+        "keep=any": "alguno",
+        "keep=none": "ninguno",
+        "keep=*": "a la vista"
+      }
+    }
+  ],
+  "ch_empty": "Ningún {one} cumple todos los pasos.",
+  "ch_h_link": [
+    {
+      "declarations": [
+        "input word",
+        "input a",
+        "input b",
+        "input n",
+        "input many",
+        "input dir"
+      ],
+      "selectors": [
+        "word"
+      ],
+      "match": {
+        "word=none": "En los {n} {many}, {a} y {b} no muestran una relación clara",
+        "word=too_few": "Hay muy pocos {many} para saber si {a} y {b} van juntos",
+        "word=*": "En los {n} {many}, más {a} va con {dir} {b}"
+      }
+    }
+  ],
+  "ch_h_set": "{k} de {n} {many} cumplen",
+  "ch_kick": [
+    {
+      "declarations": [
+        "input level",
+        "input n"
+      ],
+      "selectors": [
+        "level"
+      ],
+      "match": {
+        "level=nta": "Búsqueda apilada · {n} vecindarios",
+        "level=zip": "Búsqueda apilada · {n} códigos postales",
+        "level=*": "Búsqueda apilada · {n} sectores censales"
+      }
+    }
+  ],
+  "ch_label": "Zonas comparadas paso a paso",
+  "ch_levels": "Estas medidas todavía no se cuentan sobre las mismas zonas: una va solo por código postal y otra solo por sector censal.",
+  "ch_link_lede": "{word}, medida en cada {one}, no solo en los {k} que cumplen.",
+  "ch_map_unit": "{unit}, {year}, {many} que cumplen",
+  "ch_missing": "{label} todavía no se cuenta por zona, así que no se puede apilar.",
+  "ch_more_less": [
+    {
+      "declarations": [
+        "input dir"
+      ],
+      "selectors": [
+        "dir"
+      ],
+      "match": {
+        "dir=up": "más",
+        "dir=*": "menos"
+      }
+    }
+  ],
+  "ch_rank_axis": "{label}, por posición",
+  "ch_ratio": "Los {k} que cumplen tienen {ratio} veces la tasa de {b} de los demás {many}; {above} están por encima de la tasa de la ciudad.",
+  "ch_reading": "Leyendo cada zona…",
+  "ch_remove": "Quitar {label}",
+  "ch_rest": "{c} {many} más no cumplen",
+  "ch_same": "{a} y {b} salen de los mismos registros, así que parte de la relación son los mismos reportes contados dos veces.",
+  "ch_show_all": "Ver los {n}",
+  "ch_small": "Se dejan fuera {c} {many} con muy pocos residentes o viviendas para una tasa (sobre todo parques, aeropuertos y zonas de oficinas).",
+  "ch_sort": "Ordenar por {label}",
+  "ch_unit": [
+    {
+      "declarations": [
+        "input norm"
+      ],
+      "selectors": [
+        "norm"
+      ],
+      "match": {
+        "norm=res": "por cada 10,000 residentes",
+        "norm=homes": "por cada 1,000 viviendas",
+        "norm=km2": "por km² de terreno",
+        "norm=*": "total"
+      }
+    }
+  ],
+  "ch_upgraded": "Todos los {one} tenían algo de {label}, así que ese paso se queda con los que están por encima de la tasa de la ciudad.",
+  "ch_word": [
+    {
+      "declarations": [
+        "input word"
+      ],
+      "selectors": [
+        "word"
+      ],
+      "match": {
+        "word=none": "sin relación clara",
+        "word=weak": "una relación débil",
+        "word=moderate": "una relación moderada",
+        "word=strong": "una relación fuerte",
+        "word=*": "muy pocos para saber"
+      }
+    }
+  ],
+  "ch_word_short": [
+    {
+      "declarations": [
+        "input word"
+      ],
+      "selectors": [
+        "word"
+      ],
+      "match": {
+        "word=none": "ninguna",
+        "word=weak": "débil",
+        "word=moderate": "moderada",
+        "word=strong": "fuerte",
+        "word=*": "muy pocos"
+      }
+    }
+  ],
   "donate_bad_amount": "Escribe una cantidad de $1 a $5,000.",
   "donate_cancel": "Cancela una donación mensual cuando quieras desde el enlace del recibo de Stripe.",
   "donate_cost_h": "Cuánto cuesta",

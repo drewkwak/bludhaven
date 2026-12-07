@@ -1,0 +1,139 @@
+import { describe, expect, test } from "bun:test";
+import type { ChainStep } from "@bludhaven/schema";
+import {
+  cityRate,
+  linkWord,
+  pickGrain,
+  runChain,
+  valueOf,
+  zipBoro,
+  ntaBoro,
+  type ChainArea,
+  type ChainCol,
+} from "../src/lib/chain";
+
+// 40 ZIP-like areas in two boroughs: bars rise with the index, noise rises with bars in the first
+// borough and runs the other way in the second.
+const areas: ChainArea[] = Array.from({ length: 40 }, (_, i) => ({
+  id: `z${String(i).padStart(2, "0")}`,
+  name: `Area ${i}`,
+  boro: i < 20 ? "36047" : "36061",
+  pop: i === 0 ? 900 : 10000 + i * 100,
+  homes: 4000,
+  km2: 2,
+}));
+const bars: ChainCol = {
+  label: "Bars",
+  unit: "count",
+  base: "raw",
+  year: 2026,
+  dataset: "liquor",
+  values: Object.fromEntries(areas.map((a, i) => [a.id, i * 3])),
+};
+const noise: ChainCol = {
+  label: "Noise",
+  unit: "count",
+  base: "res",
+  year: 2025,
+  dataset: "noise311",
+  values: Object.fromEntries(
+    areas.map((a, i) => [a.id, (i < 20 ? 1000 + i * 50 : 3000 - (i - 20) * 40) * ((a.pop ?? 0) / 10000)]),
+  ),
+};
+/** The value, or a failed test. */
+function must<T>(x: T | undefined | null): T {
+  if (x == null) throw new Error("missing");
+  return x;
+}
+const run = (steps: ChainStep[], cols: ChainCol[]) =>
+  runChain({ grain: "zip", areas, steps: steps.map((step, j) => ({ step, col: must(cols[j]) })) });
+const step = (s: Partial<ChainStep> & Pick<ChainStep, "measure">): ChainStep => ({ norm: "d", keep: "show", ...s });
+
+describe("chain values", () => {
+  test("rates need a big enough base", () => {
+    expect(valueOf(must(areas[1]), 50, "res", "zip")).toBeCloseTo((50 * 10000) / 10100);
+    expect(valueOf(must(areas[0]), 50, "res", "zip")).toBeNull();
+    expect(valueOf(must(areas[0]), 50, "res", "nta")).toBeCloseTo((50 * 10000) / 900);
+    expect(valueOf(must(areas[0]), 50, "raw", "zip")).toBe(50);
+    expect(valueOf(must(areas[0]), null, "raw", "zip")).toBeNull();
+  });
+  test("the city rate pools records over bases", () => {
+    const two = areas.slice(1, 3);
+    const col: ChainCol = { ...noise, values: { [must(two[0]).id]: 100, [must(two[1]).id]: 300 } };
+    const v = two.map((a) => valueOf(a, col.values[a.id], "res", "zip"));
+    expect(cityRate(two, col, "res", v)).toBeCloseTo((400 * 10000) / (10100 + 10200));
+    expect(cityRate(two, col, "raw", [100, 300])).toBe(200);
+  });
+});
+
+describe("runChain", () => {
+  const steps = [
+    step({ measure: { dataset: "liquor", cat: "food-and-beverage-business" }, keep: "ge", value: 90 }),
+    step({ measure: { dataset: "noise311" } }),
+  ];
+  const out = run(steps, [bars, noise]);
+  test("keeps the areas that pass and sorts them first", () => {
+    expect(out.kept).toBe(10);
+    expect(out.rows.slice(0, 10).every((r) => r.kept)).toBe(true);
+    expect(must(out.rows[0]).id).toBe("z39");
+    expect(must(out.steps[0]).left).toBe(10);
+  });
+  test("the link reads every area, not only the set", () => {
+    const l = must(out.links[0]);
+    expect(l.n).toBe(39);
+    expect(l.boros.map((b) => b.boro)).toEqual(["36047", "36061"]);
+    expect(must(l.boros[0]).rho).toBeGreaterThan(0.9);
+    expect(must(l.boros[1]).rho).toBeLessThan(-0.9);
+    expect(must(out.steps[1]).small).toBe(1);
+  });
+  test("an any that keeps every area runs as above the city rate", () => {
+    const first = step({ measure: { dataset: "liquor" }, keep: "ge", value: 30 });
+    const o = run([first, step({ measure: { dataset: "noise311" }, keep: "any" })], [bars, noise]);
+    expect(must(o.steps[1]).upgraded).toBe("any");
+    expect(must(o.steps[1]).keep).toBe("above");
+    expect(must(o.steps[0]).left).toBe(30);
+    expect(o.kept).toBe(20);
+  });
+  test("top keeps n by rank", () => {
+    const o = run([step({ measure: { dataset: "noise311" }, keep: "top", value: 5 })], [noise]);
+    expect(o.kept).toBe(5);
+    expect(o.links).toEqual([]);
+  });
+  test("a step is never compared with the areas it picked itself", () => {
+    const first = step({ measure: { dataset: "liquor" }, keep: "ge", value: 90 });
+    const o = run([first, step({ measure: { dataset: "noise311" }, keep: "above" })], [bars, noise]);
+    expect(must(o.links[0]).of).toBe(10);
+    expect(must(o.links[0]).ratio).toBeGreaterThan(1);
+  });
+  test("same source is flagged", () => {
+    const o = run([must(steps[1]), step({ measure: { dataset: "noise311", cat: "night" } })], [noise, noise]);
+    expect(o.sameSource).toBe(true);
+  });
+});
+
+describe("words and levels", () => {
+  test("link words", () => {
+    expect(linkWord(0.9, 10)).toBe("too_few");
+    expect(linkWord(0.15, 100, [0.01, 0.3])).toBe("none");
+    expect(linkWord(0.3, 30, [-0.05, 0.6])).toBe("none");
+    expect(linkWord(0.31, 174, [0.16, 0.45])).toBe("weak");
+    expect(linkWord(-0.5, 174, [-0.6, -0.38])).toBe("moderate");
+    expect(linkWord(0.7, 174, [0.6, 0.78])).toBe("strong");
+  });
+  test("pickGrain", () => {
+    const s = (...g: ("tract" | "nta" | "zip")[]) => new Set(g);
+    expect(pickGrain([s("tract"), s("nta", "tract")])).toBe("nta");
+    expect(pickGrain([s("zip"), s("tract", "nta", "zip")])).toBe("zip");
+    expect(pickGrain([s("zip"), s("tract")])).toBeUndefined();
+    expect(pickGrain([s("tract", "zip"), s("tract")], "tract")).toBe("tract");
+    expect(pickGrain([s("zip"), s("zip", "nta")], "nta")).toBe("zip");
+  });
+  test("boroughs", () => {
+    expect(zipBoro("11211")).toBe("36047");
+    expect(zipBoro("10001")).toBe("36061");
+    expect(zipBoro("11375")).toBe("36081");
+    expect(zipBoro("10301")).toBe("36085");
+    expect(zipBoro("10451")).toBe("36005");
+    expect(ntaBoro("QN0101")).toBe("36081");
+  });
+});

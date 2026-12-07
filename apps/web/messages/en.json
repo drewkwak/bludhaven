@@ -3781,6 +3781,149 @@
   "bld_zoom": "Zoom",
   "bld_zoom_in": "Zoom in",
   "bld_zoom_out": "Zoom out",
+  "ch_bars": "Bar and restaurant liquor licenses",
+  "ch_boro_item": "{boro} {word}",
+  "ch_boros": "By borough: {list}.",
+  "ch_city": "City rate {v}",
+  "ch_cond": [
+    {
+      "declarations": [
+        "input keep",
+        "input v"
+      ],
+      "selectors": [
+        "keep"
+      ],
+      "match": {
+        "keep=ge": "{v} or more",
+        "keep=le": "{v} or fewer",
+        "keep=top": "top {v}",
+        "keep=bottom": "bottom {v}",
+        "keep=above": "above the city rate",
+        "keep=below": "below the city rate",
+        "keep=any": "any",
+        "keep=none": "none",
+        "keep=*": "shown"
+      }
+    }
+  ],
+  "ch_empty": "No {one} matches every step.",
+  "ch_h_link": [
+    {
+      "declarations": [
+        "input word",
+        "input a",
+        "input b",
+        "input n",
+        "input many",
+        "input dir"
+      ],
+      "selectors": [
+        "word"
+      ],
+      "match": {
+        "word=none": "Across all {n} {many}, {a} and {b} show no clear link",
+        "word=too_few": "Too few {many} to tell whether {a} and {b} go together",
+        "word=*": "Across all {n} {many}, more {a} goes with {dir} {b}"
+      }
+    }
+  ],
+  "ch_h_set": "{k} of {n} {many} match",
+  "ch_kick": [
+    {
+      "declarations": [
+        "input level",
+        "input n"
+      ],
+      "selectors": [
+        "level"
+      ],
+      "match": {
+        "level=nta": "Stacked search · {n} neighborhoods",
+        "level=zip": "Stacked search · {n} ZIP codes",
+        "level=*": "Stacked search · {n} tracts"
+      }
+    }
+  ],
+  "ch_label": "Areas compared step by step",
+  "ch_levels": "These measures aren't counted over the same areas yet: one is by ZIP code only, another by census tract only.",
+  "ch_link_lede": "{word}, read over every {one}, not only the {k} that match.",
+  "ch_map_unit": "{unit}, {year}, {many} that match",
+  "ch_missing": "{label} isn't counted by area yet, so it can't be stacked.",
+  "ch_more_less": [
+    {
+      "declarations": [
+        "input dir"
+      ],
+      "selectors": [
+        "dir"
+      ],
+      "match": {
+        "dir=up": "more",
+        "dir=*": "less"
+      }
+    }
+  ],
+  "ch_rank_axis": "{label}, ranked",
+  "ch_ratio": "The {k} that match have {ratio} times the rate of {b} of the other {many}; {above} of them are above the city rate.",
+  "ch_reading": "Reading every area…",
+  "ch_remove": "Remove {label}",
+  "ch_rest": "{c} other {many} don't match",
+  "ch_same": "{a} and {b} come from the same records, so part of the link is the same reports counted twice.",
+  "ch_show_all": "Show all {n}",
+  "ch_small": "{c} {many} with too few residents or homes for a rate (mostly parks, airports and business districts) are left out.",
+  "ch_sort": "Sort by {label}",
+  "ch_unit": [
+    {
+      "declarations": [
+        "input norm"
+      ],
+      "selectors": [
+        "norm"
+      ],
+      "match": {
+        "norm=res": "per 10,000 residents",
+        "norm=homes": "per 1,000 homes",
+        "norm=km2": "per km² of land",
+        "norm=*": "count"
+      }
+    }
+  ],
+  "ch_upgraded": "Every {one} had some {label}, so that step keeps the ones above the city rate instead.",
+  "ch_word": [
+    {
+      "declarations": [
+        "input word"
+      ],
+      "selectors": [
+        "word"
+      ],
+      "match": {
+        "word=none": "no clear link",
+        "word=weak": "a weak link",
+        "word=moderate": "a moderate link",
+        "word=strong": "a strong link",
+        "word=*": "too few to tell"
+      }
+    }
+  ],
+  "ch_word_short": [
+    {
+      "declarations": [
+        "input word"
+      ],
+      "selectors": [
+        "word"
+      ],
+      "match": {
+        "word=none": "none",
+        "word=weak": "weak",
+        "word=moderate": "moderate",
+        "word=strong": "strong",
+        "word=*": "too few"
+      }
+    }
+  ],
   "donate_bad_amount": "Enter an amount from $1 to $5,000.",
   "donate_cancel": "Cancel a monthly gift anytime from the link in Stripe's receipt.",
   "donate_cost_h": "What it costs",

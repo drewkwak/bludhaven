@@ -70,6 +70,7 @@ const STACK_SIDE = false;
 const MeasureStage = lazy(() => import("../place/Measures").then((m) => ({ default: m.MeasureStage })));
 const AddMeasure = lazy(() => import("../place/AddMeasure").then((m) => ({ default: m.AddMeasure })));
 const QueryPanel = lazy(() => import("../place/QueryPanel").then((m) => ({ default: m.QueryPanel })));
+const ChainPanel = lazy(() => import("../place/ChainPanel").then((m) => ({ default: m.ChainPanel })));
 // Shown only after a question or a right-click, so they stay out of the first view: the chunk loads
 // beside the question's own request.
 const AnswerCard = lazy(() => import("../ask/AnswerCard").then((m) => ({ default: m.AnswerCard })));
@@ -294,7 +295,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   }, [r?.year, r?.basis, entry]);
 
   const sel = search.sel.map(parseSel).filter((x) => x !== undefined)[0];
-  const level0 = !search.rail && search.sel.length === 0 && !search.q && !search.focus && !search.steps.length && search.layers.join() === "rent,boro";
+  const level0 = !search.rail && search.sel.length === 0 && !search.q && !search.focus && !search.steps.length && !search.chain && search.layers.join() === "rent,boro";
 
   // The level the map is drawn at: a measure published by ZIP (311) is clicked as a ZIP, not as the
   // tract the rent layer would use. Set below, once the measure's frame is known.
@@ -1254,6 +1255,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
               : m.app_no_building_records()}</span>
           </div>
         ) : null}
+        {search.chain && !search.query ? <AnswerMap.Provider value={setPaint}><AnswerHover.Provider value={setListHover}><Suspense fallback={null}><ChainPanel chain={search.chain} boot={boot} places={places} nav={nav} /></Suspense></AnswerHover.Provider></AnswerMap.Provider> : null}
         {search.query ? <AnswerMap.Provider value={setPaint}><AnswerHover.Provider value={setListHover}><AnswerMarks.Provider value={markLight}><Suspense fallback={null}><QueryPanel query={search.query} q={search.q} boot={boot} places={places} nav={nav} ask={runAsk} focus={severalAt} /></Suspense></AnswerMarks.Provider></AnswerHover.Provider></AnswerMap.Provider> : null}
         {simple ? null : addHere}
         {/* A tract or neighborhood picked under one measure ("highest noise", then a tract): adding a

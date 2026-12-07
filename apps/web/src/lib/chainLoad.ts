@@ -1,0 +1,155 @@
+// Reads what a chain (lib/chain) needs: each step's area cube at one level, the ACS residents and
+// homes and the land area of every area. Loaded with the chain panel only. A step published by tract
+// is added up into neighborhoods; one published only by ZIP code puts the whole chain on ZIP codes.
+import { domainOfId } from "@bludhaven/catalog";
+import {
+  acsValue,
+  CubeFlag,
+  NO_VALUE,
+  type AcsSet,
+  type Chain,
+  type ChainGrain,
+  type ChainStep,
+  type CubeEntry,
+  type DatasetManifest,
+  type MeasureRef,
+} from "@bludhaven/schema";
+import type { AreaSet } from "./area";
+import type { Boot } from "./boot";
+import { pickGrain, ntaBoro, zipBoro, type ChainArea, type ChainCol } from "./chain";
+import { loadCube, loadIds, loadManifest, type Places } from "./data";
+import { defOf, loadPickable, type MeasureDef } from "./measures";
+import { lastFullYear } from "./nightNoise";
+import { pubJson } from "./pub";
+import { loadAcs } from "./rates";
+import { m as msg } from "../paraglide/messages.js";
+
+/** Measures whose catalog name reads like a form field. */
+const LABEL: Record<string, () => string> = { "liquor.food-and-beverage-business": msg.ch_bars };
+
+const GRAINS: readonly ChainGrain[] = ["tract", "nta", "zip"];
+const key = (r: MeasureRef, g: ChainGrain) => `${r.dataset}.${g}.2020${r.cat ? `.${r.cat}` : ""}`;
+
+/** How a measure is counted by default: housing per home, licenses as they are, the rest per resident. */
+const BASE_BY_DOMAIN: Record<string, ChainCol["base"]> = { housing: "homes", buildings: "homes", business: "raw" };
+const baseFor = (dataset: string): ChainCol["base"] => BASE_BY_DOMAIN[domainOfId(dataset)] ?? "res";
+
+/** County FIPS of an area's borough, by level. */
+const BORO: Record<ChainGrain, (id: string) => string | undefined> = {
+  tract: (id) => id.slice(0, 5),
+  nta: ntaBoro,
+  zip: zipBoro,
+};
+
+export type ChainData =
+  | { ok: true; grain: ChainGrain; areas: ChainArea[]; steps: { step: ChainStep; col: ChainCol }[] }
+  /** A step with no area counts, or two steps no one level holds. */
+  | { ok: false; why: "missing" | "levels"; step?: number };
+
+/** Adds a tract's count into its area's: an unknown count leaves the sum as it was. */
+const addInto = (sum: number | null | undefined, x: number | null) => (x == null ? (sum ?? null) : (sum ?? 0) + x);
+
+async function readCol(
+  e: CubeEntry,
+  at: ChainGrain,
+  grain: ChainGrain,
+  places: Places,
+): Promise<{ year: number; values: Record<string, number | null> } | null> {
+  const path = e.series.nominal ?? Object.values(e.series)[0];
+  if (!path) return null;
+  const [ids, c] = await Promise.all([loadIds(e.ids), loadCube(path)]);
+  const years = c.years.map((y) => y.year);
+  const year = lastFullYear(years, e.periods) ?? years[years.length - 1];
+  const y = c.years.find((q) => q.year === year);
+  if (year == null || !y) return null;
+  const sc = e.scale ?? 1;
+  const values: Record<string, number | null> = {};
+  ids.forEach((id, i) => {
+    const v = y.value[i] ?? NO_VALUE;
+    const x = v === NO_VALUE || (y.flags[i] ?? 0) & CubeFlag.held ? null : v * sc;
+    if (at === grain) values[id] = x;
+    else {
+      // Tract counts added up into their neighborhoods.
+      const to = places.tract[id]?.[1];
+      if (to) values[to] = addInto(values[to], x);
+    }
+  });
+  return { year, values };
+}
+
+async function colFor(
+  s: ChainStep,
+  { m, have }: { m: DatasetManifest | undefined; have: Set<ChainGrain> },
+  grain: ChainGrain,
+  ctx: { places: Places; pick: MeasureDef[] },
+): Promise<ChainCol | null> {
+  const at: ChainGrain = have.has(grain) ? grain : "tract";
+  const e = m?.cubes[key(s.measure, at)];
+  // Only counts add up; a median by tract says nothing about the neighborhood's.
+  if (!e || (at !== grain && e.unit !== "count")) return null;
+  const r = await readCol(e, at, grain, ctx.places).catch(() => null);
+  if (!r) return null;
+  const own = LABEL[`${s.measure.dataset}.${s.measure.cat ?? ""}`];
+  return {
+    label: own ? own() : defOf(s.measure, ctx.pick).label,
+    unit: e.unit === "count" ? "count" : "value",
+    base: baseFor(s.measure.dataset),
+    dataset: s.measure.dataset,
+    ...r,
+  };
+}
+
+const loadArea = (boot: Boot) =>
+  loadManifest(boot.root, boot.datasets, "area")
+    .then((am) => (am?.files?.area ? pubJson<AreaSet>(am.files.area) : null))
+    .catch(() => null);
+
+function areasOf(
+  grain: ChainGrain,
+  chain: Chain,
+  places: Places,
+  sets: { acs: AcsSet; area: AreaSet | null },
+): ChainArea[] {
+  const { acs, area } = sets;
+  const km = area?.areas[grain];
+  const names: Record<ChainGrain, (id: string) => string | undefined> = {
+    nta: (id) => places.nta[id]?.[0],
+    tract: (id) => places.tract[id]?.[0],
+    zip: (id) => id,
+  };
+  const sc = chain.scope;
+  return Object.keys(acs[grain]).flatMap((id) => {
+    const boro = BORO[grain](id);
+    if (!boro || (sc.kind === "borough" && boro !== sc.id) || (sc.kind === "nta" && places.tract[id]?.[1] !== sc.id))
+      return [];
+    const row = acs[grain][id];
+    const pop = acsValue(acs, row, "population").e,
+      homes = acsValue(acs, row, "housing_units").e;
+    return [{ id, name: names[grain](id) ?? id, boro, pop, homes, km2: km?.[id]?.[0] ?? null }];
+  });
+}
+
+/** The areas, columns and level for a chain, or why it cannot run. */
+export async function loadChain(boot: Boot, chain: Chain, places: Places): Promise<ChainData> {
+  const [pick, acs, area, ...ms] = await Promise.all([
+    loadPickable(),
+    loadAcs(boot),
+    loadArea(boot),
+    ...chain.steps.map((s) => loadManifest(boot.root, boot.datasets, s.measure.dataset)),
+  ]);
+  const have = chain.steps.map((s, j) => new Set(GRAINS.filter((g) => ms[j]?.cubes[key(s.measure, g)])));
+  const missing = have.findIndex((h) => !h.size);
+  if (missing >= 0) return { ok: false, why: "missing", step: missing };
+  // Inside a neighborhood the areas are its tracts.
+  const grain = pickGrain(have, chain.scope.kind === "nta" ? "tract" : chain.grain);
+  if (!grain || !acs) return { ok: false, why: "levels" };
+  const cols = await Promise.all(
+    chain.steps.map((s, j) => colFor(s, { m: ms[j], have: have[j] ?? new Set() }, grain, { places, pick })),
+  );
+  const steps = chain.steps.flatMap((step, j) => {
+    const col = cols[j];
+    return col ? [{ step, col }] : [];
+  });
+  if (steps.length < chain.steps.length) return { ok: false, why: "missing", step: cols.findIndex((c) => !c) };
+  return { ok: true, grain, areas: areasOf(grain, chain, places, { acs, area }), steps };
+}
