@@ -56,8 +56,6 @@ export const DATASET_WORDS: [RegExp, string, string?][] = [
   // categories, which Ask matches against the catalog's full list and draws as dots (ADR 0030, QA-166).
   [/ (licen[cs]es?|businesses) /, "dcwp"],
   [/ (eviction|evictions|evicted|marshal) /, "evictions"],
-  // Rent-stabilized homes on tax bills (rentstab), not market rent: "stabilized apartments in the Bronx".
-  [/ (rent stabili[sz]ed|stabili[sz]ed|rent regulated|stabili[sz]ation) /, "rentstab"],
   // Affordable housing (the city's subsidized homes) by name only: "most affordable neighborhoods"
   // asks where rent is lowest, not where subsidized homes were built (Ask audit, Nov 30).
   [/ (affordable (housing|homes|units|apartments|lotter(y|ies))|housing new york|subsidi[sz]ed( housing| homes| units)?|income restricted) /, "affordable"],

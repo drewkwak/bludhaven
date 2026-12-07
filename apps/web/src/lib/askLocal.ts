@@ -516,8 +516,11 @@ export const bikeLaneQuery = (q: string): Query | undefined => {
 export const stabQuery = (q: string): Query | undefined => (/\b(rent[- ]?stabili[sz]ed|stabili[sz]ed|rent[- ]?regulated|stabili[sz]ation)\b/i.test(q) && /\b(disappear\w*|lost|los(e|ing|s)|declin\w*|fewer|drop\w*|vanish\w*|shrink\w*|where|which)\b/i.test(q) && !/\b(this|my|our)\b/i.test(q)
   ? { op: "rank", entities: [], time: { kind: "series" }, norm: { kind: "raw" }, measures: [{ dataset: "rentstab", cat: "lost" }] }
   : undefined);
-/** "How many rent-stabilized apartments are in the Bronx": stabilized units on tax bills, counted for the place named. */
-export const stabCountAsked = (q: string) => /\b(rent[- ]?stabili[sz]ed|stabili[sz]ed|rent[- ]?regulated)\b/i.test(q) && /\b(how many|number of|count|total|cu[aá]nt[oa]s)\b/i.test(q) && !/\b(this|my|our)\b/i.test(q) && !stabQuery(q);
+/** "How many rent-stabilized apartments are in the Bronx", "rent stabilized units in Harlem": a count, not one building's status. */
+export const stabCountAsked = (q: string) => /\b(rent[- ]?stabili[sz]ed|stabili[sz]ed|rent[- ]?regulated)\b/i.test(q)
+  && (/\b(how many|number of|count|total|cu[aá]nt[oa]s|apartments|units|homes|housing|buildings)\b/i.test(q) || /^\s*(rent[- ]?stabili[sz]ed|stabili[sz]ed|rent[- ]?regulated)\s*$/i.test(q))
+  && !/\b(cheaper|cost\w*|pric\w*|afford\w*|rents? (?:is|are)|qualify|eligible|apply|find|get one|waitlist|vacan\w*)\b/i.test(q)
+  && !/\b(this|my|our|is|are (?:they|these|those))\b(?! there)/i.test(q.replace(/^how many [\w -]+? (are|is)\b/i, "")) && !/\d/.test(q) && !stabQuery(q);
 export async function stabCountQuery(q: string, boot: Boot): Promise<Query | undefined> {
   if (!stabCountAsked(q)) return undefined;
   const geo = await loadManifest(boot.root, boot.datasets, "geo");

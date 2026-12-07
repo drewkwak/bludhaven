@@ -22,6 +22,7 @@ const sum = (rows: Row[], k: "first" | "last") => rows.reduce((a, r) => a + r[k]
 
 function placeName(at: EntityRef[], places: Places | undefined): string {
   const e = at[0];
+  if (e?.kind === "borough" && e.id === "36005") return msg.pl2_sc_the_bronx();
   if (e?.kind === "borough") return places?.borough[e.id]?.[0] ?? e.id;
   if (e?.kind === "nta") return at.map((x) => places?.nta[x.id]?.[0] ?? x.id).join(", ");
   return msg.pl2_sc_city();
