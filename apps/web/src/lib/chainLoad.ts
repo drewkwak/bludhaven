@@ -60,6 +60,21 @@ const LABEL: Record<string, () => string> = {
   "311x.blocked-driveway": msg.ch_m_driveway,
   "liquor.": msg.ch_m_liquor,
   "liquor.liquor-store": msg.ch_m_liquor_store,
+  "dobcomplaints.": msg.ch_m_dobcomplaints,
+  "dobcomplaints.elevator-defective-inoperative": msg.ch_m_elevator,
+  "dobcomplaints.illegal-conversion": msg.ch_m_conversion,
+  "dobcomplaints.after-hours-work-illegal": msg.ch_m_afterhours,
+  "311x.street-condition": msg.ch_m_street,
+  "311x.abandoned-vehicle": msg.ch_m_abandoned,
+  "311x.plumbing": msg.ch_m_plumbing,
+  "grades.": msg.ch_m_grades,
+  "grades.c": msg.ch_m_grades_c,
+  "crimetypes.": msg.ch_m_crimetypes,
+  "crimetypes.felony-assault": msg.ch_m_fassault,
+  "crimetypes.robbery": msg.ch_m_robbery,
+  "crimetypes.burglary": msg.ch_m_burglary,
+  "crimetypes.car-theft": msg.ch_m_cartheft,
+  "crimetypes.murder": msg.ch_m_murder,
 };
 
 const GRAINS: readonly ChainGrain[] = ["tract", "nta", "zip"];
@@ -188,7 +203,8 @@ function censusCol(s: ChainStep, acs: AcsSet, grain: ChainGrain): ChainCol | nul
   if (!c) return null;
   const values: Record<string, number | null> = {};
   for (const [id, row] of Object.entries(acs[grain])) values[id] = acsValue(acs, row, c.field).e;
-  return { label: c.label(), unit: "value", base: "raw", dataset: "acs", year: censusYear(acs), values };
+  const city = acsValue(acs, acs.city.nyc, c.field).e;
+  return { label: c.label(), unit: "value", base: "raw", dataset: "acs", year: censusYear(acs), values, city };
 }
 
 /** The last year of the ACS set's five ("2024 5-year" is 2024). */

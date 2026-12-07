@@ -111,3 +111,21 @@ describe("readChain qualifiers and edits", () => {
     expect(ed("rats above average")).toBe("none");
   });
 });
+
+describe("readChain wordings people type", () => {
+  test("crime types, 'zip' and 'overlap'", () => {
+    expect(read("top 20 neighborhoods for shootings, then add felony assaults")).toBe(
+      "nta city shootings:d:top:20~crimetypes.felony-assault",
+    );
+    expect(read("rats vs income by zip")).toBe("zip city rodents~acs.median_household_income");
+    expect(read("where do evictions and hpd violations overlap")).toBe("auto city evictions~hpd");
+    expect(read("neighborhoods with robberies and burglaries")).toBe("nta city crimetypes.robbery~crimetypes.burglary");
+  });
+
+  test("a measure named with its own word is one step; a median is never 'any'", () => {
+    expect(read("places where rents are cheap but crime is high")).toBe("auto city rent:d:below~nypd:d:above");
+    expect(read("compare rodent complaints with income across neighborhoods")).toBe(
+      "nta city rodents~acs.median_household_income",
+    );
+  });
+});

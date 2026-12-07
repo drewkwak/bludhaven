@@ -165,6 +165,12 @@ async function checked(input: string, env: RouteEnv): Promise<Decision> {
   }
   // A map of one measure for words that name several ("map rats and garbage complaints together")
   // would drop the rest without a word: Ask answers it instead.
+  // A built-in answer about one measure for words that stack several over areas ("top 20 neighborhoods
+  // for shootings, then …") would drop the rest: Ask takes the whole question.
+  if (d.do === "ask" && d.rule === "asks-first") {
+    const { overAreas } = await import("../../lib/chainRead");
+    if (overAreas(input)) return { rule: "chain-ask", do: "ask", text: input.trim() };
+  }
   if (d.do === "nav" && !d.patch.query && !d.patch.chain && (d.patch.sel ?? []).length === 0) {
     const { measuresNamed } = await import("../../lib/chainRead");
     if (measuresNamed(input) >= 2) return { rule: "chain-ask", do: "ask", text: input.trim() };

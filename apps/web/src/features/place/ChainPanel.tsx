@@ -11,14 +11,13 @@ import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { useAnswerMap, useRowHover } from "../../lib/answerPaint";
-import type { ScatterData } from "../../lib/answer";
 import type { Boot } from "../../lib/boot";
 import { runChain, type ChainOut, type ChainRow, type Link, type StepOut } from "../../lib/chain";
+import { scatterOf } from "../../lib/chainScatter";
 import { loadChain, type ChainData } from "../../lib/chainLoad";
 import { useAsync, type Places } from "../../lib/data";
 import { localHref } from "../../lib/i18n";
 import { lowerName } from "../../lib/lowerName";
-import { percentRanks } from "../../lib/relate";
 import { Body } from "../ask/Blocks";
 import type { Nav } from "../shell/Workspace";
 import { Answer, num, s } from "./Answer";
@@ -52,12 +51,16 @@ interface Ready {
   years: number[];
   one: string;
   many: string;
+  /** The level asked for, when a measure isn't published at it and the chain fell back to another. */
+  asked?: string;
 }
 
-function ready(d: ChainData | undefined, sort: number): Ready | undefined {
+function ready(d: ChainData | undefined, sort: number, want: ChainGrain | undefined): Ready | undefined {
   if (!d?.ok) return undefined;
   const out = runChain({ grain: d.grain, areas: d.areas, steps: d.steps, sort });
+  const asked = want !== undefined && want !== d.grain ? want : undefined;
   return {
+    ...(asked ? { asked: msg.pl2_level_many({ level: asked }) } : {}),
     grain: d.grain,
     out,
     labels: d.steps.map((x) => x.col.label),
@@ -133,45 +136,16 @@ function notesOf(r: Ready, boroName: (fips: string) => string): string | undefin
             .join(", "),
         })
       : "";
+  const level = r.asked ? msg.ch_level_note({ asked: r.asked, many }) : "";
   const upgraded = out.steps.map((st, j) =>
     st.upgraded ? msg.ch_upgraded({ one, label: lowerName(labels[j] ?? "") }) : "",
   );
   const small = Math.max(0, ...out.steps.map((st) => st.small));
   const same = out.sameSource && link ? msg.ch_same({ a: labels[0] ?? "", b: lowerName(labels[link.step] ?? "") }) : "";
   return (
-    [boros, ...upgraded, small ? msg.ch_small({ c: count(small), many }) : "", same].filter(Boolean).join(" ") ||
+    [level, boros, ...upgraded, small ? msg.ch_small({ c: count(small), many }) : "", same].filter(Boolean).join(" ") ||
     undefined
   );
-}
-
-/** The first measure against a later one, every area placed by its rank on both. */
-function scatterOf(r: Ready, link: Link | undefined): ScatterData | undefined {
-  if (!link || link.word === "too_few") return undefined;
-  const pts = r.out.rows.flatMap((row) => {
-    const x = row.vals[0],
-      y = row.vals[link.step];
-    return x == null || y == null ? [] : [{ row, x, y }];
-  });
-  const xs = percentRanks(pts.map((p) => p.x)),
-    ys = percentRanks(pts.map((p) => p.y));
-  return {
-    kind: "scatter",
-    level: r.grain,
-    rho: link.rho,
-    yLabel: lowerName(r.labels[link.step] ?? ""),
-    xLabel: lowerName(r.labels[0] ?? ""),
-    yUnit: "count",
-    xUnit: "count",
-    link: upperFirst(msg.ch_word({ word: link.word })),
-    points: pts.map((p, i) => ({
-      id: p.row.id,
-      name: p.row.name,
-      x: xs[i] ?? 0,
-      y: ys[i] ?? 0,
-      a: Math.round(p.y * 10) / 10,
-      b: Math.round(p.x * 10) / 10,
-    })),
-  };
 }
 
 function Chips({ chain, r, nav }: { chain: Chain; r: Ready | undefined; nav: Nav }) {
@@ -361,7 +335,9 @@ export function ChainPanel({
     [JSON.stringify(chain.steps), chain.grain, JSON.stringify(chain.scope), !!places],
   ).data;
   // Once per load and sort: the map effect keys on it, and a new object each render would repaint forever.
-  const r = useMemo(() => ready(d, chain.sort), [d, chain.sort]);
+  // Inside a neighborhood the areas are its tracts by design: no level was refused there.
+  const want = chain.scope.kind === "nta" ? undefined : chain.grain;
+  const r = useMemo(() => ready(d, chain.sort, want), [d, chain.sort, want]);
   const rows = r ? r.out.rows.filter((row) => row.kept && row.vals[chain.sort] != null) : [];
   useChainMap(r, rows, chain.sort);
   const grain = r?.grain ?? "nta";

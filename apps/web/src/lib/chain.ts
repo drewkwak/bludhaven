@@ -29,6 +29,8 @@ export interface ChainCol {
   /** By area id; missing or null where the source has nothing. */
   values: Record<string, number | null | undefined>;
   dataset: string;
+  /** The source's own figure for the whole city (the Census's citywide median income), used over a median of areas. */
+  city?: number | null;
 }
 
 /** Fewest residents (or homes, or km²) an area needs for a rate: under it, a handful of records swing it. */
@@ -150,6 +152,7 @@ export function cityRate(
   norm: Exclude<ChainNorm, "d">,
   vals: readonly (number | null)[],
 ): number | null {
+  if (col.unit === "value" && col.city != null) return col.city;
   if (norm === "raw" || col.unit === "value") return median(vals.filter((v): v is number => v != null));
   let n = 0,
     d = 0;

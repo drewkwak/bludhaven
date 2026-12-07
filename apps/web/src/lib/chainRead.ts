@@ -9,6 +9,8 @@ import { MAX_STEPS } from "@bludhaven/schema";
 /** Measures a chain can read, longest phrases first: each has area cubes (see lib/chainLoad). */
 const INCOME: MeasureRef = { dataset: "acs", cat: "median_household_income" };
 const RENT: MeasureRef = { dataset: "rent" };
+/** Measures that are a value every area has, not a count of things. */
+const VALUES = new Set(["acs", "rent"]);
 /** Words that carry their own rule with them: "low-income", "wealthy". */
 const RULED: [RegExp, MeasureRef, Keep][] = [
   [/(?:low|lower|lowest|poor|poorer|poorest)[- ]income|poor(?:er|est)?/, INCOME, "below"],
@@ -68,6 +70,11 @@ const MEASURES: [RegExp, MeasureRef][] = [
   [/c grades?|restaurants? with (?:a )?c grades?|c graded restaurants?/, { dataset: "grades", cat: "c" }],
   [/(?:graded )?restaurants?(?: grades?| inspections?)?/, { dataset: "grades" }],
   [/311(?: complaints?| calls?| requests?| reports?)?/, { dataset: "311x" }],
+  [/(?:felony )?assaults?/, { dataset: "crimetypes", cat: "felony-assault" }],
+  [/robber(?:y|ies)|muggings?/, { dataset: "crimetypes", cat: "robbery" }],
+  [/burglar(?:y|ies)|break ?ins?/, { dataset: "crimetypes", cat: "burglary" }],
+  [/car thefts?|stolen cars?|auto thefts?|vehicle thefts?/, { dataset: "crimetypes", cat: "car-theft" }],
+  [/murders?|homicides?/, { dataset: "crimetypes", cat: "murder" }],
   [/felon(?:y|ies)(?: complaints?)?/, { dataset: "nypd", cat: "felony" }],
   [/crimes?|crime complaints?|(?:nypd|police) complaints?/, { dataset: "nypd" }],
   [/shootings?/, { dataset: "shootings" }],
@@ -102,10 +109,12 @@ const MEASURES: [RegExp, MeasureRef][] = [
 ];
 
 const GRAINS: [RegExp, ChainGrain][] = [
-  [/zip ?codes?|zips|zipcodes?|postal codes?/, "zip"],
+  [/zip ?codes?|zips?|zipcodes?|postal codes?/, "zip"],
   [/census tracts?|tracts?/, "tract"],
   [/neighbou?rhoods?|nabes|hoods/, "nta"],
 ];
+
+const AREAS = /areas?|places|parts of (?:the )?(?:city|town|nyc)|communities|districts|sections of (?:the )?city/;
 
 const BOROUGHS: [RegExp, string][] = [
   [/(?:the )?bronx/, "36005"],
@@ -172,7 +181,7 @@ const KNOWN = new Set(
     "all every each city nyc new york citywide wide across most many more lots lot high highest higher heavy fewest fewer least lowest lower less " +
     "large big number numbers count counts rate rates level levels ranked rank ranking order ordered sorted sort how " +
     "complaints complaint reports report calls call licenses license any some both too as well correlation correlate " +
-    "correlated link linked relationship related relate between against along together alongside same filter filtered " +
+    "correlated link linked relationship related relate between overlap overlaps overlapping intersect coincide line up lines go together match matches against along together alongside same filter filtered " +
     "keep only just add stack stacked layer layered also plus please i want to see like would can could you " +
     "but while yet whereas few little low lower fewer problem problems issue issues rates per where when who " +
     "about how much versus x each across throughout among within side over time both either hpd dob nypd fdny"
@@ -223,7 +232,15 @@ function measuresIn(s: { v: string }): Found[] {
   const out: Found[] = [];
   for (const [re, measure, keep] of RULED) for (const h of take(s, re)) out.push({ measure, at: h, keep });
   for (const [re, measure] of MEASURES) for (const h of take(s, re)) out.push({ measure, at: h });
-  return out.sort((a, b) => a.at.from - b.at.from);
+  // "Rents are cheap": the measure and its own word are one step, where the measure was first named.
+  const same = (a: MeasureRef, b: MeasureRef) => a.dataset === b.dataset && a.cat === b.cat;
+  const merged = out.flatMap((f) => {
+    if (f.keep !== undefined && out.some((x) => x.keep === undefined && same(x.measure, f.measure))) return [];
+    const ruled =
+      f.keep === undefined ? out.find((x) => x.keep !== undefined && same(x.measure, f.measure)) : undefined;
+    return [ruled ? { ...f, keep: ruled.keep } : f];
+  });
+  return merged.sort((a, b) => a.at.from - b.at.from);
 }
 
 /** The measure a rule or count sits with: the next one when only a word or two lies between, else the one before. */
@@ -284,7 +301,8 @@ function finish(steps: ChainStep[], ms: readonly Found[], t: string, leadN: numb
     steps[0] = { ...first, keep: / (?:fewest|least|lowest) /.test(t) ? "bottom" : "top", value: leadN };
   ms.forEach((f, i) => {
     const st = steps[i];
-    if (i === 0 || st?.keep !== "show") return;
+    // A median (income, rent) is had by every area: "with income" only names it.
+    if (i === 0 || st?.keep !== "show" || VALUES.has(f.measure.dataset)) return;
     if (/ (?:with|have|having|has|had|that have) (?:any |some )?$/.test(t.slice(0, f.at.from)))
       steps[i] = { ...st, keep: "any" };
   });
@@ -324,9 +342,7 @@ function partsOf(t: string) {
   const leadN = lead ? Number(/\d+/.exec(t.slice(lead.from, lead.to))?.[0]) : undefined;
   const grains = new Set(GRAINS.flatMap(([re, g]) => take(s, re).map(() => g)));
   // "Areas", "places", "parts of the city": a level of areas, the finest the measures share.
-  const areas =
-    take(s, /areas?|places|parts of (?:the )?(?:city|town|nyc)|communities|districts|sections of (?:the )?city/)
-      .length > 0;
+  const areas = take(s, AREAS).length > 0;
   const boros = new Set(BOROUGHS.flatMap(([re, id]) => take(s, re).map(() => id)));
   const ms = measuresIn(s);
   const rules: Rule[] = RULES.flatMap(([re, keep, n]) => take(s, re).map((h) => ({ ...h, keep, value: n?.(h.m) })));
@@ -361,7 +377,7 @@ export function readChain(text: string, single = false): ChainRead | undefined {
 
 /** Measures people stack that no chain holds: they still mark a search as a stack, for Ask. */
 const UNHELD =
-  /asthma|air (?:quality|pollution)|pollution|garbage|trash|litter|graffiti|schools?|rent burden(?:ed)?|homeless(?:ness)?|shelters?|obesity|diabetes|overdoses?|poverty|unemployment|jobs|subway (?:ridership|stations?)|parks?|heat vulnerability|assaults?|robber(?:y|ies)|burglar(?:y|ies)|restaurant violations?/;
+  /asthma|air (?:quality|pollution)|pollution|garbage|trash|litter|graffiti|schools?|rent burden(?:ed)?|homeless(?:ness)?|shelters?|obesity|diabetes|overdoses?|poverty|unemployment|jobs|subway (?:ridership|stations?)|parks?|heat vulnerability|restaurant violations?/;
 
 /**
  * Whether words read like a stacked search even where some are not ones a chain carries ("ZIP codes
@@ -452,4 +468,11 @@ export function editChain(text: string, chain: Chain): Chain | undefined | null 
 export function measuresNamed(text: string): number {
   const s = { v: norm(text) };
   return measuresIn(s).length + take(s, UNHELD).length;
+}
+
+/** Two or more measures over a level of areas ("neighborhoods where heat complaints went up and evictions are high"). */
+export function overAreas(text: string): boolean {
+  const s = { v: norm(text) };
+  const level = GRAINS.some(([re]) => take(s, re).length > 0) || take(s, AREAS).length > 0;
+  return level && measuresIn(s).length + take(s, UNHELD).length >= 2;
 }

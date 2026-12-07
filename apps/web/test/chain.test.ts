@@ -78,6 +78,10 @@ describe("chain values", () => {
     const v = two.map((a) => valueOf(a, col.values[a.id], "res", "zip"));
     expect(cityRate(two, col, "res", v)).toBeCloseTo((400 * 10000) / (10100 + 10200));
     expect(cityRate(two, col, "raw", [100, 300])).toBe(200);
+    // A value the source gives for the whole city (the Census's median income) is the city's figure,
+    // not a median of the areas' medians (QA-410).
+    const income = { ...col, unit: "value" as const, base: "raw" as const, city: 80890 };
+    expect(cityRate(two, income, "raw", [90000, 95000])).toBe(80890);
   });
 });
 

@@ -364,11 +364,13 @@ export function precinctQuery(q: string): Query | undefined {
   const cat = /shoot/.test(s) ? "shootings" : /arrest/.test(s) ? "arrests" : /felon|violent|serious/.test(s) ? "complaints-f" : "complaints";
   return { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures: [{ dataset: "precincts", cat }] };
 }
+/** Heat complaints are the 311 measure (no heat in winter), not summer heat or heat illness (QA-409). */
+const heatComplaints = (s: string) => /\b(no heat|heat (and hot water|complaints?|calls?|reports?|problems?|outages?)|hot water)\b/i.test(s);
 /** "Where is air quality worst?", "hottest neighborhoods": the environment set (air survey, heat index). */
 export function environmentQuery(q: string): Query | undefined {
   if (/\b(this|my|our)\b/i.test(q)) return undefined;
   const s = q.toLowerCase();
-  const cat = /\b(hottest|heat|heat ?waves?|coolest|summer heat)\b/.test(s) ? "hvi"
+  const cat = /\b(hottest|heat|heat ?waves?|coolest|summer heat)\b/.test(s) && !heatComplaints(s) ? "hvi"
     : /\b(no2|nitrogen)\b/.test(s) ? "no2" : /\bozone|\bo3\b/.test(s) ? "o3"
     : /\b(air quality|air pollution|polluted|pollution|pm ?2\.?5|fine particles|smog|dirtiest air|cleanest air)\b/.test(s) ? "pm25" : undefined;
   if (!cat || !/\b(where|which|worst|best|most|least|hottest|coolest|neighbou?rhoods?|areas?|zip|places?)\b/.test(s)) return undefined;
@@ -477,7 +479,7 @@ export const gentrifyQuery = (q: string): Query | undefined => (/\bgentrif\w*|\b
 export const asksWhere = (q: string) => /\b(where|which|rates?|hottest|coolest|by (neighbou?rhoods?|areas?|districts?|zip)|highest|most|worst|lowest|least|fewest)\b/i.test(q) && !/\b(this|my|our)\b/i.test(q);
 /** "Asthma rates by neighborhood": the Health Department portal's indicator the question names, by district. */
 export async function healthQuery(q: string, boot: Boot): Promise<Query | undefined> {
-  if (!asksWhere(q)) return undefined;
+  if (!asksWhere(q) || heatComplaints(q)) return undefined;
   const m = await loadManifest(boot.root, boot.datasets, "ehdp");
   if (!m?.files?.index) return undefined;
   const idx = await pubJson<EhdpIndex>(m.files.index);
