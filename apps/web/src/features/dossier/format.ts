@@ -93,8 +93,9 @@ const acronym = (w: string) =>
   (/^[aeiou][b-df-hj-np-tv-xz]{2,4}$/.test(w) && !CODA.test(w.slice(1)));
 
 export function prettyOwner(o: string) {
-  // A trailing comma in the city's spelling ("RED HOOK STORES,") doubled up in sentences.
-  return o.trim().replace(/[,\s]+$/, "").toLowerCase().split(" ").map((w) => (/^(llc|lp|llp|inc|nyc|ny|hdfc|ii|iii|iv|usa|nycha|l\.?p\.?|l\.l\.c\.?|l\.l\.p\.?|co-op)[,.]?$/.test(w) || acronym(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1))).join(" ");
+  // A trailing comma in the city's spelling ("RED HOOK STORES,") doubled up in sentences; a federal tax
+  // ID some filers type after the name ("EAST 149TH STREET PARTNERS 46-5019263") reads as noise.
+  return o.trim().replace(/[\s,]*\b\d{2}-\d{7}\b/g, "").replace(/[,\s]+$/, "").toLowerCase().split(" ").map((w) => (/^(llc|lp|llp|inc|nyc|ny|hdfc|ii|iii|iv|usa|nycha|l\.?p\.?|l\.l\.c\.?|l\.l\.p\.?|co-op)[,.]?$/.test(w) || acronym(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1))).join(" ");
 }
 
 export const NY_DATE = (iso: string) => new Date(iso).toLocaleDateString(intlLocale(), { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" });

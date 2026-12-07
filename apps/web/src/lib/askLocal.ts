@@ -364,9 +364,12 @@ export function precinctQuery(q: string): Query | undefined {
   const cat = /shoot/.test(s) ? "shootings" : /arrest/.test(s) ? "arrests" : /felon|violent|serious/.test(s) ? "complaints-f" : "complaints";
   return { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures: [{ dataset: "precincts", cat }] };
 }
+/** "Heat complaints", "no heat": 311 heat and hot water in buildings, not the summer heat index or heat illness. */
+const heatComplaint = (q: string) => /\bheat (and hot water )?(complaints?|calls?|reports?|violations?|problems?|outages?|issues?)\b|\bno heat\b|\bwithout heat\b/i.test(q);
 /** "Where is air quality worst?", "hottest neighborhoods": the environment set (air survey, heat index). */
 export function environmentQuery(q: string): Query | undefined {
-  if (/\b(this|my|our)\b/i.test(q)) return undefined;
+  // "Heat complaints", "no heat": 311 heat and hot water in buildings, not the summer heat index.
+  if (/\b(this|my|our)\b/i.test(q) || heatComplaint(q)) return undefined;
   const s = q.toLowerCase();
   const cat = /\b(hottest|heat|heat ?waves?|coolest|summer heat)\b/.test(s) ? "hvi"
     : /\b(no2|nitrogen)\b/.test(s) ? "no2" : /\bozone|\bo3\b/.test(s) ? "o3"
@@ -477,7 +480,7 @@ export const gentrifyQuery = (q: string): Query | undefined => (/\bgentrif\w*|\b
 export const asksWhere = (q: string) => /\b(where|which|rates?|hottest|coolest|by (neighbou?rhoods?|areas?|districts?|zip)|highest|most|worst|lowest|least|fewest)\b/i.test(q) && !/\b(this|my|our)\b/i.test(q);
 /** "Asthma rates by neighborhood": the Health Department portal's indicator the question names, by district. */
 export async function healthQuery(q: string, boot: Boot): Promise<Query | undefined> {
-  if (!asksWhere(q)) return undefined;
+  if (!asksWhere(q) || heatComplaint(q)) return undefined;
   const m = await loadManifest(boot.root, boot.datasets, "ehdp");
   if (!m?.files?.index) return undefined;
   const idx = await pubJson<EhdpIndex>(m.files.index);
@@ -513,6 +516,20 @@ export const bikeLaneQuery = (q: string): Query | undefined => {
 export const stabQuery = (q: string): Query | undefined => (/\b(rent[- ]?stabili[sz]ed|stabili[sz]ed|rent[- ]?regulated|stabili[sz]ation)\b/i.test(q) && /\b(disappear\w*|lost|los(e|ing|s)|declin\w*|fewer|drop\w*|vanish\w*|shrink\w*|where|which)\b/i.test(q) && !/\b(this|my|our)\b/i.test(q)
   ? { op: "rank", entities: [], time: { kind: "series" }, norm: { kind: "raw" }, measures: [{ dataset: "rentstab", cat: "lost" }] }
   : undefined);
+/** "How many rent-stabilized apartments are in the Bronx", "rent stabilized units in Harlem": a count, not one building's status. */
+export const stabCountAsked = (q: string) => /\b(rent[- ]?stabili[sz]ed|stabili[sz]ed|rent[- ]?regulated)\b/i.test(q)
+  && (/\b(how many|number of|count|total|cu[aá]nt[oa]s|apartments|units|homes|housing|buildings)\b/i.test(q) || /^\s*(rent[- ]?stabili[sz]ed|stabili[sz]ed|rent[- ]?regulated)\s*$/i.test(q))
+  && !/\b(cheaper|cost\w*|pric\w*|afford\w*|rents? (?:is|are)|qualify|eligible|apply|find|get one|waitlist|vacan\w*)\b/i.test(q)
+  && !/\b(this|my|our|is|are (?:they|these|those))\b(?! there)/i.test(q.replace(/^how many [\w -]+? (are|is)\b/i, "")) && !/\d/.test(q) && !stabQuery(q);
+export async function stabCountQuery(q: string, boot: Boot): Promise<Query | undefined> {
+  if (!stabCountAsked(q)) return undefined;
+  const geo = await loadManifest(boot.root, boot.datasets, "geo");
+  const p = geo?.files?.places ? parseQuestion(q, await loadPlaces(geo)) : undefined;
+  let entities: EntityRef[] = [{ kind: "city", id: "nyc" }];
+  if (p?.place?.kind === "nta") entities = p.place.id.split("+").slice(0, 4).map((id) => ({ kind: "nta" as const, id }));
+  if (p?.place?.kind === "borough") entities = [{ kind: "borough", id: p.place.id }];
+  return { op: "rank", entities, time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "rentstab", cat: "units" }] };
+}
 /** "Where are new apartments being built?": net new apartments by neighborhood, from the Housing Database. */
 export const newHomesQuery = (q: string): Query | undefined => (/\b(new|newly built|built|building|construction of|added)\b/i.test(q) && /\b(apartments?|homes?|housing|units?|condos?|rentals?)\b/i.test(q) && /\b(where|which|most)\b/i.test(q) && /\b(built|building|going up|construct\w*|new)\b/i.test(q) && !/\b(this|my|our|afford\w*|stabili[sz]ed|violations?|next door)\b/i.test(q)
   ? { op: "rank", entities: [], time: { kind: "span", from: new Date().getFullYear() - 5 }, norm: { kind: "raw" }, measures: [{ dataset: "housing-database-project-level", cat: "net_units" }] }
@@ -671,6 +688,7 @@ const GATED: readonly (readonly [datasets: readonly string[], test: (q: string) 
   [["standouts"], strangeQuery],
   [["landlords"], landlordMeasure],
   [["rentstab"], stabQuery],
+  [["rentstab"], stabCountAsked],
   [["housing-database-project-level"], newHomesQuery],
   [["buildings"], topLotsQuery],
   [["buildings"], ownHomeProblem],
@@ -1074,6 +1092,8 @@ async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focu
   }
   const stq = c.boot.root.datasets.rentstab ? stabQuery(q) : undefined;
   if (stq) return { kind: "query", query: stq };
+  const stc = c.boot.root.datasets.rentstab ? await stabCountQuery(q, c.boot).catch(() => undefined) : undefined;
+  if (stc) return { kind: "query", query: stc };
   const nh = c.boot.root.datasets["housing-database-project-level"] ? newHomesQuery(q) : undefined;
   if (nh) return { kind: "query", query: nh };
   const tl = c.boot.root.datasets.buildings ? topLotsQuery(q) : undefined;

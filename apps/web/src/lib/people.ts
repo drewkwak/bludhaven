@@ -88,7 +88,7 @@ export const PEOPLE_RE = /\b(who (?:\w+ ){0,2}lives?|ethnic\w*|ethnicity|race|ra
  * or their income ("median income in Washington Heights", "how many people live in Long Island City").
  */
 export const CENSUS_RE = new RegExp(
-  `${PEOPLE_RE.source}|\\b(population|populated|how many (?:people|residents|households|families)|(?:people|residents|families) live|(?:median|household|average|typical) (?:household )?incomes?|incomes? (?:in|of|for|here)|how much do (?:people|residents|households|families) (?:earn|make)|households|(?:share|percent|%|how many) (?:of )?(?:renters|owners|homeowners)|renters (?:vs|or|and) owners)\\b`,
+  `${PEOPLE_RE.source}|\\b(population|populated|how many (?:people|residents|households|families)(?! (?:got|get|were|was|have been|are being|died|evicted|killed|injured|shot))|(?:people|residents|families) live|(?:median|household|average|typical) (?:household )?incomes?|incomes? (?:in|of|for|here)|how much do (?:people|residents|households|families) (?:earn|make)|households|(?:share|percent|%|how many) (?:of )?(?:renters|owners|homeowners)|renters (?:vs|or|and) owners)\\b`,
   "i",
 );
 

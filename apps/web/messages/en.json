@@ -887,12 +887,42 @@
   "benefits_why_noone_senior": "No one old enough or with a disability",
   "benefits_why_not_on_lease": "Needs the applicant on the lease or rent order",
   "benefits_why_not_regulated": "Needs a rent-regulated apartment",
-  "benefits_why_over_kids": "{amount}/yr · over the limit with {size} kids: {limit}",
+  "benefits_why_over_kids": [
+    {
+      "declarations": [
+        "input amount",
+        "input size",
+        "input limit"
+      ],
+      "selectors": [
+        "size"
+      ],
+      "match": {
+        "size=1": "{amount}/yr · over the limit with 1 child: {limit}",
+        "size=*": "{amount}/yr · over the limit with {size} kids: {limit}"
+      }
+    }
+  ],
   "benefits_why_over_month": "{amount}/mo · over the limit for {size}: {limit}",
   "benefits_why_over_year": "{amount}/yr · over the limit for {size}: {limit}",
   "benefits_why_pregnant": "Pregnancy",
   "benefits_why_regulated": "Regulated apartment",
-  "benefits_why_under_kids": "{amount}/yr · limit with {size} kids: {limit}",
+  "benefits_why_under_kids": [
+    {
+      "declarations": [
+        "input amount",
+        "input size",
+        "input limit"
+      ],
+      "selectors": [
+        "size"
+      ],
+      "match": {
+        "size=1": "{amount}/yr · limit with 1 child: {limit}",
+        "size=*": "{amount}/yr · limit with {size} kids: {limit}"
+      }
+    }
+  ],
   "benefits_why_under_month": "{amount}/mo · limit for {size}: {limit}",
   "benefits_why_under_year": "{amount}/yr · limit for {size}: {limit}",
   "benefits_yes": "Yes",
@@ -3295,7 +3325,9 @@
     }
   ],
   "bld_pv_higher": "That rate is higher than {pct}% of landlords with {min} or more homes.",
+  "bld_pv_highest": "That is the highest rate of any landlord with {min} or more homes.",
   "bld_pv_lower": "That rate is lower than {pct}% of landlords with {min} or more homes.",
+  "bld_pv_lowest": "That is the lowest rate of any landlord with {min} or more homes.",
   "bld_pv_none_head": "No housing-code violations",
   "bld_pv_record_head": "Its housing-code record",
   "bld_pv_worse_head": "Worse than most landlords",
@@ -5616,6 +5648,38 @@
   "pl2_rv_rows": "Here and in the typical neighborhood",
   "pl2_rv_since": "Change since {year}",
   "pl2_rv_unpublished": "Rents for {name} aren't published yet, so there's no comparison with the city.",
+  "pl2_sc_city": "New York City",
+  "pl2_sc_headline": "{place} has {n} rent-stabilized apartments on its {year} tax bills",
+  "pl2_sc_kick": "Count · rent-stabilized units on tax bills · {year}",
+  "pl2_sc_label": "How many rent-stabilized homes",
+  "pl2_sc_lede": [
+    {
+      "declarations": [
+        "input dir",
+        "input change",
+        "input from",
+        "input city",
+        "input share",
+        "input all"
+      ],
+      "selectors": [
+        "dir",
+        "city"
+      ],
+      "match": {
+        "dir=down, city=yes": "{change} fewer than on {from} bills.",
+        "dir=up, city=yes": "{change} more than on {from} bills.",
+        "dir=*, city=yes": "About the same as on {from} bills.",
+        "dir=down, city=*": "{change} fewer than on {from} bills. That is {share} of the city's {all}.",
+        "dir=up, city=*": "{change} more than on {from} bills. That is {share} of the city's {all}.",
+        "dir=*, city=*": "About the same as on {from} bills. That is {share} of the city's {all}."
+      }
+    }
+  ],
+  "pl2_sc_most": "Neighborhoods with the most",
+  "pl2_sc_rail": "{n} stabilized units in {year}",
+  "pl2_sc_row": "{first} in {from}",
+  "pl2_sc_the_bronx": "The Bronx",
   "pl2_sd_across": "Across these tracts",
   "pl2_sd_apartments": "Apartments",
   "pl2_sd_around": "Typical tract within {m} m: {rent}.",
@@ -7490,7 +7554,7 @@
   "pl_ll_missing": "The landlords index isn't published yet.",
   "pl_ll_no_record": "This network has no record in the landlords index.",
   "pl_ll_not_ranked": "Networks with fewer than {n} homes are not ranked: a few buildings can't show a pattern.",
-  "pl_ll_note": "Records, not findings of fault: cases are filed, not decided. Per-home rate adjusts for size.",
+  "pl_ll_note": "Public records, not findings of fault. Per-home rates adjust for size.",
   "pl_ll_number": "It is number {rank} of all of them.",
   "pl_ll_per100": "{title} per 100 homes",
   "pl_ll_rail": "{rate} {unit} per 100 homes",
@@ -8783,6 +8847,8 @@
   "side_flood_depth_any": "flooding",
   "side_flood_dry": "No rain flooding on the city's maps",
   "side_flood_dry_all": "In all four of the city's rainfall scenarios, up to an extreme downpour with 2080 sea levels.",
+  "side_flood_dry_center": "No rain flooding at its center on the city's maps",
+  "side_flood_dry_center_sub": "This lot has many buildings, and the rain maps were read at its center. The map shows where rain pools across it.",
   "side_flood_dry_some": "In every rainfall scenario the city's maps cover here, up to an extreme downpour with 2080 sea levels.",
   "side_flood_floods": "Floods in {storm}",
   "side_flood_key": "On the map",
