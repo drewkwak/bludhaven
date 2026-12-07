@@ -37,7 +37,7 @@ function adopt(el: HTMLElement): string {
   if (title != null) {
     el.removeAttribute("title");
     el.dataset.tip = title;
-    const words = (el.textContent ?? "").trim();
+    const words = (el.textContent || "").trim();
     const named = el.hasAttribute("aria-label") || el.hasAttribute("aria-labelledby");
     if (title && !named && !words) el.setAttribute("aria-label", title);
     else if (
@@ -77,7 +77,7 @@ export function installTips(): () => void {
     const r = el.getBoundingClientRect();
     const vw = document.documentElement.clientWidth;
     const vh = document.documentElement.clientHeight;
-    const at = placeTip(r, tip.offsetWidth, tip.offsetHeight, vw, vh);
+    const at = placeTip(r, [tip.offsetWidth, tip.offsetHeight], [vw, vh]);
     tip.style.transform = `translate(${at.x}px, ${at.y}px)`;
   };
   const arm = (el: HTMLElement) => {
@@ -105,7 +105,7 @@ export function installTips(): () => void {
   };
   const focus = (e: FocusEvent) => {
     const el = owner(e.target);
-    if (el && el === e.target && el.matches(":focus-visible") && !(el.textContent ?? "").trim()) arm(el);
+    if (el && el === e.target && el.matches(":focus-visible") && !(el.textContent || "").trim()) arm(el);
   };
   const key = (e: KeyboardEvent) => {
     if (e.key === "Escape") hide();

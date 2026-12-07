@@ -6,24 +6,24 @@ const at = (left: number, top: number, w: number, h: number) => ({ left, top, ri
 
 describe("placeTip", () => {
   test("centres under the control when there is room", () => {
-    const p = placeTip(at(500, 15, 40, 32), 120, 24, 1440, 900);
+    const p = placeTip(at(500, 15, 40, 32), [120, 24], [1440, 900]);
     expect(p).toEqual({ x: 460, y: 15 + 32 + TIP_GAP, above: false });
   });
 
   test("shifts left to stay inside the window at the right edge (the theme switch)", () => {
     for (const vw of [1440, 1280, 1024]) {
-      const p = placeTip(at(vw - 48, 15, 32, 32), 160, 24, vw, 800);
+      const p = placeTip(at(vw - 48, 15, 32, 32), [160, 24], [vw, 800]);
       expect(p.x + 160).toBe(vw - TIP_EDGE);
       expect(p.x).toBeGreaterThanOrEqual(TIP_EDGE);
     }
   });
 
   test("shifts right at the left edge", () => {
-    expect(placeTip(at(2, 15, 20, 20), 200, 24, 1024, 800).x).toBe(TIP_EDGE);
+    expect(placeTip(at(2, 15, 20, 20), [200, 24], [1024, 800]).x).toBe(TIP_EDGE);
   });
 
   test("flips above when it would run past the bottom", () => {
-    const p = placeTip(at(300, 770, 40, 24), 120, 24, 1024, 800);
+    const p = placeTip(at(300, 770, 40, 24), [120, 24], [1024, 800]);
     expect(p.above).toBe(true);
     expect(p.y).toBe(770 - TIP_GAP - 24);
   });

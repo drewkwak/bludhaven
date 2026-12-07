@@ -22,18 +22,15 @@ export interface Box {
   bottom: number;
 }
 
+/** A width and a height, in CSS px. */
+export type Size = readonly [number, number];
+
 /**
  * Where a hint of size `w` x `h` goes for a control at `r`, in a window `vw` x `vh`: centred under
  * the control, above it when it would run past the bottom, and shifted to stay `TIP_EDGE` inside
  * both sides. Returns the hint's top-left corner.
  */
-export function placeTip(
-  r: Box,
-  w: number,
-  h: number,
-  vw: number,
-  vh: number,
-): { x: number; y: number; above: boolean } {
+export function placeTip(r: Box, [w, h]: Size, [vw, vh]: Size): { x: number; y: number; above: boolean } {
   const below = r.bottom + TIP_GAP;
   const above = below + h > vh - TIP_EDGE && r.top - TIP_GAP - h >= TIP_EDGE;
   const y = above ? r.top - TIP_GAP - h : below;
