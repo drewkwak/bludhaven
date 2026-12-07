@@ -2,7 +2,7 @@
 // Each step is a chip; the areas that pass every step are the set, listed first and the only ones
 // shaded on the map. The link between the first measure and each other one is read over every area
 // of the level, with a check inside each borough, and said in words that never claim a cause.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import * as stylex from "@stylexjs/stylex";
 import { count, dropStep, type Chain, type ChainGrain } from "@bludhaven/schema";
@@ -28,16 +28,27 @@ import { upperFirst } from "../../lib/titleCase";
 /** Rows shown before "Show all". */
 const SHOWN = 12;
 
+/** A step's unit: "per 10,000 residents", "count", or "median, $" for a value like rent. */
+const unitOf = (st: StepOut | undefined, value: boolean | undefined) =>
+  msg.ch_unit({ norm: value === true ? "value" : (st?.norm ?? "raw") });
+
+/** The city's figure: its rate for a count, its median for a value. */
+const cityOf = (v: number, value: boolean | undefined) =>
+  value === true ? msg.ch_city_med({ v: num(v) }) : msg.ch_city({ v: num(v) });
+
 /** A step's rule in a chip: "40 or more", "top 10", or its unit when it only adds a column. */
-const ruleOf = (st: StepOut) =>
-  st.keep === "show"
-    ? msg.ch_unit({ norm: st.norm })
-    : msg.ch_cond({ keep: st.keep, v: st.value == null ? "" : num(st.value) });
+function ruleOf(st: StepOut, value: boolean | undefined): string {
+  if (st.keep === "show") return unitOf(st, value);
+  if (value === true && (st.keep === "above" || st.keep === "below")) return msg.ch_cond_med({ keep: st.keep });
+  return msg.ch_cond({ keep: st.keep, v: st.value == null ? "" : num(st.value) });
+}
 
 interface Ready {
   grain: ChainGrain;
   out: ChainOut;
   labels: string[];
+  /** Columns that are values, not counts (median rent, income). */
+  value: boolean[];
   years: number[];
   one: string;
   many: string;
@@ -50,6 +61,7 @@ function ready(d: ChainData | undefined, sort: number): Ready | undefined {
     grain: d.grain,
     out,
     labels: d.steps.map((x) => x.col.label),
+    value: d.steps.map((x) => x.col.unit === "value"),
     years: d.steps.map((x) => x.col.year),
     one: msg.pl2_level_one({ level: d.grain }),
     many: msg.pl2_level_many({ level: d.grain }),
@@ -61,8 +73,18 @@ function headlineOf(r: Ready): string | undefined {
   const link = out.links[0];
   const a = lowerName(labels[0] ?? "");
   if (link) {
-    const dir = msg.ch_more_less({ dir: (link.rho ?? 0) >= 0 ? "up" : "down" });
-    return msg.ch_h_link({ word: link.word, a, b: lowerName(labels[link.step] ?? ""), n: count(link.n), many, dir });
+    const kind = (j: number) => (r.value[j] === true ? "value" : "count");
+    const dir = msg.ch_more_less({ dir: (link.rho ?? 0) >= 0 ? "up" : "down", kind: kind(link.step) });
+    const up = msg.ch_more_less({ dir: "up", kind: kind(0) });
+    return msg.ch_h_link({
+      word: link.word,
+      a,
+      b: lowerName(labels[link.step] ?? ""),
+      n: count(link.n),
+      many,
+      dir,
+      up,
+    });
   }
   return out.kept < out.eligible ? msg.ch_h_set({ k: count(out.kept), n: count(out.eligible), many }) : undefined;
 }
@@ -97,7 +119,7 @@ function ratioLine(r: Ready, link: Link): string {
   const rules = r.out.steps.flatMap((st, j) => (j !== link.step && st.keep !== "show" ? [{ st, j }] : []));
   const only = rules.length === 1 ? rules[0] : undefined;
   if (!only) return msg.ch_ratio_others(vals);
-  return msg.ch_ratio({ ...vals, rule: `${lowerName(r.labels[only.j] ?? "")} ${ruleOf(only.st)}` });
+  return msg.ch_ratio({ ...vals, rule: `${lowerName(r.labels[only.j] ?? "")} ${ruleOf(only.st, r.value[only.j])}` });
 }
 
 function notesOf(r: Ready, boroName: (fips: string) => string): string | undefined {
@@ -158,6 +180,7 @@ function Chips({ chain, r, nav }: { chain: Chain; r: Ready | undefined; nav: Nav
       {chain.steps.map((st, j) => {
         const label = r?.labels[j] ?? LAYER_INFO[st.measure.dataset]?.name ?? st.measure.dataset;
         const out = r?.out.steps[j];
+        const value = r?.value[j];
         return (
           <span key={j} {...stylex.props(c.chip, chain.sort === j && c.on)}>
             <button
@@ -168,7 +191,7 @@ function Chips({ chain, r, nav }: { chain: Chain; r: Ready | undefined; nav: Nav
               {...stylex.props(c.chipText)}
             >
               <span>{label}</span>
-              {out ? <span {...stylex.props(c.cond)}>{` · ${ruleOf(out)}`}</span> : null}
+              {out ? <span {...stylex.props(c.cond)}>{` · ${ruleOf(out, value)}`}</span> : null}
             </button>
             <button
               type="button"
@@ -204,7 +227,7 @@ function Rows({ r, rows, go }: { r: Ready; rows: ChainRow[]; go: (id: string) =>
           <span
             key={j}
             {...stylex.props(s.hcol, c.end, c.wrap)}
-          >{`${label} · ${msg.ch_unit({ norm: out.steps[j]?.norm ?? "raw" })}`}</span>
+          >{`${label} · ${unitOf(out.steps[j], r.value[j])}`}</span>
         ))}
       </div>
       <ol {...stylex.props(s.rows)}>
@@ -223,11 +246,7 @@ function Rows({ r, rows, go }: { r: Ready; rows: ChainRow[]; go: (id: string) =>
               {row.vals.map((v, j) => {
                 const city = out.steps[j]?.city;
                 return (
-                  <span
-                    key={j}
-                    {...stylex.props(s.val)}
-                    title={city == null ? undefined : msg.ch_city({ v: num(city) })}
-                  >
+                  <span key={j} {...stylex.props(s.val)} title={city == null ? undefined : cityOf(city, r.value[j])}>
                     {v == null ? "–" : num(v)}
                   </span>
                 );
@@ -260,14 +279,14 @@ function useChainMap(r: Ready | undefined, rows: ChainRow[], sort: number) {
           values: Object.fromEntries(rows.map((row) => [row.id, row.vals[sort] ?? 0])),
           title: label,
           unit: msg.ch_map_unit({
-            unit: msg.ch_unit({ norm: st.norm }),
+            unit: unitOf(st, r.value[sort]),
             year: String(r.years[sort] ?? ""),
             many: r.many,
           }),
           high: msg.pl_map_higher(),
           low: msg.pl_map_lower(),
           // Counts are whole; rates keep a decimal.
-          digits: st.norm === "raw" ? 0 : 1,
+          digits: st.norm === "raw" || r.value[sort] === true ? 0 : 1,
           over: true,
         }
       : null,
@@ -283,10 +302,13 @@ const PAGE: Record<string, string> = { zip: "/z/", nta: "/n/", tract: "/t/" };
  */
 function Picked({ r, id, nav }: { r: Ready; id: string; nav: Nav }) {
   const row = r.out.rows.find((x) => x.id === id);
+  // A tap low in the list opens the card above it: bring the card into view (QA-407).
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => ref.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }), [id]);
   if (!row) return null;
   const name = r.grain === "zip" ? msg.pl2_zip({ id }) : row.name;
   return (
-    <section {...stylex.props(c.pick)} aria-label={name}>
+    <section ref={ref} {...stylex.props(c.pick)} aria-label={name}>
       <div {...stylex.props(c.pickHead)}>
         <strong {...stylex.props(s.strong)}>{name}</strong>
         <button
@@ -304,12 +326,10 @@ function Picked({ r, id, nav }: { r: Ready; id: string; nav: Nav }) {
           const v = row.vals[j];
           return (
             <div key={j} {...stylex.props(c.pickRow)}>
-              <dt>{`${label} · ${msg.ch_unit({ norm: st?.norm ?? "raw" })}`}</dt>
+              <dt>{`${label} · ${unitOf(st, r.value[j])}`}</dt>
               <dd {...stylex.props(s.val)}>
                 {v == null ? "–" : num(v)}
-                {st?.city == null ? null : (
-                  <span {...stylex.props(c.cond)}>{` · ${msg.ch_city({ v: num(st.city) })}`}</span>
-                )}
+                {st?.city == null ? null : <span {...stylex.props(c.cond)}>{` · ${cityOf(st.city, r.value[j])}`}</span>}
               </dd>
             </div>
           );

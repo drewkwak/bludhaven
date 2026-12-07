@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { addStep, serializeChain } from "@bludhaven/schema";
-import { readChain } from "../src/lib/chainRead";
+import { editChain, readChain } from "../src/lib/chainRead";
 
 /** Level, scope and steps as the URL writes them, or "none" when the words are not a chain. */
 function read(text: string, single = false): string {
@@ -55,7 +55,7 @@ describe("readChain", () => {
 
   test("income words carry their own side of the city", () => {
     expect(read("low income neighborhoods with high evictions")).toBe(
-      "nta city acs.median_household_income:d:below~evictions",
+      "nta city acs.median_household_income:d:below~evictions:d:above",
     );
     expect(read("wealthy zip codes with the most bars")).toBe(
       "zip city acs.median_household_income:d:above~liquor.food-and-beverage-business",
@@ -64,7 +64,6 @@ describe("readChain", () => {
 
   test("rent words, and a word's own side is no ranking's cut", () => {
     expect(read("neighborhoods with high rent and evictions")).toBe("nta city rent:d:above~evictions");
-    expect(read("cheap zip codes with low crime")).toBe("zip city rent:d:below~nypd");
     expect(read("most expensive neighborhoods in brooklyn")).toBe("none");
     expect(read("cheapest neighborhoods")).toBe("none");
   });
@@ -83,5 +82,32 @@ describe("readChain", () => {
     if (!open || !more) throw new Error("not read");
     const merged = more.chain.steps.reduce(addStep, open.chain);
     expect(serializeChain(merged).chain).toBe("liquor.food-and-beverage-business:raw:ge:40~noise311~rodents");
+  });
+});
+
+describe("readChain qualifiers and edits", () => {
+  test("high, low and few weigh against the city", () => {
+    expect(read("neighborhoods with noise high but bars are few")).toBe(
+      "nta city noise311:d:above~liquor.food-and-beverage-business:d:below",
+    );
+    expect(read("cheap zip codes with low crime")).toBe("zip city rent:d:below~nypd:d:below");
+  });
+
+  test("edits to an open chain", () => {
+    const open = readChain("neighborhoods with rats and evictions and noise");
+    if (!open) throw new Error("not read");
+    const ed = (t: string) => {
+      const e = editChain(t, open.chain);
+      if (e === null) return "none";
+      if (e === undefined) return "empty";
+      const u = serializeChain(e);
+      return [u.grain ?? "auto", u.scope ?? "city", u.chain, u.sort ?? 0].join(" ");
+    };
+    expect(ed("only in queens")).toBe("nta borough:36081 rodents~evictions~noise311 0");
+    expect(ed("by zip code instead")).toBe("zip city rodents~evictions~noise311 0");
+    expect(ed("remove rats")).toBe("nta city evictions~noise311 0");
+    expect(ed("sort by evictions")).toBe("nta city rodents~evictions~noise311 1");
+    expect(ed("remove rats, evictions and noise")).toBe("empty");
+    expect(ed("rats above average")).toBe("none");
   });
 });

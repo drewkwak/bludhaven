@@ -407,6 +407,8 @@
  "wealthy zip codes with the most bars": "right",
  "neighborhoods with high rent and evictions": "right",
  "rent vs income by zip code": "right",
+ "neighborhoods with noise high but bars are few": "right",
+ "which zip codes have the most fdny dispatches and ems calls": "right",
  "bars and noise complaints": "right",
  "areas with the most heat complaints and evictions": "right",
  "is there a correlation between rats and housing violations by neighborhood": "right",

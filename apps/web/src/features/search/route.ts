@@ -163,6 +163,12 @@ async function checked(input: string, env: RouteEnv): Promise<Decision> {
     const { looksChained } = await import("../../lib/chainRead");
     if (looksChained(input)) return { rule: "chain-ask", do: "ask", text: input.trim() };
   }
+  // A map of one measure for words that name several ("map rats and garbage complaints together")
+  // would drop the rest without a word: Ask answers it instead.
+  if (d.do === "nav" && !d.patch.query && !d.patch.chain && (d.patch.sel ?? []).length === 0) {
+    const { measuresNamed } = await import("../../lib/chainRead");
+    if (measuresNamed(input) >= 2) return { rule: "chain-ask", do: "ask", text: input.trim() };
+  }
   return d;
 }
 
@@ -239,10 +245,13 @@ function businessWhich(biz: { which: string; branches: { id: string; label: stri
  * when every word is one a chain carries, so any other search goes on to the rules below.
  */
 async function chainOf(text: string, search: ViewSearch): Promise<Decision | undefined> {
-  const { readChain } = await import("../../lib/chainRead");
+  const { editChain, readChain } = await import("../../lib/chainRead");
+  const track: Track = { kind: "parse", text };
+  // "remove rats", "sort by evictions", "by ZIP code instead", "only in Queens" on the open chain.
+  const edited = search.chain ? editChain(text, search.chain) : null;
+  if (edited !== null) return { rule: "chain-edit", do: "stack", track, patch: { chain: edited, sel: [] } };
   const got = readChain(text);
   if (!got) return undefined;
-  const track: Track = { kind: "parse", text };
   if (got.addOnly) {
     const open = search.chain ?? chainOfView(search);
     if (!open) return undefined;

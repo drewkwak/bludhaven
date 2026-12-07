@@ -509,6 +509,8 @@ export const CASES: Case[] = [
   chain("wealthy zip codes with the most bars", "chain", "^zip city acs\\.median_household_income:d:above~liquor\\.food-and-beverage-business"),
   chain("neighborhoods with high rent and evictions", "chain", "^nta city rent:d:above~evictions"),
   chain("rent vs income by zip code", "chain", "^zip city rent~acs\\.median_household_income"),
+  chain("neighborhoods with noise high but bars are few", "chain", "^nta city noise311:d:above~liquor\\.food-and-beverage-business:d:below"),
+  chain("which zip codes have the most fdny dispatches and ems calls", "chain", "^zip city fdny~ems"),
   chain("bars and noise complaints", "chain", "^auto city liquor\\.food-and-beverage-business~noise311"),
   chain("areas with the most heat complaints and evictions", "chain", "^auto city 311x\\.heat-hot-water~evictions"),
   chain("is there a correlation between rats and housing violations by neighborhood", "chain", "^nta city rodents~hpd"),

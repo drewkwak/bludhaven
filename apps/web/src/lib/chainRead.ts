@@ -50,6 +50,21 @@ const MEASURES: [RegExp, MeasureRef][] = [
   [/(?:no heat|heat(?: and hot water)?|hot water)(?: complaints?)?/, { dataset: "311x", cat: "heat-hot-water" }],
   [/illegal parking(?: complaints?)?/, { dataset: "311x", cat: "illegal-parking" }],
   [/blocked driveways?(?: complaints?)?/, { dataset: "311x", cat: "blocked-driveway" }],
+  [/(?:street conditions?|potholes?|bad streets?)(?: complaints?)?/, { dataset: "311x", cat: "street-condition" }],
+  [/abandoned (?:vehicles?|cars?)(?: complaints?)?/, { dataset: "311x", cat: "abandoned-vehicle" }],
+  [/(?:311 )?plumbing(?: complaints?)?/, { dataset: "311x", cat: "plumbing" }],
+  [
+    /elevator(?: complaints?| outages?| problems?)?/,
+    { dataset: "dobcomplaints", cat: "elevator-defective-inoperative" },
+  ],
+  [/illegal (?:conversions?|apartments?|units?)/, { dataset: "dobcomplaints", cat: "illegal-conversion" }],
+  [
+    /after ?hours (?:construction|work)(?: complaints?)?/,
+    { dataset: "dobcomplaints", cat: "after-hours-work-illegal" },
+  ],
+  [/(?:dob|building|construction) complaints?/, { dataset: "dobcomplaints" }],
+  [/c grades?|restaurants? with (?:a )?c grades?|c graded restaurants?/, { dataset: "grades", cat: "c" }],
+  [/(?:graded )?restaurants?(?: grades?| inspections?)?/, { dataset: "grades" }],
   [/311(?: complaints?| calls?| requests?| reports?)?/, { dataset: "311x" }],
   [/felon(?:y|ies)(?: complaints?)?/, { dataset: "nypd", cat: "felony" }],
   [/crimes?|crime complaints?|(?:nypd|police) complaints?/, { dataset: "nypd" }],
@@ -132,6 +147,9 @@ const RULES: [RegExp, Keep, ((m: RegExpExecArray) => number)?][] = [
     "below",
   ],
   [/without(?: any)?|no|zero|none/, "none"],
+  // "High crime", "lots of bars", "few trees": against the city's rate, after any number was read.
+  [/(?:very |really )?(?:high|heavy|lots of|a lot of|plenty of|tons of|is high|are high)/, "above"],
+  [/(?:very |really )?(?:low|few|very few|little|light|is low|are low|are few|is rare|are rare|rare)/, "below"],
 ];
 
 const NORMS: [RegExp, Exclude<ChainNorm, "d">][] = [
@@ -155,7 +173,7 @@ const KNOWN = new Set(
     "correlated link linked relationship related relate between against along together alongside same filter filtered " +
     "keep only just add stack stacked layer layered also plus please i want to see like would can could you " +
     "but while yet whereas few little low lower fewer problem problems issue issues rates per where when who " +
-    "about how much versus x each across throughout among within side over time both either"
+    "about how much versus x each across throughout among within side over time both either hpd dob nypd fdny"
   ).split(" "),
 );
 
@@ -170,7 +188,7 @@ const norm = (s: string) =>
     .replace(/\s+/g, " ")
     .trim()} `;
 
-const JOINS = new Set(["and", "then", "plus", "also", "with", "or", "vs", "versus"]);
+const JOINS = new Set(["and", "then", "plus", "also", "with", "or", "vs", "versus", "but", "while", "whereas", "yet"]);
 
 interface Hit {
   from: number;
@@ -339,6 +357,10 @@ export function readChain(text: string, single = false): ChainRead | undefined {
   return { chain, addOnly: !p.grain && !p.areas && (adding || steps.length === 1) };
 }
 
+/** Measures people stack that no chain holds: they still mark a search as a stack, for Ask. */
+const UNHELD =
+  /asthma|air (?:quality|pollution)|pollution|garbage|trash|litter|graffiti|schools?|rent burden(?:ed)?|homeless(?:ness)?|shelters?|obesity|diabetes|overdoses?|poverty|unemployment|jobs|subway (?:ridership|stations?)|parks?|heat vulnerability|assaults?|robber(?:y|ies)|burglar(?:y|ies)|restaurant violations?/;
+
 /**
  * Whether words read like a stacked search even where some are not ones a chain carries ("ZIP codes
  * with lots of bars and asthma"): a level and a measure, or two measures. Such a search goes to Ask,
@@ -347,6 +369,85 @@ export function readChain(text: string, single = false): ChainRead | undefined {
 export function looksChained(text: string): boolean {
   const s = { v: norm(text) };
   const grains = GRAINS.some(([re]) => take(s, re).length > 0);
-  const n = measuresIn(s).length;
+  const n = measuresIn(s).length + take(s, UNHELD).length;
   return n >= 2 || (grains && n >= 1);
+}
+
+/** Words an edit to an open chain may carry beside its verb and what it names. */
+const EDIT_WORDS = new Set(
+  (
+    "instead rather switch change show use view see make it them this that the list by to at in into on only just " +
+    "within limit restrict focus zoom level levels please now go back and then also all of every whole entire five " +
+    "out off away rid get no more first highest lowest top it s"
+  ).split(" "),
+);
+
+/** Every word left is one an edit or a chain search carries. */
+const allKnown = (v: string) => v.split(" ").every((w) => w === "" || EDIT_WORDS.has(w) || KNOWN.has(w));
+
+/** The open chain's steps the named measures point at. */
+function stepsNamed(chain: Chain, named: readonly Found[]): number[] {
+  return chain.steps.flatMap((st, i) =>
+    named.some(
+      (f) =>
+        f.measure.dataset === st.measure.dataset && (f.measure.cat === undefined || f.measure.cat === st.measure.cat),
+    )
+      ? [i]
+      : [],
+  );
+}
+
+const REMOVE = /(?:remove|drop|delete|take (?:off|out|away)|get rid of|clear|hide|no more|lose)/;
+const SORT = /(?:sort|sorted|rank|ranked|order|ordered|list|listed)(?: it| them| the list| this)? by/;
+const CITY =
+  /citywide|city ?wide|(?:the )?whole city|all (?:five |5 )?boroughs|every borough|all of (?:nyc|new york|the city)/;
+
+/** "remove rats", "drop the noise step": the chain without those steps; undefined when none is left. */
+function removing(s: { v: string }, chain: Chain): Chain | undefined | null {
+  if (!take(s, REMOVE).length) return null;
+  const idx = stepsNamed(chain, measuresIn(s));
+  if (!idx.length || !allKnown(s.v)) return null;
+  const steps = chain.steps.filter((_, i) => !idx.includes(i));
+  return steps.length ? { ...chain, steps, sort: Math.min(chain.sort, steps.length - 1) } : undefined;
+}
+
+/** "sort by evictions": the list ordered by that step. */
+function sorting(s: { v: string }, chain: Chain): Chain | null {
+  if (!take(s, SORT).length) return null;
+  const [i] = stepsNamed(chain, measuresIn(s));
+  return i !== undefined && allKnown(s.v) ? { ...chain, sort: i } : null;
+}
+
+/** "by ZIP code instead", "only in Queens", "citywide": the same steps at another level or over other areas. */
+function reframing(s: { v: string }, chain: Chain): Chain | null {
+  const grains = GRAINS.flatMap(([re, g]) => take(s, re).map(() => g));
+  const boros = BOROUGHS.flatMap(([re, id]) => take(s, re).map(() => id));
+  const city = take(s, CITY).length > 0;
+  if (measuresIn(s).length || (!grains.length && !boros.length && !city) || !allKnown(s.v)) return null;
+  if (new Set(grains).size > 1 || new Set(boros).size > 1) return null;
+  const [grain] = grains,
+    [boro] = boros;
+  const out: Chain = { ...chain, ...(grain ? { grain } : {}) };
+  if (boro) out.scope = { kind: "borough", id: boro };
+  else if (city) out.scope = { kind: "city" };
+  return out;
+}
+
+/**
+ * An edit to the open chain: "remove rats", "sort by evictions", "by ZIP code instead", "only in
+ * Queens", "citywide". Null when the words are not an edit; undefined when the edit leaves no step.
+ */
+export function editChain(text: string, chain: Chain): Chain | undefined | null {
+  const t = norm(text);
+  for (const edit of [removing, sorting, reframing]) {
+    const got = edit({ v: t }, chain);
+    if (got !== null) return got;
+  }
+  return null;
+}
+
+/** How many measures the words name, held or not ("rats and garbage complaints": 2). */
+export function measuresNamed(text: string): number {
+  const s = { v: norm(text) };
+  return measuresIn(s).length + take(s, UNHELD).length;
 }

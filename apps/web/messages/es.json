@@ -3786,6 +3786,7 @@
   "ch_boro_item": "{boro}: {word}",
   "ch_boros": "Por condado: {list}.",
   "ch_city": "Tasa de la ciudad {v}",
+  "ch_city_med": "Mediana de la ciudad {v}",
   "ch_cond": [
     {
       "declarations": [
@@ -3808,6 +3809,20 @@
       }
     }
   ],
+  "ch_cond_med": [
+    {
+      "declarations": [
+        "input keep"
+      ],
+      "selectors": [
+        "keep"
+      ],
+      "match": {
+        "keep=above": "por encima de la mediana de la ciudad",
+        "keep=*": "por debajo de la mediana de la ciudad"
+      }
+    }
+  ],
   "ch_empty": "Ningún {one} cumple todos los pasos.",
   "ch_h_link": [
     {
@@ -3817,7 +3832,8 @@
         "input b",
         "input n",
         "input many",
-        "input dir"
+        "input dir",
+        "input up"
       ],
       "selectors": [
         "word"
@@ -3825,7 +3841,7 @@
       "match": {
         "word=none": "En {n} {many}, {a} y {b} no muestran una relación clara",
         "word=too_few": "Hay muy pocos {many} para saber si {a} y {b} van juntos",
-        "word=*": "En {n} {many}, los que tienen más {a} suelen tener {dir} {b}"
+        "word=*": "En {n} {many}, los que tienen {up} {a} suelen tener {dir} {b}"
       }
     }
   ],
@@ -3883,14 +3899,18 @@
   "ch_more_less": [
     {
       "declarations": [
-        "input dir"
+        "input dir",
+        "input kind"
       ],
       "selectors": [
+        "kind",
         "dir"
       ],
       "match": {
-        "dir=up": "más",
-        "dir=*": "menos"
+        "kind=value, dir=up": "mayor",
+        "kind=value, dir=*": "menor",
+        "kind=*, dir=up": "más",
+        "kind=*, dir=*": "menos"
       }
     }
   ],
@@ -3920,6 +3940,7 @@
         "norm=res": "por cada 10,000 residentes",
         "norm=homes": "por cada 1,000 viviendas",
         "norm=km2": "por km² de terreno",
+        "norm=value": "mediana, $",
         "norm=*": "total"
       }
     }
