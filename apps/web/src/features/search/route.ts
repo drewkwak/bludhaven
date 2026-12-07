@@ -608,7 +608,7 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
   const { boot, search, places, here, hits, active, forceAsk, progress = () => {} } = env;
   let text = input;
   const bizFiles = { manifest: () => loadManifest(boot.root, boot.datasets, "businesses"), read: pubJson };
-  const need = await needStack(text);
+  const need = await (await import("../../lib/needStack")).needStack(text);
   if (need) return need;
   // "Is my car OK on 1st Ave & E 17th St?", "alternate side parking", "can I leave my car near
   // Stuyvesant Town tomorrow": the street cleaning map at that spot (ADR 0033), before any business
@@ -1161,7 +1161,7 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
   // Shapes the map can't show (a year to date, a trend in one place, named restaurants…) go to Ask (lib/questions).
   if (first) return { rule: "asks-first", do: "ask", text: text.trim() };
   // "Bronx vs Brooklyn evictions": two boroughs side by side, which Ask's compare lays out (QA-491).
-  if (!p.compare && boroughsCompared(text)) return { rule: "compare-boroughs", do: "ask", text: text.trim() };
+  if (!p.compare && (await import("../../lib/needStack")).boroughsCompared(text)) return { rule: "compare-boroughs", do: "ask", text: text.trim() };
   if (p.compare) {
     // "Astoria vs Long Island City": the neighborhoods side by side, the same as shift-clicking them.
     return {
@@ -1316,28 +1316,3 @@ async function tractAt(address: string, text: string, places: Places): Promise<P
     : undefined;
 }
 
-const BOROUGH_WORDS = /\b(manhattan|(?:the )?bronx|brooklyn|queens|staten island)\b/gi;
-/** Two or more boroughs set against each other ("Bronx vs Brooklyn", "compare Queens and Brooklyn on rent"). */
-export function boroughsCompared(text: string): boolean {
-  const named = new Set([...text.matchAll(BOROUGH_WORDS)].map((x) => x[1]?.toLowerCase().replace(/^the /, "")));
-  return named.size >= 2 && /\b(vs\.?|versus|compare[ds]?|against)\b/i.test(text);
-}
-
-/** "Which neighborhoods are struggling the most", "where should the city focus on housing" (QA-492, QA-493). */
-const NEED = /\b(struggl\w*|hardest[- ]hit|worst[- ]off|most in need|need (?:help|it) (?:the )?most|(?:city|we|government|mayor) (?:should )?(?:focus|invest|prioriti[sz]e)|focus on housing|housing (?:crisis|priorit\w*)|are (?:the )?(?:worse|worst)(?: off)?|est[aá]n peor|m[aá]s necesitan|m[aá]s afectad[oa]s)\b/i;
-/**
- * A question of need that no one measure answers: low income, evictions and housing code violations
- * stacked by neighborhood, each layer open to change, with a note that says it's a starting stack.
- */
-async function needStack(text: string): Promise<Decision | undefined> {
-  // About places, never a person's own trouble ("I'm struggling with rent" is the Help layer's).
-  if (!NEED.test(text) || /\b(i|i'm|im|my|me|mine|estoy|mi)\b/i.test(text)) return undefined;
-  if (!/\b(neighbou?rhoods?|areas?|places?|where|which|boroughs?|city|zips?|zip codes|barrios?|d[oó]nde|cu[aá]les|ciudad)\b/i.test(text)) return undefined;
-  const boro = /\b(manhattan|(?:the )?bronx|brooklyn|queens|staten island)\b/i.exec(text)?.[1];
-  const { readChain } = await import("../../lib/chainRead");
-  // A measure named ("struggle with rats") is that measure's question, not this one.
-  if ((readChain(text, false, "partial")?.chain.steps.length ?? 0) > 0) return undefined;
-  const got = readChain(`neighborhoods with low income and lots of evictions and lots of housing code violations${boro ? ` in ${boro}` : ""}`, false);
-  if (!got || got.addOnly) return undefined;
-  return { rule: "need-stack", do: "nav", track: { kind: "parse", text }, note: m.ch_need(), patch: { chain: got.chain, sel: [], steps: [], layers: ["rent", "boro"] } };
-}

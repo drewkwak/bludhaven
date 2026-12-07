@@ -161,7 +161,7 @@ test("housing measures named in a compare are rows too, and one alone is the sid
 });
 
 test("two boroughs set against each other are a compare, one borough is not", async () => {
-  const { boroughsCompared } = await import("../src/features/search/route");
+  const { boroughsCompared } = await import("../src/lib/needStack");
   expect(boroughsCompared("Bronx vs Brooklyn evictions")).toBe(true);
   expect(boroughsCompared("compare the Bronx and Brooklyn on evictions and heat")).toBe(true);
   expect(boroughsCompared("evictions in the Bronx")).toBe(false);
