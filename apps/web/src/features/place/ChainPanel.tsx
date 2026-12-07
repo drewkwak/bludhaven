@@ -2,7 +2,7 @@
 // Each step is a chip; the areas that pass every step are the set, listed first and the only ones
 // shaded on the map. The link between the first measure and each other one is read over every area
 // of the level, with a check inside each borough, and said in words that never claim a cause.
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { count, dropStep, type Chain, type ChainGrain } from "@bludhaven/schema";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -279,7 +279,8 @@ export function ChainPanel({
     async () => (places ? loadChain(boot, chain, places) : undefined),
     [JSON.stringify(chain.steps), chain.grain, JSON.stringify(chain.scope), !!places],
   ).data;
-  const r = ready(d, chain.sort);
+  // Once per load and sort: the map effect keys on it, and a new object each render would repaint forever.
+  const r = useMemo(() => ready(d, chain.sort), [d, chain.sort]);
   const rows = r ? r.out.rows.filter((row) => row.kept && row.vals[chain.sort] != null) : [];
   useChainMap(r, rows, chain.sort);
   const grain = r?.grain ?? "nta";
