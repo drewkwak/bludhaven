@@ -47,6 +47,9 @@ import type { Nav } from "../shell/Workspace";
 import { openPage, preloadPage } from "../../lib/instantLinks";
 import { bblForBin } from "../../lib/building";
 import { routeSearch, type AddressHit, type Decision } from "./route";
+import { SearchAsPicker } from "./SearchAs";
+import { useSearchAs } from "../../lib/searchAs";
+import type { LandlordRow } from "../../lib/landlordName";
 import type { Pending } from "../../lib/pending";
 import { warmSearch } from "../../lib/warmSearch";
 import { Working } from "../shell/Searching";
@@ -124,6 +127,8 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   const forget = (q: string) => { removeRecent(q); setForgot((f) => [...f, q]); };
   const rows = useMemo(() => exampleRows(recent, boot.root.datasets, at, forgot), [recent, boot.root.datasets, at?.name, at?.building, forgot]);
   const [q, setQ] = useState(search.q ?? "");
+  // What the next search is for, picked in the box's menu; Auto lets the search decide.
+  const [as, setAs] = useSearchAs();
   useEarlyTyping(input, setQ);
   // One box: a question goes to Ask, anything else to the search (ADR 0040). ⌘↵ sends any text to Ask.
   const setText = setQ;
@@ -255,7 +260,14 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   // Places the text names or is on its way to naming ("bedford-stuy", "uws"): rows above businesses.
   const placeRows = useMemo(() => (!driving || typed.trim().length < 2 || looksLikeAddress(typed) ? [] : placesTyped(typed, places)), [typed, places, driving]);
   const bizFiles = { manifest: () => loadManifest(boot.root, boot.datasets, "businesses"), read: pubJson };
-  const openBiz = (id: string) => { picked.current = q; trackQuestion("parse", q); go(`/biz/${encodeURIComponent(id)}`); };
+  const openBiz = (id: string) => { picked.current = q; trackQuestion("parse", q); setAs("auto"); go(`/biz/${encodeURIComponent(id)}`); };
+  // Landlords by name, from the landlords index's names files, for the rows under the box.
+  const landlordFiles = {
+    dir: async () => (boot.root.datasets.landlords ? (await loadManifest(boot.root, boot.datasets, "landlords"))?.files?.names : undefined),
+    rows: (path: string) => pubJson<LandlordRow[]>(path),
+  };
+  const landlords = (text: string) => import("../../lib/landlordName").then((x) => x.landlordsNamed(text, landlordFiles, 8));
+  const openLandlord = (id: string) => { picked.current = q; trackQuestion("parse", q); setAs("auto"); go(`/o/${id}`); };
   // Another page opens in place (lib/instantLinks); "Searching…" stays over this one until it does.
   const go = (href: string) => { pending?.hold(); openPage(href); };
   const pages = [
@@ -321,7 +333,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   };
   // Typed here with an answer on screen: a reply to it is asked with it, anything else is a new search.
   const typedIn = async (typed: string) => {
-    if (follow && search.q && typed.trim() && (await follow(typed.trim()).catch(() => false))) return;
+    if (follow && as === "auto" && search.q && typed.trim() && (await follow(typed.trim()).catch(() => false))) return;
     return submit(typed);
   };
   const send = async (typed: string, forceAsk = false) => {
@@ -338,6 +350,15 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     if (text !== sent.trim() && !typedAs(text)) keepTyped(text, sent);
     // A question sent closes the business suggestions under it until the next keystroke (QA-153).
     picked.current = text;
+    // Picked as one kind of thing: only that kind is looked for, and the box goes back to Auto once found.
+    if (as !== "auto") {
+      const d = await routeSearch(text, { boot, search, places, here, hits: shown, active, as, progress: setNote, whereAmI: browserPosition });
+      if (newer()) return;
+      remember(d, sent);
+      if (d.do !== "say") setAs("auto");
+      apply(d, text);
+      return;
+    }
     // What the search does is decided in features/search/route, where the golden search list checks it.
     // A question goes to Ask, which picks among the built-in answers: the search's own answer is
     // offered to it, never shown on the strength of its words alone. Choices and notes under the
@@ -515,7 +536,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
       </div>
       <div {...stylex.props(s.q)}>
         <form role="search" onSubmit={(e) => { e.preventDefault(); void typedIn(q); }} {...stylex.props(s.form)}>
-          <span aria-hidden="true" {...stylex.props(s.prompt)}>⌘K</span>
+          <SearchAsPicker as={as} onPick={(k) => { setAs(k); setNote(null); }} input={input.current} />
           <input ref={input} aria-busy={pending?.busy || undefined} onFocus={() => { away.current = null; setGuideBox(null); setFocused(true); setExClosed(false); setEx(-1); warmSearch(); }} value={q} onChange={(e) => {
               setQ(e.target.value);
               setNoteShut(true);
@@ -566,7 +587,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
           {q.trim() && !hits.length && !pending?.busy ? <button type="submit" {...stylex.props(part.btn, part.solid, s.go, q === picked.current && s.goPicked)}>{m.search_go()}</button> : null}
           {pending?.busy ? <Working /> : null}
         </form>
-        {hits.length && input.current ? createPortal(<div role="region" aria-label={m.app_addr_list()}>
+        {hits.length && input.current && (as === "auto" || as === "address") ? createPortal(<div role="region" aria-label={m.app_addr_list()}>
           <ul id="bh-address-list" role="listbox" aria-label={away.current && note ? note : m.app_addr_list()} {...stylex.props(drop.box)}
             style={listAt(away.current?.isConnected ? away.current : input.current, !!away.current?.isConnected)}>
             {away.current?.isConnected && note ? <li role="presentation" {...stylex.props(s.listNote)}>{note}</li>
@@ -585,10 +606,10 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
               </li>
             ))}
           </ul></div>, document.body) : null}
-        {driving && !hits.length && !showEx && q !== picked.current && !looksLikeAddress(q) && input.current
+        {driving && !hits.length && !showEx && q !== picked.current && !looksLikeAddress(q) && input.current && as !== "address" && as !== "question"
           ? <Suspense fallback={null}><BusinessSuggest q={q} input={guideBox?.isConnected ? guideBox : input.current} files={bizFiles} onPick={openBiz} place={typed === q ? placeTyped : undefined}
             places={typed === q ? placeRows : NO_ROWS} onPlace={(go) => { setText(go); void submit(go); }}
-            areas={places}
+            areas={places} as={as} landlords={boot.root.datasets.landlords ? landlords : undefined} onLandlord={openLandlord}
             named={(t) => (places && boot.root.datasets.placenames && !looksLikeAddress(t)
               ? import("../../lib/buildingByName").then((m) => m.namesBuilding(t, boot, places), () => false) : Promise.resolve(false))} /></Suspense> : null}
         {showEx ? <Suspense fallback={null}><Examples rows={rows} anchor={input.current!} active={exAt} onPick={pickRow} onHover={(i) => { exByKey.current = false; setEx(i); }}
@@ -687,7 +708,6 @@ const s = stylex.create({
     marginBlock: 0, marginTop: { default: ABOVE, [media.phone]: 0 } },
   form: { display: "flex", alignItems: "center", gap: "10px", minWidth: 0, position: "relative",
     height: { default: LINE, [media.phone]: "auto" }, paddingInlineEnd: { default: space.s2, [media.phone]: 0 } },
-  prompt: { fontWeight: t.w500, fontSize: t.sm, color: color.fg3, display: { default: "inline", [media.noHover]: "none", [media.phone]: "none" } },
   input: {
     flex: 1, minWidth: 0, borderWidth: 0, backgroundColor: "transparent", outline: "none", color: color.fg, padding: 0,
     // The caret alone is too faint a focus indicator: a 1 px ice underline while the query has focus.

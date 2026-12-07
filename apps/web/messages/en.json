@@ -79,6 +79,7 @@
   "app_biz_businesses": "Businesses",
   "app_biz_enter_opens": "↵ opens {place}",
   "app_biz_keys": "↵ open · ↑↓ choose · Esc close",
+  "app_biz_landlords": "Landlords",
   "app_biz_license_active": "License active",
   "app_biz_license_lapsed": "License lapsed",
   "app_biz_places": "Places",
@@ -8258,6 +8259,22 @@
   "sc_reading": "Reading NYPD's subway complaints…",
   "sc_unpublished": "Crime by subway station isn't published yet.",
   "sc_violent": "violent felonies",
+  "search_as_address": "Address",
+  "search_as_address_sub": "350 5th Ave",
+  "search_as_auto": "Auto",
+  "search_as_auto_sub": "We pick for you",
+  "search_as_business": "Business",
+  "search_as_business_sub": "Restaurant, shop",
+  "search_as_change": "search as something else",
+  "search_as_label": "Searching for: {kind}",
+  "search_as_landlord": "Landlord",
+  "search_as_landlord_sub": "Owner, LLC, manager",
+  "search_as_none": "No {kind} found for \"{typed}\". Try Auto.",
+  "search_as_place": "Neighborhood",
+  "search_as_place_sub": "Bushwick, 11221",
+  "search_as_question": "Question",
+  "search_as_question_sub": "Ask in your words",
+  "search_as_reading": "Reading as {kind}",
   "search_ask": "Ask ⌘↵",
   "search_ask_title": "Ask (⌘↵)",
   "search_asking": "Asking…",
@@ -8289,6 +8306,22 @@
   "search_gap_writing": "writing",
   "search_go": "Go",
   "search_input_label": "Search an address, a place or a question",
+  "search_landlord_buildings": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} building",
+        "countPlural=*": "{n} buildings"
+      }
+    }
+  ],
   "search_landlord_row": [
     {
       "declarations": [
