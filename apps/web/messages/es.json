@@ -4152,6 +4152,7 @@
   "ch_noise": "Quejas por ruido",
   "ch_noise_day": "Quejas por ruido de día",
   "ch_noise_night": "Quejas por ruido de noche",
+  "ch_none_held": "Pier aún no tiene cifras por zona de {what}.",
   "ch_open": "Abrir la página de {name}",
   "ch_partial": "Se combinaron las medidas nombradas, cada una como está ahora. Se dejó fuera: “{words}”.",
   "ch_partial_one": "Se muestra como está ahora. Se dejó fuera: “{words}”.",

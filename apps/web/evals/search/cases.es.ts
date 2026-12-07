@@ -149,6 +149,7 @@ export const CASES_ES: Case[] = [
 
   // What Pier holds no data for.
   nothave("¿Está funcionando el tren L?", "dont-have", undefined, undefined, "QA-353"),
+  nothave("barrios de Queens con mucha asma y muchos camiones", "dont-have"),
   nothave("el clima en Brooklyn", "dont-have"),
   nothave("¿Qué estación de metro tiene más crímenes?", "dont-have"),
   nothave("apartamentos en renta en Bushwick", "dont-have|area|place|verdict", "rent"),

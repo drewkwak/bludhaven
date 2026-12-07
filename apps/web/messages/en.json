@@ -4152,6 +4152,7 @@
   "ch_noise": "Noise complaints",
   "ch_noise_day": "Noise complaints by day",
   "ch_noise_night": "Noise complaints at night",
+  "ch_none_held": "Pier has no numbers by area for {what} yet.",
   "ch_open": "Open {name}'s page",
   "ch_partial": "Stacked the measures named, each as it is now. Left out: “{words}”.",
   "ch_partial_one": "Shown as it is now. Left out: “{words}”.",

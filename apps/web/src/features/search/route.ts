@@ -237,11 +237,24 @@ async function stackTry(input: string, d: Decision, env: RouteEnv): Promise<Deci
   const one = unread || cut ? await singleChain(input, cut).catch(() => undefined) : undefined;
   if (one) return one;
   if (!(await dropsStack(input, d))) return softStack(input, d, env);
+  return lastStack(input, env);
+}
+
+/** A stack read loosely, then partly, then one measure; else a plain "don't have", else Ask. */
+async function lastStack(input: string, env: RouteEnv): Promise<Decision> {
   return (
     (await looseChain(input, env, "loose")) ??
     (await looseChain(input, env, "partial")) ??
-    (await looseOne(input)) ?? { rule: "chain-ask", do: "ask", text: input.trim() }
+    (await looseOne(input)) ??
+    (await heldNone(input)) ?? { rule: "chain-ask", do: "ask", text: input.trim() }
   );
+}
+
+/** "Neighborhoods with high asthma and lots of trucks": no measure a stack holds, said plainly, never a stray layer. */
+async function heldNone(input: string): Promise<Decision | undefined> {
+  const words = (await import("../../lib/chainRead")).unheldOnly(input);
+  if (!words) return undefined;
+  return { rule: "dont-have", do: "say", note: m.ch_none_held({ what: inLanguage([...new Set(words)].join(", "), getLocale()) }) };
 }
 
 /**
