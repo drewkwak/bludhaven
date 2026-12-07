@@ -3822,9 +3822,9 @@
         "word"
       ],
       "match": {
-        "word=none": "Across all {n} {many}, {a} and {b} show no clear link",
+        "word=none": "Across {n} {many}, {a} and {b} show no clear link",
         "word=too_few": "Too few {many} to tell whether {a} and {b} go together",
-        "word=*": "Across all {n} {many}, more {a} goes with {dir} {b}"
+        "word=*": "Across {n} {many}, those with more {a} tend to have {dir} {b}"
       }
     }
   ],
@@ -3832,22 +3832,22 @@
   "ch_kick": [
     {
       "declarations": [
-        "input level",
-        "input n"
+        "input level"
       ],
       "selectors": [
         "level"
       ],
       "match": {
-        "level=nta": "Stacked search · {n} neighborhoods",
-        "level=zip": "Stacked search · {n} ZIP codes",
-        "level=*": "Stacked search · {n} tracts"
+        "level=nta": "Stacked search · by neighborhood",
+        "level=zip": "Stacked search · by ZIP code",
+        "level=*": "Stacked search · by census tract"
       }
     }
   ],
   "ch_label": "Areas compared step by step",
   "ch_levels": "These measures aren't counted over the same areas yet: one is by ZIP code only, another by census tract only.",
-  "ch_link_lede": "{word}, read over every {one}, not only the {k} that match.",
+  "ch_link_lede": "{word}, read over all {n} {many} with enough residents, not only the {k} that match.",
+  "ch_link_lede_all": "{word}, read over all {n} {many} with enough residents.",
   "ch_map_unit": "{unit}, {year}, {many} that match",
   "ch_missing": "{label} isn't counted by area yet, so it can't be stacked.",
   "ch_more_less": [
@@ -3865,7 +3865,8 @@
     }
   ],
   "ch_rank_axis": "{label}, ranked",
-  "ch_ratio": "The {k} that match have {ratio} times the rate of {b} of the other {many}; {above} of them are above the city rate.",
+  "ch_ratio": "The {k} {many} with {rule} have {ratio} times the {b} rate of the rest; {above} of them are above the city rate.",
+  "ch_ratio_others": "The {k} {many} that pass the other steps have {ratio} times the {b} rate of the rest; {above} of them are above the city rate.",
   "ch_reading": "Reading every area…",
   "ch_remove": "Remove {label}",
   "ch_rest": "{c} other {many} don't match",

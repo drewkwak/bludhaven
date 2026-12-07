@@ -377,7 +377,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   );
   const evf = evAsync.data;
   // A panel whose number isn't the dataset's count (a rank per resident) draws its own map over it.
-  const paintOver = paintOverDataset(!!search.query, paintRaw);
+  const paintOver = paintOverDataset(!!search.query || !!search.chain, paintRaw);
   const evRaw = !paintOver && primaryDs && evf?.dataset === primaryDs && frameFits(evf, search.cat) ? evf : undefined;
   // Colored on classes cut from the areas in view (the focused place, else the city): lib/countScale.
   const evFrame = useMemo(() => (evRaw ? fitCounts(evRaw, withinAt(evRaw.level, inside, places)) : undefined), [evRaw, inside, places]);
@@ -385,7 +385,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   // showing rent in the meantime (no rent fallback while a measure loads).
   const evPending = !!primaryDs && !!r && !paintOver && !evAsync.error && (evAsync.loading || evf?.dataset !== primaryDs) ? (LAYER_INFO[primaryDs]?.name ?? primaryDs) : undefined;
   shownLevel.current = evFrame?.level ?? r?.info.level;
-  const paint = search.query && !evRaw ? paintRaw : null;
+  const paint = (search.query || search.chain) && !evRaw ? paintRaw : null;
   // A dataset asked beside rent ("rent and crime in Bushwick"): rent colors the map, the dataset's rings
   // sit on it, and the panel answers both, so its counts load too.
   const withDs = search.layers.includes("rent") ? search.layers.find((l) => l !== "rent" && l !== "boro" && LAYER_INFO[l]?.overlay && boot.root.datasets[l]) : undefined;
@@ -1245,7 +1245,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
             setAsk({ status: "done", answer: a });
           }} onHover={setListHover} onPick={(id) => { track("drill", askLayout, answer?.how.qid); select(id, "list"); }}
           report={(a) => <ReportView report={a.report!} how={a.how} boot={boot} places={places} search={search} nav={nav} />} /></Suspense> : null}
-        {!ask && !search.q && !search.net && !search.focus && !sel && !search.steps.length && search.layers.join() === "rent,boro" ? <Brief datasets={Object.keys(boot.root.datasets).length} help={!!boot.root.datasets.help} /> : null}
+        {!ask && !search.q && !search.net && !search.focus && !sel && !search.steps.length && !search.chain && search.layers.join() === "rent,boro" ? <Brief datasets={Object.keys(boot.root.datasets).length} help={!!boot.root.datasets.help} /> : null}
         {building && !ask ? (
           <div {...stylex.props(s.building)}>
             <span {...stylex.props(s.bKick)}>{m.app_address()}</span>
@@ -1295,7 +1295,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         ) : null}
         {/* In simple mode the answer is the whole panel: a dossier under it (rent, a comparison to
             shift-click) answered something nobody asked (QA-128). */}
-        {((search.query || search.net || (solo && solo !== "cams")) && !sel && !search.focus) || several || (simple && search.query) || askBlank ? null : <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
+        {((search.query || search.chain || search.net || (solo && solo !== "cams")) && !sel && !search.focus) || several || (simple && search.query) || askBlank ? null : <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
           <Dossier podium={askBody?.kind === "podium" ? askBody.rows.length : undefined} boot={boot} r={r} fr={fr} places={places} sel={sel} selIndex={selIndex} search={search} nav={nav}
             onSelect={(id) => select(id, "list")} focus={focus} inside={inside} onFocus={(f) => setFocus(f, "list")}
             linked={{ setHighlight, setListHover }} ranked={ranked} mix={peopleMix} setFile={setFile} stepTracts={stepTracts} eventFrame={evFrame} withFrame={withFrame?.dataset === withDs ? withFrame : undefined} pending={evPending} />

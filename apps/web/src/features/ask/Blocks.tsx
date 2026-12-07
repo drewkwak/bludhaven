@@ -334,7 +334,7 @@ function Scatter({ d, onHover, onPick }: { d: ScatterData; onHover: (id: string 
     return e < 144 ? best : null;
   };
   const one = m.tpl_blk_area_one({ level: d.level }), many = m.tpl_blk_area_many({ level: d.level });
-  const link = d.rho == null ? m.tpl_blk_link_few() : upper(m.tpl_blk_link({ corr: corrWords(d.rho) }));
+  const link = d.link ?? (d.rho == null ? m.tpl_blk_link_few() : upper(m.tpl_blk_link({ corr: corrWords(d.rho) })));
   const set = (p: typeof hot) => { setHot(p); onHover(p?.id ?? null); };
   const ci = d.rho == null ? undefined : rhoInterval(d.rho, d.points.length);
   const off = offPattern(d.points, 2);

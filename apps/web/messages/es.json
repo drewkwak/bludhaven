@@ -3822,9 +3822,9 @@
         "word"
       ],
       "match": {
-        "word=none": "En los {n} {many}, {a} y {b} no muestran una relación clara",
+        "word=none": "En {n} {many}, {a} y {b} no muestran una relación clara",
         "word=too_few": "Hay muy pocos {many} para saber si {a} y {b} van juntos",
-        "word=*": "En los {n} {many}, más {a} va con {dir} {b}"
+        "word=*": "En {n} {many}, los que tienen más {a} suelen tener {dir} {b}"
       }
     }
   ],
@@ -3832,22 +3832,22 @@
   "ch_kick": [
     {
       "declarations": [
-        "input level",
-        "input n"
+        "input level"
       ],
       "selectors": [
         "level"
       ],
       "match": {
-        "level=nta": "Búsqueda apilada · {n} vecindarios",
-        "level=zip": "Búsqueda apilada · {n} códigos postales",
-        "level=*": "Búsqueda apilada · {n} sectores censales"
+        "level=nta": "Búsqueda apilada · por vecindario",
+        "level=zip": "Búsqueda apilada · por código postal",
+        "level=*": "Búsqueda apilada · por sector censal"
       }
     }
   ],
   "ch_label": "Zonas comparadas paso a paso",
   "ch_levels": "Estas medidas todavía no se cuentan sobre las mismas zonas: una va solo por código postal y otra solo por sector censal.",
-  "ch_link_lede": "{word}, medida en cada {one}, no solo en los {k} que cumplen.",
+  "ch_link_lede": "{word}, medida en los {n} {many} con suficientes residentes, no solo en los {k} que cumplen.",
+  "ch_link_lede_all": "{word}, medida en los {n} {many} con suficientes residentes.",
   "ch_map_unit": "{unit}, {year}, {many} que cumplen",
   "ch_missing": "{label} todavía no se cuenta por zona, así que no se puede apilar.",
   "ch_more_less": [
@@ -3865,7 +3865,8 @@
     }
   ],
   "ch_rank_axis": "{label}, por posición",
-  "ch_ratio": "Los {k} que cumplen tienen {ratio} veces la tasa de {b} de los demás {many}; {above} están por encima de la tasa de la ciudad.",
+  "ch_ratio": "Los {k} {many} con {rule} tienen {ratio} veces la tasa de {b} del resto; {above} están por encima de la tasa de la ciudad.",
+  "ch_ratio_others": "Los {k} {many} que pasan los otros pasos tienen {ratio} veces la tasa de {b} del resto; {above} están por encima de la tasa de la ciudad.",
   "ch_reading": "Leyendo cada zona…",
   "ch_remove": "Quitar {label}",
   "ch_rest": "{c} {many} más no cumplen",

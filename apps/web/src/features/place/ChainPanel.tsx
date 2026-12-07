@@ -21,6 +21,7 @@ import { Body } from "../ask/Blocks";
 import type { Nav } from "../shell/Workspace";
 import { Answer, num, s } from "./Answer";
 import { m as msg } from "../../paraglide/messages.js";
+import { upperFirst } from "../../lib/titleCase";
 
 /** Rows shown before "Show all". */
 const SHOWN = 12;
@@ -74,16 +75,26 @@ function ledeOf(d: ChainData | undefined, r: Ready | undefined, chain: Chain): s
   if (!r.out.kept) return msg.ch_empty({ one: r.one });
   const link = r.out.links[0];
   if (!link) return undefined;
+  return [linkLede(r, link), ratioLine(r, link)].filter(Boolean).join(" ") || undefined;
+}
+
+function linkLede(r: Ready, link: Link): string {
+  if (link.word === "too_few") return "";
+  const word = upperFirst(msg.ch_word({ word: link.word }));
+  return r.out.kept < r.out.rows.length
+    ? msg.ch_link_lede({ word, n: count(link.n), many: r.many, k: count(r.out.kept) })
+    : msg.ch_link_lede_all({ word, n: count(link.n), many: r.many });
+}
+
+/** The areas the other steps keep against the rest, on this step: "The 22 ZIP codes with … have 1.4 times…". */
+function ratioLine(r: Ready, link: Link): string {
+  if (link.ratio == null) return "";
   const b = lowerName(r.labels[link.step] ?? "");
-  const words =
-    link.word === "too_few"
-      ? ""
-      : msg.ch_link_lede({ word: msg.ch_word({ word: link.word }), one: r.one, k: count(r.out.kept) });
-  const ratio =
-    link.ratio == null
-      ? ""
-      : msg.ch_ratio({ k: count(link.of), ratio: link.ratio.toFixed(1), b, many: r.many, above: count(link.above) });
-  return [words, ratio].filter(Boolean).join(" ") || undefined;
+  const vals = { k: count(link.of), ratio: link.ratio.toFixed(1), b, many: r.many, above: count(link.above) };
+  const rules = r.out.steps.flatMap((st, j) => (j !== link.step && st.keep !== "show" ? [{ st, j }] : []));
+  const only = rules.length === 1 ? rules[0] : undefined;
+  if (!only) return msg.ch_ratio_others(vals);
+  return msg.ch_ratio({ ...vals, rule: `${lowerName(r.labels[only.j] ?? "")} ${ruleOf(only.st)}` });
 }
 
 function notesOf(r: Ready, boroName: (fips: string) => string): string | undefined {
@@ -126,6 +137,7 @@ function scatterOf(r: Ready, link: Link | undefined): ScatterData | undefined {
     xLabel: lowerName(r.labels[0] ?? ""),
     yUnit: "count",
     xUnit: "count",
+    link: upperFirst(msg.ch_word({ word: link.word })),
     points: pts.map((p, i) => ({
       id: p.row.id,
       name: p.row.name,
@@ -183,7 +195,7 @@ function Rows({ r, rows, go }: { r: Ready; rows: ChainRow[]; go: (id: string) =>
         {r.labels.map((label, j) => (
           <span
             key={j}
-            {...stylex.props(s.hcol, c.end)}
+            {...stylex.props(s.hcol, c.end, c.wrap)}
           >{`${label} · ${msg.ch_unit({ norm: out.steps[j]?.norm ?? "raw" })}`}</span>
         ))}
       </div>
@@ -271,16 +283,26 @@ export function ChainPanel({
   const rows = r ? r.out.rows.filter((row) => row.kept && row.vals[chain.sort] != null) : [];
   useChainMap(r, rows, chain.sort);
   const grain = r?.grain ?? "nta";
+  // A row opens its area on the sort step's own map, not the default rent map.
+  const sorted = chain.steps[chain.sort]?.measure;
   const go = (id: string) =>
     nav(
-      { chain: undefined, sel: [`${grain}:${id}`], level: grain, rank: undefined, steps: [], query: undefined },
+      {
+        chain: undefined,
+        ...(sorted ? { layers: [sorted.dataset, "boro"], cat: sorted.cat } : {}),
+        sel: [`${grain}:${id}`],
+        level: grain,
+        rank: undefined,
+        steps: [],
+        query: undefined,
+      },
       { push: true },
     );
   const scatter = r ? scatterOf(r, r.out.links[0]) : undefined;
   return (
     <Answer
       label={msg.ch_label()}
-      kick={msg.ch_kick({ level: grain, n: count(r?.out.rows.length ?? 0) })}
+      kick={msg.ch_kick({ level: grain })}
       headline={r ? headlineOf(r) : undefined}
       lede={ledeOf(d, r, chain)}
       note={r ? notesOf(r, (f) => places?.borough[f]?.[0] ?? f) : undefined}
@@ -331,4 +353,5 @@ const c = stylex.create({
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
   end: { textAlign: "end" },
+  wrap: { whiteSpace: "normal", overflow: "visible", textWrap: "balance" },
 });
