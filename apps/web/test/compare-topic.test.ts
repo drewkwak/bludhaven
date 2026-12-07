@@ -44,6 +44,9 @@ const ctx = {
         rodents: ds("rodents"),
         subwayfacts: ds("subwayfacts"),
         rent: ds("rent"),
+        evictions: ds("evictions"),
+        "311x": ds("311x"),
+        hpd: ds("hpd"),
       },
     },
     datasets: { geo: { files: { places: "geo/places.json" } } },
@@ -144,4 +147,23 @@ test("several judgments named are each a row, rent kept first when named first (
   ]);
   // Rent alone stays with the rent compare, not this view.
   expect(measures(await localRoute("rent in Bushwick vs Greenpoint", ctx)) ?? []).not.toContain("nypd.felony");
+});
+
+test("housing measures named in a compare are rows too, and one alone is the side by side (QA-490, QA-491)", async () => {
+  serve();
+  const r = await localRoute("compare the Bronx and Brooklyn on evictions and heat", ctx);
+  expect(measures(r)).toEqual(["evictions", "311x.heat-hot-water"]);
+  expect(entities(r)).toEqual(["36005", "36047"]);
+  const one = await localRoute("Bronx vs Brooklyn evictions", ctx);
+  expect(measures(one)).toEqual(["evictions"]);
+  expect(entities(one)).toEqual(["36005", "36047"]);
+  expect(measures(await localRoute("Bushwick vs Greenpoint: rats and housing violations", ctx))).toEqual(["rodents.failed-for-rat-activity", "hpd"]);
+});
+
+test("two boroughs set against each other are a compare, one borough is not", async () => {
+  const { boroughsCompared } = await import("../src/lib/needStack");
+  expect(boroughsCompared("Bronx vs Brooklyn evictions")).toBe(true);
+  expect(boroughsCompared("compare the Bronx and Brooklyn on evictions and heat")).toBe(true);
+  expect(boroughsCompared("evictions in the Bronx")).toBe(false);
+  expect(boroughsCompared("rats in Brooklyn and Queens")).toBe(false);
 });

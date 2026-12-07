@@ -4149,6 +4149,7 @@
       }
     }
   ],
+  "ch_need": "Ningún número solo dice quién está peor. Esto empieza con ingresos bajos, desalojos y violaciones del código de vivienda juntos: cambia o quita cualquier capa.",
   "ch_no_cut": "{n} {many} · ninguna capa filtra todavía: toca una regla para fijarla",
   "ch_noise": "Quejas por ruido",
   "ch_noise_day": "Quejas por ruido de día",
@@ -10517,7 +10518,9 @@
   "tpl_day_noisier": "De día, más ruidoso que la mayor parte de la ciudad",
   "tpl_day_quieter": "De día, más tranquilo que la mayor parte de la ciudad",
   "tpl_day_typical": "De día, dentro de lo normal para la ciudad",
+  "tpl_fact_evictions": "desalojos",
   "tpl_fact_felony": "delitos graves denunciados",
+  "tpl_fact_heat": "quejas por falta de calefacción o agua caliente",
   "tpl_fact_hpd": "infracciones del código de vivienda",
   "tpl_fact_rats": "inspecciones con ratas",
   "tpl_fact_shootings": "tiroteos",

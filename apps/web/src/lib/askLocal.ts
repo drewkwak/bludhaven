@@ -571,10 +571,17 @@ export const newHomesQuery = (q: string): Query | undefined => (/\b(new|newly bu
  * follow-up "compare to Greenpoint") leads with that judgment's measures. Any other dataset ("rent in
  * A vs B") stays with the models' compare layout, which is about that one measure.
  */
+/** Housing measures a compare can name beside the judgments ("the Bronx vs Brooklyn on evictions and heat"). */
+const COMPARE_EXTRA: [RegExp, MeasureRef][] = [
+  [/\bevict\w*|\bdesalojos?\b/i, { dataset: "evictions" }],
+  [/\b(no heat|heat( and hot water)?( complaints?)?|hot water|calefacci[oó]n)\b(?! (index|waves?|vulnerability|stress))/i, { dataset: "311x", cat: "heat-hot-water" }],
+  [/\b(hpd|housing (code )?violations?|code violations?|building violations?)\b/i, { dataset: "hpd" }],
+];
 export async function compareQuery(q: string, boot: Boot): Promise<Query | undefined> {
   // Two or more judgments named ("for rent and safety") are each a row; rent alone is the models' compare.
   const named = topicsNamed(q);
-  const several = named.length >= 2;
+  const extra = COMPARE_EXTRA.filter(([re]) => re.test(q) && !/\bheat ?(index|waves?)\b/i.test(q)).map(([, m]) => m).filter((m) => boot.root.datasets[m.dataset]);
+  const several = named.length + extra.length >= 2;
   if (!/\b(vs\.?|versus|compare|compared)\b|\b(?:[a-z]+er|more [a-z]+|less [a-z]+) than\b/i.test(q) || (!several && /\b(rent|rents)\b/i.test(q))) return undefined;
   const geo = await loadManifest(boot.root, boot.datasets, "geo");
   if (!geo?.files?.places) return undefined;
@@ -588,9 +595,12 @@ export async function compareQuery(q: string, boot: Boot): Promise<Query | undef
   if (several) {
     const measures = named
       .flatMap((k): MeasureRef[] => (k === "rent" ? [{ dataset: "rent" }] : PLACE_TOPICS[k]!.measures.map(({ dataset, cat }) => (cat ? { dataset, cat } : { dataset }))))
-      .filter((m) => boot.root.datasets[m.dataset]);
+      .filter((m) => boot.root.datasets[m.dataset])
+      .concat(extra);
     if (measures.some((m) => m.dataset !== "rent")) return { op: "compare", entities, time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures };
   }
+  // "Bronx vs Brooklyn evictions": the one housing measure named, side by side (QA-491).
+  if (!named.length && extra.length === 1) return { op: "compare", entities, time: { kind: "latest" }, norm: { kind: "per", denominator: "homes" }, measures: extra };
   const comparative = /\bthan\b/i.test(q) && !/\b(vs\.?|versus|compared?)\b/i.test(q);
   // "Is Greenpoint cheaper than Williamsburg": a comparative on price is the side by side, which leads with rent.
   const price = comparative && /\b(cheaper|pricier|costlier|more (?:expensive|affordable)|less (?:expensive|affordable))\b/i.test(q);

@@ -212,7 +212,9 @@ async function checked(input: string, env: RouteEnv): Promise<Decision> {
   const { d, plan, gated } = await settled(input, env);
   // A stack is tried before the catalog: the gate's "couldn't read that" for stacked words is the
   // chain reader's to take first (lib/chainRead), then Ask's.
-  const chained = await stackTry(input, d, env);
+  // Already a stack or a borough compare (lib/needStack): nothing for the chain reader to add.
+  const settledStack = d.rule === "need-stack" || d.rule === "compare-boroughs";
+  const chained = settledStack ? undefined : await stackTry(input, d, env);
   if (chained) return chained;
   if (!gated) return d;
   // Typed on a page, what the steps couldn't read is about that page's place (routeSearch).
@@ -629,6 +631,8 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
   const { boot, search, places, here, hits, active, forceAsk, progress = () => {} } = env;
   let text = input;
   const bizFiles = { manifest: () => loadManifest(boot.root, boot.datasets, "businesses"), read: pubJson };
+  const need = await (await import("../../lib/needStack")).needStack(text);
+  if (need) return need;
   // "Is my car OK on 1st Ave & E 17th St?", "alternate side parking", "can I leave my car near
   // Stuyvesant Town tomorrow": the street cleaning map at that spot (ADR 0033), before any business
   // or address reading of the words (QA-240, QA-243). From a building page, at that building (QA-244).
@@ -1179,6 +1183,8 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
   }
   // Shapes the map can't show (a year to date, a trend in one place, named restaurants…) go to Ask (lib/questions).
   if (first) return { rule: "asks-first", do: "ask", text: text.trim() };
+  // "Bronx vs Brooklyn evictions": two boroughs side by side, which Ask's compare lays out (QA-491).
+  if (!p.compare && (await import("../../lib/needStack")).boroughsCompared(text)) return { rule: "compare-boroughs", do: "ask", text: text.trim() };
   if (p.compare) {
     // "Astoria vs Long Island City": the neighborhoods side by side, the same as shift-clicking them.
     return {
@@ -1332,3 +1338,4 @@ async function tractAt(address: string, text: string, places: Places): Promise<P
     ? { kind: "tract", id: hit.tract, name: `${t[0]}, ${t[2]} (around ${hit.label ?? address})`, center: [t[3], t[4]] }
     : undefined;
 }
+

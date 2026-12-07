@@ -4149,6 +4149,7 @@
       }
     }
   ],
+  "ch_need": "No single number says who is struggling. This starts with low income, evictions and housing code violations together: change or remove any layer.",
   "ch_no_cut": "{n} {many} · no layer narrows them yet: tap a rule to set one",
   "ch_noise": "Noise complaints",
   "ch_noise_day": "Noise complaints by day",
@@ -10618,7 +10619,9 @@
   "tpl_day_noisier": "Noisier by day than most of the city",
   "tpl_day_quieter": "Quieter by day than most of the city",
   "tpl_day_typical": "About typical for the city by day",
+  "tpl_fact_evictions": "evictions",
   "tpl_fact_felony": "serious crimes reported",
+  "tpl_fact_heat": "heat and hot water complaints",
   "tpl_fact_hpd": "housing-code violations",
   "tpl_fact_rats": "inspections that found rats",
   "tpl_fact_shootings": "shootings",
