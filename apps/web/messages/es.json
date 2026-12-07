@@ -94,12 +94,41 @@
   "app_boot_missing_body": "Se están publicando los datos de la ciudad de Nueva York. Vuelve en un rato.",
   "app_boot_missing_title": "Los datos están en camino.",
   "app_cap_alpr": "Lectores de placas, mapeados por voluntarios de OpenStreetMap. Color según el operador.",
-  "app_cap_areas": "{what}. Más claro: {high}; más oscuro: {low}; rayado: sin valor.",
+  "app_cap_areas": [
+    {
+      "declarations": [
+        "input light",
+        "input what",
+        "input high",
+        "input low"
+      ],
+      "selectors": [
+        "light"
+      ],
+      "match": {
+        "light=yes": "{what}. Más oscuro: {high}; más claro: {low}; rayado: sin valor.",
+        "light=*": "{what}. Más claro: {high}; más oscuro: {low}; rayado: sin valor."
+      }
+    }
+  ],
   "app_cap_asp": "Limpieza de calles por acera, ahora mismo.",
   "app_cap_asp_until": "Limpieza de calles por acera, para un carro estacionado hasta {when}.",
   "app_cap_bi": "Ámbar: más {a}. Celeste: más {b}. Blanco: ambos altos.",
   "app_cap_bi_corr": "Ámbar: más {a}. Celeste: más {b}. Blanco: ambos altos. Correlación: {corr}.",
-  "app_cap_blue": "Azul más oscuro: menos; más claro: más.",
+  "app_cap_blue": [
+    {
+      "declarations": [
+        "input light"
+      ],
+      "selectors": [
+        "light"
+      ],
+      "match": {
+        "light=yes": "Azul más claro: menos; más oscuro: más.",
+        "light=*": "Azul más oscuro: menos; más claro: más."
+      }
+    }
+  ],
   "app_cap_change": "{what}, {period}: cambio desde {since} por {unit}.",
   "app_cap_count": "{what}, {period}: cantidad por {unit}.",
   "app_cap_dots": "{what}, {period}: un punto donde está cada uno. Punto más grande: varios en la misma dirección.",
@@ -108,7 +137,20 @@
   "app_cap_gray": "Gris: {what}.",
   "app_cap_gray_outside": "Gris: fuera de {place}.",
   "app_cap_help": "Ayuda gratis cerca de ti. Toca un tipo para ver solo ese.",
-  "app_cap_hex": "Hexágonos iguales: cuanto más claro, más.",
+  "app_cap_hex": [
+    {
+      "declarations": [
+        "input light"
+      ],
+      "selectors": [
+        "light"
+      ],
+      "match": {
+        "light=yes": "Hexágonos iguales: cuanto más oscuro, más.",
+        "light=*": "Hexágonos iguales: cuanto más claro, más."
+      }
+    }
+  ],
   "app_cap_lit": "Resaltados: {areas} {where}, coloreados según {by}.",
   "app_cap_lit_in": "Resaltados: {areas} {where} en {place}, coloreados según {by}.",
   "app_cap_marks": "{title}: {unit}, numerados como en la lista.",
@@ -4050,7 +4092,22 @@
   "legend_close": "Cerrar",
   "legend_count": "Cantidad",
   "legend_count_change_sub": "De {from} a {to}, por {unit}. Violeta: bajó; ámbar: subió; punteado: puede deberse al azar",
-  "legend_count_sub": "Cantidad por {unit}, {period}. Cuanto más claro, más",
+  "legend_count_sub": [
+    {
+      "declarations": [
+        "input light",
+        "input unit",
+        "input period"
+      ],
+      "selectors": [
+        "light"
+      ],
+      "match": {
+        "light=yes": "Cantidad por {unit}, {period}. Cuanto más oscuro, más",
+        "light=*": "Cantidad por {unit}, {period}. Cuanto más claro, más"
+      }
+    }
+  ],
   "legend_cv_title": "Coeficiente de variación (margen de error del 90% ÷ 1.645 ÷ valor). Por debajo del 12%, es confiable.",
   "legend_dollars_nominal": "dólares nominales",
   "legend_dollars_real": "dólares de {year}",
@@ -4061,7 +4118,22 @@
   "legend_faded": "Más tenue donde el margen de la encuesta es amplio",
   "legend_gray_layer": "En gris bajo la capa de arriba",
   "legend_gray_rings": "En gris bajo los anillos",
-  "legend_hex_sub": "Cantidad por hexágono de {width} m, {period}. Cuanto más claro, más",
+  "legend_hex_sub": [
+    {
+      "declarations": [
+        "input light",
+        "input width",
+        "input period"
+      ],
+      "selectors": [
+        "light"
+      ],
+      "match": {
+        "light=yes": "Cantidad por hexágono de {width} m, {period}. Cuanto más oscuro, más",
+        "light=*": "Cantidad por hexágono de {width} m, {period}. Cuanto más claro, más"
+      }
+    }
+  ],
   "legend_neutral_sub": "Los sectores censales quedan sin color hasta que elijas una medida, como la renta",
   "legend_no_estimate": "Sin estimación",
   "legend_no_value": "Sin valor",
@@ -8263,7 +8335,7 @@
   "side_city_key_city": "Una torre por cada una de las {towers} cuadras de 250 m con más solicitudes. La más alta tiene {n}.",
   "side_city_key_each": "Un punto por caso ({n} {noun}), por código postal.",
   "side_city_key_every": "Un punto por cada {per} {noun}, por código postal.",
-  "side_city_key_rent": "Más brillo, más renta mediana: de {min} a {max} al mes.",
+  "side_city_key_rent": "Más intenso el color, más alta la renta mediana: de {min} a {max} al mes.",
   "side_city_key_signature": "Cada punto es una cuadra de 250 m, con el color de su tipo de solicitud más común en {year}.",
   "side_city_kind_cars": "Autos y estacionamiento",
   "side_city_kind_heat": "Sin calefacción",
@@ -8802,7 +8874,7 @@
   "side_guide_benefits": "Mira qué ayuda puedes recibir",
   "side_guide_benefits_go": "Empezar",
   "side_guide_benefits_k": "Beneficios",
-  "side_guide_benefits_sub": "Comida, salud, dinero en efectivo, cuidado de niños y pasajes. Lo que respondas no se guarda.",
+  "side_guide_benefits_sub": "Comida, salud, dinero en efectivo, cuidado de niños y pasajes. Tus respuestas se quedan en este aparato.",
   "side_guide_clear": "Borrar",
   "side_guide_daily": "A diario",
   "side_guide_datasets": "{n} bases de datos",

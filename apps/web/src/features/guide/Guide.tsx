@@ -20,6 +20,7 @@ import { RUN_EVENT } from "../brief/Brief";
 import { NoteText } from "../search/NoteText";
 import { clearRecent, RECENT_MAX, recentSlotScript, removeRecent, useRecent, useRecentRead } from "../../lib/recent";
 import { ScriptOnce } from "@tanstack/react-router";
+import { earlyExampleScript } from "../../lib/earlyTyping";
 import { useMoney } from "../money/useMoney";
 import { DONATE_PATH, donateTitle } from "../money/config";
 import { m } from "../../paraglide/messages.js";
@@ -57,9 +58,12 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
     return () => removeEventListener(NOTE_EVENT, on);
   }, []);
   const input = useRef<HTMLInputElement>(null);
+  // Sent before the page's code ran (Enter, or "Get the answer"): asked once the words are back in the box.
+  const earlySend = useRef(false);
   useEarlyTyping(input, (typed) => {
     setText(typed);
     dispatchEvent(new CustomEvent("bh-type", { detail: typed }));
+    if (input.current?.dataset.go) earlySend.current = true;
   });
   const id = useId();
   const exGlide = useGlide();
@@ -88,6 +92,13 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
     }
     dispatchEvent(new CustomEvent(RUN_EVENT, { detail: q }));
   };
+  useEffect(() => {
+    if (!earlySend.current || !text.trim()) return;
+    earlySend.current = false;
+    if (input.current) delete input.current.dataset.go;
+    run();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text]);
   // Donations (ADR 0030): a footer cell beside sources and freshness, once ASK_SUPPORT_URL is set.
   const donate = useMoney().donate;
   return (
@@ -175,33 +186,28 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
 
         {/* Recent searches and examples scroll in their own box, so the footer (with Donate) always shows. */}
         <div {...stylex.props(s.lists)}>
-        {/* The stories, newest first: a picture, the headline and where and when. Their pages are
-            served by the Worker outside the router, so a click loads the page (data-reload). */}
-        {stories.length ? (
-          <section aria-labelledby={`${id}-st`} {...stylex.props(s.set)}>
-            <div {...stylex.props(s.reHead)}>
-              <h2 id={`${id}-st`} {...stylex.props(s.label)}>{m.side_guide_stories()}</h2>
-              <a href={localHref("/stories")} {...stylex.props(s.allStories)}>
-                {m.side_guide_stories_all()}
-                <span aria-hidden="true">&nbsp;›</span>
-              </a>
-            </div>
-            <ul {...stGlide.on} {...stylex.props(s.reList, stGlide.box)}>
-              {stGlide.layer}
-              {stories.slice(0, HOME_STORIES).map((st) => (
-                <li key={st.path} data-glide="" {...stylex.props(s.reRow)}>
-                  <a href={localHref(st.path)} data-reload="" {...stylex.props(s.story)}>
-                    <img src={st.thumb} alt="" width={240} height={180} loading="lazy" decoding="async" {...stylex.props(s.thumb)} />
-                    <span {...stylex.props(s.storyText)}>
-                      <span lang="en" {...stylex.props(s.storyTitle)}>{st.title}</span>
-                      <span {...stylex.props(s.storyMeta)}>{st.place ?? m.stories_citywide()} · {cardDay(st, intlLocale())}</span>
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
+        {/* The examples first, so a first visit sees them on a laptop screen without scrolling. */}
+        {/* Server only: an example tapped before the page's code has run fills the box all the same,
+            and the box keeps it once the code runs (lib/earlyTyping). */}
+        {import.meta.env.SSR ? <ScriptOnce>{earlyExampleScript(id)}</ScriptOnce> : null}
+        <div role="group" aria-labelledby={`${id}-ex`} {...stylex.props(s.set, s.exSet)}>
+          <p id={`${id}-ex`} {...stylex.props(s.label)}>
+            {m.side_guide_examples()}
+          </p>
+          <div {...exGlide.on} {...stylex.props(s.goals, s.goalsScroll, exGlide.box)}>
+            {exGlide.layer}
+            {goals.map((x) => {
+              const q = exampleOf(x);
+              const said = exampleLabel(x);
+              return (
+                <button key={x.id} type="button" data-glide="" data-q={q} onClick={() => fill(q)} aria-label={said} {...stylex.props(s.goal, text === q && s.goalOn)}>
+                  <span {...stylex.props(s.goalName)}>{x.tab}</span>
+                  <span {...stylex.props(s.goalHint)}>{said}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
         {/* Hidden while typing: the address choices drop down here (QA-165a). */}
         {!read ? (
           // Before hydration this device's searches are unknown to the server: placeholder rows of the
@@ -256,24 +262,33 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
           </div>
         ) : null}
 
-        <div role="group" aria-labelledby={`${id}-ex`} {...stylex.props(s.set, s.exSet)}>
-          <p id={`${id}-ex`} {...stylex.props(s.label)}>
-            {m.side_guide_examples()}
-          </p>
-          <div {...exGlide.on} {...stylex.props(s.goals, s.goalsScroll, exGlide.box)}>
-            {exGlide.layer}
-            {goals.map((x) => {
-              const q = exampleOf(x);
-              const said = exampleLabel(x);
-              return (
-                <button key={x.id} type="button" data-glide="" onClick={() => fill(q)} aria-label={said} {...stylex.props(s.goal, text === q && s.goalOn)}>
-                  <span {...stylex.props(s.goalName)}>{x.tab}</span>
-                  <span {...stylex.props(s.goalHint)}>{said}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        {/* The stories, newest first: a picture, the headline and where and when. Their pages are
+            served by the Worker outside the router, so a click loads the page (data-reload). */}
+        {stories.length ? (
+          <section aria-labelledby={`${id}-st`} {...stylex.props(s.set)}>
+            <div {...stylex.props(s.reHead)}>
+              <h2 id={`${id}-st`} {...stylex.props(s.label)}>{m.side_guide_stories()}</h2>
+              <a href={localHref("/stories")} {...stylex.props(s.allStories)}>
+                {m.side_guide_stories_all()}
+                <span aria-hidden="true">&nbsp;›</span>
+              </a>
+            </div>
+            <ul {...stGlide.on} {...stylex.props(s.reList, stGlide.box)}>
+              {stGlide.layer}
+              {stories.slice(0, HOME_STORIES).map((st) => (
+                <li key={st.path} data-glide="" {...stylex.props(s.reRow)}>
+                  <a href={localHref(st.path)} data-reload="" {...stylex.props(s.story)}>
+                    <img src={st.thumb} alt="" width={240} height={180} loading="lazy" decoding="async" {...stylex.props(s.thumb)} />
+                    <span {...stylex.props(s.storyText)}>
+                      <span lang="en" {...stylex.props(s.storyTitle)}>{st.title}</span>
+                      <span {...stylex.props(s.storyMeta)}>{st.place ?? m.stories_citywide()} · {cardDay(st, intlLocale())}</span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
         </div>
       </div>
 

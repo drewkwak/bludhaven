@@ -154,14 +154,14 @@ function snap(h: Household): Result {
     const r = incomeTest(h, T.SNAP_200, net);
     if (r.chance !== "likely") return r;
     const low = incomeTest(h, T.SNAP_130, net);
-    return low.chance === "likely" ? low : maybe(["earned", "careCost"], ...r.why);
+    return low.chance === "likely" ? low : maybe(careAsked(h) ? ["earned", "careCost"] : ["earned"], ...r.why);
   }
   const strict = incomeTest(h, earned ? T.SNAP_150 : T.SNAP_130, net);
   if (strict.chance !== "unlikely") return strict;
   // Over the strict line: still possible with care costs, someone 60+, or a disability.
   const wide = incomeTest(h, T.SNAP_200, net);
   const open: Fact[] = [];
-  if (h.careCost === undefined) open.push("careCost");
+  if (h.careCost === undefined && careAsked(h)) open.push("careCost");
   if (!agesKnown(h)) open.push("ages");
   if (!h.people.some((p) => p.disabled !== undefined)) open.push("disability");
   return wide.chance === "likely" && open.length ? maybe(open, ...strict.why) : strict;
@@ -321,8 +321,13 @@ function childTaxCredit(h: Household): Result {
     : no({ k: "over", amount: Math.round(annual), limit: max, per: "year", size: size(h) });
 }
 
+/** Someone whose care costs count: a child under 13, or another member with a disability. */
+const careDependent = (h: Household) => anyAge(h, (a) => a < 13) || h.people.some((p) => p.rel !== "self" && (p.disabled || p.blind));
+/** Care costs are worth asking only where someone could need care: not of one adult, or of adults whose ages are known. */
+const careAsked = (h: Household) => careDependent(h) || (!agesKnown(h) && h.people.length > 1);
+
 function careTaxCredit(h: Household): Result {
-  const dependent = anyAge(h, (a) => a < 13) || h.people.some((p) => p.rel !== "self" && (p.disabled || p.blind));
+  const dependent = careDependent(h);
   if (!dependent) return agesKnown(h) && h.people.length ? no({ k: "noone", who: "child" }) : maybe(["ages"]);
   if (h.careCost === undefined) return maybe(["careCost"]);
   if (h.careCost <= 0) return no({ k: "noone", who: "child" });

@@ -338,7 +338,6 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     if (text !== sent.trim() && !typedAs(text)) keepTyped(text, sent);
     // A question sent closes the business suggestions under it until the next keystroke (QA-153).
     picked.current = text;
-    addRecent(sent);
     // What the search does is decided in features/search/route, where the golden search list checks it.
     // A question goes to Ask, which picks among the built-in answers: the search's own answer is
     // offered to it, never shown on the strength of its words alone. Choices and notes under the
@@ -347,6 +346,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
       const env = { boot, search, places, here, hits: shown, active, recipes: askFlags.recipes, progress: setNote, whereAmI: browserPosition };
       const d = await routeSearch(text, env);
       if (newer()) return;
+      remember(d, sent);
       if (d.do === "ask") {
         // The map's reading of the words is offered too: a ranking by the measure named, a map of it.
         const map = d.rule === "asks-first" || d.rule === "finding" ? await routeSearch(text, { ...env, mapReading: true }).catch(() => undefined) : undefined;
@@ -373,7 +373,17 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     }
     const d = await routeSearch(text, { boot, search, places, here, hits: shown, active, forceAsk: forceAsk && !askFlags.pick, recipes: askFlags.recipes, progress: setNote, whereAmI: browserPosition });
     if (newer()) return;
+    remember(d, sent);
     apply(d, text);
+  };
+  // Recent searches keep what was found: words nothing could read are left out, and a place typed on
+  // its own is kept by its name ("Bushwik" is kept as Bushwick).
+  const remember = (d: Decision, sent: string) => {
+    if (d.rule === "unread") return;
+    const letters = (x: string) => x.toLowerCase().replace(/[^a-z]/g, "");
+    const name = d.do === "place" && d.place.kind !== "address" ? d.place.name.replace(/\s*\(.*\)$/, "") : undefined;
+    const alone = !!name && Math.abs(letters(sent).length - letters(name).length) <= 2 && letters(sent)[0] === letters(name)[0];
+    addRecent(alone && name ? name : sent);
   };
   const apply = (d: Decision, text: string): void => {
     if (d.track) trackQuestion(d.track.kind, d.track.text, d.track.ref);
@@ -674,7 +684,7 @@ const s = stylex.create({
     marginBlock: 0, marginTop: { default: ABOVE, [media.phone]: 0 } },
   form: { display: "flex", alignItems: "center", gap: "10px", minWidth: 0, position: "relative",
     height: { default: LINE, [media.phone]: "auto" }, paddingInlineEnd: { default: space.s2, [media.phone]: 0 } },
-  prompt: { fontWeight: t.w500, fontSize: t.sm, color: color.fg3, display: { default: "inline", [media.noHover]: "none" } },
+  prompt: { fontWeight: t.w500, fontSize: t.sm, color: color.fg3, display: { default: "inline", [media.noHover]: "none", [media.phone]: "none" } },
   input: {
     flex: 1, minWidth: 0, borderWidth: 0, backgroundColor: "transparent", outline: "none", color: color.fg, padding: 0,
     // The caret alone is too faint a focus indicator: a 1 px ice underline while the query has focus.

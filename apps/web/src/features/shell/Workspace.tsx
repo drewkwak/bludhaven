@@ -2,6 +2,7 @@
 // the map stage in the middle with its instrument strip, legend and lanes under it, the dossier
 // right. Panels sit flush, divided by hairlines; nothing floats. Below 900 px the dossier becomes
 // a bottom sheet. Layout is chosen by CSS media queries only, so nothing shifts at hydration.
+import { useScheme } from "../../lib/theme";
 import { useAskFlags } from "../ask/useAskFlags";
 import { BackButton } from "./BackButton";
 import { PickSlot } from "./pickSlot";
@@ -179,6 +180,8 @@ export function idLevel(id: string, drawn: string): string {
 const HANDED_WAIT_MS = 6000;
 
 export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot; search: ViewSearch; nav: Nav; handoff?: boolean }) {
+  // The map's ramps run light to dark on a light page and dark to light on a dark one: the captions say which.
+  const light = useScheme() === "light" ? "yes" : "no";
   // A question asked from the guide opens as the answer on its own (simple, ADR 0029). Moving the
   // quiet map behind the guide is not a question, and "Explore the data" says which it wants.
   const guideRef = useRef(false);
@@ -553,7 +556,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         ? m.app_cap_marks({ title: paint.title, unit: paint.unit })
       : paint.kind === "points"
         ? paint.points.length === 1 ? search.simple ? m.app_cap_point_ringed({ title: paint.title }) : m.app_cap_point_one({ title: paint.title, unit: paint.unit }) : m.app_cap_points({ title: paint.title, unit: paint.unit })
-        : m.app_cap_areas({ what: [paint.title, ...paint.unit.split(", ").filter((u) => !paint.title.includes(u))].join(", "), high: paint.high, low: paint.low })
+        : m.app_cap_areas({ light, what: [paint.title, ...paint.unit.split(", ").filter((u) => !paint.title.includes(u))].join(", "), high: paint.high, low: paint.low })
     : join && joined
       ? join.cmp === "vs" && encoding.bi
         ? `${joined.rho != null ? m.app_cap_bi_corr({ a: encoding.bi.a, b: encoding.bi.b, corr: corrWords(joined.rho) }) : m.app_cap_bi({ a: encoding.bi.a, b: encoding.bi.b })}${grayOut}`
@@ -572,7 +575,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
           ranked ? (search.rank === "top" ? m.app_cap_outlined_most : m.app_cap_outlined_fewest)({ areas: areaCount(evFrame.level, ranked.length) }) : "",
           // Hexagons cover the areas, so nothing outside the place turns gray: name the outline instead.
           focus ? (encoding.hex ? m.app_cap_outlined : m.app_cap_gray_outside)({ place: focus.name }) : "",
-          evFrame.change ? m.app_cap_violet() : encoding.hex ? m.app_cap_hex() : emptyWords ?? m.app_cap_blue(),
+          evFrame.change ? m.app_cap_violet() : encoding.hex ? m.app_cap_hex({ light }) : emptyWords ?? m.app_cap_blue({ light }),
         ].filter(Boolean).join(" ")
       : search.steps.some((x) => x.kind === "set")
         ? m.app_cap_set({ n: String(Object.keys(setFile?.items ?? {}).length || "") })
