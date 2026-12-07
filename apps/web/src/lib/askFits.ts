@@ -6,6 +6,7 @@ import type { EntityRef, Query } from "@bludhaven/schema";
 import { BUILDING_LANES } from "@bludhaven/schema/building";
 import type { Decision } from "../features/search/route";
 import { answersWhen, timeAsked } from "./askFit";
+import { readCat } from "./subwayCrime";
 
 /**
  * A built-in answer offered to Ask: its description, whether the quick word check (lib/askFit)
@@ -73,6 +74,15 @@ const PANEL_WORDS: Record<string, (where: string) => string> = {
   "rentstab:units": (where) => `How many rent-stabilized apartments are on tax bills${where}: the count, its change since the first year on file, and the neighborhoods with the most`,
   "rentstab:lost": () => "Where rent-stabilized apartments are disappearing: neighborhoods and buildings by stabilized units lost on tax bills since the first year on file",
 };
+
+/** The subway crime ranking (lib/subwayCrime): by station complex or by line, never by neighborhood. */
+function subwayCrimeWords(cat: string | undefined): string {
+  const { grain, order, kind } = readCat(cat);
+  const what = kind === "violent" ? "violent felonies (murder, rape, robbery, felony assault)" : "NYPD's seven major felonies";
+  const units = grain === "line" ? "subway lines (each line's stations together)" : "subway stations (station complexes)";
+  const how = { count: "most first, by count", rate: "highest first, per million rides", low: "fewest first, per million rides (safest)" }[order];
+  return `Ranks ${units} by ${what} reported in the subway, latest full year, ${how}`;
+}
 
 const KIND: Record<string, string> = {
   nta: "neighborhoods",
@@ -146,6 +156,7 @@ export function describeQuery(x: Query, name: (e: EntityRef) => string | undefin
   const m0 = x.measures[0];
   const panel = m0 && "dataset" in m0 ? PANEL_WORDS[`${m0.dataset}:${m0.cat ?? ""}`] : undefined;
   if (panel) return panel(where);
+  if (m0 && "dataset" in m0 && m0.dataset === "subwaycrime") return subwayCrimeWords(m0.cat);
   switch (x.op) {
     case "rank": {
       const lots = x.measures.some((m) => "dataset" in m && (m.dataset === "landlords" || m.dataset === "buildings"));
