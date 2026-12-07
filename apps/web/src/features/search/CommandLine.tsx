@@ -8,6 +8,7 @@ import { phrasebookFor, readerWords } from "../../lib/lang";
 import { withAsked } from "../../lib/viewState";
 import { listingAddress } from "../../lib/listing";
 import { placesTyped } from "../../lib/placeTyped";
+import { useArrived } from "../../lib/useArrived";
 import { inSeveralBoroughs, manhattanFirst } from "../../lib/addressTail";
 import { measuresOf } from "../../lib/profileRef";
 import * as stylex from "@stylexjs/stylex";
@@ -85,6 +86,8 @@ const cityHits = (typed: string, geo: Awaited<ReturnType<typeof geocodeAll>>): A
 
 /** No place rows while the parse catches up with the text (a stable empty list). */
 const NO_ROWS: ReturnType<typeof placesTyped> = [];
+/** How long a search sent as the page loads waits for the places (ms). */
+const PLACES_WAIT = 8000;
 
 
 /** A partial stack's note goes with it to its panel (lib/chainNote). */
@@ -120,6 +123,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   drawn?: string;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const placesArrived = useArrived(places, PLACES_WAIT);
   // The last searches on this device first, then one example of each kind.
   const recent = useRecent();
   const askFlags = useAskFlags();
@@ -358,12 +362,15 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     // A search typed in the page's language is read in the reader's words (lib/lang); the box and the
     // recents keep it as typed (lib/typed).
     const text = await readerWords(sent, getLocale());
+    // Sent before the places were read (Enter as the page loads): wait for them (QA-465).
+    const placesNow = await placesArrived();
+    if (newer()) return;
     if (text !== sent.trim() && !typedAs(text)) keepTyped(text, sent);
     // A question sent closes the business suggestions under it until the next keystroke (QA-153).
     picked.current = text;
     // Picked as one kind of thing: only that kind is looked for, and the box goes back to Auto once found.
     if (as !== "auto") {
-      const d = await routeSearch(text, { boot, search, places, here, hits: shown, active, as, progress: setNote, whereAmI: browserPosition });
+      const d = await routeSearch(text, { boot, search, places: placesNow, here, hits: shown, active, as, progress: setNote, whereAmI: browserPosition });
       if (newer()) return;
       remember(d, sent);
       if (d.do !== "say") setAs("auto");
@@ -375,7 +382,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     // offered to it, never shown on the strength of its words alone. Choices and notes under the
     // box (which address, which station) stay with the search.
     if (askFlags.pick && (forceAsk || modeOf(sent) === "ask")) {
-      const env = { boot, search, places, here, hits: shown, active, recipes: askFlags.recipes, progress: setNote, whereAmI: browserPosition };
+      const env = { boot, search, places: placesNow, here, hits: shown, active, recipes: askFlags.recipes, progress: setNote, whereAmI: browserPosition };
       const d = await routeSearch(text, env);
       if (newer()) return;
       remember(d, sent);
@@ -409,7 +416,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
       onAsk(text.trim(), false, { ...describeDecision(d, text), show: () => apply({ ...d, track: undefined }, text) });
       return;
     }
-    const d = await routeSearch(text, { boot, search, places, here, hits: shown, active, forceAsk: forceAsk && !askFlags.pick, recipes: askFlags.recipes, progress: setNote, whereAmI: browserPosition });
+    const d = await routeSearch(text, { boot, search, places: placesNow, here, hits: shown, active, forceAsk: forceAsk && !askFlags.pick, recipes: askFlags.recipes, progress: setNote, whereAmI: browserPosition });
     if (newer()) return;
     remember(d, sent);
     apply(d, text);
