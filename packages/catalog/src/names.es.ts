@@ -156,6 +156,7 @@ export const TITLES_ES: Record<string, string> = {
   lotdeeds: "Ventas e hipotecas desde 2003",
   businesses: "Negocios por nombre",
   transit: "Tiempos de viaje en metro",
+  subwaycrime: "Delitos en el metro, por estación y línea",
   subwayfacts: "Estaciones de metro: ascensores, retrasos, aglomeraciones, servicio de madrugada, trenes elevados",
   // Layers that are not datasets of their own.
   rent: "Renta bruta mediana",

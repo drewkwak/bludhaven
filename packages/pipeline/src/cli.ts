@@ -33,6 +33,7 @@ const commands: Record<string, () => Promise<unknown>> = {
   "sets:projects": async () => (await import("./sets/projects")).buildProjects(),
   "sets:transit": async () => (await import("./sets/transit")).buildTransit(),
   "sets:subway": async () => (await import("./sets/subway")).buildSubway(),
+  "sets:subwaycrime": async () => (await import("./sets/subwaycrime")).buildSubwayCrime({ accept: args.includes("--accept") }),
   "sets:hpdopen": async () => (await import("./sets/hpdopen")).buildHpdOpen(),
   "sets:alpr": async () => (await import("./sets/alpr")).buildAlpr(),
   "sets:lotstatus": async () => (await import("./sets/lotstatus")).buildLotStatus({ full: args.includes("--full"), accept: args.includes("--accept") }),
