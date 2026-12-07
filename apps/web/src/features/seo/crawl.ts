@@ -42,10 +42,11 @@ export function sitemapIndex(site: Site, maps: Loc[]) {
  * (hreflang, the same links the page's head carries), so search engines pair the copies even before
  * they crawl them. A language's sitemaps hold the same pages as English's, under its own prefix.
  */
-export function urlset(site: Site, urls: Loc[], locale: Locale = "en") {
+export function urlset(site: Site, urls: Loc[], locale: Locale = "en", oneLanguage = false) {
   if (urls.length > SITEMAP_MAX) throw new Error(`a sitemap holds at most ${SITEMAP_MAX} URLs, got ${urls.length}`);
   const origin = esc(site.origin);
-  const langs = SITEMAP_LOCALES.length > 1 ? [...SITEMAP_LOCALES.map((l) => [l, l] as const), ["x-default", "en"] as const] : [];
+  // A page in one language only (a story) lists no other copies.
+  const langs = SITEMAP_LOCALES.length > 1 && !oneLanguage ? [...SITEMAP_LOCALES.map((l) => [l, l] as const), ["x-default", "en"] as const] : [];
   const body = urls
     .map((u) => {
       const p = /[&<>"]/.test(u.path) ? esc(u.path) : u.path;
