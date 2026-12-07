@@ -116,6 +116,12 @@ export function entityNamer(typed: string | undefined, onScreen: string | undefi
   };
 }
 
+/** Rankings whose rows aren't neighborhoods: what each one ranks, so Ask offers it for the unit asked. */
+const RANKED_UNITS: Record<string, string> = {
+  precincts: "police precincts (NYPD precincts)",
+  intersections: "street intersections",
+};
+
 const BOROUGHS: Record<string, string> = { "36061": "Manhattan", "36005": "the Bronx", "36047": "Brooklyn", "36081": "Queens", "36085": "Staten Island" };
 
 /** What one building's own answers show (features/place/QueryPanel), by their set and category. */
@@ -167,7 +173,7 @@ export function describeQuery(x: Query, name: (e: EntityRef) => string | undefin
       const scope = places.length ? ` in ${places.join(", ")}` : "";
       return lots
         ? `Lists individual buildings or landlords${scope} with the most ${what}, latest year`
-        : `Ranks neighborhoods${scope} by ${what}, latest year (which places have the most; not years, not individual buildings)`;
+        : `Ranks ${RANKED_UNITS[m0 && "dataset" in m0 ? m0.dataset : ""] ?? "neighborhoods"}${scope} by ${what}, latest year (which places have the most; not years, not individual buildings)`;
     }
     case "compare":
       if (x.measures.some((m) => "preset" in m))

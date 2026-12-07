@@ -91,6 +91,11 @@ describe("answerFits", () => {
 });
 
 describe("descriptions", () => {
+  test("a ranking of precincts or intersections says so", () => {
+    const r = (dataset: string, cat: string): Query => ({ op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures: [{ dataset, cat }] });
+    expect(describeQuery(r("precincts", "shootings"))).toMatch(/^Ranks police precincts/);
+    expect(describeQuery(r("intersections", "ped"))).toMatch(/^Ranks street intersections/);
+  });
   test("a subway crime ranking is by station or line, never by neighborhood", () => {
     const sc = (cat: string): Query => ({ op: "rank", entities: [{ kind: "city", id: "nyc" }], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "subwaycrime", cat }] });
     expect(describeQuery(sc("station-count-major"))).toMatch(/^Ranks subway stations .*most first/);
