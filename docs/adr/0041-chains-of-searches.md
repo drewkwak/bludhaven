@@ -5,8 +5,9 @@ Date: 2026-12-07
 
 ## Context
 
-People use the map to look for things that go together: "ZIP codes with 40 or more bar licenses,
-then which of those have a lot of noise complaints". Today a new search replaces the last one,
+People use the map to look for things that go together: "where is it cold inside, and where are
+the rats?", or "neighborhoods with 40 or more housing court cases, then which of those have the
+most evictions". Today a new search replaces the last one,
 except in three narrower forms:
 
 - stacked searches (lib/stack) add up to three measures, but only inside one neighborhood;
@@ -17,13 +18,12 @@ None of them can keep a threshold ("40 or more"), compare with the city rate, ru
 a third step. Each also reads measures as raw counts, which mostly says that bigger places have more
 of everything.
 
-The obvious literal version also misleads. In the Nov 30 build, 22 of 211 ZIP codes have 40 or more
-active bar licenses, and every one of them had over 1,200 noise complaints in 2025, so "keep those
-with noise complaints" keeps all 22. Per 10,000 residents, the 22 log 1.4 times the noise
-complaints of other ZIPs (1,101 against 787), and across all ZIPs the two show a moderate rank
-correlation (0.31). Inside Manhattan (0.08) and the Bronx (−0.13), the link is gone. And had the
-correlation been read over the 22 ZIPs alone, the first step would have narrowed the range of bar
-counts enough to hide most of it.
+The obvious literal version also misleads. Common events are everywhere: nearly every area logs
+some no-heat complaints in a winter, so "keep those with heat complaints" keeps almost all of them.
+Raw counts mostly say that bigger places have more of everything, so a useful second step is
+relative (per home or per resident, against the city rate). And a correlation read over the areas a
+first step kept is read over a narrowed range of that first measure, which hides most of any link;
+read over every area of the level, a link can still vanish inside one borough.
 
 ## Decision
 
@@ -37,8 +37,8 @@ which areas it keeps (C14, `packages/schema/src/chain.ts`):
 | norm | `d` (the measure's catalog denominator), `raw`, `res` (per 10,000 residents), `homes` (per 1,000 homes), `km2` |
 | keep | `show`; `ge`, `le` (a threshold in the step's unit); `top`, `bottom` (n, ranked over every area of the level); `above`, `below` (the city rate, or median for medians); `any`, `none` (on the raw count) |
 
-URL: `?grain=zip&chain=liquor.food-and-beverage-business:raw:ge:40~noise311:d:above&sort=1`.
-Default fields are left off: `noise311` alone is a `show` step at its default count.
+URL: `?grain=zip&chain=311x.heat-hot-water:homes:above~rodents:d:above&sort=1`.
+Default fields are left off: `rodents` alone is a `show` step at its default count.
 
 - **Keep rules mark, they never drop.** The set is the areas that pass every step: the list and the
   headline count show it, and the map shades it. Ranks, the city rate and any link between two
