@@ -8196,6 +8196,23 @@
   "search_gap_writing": "writing",
   "search_go": "Go",
   "search_input_label": "Search an address, a place or a question",
+  "search_landlord_row": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input name",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{name}, {n} building",
+        "countPlural=*": "{name}, {n} buildings"
+      }
+    }
+  ],
   "search_location_off": "Location is off. Type an address or neighborhood.",
   "search_my_area": "My area",
   "search_my_area_label": "Open the report for where I am",
@@ -8214,6 +8231,7 @@
   "search_privacy": "Privacy",
   "search_share": "Share",
   "search_updated": "Updated {date}",
+  "search_which_landlord": "Which landlord?",
   "search_which_one": "Which one?",
   "seo_b_311": [
     {

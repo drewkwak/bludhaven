@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { monthIndex } from "@bludhaven/schema/building";
 import { LocalStore } from "../src/publish/store";
 import { PUB } from "../src/publish/publish";
-import { buildLandlords, MIN_HOMES, pool, quantiles, rankNetworks, type NetTotals } from "../src/indexes/landlords";
+import { buildLandlords, MIN_HOMES, nameFiles, pool, quantiles, rankNetworks, type NetTotals } from "../src/indexes/landlords";
 
 describe("landlords index", () => {
   test("quantiles and pool", async () => {
@@ -37,6 +37,7 @@ describe("landlords index", () => {
       buildings: { version: "v1", manifest: "manifests/buildings/v1.json", refreshed_at: "t" } } });
     await put("owners/lots/3018.json", { "3018350041": ["0a1b2c3d4e", "Acme LLC", 2, 120], "3018350042": ["0a1b2c3d4e", "Acme LLC", 2, 120] });
     const lot = (u: number, hpd: number) => ({ a: null, z: null, t: null, u, ut: null, y: null, f: null, c: null, lu: null, lon: null, lat: null, e: { hpdviol: [m, hpd, m - 60, 99] } });
+    await put("owners/n/0a1b2c3d4e.json", { orgs: [["Acme LLC", 2], ["Roadrunner Realty Corp", 1]] });
     await put("buildings/lots/301835.json", { v: 1, lots: { "3018350041": lot(100, 30), "3018350042": lot(20, 6) } });
     await buildLandlords(store, now);
     const root = JSON.parse(new TextDecoder().decode(await store.get(PUB + "manifest.json")));
@@ -54,5 +55,22 @@ describe("landlords index", () => {
     // Each lot's violations, for the landlord page's list of its buildings.
     const lots = JSON.parse(new TextDecoder().decode(await store.get(PUB + mf.files.lots + "0a.json")));
     expect(lots["0a1b2c3d4e"]["3018350041"]).toBe(30);
+    // The network under its name, and under the organization on its file, so either name finds it.
+    // The names folder, found on disk: the manifest is read untyped above.
+    const read = async (k: string): Promise<unknown> => {
+      const [path] = [...new Bun.Glob(`**/landlords/*/names/${k}.json`).scanSync({ cwd: dir })];
+      return JSON.parse(await Bun.file(join(dir, path ?? "none")).text());
+    };
+    expect(await read("ac")).toEqual([["Acme LLC", "0a1b2c3d4e", 2, 120]]);
+    expect(await read("ro")).toEqual([["Roadrunner Realty Corp", "0a1b2c3d4e", 2, 120, 1]]);
+  });
+
+  test("names files: an office network only under its organizations, biggest first", () => {
+    const t = (name: string, homes: number): NetTotals => ({ name, lots: 2, homes, counts: [] });
+    const nets = new Map([["a", t("Pinnacle Group", 900)], ["b", t("185 MADISON AVE", 50)], ["c", t("Pine Street LLC", 10)]]);
+    const files = nameFiles(nets, new Map([["b", ["Pine Hill Management Inc"]]]), new Set(["b"]));
+    expect((files.get("pi") ?? []).map((r) => r[0])).toEqual(["Pinnacle Group", "Pine Hill Management Inc", "Pine Street LLC"]);
+    expect(files.get("18")).toBeUndefined();
+    expect(files.get("ll")).toBeUndefined();
   });
 });

@@ -8113,6 +8113,23 @@
   "search_gap_writing": "poemas, cuentos ni chistes",
   "search_go": "Ir",
   "search_input_label": "Busca una dirección, un barrio o un código postal",
+  "search_landlord_row": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input name",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{name}, {n} edificio",
+        "countPlural=*": "{name}, {n} edificios"
+      }
+    }
+  ],
   "search_location_off": "La ubicación está desactivada. Escribe una dirección o un barrio.",
   "search_my_area": "Mi zona",
   "search_my_area_label": "Abrir el informe de mi ubicación",
@@ -8131,6 +8148,7 @@
   "search_privacy": "Privacidad",
   "search_share": "Compartir",
   "search_updated": "Actualizado el {date}",
+  "search_which_landlord": "¿Qué dueño?",
   "search_which_one": "¿Cuál?",
   "seo_b_311": [
     {
