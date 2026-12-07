@@ -25,6 +25,10 @@ class RangeSource implements Source {
 
 const dirs = new SharedPromiseCache(64);
 const sources = new Map<string, RangeSource>();
+/** Drops everything cached for one archive: its header, root and leaf directories. */
+const forget = (key: string) => {
+  for (const k of dirs.cache.keys()) if (k === key || k.startsWith(`${key}|`)) dirs.cache.delete(k);
+};
 
 /** The tile bytes as stored (tippecanoe writes gzipped MVT), and whether they are gzipped. */
 export async function readTile(read: ReadRange, prefix: string, path: string) {
@@ -35,10 +39,15 @@ export async function readTile(read: ReadRange, prefix: string, path: string) {
   const key = `${prefix}tiles/${name}.pmtiles`;
   let src = sources.get(key);
   if (!src) sources.set(key, (src = new RangeSource(read, key)));
-  let header;
-  try {
-    header = await dirs.getHeader(src);
-  } catch {
+  // A failed read is not kept: the cache would hold the rejection and every later tile of the
+  // layer would miss for the life of the isolate. Forget it and try once more.
+  const again = () => {
+    forget(key);
+    return dirs.getHeader(src);
+  };
+  const header = await dirs.getHeader(src).catch(again).catch(() => undefined);
+  if (!header) {
+    forget(key);
     return undefined;
   }
   if (z < header.minZoom || z > header.maxZoom) return { data: undefined, gzip: false };
@@ -46,7 +55,10 @@ export async function readTile(read: ReadRange, prefix: string, path: string) {
   let off = header.rootDirectoryOffset;
   let len = header.rootDirectoryLength;
   for (let depth = 0; depth <= 3; depth++) {
-    const dir = await dirs.getDirectory(src, off, len, header);
+    const dir = await dirs.getDirectory(src, off, len, header).catch((e: unknown) => {
+      forget(key);
+      throw e;
+    });
     const e = findTile(dir, id);
     if (!e) return { data: undefined, gzip: false };
     if (e.runLength > 0) {

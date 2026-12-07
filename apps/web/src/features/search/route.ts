@@ -9,6 +9,7 @@ import type { Here } from "../../lib/handoff";
 import type { Plan } from "../../lib/plan/read";
 import { loadManifest, type Places } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
+import { landlordAsked, type LandlordRow } from "../../lib/landlordName";
 import {
   geocodeAll,
   looksLikeAddress,
@@ -90,8 +91,13 @@ export type Decision = { rule: string; track?: Track; note?: string } &
     | { do: "say" }
   );
 
+/** What the reader picked a search to be, from the box's "searching for" menu. "auto": the steps below decide. */
+export type SearchAs = "auto" | "address" | "place" | "landlord" | "business" | "question";
+
 export interface RouteEnv {
   boot: Boot;
+  /** Searched for as one kind of thing, picked by the reader: only that kind is looked for (searchAs). */
+  as?: SearchAs;
   search: ViewSearch;
   places: Places | undefined;
   here?: Here;
@@ -134,6 +140,7 @@ const TO_ASK =
 export const toAsk = (text: string) => TO_ASK.test(text);
 
 export async function routeSearch(input: string, env: RouteEnv): Promise<Decision> {
+  if (env.as !== undefined && env.as !== "auto") return searchAs(input, env.as, env);
   if (toAsk(input)) return { rule: "to-ask", do: "ask", text: input.trim() };
   const d = await checked(input, env);
   // Typed on a page, a question the steps could not answer is about that page's place: answered
@@ -141,6 +148,52 @@ export async function routeSearch(input: string, env: RouteEnv): Promise<Decisio
   return env.here && strayed(d) && pageAsked(input, env.here, env.places)
     ? { rule: "about-page", do: "ask", text: input.trim(), about: true }
     : d;
+}
+
+/** The steps whose decision is an address or a building, for a search picked as an address. */
+const ADDRESS_RULES = /^(address|building-name|place-name|corner|near-address|picked)/;
+/** The steps whose decision is a neighborhood, borough or ZIP, for a search picked as a place. */
+const PLACE_RULES = /^(zip|place-name|map|named-place|compare)/;
+
+/**
+ * A search the reader said is one kind of thing: only that kind is looked for, and finding none says
+ * so, never something of another kind. A question goes to Ask as asked.
+ */
+async function searchAs(input: string, as: Exclude<SearchAs, "auto">, env: RouteEnv): Promise<Decision> {
+  const text = input.trim();
+  const none = (kind: string): Decision => ({ rule: `as-${as}-none`, do: "say", note: m.search_as_none({ kind, typed: text }) });
+  if (as === "question") return { rule: "as-question", do: "ask", text };
+  if (as === "landlord") return (await landlordDecision(text, env.boot)) ?? none(m.search_as_landlord().toLowerCase());
+  if (as === "business") return (await asBusiness(text, env.boot)) ?? none(m.search_as_business().toLowerCase());
+  const rest = { ...env, as: undefined, forceAsk: false };
+  if (as === "place" && env.places && !zipOnly(text))
+    return asPlace(text, env.places) ?? none(m.search_as_place().toLowerCase());
+  const d = await checked(text, rest);
+  const address = as === "address";
+  const fits = address ? ADDRESS_RULES : PLACE_RULES;
+  if (fits.test(d.rule) && d.do !== "ask") return d;
+  return none((address ? m.search_as_address() : m.search_as_place()).toLowerCase());
+}
+
+/** A business by its name: its page, or a pick among its locations. */
+async function asBusiness(text: string, boot: Boot): Promise<Decision | undefined> {
+  if (!boot.root.datasets.businesses) return undefined;
+  const files = { manifest: () => loadManifest(boot.root, boot.datasets, "businesses"), read: pubJson };
+  const biz = await import("../../lib/businessName").then(
+    (x) => x.nameMatch(text, files, false),
+    () => null,
+  );
+  if (biz && "id" in biz) return { rule: "as-business", do: "biz", track: { kind: "parse", text }, id: biz.id };
+  if (biz && "which" in biz) return businessWhich(biz);
+  return undefined;
+}
+
+/** A neighborhood or borough by its name, or typed part way (the row the list puts first). */
+function asPlace(text: string, places: Places): Decision | undefined {
+  const typed = parseQuestion(text, places).place ? text : placesTyped(text, places)[0]?.go;
+  const p = typed !== undefined ? parseQuestion(typed, places) : undefined;
+  if (!p?.place || p.place.kind === "address") return undefined;
+  return { rule: "as-place", do: "place", track: { kind: "parse", text }, place: p.place, patch: { q: typed } };
 }
 
 /** Decisions that answer nothing: words the reader couldn't read, or the city map with no place or measure. */
@@ -288,6 +341,35 @@ export async function readerFor(env: Pick<RouteEnv, "boot" | "places">): Promise
   const facKinds = fac?.set ? (await pubJson<FacilitySet>(fac.set).catch(() => undefined))?.kinds : undefined;
   const kinds = allKinds(biz, facKinds);
   return (text) => readPlan(text, { places: env.places, names, kinds });
+}
+
+/** The landlord a search names: its network's page for one, a pick under the box for several. */
+async function landlordDecision(text: string, boot: Boot): Promise<Decision | undefined> {
+  if (!boot.root.datasets.landlords) return undefined;
+  const { landlordsNamed } = await import("../../lib/landlordName");
+  const files = {
+    dir: async () => (await loadManifest(boot.root, boot.datasets, "landlords"))?.files?.names,
+    rows: (path: string) => pubJson<LandlordRow[]>(path),
+  };
+  const hits = await landlordsNamed(text, files).catch(() => []);
+  const [one] = hits;
+  if (!one) return undefined;
+  if (hits.length === 1) return { rule: "landlord-name", do: "page", track: { kind: "parse", text }, href: `/o/${one.id}` };
+  return {
+    rule: "landlord-which",
+    do: "choose",
+    active: -1,
+    note: m.search_which_landlord(),
+    hits: hits.map((h, i) => ({
+      id: -1 - i,
+      label: m.search_landlord_row({ name: h.name, n: h.lots.toLocaleString(), count: h.lots }),
+      lon: 0,
+      lat: 0,
+      tract: null,
+      nta: null,
+      href: `/o/${h.id}`,
+    })),
+  };
 }
 
 /** "Which of its locations?": the line, and each location under the box opening its page. */
@@ -697,10 +779,12 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
     // Enter on the highlighted suggestion opens it, as in any typeahead (QA-125): the list names each
     // one's borough, so it is never a silent guess. The borough question below is for an Enter that
     // came before the list did.
-    if (shown) return { rule: "address-picked", do: "hit", hit: shown };
+    // A suggestion for an address typed with no borough ("200 Broadway") is still checked against the
+    // other boroughs below: our index may list one borough's only, so the list can't offer the other.
+    if (shown && (boroughNamed(text) || !shown.label || shown.place)) return { rule: "address-picked", do: "hit", hit: shown };
     progress(m.app_progress_address());
     // Our own address index first (the suggestion on screen, or one fetched when Enter came first).
-    const own = await fetch(`/api/v1/search?v=3&q=${encodeURIComponent(text)}`)
+    const own = shown ?? await fetch(`/api/v1/search?v=3&q=${encodeURIComponent(text)}`)
       .then((r) => (r.ok ? (r.json() as Promise<{ data?: AddressHit[] }>) : { data: [] }))
       .then(
         (j) => j.data?.[0],
@@ -852,7 +936,10 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
   // Where Ask's analysis recipes run, a question asking for a finding (a trend, a link between two
   // things, what buildings with a problem are like) goes to them before any map (ADR 0039).
   if (env.recipes && !env.mapReading && questions.findingAsked(text)) return { rule: "finding", do: "ask", text: text.trim() };
-  const first = !env.mapReading && questions.asksFirst(text, p, boot.root.datasets);
+  // Crime by subway station before its set is published: not Ask's, whose nearest answer ranks areas;
+  // the reader says plainly that it isn't held (./gate).
+  const stationsUnheld = !boot.root.datasets.subwaycrime && (await import("../../lib/askLocal")).subwayCrimeQuery(text) !== undefined;
+  const first = !env.mapReading && !stationsUnheld && questions.asksFirst(text, p, boot.root.datasets);
   if (!first && !p.understood && !p.compare && boot.root.datasets.businesses && !/^\s*(who|whose)\b/i.test(text)) {
     const kind = await (async () => {
       const f = (await bizFiles.manifest())?.files;
@@ -917,6 +1004,13 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
       if (biz && "which" in biz) return businessWhich(biz);
     }
   }
+  // A landlord asked for by name ("Pinnacle landlord", "Acme Management"): its owner network's page,
+  // before a business that shares the name.
+  const landlordFirst = !p.place && !p.compare && !p.patch.rank && landlordAsked(text);
+  if (landlordFirst) {
+    const ll = await landlordDecision(text, boot);
+    if (ll) return ll;
+  }
   if (!p.place && !p.compare) {
     const biz = await import("../../lib/businessName").then(
       (m) => m.nameMatch(text, bizFiles, p.understood),
@@ -935,6 +1029,11 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
     };
     if (biz && "which" in biz && (!p.understood || (biz.branches[0] && (await nameLeft(biz.branches[0])))))
       return businessWhich(biz);
+    // A name the map doesn't read and no business carries ("Pinnacle Group"): a landlord's, if one has it.
+    if (!landlordFirst && !p.understood && !p.patch.rank) {
+      const ll = await landlordDecision(text, boot);
+      if (ll) return ll;
+    }
   }
   // "Noise complaints from 2016 to 2025": the years named, year by year, beside the map (lib/yearRange),
   // whatever else the words could open. A place known only by a landmark's name is left to the map's reading.

@@ -149,6 +149,7 @@ export const CASES_ES: Case[] = [
   // What Pier holds no data for.
   nothave("¿Está funcionando el tren L?", "dont-have", undefined, undefined, "QA-353"),
   nothave("el clima en Brooklyn", "dont-have"),
+  nothave("¿Qué estación de metro tiene más crímenes?", "dont-have"),
   nothave("apartamentos en renta en Bushwick", "dont-have|area|place|verdict", "rent"),
   // Chained searches (lib/chainRead), read through the phrasebook.
   chain("códigos postales con más de 40 bares y quejas de ruido", "chain", "^zip city liquor\\.food-and-beverage-business:raw:ge:41~noise311"),

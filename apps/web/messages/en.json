@@ -79,6 +79,7 @@
   "app_biz_businesses": "Businesses",
   "app_biz_enter_opens": "↵ opens {place}",
   "app_biz_keys": "↵ open · ↑↓ choose · Esc close",
+  "app_biz_landlords": "Landlords",
   "app_biz_license_active": "License active",
   "app_biz_license_lapsed": "License lapsed",
   "app_biz_places": "Places",
@@ -94,13 +95,42 @@
   "app_boot_missing_body": "New York City's datasets are being published. Check back shortly.",
   "app_boot_missing_title": "The data is on its way.",
   "app_cap_alpr": "License-plate readers, mapped by OpenStreetMap volunteers. Colored by operator.",
-  "app_cap_areas": "{what}. Lighter is {high}, darker is {low}; hatched has no value.",
+  "app_cap_areas": [
+    {
+      "declarations": [
+        "input light",
+        "input what",
+        "input high",
+        "input low"
+      ],
+      "selectors": [
+        "light"
+      ],
+      "match": {
+        "light=yes": "{what}. Darker is {high}, lighter is {low}; hatched has no value.",
+        "light=*": "{what}. Lighter is {high}, darker is {low}; hatched has no value."
+      }
+    }
+  ],
   "app_cap_areas_none": "{what}. {why}.",
   "app_cap_asp": "Street cleaning by curb, right now.",
   "app_cap_asp_until": "Street cleaning by curb, for a car left until {when}.",
   "app_cap_bi": "Amber: more {a}. Ice: more {b}. White: both high.",
   "app_cap_bi_corr": "Amber: more {a}. Ice: more {b}. White: both high. Correlation: {corr}.",
-  "app_cap_blue": "Darker blue is fewer, lighter is more.",
+  "app_cap_blue": [
+    {
+      "declarations": [
+        "input light"
+      ],
+      "selectors": [
+        "light"
+      ],
+      "match": {
+        "light=yes": "Lighter blue is fewer, darker is more.",
+        "light=*": "Darker blue is fewer, lighter is more."
+      }
+    }
+  ],
   "app_cap_change": "{what}, {period}: change since {since} per {unit}.",
   "app_cap_count": "{what}, {period}: count per {unit}.",
   "app_cap_dots": "{what}, {period}: one dot where each one is. Bigger dot: several at one address.",
@@ -109,7 +139,20 @@
   "app_cap_gray": "Gray: {what}.",
   "app_cap_gray_outside": "Gray: outside {place}.",
   "app_cap_help": "Free places near you. Tap a kind to show only it.",
-  "app_cap_hex": "Equal hexagons: brighter is more.",
+  "app_cap_hex": [
+    {
+      "declarations": [
+        "input light"
+      ],
+      "selectors": [
+        "light"
+      ],
+      "match": {
+        "light=yes": "Equal hexagons: darker is more.",
+        "light=*": "Equal hexagons: brighter is more."
+      }
+    }
+  ],
   "app_cap_lit": "Lit: {areas} {where}, colored by {by}.",
   "app_cap_lit_in": "Lit: {areas} {where} in {place}, colored by {by}.",
   "app_cap_marks": "{title}: {unit}, numbered as in the list.",
@@ -4443,7 +4486,22 @@
   "legend_close": "Close",
   "legend_count": "Count",
   "legend_count_change_sub": "{from} to {to}, per {unit}. Violet fell, amber rose, dotted is within chance",
-  "legend_count_sub": "Count per {unit}, {period}. Lighter is more",
+  "legend_count_sub": [
+    {
+      "declarations": [
+        "input light",
+        "input unit",
+        "input period"
+      ],
+      "selectors": [
+        "light"
+      ],
+      "match": {
+        "light=yes": "Count per {unit}, {period}. Darker is more",
+        "light=*": "Count per {unit}, {period}. Lighter is more"
+      }
+    }
+  ],
   "legend_cv_title": "Coefficient of variation (90% MOE ÷ 1.645 ÷ value). Under 12% is reliable.",
   "legend_dollars_nominal": "nominal dollars",
   "legend_dollars_real": "{year} dollars",
@@ -4454,7 +4512,22 @@
   "legend_faded": "Faded where the survey's margin is wide",
   "legend_gray_layer": "Shown in gray under the layer on top",
   "legend_gray_rings": "Shown in gray under the rings",
-  "legend_hex_sub": "Count per {width} m hexagon, {period}. Lighter is more",
+  "legend_hex_sub": [
+    {
+      "declarations": [
+        "input light",
+        "input width",
+        "input period"
+      ],
+      "selectors": [
+        "light"
+      ],
+      "match": {
+        "light=yes": "Count per {width} m hexagon, {period}. Darker is more",
+        "light=*": "Count per {width} m hexagon, {period}. Lighter is more"
+      }
+    }
+  ],
   "legend_neutral_sub": "Tracts are left uncolored until you ask about a measure, such as \"rent around it\"",
   "legend_no_estimate": "No estimate",
   "legend_no_value": "No value",
@@ -8426,6 +8499,43 @@
   "root_error_title": "Something broke while drawing this view.",
   "root_not_found_back": "Back to the city",
   "root_not_found_title": "Nothing lives at this address.",
+  "sc_any_line": "any line",
+  "sc_any_station": "any station",
+  "sc_col_n": "Felonies",
+  "sc_col_rate": "Per million rides",
+  "sc_headline_count": "{name}: {n} {what} in {year}, the most of {any}.",
+  "sc_headline_low": "{name}: {rate} {what} per million rides in {year}, the lowest of {any}.",
+  "sc_headline_rate": "{name}: {rate} {what} per million rides in {year}, the highest of {any}.",
+  "sc_kick": "NYPD complaints in the subway · {year}",
+  "sc_label": "Crime in the subway",
+  "sc_lede": "NYPD's major felonies recorded in the subway (murder, rape, robbery, felony assault, burglary and grand larceny), each matched to the station NYPD names. Across the system: {rate} per million rides.",
+  "sc_line_name": "{route} line",
+  "sc_major": "major felonies",
+  "sc_next_count": "Most in total",
+  "sc_next_lines": "By line",
+  "sc_next_rate": "Per rider instead",
+  "sc_next_safest": "Safest per rider",
+  "sc_next_stations": "By station",
+  "sc_note": "Rides are a year of entries, estimated from recent average weekdays and weekend days. Stations with fewer than 1 million rides a year are left out of the per-ride order. A station on several lines counts for each of them. Source: NYPD Complaint Data.",
+  "sc_reading": "Reading NYPD's subway complaints…",
+  "sc_unpublished": "Crime by subway station isn't published yet.",
+  "sc_violent": "violent felonies",
+  "search_as_address": "Address",
+  "search_as_address_sub": "350 5th Ave",
+  "search_as_auto": "Auto",
+  "search_as_auto_sub": "We pick for you",
+  "search_as_business": "Business",
+  "search_as_business_sub": "Restaurant, shop",
+  "search_as_change": "search as something else",
+  "search_as_label": "Searching for: {kind}",
+  "search_as_landlord": "Landlord",
+  "search_as_landlord_sub": "Owner, LLC, manager",
+  "search_as_none": "No {kind} found for \"{typed}\". Try Auto.",
+  "search_as_place": "Neighborhood",
+  "search_as_place_sub": "Bushwick, 11221",
+  "search_as_question": "Question",
+  "search_as_question_sub": "Ask in your words",
+  "search_as_reading": "Reading as {kind}",
   "search_ask": "Ask ⌘↵",
   "search_ask_title": "Ask (⌘↵)",
   "search_asking": "Asking…",
@@ -8457,12 +8567,47 @@
   "search_gap_writing": "writing",
   "search_go": "Go",
   "search_input_label": "Search an address, a place or a question",
+  "search_landlord_buildings": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} building",
+        "countPlural=*": "{n} buildings"
+      }
+    }
+  ],
+  "search_landlord_row": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input name",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{name}, {n} building",
+        "countPlural=*": "{name}, {n} buildings"
+      }
+    }
+  ],
   "search_location_off": "Location is off. Type an address or neighborhood.",
   "search_my_area": "My area",
   "search_my_area_label": "Open the report for where I am",
   "search_note_examples": "Try a place (\"Astoria\"), an address, or a question like \"rats in Bushwick\".",
   "search_note_no_data": "Pier has no {what}.",
+  "search_note_no_station_grain": "Pier doesn't count {what} by subway station or line yet, only by area.",
   "search_note_read_as": "Read as \"{q}\".",
+  "search_note_this_measure": "that",
   "search_note_try": "Try \"{q}\".",
   "search_note_unread": "Couldn't read that.",
   "search_note_unread_words": "Couldn't read \"{words}\".",
@@ -8475,6 +8620,7 @@
   "search_privacy": "Privacy",
   "search_share": "Share",
   "search_updated": "Updated {date}",
+  "search_which_landlord": "Which landlord?",
   "search_which_one": "Which one?",
   "seo_b_311": [
     {
@@ -8741,7 +8887,7 @@
   "side_city_key_city": "One tower for each of the {towers} busiest 250 m blocks. The tallest is {n}.",
   "side_city_key_each": "One dot for each of the {n} {noun}, grouped by ZIP code.",
   "side_city_key_every": "One dot for every {per} {noun}, grouped by ZIP code.",
-  "side_city_key_rent": "Brighter tile, higher median rent: {min} to {max} a month.",
+  "side_city_key_rent": "Stronger tile, higher median rent: {min} to {max} a month.",
   "side_city_key_signature": "Each dot is a 250 m block, colored by its most common kind of request in {year}.",
   "side_city_kind_cars": "Cars and parking",
   "side_city_kind_heat": "No heat",
@@ -9293,7 +9439,7 @@
   "side_guide_benefits": "See what help you can get",
   "side_guide_benefits_go": "Start",
   "side_guide_benefits_k": "Benefits",
-  "side_guide_benefits_sub": "Food, health care, cash, child care and fares. Nothing you answer is saved.",
+  "side_guide_benefits_sub": "Food, health care, cash, child care and fares. Your answers stay on this device.",
   "side_guide_clear": "Clear",
   "side_guide_daily": "Daily",
   "side_guide_datasets": "{n} city datasets",

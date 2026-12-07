@@ -5,6 +5,8 @@
 // the box when picked (nothing is chosen ahead: a picked "kind of question" once wrapped "noise
 // complaints" into "is noise complaints a good building to rent in?"). "Explore the data" opens the
 // full workspace (explore=1).
+import { SearchAsPicker } from "../search/SearchAs";
+import { useSearchAs } from "../../lib/searchAs";
 import * as stylex from "@stylexjs/stylex";
 import { Logo } from "../brand/Logo";
 import { ThemeSwitch } from "../shell/ThemeSwitch";
@@ -20,6 +22,7 @@ import { RUN_EVENT } from "../brief/Brief";
 import { NoteText } from "../search/NoteText";
 import { clearRecent, RECENT_MAX, recentSlotScript, removeRecent, useRecent, useRecentRead } from "../../lib/recent";
 import { ScriptOnce } from "@tanstack/react-router";
+import { earlyExampleScript } from "../../lib/earlyTyping";
 import { useMoney } from "../money/useMoney";
 import { DONATE_PATH, donateTitle } from "../money/config";
 import { m } from "../../paraglide/messages.js";
@@ -57,9 +60,14 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
     return () => removeEventListener(NOTE_EVENT, on);
   }, []);
   const input = useRef<HTMLInputElement>(null);
+  // What the search is for: Auto unless picked in the box's menu (the header's search reads the same pick).
+  const [as, setAs] = useSearchAs();
+  // Sent before the page's code ran (Enter, or "Get the answer"): asked once the words are back in the box.
+  const earlySend = useRef(false);
   useEarlyTyping(input, (typed) => {
     setText(typed);
     dispatchEvent(new CustomEvent("bh-type", { detail: typed }));
+    if (input.current?.dataset.go) earlySend.current = true;
   });
   const id = useId();
   const exGlide = useGlide();
@@ -88,6 +96,13 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
     }
     dispatchEvent(new CustomEvent(RUN_EVENT, { detail: q }));
   };
+  useEffect(() => {
+    if (!earlySend.current || !text.trim()) return;
+    earlySend.current = false;
+    if (input.current) delete input.current.dataset.go;
+    run();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text]);
   // Donations (ADR 0030): a footer cell beside sources and freshness, once ASK_SUPPORT_URL is set.
   const donate = useMoney().donate;
   return (
@@ -121,6 +136,8 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
           <label htmlFor={id} {...stylex.props(s.label)}>
             {m.side_guide_input()}
           </label>
+          <div {...stylex.props(s.fieldRow)}>
+          <SearchAsPicker as={as} onPick={setAs} input={input.current} />
           <input
             id={id}
             ref={input}
@@ -141,6 +158,7 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
             spellCheck={false}
             {...stylex.props(s.field)}
           />
+          </div>
           {nudge ? (
             <p id={`${id}-nudge`} role="status" {...stylex.props(s.preview)}>
               {m.side_guide_nudge()}
@@ -175,33 +193,28 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
 
         {/* Recent searches and examples scroll in their own box, so the footer (with Donate) always shows. */}
         <div {...stylex.props(s.lists)}>
-        {/* The stories, newest first: a picture, the headline and where and when. Their pages are
-            served by the Worker outside the router, so a click loads the page (data-reload). */}
-        {stories.length ? (
-          <section aria-labelledby={`${id}-st`} {...stylex.props(s.set)}>
-            <div {...stylex.props(s.reHead)}>
-              <h2 id={`${id}-st`} {...stylex.props(s.label)}>{m.side_guide_stories()}</h2>
-              <a href={localHref("/stories")} {...stylex.props(s.allStories)}>
-                {m.side_guide_stories_all()}
-                <span aria-hidden="true">&nbsp;›</span>
-              </a>
-            </div>
-            <ul {...stGlide.on} {...stylex.props(s.reList, stGlide.box)}>
-              {stGlide.layer}
-              {stories.slice(0, HOME_STORIES).map((st) => (
-                <li key={st.path} data-glide="" {...stylex.props(s.reRow)}>
-                  <a href={localHref(st.path)} data-reload="" {...stylex.props(s.story)}>
-                    <img src={st.thumb} alt="" width={240} height={180} loading="lazy" decoding="async" {...stylex.props(s.thumb)} />
-                    <span {...stylex.props(s.storyText)}>
-                      <span lang="en" {...stylex.props(s.storyTitle)}>{st.title}</span>
-                      <span {...stylex.props(s.storyMeta)}>{st.place ?? m.stories_citywide()} · {cardDay(st, intlLocale())}</span>
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
+        {/* The examples first, so a first visit sees them on a laptop screen without scrolling. */}
+        {/* Server only: an example tapped before the page's code has run fills the box all the same,
+            and the box keeps it once the code runs (lib/earlyTyping). */}
+        {import.meta.env.SSR ? <ScriptOnce>{earlyExampleScript(id)}</ScriptOnce> : null}
+        <div role="group" aria-labelledby={`${id}-ex`} {...stylex.props(s.set, s.exSet)}>
+          <p id={`${id}-ex`} {...stylex.props(s.label)}>
+            {m.side_guide_examples()}
+          </p>
+          <div {...exGlide.on} {...stylex.props(s.goals, s.goalsScroll, exGlide.box)}>
+            {exGlide.layer}
+            {goals.map((x) => {
+              const q = exampleOf(x);
+              const said = exampleLabel(x);
+              return (
+                <button key={x.id} type="button" data-glide="" data-q={q} onClick={() => fill(q)} aria-label={said} {...stylex.props(s.goal, text === q && s.goalOn)}>
+                  <span {...stylex.props(s.goalName)}>{x.tab}</span>
+                  <span {...stylex.props(s.goalHint)}>{said}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
         {/* Hidden while typing: the address choices drop down here (QA-165a). */}
         {!read ? (
           // Before hydration this device's searches are unknown to the server: placeholder rows of the
@@ -256,24 +269,33 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
           </div>
         ) : null}
 
-        <div role="group" aria-labelledby={`${id}-ex`} {...stylex.props(s.set, s.exSet)}>
-          <p id={`${id}-ex`} {...stylex.props(s.label)}>
-            {m.side_guide_examples()}
-          </p>
-          <div {...exGlide.on} {...stylex.props(s.goals, s.goalsScroll, exGlide.box)}>
-            {exGlide.layer}
-            {goals.map((x) => {
-              const q = exampleOf(x);
-              const said = exampleLabel(x);
-              return (
-                <button key={x.id} type="button" data-glide="" onClick={() => fill(q)} aria-label={said} {...stylex.props(s.goal, text === q && s.goalOn)}>
-                  <span {...stylex.props(s.goalName)}>{x.tab}</span>
-                  <span {...stylex.props(s.goalHint)}>{said}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        {/* The stories, newest first: a picture, the headline and where and when. Their pages are
+            served by the Worker outside the router, so a click loads the page (data-reload). */}
+        {stories.length ? (
+          <section aria-labelledby={`${id}-st`} {...stylex.props(s.set)}>
+            <div {...stylex.props(s.reHead)}>
+              <h2 id={`${id}-st`} {...stylex.props(s.label)}>{m.side_guide_stories()}</h2>
+              <a href={localHref("/stories")} {...stylex.props(s.allStories)}>
+                {m.side_guide_stories_all()}
+                <span aria-hidden="true">&nbsp;›</span>
+              </a>
+            </div>
+            <ul {...stGlide.on} {...stylex.props(s.reList, stGlide.box)}>
+              {stGlide.layer}
+              {stories.slice(0, HOME_STORIES).map((st) => (
+                <li key={st.path} data-glide="" {...stylex.props(s.reRow)}>
+                  <a href={localHref(st.path)} data-reload="" {...stylex.props(s.story)}>
+                    <img src={st.thumb} alt="" width={240} height={180} loading="lazy" decoding="async" {...stylex.props(s.thumb)} />
+                    <span {...stylex.props(s.storyText)}>
+                      <span lang="en" {...stylex.props(s.storyTitle)}>{st.title}</span>
+                      <span {...stylex.props(s.storyMeta)}>{st.place ?? m.stories_citywide()} · {cardDay(st, intlLocale())}</span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
         </div>
       </div>
 
@@ -430,7 +452,8 @@ const s = stylex.create({
     alignItems: "center",
     columnGap: space.s3,
     cursor: "pointer",
-    minHeight: layout.touch,
+    // A mouse needs less than a finger: the shorter rows let a laptop show every example.
+    minHeight: { default: layout.touch, [media.hover]: layout.row },
     paddingInline: "8px",
     borderRadius: shape.radius,
     // The list's sliding highlight (useGlide) marks the row under the pointer.
@@ -510,16 +533,29 @@ const s = stylex.create({
     whiteSpace: "nowrap",
   },
   form: { display: "grid", gap: space.s2 },
-  field: {
-    font: "inherit",
-    fontSize: t.touchInput,
-    color: color.fg,
+  // The box: the "searching for" pill, then the text field, in one bordered well.
+  fieldRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s2,
     backgroundColor: color.well,
     borderWidth: "1px",
     borderStyle: "solid",
-    borderColor: { default: color.edge2, ":focus": color.fg3 },
+    borderColor: { default: color.edge2, ":focus-within": color.fg3 },
     borderRadius: shape.radiusMd,
-    paddingInline: space.s3,
+    paddingInlineStart: space.s2,
+    paddingInlineEnd: space.s3,
+    minHeight: layout.touch,
+  },
+  field: {
+    flex: 1,
+    minWidth: 0,
+    font: "inherit",
+    fontSize: t.touchInput,
+    color: color.fg,
+    backgroundColor: "transparent",
+    borderWidth: 0,
+    padding: 0,
     minHeight: layout.touch,
     outline: "none",
     "::placeholder": { color: color.fg3 },

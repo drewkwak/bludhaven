@@ -79,6 +79,7 @@
   "app_biz_businesses": "Negocios",
   "app_biz_enter_opens": "↵ abre {place}",
   "app_biz_keys": "↵ abrir · ↑↓ elegir · Esc cerrar",
+  "app_biz_landlords": "Dueños",
   "app_biz_license_active": "Licencia vigente",
   "app_biz_license_lapsed": "Licencia vencida",
   "app_biz_places": "Lugares",
@@ -94,13 +95,42 @@
   "app_boot_missing_body": "Se están publicando los datos de la ciudad de Nueva York. Vuelve en un rato.",
   "app_boot_missing_title": "Los datos están en camino.",
   "app_cap_alpr": "Lectores de placas, mapeados por voluntarios de OpenStreetMap. Color según el operador.",
-  "app_cap_areas": "{what}. Más claro: {high}; más oscuro: {low}; rayado: sin valor.",
+  "app_cap_areas": [
+    {
+      "declarations": [
+        "input light",
+        "input what",
+        "input high",
+        "input low"
+      ],
+      "selectors": [
+        "light"
+      ],
+      "match": {
+        "light=yes": "{what}. Más oscuro: {high}; más claro: {low}; rayado: sin valor.",
+        "light=*": "{what}. Más claro: {high}; más oscuro: {low}; rayado: sin valor."
+      }
+    }
+  ],
   "app_cap_areas_none": "{what}. {why}.",
   "app_cap_asp": "Limpieza de calles por acera, ahora mismo.",
   "app_cap_asp_until": "Limpieza de calles por acera, para un carro estacionado hasta {when}.",
   "app_cap_bi": "Ámbar: más {a}. Celeste: más {b}. Blanco: ambos altos.",
   "app_cap_bi_corr": "Ámbar: más {a}. Celeste: más {b}. Blanco: ambos altos. Correlación: {corr}.",
-  "app_cap_blue": "Azul más oscuro: menos; más claro: más.",
+  "app_cap_blue": [
+    {
+      "declarations": [
+        "input light"
+      ],
+      "selectors": [
+        "light"
+      ],
+      "match": {
+        "light=yes": "Azul más claro: menos; más oscuro: más.",
+        "light=*": "Azul más oscuro: menos; más claro: más."
+      }
+    }
+  ],
   "app_cap_change": "{what}, {period}: cambio desde {since} por {unit}.",
   "app_cap_count": "{what}, {period}: cantidad por {unit}.",
   "app_cap_dots": "{what}, {period}: un punto donde está cada uno. Punto más grande: varios en la misma dirección.",
@@ -109,7 +139,20 @@
   "app_cap_gray": "Gris: {what}.",
   "app_cap_gray_outside": "Gris: fuera de {place}.",
   "app_cap_help": "Ayuda gratis cerca de ti. Toca un tipo para ver solo ese.",
-  "app_cap_hex": "Hexágonos iguales: cuanto más claro, más.",
+  "app_cap_hex": [
+    {
+      "declarations": [
+        "input light"
+      ],
+      "selectors": [
+        "light"
+      ],
+      "match": {
+        "light=yes": "Hexágonos iguales: cuanto más oscuro, más.",
+        "light=*": "Hexágonos iguales: cuanto más claro, más."
+      }
+    }
+  ],
   "app_cap_lit": "Resaltados: {areas} {where}, coloreados según {by}.",
   "app_cap_lit_in": "Resaltados: {areas} {where} en {place}, coloreados según {by}.",
   "app_cap_marks": "{title}: {unit}, numerados como en la lista.",
@@ -4443,7 +4486,22 @@
   "legend_close": "Cerrar",
   "legend_count": "Cantidad",
   "legend_count_change_sub": "De {from} a {to}, por {unit}. Violeta: bajó; ámbar: subió; punteado: puede deberse al azar",
-  "legend_count_sub": "Cantidad por {unit}, {period}. Cuanto más claro, más",
+  "legend_count_sub": [
+    {
+      "declarations": [
+        "input light",
+        "input unit",
+        "input period"
+      ],
+      "selectors": [
+        "light"
+      ],
+      "match": {
+        "light=yes": "Cantidad por {unit}, {period}. Cuanto más oscuro, más",
+        "light=*": "Cantidad por {unit}, {period}. Cuanto más claro, más"
+      }
+    }
+  ],
   "legend_cv_title": "Coeficiente de variación (margen de error del 90% ÷ 1.645 ÷ valor). Por debajo del 12%, es confiable.",
   "legend_dollars_nominal": "dólares nominales",
   "legend_dollars_real": "dólares de {year}",
@@ -4454,7 +4512,22 @@
   "legend_faded": "Más tenue donde el margen de la encuesta es amplio",
   "legend_gray_layer": "En gris bajo la capa de arriba",
   "legend_gray_rings": "En gris bajo los anillos",
-  "legend_hex_sub": "Cantidad por hexágono de {width} m, {period}. Cuanto más claro, más",
+  "legend_hex_sub": [
+    {
+      "declarations": [
+        "input light",
+        "input width",
+        "input period"
+      ],
+      "selectors": [
+        "light"
+      ],
+      "match": {
+        "light=yes": "Cantidad por hexágono de {width} m, {period}. Cuanto más oscuro, más",
+        "light=*": "Cantidad por hexágono de {width} m, {period}. Cuanto más claro, más"
+      }
+    }
+  ],
   "legend_neutral_sub": "Los sectores censales quedan sin color hasta que elijas una medida, como la renta",
   "legend_no_estimate": "Sin estimación",
   "legend_no_value": "Sin valor",
@@ -8343,6 +8416,43 @@
   "root_error_title": "Algo falló al mostrar esta vista.",
   "root_not_found_back": "Volver a la ciudad",
   "root_not_found_title": "No hay nada en esta dirección.",
+  "sc_any_line": "todas las líneas",
+  "sc_any_station": "todas las estaciones",
+  "sc_col_n": "Delitos",
+  "sc_col_rate": "Por millón de viajes",
+  "sc_headline_count": "{name}: {n} {what} en {year}, la cifra más alta de {any}.",
+  "sc_headline_low": "{name}: {rate} {what} por millón de viajes en {year}, la tasa más baja de {any}.",
+  "sc_headline_rate": "{name}: {rate} {what} por millón de viajes en {year}, la tasa más alta de {any}.",
+  "sc_kick": "Denuncias de la NYPD en el metro · {year}",
+  "sc_label": "Delitos en el metro",
+  "sc_lede": "Los delitos graves que la NYPD registró en el metro (homicidio, violación, robo, agresión grave, robo con allanamiento y hurto mayor), cada uno asignado a la estación que nombra la NYPD. En todo el sistema: {rate} por millón de viajes.",
+  "sc_line_name": "línea {route}",
+  "sc_major": "delitos graves",
+  "sc_next_count": "Más en total",
+  "sc_next_lines": "Por línea",
+  "sc_next_rate": "Por pasajero",
+  "sc_next_safest": "Más seguras por pasajero",
+  "sc_next_stations": "Por estación",
+  "sc_note": "Los viajes son un año de entradas, estimado con el promedio reciente de días laborables y de fin de semana. Las estaciones con menos de 1 millón de viajes al año no entran en el orden por viaje. Una estación con varias líneas cuenta para cada una. Fuente: datos de denuncias de la NYPD.",
+  "sc_reading": "Leyendo las denuncias de la NYPD en el metro…",
+  "sc_unpublished": "Los delitos por estación de metro aún no están publicados.",
+  "sc_violent": "delitos graves violentos",
+  "search_as_address": "Dirección",
+  "search_as_address_sub": "350 5th Ave",
+  "search_as_auto": "Auto",
+  "search_as_auto_sub": "Lo elegimos por ti",
+  "search_as_business": "Negocio",
+  "search_as_business_sub": "Restaurante, tienda",
+  "search_as_change": "buscar como otra cosa",
+  "search_as_label": "Buscando: {kind}",
+  "search_as_landlord": "Dueño",
+  "search_as_landlord_sub": "Dueño, LLC, administrador",
+  "search_as_none": "No encontramos \"{typed}\" como {kind}. Prueba con Auto.",
+  "search_as_place": "Barrio",
+  "search_as_place_sub": "Bushwick, 11221",
+  "search_as_question": "Pregunta",
+  "search_as_question_sub": "Pregunta con tus palabras",
+  "search_as_reading": "Leído como {kind}",
   "search_ask": "Preguntar ⌘↵",
   "search_ask_title": "Preguntar (⌘↵)",
   "search_asking": "Preguntando…",
@@ -8374,12 +8484,47 @@
   "search_gap_writing": "poemas, cuentos ni chistes",
   "search_go": "Ir",
   "search_input_label": "Busca una dirección, un barrio o un código postal",
+  "search_landlord_buildings": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} edificio",
+        "countPlural=*": "{n} edificios"
+      }
+    }
+  ],
+  "search_landlord_row": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input name",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{name}, {n} edificio",
+        "countPlural=*": "{name}, {n} edificios"
+      }
+    }
+  ],
   "search_location_off": "La ubicación está desactivada. Escribe una dirección o un barrio.",
   "search_my_area": "Mi zona",
   "search_my_area_label": "Abrir el informe de mi ubicación",
   "search_note_examples": "Prueba un lugar (\"Astoria\"), una dirección o una pregunta como \"ratas en Bushwick\".",
   "search_note_no_data": "Pier no tiene {what}.",
+  "search_note_no_station_grain": "Pier todavía no cuenta {what} por estación o línea de metro, solo por zona.",
   "search_note_read_as": "Lo entendimos como \"{q}\".",
+  "search_note_this_measure": "eso",
   "search_note_try": "Prueba \"{q}\".",
   "search_note_unread": "No lo entendimos.",
   "search_note_unread_words": "No entendimos \"{words}\".",
@@ -8392,6 +8537,7 @@
   "search_privacy": "Privacidad",
   "search_share": "Compartir",
   "search_updated": "Actualizado el {date}",
+  "search_which_landlord": "¿Qué dueño?",
   "search_which_one": "¿Cuál?",
   "seo_b_311": [
     {
@@ -8658,7 +8804,7 @@
   "side_city_key_city": "Una torre por cada una de las {towers} cuadras de 250 m con más solicitudes. La más alta tiene {n}.",
   "side_city_key_each": "Un punto por caso ({n} {noun}), por código postal.",
   "side_city_key_every": "Un punto por cada {per} {noun}, por código postal.",
-  "side_city_key_rent": "Más brillo, más renta mediana: de {min} a {max} al mes.",
+  "side_city_key_rent": "Más intenso el color, más alta la renta mediana: de {min} a {max} al mes.",
   "side_city_key_signature": "Cada punto es una cuadra de 250 m, con el color de su tipo de solicitud más común en {year}.",
   "side_city_kind_cars": "Autos y estacionamiento",
   "side_city_kind_heat": "Sin calefacción",
@@ -9198,7 +9344,7 @@
   "side_guide_benefits": "Mira qué ayuda puedes recibir",
   "side_guide_benefits_go": "Empezar",
   "side_guide_benefits_k": "Beneficios",
-  "side_guide_benefits_sub": "Comida, salud, dinero en efectivo, cuidado de niños y pasajes. Lo que respondas no se guarda.",
+  "side_guide_benefits_sub": "Comida, salud, dinero en efectivo, cuidado de niños y pasajes. Tus respuestas se quedan en este aparato.",
   "side_guide_clear": "Borrar",
   "side_guide_daily": "A diario",
   "side_guide_datasets": "{n} bases de datos",
