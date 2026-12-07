@@ -405,6 +405,8 @@
  "neighborhoods with noise per person and trees": "right",
  "low income neighborhoods with high evictions": "right",
  "wealthy zip codes with the most bars": "right",
+ "neighborhoods with high rent and evictions": "right",
+ "rent vs income by zip code": "right",
  "bars and noise complaints": "right",
  "areas with the most heat complaints and evictions": "right",
  "is there a correlation between rats and housing violations by neighborhood": "right",

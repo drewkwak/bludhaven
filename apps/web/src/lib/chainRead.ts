@@ -8,14 +8,18 @@ import { MAX_STEPS } from "@bludhaven/schema";
 
 /** Measures a chain can read, longest phrases first: each has area cubes (see lib/chainLoad). */
 const INCOME: MeasureRef = { dataset: "acs", cat: "median_household_income" };
+const RENT: MeasureRef = { dataset: "rent" };
 /** Words that carry their own rule with them: "low-income", "wealthy". */
 const RULED: [RegExp, MeasureRef, Keep][] = [
   [/(?:low|lower|lowest|poor|poorer|poorest)[- ]income|poor(?:er|est)?/, INCOME, "below"],
   [/(?:high|higher|highest)[- ]income|wealthy|wealthier|wealthiest|rich|richer|richest|affluent/, INCOME, "above"],
+  [/(?:high|higher|highest)[- ]rents?|expensive|pricey|pricier/, RENT, "above"],
+  [/(?:low|lower|lowest|cheap|cheaper)[- ]rents?|cheap|cheaper|cheapest|inexpensive/, RENT, "below"],
 ];
 
 const MEASURES: [RegExp, MeasureRef][] = [
   [/(?:median )?(?:household )?incomes?|earnings/, INCOME],
+  [/(?:median )?(?:gross )?rents?(?: prices?| costs?| levels?)?|housing costs?/, RENT],
   [
     /(?:night ?time |late ?night |overnight )noise(?: complaints?)?|noise(?: complaints?)? (?:at night|after dark|overnight)/,
     { dataset: "noise311", cat: "night" },
@@ -268,16 +272,21 @@ function finish(steps: ChainStep[], ms: readonly Found[], t: string, leadN: numb
  */
 function isChain(
   steps: readonly ChainStep[],
-  p: { grain?: ChainGrain; boro?: string; areas: boolean },
+  p: { grain?: ChainGrain; boro?: string; areas: boolean; ms: readonly Found[] },
   adding: boolean,
   single: boolean,
 ): boolean {
+  // A word's own side ("cheap", "low-income") is no cut by itself: "the most expensive neighborhoods"
+  // stays a ranking.
+  const typed = (st: ChainStep, i: number) => p.ms[i]?.keep !== st.keep;
   // Two measures and nothing else ("bars and noise", "rats vs HPD violations in Brooklyn") are a
   // chain at the finest level both are published at.
   if (!p.grain && !adding && (p.areas || steps.length > 1)) return true;
   if (!p.grain) return p.boro === undefined && (adding || steps.some((st) => st.keep !== "show"));
   return (
-    single || steps.length > 1 || steps.some((st) => st.keep !== "show" && st.keep !== "top" && st.keep !== "bottom")
+    single ||
+    steps.length > 1 ||
+    steps.some((st, i) => st.keep !== "show" && st.keep !== "top" && st.keep !== "bottom" && typed(st, i))
   );
 }
 

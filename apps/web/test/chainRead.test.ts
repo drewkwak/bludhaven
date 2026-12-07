@@ -62,6 +62,13 @@ describe("readChain", () => {
     );
   });
 
+  test("rent words, and a word's own side is no ranking's cut", () => {
+    expect(read("neighborhoods with high rent and evictions")).toBe("nta city rent:d:above~evictions");
+    expect(read("cheap zip codes with low crime")).toBe("zip city rent:d:below~nypd");
+    expect(read("most expensive neighborhoods in brooklyn")).toBe("none");
+    expect(read("cheapest neighborhoods")).toBe("none");
+  });
+
   test("two measures with no level, or 'areas', leave the level to the data", () => {
     expect(read("bars and noise complaints")).toBe("auto city liquor.food-and-beverage-business~noise311");
     expect(read("areas with the most heat complaints and evictions")).toBe("auto city 311x.heat-hot-water~evictions");

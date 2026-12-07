@@ -22,6 +22,7 @@ import { defOf, loadPickable, type MeasureDef } from "./measures";
 import { lastFullYear } from "./nightNoise";
 import { isBusy } from "./per";
 import { pubJson } from "./pub";
+import { LEVEL_CUBES, reliable } from "./view";
 import { loadAcs } from "./rates";
 import { m as msg } from "../paraglide/messages.js";
 
@@ -193,33 +194,61 @@ function censusCol(s: ChainStep, acs: AcsSet, grain: ChainGrain): ChainCol | nul
 /** The last year of the ACS set's five ("2024 5-year" is 2024). */
 const censusYear = (acs: AcsSet) => Number(/\d{4}/.exec(acs.vintage)?.[0] ?? 0);
 
+/** Median gross rent by area: the latest ACS year at each level, survey estimates the Census calls unreliable left out. */
+async function rentCol(rent: DatasetManifest, grain: ChainGrain): Promise<ChainCol | null> {
+  const key = LEVEL_CUBES[grain];
+  const e = key ? rent.cubes[key] : undefined;
+  const year = [...(rent.years[grain] ?? [])].reverse().find((y) => e?.slices[y]?.nominal !== undefined);
+  const path = year === undefined ? undefined : e?.slices[year]?.nominal;
+  if (!e || year === undefined || path === undefined) return null;
+  const [ids, c] = await Promise.all([loadIds(e.ids), loadCube(path)]);
+  const y = c.years[0];
+  if (!y) return null;
+  const values: Record<string, number | null> = {};
+  ids.forEach((id, i) => {
+    const v = y.value[i] ?? NO_VALUE,
+      moe = y.moe[i] ?? NO_VALUE;
+    values[id] = v === NO_VALUE || !reliable(v, moe === NO_VALUE ? null : moe) ? null : v;
+  });
+  return { label: msg.ch_m_rent(), unit: "value", base: "raw", dataset: "rent", year, values };
+}
+
+const rentLevels = (rent: DatasetManifest | undefined) =>
+  new Set(
+    GRAINS.filter(
+      (g) => rent !== undefined && LEVEL_CUBES[g] !== undefined && rent.cubes[LEVEL_CUBES[g] ?? ""] !== undefined,
+    ),
+  );
+
 export async function loadChain(boot: Boot, chain: Chain, places: Places): Promise<ChainData> {
   const [pick, acs, area, ...ms] = await Promise.all([
     loadPickable(),
     loadAcs(boot),
     loadArea(boot),
     ...chain.steps.map((s) =>
-      censusOf(s) ? Promise.resolve(undefined) : loadManifest(boot.root, boot.datasets, s.measure.dataset),
+      censusOf(s) || s.measure.dataset === "rent"
+        ? Promise.resolve(undefined)
+        : loadManifest(boot.root, boot.datasets, s.measure.dataset),
     ),
   ]);
-  const have = chain.steps.map(
-    (s, j) =>
-      new Set(
-        GRAINS.filter((g) => (censusOf(s) ? acs?.[g] !== undefined : ms[j]?.cubes[key(s.measure, g)] !== undefined)),
-      ),
-  );
+  const rent = boot.datasets.rent;
+  const levelsOf = (st: ChainStep, j: number): Set<ChainGrain> => {
+    if (st.measure.dataset === "rent") return rentLevels(rent);
+    if (censusOf(st)) return new Set(GRAINS.filter((g) => acs?.[g] !== undefined));
+    return new Set(GRAINS.filter((g) => ms[j]?.cubes[key(st.measure, g)] !== undefined));
+  };
+  const have = chain.steps.map(levelsOf);
   const missing = have.findIndex((h) => !h.size);
   if (missing >= 0) return { ok: false, why: "missing", step: missing };
   // Inside a neighborhood the areas are its tracts.
   const grain = pickGrain(have, chain.scope.kind === "nta" ? "tract" : chain.grain);
   if (!grain || !acs) return { ok: false, why: "levels" };
-  const cols = await Promise.all(
-    chain.steps.map((s, j) =>
-      censusOf(s)
-        ? Promise.resolve(censusCol(s, acs, grain))
-        : colFor(s, { m: ms[j], have: have[j] ?? new Set() }, grain, { places, pick }),
-    ),
-  );
+  const colOf = (st: ChainStep, j: number): Promise<ChainCol | null> => {
+    if (censusOf(st)) return Promise.resolve(censusCol(st, acs, grain));
+    if (st.measure.dataset === "rent") return rent ? rentCol(rent, grain).catch(() => null) : Promise.resolve(null);
+    return colFor(st, { m: ms[j], have: have[j] ?? new Set() }, grain, { places, pick });
+  };
+  const cols = await Promise.all(chain.steps.map(colOf));
   const steps = chain.steps.flatMap((step, j) => {
     const col = cols[j];
     return col ? [{ step, col }] : [];
