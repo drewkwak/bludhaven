@@ -3984,6 +3984,8 @@
   "ch_small": "Se dejan fuera {c} {many} con muy pocos residentes o viviendas para una tasa (sobre todo parques, aeropuertos y zonas de oficinas).",
   "ch_sort": "Ordenar por {label}",
   "ch_stack_all": "Punto de partida: {many}",
+  "ch_stack_in": "Punto de partida: {many} de {place}",
+  "ch_too_small": "{c} quedan fuera desde el inicio: muy pocos residentes o viviendas para una tasa",
   "ch_unit": [
     {
       "declarations": [

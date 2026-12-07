@@ -36,6 +36,19 @@ export function ruleOf(st: StepOut, value: boolean | undefined): string {
   return msg.ch_cond({ keep: st.keep, v: st.value == null ? "" : num(st.value) });
 }
 
+/**
+ * Measures published only by ZIP code, and those never by ZIP code: a stack can't hold one of each,
+ * so "Add a layer" offers only the measures that join what is there (QA-417).
+ */
+const ZIP_ONLY = new Set(["liquor", "cannabis", "ems", "fdny"]);
+const NO_ZIP = new Set(["hpd", "evictions", "dob", "affordable"]);
+const joins = (chain: Chain, m: MeasureRef) => {
+  const ds = chain.steps.map((s) => s.measure.dataset);
+  if (ZIP_ONLY.has(m.dataset)) return !ds.some((d) => NO_ZIP.has(d));
+  if (NO_ZIP.has(m.dataset)) return !ds.some((d) => ZIP_ONLY.has(d));
+  return true;
+};
+
 /** What the stack needs of a run chain. */
 export interface Stacked {
   out: ChainOut;
@@ -45,6 +58,10 @@ export interface Stacked {
   total: number;
   many: string;
 }
+
+/** A layer that only adds a column says so: "shown · per 10,000 residents". */
+const ruleLine = (out: StepOut, value: boolean | undefined) =>
+  out.keep === "show" ? `${msg.ch_cond({ keep: "show", v: "" })} · ${unitOf(out, value)}` : ruleOf(out, value);
 
 /** A tap on a layer's rule moves it on: above the city, below it, shown only as a column. */
 const NEXT: Partial<Record<Keep, Keep>> = { above: "below", below: "show", show: "above" };
@@ -69,23 +86,26 @@ const PICKS: { measure: MeasureRef; keep: Keep }[] = [
 const same = (a: MeasureRef, b: MeasureRef) => a.dataset === b.dataset && (a.cat ?? "") === (b.cat ?? "");
 const nameOf = (m: MeasureRef) => chainLabel(m) ?? LAYER_INFO[m.dataset]?.name ?? m.dataset;
 
-export function Layers({ chain, r, nav }: { chain: Chain; r: Stacked | undefined; nav: Nav }) {
+export function Layers({ chain, r, nav, where }: { chain: Chain; r: Stacked | undefined; nav: Nav; where?: string }) {
   const total = r?.total ?? 0;
+  // Areas with too few residents or homes for a rate are left out before any layer (QA-420).
+  const small = r ? total - r.out.eligible : 0;
   return (
     <section aria-label={msg.ch_layers()} {...stylex.props(l.box)}>
       {r ? (
         <p {...stylex.props(l.start)}>
-          <span>{msg.ch_stack_all({ many: r.many })}</span>
+          <span>{where ? msg.ch_stack_in({ many: r.many, place: where }) : msg.ch_stack_all({ many: r.many })}</span>
           <span {...stylex.props(l.n)}>{count(total)}</span>
         </p>
       ) : null}
+      {small > 0 ? <p {...stylex.props(l.small)}>{msg.ch_too_small({ c: count(small) })}</p> : null}
       <ol {...stylex.props(l.list)}>
         {chain.steps.map((st, j) => (
           <Layer key={`${j}-${st.measure.dataset}-${st.measure.cat ?? ""}`} chain={chain} j={j} r={r} nav={nav} />
         ))}
       </ol>
       {r ? (
-        <p {...stylex.props(l.pass)}>{msg.ch_pass({ c: count(r.out.kept), n: count(total), many: r.many })}</p>
+        <p {...stylex.props(l.pass)}>{msg.ch_pass({ c: count(r.out.kept), n: count(r.out.eligible), many: r.many })}</p>
       ) : null}
       {chain.steps.length < MAX_STEPS ? <AddLayer chain={chain} nav={nav} /> : null}
     </section>
@@ -122,7 +142,7 @@ function Layer({ chain, j, r, nav }: { chain: Chain; j: number; r: Stacked | und
         </button>
         {out ? (
           <button type="button" onClick={swap} title={msg.ch_rule_change()} {...stylex.props(l.rule)}>
-            {ruleOf(out, value)}
+            {ruleLine(out, value)}
           </button>
         ) : null}
         <span aria-hidden="true" {...stylex.props(l.track)}>
@@ -146,7 +166,7 @@ function Layer({ chain, j, r, nav }: { chain: Chain; j: number; r: Stacked | und
 
 function AddLayer({ chain, nav }: { chain: Chain; nav: Nav }) {
   const [open, setOpen] = useState(false);
-  const picks = PICKS.filter((p) => !chain.steps.some((s) => same(s.measure, p.measure)));
+  const picks = PICKS.filter((p) => !chain.steps.some((s) => same(s.measure, p.measure)) && joins(chain, p.measure));
   const add = (p: (typeof PICKS)[number]) => {
     setOpen(false);
     nav({ chain: addStep(chain, { measure: p.measure, norm: "d", keep: p.keep }) }, { push: true });
@@ -296,4 +316,5 @@ const l = stylex.create({
     color: color.fg2,
   },
   hint: { margin: 0, paddingTop: "6px", fontSize: t.sm, color: color.fg3 },
+  small: { margin: 0, paddingTop: "4px", fontSize: t.sm, color: color.fg3 },
 });

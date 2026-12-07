@@ -15,7 +15,7 @@ import type { Boot } from "../../lib/boot";
 import { runChain, type ChainOut, type ChainRow, type Link } from "../../lib/chain";
 import { scatterOf } from "../../lib/chainScatter";
 import { Layers, ruleOf, unitOf } from "./ChainLayers";
-import { loadChain, type ChainData } from "../../lib/chainLoad";
+import { chainLabel, loadChain, type ChainData } from "../../lib/chainLoad";
 import { useAsync, type Places } from "../../lib/data";
 import { localHref } from "../../lib/i18n";
 import { lowerName } from "../../lib/lowerName";
@@ -206,9 +206,18 @@ function Rows({ r, rows, go }: { r: Ready; rows: ChainRow[]; go: (id: string) =>
 }
 
 /** The map shades only the areas that pass every step, by the sort step's value. */
-function useChainMap(r: Ready | undefined, rows: ChainRow[], sort: number) {
+/** What the map shows when no area passes or the stack can't run: nothing shaded, never another map. */
+interface Blank {
+  level: ChainGrain;
+  title: string;
+}
+
+function useChainMap(r: Ready | undefined, rows: ChainRow[], sort: number, blank: Blank | undefined) {
   const label = r?.labels[sort];
   const st = r?.out.steps[sort];
+  const empty = blank
+    ? ({ kind: "areas", values: {}, unit: "", high: "", low: "", over: true, ...blank } as const)
+    : null;
   useAnswerMap(
     r && label && st && rows.length
       ? {
@@ -228,10 +237,21 @@ function useChainMap(r: Ready | undefined, rows: ChainRow[], sort: number) {
           money: r.value[sort] === true,
           over: true,
         }
-      : null,
-    [r, sort],
+      : empty,
+    [r, sort, blank?.level, blank?.title],
   );
 }
+
+/** Loaded with nothing to shade: the map stays on the stack, blank, never the default rent map (QA-418). */
+function blankOf(d: ChainData | undefined, r: Ready | undefined, shown: number, chain: Chain): Blank | undefined {
+  const first = chain.steps[0]?.measure;
+  if (d === undefined || shown > 0 || !first) return undefined;
+  return { level: r?.grain ?? chain.grain ?? "nta", title: r?.labels[0] ?? chainLabel(first) ?? first.dataset };
+}
+
+/** The borough a stack is scoped to, by name. */
+const scopeName = (chain: Chain, places: Places | undefined) =>
+  chain.scope.kind === "borough" ? places?.borough[chain.scope.id]?.[0] : undefined;
 
 const PAGE: Record<string, string> = { zip: "/z/", nta: "/n/", tract: "/t/" };
 
@@ -304,7 +324,8 @@ export function ChainPanel({
   const want = chain.scope.kind === "nta" ? undefined : chain.grain;
   const r = useMemo(() => ready(d, chain.sort, want), [d, chain.sort, want]);
   const rows = r ? r.out.rows.filter((row) => row.kept && row.vals[chain.sort] != null) : [];
-  useChainMap(r, rows, chain.sort);
+  const blank = blankOf(d, r, rows.length, chain);
+  useChainMap(r, rows, chain.sort, blank);
   const grain = r?.grain ?? "nta";
   // A row selects its area and keeps the chain: the map stays on the stack and the area's own page opens below.
   const go = (id: string) => nav({ sel: [`${grain}:${id}`], level: grain }, { push: true });
@@ -317,7 +338,7 @@ export function ChainPanel({
       note={r ? notesOf(r, (f) => places?.borough[f]?.[0] ?? f) : undefined}
     >
       {/* The steps first: on a phone the sheet's first view shows what was asked, then the finding. */}
-      <Layers chain={chain} r={r} nav={nav} />
+      <Layers chain={chain} r={r} nav={nav} where={scopeName(chain, places)} />
       {r ? <h2 {...stylex.props(s.headline)}>{headlineOf(r)}</h2> : null}
       {lede ? <p {...stylex.props(s.lede)}>{lede}</p> : null}
       {r && sel?.startsWith(`${r.grain}:`) ? <Picked r={r} id={sel.slice(r.grain.length + 1)} nav={nav} /> : null}

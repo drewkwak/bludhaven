@@ -3984,6 +3984,8 @@
   "ch_small": "{c} {many} with too few residents or homes for a rate (mostly parks, airports and business districts) are left out.",
   "ch_sort": "Sort by {label}",
   "ch_stack_all": "Start: all {many}",
+  "ch_stack_in": "Start: all {many} in {place}",
+  "ch_too_small": "{c} left out first: too few residents or homes for a rate",
   "ch_unit": [
     {
       "declarations": [
