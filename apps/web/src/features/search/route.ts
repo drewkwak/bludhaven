@@ -426,11 +426,13 @@ async function chainOf(text: string, search: ViewSearch): Promise<Decision | und
     const from = search.chain ? {} : { layers: ["rent", "boro"] as LayerId[], rank: undefined, cat: undefined, q: undefined };
     return { rule: "chain-add", do: "stack", track, patch: { chain, ...from } };
   }
+  // One measure over a level with "lowest", "highest": its bottom or top ten (QA-481).
+  const chain = got.chain.grain === undefined ? got.chain : topTen(got.chain, text);
   return {
     rule: "chain",
     do: "nav",
     track,
-    patch: { chain: got.chain, sel: [], steps: [], layers: ["rent", "boro"] },
+    patch: { chain, sel: [], steps: [], layers: ["rent", "boro"] },
   };
 }
 
@@ -514,14 +516,14 @@ export async function rankAsked(text: string): Promise<boolean> {
   const st = chain?.steps.length === 1 ? chain.steps[0] : undefined;
   // A rate asked outright ("per home") is the rate recipe's, answered by Ask.
   if (chain?.grain === undefined || chain.grain === "tract" || st === undefined || st.norm !== "d") return false;
-  return st.keep === "top" || st.keep === "bottom" || (st.keep === "show" && /\b(?:most|highest|worst|biggest|fewest|least|lowest)\b/i.test(text));
+  return st.keep === "top" || st.keep === "bottom" || (RANKABLE.has(st.keep) && sideFor(st.keep, text) !== undefined);
 }
 
 /** One measure cut or ranked over a level, read as a one-layer stack. */
 const oneCut = async (text: string) => (await cutAsked(text)) || (await rankAsked(text));
 
 /** Answers a one-measure cut is read before: a map of the measure, a finding, Ask. */
-const CUT_FROM = new Set(["map", "finding", "unread-ask", "asks-first"]);
+const CUT_FROM = new Set(["map", "finding", "unread-ask", "asks-first", "not-parsed"]);
 
 /** The note for words a stack left out: one measure is shown, never "stacked" (QA-461). */
 function leftNote(left: string, steps: number): string {
@@ -551,10 +553,27 @@ async function looseOne(text: string): Promise<Decision | undefined> {
 /** "ZIP codes with the most evictions": one measure shown is cut to the ten highest (or lowest), ranked (demo #15). */
 function topTen(chain: Chain, text: string): Chain {
   const st = chain.steps[0];
-  const top = /\b(?:most|highest|worst|biggest)\b/i.test(text);
-  if (chain.steps.length !== 1 || st?.keep !== "show" || (!top && !/\b(?:fewest|least|lowest)\b/i.test(text))) return chain;
-  const keep = top ? "top" : "bottom";
-  return { ...chain, steps: [{ ...st, keep, value: 10 }] };
+  const side = st === undefined ? undefined : sideFor(st.keep, text);
+  if (chain.steps.length !== 1 || st === undefined || side === undefined || !RANKABLE.has(st.keep)) return chain;
+  return { ...chain, steps: [{ ...st, keep: side, value: 10 }] };
+}
+
+/** Keeps a ranking word turns into a top or bottom ten: shown, or a word's own side ("lowest income", QA-480). */
+const RANKABLE = new Set(["show", "above", "below"]);
+
+/**
+ * The end a keep turns into. A cut word's own "most" ("most expensive", "most dangerous") stays the
+ * old ranking view, so above/below turn only on a plain ranking word ("lowest income", "rank by").
+ */
+function sideFor(keep: string, text: string): "top" | "bottom" | undefined {
+  if (keep === "show") return rankSide(text);
+  return /\b(?:most|worst)\b/i.test(text) ? undefined : rankSide(text);
+}
+
+/** Which end a ranking asks for: "fewest", "lowest" the bottom; "most", "highest", "rank by" the top. */
+function rankSide(text: string): "top" | "bottom" | undefined {
+  if (/\b(?:fewest|least|lowest|poorest|smallest)\b/i.test(text)) return "bottom";
+  return /\b(?:most|highest|worst|biggest|largest|richest|rank|ranked|ranking|sort|sorted|order|ordered)\b/i.test(text) ? "top" : undefined;
 }
 
 /** One measure over a level that no other rule read ("ZIP codes with the most bars"): a one-step chain. */
