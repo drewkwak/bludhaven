@@ -33,7 +33,7 @@ import { restroomHref, restroomQuestion } from "./restroomAsk";
 import { middleOf, sameName } from "./tripWhere";
 import { fromHere, judgesTrip, SUBWAY_MAP_HREF, subwayMapHref, tripEnds, tripOf, tripToOf, type Trip } from "./tripAsk";
 import { namesParam } from "./asked";
-import { pickIndicator, pickMeasure, type EhdpIndex } from "./health";
+import { pickAsked, pickMeasure, type EhdpIndex } from "./health";
 
 export { addressesIn };
 
@@ -513,9 +513,11 @@ export async function healthQuery(q: string, boot: Boot): Promise<Query | undefi
   if (!m?.files?.index) return undefined;
   const idx = await pubJson<EhdpIndex>(m.files.index);
   // "Hottest" asks for temperature, which the portal measures at the surface in summer.
-  const ind = pickIndicator(q.replace(/\b(hottest|hotter|coolest|cooler)\b/gi, "summer surface temperature"), idx.indicators);
+  const ind = pickAsked(q.replace(/\b(hottest|hotter|coolest|cooler)\b/gi, "summer surface temperature"), idx.indicators);
   const pm = ind && pickMeasure(ind);
-  return ind && pm ? { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "ehdp", cat: `${ind.id}-${pm.m.id}${/\b(lowest|least|fewest|lack\w*|without|farthest|coolest|cooler)\b/i.test(q) ? "-low" : ""}` }] } : undefined;
+  // "In Queens": the districts of that borough (only districts carry one; health neighborhoods don't).
+  const boro = pm?.geo === "CD" ? landlordBorough(q) : undefined;
+  return ind && pm ? { op: "rank", entities: boro ? [{ kind: "borough", id: boro }] : [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "ehdp", cat: `${ind.id}-${pm.m.id}${/\b(lowest|least|fewest|lack\w*|without|farthest|coolest|cooler)\b/i.test(q) ? "-low" : ""}` }] } : undefined;
 }
 /** "Do evictions track rent increases?": a count set against rent change, neighborhood by neighborhood. */
 const RELATE_Q = /\b(track|tracks|tracking|follow|follows|related|relate|linked|link|correlat\w*|tied to|go(?:es)? (?:up )?(?:along )?with|rise with|rises with)\b/i;
