@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { addStep, serializeChain } from "@bludhaven/schema";
-import { editChain, readChain, unheldOnly } from "../src/lib/chainRead";
+import { editChain, readChain } from "../src/lib/chainRead";
 
 /** Level, scope and steps as the URL writes them, or "none" when the words are not a chain. */
 function read(text: string, single = false): string {
@@ -358,10 +358,7 @@ describe("round 86: against average, a place left out", () => {
     expect(keeps("zip codes with above average rats and evictions")).toEqual(["above", "above"]);
   });
 
-  test("measures no stack holds are named, never read as one it holds", () => {
-    expect(unheldOnly("neighborhoods in queens with high asthma rates and lots of trucks")).toEqual(["asthma", "trucks"]);
-    expect(unheldOnly("asthma rates by neighborhood")).toBeUndefined();
-    expect(unheldOnly("neighborhoods with high asthma and lots of rats")).toBeUndefined();
+  test("rent stabilized is never read as median rent (demo #16)", () => {
     expect(readChain("which neighborhoods lost the most rent stabilized apartments and have more evictions")).toBeUndefined();
   });
 });

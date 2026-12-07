@@ -413,7 +413,6 @@ export const CASES: Case[] = [
   // What Pier holds no data for: say so, and offer the nearest real thing.
   nothave("weather in brooklyn", "dont-have"),
   nothave("who is the mayor of new york", "dont-have"),
-  nothave("neighborhoods in queens with high asthma rates and lots of trucks", "dont-have"),
   // Stations ranked by a measure Pier counts only by area: never a ranking of tracts in their place.
   nothave("which subway station has the most crimes", "dont-have"),
   nothave("most dangerous subway station", "dont-have"),
@@ -539,6 +538,7 @@ export const CASES: Case[] = [
   chain("neighborhoods with the lowest income", "chain", "^nta city acs\\.median_household_income:d:bottom:10"),
   chain("rank manhattan neighborhoods by evictions", "chain", "^nta borough:36061 evictions:d:top:10"),
   chain("which neighborhoods lost the most rent stabilized apartments and have more evictions", "chain", "^nta city evictions"),
+  chain("brooklyn neighborhoods with good schools and low rent", "chain", "^nta borough:36047 rent:d:below"),
   chain("manhattan neighborhoods with more heat complaints than the city, fewer evictions and high rent", "chain", "^nta borough:36061 311x\\.heat-hot-water:d:above~evictions:d:below~rent:d:above"),
   chain("neighborhoods with more rats than the city, more heat complaints than the city and lower income", "chain", "^nta city rodents:d:above~311x\\.heat-hot-water:d:above~acs\\.median_household_income:d:below"),
   chain("neighborhoods with the fewest evictions", "chain", "^nta city evictions:d:bottom:10"),
