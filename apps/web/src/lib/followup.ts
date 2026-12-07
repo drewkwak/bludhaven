@@ -39,7 +39,7 @@ export interface Context {
 
 /** What a follow-up asks for: a search to run, or a reply in words with searches to offer instead. */
 export type Follow =
-  | { q: string; about?: string; say?: undefined }
+  | { q: string; about?: string; say?: undefined; /** A turn that only makes sense after the last answer: a comparison, another place, a time or a why. */ turn?: "compare" | "place" | "turn" }
   | { say: string; offers: string[]; about?: string; join?: Join; q?: undefined };
 
 /** Places of the last answer to look up among inspected restaurants, by name and address. */
@@ -288,7 +288,7 @@ export function followUp(text: string, ctx: Context, places: Places | undefined)
   if (versus && ctx.place) {
     const other = versus.replace(/^the\s+(?=city\b)/i, "").trim();
     const city = /^(?:the )?(?:city|nyc|new york(?: city)?|citywide|average|rest of (?:the )?city)$/i.test(other);
-    return { q: join(city ? base : swapPlace(base, ctx.place, `${ctx.place} vs ${other}`), kept) };
+    return { q: join(city ? base : swapPlace(base, ctx.place, `${ctx.place} vs ${other}`), kept), turn: "compare" };
   }
 
   const bare =
@@ -318,7 +318,7 @@ export function followUp(text: string, ctx: Context, places: Places | undefined)
   const topical = topicNamed(bare, p) || !!ctx.read?.(unref(bare)).subjects.length;
   // A place and nothing else ("what about Bushwick", "and Harlem?", "Bushwick?"): the last topic there.
   if (named && !topical && placeAlone(bare, p.place?.name))
-    return { q: join(swapPlace(base, ctx.place, bare.replace(/^(?:in|at|near|around|for)\s+/i, "")), kept) };
+    return { q: join(swapPlace(base, ctx.place, bare.replace(/^(?:in|at|near|around|for)\s+/i, "")), kept), turn: "place" };
   // A whole question of its own.
   if (named) return { q: typed };
 
@@ -327,8 +327,8 @@ export function followUp(text: string, ctx: Context, places: Places | undefined)
   // "Why" of a yes-or-no question ("is Bushwick safe") asks why the answer is what it is, so it is
   // added after the question: "why is Bushwick safe" would assume the answer was yes.
   if (turn?.kind === "why")
-    return { q: YES_NO.test(base) ? join(base, [...kept, turn]) : `why ${join(base, kept)}`, ...about };
-  if (turn) return { q: join(base, [...kept.filter((k) => k.kind !== turn.kind), turn]), ...about };
+    return { q: YES_NO.test(base) ? join(base, [...kept, turn]) : `why ${join(base, kept)}`, ...about, turn: "turn" };
+  if (turn) return { q: join(base, [...kept.filter((k) => k.kind !== turn.kind), turn]), ...about, turn: "turn" };
   // A topic, in the last place, with any time or hour asked before. After a comparison it is asked of
   // every place compared ("which one is safer" after "Williamsburg vs Bushwick"), not the first alone.
   const where = comparedOf(ctx.q, places) ?? ctx.place;
@@ -412,4 +412,15 @@ function placeAlone(text: string, name: string | undefined): boolean {
     .replace(/^(?:the|and|or|vs\.?)\s+/i, "")
     .trim();
   return !left || !/[a-z]{3}/i.test(left) || (left.toLowerCase() === t.toLowerCase() && t.split(/\s+/).length <= 3);
+}
+
+/**
+ * A follow-up typed in the search bar: read with the last answer only when it can't stand alone, a
+ * comparison ("compare to Greenpoint"), a time or a why ("at night?"), or another place asked as a
+ * reply ("what about Harlem?", "and Astoria?"). A place or address typed plainly opens that place.
+ */
+export function barTurn(text: string, f: Follow): boolean {
+  if (f.say !== undefined || !f.turn) return false;
+  if (f.turn !== "place") return true;
+  return (ABOUT.test(text) || /^\s*and\b/i.test(text) || /\?\s*$/.test(text)) && !addressesIn(text, 1).length;
 }

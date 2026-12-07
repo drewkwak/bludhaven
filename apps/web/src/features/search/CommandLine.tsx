@@ -87,7 +87,7 @@ const NO_ROWS: ReturnType<typeof placesTyped> = [];
 /** A partial stack's note goes with it to its panel (lib/chainNote). */
 const keepNote = (chain: Chain, note: string) => void import("../../lib/chainNote").then((x) => x.keepChainNote(chain, note));
 
-export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onCompare, onAsk, asking, ev, here, run, onRan, drawn, pending, guide }: {
+export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onCompare, onAsk, asking, ev, here, run, onRan, drawn, pending, guide, follow }: {
   boot: Boot; search: ViewSearch; r: Resolved; nav: Nav; places: Places | undefined;
   /** The start panel is open beside it: its lede is the page's h1. */
   guide?: boolean;
@@ -103,6 +103,8 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
    * question is about the page it was typed on (search route's about-page).
    */
   onAsk: (q: string, deep?: boolean, box?: BuiltIn, about?: boolean) => void; asking: boolean; ev?: EventFrame;
+  /** A reply to the answer on screen ("what about Harlem?"): true when it was taken as a follow-up and asked. */
+  follow?: (text: string) => Promise<boolean>;
   /** A search on its way (lib/pending): told on Enter, before the search has read a word. */
   pending?: Pick<Pending, "busy" | "start" | "step" | "settle" | "hold">;
   /** The place a page handed over (lib/handoff): questions about "this" mean it. */
@@ -328,6 +330,11 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     pending?.start(typed.trim());
     return send(typed, forceAsk).finally(() => pending?.settle());
   };
+  // Typed here with an answer on screen: a reply to it is asked with it, anything else is a new search.
+  const typedIn = async (typed: string) => {
+    if (follow && search.q && typed.trim() && (await follow(typed.trim()).catch(() => false))) return;
+    return submit(typed);
+  };
   const send = async (typed: string, forceAsk = false) => {
     if (!typed.trim()) return;
     const mine = ++sends.current;
@@ -509,7 +516,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
         <Brand {...stylex.props(s.h1)}><a href={localHref("/")} {...stylex.props(s.name)}><Logo /><span {...stylex.props(s.srOnly)}>{m.search_brand_sr()}</span></a></Brand>
       </div>
       <div {...stylex.props(s.q)}>
-        <form role="search" onSubmit={(e) => { e.preventDefault(); void submit(q); }} {...stylex.props(s.form)}>
+        <form role="search" onSubmit={(e) => { e.preventDefault(); void typedIn(q); }} {...stylex.props(s.form)}>
           <span aria-hidden="true" {...stylex.props(s.prompt)}>⌘K</span>
           <input ref={input} aria-busy={pending?.busy || undefined} onFocus={() => { away.current = null; setGuideBox(null); setFocused(true); setExClosed(false); setEx(-1); warmSearch(); }} value={q} onChange={(e) => {
               setQ(e.target.value);

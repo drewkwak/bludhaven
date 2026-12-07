@@ -246,17 +246,49 @@ const when = (mo: number, end: number) => {
 const say = (...xs: (string | false | null | undefined)[]) => xs.filter(Boolean).join(" ");
 /** Walking minutes at 80 m a minute, straight-line distance stretched by a quarter for streets. */
 
-/** Ordered sentence words for HPD's order text: what the violation is about, for the headline. */
-function hazardTopic(
-  worst: OpenViolation[] | null | undefined,
-): "hot water" | "heat" | "fire" | "lead" | "mold" | null {
-  const c = (worst ?? []).filter((w) => w.cls === "C").map((w) => w.text.toLowerCase());
-  if (c.some((t) => /hot water/.test(t))) return "hot water";
-  if (c.some((t) => /\bheat|heating/.test(t))) return "heat";
-  if (c.some((t) => /lead/.test(t))) return "lead";
-  if (c.some((t) => /mold/.test(t))) return "mold";
-  if (c.some((t) => /fire|smoke detector|carbon monoxide/.test(t))) return "fire";
+const TOPICS: ["hot water" | "heat" | "fire" | "lead" | "mold", RegExp][] = [
+  ["hot water", /hot water/],
+  ["heat", /\bheat|heating/],
+  ["lead", /lead/],
+  ["mold", /mold/],
+  ["fire", /fire|smoke detector|carbon monoxide/],
+];
+
+/** The year HPD issued a violation, or NaN when it isn't on file. */
+const issuedYear = (w: Pick<OpenViolation, "issued">) => Number(w.issued?.slice(0, 4) ?? "");
+
+/** What HPD's open class C orders are about, for the headline, and the year the newest of that kind was issued. */
+function hazardTopicOf(worst: OpenViolation[] | null | undefined) {
+  const c = (worst ?? []).filter((w) => w.cls === "C");
+  for (const [topic, re] of TOPICS) {
+    const years = c.filter((w) => re.test(w.text.toLowerCase())).map(issuedYear);
+    if (years.length === 0) continue;
+    const dated = years.filter((y) => y > 1900);
+    return { topic, year: dated.length > 0 ? Math.max(...dated) : null };
+  }
   return null;
+}
+
+/**
+ * The open-hazards headline. Open is not new: when HPD's issue dates are on file it says when they
+ * were issued, so a 2008 no-hot-water order doesn't read as a problem today (35 Hope St, Dec 7); a
+ * capped list names only its newest year. Unknown dates keep the plain words.
+ */
+function hazardTitle({ c, homes, across, worst, all }: { c: number; homes: number; across: boolean; worst: OpenViolation[] | null | undefined; all: boolean }): string {
+  const hit = hazardTopicOf(worst);
+  const years = (worst ?? []).filter((w) => w.cls === "C").map(issuedYear);
+  const plain = { count: c, n: count(c), homes: count(homes) };
+  if (years.length === 0 || years.some((y) => !(y > 1900))) {
+    if (hit) return (across ? m.bld_hl_hz_topic_across : m.bld_hl_hz_topic)({ ...plain, topic: TOPIC[hit.topic]() });
+    return (across ? m.bld_hl_hz_plain_across : m.bld_hl_hz_plain)(plain);
+  }
+  const lo = Math.min(...years), hi = Math.max(...years);
+  let when = m.bld_hl_hz_issued_range({ a: lo, b: hi });
+  if (!all) when = m.bld_hl_hz_issued_newest({ year: hi });
+  else if (lo === hi) when = m.bld_hl_hz_issued_year({ year: lo });
+  const dated = { ...plain, when, year: hi };
+  if (hit?.year != null) return (across ? m.bld_hl_hz_topic_across_dated : m.bld_hl_hz_topic_dated)({ ...dated, year: c === 1 ? hi : hit.year, topic: TOPIC[hit.topic]() });
+  return (across ? m.bld_hl_hz_plain_across_dated : m.bld_hl_hz_plain_dated)(dated);
 }
 
 const TOPIC = {
@@ -645,7 +677,6 @@ export function candidates(f: HomeFacts): Headline[] {
   // Hazards open right now.
   const c = f.open?.c ?? 0;
   if (c > 0) {
-    const topic = hazardTopic(f.worst);
     // The named list is capped, so it speaks for every open class C only when it holds them all
     // (Parkchester's "5 issued in the last two months" was 243).
     const named = (f.worst ?? []).filter((w) => w.cls === "C");
@@ -663,13 +694,14 @@ export function candidates(f: HomeFacts): Headline[] {
     // there is elsewhere; one in a small building, or many for the size, leads.
     const per100 = homes ? (c * 100) / homes : HAZARD_DENSE;
     const dense = homes < HAZARD_SMALL || per100 >= HAZARD_DENSE;
-    const across = few || complex;
-    const what = topic
-      ? (across ? m.bld_hl_hz_topic_across : m.bld_hl_hz_topic)({ count: c, n: count(c), topic: TOPIC[topic](), homes: count(homes) })
-      : (across ? m.bld_hl_hz_plain_across : m.bld_hl_hz_plain)({ count: c, n: count(c), homes: count(homes) });
+    const what = hazardTitle({ c, homes, across: few || complex, worst: f.worst, all });
+    const topic = hazardTopicOf(f.worst)?.topic;
+    // "Right now" only when one was issued in the last year; older open ones are "still open".
+    const newest = named.reduce((a, w) => (w.issued != null && w.issued > a ? w.issued : a), "");
+    const fresh = years.length < named.length || newest === "" || yearsTo(newest, end) <= 1;
+    const lo = Math.min(...years), hi = Math.max(...years);
     const openAll = m.bld_hl_open_in_all({ count: f.open!.all, n: count(f.open!.all) });
     const goOpen = m.bld_hl_go_open({ count: f.open!.all, n: count(f.open!.all) });
-    const lo = Math.min(...years), hi = Math.max(...years);
     if (stale)
       out.push({
         key: "hazard",
@@ -685,7 +717,7 @@ export function candidates(f: HomeFacts): Headline[] {
       out.push({
         key: "hazard",
         tone: "worse",
-        tag: "right now",
+        tag: fresh ? "right now" : "still open",
         title: what,
         body: say(
           recent ? m.bld_hl_hz_unfixed_recent({ count: c, who, recent: count(recent) }) : m.bld_hl_hz_unfixed({ count: c, who }),

@@ -156,3 +156,22 @@ test("a comparison's follow-up box names every place compared", () => {
   expect(comparedOf("Bed-Stuy vs Bushwick", places)).toBe("Bedford-Stuyvesant vs Bushwick");
   expect(comparedOf("rats in Bushwick", places)).toBeUndefined();
 });
+
+import { barTurn } from "../src/lib/followup";
+describe("in the search bar, only a reply to the answer is read as a follow-up", () => {
+  const ctx = { q: "rats in bed stuy", place: placeOf("rats in bed stuy", places) };
+  const bar = (t: string) => barTurn(t, followUp(t, ctx, places));
+  test("another place asked as a reply, a time or a why", () => {
+    expect(bar("what about Bushwick?")).toBe(true);
+    expect(bar("and Bushwick?")).toBe(true);
+    expect(bar("at night?")).toBe(true);
+    expect(bar("why?")).toBe(true);
+  });
+  test("a place, an address or a measure typed plainly is a new search", () => {
+    expect(bar("Bushwick")).toBe(false);
+    expect(bar("350 5th Ave")).toBe(false);
+    expect(bar("noise complaints")).toBe(false);
+    expect(bar("add housing code violations")).toBe(false);
+    expect(bar("noise in Bushwick")).toBe(false);
+  });
+});

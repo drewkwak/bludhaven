@@ -33,6 +33,7 @@ const TAG_WORD: Record<string, () => string> = {
   "public housing": m.bld_hl_tag_public,
   ownership: m.bld_hl_tag_ownership,
   "old records": m.bld_hl_tag_old,
+  "still open": m.bld_hl_tag_still_open,
   evictions: m.bld_hl_tag_evict,
   pests: m.bld_hl_tag_pests,
   "next door": m.bld_hl_tag_next,

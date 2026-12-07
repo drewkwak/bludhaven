@@ -1532,14 +1532,32 @@
       "declarations": [
         "input count",
         "input n",
+        "input year",
         "local countPlural = count: plural"
       ],
       "selectors": [
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "La única registrada está cerrada",
-        "countPlural=*": "Las {n} registradas están cerradas"
+        "countPlural=one": "La única desde {year} está cerrada",
+        "countPlural=*": "Las {n} desde {year} están cerradas"
+      }
+    }
+  ],
+  "bld_fixed_before": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input year",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Al menos {n} emitida antes de {year}, cuando empieza el gráfico",
+        "countPlural=*": "Al menos {n} emitidas antes de {year}, cuando empieza el gráfico"
       }
     }
   ],
@@ -1549,19 +1567,36 @@
         "input count",
         "input n",
         "input all",
+        "input year",
         "local countPlural = count: plural"
       ],
       "selectors": [
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "{n} de {all} registradas está cerrada",
-        "countPlural=*": "{n} de {all} registradas están cerradas"
+        "countPlural=one": "{n} de {all} desde {year} está cerrada",
+        "countPlural=*": "{n} de {all} desde {year} están cerradas"
+      }
+    }
+  ],
+  "bld_fixed_dob_too": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Código de construcción (DOB), registro aparte: {n} infracción",
+        "countPlural=*": "Código de construcción (DOB), registro aparte: {n} infracciones"
       }
     }
   ],
   "bld_fixed_how": "La agencia de vivienda de la ciudad (HPD) la cierra cuando registra la reparación",
-  "bld_fixed_none_issued": "Ninguna emitida en los años que cubre esta página",
+  "bld_fixed_none_issued": "Ninguna infracción del código de vivienda (HPD) desde {year}",
   "bld_fixed_none_open": "Ninguna abierta",
   "bld_fixed_not_hpd": "No aparece en los registros de HPD",
   "bld_fixed_nycha": "En vivienda pública, las reparaciones le corresponden a NYCHA; HPD no inspecciona aquí",
@@ -1897,6 +1932,9 @@
   "bld_hl_hz_ask": "Muchas veces el problema ya se arregló, pero nadie volvió a inspeccionarlo; consulta con {who}.",
   "bld_hl_hz_complex": "Contando todos los edificios de este lote, cerca de 1 por cada {n} viviendas.",
   "bld_hl_hz_few": "Es cerca de 1 por cada {n} viviendas.",
+  "bld_hl_hz_issued_newest": "la más reciente emitida en {year}",
+  "bld_hl_hz_issued_range": "emitidas de {a} a {b}",
+  "bld_hl_hz_issued_year": "emitidas en {year}",
   "bld_hl_hz_never_closed": [
     {
       "declarations": [
@@ -1942,6 +1980,43 @@
       "match": {
         "countPlural=one": "Sigue abierta {n} infracción de peligro inmediato en las {homes} viviendas de aquí.",
         "countPlural=*": "Siguen abiertas {n} infracciones de peligro inmediato en las {homes} viviendas de aquí."
+      }
+    }
+  ],
+  "bld_hl_hz_plain_across_dated": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input year",
+        "input when",
+        "input homes",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Sigue abierta una infracción de peligro inmediato de {year} en las {homes} viviendas de aquí.",
+        "countPlural=*": "Siguen abiertas {n} infracciones de peligro inmediato en las {homes} viviendas de aquí ({when})."
+      }
+    }
+  ],
+  "bld_hl_hz_plain_dated": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input year",
+        "input when",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Sigue abierta aquí una infracción de peligro inmediato de {year}.",
+        "countPlural=*": "Siguen abiertas aquí {n} infracciones de peligro inmediato ({when})."
       }
     }
   ],
@@ -1994,6 +2069,45 @@
       "match": {
         "countPlural=one": "Hay una infracción de peligro inmediato abierta en las {homes} viviendas de aquí: {topic}.",
         "countPlural=*": "Hay {n} infracciones de peligro inmediato abiertas en las {homes} viviendas de aquí, entre ellas {topic}."
+      }
+    }
+  ],
+  "bld_hl_hz_topic_across_dated": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input topic",
+        "input year",
+        "input when",
+        "input homes",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Hay una infracción de peligro inmediato de {year} abierta en las {homes} viviendas de aquí: {topic}.",
+        "countPlural=*": "Hay {n} infracciones de peligro inmediato abiertas en las {homes} viviendas de aquí ({when}), entre ellas {topic}, de {year}."
+      }
+    }
+  ],
+  "bld_hl_hz_topic_dated": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input topic",
+        "input year",
+        "input when",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Hay una infracción de peligro inmediato de {year} abierta aquí: {topic}.",
+        "countPlural=*": "Hay {n} infracciones de peligro inmediato abiertas aquí ({when}), entre ellas {topic}, de {year}."
       }
     }
   ],
@@ -2309,6 +2423,7 @@
   "bld_hl_tag_rent": "renta",
   "bld_hl_tag_school": "escuela",
   "bld_hl_tag_shed": "andamio",
+  "bld_hl_tag_still_open": "sin resolver",
   "bld_hl_tag_subway": "metro",
   "bld_hl_tag_sun": "sol",
   "bld_hl_tag_trains": "trenes",
@@ -2957,6 +3072,23 @@
       }
     }
   ],
+  "bld_nr_this_one": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "input homes",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Este: {n} en los mismos 3 años para {homes}.",
+        "countPlural=*": "Este: {n} en los mismos 3 años para {homes}."
+      }
+    }
+  ],
   "bld_nr_verdict": "{head}: {rate} infracciones del código de vivienda por cada 100 viviendas en 3 años.",
   "bld_nr_verdict_none": "Ninguna infracción del código de vivienda en 3 años.",
   "bld_nr_where_here": "En este edificio",
@@ -2989,8 +3121,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "Su peor edificio: {address}, {n} infracción de HPD en 3 años para {homes}.",
-        "countPlural=*": "Su peor edificio: {address}, {n} infracciones de HPD en 3 años para {homes}."
+        "countPlural=one": "Su peor edificio por vivienda: {address}, {n} infracción de HPD en 3 años para {homes}.",
+        "countPlural=*": "Su peor edificio por vivienda: {address}, {n} infracciones de HPD en 3 años para {homes}."
       }
     }
   ],
@@ -3338,7 +3470,7 @@
   "bld_q_apt_sales": "Últimas ventas de apartamentos",
   "bld_q_bedbugs": "¿Chinches?",
   "bld_q_deed": "Última escritura",
-  "bld_q_fixed": "¿Infracciones corregidas?",
+  "bld_q_fixed": "¿Infracciones de vivienda corregidas?",
   "bld_q_landlord": "¿Quién es el dueño?",
   "bld_q_rats": "¿Ratas?",
   "bld_q_sold": "Última venta",
@@ -7086,7 +7218,6 @@
   "pl_dos_city_paid_moe_real": "En toda la ciudad, el hogar inquilino mediano pagó {#b}{rent}{/b} al mes en {year} ({moe}, ACS a 1 año), en dólares de {base}.",
   "pl_dos_city_paid_real": "En toda la ciudad, el hogar inquilino mediano pagó {#b}{rent}{/b} al mes en {year}, en dólares de {base}.",
   "pl_dos_city_rose": "En el sector censal típico, la renta subió {#b}{pct}{/b} ajustada por inflación de {from} a {to} (la mitad de los sectores, entre {lo} y {hi}).",
-  "pl_dos_city_typical": "La mediana del sector censal típico fue {rent} en {period}.",
   "pl_dos_connected": "Relacionado",
   "pl_dos_context": "Renta, como contexto",
   "pl_dos_drag": "Arrastra sobre las barras para ver esos sectores en el mapa.",
@@ -7119,6 +7250,7 @@
   "pl_dos_moved": "Traspasados de sectores anteriores",
   "pl_dos_no_data": "Sin datos por sector",
   "pl_dos_nominal_dollars": "Dólares nominales.",
+  "pl_dos_nta_by_rent": "Barrios, según su renta mediana",
   "pl_dos_nta_by_tract": "Barrios, según su sector censal típico",
   "pl_dos_nta_computed": "Las medianas por barrio se calculan a partir de los sectores censales; el Censo no las publica.",
   "pl_dos_one_dot": "Un punto por cada negocio con licencia, vigente o vencida.",
@@ -7886,7 +8018,7 @@
       }
     }
   ],
-  "pl_rats_here_never": "este edificio · nunca revisado",
+  "pl_rats_here_never": "este edificio · sin revisión en {years} años",
   "pl_rats_here_rats": "este edificio · ratas {month}",
   "pl_rats_kick": "Registros · inspecciones de roedores del Departamento de Salud · manzana {block}",
   "pl_rats_label": "Ratas en esta manzana",
@@ -8493,7 +8625,9 @@
   "side_city_cap": "{noun} por código postal · {when}",
   "side_city_cap_rent": "Renta mediana por código postal · {when}",
   "side_city_card_rent": "Código postal típico",
+  "side_city_card_rent_city": "Toda la ciudad",
   "side_city_card_rent_line": "Renta mediana al mes, en {n} códigos postales.",
+  "side_city_card_rent_line_city": "Renta mediana al mes en toda la ciudad, {year}. Cuadros: la mediana de cada código postal.",
   "side_city_card_total": "En toda la ciudad este año",
   "side_city_card_total_line": "{noun} en {n} códigos postales. Los que más:",
   "side_city_changed_cap": "311 · {from} a {year} · {label}",
@@ -8586,6 +8720,7 @@
   "side_city_noun_rent": "renta mediana",
   "side_city_noun_shootings": "tiroteos",
   "side_city_read_rent": "renta mediana típica al mes, en {n} códigos postales",
+  "side_city_read_rent_city": "renta mediana al mes en toda la ciudad, {year}",
   "side_city_read_total": "en toda la ciudad este año, en {n} códigos postales",
   "side_city_rent_by_zip": "Renta mediana por código postal",
   "side_city_sig_cap": "311 · {year} · la solicitud más común de cada cuadra",
