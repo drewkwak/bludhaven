@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { storyBeacon } from "../src/features/stories/beacon";
 import { routeShape } from "../src/features/perf/shape";
+import { readsOf, secsText } from "../src/features/visits/reads";
 import {
   changeOf,
   countText,
@@ -164,5 +165,32 @@ describe("what is counted", () => {
     expect(js).toContain("/^www\\./");
     expect(js).toContain('sessionStorage.getItem("bh_v")');
     expect(js).toContain("qid:v");
+  });
+});
+
+describe("how stories are read", () => {
+  test("median time, halfway and end shares per story, odd rows skipped", () => {
+    const rows = [
+      { x: "/s/a-grade-restaurants:10:20", d: "", n: 3 },
+      { x: "/s/a-grade-restaurants:90:60", d: "", n: 1 },
+      { x: "/s/a-grade-restaurants:200:100", d: "", n: 1 },
+      { x: "/s/building-sales-and-construction:30:90", d: "", n: 1 },
+      { x: "/s/a-grade-restaurants:bad", d: "", n: 9 },
+    ];
+    const out = readsOf(rows, { "/s/a-grade-restaurants": "A-grade" });
+    expect(out.map((r) => [r.label, r.reads, r.median, r.half, r.end])).toEqual([
+      ["A-grade", 5, 10, 40, 20],
+      ["building-sales-and-construction", 1, 30, 100, 100],
+    ]);
+    expect(secsText(45)).toBe("45s");
+    expect(secsText(125)).toBe("2m 05s");
+  });
+
+  test("the story beacon sends one read event when the page is hidden", () => {
+    const js = storyBeacon("/s/a-grade-restaurants");
+    expect(js).toContain('k:"read",x:"/s/a-grade-restaurants"+":"');
+    expect(js).toContain('addEventListener("pagehide",L)');
+    expect(js).toContain("if(done)return;done=1");
+    expect(js).toContain("Math.min(1800,");
   });
 });

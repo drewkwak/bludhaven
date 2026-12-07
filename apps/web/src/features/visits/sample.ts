@@ -14,6 +14,7 @@ import {
   type VisitRow,
   type Visits,
 } from "./report";
+import { readsOf } from "./reads";
 
 /** A repeatable noise source, so a refresh draws the same picture. */
 function rand(seed: number) {
@@ -129,5 +130,16 @@ export function sampleVisits(range: Range, now: number): Visits {
     device: src.device,
     cloudflare: { visits: Math.round(visits * 0.86), views: Math.round(visits * 2.1) },
     recent: recentOf(visitRows(now, r), titles),
+    reading: readsOf(readRows(r, Object.keys(titles)), titles),
   };
+}
+
+/** Made-up reads: most leave within a minute, some read to the end. */
+function readRows(r: () => number, paths: string[]): DetailRow[] {
+  return paths.flatMap((p, k) =>
+    Array.from({ length: 40 - k * 12 }, () => {
+      const secs = Math.round(r() * r() * 240);
+      return { x: `${p}:${secs}:${Math.min(100, Math.floor(secs / 16) * 10 + 10)}`, d: "", n: 1 };
+    }),
+  );
 }

@@ -19,6 +19,9 @@ export function queries(ds: string, start: number) {
     // The last day's events that carry a visit id, newest first: enough rows for the latest visits.
     recent: `SELECT blob5 AS v, timestamp AS t, blob1 AS k, blob4 AS x, blob3 AS d, double2 AS i FROM ${ds}
       WHERE ${kinds} AND blob5 != '' AND timestamp > NOW() - INTERVAL '1' DAY ORDER BY t DESC LIMIT 3000`,
+    // How stories were read: one row per path, seconds and depth (features/visits/reads.ts).
+    reads: `SELECT blob4 AS x, '' AS d, SUM(_sample_interval) AS n FROM ${ds}
+      WHERE blob1 = 'read' AND timestamp >= toDateTime('${sqlTime(start)}') GROUP BY x`,
     first: `SELECT MIN(timestamp) AS t FROM ${ds} WHERE blob1 = 'from' AND blob4 = 'direct' AND timestamp > NOW() - INTERVAL '31' DAY`,
   };
 }

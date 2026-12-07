@@ -10,6 +10,7 @@ import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { localHref } from "../../lib/i18n";
+import { Reading } from "./Reading";
 import { countText, type Row, type Visits } from "./report";
 
 /** Rows shown before "Show all". */
@@ -124,6 +125,7 @@ export function Breakdown({ data }: { data: Visits | undefined }) {
       <ListCard title="Sources" unit="visits" rows={data?.sources} empty="No visits yet" />
       <ListCard title="Stories" unit="views" rows={data?.stories} empty="No story views yet" />
       <DeviceCard device={data?.device} />
+      <Reading rows={data?.reading} />
       <p {...stylex.props(s.foot)}>
         Bots and our own visits are left out.
         {cf ? ` Cloudflare Web Analytics: ${countText(cf.visits)} visits, ${countText(cf.views)} page loads.` : ""}
