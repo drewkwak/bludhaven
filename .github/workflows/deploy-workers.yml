@@ -235,13 +235,12 @@ jobs:
         # Hashed names never change, so nothing is overwritten with other bytes and nothing is
         # deleted: a tab opened before the next deploy still loads its code-split chunks (server.ts
         # serves /assets/ misses from app/assets/). A few MB a build. This build's own files ship
-        # with the Worker, so this runs after it is live. A plain copy, not a sync: sync listed every
-        # build's files in the bucket first, which took about a minute and grew with each deploy.
+        # with the Worker, so this runs after it is live. Only names the bucket doesn't
+        # have yet are sent (scripts/deploy/assets.sh keeps an index; a sync listed the whole folder).
         run: |
           id=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify | jq -r .result.id)
           secret=$(printf %s "$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)
           echo "::add-mask::$id"; echo "::add-mask::$secret"
           export AWS_ACCESS_KEY_ID=$id AWS_SECRET_ACCESS_KEY=$secret AWS_DEFAULT_REGION=auto
           aws configure set default.s3.max_concurrent_requests 32
-          aws s3 cp --recursive --only-show-errors --endpoint-url "https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com" \
-            apps/web/dist/client/assets "s3://$R2_BUCKET/app/assets"
+          R2_ENDPOINT="https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com" scripts/deploy/assets.sh apps/web/dist/client/assets
